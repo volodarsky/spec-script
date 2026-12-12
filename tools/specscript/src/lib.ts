@@ -8,48 +8,16 @@ import { loadProfile } from './rel.ts';
 import { snake } from './storage-ir.ts';
 import { idWalker, plain } from './scenario-ids.ts';
 import { scaledValue } from './scale.ts';
+import { IR_VERSION, normalizeCommand, type Branch, type Command, type CommandSource, type Creates, type Invocation } from './command-ir.ts';
+export type { Branch, Command, Creates, Invocation } from './command-ir.ts';
 
 export type Dict = Record<string, any>;
 
 // ---------- модель (IR) ----------
 
-export type Field = { type: string; values?: string[]; default?: unknown; optional?: boolean };
-
-// Создание нового агрегата командой.
-export type Creates = {
-  aggregate: string; status: string;
-  link?: string;                  // поле нового агрегата, которое ссылается на исходный
-  id?: string;                    // CEL: id нового агрегата (нет — IDs)
-  backlink?: string;              // поле исходного агрегата, которое ссылается на новый
-  copy?: string[];                // поля, копируемые из исходного
-  set?: Record<string, string>;   // поля, вычисляемые CEL-выражением
-  emits?: string[];               // события о созданном агрегате
-  when?: string;                  // CEL: создать, только если истинно
-  as?: string;                    // имя созданного: следующие creates ветки читают его (risk.id)
-};
-
-// Ветка команды: первая ветка, чей `when` истинен (или без `when`), определяет результат.
-export type Branch = {
-  when?: string;                                   // CEL; доступны self и связанные агрегаты по имени связи
-  to?: string;                                      // нет — статус не меняется (@keepStatus)
-  emits: string[];
-  invokes?: { relation: string; command: string; args?: Record<string, string>; when?: string }[]; // вызовы команд связанных агрегатов по порядку, в той же транзакции
-  invokesEach?: Each | Each[];                     // то же для каждого из @refs или @hasMany (в args и when — item); несколько — списком
-  set?: Record<string, string>;                    // эффекты: поле self <- CEL (по состоянию до команды)
-  creates?: Creates | Creates[];                   // создаваемые агрегаты; несколько — списком, по порядку
-};
-
-export type Command = {
-  actors: string[]; from: string[]; timer?: boolean; internal?: boolean;
-  to?: string; emits?: string[];                   // простая команда
-  keepStatus?: boolean;                             // простая команда без смены статуса (to нет)
-  branches?: Branch[];                             // или команда с ветками
-  guards?: { expr: string; error: string }[];
-  forbidden?: Record<string, string>;
-  creates?: Creates | Creates[];                    // @creates: один или несколько
-  consistency?: 'transaction' | 'saga';
-  relations?: Record<string, { aggregate: string; param: string; many?: true; optional?: true }>; // @refs/@ref на параметрах (optional — необязательный @ref)
-  factory?: { id?: string };                       // фабрика: создаёт агрегат своего вида, self нет
+export type Field = {
+  type: string; values?: string[]; default?: unknown; optional?: boolean;
+  enum?: string; model?: string; of?: Field; bits?: 16 | 32; scale?: number; normalize?: string[];
 };
 
 // Представление: именованная выборка агрегатов только для чтения.
@@ -79,27 +47,24 @@ export type Aggregate = {
   invariants: { id: string; expr: string }[];
   unique?: { field: string; error: string }[];  // @unique: значение поля не повторяется среди агрегатов вида
   commands: Record<string, Command>;
-  views?: Record<string, View>;
+  views: Record<string, View>;
+  uniqueBy?: { fields: string[]; error: string; when?: string }[];
+  dictionary?: { table: string; enum?: string; enums?: string[]; system?: string[] };
   hasMany?: Record<string, { aggregate: string; field: string; list?: true }>;   // обратные связи (только чтение)
   read?: { none?: true; actors?: string[]; guards?: string[] };                 // чтение по id
 };
 export type NotifyRule = { event: string; when?: string; to: string; text: string; link?: string; key?: string; many?: boolean; opt?: boolean; class?: string; classEnum?: string };
-export type IR = { aggregates: Record<string, Aggregate>; events?: Record<string, Dict>; participant?: string;
+export type IR = { irVersion: typeof IR_VERSION; aggregates: Record<string, Aggregate>; events: Record<string, Dict>; participant?: string;
+  types: Record<string, Record<string, Field>>; enums: Record<string, string[]>; errors: string[];
+  labels?: Record<string, string>; docs?: Record<string, string>; actors: string[]; roles?: string[]; roleEnum?: string;
+  workCalendar?: string;
+  commandSources?: Record<string, CommandSource>;
   notify?: NotifyRule[]; unnotify?: { event: string; when?: string; key: string }[];
   eventRelations?: Record<string, Record<string, { aggregate: string; field: string; optional?: boolean }>> };
 
-export type Each = { relation: string; command: string; args?: Record<string, string>; when?: string };
-// invokesEach ветки списком (в IR один вызов — объектом, несколько — массивом)
-export const eachesOf = (b: { invokesEach?: Each | Each[] } | undefined): Each[] =>
-  !b?.invokesEach ? [] : Array.isArray(b.invokesEach) ? b.invokesEach : [b.invokesEach];
-
-// Простая команда — это команда с одной веткой.
-// Создаваемые веткой — списком (в IR один — объектом, несколько — массивом), по порядку записи.
-export const createsOf = (b: { creates?: Creates | Creates[] } | undefined): Creates[] =>
-  !b?.creates ? [] : Array.isArray(b.creates) ? b.creates : [b.creates];
-
-export const branchesOf = (cmd: Command): Branch[] =>
-  cmd.branches ?? [{ to: cmd.to!, emits: cmd.emits ?? [], creates: cmd.creates, set: (cmd as any).set }];
+export const eachesOf = (b: Branch): Invocation[] => b.invokesEach;
+export const createsOf = (b: Branch): Creates[] => b.creates;
+export const branchesOf = (cmd: Command): Branch[] => cmd.branches;
 
 // Параметры команды, которые модель не использует формально (ни в одном CEL как input.<имя>).
 // Их эффект пишет агент в impl/ — для такой команды генерируется хук.
@@ -107,13 +72,13 @@ export function agentParams(cmd: Command): string[] {
   const exprs = [
     ...(cmd.guards ?? []).map(g => g.expr),
     ...branchesOf(cmd).flatMap(b => [b.when ?? '', ...Object.values(b.set ?? {}),
-      ...createsOf(b).flatMap(cr => [...Object.values(cr.set ?? {}), cr.id ?? '', cr.when ?? '']), ...(b.invokes ?? []).flatMap(i => [i.relation + '.', (i as any).when ?? '', ...Object.values(i.args ?? {})]),
+      ...b.creates.flatMap(cr => [...Object.values(cr.set ?? {}), cr.id ?? '', cr.when ?? '']), ...b.invokes.flatMap(i => [i.relation + '.', i.when ?? '', ...Object.values(i.args ?? {})]),
       ...eachesOf(b).flatMap(e => [...Object.values(e.args ?? {}), e.when ?? '', e.relation + ' '])]),
     cmd.factory?.id ?? '',
   ].join(' ');
   // параметр связи (@ref/@refs) используется, если выражения читают связь
-  const viaRel = new Set(Object.entries<any>(cmd.relations ?? {}).filter(([n]) => mentions(exprs, n)).map(([, r]) => r.param));
-  return Object.keys((cmd as any).params ?? {}).filter(p => !viaRel.has(p) && !new RegExp(`\\binput\\.${p}\\b`).test(exprs));
+  const viaRel = new Set(Object.entries(cmd.relations ?? {}).filter(([n]) => mentions(exprs, n)).map(([, r]) => r.param));
+  return Object.keys(cmd.params).filter(p => !viaRel.has(p) && !new RegExp(`\\binput\\.${p}\\b`).test(exprs));
 }
 
 // Состояние для статуса: умолчания полей <- образец base <- образец статуса <- отличия из сценария.
@@ -360,7 +325,32 @@ export type ScenarioFile = {
   rawScenarios?: unknown[];   // как записаны в файле (до упрощения записи)
 };
 
-export const loadIR = (path: string): IR => JSON.parse(readFileSync(path, 'utf8'));
+export function loadIR(path: string): IR {
+  const ir = JSON.parse(readFileSync(path, 'utf8'));
+  const invalid = (why: string): never => { throw new Error(`${path}: ${why} — пересоберите модель (specscript ir)`); };
+  const record = (v: unknown) => v !== null && typeof v === 'object' && !Array.isArray(v);
+  if (ir?.irVersion !== undefined && ir.irVersion !== IR_VERSION) invalid(`неподдерживаемая версия IR: ${ir.irVersion}`);
+  if (!record(ir?.aggregates)) invalid('нет агрегатов IR');
+  for (const [an, a] of Object.entries<Aggregate>(ir.aggregates)) {
+    if (!record(a?.commands)) invalid(`${an}: нет команд IR`);
+    a.views ??= {};
+    for (const [cn, cmd] of Object.entries(a.commands)) {
+      if (!Array.isArray(cmd?.actors) || !Array.isArray(cmd.from) || !record(cmd.params))
+        invalid(`${an}.${cn}: неверное описание команды`);
+      // Старые снимки читает, в частности, migrate-ids.
+      const plan = ir.irVersion === undefined ? normalizeCommand(cmd) : cmd;
+      if (['set', 'to', 'emits', 'creates'].some(k => k in plan) ||
+          !Array.isArray(plan.branches) || !plan.branches.length || plan.branches.some(b =>
+            !b || ![b.emits, b.creates, b.invokes, b.invokesEach].every(Array.isArray) ||
+            b.creates.some(c => !c?.aggregate || !c.status) ||
+            [...b.invokes, ...b.invokesEach].some(i => !i?.command || !i.relation)))
+        invalid(`${an}.${cn}: неверный план команды`);
+      a.commands[cn] = plan;
+    }
+  }
+  ir.irVersion = IR_VERSION;
+  return ir;
+}
 
 // Ключи с большой буквы — типы/команды, остальные — служебные (by, events, error, created).
 const typed = (o: Dict): Record<string, Dict> =>

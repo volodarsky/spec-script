@@ -98,6 +98,53 @@ enum S { Active }
 @error model HasUsers {}
 `;
 
+test('IR: @effect и одна безусловная @branch дают одинаковый план с раздельными координатами', () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", text: "a" })
+model Note { id: string; @status status: S; text: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @effect("text", "input.text")
+  Edit(text: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ set: #{ text: "input.text" } })
+  Rewrite(text: string): void;
+}
+`, SCEN('  []'));
+  const result = specscript(dir, 'ir');
+  assert.ok(result.ok, result.out);
+  const ir = JSON.parse(readFileSync(join(dir, 'out/model.ir.json'), 'utf8'));
+  const { Edit, Rewrite } = ir.aggregates.Note.commands;
+  assert.equal(ir.irVersion, 1);
+  assert.deepEqual(Edit.branches, Rewrite.branches);
+  assert.deepEqual(Edit.branches, [{ set: { text: 'input.text' }, emits: [], creates: [], invokes: [], invokesEach: [] }]);
+  const lines = readFileSync(join(dir, 'tsp/main.tsp'), 'utf8').split('\n');
+  const edit = ir.commandSources['Note.Edit'], rewrite = ir.commandSources['Note.Rewrite'];
+  for (const [at, text] of [[edit.declaration, 'Edit('], [edit.effects.text, '@effect'], [rewrite.branches[0], '@branch']]) {
+    assert.equal(at.file, 'tsp/main.tsp');
+    assert.ok(lines[at.line - 1].slice(at.column - 1).startsWith(text));
+  }
+});
+
+test('IR: CEL в @creates простой команды проверяется до генерации', () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", text: "a" })
+model Note { id: string; @status status: S; text: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @creates(Note, S.Active, #{ set: #{ missingField: "self.text" } })
+  Copy(): void;
+}
+`, SCEN('  []'));
+  const result = specscript(dir, 'ir');
+  assert.ok(!result.ok, result.out);
+  assert.match(result.out, /Note\.Copy: у Note нет поля «missingField»/);
+});
+
 test('check --strict: отказ по роли или условию не заменяет переход; запрет по статусу покрывается отдельно', () => {
   const denied = `
   - id: close/role

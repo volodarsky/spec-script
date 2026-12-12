@@ -271,7 +271,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
 <li><strong>Параметры:</strong> <em>code</em> (строка; без пробелов по краям), <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>species</em> (<a href="#species">Вид животного</a>).</li>
-<li><strong>Создаёт:</strong> «Порода»; id — <em>code</em>.</li>
+<li><strong>Создаёт:</strong> «Порода» в статусе «действует»; id — <em>code</em>.</li>
 <li><strong>Проверки:</strong><ol>
 <li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a></li>
 </ol>
@@ -426,7 +426,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
 <li><strong>Параметры:</strong> <em>code</em> (строка; без пробелов по краям), <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>price</em> (целое).</li>
-<li><strong>Создаёт:</strong> «Услуга»; id — <em>code</em>.</li>
+<li><strong>Создаёт:</strong> «Услуга» в статусе «действует»; id — <em>code</em>.</li>
 <li><strong>Проверки:</strong><ol>
 <li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a></li>
 </ol>
@@ -574,7 +574,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
 <li><strong>Параметры:</strong> <em>code</em> (строка; без пробелов по краям), <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное).</li>
-<li><strong>Создаёт:</strong> «Диагноз»; id — <em>code</em>.</li>
+<li><strong>Создаёт:</strong> «Диагноз» в статусе «действует»; id — <em>code</em>.</li>
 <li><strong>Проверки:</strong><ol>
 <li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a></li>
 </ol>
@@ -722,7 +722,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
 <li><strong>Параметры:</strong> <em>code</em> (строка; без пробелов по краям), <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное).</li>
-<li><strong>Создаёт:</strong> «Вакцина»; id — <em>code</em>.</li>
+<li><strong>Создаёт:</strong> «Вакцина» в статусе «действует»; id — <em>code</em>.</li>
 <li><strong>Проверки:</strong><ol>
 <li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a></li>
 </ol>
@@ -860,7 +860,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><em>position</em> (<a href="#position">Должность</a>)</li>
 </ul>
 </li>
-<li><strong>Создаёт:</strong> «Сотрудник»; id — <em>employeeId</em>.</li>
+<li><strong>Создаёт:</strong> «Сотрудник» в статусе «работает»; id — <em>employeeId</em>.</li>
 <li><strong>Отказ по статусу:</strong> «уволен» — <a href="#staffisdismissed">StaffIsDismissed</a> (конечные).</li>
 <li><strong>Меняет:</strong> <code>ФИО</code> ← <em>name</em>; <code>должность</code> ← <em>position</em>.</li>
 <li><strong>События:</strong> <a href="#staffhired">Сотрудник принят</a>.</li>
@@ -1040,7 +1040,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><em>email</em> (строка, необязательное; без пробелов по краям, латиница — строчными): по образцу <code>^[^@ ]+@[^@ .]+[.][^@ ]+$</code> — иначе <a href="#emailinvalid">EmailInvalid</a></li>
 </ul>
 </li>
-<li><strong>Создаёт:</strong> «Владелец»; id — новый.</li>
+<li><strong>Создаёт:</strong> «Владелец» в статусе «активен»; id — новый.</li>
 <li><strong>Меняет:</strong> <code>ФИО</code> ← <em>name</em>; <code>телефон</code> ← <em>phone</em>; <code>email</code> ← <em>email</em>.</li>
 <li><strong>События:</strong> <a href="#ownerregistered">Владелец зарегистрирован</a>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a> · <a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a></li>
@@ -2725,7 +2725,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><em>reason</em> (строка; без пробелов по краям): не пусто — иначе <a href="#reasonempty">ReasonEmpty</a></li>
 </ul>
 </li>
-<li><strong>Создаёт:</strong> «Запись на приём»; id — новый.</li>
+<li><strong>Создаёт:</strong> «Запись на приём» в статусе «заявка»; id — новый.</li>
 <li><strong>Отказ по статусу:</strong> «завершена», «отменена», «не пришёл» — <a href="#appointmentclosed">AppointmentClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
 <li><em>ownerId</em> = <strong>тот, кто выполняет</strong> — иначе <a href="#notyourrecord">NotYourRecord</a></li>
@@ -2756,7 +2756,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><em>reason</em> (строка; без пробелов по краям): не пусто — иначе <a href="#reasonempty">ReasonEmpty</a></li>
 </ul>
 </li>
-<li><strong>Создаёт:</strong> «Запись на приём»; id — новый.</li>
+<li><strong>Создаёт:</strong> «Запись на приём» в статусе «подтверждена»; id — новый.</li>
 <li><strong>Отказ по статусу:</strong> «завершена», «отменена», «не пришёл» — <a href="#appointmentclosed">AppointmentClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
 <li><strong>тот, кто выполняет</strong> ∈ <code>clinicId.администраторы регистратуры</code> — иначе <a href="#notclinicstaff">NotClinicStaff</a></li>
@@ -2786,7 +2786,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><em>reason</em> (строка; без пробелов по краям): не пусто — иначе <a href="#reasonempty">ReasonEmpty</a></li>
 </ul>
 </li>
-<li><strong>Создаёт:</strong> «Запись на приём»; id — новый.</li>
+<li><strong>Создаёт:</strong> «Запись на приём» в статусе «пришёл»; id — новый.</li>
 <li><strong>Отказ по статусу:</strong> «завершена», «отменена», «не пришёл» — <a href="#appointmentclosed">AppointmentClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
 <li><strong>тот, кто выполняет</strong> ∈ <code>clinicId.администраторы регистратуры</code> — иначе <a href="#notclinicstaff">NotClinicStaff</a></li>
@@ -3181,7 +3181,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><em>phone</em> (строка): по образцу <code>^\+7[0-9]{10}$</code> — иначе <a href="#phoneinvalid">PhoneInvalid</a></li>
 </ul>
 </li>
-<li><strong>Создаёт:</strong> «Филиал»; id — <em>code</em>.</li>
+<li><strong>Создаёт:</strong> «Филиал» в статусе «работает»; id — <em>code</em>.</li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>name</em>; <code>адрес</code> ← <em>address</em>; <code>телефон</code> ← <em>phone</em>; <code>врачи</code> ← пусто; <code>медсёстры</code> ← пусто; <code>администраторы регистратуры</code> ← пусто; <code>управляющие</code> ← пусто.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-open">Открыть филиал</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-open-phone">Телефон — в формате +7XXXXXXXXXX</a> (PhoneInvalid)</li>

@@ -185,7 +185,7 @@ export function emitMemstore(): void {
         `\treturn out, nil\n` +
         `}\n\n`;
     }
-    if (ir.aggregates[n].views || backFields(n).length)
+    if (Object.keys(ir.aggregates[n].views).length || backFields(n).length)
       s += `func (r mem${n}Repo) all() []*${n} {\n` +
         `\tout := make([]*${n}, 0, len(r.m))\n` +
         `\tfor _, id := range slices.Sorted(maps.Keys(r.m)) {\n` +

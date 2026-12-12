@@ -1,5 +1,6 @@
 {
   "_comment": "Сгенерировано из tsp/main.tsp. Не редактировать.",
+  "irVersion": 1,
   "aggregates": {
     "Breed": {
       "fields": {
@@ -113,10 +114,10 @@
               ]
             }
           },
+          "standard": true,
           "branches": [
             {
               "to": "Active",
-              "emits": [],
               "set": {
                 "title": "input.title",
                 "sortOrder": "input.sortOrder",
@@ -124,10 +125,13 @@
                 "validFrom": "input.validFrom",
                 "validTo": "input.validTo",
                 "species": "input.species"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          ],
-          "standard": true
+          ]
         },
         "UpdateBreed": {
           "actors": [
@@ -175,9 +179,9 @@
               ]
             }
           },
+          "standard": true,
           "branches": [
             {
-              "emits": [],
               "set": {
                 "title": "input.title",
                 "sortOrder": "input.sortOrder",
@@ -185,10 +189,13 @@
                 "validFrom": "input.validFrom",
                 "validTo": "input.validTo",
                 "species": "input.species"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          ],
-          "standard": true
+          ]
         },
         "SetBreedActive": {
           "actors": [
@@ -203,19 +210,25 @@
               "type": "boolean"
             }
           },
+          "standard": true,
           "branches": [
             {
               "when": "input.active",
               "to": "Active",
-              "emits": []
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             },
             {
               "when": "!input.active",
               "to": "Inactive",
-              "emits": []
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          ],
-          "standard": true
+          ]
         }
       },
       "noDelete": true,
@@ -348,10 +361,10 @@
               "type": "int"
             }
           },
+          "standard": true,
           "branches": [
             {
               "to": "Active",
-              "emits": [],
               "set": {
                 "title": "input.title",
                 "sortOrder": "input.sortOrder",
@@ -359,10 +372,13 @@
                 "validFrom": "input.validFrom",
                 "validTo": "input.validTo",
                 "price": "input.price"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          ],
-          "standard": true
+          ]
         },
         "UpdatePriceItem": {
           "actors": [
@@ -403,9 +419,9 @@
               "type": "int"
             }
           },
+          "standard": true,
           "branches": [
             {
-              "emits": [],
               "set": {
                 "title": "input.title",
                 "sortOrder": "input.sortOrder",
@@ -413,10 +429,13 @@
                 "validFrom": "input.validFrom",
                 "validTo": "input.validTo",
                 "price": "input.price"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          ],
-          "standard": true
+          ]
         },
         "SetPriceItemActive": {
           "actors": [
@@ -431,19 +450,25 @@
               "type": "boolean"
             }
           },
+          "standard": true,
           "branches": [
             {
               "when": "input.active",
               "to": "Active",
-              "emits": []
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             },
             {
               "when": "!input.active",
               "to": "Inactive",
-              "emits": []
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          ],
-          "standard": true
+          ]
         }
       },
       "noDelete": true,
@@ -570,20 +595,23 @@
               "optional": true
             }
           },
+          "standard": true,
           "branches": [
             {
               "to": "Active",
-              "emits": [],
               "set": {
                 "title": "input.title",
                 "sortOrder": "input.sortOrder",
                 "description": "input.description",
                 "validFrom": "input.validFrom",
                 "validTo": "input.validTo"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          ],
-          "standard": true
+          ]
         },
         "UpdateDiagnosis": {
           "actors": [
@@ -621,19 +649,22 @@
               "optional": true
             }
           },
+          "standard": true,
           "branches": [
             {
-              "emits": [],
               "set": {
                 "title": "input.title",
                 "sortOrder": "input.sortOrder",
                 "description": "input.description",
                 "validFrom": "input.validFrom",
                 "validTo": "input.validTo"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          ],
-          "standard": true
+          ]
         },
         "SetDiagnosisActive": {
           "actors": [
@@ -648,19 +679,25 @@
               "type": "boolean"
             }
           },
+          "standard": true,
           "branches": [
             {
               "when": "input.active",
               "to": "Active",
-              "emits": []
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             },
             {
               "when": "!input.active",
               "to": "Inactive",
-              "emits": []
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          ],
-          "standard": true
+          ]
         }
       },
       "noDelete": true,
@@ -787,20 +824,23 @@
               "optional": true
             }
           },
+          "standard": true,
           "branches": [
             {
               "to": "Active",
-              "emits": [],
               "set": {
                 "title": "input.title",
                 "sortOrder": "input.sortOrder",
                 "description": "input.description",
                 "validFrom": "input.validFrom",
                 "validTo": "input.validTo"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          ],
-          "standard": true
+          ]
         },
         "UpdateVaccine": {
           "actors": [
@@ -838,19 +878,22 @@
               "optional": true
             }
           },
+          "standard": true,
           "branches": [
             {
-              "emits": [],
               "set": {
                 "title": "input.title",
                 "sortOrder": "input.sortOrder",
                 "description": "input.description",
                 "validFrom": "input.validFrom",
                 "validTo": "input.validTo"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          ],
-          "standard": true
+          ]
         },
         "SetVaccineActive": {
           "actors": [
@@ -865,19 +908,25 @@
               "type": "boolean"
             }
           },
+          "standard": true,
           "branches": [
             {
               "when": "input.active",
               "to": "Active",
-              "emits": []
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             },
             {
               "when": "!input.active",
               "to": "Inactive",
-              "emits": []
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          ],
-          "standard": true
+          ]
         }
       },
       "noDelete": true,
@@ -972,9 +1021,6 @@
             "Admin"
           ],
           "from": [],
-          "factory": {
-            "id": "input.employeeId"
-          },
           "params": {
             "employeeId": {
               "type": "string",
@@ -1009,6 +1055,9 @@
               ]
             }
           },
+          "factory": {
+            "id": "input.employeeId"
+          },
           "guards": [
             {
               "expr": "input.employeeId.matches(\"^[0-9]{4,8}$\")",
@@ -1024,13 +1073,16 @@
           "branches": [
             {
               "to": "Active",
-              "emits": [
-                "StaffHired"
-              ],
               "set": {
                 "name": "input.name",
                 "position": "input.position"
-              }
+              },
+              "emits": [
+                "StaffHired"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -1041,10 +1093,6 @@
           "from": [
             "Active"
           ],
-          "keepStatus": true,
-          "set": {
-            "position": "input.position"
-          },
           "params": {
             "position": {
               "type": "enum",
@@ -1056,7 +1104,19 @@
                 "Manager"
               ]
             }
-          }
+          },
+          "keepStatus": true,
+          "branches": [
+            {
+              "set": {
+                "position": "input.position"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "Dismiss": {
           "actors": [
@@ -1065,14 +1125,21 @@
           "from": [
             "Active"
           ],
-          "to": "Dismissed",
-          "emits": [
-            "StaffDismissed"
-          ],
-          "set": {
-            "dismissedOn": "date(now)"
-          },
-          "params": {}
+          "params": {},
+          "branches": [
+            {
+              "to": "Dismissed",
+              "set": {
+                "dismissedOn": "date(now)"
+              },
+              "emits": [
+                "StaffDismissed"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         }
       },
       "noDelete": true,
@@ -1174,7 +1241,6 @@
             "System"
           ],
           "from": [],
-          "factory": {},
           "params": {
             "name": {
               "type": "string",
@@ -1214,6 +1280,7 @@
               ]
             }
           },
+          "factory": {},
           "guards": [
             {
               "expr": "size(input.name) > 0",
@@ -1234,14 +1301,17 @@
           "branches": [
             {
               "to": "Active",
-              "emits": [
-                "OwnerRegistered"
-              ],
               "set": {
                 "name": "input.name",
                 "phone": "input.phone",
                 "email": "input.email"
-              }
+              },
+              "emits": [
+                "OwnerRegistered"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -1254,33 +1324,6 @@
             "Active",
             "Blocked"
           ],
-          "keepStatus": true,
-          "guards": [
-            {
-              "expr": "size(input.name) > 0",
-              "error": "NameEmpty",
-              "param": "name"
-            },
-            {
-              "expr": "input.phone.matches(\"^\\\\+7[0-9]{10}$\")",
-              "error": "PhoneInvalid",
-              "param": "phone"
-            },
-            {
-              "expr": "!has(input.email) || input.email.matches(\"^[^@ ]+@[^@ .]+[.][^@ ]+$\")",
-              "error": "EmailInvalid",
-              "param": "email"
-            },
-            {
-              "expr": "actor.role != 'Owner' || self.id == actor.id",
-              "error": "NotYourRecord"
-            }
-          ],
-          "set": {
-            "name": "input.name",
-            "phone": "input.phone",
-            "email": "input.email"
-          },
           "params": {
             "name": {
               "type": "string",
@@ -1319,7 +1362,42 @@
                 }
               ]
             }
-          }
+          },
+          "keepStatus": true,
+          "guards": [
+            {
+              "expr": "size(input.name) > 0",
+              "error": "NameEmpty",
+              "param": "name"
+            },
+            {
+              "expr": "input.phone.matches(\"^\\\\+7[0-9]{10}$\")",
+              "error": "PhoneInvalid",
+              "param": "phone"
+            },
+            {
+              "expr": "!has(input.email) || input.email.matches(\"^[^@ ]+@[^@ .]+[.][^@ ]+$\")",
+              "error": "EmailInvalid",
+              "param": "email"
+            },
+            {
+              "expr": "actor.role != 'Owner' || self.id == actor.id",
+              "error": "NotYourRecord"
+            }
+          ],
+          "branches": [
+            {
+              "set": {
+                "name": "input.name",
+                "phone": "input.phone",
+                "email": "input.email"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "AddPet": {
           "actors": [
@@ -1328,25 +1406,6 @@
           ],
           "from": [
             "Active"
-          ],
-          "keepStatus": true,
-          "forbidden": {
-            "Blocked": "OwnerBlocked"
-          },
-          "guards": [
-            {
-              "expr": "size(input.name) > 0",
-              "error": "NameEmpty",
-              "param": "name"
-            },
-            {
-              "expr": "actor.role != 'Owner' || self.id == actor.id",
-              "error": "NotYourRecord"
-            },
-            {
-              "expr": "!has(input.breedCode) || breed.species == input.species",
-              "error": "BreedOfOtherSpecies"
-            }
           ],
           "params": {
             "name": {
@@ -1389,6 +1448,25 @@
               ]
             }
           },
+          "keepStatus": true,
+          "forbidden": {
+            "Blocked": "OwnerBlocked"
+          },
+          "guards": [
+            {
+              "expr": "size(input.name) > 0",
+              "error": "NameEmpty",
+              "param": "name"
+            },
+            {
+              "expr": "actor.role != 'Owner' || self.id == actor.id",
+              "error": "NotYourRecord"
+            },
+            {
+              "expr": "!has(input.breedCode) || breed.species == input.species",
+              "error": "BreedOfOtherSpecies"
+            }
+          ],
           "relations": {
             "breed": {
               "aggregate": "Breed",
@@ -1396,21 +1474,30 @@
               "optional": true
             }
           },
-          "creates": {
-            "aggregate": "Pet",
-            "status": "Alive",
-            "link": "ownerId",
-            "set": {
-              "name": "input.name",
-              "species": "input.species",
-              "breedCode": "input.breedCode",
-              "birthDate": "input.birthDate",
-              "sex": "input.sex"
-            },
-            "emits": [
-              "PetRegistered"
-            ]
-          }
+          "branches": [
+            {
+              "emits": [],
+              "creates": [
+                {
+                  "aggregate": "Pet",
+                  "status": "Alive",
+                  "link": "ownerId",
+                  "set": {
+                    "name": "input.name",
+                    "species": "input.species",
+                    "breedCode": "input.breedCode",
+                    "birthDate": "input.birthDate",
+                    "sex": "input.sex"
+                  },
+                  "emits": [
+                    "PetRegistered"
+                  ]
+                }
+              ],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "Block": {
           "actors": [
@@ -1419,13 +1506,6 @@
           "from": [
             "Active"
           ],
-          "to": "Blocked",
-          "forbidden": {
-            "Blocked": "OwnerBlocked"
-          },
-          "set": {
-            "blockReason": "input.reason"
-          },
           "params": {
             "reason": {
               "type": "string",
@@ -1440,11 +1520,26 @@
               ]
             }
           },
+          "forbidden": {
+            "Blocked": "OwnerBlocked"
+          },
           "guards": [
             {
               "expr": "size(input.reason) > 0",
               "error": "ReasonEmpty",
               "param": "reason"
+            }
+          ],
+          "branches": [
+            {
+              "to": "Blocked",
+              "set": {
+                "blockReason": "input.reason"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -1455,14 +1550,22 @@
           "from": [
             "Blocked"
           ],
-          "to": "Active",
+          "params": {},
           "forbidden": {
             "Active": "OwnerNotBlocked"
           },
-          "set": {
-            "blockReason": "null"
-          },
-          "params": {}
+          "branches": [
+            {
+              "to": "Active",
+              "set": {
+                "blockReason": "null"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         }
       },
       "read": {
@@ -1759,6 +1862,27 @@
             "Issued",
             "PartiallyPaid"
           ],
+          "params": {
+            "method": {
+              "type": "enum",
+              "enum": "PaymentMethod",
+              "values": [
+                "Cash",
+                "Card",
+                "Insurance"
+              ]
+            },
+            "amount": {
+              "type": "int",
+              "checks": [
+                {
+                  "kind": "atLeast",
+                  "value": 1,
+                  "error": "AmountInvalid"
+                }
+              ]
+            }
+          },
           "forbidden": {
             "Paid": "AlreadyPaid"
           },
@@ -1781,14 +1905,57 @@
               "error": "Overpayment"
             }
           ],
+          "branches": [
+            {
+              "when": "self.paid + input.amount == self.total",
+              "to": "Paid",
+              "set": {
+                "paid": "self.paid + input.amount",
+                "payments": "self.payments + [{'method': input.method, 'amount': input.amount, 'paidAt': now}]"
+              },
+              "emits": [
+                "PaymentReceived",
+                "InvoicePaid"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            },
+            {
+              "to": "PartiallyPaid",
+              "set": {
+                "paid": "self.paid + input.amount",
+                "payments": "self.payments + [{'method': input.method, 'amount': input.amount, 'paidAt': now}]"
+              },
+              "emits": [
+                "PaymentReceived"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "PayByInsurance": {
+          "actors": [
+            "Receptionist",
+            "Manager"
+          ],
+          "from": [
+            "Issued",
+            "PartiallyPaid"
+          ],
           "params": {
-            "method": {
-              "type": "enum",
-              "enum": "PaymentMethod",
-              "values": [
-                "Cash",
-                "Card",
-                "Insurance"
+            "policyNumber": {
+              "type": "string",
+              "normalize": [
+                "trim"
+              ],
+              "checks": [
+                {
+                  "kind": "nonEmpty",
+                  "error": "PolicyEmpty"
+                }
               ]
             },
             "amount": {
@@ -1802,40 +1969,6 @@
               ]
             }
           },
-          "branches": [
-            {
-              "when": "self.paid + input.amount == self.total",
-              "to": "Paid",
-              "emits": [
-                "PaymentReceived",
-                "InvoicePaid"
-              ],
-              "set": {
-                "paid": "self.paid + input.amount",
-                "payments": "self.payments + [{'method': input.method, 'amount': input.amount, 'paidAt': now}]"
-              }
-            },
-            {
-              "to": "PartiallyPaid",
-              "emits": [
-                "PaymentReceived"
-              ],
-              "set": {
-                "paid": "self.paid + input.amount",
-                "payments": "self.payments + [{'method': input.method, 'amount': input.amount, 'paidAt': now}]"
-              }
-            }
-          ]
-        },
-        "PayByInsurance": {
-          "actors": [
-            "Receptionist",
-            "Manager"
-          ],
-          "from": [
-            "Issued",
-            "PartiallyPaid"
-          ],
           "forbidden": {
             "Paid": "AlreadyPaid"
           },
@@ -1867,54 +2000,36 @@
               "error": "InsuranceDenied"
             }
           ],
-          "params": {
-            "policyNumber": {
-              "type": "string",
-              "normalize": [
-                "trim"
-              ],
-              "checks": [
-                {
-                  "kind": "nonEmpty",
-                  "error": "PolicyEmpty"
-                }
-              ]
-            },
-            "amount": {
-              "type": "int",
-              "checks": [
-                {
-                  "kind": "atLeast",
-                  "value": 1,
-                  "error": "AmountInvalid"
-                }
-              ]
-            }
-          },
           "branches": [
             {
               "when": "self.paid + input.amount == self.total",
               "to": "Paid",
+              "set": {
+                "paid": "self.paid + input.amount",
+                "payments": "self.payments + [{'method': 'Insurance', 'amount': input.amount, 'paidAt': now}]",
+                "insurancePolicy": "input.policyNumber"
+              },
               "emits": [
                 "InsurancePaymentReceived",
                 "InvoicePaid"
               ],
-              "set": {
-                "paid": "self.paid + input.amount",
-                "payments": "self.payments + [{'method': 'Insurance', 'amount': input.amount, 'paidAt': now}]",
-                "insurancePolicy": "input.policyNumber"
-              }
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             },
             {
               "to": "PartiallyPaid",
-              "emits": [
-                "InsurancePaymentReceived"
-              ],
               "set": {
                 "paid": "self.paid + input.amount",
                 "payments": "self.payments + [{'method': 'Insurance', 'amount': input.amount, 'paidAt': now}]",
                 "insurancePolicy": "input.policyNumber"
-              }
+              },
+              "emits": [
+                "InsurancePaymentReceived"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -1925,7 +2040,20 @@
           "from": [
             "Issued"
           ],
-          "to": "Cancelled",
+          "params": {
+            "reason": {
+              "type": "string",
+              "normalize": [
+                "trim"
+              ],
+              "checks": [
+                {
+                  "kind": "nonEmpty",
+                  "error": "ReasonEmpty"
+                }
+              ]
+            }
+          },
           "forbidden": {
             "PartiallyPaid": "HasPayments",
             "Paid": "HasPayments"
@@ -1941,12 +2069,29 @@
               "error": "NotClinicStaff"
             }
           ],
-          "emits": [
-            "InvoiceCancelled"
+          "branches": [
+            {
+              "to": "Cancelled",
+              "set": {
+                "cancelReason": "input.reason"
+              },
+              "emits": [
+                "InvoiceCancelled"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "Refund": {
+          "actors": [
+            "Manager"
           ],
-          "set": {
-            "cancelReason": "input.reason"
-          },
+          "from": [
+            "Paid",
+            "PartiallyPaid"
+          ],
           "params": {
             "reason": {
               "type": "string",
@@ -1960,17 +2105,7 @@
                 }
               ]
             }
-          }
-        },
-        "Refund": {
-          "actors": [
-            "Manager"
-          ],
-          "from": [
-            "Paid",
-            "PartiallyPaid"
-          ],
-          "to": "Refunded",
+          },
           "forbidden": {
             "Issued": "NothingToRefund"
           },
@@ -1985,26 +2120,20 @@
               "error": "NotClinicStaff"
             }
           ],
-          "emits": [
-            "InvoiceRefunded"
-          ],
-          "set": {
-            "refundReason": "input.reason"
-          },
-          "params": {
-            "reason": {
-              "type": "string",
-              "normalize": [
-                "trim"
+          "branches": [
+            {
+              "to": "Refunded",
+              "set": {
+                "refundReason": "input.reason"
+              },
+              "emits": [
+                "InvoiceRefunded"
               ],
-              "checks": [
-                {
-                  "kind": "nonEmpty",
-                  "error": "ReasonEmpty"
-                }
-              ]
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          }
+          ]
         }
       },
       "read": {
@@ -2270,26 +2399,6 @@
           "from": [
             "InProgress"
           ],
-          "keepStatus": true,
-          "guards": [
-            {
-              "expr": "size(input.examination) > 0",
-              "error": "ExamEmpty",
-              "param": "examination"
-            },
-            {
-              "expr": "actor.id in clinic.vetIds",
-              "error": "NotClinicVet"
-            },
-            {
-              "expr": "!has(input.diagnosisCode) || diagnosis.status == 'Active'",
-              "error": "DiagnosisInactive"
-            }
-          ],
-          "set": {
-            "examination": "input.examination",
-            "diagnosisCode": "input.diagnosisCode"
-          },
           "params": {
             "examination": {
               "type": "string",
@@ -2308,13 +2417,41 @@
               "optional": true
             }
           },
+          "keepStatus": true,
+          "guards": [
+            {
+              "expr": "size(input.examination) > 0",
+              "error": "ExamEmpty",
+              "param": "examination"
+            },
+            {
+              "expr": "actor.id in clinic.vetIds",
+              "error": "NotClinicVet"
+            },
+            {
+              "expr": "!has(input.diagnosisCode) || diagnosis.status == 'Active'",
+              "error": "DiagnosisInactive"
+            }
+          ],
           "relations": {
             "diagnosis": {
               "aggregate": "Diagnosis",
               "param": "diagnosisCode",
               "optional": true
             }
-          }
+          },
+          "branches": [
+            {
+              "set": {
+                "examination": "input.examination",
+                "diagnosisCode": "input.diagnosisCode"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "Prescribe": {
           "actors": [
@@ -2323,31 +2460,6 @@
           "from": [
             "InProgress"
           ],
-          "keepStatus": true,
-          "guards": [
-            {
-              "expr": "size(input.drug) > 0",
-              "error": "DrugEmpty",
-              "param": "drug"
-            },
-            {
-              "expr": "size(input.dosage) > 0",
-              "error": "DosageEmpty",
-              "param": "dosage"
-            },
-            {
-              "expr": "input.days >= 1",
-              "error": "DaysInvalid",
-              "param": "days"
-            },
-            {
-              "expr": "actor.id in clinic.vetIds",
-              "error": "NotClinicVet"
-            }
-          ],
-          "set": {
-            "prescriptions": "self.prescriptions + [{'drug': input.drug, 'dosage': input.dosage, 'days': input.days}]"
-          },
           "params": {
             "drug": {
               "type": "string",
@@ -2384,7 +2496,40 @@
                 }
               ]
             }
-          }
+          },
+          "keepStatus": true,
+          "guards": [
+            {
+              "expr": "size(input.drug) > 0",
+              "error": "DrugEmpty",
+              "param": "drug"
+            },
+            {
+              "expr": "size(input.dosage) > 0",
+              "error": "DosageEmpty",
+              "param": "dosage"
+            },
+            {
+              "expr": "input.days >= 1",
+              "error": "DaysInvalid",
+              "param": "days"
+            },
+            {
+              "expr": "actor.id in clinic.vetIds",
+              "error": "NotClinicVet"
+            }
+          ],
+          "branches": [
+            {
+              "set": {
+                "prescriptions": "self.prescriptions + [{'drug': input.drug, 'dosage': input.dosage, 'days': input.days}]"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "AddService": {
           "actors": [
@@ -2394,6 +2539,11 @@
           "from": [
             "InProgress"
           ],
+          "params": {
+            "serviceCode": {
+              "type": "ref:PriceItem"
+            }
+          },
           "keepStatus": true,
           "guards": [
             {
@@ -2409,20 +2559,23 @@
               "error": "ServiceAlreadyAdded"
             }
           ],
-          "set": {
-            "serviceCodes": "self.serviceCodes + [input.serviceCode]"
-          },
-          "params": {
-            "serviceCode": {
-              "type": "ref:PriceItem"
-            }
-          },
           "relations": {
             "service": {
               "aggregate": "PriceItem",
               "param": "serviceCode"
             }
-          }
+          },
+          "branches": [
+            {
+              "set": {
+                "serviceCodes": "self.serviceCodes + [input.serviceCode]"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "RemoveService": {
           "actors": [
@@ -2432,6 +2585,11 @@
           "from": [
             "InProgress"
           ],
+          "params": {
+            "serviceCode": {
+              "type": "string"
+            }
+          },
           "keepStatus": true,
           "guards": [
             {
@@ -2443,14 +2601,17 @@
               "error": "ServiceNotAdded"
             }
           ],
-          "set": {
-            "serviceCodes": "self.serviceCodes.filter(c, c != input.serviceCode)"
-          },
-          "params": {
-            "serviceCode": {
-              "type": "string"
+          "branches": [
+            {
+              "set": {
+                "serviceCodes": "self.serviceCodes.filter(c, c != input.serviceCode)"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          }
+          ]
         },
         "Vaccinate": {
           "actors": [
@@ -2460,6 +2621,11 @@
           "from": [
             "InProgress"
           ],
+          "params": {
+            "vaccineCode": {
+              "type": "ref:Vaccine"
+            }
+          },
           "guards": [
             {
               "expr": "actor.id in clinic.vetIds || actor.id in clinic.nurseIds",
@@ -2474,11 +2640,6 @@
               "error": "AlreadyVaccinated"
             }
           ],
-          "params": {
-            "vaccineCode": {
-              "type": "ref:Vaccine"
-            }
-          },
           "relations": {
             "vaccine": {
               "aggregate": "Vaccine",
@@ -2488,7 +2649,11 @@
           "branches": [
             {
               "to": "InProgress",
+              "set": {
+                "vaccineCodes": "self.vaccineCodes + [input.vaccineCode]"
+              },
               "emits": [],
+              "creates": [],
               "invokes": [
                 {
                   "relation": "pet",
@@ -2500,9 +2665,7 @@
                   }
                 }
               ],
-              "set": {
-                "vaccineCodes": "self.vaccineCodes + [input.vaccineCode]"
-              }
+              "invokesEach": []
             }
           ]
         },
@@ -2513,6 +2676,7 @@
           "from": [
             "InProgress"
           ],
+          "params": {},
           "guards": [
             {
               "expr": "actor.id in clinic.vetIds",
@@ -2523,12 +2687,36 @@
               "error": "ExamMissing"
             }
           ],
-          "params": {},
           "branches": [
             {
               "to": "Completed",
+              "set": {
+                "completedAt": "now"
+              },
               "emits": [
                 "VisitCompleted"
+              ],
+              "creates": [
+                {
+                  "aggregate": "Invoice",
+                  "status": "Issued",
+                  "when": "size(self.serviceCodes) > 0",
+                  "backlink": "invoiceId",
+                  "emits": [
+                    "InvoiceIssued"
+                  ],
+                  "set": {
+                    "visitId": "self.id",
+                    "clinicId": "self.clinicId",
+                    "petId": "self.petId",
+                    "ownerId": "self.ownerId",
+                    "lines": "services.map(s, {'serviceCode': s.id, 'title': s.title, 'price': s.price})",
+                    "total": "sum(services.map(s, s.price))",
+                    "paid": "0",
+                    "payments": "[]",
+                    "issuedAt": "now"
+                  }
+                }
               ],
               "invokes": [
                 {
@@ -2537,29 +2725,7 @@
                   "args": {}
                 }
               ],
-              "creates": {
-                "aggregate": "Invoice",
-                "status": "Issued",
-                "when": "size(self.serviceCodes) > 0",
-                "backlink": "invoiceId",
-                "emits": [
-                  "InvoiceIssued"
-                ],
-                "set": {
-                  "visitId": "self.id",
-                  "clinicId": "self.clinicId",
-                  "petId": "self.petId",
-                  "ownerId": "self.ownerId",
-                  "lines": "services.map(s, {'serviceCode': s.id, 'title': s.title, 'price': s.price})",
-                  "total": "sum(services.map(s, s.price))",
-                  "paid": "0",
-                  "payments": "[]",
-                  "issuedAt": "now"
-                }
-              },
-              "set": {
-                "completedAt": "now"
-              }
+              "invokesEach": []
             }
           ]
         }
@@ -2717,6 +2883,7 @@
           "from": [
             "Active"
           ],
+          "params": {},
           "keepStatus": true,
           "timer": true,
           "timerRun": {
@@ -2737,13 +2904,19 @@
               "error": "AlreadyRemindedSoon"
             }
           ],
-          "emits": [
-            "VaccinationDueSoon"
-          ],
-          "set": {
-            "remindedSoonAt": "now"
-          },
-          "params": {}
+          "branches": [
+            {
+              "set": {
+                "remindedSoonAt": "now"
+              },
+              "emits": [
+                "VaccinationDueSoon"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "RemindDue": {
           "actors": [
@@ -2752,6 +2925,7 @@
           "from": [
             "Active"
           ],
+          "params": {},
           "keepStatus": true,
           "timer": true,
           "timerRun": {
@@ -2772,13 +2946,19 @@
               "error": "AlreadyRemindedDue"
             }
           ],
-          "emits": [
-            "VaccinationDue"
-          ],
-          "set": {
-            "remindedDueAt": "now"
-          },
-          "params": {}
+          "branches": [
+            {
+              "set": {
+                "remindedDueAt": "now"
+              },
+              "emits": [
+                "VaccinationDue"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "MarkOverdue": {
           "actors": [
@@ -2787,7 +2967,7 @@
           "from": [
             "Active"
           ],
-          "to": "Overdue",
+          "params": {},
           "timer": true,
           "timerRun": {
             "view": "OverdueVaccinations",
@@ -2803,10 +2983,17 @@
               "error": "NotOverdueYet"
             }
           ],
-          "emits": [
-            "VaccinationOverdue"
-          ],
-          "params": {}
+          "branches": [
+            {
+              "to": "Overdue",
+              "emits": [
+                "VaccinationOverdue"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "Renew": {
           "actors": [
@@ -2816,12 +3003,19 @@
             "Active",
             "Overdue"
           ],
-          "to": "Renewed",
+          "params": {},
           "internal": true,
-          "emits": [
-            "VaccinationReplaced"
-          ],
-          "params": {}
+          "branches": [
+            {
+              "to": "Renewed",
+              "emits": [
+                "VaccinationReplaced"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         }
       },
       "read": {
@@ -3044,24 +3238,6 @@
           "from": [
             "Alive"
           ],
-          "keepStatus": true,
-          "guards": [
-            {
-              "expr": "size(input.name) > 0",
-              "error": "NameEmpty",
-              "param": "name"
-            },
-            {
-              "expr": "actor.role != 'Owner' || self.ownerId == actor.id",
-              "error": "NotYourPet"
-            }
-          ],
-          "set": {
-            "name": "input.name",
-            "birthDate": "input.birthDate",
-            "color": "input.color",
-            "specialMarks": "input.specialMarks"
-          },
           "params": {
             "name": {
               "type": "string",
@@ -3093,7 +3269,33 @@
                 "trim"
               ]
             }
-          }
+          },
+          "keepStatus": true,
+          "guards": [
+            {
+              "expr": "size(input.name) > 0",
+              "error": "NameEmpty",
+              "param": "name"
+            },
+            {
+              "expr": "actor.role != 'Owner' || self.ownerId == actor.id",
+              "error": "NotYourPet"
+            }
+          ],
+          "branches": [
+            {
+              "set": {
+                "name": "input.name",
+                "birthDate": "input.birthDate",
+                "color": "input.color",
+                "specialMarks": "input.specialMarks"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "SetChip": {
           "actors": [
@@ -3103,10 +3305,6 @@
           "from": [
             "Alive"
           ],
-          "keepStatus": true,
-          "set": {
-            "chipNumber": "input.chipNumber"
-          },
           "params": {
             "chipNumber": {
               "type": "string",
@@ -3119,11 +3317,23 @@
               ]
             }
           },
+          "keepStatus": true,
           "guards": [
             {
               "expr": "input.chipNumber.matches(\"^[0-9]{15}$\")",
               "error": "ChipInvalid",
               "param": "chipNumber"
+            }
+          ],
+          "branches": [
+            {
+              "set": {
+                "chipNumber": "input.chipNumber"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -3135,21 +3345,6 @@
           "from": [
             "Alive"
           ],
-          "keepStatus": true,
-          "guards": [
-            {
-              "expr": "size(input.allergy) > 0",
-              "error": "NameEmpty",
-              "param": "allergy"
-            },
-            {
-              "expr": "!(input.allergy in self.allergies)",
-              "error": "AllergyKnown"
-            }
-          ],
-          "set": {
-            "allergies": "self.allergies + [input.allergy]"
-          },
           "params": {
             "allergy": {
               "type": "string",
@@ -3163,7 +3358,30 @@
                 }
               ]
             }
-          }
+          },
+          "keepStatus": true,
+          "guards": [
+            {
+              "expr": "size(input.allergy) > 0",
+              "error": "NameEmpty",
+              "param": "allergy"
+            },
+            {
+              "expr": "!(input.allergy in self.allergies)",
+              "error": "AllergyKnown"
+            }
+          ],
+          "branches": [
+            {
+              "set": {
+                "allergies": "self.allergies + [input.allergy]"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "RemoveAllergy": {
           "actors": [
@@ -3172,16 +3390,6 @@
           "from": [
             "Alive"
           ],
-          "keepStatus": true,
-          "guards": [
-            {
-              "expr": "input.allergy in self.allergies",
-              "error": "AllergyUnknown"
-            }
-          ],
-          "set": {
-            "allergies": "self.allergies.filter(a, a != input.allergy)"
-          },
           "params": {
             "allergy": {
               "type": "string",
@@ -3189,7 +3397,25 @@
                 "trim"
               ]
             }
-          }
+          },
+          "keepStatus": true,
+          "guards": [
+            {
+              "expr": "input.allergy in self.allergies",
+              "error": "AllergyUnknown"
+            }
+          ],
+          "branches": [
+            {
+              "set": {
+                "allergies": "self.allergies.filter(a, a != input.allergy)"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "UpdateExtra": {
           "actors": [
@@ -3199,15 +3425,23 @@
           "from": [
             "Alive"
           ],
-          "keepStatus": true,
-          "set": {
-            "extra": "merge(self.extra, input.extra)"
-          },
           "params": {
             "extra": {
               "type": "json"
             }
-          }
+          },
+          "keepStatus": true,
+          "branches": [
+            {
+              "set": {
+                "extra": "merge(self.extra, input.extra)"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "RecordVaccination": {
           "actors": [
@@ -3216,7 +3450,6 @@
           "from": [
             "Alive"
           ],
-          "internal": true,
           "params": {
             "vaccineCode": {
               "type": "string"
@@ -3228,32 +3461,38 @@
               "type": "string"
             }
           },
+          "internal": true,
           "branches": [
             {
               "to": "Alive",
               "emits": [],
-              "invokesEach": {
-                "relation": "vaccinations",
-                "command": "Renew",
-                "args": {},
-                "when": "item.vaccineCode == input.vaccineCode && item.status in ['Active', 'Overdue']"
-              },
-              "creates": {
-                "aggregate": "Vaccination",
-                "status": "Active",
-                "emits": [
-                  "VaccinationGiven"
-                ],
-                "set": {
-                  "petId": "self.id",
-                  "ownerId": "self.ownerId",
-                  "clinicId": "input.clinicId",
-                  "visitId": "input.visitId",
-                  "vaccineCode": "input.vaccineCode",
-                  "givenOn": "date(now)",
-                  "dueOn": "addDays(date(now), speciesRow.vaccinationIntervalDays)"
+              "creates": [
+                {
+                  "aggregate": "Vaccination",
+                  "status": "Active",
+                  "emits": [
+                    "VaccinationGiven"
+                  ],
+                  "set": {
+                    "petId": "self.id",
+                    "ownerId": "self.ownerId",
+                    "clinicId": "input.clinicId",
+                    "visitId": "input.visitId",
+                    "vaccineCode": "input.vaccineCode",
+                    "givenOn": "date(now)",
+                    "dueOn": "addDays(date(now), speciesRow.vaccinationIntervalDays)"
+                  }
                 }
-              }
+              ],
+              "invokes": [],
+              "invokesEach": [
+                {
+                  "relation": "vaccinations",
+                  "command": "Renew",
+                  "args": {},
+                  "when": "item.vaccineCode == input.vaccineCode && item.status in ['Active', 'Overdue']"
+                }
+              ]
             }
           ]
         },
@@ -3265,23 +3504,27 @@
           "from": [
             "Alive"
           ],
-          "consistency": "transaction",
           "params": {},
+          "consistency": "transaction",
           "branches": [
             {
               "to": "Deceased",
-              "emits": [
-                "PetDied"
-              ],
               "set": {
                 "diedOn": "date(now)"
               },
-              "invokesEach": {
-                "relation": "appointments",
-                "command": "CancelForDeceased",
-                "args": {},
-                "when": "item.status in ['Requested', 'Confirmed']"
-              }
+              "emits": [
+                "PetDied"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": [
+                {
+                  "relation": "appointments",
+                  "command": "CancelForDeceased",
+                  "args": {},
+                  "when": "item.status in ['Requested', 'Confirmed']"
+                }
+              ]
             }
           ]
         }
@@ -3490,6 +3733,35 @@
             "Owner"
           ],
           "from": [],
+          "params": {
+            "clinicId": {
+              "type": "ref:Clinic"
+            },
+            "petId": {
+              "type": "ref:Pet"
+            },
+            "ownerId": {
+              "type": "ref:Owner"
+            },
+            "vetId": {
+              "type": "ref:Staff"
+            },
+            "startsAt": {
+              "type": "utcDateTime"
+            },
+            "reason": {
+              "type": "string",
+              "normalize": [
+                "trim"
+              ],
+              "checks": [
+                {
+                  "kind": "nonEmpty",
+                  "error": "ReasonEmpty"
+                }
+              ]
+            }
+          },
           "guards": [
             {
               "expr": "size(input.reason) > 0",
@@ -3526,6 +3798,49 @@
             }
           ],
           "factory": {},
+          "relations": {
+            "clinic": {
+              "aggregate": "Clinic",
+              "param": "clinicId"
+            },
+            "pet": {
+              "aggregate": "Pet",
+              "param": "petId"
+            },
+            "owner": {
+              "aggregate": "Owner",
+              "param": "ownerId"
+            },
+            "vet": {
+              "aggregate": "Staff",
+              "param": "vetId"
+            }
+          },
+          "branches": [
+            {
+              "to": "Requested",
+              "set": {
+                "clinicId": "input.clinicId",
+                "petId": "input.petId",
+                "ownerId": "input.ownerId",
+                "vetId": "input.vetId",
+                "startsAt": "input.startsAt",
+                "reason": "input.reason"
+              },
+              "emits": [
+                "AppointmentRequested"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "Book": {
+          "actors": [
+            "Receptionist"
+          ],
+          "from": [],
           "params": {
             "clinicId": {
               "type": "ref:Clinic"
@@ -3555,46 +3870,6 @@
               ]
             }
           },
-          "relations": {
-            "clinic": {
-              "aggregate": "Clinic",
-              "param": "clinicId"
-            },
-            "pet": {
-              "aggregate": "Pet",
-              "param": "petId"
-            },
-            "owner": {
-              "aggregate": "Owner",
-              "param": "ownerId"
-            },
-            "vet": {
-              "aggregate": "Staff",
-              "param": "vetId"
-            }
-          },
-          "branches": [
-            {
-              "to": "Requested",
-              "emits": [
-                "AppointmentRequested"
-              ],
-              "set": {
-                "clinicId": "input.clinicId",
-                "petId": "input.petId",
-                "ownerId": "input.ownerId",
-                "vetId": "input.vetId",
-                "startsAt": "input.startsAt",
-                "reason": "input.reason"
-              }
-            }
-          ]
-        },
-        "Book": {
-          "actors": [
-            "Receptionist"
-          ],
-          "from": [],
           "guards": [
             {
               "expr": "size(input.reason) > 0",
@@ -3631,35 +3906,6 @@
             }
           ],
           "factory": {},
-          "params": {
-            "clinicId": {
-              "type": "ref:Clinic"
-            },
-            "petId": {
-              "type": "ref:Pet"
-            },
-            "ownerId": {
-              "type": "ref:Owner"
-            },
-            "vetId": {
-              "type": "ref:Staff"
-            },
-            "startsAt": {
-              "type": "utcDateTime"
-            },
-            "reason": {
-              "type": "string",
-              "normalize": [
-                "trim"
-              ],
-              "checks": [
-                {
-                  "kind": "nonEmpty",
-                  "error": "ReasonEmpty"
-                }
-              ]
-            }
-          },
           "relations": {
             "clinic": {
               "aggregate": "Clinic",
@@ -3681,9 +3927,6 @@
           "branches": [
             {
               "to": "Confirmed",
-              "emits": [
-                "AppointmentConfirmed"
-              ],
               "set": {
                 "clinicId": "input.clinicId",
                 "petId": "input.petId",
@@ -3691,7 +3934,13 @@
                 "vetId": "input.vetId",
                 "startsAt": "input.startsAt",
                 "reason": "input.reason"
-              }
+              },
+              "emits": [
+                "AppointmentConfirmed"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -3700,6 +3949,32 @@
             "Receptionist"
           ],
           "from": [],
+          "params": {
+            "clinicId": {
+              "type": "ref:Clinic"
+            },
+            "petId": {
+              "type": "ref:Pet"
+            },
+            "ownerId": {
+              "type": "ref:Owner"
+            },
+            "vetId": {
+              "type": "ref:Staff"
+            },
+            "reason": {
+              "type": "string",
+              "normalize": [
+                "trim"
+              ],
+              "checks": [
+                {
+                  "kind": "nonEmpty",
+                  "error": "ReasonEmpty"
+                }
+              ]
+            }
+          },
           "guards": [
             {
               "expr": "size(input.reason) > 0",
@@ -3732,32 +4007,6 @@
             }
           ],
           "factory": {},
-          "params": {
-            "clinicId": {
-              "type": "ref:Clinic"
-            },
-            "petId": {
-              "type": "ref:Pet"
-            },
-            "ownerId": {
-              "type": "ref:Owner"
-            },
-            "vetId": {
-              "type": "ref:Staff"
-            },
-            "reason": {
-              "type": "string",
-              "normalize": [
-                "trim"
-              ],
-              "checks": [
-                {
-                  "kind": "nonEmpty",
-                  "error": "ReasonEmpty"
-                }
-              ]
-            }
-          },
           "relations": {
             "clinic": {
               "aggregate": "Clinic",
@@ -3779,9 +4028,6 @@
           "branches": [
             {
               "to": "CheckedIn",
-              "emits": [
-                "AppointmentCheckedIn"
-              ],
               "set": {
                 "clinicId": "input.clinicId",
                 "petId": "input.petId",
@@ -3790,7 +4036,13 @@
                 "startsAt": "now",
                 "checkedInAt": "now",
                 "reason": "input.reason"
-              }
+              },
+              "emits": [
+                "AppointmentCheckedIn"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -3801,7 +4053,7 @@
           "from": [
             "Requested"
           ],
-          "to": "Confirmed",
+          "params": {},
           "forbidden": {
             "Confirmed": "AlreadyConfirmed",
             "CheckedIn": "AlreadyCheckedIn"
@@ -3812,10 +4064,17 @@
               "error": "NotClinicStaff"
             }
           ],
-          "emits": [
-            "AppointmentConfirmed"
-          ],
-          "params": {}
+          "branches": [
+            {
+              "to": "Confirmed",
+              "emits": [
+                "AppointmentConfirmed"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "Cancel": {
           "actors": [
@@ -3826,7 +4085,20 @@
             "Requested",
             "Confirmed"
           ],
-          "to": "Cancelled",
+          "params": {
+            "reason": {
+              "type": "string",
+              "normalize": [
+                "trim"
+              ],
+              "checks": [
+                {
+                  "kind": "nonEmpty",
+                  "error": "ReasonEmpty"
+                }
+              ]
+            }
+          },
           "forbidden": {
             "CheckedIn": "AlreadyCheckedIn"
           },
@@ -3849,26 +4121,20 @@
               "error": "NotClinicStaff"
             }
           ],
-          "emits": [
-            "AppointmentCancelled"
-          ],
-          "set": {
-            "cancelReason": "input.reason"
-          },
-          "params": {
-            "reason": {
-              "type": "string",
-              "normalize": [
-                "trim"
+          "branches": [
+            {
+              "to": "Cancelled",
+              "set": {
+                "cancelReason": "input.reason"
+              },
+              "emits": [
+                "AppointmentCancelled"
               ],
-              "checks": [
-                {
-                  "kind": "nonEmpty",
-                  "error": "ReasonEmpty"
-                }
-              ]
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          }
+          ]
         },
         "CheckIn": {
           "actors": [
@@ -3877,7 +4143,7 @@
           "from": [
             "Confirmed"
           ],
-          "to": "CheckedIn",
+          "params": {},
           "forbidden": {
             "Requested": "NotConfirmed",
             "CheckedIn": "AlreadyCheckedIn"
@@ -3888,13 +4154,20 @@
               "error": "NotClinicStaff"
             }
           ],
-          "emits": [
-            "AppointmentCheckedIn"
-          ],
-          "set": {
-            "checkedInAt": "now"
-          },
-          "params": {}
+          "branches": [
+            {
+              "to": "CheckedIn",
+              "set": {
+                "checkedInAt": "now"
+              },
+              "emits": [
+                "AppointmentCheckedIn"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "Reschedule": {
           "actors": [
@@ -3904,6 +4177,14 @@
             "Requested",
             "Confirmed"
           ],
+          "params": {
+            "startsAt": {
+              "type": "utcDateTime"
+            },
+            "vetId": {
+              "type": "string"
+            }
+          },
           "keepStatus": true,
           "forbidden": {
             "CheckedIn": "AlreadyCheckedIn"
@@ -3922,19 +4203,19 @@
               "error": "StartsInPast"
             }
           ],
-          "set": {
-            "startsAt": "input.startsAt",
-            "vetId": "input.vetId",
-            "remindedAt": "null"
-          },
-          "params": {
-            "startsAt": {
-              "type": "utcDateTime"
-            },
-            "vetId": {
-              "type": "string"
+          "branches": [
+            {
+              "set": {
+                "startsAt": "input.startsAt",
+                "vetId": "input.vetId",
+                "remindedAt": "null"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          }
+          ]
         },
         "Remind": {
           "actors": [
@@ -3943,6 +4224,7 @@
           "from": [
             "Confirmed"
           ],
+          "params": {},
           "keepStatus": true,
           "timer": true,
           "timerRun": {
@@ -3963,13 +4245,19 @@
               "error": "TooEarlyToRemind"
             }
           ],
-          "emits": [
-            "AppointmentReminder"
-          ],
-          "set": {
-            "remindedAt": "now"
-          },
-          "params": {}
+          "branches": [
+            {
+              "set": {
+                "remindedAt": "now"
+              },
+              "emits": [
+                "AppointmentReminder"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "MarkNoShow": {
           "actors": [
@@ -3978,7 +4266,7 @@
           "from": [
             "Confirmed"
           ],
-          "to": "NoShow",
+          "params": {},
           "timer": true,
           "timerRun": {
             "view": "NoShowCandidates",
@@ -3993,10 +4281,17 @@
               "error": "TooEarlyForNoShow"
             }
           ],
-          "emits": [
-            "AppointmentMissed"
-          ],
-          "params": {}
+          "branches": [
+            {
+              "to": "NoShow",
+              "emits": [
+                "AppointmentMissed"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "ExpireRequest": {
           "actors": [
@@ -4005,7 +4300,7 @@
           "from": [
             "Requested"
           ],
-          "to": "Cancelled",
+          "params": {},
           "timer": true,
           "timerRun": {
             "view": "ExpiredRequests",
@@ -4021,13 +4316,20 @@
               "error": "TooEarlyToExpire"
             }
           ],
-          "emits": [
-            "AppointmentCancelled"
-          ],
-          "set": {
-            "cancelReason": "'не подтверждена'"
-          },
-          "params": {}
+          "branches": [
+            {
+              "to": "Cancelled",
+              "set": {
+                "cancelReason": "'не подтверждена'"
+              },
+              "emits": [
+                "AppointmentCancelled"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "StartVisit": {
           "actors": [
@@ -4036,6 +4338,7 @@
           "from": [
             "CheckedIn"
           ],
+          "params": {},
           "keepStatus": true,
           "forbidden": {
             "Requested": "NotCheckedIn",
@@ -4051,23 +4354,31 @@
               "error": "VisitAlreadyStarted"
             }
           ],
-          "params": {},
-          "creates": {
-            "aggregate": "Visit",
-            "status": "InProgress",
-            "backlink": "visitId",
-            "emits": [
-              "VisitStarted"
-            ],
-            "set": {
-              "appointmentId": "self.id",
-              "clinicId": "self.clinicId",
-              "petId": "self.petId",
-              "ownerId": "self.ownerId",
-              "vetId": "actor.id",
-              "startedAt": "now"
+          "branches": [
+            {
+              "emits": [],
+              "creates": [
+                {
+                  "aggregate": "Visit",
+                  "status": "InProgress",
+                  "backlink": "visitId",
+                  "emits": [
+                    "VisitStarted"
+                  ],
+                  "set": {
+                    "appointmentId": "self.id",
+                    "clinicId": "self.clinicId",
+                    "petId": "self.petId",
+                    "ownerId": "self.ownerId",
+                    "vetId": "actor.id",
+                    "startedAt": "now"
+                  }
+                }
+              ],
+              "invokes": [],
+              "invokesEach": []
             }
-          }
+          ]
         },
         "CompleteVisit": {
           "actors": [
@@ -4076,13 +4387,21 @@
           "from": [
             "CheckedIn"
           ],
-          "to": "Completed",
+          "params": {},
           "internal": true,
           "forbidden": {
             "Requested": "NotCheckedIn",
             "Confirmed": "NotCheckedIn"
           },
-          "params": {}
+          "branches": [
+            {
+              "to": "Completed",
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "CancelForDeceased": {
           "actors": [
@@ -4092,18 +4411,25 @@
             "Requested",
             "Confirmed"
           ],
-          "to": "Cancelled",
+          "params": {},
           "internal": true,
           "forbidden": {
             "CheckedIn": "AlreadyCheckedIn"
           },
-          "emits": [
-            "AppointmentCancelled"
-          ],
-          "set": {
-            "cancelReason": "'питомец умер'"
-          },
-          "params": {}
+          "branches": [
+            {
+              "to": "Cancelled",
+              "set": {
+                "cancelReason": "'питомец умер'"
+              },
+              "emits": [
+                "AppointmentCancelled"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         }
       },
       "read": {
@@ -4346,9 +4672,6 @@
             "Admin"
           ],
           "from": [],
-          "factory": {
-            "id": "input.code"
-          },
           "params": {
             "code": {
               "type": "string",
@@ -4389,6 +4712,9 @@
               ]
             }
           },
+          "factory": {
+            "id": "input.code"
+          },
           "guards": [
             {
               "expr": "input.code.matches(\"^[a-z][a-z0-9_]*$\")",
@@ -4409,7 +4735,6 @@
           "branches": [
             {
               "to": "Open",
-              "emits": [],
               "set": {
                 "name": "input.name",
                 "address": "input.address",
@@ -4418,7 +4743,11 @@
                 "nurseIds": "[]",
                 "receptionistIds": "[]",
                 "managerIds": "[]"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -4431,12 +4760,6 @@
             "Open",
             "Suspended"
           ],
-          "keepStatus": true,
-          "set": {
-            "name": "input.name",
-            "address": "input.address",
-            "phone": "input.phone"
-          },
           "params": {
             "name": {
               "type": "string",
@@ -4467,6 +4790,7 @@
               ]
             }
           },
+          "keepStatus": true,
           "guards": [
             {
               "expr": "size(input.name) > 0",
@@ -4477,6 +4801,19 @@
               "expr": "input.phone.matches(\"^\\\\+7[0-9]{10}$\")",
               "error": "PhoneInvalid",
               "param": "phone"
+            }
+          ],
+          "branches": [
+            {
+              "set": {
+                "name": "input.name",
+                "address": "input.address",
+                "phone": "input.phone"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -4489,6 +4826,11 @@
             "Open",
             "Suspended"
           ],
+          "params": {
+            "staffId": {
+              "type": "ref:Staff"
+            }
+          },
           "keepStatus": true,
           "guards": [
             {
@@ -4500,23 +4842,26 @@
               "error": "AlreadyOnStaff"
             }
           ],
-          "set": {
-            "vetIds": "staff.position == 'Vet' ? self.vetIds + [input.staffId] : self.vetIds",
-            "nurseIds": "staff.position == 'Nurse' ? self.nurseIds + [input.staffId] : self.nurseIds",
-            "receptionistIds": "staff.position == 'Receptionist' ? self.receptionistIds + [input.staffId] : self.receptionistIds",
-            "managerIds": "staff.position == 'Manager' ? self.managerIds + [input.staffId] : self.managerIds"
-          },
-          "params": {
-            "staffId": {
-              "type": "ref:Staff"
-            }
-          },
           "relations": {
             "staff": {
               "aggregate": "Staff",
               "param": "staffId"
             }
-          }
+          },
+          "branches": [
+            {
+              "set": {
+                "vetIds": "staff.position == 'Vet' ? self.vetIds + [input.staffId] : self.vetIds",
+                "nurseIds": "staff.position == 'Nurse' ? self.nurseIds + [input.staffId] : self.nurseIds",
+                "receptionistIds": "staff.position == 'Receptionist' ? self.receptionistIds + [input.staffId] : self.receptionistIds",
+                "managerIds": "staff.position == 'Manager' ? self.managerIds + [input.staffId] : self.managerIds"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "UnassignStaff": {
           "actors": [
@@ -4527,6 +4872,11 @@
             "Open",
             "Suspended"
           ],
+          "params": {
+            "staffId": {
+              "type": "string"
+            }
+          },
           "keepStatus": true,
           "guards": [
             {
@@ -4534,17 +4884,20 @@
               "error": "NotOnStaff"
             }
           ],
-          "set": {
-            "vetIds": "self.vetIds.filter(s, s != input.staffId)",
-            "nurseIds": "self.nurseIds.filter(s, s != input.staffId)",
-            "receptionistIds": "self.receptionistIds.filter(s, s != input.staffId)",
-            "managerIds": "self.managerIds.filter(s, s != input.staffId)"
-          },
-          "params": {
-            "staffId": {
-              "type": "string"
+          "branches": [
+            {
+              "set": {
+                "vetIds": "self.vetIds.filter(s, s != input.staffId)",
+                "nurseIds": "self.nurseIds.filter(s, s != input.staffId)",
+                "receptionistIds": "self.receptionistIds.filter(s, s != input.staffId)",
+                "managerIds": "self.managerIds.filter(s, s != input.staffId)"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          }
+          ]
         },
         "Suspend": {
           "actors": [
@@ -4554,7 +4907,7 @@
           "from": [
             "Open"
           ],
-          "to": "Suspended",
+          "params": {},
           "forbidden": {
             "Suspended": "ClinicSuspended"
           },
@@ -4564,7 +4917,15 @@
               "error": "HasFutureAppointments"
             }
           ],
-          "params": {}
+          "branches": [
+            {
+              "to": "Suspended",
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "Resume": {
           "actors": [
@@ -4574,11 +4935,19 @@
           "from": [
             "Suspended"
           ],
-          "to": "Open",
+          "params": {},
           "forbidden": {
             "Open": "ClinicNotSuspended"
           },
-          "params": {}
+          "branches": [
+            {
+              "to": "Open",
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         }
       },
       "noDelete": true,
@@ -4719,9 +5088,9 @@
               "bits": 32
             }
           },
+          "standard": true,
           "branches": [
             {
-              "emits": [],
               "set": {
                 "title": "input.title",
                 "sortOrder": "input.sortOrder",
@@ -4729,10 +5098,13 @@
                 "validFrom": "input.validFrom",
                 "validTo": "input.validTo",
                 "vaccinationIntervalDays": "input.vaccinationIntervalDays"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          ],
-          "standard": true
+          ]
         },
         "SetDictSpeciesActive": {
           "actors": [
@@ -4747,19 +5119,25 @@
               "type": "boolean"
             }
           },
+          "standard": true,
           "branches": [
             {
               "when": "input.active",
               "to": "Active",
-              "emits": []
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             },
             {
               "when": "!input.active",
               "to": "Inactive",
-              "emits": []
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          ],
-          "standard": true
+          ]
         }
       },
       "noDelete": true,
@@ -5457,6 +5835,880 @@
     "DictionaryCodeInvalid"
   ],
   "participant": "Staff",
+  "commandSources": {
+    "Staff.Hire": {
+      "declaration": {
+        "file": "tsp/staff.tsp",
+        "line": 51,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/staff.tsp",
+          "line": 50,
+          "column": 3
+        }
+      ]
+    },
+    "Staff.ChangePosition": {
+      "declaration": {
+        "file": "tsp/staff.tsp",
+        "line": 59,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "position": {
+          "file": "tsp/staff.tsp",
+          "line": 58,
+          "column": 3
+        }
+      }
+    },
+    "Staff.Dismiss": {
+      "declaration": {
+        "file": "tsp/staff.tsp",
+        "line": 68,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "dismissedOn": {
+          "file": "tsp/staff.tsp",
+          "line": 66,
+          "column": 3
+        }
+      },
+      "emits": {
+        "file": "tsp/staff.tsp",
+        "line": 67,
+        "column": 3
+      }
+    },
+    "Clinic.OpenClinic": {
+      "declaration": {
+        "file": "tsp/clinic.tsp",
+        "line": 51,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/clinic.tsp",
+          "line": 50,
+          "column": 3
+        }
+      ]
+    },
+    "Clinic.UpdateInfo": {
+      "declaration": {
+        "file": "tsp/clinic.tsp",
+        "line": 65,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "name": {
+          "file": "tsp/clinic.tsp",
+          "line": 62,
+          "column": 3
+        },
+        "address": {
+          "file": "tsp/clinic.tsp",
+          "line": 63,
+          "column": 3
+        },
+        "phone": {
+          "file": "tsp/clinic.tsp",
+          "line": 64,
+          "column": 3
+        }
+      }
+    },
+    "Clinic.AssignStaff": {
+      "declaration": {
+        "file": "tsp/clinic.tsp",
+        "line": 78,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "vetIds": {
+          "file": "tsp/clinic.tsp",
+          "line": 74,
+          "column": 3
+        },
+        "nurseIds": {
+          "file": "tsp/clinic.tsp",
+          "line": 75,
+          "column": 3
+        },
+        "receptionistIds": {
+          "file": "tsp/clinic.tsp",
+          "line": 76,
+          "column": 3
+        },
+        "managerIds": {
+          "file": "tsp/clinic.tsp",
+          "line": 77,
+          "column": 3
+        }
+      }
+    },
+    "Clinic.UnassignStaff": {
+      "declaration": {
+        "file": "tsp/clinic.tsp",
+        "line": 89,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "vetIds": {
+          "file": "tsp/clinic.tsp",
+          "line": 85,
+          "column": 3
+        },
+        "nurseIds": {
+          "file": "tsp/clinic.tsp",
+          "line": 86,
+          "column": 3
+        },
+        "receptionistIds": {
+          "file": "tsp/clinic.tsp",
+          "line": 87,
+          "column": 3
+        },
+        "managerIds": {
+          "file": "tsp/clinic.tsp",
+          "line": 88,
+          "column": 3
+        }
+      }
+    },
+    "Clinic.Suspend": {
+      "declaration": {
+        "file": "tsp/clinic.tsp",
+        "line": 98,
+        "column": 3
+      },
+      "branches": []
+    },
+    "Clinic.Resume": {
+      "declaration": {
+        "file": "tsp/clinic.tsp",
+        "line": 105,
+        "column": 3
+      },
+      "branches": []
+    },
+    "Owner.Register": {
+      "declaration": {
+        "file": "tsp/owner.tsp",
+        "line": 55,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/owner.tsp",
+          "line": 54,
+          "column": 3
+        }
+      ]
+    },
+    "Owner.UpdateContacts": {
+      "declaration": {
+        "file": "tsp/owner.tsp",
+        "line": 69,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "name": {
+          "file": "tsp/owner.tsp",
+          "line": 66,
+          "column": 3
+        },
+        "phone": {
+          "file": "tsp/owner.tsp",
+          "line": 67,
+          "column": 3
+        },
+        "email": {
+          "file": "tsp/owner.tsp",
+          "line": 68,
+          "column": 3
+        }
+      }
+    },
+    "Owner.AddPet": {
+      "declaration": {
+        "file": "tsp/owner.tsp",
+        "line": 86,
+        "column": 3
+      },
+      "branches": [],
+      "creates": [
+        {
+          "file": "tsp/owner.tsp",
+          "line": 83,
+          "column": 3
+        }
+      ]
+    },
+    "Owner.Block": {
+      "declaration": {
+        "file": "tsp/owner.tsp",
+        "line": 100,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "blockReason": {
+          "file": "tsp/owner.tsp",
+          "line": 99,
+          "column": 3
+        }
+      }
+    },
+    "Owner.Unblock": {
+      "declaration": {
+        "file": "tsp/owner.tsp",
+        "line": 108,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "blockReason": {
+          "file": "tsp/owner.tsp",
+          "line": 107,
+          "column": 3
+        }
+      }
+    },
+    "Pet.UpdatePet": {
+      "declaration": {
+        "file": "tsp/pet.tsp",
+        "line": 72,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "name": {
+          "file": "tsp/pet.tsp",
+          "line": 68,
+          "column": 3
+        },
+        "birthDate": {
+          "file": "tsp/pet.tsp",
+          "line": 69,
+          "column": 3
+        },
+        "color": {
+          "file": "tsp/pet.tsp",
+          "line": 70,
+          "column": 3
+        },
+        "specialMarks": {
+          "file": "tsp/pet.tsp",
+          "line": 71,
+          "column": 3
+        }
+      }
+    },
+    "Pet.SetChip": {
+      "declaration": {
+        "file": "tsp/pet.tsp",
+        "line": 80,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "chipNumber": {
+          "file": "tsp/pet.tsp",
+          "line": 79,
+          "column": 3
+        }
+      }
+    },
+    "Pet.AddAllergy": {
+      "declaration": {
+        "file": "tsp/pet.tsp",
+        "line": 88,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "allergies": {
+          "file": "tsp/pet.tsp",
+          "line": 87,
+          "column": 3
+        }
+      }
+    },
+    "Pet.RemoveAllergy": {
+      "declaration": {
+        "file": "tsp/pet.tsp",
+        "line": 96,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "allergies": {
+          "file": "tsp/pet.tsp",
+          "line": 95,
+          "column": 3
+        }
+      }
+    },
+    "Pet.UpdateExtra": {
+      "declaration": {
+        "file": "tsp/pet.tsp",
+        "line": 104,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "extra": {
+          "file": "tsp/pet.tsp",
+          "line": 103,
+          "column": 3
+        }
+      }
+    },
+    "Pet.RecordVaccination": {
+      "declaration": {
+        "file": "tsp/pet.tsp",
+        "line": 115,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/pet.tsp",
+          "line": 111,
+          "column": 3
+        }
+      ]
+    },
+    "Pet.MarkDeceased": {
+      "declaration": {
+        "file": "tsp/pet.tsp",
+        "line": 124,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/pet.tsp",
+          "line": 122,
+          "column": 3
+        }
+      ]
+    },
+    "Appointment.Request": {
+      "declaration": {
+        "file": "tsp/appointment.tsp",
+        "line": 113,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/appointment.tsp",
+          "line": 111,
+          "column": 3
+        }
+      ]
+    },
+    "Appointment.Book": {
+      "declaration": {
+        "file": "tsp/appointment.tsp",
+        "line": 131,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/appointment.tsp",
+          "line": 129,
+          "column": 3
+        }
+      ]
+    },
+    "Appointment.WalkIn": {
+      "declaration": {
+        "file": "tsp/appointment.tsp",
+        "line": 148,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/appointment.tsp",
+          "line": 146,
+          "column": 3
+        }
+      ]
+    },
+    "Appointment.Confirm": {
+      "declaration": {
+        "file": "tsp/appointment.tsp",
+        "line": 161,
+        "column": 3
+      },
+      "branches": [],
+      "emits": {
+        "file": "tsp/appointment.tsp",
+        "line": 160,
+        "column": 3
+      }
+    },
+    "Appointment.Cancel": {
+      "declaration": {
+        "file": "tsp/appointment.tsp",
+        "line": 174,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "cancelReason": {
+          "file": "tsp/appointment.tsp",
+          "line": 172,
+          "column": 3
+        }
+      },
+      "emits": {
+        "file": "tsp/appointment.tsp",
+        "line": 173,
+        "column": 3
+      }
+    },
+    "Appointment.CheckIn": {
+      "declaration": {
+        "file": "tsp/appointment.tsp",
+        "line": 185,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "checkedInAt": {
+          "file": "tsp/appointment.tsp",
+          "line": 183,
+          "column": 3
+        }
+      },
+      "emits": {
+        "file": "tsp/appointment.tsp",
+        "line": 184,
+        "column": 3
+      }
+    },
+    "Appointment.Reschedule": {
+      "declaration": {
+        "file": "tsp/appointment.tsp",
+        "line": 199,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "startsAt": {
+          "file": "tsp/appointment.tsp",
+          "line": 196,
+          "column": 3
+        },
+        "vetId": {
+          "file": "tsp/appointment.tsp",
+          "line": 197,
+          "column": 3
+        },
+        "remindedAt": {
+          "file": "tsp/appointment.tsp",
+          "line": 198,
+          "column": 3
+        }
+      }
+    },
+    "Appointment.Remind": {
+      "declaration": {
+        "file": "tsp/appointment.tsp",
+        "line": 213,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "remindedAt": {
+          "file": "tsp/appointment.tsp",
+          "line": 211,
+          "column": 3
+        }
+      },
+      "emits": {
+        "file": "tsp/appointment.tsp",
+        "line": 212,
+        "column": 3
+      }
+    },
+    "Appointment.MarkNoShow": {
+      "declaration": {
+        "file": "tsp/appointment.tsp",
+        "line": 224,
+        "column": 3
+      },
+      "branches": [],
+      "emits": {
+        "file": "tsp/appointment.tsp",
+        "line": 223,
+        "column": 3
+      }
+    },
+    "Appointment.ExpireRequest": {
+      "declaration": {
+        "file": "tsp/appointment.tsp",
+        "line": 237,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "cancelReason": {
+          "file": "tsp/appointment.tsp",
+          "line": 235,
+          "column": 3
+        }
+      },
+      "emits": {
+        "file": "tsp/appointment.tsp",
+        "line": 236,
+        "column": 3
+      }
+    },
+    "Appointment.StartVisit": {
+      "declaration": {
+        "file": "tsp/appointment.tsp",
+        "line": 250,
+        "column": 3
+      },
+      "branches": [],
+      "creates": [
+        {
+          "file": "tsp/appointment.tsp",
+          "line": 248,
+          "column": 3
+        }
+      ]
+    },
+    "Appointment.CompleteVisit": {
+      "declaration": {
+        "file": "tsp/appointment.tsp",
+        "line": 260,
+        "column": 3
+      },
+      "branches": []
+    },
+    "Appointment.CancelForDeceased": {
+      "declaration": {
+        "file": "tsp/appointment.tsp",
+        "line": 271,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "cancelReason": {
+          "file": "tsp/appointment.tsp",
+          "line": 269,
+          "column": 3
+        }
+      },
+      "emits": {
+        "file": "tsp/appointment.tsp",
+        "line": 270,
+        "column": 3
+      }
+    },
+    "Visit.RecordExam": {
+      "declaration": {
+        "file": "tsp/visit.tsp",
+        "line": 90,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "examination": {
+          "file": "tsp/visit.tsp",
+          "line": 88,
+          "column": 3
+        },
+        "diagnosisCode": {
+          "file": "tsp/visit.tsp",
+          "line": 89,
+          "column": 3
+        }
+      }
+    },
+    "Visit.Prescribe": {
+      "declaration": {
+        "file": "tsp/visit.tsp",
+        "line": 101,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "prescriptions": {
+          "file": "tsp/visit.tsp",
+          "line": 100,
+          "column": 3
+        }
+      }
+    },
+    "Visit.AddService": {
+      "declaration": {
+        "file": "tsp/visit.tsp",
+        "line": 116,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "serviceCodes": {
+          "file": "tsp/visit.tsp",
+          "line": 115,
+          "column": 3
+        }
+      }
+    },
+    "Visit.RemoveService": {
+      "declaration": {
+        "file": "tsp/visit.tsp",
+        "line": 125,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "serviceCodes": {
+          "file": "tsp/visit.tsp",
+          "line": 124,
+          "column": 3
+        }
+      }
+    },
+    "Visit.Vaccinate": {
+      "declaration": {
+        "file": "tsp/visit.tsp",
+        "line": 140,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/visit.tsp",
+          "line": 138,
+          "column": 3
+        }
+      ],
+      "effects": {
+        "vaccineCodes": {
+          "file": "tsp/visit.tsp",
+          "line": 137,
+          "column": 3
+        }
+      }
+    },
+    "Visit.Complete": {
+      "declaration": {
+        "file": "tsp/visit.tsp",
+        "line": 154,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/visit.tsp",
+          "line": 149,
+          "column": 3
+        }
+      ],
+      "effects": {
+        "completedAt": {
+          "file": "tsp/visit.tsp",
+          "line": 148,
+          "column": 3
+        }
+      }
+    },
+    "Vaccination.RemindSoon": {
+      "declaration": {
+        "file": "tsp/vaccination.tsp",
+        "line": 65,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "remindedSoonAt": {
+          "file": "tsp/vaccination.tsp",
+          "line": 63,
+          "column": 3
+        }
+      },
+      "emits": {
+        "file": "tsp/vaccination.tsp",
+        "line": 64,
+        "column": 3
+      }
+    },
+    "Vaccination.RemindDue": {
+      "declaration": {
+        "file": "tsp/vaccination.tsp",
+        "line": 78,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "remindedDueAt": {
+          "file": "tsp/vaccination.tsp",
+          "line": 76,
+          "column": 3
+        }
+      },
+      "emits": {
+        "file": "tsp/vaccination.tsp",
+        "line": 77,
+        "column": 3
+      }
+    },
+    "Vaccination.MarkOverdue": {
+      "declaration": {
+        "file": "tsp/vaccination.tsp",
+        "line": 89,
+        "column": 3
+      },
+      "branches": [],
+      "emits": {
+        "file": "tsp/vaccination.tsp",
+        "line": 88,
+        "column": 3
+      }
+    },
+    "Vaccination.Renew": {
+      "declaration": {
+        "file": "tsp/vaccination.tsp",
+        "line": 98,
+        "column": 3
+      },
+      "branches": [],
+      "emits": {
+        "file": "tsp/vaccination.tsp",
+        "line": 97,
+        "column": 3
+      }
+    },
+    "Invoice.Pay": {
+      "declaration": {
+        "file": "tsp/invoice.tsp",
+        "line": 128,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/invoice.tsp",
+          "line": 126,
+          "column": 3
+        },
+        {
+          "file": "tsp/invoice.tsp",
+          "line": 127,
+          "column": 3
+        }
+      ],
+      "effects": {
+        "paid": {
+          "file": "tsp/invoice.tsp",
+          "line": 123,
+          "column": 3
+        },
+        "payments": {
+          "file": "tsp/invoice.tsp",
+          "line": 124,
+          "column": 3
+        }
+      },
+      "emits": {
+        "file": "tsp/invoice.tsp",
+        "line": 125,
+        "column": 3
+      }
+    },
+    "Invoice.PayByInsurance": {
+      "declaration": {
+        "file": "tsp/invoice.tsp",
+        "line": 145,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/invoice.tsp",
+          "line": 143,
+          "column": 3
+        },
+        {
+          "file": "tsp/invoice.tsp",
+          "line": 144,
+          "column": 3
+        }
+      ],
+      "effects": {
+        "paid": {
+          "file": "tsp/invoice.tsp",
+          "line": 139,
+          "column": 3
+        },
+        "payments": {
+          "file": "tsp/invoice.tsp",
+          "line": 140,
+          "column": 3
+        },
+        "insurancePolicy": {
+          "file": "tsp/invoice.tsp",
+          "line": 141,
+          "column": 3
+        }
+      },
+      "emits": {
+        "file": "tsp/invoice.tsp",
+        "line": 142,
+        "column": 3
+      }
+    },
+    "Invoice.CancelInvoice": {
+      "declaration": {
+        "file": "tsp/invoice.tsp",
+        "line": 160,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "cancelReason": {
+          "file": "tsp/invoice.tsp",
+          "line": 158,
+          "column": 3
+        }
+      },
+      "emits": {
+        "file": "tsp/invoice.tsp",
+        "line": 159,
+        "column": 3
+      }
+    },
+    "Invoice.Refund": {
+      "declaration": {
+        "file": "tsp/invoice.tsp",
+        "line": 171,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "refundReason": {
+          "file": "tsp/invoice.tsp",
+          "line": 169,
+          "column": 3
+        }
+      },
+      "emits": {
+        "file": "tsp/invoice.tsp",
+        "line": 170,
+        "column": 3
+      }
+    }
+  },
   "rules": {
     "insuranceCovers": {
       "params": {

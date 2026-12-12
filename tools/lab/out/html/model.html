@@ -308,7 +308,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>code</em> (строка; без пробелов по краям), <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>region</em> (строка, необязательное).</li>
-<li><strong>Создаёт:</strong> «CaseType»; id — <em>code</em>.</li>
+<li><strong>Создаёт:</strong> «CaseType» в статусе «действует»; id — <em>code</em>.</li>
 <li><strong>Проверки:</strong><ol>
 <li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a></li>
 </ol>
@@ -408,7 +408,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>name</em> (строка), <em>caseId</em> (ссылка: заявка, необязательное).</li>
-<li><strong>Создаёт:</strong> «Unit»; id — новый.</li>
+<li><strong>Создаёт:</strong> «Unit» в статусе «Active»; id — новый.</li>
 <li><strong>Меняет:</strong> <code>name</code> ← <em>name</em>; вызывает: <a href="#attachunit">AttachUnit</a> (caseId) — если <em>caseId</em> указан.</li>
 <li><strong>События:</strong> <a href="#unitcreated">UnitCreated</a>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-unit-create">Создать подразделение</a> · <a href="scenarios.html#sc-unit-create-attach">Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)</a></li>
@@ -465,7 +465,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>code</em> (строка), <em>name</em> (строка).</li>
-<li><strong>Создаёт:</strong> «Staff»; id — <em>code</em>.</li>
+<li><strong>Создаёт:</strong> «Staff» в статусе «Active»; id — <em>code</em>.</li>
 <li><strong>Меняет:</strong> <code>name</code> ← <em>name</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-key-staff-create">Сотрудник — ключ задаёт фабрика (табельный номер)</a></li>
 </ul>
@@ -541,7 +541,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>name</em> (строка).</li>
-<li><strong>Создаёт:</strong> «Board»; id — новый.</li>
+<li><strong>Создаёт:</strong> «Board» в статусе «Open»; id — новый.</li>
 <li><strong>Меняет:</strong> <code>name</code> ← <em>name</em>; <code>expertIds</code> ← пусто; <code>headIds</code> ← пусто.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-key-board-create">Совет — UUID выдаёт код</a></li>
 </ul>
@@ -1123,7 +1123,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>title</em> (строка), <em>unitId</em> (ссылка: unit, необязательное), <em>unitIds</em> (список: строка), <em>tags</em> (список: строка), <em>previousId</em> (строка, необязательное), <em>caseTypeCode</em> (ссылка: casetype, необязательное), <em>kind</em> (<a href="#casekind">CaseKind</a>), <em>inChannel</em> (<a href="#inchannel">InChannel</a>), <em>outChannel</em> (<a href="#outchannel">OutChannel</a>, необязательное).</li>
-<li><strong>Создаёт:</strong> «Заявка»; id — новый.</li>
+<li><strong>Создаёт:</strong> «Заявка» в статусе «Open»; id — новый.</li>
 <li><strong>Отказ по статусу:</strong> «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>unitId</code> ← <em>unitId</em>; <code>unitIds</code> ← <em>unitIds</em>; <code>tags</code> ← <em>tags</em>; <code>previousId</code> ← <em>previousId</em>; <code>caseTypeCode</code> ← <em>caseTypeCode</em>; <code>kind</code> ← <em>kind</em>; <code>inChannel</code> ← <em>inChannel</em>; <code>outChannel</code> ← <em>outChannel</em>; создаёт: link в статусе «Active» (<code>childCaseId</code> ← <code>id</code>, <code>parentCaseId</code> ← <code>previousId</code>) — если <code>previousId</code> указан.</li>
 <li><strong>События:</strong> <a href="#caseopened">CaseOpened</a>.</li>
@@ -1561,7 +1561,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>year</em> (строка), <em>holidays</em> (список: дата), <em>workdays</em> (список: дата), <em>shortHours</em> (список: целое).</li>
-<li><strong>Создаёт:</strong> «WorkCalendar»; id — <em>year</em>.</li>
+<li><strong>Создаёт:</strong> «WorkCalendar» в статусе «Active»; id — <em>year</em>.</li>
 <li><strong>Меняет:</strong> <code>holidays</code> ← <em>holidays</em>; <code>workdays</code> ← <em>workdays</em>; <code>часы сокращённых дней</code> ← <em>shortHours</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l65-publish-year">Календарь года — даты и целые колонками-массивами, по порядку</a></li>
 </ul>
@@ -1681,7 +1681,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>code</em> (строка), <em>name</em> (строка).</li>
-<li><strong>Создаёт:</strong> «Region»; id — <em>code</em>.</li>
+<li><strong>Создаёт:</strong> «Region» в статусе «Active»; id — <em>code</em>.</li>
 <li><strong>Меняет:</strong> <code>name</code> ← <em>name</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-own-region">Свой ключ-строка — код задаёт сотрудник</a></li>
 </ul>
@@ -1757,7 +1757,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>year</em> (целое), <em>note</em> (строка), <em>regionId</em> (ссылка: region, необязательное), <em>previousId</em> (ссылка: period, необязательное).</li>
-<li><strong>Создаёт:</strong> «Period»; id — <em>year</em>.</li>
+<li><strong>Создаёт:</strong> «Period» в статусе «Active»; id — <em>year</em>.</li>
 <li><strong>Меняет:</strong> <code>note</code> ← <em>note</em>; <code>regionId</code> ← <em>regionId</em>; <code>previousId</code> ← <em>previousId</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-own-period">Свой ключ-число — год; ссылки на регион и прошлый период</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-own-period-dup">Период этого года уже есть — отказ</a> (AlreadyExists)</li>
@@ -2302,7 +2302,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><em>color</em> (строка): одно из: <code>red</code>, <code>green</code> — иначе <a href="#labelcolorinvalid">LabelColorInvalid</a></li>
 </ul>
 </li>
-<li><strong>Создаёт:</strong> «Label»; id — новый.</li>
+<li><strong>Создаёт:</strong> «Label» в статусе «Active»; id — новый.</li>
 <li><strong>Меняет:</strong> <code>name</code> ← <em>name</em>; <code>color</code> ← <em>color</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-label-create">Название — без пробелов по краям и в нижнем регистре</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-label-create-long">Название — не длиннее 20 символов</a> (LabelNameTooLong) · <a href="scenarios.html#sc-label-create-color">Цвет — из списка</a> (LabelColorInvalid)</li>
@@ -2612,7 +2612,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>aId</em> (ссылка: pool), <em>bId</em> (ссылка: pool), <em>tag</em> (строка).</li>
-<li><strong>Создаёт:</strong> «Deal»; id — новый.</li>
+<li><strong>Создаёт:</strong> «Deal» в статусе «Open»; id — новый.</li>
 <li><strong>Меняет:</strong> <code>aId</code> ← <em>aId</em>; <code>bId</code> ← <em>bId</em>; <code>qty</code> ← если <code>aId.free</code> &lt; <code>bId.free</code>, то <code>aId.free</code>, иначе <code>bId.free</code>; <code>level</code> ← <code>aId.kindRow</code>.<code>level</code>; вызывает: <a href="#take">Take</a> (aId); вызывает: <a href="#take">Take</a> (bId); вызывает: <a href="#mark">Mark</a> (aId).</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-sim-factory-two-invokes">Фабрика вызывает две команды — args второй по состоянию до команды</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-sim-factory-invoke-refused">Вызванная отказала — сделки нет, склады не тронуты</a> (NothingFree) · <a href="scenarios.html#sc-sim-factory-same-pool">Один склад в обеих ролях — второй вызов видит изменения первого и отказывает</a> (NotEnough)</li>
@@ -2803,7 +2803,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>name</em> (строка), <em>hours</em> (целое).</li>
-<li><strong>Создаёт:</strong> «Обращение»; id — новый.</li>
+<li><strong>Создаёт:</strong> «Обращение» в статусе «New»; id — новый.</li>
 <li><strong>Отказ по статусу:</strong> «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
 <li><strong>Меняет:</strong> <code>наименование</code> ← <em>name</em>; <code>краткое наименование</code> ← <em>name</em> без <code>^(ООО|АО|ПАО|ОАО)[ ]*</code> без <code>[«»&quot;]</code> без пробелов по краям; <code>срок</code> ← now + <em>hours</em> рабочих часов.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-hours-open">Срок — 36 рабочих часов с пятницы 15:00 — вторник 03:00; краткое наименование без формы собственности и кавычек</a> · <a href="scenarios.html#sc-hours-open-end-of-day">Срок ровно на конце рабочего дня — 24:00 пятницы, а не понедельник; кавычки &quot;…&quot; тоже убираются</a> · <a href="scenarios.html#sc-hours-open-weekend">Открыто в субботу — отсчёт с 00:00 понедельника</a> · <a href="scenarios.html#sc-hours-open-holiday">Праздник (04.11) — ноль часов</a> · <a href="scenarios.html#sc-hours-open-workday-saturday">Рабочая суббота — сутки рабочих часов</a> · <a href="scenarios.html#sc-hours-open-new-year">Через Новый год — календари двух лет</a></li>
@@ -2978,7 +2978,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><em>price</em> (целое)</li>
 </ul>
 </li>
-<li><strong>Создаёт:</strong> «Lot»; id — новый.</li>
+<li><strong>Создаёт:</strong> «Lot» в статусе «Open»; id — новый.</li>
 <li><strong>Отказ по статусу:</strong> «Shipped» — <a href="#lotisshipped">LotIsShipped</a> (конечные).</li>
 <li><strong>Меняет:</strong> <code>вагонов</code> ← <em>wagons</em>; <code>норма вагона (т)</code> ← <em>norm</em>; <code>вес (т)</code> ← <em>wagons</em> × <em>norm</em>; <code>цена за тонну (коп.)</code> ← <em>price</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-lot-create">Создать партию — вес считается целыми (вагоны × норма в сотых тонны)</a></li>

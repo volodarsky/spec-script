@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { httpRoutes, allowedPlan } from './http.ts';
 
-const cmd = (x: any) => ({ actors: ['Parent'], from: ['Open'], params: {}, ...x });
+const cmd = (x: any) => ({ actors: ['Parent'], from: ['Open'], params: {}, branches: [{ emits: [], creates: [], invokes: [], invokesEach: [] }], ...x });
 const ir = {
   actors: ['Parent', 'System'],
   aggregates: {

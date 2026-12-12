@@ -178,7 +178,7 @@ stateDiagram-v2
 
 - **Кто:** администратор сети.
 - **Параметры:** *code* (строка; без пробелов по краям), *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *species* ([Вид животного](#species)).
-- **Создаёт:** «Порода»; id — *code*.
+- **Создаёт:** «Порода» в статусе «действует»; id — *code*.
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `вид животного` ← *species*.
@@ -302,7 +302,7 @@ stateDiagram-v2
 
 - **Кто:** администратор сети.
 - **Параметры:** *code* (строка; без пробелов по краям), *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *price* (целое).
-- **Создаёт:** «Услуга»; id — *code*.
+- **Создаёт:** «Услуга» в статусе «действует»; id — *code*.
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `цена, коп.` ← *price*.
@@ -424,7 +424,7 @@ stateDiagram-v2
 
 - **Кто:** администратор сети.
 - **Параметры:** *code* (строка; без пробелов по краям), *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное).
-- **Создаёт:** «Диагноз»; id — *code*.
+- **Создаёт:** «Диагноз» в статусе «действует»; id — *code*.
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*.
@@ -546,7 +546,7 @@ stateDiagram-v2
 
 - **Кто:** администратор сети.
 - **Параметры:** *code* (строка; без пробелов по краям), *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное).
-- **Создаёт:** «Вакцина»; id — *code*.
+- **Создаёт:** «Вакцина» в статусе «действует»; id — *code*.
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*.
@@ -665,7 +665,7 @@ stateDiagram-v2
    - *employeeId* (строка): по образцу `^[0-9]{4,8}$` — иначе [EmployeeIdInvalid](#employeeidinvalid)
    - *name* (строка; без пробелов по краям): не пусто — иначе [NameEmpty](#nameempty)
    - *position* ([Должность](#position))
-- **Создаёт:** «Сотрудник»; id — *employeeId*.
+- **Создаёт:** «Сотрудник» в статусе «работает»; id — *employeeId*.
 - **Отказ по статусу:** «уволен» — [StaffIsDismissed](#staffisdismissed) (конечные).
 - **Меняет:** `ФИО` ← *name*; `должность` ← *position*.
 - **События:** [Сотрудник принят](#staffhired).
@@ -807,7 +807,7 @@ stateDiagram-v2
    - *name* (строка; без пробелов по краям): не пусто — иначе [NameEmpty](#nameempty)
    - *phone* (строка): по образцу `^\+7[0-9]{10}$` — иначе [PhoneInvalid](#phoneinvalid)
    - *email* (строка, необязательное; без пробелов по краям, латиница — строчными): по образцу `^[^@ ]+@[^@ .]+[.][^@ ]+$` — иначе [EmailInvalid](#emailinvalid)
-- **Создаёт:** «Владелец»; id — новый.
+- **Создаёт:** «Владелец» в статусе «активен»; id — новый.
 - **Меняет:** `ФИО` ← *name*; `телефон` ← *phone*; `email` ← *email*.
 - **События:** [Владелец зарегистрирован](#ownerregistered).
 - **Примеры:** [Зарегистрировать владельца](scenarios.md#sc-owner-register) · [Email — по желанию](scenarios.md#sc-owner-register-no-email)
@@ -1898,7 +1898,7 @@ stateDiagram-v2
    - *vetId* (ссылка: сотрудник)
    - *startsAt* (момент (дата и время))
    - *reason* (строка; без пробелов по краям): не пусто — иначе [ReasonEmpty](#reasonempty)
-- **Создаёт:** «Запись на приём»; id — новый.
+- **Создаёт:** «Запись на приём» в статусе «заявка»; id — новый.
 - **Отказ по статусу:** «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Проверки:**
    1. *ownerId* = **тот, кто выполняет** — иначе [NotYourRecord](#notyourrecord)
@@ -1927,7 +1927,7 @@ stateDiagram-v2
    - *vetId* (ссылка: сотрудник)
    - *startsAt* (момент (дата и время))
    - *reason* (строка; без пробелов по краям): не пусто — иначе [ReasonEmpty](#reasonempty)
-- **Создаёт:** «Запись на приём»; id — новый.
+- **Создаёт:** «Запись на приём» в статусе «подтверждена»; id — новый.
 - **Отказ по статусу:** «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Проверки:**
    1. **тот, кто выполняет** ∈ `clinicId.администраторы регистратуры` — иначе [NotClinicStaff](#notclinicstaff)
@@ -1955,7 +1955,7 @@ stateDiagram-v2
    - *ownerId* (ссылка: владелец)
    - *vetId* (ссылка: сотрудник)
    - *reason* (строка; без пробелов по краям): не пусто — иначе [ReasonEmpty](#reasonempty)
-- **Создаёт:** «Запись на приём»; id — новый.
+- **Создаёт:** «Запись на приём» в статусе «пришёл»; id — новый.
 - **Отказ по статусу:** «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Проверки:**
    1. **тот, кто выполняет** ∈ `clinicId.администраторы регистратуры` — иначе [NotClinicStaff](#notclinicstaff)
@@ -2288,7 +2288,7 @@ stateDiagram-v2
    - *name* (строка; без пробелов по краям): не пусто — иначе [NameEmpty](#nameempty)
    - *address* (строка; без пробелов по краям)
    - *phone* (строка): по образцу `^\+7[0-9]{10}$` — иначе [PhoneInvalid](#phoneinvalid)
-- **Создаёт:** «Филиал»; id — *code*.
+- **Создаёт:** «Филиал» в статусе «работает»; id — *code*.
 - **Меняет:** `название` ← *name*; `адрес` ← *address*; `телефон` ← *phone*; `врачи` ← пусто; `медсёстры` ← пусто; `администраторы регистратуры` ← пусто; `управляющие` ← пусто.
 - **Примеры:** [Открыть филиал](scenarios.md#sc-clinic-open)
 - **Отказы:** [Телефон — в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-open-phone) (PhoneInvalid)

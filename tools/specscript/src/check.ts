@@ -5,7 +5,7 @@ import { loadProfile, buildRel, stubPlan, extraReserved } from './rel.ts';
 import { readdirSync } from 'node:fs';
 import {
   loadIR, loadScenarios, cel, celValue, withDerived, instantiate, decide, branchesOf, createsOf, intRange, ownerOf, viewOwnerOf, agentParams, BUILTIN_ERRORS,
-  type Aggregate, type Dict, type Scenario, type QueryScenario, type ReadScenario,
+  type Aggregate, type Command, type Dict, type Scenario, type QueryScenario, type ReadScenario,
   NORMALIZE, setJsonFields, dateOf, createdIdOf, eachesOf, idKinds, idLooksLike, derivedId, nextId, resolveScenarioIds, showIds, idPrefixes, idNumber, formatNumber, DEFAULT_AT, givenNumberSeq, type ScenarioIds, NoWorkCalendarError, setWorkCalendar,
 } from './lib.ts';
 import { eventSource } from './events.ts';
@@ -283,8 +283,8 @@ function uniqueError(world: World, created: Created[]): string | undefined {
 }
 
 // связи команды, на которые ссылаются её выражения
-function cmdExprs(cmd: any): string {
-  return [...(cmd.guards ?? []).map((g: any) => g.expr),
+function cmdExprs(cmd: Command): string {
+  return [...(cmd.guards ?? []).map(g => g.expr),
     ...branchesOf(cmd).flatMap(b => [b.when ?? '', ...Object.values(b.set ?? {}), ...createsOf(b).flatMap(cr => [...Object.values(cr.set ?? {}), cr.id ?? '', cr.when ?? '']),
       ...(b.invokes ?? []).flatMap(i => [i.relation + '.', i.when ?? '', ...Object.values(i.args ?? {})]), ...eachesOf(b).flatMap(e => [...Object.values(e.args ?? {}), e.when ?? '', e.relation + ' '])])].join(' ');
 }
@@ -314,17 +314,17 @@ function run0(world: World, type: string, id: string | undefined, cmdName: strin
   const cmd = agg.commands[cmdName];
   const factory = !!cmd.factory;
   // как в Go: вызванная команда (invokes, invokesEach) выполняется от имени системы и проверяет свой @by
-  if (!(cmd as any).actors?.includes(actor.role)) return { error: 'ActorNotAllowed' };
+  if (!cmd.actors.includes(actor.role)) return { error: 'ActorNotAllowed' };
   // неуказанный параметр — нулевое значение по типу, как в Go (необязательный — отсутствует)
-  args = normalized((cmd as any).params, args);
+  args = normalized(cmd.params, args);
   // настраиваемые поля: ключ, занятый полем модели, — отказ (в базе значение пропало бы)
-  for (const [p, pd] of Object.entries<any>((cmd as any).params ?? {})) if (pd.type === 'json' && reservedIn(type, args[p]).length) return { error: 'InvalidInput' };
+  for (const [p, pd] of Object.entries(cmd.params)) if (pd.type === 'json' && reservedIn(type, args[p]).length) return { error: 'InvalidInput' };
   // целые int32, int16 — в своём диапазоне (как в Go: InvalidInput)
-  for (const [p, pd] of Object.entries<any>((cmd as any).params ?? {})) {
+  for (const [p, pd] of Object.entries(cmd.params)) {
     const r = pd.type === 'int' ? intRange(pd.bits) : undefined, v = args[p];
     if (r && v != null && (Number(v) < r[0] || Number(v) > r[1])) return { error: 'InvalidInput' };
   }
-  const input = { ...zeroParams((cmd as any).params), ...args };
+  const input = { ...zeroParams(cmd.params), ...args };
   const exprs = cmdExprs(cmd);
   NEST = { world, exprs };
   let state: Dict, c: Dict;
@@ -798,7 +798,7 @@ const skip = (cmd: string, field: string, id: string) => {
 };
 
 // Поля, которые команда меняет формально (модель знает как) — остальные меняет агент.
-function formalFields(cmd: any, agg: Aggregate, args: Dict) {
+function formalFields(cmd: Command, agg: Aggregate, args: Dict) {
   const own = new Set<string>([agg.stateField, ...Object.keys(args)]); // аргументы с именем поля — приближение эффекта агента
   const created = new Set<string>(['id']);
   for (const b of branchesOf(cmd)) {
@@ -808,7 +808,7 @@ function formalFields(cmd: any, agg: Aggregate, args: Dict) {
       [t.stateField, cr.link, ...(cr.copy ?? []), ...Object.keys(cr.set ?? {}), ...Object.keys(args)].forEach(f => { if (f) created.add(f); });
       if (cr.backlink) own.add(cr.backlink);
     }
-    if (b.invokes || eachesOf(b).length) own.add('*related'); // связанные агрегаты меняются их собственными командами — формально
+    if (b.invokes.length || b.invokesEach.length) own.add('*related'); // связанные агрегаты меняются их собственными командами — формально
   }
   if (cmd.factory) own.forEach(f => created.add(f));   // фабрика: её агрегат — созданный
   return { own, created };
@@ -878,13 +878,13 @@ function checkScenario(sc: any, file: any) {
   if (!factory && !sc.given[type]) { fail(sc.id, `${sc.when.command} — команда ${type}, но в given нет ${type}`); return; }
   if (factory && sc.when.on) fail(sc.id, `when.on у фабрики не нужен: агрегат создаётся`);
   for (const [k, v] of Object.entries(sc.when.args)) {
-    const p = (cmd as any).params?.[k];
+    const p = cmd.params[k];
     if (!p) fail(sc.id, `у ${sc.when.command} нет параметра «${k}»`);
-    else if (p.type === 'enum' && !p.values.includes(v)) fail(sc.id, `${sc.when.command}.${k} = «${v}» — не значение ${p.enum} (${p.values.join(', ')})`);
+    else if (p.type === 'enum' && (typeof v !== 'string' || !p.values?.includes(v))) fail(sc.id, `${sc.when.command}.${k} = «${v}» — не значение ${p.enum} (${p.values?.join(', ')})`);
     else if (p.type === 'json' && reservedIn(type, v).length && (!('error' in sc.then) || sc.then.error !== 'InvalidInput'))
       fail(sc.id, `${sc.when.command}.${k}: ${reservedIn(type, v).map(x => reservedText(type, x)).join('; ')} — команда откажет InvalidInput: задайте поле модели`);
     else if (p.type === 'list' && p.of?.type === 'enum' && Array.isArray(v))
-      for (const x of v) if (!p.of.values.includes(x)) fail(sc.id, `${sc.when.command}.${k}: «${x}» — не значение ${p.of.enum} (${p.of.values.join(', ')})`);
+      for (const x of v) if (!p.of.values?.includes(x)) fail(sc.id, `${sc.when.command}.${k}: «${x}» — не значение ${p.of.enum} (${p.of.values?.join(', ')})`);
   }
 
   const world = buildWorld(sc);
@@ -1037,18 +1037,18 @@ for (const [name, agg] of Object.entries(ir.aggregates)) {
     live.forEach(s => coveredCells.add(`${name}|${s}×${c}`));
   const open = states.flatMap(s => cmds.filter(c => decide(agg, s, c).kind === 'undecided').map(c => `${s} × ${c}`));
   const uncovered = states.flatMap(s => cmds
-    .filter(c => !(agg.commands[c] as any).standard && ['transition', 'forbidden'].includes(decide(agg, s, c).kind) && !coveredCells.has(`${name}|${s}×${c}`))
+    .filter(c => !agg.commands[c].standard && ['transition', 'forbidden'].includes(decide(agg, s, c).kind) && !coveredCells.has(`${name}|${s}×${c}`))
     .map(c => `${s} × ${c}`));
   // стандартные команды справочника (@dictionary) проверены в инструментах: сценарии для них необязательны
   const uncoveredBranches = Object.entries(agg.commands).flatMap(([c, cmd]) =>
-    cmd.branches && !(cmd as any).standard ? cmd.branches.map((b, i) => [`${name}.${c}#${i}`, `${c}: ветка → ${b.to ?? 'без смены статуса'}${b.when ? ` (${b.when})` : ' (иначе)'}`] as const)
+    !cmd.standard && (cmd.timer || cmd.branches.length > 1 || cmd.branches[0].when) ? cmd.branches.map((b, i) => [`${name}.${c}#${i}`, `${c}: ветка → ${b.to ?? 'без смены статуса'}${b.when ? ` (${b.when})` : ' (иначе)'}`] as const)
       .filter(([k]) => !coveredBranches.has(k)).map(([, txt]) => txt) : []);
 
   if (factories.length) {
     console.log(`\nСоздание ${name} (фабрики — без статуса до команды):`);
     for (const [c, cmd] of factories)
       console.log(`  ${c}  → ${[...new Set(branchesOf(cmd).map(b => b.to))].join(' | ')}${coveredCells.has(`${name}|*×${c}`) ? ' *' : ''}`);
-    for (const [c, cmd] of factories) if (!(cmd as any).standard && !coveredCells.has(`${name}|*×${c}`)) uncovered.push(`создание × ${c}`);
+    for (const [c, cmd] of factories) if (!cmd.standard && !coveredCells.has(`${name}|*×${c}`)) uncovered.push(`создание × ${c}`);
   }
   gaps += open.length + uncovered.length + uncoveredBranches.length;
   console.log(`\nВопросы к вам (${open.length}):`);
@@ -1070,7 +1070,7 @@ for (const [aName, agg] of Object.entries(ir.aggregates)) {
   if (!coveredReads.has(`${aName}:ok`)) viewGaps.push(`чтение ${aName}: нет сценария read`);
   if (agg.read.guards && !coveredReads.has(`${aName}:NotFound`)) viewGaps.push(`чтение ${aName}: нет сценария отказа по условию (NotFound)`);
 }
-if (Object.values(ir.aggregates).some(a => a.views || a.read)) {
+if (Object.values(ir.aggregates).some(a => Object.keys(a.views).length || a.read)) {
   gaps += viewGaps.length;
   console.log(`\nПредставления без сценария (${viewGaps.length}):`);
   viewGaps.forEach(q => console.log(`  - ${q}`));

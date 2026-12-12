@@ -201,7 +201,7 @@ stateDiagram-v2
 
 - **Кто:** Clerk.
 - **Параметры:** *code* (строка; без пробелов по краям), *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *region* (строка, необязательное).
-- **Создаёт:** «CaseType»; id — *code*.
+- **Создаёт:** «CaseType» в статусе «действует»; id — *code*.
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `регион` ← *region*.
@@ -307,7 +307,7 @@ stateDiagram-v2
 
 - **Кто:** Clerk.
 - **Параметры:** *name* (строка), *caseId* (ссылка: заявка, необязательное).
-- **Создаёт:** «Unit»; id — новый.
+- **Создаёт:** «Unit» в статусе «Active»; id — новый.
 - **Меняет:** `name` ← *name*; вызывает: [AttachUnit](#attachunit) (caseId) — если *caseId* указан.
 - **События:** [UnitCreated](#unitcreated).
 - **Примеры:** [Создать подразделение](scenarios.md#sc-unit-create) · [Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)](scenarios.md#sc-unit-create-attach)
@@ -368,7 +368,7 @@ stateDiagram-v2
 
 - **Кто:** Clerk.
 - **Параметры:** *code* (строка), *name* (строка).
-- **Создаёт:** «Staff»; id — *code*.
+- **Создаёт:** «Staff» в статусе «Active»; id — *code*.
 - **Меняет:** `name` ← *name*.
 - **Примеры:** [Сотрудник — ключ задаёт фабрика (табельный номер)](scenarios.md#sc-key-staff-create)
 
@@ -427,7 +427,7 @@ stateDiagram-v2
 
 - **Кто:** Clerk.
 - **Параметры:** *name* (строка).
-- **Создаёт:** «Board»; id — новый.
+- **Создаёт:** «Board» в статусе «Open»; id — новый.
 - **Меняет:** `name` ← *name*; `expertIds` ← пусто; `headIds` ← пусто.
 - **Примеры:** [Совет — UUID выдаёт код](scenarios.md#sc-key-board-create)
 
@@ -780,7 +780,7 @@ stateDiagram-v2
 
 - **Кто:** Clerk.
 - **Параметры:** *title* (строка), *unitId* (ссылка: unit, необязательное), *unitIds* (список: строка), *tags* (список: строка), *previousId* (строка, необязательное), *caseTypeCode* (ссылка: casetype, необязательное), *kind* ([CaseKind](#casekind)), *inChannel* ([InChannel](#inchannel)), *outChannel* ([OutChannel](#outchannel), необязательное).
-- **Создаёт:** «Заявка»; id — новый.
+- **Создаёт:** «Заявка» в статусе «Open»; id — новый.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Меняет:** `название` ← *title*; `unitId` ← *unitId*; `unitIds` ← *unitIds*; `tags` ← *tags*; `previousId` ← *previousId*; `caseTypeCode` ← *caseTypeCode*; `kind` ← *kind*; `inChannel` ← *inChannel*; `outChannel` ← *outChannel*; создаёт: link в статусе «Active» (`childCaseId` ← `id`, `parentCaseId` ← `previousId`) — если `previousId` указан.
 - **События:** [CaseOpened](#caseopened).
@@ -1215,7 +1215,7 @@ stateDiagram-v2
 
 - **Кто:** Clerk.
 - **Параметры:** *year* (строка), *holidays* (список: дата), *workdays* (список: дата), *shortHours* (список: целое).
-- **Создаёт:** «WorkCalendar»; id — *year*.
+- **Создаёт:** «WorkCalendar» в статусе «Active»; id — *year*.
 - **Меняет:** `holidays` ← *holidays*; `workdays` ← *workdays*; `часы сокращённых дней` ← *shortHours*.
 - **Примеры:** [Календарь года — даты и целые колонками-массивами, по порядку](scenarios.md#sc-l65-publish-year)
 
@@ -1328,7 +1328,7 @@ stateDiagram-v2
 
 - **Кто:** Clerk.
 - **Параметры:** *code* (строка), *name* (строка).
-- **Создаёт:** «Region»; id — *code*.
+- **Создаёт:** «Region» в статусе «Active»; id — *code*.
 - **Меняет:** `name` ← *name*.
 - **Примеры:** [Свой ключ-строка — код задаёт сотрудник](scenarios.md#sc-own-region)
 
@@ -1387,7 +1387,7 @@ stateDiagram-v2
 
 - **Кто:** Clerk.
 - **Параметры:** *year* (целое), *note* (строка), *regionId* (ссылка: region, необязательное), *previousId* (ссылка: period, необязательное).
-- **Создаёт:** «Period»; id — *year*.
+- **Создаёт:** «Period» в статусе «Active»; id — *year*.
 - **Меняет:** `note` ← *note*; `regionId` ← *regionId*; `previousId` ← *previousId*.
 - **Примеры:** [Свой ключ-число — год; ссылки на регион и прошлый период](scenarios.md#sc-own-period)
 - **Отказы:** [Период этого года уже есть — отказ](scenarios.md#sc-own-period-dup) (AlreadyExists)
@@ -1848,7 +1848,7 @@ stateDiagram-v2
 - **Параметры:**
    - *name* (строка; без пробелов по краям, латиница — строчными): не больше 20 символов — иначе [LabelNameTooLong](#labelnametoolong)
    - *color* (строка): одно из: `red`, `green` — иначе [LabelColorInvalid](#labelcolorinvalid)
-- **Создаёт:** «Label»; id — новый.
+- **Создаёт:** «Label» в статусе «Active»; id — новый.
 - **Меняет:** `name` ← *name*; `color` ← *color*.
 - **Примеры:** [Название — без пробелов по краям и в нижнем регистре](scenarios.md#sc-label-create)
 - **Отказы:** [Название — не длиннее 20 символов](scenarios.md#sc-label-create-long) (LabelNameTooLong) · [Цвет — из списка](scenarios.md#sc-label-create-color) (LabelColorInvalid)
@@ -2083,7 +2083,7 @@ stateDiagram-v2
 
 - **Кто:** Clerk.
 - **Параметры:** *aId* (ссылка: pool), *bId* (ссылка: pool), *tag* (строка).
-- **Создаёт:** «Deal»; id — новый.
+- **Создаёт:** «Deal» в статусе «Open»; id — новый.
 - **Меняет:** `aId` ← *aId*; `bId` ← *bId*; `qty` ← если `aId.free` < `bId.free`, то `aId.free`, иначе `bId.free`; `level` ← `aId.kindRow`.`level`; вызывает: [Take](#take) (aId); вызывает: [Take](#take) (bId); вызывает: [Mark](#mark) (aId).
 - **Примеры:** [Фабрика вызывает две команды — args второй по состоянию до команды](scenarios.md#sc-sim-factory-two-invokes)
 - **Отказы:** [Вызванная отказала — сделки нет, склады не тронуты](scenarios.md#sc-sim-factory-invoke-refused) (NothingFree) · [Один склад в обеих ролях — второй вызов видит изменения первого и отказывает](scenarios.md#sc-sim-factory-same-pool) (NotEnough)
@@ -2214,7 +2214,7 @@ stateDiagram-v2
 
 - **Кто:** Clerk.
 - **Параметры:** *name* (строка), *hours* (целое).
-- **Создаёт:** «Обращение»; id — новый.
+- **Создаёт:** «Обращение» в статусе «New»; id — новый.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Меняет:** `наименование` ← *name*; `краткое наименование` ← *name* без `^(ООО|АО|ПАО|ОАО)[ ]*` без `[«»"]` без пробелов по краям; `срок` ← now + *hours* рабочих часов.
 - **Примеры:** [Срок — 36 рабочих часов с пятницы 15:00 — вторник 03:00; краткое наименование без формы собственности и кавычек](scenarios.md#sc-hours-open) · [Срок ровно на конце рабочего дня — 24:00 пятницы, а не понедельник; кавычки "…" тоже убираются](scenarios.md#sc-hours-open-end-of-day) · [Открыто в субботу — отсчёт с 00:00 понедельника](scenarios.md#sc-hours-open-weekend) · [Праздник (04.11) — ноль часов](scenarios.md#sc-hours-open-holiday) · [Рабочая суббота — сутки рабочих часов](scenarios.md#sc-hours-open-workday-saturday) · [Через Новый год — календари двух лет](scenarios.md#sc-hours-open-new-year)
@@ -2360,7 +2360,7 @@ stateDiagram-v2
    - *wagons* (целое)
    - *norm* (число, 2 знака после запятой; хранится целым × 100): не меньше 1,00 — иначе [TooLight](#toolight)
    - *price* (целое)
-- **Создаёт:** «Lot»; id — новый.
+- **Создаёт:** «Lot» в статусе «Open»; id — новый.
 - **Отказ по статусу:** «Shipped» — [LotIsShipped](#lotisshipped) (конечные).
 - **Меняет:** `вагонов` ← *wagons*; `норма вагона (т)` ← *norm*; `вес (т)` ← *wagons* × *norm*; `цена за тонну (коп.)` ← *price*.
 - **Примеры:** [Создать партию — вес считается целыми (вагоны × норма в сотых тонны)](scenarios.md#sc-lot-create)

@@ -29,7 +29,8 @@ test('@rule: правило в правиле и цикл', () => {
 
 test('@rule: все выражения агрегата', () => {
   const a: any = { invariants: [], commands: { C: { guards: [{ expr: 'linked', error: 'E' }],
-    branches: [{ when: 'linked', set: { x: 'linked' }, invokes: [{ relation: 'r', command: 'X', args: { a: 'linked' }, when: 'linked' }] }] } },
+    branches: [{ when: 'linked', set: { x: 'linked' }, creates: [{ when: 'linked', set: { x: 'linked' } }],
+      invokesEach: [{ relation: 'items', command: 'X', when: 'linked' }], invokes: [{ relation: 'r', command: 'X', args: { a: 'linked' }, when: 'linked' }] }] } },
     views: { V: { guards: [], filter: 'linked', projection: { fields: { f: 'linked' } } } }, read: { guards: ['linked'] } };
   mapExprs(a, e => expandRules(e, rules));
   assert.ok(!JSON.stringify(a).includes('"linked"'));

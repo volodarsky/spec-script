@@ -40,7 +40,6 @@ export function paramField(ir: any, owner: string, op: any, p: string): any {
     if (b.set) sets.push([owner, b.set]);
     for (const cr of createsOf(b)) if (cr.set) sets.push([cr.aggregate, cr.set]);
   }
-  for (const cr of createsOf(op)) if (cr.set) sets.push([cr.aggregate, cr.set]);
   for (const [a, set] of sets) for (const [field, expr] of Object.entries(set)) {
     const fd = ir.aggregates[a]?.fields[field], e = String(expr).replace(/\s+/g, '');
     if (e === `input.${p}` && (refOf(fd) || listRef(fd))) return fd;

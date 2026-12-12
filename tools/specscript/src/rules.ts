@@ -37,19 +37,16 @@ export function mapExprs(a: any, f: (e: string) => string) {
   if (a.read?.guards) a.read.guards = a.read.guards.map(f);
   for (const c of Object.values<any>(a.commands ?? {})) {
     for (const g of c.guards ?? []) g.expr = f(g.expr);
-    rec(c.set);
     if (typeof c.factory?.id === 'string') c.factory.id = f(c.factory.id);
-    // создаваемые: у команды и в ветках, один или списком
-    for (const cr of [c.creates, ...(c.branches ?? []).map((b: any) => b.creates)].flat().filter(Boolean)) {
-      if (typeof cr.when === 'string') cr.when = f(cr.when);
-      rec(cr.set);
-      if (typeof cr.id === 'string') cr.id = f(cr.id);
-    }
-    for (const b of c.branches ?? []) {
+    for (const b of c.branches) {
+      for (const cr of b.creates) {
+        if (typeof cr.when === 'string') cr.when = f(cr.when);
+        rec(cr.set);
+        if (typeof cr.id === 'string') cr.id = f(cr.id);
+      }
       if (typeof b.when === 'string') b.when = f(b.when);
       rec(b.set);
-      for (const inv of b.invokes ?? []) { rec(inv.args); if (typeof inv.when === 'string') inv.when = f(inv.when); }
-      for (const e of !b.invokesEach ? [] : Array.isArray(b.invokesEach) ? b.invokesEach : [b.invokesEach]) { rec(e.args); if (typeof e.when === 'string') e.when = f(e.when); }
+      for (const inv of [...b.invokes, ...b.invokesEach]) { rec(inv.args); if (typeof inv.when === 'string') inv.when = f(inv.when); }
     }
   }
   for (const v of Object.values<any>(a.views ?? {})) {

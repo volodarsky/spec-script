@@ -41,8 +41,9 @@ export const ruleParamGo = (pd: any) => (pd.type === 'model' && ir.aggregates[pd
 {
   let s = `package domain\n\n`;
   // все значения enum ролей, если он — тип поля или параметра; иначе — роли из @by
-  const roles: string[] = ir.enums[ir.roleEnum] ?? ir.roles ?? ir.actors;   // все значения enum ролей
-  s += `// Role — роль участника (@by в модели${ir.enums[ir.roleEnum] ? `; enum ${ir.roleEnum}` : ''}).\n` +
+  const roleValues = ir.roleEnum ? ir.enums[ir.roleEnum] : undefined;
+  const roles = roleValues ?? ir.roles ?? ir.actors;   // все значения enum ролей
+  s += `// Role — роль участника (@by в модели${roleValues ? `; enum ${ir.roleEnum}` : ''}).\n` +
     `type Role string\n\n` +
     `const (\n` +
     `${roles.map((a: string) => `\tRole${a} Role = ${q(a)}`).join('\n')}\n` +
@@ -295,7 +296,7 @@ const normalizeParams = (params: Dict, t: string) => Object.entries<any>(params)
 
 // календарь года из хранилища — без блокировки строки (Peek): команды с рабочими днями не ждут друг друга
 const calendarDecl = (t: string) => `${t}wcal := ${RT}.NewWorkCalendar(func(y int) (*${RT}.CalendarYear, error) {\n` +
-  `${t}\tc, err := st.${plural(ir.workCalendar)}().Peek(ctx, ${RT}.CalendarID(y))\n${t}\tif err != nil {\n${t}\t\treturn nil, err\n${t}\t}\n` +
+  `${t}\tc, err := st.${plural(ir.workCalendar!)}().Peek(ctx, ${RT}.CalendarID(y))\n${t}\tif err != nil {\n${t}\t\treturn nil, err\n${t}\t}\n` +
   `${t}\treturn &${RT}.CalendarYear{Holidays: c.Holidays, Workdays: c.Workdays}, nil\n${t}})\n`;
 
 // ---------- zz_<aggregate>.go ----------
@@ -547,7 +548,7 @@ for (const [name, a] of aggs) {
         const T = cr.aggregate, tgt = ir.aggregates[T], n = nv(k), crScope = { ...crScope0, ...named };
         const outer = indent;
         if (cr.when) { o += `${outer}if ${dv(k)} {\n`; indent += '\t'; }
-        o += `${indent}${n} := &${T}{${pascal(tgt.stateField)}: ${enumConst(tgt.fields[tgt.stateField].enum, cr.status)}}\n`;
+        o += `${indent}${n} := &${T}{${pascal(tgt.stateField)}: ${enumConst(tgt.fields[tgt.stateField].enum!, cr.status)}}\n`;
         o += cr.id ? `${indent}${n}.ID = ${cg.translate(cr.id, crScope, undefined, allOf(b.when, cr.when)).code} // ${cr.id}\n` : `${indent}${n}.ID = s.ids.New(${q(T)}, x.ID)\n`;
         o += numbersGo(T, n, indent);
         // списки — пустые, а не nil: так же, как после чтения из хранилища (JSON [] и в памяти, и в Postgres, и по HTTP)
@@ -645,7 +646,8 @@ for (const [name, a] of aggs) {
     };
 
     const bs = branchesOf(c);
-    if (c.branches) {
+    // У явно записанной @branch сохраняем оформление switch даже с одним default.
+    if (bs.length > 1 || bs[0].when || ir.commandSources?.[`${name}.${cn}`]?.branches.length || c.standard) {
       s += `\tswitch {\n`;
       for (const b of bs) s += (b.when ? `\tcase ${boolExpr(b.when, scope)}: // ${b.when}\n` : `\tdefault:\n`) + emitBranch(b, '\t\t');
       if (bs.every((b: any) => b.when)) s += `\tdefault:\n\t\treturn nil, ${RT}.ErrNoBranch\n`;
@@ -834,7 +836,7 @@ emitTests();
   const errs: string[] = ir.errors ?? [];
   g += map('aggregateLabels', 'подписи агрегатов', aggsL) + map('commandLabels', 'подписи команд (имена команд уникальны в модели)', cmds) +
     map('viewLabels', 'подписи представлений', views) + map('errorLabels', 'подписи ошибок модели (@label; нет — код)', errs.map(e => [e, L[e] ?? e])) +
-    map('errorDocs', 'описания ошибок модели (doc-комментарий)', errs.filter(e => ir.docs?.[e]).map(e => [e, String(ir.docs[e])]));
+    map('errorDocs', 'описания ошибок модели (doc-комментарий)', errs.filter(e => ir.docs?.[e]).map(e => [e, String(ir.docs?.[e])]));
   g += `// AggregateLabel — подпись агрегата («User» → «Пользователь»); нет — имя.\nfunc AggregateLabel(name string) string { return labelOr(aggregateLabels, name) }\n\n` +
     `// CommandLabel — подпись команды («BlockUser» → «Заблокировать»): журнал хранит имя команды строкой.\nfunc CommandLabel(name string) string { return labelOr(commandLabels, name) }\n\n` +
     `// ViewLabel — подпись представления.\nfunc ViewLabel(name string) string { return labelOr(viewLabels, name) }\n\n` +

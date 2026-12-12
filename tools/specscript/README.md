@@ -114,6 +114,16 @@ Postgres и Kafka для тестов: `scripts/pg.sh`, `scripts/kafka.sh` (пе
 Контейнер Postgres общий, база в нём — своя у каждого проекта (по каталогу): проверки разных проектов идут одновременно.
 Тесты самих инструментов: `npm test` (здесь; сессии и Relay — с `SPEC_PG_URL`, вход на Keycloak — с `SPEC_KEYCLOAK_URL`: `scripts/keycloak.sh`).
 
+## План команды в `out/model.ir.json`
+
+`irVersion: 1` — номер внутреннего формата, независимый от версии пакета. В `aggregates.<имя>.commands.<команда>.branches`
+первая подходящая ветка определяет результат. Простая команда — одна ветка без `when`. Отсутствие `to` в ветке обычной команды означает сохранение статуса.
+`creates`, `invokes`, `invokesEach` и `emits` всегда списки, в том числе пустые.
+
+Общие `@creates` идут перед созданиями ветки. Значения `set` ветки заменяют одноимённые `@effect`. События `@emits` идут перед событиями ветки, без повторного добавления общих событий.
+Для объявления `Invoice.Pay` координаты хранятся отдельно в `commandSources["Invoice.Pay"]`: путь относительно проекта, строка и столбец с единицы. Стандартные команды справочников не имеют собственного объявления.
+При сравнении поведения сопоставляйте планы без координат. Снимки без версии `loadIR` приводит к этому формату в памяти; неизвестная версия требует `npx specscript ir`.
+
 ## Что где
 
 | Где | Что |
@@ -121,6 +131,7 @@ Postgres и Kafka для тестов: `scripts/pg.sh`, `scripts/kafka.sh` (пе
 | `bin/specscript.ts` | Команда `specscript` |
 | `tsp/specscript.tsp`, `tsp/storage.tsp`, `tsp/specscript.js` | Язык: `@aggregate`, `@from`, `@branch`, `@label`, …; явные таблицы `SpecScript.Storage` |
 | `src/tsp-to-ir.ts`, `src/ir.ts` | Сборка IR из TypeSpec + проверки модели |
+| `src/command-ir.ts` | Типы и нормализация планов команд |
 | `src/check.ts`, `src/lib.ts` | Проверка сценариев по IR, матрица состояние × команда |
 | `src/render.ts`, `src/render-model.ts`, `src/cel-text.ts`, `src/labels.ts` | Читаемый вид: сценарии «Дано / Когда / Тогда», модель с диаграммой и матрицей; CEL — текстом; названия — `@label` |
 | `src/emit-go.ts` и части (`go-ctx.ts`, `emit-go-views.ts`, `emit-go-notify.ts`, `emit-go-memstore.ts`, `emit-go-tests.ts`, `go-split.ts`, `go-write.ts`), `src/cel-go.ts` | Go: типы, команды, представления, порты, уведомления, таймеры, хранилище в памяти, тесты из сценариев; раскладка по пакетам и запись; CEL → Go |

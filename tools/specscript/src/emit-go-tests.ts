@@ -11,7 +11,7 @@ import { readdirSync } from 'node:fs';
 // given сценария -> Go: агрегат из образца статуса, отличия, запись в хранилище. Запись — так, чтобы тот, на кого ссылаются,
 // уже был (при числовых ключах ссылка на агрегат с @externalId ищет его в базе); порядок given сохраняется, когда это и так верно.
 function givenGo(sc: { given: Record<string, any[]> }): { code: string; vars: Record<string, { v: string; id: string }[]> } {
-  const enumOf = (t: string) => ir.aggregates[t].fields[ir.aggregates[t].stateField].enum;
+  const enumOf = (t: string) => ir.aggregates[t].fields[ir.aggregates[t].stateField].enum!;
   const statusOf = (t: string) => ir.aggregates[t].stateField;
   const vars: Record<string, { v: string; id: string }[]> = {};
   const items: { t: string; v: string; id: string; decl: string; data: any }[] = [];
@@ -77,7 +77,7 @@ function ensureGo(sc: any, raw: unknown, owner: string): string {
   if (!ENSURE.length) return '';
   const ids: Record<string, Set<string>> = {};
   const cmd = (ir.aggregates as any)[owner]?.commands?.[sc.when?.command];
-  const creates = new Set<string>([...(cmd?.factory ? [owner] : []), ...branchesOf(cmd ?? {}).flatMap(createsOf).map(cr => cr.aggregate)]);
+  const creates = new Set<string>([...(cmd?.factory ? [owner] : []), ...(cmd ? branchesOf(cmd) : []).flatMap(createsOf).map(cr => cr.aggregate)]);
   // то, что команда создаёт сама, — не заготовка (иначе AlreadyExists): id из then.created или предсказуемый
   const made = new Set<string>();
   if (!('error' in sc.then)) for (const cr of sc.then.created ?? []) {

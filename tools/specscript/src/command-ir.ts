@@ -1,0 +1,73 @@
+// Граница между краткими формами TypeSpec (и IR до 0.21) и планом команды.
+// В плане нет отдельного пути исполнения для @to, @keepStatus или одного @creates.
+import type { Field } from './lib.ts';
+
+export const IR_VERSION = 1;
+export type SourcePoint = { file: string; line: number; column: number };
+export type CommandSource = {
+  declaration: SourcePoint;
+  branches: SourcePoint[];
+  // Общие эффекты остаются различимы после распределения по веткам.
+  effects?: Record<string, SourcePoint>;
+  creates?: SourcePoint[];
+  emits?: SourcePoint;
+};
+
+export type Creates = {
+  aggregate: string; status: string;
+  link?: string; backlink?: string; copy?: string[];
+  id?: string; when?: string; as?: string;
+  set?: Record<string, string>; emits?: string[];
+};
+export type Invocation = { relation: string; command: string; args?: Record<string, string>; when?: string };
+export type Branch = {
+  when?: string;
+  to?: string; // нет — оставить текущий статус
+  emits: string[];
+  set?: Record<string, string>;
+  creates: Creates[];
+  invokes: Invocation[];
+  invokesEach: Invocation[];
+};
+export type Command = {
+  actors: string[]; from: string[]; params: Record<string, Field>;
+  timer?: boolean; timerRun?: { view: string; every: 'minute' | 'hour' | 'day'; at?: string };
+  internal?: boolean; standard?: boolean; httpImpl?: boolean; httpBody?: string;
+  keepStatus?: boolean;
+  guards?: { expr: string; error: string; param?: string }[];
+  forbidden?: Record<string, string>;
+  consistency?: 'transaction' | 'saga';
+  relations?: Record<string, { aggregate: string; param: string; many?: true; optional?: true; enum?: string }>;
+  factory?: { id?: string };
+  branches: Branch[];
+};
+
+type CompactBranch = Partial<Omit<Branch, 'creates' | 'invokesEach'>> & {
+  creates?: Creates | Creates[];
+  invokesEach?: Invocation | Invocation[];
+};
+export type CommandInput = Omit<Command, 'branches'> & Pick<CompactBranch, 'to' | 'emits' | 'set' | 'creates'> & {
+  branches?: CompactBranch[];
+};
+
+const list = <T>(value?: T | T[]): T[] => value === undefined ? [] : Array.isArray(value) ? value : [value];
+
+export function normalizeCommand(input: CommandInput): Command {
+  const { branches, to, emits, set, creates, ...command } = input;
+  const choices: CompactBranch[] = branches ?? [{ to, emits, set, creates }];
+  const plan = choices.map((b): Branch => {
+    // @rule разворачивается на месте: общие creates у разных веток не должны делить объекты.
+    const shared = branches && creates ? structuredClone(list(creates)) : [];
+    const writes = branches && set ? { ...set, ...b.set } : b.set;
+    return {
+      ...(b.when !== undefined && { when: b.when }),
+      ...(b.to !== undefined && { to: b.to }),
+      ...(writes && { set: writes }),
+      emits: branches && emits ? [...new Set([...emits, ...(b.emits ?? [])])] : b.emits ?? [],
+      creates: [...shared, ...list(b.creates)],
+      invokes: b.invokes ?? [],
+      invokesEach: list(b.invokesEach),
+    };
+  });
+  return { ...command, branches: plan };
+}

@@ -17,7 +17,7 @@ export function emitNotify(): void {
     const sc = { ...eventScope(ir, e), now: { go: 'now', type: { k: 'string', ts: true } as any } };   // now — время команды
     s += `\t\tcase ${e}:\n\t\t\t_ = ev\n`;
     for (const rn of R.rels) {
-      const r = ir.eventRelations[e][rn], src = `ev.${pascal(r.field)}`;
+      const r = ir.eventRelations![e][rn], src = `ev.${pascal(r.field)}`;
       s += r.optional
         ? `\t\t\tvar ${goName(rn)} *${r.aggregate}\n` +
           `\t\t\tif ${src} != nil {\n` +

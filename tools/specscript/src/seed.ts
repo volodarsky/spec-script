@@ -13,6 +13,7 @@
 // Без --write — проверка и план; с --write — migrations/NNNN_<имя>.sql (снимок модели не меняется).
 
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
+import { loadIR } from './lib.ts';
 import { basename, extname } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { migrationsOf, type Column, type Rel, type Table } from './rel.ts';
@@ -147,7 +148,7 @@ if (import.meta.main) {
   const file = args.find(a => !a.startsWith('--') && args[args.indexOf(a) - 1] !== '--write' && args[args.indexOf(a) - 1] !== '--dict');
   const opt = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
   if (!file) { console.log('specscript seed <файл.yaml|файл.csv> [--dict <Справочник>] [--write <имя>] — начальные строки справочников миграцией'); process.exit(1); }
-  const ir = JSON.parse(readFileSync('out/model.ir.json', 'utf8')), rel = JSON.parse(readFileSync('out/model.rel.json', 'utf8'));
+  const ir = loadIR('out/model.ir.json'), rel = JSON.parse(readFileSync('out/model.rel.json', 'utf8'));
   let rows: Rows;
   try { rows = readRows(file, opt('--dict')); } catch (e: any) { console.log(`✖ ${e.message}`); process.exit(1); }
   const { sql, problems, counts } = seedSQL(ir, rel, rows!);

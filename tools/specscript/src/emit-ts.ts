@@ -9,6 +9,7 @@
 // Маршруты impl/ (@httpImpl) — без функции (тело и ответ задаёт обработчик), с моделью тела @httpImpl(Тело) — с функцией.
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync } from 'node:fs';
+import { loadIR } from './lib.ts';
 import { loadProfile, goPath } from './rel.ts';
 
 const P = loadProfile();
@@ -272,7 +273,7 @@ if (import.meta.main) {
   if (!dir) process.exit(0);
   const oaPath = goPath('api/zz_openapi.json');
   if (!existsSync(oaPath)) { console.log(`✖ api.ts: нет ${oaPath} — нужен api.kind: http`); process.exit(1); }
-  const files = tsClient(JSON.parse(readFileSync(oaPath, 'utf8')), JSON.parse(readFileSync('out/model.ir.json', 'utf8')), !!cfg.reactQuery);
+  const files = tsClient(JSON.parse(readFileSync(oaPath, 'utf8')), loadIR('out/model.ir.json'), !!cfg.reactQuery);
   mkdirSync(dir, { recursive: true });
   for (const f of readdirSync(dir)) if (/^zz_.*\.ts$/.test(f) && !files[f]) rmSync(`${dir}/${f}`);
   for (const [f, text] of Object.entries(files)) writeFileSync(`${dir}/${f}`, text);

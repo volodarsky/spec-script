@@ -1,5 +1,6 @@
 {
   "_comment": "Сгенерировано из tsp/main.tsp. Не редактировать.",
+  "irVersion": 1,
   "aggregates": {
     "CaseType": {
       "fields": {
@@ -100,10 +101,10 @@
               "optional": true
             }
           },
+          "standard": true,
           "branches": [
             {
               "to": "Active",
-              "emits": [],
               "set": {
                 "title": "input.title",
                 "sortOrder": "input.sortOrder",
@@ -111,10 +112,13 @@
                 "validFrom": "input.validFrom",
                 "validTo": "input.validTo",
                 "region": "input.region"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          ],
-          "standard": true
+          ]
         },
         "UpdateCaseType": {
           "actors": [
@@ -156,9 +160,9 @@
               "optional": true
             }
           },
+          "standard": true,
           "branches": [
             {
-              "emits": [],
               "set": {
                 "title": "input.title",
                 "sortOrder": "input.sortOrder",
@@ -166,10 +170,13 @@
                 "validFrom": "input.validFrom",
                 "validTo": "input.validTo",
                 "region": "input.region"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          ],
-          "standard": true
+          ]
         },
         "SetCaseTypeActive": {
           "actors": [
@@ -184,19 +191,25 @@
               "type": "boolean"
             }
           },
+          "standard": true,
           "branches": [
             {
               "when": "input.active",
               "to": "Active",
-              "emits": []
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             },
             {
               "when": "!input.active",
               "to": "Inactive",
-              "emits": []
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          ],
-          "standard": true
+          ]
         }
       },
       "noDelete": true,
@@ -259,7 +272,6 @@
             "Clerk"
           ],
           "from": [],
-          "factory": {},
           "params": {
             "name": {
               "type": "string"
@@ -269,6 +281,7 @@
               "optional": true
             }
           },
+          "factory": {},
           "relations": {
             "kase": {
               "aggregate": "Case",
@@ -279,12 +292,13 @@
           "branches": [
             {
               "to": "Active",
-              "emits": [
-                "UnitCreated"
-              ],
               "set": {
                 "name": "input.name"
               },
+              "emits": [
+                "UnitCreated"
+              ],
+              "creates": [],
               "invokes": [
                 {
                   "relation": "kase",
@@ -294,7 +308,8 @@
                   },
                   "when": "has(input.caseId)"
                 }
-              ]
+              ],
+              "invokesEach": []
             }
           ]
         }
@@ -339,9 +354,6 @@
             "Clerk"
           ],
           "from": [],
-          "factory": {
-            "id": "input.code"
-          },
           "params": {
             "code": {
               "type": "string"
@@ -350,13 +362,19 @@
               "type": "string"
             }
           },
+          "factory": {
+            "id": "input.code"
+          },
           "branches": [
             {
               "to": "Active",
-              "emits": [],
               "set": {
                 "name": "input.name"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         }
@@ -434,21 +452,24 @@
             "Clerk"
           ],
           "from": [],
-          "factory": {},
           "params": {
             "name": {
               "type": "string"
             }
           },
+          "factory": {},
           "branches": [
             {
               "to": "Open",
-              "emits": [],
               "set": {
                 "name": "input.name",
                 "expertIds": "[]",
                 "headIds": "[]"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -472,10 +493,13 @@
           },
           "branches": [
             {
-              "emits": [],
               "set": {
                 "expertIds": "self.expertIds + [input.staffId]"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         }
@@ -574,15 +598,23 @@
           "from": [
             "Open"
           ],
-          "to": "Done",
-          "set": {
-            "note": "input.note"
-          },
           "params": {
             "note": {
               "type": "string"
             }
-          }
+          },
+          "branches": [
+            {
+              "to": "Done",
+              "set": {
+                "note": "input.note"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "Rescore": {
           "actors": [
@@ -591,16 +623,24 @@
           "from": [
             "Open"
           ],
-          "keepStatus": true,
-          "set": {
-            "score": "input.score"
-          },
           "params": {
             "score": {
               "type": "int",
               "bits": 32
             }
-          }
+          },
+          "keepStatus": true,
+          "branches": [
+            {
+              "set": {
+                "score": "input.score"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         }
       },
       "views": {
@@ -746,16 +786,24 @@
           "from": [
             "New"
           ],
-          "keepStatus": true,
-          "internal": true,
-          "set": {
-            "note": "input.note"
-          },
           "params": {
             "note": {
               "type": "string"
             }
-          }
+          },
+          "keepStatus": true,
+          "internal": true,
+          "branches": [
+            {
+              "set": {
+                "note": "input.note"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "Finish": {
           "actors": [
@@ -764,14 +812,22 @@
           "from": [
             "New"
           ],
-          "to": "Done",
+          "params": {},
           "guards": [
             {
               "expr": "kase.status == 'Open'",
               "error": "CaseNotOpen"
             }
           ],
-          "params": {}
+          "branches": [
+            {
+              "to": "Done",
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "Cancel": {
           "actors": [
@@ -780,12 +836,19 @@
           "from": [
             "New"
           ],
-          "to": "Cancelled",
+          "params": {},
           "internal": true,
-          "emits": [
-            "TaskCancelled"
-          ],
-          "params": {}
+          "branches": [
+            {
+              "to": "Cancelled",
+              "emits": [
+                "TaskCancelled"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         }
       },
       "views": {
@@ -1033,7 +1096,6 @@
             "Clerk"
           ],
           "from": [],
-          "factory": {},
           "params": {
             "title": {
               "type": "string"
@@ -1088,6 +1150,7 @@
               "optional": true
             }
           },
+          "factory": {},
           "relations": {
             "unit": {
               "aggregate": "Unit",
@@ -1103,9 +1166,6 @@
           "branches": [
             {
               "to": "Open",
-              "emits": [
-                "CaseOpened"
-              ],
               "set": {
                 "title": "input.title",
                 "unitId": "input.unitId",
@@ -1117,15 +1177,22 @@
                 "inChannel": "input.inChannel",
                 "outChannel": "input.outChannel"
               },
-              "creates": {
-                "aggregate": "Link",
-                "status": "Active",
-                "when": "has(self.previousId)",
-                "set": {
-                  "childCaseId": "self.id",
-                  "parentCaseId": "self.previousId"
+              "emits": [
+                "CaseOpened"
+              ],
+              "creates": [
+                {
+                  "aggregate": "Link",
+                  "status": "Active",
+                  "when": "has(self.previousId)",
+                  "set": {
+                    "childCaseId": "self.id",
+                    "parentCaseId": "self.previousId"
+                  }
                 }
-              }
+              ],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -1136,7 +1203,6 @@
           "from": [
             "Open"
           ],
-          "keepStatus": true,
           "params": {
             "note": {
               "type": "string"
@@ -1145,19 +1211,29 @@
               "type": "plainDate"
             }
           },
-          "creates": {
-            "aggregate": "Task",
-            "status": "New",
-            "link": "caseId",
-            "set": {
-              "note": "input.note",
-              "caseTypeCode": "self.caseTypeCode",
-              "dueOn": "endOfDay(input.dueOn)"
-            },
-            "emits": [
-              "TaskAdded"
-            ]
-          }
+          "keepStatus": true,
+          "branches": [
+            {
+              "emits": [],
+              "creates": [
+                {
+                  "aggregate": "Task",
+                  "status": "New",
+                  "link": "caseId",
+                  "set": {
+                    "note": "input.note",
+                    "caseTypeCode": "self.caseTypeCode",
+                    "dueOn": "endOfDay(input.dueOn)"
+                  },
+                  "emits": [
+                    "TaskAdded"
+                  ]
+                }
+              ],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "AddTaskTaken": {
           "actors": [
@@ -1166,7 +1242,6 @@
           "from": [
             "Open"
           ],
-          "keepStatus": true,
           "params": {
             "note": {
               "type": "string"
@@ -1175,19 +1250,29 @@
               "type": "plainDate"
             }
           },
-          "creates": {
-            "aggregate": "Task",
-            "status": "New",
-            "link": "caseId",
-            "set": {
-              "note": "input.note",
-              "dueOn": "endOfDay(input.dueOn)"
-            },
-            "emits": [
-              "TaskAdded",
-              "TaskTaken"
-            ]
-          }
+          "keepStatus": true,
+          "branches": [
+            {
+              "emits": [],
+              "creates": [
+                {
+                  "aggregate": "Task",
+                  "status": "New",
+                  "link": "caseId",
+                  "set": {
+                    "note": "input.note",
+                    "dueOn": "endOfDay(input.dueOn)"
+                  },
+                  "emits": [
+                    "TaskAdded",
+                    "TaskTaken"
+                  ]
+                }
+              ],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "Remark": {
           "actors": [
@@ -1208,18 +1293,25 @@
             {
               "when": "input.urgent",
               "emits": [],
-              "creates": {
-                "aggregate": "Task",
-                "status": "New",
-                "link": "caseId",
-                "set": {
-                  "note": "'срочно'",
-                  "dueOn": "endOfDay(date(now))"
+              "creates": [
+                {
+                  "aggregate": "Task",
+                  "status": "New",
+                  "link": "caseId",
+                  "set": {
+                    "note": "'срочно'",
+                    "dueOn": "endOfDay(date(now))"
+                  }
                 }
-              }
+              ],
+              "invokes": [],
+              "invokesEach": []
             },
             {
-              "emits": []
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -1230,28 +1322,32 @@
           "from": [
             "Open"
           ],
+          "params": {},
           "guards": [
             {
               "expr": "!has(self.previousId) || previous.status == 'Closed'",
               "error": "CaseNotOpen"
             }
           ],
-          "params": {},
           "branches": [
             {
               "to": "Closed",
-              "emits": [
-                "CaseClosed"
-              ],
               "set": {
                 "closedAt": "now"
               },
-              "invokesEach": {
-                "relation": "tasks",
-                "command": "Cancel",
-                "args": {},
-                "when": "item.status == 'New'"
-              }
+              "emits": [
+                "CaseClosed"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": [
+                {
+                  "relation": "tasks",
+                  "command": "Cancel",
+                  "args": {},
+                  "when": "item.status == 'New'"
+                }
+              ]
             }
           ]
         },
@@ -1291,7 +1387,9 @@
                     "parentTaskId": "work.id"
                   }
                 }
-              ]
+              ],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -1302,26 +1400,33 @@
           "from": [
             "Open"
           ],
-          "keepStatus": true,
           "params": {},
-          "creates": [
+          "keepStatus": true,
+          "branches": [
             {
-              "aggregate": "Task",
-              "status": "New",
-              "link": "caseId",
-              "set": {
-                "note": "'ответвление'",
-                "dueOn": "endOfDay(date(now))"
-              }
-            },
-            {
-              "aggregate": "Link",
-              "status": "Active",
-              "when": "has(self.previousId)",
-              "set": {
-                "childCaseId": "self.id",
-                "parentCaseId": "self.previousId"
-              }
+              "emits": [],
+              "creates": [
+                {
+                  "aggregate": "Task",
+                  "status": "New",
+                  "link": "caseId",
+                  "set": {
+                    "note": "'ответвление'",
+                    "dueOn": "endOfDay(date(now))"
+                  }
+                },
+                {
+                  "aggregate": "Link",
+                  "status": "Active",
+                  "when": "has(self.previousId)",
+                  "set": {
+                    "childCaseId": "self.id",
+                    "parentCaseId": "self.previousId"
+                  }
+                }
+              ],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -1332,22 +1437,31 @@
           "from": [
             "Open"
           ],
-          "keepStatus": true,
           "params": {
             "score": {
               "type": "int",
               "bits": 32
             }
           },
-          "creates": {
-            "aggregate": "Review",
-            "status": "Open",
-            "link": "caseId",
-            "set": {
-              "score": "input.score",
-              "startedOn": "date(now)"
+          "keepStatus": true,
+          "branches": [
+            {
+              "emits": [],
+              "creates": [
+                {
+                  "aggregate": "Review",
+                  "status": "Open",
+                  "link": "caseId",
+                  "set": {
+                    "score": "input.score",
+                    "startedOn": "date(now)"
+                  }
+                }
+              ],
+              "invokes": [],
+              "invokesEach": []
             }
-          }
+          ]
         },
         "RequestExtension": {
           "actors": [
@@ -1356,20 +1470,23 @@
           "from": [
             "Open"
           ],
+          "params": {},
           "guards": [
             {
               "expr": "has(self.deadlineAt) && date(now) <= addWorkDays(date(self.deadlineAt), -1)",
               "error": "ExtensionTooLate"
             }
           ],
-          "params": {},
           "branches": [
             {
               "when": "has(self.deadlineAt)",
-              "emits": [],
               "set": {
                 "deadlineAt": "endOfDay(addWorkDays(date(self.deadlineAt), 10))"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -1380,16 +1497,6 @@
           "from": [
             "Open"
           ],
-          "keepStatus": true,
-          "guards": [
-            {
-              "expr": "target.level >= kindRow.level",
-              "error": "KindLevelDown"
-            }
-          ],
-          "set": {
-            "kind": "input.kind"
-          },
           "params": {
             "kind": {
               "type": "enum",
@@ -1400,13 +1507,31 @@
               ]
             }
           },
+          "keepStatus": true,
+          "guards": [
+            {
+              "expr": "target.level >= kindRow.level",
+              "error": "KindLevelDown"
+            }
+          ],
           "relations": {
             "target": {
               "aggregate": "DictCaseKind",
               "param": "kind",
               "enum": "CaseKind"
             }
-          }
+          },
+          "branches": [
+            {
+              "set": {
+                "kind": "input.kind"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "SetChannels": {
           "actors": [
@@ -1415,16 +1540,6 @@
           "from": [
             "Open"
           ],
-          "keepStatus": true,
-          "guards": [
-            {
-              "expr": "fieldsFilled(self, (has(self.unitId) ? ['unitId'] : []) + ['title'])",
-              "error": "FieldsMissing"
-            }
-          ],
-          "set": {
-            "outChannels": "input.outChannels"
-          },
           "params": {
             "outChannels": {
               "type": "list",
@@ -1437,7 +1552,25 @@
                 ]
               }
             }
-          }
+          },
+          "keepStatus": true,
+          "guards": [
+            {
+              "expr": "fieldsFilled(self, (has(self.unitId) ? ['unitId'] : []) + ['title'])",
+              "error": "FieldsMissing"
+            }
+          ],
+          "branches": [
+            {
+              "set": {
+                "outChannels": "input.outChannels"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "Escalate": {
           "actors": [
@@ -1472,22 +1605,28 @@
                     "parentCaseId": "self.previousId"
                   }
                 }
-              ]
+              ],
+              "invokes": [],
+              "invokesEach": []
             },
             {
               "emits": [],
-              "creates": {
-                "aggregate": "Task",
-                "status": "New",
-                "link": "caseId",
-                "set": {
-                  "note": "'эскалация'",
-                  "dueOn": "endOfDay(date(now))"
-                },
-                "emits": [
-                  "TaskAdded"
-                ]
-              }
+              "creates": [
+                {
+                  "aggregate": "Task",
+                  "status": "New",
+                  "link": "caseId",
+                  "set": {
+                    "note": "'эскалация'",
+                    "dueOn": "endOfDay(date(now))"
+                  },
+                  "emits": [
+                    "TaskAdded"
+                  ]
+                }
+              ],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -1524,7 +1663,9 @@
                     "parentCaseId": "self.previousId"
                   }
                 }
-              ]
+              ],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -1535,6 +1676,7 @@
           "from": [
             "Closed"
           ],
+          "params": {},
           "keepStatus": true,
           "forbidden": {
             "Open": "CaseNotClosed"
@@ -1545,11 +1687,18 @@
               "error": "TooEarlyToArchive"
             }
           ],
-          "set": {
-            "archivedAt": "now",
-            "closedMinutes": "has(self.closedAt) ? minutesBetween(self.closedAt, now) : 0"
-          },
-          "params": {}
+          "branches": [
+            {
+              "set": {
+                "archivedAt": "now",
+                "closedMinutes": "has(self.closedAt) ? minutesBetween(self.closedAt, now) : 0"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "SetDeadline": {
           "actors": [
@@ -1558,16 +1707,24 @@
           "from": [
             "Open"
           ],
-          "keepStatus": true,
-          "set": {
-            "deadlineAt": "endOfDay(addDays(date(now), input.days))"
-          },
           "params": {
             "days": {
               "type": "int",
               "bits": 32
             }
-          }
+          },
+          "keepStatus": true,
+          "branches": [
+            {
+              "set": {
+                "deadlineAt": "endOfDay(addDays(date(now), input.days))"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "UpdateExtra": {
           "actors": [
@@ -1576,6 +1733,11 @@
           "from": [
             "Open"
           ],
+          "params": {
+            "extra": {
+              "type": "json"
+            }
+          },
           "keepStatus": true,
           "guards": [
             {
@@ -1583,14 +1745,17 @@
               "error": "ExtraInvalid"
             }
           ],
-          "set": {
-            "extra": "merge(self.extra, input.extra)"
-          },
-          "params": {
-            "extra": {
-              "type": "json"
+          "branches": [
+            {
+              "set": {
+                "extra": "merge(self.extra, input.extra)"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          }
+          ]
         },
         "Retitle": {
           "actors": [
@@ -1606,18 +1771,22 @@
           },
           "branches": [
             {
-              "emits": [],
               "set": {
                 "title": "input.title"
               },
-              "invokesEach": {
-                "relation": "tasks",
-                "command": "Annotate",
-                "args": {
-                  "note": "'было: ' + self.title"
-                },
-                "when": "item.status == 'New'"
-              }
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": [
+                {
+                  "relation": "tasks",
+                  "command": "Annotate",
+                  "args": {
+                    "note": "'было: ' + self.title"
+                  },
+                  "when": "item.status == 'New'"
+                }
+              ]
             }
           ]
         },
@@ -1628,11 +1797,19 @@
           "from": [
             "Open"
           ],
+          "params": {},
           "keepStatus": true,
-          "set": {
-            "ownerId": "actor.id"
-          },
-          "params": {}
+          "branches": [
+            {
+              "set": {
+                "ownerId": "actor.id"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "AttachUnit": {
           "actors": [
@@ -1641,6 +1818,11 @@
           "from": [
             "Open"
           ],
+          "params": {
+            "newUnitId": {
+              "type": "ref:Unit"
+            }
+          },
           "internal": true,
           "forbidden": {
             "Closed": "CaseNotOpen"
@@ -1651,11 +1833,6 @@
               "error": "UnitNotActive"
             }
           ],
-          "params": {
-            "newUnitId": {
-              "type": "ref:Unit"
-            }
-          },
           "relations": {
             "added": {
               "aggregate": "Unit",
@@ -1664,12 +1841,15 @@
           },
           "branches": [
             {
+              "set": {
+                "unitIds": "self.unitIds + [input.newUnitId]"
+              },
               "emits": [
                 "UnitAttached"
               ],
-              "set": {
-                "unitIds": "self.unitIds + [input.newUnitId]"
-              }
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -1680,15 +1860,23 @@
           "from": [
             "Open"
           ],
-          "keepStatus": true,
-          "set": {
-            "ownerId": "input.ownerId"
-          },
           "params": {
             "ownerId": {
               "type": "string"
             }
-          }
+          },
+          "keepStatus": true,
+          "branches": [
+            {
+              "set": {
+                "ownerId": "input.ownerId"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         }
       },
       "externalId": true,
@@ -2006,9 +2194,6 @@
             "Clerk"
           ],
           "from": [],
-          "factory": {
-            "id": "input.year"
-          },
           "params": {
             "year": {
               "type": "string"
@@ -2033,15 +2218,21 @@
               }
             }
           },
+          "factory": {
+            "id": "input.year"
+          },
           "branches": [
             {
               "to": "Active",
-              "emits": [],
               "set": {
                 "holidays": "input.holidays",
                 "workdays": "input.workdays",
                 "shortHours": "input.shortHours"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         }
@@ -2145,9 +2336,6 @@
             "Clerk"
           ],
           "from": [],
-          "factory": {
-            "id": "input.code"
-          },
           "params": {
             "code": {
               "type": "string"
@@ -2156,13 +2344,19 @@
               "type": "string"
             }
           },
+          "factory": {
+            "id": "input.code"
+          },
           "branches": [
             {
               "to": "Active",
-              "emits": [],
               "set": {
                 "name": "input.name"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         }
@@ -2225,9 +2419,6 @@
             "Clerk"
           ],
           "from": [],
-          "factory": {
-            "id": "string(input.year)"
-          },
           "params": {
             "year": {
               "type": "int",
@@ -2245,6 +2436,9 @@
               "optional": true
             }
           },
+          "factory": {
+            "id": "string(input.year)"
+          },
           "relations": {
             "region": {
               "aggregate": "Region",
@@ -2260,12 +2454,15 @@
           "branches": [
             {
               "to": "Active",
-              "emits": [],
               "set": {
                 "note": "input.note",
                 "regionId": "input.regionId",
                 "previousId": "input.previousId"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -2276,23 +2473,26 @@
           "from": [
             "Active"
           ],
+          "params": {
+            "note": {
+              "type": "string"
+            }
+          },
           "guards": [
             {
               "expr": "!has(self.previousId) || previous.note != ''",
               "error": "CaseNotOpen"
             }
           ],
-          "params": {
-            "note": {
-              "type": "string"
-            }
-          },
           "branches": [
             {
-              "emits": [],
               "set": {
                 "note": "input.note"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         }
@@ -2885,7 +3085,6 @@
             "Clerk"
           ],
           "from": [],
-          "factory": {},
           "params": {
             "name": {
               "type": "string",
@@ -2915,6 +3114,7 @@
               ]
             }
           },
+          "factory": {},
           "guards": [
             {
               "expr": "size(input.name) <= 20",
@@ -2930,11 +3130,14 @@
           "branches": [
             {
               "to": "Active",
-              "emits": [],
               "set": {
                 "name": "input.name",
                 "color": "input.color"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -2945,11 +3148,6 @@
           "from": [
             "Active"
           ],
-          "keepStatus": true,
-          "httpImpl": true,
-          "set": {
-            "color": "input.color"
-          },
           "params": {
             "color": {
               "type": "string",
@@ -2965,11 +3163,24 @@
               ]
             }
           },
+          "keepStatus": true,
+          "httpImpl": true,
           "guards": [
             {
               "expr": "input.color in ['red', 'green']",
               "error": "LabelColorInvalid",
               "param": "color"
+            }
+          ],
+          "branches": [
+            {
+              "set": {
+                "color": "input.color"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         }
@@ -3063,16 +3274,24 @@
           "from": [
             "Open"
           ],
-          "keepStatus": true,
-          "set": {
-            "free": "self.free + input.wagons"
-          },
           "params": {
             "wagons": {
               "type": "int",
               "bits": 32
             }
-          }
+          },
+          "keepStatus": true,
+          "branches": [
+            {
+              "set": {
+                "free": "self.free + input.wagons"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "Take": {
           "actors": [
@@ -3081,6 +3300,12 @@
           "from": [
             "Open"
           ],
+          "params": {
+            "n": {
+              "type": "int",
+              "bits": 32
+            }
+          },
           "keepStatus": true,
           "internal": true,
           "guards": [
@@ -3093,15 +3318,17 @@
               "error": "NotEnough"
             }
           ],
-          "set": {
-            "free": "self.free - input.n"
-          },
-          "params": {
-            "n": {
-              "type": "int",
-              "bits": 32
+          "branches": [
+            {
+              "set": {
+                "free": "self.free - input.n"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          }
+          ]
         },
         "Mark": {
           "actors": [
@@ -3110,12 +3337,6 @@
           "from": [
             "Open"
           ],
-          "keepStatus": true,
-          "internal": true,
-          "set": {
-            "note": "input.note",
-            "lastDealId": "input.dealId"
-          },
           "params": {
             "note": {
               "type": "string",
@@ -3125,7 +3346,21 @@
               "type": "string",
               "optional": true
             }
-          }
+          },
+          "keepStatus": true,
+          "internal": true,
+          "branches": [
+            {
+              "set": {
+                "note": "input.note",
+                "lastDealId": "input.dealId"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         }
       }
     },
@@ -3235,7 +3470,6 @@
             "Clerk"
           ],
           "from": [],
-          "factory": {},
           "params": {
             "aId": {
               "type": "ref:Pool"
@@ -3247,6 +3481,7 @@
               "type": "string"
             }
           },
+          "factory": {},
           "relations": {
             "a": {
               "aggregate": "Pool",
@@ -3260,13 +3495,14 @@
           "branches": [
             {
               "to": "Open",
-              "emits": [],
               "set": {
                 "aId": "input.aId",
                 "bId": "input.bId",
                 "qty": "a.free < b.free ? a.free : b.free",
                 "level": "a.kindRow.level"
               },
+              "emits": [],
+              "creates": [],
               "invokes": [
                 {
                   "relation": "a",
@@ -3290,7 +3526,8 @@
                     "dealId": "self.id"
                   }
                 }
-              ]
+              ],
+              "invokesEach": []
             }
           ]
         },
@@ -3306,6 +3543,7 @@
             {
               "to": "Open",
               "emits": [],
+              "creates": [],
               "invokes": [
                 {
                   "relation": "b",
@@ -3314,7 +3552,8 @@
                     "dealId": "self.id"
                   }
                 }
-              ]
+              ],
+              "invokesEach": []
             }
           ]
         }
@@ -3506,7 +3745,6 @@
             "Clerk"
           ],
           "from": [],
-          "factory": {},
           "params": {
             "name": {
               "type": "string"
@@ -3516,15 +3754,19 @@
               "bits": 32
             }
           },
+          "factory": {},
           "branches": [
             {
               "to": "New",
-              "emits": [],
               "set": {
                 "name": "input.name",
                 "shortName": "input.name.replace('^(ООО|АО|ПАО|ОАО)[ ]*', '').replace('[«»\"]', '').trim()",
                 "deadlineAt": "addWorkHours(now, input.hours)"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -3535,15 +3777,23 @@
           "from": [
             "New"
           ],
-          "to": "Allocated",
+          "params": {},
           "forbidden": {
             "Allocated": "AlreadyAllocated"
           },
-          "set": {
-            "allocatedAt": "now",
-            "remindedAt": "now"
-          },
-          "params": {}
+          "branches": [
+            {
+              "to": "Allocated",
+              "set": {
+                "allocatedAt": "now",
+                "remindedAt": "now"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "Remind": {
           "actors": [
@@ -3552,6 +3802,7 @@
           "from": [
             "Allocated"
           ],
+          "params": {},
           "keepStatus": true,
           "forbidden": {
             "New": "NotAllocated"
@@ -3562,10 +3813,17 @@
               "error": "TooEarlyToRemind"
             }
           ],
-          "set": {
-            "remindedAt": "now"
-          },
-          "params": {}
+          "branches": [
+            {
+              "set": {
+                "remindedAt": "now"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "ShiftDeadline": {
           "actors": [
@@ -3584,13 +3842,19 @@
           "branches": [
             {
               "when": "has(self.deadlineAt)",
-              "emits": [],
               "set": {
                 "deadlineAt": "addWorkHours(self.deadlineAt, input.hours)"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             },
             {
-              "emits": []
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -3601,14 +3865,22 @@
           "from": [
             "Allocated"
           ],
-          "to": "Closed",
+          "params": {},
           "forbidden": {
             "New": "NotAllocated"
           },
-          "set": {
-            "hoursSpent": "has(self.allocatedAt) ? workHoursBetween(self.allocatedAt, now) : 0"
-          },
-          "params": {}
+          "branches": [
+            {
+              "to": "Closed",
+              "set": {
+                "hoursSpent": "has(self.allocatedAt) ? workHoursBetween(self.allocatedAt, now) : 0"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         }
       },
       "views": {
@@ -3692,7 +3964,6 @@
             "Clerk"
           ],
           "from": [],
-          "factory": {},
           "params": {
             "wagons": {
               "type": "int",
@@ -3713,6 +3984,7 @@
               "type": "int"
             }
           },
+          "factory": {},
           "guards": [
             {
               "expr": "input.norm >= 100",
@@ -3723,13 +3995,16 @@
           "branches": [
             {
               "to": "Open",
-              "emits": [],
               "set": {
                 "wagons": "input.wagons",
                 "norm": "input.norm",
                 "tons": "input.wagons * input.norm",
                 "price": "input.price"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
           ]
         },
@@ -3740,17 +4015,25 @@
           "from": [
             "Open"
           ],
-          "keepStatus": true,
-          "set": {
-            "moisture": "input.moisture"
-          },
           "params": {
             "moisture": {
               "type": "int",
               "bits": 32,
               "scale": 1
             }
-          }
+          },
+          "keepStatus": true,
+          "branches": [
+            {
+              "set": {
+                "moisture": "input.moisture"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
         },
         "Ship": {
           "actors": [
@@ -3759,22 +4042,29 @@
           "from": [
             "Open"
           ],
-          "to": "Shipped",
+          "params": {
+            "minTons": {
+              "type": "int",
+              "scale": 2
+            }
+          },
           "guards": [
             {
               "expr": "self.tons >= input.minTons",
               "error": "TooLight"
             }
           ],
-          "emits": [
-            "LotShipped"
-          ],
-          "params": {
-            "minTons": {
-              "type": "int",
-              "scale": 2
+          "branches": [
+            {
+              "to": "Shipped",
+              "emits": [
+                "LotShipped"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          }
+          ]
         }
       },
       "views": {
@@ -3942,9 +4232,9 @@
               "bits": 16
             }
           },
+          "standard": true,
           "branches": [
             {
-              "emits": [],
               "set": {
                 "title": "input.title",
                 "sortOrder": "input.sortOrder",
@@ -3952,10 +4242,13 @@
                 "validFrom": "input.validFrom",
                 "validTo": "input.validTo",
                 "level": "input.level"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          ],
-          "standard": true
+          ]
         },
         "SetDictCaseKindActive": {
           "actors": [
@@ -3970,19 +4263,25 @@
               "type": "boolean"
             }
           },
+          "standard": true,
           "branches": [
             {
               "when": "input.active",
               "to": "Active",
-              "emits": []
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             },
             {
               "when": "!input.active",
               "to": "Inactive",
-              "emits": []
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          ],
-          "standard": true
+          ]
         }
       },
       "noDelete": true,
@@ -4117,19 +4416,22 @@
               "optional": true
             }
           },
+          "standard": true,
           "branches": [
             {
-              "emits": [],
               "set": {
                 "title": "input.title",
                 "sortOrder": "input.sortOrder",
                 "description": "input.description",
                 "validFrom": "input.validFrom",
                 "validTo": "input.validTo"
-              }
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          ],
-          "standard": true
+          ]
         },
         "SetDictChannelActive": {
           "actors": [
@@ -4144,19 +4446,25 @@
               "type": "boolean"
             }
           },
+          "standard": true,
           "branches": [
             {
               "when": "input.active",
               "to": "Active",
-              "emits": []
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             },
             {
               "when": "!input.active",
               "to": "Inactive",
-              "emits": []
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
             }
-          ],
-          "standard": true
+          ]
         }
       },
       "noDelete": true,
@@ -4631,6 +4939,736 @@
   ],
   "workCalendar": "WorkCalendar",
   "participant": "Staff",
+  "commandSources": {
+    "Review.FinishReview": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 160,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "note": {
+          "file": "tsp/main.tsp",
+          "line": 159,
+          "column": 3
+        }
+      }
+    },
+    "Review.Rescore": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 166,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "score": {
+          "file": "tsp/main.tsp",
+          "line": 165,
+          "column": 3
+        }
+      }
+    },
+    "WorkCalendar.PublishYear": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 205,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 204,
+          "column": 3
+        }
+      ]
+    },
+    "Staff.CreateStaff": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 246,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 245,
+          "column": 3
+        }
+      ]
+    },
+    "Board.CreateBoard": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 254,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 253,
+          "column": 3
+        }
+      ]
+    },
+    "Board.AddExpert": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 259,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 258,
+          "column": 3
+        }
+      ]
+    },
+    "Case.Open": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 306,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 304,
+          "column": 3
+        }
+      ]
+    },
+    "Case.AddTask": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 312,
+        "column": 3
+      },
+      "branches": [],
+      "creates": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 311,
+          "column": 3
+        }
+      ]
+    },
+    "Case.AddTaskTaken": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 319,
+        "column": 3
+      },
+      "branches": [],
+      "creates": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 318,
+          "column": 3
+        }
+      ]
+    },
+    "Case.Remark": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 325,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 323,
+          "column": 3
+        },
+        {
+          "file": "tsp/main.tsp",
+          "line": 324,
+          "column": 3
+        }
+      ]
+    },
+    "Case.Close": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 331,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 330,
+          "column": 3
+        }
+      ]
+    },
+    "Case.Plan": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 340,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 336,
+          "column": 3
+        }
+      ]
+    },
+    "Case.Fork": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 348,
+        "column": 3
+      },
+      "branches": [],
+      "creates": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 346,
+          "column": 3
+        },
+        {
+          "file": "tsp/main.tsp",
+          "line": 347,
+          "column": 3
+        }
+      ]
+    },
+    "Case.StartReview": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 355,
+        "column": 3
+      },
+      "branches": [],
+      "creates": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 354,
+          "column": 3
+        }
+      ]
+    },
+    "Case.RequestExtension": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 362,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 361,
+          "column": 3
+        }
+      ]
+    },
+    "Case.SetKind": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 370,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "kind": {
+          "file": "tsp/main.tsp",
+          "line": 369,
+          "column": 3
+        }
+      }
+    },
+    "Case.SetChannels": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 378,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "outChannels": {
+          "file": "tsp/main.tsp",
+          "line": 377,
+          "column": 3
+        }
+      }
+    },
+    "Case.Escalate": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 386,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 384,
+          "column": 3
+        },
+        {
+          "file": "tsp/main.tsp",
+          "line": 385,
+          "column": 3
+        }
+      ],
+      "creates": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 383,
+          "column": 3
+        }
+      ]
+    },
+    "Case.Split": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 395,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 391,
+          "column": 3
+        }
+      ]
+    },
+    "Case.Archive": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 405,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "archivedAt": {
+          "file": "tsp/main.tsp",
+          "line": 403,
+          "column": 3
+        },
+        "closedMinutes": {
+          "file": "tsp/main.tsp",
+          "line": 404,
+          "column": 3
+        }
+      }
+    },
+    "Case.SetDeadline": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 411,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "deadlineAt": {
+          "file": "tsp/main.tsp",
+          "line": 410,
+          "column": 3
+        }
+      }
+    },
+    "Case.UpdateExtra": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 418,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "extra": {
+          "file": "tsp/main.tsp",
+          "line": 417,
+          "column": 3
+        }
+      }
+    },
+    "Case.Retitle": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 424,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 423,
+          "column": 3
+        }
+      ]
+    },
+    "Case.TakeCase": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 430,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "ownerId": {
+          "file": "tsp/main.tsp",
+          "line": 429,
+          "column": 3
+        }
+      }
+    },
+    "Case.AttachUnit": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 439,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 438,
+          "column": 3
+        }
+      ]
+    },
+    "Case.GiveCase": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 445,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "ownerId": {
+          "file": "tsp/main.tsp",
+          "line": 444,
+          "column": 3
+        }
+      }
+    },
+    "Task.Annotate": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 456,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "note": {
+          "file": "tsp/main.tsp",
+          "line": 455,
+          "column": 3
+        }
+      }
+    },
+    "Task.Finish": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 462,
+        "column": 3
+      },
+      "branches": []
+    },
+    "Task.Cancel": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 468,
+        "column": 3
+      },
+      "branches": [],
+      "emits": {
+        "file": "tsp/main.tsp",
+        "line": 467,
+        "column": 3
+      }
+    },
+    "Region.CreateRegion": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 502,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 501,
+          "column": 3
+        }
+      ]
+    },
+    "Period.OpenPeriod": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 510,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 509,
+          "column": 3
+        }
+      ]
+    },
+    "Period.RenamePeriod": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 516,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 515,
+          "column": 3
+        }
+      ]
+    },
+    "Unit.CreateUnit": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 533,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 531,
+          "column": 3
+        }
+      ]
+    },
+    "Label.CreateLabel": {
+      "declaration": {
+        "file": "tsp/label.tsp",
+        "line": 34,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/label.tsp",
+          "line": 33,
+          "column": 3
+        }
+      ]
+    },
+    "Label.Recolor": {
+      "declaration": {
+        "file": "tsp/label.tsp",
+        "line": 41,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "color": {
+          "file": "tsp/label.tsp",
+          "line": 40,
+          "column": 3
+        }
+      }
+    },
+    "Pool.Load": {
+      "declaration": {
+        "file": "tsp/sim.tsp",
+        "line": 43,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "free": {
+          "file": "tsp/sim.tsp",
+          "line": 42,
+          "column": 3
+        }
+      }
+    },
+    "Pool.Take": {
+      "declaration": {
+        "file": "tsp/sim.tsp",
+        "line": 52,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "free": {
+          "file": "tsp/sim.tsp",
+          "line": 51,
+          "column": 3
+        }
+      }
+    },
+    "Pool.Mark": {
+      "declaration": {
+        "file": "tsp/sim.tsp",
+        "line": 60,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "note": {
+          "file": "tsp/sim.tsp",
+          "line": 58,
+          "column": 3
+        },
+        "lastDealId": {
+          "file": "tsp/sim.tsp",
+          "line": 59,
+          "column": 3
+        }
+      }
+    },
+    "Deal.CreateDeal": {
+      "declaration": {
+        "file": "tsp/sim.tsp",
+        "line": 126,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/sim.tsp",
+          "line": 122,
+          "column": 3
+        }
+      ]
+    },
+    "Deal.Touch": {
+      "declaration": {
+        "file": "tsp/sim.tsp",
+        "line": 132,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/sim.tsp",
+          "line": 131,
+          "column": 3
+        }
+      ]
+    },
+    "Ticket.OpenTicket": {
+      "declaration": {
+        "file": "tsp/hours.tsp",
+        "line": 44,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/hours.tsp",
+          "line": 39,
+          "column": 3
+        }
+      ]
+    },
+    "Ticket.Allocate": {
+      "declaration": {
+        "file": "tsp/hours.tsp",
+        "line": 52,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "allocatedAt": {
+          "file": "tsp/hours.tsp",
+          "line": 50,
+          "column": 3
+        },
+        "remindedAt": {
+          "file": "tsp/hours.tsp",
+          "line": 51,
+          "column": 3
+        }
+      }
+    },
+    "Ticket.Remind": {
+      "declaration": {
+        "file": "tsp/hours.tsp",
+        "line": 61,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "remindedAt": {
+          "file": "tsp/hours.tsp",
+          "line": 60,
+          "column": 3
+        }
+      }
+    },
+    "Ticket.ShiftDeadline": {
+      "declaration": {
+        "file": "tsp/hours.tsp",
+        "line": 68,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/hours.tsp",
+          "line": 66,
+          "column": 3
+        },
+        {
+          "file": "tsp/hours.tsp",
+          "line": 67,
+          "column": 3
+        }
+      ]
+    },
+    "Ticket.CloseTicket": {
+      "declaration": {
+        "file": "tsp/hours.tsp",
+        "line": 75,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "hoursSpent": {
+          "file": "tsp/hours.tsp",
+          "line": 74,
+          "column": 3
+        }
+      }
+    },
+    "Lot.CreateLot": {
+      "declaration": {
+        "file": "tsp/lot.tsp",
+        "line": 39,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/lot.tsp",
+          "line": 38,
+          "column": 3
+        }
+      ]
+    },
+    "Lot.SetMoisture": {
+      "declaration": {
+        "file": "tsp/lot.tsp",
+        "line": 45,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "moisture": {
+          "file": "tsp/lot.tsp",
+          "line": 44,
+          "column": 3
+        }
+      }
+    },
+    "Lot.Ship": {
+      "declaration": {
+        "file": "tsp/lot.tsp",
+        "line": 52,
+        "column": 3
+      },
+      "branches": [],
+      "emits": {
+        "file": "tsp/lot.tsp",
+        "line": 51,
+        "column": 3
+      }
+    }
+  },
   "rules": {
     "extraValid": {
       "params": {

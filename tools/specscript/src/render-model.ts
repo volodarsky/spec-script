@@ -222,9 +222,9 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
     { const pt = paramsText(`${name}.${cn}`, params); if (pt) li.push(pt); }
     const bs = branchesOf(c);
     const one = c.branches?.length === 1 && !c.branches[0].when;   // одна ветка без условия — как простая команда
-    if (c.factory) li.push(`**Создаёт:** «${L(name, name)}»${!c.branches ? ` в статусе «${stateL(a, c.to)}»` : ''}; id — ${c.factory.id ? celText(c.factory.id, cctx) : 'новый'}.`);
+    if (c.factory) li.push(`**Создаёт:** «${L(name, name)}»${one && bs[0].to ? ` в статусе «${stateL(a, bs[0].to)}»` : ''}; id — ${c.factory.id ? celText(c.factory.id, cctx) : 'новый'}.`);
     else if (c.keepStatus) li.push(`**Когда:** ${states(a, c.from)} — статус не меняется.`);
-    else if (!c.branches || one) li.push(`**Когда:** ${states(a, c.from)}${bs[0].to ? ` → «${stateL(a, bs[0].to)}»` : ' — статус не меняется'}.`);
+    else if (one) li.push(`**Когда:** ${states(a, c.from)}${bs[0].to ? ` → «${stateL(a, bs[0].to)}»` : ' — статус не меняется'}.`);
     else li.push(`**Когда:** ${states(a, c.from)}.`);
     const refusals = Object.entries<string>(c.forbidden ?? {}).map(([s, e]) => `«${stateL(a, s)}» — ${errLink(e)}`);
     const termRest = a.terminalError ? a.terminal.filter((t: string) => !c.from.includes(t) && !c.forbidden?.[t]) : [];
@@ -261,7 +261,7 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
       return parts;
     };
     const eventsOf = (b: any) => branchEmissions(name, b).map(x => evLink(x.event) + (x.created ? ' (о созданном)' : ''));
-    if (c.branches && !one) {
+    if (!one) {
       li.push('**Варианты** (первый подходящий):\n' + c.branches.map((b: any, i: number) =>
         `   ${i + 1}. ${b.when ? `если ${celText(b.when, cctx)}` : 'иначе'} → ${b.to ? `«${stateL(a, b.to)}»` : 'статус не меняется'}` + ([...branchText(b), ...(eventsOf(b).length ? [`события: ${eventsOf(b).join(', ')}`] : [])].map(x => '; ' + x).join('').replace(/^; /, ': '))).join('\n'));
     } else {
