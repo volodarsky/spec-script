@@ -1,0 +1,284 @@
+// HTTP-маршруты выводятся из модели — одно правило для генератора API и тестов.
+//   GET  /<агрегаты>/{id}                 — чтение (поля + вычисляемые)
+//   POST /<агрегаты>/{id}/<команда>       — команда; имя без суффикса-агрегата: IssueInvoice -> issue
+//   POST /<агрегаты>                      — фабрика (@factory): 201 + Location; несколько фабрик — POST /<агрегаты>/<имя>
+//   GET  /<агрегаты>/views/<представление>?<параметры> — представление: { items: [...] }
+// Наружу — команды, которые может вызвать не только System, и не внутренние (internal) и не таймеры.
+// Команда, создающая агрегат, отвечает 201 + Location созданного (если в этот раз он создан).
+
+import { plural, snake,              } from './rel.js';
+import { branchesOf, eachesOf, createsOf } from './lib.js';
+import { mentions, ruleCall } from './cel-go.js';
+
+export const SYSTEM = 'System';
+const kebab = (s        ) => snake(s).replace(/_/g, '-');
+
+                                                                                                                          // impl — @httpImpl: маршрут делает impl/   // path с {id} (у фабрики — без); creates — тип создаваемого агрегата
+                                                                    
+// commands — сгенерированные маршруты; impl — команды с @httpImpl (путь тот же, обработчик — в impl/)
+                                                                                                                   
+
+export const httpEnabled = (p         ) => p.api?.kind === 'http';
+
+// как клиент передаёт участника (api.actor): headers — X-Actor / X-Actor-Id; session — cookie и, если задан, заголовок роли
+                                                                                                       
+export function actorAuth(p         )            {
+  const a = p.api ?? {};
+  const kind = a.actor ?? 'headers';
+  if (kind === 'headers') {
+    if (a.session) throw new Error('profile.yaml: api.session задаётся только при api.actor: session');
+    return { kind };
+  }
+  if (kind !== 'session') throw new Error(`profile.yaml: api.actor — headers или session, а не ${kind}`);
+  const s = a.session;
+  if (!s?.cookie || typeof s.cookie !== 'string') throw new Error('profile.yaml: при api.actor: session нужен api.session.cookie — имя cookie сессии');
+  const extra = Object.keys(s).filter(k => k !== 'cookie' && k !== 'roleHeader');
+  if (extra.length) throw new Error(`profile.yaml: неизвестные ключи api.session: ${extra.join(', ')}`);
+  if (s.roleHeader !== undefined && (typeof s.roleHeader !== 'string' || !/^[A-Za-z0-9-]+$/.test(s.roleHeader)))
+    throw new Error('profile.yaml: api.session.roleHeader — имя заголовка (латиница, цифры, -)');
+  return { kind, cookie: s.cookie, ...(s.roleHeader ? { roleHeader: s.roleHeader } : {}) };
+}
+
+// ---------- схемы входа (api.auth): кто выполняет запрос ----------
+// Значение настройки — строка или env:ИМЯ (переменная окружения сервиса: адреса и секреты на каждом стенде свои).
+                                                          
+                          
+               
+                                      
+                                                                                 
+                                                                                  
+                                                                                                                                  
+                                                                                                                     
+                                                                                                           
+                                                                                                                     
+                                                                                                                                
+                                                                                                                                                            
+                       
+                                                                                                                
+                                                      
+                                                                                                               
+  
+
+const KINDS = ['oidc', 'oauth2', 'headers']         ;
+const KEYS                           = {
+  oidc: ['kind', 'issuer', 'audience', 'login', 'role', 'roles', 'id', 'active'],
+  oauth2: ['kind', 'introspect', 'clientId', 'clientSecret', 'role', 'roles', 'id', 'active'],
+  headers: ['kind', 'enabled', 'roles'],
+};
+
+const setting = (where        , v         , required = true)                      => {
+  if (v === undefined || v === null || v === '') { if (required) throw new Error(`profile.yaml: ${where} — обязательная настройка (строка или env:ИМЯ)`); return undefined; }
+  if (typeof v !== 'string') throw new Error(`profile.yaml: ${where} — строка или env:ИМЯ`);
+  if (v.startsWith('env:')) {
+    if (!/^[A-Z][A-Z0-9_]*$/.test(v.slice(4))) throw new Error(`profile.yaml: ${where} — env:ИМЯ (латиница в верхнем регистре, цифры, _)`);
+    return { env: v.slice(4) };
+  }
+  return { value: v };
+};
+const secret = (where        , v         ) => {
+  const s = setting(where, v, false);
+  if (s && 'value' in s) throw new Error(`profile.yaml: ${where} — секрет не пишется в профиль: env:ИМЯ`);
+  return s;
+};
+
+// api.auth: схемы входа, проверенные по модели (роли — из Actor, поле — у участника, представление — по одному параметру, для System)
+export function authSchemes(p         , ir     )                           {
+  const raw = (p.api       )?.auth;
+  if (raw === undefined) return undefined;
+  if ((p.api       )?.actor !== undefined) throw new Error('profile.yaml: api.auth вместо api.actor — задайте что-то одно');
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !Object.keys(raw).length) throw new Error('profile.yaml: api.auth — схемы входа: { <имя>: { kind: oidc | oauth2 | headers, … } }');
+  const roles           = ir.roles ?? [];
+  const external = roles.filter(r => r !== SYSTEM);
+  const role = (where        , r         ) => {
+    if (typeof r !== 'string' || !roles.includes(r)) throw new Error(`profile.yaml: ${where} — роль модели (${roles.join(', ')}), а не ${r}`);
+    return r;
+  };
+  const out               = [];
+  for (const [name, x] of Object.entries     (raw)) {
+    const at = `api.auth.${name}`;
+    if (!/^[a-z][a-z0-9]*$/.test(name)) throw new Error(`profile.yaml: ${at} — имя схемы: латиница в нижнем регистре и цифры (оно в пути /auth/${name}/login)`);
+    if (!x || !KINDS.includes(x.kind)) throw new Error(`profile.yaml: ${at}.kind — ${KINDS.join(', ')}`);
+    const extra = Object.keys(x).filter(k => !KEYS[x.kind].includes(k));
+    if (extra.length) throw new Error(`profile.yaml: ${at} (${x.kind}) — неизвестные ключи: ${extra.join(', ')} (есть ${KEYS[x.kind].join(', ')})`);
+    const s             = { name, kind: x.kind, possible: [] };
+    if (x.kind === 'headers') {
+      s.enabled = setting(`${at}.enabled`, x.enabled);
+      const rs = x.roles ?? external;
+      if (!Array.isArray(rs)) throw new Error(`profile.yaml: ${at}.roles — список ролей`);
+      s.possible = rs.map((r         ) => role(`${at}.roles`, r));
+      out.push(s);
+      continue;
+    }
+    if (x.kind === 'oidc') {
+      s.issuer = setting(`${at}.issuer`, x.issuer);
+      s.audience = setting(`${at}.audience`, x.audience, false);
+      if (x.login !== undefined) {
+        const l = x.login, lk = Object.keys(l ?? {}).filter(k => !['clientId', 'clientSecret', 'redirect', 'scopes', 'cookie', 'ttlHours'].includes(k));
+        if (!l || typeof l !== 'object' || lk.length) throw new Error(`profile.yaml: ${at}.login — { clientId, clientSecret?, redirect, scopes?, cookie?, ttlHours? }${lk.length ? `: лишние ${lk.join(', ')}` : ''}`);
+        if (l.scopes !== undefined && (!Array.isArray(l.scopes) || l.scopes.some((v         ) => typeof v !== 'string'))) throw new Error(`profile.yaml: ${at}.login.scopes — список строк`);
+        if (l.cookie !== undefined && !/^[A-Za-z0-9_-]+$/.test(String(l.cookie))) throw new Error(`profile.yaml: ${at}.login.cookie — имя cookie`);
+        if (l.ttlHours !== undefined && !(Number.isInteger(l.ttlHours) && l.ttlHours > 0)) throw new Error(`profile.yaml: ${at}.login.ttlHours — целое число часов`);
+        s.login = { clientId: setting(`${at}.login.clientId`, l.clientId) , clientSecret: secret(`${at}.login.clientSecret`, l.clientSecret),
+          redirect: setting(`${at}.login.redirect`, l.redirect) , ...(l.scopes ? { scopes: l.scopes } : {}), ...(l.cookie ? { cookie: l.cookie } : {}), ...(l.ttlHours ? { ttlHours: l.ttlHours } : {}) };
+      }
+    } else {
+      s.introspect = setting(`${at}.introspect`, x.introspect);
+      s.clientId = setting(`${at}.clientId`, x.clientId, false);
+      s.clientSecret = secret(`${at}.clientSecret`, x.clientSecret);
+    }
+    // id участника
+    const id = x.id ?? { claim: 'sub' };
+    if (!id || typeof id.claim !== 'string' || !id.claim) throw new Error(`profile.yaml: ${at}.id — { claim: <путь в токене>, view?: <Агрегат>.<Представление> }`);
+    s.id = { claim: id.claim, ...(id.view ? { view: id.view } : {}) };
+    if (id.view) {
+      const [va, vn] = String(id.view).split('.'), v = ir.aggregates[va]?.views?.[vn];
+      if (!v) throw new Error(`profile.yaml: ${at}.id.view — представление <Агрегат>.<Имя>; ${id.view} нет в модели`);
+      const ps = Object.entries     (v.params ?? {});
+      if (ps.length !== 1 || ps[0][1].type !== 'string' || ps[0][1].optional) throw new Error(`profile.yaml: ${at}.id.view — у ${id.view} должен быть один обязательный строковый параметр (значение claim ${id.claim})`);
+      if (v.projection || v.summary) throw new Error(`profile.yaml: ${at}.id.view — ${id.view}: нужны агрегаты целиком (без @project и сводки)`);
+      if (!v.actors.includes(SYSTEM)) throw new Error(`profile.yaml: ${at}.id.view — участника по токену ищет система: добавьте System в @by представления ${id.view}`);
+      s.view = { agg: va, name: vn, param: ps[0][0] };
+    }
+    // роли
+    if (x.role !== undefined) { s.role = role(`${at}.role`, x.role); s.possible.push(s.role); }
+    if (x.roles !== undefined) {
+      const r = x.roles, rk = Object.keys(r ?? {}).filter(k => !['claim', 'field', 'map'].includes(k));
+      if (!r || typeof r !== 'object' || rk.length || (!r.claim && !r.field)) throw new Error(`profile.yaml: ${at}.roles — { claim?, field?, map? }: роли из токена (claim) и (или) из поля участника (field)`);
+      if (r.map !== undefined && (typeof r.map !== 'object' || Array.isArray(r.map))) throw new Error(`profile.yaml: ${at}.roles.map — { <значение>: <роль модели> }`);
+      const map                         = Object.fromEntries(Object.entries(r.map ?? {}).map(([k, v]) => [k, role(`${at}.roles.map.${k}`, v)]));
+      if (r.claim && !Object.keys(map).length) throw new Error(`profile.yaml: ${at}.roles.claim — нужен roles.map: какие значения из токена — какие роли модели`);
+      s.roles = { ...(r.claim ? { claim: r.claim } : {}), ...(r.field ? { field: r.field } : {}), ...(Object.keys(map).length ? { map } : {}) };
+      if (r.claim) s.possible.push(...Object.values(map));
+      if (r.field) {
+        const pa = s.view?.agg ?? ir.participant;
+        if (!pa) throw new Error(`profile.yaml: ${at}.roles.field — поле участника: нужен @participant в модели или id.view`);
+        const f = ir.aggregates[pa].fields[r.field], ef = f?.type === 'list' ? f.of : f;
+        if (!ef || ef.type !== 'enum') throw new Error(`profile.yaml: ${at}.roles.field — поле-перечисление (или их список) у ${pa}; ${r.field} не такое`);
+        const vals           = ef.values ?? [];
+        const missing = vals.filter(v => !(map[v] ?? (roles.includes(v) ? v : undefined)));
+        if (missing.length && !Object.keys(map).length) throw new Error(`profile.yaml: ${at}.roles.field — значения ${pa}.${r.field} (${missing.join(', ')}) не роли модели: задайте roles.map`);
+        s.participant = pa;
+        s.possible.push(...vals.map(v => map[v] ?? v).filter(v => roles.includes(v)));
+      }
+    }
+    // вход только у действующего участника: запись есть — её статус из списка (уволенный с живой учётной записью — 403);
+    // записи нет (администратор, который не сотрудник) — роли только из токена
+    if (x.active !== undefined) {
+      const pa = s.view?.agg ?? ir.participant, A = pa ? ir.aggregates[pa] : undefined;
+      if (!A) throw new Error(`profile.yaml: ${at}.active — статусы записи участника: нужен @participant в модели или id.view`);
+      const vals           = A.fields[A.stateField]?.values ?? [];
+      if (!Array.isArray(x.active) || !x.active.length || x.active.some((v         ) => !vals.includes(v          )))
+        throw new Error(`profile.yaml: ${at}.active — список статусов ${pa} (${vals.join(', ')})`);
+      s.active = x.active; s.participant = pa;
+    }
+    if (!s.possible.length) throw new Error(`profile.yaml: ${at} — откуда роль: role, roles.claim или roles.field`);
+    s.possible = roles.filter(r => s.possible.includes(r));
+    out.push(s);
+  }
+  if (out.filter(s => s.login).some((s, i, xs) => xs.findIndex(y => (y.login .cookie ?? y.name + '_session') === (s.login .cookie ?? s.name + '_session')) !== i))
+    throw new Error('profile.yaml: api.auth — у схем с login одинаковое имя cookie');
+  return out;
+}
+
+// типы агрегатов, которые создают команды, вызванные этой (транзитивно)
+function invokedCreates(ir     , agg        , cmd        , seen = new Set        ())           {
+  const out = new Set        ();
+  const a = ir.aggregates[agg], c = a.commands[cmd];
+  for (const b of branchesOf(c)) for (const inv of [...(b.invokes ?? []), ...eachesOf(b)]) {
+    const t = ({ ...(a.relations ?? {}), ...(c.relations ?? {}) }[inv.relation] ?? a.hasMany?.[inv.relation])?.aggregate, key = `${t}.${inv.command}`;
+    if (!t || seen.has(key)) continue;
+    seen.add(key);
+    for (const sb of branchesOf(ir.aggregates[t].commands[inv.command])) for (const cr of createsOf(sb)) out.add(cr.aggregate);
+    for (const x of invokedCreates(ir, t, inv.command, seen)) out.add(x);
+  }
+  return [...out].sort();
+}
+
+export function httpRoutes(ir     )         {
+  const bases                         = {};
+  const commands             = [];
+  const views              = [];
+  for (const [agg, a] of Object.entries     (ir.aggregates)) {
+    const base = '/' + kebab(plural(agg));
+    bases[agg] = base;
+    const seen = new Set        ();
+    for (const [cmd, c] of Object.entries     (a.commands)) {
+      if (c.internal || c.timer || !c.actors.some((x        ) => x !== SYSTEM)) continue;
+      if (c.factory) {
+        // фабрика: POST /<агрегаты> -> 201 + Location созданного; несколько фабрик — POST /<агрегаты>/<имя>
+        const routed = Object.values     (a.commands).filter(x => x.factory && !x.internal && !x.timer && x.actors.some((y        ) => y !== SYSTEM));
+        const seg = kebab(cmd.endsWith(agg) && cmd !== agg ? cmd.slice(0, -agg.length) : cmd);
+        if (routed.length > 1 && seen.has(seg)) throw new Error(`HTTP: у ${agg} две команды с маршрутом ${seg}`);
+        seen.add(seg);
+        commands.push({ agg, cmd, path: routed.length > 1 ? `${base}/${seg}` : base, creates: agg, factory: true, ...(c.httpImpl ? { impl: true } : {}) });
+        continue;
+      }
+      const short = cmd.endsWith(agg) && cmd !== agg ? cmd.slice(0, -agg.length) : cmd;
+      const seg = kebab(short);
+      if (seen.has(seg)) throw new Error(`HTTP: у ${agg} две команды с маршрутом ${seg}`);
+      seen.add(seg);
+      const made = [...new Set(branchesOf(c).flatMap(createsOf).map(cr => cr.aggregate))];
+      // создаёт несколько видов — ответ как у обычной команды (200, сам агрегат); 201 и Location — когда созданный один
+      // своего creates нет — созданный вызванной командой (invokes, invokesEach), если тип один
+      const viaInvoked = made.length ? [] : invokedCreates(ir, agg, cmd);
+      commands.push({ agg, cmd, path: `${base}/{id}/${seg}`, creates: made.length === 1 && branchesOf(c).every(b => createsOf(b).length <= 1) ? made[0] : !made.length && viaInvoked.length === 1 ? viaInvoked[0] : undefined, ...(c.httpImpl ? { impl: true } : {}) });
+    }
+    for (const [view, v] of Object.entries     (a.views ?? {}))
+      if (v.actors.some((x        ) => x !== SYSTEM)) views.push({ agg, view, path: `${base}/views/${kebab(view)}` });
+  }
+  return { bases, commands: commands.filter(r => !r.impl), impl: commands.filter(r => r.impl), views };
+}
+
+export const routeOf = (r        , cmd        ) => r.commands.find(x => x.cmd === cmd);
+export const viewRouteOf = (r        , view        ) => r.views.find(x => x.view === view);
+
+// Ошибки модели, которыми может закончиться команда (вместе с вызванными ею командами) — для документации API.
+export function commandErrors(ir     , agg        , cmd        , seen = new Set        ())           {
+  if (seen.has(cmd)) return [];
+  seen.add(cmd);
+  const a = ir.aggregates[agg], c = a.commands[cmd];
+  const out = new Set        ([...Object.values        (c.forbidden ?? {}), ...(c.guards ?? []).map((g     ) => g.error)]);
+  // @unique: запись агрегата (и созданного) может нарушить уникальность
+  const touched = new Set        ([agg, ...branchesOf(c).flatMap(createsOf).map(cr => cr.aggregate)]);
+  for (const t of touched) for (const u of [...(ir.aggregates[t].unique ?? []), ...(ir.aggregates[t].uniqueBy ?? [])]) out.add(u.error);
+  if (a.terminalError && a.terminal.some((t        ) => !c.from.includes(t) && !c.forbidden?.[t])) out.add(a.terminalError);
+  for (const b of branchesOf(c)) for (const inv of [...(b.invokes ?? []), ...eachesOf(b)]) {
+    const target = ({ ...(a.relations ?? {}), ...(c.relations ?? {}) }[inv.relation] ?? a.hasMany?.[inv.relation]).aggregate;
+    for (const e of commandErrors(ir, target, inv.command, seen)) out.add(e);
+  }
+  return [...out].sort();
+}
+
+// ---------- allowed: команды, которые участник может вызвать сейчас (api.allowed) ----------
+// Те же проверки, что у команды: роль (@by), статус (from; запрещённые @forbidden и конечные — нет),
+// @guard без параметров команды. Проверки с input.* или со связью по параметру — только при вызове:
+// кнопка может показаться, а команда — отказать.
+// skipped.state — проверка смотрит и на состояние (self, actor, связи), а не только на ввод: такую стоит отметить
+                                                                                                                                                                                  
+
+export function allowedEnabled(p         )          {
+  const v = p.api?.allowed;
+  if (v !== undefined && typeof v !== 'boolean') throw new Error('profile.yaml: api.allowed — true или false');
+  return httpEnabled(p) && v === true;
+}
+
+export function allowedPlan(ir     , routes        , agg        )               {
+  const a = ir.aggregates[agg];
+  const out               = [];
+  for (const r of [...routes.commands, ...routes.impl]) {
+    if (r.agg !== agg || r.factory) continue;
+    const c = a.commands[r.cmd];
+    const paramRels = Object.entries     (c.relations ?? {}).map(([rn]) => rn);
+    // внешнее правило (impl/) доступность не считает: отказ — при выполнении команды
+    const usesInput = (e        ) => /\binput\./.test(e) || paramRels.some(rn => mentions(e, rn)) || !!ruleCall(ir, e);
+    const gs = c.guards ?? [];
+    const rels = Object.keys({ ...(a.relations ?? {}), ...(c.relations ?? {}) });
+    const state = (e        ) => /\b(self|actor)\./.test(e) || rels.some(rn => mentions(e, rn));
+    out.push({ cmd: r.cmd, actors: c.actors, from: c.from,
+      guards: gs.filter((g     ) => !usesInput(g.expr)),
+      skipped: gs.filter((g     ) => usesInput(g.expr)).map((g     ) => ({ expr: g.expr, error: g.error, state: state(g.expr) })) });
+  }
+  // порядок — как в модели
+  const order = Object.keys(a.commands);
+  return out.sort((x, y) => order.indexOf(x.cmd) - order.indexOf(y.cmd));
+}
