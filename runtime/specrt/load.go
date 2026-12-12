@@ -1,0 +1,177 @@
+package specrt
+
+import "errors"
+
+// Чтение из хранилища внутри выражения CEL (связь элемента списка: t.unit.headIds; календарь рабочих дней).
+// Выражение — обычное значение Go без ошибки, поэтому сбой чтения прерывает вычисление паникой abort,
+// а Recover в defer функции (команда, представление, чтение, уведомления) превращает её в ошибку этой функции.
+
+type abort struct{ err error }
+
+func recovered(r any, err *error) {
+	a, ok := r.(abort)
+	if !ok {
+		panic(r)
+	}
+	*err = a.err
+}
+
+// Recover — в defer: прерванное вычисление выражения — ошибкой функции.
+func Recover(err *error) {
+	if r := recover(); r != nil {
+		recovered(r, err)
+	}
+}
+
+// RecoverSkipNotFound — как Recover, но нет связанного агрегата (NotFound) — не ошибка: уведомление не отменяет команду.
+func RecoverSkipNotFound(err *error) {
+	if r := recover(); r != nil {
+		recovered(r, err)
+		if errors.Is(*err, ErrNotFound) {
+			*err = nil
+		}
+	}
+}
+
+// Must — значение или прерывание вычисления (см. Recover).
+func Must[T any](v T, err error) T {
+	if err != nil {
+		panic(abort{err})
+	}
+	return v
+}
+
+// Cached — чтение по id с запоминанием: связанный агрегат читается один раз на представление.
+func Cached[T any](get func(id string) (*T, error)) func(id string) (*T, error) {
+	seen := map[string]*T{}
+	return func(id string) (*T, error) {
+		if x, ok := seen[id]; ok {
+			return x, nil
+		}
+		x, err := get(id)
+		if err != nil {
+			return nil, err
+		}
+		seen[id] = x
+		return x, nil
+	}
+}
+
+// Loader — связанный агрегат по id для выражений: читается один раз, сбой чтения прерывает вычисление.
+func Loader[T any](get func(id string) (*T, error)) func(id string) *T {
+	cached := Cached(get)
+	return func(id string) *T { return Must(cached(id)) }
+}
+
+// ListLoader — связанные агрегаты (по списку id или обратная связь) для выражений; сбой чтения прерывает вычисление.
+func ListLoader[K any, T any](get func(k K) ([]T, error)) func(k K) []T {
+	return func(k K) []T { return Must(get(k)) }
+}
+
+// Related — связанные агрегаты для представления: каждый читается один раз (кеш по id), Prime — заранее, пачкой
+// (одним запросом на таблицу вместо запроса на каждую запись).
+type Related[T any] struct {
+	seen map[string]*T
+	get  func(id string) (*T, error)
+	many func(ids []string) ([]*T, error)
+	id   func(x *T) string
+}
+
+func NewRelated[T any](get func(id string) (*T, error), many func(ids []string) ([]*T, error), id func(x *T) string) *Related[T] {
+	return &Related[T]{seen: map[string]*T{}, get: get, many: many, id: id}
+}
+
+// Get — из кеша или по одному.
+func (l *Related[T]) Get(id string) (*T, error) {
+	if x, ok := l.seen[id]; ok {
+		return x, nil
+	}
+	x, err := l.get(id)
+	if err != nil {
+		return nil, err
+	}
+	l.seen[id] = x
+	return x, nil
+}
+
+// Prime — прочитать пачкой те, которых ещё нет в кеше; отсутствующие не ошибка (Get скажет NotFound).
+func (l *Related[T]) Prime(ids []string) error {
+	var need []string
+	asked := map[string]bool{}
+	for _, id := range ids {
+		if _, ok := l.seen[id]; !ok && !asked[id] {
+			asked[id] = true
+			need = append(need, id)
+		}
+	}
+	if len(need) == 0 {
+		return nil
+	}
+	xs, err := l.many(need)
+	if err != nil {
+		return err
+	}
+	for _, x := range xs {
+		l.seen[l.id(x)] = x
+	}
+	return nil
+}
+
+// Backs — обратная связь (@hasMany) для представления: записи, которые ссылаются на агрегат, — пачкой на всех кандидатов
+// (Prime: один запрос на таблицу), иначе — по одному (Get). keys — на какие агрегаты ссылается запись (поле или список).
+type Backs[T any] struct {
+	one  func(id string) ([]T, error)
+	many func(ids []string) ([]T, error)
+	keys func(x *T) []string
+	m    map[string][]T
+}
+
+func NewBacks[T any](one func(id string) ([]T, error), many func(ids []string) ([]T, error), keys func(x *T) []string) *Backs[T] {
+	return &Backs[T]{one: one, many: many, keys: keys, m: map[string][]T{}}
+}
+
+// Prime — прочитать пачкой для тех id, которых ещё нет в кеше; без записей — пустой список.
+func (b *Backs[T]) Prime(ids []string) error {
+	var need []string
+	for _, id := range ids {
+		if _, ok := b.m[id]; !ok {
+			b.m[id] = []T{}
+			need = append(need, id)
+		}
+	}
+	if len(need) == 0 {
+		return nil
+	}
+	xs, err := b.many(need)
+	if err != nil {
+		for _, id := range need {
+			delete(b.m, id)
+		}
+		return err
+	}
+	asked := map[string]bool{}
+	for _, id := range need {
+		asked[id] = true
+	}
+	for i := range xs {
+		for _, k := range b.keys(&xs[i]) {
+			if asked[k] {
+				b.m[k] = append(b.m[k], xs[i])
+			}
+		}
+	}
+	return nil
+}
+
+// Get — из кеша или по одному.
+func (b *Backs[T]) Get(id string) ([]T, error) {
+	if xs, ok := b.m[id]; ok {
+		return xs, nil
+	}
+	xs, err := b.one(id)
+	if err != nil {
+		return nil, err
+	}
+	b.m[id] = xs
+	return xs, nil
+}
