@@ -30,7 +30,12 @@ function aggText(type: string, data: Record<string, unknown> = {}) {
 const aggOf = (cmd: string) => Object.keys(ir.aggregates).find(an => ir.aggregates[an].commands[cmd]);
 
 const pad = '\n        ';
-const givenText = (s: Scenario) => Object.entries(s.given).flatMap(([t, list]) => list.map(d => aggText(t, d))).join(pad) || 'ничего';
+const givenText = (s: Scenario) => {
+  const facts = Object.entries(s.given).flatMap(([t, list]) => list.map(d => aggText(t, d)));
+  if (s.when) for (const [rule, result] of Object.entries(s.rules ?? {}))
+    facts.push(`внешнее правило «${L(`rule.${rule}`, rule)}»: ${result ? 'выполнено' : 'не выполнено'}`);
+  return facts.join(pad) || 'ничего';
+};
 const whenText = (s: CommandScenario) => {
   const an = aggOf(s.when.command), c = an ? ir.aggregates[an].commands[s.when.command] : undefined;
   const cmd = an ? L(`${an}.${s.when.command}`, s.when.command) : s.when.command;

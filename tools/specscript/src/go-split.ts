@@ -9,6 +9,8 @@
 // Из пакета агрегата: core — точечным импортом (имена как были), команды других агрегатов — через s.In (Internal),
 // иначе пакеты агрегатов импортировали бы друг друга по кругу.
 
+import { goCode, mapGoCode } from './go-code.ts';
+
 type Decl = { text: string; kind: 'func' | 'method' | 'type' | 'var' | 'const'; name: string; recv?: string };
 type Place = { pkg: string; file: string };
 
@@ -97,7 +99,7 @@ export function splitDomain(files: Record<string, string>, opts: { mod: string; 
   for (const { d, at } of placed) if (d.kind === 'method' && d.recv === 'Service') methodPkg.set(d.name, at.pkg);
   // строчные имена core, нужные снаружи core (пакеты агрегатов, domain), — с заглавной
   const coreLower = new Set(placed.filter(p => p.at.pkg === 'core').flatMap(p => names(p.d)).filter(n => /^[a-z]/.test(n)));
-  const outside = [...placed.filter(p => p.at.pkg !== 'core').map(p => p.d.text), files['domain/zz_memstore.go'] ?? ''].join('\n');
+  const outside = goCode([...placed.filter(p => p.at.pkg !== 'core').map(p => p.d.text), files['domain/zz_memstore.go'] ?? ''].join('\n'));
   const exportCore = new Map([...coreLower].filter(n => new RegExp(`(?<![\\w.])${n}\\b`).test(outside)).map(n => [n, cap(n)]));
   // Base: поля и служебные методы Service — с заглавной (их видят пакеты агрегатов)
   const BASE: [RegExp, string][] = [[/\bs\.uow\b/g, 's.UOW'], [/\bs\.ids\b/g, 's.IDs'], [/\bs\.fx\b/g, 's.Fx'], [/\bs\.clock\b/g, 's.Clock'],
@@ -110,7 +112,7 @@ export function splitDomain(files: Record<string, string>, opts: { mod: string; 
   const crossCalled = new Set<string>();
   for (const { d, at } of placed) {
     if (at.pkg === 'core') continue;
-    for (const m of d.text.matchAll(/\bs\.(\w+)\(/g)) {
+    for (const m of goCode(d.text).matchAll(/\bs\.(\w+)\(/g)) {
       const owner = methodPkg.get(m[1]);
       if (owner && owner !== 'core' && owner !== at.pkg) crossCalled.add(m[1]);
     }
@@ -130,7 +132,7 @@ export function splitDomain(files: Record<string, string>, opts: { mod: string; 
   const byFile = new Map<string, string[]>();
   const push = (key: string, text: string) => { if (!byFile.has(key)) byFile.set(key, []); byFile.get(key)!.push(text); };
   for (const { d, at } of placed) {
-    let text = rename(d.text, at.pkg);
+    let text = mapGoCode(d.text, code => rename(code, at.pkg));
     if (d.kind === 'method' && d.recv === 'Service') {
       if (at.pkg === 'core') {
         text = text.replace(/^func \(s \*Service\) (\w+)/m, (_, n) => `func (s *Base) ${BASE_DEF[n] ?? exportCore.get(n) ?? n}`);

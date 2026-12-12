@@ -3,7 +3,7 @@
   "name": "spec-dev",
   "description": "Инструменты подхода SpecScript → Code",
   "owner": {
-    "name": "Alexey Olenev"
+    "name": "volodarsky"
   },
   "plugins": [
     {

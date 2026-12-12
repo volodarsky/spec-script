@@ -29,8 +29,7 @@ test('ссылки на скиллы — по их id', () => {
 
 test('нет следов Claude Code', () => {
   for (const s of loadSkills()) {
-    // имя аккаунта на GitHub (alexey-olenev-claude) — не след Claude Code
-    const lines = [s.description, ...s.content.split('\n')].filter(l => /claude/i.test(l.replaceAll('alexey-olenev-claude', '')));
+    const lines = [s.description, ...s.content.split('\n')].filter(l => /claude/i.test(l));
     assert.deepEqual(lines, [], s.id);
   }
 });

@@ -29,6 +29,18 @@ test('вызов команды другого агрегата — через s
   assert.ok(out['domain/core/zz_internal.go'].includes('PingTx(ctx context.Context) error'));
 });
 
+test('при раскладке строковые данные, теги и комментарии не меняются и не создают межпакетных вызовов', () => {
+  const literal = 'return "s.clock \\"s.now()\\" s.ping(" + `s.fx` // s.ids';
+  const parts = splitDomain({
+    ...files,
+    'domain/zz_b.go': `package domain\n\ntype BData struct {\n\tX string \`json:"s.uow"\`\n}\n\nfunc (s *Service) Title() string {\n\t_ = s.clock\n\t${literal}\n}\n`,
+  }, { mod: 'm', aggs: ['A', 'B'], dicts: [], plural: s => s + 's', views: {} });
+  assert.ok(parts['domain/b/zz_commands.go'].includes(literal));
+  assert.match(parts['domain/b/zz_commands.go'], /_ = s\.Clock/);
+  assert.ok(parts['domain/core/zz_b.go'].includes('`json:"s.uow"`'));
+  assert.doesNotMatch(parts['domain/core/zz_internal.go'], /PingTx/);
+});
+
 test('Base: поля и служебные методы — с заглавной; domain — Service и псевдонимы', () => {
   assert.ok(out['domain/core/zz_ports.go'].includes('type Base struct'));
   assert.ok(out['domain/core/zz_ports.go'].includes('func (s *Base) NowMoment()'));

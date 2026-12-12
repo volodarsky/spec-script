@@ -121,7 +121,7 @@ export function emitViews(c: ViewCtx): string {
       // порядок по выбору клиента (@sortable): сравнение, значения ключей и курсор — по выбранным ключам
       const fields = [...new Set([...SORT, ...v.order.map((o: any) => o.field)])];
       const def = `[]${RT}.SortKey{${v.order.map((o: any) => `{Field: ${q(o.field)}${o.desc ? ', Desc: true' : ''}}`).join(', ')}}`;
-      s += `// ${vn}Sortable — поля сортировки по выбору клиента (@sortable); ${lc}Default — порядок по умолчанию (@orderBy).
+      s += `// ${vn}Sortable — поля сортировки по выбору клиента (@sortable); ${vn}Default — порядок по умолчанию (@orderBy).
 ` +
         `var ${vn}Sortable = []string{${SORT.map(q).join(', ')}}
 

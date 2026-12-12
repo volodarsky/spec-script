@@ -1,5 +1,5 @@
 // Проверка модели и сценариев + матрица «состояние × команда».
-// Запуск: node src/check.ts [scenarios.yaml] [model.ir.json]
+// Запуск: node src/check.ts [--strict] [файлы сценариев...]
 
 import { loadProfile, buildRel, stubPlan, extraReserved } from './rel.ts';
 import { readdirSync } from 'node:fs';
@@ -13,11 +13,15 @@ import { notifyRules, relOrMany, mentions, hasNotify, ruleCall } from './cel-go.
 
 // по умолчанию — все spec/*.scenarios.yaml; можно передать конкретные файлы
 const irPath = 'out/model.ir.json'; // собирается из tsp/ командой npm run ir
-const args = process.argv.slice(2);
+const strict = process.argv.includes('--strict');
+const args = process.argv.slice(2).filter(a => a !== '--strict');
 const scenPaths = args.length ? args
   : readdirSync('spec').filter(f => f.endsWith('.scenarios.yaml')).sort().map(f => `spec/${f}`);
 const ir = loadIR(irPath);
-const files = scenPaths.map(p => ({ path: p, ...loadScenarios(p) }));
+const files = scenPaths.map(path => {
+  try { return { path, ...loadScenarios(path) }; }
+  catch (e) { console.error(`✖ ${e instanceof Error ? e.message : e}`); process.exit(1); }
+});
 // запись id «агрегат_число» (числовые ключи) -> id домена; чужой префикс там, где модель знает вид id, — ошибка сценария
 const IDS = new Map<string, ScenarioIds>();
 for (const f of files) for (const [id, x] of resolveScenarioIds(ir, f as any)) IDS.set(id, x);
@@ -43,7 +47,7 @@ const reservedIn = (agg: string, v: unknown): string[] => {
 const reservedText = (agg: string, k: string) => `ключ «${k}» занят полем модели ${EXTRA_RESERVED[agg].keys[k]} (storage.tables.${agg}.extra)`;
 const PG = loadProfile().storage?.kind === 'postgres';
 const STUB_TARGETS = loadProfile().storage?.kind === 'postgres' ? stubPlan(ir, buildRel(ir, loadProfile())).targets : new Set<string>();   // вид id агрегата: строка, число из базы (storage.keys: bigint), UUID (@externalId)
-let errors = 0;
+let errors = 0, gaps = 0;
 const earlyRemarks: string[] = [];   // замечания, найденные при прогоне сценариев
 // id в сообщении — как они записаны в сценарии (kno_case_1); у числа — подписью в скобках
 const PREFIX = idPrefixes(ir);
@@ -236,15 +240,10 @@ function buildWorld(sc: Scenario): World | null {
 // ---------- 3. прогон по модели ----------
 type Created = { type: string; state: Dict };
 type Outcome =
-  | { error: string; cells?: string[] }   // cells — ячейки вызванных команд до отказа (отказ вызванной — тоже её ячейка)
+  | { error: string; refusedCell?: string }   // только отказ по статусу, в том числе у вложенной команды
   | { undecided: string }
   | { world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[] };
 type Ev = { name: string; data: Dict };
-// отказ вызванной команды: её ячейка (статус × команда) проверена сценарием, как и при успехе
-function failedIn(sub: Outcome, type: string, target: Dict | undefined, cmd: string): Outcome {
-  if (!('error' in sub) || !target) return sub;
-  return { ...sub, cells: [...(sub.cells ?? []), `${type}|${target[ir.aggregates[type].stateField]}×${cmd}`] };
-}
 
 // Данные события — по правилу из events.ts, по состоянию после команды.
 function eventData(event: string, about: string, cmd: any, state: Dict, input: Dict): Dict {
@@ -287,7 +286,7 @@ function uniqueError(world: World, created: Created[]): string | undefined {
 function cmdExprs(cmd: any): string {
   return [...(cmd.guards ?? []).map((g: any) => g.expr),
     ...branchesOf(cmd).flatMap(b => [b.when ?? '', ...Object.values(b.set ?? {}), ...createsOf(b).flatMap(cr => [...Object.values(cr.set ?? {}), cr.id ?? '', cr.when ?? '']),
-      ...(b.invokes ?? []).flatMap(i => [i.relation + '.', ...Object.values(i.args ?? {})]), ...eachesOf(b).flatMap(e => [...Object.values(e.args ?? {}), e.when ?? '', e.relation + ' '])])].join(' ');
+      ...(b.invokes ?? []).flatMap(i => [i.relation + '.', i.when ?? '', ...Object.values(i.args ?? {})]), ...eachesOf(b).flatMap(e => [...Object.values(e.args ?? {}), e.when ?? '', e.relation + ' '])])].join(' ');
 }
 
 // id — агрегат команды; у фабрики не нужен (агрегат создаётся)
@@ -348,7 +347,7 @@ function run0(world: World, type: string, id: string | undefined, cmdName: strin
     state = world[type][id!];
     const d = decide(agg, state[agg.stateField], cmdName);
     if (d.kind === 'undecided') return { undecided: `${type}.${state[agg.stateField]} × ${cmdName}` };
-    if (d.kind !== 'transition') return { error: d.error };
+    if (d.kind !== 'transition') return { error: d.error, refusedCell: `${type}|${state[agg.stateField]}×${cmdName}` };
     // связанный агрегат нужен, только если на него ссылаются выражения команды (как в Go: загружается только тогда)
     // по параметру — нет агрегата с таким id: NotFound, как в Go; по полю — неполный given
     for (const [name, r] of Object.entries(relsOf(agg, cmd)))
@@ -396,7 +395,7 @@ function run0(world: World, type: string, id: string | undefined, cmdName: strin
     const subArgs = Object.fromEntries(Object.entries(inv.args ?? {}).map(([p, e]) => [p, celValue(e, cc)]));
     const subId = relIds(r, state, input)[0];
     const sub = run(next, r.aggregate, subId, inv.command, subArgs);
-    if (!('world' in sub)) return failedIn(sub, r.aggregate, next[r.aggregate]?.[subId], inv.command);
+    if (!('world' in sub)) return sub;
     Object.assign(next, sub.world);
     events.push(...sub.events);
     created.push(...sub.created);
@@ -412,7 +411,7 @@ function run0(world: World, type: string, id: string | undefined, cmdName: strin
       if (ie.when && !cel(ie.when, { ...c, item })) continue;
       const subArgs = Object.fromEntries(Object.entries(ie.args ?? {}).map(([p, e]) => [p, celValue(e, { ...c, item })]));
       const sub = run(next, r.aggregate, rid, ie.command, subArgs);
-      if (!('world' in sub)) return failedIn(sub, r.aggregate, next[r.aggregate]?.[rid], ie.command);
+      if (!('world' in sub)) return sub;
       Object.assign(next, sub.world);
       events.push(...sub.events);
       created.push(...sub.created);
@@ -727,11 +726,11 @@ function checkQuery(sc: QueryScenario) {
   if (!!sc.query.count !== ('count' in sc.then) && !('error' in sc.then)) fail(sc.id, `счётчик: query.count: true и then: { count: N } — вместе`);
   if ('more' in sc.then && sc.then.more !== undefined && !v.page) fail(sc.id, `then.more — у представления с @page; у ${sc.query.view} его нет`);
   const out: any = denied ? { error: 'ActorNotAllowed' } : runQuery(world, type, sc.query.view, { ...sc.query.args }, { id: sc.query.as ?? '', role: sc.query.actor }, sc.query.count ? { all: true } : { limit: sc.query.limit, after: sc.query.after, sort: sc.query.sort });
-  coveredViews.add(`${type}.${sc.query.view}`);
+  if (!('error' in out) && !('error' in sc.then)) cover(coveredViews, `${type}.${sc.query.view}`);
   if ('error' in sc.then) {
     if (!('error' in out)) fail(sc.id, `ожидалась ошибка ${sc.then.error}, а модель показывает [${out.ids.join(', ')}]`);
     else if (out.error !== sc.then.error) fail(sc.id, `ожидалась ошибка ${sc.then.error}, модель даёт ${out.error}`);
-    else coveredViewErrors.add(`${type}.${sc.query.view}:${out.error}`);
+    else cover(coveredViewErrors, `${type}.${sc.query.view}:${out.error}`);
   } else if ('error' in out) fail(sc.id, `ожидался список, а модель даёт ошибку ${out.error}${out.error === 'NotFound' ? ' — нет агрегата по id из параметра: добавьте его в given' : ''}`);
   else if ('count' in sc.then) {
     if (out.ids.length !== sc.then.count) fail(sc.id, `then.count: ${sc.then.count}, модель: ${out.ids.length}`);
@@ -772,7 +771,7 @@ function checkRead(sc: ReadScenario) {
     }
     return { state: withDerived(agg, self) };
   })();
-  coveredReads.add(`${type}:${'error' in out ? out.error : 'ok'}`);
+  cover(coveredReads, `${type}:${'error' in out ? out.error : 'ok'}`);
   if ('error' in sc.then) {
     if (!('error' in out)) fail(sc.id, `ожидалась ошибка ${sc.then.error}, а чтение проходит`);
     else if (out.error !== sc.then.error) fail(sc.id, `ожидалась ошибка ${sc.then.error}, модель даёт ${out.error}`);
@@ -784,6 +783,10 @@ function checkRead(sc: ReadScenario) {
 // ---------- проход по сценариям ----------
 const coveredCells = new Set<string>();    // "Type|Status×Command"
 const coveredBranches = new Set<string>(); // "Type.Command#i"
+// Зачёт только после сравнения всех ожиданий сценария, включая события и уведомления.
+const observations: [Set<string>, string][] = [];
+const cover = (set: Set<string>, key: string) => observations.push([set, key]);
+const passed = new Set<string>();
 // Поля, которые в сценарии меняются, но модель их не меняет: это делает код агента, проверяют Go-тесты.
 // Поле, которое по сценарию не меняется, симулятор проверяет и у команды с кодом агента.
 // поля, которые пишет код агента: симулятор их не знает, проверяют Go-тесты. Агрегат.Команда -> поле -> сценарии
@@ -824,6 +827,7 @@ for (const file of files) {
 console.log(`\nСценарии: ${file.path}\n`);
 for (const sc of file.scenarios) {
   const before = errors;
+  observations.length = 0;
   try { checkScenario(sc, file); } catch (e: any) {
     // ошибка вычисления в модели (параметра нет в сценарии, не то значение) — ошибка этого сценария, остальные проверяются
     const key = /No such key: (\w+)/.exec(String(e?.message ?? e))?.[1];
@@ -834,7 +838,11 @@ for (const sc of file.scenarios) {
       : key ? `нет значения «${key}» (необязательное поле — в модели через has(….${key}))`
       : `ошибка вычисления: ${String(e?.message ?? e).split('\n')[0]}`);
   }
-  if (errors === before) console.log(`  ✔ ${sc.id}`);
+  if (errors === before) {
+    for (const [set, key] of observations) set.add(key);
+    passed.add(sc.id);
+    console.log(`  ✔ ${sc.id}`);
+  }
 }
 }
 
@@ -883,18 +891,15 @@ function checkScenario(sc: any, file: any) {
   const targetId = world && !factory ? (sc.when.on ?? Object.keys(world[type])[0]) : undefined;
   if (world && !factory && !world[type][targetId!]) fail(sc.id, `when.on: в given нет ${type} ${sc.when.on}`);
   else if (world) {
-    coveredCells.add(`${type}|${factory ? '*' : world[type][targetId!][agg.stateField]}×${sc.when.command}`);
-    const out = denied ? { error: 'ActorNotAllowed' } as const : run(world, type, targetId, sc.when.command, sc.when.args, { id: sc.when.as ?? '', role: sc.when.actor });
+    const out: Outcome = denied ? { error: 'ActorNotAllowed' } : run(world, type, targetId, sc.when.command, sc.when.args, { id: sc.when.as ?? '', role: sc.when.actor });
 
     if ('undecided' in out) fail(sc.id, `модель не определяет ${out.undecided}`);
     else if ('error' in sc.then) {
       if (!('error' in out)) fail(sc.id, `ожидалась ошибка ${sc.then.error}, а модель выполняет команду успешно`);
       else if (out.error !== sc.then.error) fail(sc.id, `ожидалась ошибка ${sc.then.error}, модель даёт ${out.error}`);
-      else ("cells" in out ? out.cells ?? [] : []).forEach(c => coveredCells.add(c));
+      else if (out.refusedCell) cover(coveredCells, out.refusedCell);
     } else if ('error' in out) fail(sc.id, `ожидался успех, а модель даёт ошибку ${out.error}${out.error === 'NotFound' ? ' — нет агрегата по id из параметра: добавьте его в given' : ''}`);
     else {
-      out.branches.forEach(b => coveredBranches.add(b));
-      out.cells.forEach(c => coveredCells.add(c));
       const agentFx = agentParams(cmd).length > 0;
       const formal = formalFields(cmd, agg, sc.when.args);
       for (const [t, list] of Object.entries<Dict[]>(sc.then.states)) list.forEach((data, i) => {
@@ -966,7 +971,7 @@ function checkScenario(sc: any, file: any) {
       if ('error' in nt) fail(sc.id, nt.error);
       else {
         if (sc.then.notified) {
-          nt.fired.filter(f => f.startsWith('notify#')).forEach(f => coveredNotes.add(f));
+          nt.fired.filter(f => f.startsWith('notify#')).forEach(f => cover(coveredNotes, f));
           const show = (n: Dict) => `${n.to}: «${n.text}»`;
           if (nt.notes.length !== sc.then.notified.length) fail(sc.id, `then.notified: ${sc.then.notified.length}, модель даёт ${nt.notes.length}: [${nt.notes.map(show).join(', ')}]`);
           else sc.then.notified.forEach((w: Dict, i: number) => {
@@ -976,7 +981,7 @@ function checkScenario(sc: any, file: any) {
           });
         }
         if (sc.then.withdrawn) {
-          nt.fired.filter(f => f.startsWith('unnotify#')).forEach(f => coveredNotes.add(f));
+          nt.fired.filter(f => f.startsWith('unnotify#')).forEach(f => cover(coveredNotes, f));
           const exp = [...new Set<string>(sc.then.withdrawn)].sort().join(', '), got = [...new Set(nt.withdrawn)].sort().join(', ');
           if (exp !== got) fail(sc.id, `then.withdrawn: [${exp}], модель даёт [${got}]`);
         }
@@ -993,6 +998,8 @@ function checkScenario(sc: any, file: any) {
           else if (!same(o.data[k], v)) fail(sc.id, `then: ${e.name}.${k} = ${JSON.stringify(v)}, модель даёт ${JSON.stringify(o.data[k])}`);
         }
       }
+      out.branches.forEach(b => cover(coveredBranches, b));
+      out.cells.forEach(c => cover(coveredCells, c));
     }
   }
 }
@@ -1043,6 +1050,7 @@ for (const [name, agg] of Object.entries(ir.aggregates)) {
       console.log(`  ${c}  → ${[...new Set(branchesOf(cmd).map(b => b.to))].join(' | ')}${coveredCells.has(`${name}|*×${c}`) ? ' *' : ''}`);
     for (const [c, cmd] of factories) if (!(cmd as any).standard && !coveredCells.has(`${name}|*×${c}`)) uncovered.push(`создание × ${c}`);
   }
+  gaps += open.length + uncovered.length + uncoveredBranches.length;
   console.log(`\nВопросы к вам (${open.length}):`);
   open.forEach(q => console.log(`  ? ${q}`));
   console.log(`Решено, но нет сценария (${uncovered.length + uncoveredBranches.length}):`);
@@ -1063,18 +1071,20 @@ for (const [aName, agg] of Object.entries(ir.aggregates)) {
   if (agg.read.guards && !coveredReads.has(`${aName}:NotFound`)) viewGaps.push(`чтение ${aName}: нет сценария отказа по условию (NotFound)`);
 }
 if (Object.values(ir.aggregates).some(a => a.views || a.read)) {
+  gaps += viewGaps.length;
   console.log(`\nПредставления без сценария (${viewGaps.length}):`);
   viewGaps.forEach(q => console.log(`  - ${q}`));
 }
 
 // ---------- уведомления: каждое правило проверено сценарием ----------
 if (hasNotify(ir)) {
-  const gaps = [
+  const missingNotes = [
     ...(ir.notify ?? []).map((n, i) => [`notify#${i}`, `${n.event}: кому ${n.to}${n.when ? ` (если ${n.when})` : ''} — нет сценария с then.notified`] as const),
     ...(ir.unnotify ?? []).map((n, i) => [`unnotify#${i}`, `${n.event}: снять ${n.key} — нет сценария с then.withdrawn`] as const),
   ].filter(([k]) => !coveredNotes.has(k)).map(([, t]) => t);
-  console.log(`\nУведомления без сценария (${gaps.length}):`);
-  gaps.forEach(q => console.log(`  - ${q}`));
+  gaps += missingNotes.length;
+  console.log(`\nУведомления без сценария (${missingNotes.length}):`);
+  missingNotes.forEach(q => console.log(`  - ${q}`));
 }
 
 // ---------- 5. эффекты, которые пишет агент ----------
@@ -1089,7 +1099,7 @@ for (const [aName, agg] of Object.entries(ir.aggregates))
     if (!params.length) continue;
     const warnings: string[] = [];
     agentCmds.push({ name: `${aName}.${cName}`, params, warnings });
-    const ok = files.flatMap(f => f.scenarios).filter(sc => sc.when?.command === cName && !('error' in sc.then));
+    const ok = files.flatMap(f => f.scenarios).filter(sc => passed.has(sc.id) && sc.when?.command === cName && !('error' in sc.then));
     const asserted = new Set(ok.flatMap(sc => {
       const t = sc.then as any;
       return [...(t.states?.[aName] ?? []).flatMap((d: Dict) => Object.keys(d)), ...(t.created ?? []).flatMap((x: any) => Object.keys(x.data))];
@@ -1108,6 +1118,7 @@ for (const [aName, agg] of Object.entries(ir.aggregates))
   }
 // один раздел: команда, её порт в impl/, поля, которые проверяют только Go-тесты, и «!» — чего не хватает в сценариях (вопрос человеку)
 const unchecked = agentCmds.reduce((n, c) => n + c.warnings.length, 0);
+gaps += unchecked;
 console.log(`\nЭффекты агента — код в impl/ (${agentCmds.length}, без проверки: ${unchecked}):`);
 for (const c of agentCmds) {
   const [an, cn] = c.name.split('.');
@@ -1147,5 +1158,7 @@ for (const [an, a] of Object.entries<any>(ir.aggregates)) for (const [f, fd] of 
 }
 if (remarks.length) { console.log(`\nЗамечания (${remarks.length}):`); remarks.forEach(w => console.log(`  ! ${w}`)); }
 if (failed.length) console.log(`\nНе прошли:\n${failed.join('\n')}`);
+if (strict && gaps) fail('--strict', `нерешённые вопросы и пробелы в покрытии: ${gaps} (см. выше)`);
+console.log(`\nСценариев пройдено: ${passed.size}/${files.reduce((n, f) => n + f.scenarios.length, 0)}; пробелов: ${gaps}`);
 console.log(`\nОшибок: ${errors}\n`);
-process.exit(errors ? 1 : 0);
+process.exitCode = errors ? 1 : 0;

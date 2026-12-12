@@ -21,14 +21,20 @@ rm -f package-lock.json
 npm install --silent
 [ -L node_modules/@specdev/specscript ] && { echo "✖ пакет установлен ссылкой, а не копией"; exit 1; }
 npx specscript version
-npx specscript verify
+npm ci --prefix web --no-audit --no-fund
+npx specscript verify --strict
 # то же, что в git у примера (кроме ссылок на инструменты в package.json и go.mod)
 diff -r -x node_modules -x package.json -x package-lock.json -x go.mod "$EX" "$W/p" \
   || { echo "✖ собранный пакет генерирует не то же, что рабочая копия"; exit 1; }
 
 # новый проект из собранного пакета ссылается на эту же версию
 SPECSCRIPT_NO_INSTALL=1 npx specscript init "$W/new" demo specdev/demo >/dev/null
-grep -q '"@specdev/specscript": "github:' "$W/new/package.json" && grep -q 'node_modules/@specdev/specscript/runtime' "$W/new/go/go.mod" \
+node -e '
+  const { version } = require(process.argv[1]);
+  const dep = require(process.argv[2]).devDependencies["@specdev/specscript"];
+  require("node:assert/strict").equal(dep, `github:volodarsky/spec-script#npm-v${version}`);
+' "$T/package.json" "$W/new/package.json"
+grep -q 'node_modules/@specdev/specscript/runtime' "$W/new/go/go.mod" \
   || { echo "✖ specscript init из пакета не закрепил версию"; exit 1; }
 [ "$(cat "$W/new/CLAUDE.md")" = "@AGENTS.md" ] && grep -q 'specscript-new' "$W/new/AGENTS.md" \
   || { echo "✖ правила нового проекта: AGENTS.md и CLAUDE.md со ссылкой на него"; exit 1; }

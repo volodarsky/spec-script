@@ -73,7 +73,7 @@ Go-код — в каталоге `go/`; другой — `project.goDir: vet-se
 
 ```bash
 specscript ir                    # модель -> out/model.ir.json (ошибки модели — здесь)
-specscript check                 # + проверка сценариев, матрица состояние × команда
+specscript check [--strict]      # + проверка сценариев, матрица состояние × команда
 specscript render                # out/README.md → model.md, scenarios.md, schema.md, api.md — читаемый вид
 specscript gen                   # go/domain, go/tests, go/pg, go/api, go/kafka (zz_*)
                                  #   go/domain: core/ — типы, порты, проверки; <агрегат>/ — команды (zz_commands.go),
@@ -87,9 +87,28 @@ specscript evolve --write <имя>  # записать migrations/NNNN_<имя>.
 specscript seed <файл> --write <имя>  # начальные строки справочников (YAML или CSV) — миграцией INSERT … ON CONFLICT DO NOTHING
 specscript vendor-runtime        # рантайм Go — копией в go/third_party/specscript: сборка сервиса без node_modules (--off — обратно)
 specscript render                # читаемый вид: out/*.md; при render.html — и out/html/*.html
-specscript verify [--ci]         # всё: сценарии напрямую, через HTTP, на Postgres и Kafka в Docker; детерминизм
+specscript verify [--strict|--ci] # всё: сценарии напрямую, через HTTP, на Postgres и Kafka в Docker; детерминизм
                                  #   и Go: gofmt (impl/ — отформатирован), go vet, staticcheck — если установлен
 ```
+
+### Полнота и строгий режим
+
+- `npm run check` проверяет согласованность. Пробелы в покрытии и нерешённые ячейки видны отдельно от ошибок сценариев.
+  `npm run check -- --strict` требует также закрыть вопросы матрицы и пробелы по командам, веткам, представлениям, чтению, уведомлениям и эффектам `impl/`.
+- `*` в матрице означает, что прошёл сценарий с успешным выполнением этой команды в данном статусе или с ожидаемым отказом **по статусу**.
+  Отказ по роли или предусловию не покрывает переход. При откате вложенного вызова учитывается только доказанный запрет по статусу.
+  Покрытие веток считается отдельно. Для не зависящих от статуса команд по-прежнему достаточно одного успешного примера; стандартные команды справочника проверены в инструментах.
+- `npm run verify` допускает отсутствие стенда или зависимостей клиента локально и в этом случае сообщает о частичной проверке.
+  `npm run verify -- --strict` включает строгий `check` и требует выполнить проверки профиля. При `storage.kind: postgres` нужна тестовая база;
+  при `events.broker: kafka` — ещё и брокер и хотя бы один прошедший `TestXxxEndToEnd` в Go-модуле проекта.
+  Для `api.ts` нужен `typescript`, для хуков — `@tanstack/react-query` рядом с клиентом. `staticcheck` остаётся необязательным.
+- `npm run verify -- --ci` дополнительно требует чистого состояния сгенерированных каталогов в Git, включая новые файлы и изменения в индексе.
+
+Форму сценариев проверяют при чтении, до запуска симулятора или генерации. В сценарии ровно одно действие (`when`, `query` или `read`).
+`then.error` — единственное ожидание при отказе. При успешном запросе нужен один вид результата (`ids`, `items`, `rows` или `count`),
+`more` относится только к `ids`. При чтении в `then` указывают тот же агрегат, что в `read`. Имена служебных ключей проверяются;
+в сообщении есть файл, строка и путь в сценарии. Целые числа сценария должны быть в точном диапазоне JavaScript (от −9007199254740991 до 9007199254740991).
+Строковые идентификаторы, в том числе длинные номера, пишите в кавычках.
 
 Postgres и Kafka для тестов: `scripts/pg.sh`, `scripts/kafka.sh` (печатают `SPEC_PG_URL`, `SPEC_KAFKA_BROKERS`; `stop` — убрать; `pg.sh clean` — удалить базы проектов, которыми никто не пользуется).
 Контейнер Postgres общий, база в нём — своя у каждого проекта (по каталогу): проверки разных проектов идут одновременно.
@@ -133,13 +152,13 @@ Postgres и Kafka для тестов: `scripts/pg.sh`, `scripts/kafka.sh` (пе
   `skills/<имя>/SKILL.md`; при загрузке `opencode/skills.ts` подставляет путь к плагину и имена через дефис.
 
 ```
-claude plugin marketplace add <путь к spec-dev>
+claude plugin marketplace add <путь к spec-script>
 claude plugin install specscript@spec-dev
 ```
 
 ```jsonc
 // OpenCode: ~/.config/opencode/opencode.jsonc
-{ "plugins": ["<путь к spec-dev>/tools/specscript"] }
+{ "plugins": ["<путь к spec-script>/tools/specscript"] }
 ```
 
 Так подключается рабочая копия (разработка инструментов). Установка конкретной версии — плагина и пакета в проект, переход на новую

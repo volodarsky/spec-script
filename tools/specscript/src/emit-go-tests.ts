@@ -123,7 +123,7 @@ export function emitTests(): void {
       const statusOf = (t: string) => ir.aggregates[t].stateField;
       s += `// ${sc.title}${sc.why ? ' — ' + sc.why : ''}\nfunc ${testName(sc.id)}(t *testing.T) {\n\th := newHarness(t)\n`;
       if (USES_NOW) s += `\th.svc.SetClock(${RT}.FixedClock(${q(((sc as any).when ?? (sc as any).query)?.at ?? DEFAULT_AT)}))\n`;
-      if (RULES.length) s += `\th.svc.SetRules(testRules{${Object.entries<any>((sc as any).rules ?? {}).map(([k, v]) => `${q(k)}: ${v}`).join(', ')}})\n`;
+      if (RULES.length) s += `\th.svc.SetRules(testRules{${Object.entries(sc.when ? sc.rules ?? {} : {}).map(([k, v]) => `${q(k)}: ${v}`).join(', ')}})\n`;
       if (sc.read) {
         s += givenGo(sc).code;
         const rd = sc.read;

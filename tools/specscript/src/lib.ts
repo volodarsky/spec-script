@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { parse as parseYaml, parseDocument, visit, stringify as stringifyYaml } from 'yaml';
+import { stringify as stringifyYaml } from 'yaml';
+import { parseScenarioYaml } from './scenario-yaml.ts';
+export { parseScenarioYaml };
 import { Environment, parse as parseCel } from '@marcbachmann/cel-js';
 import { mentions } from './cel-go.ts';
 import { loadProfile } from './rel.ts';
@@ -347,7 +349,7 @@ type Common = {
   id: string; section: string; title: string; why?: string;
   given: Record<string, Dict[]>; // тип агрегата -> отличия от образца (несколько агрегатов вида — списком)
 };
-export type CommandScenario = Common & { when: When; then: Then; query?: undefined; read?: undefined };
+export type CommandScenario = Common & { when: When; then: Then; rules?: Record<string, boolean>; query?: undefined; read?: undefined };
 export type QueryScenario = Common & { query: Query; then: QueryThen; when?: undefined; read?: undefined };
 export type ReadScenario = Common & { read: Read; then: ReadThen; when?: undefined; query?: undefined };
 export type Scenario = CommandScenario | QueryScenario | ReadScenario;
@@ -367,111 +369,62 @@ const typed = (o: Dict): Record<string, Dict> =>
 const typedList = (o: Dict): Record<string, Dict[]> =>
   Object.fromEntries(Object.entries(typed(o)).map(([k, v]) => [k, Array.isArray(v) ? v.map(x => x ?? {}) : [v]]));
 
-export function parseWhen(o: Dict, id: string): When {
+// После проверки формы в scenario-yaml.ts каждое действие и каждый результат однозначны.
+function parseWhen(o: Dict): When {
   const keys = Object.keys(typed(o));
-  if (keys.length !== 1) throw new Error(`${id}: в when должна быть ровно одна команда, найдено: [${keys}]`);
-  if (!o.by) throw new Error(`${id}: в when нет «by»`);
   return { command: keys[0], args: o[keys[0]] ?? {}, actor: o.by, ...(o.as !== undefined ? { as: String(o.as) } : {}), ...(o.on !== undefined ? { on: String(o.on) } : {}),
     ...(o.at !== undefined ? { at: String(o.at instanceof Date ? o.at.toISOString() : o.at) } : {}) };
 }
 
-export function parseThen(o: Dict, id: string): Then {
+function parseThen(o: Dict): Then {
   if (o.error) return { error: o.error };
   // created: { Account: {...}, Child: {...} } — созданные агрегаты; несколько одного вида — списком в порядке создания
   const created = Object.entries(typedList(o.created ?? {})).flatMap(([type, list]) => list.map((data, nth) => ({ type, data, nth })));
-  // created: {} — явно «ничего не создано» (созданное сверх then.created и так ошибка); ключи не агрегатов — ошибка
-  if (o.created && !created.length && Object.keys(o.created).length) throw new Error(`${id}: в then.created нет агрегата (ничего не создано — created: {})`);
   const events = (o.events ?? []).map((e: any): EventExpect => {
     if (typeof e === 'string') return { name: e };
-    const k = Object.keys(e ?? {});
-    if (k.length !== 1) throw new Error(`${id}: событие в then.events — имя или { Имя: { поля } }`);
+    const k = Object.keys(e);
     return { name: k[0], data: e[k[0]] ?? {} };
   });
-  for (const k of ['notified', 'withdrawn']) if (o[k] !== undefined && !Array.isArray(o[k])) throw new Error(`${id}: then.${k} — список ([] — пусто)`);
-  for (const n of o.notified ?? []) if (typeof n?.to !== 'string' || typeof n?.text !== 'string') throw new Error(`${id}: then.notified — [{ to: id, text: "…", link?, key? }]`);
   return { states: typedList(o), created, events, ...(o.notified ? { notified: o.notified } : {}), ...(o.withdrawn ? { withdrawn: o.withdrawn.map(String) } : {}) };
 }
 
-export function parseQuery(o: Dict, id: string): Query {
+function parseQuery(o: Dict): Query {
   const keys = Object.keys(typed(o));
-  if (keys.length !== 1) throw new Error(`${id}: в query должно быть ровно одно представление, найдено: [${keys}]`);
-  if (!o.by) throw new Error(`${id}: в query нет «by»`);
-  if (o.limit !== undefined && !(Number.isInteger(o.limit) && o.limit > 0)) throw new Error(`${id}: query.limit — целое больше 0`);
   return { view: keys[0], args: o[keys[0]] ?? {}, actor: o.by, ...(o.as !== undefined ? { as: String(o.as) } : {}),
     ...(o.limit !== undefined ? { limit: o.limit } : {}), ...(o.after !== undefined ? { after: String(o.after) } : {}), ...(o.count ? { count: true as const } : {}),
     ...(o.sort !== undefined ? { sort: String(o.sort) } : {}),
     ...(o.at !== undefined ? { at: String(o.at instanceof Date ? o.at.toISOString() : o.at) } : {}) };
 }
 
-export function parseQueryThen(o: Dict, id: string): QueryThen {
+function parseQueryThen(o: Dict): QueryThen {
   if (o.error) return { error: o.error };
   if (Array.isArray(o.items)) return { items: o.items.map((x: any) => x ?? {}) };
   if (Number.isInteger(o.count)) return { count: o.count };
   if (Array.isArray(o.rows)) return { rows: o.rows.map((x: any) => x ?? {}) };
-  if (!Array.isArray(o.ids)) throw new Error(`${id}: then запроса — { ids: [id, ...] } (по порядку; [] — пусто), { items: [{ поля }, ...] } для проекции или { error }`);
-  if (o.more !== undefined && typeof o.more !== 'boolean') throw new Error(`${id}: then.more — true или false`);
   return { ids: o.ids.map(String), ...(o.more !== undefined ? { more: o.more } : {}) };
 }
 
-export function parseRead(o: Dict, id: string): Read {
+function parseRead(o: Dict): Read {
   const keys = Object.keys(typed(o));
-  if (keys.length !== 1) throw new Error(`${id}: в read — ровно один агрегат: { Homework: hw-1, by, as }`);
-  if (!o.by) throw new Error(`${id}: в read нет «by»`);
   return { type: keys[0], id: String(o[keys[0]]), actor: o.by, ...(o.as !== undefined ? { as: String(o.as) } : {}) };
 }
 
-export function parseReadThen(o: Dict, id: string): ReadThen {
+function parseReadThen(o: Dict): ReadThen {
   if (o.error) return { error: o.error };
   const t = Object.entries(typed(o));
-  if (t.length !== 1) throw new Error(`${id}: then чтения — { Агрегат: { поля } } или { error }`);
   return { fields: t[0][1] };
 }
 
-// YAML сценариев: дробное число без кавычек (60.00, 60.5) — запись как в файле, строкой: иначе 60.00 стало бы 60
-// и потерялись бы знаки после запятой. Дробных типов в модели нет — такая запись бывает только у полей с @scale.
-export function parseScenarioYaml(text: string): any {
-  const d = parseDocument(text);
-  visit(d, { Scalar(_k, node) {
-    if (node.type === 'PLAIN' && typeof node.value === 'number' && typeof node.source === 'string' && /^[+-]?\d+\.\d+$/.test(node.source)) node.value = node.source;
-  } });
-  if (d.errors.length) throw d.errors[0];
-  return d.toJS();
-}
-
-// Форма файла сценариев — до разбора: понятная ошибка с файлом и id вместо «Cannot read properties of null».
-function scenarioShape(path: string, doc: any) {
-  const bad = (why: string) => { throw new Error(`${path}: ${why}`); };
-  const obj = (v: unknown) => v !== null && typeof v === 'object' && !Array.isArray(v);
-  if (!obj(doc)) bad('файл сценариев — объект: title, sections, scenarios');
-  if (doc.scenarios == null) doc.scenarios = [];   // пустой раздел scenarios: — сценариев нет
-  if (!Array.isArray(doc.scenarios)) bad('scenarios — список сценариев (- id: …)');
-  if (doc.sections != null && !obj(doc.sections)) bad('sections — { <ключ>: { title, text? } }');
-  const ids = new Set<string>();
-  doc.scenarios.forEach((s: any, i: number) => {
-    const at = obj(s) && typeof s.id === 'string' ? s.id : `сценарий №${i + 1}`;
-    if (!obj(s)) bad(`${at}: сценарий — объект (id, title, given, when | query | read, then)`);
-    if (typeof s.id !== 'string' || !s.id) bad(`${at}: нет id`);
-    if (ids.has(s.id)) bad(`${s.id}: id повторяется`);
-    ids.add(s.id);
-    if (!s.when && !s.query && !s.read) bad(`${s.id}: нужно одно из when (команда), query (представление), read (чтение по id)`);
-    if (s.given != null && !obj(s.given)) bad(`${s.id}: given — { <Агрегат>: { … } | [ … ] }`);
-    if (s.then != null && !obj(s.then)) bad(`${s.id}: then — объект`);
-    for (const [t, v] of Object.entries<any>(obj(s.given) ? s.given : {}))
-      if (/^[A-Z]/.test(t) && v != null && !obj(v) && !(Array.isArray(v) && v.every(obj))) bad(`${s.id}: given.${t} — объект или список объектов`);
-  });
-}
-
 export function loadScenarios(path: string): ScenarioFile {
-  const doc = parseScenarioYaml(readFileSync(path, 'utf8'));
-  scenarioShape(path, doc);
+  const doc = parseScenarioYaml(readFileSync(path, 'utf8'), path);
   // сценарии как записаны — для обхода по типам модели (src/scenario-ids.ts): вид id проверяется до упрощения записи
   doc.rawScenarios = structuredClone(doc.scenarios);
   doc.scenarios = doc.scenarios.map((s: Dict) => {
-    if ([s.query, s.when, s.read].filter(Boolean).length > 1) throw new Error(`${s.id}: в сценарии нужно одно из when, query, read`);
-    if (s.read) return { ...s, given: typedList(s.given ?? {}), read: parseRead(s.read, s.id), then: parseReadThen(s.then ?? {}, s.id) };
-    if (s.query) return { ...s, given: typedList(s.given ?? {}), query: parseQuery(s.query, s.id), then: parseQueryThen(s.then ?? {}, s.id) };
+    const given = typedList(s.given ?? {});
+    if (s.read) return { ...s, given, read: parseRead(s.read), then: parseReadThen(s.then) };
+    if (s.query) return { ...s, given, query: parseQuery(s.query), then: parseQueryThen(s.then) };
     // given.rules — заглушки внешних правил (@externalRule): { имя: true | false }, по умолчанию выполнено
-    return { ...s, given: typedList(s.given ?? {}), when: parseWhen(s.when, s.id), then: parseThen(s.then, s.id), ...(s.given?.rules ? { rules: s.given.rules } : {}) };
+    return { ...s, given, when: parseWhen(s.when), then: parseThen(s.then), ...(s.given?.rules ? { rules: s.given.rules } : {}) };
   });
   return doc;
 }

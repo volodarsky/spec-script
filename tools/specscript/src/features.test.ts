@@ -98,6 +98,59 @@ enum S { Active }
 @error model HasUsers {}
 `;
 
+test('check --strict: отказ по роли или условию не заменяет переход; запрет по статусу покрывается отдельно', () => {
+  const denied = `
+  - id: close/role
+    title: Нет прав
+    section: s
+    given: { Task: { status: Open } }
+    when: { Close: {}, by: Viewer }
+    then: { error: ActorNotAllowed }
+  - id: close/guard
+    title: Есть долг
+    section: s
+    given: { Task: { status: Open, debt: 1 } }
+    when: { Close: {}, by: Clerk }
+    then: { error: HasDebt }
+  - id: close/done
+    title: Уже закрыта
+    section: s
+    given: { Task: { status: Done } }
+    when: { Close: {}, by: Clerk }
+    then: { error: Closed }
+`;
+  const dir = project(`
+enum Actor { Clerk, Viewer, System }
+enum S { Open, Done }
+@error model Closed {}
+@error model HasDebt {}
+@aggregate @initial(S.Open) @terminal(S.Done)
+@sample(#{ id: "t-1", debt: 0 })
+model Task { id: string; @status status: S; debt: int64; }
+@commands(Task)
+interface Tasks {
+  @by(Actor.Clerk) @from(S.Open) @forbidden(S.Done, Closed)
+  @guard("self.debt == 0", HasDebt) @to(S.Done) Close(): void;
+}
+`, SCEN(denied));
+  const local = specscript(dir, 'check');
+  assert.ok(local.ok, local.out);
+  assert.match(local.out, /Решено, но нет сценария \(1\):\s+- Open × Close/);
+  const strict = specscript(dir, 'check', '--strict');
+  assert.ok(!strict.ok, strict.out);
+  assert.match(strict.out, /--strict:.*покрытии: 1/);
+  writeFileSync(join(dir, 'spec/main.scenarios.yaml'), SCEN(denied + `
+  - id: close/ok
+    title: Закрыть
+    section: s
+    given: { Task: { status: Open } }
+    when: { Close: {}, by: Clerk }
+    then: { Task: { status: Done } }
+`));
+  const covered = specscript(dir, 'check', '--strict', 'spec/main.scenarios.yaml');
+  assert.ok(covered.ok, covered.out);
+});
+
 test('@hasMany по необязательной ссылке: запись без значения ничья — симулятор, Go в памяти', () => {
   const dir = project(COMMON + `
 @aggregate @initial(S.Active) @terminal()

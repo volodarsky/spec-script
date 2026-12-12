@@ -14,8 +14,6 @@ import { fileURLToPath } from 'node:url';
 process.removeAllListeners('warning');   // stripTypeScriptTypes — экспериментальный: предупреждение не нужно
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
-// откуда проект ставит пакет: тег npm-v<версия> — дерево этого каталога (scripts/release.sh)
-const REPO = 'github:alexey-olenev-claude/spec-script';
 
 // строка целиком — имя файла .ts (импорт './ir.ts', запуск 'emit-go.ts'): в пакете это .js.
 // Текст внутри длинных строк (комментарии в сгенерированном коде) не трогается — результат генерации тот же.
@@ -36,7 +34,8 @@ for (const dir of ['tsp', 'templates', 'runtime', 'skills']) cpSync(join(ROOT, d
 writeFileSync(join(DIST, 'tsp', 'specscript.js'), toJs(readFileSync(join(ROOT, 'tsp', 'specscript.js'), 'utf8')));
 mkdirSync(join(DIST, 'scripts'));
 for (const f of ['verify.sh', 'pg.sh', 'kafka.sh']) {
-  writeFileSync(join(DIST, 'scripts', f), readFileSync(join(ROOT, 'scripts', f), 'utf8').replace(/\b([\w-]+)\.ts\b/g, '$1.js'));
+  // В verify.sh исполняются .js из пакета, но проверяются именно .ts клиента проекта.
+  writeFileSync(join(DIST, 'scripts', f), readFileSync(join(ROOT, 'scripts', f), 'utf8').replace(/(\$T\/(?:src|bin)\/[\w-]+)\.ts\b/g, '$1.js'));
   chmodSync(join(DIST, 'scripts', f), 0o755);
 }
 cpSync(join(ROOT, 'README.md'), join(DIST, 'README.md'));
@@ -47,7 +46,7 @@ delete pkg.scripts;
 delete pkg.devDependencies;   // типы плагина OpenCode и tsc — только для проверки в разработке
 pkg.bin = { specscript: 'bin/specscript.js' };
 // признак собранного пакета: по нему specscript init пишет в новый проект эту же версию
-pkg.specscript = { release: `${REPO}#npm-v${pkg.version}` };
+pkg.specscript = { release: `${pkg.repository}#npm-v${pkg.version}` };
 writeFileSync(join(DIST, 'package.json'), JSON.stringify(pkg, null, 2) + '\n');
 
 const left = [...['src', 'opencode', 'bin'].flatMap(d => readdirSync(join(DIST, d)).map(f => join(d, f))), 'server.js']

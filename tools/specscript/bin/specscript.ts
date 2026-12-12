@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // spec — инструменты SpecScript для проекта. Запускается из корня проекта (там profile.yaml).
 //   specscript ir        модель -> IR (out/model.ir.json)
-//   specscript check     IR + проверка сценариев, матрица состояние × команда
+//   specscript check [--strict]  IR + проверка сценариев, матрица состояние × команда
 //   specscript render    читаемый вид: out/README.md (содержание), model.md, scenarios.md, schema.md, api.md
 //   specscript gen       генерация Go (domain, tests, pg, api, kafka)
 //   specscript evolve    разница схемы и API с последней миграцией; specscript evolve --write <имя>
@@ -9,7 +9,7 @@
 //   specscript vendor-runtime [--off]   рантайм Go — копией в проект (сборка без node_modules)
 //   specscript migrate <переход> [--write]   разовые переходы проекта (не каждодневные команды): без --write — отчёт
 //       ids — на числовые ключи: переписать id в сценариях и образцах
-//   specscript verify    всё целиком: модель, сценарии, генерация, go test, Postgres, Kafka, детерминизм
+//   specscript verify [--strict|--ci]  модель, сценарии, генерация, go test, Postgres, Kafka, детерминизм
 //   specscript init <каталог> <имя> <go-модуль>   новый проект
 //   specscript version   версия инструментов
 
@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..');
-import { RENDER, GEN, ALL } from '../src/steps.ts';
+import { RENDER, GEN } from '../src/steps.ts';
 const src = (f: string) => join(TOOLS, 'src', f);
 
 function run(cmd: string, args: string[], quiet = false): void {
@@ -35,7 +35,7 @@ switch (cmd) {
   case 'ir': node('tsp-to-ir.ts', args); break;
   case 'check': node('tsp-to-ir.ts'); node('check.ts', args); break;
   case 'render': node('tsp-to-ir.ts', [], true); RENDER.forEach(f => node(f)); break;
-  case 'steps': ALL.forEach(f => step(f)); break;   // все шаги генерации (verify; модель уже собрана)
+  case 'steps': gen(); break;   // все шаги генерации (verify; модель уже собрана)
   case 'gen': node('tsp-to-ir.ts'); gen(); break;
   // --write добавляет миграцию в папку миграций: при storage.migrations.embed встроенный список (go/pg/zz_migrations.go) — заново
   case 'evolve': node('tsp-to-ir.ts', [], true); gen(true); node('evolve.ts', args); if (args[0] === '--write' || args[0] === '--impl') node('emit-pg.ts', [], true); break;

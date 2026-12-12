@@ -1,16 +1,30 @@
 #!/usr/bin/env bash
 # Полная проверка проекта: модель -> сценарии -> генерация -> Go -> детерминизм.
-# Запускается из корня проекта: specscript verify [--ci]
-#   --ci — ещё и сгенерированное в git должно совпадать с моделью
+# Запускается из корня проекта: specscript verify [--strict|--ci]
+#   --strict — полнота и обязательные проверки профиля; --ci — ещё и совпадение с git
 set -euo pipefail
 T="${SPEC_TOOLS:?запускайте через specscript verify}"
 [ -f profile.yaml ] || { echo "✖ нет profile.yaml: запускайте из корня проекта"; exit 1; }
 
 step() { printf '\n== %s\n' "$1"; }
+strict=0 ci=0 partial=0
+for arg in "$@"; do
+  case "$arg" in
+    --strict) strict=1 ;;
+    --ci) strict=1; ci=1 ;;
+    *) echo "✖ неизвестная опция: $arg (есть --strict и --ci)"; exit 1 ;;
+  esac
+done
+skip() {
+  if [ "$strict" = 1 ]; then echo "✖ обязательная проверка: $1"; exit 1; fi
+  echo "пропущено: $1"
+  partial=1
+}
 # каталог Go-кода проекта (profile.yaml: project.goDir, по умолчанию go)
 GO="$(node --input-type=module -e "const m = await import('$T/src/rel.ts'); console.log(m.goPath())")"
 # клиент TypeScript (profile.yaml: api.ts.dir), если включён
 TS="$(node --input-type=module -e "const m = await import('$T/src/rel.ts'); console.log(m.loadProfile().api?.ts?.dir ?? '')")"
+services="$(node --input-type=module -e "const m = await import('$T/src/rel.ts'); const p = m.loadProfile(); console.log([p.storage?.kind, p.events?.broker].join(':'))")"
 GEN=(out "$GO/domain" "$GO/tests" "$GO/pg" "$GO/api" "$GO/kafka" "$GO/app" "$GO/third_party/specscript" ${TS:+"$TS"})
 # только существующие каталоги: find по отсутствующему (нет go/kafka) — ошибка, и pipefail молча оборвал бы verify
 hash() { local d=(); for x in "${GEN[@]}"; do [ -d "$x" ] && d+=("$x"); done; find "${d[@]}" -type f \( -name 'zz_*' -o -path 'out/*' -o -path '*/third_party/specscript/*' \) | sort | xargs cat | shasum; }
@@ -20,7 +34,7 @@ step "Модель (TypeSpec + проверки SpecScript) -> IR"
 node "$T/src/tsp-to-ir.ts"
 
 step "Сценарии по модели"
-node "$T/src/check.ts" | grep -vE '^  ✔' | grep -v '^$'
+if [ "$strict" = 1 ]; then node "$T/src/check.ts" --strict; else node "$T/src/check.ts"; fi | grep -vE '^  ✔|^$'
 
 step "Генерация (Markdown: сценарии и модель, Go)"
 gen
@@ -41,17 +55,17 @@ step "Go: тесты из сценариев"
 
 if [ -n "$TS" ]; then
   step "Клиент TypeScript ($TS): строгая проверка типов"
-  tsc=""
-  for c in node_modules/.bin/tsc "$T/node_modules/.bin/tsc"; do [ -x "$c" ] && { tsc="$c"; break; }; done
-  if [ -z "$tsc" ]; then echo "  пропущено: нет typescript (npm i -D typescript)"
+  # Клиент может жить в отдельном npm-проекте, например web/src/api.
+  tsc="$(node -e 'try { console.log(require.resolve("typescript/bin/tsc", {paths: process.argv.slice(1)})) } catch {}' "$TS" "$T")"
+  if [ -z "$tsc" ]; then skip "нет typescript (npm i -D typescript)"
   else
     files=("$TS/zz_api.ts" "$TS/zz_labels.ts")
     # хуки — если в проекте есть @tanstack/react-query
     if [ -f "$TS/zz_hooks.ts" ]; then
-      if node -e "require.resolve('@tanstack/react-query', { paths: ['$TS'] })" 2>/dev/null; then files+=("$TS/zz_hooks.ts")
-      else echo "  zz_hooks.ts — пропущено: @tanstack/react-query не установлен рядом с клиентом"; fi
+      if node -e 'require.resolve("@tanstack/react-query", { paths: [process.argv[1]] })' "$TS" 2>/dev/null; then files+=("$TS/zz_hooks.ts")
+      else skip "zz_hooks.ts — @tanstack/react-query не установлен рядом с клиентом"; fi
     fi
-    "$tsc" --noEmit --strict --target es2022 --module esnext --moduleResolution bundler --lib es2022,dom --skipLibCheck "${files[@]}"
+    node "$tsc" --noEmit --strict --target es2022 --module esnext --moduleResolution bundler --lib es2022,dom --skipLibCheck "${files[@]}"
     echo "  ${#files[@]} файл(а): типы верны"
   fi
 fi
@@ -61,23 +75,35 @@ step "Сценарии через HTTP (DTO, коды ответов, предс
 
 docker_ok() { command -v docker >/dev/null && docker info >/dev/null 2>&1; }
 
-step "Postgres (Docker): сценарии напрямую и через HTTP, миграции = схема модели"
-if [ -n "${SPEC_PG_URL:-}" ] || docker_ok; then
-  url="${SPEC_PG_URL:-$("$T/scripts/pg.sh")}"
-  # -p 1: пакеты делят одну базу и очищают таблицы
-  (cd "$GO" && SPEC_PG_URL="$url" go test -p 1 -count=1 ./tests/ ./pg/ && SPEC_VIA=http SPEC_PG_URL="$url" go test -count=1 ./tests/)
-
-  if [ -d go/kafka ]; then
-    step "Kafka (Docker, Redpanda): сквозные тесты проекта (TestXxxEndToEnd)"
-    if [ -n "${SPEC_KAFKA_BROKERS:-}" ] || docker_ok; then
-      brokers="${SPEC_KAFKA_BROKERS:-$("$T/scripts/kafka.sh")}"
-      (cd "$GO" && SPEC_PG_URL="$url" SPEC_KAFKA_BROKERS="$brokers" go test -p 1 -count=1 -run EndToEnd -v ./... | grep -E '^(--- |ok|FAIL)' | grep -v 'no test files')
-    else
-      echo "пропущено: нет Docker и SPEC_KAFKA_BROKERS"
-    fi
+# Состав проверок — из профиля: каталог адаптера мог остаться от прошлой генерации.
+url=""
+if [[ "$services" == postgres:* ]]; then
+  step "Postgres (Docker): сценарии напрямую и через HTTP, миграции = схема модели"
+  if [ -n "${SPEC_PG_URL:-}" ] || docker_ok; then
+    url="${SPEC_PG_URL:-$("$T/scripts/pg.sh")}"
+    # -p 1: пакеты делят одну базу и очищают таблицы
+    (cd "$GO" && SPEC_PG_URL="$url" go test -p 1 -count=1 ./tests/ ./pg/ && SPEC_VIA=http SPEC_PG_URL="$url" go test -count=1 ./tests/)
+  else
+    skip "Postgres — нет Docker и SPEC_PG_URL"
   fi
-else
-  echo "пропущено: нет Docker и SPEC_PG_URL"
+fi
+
+if [[ "$services" == *:kafka ]]; then
+  step "Kafka (Docker, Redpanda): сквозные тесты проекта (TestXxxEndToEnd)"
+  if [ -z "$url" ]; then
+    skip "Kafka — нет Postgres для outbox"
+  elif [ -n "${SPEC_KAFKA_BROKERS:-}" ] || docker_ok; then
+    brokers="${SPEC_KAFKA_BROKERS:-$("$T/scripts/kafka.sh")}"
+    # go test возвращает 0 и когда фильтр не выбрал тестов или все тесты пропущены.
+    log="$(cd "$GO" && SPEC_PG_URL="$url" SPEC_KAFKA_BROKERS="$brokers" go test -p 1 -count=1 -run EndToEnd -v ./...)" || { echo "$log"; exit 1; }
+    if grep -q '^--- PASS: Test[^ ]*EndToEnd' <<<"$log"; then
+      grep '^--- ' <<<"$log"
+    else
+      skip "Kafka — не прошёл ни один TestXxxEndToEnd (тестов нет или все пропущены)"
+    fi
+  else
+    skip "Kafka — нет Docker и SPEC_KAFKA_BROKERS"
+  fi
 fi
 
 step "Детерминизм: повторная генерация без изменений"
@@ -85,9 +111,11 @@ node "$T/src/vendor-runtime.ts" --check
 h1=$(hash); node "$T/src/tsp-to-ir.ts" >/dev/null; gen >/dev/null; h2=$(hash)
 [ "$h1" = "$h2" ] && echo "regen-diff = ∅" || { echo "✖ повторная генерация дала другой результат"; exit 1; }
 
-if [ "${1:-}" = "--ci" ]; then
+if [ "$ci" = 1 ]; then
   step "CI: сгенерированное в git совпадает с моделью"
-  git diff --exit-code -- "${GEN[@]}" || { echo "✖ сгенерированные файлы устарели: запустите specscript verify и закоммитьте"; exit 1; }
+  changes="$(git status --porcelain --untracked-files=all -- "${GEN[@]}")"
+  [ -z "$changes" ] || { echo "$changes"; echo "✖ сгенерированные файлы устарели: запустите specscript verify и закоммитьте"; exit 1; }
 fi
 
-printf '\n✔ verify пройден\n'
+if [ "$partial" = 1 ]; then printf '\n⚠ verify пройден частично: есть пропущенные проверки\n'
+else printf '\n✔ verify пройден\n'; fi

@@ -5,6 +5,7 @@
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { goCode } from './go-code.ts';
 
 const BLOCK = /^import \(\n([\s\S]*?)\n\)\n*/m;
 const aliasOf = (line: string): [string, string] | undefined => {
@@ -17,7 +18,7 @@ const pathOf = (line: string) => /"([^"]+)"/.exec(line)?.[1] ?? '';
 const isStd = (line: string, own: string[]) => { const p = pathOf(line); return !p.split('/')[0].includes('.') && !own.some(o => p === o || p.startsWith(o + '/')); };
 
 export function goImports(body: string, known: Record<string, string> = {}, own: string[] = []): string {
-  const code = body.replace(BLOCK, '').replace(/^\s*\/\/(?!go:embed).*$/gm, '');
+  const code = goCode(body.replace(BLOCK, ''));
   const used = (alias: string) => alias === '_' || alias === '.' || new RegExp(`(?<![\\w.])${alias.replace('.', '\\.')}\\.`).test(code);
   const m = BLOCK.exec(body);
   // явный блок — без лишних; к нему — известные по употреблению

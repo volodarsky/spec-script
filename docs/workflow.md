@@ -61,11 +61,11 @@
 Нужны Node.js, Go, Docker, git и агент — Claude Code или OpenCode.
 
 ```
-claude plugin marketplace add alexey-olenev-claude/spec-script#v<версия>
+claude plugin marketplace add volodarsky/spec-script#v<версия>
 claude plugin install specscript@spec-dev
 ```
 
-В OpenCode: `opencode plugin add github:alexey-olenev-claude/spec-script#npm-v<версия>`.
+В OpenCode: `opencode plugin add github:volodarsky/spec-script#npm-v<версия>`.
 
 Версия плагина на машине и версия инструментов в `package.json` проекта должны совпадать: скиллы описывают язык своей версии. Установка, переход на новую версию и выпуск — в [README репозитория](../README.md#версии).
 
@@ -149,7 +149,9 @@ claude plugin install specscript@spec-dev
 | Код | `go test` в `go/` | Расхождение кода агента со сценариями |
 | Всё | `specscript verify` | Ниже |
 
-`verify` выполняет по порядку: модель → сценарии → генерация → совпадение модели со снимком миграции → `go vet` и тесты из сценариев → те же сценарии через HTTP → те же сценарии на Postgres в Docker и «цепочка миграций = схема модели» → сквозные тесты Kafka → повторная генерация без изменений. С `--ci` — ещё и совпадение сгенерированного в git с моделью.
+`verify` выполняет по порядку: модель → сценарии → генерация → совпадение модели со снимком миграции → `go vet` и тесты из сценариев → клиент TypeScript → сценарии через HTTP → Postgres и «цепочка миграций = схема модели» → сквозные тесты Kafka → повторная генерация без изменений. Состав зависит от профиля.
+
+Для приёмки — `npm run check -- --strict` и `npm run verify -- --strict`: пробелы в покрытии и пропуск обязательных проверок блокируют завершение. В CI — `npm run verify -- --ci`: дополнительно проверяется совпадение с Git, включая новые файлы. [Строгий режим](../tools/specscript/README.md#полнота-и-строгий-режим).
 
 Один сценарий проверяется четыре раза: симулятором по модели, Go-тестом в памяти, через HTTP и на Postgres.
 

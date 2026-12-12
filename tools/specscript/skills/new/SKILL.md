@@ -40,7 +40,7 @@ description: Сделать новый проект на инструмента�
 
 ## 4. Проект
 
-`npx github:alexey-olenev-claude/spec-script#npm-v<версия> init <каталог> <имя> <go-модуль>` — профиль, пустая модель, Go-модуль,
+`npx github:volodarsky/spec-script#npm-v<версия> init <каталог> <имя> <go-модуль>` — профиль, пустая модель, Go-модуль,
 `AGENTS.md` — правила проекта (и `CLAUDE.md` со ссылкой на него), `npm install`; проект закреплён на этой версии инструментов.
 Плагин подключён из рабочей копии инструментов (в `${CLAUDE_PLUGIN_ROOT}` есть `node_modules` и `bin/specscript.ts`) —
 `node ${CLAUDE_PLUGIN_ROOT}/bin/specscript.ts init …`: проект сошлётся на рабочую копию по относительному пути.

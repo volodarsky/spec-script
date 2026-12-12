@@ -17,10 +17,20 @@ V="${1:-}"; PUSH=""; INSTALL=""
 [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "release.sh <X.Y.Z> [--push] [--install]  — версия, например 0.2.0"; exit 1; }
 for a in "${@:2}"; do case "$a" in --push) PUSH=1;; --install) INSTALL=1;; *) echo "✖ неизвестный аргумент $a (есть --push, --install)"; exit 1;; esac; done
 [ -z "$INSTALL" ] || [ -n "$PUSH" ] || { echo "✖ --install — только вместе с --push: плагины ставятся с GitHub по тегу"; exit 1; }
-REPO="alexey-olenev-claude/spec-script"
 T="$(cd "$(dirname "$0")/.." && pwd)"
+REPO="$(node -p 'require(process.argv[1]).repository' "$T/package.json")"
+[[ "$REPO" =~ ^github:[a-zA-Z0-9._-]+/[a-zA-Z0-9._-]+$ ]] || { echo "✖ package.json: нужен repository вида github:владелец/репозиторий"; exit 1; }
+REPO="${REPO#github:}"
 R="$(git -C "$T" rev-parse --show-toplevel)"
 cd "$R"
+
+if [ -n "$PUSH" ]; then
+  remote="$(git remote get-url --push --all origin)"
+  case "${remote%.git}" in
+    "git@github.com:$REPO"|"https://github.com/$REPO"|"ssh://git@github.com/$REPO") ;;
+    *) echo "✖ адрес отправки origin не совпадает с github:$REPO"; exit 1 ;;
+  esac
+fi
 
 [ "$(git branch --show-current)" = "main" ] || { echo "✖ релиз — с ветки main"; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "✖ рабочая копия не чистая: закоммитьте или уберите изменения"; git status --short; exit 1; }
@@ -42,10 +52,10 @@ docker info >/dev/null 2>&1 || { echo "✖ релиз — с Docker: тесты 
 pgurl="$("$T/scripts/pg.sh")" kcurl="$("$T/scripts/keycloak.sh")"
 (cd "$T" && SPEC_PG_URL="$pgurl" SPEC_KEYCLOAK_URL="$kcurl" npm test >"$log" 2>&1) || { tail -40 "$log"; echo "✖ npm test"; exit 1; }
 echo "== verify примера (рабочая копия)"
-(cd "$R/examples/vetclinic" && npm run verify >"$log" 2>&1) || { tail -40 "$log"; echo "✖ examples/vetclinic: npm run verify"; exit 1; }
+(cd "$R/examples/vetclinic" && npm run verify -- --ci >"$log" 2>&1) || { tail -40 "$log"; echo "✖ examples/vetclinic: npm run verify -- --ci"; exit 1; }
 # проверочный проект: все конструкции языка — ключи, время, json, членство, часть, участник, заготовки — на Postgres
 echo "== verify проверочного проекта (tools/lab)"
-(cd "$R/tools/lab" && npm run verify >"$log" 2>&1) || { tail -40 "$log"; echo "✖ tools/lab: npm run verify"; exit 1; }
+(cd "$R/tools/lab" && npm run verify -- --ci >"$log" 2>&1) || { tail -40 "$log"; echo "✖ tools/lab: npm run verify -- --ci"; exit 1; }
 rm -f "$log"
 [ -z "$(git status --porcelain -- examples tools/lab)" ] || { echo "✖ verify изменил сгенерированное в examples/ или tools/lab — закоммитьте это до релиза"; exit 1; }
 echo "== Сборка и проверка пакета"
@@ -67,8 +77,8 @@ git tag "npm-v$V" "$commit"
 
 echo
 echo "✔ Релиз $V: коммит $(git rev-parse --short HEAD), теги v$V и npm-v$V"
-if [ -n "$PUSH" ]; then git push origin main "v$V" "npm-v$V"
-else echo "Отправить: git push origin main v$V npm-v$V"; fi
+if [ -n "$PUSH" ]; then git push --atomic origin main "v$V" "npm-v$V"
+else echo "Отправить: git push --atomic origin main v$V npm-v$V"; fi
 
 if [ -n "$INSTALL" ]; then
   echo "== Плагины на этой машине -> $V"

@@ -1,0 +1,151 @@
+// Проверяем служебные ключи до нормализации: иначе опечатка в ожидании может исчезнуть
+// и из симулятора, и из Go-теста. Поля конкретных агрегатов проверяет check по IR.
+import { LineCounter, isNode, parseDocument, visit } from 'yaml';
+import type { Dict } from './lib.ts';
+
+const object = (v: unknown): v is Dict => v !== null && typeof v === 'object' && !Array.isArray(v);
+const identifier = (v: unknown) => typeof v === 'string' || (typeof v === 'number' && Number.isSafeInteger(v));
+const domainKey = (name: string) => /^[A-Z]/.test(name);
+type Fail = (key: string, message: string) => never;
+
+function keys(obj: Dict, allowed: string[], fail: Fail, domain = false) {
+  for (const k of Object.keys(obj))
+    if (!allowed.includes(k) && !(domain && domainKey(k))) fail(k, `неизвестный ключ «${k}»`);
+}
+
+function states(obj: Dict, fail: Fail, allowEmpty = false) {
+  for (const [k, v] of Object.entries(obj)) {
+    if (!domainKey(k)) continue;
+    if (v !== null && !object(v) && !(Array.isArray(v) && (allowEmpty || v.length) && v.every(object)))
+      fail(k, allowEmpty ? 'объект или список объектов' : 'объект или непустой список объектов');
+  }
+}
+
+function expectations(then: Dict, op: string, input: Dict, fail: Fail) {
+  if ('error' in then) {
+    if (typeof then.error !== 'string' || !then.error) fail('error', 'нужно имя ошибки');
+    for (const k of Object.keys(then)) if (k !== 'error') fail(k, `then.error несовместим с «${k}»`);
+    return;
+  }
+  if (op === 'query') {
+    keys(then, ['ids', 'items', 'rows', 'count', 'more'], fail);
+    const results = ['ids', 'items', 'rows', 'count'].filter(k => k in then);
+    if (results.length !== 1) fail(results[1] ?? '', 'укажите ровно одно из ids, items, rows, count или error');
+    if ('more' in then && (!('ids' in then) || typeof then.more !== 'boolean')) fail('more', 'true или false, только вместе с ids');
+    if ('count' in then && (!Number.isSafeInteger(then.count) || then.count < 0)) fail('count', 'нужно целое число от нуля');
+    if ('ids' in then && !(Array.isArray(then.ids) && then.ids.every(identifier))) fail('ids', 'нужен список id');
+    for (const k of ['items', 'rows'])
+      if (k in then && !(Array.isArray(then[k]) && then[k].every(object))) fail(k, 'нужен список объектов');
+    return;
+  }
+  if (op === 'read') {
+    const name = Object.keys(input).find(domainKey)!;
+    keys(then, [name], fail);
+    if (!object(then[name])) fail('', `ожидались поля ${name} или error`);
+    return;
+  }
+  keys(then, ['created', 'events', 'notified', 'withdrawn'], fail, true);
+  states(then, fail);
+  if ('created' in then) {
+    if (!object(then.created)) fail('created', 'нужен объект с агрегатами');
+    const createdFail: Fail = (k, msg) => fail(`created.${k}`, msg);
+    keys(then.created, [], createdFail, true);
+    states(then.created, createdFail);
+  }
+  if ('events' in then) {
+    if (!Array.isArray(then.events)) fail('events', 'нужен список событий');
+    for (const e of then.events) {
+      if (typeof e === 'string' && e) continue;
+      if (!object(e) || Object.keys(e).length !== 1 || !object(Object.values(e)[0]))
+        fail('events', 'событие — имя или { Имя: { поля } }');
+    }
+  }
+  if ('withdrawn' in then && !(Array.isArray(then.withdrawn) && then.withdrawn.every(identifier)))
+    fail('withdrawn', 'нужен список ключей');
+  if ('notified' in then && !(Array.isArray(then.notified) && then.notified.every((n: unknown) => object(n) && typeof n.to === 'string' && typeof n.text === 'string')))
+    fail('notified', 'нужен список уведомлений [{ to: id, text: "…", link?, key? }]');
+}
+
+const options = {
+  when: ['by', 'as', 'on', 'at'],
+  query: ['by', 'as', 'at', 'limit', 'after', 'sort', 'count'],
+  read: ['by', 'as'],
+};
+
+function validate(doc: Dict, location: (path: (string | number)[]) => string) {
+  const at = (prefix: (string | number)[], id = ''): Fail => (k, msg) => {
+    const path = [...prefix, ...(k ? k.split('.') : [])];
+    const field = path.slice(id ? 2 : 0).join('.');
+    throw new Error(`${location(path)}: ${id ? `${id}: ` : ''}${field ? `${field} — ` : ''}${msg}`);
+  };
+  const bad = at([]);
+  if (!object(doc)) bad('', 'файл сценариев — объект: title, sections, scenarios');
+  keys(doc, ['title', 'intro', 'sections', 'scenarios'], bad);
+  doc.scenarios ??= [];
+  if (!Array.isArray(doc.scenarios)) bad('scenarios', 'нужен список сценариев (- id: …)');
+  if (doc.sections != null && !object(doc.sections)) bad('sections', 'нужен объект { <ключ>: { title, text? } }');
+  for (const [name, s] of Object.entries(doc.sections ?? {})) {
+    if (!object(s)) bad(`sections.${name}`, 'нужно описание раздела');
+    else keys(s, ['title', 'text'], at(['sections', name]));
+  }
+  const ids = new Set<string>();
+  for (const [i, s] of doc.scenarios.entries()) {
+    const id = s?.id || `сценарий №${i + 1}`;
+    const where = (block?: string) => at(['scenarios', i, ...(block ? [block] : [])], id);
+    const fail = where();
+    if (!object(s)) fail('', 'ожидался объект (id, title, given, when | query | read, then)');
+    if (typeof s.id !== 'string' || !s.id) fail('id', 'нет id');
+    if (ids.has(s.id)) fail('', 'id повторяется');
+    ids.add(s.id);
+    keys(s, ['id', 'section', 'title', 'why', 'given', 'when', 'query', 'read', 'then'], fail);
+    const ops = (Object.keys(options) as (keyof typeof options)[]).filter(k => k in s);
+    if (ops.length !== 1) fail('', 'нужно одно из when (команда), query (представление), read (чтение по id)');
+    const op = ops[0], input = s[op];
+    if (!object(input)) fail(op, 'ожидался объект');
+    keys(input, options[op], where(op), true);
+    const names = Object.keys(input).filter(domainKey);
+    if (names.length !== 1) fail(op, 'укажите ровно одну команду, представление или агрегат');
+    const value = input[names[0]];
+    if (op === 'read' ? !identifier(value) : value !== null && !object(value))
+      fail(`${op}.${names[0]}`, op === 'read' ? 'нужен id' : 'параметры — объект');
+    if (typeof input.by !== 'string' || !input.by) fail(`${op}.by`, 'нужна роль');
+    if ('at' in input && typeof input.at !== 'string') fail(`${op}.at`, 'нужен момент времени');
+    for (const k of ['as', 'on', 'after']) if (k in input && !identifier(input[k])) fail(`${op}.${k}`, 'нужен id');
+    if ('count' in input && typeof input.count !== 'boolean') fail('query.count', 'true или false');
+    if ('sort' in input && typeof input.sort !== 'string') fail('query.sort', 'нужна строка');
+    if ('limit' in input && (!Number.isSafeInteger(input.limit) || input.limit < 1)) fail('query.limit', 'целое больше 0');
+    if (s.given != null) {
+      if (!object(s.given)) fail('given', 'ожидался объект');
+      keys(s.given, op === 'when' ? ['rules'] : [], where('given'), true);
+      if ('rules' in s.given && !object(s.given.rules)) fail('given.rules', 'нужен объект { имя: true | false }');
+      for (const [rule, v] of Object.entries(s.given.rules ?? {}))
+        if (typeof v !== 'boolean') fail(`given.rules.${rule}`, 'true или false');
+      states(s.given, where('given'), true);
+    }
+    if (!object(s.then)) fail('then', 'ожидался объект с результатом');
+    expectations(s.then, op, input, where('then'));
+  }
+}
+
+// Дробные числа без кавычек сохраняем строками для @scale: 60.00 и 60 — разные записи.
+export function parseScenarioYaml(text: string, file?: string): any {
+  const lines = new LineCounter();
+  const d = parseDocument(text, { lineCounter: lines });
+  if (d.errors.length) throw new Error(`${file ? `${file}: ` : ''}${d.errors[0].message}`);
+  const pos = (offset: number) => `${file ?? 'YAML'}:${lines.linePos(offset).line}`;
+  visit(d, { Scalar(_key, node) {
+    if (node.type !== 'PLAIN' || typeof node.value !== 'number') return;
+    if (/^[+-]?\d+\.\d+$/.test(node.source ?? '')) node.value = node.source;
+    else if (!Number.isSafeInteger(node.value))
+      throw new Error(`${pos(node.range![0])}: «${node.source}» — число вне точного диапазона целых сценария`);
+  } });
+  const doc = d.toJS();
+  if (file) validate(doc, path => {
+    for (let i = path.length; i >= 0; i--) {
+      const node = d.getIn(path.slice(0, i), true);
+      if (isNode(node) && node.range) return pos(node.range[0]);
+    }
+    return file;
+  });
+  return doc;
+}

@@ -8,6 +8,7 @@
 - `examples/vetclinic/` — пример проекта на инструментах: ветклиника (филиалы и персонал, владельцы и питомцы, запись
   на приём, приём и прививки, счета и оплата).
 - `docs/concept.md` — концепция и решения.
+- [Архитектурное ревью](docs/framework-review.md) и [план выпусков](docs/release-plan.md) — приоритеты разработки инструментов и критерии готовности версий.
 
 ## С чего начать
 
@@ -24,7 +25,9 @@
 4. **[Журнал изменений](tools/specscript/CHANGELOG.md)** — что нового в версии и что поправить в проекте при обновлении;
    правила совместимости.
 
-Последняя версия — первый раздел журнала изменений; в командах ниже `X.Y.Z` — она.
+Линейка выпусков [volodarsky/spec-script](https://github.com/volodarsky/spec-script) начинается с **0.20.0**.
+В командах ниже `X.Y.Z` — номер из [пары опубликованных тегов](https://github.com/volodarsky/spec-script/tags).
+Для разработки используйте [рабочую копию](#разработка-инструментов).
 
 ## Версии
 
@@ -34,7 +37,7 @@
 - `vX.Y.Z` — репозиторий; по нему подключается каталог плагинов Claude Code;
 - `npm-vX.Y.Z` — собранный пакет `@specdev/specscript`; его ставит проект, и он же — плагин OpenCode.
 
-Выпущенные версии — на странице тегов репозитория. Тег не переставляется: исправление — новая версия.
+Тег не переставляется: исправление — новая версия.
 
 ## Установка конкретной версии
 
@@ -44,7 +47,7 @@ Claude Code или OpenCode. Клон репозитория не нужен.
 **Плагин для Claude Code** — каталог плагинов подключается по тегу:
 
 ```
-claude plugin marketplace add alexey-olenev-claude/spec-script#vX.Y.Z
+claude plugin marketplace add volodarsky/spec-script#vX.Y.Z
 claude plugin install specscript@spec-dev
 ```
 
@@ -54,7 +57,7 @@ claude plugin install specscript@spec-dev
 **Плагин для OpenCode** — пакет по тегу:
 
 ```
-opencode plugin add github:alexey-olenev-claude/spec-script#npm-vX.Y.Z
+opencode plugin add github:volodarsky/spec-script#npm-vX.Y.Z
 ```
 
 Команда ставит пакет и добавляет его в `~/.config/opencode/opencode.jsonc` (`"plugins"`). Скиллы — `specscript-new`
@@ -64,13 +67,13 @@ opencode plugin add github:alexey-olenev-claude/spec-script#npm-vX.Y.Z
 **Новый проект** — той же версии (агент делает это сам по скиллу `specscript:new` / `specscript-new`):
 
 ```
-npx github:alexey-olenev-claude/spec-script#npm-vX.Y.Z init <каталог> <имя> <go-модуль>
+npx github:volodarsky/spec-script#npm-vX.Y.Z init <каталог> <имя> <go-модуль>
 ```
 
 **Существующий проект** — версия записана в его `package.json`; после клонирования проекта достаточно `npm install`:
 
 ```json
-"devDependencies": { "@specdev/specscript": "github:alexey-olenev-claude/spec-script#npm-vX.Y.Z" }
+"devDependencies": { "@specdev/specscript": "github:volodarsky/spec-script#npm-vX.Y.Z" }
 ```
 
 Общий Go-код берётся из того же установленного пакета — в `go/go.mod`:
@@ -90,15 +93,15 @@ replace specdev/specscript => ../node_modules/@specdev/specscript/runtime
 
    ```
    claude plugin marketplace remove spec-dev
-   claude plugin marketplace add alexey-olenev-claude/spec-script#vX.Y.Z
+   claude plugin marketplace add volodarsky/spec-script#vX.Y.Z
    claude plugin install specscript@spec-dev
    ```
 
    В OpenCode — поменять тег у пакета в `"plugins"` (`~/.config/opencode/opencode.jsonc`) или удалить и добавить заново:
 
    ```
-   opencode plugin remove github:alexey-olenev-claude/spec-script#npm-vX.Y.Z      # прежняя
-   opencode plugin add github:alexey-olenev-claude/spec-script#npm-vX.Y.Z         # новая
+   opencode plugin remove github:volodarsky/spec-script#npm-vX.Y.Z      # прежняя
+   opencode plugin add github:volodarsky/spec-script#npm-vX.Y.Z         # новая
    ```
 
 Версия плагина на машине и версия инструментов в проекте закрепляются отдельно — держите их одинаковыми:
@@ -112,6 +115,7 @@ tools/specscript/scripts/release.sh X.Y.Z --push   # то же и отправк
 tools/specscript/scripts/release.sh X.Y.Z --push --install   # и перевести на эту версию плагины Claude Code и OpenCode на этой машине
 ```
 
+Для проверки TypeScript-клиента установите также зависимости `examples/vetclinic/web` (`npm ci`).
 Скрипт ставит версию в `package.json` и `.claude-plugin/plugin.json`, гоняет тесты инструментов (с проверкой типов плагина
 OpenCode) и `verify` примера, собирает пакет (`scripts/build.mjs` → `dist/`) и проверяет его (`scripts/smoke.sh`): пример
 ставит собранный пакет как обычный проект, проходит `verify`, сгенерированное совпадает с тем, что даёт рабочая копия,
@@ -125,22 +129,22 @@ OpenCode) и `verify` примера, собирает пакет (`scripts/buil
 Для правки самих инструментов — клон и ссылка на рабочую копию, без версий:
 
 ```
-git clone git@github.com:alexey-olenev-claude/spec-script.git ~/dev/own/spec-dev
-cd ~/dev/own/spec-dev/tools/specscript && npm install
-claude plugin marketplace add ~/dev/own/spec-dev && claude plugin install specscript@spec-dev
+git clone git@github.com:volodarsky/spec-script.git ~/dev/own/spec-script
+cd ~/dev/own/spec-script/tools/specscript && npm install
+claude plugin marketplace add ~/dev/own/spec-script && claude plugin install specscript@spec-dev
 ```
 
 OpenCode — путь к рабочей копии в `~/.config/opencode/opencode.jsonc`:
 
 ```jsonc
-{ "plugins": ["~/dev/own/spec-dev/tools/specscript"] }
+{ "plugins": ["~/dev/own/spec-script/tools/specscript"] }
 ```
 
 Скиллы пишутся один раз — для Claude Code (`skills/<имя>/SKILL.md`, путь к плагину — `${CLAUDE_PLUGIN_ROOT}`, имена —
 `specscript:<имя>`); поправки для OpenCode — `FOR_OPENCODE` в `opencode/skills.ts`, тест (`opencode/skills.test.ts`) следит,
 что каждая находит свой текст и следов Claude Code в скиллах OpenCode не осталось.
 
-Проект ссылается на клон относительным путём: `file:../spec-dev/tools/specscript` в `package.json` и
-`replace specdev/specscript => ../../spec-dev/tools/specscript/runtime` в `go/go.mod` (так устроен `examples/vetclinic`;
+Проект ссылается на клон относительным путём: `file:../spec-script/tools/specscript` в `package.json` и
+`replace specdev/specscript => ../../spec-script/tools/specscript/runtime` в `go/go.mod` (так устроен `examples/vetclinic`;
 `specscript init` из рабочей копии пишет именно это). Плагин читается прямо из `tools/specscript`: правки скиллов действуют
 с новой сессии или после `/reload-plugins`. Проверка: `npm test` в `tools/specscript` и `npm run verify` в `examples/vetclinic` и `tools/lab`.

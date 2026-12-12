@@ -59,7 +59,7 @@
 Вручную:
 
 ```
-npx github:alexey-olenev-claude/spec-script#npm-v<версия> init vetclinic vetclinic specdev/vetclinic
+npx github:volodarsky/spec-script#npm-v<версия> init vetclinic vetclinic specdev/vetclinic
 ```
 
 Появятся профиль, пустая модель, Go-модуль, `AGENTS.md` с правилами для агента и `go/cmd/<имя>/main.go`. Технические
