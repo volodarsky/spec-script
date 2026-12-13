@@ -7,6 +7,7 @@
 //   specscript impact Агрегат.поле [--json]  зависимости и связанные сценарии
 //   specscript parity [--postgres] [--json]  сверка симулятора с Go
 //   specscript analyze [--json]  достижимость состояний и противоречия
+//   specscript contexts [--json]  зависимости и разрешения бизнес-контекстов
 //   specscript lint [--json]   подписи и повторяющиеся условия
 //   specscript fmt [--check|--write] [--json] [файлы...]   форматирование TypeSpec и сценариев
 //   specscript render    читаемый вид: out/README.md (содержание), model.md, scenarios.md, schema.md, api.md
@@ -43,7 +44,7 @@ switch (cmd) {
   case 'check': node('check.ts', args); break;
   case 'parity': node('parity.ts', ['out/model.ir.json', ...args]); break;
   case 'analyze': node('analyze.ts', args); break;
-  case 'diff': case 'explain': case 'impact': node('review.ts', [cmd, ...args]); break;
+  case 'diff': case 'explain': case 'impact': case 'contexts': node('review.ts', [cmd, ...args]); break;
   case 'lint': node('lint.ts', args); break;
   case 'fmt': node('fmt.ts', args); break;
   case 'render': node('tsp-to-ir.ts', [], true); RENDER.forEach(f => node(f)); break;
@@ -70,6 +71,6 @@ switch (cmd) {
     break;
   }
   default:
-    console.log('specscript <ir|check|diff|explain|impact|parity|analyze|lint|fmt|render|gen|evolve|seed|vendor-runtime|verify|init|version> — каждый день; specscript migrate — разовые переходы — см. tools/specscript/README.md');
+    console.log('specscript <ir|check|diff|explain|impact|parity|analyze|contexts|lint|fmt|render|gen|evolve|seed|vendor-runtime|verify|init|version> — каждый день; specscript migrate — разовые переходы — см. tools/specscript/README.md');
     process.exit(cmd ? 1 : 0);
 }

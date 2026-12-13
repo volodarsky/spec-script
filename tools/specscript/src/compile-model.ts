@@ -2,7 +2,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { compile, formatDiagnostic, getSourceLocation, NodeHost, NoTarget, type Diagnostic, type DiagnosticTarget } from '@typespec/compiler';
 import { buildIR } from './ir.ts';
-import { projectOf } from './rel.ts';
+import { loadProfile, projectOf } from './rel.ts';
+import { checkContexts } from './contexts.ts';
 import { resolveSampleIds, type IR } from './lib.ts';
 import type { Report } from './diagnostics.ts';
 
@@ -29,7 +30,8 @@ function compilerMessage(d: Diagnostic, report: Report) {
 // ir, check и lint используют одну компиляцию. Неудачная сборка не даёт перейти
 // к проверке сценариев по оставшемуся от предыдущего запуска снимку.
 export async function compileModel(report: Report, main?: string, out?: string, host = NodeHost) {
-  try { main ??= projectOf().main; }
+  let profile;
+  try { profile = loadProfile(); main ??= projectOf(profile).main; }
   catch (e) { report.error(e, 'profile', 'profile.invalid', 'profile.yaml'); return; }
   try {
     const program = await compile(host, resolve(main), { noEmit: true });
@@ -40,11 +42,16 @@ export async function compileModel(report: Report, main?: string, out?: string, 
       report.add({ source: 'model', code: 'model.sample-id', severity: 'error', message }, `✖ ${message}`);
     }
     if (report.summary.errors) return;
+    const contexts = profile.contexts !== undefined || report.command === 'contexts'
+      ? checkContexts(ir, targets, profile.contexts, report, position) : undefined;
+    // Для обзора сохраняем и разрешённые, и запрещённые рёбра. При ошибке
+    // никакой потребитель модели не должен получить новый снимок IR.
+    if (report.summary.errors && (report.command !== 'contexts' || out)) return;
     if (out) {
       mkdirSync('out', { recursive: true });
       writeFileSync(out, JSON.stringify(ir, null, 2) + '\n');
       report.log(`Записано: ${out}  (агрегатов: ${Object.keys(ir.aggregates).length})`);
     }
-    return { ir: ir as IR, program, targets };
+    return { ir: ir as IR, program, targets, contexts };
   } catch (e) { report.error(e, 'model', 'model.compile', main); }
 }

@@ -28,6 +28,29 @@ diff -r -x node_modules -x package.json -x package-lock.json -x go.mod "$EX" "$W
   || { echo "✖ собранный пакет генерирует не то же, что рабочая копия"; exit 1; }
 
 # Новые команды именно из установленного пакета. Форматируем только временную копию.
+# Раздел из документации разрешает создание счёта. Если оставить только
+# ссылку, должна исчезнуть возможность создать счёт, но не хранить его id.
+cp profile.yaml "$W/profile.yaml"
+cat node_modules/@specdev/specscript/docs/contexts.vetclinic.yaml >> profile.yaml
+npx specscript contexts --json > "$W/contexts.json"
+sed 's/Billing: \[ref, create\]/Billing: [ref]/' profile.yaml > "$W/denied.yaml"
+cp "$W/denied.yaml" profile.yaml
+if npx specscript contexts --json > "$W/denied.json"; then
+  echo "✖ ожидался запрет Visit.Complete → Invoice"; exit 1
+fi
+node -e '
+  const assert = require("node:assert/strict");
+  const { result } = require(process.argv[1]);
+  assert.ok(result.configured && result.edges.every(e => e.allowed));
+  assert.deepEqual(result.edges.filter(e => e.source === "Appointment" && e.target === "Visit")
+    .map(e => e.action), ["ref", "create"]);
+  const { diagnostics } = require(process.argv[2]);
+  assert.equal(diagnostics.length, 1);
+  const [d] = diagnostics;
+  assert.deepEqual([d.code, d.from, d.to, d.action, d.path],
+    ["contexts.denied", "Visits", "Billing", "create", ["Visit.Complete", "Invoice"]]);
+' "$W/contexts.json" "$W/denied.json"
+cp "$W/profile.yaml" profile.yaml
 npx specscript parity --scenario inv/pay-rest --cases 12 --seed 27 --postgres --json > "$W/parity.json"
 node -e '
   const assert = require("node:assert/strict");

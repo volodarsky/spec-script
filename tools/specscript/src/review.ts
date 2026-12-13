@@ -7,7 +7,7 @@ import { examplesByOperation, explain, explainText, where } from './review-model
 import { impact, relatedCommands } from './impact.ts';
 import { baseSnapshot, compareRuns, migrationFiles, planDiff, resultText } from './plan-diff.ts';
 
-const command = process.argv[2] as 'diff' | 'explain' | 'impact';
+const command = process.argv[2] as 'diff' | 'explain' | 'impact' | 'contexts';
 const args = process.argv.slice(3);
 const report = reportFor(command, args.includes('--json'));
 const { log } = report;
@@ -16,6 +16,12 @@ const show = (v: unknown) => v === undefined ? '—' : JSON.stringify(v);
 
 async function review() {
   const params = args.filter(a => a !== '--json');
+  if (command === 'contexts') {
+    if (params.length) { report.error('specscript contexts [--json]', 'cli', 'cli.option'); return; }
+    const result = (await compileModel(report))?.contexts;
+    if (result) log(`${result.configured ? 'Межконтекстных зависимостей' : 'Зависимостей между агрегатами (contexts не задан)'}: ${result.edges.length}; нарушений: ${report.summary.errors}`);
+    return result;
+  }
   const valid = command === 'diff' ? params.length === 2 && params[0] === '--base' && params[1] && !params[1].startsWith('-')
     : params.length === 1 && /^[^.\s-][^.\s]*\.[^.\s]+$/u.test(params[0]);
   if (!valid) {

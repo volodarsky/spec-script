@@ -141,6 +141,7 @@ export type Rel = { tables: Table[]; notificationsTable?: string; notifications?
 };   // journal — служебная таблица журнала действий (profile: journal)   // notificationClass — колонка class (@notify class)   // notifications — служебная таблица уведомлений (@notify в модели)
 
 export type Profile = {
+  contexts?: import('./contexts.ts').Contexts;
   render?: { html?: boolean };          // читаемый вид ещё и в HTML: out/html/ (render-html.ts)
   project?: {
     name: string;                       // имя сервиса: заголовок OpenAPI

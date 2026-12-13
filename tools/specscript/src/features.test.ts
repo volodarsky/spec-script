@@ -775,6 +775,116 @@ interface CompanyCommands {
 }
 `;
 
+test('contexts: разрешение на ссылку не разрешает вызов; запрет останавливает check и gen до записи IR', () => {
+  const dir = project(FACTORY + `
+@commands(User)
+interface UserCommands {
+  @by(Actor.Clerk) @factory
+  @branch(#{ set: #{ login: "input.login" },
+    invokes: #[#{ command: "company.AttachUser", args: #{ newUserId: "self.id" } }] })
+  CreateUser(login: string, @ref(Company, "company") companyId: string): void;
+}`, SCEN('  []'));
+  const file = join(dir, 'profile.yaml'), base = readFileSync(file, 'utf8');
+  const configure = (actions: string) => writeFileSync(file, base + `
+contexts:
+  Directory: {aggregates: [Company], allow: {Accounts: [ref, read]}}
+  Accounts: {aggregates: [User], allow: {Directory: [${actions}]}}
+`);
+  const inventory = jsonCLI(dir, 'contexts');
+  assert.ok(inventory.ok, JSON.stringify(inventory));
+  assert.equal(inventory.result.configured, false);
+  assert.deepEqual(inventory.result.edges.map((e: any) => [e.action, e.path]), [
+    ['ref', ['Company.userIds', 'User']], ['read', ['Company.AttachUser', 'added', 'User']],
+    ['ref', ['User.homeId', 'Company']], ['call', ['User.CreateUser', 'company', 'Company.AttachUser']],
+  ]);
+  assert.ok(!existsSync(join(dir, 'out')));
+  const plain = specscript(dir, 'ir');
+  assert.ok(plain.ok, plain.out);
+  const irPath = join(dir, 'out/model.ir.json'), before = readFileSync(irPath, 'utf8');
+  configure('ref, call');
+  const valid = jsonCLI(dir, 'contexts');
+  assert.ok(valid.ok, JSON.stringify(valid));
+  assert.ok(valid.result.edges.every((e: any) => e.allowed));
+  assert.ok(specscript(dir, 'ir').ok);
+  assert.equal(readFileSync(irPath, 'utf8'), before);
+  configure('ref');
+  const tsp = join(dir, 'tsp/main.tsp');
+  writeFileSync(tsp, '\n' + readFileSync(tsp, 'utf8')); // изменились бы координаты в IR
+  const denied = jsonCLI(dir, 'contexts');
+  assert.equal(denied.ok, false);
+  assert.deepEqual(denied.result.edges.map((e: any) => e.allowed), [true, true, true, false]);
+  const [d] = denied.diagnostics;
+  assert.deepEqual([d.code, d.from, d.to, d.action, d.branch], ['contexts.denied', 'Accounts', 'Directory', 'call', 0]);
+  assert.deepEqual(d.path, ['User.CreateUser', 'company', 'Company.AttachUser']);
+  assert.match(readFileSync(tsp, 'utf8').split('\n')[d.location.line - 1], /@branch/);
+  assert.deepEqual(jsonCLI(dir, 'check').diagnostics, [d]);
+  const gen = specscript(dir, 'gen');
+  assert.equal(gen.ok, false);
+  assert.match(gen.out, /contexts\.Accounts\.allow\.Directory/);
+  assert.equal(readFileSync(irPath, 'utf8'), before);
+  assert.ok(!existsSync(join(dir, 'go/domain')));
+  writeFileSync(file, base + 'contexts: { All: { aggregates: [Company, User] } }\n');
+  assert.deepEqual(jsonCLI(dir, 'contexts').result.edges, []);
+});
+
+test('contexts: чтение через правило, сортировку и обратную связь отличается от проверки своего ключа', () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@hasMany("notes", Note, "unitId")
+@sample(#{id:"u-1",name:"A"})
+model Unit {id:string; @status status:S; name:string;}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{id:"n-1",unitId:"u-1"})
+@rule("named", "unit.name != ''")
+@readGuard("named")
+model Note {id:string; @status status:S; @ref(Unit, "unit") unitId:string;}
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("self.unitId != 'unit.name'", HasUsers)
+  Local():void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("named", HasUsers)
+  Remote():void;
+}
+@views(Note)
+interface Lists { @by(Actor.Clerk) @orderBy("unit.name") ByUnit():Note[]; }
+@views(Unit)
+interface Units { @by(Actor.Clerk) @filter("notes.exists(n, n.id != '')") WithNotes():Unit[]; }
+`, SCEN('  []'));
+  const report = jsonCLI(dir, 'contexts');
+  assert.ok(report.ok, JSON.stringify(report));
+  const reads = report.result.edges.filter((e: any) => e.action === 'read');
+  assert.deepEqual(reads.map((e: any) => e.path), [
+    ['Note.read', 'unit', 'Unit'], ['Note.Remote', 'unit', 'Unit'],
+    ['Note.ByUnit', 'unit.name', 'Unit'], ['Unit.WithNotes', 'notes', 'Note'],
+  ]);
+});
+
+test('contexts: неполный профиль, дубли, неизвестные имена и разрешения не отключают проверку', () => {
+  const dir = project(CLI_MODEL, SCEN('  []')), file = join(dir, 'profile.yaml'), base = readFileSync(file, 'utf8');
+  for (const [value, reason] of [
+    ['null', 'карта'], ['{}', 'карта'], ['{A: {aggregates: [Other]}}', 'неизвестный агрегат'],
+    ['{A: {aggregates: [Note]}, B: {aggregates: [Note]}}', 'уже указан'],
+    ['{A: {aggregates: [Note], allow: {B: [call]}}}', 'неизвестный контекст'],
+    ['{A: {aggregates: [Note], alow: {}}}', 'alow'],
+  ]) {
+    writeFileSync(file, `${base}contexts: ${value}\n`);
+    const report = jsonCLI(dir, 'check');
+    assert.equal(report.ok, false);
+    assert.equal(report.diagnostics[0].code, 'contexts.invalid');
+    assert.ok(report.diagnostics[0].message.includes(reason), JSON.stringify(report));
+  }
+  const pair = project(FACTORY, SCEN('  []'));
+  for (const [value, reason] of [
+    ['{A: {aggregates: [Company]}}', 'не задан контекст для User'],
+    ['{A: {aggregates: [Company], allow: {B: [write]}}, B: {aggregates: [User]}}', 'ref, read, create, call'],
+  ]) {
+    writeFileSync(join(pair, 'profile.yaml'), `${base}contexts: ${value}\n`);
+    const doc = jsonCLI(pair, 'contexts');
+    assert.equal(doc.diagnostics[0].code, 'contexts.invalid');
+    assert.ok(doc.diagnostics[0].message.includes(reason), JSON.stringify(doc));
+  }
+});
+
 test('invokes в фабрике: по связи параметра, self — новый агрегат, после его записи; события вызванной — раньше', () => {
   const dir = project(FACTORY + `
 @commands(User)

@@ -22,7 +22,7 @@ export class InputError extends Error {
   }
 }
 
-export function reportFor(command: 'check' | 'lint' | 'fmt' | 'ir' | 'diff' | 'explain' | 'impact' | 'parity' | 'analyze', json: boolean, strict = false) {
+export function reportFor(command: 'check' | 'lint' | 'fmt' | 'ir' | 'diff' | 'explain' | 'impact' | 'parity' | 'analyze' | 'contexts', json: boolean, strict = false) {
   const diagnostics: Diagnostic[] = [];
   const summary = { total: 0, passed: 0, gaps: 0, errors: 0, warnings: 0 };
   const log = (line: string) => { if (!json) console.log(line); };
@@ -45,6 +45,6 @@ export function reportFor(command: 'check' | 'lint' | 'fmt' | 'ir' | 'diff' | 'e
     if (json) console.log(JSON.stringify({ version: 1, command, ok, strict, summary: counts, diagnostics, ...extra }));
     process.exitCode = ok ? 0 : 1;
   };
-  return { log, add, error, finish, summary, strict, json };
+  return { command, log, add, error, finish, summary, strict, json };
 }
 export type Report = ReturnType<typeof reportFor>;
