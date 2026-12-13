@@ -127,6 +127,72 @@ function jsonCLI(dir: string, ...args: string[]) {
   return doc;
 }
 
+test('analyze: затенение отличается от отсутствия сценария, несовместимые проверки и тупик видны без YAML', () => {
+  const dir = project(COMMON.replace('enum S { Active }', 'enum S { Open, Review, Large, Done, Lost }') + `
+@aggregate @initial(S.Open) @terminal(S.Done)
+@sample(#{id:"n-1"})
+model Note {id:string; @status status:S;}
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Open)
+  @branch(#{when: "input.amount >= 100", to: S.Review})
+  @branch(#{when: "input.amount > 200", to: S.Large})
+  @branch(#{to: S.Done})
+  Submit(amount:int64):void;
+  @by(Actor.Clerk) @from(S.Open) @to(S.Done)
+  @guard("input.amount > 0", HasUsers)
+  @guard("input.amount <= 0", HasUsers)
+  Approve(amount:int64):void;
+}`, '');
+  rmSync(join(dir, 'spec'), { recursive: true });
+  const doc = jsonCLI(dir, 'analyze');
+  assert.ok(doc.ok, JSON.stringify(doc));
+  assert.deepEqual(doc.diagnostics.map((d: any) => [d.code, d.state ?? d.command]), [
+    ['analysis.shadowed', 'Note.Submit'], ['analysis.guards', 'Note.Approve'],
+    ['analysis.dead-end', 'Review'], ['analysis.unreachable', 'Large'], ['analysis.unreachable', 'Lost'],
+  ]);
+  const shadow = doc.diagnostics[0], tsp = join(dir, 'tsp/main.tsp'), source = readFileSync(tsp, 'utf8');
+  assert.equal(shadow.branch, 1);
+  assert.deepEqual(shadow.evidence.blockers, [0]);
+  assert.deepEqual(shadow.evidence.example, { 'input.amount': '201' });
+  assert.match(source.split('\n')[shadow.location.line - 1], /input.amount > 200/);
+  assert.deepEqual(doc.diagnostics[2].evidence.path, ['Note.Open', 'Note.Review']);
+  writeFileSync(tsp, source.replace('input.amount >= 100', 'input.amount >= 100 && input.amount <= 200'));
+  const fixed = jsonCLI(dir, 'analyze');
+  assert.ok(fixed.ok);
+  assert.deepEqual(fixed.diagnostics.filter((d: any) => d.state === 'Large').map((d: any) => d.code), ['analysis.dead-end']);
+  assert.ok(!fixed.diagnostics.some((d: any) => d.command === 'Note.Submit'));
+  assert.ok(!existsSync(join(dir, 'out')));
+});
+
+test('analyze: создание, приоритет запрета, замкнутый цикл и сохранение рёбер при неизвестном условии', () => {
+  const dir = project(COMMON.replace('enum S { Active }', 'enum S { Open, Pending, Review, Done, Lost }') + `
+@aggregate @initial(S.Open) @terminal(S.Done)
+@sample(#{id:"n-1"})
+model Note {id:string; @status status:S;}
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @factory @to(S.Pending) Start():void;
+  @by(Actor.Clerk) @from(S.Pending) @to(S.Review) Send():void;
+  @by(Actor.Clerk) @from(S.Review) @to(S.Pending) ReturnNote():void;
+  @by(Actor.Clerk) @from(S.Pending) @forbidden(S.Pending, HasUsers) @to(S.Lost) Reject():void;
+  @by(Actor.Clerk) @from(S.Open) @to(S.Done)
+  @guard("input.a + input.b > 10", HasUsers)
+  @creates(Detail, D.Imported, #{})
+  Complete(a:int64, b:int64):void;
+}
+enum D { New, Imported }
+@aggregate @initial(D.New) @terminal(D.New,D.Imported)
+@sample(#{id:"d-1"})
+model Detail {id:string; @status status:D;}`, '');
+  const doc = jsonCLI(dir, 'analyze');
+  assert.ok(doc.ok, JSON.stringify(doc));
+  assert.deepEqual(doc.result.limited.map((c: any) => c.command), ['Note.Complete']);
+  assert.deepEqual(doc.diagnostics.map((d: any) => d.code), ['analysis.forbidden', 'analysis.closed-cycle', 'analysis.unreachable']);
+  assert.deepEqual(doc.diagnostics[1].evidence.group, ['Note.Pending', 'Note.Review']);
+  assert.equal(doc.diagnostics[2].state, 'Lost');
+});
+
 test('parity: находит ошибку второго шага вне then, повторяет без YAML, подтверждает исправление', { skip: !HAS_GO }, () => {
   const model = COMMON + `
 @aggregate @initial(S.Active) @terminal()

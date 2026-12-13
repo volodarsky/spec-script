@@ -43,6 +43,7 @@ git init -q
 git add -f out/model.ir.json migrations
 git -c user.name=Smoke -c user.email=smoke@invalid commit -qm 'Снимок до форматирования'
 npx specscript lint --json > "$W/lint.json"
+npx specscript analyze --json > "$W/analyze.json"
 npx specscript fmt --write --json > "$W/fmt.json"
 npx specscript fmt --check --json > "$W/clean.json"
 npx specscript check --strict --json > "$W/check.json"
@@ -52,12 +53,17 @@ node -e '
     const result = JSON.parse(require("node:fs").readFileSync(path, "utf8"));
     assert.equal(result.version, 1);
     assert.equal(result.ok, true);
+    if (result.command === "analyze") {
+      assert.ok(result.result.analyzed > result.result.unconditional);
+      assert.ok(result.result.limited.some(c => c.command === "Invoice.Pay" &&
+        c.expressions.includes("self.paid + input.amount <= self.total")));
+    }
     if (result.command === "check") {
       assert.ok(result.summary.total > 0);
       assert.equal(result.summary.passed, result.summary.total);
     }
   }
-' "$W/lint.json" "$W/fmt.json" "$W/clean.json" "$W/check.json"
+' "$W/lint.json" "$W/analyze.json" "$W/fmt.json" "$W/clean.json" "$W/check.json"
 
 # Сравнение читает снимок Git и текущий TypeSpec, даже если на диске старый IR.
 npx specscript diff --base HEAD --json > "$W/formatted.json"

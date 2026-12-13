@@ -3,7 +3,7 @@ import type { SourcePoint } from './command-ir.ts';
 export type Diagnostic = {
   code: string;
   severity: 'error' | 'warning';
-  source: 'cli' | 'profile' | 'model' | 'scenario' | 'coverage' | 'lint' | 'format' | 'review' | 'parity';
+  source: 'cli' | 'profile' | 'model' | 'scenario' | 'coverage' | 'lint' | 'format' | 'review' | 'parity' | 'analysis';
   message: string;
   location?: Partial<SourcePoint>;
   scenario?: string;
@@ -22,7 +22,7 @@ export class InputError extends Error {
   }
 }
 
-export function reportFor(command: 'check' | 'lint' | 'fmt' | 'ir' | 'diff' | 'explain' | 'impact' | 'parity', json: boolean, strict = false) {
+export function reportFor(command: 'check' | 'lint' | 'fmt' | 'ir' | 'diff' | 'explain' | 'impact' | 'parity' | 'analyze', json: boolean, strict = false) {
   const diagnostics: Diagnostic[] = [];
   const summary = { total: 0, passed: 0, gaps: 0, errors: 0, warnings: 0 };
   const log = (line: string) => { if (!json) console.log(line); };
