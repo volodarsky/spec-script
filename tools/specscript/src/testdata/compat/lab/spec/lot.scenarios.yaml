@@ -1,0 +1,111 @@
+title: Числа с фиксированной точкой (@scale)
+intro: >
+  Вес партии хранится в сотых тонны, влажность — в десятых процента. В сценарии значение пишется целым (хранимое: 6000)
+  или с запятой или точкой (60,00 · "60.5"); в читаемом виде — всегда с запятой.
+sections:
+  lot: { title: Партия груза }
+
+scenarios:
+
+  - id: lot/create
+    section: lot
+    title: Создать партию — вес считается целыми (вагоны × норма в сотых тонны)
+    given: {}
+    when:
+      CreateLot: { wagons: 3, norm: "60,50", price: 150000 }
+      by: Clerk
+    then:
+      created:
+        Lot: { status: Open, wagons: 3, norm: 6050, tons: 181.50, price: 150000 }
+
+  - id: lot/create-too-light
+    section: lot
+    title: Норма вагона меньше 1,00 т — отказ (ограничение ввода в сотых)
+    given: {}
+    when:
+      CreateLot: { wagons: 3, norm: 0.99, price: 150000 }
+      by: Clerk
+    then: { error: TooLight }
+
+  - id: lot/moisture
+    section: lot
+    title: Влажность — один знак после запятой
+    given:
+      Lot: { id: lot_1, status: Open, tons: 60.00 }
+    when:
+      SetMoisture: { moisture: "12,5" }
+      by: Clerk
+    then:
+      Lot: { status: Open, tons: 6000, moisture: 125 }
+
+  - id: lot/ship
+    section: lot
+    title: Отгрузить партию не легче заданного веса — событие с весом
+    given:
+      Lot: { id: lot_1, status: Open, tons: "1 200,50" }
+    when:
+      Ship: { minTons: 1200.5 }
+      by: Clerk
+    then:
+      Lot: { status: Shipped }
+      events: [{ LotShipped: { lotId: lot_1, tons: 120050 } }]
+
+  - id: lot/ship-too-light
+    section: lot
+    title: Партия легче заданного веса — отказ
+    given:
+      Lot: { id: lot_1, status: Open, tons: 59.99 }
+    when:
+      Ship: { minTons: "60,00" }
+      by: Clerk
+    then: { error: TooLight }
+
+  - id: lot/shipped
+    section: lot
+    title: Отгруженную партию не меняют
+    given:
+      Lot: { id: lot_1, status: Shipped, tons: 6000 }
+    when:
+      SetMoisture: { moisture: 12.5 }
+      by: Clerk
+    then: { error: LotIsShipped }
+
+  - id: lot/read
+    section: lot
+    title: Партия по id — вес и влажность
+    given:
+      Lot: { id: lot_1, status: Open, tons: 6000, moisture: 125 }
+    read: { Lot: lot_1, by: Clerk }
+    then:
+      Lot: { tons: "60,00", moisture: 12.5 }
+
+  - id: lot/heavy
+    section: lot
+    title: Тяжёлые партии — параметр и элементы проекции с запятой
+    given:
+      Lot:
+        - { id: lot_1, status: Open, tons: 60.00, moisture: 125 }
+        - { id: lot_2, status: Open, tons: 5.50 }
+        - { id: lot_3, status: Shipped, tons: 120.25, moisture: 80 }
+    query:
+      HeavyLots: { minTons: "50,00" }
+      by: Clerk
+    then:
+      items: [ { tons: "60,00", moisture: 12.5 }, { tons: 12025, moisture: 80 } ]
+
+  - id: lot/totals
+    section: lot
+    title: Сводка партий — общий и средний вес, среднее вагонов по статусу
+    why: Среднее — с точностью поля строки, половина округляется от нуля — 65,51 / 2 = 32,755 → 32,76; вагоны (3 + 2) / 2 = 2,5; взвешенное по вагонам от выражения (масштаб — как у строки) — (60,00 × 3 + 5,51 × 2) / 5 = 38,20.
+    given:
+      Lot:
+        - { id: lot_1, status: Open, tons: 60.00, wagons: 3 }
+        - { id: lot_2, status: Open, tons: 5.51, wagons: 2 }
+        - { id: lot_3, status: Shipped, tons: 120.25, wagons: 2 }
+    query:
+      LotTotals: {}
+      by: Clerk
+    then:
+      rows:
+        - { status: Open, lots: 2, tons: "65,51", avgTons: "32,76", avgWagons: "2,5", avgTonsW: "38,20" }
+        - { status: Shipped, lots: 1, tons: 12025, avgTons: "120,25", avgWagons: "2,0", avgTonsW: "120,25" }

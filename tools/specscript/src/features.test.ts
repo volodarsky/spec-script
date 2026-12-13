@@ -149,6 +149,33 @@ test('ir --json: в stdout только отчёт; ошибка модели н
   assert.equal(readFileSync(file, 'utf8'), before);
 });
 
+test('коды ошибок ввода: каждая команда отвечает cli.option, цели и повтор — своими кодами, не кодом сбоя', () => {
+  const dir = project(CLI_MODEL, CLI_SCEN);
+  const code = (...args: string[]) => {
+    const doc = jsonCLI(dir, ...args);
+    assert.equal(doc.ok, false, JSON.stringify(doc));
+    return doc.diagnostics.map((d: any) => `${d.code}/${d.source}`);
+  };
+  for (const command of ['ir', 'check', 'lint', 'fmt', 'analyze', 'contexts', 'parity'])
+    assert.deepEqual(code(command, '--bogus'), ['cli.option/cli'], command);
+  for (const args of [['diff'], ['explain'], ['impact'], ['explain', 'a', 'b'], ['fmt', '--check', '--write'], ['parity', '--cases', 'x'],
+    ['parity', '--replay', 'r.json', '--seed', '1'], ['parity', '--postgres']])
+    assert.deepEqual(code(...args), ['cli.option/cli'], args.join(' '));
+  assert.deepEqual(code('explain', 'Note.Nope'), ['explain.target/review']);
+  assert.deepEqual(code('impact', 'Note.nope'), ['impact.target/review']);
+  assert.deepEqual(code('parity', '--replay', 'missing.json'), ['parity.replay/parity']);
+  writeFileSync(join(dir, 'r.json'), '{"version":2}');
+  assert.deepEqual(code('parity', '--replay', 'r.json'), ['parity.replay/parity']);
+  // снимка ещё нет: ни одна команда выше его не записала
+  assert.ok(!existsSync(join(dir, 'out/model.ir.json')));
+  assert.deepEqual(code('parity'), ['parity.snapshot/parity']);
+  assert.ok(specscript(dir, 'ir').ok);
+  assert.deepEqual(code('parity', '--scenario', 'note/nope'), ['cli.option/cli']);
+  // проверки модели SpecScript приходят через TypeSpec одним кодом
+  writeFileSync(join(dir, 'tsp/main.tsp'), readFileSync(join(dir, 'tsp/main.tsp'), 'utf8').replace('"self.amount > 0", HasUsers)\n  Copy', '"self.nope > 0", HasUsers)\n  Copy'));
+  assert.ok(code('ir').includes('specscript/model/model'));
+});
+
 test('analyze: затенение отличается от отсутствия сценария, несовместимые проверки и тупик видны без YAML', () => {
   const dir = project(COMMON.replace('enum S { Active }', 'enum S { Open, Review, Large, Done, Lost }') + `
 @aggregate @initial(S.Open) @terminal(S.Done)

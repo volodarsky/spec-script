@@ -34,7 +34,7 @@ function analyze({ ir, targets }: CompiledModel) {
   const limited = [];
   let analyzed = 0, unconditional = 0;
   type Finding = Pick<Diagnostic, 'command' | 'branch' | 'state'> & { evidence: object };
-  function warn(type: string, code: string, message: string, info: Finding) {
+  function warn(type: string, code: 'forbidden' | 'guards' | 'no-branch' | 'shadowed' | 'branch' | 'unreachable' | 'dead-end' | 'closed-cycle', message: string, info: Finding) {
     const source = info.command && ir.commandSources?.[info.command];
     const location = source ? source.branches[info.branch ?? -1] ?? source.declaration
       : position(targets.aggregates.get(type)!);

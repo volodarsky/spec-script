@@ -1,0 +1,63 @@
+title: Метки — проверки параметров, @noRead, @httpImpl, @derived
+sections:
+  label: { title: Метки }
+
+scenarios:
+  - id: label/create
+    section: label
+    title: Название — без пробелов по краям и в нижнем регистре
+    when:
+      CreateLabel: { name: "  СРОЧНО ", color: red }
+      by: Clerk
+    then:
+      created:
+        Label: { id: label_1, name: срочно, color: red, display: срочно (red) }
+
+  - id: label/create-long
+    section: label
+    title: Название — не длиннее 20 символов
+    when:
+      CreateLabel: { name: очень-очень-длинная-метка, color: red }
+      by: Clerk
+    then: { error: LabelNameTooLong }
+
+  - id: label/create-color
+    section: label
+    title: Цвет — из списка
+    when:
+      CreateLabel: { name: срочно, color: blue }
+      by: Clerk
+    then: { error: LabelColorInvalid }
+
+  - id: label/recolor
+    section: label
+    title: Сменить цвет (маршрут HTTP — в impl/)
+    given:
+      Label: { status: Active }
+    when:
+      Recolor: { color: green }
+      by: Clerk
+    then:
+      Label: { color: green, display: срочно (green) }
+
+  - id: label/recolor-color
+    section: label
+    title: Цвет — из списка и при смене
+    given:
+      Label: { status: Active }
+    when:
+      Recolor: { color: blue }
+      by: Clerk
+    then: { error: LabelColorInvalid }
+
+  - id: label/by-name
+    section: label
+    title: Поиск по названию — без учёта регистра параметра
+    given:
+      Label:
+        - { id: label_1, status: Active, name: срочно }
+        - { id: label_2, status: Active, name: потом }
+    query:
+      LabelByName: { name: СРОЧНО }
+      by: Clerk
+    then: { ids: [label_1] }

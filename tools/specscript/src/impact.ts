@@ -5,6 +5,7 @@ import { relOrMany } from './cel-go.ts';
 import type { IR, Command, View } from './lib.ts';
 import type { Example, Examples } from './review-model.ts';
 import type { SourcePoint } from './command-ir.ts';
+import { InputError } from './diagnostics.ts';
 
 type Kind = 'command' | 'derived' | 'invariant' | 'check' | 'view' | 'read';
 type Edge = { target: string; kind: Kind; via: 'reads' | 'writes' | 'calls' };
@@ -119,7 +120,7 @@ export function relatedCommands(ir: IR, changed: string[], examples: Examples, b
 export function impact(ir: IR, field: string, examples: Examples) {
   const [type, key] = field.split('.'), a = ir.aggregates[type];
   if (!a || !(Object.hasOwn(a.fields ?? {}, key) || Object.hasOwn(a.derived ?? {}, key)))
-    throw new Error(`нет поля ${field}`);
+    throw new InputError({ code: 'impact.target', source: 'review', severity: 'error', message: `нет поля ${field}` });
   const edges = graph(ir);
   const queue = [{ name: field, path: [field] }];
   const seen = new Set([field]);

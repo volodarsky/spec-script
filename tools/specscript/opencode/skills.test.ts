@@ -44,3 +44,27 @@ test('frontmatter', () => {
     { name: 'x', description: 'Что-то: с двоеточием', body: '# Тело\n' });
   assert.throws(() => parseSkill('# без frontmatter'));
 });
+
+// Скиллы ведут агента по CLI: команда или флаг, которых нет, ломают работу молча.
+test('команды из скиллов есть в CLI, флаги описаны в README', () => {
+  const bin = readFileSync(join(ROOT, 'bin', 'specscript.ts'), 'utf8');
+  const commands = new Set([...bin.matchAll(/case '([a-z-]+)':/g)].map(m => m[1]));
+  const init = readFileSync(join(ROOT, 'src', 'init.ts'), 'utf8');
+  const scripts = Object.fromEntries([...init.matchAll(/(\w+): 'specscript (\w+)'/g)].map(m => [m[1], m[2]]));
+  const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
+  let checked = 0;
+  for (const s of loadSkills()) {
+    for (const [, span] of s.content.matchAll(/`([^`]+)`/g)) {
+      const call = /^(?:npx specscript (\w[\w-]*)|npm run (?:--silent )?(\w+))(.*)$/.exec(span);
+      const flags = (call ? call[3] : span).match(/(?<![\w-])--[a-z][\w-]*/g) ?? [];
+      if (call) {
+        const command = call[1] ?? scripts[call[2]];
+        assert.ok(command && commands.has(command), `${s.id}: нет команды CLI — ${span}`);
+        checked++;
+      }
+      for (const flag of flags.filter(f => f !== '--silent'))
+        assert.ok(readme.includes(flag), `${s.id}: флаг ${flag} не описан в README — ${span}`);
+    }
+  }
+  assert.ok(checked > 10, `проверено вызовов: ${checked}`);
+});

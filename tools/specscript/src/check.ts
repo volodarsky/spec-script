@@ -12,6 +12,7 @@ import { eventSource } from './events.ts';
 import { notifyRules, relsOf, relOrMany, hasNotify, ruleCall } from './cel-go.ts';
 import { commandDependencies, dependencies, summaryExpressions, visitAggregate, type Expressions } from './dependencies.ts';
 import { reportFor, type Report } from './diagnostics.ts';
+import { CODES } from './codes.ts';
 import { compileModel, position, type CompiledModel } from './compile-model.ts';
 import type { SourcePoint } from './command-ir.ts';
 import { scenarioNames } from './scenario-names.ts';
@@ -130,7 +131,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   };
   // значения наборов (Record<unknown>) по ключу — строкой, как в Go
   setJsonFields([...new Set(Object.values<any>(ir.aggregates).flatMap(a => Object.entries<any>(a.fields).filter(([, f]) => f.type === 'json').map(([n]) => n)))]);
-  const fail = (id: string, msg: string, code = 'scenario.check', location?: SourcePoint) => {
+  const fail = (id: string, msg: string, code: 'scenario.check' | 'scenario.view' | 'scenario.read' | 'scenario.section' | 'scenario.command' | 'scenario.evaluation' | 'model.sample' = 'scenario.check', location?: SourcePoint) => {
     msg += dictRenamed(msg);
     // «Агрегат.поле = …» или «Событие.поле = …»: вид id, который ждёт поле
     const m = /(\w+)\.(\w+) = /.exec(msg), a = m && (ir.aggregates as any)[m[1]];
@@ -139,7 +140,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     const message = showIds(IDS.get(id)?.legend, msg, t ? PREFIX[t] : undefined);
     if (results && !results.has(id)) results.set(id, { reason: message });
     report.add({ code, message: current ? message : `${id}: ${message}`, severity: 'error',
-      source: current ? 'scenario' : 'model', location, ...current });
+      source: CODES[code].source, location, ...current });
     const line = `  ✖ ${id}: ${message}`;
     failed.push(line);
     log(line);
@@ -1134,7 +1135,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   if (!targets) return;
 
   // ---------- 4. матрица и покрытие ----------
-  const gap = (kind: string, message: string, info: { command?: string; state?: string; branch?: number; location?: SourcePoint }) => {
+  const gap = (kind: 'undecided' | 'cell' | 'branch' | 'factory' | 'view' | 'read' | 'notification' | 'effect', message: string, info: { command?: string; state?: string; branch?: number; location?: SourcePoint }) => {
     summary.gaps++;
     const { command, branch } = info;
     const src = command && ir.commandSources?.[command];

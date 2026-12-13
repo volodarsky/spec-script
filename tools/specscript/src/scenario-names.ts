@@ -9,7 +9,7 @@ export const testName = (id: string) => 'TestScenario_' + id.replace(/[^A-Za-z0-
 export function scenarioNames() {
   const seen = new Map<string, { id: string; location: SourcePoint }>();
   return (id: string, location: SourcePoint) => {
-    for (const [kind, value] of [['duplicate', id], ['anchor', scAnchor(id)], ['test-name', testName(id)]]) {
+    for (const [kind, value] of [['duplicate', id], ['anchor', scAnchor(id)], ['test-name', testName(id)]] as const) {
       const key = `${kind}:${value}`;
       const first = seen.get(key);
       if (first) {

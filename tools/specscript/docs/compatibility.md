@@ -29,7 +29,7 @@
 }
 ```
 
-Читатель сначала проверяет `version: 1` и `command`. Неизвестные дополнительные поля можно игнорировать. `summary.errors` и `summary.warnings` — числа диагностик соответствующего уровня. У каждой диагностики есть строковые `source`, `code`, `severity` (`error` или `warning`) и `message`. Для автоматизации используйте источник, код и уровень: текст и порядок сообщений могут меняться. Коды SpecScript сохраняют смысл. Коды самого TypeSpec передаются от компилятора. Незнакомую ошибку обрабатывайте как ошибку.
+Читатель сначала проверяет `version: 1` и `command`. Неизвестные дополнительные поля можно игнорировать. `summary.errors` и `summary.warnings` — числа диагностик соответствующего уровня. У каждой диагностики есть строковые `source`, `code`, `severity` (`error` или `warning`) и `message`. Для автоматизации используйте источник, код и уровень: текст и порядок сообщений могут меняться. Коды SpecScript перечислены [ниже](#коды-диагностик) и сохраняют смысл. Коды самого TypeSpec передаются от компилятора. Незнакомую ошибку обрабатывайте как ошибку.
 
 Если известны, передаются `location.file`, `location.line` и `location.column` (с единицы), `scenario`, `field`, `command`, `state`, `branch` (с нуля). Предупреждение само по себе не меняет код выхода. У `check --strict` при пробелах покрытия появляется **дополнительная** ошибка `coverage.strict`; `strict` отражает выбранный режим.
 
@@ -47,6 +47,75 @@
 | `parity` | `result`: `seed`, `model`, `scenarios`, `sequences`, `steps`, `backends`, `failures`, `skipped`. `model` — непрозрачный идентификатор для повтора. |
 
 При ошибке до завершения анализа `result` может отсутствовать. При `contexts.denied` сохраняется карта с запрещёнными действиями, при `parity.mismatch` — найденные расхождения. Проверяйте `skipped` и `limited`: успешный запуск не означает, что сравнивались все сценарии или разобраны все условия.
+
+## Коды диагностик
+
+Код SpecScript сохраняет смысл, источник и уровень на всей линии 1.x. Новые коды добавляются в эту таблицу. Ошибки компилятора TypeSpec приходят с источником `model` и кодом компилятора как есть: например, `invalid-ref`. Ошибки проверок модели SpecScript — `specscript/model`. Их полного списка нет: незнакомый код обрабатывайте по `severity`.
+
+Коды `*.execution`, `*.analysis`, `model.compile` и `format.failed` означают сбой самого инструмента. Ошибочные входные данные получают отдельные коды из таблицы.
+
+| Код | Источник | Уровень | Когда |
+|---|---|---|---|
+| `cli.option` | cli | ошибка | Неизвестная опция, лишний или недостающий аргумент, несовместимые флаги. |
+| `profile.invalid` | profile | ошибка | `profile.yaml` не прочитан или не прошёл проверку. |
+| `contexts.invalid` | profile | ошибка | Неверный раздел `contexts` в `profile.yaml`. |
+| `model.compile` | model | ошибка | Сбой сборки модели вне проверок TypeSpec и SpecScript. |
+| `model.sample-id` | model | ошибка | Значение в образце модели неверно: id не того вида, момент или сумма с `@scale`. |
+| `model.sample` | model | ошибка | Образец статуса нарушает инвариант. |
+| `model.remark` | model | предупреждение | Замечание о модели: справочники, ключи наборов значений. |
+| `contexts.denied` | model | ошибка | Зависимость между бизнес-контекстами не разрешена картой `contexts`. |
+| `scenario.directory` | scenario | ошибка | Не прочитан каталог `spec`. |
+| `scenario.load` | scenario | ошибка | Не прочитан файл сценариев. |
+| `scenario.yaml` | scenario | ошибка | Синтаксическая ошибка YAML. |
+| `scenario.structure` | scenario | ошибка | Неизвестный ключ, неверная форма или противоречивые ожидания. |
+| `scenario.integer` | scenario | ошибка | Целое вне точного диапазона сценария. |
+| `scenario.fixture` | scenario | ошибка | Ошибка в `fixtures` или `given.use`. |
+| `scenario.example` | scenario | ошибка | Ошибка в таблице `examples`. |
+| `scenario.duplicate` | scenario | ошибка | Id сценария повторяется. |
+| `scenario.anchor` | scenario | ошибка | Якорь в читаемом виде совпадает с другим сценарием. |
+| `scenario.test-name` | scenario | ошибка | Имя Go-теста совпадает с другим сценарием. |
+| `scenario.section` | scenario | ошибка | Нет раздела, указанного в `section`. |
+| `scenario.command` | scenario | ошибка | Нет команды из `when`. |
+| `scenario.view` | scenario | ошибка | Нет представления из `query`. |
+| `scenario.read` | scenario | ошибка | Нет агрегата из `read`. |
+| `scenario.evaluation` | scenario | ошибка | Ошибка вычисления выражения при исполнении сценария. |
+| `scenario.check` | scenario | ошибка | Результат сценария не совпал с `then` или нарушил правило модели. |
+| `check.execution` | scenario | ошибка | Сбой проверки сценариев. |
+| `coverage.undecided` | coverage | предупреждение | Ячейка «состояние × команда» не решена. |
+| `coverage.cell` | coverage | предупреждение | Решённая ячейка без сценария. |
+| `coverage.branch` | coverage | предупреждение | Ветка команды без сценария. |
+| `coverage.factory` | coverage | предупреждение | Создание без сценария. |
+| `coverage.view` | coverage | предупреждение | Представление или его отказ без сценария. |
+| `coverage.read` | coverage | предупреждение | Чтение агрегата или его отказ без сценария. |
+| `coverage.notification` | coverage | предупреждение | Уведомление или его снятие без сценария. |
+| `coverage.effect` | coverage | предупреждение | Эффект агента (`impl/`) не проверен сценариями: вопрос человеку. |
+| `coverage.strict` | coverage | ошибка | `--strict`: остались вопросы или пробелы покрытия. |
+| `lint.label` | lint | предупреждение | Нет подписи `@label`. |
+| `lint.repeated-condition` | lint | предупреждение | Условие повторяется в нескольких местах. |
+| `format.input` | format | ошибка | Файл нельзя форматировать: вне модели проекта или данные изменились бы. |
+| `format.model` | format | ошибка | После форматирования изменился IR модели. |
+| `format.required` | format | ошибка | `--check`: файл требует форматирования. |
+| `format.failed` | format | ошибка | Сбой форматирования. |
+| `diff.base` | review | ошибка | Нет ревизии, снимка модели или снимок не читается. |
+| `explain.target` | review | ошибка | Нет команды `Агрегат.Команда`. |
+| `impact.target` | review | ошибка | Нет поля `Агрегат.поле`. |
+| `diff.analysis` | review | ошибка | Сбой `diff`. |
+| `explain.analysis` | review | ошибка | Сбой `explain`. |
+| `impact.analysis` | review | ошибка | Сбой `impact`. |
+| `contexts.analysis` | review | ошибка | Сбой `contexts`. |
+| `parity.mismatch` | parity | ошибка | Симулятор и Go разошлись. |
+| `parity.replay` | parity | ошибка | Файл повтора не читается или не подходит к модели и стенду. |
+| `parity.snapshot` | parity | ошибка | `out/model.ir.json` не соответствует модели: нужна генерация. |
+| `parity.execution` | parity | ошибка | Сбой сравнения. |
+| `analysis.forbidden` | analysis | предупреждение | Состояние одновременно в `@from` и `@forbidden`. |
+| `analysis.guards` | analysis | предупреждение | Проверки команды несовместимы. |
+| `analysis.no-branch` | analysis | предупреждение | Ни одна ветка не подходит при допустимых входах. |
+| `analysis.shadowed` | analysis | предупреждение | Ветка всегда перекрыта предыдущими. |
+| `analysis.branch` | analysis | предупреждение | Ветка невозможна с учётом проверок. |
+| `analysis.unreachable` | analysis | предупреждение | Состояние недостижимо из состояний создания. |
+| `analysis.dead-end` | analysis | предупреждение | Из неконечного состояния нет перехода. |
+| `analysis.closed-cycle` | analysis | предупреждение | Из группы состояний нет выхода в конечное. |
+| `analysis.execution` | analysis | ошибка | Сбой анализа. |
 
 ## Снимки и числа
 

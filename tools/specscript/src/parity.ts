@@ -8,7 +8,8 @@ import { join } from 'node:path';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { loadScenarioSet, traceCommand, type Trace } from './check.ts';
 import { compileModel } from './compile-model.ts';
-import { reportFor } from './diagnostics.ts';
+import { InputError, reportFor } from './diagnostics.ts';
+import { CODES } from './codes.ts';
 import { agentParams, DEFAULT_AT, loadIR, ownerOf, parseIR, resolveScenarioIds, type Dict, type IR } from './lib.ts';
 import { loadProfile } from './rel.ts';
 import { planDiff } from './plan-diff.ts';
@@ -18,10 +19,13 @@ import type { Fixture, Run } from './parity-go.ts';
 
 const argv = process.argv.slice(3);
 const report = reportFor('parity', argv.includes('--json'));
-const integer = (s: string, max: number) => {
-  if (!/^\d+$/.test(s) || Number(s) > max) throw new Error(`нужно целое от 0 до ${max}: ${s}`);
-  return Number(s);
-};
+// Ошибки ввода — со своими кодами; parity.execution остаётся за сбоем самой сверки.
+type InputCode = 'cli.option' | 'parity.replay' | 'parity.snapshot' | 'scenario.check' | 'scenario.command';
+function invalid(code: InputCode, message: string, scenario?: string): never {
+  throw new InputError({ code, source: CODES[code].source, severity: 'error', message, ...(scenario && { scenario }) });
+}
+const integer = (s: string, max: number, code: InputCode = 'cli.option') =>
+  /^\d+$/.test(s) && Number(s) <= max ? Number(s) : invalid(code, `нужно целое от 0 до ${max}: ${s}`);
 
 // Симулятор хранит объекты модели, Go возвращает структуры с Version,
 // вычисляемыми методами и nil вместо пустого обязательного списка.
@@ -62,33 +66,41 @@ const asRun = ({ fixture, trace }: Trial): Run => ({ fixture,
   steps: trace.steps.map((s, i) => ({ args: trace.args[i], withdraw: s.withdrawn })) });
 
 async function parity(dir: string) {
-  const { values: opt } = parseArgs({ args: argv, options: {
-    json: { type: 'boolean' }, postgres: { type: 'boolean' }, scenario: { type: 'string' },
-    cases: { type: 'string' }, seed: { type: 'string' }, save: { type: 'string' }, replay: { type: 'string' },
-  } });
-  if (opt.replay && (opt.scenario || opt.cases || opt.seed)) throw new Error('--replay задаёт сценарий, входы и seed');
-  const replay = opt.replay ? JSON.parse(readFileSync(opt.replay, 'utf8')) : undefined;
+  let opt;
+  try {
+    ({ values: opt } = parseArgs({ args: argv, options: {
+      json: { type: 'boolean' }, postgres: { type: 'boolean' }, scenario: { type: 'string' },
+      cases: { type: 'string' }, seed: { type: 'string' }, save: { type: 'string' }, replay: { type: 'string' },
+    } }));
+  } catch (e) { return invalid('cli.option', (e as Error).message); }
+  if (opt.replay && (opt.scenario || opt.cases || opt.seed)) invalid('cli.option', '--replay задаёт сценарий, входы и seed');
+  let replay;
+  try { replay = opt.replay ? JSON.parse(readFileSync(opt.replay, 'utf8')) : undefined; }
+  catch (e) { return invalid('parity.replay', `файл повтора ${opt.replay}: ${(e as Error).message}`); }
   if (opt.replay && (replay?.version !== 1 || typeof replay.scenario !== 'string' || !Array.isArray(replay.args) ||
       !replay.args.length || replay.args.length > 3 || !['memory', 'postgres'].includes(replay.backend)))
-    throw new Error('неверный файл повтора parity');
-  const seed = integer(String(replay?.seed ?? opt.seed ?? '1'), 0xffffffff), limit = integer(opt.cases ?? '0', 100);
+    invalid('parity.replay', 'неверный файл повтора parity');
+  const seed = replay ? integer(String(replay.seed), 0xffffffff, 'parity.replay') : integer(opt.seed ?? '1', 0xffffffff);
+  const limit = integer(opt.cases ?? '0', 100);
   const scenario = replay?.scenario ?? opt.scenario;
   const pg = opt.postgres;
-  if (replay?.backend === 'postgres' && !pg) throw new Error('для этого повтора добавьте --postgres');
+  if (replay?.backend === 'postgres' && !pg) invalid('parity.replay', 'для этого повтора добавьте --postgres');
   const model = await compileModel(report);
   if (!model) return;
-  if (pg && loadProfile().storage?.kind !== 'postgres') throw new Error('--postgres требует storage.kind: postgres');
-  const ir = loadIR(process.argv[2]);
+  if (pg && loadProfile().storage?.kind !== 'postgres') invalid('cli.option', '--postgres требует storage.kind: postgres');
+  let ir: IR;
+  try { ir = loadIR(process.argv[2]); }
+  catch (e) { return invalid('parity.snapshot', `${(e as Error).message}; выполните specscript gen`); }
   if (planDiff(ir, parseIR(JSON.stringify(model.ir), 'текущая модель')).some(x => x.category !== 'description'))
-    throw new Error('снимок IR устарел, выполните specscript gen');
+    invalid('parity.snapshot', 'снимок IR устарел, выполните specscript gen');
   const { commandSources, ...plan } = ir;
   const hash = createHash('sha256').update(JSON.stringify(plan)).digest('hex');
-  if (replay && replay.model !== hash) throw new Error('для повтора нужен снимок исходной модели');
+  if (replay && replay.model !== hash) invalid('parity.replay', 'для повтора нужен снимок исходной модели');
   // Раскрытая строка YAML сохраняется вместе с примером: после перестановки,
   // изменения или удаления таблицы вход по-прежнему воспроизводим.
   const replayPath = join(dir, 'replay.scenarios.yaml');
   if (replay) {
-    if (!replay.raw?.when || replay.raw.id !== scenario) throw new Error('нет исходного сценария в файле повтора');
+    if (!replay.raw?.when || replay.raw.id !== scenario) invalid('parity.replay', 'нет исходного сценария в файле повтора');
     writeFileSync(replayPath, JSON.stringify({ title: 'Повтор', sections: { replay: { title: 'Повтор' } },
       scenarios: [{ ...replay.raw, section: 'replay' }] }));
   }
@@ -104,9 +116,9 @@ async function parity(dir: string) {
     for (const [i, sc] of file.scenarios.entries()) {
       if (!sc.when || (scenario !== undefined && sc.id !== scenario)) continue;
       const problem = ids.get(sc.id)?.errors[0];
-      if (problem) throw new Error(`${sc.id}: ${problem}`);
+      if (problem) invalid('scenario.check', `${sc.id}: ${problem}`, sc.id);
       const type = ownerOf(ir, sc.when.command);
-      if (!type) throw new Error(`${sc.id}: нет команды ${sc.when.command}`);
+      if (!type) invalid('scenario.command', `${sc.id}: нет команды ${sc.when.command}`, sc.id);
       const cmd = ir.aggregates[type].commands[sc.when.command];
       const hook = opaque.get(`${type}.${sc.when.command}`);
       if (hook) {
@@ -115,13 +127,13 @@ async function parity(dir: string) {
       }
       const fixture = fixtures.push({ sc, raw: file.rawScenarios?.[i] }) - 1;
       if (replay) {
-        if (!isDeepStrictEqual(replay.input, input(fixtures[fixture]))) throw new Error(`${sc.id}: исходные данные изменились`);
+        if (!isDeepStrictEqual(replay.input, input(fixtures[fixture]))) invalid('parity.replay', `${sc.id}: исходные данные изменились`, sc.id);
         for (const args of replay.args) {
           if (!args || typeof args !== 'object' || Array.isArray(args) ||
               !isDeepStrictEqual(Object.keys(args).sort(), Object.keys(sc.when.args).sort()) ||
               Object.keys(args).some(k => !isDeepStrictEqual(args[k], sc.when.args[k]) &&
                 (cmd.params[k]?.type !== 'int' || !Number.isSafeInteger(args[k]))))
-            throw new Error(`${sc.id}: неверные параметры повтора`);
+            invalid('parity.replay', `${sc.id}: неверные параметры повтора`, sc.id);
         }
       }
       const trace = traceCommand(ir, sc, replay?.args ?? [sc.when.args]);
@@ -133,6 +145,7 @@ async function parity(dir: string) {
       }
     }
   }
+  if (!fixtures.length && scenario !== undefined && !skipped.length) invalid('cli.option', `нет сценария команды ${scenario}`);
   if (!fixtures.length) throw new Error(skipped[0]?.reason ?? `нет сценариев команд${scenario ? ': ' + scenario : ''}`);
   const { compileProbe } = await import('./parity-go.ts');
   const run = compileProbe(dir, fixtures);

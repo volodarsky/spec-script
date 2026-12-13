@@ -6,6 +6,7 @@ import { loadProfile, projectOf } from './rel.ts';
 import { checkContexts } from './contexts.ts';
 import { resolveSampleIds, type IR } from './lib.ts';
 import type { Report } from './diagnostics.ts';
+import { compilerCode } from './codes.ts';
 
 export type CompiledModel = NonNullable<Awaited<ReturnType<typeof compileModel>>>;
 
@@ -24,7 +25,7 @@ function compilerMessage(d: Diagnostic, report: Report) {
     try { text = formatDiagnostic(d, { pretty: true }); }
     catch { text = `${location ? `${location.file}:${location.line}:${location.column} - ` : ''}${d.severity} ${d.code}: ${d.message}`; }
   }
-  report.add({ code: d.code, source: 'model', severity: d.severity, message: d.message, location }, text);
+  report.add({ code: compilerCode(d.code), source: 'model', severity: d.severity, message: d.message, location }, text);
 }
 
 // ir, check и lint используют одну компиляцию. Неудачная сборка не даёт перейти

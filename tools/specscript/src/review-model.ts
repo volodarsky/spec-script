@@ -4,6 +4,7 @@ import type { Branch, SourcePoint } from './command-ir.ts';
 import type { LoadedScenarios } from './check.ts';
 import { scAnchor } from './scenario-names.ts';
 import { celText } from './cel-text.ts';
+import { InputError } from './diagnostics.ts';
 
 export type Example = { id: string; title: string; location: SourcePoint; link: string };
 export type Examples = Map<string, Example[]>;
@@ -48,7 +49,8 @@ function splitEffects(branches: Branch[]) {
 export function explain(ir: IR, key: string, examples: Examples) {
   const [type, name] = key.split('.');
   const a = ir.aggregates[type], c = a?.commands?.[name];
-  if (!c || !Object.hasOwn(a.commands, name)) throw new Error(`нет команды ${key}`);
+  if (!c || !Object.hasOwn(a.commands, name))
+    throw new InputError({ code: 'explain.target', source: 'review', severity: 'error', message: `нет команды ${key}`, command: key });
   const states = a.fields[a.stateField].values ?? [];
   const decisions = c.factory ? [] : states.map(state => ({ state, ...decide(a, state, name) }));
   return {

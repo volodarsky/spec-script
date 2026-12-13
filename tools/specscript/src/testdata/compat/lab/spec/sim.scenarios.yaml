@@ -1,0 +1,117 @@
+title: Сверка симулятора и Go — вызовы и параметры
+sections:
+  sim: { title: "Параметры, которые читает модель, и вызовы фабрики" }
+
+scenarios:
+  - id: sim/param-read
+    section: sim
+    title: Параметр wagons, который читает эффект, не перезаписывает поле wagons
+    given:
+      Pool: { id: pool_1, status: Open, free: 10, wagons: 0 }
+    when:
+      Load: { wagons: 3 }
+      by: Clerk
+    then:
+      Pool: { free: 13, wagons: 0 }
+
+  - id: sim/factory-two-invokes
+    section: sim
+    title: Фабрика вызывает две команды — args второй по состоянию до команды
+    why: Первый вызов уже уменьшил свободное «a» (10 → 4); второй всё равно берёт 6 — меньшее из свободных до сделки.
+    given:
+      Pool:
+        - { id: pool_1, status: Open, free: 10, kind: Complaint }
+        - { id: pool_2, status: Open, free: 6 }
+    when:
+      CreateDeal: { aId: pool_1, bId: pool_2, tag: срочно }
+      by: Clerk
+    then:
+      created:
+        Deal: { id: deal_1, aId: pool_1, bId: pool_2, qty: 6, level: 2 }
+      Pool:
+        - { id: pool_1, free: 4, note: срочно, lastDealId: deal_1 }
+        - { id: pool_2, free: 0 }
+
+  - id: sim/factory-invoke-refused
+    section: sim
+    title: Вызванная отказала — сделки нет, склады не тронуты
+    why: Свободного в «b» нет — оба вызова получают 0, первый же отказывает; вся команда откатывается.
+    given:
+      Pool:
+        - { id: pool_1, status: Open, free: 5 }
+        - { id: pool_2, status: Open, free: 0 }
+    when:
+      CreateDeal: { aId: pool_1, bId: pool_2, tag: срочно }
+      by: Clerk
+    then: { error: NothingFree }
+
+  - id: sim/invoke-optional-param
+    section: sim
+    title: Обычная команда передаёт id сделки в необязательный параметр вызванной
+    given:
+      Deal: { id: deal_1, status: Open, aId: pool_1, bId: pool_2 }
+      Pool:
+        - { id: pool_1, status: Open }
+        - { id: pool_2, status: Open }
+    when:
+      Touch: {}
+      by: Clerk
+    then:
+      Pool:
+        - { id: pool_2, lastDealId: deal_1 }
+
+  - id: sim/factory-same-pool
+    section: sim
+    title: Один склад в обеих ролях — второй вызов видит изменения первого и отказывает
+    why: В транзакции одна запись — один объект (0.15); оба вызова берут 5 (по состоянию до сделки), после первого свободного 0.
+    given:
+      Pool: { id: pool_1, status: Open, free: 5 }
+    when:
+      CreateDeal: { aId: pool_1, bId: pool_1, tag: срочно }
+      by: Clerk
+    then: { error: NotEnough }
+
+  - id: sim/deal-stats
+    section: sim
+    title: Сводка по правилу и цепочке связей — уровень вида склада, остаток после сделки
+    given:
+      Pool:
+        - { id: pool_1, status: Open, free: 10, kind: Complaint }
+        - { id: pool_2, status: Open, free: 4, kind: Request }
+        - { id: pool_3, status: Open, free: 3, kind: Complaint }
+      Deal:
+        - { id: deal_1, status: Open, aId: pool_1, bId: pool_2, qty: 2 }
+        - { id: deal_2, status: Open, aId: pool_3, bId: pool_2, qty: 1 }
+        - { id: deal_3, status: Open, aId: pool_2, bId: pool_1, qty: 3 }
+        - { id: deal_4, status: Open, aId: pool_1, bId: pool_3, qty: 5 }
+        - { id: deal_5, status: Open, aId: pool_1, bId: pool_3, qty: 0 }
+    query:
+      DealStatsByLevel: { minQty: 1 }
+      by: Clerk
+    then:
+      rows:
+        - { lvl: 1, band: low, deals: 1, qty: 3, spareTotal: 3, low: 1, avgSpare: 1 }
+        - { lvl: 2, band: high, deals: 2, qty: 7, spareTotal: 41, low: 0, avgSpare: 6 }
+        - { lvl: 2, band: low, deals: 1, qty: 1, spareTotal: 2, low: 1, avgSpare: 2 }
+
+  - id: sim/deal-year
+    section: sim
+    title: Сводка за период — по кварталам
+    given:
+      Pool:
+        - { id: pool_1, status: Open, free: 10, kind: Complaint }
+      Deal:
+        - { id: deal_1, status: Open, aId: pool_1, bId: pool_1, qty: 2, day: 2026-02-01 }
+        - { id: deal_2, status: Open, aId: pool_1, bId: pool_1, qty: 9, day: 2026-05-01 }
+        - { id: deal_3, status: Open, aId: pool_1, bId: pool_1, qty: 1, day: 2025-12-31 }
+      DealExtra:
+        - { id: deal_extra_1, status: Active, dealId: deal_1, amount: 300 }
+        - { id: deal_extra_2, status: Active, dealId: deal_1, amount: 200 }
+        - { id: deal_extra_3, status: Active, dealId: deal_3, amount: 999 }
+    query:
+      DealYear: { from: 2026-01-01, to: 2026-12-31 }
+      by: System
+    then:
+      rows:
+        - { lvl: 2, band: high, q: 2026-Q1, deals: 1, qty: 2, spareTotal: 16, low: 0, avgSpare: 8, extras: 500 }
+        - { lvl: 2, band: low, q: 2026-Q2, deals: 1, qty: 9, spareTotal: 9, low: 1, avgSpare: 1, extras: 0 }

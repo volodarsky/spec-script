@@ -1,0 +1,49 @@
+project:
+  name: lab
+  module: specdev/lab
+  model: tsp/main.tsp
+  timezone: Europe/Moscow
+
+storage:
+  kind: postgres
+  schema: lab
+  keys: bigint
+  audit: true
+  versionColumn: row_version
+  comments: true
+  onDelete: restrict
+  refsForeignKeys: true
+  serverLogic: none           # L-63: тонкая база — без функций и триггеров генератора
+  testRole: lab_app            # учётная запись тестового стенда: права вместо триггеров (на стендах — pg/zz_grants.sql)
+  naming:
+    tables: singular
+    foreignKey: "{table}_{column}_fkey"
+    unique: "uidx_{table}_{columns}"
+    uniqueIndex: "unique_partial_index_of_the_table_{table}_on_{columns}"
+    index: "idx_{table}_{columns}"
+  tables:
+    Review: { hostedIn: { table: kno_case, by: caseId, prefix: review_ } }   # L-66: гость — колонками в строке заявки
+    WorkCalendar: { arrays: [holidays, workdays, shortHours] }   # L-65: даты и целые — колонками-массивами
+    Board:
+      members:
+        table: board_member
+        column: staff_id
+        roles: { table: board_role }
+        fields: { expertIds: Expert, headIds: Head }
+    Case:
+      table: kno_case
+      arrays: [tags, outChannels]   # L-48: списки — колонками text[]
+      # L-53: поля модели ключами в наборе extra (рядом с настраиваемыми)
+      extra: { column: extra, fields: [closedAt, deadlineAt, closedMinutes, caseTypeCode, outChannel] }
+      indexes: [[deadlineAt]]       # индекс выражением (extra->>'deadline_at')
+    Task: { columns: { versionNo: version }, extra: { column: attrs, fields: { versionNo: version, note: note } } }   # L-53: служебная колонка jsonb
+
+events:
+  delivery: outbox
+  source: lab
+
+api:
+  kind: http
+  allowed: true
+journal: true
+render: { html: true }   # читаемый вид ещё и в HTML (out/html/)

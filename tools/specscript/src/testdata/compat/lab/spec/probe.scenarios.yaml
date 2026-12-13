@@ -1,0 +1,386 @@
+title: Сверка условий — симулятор, Go в памяти, Postgres
+sections:
+  probe: { title: "Условия представлений на пустых значениях, отрицаниях, ключах и связях" }
+
+fixtures:
+  probes:
+    Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
+    Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
+    Probe:
+      - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
+      - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
+      - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
+      - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+
+scenarios:
+
+  - id: probe/p01
+    section: probe
+    title: P01NoteNot s = x
+    given:
+      use: probes
+    query:
+      P01NoteNot: { s: x }
+      by: Clerk
+    then: { ids: [probe_3] }
+
+  - id: probe/p02
+    section: probe
+    title: P02NotNoteEq s = x
+    given:
+      use: probes
+    query:
+      P02NotNoteEq: { s: x }
+      by: Clerk
+    then: { ids: [probe_2, probe_3] }
+
+  - id: probe/p03
+    section: probe
+    title: P03NoMOrLe k = 4
+    given:
+      use: probes
+    query:
+      P03NoMOrLe: { k: 4 }
+      by: Clerk
+    then: { ids: [probe_2, probe_3] }
+
+  - id: probe/p04
+    section: probe
+    title: P04KindIn kinds = [Complaint]
+    given:
+      use: probes
+    query:
+      P04KindIn: { kinds: [Complaint] }
+      by: Clerk
+    then: { ids: [probe_2, probe_4] }
+
+  - id: probe/p05
+    section: probe
+    title: P05KindNotIn 
+    given:
+      use: probes
+    query:
+      P05KindNotIn: {}
+      by: Clerk
+    then: { ids: [probe_2, probe_4] }
+
+  - id: probe/p06
+    section: probe
+    title: P06Search s = АЛЬФА
+    given:
+      use: probes
+    query:
+      P06Search: { s: АЛЬФА }
+      by: Clerk
+    then: { ids: [probe_1, probe_3] }
+
+  - id: probe/p07
+    section: probe
+    title: P07ExtraHas s = tag
+    given:
+      use: probes
+    query:
+      P07ExtraHas: { s: tag }
+      by: Clerk
+    then: { ids: [probe_1, probe_3] }
+
+  - id: probe/p08
+    section: probe
+    title: P08ExtraNot 
+    given:
+      use: probes
+    query:
+      P08ExtraNot: {}
+      by: Clerk
+    then: { ids: [probe_2, probe_3] }
+
+  - id: probe/p09a
+    section: probe
+    title: P09OwnerNot s = exp-1
+    given:
+      use: probes
+    query:
+      P09OwnerNot: { s: exp-1 }
+      by: Clerk
+    then: { ids: [probe_2, probe_3] }
+
+  - id: probe/p09b
+    section: probe
+    title: P09OwnerNot s = nobody
+    given:
+      use: probes
+    query:
+      P09OwnerNot: { s: nobody }
+      by: Clerk
+    then: { ids: [probe_1, probe_2, probe_3, probe_4] }
+
+  - id: probe/p10
+    section: probe
+    title: P10NotOpenCase 
+    given:
+      use: probes
+    query:
+      P10NotOpenCase: {}
+      by: Clerk
+    then: { ids: [probe_2, probe_3, probe_4] }
+
+  - id: probe/p11a
+    section: probe
+    title: P11OptParam k = 2
+    given:
+      use: probes
+    query:
+      P11OptParam: { k: 2 }
+      by: Clerk
+    then: { ids: [probe_2, probe_3, probe_4] }
+
+  - id: probe/p11b
+    section: probe
+    title: P11OptParam s = бета, k = 1
+    given:
+      use: probes
+    query:
+      P11OptParam: { s: бета, k: 1 }
+      by: Clerk
+    then: { ids: [probe_2] }
+
+  - id: probe/p12
+    section: probe
+    title: P12DayFlag d = 2026-11-01, b = true
+    given:
+      use: probes
+    query:
+      P12DayFlag: { d: 2026-11-01, b: true }
+      by: Clerk
+    then: { ids: [probe_2] }
+
+  - id: probe/p13
+    section: probe
+    title: P13Past 
+    given:
+      use: probes
+    query:
+      P13Past: {}
+      by: Clerk
+      at: 2026-12-15T00:00:00Z
+    then: { ids: [probe_1] }
+
+  - id: probe/p14
+    section: probe
+    title: P14NotPrefix s = альфа
+    given:
+      use: probes
+    query:
+      P14NotPrefix: { s: альфа }
+      by: Clerk
+    then: { ids: [probe_1, probe_2, probe_4] }
+
+  - id: probe/p15
+    section: probe
+    title: P15OptFlag b = false
+    given:
+      use: probes
+    query:
+      P15OptFlag: { b: false }
+      by: Clerk
+    then: { ids: [probe_2, probe_4] }
+
+  - id: probe/p15-none
+    section: probe
+    title: P15OptFlag без b — все
+    given:
+      use: probes
+    query:
+      P15OptFlag: {}
+      by: Clerk
+    then: { ids: [probe_1, probe_2, probe_3, probe_4] }
+
+  - id: probe/p16
+    section: probe
+    title: P16FlaggedChild — @hasMany по необязательной ссылке (пробы без parentId ничьи)
+    given:
+      Probe:
+        - { status: Active, id: probe_1, code: a, n: 1, day: 2026-11-01, flag: false, kind: Request, extra: {} }
+        - { status: Active, id: probe_2, code: b, n: 2, day: 2026-11-01, flag: false, kind: Request, extra: {}, parentId: probe_1 }
+        - { status: Active, id: probe_3, code: c, n: 3, day: 2026-11-01, flag: true, kind: Request, extra: {}, parentId: probe_1 }
+        - { status: Active, id: probe_4, code: d, n: 4, day: 2026-11-01, flag: true, kind: Request, extra: {} }
+        - { status: Active, id: probe_5, code: e, n: 5, day: 2026-11-01, flag: false, kind: Request, extra: {}, parentId: probe_2 }
+    query:
+      P16FlaggedChild: {}
+      by: Clerk
+    then: { ids: [probe_1] }
+
+  - id: probe/p17
+    section: probe
+    title: P17NotMine — участник есть в staff
+    given:
+      use: probes
+    query:
+      P17NotMine: {}
+      by: Clerk
+      as: exp-1
+    then: { ids: [probe_2, probe_3] }
+
+  - id: probe/p17-nostaff
+    section: probe
+    title: P17NotMine — у участника нет строки staff (L-68)
+    given:
+      use: probes
+    query:
+      P17NotMine: {}
+      by: Clerk
+      as: exp-9
+    then: { ids: [probe_1, probe_2, probe_3, probe_4] }
+
+  - id: probe/p18
+    section: probe
+    title: P18Mine — участник есть в staff
+    given:
+      use: probes
+    query:
+      P18Mine: {}
+      by: Clerk
+      as: exp-1
+    then: { ids: [probe_1, probe_4] }
+
+  - id: probe/p18-nostaff
+    section: probe
+    title: P18Mine — у участника нет строки staff (L-68)
+    given:
+      use: probes
+    query:
+      P18Mine: {}
+      by: Clerk
+      as: exp-9
+    then: { ids: [] }
+
+  - id: probe/p19
+    section: probe
+    title: P19Suffix s = -2
+    given:
+      use: probes
+    query:
+      P19Suffix: { s: "-2" }
+      by: Clerk
+      at: 2026-11-30T12:00:00Z
+    then: { ids: [probe_3] }
+
+  - id: probe/p20
+    section: probe
+    title: P20LowerStart
+    given:
+      use: probes
+    query:
+      P20LowerStart: {}
+      by: Clerk
+      at: 2026-11-30T12:00:00Z
+    then: { ids: [probe_2, probe_3] }
+
+  - id: probe/p21
+    section: probe
+    title: P21Ascii s = gamma
+    given:
+      use: probes
+    query:
+      P21Ascii: { s: gamma }
+      by: Clerk
+      at: 2026-11-30T12:00:00Z
+    then: { ids: [probe_4] }
+
+  - id: probe/p22
+    section: probe
+    title: P22WorkDays k = 20 на 2026-11-30
+    given:
+      use: probes
+      WorkCalendar: { id: "2026", status: Active, holidays: [2026-11-04], workdays: [] }
+    query:
+      P22WorkDays: { k: 20 }
+      by: Clerk
+      at: 2026-11-30T12:00:00Z
+    then: { ids: [probe_1, probe_4] }
+
+  - id: probe/p23
+    section: probe
+    title: P23AllChildrenFlagged — у всех детей флаг (бездетные не в счёт)
+    given:
+      Probe:
+        - { status: Active, id: probe_1, code: a, n: 1, day: 2026-11-01, flag: false, kind: Request, extra: {} }
+        - { status: Active, id: probe_2, code: b, n: 2, day: 2026-11-01, flag: true, kind: Request, extra: {}, parentId: probe_1 }
+        - { status: Active, id: probe_3, code: c, n: 3, day: 2026-11-01, flag: true, kind: Request, extra: {}, parentId: probe_1 }
+        - { status: Active, id: probe_4, code: d, n: 4, day: 2026-11-01, flag: true, kind: Request, extra: {} }
+        - { status: Active, id: probe_5, code: e, n: 5, day: 2026-11-01, flag: false, kind: Request, extra: {}, parentId: probe_2 }
+    query:
+      P23AllChildrenFlagged: {}
+      by: Clerk
+    then: { ids: [probe_1] }
+
+  - id: probe/s01
+    section: probe
+    title: S01Stats — ключи и итоги-выражения (Go), часть фильтра только для Go
+    given:
+      use: probes
+    query:
+      S01Stats: { minN: 1 }
+      by: Clerk
+    then:
+      rows:
+        - { kind: Complaint, q: 2026-Q4, probes: 2, nn: 12, withM: 1, avgN: 3, maxM: 10, medianM: 10, openCases: 0 }
+        - { kind: Request, q: 2026-Q4, probes: 2, nn: 8, withM: 1, avgN: 3, maxM: 5, medianM: 3, openCases: 1 }
+
+  - id: probe/s02
+    section: probe
+    title: S02Weeks — ISO-неделя момента в поясе проекта; без момента — пустой ключ
+    given:
+      use: probes
+    query:
+      S02Weeks: {}
+      by: Clerk
+    then:
+      rows:
+        - { week: 2026-W44, probes: 1 }
+        - { week: 2026-W53, probes: 1 }
+        - { week: null, probes: 2 }
+
+  - id: probe/s03
+    section: probe
+    title: S03Days — неделя и квартал даты целиком в SQL
+    given:
+      use: probes
+    query:
+      S03Days: {}
+      by: Clerk
+    then:
+      rows:
+        - { w: 2026-W40, q: 2026-Q4, probes: 1 }
+        - { w: 2026-W44, q: 2026-Q4, probes: 1 }
+        - { w: 2026-W46, q: 2026-Q4, probes: 1 }
+        - { w: 2026-W49, q: 2026-Q4, probes: 1 }
+
+  - id: probe/s04
+    section: probe
+    title: S04Notes — пустой ключ ("") — последней группой; обязательный ключ в необязательном поле строки
+    given:
+      use: probes
+    query:
+      S04Notes: {}
+      by: Clerk
+    then:
+      rows:
+        - { note: x, total: все, probes: 2 }
+        - { note: y, total: все, probes: 1 }
+        - { note: "", total: все, probes: 1 }
+
+  - id: probe/s05
+    section: probe
+    title: S05Owners — ключи-ссылки (сотрудник по табельному номеру, заявка) — сводка в базе
+    given:
+      use: probes
+    query:
+      S05Owners: {}
+      by: Clerk
+    then:
+      rows:
+        - { ownerId: exp-1, caseId: case_1, probes: 1 }
+        - { ownerId: exp-1, caseId: null, probes: 1 }
+        - { ownerId: exp-2, caseId: null, probes: 1 }
+        - { ownerId: null, caseId: case_2, probes: 1 }

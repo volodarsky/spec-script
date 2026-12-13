@@ -16,7 +16,7 @@ report.log(`Замечаний: ${report.summary.warnings}; ошибок: ${repo
 report.finish();
 
 function lint({ ir, targets }: CompiledModel) {
-  const warn = (code: string, message: string, target: DiagnosticTarget, command?: string) => {
+  const warn = (code: 'lint.label' | 'lint.repeated-condition', message: string, target: DiagnosticTarget, command?: string) => {
     const location = position(target);
     const prefix = location ? `${location.file}:${location.line}:${location.column}: ` : '';
     report.add({ code, message, location, command, source: 'lint', severity: 'warning' }, `${prefix}${code}: ${message}`);

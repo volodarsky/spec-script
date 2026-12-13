@@ -1,9 +1,10 @@
 import type { SourcePoint } from './command-ir.ts';
+import { CODES, type Code, type CompilerCode, type Severity, type Source } from './codes.ts';
 
 export type Diagnostic = {
-  code: string;
-  severity: 'error' | 'warning';
-  source: 'cli' | 'profile' | 'model' | 'scenario' | 'coverage' | 'lint' | 'format' | 'review' | 'parity' | 'analysis';
+  code: Code | CompilerCode;
+  severity: Severity;
+  source: Source;
   message: string;
   location?: Partial<SourcePoint>;
   scenario?: string;
@@ -27,12 +28,16 @@ export function reportFor(command: 'check' | 'lint' | 'fmt' | 'ir' | 'diff' | 'e
   const summary = { total: 0, passed: 0, gaps: 0, errors: 0, warnings: 0 };
   const log = (line: string) => { if (!json) console.log(line); };
   const add = (d: Diagnostic, text?: string) => {
+    // Код из каталога приходит только со своим источником и уровнем.
+    const entry = Object.hasOwn(CODES, d.code) ? CODES[d.code as Code] : undefined;
+    if (entry && (entry.source !== d.source || entry.severity !== d.severity))
+      throw new Error(`диагностика ${d.code}: ${d.source}/${d.severity}, в каталоге ${entry.source}/${entry.severity}`);
     diagnostics.push(d);
     if (d.severity === 'error') summary.errors++;
     else summary.warnings++;
     if (text !== undefined) log(text);
   };
-  const error = (e: unknown, source: Diagnostic['source'], code: string, file?: string) => {
+  const error = (e: unknown, source: Source, code: Code, file?: string) => {
     if (e instanceof InputError) { add(e.diagnostic, `✖ ${e.message}`); return; }
     const message = e instanceof Error ? e.message : String(e);
     const pos = (e as { linePos?: { line: number; col: number }[] })?.linePos?.[0];
