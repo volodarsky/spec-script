@@ -40,6 +40,10 @@ for tag in "v$V" "npm-v$V"; do
 done
 
 echo "== Версия $V"
+# Сбой до коммита выпуска возвращает файлы версии: повторный запуск начнётся с чистой копии.
+VERSION_FILES=("$T/package.json" "$T/package-lock.json" "$T/.claude-plugin/plugin.json")
+restore_version() { [ -z "${VERSION_FILES+x}" ] || { git -C "$R" checkout -q -- "${VERSION_FILES[@]}" && echo "Файлы версии возвращены к $(git -C "$R" rev-parse --short HEAD)"; }; }
+trap restore_version EXIT
 (cd "$T" && npm version "$V" --no-git-tag-version --allow-same-version >/dev/null)
 perl -pi -e 's/("version":\s*")[^"]*(")/${1}'"$V"'${2}/' "$T/.claude-plugin/plugin.json"
 grep -q "\"version\": \"$V\"" "$T/.claude-plugin/plugin.json" && grep -q "\"version\": \"$V\"" "$T/package.json" \
@@ -57,8 +61,10 @@ echo "== verify примера (рабочая копия)"
 echo "== verify проверочного проекта (tools/lab)"
 (cd "$R/tools/lab" && npm run verify -- --ci >"$log" 2>&1) || { tail -40 "$log"; echo "✖ tools/lab: npm run verify -- --ci"; exit 1; }
 echo "== Сравнение симулятора с Go в памяти и на Postgres"
+# Пропуски и расхождения сверяет scripts/parity-check.mjs — тот же список, что у compat.sh.
 for project in examples/vetclinic tools/lab; do
-  (cd "$R/$project" && node "$T/bin/specscript.ts" parity --postgres --cases 12 --seed 27)
+  (cd "$R/$project" && node "$T/bin/specscript.ts" parity --postgres --cases 12 --seed 27 --json >"$log") || true
+  node "$T/scripts/parity-check.mjs" "$log" "$project" || { echo "✖ $project: parity"; exit 1; }
 done
 rm -f "$log"
 [ -z "$(git status --porcelain -- examples tools/lab)" ] || { echo "✖ verify изменил сгенерированное в examples/ или tools/lab — закоммитьте это до релиза"; exit 1; }
@@ -68,10 +74,11 @@ if [[ "$V" == 1.* ]]; then
   bash "$T/scripts/compat.sh"
 fi
 
-git add "$T/package.json" "$T/package-lock.json" "$T/.claude-plugin/plugin.json"
+git add "${VERSION_FILES[@]}"
 git diff --cached --quiet || git commit -q -m "Релиз v$V${RELEASE_NOTE:+
 
 $RELEASE_NOTE}"
+unset VERSION_FILES   # версия в коммите выпуска — возвращать нечего
 git tag -a "v$V" -m "SpecScript $V"
 
 # тег пакета: коммит без истории, дерево — содержимое dist/ (npm ставит пакет из корня репозитория по тегу)

@@ -1,4 +1,3 @@
-import type { SourcePoint } from './command-ir.ts';
 import { CODES, type Code, type CompilerCode, type Severity, type Source } from './codes.ts';
 
 export type Diagnostic = {
@@ -6,12 +5,20 @@ export type Diagnostic = {
   severity: Severity;
   source: Source;
   message: string;
-  location?: Partial<SourcePoint>;
+  location?: { file: string; line?: number; column?: number };
   scenario?: string;
   command?: string;
   state?: string;
   branch?: number;
   field?: string;
+  // analysis.*: агрегат и обоснование замечания
+  aggregate?: string;
+  evidence?: object;
+  // contexts.denied: контексты, действие и путь зависимости
+  from?: string;
+  to?: string;
+  action?: string;
+  path?: string[];
 };
 
 // Координаты и код остаются данными, даже когда CLI печатает короткое сообщение.
@@ -23,6 +30,8 @@ export class InputError extends Error {
   }
 }
 
+const COMMON = new Set(['code', 'source', 'severity', 'message', 'location', 'scenario', 'command', 'state', 'branch', 'field']);
+
 export function reportFor(command: 'check' | 'lint' | 'fmt' | 'ir' | 'diff' | 'explain' | 'impact' | 'parity' | 'analyze' | 'contexts', json: boolean, strict = false) {
   const diagnostics: Diagnostic[] = [];
   const summary = { total: 0, passed: 0, gaps: 0, errors: 0, warnings: 0 };
@@ -32,6 +41,9 @@ export function reportFor(command: 'check' | 'lint' | 'fmt' | 'ir' | 'diff' | 'e
     const entry = Object.hasOwn(CODES, d.code) ? CODES[d.code as Code] : undefined;
     if (entry && (entry.source !== d.source || entry.severity !== d.severity))
       throw new Error(`диагностика ${d.code}: ${d.source}/${d.severity}, в каталоге ${entry.source}/${entry.severity}`);
+    const extra = entry && Object.keys(d).filter(k => d[k as keyof Diagnostic] !== undefined && !COMMON.has(k)
+      && !(('fields' in entry ? entry.fields : []) as readonly string[]).includes(k));
+    if (extra?.length) throw new Error(`диагностика ${d.code}: поля ${extra.join(', ')} не описаны в каталоге`);
     diagnostics.push(d);
     if (d.severity === 'error') summary.errors++;
     else summary.warnings++;

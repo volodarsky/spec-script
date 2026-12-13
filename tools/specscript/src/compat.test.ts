@@ -1,11 +1,13 @@
 // node --test: на всей линии 1.x снимки IR прежних выпусков читаются без ложных различий.
 // testdata/compat/lab — модель и сценарии tools/lab на v1.0.0 (с 0.20.0 модель не менялась) и её снимки:
-// ir-v0.20.0.json — без номера версии, ir-v1.0.0.json — irVersion: 1 (снимок 0.29.0 с ним совпадает побайтно).
+// ir-v0.20.0.json — без номера версии, ir-v1.0.0.json — irVersion: 1 (снимок 0.29.0 с ним совпадает побайтно);
+// migrations-v0.20.0.json — migrations/snapshot.json без номера формата (на 1.0.0 — побайтно тот же).
 // Изменили формат IR — приведите старые снимки в parseIR; снимки здесь не обновляют, новый добавляют только при выпуске.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -44,6 +46,43 @@ test('снимки IR 0.20.0 и 1.0.0: план совпадает с текущ
     }
   } finally {
     process.chdir(cwd);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('снимок миграций без номера формата: evolve без изменений; запись — format 1; неизвестный формат — отказ', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'specscript-compat-'));
+  try {
+    for (const part of ['tsp', 'spec', 'profile.yaml']) cpSync(join(LAB, part), join(dir, part), { recursive: true });
+    mkdirSync(join(dir, 'node_modules', '@specdev'), { recursive: true });
+    symlinkSync(TOOLS, join(dir, 'node_modules', '@specdev', 'specscript'), 'dir');
+    mkdirSync(join(dir, 'go'));
+    writeFileSync(join(dir, 'go', 'go.mod'), 'module specdev/lab\n\ngo 1.24\n');
+    mkdirSync(join(dir, 'migrations'));
+    const snapshot = join(dir, 'migrations', 'snapshot.json');
+    const evolve = (...args: string[]) => {
+      const r = spawnSync(process.execPath, [join(TOOLS, 'bin', 'specscript.ts'), 'evolve', ...args], { cwd: dir, encoding: 'utf8' });
+      return { status: r.status, out: `${r.stdout}${r.stderr}`.trim() };
+    };
+    cpSync(join(LAB, 'migrations-v0.20.0.json'), snapshot);
+    assert.deepEqual(evolve(), { status: 0, out: 'изменений нет' });
+
+    const old = JSON.parse(readFileSync(snapshot, 'utf8'));
+    writeFileSync(snapshot, JSON.stringify({ ...old, format: 99 }));
+    const unknown = evolve('--write', 'next');
+    assert.equal(unknown.status, 1);
+    assert.match(unknown.out, /неизвестный формат снимка миграций 99/);
+    assert.equal(evolve('--check').status, 1);
+    assert.deepEqual(readdirSync(join(dir, 'migrations')), ['snapshot.json']);
+
+    rmSync(snapshot);
+    assert.equal(evolve('--write', 'init').status, 0);
+    const written = JSON.parse(readFileSync(snapshot, 'utf8'));
+    assert.equal(written.format, 1);
+    for (const key of ['rel', 'openapi', 'events']) assert.deepEqual(written[key], old[key], key);
+    assert.deepEqual(evolve(), { status: 0, out: 'изменений нет' });
+    assert.ok(existsSync(join(dir, 'migrations', '0001_init.sql')));
+  } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });

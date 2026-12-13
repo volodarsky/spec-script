@@ -4,10 +4,12 @@
 
 export type Source = 'cli' | 'profile' | 'model' | 'scenario' | 'coverage' | 'lint' | 'format' | 'review' | 'parity' | 'analysis';
 export type Severity = 'error' | 'warning';
-type Entry = { source: Source; severity: Severity; meaning: string };
+// fields — поля диагностики сверх общих (code, source, severity, message, location, scenario, command, state, branch, field).
+type Entry = { source: Source; severity: Severity; meaning: string; fields?: readonly string[] };
 
 const error = (source: Source, meaning: string): Entry => ({ source, severity: 'error', meaning });
-const warning = (source: Source, meaning: string): Entry => ({ source, severity: 'warning', meaning });
+const warning = (source: Source, meaning: string, fields?: readonly string[]): Entry => ({ source, severity: 'warning', meaning, ...(fields && { fields }) });
+const ANALYSIS = ['aggregate', 'evidence'] as const;
 
 // Коды *.execution, *.analysis и model.compile означают сбой самого инструмента:
 // входные данные получают собственные коды.
@@ -21,7 +23,7 @@ export const CODES = {
   'model.sample-id': error('model', 'значение в образце модели неверно: id не того вида, момент или сумма с `@scale`'),
   'model.sample': error('model', 'образец статуса нарушает инвариант'),
   'model.remark': warning('model', 'замечание о модели: справочники, ключи наборов значений'),
-  'contexts.denied': error('model', 'зависимость между бизнес-контекстами не разрешена картой `contexts`'),
+  'contexts.denied': { ...error('model', 'зависимость между бизнес-контекстами не разрешена картой `contexts`'), fields: ['from', 'to', 'action', 'path'] },
 
   'scenario.directory': error('scenario', 'не прочитан каталог `spec`'),
   'scenario.load': error('scenario', 'не прочитан файл сценариев'),
@@ -72,14 +74,14 @@ export const CODES = {
   'parity.snapshot': error('parity', '`out/model.ir.json` не соответствует модели: нужна генерация'),
   'parity.execution': error('parity', 'сбой сравнения'),
 
-  'analysis.forbidden': warning('analysis', 'состояние одновременно в `@from` и `@forbidden`'),
-  'analysis.guards': warning('analysis', 'проверки команды несовместимы'),
-  'analysis.no-branch': warning('analysis', 'ни одна ветка не подходит при допустимых входах'),
-  'analysis.shadowed': warning('analysis', 'ветка всегда перекрыта предыдущими'),
-  'analysis.branch': warning('analysis', 'ветка невозможна с учётом проверок'),
-  'analysis.unreachable': warning('analysis', 'состояние недостижимо из состояний создания'),
-  'analysis.dead-end': warning('analysis', 'из неконечного состояния нет перехода'),
-  'analysis.closed-cycle': warning('analysis', 'из группы состояний нет выхода в конечное'),
+  'analysis.forbidden': warning('analysis', 'состояние одновременно в `@from` и `@forbidden`', ANALYSIS),
+  'analysis.guards': warning('analysis', 'проверки команды несовместимы', ANALYSIS),
+  'analysis.no-branch': warning('analysis', 'ни одна ветка не подходит при допустимых входах', ANALYSIS),
+  'analysis.shadowed': warning('analysis', 'ветка всегда перекрыта предыдущими', ANALYSIS),
+  'analysis.branch': warning('analysis', 'ветка невозможна с учётом проверок', ANALYSIS),
+  'analysis.unreachable': warning('analysis', 'состояние недостижимо из состояний создания', ANALYSIS),
+  'analysis.dead-end': warning('analysis', 'из неконечного состояния нет перехода', ANALYSIS),
+  'analysis.closed-cycle': warning('analysis', 'из группы состояний нет выхода в конечное', ANALYSIS),
   'analysis.execution': error('analysis', 'сбой анализа'),
 } as const satisfies Record<string, Entry>;
 

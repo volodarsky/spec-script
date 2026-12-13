@@ -50,7 +50,7 @@ api_surface() {
   fi
 }
 
-# project: каталог в репозитории; skips: id сценариев, которые parity разрешено пропустить (эффекты impl/).
+# project: каталог в репозитории; разрешённые пропуски parity — scripts/parity-check.mjs.
 cli=node_modules/.bin/specscript
 report() {
   local file="$W/$1.json"; shift
@@ -63,7 +63,7 @@ install_package() {
 }
 
 upgrade() {
-  local base="$1" project="$2" skips="$3" log="$W/log"
+  local base="$1" project="$2" log="$W/log"
   local repo="$W/$base-$(basename "$project")"
   echo "== $project: $base → $version"
   git clone -q --shared --no-checkout "$R" "$repo"
@@ -118,10 +118,12 @@ upgrade() {
     ' "$W/diff.json" "$(git rev-parse "$rev^{commit}")" "$total"
   done
 
+  # Карта контекстов: с 1.1.0 она в profile.yaml ветклиники; у прежних баз — из документации пакета базы.
   local maps=false
-  [ "$project" != examples/vetclinic ] || maps="false true"
+  if grep -q '^contexts:' profile.yaml; then maps=true
+  elif [ "$project" = examples/vetclinic ]; then maps="false true"; fi
   for configured in $maps; do
-    if [ "$configured" = true ]; then
+    if [ "$configured" = true ] && ! grep -q '^contexts:' profile.yaml; then
       git show "npm-v$base:docs/contexts.vetclinic.yaml" >> profile.yaml
       git_ commit -qam "Карта контекстов"
     fi
@@ -130,21 +132,13 @@ upgrade() {
       "$W/contexts.json" "$configured"
     "$cli" verify --ci > "$log" 2>&1 || { tail -40 "$log"; exit 1; }
     echo "  contexts.configured = $configured: $(tail -1 "$log")"
-    report parity parity --postgres --cases 12 --seed 27
-    node -e '
-      const assert = require("node:assert/strict");
-      const { result: r } = require(process.argv[1]);
-      assert.deepEqual(r.backends, ["memory", "postgres"]);
-      assert.ok(r.scenarios > 0 && r.steps >= r.scenarios);
-      assert.deepEqual(r.skipped.map(s => s.scenario).sort(), process.argv[2].split(" ").filter(Boolean).sort());
-      assert.deepEqual(r.failures, []);
-      console.log(`  parity: ${r.steps} шагов на каждом стенде, пропущено ${r.skipped.length}`);
-    ' "$W/parity.json" "$skips"
+    "$cli" parity --postgres --cases 12 --seed 27 --json > "$W/parity.json" || true
+    node "$T/scripts/parity-check.mjs" "$W/parity.json" "$project"
   done
 }
 
 for base in $bases; do
-  upgrade "$base" examples/vetclinic ""
-  upgrade "$base" tools/lab "l46/remark-urgent l46/remark-plain"
+  upgrade "$base" examples/vetclinic
+  upgrade "$base" tools/lab
 done
 echo "✔ обновление с $bases проверено: сценарии, контракты, снимки IR, verify --ci и parity"

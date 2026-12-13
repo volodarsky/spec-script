@@ -28,10 +28,10 @@ diff -r -x node_modules -x package.json -x package-lock.json -x go.mod "$EX" "$W
   || { echo "✖ собранный пакет генерирует не то же, что рабочая копия"; exit 1; }
 
 # Новые команды именно из установленного пакета. Форматируем только временную копию.
-# Раздел из документации разрешает создание счёта. Если оставить только
+# Карта контекстов ветклиники разрешает создание счёта. Если оставить только
 # ссылку, должна исчезнуть возможность создать счёт, но не хранить его id.
 cp profile.yaml "$W/profile.yaml"
-cat node_modules/@specdev/specscript/docs/contexts.vetclinic.yaml >> profile.yaml
+grep -q '^contexts:' profile.yaml || { echo "✖ в profile.yaml ветклиники нет карты контекстов"; exit 1; }
 npx specscript contexts --json > "$W/contexts.json"
 sed 's/Billing: \[ref, create\]/Billing: [ref]/' profile.yaml > "$W/denied.yaml"
 cp "$W/denied.yaml" profile.yaml

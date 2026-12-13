@@ -27,3 +27,19 @@ test('parity: отличие вложенного поля, недостающе
     { path: 'events[0]', expected: event, actual: undefined });
   assert.deepEqual(shrink([2, 0, 3], xs => xs.reduce((sum, n) => sum + n, 0) === 5), [2, 3]);
 });
+
+test('выпуск: новый пропуск, исчезнувший пропуск и расхождение parity останавливают выпуск', async () => {
+  const { problems } = await import(new URL('../scripts/parity-check.mjs', import.meta.url).href) as
+    { problems: (report: unknown, project: string) => string[] };
+  const report = (skipped: string[], failures: object[] = []) => ({
+    version: 1, command: 'parity', ok: !failures.length, diagnostics: [],
+    result: { backends: ['memory', 'postgres'], steps: 10, failures, skipped: skipped.map(scenario => ({ scenario, reason: 'эффект impl/' })) },
+  });
+  const lab = ['l46/remark-plain', 'l46/remark-urgent'];
+  assert.deepEqual(problems(report(lab), 'tools/lab'), []);
+  assert.deepEqual(problems(report([]), 'examples/vetclinic'), []);
+  assert.match(problems(report([...lab, 'l99/new']), 'tools/lab').join(), /новый пропуск l99\/new/);
+  assert.match(problems(report(['l46/remark-plain']), 'tools/lab').join(), /l46\/remark-urgent больше не пропускается/);
+  assert.match(problems(report([], [{ scenario: 'inv/pay-full', backend: 'postgres', step: 0 }]), 'examples/vetclinic').join(), /расхождение inv\/pay-full/);
+  assert.match(problems(report([]), 'examples/other').join(), /нет списка/);
+});

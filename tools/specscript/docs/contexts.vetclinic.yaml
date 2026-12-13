@@ -1,4 +1,5 @@
-# Учебный пример для ветклиники: раздел верхнего уровня в profile.yaml.
+# Карта контекстов ветклиники — раздел верхнего уровня в profile.yaml.
+# Действующая копия — в examples/vetclinic/profile.yaml; тест сверяет их.
 contexts:
   Booking:
     aggregates: [Appointment]

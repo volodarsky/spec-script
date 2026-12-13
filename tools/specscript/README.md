@@ -80,11 +80,12 @@ specscript diff --base <rev> [--json]          # сравнение со сни�
 specscript explain Агрегат.Команда [--json]    # проверки, эффекты веток и сценарии
 specscript impact Агрегат.поле [--json]        # кто читает и записывает поле
 specscript parity [--postgres] [--json]        # симулятор и исполняемый Go на одинаковых входах
+    [--scenario <id>] [--cases <0–100>] [--seed <n>]   #   один сценарий; дополнительные граничные входы и их seed
+    [--save <файл>] [--replay <файл>]          #   сохранить первое расхождение; повторить сохранённое
 specscript analyze [--json]                   # достижимость состояний и противоречия
 specscript contexts [--json]                  # зависимости и границы бизнес-контекстов
 specscript lint [--json]         # подсказки: нет @label, повторяется условие
 specscript fmt [--check|--write] [--json] [файлы...]  # TypeSpec и YAML сценариев; без флагов — список отличий
-specscript render                # out/README.md → model.md, scenarios.md, schema.md, api.md — читаемый вид
 specscript gen                   # go/domain, go/tests, go/pg, go/api, go/kafka (zz_*)
                                  #   go/domain: core/ — типы, порты, проверки; <агрегат>/ — команды (zz_commands.go),
                                  #   представления (zz_views.go), чтение (zz_read.go); dict/ — справочники; в domain — Service и
@@ -92,11 +93,14 @@ specscript gen                   # go/domain, go/tests, go/pg, go/api, go/kafka 
                                  #   pg, api — файл на агрегат (zz_<агрегат>.go), tests — на файл сценариев (zz_spec_<файл>_test.go)
 specscript evolve                # что изменилось со времени последней миграции: SQL, API, события
 specscript evolve --write <имя>  # записать migrations/NNNN_<имя>.sql и снимок
+specscript evolve --impl <имя>   # пустая миграция для своих таблиц impl/ (docs/storage.md)
                                  #   миграции применяет развёртывание (init-контейнер, свой инструмент); встроить их в Go
                                  #   (pg.Migrations, pg.Migrate) — storage.migrations: { embed: true }, по умолчанию нет
 specscript seed <файл> --write <имя>  # начальные строки справочников (YAML или CSV) — миграцией INSERT … ON CONFLICT DO NOTHING
 specscript vendor-runtime        # рантайм Go — копией в go/third_party/specscript: сборка сервиса без node_modules (--off — обратно)
-specscript render                # читаемый вид: out/*.md; при render.html — и out/html/*.html
+specscript render                # читаемый вид: out/README.md → model.md, scenarios.md, schema.md, api.md; при render.html — и out/html/
+specscript migrate ids [--write] # разовый переход проекта на числовые ключи: без --write — отчёт
+specscript init <каталог> <имя> <go-модуль>   # новый проект; specscript version — версия инструментов
 specscript verify [--strict|--ci] # всё: сценарии напрямую, через HTTP, на Postgres и Kafka в Docker; детерминизм
                                  #   и Go: gofmt (impl/ — отформатирован), go vet, staticcheck — если установлен
 ```
@@ -207,7 +211,7 @@ contexts:
       Visits: [ref]
 ```
 
-Для ветклиники есть [полная карта из четырёх контекстов](docs/contexts.vetclinic.yaml). Каждый агрегат, включая системные справочники, должен входить ровно в один контекст. Имена агрегатов для текущего проекта можно получить в `result.aggregates` через `npx specscript contexts --json`.
+Ветклиника работает с [картой из четырёх контекстов](../../examples/vetclinic/profile.yaml) (копия — [docs/contexts.vetclinic.yaml](docs/contexts.vetclinic.yaml)), и каждый её `verify` проверяет границы. Каждый агрегат, включая системные справочники, должен входить ровно в один контекст. Имена агрегатов для текущего проекта можно получить в `result.aggregates` через `npx specscript contexts --json`.
 
 Разрешения задаёт автор проекта. Внутри контекста разрешены все действия. Между контекстами разрешены только перечисленные действия **в указанном направлении**. Разрешение действует на все агрегаты целевого контекста.
 

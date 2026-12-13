@@ -721,6 +721,18 @@ function compareSchemas(olds: any, curs: any, isReq: (name: string) => boolean, 
 const MIG = migrationsOf(), DIR = MIG.dir, SNAP = `${DIR}/snapshot.json`, NEXT = `${DIR}/next.yaml`;   // storage.migrations.dir
 const readJSON = (p: string) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : undefined);
 
+// Формат migrations/snapshot.json. Снимки без номера (до 1.1.0) читаются как прежние: rel приводит upgradeRel.
+// Изменение формата в 1.x — с приведением здесь; неизвестный номер — ошибка до планирования миграции.
+export const SNAPSHOT_FORMAT = 1;
+export function readSnapshot(path: string) {
+  const snap = readJSON(path);
+  if (!snap) return undefined;
+  if (snap.format !== undefined && snap.format !== SNAPSHOT_FORMAT)
+    throw new Error(`${path}: неизвестный формат снимка миграций ${JSON.stringify(snap.format)} — нужна версия инструментов, которая его записала`);
+  if (snap.rel) snap.rel = upgradeRel(snap.rel);
+  return snap;
+}
+
 export function current() {
   const rel = readJSON('out/model.rel.json');
   if (rel) delete rel._comment;
@@ -747,7 +759,7 @@ const implFiles = () => existsSync(DIR) ? readdirSync(DIR).filter(f => /^\d{4}_[
   .map(f => ({ name: f, sql: readFileSync(`${DIR}/${f}`, 'utf8') })).filter(f => f.sql.startsWith(IMPL_MARK)) : [];
 
 export function plan(): Plan & { first: boolean; same: boolean; decisions: Decisions } {
-  const snap = readJSON(SNAP), cur = current();
+  const snap = readSnapshot(SNAP), cur = current();
   const decisions: Decisions = existsSync(NEXT) ? parseYaml(readFileSync(NEXT, 'utf8')) ?? {} : {};
   if (!snap) return { first: true, same: false, decisions, sql: cur.rel ? [schemaSQL(cur.rel)] : [], problems: [], api: { breaking: [], compatible: [] } };
   // порядок ключей не важен: он зависит от порядка ссылок в модели, а не от контракта
@@ -755,7 +767,6 @@ export function plan(): Plan & { first: boolean; same: boolean; decisions: Decis
     : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, canon(v[k])])) : v;
   // описание API (info.description) — документация, не контракт
   const noDoc = (v: any) => v?.info ? { ...v, info: { ...v.info, description: undefined } } : v;
-  if (snap.rel) snap.rel = upgradeRel(snap.rel);
   const same = (['rel', 'openapi', 'events'] as const).every(k => JSON.stringify(canon(noDoc(snap[k]))) === JSON.stringify(canon(noDoc(cur[k]))));
   const schema = snap.rel && cur.rel ? planSchema(snap.rel, cur.rel, decisions) : { sql: [], problems: [] };
   const http = planApi(snap.openapi, cur.openapi), events = planEvents(snap.events, cur.events);
@@ -793,7 +804,9 @@ if (import.meta.main) {
   }
   const ip = implProblems(implFiles(), current().rel);
   if (ip.length) { console.log(`✖ миграции impl/:\n${ip.map(x => '  ' + x).join('\n')}`); process.exit(1); }
-  const p = plan();
+  let p: ReturnType<typeof plan>;
+  try { p = plan(); }
+  catch (e) { console.log(`✖ ${(e as Error).message}`); process.exit(1); }
   if (args[0] === '--check') {
     if (p.first) {
       // новый проект: пока в модели нет агрегатов, миграциям нечего фиксировать
@@ -849,7 +862,7 @@ if (import.meta.main) {
     console.log(`Записано: ${DIR}/${num}_${name}.sql`);
   }
   const cur = current();
-  writeFileSync(SNAP, JSON.stringify({ _comment: 'Состояние модели после последней миграции. Пишет specscript evolve --write.', migration: p.sql.length ? n : n - 1, ...cur }, null, 2) + '\n');
+  writeFileSync(SNAP, JSON.stringify({ _comment: 'Состояние модели после последней миграции. Пишет specscript evolve --write.', format: SNAPSHOT_FORMAT, migration: p.sql.length ? n : n - 1, ...cur }, null, 2) + '\n');
   if (existsSync(NEXT)) rmSync(NEXT);
   console.log(`Записано: ${SNAP}`);
 }

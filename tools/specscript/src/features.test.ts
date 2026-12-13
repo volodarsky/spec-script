@@ -119,11 +119,18 @@ const CLI_SCEN = SCEN(` - id: note/edit
    when: {Edit: {}, by: Clerk}
    then: {Note: {amount: 60.00}}
 `);
-const validateReport = new Ajv().compile(JSON.parse(readFileSync(join(TOOLS, 'docs/cli-report-v1.schema.json'), 'utf8')));
+const REPORT_SCHEMA = JSON.parse(readFileSync(join(TOOLS, 'docs/cli-report-v1.schema.json'), 'utf8'));
+const validateReport = new Ajv().compile(REPORT_SCHEMA);
+// Только для тестов: у диагностики и координат нет полей, не описанных в схеме.
+const strictSchema = structuredClone(REPORT_SCHEMA);
+strictSchema.definitions.diagnostic.additionalProperties = false;
+strictSchema.definitions.diagnostic.properties.location.additionalProperties = false;
+const validateStrict = new Ajv().compile(strictSchema);
 function jsonCLI(dir: string, ...args: string[]) {
   const result = specscript(dir, ...args, '--json');
   const doc = JSON.parse(result.out);
   assert.equal(validateReport(doc), true, JSON.stringify(validateReport.errors));
+  assert.equal(validateStrict(doc), true, JSON.stringify(validateStrict.errors));
   assert.equal(doc.command, args[0]);
   assert.equal(doc.strict, args.includes('--strict'));
   for (const severity of ['error', 'warning'])

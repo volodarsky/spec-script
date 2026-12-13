@@ -31,6 +31,9 @@
         "scenario": { "type": "string" }, "field": { "type": "string" },
         "command": { "type": "string" }, "state": { "type": "string" },
         "branch": { "$ref": "#/definitions/count" },
+        "aggregate": { "type": "string" }, "evidence": { "type": "object" },
+        "from": { "type": "string" }, "to": { "type": "string" }, "action": { "type": "string" },
+        "path": { "$ref": "#/definitions/strings" },
         "location": {
           "type": "object", "required": ["file"],
           "properties": {
