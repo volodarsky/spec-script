@@ -98,6 +98,122 @@ enum S { Active }
 @error model HasUsers {}
 `;
 
+const CLI_MODEL = COMMON + `
+// Текст для читателя
+@aggregate @initial(S.Active) @terminal()
+@sample(#{id:"n-1",amount:6000})
+model Note {id:string; @status status:S; @scale(2) amount:int64;}
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("self.amount > 0", HasUsers)
+  Edit():void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("self.amount > 0", HasUsers)
+  Copy():void;
+}
+`;
+const CLI_SCEN = SCEN(` - id: note/edit
+   section: s
+   title: Проверка
+   given: {Note: {id: n-1, status: Active, amount: 60.00}} # сумма
+   when: {Edit: {}, by: Clerk}
+   then: {Note: {amount: 60.00}}
+`);
+function jsonCLI(dir: string, ...args: string[]) {
+  const result = specscript(dir, ...args, '--json');
+  const doc = JSON.parse(result.out);
+  assert.equal(doc.version, 1);
+  assert.equal(doc.command, args[0]);
+  assert.equal(doc.ok, result.ok, result.out);
+  return doc;
+}
+
+test('check --json: выбор файла, обычная и строгая проверка используют одни результаты покрытия', () => {
+  const dir = project(CLI_MODEL, CLI_SCEN), path = 'spec/main.scenarios.yaml';
+  writeFileSync(join(dir, 'spec/other.scenarios.yaml'), 'scenarios: [');
+  const doc = jsonCLI(dir, 'check', path);
+  assert.ok(doc.ok, JSON.stringify(doc));
+  assert.equal(doc.summary.passed, 1);
+  assert.equal(doc.summary.total, 1);
+  const gap = doc.diagnostics.find((d: any) => d.code === 'coverage.cell');
+  assert.equal(gap.command, 'Note.Copy');
+  assert.equal(gap.state, 'Active');
+  assert.equal(gap.location.file, 'tsp/main.tsp');
+  const strict = jsonCLI(dir, 'check', '--strict', path);
+  assert.equal(strict.ok, false);
+  assert.deepEqual(strict.diagnostics.slice(0, -1), doc.diagnostics);
+  assert.equal(strict.diagnostics.at(-1).code, 'coverage.strict');
+  const text = specscript(dir, 'check', path, '--strict');
+  assert.equal(text.ok, strict.ok);
+  assert.ok(text.out.includes(`1/1; пробелов: ${strict.summary.gaps}`), text.out);
+  assert.equal(jsonCLI(dir, 'check').diagnostics[0].code, 'scenario.yaml');
+});
+
+test('check --json: координаты YAML, сценария и модели, при ошибке компиляции не читается старый IR', () => {
+  const dir = project(CLI_MODEL, CLI_SCEN.replace('then: {Note', 'then: {typo'));
+  const file = 'spec/main.scenarios.yaml';
+  const invalid = jsonCLI(dir, 'check').diagnostics[0];
+  assert.equal(invalid.code, 'scenario.structure');
+  assert.equal(invalid.field, 'then.typo');
+  assert.equal(invalid.scenario, 'note/edit');
+  assert.equal(invalid.location.file, file);
+  assert.equal(invalid.location.line, 9);
+  assert.ok(invalid.location.column > 1);
+  writeFileSync(join(dir, file), CLI_SCEN.replace('Edit:', 'Missing:'));
+  const failed = jsonCLI(dir, 'check');
+  assert.equal(failed.summary.passed, 0);
+  assert.equal(failed.diagnostics[0].code, 'scenario.command');
+  assert.equal(failed.diagnostics[0].command, 'Missing');
+  assert.equal(failed.diagnostics[0].location.line, 4);
+  writeFileSync(join(dir, 'tsp/main.tsp'), 'model Broken { value: Unknown; }');
+  const model = jsonCLI(dir, 'check');
+  assert.equal(model.ok, false);
+  assert.equal(model.summary.total, 0);
+  assert.equal(model.diagnostics[0].location.file, 'tsp/main.tsp');
+  assert.equal(model.diagnostics[0].source, 'model');
+  writeFileSync(join(dir, 'profile.yaml'), 'project: [');
+  const profile = jsonCLI(dir, 'check').diagnostics[0];
+  assert.equal(profile.code, 'profile.invalid');
+  assert.equal(profile.location.file, 'profile.yaml');
+});
+
+test('lint: исходные условия с координатами; именованное правило не считается повтором', () => {
+  const dir = project(CLI_MODEL, CLI_SCEN);
+  const doc = jsonCLI(dir, 'lint');
+  assert.ok(doc.ok);
+  const repeated = doc.diagnostics.filter((d: any) => d.code === 'lint.repeated-condition');
+  assert.equal(repeated.length, 1);
+  assert.equal(repeated[0].command, 'Note.Copy');
+  assert.equal(repeated[0].location.file, 'tsp/main.tsp');
+  assert.ok(doc.diagnostics.some((d: any) => d.code === 'lint.label'));
+  const named = project(CLI_MODEL.replaceAll('self.amount > 0', 'positive').replace('@aggregate', '@aggregate @rule("positive", "self.amount > 0")'), CLI_SCEN);
+  const result = jsonCLI(named, 'lint');
+  assert.ok(result.ok);
+  assert.ok(result.diagnostics.every((d: any) => d.code !== 'lint.repeated-condition'));
+  assert.equal(existsSync(join(named, 'out')), false);
+});
+
+test('fmt: проверка без записи, сохранение комментариев и @scale, идемпотентность и проверка до записи', () => {
+  const dir = project(CLI_MODEL, CLI_SCEN);
+  const yaml = join(dir, 'spec/main.scenarios.yaml'), tsp = join(dir, 'tsp/main.tsp');
+  const original = readFileSync(tsp, 'utf8');
+  const dirty = jsonCLI(dir, 'fmt', '--check');
+  assert.equal(dirty.ok, false);
+  assert.deepEqual(dirty.changed, ['spec/main.scenarios.yaml', 'tsp/main.tsp']);
+  assert.equal(readFileSync(yaml, 'utf8'), CLI_SCEN);
+  writeFileSync(yaml, 'scenarios: [');
+  assert.equal(jsonCLI(dir, 'fmt', '--write').ok, false);
+  assert.equal(readFileSync(tsp, 'utf8'), original);
+  writeFileSync(yaml, CLI_SCEN);
+  const formatted = jsonCLI(dir, 'fmt', '--write');
+  assert.ok(formatted.ok, JSON.stringify(formatted));
+  assert.match(readFileSync(yaml, 'utf8'), /60\.00.*# сумма/);
+  assert.match(readFileSync(tsp, 'utf8'), /\/\/ Текст для читателя/);
+  const clean = jsonCLI(dir, 'fmt', '--check');
+  assert.ok(clean.ok, JSON.stringify(clean));
+  assert.deepEqual(clean.changed, []);
+  assert.equal(jsonCLI(dir, 'check').summary.passed, 1);
+});
+
 test('зависимости CEL: строка и переменная exists не загружают связь, время или календарь', () => {
   const dir = project(COMMON + `
 @aggregate @initial(S.Active) @terminal()

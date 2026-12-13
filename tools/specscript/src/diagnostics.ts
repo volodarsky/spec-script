@@ -1,0 +1,50 @@
+import type { SourcePoint } from './command-ir.ts';
+
+export type Diagnostic = {
+  code: string;
+  severity: 'error' | 'warning';
+  source: 'cli' | 'profile' | 'model' | 'scenario' | 'coverage' | 'lint' | 'format';
+  message: string;
+  location?: Partial<SourcePoint>;
+  scenario?: string;
+  command?: string;
+  state?: string;
+  branch?: number;
+  field?: string;
+};
+
+// Координаты и код остаются данными, даже когда CLI печатает короткое сообщение.
+export class InputError extends Error {
+  diagnostic: Diagnostic;
+  constructor(diagnostic: Diagnostic, text = diagnostic.message) {
+    super(text);
+    this.diagnostic = diagnostic;
+  }
+}
+
+export function reportFor(command: 'check' | 'lint' | 'fmt' | 'ir', json: boolean, strict = false) {
+  const diagnostics: Diagnostic[] = [];
+  const summary = { total: 0, passed: 0, gaps: 0, errors: 0, warnings: 0 };
+  const log = (line: string) => { if (!json) console.log(line); };
+  const add = (d: Diagnostic, text?: string) => {
+    diagnostics.push(d);
+    if (d.severity === 'error') summary.errors++;
+    else summary.warnings++;
+    if (text !== undefined) log(text);
+  };
+  const error = (e: unknown, source: Diagnostic['source'], code: string, file?: string) => {
+    if (e instanceof InputError) { add(e.diagnostic, `✖ ${e.message}`); return; }
+    const message = e instanceof Error ? e.message : String(e);
+    const pos = (e as { linePos?: { line: number; col: number }[] })?.linePos?.[0];
+    const location = file ? { file, ...(pos && { line: pos.line, column: pos.col }) } : undefined;
+    add({ severity: 'error', source, code, message, location }, `✖ ${file && !message.includes(file) ? file + ': ' : ''}${message}`);
+  };
+  const finish = (extra: Record<string, unknown> = {}) => {
+    const ok = summary.errors === 0;
+    const counts = command === 'check' ? summary : { errors: summary.errors, warnings: summary.warnings };
+    if (json) console.log(JSON.stringify({ version: 1, command, ok, strict, summary: counts, diagnostics, ...extra }));
+    process.exitCode = ok ? 0 : 1;
+  };
+  return { log, add, error, finish, summary, strict, json };
+}
+export type Report = ReturnType<typeof reportFor>;

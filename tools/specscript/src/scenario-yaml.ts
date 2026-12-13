@@ -2,6 +2,8 @@
 // и из симулятора, и из Go-теста. Поля конкретных агрегатов проверяет check по IR.
 import { LineCounter, isNode, parseDocument, visit } from 'yaml';
 import type { Dict } from './lib.ts';
+import { InputError } from './diagnostics.ts';
+import type { SourcePoint } from './command-ir.ts';
 
 const object = (v: unknown): v is Dict => v !== null && typeof v === 'object' && !Array.isArray(v);
 const identifier = (v: unknown) => typeof v === 'string' || (typeof v === 'number' && Number.isSafeInteger(v));
@@ -72,11 +74,14 @@ const options = {
   read: ['by', 'as'],
 };
 
-function validate(doc: Dict, location: (path: (string | number)[]) => string) {
+function validate(doc: Dict, location: (path: (string | number)[]) => SourcePoint) {
   const at = (prefix: (string | number)[], id = ''): Fail => (k, msg) => {
     const path = [...prefix, ...(k ? k.split('.') : [])];
     const field = path.slice(id ? 2 : 0).join('.');
-    throw new Error(`${location(path)}: ${id ? `${id}: ` : ''}${field ? `${field} — ` : ''}${msg}`);
+    const loc = location(path);
+    throw new InputError({ source: 'scenario', code: 'scenario.structure', severity: 'error', message: msg,
+      location: loc, scenario: id || undefined, field: field || undefined },
+      `${loc.file}:${loc.line}: ${id ? `${id}: ` : ''}${field ? `${field} — ` : ''}${msg}`);
   };
   const bad = at([]);
   if (!object(doc)) bad('', 'файл сценариев — объект: title, sections, scenarios');
@@ -128,24 +133,36 @@ function validate(doc: Dict, location: (path: (string | number)[]) => string) {
 }
 
 // Дробные числа без кавычек сохраняем строками для @scale: 60.00 и 60 — разные записи.
-export function parseScenarioYaml(text: string, file?: string): any {
+export function parseScenarioYaml(text: string, file?: string, points?: SourcePoint[]): any {
   const lines = new LineCounter();
   const d = parseDocument(text, { lineCounter: lines });
-  if (d.errors.length) throw new Error(`${file ? `${file}: ` : ''}${d.errors[0].message}`);
-  const pos = (offset: number) => `${file ?? 'YAML'}:${lines.linePos(offset).line}`;
+  const pos = (offset: number) => {
+    const { line, col } = lines.linePos(offset);
+    return { file: file ?? 'YAML', line, column: col };
+  };
+  if (d.errors.length) {
+    const e = d.errors[0];
+    throw new InputError({ source: 'scenario', code: 'scenario.yaml', severity: 'error', location: pos(e.pos[0]), message: e.message },
+      `${file ? `${file}: ` : ''}${e.message}`);
+  }
   visit(d, { Scalar(_key, node) {
     if (node.type !== 'PLAIN' || typeof node.value !== 'number') return;
     if (/^[+-]?\d+\.\d+$/.test(node.source ?? '')) node.value = node.source;
-    else if (!Number.isSafeInteger(node.value))
-      throw new Error(`${pos(node.range![0])}: «${node.source}» — число вне точного диапазона целых сценария`);
+    else if (!Number.isSafeInteger(node.value)) {
+      const location = pos(node.range![0]), message = `«${node.source}» — число вне точного диапазона целых сценария`;
+      throw new InputError({ source: 'scenario', code: 'scenario.integer', severity: 'error', location, message },
+        `${location.file}:${location.line}: ${message}`);
+    }
   } });
   const doc = d.toJS();
-  if (file) validate(doc, path => {
+  const location = (path: (string | number)[]) => {
     for (let i = path.length; i >= 0; i--) {
       const node = d.getIn(path.slice(0, i), true);
       if (isNode(node) && node.range) return pos(node.range[0]);
     }
-    return file;
-  });
+    return pos(0);
+  };
+  if (file) validate(doc, location);
+  if (points) for (const i of doc.scenarios.keys()) points.push(location(['scenarios', i, 'id']));
   return doc;
 }

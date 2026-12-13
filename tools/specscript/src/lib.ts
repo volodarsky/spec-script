@@ -8,7 +8,7 @@ import { loadProfile } from './rel.ts';
 import { snake } from './storage-ir.ts';
 import { idWalker, plain } from './scenario-ids.ts';
 import { scaledValue } from './scale.ts';
-import { IR_VERSION, normalizeCommand, type Branch, type Command, type CommandSource, type Creates, type Invocation } from './command-ir.ts';
+import { IR_VERSION, normalizeCommand, type Branch, type Command, type CommandSource, type Creates, type Invocation, type SourcePoint } from './command-ir.ts';
 export type { Branch, Command, Creates, Invocation } from './command-ir.ts';
 
 export type Dict = Record<string, any>;
@@ -401,8 +401,8 @@ function parseReadThen(o: Dict): ReadThen {
   return { fields: t[0][1] };
 }
 
-export function loadScenarios(path: string): ScenarioFile {
-  const doc = parseScenarioYaml(readFileSync(path, 'utf8'), path);
+export function loadScenarios(path: string, points?: SourcePoint[]): ScenarioFile {
+  const doc = parseScenarioYaml(readFileSync(path, 'utf8'), path, points);
   // сценарии как записаны — для обхода по типам модели (src/scenario-ids.ts): вид id проверяется до упрощения записи
   doc.rawScenarios = structuredClone(doc.scenarios);
   doc.scenarios = doc.scenarios.map((s: Dict) => {

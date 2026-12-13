@@ -27,6 +27,24 @@ npx specscript verify --strict
 diff -r -x node_modules -x package.json -x package-lock.json -x go.mod "$EX" "$W/p" \
   || { echo "✖ собранный пакет генерирует не то же, что рабочая копия"; exit 1; }
 
+# Новые команды именно из установленного пакета. Форматируем только временную копию.
+npx specscript lint --json > "$W/lint.json"
+npx specscript fmt --write --json > "$W/fmt.json"
+npx specscript fmt --check --json > "$W/clean.json"
+npx specscript check --strict --json > "$W/check.json"
+node -e '
+  const assert = require("node:assert/strict");
+  for (const path of process.argv.slice(1)) {
+    const result = JSON.parse(require("node:fs").readFileSync(path, "utf8"));
+    assert.equal(result.version, 1);
+    assert.equal(result.ok, true);
+    if (result.command === "check") {
+      assert.ok(result.summary.total > 0);
+      assert.equal(result.summary.passed, result.summary.total);
+    }
+  }
+' "$W/lint.json" "$W/fmt.json" "$W/clean.json" "$W/check.json"
+
 # новый проект из собранного пакета ссылается на эту же версию
 SPECSCRIPT_NO_INSTALL=1 npx specscript init "$W/new" demo specdev/demo >/dev/null
 node -e '

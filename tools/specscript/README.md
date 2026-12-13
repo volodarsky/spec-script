@@ -73,7 +73,9 @@ Go-код — в каталоге `go/`; другой — `project.goDir: vet-se
 
 ```bash
 specscript ir                    # модель -> out/model.ir.json (ошибки модели — здесь)
-specscript check [--strict]      # + проверка сценариев, матрица состояние × команда
+specscript check [--strict] [--json] [файлы...]  # + проверка сценариев, матрица состояние × команда
+specscript lint [--json]         # подсказки: нет @label, повторяется условие
+specscript fmt [--check|--write] [--json] [файлы...]  # TypeSpec и YAML сценариев; без флагов — список отличий
 specscript render                # out/README.md → model.md, scenarios.md, schema.md, api.md — читаемый вид
 specscript gen                   # go/domain, go/tests, go/pg, go/api, go/kafka (zz_*)
                                  #   go/domain: core/ — типы, порты, проверки; <агрегат>/ — команды (zz_commands.go),
@@ -90,6 +92,29 @@ specscript render                # читаемый вид: out/*.md; при ren
 specscript verify [--strict|--ci] # всё: сценарии напрямую, через HTTP, на Postgres и Kafka в Docker; детерминизм
                                  #   и Go: gofmt (impl/ — отформатирован), go vet, staticcheck — если установлен
 ```
+
+### Диагностики для редактора и CI
+
+`npx specscript check --json --strict` пишет в stdout один документ, в том числе при ошибке компиляции. При запуске через npm используйте `npm run --silent check -- --json --strict`, чтобы npm не печатал заголовок. Код выхода 0 означает `ok: true`, 1 — ошибку. Пример без ошибок:
+
+```json
+{
+  "version": 1, "command": "check", "ok": true, "strict": true,
+  "summary": { "total": 204, "passed": 204, "gaps": 0, "errors": 0, "warnings": 0 },
+  "diagnostics": []
+}
+```
+
+Для обработки используйте `code`, `source` и `severity` (`error` или `warning`). `message` предназначено для человека. Когда известно место, есть `location.file`; `line` и `column` отсчитываются с единицы. В зависимости от проверки доступны `scenario`, `field`, `command`, `state`, `branch` (индекс с нуля). Ошибка структуры YAML указывает на поле, ошибка исполнения — на id сценария. Ошибки компилятора TypeSpec сохраняют его коды.
+
+Например, `npx specscript check --json spec/invoice.scenarios.yaml` запускает только выбранные сценарии, а покрытие считает по всей модели. Каждая незакрытая ячейка даёт `coverage.cell` или `coverage.undecided`, ветка — `coverage.branch`. При `--strict` наличие пробелов добавляет ошибку `coverage.strict`. Есть также `coverage.factory`, `coverage.view`, `coverage.read`, `coverage.notification`, `coverage.effect`. Если модель не собралась, проверка сценариев не запускается.
+
+### Подписи и форматирование
+
+- `lint` показывает агрегаты, команды и представления без `@label` и одинаковые условия в разных операциях одного агрегата (`@guard`, `@filter`, `@branch.when`). Повторные ссылки на именованное правило допустимы. Замечания `lint.label` и `lint.repeated-condition` не меняют код выхода.
+- `fmt` показывает, какие файлы изменятся. `fmt --check` подходит для CI: отличия возвращают 1. `fmt --write` записывает результат. Можно указать файлы, например `npx specscript fmt --write tsp/invoice.tsp spec/invoice.scenarios.yaml`. По умолчанию выбраны подключённые файлы TypeSpec внутри проекта и `spec/*.scenarios.yaml`.
+- До записи проверяется весь выбранный набор. Форматтер повторно собирает изменённую модель в памяти и сравнивает IR без координат. У сценариев сравнивает данные с учётом порядка ключей и десятичной записи (`60.00`). Второй проход должен дать тот же текст. После записи выполните `npm run verify`, чтобы обновить координаты в `out/model.ir.json`.
+- У `lint --json` и `fmt --json` тот же формат диагностик. В `summary` — `errors` и `warnings`, у `fmt` также есть список файлов `changed` на верхнем уровне.
 
 ### Полнота и строгий режим
 
@@ -146,7 +171,8 @@ Postgres и Kafka для тестов: `scripts/pg.sh`, `scripts/kafka.sh` (пе
 | --- | --- |
 | `bin/specscript.ts` | Команда `specscript` |
 | `tsp/specscript.tsp`, `tsp/storage.tsp`, `tsp/specscript.js` | Язык: `@aggregate`, `@from`, `@branch`, `@label`, …; явные таблицы `SpecScript.Storage` |
-| `src/tsp-to-ir.ts`, `src/ir.ts` | Сборка IR из TypeSpec + проверки модели |
+| `src/tsp-to-ir.ts`, `src/compile-model.ts`, `src/ir.ts` | Сборка IR из TypeSpec + проверки модели |
+| `src/diagnostics.ts`, `src/lint.ts`, `src/fmt.ts` | Диагностики CLI, читаемость и форматирование |
 | `src/command-ir.ts` | Типы и нормализация планов команд |
 | `src/dependencies.ts`, `src/rules.ts` | Обход выражений, зависимости CEL, раскрытие `@rule` |
 | `src/check.ts`, `src/lib.ts` | Проверка сценариев по IR, матрица состояние × команда |

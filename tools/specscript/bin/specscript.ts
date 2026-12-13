@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // spec — инструменты SpecScript для проекта. Запускается из корня проекта (там profile.yaml).
 //   specscript ir        модель -> IR (out/model.ir.json)
-//   specscript check [--strict]  IR + проверка сценариев, матрица состояние × команда
+//   specscript check [--strict] [--json]  IR + проверка сценариев, матрица состояние × команда
+//   specscript lint [--json]   подписи и повторяющиеся условия
+//   specscript fmt [--check|--write] [--json] [файлы...]   форматирование TypeSpec и сценариев
 //   specscript render    читаемый вид: out/README.md (содержание), model.md, scenarios.md, schema.md, api.md
 //   specscript gen       генерация Go (domain, tests, pg, api, kafka)
 //   specscript evolve    разница схемы и API с последней миграцией; specscript evolve --write <имя>
@@ -33,7 +35,9 @@ const gen = (quiet = false) => GEN.forEach(f => step(f, quiet));
 const [cmd, ...args] = process.argv.slice(2);
 switch (cmd) {
   case 'ir': node('tsp-to-ir.ts', args); break;
-  case 'check': node('tsp-to-ir.ts'); node('check.ts', args); break;
+  case 'check': node('check.ts', args); break;
+  case 'lint': node('lint.ts', args); break;
+  case 'fmt': node('fmt.ts', args); break;
   case 'render': node('tsp-to-ir.ts', [], true); RENDER.forEach(f => node(f)); break;
   case 'steps': gen(); break;   // все шаги генерации (verify; модель уже собрана)
   case 'gen': node('tsp-to-ir.ts'); gen(); break;
@@ -58,6 +62,6 @@ switch (cmd) {
     break;
   }
   default:
-    console.log('specscript <ir|check|render|gen|evolve|seed|vendor-runtime|verify|init|version> — каждый день; specscript migrate — разовые переходы — см. tools/specscript/README.md');
+    console.log('specscript <ir|check|lint|fmt|render|gen|evolve|seed|vendor-runtime|verify|init|version> — каждый день; specscript migrate — разовые переходы — см. tools/specscript/README.md');
     process.exit(cmd ? 1 : 0);
 }

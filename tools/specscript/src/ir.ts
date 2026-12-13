@@ -1056,7 +1056,11 @@ export function buildIR(program: Program, source = 'tsp') {
       }
     }
   }
-  for (const n of [...(ir.notify ?? []), ...(ir.unnotify ?? [])]) delete n._node;
+  const notifications = new Map<string, DiagnosticTarget>();
+  for (const kind of ['notify', 'unnotify']) for (const [i, n] of (ir[kind] ?? []).entries()) {
+    notifications.set(`${kind}#${i}`, n._node);
+    delete n._node;
+  }
 
   // ---------- CEL представлений ----------
   if (!problems.length) {
@@ -1168,5 +1172,6 @@ export function buildIR(program: Program, source = 'tsp') {
   if (Object.keys(docs).length) ir.docs = docs;
   if (Object.keys(labels).length) ir.labels = labels;
 
-  return { ir, problems };
+  // Узлы TypeSpec нужны для диагностик CLI, но не входят в сериализованный IR.
+  return { ir, problems, targets: { aggregates: aggModels, commands: ops, views: viewOps, notifications } };
 }

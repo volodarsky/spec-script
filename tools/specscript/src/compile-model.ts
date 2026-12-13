@@ -1,0 +1,50 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { relative, resolve } from 'node:path';
+import { compile, formatDiagnostic, getSourceLocation, NodeHost, NoTarget, type Diagnostic, type DiagnosticTarget } from '@typespec/compiler';
+import { buildIR } from './ir.ts';
+import { projectOf } from './rel.ts';
+import { resolveSampleIds, type IR } from './lib.ts';
+import type { Report } from './diagnostics.ts';
+
+export type CompiledModel = NonNullable<Awaited<ReturnType<typeof compileModel>>>;
+
+export function position(target: DiagnosticTarget) {
+  const loc = getSourceLocation(target);
+  const pos = loc?.file.getLineAndCharacterOfPosition(loc.pos);
+  return loc && pos && {
+    file: relative(process.cwd(), loc.file.path).replaceAll('\\', '/'), line: pos.line + 1, column: pos.character + 1,
+  };
+}
+
+function compilerMessage(d: Diagnostic, report: Report) {
+  const location = d.target === NoTarget ? undefined : position(d.target);
+  let text: string | undefined;
+  if (!report.json) {
+    try { text = formatDiagnostic(d, { pretty: true }); }
+    catch { text = `${location ? `${location.file}:${location.line}:${location.column} - ` : ''}${d.severity} ${d.code}: ${d.message}`; }
+  }
+  report.add({ code: d.code, source: 'model', severity: d.severity, message: d.message, location }, text);
+}
+
+// ir, check и lint используют одну компиляцию. Неудачная сборка не даёт перейти
+// к проверке сценариев по оставшемуся от предыдущего запуска снимку.
+export async function compileModel(report: Report, main?: string, out?: string, host = NodeHost) {
+  try { main ??= projectOf().main; }
+  catch (e) { report.error(e, 'profile', 'profile.invalid', 'profile.yaml'); return; }
+  try {
+    const program = await compile(host, resolve(main), { noEmit: true });
+    for (const d of program.diagnostics) compilerMessage(d, report);
+    if (program.hasError()) return;
+    const { ir, targets } = buildIR(program, main);
+    for (const message of resolveSampleIds(ir)) {
+      report.add({ source: 'model', code: 'model.sample-id', severity: 'error', message }, `✖ ${message}`);
+    }
+    if (report.summary.errors) return;
+    if (out) {
+      mkdirSync('out', { recursive: true });
+      writeFileSync(out, JSON.stringify(ir, null, 2) + '\n');
+      report.log(`Записано: ${out}  (агрегатов: ${Object.keys(ir.aggregates).length})`);
+    }
+    return { ir: ir as IR, program, targets };
+  } catch (e) { report.error(e, 'model', 'model.compile', main); }
+}

@@ -30,10 +30,7 @@ GEN=(out "$GO/domain" "$GO/tests" "$GO/pg" "$GO/api" "$GO/kafka" "$GO/app" "$GO/
 hash() { local d=(); for x in "${GEN[@]}"; do [ -d "$x" ] && d+=("$x"); done; find "${d[@]}" -type f \( -name 'zz_*' -o -path 'out/*' -o -path '*/third_party/specscript/*' \) | sort | xargs cat | shasum; }
 gen() { node "$T/bin/specscript.ts" steps; }   # шаги — src/steps.ts
 
-step "Модель (TypeSpec + проверки SpecScript) -> IR"
-node "$T/src/tsp-to-ir.ts"
-
-step "Сценарии по модели"
+step "Модель (TypeSpec + проверки SpecScript) -> IR и сценарии по модели"
 if [ "$strict" = 1 ]; then node "$T/src/check.ts" --strict; else node "$T/src/check.ts"; fi | grep -vE '^  ✔|^$'
 
 step "Генерация (Markdown: сценарии и модель, Go)"
