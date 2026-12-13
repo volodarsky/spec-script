@@ -1,0 +1,30 @@
+import { createsOf } from './lib.js';
+// Поля событий заполняются по имени — одно правило для проверок модели, симулятора и Go.
+//   <агрегат>Id (invoiceId у Invoice) — ID агрегата;
+//   иначе — одноимённое поле агрегата после команды, затем вычисляемое поле;
+//   иначе — одноимённый параметр команды.
+
+                         
+                  
+                                   
+                                     
+                                    
+
+const lowerFirst = (s        ) => s[0].toLowerCase() + s.slice(1);
+
+export function eventSource(ir     , aggName        , cmd     , field        )                          {
+  const a = ir.aggregates[aggName];
+  if (field === lowerFirst(aggName) + 'Id') return { kind: 'id' };
+  if (a.fields[field]) return { kind: 'field', name: field };
+  if (a.derived?.[field]) return { kind: 'derived', name: field };
+  if (cmd.params?.[field]) return { kind: 'input', name: field };
+  return undefined;
+}
+
+// События ветки: о самом агрегате (emits) и о созданном (creates.emits).
+export function branchEmissions(aggName        , b     )                                                       {
+  return [
+    ...(b.emits ?? []).map((e        ) => ({ event: e, about: aggName, created: false })),
+    ...createsOf(b).flatMap(cr => (cr.emits ?? []).map((e        ) => ({ event: e, about: cr.aggregate, created: true }))),
+  ];
+}
