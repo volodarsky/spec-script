@@ -1,0 +1,21 @@
+{
+  "name": "@specdev/specscript",
+  "repository": "github:volodarsky/spec-script",
+  "version": "0.22.0",
+  "private": true,
+  "type": "module",
+  "description": "SpecScript: сценарии + модель TypeSpec/CEL -> детерминированный Go и читаемый вид; плагин для Claude Code и OpenCode",
+  "bin": {
+    "specscript": "bin/specscript.js"
+  },
+  "tspMain": "tsp/main.tsp",
+  "dependencies": {
+    "@marcbachmann/cel-js": "8.0.0",
+    "@typespec/compiler": "1.17.0",
+    "marked": "18.2.1",
+    "yaml": "2.9.1"
+  },
+  "specscript": {
+    "release": "github:volodarsky/spec-script#npm-v0.22.0"
+  }
+}
