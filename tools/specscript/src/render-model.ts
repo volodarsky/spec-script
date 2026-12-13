@@ -11,6 +11,7 @@ import { celText, type CelCtx } from './cel-text.ts';
 import { parse as celParse } from '@marcbachmann/cel-js';
 import { branchEmissions } from './events.ts';
 import { eventFieldLabel } from './labels.ts';
+import { scAnchor } from './scenario-names.ts';
 import { formatScaled, scaleNote } from './scale.ts';
 import { loadProfile } from './rel.ts';
 import { httpRoutes, allowedEnabled, allowedPlan } from './http.ts';
@@ -68,8 +69,7 @@ for (const f of files)
     byCommand.set(key, list);
   }
 // тот же якорь ставит render.ts перед сценарием
-const anchor = (sid: string) => 'sc-' + sid.replace(/[^a-zA-Z0-9-]+/g, '-');
-const scLink = ({ sc, md }: { sc: Scenario; md: string }) => `[${sc.title}](${md}#${anchor(sc.id)})`;
+const scLink = ({ sc, md }: { sc: Scenario; md: string }) => `[${sc.title}](${md}#${scAnchor(sc.id)})`;
 
 const typeText = (f: any): string => {
   const t = f.type === 'string' ? 'строка' : f.type === 'int' ? (f.scale ? `число, ${scaleNote(f.scale)}; хранится целым × ${10 ** f.scale}` : 'целое') : f.type === 'boolean' ? 'да/нет' : f.type === 'plainDate' ? 'дата' : f.type === 'utcDateTime' ? 'момент (дата и время)' : f.type === 'json' ? 'набор значений (json)'

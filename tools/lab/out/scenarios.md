@@ -717,7 +717,7 @@
 Дано:   заявка «Open» { срок ответа: 2026-11-23T20:59:59Z }
         заявка «Open» { id: case_2, срок ответа: 2026-11-30T20:59:59Z }
         заявка «Open» { id: case_3 }
-Когда:  Clerk смотрит «Overdue»
+Когда:  Clerk смотрит «Overdue», в 2026-11-24T10:00:00+03:00
 Тогда:  заявка: case_1 (по порядку)
 ```
 
@@ -1365,7 +1365,7 @@
         заявка «Open» { id: case_3, название: Гамма, в архиве: 2026-11-05T10:00:00Z }
         заявка «Open» { id: case_4, название: Бета, срок ответа: 2026-11-15T10:00:00Z }
         заявка «Open» { id: case_5, название: Дельта альфа, в архиве: 2026-11-02T10:00:00Z, срок ответа: 2026-11-15T10:00:00Z }
-Когда:  Clerk смотрит «Registry»
+Когда:  Clerk смотрит «Registry» (сортировка: в архиве ↑)
 Тогда:  заявка: case_1, case_5 (по порядку); дальше есть ещё
 ```
 
@@ -1379,7 +1379,7 @@
         заявка «Open» { id: case_3, название: Гамма, в архиве: 2026-11-05T10:00:00Z }
         заявка «Open» { id: case_4, название: Бета, срок ответа: 2026-11-15T10:00:00Z }
         заявка «Open» { id: case_5, название: Дельта альфа, в архиве: 2026-11-02T10:00:00Z, срок ответа: 2026-11-15T10:00:00Z }
-Когда:  Clerk смотрит «Registry» (после case_5, не больше 3)
+Когда:  Clerk смотрит «Registry» (сортировка: в архиве ↑, после case_5, не больше 3)
 Тогда:  заявка: case_3, case_2, case_4 (по порядку); дальше записей нет
 ```
 
@@ -1393,7 +1393,7 @@
         заявка «Open» { id: case_3, название: Гамма, в архиве: 2026-11-05T10:00:00Z }
         заявка «Open» { id: case_4, название: Бета, срок ответа: 2026-11-15T10:00:00Z }
         заявка «Open» { id: case_5, название: Дельта альфа, в архиве: 2026-11-02T10:00:00Z, срок ответа: 2026-11-15T10:00:00Z }
-Когда:  Clerk смотрит «Registry»
+Когда:  Clerk смотрит «Registry» (сортировка: срок ответа ↓)
 Тогда:  заявка: case_1, case_4 (по порядку); дальше есть ещё
 ```
 
@@ -1407,7 +1407,7 @@
         заявка «Open» { id: case_3, название: Гамма, в архиве: 2026-11-05T10:00:00Z }
         заявка «Open» { id: case_4, название: Бета, срок ответа: 2026-11-15T10:00:00Z }
         заявка «Open» { id: case_5, название: Дельта альфа, в архиве: 2026-11-02T10:00:00Z, срок ответа: 2026-11-15T10:00:00Z }
-Когда:  Clerk смотрит «Registry» (не больше 3)
+Когда:  Clerk смотрит «Registry» (сортировка: status ↑, название ↓, не больше 3)
 Тогда:  заявка: case_2, case_5, case_3 (по порядку); дальше есть ещё
 ```
 
@@ -1421,7 +1421,7 @@
         заявка «Open» { id: case_3, название: Гамма, в архиве: 2026-11-05T10:00:00Z }
         заявка «Open» { id: case_4, название: Бета, срок ответа: 2026-11-15T10:00:00Z }
         заявка «Open» { id: case_5, название: Дельта альфа, в архиве: 2026-11-02T10:00:00Z, срок ответа: 2026-11-15T10:00:00Z }
-Когда:  Clerk смотрит «Registry»
+Когда:  Clerk смотрит «Registry» (сортировка: номер ↑)
 Тогда:  отказ «InvalidInput»
 ```
 
@@ -1666,7 +1666,7 @@
         обращение «Allocated» { id: ticket_1, выделено: 2026-11-06T15:00:00+03:00 }
         обращение «Allocated» { id: ticket_2, выделено: 2026-11-06T16:00:00+03:00 }
         обращение «New» { id: ticket_3 }
-Когда:  Clerk смотрит «StaleTickets»
+Когда:  Clerk смотрит «StaleTickets», в 2026-11-09T15:00:00+03:00
 Тогда:  обращение: ticket_1 (по порядку)
 ```
 
@@ -1676,7 +1676,7 @@
 
 ```
 Дано:   обращение «Allocated» { id: ticket_1, выделено: 2026-11-06T15:00:00+03:00 }
-Когда:  Clerk смотрит «StaleTickets»
+Когда:  Clerk смотрит «StaleTickets», в 2026-11-09T15:00:00+03:00
 Тогда:  отказ «NoWorkCalendar»
 ```
 
@@ -1689,7 +1689,7 @@
         обращение «New» { id: ticket_1, срок: 2026-11-09T15:00:00+03:00 }
         обращение «New» { id: ticket_2, срок: 2026-11-09T15:00:01+03:00 }
         обращение «New» { id: ticket_3 }
-Когда:  Clerk смотрит «DueWithin» { hours: 24 }
+Когда:  Clerk смотрит «DueWithin» { hours: 24 }, в 2026-11-06T15:00:00+03:00
 Тогда:  обращение: ticket_1 (по порядку)
 ```
 
@@ -2226,7 +2226,7 @@
         probe «Active» { id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: нет, kind: Жалоба, extra: {  }, caseId: case_2 }
         probe «Active» { id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: да, kind: Запрос, extra: { x: 2, tag: нет }, ownerId: exp-2 }
         probe «Active» { id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: нет, kind: Жалоба, extra: { x: 1, tag: — }, ownerId: exp-1 }
-Когда:  Clerk смотрит «P13Past»
+Когда:  Clerk смотрит «P13Past», в 2026-12-15T00:00:00Z
 Тогда:  probe: probe_1 (по порядку)
 ```
 
@@ -2376,7 +2376,7 @@
         probe «Active» { id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: нет, kind: Жалоба, extra: {  }, caseId: case_2 }
         probe «Active» { id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: да, kind: Запрос, extra: { x: 2, tag: нет }, ownerId: exp-2 }
         probe «Active» { id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: нет, kind: Жалоба, extra: { x: 1, tag: — }, ownerId: exp-1 }
-Когда:  Clerk смотрит «P19Suffix» { s: -2 }
+Когда:  Clerk смотрит «P19Suffix» { s: -2 }, в 2026-11-30T12:00:00Z
 Тогда:  probe: probe_3 (по порядку)
 ```
 
@@ -2393,7 +2393,7 @@
         probe «Active» { id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: нет, kind: Жалоба, extra: {  }, caseId: case_2 }
         probe «Active» { id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: да, kind: Запрос, extra: { x: 2, tag: нет }, ownerId: exp-2 }
         probe «Active» { id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: нет, kind: Жалоба, extra: { x: 1, tag: — }, ownerId: exp-1 }
-Когда:  Clerk смотрит «P20LowerStart»
+Когда:  Clerk смотрит «P20LowerStart», в 2026-11-30T12:00:00Z
 Тогда:  probe: probe_2, probe_3 (по порядку)
 ```
 
@@ -2410,7 +2410,7 @@
         probe «Active» { id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: нет, kind: Жалоба, extra: {  }, caseId: case_2 }
         probe «Active» { id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: да, kind: Запрос, extra: { x: 2, tag: нет }, ownerId: exp-2 }
         probe «Active» { id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: нет, kind: Жалоба, extra: { x: 1, tag: — }, ownerId: exp-1 }
-Когда:  Clerk смотрит «P21Ascii» { s: gamma }
+Когда:  Clerk смотрит «P21Ascii» { s: gamma }, в 2026-11-30T12:00:00Z
 Тогда:  probe: probe_4 (по порядку)
 ```
 
@@ -2428,7 +2428,7 @@
         probe «Active» { id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: да, kind: Запрос, extra: { x: 2, tag: нет }, ownerId: exp-2 }
         probe «Active» { id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: нет, kind: Жалоба, extra: { x: 1, tag: — }, ownerId: exp-1 }
         workcalendar «Active» { id: 2026, holidays: [2026-11-04], workdays: [] }
-Когда:  Clerk смотрит «P22WorkDays» { k: 20 }
+Когда:  Clerk смотрит «P22WorkDays» { k: 20 }, в 2026-11-30T12:00:00Z
 Тогда:  probe: probe_1, probe_4 (по порядку)
 ```
 

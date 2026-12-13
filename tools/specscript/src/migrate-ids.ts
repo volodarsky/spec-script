@@ -9,7 +9,8 @@
 // Без --write — только отчёт. Запускается из корня проекта после `specscript ir`.
 
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
-import { parseDocument, isMap, isSeq, isScalar, type Node } from 'yaml';
+import { isMap, isSeq, isScalar, type Node } from 'yaml';
+import { scenarioDocument } from './scenario-yaml.ts';
 import { loadIR, idKinds, idPrefixes, idNumber } from './lib.ts';
 import { idWalker, type Access, type Ctx, type Created } from './scenario-ids.ts';
 
@@ -90,7 +91,7 @@ for (const file of files) {
   const text = readFileSync(file, 'utf8');
   texts.set(file, text);
   FILE = file;
-  const list = yamlNodes.map(parseDocument(text).contents as Node)?.find(([k]) => k === 'scenarios')?.[1];
+  const list = scenarioDocument(text, file).tree.get('scenarios', true) as Node;
   for (const sc of yamlNodes.seq(list) ?? []) walk.scenario(sc);
 }
 
@@ -152,18 +153,31 @@ const localId = (o: Occ, l: Created): string => {
   return note(l.crType, Math.max(0, ...given) + 1);
 };
 // ---------- правки ----------
-type Edit = { start: number; end: number; text: string };
-const edits = new Map<string, Edit[]>();
+type Edit = { start: number; end: number; text: string; unchanged: boolean };
+const edits = new Map<string, Map<number, Edit>>();
 const byValue = new Map<string, number>();
 let changed = 0;
+// Общий узел набора, шаблона или ячейки посещается для каждого использования.
+// Меняем диапазон один раз, а неоднозначность обнаруживаем до первой записи.
+function edit(o: Occ, text: string, unchanged = false) {
+  const file = edits.get(o.file) ?? new Map<number, Edit>();
+  const prev = file.get(o.start);
+  if (prev && prev.text !== text) throw new Error(`${at(o)}: общему значению нужны разные id — ${prev.text} и ${text}`);
+  if (prev) return false;
+  file.set(o.start, { start: o.start, end: o.end, text, unchanged });
+  edits.set(o.file, file);
+  if (unchanged) return false;
+  changed++;
+  return true;
+}
 for (const o of typedOccs) {
   const l = isLocal(o, o.type!);
   const id = l ? localId(o, l) : newId(o.type!, o.old);
   // в YAML запись — без кавычек, в образце модели — строка
   const src = texts.get(o.file)!.slice(o.start, o.end), text = o.file.endsWith('.tsp') ? JSON.stringify(id) : id;
-  if (src === text || src === JSON.stringify(id)) continue;
-  (edits.get(o.file) ?? edits.set(o.file, []).get(o.file)!).push({ start: o.start, end: o.end, text });
-  changed++;
+  // Даже если первая строка уже содержит требуемый id, другая строка
+  // может вычислить иной номер для созданного агрегата в том же then.
+  if (!edit(o, text, src === text || src === JSON.stringify(id))) continue;
   if (o.byValue) byValue.set(`${o.type} ${o.old} → ${id}`, (byValue.get(`${o.type} ${o.old} → ${id}`) ?? 0) + 1);
 }
 // id внутри текста (ключ, ссылка, сообщение — то, что модель собирает из id): заменяется, если это id одного вида; всё — на проверку
@@ -181,13 +195,14 @@ if (re) for (const o of occs) if (!o.type && !known.has(o.old) && o.old.search(r
   });
   const here = `${at(o)}: ${JSON.stringify(o.old)}`;
   if (unsure || text === o.old) { inside.push(here); continue; }
-  (edits.get(o.file) ?? edits.set(o.file, []).get(o.file)!).push({ start: o.start, end: o.end, text: JSON.stringify(text) });
-  changed++;
+  if (!edit(o, JSON.stringify(text))) continue;
   insideDone.push(`${here} → ${JSON.stringify(text)}`);
 }
 
 // ---------- отчёт и запись ----------
-for (const [file, es] of [...edits].sort()) {
+for (const [file, changes] of [...edits].sort()) {
+  const es = [...changes.values()].filter(e => !e.unchanged);
+  if (!es.length) continue;
   console.log(`${file}: замен ${es.length}`);
   if (WRITE) {
     let t = texts.get(file)!;

@@ -33,7 +33,8 @@ async function formatted(file: string, text: string) {
   const before = parseScenarioYaml(text, file);
   const result = await format(text, { ...opts, parser: 'yaml', proseWrap: 'preserve' });
   // Сравнение включает порядок ключей и десятичную запись @scale, например 60.00.
-  if (JSON.stringify(before) !== JSON.stringify(parseScenarioYaml(result, file)))
+  if (JSON.stringify(before) !== JSON.stringify(parseScenarioYaml(result, file)) ||
+      JSON.stringify(parseScenarioYaml(text)) !== JSON.stringify(parseScenarioYaml(result)))
     throw new Error('после форматирования изменились данные или порядок ключей YAML');
   return result;
 }

@@ -2,19 +2,23 @@ title: Сверка условий — симулятор, Go в памяти, P
 sections:
   probe: { title: "Условия представлений на пустых значениях, отрицаниях, ключах и связях" }
 
+fixtures:
+  probes:
+    Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
+    Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
+    Probe:
+      - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
+      - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
+      - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
+      - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+
 scenarios:
 
   - id: probe/p01
     section: probe
     title: P01NoteNot s = x
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P01NoteNot: { s: x }
       by: Clerk
@@ -24,13 +28,7 @@ scenarios:
     section: probe
     title: P02NotNoteEq s = x
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P02NotNoteEq: { s: x }
       by: Clerk
@@ -40,13 +38,7 @@ scenarios:
     section: probe
     title: P03NoMOrLe k = 4
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P03NoMOrLe: { k: 4 }
       by: Clerk
@@ -56,13 +48,7 @@ scenarios:
     section: probe
     title: P04KindIn kinds = [Complaint]
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P04KindIn: { kinds: [Complaint] }
       by: Clerk
@@ -72,13 +58,7 @@ scenarios:
     section: probe
     title: P05KindNotIn 
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P05KindNotIn: {}
       by: Clerk
@@ -88,13 +68,7 @@ scenarios:
     section: probe
     title: P06Search s = АЛЬФА
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P06Search: { s: АЛЬФА }
       by: Clerk
@@ -104,13 +78,7 @@ scenarios:
     section: probe
     title: P07ExtraHas s = tag
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P07ExtraHas: { s: tag }
       by: Clerk
@@ -120,13 +88,7 @@ scenarios:
     section: probe
     title: P08ExtraNot 
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P08ExtraNot: {}
       by: Clerk
@@ -136,13 +98,7 @@ scenarios:
     section: probe
     title: P09OwnerNot s = exp-1
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P09OwnerNot: { s: exp-1 }
       by: Clerk
@@ -152,13 +108,7 @@ scenarios:
     section: probe
     title: P09OwnerNot s = nobody
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P09OwnerNot: { s: nobody }
       by: Clerk
@@ -168,13 +118,7 @@ scenarios:
     section: probe
     title: P10NotOpenCase 
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P10NotOpenCase: {}
       by: Clerk
@@ -184,13 +128,7 @@ scenarios:
     section: probe
     title: P11OptParam k = 2
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P11OptParam: { k: 2 }
       by: Clerk
@@ -200,13 +138,7 @@ scenarios:
     section: probe
     title: P11OptParam s = бета, k = 1
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P11OptParam: { s: бета, k: 1 }
       by: Clerk
@@ -216,13 +148,7 @@ scenarios:
     section: probe
     title: P12DayFlag d = 2026-11-01, b = true
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P12DayFlag: { d: 2026-11-01, b: true }
       by: Clerk
@@ -232,13 +158,7 @@ scenarios:
     section: probe
     title: P13Past 
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P13Past: {}
       by: Clerk
@@ -249,13 +169,7 @@ scenarios:
     section: probe
     title: P14NotPrefix s = альфа
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P14NotPrefix: { s: альфа }
       by: Clerk
@@ -265,13 +179,7 @@ scenarios:
     section: probe
     title: P15OptFlag b = false
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P15OptFlag: { b: false }
       by: Clerk
@@ -281,13 +189,7 @@ scenarios:
     section: probe
     title: P15OptFlag без b — все
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P15OptFlag: {}
       by: Clerk
@@ -312,13 +214,7 @@ scenarios:
     section: probe
     title: P17NotMine — участник есть в staff
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P17NotMine: {}
       by: Clerk
@@ -329,13 +225,7 @@ scenarios:
     section: probe
     title: P17NotMine — у участника нет строки staff (L-68)
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P17NotMine: {}
       by: Clerk
@@ -346,13 +236,7 @@ scenarios:
     section: probe
     title: P18Mine — участник есть в staff
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P18Mine: {}
       by: Clerk
@@ -363,13 +247,7 @@ scenarios:
     section: probe
     title: P18Mine — у участника нет строки staff (L-68)
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P18Mine: {}
       by: Clerk
@@ -380,13 +258,7 @@ scenarios:
     section: probe
     title: P19Suffix s = -2
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P19Suffix: { s: "-2" }
       by: Clerk
@@ -397,13 +269,7 @@ scenarios:
     section: probe
     title: P20LowerStart
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P20LowerStart: {}
       by: Clerk
@@ -414,13 +280,7 @@ scenarios:
     section: probe
     title: P21Ascii s = gamma
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       P21Ascii: { s: gamma }
       by: Clerk
@@ -431,13 +291,7 @@ scenarios:
     section: probe
     title: P22WorkDays k = 20 на 2026-11-30
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
       WorkCalendar: { id: "2026", status: Active, holidays: [2026-11-04], workdays: [] }
     query:
       P22WorkDays: { k: 20 }
@@ -464,13 +318,7 @@ scenarios:
     section: probe
     title: S01Stats — ключи и итоги-выражения (Go), часть фильтра только для Go
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       S01Stats: { minN: 1 }
       by: Clerk
@@ -483,13 +331,7 @@ scenarios:
     section: probe
     title: S02Weeks — ISO-неделя момента в поясе проекта; без момента — пустой ключ
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       S02Weeks: {}
       by: Clerk
@@ -503,13 +345,7 @@ scenarios:
     section: probe
     title: S03Days — неделя и квартал даты целиком в SQL
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       S03Days: {}
       by: Clerk
@@ -524,13 +360,7 @@ scenarios:
     section: probe
     title: S04Notes — пустой ключ ("") — последней группой; обязательный ключ в необязательном поле строки
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       S04Notes: {}
       by: Clerk
@@ -544,13 +374,7 @@ scenarios:
     section: probe
     title: S05Owners — ключи-ссылки (сотрудник по табельному номеру, заявка) — сводка в базе
     given:
-      Staff: [{ id: exp-1, status: Active }, { id: exp-2, status: Active }]
-      Case: [{ id: case_1, status: Open }, { id: case_2, status: Closed }]
-      Probe:
-        - { status: Active, id: probe_1, code: Альфа, note: x, n: 1, m: 5, day: 2026-11-01, at: 2026-11-01T10:00:00Z, flag: true, kind: Request, extra: { x: "1", tag: да }, ownerId: exp-1, caseId: case_1 }
-        - { status: Active, id: probe_2, code: бета, n: 2, day: 2026-11-10, flag: false, kind: Complaint, extra: {}, caseId: case_2 }
-        - { status: Active, id: probe_3, code: альфа-2, note: y, n: 3, m: 0, day: 2026-12-01, flag: true, kind: Request, extra: { x: "2", tag: нет }, ownerId: exp-2 }
-        - { status: Active, id: probe_4, code: Gamma, note: x, n: 4, m: 10, day: 2026-10-01, at: 2026-12-31T00:00:00Z, flag: false, kind: Complaint, extra: { x: 1, tag: null }, ownerId: exp-1 }
+      use: probes
     query:
       S05Owners: {}
       by: Clerk

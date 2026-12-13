@@ -83,4 +83,37 @@ test('migrate ids: id по модели, созданные — предсказ
   assert.match(r.stdout, /Заменено внутри текста/);
   // повторный запуск ничего не меняет
   assert.match(run().stdout, /Всего замен: 0/);
+
+  // Две строки ссылаются на один диапазон набора и на общий query.
+  const table = `fixtures:
+  open:
+    Case: { id: case-1, status: Open, unitId: unit-1 }
+scenarios:
+  - given: { use: open }
+    query: { CasesOfUnit: { unitId: unit-1 }, by: Clerk }
+    then: { ids: { $: result } }
+    examples:
+      - { id: a, title: А, result: [case-1] }
+      - { id: b, title: Б, result: [case-2] }
+`;
+  const file = join(dir, 'spec/a.scenarios.yaml');
+  writeFileSync(file, table);
+  const migrated = run('--write');
+  assert.equal(migrated.status, 0, migrated.stderr);
+  assert.equal(readFileSync(file, 'utf8'), table.replaceAll('unit-1', 'unit_1').replaceAll('case-1', 'case_1').replaceAll('case-2', 'case_2'));
+  assert.match(run().stdout, /Всего замен: 0/);
+
+  const conflict = `scenarios:
+  - given: { Case: { status: Open }, Task: { $: tasks } }
+    when: { AddTask: {}, by: Clerk }
+    then: { created: { Task: { id: task_1 } } }
+    examples:
+      - { id: first, title: Первая, tasks: [] }
+      - { id: next, title: Следующая, tasks: [{ id: task_2, status: Open }] }
+`;
+  writeFileSync(file, conflict);
+  const invalid = run('--write');
+  assert.notEqual(invalid.status, 0);
+  assert.match(invalid.stderr, /нужны разные id — task_1 и task_3/);
+  assert.equal(readFileSync(file, 'utf8'), conflict);
 });

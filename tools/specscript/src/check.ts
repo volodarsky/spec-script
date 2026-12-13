@@ -14,6 +14,7 @@ import { commandDependencies, dependencies, summaryExpressions, visitAggregate, 
 import { reportFor, type Report } from './diagnostics.ts';
 import { compileModel, position, type CompiledModel } from './compile-model.ts';
 import type { SourcePoint } from './command-ir.ts';
+import { scenarioNames } from './scenario-names.ts';
 
 const irPath = 'out/model.ir.json';
 const args = process.argv.slice(2);
@@ -37,9 +38,10 @@ function check(report: Report, paths: string[], targets: CompiledModel['targets'
   try {
     if (!paths.length) paths = readdirSync('spec').filter(f => f.endsWith('.scenarios.yaml')).sort().map(f => `spec/${f}`);
   } catch (e) { report.error(e, 'scenario', 'scenario.directory', 'spec'); return; }
+  const register = scenarioNames();
   for (const path of paths) {
     const points: SourcePoint[] = [];
-    try { files.push({ path, points, ...loadScenarios(path, points) }); }
+    try { files.push({ path, points, ...loadScenarios(path, points, register) }); }
     catch (e) { report.error(e, 'scenario', 'scenario.load', path); }
   }
   if (summary.errors) return;
@@ -832,16 +834,6 @@ function check(report: Report, paths: string[], targets: CompiledModel['targets'
     }
     if (cmd.factory) own.forEach(f => created.add(f));   // фабрика: её агрегат — созданный
     return { own, created };
-  }
-
-  // id сценария — один на проект: по нему тест Go и якорь в out/scenarios.md
-  {
-    const seenId = new Map<string, string>();
-    for (const file of files) for (const [i, sc] of file.scenarios.entries()) {
-      current = { scenario: sc.id, location: file.points[i] };
-      if (seenId.has(sc.id)) fail(sc.id, `id уже есть в ${seenId.get(sc.id)} — id сценария уникален во всех spec/*.scenarios.yaml`, 'scenario.duplicate');
-      else seenId.set(sc.id, file.path);
-    }
   }
 
   for (const file of files) {

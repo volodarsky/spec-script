@@ -127,6 +127,76 @@ function jsonCLI(dir: string, ...args: string[]) {
   return doc;
 }
 
+test('таблица примеров: то же покрытие, Go-тесты и читаемый вид, что у отдельных сценариев', () => {
+  const model = CLI_MODEL.replace('self.amount > 0', 'input.delta > 0').replace('Edit()', 'Edit(delta: int64)');
+  const full = SCEN(`  - id: edit/ok
+    title: Положительное
+    section: s
+    given: { Note: { id: n-1, status: Active, amount: 60.00 } }
+    when: { Edit: { delta: 1 }, by: Clerk }
+    then: { Note: { amount: 60.00 } }
+  - id: edit/zero
+    title: Нулевое
+    section: s
+    given: { Note: { id: n-1, status: Active, amount: 60.00 } }
+    when: { Edit: { delta: 0 }, by: Clerk }
+    then: { error: HasUsers }
+`);
+  const table = SCEN(`  - section: s
+    given: { use: active }
+    when: { Edit: { delta: { $: value } }, by: Clerk }
+    then: { $: expected }
+    examples:
+      - { id: edit/ok, title: Положительное, value: 1, expected: { Note: { amount: 60.00 } } }
+      - { id: edit/zero, title: Нулевое, value: 0, expected: { error: HasUsers } }
+fixtures:
+  active:
+    Note: { id: n-1, status: Active, amount: 60.00 }
+`);
+  const dir = project(model, full), file = join(dir, 'spec/main.scenarios.yaml');
+  writeFileSync(join(dir, 'profile.yaml'), 'render: { html: true }\n', { flag: 'a' });
+  const read = (path: string) => readFileSync(join(dir, path), 'utf8');
+  const snapshot = () => {
+    const report = jsonCLI(dir, 'check', '--strict');
+    assert.equal(report.summary.passed, 2, JSON.stringify(report));
+    assert.ok(report.diagnostics.some((d: any) => d.code === 'coverage.cell' && d.command === 'Note.Copy'));
+    const gen = specscript(dir, 'gen');
+    assert.ok(gen.ok, gen.out);
+    return { report, go: read('go/tests/zz_spec_main_test.go'), md: read('out/scenarios.md'),
+      html: read('out/html/scenarios.html'), links: read('out/html/model.html') };
+  };
+  const before = snapshot();
+  writeFileSync(file, table);
+  const after = snapshot();
+  assert.deepEqual(after, before);
+  for (const id of ['ok', 'zero']) {
+    assert.ok(after.go.includes(`func TestScenario_edit_${id}(`));
+    assert.ok(after.links.includes(`scenarios.html#sc-edit-${id}`));
+    for (const doc of [after.md, after.html]) assert.ok(doc.includes(`id="sc-edit-${id}"`));
+  }
+  for (const doc of [after.md, after.html]) {
+    assert.match(doc, /Дано:.*n-1.*60,00/);
+    assert.match(doc, /Когда:.*Clerk.*Edit.*delta: 0/);
+    assert.match(doc, /Тогда:.*HasUsers/);
+  }
+  goTest(dir);
+  writeFileSync(file, table.replace('value: 0', 'value: 2'));
+  const bad = jsonCLI(dir, 'check');
+  assert.equal(bad.summary.passed, 1);
+  const err = bad.diagnostics.find((d: any) => d.scenario === 'edit/zero');
+  assert.equal(err.location.line, 10);
+  writeFileSync(file, table);
+  assert.ok(jsonCLI(dir, 'fmt', '--write', 'spec/main.scenarios.yaml').ok);
+  assert.match(readFileSync(file, 'utf8'), /examples:/);
+  assert.deepEqual(jsonCLI(dir, 'check', '--strict'), before.report);
+  writeFileSync(join(dir, 'spec/other.scenarios.yaml'), CLI_SCEN.replace('note/edit', 'edit-zero'));
+  const conflict = jsonCLI(dir, 'check').diagnostics[0];
+  assert.equal(conflict.code, 'scenario.anchor');
+  assert.equal(conflict.location.file, 'spec/other.scenarios.yaml');
+  assert.equal(specscript(dir, 'gen').ok, false);
+  assert.equal(read('go/tests/zz_spec_main_test.go'), before.go);
+});
+
 test('check --json: выбор файла, обычная и строгая проверка используют одни результаты покрытия', () => {
   const dir = project(CLI_MODEL, CLI_SCEN), path = 'spec/main.scenarios.yaml';
   writeFileSync(join(dir, 'spec/other.scenarios.yaml'), 'scenarios: [');

@@ -7,6 +7,7 @@
 import { readdirSync, writeFileSync, rmSync } from 'node:fs';
 import { loadIR, loadScenarios, type Scenario, type CommandScenario } from './lib.ts';
 import { labelOf, eventFieldLabel, valueText } from './labels.ts';
+import { scenarioNames, scAnchor } from './scenario-names.ts';
 
 const ir: any = loadIR('out/model.ir.json');
 const L = (key: string, fallback?: string) => labelOf(ir, key, fallback);
@@ -46,8 +47,13 @@ const queryText = (s: Scenario) => {
   const qv = s.query!;
   const an = Object.keys(ir.aggregates).find(a => ir.aggregates[a].views?.[qv.view]), v = an ? ir.aggregates[an].views[qv.view] : undefined;
   const args = fieldsText(qv.args, k => (an ? L(`${an}.${qv.view}.${k}`, k) : k), k => v?.params?.[k]);
-  const page = [qv.after !== undefined ? `после ${qv.after}` : '', qv.limit !== undefined ? `не больше ${qv.limit}` : ''].filter(Boolean).join(', ');
-  return `${L(`Actor.${qv.actor}`, qv.actor)}${qv.as ? ` ${qv.as}` : ''} ${qv.count ? 'считает' : 'смотрит'} «${an ? L(`${an}.${qv.view}`, qv.view) : qv.view}»${args}${page ? ` (${page})` : ''}`;
+  const sort = qv.sort?.split(',').map(part => {
+    const key = part.trim(), field = key.replace(/^-/, '');
+    return `${L(`${an}.${field}`, field)} ${key.startsWith('-') ? '↓' : '↑'}`;
+  }).join(', ');
+  const page = [sort ? `сортировка: ${sort}` : '', qv.after !== undefined ? `после ${qv.after}` : '',
+    qv.limit !== undefined ? `не больше ${qv.limit}` : ''].filter(Boolean).join(', ');
+  return `${L(`Actor.${qv.actor}`, qv.actor)}${qv.as ? ` ${qv.as}` : ''} ${qv.count ? 'считает' : 'смотрит'} «${an ? L(`${an}.${qv.view}`, qv.view) : qv.view}»${args}${page ? ` (${page})` : ''}${qv.at ? `, в ${qv.at}` : ''}`;
 };
 // элемент проекции или строка сводки: поля с @scale — с запятой (6000 -> "60,00"), остальное как записано
 const itemText = (model: string | undefined, x: any) => {
@@ -86,15 +92,10 @@ const thenText = (s: Scenario): string =>
 // Все сценарии — один документ out/scenarios.md: файл сценариев — глава, раздел — подглава, сценарий — заголовок.
 // Содержание в начале (главы и разделы), в начале главы — её сценарии; номера — как в заголовках.
 // Якорь сценария — sc-<id> (по нему ссылается out/model.md), поэтому id сценариев уникальны во всех файлах.
-const scAnchor = (id: string) => `sc-${id.replace(/[^a-zA-Z0-9-]+/g, '-')}`;
 const isReject = (s: Scenario) => 'error' in s.then;
-const files = readdirSync('spec').filter(f => f.endsWith('.scenarios.yaml')).sort().map(f => ({ src: `spec/${f}`, file: loadScenarios(`spec/${f}`) }));
-const seen = new Map<string, string>();
-for (const { src, file } of files) for (const s of file.scenarios) {
-  const a = scAnchor(s.id);
-  if (seen.has(a)) throw new Error(`сценарий ${s.id}: такой id (якорь ${a}) уже есть в ${seen.get(a)} — id сценариев уникальны во всех файлах`);
-  seen.set(a, src);
-}
+const register = scenarioNames();
+const files = readdirSync('spec').filter(f => f.endsWith('.scenarios.yaml')).sort()
+  .map(f => ({ src: `spec/${f}`, file: loadScenarios(`spec/${f}`, undefined, register) }));
 const count = (xs: Scenario[]) => { const bad = xs.filter(isReject).length; return `${xs.length}${bad ? `, из них отказов ${bad}` : ''}`; };
 const toc: string[] = [], body: string[] = [];
 files.forEach(({ src, file }, fi) => {

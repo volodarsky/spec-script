@@ -4,6 +4,8 @@ import { LineCounter, isNode, parseDocument, visit } from 'yaml';
 import type { Dict } from './lib.ts';
 import { InputError } from './diagnostics.ts';
 import type { SourcePoint } from './command-ir.ts';
+import { expandScenarios } from './scenario-examples.ts';
+import { scenarioNames } from './scenario-names.ts';
 
 const object = (v: unknown): v is Dict => v !== null && typeof v === 'object' && !Array.isArray(v);
 const identifier = (v: unknown) => typeof v === 'string' || (typeof v === 'number' && Number.isSafeInteger(v));
@@ -74,7 +76,15 @@ const options = {
   read: ['by', 'as'],
 };
 
-function validate(doc: Dict, location: (path: (string | number)[]) => SourcePoint) {
+function givenData(data: Dict, rules: boolean, fail: Fail) {
+  keys(data, rules ? ['rules'] : [], fail, true);
+  if ('rules' in data && !object(data.rules)) fail('rules', 'нужен объект { имя: true | false }');
+  for (const [rule, v] of Object.entries(data.rules ?? {}))
+    if (typeof v !== 'boolean') fail(`rules.${rule}`, 'true или false');
+  states(data, fail, true);
+}
+
+function validate(doc: Dict, location: (path: (string | number)[]) => SourcePoint, register = scenarioNames(), points?: SourcePoint[]) {
   const at = (prefix: (string | number)[], id = ''): Fail => (k, msg) => {
     const path = [...prefix, ...(k ? k.split('.') : [])];
     const field = path.slice(id ? 2 : 0).join('.');
@@ -85,7 +95,7 @@ function validate(doc: Dict, location: (path: (string | number)[]) => SourcePoin
   };
   const bad = at([]);
   if (!object(doc)) bad('', 'файл сценариев — объект: title, sections, scenarios');
-  keys(doc, ['title', 'intro', 'sections', 'scenarios'], bad);
+  keys(doc, ['title', 'intro', 'sections', 'fixtures', 'scenarios'], bad);
   doc.scenarios ??= [];
   if (!Array.isArray(doc.scenarios)) bad('scenarios', 'нужен список сценариев (- id: …)');
   if (doc.sections != null && !object(doc.sections)) bad('sections', 'нужен объект { <ключ>: { title, text? } }');
@@ -93,15 +103,21 @@ function validate(doc: Dict, location: (path: (string | number)[]) => SourcePoin
     if (!object(s)) bad(`sections.${name}`, 'нужно описание раздела');
     else keys(s, ['title', 'text'], at(['sections', name]));
   }
-  const ids = new Set<string>();
+  if ('fixtures' in doc && !object(doc.fixtures)) bad('fixtures', 'нужен объект с именованными наборами данных');
+  for (const [name, data] of Object.entries(doc.fixtures ?? {})) {
+    const fail = at(['fixtures', name]);
+    if (!name.trim() || !object(data) || !Object.keys(data).length) fail('', 'нужны имя и непустой набор данных given');
+    else givenData(data, true, fail);
+  }
   for (const [i, s] of doc.scenarios.entries()) {
     const id = s?.id || `сценарий №${i + 1}`;
     const where = (block?: string) => at(['scenarios', i, ...(block ? [block] : [])], id);
     const fail = where();
     if (!object(s)) fail('', 'ожидался объект (id, title, given, when | query | read, then)');
     if (typeof s.id !== 'string' || !s.id) fail('id', 'нет id');
-    if (ids.has(s.id)) fail('', 'id повторяется');
-    ids.add(s.id);
+    const point = location(['scenarios', i, 'id']);
+    register(s.id, point);
+    points?.push(point);
     keys(s, ['id', 'section', 'title', 'why', 'given', 'when', 'query', 'read', 'then'], fail);
     const ops = (Object.keys(options) as (keyof typeof options)[]).filter(k => k in s);
     if (ops.length !== 1) fail('', 'нужно одно из when (команда), query (представление), read (чтение по id)');
@@ -121,11 +137,7 @@ function validate(doc: Dict, location: (path: (string | number)[]) => SourcePoin
     if ('limit' in input && (!Number.isSafeInteger(input.limit) || input.limit < 1)) fail('query.limit', 'целое больше 0');
     if (s.given != null) {
       if (!object(s.given)) fail('given', 'ожидался объект');
-      keys(s.given, op === 'when' ? ['rules'] : [], where('given'), true);
-      if ('rules' in s.given && !object(s.given.rules)) fail('given.rules', 'нужен объект { имя: true | false }');
-      for (const [rule, v] of Object.entries(s.given.rules ?? {}))
-        if (typeof v !== 'boolean') fail(`given.rules.${rule}`, 'true или false');
-      states(s.given, where('given'), true);
+      givenData(s.given, op === 'when', where('given'));
     }
     if (!object(s.then)) fail('then', 'ожидался объект с результатом');
     expectations(s.then, op, input, where('then'));
@@ -133,7 +145,7 @@ function validate(doc: Dict, location: (path: (string | number)[]) => SourcePoin
 }
 
 // Дробные числа без кавычек сохраняем строками для @scale: 60.00 и 60 — разные записи.
-export function parseScenarioYaml(text: string, file?: string, points?: SourcePoint[]): any {
+export function scenarioDocument(text: string, file?: string, points?: SourcePoint[], register?: ReturnType<typeof scenarioNames>) {
   const lines = new LineCounter();
   const d = parseDocument(text, { lineCounter: lines });
   const pos = (offset: number) => {
@@ -154,6 +166,7 @@ export function parseScenarioYaml(text: string, file?: string, points?: SourcePo
         `${location.file}:${location.line}: ${message}`);
     }
   } });
+  if (file) expandScenarios(d, pos);
   const doc = d.toJS();
   const location = (path: (string | number)[]) => {
     for (let i = path.length; i >= 0; i--) {
@@ -162,7 +175,10 @@ export function parseScenarioYaml(text: string, file?: string, points?: SourcePo
     }
     return pos(0);
   };
-  if (file) validate(doc, location);
-  if (points) for (const i of doc.scenarios.keys()) points.push(location(['scenarios', i, 'id']));
-  return doc;
+  if (file) validate(doc, location, register, points);
+  return { doc, tree: d };
+}
+
+export function parseScenarioYaml(text: string, file?: string, points?: SourcePoint[], register?: ReturnType<typeof scenarioNames>): any {
+  return scenarioDocument(text, file, points, register).doc;
 }

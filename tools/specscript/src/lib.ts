@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { stringify as stringifyYaml } from 'yaml';
 import { parseScenarioYaml } from './scenario-yaml.ts';
+import type { scenarioNames } from './scenario-names.ts';
 export { parseScenarioYaml };
 import { Environment, parse as parseCel } from '@marcbachmann/cel-js';
 import { commandDependencies } from './dependencies.ts';
@@ -299,7 +300,7 @@ export type EventExpect = { name: string; data?: Dict };
 // Запрос к представлению: query: { Имя: { параметры }, by, as }; then: { ids: [...] } (по порядку) или { error }.
 // limit, after — страница (@page): сколько и после какой записи (её id)
 // count — счётчик (@count): then: { count: N }
-export type Query = { view: string; args: Dict; actor: string; as?: string; limit?: number; after?: string; count?: true; sort?: string };
+export type Query = { view: string; args: Dict; actor: string; as?: string; at?: string; limit?: number; after?: string; count?: true; sort?: string };
 // then запроса: ids — агрегаты по порядку; items — проекции по порядку (сравниваются указанные поля)
 // more — есть ли следующая страница (@page)
 export type QueryThen = { error: string } | { ids: string[]; more?: boolean } | { items: Dict[] } | { count: number } | { rows: Dict[] };
@@ -318,7 +319,7 @@ export type ScenarioFile = {
   title: string; intro?: string;
   sections: Record<string, { title: string; text?: string }>;
   scenarios: Scenario[];
-  rawScenarios?: unknown[];   // как записаны в файле (до упрощения записи)
+  rawScenarios?: unknown[];   // после раскрытия примеров, до упрощения записи
 };
 
 export function loadIR(path: string): IR {
@@ -401,8 +402,9 @@ function parseReadThen(o: Dict): ReadThen {
   return { fields: t[0][1] };
 }
 
-export function loadScenarios(path: string, points?: SourcePoint[]): ScenarioFile {
-  const doc = parseScenarioYaml(readFileSync(path, 'utf8'), path, points);
+export function loadScenarios(path: string, points?: SourcePoint[], register?: ReturnType<typeof scenarioNames>): ScenarioFile {
+  const doc = parseScenarioYaml(readFileSync(path, 'utf8'), path, points, register);
+  delete doc.fixtures;
   // сценарии как записаны — для обхода по типам модели (src/scenario-ids.ts): вид id проверяется до упрощения записи
   doc.rawScenarios = structuredClone(doc.scenarios);
   doc.scenarios = doc.scenarios.map((s: Dict) => {

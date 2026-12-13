@@ -26,6 +26,10 @@ sections:
       Владелец видит свои счета; регистратура и управляющий — счета своего филиала, неоплаченные — отдельным списком.
       Управляющий видит выручку филиала по месяцам: сколько выставлено и сколько оплачено.
 
+fixtures:
+  reception:
+    Clinic: { status: Open, receptionistIds: ["1003"] }
+
 scenarios:
   # ---------- оплата ----------
   - id: inv/pay-part
@@ -33,7 +37,7 @@ scenarios:
     title: Часть суммы картой — счёт частично оплачен
     given:
       Invoice: { status: Issued }
-      Clinic: { status: Open, receptionistIds: ["1003"] }
+      use: reception
     when:
       Pay: { method: Card, amount: 100000 }
       by: Receptionist
@@ -48,7 +52,7 @@ scenarios:
     title: Остаток наличными — счёт оплачен
     given:
       Invoice: { id: invoice_1, status: PartiallyPaid }
-      Clinic: { status: Open, receptionistIds: ["1003"] }
+      use: reception
     when:
       Pay: { method: Cash, amount: 130000 }
       by: Receptionist
@@ -78,53 +82,40 @@ scenarios:
       Invoice: { status: Paid, paid: 230000 }
       events: [PaymentReceived, InvoicePaid]
 
-  - id: inv/overpay
-    section: pay
-    title: Больше остатка заплатить нельзя
+  - section: pay
     given:
-      Invoice: { status: PartiallyPaid }
-      Clinic: { status: Open, receptionistIds: ["1003"] }
+      Invoice: { status: { $: status } }
+      use: reception
     when:
-      Pay: { method: Cash, amount: 200000 }
+      Pay: { method: { $: method }, amount: { $: amount } }
       by: Receptionist
       as: "1003"
-    then: { error: Overpayment }
-
-  - id: inv/pay-zero
-    section: pay
-    title: Сумма платежа — больше нуля
-    given:
-      Invoice: { status: Issued }
-      Clinic: { status: Open, receptionistIds: ["1003"] }
-    when:
-      Pay: { method: Cash, amount: 0 }
-      by: Receptionist
-      as: "1003"
-    then: { error: AmountInvalid }
-
-  - id: inv/pay-insurance-method
-    section: pay
-    title: Страховкой — отдельной командой, с полисом
-    given:
-      Invoice: { status: Issued }
-      Clinic: { status: Open, receptionistIds: ["1003"] }
-    when:
-      Pay: { method: Insurance, amount: 100000 }
-      by: Receptionist
-      as: "1003"
-    then: { error: UseInsurancePayment }
-
-  - id: inv/pay-paid
-    section: pay
-    title: Оплаченный счёт больше не оплачивают
-    given:
-      Invoice: { status: Paid }
-      Clinic: { status: Open, receptionistIds: ["1003"] }
-    when:
-      Pay: { method: Cash, amount: 100 }
-      by: Receptionist
-      as: "1003"
-    then: { error: AlreadyPaid }
+    then: { error: { $: error } }
+    examples:
+      - id: inv/overpay
+        title: Больше остатка заплатить нельзя
+        status: PartiallyPaid
+        method: Cash
+        amount: 200000
+        error: Overpayment
+      - id: inv/pay-zero
+        title: Сумма платежа — больше нуля
+        status: Issued
+        method: Cash
+        amount: 0
+        error: AmountInvalid
+      - id: inv/pay-insurance-method
+        title: Страховкой — отдельной командой, с полисом
+        status: Issued
+        method: Insurance
+        amount: 100000
+        error: UseInsurancePayment
+      - id: inv/pay-paid
+        title: Оплаченный счёт больше не оплачивают
+        status: Paid
+        method: Cash
+        amount: 100
+        error: AlreadyPaid
 
   - id: inv/pay-other-clinic
     section: pay
