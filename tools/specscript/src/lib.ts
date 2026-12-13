@@ -5,7 +5,7 @@ import type { scenarioNames } from './scenario-names.ts';
 export { parseScenarioYaml };
 import { Environment, parse as parseCel } from '@marcbachmann/cel-js';
 import { commandDependencies } from './dependencies.ts';
-import { loadProfile } from './rel.ts';
+import { loadProfile, type Profile } from './rel.ts';
 import { snake } from './storage-ir.ts';
 import { idWalker, plain } from './scenario-ids.ts';
 import { scaledValue } from './scale.ts';
@@ -128,10 +128,10 @@ export const viewOwnerOf = (ir: IR, view: string): string | undefined =>
 
 // Вид id агрегата: text — строка (по умолчанию); number — число из базы (profile: storage.keys: bigint); uuid — UUIDv7 (@externalId).
 export type IdKind = 'text' | 'number' | 'uuid';
-export const idKind = (ir: IR, type: string, profile: any = loadProfile()): IdKind =>
+export const idKind = (ir: IR, type: string, profile: Profile | undefined = loadProfile()): IdKind =>
   (ir.aggregates[type] as any)?.key ? (ir.aggregates[type] as any).key.kind   // свой ключ (@ownKey, справочник): строка или число, как задано
   : (ir.aggregates[type] as any)?.externalId ? 'uuid' : profile?.storage?.keys === 'bigint' ? 'number' : 'text';
-export const idKinds = (ir: IR, profile: any = loadProfile()): Record<string, IdKind> =>
+export const idKinds = (ir: IR, profile: Profile | undefined = loadProfile()): Record<string, IdKind> =>
   Object.fromEntries(Object.keys(ir.aggregates).map(t => [t, idKind(ir, t, profile)]));
 export const idLooksLike = (kind: IdKind, id: string) => kind === 'number' ? /^[1-9]\d{0,17}$/.test(id)
   : kind === 'uuid' ? /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id) : true;
@@ -139,7 +139,7 @@ export const idLooksLike = (kind: IdKind, id: string) => kind === 'number' ? /^[
 // В сценарии и образце id агрегата с числовым ключом (и с @externalId) пишется как kno_case_1: префикс — имя агрегата
 // в snake_case (или profile: storage.idPrefix), число — ключ. В домене, базе, API и событиях это "1"
 // (у @externalId — UUID, выведенный из числа). Перевод — здесь, один для симулятора и Go-тестов.
-export const idPrefixes = (ir: IR, profile: any = loadProfile()): Record<string, string> =>
+export const idPrefixes = (ir: IR, profile: Profile | undefined = loadProfile()): Record<string, string> =>
   Object.fromEntries(Object.entries(idKinds(ir, profile)).filter(([, k]) => k !== 'text')
     .map(([a]) => [a, String(profile?.storage?.idPrefix?.[a] ?? snake(a))]));
 // UUID агрегата с @externalId в сценариях и тестах — из числа: то же считает specrt.ScenarioUUID в Go
@@ -151,7 +151,7 @@ export const idNumber = (kind: IdKind, id: string): number | undefined =>
   : kind === 'uuid' && /^00000000-0000-7000-8000-\d{12}$/.test(id) ? Number(id.slice(-12)) : undefined;
 
 export type IdNotation = { prefixes: Record<string, string>; byPrefix: Record<string, string>; kinds: Record<string, IdKind>; re?: RegExp };
-export function idNotation(ir: IR, profile: any = loadProfile()): IdNotation {
+export function idNotation(ir: IR, profile: Profile | undefined = loadProfile()): IdNotation {
   const kinds = idKinds(ir, profile), prefixes = idPrefixes(ir, profile);
   const byPrefix = Object.fromEntries(Object.entries(prefixes).map(([a, p]) => [p, a]));
   for (const [a, p] of Object.entries(prefixes)) if (byPrefix[p] !== a) throw new Error(`префикс id «${p}» у двух агрегатов (${a}, ${byPrefix[p]}) — задайте разные в profile.yaml: storage.idPrefix`);
@@ -159,11 +159,11 @@ export function idNotation(ir: IR, profile: any = loadProfile()): IdNotation {
   return { prefixes, byPrefix, kinds, re: ps.length ? new RegExp(`(?<![\\w-])(${ps.join('|')})_(\\d+)(?![\\w-])`, 'g') : undefined };
 }
 // запись -> id домена во всех строках значения (и внутри текста: ссылка «/cases/kno_case_1», составной ключ)
-export function resolveIdText(n: IdNotation, v: any): any {
+export function resolveIdText<T>(n: IdNotation, v: T): T {
   if (!n.re) return v;
-  if (typeof v === 'string') return v.replace(n.re, (_m, p: string, d: string) => domainId(n.kinds[n.byPrefix[p]], Number(d)));
-  if (Array.isArray(v)) return v.map(x => resolveIdText(n, x));
-  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, resolveIdText(n, x)]));
+  if (typeof v === 'string') return v.replace(n.re, (_m, p: string, d: string) => domainId(n.kinds[n.byPrefix[p]], Number(d))) as T;
+  if (Array.isArray(v)) return v.map(x => resolveIdText(n, x)) as T;
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, resolveIdText(n, x)])) as T;
   return v;
 }
 // значение там, где модель ждёт id агрегата want: префикс другого агрегата — ошибка
@@ -174,7 +174,7 @@ function wrongPrefix(n: IdNotation, v: unknown, want: string | undefined, where:
   if (got && got !== want) errors.push(`${where} = «${v}» — это id ${got}, а здесь id ${want} (${n.prefixes[want]}_N)`);
 }
 // образцы модели (@sample, @sampleFor): проверка префиксов и перевод записи — при записи IR
-export function resolveSampleIds(ir: IR, profile: any = loadProfile()): string[] {
+export function resolveSampleIds(ir: IR, profile: Profile | undefined = loadProfile()): string[] {
   const n = idNotation(ir, profile), errors: string[] = [];
   for (const [t, a] of Object.entries<any>(ir.aggregates)) for (const st of Object.keys(a.examples ?? {}))
     a.examples[st] = momentsOf(ir, a.fields, a.examples[st], errors, `образец ${t}${st === 'base' ? '' : ` (${st})`}`);
@@ -189,7 +189,7 @@ export function resolveSampleIds(ir: IR, profile: any = loadProfile()): string[]
 // Сценарии файла: проверка префиксов там, где модель знает вид id, и перевод записи в id домена (на месте).
 // Результат по сценарию: errors — чужие префиксы; legend — «id домена -> как записано в сценарии» для сообщений об ошибках.
 export type ScenarioIds = { errors: string[]; legend: Map<string, Set<string>> };
-export function resolveScenarioIds(ir: IR, file: ScenarioFile, profile: any = loadProfile(), inputsOnly = false): Map<string, ScenarioIds> {
+export function resolveScenarioIds(ir: IR, file: ScenarioFile, profile: Profile | undefined = loadProfile(), inputsOnly = false): Map<string, ScenarioIds> {
   const n = idNotation(ir, profile), out = new Map<string, ScenarioIds>();
   for (const sc of file.scenarios as any[]) {
     const errors = resolveMoments(ir, sc, inputsOnly);
@@ -215,7 +215,7 @@ export function resolveScenarioIds(ir: IR, file: ScenarioFile, profile: any = lo
 }
 // моменты сценария — к строке домена, значения полей с @scale — к целому: given, параметры, then, события, when.at / query.at.
 // Результат — ошибки записи (@scale: лишние знаки после запятой).
-function resolveMoments(ir: IR, sc: any, inputsOnly: boolean): string[] {
+function resolveMoments(ir: IR, sc: Dict, inputsOnly: boolean): string[] {
   const A = (t: string): any => (ir.aggregates as any)[t], errors: string[] = [];
   const conv = (fields: any, d: any, where: string) => momentsOf(ir, fields, d, errors, where);
   for (const [t, list] of Object.entries<any>(sc.given ?? {})) if (A(t)) sc.given[t] = list.map((d: any) => conv(A(t).fields, d, `given.${t}`));
@@ -471,7 +471,7 @@ export const endOfDay = (d: string, zone = tz()) => {
 export const DEFAULT_AT = momentOf('2026-01-01T09:00:00+03:00') as string;
 // значения полей-моментов (и списков, и во вложенных структурах) — к строке домена;
 // полей с @scale — к целому (запись «60,00» -> 6000); ошибки записи — в errors (where — где значение)
-export function momentsOf(ir: IR, fields: Record<string, any> | undefined, data: any, errors: string[] = [], where = ''): any {
+export function momentsOf(ir: IR, fields: Record<string, Field> | undefined, data: unknown, errors: string[] = [], where = ''): unknown {
   if (!fields || !data || typeof data !== 'object' || Array.isArray(data)) return data;
   const conv = (f: any, v: any, at: string): any => f?.type === 'utcDateTime' ? momentOf(v)
     : f?.type === 'int' && f.scale ? (r => ('error' in r ? (errors.push(`${at}: ${r.error}`), v) : r.value))(scaledValue(f.scale, v))

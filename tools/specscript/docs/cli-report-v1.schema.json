@@ -117,7 +117,9 @@
         "type": "object", "required": ["analyzed", "unconditional", "limited"],
         "properties": {
           "analyzed": { "$ref": "#/definitions/count" }, "unconditional": { "$ref": "#/definitions/count" },
-          "limited": { "type": "array", "items": { "type": "object", "required": ["command", "reason", "expressions"] } }
+          "partial": { "$ref": "#/definitions/count", "description": "с 1.2.0: команды, разобранные с неизвестными условиями" },
+          "limited": { "type": "array", "items": { "type": "object", "required": ["command", "reason", "expressions"],
+            "properties": { "partial": { "type": "boolean", "description": "с 1.2.0: условия разобраны, непонятые выражения неизвестны" } } } }
         }
       } } }
     },

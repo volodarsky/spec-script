@@ -1,0 +1,40 @@
+// Замечания к модели (model.remark): не ошибки сценариев, но стоит посмотреть.
+import { branchesOf, createsOf, type IdKind, type IR } from '../lib.ts';
+import { dependencies, visitAggregate } from '../dependencies.ts';
+
+// early — замечания, найденные при прогоне сценариев.
+export function remarks(ir: IR, kinds: Record<string, IdKind>, early: string[]): string[] {
+  // ---------- замечания: не ошибки сценариев, но стоит посмотреть ----------
+  const remarks: string[] = [...early];
+  // числовые ключи: id агрегата в тексте уведомления — человеку покажется число или UUID, а не номер
+  {
+    const idFields = (ev: string): string[] => Object.entries<any>((ir as any).events?.[ev] ?? {}).filter(([f, fd]) => {
+      const ref = typeof fd?.type === 'string' && fd.type.startsWith('ref:') ? fd.type.slice(4) : undefined;
+      const byName = Object.keys(ir.aggregates).find(a => f === a[0].toLowerCase() + a.slice(1) + 'Id');
+      const t = ref ?? byName;
+      return !!t && kinds[t] !== undefined && kinds[t] !== 'text';
+    }).map(([f]) => f);
+    const noteIds = ((ir as any).notify ?? []).flatMap((n: any) => idFields(n.event)
+      .filter(f => dependencies(n.text).paths.has(`event.${f}`))
+      .map(f => `${n.event}: в тексте — event.${f}: получатель увидит ${kinds[Object.keys(ir.aggregates).find(a => f === a[0].toLowerCase() + a.slice(1) + 'Id') ?? ''] === 'uuid' ? 'UUID' : 'ключ из базы'}, а не номер для людей`));
+    noteIds.forEach((w: string) => remarks.push(`уведомление ${w}`));
+    // вычисляемый id при числовых ключах: id задаёт база. Если он не давал создать второй такой же агрегат — нужна уникальность
+    for (const [an, a] of Object.entries<any>(ir.aggregates)) if (kinds[an] !== 'text' && !a.key && (ir as any).workCalendar !== an)
+      for (const [cn, c] of Object.entries<any>(a.commands)) if (c.factory?.id) remarks.push(`${an}.${cn}: @factory id — при числовых ключах id задаёт база: уберите id; если он не давал создать второй такой же агрегат — @uniqueBy`);
+    for (const [an, a] of Object.entries<any>(ir.aggregates)) for (const [cn, c] of Object.entries<any>(a.commands))
+      for (const cr of branchesOf(c).flatMap(createsOf)) if (cr.id && kinds[cr.aggregate] !== 'text' && !(ir.aggregates[cr.aggregate] as any).key && (ir as any).workCalendar !== cr.aggregate)
+        remarks.push(`${an}.${cn}: creates.id — при числовых ключах id задаёт база: уберите id (ссылка на созданного — backlink); если он не давал создать второй такой же — @uniqueBy`);
+  }
+  // общий справочник: один код в нескольких enum назван по-разному — в таблице одно название
+  const dictConflicts = Object.values<any>(ir.aggregates).flatMap(a => a.dictionary?.conflicts ?? []);
+  dictConflicts.forEach(w => remarks.push(`справочник ${w}`));
+  // набор значений (json): правила читают его ключи — это поля, которые модель знает по имени (в конфигурации — «системные»)
+  for (const [an, a] of Object.entries<any>(ir.aggregates)) for (const [f, fd] of Object.entries<any>(a.fields)) if (fd.type === 'json') {
+    const keys = new Set<string>(), prefix = `self.${f}.`;
+    visitAggregate(a, e => {
+      for (const p of dependencies(e).paths) if (p.startsWith(prefix)) keys.add(p.slice(prefix.length).split('.')[0]);
+    });
+    if (keys.size) remarks.push(`${an}.${f}: правила читают ключи ${[...keys].join(', ')} — их состав задаёт конфигурация, а не модель: держите их «системными»`);
+  }
+  return remarks;
+}

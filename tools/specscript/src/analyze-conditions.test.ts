@@ -40,14 +40,81 @@ test('analyze: отсутствие поля и значение false разл�
   assert.deepEqual(result.missing, { 'has(input.n)': true, 'input.active': false });
   assert.equal(analyze([], ['input.active', '!input.active'], params).missing, undefined);
   assert.equal(analyze(['has(input.n)'], ['!has(input.n)'], params).choices?.[0].matched, false);
-  assert.ok(analyze([], ['has(input.n) && input.n > 0'], params).reason);
+  // Чтение необязательного поля — неизвестное условие, а не значение-заполнитель.
+  const opaque = analyze([], ['has(input.n) && input.n > 0'], params);
+  assert.deepEqual(opaque.unsupported, ['has(input.n) && input.n > 0']);
+  // Без поля условие ложно и вычисляется: такой пример настоящий.
+  assert.deepEqual(opaque.missing, { 'has(input.n)': false });
+  assert.equal(analyze(['has(input.n)'], ['has(input.n) && input.n > 0'], params).missing, undefined);
 });
 
 test('analyze: неизвестная семантика и превышение бюджета не превращаются в доказательство', () => {
   const optional = analyze([], ['input.n > 0'], { n: { type: 'int', optional: true } });
   assert.deepEqual(optional.unsupported, ['input.n > 0']);
+  assert.equal(optional.reason, undefined);
+  assert.equal(optional.missing, undefined, 'вход без ветки при неизвестном условии не доказан');
   const params = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`n${i}`, { type: 'int' }]));
   const large = analyze(Object.keys(params).map(k => `input.${k} > 0`), ['true'], params);
   assert.match(large.reason ?? '', /4096/);
   assert.equal(large.choices, undefined);
+});
+
+const sums: Aggregate = { ...agg, fields: { paid: { type: 'int' }, total: { type: 'int' }, small: { type: 'int', bits: 16 } } };
+function analyzeSums(guards: string[], branches: string[], params: Record<string, Field>) {
+  return analyzeConditions(sums, normalizeCommand({
+    from: ['Open'], actors: ['Clerk'], params,
+    guards: guards.map(expr => ({ expr, error: 'Invalid' })), branches: branches.map(when => ({ when })),
+  }));
+}
+const pay = { amount: { type: 'int' }, method: { type: 'enum', values: ['Cash', 'Card', 'Insurance'] } };
+
+test('analyze: непрозрачная проверка не мешает доказать невозможность ветки, но пример не выдаётся', () => {
+  const guards = ['actor.id in clinic.ids', "input.method != 'Insurance'", 'self.paid + input.amount < self.total'];
+  const result = analyzeSums(guards, ['self.paid + input.amount == self.total', "input.method == 'Cash'", 'true'], pay);
+  assert.deepEqual(result.unsupported, ['actor.id in clinic.ids']);
+  assert.ok(result.choices && result.allowed);
+  assert.deepEqual(result.choices.map(x => [x.matched, x.selected]), [[false, false], [true, true], [true, true]]);
+  assert.equal(result.choices[2].example, undefined, 'непрозрачная проверка не вычисляется — пример не подтверждён');
+  // Без непрозрачной проверки тот же перебор даёт подтверждённый пример.
+  const plain = analyzeSums(guards.slice(1), ["input.method == 'Cash'", "input.method == 'Cash' || input.method == 'Card'"], pay);
+  assert.deepEqual(plain.choices?.[1].example, { 'input.method': 'Cash', 'self.paid': '0', 'input.amount': '-1', 'self.total': '0' });
+  assert.deepEqual(analyzeSums(guards.slice(1), ["input.method == 'Cash'"], pay).missing,
+    { 'input.method': 'Card', 'self.paid': '0', 'input.amount': '-1', 'self.total': '0' });
+  // Исходная граница <= оставляет ветку полной оплаты возможной.
+  const original = analyzeSums(['self.paid + input.amount <= self.total'], ['self.paid + input.amount == self.total', 'true'], pay);
+  assert.deepEqual(original.choices?.map(x => x.selected), [true, true]);
+});
+
+test('analyze: a + b и b + a — одна форма, перенос через знак сравнения тоже', () => {
+  const result = analyzeSums(['self.paid + input.amount <= self.total'],
+    ['input.amount + self.paid - self.total > 0', 'self.total - self.paid == input.amount', '2 * input.amount + 2 * self.paid < 2 * self.total + 1', 'true'], pay);
+  assert.equal(result.count, 3);   // значения формы: 0, -1, 1
+  // При проверке f <= 0 третья ветка (2f < 1, то есть f <= 0) верна всегда: «иначе» недостижимо.
+  assert.deepEqual(result.choices?.map(x => [x.matched, x.selected]), [[false, false], [true, true], [true, true], [true, false]]);
+  assert.deepEqual(result.choices?.[3].blockers, new Set([1, 2]));
+  assert.deepEqual(result.choices?.[3].example, { 'input.amount': '0', 'self.paid': '0', 'self.total': '0' });
+});
+
+test('analyze: пример, которого нет в модели, отклоняется проверкой исходного CEL', () => {
+  // Формы a + b и a - b независимы в переборе: a + b == 0 и a - b == 1 вместе требуют нецелого a.
+  const params = { a: { type: 'int' }, b: { type: 'int' } };
+  const result = analyzeSums([], ['input.a + input.b == 0 && input.a - input.b == 1', 'input.a + input.b == 0 && input.a - input.b == 1 || input.a > 5'], params);
+  assert.deepEqual(result.choices?.map(x => [x.matched, x.selected]), [[true, true], [true, true]]);
+  assert.deepEqual(result.choices?.[1].blockers, new Set([0]));
+  assert.equal(result.choices?.[1].example, undefined);
+  // Ширина поля ограничивает решение формы: self.small + input.amount == 40000 при small = 40000 вне int16.
+  const narrow = analyzeSums([], ['self.small - input.amount != 40000'], pay);
+  assert.deepEqual(narrow.missing, { 'self.small': '0', 'input.amount': '-40000' });
+});
+
+test('analyze: граница int64 в линейной форме — переполнение не становится примером', () => {
+  const params = { a: { type: 'int' }, b: { type: 'int' } };
+  const max = '9223372036854775807';
+  // Вход a + b == max есть (a = max, b = 0); a + b > max — только с переполнением.
+  assert.deepEqual(analyzeSums([], [`input.a + input.b != ${max}`], params).missing, { 'input.a': max, 'input.b': '0' });
+  const over = analyzeSums([], [`input.a + input.b <= ${max}`], params);
+  assert.equal(over.missing, undefined);
+  // Вычитание у нижней границы: b = 1, a - b == min требует a = min + 1.
+  const min = '-9223372036854775808';
+  assert.deepEqual(analyzeSums(['input.b == 1'], [`input.a - input.b != ${min}`], params).missing, { 'input.a': '-9223372036854775807', 'input.b': '1' });
 });

@@ -42,7 +42,7 @@
 | `diff` | `result`: `base`, `commit`, `changes`, `commands`, `migrations`, `observations` (`compared`, `changed`, `skipped`). Найденные изменения сами по себе не являются ошибкой. |
 | `explain` | `result`: `command`, `actors`, `params`, `from`, `decisions`, `guards`, `common`, `branches`, `agentParams`, `scenarios`. `common` содержит общие записи и общий префикс списков эффектов. |
 | `impact` | `result.field`, `result.affected` — возможные зависимости с `target`, `kind`, `via`, `path`, `scenarios`. |
-| `analyze` | `result.analyzed`, `result.unconditional`, `result.limited` — список ограничений по командам; подробности замечания в `diagnostics[].evidence`. |
+| `analyze` | `result.analyzed`, `result.unconditional`, `result.partial` (с 1.2.0), `result.limited` — список ограничений по командам (`partial` — разобраны ли остальные условия); подробности замечания в `diagnostics[].evidence`. |
 | `contexts` | `result.configured`, `result.aggregates`, `result.edges` (`source`, `target`, `action`, `path`); при настроенной карте — `result.owners` и `from`, `to`, `allowed` у рёбер. |
 | `parity` | `result`: `seed`, `model`, `scenarios`, `sequences`, `steps`, `backends`, `failures`, `skipped`. `model` — непрозрачный идентификатор для повтора. |
 

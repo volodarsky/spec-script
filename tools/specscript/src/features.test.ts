@@ -233,7 +233,7 @@ interface Notes {
   @by(Actor.Clerk) @from(S.Review) @to(S.Pending) ReturnNote():void;
   @by(Actor.Clerk) @from(S.Pending) @forbidden(S.Pending, HasUsers) @to(S.Lost) Reject():void;
   @by(Actor.Clerk) @from(S.Open) @to(S.Done)
-  @guard("input.a + input.b > 10", HasUsers)
+  @guard("input.a * input.b > 10", HasUsers)
   @creates(Detail, D.Imported, #{})
   Complete(a:int64, b:int64):void;
 }
@@ -243,10 +243,41 @@ enum D { New, Imported }
 model Detail {id:string; @status status:D;}`, '');
   const doc = jsonCLI(dir, 'analyze');
   assert.ok(doc.ok, JSON.stringify(doc));
-  assert.deepEqual(doc.result.limited.map((c: any) => c.command), ['Note.Complete']);
+  assert.deepEqual(doc.result.limited.map((c: any) => [c.command, c.partial, c.expressions]), [['Note.Complete', true, ['input.a * input.b > 10']]]);
   assert.deepEqual(doc.diagnostics.map((d: any) => d.code), ['analysis.forbidden', 'analysis.closed-cycle', 'analysis.unreachable']);
   assert.deepEqual(doc.diagnostics[1].evidence.group, ['Note.Pending', 'Note.Review']);
   assert.equal(doc.diagnostics[2].state, 'Lost');
+});
+
+test('analyze: невозможная ветка при проверке со связями — как у Invoice.Pay после < вместо <=', () => {
+  const dir = project(COMMON.replace('enum S { Active }', 'enum S { Open, Part, Paid }') + `
+enum M { Cash, Card, Insurance }
+@aggregate @initial(S.Open) @terminal(S.Paid)
+@sample(#{id:"n-1", paid:0, total:100, owner:"u-1"})
+model Note {id:string; @status status:S; paid:int64; total:int64; owner:string;}
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Open, S.Part)
+  @guard("actor.id == self.owner", HasUsers)
+  @guard("input.method != 'Insurance'", HasUsers)
+  @guard("self.paid + input.amount < self.total", HasUsers)
+  @effect("paid", "self.paid + input.amount")
+  @branch(#{ when: "self.paid + input.amount == self.total", to: S.Paid })
+  @branch(#{ to: S.Part })
+  Pay(method: M, amount: int64):void;
+}`, '');
+  rmSync(join(dir, 'spec'), { recursive: true });
+  const tsp = join(dir, 'tsp/main.tsp'), source = readFileSync(tsp, 'utf8');
+  const doc = jsonCLI(dir, 'analyze');
+  assert.ok(doc.ok, JSON.stringify(doc));
+  assert.deepEqual(doc.result.limited, [{ command: 'Note.Pay', reason: 'условие вне поддерживаемого подмножества CEL', expressions: ['actor.id == self.owner'], partial: true }]);
+  assert.deepEqual(doc.diagnostics.map((d: any) => [d.code, d.command ?? d.state, d.branch]),
+    [['analysis.branch', 'Note.Pay', 0], ['analysis.closed-cycle', 'Part', undefined], ['analysis.unreachable', 'Paid', undefined]]);
+  assert.match(source.split('\n')[doc.diagnostics[0].location.line - 1], /self.paid \+ input.amount == self.total/);
+  writeFileSync(tsp, source.replace('self.paid + input.amount < self.total', 'self.paid + input.amount <= self.total'));
+  const fixed = jsonCLI(dir, 'analyze');
+  assert.deepEqual(fixed.diagnostics, []);
+  assert.equal(fixed.result.partial, 1);
 });
 
 test('parity: находит ошибку второго шага вне then, повторяет без YAML, подтверждает исправление', { skip: !HAS_GO }, () => {

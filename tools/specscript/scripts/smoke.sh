@@ -79,8 +79,10 @@ node -e '
     assert.equal(result.ok, true);
     if (result.command === "analyze") {
       assert.ok(result.result.analyzed > result.result.unconditional);
-      assert.ok(result.result.limited.some(c => c.command === "Invoice.Pay" &&
-        c.expressions.includes("self.paid + input.amount <= self.total")));
+      // Проверка clinicDesk вне подмножества: условия Invoice.Pay разобраны частично.
+      assert.ok(result.result.limited.some(c => c.command === "Invoice.Pay" && c.partial &&
+        !c.expressions.includes("self.paid + input.amount <= self.total")));
+      assert.equal(result.diagnostics.length, 0);
     }
     if (result.command === "check") {
       assert.ok(result.summary.total > 0);
@@ -98,6 +100,7 @@ node -e '
   fs.writeFileSync(path, fs.readFileSync(path, "utf8").replace("self.paid + input.amount <= self.total", "self.paid + input.amount < self.total"));
 '
 npx specscript diff --base HEAD --json > "$W/changed.json"
+npx specscript analyze --json > "$W/narrowed.json"
 node -e '
   const assert = require("node:assert/strict");
   const result = name => require(process.argv[1] + "/" + name + ".json").result;
@@ -111,6 +114,9 @@ node -e '
   assert.deepEqual(migrations, []);
   assert.deepEqual(observations.skipped, []);
   assert.deepEqual(observations.changed.map(c => [c.scenario, c.after.error]), [["inv/pay-rest", "Overpayment"], ["inv/pay-full", "Overpayment"]]);
+  // После < вместо <= ветка полной оплаты невозможна — analyze видит это без сценариев.
+  const narrowed = require(process.argv[1] + "/narrowed.json").diagnostics.filter(d => d.command === "Invoice.Pay");
+  assert.deepEqual(narrowed.map(d => [d.code, d.branch]), [["analysis.branch", 0]]);
 ' "$W"
 
 # Схема берётся из установленного пакета, валидатор — из devDependencies инструментов.
@@ -118,7 +124,7 @@ node -e '
   const { Ajv } = require("node:module").createRequire(process.argv[1])("ajv");
   const validate = new Ajv().compile(require("./node_modules/@specdev/specscript/docs/cli-report-v1.schema.json"));
   const commands = new Set();
-  for (const name of ["ir", "check", "lint", "analyze", "clean", "pay", "paid", "changed", "contexts", "denied", "parity"]) {
+  for (const name of ["ir", "check", "lint", "analyze", "clean", "pay", "paid", "changed", "narrowed", "contexts", "denied", "parity"]) {
     const doc = require(`${process.argv[2]}/${name}.json`);
     if (!validate(doc)) throw new Error(`${name}: ${JSON.stringify(validate.errors)}`);
     commands.add(doc.command);

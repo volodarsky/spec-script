@@ -32,7 +32,7 @@ function closure(graph: Graph, start: string) {
 
 function analyze({ ir, targets }: CompiledModel) {
   const limited = [];
-  let analyzed = 0, unconditional = 0;
+  let analyzed = 0, unconditional = 0, partial = 0;
   type Finding = Pick<Diagnostic, 'command' | 'branch' | 'state'> & { evidence: object };
   function warn(type: string, code: 'forbidden' | 'guards' | 'no-branch' | 'shadowed' | 'branch' | 'unreachable' | 'dead-end' | 'closed-cycle', message: string, info: Finding) {
     const source = info.command && ir.commandSources?.[info.command];
@@ -66,10 +66,15 @@ function analyze({ ir, targets }: CompiledModel) {
       });
       const check = analyzeConditions(agg, cmd);
       if (check.reason) {
-        limited.push({ command, reason: check.reason, expressions: check.unsupported });
-        report.log(`Только граф: ${command} — ${check.reason}${check.unsupported.length ? ': ' + check.unsupported.join('; ') : ''}`);
+        limited.push({ command, reason: check.reason, expressions: check.unsupported, partial: false });
+        report.log(`Только граф: ${command} — ${check.reason}`);
       } else {
-        analyzed++;
+        // Условия вне подмножества — неизвестные: остальное доказывается, но пример не найдётся.
+        if (check.unsupported.length) {
+          partial++;
+          limited.push({ command, reason: 'условие вне поддерживаемого подмножества CEL', expressions: check.unsupported, partial: true });
+          report.log(`Частично: ${command} — неизвестны: ${check.unsupported.join('; ')}`);
+        } else analyzed++;
         if (!check.guards.length && cmd.branches.every(b => !b.when)) unconditional++;
         if (!check.allowed) {
           warn(type, 'guards', `${command}: условия несовместимы: ${check.guards.join('; ')}`,
@@ -85,7 +90,7 @@ function analyze({ ir, targets }: CompiledModel) {
         if (choice && !choice.selected) {
           const label = `${command}: ветка ${branch + 1} (${b.when ?? 'иначе'})`;
           const evidence = { guards: check.guards, condition: b.when, combinations: check.count };
-          if (choice.matched) {
+          if (choice.example) {
             const blockers = [...choice.blockers].sort((a, b) => a - b);
             const names = blockers.map(j => `${j + 1} (${cmd.branches[j].when ?? 'иначе'})`);
             warn(type, 'shadowed', `${label} всегда перекрыта: ${names.join(', ')}; пример: ${JSON.stringify(choice.example)}`,
@@ -140,6 +145,6 @@ function analyze({ ir, targets }: CompiledModel) {
         { state, evidence: { path, group } });
     }
   }
-  report.log(`Команд проверено: ${analyzed} (из них без условий: ${unconditional}); только граф: ${limited.length}; замечаний: ${report.summary.warnings}`);
-  return { analyzed, unconditional, limited };
+  report.log(`Команд проверено: ${analyzed} (из них без условий: ${unconditional}); частично: ${partial}; только граф: ${limited.length - partial}; замечаний: ${report.summary.warnings}`);
+  return { analyzed, unconditional, partial, limited };
 }

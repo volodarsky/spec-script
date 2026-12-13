@@ -19,13 +19,17 @@ const DIST = join(ROOT, 'dist');
 // Текст внутри длинных строк (комментарии в сгенерированном коде) не трогается — результат генерации тот же.
 const toJs = code => code.replace(/(['"`])((?:\.{1,2}\/)?[\w./-]+)\.ts\1/g, '$1$2.js$1');
 
+// Модули .ts каталога и его подкаталогов (src/simulator/, src/coverage/), без тестов и их данных.
+const modules = dir => readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap(e =>
+  e.isDirectory() ? (e.name === 'testdata' ? [] : modules(join(dir, e.name)))
+  : e.name.endsWith('.ts') && !e.name.endsWith('.test.ts') ? [join(dir, e.name)] : []);
+
 rmSync(DIST, { recursive: true, force: true });
 for (const dir of ['bin', 'src', 'opencode']) {
-  mkdirSync(join(DIST, dir), { recursive: true });
-  for (const f of readdirSync(join(ROOT, dir))) {
-    if (!f.endsWith('.ts') || f.endsWith('.test.ts')) continue;
-    const out = join(DIST, dir, f.replace(/\.ts$/, '.js'));
-    writeFileSync(out, toJs(stripTypeScriptTypes(readFileSync(join(ROOT, dir, f), 'utf8'))));
+  for (const f of modules(dir)) {
+    mkdirSync(join(DIST, dirname(f)), { recursive: true });
+    const out = join(DIST, f.replace(/\.ts$/, '.js'));
+    writeFileSync(out, toJs(stripTypeScriptTypes(readFileSync(join(ROOT, f), 'utf8'))));
     if (dir === 'bin') chmodSync(out, 0o755);
   }
 }
@@ -51,7 +55,7 @@ pkg.bin = { specscript: 'bin/specscript.js' };
 pkg.specscript = { release: `${pkg.repository}#npm-v${pkg.version}` };
 writeFileSync(join(DIST, 'package.json'), JSON.stringify(pkg, null, 2) + '\n');
 
-const left = [...['src', 'opencode', 'bin'].flatMap(d => readdirSync(join(DIST, d)).map(f => join(d, f))), 'server.js']
+const left = [...['src', 'opencode', 'bin'].flatMap(d => modules(d).map(f => f.replace(/\.ts$/, '.js'))), 'server.js']
   .filter(f => /from '[^']*\.ts'/.test(readFileSync(join(DIST, f), 'utf8')));
 if (left.length) { console.error(`✖ в сборке остались импорты .ts: ${left.join(', ')}`); process.exit(1); }
 console.log(`Собрано: dist/ — @specdev/specscript ${pkg.version}`);
