@@ -1,0 +1,145 @@
+// Статический анализ не зависит от набора сценариев. Граф допускает лишние
+// пути: удалять переход можно только при доказанной невозможности выбора.
+import { compileModel, position,                    } from './compile-model.js';
+import { reportFor,                 } from './diagnostics.js';
+import { decide } from './lib.js';
+import { analyzeConditions } from './analyze-conditions.js';
+
+const args = process.argv.slice(2);
+const report = reportFor('analyze', args.includes('--json'));
+const unknown = args.find(a => a !== '--json');
+let result;
+if (unknown) report.error(`неизвестный аргумент: ${unknown}`, 'cli', 'cli.option');
+else {
+  const model = await compileModel(report);
+  if (model) {
+    try { result = analyze(model); }
+    catch (e) { report.error(e, 'analysis', 'analysis.execution'); }
+  }
+}
+report.finish({ result });
+
+                                      
+function addEdge(graph       , from        , to        ) {
+  if (!graph.has(from)) graph.set(from, new Set());
+  graph.get(from) .add(to);
+}
+function closure(graph       , start        ) {
+  const seen = new Set([start]);
+  for (const x of seen) for (const y of graph.get(x) ?? []) seen.add(y);
+  return seen;
+}
+
+function analyze({ ir, targets }               ) {
+  const limited = [];
+  let analyzed = 0, unconditional = 0;
+                                                                                         
+  function warn(type        , code        , message        , info         ) {
+    const source = info.command && ir.commandSources?.[info.command];
+    const location = source ? source.branches[info.branch ?? -1] ?? source.declaration
+      : position(targets.aggregates.get(type) );
+    const prefix = location ? `${location.file}:${location.line}:${location.column}: ` : '';
+    const d = { code: `analysis.${code}`, source: 'analysis', severity: 'warning', location, message, aggregate: type, ...info }         ;
+    report.add(d, `${prefix}${d.code}: ${message}`);
+  }
+
+  const roots = new Set        ();
+  const edges        = new Map(), transitions        = new Map(), reverse        = new Map();
+  function link(from                    , to        , create = false) {
+    if (!from) { roots.add(to); return; }
+    addEdge(edges, from, to);
+    if (!create) {
+      addEdge(transitions, from, to);
+      addEdge(reverse, to, from);
+    }
+  }
+
+  for (const [type, agg] of Object.entries(ir.aggregates)) {
+    roots.add(`${type}.${agg.initial}`);
+    for (const [name, cmd] of Object.entries(agg.commands)) {
+      const command = `${type}.${name}`;
+      const from = cmd.factory ? [undefined] : cmd.from.filter(s => {
+        if (decide(agg, s, name).kind === 'transition') return true;
+        warn(type, 'forbidden', `${command}: состояние ${s} одновременно в @from и @forbidden; действует запрет`,
+          { command, state: s, evidence: { error: cmd.forbidden?.[s] } });
+        return false;
+      });
+      const check = analyzeConditions(agg, cmd);
+      if (check.reason) {
+        limited.push({ command, reason: check.reason, expressions: check.unsupported });
+        report.log(`Только граф: ${command} — ${check.reason}${check.unsupported.length ? ': ' + check.unsupported.join('; ') : ''}`);
+      } else {
+        analyzed++;
+        if (!check.guards.length && cmd.branches.every(b => !b.when)) unconditional++;
+        if (!check.allowed) {
+          warn(type, 'guards', `${command}: условия несовместимы: ${check.guards.join('; ')}`,
+            { command, evidence: { guards: check.guards, combinations: check.count } });
+          continue;
+        }
+        if (check.missing) warn(type, 'no-branch', `${command}: ни одна ветка не подходит при ${JSON.stringify(check.missing)}`,
+          { command, evidence: { example: check.missing } });
+      }
+
+      for (const [branch, b] of cmd.branches.entries()) {
+        const choice = check.choices?.[branch];
+        if (choice && !choice.selected) {
+          const label = `${command}: ветка ${branch + 1} (${b.when ?? 'иначе'})`;
+          const evidence = { guards: check.guards, condition: b.when, combinations: check.count };
+          if (choice.matched) {
+            const blockers = [...choice.blockers].sort((a, b) => a - b);
+            const names = blockers.map(j => `${j + 1} (${cmd.branches[j].when ?? 'иначе'})`);
+            warn(type, 'shadowed', `${label} всегда перекрыта: ${names.join(', ')}; пример: ${JSON.stringify(choice.example)}`,
+              { command, branch, evidence: { ...evidence, blockers, example: choice.example } });
+          } else warn(type, 'branch', `${label} невозможна с учётом проверок: ${check.guards?.join('; ') || 'нет проверок'}`,
+            { command, branch, evidence });
+          continue;
+        }
+        for (const status of from) {
+          const source = status && `${type}.${status}`;
+          link(source, `${type}.${b.to ?? status}`);
+          // Условия создания и результат вложенных вызовов не ограничивают граф.
+          for (const c of b.creates) link(source, `${c.aggregate}.${c.status}`, true);
+        }
+      }
+    }
+  }
+
+  // Отдельно учитываем создание другого агрегата: оно не даёт выхода
+  // из текущего состояния исходного объекта.
+  const paths = new Map([...roots].map(x => [x, [x]]));
+  for (const [source, path] of paths) for (const target of edges.get(source) ?? [])
+    if (!paths.has(target)) paths.set(target, [...path, target]);
+
+  for (const [type, agg] of Object.entries(ir.aggregates)) {
+    const states = agg.fields[agg.stateField].values ;
+    const reached = states.filter(s => paths.has(`${type}.${s}`));
+    const checked = new Set        ();
+    for (const state of states) {
+      const key = `${type}.${state}`, path = paths.get(key);
+      if (!path) {
+        warn(type, 'unreachable', `${key}: нет пути из состояний создания; по графу достижимы: ${reached.join(', ')}`,
+          { state, evidence: { reached } });
+        continue;
+      }
+      if (agg.terminal.includes(state) || states.length === 1) continue;
+      const next = transitions.get(key);
+      if (!next?.size) {
+        warn(type, 'dead-end', `${key}: нет разрешённого перехода из неконечного состояния; путь: ${path.join(' → ')}`,
+          { state, evidence: { path } });
+        continue;
+      }
+      // Замкнутый цикл существенен только в процессе с явным завершением.
+      if (!agg.terminal.length || checked.has(key)) continue;
+      // Если из каждого достижимого статуса можно вернуться, компонент
+      // замкнут. Проверять его ещё раз для других участников не нужно.
+      const forward = closure(transitions, key), back = closure(reverse, key);
+      const group = [...forward].filter(s => back.has(s));
+      group.forEach(s => checked.add(s));
+      if (group.length !== forward.size) continue;
+      warn(type, 'closed-cycle', `${key}: из группы ${group.join(', ')} нет выхода в конечное состояние`,
+        { state, evidence: { path, group } });
+    }
+  }
+  report.log(`Команд проверено: ${analyzed} (из них без условий: ${unconditional}); только граф: ${limited.length}; замечаний: ${report.summary.warnings}`);
+  return { analyzed, unconditional, limited };
+}

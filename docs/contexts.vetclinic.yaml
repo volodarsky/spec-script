@@ -1,0 +1,23 @@
+# Учебный пример для ветклиники: раздел верхнего уровня в profile.yaml.
+contexts:
+  Booking:
+    aggregates: [Appointment]
+    allow:
+      Visits: [ref, create]
+      Registry: [ref, read]
+  Visits:
+    aggregates: [Visit, Vaccination]
+    allow:
+      Booking: [ref, call]
+      Billing: [ref, create]
+      Registry: [ref, read, call]
+  Billing:
+    aggregates: [Invoice]
+    allow:
+      Visits: [ref]
+      Registry: [ref, read]
+  Registry:
+    aggregates: [Clinic, Staff, Owner, Pet, Breed, DictSpecies, PriceItem, Diagnosis, Vaccine]
+    allow:
+      Booking: [read, call]
+      Visits: [read, create, call]
