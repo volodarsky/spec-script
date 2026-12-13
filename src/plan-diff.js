@@ -1,0 +1,142 @@
+// Сравниваем планы из IR, не исполняя код из Git. В обеих моделях
+// симулятор получает одни и те же сценарии и профиль текущего проекта.
+import { execFileSync } from 'node:child_process';
+import { isDeepStrictEqual } from 'node:util';
+import { parse } from '@marcbachmann/cel-js';
+import { parseIR,         } from './lib.js';
+import { migrationsOf } from './rel.js';
+import { visitAggregate } from './dependencies.js';
+                                                   
+                                              
+
+const git = (...args          ) => execFileSync('git', args, {
+  encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024,
+});
+
+export function migrationFiles(commit        ) {
+  const dir = migrationsOf().dir;
+  const tracked = git('--literal-pathspecs', 'diff', '--relative', '--no-ext-diff', '--no-renames', '--name-only', '-z', commit, '--', dir);
+  const added = git('--literal-pathspecs', 'ls-files', '--others', '--exclude-standard', '-z', '--', dir);
+  return [...new Set((tracked + added).split('\0').filter(f => f.endsWith('.sql')))].sort();
+}
+
+export function baseSnapshot(base        ) {
+  let commit        , text        ;
+  try { commit = git('rev-parse', '--verify', '--end-of-options', `${base}^{commit}`).trim(); }
+  catch { throw new Error(`не найдена ревизия Git «${base}» в этом репозитории`); }
+  const path = 'out/model.ir.json';
+  // :./ — относительно проекта, в том числе в монорепозитории.
+  try { text = git('cat-file', 'blob', `${commit}:./${path}`); }
+  catch { throw new Error(`в ${base} нет снимка ${path} для текущего проекта`); }
+  try {
+    const ir = parseIR(text, `${base}:${path}`);
+    if (!Array.isArray(ir.errors) || !Object.keys(ir.aggregates).length ||
+        Object.values(ir.aggregates).some(a => !a.fields?.[a.stateField]?.values || !Array.isArray(a.invariants)))
+      throw new Error('неполный снимок модели');
+    return { commit, ir };
+  }
+  catch (e) { throw new Error(`не удалось прочитать базовый снимок ${base}:${path}: ${(e         ).message}`); }
+}
+
+                                                  
+               
+                                                                          
+                                                                              
+  
+
+// Сравнение по структуре CEL без позиций. В отчёте остаётся читаемая
+// запись выражения. Числа разных типов и порядок операций существенны.
+function comparable(ir    ) {
+  const { commandSources, ...model } = structuredClone(ir);
+  const canonical = (expr        ) => JSON.stringify(parse(expr).ast, (k, v) =>
+    ['pos', 'start', 'end'].includes(k) ? undefined : typeof v === 'bigint' ? { int: String(v) } : v);
+  for (const a of Object.values(model.aggregates)) {
+    visitAggregate(a, canonical);
+    for (const rule of Object.values(a.rules ?? {})) rule.expr = canonical(rule.expr);
+  }
+  for (const rule of [...(model.notify ?? []), ...(model.unnotify ?? [])]) {
+    if (rule.when) rule.when = canonical(rule.when);
+    if (rule.key) rule.key = canonical(rule.key);
+    if ('to' in rule) {
+      rule.to = canonical(rule.to);
+      rule.text = canonical(rule.text);
+      if (rule.link) rule.link = canonical(rule.link);
+    }
+  }
+  return model;
+}
+
+const object = (v         )                               => !!v && typeof v === 'object' && !Array.isArray(v);
+
+export function planDiff(before    , after    ) {
+  const changes           = [];
+  const original = (ir    , parts          ) => parts.reduce         ((x, key) =>
+    object(x) ? x[key] : Array.isArray(x) ? x[Number(key)] : undefined, ir);
+  function compare(a         , b         , parts          ) {
+    if (isDeepStrictEqual(a, b)) return;
+    if (object(a) && object(b)) {
+      for (const key of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) {
+        if (!parts.length && ['_comment', 'exprSrc'].includes(key)) continue;
+        compare(a[key], b[key], [...parts, key]);
+      }
+      return;
+    }
+    if (Array.isArray(a) && Array.isArray(b)) {
+      for (let i = 0; i < Math.max(a.length, b.length); i++) compare(a[i], b[i], [...parts, String(i)]);
+      return;
+    }
+    const [root, type, group, name, section, index, effect, field] = parts;
+    const category = root === 'labels' || root === 'docs' || (group === 'rules' && section === 'label') ? 'description'
+      : root === 'aggregates' && group === 'examples' ? 'sample' : 'plan';
+    const command = root === 'aggregates' && group === 'commands' && name ? `${type}.${name}` : undefined;
+    const model = b === undefined ? before : after;
+    const source = command ? model.commandSources?.[command] : undefined;
+    let location = source?.declaration;
+    if (source && section === 'branches') {
+      location = source.branches[Number(index)] ?? location;
+      const branches = model.aggregates[type].commands[name].branches;
+      if (effect === 'set' && source.effects?.[field] && branches.every(x => x.set?.[field] === branches[0].set?.[field]))
+        location = source.effects[field];
+      if (effect === 'creates' && source.creates?.[Number(field)]) location = source.creates[Number(field)];
+    }
+    changes.push({ category, path: parts.join('.'), kind: a === undefined ? 'added' : b === undefined ? 'removed' : 'changed',
+      before: original(before, parts), after: original(after, parts), command, location });
+  }
+  compare(comparable(before), comparable(after), []);
+  return changes;
+}
+
+export function resultText(before         , after         ) {
+  const outcome = (x         ) => object(x) && x.error ? `отказ ${x.error}` : 'успех';
+  if (outcome(before) !== outcome(after)) return `${outcome(before)} → ${outcome(after)}`;
+  const fields           = [];
+  function walk(a         , b         , path          ) {
+    if (isDeepStrictEqual(a, b)) return;
+    if (Array.isArray(a) && Array.isArray(b)) {
+      for (let i = 0; i < Math.max(a.length, b.length); i++)
+        walk(a[i], b[i], [...path.slice(0, -1), `${path.at(-1)}[${i}]`]);
+    } else if (object(a) && object(b)) {
+      for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) walk(a[k], b[k], [...path, k]);
+    } else fields.push(`${path.join('.')}: ${JSON.stringify(a) ?? '—'} → ${JSON.stringify(b) ?? '—'}`);
+  }
+  walk(before, after, []);
+  return fields.join('; ');
+}
+
+export function compareRuns(ids          , base                          , current                          ) {
+  const changed                                                          = [];
+  const skipped                                         = [];
+  for (const scenario of ids) {
+    const a = base.get(scenario), b = current.get(scenario);
+    if (!a || !b || 'reason' in a || 'reason' in b) {
+      const why = (side        , x              ) => !x ? `${side}: нет результата` : 'reason' in x ? `${side}: ${x.reason}` : undefined;
+      const reasons = [why('база', a), why('текущая модель', b)];
+      skipped.push({ scenario, reason: reasons.filter(Boolean).join('; ') });
+    } else if (!isDeepStrictEqual(a.input, b.input)) {
+      skipped.push({ scenario, reason: 'различаются исходные данные или параметры' });
+    } else if (!isDeepStrictEqual(a.result, b.result)) {
+      changed.push({ scenario, before: a.result, after: b.result });
+    }
+  }
+  return { compared: ids.length - skipped.length, changed, skipped };
+}
