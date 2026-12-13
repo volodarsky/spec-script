@@ -1,0 +1,179 @@
+// Сопоставление на одинаковых входах. Запускаем именно существующий Go:
+// генерация поверх проверяемой реализации могла бы скрыть расхождение.
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { isDeepStrictEqual, parseArgs } from 'node:util';
+import { loadScenarioSet, traceCommand,            } from './check.js';
+import { compileModel } from './compile-model.js';
+import { reportFor } from './diagnostics.js';
+import { agentParams, DEFAULT_AT, loadIR, ownerOf, parseIR, resolveScenarioIds,                    } from './lib.js';
+import { loadProfile } from './rel.js';
+import { planDiff } from './plan-diff.js';
+import { relatedCommands } from './impact.js';
+import { difference, shrink, variations,                 } from './parity-cases.js';
+                                                   
+
+const argv = process.argv.slice(3);
+const report = reportFor('parity', argv.includes('--json'));
+const integer = (s        , max        ) => {
+  if (!/^\d+$/.test(s) || Number(s) > max) throw new Error(`нужно целое от 0 до ${max}: ${s}`);
+  return Number(s);
+};
+
+// Симулятор хранит объекты модели, Go возвращает структуры с Version,
+// вычисляемыми методами и nil вместо пустого обязательного списка.
+function comparable(ir    , step      , go         ) {
+  function state(type        , value      ) {
+    if (!value) return null;
+    const a = ir.aggregates[type];
+    const data = go ? { ...value.fields, ...value.derived } : value;
+    const out       = {};
+    for (const [k, f] of Object.entries(a.fields)) {
+      if (data[k] != null) out[k] = data[k];
+      else if (!f.optional && f.type === 'list') out[k] = [];
+      else if (!f.optional && f.type === 'json') out[k] = {};
+    }
+    for (const k of Object.keys(a.derived ?? {})) if (data[k] != null) out[k] = data[k];
+    return out;
+  }
+  const states       = {};
+  for (const [type, records] of Object.entries      (step.states))
+    states[type] = Object.fromEntries(Object.entries(records).map(([id, value]) => [id, state(type, value)]));
+  const created = step.created.map((x      ) => ({ type: x.type, state: state(x.type, x.state) }));
+  return { error: step.error ?? null, states, created, events: step.events, notified: step.notified,
+    withdrawn: [...new Set(step.withdrawn)].sort() };
+}
+
+function mismatch(ir    , trace       , actual        ) {
+  for (const [i, step] of trace.steps.entries()) {
+    const d = step.violation ? { path: 'invariant', expected: 'выполнен', actual: step.violation }
+      : difference(comparable(ir, step, false), comparable(ir, actual[i], true));
+    if (d) return { step: i + 1, ...d };
+  }
+}
+
+                                               
+                                                                                              
+const input = ({ sc }         ) => ({ given: sc.given, when: { at: DEFAULT_AT, ...sc.when }, rules: sc.rules ?? {} });
+const asRun = ({ fixture, trace }       )      => ({ fixture,
+  steps: trace.steps.map((s, i) => ({ args: trace.args[i], withdraw: s.withdrawn })) });
+
+async function parity(dir        ) {
+  const { values: opt } = parseArgs({ args: argv, options: {
+    json: { type: 'boolean' }, postgres: { type: 'boolean' }, scenario: { type: 'string' },
+    cases: { type: 'string' }, seed: { type: 'string' }, save: { type: 'string' }, replay: { type: 'string' },
+  } });
+  if (opt.replay && (opt.scenario || opt.cases || opt.seed)) throw new Error('--replay задаёт сценарий, входы и seed');
+  const replay = opt.replay ? JSON.parse(readFileSync(opt.replay, 'utf8')) : undefined;
+  if (opt.replay && (replay?.version !== 1 || typeof replay.scenario !== 'string' || !Array.isArray(replay.args) ||
+      !replay.args.length || replay.args.length > 3 || !['memory', 'postgres'].includes(replay.backend)))
+    throw new Error('неверный файл повтора parity');
+  const seed = integer(String(replay?.seed ?? opt.seed ?? '1'), 0xffffffff), limit = integer(opt.cases ?? '0', 100);
+  const scenario = replay?.scenario ?? opt.scenario;
+  const pg = opt.postgres;
+  if (replay?.backend === 'postgres' && !pg) throw new Error('для этого повтора добавьте --postgres');
+  const model = await compileModel(report);
+  if (!model) return;
+  if (pg && loadProfile().storage?.kind !== 'postgres') throw new Error('--postgres требует storage.kind: postgres');
+  const ir = loadIR(process.argv[2]);
+  if (planDiff(ir, parseIR(JSON.stringify(model.ir), 'текущая модель')).some(x => x.category !== 'description'))
+    throw new Error('снимок IR устарел, выполните specscript gen');
+  const { commandSources, ...plan } = ir;
+  const hash = createHash('sha256').update(JSON.stringify(plan)).digest('hex');
+  if (replay && replay.model !== hash) throw new Error('для повтора нужен снимок исходной модели');
+  // Раскрытая строка YAML сохраняется вместе с примером: после перестановки,
+  // изменения или удаления таблицы вход по-прежнему воспроизводим.
+  const replayPath = join(dir, 'replay.scenarios.yaml');
+  if (replay) {
+    if (!replay.raw?.when || replay.raw.id !== scenario) throw new Error('нет исходного сценария в файле повтора');
+    writeFileSync(replayPath, JSON.stringify({ title: 'Повтор', sections: { replay: { title: 'Повтор' } },
+      scenarios: [{ ...replay.raw, section: 'replay' }] }));
+  }
+  const files = loadScenarioSet(report, replay ? [replayPath] : []);
+  if (report.summary.errors) return;
+  const fixtures            = [], trials          = [];
+  const skipped                                         = [];
+  const hooks = Object.entries(ir.aggregates).flatMap(([type, a]) =>
+    Object.entries(a.commands).flatMap(([name, cmd]) => agentParams(cmd).length ? [`${type}.${name}`] : []));
+  const opaque = new Map(relatedCommands(ir, hooks, new Map()).map(c => [c.command, c.path]));
+  for (const file of files) {
+    const ids = resolveScenarioIds(ir, file);
+    for (const [i, sc] of file.scenarios.entries()) {
+      if (!sc.when || (scenario !== undefined && sc.id !== scenario)) continue;
+      const problem = ids.get(sc.id)?.errors[0];
+      if (problem) throw new Error(`${sc.id}: ${problem}`);
+      const type = ownerOf(ir, sc.when.command);
+      if (!type) throw new Error(`${sc.id}: нет команды ${sc.when.command}`);
+      const cmd = ir.aggregates[type].commands[sc.when.command];
+      const hook = opaque.get(`${type}.${sc.when.command}`);
+      if (hook) {
+        skipped.push({ scenario: sc.id, reason: `эффект impl/: ${hook.join(' → ')}` });
+        continue;
+      }
+      const fixture = fixtures.push({ sc, raw: file.rawScenarios?.[i] }) - 1;
+      if (replay) {
+        if (!isDeepStrictEqual(replay.input, input(fixtures[fixture]))) throw new Error(`${sc.id}: исходные данные изменились`);
+        for (const args of replay.args) {
+          if (!args || typeof args !== 'object' || Array.isArray(args) ||
+              !isDeepStrictEqual(Object.keys(args).sort(), Object.keys(sc.when.args).sort()) ||
+              Object.keys(args).some(k => !isDeepStrictEqual(args[k], sc.when.args[k]) &&
+                (cmd.params[k]?.type !== 'int' || !Number.isSafeInteger(args[k]))))
+            throw new Error(`${sc.id}: неверные параметры повтора`);
+        }
+      }
+      const trace = traceCommand(ir, sc, replay?.args ?? [sc.when.args]);
+      trials.push({ fixture, trace });
+      if (limit && trace.initial && !trace.steps[0].error &&
+          cmd.branches.every(b => !b.creates.length && !b.invokes.length && !b.invokesEach.length)) {
+        for (const args of variations(cmd, trace.initial, sc.when.args, seed, limit))
+          trials.push({ fixture, trace: traceCommand(ir, sc, args) });
+      }
+    }
+  }
+  if (!fixtures.length) throw new Error(skipped[0]?.reason ?? `нет сценариев команд${scenario ? ': ' + scenario : ''}`);
+  const { compileProbe } = await import('./parity-go.js');
+  const run = compileProbe(dir, fixtures);
+  const runs = trials.map(asRun);
+  const failures            = [];
+  const backends = pg ? ['memory', 'postgres'] : ['memory'];
+  for (const backend of backends) {
+    const url = backend === 'memory' ? '' : process.env.SPEC_PG_URL ||
+      execFileSync(join(process.env.SPEC_TOOLS , 'scripts/pg.sh'), { encoding: 'utf8' }).trim();
+    if (backend === 'postgres' && !url) throw new Error('нет адреса тестовой базы');
+    const observed = run(runs, url);
+    for (const [i, { fixture, trace }] of trials.entries()) {
+      const sc = fixtures[fixture].sc;
+      const d = mismatch(ir, trace, observed[i]);
+      if (!d) continue;
+      let detail = d;
+      const args = shrink(trace.args.slice(0, d.step), xs => {
+        const shorter = traceCommand(ir, sc, xs);
+        const diff = mismatch(ir, shorter, run([asRun({ fixture, trace: shorter })], url)[0]);
+        if (!diff || diff.path !== d.path || !isDeepStrictEqual(diff.expected, d.expected) || !isDeepStrictEqual(diff.actual, d.actual)) return false;
+        detail = diff;
+        return true;
+      });
+      const failure = { scenario: sc.id, backend, args, ...detail };
+      if (opt.save && !failures.length) writeFileSync(opt.save, JSON.stringify({
+        version: 1, model: hash, irVersion: ir.irVersion, seed, raw: fixtures[fixture].raw, input: input(fixtures[fixture]), ...failure,
+      }, null, 2) + '\n', { flag: 'wx' });
+      failures.push(failure);
+      const show = (x         ) => JSON.stringify(x) ?? 'отсутствует';
+      const message = `${sc.id} (${backend}, шаг ${detail.step}) ${detail.path}: ${show(detail.expected)} → ${show(detail.actual)}`;
+      report.add({ code: 'parity.mismatch', source: 'parity', severity: 'error', scenario: sc.id,
+        command: sc.when.command, field: detail.path, message }, `✖ ${message}`);
+    }
+  }
+  const steps = runs.reduce((n, r) => n + r.steps.length, 0);
+  for (const s of skipped) report.log(`Пропуск ${s.scenario}: ${s.reason}`);
+  report.log(`Сценариев команд: ${fixtures.length}; последовательностей: ${runs.length}; шагов: ${steps}; стенды: ${backends.join(', ')}; расхождений: ${failures.length}`);
+  return { seed, model: hash, scenarios: fixtures.length, sequences: runs.length, steps, backends, failures, skipped };
+}
+
+const temp = mkdtempSync(join(tmpdir(), 'specscript-parity-'));
+try { report.finish({ result: await parity(temp) }); }
+catch (e) { report.error(e, 'parity', 'parity.execution'); report.finish(); }
+finally { rmSync(temp, { recursive: true, force: true }); }
