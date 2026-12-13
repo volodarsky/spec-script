@@ -33,6 +33,7 @@ writeFileSync(join(DIST, 'server.js'), toJs(stripTypeScriptTypes(readFileSync(jo
 for (const dir of ['tsp', 'templates', 'runtime', 'skills']) cpSync(join(ROOT, dir), join(DIST, dir), { recursive: true });
 writeFileSync(join(DIST, 'tsp', 'specscript.js'), toJs(readFileSync(join(ROOT, 'tsp', 'specscript.js'), 'utf8')));
 mkdirSync(join(DIST, 'scripts'));
+cpSync(join(ROOT, 'scripts', 'go-ast.go'), join(DIST, 'scripts', 'go-ast.go'));
 for (const f of ['verify.sh', 'pg.sh', 'kafka.sh']) {
   // В verify.sh исполняются .js из пакета, но проверяются именно .ts клиента проекта.
   writeFileSync(join(DIST, 'scripts', f), readFileSync(join(ROOT, 'scripts', f), 'utf8').replace(/(\$T\/(?:src|bin)\/[\w-]+)\.ts\b/g, '$1.js'));

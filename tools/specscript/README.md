@@ -132,6 +132,14 @@ Postgres и Kafka для тестов: `scripts/pg.sh`, `scripts/kafka.sh` (пе
 
 В сценарии сохраняются целые в точном диапазоне `number`. [Границы вычислений и решение для полного `int64`](docs/int64.md).
 
+## Как собирается Go
+
+`go-plan.ts` определяет для каждого агрегата пакет, файлы и получателя методов. По `invokes` и `invokesEach` он строит список межпакетных вызовов. Внутри пакета команда вызывается напрямую, из другого пакета — через `core.Internal`. Так два агрегата могут вызывать команды друг друга без цикла импортов. Справочники используют один `DictService`.
+
+Генератор сразу пишет методы с нужными именами и получателями. `go-domain.ts` собирает `domain.Service` и псевдонимы типов, констант и функций для `impl/`. При добавлении публичного имени в `core` регистрируйте его через `define` в месте объявления.
+
+Перед записью `go-write.ts` передаёт заготовки за один запуск `go run` в `scripts/go-ast.go`. Он использует только стандартную библиотеку Go. По дереву объявлений генератор распределяет файлы `pg` и `api`, учитывает обращения к пакетам и `//go:embed`. Например, `strings.Len()` у параметра `strings` не добавляет импорт. Имена в комментариях и текстовых литералах не участвуют в раскладке.
+
 ## Что где
 
 | Где | Что |
@@ -143,7 +151,8 @@ Postgres и Kafka для тестов: `scripts/pg.sh`, `scripts/kafka.sh` (пе
 | `src/dependencies.ts`, `src/rules.ts` | Обход выражений, зависимости CEL, раскрытие `@rule` |
 | `src/check.ts`, `src/lib.ts` | Проверка сценариев по IR, матрица состояние × команда |
 | `src/render.ts`, `src/render-model.ts`, `src/cel-text.ts`, `src/labels.ts` | Читаемый вид: сценарии «Дано / Когда / Тогда», модель с диаграммой и матрицей; CEL — текстом; названия — `@label` |
-| `src/emit-go.ts` и части (`go-ctx.ts`, `emit-go-views.ts`, `emit-go-notify.ts`, `emit-go-memstore.ts`, `emit-go-tests.ts`, `go-split.ts`, `go-write.ts`), `src/cel-go.ts` | Go: типы, команды, представления, порты, уведомления, таймеры, хранилище в памяти, тесты из сценариев; раскладка по пакетам и запись; CEL → Go |
+| `src/emit-go.ts` и части (`go-ctx.ts`, `emit-go-views.ts`, `emit-go-notify.ts`, `emit-go-memstore.ts`, `emit-go-tests.ts`), `src/cel-go.ts` | Go: типы, команды, представления, порты, уведомления, таймеры, хранилище в памяти, тесты из сценариев; CEL → Go |
+| `src/go-plan.ts`, `src/go-domain.ts`, `src/go-split.ts`, `src/go-write.ts`, `scripts/go-ast.go` | Пакеты и вызовы `domain`, раскладка объявлений `pg` и `api`, импорты и запись Go |
 | `src/emit-pg.ts`, `src/rel.ts`, `src/storage-ir.ts`, `src/ddl.ts`, `src/sql-filter.ts` | Postgres: реляционная модель, схема, репозитории, outbox; `@filter` → WHERE |
 | `src/emit-http.ts`, `src/http.ts` | HTTP: DTO, маршруты, OpenAPI, вход (`api.auth` → `api/zz_auth.go`) |
 | `src/emit-app.ts` | Сервис целиком (`go/app`): база, миграции, API, вход, Kafka, таймеры — по профилю |

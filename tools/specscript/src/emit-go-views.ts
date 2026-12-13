@@ -5,11 +5,13 @@
 import { ir, RT, NOW_SCOPE, RET, LOAD, guarded, q, enumConst, cg, boolExpr, structFields, plural } from './go-ctx.ts';
 import { pascal, goName, calScope, relScope, type Scope } from './cel-go.ts';
 import { dependencies, summaryExpressions, viewExpressions, type Expressions } from './dependencies.ts';
+import type { DomainFiles } from './go-domain.ts';
+import type { Placement } from './go-plan.ts';
 import type { Dict } from './lib.ts';
 
 type Loads = { pre: string; per: string; scope: Scope; prime: (xs: string) => string };
 export type ViewCtx = {
-  name: string; a: any;
+  name: string; a: any; domain: DomainFiles; place: Placement;
   readLoads: (exprs: Expressions, t: string) => Loads;   // связи агрегата для чтения: загрузка до цикла и для очередного x
   idArg: (r: any, e: string) => string;
   normalizeParams: (params: Dict, t: string) => string;
@@ -19,10 +21,12 @@ export type ViewCtx = {
   ID_KINDS: Record<string, string>;
 };
 
-export function emitViews(c: ViewCtx): string {
+export function emitViews(c: ViewCtx): void {
+  const { domain, place } = c;
+  const { define } = domain;
   const { name, a, readLoads, idArg, normalizeParams, calendarDecl, viewSql, viewSqlArgs, ID_KINDS } = c;
   const repo = (agg: string) => `st.${plural(agg)}()`;
-  let s = '';
+  let s = '', core = '';
 
   // сводка (@groupBy, @totals) по кандидатам picked в Go: группы по ключам, итоги, строки — по ключам (пустые — в конце).
   // Ключи и итоги — поля или выражения над записью, её правилами и связями (связи — загрузчиками L, пачкой).
@@ -95,11 +99,11 @@ export function emitViews(c: ViewCtx): string {
 
   // представления
   for (const [vn, v] of Object.entries<any>(a.views ?? {})) {
-    s += `type ${vn}Input struct {\n${structFields(v.params)}\n}\n\n`;
-    s += `// ${vn}Query — запрос кандидатов ${vn} у хранилища: In — параметры; Args — значения условий SQL ($1, $2, …), их считает Service;\n` +
+    core += `type ${define('type', `${vn}Input`)} struct {\n${structFields(v.params)}\n}\n\n`;
+    core += `// ${vn}Query — запрос кандидатов ${vn} у хранилища: In — параметры; Args — значения условий SQL ($1, $2, …), их считает Service;\n` +
       `// After — только после этой записи (по порядку представления), Limit — сколько прочитать (0 — все).\n` +
       `// Exact — условие хранилища для этого запроса точное (SQL отбирает ровно то, что Go): счётчик можно считать в базе.\n` +
-      `type ${vn}Query struct {\n\tIn    ${vn}Input\n\tArgs  []any\n\tAfter *${name}\n\tLimit int\n\tExact bool\n\tSort  []${RT}.SortKey // @sortable: порядок из запроса (последний ключ — id)\n}\n\n`;
+      `type ${define('type', `${vn}Query`)} struct {\n\tIn    ${vn}Input\n\tArgs  []any\n\tAfter *${name}\n\tLimit int\n\tExact bool\n\tSort  []${RT}.SortKey // @sortable: порядок из запроса (последний ключ — id)\n}\n\n`;
     const T = name, P = v.projection?.model ?? v.summary?.model;   // элемент результата: проекция, строка сводки или агрегат
     const R = P ?? `*${T}`;   // элемент результата: агрегат или проекция
     s += `// ${vn} — представление: ${v.filter ?? 'все'}${v.order.length ? `; порядок: ${v.order.map((o: any) => (o.desc ? '-' : '') + o.field).join(', ')}` : ''}${P ? `; проекция ${P}` : ''}.\n`;
@@ -121,11 +125,11 @@ export function emitViews(c: ViewCtx): string {
       // порядок по выбору клиента (@sortable): сравнение, значения ключей и курсор — по выбранным ключам
       const fields = [...new Set([...SORT, ...v.order.map((o: any) => o.field)])];
       const def = `[]${RT}.SortKey{${v.order.map((o: any) => `{Field: ${q(o.field)}${o.desc ? ', Desc: true' : ''}}`).join(', ')}}`;
-      s += `// ${vn}Sortable — поля сортировки по выбору клиента (@sortable); ${vn}Default — порядок по умолчанию (@orderBy).
+      core += `// ${vn}Sortable — поля сортировки по выбору клиента (@sortable); ${vn}Default — порядок по умолчанию (@orderBy).
 ` +
-        `var ${vn}Sortable = []string{${SORT.map(q).join(', ')}}
+        `var ${define('var', `${vn}Sortable`)} = []string{${SORT.map(q).join(', ')}}
 
-var ${lc}Default = ${def}
+var ${define('var', `${vn}Default`)} = ${def}
 
 `;
       s += `// cmp${vn}By — порядок ${vn} по ключам (последний — id; пустые — в конце).
@@ -156,7 +160,7 @@ func cmp${vn}By(keys []${RT}.SortKey) func(a, b *${T}) int {
 
 `;
       s += `// ${vn}SortValue — значение ключа порядка записи (условие «после курсора» в хранилище).
-func ${vn}SortValue(x *${T}, field string) any {
+func ${define('var', `${vn}SortValue`, place.pkg)}(x *${T}, field string) any {
 	switch field {
 ` +
         fields.map(f => `	case ${q(f)}:
@@ -177,8 +181,8 @@ func ${vn}SortValue(x *${T}, field string) any {
 `;
       s += `// ${vn}Cursor — курсор страницы ${vn} после записи x при порядке sort (как в specrt.Page.Sort; пусто — по умолчанию).
 ` +
-        `func ${vn}Cursor(x *${T}, sort string) string {
-	keys, err := ${RT}.ParseSort(sort, ${vn}Sortable, ${lc}Default)
+        `func ${define('var', `${vn}Cursor`, place.pkg)}(x *${T}, sort string) string {
+	keys, err := ${RT}.ParseSort(sort, ${vn}Sortable, ${vn}Default)
 	if err != nil {
 		return ""
 	}
@@ -218,11 +222,11 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
 `;
     } else if (PG) {
       // значения ключей порядка — для условия «после курсора» в хранилище (specrt.Keyset)
-      s += `// ${vn}SortValue — значение ключа порядка записи (условие «после курсора» в хранилище).\nfunc ${vn}SortValue(x *${T}, field string) any {\n\tswitch field {\n` +
+      s += `// ${vn}SortValue — значение ключа порядка записи (условие «после курсора» в хранилище).\nfunc ${define('var', `${vn}SortValue`, place.pkg)}(x *${T}, field string) any {\n\tswitch field {\n` +
         v.order.map((o: any) => `\tcase ${q(o.field)}:\n\t\treturn x.${pascal(o.field)}\n`).join('') + `\t}\n\treturn nil\n}\n\n`;
       const keys = [...v.order.map((o: any) => `x.${pascal(o.field)}`), 'x.ID'];
       s += `// ${vn}Cursor — курсор страницы ${vn} после записи x (ключи порядка и id): specrt.Page.After.\n` +
-        `func ${vn}Cursor(x *${T}) string {\n\treturn ${RT}.Cursor(${keys.join(', ')})\n}\n\n` +
+        `func ${define('var', `${vn}Cursor`, place.pkg)}(x *${T}) string {\n\treturn ${RT}.Cursor(${keys.join(', ')})\n}\n\n` +
         `func ${vn[0].toLowerCase() + vn.slice(1)}After(s string) (*${T}, error) {\n\tif s == "" {\n\t\treturn nil, nil\n\t}\n\tx := &${T}{}\n` +
         `\tif err := ${RT}.FromCursor(s, ${keys.map(k => '&' + k).join(', ')}); err != nil {\n\t\treturn nil, err\n\t}\n\treturn x, nil\n}\n\n`;
     }
@@ -231,9 +235,9 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
       cg.takeNeeds();
       const viewStart = s.length;
       const OUT = PG ? `${RT}.PageOf[${R}]` : `[]${R}`;
-      s += (fn === vn ? '' : `// ${fn} — ${vn} целиком, без страниц (выгрузка в impl/).\n`) + `func (s *Service) ${fn}(ctx context.Context, actor Actor, in ${vn}Input${PG ? `, page ${RT}.Page` : ''}) (${OUT}, error) {\n` +
-        `${usesNow ? '\tnow := s.now() // время запроса\n' : ''}\tvar res []${R}\n${PG ? '\tvar next string\n' : ''}` +
-        `\terr := s.uow.Do(ctx, func(st Store) ${RET} {\n` +
+      s += (fn === vn ? '' : `// ${fn} — ${vn} целиком, без страниц (выгрузка в impl/).\n`) + `func (s *${place.receiver}) ${fn}(ctx context.Context, actor Actor, in ${vn}Input${PG ? `, page ${RT}.Page` : ''}) (${OUT}, error) {\n` +
+        `${usesNow ? '\tnow := s.NowMoment() // время запроса\n' : ''}\tvar res []${R}\n${PG ? '\tvar next string\n' : ''}` +
+        `\terr := s.UOW.Do(ctx, func(st Store) ${RET} {\n` +
         `${LOAD}${P ? '\t\tres = nil // повтор транзакции — заново\n' : ''}`;
       const preStart = s.length;   // проверки и запрос кандидатов — общие с <Вид>Count
       s += `\t\tif !${RT}.OneOf(actor.Role, ${v.actors.map((x: string) => `Role${x}`).join(', ')}) {\n\t\t\treturn ${RT}.ErrActorNotAllowed\n\t\t}\n`;
@@ -283,7 +287,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
       if (v.summary) s += `\t\tif rows, ok, err := ${repo(name)}.${vn}Summary(ctx, q); err != nil {\n\t\t\treturn err\n\t\t} else if ok {\n\t\t\tres = rows\n\t\t\treturn nil\n\t\t}\n`;
       const SK = !!(PG && SORT);   // порядок из запроса
       if (PG) s += `\t\t// страница: после записи из курсора, не больше limit; кандидатов — на одного больше (есть ли следующая)\n` +
-        (SK ? `\t\tkeys, err := ${RT}.ParseSort(page.Sort, ${vn}Sortable, ${lc}Default)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\t\tcmpK := cmp${vn}By(keys)\n\t\tq.Sort = keys\n`
+        (SK ? `\t\tkeys, err := ${RT}.ParseSort(page.Sort, ${vn}Sortable, ${vn}Default)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\t\tcmpK := cmp${vn}By(keys)\n\t\tq.Sort = keys\n`
           : `\t\tif page.Sort != "" {\n\t\t\treturn ${RT}.Invalid("sort", "sortFixed")\n\t\t}\n` +
             `\t\tq.Sort = []${RT}.SortKey{${v.order.map((o: any) => `{Field: ${q(o.field)}${o.desc ? ', Desc: true' : ''}}`).join(', ')}} // @orderBy\n`) +
         `\t\tafter, err := ${lc}After(page.After${SK ? ', keys' : ''})\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n` +
@@ -352,9 +356,9 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
       cg.takeNeeds();
       const LC = readLoads(v.filter ?? '', '\t\t\t');
       const c = `// ${vn}Count — сколько записей в ${vn} (@count), без страниц.\n` +
-        `func (s *Service) ${vn}Count(ctx context.Context, actor Actor, in ${vn}Input) (int, error) {\n` +
-        `${countNow ? '\tnow := s.now() // время запроса\n' : ''}\tvar n int\n` +
-        `\terr := s.uow.Do(ctx, func(st Store) ${RET} {\n${LOAD}` + pre +
+        `func (s *${place.receiver}) ${vn}Count(ctx context.Context, actor Actor, in ${vn}Input) (int, error) {\n` +
+        `${countNow ? '\tnow := s.NowMoment() // время запроса\n' : ''}\tvar n int\n` +
+        `\terr := s.UOW.Do(ctx, func(st Store) ${RET} {\n${LOAD}` + pre +
         `\t\tif c, exact, err := ${repo(name)}.${vn}Count(ctx, q); err != nil {\n\t\t\treturn err\n\t\t} else if exact {\n\t\t\tn = c\n\t\t\treturn nil\n\t\t}\n` +
         LC.pre.replace(/^\t/gm, '') +
         `\t\tvar picked []*${T}\n\t\tfor {\n` +
@@ -364,5 +368,6 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
       s += guarded(c, { t: '\t\t', named: '(err_ error)', plain: 'error', err: 'err_', calendar: calC ? calendarDecl('\t\t') : undefined, needs: cg.takeNeeds() });
     }
   }
-  return s;
+  domain.add(place.core, core);
+  domain.add(place.views, s);
 }

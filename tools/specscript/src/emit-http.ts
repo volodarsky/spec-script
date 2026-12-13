@@ -7,7 +7,7 @@
 // Запуск: node src/emit-http.ts   (после npm run ir)
 
 import { writeFileSync, readdirSync, mkdirSync, rmSync, existsSync } from 'node:fs';
-import { splitByAggregate, mergeGo } from './go-split.ts';
+import { splitByAggregate } from './go-split.ts';
 import { writeGo } from './go-write.ts';
 import { execFileSync } from 'node:child_process';
 import { createCelGo, pascal, goName, withInputs, goEnum, hasNotify, type T } from './cel-go.ts';
@@ -722,14 +722,13 @@ function authGo(schemes: AuthScheme[]): string {
 
 // ---------- запись ----------
 // DTO и обработчики — файлом на агрегат (zz_<агрегат>.go), справочники — zz_dictionaries.go; общее — в zz_dto.go, zz_http.go
-const files: Record<string, string> = {};
-for (const [f, body] of [['zz_dto.go', dto], ['zz_http.go', h]] as const)
-  for (const [k, v] of Object.entries(splitByAggregate(body, { file: f, ir }))) files[k] = mergeGo(files[k], v);
+const files: Record<string, string> = { 'zz_dto.go': dto, 'zz_http.go': h };
 if (AUTH) files['zz_auth.go'] = 'package api\n\n' + authGo(AUTH);
 // библиотеки OIDC (go-oidc, x/oauth2) в go.mod добавляет emit-app.ts вместе с остальными зависимостями сервиса
 mkdirSync(DIR, { recursive: true });
 for (const f of readdirSync(DIR)) if (f.startsWith('zz_')) rmSync(`${DIR}/${f}`);
-writeGo(Object.fromEntries(Object.entries(files).map(([f, b]) => [`${DIR}/${f}`, b])), HEADER, {
+const written = writeGo(Object.fromEntries(Object.entries(files).map(([f, b]) => [`${DIR}/${f}`, b])), HEADER, {
+  split: splitByAggregate(ir, ['zz_dto.go', 'zz_http.go']),
   known: { errors: 'errors', fmt: 'fmt', http: 'net/http', context: 'context', strings: 'strings', time: 'time', slices: 'slices', domain: `${PROJECT.module}/domain`, specrt: `${RUNTIME}/specrt`, authrt: `${RUNTIME}/authrt` }, own: [PROJECT.module, RUNTIME] });
 writeFileSync(`${DIR}/zz_openapi.json`, openapi);
-console.log(`Записано: ${[...Object.keys(files), 'zz_openapi.json'].map(f => `${DIR}/${f}`).join(', ')}`);
+console.log(`Записано: ${[...written, `${DIR}/zz_openapi.json`].join(', ')}`);

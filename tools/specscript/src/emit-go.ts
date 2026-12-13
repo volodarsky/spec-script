@@ -2,11 +2,11 @@
 //   go/domain/                Service, хранилище в памяти, псевдонимы (domain.KnoCase, domain.Err…)
 //   go/domain/core/           типы, ошибки, порты, проверки, Base — общая часть Service
 //   go/domain/<агрегат>/      команды, представления, чтение агрегата; go/domain/dict/ — справочники
-//   (код собирается одним пакетом domain, по папкам раскладывает go-split.ts)
+//   Владельцы, имена и вызовы — go-plan.ts; сборка файлов и фасада — go-domain.ts.
 //   go/tests/zz_*_test.go     — тесты из сценариев
 // Запуск: node src/emit-go.ts   (после npm run ir)
 
-import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, loadersGo, lower, plural, q, bq, enumConst, cg, needsHook, boolExpr, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
+import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, loadersGo, plural, q, bq, enumConst, cg, needsHook, boolExpr, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
 import { commandDependencies, dependencies, invocationExpressions, type Expressions } from './dependencies.ts';
 import { branchesOf, createsOf, eachesOf, intRange, idKinds, type Dict, type Branch } from './lib.ts';
 import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, type Scope, ruleCall } from './cel-go.ts';
@@ -15,7 +15,8 @@ import { RUNTIME, goPath, projectOf, buildRel, loadProfile, extraReserved } from
 import { allowedPlan, SYSTEM } from './http.ts';
 import { writeTemplates } from './templates.ts';
 import { sqlFilter } from './sql-filter.ts';
-import { splitDomain } from './go-split.ts';
+import { domainPlan } from './go-plan.ts';
+import { domainFiles, baseStruct } from './go-domain.ts';
 import { emitViews } from './emit-go-views.ts';
 import { writeGo } from './go-write.ts';
 import { writeFileSync, readdirSync, mkdirSync, rmSync } from 'node:fs';
@@ -38,27 +39,31 @@ const viewSqlArgs = (A: string, v: any) => viewSql(A, v)?.args ?? [];
 // параметр внешнего правила: агрегат — указателем (self и связанные в Go — указатели), остальное — по типу поля
 export const ruleParamGo = (pd: any) => (pd.type === 'model' && ir.aggregates[pd.model] ? `*${goType(pd)}` : goType(pd));
 
+const plan = domainPlan(ir);
+const domain = domainFiles(plan, MOD);
+const { define } = domain;
+
 // ---------- zz_types.go ----------
 {
-  let s = `package domain\n\n`;
+  let s = '';
   // все значения enum ролей, если он — тип поля или параметра; иначе — роли из @by
   const roleValues = ir.roleEnum ? ir.enums[ir.roleEnum] : undefined;
   const roles = roleValues ?? ir.roles ?? ir.actors;   // все значения enum ролей
   s += `// Role — роль участника (@by в модели${roleValues ? `; enum ${ir.roleEnum}` : ''}).\n` +
-    `type Role string\n\n` +
+    `type ${define('type', 'Role')} string\n\n` +
     `const (\n` +
-    `${roles.map((a: string) => `\tRole${a} Role = ${q(a)}`).join('\n')}\n` +
+    `${roles.map((a: string) => `\t${define('const', `Role${a}`)} Role = ${q(a)}`).join('\n')}\n` +
     `)\n\n`;
-  s += `// Actor — кто выполняет команду: роль и идентификатор (actor.id в CEL).\ntype Actor struct {\n\tRole Role\n\tID   string\n}\n\n`;
-  s += `// Участники без идентификатора — когда правила модели не смотрят, кто именно выполняет.\nvar (\n${ir.actors.map((a: string) => `\tActor${a} = Actor{Role: Role${a}}`).join('\n')}\n)\n\n`;
+  s += `// Actor — кто выполняет команду: роль и идентификатор (actor.id в CEL).\ntype ${define('type', 'Actor')} struct {\n\tRole Role\n\tID   string\n}\n\n`;
+  s += `// Участники без идентификатора — когда правила модели не смотрят, кто именно выполняет.\nvar (\n${ir.actors.map((a: string) => `\t${define('var', `Actor${a}`)} = Actor{Role: Role${a}}`).join('\n')}\n)\n\n`;
   for (const [name, values] of Object.entries<string[]>(ir.enums).filter(([n]) => n !== ir.roleEnum))
-    s += `type ${name} string\n\nconst (\n${values.map(v => `\t${enumConst(name, v)} ${name} = ${q(v)}`).join('\n')}\n)\n\n`;
+    s += `type ${define('type', name)} string\n\nconst (\n${values.map(v => `\t${define('const', enumConst(name, v))} ${name} = ${q(v)}`).join('\n')}\n)\n\n`;
   for (const [name, fields] of Object.entries<any>(ir.types))
-    s += `type ${name} struct {\n${structFields(fields)}\n}\n\n`;
+    s += `type ${define('type', name)} struct {\n${structFields(fields)}\n}\n\n`;
   for (const [name, a] of aggs) {
     if (a.fields.version) throw new Error(`${name}.version: имя занято версией агрегата`);
     s += `// ${name} — агрегат. Version — номер изменения (хранилище проверяет его при записи; ETag в HTTP).\n` +
-      `type ${name} struct {\n` +
+      `type ${define('type', name)} struct {\n` +
       `${structFields(a.fields)}\n` +
       `\tVersion int64 \`json:"version"\`\n` +
       `}\n\n`;
@@ -90,27 +95,27 @@ export const ruleParamGo = (pd: any) => (pd.type === 'model' && ir.aggregates[pd
 `;
     }
   }
-  files['domain/zz_types.go'] = s;
+  domain.add('domain/core/zz_types.go', s);
 }
 
 // ---------- zz_events.go ----------
 // Subscribers — обработчики событий внутри процесса: поле на каждое событие, данные уже разобраны в его тип.
 {
   const evs = Object.keys(ir.events);
-  let s = `package domain\n\n` + Object.entries<any>(ir.events)
-    .map(([n, f]) => `// ${n} — данные события (поле Data у Event).\ntype ${n} struct {\n${structFields(f)}\n}\n`).join('\n');
+  let s = Object.entries<any>(ir.events)
+    .map(([n, f]) => `// ${n} — данные события (поле Data у Event).\ntype ${define('type', n)} struct {\n${structFields(f)}\n}\n`).join('\n');
   if (evs.length) {
     s += `\n// Subscribers — обработчики событий внутри процесса (без брокера): поле на каждое событие модели.\n` +
       `// Publish — ${RT}.Publisher для Relay (outbox): доставка «хотя бы один раз», обработчик идемпотентен,\n` +
       `// ошибку возвращает, только если повтор может помочь (подробнее — ${RT}.Deliver).\n` +
-      `type Subscribers struct {\n${evs.map(e => `\t${e} []func(context.Context, ${e}) error`).join('\n')}\n` +
+      `type ${define('type', 'Subscribers')} struct {\n${evs.map(e => `\t${e} []func(context.Context, ${e}) error`).join('\n')}\n` +
       `\t// Bad — данные события не разобрать (повтор не поможет): событие пропускается. По умолчанию — молча.\n\tBad func(e ${RT}.Envelope, err error)\n}\n\n`;
     s += `// Publish вызывает обработчики по порядку событий. События без обработчиков пропускаются.\n` +
       `func (s *Subscribers) Publish(ctx context.Context, events []${RT}.Envelope) error {\n\tfor _, e := range events {\n\t\tvar err error\n\t\tswitch e.Type {\n` +
       evs.map(e => `\t\tcase ${q(e)}:\n\t\t\terr = ${RT}.Deliver(ctx, e, s.${e}, s.Bad)\n`).join('') +
       `\t\t}\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\t}\n\treturn nil\n}\n`;
   }
-  files['domain/zz_events.go'] = s;
+  domain.add('domain/core/zz_events.go', s);
 }
 
 // Аргумент вызова (invokes, invokesEach): обязательное значение в необязательный параметр — указателем (specrt.Ptr),
@@ -137,14 +142,14 @@ const eventLit = (event: string, about: string, cmd: any, v: string) =>
   Object.keys(ir.events[event]).map(f => `${pascal(f)}: ${eventValue(event, about, cmd, v, f)}`).join(', ') + `}}`;
 
 // ---------- zz_errors.go ----------
-files['domain/zz_errors.go'] = `package domain\n\nvar (\n` +
-  ir.errors.map((e: string) => `\tErr${e} = &${RT}.DomainError{Code: ${q(e)}}`).join('\n') + `\n)\n`;
+domain.add('domain/core/zz_errors.go', `var (\n` +
+  ir.errors.map((e: string) => `\t${define('var', `Err${e}`)} = &${RT}.DomainError{Code: ${q(e)}}`).join('\n') + `\n)\n`);
 
 // ---------- zz_ports.go ----------
 {
-  let s = `package domain\n\n`;
+  let s = '';
   for (const [name, a] of aggs) {
-    s += `type ${name}Repo interface {\n` +
+    s += `type ${define('type', `${name}Repo`)} interface {\n` +
       `\t// Get — для команды, которая агрегат меняет: строка блокируется до конца транзакции (Postgres: FOR UPDATE)\n` +
       `\tGet(ctx context.Context, id string) (*${name}, error)\n` +
       `\t// Peek — как Get, но без блокировки: чтение (API, представления, правила по связанным агрегатам)\n` +
@@ -167,10 +172,10 @@ files['domain/zz_errors.go'] = `package domain\n\nvar (\n` +
     s += `}\n\n`;
   }
   s += `// Outbox — события пишутся в той же транзакции, что и изменения; доставкой занимается отдельный процесс.\n` +
-    `type Outbox interface {\n` +
+    `type ${define('type', 'Outbox')} interface {\n` +
     `\tAdd(ctx context.Context, events []${RT}.Event) error\n` +
     `}\n\n`;
-  if (NOTIFY) s += `// Notifications — уведомления участникам (@notify): пишутся в той же транзакции, что и изменения.\ntype Notifications interface {\n` +
+  if (NOTIFY) s += `// Notifications — уведомления участникам (@notify): пишутся в той же транзакции, что и изменения.\ntype ${define('type', 'Notifications')} interface {\n` +
     `\tAdd(ctx context.Context, notes []${RT}.Notification) error\n` +
     `\t// Withdraw помечает снятыми неснятые уведомления с этими ключами (@unnotify) и двигает их курсор.\n\tWithdraw(ctx context.Context, keys []string) error\n` +
     `\t// After — уведомления получателя с курсором больше after, по возрастанию курсора, не больше limit.\n` +
@@ -178,7 +183,7 @@ files['domain/zz_errors.go'] = `package domain\n\nvar (\n` +
       `\t// Before — от новых к старым: уведомления получателя с курсором меньше before (0 — с самых новых), не больше limit.\n` +
       `\tBefore(ctx context.Context, to string, before int64, limit int) ([]${RT}.Notification, error)\n` +
       `}\n\n`;
-  if (JOURNAL) s += `// Journal — журнал действий (profile: journal): запись — в транзакции команды; записи не меняются и не удаляются.\ntype Journal interface {\n` +
+  if (JOURNAL) s += `// Journal — журнал действий (profile: journal): запись — в транзакции команды; записи не меняются и не удаляются.\ntype ${define('type', 'Journal')} interface {\n` +
     `\tAdd(ctx context.Context, e ${RT}.JournalEntry) error\n` +
       `\t// After — записи с номером больше after, по порядку, не больше limit.\n` +
       `\tAfter(ctx context.Context, after int64, limit int) ([]${RT}.JournalEntry, error)\n` +
@@ -189,14 +194,14 @@ files['domain/zz_errors.go'] = `package domain\n\nvar (\n` +
       `\t// Done — успешная команда, выполненная по этому ключу запроса (specrt.WithRequestKey); нет или ключ пуст — nil.\n` +
       `\tDone(ctx context.Context, requestKey string) (*${RT}.JournalEntry, error)\n` +
       `}\n\n`;
-  if (NUMBERS.length) s += `// Numbers — номера из последовательностей (@number): очередной номер поля — в транзакции команды.\ntype Numbers interface {\n` +
+  if (NUMBERS.length) s += `// Numbers — номера из последовательностей (@number): очередной номер поля — в транзакции команды.\ntype ${define('type', 'Numbers')} interface {\n` +
     `\t// Next — номер по шаблону для поля key ("Агрегат.поле").\n\tNext(ctx context.Context, key, template string) (string, error)\n}\n\n`;
   s += `// Store — доступ к агрегатам внутри одной транзакции.\n` +
-    `type Store interface {\n` +
+    `type ${define('type', 'Store')} interface {\n` +
     `${aggs.map(([n]) => `\t${plural(n)}() ${n}Repo`).join('\n')}\n` +
     `\tOutbox() Outbox\n` +
     `${NOTIFY ? '\tNotifications() Notifications\n' : ''}${JOURNAL ? '\tJournal() Journal\n' : ''}${NUMBERS.length ? '\tNumbers() Numbers\n' : ''}}\n\n`;
-  s += `// UnitOfWork выполняет fn в одной транзакции: ошибка откатывает всё.\ntype UnitOfWork interface {\n\tDo(ctx context.Context, fn func(Store) error) error\n}\n\n`;
+  s += `// UnitOfWork выполняет fn в одной транзакции: ошибка откатывает всё.\ntype ${define('type', 'UnitOfWork')} interface {\n\tDo(ctx context.Context, fn func(Store) error) error\n}\n\n`;
 
   // эффекты — то, что пишет агент: команды с параметрами меняют данные, а как именно — модель не знает
   const fxAggs: string[] = [];
@@ -204,7 +209,7 @@ files['domain/zz_errors.go'] = `package domain\n\nvar (\n` +
     const hooks = Object.entries<any>(a.commands).filter(([, c]) => needsHook(c));
     if (!hooks.length) continue;
     fxAggs.push(name);
-    s += `// ${name}Effects — изменения данных, которые модель не описывает. Реализуется в impl/.\ntype ${name}Effects interface {\n`;
+    s += `// ${name}Effects — изменения данных, которые модель не описывает. Реализуется в impl/.\ntype ${define('type', `${name}Effects`)} interface {\n`;
     for (const [cn, c] of hooks) {
       // созданный — из любой ветки; вид у команды с портом один (проверяет ir)
       const created = branchesOf(c).flatMap(createsOf)[0];
@@ -215,65 +220,66 @@ files['domain/zz_errors.go'] = `package domain\n\nvar (\n` +
   const RULES = Object.entries<any>((ir as any).rules ?? {});
   if (RULES.length) s += `// Rules — внешние правила модели (@externalRule): реализует impl/. Результат: выполнено ли и, если нет, почему\n` +
     `// (пояснение уходит в ответ с ошибкой). error — сбой самой проверки (нет связи и т. п.), а не отказ.\n` +
-    `type Rules interface {\n` +
+    `type ${define('type', 'Rules')} interface {\n` +
     RULES.map(([rn, r]) => `\t${pascal(rn)}(ctx context.Context${Object.entries<any>(r.params).map(([pn, pd]) => `, ${goName(pn)} ${ruleParamGo(pd)}`).join('')}) (ok bool, why string, err error)`).join('\n') + `\n` +
       `}\n\n`;
-  s += `type Effects struct {\n${fxAggs.map(n => `\t${n} ${n}Effects`).join('\n')}${RULES.length ? '\n\tRules Rules // внешние правила (@externalRule)' : ''}\n}\n\n`;
-  if (RULES.length) s += `// SetRules — внешние правила (тесты из сценариев: заглушка given.rules).\nfunc (s *Service) SetRules(r Rules) { s.fx.Rules = r }\n\n`;
-  s += `type Service struct {\n\tuow UnitOfWork\n\tids ${RT}.IDs\n\tfx  Effects\n\tclock func() time.Time // часы сервиса: время команды и запроса (now); nil — системные\n}\n\n`;
-  if (USES_TIME) s += `// TimeZone — пояс проекта (profile.yaml: project.timezone): date(момент), endOfDay(дата).\nconst TimeZone = ${q(projectOf().timezone)}\n\n`;
-  s += `// SetClock — часы сервиса (тесты из сценариев: when.at; демо-стенд).\nfunc (s *Service) SetClock(f func() time.Time) { s.clock = f }\n\n` +
+  s += `type ${define('type', 'Effects')} struct {\n${fxAggs.map(n => `\t${n} ${n}Effects`).join('\n')}${RULES.length ? '\n\tRules Rules // внешние правила (@externalRule)' : ''}\n}\n\n`;
+  if (RULES.length) s += `// SetRules — внешние правила (тесты из сценариев: заглушка given.rules).\nfunc (s *Base) SetRules(r Rules) { s.Fx.Rules = r }\n\n`;
+  s += baseStruct;
+  if (USES_TIME) s += `// TimeZone — пояс проекта (profile.yaml: project.timezone): date(момент), endOfDay(дата).\nconst ${define('const', 'TimeZone')} = ${q(projectOf().timezone)}\n\n`;
+  s += `// SetClock — часы сервиса (тесты из сценариев: when.at; демо-стенд).\nfunc (s *Base) SetClock(f func() time.Time) { s.Clock = f }\n\n` +
     `// Now — время сервиса: те же часы, что у now в модели. Для impl/ (отметки времени в эффектах).\n` +
-    `func (s *Service) Now() time.Time {\n` +
-    `\tif s.clock != nil {\n` +
-    `\t\treturn s.clock()\n` +
+    `func (s *Base) Now() time.Time {\n` +
+    `\tif s.Clock != nil {\n` +
+    `\t\treturn s.Clock()\n` +
     `\t}\n` +
     `\treturn time.Now()\n` +
     `}\n\n`;
-  if (USES_NOW) s += `// now — время команды: момент строкой домена (UTC, до секунды).\nfunc (s *Service) now() string { return ${RT}.Moment(s.Now()) }\n\n`;
+  if (USES_NOW) s += `// now — время команды: момент строкой домена (UTC, до секунды).\nfunc (s *Base) NowMoment() string { return ${RT}.Moment(s.Now()) }\n\n`;
   // поля модели ключами в jsonb (storage.tables.<А>.extra): их ключи заняты — настраиваемое поле так называть нельзя
   if (loadProfile().storage?.kind === 'postgres') for (const t of buildRel(ir, loadProfile()).tables) if (t.jsonKeys)
     s += `// ${t.aggregate}ExtraKeys — ключи ${t.jsonKeys.column}, занятые полями модели (storage.tables.${t.aggregate}.extra): так настраиваемое поле называть нельзя.\n` +
-      `var ${t.aggregate}ExtraKeys = []string{${t.jsonKeys.keys.map(k => q(k.name)).join(', ')}}\n\n`;
-  s += `func NewService(uow UnitOfWork, ids ${RT}.IDs, fx Effects) *Service {\n\treturn &Service{uow: uow, ids: ids, fx: fx}\n}\n`;
+      `var ${define('var', `${t.aggregate}ExtraKeys`)} = []string{${t.jsonKeys.keys.map(k => q(k.name)).join(', ')}}\n\n`;
+  s += `// NewBase — общая часть сервиса; In задаёт NewService пакета domain.\n` +
+    `func NewBase(uow UnitOfWork, ids ${RT}.IDs, fx Effects) *Base {\n\treturn &Base{UOW: uow, IDs: ids, Fx: fx}\n}\n`;
   for (const [n] of aggs)
     s += `\n` +
       `// Get${n} читает агрегат (для API).\n` +
-      `func (s *Service) Get${n}(ctx context.Context, id string) (*${n}, error) {\n` +
+      `func (s *Base) Get${n}(ctx context.Context, id string) (*${n}, error) {\n` +
       `\tvar x *${n}\n` +
-      `\terr := s.uow.Do(ctx, func(st Store) error {\n` +
+      `\terr := s.UOW.Do(ctx, func(st Store) error {\n` +
       `\t\tvar err error\n` +
       `\t\tx, err = st.${plural(n)}().Peek(ctx, id)\n` +
       `\t\treturn err\n` +
       `\t})\n` +
       `\treturn x, err\n` +
       `}\n`;
-  files['domain/zz_ports.go'] = s;
+  domain.add('domain/core/zz_ports.go', s);
 }
 
-const NOTIFY_CALL = NOTIFY ? `\t\tif err := s.notify(ctx, st, out.Events); err != nil {\n\t\t\treturn err\n\t\t}\n` : '';
+const NOTIFY_CALL = NOTIFY ? `\t\tif err := s.Notify(ctx, st, out.Events); err != nil {\n\t\t\treturn err\n\t\t}\n` : '';
 
 // ---------- zz_journal.go: журнал действий (profile: journal) ----------
-if (JOURNAL) files['domain/zz_journal.go'] = `package domain\n\n` +
+if (JOURNAL) files['domain/core/zz_journal.go'] = `package core\n\n` +
   `// refused — отказ по правилу: запись журнала отдельной транзакцией (команда откатилась). Сбой записи ответа не меняет.\n` +
-  `func (s *Service) refused(ctx context.Context, actor Actor, command, aggregate, id string, err error) {\n` +
+  `func (s *Base) Refused(ctx context.Context, actor Actor, command, aggregate, id string, err error) {\n` +
     `\te := ${RT}.Refusal(actor.ID, string(actor.Role), command, aggregate, id, err)\n` +
     `\tif e == nil {\n` +
     `\t\treturn\n` +
     `\t}\n` +
-  `\t_ = s.uow.Do(ctx, func(st Store) error { return st.Journal().Add(ctx, *e) })\n}\n\n` +
+  `\t_ = s.UOW.Do(ctx, func(st Store) error { return st.Journal().Add(ctx, *e) })\n}\n\n` +
   `// JournalAfter — записи журнала с номером больше after, по порядку (экран аудитора — в impl/: кто может читать журнал, решает проект).\n` +
-  `func (s *Service) JournalAfter(ctx context.Context, after int64, limit int) ([]${RT}.JournalEntry, error) {\n\tvar res []${RT}.JournalEntry\n` +
-  `\terr := s.uow.Do(ctx, func(st Store) (err error) {\n\t\tres, err = st.Journal().After(ctx, after, limit)\n\t\treturn err\n\t})\n\treturn res, err\n}\n\n` +
+  `func (s *Base) JournalAfter(ctx context.Context, after int64, limit int) ([]${RT}.JournalEntry, error) {\n\tvar res []${RT}.JournalEntry\n` +
+  `\terr := s.UOW.Do(ctx, func(st Store) (err error) {\n\t\tres, err = st.Journal().After(ctx, after, limit)\n\t\treturn err\n\t})\n\treturn res, err\n}\n\n` +
   `// JournalOf — хронология объектов для экрана (история сделки): записи, где команда выполнялась над одним из refs\n` +
   `// (агрегат и id) или создала его; номер больше after, по порядку, не больше limit. Кто может смотреть — решает проект (impl/).\n` +
   `// Агрегат в ссылке обязателен: при числовых ключах id разных агрегатов совпадают.\n` +
-  `func (s *Service) JournalOf(ctx context.Context, refs []${RT}.Ref, after int64, limit int) ([]${RT}.JournalEntry, error) {\n\tvar res []${RT}.JournalEntry\n` +
-  `\terr := s.uow.Do(ctx, func(st Store) (err error) {\n\t\tres, err = st.Journal().Of(ctx, refs, after, limit)\n\t\treturn err\n\t})\n\treturn res, err\n}\n\n` +
+  `func (s *Base) JournalOf(ctx context.Context, refs []${RT}.Ref, after int64, limit int) ([]${RT}.JournalEntry, error) {\n\tvar res []${RT}.JournalEntry\n` +
+  `\terr := s.UOW.Do(ctx, func(st Store) (err error) {\n\t\tres, err = st.Journal().Of(ctx, refs, after, limit)\n\t\treturn err\n\t})\n\treturn res, err\n}\n\n` +
   `// JournalBefore — страница журнала от новых к старым (экран «последние действия»): записи с номером меньше before,\n` +
   `// before = 0 — с самой новой. Следующая страница — before = ID последней записи; меньше limit записей — дальше нет.\n` +
-  `func (s *Service) JournalBefore(ctx context.Context, before int64, limit int) ([]${RT}.JournalEntry, error) {\n\tvar res []${RT}.JournalEntry\n` +
-  `\terr := s.uow.Do(ctx, func(st Store) (err error) {\n\t\tres, err = st.Journal().Before(ctx, before, limit)\n\t\treturn err\n\t})\n\treturn res, err\n}\n`;
+  `func (s *Base) JournalBefore(ctx context.Context, before int64, limit int) ([]${RT}.JournalEntry, error) {\n\tvar res []${RT}.JournalEntry\n` +
+  `\terr := s.UOW.Do(ctx, func(st Store) (err error) {\n\t\tres, err = st.Journal().Before(ctx, before, limit)\n\t\treturn err\n\t})\n\treturn res, err\n}\n`;
 
 // ---------- zz_notify.go: уведомления по событиям команды (emit-go-notify.ts) ----------
 if (NOTIFY) emitNotify();
@@ -302,11 +308,12 @@ const calendarDecl = (t: string) => `${t}wcal := ${RT}.NewWorkCalendar(func(y in
 
 // ---------- zz_<aggregate>.go ----------
 for (const [name, a] of aggs) {
+  const place = plan.place(name);
   const status = a.stateField;
   const S = pascal(status);
   const enumName = a.fields[status].enum;
   const repo = (agg: string) => `st.${plural(agg)}()`;
-  let s = `package domain\n\n`;
+  let s = '';
   const selfScope: Scope = { self: { go: 'x', type: { k: 'model', name } } };
 
   // вычисляемые поля — методы
@@ -316,7 +323,7 @@ for (const [name, a] of aggs) {
   }
 
   // инварианты
-  s += `func check${name}(x *${name}) error {\n`;
+  s += `func ${define('var', plan.check(name))}(x *${name}) error {\n`;
   // целые int32, int16 — в диапазоне колонки (вычисленное значение вне его — нарушение модели)
   for (const [f, fd] of Object.entries<any>(a.fields)) {
     const r = fd.type === 'int' ? intRange(fd.bits) : undefined;
@@ -342,17 +349,21 @@ for (const [name, a] of aggs) {
 
   // образцы
   const ex = a.examples ?? {};
-  s += `// Sample${name} — образец агрегата в нужном статусе (база + отличия для статуса).\nfunc Sample${name}(status ${enumName}) *${name} {\n\tx := &${name}{}\n`;
+  s += `// Sample${name} — образец агрегата в нужном статусе (база + отличия для статуса).\nfunc ${define('var', `Sample${name}`)}(status ${enumName}) *${name} {\n\tx := &${name}{}\n`;
   for (const [f, fd] of Object.entries<any>(a.fields)) if (fd.type === 'json' && !fd.optional) s += `\tx.${pascal(f)} = map[string]any{}\n`;   // набор значений — пустой, не null
   if (ex.base) s += `\tmustJSON(x, ${bq(JSON.stringify(ex.base))})\n`;
   s += `\tswitch status {\n`;
   for (const [st, v] of Object.entries(ex)) if (st !== 'base') s += `\tcase ${enumConst(enumName, st)}:\n\t\tmustJSON(x, ${bq(JSON.stringify(v))})\n`;
   s += `\t}\n\tx.${S} = status\n\treturn x\n}\n\n`;
 
+  let core = s;
+  s = '';
+
   // команды
   for (const [cn, c] of Object.entries<any>(a.commands)) {
     const params = Object.entries<any>(c.params);
-    s += `type ${cn}Input struct {\n${structFields(c.params)}\n}\n\n`;
+    const tx = plan.transaction(name, cn);
+    core += `type ${define('type', `${cn}Input`)} struct {\n${structFields(c.params)}\n}\n\n`;
 
     // публичный метод: транзакция; события — в outbox той же транзакции
     const doc = c.keepStatus ? 'статус не меняется' : branchesOf(c).map((b: any) => b.to).join(' | ');
@@ -369,19 +380,19 @@ for (const [name, a] of aggs) {
       `\t\t\tif done.Command != ${q(cn)} || done.Aggregate != ${q(name)}${idCheck} {\n` +
       `\t\t\t\treturn ${RT}.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)\n\t\t\t}\n` +
       `\t\t\tres = ${RT}.Replayed(*done)\n\t\t\treturn nil\n\t\t}\n` : '';
-    const jRefused = (id: string) => JOURNAL ? `\tif err != nil {\n\t\ts.refused(ctx, actor, ${q(cn)}, ${q(name)}, ${id}, err)\n\t}\n` : '';
-    if (F) s += `func (s *Service) ${cn}(ctx context.Context, actor Actor, in ${cn}Input) (${RT}.Outcome, error) {\n` +
-      `\tvar res ${RT}.Outcome\n\terr := s.uow.Do(ctx, func(st Store) error {\n` + replay('') +
-      `\t\tout, err := s.${goName(lower(cn))}(ctx, st, actor, in)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n` +
+    const jRefused = (id: string) => JOURNAL ? `\tif err != nil {\n\t\ts.Refused(ctx, actor, ${q(cn)}, ${q(name)}, ${id}, err)\n\t}\n` : '';
+    if (F) s += `func (s *${place.receiver}) ${cn}(ctx context.Context, actor Actor, in ${cn}Input) (${RT}.Outcome, error) {\n` +
+      `\tvar res ${RT}.Outcome\n\terr := s.UOW.Do(ctx, func(st Store) error {\n` + replay('') +
+      `\t\tout, err := s.${tx.method}(ctx, st, actor, in)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n` +
       (JOURNAL ? `\t\tx, err := ${repo(name)}.Peek(ctx, out.Created[0].ID)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n` + jAdd('nil') : '') +
       `\t\tres = *out\n${NOTIFY_CALL}\t\treturn st.Outbox().Add(ctx, out.Events)\n\t})\n${jRefused('""')}\treturn res, err\n}\n\n`;
-    else s += `func (s *Service) ${cn}(ctx context.Context, actor Actor, id string, in ${cn}Input, opts ...${RT}.CallOpt) (${RT}.Outcome, error) {\n` +
+    else s += `func (s *${place.receiver}) ${cn}(ctx context.Context, actor Actor, id string, in ${cn}Input, opts ...${RT}.CallOpt) (${RT}.Outcome, error) {\n` +
       `\tvar res ${RT}.Outcome\n` +
-      `\terr := s.uow.Do(ctx, func(st Store) error {\n` + replay(' || done.AggregateID != id') +
+      `\terr := s.UOW.Do(ctx, func(st Store) error {\n` + replay(' || done.AggregateID != id') +
       `\t\tx, err := ${repo(name)}.Get(ctx, id)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n` +
       `\t\tif err := ${RT}.CheckVersion(x.Version, opts); err != nil {\n\t\t\treturn err\n\t\t}\n` +
       (JOURNAL ? `\t\tbefore := ${RT}.Snapshot(x)\n` : '') +
-      `\t\tout, err := s.${goName(lower(cn))}(ctx, st, actor, x, in)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n` + jAdd('before') +
+      `\t\tout, err := s.${tx.method}(ctx, st, actor, x, in)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n` + jAdd('before') +
       `\t\tres = *out\n${NOTIFY_CALL}\t\treturn st.Outbox().Add(ctx, out.Events)\n\t})\n${jRefused('id')}\treturn res, err\n}\n\n`;
 
     // внутренний метод: вся логика команды
@@ -389,8 +400,8 @@ for (const [name, a] of aggs) {
     const deps = commandDependencies(c), calUse = deps.usesCalendar;
     cg.takeNeeds();
     const cmdStart = s.length;
-    s += `func (s *Service) ${goName(lower(cn))}(ctx context.Context, st Store, actor Actor, ${F ? '' : `x *${name}, `}in ${cn}Input) (${RET}) {\n${LOAD}`;
-    if (deps.usesNow) s += `\tnow := s.now() // время команды\n`;
+    s += `func (s *${place.receiver}) ${tx.method}(${tx.params}) (${RET}) {\n${LOAD}`;
+    if (deps.usesNow) s += `\tnow := s.NowMoment() // время команды\n`;
     s += `\tif !${RT}.OneOf(actor.Role, ${c.actors.map((x: string) => `Role${x}`).join(', ')}) {\n\t\treturn nil, ${RT}.ErrActorNotAllowed\n\t}\n`;
 
     s += normalizeParams(c.params, '\t');
@@ -480,8 +491,8 @@ for (const [name, a] of aggs) {
       // внешнее правило: реализация impl/, отказ — с её пояснением
       const rp = Object.values<any>((ir as any).rules[rc.name].params);
       const args = rc.args.map((e, i) => cg.translate(e, scope, cg.fromField(rp[i])).code);
-      s += `\t// ${g.expr}\n\tif s.fx.Rules == nil {\n\t\treturn nil, ${RT}.ErrRulesMissing\n\t}\n` +
-        `\tif ok, why, err := s.fx.Rules.${pascal(rc.name)}(ctx${args.map(a => ', ' + a).join('')}); err != nil {\n` +
+      s += `\t// ${g.expr}\n\tif s.Fx.Rules == nil {\n\t\treturn nil, ${RT}.ErrRulesMissing\n\t}\n` +
+        `\tif ok, why, err := s.Fx.Rules.${pascal(rc.name)}(ctx${args.map(a => ', ' + a).join('')}); err != nil {\n` +
           `\t\treturn nil, err\n` +
           `\t} else if ${rc.negated ? 'ok' : '!ok'} {\n` +
           `\t\treturn nil, Err${g.error}.With(why)\n` +
@@ -493,7 +504,7 @@ for (const [name, a] of aggs) {
     if (FI) s += `\tvar invoked []func() error // invokes фабрики: после записи нового агрегата\n\tcalls := &${RT}.Outcome{}    // их события — перед событиями нового агрегата\n`;
     if (F) {
       s += `\tx := &${name}{}\n`;
-      s += c.factory.id ? `\tx.ID = ${cg.translate(c.factory.id, scope).code} // ${c.factory.id}\n` : `\tx.ID = s.ids.New(${q(name)}, "")\n`;
+      s += c.factory.id ? `\tx.ID = ${cg.translate(c.factory.id, scope).code} // ${c.factory.id}\n` : `\tx.ID = s.IDs.New(${q(name)}, "")\n`;
       s += numbersGo(name, 'x', '\t');
       for (const [f, fd] of Object.entries<any>(a.fields)) if (fd.type === 'list' || fd.type === 'json') s += `\tx.${pascal(f)} = ${goType(fd)}{}\n`;
       s += `\tout.Created = append(out.Created, ${RT}.Ref{Aggregate: ${q(name)}, ID: x.ID})\n`;
@@ -551,7 +562,7 @@ for (const [name, a] of aggs) {
         const outer = indent;
         if (cr.when) { o += `${outer}if ${deferred[k] ? boolExpr(cr.when, crScope, b.when) : dv(k)} {\n`; indent += '\t'; }
         o += `${indent}${n} := &${T}{${pascal(tgt.stateField)}: ${enumConst(tgt.fields[tgt.stateField].enum!, cr.status)}}\n`;
-        o += cr.id ? `${indent}${n}.ID = ${cg.translate(cr.id, crScope, undefined, allOf(b.when, cr.when)).code} // ${cr.id}\n` : `${indent}${n}.ID = s.ids.New(${q(T)}, x.ID)\n`;
+        o += cr.id ? `${indent}${n}.ID = ${cg.translate(cr.id, crScope, undefined, allOf(b.when, cr.when)).code} // ${cr.id}\n` : `${indent}${n}.ID = s.IDs.New(${q(T)}, x.ID)\n`;
         o += numbersGo(T, n, indent);
         // списки — пустые, а не nil: так же, как после чтения из хранилища (JSON [] и в памяти, и в Postgres, и по HTTP)
         for (const [f, fd] of Object.entries<any>(tgt.fields)) if (fd.type === 'list' || fd.type === 'json') o += `${indent}${n}.${pascal(f)} = ${goType(fd)}{}\n`;
@@ -564,10 +575,10 @@ for (const [name, a] of aggs) {
           o += `${indent}${n}.${pascal(f)} = ${ptr ? `${RT}.Ptr(${t.code})` : t.code} // ${e}\n`;
         }
         // эффект агента: у команды с портом созданный один (ir)
-        if (needsHook(c)) o += `${indent}if err := s.fx.${name}.${cn}(x, ${n}, in); err != nil {\n${indent}\treturn nil, err\n${indent}}\n`;
+        if (needsHook(c)) o += `${indent}if err := s.Fx.${name}.${cn}(x, ${n}, in); err != nil {\n${indent}\treturn nil, err\n${indent}}\n`;
         // backlink: ссылка на созданного в поле этого агрегата; список — дополняется
         if (cr.backlink) { const bf = a.fields[cr.backlink]; o += bf.type === 'list' ? `${indent}x.${pascal(cr.backlink)} = append(x.${pascal(cr.backlink)}, ${n}.ID)\n` : `${indent}x.${pascal(cr.backlink)} = ${bf.optional ? `&${n}.ID` : `${n}.ID`}\n`; }
-        o += `${indent}if err := check${T}(${n}); err != nil {\n${indent}\treturn nil, err\n${indent}}\n`;
+        o += `${indent}if err := ${plan.check(T)}(${n}); err != nil {\n${indent}\treturn nil, err\n${indent}}\n`;
         o += `${indent}created = append(created, func() error { return ${repo(T)}.Create(ctx, ${n}) })\n`;
         o += `${indent}out.Created = append(out.Created, ${RT}.Ref{Aggregate: ${q(T)}, ID: ${n}.ID})\n`;
         // события о созданном — только если создан; копятся по порядку создания (после — события самого агрегата, как в симуляторе)
@@ -575,12 +586,12 @@ for (const [name, a] of aggs) {
         if (cr.as) named[cr.as] = { go: n, type: { k: 'model', name: T } };
         if (cr.when) {
           // не создан — эффект агента всё равно вызывается, с nil
-          indent = outer; o += `${indent}}${needsHook(c) ? ` else if err := s.fx.${name}.${cn}(x, nil, in); err != nil {\n${indent}\treturn nil, err\n${indent}}` : ''}\n`;
+          indent = outer; o += `${indent}}${needsHook(c) ? ` else if err := s.Fx.${name}.${cn}(x, nil, in); err != nil {\n${indent}\treturn nil, err\n${indent}}` : ''}\n`;
         }
       });
       if (!crs.length && needsHook(c)) {
         // у команды есть ветка с creates — порт принимает созданного: здесь его нет
-        o += `${indent}if err := s.fx.${name}.${cn}(x, ${branchesOf(c).some((bb: any) => createsOf(bb).length) ? 'nil, ' : ''}in); err != nil {\n${indent}\treturn nil, err\n${indent}}\n`;
+        o += `${indent}if err := s.Fx.${name}.${cn}(x, ${branchesOf(c).some((bb: any) => createsOf(bb).length) ? 'nil, ' : ''}in); err != nil {\n${indent}\treturn nil, err\n${indent}}\n`;
       }
       // вызовы команд связанных агрегатов (по полю или @ref-параметру) — по порядку, в той же транзакции
       const many = (b.invokes ?? []).length > 1;
@@ -606,12 +617,12 @@ for (const [name, a] of aggs) {
         const argList = Object.entries<string>(inv.args ?? {}).map(([p, e]) => `${pascal(p)}: ${argGo(e, invScope, tp[p], allOf(b.when, inv.when))}`).join(', ');
         if (F) {
           // фабрика: вызов — после записи нового агрегата; when и args — по нему после set (self), как у creates
-          const call = `sub, err := s.${goName(lower(inv.command))}(ctx, st, ActorSystem, ${goName(inv.relation)}, ${inv.command}Input{${argList}})\nif err != nil {\n\treturn err\n}\ncalls.Add(sub)\n`;
+          const call = `sub, err := ${plan.call(name, r.aggregate, inv.command)}(ctx, st, ActorSystem, ${goName(inv.relation)}, ${inv.command}Input{${argList}})\nif err != nil {\n\treturn err\n}\ncalls.Add(sub)\n`;
           const body = inv.when ? `// ${inv.when}\nif ${boolExpr(inv.when, invScope, b.when)} {\n${call.split('\n').filter(Boolean).map(l => '\t' + l).join('\n')}\n}\n` : call;
           o += `${indent}invoked = append(invoked, func() error { // ${inv.relation}.${inv.command}\n${(body + 'return nil\n').split('\n').filter(Boolean).map(l => `${indent}\t${l}`).join('\n')}\n${indent}})\n`;
           continue;
         }
-        const call = `sub, err := s.${goName(lower(inv.command))}(ctx, st, ActorSystem, ${goName(inv.relation)}, ${inv.command}Input{${argList}})\n`;
+        const call = `sub, err := ${plan.call(name, r.aggregate, inv.command)}(ctx, st, ActorSystem, ${goName(inv.relation)}, ${inv.command}Input{${argList}})\n`;
         const body = `if err != nil {\n\treturn nil, err\n}\nout.Add(sub)\n`;
         // вызов по условию: условие — по состоянию до команды (значения set уже посчитаны выше, в self ещё не записаны)
         if (inv.when) o += `${indent}if ${whenOf(inv)} {\n${(call + body).split('\n').filter(Boolean).map(l => `${indent}\t${l}`).join('\n')}\n${indent}}\n`;
@@ -629,7 +640,7 @@ for (const [name, a] of aggs) {
         // каждый связанный агрегат — его собственной командой, в той же транзакции
         const skip = ie.when ? `${indent}\t// ${ie.when}\n${indent}\tif !(${boolExpr(ie.when, isc, b.when)}) {\n${indent}\t\tcontinue\n${indent}\t}\n` : '';
         o += `${indent}for _, rid := range ${src} {\n${indent}\titem, err := ${repo(T)}.Get(ctx, rid)\n${indent}\tif err != nil {\n${indent}\t\treturn nil, err\n${indent}\t}\n` + skip +
-          `${indent}\tsub, err := s.${goName(lower(ie.command))}(ctx, st, ActorSystem, item, ${ie.command}Input{${argList}})\n` +
+          `${indent}\tsub, err := ${plan.call(name, T, ie.command)}(ctx, st, ActorSystem, item, ${ie.command}Input{${argList}})\n` +
             `${indent}\tif err != nil {\n` +
             `${indent}\t\treturn nil, err\n` +
             `${indent}\t}\n` +
@@ -657,7 +668,7 @@ for (const [name, a] of aggs) {
       s += `\t}\n`;
     } else s += emitBranch(bs[0], '\t');
 
-    s += `\n\tif err := check${name}(x); err != nil {\n\t\treturn nil, err\n\t}\n`;
+    s += `\n\tif err := ${plan.check(name)}(x); err != nil {\n\t\treturn nil, err\n\t}\n`;
     // созданные — после своего агрегата (фабрика: на него ссылаются); с backlink у существующего — до него: ссылка на
     // созданного с суррогатным ключом (UUID, табельный номер) ищется в базе при записи своей строки
     const saveSelf = `\tif err := ${repo(name)}.${F ? 'Create' : 'Save'}(ctx, x); err != nil {\n\t\treturn nil, err\n\t}\n`;
@@ -670,6 +681,9 @@ for (const [name, a] of aggs) {
     s += `\treturn out, nil\n}\n\n`;
     s = s.slice(0, cmdStart) + guarded(s.slice(cmdStart), { t: '\t', named: `res_ *${RT}.Outcome, err_ error`, plain: `*${RT}.Outcome, error`, err: 'err_', calendar: calUse ? calendarDecl('\t') : undefined });
   }
+  domain.add(place.commands, s);
+  s = '';
+
   // связи агрегата для чтения (@ref, @refs, @hasMany), на которые ссылаются выражения: код загрузки внутри цикла по x.
   // pre — до цикла (кеш по id: связанный агрегат читается один раз), per — для очередного x; t — отступ.
   const readLoads = (exprs: Expressions, t: string) => {
@@ -736,13 +750,13 @@ for (const [name, a] of aggs) {
     const roles: string[] = rd.none ? [] : (rd.actors ?? ir.actors.filter((x: string) => x !== SYSTEM));
     s += `// Read${name} — чтение по id для участника: ${rd.none ? 'никому (@noRead)' : `роли ${roles.join(', ') || '—'}${rd.guards ? `; условие: ${rd.guards.join(' && ')}` : ''}`}.\n`;
     s += `// Роль не та — ActorNotAllowed; условие ложно — NotFound. Get${name} (без участника) — для impl.\n`;
-    s += `func (s *Service) Read${name}(ctx context.Context, actor Actor, id string) (*${name}, error) {\n`;
+    s += `func (s *${place.receiver}) Read${name}(ctx context.Context, actor Actor, id string) (*${name}, error) {\n`;
     if (!roles.length) s += `\treturn nil, ${RT}.ErrActorNotAllowed\n}\n\n`;
     else {
       s += `\tif !${RT}.OneOf(actor.Role, ${roles.map(x => `Role${x}`).join(', ')}) {\n\t\treturn nil, ${RT}.ErrActorNotAllowed\n\t}\n`;
       cg.takeNeeds();
       const readStart = s.length;
-      s += `\tvar x *${name}\n\terr := s.uow.Do(ctx, func(st Store) ${RET} {\n${LOAD}\t\tvar err error\n\t\tif x, err = ${repo(name)}.Peek(ctx, id); err != nil {\n\t\t\treturn err\n\t\t}\n`;
+      s += `\tvar x *${name}\n\terr := s.UOW.Do(ctx, func(st Store) ${RET} {\n${LOAD}\t\tvar err error\n\t\tif x, err = ${repo(name)}.Peek(ctx, id); err != nil {\n\t\t\treturn err\n\t\t}\n`;
       if (rd.guards) {
         const L = readLoads(rd.guards, '\t\t');
         const sc: Scope = { ...L.scope, actor: { go: 'actor', type: { k: 'model', name: 'Actor' } } };
@@ -761,7 +775,7 @@ for (const [name, a] of aggs) {
     s += `// Allowed${name} — для каждого x: команды ${name}, которые участник может вызвать сейчас (кнопки интерфейса; профиль: allowed).\n` +
       `// Проверяется то же, что в команде: роль (@by), статус, @guard без параметров команды.\n` +
       `// Проверки ввода (input.*) — только при вызове.${skipped ? ' Так же — проверки состояния с параметрами (команда из списка может отказать):\n//\n' + skipped : '\n'}` +
-      `func (s *Service) Allowed${name}(ctx context.Context, actor Actor, xs ...*${name}) ([][]string, error) {\n\tres := make([][]string, len(xs))\n`;
+      `func (s *${place.receiver}) Allowed${name}(ctx context.Context, actor Actor, xs ...*${name}) ([][]string, error) {\n\tres := make([][]string, len(xs))\n`;
     if (!plan.length) s += `\tfor i := range xs {\n\t\tres[i] = []string{}\n\t}\n\treturn res, nil\n}\n\n`;
     else {
       const guards = plan.flatMap(p => p.guards.map(g => g.expr));
@@ -772,8 +786,8 @@ for (const [name, a] of aggs) {
       const sc: Scope = { ...L.scope, actor: { go: 'actor', type: { k: 'model', name: 'Actor' } }, ...NOW_SCOPE, ...(calA ? calScope(ir) : {}) };
       cg.takeNeeds();
       const allowedStart = s.length, allNeeds: string[] = [];
-      if (usesNow) s += `\tnow := s.now() // время запроса\n`;
-      s += `\terr := s.uow.Do(ctx, func(st Store) error {\n${LOAD}` + L.pre.replace(/^\t/gm, '') + `\t\tfor i, x := range xs {\n\t\t\tok := []string{}\n`;
+      if (usesNow) s += `\tnow := s.NowMoment() // время запроса\n`;
+      s += `\terr := s.UOW.Do(ctx, func(st Store) error {\n${LOAD}` + L.pre.replace(/^\t/gm, '') + `\t\tfor i, x := range xs {\n\t\t\tok := []string{}\n`;
       // связи — только для команды, которой подходят роль и статус (как в самой команде; связанный читается один раз)
       for (const p of plan) {
         const head = `${RT}.OneOf(actor.Role, ${p.actors.map(x => `Role${x}`).join(', ')}) && ${RT}.OneOf(x.${S}, ${p.from.map(v => enumConst(enumName, v)).join(', ')})`;
@@ -800,24 +814,16 @@ for (const [name, a] of aggs) {
     }
   }
 
-  s += emitViews({ name, a, readLoads, idArg, normalizeParams, calendarDecl, viewSql, viewSqlArgs, ID_KINDS });
-  if (aggs[0][0] === name) s += `func mustJSON(x any, s string) {\n\tif err := json.Unmarshal([]byte(s), x); err != nil {\n\t\tpanic(err)\n\t}\n}\n`;
-  // справочники — одним файлом: команды, чтение и списки всех справочников рядом (их типы — в domain/dict)
-  if (a.dictionary) files['domain/zz_dictionaries.go'] = (files['domain/zz_dictionaries.go'] ?? 'package domain\n\n') + `// ---------- ${name} ----------\n\n` + s.replace(/^package domain\n\n/, '');
-  else files[`domain/zz_${lower(name)}.go`] = s;
+  domain.add(place.read, s);
+  domain.add(place.core, core);
+  emitViews({ name, a, domain, place, readLoads, idArg, normalizeParams, calendarDecl, viewSql, viewSqlArgs, ID_KINDS });
+  if (aggs[0][0] === name) domain.add(place.core, `func mustJSON(x any, s string) {\n\tif err := json.Unmarshal([]byte(s), x); err != nil {\n\t\tpanic(err)\n\t}\n}\n`);
 }
+Object.assign(files, domain.render());
 
 // ---------- zz_memstore.go (emit-go-memstore.ts), тесты из сценариев (emit-go-tests.ts) ----------
 emitMemstore();
 emitTests();
-
-// ---------- domain по папкам: core, пакеты агрегатов, dict (go-split.ts) ----------
-{
-  const split = splitDomain(files, { mod: MOD, aggs: aggs.map(([n]) => n), dicts: aggs.filter(([, a]) => a.dictionary).map(([n]) => n), plural,
-    views: Object.fromEntries(aggs.map(([n, a]) => [n, Object.keys(a.views ?? {})])) });
-  for (const k of Object.keys(files)) delete files[k];
-  Object.assign(files, split);
-}
 
 // ---------- подписи модели (@label) для impl/: выгрузки, журнал, экраны — domain/core/zz_labels.go ----------
 // Тексты — ровно из модели (те же, что в out/model.md); нет подписи — имя.

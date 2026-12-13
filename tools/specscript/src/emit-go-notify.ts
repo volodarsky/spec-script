@@ -1,14 +1,14 @@
-// go/domain/zz_notify.go — уведомления по событиям команды (@notify, @unnotify) и чтение своих уведомлений.
+// go/domain/core/zz_notify.go — уведомления по событиям команды (@notify, @unnotify) и чтение своих уведомлений.
 
 import { ir, RT, plural, q, cg, boolExpr, files, RET, LOAD, guarded, NOTIFY_NOW } from './go-ctx.ts';
 import { pascal, goName, eventScope, notifyRules } from './cel-go.ts';
 
 export function emitNotify(): void {
-  let s = `package domain\n\n`;
+  let s = `package core\n\n`;
   s += `// notify — уведомления по событиям команды (@notify, @unnotify): в той же транзакции, по состоянию после команды.\n` +
     `// Связанного агрегата нет (NotFound) — уведомления об этом событии пропускаются: уведомление не отменяет команду.\n` +
-    `func (s *Service) notify(ctx context.Context, st Store, events []${RT}.Event) ${RET} {\n${LOAD}` +
-    (NOTIFY_NOW ? `\tnow := s.now() // время команды: «действующий сегодня» в правилах уведомлений\n` : '') +
+    `func (s *Base) Notify(ctx context.Context, st Store, events []${RT}.Event) ${RET} {\n${LOAD}` +
+    (NOTIFY_NOW ? `\tnow := s.NowMoment() // время команды: «действующий сегодня» в правилах уведомлений\n` : '') +
     `\tfor _, e := range events {\n\t\tswitch ev := e.Data.(type) {\n`;
   cg.takeNeeds();
   for (const e of Object.keys(ir.events)) {
@@ -57,9 +57,9 @@ export function emitNotify(): void {
   s = guarded(s, { t: '\t', named: '(err_ error)', plain: 'error', err: 'err_', recover: 'RecoverSkipNotFound' });
   s += `// Notifications — уведомления участника (только свои: получатель — actor.ID) с курсором больше after, по возрастанию курсора.\n` +
     `// limit — не больше ${RT}.NotificationsMax (0 — ${RT}.NotificationsDefault). Снятые (@unnotify) приходят снова — с Withdrawn и новым курсором.\n` +
-    `func (s *Service) Notifications(ctx context.Context, actor Actor, after int64, limit int) ([]${RT}.Notification, error) {\n` +
+    `func (s *Base) Notifications(ctx context.Context, actor Actor, after int64, limit int) ([]${RT}.Notification, error) {\n` +
     `\tif actor.ID == "" {\n\t\treturn nil, ${RT}.ErrActorNotAllowed\n\t}\n\tres := []${RT}.Notification{}\n` +
-    `\terr := s.uow.Do(ctx, func(st Store) error {\n` +
+    `\terr := s.UOW.Do(ctx, func(st Store) error {\n` +
       `\t\txs, err := st.Notifications().After(ctx, actor.ID, after, ${RT}.NotificationsPage(limit))\n` +
       `\t\tif err != nil {\n` +
       `\t\t\treturn err\n` +
@@ -71,9 +71,9 @@ export function emitNotify(): void {
       `}\n` +
     `// NotificationsBefore — то же от новых к старым: с курсором меньше before (0 — с самых новых). Курсор страницы — Seq\n` +
     `// последнего уведомления: следующая страница — с ним же в before. Колокольчику и центру уведомлений не нужна вся история.\n` +
-    `func (s *Service) NotificationsBefore(ctx context.Context, actor Actor, before int64, limit int) ([]${RT}.Notification, error) {\n` +
+    `func (s *Base) NotificationsBefore(ctx context.Context, actor Actor, before int64, limit int) ([]${RT}.Notification, error) {\n` +
     `\tif actor.ID == "" {\n\t\treturn nil, ${RT}.ErrActorNotAllowed\n\t}\n\tres := []${RT}.Notification{}\n` +
-    `\terr := s.uow.Do(ctx, func(st Store) error {\n` +
+    `\terr := s.UOW.Do(ctx, func(st Store) error {\n` +
       `\t\txs, err := st.Notifications().Before(ctx, actor.ID, before, ${RT}.NotificationsPage(limit))\n` +
       `\t\tif err != nil {\n` +
       `\t\t\treturn err\n` +
@@ -83,5 +83,5 @@ export function emitNotify(): void {
       `\t})\n` +
       `\treturn res, err\n` +
       `}\n`;
-  files['domain/zz_notify.go'] = s;
+  files['domain/core/zz_notify.go'] = s;
 }

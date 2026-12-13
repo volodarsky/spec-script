@@ -1,43 +1,89 @@
-// Запись сгенерированных файлов Go — одна для всех генераторов: импорты, шапка, gofmt.
-//   Явный блок import — лишние из него убираются (Go их не допускает); к нему добавляются пакеты из known по употреблению
-//   «псевдоним.» (комментарии не в счёт: «пакета domain.» — не импорт).
-// Стандартная библиотека — первой группой, остальное — второй.
-
+// Печать Go: по дереву каждой заготовки распределяем объявления вместе с их
+// ссылками на пакеты. Список импортов собирается уже для конечного файла.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { goCode } from './go-code.ts';
+import { fileURLToPath } from 'node:url';
+import { dirname } from 'node:path';
+import type { Split } from './go-split.ts';
 
-const BLOCK = /^import \(\n([\s\S]*?)\n\)\n*/m;
-const aliasOf = (line: string): [string, string] | undefined => {
-  const m = /^\t(?:([\w.]+) )?"([^"]+)"$/.exec(line);
-  if (!m) return;
-  return [m[1] ?? m[2].split('/').filter(x => !/^v\d+$/.test(x)).pop()!, line];
-};
-// стандартная библиотека: первый сегмент пути без точки и не свой модуль (у модуля проекта точки может и не быть: kno/cases)
-const pathOf = (line: string) => /"([^"]+)"/.exec(line)?.[1] ?? '';
-const isStd = (line: string, own: string[]) => { const p = pathOf(line); return !p.split('/')[0].includes('.') && !own.some(o => p === o || p.startsWith(o + '/')); };
+type Dependency = { Alias: string; Path: string; Single?: boolean };
+type Decl = { Name: string; Receiver: string; Start: number; Refs: string[] | null; Embed: boolean };
+type Source = { PackageEnd: number; ImportsEnd: number; Imports: Dependency[] | null; Decls: Decl[] | null };
+type Options = { known?: Record<string, string>; own?: string[]; split?: Split; extra?: string[] };
+type Output = { head: string; imports: Map<string, Dependency>; parts: string[] };
+const helper = fileURLToPath(new URL('../scripts/go-ast.go', import.meta.url));
 
-export function goImports(body: string, known: Record<string, string> = {}, own: string[] = []): string {
-  const code = goCode(body.replace(BLOCK, ''));
-  const used = (alias: string) => alias === '_' || alias === '.' || new RegExp(`(?<![\\w.])${alias.replace('.', '\\.')}\\.`).test(code);
-  const m = BLOCK.exec(body);
-  // явный блок — без лишних; к нему — известные по употреблению
-  const lines = [...(m ? m[1].split('\n').filter(l => l.trim()).filter(l => { const a = aliasOf(l); return !a || used(a[0]); }) : []),
-    ...Object.entries(known).filter(([a]) => used(a)).map(([, p]) => `\t"${p}"`), ...(/^\/\/go:embed /m.test(body) ? ['\t_ "embed"'] : [])];
-  const head = body.replace(BLOCK, '');
-  if (!lines.length) return head;
-  const std = [...new Set(lines.filter(l => isStd(l, own)))].sort(), other = [...new Set(lines.filter(l => !isStd(l, own)))].sort();
-  const block = [...std, ...(std.length && other.length ? [''] : []), ...other].join('\n');
-  return head.replace(/^(package \w+\n\n)/m, `$1import (\n${block}\n)\n\n`);   // m: перед package может быть комментарий пакета
+function analyze(files: Record<string, string>): Record<string, Source> {
+  return JSON.parse(execFileSync('go', ['run', helper], {
+    input: JSON.stringify(files), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+  }));
 }
 
-// files: путь -> текст (без шапки); пишет с шапкой и импортами, затем gofmt (и над extra — шаблонами)
-export function writeGo(files: Record<string, string>, header: string, o: { known?: Record<string, string>; own?: string[]; extra?: string[] } = {}): string[] {
-  for (const [path, body] of Object.entries(files)) {
-    mkdirSync(path.slice(0, path.lastIndexOf('/')), { recursive: true });
-    writeFileSync(path, header + goImports(body, o.known, o.own));
+const alias = (dep: Dependency) => dep.Alias || dep.Path.split('/').filter(x => !/^v\d+$/.test(x)).pop()!;
+function add(out: Output, dep: Dependency) {
+  const name = alias(dep);
+  const key = name === '_' || name === '.' ? `${name}:${dep.Path}` : name;
+  const prev = out.imports.get(key);
+  if (prev && prev.Path !== dep.Path) throw new Error(`импорт Go ${name}: и ${prev.Path}, и ${dep.Path}`);
+  out.imports.set(key, dep);
+}
+
+function print(out: Output, own: string[]) {
+  const std: string[] = [], other: string[] = [], single: string[] = [];
+  for (const { Alias, Path, Single } of out.imports.values()) {
+    const line = (Alias ? Alias + ' ' : '') + JSON.stringify(Path);
+    if (Single) single.push(`import ${line}\n\n`);
+    else {
+      const standard = !Path.split('/')[0].includes('.') && !own.some(o => Path === o || Path.startsWith(o + '/'));
+      (standard ? std : other).push('\t' + line);
+    }
   }
-  const all = [...Object.keys(files), ...(o.extra ?? [])];
+  const block = [...std.sort(), ...(std.length && other.length ? [''] : []), ...other.sort()];
+  return out.head + '\n\n' + (block.length ? `import (\n${block.join('\n')}\n)\n\n` : '') +
+    single.join('') + out.parts.join('\n\n') + '\n';
+}
+
+export function renderGo(files: Record<string, string>, { known = {}, own = [], split }: Options = {}) {
+  const sources = analyze(files);
+  const outputs = new Map<string, Output>();
+  for (const [file, body] of Object.entries(files)) {
+    const src = sources[file], bytes = Buffer.from(body);
+    const head = bytes.toString('utf8', 0, src.PackageEnd);
+    const deps = new Map((src.Imports ?? []).map(dep => [alias(dep), dep]));
+    const decls = src.Decls ?? [];
+    const targets = decls.map(d => split?.(file, d) ?? file);
+    const whole = targets.every(path => path === file);
+    const output = (path: string) => {
+      if (!outputs.has(path)) outputs.set(path, { head, imports: new Map(), parts: [] });
+      const out = outputs.get(path)!;
+      for (const dep of src.Imports ?? []) if (dep.Alias === '_' || dep.Alias === '.') add(out, dep);
+      return out;
+    };
+    if (whole) output(file).parts.push(bytes.toString('utf8', src.ImportsEnd).trim());
+    for (const [i, d] of decls.entries()) {
+      const out = output(targets[i]);
+      for (const ref of d.Refs ?? []) {
+        const dep = deps.get(ref);
+        if (dep) add(out, dep);
+        else if (Object.hasOwn(known, ref)) add(out, { Alias: '', Path: known[ref] });
+      }
+      if (d.Embed && !deps.has('embed')) add(out, { Alias: '_', Path: 'embed' });
+      if (!whole) {
+        const start = i === 0 ? src.ImportsEnd : d.Start;
+        out.parts.push(bytes.toString('utf8', start, decls[i + 1]?.Start).trim());
+      }
+    }
+  }
+  return Object.fromEntries([...outputs].map(([path, out]) => [path, print(out, own)]));
+}
+
+export function writeGo(files: Record<string, string>, header: string, o: Options = {}): string[] {
+  const rendered = renderGo(files, o);
+  for (const [path, body] of Object.entries(rendered)) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, header + body);
+  }
+  const all = [...Object.keys(rendered), ...(o.extra ?? [])];
   if (all.length) execFileSync('gofmt', ['-w', ...all]);
   return all;
 }

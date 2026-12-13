@@ -19,7 +19,7 @@ import { goPlural } from './cel-go.ts';
 import { schemaSQL, grantsSQL, uniqueName, pkName, versionColumn, useRel, keyFnName, flagRd, notesTable, sqlName, qid } from './ddl.ts';
 import { sqlFilter, sqlCondition, type SqlKeys } from './sql-filter.ts';
 import { goType } from './go-ctx.ts';
-import { splitByAggregate, mergeGo } from './go-split.ts';
+import { splitByAggregate } from './go-split.ts';
 import { writeGo } from './go-write.ts';
 import { IMPL_MARK, implTables } from './evolve.ts';
 
@@ -836,7 +836,8 @@ if (rel.journal) {
       `\treturn xs\n` +
       `}\n\n`;
 }
-st += `// ---------- значения ----------\n\nconst dateLayout = "2006-01-02"\n\n`;
+// ---------- значения ----------
+st += `const dateLayout = "2006-01-02"\n\n`;
 if (rel.tables.some(t => mapped(t).some(c => c.kind === 'timestamptz')))   // моменты (utcDateTime): строка домена <-> timestamptz
   st += `func momentPtr(s *string) *time.Time {\n\tif s == nil {\n\t\treturn nil\n\t}\n\tt := specrt.MomentTime(*s)\n\treturn &t\n}\n\n` +
     `func momentStrPtr(t *time.Time) *string {\n\tif t == nil {\n\t\treturn nil\n\t}\n\ts := specrt.Moment(*t)\n\treturn &s\n}\n\n`;
@@ -1135,13 +1136,7 @@ fx += `\n// AppRole — учётная запись тестового стен�
   `func EnsureTestRole(ctx context.Context, db *pgxpool.Pool) error {\n\tif AppRole == "" {\n\t\treturn nil\n\t}\n` +
   `\t_, err := db.Exec(ctx, "DO $$ BEGIN CREATE ROLE "+AppRole+" NOLOGIN; EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL; END $$")\n\treturn err\n}\n` +
   (rel.appRole ? `\n// grantTestRole — права AppRole в тестовой схеме: те же, что в pg/zz_grants.sql.\nconst grantTestRole = ${q(grantsSQL(rel, rel.appRole, w => `DO $$ BEGIN EXECUTE format('GRANT ${w} TO ${rel.appRole}', current_schema()); END $$;`))}\n` : '');
-const goFiles: Record<string, string> = { 'zz_rows.go': rows, 'zz_store.go': st, 'zz_testing.go': fx, 'zz_migset_test.go': migTest, ...(mg ? { 'zz_migrations.go': mg } : {}) };
-// хранилище и строки — файлом на агрегат (zz_<агрегат>.go), справочники — zz_dictionaries.go; общее — в zz_store.go, zz_rows.go
-for (const f of ['zz_store.go', 'zz_rows.go']) {
-  const parts = splitByAggregate(goFiles[f], { file: f, ir });
-  delete goFiles[f];
-  for (const [k, v] of Object.entries(parts)) goFiles[k] = mergeGo(goFiles[k], v);
-}
+const goFiles: Record<string, string> = { 'zz_store.go': st, 'zz_rows.go': rows, 'zz_testing.go': fx, 'zz_migset_test.go': migTest, ...(mg ? { 'zz_migrations.go': mg } : {}) };
 // права вместо триггеров: под рабочей учётной записью удалить запись @noDelete и изменить журнал нельзя
 if (rel.appRole) {
   const nd = rel.tables.filter(t => t.noDelete).map(t => t.name);
@@ -1196,5 +1191,7 @@ if (rel.appRole) {
 if (ut) goFiles['zz_unique_test.go'] = `package pg\n\nimport (\n\t"context"\n\t"errors"\n\t"os"\n\t"testing"\n\n\t"${MOD}/domain"\n)\n\n` + ut;
 // импорты без использования (модель без агрегатов, без дат) убираются: Go их не допускает (go-write.ts)
 const tmpl = writeTemplates('pg', HEADER);
-writeGo(Object.fromEntries(Object.entries(goFiles).map(([f, b]) => [`${DIR}/${f}`, b])), HEADER, { own: [MOD, RUNTIME], extra: tmpl });
-console.log(`Записано: ${DIR}/zz_schema.sql, ${[...Object.keys(goFiles).map(f => `${DIR}/${f}`), ...tmpl].join(', ')}, out/model.rel.json`);
+const written = writeGo(Object.fromEntries(Object.entries(goFiles).map(([f, b]) => [`${DIR}/${f}`, b])), HEADER, {
+  own: [MOD, RUNTIME], extra: tmpl, split: splitByAggregate(ir, ['zz_store.go', 'zz_rows.go']),
+});
+console.log(`Записано: ${DIR}/zz_schema.sql, ${written.join(', ')}, out/model.rel.json`);
