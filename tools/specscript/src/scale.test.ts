@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { scaledValue, formatScaled, scaledText } from './scale.ts';
-import { parseScenarioYaml } from './lib.ts';
+import { celValue, parseScenarioYaml } from './lib.ts';
 import { planApi, planEvents } from './evolve.ts';
 
 test('запись значения: целое — как есть, с запятой или точкой — × 10^n', () => {
@@ -24,6 +24,7 @@ test('запись значения: целое — как есть, с запя
 
 test('вид для людей: запятая, n знаков, разряды узким пробелом от пяти цифр', () => {
   assert.equal(formatScaled(2, 6000), '60,00');
+  assert.equal(formatScaled(2, -9223372036854775808n), '-92 233 720 368 547 758,08');
   assert.equal(formatScaled(2, 7), '0,07');
   assert.equal(formatScaled(2, -7), '-0,07');
   assert.equal(formatScaled(2, 123456), '1234,56');
@@ -31,6 +32,14 @@ test('вид для людей: запятая, n знаков, разряды �
   assert.equal(formatScaled(1, 1234567890), '123 456 789,0');
   assert.equal(scaledText(2, '60.5'), '60,50');
   assert.equal(scaledText(2, 'x'), 'x');
+});
+
+test('целые CEL: точные промежуточные значения допустимы, неточный результат не округляется', () => {
+  assert.equal(celValue('9007199254740993 - 9007199254740992', {}), 1);
+  assert.equal(celValue('input.n + 1', { input: { n: 9007199254740990 } }), Number.MAX_SAFE_INTEGER);
+  assert.throws(() => celValue('input.n + 2', { input: { n: Number.MAX_SAFE_INTEGER } }), /9007199254740993.*точного диапазона/);
+  assert.throws(() => celValue(`[{'x': -9007199254740993}]`, {}), /-9007199254740993.*точного диапазона/);
+  assert.throws(() => celValue('input.n == 0', { input: { n: 2 ** 53 } }), /точного диапазона/);
 });
 
 test('YAML сценариев: дробное без кавычек — запись как в файле', () => {

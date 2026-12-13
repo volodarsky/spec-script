@@ -6,9 +6,10 @@
 //   go/tests/zz_*_test.go     — тесты из сценариев
 // Запуск: node src/emit-go.ts   (после npm run ir)
 
-import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, usesNow, RET, LOAD, guarded, loadersGo, lower, plural, q, bq, enumConst, cg, needsHook, boolExpr, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
-import { branchesOf, createsOf, eachesOf, intRange, idKinds, type Dict } from './lib.ts';
-import { goEnum, pascal, goName, calScope, usesCalendar, relsOf, relOrMany, relScope, readScope, mentions, allOf, type Scope, ruleCall } from './cel-go.ts';
+import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, loadersGo, lower, plural, q, bq, enumConst, cg, needsHook, boolExpr, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
+import { commandDependencies, dependencies, invocationExpressions, type Expressions } from './dependencies.ts';
+import { branchesOf, createsOf, eachesOf, intRange, idKinds, type Dict, type Branch } from './lib.ts';
+import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, type Scope, ruleCall } from './cel-go.ts';
 import { eventSource, branchEmissions } from './events.ts';
 import { RUNTIME, goPath, projectOf, buildRel, loadProfile, extraReserved } from './rel.ts';
 import { allowedPlan, SYSTEM } from './http.ts';
@@ -385,11 +386,11 @@ for (const [name, a] of aggs) {
 
     // внутренний метод: вся логика команды
     // производственный календарь (addWorkDays, workDaysBetween): год читается в транзакции команды; года нет — ErrNoWorkCalendar
-    const calUse = usesCalendar(JSON.stringify(c));
+    const deps = commandDependencies(c), calUse = deps.usesCalendar;
     cg.takeNeeds();
     const cmdStart = s.length;
     s += `func (s *Service) ${goName(lower(cn))}(ctx context.Context, st Store, actor Actor, ${F ? '' : `x *${name}, `}in ${cn}Input) (${RET}) {\n${LOAD}`;
-    if (usesNow(c)) s += `\tnow := s.now() // время команды\n`;
+    if (deps.usesNow) s += `\tnow := s.now() // время команды\n`;
     s += `\tif !${RT}.OneOf(actor.Role, ${c.actors.map((x: string) => `Role${x}`).join(', ')}) {\n\t\treturn nil, ${RT}.ErrActorNotAllowed\n\t}\n`;
 
     s += normalizeParams(c.params, '\t');
@@ -436,18 +437,14 @@ for (const [name, a] of aggs) {
 
     // переменные CEL и связанные агрегаты
     // связанные агрегаты загружаются, только если на них ссылаются выражения команды
-    const exprs = [...(c.guards ?? []).map((g: any) => g.expr),
-      ...branchesOf(c).flatMap((b: any) => [b.when, ...createsOf(b).flatMap(cr => [cr.id, cr.when, ...Object.values(cr.set ?? {})]), ...Object.values(b.set ?? {})]),
-      ...branchesOf(c).flatMap((b: any) => (b.invokes ?? []).flatMap((i: any) => [i.relation + '.', i.when ?? '', ...Object.values(i.args ?? {})])),
-      ...branchesOf(c).flatMap((b: any) => eachesOf(b).flatMap(e => [...Object.values(e.args ?? {}), e.when ?? '']))].filter(Boolean).join(' ');
     // фабрика: self нет (агрегат создаётся), связи — по параметрам; creates видит self — новый агрегат после set
     const scope: Scope = { ...(F ? {} : selfScope), input: { go: 'in', type: { k: 'model', name: `${cn}Input` } }, actor: { go: 'actor', type: { k: 'model', name: 'Actor' } }, ...(calUse ? calScope(ir) : {}), ...NOW_SCOPE };
     const rscope = F ? relScope({}, '', c) : relScope(a, name, c);
     for (const [rn, r] of Object.entries(F ? c.relations ?? {} : relsOf(a, c)) as [string, any][]) {
-      if (!rscope[rn] || !mentions(exprs, rn)) continue;
+      if (!rscope[rn] || !deps.loads.has(rn)) continue;
       scope[rn] = rscope[rn];
       // блокировка (Get) — у связанного, которого команда меняет (invokes); для правил — чтение без блокировки (Peek)
-      const lockOf = (rel: string) => (branchesOf(c).some((b: any) => (b.invokes ?? []).some((i: any) => i.relation === rel)) ? 'Get' : 'Peek');
+      const lockOf = (rel: string) => deps.invoked.has(rel) ? 'Get' : 'Peek';
       const src = r.param ? `in.${pascal(r.param)}` : `x.${pascal(r.field!)}`;
       if (r.many) // @refs: список агрегатов (значения — для чтения в CEL)
         s += `\t${goName(rn)} := make([]${r.aggregate}, 0, len(${src}))\n` +
@@ -473,7 +470,7 @@ for (const [name, a] of aggs) {
     // @hasMany: агрегаты, которые ссылаются на этот (только чтение, по состоянию до команды, в той же транзакции)
     // переменная — имя связи само по себе, не поле (self.wishes, input.wishes — не она)
     if (!F) for (const [hn, h] of Object.entries<any>(a.hasMany ?? {})) {
-      if (!mentions(exprs, hn)) continue;
+      if (!deps.loads.has(hn)) continue;
       scope[hn] = { go: hn, type: { k: 'list', of: { k: 'model', name: h.aggregate } } };
       s += `\t${goName(hn)}, err := ${repo(h.aggregate)}.By${pascal(h.field)}(ctx, x.ID) // @hasMany: ${h.aggregate}.${h.field}\n\tif err != nil {\n\t\treturn nil, err\n\t}\n`;
     }
@@ -504,7 +501,7 @@ for (const [name, a] of aggs) {
     const crScope: Scope = F ? { ...scope, ...selfScope } : scope;
     s += `\n`;
 
-    const emitBranch = (b: any, indent: string) => {
+    const emitBranch = (b: Branch, indent: string) => {
       let o = '';
       // invokesEach — по списку ДО команды (эффекты ниже могут его изменить), как и всё остальное в ветке
       for (const [ei, ie] of eachesOf(b).entries()) {
@@ -527,13 +524,18 @@ for (const [name, a] of aggs) {
       // условия вызовов (invokes.when) — тоже по состоянию ДО команды
       const whenOf = (inv: any) => `call${b.invokes.indexOf(inv) + 1}`;
       // (у фабрики — по новому агрегату после set, при вызове)
-      if (!F) for (const inv of b.invokes ?? []) if (inv.when) o += `${indent}${whenOf(inv)} := ${boolExpr(inv.when, scope)} // ${inv.relation}.${inv.command}, если ${inv.when}\n`;
+      if (!F) for (const inv of b.invokes ?? []) if (inv.when) o += `${indent}${whenOf(inv)} := ${boolExpr(inv.when, scope, b.when)} // ${inv.relation}.${inv.command}, если ${inv.when}\n`;
       // создаваемые — по порядку записи; переменные первого — n, doCreate (как при одном), следующих — n2, doCreate2…
       const crs = createsOf(b), nv = (k: number) => `n${k ? k + 1 : ''}`, dv = (k: number) => `doCreate${k ? k + 1 : ''}`;
       // события о созданных по условию копятся по порядку создания и идут после событий самого агрегата
       const buffered = crs.some(cr => cr.when && cr.emits?.length);
       // creates.when: у обычной команды — по состоянию ДО команды; у фабрики — по новому агрегату после set (ниже)
-      const doCreate = crs.map((cr, k) => cr.when ? `${indent}${dv(k)} := ${boolExpr(cr.when, F ? crScope : scope)} // создать ${cr.aggregate}, если ${cr.when}\n` : '').join('');
+      // Условие, читающее ранее созданный объект по имени, можно вычислить только после его создания.
+      const deferred = crs.map((cr, k) => {
+        const { roots } = dependencies(cr.when);
+        return crs.slice(0, k).some(prev => prev.as && roots.has(prev.as));
+      });
+      const doCreate = crs.map((cr, k) => cr.when && !deferred[k] ? `${indent}${dv(k)} := ${boolExpr(cr.when, crScope, b.when)} // создать ${cr.aggregate}, если ${cr.when}\n` : '').join('');
       if (!F) o += doCreate;
       if (buffered) o += `${indent}var createdEvents []${RT}.Event\n`;
       // фабрика: новый агрегат получает поля до creates — creates видит его после set
@@ -547,7 +549,7 @@ for (const [name, a] of aggs) {
       crs.forEach((cr, k) => {
         const T = cr.aggregate, tgt = ir.aggregates[T], n = nv(k), crScope = { ...crScope0, ...named };
         const outer = indent;
-        if (cr.when) { o += `${outer}if ${dv(k)} {\n`; indent += '\t'; }
+        if (cr.when) { o += `${outer}if ${deferred[k] ? boolExpr(cr.when, crScope, b.when) : dv(k)} {\n`; indent += '\t'; }
         o += `${indent}${n} := &${T}{${pascal(tgt.stateField)}: ${enumConst(tgt.fields[tgt.stateField].enum!, cr.status)}}\n`;
         o += cr.id ? `${indent}${n}.ID = ${cg.translate(cr.id, crScope, undefined, allOf(b.when, cr.when)).code} // ${cr.id}\n` : `${indent}${n}.ID = s.ids.New(${q(T)}, x.ID)\n`;
         o += numbersGo(T, n, indent);
@@ -582,17 +584,18 @@ for (const [name, a] of aggs) {
       }
       // вызовы команд связанных агрегатов (по полю или @ref-параметру) — по порядку, в той же транзакции
       const many = (b.invokes ?? []).length > 1;
-      // фабрика: вызовы выполняются после записи нового агрегата, но их when и args — по состоянию до команды (как в
-      // симуляторе): связанные агрегаты, которые читают выражения, копируются сейчас — предыдущий вызов их уже изменит
+      // Вызовы меняют связанные агрегаты. Выражения следующих вызовов читают прежнее состояние, как в симуляторе.
       let invScope: Scope = crScope;
-      if (F && many) {
-        const exprs = (b.invokes ?? []).flatMap((i: any) => [i.when ?? '', ...Object.values(i.args ?? {})]).join(' ');
-        // только связанные агрегаты (связи параметров): input и actor — значения, не агрегаты, вызовы их не меняют
-        const relNames = new Set(Object.keys(c.relations ?? {}));
+      if (many || (b.invokes.length && b.invokesEach.length)) {
+        const { roots } = dependencies([
+          ...b.invokes.slice(1).flatMap(i => F ? invocationExpressions(i) : Object.values(i.args ?? {})),
+          ...b.invokesEach.flatMap(invocationExpressions),
+        ]);
+        const relNames = new Set(b.invokes.map(i => i.relation));
         for (const [rn, ent] of Object.entries<any>(crScope)) {
-          if (!relNames.has(rn) || ent?.type?.k !== 'model' || !mentions(exprs, rn)) continue;
+          if (!relNames.has(rn) || ent?.type?.k !== 'model' || !roots.has(rn)) continue;
           const v = `${ent.go}Before`;
-          o += `${indent}${v} := ${ent.go}\n${indent}if ${ent.go} != nil {\n${indent}\tc := *${ent.go}\n${indent}\t${v} = &c\n${indent}}\n`;
+          o += `${indent}${v} := ${ent.go}\n${indent}if ${ent.go} != nil {\n${indent}\t${v} = ${RT}.Clone(${ent.go})\n${indent}}\n`;
           invScope = { ...invScope, [rn]: { ...ent, go: v } };
         }
       }
@@ -600,11 +603,11 @@ for (const [name, a] of aggs) {
         const r = relsOf(a, c)[inv.relation];
         if (!ir.aggregates[r.aggregate].commands[inv.command]) throw new Error(`нет команды ${r.aggregate}.${inv.command}`);
         const tp = ir.aggregates[r.aggregate].commands[inv.command].params;
-        const argList = Object.entries<string>(inv.args ?? {}).map(([p, e]) => `${pascal(p)}: ${argGo(e, F ? invScope : scope, tp[p], allOf(b.when, inv.when))}`).join(', ');
+        const argList = Object.entries<string>(inv.args ?? {}).map(([p, e]) => `${pascal(p)}: ${argGo(e, invScope, tp[p], allOf(b.when, inv.when))}`).join(', ');
         if (F) {
           // фабрика: вызов — после записи нового агрегата; when и args — по нему после set (self), как у creates
           const call = `sub, err := s.${goName(lower(inv.command))}(ctx, st, ActorSystem, ${goName(inv.relation)}, ${inv.command}Input{${argList}})\nif err != nil {\n\treturn err\n}\ncalls.Add(sub)\n`;
-          const body = inv.when ? `// ${inv.when}\nif ${boolExpr(inv.when, invScope)} {\n${call.split('\n').filter(Boolean).map(l => '\t' + l).join('\n')}\n}\n` : call;
+          const body = inv.when ? `// ${inv.when}\nif ${boolExpr(inv.when, invScope, b.when)} {\n${call.split('\n').filter(Boolean).map(l => '\t' + l).join('\n')}\n}\n` : call;
           o += `${indent}invoked = append(invoked, func() error { // ${inv.relation}.${inv.command}\n${(body + 'return nil\n').split('\n').filter(Boolean).map(l => `${indent}\t${l}`).join('\n')}\n${indent}})\n`;
           continue;
         }
@@ -620,11 +623,11 @@ for (const [name, a] of aggs) {
         const r = relOrMany(a, c, ie.relation)!, T = r.aggregate;
         if (!ir.aggregates[T].commands[ie.command]) throw new Error(`нет команды ${T}.${ie.command}`);
         const src = `eachIDs${N}`;
-        const isc: Scope = { ...scope, item: { go: 'item', type: { k: 'model', name: T } } };
+        const isc: Scope = { ...invScope, item: { go: 'item', type: { k: 'model', name: T } } };
         const tp = ir.aggregates[T].commands[ie.command].params;
-        const argList = Object.entries<string>(ie.args ?? {}).map(([p, e]) => `${pascal(p)}: ${argGo(e, isc, tp[p])}`).join(', ');
+        const argList = Object.entries<string>(ie.args ?? {}).map(([p, e]) => `${pascal(p)}: ${argGo(e, isc, tp[p], allOf(b.when, ie.when))}`).join(', ');
         // каждый связанный агрегат — его собственной командой, в той же транзакции
-        const skip = ie.when ? `${indent}\t// ${ie.when}\n${indent}\tif !(${boolExpr(ie.when, isc)}) {\n${indent}\t\tcontinue\n${indent}\t}\n` : '';
+        const skip = ie.when ? `${indent}\t// ${ie.when}\n${indent}\tif !(${boolExpr(ie.when, isc, b.when)}) {\n${indent}\t\tcontinue\n${indent}\t}\n` : '';
         o += `${indent}for _, rid := range ${src} {\n${indent}\titem, err := ${repo(T)}.Get(ctx, rid)\n${indent}\tif err != nil {\n${indent}\t\treturn nil, err\n${indent}\t}\n` + skip +
           `${indent}\tsub, err := s.${goName(lower(ie.command))}(ctx, st, ActorSystem, item, ${ie.command}Input{${argList}})\n` +
             `${indent}\tif err != nil {\n` +
@@ -669,13 +672,14 @@ for (const [name, a] of aggs) {
   }
   // связи агрегата для чтения (@ref, @refs, @hasMany), на которые ссылаются выражения: код загрузки внутри цикла по x.
   // pre — до цикла (кеш по id: связанный агрегат читается один раз), per — для очередного x; t — отступ.
-  const readLoads = (exprs: string, t: string) => {
+  const readLoads = (exprs: Expressions, t: string) => {
+    const { roots } = dependencies(exprs);
     const scope: Scope = { ...selfScope };
     const irs = readScope(a, name);
     let pre = '', per = '';
     const primes: ((xs: string) => string)[] = [];
     for (const [rn, r] of Object.entries<any>(relsOf(a))) {
-      if (!irs[rn] || !mentions(exprs, rn)) continue;
+      if (!irs[rn] || !roots.has(rn)) continue;
       scope[rn] = irs[rn];
       pre += `${t}${rn}Of := ${RT}.NewRelated(func(id string) (*${r.aggregate}, error) { return ${repo(r.aggregate)}.Peek(ctx, id) },\n` +
         `${t}\tfunc(ids []string) ([]*${r.aggregate}, error) { return ${repo(r.aggregate)}.PeekMany(ctx, ids) }, func(x *${r.aggregate}) string { return x.ID })\n`;
@@ -707,7 +711,7 @@ for (const [name, a] of aggs) {
         per += `${t}${goName(rn)}, err := ${rn}Of.Get(${idArg(r, `x.${pascal(r.field)}`)})\n${t}if err != nil {\n${t}\treturn err\n${t}}\n`;
     }
     for (const [hn, h] of Object.entries<any>(a.hasMany ?? {})) {
-      if (!mentions(exprs, hn)) continue;
+      if (!roots.has(hn)) continue;
       scope[hn] = irs[hn];
       // обратная связь — пачкой на всех кандидатов (Prime), иначе по одному: запрос на таблицу, а не на запись
       const hf = ir.aggregates[h.aggregate].fields[h.field], HF = pascal(h.field);
@@ -740,7 +744,7 @@ for (const [name, a] of aggs) {
       const readStart = s.length;
       s += `\tvar x *${name}\n\terr := s.uow.Do(ctx, func(st Store) ${RET} {\n${LOAD}\t\tvar err error\n\t\tif x, err = ${repo(name)}.Peek(ctx, id); err != nil {\n\t\t\treturn err\n\t\t}\n`;
       if (rd.guards) {
-        const L = readLoads(rd.guards.join(' '), '\t\t');
+        const L = readLoads(rd.guards, '\t\t');
         const sc: Scope = { ...L.scope, actor: { go: 'actor', type: { k: 'model', name: 'Actor' } } };
         s += L.pre + L.per;
         for (const g of rd.guards) s += `\t\t// ${g}\n\t\tif !(${boolExpr(g, sc)}) {\n\t\t\treturn ${RT}.ErrNotFound\n\t\t}\n`;
@@ -760,14 +764,15 @@ for (const [name, a] of aggs) {
       `func (s *Service) Allowed${name}(ctx context.Context, actor Actor, xs ...*${name}) ([][]string, error) {\n\tres := make([][]string, len(xs))\n`;
     if (!plan.length) s += `\tfor i := range xs {\n\t\tres[i] = []string{}\n\t}\n\treturn res, nil\n}\n\n`;
     else {
-      const L = readLoads(plan.flatMap(p => p.guards.map(g => g.expr)).join(' '), '\t\t\t');
+      const guards = plan.flatMap(p => p.guards.map(g => g.expr));
+      const L = readLoads(guards, '\t\t\t');
       // now — время запроса чтения (часы сервиса), как в @filter представлений
       // календарь (@workCalendar) — если его читают правила: в той же транзакции, как у команды
-      const calA = usesCalendar(plan.flatMap(p => p.guards.map(g => g.expr)).join(' '));
+      const { usesCalendar: calA, usesNow } = dependencies(guards);
       const sc: Scope = { ...L.scope, actor: { go: 'actor', type: { k: 'model', name: 'Actor' } }, ...NOW_SCOPE, ...(calA ? calScope(ir) : {}) };
       cg.takeNeeds();
       const allowedStart = s.length, allNeeds: string[] = [];
-      if (usesNow(plan.map(p => p.guards.map(g => g.expr)))) s += `\tnow := s.now() // время запроса\n`;
+      if (usesNow) s += `\tnow := s.now() // время запроса\n`;
       s += `\terr := s.uow.Do(ctx, func(st Store) error {\n${LOAD}` + L.pre.replace(/^\t/gm, '') + `\t\tfor i, x := range xs {\n\t\t\tok := []string{}\n`;
       // связи — только для команды, которой подходят роль и статус (как в самой команде; связанный читается один раз)
       for (const p of plan) {
@@ -775,11 +780,12 @@ for (const [name, a] of aggs) {
         const gs = p.guards.map(g => `(${boolExpr(g.expr, sc)})`);
         const nested = cg.takeNeeds();   // связи, прочитанные как поля значений: чтение может прервать вычисление — в своей функции
         allNeeds.push(...nested);
-        const per = readLoads(p.guards.map(g => g.expr).join(' '), '\t\t\t\t').per;
+        const exprs = p.guards.map(g => g.expr);
+        const per = readLoads(exprs, '\t\t\t\t').per;
         const add = `ok = append(ok, ${q(p.cmd)})`;
         s += p.guards.map(g => `\t\t\t// ${p.cmd}: ${g.expr}\n`).join('');
         // правило с календарём может прервать вычисление (нет календаря на год) — тоже в своей функции
-        const calP = usesCalendar(p.guards.map(g => g.expr).join(' '));
+        const calP = dependencies(exprs).usesCalendar;
         if (!per && !nested.length && !calP) s += `\t\t\tif ${[head, ...gs].join(' && ')} {\n\t\t\t\t${add}\n\t\t\t}\n`;
         // связанного нет (NotFound) — команда тоже отказала бы: не в списке
         else s += `\t\t\tif ${head} {\n` +

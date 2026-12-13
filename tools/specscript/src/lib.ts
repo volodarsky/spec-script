@@ -3,7 +3,7 @@ import { stringify as stringifyYaml } from 'yaml';
 import { parseScenarioYaml } from './scenario-yaml.ts';
 export { parseScenarioYaml };
 import { Environment, parse as parseCel } from '@marcbachmann/cel-js';
-import { mentions } from './cel-go.ts';
+import { commandDependencies } from './dependencies.ts';
 import { loadProfile } from './rel.ts';
 import { snake } from './storage-ir.ts';
 import { idWalker, plain } from './scenario-ids.ts';
@@ -45,6 +45,8 @@ export type Aggregate = {
   relations?: Record<string, { aggregate: string; field?: string; param?: string; many?: boolean }>;
   examples?: Record<string, Dict>;
   invariants: { id: string; expr: string }[];
+  checks?: { id: string; expr: string }[];
+  indexes?: { fields: { field: string; desc?: boolean }[]; when?: string }[];
   unique?: { field: string; error: string }[];  // @unique: значение поля не повторяется среди агрегатов вида
   commands: Record<string, Command>;
   views: Record<string, View>;
@@ -69,16 +71,10 @@ export const branchesOf = (cmd: Command): Branch[] => cmd.branches;
 // Параметры команды, которые модель не использует формально (ни в одном CEL как input.<имя>).
 // Их эффект пишет агент в impl/ — для такой команды генерируется хук.
 export function agentParams(cmd: Command): string[] {
-  const exprs = [
-    ...(cmd.guards ?? []).map(g => g.expr),
-    ...branchesOf(cmd).flatMap(b => [b.when ?? '', ...Object.values(b.set ?? {}),
-      ...b.creates.flatMap(cr => [...Object.values(cr.set ?? {}), cr.id ?? '', cr.when ?? '']), ...b.invokes.flatMap(i => [i.relation + '.', i.when ?? '', ...Object.values(i.args ?? {})]),
-      ...eachesOf(b).flatMap(e => [...Object.values(e.args ?? {}), e.when ?? '', e.relation + ' '])]),
-    cmd.factory?.id ?? '',
-  ].join(' ');
+  const deps = commandDependencies(cmd);
   // параметр связи (@ref/@refs) используется, если выражения читают связь
-  const viaRel = new Set(Object.entries(cmd.relations ?? {}).filter(([n]) => mentions(exprs, n)).map(([, r]) => r.param));
-  return Object.keys(cmd.params).filter(p => !viaRel.has(p) && !new RegExp(`\\binput\\.${p}\\b`).test(exprs));
+  const viaRel = new Set(Object.entries(cmd.relations ?? {}).filter(([n]) => deps.loads.has(n) || deps.each.has(n)).map(([, r]) => r.param));
+  return Object.keys(cmd.params).filter(p => !viaRel.has(p) && !deps.paths.has(`input.${p}`));
 }
 
 // Состояние для статуса: умолчания полей <- образец base <- образец статуса <- отличия из сценария.
@@ -624,13 +620,21 @@ function rewrite(expr: string): string {
   return out;
 }
 
+// Внутри CEL целые точные. На границе сценария сохранение в number допустимо
+// только при однозначном представлении — в том числе внутри списка или объекта.
+export function scenarioInteger(v: bigint | number): number {
+  const n = Number(v);
+  if (!Number.isSafeInteger(n)) throw new RangeError(`«${v}» — число вне точного диапазона целых сценария`);
+  return n;
+}
+
 const toCel = (v: unknown): unknown =>
-  typeof v === 'number' && Number.isInteger(v) ? BigInt(v)
+  typeof v === 'number' && Number.isInteger(v) ? BigInt(scenarioInteger(v))
   : Array.isArray(v) ? v.map(toCel)
   : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, toCel(x)]))
   : v;
 const fromCel = (v: unknown): unknown =>
-  typeof v === 'bigint' ? Number(v)
+  typeof v === 'bigint' ? scenarioInteger(v)
   : Array.isArray(v) ? v.map(fromCel)
   : v instanceof Map ? Object.fromEntries([...v].map(([k, x]) => [k, fromCel(x)]))
   : v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fromCel(x)]))

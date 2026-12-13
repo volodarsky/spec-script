@@ -1418,7 +1418,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><a href="#rule-invoice-clinicdesk">регистратура или управляющий филиала</a> — иначе <a href="#notclinicstaff">NotClinicStaff</a></li>
 <li><code>страховой полис</code> не указан — иначе <a href="#insurancealreadyused">InsuranceAlreadyUsed</a></li>
 <li><code>оплачено, коп.</code> + <em>сумма покрытия, коп.</em> ≤ <code>сумма, коп.</code> — иначе <a href="#overpayment">Overpayment</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em></li>
-<li>insuranceCovers(self, <em>номер полиса</em>, <em>сумма покрытия, коп.</em>) — иначе <a href="#insurancedenied">InsuranceDenied</a></li>
+<li>insuranceCovers(self, <em>номер полиса</em>, <em>сумма покрытия, коп.</em>) — иначе <a href="#insurancedenied">InsuranceDenied</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em></li>
 </ol>
 </li>
 <li><strong>Варианты</strong> (первый подходящий):<ol>

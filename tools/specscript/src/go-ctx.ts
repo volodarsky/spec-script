@@ -2,6 +2,7 @@
 // Загружается один раз — при запуске node src/emit-go.ts [ir.json] [--dry].
 
 import { loadIR, agentParams, type Dict } from './lib.ts';
+import { commandDependencies, dependencies, notificationExpressions, viewExpressions } from './dependencies.ts';
 import { createCelGo, pascal, withInputs, goEnum, hasNotify, loaderName, type Scope, goPlural } from './cel-go.ts';
 import { loadProfile, projectOf } from './rel.ts';
 import { httpRoutes, allowedEnabled } from './http.ts';
@@ -21,8 +22,10 @@ export const NUMBERS: [string, string, string][] = Object.entries<any>(ir.aggreg
   Object.entries<any>(x.fields).filter(([, f]) => f.number).map(([f, fd]) => [a, f, fd.number] as [string, string, string]));
 export const JOURNAL = loadProfile().journal === true;
 // время: «время команды» (now) в выражениях модели; моменты (utcDateTime) — для пояса проекта (date(), endOfDay())
-export const usesNow = (x: unknown) => /(?<![.\w$])now\b/.test(JSON.stringify(x ?? ''));
-export const USES_NOW = Object.values<any>(ir.aggregates).some(a => usesNow(a.commands) || usesNow(a.views)) || usesNow(ir.notify) || usesNow(ir.unnotify);
+export const NOTIFY_NOW = dependencies([...(ir.notify ?? []), ...(ir.unnotify ?? [])].flatMap(notificationExpressions)).usesNow;
+export const USES_NOW = NOTIFY_NOW || Object.values(ir.aggregates).some(a =>
+  Object.values(a.commands).some(c => commandDependencies(c).usesNow) ||
+  Object.values(a.views).some(v => dependencies(viewExpressions(v)).usesNow));
 export const USES_TIME = USES_NOW || JSON.stringify(ir).includes('"utcDateTime"');
 export const NOW_SCOPE = { now: { go: 'now', type: { k: 'string', ts: true } as any } };   // журнал действий (profile: journal)
 export const NOTIFY = hasNotify(ir);   // в модели есть уведомления (@notify)
@@ -37,8 +40,8 @@ export const enumConst = (enumName: string, v: string) => `${goEnum(ir, enumName
 export const cg = createCelGo(withInputs(ir), pascal);
 // Эффекты-хуки для агента нужны, если у команды есть параметры, которые модель не использует формально.
 export const needsHook = (c: any) => agentParams(c).length > 0;
-export const boolExpr = (e: string, scope: Scope) => {
-  const t = cg.translate(e, scope);
+export const boolExpr = (e: string, scope: Scope, assume?: string) => {
+  const t = cg.translate(e, scope, undefined, assume);
   if (t.type.k !== 'bool') throw new Error(`CEL «${e}»: ожидался bool, получено ${t.type.k}`);
   return t.code;
 };

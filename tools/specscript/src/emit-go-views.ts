@@ -2,14 +2,15 @@
 // страница, порядок), условие @filter в Go, порядок, страница и курсор, проекция или сводка; <Вид>All, <Вид>Count.
 // Вызывается из emit-go.ts для каждого агрегата: c — агрегат и помощники генератора.
 
-import { ir, RT, NOW_SCOPE, usesNow, RET, LOAD, guarded, q, enumConst, cg, boolExpr, structFields, plural } from './go-ctx.ts';
-import { pascal, goName, calScope, usesCalendar, relScope, mentions, type Scope } from './cel-go.ts';
+import { ir, RT, NOW_SCOPE, RET, LOAD, guarded, q, enumConst, cg, boolExpr, structFields, plural } from './go-ctx.ts';
+import { pascal, goName, calScope, relScope, type Scope } from './cel-go.ts';
+import { dependencies, summaryExpressions, viewExpressions, type Expressions } from './dependencies.ts';
 import type { Dict } from './lib.ts';
 
 type Loads = { pre: string; per: string; scope: Scope; prime: (xs: string) => string };
 export type ViewCtx = {
   name: string; a: any;
-  readLoads: (exprs: string, t: string) => Loads;   // связи агрегата для чтения: загрузка до цикла и для очередного x
+  readLoads: (exprs: Expressions, t: string) => Loads;   // связи агрегата для чтения: загрузка до цикла и для очередного x
   idArg: (r: any, e: string) => string;
   normalizeParams: (params: Dict, t: string) => string;
   calendarDecl: (t: string) => string;
@@ -25,7 +26,6 @@ export function emitViews(c: ViewCtx): string {
 
   // сводка (@groupBy, @totals) по кандидатам picked в Go: группы по ключам, итоги, строки — по ключам (пустые — в конце).
   // Ключи и итоги — поля или выражения над записью, её правилами и связями (связи — загрузчиками L, пачкой).
-  const summaryExprs = (S: any) => [...S.keys.map((k: any) => k.expr ?? ''), ...S.totals.flatMap((t: any) => [t.expr ?? '', t.weight ?? '', t.cond ?? ''])].join(' ');
   const summaryGo = (S: any, sc: Scope, L: { per: string }): string => {
     const pm = ir.types[S.model], RowT = S.model, gt = (f: string) => cg.goOf(cg.fromField(pm[f])), baseT = (f: string) => gt(f).replace(/^\*/, '');
     const acc = S.totals.filter((t: any) => t.fn === 'avg' || t.fn === 'avgWeighted');
@@ -103,7 +103,7 @@ export function emitViews(c: ViewCtx): string {
     const T = name, P = v.projection?.model ?? v.summary?.model;   // элемент результата: проекция, строка сводки или агрегат
     const R = P ?? `*${T}`;   // элемент результата: агрегат или проекция
     s += `// ${vn} — представление: ${v.filter ?? 'все'}${v.order.length ? `; порядок: ${v.order.map((o: any) => (o.desc ? '-' : '') + o.field).join(', ')}` : ''}${P ? `; проекция ${P}` : ''}.\n`;
-    const calUse = usesCalendar(JSON.stringify(v));
+    const { usesCalendar: calUse, usesNow } = dependencies(viewExpressions(v));
     const PG = v.page as { size: number; max: number } | undefined, cmpFn = `cmp${vn}`;
     // порядок представления — одна функция: сортировка, курсор страницы (после какой записи)
     const cmpOf = (f: string, x: string, y: string) => a.fields[f].type === 'boolean' ? `${RT}.CompareBool(${x}.${pascal(f)}, ${y}.${pascal(f)})` : `cmp.Compare(${x}.${pascal(f)}, ${y}.${pascal(f)})`;
@@ -232,7 +232,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
       const viewStart = s.length;
       const OUT = PG ? `${RT}.PageOf[${R}]` : `[]${R}`;
       s += (fn === vn ? '' : `// ${fn} — ${vn} целиком, без страниц (выгрузка в impl/).\n`) + `func (s *Service) ${fn}(ctx context.Context, actor Actor, in ${vn}Input${PG ? `, page ${RT}.Page` : ''}) (${OUT}, error) {\n` +
-        `${usesNow(v) ? '\tnow := s.now() // время запроса\n' : ''}\tvar res []${R}\n${PG ? '\tvar next string\n' : ''}` +
+        `${usesNow ? '\tnow := s.now() // время запроса\n' : ''}\tvar res []${R}\n${PG ? '\tvar next string\n' : ''}` +
         `\terr := s.uow.Do(ctx, func(st Store) ${RET} {\n` +
         `${LOAD}${P ? '\t\tres = nil // повтор транзакции — заново\n' : ''}`;
       const preStart = s.length;   // проверки и запрос кандидатов — общие с <Вид>Count
@@ -247,11 +247,11 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
       }
       const base: Scope = { input: { go: 'in', type: { k: 'model', name: `${vn}Input` } }, actor: { go: 'actor', type: { k: 'model', name: 'Actor' } }, ...(calUse ? calScope(ir) : {}), ...NOW_SCOPE };
       // связи параметров — для проверок (только те, на которые они ссылаются)
-      const gexprs = (v.guards ?? []).map((g: any) => g.expr).join(' ');
+      const { roots } = dependencies((v.guards ?? []).map((g: any) => g.expr));
       const gscope: Scope = { ...base };
       const prs = relScope({}, '', v);
       for (const [rn, r] of Object.entries<any>(v.relations ?? {})) {
-        if (!mentions(gexprs, rn)) continue;
+        if (!roots.has(rn)) continue;
         gscope[rn] = prs[rn];
         const src = `in.${pascal(r.param)}`;
         if (r.many)
@@ -291,8 +291,8 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
         `\t\tq.After, q.Limit = after, limit+1\n`;
       // загрузчики связей (кеш по id) — один раз на выборку: общие для фильтра и проекции
       const pf = (v.projection?.fields ?? {}) as Record<string, string>;
-      const relExpr = relOrd.map((o: any) => o.field).join(' ');   // поля связей порядка — те же загрузчики
-      const LV = readLoads([v.filter ?? '', ...Object.values(pf), v.summary ? summaryExprs(v.summary) : '', relExpr].join(' '), '\t\t\t');
+      const relExpr = relOrd.map((o: any) => o.field);   // поля связей порядка — те же загрузчики
+      const LV = readLoads([v.filter, ...Object.values(pf), ...summaryExpressions(v.summary), ...relExpr], '\t\t\t');
       s += LV.pre.replace(/^\t/gm, '');
       // кандидаты — порциями, пока не наберётся страница (часть условия — только в Go: хранилище отдаёт больше)
       s += `\t\tvar picked []*${T}\n\t\tfor {\n` +
@@ -309,7 +309,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
           `\t\t\tq.After = xs[len(xs)-1]\n\t\t}\n`;
       };
       s += loop(!!PG);
-      if (v.summary) { const LS = readLoads(summaryExprs(v.summary), '\t\t\t'); s += summaryGo(v.summary, { ...base, ...LS.scope }, LS); }
+      if (v.summary) { const LS = readLoads(summaryExpressions(v.summary), '\t\t\t'); s += summaryGo(v.summary, { ...base, ...LS.scope }, LS); }
       else if (relOrd.length) {
         // значения полей связанных записей — по id записи (нет ссылки или записи — пусто, в конце)
         const LR = readLoads(relExpr, '\t\t\t');
@@ -327,7 +327,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
       else if (P) {
         // проекция: поля по агрегату после фильтра и порядка
         const pm = ir.types[P];
-        const L = readLoads(Object.values(pf).join(' '), '\t\t\t');
+        const L = readLoads(Object.values(pf), '\t\t\t');
         const sc: Scope = { ...base, ...L.scope };
         s += `\t\tfor _, x := range picked {\n` + L.per;
         s += `\t\t\tres = append(res, ${P}{\n`;
@@ -347,13 +347,13 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
     if (PG) emitView(undefined, `${vn}All`);
     if (v.count) {
       // счётчик: те же проверки; всё условие в SQL — count(*) в базе, иначе — кандидаты и условие в Go
-      const cv = { filter: v.filter, guards: v.guards }, calC = usesCalendar(JSON.stringify(cv));   // проекция не считается
+      const { usesCalendar: calC, usesNow: countNow } = dependencies(viewExpressions(v, true));   // проекция не считается
       // загрузчики — только для условия: связи проекции и сводки счётчику не нужны
       cg.takeNeeds();
       const LC = readLoads(v.filter ?? '', '\t\t\t');
       const c = `// ${vn}Count — сколько записей в ${vn} (@count), без страниц.\n` +
         `func (s *Service) ${vn}Count(ctx context.Context, actor Actor, in ${vn}Input) (int, error) {\n` +
-        `${usesNow(cv) ? '\tnow := s.now() // время запроса\n' : ''}\tvar n int\n` +
+        `${countNow ? '\tnow := s.now() // время запроса\n' : ''}\tvar n int\n` +
         `\terr := s.uow.Do(ctx, func(st Store) ${RET} {\n${LOAD}` + pre +
         `\t\tif c, exact, err := ${repo(name)}.${vn}Count(ctx, q); err != nil {\n\t\t\treturn err\n\t\t} else if exact {\n\t\t\tn = c\n\t\t\treturn nil\n\t\t}\n` +
         LC.pre.replace(/^\t/gm, '') +

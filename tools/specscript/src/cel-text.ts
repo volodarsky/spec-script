@@ -108,7 +108,7 @@ export function celText(expr: string, ctx?: CelCtx, want?: Ty): string {
         if (typeof n.args === 'boolean') return n.args ? 'да' : 'нет';
         if (n.args === null) return 'нет значения';
         // число рядом с полем @scale (сравнение) — в том же виде, что поле: 6000 -> «60,00»
-        if ((typeof n.args === 'bigint' || Number.isInteger(n.args)) && (w as any)?.scale) return formatScaled((w as any).scale, Number(n.args));
+        if ((typeof n.args === 'bigint' || Number.isInteger(n.args)) && (w as any)?.scale) return formatScaled((w as any).scale, n.args);
         return String(n.args);
       case 'id': return lambdaVars.has(n.args) ? (named ? `*${n.args}*` : manyRel(n)?.text ?? n.args) : ruleOf(n.args) ?? manyRel(n)?.text ?? n.args;
       case '.': return `${go(n.args[0], 7)}.\`${n.args[1]}\``;   // поле не по пути (xs[0].name)

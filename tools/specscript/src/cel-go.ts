@@ -2,6 +2,7 @@
 // Поддерживается подмножество, нужное модели; всё остальное — понятная ошибка при генерации.
 
 import { parse } from '@marcbachmann/cel-js';
+import { dependencies, notificationExpressions } from './dependencies.ts';
 
 // Go-имя поля: dueDate -> DueDate, invoiceId -> InvoiceID, id -> ID
 export const pascal = (s: string) => {
@@ -18,8 +19,6 @@ const GO_RESERVED = new Set(('break case chan const continue default defer else 
 // производственный календарь в области видимости CEL (команды и представления — там он читается в транзакции)
 export const WCAL = '$workCalendar';
 export const calScope = (ir: any): Scope => (ir.workCalendar ? { [WCAL]: { go: 'wcal', type: { k: 'bool' } } } : {});
-// вызов функций календаря в выражениях — тогда команде или представлению нужен календарь
-export const usesCalendar = (exprs: string) => /\b(addWorkDays|workDaysBetween|addWorkHours|workHoursBetween)\s*\(/.test(exprs);
 export const goName = (s: string) => (GO_RESERVED.has(s) ? s + '_' : s);
 // переменная лямбды (.map(s, …)) видна только в теле выражения: занятые там — ключевые слова Go и то, что выражения читают
 const LAMBDA_TAKEN = new Set([...GO_RESERVED].filter(w => !['s', 'out', 'err', 'r', 'rid', 'sub', 'n', 'created', 'res', 'e', 'st', 'ctx'].includes(w)));
@@ -46,9 +45,6 @@ export const relsOf = (agg: any, cmd?: any): Record<string, Rel> => ({ ...(agg.r
 
 // Имя загрузчика связи «Агрегат.связь» в сгенерированном Go (см. loadersGo в go-ctx.ts).
 export const loaderName = (agg: string, rel: string) => `load${agg}${rel[0].toUpperCase()}${rel.slice(1)}`;
-// Упоминается ли переменная (связь, @hasMany) в выражениях: имя само по себе, а не поле с тем же именем (self.wishes, input.wishes).
-// Одно правило для симулятора и генераторов — от него зависит, что загружается.
-export const mentions = (exprs: string, name: string) => new RegExp(`(?<![.\\w])${name}\\b`).test(exprs);
 // Условия, которые уже проверены к моменту вычисления (when ветки, creates, вызова), — одним выражением для сужения has().
 export const allOf = (...conds: (string | undefined)[]) => conds.filter(Boolean).map(x => `(${x})`).join(' && ') || undefined;
 // В модели есть уведомления (@notify, @unnotify).
@@ -88,10 +84,10 @@ export function eventScope(ir: any, event: string): Scope {
   return sc;
 }
 // Правила уведомлений события и связи, на которые они ссылаются (только их и загружают).
-export function notifyRules(ir: any, event: string): { notes: any[]; withdraws: any[]; rels: string[] } {
+export function notifyRules(ir: any, event: string) {
   const notes = (ir.notify ?? []).filter((n: any) => n.event === event), withdraws = (ir.unnotify ?? []).filter((n: any) => n.event === event);
-  const exprs = [...notes, ...withdraws].flatMap((n: any) => [n.when, n.to, n.text, n.link, n.key]).filter(Boolean).join(' ');
-  return { notes, withdraws, rels: Object.keys(ir.eventRelations?.[event] ?? {}).filter(rn => mentions(exprs, rn)) };
+  const { roots, fields } = dependencies([...notes, ...withdraws].flatMap(notificationExpressions));
+  return { notes, withdraws, fields, rels: Object.keys(ir.eventRelations?.[event] ?? {}).filter(rn => roots.has(rn)) };
 }
 
 // Что гарантирует условие ветки: has(self.<поле>) / has(input.<параметр>) — конъюнкты верхнего уровня (a && has(...) && b).

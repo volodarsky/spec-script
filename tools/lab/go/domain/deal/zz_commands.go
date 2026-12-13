@@ -92,13 +92,11 @@ func (s *DealService) createDeal(ctx context.Context, st Store, actor Actor, in 
 		x.Status = DealStatusOpen
 		aBefore := a
 		if a != nil {
-			c := *a
-			aBefore = &c
+			aBefore = specrt.Clone(a)
 		}
 		bBefore := b
 		if b != nil {
-			c := *b
-			bBefore = &c
+			bBefore = specrt.Clone(b)
 		}
 		invoked = append(invoked, func() error { // a.Take
 			sub, err := s.In.TakeTx(ctx, st, ActorSystem, a, TakeInput{N: func() int64 {

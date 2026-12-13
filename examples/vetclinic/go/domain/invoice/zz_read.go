@@ -54,6 +54,7 @@ func (s *InvoiceService) ReadInvoice(ctx context.Context, actor Actor, id string
 //
 //	Pay: self.paid + input.amount <= self.total (Overpayment)
 //	PayByInsurance: self.paid + input.amount <= self.total (Overpayment)
+//	PayByInsurance: insuranceCovers(self, input.policyNumber, input.amount) (InsuranceDenied)
 func (s *InvoiceService) AllowedInvoice(ctx context.Context, actor Actor, xs ...*Invoice) ([][]string, error) {
 	res := make([][]string, len(xs))
 	err := s.UOW.Do(ctx, func(st Store) error {

@@ -8,7 +8,8 @@
 
 import { plural, snake, type Profile } from './rel.ts';
 import { branchesOf, eachesOf, createsOf } from './lib.ts';
-import { mentions, ruleCall } from './cel-go.ts';
+import { ruleCall } from './cel-go.ts';
+import { dependencies } from './dependencies.ts';
 
 export const SYSTEM = 'System';
 const kebab = (s: string) => snake(s).replace(/_/g, '-');
@@ -268,15 +269,18 @@ export function allowedPlan(ir: any, routes: Routes, agg: string): AllowedCmd[] 
   for (const r of [...routes.commands, ...routes.impl]) {
     if (r.agg !== agg || r.factory) continue;
     const c = a.commands[r.cmd];
-    const paramRels = Object.entries<any>(c.relations ?? {}).map(([rn]) => rn);
+    const paramRels = Object.keys(c.relations ?? {});
+    const rels = Object.keys({ ...a.relations, ...a.hasMany, ...c.relations });
+    const plan: AllowedCmd = { cmd: r.cmd, actors: c.actors, from: c.from, guards: [], skipped: [] };
     // внешнее правило (impl/) доступность не считает: отказ — при выполнении команды
-    const usesInput = (e: string) => /\binput\./.test(e) || paramRels.some(rn => mentions(e, rn)) || !!ruleCall(ir, e);
-    const gs = c.guards ?? [];
-    const rels = Object.keys({ ...(a.relations ?? {}), ...(c.relations ?? {}) });
-    const state = (e: string) => /\b(self|actor)\./.test(e) || rels.some(rn => mentions(e, rn));
-    out.push({ cmd: r.cmd, actors: c.actors, from: c.from,
-      guards: gs.filter((g: any) => !usesInput(g.expr)),
-      skipped: gs.filter((g: any) => usesInput(g.expr)).map((g: any) => ({ expr: g.expr, error: g.error, state: state(g.expr) })) });
+    for (const g of c.guards ?? []) {
+      const { roots } = dependencies(g.expr);
+      if (roots.has('input') || paramRels.some(rn => roots.has(rn)) || ruleCall(ir, g.expr)) {
+        const state = roots.has('self') || roots.has('actor') || rels.some(rn => roots.has(rn));
+        plan.skipped.push({ expr: g.expr, error: g.error, state });
+      } else plan.guards.push(g);
+    }
+    out.push(plan);
   }
   // порядок — как в модели
   const order = Object.keys(a.commands);

@@ -7,7 +7,7 @@
 // Не подходит — { error } (текст для сообщения); не запись числа — как есть (сравнение покажет расхождение).
 export function scaledValue(n: number, v: unknown): { value: unknown } | { error: string } {
   if (typeof v === 'number') {
-    if (Number.isInteger(v)) return { value: v };
+    if (Number.isInteger(v)) return Number.isSafeInteger(v) ? { value: v } : { error: `«${v}» — слишком большое число` };
     return parseScaled(n, String(v));
   }
   if (typeof v !== 'string') return { value: v };
@@ -18,7 +18,7 @@ function parseScaled(n: number, s: string): { value: unknown } | { error: string
   const t = s.replace(/[\s\u00a0\u202f]/g, '');
   const m = /^([+-]?)(\d+)[.,](\d+)$/.exec(t);
   if (!m) return /^[+-]?\d+$/.test(t)
-    ? { error: `«${s}» — строка без запятой: пишите целым числом без кавычек (хранимое значение: ${t} — это ${formatScaled(n, Number(t))}) или с запятой (${t},${'0'.repeat(n)})` }
+    ? { error: `«${s}» — строка без запятой: пишите целым числом без кавычек (хранимое значение: ${t} — это ${formatScaled(n, BigInt(t))}) или с запятой (${t},${'0'.repeat(n)})` }
     : { value: s };
   if (m[3].length > n) return { error: `«${s}» — знаков после запятой больше ${n} (@scale(${n}))` };
   const v = Number(m[2] + m[3].padEnd(n, '0'));
@@ -27,8 +27,8 @@ function parseScaled(n: number, s: string): { value: unknown } | { error: string
 }
 
 // Целое с @scale(n) -> «60,00»: запятая, n знаков; разряды — узкий неразрывный пробел (U+202F) от пяти цифр (12 345,00).
-export function formatScaled(n: number, v: number): string {
-  const neg = v < 0, digits = String(Math.abs(v)).padStart(n + 1, '0');
+export function formatScaled(n: number, v: number | bigint): string {
+  const neg = v < 0, digits = String(neg ? -v : v).padStart(n + 1, '0');
   const int = digits.slice(0, -n), frac = digits.slice(-n);
   const grouped = int.length > 4 ? int.replace(/\B(?=(\d{3})+$)/g, '\u202f') : int;
   return `${neg ? '-' : ''}${grouped},${frac}`;

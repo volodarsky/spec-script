@@ -98,6 +98,147 @@ enum S { Active }
 @error model HasUsers {}
 `;
 
+test('зависимости CEL: строка и переменная exists не загружают связь, время или календарь', () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", text: "a", tags: #["ok"] })
+model Note { id: string; @status status: S; text: string; tags: string[]; @ref(Note, "parent") parentId?: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @guard("self.tags.exists(parent, parent == 'ok')", HasUsers)
+  @effect("text", "'parent.text now addWorkHours('")
+  Edit(): void;
+}
+`, SCEN(`
+  - id: edit/text
+    title: строка с именем связи
+    section: s
+    given: { Note: { status: Active, parentId: n-missing } }
+    when: { Edit: {}, by: Clerk }
+    then: { Note: { text: "parent.text now addWorkHours(" }, events: [] }
+`));
+  const c = specscript(dir, 'check');
+  assert.ok(c.ok, c.out);
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  assert.doesNotMatch(goText(dir), /now := s\.now\(\)|var parent \*Note|wcal :=/);
+  goTest(dir);
+});
+
+test('зависимости CEL: creates.when читает ранее созданный объект после раскрытия @rule', () => {
+  const model = COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1" })
+@rule("needsCopy", "original.text == 'yes'")
+model Box { id: string; @status status: S; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", text: "" })
+model Note { id: string; @status status: S; text: string; }
+@commands(Box)
+interface Boxes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ creates: #[
+    #{ as: "original", aggregate: "Note", status: S.Active, id: "'first'", set: #{ text: "input.text" } },
+    #{ as: "copy", aggregate: "Note", status: S.Active, id: "'second'", when: "needsCopy", set: #{ text: "original.text" } }
+  ] })
+  Plan(text: string): void;
+}
+`;
+  const dir = project(model, SCEN(`
+  - id: plan/two
+    title: нужна копия
+    section: s
+    given: { Box: { status: Active } }
+    when: { Plan: { text: "yes" }, by: Clerk }
+    then: { created: { Note: [{ id: first, text: "yes" }, { id: second, text: "yes" }] }, events: [] }
+  - id: plan/one
+    title: без копии
+    section: s
+    given: { Box: { status: Active } }
+    when: { Plan: { text: "no" }, by: Clerk }
+    then: { created: { Note: { id: first, text: "no" } }, events: [] }
+`));
+  const c = specscript(dir, 'check');
+  assert.ok(c.ok, c.out);
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  goTest(dir);
+  const optional = model.replace('as: "original"', 'as: "original", when: "input.text != \'\'"')
+    .replace('text: "original.text"', `text: "'original.text'"`);
+  const bad = specscript(project(optional, SCEN('  []')), 'ir');
+  assert.ok(!bad.ok);
+  assert.match(bad.out, /читает «original».*создаётся по условию/);
+  const literal = specscript(project(optional.replace('when: "needsCopy"', 'when: "true"'), SCEN('  []')), 'ir');
+  assert.ok(literal.ok, literal.out);
+});
+
+test('зависимости CEL: invokes и invokesEach видят исходное значение связи в аргументах', () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", text: "a" })
+model Note { id: string; @status status: S; text: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("text", "input.text")
+  Write(text: string): void;
+}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1" })
+@rule("selected", "has(input.sourceId)")
+model Box { id: string; @status status: S; }
+@commands(Box)
+interface Boxes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ when: "selected", invokes: #[
+    #{ command: "source.Write", args: #{ text: "'new'" } },
+    #{ command: "target.Write", args: #{ text: "source.text" } }
+  ], invokesEach: #{ command: "others.Write", when: "item.text != source.text", args: #{ text: "source.text" } } })
+  @branch(#{ emits: #[] })
+  CopyText(@ref(Note, "source") sourceId?: string, @ref(Note, "target") targetId: string, @refs(Note, "others") otherIds: string[]): void;
+}
+`, SCEN(`
+  - id: copy/text
+    title: переносим исходный текст
+    section: s
+    given:
+      Box: { status: Active }
+      Note: [{ id: n-1, status: Active, text: old }, { id: n-2, status: Active, text: b }, { id: n-3, status: Active, text: c }]
+    when: { CopyText: { sourceId: n-1, targetId: n-2, otherIds: [n-3] }, by: Clerk }
+    then:
+      Note: [{ id: n-1, text: new }, { id: n-2, text: old }, { id: n-3, text: old }]
+      events: []
+`));
+  const c = specscript(dir, 'check');
+  assert.ok(c.ok, c.out);
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  goTest(dir);
+});
+
+test('IR: проверка TypeSpec сохраняет исходные имена правил для повторной сборки и документации', () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", text: "ok" })
+@rule("mine", "self.text == actor.id")
+@rule("filled", "self.text != ''")
+@rule("label", "self.text + '!'")
+@readGuard("mine")
+@invariant("hasText", "filled")
+model Note { id: string; @status status: S; text: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ set: #{ text: "label" } })
+  Edit(): void;
+}
+`, SCEN('  []'));
+  const r = specscript(dir, 'ir');
+  assert.ok(r.ok, r.out);
+  const ir = JSON.parse(readFileSync(join(dir, 'out/model.ir.json'), 'utf8'));
+  assert.deepEqual(ir.exprSrc.Note, { 'self.text == actor.id': 'mine', "self.text != ''": 'filled', "self.text + '!'": 'label' });
+});
+
 test('IR: @effect и одна безусловная @branch дают одинаковый план с раздельными координатами', () => {
   const dir = project(COMMON + `
 @aggregate @initial(S.Active) @terminal()

@@ -25,10 +25,12 @@ test('@rule: только переменные — не поля и не стр�
 test('@rule: правило в правиле и цикл', () => {
   assert.equal(expandRules('mine', rules), '(actor.id in child.parentIds) && actor.id == self.authorId');
   assert.throws(() => expandRules('cyc', rules), /ссылается на себя/);
+  assert.throws(() => expandRules('items.exists(child, mine)', rules), /«mine» читает «child».*локальную переменную/);
 });
 
 test('@rule: все выражения агрегата', () => {
-  const a: any = { invariants: [], commands: { C: { guards: [{ expr: 'linked', error: 'E' }],
+  const a: any = { invariants: [{ expr: 'linked' }], checks: [{ expr: 'linked' }], indexes: [{ when: 'linked' }], uniqueBy: [{ when: 'linked' }],
+    commands: { C: { guards: [{ expr: 'linked', error: 'E' }],
     branches: [{ when: 'linked', set: { x: 'linked' }, creates: [{ when: 'linked', set: { x: 'linked' } }],
       invokesEach: [{ relation: 'items', command: 'X', when: 'linked' }], invokes: [{ relation: 'r', command: 'X', args: { a: 'linked' }, when: 'linked' }] }] } },
     views: { V: { guards: [], filter: 'linked', projection: { fields: { f: 'linked' } } } }, read: { guards: ['linked'] } };

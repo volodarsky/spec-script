@@ -1,6 +1,6 @@
 // go/domain/zz_notify.go — уведомления по событиям команды (@notify, @unnotify) и чтение своих уведомлений.
 
-import { ir, RT, plural, q, cg, boolExpr, files, RET, LOAD, guarded, usesNow } from './go-ctx.ts';
+import { ir, RT, plural, q, cg, boolExpr, files, RET, LOAD, guarded, NOTIFY_NOW } from './go-ctx.ts';
 import { pascal, goName, eventScope, notifyRules } from './cel-go.ts';
 
 export function emitNotify(): void {
@@ -8,7 +8,7 @@ export function emitNotify(): void {
   s += `// notify — уведомления по событиям команды (@notify, @unnotify): в той же транзакции, по состоянию после команды.\n` +
     `// Связанного агрегата нет (NotFound) — уведомления об этом событии пропускаются: уведомление не отменяет команду.\n` +
     `func (s *Service) notify(ctx context.Context, st Store, events []${RT}.Event) ${RET} {\n${LOAD}` +
-    (usesNow(ir.notify) || usesNow(ir.unnotify) ? `\tnow := s.now() // время команды: «действующий сегодня» в правилах уведомлений\n` : '') +
+    (NOTIFY_NOW ? `\tnow := s.now() // время команды: «действующий сегодня» в правилах уведомлений\n` : '') +
     `\tfor _, e := range events {\n\t\tswitch ev := e.Data.(type) {\n`;
   cg.takeNeeds();
   for (const e of Object.keys(ir.events)) {
