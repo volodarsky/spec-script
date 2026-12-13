@@ -5,7 +5,7 @@ import { loadProfile, buildRel, stubPlan, extraReserved } from './rel.ts';
 import { readdirSync } from 'node:fs';
 import {
   loadIR, loadScenarios, cel, celValue, scenarioInteger, withDerived, instantiate, decide, branchesOf, createsOf, intRange, ownerOf, viewOwnerOf, agentParams, BUILTIN_ERRORS,
-  type Aggregate, type Command, type Dict, type IR, type Scenario, type ScenarioFile, type QueryScenario, type ReadScenario,
+  type Aggregate, type Command, type CommandScenario, type Dict, type IR, type Scenario, type ScenarioFile, type QueryScenario, type ReadScenario,
   NORMALIZE, setJsonFields, dateOf, createdIdOf, eachesOf, idKinds, idLooksLike, derivedId, nextId, resolveScenarioIds, showIds, idPrefixes, idNumber, formatNumber, DEFAULT_AT, givenNumberSeq, type ScenarioIds, NoWorkCalendarError, setWorkCalendar,
 } from './lib.ts';
 import { eventSource } from './events.ts';
@@ -49,6 +49,25 @@ export function loadScenarioSet(report: Report, paths: string[] = []) {
 }
 
 export type Observation = { input: unknown; result: unknown } | { reason: string };
+type World = Record<string, Record<string, Dict>>;
+type Created = { type: string; state: Dict };
+type Ev = { name: string; data: Dict };
+type Note = { to: string; text: string; link: string; key: string; event: string; class: string };
+type Step = { error?: string; states: World; created: Created[]; events: Ev[]; notified: Note[]; withdrawn: string[]; violation?: string };
+export type Trace = { args: Dict[]; initial?: Dict; steps: Step[] };
+
+// Вход уже переведён в единицы домена, включая id и @scale. Повторные
+// команды одной последовательности выполняются в мире предыдущего шага.
+export function traceCommand(ir: IR, sc: CommandScenario, args: Dict[]): Trace {
+  const trace: Trace = { args, steps: [] };
+  const results = new Map<string, Observation>();
+  const file = { path: '', points: [], title: '', sections: { [sc.section]: { title: '' } }, scenarios: [sc] };
+  check(reportFor('check', true), [file], undefined, ir, results, trace);
+  const failure = results.get(sc.id);
+  if (failure && 'reason' in failure) throw new Error(`${sc.id}: ${failure.reason}`);
+  if (trace.steps.length !== args.length) throw new Error(`${sc.id}: неполная трасса симулятора`);
+  return trace;
+}
 
 // Сравнение наблюдает фактические результаты до проверки then. Проверка
 // ожиданий и матрица относятся к check, а не к сравнению двух моделей.
@@ -59,13 +78,13 @@ export function simulate(ir: IR, files: LoadedScenarios[]) {
 }
 
 function check(report: Report, files: LoadedScenarios[], targets: CompiledModel['targets'] | undefined, ir: IR,
-  results?: Map<string, Observation>) {
+  results?: Map<string, Observation>, trace?: Trace) {
   const { log, strict, summary } = report;
   if (summary.errors) return;
   summary.total = files.reduce((n, f) => n + f.scenarios.length, 0);
   // запись id «агрегат_число» (числовые ключи) -> id домена; чужой префикс там, где модель знает вид id, — ошибка сценария
   const IDS = new Map<string, ScenarioIds>();
-  for (const f of files) for (const [id, x] of resolveScenarioIds(ir, f, loadProfile(), !!results)) IDS.set(id, x);
+  if (!trace) for (const f of files) for (const [id, x] of resolveScenarioIds(ir, f, loadProfile(), !!results)) IDS.set(id, x);
 
   // @number: номера по порядку в пределах сценария — как в Go-тестах (хранилище пустое, последовательность с 1); год — текущий
   let NUMSEQ = new Map<string, number>();
@@ -136,8 +155,6 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     Array.isArray(w) ? Array.isArray(g) && g.length === w.length && w.every((x, i) => partial(g[i], x))
     : w && typeof w === 'object' ? !!g && typeof g === 'object' && !Array.isArray(g) && Object.entries(w).every(([k, x]) => partial(g[k], x))
     : same(g, w);
-
-  type World = Record<string, Record<string, Dict>>; // тип агрегата -> id -> состояние в сценарии
 
   const violated = (agg: Aggregate, state: Dict) =>
     agg.invariants.filter(inv => !cel(inv.expr, { self: withDerived(agg, state) }));
@@ -288,12 +305,10 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
 
 
   // ---------- 3. прогон по модели ----------
-  type Created = { type: string; state: Dict };
   type Outcome =
     | { error: string; refusedCell?: string }   // только отказ по статусу, в том числе у вложенной команды
     | { undecided: string }
     | { world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[] };
-  type Ev = { name: string; data: Dict };
 
   // Данные события — по правилу из events.ts, по состоянию после команды.
   function eventData(event: string, about: string, cmd: any, state: Dict, input: Dict): Dict {
@@ -507,7 +522,6 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
 
   // ---------- уведомления (@notify, @unnotify) ----------
   // По событиям команды, по состоянию после неё (созданные агрегаты — тоже). Порядок: события, правила, получатели.
-  type Note = { to: string; text: string; link: string; key: string; event: string; class: string };
   const coveredNotes = new Set<string>();   // "notify#i" / "unnotify#i" — правило сработало в сценарии, который его проверяет
   function notesOf(events: Ev[], world: World, created: Created[]): { error: string } | { notes: Note[]; withdrawn: string[]; fired: string[] } {
     const notes: Note[] = [], withdrawn: string[] = [], fired: string[] = [];
@@ -941,7 +955,49 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     const targetId = world && !factory ? (sc.when.on ?? Object.keys(world[type])[0]) : undefined;
     if (world && !factory && !world[type][targetId!]) fail(sc.id, `when.on: в given нет ${type} ${sc.when.on}`);
     else if (world) {
-      const out: Outcome = denied ? { error: 'ActorNotAllowed' } : run(world, type, targetId, sc.when.command, sc.when.args, { id: sc.when.as ?? '', role: sc.when.actor });
+      const execute = (w: World, args: Dict): Outcome => denied ? { error: 'ActorNotAllowed' }
+        : run(w, type, targetId, sc.when.command, args, { id: sc.when.as ?? '', role: sc.when.actor });
+      if (trace) {
+        let current = world;
+        const refs = Object.entries<Dict[]>(sc.given).flatMap(([t, records]) => records.map(data => {
+          const a = ir.aggregates[t];
+          return { t, id: String(data.id ?? a.examples?.[data[a.stateField]]?.id ?? a.examples?.base?.id) };
+        }));
+        if (targetId) trace.initial = withDerived(agg, world[type][targetId]);
+        for (const args of trace.args) {
+          const out = execute(current, args);
+          if ('undecided' in out) throw new Error(`модель не определяет ${out.undecided}`);
+          const step: Step = { states: {}, created: [], events: [], notified: [], withdrawn: [] };
+          if ('error' in out) {
+            if (!ir.errors.includes(out.error) && !BUILTIN_ERRORS.includes(out.error)) throw new Error(out.error);
+            step.error = out.error;
+          } else {
+            const nt = notesOf(out.events, out.world, out.created);
+            if ('error' in nt) throw new Error(nt.error);
+            current = out.world;
+            step.events = out.events;
+            step.notified = nt.notes;
+            step.withdrawn = nt.withdrawn;
+            for (const { type: t, state } of out.created) {
+              (current[t] ??= {})[state.id] = state;
+              step.created.push({ type: t, state: withDerived(ir.aggregates[t], state) });
+            }
+          }
+          // При отказе проверяем и откат: сравниваем всё исходное состояние.
+          for (const { t, id } of refs)
+            (step.states[t] ??= {})[id] = withDerived(ir.aggregates[t], current[t][id]);
+          if ('world' in out) {
+            for (const { type: t, state } of out.created) refs.push({ t, id: state.id });
+            for (const { t, id } of refs) {
+              const bad = violated(ir.aggregates[t], current[t][id]);
+              if (bad.length) step.violation = `${t}.${bad[0].id}`;
+            }
+          }
+          trace.steps.push(step);
+        }
+        return;
+      }
+      const out = execute(world, sc.when.args);
 
       if (results) {
         if ('undecided' in out) results.set(sc.id, { reason: `модель не определяет ${out.undecided}` });

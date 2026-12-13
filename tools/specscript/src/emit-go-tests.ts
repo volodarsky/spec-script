@@ -11,7 +11,7 @@ import { readdirSync } from 'node:fs';
 
 // given сценария -> Go: агрегат из образца статуса, отличия, запись в хранилище. Запись — так, чтобы тот, на кого ссылаются,
 // уже был (при числовых ключах ссылка на агрегат с @externalId ищет его в базе); порядок given сохраняется, когда это и так верно.
-function givenGo(sc: { given: Record<string, any[]> }): { code: string; vars: Record<string, { v: string; id: string }[]> } {
+function givenGo(sc: { given: Record<string, any[]> }, quote = bq): { code: string; vars: Record<string, { v: string; id: string }[]> } {
   const enumOf = (t: string) => ir.aggregates[t].fields[ir.aggregates[t].stateField].enum!;
   const statusOf = (t: string) => ir.aggregates[t].stateField;
   const vars: Record<string, { v: string; id: string }[]> = {};
@@ -24,7 +24,7 @@ function givenGo(sc: { given: Record<string, any[]> }): { code: string; vars: Re
     const id = data.id ?? ir.aggregates[t].examples?.[st]?.id ?? ir.aggregates[t].examples?.base?.id;
     (vars[t] ??= []).push({ v, id });
     items.push({ t, v, id, data: { ...(ir.aggregates[t].examples?.base ?? {}), ...(ir.aggregates[t].examples?.[st] ?? {}), ...data },
-      decl: `\t${v} := domain.Sample${t}(domain.${enumConst(enumOf(t), st)})\n` + (Object.keys(rest).length ? `\th.patch(${v}, ${bq(JSON.stringify(rest))})\n` : '') +
+      decl: `\t${v} := domain.Sample${t}(domain.${enumConst(enumOf(t), st)})\n` + (Object.keys(rest).length ? `\th.patch(${v}, ${quote(JSON.stringify(rest))})\n` : '') +
         // @number без значения в given — номер из числа id (как в симуляторе)
         NUMBERS.filter(([a, f]) => a === t && !(f in data)).map(([, f, tplN]) => {
           const n = givenNumberSeq(KINDS[t], String(id), i);
@@ -108,6 +108,19 @@ function ensureGo(sc: any, raw: unknown, owner: string): string {
 }
 const RULES = Object.entries<any>((ir as any).rules ?? {});   // внешние правила (@externalRule)
 
+// Одни и те же образцы, порядок записи, заготовки Postgres и счётчики id
+// для обычного сценария и сопоставления с симулятором.
+export function commandSetup(sc: import('./lib.ts').CommandScenario, raw: unknown, type: string, quote = bq) {
+  const { code, vars } = givenGo(sc, quote);
+  let setup = code + ensureGo(sc, raw, type);
+  if (Object.values(KINDS).some(k => k !== 'text')) {
+    const last = Object.entries(vars).filter(([t]) => KINDS[t] !== 'text')
+      .map(([t, xs]) => [t, Math.max(0, ...xs.map(x => idNumber(KINDS[t], String(x.id)) ?? 0))] as const).filter(([, n]) => n > 0);
+    setup += `\ttestIDs.Start(${last.length ? `map[string]int64{${last.map(([t, n]) => `${q(t)}: ${n}`).join(', ')}}` : 'nil'})\n`;
+  }
+  return { code: setup, vars };
+}
+
 export function emitTests(): void {
   let s = `package tests\n\n`;
   const http = httpEnabled(loadProfile()), routes = httpRoutes(ir);
@@ -183,15 +196,8 @@ export function emitTests(): void {
       const type = ownerOf(ir, sc.when.command)!;
       if (!type) throw new Error(`сценарий ${sc.id}: нет команды ${sc.when.command} — specscript check`);
       // несколько агрегатов одного вида: переменные invoice, invoice2, ...; id — из given или образца
-      const G = givenGo(sc), vars = G.vars;
-      s += G.code;
-      s += ensureGo(sc, file.rawScenarios?.[i], type);
-      // числовые ключи: созданные получают номера по порядку после id из given (как в симуляторе)
-      if (Object.values(KINDS).some(k => k !== 'text')) {
-        const last = Object.entries(vars).filter(([t]) => KINDS[t] !== 'text')
-          .map(([t, xs]) => [t, Math.max(0, ...xs.map(x => idNumber(KINDS[t], String(x.id)) ?? 0))] as const).filter(([, n]) => n > 0);
-        s += `\ttestIDs.Start(${last.length ? `map[string]int64{${last.map(([t, n]) => `${q(t)}: ${n}`).join(', ')}}` : 'nil'})\n`;
-      }
+      const { code, vars } = commandSetup(sc, file.rawScenarios?.[i], type);
+      s += code;
       const cmdIR = ir.aggregates[type].commands[sc.when.command], F = !!cmdIR.factory;
       // снятие (@unnotify) видно только на существующем уведомлении: перед командой — по одному с каждым ожидаемым ключом
       if (NOTIFY && !('error' in sc.then) && sc.then.withdrawn?.length) s += `\th.seedNotes(${sc.then.withdrawn.map(q).join(', ')})\n`;

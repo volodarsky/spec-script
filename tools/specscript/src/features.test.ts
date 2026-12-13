@@ -127,6 +127,57 @@ function jsonCLI(dir: string, ...args: string[]) {
   return doc;
 }
 
+test('parity: находит ошибку второго шага вне then, повторяет без YAML, подтверждает исправление', { skip: !HAS_GO }, () => {
+  const model = COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{id:"n-1", n:0, label:"ok"})
+model Note {id:string; @status status:S; n:int64; label:string;}
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("self.n + input.n <= 10", HasUsers)
+  @effect("n", "self.n + input.n")
+  @effect("label", "'ok'")
+  Add(n:int64):void;
+}`;
+  const dir = project(model, SCEN(`  - id: note/add
+    title: Сложение
+    section: s
+    given: { Note: { status: Active } }
+    when: { Add: { n: 5 }, by: Clerk }
+    then: { Note: { n: 5 } }
+`));
+  const tsp = join(dir, 'tsp/main.tsp'), source = readFileSync(tsp, 'utf8');
+  // Сгенерировать другую реализацию во временном проекте, затем восстановить
+  // эталонный TypeSpec и обновить только IR.
+  writeFileSync(tsp, source.replace(`"'ok'"`, `"self.n == 1 && input.n == 9 ? 'wrong' : 'ok'"`));
+  const gen = specscript(dir, 'gen');
+  assert.ok(gen.ok, gen.out);
+  const tidy = sh(join(dir, 'go'), 'go', ['mod', 'tidy']);
+  assert.ok(tidy.ok, tidy.out);
+  writeFileSync(tsp, source);
+  assert.match(jsonCLI(dir, 'parity').diagnostics[0].message, /устарел/);
+  assert.ok(specscript(dir, 'ir').ok);
+  const fixed = jsonCLI(dir, 'parity');
+  assert.ok(fixed.ok, JSON.stringify(fixed));
+  const report = jsonCLI(dir, 'parity', '--cases', '12', '--seed', '27', '--save', 'failure.json');
+  assert.equal(report.ok, false);
+  assert.equal(report.diagnostics[0].code, 'parity.mismatch', JSON.stringify(report));
+  const saved = JSON.parse(readFileSync(join(dir, 'failure.json'), 'utf8'));
+  assert.deepEqual(saved.args, [{ n: 1 }, { n: 9 }]);
+  assert.deepEqual([saved.path, saved.expected, saved.actual, saved.step], ['states.Note.n-1.label', 'ok', 'wrong', 2]);
+  assert.equal(saved.seed, 27);
+  const yaml = join(dir, 'spec/main.scenarios.yaml'), text = readFileSync(yaml, 'utf8');
+  rmSync(yaml);
+  const repeat = jsonCLI(dir, 'parity', '--replay', 'failure.json');
+  assert.deepEqual(repeat.result?.failures, [report.result.failures[0]], JSON.stringify(repeat));
+  writeFileSync(yaml, text);
+  assert.ok(specscript(dir, 'gen').ok);
+  const repaired = jsonCLI(dir, 'parity', '--replay', 'failure.json');
+  assert.ok(repaired.ok, JSON.stringify(repaired));
+  assert.equal(repaired.result.steps, 2);
+  assert.ok(!readdirSync(join(dir, 'go/tests')).some(f => f.includes('parity')));
+});
+
 test('ревью: diff из Git и текущего TypeSpec, explain и impact по строкам YAML без записи в out', () => {
   const model = CLI_MODEL.replace('self.amount > 0', 'self.amount >= 6000');
   const dir = project(model, SCEN(`  - section: s

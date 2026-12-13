@@ -28,6 +28,17 @@ diff -r -x node_modules -x package.json -x package-lock.json -x go.mod "$EX" "$W
   || { echo "✖ собранный пакет генерирует не то же, что рабочая копия"; exit 1; }
 
 # Новые команды именно из установленного пакета. Форматируем только временную копию.
+npx specscript parity --scenario inv/pay-rest --cases 12 --seed 27 --postgres --json > "$W/parity.json"
+node -e '
+  const assert = require("node:assert/strict");
+  const { ok, result } = require(process.argv[1]);
+  assert.ok(ok);
+  assert.deepEqual(result.backends, ["memory", "postgres"]);
+  assert.equal(result.scenarios, 1);
+  assert.ok(result.steps > result.sequences && result.sequences > 1);
+  assert.deepEqual(result.skipped, []);
+  assert.deepEqual(result.failures, []);
+' "$W/parity.json"
 git init -q
 git add -f out/model.ir.json migrations
 git -c user.name=Smoke -c user.email=smoke@invalid commit -qm 'Снимок до форматирования'

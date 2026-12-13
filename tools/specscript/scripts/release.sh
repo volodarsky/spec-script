@@ -56,6 +56,10 @@ echo "== verify примера (рабочая копия)"
 # проверочный проект: все конструкции языка — ключи, время, json, членство, часть, участник, заготовки — на Postgres
 echo "== verify проверочного проекта (tools/lab)"
 (cd "$R/tools/lab" && npm run verify -- --ci >"$log" 2>&1) || { tail -40 "$log"; echo "✖ tools/lab: npm run verify -- --ci"; exit 1; }
+echo "== Сравнение симулятора с Go в памяти и на Postgres"
+for project in examples/vetclinic tools/lab; do
+  (cd "$R/$project" && node "$T/bin/specscript.ts" parity --postgres --cases 12 --seed 27)
+done
 rm -f "$log"
 [ -z "$(git status --porcelain -- examples tools/lab)" ] || { echo "✖ verify изменил сгенерированное в examples/ или tools/lab — закоммитьте это до релиза"; exit 1; }
 echo "== Сборка и проверка пакета"
