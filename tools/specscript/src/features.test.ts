@@ -127,6 +127,62 @@ function jsonCLI(dir: string, ...args: string[]) {
   return doc;
 }
 
+test('ревью: diff из Git и текущего TypeSpec, explain и impact по строкам YAML без записи в out', () => {
+  const model = CLI_MODEL.replace('self.amount > 0', 'self.amount >= 6000');
+  const dir = project(model, SCEN(`  - section: s
+    given: { Note: { id: n-1, status: Active, amount: { $: amount } } }
+    when: { Edit: {}, by: Clerk }
+    then: { Note: { status: Active } }
+    examples:
+      - { id: note/equal, title: Ровно, amount: 60.00 }
+      - { id: note/above, title: Больше, amount: 60.01 }
+`));
+  const git = (...args: string[]) => {
+    const r = sh(dir, 'git', ['-c', 'user.name=Test', '-c', 'user.email=test@invalid', ...args]);
+    assert.ok(r.ok, r.out);
+  };
+  git('init', '-q');
+  git('commit', '--allow-empty', '-m', 'Нет снимка');
+  const missing = jsonCLI(dir, 'diff', '--base', 'HEAD');
+  assert.equal(missing.diagnostics[0].code, 'diff.base');
+  assert.ok(!existsSync(join(dir, 'out/model.ir.json')));
+  const ir = specscript(dir, 'ir');
+  assert.ok(ir.ok, ir.out);
+  const path = join(dir, 'out/model.ir.json'), before = readFileSync(path, 'utf8');
+  git('add', '-f', 'out/model.ir.json');
+  git('commit', '-m', 'Снимок');
+  const tsp = join(dir, 'tsp/main.tsp');
+  writeFileSync(tsp, readFileSync(tsp, 'utf8').replace('>= 6000', '> 6000'));
+  mkdirSync(join(dir, 'migrations'));
+  writeFileSync(join(dir, 'migrations/0001_init.sql'), 'select 1;');
+  const diff = jsonCLI(dir, 'diff', '--base', 'HEAD');
+  assert.ok(diff.ok, JSON.stringify(diff));
+  assert.equal(diff.result.changes.length, 1);
+  assert.equal(diff.result.changes[0].command, 'Note.Edit');
+  assert.deepEqual(diff.result.commands[0].actors, ['Clerk']);
+  assert.deepEqual(diff.result.migrations, ['migrations/0001_init.sql']);
+  assert.equal(diff.result.observations.compared, 2);
+  assert.deepEqual(diff.result.observations.changed.map((x: any) => [x.scenario, x.after.error]), [['note/equal', 'HasUsers']]);
+  const explanation = jsonCLI(dir, 'explain', 'Note.Edit').result;
+  assert.equal(explanation.guards[0].expr, 'self.amount > 6000');
+  assert.equal(explanation.source.declaration.file, 'tsp/main.tsp');
+  assert.equal(explanation.scenarios[0].location.line, 9);
+  assert.equal(explanation.scenarios[1].link, 'out/scenarios.md#sc-note-above');
+  const impact = jsonCLI(dir, 'impact', 'Note.amount').result;
+  assert.deepEqual(impact.affected.find((x: any) => x.target === 'Note.Edit').scenarios, explanation.scenarios);
+  writeFileSync(tsp, readFileSync(tsp, 'utf8').replace('Edit():void', 'Rename():void'));
+  const removed = jsonCLI(dir, 'diff', '--base', 'HEAD').result;
+  assert.equal(removed.commands.find((c: any) => c.command === 'Note.Edit').scenarios.length, 2);
+  assert.equal(removed.observations.compared, 0);
+  assert.match(removed.observations.skipped[0].reason, /текущая модель: нет команды Edit/);
+  assert.equal(readFileSync(path, 'utf8'), before);
+  writeFileSync(path, '{"irVersion":99}');
+  git('commit', '-am', 'Неизвестный формат');
+  const broken = jsonCLI(dir, 'diff', '--base', 'HEAD');
+  assert.equal(broken.diagnostics[0].code, 'diff.base');
+  assert.match(broken.diagnostics[0].message, /версия IR: 99/);
+});
+
 test('таблица примеров: то же покрытие, Go-тесты и читаемый вид, что у отдельных сценариев', () => {
   const model = CLI_MODEL.replace('self.amount > 0', 'input.delta > 0').replace('Edit()', 'Edit(delta: int64)');
   const full = SCEN(`  - id: edit/ok

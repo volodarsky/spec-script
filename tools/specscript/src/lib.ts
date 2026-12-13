@@ -28,7 +28,7 @@ export type View = {
   relations?: Record<string, { aggregate: string; param: string; many?: boolean }>; // @ref/@refs на параметрах — в guards
   guards?: { expr: string; error: string }[];   // до выборки: input, actor, связи параметров
   filter?: string;                              // на каждый агрегат: self, его связи, input, actor
-  order: { field: string; desc?: boolean }[];   // последний ключ — всегда id
+  order: { field: string; desc?: boolean; rel?: { field: string; aggregate: string; target: string } }[];   // последний ключ — всегда id
   projection?: { model: string; fields: Record<string, string> };  // результат — модель-проекция, поля — CEL
   page?: { size: number; max: number };         // @page: постраничная выдача (after, limit; ответ — items и cursor)
   count?: true;                                 // @count: счётчик (GET …/count)
@@ -43,6 +43,7 @@ export type Aggregate = {
   fields: Record<string, Field>; stateField: string; initial: string; terminal: string[];
   terminalError?: string;
   derived?: Record<string, string>;  // вычисляемые поля (CEL), например total
+  rules?: import('./rules.ts').Rules;
   relations?: Record<string, { aggregate: string; field?: string; param?: string; many?: boolean }>;
   examples?: Record<string, Dict>;
   invariants: { id: string; expr: string }[];
@@ -188,10 +189,10 @@ export function resolveSampleIds(ir: IR, profile: any = loadProfile()): string[]
 // Сценарии файла: проверка префиксов там, где модель знает вид id, и перевод записи в id домена (на месте).
 // Результат по сценарию: errors — чужие префиксы; legend — «id домена -> как записано в сценарии» для сообщений об ошибках.
 export type ScenarioIds = { errors: string[]; legend: Map<string, Set<string>> };
-export function resolveScenarioIds(ir: IR, file: ScenarioFile, profile: any = loadProfile()): Map<string, ScenarioIds> {
+export function resolveScenarioIds(ir: IR, file: ScenarioFile, profile: any = loadProfile(), inputsOnly = false): Map<string, ScenarioIds> {
   const n = idNotation(ir, profile), out = new Map<string, ScenarioIds>();
   for (const sc of file.scenarios as any[]) {
-    const errors = resolveMoments(ir, sc);
+    const errors = resolveMoments(ir, sc, inputsOnly);
     if (errors.length) out.set(sc.id, { errors, legend: new Map() });
   }
   if (!n.re) return out;
@@ -206,15 +207,15 @@ export function resolveScenarioIds(ir: IR, file: ScenarioFile, profile: any = lo
   const raw = file.rawScenarios ?? [];
   file.scenarios.forEach((sc: any, i: number) => {
     cur = { errors: [...out.get(sc.id)?.errors ?? []], legend: new Map() };
-    if (raw[i]) walk.scenario(raw[i]);
+    if (raw[i]) walk.scenario(inputsOnly ? { ...raw[i] as Dict, then: undefined } : raw[i]);
     out.set(sc.id, cur);
-    for (const k of ['given', 'when', 'query', 'read', 'then']) if (sc[k]) sc[k] = resolveIdText(n, sc[k]);
+    for (const k of ['given', 'when', 'query', 'read', 'then']) if (sc[k] && !(inputsOnly && k === 'then')) sc[k] = resolveIdText(n, sc[k]);
   });
   return out;
 }
 // моменты сценария — к строке домена, значения полей с @scale — к целому: given, параметры, then, события, when.at / query.at.
 // Результат — ошибки записи (@scale: лишние знаки после запятой).
-function resolveMoments(ir: IR, sc: any): string[] {
+function resolveMoments(ir: IR, sc: any, inputsOnly: boolean): string[] {
   const A = (t: string): any => (ir.aggregates as any)[t], errors: string[] = [];
   const conv = (fields: any, d: any, where: string) => momentsOf(ir, fields, d, errors, where);
   for (const [t, list] of Object.entries<any>(sc.given ?? {})) if (A(t)) sc.given[t] = list.map((d: any) => conv(A(t).fields, d, `given.${t}`));
@@ -222,6 +223,8 @@ function resolveMoments(ir: IR, sc: any): string[] {
   const owner = name && Object.keys(ir.aggregates).find(a => (sc.when ? A(a).commands : A(a).views)?.[name]);
   if (owner) op.args = conv((sc.when ? A(owner).commands : A(owner).views)[name].params, op.args, `${sc.when ? 'when' : 'query'}.${name}`);
   if (op?.at !== undefined) op.at = momentOf(op.at);
+  // diff прогоняет вход и по старой модели: поля, масштаб и типы then могли измениться.
+  if (inputsOnly) return errors;
   const th = sc.then ?? {};
   for (const [t, list] of Object.entries<any>(th.states ?? {})) if (A(t)) th.states[t] = list.map((d: any) => conv(A(t).fields, d, `then.${t}`));
   for (const c of th.created ?? []) if (A(c.type)) c.data = conv(A(c.type).fields, c.data, `then.created.${c.type}`);
@@ -323,7 +326,11 @@ export type ScenarioFile = {
 };
 
 export function loadIR(path: string): IR {
-  const ir = JSON.parse(readFileSync(path, 'utf8'));
+  return parseIR(readFileSync(path, 'utf8'), path);
+}
+
+export function parseIR(text: string, path: string): IR {
+  const ir = JSON.parse(text);
   const invalid = (why: string): never => { throw new Error(`${path}: ${why} — пересоберите модель (specscript ir)`); };
   const record = (v: unknown) => v !== null && typeof v === 'object' && !Array.isArray(v);
   if (ir?.irVersion !== undefined && ir.irVersion !== IR_VERSION) invalid(`неподдерживаемая версия IR: ${ir.irVersion}`);

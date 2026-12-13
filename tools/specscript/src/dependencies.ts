@@ -10,14 +10,15 @@ export type Expressions = Expression | readonly Expression[];
 const macros = new Set(['all', 'exists', 'exists_one', 'map', 'filter']);
 const calendar = ['addWorkDays', 'workDaysBetween', 'addWorkHours', 'workHoursBetween'];
 
-function inspect(expr: string) {
+function inspect(expr: string, followItems = false) {
   const refs: Ref[] = [];
+  const bindings = new Map<string, string | undefined>();
   const fields = new Set<string>(), paths = new Set<string>(), calls = new Set<string>();
   const walk = (n: ASTNode, locals: ReadonlySet<string>): string | undefined => {
     switch (n.op) {
       case 'value': return;
       case 'id':
-        if (locals.has(n.args)) return;
+        if (locals.has(n.args)) return bindings.get(n.args);
         refs.push({ name: n.args, start: n.start, end: n.end, locals });
         return n.args;
       case '.': case '.?': {
@@ -29,16 +30,30 @@ function inspect(expr: string) {
         paths.add(path);
         return path;
       }
+      case '[]': {
+        const [base, key] = n.args;
+        const prefix = walk(base, locals);
+        walk(key, locals);
+        if (!followItems || !prefix) return;
+        if (key.op !== 'value' || typeof key.args !== 'string') return prefix;
+        const path = `${prefix}.${key.args}`;
+        paths.add(path);
+        return path;
+      }
       case 'call':
         calls.add(n.args[0]);
         n.args[1].forEach(x => walk(x, locals));
         return;
       case 'rcall': {
         const [name, receiver, args] = n.args;
-        walk(receiver, locals);
+        const path = walk(receiver, locals);
         if (macros.has(name) && args[0]?.op === 'id') {
-          const inner = new Set(locals).add(args[0].args);
+          const item = args[0].args, previous = bindings.get(item);
+          const inner = new Set(locals).add(item);
+          if (followItems) bindings.set(item, path);
           args.slice(1).forEach(x => walk(x, inner));
+          if (followItems) bindings.set(item, previous);
+          if (followItems && name === 'filter') return path;
         } else {
           args.forEach(x => walk(x, locals));
         }
@@ -64,6 +79,18 @@ function analyze(expr: string) {
 }
 
 export const freeIdentifiers = (expr: string): readonly Ref[] => analyze(expr).refs;
+
+// Влияние поля проходит через элементы коллекций: services.map(s, s.price)
+// читает services.price. Для загрузчиков s не становится свободным именем.
+export function fieldPaths(exprs: Expressions) {
+  const result = new Set<string>();
+  for (const e of typeof exprs === 'string' ? [exprs] : exprs ?? []) if (e) {
+    const { refs, paths } = inspect(e, true);
+    for (const ref of refs) result.add(ref.name);
+    for (const path of paths) result.add(path);
+  }
+  return result;
+}
 
 export function dependencies(exprs: Expressions) {
   const roots = new Set<string>(), fields = new Set<string>(), paths = new Set<string>(), calls = new Set<string>();
@@ -149,8 +176,10 @@ function expressionsOf(walk: (visit: Visitor) => void) {
   return result;
 }
 
+export const commandExpressions = (cmd: Command) => expressionsOf(visit => visitCommand(cmd, visit));
+
 export function commandDependencies(cmd: Command) {
-  const deps = dependencies(expressionsOf(visit => visitCommand(cmd, visit)));
+  const deps = dependencies(commandExpressions(cmd));
   const invoked = new Set(cmd.branches.flatMap(b => b.invokes.map(i => i.relation)));
   const each = new Set(cmd.branches.flatMap(b => b.invokesEach.map(i => i.relation)));
   // invokesEach читает идентификаторы до изменений и загружает элементы в цикле.

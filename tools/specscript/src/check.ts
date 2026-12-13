@@ -5,7 +5,7 @@ import { loadProfile, buildRel, stubPlan, extraReserved } from './rel.ts';
 import { readdirSync } from 'node:fs';
 import {
   loadIR, loadScenarios, cel, celValue, scenarioInteger, withDerived, instantiate, decide, branchesOf, createsOf, intRange, ownerOf, viewOwnerOf, agentParams, BUILTIN_ERRORS,
-  type Aggregate, type Command, type Dict, type Scenario, type QueryScenario, type ReadScenario,
+  type Aggregate, type Command, type Dict, type IR, type Scenario, type ScenarioFile, type QueryScenario, type ReadScenario,
   NORMALIZE, setJsonFields, dateOf, createdIdOf, eachesOf, idKinds, idLooksLike, derivedId, nextId, resolveScenarioIds, showIds, idPrefixes, idNumber, formatNumber, DEFAULT_AT, givenNumberSeq, type ScenarioIds, NoWorkCalendarError, setWorkCalendar,
 } from './lib.ts';
 import { eventSource } from './events.ts';
@@ -17,38 +17,55 @@ import type { SourcePoint } from './command-ir.ts';
 import { scenarioNames } from './scenario-names.ts';
 
 const irPath = 'out/model.ir.json';
-const args = process.argv.slice(2);
-const report = reportFor('check', args.includes('--json'), args.includes('--strict'));
-const paths = args.filter(a => a !== '--strict' && a !== '--json');
-const unknown = paths.find(a => a.startsWith('-'));
-if (unknown) report.error(`неизвестная опция: ${unknown}`, 'cli', 'cli.option');
-else {
-  const model = await compileModel(report, undefined, irPath);
-  if (model) {
-    try { check(report, paths, model.targets); }
-    catch (e) { report.error(e, 'scenario', 'check.execution'); }
+if (import.meta.main) {
+  const args = process.argv.slice(2);
+  const report = reportFor('check', args.includes('--json'), args.includes('--strict'));
+  const paths = args.filter(a => a !== '--strict' && a !== '--json');
+  const unknown = paths.find(a => a.startsWith('-'));
+  if (unknown) report.error(`неизвестная опция: ${unknown}`, 'cli', 'cli.option');
+  else {
+    const model = await compileModel(report, undefined, irPath);
+    if (model) {
+      try { check(report, loadScenarioSet(report, paths), model.targets, loadIR(irPath)); }
+      catch (e) { report.error(e, 'scenario', 'check.execution'); }
+    }
   }
+  report.finish();
 }
-report.finish();
 
-function check(report: Report, paths: string[], targets: CompiledModel['targets']) {
-  const { log, strict, summary } = report;
-  const ir = loadIR(irPath);
-  const files = [];
+export type LoadedScenarios = ScenarioFile & { path: string; points: SourcePoint[] };
+export function loadScenarioSet(report: Report, paths: string[] = []) {
+  const files: LoadedScenarios[] = [];
   try {
     if (!paths.length) paths = readdirSync('spec').filter(f => f.endsWith('.scenarios.yaml')).sort().map(f => `spec/${f}`);
-  } catch (e) { report.error(e, 'scenario', 'scenario.directory', 'spec'); return; }
+  } catch (e) { report.error(e, 'scenario', 'scenario.directory', 'spec'); return files; }
   const register = scenarioNames();
   for (const path of paths) {
     const points: SourcePoint[] = [];
     try { files.push({ path, points, ...loadScenarios(path, points, register) }); }
     catch (e) { report.error(e, 'scenario', 'scenario.load', path); }
   }
+  return files;
+}
+
+export type Observation = { input: unknown; result: unknown } | { reason: string };
+
+// Сравнение наблюдает фактические результаты до проверки then. Проверка
+// ожиданий и матрица относятся к check, а не к сравнению двух моделей.
+export function simulate(ir: IR, files: LoadedScenarios[]) {
+  const results = new Map<string, Observation>();
+  check(reportFor('check', true), structuredClone(files), undefined, ir, results);
+  return results;
+}
+
+function check(report: Report, files: LoadedScenarios[], targets: CompiledModel['targets'] | undefined, ir: IR,
+  results?: Map<string, Observation>) {
+  const { log, strict, summary } = report;
   if (summary.errors) return;
   summary.total = files.reduce((n, f) => n + f.scenarios.length, 0);
   // запись id «агрегат_число» (числовые ключи) -> id домена; чужой префикс там, где модель знает вид id, — ошибка сценария
   const IDS = new Map<string, ScenarioIds>();
-  for (const f of files) for (const [id, x] of resolveScenarioIds(ir, f as any)) IDS.set(id, x);
+  for (const f of files) for (const [id, x] of resolveScenarioIds(ir, f, loadProfile(), !!results)) IDS.set(id, x);
 
   // @number: номера по порядку в пределах сценария — как в Go-тестах (хранилище пустое, последовательность с 1); год — текущий
   let NUMSEQ = new Map<string, number>();
@@ -101,6 +118,7 @@ function check(report: Report, paths: string[], targets: CompiledModel['targets'
     const f = m && (a ? a.fields[m[2]] : (ir as any).events?.[m[1]]?.[m[2]]);
     const t = m && a && m[2] === 'id' ? m[1] : [f?.type, f?.of?.type].find((x: any) => typeof x === 'string' && x.startsWith('ref:'))?.slice(4);
     const message = showIds(IDS.get(id)?.legend, msg, t ? PREFIX[t] : undefined);
+    if (results && !results.has(id)) results.set(id, { reason: message });
     report.add({ code, message: current ? message : `${id}: ${message}`, severity: 'error',
       source: current ? 'scenario' : 'model', location, ...current });
     const line = `  ✖ ${id}: ${message}`;
@@ -185,8 +203,8 @@ function check(report: Report, paths: string[], targets: CompiledModel['targets'
   }
 
   // ---------- 1. образцы ----------
-  log(`\nОбразцы: ${irPath}\n`);
-  for (const [name, agg] of Object.entries(ir.aggregates))
+  if (!results) log(`\nОбразцы: ${irPath}\n`);
+  if (targets) for (const [name, agg] of Object.entries(ir.aggregates))
     for (const status of agg.fields[agg.stateField].values!) {
       const bad = violated(agg, instantiate(agg, status));
       if (bad.length) {
@@ -726,7 +744,7 @@ function check(report: Report, paths: string[], targets: CompiledModel['targets'
     if (!type) { fail(sc.id, `нет представления ${sc.query.view}`, 'scenario.view'); return; }
     const v = ir.aggregates[type].views![sc.query.view];
     const denied = !v.actors.includes(sc.query.actor);
-    if (denied && !('error' in sc.then && sc.then.error === 'ActorNotAllowed'))
+    if (!results && denied && !('error' in sc.then && sc.then.error === 'ActorNotAllowed'))
       fail(sc.id, `${sc.query.actor} не может смотреть ${sc.query.view} (разрешено: ${v.actors.join(', ')}; отказ — then: { error: ActorNotAllowed })`);
     for (const [k, x] of Object.entries(sc.query.args)) {
       const p = v.params[k];
@@ -745,9 +763,17 @@ function check(report: Report, paths: string[], targets: CompiledModel['targets'
     if (sc.query.sort !== undefined && !v.sortable) fail(sc.id, `sort — у представления с @sortable; у ${sc.query.view} его нет`);
     if ((sc.query.limit !== undefined || sc.query.after !== undefined) && !v.page) fail(sc.id, `limit и after — у представления с @page; у ${sc.query.view} его нет`);
     if (sc.query.count && !v.count) fail(sc.id, `count — у представления с @count; у ${sc.query.view} его нет`);
-    if (!!sc.query.count !== ('count' in sc.then) && !('error' in sc.then)) fail(sc.id, `счётчик: query.count: true и then: { count: N } — вместе`);
-    if ('more' in sc.then && sc.then.more !== undefined && !v.page) fail(sc.id, `then.more — у представления с @page; у ${sc.query.view} его нет`);
+    if (!results && !!sc.query.count !== ('count' in sc.then) && !('error' in sc.then)) fail(sc.id, `счётчик: query.count: true и then: { count: N } — вместе`);
+    if (!results && 'more' in sc.then && sc.then.more !== undefined && !v.page) fail(sc.id, `then.more — у представления с @page; у ${sc.query.view} его нет`);
     const out: any = denied ? { error: 'ActorNotAllowed' } : runQuery(world, type, sc.query.view, { ...sc.query.args }, { id: sc.query.as ?? '', role: sc.query.actor }, sc.query.count ? { all: true } : { limit: sc.query.limit, after: sc.query.after, sort: sc.query.sort });
+    if (results) {
+      // Идентификаторы исходных строк проекции не входят в её результат.
+      if ('error' in out) observe(sc, world, out);
+      else if (sc.query.count) observe(sc, world, { count: out.ids.length });
+      else if (out.items) observe(sc, world, { items: out.items, more: out.more });
+      else observe(sc, world, out);
+      return;
+    }
     if (!('error' in out) && !('error' in sc.then)) cover(coveredViews, `${type}.${sc.query.view}`);
     if ('error' in sc.then) {
       if (!('error' in out)) fail(sc.id, `ожидалась ошибка ${sc.then.error}, а модель показывает [${out.ids.join(', ')}]`);
@@ -793,6 +819,7 @@ function check(report: Report, paths: string[], targets: CompiledModel['targets'
       }
       return { state: withDerived(agg, self) };
     })();
+    if (results) { observe(sc, world, out); return; }
     cover(coveredReads, `${type}:${'error' in out ? out.error : 'ok'}`);
     if ('error' in sc.then) {
       if (!('error' in out)) fail(sc.id, `ожидалась ошибка ${sc.then.error}, а чтение проходит`);
@@ -859,6 +886,16 @@ function check(report: Report, paths: string[], targets: CompiledModel['targets'
     }
   }
 
+  function observe(sc: Scenario, world: World, result: Dict) {
+    if (results?.has(sc.id)) return;
+    if (result.error && !ir.errors.includes(result.error) && !BUILTIN_ERRORS.includes(result.error)) {
+      results?.set(sc.id, { reason: result.error });
+      return;
+    }
+    const input = { world, action: sc.when ?? sc.query ?? sc.read, rules: RULES };
+    results?.set(sc.id, { input, result: noNulls(result) });
+  }
+
   function checkScenario(sc: any, file: any) {
     NUMSEQ = new Map();
     RULES = sc.rules ?? {};
@@ -866,7 +903,7 @@ function check(report: Report, paths: string[], targets: CompiledModel['targets'
     NOW = (sc.when ?? sc.query)?.at ?? DEFAULT_AT;
     for (const e of IDS.get(sc.id)?.errors ?? []) fail(sc.id, e);
     if (!file.sections?.[sc.section]) fail(sc.id, `нет раздела «${sc.section}»`, 'scenario.section');
-    if ('error' in sc.then && !(ir as any).errors.includes(sc.then.error) && !BUILTIN_ERRORS.includes(sc.then.error))
+    if (!results && 'error' in sc.then && !(ir as any).errors.includes(sc.then.error) && !BUILTIN_ERRORS.includes(sc.then.error))
       fail(sc.id, `then.error: нет ошибки ${sc.then.error} (ошибки модели — @error; встроенные: ${BUILTIN_ERRORS.join(', ')})`);
     if (sc.query) { checkQuery(sc); return; }
     if (sc.read) { checkRead(sc); return; }
@@ -876,11 +913,11 @@ function check(report: Report, paths: string[], targets: CompiledModel['targets'
     const agg = ir.aggregates[type];
     const cmd = agg.commands[sc.when.command];
     const denied = !cmd.actors.includes(sc.when.actor);
-    if (denied && !('error' in sc.then && sc.then.error === 'ActorNotAllowed'))
+    if (!results && denied && !('error' in sc.then && sc.then.error === 'ActorNotAllowed'))
       fail(sc.id, `${sc.when.actor} не может выполнять ${sc.when.command} (разрешено: ${cmd.actors.join(', ')}; отказ — then: { error: ActorNotAllowed })`);
     const factory = !!cmd.factory;
     // actor.id пишется в ссылку на участника (@participant), а as: нет — id пустой: в памяти проходит, в Postgres ключ "" не число
-    if (ir.participant && !sc.when.as && !('error' in sc.then)) {
+    if (!results && ir.participant && !sc.when.as && !('error' in sc.then)) {
       const writes = (t: string, set: Dict | undefined) => Object.entries<string>((set ?? {}) as any)
         .filter(([f, e]) => dependencies(e).paths.has('actor.id') && refType(ir.aggregates[t]?.fields[f]) === ir.participant).map(([f]) => `${t}.${f}`);
       const hit = branchesOf(cmd).flatMap((b: any) => [...writes(type, b.set), ...createsOf(b).flatMap((cr: any) => writes(cr.aggregate, cr.set))]);
@@ -894,7 +931,7 @@ function check(report: Report, paths: string[], targets: CompiledModel['targets'
       const p = cmd.params[k];
       if (!p) fail(sc.id, `у ${sc.when.command} нет параметра «${k}»`);
       else if (p.type === 'enum' && (typeof v !== 'string' || !p.values?.includes(v))) fail(sc.id, `${sc.when.command}.${k} = «${v}» — не значение ${p.enum} (${p.values?.join(', ')})`);
-      else if (p.type === 'json' && reservedIn(type, v).length && (!('error' in sc.then) || sc.then.error !== 'InvalidInput'))
+      else if (!results && p.type === 'json' && reservedIn(type, v).length && (!('error' in sc.then) || sc.then.error !== 'InvalidInput'))
         fail(sc.id, `${sc.when.command}.${k}: ${reservedIn(type, v).map(x => reservedText(type, x)).join('; ')} — команда откажет InvalidInput: задайте поле модели`);
       else if (p.type === 'list' && p.of?.type === 'enum' && Array.isArray(v))
         for (const x of v) if (!p.of.values?.includes(x)) fail(sc.id, `${sc.when.command}.${k}: «${x}» — не значение ${p.of.enum} (${p.of.values?.join(', ')})`);
@@ -905,6 +942,25 @@ function check(report: Report, paths: string[], targets: CompiledModel['targets'
     if (world && !factory && !world[type][targetId!]) fail(sc.id, `when.on: в given нет ${type} ${sc.when.on}`);
     else if (world) {
       const out: Outcome = denied ? { error: 'ActorNotAllowed' } : run(world, type, targetId, sc.when.command, sc.when.args, { id: sc.when.as ?? '', role: sc.when.actor });
+
+      if (results) {
+        if ('undecided' in out) results.set(sc.id, { reason: `модель не определяет ${out.undecided}` });
+        else if ('error' in out) observe(sc, world, { error: out.error });
+        else {
+          const nt = notesOf(out.events, out.world, out.created);
+          if ('error' in nt) { results.set(sc.id, { reason: nt.error }); return; }
+          // then видит и вычисляемые поля. Не включаем в результат команды
+          // справочники и остальные исходные данные, которые она не меняла.
+          const states: World = {};
+          for (const [t, records] of Object.entries(out.world)) for (const [id, state] of Object.entries(records)) {
+            if ((t === type && id === targetId) || !same(state, world[t]?.[id]))
+              (states[t] ??= {})[id] = withDerived(ir.aggregates[t], state);
+          }
+          const created = out.created.map(({ type, state }) => ({ type, state: withDerived(ir.aggregates[type], state) }));
+          observe(sc, world, { states, created, events: out.events, notified: nt.notes, withdrawn: nt.withdrawn });
+        }
+        return;
+      }
 
       if ('undecided' in out) fail(sc.id, `модель не определяет ${out.undecided}`);
       else if ('error' in sc.then) {
@@ -1019,6 +1075,7 @@ function check(report: Report, paths: string[], targets: CompiledModel['targets'
 
   current = undefined;
   summary.passed = passed.size;
+  if (!targets) return;
 
   // ---------- 4. матрица и покрытие ----------
   const gap = (kind: string, message: string, info: { command?: string; state?: string; branch?: number; location?: SourcePoint }) => {

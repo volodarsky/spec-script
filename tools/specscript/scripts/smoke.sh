@@ -28,6 +28,9 @@ diff -r -x node_modules -x package.json -x package-lock.json -x go.mod "$EX" "$W
   || { echo "✖ собранный пакет генерирует не то же, что рабочая копия"; exit 1; }
 
 # Новые команды именно из установленного пакета. Форматируем только временную копию.
+git init -q
+git add -f out/model.ir.json migrations
+git -c user.name=Smoke -c user.email=smoke@invalid commit -qm 'Снимок до форматирования'
 npx specscript lint --json > "$W/lint.json"
 npx specscript fmt --write --json > "$W/fmt.json"
 npx specscript fmt --check --json > "$W/clean.json"
@@ -44,6 +47,30 @@ node -e '
     }
   }
 ' "$W/lint.json" "$W/fmt.json" "$W/clean.json" "$W/check.json"
+
+# Сравнение читает снимок Git и текущий TypeSpec, даже если на диске старый IR.
+npx specscript diff --base HEAD --json > "$W/formatted.json"
+npx specscript explain Invoice.Pay --json > "$W/pay.json"
+npx specscript impact Invoice.paid --json > "$W/paid.json"
+node -e '
+  const fs = require("node:fs"), path = "tsp/invoice.tsp";
+  fs.writeFileSync(path, fs.readFileSync(path, "utf8").replace("self.paid + input.amount <= self.total", "self.paid + input.amount < self.total"));
+'
+npx specscript diff --base HEAD --json > "$W/changed.json"
+node -e '
+  const assert = require("node:assert/strict");
+  const result = name => require(process.argv[1] + "/" + name + ".json").result;
+  assert.deepEqual(result("formatted").changes, []);
+  assert.deepEqual(result("formatted").observations.changed, []);
+  assert.deepEqual(result("pay").common.emits, ["PaymentReceived"]);
+  const reads = result("paid").affected.filter(e => e.kind === "command" && e.via.includes("reads"));
+  assert.deepEqual(reads.map(e => [e.target, e.scenarios.length]), [["Invoice.Pay", 9], ["Invoice.PayByInsurance", 6]]);
+  const { changes, migrations, observations } = result("changed");
+  assert.deepEqual(changes.map(c => c.command), ["Invoice.Pay"]);
+  assert.deepEqual(migrations, []);
+  assert.deepEqual(observations.skipped, []);
+  assert.deepEqual(observations.changed.map(c => [c.scenario, c.after.error]), [["inv/pay-rest", "Overpayment"], ["inv/pay-full", "Overpayment"]]);
+' "$W"
 
 # новый проект из собранного пакета ссылается на эту же версию
 SPECSCRIPT_NO_INSTALL=1 npx specscript init "$W/new" demo specdev/demo >/dev/null
