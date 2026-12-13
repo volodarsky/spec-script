@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+// spec — инструменты SpecScript для проекта. Запускается из корня проекта (там profile.yaml).
+//   specscript ir        модель -> IR (out/model.ir.json)
+//   specscript check [--strict] [--json]  IR + проверка сценариев, матрица состояние × команда
+//   specscript diff --base <rev> [--json]  изменения модели и результатов сценариев
+//   specscript explain Агрегат.Команда [--json]  проверки и эффекты по веткам
+//   specscript impact Агрегат.поле [--json]  зависимости и связанные сценарии
+//   specscript lint [--json]   подписи и повторяющиеся условия
+//   specscript fmt [--check|--write] [--json] [файлы...]   форматирование TypeSpec и сценариев
+//   specscript render    читаемый вид: out/README.md (содержание), model.md, scenarios.md, schema.md, api.md
+//   specscript gen       генерация Go (domain, tests, pg, api, kafka)
+//   specscript evolve    разница схемы и API с последней миграцией; specscript evolve --write <имя>
+//   specscript seed <файл.yaml|.csv> [--write <имя>]   начальные строки справочников миграцией
+//   specscript vendor-runtime [--off]   рантайм Go — копией в проект (сборка без node_modules)
+//   specscript migrate <переход> [--write]   разовые переходы проекта (не каждодневные команды): без --write — отчёт
+//       ids — на числовые ключи: переписать id в сценариях и образцах
+//   specscript verify [--strict|--ci]  модель, сценарии, генерация, go test, Postgres, Kafka, детерминизм
+//   specscript init <каталог> <имя> <go-модуль>   новый проект
+//   specscript version   версия инструментов
+
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..');
+import { RENDER, GEN } from '../src/steps.js';
+const src = (f        ) => join(TOOLS, 'src', f);
+
+function run(cmd        , args          , quiet = false)       {
+  const r = spawnSync(cmd, args, { stdio: quiet ? ['inherit', 'ignore', 'inherit'] : 'inherit', env: { ...process.env, SPEC_TOOLS: TOOLS } });
+  if (r.status !== 0) process.exit(r.status ?? 1);
+}
+const node = (f        , args           = [], quiet = false) => run(process.execPath, [src(f), ...args], quiet);
+const step = (f        , quiet = false) => node(f, f === 'vendor-runtime.js' ? ['--refresh'] : [], quiet);   // копия рантайма — только обновить, если есть
+const gen = (quiet = false) => GEN.forEach(f => step(f, quiet));
+
+const [cmd, ...args] = process.argv.slice(2);
+switch (cmd) {
+  case 'ir': node('tsp-to-ir.js', args); break;
+  case 'check': node('check.js', args); break;
+  case 'diff': case 'explain': case 'impact': node('review.js', [cmd, ...args]); break;
+  case 'lint': node('lint.js', args); break;
+  case 'fmt': node('fmt.js', args); break;
+  case 'render': node('tsp-to-ir.js', [], true); RENDER.forEach(f => node(f)); break;
+  case 'steps': gen(); break;   // все шаги генерации (verify; модель уже собрана)
+  case 'gen': node('tsp-to-ir.js'); gen(); break;
+  // --write добавляет миграцию в папку миграций: при storage.migrations.embed встроенный список (go/pg/zz_migrations.go) — заново
+  case 'evolve': node('tsp-to-ir.js', [], true); gen(true); node('evolve.js', args); if (args[0] === '--write' || args[0] === '--impl') node('emit-pg.js', [], true); break;
+  // начальные строки справочников — миграцией (INSERT … ON CONFLICT DO NOTHING); при embed — встроенный список заново
+  case 'seed': node('tsp-to-ir.js', [], true); gen(true); node('seed.js', args); if (args.includes('--write')) node('emit-pg.js', [], true); break;
+  // разовые переходы проекта: отдельно от команд языка
+  case 'migrate': {
+    const MIGRATIONS                         = { ids: 'migrate-ids.js' };
+    if (!MIGRATIONS[args[0]]) { console.log(`specscript migrate <${Object.keys(MIGRATIONS).join('|')}> [--write] — разовые переходы проекта, см. README: «Переходы проекта»`); process.exit(args[0] ? 1 : 0); }
+    node('tsp-to-ir.js', [], true); node(MIGRATIONS[args[0]], args.slice(1));
+    break;
+  }
+  // рантайм Go — копией в проект: сборка без node_modules (--off — обратно)
+  case 'vendor-runtime': node('vendor-runtime.js', args); break;
+  case 'verify': run('bash', [join(TOOLS, 'scripts', 'verify.sh'), ...args]); break;
+  case 'init': node('init.js', args); break;
+  case 'version': case '--version': {
+    const p = JSON.parse(readFileSync(join(TOOLS, 'package.json'), 'utf8'));
+    console.log(`${p.version}${p.specscript?.release ? '' : ' (рабочая копия)'}`);
+    break;
+  }
+  default:
+    console.log('specscript <ir|check|diff|explain|impact|lint|fmt|render|gen|evolve|seed|vendor-runtime|verify|init|version> — каждый день; specscript migrate — разовые переходы — см. tools/specscript/README.md');
+    process.exit(cmd ? 1 : 0);
+}
