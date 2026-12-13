@@ -1,0 +1,263 @@
+// Условия команды сводятся к конечному перебору. Сравнение линейной формы
+// целых полей с константой делит её значения на интервалы: достаточно самой
+// точки и по одному представителю соседних интервалов. Сравнение перечисления
+// или строки с литералом — каждый литерал и «прочее». Разные формы считаются
+// независимыми, а условие вне подмножества — неизвестным (любое значение).
+// Так перебираемых входов не меньше, чем настоящих: невозможность ветки,
+// доказанная перебором, верна и для модели. Пример входа берётся только
+// проверенный вычислением исходного CEL на конкретных значениях полей.
+import { parse,              } from '@marcbachmann/cel-js';
+import { cel, intRange,                                                     } from './lib.js';
+
+const LIMIT = 4096;
+const INT64 = [-(1n << 63n), (1n << 63n) - 1n]         ;
+                                       
+                                                
+                                                                               
+                                       
+           
+                                                                                         
+                                                                  
+                                                                      
+                                                
+           
+                              
+                         
+                                  
+                            
+                                              
+                                                    
+
+const FLIP                 = { '<': '>', '<=': '>=', '==': '==', '!=': '!=', '>=': '<=', '>': '<' };
+function gcd(a        , b        )         { return b ? gcd(b, a % b) : a; }
+function compare(x        , op    , c        ) {
+  switch (op) {
+    case '<': return x < c;
+    case '<=': return x <= c;
+    case '==': return x === c;
+    case '!=': return x !== c;
+    case '>=': return x >= c;
+    case '>': return x > c;
+  }
+}
+
+export function analyzeConditions(agg           , cmd         ) {
+  const axes         = [];
+  const index = new Map                ();
+  const unsupported = new Set        ();
+  function axis(make            , name        ) {
+    let i = index.get(name);
+    if (i === undefined) { i = axes.push(make()) - 1; index.set(name, i); }
+    return i;
+  }
+  function reference(n         )                  {
+    if (n.op !== '.' || n.args[0].op !== 'id') return;
+    const base = n.args[0].args, key = n.args[1];
+    if (base !== 'input' && (base !== 'self' || cmd.factory)) return;
+    const field = (base === 'input' ? cmd.params : agg.fields)[key];
+    if (field) return { base, key, field, name: `${base}.${key}` };
+  }
+  function linear(n         )                                                      {
+    if (n.op === 'value') return typeof n.args === 'bigint' ? { terms: new Map(), c: n.args } : undefined;
+    if (n.op === '-_') {
+      const x = linear(n.args);
+      return x && scale(x, -1n);
+    }
+    if (n.op === '+' || n.op === '-') {
+      const a = linear(n.args[0]), b = linear(n.args[1]);
+      if (!a || !b) return;
+      const s = n.op === '+' ? 1n : -1n, terms = new Map(a.terms);
+      for (const [k, t] of b.terms) {
+        const coef = (terms.get(k)?.coef ?? 0n) + s * t.coef;
+        if (coef) terms.set(k, { ref: t.ref, coef }); else terms.delete(k);
+      }
+      return { terms, c: a.c + s * b.c };
+    }
+    if (n.op === '*') {
+      const a = linear(n.args[0]), b = linear(n.args[1]);
+      if (a && b && !a.terms.size) return scale(b, a.c);
+      if (a && b && !b.terms.size) return scale(a, b.c);
+      return;
+    }
+    const ref = reference(n);
+    if (ref && ref.field.type === 'int' && !ref.field.optional) return { terms: new Map([[ref.name, { ref, coef: 1n }]]), c: 0n };
+  }
+  function scale(x                                         , k        ) {
+    if (!k) return { terms: new Map              (), c: 0n };
+    return { terms: new Map([...x.terms].map(([name, t]) => [name, { ref: t.ref, coef: t.coef * k }])), c: x.c * k };
+  }
+  // a op b → форма op константа; у формы первый по имени коэффициент положителен.
+  function inequality(op    , a         , b         )                   {
+    const l = linear(a), r = linear(b);
+    if (!l || !r) return;
+    const diff = scale(r, -1n);
+    for (const [k, t] of l.terms) {
+      const coef = (diff.terms.get(k)?.coef ?? 0n) + t.coef;
+      if (coef) diff.terms.set(k, { ref: t.ref, coef }); else diff.terms.delete(k);
+    }
+    let c = -(l.c + diff.c);
+    if (!diff.terms.size) return { k: 'const', v: compare(0n, op, c) };
+    let terms = [...diff.terms.values()].sort((x, y) => (x.ref.name < y.ref.name ? -1 : x.ref.name > y.ref.name ? 1 : 0));
+    if (terms[0].coef < 0n) { terms = terms.map(t => ({ ref: t.ref, coef: -t.coef })); op = FLIP[op]; c = -c; }
+    // g·f op c при целом f: делим на общий множитель, округляя границу.
+    const g = terms.reduce((x, t) => gcd(x, t.coef < 0n ? -t.coef : t.coef), 0n);
+    if (g > 1n) {
+      terms = terms.map(t => ({ ref: t.ref, coef: t.coef / g }));
+      const floor = c >= 0n ? c / g : -((-c + g - 1n) / g), exact = floor * g === c;
+      if (!exact && (op === '==' || op === '!=')) return { k: 'const', v: op === '!=' };
+      // f < c/g ⇔ f <= ⌊c/g⌋, f >= c/g ⇔ f > ⌊c/g⌋: без новой точки перебора.
+      if (!exact) op = op === '<' ? '<=' : op === '>=' ? '>' : op;
+      c = floor;
+    }
+    const name = terms.map((t, j) => {
+      const sign = t.coef < 0n ? ' - ' : j ? ' + ' : '';
+      const abs = t.coef < 0n ? -t.coef : t.coef;
+      return `${sign}${abs === 1n ? '' : `${abs} * `}${t.ref.name}`;
+    }).join('');
+    const i = axis(() => ({ kind: 'form', name, terms, values: new Set([0n]) }), name);
+    const single = terms.length === 1 && terms[0].coef === 1n;
+    const [min, max] = single ? intRange(terms[0].ref.field.bits)?.map(BigInt) ?? INT64 : INT64;
+    for (const x of [c, c - 1n, c + 1n]) if (x >= min && x <= max) axes[i].values.add(x);
+    return { k: 'cmp', i, op, c };
+  }
+  function choice(op    , a         , b         )                   {
+    if (op !== '==' && op !== '!=') return;
+    const [ref, lit] = reference(a) ? [reference(a), b] : [reference(b), a];
+    if (!ref || ref.field.optional || lit.op !== 'value' || typeof lit.args !== 'string') return;
+    if (ref.field.type !== 'string' && !(ref.field.type === 'enum' && ref.field.values)) return;
+    const i = axis(() => ({ kind: 'choice', name: ref.name, ref, values: new Set() }), ref.name);
+    if (!ref.field.values || ref.field.values.includes(lit.args)) axes[i].values.add(lit.args);
+    return { k: 'eq', i, v: lit.args, neg: op === '!=' };
+  }
+  function build(n         , text        )       {
+    const known = supported(n, text);
+    if (known) return known;
+    const source = text.slice(n.start, n.end);
+    return { k: 'axis', i: axis(() => ({ kind: 'opaque', name: source, values: new Set([false, true]) }), `?${source}`) };
+  }
+  function supported(n         , text        )                   {
+    if (n.op === 'value') return typeof n.args === 'boolean' ? { k: 'const', v: n.args } : undefined;
+    if (n.op === '!_') return { k: 'not', a: build(n.args, text) };
+    if (n.op === '&&' || n.op === '||') return { k: n.op === '&&' ? 'and' : 'or', a: n.args.map((x         ) => build(x, text)) };
+    if (n.op === '.') return flag(n, false);
+    if (n.op === 'call' && n.args[0] === 'has' && n.args[1].length === 1) return flag(n.args[1][0], true);
+    if (!['<', '<=', '==', '!=', '>=', '>'].includes(n.op) || !Array.isArray(n.args)) return;
+    const op = n.op      , [a, b] = n.args             ;
+    if (op === '==' || op === '!=') {
+      for (const [lit, other] of [[a, b], [b, a]])
+        if (lit.op === 'value' && typeof lit.args === 'boolean') {
+          const inner = supported(other, text);
+          if (!inner) return;
+          return (op === '==') === lit.args ? inner : { k: 'not', a: inner };
+        }
+    }
+    return inequality(op, a, b) ?? choice(op, a, b);
+  }
+  function flag(n         , presence         )                   {
+    const ref = reference(n);
+    if (!ref || (presence ? !ref.field.optional : ref.field.optional || ref.field.type !== 'boolean')) return;
+    const name = presence ? `has(${ref.name})` : ref.name;
+    return { k: 'axis', i: axis(() => ({ kind: presence ? 'presence' : 'flag', name, ref, values: new Set([false, true]) }), name) };
+  }
+
+  const guards = (cmd.guards ?? []).map(g => g.expr);
+  const conditions = cmd.branches.map(b => b.when ?? 'true');
+  const trees = new Map              ();
+  for (const expr of [...guards, ...conditions]) if (!trees.has(expr)) {
+    const before = axes.filter(x => x.kind === 'opaque').length;
+    trees.set(expr, build(parse(expr).ast, expr));
+    if (axes.filter(x => x.kind === 'opaque').length > before) unsupported.add(expr);
+  }
+  // «Прочее» у перечисления и строки — значение, не равное ни одному литералу.
+  for (const x of axes) if (x.kind === 'choice') {
+    const values = x.ref.field.values;
+    const other = values ? values.find(v => !x.values.has(v))
+      : Array.from({ length: x.values.size + 1 }, (_, j) => '~'.repeat(j)).find(v => !x.values.has(v));
+    if (other !== undefined) x.values.add(other);
+  }
+  const count = axes.reduce((p, x) => p * x.values.size, 1);
+  if (count > LIMIT) return { reason: `больше ${LIMIT} комбинаций`, unsupported: [...unsupported] }         ;
+
+  const env          = [];
+  function holds(c      )          {
+    switch (c.k) {
+      case 'const': return c.v;
+      case 'not': return !holds(c.a);
+      case 'and': return c.a.every(holds);
+      case 'or': return c.a.some(holds);
+      case 'axis': return env[c.i] === true;
+      case 'cmp': return compare(env[c.i]          , c.op, c.c);
+      case 'eq': return (env[c.i] === c.v) !== c.neg;
+    }
+  }
+  // Конкретные значения полей для текущей комбинации: формы решаются по
+  // очереди, свободные поля — нулём. Не удалось — примера нет.
+  function concrete()                                                                        {
+    const ctx                                 = { self: {}, input: {} }, witness          = {};
+    const ints = new Map                ();
+    for (const [i, x] of axes.entries()) {
+      const v = env[i];
+      if (x.kind === 'form') {
+        const open = x.terms.filter(t => !ints.has(t.ref.name));
+        const pick = open.find(t => t.coef === 1n || t.coef === -1n);
+        for (const t of open) if (t !== pick) ints.set(t.ref.name, 0n);
+        const rest = x.terms.reduce((s, t) => (t === pick ? s : s + t.coef * ints.get(t.ref.name) ), 0n);
+        if (pick) {
+          const value = ((v          ) - rest) * pick.coef;
+          const [min, max] = intRange(pick.ref.field.bits)?.map(BigInt) ?? INT64;
+          if (value < min || value > max) return;
+          ints.set(pick.ref.name, value);
+        } else if (rest !== v) return;
+        for (const t of x.terms) {
+          ctx[t.ref.base][t.ref.key] = ints.get(t.ref.name) ;
+          witness[t.ref.name] = String(ints.get(t.ref.name));
+        }
+      } else if (x.kind === 'presence') {
+        // Для has важен только факт наличия; само поле не читается.
+        if (v) ctx[x.ref .base][x.ref .key] = true;
+        witness[x.name] = v           ;
+      } else if (x.kind !== 'opaque') {
+        ctx[x.ref .base][x.ref .key] = v;
+        witness[x.name] = v                    ;
+      }
+    }
+    return { ctx, witness };
+  }
+  function evaluated(ctx      , expr        ) {
+    try { return cel(expr, ctx); } catch { return undefined; }
+  }
+  // Пример подтверждён, если исходные выражения дают то же, что перебор.
+  function verified(expect                         )                      {
+    const found = concrete();
+    if (!found) return;
+    if (!guards.every(g => evaluated(found.ctx, g) === true)) return;
+    for (const [j, x] of expect.entries()) if (x !== undefined && evaluated(found.ctx, conditions[j]) !== x) return;
+    return found.witness;
+  }
+
+  const choices = conditions.map(() => ({
+    selected: false, matched: false, blockers: new Set        (), example: undefined                       ,
+  }));
+  let allowed = false, missing                     ;
+  function visit(i        ) {
+    if (i < axes.length) {
+      for (const x of axes[i].values) { env[i] = x; visit(i + 1); }
+      return;
+    }
+    if (!guards.every(g => holds(trees.get(g) ))) return;
+    allowed = true;
+    const truth = conditions.map(c => holds(trees.get(c) ));
+    const first = truth.indexOf(true);
+    for (const [j, matched] of truth.entries()) {
+      if (!matched) continue;
+      const choice = choices[j];
+      choice.matched = true;
+      if (j === first) { choice.selected = true; continue; }
+      choice.blockers.add(first);
+      choice.example ??= verified(truth.map((t, k) => (k <= first || k === j ? t : undefined)));
+    }
+    if (first === -1) missing ??= verified(truth);
+  }
+  visit(0);
+  return { allowed, guards, choices, missing, count, unsupported: [...unsupported] };
+}
