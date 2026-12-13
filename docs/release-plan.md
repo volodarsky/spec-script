@@ -188,8 +188,8 @@
 ### Выпуск 1.0.1
 
 - [x] Раздел `## 1.0.1` в журнале изменений: скиллы, каталог кодов, ⚠ изменённые коды ошибочного ввода с заменами, проверки выпуска.
-- [ ] `npm test`, `verify --strict` и `verify --ci` обоих проектов, `smoke.sh`, расширенный `compat.sh`, `release.sh 1.0.1`.
-- [ ] После публикации: копия ветклиники обновлена с `npm-v1.0.0`, `diff --base HEAD` — 204 сценария без изменений, `verify --ci`, версия и коммит в lock-файле.
+- [x] Релизный прогон на чистой `main` (`73176b0`): тесты инструментов с Postgres и Keycloak, `verify --ci` обоих проектов, `parity --postgres --cases 12 --seed 27` (306 и 238 шагов без расхождений), `smoke.sh`, `compat.sh` с баз 0.29.0 и 1.0.0. Опубликованы [v1.0.1](https://github.com/volodarsky/spec-script/tree/v1.0.1) (`5345dc4`) и [npm-v1.0.1](https://github.com/volodarsky/spec-script/tree/npm-v1.0.1) (`5caea08`).
+- [x] После установки с GitHub копия ветклиники из `v1.0.0` показывает `1.0.1`, lock-файл указывает на `5caea08`. `diff --base HEAD`: 204 сценария без изменений и пропусков. `explain` неизвестной команды даёт `explain.target`. `verify --strict` прошёл, изменились только `package.json` и `package-lock.json`. Новый проект из `init` закреплён на `npm-v1.0.1`, в `AGENTS.md` — команды ревью.
 
 ## Очерёдность и критерии
 
