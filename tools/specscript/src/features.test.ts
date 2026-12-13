@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { Ajv } from 'ajv';
 
 const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BIN = join(TOOLS, 'bin', 'specscript.ts');
@@ -32,7 +33,7 @@ function project(model: string, scenarios: string): string {
 }
 const sh = (dir: string, cmd: string, args: string[]) => {
   const r = spawnSync(cmd, args, { cwd: dir, encoding: 'utf8' });
-  return { ok: r.status === 0, out: `${r.stdout}${r.stderr}` };
+  return { ok: r.status === 0, status: r.status, out: `${r.stdout}${r.stderr}` };
 };
 const specscript = (dir: string, ...args: string[]) => sh(dir, process.execPath, [BIN, ...args]);
 // весь сгенерированный Go одной строкой (для проверок текста)
@@ -118,14 +119,35 @@ const CLI_SCEN = SCEN(` - id: note/edit
    when: {Edit: {}, by: Clerk}
    then: {Note: {amount: 60.00}}
 `);
+const validateReport = new Ajv().compile(JSON.parse(readFileSync(join(TOOLS, 'docs/cli-report-v1.schema.json'), 'utf8')));
 function jsonCLI(dir: string, ...args: string[]) {
   const result = specscript(dir, ...args, '--json');
   const doc = JSON.parse(result.out);
-  assert.equal(doc.version, 1);
+  assert.equal(validateReport(doc), true, JSON.stringify(validateReport.errors));
   assert.equal(doc.command, args[0]);
-  assert.equal(doc.ok, result.ok, result.out);
+  assert.equal(doc.strict, args.includes('--strict'));
+  for (const severity of ['error', 'warning'])
+    assert.equal(doc.summary[severity + 's'], doc.diagnostics.filter((d: any) => d.severity === severity).length);
+  assert.equal(result.status, doc.ok ? 0 : 1, result.out);
   return doc;
 }
+
+test('ir --json: в stdout только отчёт; ошибка модели не подменяет снимок', () => {
+  const dir = project(CLI_MODEL, 'scenarios: [');
+  const file = join(dir, 'out/model.ir.json');
+  const doc = jsonCLI(dir, 'ir');
+  assert.ok(doc.ok, JSON.stringify(doc));
+  const before = readFileSync(file, 'utf8');
+  assert.equal(JSON.parse(before).irVersion, 1);
+  assert.ok(jsonCLI(dir, 'ir', 'tsp/main.tsp', 'copy.json').ok);
+  assert.equal(readFileSync(join(dir, 'copy.json'), 'utf8'), before);
+  assert.equal(jsonCLI(dir, 'ir', '--unknown').diagnostics[0].code, 'cli.option');
+  writeFileSync(join(dir, 'tsp/main.tsp'), 'model Broken { value: Unknown; }');
+  const failed = jsonCLI(dir, 'ir');
+  assert.equal(failed.ok, false);
+  assert.equal(failed.diagnostics[0].location.file, 'tsp/main.tsp');
+  assert.equal(readFileSync(file, 'utf8'), before);
+});
 
 test('analyze: затенение отличается от отсутствия сценария, несовместимые проверки и тупик видны без YAML', () => {
   const dir = project(COMMON.replace('enum S { Active }', 'enum S { Open, Review, Large, Done, Lost }') + `

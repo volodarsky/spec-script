@@ -64,6 +64,9 @@ rm -f "$log"
 [ -z "$(git status --porcelain -- examples tools/lab)" ] || { echo "✖ verify изменил сгенерированное в examples/ или tools/lab — закоммитьте это до релиза"; exit 1; }
 echo "== Сборка и проверка пакета"
 (cd "$T" && node scripts/build.mjs && scripts/smoke.sh | tail -2)
+if [[ "$V" == 1.* ]]; then
+  bash "$T/scripts/compat.sh"
+fi
 
 git add "$T/package.json" "$T/package-lock.json" "$T/.claude-plugin/plugin.json"
 git diff --cached --quiet || git commit -q -m "Релиз v$V${RELEASE_NOTE:+

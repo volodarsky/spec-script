@@ -74,7 +74,7 @@ Go-код — в каталоге `go/`; другой — `project.goDir: vet-se
 ## Команды (из корня проекта, `npx specscript …` или `npm run …`)
 
 ```bash
-specscript ir                    # модель -> out/model.ir.json (ошибки модели — здесь)
+specscript ir [--json]           # модель -> out/model.ir.json; в stdout — отчёт
 specscript check [--strict] [--json] [файлы...]  # + проверка сценариев, матрица состояние × команда
 specscript diff --base <rev> [--json]          # сравнение со снимком модели из Git
 specscript explain Агрегат.Команда [--json]    # проверки, эффекты веток и сценарии
@@ -102,6 +102,8 @@ specscript verify [--strict|--ci] # всё: сценарии напрямую, �
 ```
 
 ### Диагностики для редактора и CI
+
+[Контракт 1.x](docs/compatibility.md) описывает команды с `--json`, поля результатов, совместимость и порядок обновления. У `ir --json` сам снимок остаётся в `out/model.ir.json`.
 
 `npx specscript check --json --strict` пишет в stdout один документ, в том числе при ошибке компиляции. При запуске через npm используйте `npm run --silent check -- --json --strict`, чтобы npm не печатал заголовок. Код выхода 0 означает `ok: true`, 1 — ошибку. Пример без ошибок:
 
@@ -257,6 +259,8 @@ Postgres и Kafka для тестов: `scripts/pg.sh`, `scripts/kafka.sh` (пе
 Тесты самих инструментов: `npm test` (здесь; сессии и Relay — с `SPEC_PG_URL`, вход на Keycloak — с `SPEC_KEYCLOAK_URL`: `scripts/keycloak.sh`).
 
 ## План команды в `out/model.ir.json`
+
+Это описание для разработчиков компилятора. В 1.x гарантируется чтение прежних снимков инструментами. Для интеграций используйте [отчёты CLI](docs/compatibility.md#машинный-вывод-cli).
 
 `irVersion: 1` — номер внутреннего формата, независимый от версии пакета. В `aggregates.<имя>.commands.<команда>.branches`
 первая подходящая ветка определяет результат. Простая команда — одна ветка без `when`. Отсутствие `to` в ветке обычной команды означает сохранение статуса.

@@ -40,6 +40,7 @@ for (const f of ['verify.sh', 'pg.sh', 'kafka.sh']) {
   chmodSync(join(DIST, 'scripts', f), 0o755);
 }
 cpSync(join(ROOT, 'README.md'), join(DIST, 'README.md'));
+cpSync(join(ROOT, 'CHANGELOG.md'), join(DIST, 'CHANGELOG.md'));
 cpSync(join(ROOT, 'docs'), join(DIST, 'docs'), { recursive: true });   // docs/storage.md — хранение в Postgres
 
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));

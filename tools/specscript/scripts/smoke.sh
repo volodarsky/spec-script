@@ -65,6 +65,7 @@ node -e '
 git init -q
 git add -f out/model.ir.json migrations
 git -c user.name=Smoke -c user.email=smoke@invalid commit -qm 'Снимок до форматирования'
+npx specscript ir --json > "$W/ir.json"
 npx specscript lint --json > "$W/lint.json"
 npx specscript analyze --json > "$W/analyze.json"
 npx specscript fmt --write --json > "$W/fmt.json"
@@ -111,6 +112,20 @@ node -e '
   assert.deepEqual(observations.skipped, []);
   assert.deepEqual(observations.changed.map(c => [c.scenario, c.after.error]), [["inv/pay-rest", "Overpayment"], ["inv/pay-full", "Overpayment"]]);
 ' "$W"
+
+# Схема берётся из установленного пакета, валидатор — из devDependencies инструментов.
+node -e '
+  const { Ajv } = require("node:module").createRequire(process.argv[1])("ajv");
+  const validate = new Ajv().compile(require("./node_modules/@specdev/specscript/docs/cli-report-v1.schema.json"));
+  const commands = new Set();
+  for (const name of ["ir", "check", "lint", "analyze", "clean", "pay", "paid", "changed", "contexts", "denied", "parity"]) {
+    const doc = require(`${process.argv[2]}/${name}.json`);
+    if (!validate(doc)) throw new Error(`${name}: ${JSON.stringify(validate.errors)}`);
+    commands.add(doc.command);
+  }
+  require("node:assert/strict").deepEqual(commands,
+    new Set(["ir", "check", "lint", "analyze", "fmt", "explain", "impact", "diff", "contexts", "parity"]));
+' "$T/package.json" "$W"
 
 # новый проект из собранного пакета ссылается на эту же версию
 SPECSCRIPT_NO_INSTALL=1 npx specscript init "$W/new" demo specdev/demo >/dev/null

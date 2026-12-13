@@ -22,6 +22,16 @@ test('запись значения: целое — как есть, с запя
   assert.deepEqual(scaledValue(2, 'abc'), { value: 'abc' });   // не число — сравнение покажет расхождение
 });
 
+test('граница @scale(2): обе крайние суммы точны, лишняя копейка отклоняется', () => {
+  for (const sign of ['', '-']) {
+    const yaml = parseScenarioYaml(`limit: ${sign}90071992547409.91\noutside: ${sign}90071992547409.92\n`);
+    const amount = sign ? Number.MIN_SAFE_INTEGER : Number.MAX_SAFE_INTEGER;
+    assert.deepEqual(scaledValue(2, yaml.limit), { value: amount });
+    assert.deepEqual(scaledValue(2, formatScaled(2, amount)), { value: amount });
+    assert.ok('error' in scaledValue(2, yaml.outside));
+  }
+});
+
 test('вид для людей: запятая, n знаков, разряды узким пробелом от пяти цифр', () => {
   assert.equal(formatScaled(2, 6000), '60,00');
   assert.equal(formatScaled(2, -9223372036854775808n), '-92 233 720 368 547 758,08');

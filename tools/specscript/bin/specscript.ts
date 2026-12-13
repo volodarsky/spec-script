@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // spec — инструменты SpecScript для проекта. Запускается из корня проекта (там profile.yaml).
-//   specscript ir        модель -> IR (out/model.ir.json)
+//   specscript ir [--json]        модель -> IR (out/model.ir.json)
 //   specscript check [--strict] [--json]  IR + проверка сценариев, матрица состояние × команда
 //   specscript diff --base <rev> [--json]  изменения модели и результатов сценариев
 //   specscript explain Агрегат.Команда [--json]  проверки и эффекты по веткам
