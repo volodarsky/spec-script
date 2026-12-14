@@ -111,12 +111,13 @@ node -e '
   assert.deepEqual(result("formatted").observations.changed, []);
   assert.deepEqual(result("pay").common.emits, ["PaymentReceived"]);
   const reads = result("paid").affected.filter(e => e.kind === "command" && e.via.includes("reads"));
-  assert.deepEqual(reads.map(e => [e.target, e.scenarios.length]), [["Invoice.Pay", 11], ["Invoice.PayByInsurance", 6]]);
+  // Pay читает paid и напрямую, и через вычисляемое remaining (принятая сумма — @let)
+  assert.deepEqual(reads.map(e => [e.target, e.path.length, e.scenarios.length]), [["Invoice.Pay", 2, 14], ["Invoice.PayByInsurance", 2, 6], ["Invoice.Pay", 3, 14]]);
   const { changes, migrations, observations } = result("changed");
   assert.deepEqual(changes.map(c => c.command ?? c.path), ["Invoice.Pay", "aggregates.Invoice.rules.withinChange.expr"]);
   assert.deepEqual(migrations, []);
   assert.deepEqual(observations.skipped, []);
-  assert.deepEqual(observations.changed.map(c => [c.scenario, c.after.error]), [["inv/pay-rest", "Overpayment"], ["inv/pay-change", "Overpayment"], ["inv/pay-full", "Overpayment"]]);
+  assert.deepEqual(observations.changed.map(c => [c.scenario, c.after.error]), [["inv/pay-rest", "Overpayment"], ["inv/pay-change", "Overpayment"], ["inv/pay-change-card", "Overpayment"], ["inv/pay-full", "Overpayment"]]);
   // Строгое правило: ветка полной оплаты (coversRest) невозможна — analyze видит это без сценариев.
   const narrowed = require(process.argv[1] + "/narrowed.json").diagnostics.filter(d => d.command === "Invoice.Pay");
   assert.deepEqual(narrowed.map(d => [d.code, d.branch]), [["analysis.branch", 0]]);
