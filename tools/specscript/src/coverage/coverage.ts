@@ -2,7 +2,7 @@
 // представления и чтение, уведомления, эффекты агента. Пробел — coverage.*.
 import { decide, branchesOf, createsOf, agentParams, type Dict, type IR, type Scenario } from '../lib.ts';
 import { hasNotify } from '../cel-go.ts';
-import { commandDependencies } from '../dependencies.ts';
+import { commandDependencies, dependencies } from '../dependencies.ts';
 import { position, type CompiledModel } from '../compile-model.ts';
 import type { Report } from '../diagnostics.ts';
 import type { SourcePoint } from '../command-ir.ts';
@@ -52,10 +52,20 @@ export function coverage(report: Report, ir: IR, targets: CompiledModel['targets
     // команда, поведение которой не зависит от статуса (из всех незавершённых, статус не меняет и не читает):
     // одного сценария достаточно для всех её ячеек
     const live = states.filter(s => !agg.terminal.includes(s));
+    // статус читается и через вычисляемые поля (@derived, в том числе цепочкой): self.editable ← self.status
+    const readsStatus = (paths: Set<string>, seen = new Set<string>()): boolean => [...paths].some(p => {
+      const [root, field] = p.split('.');
+      if (root !== 'self' || !field) return false;
+      if (field === agg.stateField) return true;
+      const expr = agg.derived?.[field];
+      if (expr === undefined || seen.has(field)) return false;
+      seen.add(field);
+      return readsStatus(dependencies(expr).paths, seen);
+    });
     const independent = (c: string) => {
       const cmd = agg.commands[c];
       return live.every(s => cmd.from.includes(s)) && !Object.keys(cmd.forbidden ?? {}).length
-        && branchesOf(cmd).every(b => !b.to) && !commandDependencies(cmd).paths.has(`self.${agg.stateField}`);
+        && branchesOf(cmd).every(b => !b.to) && !readsStatus(commandDependencies(cmd).paths);
     };
     for (const c of cmds) if (independent(c) && live.some(s => coveredCells.has(`${name}|${s}×${c}`)))
       live.forEach(s => coveredCells.add(`${name}|${s}×${c}`));

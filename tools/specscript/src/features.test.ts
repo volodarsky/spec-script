@@ -608,6 +608,113 @@ interface Notes {
   assert.ok(same.ok, JSON.stringify(same.diagnostics));
 });
 
+test('покрытие чтения: отказ существующей чужой записи закрывает пробел, отсутствующий id — нет', () => {
+  const model = (guard: string) => COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", ownerId: "u-1" })
+@readGuard("${guard}")
+model Note { id: string; @status status: S; ownerId: string; }
+@commands(Note)
+interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus Touch(): void; }`;
+  const own = ` - id: read/own
+   section: s
+   title: Своя
+   given: {Note: {id: n-1, status: Active, ownerId: u-1}}
+   read: {Note: n-1, by: Clerk, as: u-1}
+   then: {Note: {id: n-1}}
+ - id: touch
+   section: s
+   title: Команда
+   given: {Note: {id: n-1, status: Active}}
+   when: {Touch: {}, by: Clerk}
+   then: {Note: {status: Active}}
+ - id: read/missing
+   section: s
+   title: Нет записи
+   given: {Note: {id: n-1, status: Active, ownerId: u-1}}
+   read: {Note: n-2, by: Clerk, as: u-1}
+   then: {error: NotFound}
+`;
+  const other = ` - id: read/other
+   section: s
+   title: Чужая
+   given: {Note: {id: n-1, status: Active, ownerId: u-1}}
+   read: {Note: n-1, by: Clerk, as: u-2}
+   then: {error: NotFound}
+`;
+  const gaps = (dir: string) => jsonCLI(dir, 'check').diagnostics.filter((d: any) => d.code.startsWith('coverage.')).map((d: any) => d.message);
+  const missing = project(model('self.ownerId == actor.id'), SCEN(own));
+  assert.ok(gaps(missing).some((m: string) => /отказа по условию/.test(m)), 'владелец и отсутствующий id оставляют пробел');
+  const covered = project(model('self.ownerId == actor.id'), SCEN(own + other));
+  assert.deepEqual(gaps(covered).filter((m: string) => /чтение/.test(m)), []);
+  // условие ослаблено до true — сценарий чужой записи падает
+  const weak = project(model('true'), SCEN(own + other));
+  const broken = jsonCLI(weak, 'check');
+  assert.equal(broken.ok, false);
+  assert.ok(broken.diagnostics.some((d: any) => d.scenario === 'read/other' && d.code === 'scenario.check'));
+});
+
+test('покрытие: зависимость от статуса через @derived — успех в Open не закрывает Pending', () => {
+  const model = (guard: string) => COMMON.replace('enum S { Active }', 'enum S { Open, Pending, Done }') + `
+@aggregate @initial(S.Open) @terminal(S.Done)
+@derived("editable", "self.status == 'Open'", "можно править")
+@derived("allowed", "self.editable", "разрешено")
+@sample(#{ id: "n-1", text: "a" })
+model Note { id: string; @status status: S; text: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Open, S.Pending) @keepStatus @guard("${guard}", HasUsers)
+  Edit(): void;
+  @by(Actor.Clerk) @from(S.Open) @to(S.Pending) Hold(): void;
+  @by(Actor.Clerk) @from(S.Open, S.Pending) @to(S.Done) Close(): void;
+}`;
+  const scenarios = SCEN(` - id: edit/open
+   section: s
+   title: Правка в Open
+   given: {Note: {id: n-1, status: Open}}
+   when: {Edit: {}, by: Clerk}
+   then: {Note: {status: Open}}
+`);
+  const cells = (guard: string) => jsonCLI(project(model(guard), scenarios), 'check').diagnostics
+    .filter((d: any) => d.code === 'coverage.cell' && d.command === 'Note.Edit').map((d: any) => d.state);
+  assert.deepEqual(cells('self.editable'), ['Pending']);
+  assert.deepEqual(cells('self.allowed'), ['Pending']);   // цепочка @derived
+  assert.deepEqual(cells("self.text != ''"), []);   // действительно независимая команда
+});
+
+test('then: ожидание null у неизвестного поля — ошибка с путём; объявленное необязательное поле без значения проходит', () => {
+  const model = COMMON + `
+model Addr { city: string; zip?: string; }
+@aggregate @initial(S.Active) @terminal()
+@derived("label", "self.name + '!'", "подпись")
+@sample(#{ id: "n-1", name: "A", addr: #{ city: "M" }, meta: #{} })
+model Note { id: string; @status status: S; name: string; note?: string; addr: Addr; meta: Record<unknown>; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "c-1" })
+model Copy { id: string; @status status: S; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("name", "input.name")
+  @creates(Copy, S.Active, #{})
+  Rename(name: string): void;
+}`;
+  const scenario = (then: string, op = 'when: {Rename: {name: B}, by: Clerk}') => SCEN(` - id: t
+   section: s
+   title: t
+   given: {Note: {id: n-1, status: Active}}
+   ${op}
+   then: ${then}
+`);
+  const errors = (then: string, op?: string) => jsonCLI(project(model, scenario(then, op)), 'check').diagnostics
+    .filter((d: any) => d.severity === 'error').map((d: any) => d.message);
+  assert.deepEqual(errors('{Note: {name: B, note: null, label: "B!", meta: {any: null}}, created: {Copy: [{status: Active}]}}'), []);
+  assert.match(errors('{Note: {nmae: null}, created: {Copy: [{status: Active}]}}').join(), /у Note нет полей nmae/);
+  assert.match(errors('{Note: {addr: {city: M, zpi: null}}, created: {Copy: [{status: Active}]}}').join(), /у Note нет полей addr\.zpi/);
+  assert.match(errors('{Note: {name: B}, created: {Copy: [{stauts: null}]}}').join(), /then\.created: у Copy нет полей stauts/);
+  assert.match(errors('{Note: {nmae: null}}', 'read: {Note: n-1, by: Clerk}').join(), /у Note нет полей nmae/);
+  assert.deepEqual(errors('{Note: {note: null, addr: {city: M, zip: null}}}', 'read: {Note: n-1, by: Clerk}'), []);
+});
+
 test('таблица примеров: то же покрытие, Go-тесты и читаемый вид, что у отдельных сценариев', () => {
   const model = CLI_MODEL.replace('self.amount > 0', 'input.delta > 0').replace('Edit()', 'Edit(delta: int64)');
   const full = SCEN(`  - id: edit/ok

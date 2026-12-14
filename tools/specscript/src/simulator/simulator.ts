@@ -618,7 +618,8 @@ export function createSimulator(ir: IR) {
     return { ids: sorted.map(x => x.id), items, ...(more !== undefined ? { more } : {}) };
   }
   // ---------- чтение по id ----------
-  function read(world: World, { type, id, actor, as }: Read): { error: string } | { state: Dict } {
+  // denied — внутренняя причина NotFound для покрытия: отказ по условию, а не отсутствие записи
+  function read(world: World, { type, id, actor, as }: Read): { error: string; denied?: true } | { state: Dict } {
     const agg = ir.aggregates[type];
     const rule = agg.read;
     if (actor === 'System' || rule?.none || (rule?.actors && !rule.actors.includes(actor))) return { error: 'ActorNotAllowed' };
@@ -627,7 +628,7 @@ export function createSimulator(ir: IR) {
     for (const g of rule?.guards ?? []) {
       const rc = readCtx(type, self, world, g);
       if ('error' in rc) return rc;
-      if (!cel(g, { ...rc.ctx, actor: { id: as ?? '', role: actor } })) return { error: 'NotFound' };   // чужое неотличимо от несуществующего
+      if (!cel(g, { ...rc.ctx, actor: { id: as ?? '', role: actor } })) return { error: 'NotFound', denied: true };   // снаружи чужое неотличимо от несуществующего
     }
     return { state: withDerived(agg, self) };
   }

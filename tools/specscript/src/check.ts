@@ -6,7 +6,7 @@ import { readdirSync } from 'node:fs';
 import {
   loadIR, loadScenarios, withDerived, instantiate, branchesOf, createsOf, intRange, ownerOf, viewOwnerOf, agentParams, BUILTIN_ERRORS,
   createdIdOf, resolveScenarioIds, showIds,
-  type Aggregate, type Command, type CommandScenario, type Dict, type IR, type Scenario, type ScenarioFile, type QueryScenario, type ReadScenario, type ScenarioIds,
+  type Aggregate, type Command, type Field, type CommandScenario, type Dict, type IR, type Scenario, type ScenarioFile, type QueryScenario, type ReadScenario, type ScenarioIds,
 } from './lib.ts';
 import { dependencies } from './dependencies.ts';
 import { createSimulator, type Outcome, type Step, type Trace, type World } from './simulator/simulator.ts';
@@ -213,6 +213,20 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       fail(sc.id, `then.more: ${sc.then.more}, модель: ${out.more ? 'страница не последняя' : 'дальше записей нет'}`);
   }
 
+  // Ключи then — поля модели: опечатка с null иначе совпадала бы с «поля нет». Вложенные типы — по их полям,
+  // json — произвольные ключи.
+  const unknownKeys = (fields: Record<string, Field>, data: Dict, extra: Record<string, unknown> = {}, prefix = ''): string[] =>
+    Object.entries(data).flatMap(([k, v]) => {
+      const f = fields[k];
+      if (!f) return Object.hasOwn(extra, k) ? [] : [`${prefix}${k}`];
+      const model = f.type === 'model' ? f.model : f.type === 'list' && f.of?.type === 'model' ? f.of.model : undefined;
+      const inner = model && ir.types[model];
+      if (!inner || v === null || typeof v !== 'object') return [];
+      return (Array.isArray(v) ? v : [v]).flatMap((x, i) => x && typeof x === 'object' && !Array.isArray(x)
+        ? unknownKeys(inner, x as Dict, {}, `${prefix}${k}${Array.isArray(v) ? `[${i}]` : ''}.`) : []);
+    });
+  const unknownIn = (t: string, data: Dict) => unknownKeys(ir.aggregates[t].fields, data, ir.aggregates[t].derived ?? {});
+
   // ---------- чтение по id ----------
   const coveredReads = new Set<string>();   // "Type:ok" / "Type:NotFound" / ...
   function checkRead(sc: ReadScenario) {
@@ -221,13 +235,16 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     if (!agg) { fail(sc.id, `read: нет агрегата ${type}`, 'scenario.read'); return; }
     const world = sim.buildWorld(sc, m => fail(sc.id, m));
     if (!world) return;
-    const out = sim.read(world, sc.read);
+    const read = sim.read(world, sc.read);
+    const out = 'error' in read ? { error: read.error } : read;
     if (results) { observe(sc, world, out); return; }
-    cover(coveredReads, `${type}:${'error' in out ? out.error : 'ok'}`);
+    // отказ по условию чтения закрывает пробел, отсутствующий id — нет
+    cover(coveredReads, `${type}:${'error' in read ? (read.error === 'NotFound' && !read.denied ? 'missing' : read.error) : 'ok'}`);
     if ('error' in sc.then) {
       if (!('error' in out)) fail(sc.id, `ожидалась ошибка ${sc.then.error}, а чтение проходит`);
       else if (out.error !== sc.then.error) fail(sc.id, `ожидалась ошибка ${sc.then.error}, модель даёт ${out.error}`);
     } else if ('error' in out) fail(sc.id, `ожидалось чтение, а модель даёт ошибку ${out.error}`);
+    else if (unknownIn(type, sc.then.fields).length) fail(sc.id, `then: у ${type} нет полей ${unknownIn(type, sc.then.fields).join(', ')}`);
     else for (const [k, v] of Object.entries(sc.then.fields))
       if (!same(out.state[k], v)) fail(sc.id, `then: ${type}.${k} = ${JSON.stringify(v)}, модель даёт ${JSON.stringify(out.state[k])}`);
   }
@@ -424,6 +441,8 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
           if (!raw) { fail(sc.id, `then: ${t} ${tid ?? `#${i + 1}`} нет в сценарии`); return; }
           const got = withDerived(ir.aggregates[t], raw);   // вычисляемые поля (@derived) — тоже проверяются
           const name = Object.keys(world[t]).length > 1 ? `${t} ${tid}` : t;
+          const unknown = unknownIn(t, data);
+          if (unknown.length) { fail(sc.id, `then: у ${name} нет полей ${unknown.join(', ')}`); return; }
           for (const [k, v] of Object.entries(data))
             if (same(got[k], v)) continue;
             else if (agentFx && t === type && tid === targetId && !formal.own.has(k)) skip(`${type}.${sc.when.command}`, k, sc.id);
@@ -448,6 +467,8 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
           const m = nthOf(x.type, x.nth);
           if (!m) { if (!x.nth) fail(sc.id, `в then.created есть ${x.type}, но команда его не создаёт`); continue; }
           const st = withDerived(ir.aggregates[x.type], m.state);
+          const unknown = unknownIn(x.type, x.data);
+          if (unknown.length) { fail(sc.id, `then.created: у ${x.type} нет полей ${unknown.join(', ')}`); continue; }
           for (const [k, v] of Object.entries(x.data))
             if (same(st[k], v)) continue;
             else if (agentFx && !formal.created.has(k)) skip(`${type}.${sc.when.command}`, `created.${k}`, sc.id);
