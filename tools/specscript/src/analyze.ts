@@ -4,6 +4,7 @@ import { compileModel, position, type CompiledModel } from './compile-model.ts';
 import { reportFor, type Diagnostic } from './diagnostics.ts';
 import { decide } from './lib.ts';
 import { analyzeConditions } from './analyze-conditions.ts';
+import { expressionIndex } from './expr-scope.ts';
 
 const args = process.argv.slice(2);
 const report = reportFor('analyze', args.includes('--json'));
@@ -54,6 +55,9 @@ function analyze({ ir, targets }: CompiledModel) {
     }
   }
 
+  // условия команд — деревьями общего разбора, по областям имён своих мест (expr-scope.ts)
+  const exprs = expressionIndex(ir);
+  const treeAt = new Map(exprs.all.map(x => [`${x.site}\u0000${x.expr}`, x.r.node]));
   for (const [type, agg] of Object.entries(ir.aggregates)) {
     roots.add(`${type}.${agg.initial}`);
     for (const [name, cmd] of Object.entries(agg.commands)) {
@@ -67,7 +71,8 @@ function analyze({ ir, targets }: CompiledModel) {
       // Ни одного разрешённого источника: команда всегда отказывает по статусу (analysis.forbidden уже есть),
       // примеры для веток не подбираются — иначе no-branch при значениях, до которых дело не доходит.
       if (!cmd.factory && !from.length) continue;
-      const check = analyzeConditions(agg, cmd);
+      const check = analyzeConditions(agg, cmd, (expr, at) =>
+        treeAt.get(`${at.guard !== undefined ? `${command}.@guard#${at.guard}` : `${command}#${at.branch}.when`}\u0000${expr}`));
       if (check.reason) {
         limited.push({ command, reason: check.reason, expressions: check.unsupported, partial: false });
         report.log(`Только граф: ${command} — ${check.reason}`);

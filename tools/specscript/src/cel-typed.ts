@@ -17,6 +17,7 @@ export type TNode = {
   symbol?: SymbolKind;      // для переменной: что это за имя
   value?: unknown;          // литерал
   sources: string[];        // откуда значение результата (пути модели): «watchers», «self.payments»
+  span?: [number, number];  // место в тексте выражения
 };
 export type Resolved = {
   node: TNode;
@@ -187,7 +188,9 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
     }
     const union = (...xs: R[]) => [...new Set(xs.flatMap(x => x.sources))];
 
-    function go(n: any): R {
+    const spanned = (n: any, r: R): R => (r.span || n?.start === undefined ? r : { ...r, span: [n.start, n.end] });
+    function go(n: any): R { return spanned(n, go0(n)); }
+    function go0(n: any): R {
       switch (n.op) {
         case 'value':
           if (typeof n.args === 'bigint') return node('value', INT, [], { value: n.args });
@@ -400,7 +403,8 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
       return fail(`функция ${name}() не поддержана`);
     }
 
-    function typed(n: any, t: T | undefined): R {
+    function typed(n: any, t: T | undefined): R { return spanned(n, typed0(n, t)); }
+    function typed0(n: any, t: T | undefined): R {
       if (t?.k === 'enum' && n.op === 'value' && typeof n.args === 'string') return literalAs(n, t);
       if (t?.k === 'list' && n.op === 'list') {
         const xs = n.args.map((x: any) => typed(x, t.of)) as R[];
