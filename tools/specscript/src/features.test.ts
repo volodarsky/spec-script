@@ -1986,6 +1986,164 @@ model Lot { id: string; @status status: S; }
   assert.deepEqual(run(`${money}\n@unit("USD") @scale(2) scalar Usd extends int64;\nmodel M { @scale(2) plain: int64; m: Money; u: Usd; }`), []);
 });
 
+test('единицы и ссылки: обе ветви ?:, каждый элемент in и каждое вложенное поле литерала (07)', () => {
+  const model = (decs: string) => COMMON + `
+@unit("RUB") scalar Money extends int64;
+@unit("kg") scalar Kg extends int64;
+model Line { amount: Money; note?: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1" })
+model Team { id: string; @status status: S; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "u-1" })
+model User { id: string; @status status: S; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", total: 0, weight: 0, teamId: "t-1", userId: "u-1", teamIds: #[], lines: #[] })
+model Note { id: string; @status status: S; total: Money; weight: Kg; extraWeight?: Kg; extra?: Money; cap?: Money;
+  @ref(Team, "team") teamId: string; @ref(User, "user") userId: string; @refs(Team, "teams") teamIds: string[]; lines: Line[]; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+${decs}
+  Edit(k: int64): void;
+}`;
+  const errs = (decs: string) => jsonCLI(project(model(decs), SCEN('  []')), 'ir').diagnostics
+    .filter((d: any) => d.severity === 'error').map((d: any) => d.message).join('\n');
+  // контрпримеры: in с литералом списка, in со ссылками, вложенное поле литерала, ветка необязательного значения
+  assert.match(errs('  @guard("self.total in [self.weight]", HasUsers)'), /in: разные единицы — self\.total в RUB, self\.weight в kg/);
+  assert.match(errs('  @guard("self.total in [0, self.weight]", HasUsers)'), /in: разные единицы/);
+  assert.match(errs('  @guard("self.total in [self.weight, 0]", HasUsers)'), /in: разные единицы/);
+  assert.match(errs('  @guard("self.teamId in [self.userId]", HasUsers)'), /сравниваются ссылки разных видов/);
+  assert.match(errs('  @effect("lines", "self.lines + [{\'amount\': self.weight}]")'), /Note\.lines\[\]\.amount|lines\[\]\.amount/);
+  assert.equal(errs('  @effect("lines", "self.lines + [{\'amount\': self.weight}]")'), 'Note.Edit: self.weight — в kg, а поле lines[].amount — в RUB');
+  assert.equal(errs('  @effect("extra", "self.total > 0 ? self.total : self.extraWeight")'), 'CEL «self.total > 0 ? self.total : self.extraWeight»: ветки ?:: разные единицы — self.total в RUB, self.extraWeight в kg');
+  assert.match(errs('  @effect("extra", "self.total > 0 ? self.total : self.extraWeight")'), /разные единицы|— в kg/);
+  assert.match(errs('  @effect("extra", "self.total > 0 ? self.extraWeight : self.total")'), /разные единицы|— в kg/);
+  assert.match(errs('  @effect("extra", "has(self.extraWeight) ? self.extraWeight : null")'), /— в kg, а поле extra — в RUB/);
+  assert.match(errs('  @effect("extra", "self.total > 0 ? null : self.extraWeight")'), /— в kg/);
+  // положительные: литерал без единицы, ссылки одного вида, поле той же единицы, Money и Money? в обоих порядках, null
+  assert.equal(errs(`  @guard("self.total in [0, self.total] && self.teamId in [self.teamId] && self.teamId in self.teamIds", HasUsers)
+  @effect("lines", "self.lines + [{'amount': self.total}, {'amount': 5, 'note': 'x'}]")
+  @effect("extra", "self.total > 0 ? self.total : self.cap")
+  @effect("cap", "self.total > 0 ? self.cap : self.total")`), '');
+  assert.equal(errs(`  @effect("extra", "has(self.cap) ? self.cap : null")
+  @effect("cap", "self.total > 0 ? null : self.total")`), '');
+  // арифметика без единиц, деление и составные операции — как в 1.6.0
+  assert.equal(errs('  @effect("total", "self.weight * self.total / 1000 + input.k")'), '');
+});
+
+test('единицы: каждое место записи — пара «несовместимое / допустимое» (07d)', () => {
+  const model = (decs: string, box = 'total: Money; weight: Kg;', view = 'total: "self.total"') => COMMON + `
+@unit("RUB") scalar Money extends int64;
+@unit("kg") scalar Kg extends int64;
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", total: 0, weight: 0 })
+model Box { id: string; @status status: S; ${box} }
+@commands(Box)
+interface Boxes {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("total", "input.amount")
+  Fill(amount: Money): void;
+}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", total: 0, weight: 0, boxId: "b-1", parts: #[] })
+model Note { id: string; @status status: S; total: Money; weight: Kg; @ref(Box, "box") boxId: string; parts: Kg[]; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) ${decs.includes('@branch') ? '' : '@keepStatus'}
+${decs}
+  Edit(k: int64): void;
+}
+model Row { id: string; total: Money; }
+@views(Note)
+interface NoteViews { @by(Actor.Clerk) @project(#{ id: "self.id", ${view} }) Rows(): Row[]; }`;
+  const errs = (decs: string, box?: string, view?: string) => jsonCLI(project(model(decs, box, view), SCEN('  []')), 'ir').diagnostics
+    .filter((d: any) => d.severity === 'error').map((d: any) => d.message).join('\n');
+  const effect = (v: string) => `  @effect("total", "${v}")`;
+  const pairs: [string, string, RegExp, string?, string?][] = [
+    ['@effect', effect('self.weight'), /self\.weight — в kg, а поле total — в RUB/],
+    ['creates.set', '  @creates(Box, S.Active, #{ set: #{ total: "self.weight" } })', /self\.weight — в kg, а поле total создаваемой записи — в RUB/],
+    ['creates.copy', '  @creates(Box, S.Active, #{ copy: #["weight"] })', /copy weight: Note\.weight в kg, а Box\.weight — в RUB/, 'total: Money; weight: Money;'],
+    ['invokes.args', '  @branch(#{ invokes: #[#{ command: "box.Fill", args: #{ amount: "self.weight" } }] })', /self\.weight — в kg, а параметр amount вызова — в RUB/],
+    ['@project', '', /self\.weight — в kg, а .*— в RUB/, undefined, 'total: "self.weight"'],
+    ['@let', '  @let("w", "self.weight", "вес")\n' + effect('w'), /— в kg, а поле total — в RUB/],
+    ['вложенный вызов', effect('sum(self.parts)'), /sum\(self\.parts\) — в kg, а поле total — в RUB/],
+  ];
+  for (const [where, decs, bad, box, view] of pairs) {
+    const e = errs(decs, box, view);
+    assert.match(e, bad, `${where}: ${e}`);
+  }
+  // допустимые: та же единица на каждом месте
+  assert.equal(errs(`  @creates(Box, S.Active, #{ set: #{ total: "self.total" }, copy: #["weight"] })
+  @branch(#{ invokes: #[#{ command: "box.Fill", args: #{ amount: "self.total * 2" } }] })
+  @let("t", "self.total", "сумма")
+  @effect("total", "t + sum([self.total, 5])")`), '');
+});
+
+test('события: автоматическое поле проверяется как явное — единица и вид ссылки выбранного источника (05)', () => {
+  const model = (ev: string, decs = '', created = '') => COMMON + `
+@unit("RUB") scalar Money extends int64;
+@unit("kg") scalar Kg extends int64;
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1" })
+model Team { id: string; @status status: S; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "u-1" })
+model User { id: string; @status status: S; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", total: 0 })
+model Box { id: string; @status status: S; total: Money; }
+@event model Boxed { ${created || 'boxId: string;'} }
+@event model Edited { noteId: string; ${ev} }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", total: 0, teamId: "t-1" })
+model Note { id: string; @status status: S; total: Money; @ref(Team, "team") teamId: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @emits(Edited)
+  @creates(Box, S.Active, #{ set: #{ total: "self.total" }, emits: #["Boxed"] })
+${decs}
+  Edit(amount: Money, @ref(User, "user") userId: string): void;
+}`;
+  const errs = (ev: string, decs?: string, created?: string) => jsonCLI(project(model(ev, decs, created), SCEN('  []')), 'ir').diagnostics
+    .filter((d: any) => d.severity === 'error').map((d: any) => d.message).join('\n');
+  // единица: поле агрегата, параметр, поле созданного — автоматически; явная форма — как раньше
+  assert.equal(errs('total: Kg;'), 'Note.Edit: поле Edited.total заполняется автоматически из поля Note.total — в RUB, а поле события — в kg');
+  assert.equal(errs('amount: Kg;'), 'Note.Edit: поле Edited.amount заполняется автоматически из параметра Edit.amount — в RUB, а поле события — в kg');
+  assert.equal(errs('', '', 'total: Kg;'), 'Note.Edit: поле Boxed.total заполняется автоматически из поля Box.total — в RUB, а поле события — в kg');
+  assert.match(errs('total: Kg;', '  @eventField(Edited, "total", "self.total")'), /self\.total — в RUB, а поле total события Edited — в kg/);
+  // вид ссылки: поле, параметр, id агрегата
+  assert.equal(errs('@ref(User, "user") teamId: string;'), 'Note.Edit: поле Edited.teamId заполняется автоматически из поля Note.teamId — ссылка на Team, а поле события ссылается на User');
+  assert.equal(errs('@ref(Team, "team") userId: string;'), 'Note.Edit: поле Edited.userId заполняется автоматически из параметра Edit.userId — ссылка на User, а поле события ссылается на Team');
+  assert.equal(errs('', '', '@ref(Team, "team") boxId: string;'), 'Note.Edit: поле Boxed.boxId заполняется автоматически из id Box — ссылка на Box, а поле события ссылается на Team');
+  assert.match(errs('@ref(User, "user") teamId: string;', '  @eventField(Edited, "teamId", "self.teamId")'), /ссылка на Team, а поле teamId события Edited ссылается на User/);
+  // допустимо: та же единица и вид; поле события без единицы и без @ref — как в 1.6.0
+  assert.equal(errs('total: Money; amount: Money; @ref(Team, "team") teamId: string; @ref(User, "user") userId: string;', '', 'boxId: string; total: Money;'), '');
+  assert.equal(errs('total: int64; amount: int64; teamId: string; userId: string;'), '');
+});
+
+test('сводка: sum, min, max сохраняют единицу значения — поле и выражение; ключи; count без единицы (08)', () => {
+  const model = (row: string, totals: string, groupBy = '"kind"') => COMMON + `
+@unit("RUB") scalar Money extends int64;
+@unit("kg") scalar Kg extends int64;
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "l-1", kind: "a", paid: 0, weight: 0 })
+model Lot { id: string; @status status: S; kind: string; paid: Money; weight: Kg; }
+model Row { kind: string; ${row} }
+@views(Lot)
+interface LotViews { @by(Actor.Clerk) @filter("true") @groupBy(${groupBy}) @totals(#{ ${totals} }) Sums(): Row[]; }`;
+  const errs = (row: string, totals: string, groupBy?: string) => jsonCLI(project(model(row, totals, groupBy), SCEN('  []')), 'ir').diagnostics
+    .filter((d: any) => d.severity === 'error').map((d: any) => d.message).join('\n');
+  assert.equal(errs('collected: Kg;', 'collected: "sum(self.paid)"'), 'Lot.Sums: итог Row.collected — в kg, а sum(self.paid) — в RUB');
+  assert.equal(errs('collected: Kg;', 'collected: "sum(self.paid * 2)"'), 'Lot.Sums: итог Row.collected — в kg, а sum(self.paid * 2) — в RUB');
+  assert.equal(errs('top?: Kg;', 'top: "max(self.paid)"'), 'Lot.Sums: итог Row.top — в kg, а max(self.paid) — в RUB');
+  assert.equal(errs('low?: Kg;', 'low: "min(self.paid)"'), 'Lot.Sums: итог Row.low — в kg, а min(self.paid) — в RUB');
+  assert.equal(errs('w: Money; n: int64;', 'n: "count()"', '"kind", "w=self.weight"'), 'Lot.Sums: ключ Row.w — в RUB, а Lot.weight — в kg');
+  assert.equal(errs('w: Money; n: int64;', 'n: "count()"', '"kind", "w=self.weight * 2"'), 'Lot.Sums: ключ Row.w — в RUB, а «self.weight * 2» — в kg');
+  // допустимо: та же единица, count в поле без единицы и в поле с единицей (число), поле строки без единицы, avg — до решения
+  assert.equal(errs('collected: Money; top?: Money; n: int64; c: Money; plain: int64; mean?: Kg;',
+    'collected: "sum(self.paid)", top: "max(self.paid)", n: "count()", c: "count()", plain: "sum(self.paid)", mean: "avg(self.paid)"'), '');
+});
+
 test('explain: поля событий в JSON и тексте — из одной структуры: выражение, место, автоматические источники (R10b)', () => {
   const dir = project(COMMON + `
 @aggregate @initial(S.Active) @terminal()

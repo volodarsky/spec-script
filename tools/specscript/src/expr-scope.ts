@@ -28,6 +28,16 @@ export type ScopedExpr = { site: string; expr: string; scope: Scope; want?: T; a
 const NOW: Scope = { now: { go: 'now', type: { k: 'string', ts: true } as T } };
 const ACTOR: Scope = { actor: { go: 'actor', type: { k: 'model', name: 'Actor' } } };
 
+// Тип поля события как назначения: единица — из типа поля, вид ссылки — из @ref на поле события (ir.eventRelations).
+// Одно определение для явного @eventField и автоматического заполнения (ir.ts).
+export function eventFieldType(ir: any, fromField: (f: any) => T, event: string, f: string): T | undefined {
+  const fd = ir.events?.[event]?.[f];
+  const t = fd ? fromField(fd) : undefined;
+  const ref = Object.values<any>(ir.eventRelations?.[event] ?? {}).find((r: any) => r.field === f)?.aggregate;
+  if (!t || !ref) return t;
+  return t.k === 'ptr' && t.of.k === 'string' ? { k: 'ptr', of: { ...t.of, ref } } : t.k === 'string' ? { ...t, ref } : t;
+}
+
 export function scopedExpressions(ir0: IR): ScopedExpr[] {
   const ir: any = withInputs(ir0);
   const { fromField } = createCelTyped(ir);
@@ -36,13 +46,7 @@ export function scopedExpressions(ir0: IR): ScopedExpr[] {
     if (typeof expr === 'string') out.push({ site, expr, scope, owner, ...(want ? { want } : {}), ...(assume ? { assume } : {}) });
   };
   const fieldT = (f: any) => (f ? fromField(f) : undefined);
-  // поле события: вид ссылки — из @ref на поле события (ir.eventRelations), тип поля — строка
-  const eventT = (event: string, f: string): T | undefined => {
-    const t = fieldT(ir.events?.[event]?.[f]);
-    const ref = Object.values<any>(ir.eventRelations?.[event] ?? {}).find((r: any) => r.field === f)?.aggregate;
-    if (!t || !ref) return t;
-    return t.k === 'ptr' && t.of.k === 'string' ? { k: 'ptr', of: { ...t.of, ref } } : t.k === 'string' ? { ...t, ref } : t;
-  };
+  const eventT = (event: string, f: string) => eventFieldType(ir, fromField, event, f);
 
   for (const [an, a] of Object.entries<any>(ir.aggregates)) {
     const self: Scope = { self: { go: 'x', type: { k: 'model', name: an }, kind: 'self' } };

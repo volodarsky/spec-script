@@ -10,8 +10,8 @@ import { eachesOf, branchesOf, createsOf, agentParams } from './lib.ts';
 import { storageIR } from './storage-ir.ts';
 import { expandRules, mapExprs, type Rules } from './rules.ts';
 import { dependencies, freeIdentifiers, visitCommand } from './dependencies.ts';
-import { sitesAt, type ScopedExpr } from './expr-scope.ts';
-import { KindMismatch } from './cel-typed.ts';
+import { sitesAt, eventFieldType, type ScopedExpr } from './expr-scope.ts';
+import { KindMismatch, kindsOf, refOf } from './cel-typed.ts';
 
 // встроенные скаляры TypeSpec, которые знает модель: свой скаляр сводится к ним
 const BUILTIN_SCALARS = new Set(['string', 'int64', 'int32', 'int16', 'boolean', 'plainDate', 'utcDateTime']);
@@ -875,6 +875,17 @@ export function buildIR(program: Program, source = 'tsp') {
       if (!dn) problems.push({ message: `${where}: @ref(${r.enum}) — у ${r.enum} нет системного справочника (@dictionary на enum)`, target: undefined });
       else r.aggregate = dn;
     }
+  // Одна единица — один масштаб (06): по эффективному типу каждого места, где единица получает масштаб, — скаляра
+  // с @unit или @scale (единица и масштаб по цепочке: наследник Money получает RUB) и поля или параметра с @scale
+  // поверх типа с единицей. Нет @scale — целые единицы, а не «неизвестно». Конфликт — с обоими местами, в любом
+  // порядке объявления; значения не пересчитываются.
+  const unitScale = new Map<string, { scale: number | undefined; at: string }>();
+  const scaleText = (n: number | undefined) => (n === undefined ? 'без @scale (целые)' : `@scale(${n})`);
+  const unitAt = (u: string, scale: number | undefined, at: string, node: any) => {
+    const seen = unitScale.get(u);
+    if (!seen) { unitScale.set(u, { scale, at }); return; }
+    if (seen.scale !== scale) report(`единица «${u}»: ${at} — ${scaleText(scale)}, а ${seen.at} — ${scaleText(seen.scale)}: одна единица — один масштаб (сохранённые значения не пересчитываются: выберите масштаб, в котором они записаны, или другую единицу)`, node);
+  };
   // @scale(n): только целое поле (int16/int32/int64, не список), n — от 1 до 6
   for (const [t, n] of all('scale')) {
     const p: any = t, scalar = p.kind === 'Scalar', ty = scalar ? p : p.type, at = scalar ? `scalar ${p.name}` : `${p.model?.name ? p.model.name + '.' : ''}${p.name}`;
@@ -883,16 +894,18 @@ export function buildIR(program: Program, source = 'tsp') {
     // поле своего типа с @scale: тот же n — можно (повтор), другой — ошибка
     const own = !scalar && ty?.kind === 'Scalar' ? fieldType(ty).scale : undefined;
     if (own !== undefined && own !== n) report(`${at}: @scale(${n}) — у типа ${ty.name} @scale(${own}): масштаб задаёт тип`, decNode(t, 'scale'));
+    // масштаб единицы у наследника скаляра и у поля поверх типа с единицей (тип без своего масштаба)
+    else if (intBase(ty)) {
+      const u = ty?.kind === 'Scalar' ? fieldType(ty).unit : undefined;
+      if (u !== undefined && (!scalar ? own === undefined : get('unit', p) === undefined)) unitAt(u, scalar ? fieldType(p).scale : n, at, decNode(t, 'scale'));
+    }
   }
-  // @unit: только на скаляре поверх целого; одно имя единицы — один масштаб
-  const unitScale = new Map<string, [number | undefined, string]>();
+  // @unit: только на скаляре поверх целого
   for (const [t, u] of all('unit')) {
     const s: any = t;
     if (!intBase(s)) { report(`scalar ${s.name}: @unit — только у скаляра поверх целого (scalar ${s.name} extends int64)`, decNode(t, 'unit')); continue; }
     if (typeof u !== 'string' || !/^\S(.*\S)?$/.test(u)) { report(`scalar ${s.name}: @unit — имя единицы непустой строкой`, decNode(t, 'unit')); continue; }
-    const sc = fieldType(s).scale, seen = unitScale.get(u);
-    if (seen && seen[0] !== sc) report(`scalar ${s.name}: единица «${u}» — @scale(${sc ?? 'нет'}), а у ${seen[1]} — @scale(${seen[0] ?? 'нет'}): одна единица — один масштаб`, decNode(t, 'unit'));
-    else unitScale.set(u, [sc, s.name]);
+    unitAt(u, fieldType(s).scale, `scalar ${s.name}`, decNode(t, 'unit'));
   }
   for (const [t] of all('editable')) if (![...dictEditable].includes(t)) report(`${(t as any).name}: @editable — только у поля модели fields системного справочника`, t);
 
@@ -905,6 +918,18 @@ export function buildIR(program: Program, source = 'tsp') {
       if (fd.optional || f === 'id' || f === t.stateField || !(fd.type === 'enum' || String(fd.type).startsWith('ref:'))) continue;
       const given = f in (cr.set ?? {}) || cr.link === f || (cr.copy ?? []).includes(f) || (!c.factory && c.params?.[f]);
       if (!given) problems.push({ message: `${an}.${cn}: ${cr.aggregate} создаётся без обязательного поля «${f}» (${fd.type === 'enum' ? `значение ${fd.enum}` : 'ссылка'}) — задайте его в set: пустого значения у него нет`, target: ops.get(`${an}.${cn}`) });
+    }
+    // copy — одноимённое поле как есть: тот же тип, единица, масштаб и вид ссылки (как запись значения в поле)
+    for (const f of cr.copy ?? []) {
+      const from = a.fields[f], to = t.fields[f], at = `${an}.${cn}: copy ${f}`;
+      const say = (m: string) => problems.push({ message: `${at}: ${m}`, target: ops.get(`${an}.${cn}`) });
+      if (!from || !to) { say(`нет поля ${!from ? `${an}.${f}` : `${cr.aggregate}.${f}`}`); continue; }
+      const base = (x: any): string => (x.type === 'list' ? `list<${base(x.of)}>` : String(x.type));
+      const unit = (x: any): string | undefined => (x.type === 'list' ? unit(x.of) : x.unit), scale = (x: any): number | undefined => (x.type === 'list' ? scale(x.of) : x.scale);
+      if (base(from) !== base(to) || (from.type === 'enum' && from.enum !== to.enum)) say(`${an}.${f} — ${from.enum ?? base(from)}, а ${cr.aggregate}.${f} — ${to.enum ?? base(to)}`);
+      else if (unit(from) && unit(to) && unit(from) !== unit(to)) say(`${an}.${f} в ${unit(from)}, а ${cr.aggregate}.${f} — в ${unit(to)}`);
+      else if ((scale(from) ?? 0) !== (scale(to) ?? 0)) say(`${an}.${f} — ${scale(from) ? `@scale(${scale(from)})` : 'без @scale'}, а ${cr.aggregate}.${f} — ${scale(to) ? `@scale(${scale(to)})` : 'без @scale'}: значение не пересчитывается`);
+      else if (from.optional && !to.optional) say(`${an}.${f} необязательное, а ${cr.aggregate}.${f} — обязательное`);
     }
   }
   ir.actors = [...new Set([...Object.values<any>(ir.aggregates).flatMap(a =>
@@ -1060,20 +1085,21 @@ export function buildIR(program: Program, source = 'tsp') {
     const at = sitesAt(ir);
     // место выражения: область имён, ожидаемый тип и проверенное снаружи условие — из expr-scope.ts
     // ссылка известного вида пишется в ссылку на другой агрегат: откуда (значение) → куда (место по сайту)
-    const destOf = (site: string): string => {
+    // path — место внутри значения: «[].amount» (поле элемента списка)
+    const destOf = (site: string, path = ''): string => {
       let m: RegExpMatchArray | null;
-      if ((m = site.match(/\.@eventField\.(\w+)\.(\w+)$/))) return `поле ${m[2]} события ${m[1]}`;
-      if ((m = site.match(/^(\w+)\.\w+(?:#\d+)?\.creates#\d+\.set\.(\w+)$/))) return `поле ${m[2]} создаваемой записи`;
-      if ((m = site.match(/\.(invokes|invokesEach)#\d+\.args\.(\w+)$/))) return `параметр ${m[2]} вызова`;
-      if ((m = site.match(/\.set\.(\w+)$/))) return `поле ${m[1]}`;
-      return 'назначение';
+      if ((m = site.match(/\.@eventField\.(\w+)\.(\w+)$/))) return `поле ${m[2]}${path} события ${m[1]}`;
+      if ((m = site.match(/^(\w+)\.\w+(?:#\d+)?\.creates#\d+\.set\.(\w+)$/))) return `поле ${m[2]}${path} создаваемой записи`;
+      if ((m = site.match(/\.(invokes|invokesEach)#\d+\.args\.(\w+)$/))) return `параметр ${m[2]}${path} вызова`;
+      if ((m = site.match(/\.set\.(\w+)$/))) return `поле ${m[1]}${path}`;
+      return path ? `назначение ${path}` : 'назначение';
     };
     const celAt = (s: ScopedExpr, node: any, want?: string) => {
       try { cg.translate(s.expr, s.scope, s.want, s.assume); }
       catch (e: any) {
         if (e instanceof KindMismatch) {
           const op = s.owner.kind === 'command' ? `${s.owner.aggregate}.${s.owner.name}: ` : '';
-          return report(`${op}${e.value}, а ${destOf(s.site)} ${e.wants}`, node);
+          return report(`${op}${e.value}, а ${destOf(s.site, e.path)} ${e.wants}`, node);
         }
       }
       celCheck(s.expr, s.scope, node, want ?? (s.want && cg.goOf(s.want)), s.want, s.assume);
@@ -1237,13 +1263,22 @@ export function buildIR(program: Program, source = 'tsp') {
                 celAt(at(`${op0}.@eventField.${event}.${f}`, src.expr, bi), eventFieldNode(op, event, f));
                 continue;
               }
-              const st = src.kind === 'id' ? 'string'
-                : src.kind === 'field' ? cg.goOf(cg.fromField(ab.fields[src.name]))
-                : src.kind === 'derived' ? (() => { try { return cg.goOf(cg.translate(ab.derived[src.name], { self: { go: 'x', type: { k: 'model', name: about } } }).type); } catch { return undefined; } })()
-                : cg.goOf(cg.fromField(c.params[src.name]));
-              if (st === undefined) continue;   // ошибка в самом @derived уже показана на нём
-              const want = cg.goOf(cg.fromField(ef));
-              if (bare(st) !== bare(want)) report(`${aName}.${cName}: поле «${f}» события ${event} — ${want}, а источник (${src.kind} ${about}) — ${st}`, node);
+              // автоматический источник — тот, что выберет eventSource (без поиска запасного): его доменный тип
+              const srcT: T | undefined = src.kind === 'id' ? { k: 'string', ref: about }
+                : src.kind === 'field' ? cg.fromField(ab.fields[src.name])
+                : src.kind === 'derived' ? (() => { try { return cg.translate(ab.derived[src.name], { self: { go: 'x', type: { k: 'model', name: about } } }).type; } catch { return undefined; } })()
+                : cg.fromField(c.params[src.name]);
+              if (srcT === undefined) continue;   // ошибка в самом @derived уже показана на нём
+              const st = cg.goOf(srcT), want = cg.goOf(cg.fromField(ef));
+              if (bare(st) !== bare(want)) { report(`${aName}.${cName}: поле «${f}» события ${event} — ${want}, а источник (${src.kind} ${about}) — ${st}`, node); continue; }
+              // единица и вид ссылки — как у явного @eventField (тип назначения — одно определение)
+              const wantT = eventFieldType(ir, cg.fromField, event, f)!;
+              const what = src.kind === 'id' ? `id ${about}` : src.kind === 'field' ? `поля ${about}.${src.name}` : src.kind === 'derived' ? `@derived ${about}.${src.name}` : `параметра ${cName}.${src.name}`;
+              const un = (t: T) => { const x = t.k === 'ptr' ? t.of : t; return x.k === 'int' ? x.unit : x.k === 'list' && x.of.k === 'int' ? x.of.unit : undefined; };
+              const su = un(srcT), wu = un(wantT);
+              if (su && wu && su !== wu) report(`${aName}.${cName}: поле ${event}.${f} заполняется автоматически из ${what} — в ${su}, а поле события — в ${wu}`, node);
+              const bad = kindsOf(srcT).find(k => refOf(wantT) && k !== refOf(wantT));
+              if (bad && !(srcT as any).open) report(`${aName}.${cName}: поле ${event}.${f} заполняется автоматически из ${what} — ссылка на ${bad}, а поле события ссылается на ${refOf(wantT)}`, node);
             }
           }
         }
@@ -1326,6 +1361,7 @@ export function buildIR(program: Program, source = 'tsp') {
               } else {
                 const g = cg.goOf(t), w = cg.goOf(cg.fromField(rf));
                 if (g !== w && '*' + g !== w) report(`${aName}.${vName}: ${S.model}.${k.name} — ${g} (как ключ «${k.expr}»)`, op);
+                else if (base.k === 'int' && base.unit && rf.unit && base.unit !== rf.unit) report(`${aName}.${vName}: ключ ${S.model}.${k.name} — в ${rf.unit}, а «${k.expr}» — в ${base.unit}`, gbNode);
               }
               continue;
             }
@@ -1338,6 +1374,7 @@ export function buildIR(program: Program, source = 'tsp') {
             if (!rf) report(`${aName}.${vName}: у ${S.model} нет поля «${k.name}» (ключ сводки)`, op);
             else if (rf.type !== want || (rf.enum ?? null) !== (k.fn ? null : fd.enum ?? null) || (!!fd.optional && !rf.optional))
               report(`${aName}.${vName}: ${S.model}.${k.name} — ${want}${fd.enum && !k.fn ? ` ${fd.enum}` : ''}${fd.optional ? ', необязательное' : ''} (как ключ сводки)`, op);
+            else if (!k.fn && fd.unit && rf.unit && fd.unit !== rf.unit) report(`${aName}.${vName}: ключ ${S.model}.${k.name} — в ${rf.unit}, а ${aName}.${k.field} — в ${fd.unit}`, gbNode);
           }
           for (const [ti, t] of S.totals.entries()) {
             const rf = pm[t.name];
@@ -1346,6 +1383,12 @@ export function buildIR(program: Program, source = 'tsp') {
               if (!e) continue;
               const ty = typeOf(`${vs}.total#${ti}.${part}`, e, totNode), base = ty?.k === 'ptr' ? (ty as any).of : ty;
               if (ty && base.k !== 'int') report(`${aName}.${vName}: @totals ${t.name} — ${t.fn} от целого, а «${e}» — ${cg.goOf(ty)}`, totNode);
+            }
+            // единица итога (08): sum, min, max — единица значения (поле или выражение, так же); count — число без единицы;
+            // avg, median, avgWeighted — до решения по таблице единиц не проверяются. Неизвестная единица — как раньше.
+            if (rf?.unit && ['sum', 'min', 'max'].includes(t.fn)) {
+              const vu = t.field ? af[t.field]?.unit : (() => { const ty = t.expr ? typeOf(`${vs}.total#${ti}.expr`, t.expr, totNode) : undefined; const b = ty?.k === 'ptr' ? (ty as any).of : ty; return b?.k === 'int' ? b.unit : undefined; })();
+              if (vu && vu !== rf.unit) report(`${aName}.${vName}: итог ${S.model}.${t.name} — в ${rf.unit}, а ${t.fn}(${t.field ? `self.${t.field}` : t.expr}) — в ${vu}`, totNode);
             }
             if (t.cond) check(`${vs}.total#${ti}.cond`, t.cond, decNode(op, 'totals'));
             if (!rf) report(`${aName}.${vName}: у ${S.model} нет поля «${t.name}» (итог сводки)`, op);
