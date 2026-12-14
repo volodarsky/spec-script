@@ -2619,6 +2619,41 @@ interface Bills {
   assert.match(ex.out, /Поля событий \(выражения @eventField — по состоянию до команды\):\n {2}Paid\.billId — id Bill\n {2}Paid\.amount = .* tsp\/main\.tsp:\d+:3\n/);
   assert.ok(specscript(dir, 'render').ok);
   assert.match(readFileSync(join(dir, 'out/model.md'), 'utf8'), /\*\*В событии:\*\* \[[^\]]+\]\(#paid\): amount = /);
+
+  // D7: прежние снимки — без номера версии (краткая форма команды до 0.21, без координат) и irVersion: 1 без координат —
+  // как база diff: типизированный разбор строится из снимка в памяти, команды не меняются, сценарии сравниваются
+  {
+    const git = (...args: string[]) => { const r = sh(dir, 'git', ['-c', 'user.name=Test', '-c', 'user.email=test@invalid', ...args]); assert.ok(r.ok, r.out); };
+    git('init', '-q');
+    assert.ok(specscript(dir, 'ir').ok);
+    const path = join(dir, 'out/model.ir.json'), now = JSON.parse(readFileSync(path, 'utf8'));
+    const { commandSources, ...v1 } = now;
+    const legacy = structuredClone(v1);
+    delete legacy.irVersion;
+    for (const a of Object.values<any>(legacy.aggregates))
+      for (const [cn, c] of Object.entries<any>(a.commands)) {
+        const short = (b: any) => Object.fromEntries(Object.entries(b).filter(([k, v]) => !(Array.isArray(v) && !v.length) || k === 'emits'));
+        const { branches, ...rest } = c;
+        a.commands[cn] = branches.length === 1 && !branches[0].when ? { ...rest, ...short(branches[0]) } : { ...rest, branches: branches.map(short) };
+      }
+    assert.ok('to' in legacy.aggregates.Bill.commands.Pay === false && legacy.aggregates.Bill.commands.Pay.branches.length === 2);
+    for (const [name, snapshot] of [['без номера', legacy], ['irVersion: 1', v1]] as const) {
+      writeFileSync(path, JSON.stringify(snapshot));
+      git('add', '-f', 'out/model.ir.json');
+      git('commit', '-qm', name);
+      const d = jsonCLI(dir, 'diff', '--base', 'HEAD');
+      assert.ok(d.ok, `${name}: ${JSON.stringify(d.diagnostics)}`);
+      assert.deepEqual(d.result.commands, [], name);
+      assert.deepEqual([d.result.observations.compared, d.result.observations.changed, d.result.observations.skipped], [2, [], []], name);
+    }
+    // только координаты (строка выше команды) — не изменение команды
+    const tspPath = join(dir, 'tsp/main.tsp');
+    writeFileSync(tspPath, readFileSync(tspPath, 'utf8').replace('@commands(Bill)', '\n@commands(Bill)'));
+    writeFileSync(path, JSON.stringify(now));
+    git('commit', '-qam', 'текущий');
+    const moved = jsonCLI(dir, 'diff', '--base', 'HEAD');
+    assert.deepEqual([moved.result.commands, moved.result.observations.changed], [[], []], JSON.stringify(moved.result));
+  }
   const g = specscript(dir, 'gen');
   assert.ok(g.ok, g.out);
   const go = goText(dir);
