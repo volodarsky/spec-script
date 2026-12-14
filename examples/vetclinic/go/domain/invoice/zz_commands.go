@@ -276,7 +276,7 @@ func (s *InvoiceService) payByInsurance(ctx context.Context, st Store, actor Act
 		var setInsurancePolicy string = in.PolicyNumber                                                                                           // insurancePolicy = input.policyNumber
 		x.Paid = setPaid
 		x.Payments = setPayments
-		x.InsurancePolicy = specrt.Ptr(setInsurancePolicy)
+		x.InsurancePolicy = specrt.Ptr[string](setInsurancePolicy)
 		x.Status = InvoiceStatusPaid
 		out.Events = append(out.Events, specrt.Event{Name: "InsurancePaymentReceived", Aggregate: "Invoice", ID: x.ID, Data: InsurancePaymentReceived{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, PolicyNumber: in.PolicyNumber, Amount: in.Amount}})
 		out.Events = append(out.Events, specrt.Event{Name: "InvoicePaid", Aggregate: "Invoice", ID: x.ID, Data: InvoicePaid{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, Total: x.Total}})
@@ -286,7 +286,7 @@ func (s *InvoiceService) payByInsurance(ctx context.Context, st Store, actor Act
 		var setInsurancePolicy string = in.PolicyNumber                                                                                           // insurancePolicy = input.policyNumber
 		x.Paid = setPaid
 		x.Payments = setPayments
-		x.InsurancePolicy = specrt.Ptr(setInsurancePolicy)
+		x.InsurancePolicy = specrt.Ptr[string](setInsurancePolicy)
 		x.Status = InvoiceStatusPartiallyPaid
 		out.Events = append(out.Events, specrt.Event{Name: "InsurancePaymentReceived", Aggregate: "Invoice", ID: x.ID, Data: InsurancePaymentReceived{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, PolicyNumber: in.PolicyNumber, Amount: in.Amount}})
 	}
@@ -376,7 +376,7 @@ func (s *InvoiceService) cancelInvoice(ctx context.Context, st Store, actor Acto
 	var created []func() error
 
 	var setCancelReason string = in.Reason // cancelReason = input.reason
-	x.CancelReason = specrt.Ptr(setCancelReason)
+	x.CancelReason = specrt.Ptr[string](setCancelReason)
 	x.Status = InvoiceStatusCancelled
 	out.Events = append(out.Events, specrt.Event{Name: "InvoiceCancelled", Aggregate: "Invoice", ID: x.ID, Data: InvoiceCancelled{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, CancelReason: specrt.Deref(x.CancelReason)}})
 
@@ -465,7 +465,7 @@ func (s *InvoiceService) refund(ctx context.Context, st Store, actor Actor, x *I
 	var created []func() error
 
 	var setRefundReason string = in.Reason // refundReason = input.reason
-	x.RefundReason = specrt.Ptr(setRefundReason)
+	x.RefundReason = specrt.Ptr[string](setRefundReason)
 	x.Status = InvoiceStatusRefunded
 	out.Events = append(out.Events, specrt.Event{Name: "InvoiceRefunded", Aggregate: "Invoice", ID: x.ID, Data: InvoiceRefunded{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, OwnerID: x.OwnerID, Paid: x.Paid, RefundReason: specrt.Deref(x.RefundReason)}})
 

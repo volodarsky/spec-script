@@ -100,7 +100,7 @@ func (s *VisitService) recordExam(ctx context.Context, st Store, actor Actor, x 
 
 	var setExamination string = in.Examination      // examination = input.examination
 	var setDiagnosisCode *string = in.DiagnosisCode // diagnosisCode = input.diagnosisCode
-	x.Examination = specrt.Ptr(setExamination)
+	x.Examination = specrt.Ptr[string](setExamination)
 	x.DiagnosisCode = setDiagnosisCode
 
 	if err := CheckVisit(x); err != nil {
@@ -612,7 +612,7 @@ func (s *VisitService) complete(ctx context.Context, st Store, actor Actor, x *V
 			return nil, err
 		}
 		out.Add(sub)
-		x.CompletedAt = specrt.Ptr(setCompletedAt)
+		x.CompletedAt = specrt.Ptr[string](setCompletedAt)
 		x.Status = VisitStatusCompleted
 		out.Events = append(out.Events, specrt.Event{Name: "VisitCompleted", Aggregate: "Visit", ID: x.ID, Data: VisitCompleted{VisitID: x.ID, AppointmentID: x.AppointmentID, ClinicID: x.ClinicID, PetID: x.PetID, OwnerID: x.OwnerID, ServiceCodes: x.ServiceCodes}})
 		out.Events = append(out.Events, createdEvents...)

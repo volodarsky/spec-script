@@ -68,7 +68,8 @@ for project in examples/vetclinic tools/lab; do
   node "$T/scripts/parity-check.mjs" "$log" "$project" "$status" || { echo "✖ $project: parity"; exit 1; }
 done
 rm -f "$log"
-# Контрольные изменения: все мутации модели и детерминированная выборка мутаций Go (seed 27). Падает только на новой
+# Контрольные изменения: все мутации модели и детерминированная выборка мутаций Go (8, seed 27 — GO_LIMIT, GO_SEED
+# в mutate-check.mjs: он же проверяет полноту набора и сводку по массиву мутаций). Падает только на новой
 # выжившей — её нет в mutations.yaml (equivalent — с причиной, known — принятые пробелы). Отчёты — в каталоге из вывода.
 echo "== Контрольные изменения (mutate): новых выживших нет"
 mut="$(mktemp -d)"
@@ -77,7 +78,7 @@ for project in examples/vetclinic tools/lab; do
     args=(--strict --json); [ "$mode" = go ] && args+=(--go --limit 8 --seed 27)
     rep="$mut/$(basename "$project")-$mode.json"; status=0
     (cd "$R/$project" && node "$T/bin/specscript.ts" mutate "${args[@]}" >"$rep") || status=$?
-    node "$T/scripts/mutate-check.mjs" "$rep" "$project" "$status" || { echo "✖ $project: mutate ($mode) — отчёт $rep"; exit 1; }
+    node "$T/scripts/mutate-check.mjs" "$rep" "$project" "$status" "$mode" || { echo "✖ $project: mutate ($mode) — отчёт $rep"; exit 1; }
   done
 done
 rm -rf "$mut"

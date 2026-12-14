@@ -71,7 +71,7 @@ func (s *ReviewService) finishReview(ctx context.Context, st Store, actor Actor,
 	var created []func() error
 
 	var setNote string = in.Note // note = input.note
-	x.Note = specrt.Ptr(setNote)
+	x.Note = specrt.Ptr[string](setNote)
 	x.Status = ReviewStatusDone
 
 	if err := CheckReview(x); err != nil {

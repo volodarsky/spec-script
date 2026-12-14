@@ -334,7 +334,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
         s += `\t\t\tres = append(res, ${P}{\n`;
         for (const [f, e] of Object.entries(pf)) {
           const want = cg.fromField(pm[f]), t = cg.translate(e, scopeAt(`${name}.${vn}.@project.${f}`, e), want);
-          s += `\t\t\t\t${pascal(f)}: ${want.k === 'ptr' && cg.goOf(t.type) !== cg.goOf(want) ? `${RT}.Ptr(${t.code})` : t.code}, // ${e}\n`;
+          s += `\t\t\t\t${pascal(f)}: ${cg.toWant(t, want)}, // ${e}\n`;
         }
         s += `\t\t\t})\n\t\t}\n`;
       } else s += `\t\tres = picked\n`;

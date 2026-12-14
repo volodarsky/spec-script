@@ -9,7 +9,7 @@
 import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, loadersGo, plural, q, bq, enumConst, cg, needsHook, boolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
 import { dependencies, invocationExpressions, type Expressions } from './dependencies.ts';
 import { branchesOf, createsOf, eachesOf, intRange, idKinds, transitionSources, type Dict, type Branch } from './lib.ts';
-import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, type Scope, ruleCall } from './cel-go.ts';
+import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, type Scope, type T, ruleCall } from './cel-go.ts';
 import { eventSource, branchEmissions } from './events.ts';
 import { RUNTIME, goPath, projectOf, buildRel, loadProfile, extraReserved } from './rel.ts';
 import { allowedPlan, SYSTEM } from './http.ts';
@@ -118,11 +118,11 @@ const { define } = domain;
   domain.add('domain/core/zz_events.go', s);
 }
 
-// Аргумент вызова (invokes, invokesEach): обязательное значение в необязательный параметр — указателем (specrt.Ptr),
+// Аргумент вызова (invokes, invokesEach): обязательное значение в необязательный параметр — указателем типа параметра,
 // как при записи в необязательное поле.
 function argGo(e: string, scope: Scope, param: any, when?: string): string {
-  const want = cg.fromField(param), t = cg.translate(e, scope, want, when);
-  return cg.goOf(want) === '*' + cg.goOf(t.type) ? `${RT}.Ptr(${t.code})` : t.code;
+  const want = cg.fromField(param);
+  return cg.toWant(cg.translate(e, scope, want, when), want);
 }
 
 // Значение поля события: правило из events.ts. v — агрегат, о котором событие (x или созданный n).
@@ -138,8 +138,7 @@ function eventValue(event: string, about: string, cmd: any, v: string, field: st
   const from = src.kind === 'field' ? a.fields[src.name] : cmd.params[src.name];
   const code = `${src.kind === 'field' ? v : 'in'}.${pascal(src.name)}`;
   if (from.optional && !want.optional) return `${RT}.Deref(${code})`;
-  if (!from.optional && want.optional) return `${RT}.Ptr(${code})`;
-  return code;
+  return cg.toWant({ code, type: cg.fromField(from) }, cg.fromField(want));
 }
 const eventLit = (event: string, about: string, cmd: any, v: string, own = false) =>
   `${RT}.Event{Name: ${q(event)}, Aggregate: ${q(about)}, ID: ${v}.ID, Data: ${event}{` +
@@ -407,7 +406,9 @@ for (const [name, a] of aggs) {
     s += `func (s *${place.receiver}) ${tx.method}(${tx.params}) (${RET}) {\n${LOAD}`;
     // @ensures — не чтения команды (deps), но время и прежнее состояние им тоже нужны
     const ens = (c.ensures ?? []) as { id: string; expr: string }[];
-    const ensNow = ens.length > 0 && EXPRS.where(x => x.owner.kind === 'ensures' && x.owner.aggregate === name && x.owner.name!.startsWith(`${cn}.`)).usesNow;
+    // корни всех постусловий команды по разбору (@let и @rule уже раскрыты): время и прежний self
+    const ensReads = EXPRS.where(x => x.owner.kind === 'ensures' && x.owner.aggregate === name && x.owner.name!.startsWith(`${cn}.`));
+    const ensNow = ens.length > 0 && ensReads.usesNow, ensPrev = ens.length > 0 && !F && ensReads.roots.has('self');
     if (deps.usesNow || ensNow) s += `\tnow := s.NowMoment() // время команды\n`;
     s += `\tif !${RT}.OneOf(actor.Role, ${c.actors.map((x: string) => `Role${x}`).join(', ')}) {\n\t\treturn nil, ${RT}.ErrActorNotAllowed\n\t}\n`;
 
@@ -541,20 +542,19 @@ for (const [name, a] of aggs) {
       }
       // эффекты: сначала все значения по состоянию ДО команды, присваивание — после
       const sets = Object.entries<string>(b.set ?? {});
-      const ptrSet = new Set<string>();   // значение уже необязательное (input.x?, поле?) — в необязательное поле как есть
+      const setT = new Map<string, T>();   // тип значения: уже необязательное (input.x?, поле?) — в необязательное поле как есть
       for (const [f, e] of sets) {
         const t = cg.translate(e, scopeAt(`${br}.set.${f}`, e), cg.fromField(a.fields[f]), b.when);   // в ветке when уже истинно
-        if (t.type.k === 'ptr') ptrSet.add(f);
+        setT.set(f, t.type);
         // явный тип: литерал (0, "") иначе получит тип Go по умолчанию (int), а не тип поля
         o += `${indent}var set${pascal(f)} ${cg.goOf(t.type)} = ${t.code} // ${f} = ${e}\n`;
       }
       // поля событий о самом агрегате (@eventField) — тоже по состоянию ДО команды
       // Одно значение на пару «событие, поле» в ветке: повтор события в emits публикуется, но не пересчитывается.
-      // Ptr — с явным типом: литерал 42 иначе даст *int, а не тип поля.
       for (const e of new Set<string>(b.emits ?? [])) for (const [f, expr] of Object.entries<string>(c.eventSet?.[e] ?? {})) {
-        const ef = ir.events[e][f], t = cg.translate(expr, scopeAt(`${op}.@eventField.${e}.${f}`, expr, {}, bi), cg.fromField(ef), b.when);
-        const opt = ef.optional && t.type.k !== 'ptr';
-        o += `${indent}var ${evVar(e, f)} ${opt ? '*' : ''}${cg.goOf(t.type)} = ${opt ? `${RT}.Ptr[${cg.goOf(t.type)}](${t.code})` : t.code} // ${e}.${f} = ${expr}\n`;
+        const want = cg.fromField(ir.events[e][f]), t = cg.translate(expr, scopeAt(`${op}.@eventField.${e}.${f}`, expr, {}, bi), want, b.when);
+        const opt = want.k === 'ptr' && t.type.k !== 'ptr';
+        o += `${indent}var ${evVar(e, f)} ${cg.goOf(opt ? want : t.type)} = ${cg.toWant(t, want)} // ${e}.${f} = ${expr}\n`;
       }
       // условия вызовов (invokes.when) — тоже по состоянию ДО команды
       const whenOf = (inv: any) => `call${b.invokes.indexOf(inv) + 1}`;
@@ -580,7 +580,7 @@ for (const [name, a] of aggs) {
       if (buffered) o += `${indent}var createdEvents []${RT}.Event\n`;
       // фабрика: новый агрегат получает поля до creates — creates видит его после set
       if (F) {
-        for (const [f] of sets) o += `${indent}x.${pascal(f)} = ${a.fields[f].optional && !ptrSet.has(f) ? `${RT}.Ptr(set${pascal(f)})` : `set${pascal(f)}`}\n`;
+        for (const [f] of sets) o += `${indent}x.${pascal(f)} = ${cg.toWant({ code: `set${pascal(f)}`, type: setT.get(f)! }, cg.fromField(a.fields[f]))}\n`;
         if (b.to) o += `${indent}x.${S} = ${enumConst(enumName, b.to)}\n`;
         o += doCreate;
       }
@@ -599,7 +599,7 @@ for (const [name, a] of aggs) {
           const want = cg.fromField(tgt.fields[f]), t = cg.translate(e, crAt(k, `set.${f}`, e), want, allOf(b.when, cr.when));
           const ptr = cg.goOf(want) === '*' + cg.goOf(t.type);
           if (cg.goOf(t.type) !== cg.goOf(want) && !ptr) throw new Error(`CEL «${e}»: тип ${cg.goOf(t.type)}, а поле ${T}.${f} — ${cg.goOf(want)}`);
-          o += `${indent}${n}.${pascal(f)} = ${ptr ? `${RT}.Ptr(${t.code})` : t.code} // ${e}\n`;
+          o += `${indent}${n}.${pascal(f)} = ${cg.toWant(t, want)} // ${e}\n`;
         }
         // эффект агента: у команды с портом созданный один (ir)
         if (needsHook(c)) o += `${indent}if err := s.Fx.${name}.${cn}(x, ${n}, in); err != nil {\n${indent}\treturn nil, err\n${indent}}\n`;
@@ -675,7 +675,7 @@ for (const [name, a] of aggs) {
       }
       // set и статус — в агрегат после вызовов: их аргументы и условия считаются по состоянию до команды (как в check)
       if (!F) {
-        for (const [f] of sets) o += `${indent}x.${pascal(f)} = ${a.fields[f].optional && !ptrSet.has(f) ? `${RT}.Ptr(set${pascal(f)})` : `set${pascal(f)}`}\n`;
+        for (const [f] of sets) o += `${indent}x.${pascal(f)} = ${cg.toWant({ code: `set${pascal(f)}`, type: setT.get(f)! }, cg.fromField(a.fields[f]))}\n`;
         if (b.to) o += `${indent}x.${S} = ${enumConst(enumName, b.to)}\n`;
       }
       // порядок событий (и уведомлений по ним): вызванных команд (invokes, invokesEach), самого агрегата, созданного
@@ -686,8 +686,8 @@ for (const [name, a] of aggs) {
     };
 
     const bs = branchesOf(c);
-    // запись до команды — для постусловий (@ensures: self); глубокая копия: эффекты и impl/ меняют x и его списки
-    if (ens.length && !F) s += `\tprev := ${RT}.Clone(x) // до команды: self в @ensures\n`;
+    // запись до команды — если постусловие читает self; глубокая копия: эффекты и impl/ меняют x и его списки
+    if (ensPrev) s += `\tprev := ${RT}.Clone(x) // до команды: self в @ensures\n`;
     // У явно записанной @branch сохраняем оформление switch даже с одним default.
     if (bs.length > 1 || bs[0].when || ir.commandSources?.[`${name}.${cn}`]?.branches.length || c.standard) {
       s += `\tswitch {\n`;

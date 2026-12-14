@@ -475,7 +475,7 @@ func (s *CaseService) close_(ctx context.Context, st Store, actor Actor, x *Case
 			}
 			out.Add(sub)
 		}
-		x.ClosedAt = specrt.Ptr(setClosedAt)
+		x.ClosedAt = specrt.Ptr[string](setClosedAt)
 		x.Status = CaseStatusClosed
 		out.Events = append(out.Events, specrt.Event{Name: "CaseClosed", Aggregate: "Case", ID: x.ID, Data: CaseClosed{CaseID: x.ID}})
 	}
@@ -567,7 +567,7 @@ func (s *CaseService) plan(ctx context.Context, st Store, actor Actor, x *Case, 
 		n2.CaseID = x.ID
 		n2.Note = "проверка"                                               // 'проверка'
 		n2.DueOn = specrt.EndOfDay(specrt.DateOf(now, TimeZone), TimeZone) // endOfDay(date(now))
-		n2.ParentTaskID = specrt.Ptr(n.ID)                                 // work.id
+		n2.ParentTaskID = specrt.Ptr[string](n.ID)                         // work.id
 		if err := CheckTask(n2); err != nil {
 			return nil, err
 		}
@@ -838,7 +838,7 @@ func (s *CaseService) requestExtension(ctx context.Context, st Store, actor Acto
 	switch {
 	case x.DeadlineAt != nil: // has(self.deadlineAt)
 		var setDeadlineAt string = specrt.EndOfDay(wcal.AddWorkDays(specrt.DateOf((*x.DeadlineAt), TimeZone), 10), TimeZone) // deadlineAt = endOfDay(addWorkDays(date(self.deadlineAt), 10))
-		x.DeadlineAt = specrt.Ptr(setDeadlineAt)
+		x.DeadlineAt = specrt.Ptr[string](setDeadlineAt)
 	default:
 		return nil, specrt.ErrNoBranch
 	}
@@ -1305,8 +1305,8 @@ func (s *CaseService) archive(ctx context.Context, st Store, actor Actor, x *Cas
 		}
 		return 0
 	}() // closedMinutes = has(self.closedAt) ? minutesBetween(self.closedAt, now) : 0
-	x.ArchivedAt = specrt.Ptr(setArchivedAt)
-	x.ClosedMinutes = specrt.Ptr(setClosedMinutes)
+	x.ArchivedAt = specrt.Ptr[string](setArchivedAt)
+	x.ClosedMinutes = specrt.Ptr[int64](setClosedMinutes)
 
 	if err := CheckCase(x); err != nil {
 		return nil, err
@@ -1382,7 +1382,7 @@ func (s *CaseService) setDeadline(ctx context.Context, st Store, actor Actor, x 
 	var created []func() error
 
 	var setDeadlineAt string = specrt.EndOfDay(specrt.AddDays(specrt.DateOf(now, TimeZone), in.Days), TimeZone) // deadlineAt = endOfDay(addDays(date(now), input.days))
-	x.DeadlineAt = specrt.Ptr(setDeadlineAt)
+	x.DeadlineAt = specrt.Ptr[string](setDeadlineAt)
 
 	if err := CheckCase(x); err != nil {
 		return nil, err
@@ -1635,7 +1635,7 @@ func (s *CaseService) takeCase(ctx context.Context, st Store, actor Actor, x *Ca
 	var created []func() error
 
 	var setOwnerID string = actor.ID // ownerId = actor.id
-	x.OwnerID = specrt.Ptr(setOwnerID)
+	x.OwnerID = specrt.Ptr[string](setOwnerID)
 
 	if err := CheckCase(x); err != nil {
 		return nil, err
@@ -1791,7 +1791,7 @@ func (s *CaseService) giveCase(ctx context.Context, st Store, actor Actor, x *Ca
 	var created []func() error
 
 	var setOwnerID string = in.OwnerID // ownerId = input.ownerId
-	x.OwnerID = specrt.Ptr(setOwnerID)
+	x.OwnerID = specrt.Ptr[string](setOwnerID)
 
 	if err := CheckCase(x); err != nil {
 		return nil, err

@@ -383,7 +383,7 @@ func (s *AppointmentService) walkIn(ctx context.Context, st Store, actor Actor, 
 		x.OwnerID = setOwnerID
 		x.VetID = setVetID
 		x.StartsAt = setStartsAt
-		x.CheckedInAt = specrt.Ptr(setCheckedInAt)
+		x.CheckedInAt = specrt.Ptr[string](setCheckedInAt)
 		x.Reason = setReason
 		x.Status = AppointmentStatusCheckedIn
 		out.Events = append(out.Events, specrt.Event{Name: "AppointmentCheckedIn", Aggregate: "Appointment", ID: x.ID, Data: AppointmentCheckedIn{AppointmentID: x.ID, Number: x.Number, ClinicID: x.ClinicID, PetID: x.PetID, VetID: x.VetID}})
@@ -567,7 +567,7 @@ func (s *AppointmentService) cancel(ctx context.Context, st Store, actor Actor, 
 	var created []func() error
 
 	var setCancelReason string = in.Reason // cancelReason = input.reason
-	x.CancelReason = specrt.Ptr(setCancelReason)
+	x.CancelReason = specrt.Ptr[string](setCancelReason)
 	x.Status = AppointmentStatusCancelled
 	out.Events = append(out.Events, specrt.Event{Name: "AppointmentCancelled", Aggregate: "Appointment", ID: x.ID, Data: AppointmentCancelled{AppointmentID: x.ID, Number: x.Number, OwnerID: x.OwnerID, CancelReason: specrt.Deref(x.CancelReason)}})
 
@@ -654,7 +654,7 @@ func (s *AppointmentService) checkIn(ctx context.Context, st Store, actor Actor,
 	var created []func() error
 
 	var setCheckedInAt string = now // checkedInAt = now
-	x.CheckedInAt = specrt.Ptr(setCheckedInAt)
+	x.CheckedInAt = specrt.Ptr[string](setCheckedInAt)
 	x.Status = AppointmentStatusCheckedIn
 	out.Events = append(out.Events, specrt.Event{Name: "AppointmentCheckedIn", Aggregate: "Appointment", ID: x.ID, Data: AppointmentCheckedIn{AppointmentID: x.ID, Number: x.Number, ClinicID: x.ClinicID, PetID: x.PetID, VetID: x.VetID}})
 
@@ -836,7 +836,7 @@ func (s *AppointmentService) remind(ctx context.Context, st Store, actor Actor, 
 	var created []func() error
 
 	var setRemindedAt string = now // remindedAt = now
-	x.RemindedAt = specrt.Ptr(setRemindedAt)
+	x.RemindedAt = specrt.Ptr[string](setRemindedAt)
 	out.Events = append(out.Events, specrt.Event{Name: "AppointmentReminder", Aggregate: "Appointment", ID: x.ID, Data: AppointmentReminder{AppointmentID: x.ID, Number: x.Number, ClinicID: x.ClinicID, OwnerID: x.OwnerID, StartsAt: x.StartsAt}})
 
 	if err := CheckAppointment(x); err != nil {
@@ -997,7 +997,7 @@ func (s *AppointmentService) expireRequest(ctx context.Context, st Store, actor 
 	var created []func() error
 
 	var setCancelReason string = "не подтверждена" // cancelReason = 'не подтверждена'
-	x.CancelReason = specrt.Ptr(setCancelReason)
+	x.CancelReason = specrt.Ptr[string](setCancelReason)
 	x.Status = AppointmentStatusCancelled
 	out.Events = append(out.Events, specrt.Event{Name: "AppointmentCancelled", Aggregate: "Appointment", ID: x.ID, Data: AppointmentCancelled{AppointmentID: x.ID, Number: x.Number, OwnerID: x.OwnerID, CancelReason: specrt.Deref(x.CancelReason)}})
 
@@ -1249,7 +1249,7 @@ func (s *AppointmentService) CancelForDeceasedTx(ctx context.Context, st Store, 
 	var created []func() error
 
 	var setCancelReason string = "питомец умер" // cancelReason = 'питомец умер'
-	x.CancelReason = specrt.Ptr(setCancelReason)
+	x.CancelReason = specrt.Ptr[string](setCancelReason)
 	x.Status = AppointmentStatusCancelled
 	out.Events = append(out.Events, specrt.Event{Name: "AppointmentCancelled", Aggregate: "Appointment", ID: x.ID, Data: AppointmentCancelled{AppointmentID: x.ID, Number: x.Number, OwnerID: x.OwnerID, CancelReason: specrt.Deref(x.CancelReason)}})
 

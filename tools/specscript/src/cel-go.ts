@@ -157,7 +157,7 @@ export type T =
 // kind — что за имя (для разбора cel-typed.ts: связь, созданный в ветке, item…); на Go не влияет
 export type Scope = Record<string, { go: string; type: T; when?: string; hint?: string; kind?: SymbolKind }>;
 export type SymbolKind = 'self' | 'result' | 'input' | 'actor' | 'item' | 'now' | 'event' | 'relation' | 'created' | 'local' | 'name';
-type Out = { code: string; type: T; binary?: boolean; cat?: boolean }; // cat — склейка строк: слева скобки не нужны
+type Out = { code: string; type: T; binary?: boolean; cat?: boolean; nil?: boolean }; // cat — склейка строк: слева скобки не нужны; nil — литерал null
 
 
 // Go-имя enum: enum ролей (@by) — domain.Role (Actor — структура «кто выполняет»)
@@ -172,6 +172,11 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
   const goOf = (t: T): string =>
     t.k === 'int' ? 'int64' : t.k === 'string' ? 'string' : t.k === 'bool' ? 'bool'
     : t.k === 'enum' ? goEnum(ir, t.name) : t.k === 'model' ? t.name : t.k === 'list' ? '[]' + goOf(t.of) : t.k === 'json' ? 'map[string]any' : '*' + goOf(t.of);
+
+  // Значение на место типа want (поле, параметр, ветка ?:, поле события): обязательное в необязательное — указателем
+  // с явным типом назначения (литерал 42 иначе даст *int, а не *int64); готовый указатель и nil — как есть.
+  const toWant = (o: { code: string; type: T; nil?: boolean }, want: T | undefined): string =>
+    want?.k === 'ptr' && o.type.k !== 'ptr' && !o.nil ? `${RTP}.Ptr[${goOf(want.of)}](${o.code})` : o.code;
 
   const needs = new Set<string>();
   // Код Go печатается по типизированному дереву общего разбора (cel-typed.ts): типы, имена, сужение has()
@@ -196,7 +201,7 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
     const c = n.children;
     switch (n.op) {
       case 'value':
-        if (n.value === null) return out('nil');
+        if (n.value === null) return out('nil', { nil: true });
         if (n.type.k === 'enum') return out(goEnum(ir, n.type.name) + n.value);
         if (typeof n.value === 'bigint') return out(n.value.toString());
         if (typeof n.value === 'string') return out(JSON.stringify(n.value));
@@ -236,10 +241,7 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
       }
       case '?:': {
         // необязательный результат: обычное значение ветки — указателем; null — nil
-        const branch = (x: TNode) => {
-          const o = p(x);
-          return n.type.k === 'ptr' && x.type.k !== 'ptr' && !(x.op === 'value' && x.value === null) ? `${RTP}.Ptr(${o.code})` : o.code;
-        };
+        const branch = (x: TNode) => toWant(p(x), n.type);
         return out(`func() ${goOf(n.type)} { if ${p(c[0]).code} { return ${branch(c[1])} }; return ${branch(c[2])} }()`);
       }
       case 'list': {
@@ -249,8 +251,7 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
       case 'map': {
         const fields = ir.types[(n.type as any).name];
         return out(`${(n.type as any).name}{${c.map(x => {
-          const code = p(x).code;
-          return `${pascal(x.part!)}: ${fromField(fields[x.part!]).k === 'ptr' ? `specrt.Ptr(${code})` : code}`;
+          return `${pascal(x.part!)}: ${toWant(p(x), fromField(fields[x.part!]))}`;
         }).join(', ')}}`);
       }
       case 'in': {
@@ -302,7 +303,7 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
 
   // связи, прочитанные из выражений как поля («Агрегат.связь») — с прошлого вызова takeNeeds: им нужны загрузчики (loaderName)
   const takeNeeds = (): string[] => { const out = [...needs].sort(); needs.clear(); return out; };
-  return { translate, fromField, goOf, takeNeeds };
+  return { translate, fromField, goOf, toWant, takeNeeds };
 }
 
 // Имя хранилища агрегата в Go: Invoices, DictCurrencies (согласная + y -> ies); остальное — просто s (как было: имена — часть кода impl/).

@@ -1124,6 +1124,8 @@ export function buildIR(program: Program, source = 'tsp') {
         for (const e of c.ensures ?? []) {
           const nodes = decNodes(op, 'ensures', e.id);
           hint = (m: string) => {
+            const step = m.match(/(«[\w.]+» — переход по связи .*)$/)?.[1];
+            if (step) return `${aName}.${cName}: @ensures «${e.id}» — ${step}`;
             const v = m.match(/неизвестная переменная «(\w+)»/)?.[1];
             return v && (relsOf(a, c)[v] || a.hasMany?.[v] || c.relations?.[v]) ? `${aName}.${cName}: @ensures «${e.id}» — «${v}» — связь: в постусловии только сама запись (self — до команды, result — после), input, actor, now и @let без связей`
               : v === 'self' && c.factory ? `${aName}.${cName}: @ensures «${e.id}» — в фабрике self нет (записи до команды не было): только result` : m;

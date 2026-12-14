@@ -158,7 +158,7 @@ func (s *LotService) setMoisture(ctx context.Context, st Store, actor Actor, x *
 	var created []func() error
 
 	var setMoisture int64 = in.Moisture // moisture = input.moisture
-	x.Moisture = specrt.Ptr(setMoisture)
+	x.Moisture = specrt.Ptr[int64](setMoisture)
 
 	if err := CheckLot(x); err != nil {
 		return nil, err

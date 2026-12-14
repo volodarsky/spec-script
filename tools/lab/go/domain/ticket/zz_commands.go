@@ -81,7 +81,7 @@ func (s *TicketService) openTicket(ctx context.Context, st Store, actor Actor, i
 		var setDeadlineAt string = wcal.AddWorkHours(now, in.Hours, TimeZone)                                                           // deadlineAt = addWorkHours(now, input.hours)
 		x.Name = setName
 		x.ShortName = setShortName
-		x.DeadlineAt = specrt.Ptr(setDeadlineAt)
+		x.DeadlineAt = specrt.Ptr[string](setDeadlineAt)
 		x.Status = TicketStatusNew
 	}
 
@@ -159,8 +159,8 @@ func (s *TicketService) allocate(ctx context.Context, st Store, actor Actor, x *
 
 	var setAllocatedAt string = now // allocatedAt = now
 	var setRemindedAt string = now  // remindedAt = now
-	x.AllocatedAt = specrt.Ptr(setAllocatedAt)
-	x.RemindedAt = specrt.Ptr(setRemindedAt)
+	x.AllocatedAt = specrt.Ptr[string](setAllocatedAt)
+	x.RemindedAt = specrt.Ptr[string](setRemindedAt)
 	x.Status = TicketStatusAllocated
 
 	if err := CheckTicket(x); err != nil {
@@ -248,7 +248,7 @@ func (s *TicketService) remind(ctx context.Context, st Store, actor Actor, x *Ti
 	var created []func() error
 
 	var setRemindedAt string = now // remindedAt = now
-	x.RemindedAt = specrt.Ptr(setRemindedAt)
+	x.RemindedAt = specrt.Ptr[string](setRemindedAt)
 
 	if err := CheckTicket(x); err != nil {
 		return nil, err
@@ -333,7 +333,7 @@ func (s *TicketService) shiftDeadline(ctx context.Context, st Store, actor Actor
 	switch {
 	case x.DeadlineAt != nil: // has(self.deadlineAt)
 		var setDeadlineAt string = wcal.AddWorkHours((*x.DeadlineAt), in.Hours, TimeZone) // deadlineAt = addWorkHours(self.deadlineAt, input.hours)
-		x.DeadlineAt = specrt.Ptr(setDeadlineAt)
+		x.DeadlineAt = specrt.Ptr[string](setDeadlineAt)
 	default:
 	}
 
@@ -423,7 +423,7 @@ func (s *TicketService) closeTicket(ctx context.Context, st Store, actor Actor, 
 		}
 		return 0
 	}() // hoursSpent = has(self.allocatedAt) ? workHoursBetween(self.allocatedAt, now) : 0
-	x.HoursSpent = specrt.Ptr(setHoursSpent)
+	x.HoursSpent = specrt.Ptr[int64](setHoursSpent)
 	x.Status = TicketStatusClosed
 
 	if err := CheckTicket(x); err != nil {

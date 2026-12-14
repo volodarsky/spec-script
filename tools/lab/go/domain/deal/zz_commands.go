@@ -125,7 +125,7 @@ func (s *DealService) createDeal(ctx context.Context, st Store, actor Actor, in 
 			return nil
 		})
 		invoked = append(invoked, func() error { // a.Mark
-			sub, err := s.In.MarkTx(ctx, st, ActorSystem, a, MarkInput{Note: specrt.Ptr(in.Tag), DealID: specrt.Ptr(x.ID)})
+			sub, err := s.In.MarkTx(ctx, st, ActorSystem, a, MarkInput{Note: specrt.Ptr[string](in.Tag), DealID: specrt.Ptr[string](x.ID)})
 			if err != nil {
 				return err
 			}
@@ -214,7 +214,7 @@ func (s *DealService) touch(ctx context.Context, st Store, actor Actor, x *Deal,
 
 	switch {
 	default:
-		sub, err := s.In.MarkTx(ctx, st, ActorSystem, b, MarkInput{DealID: specrt.Ptr(x.ID)})
+		sub, err := s.In.MarkTx(ctx, st, ActorSystem, b, MarkInput{DealID: specrt.Ptr[string](x.ID)})
 		if err != nil {
 			return nil, err
 		}

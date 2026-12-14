@@ -173,7 +173,7 @@ func (s *PetService) setChip(ctx context.Context, st Store, actor Actor, x *Pet,
 	var created []func() error
 
 	var setChipNumber string = in.ChipNumber // chipNumber = input.chipNumber
-	x.ChipNumber = specrt.Ptr(setChipNumber)
+	x.ChipNumber = specrt.Ptr[string](setChipNumber)
 
 	if err := CheckPet(x); err != nil {
 		return nil, err
@@ -617,7 +617,7 @@ func (s *PetService) markDeceased(ctx context.Context, st Store, actor Actor, x 
 			}
 			out.Add(sub)
 		}
-		x.DiedOn = specrt.Ptr(setDiedOn)
+		x.DiedOn = specrt.Ptr[string](setDiedOn)
 		x.Status = PetStatusDeceased
 		out.Events = append(out.Events, specrt.Event{Name: "PetDied", Aggregate: "Pet", ID: x.ID, Data: PetDied{PetID: x.ID, OwnerID: x.OwnerID}})
 	}

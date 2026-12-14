@@ -109,6 +109,10 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
 
   function resolve(expr: string, scope: Scope, want?: T, assume?: string): Resolved {
     const pure = Object.keys(scope).every(k => k === 'self');
+    // Постусловие (@ensures): в его области есть result — запись после команды. Связанные записи не загружаются:
+    // переход по связи запрещён на любом шаге пути (self, result, переменная макроса, раскрытые @let и @rule),
+    // чтение поля-ссылки (result.teamId) — разрешено.
+    const sealed = Object.values(scope).some(v => v.kind === 'result');
     const fail = (msg: string): never => { throw new Error(`CEL «${expr}»: ${msg}`); };
     const reads = new Set<string>(), loaders = new Set<string>(), calls = new Set<string>();
     const roots = new Map<string, { symbol: SymbolKind; type: T }>(), steps: Step[] = [];
@@ -164,6 +168,7 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
       if (rel || hm) {
         step(obj, name, f, 'relation', (hm ?? rel).aggregate);
         if (pure) fail(`«${f}» — связь ${name}: в @derived и @invariant связи недоступны (вычисляются без хранилища)`);
+        if (sealed) fail(`«${obj.sources[0] ?? name}.${f}» — переход по связи ${name}.${f}: в @ensures только сама запись, связанные записи не загружаются (поле-ссылка${rel?.field ? ` ${rel.field}` : ''} — можно)`);
         loaders.add(`${name}.${f}`);   // и при разборе assume: загрузчик нужен и условию
         const fn = loaderName(name, f);
         if (hm) return node('.', { k: 'list', of: { k: 'model', name: hm.aggregate } }, [obj], { name: f, sources, key: `${fn}(${obj.key}.ID)`, member: 'hasMany', loader: { fn, via: 'ID' } });

@@ -82,7 +82,7 @@ func (s *VaccinationService) remindSoon(ctx context.Context, st Store, actor Act
 	var created []func() error
 
 	var setRemindedSoonAt string = now // remindedSoonAt = now
-	x.RemindedSoonAt = specrt.Ptr(setRemindedSoonAt)
+	x.RemindedSoonAt = specrt.Ptr[string](setRemindedSoonAt)
 	out.Events = append(out.Events, specrt.Event{Name: "VaccinationDueSoon", Aggregate: "Vaccination", ID: x.ID, Data: VaccinationDueSoon{VaccinationID: x.ID, PetID: x.PetID, OwnerID: x.OwnerID, VaccineCode: x.VaccineCode, DueOn: x.DueOn}})
 
 	if err := CheckVaccination(x); err != nil {
@@ -166,7 +166,7 @@ func (s *VaccinationService) remindDue(ctx context.Context, st Store, actor Acto
 	var created []func() error
 
 	var setRemindedDueAt string = now // remindedDueAt = now
-	x.RemindedDueAt = specrt.Ptr(setRemindedDueAt)
+	x.RemindedDueAt = specrt.Ptr[string](setRemindedDueAt)
 	out.Events = append(out.Events, specrt.Event{Name: "VaccinationDue", Aggregate: "Vaccination", ID: x.ID, Data: VaccinationDue{VaccinationID: x.ID, PetID: x.PetID, OwnerID: x.OwnerID, VaccineCode: x.VaccineCode, DueOn: x.DueOn}})
 
 	if err := CheckVaccination(x); err != nil {

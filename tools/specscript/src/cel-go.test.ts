@@ -107,7 +107,7 @@ test('проекции: литерал структуры по типу, map в 
   const sts = { k: 'list', of: { k: 'model', name: 'St' } } as const;
   assert.equal(cg5.translate("self.stages.map(s, {'n': s.n + 1, 'text': s.text})", sc, sts).code,
     'specrt.Map(x.Stages, func(s St) St { return St{N: s.N + 1, Text: s.Text} })');
-  assert.equal(cg5.translate("{'n': 1, 'text': 'a', 'note': 'b'}", sc, { k: 'model', name: 'St' }).code, 'St{N: 1, Text: "a", Note: specrt.Ptr("b")}');
+  assert.equal(cg5.translate("{'n': 1, 'text': 'a', 'note': 'b'}", sc, { k: 'model', name: 'St' }).code, 'St{N: 1, Text: "a", Note: specrt.Ptr[string]("b")}');
   assert.throws(() => cg5.translate("{'n': 1}", sc, { k: 'model', name: 'St' }), (e: Error) => e.message.includes('нет поля «text»'));
   assert.throws(() => cg5.translate("{'n': 'x', 'text': 'a'}", sc, { k: 'model', name: 'St' }), (e: Error) => e.message.includes('St.n'));
   assert.equal(cg5.translate("size(self.stages) > 0 ? self.stages[0].text : ''", sc).code,
@@ -221,7 +221,7 @@ test('?: с null и литералом значения перечисления
   const want = g.fromField(ir5.aggregates.A.fields.doc);
   const t = g.translate("input.kind == 'Odu' ? 'Request' : null", sc, want);
   assert.equal(g.goOf(t.type), '*Doc');
-  assert.match(t.code, /specrt\.Ptr\(DocRequest\)/);
+  assert.match(t.code, /specrt\.Ptr\[Doc\]\(DocRequest\)/);
   assert.throws(() => g.translate("input.kind == 'Odu' ? 'Nope' : null", sc, want), /не значение Doc/);
 });
 

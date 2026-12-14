@@ -231,7 +231,7 @@ func (s *StaffService) dismiss(ctx context.Context, st Store, actor Actor, x *St
 	var created []func() error
 
 	var setDismissedOn string = specrt.DateOf(now, TimeZone) // dismissedOn = date(now)
-	x.DismissedOn = specrt.Ptr(setDismissedOn)
+	x.DismissedOn = specrt.Ptr[string](setDismissedOn)
 	x.Status = StaffStatusDismissed
 	out.Events = append(out.Events, specrt.Event{Name: "StaffDismissed", Aggregate: "Staff", ID: x.ID, Data: StaffDismissed{StaffID: x.ID}})
 

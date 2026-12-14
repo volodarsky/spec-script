@@ -72,6 +72,8 @@ function graph(ir: IR) {
       const target = `${type}.${name}`;
       const { expressions, read, write, relation } = consumer(target, 'command', cmd);
       expressions(sites(o => o.kind === 'command' && o.name === name));
+      // постусловия (@ensures) — тоже потребители: читают запись до и после команды (связей в них нет)
+      expressions(sites(o => o.kind === 'ensures' && o.name!.startsWith(`${name}.`)));
       if (!cmd.factory) read(`${type}.${agg.stateField}`);
       else write(`${type}.id`);
       for (const [bi, b] of cmd.branches.entries()) {

@@ -131,7 +131,8 @@ export function modelMutations(ir: IR): Mutation[] {
         if (bi + 1 < bs.length && !b.when !== !bs[bi + 1].when)
           out.push({ id: `swap:${op}#${bi}`, operator: 'swap', by: 'check', description: `${op}: ветки ${bi + 1} и ${bi + 2} местами`, location: src?.branches[bi] ?? src?.declaration,
             apply: x => { const br = (x.aggregates[an] as any).commands[cn].branches; [br[bi], br[bi + 1]] = [br[bi + 1], br[bi]]; } });
-        for (const ev of b.emits ?? [])
+        // один id на пару «ветка, вид события»: мутация убирает все публикации этого вида (повтор в emits — одна мутация)
+        for (const ev of new Set(b.emits ?? []))
           out.push({ id: `drop-event:${op}#${bi}.${ev}`, operator: 'drop-event', by: 'check', description: `${op} ветка ${bi + 1}: событие ${ev} не публикуется`, location: src?.emits ?? src?.branches[bi] ?? src?.declaration,
             apply: x => { const br = (x.aggregates[an] as any).commands[cn].branches[bi]; br.emits = br.emits.filter((e: string) => e !== ev); } });
       });
@@ -206,6 +207,13 @@ export function goMutations(goDir: string): Mutation[] {
   return out;
 }
 
+// id — ключ повтора (--only) и исключений (mutations.yaml): в полном наборе режима каждый один раз
+export function duplicateIds(ms: { id: string }[]): string[] {
+  const seen = new Set<string>(), dup = new Set<string>();
+  for (const { id } of ms) (seen.has(id) ? dup : seen).add(id);
+  return [...dup].sort();
+}
+
 // ---------- выбор и запуск ----------
 // детерминированная перестановка (seed): небольшой набор для CI
 function pick<T>(xs: T[], limit: number, seed: number): T[] {
@@ -262,24 +270,69 @@ function goCopy(goDir: string): string {
 }
 // копия: go.mod можно поправить (-mod=mod), в проекте он не меняется; Postgres и HTTP — нет (память, напрямую)
 const goEnv = () => { const env: NodeJS.ProcessEnv = { ...process.env, GOFLAGS: [process.env.GOFLAGS, '-mod=mod'].filter(Boolean).join(' ') }; delete env.SPEC_PG_URL; delete env.SPEC_VIA; return env; };
-const goTest = (dir: string) => spawnSync('go', ['test', '-p', '1', '-count=1', './...'], { cwd: dir, encoding: 'utf8', env: goEnv(), maxBuffer: 64 << 20 });
+// предел одного прогона: зависший go test — сбой среды, а не результат мутации
+const GO_TIMEOUT_MS = 15 * 60_000;
+const goTest = (dir: string): GoRun => spawnSync('go', ['test', '-json', '-p', '1', '-count=1', './...'],
+  { cwd: dir, encoding: 'utf8', env: goEnv(), maxBuffer: 256 << 20, timeout: GO_TIMEOUT_MS, killSignal: 'SIGKILL' });
 
-export function runGo(goDir: string, ms: Mutation[], exceptions: Exceptions): { results: MutationResult[]; baseline?: string } {
+// Итог go test -json по событиям пакетов и тестов, а не по коду выхода:
+//   pass  — прогон завершён, все пакеты прошли (или без тестов);
+//   fail  — прогон завершён, упали конкретные тесты (tests), сборка прошла;
+//   build — не собралось (сообщение компилятора);
+//   error — нет надёжного результата: сигнал, тайм-аут, ошибка запуска, оборванный или нечитаемый поток,
+//           отказ пакета без упавшего теста, код выхода не согласован с событиями. Приоритет — у error.
+export type GoRun = { status: number | null; signal?: NodeJS.Signals | null; error?: Error; stdout: string; stderr: string };
+export type GoVerdict = { outcome: 'pass' | 'fail' | 'build' | 'error'; tests?: string[]; message?: string };
+export function classifyGoTest(r: GoRun): GoVerdict {
+  const tail = (t: string) => t.split('\n').map(l => l.trim()).filter(Boolean).slice(-3).join(' | ');
+  if (r.error) return { outcome: 'error', message: `go test не выполнен: ${(r.error as any).code === 'ETIMEDOUT' ? 'превышено время' : r.error.message}` };
+  if (r.signal) return { outcome: 'error', message: `go test прерван сигналом ${r.signal}` };
+  const started = new Set<string>(), done = new Map<string, string>(), failedTests = new Set<string>(), testPkgs = new Set<string>(), compile: string[] = [];
+  let built = true, broken = '';
+  for (const line of r.stdout.split('\n')) {
+    if (!line.trim()) continue;
+    let e: any;
+    try { e = JSON.parse(line); } catch { broken ||= line.slice(0, 120); continue; }
+    if (e.Action === 'build-output' && typeof e.Output === 'string' && /\.go:\d+/.test(e.Output)) compile.push(e.Output.trim());
+    if (e.Action === 'build-fail') built = false;
+    if (!e.Package) continue;
+    if (!e.Test) {
+      if (e.Action === 'start') started.add(e.Package);
+      if (e.Action === 'pass' || e.Action === 'fail' || e.Action === 'skip') done.set(e.Package, e.Action);
+      if (e.Action === 'fail' && e.FailedBuild) built = false;
+      if (e.Action === 'output' && /\[(build|setup) failed\]/.test(e.Output ?? '')) built = false;
+    } else if (e.Action === 'fail') { failedTests.add(e.Test); testPkgs.add(e.Package); }
+  }
+  if (broken) return { outcome: 'error', message: `поток go test -json не читается: ${broken}` };
+  const unfinished = [...started].filter(p => !done.has(p));
+  if (unfinished.length) return { outcome: 'error', message: `go test оборван: нет итога пакетов ${unfinished.slice(0, 3).join(', ')}` };
+  if (!built) return r.status === 1 ? { outcome: 'build', message: compile[0] || tail(r.stderr) || 'ошибка сборки' }
+    : { outcome: 'error', message: `ошибка сборки с кодом выхода ${r.status}` };
+  const failedPkgs = [...done].filter(([, a]) => a === 'fail').map(([p]) => p);
+  if (r.status === 0) return failedTests.size || failedPkgs.length || !done.size
+    ? { outcome: 'error', message: !done.size ? 'go test без результатов пакетов' : 'код выхода 0, но есть отказы' } : { outcome: 'pass' };
+  // каждый отказавший пакет — с отказавшим тестом; иначе отказ среды (TestMain, паника вне теста), даже если тест упал в другом
+  const noTest = failedPkgs.filter(p => !testPkgs.has(p));
+  if (r.status === 1 && failedTests.size && !noTest.length) return { outcome: 'fail', tests: [...failedTests].sort() };
+  return { outcome: 'error', message: `go test: код ${r.status}${noTest.length ? `, отказ пакетов без упавшего теста: ${noTest.slice(0, 3).join(', ')}` : failedTests.size ? '' : ', нет упавших тестов'}${r.stderr.trim() ? ` — ${tail(r.stderr)}` : ''}` };
+}
+
+export function runGo(goDir: string, ms: Mutation[], exceptions: Exceptions, run: (dir: string) => GoRun = goTest): { results: MutationResult[]; baseline?: string } {
   const dir = goCopy(goDir);
   try {
-    const base = goTest(dir);
-    if (base.status !== 0) {
-      const text = `${base.stdout}${base.stderr}${base.error ? String(base.error) : ''}`.split('\n').filter(l => l.trim() && !/^(ok|\?)\s/.test(l));
-      return { results: [], baseline: text.slice(0, 8).join('\n') || `код ${base.status}` };
-    }
+    const base = classifyGoTest(run(dir));
+    if (base.outcome !== 'pass') return { results: [], baseline: base.tests?.length ? `падают тесты ${base.tests.slice(0, 8).join(', ')}` : base.message ?? base.outcome };
     const results = ms.map(({ apply, edit, ...m }): MutationResult => {
       const path = join(dir, m.file!), orig = readFileSync(path, 'utf8');
       try {
         writeFileSync(path, edit!(orig));
-        const r = goTest(dir), outText = `${r.stdout}${r.stderr}`;
-        if (r.status === 0) return survived(m, exceptions);
-        if (/\[build failed\]|\[setup failed\]/.test(outText)) return { ...m, status: 'invalid', message: outText.split('\n').find(l => /\.go:\d+/.test(l))?.trim() };
-        return { ...m, status: 'killed', tests: [...new Set([...outText.matchAll(/--- FAIL: (\S+)/g)].map(x => x[1]))].sort() };
+        const v = classifyGoTest(run(dir));
+        if (v.outcome === 'pass') return survived(m, exceptions);
+        if (v.outcome === 'build') return { ...m, status: 'invalid', message: v.message };
+        if (v.outcome === 'fail') return { ...m, status: 'killed', tests: v.tests };
+        return { ...m, status: 'error', message: v.message };
+      } catch (e) {
+        return { ...m, status: 'error', message: String((e as Error)?.message ?? e).split('\n')[0] };
       } finally { writeFileSync(path, orig); }
     });
     return { results };
@@ -337,6 +390,9 @@ if (import.meta.main) {
     if (base.length) { report.add({ code: 'mutate.baseline', source: 'mutate', severity: 'error', message: `без мутаций не проходят сценарии: ${base.join(', ')} — сначала check` }, `✖ без мутаций не проходят сценарии: ${base.join(', ')}`); return; }
     const goDir = resolve(goPath());
     const all = opt.go ? goMutations(goDir) : modelMutations(ir);
+    // до выборки: повтор id сделал бы --only и mutations.yaml неоднозначными
+    const dup = duplicateIds(all);
+    if (dup.length) throw new Error(`внутренняя ошибка mutate: мутации с одинаковым id: ${dup.join(', ')}`);
     for (const id of only ?? []) if (!all.some(m => m.id === id))
       report.error(`--only: нет мутации ${id}${id.startsWith('go-') !== !!opt.go ? (opt.go ? ' (мутации модели — без --go)' : ' (мутации Go — с --go)') : ''}`, 'cli', 'cli.option');
     if (report.summary.errors) return;
@@ -371,7 +427,9 @@ if (import.meta.main) {
         report.add({ code: 'mutate.exception', source: 'mutate', severity: 'warning', message: `${EXCEPTIONS}: ${id} — ${gone ? 'такой мутации нет' : 'теперь обнаруживается'}: исключение не нужно`, location: { file: EXCEPTIONS } },
           `  ! ${EXCEPTIONS}: ${id} — ${gone ? 'такой мутации нет' : 'теперь обнаруживается'}`);
     }
-    if (opt.record) report.log(`  ${EXCEPTIONS}: known — ${recordKnown(results, !!opt.go)}`);
+    // сбой — не результат: known по такому набору не записывается
+    if (opt.record && summary.errors) report.add({ code: 'mutate.environment', source: 'mutate', severity: 'error', message: `--record: сбоев ${summary.errors} — ${EXCEPTIONS} не изменён` }, `  ✖ --record: сбоев ${summary.errors} — ${EXCEPTIONS} не изменён`);
+    else if (opt.record) report.log(`  ${EXCEPTIONS}: known — ${recordKnown(results, !!opt.go)}`);
     else if (report.strict && fresh.length)
       report.add({ code: 'mutate.strict', source: 'mutate', severity: 'error', message: `выжили мутации, которых нет в ${EXCEPTIONS}: ${fresh.length}` }, `  ✖ --strict: выжили мутации, которых нет в ${EXCEPTIONS}: ${fresh.length}`);
     return { seed, limit, ...(only ? { only: [...only] } : {}), go: !!opt.go, summary, mutations: results,

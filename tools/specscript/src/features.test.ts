@@ -2008,6 +2008,81 @@ interface Notes {
   goTest(dir);
 });
 
+test('необязательное значение: Go получает указатель типа назначения — ?:, литерал структуры, событие, создание (04)', () => {
+  const dir = project(COMMON + `
+enum K { A, B }
+model Info { seq?: int64; other?: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "l-1" })
+model Line { id: string; @status status: S; seq?: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1" })
+model Note { id: string; @status status: S; seq?: int64; seq2?: int64; seq3?: int64; seq4?: int64; seq5?: int64; kind?: K; info?: Info; }
+@event model Edited { noteId: string; seq?: int64; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @effect("seq", "input.n > 0 ? 42 : null")
+  @effect("seq2", "input.n > 0 ? null : 0")
+  @effect("seq3", "input.n > 5 ? (input.n > 10 ? 1 : null) : 7")
+  @effect("seq4", "42")
+  @effect("seq5", "input.n > 0 ? self.seq : 5")
+  @effect("kind", "input.n > 0 ? 'A' : null")
+  @effect("info", "input.n > 0 ? {'seq': 3, 'other': 9} : {'other': 9}")
+  @emits(Edited)
+  @eventField(Edited, "seq", "input.n > 0 ? null : 42")
+  @creates(Line, S.Active, #{ set: #{ seq: "input.n > 0 ? 42 : null" } })
+  Edit(n: int64): void;
+}
+model Row { id: string; seq?: int64; kind?: K; }
+@views(Note)
+interface NoteViews {
+  @by(Actor.Clerk)
+  @project(#{ id: "self.id", seq: "7", kind: "'B'" })
+  Rows(): Row[];
+}`, SCEN(` - id: e04/rows
+   section: s
+   title: проекция
+   given: {Note: {id: n-1, status: Active}}
+   query: {Rows: {}, by: Clerk}
+   then: {items: [{id: n-1, seq: 7, kind: B}]}
+` + ['0', '7', '20'].map(n => ` - id: e04/n${n}
+   section: s
+   title: n = ${n}
+   given: {Note: {id: n-1, status: Active, seq: 3}}
+   when: {Edit: {n: ${n}}, by: Clerk}
+   then:
+     Note: ${{
+  0: '{seq: null, seq2: 0, seq3: 7, seq4: 42, seq5: 5, kind: null, info: {other: 9}}',
+  7: '{seq: 42, seq2: null, seq3: null, seq4: 42, seq5: 3, kind: A, info: {seq: 3, other: 9}}',
+  20: '{seq: 42, seq2: null, seq3: 1, seq4: 42, seq5: 3, kind: A, info: {seq: 3, other: 9}}',
+}[n]}
+     created: {Line: {seq: ${n === '0' ? 'null' : 42}}}
+     events: [{Edited: {${n === '0' ? 'seq: 42' : 'noteId: n-1'}}}]
+`).join('')));
+  const ck = jsonCLI(dir, 'check');
+  assert.equal(ck.ok, true, JSON.stringify(ck.diagnostics));
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  const go = goText(dir);
+  // указатель на литерал — с типом назначения; готовый указатель не оборачивается повторно
+  assert.doesNotMatch(go, /specrt\.Ptr\((\d+|-\d+)\)/);
+  assert.doesNotMatch(go, /specrt\.Ptr\[\w+\]\(func\(\) \*/);
+  goTest(dir);
+  // null в обязательное поле — по-прежнему ошибка модели
+  const bad = jsonCLI(project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", seq: 0 })
+model Note { id: string; @status status: S; seq: int64; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @effect("seq", "input.n > 0 ? 42 : null")
+  Edit(n: int64): void;
+}`, SCEN('')), 'ir');
+  assert.equal(bad.ok, false);
+});
+
 test('@eventField: отсутствующее значение — одинаково в check, Go и parity (R04)', () => {
   const dir = project(COMMON + `
 @aggregate @initial(S.Active) @terminal()
@@ -3022,6 +3097,144 @@ ${decs}
 });
 
 
+test('@ensures: переход по связи запрещён на любом шаге пути, поле-ссылка — можно; impact видит чтения постусловия (01)', () => {
+  const model = (ensures: string, extra = '') => COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", name: "T" })
+model Team { id: string; @status status: S; name: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", total: 0, teamId: "t-1", teamIds: #[] })
+model Note { id: string; @status status: S; total: int64; @ref(Team, "team") teamId: string; @refs(Team, "teams") teamIds: string[]; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @guard("team.name != ''", HasUsers)
+  Check(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus${extra}
+  @ensures("named", "${ensures}")
+  @effect("teamId", "self.teamId")
+  Touch(): void;
+}`;
+  const errs = (ensures: string, extra = '') => jsonCLI(project(model(ensures, extra), SCEN('  []')), 'ir').diagnostics
+    .filter((d: any) => d.severity === 'error').map((d: any) => `${d.message} @${d.location?.line}`);
+  const ensuresLine = (m: string) => m.split('\n').findIndex(l => l.includes('@ensures("named"')) + 5;
+  for (const [expr, path, extra] of [
+    ["self.total > 0 || result.team.name != ''", 'result.team'],
+    ["self.team.name != ''", 'self.team'],
+    ["result.teams.exists(t, t.name != '')", 'result.teams'],
+    ["result.total > 0 || caption != ''", 'self.team', `\n  @let("caption", "self.team.name", "название")`],
+  ] as const) {
+    const e = errs(expr, extra);
+    assert.equal(e.length, 1, e.join('\n'));
+    assert.match(e[0], new RegExp(`^Note\\.Touch: @ensures «named» — «${path.replace('.', '\\.')}» — переход по связи Note\\.\\w+: в @ensures только сама запись`), e[0]);
+    assert.match(e[0], new RegExp(`@${ensuresLine(model(expr, extra))}$`), e[0]);
+  }
+  // поле-ссылка — значение записи, а не загрузка Team; постусловие — потребитель полей записи для impact
+  const dir = project(model('result.teamId == self.teamId && result.total >= 0'), SCEN('  []'));
+  assert.deepEqual(errs('result.teamId == self.teamId && result.total >= 0'), []);
+  const targets = (field: string) => jsonCLI(dir, 'impact', field).result.affected.map((x: any) => x.target);
+  assert.ok(targets('Note.total').includes('Note.Touch'), JSON.stringify(targets('Note.total')));
+  assert.ok(!targets('Team.name').includes('Note.Touch'));
+  // Go: у Touch нет загрузчика связи
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  const touch = goText(dir).split('\nfunc ').find(f => /^\(s \*\w+\) touch\(ctx/.test(f))!;
+  assert.doesNotMatch(touch, /loadNoteTeam|Peek/);
+  // обычный @guard со связью: contexts — по карте (ref — отказ, read — можно)
+  for (const [allow, denied] of [['[ref]', 1], ['[ref, read]', 0]] as const) {
+    writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8').replace(/\ncontexts:[\s\S]*$/, '\n') +
+      `\ncontexts:\n  Notes: {aggregates: [Note], allow: {Registry: ${allow}}}\n  Registry: {aggregates: [Team]}\n`);
+    const doc = jsonCLI(dir, 'contexts');
+    assert.equal(doc.diagnostics.filter((d: any) => d.code === 'contexts.denied').length, denied, JSON.stringify(doc.diagnostics));
+  }
+});
+
+test('@ensures: снимок self до команды — только если постусловие его читает, в том числе через @let (03)', () => {
+  const model = COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", total: 10, payments: #[] })
+model Bill { id: string; @status status: S; total: int64; payments: int64[]; }
+@commands(Bill)
+interface Bills {
+  @by(Actor.Clerk) @factory(#{})
+  @ensures("positive", "result.total > 0")
+  @branch(#{ to: S.Active, set: #{ total: "input.total", payments: "[]" } })
+  Create(total: int64): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @ensures("positive", "result.total > 0")
+  @effect("total", "self.total + input.amount")
+  OnlyResult(amount: int64): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @ensures("positive", "result.total > 0")
+  @ensures("grew", "result.total >= self.total")
+  @effect("total", "self.total + input.amount")
+  Mixed(amount: int64): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @let("before", "self.total", "сумма до команды")
+  @ensures("grew", "result.total >= before")
+  @effect("total", "self.total + input.amount")
+  ViaLet(amount: int64): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @ensures("one-added", "size(result.payments) == size(self.payments) + 1")
+  AddPayment(amount: int64): void;
+}`;
+  const step = (id: string, cmd: string, args: string, then: string) => ` - id: e03/${id}
+   section: s
+   title: ${id}
+   given: {Bill: {id: b-1, status: Active, total: 10, payments: [5]}}
+   when: {${cmd}: {${args}}, by: Clerk}
+   then: {Bill: {${then}}}
+`;
+  const dir = project(model, SCEN(` - id: e03/create
+   section: s
+   title: create
+   when: {Create: {total: 3}, by: Clerk}
+   then: {created: {Bill: [{total: 3, status: Active}]}}
+` + step('only-result', 'OnlyResult', 'amount: 2', 'total: 12') + step('mixed', 'Mixed', 'amount: 2', 'total: 12') +
+    step('via-let', 'ViaLet', 'amount: 2', 'total: 12') + step('add', 'AddPayment', 'amount: 7', 'status: Active')));
+  const ck = jsonCLI(dir, 'check');
+  assert.equal(ck.ok, true, JSON.stringify(ck.diagnostics));
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  // внутренний метод команды (ctx, st Store, ...): в нём постусловия
+  const body = (cmd: string) => {
+    const own = goText(dir).split('\nfunc ').filter(f => /^\(s \*\w+\) \w+\(ctx context\.Context, st Store/.test(f) && f.includes(`Command: "${cmd}"`));
+    assert.equal(own.length, 1, `${cmd}: ${own.length} методов`);
+    return own[0];
+  };
+  for (const cmd of ['Create', 'OnlyResult']) assert.doesNotMatch(body(cmd), /prev|Clone/, cmd);
+  for (const cmd of ['Mixed', 'ViaLet', 'AddPayment']) {
+    const b = body(cmd);
+    assert.equal(b.match(/prev := specrt\.Clone\(x\)/g)?.length, 1, cmd);
+    // снимок — до первой мутации (эффекта или вызова impl/)
+    assert.ok(b.indexOf('prev := specrt.Clone(x)') < Math.min(...[/\n\tx\.\w+ = /, /Effects\./].map(re => b.search(re)).filter(i => i >= 0)), cmd);
+  }
+  // impl/: добавление в список — прежний список не меняется вместе с итоговым; повторное добавление ловит постусловие
+  const impl = (times: number) => writeFileSync(join(dir, 'go/impl/effects.go'), `package impl
+
+import "specdev/t/domain"
+
+func Effects() domain.Effects { return domain.Effects{Bill: bill{}} }
+
+type bill struct{}
+
+func (bill) AddPayment(x *domain.Bill, in domain.AddPaymentInput) error {
+	for range ${times} {
+		x.Payments = append(x.Payments, in.Amount)
+	}
+	return nil
+}
+`);
+  impl(1);
+  goTest(dir);
+  if (!HAS_GO) return;
+  impl(2);
+  const env = { ...process.env, GOPROXY: 'off', GOFLAGS: '-mod=mod' };
+  const r = spawnSync('go', ['test', '-p', '1', '-count=1', './...'], { cwd: join(dir, 'go'), encoding: 'utf8', env });
+  assert.notEqual(r.status, 0, 'повторное добавление должно нарушать one-added');
+  assert.match(`${r.stdout}${r.stderr}`, /Bill\.AddPayment: нарушено постусловие one-added/);
+});
+
 test('@ensures: ошибку кода impl/ ловит Go-тест постусловием, даже когда сценарий её не проверяет; check — пропуск, не ошибка (F4)', () => {
   const model = COMMON + `
 @aggregate @initial(S.Active) @terminal()
@@ -3230,4 +3443,60 @@ interface Bills {
   assert.equal(drop.status, 'killed', JSON.stringify(drop));
   assert.ok(drop.tests.some((t: string) => /^TestScenario_/.test(t)));
   assert.equal(readFileSync(join(dir, 'go/domain/bill/zz_commands.go'), 'utf8'), before);
+});
+
+test('mutate: повтор события в @emits — один drop-event; код 2 без результатов go test — сбой, а не обнаружение (11, 12)', () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", total: 0 })
+model Note { id: string; @status status: S; total: int64; }
+@event model Edited { noteId: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @guard("input.n >= 0", HasUsers)
+  @effect("total", "self.total + input.n")
+  @emits(Edited, Edited)
+  Edit(n: int64): void;
+}`, SCEN(` - id: m/edit
+   section: s
+   title: правка
+   given: {Note: {id: n-1, status: Active, total: 0}}
+   when: {Edit: {n: 2}, by: Clerk}
+   then: {Note: {total: 2}, events: [Edited, Edited]}
+`));
+  const doc = jsonCLI(dir, 'mutate');
+  const drops = doc.result.mutations.filter((m: any) => m.operator === 'drop-event');
+  assert.deepEqual(drops.map((m: any) => [m.id, m.status]), [['drop-event:Note.Edit#0.Edited', 'killed']]);
+  assert.equal(new Set(doc.result.mutations.map((m: any) => m.id)).size, doc.result.mutations.length);
+  assert.equal(jsonCLI(dir, 'mutate', '--only', 'drop-event:Note.Edit#0.Edited').result.mutations.length, 1);
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  // обёртка go: первый go test (исходный прогон) — настоящий, следующие — код 2 без вывода
+  const bin = join(dir, 'fake-bin'), real = spawnSync('sh', ['-c', 'command -v go'], { encoding: 'utf8' }).stdout.trim();
+  mkdirSync(bin);
+  writeFileSync(join(bin, 'go'), `#!/bin/sh\nif [ "$1" = test ]; then\n  if [ -f "${bin}/ran" ]; then exit 2; fi\n  touch "${bin}/ran"\nfi\nexec "${real}" "$@"\n`, { mode: 0o755 });
+  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
+  const goMut = (...args: string[]) => {
+    rmSync(join(bin, 'ran'), { force: true });
+    const r = spawnSync(process.execPath, [BIN, 'mutate', '--go', '--json', ...args], { cwd: dir, encoding: 'utf8', env });
+    return { status: r.status, doc: JSON.parse(r.stdout) };
+  };
+  const before = readFileSync(join(dir, 'go/domain/note/zz_commands.go'), 'utf8');
+  writeFileSync(join(dir, 'mutations.yaml'), 'equivalent: []\nknown:\n  - go-cmp:keep\n');
+  const r = goMut('--strict', '--record');
+  assert.notEqual(r.status, 0);
+  assert.equal(r.doc.ok, false);
+  const s = r.doc.result.summary;
+  assert.ok(s.selected > 0 && s.errors === s.selected && s.killed === 0, JSON.stringify(s));
+  for (const m of r.doc.result.mutations) { assert.equal(m.status, 'error'); assert.equal(m.tests, undefined); assert.match(m.message, /код 2/); }
+  assert.ok(r.doc.diagnostics.some((d: any) => d.code === 'mutate.environment' && /--record: сбоев/.test(d.message)));
+  // known не перезаписан, проект не изменён
+  assert.equal(readFileSync(join(dir, 'mutations.yaml'), 'utf8'), 'equivalent: []\nknown:\n  - go-cmp:keep\n');
+  assert.equal(readFileSync(join(dir, 'go/domain/note/zz_commands.go'), 'utf8'), before);
+  // исходный прогон сам не проходит — mutate.baseline, мутации не запускаются
+  writeFileSync(join(bin, 'go'), `#!/bin/sh\nif [ "$1" = test ]; then exit 2; fi\nexec "${real}" "$@"\n`, { mode: 0o755 });
+  const b = goMut();
+  assert.notEqual(b.status, 0);
+  assert.equal(b.doc.diagnostics[0].code, 'mutate.baseline');
 });

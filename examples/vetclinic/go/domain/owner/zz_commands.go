@@ -375,7 +375,7 @@ func (s *OwnerService) block(ctx context.Context, st Store, actor Actor, x *Owne
 	var created []func() error
 
 	var setBlockReason string = in.Reason // blockReason = input.reason
-	x.BlockReason = specrt.Ptr(setBlockReason)
+	x.BlockReason = specrt.Ptr[string](setBlockReason)
 	x.Status = OwnerStatusBlocked
 
 	if err := CheckOwner(x); err != nil {
