@@ -1,0 +1,93 @@
+// Форматируем только исходники проекта. Сначала проверяем весь набор в памяти,
+// затем (только с --write) записываем отличающиеся файлы.
+import { existsSync, lstatSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { createSourceFile, formatTypeSpec, NodeHost } from '@typespec/compiler';
+import { format } from 'prettier';
+import { compileModel } from './compile-model.js';
+import { reportFor } from './diagnostics.js';
+import { parseScenarioYaml } from './scenario-yaml.js';
+                                   
+
+const args = process.argv.slice(2);
+const write = args.includes('--write'), check = args.includes('--check');
+const report = reportFor('fmt', args.includes('--json'));
+const changed = new Map                ();
+const unknown = args.find(a => a.startsWith('-') && !['--write', '--check', '--json'].includes(a));
+if (unknown) report.error(`неизвестная опция: ${unknown}`, 'cli', 'cli.option');
+else if (write && check) report.error('--check и --write несовместимы', 'cli', 'cli.option');
+else {
+  try { await run(args.filter(a => !a.startsWith('-'))); }
+  catch (e) { report.error(e, 'format', 'format.failed'); }
+}
+report.finish({ changed: [...changed.keys()] });
+
+function local(path        ) {
+  const file = relative(process.cwd(), path);
+  return !isAbsolute(file) && !file.split(sep).some(x => x === '..' || x === 'node_modules');
+}
+
+async function formatted(file        , text        ) {
+  const opts = { printWidth: 120, endOfLine: text.includes('\r\n') ? 'crlf'          : 'lf'          };
+  if (file.endsWith('.tsp')) return formatTypeSpec(text, opts);
+  const before = parseScenarioYaml(text, file);
+  const result = await format(text, { ...opts, parser: 'yaml', proseWrap: 'preserve' });
+  // Сравнение включает порядок ключей и десятичную запись @scale, например 60.00.
+  if (JSON.stringify(before) !== JSON.stringify(parseScenarioYaml(result, file)) ||
+      JSON.stringify(parseScenarioYaml(text)) !== JSON.stringify(parseScenarioYaml(result)))
+    throw new Error('после форматирования изменились данные или порядок ключей YAML');
+  return result;
+}
+
+function content({ commandSources, checkSources, ...ir }    ) {
+  return JSON.stringify(ir);
+}
+
+async function run(paths          ) {
+  const model = await compileModel(report);
+  if (!model) return;
+  const files = new Set([...model.program.sourceFiles.keys()]
+    .filter(p => p.endsWith('.tsp') && local(p)).map(p => relative(process.cwd(), p)));
+  if (existsSync('spec')) for (const f of readdirSync('spec')) {
+    if (f.endsWith('.scenarios.yaml')) files.add(relative(process.cwd(), `spec/${f}`));
+  }
+  const selected = paths.length ? new Set(paths.map(p => relative(process.cwd(), p))) : files;
+  for (const file of [...selected].sort()) {
+    try {
+      if (!files.has(file) || !lstatSync(file).isFile()) throw new Error('нужен файл модели проекта или spec/*.scenarios.yaml');
+      const text = readFileSync(file, 'utf8');
+      const result = await formatted(file, text);
+      if (result === text) continue;
+      if (await formatted(file, result) !== result) throw new Error('повторное форматирование изменило результат');
+      changed.set(file, result);
+    } catch (e) { report.error(e, 'format', 'format.input', file); }
+  }
+  // Ошибка во входе не скрывает отличий в остальных файлах, но запрещает запись всего набора.
+  const blocked = report.summary.errors > 0;
+  if ([...changed.keys()].some(p => p.endsWith('.tsp'))) {
+    const overlay = new Map([...changed].map(([p, text]) => [resolve(p), text]));
+    // отдельный отчёт: compileModel не собирает модель, если в отчёте уже есть ошибки входа
+    const inner = reportFor('fmt', true);
+    const next = await compileModel(inner, undefined, undefined, {
+      ...NodeHost,
+      readFile: async path => {
+        const text = overlay.get(resolve(path));
+        return text === undefined ? NodeHost.readFile(path) : createSourceFile(text, path);
+      },
+    });
+    for (const d of inner.diagnostics) report.add(d);
+    if (!next) return;
+    if (content(model.ir) !== content(next.ir)) {
+      report.error('после форматирования изменился IR модели', 'format', 'format.model');
+      return;
+    }
+  }
+  for (const [file, text] of changed) {
+    if (write && !blocked) writeFileSync(file, text);
+    if (check) report.add({ code: 'format.required', severity: 'error', source: 'format',
+      message: 'требуется форматирование', location: { file } });
+    report.log(`${write && !blocked ? 'Записано' : 'Изменится'}: ${file}`);
+  }
+  if (write && blocked && changed.size) report.log('Ничего не записано: сначала исправьте ошибки выше');
+  report.log(`Файлов проверено: ${selected.size}; отличий: ${changed.size}`);
+}

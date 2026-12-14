@@ -1,0 +1,439 @@
+package tests
+
+// Помощники для сгенерированных тестов. Пишутся руками один раз, от модели не зависят.
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+
+	"{{module}}/api"
+	"{{module}}/domain"
+	"{{module}}/impl"
+	"specdev/specscript/specrt"
+)
+
+type harness struct {
+	t    *testing.T
+	ctx  context.Context
+	st   store // в памяти или Postgres — см. zz_store_test.go
+	svc  *domain.Service
+	api  http.Handler               // не nil — команды идут через HTTP (SPEC_VIA=http)
+	last *httptest.ResponseRecorder // последний ответ на команду
+}
+
+func newHarness(t *testing.T) *harness {
+	st := newStore(t)
+	svc := domain.NewService(st, testIDs, impl.Effects())
+	return &harness{t: t, ctx: context.Background(), st: st, svc: svc, api: newAPI(svc)}
+}
+
+// call выполняет команду через HTTP (если включено) или напрямую.
+// По HTTP ошибка восстанавливается из ответа по коду; код ответа должен соответствовать ошибке.
+func (h *harness) call(actor domain.Actor, path, body string, direct func() error) error {
+	h.t.Helper()
+	if h.api == nil {
+		return direct()
+	}
+	rec := h.http(actor, http.MethodPost, path, body)
+	h.last = rec
+	if rec.Code == http.StatusOK || rec.Code == http.StatusCreated {
+		return nil
+	}
+	var b specrt.ErrorBody
+	if err := json.Unmarshal(rec.Body.Bytes(), &b); err != nil || b.Error == "" {
+		h.t.Fatalf("POST %s: %d, тело не ошибка: %s", path, rec.Code, rec.Body)
+	}
+	err := &specrt.DomainError{Code: b.Error}
+	if want, _ := specrt.Status(err); want != rec.Code {
+		h.t.Fatalf("POST %s: ошибка %s пришла с кодом %d, ожидался %d", path, b.Error, rec.Code, want)
+	}
+	return err
+}
+
+// query читает представление через HTTP (если включено и path не пуст) или напрямую; возвращает id по порядку.
+func (h *harness) query(actor domain.Actor, path string, direct func() ([]string, error)) ([]string, error) {
+	h.t.Helper()
+	ids, _, err := h.page(actor, path, func() ([]string, string, error) {
+		ids, err := direct()
+		return ids, "", err
+	})
+	return ids, err
+}
+
+// page — то же для страницы (@page): id по порядку и курсор следующей (пусто — дальше нет).
+func (h *harness) page(actor domain.Actor, path string, direct func() ([]string, string, error)) ([]string, string, error) {
+	h.t.Helper()
+	if h.api == nil || path == "" {
+		return direct()
+	}
+	rec := h.http(actor, http.MethodGet, path, "")
+	if rec.Code != http.StatusOK {
+		var b specrt.ErrorBody
+		if err := json.Unmarshal(rec.Body.Bytes(), &b); err != nil || b.Error == "" {
+			h.t.Fatalf("GET %s: %d, тело не ошибка: %s", path, rec.Code, rec.Body)
+		}
+		err := &specrt.DomainError{Code: b.Error}
+		if want, _ := specrt.Status(err); want != rec.Code {
+			h.t.Fatalf("GET %s: ошибка %s пришла с кодом %d, ожидался %d", path, b.Error, rec.Code, want)
+		}
+		return nil, "", err
+	}
+	var body struct {
+		Items []struct {
+			ID string `json:"id"`
+		} `json:"items"`
+		Cursor string `json:"cursor"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || body.Items == nil {
+		h.t.Fatalf("GET %s: ожидалось { items: [...] }, получено %s", path, rec.Body)
+	}
+	ids := []string{}
+	for _, x := range body.Items {
+		ids = append(ids, x.ID)
+	}
+	return ids, body.Cursor, nil
+}
+
+// count — счётчик представления (@count) через HTTP (GET <путь>/count) или напрямую.
+func (h *harness) count(actor domain.Actor, path string, direct func() (int, error)) (int, error) {
+	h.t.Helper()
+	if h.api == nil || path == "" {
+		return direct()
+	}
+	rec := h.http(actor, http.MethodGet, path, "")
+	if rec.Code != http.StatusOK {
+		var b specrt.ErrorBody
+		if err := json.Unmarshal(rec.Body.Bytes(), &b); err != nil || b.Error == "" {
+			h.t.Fatalf("GET %s: %d, тело не ошибка: %s", path, rec.Code, rec.Body)
+		}
+		return 0, &specrt.DomainError{Code: b.Error}
+	}
+	var body specrt.Count
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		h.t.Fatalf("GET %s: ожидалось { count }, получено %s", path, rec.Body)
+	}
+	return body.Count, nil
+}
+
+// more — есть ли следующая страница (then.more).
+func (h *harness) more(cursor string, want bool) {
+	h.t.Helper()
+	if (cursor != "") != want {
+		h.t.Errorf("следующая страница: %v, ожидалось %v", cursor != "", want)
+	}
+}
+
+// ids сравнивает результат представления по порядку.
+func (h *harness) ids(got []string, want ...string) {
+	h.t.Helper()
+	if want == nil {
+		want = []string{}
+	}
+	if !slices.Equal(got, want) {
+		h.t.Errorf("представление: %v, ожидалось %v", got, want)
+	}
+}
+
+func (h *harness) http(actor domain.Actor, method, path, body string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(method, api.BasePath+path, strings.NewReader(body))   // api.basePath
+	req.Header.Set(specrt.ActorHeader, string(actor.Role))
+	if actor.ID != "" {
+		req.Header.Set(specrt.ActorIDHeader, actor.ID)
+	}
+	rec := httptest.NewRecorder()
+	h.api.ServeHTTP(rec, req)
+	return rec
+}
+
+// createdAt — команда по HTTP ответила 201 с Location созданного агрегата (только в режиме HTTP).
+func (h *harness) createdAt(location string) {
+	h.t.Helper()
+	if h.api == nil || h.last == nil {
+		return
+	}
+	location = api.BasePath + location
+	if h.last.Code != http.StatusCreated || h.last.Header().Get("Location") != location {
+		h.t.Fatalf("ожидалось 201 Location %s, получено %d Location %q", location, h.last.Code, h.last.Header().Get("Location"))
+	}
+}
+
+// view сравнивает поля из want с представлением агрегата в API (только в режиме HTTP): то, что отдал бы GET.
+// Через api.View, а не запрос GET: правило чтения может не пускать участника сценария.
+func (h *harness) view(x any, want string) {
+	h.t.Helper()
+	if h.api == nil {
+		return
+	}
+	h.fields("API ", asMap(api.View(x)), want)
+}
+
+func asMap(x any) map[string]any {
+	var g map[string]any
+	b, _ := json.Marshal(x)
+	_ = json.Unmarshal(b, &g)
+	return g
+}
+
+// read читает агрегат по id через HTTP GET (если включено и path не пуст) или напрямую (Service.Read…).
+func (h *harness) read(actor domain.Actor, path string, direct func() (any, error)) (map[string]any, error) {
+	h.t.Helper()
+	if h.api == nil || path == "" {
+		x, err := direct()
+		if err != nil {
+			return nil, err
+		}
+		return asMap(api.View(x)), nil
+	}
+	rec := h.http(actor, http.MethodGet, path, "")
+	if err := h.httpErr("GET "+path, rec); err != nil {
+		return nil, err
+	}
+	var g map[string]any
+	_ = json.Unmarshal(rec.Body.Bytes(), &g)
+	return g, nil
+}
+
+// items — проекции из представления: через HTTP или напрямую (в JSON, как в API).
+func (h *harness) items(actor domain.Actor, path string, direct func() (any, error)) ([]map[string]any, error) {
+	h.t.Helper()
+	var raw []byte
+	if h.api == nil || path == "" {
+		xs, err := direct()
+		if err != nil {
+			return nil, err
+		}
+		raw, _ = json.Marshal(map[string]any{"items": xs})
+	} else {
+		rec := h.http(actor, http.MethodGet, path, "")
+		if err := h.httpErr("GET "+path, rec); err != nil {
+			return nil, err
+		}
+		raw = rec.Body.Bytes()
+	}
+	var body struct {
+		Items []map[string]any `json:"items"`
+	}
+	if err := json.Unmarshal(raw, &body); err != nil || body.Items == nil {
+		h.t.Fatalf("ожидалось { items: [...] }, получено %s", raw)
+	}
+	return body.Items, nil
+}
+
+// itemsAre сравнивает проекции по порядку: число и перечисленные поля каждой.
+func (h *harness) itemsAre(got []map[string]any, want string) {
+	h.t.Helper()
+	var w []map[string]any
+	_ = json.Unmarshal([]byte(want), &w)
+	if len(got) != len(w) {
+		h.t.Fatalf("представление: %d элемент(ов), ожидалось %d: %v", len(got), len(w), got)
+	}
+	// перечисленные поля; в списках объектов внутри — тоже только перечисленные (длина списка — строго)
+	for i := range w {
+		for k, v := range w[i] {
+			if !partial(got[i][k], v) {
+				h.t.Errorf("[%d] %s = %v, ожидалось %v", i, k, got[i][k], v)
+			}
+		}
+	}
+}
+
+// partial: объект — перечисленные в want поля (рекурсивно), список — та же длина и элементы по порядку, остальное — равенство.
+// null и отсутствие поля — одно и то же.
+func partial(g, w any) bool {
+	switch wv := w.(type) {
+	case map[string]any:
+		gm, ok := g.(map[string]any)
+		if !ok {
+			return false
+		}
+		for k, x := range wv {
+			if !partial(gm[k], x) {
+				return false
+			}
+		}
+		return true
+	case []any:
+		gl, ok := g.([]any)
+		if !ok || len(gl) != len(wv) {
+			return false
+		}
+		for i := range wv {
+			if !partial(gl[i], wv[i]) {
+				return false
+			}
+		}
+		return true
+	}
+	return reflect.DeepEqual(g, w)
+}
+
+// noNulls — значение без полей со значением null (во вложенных объектах тоже): необязательное поле без значения
+// в API — null, в домене и в сценарии — его нет; это одно и то же.
+func noNulls(x any) any {
+	switch v := x.(type) {
+	case map[string]any:
+		out := map[string]any{}
+		for k, e := range v {
+			if e != nil {
+				out[k] = noNulls(e)
+			}
+		}
+		return out
+	case []any:
+		out := make([]any, len(v))
+		for i, e := range v {
+			out[i] = noNulls(e)
+		}
+		return out
+	}
+	return x
+}
+
+// httpErr — ошибка из ответа (код должен соответствовать ошибке); nil — 200.
+func (h *harness) httpErr(what string, rec *httptest.ResponseRecorder) error {
+	h.t.Helper()
+	if rec.Code == http.StatusOK {
+		return nil
+	}
+	var b specrt.ErrorBody
+	if err := json.Unmarshal(rec.Body.Bytes(), &b); err != nil || b.Error == "" {
+		h.t.Fatalf("%s: %d, тело не ошибка: %s", what, rec.Code, rec.Body)
+	}
+	err := &specrt.DomainError{Code: b.Error}
+	if want, _ := specrt.Status(err); want != rec.Code {
+		h.t.Fatalf("%s: ошибка %s пришла с кодом %d, ожидался %d", what, b.Error, rec.Code, want)
+	}
+	return err
+}
+
+// allowedOf — команды, которые участник может вызвать (Service.Allowed…), до команды сценария.
+func (h *harness) allowedOf(f func() ([][]string, error)) []string {
+	h.t.Helper()
+	xs, err := f()
+	if err != nil {
+		h.t.Fatalf("allowed: %v", err)
+	}
+	return xs[0]
+}
+
+// allowedAgrees — allowed согласован с командой: прошла — была в списке; deny (роль или статус не те) — не было.
+func (h *harness) allowedAgrees(cmd string, allowed []string, err error, deny bool) {
+	h.t.Helper()
+	in := slices.Contains(allowed, cmd)
+	if err == nil && !in {
+		h.t.Errorf("allowed: команда %s прошла, но её нет в списке %v", cmd, allowed)
+	}
+	if deny && in {
+		h.t.Errorf("allowed: %s в списке %v, хотя роль или статус её запрещают", cmd, allowed)
+	}
+}
+
+// patch накладывает JSON поверх структуры (null обнуляет поле).
+func (h *harness) patch(x any, s string) {
+	h.t.Helper()
+	if err := json.Unmarshal([]byte(s), x); err != nil {
+		h.t.Fatalf("patch %s: %v", s, err)
+	}
+}
+
+func (h *harness) ok(err error) {
+	h.t.Helper()
+	if err != nil {
+		h.t.Fatalf("ожидался успех, получена ошибка: %v", err)
+	}
+}
+
+// isErr сравнивает ошибки модели по коду: по HTTP приходит код, а не тот же указатель.
+func (h *harness) isErr(err, want error) {
+	h.t.Helper()
+	var got, w *specrt.DomainError
+	if !errors.As(err, &got) || !errors.As(want, &w) || got.Code != w.Code {
+		h.t.Fatalf("ожидалась ошибка %v, получено: %v", want, err)
+	}
+	if evs := h.st.Events(); len(evs) != 0 {
+		h.t.Fatalf("при ошибке не должно быть событий, получено: %v", evs)
+	}
+}
+
+// expect сравнивает только поля, перечисленные в want.
+func (h *harness) expect(got any, want string) {
+	h.t.Helper()
+	if reflect.ValueOf(got).IsNil() {
+		h.t.Fatalf("агрегат не найден, ожидалось %s", want)
+	}
+	var g map[string]any
+	b, _ := json.Marshal(got)
+	_ = json.Unmarshal(b, &g)
+	h.fields("", g, want)
+}
+
+// derived — вычисляемое поле (@derived): значение метода агрегата, сравнение через JSON (как поля).
+func (h *harness) derived(name string, got any, want string) {
+	h.t.Helper()
+	var g, w any
+	b, _ := json.Marshal(got)
+	_ = json.Unmarshal(b, &g)
+	_ = json.Unmarshal([]byte(want), &w)
+	if !reflect.DeepEqual(noNulls(g), noNulls(w)) {
+		h.t.Errorf("%s = %v, ожидалось %v", name, g, w)
+	}
+}
+
+func (h *harness) fields(where string, g map[string]any, want string) {
+	h.t.Helper()
+	var w map[string]any
+	_ = json.Unmarshal([]byte(want), &w)
+	for k, v := range w {
+		if !reflect.DeepEqual(noNulls(g[k]), noNulls(v)) {
+			h.t.Errorf("%s%s = %v, ожидалось %v", where+" ", k, g[k], v)
+		}
+	}
+}
+
+// events сравнивает имена опубликованных событий без учёта порядка.
+func (h *harness) events(want ...string) {
+	h.t.Helper()
+	var got []string
+	for _, e := range h.st.Events() {
+		got = append(got, e.Name)
+	}
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		h.t.Errorf("события %v, ожидалось %v", got, want)
+	}
+}
+
+// event сравнивает поля nth-го (с нуля) события с этим именем.
+func (h *harness) event(name string, nth int, want string) {
+	h.t.Helper()
+	for _, e := range h.st.Events() {
+		if e.Name != name {
+			continue
+		}
+		if nth > 0 {
+			nth--
+			continue
+		}
+		var g, w map[string]any
+		b, _ := json.Marshal(e.Data)
+		_ = json.Unmarshal(b, &g)
+		_ = json.Unmarshal([]byte(want), &w)
+		for k, v := range w {
+			if gv, ok := g[k]; !ok {
+				h.t.Errorf("%s: нет поля %s", name, k)
+			} else if !reflect.DeepEqual(gv, v) {
+				h.t.Errorf("%s.%s = %v, ожидалось %v", name, k, gv, v)
+			}
+		}
+		return
+	}
+	h.t.Errorf("нет события %s", name)
+}
