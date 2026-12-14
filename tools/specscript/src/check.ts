@@ -340,7 +340,9 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     }
 
     const world = sim.buildWorld(sc, m => fail(sc.id, m));
-    const targetId = world && !factory ? (sc.when.on ?? Object.keys(world[type])[0]) : undefined;
+    // записи вида в порядке given: ключи объекта с числовыми id JS упорядочивает по возрастанию
+    const givenOrder = (t: string) => (sc.given[t] ?? []).map(d => String(d.id ?? instantiate(ir.aggregates[t], d[ir.aggregates[t].stateField], d).id));
+    const targetId = world && !factory ? (sc.when.on ?? givenOrder(type)[0]) : undefined;
     if (world && !factory && !world[type][targetId!]) fail(sc.id, `when.on: в given нет ${type} ${sc.when.on}`);
     else if (world) {
       const execute = (w: World, args: Dict): Outcome => denied ? { error: 'ActorNotAllowed' }
@@ -417,7 +419,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         const formal = formalFields(cmd, agg, sc.when.args);
         for (const [t, list] of Object.entries<Dict[]>(sc.then.states)) list.forEach((data, i) => {
           // агрегат в then — по id, иначе по порядку в given
-          const tid = data.id ?? Object.keys(world[t] ?? {})[i];
+          const tid = data.id ?? givenOrder(t)[i];
           const raw = out.world[t]?.[tid];
           if (!raw) { fail(sc.id, `then: ${t} ${tid ?? `#${i + 1}`} нет в сценарии`); return; }
           const got = withDerived(ir.aggregates[t], raw);   // вычисляемые поля (@derived) — тоже проверяются

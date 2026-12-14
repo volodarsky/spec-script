@@ -269,9 +269,12 @@ export function allowedPlan(ir: any, routes: Routes, agg: string): AllowedCmd[] 
   for (const r of [...routes.commands, ...routes.impl]) {
     if (r.agg !== agg || r.factory) continue;
     const c = a.commands[r.cmd];
+    // запрет сильнее @from (как decide): без разрешённых статусов команда недоступна никогда
+    const from = c.from.filter((s: string) => !c.forbidden?.[s]);
+    if (!from.length) continue;
     const paramRels = Object.keys(c.relations ?? {});
     const rels = Object.keys({ ...a.relations, ...a.hasMany, ...c.relations });
-    const plan: AllowedCmd = { cmd: r.cmd, actors: c.actors, from: c.from, guards: [], skipped: [] };
+    const plan: AllowedCmd = { cmd: r.cmd, actors: c.actors, from, guards: [], skipped: [] };
     // внешнее правило (impl/) доступность не считает: отказ — при выполнении команды
     for (const g of c.guards ?? []) {
       const { roots } = dependencies(g.expr);

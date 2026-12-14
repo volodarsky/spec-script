@@ -470,6 +470,144 @@ test('diff: база без агрегатов — добавление перв
   assert.equal(jsonCLI(dir, 'diff', '--base', 'HEAD').diagnostics[0].code, 'diff.base');
 });
 
+test('given: пропущенные обязательные поля — нули Go; parity без расхождений, запись только в Go обнаруживается', () => {
+  const model = COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", name: "A" })
+model Note { id: string; @status status: S; name: string; seq: int64; active: boolean; title: string; tags: string[]; note?: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @effect("name", "input.name")
+  Rename(name: string): void;
+}`;
+  const dir = project(model, SCEN(` - id: note/rename
+   section: s
+   title: Переименование
+   given: {Note: {id: n-1, status: Active}}
+   when: {Rename: {name: B}, by: Clerk}
+   then: {Note: {name: B, seq: 0, active: false, title: '', tags: [], note: null}}
+ - id: note/sample
+   section: s
+   title: Образец и явное значение поверх нулей
+   given: {Note: {id: n-1, status: Active, seq: 7}}
+   when: {Rename: {name: C}, by: Clerk}
+   then: {Note: {name: C, seq: 7}}
+`));
+  const checked = jsonCLI(dir, 'check');
+  assert.ok(checked.ok, JSON.stringify(checked.diagnostics));
+  const tsp = join(dir, 'tsp/main.tsp'), source = readFileSync(tsp, 'utf8');
+  const gen = specscript(dir, 'gen');
+  assert.ok(gen.ok, gen.out);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  const same = jsonCLI(dir, 'parity');
+  assert.ok(same.ok, JSON.stringify(same.diagnostics));
+  // намеренная запись seq = 1 только в Go
+  writeFileSync(tsp, source.replace('@effect("name", "input.name")', '@effect("name", "input.name") @effect("seq", "1")'));
+  assert.ok(specscript(dir, 'gen').ok);
+  writeFileSync(tsp, source);
+  assert.ok(specscript(dir, 'ir').ok);
+  const differs = jsonCLI(dir, 'parity');
+  assert.equal(differs.ok, false);
+  assert.ok(differs.diagnostics.some((d: any) => d.code === 'parity.mismatch' && /seq/.test(d.field)), JSON.stringify(differs.diagnostics));
+});
+
+test('given: цель без when.on — первая запись в исходном порядке, и с числовыми id', () => {
+  const model = COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", name: "A" })
+model Note { id: string; @status status: S; name: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @effect("name", "input.name")
+  Rename(name: string): void;
+}`;
+  const dir = project(model, SCEN(` - id: order/first
+   section: s
+   title: Первая по порядку
+   given: {Note: [{id: "2", status: Active, name: two}, {id: "1", status: Active, name: one}]}
+   when: {Rename: {name: X}, by: Clerk}
+   then: {Note: [{id: "2", name: X}, {id: "1", name: one}]}
+ - id: order/then
+   section: s
+   title: then без id — по порядку given
+   given: {Note: [{id: "2", status: Active, name: two}, {id: "1", status: Active, name: one}]}
+   when: {Rename: {name: X}, by: Clerk}
+   then: {Note: [{name: X}, {name: one}]}
+ - id: order/on
+   section: s
+   title: Явная цель
+   given: {Note: [{id: "2", status: Active, name: two}, {id: "1", status: Active, name: one}]}
+   when: {Rename: {name: X}, by: Clerk, on: "1"}
+   then: {Note: [{id: "2", name: two}, {id: "1", name: X}]}
+`));
+  const checked = jsonCLI(dir, 'check');
+  assert.ok(checked.ok, JSON.stringify(checked.diagnostics));
+  const gen = specscript(dir, 'gen');
+  assert.ok(gen.ok, gen.out);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  const tests = sh(join(dir, 'go'), 'go', ['test', './...']);
+  assert.ok(tests.ok, tests.out);
+  const same = jsonCLI(dir, 'parity');
+  assert.ok(same.ok, JSON.stringify(same.diagnostics));
+});
+
+test('@from и @forbidden: запрет сильнее, статус в одном case; check, Go напрямую и через HTTP, parity согласны', () => {
+  const model = COMMON.replace('enum S { Active }', 'enum S { Open, Hold, Done }') + `
+@error model Locked {}
+@aggregate @initial(S.Open) @terminal(S.Done)
+@sample(#{ id: "n-1" })
+model Note { id: string; @status status: S; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Open, S.Hold) @forbidden(S.Hold, Locked) @to(S.Done) Approve(): void;
+  @by(Actor.Clerk) @from(S.Hold) @forbidden(S.Hold, Locked) @to(S.Done) Reject(): void;
+  @by(Actor.Clerk) @from(S.Open) @to(S.Hold) Pause(): void;
+}`;
+  const dir = project(model, SCEN(` - id: approve/open
+   section: s
+   title: Разрешённый соседний статус
+   given: {Note: {id: n-1, status: Open}}
+   when: {Approve: {}, by: Clerk}
+   then: {Note: {status: Done}}
+ - id: approve/hold
+   section: s
+   title: Запрет сильнее @from
+   given: {Note: {id: n-1, status: Hold}}
+   when: {Approve: {}, by: Clerk}
+   then: {error: Locked}
+ - id: reject/hold
+   section: s
+   title: Все исходные статусы запрещены
+   given: {Note: {id: n-1, status: Hold}}
+   when: {Reject: {}, by: Clerk}
+   then: {error: Locked}
+ - id: pause/open
+   section: s
+   title: Пауза
+   given: {Note: {id: n-1, status: Open}}
+   when: {Pause: {}, by: Clerk}
+   then: {Note: {status: Hold}}
+`));
+  const checked = jsonCLI(dir, 'check');
+  assert.ok(checked.ok, JSON.stringify(checked.diagnostics));
+  const analysis = jsonCLI(dir, 'analyze');
+  assert.deepEqual(analysis.diagnostics.filter((d: any) => d.code === 'analysis.forbidden').map((d: any) => `${d.command} ${d.state}`).sort(),
+    ['Note.Approve Hold', 'Note.Reject Hold']);
+  const gen = specscript(dir, 'gen');
+  assert.ok(gen.ok, gen.out);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  for (const via of ['', 'http']) {
+    const r = spawnSync('go', ['test', './...'], { cwd: join(dir, 'go'), encoding: 'utf8', env: { ...process.env, SPEC_VIA: via } });
+    assert.equal(r.status, 0, `${via}: ${r.stdout}${r.stderr}`);
+  }
+  const vet = sh(join(dir, 'go'), 'go', ['vet', './...']);
+  assert.ok(vet.ok, vet.out);
+  const same = jsonCLI(dir, 'parity');
+  assert.ok(same.ok, JSON.stringify(same.diagnostics));
+});
+
 test('таблица примеров: то же покрытие, Go-тесты и читаемый вид, что у отдельных сценариев', () => {
   const model = CLI_MODEL.replace('self.amount > 0', 'input.delta > 0').replace('Edit()', 'Edit(delta: int64)');
   const full = SCEN(`  - id: edit/ok

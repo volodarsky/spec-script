@@ -439,11 +439,19 @@ for (const [name, a] of aggs) {
     const terminalRest = a.terminalError ? a.terminal.filter((t: string) => !c.from.includes(t) && !c.forbidden?.[t]) : [];
     if (terminalRest.length) (byError[a.terminalError] ??= []).push(...terminalRest);
     const decided = new Set([...c.from, ...Object.values(byError).flat()]);
-    if (!F) {
-      s += `\tswitch x.${S} {\n\tcase ${c.from.map((v: string) => enumConst(enumName, v)).join(', ')}:\n`;
+    // запрет сильнее @from (как decide): статус — ровно в одном case
+    const allowedFrom = c.from.filter((v: string) => !c.forbidden?.[v]);
+    if (!F && allowedFrom.length) {
+      s += `\tswitch x.${S} {\n\tcase ${allowedFrom.map((v: string) => enumConst(enumName, v)).join(', ')}:\n`;
       for (const [err, sts] of Object.entries(byError))
         s += `\tcase ${sts.map(v => enumConst(enumName, v)).join(', ')}:\n\t\treturn nil, Err${err}\n`;
       s += `\tdefault:\n\t\treturn nil, ${RT}.ErrNotDecided${states.every(v => decided.has(v)) ? ' // все статусы решены; сюда попадает только мусор в данных' : ''}\n\t}\n\n`;
+    } else if (!F) {
+      // все исходные статусы запрещены: команда всегда отказывает; проверка — функцией, чтобы код ниже оставался достижимым для go vet
+      s += `\tif err := func() error {\n\t\tswitch x.${S} {\n`;
+      for (const [err, sts] of Object.entries(byError))
+        s += `\t\tcase ${sts.map(v => enumConst(enumName, v)).join(', ')}:\n\t\t\treturn Err${err}\n`;
+      s += `\t\t}\n\t\treturn ${RT}.ErrNotDecided\n\t}(); err != nil {\n\t\treturn nil, err\n\t}\n\n`;
     }
 
     // переменные CEL и связанные агрегаты

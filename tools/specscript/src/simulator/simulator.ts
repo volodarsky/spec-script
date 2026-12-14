@@ -147,7 +147,8 @@ export function createSimulator(ir: IR) {
       const status = data[agg.stateField];
       if (!agg.fields[agg.stateField].values!.includes(status)) { problem(`given: у ${type} неизвестный статус «${status}»`); ok = false; continue; }
       if (!reachable(agg).has(status)) { problem(`given: ${type}.${status} недостижим`); ok = false; }
-      const s = instantiate(agg, status, data);
+      // пропущенные обязательные поля — нули, как у структуры Go (0, false, "", []); образец и given — поверх
+      const s = { ...zeroState(agg), ...instantiate(agg, status, data) };
       // @number без значения в given — номер из числа id; последовательность продолжится после наибольшего
       for (const [f, fd] of Object.entries<any>(agg.fields)) if (fd.number && !(f in data)) {
         const n = givenNumberSeq(KINDS[type], String(s.id), list.indexOf(data));
