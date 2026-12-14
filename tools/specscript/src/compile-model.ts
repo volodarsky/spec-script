@@ -4,6 +4,7 @@ import { compile, formatDiagnostic, getSourceLocation, NodeHost, NoTarget, type 
 import { buildIR } from './ir.ts';
 import { loadProfile, projectOf } from './rel.ts';
 import { checkContexts } from './contexts.ts';
+import { resolvedExpressions } from './expr-scope.ts';
 import { resolveSampleIds, type IR } from './lib.ts';
 import type { Report } from './diagnostics.ts';
 import { compilerCode } from './codes.ts';
@@ -43,6 +44,8 @@ export async function compileModel(report: Report, main?: string, out?: string, 
       report.add({ source: 'model', code: 'model.sample-id', severity: 'error', message }, `✖ ${message}`);
     }
     if (report.summary.errors) return;
+    // двойной разбор (этап 3): области имён expr-scope.ts должны принимать каждое выражение проверенной модели
+    if (process.env.SPECSCRIPT_DUAL_PARSE) resolvedExpressions(ir);
     const contexts = profile.contexts !== undefined || report.command === 'contexts'
       ? checkContexts(ir, targets, profile.contexts, report, position) : undefined;
     // Для обзора сохраняем и разрешённые, и запрещённые рёбра. При ошибке

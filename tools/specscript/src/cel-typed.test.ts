@@ -5,6 +5,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCelTyped, type TNode } from './cel-typed.ts';
 import type { Scope } from './cel-go.ts';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { scopedExpressions } from './expr-scope.ts';
+import { exprSites } from './expr-sites.ts';
+import { withInputs } from './cel-go.ts';
 
 const ir = {
   enums: { S: ['Open', 'Done'] },
@@ -20,8 +25,8 @@ const users = { k: 'list', of: { k: 'model', name: 'User' } } as const;
 const scope: Scope = {
   self: { go: 'x', type: { k: 'model', name: 'Note' } },
   input: { go: 'in', type: { k: 'model', name: 'Note' } },
-  watchers: { go: 'watchers', type: users },
-  approvers: { go: 'approvers', type: users },
+  watchers: { go: 'watchers', type: users, kind: 'relation' },
+  approvers: { go: 'approvers', type: users, kind: 'relation' },
 };
 const { resolve, show } = createCelTyped(ir);
 const find = (n: TNode, op: string, name?: string): TNode | undefined =>
@@ -51,4 +56,25 @@ test('cel-typed: вид имён, сужение has() и ошибки — ка�
   assert.equal(show(resolve("self.status == 'Done'", scope).type), 'bool');
   assert.throws(() => resolve("self.status == 'Gone'", scope), /«Gone» — не значение S/);
   assert.equal(show(resolve("has(input.note) ? input.note : null", scope).type), 'optional<string>');
+});
+
+// Области имён по местам (expr-scope.ts) — те же, что у проверки модели: каждое выражение обоих проектов
+// разбирается без ошибки и с типом места; места — все, что перечисляет exprSites (кроме определений @rule).
+test('expr-scope: каждое выражение ветклиники и лаборатории разбирается в своей области с типом места', () => {
+  for (const project of ['examples/vetclinic', 'tools/lab']) {
+    const model = JSON.parse(readFileSync(fileURLToPath(new URL(`../../../${project}/out/model.ir.json`, import.meta.url)), 'utf8'));
+    const typed = createCelTyped(withInputs(model));
+    const scoped = scopedExpressions(model);
+    const failures: string[] = [];
+    for (const s of scoped) {
+      try {
+        const r = typed.resolve(s.expr, s.scope, s.want, s.assume);
+        const base = (t: any) => (t?.k === 'ptr' ? t.of : t);
+        if (s.want && typed.show(base(r.type)) !== typed.show(base(s.want))) failures.push(`${s.site}: тип ${typed.show(r.type)}, место ждёт ${typed.show(s.want)}`);
+      } catch (e: any) { failures.push(`${s.site}: ${e.message}`); }
+    }
+    assert.deepEqual(failures, [], project);
+    const want = new Set(exprSites(model).map(x => x.site).filter(x => !x.includes('.@rule.')));
+    assert.deepEqual([...new Set(scoped.map(x => x.site))].sort(), [...want].sort(), project);
+  }
 });

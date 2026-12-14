@@ -6,9 +6,9 @@
 // Области имён — те же Scope, что у translate. Ключ сужения has() — тот же вид, что Scope.when
 // («in.Note», «x.Name»): ключ значения, а не текст Go; наружу идут только пути модели («input.note»).
 import { parse } from '@marcbachmann/cel-js';
-import { type T, type Scope, WCAL, STRING_METHODS, pascal as defaultPascal, loaderName, re2Problem } from './cel-go.ts';
+import { type T, type Scope, type SymbolKind, WCAL, STRING_METHODS, pascal as defaultPascal, loaderName, re2Problem } from './cel-go.ts';
 
-export type SymbolKind = 'self' | 'input' | 'actor' | 'item' | 'now' | 'event' | 'relation' | 'local' | 'name';
+export type { SymbolKind };
 export type TNode = {
   op: string;
   type: T;
@@ -23,17 +23,17 @@ export type Resolved = {
   type: T;
   reads: Set<string>;       // прочитанные пути, как fieldPaths: корни и все префиксы
   loaders: string[];        // связи, прочитанные как поле значения («Агрегат.связь»): им нужен загрузчик
+  roots: Map<string, { symbol: SymbolKind; type: T }>;   // прочитанные имена области (без локальных макросов)
+  steps: Step[];            // обращения к членам агрегатов — по каждому пути-источнику, в порядке разбора
+  calls: Set<string>;       // вызванные функции: date, addWorkDays…
 };
+// Обращение к члену агрегата: path — путь модели до него («watchers.team»), owner — агрегат, у которого член.
+export type Step = { path: string; owner: string; member: string; kind: 'field' | 'derived' | 'relation'; target?: string };
 
 const INT: T = { k: 'int' }, STR: T = { k: 'string' }, BOOL: T = { k: 'bool' };
-// Вид имени: локальная переменная макроса, известные корни; иначе запись или список записей — связь.
-const symbolOf = (name: string, sc: Scope, locals: Set<string>): SymbolKind => {
-  if (locals.has(name)) return 'local';
-  const known = (['self', 'input', 'actor', 'item', 'now', 'event'] as const).find(k => k === name);
-  if (known) return known;
-  const t = sc[name]?.type;
-  return t?.k === 'model' || (t?.k === 'list' && t.of.k === 'model') ? 'relation' : 'name';
-};
+// Вид имени: локальная переменная макроса, известные корни, иначе — как отмечено в области (связь, созданный).
+const symbolOf = (name: string, sc: Scope, locals: Set<string>): SymbolKind =>
+  locals.has(name) ? 'local' : (['self', 'input', 'actor', 'item', 'now', 'event'] as const).find(k => k === name) ?? sc[name]?.kind ?? 'name';
 
 export function createCelTyped(ir: any, pascal: (s: string) => string = defaultPascal) {
   const show = (t: T): string =>
@@ -73,7 +73,11 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
   function resolve(expr: string, scope: Scope, want?: T, assume?: string): Resolved {
     const pure = Object.keys(scope).every(k => k === 'self');
     const fail = (msg: string): never => { throw new Error(`CEL «${expr}»: ${msg}`); };
-    const reads = new Set<string>(), loaders = new Set<string>();
+    const reads = new Set<string>(), loaders = new Set<string>(), calls = new Set<string>();
+    const roots = new Map<string, { symbol: SymbolKind; type: T }>(), steps: Step[] = [];
+    const step = (obj: R, owner: string, member: string, kind: Step['kind'], target?: string) => {
+      if (!quiet) for (const src of obj.sources) steps.push({ path: `${src}.${member}`, owner, member, kind, ...(target ? { target } : {}) });
+    };
     const locals = new Set<string>();
     const node = (op: string, type: T, children: TNode[] = [], extra: Partial<R> = {}): R =>
       ({ op, type, children, sources: [], ...extra });
@@ -111,10 +115,11 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
       const name = (obj.type as any).name;
       const agg = ir.aggregates[name];
       const fields = agg ? agg.fields : ir.types[name];
-      if (fields?.[f]) return node('.', fromField(fields[f]), [obj], { name: f, sources, key });
-      if (agg?.derived?.[f]) return node('.', derivedType(name, f), [obj], { name: f, sources });
+      if (fields?.[f]) { if (agg) step(obj, name, f, 'field'); return node('.', fromField(fields[f]), [obj], { name: f, sources, key }); }
+      if (agg?.derived?.[f]) { step(obj, name, f, 'derived'); return node('.', derivedType(name, f), [obj], { name: f, sources }); }
       const rel = agg?.relations?.[f], hm = agg?.hasMany?.[f];
       if (rel || hm) {
+        step(obj, name, f, 'relation', (hm ?? rel).aggregate);
         if (pure) fail(`«${f}» — связь ${name}: в @derived и @invariant связи недоступны (вычисляются без хранилища)`);
         loaders.add(`${name}.${f}`);   // как needs у translate: и при разборе assume
         if (hm) return node('.', { k: 'list', of: { k: 'model', name: hm.aggregate } }, [obj], { name: f, sources, key: `${loaderName(name, f)}(${obj.key}.ID)` });
@@ -195,7 +200,7 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
           if (v.when && !narrowed.has(v.when)) fail(v.hint ?? `«${n.args}» — сначала has()`);
           const local = locals.has(n.args);
           const sources = local ? itemSources.get(n.args) ?? [] : [n.args];
-          if (!local) readPath(n.args);
+          if (!local) { readPath(n.args); if (!quiet && !roots.has(n.args)) roots.set(n.args, { symbol: symbolOf(n.args, scope, locals), type: v.type }); }
           return node('id', v.type, [], { name: n.args, symbol: symbolOf(n.args, scope, locals), sources, key: v.go });
         }
         case '.':
@@ -319,6 +324,7 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
 
     function call(name: string, args: any[]): R {
       const fn = (type: T, children: R[]) => node('call', type, children, { name });
+      if (!quiet) calls.add(name);
       const isTs = (t: T) => t.k === 'string' && !!(t as any).ts, isDate = (t: T) => t.k === 'string' && !!(t as any).date;
       if (name === 'size') {
         const x = go(args[0]);
@@ -440,7 +446,7 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
 
     let ast: any;
     try { ast = parse(expr).ast; } catch (e: any) { fail(`синтаксис: ${e.message.split('\n')[0]}`); }
-    const done = (r: R): Resolved => ({ node: r, type: r.type, reads, loaders: [...loaders].sort() });
+    const done = (r: R): Resolved => ({ node: r, type: r.type, reads, loaders: [...loaders].sort(), roots, steps, calls });
     if (ast?.op === 'value' && ast.args === null) {
       if (want?.k === 'ptr') return done(node('value', want, [], { value: null }));
       fail(`null — только для необязательного поля или параметра («нет значения»)`);

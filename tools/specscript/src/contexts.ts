@@ -4,7 +4,9 @@ import type { buildIR } from './ir.ts';
 import type { IR } from './lib.ts';
 import type { SourcePoint } from './command-ir.ts';
 import type { Report } from './diagnostics.ts';
-import { commandExpressions, dependencies, fieldPaths, invocationExpressions, notificationExpressions, viewExpressions, type Expressions } from './dependencies.ts';
+import { calendar } from './dependencies.ts';
+import { resolvedExpressions, type Owner, type ResolvedExpr } from './expr-scope.ts';
+import type { T } from './cel-go.ts';
 import { branchEmissions } from './events.ts';
 import { relOrMany } from './cel-go.ts';
 
@@ -54,31 +56,40 @@ function contextEdges(ir: IR, targets: Targets, position: (node: DiagnosticTarge
     const key = JSON.stringify([edge.source, edge.action, edge.path, edge.branch]);
     if (!edges.has(key)) edges.set(key, edge);
   };
-  type Relations = Record<string, { aggregate: string }>;
-  // self — запись агрегата source (команда, правило чтения, выборка представления): путь
-  // self.owner.name идёт по связям так же, как owner.name.
-  function reads(source: string, operation: string, expr: Expressions, relations: Relations,
-    location?: SourcePoint, command?: string, itemRelation?: string, self = false) {
-    if (ir.workCalendar && dependencies(expr).usesCalendar)
-      emit({ source, target: ir.workCalendar, action: 'read', path: [operation, '@workCalendar', ir.workCalendar], location, command });
-    for (const path of fieldPaths(expr)) {
-      const [root, ...parts] = path.split('.');
-      const own = self && root === 'self' && !Object.hasOwn(relations, 'self');
-      let owner = own ? source : relations[root]?.aggregate;
-      if (!owner) continue;
-      const via = own ? [operation] : [operation, root === 'item' && itemRelation ? itemRelation : root];
-      if (!own) emit({ source, target: owner, action: 'read', path: [...via, owner], location, command });
-      for (const part of parts) {
-        const agg = ir.aggregates[owner];
-        if (agg.fields[part] || agg.derived?.[part]) break;
-        const next = relOrMany(agg, undefined, part);
-        if (!next) break;
-        via.push(part);
-        owner = next.aggregate;
-        emit({ source, target: owner, action: 'read', path: [...via, owner], location, command });
+  // Чтения — по типизированному разбору (expr-scope.ts): у каждого имени известен вид (self, связь, item…),
+  // у каждого обращения к связи — агрегат, у которого она, и куда ведёт. self.owner.name идёт по связям так же, как owner.name.
+  // item — запись связи invokesEach: её чтения — в месте ветки, с именем связи в пути (only: 'item').
+  const all = resolvedExpressions(ir);
+  const aggregateOf = (t: T): string | undefined =>
+    t.k === 'model' && Object.hasOwn(ir.aggregates, t.name) ? t.name : t.k === 'list' ? aggregateOf(t.of) : undefined;
+  function reads(source: string, operation: string, list: ResolvedExpr[], location?: SourcePoint, command?: string,
+    only?: { item: string }) {
+    for (const { r } of list) {
+      if (ir.workCalendar && calendar.some(c => r.calls.has(c)))
+        emit({ source, target: ir.workCalendar, action: 'read', path: [operation, '@workCalendar', ir.workCalendar], location, command });
+      const label = (root: string) => root === 'item' && only ? only.item : root;
+      const counted = (root: string) => {
+        const symbol = r.roots.get(root)?.symbol;
+        return only ? symbol === 'item' : symbol === 'self' || symbol === 'relation' || symbol === 'created';
+      };
+      for (const path of r.reads) {
+        const [root, ...parts] = path.split('.');
+        if (!counted(root)) continue;
+        const { symbol, type } = r.roots.get(root)!;
+        const owner = aggregateOf(type);
+        if (!owner) continue;
+        if (!parts.length) {
+          if (symbol !== 'self' && symbol !== 'created') emit({ source, target: owner, action: 'read', path: [operation, label(root), owner], location, command });
+          continue;
+        }
+        const step = r.steps.find(x => x.path === path);
+        if (step?.kind !== 'relation') continue;
+        const via = symbol === 'self' ? [operation, ...parts] : [operation, label(root), ...parts];
+        emit({ source, target: step.target!, action: 'read', path: [...via, step.target!], location, command });
       }
     }
   }
+  const sites = (match: (o: Owner) => boolean) => all.filter(x => match(x.owner));
   const publishers = new Map<string, Set<string>>();
   // Порядок обхода TypeSpec зависит в том числе от встречных ссылок.
   for (const source of Object.keys(ir.aggregates).sort()) {
@@ -93,11 +104,11 @@ function contextEdges(ir: IR, targets: Targets, position: (node: DiagnosticTarge
       if (target) emit({ source, target, action: 'ref', path: [`${source}.${field}`, target],
         location: position(model.properties?.get(field) ?? model) });
     }
-    reads(source, `${source}.read`, agg.read?.guards, own, position(model), undefined, undefined, true);
+    reads(source, `${source}.read`, sites(o => o.aggregate === source && o.kind === 'read'), position(model));
     for (const [name, cmd] of Object.entries(agg.commands)) {
       const command = `${source}.${name}`, points = ir.commandSources?.[command];
       const location = points?.declaration ?? position(targets.commands.get(command) ?? model);
-      reads(source, command, commandExpressions(cmd), { ...(!cmd.factory && own), ...cmd.relations }, location, command, undefined, !cmd.factory);
+      reads(source, command, sites(o => o.aggregate === source && o.kind === 'command' && o.name === name), location, command);
       for (const [branch, b] of cmd.branches.entries()) {
         const at = points?.branches[branch] ?? location;
         for (const [i, cr] of b.creates.entries()) {
@@ -112,7 +123,8 @@ function contextEdges(ir: IR, targets: Targets, position: (node: DiagnosticTarge
             // Обратная связь требует выборки записей даже без item в аргументах.
             if (rel.hasMany) emit({ source, command, target: rel.aggregate, action: 'read',
               path: [command, inv.relation, rel.aggregate], location: at });
-            reads(source, command, invocationExpressions(inv), { item: rel }, at, command, inv.relation, !cmd.factory);
+            reads(source, command, sites(o => o.aggregate === source && o.kind === 'command' && o.name === name && o.branch === branch && o.invoke === inv.relation),
+              at, command, { item: inv.relation });
           }
         }
         for (const { event, about } of branchEmissions(source, b)) {
@@ -124,8 +136,8 @@ function contextEdges(ir: IR, targets: Targets, position: (node: DiagnosticTarge
     for (const [name, view] of Object.entries(agg.views ?? {})) {
       const operation = `${source}.${name}`, location = position(targets.views.get(operation) ?? model);
       // В guard видны связи входных параметров, в выборке — связи самой записи.
-      reads(source, operation, (view.guards ?? []).map(g => g.expr), view.relations ?? {}, location);
-      reads(source, operation, viewExpressions({ ...view, guards: [] }), own, location, undefined, undefined, true);
+      reads(source, operation, sites(o => o.aggregate === source && o.kind === 'view' && o.name === name && o.part === 'guard'), location);
+      reads(source, operation, sites(o => o.aggregate === source && o.kind === 'view' && o.name === name && o.part === 'record'), location);
       for (const { field, rel } of view.order) if (rel)
         emit({ source, target: rel.aggregate, action: 'read', path: [operation, field, rel.aggregate], location });
     }
@@ -133,7 +145,7 @@ function contextEdges(ir: IR, targets: Targets, position: (node: DiagnosticTarge
   for (const kind of ['notify', 'unnotify'] as const) for (const [i, note] of (ir[kind] ?? []).entries()) {
     const target = targets.notifications.get(`${kind}#${i}`);
     for (const source of publishers.get(note.event) ?? []) {
-      reads(source, `${note.event}.${kind}`, notificationExpressions(note), ir.eventRelations?.[note.event] ?? {},
+      reads(source, `${note.event}.${kind}`, sites(o => o.kind === 'notify' && o.notify === kind && o.name === String(i)),
         target && position(target));
     }
   }

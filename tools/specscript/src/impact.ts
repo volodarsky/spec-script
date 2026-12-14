@@ -1,6 +1,6 @@
 // Статический граф: от читаемого поля к потребителю, от записи к её автору,
 // от вызываемой команды к вызывающей. Это возможное влияние, не трасса исполнения.
-import { commandExpressions, fieldPaths, invocationExpressions, viewExpressions, type Expressions } from './dependencies.ts';
+import { resolvedExpressions, type Owner, type ResolvedExpr } from './expr-scope.ts';
 import { relOrMany } from './cel-go.ts';
 import type { IR, Command, View } from './lib.ts';
 import type { Example, Examples } from './review-model.ts';
@@ -17,6 +17,7 @@ function graph(ir: IR) {
     if (!list.some(x => x.target === edge.target && x.via === edge.via)) list.push(edge);
     edges.set(from, list);
   };
+  const all = resolvedExpressions(ir);
   for (const [type, agg] of Object.entries(ir.aggregates)) {
     function consumer(target: string, kind: Kind, operation?: Command | View) {
       const read = (field: string) => add(field, { target, kind, via: 'reads' });
@@ -27,38 +28,36 @@ function graph(ir: IR) {
         if (r?.hasMany) read(`${r.aggregate}.${r.hasMany.field}`);
         return r?.aggregate;
       };
-      // scope: связи операции (команда), только записи (выборка представления) или только параметров (@guard представления)
-      function expressions(expr: Expressions, aliases = new Map<string, string>(), scope: 'operation' | 'record' | 'params' = 'operation') {
-        const params = (operation as View | undefined)?.relations ?? {};
-        for (const path of fieldPaths(expr)) {
-          const [root, ...steps] = path.split('.');
-          let owner = scope === 'params' ? params[root]?.aggregate
-            : root === 'self' ? type : aliases.get(root) ?? relation(type, root, scope === 'operation');
-          for (const step of steps) {
-            if (!owner) break;
-            const a = ir.aggregates[owner];
-            if (Object.hasOwn(a.fields, step) || Object.hasOwn(a.derived ?? {}, step)) {
-              read(`${owner}.${step}`);
-              break;
-            }
-            owner = relation(owner, step, false);
+      // Чтения — по типизированному разбору (expr-scope.ts): корень-связь читает своё поле-ссылку,
+      // обращение к члену агрегата — сам член (поле, @derived) или связь (её поле-ссылку), у того агрегата, у которого он.
+      // Связи параметров @guard представления — не поля агрегата: читается только то, что за ними.
+      // created: только обращения через созданных раньше в ветке (as) — их учитывают по ходу creates, после записей предыдущих
+      function expressions(list: ResolvedExpr[], created = false) {
+        for (const { r, owner: o } of list) {
+          if (!created) for (const [root, { symbol }] of r.roots)
+            if (symbol === 'relation' && !(o.kind === 'view' && o.part === 'guard')) relation(type, root, o.kind === 'command');
+          for (const st of r.steps) {
+            if ((r.roots.get(st.path.split('.')[0])?.symbol === 'created') !== created) continue;
+            if (st.kind === 'relation') relation(st.owner, st.member, false);
+            else read(`${st.owner}.${st.member}`);
           }
         }
       }
       return { read, write, expressions, relation };
     }
 
-    for (const [name, expr] of Object.entries(agg.derived ?? {}))
-      consumer(`${type}.${name}`, 'derived').expressions(expr);
+    const sites = (match: (o: Owner) => boolean) => all.filter(x => x.owner.aggregate === type && match(x.owner));
+    for (const name of Object.keys(agg.derived ?? {}))
+      consumer(`${type}.${name}`, 'derived').expressions(sites(o => o.kind === 'derived' && o.name === name));
     for (const kind of ['invariant', 'check'] as const) {
       for (const rule of (kind === 'invariant' ? agg.invariants : agg.checks) ?? [])
-        consumer(`${type}.${kind}:${rule.id}`, kind).expressions(rule.expr);
+        consumer(`${type}.${kind}:${rule.id}`, kind).expressions(sites(o => o.kind === kind && o.name === rule.id));
     }
-    if (agg.read?.guards) consumer(`${type}.read`, 'read').expressions(agg.read.guards);
+    if (agg.read?.guards) consumer(`${type}.read`, 'read').expressions(sites(o => o.kind === 'read'));
     for (const [name, view] of Object.entries(agg.views)) {
       const { expressions, read } = consumer(`${type}.${name}`, 'view', view);
-      expressions((view.guards ?? []).map(g => g.expr), undefined, 'params');
-      expressions(viewExpressions({ ...view, guards: [] }), undefined, 'record');
+      expressions(sites(o => o.kind === 'view' && o.name === name && o.part === 'guard'));
+      expressions(sites(o => o.kind === 'view' && o.name === name && o.part === 'record'));
       for (const { field, rel } of view.order) {
         if (rel) {
           read(`${type}.${rel.field}`);
@@ -72,23 +71,20 @@ function graph(ir: IR) {
     for (const [name, cmd] of Object.entries(agg.commands)) {
       const target = `${type}.${name}`;
       const { expressions, read, write, relation } = consumer(target, 'command', cmd);
-      expressions(commandExpressions(cmd));
+      expressions(sites(o => o.kind === 'command' && o.name === name));
       if (!cmd.factory) read(`${type}.${agg.stateField}`);
       else write(`${type}.id`);
-      for (const b of cmd.branches) {
+      for (const [bi, b] of cmd.branches.entries()) {
         if (b.to || cmd.factory) write(`${type}.${agg.stateField}`);
         for (const k of Object.keys(b.set ?? {})) write(`${type}.${k}`);
         for (const inv of [...b.invokes, ...b.invokesEach]) {
           const owner = relation(type, inv.relation, true);
           if (!owner) continue;
           add(`${owner}.${inv.command}`, { target, kind: 'command', via: 'calls' });
-          if (b.invokesEach.includes(inv)) expressions(invocationExpressions(inv), new Map([['item', owner]]));
         }
-        const created = new Map<string, string>();
-        for (const cr of b.creates) {
+        for (const [ci, cr] of b.creates.entries()) {
           const other = ir.aggregates[cr.aggregate];
-          if (created.size) expressions([cr.when, cr.id, ...Object.values(cr.set ?? {})], created);
-          if (cr.as) created.set(cr.as, cr.aggregate);
+          expressions(sites(o => o.kind === 'command' && o.name === name && o.branch === bi && o.create === ci), true);
           for (const k of cr.copy ?? []) read(`${type}.${k}`);
           const copiedParams = cmd.factory ? [] : Object.keys(cmd.params).filter(k => Object.hasOwn(other.fields, k));
           for (const k of ['id', other.stateField, cr.link, ...(cr.copy ?? []), ...copiedParams, ...Object.keys(cr.set ?? {})])

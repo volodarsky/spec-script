@@ -65,12 +65,12 @@ export const relOrMany = (agg: any, cmd: any, name: string): (Rel & { hasMany?: 
 export function relScope(agg: any, aggName: string, cmd?: any): Scope {
   const sc: Scope = {};
   for (const [rn, r] of Object.entries(relsOf(agg, cmd))) {
-    if (r.many) sc[rn] = { go: goName(rn), type: { k: 'list', of: { k: 'model', name: r.aggregate } } };
+    if (r.many) sc[rn] = { go: goName(rn), type: { k: 'list', of: { k: 'model', name: r.aggregate } }, kind: 'relation' };
     // необязательный @ref (параметр или поле): связь — только под has(input.<параметр>) / has(self.<поле>) (в Go — nil без значения)
-    else if (r.optional) sc[rn] = { go: goName(rn), type: { k: 'model', name: r.aggregate }, ...(r.param
+    else if (r.optional) sc[rn] = { go: goName(rn), type: { k: 'model', name: r.aggregate }, kind: 'relation', ...(r.param
       ? { when: `in.${pascal(r.param)}`, hint: `связь «${rn}» — только под has(input.${r.param})` }
       : { when: `x.${pascal(r.field!)}`, hint: `связь «${rn}» — только под has(self.${r.field})` }) };
-    else sc[rn] = { go: goName(rn), type: { k: 'model', name: r.aggregate } };
+    else sc[rn] = { go: goName(rn), type: { k: 'model', name: r.aggregate }, kind: 'relation' };
   }
   return sc;
 }
@@ -78,9 +78,9 @@ export function relScope(agg: any, aggName: string, cmd?: any): Scope {
 // Переменные CEL уведомления (@notify, @unnotify): event — данные события, связи — агрегаты по полям события с @ref.
 // Необязательное поле — связь только под has(event.<поле>).
 export function eventScope(ir: any, event: string): Scope {
-  const sc: Scope = { event: { go: 'ev', type: { k: 'model', name: event } } };
+  const sc: Scope = { event: { go: 'ev', type: { k: 'model', name: event }, kind: 'event' } };
   for (const [rn, r] of Object.entries<any>(ir.eventRelations?.[event] ?? {}))
-    sc[rn] = { go: goName(rn), type: { k: 'model', name: r.aggregate },
+    sc[rn] = { go: goName(rn), type: { k: 'model', name: r.aggregate }, kind: 'relation',
       ...(r.optional ? { when: `ev.${pascal(r.field)}`, hint: `связь «${rn}» — только под has(event.${r.field})` } : {}) };
   return sc;
 }
@@ -136,7 +136,7 @@ export function re2Problem(re: string): string | undefined {
 // Переменные для чтения: связи агрегата и обратные (@hasMany) — список агрегатов.
 export function readScope(agg: any, aggName: string): Scope {
   const sc = relScope(agg, aggName);
-  for (const [hn, h] of Object.entries<any>(agg.hasMany ?? {})) sc[hn] = { go: goName(hn), type: { k: 'list', of: { k: 'model', name: h.aggregate } } };
+  for (const [hn, h] of Object.entries<any>(agg.hasMany ?? {})) sc[hn] = { go: goName(hn), type: { k: 'list', of: { k: 'model', name: h.aggregate } }, kind: 'relation' };
   return sc;
 }
 
@@ -149,7 +149,9 @@ export type T =
   | { k: 'ptr'; of: T };
 
 // when — Go-код необязательного значения: переменная доступна, только если оно сужено has(); hint — подсказка иначе
-export type Scope = Record<string, { go: string; type: T; when?: string; hint?: string }>;
+// kind — что за имя (для разбора cel-typed.ts: связь, созданный в ветке, item…); на Go не влияет
+export type Scope = Record<string, { go: string; type: T; when?: string; hint?: string; kind?: SymbolKind }>;
+export type SymbolKind = 'self' | 'input' | 'actor' | 'item' | 'now' | 'event' | 'relation' | 'created' | 'local' | 'name';
 type Out = { code: string; type: T; binary?: boolean; cat?: boolean }; // cat — склейка строк: слева скобки не нужны
 
 const INT: T = { k: 'int' }, STR: T = { k: 'string' }, BOOL: T = { k: 'bool' };

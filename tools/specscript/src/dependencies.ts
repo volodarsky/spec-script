@@ -8,7 +8,7 @@ type Ref = { name: string; start: number; end: number; locals: ReadonlySet<strin
 type Expression = string | undefined;
 export type Expressions = Expression | readonly Expression[];
 const macros = new Set(['all', 'exists', 'exists_one', 'map', 'filter']);
-const calendar = ['addWorkDays', 'workDaysBetween', 'addWorkHours', 'workHoursBetween'];
+export const calendar = ['addWorkDays', 'workDaysBetween', 'addWorkHours', 'workHoursBetween'];
 
 // followItems: результат узла — набор возможных источников значения (путей), а не один путь.
 // Селекция и индекс продолжают каждый путь; filter сохраняет источники элементов; map берёт их

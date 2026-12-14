@@ -1,0 +1,136 @@
+// Области имён по местам выражений (этап 3, D2): для каждого выражения модели — какие имена ему видны,
+// какой тип ждёт место и какое условие уже проверено снаружи (has() в нём сужает необязательные значения).
+// Области те же, что у проверки CEL в ir.ts: совпадение проверяет cel-typed.test.ts — каждое выражение
+// обоих проектов разбирается без ошибки и с ожидаемым типом.
+//
+// Владелец выражения (owner) — то, что нужно потребителям (contexts, impact): агрегат, операция,
+// ветка, связь вызова для item. Ключ места (site) — тот же, что у exprSites.
+import { withInputs, relScope, readScope, eventScope, calScope, allOf, ruleCall, relOrMany, type Scope, type T } from './cel-go.ts';
+import { createCelTyped, type Resolved } from './cel-typed.ts';
+import { branchEmissions } from './events.ts';
+import { createsOf, eachesOf } from './lib.ts';
+import type { IR } from './lib.ts';
+
+export type Owner = {
+  aggregate: string;
+  kind: 'invariant' | 'check' | 'uniqueBy' | 'indexBy' | 'derived' | 'read' | 'command' | 'view' | 'notify';
+  name?: string;              // команда, представление, @derived, id правила
+  branch?: number;
+  create?: number;            // creates ветки: номер
+  invoke?: string;            // связь invokesEach: item — её агрегат
+  part?: 'guard' | 'record';  // представление: @guard (связи параметров) или выборка (запись и её связи)
+  event?: string;             // уведомление: событие
+  notify?: 'notify' | 'unnotify';
+};
+export type ScopedExpr = { site: string; expr: string; scope: Scope; want?: T; assume?: string; owner: Owner };
+
+const NOW: Scope = { now: { go: 'now', type: { k: 'string', ts: true } as T } };
+const ACTOR: Scope = { actor: { go: 'actor', type: { k: 'model', name: 'Actor' } } };
+
+export function scopedExpressions(ir0: IR): ScopedExpr[] {
+  const ir: any = withInputs(ir0);
+  const { fromField } = createCelTyped(ir);
+  const out: ScopedExpr[] = [];
+  const add = (site: string, expr: unknown, scope: Scope, owner: Owner, want?: T, assume?: string) => {
+    if (typeof expr === 'string') out.push({ site, expr, scope, owner, ...(want ? { want } : {}), ...(assume ? { assume } : {}) });
+  };
+  const fieldT = (f: any) => (f ? fromField(f) : undefined);
+
+  for (const [an, a] of Object.entries<any>(ir.aggregates)) {
+    const self: Scope = { self: { go: 'x', type: { k: 'model', name: an }, kind: 'self' } };
+    for (const i of a.invariants ?? []) add(`${an}.@invariant.${i.id}`, i.expr, self, { aggregate: an, kind: 'invariant', name: i.id }, { k: 'bool' });
+    for (const i of a.checks ?? []) add(`${an}.@check.${i.id}`, i.expr, self, { aggregate: an, kind: 'check', name: i.id }, { k: 'bool' });
+    (a.uniqueBy ?? []).forEach((u: any, i: number) => add(`${an}.@uniqueBy#${i}.when`, u.when, self, { aggregate: an, kind: 'uniqueBy' }, { k: 'bool' }));
+    (a.indexes ?? []).forEach((u: any, i: number) => add(`${an}.@indexBy#${i}.when`, u.when, self, { aggregate: an, kind: 'indexBy' }, { k: 'bool' }));
+    for (const [d, e] of Object.entries(a.derived ?? {})) add(`${an}.@derived.${d}`, e, self, { aggregate: an, kind: 'derived', name: d });
+    const readSc: Scope = { ...self, ...readScope(a, an), ...ACTOR };
+    (a.read?.guards ?? []).forEach((g: string, i: number) => add(`${an}.@readGuard#${i}`, g, readSc, { aggregate: an, kind: 'read' }, { k: 'bool' }));
+
+    for (const [cn, c] of Object.entries<any>(a.commands ?? {})) {
+      const op = `${an}.${cn}`;
+      const owner = (extra: Partial<Owner> = {}): Owner => ({ aggregate: an, kind: 'command', name: cn, ...extra });
+      const base: Scope = { input: { go: 'in', type: { k: 'model', name: `${cn}Input` }, kind: 'input' }, ...ACTOR, ...calScope(ir), ...NOW };
+      const hm: Scope = c.factory ? {} : Object.fromEntries(Object.entries<any>(a.hasMany ?? {})
+        .map(([hn, h]) => [hn, { go: hn, type: { k: 'list', of: { k: 'model', name: h.aggregate } }, kind: 'relation' }]));
+      const sc: Scope = c.factory ? { ...relScope({}, '', c), ...base } : { ...self, ...relScope(a, an, c), ...hm, ...base };
+      const csc: Scope = c.factory ? { ...sc, ...self } : sc;
+      (c.guards ?? []).forEach((g: any, i: number) => {
+        const rc = ruleCall(ir, g.expr);
+        if (!rc) return add(`${op}.@guard#${i}`, g.expr, sc, owner(), { k: 'bool' });
+        // внешнее правило: аргументы — по типам параметров правила
+        const params = Object.values<any>(ir.rules[rc.name].params);
+        rc.args.forEach((e, k) => add(`${op}.@guard#${i}`, e, sc, owner(), fieldT(params[k])));
+      });
+      add(`${op}.@factory.id`, c.factory?.id, sc, owner(), { k: 'string' });
+      (c.branches ?? []).forEach((b: any, bi: number) => {
+        const br = `${op}#${bi}`, bw = b.when;
+        add(`${br}.when`, b.when, sc, owner({ branch: bi }), { k: 'bool' });
+        for (const [f, e] of Object.entries(b.set ?? {})) add(`${br}.set.${f}`, e, sc, owner({ branch: bi }), fieldT(a.fields[f]), bw);
+        for (const key of ['invokes', 'invokesEach'] as const) {
+          const list = key === 'invokes' ? b.invokes ?? [] : eachesOf(b);
+          list.forEach((inv: any, ii: number) => {
+            const each = key === 'invokesEach';
+            const rel = relOrMany(a, c, inv.relation);
+            if (!rel) return;
+            const isc: Scope = each ? { ...sc, item: { go: 'item', type: { k: 'model', name: rel.aggregate }, kind: 'item' } } : csc;
+            const o = owner({ branch: bi, ...(each ? { invoke: inv.relation } : {}) });
+            const target = ir.aggregates[rel.aggregate]?.commands[inv.command];
+            add(`${br}.${key}#${ii}.when`, inv.when, isc, o, { k: 'bool' }, bw);
+            for (const [p, e] of Object.entries(inv.args ?? {})) add(`${br}.${key}#${ii}.args.${p}`, e, isc, o, fieldT(target?.params[p]), allOf(b.when, inv.when));
+          });
+        }
+        // созданные раньше в ветке — по имени (as)
+        const named: Scope = {};
+        createsOf(b).forEach((cr: any, ci: number) => {
+          const cw = allOf(b.when, cr.when), s: Scope = { ...csc, ...named }, o = owner({ branch: bi, create: ci });
+          for (const [f, e] of Object.entries(cr.set ?? {})) add(`${br}.creates#${ci}.set.${f}`, e, s, o, fieldT(ir.aggregates[cr.aggregate]?.fields[f]), cw);
+          add(`${br}.creates#${ci}.id`, cr.id, s, o, { k: 'string' }, cw);
+          add(`${br}.creates#${ci}.when`, cr.when, s, o, { k: 'bool' }, bw);
+          if (cr.as) named[cr.as] = { go: cr.as, type: { k: 'model', name: cr.aggregate }, kind: 'created' };
+        });
+        // @eventField — в каждой ветке, что публикует событие о самом агрегате: when ветки уже истинно
+        for (const { event, created } of branchEmissions(an, b)) if (!created)
+          for (const [f, e] of Object.entries<string>(c.eventSet?.[event] ?? {}))
+            add(`${op}.@eventField.${event}.${f}`, e, sc, owner({ branch: bi }), fieldT(ir.events?.[event]?.[f]), bw);
+      });
+    }
+
+    for (const [vn, v] of Object.entries<any>(a.views ?? {})) {
+      const op = `${an}.${vn}`;
+      const owner = (part: 'guard' | 'record'): Owner => ({ aggregate: an, kind: 'view', name: vn, part });
+      const base: Scope = { input: { go: 'in', type: { k: 'model', name: `${vn}Input` }, kind: 'input' }, ...ACTOR, ...calScope(ir), ...NOW };
+      const guardSc: Scope = { ...base, ...relScope({}, '', v) };
+      const itemSc: Scope = { ...base, ...self, ...readScope(a, an) };
+      (v.guards ?? []).forEach((g: any, i: number) => add(`${op}.@guard#${i}`, g.expr, guardSc, owner('guard'), { k: 'bool' }));
+      add(`${op}.@filter`, v.filter, itemSc, owner('record'), { k: 'bool' });
+      const pm = v.projection && ir.types[v.projection.model];
+      for (const [f, e] of Object.entries(v.projection?.fields ?? {})) add(`${op}.@project.${f}`, e, itemSc, owner('record'), fieldT(pm?.[f]));
+      (v.summary?.keys ?? []).forEach((k: any, i: number) => add(`${op}.@groupBy#${i}`, k.expr, itemSc, owner('record')));
+      (v.summary?.totals ?? []).forEach((t: any, i: number) => {
+        add(`${op}.total#${i}.expr`, t.expr, itemSc, owner('record'));
+        add(`${op}.total#${i}.weight`, t.weight, itemSc, owner('record'));
+        add(`${op}.total#${i}.cond`, t.cond, itemSc, owner('record'), { k: 'bool' });
+      });
+    }
+  }
+  for (const key of ['notify', 'unnotify'] as const)
+    (ir[key] ?? []).forEach((n: any, i: number) => {
+      const sc: Scope = { ...eventScope(ir, n.event), ...NOW };
+      const owner: Owner = { aggregate: '', kind: 'notify', event: n.event, notify: key, name: String(i) };
+      for (const f of ['when', 'to', 'text', 'link', 'key'])
+        add(`@${key}#${i}(${n.event}).${f}`, n[f], sc, owner, f === 'when' ? { k: 'bool' } : undefined, f === 'when' ? undefined : n.when);
+    });
+  return out;
+}
+
+// Разобранные выражения модели: место, область, владелец и результат типизированного разбора.
+// Модель уже проверена (ir): ошибка разбора здесь — расхождение областей, а не ошибка модели.
+export type ResolvedExpr = ScopedExpr & { r: Resolved };
+// Без кэша: IR меняют на месте (тесты, ir.ts до сериализации), а разбор всей модели — миллисекунды.
+export function resolvedExpressions(ir: IR): ResolvedExpr[] {
+  const typed = createCelTyped(withInputs(ir));
+  return scopedExpressions(ir).map(s => {
+    try { return { ...s, r: typed.resolve(s.expr, s.scope, s.want, s.assume) }; }
+    catch (e: any) { throw new Error(`${s.site}: ${e.message}`); }
+  });
+}
