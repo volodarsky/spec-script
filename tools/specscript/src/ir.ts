@@ -9,7 +9,7 @@ import { eventSource, branchEmissions } from './events.ts';
 import { eachesOf, branchesOf, createsOf, agentParams } from './lib.ts';
 import { storageIR } from './storage-ir.ts';
 import { expandRules, mapExprs, type Rules } from './rules.ts';
-import { dependencies } from './dependencies.ts';
+import { dependencies, freeIdentifiers } from './dependencies.ts';
 
 export type Problem = { message: string; target: any };
 
@@ -883,7 +883,34 @@ export function buildIR(program: Program, source = 'tsp') {
       if (!/^[a-z][A-Za-z0-9]*$/.test(rn)) report(`${aName}: @rule «${rn}» — имя: латиница с маленькой буквы (как у поля)`, node);
       if (taken.has(rn)) report(`${aName}: @rule «${rn}» — имя занято (self, input, actor, item или связь)`, node);
     }
-    if (!Object.keys(rules).length) continue;
+    // Все определения, а не только используемые: иначе дубль молча терялся (оставалось последнее), а ошибка
+    // в неиспользуемом правиле впервые появлялась в diff или parity, которые разбирают все правила.
+    const ruleNodes = ((m as any).decorators ?? []).filter((d: any) => d.decorator.name === 'rule' && d.node)
+      .sort((x: any, y: any) => x.node.pos - y.node.pos);
+    const byName = new Map<string, any[]>();
+    for (const d of ruleNodes) { const n = d.args[0]?.jsValue; if (typeof n === 'string') byName.set(n, [...(byName.get(n) ?? []), d.node]); }
+    for (const [rn, nodes] of byName) if (nodes.length > 1) for (const n of nodes)
+      report(`${aName}: @rule «${rn}» объявлено ${nodes.length} раза — оставьте одно определение`, n);
+    const refsOf = new Map<string, string[]>();
+    for (const [rn, r] of Object.entries(rules)) {
+      try { refsOf.set(rn, [...new Set(freeIdentifiers(r.expr).map(x => x.name).filter(x => Object.hasOwn(rules, x)))]); }
+      catch (e: any) { report(`${aName}: @rule «${rn}» — ошибка в выражении CEL «${r.expr}»: ${e.message}`, decNode(m, 'rule', ([n]) => n === rn)); }
+    }
+    // цикл — с путём, один раз на цикл, даже если правило нигде не используется
+    const state = new Map<string, 'open' | 'done'>(), cycles = new Set<string>();
+    const visit = (rn: string, path: string[]) => {
+      if (state.get(rn) === 'done') return;
+      if (state.get(rn) === 'open') {
+        const loop = [...path.slice(path.indexOf(rn)), rn], key = [...loop.slice(0, -1)].sort().join(',');
+        if (!cycles.has(key)) { cycles.add(key); report(`${aName}: @rule «${rn}» ссылается на себя (${loop.join(' → ')})`, decNode(m, 'rule', ([n]) => n === rn)); }
+        return;
+      }
+      state.set(rn, 'open');
+      for (const next of refsOf.get(rn) ?? []) visit(next, [...path, rn]);
+      state.set(rn, 'done');
+    };
+    for (const rn of Object.keys(rules)) visit(rn, []);
+    if (!Object.keys(rules).length || cycles.size) continue;   // цикл уже показан: раскрытие дало бы ту же ошибку ещё раз
     const src: Record<string, string> = {};
     try {
       mapExprs(a, e => {

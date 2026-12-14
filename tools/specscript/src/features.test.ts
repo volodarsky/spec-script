@@ -790,6 +790,34 @@ interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("name", "
   assert.match(changed['o/on'], /!one/);
 });
 
+test('@rule: дубль — ошибка на обоих определениях, ошибка и цикл в неиспользуемом правиле — до diff и parity (L01, L02)', () => {
+  const model = (rules: string, guard = 'canEdit') => COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1" })
+${rules}
+model Note { id: string; @status status: S; }
+@commands(Note)
+interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("${guard}", HasUsers) Edit(): void; }`;
+  const errs = (rules: string, guard?: string) => jsonCLI(project(model(rules, guard), SCEN('')), 'ir').diagnostics
+    .filter((d: any) => d.severity === 'error').map((d: any) => `${d.message} @${d.location?.line}`) as string[];
+  const lines = (rules: string, needle: string) => model(rules).split('\n').flatMap((l, i) => l.includes(needle) ? [i + 5] : []);
+  const dup = '@rule("canEdit", "true")\n@rule("canEdit", "false")';
+  const d = errs(dup);
+  assert.deepEqual(d.filter(x => /объявлено 2 раза/.test(x)).map(x => Number(x.split('@').pop())).sort(), lines(dup, '@rule("canEdit"'));
+  // L02: незакрытая строка в неиспользуемом правиле
+  const broken = '@rule("canEdit", "true")\n@rule("unused", "self.status == \'")';
+  assert.ok(errs(broken).some(x => /@rule «unused» — ошибка в выражении CEL/.test(x)), errs(broken).join('\n'));
+  // цикл без использования — с путём, один раз
+  const cyc = '@rule("canEdit", "true")\n@rule("a", "b")\n@rule("b", "a")';
+  const c = errs(cyc).filter(x => /ссылается на себя/.test(x));
+  assert.equal(c.length, 1, c.join('\n'));
+  assert.match(c[0], /\((a → b → a|b → a → b)\)/);
+  // используемый цикл — тоже один раз
+  assert.equal(errs('@rule("canEdit", "canEdit")').filter(x => /ссылается на себя/.test(x)).length, 1);
+  // корректные правила, в том числе небулево значение и цепочка, — без ошибок
+  assert.deepEqual(errs('@rule("canEdit", "limit > 0")\n@rule("limit", "base + 1")\n@rule("base", "1")'), []);
+});
+
 test('покрытие чтения: отказ существующей чужой записи закрывает пробел, отсутствующий id — нет', () => {
   const model = (guard: string) => COMMON + `
 @aggregate @initial(S.Active) @terminal()
