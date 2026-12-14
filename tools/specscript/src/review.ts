@@ -1,7 +1,7 @@
 // Команды ревью работают в памяти: даже при ошибке не подменяют снимок в out/.
 import { compileModel } from './compile-model.ts';
 import { reportFor } from './diagnostics.ts';
-import { loadScenarioSet, simulate } from './check.ts';
+import { checksOf, loadScenarioSet, simulate } from './check.ts';
 import { parseIR } from './lib.ts';
 import { examplesByOperation, explain, explainText, where } from './review-model.ts';
 import { impact, relatedCommands } from './impact.ts';
@@ -11,11 +11,12 @@ const command = process.argv[2] as 'diff' | 'explain' | 'impact' | 'contexts';
 const args = process.argv.slice(3);
 const report = reportFor(command, args.includes('--json'));
 const { log } = report;
-const usage = { diff: '--base <ревизия>', explain: 'Агрегат.Команда', impact: 'Агрегат.поле' };
+const usage = { diff: '--base <ревизия>', explain: 'Агрегат.Команда [--checks]', impact: 'Агрегат.поле' };
 const show = (v: unknown) => v === undefined ? '—' : JSON.stringify(v);
 
 async function review() {
-  const params = args.filter(a => a !== '--json');
+  const withChecks = command === 'explain' && args.includes('--checks');   // покрытие проверок команды — прогоном сценариев
+  const params = args.filter(a => a !== '--json' && !(withChecks && a === '--checks'));
   if (command === 'contexts') {
     if (params.length) { report.error('specscript contexts [--json]', 'cli', 'cli.option'); return; }
     const result = (await compileModel(report))?.contexts;
@@ -35,7 +36,7 @@ async function review() {
   if (report.summary.errors) return;
   const examples = examplesByOperation(ir, files);
   if (command === 'explain') {
-    const result = explain(ir, params[0], examples);
+    const result = explain(ir, params[0], examples, withChecks ? checksOf(ir, files) : undefined);
     if (!report.json) explainText(result, ir).forEach(log);
     return result;
   }

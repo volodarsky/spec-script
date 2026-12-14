@@ -7,6 +7,7 @@ import type { LoadedScenarios } from './check.ts';
 import { scAnchor } from './scenario-names.ts';
 import { celText } from './cel-text.ts';
 import { InputError } from './diagnostics.ts';
+import type { CheckCoverage } from './coverage/checks.ts';
 
 export type Example = { id: string; title: string; location: SourcePoint; link: string };
 export type Examples = Map<string, Example[]>;
@@ -48,7 +49,7 @@ function splitEffects(branches: Branch[]) {
   return { common, branches: choices };
 }
 
-export function explain(ir: IR, key: string, examples: Examples) {
+export function explain(ir: IR, key: string, examples: Examples, checks?: CheckCoverage[]) {
   const [type, name] = key.split('.');
   const a = ir.aggregates[type], c = a?.commands?.[name];
   if (!c || !Object.hasOwn(a.commands, name))
@@ -59,6 +60,8 @@ export function explain(ir: IR, key: string, examples: Examples) {
     command: key, label: ir.labels?.[key], description: ir.docs?.[key], source: ir.commandSources?.[key],
     actors: c.actors, params: c.params, from: c.from, factory: c.factory, decisions, guards: c.guards ?? [],
     lets: commandLets(ir, type, name), ensures: commandEnsures(ir, type, name), ...splitEffects(c.branches), eventFields: eventFieldSources(ir, type, name), agentParams: agentParams(c), scenarios: examples.get(key) ?? [],
+    // explain --checks: проверки команды по порядку (как guards) — проходы и отказы по сценариям
+    ...(checks ? { checks: checks.filter(k => k.aggregate === type && k.command === name) } : {}),
   };
 }
 
@@ -79,7 +82,12 @@ export function explainText(x: ReturnType<typeof explain>, ir: IR) {
   if (x.lets.length) lines.push('Расчёт (по состоянию до команды):',
     ...x.lets.map(l => `  ${l.label} (${l.name}) = ${celText(l.written, { ir, agg, cmd, raw: true, def: true })}  ${where(l.location)}`.trimEnd()));
   if (x.guards.length) lines.push('Проверки по порядку (если условие ложно — отказ):');
-  x.guards.forEach((g, i) => lines.push(`  ${i + 1}. ${expr(g.expr)} → ${label(g.error, g.error)}`));
+  x.guards.forEach((g, i) => {
+    lines.push(`  ${i + 1}. ${expr(g.expr)} → ${label(g.error, g.error)}`);
+    const k = x.checks?.[i];
+    if (k) lines.push(`     ${!k.passed.length && !k.refused.length ? 'не достигнута ни одним сценарием'
+      : `проход ${k.passed.length}; отказ: ${k.refused.length ? k.refused.join(', ') : 'нет примера'}`}  ${where(k.location)}`.trimEnd());
+  });
   const effects = (b: Branch) => {
     const result = Object.entries(b.set ?? {}).map(([k, v]) => `  ${label(`${agg}.${k}`, k)} = ${expr(v)}`);
     for (const inv of b.invokes) result.push(`  Вызвать ${inv.relation}.${inv.command} ${JSON.stringify(inv.args ?? {})}${inv.when ? ` если ${inv.when}` : ''}`);

@@ -39,8 +39,10 @@ export function checkCoverage(ir: IR, hits: CheckHits): CheckCoverage[] {
     const seen: Record<string, number> = {};
     (t.guards ?? []).forEach((g: any, i: number) => {
       const k = g.param ? (seen[g.param] = (seen[g.param] ?? -1) + 1) : 0;
-      add({ id: `${aggregate}.${name}.@guard#${i}`, kind: g.param ? 'param' : 'guard', aggregate, [owner]: name,
-        ...(g.param ? { param: g.param, constraint: t.params?.[g.param]?.checks?.[k]?.kind } : {}), error: g.error, expr: g.expr });
+      // ограничение параметра (@nonEmpty, @atMost, …); проверки ввода команд справочника — свои @guard без декоратора
+      const constraint = g.param ? t.params?.[g.param]?.checks?.[k]?.kind : undefined;
+      add({ id: `${aggregate}.${name}.@guard#${i}`, kind: constraint ? 'param' : 'guard', aggregate, [owner]: name,
+        ...(constraint ? { param: g.param, constraint } : {}), error: g.error, expr: g.expr });
     });
   };
   for (const [an, a] of Object.entries<any>(ir.aggregates)) {
@@ -49,4 +51,23 @@ export function checkCoverage(ir: IR, hits: CheckHits): CheckCoverage[] {
     for (const [vn, v] of Object.entries<any>(a.views ?? {})) guards(an, 'view', vn, v);
   }
   return out;
+}
+
+// Текст для check --checks: по операциям в порядке модели; у проверки — проходы, отказы именно ею и место.
+// Откат команды после пройденной проверки (инвариант, вызванная команда) — проход этой проверки, не её отказ.
+export function checksText(checks: CheckCoverage[], examples = 3): string[] {
+  const at = (c: CheckCoverage) => c.location ? `  ${c.location.file}:${c.location.line}` : '';
+  const ids = (xs: string[]) => xs.slice(0, examples).join(', ') + (xs.length > examples ? ` и ещё ${xs.length - examples}` : '');
+  const noRefusal = checks.filter(c => !c.refused.length), unreached = checks.filter(c => !c.passed.length && !c.refused.length);
+  const lines = [`\nПроверки (${checks.length}): без примера отказа — ${noRefusal.length}, не достигнуты — ${unreached.length}`];
+  let owner = '';
+  for (const c of checks) {
+    const o = c.kind === 'readGuard' ? `${c.aggregate} (чтение по id)` : `${c.aggregate}.${c.command ?? c.view}`;
+    if (o !== owner) lines.push(`  ${owner = o}`);
+    const what = `${c.param ? `${c.param} @${c.constraint}: ` : ''}${c.written} → ${c.error}`;
+    const seen = !c.passed.length && !c.refused.length ? 'не достигнута ни одним сценарием'
+      : `проход ${c.passed.length}; отказ: ${c.refused.length ? ids(c.refused) : 'нет примера'}`;
+    lines.push(`    ${c.refused.length ? '✔' : '·'} ${what} — ${seen}${at(c)}`);
+  }
+  return lines;
 }

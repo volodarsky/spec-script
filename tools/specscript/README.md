@@ -75,9 +75,9 @@ Go-код — в каталоге `go/`; другой — `project.goDir: vet-se
 
 ```bash
 specscript ir [--json]           # модель -> out/model.ir.json; в stdout — отчёт
-specscript check [--strict] [--json] [файлы...]  # + проверка сценариев, матрица состояние × команда
+specscript check [--strict] [--checks] [--json] [файлы...]  # + проверка сценариев, матрица состояние × команда; --checks — покрытие проверок
 specscript diff --base <rev> [--json]          # сравнение со снимком модели из Git
-specscript explain Агрегат.Команда [--json]    # проверки, эффекты веток и сценарии
+specscript explain Агрегат.Команда [--checks] [--json]    # проверки, эффекты веток и сценарии; --checks — проходы и отказы проверок
 specscript impact Агрегат.поле [--json]        # кто читает и записывает поле
 specscript parity [--postgres] [--json]        # симулятор и исполняемый Go на одинаковых входах
     [--scenario <id>] [--cases <0–100>] [--seed <n>]   #   один сценарий; дополнительные граничные входы и их seed
@@ -121,7 +121,9 @@ specscript verify [--strict|--ci] # всё: сценарии напрямую, �
 
 Для обработки используйте `code`, `source` и `severity` (`error` или `warning`). `message` предназначено для человека. Когда известно место, есть `location.file`; `line` и `column` отсчитываются с единицы. В зависимости от проверки доступны `scenario`, `field`, `command`, `state`, `branch` (индекс с нуля). Ошибка структуры YAML указывает на поле, ошибка исполнения — на id сценария. Ошибки компилятора TypeSpec сохраняют его коды. Все коды SpecScript — в [каталоге контракта](docs/compatibility.md#коды-диагностик).
 
-Например, `npx specscript check --json spec/invoice.scenarios.yaml` запускает только выбранные сценарии, а покрытие считает по всей модели. Каждая незакрытая ячейка даёт `coverage.cell` или `coverage.undecided`, ветка — `coverage.branch`. При `--strict` наличие пробелов добавляет ошибку `coverage.strict`. Есть также `coverage.factory`, `coverage.view`, `coverage.read`, `coverage.notification`, `coverage.effect`. Если модель не собралась, проверка сценариев не запускается.
+Например, `npx specscript check --json spec/invoice.scenarios.yaml` запускает только выбранные сценарии, а покрытие считает по всей модели. Каждая незакрытая ячейка даёт `coverage.cell` или `coverage.undecided`, ветка — `coverage.branch`. При `--strict` наличие пробелов добавляет ошибку `coverage.strict`. Есть также `coverage.factory`, `coverage.view`, `coverage.read`, `coverage.notification`, `coverage.effect`.
+
+`check --checks` добавляет покрытие проверок: для каждого `@guard`, ограничения параметра и `@readGuard` — в каких сценариях проверка пройдена, в каких отказ дала именно она, и проверки без примера отказа или не достигнутые вовсе (текстом — раздел «Проверки», в JSON — `result.checks`). Отказ первой проверки не покрывает следующие, даже с тем же кодом; запрос отсутствующей записи не покрывает `@readGuard`. Это сведения: пробелов и `--strict` они не меняют. `explain Агрегат.Команда --checks` показывает то же у проверок одной команды. Если модель не собралась, проверка сценариев не запускается.
 
 ### Ревью изменений модели
 

@@ -21,6 +21,17 @@
     "result": { "type": "object" }
   },
   "definitions": {
+    "checkCoverage": {
+      "type": "object", "required": ["id", "kind", "aggregate", "error", "expr", "written", "rules", "passed", "refused"],
+      "properties": {
+        "id": { "type": "string" }, "kind": { "enum": ["guard", "param", "readGuard"] },
+        "aggregate": { "type": "string" }, "command": { "type": "string" }, "view": { "type": "string" },
+        "param": { "type": "string" }, "constraint": { "type": "string" },
+        "error": { "type": "string" }, "expr": { "type": "string" }, "written": { "type": "string" },
+        "rules": { "type": "array", "items": { "type": "string" } }, "location": { "type": "object" },
+        "passed": { "type": "array", "items": { "type": "string" } }, "refused": { "type": "array", "items": { "type": "string" } }
+      }
+    },
     "count": { "type": "integer", "minimum": 0 },
     "strings": { "type": "array", "items": { "type": "string" } },
     "diagnostic": {
@@ -55,17 +66,7 @@
       "then": { "properties": {
         "summary": { "type": "object", "required": ["total", "passed", "gaps"] },
         "result": { "type": "object", "properties": {
-          "checks": { "type": "array", "items": {
-            "type": "object", "required": ["id", "kind", "aggregate", "error", "expr", "written", "rules", "passed", "refused"],
-            "properties": {
-              "id": { "type": "string" }, "kind": { "enum": ["guard", "param", "readGuard"] },
-              "aggregate": { "type": "string" }, "command": { "type": "string" }, "view": { "type": "string" },
-              "param": { "type": "string" }, "constraint": { "type": "string" },
-              "error": { "type": "string" }, "expr": { "type": "string" }, "written": { "type": "string" },
-              "rules": { "type": "array", "items": { "type": "string" } }, "location": { "type": "object" },
-              "passed": { "type": "array", "items": { "type": "string" } }, "refused": { "type": "array", "items": { "type": "string" } }
-            }
-          } }
+          "checks": { "type": "array", "items": { "$ref": "#/definitions/checkCoverage" } }
         } }
       } }
     },
@@ -112,6 +113,7 @@
             "properties": { "name": { "type": "string" }, "label": { "type": "string" }, "expr": { "type": "string" },
               "written": { "type": "string" }, "location": { "type": "object" } }
           } },
+          "checks": { "type": "array", "items": { "$ref": "#/definitions/checkCoverage" } },
           "ensures": { "type": "array", "items": {
             "type": "object", "required": ["id", "expr"],
             "properties": { "id": { "type": "string" }, "expr": { "type": "string" }, "location": { "type": "object" } }

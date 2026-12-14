@@ -13,7 +13,7 @@ import { unknownExpectationKeys } from './expectations.ts';
 import { createSimulator, type CheckHit, type Outcome, type Step, type Trace, type World } from './simulator/simulator.ts';
 import { coverage } from './coverage/coverage.ts';
 import { remarks } from './coverage/remarks.ts';
-import { checkCoverage, type CheckCoverage, type CheckHits } from './coverage/checks.ts';
+import { checkCoverage, checksText, type CheckCoverage, type CheckHits } from './coverage/checks.ts';
 import { InputError, reportFor, type Report } from './diagnostics.ts';
 import { CODES } from './codes.ts';
 import { compileModel, position, type CompiledModel } from './compile-model.ts';
@@ -78,6 +78,11 @@ export function traceCommand(ir: IR, sc: CommandScenario, args: Dict[], point?: 
 
 // Сравнение наблюдает фактические результаты до проверки then. Проверка
 // ожиданий и матрица относятся к check, а не к сравнению двух моделей.
+// покрытие проверок без вывода (explain --checks): прогон сценариев, как в check
+export function checksOf(ir: IR, files: LoadedScenarios[]): CheckCoverage[] {
+  return check(reportFor('check', true), structuredClone(files), undefined, ir, undefined, undefined, true) ?? [];
+}
+
 export function simulate(ir: IR, files: LoadedScenarios[]) {
   const results = new Map<string, Observation>();
   check(reportFor('check', true), structuredClone(files), undefined, ir, results);
@@ -561,7 +566,8 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
 
   current = undefined;
   summary.passed = passed.size;
-  if (!targets) return;
+  const checks = withChecks ? checkCoverage(ir, checkHits) : undefined;
+  if (!targets) return checks;
   coverage(report, ir, targets, { cells: coveredCells, branches: coveredBranches, views: coveredViews, viewErrors: coveredViewErrors, reads: coveredReads, notes: coveredNotes },
     files.flatMap(f => f.scenarios), passed, skipped);
 
@@ -574,7 +580,8 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     const message = `нерешённые вопросы и пробелы в покрытии: ${summary.gaps} (см. выше)`;
     report.add({ source: 'coverage', code: 'coverage.strict', severity: 'error', message }, `  ✖ --strict: ${message}`);
   }
+  if (checks) checksText(checks).forEach(l => log(l));
   log(`\nСценариев пройдено: ${summary.passed}/${summary.total}; пробелов: ${summary.gaps}`);
   log(`\nОшибок: ${summary.errors}\n`);
-  return withChecks ? checkCoverage(ir, checkHits) : undefined;
+  return checks;
 }

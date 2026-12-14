@@ -3,7 +3,7 @@
 //   specscript ir [--json]        модель -> IR (out/model.ir.json)
 //   specscript check [--strict] [--checks] [--json]  IR + проверка сценариев, матрица состояние × команда; --checks — покрытие проверок
 //   specscript diff --base <rev> [--json]  изменения модели и результатов сценариев
-//   specscript explain Агрегат.Команда [--json]  проверки и эффекты по веткам
+//   specscript explain Агрегат.Команда [--checks] [--json]  проверки и эффекты по веткам; --checks — проходы и отказы проверок по сценариям
 //   specscript impact Агрегат.поле [--json]  зависимости и связанные сценарии
 //   specscript parity [--postgres] [--json]  сверка симулятора с Go
 //   specscript analyze [--json]  достижимость состояний и противоречия

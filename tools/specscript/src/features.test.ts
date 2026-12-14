@@ -3000,7 +3000,7 @@ func TestEnsuresRollback(t *testing.T) {
   assert.match(spawnSync('go', ['test', '-count=1', '-run', 'TestEnsuresRollback', '-v', './tests/'], { cwd: join(dir, 'go'), encoding: 'utf8', env }).stdout, /--- PASS: TestEnsuresRollback/);
 });
 
-test('покрытие проверок (check --checks): достигнута, пройдена, отказ — по месту проверки, а не по коду (G1)', () => {
+test('покрытие проверок (check --checks, explain --checks): достигнута, пройдена, отказ — по месту проверки, а не по коду (G1, G2)', () => {
   const model = COMMON + `
 @error model Closed {}
 @aggregate @initial(S.Active) @terminal()
@@ -3044,4 +3044,15 @@ ${body}`;
   assert.equal(by['Note.@readGuard#0'].location.file, 'tsp/main.tsp');
   // без флага — прежний отчёт
   assert.equal(jsonCLI(dir, 'check').result, undefined);
+  // текст (G2): раздел «Проверки», без примера отказа и не достигнутые
+  const text = specscript(dir, 'check', '--checks').out;
+  assert.match(text, /Проверки \(4\): без примера отказа — 2, не достигнуты — 0/);
+  assert.match(text, /✔ amount @atMost: input\.amount <= 100 → HasUsers — проход 2; отказ: too-much  tsp\/main\.tsp:\d+/);
+  assert.match(text, /· self\.amount > 0 → Closed — проход 1; отказ: нет примера/);
+  assert.doesNotMatch(specscript(dir, 'check').out, /Проверки \(/);
+  // explain --checks: у проверок команды — проходы и отказы; без флага — нет
+  const ex = jsonCLI(dir, 'explain', 'Note.Touch', '--checks');
+  assert.deepEqual(ex.result.checks.map((c: any) => c.refused), [['too-much'], ['closed'], []]);
+  assert.equal(jsonCLI(dir, 'explain', 'Note.Touch').result.checks, undefined);
+  assert.match(specscript(dir, 'explain', 'Note.Touch', '--checks').out, /2\. .+ → Closed\n {5}проход 1; отказ: closed/);
 });
