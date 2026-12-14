@@ -1923,6 +1923,16 @@
               "src": "coversRest ? self.remaining : input.amount"
             }
           },
+          "ensures": [
+            {
+              "id": "payment-recorded",
+              "expr": "result.paid == self.paid + ((self.paid + input.amount >= self.total) ? self.remaining : input.amount)"
+            },
+            {
+              "id": "one-payment-added",
+              "expr": "size(result.payments) == size(self.payments) + 1"
+            }
+          ],
           "branches": [
             {
               "when": "self.paid + input.amount >= self.total",
@@ -1956,7 +1966,8 @@
           "letSrc": {
             "(self.paid + input.amount >= self.total) ? self.remaining : input.amount": "accepted",
             "self.paid + ((self.paid + input.amount >= self.total) ? self.remaining : input.amount)": "self.paid + accepted",
-            "self.payments + [{'method': input.method, 'amount': ((self.paid + input.amount >= self.total) ? self.remaining : input.amount), 'paidAt': now}]": "self.payments + [{'method': input.method, 'amount': accepted, 'paidAt': now}]"
+            "self.payments + [{'method': input.method, 'amount': ((self.paid + input.amount >= self.total) ? self.remaining : input.amount), 'paidAt': now}]": "self.payments + [{'method': input.method, 'amount': accepted, 'paidAt': now}]",
+            "result.paid == self.paid + ((self.paid + input.amount >= self.total) ? self.remaining : input.amount)": "result.paid == self.paid + accepted"
           }
         },
         "PayByInsurance": {
@@ -6617,18 +6628,18 @@
     "Invoice.Pay": {
       "declaration": {
         "file": "tsp/invoice.tsp",
-        "line": 133,
+        "line": 135,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/invoice.tsp",
-          "line": 131,
+          "line": 133,
           "column": 3
         },
         {
           "file": "tsp/invoice.tsp",
-          "line": 132,
+          "line": 134,
           "column": 3
         }
       ],
@@ -6639,27 +6650,39 @@
           "column": 3
         }
       },
-      "effects": {
-        "paid": {
+      "ensures": {
+        "payment-recorded": {
           "file": "tsp/invoice.tsp",
           "line": 127,
           "column": 3
         },
-        "payments": {
+        "one-payment-added": {
           "file": "tsp/invoice.tsp",
           "line": 128,
           "column": 3
         }
       },
+      "effects": {
+        "paid": {
+          "file": "tsp/invoice.tsp",
+          "line": 129,
+          "column": 3
+        },
+        "payments": {
+          "file": "tsp/invoice.tsp",
+          "line": 130,
+          "column": 3
+        }
+      },
       "emits": {
         "file": "tsp/invoice.tsp",
-        "line": 129,
+        "line": 131,
         "column": 3
       },
       "eventFields": {
         "PaymentReceived.amount": {
           "file": "tsp/invoice.tsp",
-          "line": 130,
+          "line": 132,
           "column": 3
         }
       }
@@ -6667,81 +6690,81 @@
     "Invoice.PayByInsurance": {
       "declaration": {
         "file": "tsp/invoice.tsp",
-        "line": 150,
+        "line": 152,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/invoice.tsp",
-          "line": 148,
+          "line": 150,
           "column": 3
         },
         {
           "file": "tsp/invoice.tsp",
-          "line": 149,
+          "line": 151,
           "column": 3
         }
       ],
       "effects": {
         "paid": {
           "file": "tsp/invoice.tsp",
-          "line": 144,
+          "line": 146,
           "column": 3
         },
         "payments": {
           "file": "tsp/invoice.tsp",
-          "line": 145,
+          "line": 147,
           "column": 3
         },
         "insurancePolicy": {
           "file": "tsp/invoice.tsp",
-          "line": 146,
+          "line": 148,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/invoice.tsp",
-        "line": 147,
+        "line": 149,
         "column": 3
       }
     },
     "Invoice.CancelInvoice": {
       "declaration": {
         "file": "tsp/invoice.tsp",
-        "line": 165,
+        "line": 167,
         "column": 3
       },
       "branches": [],
       "effects": {
         "cancelReason": {
           "file": "tsp/invoice.tsp",
-          "line": 163,
+          "line": 165,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/invoice.tsp",
-        "line": 164,
+        "line": 166,
         "column": 3
       }
     },
     "Invoice.Refund": {
       "declaration": {
         "file": "tsp/invoice.tsp",
-        "line": 176,
+        "line": 178,
         "column": 3
       },
       "branches": [],
       "effects": {
         "refundReason": {
           "file": "tsp/invoice.tsp",
-          "line": 174,
+          "line": 176,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/invoice.tsp",
-        "line": 175,
+        "line": 177,
         "column": 3
       }
     }

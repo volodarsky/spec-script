@@ -99,6 +99,7 @@ func (s *InvoiceService) pay(ctx context.Context, st Store, actor Actor, x *Invo
 	out := &specrt.Outcome{}
 	var created []func() error
 
+	prev := specrt.Clone(x) // до команды: self в @ensures
 	switch {
 	case (x.Paid + in.Amount) >= x.Total: // self.paid + input.amount >= self.total
 		var setPaid int64 = x.Paid + func() int64 {
@@ -151,6 +152,19 @@ func (s *InvoiceService) pay(ctx context.Context, st Store, actor Actor, x *Invo
 
 	if err := CheckInvoice(x); err != nil {
 		return nil, err
+	}
+	// @ensures payment-recorded: result.paid == self.paid + ((self.paid + input.amount >= self.total) ? self.remaining : input.amount)
+	if !(x.Paid == (prev.Paid + func() int64 {
+		if (prev.Paid + in.Amount) >= prev.Total {
+			return prev.Remaining()
+		}
+		return in.Amount
+	}())) {
+		return nil, &specrt.EnsuresError{Aggregate: "Invoice", Command: "Pay", ID: "payment-recorded"}
+	}
+	// @ensures one-payment-added: size(result.payments) == size(self.payments) + 1
+	if !(int64(len(x.Payments)) == (int64(len(prev.Payments)) + 1)) {
+		return nil, &specrt.EnsuresError{Aggregate: "Invoice", Command: "Pay", ID: "one-payment-added"}
 	}
 	if err := st.Invoices().Save(ctx, x); err != nil {
 		return nil, err

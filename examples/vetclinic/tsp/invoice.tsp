@@ -124,6 +124,8 @@ interface InvoiceCommands {
   @guard("input.method != 'Insurance'", UseInsurancePayment)
   @guard("withinChange", Overpayment)
   @let("accepted", "coversRest ? self.remaining : input.amount", "принятая сумма, коп.")
+  @ensures("payment-recorded", "result.paid == self.paid + accepted")
+  @ensures("one-payment-added", "size(result.payments) == size(self.payments) + 1")
   @effect("paid", "self.paid + accepted")
   @effect("payments", "self.payments + [{'method': input.method, 'amount': accepted, 'paidAt': now}]")
   @emits(PaymentReceived)
