@@ -2141,3 +2141,73 @@ test('ошибки сценария в отчётах check и parity: код и
   const failed = jsonCLI(broken, 'parity');
   assert.deepEqual(failed.diagnostics.map((d: any) => d.code), ['parity.execution']);
 });
+
+test('@eventField: поле события — выражением по состоянию до команды; сценарий, симулятор и Go сходятся; ошибки — на декораторе', () => {
+  const model = (fields: string, extra = '') => COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", total: 1000, paid: 600 })
+@rule("coversRest", "self.paid + input.amount >= self.total", "закрывает остаток")
+model Bill { id: string; @status status: S; total: int64; paid: int64; }
+@event model Paid { billId: string; amount: int64; tendered: int64; note?: string; }
+@event model Closed { billId: string; total: int64; }
+@event model Reopened { billId: string; total: int64; }
+@commands(Bill)
+interface Bills {
+  @by(Actor.Clerk) @from(S.Active)
+  @effect("paid", "coversRest ? self.total : self.paid + input.amount")
+  @emits(Paid)
+  ${fields}
+  @branch(#{ when: "coversRest", to: S.Active, emits: #["Closed"] })
+  @branch(#{ to: S.Active })
+  Pay(amount: int64): void;${extra}
+}`;
+  const good = `@eventField(Paid, "amount", "coversRest ? self.total - self.paid : input.amount")
+  @eventField(Paid, "tendered", "input.amount")
+  @eventField(Paid, "note", "coversRest ? 'rest' : 'part'")`;
+  const scen = SCEN(` - id: e/rest
+   section: s
+   title: сдача — в событии остаток
+   given: {Bill: {id: b-1, status: Active}}
+   when: {Pay: {amount: 500}, by: Clerk}
+   then:
+     Bill: {paid: 1000}
+     events: [{Paid: {amount: 400, tendered: 500, note: rest}}, {Closed: {total: 1000}}]
+ - id: e/part
+   section: s
+   title: часть
+   given: {Bill: {id: b-1, status: Active}}
+   when: {Pay: {amount: 100}, by: Clerk}
+   then:
+     Bill: {paid: 700}
+     events: [{Paid: {amount: 100, tendered: 100, note: part}}]
+`);
+  const dir = project(model(good), scen);
+  const ck = jsonCLI(dir, 'check');
+  assert.equal(ck.ok, true, JSON.stringify(ck.diagnostics));
+  // ожидание по имени (как раньше) — внесённая сумма: сценарий это ловит
+  const wrong = jsonCLI(project(model(good), scen.replace('amount: 400', 'amount: 500')), 'check');
+  assert.match(wrong.diagnostics.map((d: any) => d.message).join(), /Paid\.amount = 500, модель даёт 400/);
+  const ex = specscript(dir, 'explain', 'Bill.Pay');
+  assert.match(ex.out, /Поля событий \(по состоянию до команды\):\n {2}Paid\.amount = /);
+  assert.ok(specscript(dir, 'render').ok);
+  assert.match(readFileSync(join(dir, 'out/model.md'), 'utf8'), /\*\*В событии:\*\* \[[^\]]+\]\(#paid\): amount = /);
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  const go = goText(dir);
+  assert.match(go, /var evPaidAmount int64 = /);
+  assert.match(go, /var evPaidNote \*string = specrt\.Ptr\(/);
+  goTest(dir);
+
+  const errs = (fields: string, extra = '') => jsonCLI(project(model(fields, extra), SCEN('')), 'ir').diagnostics
+    .filter((d: any) => d.severity === 'error').map((d: any) => `${d.message} @${d.location?.line}`).join('\n');
+  assert.match(errs(`@eventField(Paid, "amont", "input.amount")`), /у события Paid нет поля «amont»/);
+  assert.match(errs(`@eventField(Reopened, "total", "self.total")`), /команда не публикует Reopened о Bill/);
+  // только в ветке, которая публикует событие: там when уже истинен
+  assert.equal(errs(`${good}\n  @eventField(Closed, "total", "self.paid + input.amount")`), '');
+  assert.match(errs(`@eventField(Paid, "amount", "'x'")`), /ожидался int64, получено string/);
+  assert.match(errs(`@eventField(Paid, "amount", "input.amount") @eventField(Paid, "amount", "self.paid")`), /задано дважды/);
+  assert.match(errs(`@eventField(Bill, "total", "self.total")`), /Bill не событие/);
+  // ошибка указывает на строку декоратора (строка модели с @eventField)
+  const line = model(`@eventField(Paid, "amont", "input.amount")`).split('\n').findIndex(l => l.includes('@eventField')) + 5;
+  assert.match(errs(`@eventField(Paid, "amont", "input.amount")`), new RegExp(`нет поля «amont» @${line}$`, 'm'));
+});

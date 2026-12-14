@@ -48,7 +48,7 @@ scenarios:
       by: Clerk
     then:
       Lot: { status: Shipped }
-      events: [{ LotShipped: { lotId: lot_1, tons: 120050 } }]
+      events: [{ LotShipped: { lotId: lot_1, tons: 120050, cost: 180075000 } }]
 
   - id: lot/ship-too-light
     section: lot

@@ -269,6 +269,9 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
       if (parts.length) li.push(`**Меняет:** ${parts.join('; ')}.`);
       if (eventsOf(bs[0]).length) li.push(`**События:** ${eventsOf(bs[0]).join(', ')}.`);
     }
+    const evSet = Object.entries<Record<string, string>>(c.eventSet ?? {}).flatMap(([e, fs]) => Object.entries(fs)
+      .map(([f, x]) => `${evLink(e)}: ${eventFieldLabel(ir, f)} = ${celText(x, cctx)}`));
+    if (evSet.length) li.push(`**В событии:** ${evSet.join('; ')}.`);
     const agent = agentParams(c);
     if (agent.length) li.push(`**Пишет код агента** (impl): что команда делает с ${agent.map(p => `*${L(`${name}.${cn}.${p}`, p)}*`).join(', ')} — модель не описывает.`);
 

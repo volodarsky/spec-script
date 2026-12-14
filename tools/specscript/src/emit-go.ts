@@ -126,9 +126,12 @@ function argGo(e: string, scope: Scope, param: any, when?: string): string {
 }
 
 // Значение поля события: правило из events.ts. v — агрегат, о котором событие (x или созданный n).
-function eventValue(event: string, about: string, cmd: any, v: string, field: string): string {
-  const src = eventSource(ir, about, cmd, field)!;
+// own — событие о самом агрегате: значение @eventField посчитано в ветке заранее (ev<Событие><Поле>, по состоянию до команды).
+const evVar = (event: string, field: string) => `ev${event}${pascal(field)}`;
+function eventValue(event: string, about: string, cmd: any, v: string, field: string, own: boolean): string {
+  const src = eventSource(ir, about, cmd, field, own ? { event } : undefined)!;
   const want = ir.events[event][field], a = ir.aggregates[about];
+  if (src.kind === 'expr') return evVar(event, field);
   if (src.kind === 'id') return `${v}.ID`;
   if (src.kind === 'derived') return `${v}.${pascal(src.name)}()`;
   const from = src.kind === 'field' ? a.fields[src.name] : cmd.params[src.name];
@@ -137,9 +140,9 @@ function eventValue(event: string, about: string, cmd: any, v: string, field: st
   if (!from.optional && want.optional) return `${RT}.Ptr(${code})`;
   return code;
 }
-const eventLit = (event: string, about: string, cmd: any, v: string) =>
+const eventLit = (event: string, about: string, cmd: any, v: string, own = false) =>
   `${RT}.Event{Name: ${q(event)}, Aggregate: ${q(about)}, ID: ${v}.ID, Data: ${event}{` +
-  Object.keys(ir.events[event]).map(f => `${pascal(f)}: ${eventValue(event, about, cmd, v, f)}`).join(', ') + `}}`;
+  Object.keys(ir.events[event]).map(f => `${pascal(f)}: ${eventValue(event, about, cmd, v, f, own)}`).join(', ') + `}}`;
 
 // ---------- zz_errors.go ----------
 domain.add('domain/core/zz_errors.go', `var (\n` +
@@ -540,6 +543,12 @@ for (const [name, a] of aggs) {
         // явный тип: литерал (0, "") иначе получит тип Go по умолчанию (int), а не тип поля
         o += `${indent}var set${pascal(f)} ${cg.goOf(t.type)} = ${t.code} // ${f} = ${e}\n`;
       }
+      // поля событий о самом агрегате (@eventField) — тоже по состоянию ДО команды
+      for (const e of b.emits ?? []) for (const [f, expr] of Object.entries<string>(c.eventSet?.[e] ?? {})) {
+        const ef = ir.events[e][f], t = cg.translate(expr, scope, cg.fromField(ef), b.when);
+        const opt = ef.optional && t.type.k !== 'ptr';
+        o += `${indent}var ${evVar(e, f)} ${opt ? '*' : ''}${cg.goOf(t.type)} = ${opt ? `${RT}.Ptr(${t.code})` : t.code} // ${e}.${f} = ${expr}\n`;
+      }
       // условия вызовов (invokes.when) — тоже по состоянию ДО команды
       const whenOf = (inv: any) => `call${b.invokes.indexOf(inv) + 1}`;
       // (у фабрики — по новому агрегату после set, при вызове)
@@ -661,7 +670,7 @@ for (const [name, a] of aggs) {
         if (b.to) o += `${indent}x.${S} = ${enumConst(enumName, b.to)}\n`;
       }
       // порядок событий (и уведомлений по ним): вызванных команд (invokes, invokesEach), самого агрегата, созданного
-      for (const e of b.emits ?? []) o += `${indent}out.Events = append(out.Events, ${eventLit(e, name, c, 'x')})\n`;
+      for (const e of b.emits ?? []) o += `${indent}out.Events = append(out.Events, ${eventLit(e, name, c, 'x', true)})\n`;
       if (buffered) o += `${indent}out.Events = append(out.Events, createdEvents...)\n`;
       else crs.forEach((cr, k) => { for (const e of cr.emits ?? []) o += `${indent}out.Events = append(out.Events, ${eventLit(e, cr.aggregate, c, nv(k))})\n`; });
       return o;

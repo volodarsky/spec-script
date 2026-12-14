@@ -53,6 +53,7 @@ type UnitAttached struct {
 type LotShipped struct {
 	LotID string `json:"lotId"`
 	Tons  int64  `json:"tons"`
+	Cost  int64  `json:"cost"`
 }
 
 // Subscribers — обработчики событий внутри процесса (без брокера): поле на каждое событие модели.

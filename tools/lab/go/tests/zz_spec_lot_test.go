@@ -99,7 +99,7 @@ func TestScenario_lot_ship(t *testing.T) {
 	h.expect(h.st.Lot(lot.ID), `{"status":"Shipped"}`)
 	h.view(h.st.Lot(lot.ID), `{"status":"Shipped"}`)
 	h.events("LotShipped")
-	h.event("LotShipped", 0, `{"lotId":"1","tons":120050}`)
+	h.event("LotShipped", 0, `{"lotId":"1","tons":120050,"cost":180075000}`)
 }
 
 // Партия легче заданного веса — отказ

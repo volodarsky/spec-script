@@ -93,6 +93,9 @@ export function explainText(x: ReturnType<typeof explain>, ir: IR) {
     lines.push(`  ${i + 1}. ${b.when ? expr(b.when) : i ? 'иначе' : 'всегда'} → ${b.to ?? 'статус сохраняется'}  ${where(x.source?.branches[i])}`.trimEnd());
     lines.push(...effects(b).map(line => `  ${line}`));
   });
+  const evSet = Object.entries<Record<string, string>>((ir.aggregates[agg]?.commands[cmd] as any)?.eventSet ?? {});
+  if (evSet.length) lines.push('Поля событий (по состоянию до команды):',
+    ...evSet.flatMap(([e, fs]) => Object.entries(fs).map(([f, v]) => `  ${e}.${f} = ${expr(v)}`)));
   if (x.agentParams.length) lines.push(`Параметры для impl/: ${x.agentParams.join(', ')}`);
   lines.push(`Сценарии (${x.scenarios.length}):`, ...x.scenarios.map(sc => `  ${exampleText(sc)}`));
   return lines;

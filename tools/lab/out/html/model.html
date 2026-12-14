@@ -3007,6 +3007,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </ol>
 </li>
 <li><strong>События:</strong> <a href="#lotshipped">LotShipped</a>.</li>
+<li><strong>В событии:</strong> <a href="#lotshipped">LotShipped</a>: cost = <code>вес (т)</code> × <code>цена за тонну (коп.)</code> ÷ 100.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-lot-ship">Отгрузить партию не легче заданного веса — событие с весом</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-lot-ship-too-light">Партия легче заданного веса — отказ</a> (TooLight)</li>
 </ul>
@@ -3378,9 +3379,9 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </ul>
 <p><a id="lotshipped"></a></p>
 <h3 id="lotshipped">LotShipped</h3>
-<p>Партия отгружена: вес — как у партии, в сотых тонны.</p>
+<p>Партия отгружена: вес — как у партии, в сотых тонны; стоимость — вес × цена за тонну, в копейках.</p>
 <ul>
-<li><strong>Поля:</strong> lot — <code>lotId</code> (строка), вес (т) — <code>tons</code> (число, 2 знака после запятой; хранится целым × 100).</li>
+<li><strong>Поля:</strong> lot — <code>lotId</code> (строка), вес (т) — <code>tons</code> (число, 2 знака после запятой; хранится целым × 100), cost — <code>cost</code> (целое).</li>
 <li><strong>Публикуют:</strong> <a href="#ship">Ship</a>.</li>
 </ul>
 <p><a id="уведомления"></a></p>

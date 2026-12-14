@@ -28,8 +28,8 @@ model Lot {
 @error model TooLight {}
 @error model LotIsShipped {}
 
-/** Партия отгружена: вес — как у партии, в сотых тонны. */
-@event model LotShipped { lotId: string; @scale(2) tons: int64; }
+/** Партия отгружена: вес — как у партии, в сотых тонны; стоимость — вес × цена за тонну, в копейках. */
+@event model LotShipped { lotId: string; @scale(2) tons: int64; cost: int64; }
 
 @commands(Lot)
 interface LotCommands {
@@ -49,6 +49,7 @@ interface LotCommands {
   @to(LotStatus.Shipped)
   @guard("self.tons >= input.minTons", TooLight)
   @emits(LotShipped)
+  @eventField(LotShipped, "cost", "self.tons * self.price / 100")
   Ship(@scale(2) minTons: int64): void;
 }
 

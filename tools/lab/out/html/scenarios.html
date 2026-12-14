@@ -1332,7 +1332,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <pre><code>Дано:   lot «Open» { id: lot_1, вес (т): 1200,50 }
 Когда:  Clerk — Ship { minTons: 1200,50 }
 Тогда:  lot «Shipped»
-        + событие «LotShipped» { lot: lot_1, вес (т): 1200,50 }
+        + событие «LotShipped» { lot: lot_1, вес (т): 1200,50, cost: 180075000 }
 </code></pre>
 <p><a id="sc-lot-ship-too-light"></a></p>
 <h4 id="4-1-5-партия-легче-заданного-веса-отказ-отказ">4.1.5. Партия легче заданного веса — отказ · отказ</h4>

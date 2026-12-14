@@ -467,7 +467,10 @@ model AppointmentConfirmed { appointmentId: string; number: string; @ref(Clinic,
 model AppointmentCheckedIn { appointmentId: string; number: string; clinicId: string; petId: string; vetId: string; }
 ```
 
-Поля события заполняются по именам из агрегата и параметров. В сценарии — `then.events`, `then.notified`, `then.withdrawn`.
+Поля события заполняются по именам из агрегата и параметров. Значение, которого нет ни в агрегате, ни в параметрах, — `@eventField`
+на команде: `@eventField(PaymentReceived, "amount", "coversRest ? self.total - self.paid : input.amount")` (принятая сумма, а не внесённая).
+Выражение считается как `@effect` — по состоянию до команды; только для событий о самом агрегате. В сценарии — `then.events`
+(данные — `events: [{ PaymentReceived: { amount: 130000 } }]`), `then.notified`, `then.withdrawn`.
 Доставка (push, SMS) — в `impl/`; список уведомлений участника — `GET /notifications`.
 
 ## 14. Таймеры

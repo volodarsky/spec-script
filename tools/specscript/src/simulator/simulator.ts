@@ -196,12 +196,14 @@ export function createSimulator(ir: IR) {
     return ok ? world : null;
   }
 
-  // Данные события — по правилу из events.ts, по состоянию после команды.
-  function eventData(event: string, about: string, cmd: Command, state: Dict, input: Dict): Dict {
+  // Данные события — по правилу из events.ts, по состоянию после команды; @eventField (before — контекст до команды,
+  // только у события о самом агрегате) — как set, по состоянию до команды; null — поля нет.
+  function eventData(event: string, about: string, cmd: Command, state: Dict, input: Dict, before?: Dict): Dict {
     const whole = withDerived(ir.aggregates[about], state);
     return Object.fromEntries(Object.keys((ir as any).events[event] ?? {}).map(f => {
-      const src = eventSource(ir, about, cmd, f);
-      return [f, !src ? undefined : src.kind === 'id' ? state.id : src.kind === 'input' ? input[src.name] : whole[src.name]];
+      const src = eventSource(ir, about, cmd, f, before && { event });
+      return [f, !src ? undefined : src.kind === 'expr' ? celValue(src.expr, before!) ?? undefined
+        : src.kind === 'id' ? state.id : src.kind === 'input' ? input[src.name] : whole[src.name]];
     }));
   }
 
@@ -393,7 +395,7 @@ export function createSimulator(ir: IR) {
       made.push({ type: cr.aggregate, state: numbered(cr.aggregate, s), emits: cr.emits ?? [] });
       if (cr.as) named[cr.as] = made[made.length - 1].state;
     }
-    for (const e of branch.emits) events.push({ name: e, data: eventData(e, type, cmd, me, c.input) });
+    for (const e of branch.emits) events.push({ name: e, data: eventData(e, type, cmd, me, c.input, c) });
     // события о созданных — после событий самого агрегата, по порядку создания
     for (const m of made) for (const e of m.emits) events.push({ name: e, data: eventData(e, m.type, cmd, m.state, c.input) });
     // вызовы подменили next[type] копией из своего мира: свой агрегат — с изменениями после них (backlink и т. п.), как в Go

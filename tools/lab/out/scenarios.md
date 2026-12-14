@@ -1867,7 +1867,7 @@
 Дано:   lot «Open» { id: lot_1, вес (т): 1200,50 }
 Когда:  Clerk — Ship { minTons: 1200,50 }
 Тогда:  lot «Shipped»
-        + событие «LotShipped» { lot: lot_1, вес (т): 1200,50 }
+        + событие «LotShipped» { lot: lot_1, вес (т): 1200,50, cost: 180075000 }
 ```
 
 <a id="sc-lot-ship-too-light"></a>

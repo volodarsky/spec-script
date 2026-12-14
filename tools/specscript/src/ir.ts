@@ -442,6 +442,12 @@ export function buildIR(program: Program, source = 'tsp') {
       if (get('guard', op)) cmd.guards = get('guard', op).map((g: any) => ({ expr: g.expr, error: g.error.name }));
       if (get('emits', op)) cmd.emits = get('emits', op).map(name);
       if (get('effect', op)) cmd.set = Object.fromEntries(get('effect', op).map((e: any) => [e.field, e.expr]));
+      for (const ef of get('eventField', op) ?? []) {
+        const at = decNode(op, 'eventField', ([, f, e]) => f === ef.field && e === ef.expr);
+        const set = (cmd.eventSet ??= {})[ef.event.name] ??= {};
+        if (ef.field in set) report(`${aggModel.name}.${opName}: @eventField(${ef.event.name}, "${ef.field}") — задано дважды`, at);
+        set[ef.field] = ef.expr;
+      }
       if (has('factory', op)) cmd.factory = Object.fromEntries(Object.entries(get('factory', op)).filter(([k]) => k === 'id'));
       // @ref на параметре: связанный агрегат по id из параметра (в CEL — по имени связи), читается в той же транзакции;
       // нет агрегата с таким id — NotFound
@@ -608,7 +614,7 @@ export function buildIR(program: Program, source = 'tsp') {
       }
       for (const p of ['after', 'limit', 'sort']) if (v.params[p] && (pg || v.count)) report(`${where}: параметр «${p}» занят постраничной выдачей (@page) — назовите иначе`, op);
       if (!v.actors.length) report(`${where}: нет @by`, op);
-      for (const k of ['from', 'to', 'branch', 'effect', 'emits', 'keepStatus', 'forbidden', 'creates', 'timer', 'internalCommand', 'transactional'])
+      for (const k of ['from', 'to', 'branch', 'effect', 'emits', 'eventField', 'keepStatus', 'forbidden', 'creates', 'timer', 'internalCommand', 'transactional'])
         if (has(k, op)) report(`${where}: @${k} — у представления нет (оно только читает)`, decNode(op, k));
       // результат — список агрегатов этого вида или проекций (@project)
       const rt: any = op.returnType;
@@ -1012,13 +1018,26 @@ export function buildIR(program: Program, source = 'tsp') {
         hint = (e: string) => e;
         // поля событий: из чего заполняются и совпадает ли тип
         const bare = (t: string) => t.replace(/^\*/, '');
+        // @eventField: событие существует, поле у него есть, команда публикует его о самом агрегате
+        const ownEvents = new Set(c.branches.flatMap((b: any) => b.emits ?? []));
+        for (const [event, fields] of Object.entries<Record<string, string>>(c.eventSet ?? {})) for (const f of Object.keys(fields)) {
+          const at = decNode(op, 'eventField', ([, fl]) => fl === f);
+          if (!ir.events[event]) report(`${aName}.${cName}: @eventField — ${event} не событие (@event)`, at);
+          else if (!(f in ir.events[event])) report(`${aName}.${cName}: @eventField — у события ${event} нет поля «${f}»`, at);
+          else if (!ownEvents.has(event)) report(`${aName}.${cName}: @eventField(${event}) — команда не публикует ${event} о ${aName} (@emits или emits ветки)`, at);
+        }
         for (const b of c.branches) {
           const node = get('branch', op) ? decNode(op, 'branch', ([o]) => o?.when === (b.when && orig(b.when)) && enumVal(o?.to) === b.to) : decNode(op, 'emits');
-          for (const { event, about } of branchEmissions(aName, b)) {
+          for (const { event, about, created } of branchEmissions(aName, b)) {
             const ab = ir.aggregates[about];
             for (const [f, ef] of Object.entries<any>(ir.events[event] ?? {})) {
-              const src = eventSource(ir, about, c, f);
+              const src = eventSource(ir, about, c, f, created ? undefined : { event });
               if (!src) { report(`${aName}.${cName}: поле «${f}» события ${event} не из чего заполнить — нет такого поля у ${about} и параметра у ${cName}`, node); continue; }
+              if (src.kind === 'expr') {
+                // как set: по состоянию до команды, when ветки уже истинно
+                celCheck(src.expr, sc, decNode(op, 'eventField', ([, fl]) => fl === f), cg.goOf(cg.fromField(ef)), cg.fromField(ef), b.when);
+                continue;
+              }
               const st = src.kind === 'id' ? 'string'
                 : src.kind === 'field' ? cg.goOf(cg.fromField(ab.fields[src.name]))
                 : src.kind === 'derived' ? (() => { try { return cg.goOf(cg.translate(ab.derived[src.name], { self: { go: 'x', type: { k: 'model', name: about } } }).type); } catch { return undefined; } })()

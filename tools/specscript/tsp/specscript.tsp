@@ -297,6 +297,14 @@ extern dec effect(target: Operation, field: valueof string, expr: valueof string
 /** События, которые публикует команда. Вместе с @branch — общие события всех веток (перед событиями ветки). */
 extern dec emits(target: Operation, ...events: Model[]);
 
+/**
+ * Поле события о самом агрегате <- CEL, когда значение не совпадает с одноимённым полем агрегата или параметром команды:
+ * @eventField(PaymentReceived, "amount", "coversRest ? self.total - self.paid : input.amount") — принятая сумма, а не внесённая.
+ * Считается как @effect: по состоянию до команды, в ветке — при истинном when; тип — как у поля события.
+ * Действует в каждой ветке, которая публикует это событие (@emits или emits ветки); событие о созданном (creates.emits) — по имени.
+ */
+extern dec eventField(target: Operation, event: Model, field: valueof string, expr: valueof string);
+
 /** Команда не меняет статус (вместо @to): в каждом статусе из @from он остаётся прежним. */
 extern dec keepStatus(target: Operation);
 
@@ -355,7 +363,8 @@ extern dec creates(target: Operation, aggregate: Model, state: EnumMember, opts:
  *           (каким из них) и args — item, текущий агрегат. Короче: invokesEach: "связь.Команда" (без условия и параметров),
  *         creates?: { aggregate, status, link?, backlink?, copy?, set?, id?, emits? } }
  * emits — события о самом агрегате, creates.emits — о созданном. Поля события заполняются по имени:
- * <агрегат>Id — ID, иначе поле агрегата после команды (в том числе вычисляемое), иначе параметр команды.
+ * <агрегат>Id — ID, иначе поле агрегата после команды (в том числе вычисляемое), иначе параметр команды;
+ * у события о самом агрегате @eventField команды — важнее имени.
  * set — формальные эффекты: значения считаются по состоянию ДО команды и записываются в self.
  * Очистить необязательное поле — "null" («нет значения»): set: #{ diagnosisCode: "null" }; у обязательного поля — ошибка.
  * Литерал структуры — по типу поля: attachments: "self.attachments + [{'id': input.fileId, 'name': input.name}]".

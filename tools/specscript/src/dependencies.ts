@@ -125,6 +125,7 @@ function visitCommand(c: Command, visit: Visitor) {
   const { field, record } = visitor(visit);
   for (const g of c.guards ?? []) field(g, 'expr');
   if (c.factory) field(c.factory, 'id');
+  for (const fields of Object.values(c.eventSet ?? {})) record(fields);
   for (const b of c.branches) {
     field(b, 'when');
     record(b.set);

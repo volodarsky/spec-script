@@ -39,6 +39,8 @@ export type Command = {
   consistency?: 'transaction' | 'saga';
   relations?: Record<string, { aggregate: string; param: string; many?: true; optional?: true; enum?: string }>;
   factory?: { id?: string };
+  // @eventField: поле события о самом агрегате <- CEL (по состоянию до команды, как set)
+  eventSet?: Record<string, Record<string, string>>;
   branches: Branch[];
 };
 

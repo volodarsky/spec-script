@@ -3,8 +3,10 @@ import { createsOf } from './lib.ts';
 //   <агрегат>Id (invoiceId у Invoice) — ID агрегата;
 //   иначе — одноимённое поле агрегата после команды, затем вычисляемое поле;
 //   иначе — одноимённый параметр команды.
+// Явное значение (@eventField) — важнее всех: только у события о самом агрегате (не о созданном).
 
 export type EventSource =
+  | { kind: 'expr'; expr: string }
   | { kind: 'id' }
   | { kind: 'field'; name: string }
   | { kind: 'derived'; name: string }
@@ -12,8 +14,10 @@ export type EventSource =
 
 const lowerFirst = (s: string) => s[0].toLowerCase() + s.slice(1);
 
-export function eventSource(ir: any, aggName: string, cmd: any, field: string): EventSource | undefined {
+export function eventSource(ir: any, aggName: string, cmd: any, field: string, own?: { event: string }): EventSource | undefined {
   const a = ir.aggregates[aggName];
+  const expr = own && cmd.eventSet?.[own.event]?.[field];
+  if (expr !== undefined) return { kind: 'expr', expr };
   if (field === lowerFirst(aggName) + 'Id') return { kind: 'id' };
   if (a.fields[field]) return { kind: 'field', name: field };
   if (a.derived?.[field]) return { kind: 'derived', name: field };
