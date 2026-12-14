@@ -4,7 +4,8 @@
 # Что делает:
 #   1. проверяет: ветка main, рабочая копия чистая, тегов этой версии ещё нет;
 #   2. ставит версию в package.json и .claude-plugin/plugin.json (без новой версии Claude Code не обновит плагин);
-#   3. тесты инструментов, verify примера и проверочного проекта (tools/lab), сборка пакета (build.mjs) и его проверка (smoke.sh);
+#   3. тесты инструментов, verify примера и проверочного проекта (tools/lab), parity, контрольные изменения (mutate --strict),
+#      сборка пакета (build.mjs) и его проверка (smoke.sh);
 #   4. коммит «Релиз vX.Y.Z» и два тега:
 #        vX.Y.Z      — репозиторий: по нему подключается каталог плагинов (claude plugin marketplace add …#vX.Y.Z);
 #        npm-vX.Y.Z  — собранный пакет (дерево dist/): его ставит проект (package.json: github:…#npm-vX.Y.Z);
@@ -67,6 +68,19 @@ for project in examples/vetclinic tools/lab; do
   node "$T/scripts/parity-check.mjs" "$log" "$project" "$status" || { echo "✖ $project: parity"; exit 1; }
 done
 rm -f "$log"
+# Контрольные изменения: все мутации модели и детерминированная выборка мутаций Go (seed 27). Падает только на новой
+# выжившей — её нет в mutations.yaml (equivalent — с причиной, known — принятые пробелы). Отчёты — в каталоге из вывода.
+echo "== Контрольные изменения (mutate): новых выживших нет"
+mut="$(mktemp -d)"
+for project in examples/vetclinic tools/lab; do
+  for mode in model go; do
+    args=(--strict --json); [ "$mode" = go ] && args+=(--go --limit 8 --seed 27)
+    rep="$mut/$(basename "$project")-$mode.json"; status=0
+    (cd "$R/$project" && node "$T/bin/specscript.ts" mutate "${args[@]}" >"$rep") || status=$?
+    node "$T/scripts/mutate-check.mjs" "$rep" "$project" "$status" || { echo "✖ $project: mutate ($mode) — отчёт $rep"; exit 1; }
+  done
+done
+rm -rf "$mut"
 [ -z "$(git status --porcelain -- examples tools/lab)" ] || { echo "✖ verify изменил сгенерированное в examples/ или tools/lab — закоммитьте это до релиза"; exit 1; }
 echo "== Сборка и проверка пакета"
 (cd "$T" && node scripts/build.mjs && scripts/smoke.sh | tail -2)

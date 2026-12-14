@@ -1,0 +1,42 @@
+# Контрольные изменения (specscript mutate): исключения для --strict.
+# equivalent — выжившие, которые поведение не меняют: id и причина (пишет человек).
+# known — известные пробелы сценариев, принятые на сейчас (specscript mutate --record): закрыть сценарием и убрать.
+equivalent: []
+known:
+  - cmp:Case.Archive.@guard#0:0
+  - cmp:Case.ClosedSince.@filter:0
+  - cmp:Case.Overdue.@filter:0
+  - cmp:Case.Search.@filter:1
+  - cmp:Case.SetKind.@guard#0:0
+  - cmp:CaseType.CreateCaseType.@guard#1:0
+  - cmp:CaseType.UpdateCaseType.@guard#0:0
+  - cmp:Deal.CreateDeal.@effect.qty:0
+  - cmp:Deal.DealStatsByLevel.@filter:1
+  - cmp:Deal.DealStatsByLevel.@filter:2
+  - cmp:Deal.DealYear.@filter:0
+  - cmp:Deal.DealYear.@filter:1
+  - cmp:Deal.DealYear.@filter:2
+  - cmp:Deal.DealYear.@filter:3
+  - cmp:DictCaseKind.UpdateDictCaseKind.@guard#0:0
+  - cmp:DictChannel.UpdateDictChannel.@guard#0:0
+  - cmp:Label.CreateLabel.@guard#0:0
+  - cmp:Lot.CreateLot.@guard#0:0
+  - cmp:Lot.HeavyLots.@filter:0
+  - cmp:Probe.P03NoMOrLe.@filter:0
+  - cmp:Probe.P12DayFlag.@filter:0
+  - cmp:Probe.P13Past.@filter:0
+  - cmp:Ticket.Remind.@guard#0:0
+  - else:Case.SetChannels.@guard#0:0
+  - else:Deal.CreateDeal.@effect.qty:0
+  - go-cmp:domain/cases/zz_commands.go:CaseService.setKind#0
+  - go-cmp:domain/label/zz_commands.go:LabelService.createLabel#0
+  - go-cmp:domain/lot/zz_commands.go:LotService.createLot#0
+  - go-cmp:domain/period/zz_commands.go:PeriodService.renamePeriod#0
+  - logic:Deal.DealYear.@filter:3
+  - logic:Probe.S01Stats.@filter:0
+  - then:Case.SetChannels.@guard#0:0
+  - true:Case.AttachUnit.@guard#0
+  - true:CaseType.CreateCaseType.@guard#1
+  - true:DictCaseKind.UpdateDictCaseKind.@guard#0
+  - true:DictChannel.UpdateDictChannel.@guard#0
+  - true:Period.RenamePeriod.@guard#0
