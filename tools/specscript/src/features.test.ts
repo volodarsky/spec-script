@@ -713,6 +713,11 @@ interface Notes {
   assert.match(errors('{Note: {name: B}, created: {Copy: [{stauts: null}]}}').join(), /then\.created: у Copy нет полей stauts/);
   assert.match(errors('{Note: {nmae: null}}', 'read: {Note: n-1, by: Clerk}').join(), /у Note нет полей nmae/);
   assert.deepEqual(errors('{Note: {note: null, addr: {city: M, zip: null}}}', 'read: {Note: n-1, by: Clerk}'), []);
+  // генерация тестов Go не превращает опечатку в проходящий тест
+  const typo = project(model, scenario('{Note: {nmae: null}, created: {Copy: [{status: Active}]}}'));
+  const gen = specscript(typo, 'gen');
+  assert.equal(gen.ok, false);
+  assert.match(gen.out, /у Note нет полей nmae/);
 });
 
 test('таблица примеров: то же покрытие, Go-тесты и читаемый вид, что у отдельных сценариев', () => {

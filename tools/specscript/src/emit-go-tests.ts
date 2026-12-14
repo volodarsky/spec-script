@@ -55,6 +55,9 @@ function givenGo(sc: { given: Record<string, any[]> }, quote = bq): { code: stri
 // агрегат после команды: поля — h.expect (JSON), вычисляемые (@derived) — значением метода (h.derived)
 function expectGo(t: string, get: string, data: Record<string, unknown>): string {
   const der = ir.aggregates[t]?.derived ?? {};
+  // опечатка в then (в том числе с null) не должна стать проходящим тестом: check сообщает её с путём
+  const unknown = Object.keys(data).filter(k => !Object.hasOwn(ir.aggregates[t]?.fields ?? {}, k) && !Object.hasOwn(der, k));
+  if (unknown.length) throw new Error(`then: у ${t} нет полей ${unknown.join(', ')} — исправьте сценарий (specscript check)`);
   const plainData = Object.fromEntries(Object.entries(data).filter(([k]) => !(k in der)));
   let o = `\th.expect(${get}, ${bq(JSON.stringify(plainData))})\n`;
   for (const [k, v] of Object.entries(data)) if (k in der) o += `\th.derived(${q(`${t}.${k}`)}, ${get}.${pascal(k)}(), ${bq(JSON.stringify(v))})\n`;
