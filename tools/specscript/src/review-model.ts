@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { eventFieldSources } from './events.ts';
-import { commandLets } from './lets.ts';
+import { commandLets, commandEnsures } from './lets.ts';
 import { agentParams, decide, ownerOf, viewOwnerOf, type IR } from './lib.ts';
 import type { Branch, SourcePoint } from './command-ir.ts';
 import type { LoadedScenarios } from './check.ts';
@@ -58,7 +58,7 @@ export function explain(ir: IR, key: string, examples: Examples) {
   return {
     command: key, label: ir.labels?.[key], description: ir.docs?.[key], source: ir.commandSources?.[key],
     actors: c.actors, params: c.params, from: c.from, factory: c.factory, decisions, guards: c.guards ?? [],
-    lets: commandLets(ir, type, name), ...splitEffects(c.branches), eventFields: eventFieldSources(ir, type, name), agentParams: agentParams(c), scenarios: examples.get(key) ?? [],
+    lets: commandLets(ir, type, name), ensures: commandEnsures(ir, type, name), ...splitEffects(c.branches), eventFields: eventFieldSources(ir, type, name), agentParams: agentParams(c), scenarios: examples.get(key) ?? [],
   };
 }
 
@@ -108,6 +108,8 @@ export function explainText(x: ReturnType<typeof explain>, ir: IR) {
     : f.source === 'input' ? `— параметр ${f.name}`
     : `— ${f.about}.${f.name}${f.source === 'derived' ? ' (@derived)' : ''} после команды${f.created ? ' (созданный)' : ''}`;
   if (fields.length) lines.push('Поля событий (выражения @eventField — по состоянию до команды):', ...fields.map(f => `  ${f.event}.${f.field} ${fieldText(f)}`));
+  if (x.ensures.length) lines.push('Гарантирует (после команды; нарушение — ошибка реализации, всё откатывается):',
+    ...x.ensures.map(e => `  ${e.id}: ${celText(e.expr, { ir, agg, cmd, raw: true, ensures: true })}  ${where(e.location)}`.trimEnd()));
   if (x.agentParams.length) lines.push(`Параметры для impl/: ${x.agentParams.join(', ')}`);
   lines.push(`Сценарии (${x.scenarios.length}):`, ...x.scenarios.map(sc => `  ${exampleText(sc)}`));
   return lines;

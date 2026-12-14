@@ -405,7 +405,10 @@ for (const [name, a] of aggs) {
     cg.takeNeeds();
     const cmdStart = s.length;
     s += `func (s *${place.receiver}) ${tx.method}(${tx.params}) (${RET}) {\n${LOAD}`;
-    if (deps.usesNow) s += `\tnow := s.NowMoment() // время команды\n`;
+    // @ensures — не чтения команды (deps), но время и прежнее состояние им тоже нужны
+    const ens = (c.ensures ?? []) as { id: string; expr: string }[];
+    const ensNow = ens.length > 0 && EXPRS.where(x => x.owner.kind === 'ensures' && x.owner.aggregate === name && x.owner.name!.startsWith(`${cn}.`)).usesNow;
+    if (deps.usesNow || ensNow) s += `\tnow := s.NowMoment() // время команды\n`;
     s += `\tif !${RT}.OneOf(actor.Role, ${c.actors.map((x: string) => `Role${x}`).join(', ')}) {\n\t\treturn nil, ${RT}.ErrActorNotAllowed\n\t}\n`;
 
     s += normalizeParams(c.params, '\t');
@@ -683,6 +686,8 @@ for (const [name, a] of aggs) {
     };
 
     const bs = branchesOf(c);
+    // запись до команды — для постусловий (@ensures: self); глубокая копия: эффекты и impl/ меняют x и его списки
+    if (ens.length && !F) s += `\tprev := ${RT}.Clone(x) // до команды: self в @ensures\n`;
     // У явно записанной @branch сохраняем оформление switch даже с одним default.
     if (bs.length > 1 || bs[0].when || ir.commandSources?.[`${name}.${cn}`]?.branches.length || c.standard) {
       s += `\tswitch {\n`;
@@ -692,6 +697,9 @@ for (const [name, a] of aggs) {
     } else s += emitBranch(bs[0], 0, '\t');
 
     s += `\n\tif err := ${plan.check(name)}(x); err != nil {\n\t\treturn nil, err\n\t}\n`;
+    // постусловия — после всей команды (эффекты, impl/, статус, вызовы), до записи: нарушение откатывает транзакцию
+    for (const e of ens) s += `\t// @ensures ${e.id}: ${e.expr}\n\tif !(${boolExpr(e.expr, scopeAt(`${op}.@ensures.${e.id}`, e.expr, F ? {} : { self: 'prev' }))}) {\n` +
+      `\t\treturn nil, &${RT}.EnsuresError{Aggregate: ${q(name)}, Command: ${q(cn)}, ID: ${q(e.id)}}\n\t}\n`;
     // созданные — после своего агрегата (фабрика: на него ссылаются); с backlink у существующего — до него: ссылка на
     // созданного с суррогатным ключом (UUID, табельный номер) ищется в базе при записи своей строки
     const saveSelf = `\tif err := ${repo(name)}.${F ? 'Create' : 'Save'}(ctx, x); err != nil {\n\t\treturn nil, err\n\t}\n`;

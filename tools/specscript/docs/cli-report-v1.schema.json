@@ -97,6 +97,10 @@
             "properties": { "name": { "type": "string" }, "label": { "type": "string" }, "expr": { "type": "string" },
               "written": { "type": "string" }, "location": { "type": "object" } }
           } },
+          "ensures": { "type": "array", "items": {
+            "type": "object", "required": ["id", "expr"],
+            "properties": { "id": { "type": "string" }, "expr": { "type": "string" }, "location": { "type": "object" } }
+          } },
           "eventFields": { "type": "array", "items": {
             "type": "object", "required": ["branch", "event", "field", "about", "created", "source", "automatic", "phase"],
             "properties": {

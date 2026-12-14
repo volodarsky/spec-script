@@ -14,6 +14,7 @@ export type CommandSource = {
   // @eventField: «Событие.поле» — где задано выражение поля события
   eventFields?: Record<string, SourcePoint>;
   lets?: Record<string, SourcePoint>;
+  ensures?: Record<string, SourcePoint>;
 };
 
 export type Creates = {
@@ -46,7 +47,9 @@ export type Command = {
   eventSet?: Record<string, Record<string, string>>;
   // @let: локальные значения команды — выражение (с раскрытыми @rule); в остальных CEL команды имя уже раскрыто
   lets?: Record<string, { expr: string; label: string; src?: string }>;   // src — как написано, если expr раскрыт
-  letSrc?: Record<string, string>;   // раскрытое выражение команды -> как написано (с именами @let) — для читаемого вида
+  letSrc?: Record<string, string>;
+  // @ensures: постусловия — self до команды, result после (с раскрытыми @rule и @let); проверяются до фиксации
+  ensures?: { id: string; expr: string }[];   // раскрытое выражение команды -> как написано (с именами @let) — для читаемого вида
   branches: Branch[];
 };
 

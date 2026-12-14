@@ -13,7 +13,7 @@ import { letAnchor } from './lets.ts';
 
 // view — cmd это представление; guard — проверка представления (связи — по параметрам, self нет)
 import { eventFieldLabel } from './labels.ts';
-export type CelCtx = { ir: any; agg: string; cmd?: string; view?: boolean; guard?: boolean; raw?: boolean; def?: boolean; event?: string; item?: string };   // item — агрегат элемента invokesEach (eachWhen, args)   // event — выражение уведомления (@notify): event.<поле> и связи события   // raw — само определение @rule: не сворачивать в название
+export type CelCtx = { ir: any; agg: string; cmd?: string; view?: boolean; guard?: boolean; raw?: boolean; def?: boolean; ensures?: boolean; event?: string; item?: string };   // ensures — постусловие: поля записи «до» (self) и «после» (result)   // item — агрегат элемента invokesEach (eachWhen, args)   // event — выражение уведомления (@notify): event.<поле> и связи события   // raw — само определение @rule: не сворачивать в название
 type Ty = { type?: string; enum?: string; of?: Ty; model?: string } | undefined;
 
 const OPS: Record<string, string> = { '==': '=', '!=': '≠', '<': '<', '<=': '≤', '>': '>', '>=': '≥', '+': '+', '-': '−', '*': '×', '/': '÷', '%': 'mod' };
@@ -57,8 +57,9 @@ export function celText(expr: string, ctx?: CelCtx, want?: Ty): string {
     return { ty, label: labelOf(ir, `${model}.${f}`, f) };
   }
   // корень пути: self, input, связь, переменная лямбды
-  function root(name: string): { model?: string; text: string; input?: boolean } | undefined {
-    if (name === 'self') return { model: ctx?.agg, text: '' };
+  function root(name: string): { model?: string; text: string; input?: boolean; when?: string } | undefined {
+    if (name === 'self') return { model: ctx?.agg, text: '', ...(ctx?.ensures ? { when: 'до' } : {}) };
+    if (name === 'result' && ctx?.ensures) return { model: ctx.agg, text: '', when: 'после' };
     if (name === 'input') return { text: '', input: true };
     if (name === 'actor') return { text: '' };
     if (name === 'item' && ctx?.item) return { model: ctx.item, text: labelOf(ir, ctx.item, ctx.item).toLowerCase() };
@@ -91,6 +92,7 @@ export function celText(expr: string, ctx?: CelCtx, want?: Ty): string {
     }
     const { ty, label } = fieldOf(r.model, f);
     if (r.text.startsWith('*')) return { text: `${r.text}.\`${label}\``, ty }; // переменная лямбды по имени
+    if (r.when) return { text: `\`${label}\` ${r.when}`, ty };   // постусловие: до или после команды
     return { text: '`' + (r.text ? r.text + '.' : '') + label + '`', ty };
   }
   // связь-список (@refs) по имени: название и модель элемента

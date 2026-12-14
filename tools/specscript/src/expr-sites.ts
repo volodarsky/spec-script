@@ -23,6 +23,7 @@ export function exprSites(ir: IR): ExprSite[] {
       (c.guards ?? []).forEach((g: any, i: number) => add(`${op}.@guard#${i}`, g.expr));
       add(`${op}.@factory.id`, c.factory?.id);
       for (const [ln, l] of Object.entries<any>(c.lets ?? {})) add(`${op}.@let.${ln}`, l.expr);
+      for (const e of c.ensures ?? []) add(`${op}.@ensures.${e.id}`, e.expr);
       for (const [ev, fields] of Object.entries<any>(c.eventSet ?? {})) rec(`${op}.@eventField.${ev}`, fields);
       (c.branches ?? []).forEach((b: any, bi: number) => {
         const br = `${op}#${bi}`;

@@ -31,6 +31,7 @@ function commandSource(op: Operation): CommandSource {
       case 'effect': (source.effects ??= {})[String(d.args[0].jsValue)] = point(d.node); break;
       case 'emits': source.emits = point(d.node); break;
       case 'let': (source.lets ??= {})[String(d.args[0]?.jsValue)] ??= point(d.node); break;
+      case 'ensures': (source.ensures ??= {})[String(d.args[0]?.jsValue)] ??= point(d.node); break;
       case 'eventField': {
         const key = `${(d.args[0] as any)?.value?.name ?? (d.args[0] as any)?.jsValue?.name}.${String(d.args[1]?.jsValue)}`;
         (source.eventFields ??= {})[key] ??= point(d.node);
@@ -69,6 +70,9 @@ export function buildIR(program: Program, source = 'tsp') {
     ((t as any).decorators ?? []).filter((d: any) => d.decorator.name === 'eventField'
       && (d.args[0]?.value?.name ?? d.args[0]?.jsValue?.name) === event && d.args[1]?.jsValue === field)
       .map((d: any) => d.node).filter(Boolean).sort((x: any, y: any) => x.pos - y.pos);
+  // все вхождения декоратора с первым аргументом name — по порядку в исходнике
+  const decNodes = (t: Type, dec: string, name: string): any[] => ((t as any).decorators ?? [])
+    .filter((d: any) => d.decorator.name === dec && d.args[0]?.jsValue === name).map((d: any) => d.node).filter(Boolean).sort((x: any, y: any) => x.pos - y.pos);
   // @let(«имя», …): по порядку в исходнике — повтор на втором
   const letNode = (t: Type, name: string, nth = 0) => {
     const nodes = ((t as any).decorators ?? []).filter((d: any) => d.decorator.name === 'let' && d.args[0]?.jsValue === name)
@@ -475,6 +479,11 @@ export function buildIR(program: Program, source = 'tsp') {
         if (Object.hasOwn(lets, l.name)) { report(`${aggModel.name}.${opName}: @let «${l.name}» — задано дважды`, letNode(op, l.name, 1)); continue; }
         lets[l.name] = { expr: l.expr, label: l.label };
       }
+      for (const e of get('ensures', op) ?? []) {
+        const list = cmd.ensures ??= [];
+        if (list.some((x: any) => x.id === e.id)) { report(`${aggModel.name}.${opName}: @ensures «${e.id}» — задано дважды`, decNodes(op, 'ensures', e.id)[1] ?? op); continue; }
+        list.push({ id: e.id, expr: e.expr });
+      }
       if (has('factory', op)) cmd.factory = Object.fromEntries(Object.entries(get('factory', op)).filter(([k]) => k === 'id'));
       // @ref на параметре: связанный агрегат по id из параметра (в CEL — по имени связи), читается в той же транзакции;
       // нет агрегата с таким id — NotFound
@@ -641,7 +650,7 @@ export function buildIR(program: Program, source = 'tsp') {
       }
       for (const p of ['after', 'limit', 'sort']) if (v.params[p] && (pg || v.count)) report(`${where}: параметр «${p}» занят постраничной выдачей (@page) — назовите иначе`, op);
       if (!v.actors.length) report(`${where}: нет @by`, op);
-      for (const k of ['from', 'to', 'branch', 'effect', 'emits', 'eventField', 'let', 'keepStatus', 'forbidden', 'creates', 'timer', 'internalCommand', 'transactional'])
+      for (const k of ['from', 'to', 'branch', 'effect', 'emits', 'eventField', 'let', 'ensures', 'keepStatus', 'forbidden', 'creates', 'timer', 'internalCommand', 'transactional'])
         if (has(k, op)) report(`${where}: @${k} — у представления нет (оно только читает)`, decNode(op, k));
       // результат — список агрегатов этого вида или проекций (@project)
       const rt: any = op.returnType;
@@ -931,11 +940,14 @@ export function buildIR(program: Program, source = 'tsp') {
     if (!Object.keys(rules).length || cycles.size) continue;   // цикл уже показан: раскрытие дало бы ту же ошибку ещё раз
     const src: Record<string, string> = {};
     try {
-      mapExprs(a, e => {
+      const rule = (e: string) => {
         const x = expandRules(e, rules);
         if (x !== e) { src[x] = e; srcOf.set(x, e); }
         return x;
-      });
+      };
+      mapExprs(a, rule);
+      // @ensures — не выражение исполнения команды (не входит в её чтения), но правила в нём — те же
+      for (const c of Object.values<any>(a.commands)) for (const e of c.ensures ?? []) e.expr = rule(e.expr);
     } catch (e: any) { report(`${aName}: ${e.message}`, m); }
     if (Object.keys(src).length) (ir.exprSrc ??= {})[aName] = src;
   }
@@ -953,7 +965,7 @@ export function buildIR(program: Program, source = 'tsp') {
     for (const ln of Object.keys(lets)) {
       const node = letNode(op, ln);
       if (!/^[a-z][A-Za-z0-9]*$/.test(ln)) report(`${where}: @let «${ln}» — имя: латиница с маленькой буквы (как у поля)`, node);
-      if (['self', 'input', 'actor', 'now', 'item', 'event'].includes(ln)) report(`${where}: @let «${ln}» — имя занято (self, input, actor, now, item, event)`, node);
+      if (['self', 'result', 'input', 'actor', 'now', 'item', 'event'].includes(ln)) report(`${where}: @let «${ln}» — имя занято (self, result, input, actor, now, item, event)`, node);
       for (const [kind, names] of taken) if (names && Object.hasOwn(names, ln)) report(`${where}: @let «${ln}» — имя занято: ${kind} «${ln}»`, node);
       for (const fn of Object.keys((ir as any).rules ?? {})) if (new RegExp(`\\b${fn}\\s*\\(`).test(lets[ln].expr))
         report(`${where}: @let «${ln}» — внешнее правило ${fn}() вызывают в @guard, а не в @let`, node);
@@ -986,6 +998,10 @@ export function buildIR(program: Program, source = 'tsp') {
         if (x !== e) { src[x] = orig(e); srcOf.set(x, orig(e)); }
         return x;
       });
+      for (const en of c.ensures ?? []) {
+        const x = expandRules(en.expr, lets, [], '@let', bare);
+        if (x !== en.expr) { src[x] = orig(en.expr); srcOf.set(x, orig(en.expr)); en.expr = x; }
+      }
     } catch (e: any) { report(`${where}: ${e.message}`, op); }
     if (Object.keys(src).length) c.letSrc = src;
   }
@@ -1043,7 +1059,11 @@ export function buildIR(program: Program, source = 'tsp') {
         // фабрика: self нет (агрегат ещё создаётся), связи — только по параметрам; creates видит self — новый агрегат
         // @hasMany — только чтение, по состоянию до команды (в фабрике агрегата ещё нет — и связанных с ним тоже)
         for (const rn of Object.keys(c.relations ?? {})) if (a.hasMany?.[rn]) report(`${aName}.${cName}: связь параметра «${rn}» — имя уже занято @hasMany агрегата`, op);
-        const selfHint = (e: string) => c.factory && e.includes('неизвестная переменная «self»') ? `${aName}.${cName}: в фабрике нет self — агрегат ещё создаётся (поля — из input; self — новый агрегат после set — есть только в creates и invokes)` : e;
+        const selfHint = (e: string) => c.factory && e.includes('неизвестная переменная «self»') ? `${aName}.${cName}: в фабрике нет self — агрегат ещё создаётся (поля — из input; self — новый агрегат после set — есть только в creates и invokes)`
+          : e.includes('неизвестная переменная «result»') ? `${aName}.${cName}: result — запись после команды: только в @ensures (в @guard, when, @effect и @let — состояние до команды, self)` : e;
+        // result — имя записи после команды в @ensures: у команды с постусловием параметр или связь так не называются
+        if (c.ensures?.length) for (const [kind, names] of [['параметр', c.params], ['связь', { ...a.relations, ...a.hasMany, ...c.relations }]] as const)
+          if (names && Object.hasOwn(names, 'result')) report(`${aName}.${cName}: ${kind} «result» — имя занято записью после команды (@ensures): переименуйте`, op);
         hint = selfHint;
         for (const [gi, g] of (c.guards ?? []).entries()) {
           const node = g.param ? op : decNode(op, 'guard', ([e]) => e === orig(g.expr));
@@ -1055,6 +1075,17 @@ export function buildIR(program: Program, source = 'tsp') {
           else rc.args.forEach(e => celAt(at(`${op0}.@guard#${gi}`, e), node));
         }
         if (c.factory?.id) celAt(at(`${op0}.@factory.id`, c.factory.id), decNode(op, 'factory'));
+        // @ensures: bool по self (до), result (после), input, actor, now; связей нет
+        for (const e of c.ensures ?? []) {
+          const nodes = decNodes(op, 'ensures', e.id);
+          hint = (m: string) => {
+            const v = m.match(/неизвестная переменная «(\w+)»/)?.[1];
+            return v && (relsOf(a, c)[v] || a.hasMany?.[v] || c.relations?.[v]) ? `${aName}.${cName}: @ensures «${e.id}» — «${v}» — связь: в постусловии только сама запись (self — до команды, result — после), input, actor, now и @let без связей`
+              : v === 'self' && c.factory ? `${aName}.${cName}: @ensures «${e.id}» — в фабрике self нет (записи до команды не было): только result` : m;
+          };
+          celAt(at(`${op0}.@ensures.${e.id}`, e.expr), nodes[0] ?? op);
+          hint = selfHint;
+        }
         // @let: тип выводится из выражения; необязательное значение — только поле целиком (has(имя) при использовании)
         for (const [ln, l] of Object.entries<any>(c.lets ?? {})) {
           const node = letNode(op, ln), s = at(`${op0}.@let.${ln}`, l.expr);

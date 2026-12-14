@@ -84,6 +84,10 @@ func (s *LotService) createLot(ctx context.Context, st Store, actor Actor, in Cr
 	if err := CheckLot(x); err != nil {
 		return nil, err
 	}
+	// @ensures tons-from-input: result.tons == (input.wagons * input.norm) && result.status == 'Open'
+	if !((x.Tons == (in.Wagons * in.Norm)) && (x.Status == LotStatusOpen)) {
+		return nil, &specrt.EnsuresError{Aggregate: "Lot", Command: "CreateLot", ID: "tons-from-input"}
+	}
 	if err := st.Lots().Create(ctx, x); err != nil {
 		return nil, err
 	}
@@ -229,12 +233,17 @@ func (s *LotService) ship(ctx context.Context, st Store, actor Actor, x *Lot, in
 	out := &specrt.Outcome{}
 	var created []func() error
 
+	prev := specrt.Clone(x)                                // до команды: self в @ensures
 	var evLotShipped_cost int64 = (x.Tons * x.Price) / 100 // LotShipped.cost = self.tons * self.price / 100
 	x.Status = LotStatusShipped
 	out.Events = append(out.Events, specrt.Event{Name: "LotShipped", Aggregate: "Lot", ID: x.ID, Data: LotShipped{LotID: x.ID, Tons: x.Tons, Cost: evLotShipped_cost}})
 
 	if err := CheckLot(x); err != nil {
 		return nil, err
+	}
+	// @ensures weight-kept: result.tons == self.tons && result.price == self.price
+	if !((x.Tons == prev.Tons) && (x.Price == prev.Price)) {
+		return nil, &specrt.EnsuresError{Aggregate: "Lot", Command: "Ship", ID: "weight-kept"}
 	}
 	if err := st.Lots().Save(ctx, x); err != nil {
 		return nil, err

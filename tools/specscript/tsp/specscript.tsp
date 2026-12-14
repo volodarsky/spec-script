@@ -319,6 +319,19 @@ extern dec eventField(target: Operation, event: Model, field: valueof string, ex
  */
 extern dec let(target: Operation, name: valueof string, expr: valueof string, label: valueof string);
 
+/**
+ * Постусловие команды (с 1.5.0): что верно после неё — проверка реализации, а не правило отказа.
+ *   @ensures("payment-recorded", "result.paid == self.paid + accepted")
+ *   @ensures("one-payment-added", "size(result.payments) == size(self.payments) + 1")
+ * result — запись агрегата после всей команды (эффекты, код impl/, статус, обратные ссылки, вызовы), self — до неё
+ * (в фабрике self нет). Видны input, actor, now и @let команды; связей, созданных и вызванных агрегатов — нет.
+ * Проверяется там же, где инварианты, до фиксации: нарушение — ошибка реализации (как у инварианта): всё откатывается,
+ * события и уведомления не уходят. check проверяет постусловия на каждом сценарии (формальные эффекты не должны
+ * их нарушать), Go-тесты — на настоящем коде, вместе с impl/. Условие для части веток — в самом выражении:
+ * "!coversRest || result.status == 'Paid'". id — уникален в команде. result в других выражениях — ошибка.
+ */
+extern dec ensures(target: Operation, id: valueof string, expr: valueof string);
+
 /** Команда не меняет статус (вместо @to): в каждом статусе из @from он остаётся прежним. */
 extern dec keepStatus(target: Operation);
 

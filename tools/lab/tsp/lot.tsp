@@ -36,6 +36,7 @@ interface LotCommands {
   @by(Actor.Clerk)
   @factory(#{})
   @let("weight", "input.wagons * input.norm", "вес партии (т)")   // фабрика: self нет — только ввод
+  @ensures("tons-from-input", "result.tons == weight && result.status == 'Open'")
   @branch(#{ set: #{ wagons: "input.wagons", norm: "input.norm", tons: "weight", price: "input.price" }, emits: #[] })
   CreateLot(wagons: int32, @scale(2) @atLeast(100, TooLight) norm: int64, price: int64): void;
 
@@ -50,6 +51,7 @@ interface LotCommands {
   @to(LotStatus.Shipped)
   @let("enough", "self.tons >= input.minTons", "партия не легче заданного")
   @let("cost", "self.tons * self.price / 100", "стоимость (коп.)")
+  @ensures("weight-kept", "result.tons == self.tons && result.price == self.price")
   @guard("enough", TooLight)
   @emits(LotShipped)
   @eventField(LotShipped, "cost", "cost")

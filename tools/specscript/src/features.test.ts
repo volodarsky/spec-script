@@ -2846,3 +2846,156 @@ interface Bills {
   assert.equal(ir.aggregates.Bill.commands.Pay.lets.taken.expr, 'input.amount > (self.total - self.paid) ? (self.total - self.paid) : input.amount');
   goTest(dir);
 });
+
+test('@ensures: постусловие — self до команды, result после; check ловит модель, нарушающую своё постусловие; ошибки — на декораторе (F2)', () => {
+  const model = (decs: string, effect = 'self.paid + accepted', extra = '') => COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "sh-1", name: "Центр" })
+model Shop { id: string; @status status: S; name: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", total: 1000, paid: 600, shopId: "sh-1" })
+model Bill { id: string; @status status: S; total: int64; paid: int64; @ref(Shop, "shop") shopId: string; payments: int64[]; }
+@commands(Bills2)
+interface Dummy {}
+@commands(Bill)
+interface Bills {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @let("accepted", "self.paid + input.amount > self.total ? self.total - self.paid : input.amount", "принятая сумма")
+${decs}
+  @effect("paid", "${effect}")
+  @effect("payments", "self.payments + [accepted]")
+  Pay(amount: int64): void;${extra}
+}`.replace('@commands(Bills2)\ninterface Dummy {}\n', '');
+  const good = `  @ensures("payment-recorded", "result.paid == self.paid + accepted")
+  @ensures("one-payment-added", "size(result.payments) == size(self.payments) + 1")`;
+  const scen = SCEN(` - id: f/pay
+   section: s
+   title: оплата
+   given: {Bill: {id: b-1, status: Active}}
+   when: {Pay: {amount: 500}, by: Clerk}
+   then:
+     Bill: {paid: 1000, payments: [400]}
+`);
+  const dir = project(model(good), scen);
+  const ck = jsonCLI(dir, 'check');
+  assert.equal(ck.ok, true, JSON.stringify(ck.diagnostics));
+  const ir = JSON.parse(readFileSync(join(dir, 'out/model.ir.json'), 'utf8'));
+  assert.deepEqual(ir.aggregates.Bill.commands.Pay.ensures.map((e: any) => e.id), ['payment-recorded', 'one-payment-added']);
+  assert.match(ir.aggregates.Bill.commands.Pay.ensures[0].expr, /^result\.paid == self\.paid \+ \(self\.paid \+ input\.amount > self\.total/);
+  // Go: копия до команды и проверка после инвариантов
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  const payGo = readFileSync(join(dir, 'go/domain/bill/zz_commands.go'), 'utf8');
+  assert.match(payGo, /prev := specrt\.Clone\(x\) \/\/ до команды: self в @ensures/);
+  assert.match(payGo, /return nil, &specrt\.EnsuresError\{Aggregate: "Bill", Command: "Pay", ID: "payment-recorded"\}/);
+  goTest(dir);
+  // модель, нарушающая своё постусловие (paid на копейку больше), — ошибка сценария с id условия
+  const broken = jsonCLI(project(model(good, 'self.paid + accepted + 1'), scen.replace('paid: 1000', 'paid: 1001')), 'check');
+  assert.equal(broken.ok, false);
+  assert.match(broken.diagnostics.map((d: any) => d.message).join('\n'), /после команды Bill\.Pay нарушено постусловие payment-recorded/);
+  assert.doesNotMatch(broken.diagnostics.map((d: any) => d.message).join('\n'), /one-payment-added/);
+  const lineOf = (text: string, needle: string) => text.split('\n').findIndex(l => l.includes(needle)) + 5;
+  const errs = (decs: string, extra = '') => jsonCLI(project(model(decs, undefined, extra), SCEN('')), 'ir').diagnostics
+    .filter((d: any) => d.severity === 'error').map((d: any) => `${d.message} @${d.location?.line}`).join('\n');
+  const one = (decs: string, re: RegExp, needle: string) => {
+    const e = errs(decs);
+    assert.match(e, re, e);
+    assert.match(e, new RegExp(`@${lineOf(model(decs), needle)}$`, 'm'), e);
+  };
+  // result — только в постусловии
+  one('  @guard("result.paid > 0", HasUsers)', /result — запись после команды: только в @ensures/, 'result.paid > 0');
+  // связей нет
+  one('  @ensures("shop-named", "shop.name != \'\'")', /@ensures «shop-named» — «shop» — связь/, 'shop-named');
+  // не bool
+  one('  @ensures("num", "result.paid")', /ожидался bool/, '"num"');
+  // повтор id — на втором
+  const dup = '  @ensures("x", "true")\n  @ensures("x", "result.paid > 0")';
+  assert.match(errs(dup), new RegExp(`задано дважды @${lineOf(model(dup), 'result.paid > 0')}$`, 'm'));
+  // фабрика: self нет
+  const factory = `
+  @by(Actor.Clerk) @factory(#{})
+  @ensures("from-input", "result.total == input.total && self.paid == 0")
+  @branch(#{ to: S.Active, set: #{ total: "input.total", paid: "0", shopId: "'sh-1'", payments: "[]" } })
+  Create(total: int64): void;`;
+  assert.match(errs('', factory), /@ensures «from-input» — в фабрике self нет/);
+});
+
+
+test('@ensures: ошибку кода impl/ ловит Go-тест постусловием, даже когда сценарий её не проверяет; check — пропуск, не ошибка (F4)', () => {
+  const model = COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", total: 1000, paid: 600 })
+model Bill { id: string; @status status: S; total: int64; paid: int64; }
+@event model Charged { billId: string; }
+@commands(Bill)
+interface Bills {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @emits(Charged)
+  @ensures("fee-charged", "result.paid == self.paid + input.fee")
+  Charge(fee: int64): void;
+}`;
+  // сценарий не проверяет paid: его пишет impl/, симулятор этого не знает
+  const dir = project(model, SCEN(` - id: f4/charge
+   section: s
+   title: сбор
+   given: {Bill: {id: b-1, status: Active}}
+   when: {Charge: {fee: 100}, by: Clerk}
+   then:
+     Bill: {status: Active}
+     events: [Charged]
+`));
+  const ck = jsonCLI(dir, 'check');
+  assert.equal(ck.ok, true, JSON.stringify(ck.diagnostics));
+  assert.doesNotMatch(ck.diagnostics.map((d: any) => d.message).join('\n'), /нарушено постусловие/);
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  const impl = (fee: string) => writeFileSync(join(dir, 'go/impl/effects.go'), `package impl
+
+import "specdev/t/domain"
+
+func Effects() domain.Effects { return domain.Effects{Bill: bill{}} }
+
+type bill struct{}
+
+func (bill) Charge(x *domain.Bill, in domain.ChargeInput) error {
+	x.Paid += ${fee}
+	return nil
+}
+`);
+  impl('in.Fee');
+  goTest(dir);
+  if (!HAS_GO) return;
+  impl('in.Fee + 1');   // ошибка агента: на копейку больше
+  // откат: запись прежняя, событие не опубликовано, ошибка — нарушение постусловия (не бизнес-отказ)
+  writeFileSync(join(dir, 'go/tests/rollback_test.go'), `package tests
+
+import (
+	"errors"
+	"testing"
+
+	"specdev/t/domain"
+	"specdev/specscript/specrt"
+)
+
+func TestEnsuresRollback(t *testing.T) {
+	h := newHarness(t)
+	b := domain.SampleBill(domain.SActive)
+	b.ID = "b-1"
+	h.st.PutBill(b)
+	_, err := h.svc.Charge(h.ctx, domain.ActorClerk, "b-1", domain.ChargeInput{Fee: 100})
+	var ee *specrt.EnsuresError
+	if !errors.As(err, &ee) || ee.ID != "fee-charged" {
+		t.Fatalf("ожидалось нарушение постусловия fee-charged, получено %v", err)
+	}
+	h.expect(h.st.Bill("b-1"), \`{"paid":600}\`)
+	h.events()
+}
+`);
+  const env = { ...process.env, GOPROXY: 'off', GOFLAGS: '-mod=mod' };
+  const r = spawnSync('go', ['test', '-p', '1', '-count=1', './...'], { cwd: join(dir, 'go'), encoding: 'utf8', env });
+  assert.notEqual(r.status, 0, 'ошибка impl/ должна валить Go-тест');
+  assert.match(`${r.stdout}${r.stderr}`, /Bill\.Charge: нарушено постусловие fee-charged/);
+  assert.match(`${r.stdout}${r.stderr}`, /--- FAIL: TestScenario_f4_charge/);
+  assert.doesNotMatch(`${r.stdout}${r.stderr}`, /--- FAIL: TestEnsuresRollback/);
+  assert.match(spawnSync('go', ['test', '-count=1', '-run', 'TestEnsuresRollback', '-v', './tests/'], { cwd: join(dir, 'go'), encoding: 'utf8', env }).stdout, /--- PASS: TestEnsuresRollback/);
+});

@@ -2985,6 +2985,10 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </ul>
 </li>
 <li><strong>Меняет:</strong> <code>вагонов</code> ← <em>wagons</em>; <code>норма вагона (т)</code> ← <em>norm</em>; <code>вес (т)</code> ← <a href="#let-lot-createlot-weight">вес партии (т)</a>; <code>цена за тонну (коп.)</code> ← <em>price</em>.</li>
+<li><strong>Гарантирует</strong> (после команды; нарушение — ошибка реализации, всё откатывается)<strong>:</strong><ul>
+<li>tons-from-input: <code>вес (т)</code> после = <a href="#let-lot-createlot-weight">вес партии (т)</a> <strong>и</strong> <code>status</code> после = «Open»</li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-lot-create">Создать партию — вес считается целыми (вагоны × норма в сотых тонны)</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-lot-create-too-light">Норма вагона меньше 1,00 т — отказ (ограничение ввода в сотых)</a> (TooLight)</li>
 </ul>
@@ -3017,6 +3021,10 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </li>
 <li><strong>События:</strong> <a href="#lotshipped">LotShipped</a>.</li>
 <li><strong>В событии:</strong> <a href="#lotshipped">LotShipped</a>: cost = <a href="#let-lot-ship-cost">стоимость (коп.)</a>.</li>
+<li><strong>Гарантирует</strong> (после команды; нарушение — ошибка реализации, всё откатывается)<strong>:</strong><ul>
+<li>weight-kept: <code>вес (т)</code> после = <code>вес (т)</code> до <strong>и</strong> <code>цена за тонну (коп.)</code> после = <code>цена за тонну (коп.)</code> до</li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-lot-ship">Отгрузить партию не легче заданного веса — событие с весом</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-lot-ship-too-light">Партия легче заданного веса — отказ</a> (TooLight)</li>
 </ul>

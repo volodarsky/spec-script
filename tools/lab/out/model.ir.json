@@ -3990,6 +3990,12 @@
               "label": "вес партии (т)"
             }
           },
+          "ensures": [
+            {
+              "id": "tons-from-input",
+              "expr": "result.tons == (input.wagons * input.norm) && result.status == 'Open'"
+            }
+          ],
           "factory": {},
           "guards": [
             {
@@ -4014,7 +4020,8 @@
             }
           ],
           "letSrc": {
-            "input.wagons * input.norm": "weight"
+            "input.wagons * input.norm": "weight",
+            "result.tons == (input.wagons * input.norm) && result.status == 'Open'": "result.tons == weight && result.status == 'Open'"
           }
         },
         "SetMoisture": {
@@ -4078,6 +4085,12 @@
               "label": "стоимость (коп.)"
             }
           },
+          "ensures": [
+            {
+              "id": "weight-kept",
+              "expr": "result.tons == self.tons && result.price == self.price"
+            }
+          ],
           "branches": [
             {
               "to": "Shipped",
@@ -5660,13 +5673,13 @@
     "Lot.CreateLot": {
       "declaration": {
         "file": "tsp/lot.tsp",
-        "line": 40,
+        "line": 41,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/lot.tsp",
-          "line": 39,
+          "line": 40,
           "column": 3
         }
       ],
@@ -5676,19 +5689,26 @@
           "line": 38,
           "column": 3
         }
+      },
+      "ensures": {
+        "tons-from-input": {
+          "file": "tsp/lot.tsp",
+          "line": 39,
+          "column": 3
+        }
       }
     },
     "Lot.SetMoisture": {
       "declaration": {
         "file": "tsp/lot.tsp",
-        "line": 46,
+        "line": 47,
         "column": 3
       },
       "branches": [],
       "effects": {
         "moisture": {
           "file": "tsp/lot.tsp",
-          "line": 45,
+          "line": 46,
           "column": 3
         }
       }
@@ -5696,31 +5716,38 @@
     "Lot.Ship": {
       "declaration": {
         "file": "tsp/lot.tsp",
-        "line": 56,
+        "line": 58,
         "column": 3
       },
       "branches": [],
       "lets": {
         "enough": {
           "file": "tsp/lot.tsp",
-          "line": 51,
+          "line": 52,
           "column": 3
         },
         "cost": {
           "file": "tsp/lot.tsp",
-          "line": 52,
+          "line": 53,
+          "column": 3
+        }
+      },
+      "ensures": {
+        "weight-kept": {
+          "file": "tsp/lot.tsp",
+          "line": 54,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/lot.tsp",
-        "line": 54,
+        "line": 56,
         "column": 3
       },
       "eventFields": {
         "LotShipped.cost": {
           "file": "tsp/lot.tsp",
-          "line": 55,
+          "line": 57,
           "column": 3
         }
       }

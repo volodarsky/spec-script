@@ -80,6 +80,7 @@ export const $decorators = {
     emits: (ctx, t, ...events) => ctx.program.stateMap(key('emits')).set(t, events),
     eventField: (ctx, t, event, field, expr) => push(ctx, 'eventField', t, { event, field, expr }),
     let: (ctx, t, name, expr, label) => push(ctx, 'let', t, { name, expr, label }),
+    ensures: (ctx, t, id, expr) => push(ctx, 'ensures', t, { id, expr }),
     // несколько @creates на команде — складываются по порядку записи (как список creates в ветке)
     creates: (ctx, t, aggregate, state, opts) => push(ctx, 'creates', t, { aggregate, state, opts }),
     branch: (ctx, t, opts) => push(ctx, 'branch', t, opts),

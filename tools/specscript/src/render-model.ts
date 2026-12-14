@@ -10,7 +10,7 @@ import { loadIR, loadScenarios, branchesOf, decide, agentParams, eachesOf, type 
 import { celText, type CelCtx } from './cel-text.ts';
 import { parse as celParse } from '@marcbachmann/cel-js';
 import { branchEmissions, eventFieldSources } from './events.ts';
-import { commandLets, letAnchor } from './lets.ts';
+import { commandLets, commandEnsures, letAnchor } from './lets.ts';
 import { eventFieldLabel } from './labels.ts';
 import { scAnchor } from './scenario-names.ts';
 import { formatScaled, scaleNote } from './scale.ts';
@@ -279,6 +279,10 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
     const evSet = eventFieldSources(ir, name, cn).filter(f => f.source === 'expr' && !evShown.has(`${f.event}.${f.field}`) && !!evShown.add(`${f.event}.${f.field}`))
       .map(f => `${evLink(f.event)}: ${eventFieldLabel(ir, f.field)} = ${celText(f.expr!, cctx)}`);
     if (evSet.length) li.push(`**В событии:** ${evSet.join('; ')}.`);
+    // постусловия: что верно после команды — проверка реализации (и кода impl/), а не правило отказа
+    const ens = commandEnsures(ir, name, cn);
+    if (ens.length) li.push('**Гарантирует** (после команды; нарушение — ошибка реализации, всё откатывается)**:**\n' +
+      ens.map(e => `   - ${e.id}: ${celText(e.expr, { ...cctx, ensures: true })}`).join('\n'));
     const agent = agentParams(c);
     if (agent.length) li.push(`**Пишет код агента** (impl): что команда делает с ${agent.map(p => `*${L(`${name}.${cn}.${p}`, p)}*`).join(', ')} — модель не описывает.`);
 

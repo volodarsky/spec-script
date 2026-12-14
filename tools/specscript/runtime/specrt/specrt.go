@@ -61,6 +61,14 @@ func (e *InvariantError) Error() string {
 	return fmt.Sprintf("%s: нарушен инвариант %s", e.Aggregate, e.ID)
 }
 
+// EnsuresError — после команды нарушено её постусловие (@ensures). Как и инвариант — ошибка реализации (в том числе
+// кода impl/), а не пользователя: транзакция откатывается, события и уведомления не уходят.
+type EnsuresError struct{ Aggregate, Command, ID string }
+
+func (e *EnsuresError) Error() string {
+	return fmt.Sprintf("%s.%s: нарушено постусловие %s", e.Aggregate, e.Command, e.ID)
+}
+
 // ---------- события ----------
 
 type Event struct {

@@ -472,6 +472,13 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
 
         for (const [t, byId] of Object.entries(out.world)) for (const s of Object.values(byId))
           for (const inv of violated(ir.aggregates[t], s)) fail(sc.id, `после команды ${t} ${s.id} нарушает ${inv.id}`);
+        // постусловия (@ensures): формальные эффекты модели не должны их нарушать; у команды с кодом агента (impl/)
+        // симулятор его эффектов не знает — проверка в Go-тестах, здесь пропуск
+        for (const b of out.broken ?? []) {
+          const [op, eid] = b.split(':'), [t, cn] = op.split('.');
+          if (agentParams(ir.aggregates[t].commands[cn]).length) skip(op, `@ensures.${eid}`, sc.id);
+          else fail(sc.id, `после команды ${op} нарушено постусловие ${eid}`);
+        }
         // Postgres: ссылка, которую команда записала (новая запись или изменённое поле), должна вести на запись — внешний ключ;
         // заготовки тестов есть только у справочников, участника и ключей-кодов (STUB_TARGETS). В памяти это проходит молча.
         if (PG) for (const [t, st] of [...Object.entries(out.world).flatMap(([t, byId]) => Object.values(byId).map(x => [t, x] as const)),

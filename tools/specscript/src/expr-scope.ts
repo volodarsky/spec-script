@@ -14,7 +14,7 @@ import type { IR } from './lib.ts';
 
 export type Owner = {
   aggregate: string;
-  kind: 'invariant' | 'check' | 'uniqueBy' | 'indexBy' | 'derived' | 'read' | 'command' | 'let' | 'view' | 'notify';
+  kind: 'invariant' | 'check' | 'uniqueBy' | 'indexBy' | 'derived' | 'read' | 'command' | 'let' | 'ensures' | 'view' | 'notify';
   name?: string;              // команда, представление, @derived, id правила
   branch?: number;
   create?: number;            // creates ветки: номер
@@ -65,6 +65,9 @@ export function scopedExpressions(ir0: IR): ScopedExpr[] {
       add(`${op}.@factory.id`, c.factory?.id, sc, owner(), { k: 'string' });
       // @let — само выражение, без сужения места использования (там имя уже раскрыто); не часть чтений команды
       for (const [ln, l] of Object.entries<any>(c.lets ?? {})) add(`${op}.@let.${ln}`, l.expr, sc, { aggregate: an, kind: 'let', name: `${cn}.${ln}` });
+      // @ensures: self — до команды (в фабрике нет), result — после; связей нет (постусловие — о самой записи)
+      const ensSc: Scope = { ...base, ...(c.factory ? {} : self), result: { go: 'x', type: { k: 'model', name: an }, kind: 'result' } };
+      for (const e of c.ensures ?? []) add(`${op}.@ensures.${e.id}`, e.expr, ensSc, { aggregate: an, kind: 'ensures', name: `${cn}.${e.id}` }, { k: 'bool' });
       (c.branches ?? []).forEach((b: any, bi: number) => {
         const br = `${op}#${bi}`, bw = b.when;
         add(`${br}.when`, b.when, sc, owner({ branch: bi }), { k: 'bool' });

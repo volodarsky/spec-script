@@ -22,7 +22,8 @@ export type Trace = { args: Dict[]; initial?: Dict; steps: Step[] };
 export type Outcome =
   | { error: string; refusedCell?: string }   // только отказ по статусу, в том числе у вложенной команды
   | { undecided: string }
-  | { world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[] };
+  // broken — нарушенные постусловия (@ensures): «Агрегат.Команда:id», в том числе у вызванных команд
+  | { world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[]; broken?: string[] };
 export type Page = { limit?: number; after?: string; all?: boolean; sort?: string };   // all — без страниц (счётчик); sort — @sortable
 export type QueryResult = { error: string } | { ids: string[]; items?: Dict[]; more?: boolean; rows?: Dict[] };
 export type Simulator = ReturnType<typeof createSimulator>;
@@ -328,6 +329,7 @@ export function createSimulator(ir: IR) {
     const branch = all[i];
 
     const next: World = structuredClone(world);
+    const broken: string[] = [];
     (next[type] ??= {});
     const me = next[type][id!] = { ...state, [agg.stateField]: branch.to ?? state[agg.stateField] };
     // эффекты считаются по состоянию до команды
@@ -355,6 +357,7 @@ export function createSimulator(ir: IR) {
       created.push(...sub.created);
       branches.push(...sub.branches);
       cells.push(...sub.cells);
+      broken.push(...(sub.broken ?? []));
     }
     for (const ie of eachesOf(branch)) {
       // каждый из @refs или @hasMany — его собственной командой, по очереди, в той же транзакции; eachWhen — каким из них
@@ -372,6 +375,7 @@ export function createSimulator(ir: IR) {
         created.push(...sub.created);
         branches.push(...sub.branches);
         cells.push(...sub.cells);
+        broken.push(...(sub.broken ?? []));
       }
     }
 
@@ -417,7 +421,12 @@ export function createSimulator(ir: IR) {
     created.push(...made.map(({ type: t, state: st }) => ({ type: t, state: st })));
     const ue = uniqueError(next, created);
     if (ue) return { error: ue };
-    return { world: next, created, events, branches, cells };
+    // постусловия: self — до команды (в фабрике нет), result — после всей команды (с изменениями после вызовов)
+    if (cmd.ensures?.length) {
+      const ec: Dict = { ...(factory ? {} : { self: withDerived(agg, state) }), result: withDerived(agg, me), input: c.input, actor, now: NOW };
+      for (const e of cmd.ensures) if (!cel(e.expr, ec)) broken.push(`${type}.${cmdName}:${e.id}`);
+    }
+    return { world: next, created, events, branches, cells, ...(broken.length ? { broken } : {}) };
   }
 
   // ---------- уведомления (@notify, @unnotify) ----------

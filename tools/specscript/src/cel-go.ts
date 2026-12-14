@@ -152,7 +152,7 @@ export type T =
 // when — Go-код необязательного значения: переменная доступна, только если оно сужено has(); hint — подсказка иначе
 // kind — что за имя (для разбора cel-typed.ts: связь, созданный в ветке, item…); на Go не влияет
 export type Scope = Record<string, { go: string; type: T; when?: string; hint?: string; kind?: SymbolKind }>;
-export type SymbolKind = 'self' | 'input' | 'actor' | 'item' | 'now' | 'event' | 'relation' | 'created' | 'local' | 'name';
+export type SymbolKind = 'self' | 'result' | 'input' | 'actor' | 'item' | 'now' | 'event' | 'relation' | 'created' | 'local' | 'name';
 type Out = { code: string; type: T; binary?: boolean; cat?: boolean }; // cat — склейка строк: слева скобки не нужны
 
 

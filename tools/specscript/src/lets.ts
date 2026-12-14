@@ -15,3 +15,11 @@ export function commandLets(ir: any, agg: string, cmd: string): CommandLet[] {
 
 // якорь значения в out/model.md
 export const letAnchor = (agg: string, cmd: string, name: string) => `let-${agg}-${cmd}-${name}`.toLowerCase();
+
+// Постусловия команды (@ensures) — для explain (текст и JSON) и раздела «Гарантирует» в out/model.md.
+// expr — как в IR (имена @let и @rule раскрыты); как написано — по letSrc/exprSrc в cel-text.
+export type CommandEnsures = { id: string; expr: string; location?: SourcePoint };
+export function commandEnsures(ir: any, agg: string, cmd: string): CommandEnsures[] {
+  const points = ir.commandSources?.[`${agg}.${cmd}`]?.ensures ?? {};
+  return (ir.aggregates?.[agg]?.commands?.[cmd]?.ensures ?? []).map((e: any) => ({ id: e.id, expr: e.expr, ...(points[e.id] ? { location: points[e.id] } : {}) }));
+}
