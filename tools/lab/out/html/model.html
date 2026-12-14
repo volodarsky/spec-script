@@ -2980,7 +2980,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </li>
 <li><strong>Создаёт:</strong> «Lot» в статусе «Open»; id — новый.</li>
 <li><strong>Отказ по статусу:</strong> «Shipped» — <a href="#lotisshipped">LotIsShipped</a> (конечные).</li>
-<li><strong>Меняет:</strong> <code>вагонов</code> ← <em>wagons</em>; <code>норма вагона (т)</code> ← <em>norm</em>; <code>вес (т)</code> ← <em>wagons</em> × <em>norm</em>; <code>цена за тонну (коп.)</code> ← <em>price</em>.</li>
+<li><strong>Меняет:</strong> <code>вагонов</code> ← <em>wagons</em>; <code>норма вагона (т)</code> ← <em>norm</em>; <code>вес (т)</code> ← вес партии (т); <code>цена за тонну (коп.)</code> ← <em>price</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-lot-create">Создать партию — вес считается целыми (вагоны × норма в сотых тонны)</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-lot-create-too-light">Норма вагона меньше 1,00 т — отказ (ограничение ввода в сотых)</a> (TooLight)</li>
 </ul>
@@ -3003,11 +3003,11 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Когда:</strong> «Open» → «Shipped».</li>
 <li><strong>Отказ по статусу:</strong> «Shipped» — <a href="#lotisshipped">LotIsShipped</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
-<li><code>вес (т)</code> ≥ <em>minTons</em> — иначе <a href="#toolight">TooLight</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em></li>
+<li>партия не легче заданного — иначе <a href="#toolight">TooLight</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em></li>
 </ol>
 </li>
 <li><strong>События:</strong> <a href="#lotshipped">LotShipped</a>.</li>
-<li><strong>В событии:</strong> <a href="#lotshipped">LotShipped</a>: cost = <code>вес (т)</code> × <code>цена за тонну (коп.)</code> ÷ 100.</li>
+<li><strong>В событии:</strong> <a href="#lotshipped">LotShipped</a>: cost = стоимость (коп.).</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-lot-ship">Отгрузить партию не легче заданного веса — событие с весом</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-lot-ship-too-light">Партия легче заданного веса — отказ</a> (TooLight)</li>
 </ul>

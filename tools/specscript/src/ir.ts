@@ -9,7 +9,7 @@ import { eventSource, branchEmissions } from './events.ts';
 import { eachesOf, branchesOf, createsOf, agentParams } from './lib.ts';
 import { storageIR } from './storage-ir.ts';
 import { expandRules, mapExprs, type Rules } from './rules.ts';
-import { dependencies, freeIdentifiers } from './dependencies.ts';
+import { dependencies, freeIdentifiers, visitCommand } from './dependencies.ts';
 import { sitesAt, type ScopedExpr } from './expr-scope.ts';
 
 export type Problem = { message: string; target: any };
@@ -30,6 +30,7 @@ function commandSource(op: Operation): CommandSource {
       case 'creates': (source.creates ??= []).push(point(d.node)); break;
       case 'effect': (source.effects ??= {})[String(d.args[0].jsValue)] = point(d.node); break;
       case 'emits': source.emits = point(d.node); break;
+      case 'let': (source.lets ??= {})[String(d.args[0]?.jsValue)] ??= point(d.node); break;
       case 'eventField': {
         const key = `${(d.args[0] as any)?.value?.name ?? (d.args[0] as any)?.jsValue?.name}.${String(d.args[1]?.jsValue)}`;
         (source.eventFields ??= {})[key] ??= point(d.node);
@@ -68,6 +69,12 @@ export function buildIR(program: Program, source = 'tsp') {
     ((t as any).decorators ?? []).filter((d: any) => d.decorator.name === 'eventField'
       && (d.args[0]?.value?.name ?? d.args[0]?.jsValue?.name) === event && d.args[1]?.jsValue === field)
       .map((d: any) => d.node).filter(Boolean).sort((x: any, y: any) => x.pos - y.pos);
+  // @let(«имя», …): по порядку в исходнике — повтор на втором
+  const letNode = (t: Type, name: string, nth = 0) => {
+    const nodes = ((t as any).decorators ?? []).filter((d: any) => d.decorator.name === 'let' && d.args[0]?.jsValue === name)
+      .map((d: any) => d.node).filter(Boolean).sort((x: any, y: any) => x.pos - y.pos);
+    return nodes[Math.min(nth, nodes.length - 1)] ?? t;
+  };
   const eventFieldNode = (t: Type, event: string, field: string, nth = 0) => {
     const nodes = eventFieldNodes(t, event, field);
     return nodes[Math.min(nth, nodes.length - 1)] ?? t;
@@ -463,6 +470,11 @@ export function buildIR(program: Program, source = 'tsp') {
         if (ef.field in set) report(`${aggModel.name}.${opName}: @eventField(${ef.event.name}, "${ef.field}") — задано дважды`, eventFieldNode(op, ef.event.name, ef.field, 1));
         set[ef.field] = ef.expr;
       }
+      for (const l of get('let', op) ?? []) {
+        const lets = cmd.lets ??= {};
+        if (Object.hasOwn(lets, l.name)) { report(`${aggModel.name}.${opName}: @let «${l.name}» — задано дважды`, letNode(op, l.name, 1)); continue; }
+        lets[l.name] = { expr: l.expr, label: l.label };
+      }
       if (has('factory', op)) cmd.factory = Object.fromEntries(Object.entries(get('factory', op)).filter(([k]) => k === 'id'));
       // @ref на параметре: связанный агрегат по id из параметра (в CEL — по имени связи), читается в той же транзакции;
       // нет агрегата с таким id — NotFound
@@ -629,7 +641,7 @@ export function buildIR(program: Program, source = 'tsp') {
       }
       for (const p of ['after', 'limit', 'sort']) if (v.params[p] && (pg || v.count)) report(`${where}: параметр «${p}» занят постраничной выдачей (@page) — назовите иначе`, op);
       if (!v.actors.length) report(`${where}: нет @by`, op);
-      for (const k of ['from', 'to', 'branch', 'effect', 'emits', 'eventField', 'keepStatus', 'forbidden', 'creates', 'timer', 'internalCommand', 'transactional'])
+      for (const k of ['from', 'to', 'branch', 'effect', 'emits', 'eventField', 'let', 'keepStatus', 'forbidden', 'creates', 'timer', 'internalCommand', 'transactional'])
         if (has(k, op)) report(`${where}: @${k} — у представления нет (оно только читает)`, decNode(op, k));
       // результат — список агрегатов этого вида или проекций (@project)
       const rt: any = op.returnType;
@@ -928,6 +940,49 @@ export function buildIR(program: Program, source = 'tsp') {
     if (Object.keys(src).length) (ir.exprSrc ??= {})[aName] = src;
   }
 
+  // ---------- @let: локальные значения команды -> выражения в её CEL (как @rule: всё в команде — по состоянию до
+  // неё, поэтому значение в каждом месте одно и то же; невыбранная ветка его не вычисляет). Само выражение — в cmd.lets
+  // (с раскрытыми @rule): его тип проверяется отдельно, в месте `<команда>.@let.<имя>` (expr-scope.ts) ----------
+  for (const [aName, a] of Object.entries<any>(ir.aggregates)) for (const [cName, c] of Object.entries<any>(a.commands)) {
+    const lets: Rules = c.lets ?? {};
+    if (!Object.keys(lets).length) continue;
+    const op = ops.get(`${aName}.${cName}`)!, where = `${aName}.${cName}`;
+    const taken: [string, Record<string, unknown> | undefined][] = [
+      ['поле', a.fields], ['параметр', c.params], ['связь', { ...a.relations, ...a.hasMany, ...c.relations }],
+      ['@rule', a.rules], ['@derived', a.derived]];
+    for (const ln of Object.keys(lets)) {
+      const node = letNode(op, ln);
+      if (!/^[a-z][A-Za-z0-9]*$/.test(ln)) report(`${where}: @let «${ln}» — имя: латиница с маленькой буквы (как у поля)`, node);
+      if (['self', 'input', 'actor', 'now', 'item', 'event'].includes(ln)) report(`${where}: @let «${ln}» — имя занято (self, input, actor, now, item, event)`, node);
+      for (const [kind, names] of taken) if (names && Object.hasOwn(names, ln)) report(`${where}: @let «${ln}» — имя занято: ${kind} «${ln}»`, node);
+      for (const fn of Object.keys((ir as any).rules ?? {})) if (new RegExp(`\\b${fn}\\s*\\(`).test(lets[ln].expr))
+        report(`${where}: @let «${ln}» — внешнее правило ${fn}() вызывают в @guard, а не в @let`, node);
+      // @rule в @let — раскрываются, как везде
+      try {
+        const x = expandRules(lets[ln].expr, a.rules ?? {});
+        if (x !== lets[ln].expr) { srcOf.set(x, lets[ln].expr); ((ir.exprSrc ??= {})[aName] ??= {})[x] = lets[ln].expr; lets[ln].expr = x; }
+      } catch (e: any) { report(`${where}: ${e.message}`, node); }
+    }
+    // цикл — с путём, у первого в нём
+    for (const ln of Object.keys(lets))
+      try { expandRules(ln, lets, [], '@let'); } catch (e: any) { report(`${where}: ${e.message}`, letNode(op, ln)); }
+    if (problems.length) continue;
+    // поле целиком (input.note, self.x, связь.поле) — без скобок: has(note) -> has(input.note)
+    const bare = (x: string) => /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$/.test(x);
+    // как написано — у самой команды: одинаковый раскрытый текст в другом месте агрегата (фильтр представления)
+    // не должен показываться именем значения этой команды
+    const src: Record<string, string> = {};
+    try {
+      visitCommand(c, e => {
+        if (typeof e !== 'string') return e;
+        const x = expandRules(e, lets, [], '@let', bare);
+        if (x !== e) { src[x] = orig(e); srcOf.set(x, orig(e)); }
+        return x;
+      });
+    } catch (e: any) { report(`${where}: ${e.message}`, op); }
+    if (Object.keys(src).length) c.letSrc = src;
+  }
+
   // actor.id — участник (@participant): пишется только в ссылку на него — в поле агрегата (set),
   // созданного (creates.set) и события (@eventField, ссылка — @ref на поле события). После раскрытия @rule:
   // правило со значением actor.id — то же значение. Строка без @ref не проверяется: её вид неизвестен.
@@ -993,6 +1048,15 @@ export function buildIR(program: Program, source = 'tsp') {
           else rc.args.forEach(e => celAt(at(`${op0}.@guard#${gi}`, e), node));
         }
         if (c.factory?.id) celAt(at(`${op0}.@factory.id`, c.factory.id), decNode(op, 'factory'));
+        // @let: тип выводится из выражения; необязательное значение — только поле целиком (has(имя) при использовании)
+        for (const [ln, l] of Object.entries<any>(c.lets ?? {})) {
+          const node = letNode(op, ln), s = at(`${op0}.@let.${ln}`, l.expr);
+          try {
+            const t = cg.translate(s.expr, s.scope);
+            if (t.type.k === 'ptr' && !/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$/.test(l.expr.trim()))
+              report(`${aName}.${cName}: @let «${ln}» — необязательное значение: только поле целиком (input.note), иначе задайте значение по умолчанию через has()`, node);
+          } catch (e: any) { report(`${aName}.${cName}: @let «${ln}» — ${hint(e.message)}`, node); }
+        }
         for (const [bi, b] of c.branches.entries()) {
           const br = `${op0}#${bi}`;
           const simple = !get('branch', op);

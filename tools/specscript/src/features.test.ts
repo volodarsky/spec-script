@@ -2674,3 +2674,100 @@ interface Bills {
   const line = model(`@eventField(Paid, "amont", "input.amount")`).split('\n').findIndex(l => l.includes('@eventField')) + 5;
   assert.match(errs(`@eventField(Paid, "amont", "input.amount")`), new RegExp(`нет поля «amont» @${line}$`, 'm'));
 });
+
+test('@let: локальное значение команды — раскрывается во всех CEL команды; имя, цикл, тип и необязательность — ошибки на декораторе (E2)', () => {
+  const model = (lets: string, extra = '') => COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", total: 1000, paid: 600 })
+@rule("coversRest", "self.paid + input.amount >= self.total", "закрывает остаток")
+model Bill { id: string; @status status: S; total: int64; paid: int64; note?: string; }
+@event model Paid { billId: string; amount: int64; }
+@error model TooMuch {}
+@commands(Bill)
+interface Bills {
+  @by(Actor.Clerk) @from(S.Active)
+${lets}
+  @guard("accepted <= 500", TooMuch)
+  @effect("paid", "self.paid + accepted")
+  @emits(Paid)
+  @eventField(Paid, "amount", "accepted")
+  @branch(#{ when: "accepted == self.total - self.paid", to: S.Active, set: #{ note: "has(memo) ? memo : 'закрыт'" } })
+  @branch(#{ to: S.Active })
+  Pay(amount: int64, comment?: string): void;${extra}
+}`;
+  const good = `  @let("accepted", "coversRest ? self.total - self.paid : input.amount", "принятая сумма")
+  @let("memo", "input.comment", "комментарий")`;
+  const scen = SCEN(` - id: l/rest
+   section: s
+   title: остаток
+   given: {Bill: {id: b-1, status: Active}}
+   when: {Pay: {amount: 500, comment: "сдача"}, by: Clerk}
+   then:
+     Bill: {paid: 1000, note: "сдача"}
+     events: [{Paid: {amount: 400}}]
+ - id: l/part
+   section: s
+   title: часть
+   given: {Bill: {id: b-1, status: Active}}
+   when: {Pay: {amount: 100}, by: Clerk}
+   then:
+     Bill: {paid: 700}
+     events: [{Paid: {amount: 100}}]
+ - id: l/much
+   section: s
+   title: больше 500 принять нельзя
+   given: {Bill: {id: b-1, status: Active, total: 5000}}
+   when: {Pay: {amount: 600}, by: Clerk}
+   then: {error: TooMuch}
+`);
+  const dir = project(model(good), scen);
+  const ck = jsonCLI(dir, 'check');
+  assert.equal(ck.ok, true, JSON.stringify(ck.diagnostics));
+  const ir = JSON.parse(readFileSync(join(dir, 'out/model.ir.json'), 'utf8'));
+  const pay = ir.aggregates.Bill.commands.Pay;
+  // в IR — выражение значения (с раскрытым @rule) и раскрытые места использования
+  assert.deepEqual(pay.lets, { accepted: { expr: '(self.paid + input.amount >= self.total) ? self.total - self.paid : input.amount', label: 'принятая сумма' },
+    memo: { expr: 'input.comment', label: 'комментарий' } });
+  assert.equal(pay.guards[0].expr, '((self.paid + input.amount >= self.total) ? self.total - self.paid : input.amount) <= 500');
+  assert.equal(pay.branches[0].set.note, "has(input.comment) ? input.comment : 'закрыт'");
+  // как написано — у команды (не у агрегата: тот же раскрытый текст в другом месте — не это значение)
+  assert.equal(pay.letSrc[pay.branches[1].set.paid], 'self.paid + accepted');
+  assert.equal(ir.labels['Bill.Pay.accepted'], undefined);
+  assert.ok(specscript(dir, 'render').ok);
+  assert.match(readFileSync(join(dir, 'out/model.md'), 'utf8'), /`paid` ← `paid` \+ принятая сумма/);
+  // Go — из тех же раскрытых выражений: сценарии проходят и там
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  goTest(dir);
+  const lineOf = (text: string, needle: string) => text.split('\n').findIndex(l => l.includes(needle)) + 5;
+  const errs = (lets: string, extra = '') => jsonCLI(project(model(lets, extra), SCEN('')), 'ir').diagnostics
+    .filter((d: any) => d.severity === 'error').map((d: any) => `${d.message} @${d.location?.line}`).join('\n');
+  const one = (lets: string, re: RegExp, needle: string) => {
+    const e = errs(lets);
+    assert.match(e, re, e);
+    assert.match(e, new RegExp(`@${lineOf(model(lets), needle)}$`, 'm'), e);
+  };
+  const memo = '\n  @let("memo", "input.comment", "комментарий")';
+  // имя: параметр, поле, правило, зарезервированное
+  one('  @let("amount", "input.amount", "x")\n  @let("accepted", "amount", "y")' + memo, /@let «amount» — имя занято: параметр/, '"amount", "input.amount"');
+  one('  @let("paid", "1", "x")\n  @let("accepted", "paid", "y")' + memo, /@let «paid» — имя занято: поле/, '"paid", "1"');
+  one('  @let("coversRest", "true", "x")\n  @let("accepted", "1", "y")' + memo, /@let «coversRest» — имя занято: @rule/, '"coversRest", "true"');
+  // цикл — с путём
+  one('  @let("accepted", "other + 1", "x")\n  @let("other", "accepted", "y")' + memo, /@let «accepted» ссылается на себя \(accepted → other → accepted\)/, '"accepted", "other + 1"');
+  // повтор
+  const dup = '  @let("accepted", "1", "x")\n  @let("accepted", "2", "y")' + memo;
+  assert.match(errs(dup), new RegExp(`задано дважды @${lineOf(model(dup), '"accepted", "2"')}$`, 'm'));
+  // ошибка в выражении — на своём декораторе
+  one('  @let("accepted", "input.amountt", "x")' + memo, /@let «accepted» — .*amountt/, 'input.amountt');
+  // необязательное — только поле целиком
+  one('  @let("accepted", "1", "x")\n  @let("memo", "input.amount > 0 ? input.comment : input.comment", "y")', /@let «memo» — необязательное значение/, '"memo"');
+  // необязательное без has() в месте использования — ошибка, как у поля
+  const bare = jsonCLI(project(model(good).replace('"accepted <= 500"', '"accepted <= 500 && size(memo) < 100"'), SCEN('')), 'ir').diagnostics.map((d: any) => d.message).join('\n');
+  assert.match(bare, /size\(memo\).*size\(\) от optional<string>/, bare);
+  // @rule со значением (не bool) только в командах — замечание: это вычисление, его записывают @let
+  const numeric = model(good).replace('@rule("coversRest"', '@rule("rest", "self.total - self.paid", "остаток")\n@rule("coversRest"')
+    .replace('"self.paid + accepted"', '"self.paid + accepted + rest - rest"');
+  const remarks = jsonCLI(project(numeric, scen), 'check').diagnostics.map((d: any) => d.message).join('\n');
+  assert.match(remarks, /Bill: @rule «rest» — значение \(int\), а не условие: вычисление в команде записывают @let/);
+  assert.doesNotMatch(remarks, /«coversRest» — значение/);
+});

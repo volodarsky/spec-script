@@ -24,7 +24,10 @@ export const labelOf = (ir: any, key: string, fallback = key.split('.').pop()!) 
 /** want — тип результата (например, enum поля, в которое пишется значение): строковые литералы показываются как значения enum. */
 export function celText(expr: string, ctx?: CelCtx, want?: Ty): string {
   // выражение с @rule в IR развёрнуто — показываем, как написано: правило — названием со ссылкой на определение
-  if (!ctx?.raw) expr = ctx?.ir?.exprSrc?.[ctx.agg]?.[expr] ?? expr;
+  // @let — у команды: как написано, с именами значений (они — подписями)
+  const lets = ctx?.cmd && !ctx.view ? ctx.ir?.aggregates?.[ctx.agg]?.commands?.[ctx.cmd]?.lets : undefined;
+  if (!ctx?.raw) expr = (ctx?.cmd && !ctx.view ? ctx.ir?.aggregates?.[ctx.agg]?.commands?.[ctx.cmd]?.letSrc?.[expr] : undefined)
+    ?? ctx?.ir?.exprSrc?.[ctx.agg]?.[expr] ?? expr;
   const ruleOf = (n: string) => (ctx?.ir?.aggregates?.[ctx.agg]?.rules?.[n]
     ? `[${ctx.ir.labels?.[`${ctx.agg}.${n}`] ?? n}](#rule-${ctx.agg.toLowerCase()}-${n.toLowerCase()})` : undefined);
   let ast: any;
@@ -110,7 +113,8 @@ export function celText(expr: string, ctx?: CelCtx, want?: Ty): string {
         // число рядом с полем @scale (сравнение) — в том же виде, что поле: 6000 -> «60,00»
         if ((typeof n.args === 'bigint' || Number.isInteger(n.args)) && (w as any)?.scale) return formatScaled((w as any).scale, n.args);
         return String(n.args);
-      case 'id': return lambdaVars.has(n.args) ? (named ? `*${n.args}*` : manyRel(n)?.text ?? n.args) : ruleOf(n.args) ?? manyRel(n)?.text ?? n.args;
+      case 'id': return lambdaVars.has(n.args) ? (named ? `*${n.args}*` : manyRel(n)?.text ?? n.args)
+        : ruleOf(n.args) ?? (lets?.[n.args] ? lets[n.args].label : undefined) ?? manyRel(n)?.text ?? n.args;
       case '.': return `${go(n.args[0], 7)}.\`${n.args[1]}\``;   // поле не по пути (xs[0].name)
       case '[]': return `${go(n.args[0], 7)}[${go(n.args[1])}]`;
       case 'map': return `{${n.args.map(([k, v]: any[]) => `${k.args}: ${go(v)}`).join(', ')}}`;

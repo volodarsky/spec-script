@@ -35,7 +35,8 @@ model Lot {
 interface LotCommands {
   @by(Actor.Clerk)
   @factory(#{})
-  @branch(#{ set: #{ wagons: "input.wagons", norm: "input.norm", tons: "input.wagons * input.norm", price: "input.price" }, emits: #[] })
+  @let("weight", "input.wagons * input.norm", "вес партии (т)")   // фабрика: self нет — только ввод
+  @branch(#{ set: #{ wagons: "input.wagons", norm: "input.norm", tons: "weight", price: "input.price" }, emits: #[] })
   CreateLot(wagons: int32, @scale(2) @atLeast(100, TooLight) norm: int64, price: int64): void;
 
   @by(Actor.Clerk)
@@ -47,9 +48,11 @@ interface LotCommands {
   @by(Actor.Clerk)
   @from(LotStatus.Open)
   @to(LotStatus.Shipped)
-  @guard("self.tons >= input.minTons", TooLight)
+  @let("enough", "self.tons >= input.minTons", "партия не легче заданного")
+  @let("cost", "self.tons * self.price / 100", "стоимость (коп.)")
+  @guard("enough", TooLight)
   @emits(LotShipped)
-  @eventField(LotShipped, "cost", "self.tons * self.price / 100")
+  @eventField(LotShipped, "cost", "cost")
   Ship(@scale(2) minTons: int64): void;
 }
 

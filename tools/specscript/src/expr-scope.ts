@@ -14,7 +14,7 @@ import type { IR } from './lib.ts';
 
 export type Owner = {
   aggregate: string;
-  kind: 'invariant' | 'check' | 'uniqueBy' | 'indexBy' | 'derived' | 'read' | 'command' | 'view' | 'notify';
+  kind: 'invariant' | 'check' | 'uniqueBy' | 'indexBy' | 'derived' | 'read' | 'command' | 'let' | 'view' | 'notify';
   name?: string;              // команда, представление, @derived, id правила
   branch?: number;
   create?: number;            // creates ветки: номер
@@ -63,6 +63,8 @@ export function scopedExpressions(ir0: IR): ScopedExpr[] {
         rc.args.forEach((e, k) => add(`${op}.@guard#${i}`, e, sc, owner(), fieldT(params[k])));
       });
       add(`${op}.@factory.id`, c.factory?.id, sc, owner(), { k: 'string' });
+      // @let — само выражение, без сужения места использования (там имя уже раскрыто); не часть чтений команды
+      for (const [ln, l] of Object.entries<any>(c.lets ?? {})) add(`${op}.@let.${ln}`, l.expr, sc, { aggregate: an, kind: 'let', name: `${cn}.${ln}` });
       (c.branches ?? []).forEach((b: any, bi: number) => {
         const br = `${op}#${bi}`, bw = b.when;
         add(`${br}.when`, b.when, sc, owner({ branch: bi }), { k: 'bool' });

@@ -3984,6 +3984,12 @@
               "type": "int"
             }
           },
+          "lets": {
+            "weight": {
+              "expr": "input.wagons * input.norm",
+              "label": "вес партии (т)"
+            }
+          },
           "factory": {},
           "guards": [
             {
@@ -4006,7 +4012,10 @@
               "invokes": [],
               "invokesEach": []
             }
-          ]
+          ],
+          "letSrc": {
+            "input.wagons * input.norm": "weight"
+          }
         },
         "SetMoisture": {
           "actors": [
@@ -4059,6 +4068,16 @@
               "cost": "self.tons * self.price / 100"
             }
           },
+          "lets": {
+            "enough": {
+              "expr": "self.tons >= input.minTons",
+              "label": "партия не легче заданного"
+            },
+            "cost": {
+              "expr": "self.tons * self.price / 100",
+              "label": "стоимость (коп.)"
+            }
+          },
           "branches": [
             {
               "to": "Shipped",
@@ -4069,7 +4088,11 @@
               "invokes": [],
               "invokesEach": []
             }
-          ]
+          ],
+          "letSrc": {
+            "self.tons >= input.minTons": "enough",
+            "self.tons * self.price / 100": "cost"
+          }
         }
       },
       "views": {
@@ -5637,28 +5660,35 @@
     "Lot.CreateLot": {
       "declaration": {
         "file": "tsp/lot.tsp",
-        "line": 39,
+        "line": 40,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/lot.tsp",
+          "line": 39,
+          "column": 3
+        }
+      ],
+      "lets": {
+        "weight": {
+          "file": "tsp/lot.tsp",
           "line": 38,
           "column": 3
         }
-      ]
+      }
     },
     "Lot.SetMoisture": {
       "declaration": {
         "file": "tsp/lot.tsp",
-        "line": 45,
+        "line": 46,
         "column": 3
       },
       "branches": [],
       "effects": {
         "moisture": {
           "file": "tsp/lot.tsp",
-          "line": 44,
+          "line": 45,
           "column": 3
         }
       }
@@ -5666,19 +5696,31 @@
     "Lot.Ship": {
       "declaration": {
         "file": "tsp/lot.tsp",
-        "line": 53,
+        "line": 56,
         "column": 3
       },
       "branches": [],
+      "lets": {
+        "enough": {
+          "file": "tsp/lot.tsp",
+          "line": 51,
+          "column": 3
+        },
+        "cost": {
+          "file": "tsp/lot.tsp",
+          "line": 52,
+          "column": 3
+        }
+      },
       "emits": {
         "file": "tsp/lot.tsp",
-        "line": 51,
+        "line": 54,
         "column": 3
       },
       "eventFields": {
         "LotShipped.cost": {
           "file": "tsp/lot.tsp",
-          "line": 52,
+          "line": 55,
           "column": 3
         }
       }

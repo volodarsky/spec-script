@@ -1,6 +1,10 @@
 // Замечания к модели (model.remark): не ошибки сценариев, но стоит посмотреть.
 import { branchesOf, createsOf, type IdKind, type IR } from '../lib.ts';
-import { dependencies, visitAggregate } from '../dependencies.ts';
+import { dependencies, freeIdentifiers, visitAggregate } from '../dependencies.ts';
+import { scopedExpressions } from '../expr-scope.ts';
+import { withInputs } from '../cel-go.ts';
+import { createCelTyped } from '../cel-typed.ts';
+import { expandRules } from '../rules.ts';
 
 // early — замечания, найденные при прогоне сценариев.
 export function remarks(ir: IR, kinds: Record<string, IdKind>, early: string[]): string[] {
@@ -35,6 +39,25 @@ export function remarks(ir: IR, kinds: Record<string, IdKind>, early: string[]):
       for (const p of dependencies(e).paths) if (p.startsWith(prefix)) keys.add(p.slice(prefix.length).split('.')[0]);
     });
     if (keys.size) remarks.push(`${an}.${f}: правила читают ключи ${[...keys].join(', ')} — их состав задаёт конфигурация, а не модель: держите их «системными»`);
+  }
+  // @rule со значением не bool (число, строка) только в командах: работает подстановкой, но это вычисление команды — @let.
+  // В представлениях, @derived и правилах агрегата @let нет: там значение-правило — единственный способ дать имя.
+  {
+    let typed: ReturnType<typeof createCelTyped> | undefined, sites: ReturnType<typeof scopedExpressions> | undefined;
+    for (const [an, a] of Object.entries<any>(ir.aggregates)) for (const [rn, r] of Object.entries<any>(a.rules ?? {})) {
+      sites ??= scopedExpressions(ir);
+      // места использования: в них та же область имён, что у правила при подстановке
+      const uses = sites.filter(s => s.owner.aggregate === an && (() => {
+        const original = (s.owner.kind === 'command' ? a.commands[s.owner.name!]?.letSrc?.[s.expr] : undefined) ?? (ir as any).exprSrc?.[an]?.[s.expr] ?? s.expr;
+        try { return freeIdentifiers(original).some(x => x.name === rn); } catch { return false; }
+      })());
+      const use = uses[0];
+      if (!use || uses.some(s => s.owner.kind !== 'command' && s.owner.kind !== 'let')) continue;
+      typed ??= createCelTyped(withInputs(ir));
+      let t;
+      try { t = typed.resolve(expandRules(r.expr, a.rules), use.scope).type; } catch { continue; }
+      if (t.k !== 'bool') remarks.push(`${an}: @rule «${rn}» — значение (${typed.show(t)}), а не условие: вычисление в команде записывают @let (имя, тип и подпись — в «Расчёте» команды)`);
+    }
   }
   return remarks;
 }

@@ -143,7 +143,8 @@ function visitor(visit: Visitor) {
   return { field, record };
 }
 
-function visitCommand(c: Command, visit: Visitor) {
+// выражения команды (без @let: их имена в них уже раскрыты); visit может вернуть замену
+export function visitCommand(c: Command, visit: Visitor) {
   const { field, record } = visitor(visit);
   for (const g of c.guards ?? []) field(g, 'expr');
   if (c.factory) field(c.factory, 'id');

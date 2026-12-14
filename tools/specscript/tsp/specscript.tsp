@@ -305,6 +305,20 @@ extern dec emits(target: Operation, ...events: Model[]);
  */
 extern dec eventField(target: Operation, event: Model, field: valueof string, expr: valueof string);
 
+/**
+ * Локальное значение команды — вычисление с именем и подписью (с 1.5.0):
+ *   @let("accepted", "coversRest ? self.total - self.paid : input.amount", "принятая сумма, коп.")
+ *   @effect("paid", "self.paid + accepted")   @eventField(PaymentReceived, "amount", "accepted")
+ * Считается по состоянию до команды (self прежний, input — после @trim и т. п.), как @effect; видно во всех CEL
+ * команды: @guard, when веток и вызовов, @effect, @eventField, creates, args. Значение — только там, где его используют:
+ * невыбранная ветка его не вычисляет. Может читать другие @let (цикл — ошибка), @rule, связи; в фабрике self нет.
+ * Внешние правила (@externalRule) — не в @let: их вызывают в @guard. Выражение проверяется само по себе: has() места
+ * использования его не сужает. Необязательное значение — только поле целиком (input.note), при использовании — has(имя).
+ * Имя — не поле, параметр, связь, @rule, @derived и не self, input, actor, now, item. label — для людей (обязательно).
+ * Отличие от @derived — зависит от ввода команды и не хранится; от @rule — значение любого типа, а не условие агрегата.
+ */
+extern dec let(target: Operation, name: valueof string, expr: valueof string, label: valueof string);
+
 /** Команда не меняет статус (вместо @to): в каждом статусе из @from он остаётся прежним. */
 extern dec keepStatus(target: Operation);
 
