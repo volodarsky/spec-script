@@ -79,3 +79,22 @@ test('API: x-scale добавлен — совместимо, изменён и�
   ev.components.schemas.InvoicePaid.properties.paidAmount['x-scale'] = 2;
   assert.deepEqual(planEvents(ev, ev0).breaking, ['событие InvoicePaid.paidAmount: масштаб числа изменился (x-scale: 2 → нет) — прежние значения значат другое']);
 });
+
+test('@unit: x-unit в схеме — пояснение к тому же целому; появилась или убрана — совместимо, другая — несовместимо', async () => {
+  const { schemaOf } = await import('./schema.ts');
+  assert.deepEqual(schemaOf({ type: 'int', unit: 'RUB' }, n => n), { type: 'integer', format: 'int64', 'x-unit': 'RUB' });
+  assert.equal(schemaOf({ type: 'int', unit: 't', scale: 2 }, n => n)['x-unit'], 't');
+  const api0 = JSON.parse(readFileSync(new URL('testdata/openapi.json', import.meta.url), 'utf8'));
+  const withUnit = (u: string | undefined) => {
+    const a = structuredClone(api0), p = a.components.schemas.PaymentView.properties;
+    if (u) p.amount = { ...p.amount, 'x-unit': u };
+    return a;
+  };
+  assert.deepEqual(planApi(withUnit(undefined), withUnit('RUB')), { breaking: [], compatible: ['PaymentView.amount: единица RUB (x-unit)'] });
+  assert.deepEqual(planApi(withUnit('RUB'), withUnit(undefined)), { breaking: [], compatible: ['PaymentView.amount: единица RUB убрана (x-unit)'] });
+  // TypeScript: тот же number, единица — в комментарии поля
+  const { tsClient } = await import('./emit-ts.ts');
+  const ts = tsClient(withUnit('RUB'), { aggregates: {}, enums: {}, types: {}, events: {}, errors: [] })['zz_api.ts'];
+  assert.match(ts, /\/\*\* Единица: RUB\. \*\/\n\s+amount\??: number/);
+  assert.deepEqual(planApi(withUnit('RUB'), withUnit('USD')).breaking, ['PaymentView.amount: единица изменилась (x-unit: RUB → USD) — прежние значения значат другое']);
+});

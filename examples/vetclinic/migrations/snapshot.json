@@ -14275,7 +14275,8 @@
             },
             "price": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "x-unit": "kopeck"
             }
           }
         },
@@ -14298,7 +14299,8 @@
             },
             "amount": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "x-unit": "kopeck"
             },
             "paidAt": {
               "type": "string",
@@ -14391,11 +14393,13 @@
             },
             "billed": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "x-unit": "kopeck"
             },
             "collected": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "x-unit": "kopeck"
             }
           }
         },
@@ -14529,7 +14533,8 @@
             },
             "price": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "x-unit": "kopeck"
             },
             "allowed": {
               "type": "array",
@@ -14855,11 +14860,13 @@
             },
             "total": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "x-unit": "kopeck"
             },
             "paid": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "x-unit": "kopeck"
             },
             "payments": {
               "type": "array",
@@ -15648,7 +15655,8 @@
             },
             "price": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "x-unit": "kopeck"
             }
           }
         },
@@ -15690,7 +15698,8 @@
             },
             "price": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "x-unit": "kopeck"
             }
           }
         },
@@ -16073,6 +16082,7 @@
             "amount": {
               "type": "integer",
               "format": "int64",
+              "x-unit": "kopeck",
               "minimum": 1
             }
           }
@@ -16093,6 +16103,7 @@
             "amount": {
               "type": "integer",
               "format": "int64",
+              "x-unit": "kopeck",
               "minimum": 1
             }
           }
@@ -18489,7 +18500,8 @@
             },
             "amount": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "x-unit": "kopeck"
             }
           }
         },
@@ -18518,7 +18530,8 @@
             },
             "amount": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "x-unit": "kopeck"
             }
           }
         },
@@ -18572,7 +18585,8 @@
             },
             "paid": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "x-unit": "kopeck"
             },
             "refundReason": {
               "type": "string"
@@ -18608,7 +18622,8 @@
             },
             "total": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "x-unit": "kopeck"
             }
           }
         },
@@ -18633,7 +18648,8 @@
             },
             "total": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "x-unit": "kopeck"
             }
           }
         }

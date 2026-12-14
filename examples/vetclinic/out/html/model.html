@@ -378,7 +378,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <tr>
 <td>цена, коп.</td>
 <td><code>price</code></td>
-<td>целое</td>
+<td>целое, единица kopeck</td>
 <td></td>
 </tr>
 </tbody></table>
@@ -425,7 +425,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p>Добавить значение справочника: код задаётся один раз и не меняется.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
-<li><strong>Параметры:</strong> <em>code</em> (строка; без пробелов по краям), <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>price</em> (целое).</li>
+<li><strong>Параметры:</strong> <em>code</em> (строка; без пробелов по краям), <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>price</em> (целое, единица kopeck).</li>
 <li><strong>Создаёт:</strong> «Услуга» в статусе «действует»; id — <em>code</em>.</li>
 <li><strong>Проверки:</strong><ol>
 <li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a></li>
@@ -439,7 +439,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
-<li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>price</em> (целое).</li>
+<li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>price</em> (целое, единица kopeck).</li>
 <li><strong>Когда:</strong> «действует», «не действует» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
 <li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a></li>
@@ -1220,13 +1220,13 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <tr>
 <td>сумма, коп.</td>
 <td><code>total</code></td>
-<td>целое</td>
+<td>целое, единица kopeck</td>
 <td></td>
 </tr>
 <tr>
 <td>оплачено, коп.</td>
 <td><code>paid</code></td>
-<td>целое</td>
+<td>целое, единица kopeck</td>
 <td></td>
 </tr>
 <tr>
@@ -1393,7 +1393,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>способ</em> (<a href="#paymentmethod">Способ оплаты</a>)</li>
-<li><em>сумма, коп.</em> (целое): не меньше 1 — иначе <a href="#amountinvalid">AmountInvalid</a></li>
+<li><em>сумма, коп.</em> (целое, единица kopeck): не меньше 1 — иначе <a href="#amountinvalid">AmountInvalid</a></li>
 </ul>
 </li>
 <li><strong>Когда:</strong> «выставлен», «частично оплачен».</li>
@@ -1429,7 +1429,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>номер полиса</em> (строка; без пробелов по краям): не пусто — иначе <a href="#policyempty">PolicyEmpty</a></li>
-<li><em>сумма покрытия, коп.</em> (целое): не меньше 1 — иначе <a href="#amountinvalid">AmountInvalid</a></li>
+<li><em>сумма покрытия, коп.</em> (целое, единица kopeck): не меньше 1 — иначе <a href="#amountinvalid">AmountInvalid</a></li>
 </ul>
 </li>
 <li><strong>Когда:</strong> «выставлен», «частично оплачен».</li>
@@ -3549,13 +3549,13 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="paymentreceived"></a></p>
 <h3 id="платёж-принят-paymentreceived">Платёж принят · <code>PaymentReceived</code></h3>
 <ul>
-<li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), способ — <code>method</code> (<a href="#paymentmethod">Способ оплаты</a>), сумма, коп. — <code>amount</code> (целое).</li>
+<li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), способ — <code>method</code> (<a href="#paymentmethod">Способ оплаты</a>), сумма, коп. — <code>amount</code> (целое, единица kopeck).</li>
 <li><strong>Публикуют:</strong> <a href="#pay">Принять оплату</a>.</li>
 </ul>
 <p><a id="insurancepaymentreceived"></a></p>
 <h3 id="оплата-страховкой-insurancepaymentreceived">Оплата страховкой · <code>InsurancePaymentReceived</code></h3>
 <ul>
-<li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), номер полиса — <code>policyNumber</code> (строка), сумма, коп. — <code>amount</code> (целое).</li>
+<li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), номер полиса — <code>policyNumber</code> (строка), сумма, коп. — <code>amount</code> (целое, единица kopeck).</li>
 <li><strong>Публикуют:</strong> <a href="#paybyinsurance">Оплатить страховкой</a>.</li>
 </ul>
 <p><a id="invoicecancelled"></a></p>
@@ -3567,19 +3567,19 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="invoicerefunded"></a></p>
 <h3 id="оплата-возвращена-invoicerefunded">Оплата возвращена · <code>InvoiceRefunded</code></h3>
 <ul>
-<li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), владелец — <code>ownerId</code> (строка), оплачено, коп. — <code>paid</code> (целое), причина возврата — <code>refundReason</code> (строка).</li>
+<li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), владелец — <code>ownerId</code> (строка), оплачено, коп. — <code>paid</code> (целое, единица kopeck), причина возврата — <code>refundReason</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#refund">Вернуть оплату</a>.</li>
 </ul>
 <p><a id="invoiceissued"></a></p>
 <h3 id="счёт-выставлен-invoiceissued">Счёт выставлен · <code>InvoiceIssued</code></h3>
 <ul>
-<li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), сумма, коп. — <code>total</code> (целое).</li>
+<li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), сумма, коп. — <code>total</code> (целое, единица kopeck).</li>
 <li><strong>Публикуют:</strong> <a href="#complete">Завершить приём</a>.</li>
 </ul>
 <p><a id="invoicepaid"></a></p>
 <h3 id="счёт-оплачен-invoicepaid">Счёт оплачен · <code>InvoicePaid</code></h3>
 <ul>
-<li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), сумма, коп. — <code>total</code> (целое).</li>
+<li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), сумма, коп. — <code>total</code> (целое, единица kopeck).</li>
 <li><strong>Публикуют:</strong> <a href="#pay">Принять оплату</a>, <a href="#paybyinsurance">Оплатить страховкой</a>.</li>
 </ul>
 <p><a id="уведомления"></a></p>

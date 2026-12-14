@@ -68,7 +68,9 @@ export function storageIR(program: Program, ir: any, report: (msg: string, targe
     for (const [pname, p] of t.properties as Map<string, ModelProperty>) {
       failed.add(pname);
       const def = st('dbDefault').get(p), json = st('json').has(p), explicit = st('field').get(p);
-      const declared = p.type.kind === 'Scalar' ? SCALAR[p.type.name] : undefined;
+      let base: any = p.type;
+      while (base?.kind === 'Scalar' && !SCALAR[base.name] && base.baseScalar) base = base.baseScalar;   // scalar Rub extends int64
+      const declared = base?.kind === 'Scalar' ? SCALAR[base.name] : undefined;
       if (def !== undefined) {
         if (explicit || json) { report(`${where}.${pname}: @dbDefault — колонка не из домена, @field/@json не нужны`, p); continue; }
         if (!declared) { report(`${where}.${pname}: тип колонки не поддержан`, p); continue; }

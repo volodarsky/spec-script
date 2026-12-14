@@ -297,7 +297,8 @@
           "optional": true
         },
         "price": {
-          "type": "int"
+          "type": "int",
+          "unit": "kopeck"
         }
       },
       "stateField": "status",
@@ -358,7 +359,8 @@
               "optional": true
             },
             "price": {
-              "type": "int"
+              "type": "int",
+              "unit": "kopeck"
             }
           },
           "standard": true,
@@ -416,7 +418,8 @@
               "optional": true
             },
             "price": {
-              "type": "int"
+              "type": "int",
+              "unit": "kopeck"
             }
           },
           "standard": true,
@@ -1685,10 +1688,12 @@
           }
         },
         "total": {
-          "type": "int"
+          "type": "int",
+          "unit": "kopeck"
         },
         "paid": {
-          "type": "int"
+          "type": "int",
+          "unit": "kopeck"
         },
         "payments": {
           "type": "list",
@@ -1880,6 +1885,7 @@
             },
             "amount": {
               "type": "int",
+              "unit": "kopeck",
               "checks": [
                 {
                   "kind": "atLeast",
@@ -1994,6 +2000,7 @@
             },
             "amount": {
               "type": "int",
+              "unit": "kopeck",
               "checks": [
                 {
                   "kind": "atLeast",
@@ -5247,7 +5254,8 @@
         "type": "string"
       },
       "price": {
-        "type": "int"
+        "type": "int",
+        "unit": "kopeck"
       }
     },
     "Payment": {
@@ -5261,7 +5269,8 @@
         ]
       },
       "amount": {
-        "type": "int"
+        "type": "int",
+        "unit": "kopeck"
       },
       "paidAt": {
         "type": "utcDateTime"
@@ -5319,10 +5328,12 @@
         "type": "int"
       },
       "billed": {
-        "type": "int"
+        "type": "int",
+        "unit": "kopeck"
       },
       "collected": {
-        "type": "int"
+        "type": "int",
+        "unit": "kopeck"
       }
     }
   },
@@ -5703,7 +5714,8 @@
         ]
       },
       "amount": {
-        "type": "int"
+        "type": "int",
+        "unit": "kopeck"
       }
     },
     "InsurancePaymentReceived": {
@@ -5720,7 +5732,8 @@
         "type": "string"
       },
       "amount": {
-        "type": "int"
+        "type": "int",
+        "unit": "kopeck"
       }
     },
     "InvoiceCancelled": {
@@ -5751,7 +5764,8 @@
         "type": "string"
       },
       "paid": {
-        "type": "int"
+        "type": "int",
+        "unit": "kopeck"
       },
       "refundReason": {
         "type": "string"
@@ -5774,7 +5788,8 @@
         "type": "string"
       },
       "total": {
-        "type": "int"
+        "type": "int",
+        "unit": "kopeck"
       }
     },
     "InvoicePaid": {
@@ -5788,7 +5803,8 @@
         "type": "string"
       },
       "total": {
-        "type": "int"
+        "type": "int",
+        "unit": "kopeck"
       }
     }
   },
@@ -5876,7 +5892,7 @@
     },
     "Invoice.@readGuard#0": {
       "file": "tsp/invoice.tsp",
-      "line": 59,
+      "line": 63,
       "column": 1
     },
     "Visit.@readGuard#0": {
@@ -6341,72 +6357,72 @@
     },
     "Invoice.Pay.@guard#0": {
       "file": "tsp/invoice.tsp",
-      "line": 135,
+      "line": 139,
       "column": 69
     },
     "Invoice.Pay.@guard#1": {
       "file": "tsp/invoice.tsp",
-      "line": 123,
+      "line": 127,
       "column": 3
     },
     "Invoice.Pay.@guard#2": {
       "file": "tsp/invoice.tsp",
-      "line": 124,
+      "line": 128,
       "column": 3
     },
     "Invoice.Pay.@guard#3": {
       "file": "tsp/invoice.tsp",
-      "line": 125,
+      "line": 129,
       "column": 3
     },
     "Invoice.PayByInsurance.@guard#0": {
       "file": "tsp/invoice.tsp",
-      "line": 153,
+      "line": 157,
       "column": 34
     },
     "Invoice.PayByInsurance.@guard#1": {
       "file": "tsp/invoice.tsp",
-      "line": 154,
+      "line": 158,
       "column": 36
     },
     "Invoice.PayByInsurance.@guard#2": {
       "file": "tsp/invoice.tsp",
-      "line": 142,
+      "line": 146,
       "column": 3
     },
     "Invoice.PayByInsurance.@guard#3": {
       "file": "tsp/invoice.tsp",
-      "line": 143,
+      "line": 147,
       "column": 3
     },
     "Invoice.PayByInsurance.@guard#4": {
       "file": "tsp/invoice.tsp",
-      "line": 144,
+      "line": 148,
       "column": 3
     },
     "Invoice.PayByInsurance.@guard#5": {
       "file": "tsp/invoice.tsp",
-      "line": 145,
+      "line": 149,
       "column": 3
     },
     "Invoice.CancelInvoice.@guard#0": {
       "file": "tsp/invoice.tsp",
-      "line": 167,
+      "line": 171,
       "column": 41
     },
     "Invoice.CancelInvoice.@guard#1": {
       "file": "tsp/invoice.tsp",
-      "line": 163,
+      "line": 167,
       "column": 3
     },
     "Invoice.Refund.@guard#0": {
       "file": "tsp/invoice.tsp",
-      "line": 178,
+      "line": 182,
       "column": 34
     },
     "Invoice.Refund.@guard#1": {
       "file": "tsp/invoice.tsp",
-      "line": 174,
+      "line": 178,
       "column": 3
     },
     "Owner.FindOwners.@guard#0": {
@@ -6436,7 +6452,7 @@
     },
     "Invoice.InvoicesOfOwner.@guard#0": {
       "file": "tsp/invoice.tsp",
-      "line": 195,
+      "line": 199,
       "column": 3
     }
   },
@@ -7200,61 +7216,61 @@
     "Invoice.Pay": {
       "declaration": {
         "file": "tsp/invoice.tsp",
-        "line": 135,
+        "line": 139,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/invoice.tsp",
-          "line": 133,
+          "line": 137,
           "column": 3
         },
         {
           "file": "tsp/invoice.tsp",
-          "line": 134,
+          "line": 138,
           "column": 3
         }
       ],
       "lets": {
         "accepted": {
           "file": "tsp/invoice.tsp",
-          "line": 126,
+          "line": 130,
           "column": 3
         }
       },
       "ensures": {
         "payment-recorded": {
           "file": "tsp/invoice.tsp",
-          "line": 127,
+          "line": 131,
           "column": 3
         },
         "one-payment-added": {
           "file": "tsp/invoice.tsp",
-          "line": 128,
+          "line": 132,
           "column": 3
         }
       },
       "effects": {
         "paid": {
           "file": "tsp/invoice.tsp",
-          "line": 129,
+          "line": 133,
           "column": 3
         },
         "payments": {
           "file": "tsp/invoice.tsp",
-          "line": 130,
+          "line": 134,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/invoice.tsp",
-        "line": 131,
+        "line": 135,
         "column": 3
       },
       "eventFields": {
         "PaymentReceived.amount": {
           "file": "tsp/invoice.tsp",
-          "line": 132,
+          "line": 136,
           "column": 3
         }
       }
@@ -7262,81 +7278,81 @@
     "Invoice.PayByInsurance": {
       "declaration": {
         "file": "tsp/invoice.tsp",
-        "line": 152,
+        "line": 156,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/invoice.tsp",
-          "line": 150,
+          "line": 154,
           "column": 3
         },
         {
           "file": "tsp/invoice.tsp",
-          "line": 151,
+          "line": 155,
           "column": 3
         }
       ],
       "effects": {
         "paid": {
           "file": "tsp/invoice.tsp",
-          "line": 146,
+          "line": 150,
           "column": 3
         },
         "payments": {
           "file": "tsp/invoice.tsp",
-          "line": 147,
+          "line": 151,
           "column": 3
         },
         "insurancePolicy": {
           "file": "tsp/invoice.tsp",
-          "line": 148,
+          "line": 152,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/invoice.tsp",
-        "line": 149,
+        "line": 153,
         "column": 3
       }
     },
     "Invoice.CancelInvoice": {
       "declaration": {
         "file": "tsp/invoice.tsp",
-        "line": 167,
+        "line": 171,
         "column": 3
       },
       "branches": [],
       "effects": {
         "cancelReason": {
           "file": "tsp/invoice.tsp",
-          "line": 165,
+          "line": 169,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/invoice.tsp",
-        "line": 166,
+        "line": 170,
         "column": 3
       }
     },
     "Invoice.Refund": {
       "declaration": {
         "file": "tsp/invoice.tsp",
-        "line": 178,
+        "line": 182,
         "column": 3
       },
       "branches": [],
       "effects": {
         "refundReason": {
           "file": "tsp/invoice.tsp",
-          "line": 176,
+          "line": 180,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/invoice.tsp",
-        "line": 177,
+        "line": 181,
         "column": 3
       }
     }
@@ -7352,7 +7368,8 @@
           "type": "string"
         },
         "amount": {
-          "type": "int"
+          "type": "int",
+          "unit": "kopeck"
         }
       }
     }

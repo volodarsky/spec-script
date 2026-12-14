@@ -37,7 +37,7 @@ model Breed {
 @dictionary("dict_service", Actor.Admin)
 @codePattern("^[a-z][a-z0-9_]*$")
 model PriceItem {
-  @label("цена, коп.") price: int64;
+  @label("цена, коп.") price: Money;
 }
 
 /** Диагноз — значения добавляет администратор сети. Код — латиницей: otitis, dermatitis. */

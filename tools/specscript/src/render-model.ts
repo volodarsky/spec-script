@@ -73,7 +73,7 @@ for (const f of files)
 const scLink = ({ sc, md }: { sc: Scenario; md: string }) => `[${sc.title}](${md}#${scAnchor(sc.id)})`;
 
 const typeText = (f: any): string => {
-  const t = f.type === 'string' ? 'строка' : f.type === 'int' ? (f.scale ? `число, ${scaleNote(f.scale)}; хранится целым × ${10 ** f.scale}` : 'целое') : f.type === 'boolean' ? 'да/нет' : f.type === 'plainDate' ? 'дата' : f.type === 'utcDateTime' ? 'момент (дата и время)' : f.type === 'json' ? 'набор значений (json)'
+  const t = f.type === 'string' ? 'строка' : f.type === 'int' ? (f.scale ? `число, ${scaleNote(f.scale)}; хранится целым × ${10 ** f.scale}` : 'целое') + (f.unit ? `, единица ${f.unit}` : '') : f.type === 'boolean' ? 'да/нет' : f.type === 'plainDate' ? 'дата' : f.type === 'utcDateTime' ? 'момент (дата и время)' : f.type === 'json' ? 'набор значений (json)'
     : f.type === 'enum' ? `[${L(f.enum, f.enum)}](#${id(f.enum)})` : f.type === 'list' ? `список: ${typeText({ ...f.of, optional: false })}`
     : f.type === 'model' ? L(f.model, f.model) : String(f.type).startsWith('ref:') ? `ссылка: ${L(f.type.slice(4), f.type.slice(4)).toLowerCase()}` : f.type;
   return f.optional ? `${t}, необязательное` : t;

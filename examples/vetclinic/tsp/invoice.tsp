@@ -6,6 +6,10 @@ namespace VetClinic;
 
 // ====================== Счёт и оплата ======================
 
+/** Деньги — целые копейки. */
+@unit("kopeck")
+scalar Money extends int64;
+
 /** Счёт выставлен → оплачивается частями → оплачен; неоплаченный можно отменить, оплаченный — вернуть целиком. */
 @label("Статус счёта")
 enum InvoiceStatus {
@@ -24,19 +28,19 @@ enum PaymentMethod { @label("наличные") Cash, @label("карта") Card,
 model InvoiceLine {
   @label("услуга") serviceCode: string;
   @label("название") title: string;
-  @label("цена, коп.") price: int64;
+  @label("цена, коп.") price: Money;
 }
 
 @label("Платёж")
 model Payment {
   @label("способ") method: PaymentMethod;
-  @label("сумма, коп.") amount: int64;
+  @label("сумма, коп.") amount: Money;
   @label("когда") paidAt: utcDateTime;
 }
 
 /** Страховая компания подтверждает, что покрывает эту сумму по полису (запрос к страховой — в impl/). */
 @externalRule
-op insuranceCovers(invoice: Invoice, policyNumber: string, amount: int64): boolean;
+op insuranceCovers(invoice: Invoice, policyNumber: string, amount: Money): boolean;
 
 /**
  * Счёт владельцу за приём — по услугам прейскуранта, отмеченным на приёме, без скидок. Оплачивают частями: наличными,
@@ -83,8 +87,8 @@ model Invoice {
   @label("питомец") @ref(Pet, "pet") petId: string;
   @label("владелец") @ref(Owner, "owner") ownerId: string;
   @label("строки") lines: InvoiceLine[];
-  @label("сумма, коп.") total: int64;
-  @label("оплачено, коп.") paid: int64;
+  @label("сумма, коп.") total: Money;
+  @label("оплачено, коп.") paid: Money;
   @label("платежи") payments: Payment[];
   @label("выставлен") issuedAt: utcDateTime;
   @label("страховой полис") insurancePolicy?: string;
@@ -132,7 +136,7 @@ interface InvoiceCommands {
   @eventField(PaymentReceived, "amount", "accepted")
   @branch(#{ when: "coversRest", to: InvoiceStatus.Paid, emits: #["InvoicePaid"] })
   @branch(#{ to: InvoiceStatus.PartiallyPaid })
-  Pay(@label("способ") method: PaymentMethod, @label("сумма, коп.") @atLeast(1, AmountInvalid) amount: int64): void;
+  Pay(@label("способ") method: PaymentMethod, @label("сумма, коп.") @atLeast(1, AmountInvalid) amount: Money): void;
 
   /** Оплата страховкой: страховая подтверждает сумму покрытия, остаток платит владелец. */
   @label("Оплатить страховкой")
@@ -151,7 +155,7 @@ interface InvoiceCommands {
   @branch(#{ to: InvoiceStatus.PartiallyPaid })
   PayByInsurance(
     @label("номер полиса") @trim @nonEmpty(PolicyEmpty) policyNumber: string,
-    @label("сумма покрытия, коп.") @atLeast(1, AmountInvalid) amount: int64
+    @label("сумма покрытия, коп.") @atLeast(1, AmountInvalid) amount: Money
   ): void;
 
   /** Отменить неоплаченный счёт — управляющий филиала. */
@@ -183,8 +187,8 @@ interface InvoiceCommands {
 model RevenueRow {
   @label("месяц") month: string;
   @label("счетов") invoices: int64;
-  @label("выставлено, коп.") billed: int64;
-  @label("оплачено, коп.") collected: int64;
+  @label("выставлено, коп.") billed: Money;
+  @label("оплачено, коп.") collected: Money;
 }
 
 @views(Invoice)
@@ -221,20 +225,20 @@ interface InvoiceViews {
 @label("Счёт выставлен")
 @notify(#{ to: "event.ownerId", key: "'inv:' + event.invoiceId", link: "'/invoices/' + event.invoiceId",
   text: "'Выставлен счёт ' + event.number + ' за приём питомца ' + pet.name" })
-model InvoiceIssued { invoiceId: string; number: string; clinicId: string; @ref(Pet, "pet") petId: string; ownerId: string; total: int64; }
+model InvoiceIssued { invoiceId: string; number: string; clinicId: string; @ref(Pet, "pet") petId: string; ownerId: string; total: Money; }
 
 @event
 @label("Платёж принят")
-model PaymentReceived { invoiceId: string; number: string; clinicId: string; method: PaymentMethod; amount: int64; }
+model PaymentReceived { invoiceId: string; number: string; clinicId: string; method: PaymentMethod; amount: Money; }
 
 @event
 @label("Оплата страховкой")
-model InsurancePaymentReceived { invoiceId: string; number: string; clinicId: string; policyNumber: string; amount: int64; }
+model InsurancePaymentReceived { invoiceId: string; number: string; clinicId: string; policyNumber: string; amount: Money; }
 
 @event
 @label("Счёт оплачен")
 @unnotify(#{ key: "'inv:' + event.invoiceId" })
-model InvoicePaid { invoiceId: string; number: string; clinicId: string; total: int64; }
+model InvoicePaid { invoiceId: string; number: string; clinicId: string; total: Money; }
 
 @event
 @label("Счёт отменён")
@@ -244,4 +248,4 @@ model InvoiceCancelled { invoiceId: string; number: string; clinicId: string; ca
 @event
 @label("Оплата возвращена")
 @notify(#{ to: "event.ownerId", text: "'Оплата по счёту ' + event.number + ' возвращена'" })
-model InvoiceRefunded { invoiceId: string; number: string; clinicId: string; ownerId: string; paid: int64; refundReason: string; }
+model InvoiceRefunded { invoiceId: string; number: string; clinicId: string; ownerId: string; paid: Money; refundReason: string; }

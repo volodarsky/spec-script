@@ -18,7 +18,7 @@ export type Dict = Record<string, any>;
 
 export type Field = {
   type: string; values?: string[]; default?: unknown; optional?: boolean;
-  enum?: string; model?: string; of?: Field; bits?: 16 | 32; scale?: number; normalize?: string[];
+  enum?: string; model?: string; of?: Field; bits?: 16 | 32; scale?: number; unit?: string; normalize?: string[];
 };
 
 // Представление: именованная выборка агрегатов только для чтения.

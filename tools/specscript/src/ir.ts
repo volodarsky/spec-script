@@ -11,7 +11,10 @@ import { storageIR } from './storage-ir.ts';
 import { expandRules, mapExprs, type Rules } from './rules.ts';
 import { dependencies, freeIdentifiers, visitCommand } from './dependencies.ts';
 import { sitesAt, type ScopedExpr } from './expr-scope.ts';
-import { RefMismatch } from './cel-typed.ts';
+import { KindMismatch } from './cel-typed.ts';
+
+// встроенные скаляры TypeSpec, которые знает модель: свой скаляр сводится к ним
+const BUILTIN_SCALARS = new Set(['string', 'int64', 'int32', 'int16', 'boolean', 'plainDate', 'utcDateTime']);
 
 export type Problem = { message: string; target: any };
 
@@ -107,7 +110,15 @@ export function buildIR(program: Program, source = 'tsp') {
   function fieldType(t: Type): any {
     switch (t.kind) {
       // целое: int64 — без ограничения; int32, int16 — ширина колонки (integer, smallint) и проверка диапазона, в Go — int64
-      case 'Scalar': return t.name === 'int32' ? { type: 'int', bits: 32 } : t.name === 'int16' ? { type: 'int', bits: 16 } : { type: t.name === 'int64' ? 'int' : t.name };
+      case 'Scalar': {
+        // свой скаляр (scalar Rub extends int64): тип — встроенный базовый, @unit и @scale — ближайшие по цепочке
+        let b: any = t, unit: string | undefined, scale: number | undefined;
+        while (b.baseScalar && !BUILTIN_SCALARS.has(b.name)) {
+          unit ??= get('unit', b); scale ??= get('scale', b); b = b.baseScalar;
+        }
+        const base = b.name === 'int32' ? { type: 'int', bits: 32 } : b.name === 'int16' ? { type: 'int', bits: 16 } : { type: b.name === 'int64' ? 'int' : b.name };
+        return { ...base, ...(unit !== undefined ? { unit } : {}), ...(scale !== undefined ? { scale } : {}) };
+      }
       case 'Enum':
         ir.enums[t.name] = [...t.members.values()].map(name);
         doc(t.name, t);
@@ -123,6 +134,8 @@ export function buildIR(program: Program, source = 'tsp') {
   }
   // @scale(n) — целое с фиксированной точкой: в IR у поля scale (хранится целым, значение × 10^n)
   const scaleOf = (p: Type) => (get('scale', p) !== undefined ? { scale: get('scale', p) } : {});
+  // целый тип поля: встроенный или свой скаляр поверх него (scalar Rub extends int64)
+  const intBase = (t: any): any => { while (t?.kind === 'Scalar' && !BUILTIN_SCALARS.has(t.name) && t.baseScalar) t = t.baseScalar; return t?.kind === 'Scalar' && ['int16', 'int32', 'int64'].includes(t.name) ? t : undefined; };
   const propType = (p: any) => ({ ...fieldType(p.type), ...scaleOf(p), ...(p.optional ? { optional: true } : {}) });
   function addType(m: Model) {
     if (ir.types[m.name] || has('aggregate', m)) return;
@@ -864,9 +877,22 @@ export function buildIR(program: Program, source = 'tsp') {
     }
   // @scale(n): только целое поле (int16/int32/int64, не список), n — от 1 до 6
   for (const [t, n] of all('scale')) {
-    const p: any = t, ty = p.type, at = `${p.model?.name ? p.model.name + '.' : ''}${p.name}`;
-    if (!(ty?.kind === 'Scalar' && ['int16', 'int32', 'int64'].includes(ty.name))) report(`${at}: @scale — только у целого поля (int32, int64), не у ${ty?.name ?? ty?.kind}`, decNode(t, 'scale'));
+    const p: any = t, scalar = p.kind === 'Scalar', ty = scalar ? p : p.type, at = scalar ? `scalar ${p.name}` : `${p.model?.name ? p.model.name + '.' : ''}${p.name}`;
+    if (!intBase(ty)) report(`${at}: @scale — только у целого ${scalar ? 'типа' : 'поля'} (int32, int64), не у ${(scalar ? ty.baseScalar?.name : ty?.name) ?? ty?.kind}`, decNode(t, 'scale'));
     if (!Number.isInteger(n) || n < 1 || n > 6) report(`${at}: @scale(${n}) — знаков после запятой от 1 до 6`, decNode(t, 'scale'));
+    // поле своего типа с @scale: тот же n — можно (повтор), другой — ошибка
+    const own = !scalar && ty?.kind === 'Scalar' ? fieldType(ty).scale : undefined;
+    if (own !== undefined && own !== n) report(`${at}: @scale(${n}) — у типа ${ty.name} @scale(${own}): масштаб задаёт тип`, decNode(t, 'scale'));
+  }
+  // @unit: только на скаляре поверх целого; одно имя единицы — один масштаб
+  const unitScale = new Map<string, [number | undefined, string]>();
+  for (const [t, u] of all('unit')) {
+    const s: any = t;
+    if (!intBase(s)) { report(`scalar ${s.name}: @unit — только у скаляра поверх целого (scalar ${s.name} extends int64)`, decNode(t, 'unit')); continue; }
+    if (typeof u !== 'string' || !/^\S(.*\S)?$/.test(u)) { report(`scalar ${s.name}: @unit — имя единицы непустой строкой`, decNode(t, 'unit')); continue; }
+    const sc = fieldType(s).scale, seen = unitScale.get(u);
+    if (seen && seen[0] !== sc) report(`scalar ${s.name}: единица «${u}» — @scale(${sc ?? 'нет'}), а у ${seen[1]} — @scale(${seen[0] ?? 'нет'}): одна единица — один масштаб`, decNode(t, 'unit'));
+    else unitScale.set(u, [sc, s.name]);
   }
   for (const [t] of all('editable')) if (![...dictEditable].includes(t)) report(`${(t as any).name}: @editable — только у поля модели fields системного справочника`, t);
 
@@ -1045,9 +1071,9 @@ export function buildIR(program: Program, source = 'tsp') {
     const celAt = (s: ScopedExpr, node: any, want?: string) => {
       try { cg.translate(s.expr, s.scope, s.want, s.assume); }
       catch (e: any) {
-        if (e instanceof RefMismatch) {
+        if (e instanceof KindMismatch) {
           const op = s.owner.kind === 'command' ? `${s.owner.aggregate}.${s.owner.name}: ` : '';
-          return report(`${op}${e.value}, а ${destOf(s.site)} ссылается на ${e.want}`, node);
+          return report(`${op}${e.value}, а ${destOf(s.site)} ${e.wants}`, node);
         }
       }
       celCheck(s.expr, s.scope, node, want ?? (s.want && cg.goOf(s.want)), s.want, s.assume);

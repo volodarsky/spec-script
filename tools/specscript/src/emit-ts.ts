@@ -51,7 +51,9 @@ export function tsClient(oa: any, ir: any, reactQuery = false): Record<string, s
     const props = Object.entries<any>(s.properties ?? {});
     if (!props.length) return s.additionalProperties === false ? 'Record<string, never>' : 'Record<string, unknown>';
     const req = new Set<string>(s.required ?? []);
-    return `{\n${props.map(([k, v]) => `${doc(v.description, ind + '  ')}${ind}  ${v.readOnly ? 'readonly ' : ''}${ident(k)}${req.has(k) ? '' : '?'}: ${ty(v)}`).join('\n')}\n${ind}}`;
+    // @unit: единица — в комментарии поля (тип тот же: number)
+    const note = (v: any) => [v.description, (v['x-unit'] ?? v.items?.['x-unit']) && `Единица: ${v['x-unit'] ?? v.items['x-unit']}.`].filter(Boolean).join(' ') || undefined;
+    return `{\n${props.map(([k, v]) => `${doc(note(v), ind + '  ')}${ind}  ${v.readOnly ? 'readonly ' : ''}${ident(k)}${req.has(k) ? '' : '?'}: ${ty(v)}`).join('\n')}\n${ind}}`;
   };
 
   let api = HEADER + `import { errorTitle } from './zz_labels'\n\n`;

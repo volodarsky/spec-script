@@ -8,11 +8,13 @@ import { errorTitle } from './zz_labels'
 export interface InvoiceLineView {
   serviceCode: string
   title: string
+  /** Единица: kopeck. */
   price: number
 }
 
 export interface PaymentView {
   method: "Cash" | "Card" | "Insurance"
+  /** Единица: kopeck. */
   amount: number
   paidAt: string
 }
@@ -36,7 +38,9 @@ export interface AppointmentSlotView {
 export interface RevenueRowView {
   month: string
   invoices: number
+  /** Единица: kopeck. */
   billed: number
+  /** Единица: kopeck. */
   collected: number
 }
 
@@ -61,6 +65,7 @@ export interface PriceItemView {
   description: string | null
   validFrom: string | null
   validTo: string | null
+  /** Единица: kopeck. */
   price: number
   /** команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) */
   readonly allowed: ("UpdatePriceItem" | "SetPriceItemActive")[]
@@ -124,7 +129,9 @@ export interface InvoiceView {
   /** ID: Owner */
   ownerId: string
   lines: InvoiceLineView[]
+  /** Единица: kopeck. */
   total: number
+  /** Единица: kopeck. */
   paid: number
   payments: PaymentView[]
   issuedAt: string
@@ -288,6 +295,7 @@ export interface CreatePriceItemRequest {
   description?: string | null
   validFrom?: string | null
   validTo?: string | null
+  /** Единица: kopeck. */
   price: number
 }
 
@@ -297,6 +305,7 @@ export interface UpdatePriceItemRequest {
   description?: string | null
   validFrom?: string | null
   validTo?: string | null
+  /** Единица: kopeck. */
   price: number
 }
 
@@ -396,12 +405,14 @@ export type UnblockRequest = Record<string, never>
 
 export interface PayRequest {
   method: "Cash" | "Card" | "Insurance"
+  /** Единица: kopeck. */
   amount: number
 }
 
 export interface PayByInsuranceRequest {
   /** сервер нормализует: убирает пробелы по краям */
   policyNumber: string
+  /** Единица: kopeck. */
   amount: number
 }
 

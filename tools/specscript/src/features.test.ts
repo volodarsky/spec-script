@@ -1889,6 +1889,55 @@ ${decs}
   assert.equal(errs(ok + '\n  @effect("teamId", "input.plain")\n  @effect("label", "input.userId")'), '');
 });
 
+test('единицы: @unit на скаляре поверх целого — хранение прежнее, операции и запись проверяются (H2, H3)', () => {
+  const model = (decs: string, extra = '') => COMMON + `
+@unit("RUB") scalar Rub extends int64;
+@unit("USD") scalar Usd extends int64;
+@unit("t") @scale(2) scalar Tons extends int64;
+${extra}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "l-1", total: 0, usd: 0, tons: 0, n: 0, prices: #[] })
+model Lot { id: string; @status status: S; total: Rub; usd: Usd; tons: Tons; n: int64; prices: Rub[]; }
+@event model Shipped { lotId: string; cost: Rub; }
+@commands(Lot)
+interface Lots {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @emits(Shipped)
+${decs}
+  Edit(amount: Rub, k: int64, @scale(2) kg: Tons): void;
+}`;
+  const run = (decs: string, extra?: string) => jsonCLI(project(model(decs, extra), SCEN('  []')), 'ir');
+  const errs = (decs: string, extra?: string) => run(decs, extra).diagnostics
+    .filter((d: any) => d.severity === 'error').map((d: any) => d.message).join('\n');
+  const ev = '  @eventField(Shipped, "cost", "input.amount")';
+  // IR: тот же int; единица и масштаб — у поля, @scale поля совпадает с типом
+  const dir = project(model(ev), SCEN('  []'));
+  assert.ok(specscript(dir, 'ir').ok);
+  const ir = JSON.parse(readFileSync(join(dir, 'out/model.ir.json'), 'utf8'));
+  assert.deepEqual([ir.aggregates.Lot.fields.total, ir.aggregates.Lot.fields.tons, ir.aggregates.Lot.commands.Edit.params.kg, ir.events.Shipped.cost],
+    [{ type: 'int', unit: 'RUB' }, { type: 'int', unit: 't', scale: 2 }, { type: 'int', unit: 't', scale: 2 }, { type: 'int', unit: 'RUB' }]);
+  // одна единица: ±, × на число, унарный минус, ?:, sum(), литералы и числа без единицы
+  assert.equal(errs(ev + `
+  @effect("total", "self.total + input.amount * input.k - 100")
+  @effect("usd", "-self.usd")
+  @effect("tons", "input.k > 0 ? input.kg : 0")
+  @guard("self.total >= input.amount && sum(self.prices) > self.n", HasUsers)
+  @effect("prices", "self.prices + [input.amount]")`), '');
+  // составное: величина × величина, деление — число без единицы, пишется в поле с единицей
+  assert.equal(errs(ev + '\n  @effect("total", "self.tons * input.amount / 100")'), '');
+  // контрпримеры: сложение и сравнение разных единиц, разные валюты, запись не той единицы, ветки ?:
+  assert.match(errs(ev + '\n  @effect("total", "self.total + self.tons")'), /\+: разные единицы — self\.total в RUB, self\.tons в t/);
+  assert.match(errs(ev + '\n  @guard("self.total < self.usd", HasUsers)'), /<: разные единицы — self\.total в RUB, self\.usd в USD/);
+  assert.match(errs(ev + '\n  @effect("total", "self.usd")'), /Lot\.Edit: self\.usd — в USD, а поле total — в RUB/);
+  assert.match(errs(ev + '\n  @effect("total", "input.k > 0 ? self.total : self.usd")'), /ветки \?:: разные единицы/);
+  assert.match(errs('  @eventField(Shipped, "cost", "input.kg * 2")'), /input\.kg \* 2 — в t, а поле cost события Shipped — в RUB/);
+  assert.match(errs(ev + '\n  @effect("prices", "self.prices + [self.usd]")'), /\+: разные единицы|элементы списка/);
+  // объявление: @scale поля не как у типа, @unit не у целого, одна единица — разные масштабы
+  assert.match(errs(ev, 'model Bad { @scale(3) w: Tons; }'), /@scale\(3\) — у типа Tons @scale\(2\): масштаб задаёт тип/);
+  assert.match(errs(ev, '@unit("x") scalar Code extends string;\nmodel Bad { c: Code; }'), /scalar Code: @unit — только у скаляра поверх целого/);
+  assert.match(errs(ev, '@unit("t") scalar Tons3 extends int64;\nmodel Bad { w: Tons3; }'), /единица «t» — @scale\(нет\), а у Tons — @scale\(2\)|единица «t» — @scale\(2\), а у Tons3 — @scale\(нет\)/);
+});
+
 test('explain: поля событий в JSON и тексте — из одной структуры: выражение, место, автоматические источники (R10b)', () => {
   const dir = project(COMMON + `
 @aggregate @initial(S.Active) @terminal()

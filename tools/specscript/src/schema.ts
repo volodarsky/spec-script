@@ -5,11 +5,15 @@ import { scaleNote } from './scale.ts';
 
 export const ref = (n: string) => ({ $ref: `#/components/schemas/${n}` });
 
-// @scale(n): целое с фиксированной точкой — x-scale: n и пояснение (клиент показывает значение / 10^n)
-export const scaleSchema = (f: any) => (f?.scale ? {
-  'x-scale': f.scale,
-  description: `число с фиксированной точкой, ${scaleNote(f.scale)}: передаётся целым — значение × ${10 ** f.scale} (${10 ** f.scale * 60} — это ${(60).toFixed(f.scale).replace('.', ',')})`,
-} : {});
+// @scale(n): целое с фиксированной точкой — x-scale: n и пояснение (клиент показывает значение / 10^n);
+// @unit на типе поля — x-unit: имя единицы (то же целое, пояснение не меняется)
+export const scaleSchema = (f: any) => ({
+  ...(f?.scale ? {
+    'x-scale': f.scale,
+    description: `число с фиксированной точкой, ${scaleNote(f.scale)}: передаётся целым — значение × ${10 ** f.scale} (${10 ** f.scale * 60} — это ${(60).toFixed(f.scale).replace('.', ',')})`,
+  } : {}),
+  ...(f?.unit ? { 'x-unit': f.unit } : {}),
+});
 
 export function schemaOf(f: any, name: (model: string) => string): any {
   const nul = (x: any) => (f.optional ? (x.$ref ? { oneOf: [x, { type: 'null' }] } : { ...x, type: [x.type, 'null'] }) : x);

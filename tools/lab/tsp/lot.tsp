@@ -6,6 +6,13 @@ namespace Lab2;
 
 enum LotStatus { Open, Shipped }
 
+/** Вес — сотые тонны (6000 = 60,00 т): масштаб задаёт тип. */
+@unit("t") @scale(2)
+scalar Tons extends int64;
+/** Деньги — целые копейки. */
+@unit("kopeck")
+scalar Kopecks extends int64;
+
 /**
  * Партия груза: числа с фиксированной точкой — вес в сотых тонны (6000 = 60,00 т), влажность в десятых процента.
  * Хранятся и считаются целыми: вес партии — вагоны × норма вагона (норма уже в сотых).
@@ -19,8 +26,8 @@ model Lot {
   id: string;
   @status status: LotStatus;
   @label("вагонов") wagons: int32;
-  @label("норма вагона (т)") @scale(2) norm: int64;
-  @label("вес (т)") @scale(2) tons: int64;
+  @label("норма вагона (т)") @scale(2) norm: Tons;
+  @label("вес (т)") tons: Tons;
   @label("влажность (%)") @scale(1) moisture?: int32;
   @label("цена за тонну (коп.)") price: int64;
 }
@@ -29,7 +36,7 @@ model Lot {
 @error model LotIsShipped {}
 
 /** Партия отгружена: вес — как у партии, в сотых тонны; стоимость — вес × цена за тонну, в копейках. */
-@event model LotShipped { lotId: string; @scale(2) tons: int64; cost: int64; }
+@event model LotShipped { lotId: string; tons: Tons; cost: Kopecks; }
 
 @commands(Lot)
 interface LotCommands {
@@ -38,7 +45,7 @@ interface LotCommands {
   @let("weight", "input.wagons * input.norm", "вес партии (т)")   // фабрика: self нет — только ввод
   @ensures("tons-from-input", "result.tons == weight && result.status == 'Open'")
   @branch(#{ set: #{ wagons: "input.wagons", norm: "input.norm", tons: "weight", price: "input.price" }, emits: #[] })
-  CreateLot(wagons: int32, @scale(2) @atLeast(100, TooLight) norm: int64, price: int64): void;
+  CreateLot(wagons: int32, @atLeast(100, TooLight) norm: Tons, price: int64): void;
 
   @by(Actor.Clerk)
   @from(LotStatus.Open)
@@ -55,14 +62,14 @@ interface LotCommands {
   @guard("enough", TooLight)
   @emits(LotShipped)
   @eventField(LotShipped, "cost", "cost")
-  Ship(@scale(2) minTons: int64): void;
+  Ship(minTons: Tons): void;
 }
 
 /** Вес и влажность партии. */
-model LotWeight { @scale(2) tons: int64; @scale(1) moisture?: int32; }
+model LotWeight { tons: Tons; @scale(1) moisture?: int32; }
 
 /** Сводка партий по статусу: количество, общий и средний вес, среднее вагонов (avg — с точностью поля строки). */
-model LotTotalsRow { status: LotStatus; lots: int64; @scale(2) tons: int64; @scale(2) avgTons?: int64; @scale(1) avgWagons?: int64; @scale(2) avgTonsW?: int64; }
+model LotTotalsRow { status: LotStatus; lots: int64; tons: Tons; avgTons?: Tons; @scale(1) avgWagons?: int64; avgTonsW?: Tons; }
 
 @views(Lot)
 interface LotViews {
@@ -70,7 +77,7 @@ interface LotViews {
   @filter("self.tons >= input.minTons")
   @orderBy("tons")
   @project(#{ tons: "self.tons", moisture: "self.moisture" })
-  HeavyLots(@scale(2) minTons: int64): LotWeight[];
+  HeavyLots(minTons: Tons): LotWeight[];
 
   @by(Actor.Clerk)
   @groupBy("status")

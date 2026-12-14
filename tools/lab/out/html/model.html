@@ -2910,13 +2910,13 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <tr>
 <td>норма вагона (т)</td>
 <td><code>norm</code></td>
-<td>число, 2 знака после запятой; хранится целым × 100</td>
+<td>число, 2 знака после запятой; хранится целым × 100, единица t</td>
 <td></td>
 </tr>
 <tr>
 <td>вес (т)</td>
 <td><code>tons</code></td>
-<td>число, 2 знака после запятой; хранится целым × 100</td>
+<td>число, 2 знака после запятой; хранится целым × 100, единица t</td>
 <td></td>
 </tr>
 <tr>
@@ -2974,7 +2974,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>wagons</em> (целое)</li>
-<li><em>norm</em> (число, 2 знака после запятой; хранится целым × 100): не меньше 1,00 — иначе <a href="#toolight">TooLight</a></li>
+<li><em>norm</em> (число, 2 знака после запятой; хранится целым × 100, единица t): не меньше 1,00 — иначе <a href="#toolight">TooLight</a></li>
 <li><em>price</em> (целое)</li>
 </ul>
 </li>
@@ -3007,7 +3007,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <h4 id="ship">Ship</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>minTons</em> (число, 2 знака после запятой; хранится целым × 100).</li>
+<li><strong>Параметры:</strong> <em>minTons</em> (число, 2 знака после запятой; хранится целым × 100, единица t).</li>
 <li><strong>Когда:</strong> «Open» → «Shipped».</li>
 <li><strong>Отказ по статусу:</strong> «Shipped» — <a href="#lotisshipped">LotIsShipped</a> (конечные).</li>
 <li><strong>Расчёт</strong> (по состоянию до команды)<strong>:</strong><ul>
@@ -3035,7 +3035,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <h4 id="heavylots">HeavyLots</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>minTons</em> (число, 2 знака после запятой; хранится целым × 100).</li>
+<li><strong>Параметры:</strong> <em>minTons</em> (число, 2 знака после запятой; хранится целым × 100, единица t).</li>
 <li><strong>Показывает:</strong> по одному на каждый «Lot», где <code>вес (т)</code> ≥ <em>minTons</em>.</li>
 <li><strong>Состав</strong> (LotWeight):<ul>
 <li>tons <code>tons</code> ← <code>вес (т)</code></li>
@@ -3398,7 +3398,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <h3 id="lotshipped">LotShipped</h3>
 <p>Партия отгружена: вес — как у партии, в сотых тонны; стоимость — вес × цена за тонну, в копейках.</p>
 <ul>
-<li><strong>Поля:</strong> lot — <code>lotId</code> (строка), вес (т) — <code>tons</code> (число, 2 знака после запятой; хранится целым × 100), cost — <code>cost</code> (целое).</li>
+<li><strong>Поля:</strong> lot — <code>lotId</code> (строка), вес (т) — <code>tons</code> (число, 2 знака после запятой; хранится целым × 100, единица t), cost — <code>cost</code> (целое, единица kopeck).</li>
 <li><strong>Публикуют:</strong> <a href="#ship">Ship</a>.</li>
 </ul>
 <p><a id="уведомления"></a></p>

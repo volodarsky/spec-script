@@ -3926,10 +3926,12 @@
         },
         "norm": {
           "type": "int",
+          "unit": "t",
           "scale": 2
         },
         "tons": {
           "type": "int",
+          "unit": "t",
           "scale": 2
         },
         "moisture": {
@@ -3971,6 +3973,7 @@
             },
             "norm": {
               "type": "int",
+              "unit": "t",
               "scale": 2,
               "checks": [
                 {
@@ -4061,6 +4064,7 @@
           "params": {
             "minTons": {
               "type": "int",
+              "unit": "t",
               "scale": 2
             }
           },
@@ -4116,6 +4120,7 @@
           "params": {
             "minTons": {
               "type": "int",
+              "unit": "t",
               "scale": 2
             }
           },
@@ -4769,6 +4774,7 @@
     "LotWeight": {
       "tons": {
         "type": "int",
+        "unit": "t",
         "scale": 2
       },
       "moisture": {
@@ -4792,10 +4798,12 @@
       },
       "tons": {
         "type": "int",
+        "unit": "t",
         "scale": 2
       },
       "avgTons": {
         "type": "int",
+        "unit": "t",
         "scale": 2,
         "optional": true
       },
@@ -4806,6 +4814,7 @@
       },
       "avgTonsW": {
         "type": "int",
+        "unit": "t",
         "scale": 2,
         "optional": true
       }
@@ -4949,10 +4958,12 @@
       },
       "tons": {
         "type": "int",
+        "unit": "t",
         "scale": 2
       },
       "cost": {
-        "type": "int"
+        "type": "int",
+        "unit": "kopeck"
       }
     }
   },
@@ -5673,27 +5684,27 @@
     "Lot.CreateLot": {
       "declaration": {
         "file": "tsp/lot.tsp",
-        "line": 41,
+        "line": 48,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/lot.tsp",
-          "line": 40,
+          "line": 47,
           "column": 3
         }
       ],
       "lets": {
         "weight": {
           "file": "tsp/lot.tsp",
-          "line": 38,
+          "line": 45,
           "column": 3
         }
       },
       "ensures": {
         "tons-from-input": {
           "file": "tsp/lot.tsp",
-          "line": 39,
+          "line": 46,
           "column": 3
         }
       }
@@ -5701,14 +5712,14 @@
     "Lot.SetMoisture": {
       "declaration": {
         "file": "tsp/lot.tsp",
-        "line": 47,
+        "line": 54,
         "column": 3
       },
       "branches": [],
       "effects": {
         "moisture": {
           "file": "tsp/lot.tsp",
-          "line": 46,
+          "line": 53,
           "column": 3
         }
       }
@@ -5716,38 +5727,38 @@
     "Lot.Ship": {
       "declaration": {
         "file": "tsp/lot.tsp",
-        "line": 58,
+        "line": 65,
         "column": 3
       },
       "branches": [],
       "lets": {
         "enough": {
           "file": "tsp/lot.tsp",
-          "line": 52,
+          "line": 59,
           "column": 3
         },
         "cost": {
           "file": "tsp/lot.tsp",
-          "line": 53,
+          "line": 60,
           "column": 3
         }
       },
       "ensures": {
         "weight-kept": {
           "file": "tsp/lot.tsp",
-          "line": 54,
+          "line": 61,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/lot.tsp",
-        "line": 56,
+        "line": 63,
         "column": 3
       },
       "eventFields": {
         "LotShipped.cost": {
           "file": "tsp/lot.tsp",
-          "line": 57,
+          "line": 64,
           "column": 3
         }
       }
@@ -5831,12 +5842,12 @@
     },
     "Lot.CreateLot.@guard#0": {
       "file": "tsp/lot.tsp",
-      "line": 41,
-      "column": 38
+      "line": 48,
+      "column": 28
     },
     "Lot.Ship.@guard#0": {
       "file": "tsp/lot.tsp",
-      "line": 55,
+      "line": 62,
       "column": 3
     }
   },

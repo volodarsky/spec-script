@@ -1504,7 +1504,8 @@
           },
           "amount": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "x-unit": "kopeck"
           }
         }
       },
@@ -1533,7 +1534,8 @@
           },
           "amount": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "x-unit": "kopeck"
           }
         }
       },
@@ -1587,7 +1589,8 @@
           },
           "paid": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "x-unit": "kopeck"
           },
           "refundReason": {
             "type": "string"
@@ -1623,7 +1626,8 @@
           },
           "total": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "x-unit": "kopeck"
           }
         }
       },
@@ -1648,7 +1652,8 @@
           },
           "total": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "x-unit": "kopeck"
           }
         }
       }
