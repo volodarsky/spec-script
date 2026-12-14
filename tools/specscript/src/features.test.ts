@@ -1537,24 +1537,46 @@ interface TaskCommands {
   assert.doesNotMatch(r.out, /take\/with-as: Take пишет/);
 });
 
-// ---------- вход (api.auth) ----------
-const AUTH_MODEL = `
-enum Actor { Clerk, Boss, Client, System }
-enum S { Active }
-enum Pos { Clerk, Boss }
-enum EmpS { Working, Fired }
-@aggregate @participant @initial(EmpS.Working) @terminal(EmpS.Fired)
-@sample(#{ id: "e-1", position: Pos.Clerk })
-model Emp { id: string; @status status: EmpS; position: Pos; }
+test('@eventField: actor.id — только в ссылку на участника (R02); ошибка — на своём декораторе при одноимённых полях (R10a)', () => {
+  const model = (fields: string) => COMMON + `
+@aggregate @participant @initial(S.Active) @terminal()
+@sample(#{ id: "u-1", name: "Иванов" })
+model User { id: string; @status status: S; name: string; }
 @aggregate @initial(S.Active) @terminal()
-@sample(#{ id: "c-1", phone: "+70000000001" })
-model Cust { id: string; @status status: S; phone: string; }
-@views(Cust)
-interface CustViews { @by(Actor.Clerk, Actor.System) @filter("self.phone == input.phone") CustByPhone(phone: string): Cust[]; }
-@views(Emp)
-interface EmpViews { @by(Actor.Clerk, Actor.Boss) @filter("true") Emps(): Emp[]; }
-`;
-const AUTH_PROFILE = (auth: string) => `project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: memory }\napi:\n  kind: http\n  auth:\n${auth}`;
+@sample(#{ id: "t-1" })
+model Team { id: string; @status status: S; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1" })
+@rule("me", "actor.id", "кто правит")
+model Note { id: string; @status status: S; }
+@event model Edited { noteId: string; @ref(Team, "team") teamId: string; @ref(User, "user") userId: string; plain: string; label?: string; }
+@event model Tagged { noteId: string; label?: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @emits(Edited, Tagged)
+${fields}
+  Edit(teamId: string, userId: string, plain: string, label?: string): void;
+}`;
+  const lineOf = (text: string, needle: string) => text.split('\n').findIndex(l => l.includes(needle)) + 5;
+  const errs = (fields: string) => jsonCLI(project(model(fields), SCEN('')), 'ir').diagnostics
+    .filter((d: any) => d.severity === 'error').map((d: any) => `${d.message} @${d.location?.line}`).join('\n');
+  const bad = '  @eventField(Edited, "teamId", "actor.id")';
+  assert.match(errs(bad), new RegExp(`actor\\.id — участник \\(User\\), а поле teamId события Edited ссылается на Team @${lineOf(model(bad), 'teamId", "actor.id')}$`, 'm'));
+  // через правило — то же значение
+  assert.match(errs('  @eventField(Edited, "teamId", "me")'), /поле teamId события Edited ссылается на Team/);
+  // ссылка на участника и строка без @ref — без ошибки: вид строки неизвестен
+  assert.equal(errs('  @eventField(Edited, "userId", "actor.id")\n  @eventField(Edited, "plain", "actor.id")'), '');
+  // R10a: опечатка в первом из двух одноимённых полей разных событий — на его строке
+  const two = '  @eventField(Edited, "label", "input.typo")\n  @eventField(Tagged, "label", "input.plain")';
+  assert.match(errs(two), new RegExp(`typo[^\\n]*@${lineOf(model(two), 'Edited, "label"')}$`, 'm'));
+  const second = '  @eventField(Edited, "label", "input.plain")\n  @eventField(Tagged, "label", "input.typo")';
+  assert.match(errs(second), new RegExp(`typo[^\\n]*@${lineOf(model(second), 'Tagged, "label"')}$`, 'm'));
+  // повтор — на втором вхождении
+  const dup = '  @eventField(Edited, "label", "input.plain")\n  @eventField(Edited, "label", "input.plain")';
+  const dupLine = model(dup).split('\n').findLastIndex(l => l.includes('Edited, "label"')) + 5;
+  assert.match(errs(dup), new RegExp(`задано дважды @${dupLine}$`, 'm'));
+});
 
 test('api.auth: схемы входа — Go (zz_auth.go), участник по токену, OpenAPI', () => {
   const dir = project(AUTH_MODEL, 'title: t\nsections: { s: { title: Раздел } }\nscenarios: []\n');

@@ -56,6 +56,16 @@ export function buildIR(program: Program, source = 'tsp') {
   const decNode = (t: Type, dec: string, match?: (args: any[]) => boolean) =>
     ((t as any).decorators ?? []).find((d: any) =>
       d.decorator.name === dec && (!match || match(d.args.map((a: any) => a.jsValue))))?.node ?? t;
+  // @eventField(<событие>, "<поле>", …) — по паре «событие, поле»: у разных событий бывают одноимённые поля.
+  // Все вхождения — по порядку в исходнике: при повторе ошибка — на втором.
+  const eventFieldNodes = (t: Type, event: string, field: string): any[] =>
+    ((t as any).decorators ?? []).filter((d: any) => d.decorator.name === 'eventField'
+      && (d.args[0]?.value?.name ?? d.args[0]?.jsValue?.name) === event && d.args[1]?.jsValue === field)
+      .map((d: any) => d.node).filter(Boolean).sort((x: any, y: any) => x.pos - y.pos);
+  const eventFieldNode = (t: Type, event: string, field: string, nth = 0) => {
+    const nodes = eventFieldNodes(t, event, field);
+    return nodes[Math.min(nth, nodes.length - 1)] ?? t;
+  };
 
   const ir: any = { _comment: `Сгенерировано из ${source}. Не редактировать.`, irVersion: IR_VERSION, aggregates: {}, types: {}, enums: {}, events: {}, errors: [] };
 
@@ -443,9 +453,8 @@ export function buildIR(program: Program, source = 'tsp') {
       if (get('emits', op)) cmd.emits = get('emits', op).map(name);
       if (get('effect', op)) cmd.set = Object.fromEntries(get('effect', op).map((e: any) => [e.field, e.expr]));
       for (const ef of get('eventField', op) ?? []) {
-        const at = decNode(op, 'eventField', ([, f, e]) => f === ef.field && e === ef.expr);
         const set = (cmd.eventSet ??= {})[ef.event.name] ??= {};
-        if (ef.field in set) report(`${aggModel.name}.${opName}: @eventField(${ef.event.name}, "${ef.field}") — задано дважды`, at);
+        if (ef.field in set) report(`${aggModel.name}.${opName}: @eventField(${ef.event.name}, "${ef.field}") — задано дважды`, eventFieldNode(op, ef.event.name, ef.field, 1));
         set[ef.field] = ef.expr;
       }
       if (has('factory', op)) cmd.factory = Object.fromEntries(Object.entries(get('factory', op)).filter(([k]) => k === 'id'));
@@ -824,13 +833,6 @@ export function buildIR(program: Program, source = 'tsp') {
       if (!given) problems.push({ message: `${an}.${cn}: ${cr.aggregate} создаётся без обязательного поля «${f}» (${fd.type === 'enum' ? `значение ${fd.enum}` : 'ссылка'}) — задайте его в set: пустого значения у него нет`, target: ops.get(`${an}.${cn}`) });
     }
   }
-  // actor.id — участник (@participant): пишется только в ссылку на него
-  if (ir.participant) for (const [an, a] of Object.entries<any>(ir.aggregates)) for (const [cn, c] of Object.entries<any>(a.commands)) {
-    const writes = (sets: Record<string, string> | undefined, T: string) => Object.entries(sets ?? {})
-      .filter(([, e]) => String(e).trim() === 'actor.id').map(([f]) => ({ f, t: String(ir.aggregates[T]?.fields[f]?.type ?? '') }));
-    for (const b of branchesOf(c)) for (const { f, t } of [...writes(b.set, an), ...createsOf(b).flatMap(cr => writes(cr.set, cr.aggregate))])
-      if (t.startsWith('ref:') && t !== `ref:${ir.participant}`) report(`${an}.${cn}: actor.id — участник (${ir.participant}), а поле ${f} ссылается на ${t.slice(4)}`, participantNode);
-  }
   ir.actors = [...new Set([...Object.values<any>(ir.aggregates).flatMap(a =>
     [...Object.values<any>(a.commands), ...Object.values<any>(a.views ?? {})].flatMap(c => c.actors)),
     ...Object.values<any>(ir.aggregates).flatMap(a => a.read?.actors ?? [])])];
@@ -891,6 +893,26 @@ export function buildIR(program: Program, source = 'tsp') {
       });
     } catch (e: any) { report(`${aName}: ${e.message}`, m); }
     if (Object.keys(src).length) (ir.exprSrc ??= {})[aName] = src;
+  }
+
+  // actor.id — участник (@participant): пишется только в ссылку на него — в поле агрегата (set),
+  // созданного (creates.set) и события (@eventField, ссылка — @ref на поле события). После раскрытия @rule:
+  // правило со значением actor.id — то же значение. Строка без @ref не проверяется: её вид неизвестен.
+  if (ir.participant) for (const [an, a] of Object.entries<any>(ir.aggregates)) for (const [cn, c] of Object.entries<any>(a.commands)) {
+    const op = ops.get(`${an}.${cn}`)!;
+    const isActorId = (e: unknown) => String(e).replace(/\s+/g, '').replace(/^\((.*)\)$/, '$1') === 'actor.id';
+    const fieldRef = (T: string, f: string) => { const t = String(ir.aggregates[T]?.fields[f]?.type ?? ''); return t.startsWith('ref:') ? t.slice(4) : undefined; };
+    const eventRef = (event: string, f: string) => Object.values<any>(ir.eventRelations?.[event] ?? {}).find(r => r.field === f)?.aggregate;
+    const writes: { where: string; target?: string; at: any }[] = [];
+    for (const b of branchesOf(c)) {
+      for (const [f, e] of Object.entries<string>(b.set ?? {})) if (isActorId(e)) writes.push({ where: `поле ${f}`, target: fieldRef(an, f), at: participantNode });
+      for (const cr of createsOf(b)) for (const [f, e] of Object.entries<string>(cr.set ?? {}))
+        if (isActorId(e)) writes.push({ where: `поле ${f}`, target: fieldRef(cr.aggregate, f), at: participantNode });
+    }
+    for (const [event, fields] of Object.entries<Record<string, string>>(c.eventSet ?? {})) for (const [f, e] of Object.entries(fields))
+      if (isActorId(e)) writes.push({ where: `поле ${f} события ${event}`, target: eventRef(event, f), at: eventFieldNode(op, event, f) });
+    for (const w of writes) if (w.target && w.target !== ir.participant)
+      report(`${an}.${cn}: actor.id — участник (${ir.participant}), а ${w.where} ссылается на ${w.target}`, w.at);
   }
 
   // ---------- CEL: типы и поля проверяются тем же транслятором, что генерирует Go ----------
@@ -1021,7 +1043,7 @@ export function buildIR(program: Program, source = 'tsp') {
         // @eventField: событие существует, поле у него есть, команда публикует его о самом агрегате
         const ownEvents = new Set(c.branches.flatMap((b: any) => b.emits ?? []));
         for (const [event, fields] of Object.entries<Record<string, string>>(c.eventSet ?? {})) for (const f of Object.keys(fields)) {
-          const at = decNode(op, 'eventField', ([, fl]) => fl === f);
+          const at = eventFieldNode(op, event, f);
           if (!ir.events[event]) report(`${aName}.${cName}: @eventField — ${event} не событие (@event)`, at);
           else if (!(f in ir.events[event])) report(`${aName}.${cName}: @eventField — у события ${event} нет поля «${f}»`, at);
           else if (!ownEvents.has(event)) report(`${aName}.${cName}: @eventField(${event}) — команда не публикует ${event} о ${aName} (@emits или emits ветки)`, at);
@@ -1035,7 +1057,7 @@ export function buildIR(program: Program, source = 'tsp') {
               if (!src) { report(`${aName}.${cName}: поле «${f}» события ${event} не из чего заполнить — нет такого поля у ${about} и параметра у ${cName}`, node); continue; }
               if (src.kind === 'expr') {
                 // как set: по состоянию до команды, when ветки уже истинно
-                celCheck(src.expr, sc, decNode(op, 'eventField', ([, fl]) => fl === f), cg.goOf(cg.fromField(ef)), cg.fromField(ef), b.when);
+                celCheck(src.expr, sc, eventFieldNode(op, event, f), cg.goOf(cg.fromField(ef)), cg.fromField(ef), b.when);
                 continue;
               }
               const st = src.kind === 'id' ? 'string'
