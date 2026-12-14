@@ -2,7 +2,7 @@
 // представления и чтение, уведомления, эффекты агента. Пробел — coverage.*.
 import { decide, branchesOf, createsOf, agentParams, type Dict, type IR, type Scenario } from '../lib.ts';
 import { hasNotify } from '../cel-go.ts';
-import { commandDependencies, dependencies } from '../dependencies.ts';
+import { expressionIndex } from '../expr-scope.ts';
 import { position, type CompiledModel } from '../compile-model.ts';
 import type { Report } from '../diagnostics.ts';
 import type { SourcePoint } from '../command-ir.ts';
@@ -21,6 +21,8 @@ export type Covered = {
 export function coverage(report: Report, ir: IR, targets: CompiledModel['targets'], covered: Covered,
   scenarios: Scenario[], passed: Set<string>, skipped: Map<string, Map<string, string[]>>) {
   const { log, summary } = report;
+  let index: ReturnType<typeof expressionIndex> | undefined;
+  const exprs = () => (index ??= expressionIndex(ir));
   const { cells: coveredCells, branches: coveredBranches, views: coveredViews, viewErrors: coveredViewErrors, reads: coveredReads, notes: coveredNotes } = covered;
   // ---------- 4. матрица и покрытие ----------
   const gap = (kind: 'undecided' | 'cell' | 'branch' | 'factory' | 'view' | 'read' | 'notification' | 'effect', message: string, info: { command?: string; state?: string; branch?: number; location?: SourcePoint }) => {
@@ -53,19 +55,19 @@ export function coverage(report: Report, ir: IR, targets: CompiledModel['targets
     // одного сценария достаточно для всех её ячеек
     const live = states.filter(s => !agg.terminal.includes(s));
     // статус читается и через вычисляемые поля (@derived, в том числе цепочкой): self.editable ← self.status
+    // пути — по общему разбору (expr-scope.ts): self — именно запись агрегата, а не одноимённая переменная
     const readsStatus = (paths: Set<string>, seen = new Set<string>()): boolean => [...paths].some(p => {
       const [root, field] = p.split('.');
       if (root !== 'self' || !field) return false;
       if (field === agg.stateField) return true;
-      const expr = agg.derived?.[field];
-      if (expr === undefined || seen.has(field)) return false;
+      if (agg.derived?.[field] === undefined || seen.has(field)) return false;
       seen.add(field);
-      return readsStatus(dependencies(expr).paths, seen);
+      return readsStatus(exprs().where(x => x.owner.kind === 'derived' && x.owner.aggregate === name && x.owner.name === field).paths, seen);
     });
     const independent = (c: string) => {
       const cmd = agg.commands[c];
       return live.every(s => cmd.from.includes(s)) && !Object.keys(cmd.forbidden ?? {}).length
-        && branchesOf(cmd).every(b => !b.to) && !readsStatus(commandDependencies(cmd).paths);
+        && branchesOf(cmd).every(b => !b.to) && !readsStatus(exprs().command(name, c).paths);
     };
     for (const c of cmds) if (independent(c) && live.some(s => coveredCells.has(`${name}|${s}×${c}`)))
       live.forEach(s => coveredCells.add(`${name}|${s}×${c}`));
