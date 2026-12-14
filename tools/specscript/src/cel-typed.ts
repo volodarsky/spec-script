@@ -18,6 +18,13 @@ export type TNode = {
   value?: unknown;          // литерал
   sources: string[];        // откуда значение результата (пути модели): «watchers», «self.payments»
   span?: [number, number];  // место в тексте выражения
+  // для печати (cel-go.ts): чем является член «.», снято ли необязательное значение после has(), загрузчик связи
+  member?: 'field' | 'derived' | 'json' | 'hasMany' | 'many' | 'one';
+  deref?: boolean;
+  loader?: { fn: string; via: string; optional?: boolean; enumKey?: boolean };   // via — поле-ссылка (для @hasMany — ID)
+  local?: { name: string; elem: T };   // переменная макроса (map, filter, all, exists)
+  alts?: boolean;                      // x in [a, b]: перечисление литералов
+  part?: string;                       // литерал структуры: поле, которому значение
 };
 export type Resolved = {
   node: TNode;
@@ -104,30 +111,33 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
 
     function field(obj: R, f: string, raw = false): R {
       const out = field0(obj, f);
-      return !raw && out.type.k === 'ptr' && out.key && narrowed.has(out.key) ? { ...out, type: out.type.of } : out;
+      return !raw && out.type.k === 'ptr' && out.key && narrowed.has(out.key) ? { ...out, type: out.type.of, deref: true } : out;
     }
     function field0(obj: R, f: string): R {
       const sources = obj.sources.map(s => `${s}.${f}`);
       sources.forEach(readPath);
       const key = obj.key ? `${obj.key}.${pascal(f)}` : undefined;
-      if (obj.type.k === 'json') return node('.', STR, [obj], { name: f, sources, jsonKey: obj.key ? [obj.key, f] : undefined });
+      if (obj.type.k === 'json') return node('.', STR, [obj], { name: f, sources, member: 'json', jsonKey: obj.key ? [obj.key, f] : undefined });
       if (obj.type.k === 'ptr') fail(`поле «${f}» у необязательного значения: сначала has()`);
       if (obj.type.k !== 'model') fail(`у ${show(obj.type)} нет полей`);
       const name = (obj.type as any).name;
       const agg = ir.aggregates[name];
       const fields = agg ? agg.fields : ir.types[name];
-      if (fields?.[f]) { if (agg) step(obj, name, f, 'field'); return node('.', fromField(fields[f]), [obj], { name: f, sources, key }); }
-      if (agg?.derived?.[f]) { step(obj, name, f, 'derived'); return node('.', derivedType(name, f), [obj], { name: f, sources }); }
+      if (fields?.[f]) { if (agg) step(obj, name, f, 'field'); return node('.', fromField(fields[f]), [obj], { name: f, sources, key, member: 'field' }); }
+      if (agg?.derived?.[f]) { step(obj, name, f, 'derived'); return node('.', derivedType(name, f), [obj], { name: f, sources, member: 'derived' }); }
       const rel = agg?.relations?.[f], hm = agg?.hasMany?.[f];
       if (rel || hm) {
         step(obj, name, f, 'relation', (hm ?? rel).aggregate);
         if (pure) fail(`«${f}» — связь ${name}: в @derived и @invariant связи недоступны (вычисляются без хранилища)`);
         loaders.add(`${name}.${f}`);   // как needs у translate: и при разборе assume
-        if (hm) return node('.', { k: 'list', of: { k: 'model', name: hm.aggregate } }, [obj], { name: f, sources, key: `${loaderName(name, f)}(${obj.key}.ID)` });
+        const fn = loaderName(name, f);
+        if (hm) return node('.', { k: 'list', of: { k: 'model', name: hm.aggregate } }, [obj], { name: f, sources, key: `${fn}(${obj.key}.ID)`, member: 'hasMany', loader: { fn, via: 'ID' } });
+        const fd = agg.fields[rel.field], enumKey = (fd?.type === 'list' ? fd.of : fd)?.type === 'enum';
+        const loader = { fn, via: pascal(rel.field), ...(rel.optional ? { optional: true } : {}), ...(enumKey ? { enumKey } : {}) };
         const id = `${obj.key}.${pascal(rel.field)}`;
-        if (rel.many) return node('.', { k: 'list', of: { k: 'model', name: rel.aggregate } }, [obj], { name: f, sources, key: `${loaderName(name, f)}(${id})` });
+        if (rel.many) return node('.', { k: 'list', of: { k: 'model', name: rel.aggregate } }, [obj], { name: f, sources, key: `${loaderName(name, f)}(${id})`, member: 'many', loader });
         if (rel.optional && !narrowed.has(id)) fail(`связь «${f}» — только под has(….${rel.field}) (поле необязательное)`);
-        return node('.', { k: 'model', name: rel.aggregate }, [obj], { name: f, sources, key: `${loaderName(name, f)}(${id})` });
+        return node('.', { k: 'model', name: rel.aggregate }, [obj], { name: f, sources, key: `${loaderName(name, f)}(${id})`, member: 'one', loader });
       }
       return fail(`у ${name} нет поля «${f}»`);
     }
@@ -173,7 +183,7 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
       if (kind !== 'map' && body.type.k !== 'bool') fail(`условие в ${kind}() должно быть bool`);
       const type: T = kind === 'map' ? { k: 'list', of: body.type } : kind === 'filter' ? list.type : BOOL;
       const sources = kind === 'map' ? body.sources : kind === 'filter' ? list.sources : [];
-      return node('rcall', type, [list, body], { name: kind, sources });
+      return node('rcall', type, [list, body], { name: kind, sources, local: { name: v, elem } });
     }
     const itemSources = new Map<string, string[]>();
 
@@ -282,7 +292,7 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
         case 'in': {
           const [l, r] = n.args;
           const left = go(l);
-          if (r.op === 'list') return node('in', BOOL, [left, ...r.args.map((v: any) => literalAs(v, left.type))]);
+          if (r.op === 'list') return node('in', BOOL, [left, ...r.args.map((v: any) => literalAs(v, left.type))], { alts: true });
           const right = go(r);
           if (right.type.k === 'json') {
             if (left.type.k !== 'string') fail(`in: ключ набора значений — строка, получено ${show(left.type)}`);
@@ -307,11 +317,11 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
               if (args[0].op !== 'value' || typeof args[0].args !== 'string') fail(`${name}() — выражение только литералом: проверяется в модели`);
               const bad = re2Problem(args[0].args);
               if (bad) fail(name === 'matches' ? `matches('${args[0].args}'): ${bad}` : `replace('${args[0].args}', …): ${bad}`);
-              if (name === 'matches') return node('rcall', BOOL, [x], { name });
+              if (name === 'matches') return node('rcall', BOOL, [x], { name, value: args[0].args });
               const r = go(args[1]);
               if (r.type.k === 'ptr') fail(`.replace(): замена — необязательное значение: сначала has()`);
               if (r.type.k !== 'string') fail(`.replace(): замена — строка, а не ${show(r.type)}`);
-              return node('rcall', STR, [x, r], { name });
+              return node('rcall', STR, [x, r], { name, value: args[0].args });
             }
             if (!arity) return node('rcall', out, [x], { name });
             const a = go(args[0]);
@@ -424,7 +434,7 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
           const w = fromField(f), base = w.k === 'ptr' ? w.of : w;
           const x = typed(vn, base);
           if (!same(x.type, base)) fail(`${t.name}.${kn.args}: ожидался ${show(base)}, получено ${show(x.type)}`);
-          parts.push({ ...x, name: kn.args });
+          parts.push({ ...x, part: kn.args });
         }
         for (const [f, fd] of Object.entries<any>(fields)) if (!fd.optional && !seen.has(f)) fail(`литерал ${t.name}: нет поля «${f}»`);
         return node('map', t, parts);

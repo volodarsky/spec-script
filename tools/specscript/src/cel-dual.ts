@@ -42,15 +42,15 @@ export function dualReads(ir: IR) {
     const x = [...a].filter(k => !b.has(k)), y = [...b].filter(k => !a.has(k));
     if (x.length || y.length) problems.push(`${what}: только в dependencies ${x.join(', ') || '—'}; только в разборе ${y.join(', ') || '—'}`);
   };
-  // связи: синтаксически — все имена полей, по разбору — только связи; сравниваем по связям агрегатов
-  const relNames = new Set(Object.values(ir.aggregates).flatMap(a => [...Object.keys(a.relations ?? {}), ...Object.keys(a.hasMany ?? {})]));
-  const rels = (s: Set<string>) => new Set([...s].filter(x => relNames.has(x)));
+  // связи: синтаксически — все имена полей (одноимённый параметр input.region — тоже «связь region»), по разбору —
+  // только настоящие обращения к связям. Синтаксический набор шире: каждая связь разбора должна быть и в нём.
+  const rels = (old: Set<string>, now: Set<string>) => new Set([...old].filter(x => now.has(x)));
   for (const [an, a] of Object.entries(ir.aggregates)) {
     for (const cn of Object.keys(a.commands)) {
       const old = commandDependencies(a.commands[cn]), now = idx.command(an, cn);
       same(`${an}.${cn} корни`, old.roots, now.roots);
       same(`${an}.${cn} загрузки`, old.loads, now.loads);
-      same(`${an}.${cn} связи`, rels(old.fields), now.relations);
+      same(`${an}.${cn} связи`, rels(old.fields, now.relations), now.relations);
     }
     for (const [vn, v] of Object.entries(a.views ?? {})) {
       const g = idx.where(x => x.owner.kind === 'view' && x.owner.aggregate === an && x.owner.name === vn && x.owner.part === 'guard');
@@ -61,13 +61,13 @@ export function dualReads(ir: IR) {
         const now = prefix ? idx.site(prefix) : idx.where(x => x.owner.kind === 'view' && x.owner.aggregate === an && x.owner.name === vn && /\.(@groupBy|total)#/.test(x.site));
         const old = dependencies(exprs);
         same(`${an}.${vn} ${what} корни`, old.roots, now.roots);
-        same(`${an}.${vn} ${what} связи`, rels(old.fields), now.relations);
+        same(`${an}.${vn} ${what} связи`, rels(old.fields, now.relations), now.relations);
       }
     }
     (a.read?.guards ?? []).forEach((g, i) => {
       const now = idx.site(`${an}.@readGuard#${i}`), old = dependencies(g);
       same(`${an} @readGuard#${i} корни`, old.roots, now.roots);
-      same(`${an} @readGuard#${i} связи`, rels(old.fields), now.relations);
+      same(`${an} @readGuard#${i} связи`, rels(old.fields, now.relations), now.relations);
     });
   }
   if (problems.length) throw new Error(`двойной разбор зависимостей:\n${problems.join('\n')}`);

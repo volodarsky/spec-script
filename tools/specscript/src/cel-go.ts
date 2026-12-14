@@ -4,6 +4,7 @@
 import { parse } from '@marcbachmann/cel-js';
 import { dependencies, notificationExpressions } from './dependencies.ts';
 import { dualParse } from './cel-dual.ts';
+import { createCelTyped, type TNode } from './cel-typed.ts';
 
 // Go-имя поля: dueDate -> DueDate, invoiceId -> InvoiceID, id -> ID
 export const pascal = (s: string) => {
@@ -203,20 +204,145 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
 
   // Двойной разбор (этап 3 плана, D4): SPECSCRIPT_DUAL_PARSE=1 — каждое выражение разбирает и типизированный
   // разбор (cel-typed.ts); тип, ошибка, загрузчики и прочитанные пути должны совпасть, иначе — ошибка с различием.
-  const typedCel = process.env.SPECSCRIPT_DUAL_PARSE ? dualParse.create(ir, pascal) : undefined;
+  // Код Go печатается по типизированному дереву общего разбора (cel-typed.ts): типы, имена и ошибки — оттуда,
+  // здесь — только как это выглядит в Go. С SPECSCRIPT_DUAL_PARSE прежний транслятор (translateOld) работает рядом:
+  // тип, ошибка, загрузчики, пути и сам код должны совпасть.
+  const typedCel = createCelTyped(ir, pascal);
+  const dual = !!process.env.SPECSCRIPT_DUAL_PARSE;
   function translate(expr: string, scope: Scope, want?: T, assume?: string): Out {
-    if (!typedCel) return translate1(expr, scope, want, assume);
+    if (!dual) return printed(expr, scope, want, assume);
     const before = new Set(needs);
     let out: Out | undefined, error: string | undefined;
-    try { out = translate1(expr, scope, want, assume); } catch (e: any) { error = e.message; }
+    try { out = translateOld(expr, scope, want, assume); } catch (e: any) { error = e.message; }
     dualParse.compare(typedCel, expr, scope, want, assume, out?.type, error, [...needs].filter(x => !before.has(x)), show);
     if (error !== undefined) throw new Error(error);
+    const now = printed(expr, scope, want, assume);
+    if (now.code !== out!.code || show(now.type) !== show(out!.type) || !!now.binary !== !!out!.binary)
+      throw new Error(`двойной разбор «${expr}»: код Go\n  был:   ${out!.code}\n  стал:  ${now.code}`);
     return out!;
+  }
+
+  function printed(expr: string, scope: Scope, want?: T, assume?: string): Out {
+    const r = typedCel.resolve(expr, scope, want, assume);
+    for (const l of r.loaders) needs.add(l);
+    return printGo(r.node, scope);
+  }
+
+  // Печать узла: binary — нужен в скобках как операнд; cat — склейка строк (слева скобки не нужны)
+  function printGo(n: TNode, scope: Scope): Out {
+    const p = (x: TNode) => printGo(x, scope);
+    const wrap = (o: Out) => (o.binary ? `(${o.code})` : o.code);
+    const out = (code: string, extra: Partial<Out> = {}): Out => ({ code, type: n.type, ...extra });
+    const c = n.children;
+    switch (n.op) {
+      case 'value':
+        if (n.value === null) return out('nil');
+        if (n.type.k === 'enum') return out(goEnum(ir, n.type.name) + n.value);
+        if (typeof n.value === 'bigint') return out(n.value.toString());
+        if (typeof n.value === 'string') return out(JSON.stringify(n.value));
+        return out(String(n.value));
+      case 'id':
+        return out(n.symbol === 'local' ? lambdaName(n.name!) : scope[n.name!].go);
+      case '.': {
+        const obj = p(c[0]).code;
+        switch (n.member) {
+          case 'json': return out(`specrt.JSONString(${obj}, ${JSON.stringify(n.name)})`);
+          case 'derived': return out(`${obj}.${pascal(n.name!)}()`);
+          case 'hasMany': return out(`${n.loader!.fn}(${obj}.ID)`);
+          case 'many': { const id = `${obj}.${n.loader!.via}`; return out(`${n.loader!.fn}(${n.loader!.enumKey ? `specrt.Strings(${id})` : id})`); }
+          case 'one': { const id = `${obj}.${n.loader!.via}`, one = n.loader!.optional ? `*${id}` : id; return out(`${n.loader!.fn}(${n.loader!.enumKey ? `string(${one})` : one})`); }
+          default: return out(n.deref ? `(*${obj}.${pascal(n.name!)})` : `${obj}.${pascal(n.name!)}`);
+        }
+      }
+      case '[]': {
+        const [xs, i] = c.map(p);
+        return out(c[0].type.k === 'json' ? `specrt.JSONString(${xs.code}, ${i.code})` : `specrt.At(${xs.code}, ${i.code})`);
+      }
+      case '!_': {
+        const x = p(c[0]);
+        if (/^[\w.]+ != nil$/.test(x.code)) return out(x.code.replace(' != nil', ' == nil'), { binary: true });   // !has(x)
+        return out(`!${wrap(x)}`);
+      }
+      case '-_': return out(`-${wrap(p(c[0]))}`);
+      case '&&': case '||': case '==': case '!=': case '<': case '<=': case '>': case '>=': case '-': case '*': case '/': case '%': {
+        const [a, b] = c.map(p);
+        return out(`${wrap(a)} ${n.op} ${wrap(b)}`, { binary: true });
+      }
+      case '+': {
+        const [a, b] = c.map(p);
+        if (n.type.k === 'list') return out(`specrt.Concat(${a.code}, ${b.code})`);
+        if (n.type.k === 'string') return out(`${a.cat ? a.code : wrap(a)} + ${wrap(b)}`, { binary: true, cat: true });
+        return out(`${wrap(a)} + ${wrap(b)}`, { binary: true });
+      }
+      case '?:': {
+        // необязательный результат: обычное значение ветки — указателем; null — nil
+        const branch = (x: TNode) => {
+          const o = p(x);
+          return n.type.k === 'ptr' && x.type.k !== 'ptr' && !(x.op === 'value' && x.value === null) ? `${RTP}.Ptr(${o.code})` : o.code;
+        };
+        return out(`func() ${goOf(n.type)} { if ${p(c[0]).code} { return ${branch(c[1])} }; return ${branch(c[2])} }()`);
+      }
+      case 'list': {
+        const of = (n.type as any).of as T;
+        return out(`[]${goOf(of)}{${c.map(x => p(x).code).join(', ')}}`);
+      }
+      case 'map': {
+        const fields = ir.types[(n.type as any).name];
+        return out(`${(n.type as any).name}{${c.map(x => {
+          const code = p(x).code;
+          return `${pascal(x.part!)}: ${fromField(fields[x.part!]).k === 'ptr' ? `specrt.Ptr(${code})` : code}`;
+        }).join(', ')}}`);
+      }
+      case 'in': {
+        if (n.alts) { const left = p(c[0]); return out(c.slice(1).map(x => `${wrap(left)} == ${p(x).code}`).join(' || '), { binary: true }); }
+        const [x, xs] = c.map(p);
+        return out(c[1].type.k === 'json' ? `specrt.JSONHas(${xs.code}, ${x.code})` : `slices.Contains(${xs.code}, ${x.code})`);
+      }
+      case 'call': {
+        const a = c.map(p), cal = () => scope[WCAL].go;
+        switch (n.name) {
+          case 'size': return out(c[0].type.k === 'string' ? `int64(utf8.RuneCountInString(${a[0].code}))` : `int64(len(${a[0].code}))`);
+          case 'has': {
+            const f = c[0];
+            if (f.member === 'json') return out(`specrt.JSONHas(${p(f.children[0]).code}, ${JSON.stringify(f.name)})`, { binary: true });
+            return out(f.type.k === 'ptr' ? `${a[0].code} != nil` : `len(${a[0].code}) > 0`, { binary: true });
+          }
+          case 'words': return out(`specrt.Words(${a[0].code})`);
+          case 'merge': return out(`specrt.JSONMerge(${a[0].code}, ${a[1].code})`);
+          case 'date': return out(`specrt.DateOf(${a[0].code}, TimeZone)`);
+          case 'endOfDay': return out(`specrt.EndOfDay(${a[0].code}, TimeZone)`);
+          case 'minutesBetween': return out(`specrt.MinutesBetween(${a[0].code}, ${a[1].code})`);
+          case 'addDays': return out(`specrt.AddDays(${a[0].code}, ${a[1].code})`);
+          case 'addWorkDays': return out(`${cal()}.AddWorkDays(${a[0].code}, ${a[1].code})`);
+          case 'workDaysBetween': return out(`${cal()}.WorkDaysBetween(${a[0].code}, ${a[1].code})`);
+          case 'addWorkHours': return out(`${cal()}.AddWorkHours(${a[0].code}, ${a[1].code}, TimeZone)`);
+          case 'workHoursBetween': return out(`${cal()}.WorkHoursBetween(${a[0].code}, ${a[1].code}, TimeZone)`);
+          case 'string': {
+            const k = c[0].type.k;
+            return out(k === 'int' ? `strconv.FormatInt(${a[0].code}, 10)` : k === 'bool' ? `strconv.FormatBool(${a[0].code})` : `string(${a[0].code})`);
+          }
+          case 'sum': return out(`specrt.Sum(${a[0].code})`);
+        }
+        throw new Error(`печать Go: функция ${n.name}()`);
+      }
+      case 'rcall': {
+        if (n.local) {
+          const [list, body] = c.map(p), fn = { all: 'All', exists: 'Exists', map: 'Map', filter: 'Filter' }[n.name!];
+          return out(`specrt.${fn}(${list.code}, func(${lambdaName(n.local.name)} ${goOf(n.local.elem)}) ${goOf(c[1].type)} { return ${body.code} })`);
+        }
+        const a = c.map(p);
+        if (n.name === 'matches') return out(`${RTP}.Matches(${a[0].code}, ${JSON.stringify(n.value)})`);
+        if (n.name === 'replace') return out(`${RTP}.Replace(${a[0].code}, ${JSON.stringify(n.value)}, ${a[1].code})`);
+        const fn = STRING_METHODS[n.name!][2];
+        return out(a.length === 1 ? `${fn}(${a[0].code})` : `${fn}(${a[0].code}, ${a[1].code})`);
+      }
+    }
+    throw new Error(`печать Go: узел «${n.op}»`);
   }
 
   // want — тип, куда пойдёт значение (поле, параметр): строковый литерал для поля-enum — значение enum ('Sending').
   // assume — условие, которое уже проверено снаружи (when у @notify): has() в нём сужает необязательные значения в expr
-  function translate1(expr: string, scope: Scope, want?: T, assume?: string): Out {
+  function translateOld(expr: string, scope: Scope, want?: T, assume?: string): Out {
     const pure = Object.keys(scope).every(k => k === 'self');   // @derived, @invariant: только self, хранилища нет
     const fail = (msg: string): never => { throw new Error(`CEL «${expr}»: ${msg}`); };
     const wrap = (o: Out) => (o.binary ? `(${o.code})` : o.code);
