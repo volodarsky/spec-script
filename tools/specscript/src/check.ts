@@ -8,7 +8,7 @@ import {
   createdIdOf, resolveScenarioIds, showIds,
   type Aggregate, type Command, type Field, type CommandScenario, type Dict, type IR, type Scenario, type ScenarioFile, type QueryScenario, type ReadScenario, type ScenarioIds,
 } from './lib.ts';
-import { dependencies } from './dependencies.ts';
+import { expressionIndex } from './expr-scope.ts';
 import { unknownExpectationKeys } from './expectations.ts';
 import { createSimulator, type Outcome, type Step, type Trace, type World } from './simulator/simulator.ts';
 import { coverage } from './coverage/coverage.ts';
@@ -98,6 +98,9 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   const STUB_TARGETS = loadProfile().storage?.kind === 'postgres' ? stubPlan(ir, buildRel(ir, loadProfile())).targets : new Set<string>();   // вид id агрегата: строка, число из базы (storage.keys: bigint), UUID (@externalId)
   let current: { scenario: string; location: SourcePoint; command?: string } | undefined;
   const earlyRemarks: string[] = [];   // замечания, найденные при прогоне сценариев
+  // что читают выражения — по общему разбору (expr-scope.ts); строится, только когда нужен
+  let index: ReturnType<typeof expressionIndex> | undefined;
+  const exprs = () => (index ??= expressionIndex(ir));
   // системный справочник назван по таблице (с 0.5.0): прежнее имя <Enum>Dict в сценарии — подсказка с новым
   const dictRenamed = (msg: string): string => {
     const name = /нет (?:агрегата|команды|представления) (\w+)/.exec(msg)?.[1];
@@ -326,9 +329,11 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     const factory = !!cmd.factory;
     // actor.id пишется в ссылку на участника (@participant), а as: нет — id пустой: в памяти проходит, в Postgres ключ "" не число
     if (!results && ir.participant && !sc.when.as && !('error' in sc.then)) {
-      const writes = (t: string, set: Dict | undefined) => Object.entries<string>((set ?? {}) as any)
-        .filter(([f, e]) => dependencies(e).paths.has('actor.id') && refType(ir.aggregates[t]?.fields[f]) === ir.participant).map(([f]) => `${t}.${f}`);
-      const hit = branchesOf(cmd).flatMap((b: any) => [...writes(type, b.set), ...createsOf(b).flatMap((cr: any) => writes(cr.aggregate, cr.set))]);
+      const op = `${type}.${sc.when.command}`;
+      const writes = (t: string, set: Dict | undefined, site: string) => Object.keys(set ?? {})
+        .filter(f => exprs().site(`${site}.set.${f}`).paths.has('actor.id') && refType(ir.aggregates[t]?.fields[f]) === ir.participant).map(f => `${t}.${f}`);
+      const hit = branchesOf(cmd).flatMap((b: any, bi: number) => [...writes(type, b.set, `${op}#${bi}`),
+        ...createsOf(b).flatMap((cr: any, ci: number) => writes(cr.aggregate, cr.set, `${op}#${bi}.creates#${ci}`))]);
       // замечание, а не ошибка: при ключе-коде участника и необязательной ссылке пустой id в Postgres станет NULL (КНО);
       // при числовом ключе запись упадёт — invalid input syntax for type bigint: ""
       if (hit.length) earlyRemarks.push(`${sc.id}: ${sc.when.command} пишет actor.id в ссылку на участника ${ir.participant} (${[...new Set(hit)].join(', ')}), а as: нет — id пустой; при числовом ключе участника запись в Postgres не пройдёт: задайте as:`);
