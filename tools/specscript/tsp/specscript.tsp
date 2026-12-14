@@ -67,6 +67,8 @@ extern dec sampleFor(target: Model, state: EnumMember, value: valueof unknown);
  * Ссылка на агрегат своего вида (`@ref(Visit, "previous") previousVisitId?: string` у Visit) — тоже связь: другой агрегат
  * того же вида, читается в той же транзакции. has() в цепочке && / || действует на все следующие операнды.
  */
+// Вид ссылки (check): поле или параметр с @ref, id записи и actor.id при @participant несут свой агрегат через @let, ?:,
+// списки — запись в ссылку на другой агрегат и сравнение ссылок разных видов — ошибка модели (docs/model.md, «Вид ссылки»).
 extern dec ref(target: ModelProperty, aggregate: Model | Enum, name: valueof string);
 
 /**

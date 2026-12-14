@@ -37,6 +37,34 @@ export type Resolved = {
 // Обращение к члену агрегата: path — путь модели до него («watchers.team»), owner — агрегат, у которого член.
 export type Step = { path: string; owner: string; member: string; kind: 'field' | 'derived' | 'relation'; target?: string };
 
+// Несовпадение вида ссылки при записи: значение — id агрегата got, назначение — ссылка на want.
+// Место назначения (поле, поле события, параметр вызова) знает вызывающий: он и пишет сообщение целиком.
+export class RefMismatch extends Error {
+  readonly got: string; readonly want: string; readonly source: string | undefined; readonly actor: boolean;
+  constructor(message: string, got: string, want: string, source: string | undefined, actor: boolean) {
+    super(message);
+    this.got = got; this.want = want; this.source = source; this.actor = actor;
+  }
+  // «input.ownerId — ссылка на Owner» / «actor.id — участник (User)»
+  get value() { return this.actor ? `actor.id — участник (${this.got})` : `${this.source ?? 'значение'} — ссылка на ${this.got}`; }
+}
+const strip = (t: T): T => (t.k === 'ptr' ? t.of : t);
+export const refOf = (t: T | undefined): string | undefined => { const x = t && strip(t); return x?.k === 'string' ? x.ref : x?.k === 'list' && x.of.k === 'string' ? x.of.ref : undefined; };
+// Вид значения двух ветвей (?:, элементы списка, сложение списков): объединение известных видов, «A|B»;
+// open — у части значения вид неизвестен. Запись ошибочна, если хоть один известный вид не тот (эта ветвь пишет
+// чужую ссылку); сравнение — только если виды не пересекаются и неизвестной части нет.
+export const kindsOf = (t: T | undefined): string[] => (refOf(t) ?? '').split('|').filter(Boolean);
+const scalarOf = (t: T): T | undefined => { const x = strip(t); return x.k === 'string' ? x : x.k === 'list' && x.of.k === 'string' ? x.of : undefined; };
+function joinRef(a: T, b: T): T {
+  if (a.k === 'ptr' && b.k === 'ptr') return { k: 'ptr', of: joinRef(a.of, b.of) };
+  if (a.k === 'list' && b.k === 'list') return { k: 'list', of: joinRef(a.of, b.of) };
+  if (a.k !== 'string' || b.k !== 'string') return a;
+  const { ref, actor, open, ...rest } = a;
+  const ks = [...new Set([...kindsOf(a), ...kindsOf(b)])].sort();
+  const anyOpen = !!open || !!b.open || !a.ref !== !b.ref;
+  return { ...rest, ...(ks.length ? { ref: ks.join('|') } : {}), ...(actor || b.actor ? { actor: true } : {}), ...(ks.length && anyOpen ? { open: true } : {}) } as T;
+}
+
 const INT: T = { k: 'int' }, STR: T = { k: 'string' }, BOOL: T = { k: 'bool' };
 // Вид имени: локальная переменная макроса, известные корни, иначе — как отмечено в области (связь, созданный).
 const symbolOf = (name: string, sc: Scope, locals: Set<string>): SymbolKind =>
@@ -60,7 +88,7 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
       case 'list': return { k: 'list', of: fromField(f.of) };
       case 'model': t = { k: 'model', name: f.model }; break;
       default:
-        if (String(f.type).startsWith('ref:')) { t = STR; break; }
+        if (String(f.type).startsWith('ref:')) { t = { k: 'string', ref: String(f.type).slice(4) }; break; }
         throw new Error(`тип поля ${JSON.stringify(f)} не поддержан в CEL`);
     }
     return f.optional ? { k: 'ptr', of: t } : t;
@@ -122,7 +150,13 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
       const name = (obj.type as any).name;
       const agg = ir.aggregates[name];
       const fields = agg ? agg.fields : ir.types[name];
-      if (fields?.[f]) { if (agg) step(obj, name, f, 'field'); return node('.', fromField(fields[f]), [obj], { name: f, sources, key, member: 'field' }); }
+      if (fields?.[f]) {
+        if (agg) step(obj, name, f, 'field');
+        // id записи — ссылка на её агрегат; actor.id — на участника (@participant)
+        const t = agg && f === 'id' && fields[f].type === 'string' ? { k: 'string', ref: name } as T
+          : name === 'Actor' && f === 'id' && ir.participant ? { k: 'string', ref: ir.participant, actor: true } as T : fromField(fields[f]);
+        return node('.', t, [obj], { name: f, sources, key, member: 'field' });
+      }
       if (agg?.derived?.[f]) { step(obj, name, f, 'derived'); return node('.', derivedType(name, f), [obj], { name: f, sources, member: 'derived' }); }
       const rel = agg?.relations?.[f], hm = agg?.hasMany?.[f];
       if (rel || hm) {
@@ -160,9 +194,19 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
       const x = a ?? go(l), y = b ?? go(r);
       if (x.type.k === 'ptr' || y.type.k === 'ptr') fail(`сравнение необязательного значения: сначала has()`);
       if (!same(x.type, y.type)) fail(`нельзя сравнить ${show(x.type)} и ${show(y.type)}`);
+      sameKind(x, y);
       if (!!(x.type as any).ts !== !!(y.type as any).ts && ((x.type as any).date || (y.type as any).date)) fail(`момент сравнивается с датой через date(момент) — в поясе проекта`);
       if (op !== '==' && op !== '!=' && x.type.k !== 'int' && x.type.k !== 'string') fail(`${op} не определён для ${show(x.type)}`);
       return node(op, BOOL, [x, y]);
+    }
+
+    // ссылки разных известных видов равны не бывают; actor.id — id того, кто выполняет: вид зависит от роли
+    function sameKind(x: R, y: R) {
+      const ra = scalarOf(x.type), rb = scalarOf(y.type);
+      if (ra?.k !== 'string' || rb?.k !== 'string' || !ra.ref || !rb.ref || ra.actor || rb.actor || ra.open || rb.open) return;
+      const ka = kindsOf(ra), kb = kindsOf(rb);
+      if (!ka.some(k => kb.includes(k)))
+        fail(`сравниваются ссылки разных видов: ${x.sources[0] ?? 'значение'} — на ${ka.join(' или ')}, ${y.sources[0] ?? 'значение'} — на ${kb.join(' или ')} (никогда не равны)`);
     }
 
     function lambda(listNode: any, args: any[], kind: 'all' | 'exists' | 'map' | 'filter', bodyWant?: T): R {
@@ -271,13 +315,13 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
           if (a && b && !same(a.type, b.type)) fail(`ветки ?: разных типов: ${show(a.type)} и ${show(b.type)}`);
           if (!a && b && b.type.k !== 'string' && b.type.k !== 'enum') fail(`ветки ?: разных типов: string и ${show(b.type)}`);
           if (a && !b && a.type.k !== 'string' && a.type.k !== 'enum') fail(`ветки ?: разных типов: ${show(a.type)} и string`);
-          return node('?:', t, [cond, x, y], { sources: union(x, y) });
+          return node('?:', joinRef(x.type, y.type), [cond, x, y], { sources: union(x, y) });
         }
         case '==': case '!=': case '<': case '<=': case '>': case '>=':
           return compare(n.op, n.args[0], n.args[1]);
         case '+': case '-': case '*': case '/': case '%': {
           const [a, b] = n.args.map(go) as R[];
-          if (n.op === '+' && a.type.k === 'list' && same(a.type, b.type)) return node('+', a.type, [a, b], { sources: union(a, b) });
+          if (n.op === '+' && a.type.k === 'list' && same(a.type, b.type)) return node('+', joinRef(a.type, b.type), [a, b], { sources: union(a, b) });
           if (n.op === '+' && a.type.k === 'string' && b.type.k === 'string') return node('+', STR, [a, b]);
           if (a.type.k !== 'int' || b.type.k !== 'int') fail(`${n.op}: ожидались int, получено ${show(a.type)} и ${show(b.type)}`);
           return node(n.op, INT, [a, b]);
@@ -286,7 +330,7 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
           if (!n.args.length) return fail(`пустой список [] — только как значение поля-списка (тип элемента иначе неизвестен)`);
           const xs = n.args.map(go) as R[];
           if (xs.some(x => !same(x.type, xs[0].type))) fail(`элементы списка разных типов`);
-          return node('list', { k: 'list', of: xs[0].type }, xs, { sources: union(...xs) });
+          return node('list', { k: 'list', of: xs.slice(1).reduce((t, x) => joinRef(t, x.type), xs[0].type) }, xs, { sources: union(...xs) });
         }
         case 'in': {
           const [l, r] = n.args;
@@ -300,6 +344,7 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
           if (right.type.k === 'list' && right.type.of.k === 'enum' && l.op === 'value' && typeof l.args === 'string')
             return node('in', BOOL, [literalAs(l, right.type.of), right]);
           if (right.type.k !== 'list' || !same(right.type.of, left.type)) fail(`in: ${show(left.type)} в ${show(right.type)}`);
+          sameKind(left, right);
           return node('in', BOOL, [left, right]);
         }
         case 'call': return call(n.args[0], n.args[1]);
@@ -418,7 +463,9 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
       if (t?.k === 'list' && n.op === 'list') {
         const xs = n.args.map((x: any) => typed(x, t.of)) as R[];
         for (const x of xs) if (!same(x.type, t.of)) fail(`элемент списка — ${show(x.type)}, ожидался ${show(t.of)}`);
-        return node('list', t, xs, { sources: union(...xs) });
+        // тип — ожидаемый, вид ссылки — из элементов (пустой список вида не несёт)
+        const of = xs.length ? xs.slice(1).reduce((k, x) => joinRef(k, x.type), xs[0].type) : t.of;
+        return node('list', { k: 'list', of }, xs, { sources: union(...xs) });
       }
       if (t?.k === 'model' && n.op === 'map') {
         const fields = ir.types[t.name];
@@ -441,7 +488,7 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
       if (t?.k === 'list' && n.op === '+') {
         const a = typed(n.args[0], t), b = typed(n.args[1], t);
         if (!same(a.type, t) || !same(b.type, t)) fail(`+: ожидались ${show(t)}, получено ${show(a.type)} и ${show(b.type)}`);
-        return node('+', t, [a, b], { sources: union(a, b) });
+        return node('+', joinRef(a.type, b.type), [a, b], { sources: union(a, b) });
       }
       if (t?.k === 'list' && t.of.k === 'model' && n.op === 'rcall' && n.args[0] === 'map') return lambda(n.args[1], n.args[2], 'map', t.of);
       if (t && n.op === '?:' && (n.args[1].op === 'list' || n.args[2].op === 'list' || t.k === 'enum' || t.k === 'model')) {
@@ -452,14 +499,24 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
         const a = narrow(withQuiet(() => present(n.args[0])), () => typed(n.args[1], t));
         const b = narrow(withQuiet(() => present(n.args[0], true)), () => typed(n.args[2], t));
         if (!same(a.type, b.type)) fail(`ветки ?: разных типов: ${show(a.type)} и ${show(b.type)}`);
-        return node('?:', a.type, [cond, a, b], { sources: union(a, b) });
+        return node('?:', joinRef(a.type, b.type), [cond, a, b], { sources: union(a, b) });
       }
       return go(n);
     }
 
     let ast: any;
     try { ast = parse(expr).ast; } catch (e: any) { fail(`синтаксис: ${e.message.split('\n')[0]}`); }
-    const done = (r: R): Resolved => ({ node: r, type: r.type, reads, loaders: [...loaders].sort(), roots, steps, calls });
+    // запись в ссылку: вид значения известен и другой — ошибка (неизвестный вид — как раньше, без ошибки)
+    const done = (r: R): Resolved => {
+      const gv = scalarOf(r.type), wr = refOf(want);
+      const bad = gv?.k === 'string' && wr ? kindsOf(gv).find(k => k !== wr) : undefined;
+      if (gv?.k === 'string' && wr && bad) {
+        const e = new RefMismatch('', bad, wr, r.sources[0], !!gv.actor && bad === ir.participant);
+        e.message = `CEL «${expr}»: ${e.value}, а назначение ссылается на ${wr}`;
+        throw e;
+      }
+      return { node: r, type: r.type, reads, loaders: [...loaders].sort(), roots, steps, calls };
+    };
     if (ast?.op === 'value' && ast.args === null) {
       if (want?.k === 'ptr') return done(node('value', want, [], { value: null }));
       fail(`null — только для необязательного поля или параметра («нет значения»)`);

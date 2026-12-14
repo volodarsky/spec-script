@@ -142,7 +142,10 @@ export function readScope(agg: any, aggName: string): Scope {
 }
 
 export type T =
-  | { k: 'int' } | { k: 'string'; date?: true; ts?: true } | { k: 'bool' }   // date — дата ГГГГ-ММ-ДД, ts — момент (UTC до секунды)
+  | { k: 'int' } | { k: 'string'; date?: true; ts?: true; ref?: string; actor?: true; open?: true } | { k: 'bool' }   // date — дата ГГГГ-ММ-ДД, ts — момент (UTC до секунды)
+  // ref — строка известного вида: id агрегата ref (поле @ref, id записи, параметр @ref); вид не входит в имя типа
+  // (строка с видом и без — один тип Go), проверяется отдельно. actor — actor.id: участник (@participant) при записи,
+  // но в сравнениях id того, кто выполняет, любой роли
   | { k: 'enum'; name: string }
   | { k: 'list'; of: T }
   | { k: 'model'; name: string }

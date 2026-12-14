@@ -1837,6 +1837,58 @@ ${fields}
   assert.match(errs(dup), new RegExp(`задано дважды @${dupLine}$`, 'm'));
 });
 
+test('ссылки: вид сохраняется через input, self, @let, ветки, списки, creates, вызовы и события (H1)', () => {
+  const model = (decs: string, params = '') => COMMON + `
+@aggregate @participant @initial(S.Active) @terminal()
+@sample(#{ id: "u-1" })
+model User { id: string; @status status: S; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", memberIds: #[] })
+model Team { id: string; @status status: S; @refs(User, "members") memberIds: string[]; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", teamIds: #[], label: "" })
+model Note { id: string; @status status: S; @ref(Team, "team") teamId?: string; @ref(User, "author") authorId?: string;
+  @refs(Team, "teams") teamIds: string[]; label: string; }
+@event model Edited { noteId: string; @ref(Team, "team") teamId: string; plain: string; }
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus
+  Join(@ref(User, "who") userId: string): void;
+}
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)${decs.includes('@branch') ? '' : ' @keepStatus'}
+  @emits(Edited)
+${decs}
+  Edit(@ref(User, "user") userId: string, @ref(Team, "team2") otherId: string, plain: string${params}): void;
+}`;
+  const errs = (decs: string, params?: string) => jsonCLI(project(model(decs, params), SCEN('  []')), 'ir').diagnostics
+    .filter((d: any) => d.severity === 'error').map((d: any) => d.message).join('\n');
+  const ok = '  @eventField(Edited, "teamId", "input.otherId")\n  @eventField(Edited, "plain", "input.plain")';
+  assert.equal(errs(ok), '');
+  // поле агрегата: параметр-ссылка другого вида — путь от источника до назначения
+  assert.match(errs(ok + '\n  @effect("teamId", "input.userId")'), /Note\.Edit: input\.userId — ссылка на User, а поле teamId ссылается на Team/);
+  // id записи — ссылка на её агрегат; через @let — тот же вид
+  assert.match(errs(ok + '\n  @effect("teamId", "self.id")'), /self\.id — ссылка на Note, а поле teamId ссылается на Team/);
+  assert.match(errs(ok + '\n  @let("who", "input.userId", "кто")\n  @effect("teamId", "who")'), /ссылка на User, а поле teamId ссылается на Team/);
+  // ветка ?: с чужим видом — ошибка, даже если другая ветка верна или неизвестна
+  assert.match(errs(ok + '\n  @effect("teamId", "input.plain == \'\' ? input.otherId : input.userId")'), /ссылка на User, а поле teamId ссылается на Team/);
+  // список: добавление в @refs
+  assert.match(errs(ok + '\n  @effect("teamIds", "self.teamIds + [input.userId]")'), /ссылка на User, а поле teamIds ссылается на Team/);
+  assert.equal(errs(ok + '\n  @effect("teamIds", "self.teamIds + [input.otherId]")'), '');
+  // событие и аргумент вызова
+  assert.match(errs('  @eventField(Edited, "teamId", "input.userId")\n  @eventField(Edited, "plain", "input.plain")'),
+    /input\.userId — ссылка на User, а поле teamId события Edited ссылается на Team/);
+  assert.match(errs(ok + '\n  @branch(#{ invokes: #[#{ command: "team3.Join", args: #{ userId: "input.otherId" } }] })', ', @ref(Team, "team3") teamRef: string'),
+    /input\.otherId — ссылка на Team, а параметр userId вызова ссылается на User/);
+  // сравнение ссылок разных видов никогда не истинно; actor.id — id того, кто выполняет: сравнивать можно
+  assert.match(errs(ok + '\n  @guard("input.userId == input.otherId", HasUsers)'), /сравниваются ссылки разных видов: input\.userId — на User, input\.otherId — на Team/);
+  assert.match(errs(ok + '\n  @guard("input.otherId in self.teamIds", HasUsers)'), /^$/);
+  assert.equal(errs(ok + '\n  @guard("has(self.authorId) && self.authorId == actor.id", HasUsers)'), '');
+  // строка без @ref — вид неизвестен: пишется куда угодно, как раньше
+  assert.equal(errs(ok + '\n  @effect("teamId", "input.plain")\n  @effect("label", "input.userId")'), '');
+});
+
 test('explain: поля событий в JSON и тексте — из одной структуры: выражение, место, автоматические источники (R10b)', () => {
   const dir = project(COMMON + `
 @aggregate @initial(S.Active) @terminal()

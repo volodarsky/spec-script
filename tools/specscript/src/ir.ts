@@ -11,6 +11,7 @@ import { storageIR } from './storage-ir.ts';
 import { expandRules, mapExprs, type Rules } from './rules.ts';
 import { dependencies, freeIdentifiers, visitCommand } from './dependencies.ts';
 import { sitesAt, type ScopedExpr } from './expr-scope.ts';
+import { RefMismatch } from './cel-typed.ts';
 
 export type Problem = { message: string; target: any };
 
@@ -1026,33 +1027,31 @@ export function buildIR(program: Program, source = 'tsp') {
     if (Object.keys(src).length) c.letSrc = src;
   }
 
-  // actor.id — участник (@participant): пишется только в ссылку на него — в поле агрегата (set),
-  // созданного (creates.set) и события (@eventField, ссылка — @ref на поле события). После раскрытия @rule:
-  // правило со значением actor.id — то же значение. Строка без @ref не проверяется: её вид неизвестен.
-  if (ir.participant) for (const [an, a] of Object.entries<any>(ir.aggregates)) for (const [cn, c] of Object.entries<any>(a.commands)) {
-    const op = ops.get(`${an}.${cn}`)!;
-    const isActorId = (e: unknown) => String(e).replace(/\s+/g, '').replace(/^\((.*)\)$/, '$1') === 'actor.id';
-    const fieldRef = (T: string, f: string) => { const t = String(ir.aggregates[T]?.fields[f]?.type ?? ''); return t.startsWith('ref:') ? t.slice(4) : undefined; };
-    const eventRef = (event: string, f: string) => Object.values<any>(ir.eventRelations?.[event] ?? {}).find(r => r.field === f)?.aggregate;
-    const writes: { where: string; target?: string; at: any }[] = [];
-    for (const b of branchesOf(c)) {
-      for (const [f, e] of Object.entries<string>(b.set ?? {})) if (isActorId(e)) writes.push({ where: `поле ${f}`, target: fieldRef(an, f), at: participantNode });
-      for (const cr of createsOf(b)) for (const [f, e] of Object.entries<string>(cr.set ?? {}))
-        if (isActorId(e)) writes.push({ where: `поле ${f}`, target: fieldRef(cr.aggregate, f), at: participantNode });
-    }
-    for (const [event, fields] of Object.entries<Record<string, string>>(c.eventSet ?? {})) for (const [f, e] of Object.entries(fields))
-      if (isActorId(e)) writes.push({ where: `поле ${f} события ${event}`, target: eventRef(event, f), at: eventFieldNode(op, event, f) });
-    for (const w of writes) if (w.target && w.target !== ir.participant)
-      report(`${an}.${cn}: actor.id — участник (${ir.participant}), а ${w.where} ссылается на ${w.target}`, w.at);
-  }
-
   // ---------- CEL: типы и поля проверяются тем же транслятором, что генерирует Go ----------
   if (!problems.length) {
     const cg = createCelGo(withInputs(ir), pascal);
     let hint = (e: string) => e;
     const at = sitesAt(ir);
     // место выражения: область имён, ожидаемый тип и проверенное снаружи условие — из expr-scope.ts
-    const celAt = (s: ScopedExpr, node: any, want?: string) => celCheck(s.expr, s.scope, node, want ?? (s.want && cg.goOf(s.want)), s.want, s.assume);
+    // ссылка известного вида пишется в ссылку на другой агрегат: откуда (значение) → куда (место по сайту)
+    const destOf = (site: string): string => {
+      let m: RegExpMatchArray | null;
+      if ((m = site.match(/\.@eventField\.(\w+)\.(\w+)$/))) return `поле ${m[2]} события ${m[1]}`;
+      if ((m = site.match(/^(\w+)\.\w+(?:#\d+)?\.creates#\d+\.set\.(\w+)$/))) return `поле ${m[2]} создаваемой записи`;
+      if ((m = site.match(/\.(invokes|invokesEach)#\d+\.args\.(\w+)$/))) return `параметр ${m[2]} вызова`;
+      if ((m = site.match(/\.set\.(\w+)$/))) return `поле ${m[1]}`;
+      return 'назначение';
+    };
+    const celAt = (s: ScopedExpr, node: any, want?: string) => {
+      try { cg.translate(s.expr, s.scope, s.want, s.assume); }
+      catch (e: any) {
+        if (e instanceof RefMismatch) {
+          const op = s.owner.kind === 'command' ? `${s.owner.aggregate}.${s.owner.name}: ` : '';
+          return report(`${op}${e.value}, а ${destOf(s.site)} ссылается на ${e.want}`, node);
+        }
+      }
+      celCheck(s.expr, s.scope, node, want ?? (s.want && cg.goOf(s.want)), s.want, s.assume);
+    };
     const celCheck = (expr: string, scope: Scope, node: any, want?: string, wantT?: T, assume?: string) => {
       try {
         const t = cg.translate(expr, scope, wantT, assume);

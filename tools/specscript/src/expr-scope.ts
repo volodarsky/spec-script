@@ -36,6 +36,13 @@ export function scopedExpressions(ir0: IR): ScopedExpr[] {
     if (typeof expr === 'string') out.push({ site, expr, scope, owner, ...(want ? { want } : {}), ...(assume ? { assume } : {}) });
   };
   const fieldT = (f: any) => (f ? fromField(f) : undefined);
+  // поле события: вид ссылки — из @ref на поле события (ir.eventRelations), тип поля — строка
+  const eventT = (event: string, f: string): T | undefined => {
+    const t = fieldT(ir.events?.[event]?.[f]);
+    const ref = Object.values<any>(ir.eventRelations?.[event] ?? {}).find((r: any) => r.field === f)?.aggregate;
+    if (!t || !ref) return t;
+    return t.k === 'ptr' && t.of.k === 'string' ? { k: 'ptr', of: { ...t.of, ref } } : t.k === 'string' ? { ...t, ref } : t;
+  };
 
   for (const [an, a] of Object.entries<any>(ir.aggregates)) {
     const self: Scope = { self: { go: 'x', type: { k: 'model', name: an }, kind: 'self' } };
@@ -97,7 +104,7 @@ export function scopedExpressions(ir0: IR): ScopedExpr[] {
         // @eventField — в каждой ветке, что публикует событие о самом агрегате: when ветки уже истинно
         for (const { event, created } of branchEmissions(an, b)) if (!created)
           for (const [f, e] of Object.entries<string>(c.eventSet?.[event] ?? {}))
-            add(`${op}.@eventField.${event}.${f}`, e, sc, owner({ branch: bi }), fieldT(ir.events?.[event]?.[f]), bw);
+            add(`${op}.@eventField.${event}.${f}`, e, sc, owner({ branch: bi }), eventT(event, f), bw);
       });
     }
 
