@@ -967,6 +967,45 @@ contexts:
   assert.deepEqual(jsonCLI(dir, 'contexts').result.edges, []);
 });
 
+test('contexts: self.owner.name и owner.name требуют одного разрешения read, своё поле — нет', () => {
+  const model = (guard: string) => COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", title: "T" })
+model Team { id: string; @status status: S; title: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "u-1", name: "A" })
+model User { id: string; @status status: S; name: string; @ref(Team, "team") teamId?: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", ownerId: "u-1", watcherIds: #[] })
+model Note { id: string; @status status: S; @ref(User, "owner") ownerId: string; @refs(User, "watchers") watcherIds: string[]; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("${guard}", HasUsers)
+  Edit(): void;
+}`;
+  const contexts = (actions: string) => `
+contexts:
+  Notes: {aggregates: [Note], allow: {Users: [${actions}]}}
+  Users: {aggregates: [User, Team], allow: {}}
+`;
+  const reads = (guard: string, actions = 'ref') => {
+    const dir = project(model(guard), SCEN('  []'));
+    writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8') + contexts(actions));
+    const doc = jsonCLI(dir, 'contexts');
+    if (!doc.ok) assert.equal(specscript(dir, 'ir').ok, false, 'запрет останавливает ir');
+    return doc.diagnostics.filter((d: any) => d.code === 'contexts.denied').map((d: any) => `${d.action} ${d.path.join(' → ')}`);
+  };
+  assert.deepEqual(reads("owner.name != ''"), ['read Note.Edit → owner → User']);
+  assert.deepEqual(reads("self.owner.name != ''"), ['read Note.Edit → owner → User']);
+  assert.deepEqual(reads("self.ownerId != ''"), []);
+  assert.deepEqual(reads("has(self.owner.teamId) && self.owner.team.title != ''"), ['read Note.Edit → owner → User', 'read Note.Edit → owner → team → Team']);
+  assert.deepEqual(reads("self.watchers.exists(w, w.name != '')"), ['read Note.Edit → watchers → User']);
+  // локальное имя макроса self не путается с записью
+  assert.deepEqual(reads("self.watcherIds.exists(self, self != '')"), []);
+  assert.deepEqual(reads("self.owner.name != ''", 'ref, read'), []);
+  assert.deepEqual(reads("owner.name != ''", 'ref, read'), []);
+});
+
 test('contexts: чтение через правило, сортировку и обратную связь отличается от проверки своего ключа', () => {
   const dir = project(COMMON + `
 @aggregate @initial(S.Active) @terminal()

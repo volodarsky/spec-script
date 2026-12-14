@@ -55,16 +55,19 @@ function contextEdges(ir: IR, targets: Targets, position: (node: DiagnosticTarge
     if (!edges.has(key)) edges.set(key, edge);
   };
   type Relations = Record<string, { aggregate: string }>;
+  // self — запись агрегата source (команда, правило чтения, выборка представления): путь
+  // self.owner.name идёт по связям так же, как owner.name.
   function reads(source: string, operation: string, expr: Expressions, relations: Relations,
-    location?: SourcePoint, command?: string, itemRelation?: string) {
+    location?: SourcePoint, command?: string, itemRelation?: string, self = false) {
     if (ir.workCalendar && dependencies(expr).usesCalendar)
       emit({ source, target: ir.workCalendar, action: 'read', path: [operation, '@workCalendar', ir.workCalendar], location, command });
     for (const path of fieldPaths(expr)) {
       const [root, ...parts] = path.split('.');
-      let owner = relations[root]?.aggregate;
+      const own = self && root === 'self' && !Object.hasOwn(relations, 'self');
+      let owner = own ? source : relations[root]?.aggregate;
       if (!owner) continue;
-      const via = [operation, root === 'item' && itemRelation ? itemRelation : root];
-      emit({ source, target: owner, action: 'read', path: [...via, owner], location, command });
+      const via = own ? [operation] : [operation, root === 'item' && itemRelation ? itemRelation : root];
+      if (!own) emit({ source, target: owner, action: 'read', path: [...via, owner], location, command });
       for (const part of parts) {
         const agg = ir.aggregates[owner];
         if (agg.fields[part] || agg.derived?.[part]) break;
@@ -90,11 +93,11 @@ function contextEdges(ir: IR, targets: Targets, position: (node: DiagnosticTarge
       if (target) emit({ source, target, action: 'ref', path: [`${source}.${field}`, target],
         location: position(model.properties?.get(field) ?? model) });
     }
-    reads(source, `${source}.read`, agg.read?.guards, own, position(model));
+    reads(source, `${source}.read`, agg.read?.guards, own, position(model), undefined, undefined, true);
     for (const [name, cmd] of Object.entries(agg.commands)) {
       const command = `${source}.${name}`, points = ir.commandSources?.[command];
       const location = points?.declaration ?? position(targets.commands.get(command) ?? model);
-      reads(source, command, commandExpressions(cmd), { ...(!cmd.factory && own), ...cmd.relations }, location, command);
+      reads(source, command, commandExpressions(cmd), { ...(!cmd.factory && own), ...cmd.relations }, location, command, undefined, !cmd.factory);
       for (const [branch, b] of cmd.branches.entries()) {
         const at = points?.branches[branch] ?? location;
         for (const [i, cr] of b.creates.entries()) {
@@ -109,7 +112,7 @@ function contextEdges(ir: IR, targets: Targets, position: (node: DiagnosticTarge
             // Обратная связь требует выборки записей даже без item в аргументах.
             if (rel.hasMany) emit({ source, command, target: rel.aggregate, action: 'read',
               path: [command, inv.relation, rel.aggregate], location: at });
-            reads(source, command, invocationExpressions(inv), { item: rel }, at, command, inv.relation);
+            reads(source, command, invocationExpressions(inv), { item: rel }, at, command, inv.relation, !cmd.factory);
           }
         }
         for (const { event, about } of branchEmissions(source, b)) {
@@ -122,7 +125,7 @@ function contextEdges(ir: IR, targets: Targets, position: (node: DiagnosticTarge
       const operation = `${source}.${name}`, location = position(targets.views.get(operation) ?? model);
       // В guard видны связи входных параметров, в выборке — связи самой записи.
       reads(source, operation, viewExpressions(view, true), view.relations ?? {}, location);
-      reads(source, operation, viewExpressions({ ...view, guards: [] }), own, location);
+      reads(source, operation, viewExpressions({ ...view, guards: [] }), own, location, undefined, undefined, true);
       for (const { field, rel } of view.order) if (rel)
         emit({ source, target: rel.aggregate, action: 'read', path: [operation, field, rel.aggregate], location });
     }
