@@ -78,6 +78,13 @@ export function traceCommand(ir: IR, sc: CommandScenario, args: Dict[], point?: 
 
 // Сравнение наблюдает фактические результаты до проверки then. Проверка
 // ожиданий и матрица относятся к check, а не к сравнению двух моделей.
+// сценарии, которые не прошли на этой модели (mutate): id сценария или «(модель)» для ошибки вне сценария
+export function scenarioFailures(ir: IR, files: LoadedScenarios[]): string[] {
+  const r = reportFor('check', true);
+  check(r, structuredClone(files), undefined, ir);
+  return [...new Set(r.diagnostics.filter(d => d.severity === 'error').map(d => d.scenario ?? '(модель)'))].sort();
+}
+
 // покрытие проверок без вывода (explain --checks): прогон сценариев, как в check
 export function checksOf(ir: IR, files: LoadedScenarios[]): CheckCoverage[] {
   return check(reportFor('check', true), structuredClone(files), undefined, ir, undefined, undefined, true) ?? [];

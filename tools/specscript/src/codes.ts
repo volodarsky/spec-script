@@ -2,7 +2,7 @@
 // Тест сверяет его с таблицей документации в обе стороны. Новый код — только сюда,
 // с описанием в той же таблице; код не меняет смысл в пределах мажорной версии.
 
-export type Source = 'cli' | 'profile' | 'model' | 'scenario' | 'coverage' | 'lint' | 'format' | 'review' | 'parity' | 'analysis';
+export type Source = 'cli' | 'profile' | 'model' | 'scenario' | 'coverage' | 'lint' | 'format' | 'review' | 'parity' | 'analysis' | 'mutate';
 export type Severity = 'error' | 'warning';
 // fields — поля диагностики сверх общих (code, source, severity, message, location, scenario, command, state, branch, field).
 type Entry = { source: Source; severity: Severity; meaning: string; fields?: readonly string[] };
@@ -73,6 +73,13 @@ export const CODES = {
   'parity.replay': error('parity', 'файл повтора не читается или не подходит к модели и стенду'),
   'parity.snapshot': error('parity', '`out/model.ir.json` не соответствует модели: нужна генерация'),
   'parity.execution': error('parity', 'сбой сравнения'),
+
+  'mutate.survived': warning('mutate', 'мутация не обнаружена ни сценарием, ни тестом и не записана эквивалентной в `mutations.yaml`'),
+  'mutate.exception': warning('mutate', 'исключение в `mutations.yaml` больше не нужно: мутация обнаруживается или её нет'),
+  'mutate.exceptions': error('mutate', '`mutations.yaml` не читается: нужен список `equivalent` из `{ id, why }`'),
+  'mutate.baseline': error('mutate', 'без мутаций не проходят сценарии или `go test`'),
+  'mutate.environment': error('mutate', 'сбой при проверке мутации'),
+  'mutate.strict': error('mutate', '`--strict`: выжили мутации, которых нет в `mutations.yaml`'),
 
   'analysis.forbidden': warning('analysis', 'состояние одновременно в `@from` и `@forbidden`', ANALYSIS),
   'analysis.guards': warning('analysis', 'проверки команды несовместимы', ANALYSIS),

@@ -44,6 +44,7 @@ switch (cmd) {
   case 'check': node('check.ts', args); break;
   case 'parity': node('parity.ts', ['out/model.ir.json', ...args]); break;
   case 'analyze': node('analyze.ts', args); break;
+  case 'mutate': node('mutate.ts', args); break;   // контрольные изменения модели (и Go с --go): полезны ли сценарии
   case 'diff': case 'explain': case 'impact': case 'contexts': node('review.ts', [cmd, ...args]); break;
   case 'lint': node('lint.ts', args); break;
   case 'fmt': node('fmt.ts', args); break;
@@ -71,6 +72,6 @@ switch (cmd) {
     break;
   }
   default:
-    console.log('specscript <ir|check|diff|explain|impact|parity|analyze|contexts|lint|fmt|render|gen|evolve|seed|vendor-runtime|verify|init|version> — каждый день; specscript migrate — разовые переходы — см. tools/specscript/README.md');
+    console.log('specscript <ir|check|diff|explain|impact|parity|analyze|mutate|contexts|lint|fmt|render|gen|evolve|seed|vendor-runtime|verify|init|version> — каждый день; specscript migrate — разовые переходы — см. tools/specscript/README.md');
     process.exit(cmd ? 1 : 0);
 }

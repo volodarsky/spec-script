@@ -44,6 +44,7 @@
 | `impact` | `result.field`, `result.affected` — возможные зависимости с `target`, `kind`, `via`, `path`, `scenarios`. |
 | `analyze` | `result.analyzed`, `result.unconditional`, `result.partial` (с 1.2.0), `result.limited` — список ограничений по командам (`partial` — разобраны ли остальные условия); подробности замечания в `diagnostics[].evidence`. |
 | `contexts` | `result.configured`, `result.aggregates`, `result.edges` (`source`, `target`, `action`, `path`); при настроенной карте — `result.owners` и `from`, `to`, `allowed` у рёбер. |
+| `mutate` | С 1.5.0. `result`: `seed`, `limit`, `go`, `only` (если задан), `summary` (`generated`, `selected`, `killed`, `survived`, `new` — выжившие не из `mutations.yaml`, `equivalent`, `invalid`, `errors`), `mutations` — по мутации: `id`, `operator`, `by` (`check` или `go test`), `description`, `location`, `status` (`killed`, `survived`, `equivalent`, `invalid`, `error`), у обнаруженной — `scenarios` или `tests`, у выжившей из `known` — `known: true`, у эквивалентной — `why`, у `invalid` и `error` — `message`; `replay` — команда повтора. |
 | `parity` | `result`: `seed`, `model`, `scenarios`, `sequences`, `steps`, `backends`, `failures`, `skipped`. `model` — непрозрачный идентификатор для повтора. |
 
 При ошибке до завершения анализа `result` может отсутствовать. При `contexts.denied` сохраняется карта с запрещёнными действиями, при `parity.mismatch` — найденные расхождения. Проверяйте `skipped` и `limited`: успешный запуск не означает, что сравнивались все сценарии или разобраны все условия.
@@ -107,6 +108,12 @@
 | `parity.replay` | parity | ошибка | Файл повтора не читается или не подходит к модели и стенду. |  |
 | `parity.snapshot` | parity | ошибка | `out/model.ir.json` не соответствует модели: нужна генерация. |  |
 | `parity.execution` | parity | ошибка | Сбой сравнения. |  |
+| `mutate.survived` | mutate | предупреждение | Мутация не обнаружена ни сценарием, ни тестом и не записана эквивалентной в `mutations.yaml`. |  |
+| `mutate.exception` | mutate | предупреждение | Исключение в `mutations.yaml` больше не нужно: мутация обнаруживается или её нет. |  |
+| `mutate.exceptions` | mutate | ошибка | `mutations.yaml` не читается: нужен список `equivalent` из `{ id, why }`. |  |
+| `mutate.baseline` | mutate | ошибка | Без мутаций не проходят сценарии или `go test`. |  |
+| `mutate.environment` | mutate | ошибка | Сбой при проверке мутации. |  |
+| `mutate.strict` | mutate | ошибка | `--strict`: выжили мутации, которых нет в `mutations.yaml`. |  |
 | `analysis.forbidden` | analysis | предупреждение | Состояние одновременно в `@from` и `@forbidden`. | `aggregate`, `evidence` |
 | `analysis.guards` | analysis | предупреждение | Проверки команды несовместимы. | `aggregate`, `evidence` |
 | `analysis.no-branch` | analysis | предупреждение | Ни одна ветка не подходит при допустимых входах. | `aggregate`, `evidence` |

@@ -1,0 +1,380 @@
+// Контрольные изменения (мутации): полезны ли сценарии и тесты. Каждая мутация — одно небольшое изменение поведения:
+// модели (на копии IR, проверяет check — прогон сценариев) или Go (на копии каталога go/, проверяет go test).
+// Мутация обнаружена, если хоть один сценарий или тест упал; выжила — если нет: либо сценариев не хватает, либо
+// изменение эквивалентно (тогда — в mutations.yaml с причиной). Проект не меняется.
+// Запуск: node src/mutate.ts [--go] [--limit N] [--seed S] [--only id,…] [--record] [--strict] [--json]
+import { parseArgs } from 'node:util';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { isAbsolute, join, relative, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { parse } from '@marcbachmann/cel-js';
+import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
+import { compileModel } from './compile-model.ts';
+import { reportFor } from './diagnostics.ts';
+import { loadScenarioSet, scenarioFailures, type LoadedScenarios } from './check.ts';
+import { branchesOf, parseIR, type IR } from './lib.ts';
+import { goPath } from './rel.ts';
+import { expressionIndex } from './expr-scope.ts';
+import type { SourcePoint } from './command-ir.ts';
+
+export type Mutation = {
+  id: string;                 // устойчивый: вид:место[:номер] — для повтора (--only) и исключений (mutations.yaml)
+  operator: string;
+  by: 'check' | 'go test';    // кто должен обнаружить
+  description: string;
+  location?: SourcePoint;
+  apply: (ir: IR) => void;    // мутации модели: меняет копию IR
+  file?: string; edit?: (text: string) => string;   // мутации Go: файл в go/ и правка текста
+};
+export type Status = 'killed' | 'survived' | 'equivalent' | 'invalid' | 'error';
+export type MutationResult = Omit<Mutation, 'apply' | 'edit'> & { status: Status; known?: boolean; scenarios?: string[]; tests?: string[]; why?: string; message?: string };
+
+// ---------- мутации модели ----------
+const FLIP: Record<string, string> = { '<=': '<', '<': '<=', '>=': '>', '>': '>=', '==': '!=', '!=': '==' };
+const LOGIC: Record<string, string> = { '&&': '||', '||': '&&' };
+type Node = { op: string; args: any; start: number; end: number };
+
+// узлы выражения по порядку обхода (слева направо)
+function nodes(expr: string): Node[] {
+  const out: Node[] = [];
+  const walk = (n: any) => {
+    if (!n || typeof n !== 'object' || typeof n.op !== 'string') return;
+    out.push(n);
+    if (Array.isArray(n.args)) n.args.forEach((a: any) => Array.isArray(a) ? a.forEach(walk) : walk(a));
+  };
+  walk(parse(expr).ast);
+  return out;
+}
+
+// границы узла по разбору не включают скобки на краях вложенного выражения: «(a || b» — дополнить до баланса
+function span(expr: string, n: Node): [number, number] {
+  let [st, en] = [n.start, n.end];
+  const bal = () => {
+    let d = 0, q = '';
+    for (const ch of expr.slice(st, en)) {
+      if (q) { if (ch === q) q = ''; continue; }
+      if (ch === "'" || ch === '"') q = ch;
+      else if (ch === '(') d++;
+      else if (ch === ')') d--;
+    }
+    return d;
+  };
+  for (let d = bal(); d > 0; d = bal()) { const i = expr.indexOf(')', en); if (i < 0) break; en = i + 1; }
+  for (let d = bal(); d < 0; d = bal()) { const i = expr.lastIndexOf('(', st - 1); if (i < 0) break; st = i; }
+  return [st, en];
+}
+
+// варианты выражения: сравнение и логика — на противоположное, условие ?: — на одну из ветвей
+function exprVariants(expr: string): { op: string; k: number; text: string; what: string }[] {
+  let ns: Node[];
+  try { ns = nodes(expr); } catch { return []; }
+  const res: { op: string; k: number; text: string; what: string }[] = [];
+  const count: Record<string, number> = {};
+  const next = (op: string) => (count[op] = (count[op] ?? -1) + 1);
+  for (const n of ns) {
+    const table = FLIP[n.op] ? FLIP : LOGIC[n.op] ? LOGIC : undefined;
+    if (table && Array.isArray(n.args) && n.args.length === 2) {
+      const [l, r] = n.args, gap = expr.slice(l.end, r.start), i = gap.indexOf(n.op);
+      if (i < 0) continue;
+      const at = l.end + i;
+      res.push({ op: table === FLIP ? 'cmp' : 'logic', k: next(table === FLIP ? 'cmp' : 'logic'),
+        text: expr.slice(0, at) + table[n.op] + expr.slice(at + n.op.length), what: `${n.op} → ${table[n.op]}` });
+    } else if (n.op === '?:') {
+      const k = next('ternary');
+      const [, a, b] = n.args, [st, en] = span(expr, n);
+      for (const [op, arm] of [['then', a], ['else', b]] as const) {
+        const [x, y] = span(expr, arm), t = expr.slice(x, y);
+        res.push({ op, k, text: `${expr.slice(0, st)}(${t})${expr.slice(en)}`, what: `условие ?: → всегда «${t}»` });
+      }
+    }
+  }
+  return res;
+}
+
+export function modelMutations(ir: IR): Mutation[] {
+  const out: Mutation[] = [];
+  const cs = (op: string) => ir.commandSources?.[op];
+  // выражение по месту: get/set на копии IR (по тем же ключам)
+  const site = (id: string, label: string, expr: string, set: (ir: IR, e: string) => void, location?: SourcePoint, guard = false) => {
+    for (const v of exprVariants(expr))
+      out.push({ id: `${v.op}:${id}:${v.k}`, operator: v.op, by: 'check', description: `${label}: ${v.what}`, location, apply: x => set(x, v.text) });
+    if (guard && expr !== 'true')
+      out.push({ id: `true:${id}`, operator: 'true', by: 'check', description: `${label}: условие всегда выполнено`, location, apply: x => set(x, 'true') });
+  };
+  for (const [an, a] of Object.entries<any>(ir.aggregates)) {
+    (a.read?.guards ?? []).forEach((g: string, i: number) => site(`${an}.@readGuard#${i}`, `${an} @readGuard`, g,
+      (x, e) => { (x.aggregates[an] as any).read.guards[i] = e; }, ir.checkSources?.[`${an}.@readGuard#${i}`], true));
+    for (const [vn, v] of Object.entries<any>(a.views ?? {})) {
+      (v.guards ?? []).forEach((g: any, i: number) => site(`${an}.${vn}.@guard#${i}`, `${an}.${vn} @guard → ${g.error}`, g.expr,
+        (x, e) => { (x.aggregates[an] as any).views[vn].guards[i].expr = e; }, ir.checkSources?.[`${an}.${vn}.@guard#${i}`], true));
+      if (v.filter) site(`${an}.${vn}.@filter`, `${an}.${vn} @filter`, v.filter, (x, e) => { (x.aggregates[an] as any).views[vn].filter = e; });
+    }
+    for (const [cn, c] of Object.entries<any>(a.commands)) {
+      const op = `${an}.${cn}`, src = cs(op);
+      (c.guards ?? []).forEach((g: any, i: number) => site(`${op}.@guard#${i}`, `${op} ${g.param ? `${g.param}: ограничение` : '@guard'} → ${g.error}`, g.expr,
+        (x, e) => { (x.aggregates[an] as any).commands[cn].guards[i].expr = e; }, ir.checkSources?.[`${op}.@guard#${i}`] ?? src?.declaration, true));
+      const bs: any[] = branchesOf(c);
+      // эффект, одинаковый во всех ветках (@effect), — одно место; свой у ветки — по ветке
+      const fields = new Set(bs.flatMap(b => Object.keys(b.set ?? {})));
+      for (const f of fields) {
+        const exprs = bs.map(b => b.set?.[f]);
+        if (exprs.every(e => e === exprs[0]))
+          site(`${op}.@effect.${f}`, `${op} эффект ${f}`, exprs[0], (x, e) => { for (const b of (x.aggregates[an] as any).commands[cn].branches) b.set[f] = e; }, src?.effects?.[f] ?? src?.declaration);
+        else bs.forEach((b, bi) => b.set?.[f] !== undefined && site(`${op}#${bi}.set.${f}`, `${op} ветка ${bi + 1}, эффект ${f}`, b.set[f],
+          (x, e) => { (x.aggregates[an] as any).commands[cn].branches[bi].set[f] = e; }, src?.effects?.[f] ?? src?.branches[bi] ?? src?.declaration));
+      }
+      bs.forEach((b, bi) => {
+        if (b.when) site(`${op}#${bi}.when`, `${op} условие ветки ${bi + 1}`, b.when, (x, e) => { (x.aggregates[an] as any).commands[cn].branches[bi].when = e; }, src?.branches[bi]);
+        // порядок веток: первая подходящая выигрывает. Меняем местами условную и ветку «иначе»: две условные с
+        // непересекающимися условиями (active / !active) от порядка не зависят — такая мутация была бы эквивалентной
+        if (bi + 1 < bs.length && !b.when !== !bs[bi + 1].when)
+          out.push({ id: `swap:${op}#${bi}`, operator: 'swap', by: 'check', description: `${op}: ветки ${bi + 1} и ${bi + 2} местами`, location: src?.branches[bi] ?? src?.declaration,
+            apply: x => { const br = (x.aggregates[an] as any).commands[cn].branches; [br[bi], br[bi + 1]] = [br[bi + 1], br[bi]]; } });
+        for (const ev of b.emits ?? [])
+          out.push({ id: `drop-event:${op}#${bi}.${ev}`, operator: 'drop-event', by: 'check', description: `${op} ветка ${bi + 1}: событие ${ev} не публикуется`, location: src?.emits ?? src?.branches[bi] ?? src?.declaration,
+            apply: x => { const br = (x.aggregates[an] as any).commands[cn].branches[bi]; br.emits = br.emits.filter((e: string) => e !== ev); } });
+      });
+      // поле события: своё выражение и подмена одноимённым параметром (сумма события — внесённая, а не принятая)
+      for (const [ev, fs] of Object.entries<Record<string, string>>(c.eventSet ?? {})) for (const [f, expr] of Object.entries(fs)) {
+        const id = `${op}.@eventField.${ev}.${f}`, loc = src?.eventFields?.[`${ev}.${f}`] ?? src?.declaration;
+        const set = (x: IR, e: string) => { (x.aggregates[an] as any).commands[cn].eventSet[ev][f] = e; };
+        site(id, `${op} поле события ${ev}.${f}`, expr, set, loc);
+        if (c.params?.[f] && expr !== `input.${f}`)
+          out.push({ id: `event-input:${id}`, operator: 'event-input', by: 'check', description: `${op} поле события ${ev}.${f} = input.${f} (вместо «${expr}»)`, location: loc, apply: x => set(x, `input.${f}`) });
+      }
+    }
+  }
+  return out;
+}
+
+// ---------- мутации Go (на копии go/) ----------
+const goFiles = (dir: string, pred: (rel: string) => boolean): string[] => {
+  const out: string[] = [];
+  const walk = (d: string) => {
+    for (const e of readdirSync(d, { withFileTypes: true }).sort((x, y) => x.name.localeCompare(y.name))) {
+      const p = join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith('.go') && !e.name.endsWith('_test.go') && pred(relative(dir, p))) out.push(relative(dir, p));
+    }
+  };
+  if (existsSync(dir)) walk(dir);
+  return out;
+};
+const GO_CMP = /(\s)(<=|>=|==|!=|<|>)(\s)/;
+const GO_FLIP: Record<string, string> = { '<=': '<', '<': '<=', '>=': '>', '>': '>=', '==': '!=', '!=': '==' };
+
+export function goMutations(goDir: string): Mutation[] {
+  const out: Mutation[] = [];
+  const lineEdit = (file: string, n: number, f: (line: string) => string) => (text: string) => {
+    const ls = text.split('\n');
+    ls[n] = f(ls[n]);
+    return ls.join('\n');
+  };
+  const at = (file: string, n: number): SourcePoint => ({ file: `go/${file}`, line: n + 1, column: 1 });
+  // id — функция и номер мутации этого вида в ней: перегенерация, сдвигающая строки, его не меняет
+  const ider = (file: string) => {
+    let fn = '', seen: Record<string, number> = {};
+    return {
+      line(l: string) { const f = /^func (?:\((?:\w+ )?\*?(\w+)\) )?(\w+)/.exec(l); if (f) { fn = f[1] ? `${f[1]}.${f[2]}` : f[2]; seen = {}; } },
+      id(op: string) { const k = seen[op] = (seen[op] ?? -1) + 1; return `${op}:${file}:${fn || '-'}#${k}`; },
+    };
+  };
+  // сгенерированные команды: событие не публикуется; сравнение в проверке — противоположное
+  for (const file of goFiles(goDir, r => r.endsWith('zz_commands.go'))) {
+    const ls = readFileSync(join(goDir, file), 'utf8').split('\n'), ids = ider(file);
+    ls.forEach((l, n) => {
+      ids.line(l);
+      if (/^\s*out\.Events = append\(out\.Events, \w*\.?Event\{.*\)\s*$/.test(l))
+        out.push({ id: ids.id('go-drop-event'), operator: 'go-drop-event', by: 'go test', description: `Go: событие не публикуется (${l.trim().slice(0, 80)})`,
+          location: at(file, n), apply: () => {}, file, edit: lineEdit(file, n, x => x.replace(/out\.Events = append\(out\.Events, (.*)\)\s*$/, '_ = $1 // мутация: событие не публикуется')) });
+      const m = /^\s*if !\(.*\) \{$/.test(l) && GO_CMP.exec(l);
+      if (m) out.push({ id: ids.id('go-cmp'), operator: 'go-cmp', by: 'go test', description: `Go: в проверке ${m[2]} → ${GO_FLIP[m[2]]} (${l.trim().slice(0, 80)})`,
+        location: at(file, n), apply: () => {}, file, edit: lineEdit(file, n, x => x.replace(GO_CMP, (_, a, op, b) => a + GO_FLIP[op] + b)) });
+    });
+  }
+  // код агента: сравнение в условии — противоположное
+  for (const file of goFiles(goDir, r => r.startsWith('impl/') && !/\/zz_|^impl\/zz_/.test(r))) {
+    const ls = readFileSync(join(goDir, file), 'utf8').split('\n'), ids = ider(file);
+    ls.forEach((l, n) => {
+      ids.line(l);
+      const m = /^\s*(if|} else if) .*\{$/.test(l) && !/err != nil/.test(l) && GO_CMP.exec(l);
+      if (m) out.push({ id: ids.id('go-cmp'), operator: 'go-cmp', by: 'go test', description: `Go impl/: ${m[2]} → ${GO_FLIP[m[2]]} (${l.trim().slice(0, 80)})`,
+        location: at(file, n), apply: () => {}, file, edit: lineEdit(file, n, x => x.replace(GO_CMP, (_, a, op, b) => a + GO_FLIP[op] + b)) });
+    });
+  }
+  return out;
+}
+
+// ---------- выбор и запуск ----------
+// детерминированная перестановка (seed): небольшой набор для CI
+function pick<T>(xs: T[], limit: number, seed: number): T[] {
+  if (!limit || limit >= xs.length) return xs;
+  let s = seed >>> 0;
+  const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const idx = xs.map((_, i) => i);
+  for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  return idx.slice(0, limit).sort((a, b) => a - b).map(i => xs[i]);
+}
+
+// mutations.yaml: equivalent — выживают, но поведение не меняют (причина обязательна); known — известные пробелы
+// сценариев, принятые на сейчас (--record записывает текущие): --strict падает только на новых выживших.
+export type Exceptions = { equivalent: Map<string, string>; known: Set<string> };
+export const EXCEPTIONS = 'mutations.yaml';
+export function loadExceptions(path = EXCEPTIONS): Exceptions {
+  if (!existsSync(path)) return { equivalent: new Map(), known: new Set() };
+  const doc = parseYaml(readFileSync(path, 'utf8')) ?? {};
+  const eq = doc.equivalent ?? [], known = doc.known ?? [];
+  if (!Array.isArray(eq) || eq.some((e: any) => typeof e?.id !== 'string' || typeof e?.why !== 'string' || !e.why.trim()))
+    throw new Error(`${path}: equivalent — список { id, why } (причина обязательна)`);
+  if (!Array.isArray(known) || known.some((e: any) => typeof e !== 'string'))
+    throw new Error(`${path}: known — список id мутаций`);
+  return { equivalent: new Map(eq.map((e: any) => [e.id, e.why])), known: new Set(known) };
+}
+const survived = (m: Omit<MutationResult, 'status'>, ex: Exceptions): MutationResult =>
+  ex.equivalent.has(m.id) ? { ...m, status: 'equivalent', why: ex.equivalent.get(m.id) } : { ...m, status: 'survived', ...(ex.known.has(m.id) ? { known: true } : {}) };
+
+export function runModel(ir: IR, files: LoadedScenarios[], ms: Mutation[], exceptions: Exceptions): MutationResult[] {
+  return ms.map(({ apply, edit, ...m }) => {
+    const x = structuredClone(ir);
+    try { apply(x); }
+    catch (e) { return { ...m, status: 'error', message: (e as Error).message }; }
+    // мутация, которую модель не примет (тип, сужение has()), — не собралась, как и в Go
+    try { expressionIndex(x); }
+    catch (e) { return { ...m, status: 'invalid', message: String((e as Error)?.message ?? e).split('\n')[0] }; }
+    let failed: string[];
+    try { failed = scenarioFailures(x, files); }
+    catch (e) { return { ...m, status: 'error', message: String((e as Error)?.message ?? e).split('\n')[0] }; }
+    if (failed.length) return { ...m, status: 'killed', scenarios: failed };
+    return survived(m, exceptions);
+  });
+}
+
+// копия go/ во временном каталоге: относительные replace в go.mod — абсолютными
+function goCopy(goDir: string): string {
+  const tmp = mkdtempSync(join(tmpdir(), 'specscript-mutate-'));
+  const dst = join(tmp, 'go');
+  cpSync(goDir, dst, { recursive: true });
+  const mod = join(dst, 'go.mod');
+  writeFileSync(mod, readFileSync(mod, 'utf8').replace(/^(replace\s+\S+\s+=>\s+)(\S+)/gm, (all, head, p) =>
+    p.startsWith('.') ? head + resolve(goDir, p) : isAbsolute(p) ? all : all));
+  return dst;
+}
+// копия: go.mod можно поправить (-mod=mod), в проекте он не меняется; Postgres и HTTP — нет (память, напрямую)
+const goEnv = () => { const env: NodeJS.ProcessEnv = { ...process.env, GOFLAGS: [process.env.GOFLAGS, '-mod=mod'].filter(Boolean).join(' ') }; delete env.SPEC_PG_URL; delete env.SPEC_VIA; return env; };
+const goTest = (dir: string) => spawnSync('go', ['test', '-p', '1', '-count=1', './...'], { cwd: dir, encoding: 'utf8', env: goEnv(), maxBuffer: 64 << 20 });
+
+export function runGo(goDir: string, ms: Mutation[], exceptions: Exceptions): { results: MutationResult[]; baseline?: string } {
+  const dir = goCopy(goDir);
+  try {
+    const base = goTest(dir);
+    if (base.status !== 0) {
+      const text = `${base.stdout}${base.stderr}${base.error ? String(base.error) : ''}`.split('\n').filter(l => l.trim() && !/^(ok|\?)\s/.test(l));
+      return { results: [], baseline: text.slice(0, 8).join('\n') || `код ${base.status}` };
+    }
+    const results = ms.map(({ apply, edit, ...m }): MutationResult => {
+      const path = join(dir, m.file!), orig = readFileSync(path, 'utf8');
+      try {
+        writeFileSync(path, edit!(orig));
+        const r = goTest(dir), outText = `${r.stdout}${r.stderr}`;
+        if (r.status === 0) return survived(m, exceptions);
+        if (/\[build failed\]|\[setup failed\]/.test(outText)) return { ...m, status: 'invalid', message: outText.split('\n').find(l => /\.go:\d+/.test(l))?.trim() };
+        return { ...m, status: 'killed', tests: [...new Set([...outText.matchAll(/--- FAIL: (\S+)/g)].map(x => x[1]))].sort() };
+      } finally { writeFileSync(path, orig); }
+    });
+    return { results };
+  } finally { rmSync(join(dir, '..'), { recursive: true, force: true }); }
+}
+
+// ---------- CLI ----------
+// Без --go — мутации модели (check, быстро: все); с --go — мутации Go (go test, медленно: --limit и --seed).
+// --record записывает выжившие в known (equivalent сохраняется), --strict — ошибка на выживших не из mutations.yaml.
+export function recordKnown(results: MutationResult[], go: boolean, path = EXCEPTIONS) {
+  const doc: any = existsSync(path) ? parseYaml(readFileSync(path, 'utf8')) ?? {} : {};
+  // --record — по полному набору своего режима: известные другого режима (модель / Go) остаются, своего — заново
+  const keep = (doc.known ?? []).filter((id: string) => id.startsWith('go-') !== go);
+  const known = [...new Set([...keep, ...results.filter(r => r.status === 'survived').map(r => r.id)])].sort();
+  const eq = doc.equivalent ?? [];
+  const body = '# Контрольные изменения (specscript mutate): исключения для --strict.\n' +
+    '# equivalent — выжившие, которые поведение не меняют: id и причина (пишет человек).\n' +
+    '# known — известные пробелы сценариев, принятые на сейчас (specscript mutate --record): закрыть сценарием и убрать.\n' +
+    stringifyYaml({ equivalent: eq, known });
+  writeFileSync(path, body);
+  return known.length;
+}
+
+if (import.meta.main) {
+  const argv = process.argv.slice(2);
+  const report = reportFor('mutate', argv.includes('--json'), argv.includes('--strict'));
+  let opt: any, result: any;
+  try {
+    ({ values: opt } = parseArgs({ args: argv, options: {
+      json: { type: 'boolean' }, strict: { type: 'boolean' }, go: { type: 'boolean' }, record: { type: 'boolean' },
+      limit: { type: 'string' }, seed: { type: 'string' }, only: { type: 'string' },
+    } }));
+  } catch (e) { report.error((e as Error).message, 'cli', 'cli.option'); }
+  if (opt) {
+    const int = (v: string | undefined, d: number) => (v === undefined ? d : /^\d+$/.test(v) ? Number(v) : NaN);
+    const limit = int(opt.limit, 0), seed = int(opt.seed, 1);
+    const only = opt.only ? new Set<string>(String(opt.only).split(',').map((s: string) => s.trim()).filter(Boolean)) : undefined;
+    if (Number.isNaN(limit) || Number.isNaN(seed)) report.error('--limit и --seed — неотрицательные целые', 'cli', 'cli.option');
+    else if (only && opt.limit !== undefined) report.error('--only выбирает мутации сам: без --limit', 'cli', 'cli.option');
+    else if (opt.record && (only || limit)) report.error('--record — по полному набору: без --only и --limit', 'cli', 'cli.option');
+    else result = await main(opt, limit, seed, only);
+  }
+  report.finish(result ? { result } : {});
+
+  async function main(opt: any, limit: number, seed: number, only?: Set<string>) {
+    const model = await compileModel(report);
+    if (!model) return;
+    const ir = parseIR(JSON.stringify(model.ir), 'текущая модель');
+    const files = loadScenarioSet(report);
+    if (report.summary.errors) return;
+    let exceptions: Exceptions;
+    try { exceptions = loadExceptions(); }
+    catch (e) { report.add({ code: 'mutate.exceptions', source: 'mutate', severity: 'error', message: (e as Error).message, location: { file: EXCEPTIONS } }, `✖ ${(e as Error).message}`); return; }
+    const base = scenarioFailures(ir, files);
+    if (base.length) { report.add({ code: 'mutate.baseline', source: 'mutate', severity: 'error', message: `без мутаций не проходят сценарии: ${base.join(', ')} — сначала check` }, `✖ без мутаций не проходят сценарии: ${base.join(', ')}`); return; }
+    const goDir = resolve(goPath());
+    const all = opt.go ? goMutations(goDir) : modelMutations(ir);
+    for (const id of only ?? []) if (!all.some(m => m.id === id))
+      report.error(`--only: нет мутации ${id}${id.startsWith('go-') !== !!opt.go ? (opt.go ? ' (мутации модели — без --go)' : ' (мутации Go — с --go)') : ''}`, 'cli', 'cli.option');
+    if (report.summary.errors) return;
+    const chosen = only ? all.filter(m => only.has(m.id)) : pick(all, limit, seed);
+    let results: MutationResult[];
+    if (opt.go) {
+      const g = runGo(goDir, chosen, exceptions);
+      if (g.baseline !== undefined) { report.add({ code: 'mutate.baseline', source: 'mutate', severity: 'error', message: `без мутаций не проходит go test: ${g.baseline}` }, `✖ без мутаций не проходит go test:\n${g.baseline}`); return; }
+      results = g.results;
+    } else results = runModel(ir, files, chosen, exceptions);
+    const count = (s: Status) => results.filter(r => r.status === s).length;
+    const fresh = results.filter(r => r.status === 'survived' && !r.known);
+    const summary = { generated: all.length, selected: chosen.length, killed: count('killed'), survived: count('survived'), new: fresh.length,
+      equivalent: count('equivalent'), invalid: count('invalid'), errors: count('error') };
+    const where = (p?: SourcePoint) => p ? `  ${p.file}:${p.line}` : '';
+    const replay = (id: string) => `npx specscript mutate --only ${id}${opt.go ? ' --go' : ''}`;
+    report.log(`Мутации ${opt.go ? 'Go (go test)' : 'модели (check)'}: ${summary.generated}, выбрано ${summary.selected}${limit && !only ? ` (--limit ${limit}, seed ${seed})` : ''}: ` +
+      `обнаружено ${summary.killed}, выжило ${summary.survived} (новых ${summary.new}), эквивалентных ${summary.equivalent}, не собралось ${summary.invalid}${summary.errors ? `, сбоев ${summary.errors}` : ''}`);
+    for (const r of results) {
+      if (r.status === 'survived')
+        report.add({ code: 'mutate.survived', source: 'mutate', severity: 'warning', message: `мутация не обнаружена (${r.by})${r.known ? ', известная' : ''}: ${r.id} — ${r.description}`, location: r.location },
+          r.known ? undefined : `  ! выжила ${r.id} — ${r.description}${where(r.location)}\n      повтор: ${replay(r.id)}`);
+      else if (r.status === 'error')
+        report.add({ code: 'mutate.environment', source: 'mutate', severity: 'error', message: `сбой при проверке мутации ${r.id}: ${r.message}`, location: r.location }, `  ✖ сбой ${r.id}: ${r.message}`);
+    }
+    if (summary.survived > summary.new) report.log(`  известных выживших (mutations.yaml, known): ${summary.survived - summary.new} — список: --json`);
+    // исключение, которое больше не нужно: мутация обнаруживается или её больше нет (проверяется в своём режиме)
+    const mine = (id: string) => id.startsWith('go-') === !!opt.go;
+    for (const id of [...exceptions.equivalent.keys(), ...exceptions.known].filter(mine)) {
+      const r = results.find(x => x.id === id), gone = !all.some(m => m.id === id);
+      if (r?.status === 'killed' || gone)
+        report.add({ code: 'mutate.exception', source: 'mutate', severity: 'warning', message: `${EXCEPTIONS}: ${id} — ${gone ? 'такой мутации нет' : 'теперь обнаруживается'}: исключение не нужно`, location: { file: EXCEPTIONS } },
+          `  ! ${EXCEPTIONS}: ${id} — ${gone ? 'такой мутации нет' : 'теперь обнаруживается'}`);
+    }
+    if (opt.record) report.log(`  ${EXCEPTIONS}: known — ${recordKnown(results, !!opt.go)}`);
+    else if (report.strict && fresh.length)
+      report.add({ code: 'mutate.strict', source: 'mutate', severity: 'error', message: `выжили мутации, которых нет в ${EXCEPTIONS}: ${fresh.length}` }, `  ✖ --strict: выжили мутации, которых нет в ${EXCEPTIONS}: ${fresh.length}`);
+    return { seed, limit, ...(only ? { only: [...only] } : {}), go: !!opt.go, summary, mutations: results,
+      replay: `npx specscript mutate${opt.go ? ' --go' : ''}${only ? ` --only ${[...only].join(',')}` : `${limit ? ` --limit ${limit}` : ''} --seed ${seed}`}` };
+  }
+}

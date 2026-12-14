@@ -3056,3 +3056,77 @@ ${body}`;
   assert.equal(jsonCLI(dir, 'explain', 'Note.Touch').result.checks, undefined);
   assert.match(specscript(dir, 'explain', 'Note.Touch', '--checks').out, /2\. .+ → Closed\n {5}проход 1; отказ: closed/);
 });
+
+test('mutate: мутации модели — обнаружена сценарием, выжила, эквивалентна, известна; --strict — только новые; --record, --only (G3)', () => {
+  const model = COMMON + `
+@error model TooSmall {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", total: 1000, paid: 0 })
+model Bill { id: string; @status status: S; total: int64; paid: int64; }
+@event model Paid { billId: string; amount: int64; }
+@commands(Bill)
+interface Bills {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @guard("input.amount >= 1", TooSmall)
+  @let("accepted", "self.paid + input.amount > self.total ? self.total - self.paid : input.amount", "принято")
+  @effect("paid", "self.paid + accepted")
+  @emits(Paid) @eventField(Paid, "amount", "accepted")
+  Pay(amount: int64): void;
+}`;
+  const pay = (id: string, amount: number, then: string) => ` - id: ${id}
+   section: s
+   title: ${id}
+   given: {Bill: {id: b-1, status: Active, total: 1000, paid: 900}}
+   when: {Pay: {amount: ${amount}}, by: Clerk}
+   then: ${then}
+`;
+  const dir = project(model, SCEN(
+    pay('part', 50, '{Bill: {paid: 950}, events: [{Paid: {amount: 50}}]}') +
+    pay('over', 500, '{Bill: {paid: 1000}, events: [{Paid: {amount: 100}}]}') +
+    pay('zero', 0, '{error: TooSmall}')));
+  const doc = jsonCLI(dir, 'mutate');
+  assert.equal(doc.ok, true, JSON.stringify(doc.diagnostics.filter((d: any) => d.severity === 'error')));
+  const by = Object.fromEntries(doc.result.mutations.map((m: any) => [m.id, m]));
+  // граница не проверена: amount = 1 нет в сценариях — «>= 1» → «> 1» выживает
+  assert.equal(by['cmp:Bill.Pay.@guard#0:0'].status, 'survived');
+  assert.equal(by['cmp:Bill.Pay.@guard#0:0'].location.file, 'tsp/main.tsp');
+  assert.deepEqual(by['true:Bill.Pay.@guard#0'].scenarios, ['zero']);
+  // сумма события — внесённая вместо принятой: обнаруживается по данным события (paid не меняется)
+  assert.deepEqual(by['event-input:Bill.Pay.@eventField.Paid.amount'].scenarios, ['over']);
+  assert.deepEqual(by['drop-event:Bill.Pay#0.Paid'].scenarios, ['over', 'part']);
+  assert.equal(by['else:Bill.Pay.@effect.paid:0'].status, 'killed');
+  assert.ok(doc.diagnostics.some((d: any) => d.code === 'mutate.survived' && /cmp:Bill\.Pay\.@guard#0:0/.test(d.message)));
+  assert.equal(doc.result.summary.new, doc.result.summary.survived);
+  // --strict: новые выжившие — ошибка; --record — известные; эквивалентная — с причиной
+  assert.equal(jsonCLI(dir, 'mutate', '--strict').ok, false);
+  assert.ok(specscript(dir, 'mutate', '--record').ok);
+  const yaml = readFileSync(join(dir, 'mutations.yaml'), 'utf8');
+  assert.match(yaml, /known:\n(\s+- .+\n)*\s+- cmp:Bill\.Pay\.@guard#0:0/);
+  const strict = jsonCLI(dir, 'mutate', '--strict');
+  assert.equal(strict.ok, true, JSON.stringify(strict.diagnostics.filter((d: any) => d.severity === 'error')));
+  assert.equal(strict.result.summary.new, 0);
+  writeFileSync(join(dir, 'mutations.yaml'), yaml.replace(/equivalent: \[\]/, 'equivalent:\n  - id: true:Bill.Pay.@guard#0\n    why: проверка\n  - id: cmp:Bill.Pay.@guard#0:0\n    why: граница не важна'));
+  const eq = jsonCLI(dir, 'mutate', '--only', 'cmp:Bill.Pay.@guard#0:0,true:Bill.Pay.@guard#0');
+  assert.deepEqual(eq.result.mutations.map((m: any) => [m.id, m.status]), [['cmp:Bill.Pay.@guard#0:0', 'equivalent'], ['true:Bill.Pay.@guard#0', 'killed']]);
+  assert.ok(eq.diagnostics.some((d: any) => d.code === 'mutate.exception' && /true:Bill\.Pay\.@guard#0 — теперь обнаруживается/.test(d.message)));
+  assert.match(eq.result.replay, /^npx specscript mutate --only /);
+  // без причины — ошибка файла; неизвестный id в --only — ошибка опции
+  writeFileSync(join(dir, 'mutations.yaml'), 'equivalent:\n  - id: x\n');
+  assert.equal(jsonCLI(dir, 'mutate').diagnostics[0].code, 'mutate.exceptions');
+  rmSync(join(dir, 'mutations.yaml'));
+  assert.equal(jsonCLI(dir, 'mutate', '--only', 'nope').diagnostics[0].code, 'cli.option');
+  // проект не меняется
+  assert.equal(existsSync(join(dir, 'mutations.yaml')), false);
+  // Go: убранное событие и обратное сравнение ловит go test (на копии go/)
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  const before = readFileSync(join(dir, 'go/domain/bill/zz_commands.go'), 'utf8');
+  const go = jsonCLI(dir, 'mutate', '--go');
+  assert.equal(go.ok, true, JSON.stringify(go.diagnostics.filter((d: any) => d.severity === 'error')));
+  const gm = go.result.mutations;
+  assert.ok(gm.length >= 2 && gm.every((m: any) => m.by === 'go test'), JSON.stringify(gm));
+  const drop = gm.find((m: any) => m.operator === 'go-drop-event');
+  assert.equal(drop.status, 'killed', JSON.stringify(drop));
+  assert.ok(drop.tests.some((t: string) => /^TestScenario_/.test(t)));
+  assert.equal(readFileSync(join(dir, 'go/domain/bill/zz_commands.go'), 'utf8'), before);
+});

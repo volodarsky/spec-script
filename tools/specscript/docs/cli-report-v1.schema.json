@@ -183,6 +183,27 @@
       } } }
     },
     {
+      "if": { "properties": { "command": { "const": "mutate" } } },
+      "then": { "properties": { "result": {
+        "type": "object", "required": ["seed", "limit", "go", "summary", "mutations", "replay"],
+        "properties": {
+          "seed": { "type": "integer" }, "limit": { "type": "integer" }, "go": { "type": "boolean" },
+          "only": { "type": "array", "items": { "type": "string" } }, "replay": { "type": "string" },
+          "summary": { "type": "object", "required": ["generated", "selected", "killed", "survived", "new", "equivalent", "invalid", "errors"] },
+          "mutations": { "type": "array", "items": {
+            "type": "object", "required": ["id", "operator", "by", "description", "status"],
+            "properties": {
+              "id": { "type": "string" }, "operator": { "type": "string" }, "by": { "enum": ["check", "go test"] },
+              "description": { "type": "string" }, "location": { "type": "object" },
+              "status": { "enum": ["killed", "survived", "equivalent", "invalid", "error"] }, "known": { "type": "boolean" },
+              "scenarios": { "type": "array", "items": { "type": "string" } }, "tests": { "type": "array", "items": { "type": "string" } },
+              "why": { "type": "string" }, "message": { "type": "string" }
+            }
+          } }
+        }
+      } } }
+    },
+    {
       "if": { "properties": { "command": { "const": "parity" } } },
       "then": { "properties": { "result": {
         "type": "object", "required": ["seed", "model", "scenarios", "sequences", "steps", "backends", "failures", "skipped"],
