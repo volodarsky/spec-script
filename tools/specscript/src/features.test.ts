@@ -1297,6 +1297,53 @@ contexts:
   assert.deepEqual(reads("owner.name != ''", 'ref, read'), []);
 });
 
+test('contexts и impact: чтение связи сохраняется после «+», map, filter и ?: (R01)', () => {
+  const model = (guard: string) => COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", title: "T" })
+model Team { id: string; @status status: S; title: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "u-1", name: "A", teamId: "t-1" })
+model User { id: string; @status status: S; name: string; @ref(Team, "team") teamId: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", watcherIds: #[], approverIds: #[] })
+model Note { id: string; @status status: S; @refs(User, "watchers") watcherIds: string[]; @refs(User, "approvers") approverIds: string[]; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("${guard}", HasUsers)
+  Edit(): void;
+}`;
+  const run = (guard: string) => {
+    const dir = project(model(guard), SCEN('  []'));
+    writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8') + `
+contexts:
+  Notes: {aggregates: [Note], allow: {Users: [ref, read]}}
+  Users: {aggregates: [User], allow: {Teams: [ref]}}
+  Teams: {aggregates: [Team]}
+`);
+    const doc = jsonCLI(dir, 'contexts');
+    return { dir, denied: doc.diagnostics.filter((d: any) => d.code === 'contexts.denied').map((d: any) => `${d.action} ${d.path.join(' → ')}`) };
+  };
+  const team = (via: string) => [`read Note.Edit → ${via} → team → Team`];
+  assert.deepEqual(run("watchers.exists(w, w.team.title != '')").denied, team('watchers'));
+  assert.deepEqual(run("(watchers + approvers).exists(w, w.team.title != '')").denied, [...team('watchers'), ...team('approvers')]);
+  assert.deepEqual(run("watchers.map(w, w).exists(w, w.team.title != '')").denied, team('watchers'));
+  assert.deepEqual(run("watchers.filter(w, w.name != '').exists(w, w.team.title != '')").denied, team('watchers'));
+  assert.deepEqual(run("(size(watchers) > 0 ? watchers : approvers).exists(w, w.team.title != '')").denied, [...team('watchers'), ...team('approvers')]);
+  assert.deepEqual(run("[watchers[0]].exists(w, w.team.title != '')").denied, team('watchers'));
+  // map читает имя, но результат — строки, не записи User: Team не читается
+  assert.deepEqual(run("watchers.map(w, w.name).exists(n, n != '')").denied, []);
+  // только ключ — без чтения Team
+  assert.deepEqual(run("watchers.exists(w, w.teamId != '')").denied, []);
+  // вложенный макрос с тем же именем не теряет внешнюю привязку
+  assert.deepEqual(run("watchers.exists(w, approvers.exists(w, w.name != '') && w.team.title != '')").denied, team('watchers'));
+  // impact: поле Team.title влияет на команду, прочитанную через «+»
+  const { dir } = run("(watchers + approvers).exists(w, w.team.title != '')");
+  writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8').replace(/\ncontexts:[\s\S]*$/, '\n'));
+  const impact = jsonCLI(dir, 'impact', 'Team.title');
+  assert.match(JSON.stringify(impact.result), /Note\.Edit/);
+});
+
 test('contexts: @guard представления читает связи параметров, @filter — связи записи', () => {
   const run = (decorators: string) => {
     const dir = project(COMMON + `

@@ -10,58 +10,80 @@ export type Expressions = Expression | readonly Expression[];
 const macros = new Set(['all', 'exists', 'exists_one', 'map', 'filter']);
 const calendar = ['addWorkDays', 'workDaysBetween', 'addWorkHours', 'workHoursBetween'];
 
+// followItems: результат узла — набор возможных источников значения (путей), а не один путь.
+// Селекция и индекс продолжают каждый путь; filter сохраняет источники элементов; map берёт их
+// из тела; «+» списков, «?:» и литерал списка объединяют альтернативы. «Что прочитано» (paths)
+// и «откуда результат» (возвращаемый набор) различаются: watchers.map(w, w.name) читает
+// watchers.name, а результат — строки имени, а не записи User.
 function inspect(expr: string, followItems = false) {
   const refs: Ref[] = [];
-  const bindings = new Map<string, string | undefined>();
+  const bindings = new Map<string, readonly string[]>();
   const fields = new Set<string>(), paths = new Set<string>(), calls = new Set<string>();
-  const walk = (n: ASTNode, locals: ReadonlySet<string>): string | undefined => {
+  const none: readonly string[] = [];
+  const union = (xs: (readonly string[])[]) => [...new Set(xs.flat())];
+  const walk = (n: ASTNode, locals: ReadonlySet<string>): readonly string[] => {
     switch (n.op) {
-      case 'value': return;
+      case 'value': return none;
       case 'id':
-        if (locals.has(n.args)) return bindings.get(n.args);
+        if (locals.has(n.args)) return bindings.get(n.args) ?? none;
         refs.push({ name: n.args, start: n.start, end: n.end, locals });
-        return n.args;
+        return [n.args];
       case '.': case '.?': {
         const [base, field] = n.args;
         fields.add(field);
-        const prefix = walk(base, locals);
-        if (!prefix) return;
-        const path = `${prefix}.${field}`;
-        paths.add(path);
-        return path;
+        return walk(base, locals).map(prefix => {
+          const path = `${prefix}.${field}`;
+          paths.add(path);
+          return path;
+        });
       }
       case '[]': {
         const [base, key] = n.args;
-        const prefix = walk(base, locals);
+        const prefixes = walk(base, locals);
         walk(key, locals);
-        if (!followItems || !prefix) return;
-        if (key.op !== 'value' || typeof key.args !== 'string') return prefix;
-        const path = `${prefix}.${key.args}`;
-        paths.add(path);
-        return path;
+        if (!followItems) return none;
+        if (key.op !== 'value' || typeof key.args !== 'string') return prefixes;
+        return prefixes.map(prefix => {
+          const path = `${prefix}.${key.args}`;
+          paths.add(path);
+          return path;
+        });
       }
       case 'call':
         calls.add(n.args[0]);
         n.args[1].forEach(x => walk(x, locals));
-        return;
+        return none;
       case 'rcall': {
         const [name, receiver, args] = n.args;
-        const path = walk(receiver, locals);
+        const sources = walk(receiver, locals);
         if (macros.has(name) && args[0]?.op === 'id') {
           const item = args[0].args, previous = bindings.get(item);
           const inner = new Set(locals).add(item);
-          if (followItems) bindings.set(item, path);
-          args.slice(1).forEach(x => walk(x, inner));
-          if (followItems) bindings.set(item, previous);
-          if (followItems && name === 'filter') return path;
+          if (followItems) bindings.set(item, sources);
+          const results = args.slice(1).map(x => walk(x, inner));
+          // внешняя привязка с тем же именем — обратно, даже если её не было
+          if (followItems) { if (previous) bindings.set(item, previous); else bindings.delete(item); }
+          if (!followItems) return none;
+          if (name === 'filter') return sources;
+          if (name === 'map') return results.at(-1) ?? none;
         } else {
           args.forEach(x => walk(x, locals));
         }
-        return;
+        return none;
       }
-      case '!_': case '-_': walk(n.args, locals); return;
-      case 'map': n.args.forEach(([key, value]) => { walk(key, locals); walk(value, locals); }); return;
-      default: n.args.forEach(x => walk(x, locals));
+      case '!_': case '-_': walk(n.args, locals); return none;
+      case 'map': n.args.forEach(([key, value]) => { walk(key, locals); walk(value, locals); }); return none;
+      case '?:': {
+        const [cond, then, otherwise] = n.args;
+        walk(cond, locals);
+        const alts = [walk(then, locals), walk(otherwise, locals)];
+        return followItems ? union(alts) : none;
+      }
+      case '+': case 'list': {
+        const parts = (n.args as ASTNode[]).map(x => walk(x, locals));
+        return followItems ? union(parts) : none;
+      }
+      default: n.args.forEach(x => walk(x, locals)); return none;
     }
   };
   walk(parse(expr).ast, new Set());
