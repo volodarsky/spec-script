@@ -87,8 +87,11 @@ func TestSpecScriptParity(t *testing.T) {
       out, err := call(step.Args)
       result := map[string]any{}
       if err != nil {
+        // нарушение постусловия — по типу и данным, а не по тексту: «Агрегат.Команда:id», в том числе у вложенной команды
+        var ee *specrt.EnsuresError
         var e *specrt.DomainError
-        if errors.As(err, &e) { result["error"] = e.Code } else { result["error"] = err.Error() }
+        if errors.As(err, &ee) { result["ensures"] = ee.Aggregate + "." + ee.Command + ":" + ee.ID
+        } else if errors.As(err, &e) { result["error"] = e.Code } else { result["error"] = err.Error() }
       }
       states := map[string]map[string]any{}
       for _, ref := range refs {

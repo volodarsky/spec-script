@@ -36,7 +36,8 @@ function run(cmd: string, args: string[], quiet = false): void {
 }
 const node = (f: string, args: string[] = [], quiet = false) => run(process.execPath, [src(f), ...args], quiet);
 const step = (f: string, quiet = false) => node(f, f === 'vendor-runtime.ts' ? ['--refresh'] : [], quiet);   // копия рантайма — только обновить, если есть
-const gen = (quiet = false) => GEN.forEach(f => step(f, quiet));
+// полная генерация: отметка (go/zz_generation.json) снимается до шагов и пишется после всех — parity сверяет её
+const gen = (quiet = false) => { node('generation.ts', ['--clear']); GEN.forEach(f => step(f, quiet)); node('generation.ts', ['--write']); };
 
 const [cmd, ...args] = process.argv.slice(2);
 switch (cmd) {

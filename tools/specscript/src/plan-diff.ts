@@ -47,6 +47,7 @@ type Change = {
 
 // Сравнение по структуре CEL без позиций. В отчёте остаётся читаемая
 // запись выражения. Числа разных типов и порядок операций существенны.
+export const comparablePlan = (ir: IR) => comparable(ir);
 function comparable(ir: IR) {
   const { commandSources, checkSources, ...model } = structuredClone(ir);
   const canonical = (expr: string) => JSON.stringify(parse(expr).ast, (k, v) =>
@@ -123,7 +124,7 @@ export function changedCommands(before: IR, after: IR, changes: Change[]) {
 }
 
 export function resultText(before: unknown, after: unknown) {
-  const outcome = (x: unknown) => object(x) && x.error ? `отказ ${x.error}` : 'успех';
+  const outcome = (x: unknown) => object(x) && x.error ? `отказ ${x.error}` : object(x) && x.ensures ? `нарушено постусловие ${x.ensures}` : 'успех';
   if (outcome(before) !== outcome(after)) return `${outcome(before)} → ${outcome(after)}`;
   const fields: string[] = [];
   function walk(a: unknown, b: unknown, path: string[]) {

@@ -12,6 +12,7 @@ import { InputError, reportFor } from './diagnostics.ts';
 import { CODES } from './codes.ts';
 import { agentParams, DEFAULT_AT, loadIR, ownerOf, parseIR, resolveScenarioIds, type Dict, type IR } from './lib.ts';
 import { loadProfile } from './rel.ts';
+import { markProblem } from './generation.ts';
 import { planDiff } from './plan-diff.ts';
 import { relatedCommands } from './impact.ts';
 import { difference, shrink, variations, type Difference } from './parity-cases.ts';
@@ -55,14 +56,17 @@ function comparable(ir: IR, step: Dict, go: boolean) {
       .filter(([k, v]) => !(v == null && (schema[k]?.optional || v === undefined)))) : e.data;
     return { ...e, data };
   });
-  return { error: step.error ?? null, states, created, events, notified: step.notified,
+  return { error: step.error ?? null, ensures: step.ensures ?? null, states, created, events, notified: step.notified,
     withdrawn: [...new Set(step.withdrawn)].sort() };
 }
 
+// Сначала — разные результаты исполнителей (в том числе нарушение постусловия только у одного и неполный откат);
+// затем — нарушенный контракт модели: инвариант после успеха или постусловие, даже если Go нарушил его так же.
 function mismatch(ir: IR, trace: Trace, actual: Dict[]) {
   for (const [i, step] of trace.steps.entries()) {
     const d = step.violation ? { path: 'invariant', expected: 'выполнен', actual: step.violation }
-      : difference(comparable(ir, step, false), comparable(ir, actual[i], true));
+      : difference(comparable(ir, step, false), comparable(ir, actual[i], true))
+        ?? (step.ensures ? { path: 'ensures', expected: 'выполнено', actual: step.ensures } : undefined);
     if (d) return { step: i + 1, ...d };
   }
 }
@@ -101,6 +105,10 @@ async function parity(dir: string) {
   catch (e) { return invalid('parity.snapshot', `${(e as Error).message}; выполните specscript gen`); }
   if (planDiff(ir, parseIR(JSON.stringify(model.ir), 'текущая модель')).some(x => x.category !== 'description'))
     invalid('parity.snapshot', 'снимок IR устарел, выполните specscript gen');
+  // Go должен быть построен полной генерацией из этой же модели (go/zz_generation.json): ir и check обновляют
+  // только IR, и без этой сверки parity сравнил бы модель с кодом прошлой модели
+  const stale = markProblem(parseIR(JSON.stringify(model.ir), 'текущая модель'));
+  if (stale) invalid('parity.snapshot', `${stale}; выполните specscript gen`);
   const { commandSources, checkSources, ...plan } = ir;
   const hash = createHash('sha256').update(JSON.stringify(plan)).digest('hex');
   if (replay && replay.model !== hash) invalid('parity.replay', 'для повтора нужен снимок исходной модели');
@@ -183,7 +191,10 @@ async function parity(dir: string) {
       }, null, 2) + '\n', { flag: 'wx' });
       failures.push(failure);
       const show = (x: unknown) => JSON.stringify(x) ?? 'отсутствует';
-      const message = `${sc.id} (${backend}, шаг ${detail.step}) ${detail.path}: ${show(detail.expected)} → ${show(detail.actual)}`;
+      // контракт: оба исполнителя дали одно нарушение (expected — «выполнено»); иначе — разные результаты по полю ensures
+      const message = detail.path === 'ensures' && detail.expected === 'выполнено'
+        ? `${sc.id} (${backend}, шаг ${detail.step}): нарушено постусловие ${detail.actual} — симулятор и Go согласны, контракт модели нарушен`
+        : `${sc.id} (${backend}, шаг ${detail.step}) ${detail.path}: ${show(detail.expected)} → ${show(detail.actual)}`;
       report.add({ code: 'parity.mismatch', source: 'parity', severity: 'error', scenario: sc.id,
         command: sc.when.command, field: detail.path, message }, `✖ ${message}`);
     }

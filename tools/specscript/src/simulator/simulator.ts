@@ -17,13 +17,30 @@ export type World = Record<string, Record<string, Dict>>;
 export type Created = { type: string; state: Dict };
 export type Ev = { name: string; data: Dict };
 export type Note = { to: string; text: string; link: string; key: string; event: string; class: string };
-export type Step = { error?: string; states: World; created: Created[]; events: Ev[]; notified: Note[]; withdrawn: string[]; violation?: string };
+// ensures — попытка нарушила формальное постусловие («Агрегат.Команда:id»): откат, состояние — до шага
+export type Step = { error?: string; ensures?: string; states: World; created: Created[]; events: Ev[]; notified: Note[]; withdrawn: string[]; violation?: string };
 export type Trace = { args: Dict[]; initial?: Dict; steps: Step[] };
 export type Outcome =
   | { error: string; refusedCell?: string }   // только отказ по статусу, в том числе у вложенной команды
   | { undecided: string }
   // broken — нарушенные постусловия (@ensures): «Агрегат.Команда:id», в том числе у вызванных команд
   | { world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[]; broken?: string[] };
+// Итог попытки команды — один разбор для check, трассы parity и наблюдения diff (02b). Постусловие команды с кодом
+// агента (impl/) симулятор проверить не может: оно в skipped, проверка — в Go-тестах. Нарушение формального
+// постусловия (своего или у вызванной команды) — ошибка реализации модели: вся попытка откатывается, мир — прежний.
+export type Settled =
+  | { kind: 'undecided'; reason: string }
+  | { kind: 'refused'; error: string; refusedCell?: string }
+  | { kind: 'ensures'; ensures: string; skipped: string[] }
+  | { kind: 'done'; world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[]; skipped: string[] };
+export function settle(ir: IR, out: Outcome): Settled {
+  if ('undecided' in out) return { kind: 'undecided', reason: `модель не определяет ${out.undecided}` };
+  if ('error' in out) return { kind: 'refused', error: out.error, ...(out.refusedCell ? { refusedCell: out.refusedCell } : {}) };
+  const opaque = (b: string) => { const [t, c] = b.split(':')[0].split('.'); return agentParams(ir.aggregates[t].commands[c]).length > 0; };
+  const skipped = (out.broken ?? []).filter(opaque), formal = (out.broken ?? []).filter(b => !opaque(b));
+  if (formal.length) return { kind: 'ensures', ensures: formal[0], skipped };
+  return { kind: 'done', world: out.world, created: out.created, events: out.events, branches: out.branches, cells: out.cells, skipped };
+}
 export type CheckHit = { id: string; ok: boolean };   // проверка достигнута: ok — пройдена, иначе — отказ ею
 export type Page = { limit?: number; after?: string; all?: boolean; sort?: string };   // all — без страниц (счётчик); sort — @sortable
 export type QueryResult = { error: string } | { ids: string[]; items?: Dict[]; more?: boolean; rows?: Dict[] };

@@ -71,7 +71,7 @@ export const CODES = {
 
   'parity.mismatch': error('parity', 'симулятор и Go разошлись'),
   'parity.replay': error('parity', 'файл повтора не читается или не подходит к модели и стенду'),
-  'parity.snapshot': error('parity', '`out/model.ir.json` не соответствует модели: нужна генерация'),
+  'parity.snapshot': error('parity', '`out/model.ir.json` или сгенерированный Go (zz_generation.json) не соответствует модели: нужна генерация'),
   'parity.execution': error('parity', 'сбой сравнения'),
 
   'mutate.survived': warning('mutate', 'мутация не обнаружена ни сценарием, ни тестом и не записана эквивалентной в `mutations.yaml`'),

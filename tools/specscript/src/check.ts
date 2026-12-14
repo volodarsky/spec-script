@@ -10,7 +10,7 @@ import {
 } from './lib.ts';
 import { expressionIndex } from './expr-scope.ts';
 import { unknownExpectationKeys } from './expectations.ts';
-import { createSimulator, type CheckHit, type Outcome, type Step, type Trace, type World } from './simulator/simulator.ts';
+import { createSimulator, settle, type CheckHit, type Outcome, type Step, type Trace, type World } from './simulator/simulator.ts';
 import { coverage } from './coverage/coverage.ts';
 import { remarks } from './coverage/remarks.ts';
 import { checkCoverage, checksText, type CheckCoverage, type CheckHits } from './coverage/checks.ts';
@@ -394,13 +394,14 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         }));
         if (targetId) trace.initial = withDerived(agg, world[type][targetId]);
         for (const args of trace.args) {
-          const out = execute(current, args);
-          if ('undecided' in out) throw new Error(`модель не определяет ${out.undecided}`);
+          const out = settle(ir, execute(current, args));
+          if (out.kind === 'undecided') throw new Error(out.reason);
           const step: Step = { states: {}, created: [], events: [], notified: [], withdrawn: [] };
-          if ('error' in out) {
+          if (out.kind === 'refused') {
             if (!ir.errors.includes(out.error) && !BUILTIN_ERRORS.includes(out.error)) throw new Error(out.error);
             step.error = out.error;
-          } else {
+          } else if (out.kind === 'ensures') step.ensures = out.ensures;   // откат: мир, созданные и события — как до шага
+          else {
             const nt = sim.notesOf(out.events, out.world, out.created);
             if ('error' in nt) throw new Error(nt.error);
             current = out.world;
@@ -415,7 +416,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
           // При отказе проверяем и откат: сравниваем всё исходное состояние.
           for (const { t, id } of refs)
             (step.states[t] ??= {})[id] = withDerived(ir.aggregates[t], current[t][id]);
-          if ('world' in out) {
+          if (out.kind === 'done') {
             for (const { type: t, state } of out.created) refs.push({ t, id: state.id });
             for (const { t, id } of refs) {
               const bad = violated(ir.aggregates[t], current[t][id]);
@@ -427,12 +428,13 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         return;
       }
       sim.takeChecks();
-      const out = execute(world, sc.when.args);
+      const out = settle(ir, execute(world, sc.when.args));
       pendingHits = sim.takeChecks();
 
       if (results) {
-        if ('undecided' in out) results.set(sc.id, { reason: `модель не определяет ${out.undecided}` });
-        else if ('error' in out) observe(sc, world, { error: out.error });
+        if (out.kind === 'undecided') results.set(sc.id, { reason: out.reason });
+        else if (out.kind === 'refused') observe(sc, world, { error: out.error });
+        else if (out.kind === 'ensures') observe(sc, world, { ensures: out.ensures });
         else {
           const nt = sim.notesOf(out.events, out.world, out.created);
           if ('error' in nt) { results.set(sc.id, { reason: nt.error }); return; }
@@ -449,12 +451,16 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         return;
       }
 
-      if ('undecided' in out) fail(sc.id, `модель не определяет ${out.undecided}`);
-      else if ('error' in sc.then) {
-        if (!('error' in out)) fail(sc.id, `ожидалась ошибка ${sc.then.error}, а модель выполняет команду успешно`);
+      if (out.kind === 'undecided') fail(sc.id, out.reason);
+      // нарушение формального постусловия — ошибка модели при любом ожидании сценария: попытка откатывается
+      else if (out.kind === 'ensures') {
+        const [op, eid] = out.ensures.split(':');
+        fail(sc.id, `после команды ${op} нарушено постусловие ${eid}`);
+      } else if ('error' in sc.then) {
+        if (out.kind !== 'refused') fail(sc.id, `ожидалась ошибка ${sc.then.error}, а модель выполняет команду успешно`);
         else if (out.error !== sc.then.error) fail(sc.id, `ожидалась ошибка ${sc.then.error}, модель даёт ${out.error}`);
         else if (out.refusedCell) cover(coveredCells, out.refusedCell);
-      } else if ('error' in out) fail(sc.id, `ожидался успех, а модель даёт ошибку ${out.error}${out.error === 'NotFound' ? ' — нет агрегата по id из параметра: добавьте его в given' : ''}`);
+      } else if (out.kind === 'refused') fail(sc.id, `ожидался успех, а модель даёт ошибку ${out.error}${out.error === 'NotFound' ? ' — нет агрегата по id из параметра: добавьте его в given' : ''}`);
       else {
         const agentFx = agentParams(cmd).length > 0;
         const formal = formalFields(cmd, agg, sc.when.args);
@@ -504,10 +510,9 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
           for (const inv of violated(ir.aggregates[t], s)) fail(sc.id, `после команды ${t} ${s.id} нарушает ${inv.id}`);
         // постусловия (@ensures): формальные эффекты модели не должны их нарушать; у команды с кодом агента (impl/)
         // симулятор его эффектов не знает — проверка в Go-тестах, здесь пропуск
-        for (const b of out.broken ?? []) {
-          const [op, eid] = b.split(':'), [t, cn] = op.split('.');
-          if (agentParams(ir.aggregates[t].commands[cn]).length) skip(op, `@ensures.${eid}`, sc.id);
-          else fail(sc.id, `после команды ${op} нарушено постусловие ${eid}`);
+        for (const b of out.skipped) {
+          const [op, eid] = b.split(':');
+          skip(op, `@ensures.${eid}`, sc.id);
         }
         // Postgres: ссылка, которую команда записала (новая запись или изменённое поле), должна вести на запись — внешний ключ;
         // заготовки тестов есть только у справочников, участника и ключей-кодов (STUB_TARGETS). В памяти это проходит молча.

@@ -9,6 +9,9 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { Ajv } from 'ajv';
+import { parse as parseYaml } from 'yaml';
+import { writeMark } from './generation.ts';
+import { loadIR } from './lib.ts';
 
 const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BIN = join(TOOLS, 'bin', 'specscript.ts');
@@ -52,6 +55,11 @@ function goTest(dir: string) {
   if (tidy.status !== 0) return;
   const r = spawnSync('go', ['test', '-p', '1', '-count=1', './...'], { cwd: join(dir, 'go'), encoding: 'utf8', env });
   assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
+}
+// Испорченная реализация в стенде (только тесты расхождений): Go от другой модели под отметкой текущей — как будто
+// полная генерация дала этот код. У CLI обхода проверки актуальности нет: устаревший Go — parity.snapshot.
+function forgeMark(dir: string) {
+  writeMark(loadIR(join(dir, 'out/model.ir.json')), join(dir, 'go'), parseYaml(readFileSync(join(dir, 'profile.yaml'), 'utf8')));
 }
 const SCEN = (body: string) => `title: t\nsections: { s: { title: Раздел } }\nscenarios:\n${body}`;
 
@@ -178,7 +186,10 @@ test('коды ошибок ввода: каждая команда отвеча
   // снимка ещё нет: ни одна команда выше его не записала
   assert.ok(!existsSync(join(dir, 'out/model.ir.json')));
   assert.deepEqual(code('parity'), ['parity.snapshot/parity']);
+  // ir обновляет только IR: Go не построен — тоже parity.snapshot; после gen — коды целей
   assert.ok(specscript(dir, 'ir').ok);
+  assert.deepEqual(code('parity'), ['parity.snapshot/parity']);
+  assert.ok(specscript(dir, 'gen').ok);
   assert.deepEqual(code('parity', '--scenario', 'note/nope'), ['cli.option/cli']);
   // проверки модели SpecScript приходят через TypeSpec одним кодом
   writeFileSync(join(dir, 'tsp/main.tsp'), readFileSync(join(dir, 'tsp/main.tsp'), 'utf8').replace('"self.amount > 0", HasUsers)\n  Copy', '"self.nope > 0", HasUsers)\n  Copy'));
@@ -354,6 +365,11 @@ interface Notes {
   writeFileSync(tsp, source);
   assert.match(jsonCLI(dir, 'parity').diagnostics[0].message, /устарел/);
   assert.ok(specscript(dir, 'ir').ok);
+  // IR актуален, Go — от прошлой модели: не сравнивается (02a)
+  const stale = jsonCLI(dir, 'parity');
+  assert.deepEqual(stale.diagnostics.map((d: any) => d.code), ['parity.snapshot']);
+  assert.match(stale.diagnostics[0].message, /другой модели.*specscript gen/);
+  forgeMark(dir);
   const fixed = jsonCLI(dir, 'parity');
   assert.ok(fixed.ok, JSON.stringify(fixed));
   const report = jsonCLI(dir, 'parity', '--cases', '12', '--seed', '27', '--save', 'failure.json');
@@ -509,6 +525,7 @@ interface Notes {
   assert.ok(specscript(dir, 'gen').ok);
   writeFileSync(tsp, source);
   assert.ok(specscript(dir, 'ir').ok);
+  forgeMark(dir);
   const differs = jsonCLI(dir, 'parity');
   assert.equal(differs.ok, false);
   assert.ok(differs.diagnostics.some((d: any) => d.code === 'parity.mismatch' && /seq/.test(d.field)), JSON.stringify(differs.diagnostics));
@@ -771,6 +788,7 @@ interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("name", "
   assert.ok(specscript(dir, 'gen').ok);
   writeFileSync(tsp, source);
   assert.ok(specscript(dir, 'ir').ok);
+  forgeMark(dir);
   const differs = jsonCLI(dir, 'parity', '--scenario', 'o/first', '--save', 'failure.json');
   assert.equal(differs.ok, false);
   const saved = JSON.parse(readFileSync(join(dir, 'failure.json'), 'utf8'));
@@ -1935,7 +1953,37 @@ ${decs}
   // объявление: @scale поля не как у типа, @unit не у целого, одна единица — разные масштабы
   assert.match(errs(ev, 'model Bad { @scale(3) w: Tons; }'), /@scale\(3\) — у типа Tons @scale\(2\): масштаб задаёт тип/);
   assert.match(errs(ev, '@unit("x") scalar Code extends string;\nmodel Bad { c: Code; }'), /scalar Code: @unit — только у скаляра поверх целого/);
-  assert.match(errs(ev, '@unit("t") scalar Tons3 extends int64;\nmodel Bad { w: Tons3; }'), /единица «t» — @scale\(нет\), а у Tons — @scale\(2\)|единица «t» — @scale\(2\), а у Tons3 — @scale\(нет\)/);
+  assert.match(errs(ev, '@unit("t") scalar Tons3 extends int64;\nmodel Bad { w: Tons3; }'), /единица «t»: scalar Tons3 — без @scale \(целые\), а scalar Tons — @scale\(2\)|единица «t»: scalar Tons — @scale\(2\), а scalar Tons3 — без @scale/);
+});
+
+test('единицы: одна единица — один масштаб по эффективному типу: наследник скаляра, @scale поля, событие, параметр, порядок объявления (06)', () => {
+  const run = (decls: string) => jsonCLI(project(COMMON + `
+${decls}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "l-1" })
+model Lot { id: string; @status status: S; }
+`, SCEN('  []')), 'ir').diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => d.message);
+  const money = '@unit("RUB") scalar Money extends int64;';
+  const conflict = (decls: string, a: RegExp, b: RegExp) => {
+    const e = run(decls);
+    assert.equal(e.length, 1, e.join('\n'));
+    assert.match(e[0], /единица «\w+»/, e[0]);
+    assert.match(e[0], a, e[0]);
+    assert.match(e[0], b, e[0]);
+  };
+  // наследник скаляра: Cents — RUB с @scale(2), Money — RUB без масштаба (целые); в любом порядке объявления
+  conflict(`${money}\n@scale(2) scalar Cents extends Money;\nmodel M { c: Cents; m: Money; }`, /scalar Cents — @scale\(2\)/, /scalar Money — без @scale \(целые\)/);
+  conflict(`@scale(2) scalar Cents extends Money;\n${money}\nmodel M { c: Cents; }`, /scalar Cents — @scale\(2\)/, /scalar Money — без @scale \(целые\)/);
+  // @scale поля поверх типа с единицей
+  conflict(`${money}\nmodel M { @scale(2) other: Money; }`, /M\.other — @scale\(2\)/, /scalar Money/);
+  conflict(`${money}\n@event model Paid { @scale(2) amount: Money; }`, /Paid\.amount — @scale\(2\)/, /scalar Money/);
+  conflict(`${money}\n@scale(2) scalar Cents extends Money;\nmodel M { xs: Cents[]; }`, /Cents/, /Money/);
+  // независимые типы одной единицы — в обоих порядках
+  conflict('@unit("t") scalar A extends int64;\n@unit("t") @scale(2) scalar B extends int64;\nmodel M { a: A; b: B; }', /scalar A/, /scalar B/);
+  conflict('@unit("t") @scale(2) scalar B extends int64;\n@unit("t") scalar A extends int64;\nmodel M { a: A; b: B; }', /scalar A/, /scalar B/);
+  // допустимо: повтор того же масштаба, разные единицы, @scale без единицы, параметр с масштабом типа
+  assert.deepEqual(run(`@unit("t") @scale(2) scalar Tons extends int64;\n@scale(2) scalar Kilo extends Tons;\nmodel M { @scale(2) a: Tons; k: Kilo; }`), []);
+  assert.deepEqual(run(`${money}\n@unit("USD") @scale(2) scalar Usd extends int64;\nmodel M { @scale(2) plain: int64; m: Money; u: Usd; }`), []);
 });
 
 test('explain: поля событий в JSON и тексте — из одной структуры: выражение, место, автоматические источники (R10b)', () => {
@@ -2136,6 +2184,7 @@ interface Notes {
   assert.ok(specscript(dir, 'gen').ok);
   writeFileSync(tsp, source);
   assert.ok(specscript(dir, 'ir').ok);
+  forgeMark(dir);
   const differs = jsonCLI(dir, 'parity');
   assert.equal(differs.ok, false);
   assert.ok(differs.diagnostics.some((d: any) => d.code === 'parity.mismatch' && d.field === 'events[0].data.label'), JSON.stringify(differs.diagnostics));
@@ -2732,7 +2781,7 @@ test('ошибки сценария в отчётах check и parity: код и
   assert.match(structure.diagnostics[0].message, /id — непустая строка/);
   const param = project(CLI_MODEL, CLI_SCEN.replace('when: {Edit: {}', 'when: {Edit: {bogus: 1}'));
   for (const command of ['check', 'parity']) {
-    if (command === 'parity') assert.ok(specscript(param, 'ir').ok);
+    if (command === 'parity') assert.ok(specscript(param, 'gen').ok);
     const doc = jsonCLI(param, command);
     const d = doc.diagnostics.find((x: any) => x.severity === 'error');
     assert.deepEqual([d.code, d.scenario, d.location?.file, d.location?.line], ['scenario.check', 'note/edit', 'spec/main.scenarios.yaml', 4], command);
@@ -2740,7 +2789,7 @@ test('ошибки сценария в отчётах check и parity: код и
   }
   // сбой стенда остаётся parity.execution
   const broken = project(CLI_MODEL, CLI_SCEN);
-  assert.ok(specscript(broken, 'ir').ok);
+  assert.ok(specscript(broken, 'gen').ok);
   writeFileSync(join(broken, 'go/go.mod'), 'это не go.mod');
   const failed = jsonCLI(broken, 'parity');
   assert.deepEqual(failed.diagnostics.map((d: any) => d.code), ['parity.execution']);
@@ -3096,6 +3145,159 @@ ${decs}
   assert.match(errs('', factory), /@ensures «from-input» — в фабрике self нет/);
 });
 
+
+test('parity сравнивает только Go полной генерации этой модели: после ir и check — parity.snapshot, после gen — само поведение (02a)', () => {
+  const model = (cond: string) => COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", total: 0 })
+model Note { id: string; @status status: S; total: int64; }
+@commands(Note)
+interface Notes {
+  /** Пополнение */
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @effect("total", "self.total + input.amount")
+  @ensures("positive", "${cond}")
+  Add(amount: int64): void;
+}`;
+  const dir = project(model('result.total == self.total + input.amount'), SCEN(` - id: n/add
+   section: s
+   title: пополнение
+   given: {Note: {id: n-1, status: Active, total: 1}}
+   when: {Add: {amount: 2}, by: Clerk}
+   then: {Note: {total: 3}}
+`));
+  const tsp = join(dir, 'tsp/main.tsp');
+  const codes = (doc: any) => doc.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => d.code);
+  assert.ok(specscript(dir, 'gen').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  const mark = join(dir, 'go/zz_generation.json');
+  assert.ok(existsSync(mark));
+  assert.deepEqual(codes(jsonCLI(dir, 'parity')), []);
+  // меняется только постусловие: check проходит и обновляет IR, но Go — от прошлой модели
+  writeFileSync(tsp, readFileSync(tsp, 'utf8').replace('result.total == self.total + input.amount', 'result.total > self.total'));
+  const before = readFileSync(mark, 'utf8');
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics));
+  assert.ok(specscript(dir, 'render').ok);
+  assert.equal(readFileSync(mark, 'utf8'), before, 'ir, check и render отметку не трогают');
+  const stale = jsonCLI(dir, 'parity', '--cases', '12', '--seed', '27');
+  assert.deepEqual(codes(stale), ['parity.snapshot']);
+  assert.match(stale.diagnostics[0].message, /другой модели.*выполните specscript gen/);
+  assert.ok(specscript(dir, 'gen').ok);
+  assert.ok(!codes(jsonCLI(dir, 'parity')).includes('parity.snapshot'));
+  // описание и карта контекстов на сгенерированный Go не влияют
+  writeFileSync(tsp, readFileSync(tsp, 'utf8').replace('/** Пополнение */', '/** Пополнение счёта */'));
+  writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8') + 'contexts:\n  Notes: {aggregates: [Note]}\n');
+  assert.ok(specscript(dir, 'ir').ok);
+  assert.ok(!codes(jsonCLI(dir, 'parity')).includes('parity.snapshot'));
+  // правка сгенерированного файла после генерации
+  const go = join(dir, 'go/domain/zz_service.go');
+  writeFileSync(go, readFileSync(go, 'utf8') + '\n// правка\n');
+  assert.match(jsonCLI(dir, 'parity').diagnostics[0].message, /изменились после генерации: domain\/zz_service\.go/);
+  // нет отметки (проект до обновления инструментов) — один раз gen
+  rmSync(mark);
+  assert.match(jsonCLI(dir, 'parity').diagnostics[0].message, /нет отметки генерации.*specscript gen/);
+  assert.ok(specscript(dir, 'gen').ok);
+  assert.ok(!codes(jsonCLI(dir, 'parity')).includes('parity.snapshot'));
+  // каталог Go из профиля
+  const other = project(model('result.total == self.total + input.amount'), SCEN('  []'));
+  writeFileSync(join(other, 'profile.yaml'), readFileSync(join(other, 'profile.yaml'), 'utf8').replace('model: tsp/main.tsp }', 'model: tsp/main.tsp, goDir: srv }'));
+  assert.ok(specscript(other, 'gen').ok);
+  assert.ok(existsSync(join(other, 'srv/zz_generation.json')));
+  assert.ok(!existsSync(join(other, 'go/zz_generation.json')));
+});
+
+test('@ensures: нарушение — один итог для check, parity и diff: откат всей попытки, id условия, контракт модели (02b)', () => {
+  const model = COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", total: 0 })
+model Note { id: string; @status status: S; total: int64; }
+@event model Added { noteId: string; amount: int64; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk, Actor.System) @from(S.Active) @keepStatus
+  @effect("total", "self.total + input.amount")
+  @ensures("grew", "result.total >= self.total")
+  @emits(Added) @eventField(Added, "amount", "input.amount")
+  Add(amount: int64): void;
+}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", count: 0, noteId: "n-1" })
+model Box { id: string; @status status: S; count: int64; @ref(Note, "note") noteId: string; }
+@event model Bumped { boxId: string; }
+@commands(Box)
+interface Boxes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ set: #{ count: "self.count + 1" }, emits: #["Bumped"], invokes: #[#{ command: "note.Add", args: #{ amount: "input.amount" } }] })
+  Bump(amount: int64): void;
+}`;
+  const scen = (id: string, body: string) => ` - id: ${id}
+   section: s
+   title: ${id}
+${body}`;
+  const dir = project(model, SCEN(
+    scen('n/add', '   given: {Note: {id: n-1, status: Active, total: 1}}\n   when: {Add: {amount: 2}, by: Clerk}\n   then: {Note: {total: 3}, events: [Added]}\n') +
+    scen('n/zero', '   given: {Note: {id: n-1, status: Active, total: 5}}\n   when: {Add: {amount: 0}, by: Clerk}\n   then: {Note: {total: 5}, events: [Added]}\n') +
+    scen('b/zero', '   given: {Box: {id: b-1, status: Active}, Note: {id: n-1, status: Active, total: 5}}\n   when: {Bump: {amount: 0}, by: Clerk}\n   then: {Box: {count: 1}, Note: {total: 5}, events: [Added, Bumped]}\n')));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const tsp = join(dir, 'tsp/main.tsp'), source = readFileSync(tsp, 'utf8');
+  const strict = (s: string) => s.replace('result.total >= self.total', 'result.total > self.total');
+  const git = (...args: string[]) => { const r = sh(dir, 'git', ['-c', 'user.name=Test', '-c', 'user.email=test@invalid', ...args]); assert.ok(r.ok, r.out); };
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics));
+  git('init', '-q'); git('add', '-A'); git('commit', '-qm', 'ge');
+  // check: формальное нарушение — ошибка с командой и id, в том числе у вложенной команды
+  writeFileSync(tsp, strict(source));
+  const broken = jsonCLI(dir, 'check');
+  assert.deepEqual(broken.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => [d.scenario, d.message]).sort(), [
+    ['b/zero', 'после команды Note.Add нарушено постусловие grew'],
+    ['n/zero', 'после команды Note.Add нарушено постусловие grew'],
+  ]);
+  // diff: переход от успеха к нарушению — изменение поведения, а не только формулы
+  const diff = jsonCLI(dir, 'diff', '--base', 'HEAD').result;
+  assert.ok(diff.changes.some((c: any) => /ensures/.test(c.path)));
+  assert.deepEqual(diff.observations.changed.map((x: any) => [x.scenario, x.after]).sort(), [
+    ['b/zero', { ensures: 'Note.Add:grew' }], ['n/zero', { ensures: 'Note.Add:grew' }]]);
+  git('commit', '-qam', 'gt');
+  writeFileSync(tsp, source);
+  const back = jsonCLI(dir, 'diff', '--base', 'HEAD').result;
+  assert.deepEqual(back.observations.changed.map((x: any) => [x.scenario, x.before]).sort(), [
+    ['b/zero', { ensures: 'Note.Add:grew' }], ['n/zero', { ensures: 'Note.Add:grew' }]]);
+  if (!HAS_GO) return;
+  // parity: исполнители согласны в нарушении — запуск всё равно неуспешен; откат сверяется прямым чтением после ошибки
+  const backends = pg ? ['memory', 'postgres'] : ['memory'];
+  const parity = (...args: string[]) => jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), ...args);
+  writeFileSync(tsp, strict(source));
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  const found = parity('--scenario', 'n/add', '--cases', '12', '--seed', '27', '--save', 'failure.json');
+  assert.equal(found.ok, false);
+  const f = found.result.failures[0];
+  assert.deepEqual([f.path, f.expected, f.actual, f.args], ['ensures', 'выполнено', 'Note.Add:grew', [{ amount: 0 }]]);
+  assert.match(found.diagnostics[0].message, /нарушено постусловие Note\.Add:grew — симулятор и Go согласны, контракт модели нарушен/);
+  const replay = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--replay', 'failure.json');
+  assert.deepEqual(replay.result.failures.map((x: any) => [x.backend, x.path, x.actual]), backends.map(b => [b, 'ensures', 'Note.Add:grew']));
+  const nested = parity('--scenario', 'b/zero');
+  assert.deepEqual(nested.result.failures.map((x: any) => [x.backend, x.path, x.actual]),
+    backends.map(b => [b, 'ensures', 'Note.Add:grew']));
+  // исправленное условие проходит
+  writeFileSync(tsp, source);
+  assert.ok(specscript(dir, 'gen').ok);
+  const fixed = parity('--cases', '12', '--seed', '27');
+  assert.ok(fixed.ok, JSON.stringify(fixed.diagnostics));
+  // нарушение только в Go — расхождение исполнителей, а не контракт модели
+  writeFileSync(tsp, strict(source));
+  assert.ok(specscript(dir, 'gen').ok);
+  writeFileSync(tsp, source);
+  assert.ok(specscript(dir, 'ir').ok);
+  forgeMark(dir);
+  const only = parity('--scenario', 'n/zero');
+  const o = only.result.failures[0];
+  assert.deepEqual([o.path, o.expected, o.actual], ['ensures', null, 'Note.Add:grew']);
+  assert.doesNotMatch(only.diagnostics[0].message, /согласны/);
+});
 
 test('@ensures: переход по связи запрещён на любом шаге пути, поле-ссылка — можно; impact видит чтения постусловия (01)', () => {
   const model = (ensures: string, extra = '') => COMMON + `
