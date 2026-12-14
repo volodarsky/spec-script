@@ -88,3 +88,32 @@ test('api-go: проект, который не собирается с новы
   assert.equal(broken.code, 1);
   assert.match(broken.err, /не собираются[\s\S]*missing method Save/);
 });
+
+const API_TS = join(dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'api-ts.mjs');
+const SDK = `export type Role = "Admin" | "Owner" | "Manager"
+export interface Pet { species: "Dog" | "Cat"; name: string | null }
+export function createApi(base: string) { return { listPets: (role: Role): Promise<Pet[]> => fetch(base + role).then(r => r.json()) } }
+`;
+
+function tsSurface(sdk: string) {
+  const dir = mkdtempSync(join(tmpdir(), 'specscript-api-ts-'));
+  try {
+    writeFileSync(join(dir, 'zz_api.ts'), sdk);
+    // typescript — из зависимостей инструментов (как из веб-клиента проекта в compat.sh)
+    const r = spawnSync(process.execPath, [API_TS, dir], { cwd: join(dirname(API_TS), '..'), encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout.split('\n').filter(Boolean);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+test('api-ts: вариант объединения — отдельная строка, порядок вариантов не важен', () => {
+  const was = tsSurface(SDK);
+  for (const line of ['zz_api.ts: type Role', 'zz_api.ts: type Role | "Manager"', 'zz_api.ts: field Pet.species: "Cat" | "Dog"'])
+    assert.ok(was.includes(line), `${line}\n${was.join('\n')}`);
+  const lost = (sdk: string) => { const now = tsSurface(sdk); return was.filter(l => !now.includes(l)); };
+  assert.deepEqual(lost(SDK.replace(' | "Manager"', '')), ['zz_api.ts: type Role | "Manager"']);
+  assert.deepEqual(lost(SDK.replace(' | "Cat"', '')), ['zz_api.ts: field Pet.species: "Cat" | "Dog"']);
+  assert.deepEqual(lost(SDK.replace('"Admin" | "Owner" | "Manager"', '"Manager" | "Admin" | "Owner"')
+    .replace('"Dog" | "Cat"', '"Cat" | "Dog"').replace('string | null', 'null | string')), []);
+  assert.deepEqual(lost(SDK.replace(' | "Manager"', ' | "Manager" | "Vet"') + 'export type Extra = "a" | "b"\n'), []);
+});

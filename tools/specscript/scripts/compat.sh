@@ -52,8 +52,9 @@ api_surface() {
     const p = req("yaml").parse(require("fs").readFileSync("profile.yaml", "utf8"));
     console.log(p.api?.ts?.dir ?? "");
   ')"
+  web=""
   if [ -n "$ts" ]; then
-    local web="${ts%%/src/*}"
+    web="${ts%%/src/*}"
     (cd "$web" && node "$T/scripts/api-ts.mjs" "${ts#"$web"/}") | sed 's/^/ts: /' >> "$out"
   fi
 }
@@ -107,6 +108,11 @@ upgrade() {
   lost="$(comm -23 <(sort "$W/api-before.txt") <(sort "$W/api-after.txt"))"
   [ -z "$lost" ] || { echo "✖ исчезли или изменились объявления API:"; echo "$lost" | head -40; exit 1; }
   echo "  API: $(wc -l < "$W/api-before.txt" | tr -d ' ') прежних объявлений на месте, новых: $(comm -13 <(sort "$W/api-before.txt") <(sort "$W/api-after.txt") | wc -l | tr -d ' ')"
+  # Прежний веб-клиент (вызовы SDK в коде проекта) компилируется с новым SDK.
+  if [ -n "$web" ] && [ -f "$web/tsconfig.json" ]; then
+    (cd "$web" && node node_modules/typescript/bin/tsc --noEmit -p .) > "$log" 2>&1 || { tail -40 "$log"; echo "✖ прежний веб-клиент не компилируется с новым SDK"; exit 1; }
+    echo "  веб-клиент: tsc --noEmit пройден"
+  fi
   git diff --stat -- . | tail -1 | sed 's/^/  генерация: /'
   git diff --exit-code --stat -- go/impl spec tsp migrations
   git_ add -A . && git_ commit -qm "Обновление на $version" --allow-empty

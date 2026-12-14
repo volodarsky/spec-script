@@ -15,7 +15,26 @@ const program = ts.createProgram(files, {
 });
 const checker = program.getTypeChecker();
 const flags = ts.TypeFormatFlags.NoTruncation;
-const show = type => checker.typeToString(type, undefined, flags);
+// Варианты объединения верхнего уровня — по тексту записи, с учётом скобок и строк.
+function variants(text) {
+  const out = [];
+  let depth = 0, quote = '', start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quote) { if (c === '\\') i++; else if (c === quote) quote = ''; continue; }
+    if (c === '"' || c === "'" || c === '`') quote = c;
+    else if ('([{<'.includes(c)) depth++;
+    else if (')]}>'.includes(c)) depth--;
+    else if (depth === 0 && text.startsWith(' | ', i)) { out.push(text.slice(start, i)); start = i + 3; i += 2; }
+  }
+  out.push(text.slice(start));
+  return out;
+}
+// Тип строкой; варианты объединения верхнего уровня упорядочены: перестановка не меняет строки.
+const show = (type, extra = 0) => {
+  const text = checker.typeToString(type, undefined, flags | extra);
+  return type.isUnion() ? variants(text).sort().join(' | ') : text;
+};
 const lines = new Set();
 for (const file of files) {
   const source = program.getSourceFile(file);
@@ -35,7 +54,12 @@ for (const file of files) {
           const optional = p.flags & ts.SymbolFlags.Optional ? '?' : '';
           lines.add(`${prefix}field ${name}.${p.getName()}${optional}: ${show(checker.getTypeOfSymbol(p))}`);
         }
-      } else lines.add(`${prefix}type ${name} = ${show(type)}`);
+      } else if (type.isUnion() && !(symbol.flags & ts.SymbolFlags.Enum)) {
+        // Объединение — строкой на вариант: удаление варианта теряет строку, новый вариант её не трогает.
+        lines.add(`${prefix}type ${name}`);
+        for (const v of variants(checker.typeToString(type, undefined, flags | ts.TypeFormatFlags.InTypeAlias)))
+          lines.add(`${prefix}type ${name} | ${v}`);
+      } else lines.add(`${prefix}type ${name} = ${show(type, ts.TypeFormatFlags.InTypeAlias)}`);
     }
     if (symbol.flags & ts.SymbolFlags.Value && !(symbol.flags & ts.SymbolFlags.Enum)) {
       const type = checker.getTypeOfSymbol(symbol);
