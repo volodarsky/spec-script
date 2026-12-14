@@ -1,5 +1,5 @@
-// node --test: типизированный разбор — то, чего нет у translate: вид имён, происхождение результата,
-// прочитанные пути и загрузчики связей; без кода Go. Совпадение типов и ошибок с translate проверяет
+// node --test: типизированный разбор — вид имён, происхождение результата, прочитанные пути и загрузчики
+// связей; без кода Go. Совпадение путей с синтаксическим разбором проверяет
 // двойной прогон (SPECSCRIPT_DUAL_PARSE в features.test.ts).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,7 +45,7 @@ test('cel-typed: происхождение результата через «+�
   assert.equal(show(r.type), 'bool');
 });
 
-test('cel-typed: вид имён, сужение has() и ошибки — как у translate', () => {
+test('cel-typed: вид имён, сужение has() и ошибки', () => {
   const r = resolve("watchers.exists(w, w.name == self.id)", scope);
   assert.equal(find(r.node, 'id', 'w')?.symbol, 'local');
   assert.equal(find(r.node, 'id', 'watchers')?.symbol, 'relation');

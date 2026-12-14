@@ -1,9 +1,8 @@
-// Типизированный разбор CEL: имена, типы, необязательность, прочитанные пути и происхождение результата —
-// без кода Go. Этап 3 плана (D2): одна интерпретация выражения для всех потребителей (contexts, impact,
-// покрытие, analyze, симулятор, генераторы). На время перехода правила типов и тексты ошибок повторяют
-// translate из cel-go.ts; совпадение проверяет двойной прогон (SPECSCRIPT_DUAL_PARSE=1, см. cel-go.ts).
+// Типизированный разбор CEL: имена, типы, необязательность, сужение has(), прочитанные пути и происхождение
+// результата — без кода Go. Этап 3 плана (D2): единственное место правил типов и текстов ошибок выражений;
+// из его дерева работают проверка модели, contexts, impact, analyze, симулятор, а cel-go.ts печатает Go.
 //
-// Области имён — те же Scope, что у translate. Ключ сужения has() — тот же вид, что Scope.when
+// Области имён — Scope из expr-scope.ts. Ключ сужения has() — тот же вид, что Scope.when
 // («in.Note», «x.Name»): ключ значения, а не текст Go; наружу идут только пути модели («input.note»).
 import { parse } from '@marcbachmann/cel-js';
 import { type T, type Scope, type SymbolKind, WCAL, STRING_METHODS, pascal as defaultPascal, loaderName, re2Problem } from './cel-go.ts';
@@ -129,7 +128,7 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
       if (rel || hm) {
         step(obj, name, f, 'relation', (hm ?? rel).aggregate);
         if (pure) fail(`«${f}» — связь ${name}: в @derived и @invariant связи недоступны (вычисляются без хранилища)`);
-        loaders.add(`${name}.${f}`);   // как needs у translate: и при разборе assume
+        loaders.add(`${name}.${f}`);   // и при разборе assume: загрузчик нужен и условию
         const fn = loaderName(name, f);
         if (hm) return node('.', { k: 'list', of: { k: 'model', name: hm.aggregate } }, [obj], { name: f, sources, key: `${fn}(${obj.key}.ID)`, member: 'hasMany', loader: { fn, via: 'ID' } });
         const fd = agg.fields[rel.field], enumKey = (fd?.type === 'list' ? fd.of : fd)?.type === 'enum';
