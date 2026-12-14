@@ -271,12 +271,22 @@ func typeLines(pkg *types.Package, o *types.TypeName, ts func(types.Type) string
 		}
 		name += "[" + strings.Join(params, ", ") + "]"
 	}
+	// Псевдоним — по его цели: цепочка псевдонимов раскрыта, тип из другого пакета — с путём пакета.
+	// TypeString самого псевдонима печатает его имя («Record = Record») и не видит смены цели.
+	target := func() string {
+		return types.TypeString(types.Unalias(t), func(p *types.Package) string {
+			if p == pkg {
+				return ""
+			}
+			return p.Path()
+		})
+	}
 	var out []string
 	switch u := t.Underlying().(type) {
 	case *types.Interface:
 		head := "type " + name + " interface"
 		if o.IsAlias() {
-			head = "type " + name + " = " + ts(t)
+			head = "type " + name + " = " + target()
 		}
 		out = append(out, head)
 		var all []string
@@ -299,14 +309,14 @@ func typeLines(pkg *types.Package, o *types.TypeName, ts func(types.Type) string
 		return out
 	case *types.Struct:
 		if o.IsAlias() {
-			out = append(out, "type "+name+" = "+ts(t))
+			out = append(out, "type "+name+" = "+target())
 		} else {
 			out = append(out, "type "+name+" struct")
 		}
 		out = append(out, fieldLines(pkg, o.Name(), t, u, ts)...)
 	default:
 		if o.IsAlias() {
-			out = append(out, "type "+name+" = "+ts(t))
+			out = append(out, "type "+name+" = "+target())
 		} else {
 			out = append(out, "type "+name+" "+ts(u))
 		}

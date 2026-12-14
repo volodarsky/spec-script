@@ -24,6 +24,12 @@ type base struct{ ID string }
 func (c Case) Title() string { return c.ID }
 
 func New() Case { return Case{} }
+
+type Note struct{ ID string }
+
+type Other struct{ ID string }
+
+type Record = Note
 `;
 // Реализация порта без статической проверки: проект собирается и после изменения порта,
 // поэтому несовместимость видна по описанию API, а не по ошибке сборки.
@@ -79,6 +85,39 @@ test('api-go: совместимые изменения не теряют стр
   assert.deepEqual(lost(PORT.replace('Read() string }', 'Read() string; Close() }')), []);
   // новое поле и переименование параметра
   assert.deepEqual(lost(PORT.replace('struct{ ID string }', 'struct{ ID string; Note string }') + '\nfunc Find(id string) Case { return Case{} }\n'), []);
+});
+
+// Прежний клиент собирается отдельно от описания: подтверждает, что потерянная строка — настоящая поломка.
+const CLIENT = `package client
+
+import "ex/port"
+
+var x port.Note
+var _ port.Record = x
+`;
+function clientBuilds(port: string) {
+  const dir = mkdtempSync(join(tmpdir(), 'specscript-api-client-'));
+  try {
+    writeFileSync(join(dir, 'go.mod'), 'module ex\n\ngo 1.22\n');
+    for (const [path, text] of Object.entries({ 'port/port.go': port, 'client/client.go': CLIENT })) {
+      mkdirSync(dirname(join(dir, path)), { recursive: true });
+      writeFileSync(join(dir, path), text);
+    }
+    return spawnSync('go', ['build', './...'], { cwd: dir, encoding: 'utf8' }).status === 0;
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+test('api-go: псевдоним сравнивается по цели', () => {
+  assert.ok(before.lines.includes('port: type Record = Note'), before.lines.join('\n'));
+  // Смена цели при одинаковых полях: прежний клиент не собирается, строка псевдонима теряется.
+  const other = PORT.replace('type Record = Note', 'type Record = Other');
+  assert.equal(clientBuilds(PORT), true);
+  assert.equal(clientBuilds(other), false);
+  assert.deepEqual(lost(other), ['port: type Record = Note']);
+  // Равнозначная цепочка псевдонимов: та же цель, клиент собирается.
+  const chain = PORT.replace('type Record = Note', 'type Record = Mid\n\ntype Mid = Note');
+  assert.equal(clientBuilds(chain), true);
+  assert.deepEqual(lost(chain), []);
 });
 
 test('api-go: проект, который не собирается с новым портом, останавливает проверку', () => {
