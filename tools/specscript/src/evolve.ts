@@ -611,8 +611,7 @@ export function planApi(old: any, cur: any): { breaking: string[]; compatible: s
       for (const [id, x0] of olds) {
         const y0 = news.get(id);
         if (!y0) { breaking.push(`${k(x0)} удалён`); continue; }
-        scaleChange(k(x0), x0.schema, y0.schema, breaking, compatible);
-        unitChange(k(x0), x0.schema, y0.schema, breaking, compatible);
+        annotationChanges(k(x0), x0.schema, y0.schema, breaking, compatible);
         const x = { ...x0, schema: noScale(x0.schema) }, y = { ...y0, schema: noScale(y0.schema) };
         // входной параметр: новые допустимые значения перечисления старых клиентов не ломают (X-Actor с новой ролью)
         const noEnum = (s: any) => JSON.stringify({ ...s, enum: undefined });
@@ -678,9 +677,17 @@ function unitChange(k: string, os: any, ns: any, breaking: string[], compatible:
   else if (b === undefined) compatible.push(`${k}: единица ${a} убрана (x-unit)`);
   else breaking.push(`${k}: единица изменилась (x-unit: ${a} → ${b}) — прежние значения значат другое`);
 }
-// схема без x-scale и его пояснения — для сравнения типа (масштаб сравнивает scaleChange)
-const noScale = (sc: any) => (sc?.['x-scale'] === undefined && sc?.['x-unit'] === undefined ? sc
-  : { ...sc, 'x-scale': undefined, 'x-unit': undefined, ...(sc?.['x-scale'] !== undefined ? { description: undefined } : {}) });
+// x-scale и x-unit — на каждом уровне элемента списка отдельно, с путём «[]» (09): аннотация элемента — не смена типа
+function annotationChanges(k: string, os: any, ns: any, breaking: string[], compatible: string[]) {
+  scaleChange(k, os, ns, breaking, compatible);
+  unitChange(k, os, ns, breaking, compatible);
+  if (os?.items && ns?.items) annotationChanges(`${k}[]`, os.items, ns.items, breaking, compatible);
+}
+// схема без x-scale (и его пояснения) и x-unit на каждом уровне items — для сравнения физической формы
+// (аннотации сравнивает annotationChanges; format, enum, обязательность и ограничения остаются)
+const noScale = (sc: any): any => (!sc || typeof sc !== 'object' || Array.isArray(sc) ? sc
+  : { ...sc, 'x-scale': undefined, 'x-unit': undefined, ...(sc['x-scale'] !== undefined ? { description: undefined } : {}),
+    ...(sc.items ? { items: noScale(sc.items) } : {}) });
 
 // Поля схем: в запросе (isReq) клиент пишет — опасно новое обязательное; в ответе и событии клиент читает —
 // опасны удаление, смена типа и новые значения enum.
@@ -691,8 +698,9 @@ function compareSchemas(olds: any, curs: any, isReq: (name: string) => boolean, 
     ? Object.fromEntries(Object.entries(s).filter(([k]) => !LIMITS.includes(k)).map(([k, v]) => [k, k === 'items' ? noLimits(v) : v])) : s;
   const limits = (s: any): string => JSON.stringify([LIMITS.map(k => s?.[k]), s?.items ? limits(s.items) : null]);
   // значения enum (и у элементов списка) сравниваются отдельно — ниже
-  const shape = (s: any) => JSON.stringify({ ...noLimits(s), enum: undefined, description: undefined, readOnly: undefined, 'x-one-of': undefined, 'x-scale': undefined, 'x-unit': undefined,
-    ...(s?.items?.enum ? { items: { ...noLimits(s.items), enum: undefined } } : {}) });
+  const shape = (s0: any) => { const s = noScale(noLimits(s0));
+    return JSON.stringify({ ...s, enum: undefined, description: undefined, readOnly: undefined, 'x-one-of': undefined,
+      ...(s?.items?.enum ? { items: { ...s.items, enum: undefined } } : {}) }); };
   const types = (s: any) => [s?.type].flat();
   for (const [name, os] of Object.entries<any>(olds ?? {})) {
     const ns = curs?.[name];
@@ -701,8 +709,7 @@ function compareSchemas(olds: any, curs: any, isReq: (name: string) => boolean, 
     for (const [prop, op] of Object.entries<any>(os.properties)) {
       const np = ns.properties?.[prop], k = `${prefix}${name}.${prop}`;
       if (!np) { breaking.push(`${k}: поле удалено`); continue; }
-      scaleChange(k, op, np, breaking, compatible);
-      unitChange(k, op, np, breaking, compatible);
+      annotationChanges(k, op, np, breaking, compatible);
       if (shape(op) === shape(np) && limits(op) !== limits(np)) compatible.push(`${k}: ограничения ввода изменились`);
       if (shape(op) !== shape(np)) {
         const looser = req ? types(np).includes('null') && !types(op).includes('null') : false;

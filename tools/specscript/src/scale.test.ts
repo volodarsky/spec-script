@@ -98,3 +98,37 @@ test('@unit: x-unit в схеме — пояснение к тому же цел
   assert.match(ts, /\/\*\* Единица: RUB\. \*\/\n\s+amount\??: number/);
   assert.deepEqual(planApi(withUnit('RUB'), withUnit('USD')).breaking, ['PaymentView.amount: единица изменилась (x-unit: RUB → USD) — прежние значения значат другое']);
 });
+
+test('evolve: аннотации элемента списка — на каждом уровне отдельно от формы, с путём «[]» (09)', () => {
+  const api0 = JSON.parse(readFileSync(new URL('testdata/openapi.json', import.meta.url), 'utf8'));
+  const int = { type: 'integer', format: 'int64' };
+  // ответ (…View), запрос (…Request), событие; элемент и элемент элемента
+  const api = (schema: any, name = 'PaymentView') => {
+    const a = structuredClone(api0);
+    a.components.schemas[name] = { type: 'object', properties: { prices: schema }, required: ['prices'] };
+    return a;
+  };
+  const list = (item: any) => ({ type: 'array', items: item });
+  for (const name of ['PaymentView', 'PayRequest']) {
+    assert.deepEqual(planApi(api(list(int), name), api(list({ ...int, 'x-unit': 'RUB' }), name)), { breaking: [], compatible: [`${name}.prices[]: единица RUB (x-unit)`] });
+    assert.deepEqual(planApi(api(list({ ...int, 'x-unit': 'RUB' }), name), api(list(int), name)), { breaking: [], compatible: [`${name}.prices[]: единица RUB убрана (x-unit)`] });
+    assert.deepEqual(planApi(api(list({ ...int, 'x-unit': 'RUB' }), name), api(list({ ...int, 'x-unit': 'USD' }), name)).breaking,
+      [`${name}.prices[]: единица изменилась (x-unit: RUB → USD) — прежние значения значат другое`]);
+  }
+  assert.deepEqual(planApi(api(list(list(int))), api(list(list({ ...int, 'x-unit': 'RUB' })))), { breaking: [], compatible: ['PaymentView.prices[][]: единица RUB (x-unit)'] });
+  // не маскируется: смена физического типа вместе с единицей, масштаб элемента, format, enum элемента
+  assert.deepEqual(planApi(api(list(int)), api(list({ type: 'string', 'x-unit': 'RUB' }))).breaking, ['PaymentView.prices: тип изменился']);
+  assert.deepEqual(planApi(api(list(int)), api(list({ ...int, format: 'int32', 'x-unit': 'RUB' }))).breaking, ['PaymentView.prices: тип изменился']);
+  assert.deepEqual(planApi(api(list({ ...int, 'x-scale': 2, description: 'd' })), api(list({ ...int, 'x-scale': 3, description: 'e' }))).breaking,
+    ['PaymentView.prices[]: масштаб числа изменился (x-scale: 2 → 3) — прежние значения значат другое']);
+  assert.deepEqual(planApi(api(list({ type: 'string', enum: ['a', 'b'] })), api(list({ type: 'string', enum: ['a'] }))).breaking, ['PaymentView.prices: удалены значения b']);
+  // параметр запроса — список с единицей элемента
+  const view = (schema: any) => ({ ...api0, paths: { ...api0.paths, '/x': { get: { parameters: [{ name: 'ps', in: 'query', required: true, schema }], responses: {} } } } });
+  assert.deepEqual(planApi(view(list(int)), view(list({ ...int, 'x-unit': 'RUB' }))), { breaking: [], compatible: ['GET /x: параметр ps[]: единица RUB (x-unit)'] });
+  // событие
+  const ev0 = JSON.parse(readFileSync(new URL('testdata/asyncapi.json', import.meta.url), 'utf8'));
+  const ev = (item: any) => { const e = structuredClone(ev0); e.components.schemas.InvoicePaid.properties.prices = list(item); return e; };
+  assert.deepEqual(planEvents(ev(int), ev({ ...int, 'x-unit': 'RUB' })), { breaking: [], compatible: ['событие InvoicePaid.prices[]: единица RUB (x-unit)'] });
+  assert.deepEqual(planEvents(ev({ ...int, 'x-unit': 'RUB' }), ev({ ...int, 'x-unit': 'USD' })).breaking,
+    ['событие InvoicePaid.prices[]: единица изменилась (x-unit: RUB → USD) — прежние значения значат другое']);
+});

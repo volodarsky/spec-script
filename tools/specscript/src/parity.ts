@@ -109,7 +109,7 @@ async function parity(dir: string) {
   // только IR, и без этой сверки parity сравнил бы модель с кодом прошлой модели
   const stale = markProblem(parseIR(JSON.stringify(model.ir), 'текущая модель'));
   if (stale) invalid('parity.snapshot', `${stale}; выполните specscript gen`);
-  const { commandSources, checkSources, ...plan } = ir;
+  const { commandSources, checkSources, checkWritten, ...plan } = ir;
   const hash = createHash('sha256').update(JSON.stringify(plan)).digest('hex');
   if (replay && replay.model !== hash) invalid('parity.replay', 'для повтора нужен снимок исходной модели');
   // Раскрытая строка YAML сохраняется вместе с примером: после перестановки,

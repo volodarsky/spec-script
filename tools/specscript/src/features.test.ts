@@ -12,6 +12,7 @@ import { Ajv } from 'ajv';
 import { parse as parseYaml } from 'yaml';
 import { writeMark } from './generation.ts';
 import { loadIR } from './lib.ts';
+import { checkCoverage } from './coverage/checks.ts';
 
 const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BIN = join(TOOLS, 'bin', 'specscript.ts');
@@ -2144,6 +2145,81 @@ interface LotViews { @by(Actor.Clerk) @filter("true") @groupBy(${groupBy}) @tota
     'collected: "sum(self.paid)", top: "max(self.paid)", n: "count()", c: "count()", plain: "sum(self.paid)", mean: "avg(self.paid)"'), '');
 });
 
+test('evolve: int64[] → Money[] на сгенерированных схемах — совместимо, без миграции; RUB → USD — несовместимо (09)', () => {
+  const model = (t: string) => COMMON + `
+@unit("RUB") scalar Money extends int64;
+@unit("USD") scalar Usd extends int64;
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", prices: #[] })
+model Note { id: string; @status status: S; prices: ${t}[]; }
+@event model Priced { noteId: string; prices: ${t}[]; }
+@commands(Note)
+interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("prices", "input.prices") @emits(Priced) Price(prices: ${t}[]): void; }
+@views(Note)
+interface NoteViews { @by(Actor.Clerk) @orderBy("id") Notes(): Note[]; }`;
+  const dir = project(model('int64'), SCEN('  []'));
+  writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\nevents: { delivery: outbox, broker: kafka, source: t }\n');
+  const g0 = specscript(dir, 'gen');
+  assert.ok(g0.ok, g0.out);
+  const w0 = specscript(dir, 'evolve', '--write', 'init');
+  assert.ok(w0.ok, w0.out);
+  const tsp = join(dir, 'tsp/main.tsp'), src0 = readFileSync(tsp, 'utf8');
+  const as = (t: string) => writeFileSync(tsp, src0.replace(model('int64'), model(t)));
+  as('Money');
+  const e = specscript(dir, 'evolve');
+  assert.ok(e.ok, 'evolve: ' + e.out);
+  assert.doesNotMatch(e.out, /тип изменился|миграц.*нужна|ALTER/);
+  assert.match(e.out, /prices\[\]: единица RUB \(x-unit\)/);
+  assert.match(e.out, /событие Priced\.prices\[\]: единица RUB/);
+  assert.ok(specscript(dir, 'evolve', '--write', 'unit').ok);
+  as('Usd');
+  const u = specscript(dir, 'evolve');
+  assert.match(u.out, /prices\[\]: единица изменилась \(x-unit: RUB → USD\)/);
+});
+
+test('given: частично заданная структура дополняется нулями по схеме — вложенность, список, необязательная (14)', () => {
+  const model = COMMON + `
+enum K { A, B }
+model Geo { lat: int64; note?: string; }
+model Addr { city: string; street: string; geo: Geo; }
+model Tagged { kind: K; label: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", addr: #{ city: "", street: "", geo: #{ lat: 0 } }, stops: #[] })
+model Note { id: string; @status status: S; addr: Addr; extra?: Addr; stops: Addr[]; tags?: Tagged[]; mark: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @guard("self.addr.city == 'M' && self.addr.street == '' && self.addr.geo.lat == 0", HasUsers)
+  @guard("!has(self.extra) || self.extra.street == ''", HasUsers)
+  @guard("self.stops.all(s, s.street == '' && s.geo.lat == 0)", HasUsers)
+  @effect("mark", "'ok'")
+  Touch(): void;
+}`;
+  const sc = (id: string, given: string, then = '{Note: {mark: ok}}') => ` - id: ${id}\n   section: s\n   title: ${id}\n   given: {Note: {id: n-1, status: Active, ${given}}}\n   when: {Touch: {}, by: Clerk}\n   then: ${then}\n`;
+  const scen = SCEN(
+    sc('g/partial', 'addr: {city: M}') +
+    sc('g/empty', 'addr: {city: M, geo: {}}') +
+    sc('g/deep', 'addr: {city: M, geo: {note: x}}') +
+    sc('g/optional', 'addr: {city: M}, extra: {city: K}') +
+    sc('g/list', 'addr: {city: M}, stops: [{city: A}, {city: B, geo: {}}]') +
+    sc('g/zero', 'addr: {city: M, street: "", geo: {lat: 0}}') +
+    // порядок заданного сохраняется: сравнение then списка структур — по записи (находка 19)
+    sc('g/order', 'addr: {city: M}, stops: [{street: "", city: A}]', '{Note: {mark: ok, stops: [{street: "", city: A, geo: {lat: 0}}]}}'));
+  const dir = project(model, scen);
+  const c = jsonCLI(dir, 'check');
+  assert.ok(c.ok, JSON.stringify(c.diagnostics.filter((d: any) => d.severity === 'error')));
+  // обязательный enum во вложенной структуре — ошибка с путём, значение не выбирается
+  const bad = project(model, SCEN(sc('g/enum', 'addr: {city: M}, tags: [{label: x}]')));
+  assert.match(jsonCLI(bad, 'check').diagnostics.map((d: any) => d.message).join('\n'), /у Note\.tags\[0\] нет значения обязательного поля «kind» \(K: A, B\)/);
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  const p = jsonCLI(dir, 'parity', '--cases', '6', '--seed', '27');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+  assert.equal(p.result.scenarios, 7);
+  assert.deepEqual(p.result.skipped, []);
+});
+
 test('explain: поля событий в JSON и тексте — из одной структуры: выражение, место, автоматические источники (R10b)', () => {
   const dir = project(COMMON + `
 @aggregate @initial(S.Active) @terminal()
@@ -3729,6 +3805,75 @@ ${body}`;
   assert.deepEqual(ex.result.checks.map((c: any) => c.refused), [['too-much'], ['closed'], []]);
   assert.equal(jsonCLI(dir, 'explain', 'Note.Touch').result.checks, undefined);
   assert.match(specscript(dir, 'explain', 'Note.Touch', '--checks').out, /2\. .+ → Closed\n {5}проход 1; отказ: closed/);
+});
+
+test('проверки: исходное правило — по месту использования, а не по раскрытому тексту (13)', () => {
+  const model = (a: string, b: string) => COMMON + `
+@error model Invalid {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", total: 1, label: "positive" })
+@rule("positive", "self.total > 0")
+@rule("nonzero", "self.total > 0")
+model Note { id: string; @status status: S; total: int64; label: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @guard("${a}", Invalid)
+  @guard("${b}", Invalid)
+  @guard("self.label != 'nonzero' && self.tags.all(positive, positive != '')", HasUsers)
+  Touch(): void;
+}`.replace('label: string; }', 'label: string; tags: string[]; }').replace('label: "positive" }', 'label: "positive", tags: #[] }');
+  const scen = SCEN(' - id: ok\n   section: s\n   title: ok\n   given: {Note: {id: n-1, status: Active}}\n   when: {Touch: {}, by: Clerk}\n   then: {Note: {status: Active}}\n' +
+    ' - id: zero\n   section: s\n   title: zero\n   given: {Note: {id: n-1, status: Active, total: 0}}\n   when: {Touch: {}, by: Clerk}\n   then: {error: Invalid}\n');
+  const run = (a: string, b: string) => {
+    const dir = project(model(a, b), scen);
+    const doc = jsonCLI(dir, 'check', '--checks');
+    assert.equal(doc.ok, true, JSON.stringify(doc.diagnostics));
+    return { dir, checks: doc.result.checks.map((c: any) => [c.id, c.written, c.rules, c.passed, c.refused]) };
+  };
+  const { dir, checks } = run('positive', 'nonzero');
+  assert.deepEqual(checks, [
+    ['Note.Touch.@guard#0', 'positive', ['positive'], ['ok'], ['zero']],
+    ['Note.Touch.@guard#1', 'nonzero', ['nonzero'], ['ok'], []],       // отказ первой: вторая не достигнута
+    // строка в кавычках и переменная макроса с именем правила — не правило
+    ['Note.Touch.@guard#2', "self.label != 'nonzero' && self.tags.all(positive, positive != '')", [], ['ok'], []],
+  ]);
+  // перестановка: имена следуют за декораторами
+  assert.deepEqual(run('nonzero', 'positive').checks.slice(0, 2).map((c: any) => [c[0], c[1], c[2]]),
+    [['Note.Touch.@guard#0', 'nonzero', ['nonzero']], ['Note.Touch.@guard#1', 'positive', ['positive']]]);
+  // текст и JSON explain — то же
+  const ex = jsonCLI(dir, 'explain', 'Note.Touch', '--checks');
+  assert.deepEqual(ex.result.checks.map((c: any) => c.written), ['positive', 'nonzero', "self.label != 'nonzero' && self.tags.all(positive, positive != '')"]);
+  const text = specscript(dir, 'check', '--checks').out;
+  assert.match(text, /positive → Invalid — проход 1; отказ: zero/);
+  assert.match(text, /nonzero → Invalid — проход 1; отказ: нет примера/);
+  // снимок без checkWritten (до 1.7.0): выражение как в IR, имя правила не угадывается
+  const ir = JSON.parse(readFileSync(join(dir, 'out/model.ir.json'), 'utf8'));
+  delete ir.checkWritten;
+  assert.deepEqual(checkCoverage(ir, new Map()).slice(0, 2).map((c: any) => [c.written, c.rules]), [['self.total > 0', []], ['self.total > 0', []]]);
+});
+
+test('@project из одних констант собирается в Go (15)', { skip: !HAS_GO }, () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1" })
+model Note { id: string; @status status: S; }
+model Row { seq: int64; kind: string; }
+@views(Note)
+interface NoteViews { @by(Actor.Clerk) @project(#{ seq: "7", kind: "'x // self'" }) Rows(): Row[]; }`, SCEN(` - id: r/1
+   section: s
+   title: константы
+   given: {Note: {id: n-1, status: Active}}
+   query: {Rows: {}, by: Clerk}
+   then: {items: [{seq: 7, kind: "x // self"}]}
+`));
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  const t = goText(dir);
+  assert.match(t, /for range picked \{\n\t\t\tres = append\(res, Row\{/, t.slice(t.indexOf('picked'), t.indexOf('picked') + 1500));
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  const b = sh(join(dir, 'go'), 'go', ['vet', './...']);
+  assert.ok(b.ok, b.out);
 });
 
 test('mutate: мутации модели — обнаружена сценарием, выжила, эквивалентна, известна; --strict — только новые; --record, --only (G3)', () => {

@@ -171,7 +171,7 @@ export function createSimulator(ir: IR) {
       if (!reachable(agg).has(status)) { problem(`given: ${type}.${status} недостижим`); ok = false; }
       // пропущенные обязательные поля — нули, как у структуры Go (0, false, "", []); образец и given — поверх
       const s = { ...zeroState(agg), ...instantiate(agg, status, data) };
-      const missing = givenProblems(agg, type, s);
+      const missing = [...givenProblems(agg, type, s), ...completeNested(agg.fields, s, type)];
       if (missing.length) { missing.forEach(m => problem(m)); ok = false; continue; }
       // @number без значения в given — номер из числа id; последовательность продолжится после наибольшего
       for (const [f, fd] of Object.entries<any>(agg.fields)) if (fd.number && !(f in data)) {
@@ -260,6 +260,32 @@ export function createSimulator(ir: IR) {
     f.optional ? [] : f.type === 'list' ? [[k, []]] : f.type in ZERO ? [[k, ZERO[f.type]]] : String(f.type).startsWith('ref:') ? [[k, '']]
       : f.type === 'model' && (ir as any).types?.[f.model] && depth < 16 ? [[k, zeroFields((ir as any).types[f.model], depth + 1)]] : []));
   const zeroState = (agg: Aggregate): Dict => zeroFields(agg.fields);
+  // Заданная вложенная структура (и элемент списка структур) — после образцов и given: недостающие поля — нули по
+  // схеме, как у структуры Go (14). Отсутствующая необязательная структура не создаётся; null, false, 0, "" — как есть;
+  // json — не дополняется. Обязательный enum без значения — ошибка given с путём (значение не выбирается).
+  function completeNested(fields: Record<string, any>, obj: Dict, path: string, depth = 0): string[] {
+    const out: string[] = [];
+    const types = (ir as any).types ?? {};
+    const plain = (v: unknown): v is Dict => !!v && typeof v === 'object' && !Array.isArray(v);
+    const fill = (model: string, v: Dict, at: string): Dict => {
+      // порядок заданного сохраняется (сравнение then по записи), недостающие нули — в конце
+      const tf = types[model], x: Dict = { ...v };
+      for (const [k, z] of Object.entries(zeroFields(tf, depth + 1))) if (!(k in x)) x[k] = z;
+      for (const [k, f] of Object.entries<any>(tf))
+        if (!f.optional && f.type === 'enum' && (x[k] === undefined || x[k] === null))
+          out.push(`given: у ${at} нет значения обязательного поля «${k}» (${f.enum}: ${(f.values ?? []).join(', ')}) — задайте его в given или в образце (@sample)`);
+      out.push(...completeNested(tf, x, at, depth + 1));
+      return x;
+    };
+    if (depth > 16) return out;
+    for (const [k, f] of Object.entries<any>(fields)) {
+      const v = obj[k];
+      if (f.type === 'model' && types[f.model] && plain(v)) obj[k] = fill(f.model, v, `${path}.${k}`);
+      else if (f.type === 'list' && f.of?.type === 'model' && types[f.of.model] && Array.isArray(v))
+        obj[k] = v.map((e, i) => (plain(e) ? fill(f.of.model, e, `${path}.${k}[${i}]`) : e));
+    }
+    return out;
+  }
 
   // @unique: значение поля не повторяется среди агрегатов вида (после команды, с созданными)
   function uniqueError(world: World, created: Created[]): string | undefined {

@@ -65,6 +65,8 @@ export type IR = { irVersion: typeof IR_VERSION; aggregates: Record<string, Aggr
   commandSources?: Record<string, CommandSource>;
   // где записана проверка: «Агрегат.Команда.@guard#i» (с ограничениями параметров), «Агрегат.Представление.@guard#i», «Агрегат.@readGuard#i»
   checkSources?: Record<string, SourcePoint>;
+  // как написана проверка в месте использования — до раскрытия @rule и @let (13): два правила с одним раскрытием различимы
+  checkWritten?: Record<string, string>;
   notify?: NotifyRule[]; unnotify?: { event: string; when?: string; key: string }[];
   eventRelations?: Record<string, Record<string, { aggregate: string; field: string; optional?: boolean }>> };
 

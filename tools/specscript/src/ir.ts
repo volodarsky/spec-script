@@ -63,6 +63,7 @@ export function buildIR(program: Program, source = 'tsp') {
   const guardPoints = (op: string, guards: object[] | undefined) => guards?.forEach((g, i) => {
     const n = guardNodes.get(g);
     if (n) (ir.checkSources ??= {})[`${op}.@guard#${i}`] = point(n);
+    if (typeof (g as any).expr === 'string') (ir.checkWritten ??= {})[`${op}.@guard#${i}`] = (g as any).expr;
   });
   const srcOf = new Map<string, string>();   // развёрнутое выражение -> как написано (@rule)
   const orig = (e: string) => srcOf.get(e) ?? e;
@@ -259,7 +260,10 @@ export function buildIR(program: Program, source = 'tsp') {
       ...(get('readBy', m) ? { actors: get('readBy', m).map(name) } : {}),
       ...(get('readGuard', m) ? { guards: [...get('readGuard', m)] } : {}),
     };
-    (get('readGuard', m) ?? []).forEach((g: string, i: number) => { (ir.checkSources ??= {})[`${m.name}.@readGuard#${i}`] = point(decNode(m, 'readGuard', ([e]) => e === g)); });
+    (get('readGuard', m) ?? []).forEach((g: string, i: number) => {
+      (ir.checkSources ??= {})[`${m.name}.@readGuard#${i}`] = point(decNode(m, 'readGuard', ([e]) => e === g));
+      (ir.checkWritten ??= {})[`${m.name}.@readGuard#${i}`] = g;
+    });
     if (has('noDelete', m) || dict) agg.noDelete = true;
     if (dict) agg.dictionary = { table: dict.table };
     if (has('externalId', m)) agg.externalId = true;

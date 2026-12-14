@@ -330,13 +330,15 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
         // проекция: поля по агрегату после фильтра и порядка
         const pm = ir.types[P];
         const L = readLoads(Object.values(pf), '\t\t\t');
-        s += `\t\tfor _, x := range picked {\n` + L.per;
-        s += `\t\t\tres = append(res, ${P}{\n`;
+        let body = L.per + `\t\t\tres = append(res, ${P}{\n`;
         for (const [f, e] of Object.entries(pf)) {
           const want = cg.fromField(pm[f]), t = cg.translate(e, scopeAt(`${name}.${vn}.@project.${f}`, e), want);
-          s += `\t\t\t\t${pascal(f)}: ${cg.toWant(t, want)}, // ${e}\n`;
+          body += `\t\t\t\t${pascal(f)}: ${cg.toWant(t, want)}, // ${e}\n`;
         }
-        s += `\t\t\t})\n\t\t}\n`;
+        body += `\t\t\t})\n`;
+        // проекция из одних констант не читает запись: без неиспользуемой переменной (15)
+        const reads = /\bx\b/.test(body.replace(/"(?:[^"\\]|\\.)*"|`[^`]*`/g, '""').replace(/\/\/[^\n]*/g, ''));
+        s += `\t\tfor ${reads ? '_, x :=' : ''} range picked {\n`.replace('for  range', 'for range') + body + `\t\t}\n`;
       } else s += `\t\tres = picked\n`;
       s += `\t\treturn nil\n\t})\n\tif res == nil {\n\t\tres = []${R}{}\n\t}\n` +
         (PG ? `\treturn ${OUT}{Items: res, Cursor: next}, err\n}\n\n` : `\treturn res, err\n}\n\n`);

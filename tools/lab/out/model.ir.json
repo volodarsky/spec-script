@@ -5851,6 +5851,25 @@
       "column": 3
     }
   },
+  "checkWritten": {
+    "Case.Close.@guard#0": "!has(self.previousId) || previous.status == 'Closed'",
+    "Case.RequestExtension.@guard#0": "has(self.deadlineAt) && date(now) <= addWorkDays(date(self.deadlineAt), -1)",
+    "Case.SetKind.@guard#0": "target.level >= kindRow.level",
+    "Case.SetChannels.@guard#0": "fieldsFilled(self, (has(self.unitId) ? ['unitId'] : []) + ['title'])",
+    "Case.Archive.@guard#0": "has(self.closedAt) && addDays(date(self.closedAt), 30) <= date(now)",
+    "Case.UpdateExtra.@guard#0": "extraValid(self.status, input.extra)",
+    "Case.AttachUnit.@guard#0": "added.status == 'Active'",
+    "Task.Finish.@guard#0": "kase.status == 'Open'",
+    "Period.RenamePeriod.@guard#0": "!has(self.previousId) || previous.note != ''",
+    "Label.CreateLabel.@guard#0": "size(input.name) <= 20",
+    "Label.CreateLabel.@guard#1": "input.color in ['red', 'green']",
+    "Label.Recolor.@guard#0": "input.color in ['red', 'green']",
+    "Pool.Take.@guard#0": "input.n > 0",
+    "Pool.Take.@guard#1": "input.n <= self.free",
+    "Ticket.Remind.@guard#0": "has(self.remindedAt) && workHoursBetween(self.remindedAt, now) >= 4",
+    "Lot.CreateLot.@guard#0": "input.norm >= 100",
+    "Lot.Ship.@guard#0": "enough"
+  },
   "rules": {
     "extraValid": {
       "params": {

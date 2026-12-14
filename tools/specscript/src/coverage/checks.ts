@@ -4,6 +4,7 @@
 import type { IR } from '../lib.ts';
 import type { SourcePoint } from '../command-ir.ts';
 import { ruleCall } from '../cel-go.ts';
+import { freeIdentifiers } from '../dependencies.ts';
 
 export type CheckKind = 'guard' | 'param' | 'readGuard';
 export type CheckCoverage = {
@@ -25,10 +26,14 @@ export type CheckHits = Map<string, { passed: Set<string>; refused: Set<string> 
 export function checkCoverage(ir: IR, hits: CheckHits): CheckCoverage[] {
   const out: CheckCoverage[] = [];
   const add = (c: Omit<CheckCoverage, 'passed' | 'refused' | 'written' | 'rules' | 'location'>) => {
-    const written = (ir as any).exprSrc?.[c.aggregate]?.[c.expr] ?? c.expr;
+    // как написано — по месту (13); старый снимок без checkWritten — выражение как в IR, имя правила не угадывается
+    const own = ir.checkWritten?.[c.id];
+    const written = own ?? c.expr;
     const agg: any = ir.aggregates[c.aggregate];
     const rc = ruleCall(ir, c.expr);
-    const rules = rc ? [rc.name] : Object.keys(agg.rules ?? {}).filter(r => new RegExp(`(^|[^.\\w])${r}(?![\\w(])`).test(written));
+    // правила — разрешённые имена текста проверки: строка в кавычках, поле (self.x) и переменная макроса — не правило
+    const names = (() => { try { return new Set(freeIdentifiers(written).map(x => x.name)); } catch { return new Set<string>(); } })();
+    const rules = rc ? [rc.name] : own === undefined ? [] : Object.keys(agg.rules ?? {}).filter(r => names.has(r));
     const h = hits.get(c.id);
     // команды справочника (@dictionary) — без своих декораторов: место — объявление команды
     const location = ir.checkSources?.[c.id] ?? ir.commandSources?.[`${c.aggregate}.${c.command ?? c.view}`]?.declaration;
