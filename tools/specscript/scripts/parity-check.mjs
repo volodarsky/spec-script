@@ -2,7 +2,8 @@
 //   node parity-check.mjs <отчёт.json> <проект: examples/vetclinic | tools/lab> <код выхода parity>
 // Пропуск разрешён только для сценариев из списка ниже: их команды вызывают эффекты impl/,
 // симулятор их не исполняет. Новый пропуск, расхождение, отчёт без результата или ненулевой
-// код выхода parity останавливают выпуск до тегов.
+// код выхода parity, пустой прогон (нет сценариев или шагов) и отсутствие одного из стендов
+// останавливают выпуск до тегов.
 import { readFileSync } from 'node:fs';
 
 export const ALLOWED_SKIPS = {
@@ -33,11 +34,19 @@ export function problems(report, project, status) {
   const r = report.result;
   if (!report.ok || !r) out.push(`parity: ${diagnostics(report) || (r ? 'ok: false без диагностик' : 'нет result и диагностик')}`);
   if (!r) return out;
-  for (const f of r.failures ?? []) out.push(`расхождение ${f.scenario} (${f.backend}, шаг ${f.step})`);
-  const skipped = (r.skipped ?? []).map(s => s.scenario);
-  for (const s of r.skipped ?? []) if (!allowed.includes(s.scenario)) out.push(`новый пропуск ${s.scenario}: ${s.reason}`);
+  // Полнота: пустой прогон или прогон на одном стенде ничего не сравнил, хотя ok и код 0.
+  for (const key of ['scenarios', 'sequences', 'steps'])
+    if (!Number.isInteger(r[key]) || r[key] <= 0) out.push(`пустой прогон parity: ${key} = ${JSON.stringify(r[key])}`);
+  for (const key of ['failures', 'skipped'])
+    if (!Array.isArray(r[key])) out.push(`в отчёте parity нет списка ${key}`);
+  const backends = Array.isArray(r.backends) ? r.backends : [];
+  if (!backends.includes('postgres')) out.push('parity без Postgres');
+  if (!backends.includes('memory')) out.push('parity без стенда в памяти');
+  for (const f of Array.isArray(r.failures) ? r.failures : []) out.push(`расхождение ${f.scenario} (${f.backend}, шаг ${f.step})`);
+  const skips = Array.isArray(r.skipped) ? r.skipped : [];
+  const skipped = skips.map(s => s.scenario);
+  for (const s of skips) if (!allowed.includes(s.scenario)) out.push(`новый пропуск ${s.scenario}: ${s.reason}`);
   for (const id of allowed) if (!skipped.includes(id)) out.push(`${id} больше не пропускается — уберите из списка`);
-  if (!r.backends?.includes('postgres')) out.push('parity без Postgres');
   return out;
 }
 

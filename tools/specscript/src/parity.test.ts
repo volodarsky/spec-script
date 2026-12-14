@@ -37,7 +37,7 @@ test('выпуск: новый пропуск, исчезнувший пропу
     { problems: (report: unknown, project: string, status: unknown) => string[] };
   const report = (skipped: string[], failures: object[] = []) => ({
     version: 1, command: 'parity', ok: !failures.length, diagnostics: [],
-    result: { backends: ['memory', 'postgres'], steps: 10, failures, skipped: skipped.map(scenario => ({ scenario, reason: 'эффект impl/' })) },
+    result: { backends: ['memory', 'postgres'], scenarios: 3, sequences: 4, steps: 10, failures, skipped: skipped.map(scenario => ({ scenario, reason: 'эффект impl/' })) },
   });
   const lab = ['l46/remark-plain', 'l46/remark-urgent'];
   assert.deepEqual(problems(report(lab), 'tools/lab', 0), []);
@@ -62,7 +62,7 @@ test('выпуск: parity-check запускается из пути с про�
     const lab = ['l46/remark-plain', 'l46/remark-urgent'];
     const report = (over: object = {}, result: object = {}) => ({
       version: 1, command: 'parity', ok: true, diagnostics: [], ...over,
-      result: { backends: ['memory', 'postgres'], steps: 10, failures: [], skipped: lab.map(scenario => ({ scenario, reason: 'эффект impl/' })), ...result },
+      result: { backends: ['memory', 'postgres'], scenarios: 3, sequences: 4, steps: 10, failures: [], skipped: lab.map(scenario => ({ scenario, reason: 'эффект impl/' })), ...result },
     });
     const ok = run(report());
     assert.equal(ok.code, 0, ok.out);
@@ -71,6 +71,12 @@ test('выпуск: parity-check запускается из пути с про�
     stops(run(report({ ok: false }, { failures: [{ scenario: 'l1/a', backend: 'postgres', step: 2 }] }), 1), /расхождение l1\/a \(postgres, шаг 2\)/);
     stops(run(report({}, { skipped: [...lab, 'l99/new'].map(scenario => ({ scenario, reason: 'эффект impl/' })) })), /новый пропуск l99\/new/);
     stops(run(report({}, { backends: ['memory'] })), /parity без Postgres/);
+    stops(run(report({}, { backends: ['postgres'] })), /без стенда в памяти/);
+    // Пустой прогон с ok и кодом 0 — из ревью 1.4: достаточно было упоминания Postgres.
+    stops(run(report({}, { scenarios: 0, sequences: 0, steps: 0, backends: ['postgres'], skipped: [] }), 0, 'examples/vetclinic'),
+      /пустой прогон parity: scenarios = 0[\s\S]*steps = 0[\s\S]*без стенда в памяти/);
+    stops(run(report({}, { steps: undefined })), /steps = undefined/);
+    stops(run(report({}, { skipped: undefined, failures: undefined }), 0, 'examples/vetclinic'), /нет списка failures[\s\S]*нет списка skipped/);
     stops(run(report(), 1), /parity завершился с кодом 1/);
     stops(run(''), /отчёт parity пуст/);
     stops(run('{"version": 1,'), /не читается как JSON/);
