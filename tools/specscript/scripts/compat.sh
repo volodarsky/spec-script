@@ -6,7 +6,7 @@
 #
 # После обновления сохраняется контракт (docs/compatibility.md): прежние сценарии проходят,
 # evolve не видит изменений схемы, OpenAPI и AsyncAPI, прежние объявления Go и экспорты
-# TypeScript на месте; diff со старыми снимками без различий; verify --ci и parity проходят.
+# TypeScript на месте, прежние вызовы SDK совместимы с новыми сигнатурами; diff со старыми снимками без различий; verify --ci и parity проходят.
 set -euo pipefail
 T="$(cd "$(dirname "$0")/.." && pwd)"
 R="$(git -C "$T" rev-parse --show-toplevel)"
@@ -46,7 +46,7 @@ api_surface() {
   local impl=()
   [ -d go/impl ] && impl=(-impl ./impl/...)
   (cd go && go run "$T/scripts/api-go.go" ${impl[@]+"${impl[@]}"} "${pkgs[@]}") > "$out"
-  local ts
+  # ts и web — и для проверки SDK в upgrade.
   ts="$(node -e '
     const req = require("module").createRequire(process.cwd() + "/node_modules/@specdev/specscript/package.json");
     const p = req("yaml").parse(require("fs").readFileSync("profile.yaml", "utf8"));
@@ -86,6 +86,9 @@ upgrade() {
   report before check --strict
   git diff --exit-code --stat -- out
   api_surface "$W/api-before.txt"
+  # Прежний SDK — для проверки направлением: прежние аргументы подходят новым параметрам.
+  rm -rf "$W/sdk-before"
+  [ -z "$web" ] || cp -R "$ts" "$W/sdk-before"
   git_ commit -qam "Пакет $base из тега"
 
   install_package "$tgz" "$version"
@@ -108,6 +111,11 @@ upgrade() {
   lost="$(comm -23 <(sort "$W/api-before.txt") <(sort "$W/api-after.txt"))"
   [ -z "$lost" ] || { echo "✖ исчезли или изменились объявления API:"; echo "$lost" | head -40; exit 1; }
   echo "  API: $(wc -l < "$W/api-before.txt" | tr -d ' ') прежних объявлений на месте, новых: $(comm -13 <(sort "$W/api-before.txt") <(sort "$W/api-after.txt") | wc -l | tr -d ' ')"
+  if [ -n "$web" ]; then
+    (cd "$web" && node "$T/scripts/api-ts.mjs" --against "$W/sdk-before" "${ts#"$web"/}") > "$log" 2>&1 \
+      || { cat "$log"; echo "✖ прежние вызовы SDK несовместимы с новым"; exit 1; }
+    echo "  SDK: $(tail -1 "$log")"
+  fi
   # Прежний веб-клиент (вызовы SDK в коде проекта) компилируется с новым SDK.
   if [ -n "$web" ] && [ -f "$web/tsconfig.json" ]; then
     (cd "$web" && node node_modules/typescript/bin/tsc --noEmit -p .) > "$log" 2>&1 || { tail -40 "$log"; echo "✖ прежний веб-клиент не компилируется с новым SDK"; exit 1; }

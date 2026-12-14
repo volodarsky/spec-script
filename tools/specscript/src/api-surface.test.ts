@@ -156,3 +156,40 @@ test('api-ts: вариант объединения — отдельная ст�
     .replace('"Dog" | "Cat"', '"Cat" | "Dog"').replace('string | null', 'null | string')), []);
   assert.deepEqual(lost(SDK.replace(' | "Manager"', ' | "Manager" | "Vet"') + 'export type Extra = "a" | "b"\n'), []);
 });
+
+// Направление: прежний вызов с двумя полями запроса должен подходить новому параметру.
+const PAY_SDK = `export interface PayByInsuranceRequest { policyNumber: string; amount: number }
+export interface InvoiceView { id: string; paid: number }
+export function createApi(base: string) { return {
+  payByInsurance: (id: string, body: PayByInsuranceRequest): Promise<InvoiceView> => fetch(base + id, { body: JSON.stringify(body) }).then(r => r.json()),
+} }
+`;
+function against(oldSdk: string, newSdk: string) {
+  const root = mkdtempSync(join(tmpdir(), 'specscript-api-ts-dir-'));
+  try {
+    for (const [d, text] of [['old', oldSdk], ['new', newSdk]]) {
+      mkdirSync(join(root, d));
+      writeFileSync(join(root, d, 'zz_api.ts'), text);
+    }
+    const r = spawnSync(process.execPath, [API_TS, '--against', join(root, 'old'), join(root, 'new')], { cwd: join(dirname(API_TS), '..'), encoding: 'utf8' });
+    return { code: r.status, out: r.stdout + r.stderr };
+  } finally { rmSync(root, { recursive: true, force: true }); }
+}
+
+test('api-ts --against: новое обязательное поле запроса ломает прежний вызов', () => {
+  const same = against(PAY_SDK, PAY_SDK);
+  assert.equal(same.code, 0, same.out);
+  const required = against(PAY_SDK, PAY_SDK.replace('amount: number }', 'amount: number; confirmation: string }'));
+  assert.equal(required.code, 1, required.out);
+  assert.match(required.out, /zz_api\.ts: createApi\(\)\.payByInsurance: .*'body'.*confirmation/);
+  const optional = against(PAY_SDK, PAY_SDK.replace('amount: number }', 'amount: number; confirmation?: string }'));
+  assert.equal(optional.code, 0, optional.out);
+  // Ответ — в обратном направлении: новое поле ответа совместимо, потерянное — нет.
+  assert.equal(against(PAY_SDK, PAY_SDK.replace('paid: number }', 'paid: number; note: string }')).code, 0);
+  const lostField = against(PAY_SDK, PAY_SDK.replace('; paid: number }', ' }'));
+  assert.equal(lostField.code, 1);
+  assert.match(lostField.out, /payByInsurance: .*paid/);
+  // Расширение параметра совместимо, сужение — нет.
+  assert.equal(against(PAY_SDK, PAY_SDK.replace('amount: number }', 'amount: number | string }')).code, 0);
+  assert.equal(against(PAY_SDK.replace('amount: number }', 'amount: number | string }'), PAY_SDK).code, 1);
+});
