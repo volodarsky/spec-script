@@ -32,3 +32,31 @@ export function branchEmissions(aggName: string, b: any): { event: string; about
     ...createsOf(b).flatMap(cr => (cr.emits ?? []).map((e: string) => ({ event: e, about: cr.aggregate, created: true }))),
   ];
 }
+
+// Поля событий команды — одна структура для explain (текст и JSON) и читаемого вида модели.
+// По веткам и событиям в них: откуда значение поля и когда оно вычисляется. expr — @eventField (по состоянию
+// до команды, место — location); остальное — автоматически: id, поле или @derived записи после команды
+// (о созданном — созданной записи), параметр команды (input).
+export type EventFieldSource = {
+  branch: number; event: string; field: string; about: string; created: boolean;
+  source: EventSource['kind']; automatic: boolean; phase: 'before' | 'after' | 'input';
+  expr?: string; name?: string; location?: { file: string; line: number; column: number };
+};
+export function eventFieldSources(ir: any, aggName: string, cmdName: string): EventFieldSource[] {
+  const cmd = ir.aggregates[aggName].commands[cmdName];
+  const points = ir.commandSources?.[`${aggName}.${cmdName}`]?.eventFields ?? {};
+  const out: EventFieldSource[] = [];
+  (cmd.branches ?? []).forEach((b: any, branch: number) => {
+    for (const { event, about, created } of branchEmissions(aggName, b))
+      for (const field of Object.keys(ir.events?.[event] ?? {})) {
+        const src = eventSource(ir, about, cmd, field, created ? undefined : { event });
+        if (!src) continue;
+        const location = src.kind === 'expr' ? points[`${event}.${field}`] : undefined;
+        out.push({ branch, event, field, about, created, source: src.kind, automatic: src.kind !== 'expr',
+          phase: src.kind === 'expr' ? 'before' : src.kind === 'input' ? 'input' : 'after',
+          ...(src.kind === 'expr' ? { expr: src.expr } : {}), ...('name' in src ? { name: src.name } : {}),
+          ...(location ? { location } : {}) });
+      }
+  });
+  return out;
+}

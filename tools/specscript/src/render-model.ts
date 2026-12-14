@@ -9,7 +9,7 @@ import { readdirSync, writeFileSync } from 'node:fs';
 import { loadIR, loadScenarios, branchesOf, decide, agentParams, eachesOf, type Scenario, createsOf } from './lib.ts';
 import { celText, type CelCtx } from './cel-text.ts';
 import { parse as celParse } from '@marcbachmann/cel-js';
-import { branchEmissions } from './events.ts';
+import { branchEmissions, eventFieldSources } from './events.ts';
 import { eventFieldLabel } from './labels.ts';
 import { scAnchor } from './scenario-names.ts';
 import { formatScaled, scaleNote } from './scale.ts';
@@ -269,8 +269,10 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
       if (parts.length) li.push(`**Меняет:** ${parts.join('; ')}.`);
       if (eventsOf(bs[0]).length) li.push(`**События:** ${eventsOf(bs[0]).join(', ')}.`);
     }
-    const evSet = Object.entries<Record<string, string>>(c.eventSet ?? {}).flatMap(([e, fs]) => Object.entries(fs)
-      .map(([f, x]) => `${evLink(e)}: ${eventFieldLabel(ir, f)} = ${celText(x, cctx)}`));
+    // поля событий — структура explain (eventFieldSources): здесь только заданные выражением, по одному разу
+    const evShown = new Set<string>();
+    const evSet = eventFieldSources(ir, name, cn).filter(f => f.source === 'expr' && !evShown.has(`${f.event}.${f.field}`) && !!evShown.add(`${f.event}.${f.field}`))
+      .map(f => `${evLink(f.event)}: ${eventFieldLabel(ir, f.field)} = ${celText(f.expr!, cctx)}`);
     if (evSet.length) li.push(`**В событии:** ${evSet.join('; ')}.`);
     const agent = agentParams(c);
     if (agent.length) li.push(`**Пишет код агента** (impl): что команда делает с ${agent.map(p => `*${L(`${name}.${cn}.${p}`, p)}*`).join(', ')} — модель не описывает.`);

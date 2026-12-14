@@ -91,7 +91,17 @@
           "command": { "type": "string" }, "actors": { "$ref": "#/definitions/strings" },
           "params": { "type": "object" }, "from": { "$ref": "#/definitions/strings" },
           "decisions": { "type": "array" }, "guards": { "type": "array" }, "common": { "type": "object" },
-          "branches": { "type": "array" }, "agentParams": { "$ref": "#/definitions/strings" }, "scenarios": { "type": "array" }
+          "branches": { "type": "array" }, "agentParams": { "$ref": "#/definitions/strings" }, "scenarios": { "type": "array" },
+          "eventFields": { "type": "array", "items": {
+            "type": "object", "required": ["branch", "event", "field", "about", "created", "source", "automatic", "phase"],
+            "properties": {
+              "branch": { "type": "integer", "minimum": 0 }, "event": { "type": "string" }, "field": { "type": "string" },
+              "about": { "type": "string" }, "created": { "type": "boolean" },
+              "source": { "enum": ["expr", "id", "field", "derived", "input"] }, "automatic": { "type": "boolean" },
+              "phase": { "enum": ["before", "after", "input"] }, "expr": { "type": "string" }, "name": { "type": "string" },
+              "location": { "type": "object" }
+            }
+          } }
         }
       } } }
     },

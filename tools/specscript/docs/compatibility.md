@@ -40,7 +40,7 @@
 | `lint` | Только отчёт. |
 | `fmt` | `changed` — массив путей в корне отчёта. `--check` даёт ошибку при отличиях, `--write` записывает исправления. |
 | `diff` | `result`: `base`, `commit`, `changes`, `commands`, `migrations`, `observations` (`compared`, `changed`, `skipped`). Найденные изменения сами по себе не являются ошибкой. |
-| `explain` | `result`: `command`, `actors`, `params`, `from`, `decisions`, `guards`, `common`, `branches`, `agentParams`, `scenarios`. `common` содержит общие записи и общий префикс списков эффектов. |
+| `explain` | `result`: `command`, `actors`, `params`, `from`, `decisions`, `guards`, `common`, `branches`, `eventFields` (с 1.5.0), `agentParams`, `scenarios`. `common` содержит общие записи и общий префикс списков эффектов; `eventFields` — поля событий по веткам: `branch`, `event`, `field`, `about`, `created`, `source`, `automatic`, `phase`, у выражения — `expr` и `location`. |
 | `impact` | `result.field`, `result.affected` — возможные зависимости с `target`, `kind`, `via`, `path`, `scenarios`. |
 | `analyze` | `result.analyzed`, `result.unconditional`, `result.partial` (с 1.2.0), `result.limited` — список ограничений по командам (`partial` — разобраны ли остальные условия); подробности замечания в `diagnostics[].evidence`. |
 | `contexts` | `result.configured`, `result.aggregates`, `result.edges` (`source`, `target`, `action`, `path`); при настроенной карте — `result.owners` и `from`, `to`, `allowed` у рёбер. |

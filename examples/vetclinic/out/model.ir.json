@@ -6636,6 +6636,13 @@
         "file": "tsp/invoice.tsp",
         "line": 128,
         "column": 3
+      },
+      "eventFields": {
+        "PaymentReceived.amount": {
+          "file": "tsp/invoice.tsp",
+          "line": 129,
+          "column": 3
+        }
       }
     },
     "Invoice.PayByInsurance": {

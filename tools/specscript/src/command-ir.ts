@@ -11,6 +11,8 @@ export type CommandSource = {
   effects?: Record<string, SourcePoint>;
   creates?: SourcePoint[];
   emits?: SourcePoint;
+  // @eventField: «Событие.поле» — где задано выражение поля события
+  eventFields?: Record<string, SourcePoint>;
 };
 
 export type Creates = {

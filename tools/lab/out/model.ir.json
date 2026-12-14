@@ -5674,6 +5674,13 @@
         "file": "tsp/lot.tsp",
         "line": 51,
         "column": 3
+      },
+      "eventFields": {
+        "LotShipped.cost": {
+          "file": "tsp/lot.tsp",
+          "line": 52,
+          "column": 3
+        }
       }
     }
   },

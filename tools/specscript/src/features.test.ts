@@ -1837,6 +1837,36 @@ ${fields}
   assert.match(errs(dup), new RegExp(`задано дважды @${dupLine}$`, 'm'));
 });
 
+test('explain: поля событий в JSON и тексте — из одной структуры: выражение, место, автоматические источники (R10b)', () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", title: "Заметка" })
+model Note { id: string; @status status: S; title: string; }
+@event model Edited { noteId: string; title: string; label?: string; }
+@event model Tagged { noteId: string; label?: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @emits(Edited, Tagged)
+  @eventField(Edited, "label", "input.plain + '!'")
+  @eventField(Tagged, "label", "input.plain")
+  Edit(plain: string): void;
+}`, SCEN(''));
+  const lineOf = (needle: string) => readFileSync(join(dir, 'tsp/main.tsp'), 'utf8').split('\n').findIndex(l => l.includes(needle)) + 1;
+  const r = jsonCLI(dir, 'explain', 'Note.Edit').result;
+  const at = (event: string, field: string) => r.eventFields.find((f: any) => f.event === event && f.field === field);
+  // два события с одноимённым полем — у каждого своё выражение и своя строка
+  assert.deepEqual([at('Edited', 'label').expr, at('Edited', 'label').location.line], ["input.plain + '!'", lineOf('Edited, "label"')]);
+  assert.deepEqual([at('Tagged', 'label').expr, at('Tagged', 'label').location.line], ['input.plain', lineOf('Tagged, "label"')]);
+  assert.deepEqual([at('Edited', 'label').phase, at('Edited', 'label').automatic], ['before', false]);
+  // автоматические: id агрегата, поле после команды
+  assert.deepEqual(['source', 'phase', 'automatic'].map(k => at('Edited', 'noteId')[k]), ['id', 'after', true]);
+  assert.deepEqual(['source', 'name', 'phase'].map(k => at('Edited', 'title')[k]), ['field', 'title', 'after']);
+  const text = specscript(dir, 'explain', 'Note.Edit').out;
+  assert.match(text, new RegExp(`Edited\\.label = .*tsp/main\\.tsp:${lineOf('Edited, "label"')}:3`));
+  assert.match(text, /Edited\.title — Note\.title после команды/);
+});
+
 test('@eventField: Go собирается — литерал в необязательное поле, ?: с null, одноимённые переменные, повтор события (R03)', () => {
   const dir = project(COMMON + `
 @aggregate @initial(S.Active) @terminal()
@@ -2586,7 +2616,7 @@ interface Bills {
   const wrong = jsonCLI(project(model(good), scen.replace('amount: 400', 'amount: 500')), 'check');
   assert.match(wrong.diagnostics.map((d: any) => d.message).join(), /Paid\.amount = 500, модель даёт 400/);
   const ex = specscript(dir, 'explain', 'Bill.Pay');
-  assert.match(ex.out, /Поля событий \(по состоянию до команды\):\n {2}Paid\.amount = /);
+  assert.match(ex.out, /Поля событий \(выражения @eventField — по состоянию до команды\):\n {2}Paid\.billId — id Bill\n {2}Paid\.amount = .* tsp\/main\.tsp:\d+:3\n/);
   assert.ok(specscript(dir, 'render').ok);
   assert.match(readFileSync(join(dir, 'out/model.md'), 'utf8'), /\*\*В событии:\*\* \[[^\]]+\]\(#paid\): amount = /);
   const g = specscript(dir, 'gen');

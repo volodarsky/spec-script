@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
+import { eventFieldSources } from './events.ts';
 import { agentParams, decide, ownerOf, viewOwnerOf, type IR } from './lib.ts';
 import type { Branch, SourcePoint } from './command-ir.ts';
 import type { LoadedScenarios } from './check.ts';
@@ -56,7 +57,7 @@ export function explain(ir: IR, key: string, examples: Examples) {
   return {
     command: key, label: ir.labels?.[key], description: ir.docs?.[key], source: ir.commandSources?.[key],
     actors: c.actors, params: c.params, from: c.from, factory: c.factory, decisions, guards: c.guards ?? [],
-    ...splitEffects(c.branches), agentParams: agentParams(c), scenarios: examples.get(key) ?? [],
+    ...splitEffects(c.branches), eventFields: eventFieldSources(ir, type, name), agentParams: agentParams(c), scenarios: examples.get(key) ?? [],
   };
 }
 
@@ -93,9 +94,16 @@ export function explainText(x: ReturnType<typeof explain>, ir: IR) {
     lines.push(`  ${i + 1}. ${b.when ? expr(b.when) : i ? 'иначе' : 'всегда'} → ${b.to ?? 'статус сохраняется'}  ${where(x.source?.branches[i])}`.trimEnd());
     lines.push(...effects(b).map(line => `  ${line}`));
   });
-  const evSet = Object.entries<Record<string, string>>((ir.aggregates[agg]?.commands[cmd] as any)?.eventSet ?? {});
-  if (evSet.length) lines.push('Поля событий (по состоянию до команды):',
-    ...evSet.flatMap(([e, fs]) => Object.entries(fs).map(([f, v]) => `  ${e}.${f} = ${expr(v)}`)));
+  // поля событий — та же структура, что в JSON (eventFields): одинаковые по веткам — один раз
+  const seen = new Set<string>(), fields = x.eventFields.filter(f => {
+    const k = JSON.stringify([f.event, f.field, f.about, f.source, f.expr ?? f.name]);
+    return !seen.has(k) && !!seen.add(k);
+  });
+  const fieldText = (f: (typeof fields)[number]) => f.source === 'expr' ? `= ${expr(f.expr!)}  ${where(f.location)}`.trimEnd()
+    : f.source === 'id' ? `— id ${f.about}${f.created ? ' (созданный)' : ''}`
+    : f.source === 'input' ? `— параметр ${f.name}`
+    : `— ${f.about}.${f.name}${f.source === 'derived' ? ' (@derived)' : ''} после команды${f.created ? ' (созданный)' : ''}`;
+  if (fields.length) lines.push('Поля событий (выражения @eventField — по состоянию до команды):', ...fields.map(f => `  ${f.event}.${f.field} ${fieldText(f)}`));
   if (x.agentParams.length) lines.push(`Параметры для impl/: ${x.agentParams.join(', ')}`);
   lines.push(`Сценарии (${x.scenarios.length}):`, ...x.scenarios.map(sc => `  ${exampleText(sc)}`));
   return lines;

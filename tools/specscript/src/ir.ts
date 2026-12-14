@@ -30,6 +30,11 @@ function commandSource(op: Operation): CommandSource {
       case 'creates': (source.creates ??= []).push(point(d.node)); break;
       case 'effect': (source.effects ??= {})[String(d.args[0].jsValue)] = point(d.node); break;
       case 'emits': source.emits = point(d.node); break;
+      case 'eventField': {
+        const key = `${(d.args[0] as any)?.value?.name ?? (d.args[0] as any)?.jsValue?.name}.${String(d.args[1]?.jsValue)}`;
+        (source.eventFields ??= {})[key] ??= point(d.node);
+        break;
+      }
     }
   }
   return source;
