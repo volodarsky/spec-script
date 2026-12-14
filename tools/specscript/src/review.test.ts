@@ -96,3 +96,36 @@ test('diff: изменение образца или отсутствие рез
   assert.equal(resultText({ payments: [{ method: 'Card', amount: 10 }] }, { payments: [{ method: 'Cash', amount: 10 }] }),
     'payments[0].method: "Card" → "Cash"');
 });
+
+test('impact: @guard представления — связи параметров, фильтр — связи записи', () => {
+  const named = () => ({ ...aggregate(), fields: { ...aggregate().fields, name: { type: 'string' } } });
+  const item = aggregate();
+  item.fields.ownerId = { type: 'ref:User' };
+  item.relations = { owner: { aggregate: 'User', field: 'ownerId' } };
+  const ir: IR = { irVersion: 1, aggregates: { Item: item, User: named(), Partner: named() }, enums: {}, types: {}, events: {},
+    errors: ['Denied'], actors: ['Clerk'] };
+  const view = (filter?: string, guard?: string) => {
+    item.views.ByOwner = { actors: ['Clerk'], params: { ownerId: { type: 'ref:Partner' } }, order: [],
+      relations: { owner: { aggregate: 'Partner', field: 'ownerId' } }, ...(filter && { filter }),
+      ...(guard && { guards: [{ expr: guard, error: 'Denied' }] }) } as any;
+    return ['User.name', 'Partner.name'].filter(f => impact(ir, f, new Map()).affected.some(e => e.target === 'Item.ByOwner'));
+  };
+  assert.deepEqual(view("owner.name != ''"), ['User.name']);
+  assert.deepEqual(view(undefined, "owner.name != ''"), ['Partner.name']);
+  assert.deepEqual(view("owner.name != ''", "owner.name != ''"), ['User.name', 'Partner.name']);
+});
+
+test('diff: агрегат, добавленный или удалённый целиком, — его команды без повторов; описание — не команда', async () => {
+  const { changedCommands } = await import('./plan-diff.ts');
+  const full = model(), none = model();
+  delete (none.aggregates as any).Order;
+  const names = (a: IR, b: IR) => changedCommands(a, b, planDiff(a, b));
+  assert.deepEqual(names(none, full), ['Order.Settle', 'Order.Batch', 'Order.Sum', 'Order.Other']);
+  assert.deepEqual(names(full, none), ['Order.Settle', 'Order.Batch', 'Order.Sum', 'Order.Other']);
+  const described = model();
+  described.labels!.Bill = 'Квитанция';
+  assert.deepEqual(names(full, described), []);
+  const changed = model();
+  changed.aggregates.Bill.commands.Pay.guards![1].error = 'Empty';
+  assert.deepEqual(names(full, changed), ['Bill.Pay']);
+});

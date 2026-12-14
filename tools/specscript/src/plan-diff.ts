@@ -30,7 +30,8 @@ export function baseSnapshot(base: string) {
   catch { throw new Error(`в ${base} нет снимка ${path} для текущего проекта`); }
   try {
     const ir = parseIR(text, `${base}:${path}`);
-    if (!Array.isArray(ir.errors) || !Object.keys(ir.aggregates).length ||
+    // aggregates: {} — модель до первого агрегата: база для его добавления
+    if (!Array.isArray(ir.errors) || !object(ir.aggregates) ||
         Object.values(ir.aggregates).some(a => !a.fields?.[a.stateField]?.values || !Array.isArray(a.invariants)))
       throw new Error('неполный снимок модели');
     return { commit, ir };
@@ -104,6 +105,21 @@ export function planDiff(before: IR, after: IR) {
   }
   compare(comparable(before), comparable(after), []);
   return changes;
+}
+
+// Команды, у которых изменился план, без повторов. Агрегат или его команды, добавленные
+// или удалённые целиком, — все их команды из той модели, где они есть.
+export function changedCommands(before: IR, after: IR, changes: Change[]) {
+  const out = new Set<string>();
+  for (const c of changes) {
+    if (c.category !== 'plan') continue;
+    if (c.command) { out.add(c.command); continue; }
+    const [root, type, group] = c.path.split('.');
+    if (root !== 'aggregates' || !type || (group !== undefined && group !== 'commands')) continue;
+    const agg = (c.kind === 'removed' ? before : after).aggregates[type] ?? before.aggregates[type];
+    for (const name of Object.keys(agg?.commands ?? {})) out.add(`${type}.${name}`);
+  }
+  return [...out];
 }
 
 export function resultText(before: unknown, after: unknown) {

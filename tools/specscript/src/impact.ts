@@ -27,10 +27,13 @@ function graph(ir: IR) {
         if (r?.hasMany) read(`${r.aggregate}.${r.hasMany.field}`);
         return r?.aggregate;
       };
-      function expressions(expr: Expressions, aliases = new Map<string, string>()) {
+      // scope: связи операции (команда), только записи (выборка представления) или только параметров (@guard представления)
+      function expressions(expr: Expressions, aliases = new Map<string, string>(), scope: 'operation' | 'record' | 'params' = 'operation') {
+        const params = (operation as View | undefined)?.relations ?? {};
         for (const path of fieldPaths(expr)) {
           const [root, ...steps] = path.split('.');
-          let owner = root === 'self' ? type : aliases.get(root) ?? relation(type, root, true);
+          let owner = scope === 'params' ? params[root]?.aggregate
+            : root === 'self' ? type : aliases.get(root) ?? relation(type, root, scope === 'operation');
           for (const step of steps) {
             if (!owner) break;
             const a = ir.aggregates[owner];
@@ -54,7 +57,8 @@ function graph(ir: IR) {
     if (agg.read?.guards) consumer(`${type}.read`, 'read').expressions(agg.read.guards);
     for (const [name, view] of Object.entries(agg.views)) {
       const { expressions, read } = consumer(`${type}.${name}`, 'view', view);
-      expressions(viewExpressions(view));
+      expressions((view.guards ?? []).map(g => g.expr), undefined, 'params');
+      expressions(viewExpressions({ ...view, guards: [] }), undefined, 'record');
       for (const { field, rel } of view.order) {
         if (rel) {
           read(`${type}.${rel.field}`);

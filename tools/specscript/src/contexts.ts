@@ -124,7 +124,7 @@ function contextEdges(ir: IR, targets: Targets, position: (node: DiagnosticTarge
     for (const [name, view] of Object.entries(agg.views ?? {})) {
       const operation = `${source}.${name}`, location = position(targets.views.get(operation) ?? model);
       // В guard видны связи входных параметров, в выборке — связи самой записи.
-      reads(source, operation, viewExpressions(view, true), view.relations ?? {}, location);
+      reads(source, operation, (view.guards ?? []).map(g => g.expr), view.relations ?? {}, location);
       reads(source, operation, viewExpressions({ ...view, guards: [] }), own, location, undefined, undefined, true);
       for (const { field, rel } of view.order) if (rel)
         emit({ source, target: rel.aggregate, action: 'read', path: [operation, field, rel.aggregate], location });

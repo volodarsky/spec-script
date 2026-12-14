@@ -5,7 +5,7 @@ import { loadScenarioSet, simulate } from './check.ts';
 import { parseIR } from './lib.ts';
 import { examplesByOperation, explain, explainText, where } from './review-model.ts';
 import { impact, relatedCommands } from './impact.ts';
-import { baseSnapshot, compareRuns, migrationFiles, planDiff, resultText } from './plan-diff.ts';
+import { baseSnapshot, changedCommands, compareRuns, migrationFiles, planDiff, resultText } from './plan-diff.ts';
 
 const command = process.argv[2] as 'diff' | 'explain' | 'impact' | 'contexts';
 const args = process.argv.slice(3);
@@ -58,7 +58,7 @@ async function review() {
   const migrations = migrationFiles(snapshot.commit);
   const ids = files.flatMap(f => f.scenarios.map(sc => sc.id));
   const observations = compareRuns(ids, simulate(snapshot.ir, files), simulate(ir, files));
-  const changed = [...new Set(changes.flatMap(c => c.command ? [c.command] : []))];
+  const changed = changedCommands(snapshot.ir, ir, changes);
   for (const [key, list] of examplesByOperation(snapshot.ir, files)) if (!examples.has(key)) examples.set(key, list);
   const commands = relatedCommands(ir, changed, examples, snapshot.ir);
   log(`База: ${base} (${snapshot.commit.slice(0, 10)}), текущая модель из TypeSpec`);

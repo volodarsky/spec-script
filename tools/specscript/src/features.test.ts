@@ -429,6 +429,47 @@ test('ревью: diff из Git и текущего TypeSpec, explain и impact 
   assert.match(broken.diagnostics[0].message, /версия IR: 99/);
 });
 
+test('diff: база без агрегатов — добавление первого агрегата; добавленный и удалённый агрегат перечисляет команды', () => {
+  const dir = project(COMMON, SCEN('  []'));
+  const git = (...args: string[]) => {
+    const r = sh(dir, 'git', ['-c', 'user.name=Test', '-c', 'user.email=test@invalid', ...args]);
+    assert.ok(r.ok, r.out);
+  };
+  git('init', '-q');
+  const ir = specscript(dir, 'ir');
+  assert.ok(ir.ok, ir.out);
+  const path = join(dir, 'out/model.ir.json'), empty = JSON.parse(readFileSync(path, 'utf8'));
+  assert.deepEqual(empty.aggregates, {});
+  const tsp = join(dir, 'tsp/main.tsp'), bare = readFileSync(tsp, 'utf8');
+  const commands = (doc: any) => doc.result.commands.map((c: any) => [c.command, c.actors.join(), c.scenarios.length]);
+  // снимок без номера версии и с irVersion: 1
+  for (const snapshot of [(({ irVersion, ...rest }) => rest)(empty), empty]) {
+    writeFileSync(path, JSON.stringify(snapshot));
+    git('add', '-f', 'out/model.ir.json');
+    git('commit', '-qm', 'Без агрегатов');
+    writeFileSync(tsp, bare.replace(COMMON, CLI_MODEL));
+    const added = jsonCLI(dir, 'diff', '--base', 'HEAD');
+    assert.ok(added.ok, JSON.stringify(added.diagnostics));
+    assert.deepEqual(commands(added), [['Note.Edit', 'Clerk', 0], ['Note.Copy', 'Clerk', 0]]);
+    writeFileSync(tsp, bare);
+  }
+  // удаление агрегата целиком: команды базы
+  writeFileSync(tsp, bare.replace(COMMON, CLI_MODEL));
+  assert.ok(specscript(dir, 'ir').ok);
+  git('commit', '-qam', 'Note');
+  writeFileSync(tsp, bare);
+  assert.deepEqual(commands(jsonCLI(dir, 'diff', '--base', 'HEAD')), [['Note.Edit', 'Clerk', 0], ['Note.Copy', 'Clerk', 0]]);
+  // только описание — не изменение команды
+  writeFileSync(tsp, bare.replace(COMMON, CLI_MODEL.replace('// Текст для читателя', '/** Заметка */')));
+  const described = jsonCLI(dir, 'diff', '--base', 'HEAD');
+  assert.ok(described.result.changes.length > 0);
+  assert.deepEqual(described.result.commands, []);
+  // без aggregates — по-прежнему diff.base
+  writeFileSync(path, JSON.stringify({ ...empty, aggregates: undefined }));
+  git('commit', '-qam', 'Повреждённый');
+  assert.equal(jsonCLI(dir, 'diff', '--base', 'HEAD').diagnostics[0].code, 'diff.base');
+});
+
 test('таблица примеров: то же покрытие, Go-тесты и читаемый вид, что у отдельных сценариев', () => {
   const model = CLI_MODEL.replace('self.amount > 0', 'input.delta > 0').replace('Edit()', 'Edit(delta: int64)');
   const full = SCEN(`  - id: edit/ok
@@ -1004,6 +1045,35 @@ contexts:
   assert.deepEqual(reads("self.watcherIds.exists(self, self != '')"), []);
   assert.deepEqual(reads("self.owner.name != ''", 'ref, read'), []);
   assert.deepEqual(reads("owner.name != ''", 'ref, read'), []);
+});
+
+test('contexts: @guard представления читает связи параметров, @filter — связи записи', () => {
+  const run = (decorators: string) => {
+    const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "u-1", name: "A" })
+model User { id: string; @status status: S; name: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "p-1", name: "P" })
+model Partner { id: string; @status status: S; name: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "i-1", ownerId: "u-1" })
+model Item { id: string; @status status: S; @ref(User, "owner") ownerId: string; }
+@views(Item)
+interface Items { @by(Actor.Clerk) ${decorators} ByOwner(@ref(Partner, "owner") ownerId: string): Item[]; }
+`, SCEN('  []'));
+    writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8') + `
+contexts:
+  Items: {aggregates: [Item], allow: {Users: [ref], Partners: [ref]}}
+  Users: {aggregates: [User]}
+  Partners: {aggregates: [Partner]}
+`);
+    const doc = jsonCLI(dir, 'contexts');
+    return doc.diagnostics.filter((d: any) => d.code === 'contexts.denied').map((d: any) => d.to).sort();
+  };
+  assert.deepEqual(run(`@filter("owner.name != ''")`), ['Users']);
+  assert.deepEqual(run(`@guard("owner.name != ''", HasUsers)`), ['Partners']);
+  assert.deepEqual(run(`@filter("owner.name != ''") @guard("owner.name != ''", HasUsers)`), ['Partners', 'Users']);
 });
 
 test('contexts: чтение через правило, сортировку и обратную связь отличается от проверки своего ключа', () => {
