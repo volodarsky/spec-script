@@ -175,7 +175,7 @@ CREATE TABLE invoice (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
-COMMENT ON TABLE invoice IS 'Счёт. Счёт владельцу за приём — по услугам прейскуранта, отмеченным на приёме, без скидок. Оплачивают частями: наличными, картой, страховкой (один раз на счёт); больше суммы счёта заплатить нельзя. Номер — «СЧ-год-номер», наружу — UUID.';
+COMMENT ON TABLE invoice IS 'Счёт. Счёт владельцу за приём — по услугам прейскуранта, отмеченным на приёме, без скидок. Оплачивают частями: наличными, картой, страховкой (один раз на счёт). Наличными и картой можно внести до 100 ₽ сверх остатка — в счёт идёт только остаток; страховка — не больше остатка. Номер — «СЧ-год-номер», наружу — UUID.';
 COMMENT ON COLUMN invoice.external_uuid IS 'внешний идентификатор (UUIDv7): его получают другие системы';
 COMMENT ON COLUMN invoice.status IS 'статус';
 COMMENT ON COLUMN invoice.number IS 'номер';
