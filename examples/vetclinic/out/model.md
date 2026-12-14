@@ -1027,14 +1027,16 @@ stateDiagram-v2
    - *сумма, коп.* (целое): не меньше 1 — иначе [AmountInvalid](#amountinvalid)
 - **Когда:** «выставлен», «частично оплачен».
 - **Отказ по статусу:** «оплачен» — [AlreadyPaid](#alreadypaid); «отменён», «возвращён» — [InvoiceClosed](#invoiceclosed) (конечные).
+- **Расчёт** (по состоянию до команды)**:**
+   - <a id="let-invoice-pay-accepted"></a>принятая сумма, коп. = если [платёж закрывает остаток](#rule-invoice-coversrest), то `к оплате, коп.`, иначе *сумма, коп.*
 - **Проверки:**
    1. [регистратура или управляющий филиала](#rule-invoice-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff)
    2. *способ* ≠ «страховка» — иначе [UseInsurancePayment](#useinsurancepayment)
    3. [переплата не больше 100 ₽ — излишек отдают сдачей](#rule-invoice-withinchange) — иначе [Overpayment](#overpayment) *(только при вызове: кнопка может показаться, а команда — отказать)*
 - **Варианты** (первый подходящий):
-   1. если [платёж закрывает остаток](#rule-invoice-coversrest) → «оплачен»: `оплачено, коп.` ← если [платёж закрывает остаток](#rule-invoice-coversrest), то `сумма, коп.`, иначе `оплачено, коп.` + *сумма, коп.*; `платежи` ← `платежи` + {{method: *способ*, amount: если [платёж закрывает остаток](#rule-invoice-coversrest), то `сумма, коп.` − `оплачено, коп.`, иначе *сумма, коп.*, paidAt: now}}; события: [Платёж принят](#paymentreceived), [Счёт оплачен](#invoicepaid)
-   2. иначе → «частично оплачен»: `оплачено, коп.` ← если [платёж закрывает остаток](#rule-invoice-coversrest), то `сумма, коп.`, иначе `оплачено, коп.` + *сумма, коп.*; `платежи` ← `платежи` + {{method: *способ*, amount: если [платёж закрывает остаток](#rule-invoice-coversrest), то `сумма, коп.` − `оплачено, коп.`, иначе *сумма, коп.*, paidAt: now}}; события: [Платёж принят](#paymentreceived)
-- **В событии:** [Платёж принят](#paymentreceived): сумма, коп. = если [платёж закрывает остаток](#rule-invoice-coversrest), то `сумма, коп.` − `оплачено, коп.`, иначе *сумма, коп.*.
+   1. если [платёж закрывает остаток](#rule-invoice-coversrest) → «оплачен»: `оплачено, коп.` ← `оплачено, коп.` + [принятая сумма, коп.](#let-invoice-pay-accepted); `платежи` ← `платежи` + {{method: *способ*, amount: [принятая сумма, коп.](#let-invoice-pay-accepted), paidAt: now}}; события: [Платёж принят](#paymentreceived), [Счёт оплачен](#invoicepaid)
+   2. иначе → «частично оплачен»: `оплачено, коп.` ← `оплачено, коп.` + [принятая сумма, коп.](#let-invoice-pay-accepted); `платежи` ← `платежи` + {{method: *способ*, amount: [принятая сумма, коп.](#let-invoice-pay-accepted), paidAt: now}}; события: [Платёж принят](#paymentreceived)
+- **В событии:** [Платёж принят](#paymentreceived): сумма, коп. = [принятая сумма, коп.](#let-invoice-pay-accepted).
 - **Примеры:** [Часть суммы картой — счёт частично оплачен](scenarios.md#sc-inv-pay-part) · [Остаток наличными — счёт оплачен](scenarios.md#sc-inv-pay-rest) · [Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change) · [Переплата до 100 ₽ картой — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change-card) · [Вся сумма сразу — счёт оплачен](scenarios.md#sc-inv-pay-full)
 - **Отказы:** [Больше остатка заплатить нельзя](scenarios.md#sc-inv-overpay) (Overpayment) · [Переплата наличными больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit) (Overpayment) · [Переплата картой больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit-card) (Overpayment) · [Сумма платежа — больше нуля](scenarios.md#sc-inv-pay-zero) (AmountInvalid) · [Страховкой — отдельной командой, с полисом](scenarios.md#sc-inv-pay-insurance-method) (UseInsurancePayment) · [Оплаченный счёт больше не оплачивают](scenarios.md#sc-inv-pay-paid) (AlreadyPaid) · [Регистратура другого филиала оплату не принимает](scenarios.md#sc-inv-pay-other-clinic) (NotClinicStaff) · [Отменённый счёт не оплачивают](scenarios.md#sc-inv-closed) (InvoiceClosed)
 

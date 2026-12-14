@@ -101,48 +101,48 @@ func (s *InvoiceService) pay(ctx context.Context, st Store, actor Actor, x *Invo
 
 	switch {
 	case (x.Paid + in.Amount) >= x.Total: // self.paid + input.amount >= self.total
-		var setPaid int64 = func() int64 {
+		var setPaid int64 = x.Paid + func() int64 {
 			if (x.Paid + in.Amount) >= x.Total {
-				return x.Total
+				return x.Remaining()
 			}
-			return x.Paid + in.Amount
-		}() // paid = (self.paid + input.amount >= self.total) ? self.total : self.paid + input.amount
+			return in.Amount
+		}() // paid = self.paid + ((self.paid + input.amount >= self.total) ? self.remaining : input.amount)
 		var setPayments []Payment = specrt.Concat(x.Payments, []Payment{Payment{Method: in.Method, Amount: func() int64 {
 			if (x.Paid + in.Amount) >= x.Total {
-				return x.Total - x.Paid
+				return x.Remaining()
 			}
 			return in.Amount
-		}(), PaidAt: now}}) // payments = self.payments + [{'method': input.method, 'amount': (self.paid + input.amount >= self.total) ? self.total - self.paid : input.amount, 'paidAt': now}]
+		}(), PaidAt: now}}) // payments = self.payments + [{'method': input.method, 'amount': ((self.paid + input.amount >= self.total) ? self.remaining : input.amount), 'paidAt': now}]
 		var evPaymentReceived_amount int64 = func() int64 {
 			if (x.Paid + in.Amount) >= x.Total {
-				return x.Total - x.Paid
+				return x.Remaining()
 			}
 			return in.Amount
-		}() // PaymentReceived.amount = (self.paid + input.amount >= self.total) ? self.total - self.paid : input.amount
+		}() // PaymentReceived.amount = (self.paid + input.amount >= self.total) ? self.remaining : input.amount
 		x.Paid = setPaid
 		x.Payments = setPayments
 		x.Status = InvoiceStatusPaid
 		out.Events = append(out.Events, specrt.Event{Name: "PaymentReceived", Aggregate: "Invoice", ID: x.ID, Data: PaymentReceived{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, Method: in.Method, Amount: evPaymentReceived_amount}})
 		out.Events = append(out.Events, specrt.Event{Name: "InvoicePaid", Aggregate: "Invoice", ID: x.ID, Data: InvoicePaid{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, Total: x.Total}})
 	default:
-		var setPaid int64 = func() int64 {
+		var setPaid int64 = x.Paid + func() int64 {
 			if (x.Paid + in.Amount) >= x.Total {
-				return x.Total
+				return x.Remaining()
 			}
-			return x.Paid + in.Amount
-		}() // paid = (self.paid + input.amount >= self.total) ? self.total : self.paid + input.amount
+			return in.Amount
+		}() // paid = self.paid + ((self.paid + input.amount >= self.total) ? self.remaining : input.amount)
 		var setPayments []Payment = specrt.Concat(x.Payments, []Payment{Payment{Method: in.Method, Amount: func() int64 {
 			if (x.Paid + in.Amount) >= x.Total {
-				return x.Total - x.Paid
+				return x.Remaining()
 			}
 			return in.Amount
-		}(), PaidAt: now}}) // payments = self.payments + [{'method': input.method, 'amount': (self.paid + input.amount >= self.total) ? self.total - self.paid : input.amount, 'paidAt': now}]
+		}(), PaidAt: now}}) // payments = self.payments + [{'method': input.method, 'amount': ((self.paid + input.amount >= self.total) ? self.remaining : input.amount), 'paidAt': now}]
 		var evPaymentReceived_amount int64 = func() int64 {
 			if (x.Paid + in.Amount) >= x.Total {
-				return x.Total - x.Paid
+				return x.Remaining()
 			}
 			return in.Amount
-		}() // PaymentReceived.amount = (self.paid + input.amount >= self.total) ? self.total - self.paid : input.amount
+		}() // PaymentReceived.amount = (self.paid + input.amount >= self.total) ? self.remaining : input.amount
 		x.Paid = setPaid
 		x.Payments = setPayments
 		x.Status = InvoiceStatusPartiallyPaid
