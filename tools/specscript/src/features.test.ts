@@ -221,6 +221,48 @@ interface Notes {
   assert.ok(!existsSync(join(dir, 'out')));
 });
 
+test('analyze, check и parity: переход по форме за пределами int64 достижим', () => {
+  const dir = project(COMMON.replace('enum S { Active }', 'enum S { Open, Done }') + `
+@aggregate @initial(S.Open) @terminal(S.Done)
+@sample(#{id:"n-1"})
+model Note {id:string; @status status:S;}
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Open)
+  @branch(#{when: "input.a * 1000000000000000 > 9223372036854775807 - input.b", to: S.Done})
+  @branch(#{to: S.Open})
+  Submit(a:int64, b:int64):void;
+}
+`, SCEN(` - id: note/done
+   section: s
+   title: Закрытие
+   given: {Note: {id: n-1, status: Open}}
+   when: {Submit: {a: 9223, b: 400000000000000}, by: Clerk}
+   then: {Note: {status: Done}}
+ - id: note/open
+   section: s
+   title: Остаётся
+   given: {Note: {id: n-1, status: Open}}
+   when: {Submit: {a: 1, b: 1}, by: Clerk}
+   then: {Note: {status: Open}}
+`));
+  const analysis = jsonCLI(dir, 'analyze');
+  assert.ok(analysis.ok, JSON.stringify(analysis));
+  assert.deepEqual(analysis.diagnostics.filter((d: any) => ['analysis.branch', 'analysis.unreachable', 'analysis.closed-cycle'].includes(d.code)), []);
+  const checked = jsonCLI(dir, 'check');
+  assert.ok(checked.ok, JSON.stringify(checked.diagnostics));
+  assert.equal(checked.summary.passed, 2);
+  const gen = specscript(dir, 'gen');
+  assert.ok(gen.ok, gen.out);
+  const tidy = sh(join(dir, 'go'), 'go', ['mod', 'tidy']);
+  assert.ok(tidy.ok, tidy.out);
+  const tests = sh(join(dir, 'go'), 'go', ['test', './...']);
+  assert.ok(tests.ok, tests.out);
+  const same = jsonCLI(dir, 'parity');
+  assert.ok(same.ok, JSON.stringify(same.diagnostics));
+  assert.deepEqual(same.result.failures, []);
+});
+
 test('analyze: создание, приоритет запрета, замкнутый цикл и сохранение рёбер при неизвестном условии', () => {
   const dir = project(COMMON.replace('enum S { Active }', 'enum S { Open, Pending, Review, Done, Lost }') + `
 @aggregate @initial(S.Open) @terminal(S.Done)

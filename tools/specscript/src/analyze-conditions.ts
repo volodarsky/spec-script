@@ -7,7 +7,7 @@
 // доказанная перебором, верна и для модели. Пример входа берётся только
 // проверенный вычислением исходного CEL на конкретных значениях полей.
 import { parse, type ASTNode } from '@marcbachmann/cel-js';
-import { cel, intRange, type Aggregate, type Command, type Dict, type Field } from './lib.ts';
+import { NORMALIZE, cel, intRange, type Aggregate, type Command, type Dict, type Field } from './lib.ts';
 
 const LIMIT = 4096;
 const INT64 = [-(1n << 63n), (1n << 63n) - 1n] as const;
@@ -41,8 +41,39 @@ function compare(x: bigint, op: Op, c: bigint) {
   }
 }
 
+const fieldRange = (t: Term) => (intRange(t.ref.field.bits)?.map(BigInt) ?? INT64) as readonly [bigint, bigint];
+// Диапазон значений Σ coef·поле при полях в пределах своей ширины.
+function formRange(terms: Term[]): [bigint, bigint] {
+  let lo = 0n, hi = 0n;
+  for (const t of terms) {
+    const [min, max] = fieldRange(t), a = t.coef * min, b = t.coef * max;
+    lo += a < b ? a : b;
+    hi += a < b ? b : a;
+  }
+  return [lo, hi];
+}
+const floorDiv = (a: bigint, b: bigint) => { const q = a / b; return q * b !== a && (a < 0n) !== (b < 0n) ? q - 1n : q; };
+const ceilDiv = (a: bigint, b: bigint) => -floorDiv(-a, b);
+// Значение поля, ближайшее к нулю, при котором coef·поле лежит в [from, to] (или 0, если такого нет).
+function nearest(t: Term, from: bigint, to: bigint) {
+  const [min, max] = fieldRange(t);
+  let lo = t.coef > 0n ? ceilDiv(from, t.coef) : ceilDiv(to, t.coef);
+  let hi = t.coef > 0n ? floorDiv(to, t.coef) : floorDiv(from, t.coef);
+  if (lo < min) lo = min;
+  if (hi > max) hi = max;
+  if (lo > hi) return 0n;
+  return lo > 0n ? lo : hi < 0n ? hi : 0n;
+}
+
 export function analyzeConditions(agg: Aggregate, cmd: Command) {
   const axes: Axis[] = [];
+  // Статус до команды — только разрешённые источники (@from без @forbidden, как decide):
+  // в остальных команда отказывает до веток, и пример там не нужен.
+  const sources = cmd.factory ? undefined : cmd.from.filter(s => !cmd.forbidden?.[s]);
+  const domain = (ref: Ref) => ref.base === 'self' && ref.key === agg.stateField && sources ? sources : ref.field.values;
+  // Литерал, который параметр не может принять после @trim/@lowerAscii, в перебор не входит.
+  const reachable = (ref: Ref, lit: string) => ref.base !== 'input' ||
+    (ref.field.normalize ?? []).reduce((x, n) => NORMALIZE[n]?.(x) ?? x, lit) === lit;
   const index = new Map<string, number>();
   const unsupported = new Set<string>();
   function axis(make: () => Axis, name: string) {
@@ -115,8 +146,9 @@ export function analyzeConditions(agg: Aggregate, cmd: Command) {
       return `${sign}${abs === 1n ? '' : `${abs} * `}${t.ref.name}`;
     }).join('');
     const i = axis(() => ({ kind: 'form', name, terms, values: new Set([0n]) }), name);
-    const single = terms.length === 1 && terms[0].coef === 1n;
-    const [min, max] = single ? intRange(terms[0].ref.field.bits)?.map(BigInt) ?? INT64 : INT64;
+    // Границы формы — по коэффициентам и ширине полей, без отсечения по int64: сравнение
+    // 1e15·a > max - b не переполняется, хотя сама форма 1e15·a + b выходит за int64.
+    const [min, max] = formRange(terms);
     for (const x of [c, c - 1n, c + 1n]) if (x >= min && x <= max) axes[i].values.add(x);
     return { k: 'cmp', i, op, c };
   }
@@ -126,7 +158,8 @@ export function analyzeConditions(agg: Aggregate, cmd: Command) {
     if (!ref || ref.field.optional || lit.op !== 'value' || typeof lit.args !== 'string') return;
     if (ref.field.type !== 'string' && !(ref.field.type === 'enum' && ref.field.values)) return;
     const i = axis(() => ({ kind: 'choice', name: ref.name, ref, values: new Set() }), ref.name);
-    if (!ref.field.values || ref.field.values.includes(lit.args)) axes[i].values.add(lit.args);
+    const values = domain(ref);
+    if ((!values || values.includes(lit.args)) && reachable(ref, lit.args)) axes[i].values.add(lit.args);
     return { k: 'eq', i, v: lit.args, neg: op === '!=' };
   }
   function build(n: ASTNode, text: string): Cond {
@@ -170,7 +203,7 @@ export function analyzeConditions(agg: Aggregate, cmd: Command) {
   }
   // «Прочее» у перечисления и строки — значение, не равное ни одному литералу.
   for (const x of axes) if (x.kind === 'choice') {
-    const values = x.ref.field.values;
+    const values = domain(x.ref);
     const other = values ? values.find(v => !x.values.has(v))
       : Array.from({ length: x.values.size + 1 }, (_, j) => '~'.repeat(j)).find(v => !x.values.has(v));
     if (other !== undefined) x.values.add(other);
@@ -200,7 +233,18 @@ export function analyzeConditions(agg: Aggregate, cmd: Command) {
       if (x.kind === 'form') {
         const open = x.terms.filter(t => !ints.has(t.ref.name));
         const pick = open.find(t => t.coef === 1n || t.coef === -1n);
-        for (const t of open) if (t !== pick) ints.set(t.ref.name, 0n);
+        // Свободные поля, кроме выбранного, — ближайшие к нулю значения, при которых
+        // выбранное поле ещё укладывается в свою ширину.
+        if (pick) {
+          const fixed = x.terms.reduce((s, t) => (ints.has(t.ref.name) ? s + t.coef * ints.get(t.ref.name)! : s), 0n);
+          let target = (v as bigint) - fixed;
+          const others = open.filter(t => t !== pick);
+          for (const [j, t] of others.entries()) {
+            const [lo, hi] = formRange([pick, ...others.slice(j + 1)]);
+            ints.set(t.ref.name, nearest(t, target - hi, target - lo));
+            target -= t.coef * ints.get(t.ref.name)!;
+          }
+        } else for (const t of open) ints.set(t.ref.name, 0n);
         const rest = x.terms.reduce((s, t) => (t === pick ? s : s + t.coef * ints.get(t.ref.name)!), 0n);
         if (pick) {
           const value = ((v as bigint) - rest) * pick.coef;

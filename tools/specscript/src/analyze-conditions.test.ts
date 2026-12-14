@@ -118,3 +118,34 @@ test('analyze: граница int64 в линейной форме — пере�
   const min = '-9223372036854775808';
   assert.deepEqual(analyzeSums(['input.b == 1'], [`input.a - input.b != ${min}`], params).missing, { 'input.a': '-9223372036854775807', 'input.b': '1' });
 });
+
+test('analyze: форма за пределами int64 без переполнения в выражении — ветка достижима, пример подтверждён', () => {
+  const params = { a: { type: 'int' }, b: { type: 'int' } };
+  const when = 'input.a * 1000000000000000 > 9223372036854775807 - input.b';
+  const result = analyzeSums([], [when, 'true'], params);
+  assert.deepEqual(result.choices?.map(x => [x.matched, x.selected]), [[true, true], [true, true]]);
+  const only = analyzeSums([], [when], params);
+  assert.ok(only.missing, 'вход, не подходящий ни под одну ветку, существует');
+  assert.equal(analyzeSums([`!(${when})`], ['false', 'true'], params).allowed, true);
+  // ветка подтверждена конкретным входом: a = 9223, b = 400000000000000 (из плана)
+  const guard = analyzeSums([when], ['input.a < 0'], params);
+  assert.equal(guard.allowed, true);
+  assert.ok(guard.missing, JSON.stringify(guard));
+  const w = guard.missing!;
+  assert.ok(BigInt(w['input.a'] as string) * 1000000000000000n > 9223372036854775807n - BigInt(w['input.b'] as string), JSON.stringify(w));
+});
+
+test('analyze: пример учитывает разрешённые статусы, запреты и нормализацию параметра', () => {
+  const status = { ...agg, fields: { ...agg.fields, status: { type: 'enum', values: ['Open', 'Hold', 'Done'] } } };
+  const run = (cmd: object) => analyzeConditions(status, normalizeCommand({ from: ['Open'], actors: ['Clerk'], params: {}, guards: [], ...cmd } as any));
+  // @from(Open) и единственная ветка self.status == 'Open': Done не пример
+  assert.equal(run({ branches: [{ when: "self.status == 'Open'" }] }).missing, undefined);
+  // @from(Open, Hold) с запретом Hold: Hold тоже не пример
+  assert.equal(run({ from: ['Open', 'Hold'], forbidden: { Hold: 'Locked' }, branches: [{ when: "self.status == 'Open'" }] }).missing, undefined);
+  // без запрета Hold — настоящий пропуск ветки
+  assert.deepEqual(run({ from: ['Open', 'Hold'], branches: [{ when: "self.status == 'Open'" }] }).missing, { 'self.status': 'Hold' });
+  // @trim: пробел после нормализации — пустая строка, не контрпример к input.name != ' '
+  const trimmed = { name: { type: 'string', normalize: ['trim'] } };
+  assert.equal(run({ params: trimmed, branches: [{ when: "input.name != ' '" }] }).missing, undefined);
+  assert.deepEqual(run({ params: { name: { type: 'string' } }, branches: [{ when: "input.name != ' '" }] }).missing, { 'input.name': ' ' });
+});
