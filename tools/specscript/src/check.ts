@@ -12,7 +12,7 @@ import { dependencies } from './dependencies.ts';
 import { createSimulator, type Outcome, type Step, type Trace, type World } from './simulator/simulator.ts';
 import { coverage } from './coverage/coverage.ts';
 import { remarks } from './coverage/remarks.ts';
-import { reportFor, type Report } from './diagnostics.ts';
+import { InputError, reportFor, type Report } from './diagnostics.ts';
 import { CODES } from './codes.ts';
 import { compileModel, position, type CompiledModel } from './compile-model.ts';
 import type { SourcePoint } from './command-ir.ts';
@@ -55,13 +55,19 @@ export type { Trace } from './simulator/simulator.ts';
 
 // Вход уже переведён в единицы домена, включая id и @scale. Повторные
 // команды одной последовательности выполняются в мире предыдущего шага.
-export function traceCommand(ir: IR, sc: CommandScenario, args: Dict[]): Trace {
+export function traceCommand(ir: IR, sc: CommandScenario, args: Dict[], point?: SourcePoint): Trace {
   const trace: Trace = { args, steps: [] };
   const results = new Map<string, Observation>();
-  const file = { path: '', points: [], title: '', sections: { [sc.section]: { title: '' } }, scenarios: [sc] };
-  check(reportFor('check', true), [file], undefined, ir, results, trace);
+  const file = { path: '', points: point ? [point] : [], title: '', sections: { [sc.section]: { title: '' } }, scenarios: [sc] };
+  const inner = reportFor('check', true);
+  check(inner, [file], undefined, ir, results, trace);
   const failure = results.get(sc.id);
-  if (failure && 'reason' in failure) throw new Error(`${sc.id}: ${failure.reason}`);
+  if (failure && 'reason' in failure) {
+    // ошибка самого сценария — с её кодом и координатами, а не сбоем сверки
+    const d = inner.diagnostics.find(x => x.severity === 'error' && x.source === 'scenario');
+    if (d) throw new InputError({ ...d, scenario: d.scenario ?? sc.id }, `${sc.id}: ${failure.reason}`);
+    throw new Error(`${sc.id}: ${failure.reason}`);
+  }
   if (trace.steps.length !== args.length) throw new Error(`${sc.id}: неполная трасса симулятора`);
   return trace;
 }

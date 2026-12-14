@@ -534,6 +534,17 @@ test('fmt: проверка без записи, сохранение комме
   assert.equal(jsonCLI(dir, 'fmt', '--write').ok, false);
   assert.equal(readFileSync(tsp, 'utf8'), original);
   writeFileSync(yaml, CLI_SCEN);
+  // ошибка в одном файле не скрывает отличий в остальных; --write не пишет ничего
+  const broken = join(dir, 'spec/broken.scenarios.yaml');
+  writeFileSync(broken, 'scenarios: [');
+  const mixed = jsonCLI(dir, 'fmt', '--check');
+  assert.deepEqual(mixed.diagnostics.map((d: any) => `${d.code} ${d.location?.file}`).sort(),
+    ['format.required spec/main.scenarios.yaml', 'format.required tsp/main.tsp', 'scenario.yaml spec/broken.scenarios.yaml']);
+  assert.deepEqual(mixed.changed, mixed.diagnostics.filter((d: any) => d.code === 'format.required').map((d: any) => d.location.file));
+  assert.equal(jsonCLI(dir, 'fmt', '--write').ok, false);
+  assert.equal(readFileSync(yaml, 'utf8'), CLI_SCEN);
+  assert.equal(readFileSync(tsp, 'utf8'), original);
+  rmSync(broken);
   const formatted = jsonCLI(dir, 'fmt', '--write');
   assert.ok(formatted.ok, JSON.stringify(formatted));
   assert.match(readFileSync(yaml, 'utf8'), /60\.00.*# сумма/);
@@ -1707,4 +1718,25 @@ func Reprice(svc *domain.Service, actor domain.Actor) http.HandlerFunc {
 }
 `);
   goTest(dir);
+});
+
+test('ошибки сценария в отчётах check и parity: код и координаты по схеме v1', () => {
+  const bad = project(CLI_MODEL, CLI_SCEN.replace('id: note/edit', 'id: 123'));
+  const structure = jsonCLI(bad, 'check');
+  assert.deepEqual(structure.diagnostics.map((d: any) => [d.code, d.field, d.scenario, d.location?.line]), [['scenario.structure', 'id', undefined, 4]]);
+  assert.match(structure.diagnostics[0].message, /id — непустая строка/);
+  const param = project(CLI_MODEL, CLI_SCEN.replace('when: {Edit: {}', 'when: {Edit: {bogus: 1}'));
+  for (const command of ['check', 'parity']) {
+    if (command === 'parity') assert.ok(specscript(param, 'ir').ok);
+    const doc = jsonCLI(param, command);
+    const d = doc.diagnostics.find((x: any) => x.severity === 'error');
+    assert.deepEqual([d.code, d.scenario, d.location?.file, d.location?.line], ['scenario.check', 'note/edit', 'spec/main.scenarios.yaml', 4], command);
+    assert.match(d.message, /нет параметра «bogus»/);
+  }
+  // сбой стенда остаётся parity.execution
+  const broken = project(CLI_MODEL, CLI_SCEN);
+  assert.ok(specscript(broken, 'ir').ok);
+  writeFileSync(join(broken, 'go/go.mod'), 'это не go.mod');
+  const failed = jsonCLI(broken, 'parity');
+  assert.deepEqual(failed.diagnostics.map((d: any) => d.code), ['parity.execution']);
 });

@@ -62,16 +62,20 @@ async function run(paths: string[]) {
       changed.set(file, result);
     } catch (e) { report.error(e, 'format', 'format.input', file); }
   }
-  if (report.summary.errors) return;
+  // Ошибка во входе не скрывает отличий в остальных файлах, но запрещает запись всего набора.
+  const blocked = report.summary.errors > 0;
   if ([...changed.keys()].some(p => p.endsWith('.tsp'))) {
     const overlay = new Map([...changed].map(([p, text]) => [resolve(p), text]));
-    const next = await compileModel(report, undefined, undefined, {
+    // отдельный отчёт: compileModel не собирает модель, если в отчёте уже есть ошибки входа
+    const inner = reportFor('fmt', true);
+    const next = await compileModel(inner, undefined, undefined, {
       ...NodeHost,
       readFile: async path => {
         const text = overlay.get(resolve(path));
         return text === undefined ? NodeHost.readFile(path) : createSourceFile(text, path);
       },
     });
+    for (const d of inner.diagnostics) report.add(d);
     if (!next) return;
     if (content(model.ir) !== content(next.ir)) {
       report.error('после форматирования изменился IR модели', 'format', 'format.model');
@@ -79,10 +83,11 @@ async function run(paths: string[]) {
     }
   }
   for (const [file, text] of changed) {
-    if (write) writeFileSync(file, text);
+    if (write && !blocked) writeFileSync(file, text);
     if (check) report.add({ code: 'format.required', severity: 'error', source: 'format',
       message: 'требуется форматирование', location: { file } });
-    report.log(`${write ? 'Записано' : 'Изменится'}: ${file}`);
+    report.log(`${write && !blocked ? 'Записано' : 'Изменится'}: ${file}`);
   }
+  if (write && blocked && changed.size) report.log('Ничего не записано: сначала исправьте ошибки выше');
   report.log(`Файлов проверено: ${selected.size}; отличий: ${changed.size}`);
 }

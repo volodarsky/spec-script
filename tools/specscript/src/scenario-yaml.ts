@@ -85,13 +85,14 @@ function givenData(data: Dict, rules: boolean, fail: Fail) {
 }
 
 function validate(doc: Dict, location: (path: (string | number)[]) => SourcePoint, register = scenarioNames(), points?: SourcePoint[]) {
-  const at = (prefix: (string | number)[], id = ''): Fail => (k, msg) => {
+  // label — как назвать сценарий в тексте; scenario — его id в отчёте, только если это строка
+  const at = (prefix: (string | number)[], label = '', scenario?: string): Fail => (k, msg) => {
     const path = [...prefix, ...(k ? k.split('.') : [])];
-    const field = path.slice(id ? 2 : 0).join('.');
+    const field = path.slice(label ? 2 : 0).join('.');
     const loc = location(path);
     throw new InputError({ source: 'scenario', code: 'scenario.structure', severity: 'error', message: msg,
-      location: loc, scenario: id || undefined, field: field || undefined },
-      `${loc.file}:${loc.line}: ${id ? `${id}: ` : ''}${field ? `${field} — ` : ''}${msg}`);
+      location: loc, scenario, field: field || undefined },
+      `${loc.file}:${loc.line}: ${label ? `${label}: ` : ''}${field ? `${field} — ` : ''}${msg}`);
   };
   const bad = at([]);
   if (!object(doc)) bad('', 'файл сценариев — объект: title, sections, scenarios');
@@ -110,11 +111,13 @@ function validate(doc: Dict, location: (path: (string | number)[]) => SourcePoin
     else givenData(data, true, fail);
   }
   for (const [i, s] of doc.scenarios.entries()) {
-    const id = s?.id || `сценарий №${i + 1}`;
-    const where = (block?: string) => at(['scenarios', i, ...(block ? [block] : [])], id);
+    const real = typeof s?.id === 'string' && s.id ? s.id : undefined;
+    const id = real ?? `сценарий №${i + 1}`;
+    const where = (block?: string) => at(['scenarios', i, ...(block ? [block] : [])], id, real);
     const fail = where();
     if (!object(s)) fail('', 'ожидался объект (id, title, given, when | query | read, then)');
-    if (typeof s.id !== 'string' || !s.id) fail('id', 'нет id');
+    if (s.id === undefined || s.id === null || s.id === '') fail('id', 'нет id');
+    if (!real) fail('id', `id — непустая строка, а не ${JSON.stringify(s.id)}`);
     const point = location(['scenarios', i, 'id']);
     register(s.id, point);
     points?.push(point);

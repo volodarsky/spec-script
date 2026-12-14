@@ -62,6 +62,6 @@ export function reportFor(command: 'check' | 'lint' | 'fmt' | 'ir' | 'diff' | 'e
     if (json) console.log(JSON.stringify({ version: 1, command, ok, strict, summary: counts, diagnostics, ...extra }));
     process.exitCode = ok ? 0 : 1;
   };
-  return { command, log, add, error, finish, summary, strict, json };
+  return { command, log, add, error, finish, summary, strict, json, diagnostics: diagnostics as readonly Diagnostic[] };
 }
 export type Report = ReturnType<typeof reportFor>;

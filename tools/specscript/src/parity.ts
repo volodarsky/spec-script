@@ -125,7 +125,7 @@ async function parity(dir: string) {
         skipped.push({ scenario: sc.id, reason: `эффект impl/: ${hook.join(' → ')}` });
         continue;
       }
-      const fixture = fixtures.push({ sc, raw: file.rawScenarios?.[i] }) - 1;
+      const fixture = fixtures.push({ sc, raw: file.rawScenarios?.[i], point: file.points[i] }) - 1;
       if (replay) {
         if (!isDeepStrictEqual(replay.input, input(fixtures[fixture]))) invalid('parity.replay', `${sc.id}: исходные данные изменились`, sc.id);
         for (const args of replay.args) {
@@ -136,12 +136,12 @@ async function parity(dir: string) {
             invalid('parity.replay', `${sc.id}: неверные параметры повтора`, sc.id);
         }
       }
-      const trace = traceCommand(ir, sc, replay?.args ?? [sc.when.args]);
+      const trace = traceCommand(ir, sc, replay?.args ?? [sc.when.args], file.points[i]);
       trials.push({ fixture, trace });
       if (limit && trace.initial && !trace.steps[0].error &&
           cmd.branches.every(b => !b.creates.length && !b.invokes.length && !b.invokesEach.length)) {
         for (const args of variations(cmd, trace.initial, sc.when.args, seed, limit))
-          trials.push({ fixture, trace: traceCommand(ir, sc, args) });
+          trials.push({ fixture, trace: traceCommand(ir, sc, args, file.points[i]) });
       }
     }
   }
@@ -163,7 +163,7 @@ async function parity(dir: string) {
       if (!d) continue;
       let detail = d;
       const args = shrink(trace.args.slice(0, d.step), xs => {
-        const shorter = traceCommand(ir, sc, xs);
+        const shorter = traceCommand(ir, sc, xs, fixtures[fixture].point);
         const diff = mismatch(ir, shorter, run([asRun({ fixture, trace: shorter })], url)[0]);
         if (!diff || diff.path !== d.path || !isDeepStrictEqual(diff.expected, d.expected) || !isDeepStrictEqual(diff.actual, d.actual)) return false;
         detail = diff;

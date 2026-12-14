@@ -8,8 +8,9 @@ import { ir, MOD, NOTIFY, q } from './go-ctx.ts';
 import { pascal } from './cel-go.ts';
 import { goPath, RUNTIME } from './rel.ts';
 import { DEFAULT_AT, ownerOf, type CommandScenario, type Dict } from './lib.ts';
+import type { SourcePoint } from './command-ir.ts';
 
-export type Fixture = { sc: CommandScenario; raw: unknown };
+export type Fixture = { sc: CommandScenario; raw: unknown; point?: SourcePoint };
 export type Run = { fixture: number; steps: { args: Dict; withdraw: string[] }[] };
 
 function source(fixtures: Fixture[]) {
