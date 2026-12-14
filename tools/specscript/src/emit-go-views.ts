@@ -2,8 +2,8 @@
 // страница, порядок), условие @filter в Go, порядок, страница и курсор, проекция или сводка; <Вид>All, <Вид>Count.
 // Вызывается из emit-go.ts для каждого агрегата: c — агрегат и помощники генератора.
 
-import { ir, RT, NOW_SCOPE, RET, LOAD, guarded, q, enumConst, cg, boolExpr, structFields, plural } from './go-ctx.ts';
-import { pascal, goName, calScope, relScope, type Scope } from './cel-go.ts';
+import { ir, RT, NOW_SCOPE, RET, LOAD, guarded, q, enumConst, cg, boolExpr, scopeAt, structFields, plural } from './go-ctx.ts';
+import { pascal, goName, calScope, type Scope } from './cel-go.ts';
 import { dependencies, summaryExpressions, viewExpressions, type Expressions } from './dependencies.ts';
 import type { DomainFiles } from './go-domain.ts';
 import type { Placement } from './go-plan.ts';
@@ -30,7 +30,8 @@ export function emitViews(c: ViewCtx): void {
 
   // сводка (@groupBy, @totals) по кандидатам picked в Go: группы по ключам, итоги, строки — по ключам (пустые — в конце).
   // Ключи и итоги — поля или выражения над записью, её правилами и связями (связи — загрузчиками L, пачкой).
-  const summaryGo = (S: any, sc: Scope, L: { per: string }): string => {
+  // vs — «Агрегат.Представление»: область каждого выражения — его места (expr-scope.ts)
+  const summaryGo = (S: any, vs: string, L: { per: string }): string => {
     const pm = ir.types[S.model], RowT = S.model, gt = (f: string) => cg.goOf(cg.fromField(pm[f])), baseT = (f: string) => gt(f).replace(/^\*/, '');
     const acc = S.totals.filter((t: any) => t.fn === 'avg' || t.fn === 'avgWeighted');
     const med = S.totals.filter((t: any) => t.fn === 'median');
@@ -39,14 +40,14 @@ export function emitViews(c: ViewCtx): void {
       med.map((t: any) => `\t\tmed${pascal(t.name)} := map[*${RowT}][]int64{} // значения для медианы по группе\n`).join('') +
       `\t\tfor _, x := range picked {\n` + L.per;
     // значение: поле или выражение; опт — может не быть (указатель)
-    const value = (field: string | undefined, expr: string | undefined): { code: string; opt: boolean; ts?: boolean } => {
+    const value = (field: string | undefined, expr: string | undefined, site: string): { code: string; opt: boolean; ts?: boolean } => {
       if (field) { const fd = a.fields[field]; return { code: `x.${pascal(field)}`, opt: !!fd.optional, ts: fd.type === 'utcDateTime' }; }
-      const t = cg.translate(expr!, sc), base: any = t.type.k === 'ptr' ? (t.type as any).of : t.type;
+      const t = cg.translate(expr!, scopeAt(site, expr!)), base: any = t.type.k === 'ptr' ? (t.type as any).of : t.type;
       return { code: t.code, opt: t.type.k === 'ptr', ts: !!base.ts };
     };
     const kOpt: boolean[] = [];   // ключ может быть пустым (указатель); поле строки необязательное, а ключ нет — &значение
     S.keys.forEach((k: any, i: number) => {
-      const v = value(k.field, k.expr), deref = v.opt ? `*k${i}v` : `k${i}v`;
+      const v = value(k.field, k.expr, `${vs}.@groupBy#${i}`), deref = v.opt ? `*k${i}v` : `k${i}v`;
       kOpt[i] = v.opt;
       if (!k.fn) { o += `\t\t\tk${i} := ${v.code}${k.expr ? ` // ${k.expr}` : ''}\n`; return; }
       const date = (d: string) => (v.ts ? `${RT}.DateOf(${d}, TimeZone)` : d);
@@ -57,16 +58,16 @@ export function emitViews(c: ViewCtx): void {
     });
     o += `\t\t\tgk := ${RT}.GroupKey(${S.keys.map((_: any, i: number) => `k${i}`).join(', ')})\n\t\t\tr := groups[gk]\n\t\t\tif r == nil {\n` +
       `\t\t\t\tr = &${RowT}{${S.keys.map((k: any, i: number) => `${pascal(k.name)}: ${gt(k.name).startsWith('*') && !kOpt[i] ? `${RT}.Ptr(k${i})` : `k${i}`}`).join(', ')}}\n\t\t\t\tgroups[gk] = r\n\t\t\t\trows = append(rows, r)\n\t\t\t}\n`;
-    for (const t of S.totals) {
-      const N = pascal(t.name);
-      if (t.fn === 'count') { o += t.cond ? `\t\t\tif ${boolExpr(t.cond, sc)} { // ${t.cond}\n\t\t\t\tr.${N}++\n\t\t\t}\n` : `\t\t\tr.${N}++\n`; continue; }
-      const B = baseT(t.name), x = value(t.field, t.expr), tv = `t${pascal(t.name)}`;
+    for (const [ti, t] of S.totals.entries()) {
+      const N = pascal(t.name), ts = `${vs}.total#${ti}`;
+      if (t.fn === 'count') { o += t.cond ? `\t\t\tif ${boolExpr(t.cond, scopeAt(`${ts}.cond`, t.cond))} { // ${t.cond}\n\t\t\t\tr.${N}++\n\t\t\t}\n` : `\t\t\tr.${N}++\n`; continue; }
+      const B = baseT(t.name), x = value(t.field, t.expr, `${ts}.expr`), tv = `t${pascal(t.name)}`;
       let body: string;
       const v = x.opt ? `${B}(*${tv})` : `${B}(${tv})`;
       if (t.fn === 'avg') body = `avg${N}[r] = append(avg${N}[r], int64(${v}))\n`;
       else if (t.fn === 'median') body = `med${N}[r] = append(med${N}[r], int64(${v}))\n`;
       else if (t.fn === 'avgWeighted') {
-        const w = cg.translate(t.weight, sc), wopt = w.type.k === 'ptr';
+        const w = cg.translate(t.weight, scopeAt(`${ts}.weight`, t.weight)), wopt = w.type.k === 'ptr';
         body = `w := ${w.code} // вес: ${t.weight}\n` + (wopt ? `if w != nil {\n` : '') +
           `if avg${N}[r] == nil {\n\tavg${N}[r] = &${RT}.Weighted{}\n}\navg${N}[r].Add(int64(${v}), int64(${wopt ? '*w' : 'w'}))\n` + (wopt ? `}\n` : '');
       }
@@ -252,11 +253,8 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
       const base: Scope = { input: { go: 'in', type: { k: 'model', name: `${vn}Input` } }, actor: { go: 'actor', type: { k: 'model', name: 'Actor' } }, ...(calUse ? calScope(ir) : {}), ...NOW_SCOPE };
       // связи параметров — для проверок (только те, на которые они ссылаются)
       const { roots } = dependencies((v.guards ?? []).map((g: any) => g.expr));
-      const gscope: Scope = { ...base };
-      const prs = relScope({}, '', v);
       for (const [rn, r] of Object.entries<any>(v.relations ?? {})) {
         if (!roots.has(rn)) continue;
-        gscope[rn] = prs[rn];
         const src = `in.${pascal(r.param)}`;
         if (r.many)
           s += `\t\t${goName(rn)} := make([]${r.aggregate}, 0, len(${src}))\n` +
@@ -270,7 +268,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
         else
           s += `\t\t${goName(rn)}, err := ${repo(r.aggregate)}.Peek(ctx, ${idArg(r, src)})\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n`;
       }
-      for (const g of v.guards ?? []) s += `\t\t// ${g.expr}\n\t\tif !(${boolExpr(g.expr, gscope)}) {\n\t\t\treturn Err${g.error}\n\t\t}\n`;
+      for (const [gi, g] of (v.guards ?? []).entries()) s += `\t\t// ${g.expr}\n\t\tif !(${boolExpr(g.expr, scopeAt(`${name}.${vn}.@guard#${gi}`, g.expr))}) {\n\t\t\treturn Err${g.error}\n\t\t}\n`;
       const sqlArgs = viewSqlArgs(name, v);
       s += sqlArgs.length ? `\t\t// значения условий для SQL (Postgres): ${sqlArgs.map(a => a.cel).join('; ')}\n` : '';
       const vf = viewSql(name, v);
@@ -304,7 +302,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
         LV.prime('xs');
       const L = readLoads(v.filter ?? '', '\t\t\t\t');
       const loop = (paged: boolean) => {
-        const conds = [...(v.filter ? [boolExpr(v.filter, { ...base, ...L.scope })] : []), ...(paged ? [`(after == nil || ${SK ? 'cmpK' : cmpFn}(x, after) > 0)`] : [])];
+        const conds = [...(v.filter ? [boolExpr(v.filter, scopeAt(`${name}.${vn}.@filter`, v.filter))] : []), ...(paged ? [`(after == nil || ${SK ? 'cmpK' : cmpFn}(x, after) > 0)`] : [])];
         return `\t\t\tfor _, x := range xs {\n` + (v.filter ? L.per : '') +
           (v.filter ? `\t\t\t\t// ${v.filter}\n` : '') +
           (conds.length ? `\t\t\t\tif ${conds.join(' && ')} {\n\t\t\t\t\tpicked = append(picked, x)\n\t\t\t\t}\n` : `\t\t\t\tpicked = append(picked, x)\n`) +
@@ -313,7 +311,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
           `\t\t\tq.After = xs[len(xs)-1]\n\t\t}\n`;
       };
       s += loop(!!PG);
-      if (v.summary) { const LS = readLoads(summaryExpressions(v.summary), '\t\t\t'); s += summaryGo(v.summary, { ...base, ...LS.scope }, LS); }
+      if (v.summary) { const LS = readLoads(summaryExpressions(v.summary), '\t\t\t'); s += summaryGo(v.summary, `${name}.${vn}`, LS); }
       else if (relOrd.length) {
         // значения полей связанных записей — по id записи (нет ссылки или записи — пусто, в конце)
         const LR = readLoads(relExpr, '\t\t\t');
@@ -332,11 +330,10 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
         // проекция: поля по агрегату после фильтра и порядка
         const pm = ir.types[P];
         const L = readLoads(Object.values(pf), '\t\t\t');
-        const sc: Scope = { ...base, ...L.scope };
         s += `\t\tfor _, x := range picked {\n` + L.per;
         s += `\t\t\tres = append(res, ${P}{\n`;
         for (const [f, e] of Object.entries(pf)) {
-          const want = cg.fromField(pm[f]), t = cg.translate(e, sc, want);
+          const want = cg.fromField(pm[f]), t = cg.translate(e, scopeAt(`${name}.${vn}.@project.${f}`, e), want);
           s += `\t\t\t\t${pascal(f)}: ${want.k === 'ptr' && cg.goOf(t.type) !== cg.goOf(want) ? `${RT}.Ptr(${t.code})` : t.code}, // ${e}\n`;
         }
         s += `\t\t\t})\n\t\t}\n`;

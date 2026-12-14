@@ -5,6 +5,7 @@ import { loadIR, agentParams, type Dict } from './lib.ts';
 import { commandDependencies, dependencies, notificationExpressions, viewExpressions } from './dependencies.ts';
 import { createCelGo, pascal, withInputs, goEnum, hasNotify, loaderName, type Scope, goPlural } from './cel-go.ts';
 import { loadProfile, projectOf } from './rel.ts';
+import { sitesAt } from './expr-scope.ts';
 import { httpRoutes, allowedEnabled } from './http.ts';
 
 export const MOD = projectOf().module;
@@ -40,6 +41,14 @@ export const enumConst = (enumName: string, v: string) => `${goEnum(ir, enumName
 export const cg = createCelGo(withInputs(ir), pascal);
 // Эффекты-хуки для агента нужны, если у команды есть параметры, которые модель не использует формально.
 export const needsHook = (c: any) => agentParams(c).length > 0;
+// Область имён места выражения — общая с проверкой модели (expr-scope.ts). bind — переменные Go, которые генератор
+// называет иначе: созданные в ветке (n, n2…), состояние связанных до вызовов (…Before). Остальные имена — как в области.
+const SITES = sitesAt(ir);
+export const scopeAt = (site: string, expr: string, bind: Record<string, string> = {}, branch?: number): Scope => {
+  const sc = { ...SITES(site, expr, branch).scope };
+  for (const [k, go] of Object.entries(bind)) if (sc[k]) sc[k] = { ...sc[k], go };
+  return sc;
+};
 export const boolExpr = (e: string, scope: Scope, assume?: string) => {
   const t = cg.translate(e, scope, undefined, assume);
   if (t.type.k !== 'bool') throw new Error(`CEL «${e}»: ожидался bool, получено ${t.type.k}`);
