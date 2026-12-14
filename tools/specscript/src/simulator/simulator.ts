@@ -3,7 +3,7 @@
 // Проверку сценариев (then, покрытие) делает check.ts.
 import { loadProfile, buildRel, extraReserved } from '../rel.ts';
 import {
-  cel, celValue, scenarioInteger, transitionSources, withDerived, instantiate, decide, branchesOf, createsOf, intRange, NORMALIZE, setJsonFields, dateOf,
+  cel, celValue, scenarioInteger, transitionSources, givenProblems, withDerived, instantiate, decide, branchesOf, createsOf, intRange, NORMALIZE, setJsonFields, dateOf,
   eachesOf, idKinds, idLooksLike, derivedId, nextId, idPrefixes, idNumber, formatNumber, DEFAULT_AT, givenNumberSeq, NoWorkCalendarError,
   setWorkCalendar, agentParams,
   type Aggregate, type Command, type Dict, type Field, type IR, type Read, type Scenario, type View,
@@ -149,6 +149,8 @@ export function createSimulator(ir: IR) {
       if (!reachable(agg).has(status)) { problem(`given: ${type}.${status} недостижим`); ok = false; }
       // пропущенные обязательные поля — нули, как у структуры Go (0, false, "", []); образец и given — поверх
       const s = { ...zeroState(agg), ...instantiate(agg, status, data) };
+      const missing = givenProblems(agg, type, s);
+      if (missing.length) { missing.forEach(m => problem(m)); ok = false; continue; }
       // @number без значения в given — номер из числа id; последовательность продолжится после наибольшего
       for (const [f, fd] of Object.entries<any>(agg.fields)) if (fd.number && !(f in data)) {
         const n = givenNumberSeq(KINDS[type], String(s.id), list.indexOf(data));
@@ -227,8 +229,11 @@ export function createSimulator(ir: IR) {
   const zeroParams = (params: Record<string, { type: string; optional?: boolean }> = {}): Dict =>
     Object.fromEntries(Object.entries(params).filter(([, p]) => !p.optional && (p.type in ZERO || p.type === 'list')).map(([k, p]) => [k, p.type === 'list' ? [] : ZERO[p.type]]));
   // новый агрегат фабрики — как в Go: нулевые значения, пустые списки, необязательных нет
-  const zeroState = (agg: Aggregate): Dict => Object.fromEntries(Object.entries(agg.fields).flatMap(([k, f]) =>
-    f.optional ? [] : f.type === 'list' ? [[k, []]] : f.type in ZERO ? [[k, ZERO[f.type]]] : String(f.type).startsWith('ref:') ? [[k, '']] : []));
+  // Нули — как у структуры Go: вложенная модель — её нули ({"city": ""}), а не отсутствие поля.
+  const zeroFields = (fields: Record<string, any>, depth = 0): Dict => Object.fromEntries(Object.entries(fields).flatMap(([k, f]) =>
+    f.optional ? [] : f.type === 'list' ? [[k, []]] : f.type in ZERO ? [[k, ZERO[f.type]]] : String(f.type).startsWith('ref:') ? [[k, '']]
+      : f.type === 'model' && (ir as any).types?.[f.model] && depth < 16 ? [[k, zeroFields((ir as any).types[f.model], depth + 1)]] : []));
+  const zeroState = (agg: Aggregate): Dict => zeroFields(agg.fields);
 
   // @unique: значение поля не повторяется среди агрегатов вида (после команды, с созданными)
   function uniqueError(world: World, created: Created[]): string | undefined {

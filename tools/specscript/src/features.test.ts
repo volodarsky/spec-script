@@ -688,6 +688,53 @@ interface Tasks {
   assert.equal(jsonCLI(fac, 'check').ok, true, codes(fac, 'check'));
 });
 
+test('given: нули вложенной модели как в Go; без id и обязательного enum — ошибка check и gen с местом (R07)', () => {
+  const model = (sample: string) => COMMON + `
+model Addr { city: string; zip?: string; }
+enum Color { Red, Blue }
+@aggregate @initial(S.Active) @terminal()
+${sample}
+model Note { id: string; @status status: S; name: string; addr: Addr; color: Color; }
+@commands(Note)
+interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("name", "input.name") Rename(name: string): void; }`;
+  const scen = (given: string) => SCEN(` - id: g/rename
+   section: s
+   title: переименовать
+   given: {Note: ${given}}
+   when: {Rename: {name: B}, by: Clerk}
+   then: {Note: {name: B}}
+`);
+  // addr не задан нигде: симулятор и Go — {"city": ""}
+  const dir = project(model('@sample(#{ id: "n-1", color: Color.Red })'), scen('{id: n-1, status: Active}'));
+  const ck = jsonCLI(dir, 'check');
+  assert.equal(ck.ok, true, JSON.stringify(ck.diagnostics));
+  assert.ok(specscript(dir, 'gen').ok);
+  goTest(dir);
+  if (HAS_GO && sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok) {
+    const par = jsonCLI(dir, 'parity');
+    assert.ok(par.ok, JSON.stringify(par.diagnostics));
+  }
+  const fails = (sample: string, given: string, pattern: RegExp) => {
+    const d = project(model(sample), scen(given));
+    const c = jsonCLI(d, 'check');
+    assert.equal(c.ok, false);
+    const hit = c.diagnostics.find((x: any) => pattern.test(x.message));
+    assert.ok(hit, JSON.stringify(c.diagnostics));
+    assert.equal(hit.scenario, 'g/rename');
+    assert.ok(hit.location?.line, 'место в сценарии');
+    const g = specscript(d, 'gen');
+    assert.equal(g.ok, false, 'gen не должен выдавать Go-тест');
+    assert.match(g.out, pattern);
+  };
+  // обязательный enum без значения — не первый вариант, а ошибка
+  fails('@sample(#{ id: "n-1" })', '{id: n-1, status: Active}', /нет значения обязательного поля «color» \(Color: Red, Blue\)/);
+  // нет id, образца с id и when.on
+  fails('@sample(#{ color: Color.Red })', '{status: Active}', /given: у Note нет id/);
+  // значение в given — проходит
+  const given = project(model('@sample(#{ id: "n-1" })'), scen('{id: n-1, status: Active, color: Blue}'));
+  assert.equal(jsonCLI(given, 'check').ok, true);
+});
+
 test('покрытие чтения: отказ существующей чужой записи закрывает пробел, отсутствующий id — нет', () => {
   const model = (guard: string) => COMMON + `
 @aggregate @initial(S.Active) @terminal()

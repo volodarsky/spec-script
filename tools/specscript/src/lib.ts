@@ -99,6 +99,19 @@ export function instantiate(agg: Aggregate, status: string, overrides: Dict = {}
   return state;
 }
 
+// Запись given после образцов (instantiate): без id и без значения обязательного enum исполнители расходились —
+// check искал «Note undefined», Go-тест брал пустой ключ; enum без значения Go отклонял по инварианту, а check
+// принимал. Бизнес-значение не выдумывается: сценарий получает ошибку с местом. Одно правило для check и gen.
+export function givenProblems(agg: Aggregate, type: string, state: Dict): string[] {
+  const out: string[] = [];
+  if (state.id === undefined || state.id === null || state.id === '')
+    out.push(`given: у ${type} нет id — задайте id в given или в образце (@sample)`);
+  for (const [k, f] of Object.entries(agg.fields))
+    if (k !== agg.stateField && !f.optional && f.type === 'enum' && (state[k] === undefined || state[k] === null))
+      out.push(`given: у ${type} нет значения обязательного поля «${k}» (${(f as any).enum}: ${(f.values ?? []).join(', ')}) — задайте его в given или в образце (@sample)`);
+  return out;
+}
+
 // Что модель говорит про ячейку «состояние × команда».
 export type Decision =
   | { kind: 'transition'; to: string[] }
