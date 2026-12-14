@@ -92,29 +92,61 @@ func (s *InvoiceService) pay(ctx context.Context, st Store, actor Actor, x *Invo
 	if !(in.Method != PaymentMethodInsurance) {
 		return nil, ErrUseInsurancePayment
 	}
-	// self.paid + input.amount <= self.total
-	if !((x.Paid + in.Amount) <= x.Total) {
+	// self.paid + input.amount <= self.total + 10000
+	if !((x.Paid + in.Amount) <= (x.Total + 10000)) {
 		return nil, ErrOverpayment
 	}
 	out := &specrt.Outcome{}
 	var created []func() error
 
 	switch {
-	case (x.Paid + in.Amount) == x.Total: // self.paid + input.amount == self.total
-		var setPaid int64 = x.Paid + in.Amount                                                                                       // paid = self.paid + input.amount
-		var setPayments []Payment = specrt.Concat(x.Payments, []Payment{Payment{Method: in.Method, Amount: in.Amount, PaidAt: now}}) // payments = self.payments + [{'method': input.method, 'amount': input.amount, 'paidAt': now}]
+	case (x.Paid + in.Amount) >= x.Total: // self.paid + input.amount >= self.total
+		var setPaid int64 = func() int64 {
+			if (x.Paid + in.Amount) >= x.Total {
+				return x.Total
+			}
+			return x.Paid + in.Amount
+		}() // paid = (self.paid + input.amount >= self.total) ? self.total : self.paid + input.amount
+		var setPayments []Payment = specrt.Concat(x.Payments, []Payment{Payment{Method: in.Method, Amount: func() int64 {
+			if (x.Paid + in.Amount) >= x.Total {
+				return x.Total - x.Paid
+			}
+			return in.Amount
+		}(), PaidAt: now}}) // payments = self.payments + [{'method': input.method, 'amount': (self.paid + input.amount >= self.total) ? self.total - self.paid : input.amount, 'paidAt': now}]
+		var evPaymentReceivedAmount int64 = func() int64 {
+			if (x.Paid + in.Amount) >= x.Total {
+				return x.Total - x.Paid
+			}
+			return in.Amount
+		}() // PaymentReceived.amount = (self.paid + input.amount >= self.total) ? self.total - self.paid : input.amount
 		x.Paid = setPaid
 		x.Payments = setPayments
 		x.Status = InvoiceStatusPaid
-		out.Events = append(out.Events, specrt.Event{Name: "PaymentReceived", Aggregate: "Invoice", ID: x.ID, Data: PaymentReceived{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, Method: in.Method, Amount: in.Amount}})
+		out.Events = append(out.Events, specrt.Event{Name: "PaymentReceived", Aggregate: "Invoice", ID: x.ID, Data: PaymentReceived{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, Method: in.Method, Amount: evPaymentReceivedAmount}})
 		out.Events = append(out.Events, specrt.Event{Name: "InvoicePaid", Aggregate: "Invoice", ID: x.ID, Data: InvoicePaid{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, Total: x.Total}})
 	default:
-		var setPaid int64 = x.Paid + in.Amount                                                                                       // paid = self.paid + input.amount
-		var setPayments []Payment = specrt.Concat(x.Payments, []Payment{Payment{Method: in.Method, Amount: in.Amount, PaidAt: now}}) // payments = self.payments + [{'method': input.method, 'amount': input.amount, 'paidAt': now}]
+		var setPaid int64 = func() int64 {
+			if (x.Paid + in.Amount) >= x.Total {
+				return x.Total
+			}
+			return x.Paid + in.Amount
+		}() // paid = (self.paid + input.amount >= self.total) ? self.total : self.paid + input.amount
+		var setPayments []Payment = specrt.Concat(x.Payments, []Payment{Payment{Method: in.Method, Amount: func() int64 {
+			if (x.Paid + in.Amount) >= x.Total {
+				return x.Total - x.Paid
+			}
+			return in.Amount
+		}(), PaidAt: now}}) // payments = self.payments + [{'method': input.method, 'amount': (self.paid + input.amount >= self.total) ? self.total - self.paid : input.amount, 'paidAt': now}]
+		var evPaymentReceivedAmount int64 = func() int64 {
+			if (x.Paid + in.Amount) >= x.Total {
+				return x.Total - x.Paid
+			}
+			return in.Amount
+		}() // PaymentReceived.amount = (self.paid + input.amount >= self.total) ? self.total - self.paid : input.amount
 		x.Paid = setPaid
 		x.Payments = setPayments
 		x.Status = InvoiceStatusPartiallyPaid
-		out.Events = append(out.Events, specrt.Event{Name: "PaymentReceived", Aggregate: "Invoice", ID: x.ID, Data: PaymentReceived{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, Method: in.Method, Amount: in.Amount}})
+		out.Events = append(out.Events, specrt.Event{Name: "PaymentReceived", Aggregate: "Invoice", ID: x.ID, Data: PaymentReceived{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, Method: in.Method, Amount: evPaymentReceivedAmount}})
 	}
 
 	if err := CheckInvoice(x); err != nil {

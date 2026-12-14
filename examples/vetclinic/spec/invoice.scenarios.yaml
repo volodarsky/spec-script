@@ -68,6 +68,29 @@ scenarios:
       events: [PaymentReceived, InvoicePaid]
       withdrawn: ["inv:invoice_1"]
 
+  - id: inv/pay-change
+    section: pay
+    title: Переплата до 100 ₽ — сдача, в учёт идёт остаток
+    why: Наличными часто платят с небольшой переплатой; излишек до 100 ₽ сразу отдают сдачей, поэтому в счёт и в платежи записывается только остаток.
+    given:
+      Invoice: { id: invoice_1, status: PartiallyPaid }
+      use: reception
+    when:
+      Pay: { method: Cash, amount: 140000 }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-10T10:50:00+03:00
+    then:
+      Invoice:
+        status: Paid
+        paid: 230000
+        remaining: 0
+        payments:
+          - { method: Card, amount: 100000, paidAt: 2026-11-10T07:45:00Z }
+          - { method: Cash, amount: 130000, paidAt: 2026-11-10T07:50:00Z }
+      events: [{ PaymentReceived: { method: Cash, amount: 130000 } }, InvoicePaid]
+      withdrawn: ["inv:invoice_1"]
+
   - id: inv/pay-full
     section: pay
     title: Вся сумма сразу — счёт оплачен
@@ -97,6 +120,12 @@ scenarios:
         status: PartiallyPaid
         method: Cash
         amount: 200000
+        error: Overpayment
+      - id: inv/overpay-limit
+        title: Переплата больше 100 ₽ — отказ
+        status: PartiallyPaid
+        method: Cash
+        amount: 140001
         error: Overpayment
       - id: inv/pay-zero
         title: Сумма платежа — больше нуля

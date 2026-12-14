@@ -969,6 +969,8 @@ stateDiagram-v2
 | Правило | В коде | Условие |
 | --- | --- | --- |
 | <a id="rule-invoice-clinicdesk"></a>регистратура или управляющий филиала | `clinicDesk` | **тот, кто выполняет** ∈ `филиал.администраторы регистратуры` **или** **тот, кто выполняет** ∈ `филиал.управляющие` |
+| <a id="rule-invoice-withinchange"></a>переплата не больше 100 ₽ — излишек отдают сдачей | `withinChange` | `оплачено, коп.` + *amount* ≤ `сумма, коп.` + 10000 |
+| <a id="rule-invoice-coversrest"></a>платёж закрывает остаток | `coversRest` | `оплачено, коп.` + *amount* ≥ `сумма, коп.` |
 | <a id="rule-invoice-clinicmanager"></a>управляющий филиала | `clinicManager` | **тот, кто выполняет** ∈ `филиал.управляющие` |
 | <a id="rule-invoice-cansee"></a>свой счёт или регистратура и управляющий филиала | `canSee` | если **роль того, кто выполняет** = «владелец питомца», то `владелец` = **тот, кто выполняет**, иначе **роль того, кто выполняет** = «администратор сети» **или** [регистратура или управляющий филиала](#rule-invoice-clinicdesk) |
 
@@ -1017,7 +1019,7 @@ stateDiagram-v2
 
 #### Принять оплату · `Pay`
 
-Принять оплату наличными или картой — всю сумму или часть.
+Принять оплату наличными или картой — всю сумму или часть; переплату до 100 ₽ отдают сдачей, в учёт идёт остаток.
 
 - **Кто:** администратор регистратуры, управляющий филиалом.
 - **Параметры:**
@@ -1028,12 +1030,13 @@ stateDiagram-v2
 - **Проверки:**
    1. [регистратура или управляющий филиала](#rule-invoice-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff)
    2. *способ* ≠ «страховка» — иначе [UseInsurancePayment](#useinsurancepayment)
-   3. `оплачено, коп.` + *сумма, коп.* ≤ `сумма, коп.` — иначе [Overpayment](#overpayment) *(только при вызове: кнопка может показаться, а команда — отказать)*
+   3. [переплата не больше 100 ₽ — излишек отдают сдачей](#rule-invoice-withinchange) — иначе [Overpayment](#overpayment) *(только при вызове: кнопка может показаться, а команда — отказать)*
 - **Варианты** (первый подходящий):
-   1. если `оплачено, коп.` + *сумма, коп.* = `сумма, коп.` → «оплачен»: `оплачено, коп.` ← `оплачено, коп.` + *сумма, коп.*; `платежи` ← `платежи` + {{method: *способ*, amount: *сумма, коп.*, paidAt: now}}; события: [Платёж принят](#paymentreceived), [Счёт оплачен](#invoicepaid)
-   2. иначе → «частично оплачен»: `оплачено, коп.` ← `оплачено, коп.` + *сумма, коп.*; `платежи` ← `платежи` + {{method: *способ*, amount: *сумма, коп.*, paidAt: now}}; события: [Платёж принят](#paymentreceived)
-- **Примеры:** [Часть суммы картой — счёт частично оплачен](scenarios.md#sc-inv-pay-part) · [Остаток наличными — счёт оплачен](scenarios.md#sc-inv-pay-rest) · [Вся сумма сразу — счёт оплачен](scenarios.md#sc-inv-pay-full)
-- **Отказы:** [Больше остатка заплатить нельзя](scenarios.md#sc-inv-overpay) (Overpayment) · [Сумма платежа — больше нуля](scenarios.md#sc-inv-pay-zero) (AmountInvalid) · [Страховкой — отдельной командой, с полисом](scenarios.md#sc-inv-pay-insurance-method) (UseInsurancePayment) · [Оплаченный счёт больше не оплачивают](scenarios.md#sc-inv-pay-paid) (AlreadyPaid) · [Регистратура другого филиала оплату не принимает](scenarios.md#sc-inv-pay-other-clinic) (NotClinicStaff) · [Отменённый счёт не оплачивают](scenarios.md#sc-inv-closed) (InvoiceClosed)
+   1. если [платёж закрывает остаток](#rule-invoice-coversrest) → «оплачен»: `оплачено, коп.` ← если [платёж закрывает остаток](#rule-invoice-coversrest), то `сумма, коп.`, иначе `оплачено, коп.` + *сумма, коп.*; `платежи` ← `платежи` + {{method: *способ*, amount: если [платёж закрывает остаток](#rule-invoice-coversrest), то `сумма, коп.` − `оплачено, коп.`, иначе *сумма, коп.*, paidAt: now}}; события: [Платёж принят](#paymentreceived), [Счёт оплачен](#invoicepaid)
+   2. иначе → «частично оплачен»: `оплачено, коп.` ← если [платёж закрывает остаток](#rule-invoice-coversrest), то `сумма, коп.`, иначе `оплачено, коп.` + *сумма, коп.*; `платежи` ← `платежи` + {{method: *способ*, amount: если [платёж закрывает остаток](#rule-invoice-coversrest), то `сумма, коп.` − `оплачено, коп.`, иначе *сумма, коп.*, paidAt: now}}; события: [Платёж принят](#paymentreceived)
+- **В событии:** [Платёж принят](#paymentreceived): сумма, коп. = если [платёж закрывает остаток](#rule-invoice-coversrest), то `сумма, коп.` − `оплачено, коп.`, иначе *сумма, коп.*.
+- **Примеры:** [Часть суммы картой — счёт частично оплачен](scenarios.md#sc-inv-pay-part) · [Остаток наличными — счёт оплачен](scenarios.md#sc-inv-pay-rest) · [Переплата до 100 ₽ — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change) · [Вся сумма сразу — счёт оплачен](scenarios.md#sc-inv-pay-full)
+- **Отказы:** [Больше остатка заплатить нельзя](scenarios.md#sc-inv-overpay) (Overpayment) · [Переплата больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit) (Overpayment) · [Сумма платежа — больше нуля](scenarios.md#sc-inv-pay-zero) (AmountInvalid) · [Страховкой — отдельной командой, с полисом](scenarios.md#sc-inv-pay-insurance-method) (UseInsurancePayment) · [Оплаченный счёт больше не оплачивают](scenarios.md#sc-inv-pay-paid) (AlreadyPaid) · [Регистратура другого филиала оплату не принимает](scenarios.md#sc-inv-pay-other-clinic) (NotClinicStaff) · [Отменённый счёт не оплачивают](scenarios.md#sc-inv-closed) (InvoiceClosed)
 
 <a id="paybyinsurance"></a>
 
@@ -2766,7 +2769,7 @@ stateDiagram-v2
 | <a id="alreadyremindeddue"></a>AlreadyRemindedDue | `AlreadyRemindedDue` | *пример:* [В срок напоминают один раз](scenarios.md#sc-vacc-remind-due-twice) | [Напомнить в срок](#reminddue) |
 | <a id="alreadyoverdue"></a>AlreadyOverdue | `AlreadyOverdue` | *пример:* [Просроченной не напоминают за неделю](scenarios.md#sc-vacc-overdue-no-remind) | [Напомнить за неделю](#remindsoon), [Напомнить в срок](#reminddue), [Отметить просрочку](#markoverdue) |
 | <a id="amountinvalid"></a>AmountInvalid | `AmountInvalid` | Сумма оплаты — больше нуля. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance) |
-| <a id="overpayment"></a>Overpayment | `Overpayment` | Больше суммы счёта заплатить нельзя. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance) |
+| <a id="overpayment"></a>Overpayment | `Overpayment` | Сумма больше остатка по счёту: наличными и картой допустима переплата до 100 ₽ (сдача), страховкой — не больше остатка. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance) |
 | <a id="useinsurancepayment"></a>UseInsurancePayment | `UseInsurancePayment` | Страховкой платят отдельной командой — с номером полиса. | [Принять оплату](#pay) |
 | <a id="policyempty"></a>PolicyEmpty | `PolicyEmpty` |  | [Оплатить страховкой](#paybyinsurance) |
 | <a id="insurancealreadyused"></a>InsuranceAlreadyUsed | `InsuranceAlreadyUsed` | Страховку по счёту применяют один раз. | [Оплатить страховкой](#paybyinsurance) |

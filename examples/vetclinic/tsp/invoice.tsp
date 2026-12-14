@@ -50,6 +50,8 @@ op insuranceCovers(invoice: Invoice, policyNumber: string, amount: int64): boole
 @terminalError(InvoiceClosed)
 @noDelete
 @rule("clinicDesk", "actor.id in clinic.receptionistIds || actor.id in clinic.managerIds", "регистратура или управляющий филиала")
+@rule("withinChange", "self.paid + input.amount <= self.total + 10000", "переплата не больше 100 ₽ — излишек отдают сдачей")
+@rule("coversRest", "self.paid + input.amount >= self.total", "платёж закрывает остаток")
 @rule("clinicManager", "actor.id in clinic.managerIds", "управляющий филиала")
 @rule("canSee", "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || clinicDesk", "свой счёт или регистратура и управляющий филиала")
 @readBy(Actor.Owner, Actor.Receptionist, Actor.Manager, Actor.Admin)
@@ -94,7 +96,7 @@ model Invoice {
 @error model InvoiceNumberTaken {}
 /** Сумма оплаты — больше нуля. */
 @error model AmountInvalid {}
-/** Больше суммы счёта заплатить нельзя. */
+/** Сумма больше остатка по счёту: наличными и картой допустима переплата до 100 ₽ (сдача), страховкой — не больше остатка. */
 @error model Overpayment {}
 /** Страховкой платят отдельной командой — с номером полиса. */
 @error model UseInsurancePayment {}
@@ -112,18 +114,19 @@ model Invoice {
 
 @commands(Invoice)
 interface InvoiceCommands {
-  /** Принять оплату наличными или картой — всю сумму или часть. */
+  /** Принять оплату наличными или картой — всю сумму или часть; переплату до 100 ₽ отдают сдачей, в учёт идёт остаток. */
   @label("Принять оплату")
   @by(Actor.Receptionist, Actor.Manager)
   @from(InvoiceStatus.Issued, InvoiceStatus.PartiallyPaid)
   @forbidden(InvoiceStatus.Paid, AlreadyPaid)
   @guard("clinicDesk", NotClinicStaff)
   @guard("input.method != 'Insurance'", UseInsurancePayment)
-  @guard("self.paid + input.amount <= self.total", Overpayment)
-  @effect("paid", "self.paid + input.amount")
-  @effect("payments", "self.payments + [{'method': input.method, 'amount': input.amount, 'paidAt': now}]")
+  @guard("withinChange", Overpayment)
+  @effect("paid", "coversRest ? self.total : self.paid + input.amount")
+  @effect("payments", "self.payments + [{'method': input.method, 'amount': coversRest ? self.total - self.paid : input.amount, 'paidAt': now}]")
   @emits(PaymentReceived)
-  @branch(#{ when: "self.paid + input.amount == self.total", to: InvoiceStatus.Paid, emits: #["InvoicePaid"] })
+  @eventField(PaymentReceived, "amount", "coversRest ? self.total - self.paid : input.amount")
+  @branch(#{ when: "coversRest", to: InvoiceStatus.Paid, emits: #["InvoicePaid"] })
   @branch(#{ to: InvoiceStatus.PartiallyPaid })
   Pay(@label("способ") method: PaymentMethod, @label("сумма, коп.") @atLeast(1, AmountInvalid) amount: int64): void;
 

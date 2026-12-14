@@ -52,7 +52,7 @@ func (s *InvoiceService) ReadInvoice(ctx context.Context, actor Actor, id string
 // Проверяется то же, что в команде: роль (@by), статус, @guard без параметров команды.
 // Проверки ввода (input.*) — только при вызове. Так же — проверки состояния с параметрами (команда из списка может отказать):
 //
-//	Pay: self.paid + input.amount <= self.total (Overpayment)
+//	Pay: self.paid + input.amount <= self.total + 10000 (Overpayment)
 //	PayByInsurance: self.paid + input.amount <= self.total (Overpayment)
 //	PayByInsurance: insuranceCovers(self, input.policyNumber, input.amount) (InsuranceDenied)
 func (s *InvoiceService) AllowedInvoice(ctx context.Context, actor Actor, xs ...*Invoice) ([][]string, error) {

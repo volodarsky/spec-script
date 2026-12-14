@@ -1751,6 +1751,12 @@
         "clinicDesk": {
           "expr": "actor.id in clinic.receptionistIds || actor.id in clinic.managerIds"
         },
+        "withinChange": {
+          "expr": "self.paid + input.amount <= self.total + 10000"
+        },
+        "coversRest": {
+          "expr": "self.paid + input.amount >= self.total"
+        },
         "clinicManager": {
           "expr": "actor.id in clinic.managerIds"
         },
@@ -1901,17 +1907,22 @@
               "error": "UseInsurancePayment"
             },
             {
-              "expr": "self.paid + input.amount <= self.total",
+              "expr": "self.paid + input.amount <= self.total + 10000",
               "error": "Overpayment"
             }
           ],
+          "eventSet": {
+            "PaymentReceived": {
+              "amount": "(self.paid + input.amount >= self.total) ? self.total - self.paid : input.amount"
+            }
+          },
           "branches": [
             {
-              "when": "self.paid + input.amount == self.total",
+              "when": "self.paid + input.amount >= self.total",
               "to": "Paid",
               "set": {
-                "paid": "self.paid + input.amount",
-                "payments": "self.payments + [{'method': input.method, 'amount': input.amount, 'paidAt': now}]"
+                "paid": "(self.paid + input.amount >= self.total) ? self.total : self.paid + input.amount",
+                "payments": "self.payments + [{'method': input.method, 'amount': (self.paid + input.amount >= self.total) ? self.total - self.paid : input.amount, 'paidAt': now}]"
               },
               "emits": [
                 "PaymentReceived",
@@ -1924,8 +1935,8 @@
             {
               "to": "PartiallyPaid",
               "set": {
-                "paid": "self.paid + input.amount",
-                "payments": "self.payments + [{'method': input.method, 'amount': input.amount, 'paidAt': now}]"
+                "paid": "(self.paid + input.amount >= self.total) ? self.total : self.paid + input.amount",
+                "payments": "self.payments + [{'method': input.method, 'amount': (self.paid + input.amount >= self.total) ? self.total - self.paid : input.amount, 'paidAt': now}]"
               },
               "emits": [
                 "PaymentReceived"
@@ -6594,117 +6605,117 @@
     "Invoice.Pay": {
       "declaration": {
         "file": "tsp/invoice.tsp",
-        "line": 128,
+        "line": 131,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/invoice.tsp",
-          "line": 126,
+          "line": 129,
           "column": 3
         },
         {
           "file": "tsp/invoice.tsp",
-          "line": 127,
+          "line": 130,
           "column": 3
         }
       ],
       "effects": {
         "paid": {
           "file": "tsp/invoice.tsp",
-          "line": 123,
+          "line": 125,
           "column": 3
         },
         "payments": {
           "file": "tsp/invoice.tsp",
-          "line": 124,
+          "line": 126,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/invoice.tsp",
-        "line": 125,
+        "line": 127,
         "column": 3
       }
     },
     "Invoice.PayByInsurance": {
       "declaration": {
         "file": "tsp/invoice.tsp",
-        "line": 145,
+        "line": 148,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/invoice.tsp",
-          "line": 143,
+          "line": 146,
           "column": 3
         },
         {
           "file": "tsp/invoice.tsp",
-          "line": 144,
+          "line": 147,
           "column": 3
         }
       ],
       "effects": {
         "paid": {
           "file": "tsp/invoice.tsp",
-          "line": 139,
+          "line": 142,
           "column": 3
         },
         "payments": {
           "file": "tsp/invoice.tsp",
-          "line": 140,
+          "line": 143,
           "column": 3
         },
         "insurancePolicy": {
           "file": "tsp/invoice.tsp",
-          "line": 141,
+          "line": 144,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/invoice.tsp",
-        "line": 142,
+        "line": 145,
         "column": 3
       }
     },
     "Invoice.CancelInvoice": {
       "declaration": {
         "file": "tsp/invoice.tsp",
-        "line": 160,
+        "line": 163,
         "column": 3
       },
       "branches": [],
       "effects": {
         "cancelReason": {
           "file": "tsp/invoice.tsp",
-          "line": 158,
+          "line": 161,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/invoice.tsp",
-        "line": 159,
+        "line": 162,
         "column": 3
       }
     },
     "Invoice.Refund": {
       "declaration": {
         "file": "tsp/invoice.tsp",
-        "line": 171,
+        "line": 174,
         "column": 3
       },
       "branches": [],
       "effects": {
         "refundReason": {
           "file": "tsp/invoice.tsp",
-          "line": 169,
+          "line": 172,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/invoice.tsp",
-        "line": 170,
+        "line": 173,
         "column": 3
       }
     }
@@ -6870,6 +6881,11 @@
     "Invoice": {
       "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)": "canSee",
       "actor.id in clinic.receptionistIds || actor.id in clinic.managerIds": "clinicDesk",
+      "self.paid + input.amount <= self.total + 10000": "withinChange",
+      "(self.paid + input.amount >= self.total) ? self.total - self.paid : input.amount": "coversRest ? self.total - self.paid : input.amount",
+      "self.paid + input.amount >= self.total": "coversRest",
+      "(self.paid + input.amount >= self.total) ? self.total : self.paid + input.amount": "coversRest ? self.total : self.paid + input.amount",
+      "self.payments + [{'method': input.method, 'amount': (self.paid + input.amount >= self.total) ? self.total - self.paid : input.amount, 'paidAt': now}]": "self.payments + [{'method': input.method, 'amount': coversRest ? self.total - self.paid : input.amount, 'paidAt': now}]",
       "actor.id in clinic.managerIds": "clinicManager"
     },
     "Visit": {
@@ -6960,7 +6976,7 @@
     "Vaccination.RemindDue": "Напоминание в день срока — один раз. Запускает таймер.",
     "Vaccination.MarkOverdue": "На следующий день после срока прививка просрочена. Запускает таймер.",
     "Vaccination.Renew": "Сделали новую прививку той же вакциной — прежняя заменена (вызывает «Сделать прививку»).",
-    "Invoice.Pay": "Принять оплату наличными или картой — всю сумму или часть.",
+    "Invoice.Pay": "Принять оплату наличными или картой — всю сумму или часть; переплату до 100 ₽ отдают сдачей, в учёт идёт остаток.",
     "Invoice.PayByInsurance": "Оплата страховкой: страховая подтверждает сумму покрытия, остаток платит владелец.",
     "Invoice.CancelInvoice": "Отменить неоплаченный счёт — управляющий филиала.",
     "Invoice.Refund": "Вернуть всё оплаченное (только целиком) — управляющий филиала.",
@@ -7035,7 +7051,7 @@
     "ExamMissing": "Завершить приём можно только после осмотра.",
     "AlreadyVaccinated": "Эту прививку на приёме уже сделали.",
     "AmountInvalid": "Сумма оплаты — больше нуля.",
-    "Overpayment": "Больше суммы счёта заплатить нельзя.",
+    "Overpayment": "Сумма больше остатка по счёту: наличными и картой допустима переплата до 100 ₽ (сдача), страховкой — не больше остатка.",
     "UseInsurancePayment": "Страховкой платят отдельной командой — с номером полиса.",
     "InsuranceAlreadyUsed": "Страховку по счёту применяют один раз.",
     "InsuranceDenied": "Страховая не подтвердила покрытие этой суммы.",
@@ -7158,6 +7174,8 @@
     "PaymentMethod.Insurance": "страховка",
     "Invoice.remaining": "к оплате, коп.",
     "Invoice.clinicDesk": "регистратура или управляющий филиала",
+    "Invoice.withinChange": "переплата не больше 100 ₽ — излишек отдают сдачей",
+    "Invoice.coversRest": "платёж закрывает остаток",
     "Invoice.clinicManager": "управляющий филиала",
     "Invoice.canSee": "свой счёт или регистратура и управляющий филиала",
     "Actor.Admin": "администратор сети",

@@ -1295,6 +1295,16 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td><strong>тот, кто выполняет</strong> ∈ <code>филиал.администраторы регистратуры</code> <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.управляющие</code></td>
 </tr>
 <tr>
+<td><a id="rule-invoice-withinchange"></a>переплата не больше 100 ₽ — излишек отдают сдачей</td>
+<td><code>withinChange</code></td>
+<td><code>оплачено, коп.</code> + <em>amount</em> ≤ <code>сумма, коп.</code> + 10000</td>
+</tr>
+<tr>
+<td><a id="rule-invoice-coversrest"></a>платёж закрывает остаток</td>
+<td><code>coversRest</code></td>
+<td><code>оплачено, коп.</code> + <em>amount</em> ≥ <code>сумма, коп.</code></td>
+</tr>
+<tr>
 <td><a id="rule-invoice-clinicmanager"></a>управляющий филиала</td>
 <td><code>clinicManager</code></td>
 <td><strong>тот, кто выполняет</strong> ∈ <code>филиал.управляющие</code></td>
@@ -1378,7 +1388,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <h3 id="7-6-команды">7.6. Команды</h3>
 <p><a id="pay"></a></p>
 <h4 id="принять-оплату-pay">Принять оплату · <code>Pay</code></h4>
-<p>Принять оплату наличными или картой — всю сумму или часть.</p>
+<p>Принять оплату наличными или картой — всю сумму или часть; переплату до 100 ₽ отдают сдачей, в учёт идёт остаток.</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
 <li><strong>Параметры:</strong><ul>
@@ -1391,16 +1401,17 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Проверки:</strong><ol>
 <li><a href="#rule-invoice-clinicdesk">регистратура или управляющий филиала</a> — иначе <a href="#notclinicstaff">NotClinicStaff</a></li>
 <li><em>способ</em> ≠ «страховка» — иначе <a href="#useinsurancepayment">UseInsurancePayment</a></li>
-<li><code>оплачено, коп.</code> + <em>сумма, коп.</em> ≤ <code>сумма, коп.</code> — иначе <a href="#overpayment">Overpayment</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em></li>
+<li><a href="#rule-invoice-withinchange">переплата не больше 100 ₽ — излишек отдают сдачей</a> — иначе <a href="#overpayment">Overpayment</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em></li>
 </ol>
 </li>
 <li><strong>Варианты</strong> (первый подходящий):<ol>
-<li>если <code>оплачено, коп.</code> + <em>сумма, коп.</em> = <code>сумма, коп.</code> → «оплачен»: <code>оплачено, коп.</code> ← <code>оплачено, коп.</code> + <em>сумма, коп.</em>; <code>платежи</code> ← <code>платежи</code> + {{method: <em>способ</em>, amount: <em>сумма, коп.</em>, paidAt: now}}; события: <a href="#paymentreceived">Платёж принят</a>, <a href="#invoicepaid">Счёт оплачен</a></li>
-<li>иначе → «частично оплачен»: <code>оплачено, коп.</code> ← <code>оплачено, коп.</code> + <em>сумма, коп.</em>; <code>платежи</code> ← <code>платежи</code> + {{method: <em>способ</em>, amount: <em>сумма, коп.</em>, paidAt: now}}; события: <a href="#paymentreceived">Платёж принят</a></li>
+<li>если <a href="#rule-invoice-coversrest">платёж закрывает остаток</a> → «оплачен»: <code>оплачено, коп.</code> ← если <a href="#rule-invoice-coversrest">платёж закрывает остаток</a>, то <code>сумма, коп.</code>, иначе <code>оплачено, коп.</code> + <em>сумма, коп.</em>; <code>платежи</code> ← <code>платежи</code> + {{method: <em>способ</em>, amount: если <a href="#rule-invoice-coversrest">платёж закрывает остаток</a>, то <code>сумма, коп.</code> − <code>оплачено, коп.</code>, иначе <em>сумма, коп.</em>, paidAt: now}}; события: <a href="#paymentreceived">Платёж принят</a>, <a href="#invoicepaid">Счёт оплачен</a></li>
+<li>иначе → «частично оплачен»: <code>оплачено, коп.</code> ← если <a href="#rule-invoice-coversrest">платёж закрывает остаток</a>, то <code>сумма, коп.</code>, иначе <code>оплачено, коп.</code> + <em>сумма, коп.</em>; <code>платежи</code> ← <code>платежи</code> + {{method: <em>способ</em>, amount: если <a href="#rule-invoice-coversrest">платёж закрывает остаток</a>, то <code>сумма, коп.</code> − <code>оплачено, коп.</code>, иначе <em>сумма, коп.</em>, paidAt: now}}; события: <a href="#paymentreceived">Платёж принят</a></li>
 </ol>
 </li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a> · <a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a> · <a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-overpay">Больше остатка заплатить нельзя</a> (Overpayment) · <a href="scenarios.html#sc-inv-pay-zero">Сумма платежа — больше нуля</a> (AmountInvalid) · <a href="scenarios.html#sc-inv-pay-insurance-method">Страховкой — отдельной командой, с полисом</a> (UseInsurancePayment) · <a href="scenarios.html#sc-inv-pay-paid">Оплаченный счёт больше не оплачивают</a> (AlreadyPaid) · <a href="scenarios.html#sc-inv-pay-other-clinic">Регистратура другого филиала оплату не принимает</a> (NotClinicStaff) · <a href="scenarios.html#sc-inv-closed">Отменённый счёт не оплачивают</a> (InvoiceClosed)</li>
+<li><strong>В событии:</strong> <a href="#paymentreceived">Платёж принят</a>: сумма, коп. = если <a href="#rule-invoice-coversrest">платёж закрывает остаток</a>, то <code>сумма, коп.</code> − <code>оплачено, коп.</code>, иначе <em>сумма, коп.</em>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a> · <a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a> · <a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ — сдача, в учёт идёт остаток</a> · <a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-overpay">Больше остатка заплатить нельзя</a> (Overpayment) · <a href="scenarios.html#sc-inv-overpay-limit">Переплата больше 100 ₽ — отказ</a> (Overpayment) · <a href="scenarios.html#sc-inv-pay-zero">Сумма платежа — больше нуля</a> (AmountInvalid) · <a href="scenarios.html#sc-inv-pay-insurance-method">Страховкой — отдельной командой, с полисом</a> (UseInsurancePayment) · <a href="scenarios.html#sc-inv-pay-paid">Оплаченный счёт больше не оплачивают</a> (AlreadyPaid) · <a href="scenarios.html#sc-inv-pay-other-clinic">Регистратура другого филиала оплату не принимает</a> (NotClinicStaff) · <a href="scenarios.html#sc-inv-closed">Отменённый счёт не оплачивают</a> (InvoiceClosed)</li>
 </ul>
 <p><a id="paybyinsurance"></a></p>
 <h4 id="оплатить-страховкой-paybyinsurance">Оплатить страховкой · <code>PayByInsurance</code></h4>
@@ -4049,7 +4060,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <tr>
 <td><a id="overpayment"></a>Overpayment</td>
 <td><code>Overpayment</code></td>
-<td>Больше суммы счёта заплатить нельзя.</td>
+<td>Сумма больше остатка по счёту: наличными и картой допустима переплата до 100 ₽ (сдача), страховкой — не больше остатка.</td>
 <td><a href="#pay">Принять оплату</a>, <a href="#paybyinsurance">Оплатить страховкой</a></td>
 </tr>
 <tr>
