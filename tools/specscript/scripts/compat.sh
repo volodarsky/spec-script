@@ -36,8 +36,16 @@ echo "== Кандидат $version, базы: $bases"
 api_surface() {
   local out="$1" pkgs=() p
   for p in domain domain/core api pg app kafka; do [ -d "go/$p" ] && pkgs+=("$p"); done
-  for p in specrt pgrt authrt kafkart; do pkgs+=("../node_modules/@specdev/specscript/runtime/$p"); done
-  (cd go && go run "$T/scripts/api-go.go" "${pkgs[@]}") > "$out"
+  # Пакеты рантайма — те, от которых зависит проект: описание собирает пакеты, а у неиспользуемых нет go.sum.
+  local deps
+  deps="$(cd go && go list -deps ./...)"
+  for p in specrt pgrt authrt kafkart; do
+    grep -qx "specdev/specscript/$p" <<<"$deps" && pkgs+=("../node_modules/@specdev/specscript/runtime/$p")
+  done
+  # Код проекта (impl/): интерфейсы, которые он реализует, сравниваются по полному составу методов.
+  local impl=()
+  [ -d go/impl ] && impl=(-impl ./impl/...)
+  (cd go && go run "$T/scripts/api-go.go" ${impl[@]+"${impl[@]}"} "${pkgs[@]}") > "$out"
   local ts
   ts="$(node -e '
     const req = require("module").createRequire(process.cwd() + "/node_modules/@specdev/specscript/package.json");
