@@ -81,7 +81,7 @@ node -e '
       assert.ok(result.result.analyzed > result.result.unconditional);
       // Проверка clinicDesk вне подмножества: условия Invoice.Pay разобраны частично.
       assert.ok(result.result.limited.some(c => c.command === "Invoice.Pay" && c.partial &&
-        !c.expressions.includes("self.paid + input.amount <= self.total")));
+        !c.expressions.includes("self.paid + input.amount <= self.total + 10000")));
       assert.equal(result.diagnostics.length, 0);
     }
     if (result.command === "check") {
@@ -97,7 +97,10 @@ npx specscript explain Invoice.Pay --json > "$W/pay.json"
 npx specscript impact Invoice.paid --json > "$W/paid.json"
 node -e '
   const fs = require("node:fs"), path = "tsp/invoice.tsp";
-  fs.writeFileSync(path, fs.readFileSync(path, "utf8").replace("self.paid + input.amount <= self.total", "self.paid + input.amount < self.total"));
+  // контрольный пример: строгий вариант правила переплаты (без лимита и без равенства)
+  const source = fs.readFileSync(path, "utf8"), from = "\"self.paid + input.amount <= self.total + 10000\"";
+  if (!source.includes(from)) throw new Error("tsp/invoice.tsp: нет правила withinChange для контрольного примера");
+  fs.writeFileSync(path, source.replace(from, "\"self.paid + input.amount < self.total\""));
 '
 npx specscript diff --base HEAD --json > "$W/changed.json"
 npx specscript analyze --json > "$W/narrowed.json"
@@ -108,13 +111,13 @@ node -e '
   assert.deepEqual(result("formatted").observations.changed, []);
   assert.deepEqual(result("pay").common.emits, ["PaymentReceived"]);
   const reads = result("paid").affected.filter(e => e.kind === "command" && e.via.includes("reads"));
-  assert.deepEqual(reads.map(e => [e.target, e.scenarios.length]), [["Invoice.Pay", 9], ["Invoice.PayByInsurance", 6]]);
+  assert.deepEqual(reads.map(e => [e.target, e.scenarios.length]), [["Invoice.Pay", 11], ["Invoice.PayByInsurance", 6]]);
   const { changes, migrations, observations } = result("changed");
-  assert.deepEqual(changes.map(c => c.command), ["Invoice.Pay"]);
+  assert.deepEqual(changes.map(c => c.command ?? c.path), ["Invoice.Pay", "aggregates.Invoice.rules.withinChange.expr"]);
   assert.deepEqual(migrations, []);
   assert.deepEqual(observations.skipped, []);
-  assert.deepEqual(observations.changed.map(c => [c.scenario, c.after.error]), [["inv/pay-rest", "Overpayment"], ["inv/pay-full", "Overpayment"]]);
-  // После < вместо <= ветка полной оплаты невозможна — analyze видит это без сценариев.
+  assert.deepEqual(observations.changed.map(c => [c.scenario, c.after.error]), [["inv/pay-rest", "Overpayment"], ["inv/pay-change", "Overpayment"], ["inv/pay-full", "Overpayment"]]);
+  // Строгое правило: ветка полной оплаты (coversRest) невозможна — analyze видит это без сценариев.
   const narrowed = require(process.argv[1] + "/narrowed.json").diagnostics.filter(d => d.command === "Invoice.Pay");
   assert.deepEqual(narrowed.map(d => [d.code, d.branch]), [["analysis.branch", 0]]);
 ' "$W"
