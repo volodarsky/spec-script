@@ -5753,6 +5753,93 @@
       }
     }
   },
+  "checkSources": {
+    "Case.Close.@guard#0": {
+      "file": "tsp/main.tsp",
+      "line": 329,
+      "column": 3
+    },
+    "Case.RequestExtension.@guard#0": {
+      "file": "tsp/main.tsp",
+      "line": 360,
+      "column": 3
+    },
+    "Case.SetKind.@guard#0": {
+      "file": "tsp/main.tsp",
+      "line": 368,
+      "column": 3
+    },
+    "Case.SetChannels.@guard#0": {
+      "file": "tsp/main.tsp",
+      "line": 376,
+      "column": 3
+    },
+    "Case.Archive.@guard#0": {
+      "file": "tsp/main.tsp",
+      "line": 402,
+      "column": 3
+    },
+    "Case.UpdateExtra.@guard#0": {
+      "file": "tsp/main.tsp",
+      "line": 416,
+      "column": 3
+    },
+    "Case.AttachUnit.@guard#0": {
+      "file": "tsp/main.tsp",
+      "line": 437,
+      "column": 3
+    },
+    "Task.Finish.@guard#0": {
+      "file": "tsp/main.tsp",
+      "line": 460,
+      "column": 3
+    },
+    "Period.RenamePeriod.@guard#0": {
+      "file": "tsp/main.tsp",
+      "line": 514,
+      "column": 3
+    },
+    "Label.CreateLabel.@guard#0": {
+      "file": "tsp/label.tsp",
+      "line": 34,
+      "column": 28
+    },
+    "Label.CreateLabel.@guard#1": {
+      "file": "tsp/label.tsp",
+      "line": 34,
+      "column": 72
+    },
+    "Label.Recolor.@guard#0": {
+      "file": "tsp/label.tsp",
+      "line": 41,
+      "column": 11
+    },
+    "Pool.Take.@guard#0": {
+      "file": "tsp/sim.tsp",
+      "line": 49,
+      "column": 3
+    },
+    "Pool.Take.@guard#1": {
+      "file": "tsp/sim.tsp",
+      "line": 50,
+      "column": 3
+    },
+    "Ticket.Remind.@guard#0": {
+      "file": "tsp/hours.tsp",
+      "line": 59,
+      "column": 3
+    },
+    "Lot.CreateLot.@guard#0": {
+      "file": "tsp/lot.tsp",
+      "line": 41,
+      "column": 38
+    },
+    "Lot.Ship.@guard#0": {
+      "file": "tsp/lot.tsp",
+      "line": 55,
+      "column": 3
+    }
+  },
   "rules": {
     "extraValid": {
       "params": {

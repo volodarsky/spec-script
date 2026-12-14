@@ -39,7 +39,7 @@ async function formatted(file: string, text: string) {
   return result;
 }
 
-function content({ commandSources, ...ir }: IR) {
+function content({ commandSources, checkSources, ...ir }: IR) {
   return JSON.stringify(ir);
 }
 

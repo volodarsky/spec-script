@@ -48,7 +48,7 @@ type Change = {
 // Сравнение по структуре CEL без позиций. В отчёте остаётся читаемая
 // запись выражения. Числа разных типов и порядок операций существенны.
 function comparable(ir: IR) {
-  const { commandSources, ...model } = structuredClone(ir);
+  const { commandSources, checkSources, ...model } = structuredClone(ir);
   const canonical = (expr: string) => JSON.stringify(parse(expr).ast, (k, v) =>
     ['pos', 'start', 'end'].includes(k) ? undefined : typeof v === 'bigint' ? { int: String(v) } : v);
   for (const a of Object.values(model.aggregates)) {

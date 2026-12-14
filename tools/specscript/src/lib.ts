@@ -63,6 +63,8 @@ export type IR = { irVersion: typeof IR_VERSION; aggregates: Record<string, Aggr
   labels?: Record<string, string>; docs?: Record<string, string>; actors: string[]; roles?: string[]; roleEnum?: string;
   workCalendar?: string;
   commandSources?: Record<string, CommandSource>;
+  // где записана проверка: «Агрегат.Команда.@guard#i» (с ограничениями параметров), «Агрегат.Представление.@guard#i», «Агрегат.@readGuard#i»
+  checkSources?: Record<string, SourcePoint>;
   notify?: NotifyRule[]; unnotify?: { event: string; when?: string; key: string }[];
   eventRelations?: Record<string, Record<string, { aggregate: string; field: string; optional?: boolean }>> };
 

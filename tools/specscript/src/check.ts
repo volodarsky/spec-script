@@ -10,9 +10,10 @@ import {
 } from './lib.ts';
 import { expressionIndex } from './expr-scope.ts';
 import { unknownExpectationKeys } from './expectations.ts';
-import { createSimulator, type Outcome, type Step, type Trace, type World } from './simulator/simulator.ts';
+import { createSimulator, type CheckHit, type Outcome, type Step, type Trace, type World } from './simulator/simulator.ts';
 import { coverage } from './coverage/coverage.ts';
 import { remarks } from './coverage/remarks.ts';
+import { checkCoverage, type CheckCoverage, type CheckHits } from './coverage/checks.ts';
 import { InputError, reportFor, type Report } from './diagnostics.ts';
 import { CODES } from './codes.ts';
 import { compileModel, position, type CompiledModel } from './compile-model.ts';
@@ -23,17 +24,19 @@ const irPath = 'out/model.ir.json';
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const report = reportFor('check', args.includes('--json'), args.includes('--strict'));
-  const paths = args.filter(a => a !== '--strict' && a !== '--json');
+  const withChecks = args.includes('--checks');   // покрытие проверок: раздел «Проверки» и result.checks
+  const paths = args.filter(a => a !== '--strict' && a !== '--json' && a !== '--checks');
+  let checks: CheckCoverage[] | undefined;
   const unknown = paths.find(a => a.startsWith('-'));
   if (unknown) report.error(`неизвестная опция: ${unknown}`, 'cli', 'cli.option');
   else {
     const model = await compileModel(report, undefined, irPath);
     if (model) {
-      try { check(report, loadScenarioSet(report, paths), model.targets, loadIR(irPath)); }
+      try { checks = check(report, loadScenarioSet(report, paths), model.targets, loadIR(irPath), undefined, undefined, withChecks); }
       catch (e) { report.error(e, 'scenario', 'check.execution'); }
     }
   }
-  report.finish();
+  report.finish(checks ? { result: { checks } } : {});
 }
 
 export type LoadedScenarios = ScenarioFile & { path: string; points: SourcePoint[] };
@@ -82,7 +85,7 @@ export function simulate(ir: IR, files: LoadedScenarios[]) {
 }
 
 function check(report: Report, files: LoadedScenarios[], targets: CompiledModel['targets'] | undefined, ir: IR,
-  results?: Map<string, Observation>, trace?: Trace) {
+  results?: Map<string, Observation>, trace?: Trace, withChecks = false): CheckCoverage[] | undefined {
   const { log, strict, summary } = report;
   if (summary.errors) return;
   summary.total = files.reduce((n, f) => n + f.scenarios.length, 0);
@@ -183,7 +186,9 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     if (sc.query.count && !v.count) fail(sc.id, `count — у представления с @count; у ${sc.query.view} его нет`);
     if (!results && !!sc.query.count !== ('count' in sc.then) && !('error' in sc.then)) fail(sc.id, `счётчик: query.count: true и then: { count: N } — вместе`);
     if (!results && 'more' in sc.then && sc.then.more !== undefined && !v.page) fail(sc.id, `then.more — у представления с @page; у ${sc.query.view} его нет`);
+    sim.takeChecks();
     const out: any = denied ? { error: 'ActorNotAllowed' } : sim.runQuery(world, type, sc.query.view, { ...sc.query.args }, { id: sc.query.as ?? '', role: sc.query.actor }, sc.query.count ? { all: true } : { limit: sc.query.limit, after: sc.query.after, sort: sc.query.sort });
+    pendingHits = sim.takeChecks();
     if (results) {
       // Идентификаторы исходных строк проекции не входят в её результат.
       if ('error' in out) observe(sc, world, out);
@@ -227,7 +232,9 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     if (!agg) { fail(sc.id, `read: нет агрегата ${type}`, 'scenario.read'); return; }
     const world = sim.buildWorld(sc, m => fail(sc.id, m));
     if (!world) return;
+    sim.takeChecks();
     const read = sim.read(world, sc.read);
+    pendingHits = sim.takeChecks();
     const out = 'error' in read ? { error: read.error } : read;
     if (results) { observe(sc, world, out); return; }
     // отказ по условию чтения закрывает пробел, отсутствующий id — нет
@@ -248,6 +255,9 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   const observations: [Set<string>, string][] = [];
   const cover = (set: Set<string>, key: string) => observations.push([set, key]);
   const passed = new Set<string>();
+  // покрытие проверок: что достигнуто выполнением сценария (when, query, read), зачёт — как у остального, после всех ожиданий
+  const checkHits: CheckHits = new Map();
+  let pendingHits: CheckHit[] = [];
   // Поля, которые в сценарии меняются, но модель их не меняет: это делает код агента, проверяют Go-тесты.
   // Поле, которое по сценарию не меняется, симулятор проверяет и у команды с кодом агента.
   // поля, которые пишет код агента: симулятор их не знает, проверяют Go-тесты. Агрегат.Команда -> поле -> сценарии
@@ -281,6 +291,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       current = { scenario: sc.id, location: file.points[i], command: sc.when?.command };
       const before = summary.errors;
       observations.length = 0;
+      pendingHits = [];
       try { checkScenario(sc, file); } catch (e: unknown) {
         // Ошибка вычисления относится к одному сценарию, остальные проверяются.
         const key = /No such key: (\w+)/.exec(String((e as Error)?.message ?? e))?.[1];
@@ -292,6 +303,11 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       }
       if (summary.errors === before) {
         for (const [set, key] of observations) set.add(key);
+        for (const h of pendingHits) {
+          const e = checkHits.get(h.id) ?? { passed: new Set<string>(), refused: new Set<string>() };
+          (h.ok ? e.passed : e.refused).add(sc.id);
+          checkHits.set(h.id, e);
+        }
         passed.add(sc.id);
         log(`  ✔ ${sc.id}`);
       }
@@ -398,7 +414,9 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         }
         return;
       }
+      sim.takeChecks();
       const out = execute(world, sc.when.args);
+      pendingHits = sim.takeChecks();
 
       if (results) {
         if ('undecided' in out) results.set(sc.id, { reason: `модель не определяет ${out.undecided}` });
@@ -558,4 +576,5 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   }
   log(`\nСценариев пройдено: ${summary.passed}/${summary.total}; пробелов: ${summary.gaps}`);
   log(`\nОшибок: ${summary.errors}\n`);
+  return withChecks ? checkCoverage(ir, checkHits) : undefined;
 }

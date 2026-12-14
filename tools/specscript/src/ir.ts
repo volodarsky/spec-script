@@ -15,12 +15,13 @@ import { sitesAt, type ScopedExpr } from './expr-scope.ts';
 export type Problem = { message: string; target: any };
 
 
+function point(target: DiagnosticTarget): SourcePoint {
+  const { file, pos } = getSourceLocation(target);
+  const { line, character } = file.getLineAndCharacterOfPosition(pos);
+  return { file: relative(process.cwd(), file.path).replaceAll('\\', '/'), line: line + 1, column: character + 1 };
+}
+
 function commandSource(op: Operation): CommandSource {
-  const point = (target: DiagnosticTarget): SourcePoint => {
-    const { file, pos } = getSourceLocation(target);
-    const { line, character } = file.getLineAndCharacterOfPosition(pos);
-    return { file: relative(process.cwd(), file.path).replaceAll('\\', '/'), line: line + 1, column: character + 1 };
-  };
   const source: CommandSource = { declaration: point(op.node?.id ?? op), branches: [] };
   // TypeSpec применяет повторяемые декораторы в обратном порядке.
   for (const d of [...op.decorators].reverse()) {
@@ -53,6 +54,12 @@ export function buildIR(program: Program, source = 'tsp') {
   const enumVal = (v: any): string => (v?.valueKind === 'EnumValue' ? v.value.name : v);
 
   const problems: Problem[] = [];
+  // где записана каждая проверка (@guard, ограничение параметра) — для покрытия проверок; ключ — объект проверки в IR
+  const guardNodes = new WeakMap<object, any>();
+  const guardPoints = (op: string, guards: object[] | undefined) => guards?.forEach((g, i) => {
+    const n = guardNodes.get(g);
+    if (n) (ir.checkSources ??= {})[`${op}.@guard#${i}`] = point(n);
+  });
   const srcOf = new Map<string, string>();   // развёрнутое выражение -> как написано (@rule)
   const orig = (e: string) => srcOf.get(e) ?? e;
   const report = (message: string, target: any) => {
@@ -238,6 +245,7 @@ export function buildIR(program: Program, source = 'tsp') {
       ...(get('readBy', m) ? { actors: get('readBy', m).map(name) } : {}),
       ...(get('readGuard', m) ? { guards: [...get('readGuard', m)] } : {}),
     };
+    (get('readGuard', m) ?? []).forEach((g: string, i: number) => { (ir.checkSources ??= {})[`${m.name}.@readGuard#${i}`] = point(decNode(m, 'readGuard', ([e]) => e === g)); });
     if (has('noDelete', m) || dict) agg.noDelete = true;
     if (dict) agg.dictionary = { table: dict.table };
     if (has('externalId', m)) agg.externalId = true;
@@ -418,7 +426,9 @@ export function buildIR(program: Program, source = 'tsp') {
           continue;
         }
         if (pd.optional) expr = `!has(${v}) || ${expr}`;
-        paramGuards.push({ expr, error: ch.error.name, param: pname });
+        const pg = { expr, error: ch.error.name, param: pname };
+        guardNodes.set(pg, decNode(p, ch.kind));
+        paramGuards.push(pg);
         (pd.checks ??= []).push({ kind: ch.kind, ...(ch.value !== undefined ? { value: typeof ch.value === 'bigint' ? Number(ch.value) : ch.value } : {}), error: ch.error.name });
       }
       // сначала форма ввода (по порядку параметров), потом правила бизнеса (@guard)
@@ -466,7 +476,11 @@ export function buildIR(program: Program, source = 'tsp') {
       }
       if (has('transactional', op)) cmd.consistency = 'transaction';
       if (get('forbidden', op)) cmd.forbidden = Object.fromEntries(get('forbidden', op).map((f: any) => [f.state.name, f.error.name]));
-      if (get('guard', op)) cmd.guards = get('guard', op).map((g: any) => ({ expr: g.expr, error: g.error.name }));
+      if (get('guard', op)) cmd.guards = get('guard', op).map((g: any) => {
+        const x = { expr: g.expr, error: g.error.name };
+        guardNodes.set(x, decNode(op, 'guard', ([e]) => e === g.expr));
+        return x;
+      });
       if (get('emits', op)) cmd.emits = get('emits', op).map(name);
       if (get('effect', op)) cmd.set = Object.fromEntries(get('effect', op).map((e: any) => [e.field, e.expr]));
       for (const ef of get('eventField', op) ?? []) {
@@ -550,6 +564,7 @@ export function buildIR(program: Program, source = 'tsp') {
       if (cmd.keepStatus && (cmd.to || cmd.branches)) report(`${where}: @keepStatus вместе с @to или @branch`, decNode(op, 'keepStatus'));
       if (cmd.to && cmd.branches) report(`${where}: одновременно @to и @branch`, decNode(op, 'to'));
       (ir.commandSources ??= {})[where] = commandSource(op);
+      guardPoints(where, cmd.guards);
       const plan = normalizeCommand(cmd);
       const check = (s: string, node: any) => { if (s && !states.includes(s)) report(`${where}: состояние ${s} не принадлежит ${aggModel.name}`, node); };
       // из конечного состояния (явно в @from) — без смены статуса или в другое конечное (Закрыта → Архивирована):
@@ -626,8 +641,13 @@ export function buildIR(program: Program, source = 'tsp') {
         }
       }
       for (const a of get('by', op) ?? []) { doc(a.enum.name, a.enum); doc(`${a.enum.name}.${a.name}`, a); }
-      if (get('guard', op)) v.guards = get('guard', op).map((g: any) => ({ expr: g.expr, error: g.error.name }));
+      if (get('guard', op)) v.guards = get('guard', op).map((g: any) => {
+        const x = { expr: g.expr, error: g.error.name };
+        guardNodes.set(x, decNode(op, 'guard', ([e]) => e === g.expr));
+        return x;
+      });
       paramRules(where, op, v);
+      guardPoints(where, v.guards);
       if (get('filter', op)) v.filter = get('filter', op);
       v.order = (get('orderBy', op) ?? []).map((f: string) => f.startsWith('-') ? { field: f.slice(1), desc: true } : { field: f });
       // постраничная выдача и счётчик (L-67): параметры after и limit — служебные

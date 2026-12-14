@@ -101,7 +101,7 @@ async function parity(dir: string) {
   catch (e) { return invalid('parity.snapshot', `${(e as Error).message}; выполните specscript gen`); }
   if (planDiff(ir, parseIR(JSON.stringify(model.ir), 'текущая модель')).some(x => x.category !== 'description'))
     invalid('parity.snapshot', 'снимок IR устарел, выполните specscript gen');
-  const { commandSources, ...plan } = ir;
+  const { commandSources, checkSources, ...plan } = ir;
   const hash = createHash('sha256').update(JSON.stringify(plan)).digest('hex');
   if (replay && replay.model !== hash) invalid('parity.replay', 'для повтора нужен снимок исходной модели');
   // Раскрытая строка YAML сохраняется вместе с примером: после перестановки,

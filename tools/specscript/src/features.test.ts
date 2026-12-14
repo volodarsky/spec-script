@@ -2627,7 +2627,7 @@ interface Bills {
     git('init', '-q');
     assert.ok(specscript(dir, 'ir').ok);
     const path = join(dir, 'out/model.ir.json'), now = JSON.parse(readFileSync(path, 'utf8'));
-    const { commandSources, ...v1 } = now;
+    const { commandSources, checkSources, ...v1 } = now;
     const legacy = structuredClone(v1);
     delete legacy.irVersion;
     for (const a of Object.values<any>(legacy.aggregates))
@@ -2998,4 +2998,50 @@ func TestEnsuresRollback(t *testing.T) {
   assert.match(`${r.stdout}${r.stderr}`, /--- FAIL: TestScenario_f4_charge/);
   assert.doesNotMatch(`${r.stdout}${r.stderr}`, /--- FAIL: TestEnsuresRollback/);
   assert.match(spawnSync('go', ['test', '-count=1', '-run', 'TestEnsuresRollback', '-v', './tests/'], { cwd: join(dir, 'go'), encoding: 'utf8', env }).stdout, /--- PASS: TestEnsuresRollback/);
+});
+
+test('покрытие проверок (check --checks): достигнута, пройдена, отказ — по месту проверки, а не по коду (G1)', () => {
+  const model = COMMON + `
+@error model Closed {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", ownerId: "u-1", open: true, amount: 10 })
+@rule("isOpen", "self.open")
+@readGuard("self.ownerId == actor.id")
+model Note { id: string; @status status: S; ownerId: string; open: boolean; amount: int64; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @guard("isOpen", Closed)
+  @guard("self.amount > 0", Closed)
+  Touch(@atMost(100, HasUsers) amount: int64): void;
+}`;
+  const sc = (id: string, given: string, body: string) => ` - id: ${id}
+   section: s
+   title: ${id}
+   given: {Note: {id: n-1, status: Active, ownerId: u-1${given}}}
+${body}`;
+  const touch = (amount: number, then: string) => `   when: {Touch: {amount: ${amount}}, by: Clerk}\n   then: ${then}\n`;
+  const dir = project(model, SCEN([
+    sc('ok', '', touch(5, '{Note: {status: Active}}')),
+    sc('too-much', '', touch(500, '{error: HasUsers}')),          // отказ ограничения параметра: дальше не дошло
+    sc('closed', ', open: false', touch(5, '{error: Closed}')),  // отказ первой: вторая (тот же код) не достигнута
+    sc('read-missing', '', '   read: {Note: n-2, by: Clerk, as: u-1}\n   then: {error: NotFound}\n'),   // нет записи: условие не проверялось
+    sc('read-own', '', '   read: {Note: n-1, by: Clerk, as: u-1}\n   then: {Note: {id: n-1}}\n'),
+  ].join('')));
+  const doc = jsonCLI(dir, 'check', '--checks');
+  assert.equal(doc.ok, true, JSON.stringify(doc.diagnostics));
+  const by = Object.fromEntries(doc.result.checks.map((c: any) => [c.id, c]));
+  assert.deepEqual(Object.keys(by), ['Note.@readGuard#0', 'Note.Touch.@guard#0', 'Note.Touch.@guard#1', 'Note.Touch.@guard#2']);
+  const p = (id: string) => [by[id].passed, by[id].refused];
+  assert.deepEqual(p('Note.Touch.@guard#0'), [['closed', 'ok'], ['too-much']]);
+  assert.deepEqual([by['Note.Touch.@guard#0'].kind, by['Note.Touch.@guard#0'].param, by['Note.Touch.@guard#0'].constraint], ['param', 'amount', 'atMost']);
+  assert.deepEqual(p('Note.Touch.@guard#1'), [['ok'], ['closed']]);
+  assert.deepEqual([by['Note.Touch.@guard#1'].written, by['Note.Touch.@guard#1'].rules], ['isOpen', ['isOpen']]);
+  assert.deepEqual(p('Note.Touch.@guard#2'), [['ok'], []], 'отказ первой проверки не покрывает вторую с тем же кодом');
+  assert.deepEqual(p('Note.@readGuard#0'), [['read-own'], []], 'запрос отсутствующей записи не покрывает отказ @readGuard');
+  // место — декоратор: ограничение — на параметре, @guard — на команде
+  assert.ok(by['Note.Touch.@guard#0'].location.line > by['Note.Touch.@guard#2'].location.line);
+  assert.equal(by['Note.@readGuard#0'].location.file, 'tsp/main.tsp');
+  // без флага — прежний отчёт
+  assert.equal(jsonCLI(dir, 'check').result, undefined);
 });

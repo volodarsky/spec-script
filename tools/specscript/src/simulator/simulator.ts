@@ -24,6 +24,7 @@ export type Outcome =
   | { undecided: string }
   // broken — нарушенные постусловия (@ensures): «Агрегат.Команда:id», в том числе у вызванных команд
   | { world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[]; broken?: string[] };
+export type CheckHit = { id: string; ok: boolean };   // проверка достигнута: ok — пройдена, иначе — отказ ею
 export type Page = { limit?: number; after?: string; all?: boolean; sort?: string };   // all — без страниц (счётчик); sort — @sortable
 export type QueryResult = { error: string } | { ids: string[]; items?: Dict[]; more?: boolean; rows?: Dict[] };
 export type Simulator = ReturnType<typeof createSimulator>;
@@ -226,6 +227,10 @@ export function createSimulator(ir: IR) {
   const ZERO: Record<string, unknown> = { int: 0, boolean: false, string: '', plainDate: '', utcDateTime: '', json: {} };
   // внешние правила (@externalRule) сценария: заглушка given.rules, по умолчанию выполнено
   let RULES: Record<string, boolean> = {};
+  // проверки, до которых дошло выполнение (покрытие проверок): id места (как в expr-scope) и результат; забирает takeChecks
+  let HITS: CheckHit[] = [];
+  const hit = (id: string, ok: boolean) => { HITS.push({ id, ok }); return ok; };
+  const takeChecks = () => { const h = HITS; HITS = []; return h; };
   const guardOk = (expr: string, c: Dict) => { const rc = ruleCall(ir, expr); return rc ? (RULES[rc.name] ?? true) !== rc.negated : cel(expr, c); };
   // время команды и запроса (now) — when.at / query.at сценария, иначе одно для всех
   let NOW = DEFAULT_AT;
@@ -304,7 +309,7 @@ export function createSimulator(ir: IR) {
         base[name] = r.many ? got : got[0];
       }
       c = base;
-      for (const g of cmd.guards ?? []) if (!guardOk(g.expr, c)) return { error: g.error };
+      for (const [gi, g] of (cmd.guards ?? []).entries()) if (!hit(`${type}.${cmdName}.@guard#${gi}`, guardOk(g.expr, c))) return { error: g.error };
       id = cmd.factory!.id ? String(celValue(cmd.factory!.id, c)) : KINDS[type] === 'text' ? derivedId(type, '') : nextId(KINDS[type], Object.keys(world[type] ?? {}));
       if (world[type]?.[id]) return { error: 'AlreadyExists' };
       state = numbered(type, { ...zeroState(agg), id });
@@ -320,7 +325,7 @@ export function createSimulator(ir: IR) {
           for (const rid of relIds(r, state, input))
             if (!world[r.aggregate]?.[rid]) return { error: r.param ? 'NotFound' : `в given нет ${r.aggregate} ${rid} (нужен связи «${name}»)` };
       c = { ...ctx(agg, state, world, loads, full, cmd, input), input, actor, now: NOW };
-      for (const g of cmd.guards ?? []) if (!guardOk(g.expr, c)) return { error: g.error };
+      for (const [gi, g] of (cmd.guards ?? []).entries()) if (!hit(`${type}.${cmdName}.@guard#${gi}`, guardOk(g.expr, c))) return { error: g.error };
     }
 
     const all = branchesOf(cmd);
@@ -595,7 +600,7 @@ export function createSimulator(ir: IR) {
       const got = found.map(x => full(r.aggregate, x!));
       base[name] = r.many ? got : got[0];
     }
-    for (const g of v.guards ?? []) if (!cel(g.expr, base)) return { error: g.error };
+    for (const [gi, g] of (v.guards ?? []).entries()) if (!hit(`${type}.${view}.@guard#${gi}`, cel(g.expr, base))) return { error: g.error };
     const picked: Dict[] = [];
     for (const self of Object.values(world[type] ?? {})) {
       if (v.filter) {
@@ -651,7 +656,7 @@ export function createSimulator(ir: IR) {
     for (const [gi, g] of (rule?.guards ?? []).entries()) {
       const rc = readCtx(type, self, world, idx.site(`${type}.@readGuard#${gi}`));
       if ('error' in rc) return rc;
-      if (!cel(g, { ...rc.ctx, actor: { id: as ?? '', role: actor } })) return { error: 'NotFound', denied: true };   // снаружи чужое неотличимо от несуществующего
+      if (!hit(`${type}.@readGuard#${gi}`, cel(g, { ...rc.ctx, actor: { id: as ?? '', role: actor } }))) return { error: 'NotFound', denied: true };   // снаружи чужое неотличимо от несуществующего
     }
     return { state: withDerived(agg, self) };
   }
@@ -664,6 +669,6 @@ export function createSimulator(ir: IR) {
 
   return {
     kinds: KINDS, prefix: PREFIX, asWritten, refType, reservedIn, reservedText, violated, reachable, zeroState,
-    buildWorld, run, notesOf, runQuery, read, begin, rules: () => RULES,
+    buildWorld, run, notesOf, runQuery, read, begin, rules: () => RULES, takeChecks,
   };
 }
