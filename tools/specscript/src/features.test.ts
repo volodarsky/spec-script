@@ -2726,7 +2726,8 @@ ${lets}
   const ir = JSON.parse(readFileSync(join(dir, 'out/model.ir.json'), 'utf8'));
   const pay = ir.aggregates.Bill.commands.Pay;
   // в IR — выражение значения (с раскрытым @rule) и раскрытые места использования
-  assert.deepEqual(pay.lets, { accepted: { expr: '(self.paid + input.amount >= self.total) ? self.total - self.paid : input.amount', label: 'принятая сумма' },
+  assert.deepEqual(pay.lets, { accepted: { expr: '(self.paid + input.amount >= self.total) ? self.total - self.paid : input.amount', label: 'принятая сумма',
+    src: 'coversRest ? self.total - self.paid : input.amount' },
     memo: { expr: 'input.comment', label: 'комментарий' } });
   assert.equal(pay.guards[0].expr, '((self.paid + input.amount >= self.total) ? self.total - self.paid : input.amount) <= 500');
   assert.equal(pay.branches[0].set.note, "has(input.comment) ? input.comment : 'закрыт'");
@@ -2734,7 +2735,19 @@ ${lets}
   assert.equal(pay.letSrc[pay.branches[1].set.paid], 'self.paid + accepted');
   assert.equal(ir.labels['Bill.Pay.accepted'], undefined);
   assert.ok(specscript(dir, 'render').ok);
-  assert.match(readFileSync(join(dir, 'out/model.md'), 'utf8'), /`paid` ← `paid` \+ принятая сумма/);
+  // E4: «Расчёт» — один раз, как написано; в местах использования — название со ссылкой (Markdown), названием (explain)
+  const md = readFileSync(join(dir, 'out/model.md'), 'utf8');
+  assert.match(md, /\*\*Расчёт\*\* \(по состоянию до команды\)\*\*:\*\*\n {3}- <a id="let-bill-pay-accepted"><\/a>принятая сумма = если \[закрывает остаток\]\(#rule-bill-coversrest\), то `total` − `paid`, иначе \*amount\*\n/);
+  assert.match(md, /`paid` ← `paid` \+ \[принятая сумма\]\(#let-bill-pay-accepted\)/);
+  assert.match(md, /1\. \[принятая сумма\]\(#let-bill-pay-accepted\) ≤ 500 — иначе/);
+  const ex = jsonCLI(dir, 'explain', 'Bill.Pay').result;
+  const lineAt = (needle: string) => readFileSync(join(dir, 'tsp/main.tsp'), 'utf8').split('\n').findIndex(l => l.includes(needle)) + 1;
+  assert.deepEqual(ex.lets.map((l: any) => [l.name, l.label, l.written, l.location.line]),
+    [['accepted', 'принятая сумма', 'coversRest ? self.total - self.paid : input.amount', lineAt('@let("accepted"')],
+     ['memo', 'комментарий', 'input.comment', lineAt('@let("memo"')]]);
+  const text = specscript(dir, 'explain', 'Bill.Pay').out;
+  assert.match(text, /Расчёт \(по состоянию до команды\):\n {2}принятая сумма \(accepted\) = если `paid` \+ \*amount\* ≥ `total`, то `total` − `paid`, иначе \*amount\* {2}tsp\/main\.tsp:\d+:3\n/);
+  assert.match(text, /1\. принятая сумма ≤ 500 → TooMuch/);
   // Go — из тех же раскрытых выражений: сценарии проходят и там
   const g = specscript(dir, 'gen');
   assert.ok(g.ok, g.out);
@@ -2770,4 +2783,66 @@ ${lets}
   const remarks = jsonCLI(project(numeric, scen), 'check').diagnostics.map((d: any) => d.message).join('\n');
   assert.match(remarks, /Bill: @rule «rest» — значение \(int\), а не условие: вычисление в команде записывают @let/);
   assert.doesNotMatch(remarks, /«coversRest» — значение/);
+});
+
+test('@let: исполнение — неиспользуемое значение не загружает связь, цепочка и необязательное значение — в симуляторе и Go (E3)', () => {
+  const model = COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "sh-1", name: "Центр" })
+model Shop { id: string; @status status: S; name: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", total: 1000, paid: 0, shopId: "sh-1" })
+model Bill { id: string; @status status: S; total: int64; paid: int64; @ref(Shop, "shop") shopId: string; note?: string; }
+@commands(Bill)
+interface Bills {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @let("shopName", "shop.name", "название магазина")
+  @let("rest", "self.total - self.paid", "остаток")
+  @let("taken", "input.amount > rest ? rest : input.amount", "принято")
+  @let("memo", "input.comment", "комментарий")
+  @effect("paid", "self.paid + taken")
+  @effect("note", "has(memo) ? memo + ' / ' + string(taken) : string(taken)")
+  Pay(amount: int64, comment?: string): void;
+
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @let("shopName", "shop.name", "название магазина")
+  @effect("note", "shopName")
+  Tag(): void;
+}`;
+  const scen = SCEN(` - id: e3/no-shop
+   section: s
+   title: магазина нет в given — неиспользуемое значение его не читает
+   given: {Bill: {id: b-1, status: Active, shopId: sh-9}}
+   when: {Pay: {amount: 1500, comment: "сдача"}, by: Clerk}
+   then:
+     Bill: {paid: 1000, note: "сдача / 1000"}
+ - id: e3/plain
+   section: s
+   title: без комментария
+   given: {Bill: {id: b-1, status: Active, paid: 400, shopId: sh-9}}
+   when: {Pay: {amount: 100}, by: Clerk}
+   then:
+     Bill: {paid: 500, note: "100"}
+ - id: e3/tag
+   section: s
+   title: используемое значение читает связь
+   given: {Shop: {id: sh-1, status: Active}, Bill: {id: b-1, status: Active}}
+   when: {Tag: {}, by: Clerk}
+   then:
+     Bill: {note: "Центр"}
+`);
+  const dir = project(model, scen);
+  const ck = jsonCLI(dir, 'check');
+  assert.equal(ck.ok, true, JSON.stringify(ck.diagnostics));
+  const ir = JSON.parse(readFileSync(join(dir, 'out/model.ir.json'), 'utf8'));
+  // неиспользуемое значение — не чтение команды: связь не загружается
+  assert.equal(JSON.stringify(ir.aggregates.Bill.commands.Pay.branches).includes('shop'), false);
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  const payGo = readFileSync(join(dir, 'go/domain/bill/zz_commands.go'), 'utf8').split('func (s *BillService) Pay(')[1]?.split('\nfunc ')[0];
+  assert.ok(payGo, 'нет Pay в zz_commands.go');
+  assert.doesNotMatch(payGo, /Shop/);
+  // значение из значений — в IR раскрыто
+  assert.equal(ir.aggregates.Bill.commands.Pay.lets.taken.expr, 'input.amount > (self.total - self.paid) ? (self.total - self.paid) : input.amount');
+  goTest(dir);
 });

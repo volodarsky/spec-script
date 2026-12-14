@@ -10,6 +10,7 @@ import { loadIR, loadScenarios, branchesOf, decide, agentParams, eachesOf, type 
 import { celText, type CelCtx } from './cel-text.ts';
 import { parse as celParse } from '@marcbachmann/cel-js';
 import { branchEmissions, eventFieldSources } from './events.ts';
+import { commandLets, letAnchor } from './lets.ts';
 import { eventFieldLabel } from './labels.ts';
 import { scAnchor } from './scenario-names.ts';
 import { formatScaled, scaleNote } from './scale.ts';
@@ -230,6 +231,10 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
     const termRest = a.terminalError ? a.terminal.filter((t: string) => !c.from.includes(t) && !c.forbidden?.[t]) : [];
     if (termRest.length) refusals.push(`${states(a, termRest)} — ${errLink(a.terminalError)} (конечные)`);
     if (refusals.length) li.push(`**Отказ по статусу:** ${refusals.join('; ')}.`);
+    // значения команды (@let): один раз, до проверок — в них и дальше они по названию со ссылкой сюда
+    const lets = commandLets(ir, name, cn);
+    if (lets.length) li.push('**Расчёт** (по состоянию до команды)**:**\n' + lets.map(l =>
+      `   - <a id="${letAnchor(name, cn, l.name)}"></a>${l.label} = ${celText(l.written, { ...cctx, def: true })}`).join('\n'));
     const guards = (c.guards ?? []).filter((g: any) => !g.param);
     if (guards.length) li.push('**Проверки:**\n' + guards.map((g: any, i: number) => `   ${i + 1}. ${celText(g.expr, cctx)} — иначе ${errLink(g.error)}${ALLOWED_SKIP.has(`${name}.${cn}:${g.expr}`) ? ' *(только при вызове: кнопка может показаться, а команда — отказать)*' : ''}`).join('\n'));
 

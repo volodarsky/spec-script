@@ -92,6 +92,11 @@
           "params": { "type": "object" }, "from": { "$ref": "#/definitions/strings" },
           "decisions": { "type": "array" }, "guards": { "type": "array" }, "common": { "type": "object" },
           "branches": { "type": "array" }, "agentParams": { "$ref": "#/definitions/strings" }, "scenarios": { "type": "array" },
+          "lets": { "type": "array", "items": {
+            "type": "object", "required": ["name", "label", "expr", "written"],
+            "properties": { "name": { "type": "string" }, "label": { "type": "string" }, "expr": { "type": "string" },
+              "written": { "type": "string" }, "location": { "type": "object" } }
+          } },
           "eventFields": { "type": "array", "items": {
             "type": "object", "required": ["branch", "event", "field", "about", "created", "source", "automatic", "phase"],
             "properties": {

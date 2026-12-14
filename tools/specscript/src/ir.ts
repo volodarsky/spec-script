@@ -960,7 +960,7 @@ export function buildIR(program: Program, source = 'tsp') {
       // @rule в @let — раскрываются, как везде
       try {
         const x = expandRules(lets[ln].expr, a.rules ?? {});
-        if (x !== lets[ln].expr) { srcOf.set(x, lets[ln].expr); ((ir.exprSrc ??= {})[aName] ??= {})[x] = lets[ln].expr; lets[ln].expr = x; }
+        if (x !== lets[ln].expr) { srcOf.set(x, lets[ln].expr); (lets[ln] as any).src = lets[ln].expr; lets[ln].expr = x; }
       } catch (e: any) { report(`${where}: ${e.message}`, node); }
     }
     // цикл — с путём, у первого в нём
@@ -972,6 +972,13 @@ export function buildIR(program: Program, source = 'tsp') {
     // как написано — у самой команды: одинаковый раскрытый текст в другом месте агрегата (фильтр представления)
     // не должен показываться именем значения этой команды
     const src: Record<string, string> = {};
+    // значение из других значений (цикла нет — проверено): в cmd.lets — тоже раскрытое
+    const written = Object.fromEntries(Object.entries(lets).map(([n, l]) => [n, l.expr]));
+    for (const [ln, l] of Object.entries(lets)) {
+      const x = expandRules(written[ln], lets, [ln], '@let', bare);
+      // как написано — у самого значения: тот же раскрытый текст в проверке команды показывается названием
+      if (x !== written[ln]) { (l as any).src ??= written[ln]; srcOf.set(x, (l as any).src); l.expr = x; }
+    }
     try {
       visitCommand(c, e => {
         if (typeof e !== 'string') return e;

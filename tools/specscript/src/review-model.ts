@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { eventFieldSources } from './events.ts';
+import { commandLets } from './lets.ts';
 import { agentParams, decide, ownerOf, viewOwnerOf, type IR } from './lib.ts';
 import type { Branch, SourcePoint } from './command-ir.ts';
 import type { LoadedScenarios } from './check.ts';
@@ -57,7 +58,7 @@ export function explain(ir: IR, key: string, examples: Examples) {
   return {
     command: key, label: ir.labels?.[key], description: ir.docs?.[key], source: ir.commandSources?.[key],
     actors: c.actors, params: c.params, from: c.from, factory: c.factory, decisions, guards: c.guards ?? [],
-    ...splitEffects(c.branches), eventFields: eventFieldSources(ir, type, name), agentParams: agentParams(c), scenarios: examples.get(key) ?? [],
+    lets: commandLets(ir, type, name), ...splitEffects(c.branches), eventFields: eventFieldSources(ir, type, name), agentParams: agentParams(c), scenarios: examples.get(key) ?? [],
   };
 }
 
@@ -74,6 +75,9 @@ export function explainText(x: ReturnType<typeof explain>, ir: IR) {
   for (const d of x.decisions) {
     if (d.kind !== 'transition') lines.push(`  ${d.state} → ${d.kind === 'undecided' ? 'не решено' : `отказ ${d.error}`}`);
   }
+  // значения (@let): в проверках и эффектах ниже — по названию
+  if (x.lets.length) lines.push('Расчёт (по состоянию до команды):',
+    ...x.lets.map(l => `  ${l.label} (${l.name}) = ${celText(l.written, { ir, agg, cmd, raw: true, def: true })}  ${where(l.location)}`.trimEnd()));
   if (x.guards.length) lines.push('Проверки по порядку (если условие ложно — отказ):');
   x.guards.forEach((g, i) => lines.push(`  ${i + 1}. ${expr(g.expr)} → ${label(g.error, g.error)}`));
   const effects = (b: Branch) => {

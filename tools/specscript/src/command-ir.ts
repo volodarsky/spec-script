@@ -45,7 +45,7 @@ export type Command = {
   // @eventField: поле события о самом агрегате <- CEL (по состоянию до команды, как set)
   eventSet?: Record<string, Record<string, string>>;
   // @let: локальные значения команды — выражение (с раскрытыми @rule); в остальных CEL команды имя уже раскрыто
-  lets?: Record<string, { expr: string; label: string }>;
+  lets?: Record<string, { expr: string; label: string; src?: string }>;   // src — как написано, если expr раскрыт
   letSrc?: Record<string, string>;   // раскрытое выражение команды -> как написано (с именами @let) — для читаемого вида
   branches: Branch[];
 };

@@ -8,10 +8,12 @@
 
 import { parse } from '@marcbachmann/cel-js';
 import { formatScaled } from './scale.ts';
+import { expandRules } from './rules.ts';
+import { letAnchor } from './lets.ts';
 
 // view — cmd это представление; guard — проверка представления (связи — по параметрам, self нет)
 import { eventFieldLabel } from './labels.ts';
-export type CelCtx = { ir: any; agg: string; cmd?: string; view?: boolean; guard?: boolean; raw?: boolean; event?: string; item?: string };   // item — агрегат элемента invokesEach (eachWhen, args)   // event — выражение уведомления (@notify): event.<поле> и связи события   // raw — само определение @rule: не сворачивать в название
+export type CelCtx = { ir: any; agg: string; cmd?: string; view?: boolean; guard?: boolean; raw?: boolean; def?: boolean; event?: string; item?: string };   // item — агрегат элемента invokesEach (eachWhen, args)   // event — выражение уведомления (@notify): event.<поле> и связи события   // raw — само определение @rule: не сворачивать в название
 type Ty = { type?: string; enum?: string; of?: Ty; model?: string } | undefined;
 
 const OPS: Record<string, string> = { '==': '=', '!=': '≠', '<': '<', '<=': '≤', '>': '>', '>=': '≥', '+': '+', '-': '−', '*': '×', '/': '÷', '%': 'mod' };
@@ -24,10 +26,18 @@ export const labelOf = (ir: any, key: string, fallback = key.split('.').pop()!) 
 /** want — тип результата (например, enum поля, в которое пишется значение): строковые литералы показываются как значения enum. */
 export function celText(expr: string, ctx?: CelCtx, want?: Ty): string {
   // выражение с @rule в IR развёрнуто — показываем, как написано: правило — названием со ссылкой на определение
-  // @let — у команды: как написано, с именами значений (они — подписями)
-  const lets = ctx?.cmd && !ctx.view ? ctx.ir?.aggregates?.[ctx.agg]?.commands?.[ctx.cmd]?.lets : undefined;
-  if (!ctx?.raw) expr = (ctx?.cmd && !ctx.view ? ctx.ir?.aggregates?.[ctx.agg]?.commands?.[ctx.cmd]?.letSrc?.[expr] : undefined)
-    ?? ctx?.ir?.exprSrc?.[ctx.agg]?.[expr] ?? expr;
+  // @let — у команды: как написано, с именами значений (они — подписями; в читаемом виде — ссылкой на «Расчёт»).
+  // raw (explain): значения — тоже именами (формула — в «Расчёте»), а @rule — раскрыты, как раньше
+  const command = ctx?.cmd && !ctx.view ? ctx.ir?.aggregates?.[ctx.agg]?.commands?.[ctx.cmd] : undefined;
+  const lets = command?.lets;
+  const written = command?.letSrc?.[expr];
+  // def — определение @let как написано (не искать, во что оно раскрыто в местах использования)
+  const unrule = (e: string) => { try { return expandRules(e, ctx!.ir.aggregates[ctx!.agg].rules ?? {}); } catch { return e; } };
+  if (ctx?.def) { if (ctx.raw) expr = unrule(expr); }
+  else if (!ctx?.raw) expr = written ?? ctx?.ir?.exprSrc?.[ctx.agg]?.[expr] ?? expr;
+  else if (written) expr = unrule(written);
+  const letOf = (n: string) => !lets?.[n] ? undefined
+    : ctx?.raw ? lets[n].label : `[${lets[n].label}](#${letAnchor(ctx!.agg, ctx!.cmd!, n)})`;
   const ruleOf = (n: string) => (ctx?.ir?.aggregates?.[ctx.agg]?.rules?.[n]
     ? `[${ctx.ir.labels?.[`${ctx.agg}.${n}`] ?? n}](#rule-${ctx.agg.toLowerCase()}-${n.toLowerCase()})` : undefined);
   let ast: any;
@@ -114,7 +124,7 @@ export function celText(expr: string, ctx?: CelCtx, want?: Ty): string {
         if ((typeof n.args === 'bigint' || Number.isInteger(n.args)) && (w as any)?.scale) return formatScaled((w as any).scale, n.args);
         return String(n.args);
       case 'id': return lambdaVars.has(n.args) ? (named ? `*${n.args}*` : manyRel(n)?.text ?? n.args)
-        : ruleOf(n.args) ?? (lets?.[n.args] ? lets[n.args].label : undefined) ?? manyRel(n)?.text ?? n.args;
+        : ruleOf(n.args) ?? letOf(n.args) ?? manyRel(n)?.text ?? n.args;
       case '.': return `${go(n.args[0], 7)}.\`${n.args[1]}\``;   // поле не по пути (xs[0].name)
       case '[]': return `${go(n.args[0], 7)}[${go(n.args[1])}]`;
       case 'map': return `{${n.args.map(([k, v]: any[]) => `${k.args}: ${go(v)}`).join(', ')}}`;
