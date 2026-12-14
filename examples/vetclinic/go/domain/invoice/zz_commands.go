@@ -113,7 +113,7 @@ func (s *InvoiceService) pay(ctx context.Context, st Store, actor Actor, x *Invo
 			}
 			return in.Amount
 		}(), PaidAt: now}}) // payments = self.payments + [{'method': input.method, 'amount': (self.paid + input.amount >= self.total) ? self.total - self.paid : input.amount, 'paidAt': now}]
-		var evPaymentReceivedAmount int64 = func() int64 {
+		var evPaymentReceived_amount int64 = func() int64 {
 			if (x.Paid + in.Amount) >= x.Total {
 				return x.Total - x.Paid
 			}
@@ -122,7 +122,7 @@ func (s *InvoiceService) pay(ctx context.Context, st Store, actor Actor, x *Invo
 		x.Paid = setPaid
 		x.Payments = setPayments
 		x.Status = InvoiceStatusPaid
-		out.Events = append(out.Events, specrt.Event{Name: "PaymentReceived", Aggregate: "Invoice", ID: x.ID, Data: PaymentReceived{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, Method: in.Method, Amount: evPaymentReceivedAmount}})
+		out.Events = append(out.Events, specrt.Event{Name: "PaymentReceived", Aggregate: "Invoice", ID: x.ID, Data: PaymentReceived{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, Method: in.Method, Amount: evPaymentReceived_amount}})
 		out.Events = append(out.Events, specrt.Event{Name: "InvoicePaid", Aggregate: "Invoice", ID: x.ID, Data: InvoicePaid{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, Total: x.Total}})
 	default:
 		var setPaid int64 = func() int64 {
@@ -137,7 +137,7 @@ func (s *InvoiceService) pay(ctx context.Context, st Store, actor Actor, x *Invo
 			}
 			return in.Amount
 		}(), PaidAt: now}}) // payments = self.payments + [{'method': input.method, 'amount': (self.paid + input.amount >= self.total) ? self.total - self.paid : input.amount, 'paidAt': now}]
-		var evPaymentReceivedAmount int64 = func() int64 {
+		var evPaymentReceived_amount int64 = func() int64 {
 			if (x.Paid + in.Amount) >= x.Total {
 				return x.Total - x.Paid
 			}
@@ -146,7 +146,7 @@ func (s *InvoiceService) pay(ctx context.Context, st Store, actor Actor, x *Invo
 		x.Paid = setPaid
 		x.Payments = setPayments
 		x.Status = InvoiceStatusPartiallyPaid
-		out.Events = append(out.Events, specrt.Event{Name: "PaymentReceived", Aggregate: "Invoice", ID: x.ID, Data: PaymentReceived{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, Method: in.Method, Amount: evPaymentReceivedAmount}})
+		out.Events = append(out.Events, specrt.Event{Name: "PaymentReceived", Aggregate: "Invoice", ID: x.ID, Data: PaymentReceived{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, Method: in.Method, Amount: evPaymentReceived_amount}})
 	}
 
 	if err := CheckInvoice(x); err != nil {

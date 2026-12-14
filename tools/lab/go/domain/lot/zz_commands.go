@@ -229,9 +229,9 @@ func (s *LotService) ship(ctx context.Context, st Store, actor Actor, x *Lot, in
 	out := &specrt.Outcome{}
 	var created []func() error
 
-	var evLotShippedCost int64 = (x.Tons * x.Price) / 100 // LotShipped.cost = self.tons * self.price / 100
+	var evLotShipped_cost int64 = (x.Tons * x.Price) / 100 // LotShipped.cost = self.tons * self.price / 100
 	x.Status = LotStatusShipped
-	out.Events = append(out.Events, specrt.Event{Name: "LotShipped", Aggregate: "Lot", ID: x.ID, Data: LotShipped{LotID: x.ID, Tons: x.Tons, Cost: evLotShippedCost}})
+	out.Events = append(out.Events, specrt.Event{Name: "LotShipped", Aggregate: "Lot", ID: x.ID, Data: LotShipped{LotID: x.ID, Tons: x.Tons, Cost: evLotShipped_cost}})
 
 	if err := CheckLot(x); err != nil {
 		return nil, err

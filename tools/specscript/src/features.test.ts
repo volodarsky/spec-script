@@ -1578,6 +1578,46 @@ ${fields}
   assert.match(errs(dup), new RegExp(`задано дважды @${dupLine}$`, 'm'));
 });
 
+test('@eventField: Go собирается — литерал в необязательное поле, ?: с null, одноимённые переменные, повтор события (R03)', () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", name: "заметка" })
+model Note { id: string; @status status: S; name: string; }
+@event model Edited { noteId: string; seq?: int64; maybe?: int64; byName?: string; }
+@event model EditedBy { noteId: string; name: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @emits(Edited, EditedBy, Edited)
+  @eventField(Edited, "seq", "42")
+  @eventField(Edited, "maybe", "input.n > 0 ? input.n : null")
+  @eventField(Edited, "byName", "self.name + '!'")
+  @eventField(EditedBy, "name", "'кто-то'")
+  Edit(n: int64): void;
+}`, SCEN(` - id: e/go
+   section: s
+   title: поля событий
+   given: {Note: {id: n-1, status: Active}}
+   when: {Edit: {n: 0}, by: Clerk}
+   then:
+     events: [{Edited: {seq: 42, byName: заметка!}}, {EditedBy: {name: кто-то}}, {Edited: {seq: 42, byName: заметка!}}]
+ - id: e/go-n
+   section: s
+   title: условное значение
+   given: {Note: {id: n-1, status: Active}}
+   when: {Edit: {n: 5}, by: Clerk}
+   then:
+     events: [{Edited: {seq: 42, maybe: 5}}, {EditedBy: {name: кто-то}}, {Edited: {seq: 42, maybe: 5}}]
+`));
+  const ck = jsonCLI(dir, 'check');
+  assert.equal(ck.ok, true, JSON.stringify(ck.diagnostics));
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  // каждое значение — один раз на ветку, даже если событие публикуется дважды
+  assert.equal(goText(dir).match(/var evEdited_seq /g)?.length, 1);
+  goTest(dir);
+});
+
 test('api.auth: схемы входа — Go (zz_auth.go), участник по токену, OpenAPI', () => {
   const dir = project(AUTH_MODEL, 'title: t\nsections: { s: { title: Раздел } }\nscenarios: []\n');
   writeFileSync(join(dir, 'profile.yaml'), AUTH_PROFILE(`    staff:
@@ -2216,8 +2256,8 @@ interface Bills {
   const g = specscript(dir, 'gen');
   assert.ok(g.ok, g.out);
   const go = goText(dir);
-  assert.match(go, /var evPaidAmount int64 = /);
-  assert.match(go, /var evPaidNote \*string = specrt\.Ptr\(/);
+  assert.match(go, /var evPaid_amount int64 = /);
+  assert.match(go, /var evPaid_note \*string = specrt\.Ptr\[string\]\(/);
   goTest(dir);
 
   const errs = (fields: string, extra = '') => jsonCLI(project(model(fields, extra), SCEN('')), 'ir').diagnostics
