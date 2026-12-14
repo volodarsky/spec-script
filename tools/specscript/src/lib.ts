@@ -112,6 +112,14 @@ export function givenProblems(agg: Aggregate, type: string, state: Dict): string
   return out;
 }
 
+// id записей given по порядку: заданный, иначе из образца статуса или базового (instantiate). Одно правило для
+// check (цель без when.on, then без id), id созданных и Go-тестов. Нет id — пустая строка, не «undefined»:
+// такую запись раньше отклоняет givenProblems.
+export function givenIds(ir: IR, given: Record<string, Dict[]>, t: string): string[] {
+  const agg = ir.aggregates[t];
+  return (given[t] ?? []).map(d => { const id = d.id ?? instantiate(agg, d[agg.stateField] as string, d).id; return id == null ? '' : String(id); });
+}
+
 // Что модель говорит про ячейку «состояние × команда».
 export type Decision =
   | { kind: 'transition'; to: string[] }
@@ -290,12 +298,11 @@ export function createdIdOf(ir: IR, sc: CommandScenario, type: string, crType: s
   const cmd: any = ir.aggregates[type].commands[sc.when.command], F = !!cmd.factory;
   const ctx: Dict = { input: sc.when.args, actor: { id: sc.when.as ?? '' } };
   const agg = ir.aggregates[type];
-  const list = sc.given[type] ?? [];
-  const data = F ? undefined : (sc.when.on ? list.find(d => (d.id ?? instantiate(agg, d[agg.stateField], d).id) === sc.when.on) : list[0]);
+  const list = sc.given[type] ?? [], ids = givenIds(ir, sc.given, type);
+  const data = F ? undefined : (sc.when.on ? list[ids.indexOf(sc.when.on)] : list[0]);
   const self = data ? withDerived(agg, instantiate(agg, data[agg.stateField], data)) : undefined;
   // id в given: заданный или из образца статуса
-  const givenIds = (t: string) => (sc.given[t] ?? []).map(d => String(d.id ?? instantiate(ir.aggregates[t], d[ir.aggregates[t].stateField], d).id));
-  const auto = (t: string, source: string, made = 0) => (idKind(ir, t) === 'text' ? derivedId(t, source) : nextId(idKind(ir, t), givenIds(t), made));
+  const auto = (t: string, source: string, made = 0) => (idKind(ir, t) === 'text' ? derivedId(t, source) : nextId(idKind(ir, t), givenIds(ir, sc.given, t), made));
   const mainId: string = F ? (cmd.factory.id ? String(celValue(cmd.factory.id, ctx)) : auto(type, '')) : self!.id;
   if (F && crType === type) return mainId;
   // n-й созданный этого вида — в ветке, где их не меньше n+1

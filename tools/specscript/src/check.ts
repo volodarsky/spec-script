@@ -4,7 +4,7 @@
 import { loadProfile, buildRel, stubPlan } from './rel.ts';
 import { readdirSync } from 'node:fs';
 import {
-  loadIR, loadScenarios, withDerived, instantiate, branchesOf, createsOf, intRange, ownerOf, viewOwnerOf, agentParams, BUILTIN_ERRORS,
+  loadIR, loadScenarios, withDerived, instantiate, givenIds, branchesOf, createsOf, intRange, ownerOf, viewOwnerOf, agentParams, BUILTIN_ERRORS,
   createdIdOf, resolveScenarioIds, showIds,
   type Aggregate, type Command, type Field, type CommandScenario, type Dict, type IR, type Scenario, type ScenarioFile, type QueryScenario, type ReadScenario, type ScenarioIds,
 } from './lib.ts';
@@ -347,7 +347,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
 
     const world = sim.buildWorld(sc, m => fail(sc.id, m));
     // записи вида в порядке given: ключи объекта с числовыми id JS упорядочивает по возрастанию
-    const givenOrder = (t: string) => (sc.given[t] ?? []).map(d => String(d.id ?? instantiate(ir.aggregates[t], d[ir.aggregates[t].stateField], d).id));
+    const givenOrder = (t: string) => givenIds(ir, sc.given, t);
     const targetId = world && !factory ? (sc.when.on ?? givenOrder(type)[0]) : undefined;
     if (world && !factory && !world[type][targetId!]) fail(sc.id, `when.on: в given нет ${type} ${sc.when.on}`);
     else if (world) {

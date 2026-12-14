@@ -735,6 +735,61 @@ interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("name", "
   assert.equal(jsonCLI(given, 'check').ok, true);
 });
 
+test('given: цель без when.on — первая запись в порядке given и при id «2», «1»: check, Go, parity --save/--replay, diff (R07, C4)', () => {
+  const model = (effect: string) => COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "9", name: "x" })
+model Note { id: string; @status status: S; name: string; }
+@commands(Note)
+interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("name", "${effect}") Rename(suffix: string): void; }`;
+  const scen = SCEN(` - id: o/first
+   section: s
+   title: первая в given
+   given: {Note: [{id: "2", status: Active, name: two}, {id: "1", status: Active, name: one}]}
+   when: {Rename: {suffix: "!"}, by: Clerk}
+   then: {Note: {name: two!}}
+ - id: o/on
+   section: s
+   title: явная цель
+   given: {Note: [{id: "2", status: Active, name: two}, {id: "1", status: Active, name: one}]}
+   when: {Rename: {suffix: "!"}, by: Clerk, on: "1"}
+   then: {Note: {id: "1", name: one!}}
+`);
+  const dir = project(model('self.name + input.suffix'), scen);
+  const ck = jsonCLI(dir, 'check');
+  assert.equal(ck.ok, true, JSON.stringify(ck.diagnostics));
+  assert.ok(specscript(dir, 'gen').ok);
+  goTest(dir);
+  if (!HAS_GO || !sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok) return;
+  const same = jsonCLI(dir, 'parity', '--cases', '4', '--seed', '27');
+  assert.ok(same.ok, JSON.stringify(same.diagnostics));
+  // мутация только в Go: имя цели меняется иначе — видно на записи «2», сохраняется и воспроизводится
+  const tsp = join(dir, 'tsp/main.tsp'), source = readFileSync(tsp, 'utf8');
+  writeFileSync(tsp, source.replace('"self.name + input.suffix"', '"input.suffix + self.name"'));
+  assert.ok(specscript(dir, 'gen').ok);
+  writeFileSync(tsp, source);
+  assert.ok(specscript(dir, 'ir').ok);
+  const differs = jsonCLI(dir, 'parity', '--scenario', 'o/first', '--save', 'failure.json');
+  assert.equal(differs.ok, false);
+  const saved = JSON.parse(readFileSync(join(dir, 'failure.json'), 'utf8'));
+  assert.equal(saved.path, 'states.Note.2.name', JSON.stringify(saved));
+  const replay = jsonCLI(dir, 'parity', '--replay', 'failure.json');
+  assert.equal(replay.result?.failures?.[0]?.field ?? replay.diagnostics?.[0]?.field, 'states.Note.2.name', JSON.stringify(replay));
+  assert.ok(specscript(dir, 'gen').ok);
+  assert.ok(jsonCLI(dir, 'parity', '--replay', 'failure.json').ok);
+  // diff: изменение формулы меняет результат цели «2» в o/first и «1» в o/on
+  const git = (...args: string[]) => assert.ok(sh(dir, 'git', ['-c', 'user.name=Test', '-c', 'user.email=test@invalid', ...args]).ok);
+  git('init', '-q');
+  git('add', '-f', 'out/model.ir.json');
+  git('commit', '-q', '-m', 'Снимок');
+  writeFileSync(tsp, source.replace('"self.name + input.suffix"', '"input.suffix + self.name"'));
+  const diff = jsonCLI(dir, 'diff', '--base', 'HEAD');
+  assert.equal(diff.result.observations.compared, 2, JSON.stringify(diff.diagnostics));
+  const changed = Object.fromEntries(diff.result.observations.changed.map((x: any) => [x.scenario, JSON.stringify(x.after)]));
+  assert.match(changed['o/first'], /!two/);
+  assert.match(changed['o/on'], /!one/);
+});
+
 test('покрытие чтения: отказ существующей чужой записи закрывает пробел, отсутствующий id — нет', () => {
   const model = (guard: string) => COMMON + `
 @aggregate @initial(S.Active) @terminal()

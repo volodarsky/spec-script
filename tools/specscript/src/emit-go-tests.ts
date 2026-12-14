@@ -4,7 +4,7 @@ import { unknownExpectationKeys } from './expectations.ts';
 import { idWalker, plain, paramField } from './scenario-ids.ts';
 import { scenarioNames, testName } from './scenario-names.ts';
 import { ir, RT, ALLOWED, ROUTES, NOTIFY, NUMBERS, USES_NOW, lower, q, bq, enumConst, files, aggs, JOURNAL, goType } from './go-ctx.ts';
-import { loadScenarios, ownerOf, viewOwnerOf, errGo, createdIdOf, idKinds, idNumber, resolveScenarioIds, givenNumberSeq, DEFAULT_AT, idNotation, resolveIdText, branchesOf, createsOf, givenProblems, instantiate } from './lib.ts';
+import { loadScenarios, ownerOf, viewOwnerOf, errGo, createdIdOf, idKinds, idNumber, resolveScenarioIds, givenNumberSeq, DEFAULT_AT, idNotation, resolveIdText, branchesOf, createsOf, givenProblems, givenIds, instantiate } from './lib.ts';
 import { goName, pascal } from './cel-go.ts';
 import { loadProfile, buildRel, stubPlan } from './rel.ts';
 import { httpRoutes, httpEnabled, routeOf, viewRouteOf, allowedPlan, SYSTEM } from './http.ts';
@@ -25,7 +25,7 @@ function givenGo(sc: { given: Record<string, any[]> }, quote = bq): { code: stri
     // те же условия, что у check: без id и обязательного enum Go-тест не должен молча пройти
     const missing = givenProblems(ir.aggregates[t], t, instantiate(ir.aggregates[t], st, data));
     if (missing.length) throw new Error(`${(sc as any).id}: ${missing[0]} (specscript check)`);
-    const id = data.id ?? ir.aggregates[t].examples?.[st]?.id ?? ir.aggregates[t].examples?.base?.id;
+    const id = givenIds(ir, sc.given, t)[i];
     (vars[t] ??= []).push({ v, id });
     items.push({ t, v, id, data: { ...(ir.aggregates[t].examples?.base ?? {}), ...(ir.aggregates[t].examples?.[st] ?? {}), ...data },
       decl: `\t${v} := domain.Sample${t}(domain.${enumConst(enumOf(t), st)})\n` + (Object.keys(rest).length ? `\th.patch(${v}, ${quote(JSON.stringify(rest))})\n` : '') +
