@@ -8,6 +8,7 @@
 import { withInputs, relScope, readScope, eventScope, calScope, allOf, ruleCall, relOrMany, type Scope, type T } from './cel-go.ts';
 import { createCelTyped, type Resolved } from './cel-typed.ts';
 import { branchEmissions } from './events.ts';
+import { calendar } from './dependencies.ts';
 import { createsOf, eachesOf } from './lib.ts';
 import type { IR } from './lib.ts';
 
@@ -144,5 +145,39 @@ export function sitesAt(ir: IR) {
     const s = bySite.get(site)?.find(x => x.expr === expr && (branch === undefined || x.owner.branch === branch));
     if (!s) throw new Error(`внутренняя ошибка: нет области имён для ${site} «${expr}»`);
     return s;
+  };
+}
+
+// Что читают выражения набора мест: имена области (корни), связи, к которым обращаются как к полю
+// (по имени связи — загрузчик подставляет её в связанный агрегат), пути модели и вызванные функции.
+// Вместо синтаксического dependencies(): имена — по области места, связи — только настоящие связи агрегатов.
+export type Reads = { roots: Set<string>; relations: Set<string>; paths: Set<string>; calls: Set<string>; usesNow: boolean; usesCalendar: boolean };
+export function readsOf(list: ResolvedExpr[]): Reads {
+  const roots = new Set<string>(), relations = new Set<string>(), paths = new Set<string>(), calls = new Set<string>();
+  for (const { r } of list) {
+    for (const k of r.roots.keys()) roots.add(k);
+    for (const s of r.steps) if (s.kind === 'relation') relations.add(s.member);
+    for (const p of r.reads) paths.add(p);
+    for (const c of r.calls) calls.add(c);
+  }
+  return { roots, relations, paths, calls, usesNow: roots.has('now'), usesCalendar: calendar.some(c => calls.has(c)) };
+}
+
+// Индекс разобранных выражений модели: один разбор на потребителя (симулятор, генератор).
+export function expressionIndex(ir: IR) {
+  const all = resolvedExpressions(ir);
+  const where = (match: (x: ResolvedExpr) => boolean) => readsOf(all.filter(match));
+  return {
+    all,
+    where,
+    site: (prefix: string) => where(x => x.site === prefix || x.site.startsWith(prefix + '.') || x.site.startsWith(prefix + '#')),
+    // команда: всё, что читают её выражения; loads — связи, которые нужно загрузить (читаются или вызываются)
+    command(aggregate: string, name: string) {
+      const c = ir.aggregates[aggregate].commands[name];
+      const reads = where(x => x.owner.kind === 'command' && x.owner.aggregate === aggregate && x.owner.name === name);
+      const invoked = new Set(c.branches.flatMap(b => (b.invokes ?? []).map(i => i.relation)));
+      const each = new Set(c.branches.flatMap(b => (b.invokesEach ?? []).map(i => i.relation)));
+      return { ...reads, invoked, each, loads: new Set([...reads.roots, ...invoked]) };
+    },
   };
 }

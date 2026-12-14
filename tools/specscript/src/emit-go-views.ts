@@ -2,9 +2,9 @@
 // страница, порядок), условие @filter в Go, порядок, страница и курсор, проекция или сводка; <Вид>All, <Вид>Count.
 // Вызывается из emit-go.ts для каждого агрегата: c — агрегат и помощники генератора.
 
-import { ir, RT, NOW_SCOPE, RET, LOAD, guarded, q, enumConst, cg, boolExpr, scopeAt, structFields, plural } from './go-ctx.ts';
+import { ir, RT, NOW_SCOPE, RET, LOAD, guarded, q, enumConst, cg, boolExpr, scopeAt, EXPRS, viewReads, structFields, plural } from './go-ctx.ts';
 import { pascal, goName, calScope, type Scope } from './cel-go.ts';
-import { dependencies, summaryExpressions, viewExpressions, type Expressions } from './dependencies.ts';
+import { summaryExpressions, type Expressions } from './dependencies.ts';
 import type { DomainFiles } from './go-domain.ts';
 import type { Placement } from './go-plan.ts';
 import type { Dict } from './lib.ts';
@@ -108,7 +108,7 @@ export function emitViews(c: ViewCtx): void {
     const T = name, P = v.projection?.model ?? v.summary?.model;   // элемент результата: проекция, строка сводки или агрегат
     const R = P ?? `*${T}`;   // элемент результата: агрегат или проекция
     s += `// ${vn} — представление: ${v.filter ?? 'все'}${v.order.length ? `; порядок: ${v.order.map((o: any) => (o.desc ? '-' : '') + o.field).join(', ')}` : ''}${P ? `; проекция ${P}` : ''}.\n`;
-    const { usesCalendar: calUse, usesNow } = dependencies(viewExpressions(v));
+    const { usesCalendar: calUse, usesNow } = viewReads(name, vn);
     const PG = v.page as { size: number; max: number } | undefined, cmpFn = `cmp${vn}`;
     // порядок представления — одна функция: сортировка, курсор страницы (после какой записи)
     const cmpOf = (f: string, x: string, y: string) => a.fields[f].type === 'boolean' ? `${RT}.CompareBool(${x}.${pascal(f)}, ${y}.${pascal(f)})` : `cmp.Compare(${x}.${pascal(f)}, ${y}.${pascal(f)})`;
@@ -252,7 +252,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
       }
       const base: Scope = { input: { go: 'in', type: { k: 'model', name: `${vn}Input` } }, actor: { go: 'actor', type: { k: 'model', name: 'Actor' } }, ...(calUse ? calScope(ir) : {}), ...NOW_SCOPE };
       // связи параметров — для проверок (только те, на которые они ссылаются)
-      const { roots } = dependencies((v.guards ?? []).map((g: any) => g.expr));
+      const { roots } = EXPRS.where(x => x.owner.kind === 'view' && x.owner.aggregate === name && x.owner.name === vn && x.owner.part === 'guard');
       for (const [rn, r] of Object.entries<any>(v.relations ?? {})) {
         if (!roots.has(rn)) continue;
         const src = `in.${pascal(r.param)}`;
@@ -348,7 +348,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
     if (PG) emitView(undefined, `${vn}All`);
     if (v.count) {
       // счётчик: те же проверки; всё условие в SQL — count(*) в базе, иначе — кандидаты и условие в Go
-      const { usesCalendar: calC, usesNow: countNow } = dependencies(viewExpressions(v, true));   // проекция не считается
+      const { usesCalendar: calC, usesNow: countNow } = viewReads(name, vn, true);   // проекция не считается
       // загрузчики — только для условия: связи проекции и сводки счётчику не нужны
       cg.takeNeeds();
       const LC = readLoads(v.filter ?? '', '\t\t\t');

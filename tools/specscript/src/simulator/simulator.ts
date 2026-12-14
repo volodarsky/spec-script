@@ -10,7 +10,7 @@ import {
 } from '../lib.ts';
 import { eventSource } from '../events.ts';
 import { notifyRules, relsOf, relOrMany, ruleCall } from '../cel-go.ts';
-import { commandDependencies, dependencies, summaryExpressions, type Expressions } from '../dependencies.ts';
+import { expressionIndex, type Reads } from '../expr-scope.ts';
 import { cmpVal, isoWeek, quarterOf, weightedRound } from './summary.ts';
 
 export type World = Record<string, Record<string, Dict>>;
@@ -32,6 +32,8 @@ type OrderKey = View['order'][number];
 
 // Состояние сценария (номера @number, внешние правила, время) задаёт begin перед каждым сценарием.
 export function createSimulator(ir: IR) {
+  // что читают выражения модели — по общим областям имён (expr-scope.ts): какие связи загрузить, как в Go
+  const idx = expressionIndex(ir);
   // @number: номера по порядку в пределах сценария — как в Go-тестах (хранилище пустое, последовательность с 1); год — текущий
   let NUMSEQ = new Map<string, number>();
   const numbered = (type: string, state: Dict) => {
@@ -78,6 +80,7 @@ export function createSimulator(ir: IR) {
   // сами связанные агрегаты (на два шага от агрегата контекста: как загрузчики в Go).
   // Вложенная команда получает свой загрузчик, не меняя окружение родительской команды.
   const nameOf = new Map<Aggregate, string>(Object.entries(ir.aggregates).map(([n, a]) => [a, n]));
+  // relations — имена связей, к которым выражения обращаются как к полю связанного агрегата
   function loader(world: World, fields: ReadonlySet<string>) {
     return function full(type: string, state: Dict, depth = 2): Dict {
       const agg = ir.aggregates[type], out = withDerived(agg, state);
@@ -286,8 +289,8 @@ export function createSimulator(ir: IR) {
       if (r && v != null && (Number(v) < r[0] || Number(v) > r[1])) return { error: 'InvalidInput' };
     }
     const input = { ...zeroParams(cmd.params), ...args };
-    const { loads, fields } = commandDependencies(cmd);
-    const full = loader(world, fields);
+    const { loads, relations } = idx.command(type, cmdName);
+    const full = loader(world, relations);
     let state: Dict, c: Dict;
     if (factory) {
       const base: Dict = { input, actor, now: NOW };
@@ -478,8 +481,8 @@ export function createSimulator(ir: IR) {
 
   // Контекст CEL для чтения: self, его связи и обратные связи (@hasMany) — те, на которые ссылается выражение.
   // Связь по полю, которой нет в given, — неполный сценарий.
-  function readCtx(type: string, self: Dict, world: World, exprs: Expressions): { error: string } | { ctx: Dict } {
-    const { roots, fields } = dependencies(exprs);
+  function readCtx(type: string, self: Dict, world: World, reads: Reads): { error: string } | { ctx: Dict } {
+    const { roots, relations: fields } = reads;
     const agg = ir.aggregates[type];
     for (const [name, r] of Object.entries(relsOf(agg)))
       if (roots.has(name))
@@ -497,9 +500,9 @@ export function createSimulator(ir: IR) {
 
 
   // сводка: ключи и итоги — поля или выражения над записью, её правилами и связями (как в Go); строки — по ключам, пустые — в конце
-  function summarize(type: string, S: NonNullable<View['summary']>, picked: Dict[], base: Dict, world: World): { error: string } | Dict[] {
+  function summarize(type: string, view: string, S: NonNullable<View['summary']>, picked: Dict[], base: Dict, world: World): { error: string } | Dict[] {
     const agg = ir.aggregates[type];
-    const exprs = summaryExpressions(S);
+    const exprs = idx.where(x => x.owner.kind === 'view' && x.owner.aggregate === type && x.owner.name === view && /\.(@groupBy|total)#/.test(x.site));
     const dateOfAny = (x: unknown, moment: boolean) => (moment ? dateOf(String(x)) : String(x));
     const keyOf = (k: (typeof S.keys)[number], self: Dict, c: Dict) => {
       const x = k.field ? self[k.field] : celValue(k.expr!, c);
@@ -573,7 +576,7 @@ export function createSimulator(ir: IR) {
     const input = { ...zeroParams(v.params), ...normalized(v.params, args) };
     const base: Dict = { input, actor, now: NOW };
     // связи параметров — только те, на которые ссылаются проверки (как в Go: загружаются только тогда)
-    const { roots, fields } = dependencies((v.guards ?? []).map(g => g.expr));
+    const { roots, relations: fields } = idx.where(x => x.owner.kind === 'view' && x.owner.aggregate === type && x.owner.name === view && x.owner.part === 'guard');
     const full = loader(world, fields);
     for (const [name, r] of Object.entries(v.relations ?? {})) {
       if (!roots.has(name)) continue;
@@ -587,7 +590,7 @@ export function createSimulator(ir: IR) {
     const picked: Dict[] = [];
     for (const self of Object.values(world[type] ?? {})) {
       if (v.filter) {
-        const rc = readCtx(type, self, world, v.filter);
+        const rc = readCtx(type, self, world, idx.site(`${type}.${view}.@filter`));
         if ('error' in rc) return rc;
         if (!cel(v.filter, { ...rc.ctx, ...base })) continue;
       }
@@ -601,7 +604,7 @@ export function createSimulator(ir: IR) {
     }
     // сводка (@groupBy, @totals): группы по ключам, итоги; строки — по ключам (пустые — в конце)
     if (v.summary) {
-      const rows = summarize(type, v.summary, picked, base, world);
+      const rows = summarize(type, view, v.summary, picked, base, world);
       return 'error' in rows ? rows : { ids: [], rows };
     }
     let sorted = order(type, picked, keys, world), more: boolean | undefined;
@@ -619,7 +622,7 @@ export function createSimulator(ir: IR) {
     }
     if (!v.projection) return { ids: sorted.map(x => x.id), ...(more !== undefined ? { more } : {}) };
     // проекция: поля считаются по агрегату после фильтра и порядка
-    const pexprs = Object.values(v.projection.fields);
+    const pexprs = idx.site(`${type}.${view}.@project`);
     const items: Dict[] = [];
     for (const self of sorted) {
       const rc = readCtx(type, self, world, pexprs);
@@ -636,8 +639,8 @@ export function createSimulator(ir: IR) {
     if (actor === 'System' || rule?.none || (rule?.actors && !rule.actors.includes(actor))) return { error: 'ActorNotAllowed' };
     const self = world[type]?.[id];
     if (!self) return { error: 'NotFound' };
-    for (const g of rule?.guards ?? []) {
-      const rc = readCtx(type, self, world, g);
+    for (const [gi, g] of (rule?.guards ?? []).entries()) {
+      const rc = readCtx(type, self, world, idx.site(`${type}.@readGuard#${gi}`));
       if ('error' in rc) return rc;
       if (!cel(g, { ...rc.ctx, actor: { id: as ?? '', role: actor } })) return { error: 'NotFound', denied: true };   // снаружи чужое неотличимо от несуществующего
     }

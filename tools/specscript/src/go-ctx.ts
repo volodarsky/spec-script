@@ -2,10 +2,9 @@
 // Загружается один раз — при запуске node src/emit-go.ts [ir.json] [--dry].
 
 import { loadIR, agentParams, type Dict } from './lib.ts';
-import { commandDependencies, dependencies, notificationExpressions, viewExpressions } from './dependencies.ts';
 import { createCelGo, pascal, withInputs, goEnum, hasNotify, loaderName, type Scope, goPlural } from './cel-go.ts';
 import { loadProfile, projectOf } from './rel.ts';
-import { sitesAt } from './expr-scope.ts';
+import { sitesAt, expressionIndex } from './expr-scope.ts';
 import { httpRoutes, allowedEnabled } from './http.ts';
 
 export const MOD = projectOf().module;
@@ -22,11 +21,16 @@ export const ROUTES = httpRoutes(ir);
 export const NUMBERS: [string, string, string][] = Object.entries<any>(ir.aggregates).flatMap(([a, x]) =>
   Object.entries<any>(x.fields).filter(([, f]) => f.number).map(([f, fd]) => [a, f, fd.number] as [string, string, string]));
 export const JOURNAL = loadProfile().journal === true;
+// что читают выражения модели — по общим областям имён (expr-scope.ts): загрузки связей, now, календарь — как в симуляторе
+export const EXPRS = expressionIndex(ir);
+// представление: guard и выборка; count — без проекции и сводки (как считает счётчик)
+export const viewReads = (agg: string, view: string, count = false) => EXPRS.where(x => x.owner.kind === 'view' && x.owner.aggregate === agg &&
+  x.owner.name === view && (!count || x.owner.part === 'guard' || x.site === `${agg}.${view}.@filter`));
 // время: «время команды» (now) в выражениях модели; моменты (utcDateTime) — для пояса проекта (date(), endOfDay())
-export const NOTIFY_NOW = dependencies([...(ir.notify ?? []), ...(ir.unnotify ?? [])].flatMap(notificationExpressions)).usesNow;
-export const USES_NOW = NOTIFY_NOW || Object.values(ir.aggregates).some(a =>
-  Object.values(a.commands).some(c => commandDependencies(c).usesNow) ||
-  Object.values(a.views).some(v => dependencies(viewExpressions(v)).usesNow));
+export const NOTIFY_NOW = EXPRS.where(x => x.owner.kind === 'notify').usesNow;
+export const USES_NOW = NOTIFY_NOW || Object.entries(ir.aggregates).some(([an, a]) =>
+  Object.keys(a.commands).some(c => EXPRS.command(an, c).usesNow) ||
+  Object.keys(a.views).some(v => viewReads(an, v).usesNow));
 export const USES_TIME = USES_NOW || JSON.stringify(ir).includes('"utcDateTime"');
 export const NOW_SCOPE = { now: { go: 'now', type: { k: 'string', ts: true } as any } };   // журнал действий (profile: journal)
 export const NOTIFY = hasNotify(ir);   // в модели есть уведомления (@notify)

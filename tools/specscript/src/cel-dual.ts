@@ -2,7 +2,9 @@
 // из cel-typed.ts на одном выражении с одной областью имён. Включается SPECSCRIPT_DUAL_PARSE=1:
 // npm test и verify проектов с ним проверяют, что новый разбор понимает каждое выражение так же.
 import { createCelTyped } from './cel-typed.ts';
-import { fieldPaths } from './dependencies.ts';
+import { fieldPaths, commandDependencies, dependencies, summaryExpressions, type Expressions } from './dependencies.ts';
+import { expressionIndex } from './expr-scope.ts';
+import type { IR } from './lib.ts';
 import type { Scope, T } from './cel-go.ts';
 
 type Typed = ReturnType<typeof createCelTyped>;
@@ -30,3 +32,43 @@ export const dualParse = {
     if (problems.length) throw new Error(`двойной разбор «${expr}»${assume ? ` при «${assume}»` : ''}: ${problems.join('; ')}`);
   },
 };
+
+// Зависимости операций (этап 3, D4): синтаксические dependencies() и разбор по областям мест (expr-scope.ts)
+// должны дать те же корни, загрузки и обращения к связям — на них держатся загрузка связей в Go и в симуляторе.
+export function dualReads(ir: IR) {
+  const idx = expressionIndex(ir);
+  const problems: string[] = [];
+  const same = (what: string, a: Set<string>, b: Set<string>) => {
+    const x = [...a].filter(k => !b.has(k)), y = [...b].filter(k => !a.has(k));
+    if (x.length || y.length) problems.push(`${what}: только в dependencies ${x.join(', ') || '—'}; только в разборе ${y.join(', ') || '—'}`);
+  };
+  // связи: синтаксически — все имена полей, по разбору — только связи; сравниваем по связям агрегатов
+  const relNames = new Set(Object.values(ir.aggregates).flatMap(a => [...Object.keys(a.relations ?? {}), ...Object.keys(a.hasMany ?? {})]));
+  const rels = (s: Set<string>) => new Set([...s].filter(x => relNames.has(x)));
+  for (const [an, a] of Object.entries(ir.aggregates)) {
+    for (const cn of Object.keys(a.commands)) {
+      const old = commandDependencies(a.commands[cn]), now = idx.command(an, cn);
+      same(`${an}.${cn} корни`, old.roots, now.roots);
+      same(`${an}.${cn} загрузки`, old.loads, now.loads);
+      same(`${an}.${cn} связи`, rels(old.fields), now.relations);
+    }
+    for (const [vn, v] of Object.entries(a.views ?? {})) {
+      const g = idx.where(x => x.owner.kind === 'view' && x.owner.aggregate === an && x.owner.name === vn && x.owner.part === 'guard');
+      same(`${an}.${vn} @guard корни`, dependencies((v.guards ?? []).map(x => x.expr)).roots, g.roots);
+      const sites: [string, Expressions][] = [['@filter', v.filter], ['@project', Object.values(v.projection?.fields ?? {})], ['сводка', summaryExpressions(v.summary)]];
+      for (const [what, exprs] of sites) {
+        const prefix = what === '@filter' ? `${an}.${vn}.@filter` : what === '@project' ? `${an}.${vn}.@project` : undefined;
+        const now = prefix ? idx.site(prefix) : idx.where(x => x.owner.kind === 'view' && x.owner.aggregate === an && x.owner.name === vn && /\.(@groupBy|total)#/.test(x.site));
+        const old = dependencies(exprs);
+        same(`${an}.${vn} ${what} корни`, old.roots, now.roots);
+        same(`${an}.${vn} ${what} связи`, rels(old.fields), now.relations);
+      }
+    }
+    (a.read?.guards ?? []).forEach((g, i) => {
+      const now = idx.site(`${an}.@readGuard#${i}`), old = dependencies(g);
+      same(`${an} @readGuard#${i} корни`, old.roots, now.roots);
+      same(`${an} @readGuard#${i} связи`, rels(old.fields), now.relations);
+    });
+  }
+  if (problems.length) throw new Error(`двойной разбор зависимостей:\n${problems.join('\n')}`);
+}

@@ -6,8 +6,8 @@
 //   go/tests/zz_*_test.go     — тесты из сценариев
 // Запуск: node src/emit-go.ts   (после npm run ir)
 
-import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, loadersGo, plural, q, bq, enumConst, cg, needsHook, boolExpr, scopeAt, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
-import { commandDependencies, dependencies, invocationExpressions, type Expressions } from './dependencies.ts';
+import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, loadersGo, plural, q, bq, enumConst, cg, needsHook, boolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
+import { dependencies, invocationExpressions, type Expressions } from './dependencies.ts';
 import { branchesOf, createsOf, eachesOf, intRange, idKinds, transitionSources, type Dict, type Branch } from './lib.ts';
 import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, type Scope, ruleCall } from './cel-go.ts';
 import { eventSource, branchEmissions } from './events.ts';
@@ -401,7 +401,7 @@ for (const [name, a] of aggs) {
 
     // внутренний метод: вся логика команды
     // производственный календарь (addWorkDays, workDaysBetween): год читается в транзакции команды; года нет — ErrNoWorkCalendar
-    const deps = commandDependencies(c), calUse = deps.usesCalendar;
+    const deps = EXPRS.command(name, cn), calUse = deps.usesCalendar;
     cg.takeNeeds();
     const cmdStart = s.length;
     s += `func (s *${place.receiver}) ${tx.method}(${tx.params}) (${RET}) {\n${LOAD}`;
@@ -565,7 +565,7 @@ for (const [name, a] of aggs) {
       // creates.when: у обычной команды — по состоянию ДО команды; у фабрики — по новому агрегату после set (ниже)
       // Условие, читающее ранее созданный объект по имени, можно вычислить только после его создания.
       const deferred = crs.map((cr, k) => {
-        const { roots } = dependencies(cr.when);
+        const { roots } = EXPRS.site(`${br}.creates#${k}.when`);
         return crs.slice(0, k).some(prev => prev.as && roots.has(prev.as));
       });
       // созданные раньше в ветке — по имени (as): в Go — переменные n, n2…
