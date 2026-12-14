@@ -3,6 +3,7 @@
 
 import { parse } from '@marcbachmann/cel-js';
 import { dependencies, notificationExpressions } from './dependencies.ts';
+import { dualParse } from './cel-dual.ts';
 
 // Go-имя поля: dueDate -> DueDate, invoiceId -> InvoiceID, id -> ID
 export const pascal = (s: string) => {
@@ -109,7 +110,7 @@ export function guaranteedHas(when: string | undefined): Set<string> {
 
 // Методы строк: число аргументов, тип результата, функция Go. Семантика — как в симуляторе (lib.ts).
 const RTP = 'specrt';
-const STRING_METHODS: Record<string, [number, T, string]> = {
+export const STRING_METHODS: Record<string, [number, T, string]> = {
   trim: [0, { k: 'string' }, 'strings.TrimSpace'],
   lowerAscii: [0, { k: 'string' }, `${RTP}.LowerASCII`],
   lower: [0, { k: 'string' }, 'strings.ToLower'],   // Unicode (кириллица): поиск без учёта регистра
@@ -198,9 +199,22 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
     return derivedTypes.get(key)!;
   }
 
+  // Двойной разбор (этап 3 плана, D4): SPECSCRIPT_DUAL_PARSE=1 — каждое выражение разбирает и типизированный
+  // разбор (cel-typed.ts); тип, ошибка, загрузчики и прочитанные пути должны совпасть, иначе — ошибка с различием.
+  const typedCel = process.env.SPECSCRIPT_DUAL_PARSE ? dualParse.create(ir, pascal) : undefined;
+  function translate(expr: string, scope: Scope, want?: T, assume?: string): Out {
+    if (!typedCel) return translate1(expr, scope, want, assume);
+    const before = new Set(needs);
+    let out: Out | undefined, error: string | undefined;
+    try { out = translate1(expr, scope, want, assume); } catch (e: any) { error = e.message; }
+    dualParse.compare(typedCel, expr, scope, want, assume, out?.type, error, [...needs].filter(x => !before.has(x)), show);
+    if (error !== undefined) throw new Error(error);
+    return out!;
+  }
+
   // want — тип, куда пойдёт значение (поле, параметр): строковый литерал для поля-enum — значение enum ('Sending').
   // assume — условие, которое уже проверено снаружи (when у @notify): has() в нём сужает необязательные значения в expr
-  function translate(expr: string, scope: Scope, want?: T, assume?: string): Out {
+  function translate1(expr: string, scope: Scope, want?: T, assume?: string): Out {
     const pure = Object.keys(scope).every(k => k === 'self');   // @derived, @invariant: только self, хранилища нет
     const fail = (msg: string): never => { throw new Error(`CEL «${expr}»: ${msg}`); };
     const wrap = (o: Out) => (o.binary ? `(${o.code})` : o.code);

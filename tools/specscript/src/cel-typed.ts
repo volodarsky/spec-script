@@ -1,0 +1,457 @@
+// Типизированный разбор CEL: имена, типы, необязательность, прочитанные пути и происхождение результата —
+// без кода Go. Этап 3 плана (D2): одна интерпретация выражения для всех потребителей (contexts, impact,
+// покрытие, analyze, симулятор, генераторы). На время перехода правила типов и тексты ошибок повторяют
+// translate из cel-go.ts; совпадение проверяет двойной прогон (SPECSCRIPT_DUAL_PARSE=1, см. cel-go.ts).
+//
+// Области имён — те же Scope, что у translate. Ключ сужения has() — тот же вид, что Scope.when
+// («in.Note», «x.Name»): ключ значения, а не текст Go; наружу идут только пути модели («input.note»).
+import { parse } from '@marcbachmann/cel-js';
+import { type T, type Scope, WCAL, STRING_METHODS, pascal as defaultPascal, loaderName, re2Problem } from './cel-go.ts';
+
+export type SymbolKind = 'self' | 'input' | 'actor' | 'item' | 'now' | 'event' | 'relation' | 'local' | 'name';
+export type TNode = {
+  op: string;
+  type: T;
+  children: TNode[];
+  name?: string;            // переменная, поле, функция или метод
+  symbol?: SymbolKind;      // для переменной: что это за имя
+  value?: unknown;          // литерал
+  sources: string[];        // откуда значение результата (пути модели): «watchers», «self.payments»
+};
+export type Resolved = {
+  node: TNode;
+  type: T;
+  reads: Set<string>;       // прочитанные пути, как fieldPaths: корни и все префиксы
+  loaders: string[];        // связи, прочитанные как поле значения («Агрегат.связь»): им нужен загрузчик
+};
+
+const INT: T = { k: 'int' }, STR: T = { k: 'string' }, BOOL: T = { k: 'bool' };
+// Вид имени: локальная переменная макроса, известные корни; иначе запись или список записей — связь.
+const symbolOf = (name: string, sc: Scope, locals: Set<string>): SymbolKind => {
+  if (locals.has(name)) return 'local';
+  const known = (['self', 'input', 'actor', 'item', 'now', 'event'] as const).find(k => k === name);
+  if (known) return known;
+  const t = sc[name]?.type;
+  return t?.k === 'model' || (t?.k === 'list' && t.of.k === 'model') ? 'relation' : 'name';
+};
+
+export function createCelTyped(ir: any, pascal: (s: string) => string = defaultPascal) {
+  const show = (t: T): string =>
+    t.k === 'enum' || t.k === 'model' ? t.name : t.k === 'list' ? `list<${show(t.of)}>` : t.k === 'ptr' ? `optional<${show(t.of)}>` : t.k;
+  const same = (a: T, b: T) => show(a) === show(b);
+
+  function fromField(f: any): T {
+    let t: T;
+    switch (f.type) {
+      case 'string': t = STR; break;
+      case 'plainDate': t = { k: 'string', date: true }; break;
+      case 'json': t = { k: 'json' }; break;
+      case 'utcDateTime': t = { k: 'string', ts: true }; break;
+      case 'int': t = INT; break;
+      case 'boolean': t = BOOL; break;
+      case 'enum': t = { k: 'enum', name: f.enum }; break;
+      case 'list': return { k: 'list', of: fromField(f.of) };
+      case 'model': t = { k: 'model', name: f.model }; break;
+      default:
+        if (String(f.type).startsWith('ref:')) { t = STR; break; }
+        throw new Error(`тип поля ${JSON.stringify(f)} не поддержан в CEL`);
+    }
+    return f.optional ? { k: 'ptr', of: t } : t;
+  }
+
+  const derivedTypes = new Map<string, T>();
+  function derivedType(agg: string, name: string): T {
+    const key = `${agg}.${name}`;
+    if (!derivedTypes.has(key))
+      derivedTypes.set(key, resolve(ir.aggregates[agg].derived[name], { self: { go: 'x', type: { k: 'model', name: agg } } }).type);
+    return derivedTypes.get(key)!;
+  }
+
+  // Узел с ключом сужения (key) и признаком литерала строки рядом с enum.
+  type R = TNode & { key?: string; jsonKey?: [string, string] };
+
+  function resolve(expr: string, scope: Scope, want?: T, assume?: string): Resolved {
+    const pure = Object.keys(scope).every(k => k === 'self');
+    const fail = (msg: string): never => { throw new Error(`CEL «${expr}»: ${msg}`); };
+    const reads = new Set<string>(), loaders = new Set<string>();
+    const locals = new Set<string>();
+    const node = (op: string, type: T, children: TNode[] = [], extra: Partial<R> = {}): R =>
+      ({ op, type, children, sources: [], ...extra });
+
+    let narrowed = new Set<string>();
+    const narrow = <X>(keys: string[], fn: () => X): X => {
+      const saved = narrowed; narrowed = new Set([...saved, ...keys]);
+      try { return fn(); } finally { narrowed = saved; }
+    };
+    function present(n: any, negated = false): string[] {
+      if (n.op === '!_') return present(n.args, !negated);
+      if (n.op === (negated ? '||' : '&&')) { const l = present(n.args[0], negated); return [...l, ...narrow(l, () => present(n.args[1], negated))]; }
+      if (!negated && n.op === 'call' && n.args[0] === 'has' && n.args[1][0]?.op === '.') {
+        const x = withQuiet(() => field(go(n.args[1][0].args[0]), n.args[1][0].args[1], true));
+        if (x.type.k === 'ptr' && x.key) return [x.key];
+      }
+      return [];
+    }
+    // present() разбирает условие повторно: его чтения уже учтены при разборе самого условия
+    let quiet = 0;
+    const withQuiet = <X>(fn: () => X): X => { quiet++; try { return fn(); } finally { quiet--; } };
+    const readPath = (p: string) => { if (!quiet) reads.add(p); };
+
+    function field(obj: R, f: string, raw = false): R {
+      const out = field0(obj, f);
+      return !raw && out.type.k === 'ptr' && out.key && narrowed.has(out.key) ? { ...out, type: out.type.of } : out;
+    }
+    function field0(obj: R, f: string): R {
+      const sources = obj.sources.map(s => `${s}.${f}`);
+      sources.forEach(readPath);
+      const key = obj.key ? `${obj.key}.${pascal(f)}` : undefined;
+      if (obj.type.k === 'json') return node('.', STR, [obj], { name: f, sources, jsonKey: obj.key ? [obj.key, f] : undefined });
+      if (obj.type.k === 'ptr') fail(`поле «${f}» у необязательного значения: сначала has()`);
+      if (obj.type.k !== 'model') fail(`у ${show(obj.type)} нет полей`);
+      const name = (obj.type as any).name;
+      const agg = ir.aggregates[name];
+      const fields = agg ? agg.fields : ir.types[name];
+      if (fields?.[f]) return node('.', fromField(fields[f]), [obj], { name: f, sources, key });
+      if (agg?.derived?.[f]) return node('.', derivedType(name, f), [obj], { name: f, sources });
+      const rel = agg?.relations?.[f], hm = agg?.hasMany?.[f];
+      if (rel || hm) {
+        if (pure) fail(`«${f}» — связь ${name}: в @derived и @invariant связи недоступны (вычисляются без хранилища)`);
+        loaders.add(`${name}.${f}`);   // как needs у translate: и при разборе assume
+        if (hm) return node('.', { k: 'list', of: { k: 'model', name: hm.aggregate } }, [obj], { name: f, sources, key: `${loaderName(name, f)}(${obj.key}.ID)` });
+        const id = `${obj.key}.${pascal(rel.field)}`;
+        if (rel.many) return node('.', { k: 'list', of: { k: 'model', name: rel.aggregate } }, [obj], { name: f, sources, key: `${loaderName(name, f)}(${id})` });
+        if (rel.optional && !narrowed.has(id)) fail(`связь «${f}» — только под has(….${rel.field}) (поле необязательное)`);
+        return node('.', { k: 'model', name: rel.aggregate }, [obj], { name: f, sources, key: `${loaderName(name, f)}(${id})` });
+      }
+      return fail(`у ${name} нет поля «${f}»`);
+    }
+
+    function literalAs(v: any, want: T): R {
+      if (want.k === 'string' && (want as any).ts && typeof v.args === 'string' && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(v.args))
+        fail(`момент «${v.args}» — в виде 2026-11-03T07:00:00Z (UTC, до секунды)`);
+      if (want.k === 'enum' && typeof v.args === 'string') {
+        if (!ir.enums[want.name].includes(v.args)) fail(`«${v.args}» — не значение ${want.name} (${ir.enums[want.name].join(', ')})`);
+        return node('value', want, [], { value: v.args });
+      }
+      return go(v);
+    }
+
+    function compare(op: string, l: any, r: any): R {
+      const a = l.op === 'value' && typeof l.args === 'string' ? null : go(l);
+      const b = r.op === 'value' && typeof r.args === 'string' ? null : go(r);
+      if (a?.type.k === 'ptr' || b?.type.k === 'ptr') fail(`сравнение необязательного значения: сначала has()`);
+      if (a && !b) return node(op, BOOL, [a, literalAs(r, a.type)]);
+      if (!a && b) return node(op, BOOL, [literalAs(l, b.type), b]);
+      const x = a ?? go(l), y = b ?? go(r);
+      if (x.type.k === 'ptr' || y.type.k === 'ptr') fail(`сравнение необязательного значения: сначала has()`);
+      if (!same(x.type, y.type)) fail(`нельзя сравнить ${show(x.type)} и ${show(y.type)}`);
+      if (!!(x.type as any).ts !== !!(y.type as any).ts && ((x.type as any).date || (y.type as any).date)) fail(`момент сравнивается с датой через date(момент) — в поясе проекта`);
+      if (op !== '==' && op !== '!=' && x.type.k !== 'int' && x.type.k !== 'string') fail(`${op} не определён для ${show(x.type)}`);
+      return node(op, BOOL, [x, y]);
+    }
+
+    function lambda(listNode: any, args: any[], kind: 'all' | 'exists' | 'map' | 'filter', bodyWant?: T): R {
+      const list = go(listNode);
+      if (list.type.k !== 'list') fail(`${kind}() применяется к списку, а не к ${show(list.type)}`);
+      const v = args[0].args as string;
+      const elem = (list.type as any).of as T;
+      const saved = scope, wasLocal = locals.has(v);
+      // переменная элемента: источник — источники списка; ключ сужения — своё имя (как в Go)
+      scope = { ...scope, [v]: { go: v, type: elem } };
+      const savedItem = itemSources.get(v);
+      itemSources.set(v, list.sources);
+      locals.add(v);
+      let body: R;
+      try { body = bodyWant ? typed(args[1], bodyWant) : go(args[1]); }
+      finally { scope = saved; if (!wasLocal) locals.delete(v); if (savedItem) itemSources.set(v, savedItem); else itemSources.delete(v); }
+      if (kind !== 'map' && body.type.k !== 'bool') fail(`условие в ${kind}() должно быть bool`);
+      const type: T = kind === 'map' ? { k: 'list', of: body.type } : kind === 'filter' ? list.type : BOOL;
+      const sources = kind === 'map' ? body.sources : kind === 'filter' ? list.sources : [];
+      return node('rcall', type, [list, body], { name: kind, sources });
+    }
+    const itemSources = new Map<string, string[]>();
+
+    function nullBranch(n: any, cond: R, value: (v: any) => R): R | undefined {
+      const [c, l, r] = n.args, isNull = (v: any) => v.op === 'value' && v.args === null;
+      if (isNull(l) === isNull(r)) return undefined;
+      const first = isNull(l);
+      const o = first ? narrow(present(c, true), () => value(r)) : narrow(present(c), () => value(l));
+      const t: T = o.type.k === 'ptr' ? o.type : { k: 'ptr', of: o.type };
+      const nul = node('value', t, [], { value: null });
+      return node('?:', t, first ? [cond, nul, o] : [cond, o, nul], { sources: o.sources });
+    }
+    const union = (...xs: R[]) => [...new Set(xs.flatMap(x => x.sources))];
+
+    function go(n: any): R {
+      switch (n.op) {
+        case 'value':
+          if (typeof n.args === 'bigint') return node('value', INT, [], { value: n.args });
+          if (typeof n.args === 'string') return node('value', STR, [], { value: n.args });
+          if (typeof n.args === 'boolean') return node('value', BOOL, [], { value: n.args });
+          if (n.args === null) return fail(`null — только целиком как значение необязательного поля (set: { поле: "null" }); проверка «нет значения» — !has(...)`);
+          return fail(`литерал ${String(n.args)} не поддержан (деньги — целые числа)`);
+        case 'id': {
+          const v = (n.args !== WCAL ? scope[n.args] : undefined) ?? fail(`неизвестная переменная «${n.args}» (доступны: ${Object.keys(scope).filter(k => k !== WCAL).join(', ')})`);
+          if (v.when && !narrowed.has(v.when)) fail(v.hint ?? `«${n.args}» — сначала has()`);
+          const local = locals.has(n.args);
+          const sources = local ? itemSources.get(n.args) ?? [] : [n.args];
+          if (!local) readPath(n.args);
+          return node('id', v.type, [], { name: n.args, symbol: symbolOf(n.args, scope, locals), sources, key: v.go });
+        }
+        case '.':
+          return field(go(n.args[0]), n.args[1]);
+        case '[]': {
+          const xs = go(n.args[0]), i = go(n.args[1]);
+          const lit = n.args[1].op === 'value' && typeof n.args[1].args === 'string';
+          const sources = lit ? xs.sources.map(s => `${s}.${n.args[1].args}`) : xs.sources;
+          if (lit) sources.forEach(readPath);
+          if (xs.type.k === 'json') {
+            if (i.type.k !== 'string') fail(`ключ набора значений — строка`);
+            return node('[]', STR, [xs, i], { sources });
+          }
+          if (xs.type.k !== 'list') fail(`[] — у списка, а не у ${show(xs.type)}`);
+          if (i.type.k !== 'int') fail(`индекс списка — int`);
+          return node('[]', (xs.type as any).of, [xs, i], { sources });
+        }
+        case '!_': {
+          const x = go(n.args);
+          if (x.type.k !== 'bool') fail(`! применяется к bool`);
+          return node('!_', BOOL, [x]);
+        }
+        case '-_': {
+          const x = go(n.args);
+          if (x.type.k !== 'int') fail(`унарный минус — для int`);
+          return node('-_', INT, [x]);
+        }
+        case '&&': case '||': {
+          const a = go(n.args[0]);
+          const b = narrow(withQuiet(() => present(n.args[0], n.op === '||')), () => go(n.args[1]));
+          if (a.type.k !== 'bool' || b.type.k !== 'bool') fail(`${n.op} применяется к bool`);
+          return node(n.op, BOOL, [a, b]);
+        }
+        case '?:': {
+          const [c, l, r] = n.args;
+          const cond = go(c);
+          if (cond.type.k !== 'bool') fail(`условие в ?: должно быть bool, получено ${show(cond.type)}`);
+          const empty = (v: any) => v.op === 'list' && !v.args.length;
+          if (empty(l) !== empty(r)) {
+            const other = empty(l) ? narrow(withQuiet(() => present(c, true)), () => go(r)) : narrow(withQuiet(() => present(c)), () => go(l));
+            if (other.type.k !== 'list') fail(`ветки ?: разных типов: список и ${show(other.type)}`);
+            const none = node('list', other.type);
+            return node('?:', other.type, empty(l) ? [cond, none, other] : [cond, other, none], { sources: other.sources });
+          }
+          const orNull = nullBranch(n, cond, go);
+          if (orNull) return orNull;
+          const isLit = (v: any) => v.op === 'value' && typeof v.args === 'string';
+          const a = isLit(l) ? null : narrow(withQuiet(() => present(c)), () => go(l));
+          const b = isLit(r) ? null : narrow(withQuiet(() => present(c, true)), () => go(r));
+          const t = (a ?? b ?? go(l)).type;
+          const x = a ?? literalAs(l, t), y = b ?? literalAs(r, t);
+          if (a && b && !same(a.type, b.type) && (a.type.k === 'ptr') !== (b.type.k === 'ptr')) {
+            const pt = (o: R): T => (o.type.k === 'ptr' ? o.type : { k: 'ptr', of: o.type });
+            if (same(pt(a), pt(b))) return node('?:', pt(a), [cond, a, b], { sources: union(a, b) });
+          }
+          if (a && b && !same(a.type, b.type)) fail(`ветки ?: разных типов: ${show(a.type)} и ${show(b.type)}`);
+          if (!a && b && b.type.k !== 'string' && b.type.k !== 'enum') fail(`ветки ?: разных типов: string и ${show(b.type)}`);
+          if (a && !b && a.type.k !== 'string' && a.type.k !== 'enum') fail(`ветки ?: разных типов: ${show(a.type)} и string`);
+          return node('?:', t, [cond, x, y], { sources: union(x, y) });
+        }
+        case '==': case '!=': case '<': case '<=': case '>': case '>=':
+          return compare(n.op, n.args[0], n.args[1]);
+        case '+': case '-': case '*': case '/': case '%': {
+          const [a, b] = n.args.map(go) as R[];
+          if (n.op === '+' && a.type.k === 'list' && same(a.type, b.type)) return node('+', a.type, [a, b], { sources: union(a, b) });
+          if (n.op === '+' && a.type.k === 'string' && b.type.k === 'string') return node('+', STR, [a, b]);
+          if (a.type.k !== 'int' || b.type.k !== 'int') fail(`${n.op}: ожидались int, получено ${show(a.type)} и ${show(b.type)}`);
+          return node(n.op, INT, [a, b]);
+        }
+        case 'list': {
+          if (!n.args.length) return fail(`пустой список [] — только как значение поля-списка (тип элемента иначе неизвестен)`);
+          const xs = n.args.map(go) as R[];
+          if (xs.some(x => !same(x.type, xs[0].type))) fail(`элементы списка разных типов`);
+          return node('list', { k: 'list', of: xs[0].type }, xs, { sources: union(...xs) });
+        }
+        case 'in': {
+          const [l, r] = n.args;
+          const left = go(l);
+          if (r.op === 'list') return node('in', BOOL, [left, ...r.args.map((v: any) => literalAs(v, left.type))]);
+          const right = go(r);
+          if (right.type.k === 'json') {
+            if (left.type.k !== 'string') fail(`in: ключ набора значений — строка, получено ${show(left.type)}`);
+            return node('in', BOOL, [left, right]);
+          }
+          if (right.type.k === 'list' && right.type.of.k === 'enum' && l.op === 'value' && typeof l.args === 'string')
+            return node('in', BOOL, [literalAs(l, right.type.of), right]);
+          if (right.type.k !== 'list' || !same(right.type.of, left.type)) fail(`in: ${show(left.type)} в ${show(right.type)}`);
+          return node('in', BOOL, [left, right]);
+        }
+        case 'call': return call(n.args[0], n.args[1]);
+        case 'rcall': {
+          const [name, target, args] = n.args;
+          if (name === 'all' || name === 'exists' || name === 'map' || name === 'filter') return lambda(target, args, name);
+          if (STRING_METHODS[name]) {
+            const x = go(target);
+            if (x.type.k === 'ptr') fail(`.${name}() у необязательного значения: сначала has()`);
+            if (x.type.k !== 'string') fail(`.${name}() — метод строки, а не ${show(x.type)}`);
+            const [arity, out] = STRING_METHODS[name];
+            if (args.length !== arity) fail(`.${name}() — ${['без аргументов', 'один аргумент', 'два аргумента'][arity]}`);
+            if (name === 'matches' || name === 'replace') {
+              if (args[0].op !== 'value' || typeof args[0].args !== 'string') fail(`${name}() — выражение только литералом: проверяется в модели`);
+              const bad = re2Problem(args[0].args);
+              if (bad) fail(name === 'matches' ? `matches('${args[0].args}'): ${bad}` : `replace('${args[0].args}', …): ${bad}`);
+              if (name === 'matches') return node('rcall', BOOL, [x], { name });
+              const r = go(args[1]);
+              if (r.type.k === 'ptr') fail(`.replace(): замена — необязательное значение: сначала has()`);
+              if (r.type.k !== 'string') fail(`.replace(): замена — строка, а не ${show(r.type)}`);
+              return node('rcall', STR, [x, r], { name });
+            }
+            if (!arity) return node('rcall', out, [x], { name });
+            const a = go(args[0]);
+            if (a.type.k !== 'string') fail(`.${name}() — аргумент строка, а не ${show(a.type)}`);
+            return node('rcall', out, [x, a], { name });
+          }
+          return fail(`метод .${name}() не поддержан`);
+        }
+        default:
+          return fail(`конструкция «${n.op}» не поддержана`);
+      }
+    }
+
+    function call(name: string, args: any[]): R {
+      const fn = (type: T, children: R[]) => node('call', type, children, { name });
+      const isTs = (t: T) => t.k === 'string' && !!(t as any).ts, isDate = (t: T) => t.k === 'string' && !!(t as any).date;
+      if (name === 'size') {
+        const x = go(args[0]);
+        if (x.type.k !== 'list' && x.type.k !== 'string') fail(`size() от ${show(x.type)}`);
+        return fn(INT, [x]);
+      }
+      if (name === 'has') {
+        if (args[0].op !== '.') fail(`has() принимает поле`);
+        const x = field(go(args[0].args[0]), args[0].args[1], true);
+        if (x.jsonKey || x.type.k === 'ptr' || x.type.k === 'list') return fn(BOOL, [x]);
+        return fail(`has() для обязательного поля — всегда true`);
+      }
+      if (name === 'words') {
+        if (args.length !== 1) fail(`words(строка)`);
+        const x = go(args[0]);
+        if (x.type.k !== 'string') fail(`words: аргумент — строка, получено ${show(x.type)}`);
+        return fn({ k: 'list', of: STR }, [x]);
+      }
+      if (name === 'merge') {
+        if (args.length !== 2) fail(`merge(набор, набор)`);
+        const [a, b] = args.map(go) as R[];
+        if (a.type.k !== 'json' || b.type.k !== 'json') fail(`merge: аргументы — наборы значений (Record<unknown>), получено ${show(a.type)} и ${show(b.type)}`);
+        return fn({ k: 'json' }, [a, b]);
+      }
+      if ((ir as any).rules?.[name]) fail(`внешнее правило ${name}() — только целиком в @guard: @guard("${name}(…)", Ошибка)`);
+      if (name === 'date' || name === 'endOfDay') {
+        if (args.length !== 1) fail(`${name}(${name === 'date' ? 'момент' : 'дата'})`);
+        const d = go(args[0]);
+        if (name === 'date' && !isTs(d.type)) fail(`date: аргумент — момент (utcDateTime или now), получено ${show(d.type)}`);
+        if (name === 'endOfDay' && !isDate(d.type)) fail(`endOfDay: аргумент — дата (plainDate), получено ${show(d.type)}`);
+        return fn(name === 'date' ? { k: 'string', date: true } : { k: 'string', ts: true } as T, [d]);
+      }
+      if (name === 'minutesBetween') {
+        if (args.length !== 2) fail(`minutesBetween(момент, момент)`);
+        const a = go(args[0]), b = go(args[1]);
+        for (const [x, i] of [[a, 'первый'], [b, 'второй']] as const)
+          if (!isTs(x.type)) fail(`minutesBetween: ${i} аргумент — момент (utcDateTime или now), получено ${show(x.type)}`);
+        return fn(INT, [a, b]);
+      }
+      if (name === 'addDays') {
+        if (args.length !== 2) fail(`addDays(дата, дни)`);
+        const d = go(args[0]), k = go(args[1]);
+        if (!isDate(d.type)) fail(`addDays: первый аргумент — дата (поле или параметр plainDate), получено ${show(d.type)}`);
+        if (k.type.k !== 'int') fail(`addDays: второй аргумент — целое число дней`);
+        return fn({ k: 'string', date: true }, [d, k]);
+      }
+      if (name === 'addWorkDays' || name === 'workDaysBetween' || name === 'addWorkHours' || name === 'workHoursBetween') {
+        const hours = name === 'addWorkHours' || name === 'workHoursBetween';
+        if (!scope[WCAL]) fail(`${name}() — только в командах и представлениях (календарь читается в их транзакции)${ir.workCalendar ? '' : '; и нужен агрегат с @workCalendar'}`);
+        if (args.length !== 2) fail({ addWorkDays: `addWorkDays(дата, рабочие дни)`, workDaysBetween: `workDaysBetween(дата, дата)`,
+          addWorkHours: `addWorkHours(момент, рабочие часы)`, workHoursBetween: `workHoursBetween(момент, момент)` }[name]);
+        const d = go(args[0]), k = go(args[1]);
+        if (!hours && !isDate(d.type)) fail(`${name}: первый аргумент — дата (plainDate), получено ${show(d.type)}`);
+        if (hours && !isTs(d.type)) fail(`${name}: первый аргумент — момент (utcDateTime или now), получено ${show(d.type)}`);
+        if (name === 'addWorkDays') { if (k.type.k !== 'int') fail(`addWorkDays: второй аргумент — целое число рабочих дней`); return fn({ k: 'string', date: true }, [d, k]); }
+        if (name === 'workDaysBetween') { if (!isDate(k.type)) fail(`workDaysBetween: второй аргумент — дата (plainDate)`); return fn(INT, [d, k]); }
+        if (name === 'addWorkHours') { if (k.type.k !== 'int') fail(`addWorkHours: второй аргумент — целое число рабочих часов`); return fn({ k: 'string', ts: true } as T, [d, k]); }
+        if (!isTs(k.type)) fail(`workHoursBetween: второй аргумент — момент (utcDateTime или now), получено ${show(k.type)}`);
+        return fn(INT, [d, k]);
+      }
+      if (name === 'string') {
+        if (args.length !== 1) fail(`string(значение)`);
+        const x = go(args[0]);
+        if (x.type.k === 'int' || x.type.k === 'bool' || x.type.k === 'enum') return fn(STR, [x]);
+        if (x.type.k === 'string') return x;
+        return fail(`string() от ${show(x.type)}`);
+      }
+      if (name === 'sum') {
+        const x = go(args[0]);
+        if (x.type.k !== 'list' || x.type.of.k !== 'int') fail(`sum() принимает list<int>, получено ${show(x.type)}`);
+        return fn(INT, [x]);
+      }
+      return fail(`функция ${name}() не поддержана`);
+    }
+
+    function typed(n: any, t: T | undefined): R {
+      if (t?.k === 'enum' && n.op === 'value' && typeof n.args === 'string') return literalAs(n, t);
+      if (t?.k === 'list' && n.op === 'list') {
+        const xs = n.args.map((x: any) => typed(x, t.of)) as R[];
+        for (const x of xs) if (!same(x.type, t.of)) fail(`элемент списка — ${show(x.type)}, ожидался ${show(t.of)}`);
+        return node('list', t, xs, { sources: union(...xs) });
+      }
+      if (t?.k === 'model' && n.op === 'map') {
+        const fields = ir.types[t.name];
+        if (!fields) fail(`литерал структуры: ${t.name} — не модель`);
+        const parts: R[] = [];
+        const seen = new Set<string>();
+        for (const [kn, vn] of n.args) {
+          if (kn.op !== 'value' || typeof kn.args !== 'string') fail(`ключ литерала структуры — строка с именем поля`);
+          const f = fields[kn.args];
+          if (!f) fail(`у ${t.name} нет поля «${kn.args}»`);
+          seen.add(kn.args);
+          const w = fromField(f), base = w.k === 'ptr' ? w.of : w;
+          const x = typed(vn, base);
+          if (!same(x.type, base)) fail(`${t.name}.${kn.args}: ожидался ${show(base)}, получено ${show(x.type)}`);
+          parts.push({ ...x, name: kn.args });
+        }
+        for (const [f, fd] of Object.entries<any>(fields)) if (!fd.optional && !seen.has(f)) fail(`литерал ${t.name}: нет поля «${f}»`);
+        return node('map', t, parts);
+      }
+      if (t?.k === 'list' && n.op === '+') {
+        const a = typed(n.args[0], t), b = typed(n.args[1], t);
+        if (!same(a.type, t) || !same(b.type, t)) fail(`+: ожидались ${show(t)}, получено ${show(a.type)} и ${show(b.type)}`);
+        return node('+', t, [a, b], { sources: union(a, b) });
+      }
+      if (t?.k === 'list' && t.of.k === 'model' && n.op === 'rcall' && n.args[0] === 'map') return lambda(n.args[1], n.args[2], 'map', t.of);
+      if (t && n.op === '?:' && (n.args[1].op === 'list' || n.args[2].op === 'list' || t.k === 'enum' || t.k === 'model')) {
+        const cond = go(n.args[0]);
+        if (cond.type.k !== 'bool') fail(`условие в ?: должно быть bool, получено ${show(cond.type)}`);
+        const orNull = nullBranch(n, cond, x => typed(x, t));
+        if (orNull) return orNull;
+        const a = narrow(withQuiet(() => present(n.args[0])), () => typed(n.args[1], t));
+        const b = narrow(withQuiet(() => present(n.args[0], true)), () => typed(n.args[2], t));
+        if (!same(a.type, b.type)) fail(`ветки ?: разных типов: ${show(a.type)} и ${show(b.type)}`);
+        return node('?:', a.type, [cond, a, b], { sources: union(a, b) });
+      }
+      return go(n);
+    }
+
+    let ast: any;
+    try { ast = parse(expr).ast; } catch (e: any) { fail(`синтаксис: ${e.message.split('\n')[0]}`); }
+    const done = (r: R): Resolved => ({ node: r, type: r.type, reads, loaders: [...loaders].sort() });
+    if (ast?.op === 'value' && ast.args === null) {
+      if (want?.k === 'ptr') return done(node('value', want, [], { value: null }));
+      fail(`null — только для необязательного поля или параметра («нет значения»)`);
+    }
+    if (assume) {
+      let cond: any;
+      try { cond = parse(assume).ast; } catch { cond = undefined; }
+      if (cond) return done(narrow(withQuiet(() => present(cond)), () => typed(ast, want?.k === 'ptr' ? want.of : want)));
+    }
+    return done(typed(ast, want?.k === 'ptr' ? want.of : want));
+  }
+
+  return { resolve, fromField, show };
+}

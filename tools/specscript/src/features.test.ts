@@ -13,6 +13,8 @@ import { Ajv } from 'ajv';
 const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BIN = join(TOOLS, 'bin', 'specscript.ts');
 const HAS_GO = spawnSync('go', ['version']).status === 0;
+// На время перехода (этап 3, D4) каждое выражение каждой модели разбирают оба разбора: расхождение — ошибка модели.
+process.env.SPECSCRIPT_DUAL_PARSE ??= '1';
 
 const dirs: string[] = [];
 after(() => { if (!process.env.SPEC_KEEP) for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
