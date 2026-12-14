@@ -725,8 +725,11 @@ const readJSON = (p: string) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf
 // Изменение формата в 1.x — с приведением здесь; неизвестный номер — ошибка до планирования миграции.
 export const SNAPSHOT_FORMAT = 1;
 export function readSnapshot(path: string) {
-  const snap = readJSON(path);
-  if (!snap) return undefined;
+  if (!existsSync(path)) return undefined;
+  let snap;
+  try { snap = JSON.parse(readFileSync(path, 'utf8')); }
+  catch (e) { throw new Error(`${path}: снимок миграций не читается как JSON: ${(e as Error).message}`); }
+  if (!snap || typeof snap !== 'object' || Array.isArray(snap)) throw new Error(`${path}: снимок миграций повреждён — ожидался объект JSON`);
   if (snap.format !== undefined && snap.format !== SNAPSHOT_FORMAT)
     throw new Error(`${path}: неизвестный формат снимка миграций ${JSON.stringify(snap.format)} — нужна версия инструментов, которая его записала`);
   if (snap.rel) snap.rel = upgradeRel(snap.rel);
@@ -789,6 +792,9 @@ export function plan(): Plan & { first: boolean; same: boolean; decisions: Decis
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
+  // Формат снимка — до любой записи, в том числе миграции impl/: в каталог чужого формата не пишем.
+  try { readSnapshot(SNAP); }
+  catch (e) { console.log(`✖ ${(e as Error).message}`); process.exit(1); }
   if (args[0] === '--impl') {
     // миграция таблиц impl/: следующий номер цепочки, SQL — руками; снимок модели не меняется
     const name = args[1];

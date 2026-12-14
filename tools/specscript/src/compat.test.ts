@@ -68,12 +68,29 @@ test('снимок миграций без номера формата: evolve �
     assert.deepEqual(evolve(), { status: 0, out: 'изменений нет' });
 
     const old = JSON.parse(readFileSync(snapshot, 'utf8'));
-    writeFileSync(snapshot, JSON.stringify({ ...old, format: 99 }));
-    const unknown = evolve('--write', 'next');
-    assert.equal(unknown.status, 1);
-    assert.match(unknown.out, /неизвестный формат снимка миграций 99/);
-    assert.equal(evolve('--check').status, 1);
-    assert.deepEqual(readdirSync(join(dir, 'migrations')), ['snapshot.json']);
+    // Неизвестный формат и повреждённый снимок: каждый режим отказывает, каталог миграций побайтно прежний.
+    const migrations = () => readdirSync(join(dir, 'migrations')).sort().map(f => [f, readFileSync(join(dir, 'migrations', f), 'utf8')]);
+    const verifyStep = () => {   // шаг verify.sh: node src/evolve.ts --check
+      const r = spawnSync(process.execPath, [join(TOOLS, 'src', 'evolve.ts'), '--check'], { cwd: dir, encoding: 'utf8' });
+      return { status: r.status, out: `${r.stdout}${r.stderr}`.trim() };
+    };
+    for (const [text, message] of [
+      [JSON.stringify({ ...old, format: 999 }), /неизвестный формат снимка миграций 999/],
+      ['{"format": 1,', /не читается как JSON/],
+      ['[]', /снимок миграций повреждён/],
+    ] as const) {
+      writeFileSync(snapshot, text);
+      const before = migrations();
+      for (const r of [evolve(), evolve('--check'), evolve('--write', 'next'), evolve('--impl', 'auth_tables'), verifyStep()]) {
+        assert.equal(r.status, 1, r.out);
+        assert.match(r.out, message);
+      }
+      assert.deepEqual(migrations(), before);
+    }
+    writeFileSync(snapshot, JSON.stringify(old));
+    assert.deepEqual(evolve(), { status: 0, out: 'изменений нет' });
+    writeFileSync(snapshot, JSON.stringify({ ...old, format: 1 }));
+    assert.deepEqual(evolve(), { status: 0, out: 'изменений нет' });
 
     rmSync(snapshot);
     assert.equal(evolve('--write', 'init').status, 0);
