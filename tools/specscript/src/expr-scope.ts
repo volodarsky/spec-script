@@ -134,3 +134,15 @@ export function resolvedExpressions(ir: IR): ResolvedExpr[] {
     catch (e: any) { throw new Error(`${s.site}: ${e.message}`); }
   });
 }
+
+// Поиск места для проверки модели (ir.ts): ключ места, текст выражения и, для @eventField, ветка.
+// Нет места — расхождение обхода ir.ts и scopedExpressions: внутренняя ошибка, а не ошибка модели.
+export function sitesAt(ir: IR) {
+  const bySite = new Map<string, ScopedExpr[]>();
+  for (const s of scopedExpressions(ir)) bySite.set(s.site, [...(bySite.get(s.site) ?? []), s]);
+  return (site: string, expr: string, branch?: number): ScopedExpr => {
+    const s = bySite.get(site)?.find(x => x.expr === expr && (branch === undefined || x.owner.branch === branch));
+    if (!s) throw new Error(`внутренняя ошибка: нет области имён для ${site} «${expr}»`);
+    return s;
+  };
+}
