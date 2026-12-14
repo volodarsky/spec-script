@@ -608,6 +608,47 @@ interface Notes {
   assert.ok(same.ok, JSON.stringify(same.diagnostics));
 });
 
+test('опечатка в then с null: check и gen останавливаются с путём — чтение, вложенное поле, элемент списка (R08)', () => {
+  const model = COMMON + `
+model Addr { city: string; zip?: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", name: "A", addr: #{ city: "M" }, addrs: #[] })
+model Note { id: string; @status status: S; name: string; addr: Addr; addrs: Addr[]; }
+@commands(Note)
+interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("name", "input.name") Move(name: string): void; }`;
+  const read = (then: string) => ` - id: r
+   section: s
+   title: чтение
+   given: {Note: {id: n-1, status: Active}}
+   read: {Note: n-1, by: Clerk}
+   then: {Note: ${then}}
+`;
+  const move = (then: string) => ` - id: m
+   section: s
+   title: переезд
+   given: {Note: {id: n-1, status: Active}}
+   when: {Move: {name: B}, by: Clerk}
+   then: {Note: ${then}}
+`;
+  const both = (scen: string, path: string) => {
+    const dir = project(model, SCEN(scen));
+    const ck = jsonCLI(dir, 'check');
+    assert.match(ck.diagnostics.map((d: any) => d.message).join('\n'), new RegExp(`нет полей ${path.replace(/[[\].]/g, '\\$&')}`));
+    const g = specscript(dir, 'gen');
+    assert.equal(g.ok, false, 'gen не должен выдавать проходящий Go-тест');
+    assert.doesNotMatch(g.out, /не поддержан/);
+    assert.match(g.out, new RegExp(`нет полей ${path.replace(/[[\].]/g, '\\$&')}`));
+  };
+  both(read('{nmae: null}'), 'nmae');
+  both(move('{addr: {city: M, ctiy: null}}'), 'addr.ctiy');
+  both(move('{addrs: [{city: M}, {ctiy: null}]}'), 'addrs[1].ctiy');
+  // законное отсутствие необязательного поля — проходит
+  const ok = project(model, SCEN(move('{name: B, addr: {city: M, zip: null}}') + read('{name: A, addr: {city: M}}').replace('id: r', 'id: r2')));
+  const ck = jsonCLI(ok, 'check');
+  assert.equal(ck.ok, true, JSON.stringify(ck.diagnostics));
+  assert.ok(specscript(ok, 'gen').ok);
+});
+
 test('покрытие чтения: отказ существующей чужой записи закрывает пробел, отсутствующий id — нет', () => {
   const model = (guard: string) => COMMON + `
 @aggregate @initial(S.Active) @terminal()

@@ -9,6 +9,7 @@ import {
   type Aggregate, type Command, type Field, type CommandScenario, type Dict, type IR, type Scenario, type ScenarioFile, type QueryScenario, type ReadScenario, type ScenarioIds,
 } from './lib.ts';
 import { dependencies } from './dependencies.ts';
+import { unknownExpectationKeys } from './expectations.ts';
 import { createSimulator, type Outcome, type Step, type Trace, type World } from './simulator/simulator.ts';
 import { coverage } from './coverage/coverage.ts';
 import { remarks } from './coverage/remarks.ts';
@@ -213,19 +214,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       fail(sc.id, `then.more: ${sc.then.more}, модель: ${out.more ? 'страница не последняя' : 'дальше записей нет'}`);
   }
 
-  // Ключи then — поля модели: опечатка с null иначе совпадала бы с «поля нет». Вложенные типы — по их полям,
-  // json — произвольные ключи.
-  const unknownKeys = (fields: Record<string, Field>, data: Dict, extra: Record<string, unknown> = {}, prefix = ''): string[] =>
-    Object.entries(data).flatMap(([k, v]) => {
-      const f = fields[k];
-      if (!f) return Object.hasOwn(extra, k) ? [] : [`${prefix}${k}`];
-      const model = f.type === 'model' ? f.model : f.type === 'list' && f.of?.type === 'model' ? f.of.model : undefined;
-      const inner = model && ir.types[model];
-      if (!inner || v === null || typeof v !== 'object') return [];
-      return (Array.isArray(v) ? v : [v]).flatMap((x, i) => x && typeof x === 'object' && !Array.isArray(x)
-        ? unknownKeys(inner, x as Dict, {}, `${prefix}${k}${Array.isArray(v) ? `[${i}]` : ''}.`) : []);
-    });
-  const unknownIn = (t: string, data: Dict) => unknownKeys(ir.aggregates[t].fields, data, ir.aggregates[t].derived ?? {});
+  const unknownIn = (t: string, data: Dict) => unknownExpectationKeys(ir, t, data);
 
   // ---------- чтение по id ----------
   const coveredReads = new Set<string>();   // "Type:ok" / "Type:NotFound" / ...

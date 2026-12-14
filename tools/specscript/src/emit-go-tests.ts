@@ -1,5 +1,6 @@
 // go/tests/zz_spec_<файл>_test.go (по файлу сценариев) и zz_store_test.go — тесты из сценариев и хранилище для них.
 
+import { unknownExpectationKeys } from './expectations.ts';
 import { idWalker, plain, paramField } from './scenario-ids.ts';
 import { scenarioNames, testName } from './scenario-names.ts';
 import { ir, RT, ALLOWED, ROUTES, NOTIFY, NUMBERS, USES_NOW, lower, q, bq, enumConst, files, aggs, JOURNAL, goType } from './go-ctx.ts';
@@ -56,7 +57,7 @@ function givenGo(sc: { given: Record<string, any[]> }, quote = bq): { code: stri
 function expectGo(t: string, get: string, data: Record<string, unknown>): string {
   const der = ir.aggregates[t]?.derived ?? {};
   // опечатка в then (в том числе с null) не должна стать проходящим тестом: check сообщает её с путём
-  const unknown = Object.keys(data).filter(k => !Object.hasOwn(ir.aggregates[t]?.fields ?? {}, k) && !Object.hasOwn(der, k));
+  const unknown = unknownExpectationKeys(ir, t, data);
   if (unknown.length) throw new Error(`then: у ${t} нет полей ${unknown.join(', ')} — исправьте сценарий (specscript check)`);
   const plainData = Object.fromEntries(Object.entries(data).filter(([k]) => !(k in der)));
   let o = `\th.expect(${get}, ${bq(JSON.stringify(plainData))})\n`;
@@ -149,7 +150,11 @@ export function emitTests(): void {
         const path = http && rd.actor !== SYSTEM && !ir.aggregates[rd.type].read?.none ? routes.bases[rd.type] + '/' + encodeURIComponent(rd.id) : '';
         s += `\t${'error' in sc.then ? '_' : 'got'}, err := h.read(${actorLit}, ${q(path)}, func() (any, error) {\n\t\treturn h.svc.Read${rd.type}(h.ctx, ${actorLit}, ${q(rd.id)})\n\t})\n`;
         if ('error' in sc.then) s += `\th.isErr(err, ${errGo(sc.then.error)})\n`;
-        else s += `\th.ok(err)\n\th.fields("", got, ${bq(JSON.stringify(sc.then.fields))})\n`;
+        else {
+          const unknown = unknownExpectationKeys(ir, rd.type, sc.then.fields);
+          if (unknown.length) throw new Error(`${sc.id}: then: у ${rd.type} нет полей ${unknown.join(', ')} — исправьте сценарий (specscript check)`);
+          s += `\th.ok(err)\n\th.fields("", got, ${bq(JSON.stringify(sc.then.fields))})\n`;
+        }
         s += `}\n\n`;
         continue;
       }
