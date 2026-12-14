@@ -106,6 +106,10 @@ export type Decision =
   | { kind: 'terminal'; error: string }   // запрещено общим правилом для конечных состояний
   | { kind: 'undecided' };
 
+// Статусы, из которых команда действительно выполняется: @from без @forbidden (запрет сильнее, как в decide).
+// Одно правило для достижимости (симулятор, analyze), подбора примеров условий, allowed и Go.
+export const transitionSources = (cmd: Command): string[] => cmd.from.filter(s => !cmd.forbidden?.[s]);
+
 export function decide(agg: Aggregate, status: string, cmdName: string): Decision {
   const cmd = agg.commands[cmdName];
   if (cmd.forbidden?.[status]) return { kind: 'forbidden', error: cmd.forbidden[status] };

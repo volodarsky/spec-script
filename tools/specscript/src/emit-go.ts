@@ -8,7 +8,7 @@
 
 import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, loadersGo, plural, q, bq, enumConst, cg, needsHook, boolExpr, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
 import { commandDependencies, dependencies, invocationExpressions, type Expressions } from './dependencies.ts';
-import { branchesOf, createsOf, eachesOf, intRange, idKinds, type Dict, type Branch } from './lib.ts';
+import { branchesOf, createsOf, eachesOf, intRange, idKinds, transitionSources, type Dict, type Branch } from './lib.ts';
 import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, type Scope, ruleCall } from './cel-go.ts';
 import { eventSource, branchEmissions } from './events.ts';
 import { RUNTIME, goPath, projectOf, buildRel, loadProfile, extraReserved } from './rel.ts';
@@ -444,7 +444,7 @@ for (const [name, a] of aggs) {
     if (terminalRest.length) (byError[a.terminalError] ??= []).push(...terminalRest);
     const decided = new Set([...c.from, ...Object.values(byError).flat()]);
     // запрет сильнее @from (как decide): статус — ровно в одном case
-    const allowedFrom = c.from.filter((v: string) => !c.forbidden?.[v]);
+    const allowedFrom = transitionSources(c);
     if (!F && allowedFrom.length) {
       s += `\tswitch x.${S} {\n\tcase ${allowedFrom.map((v: string) => enumConst(enumName, v)).join(', ')}:\n`;
       for (const [err, sts] of Object.entries(byError))

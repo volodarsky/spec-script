@@ -7,7 +7,7 @@
 // доказанная перебором, верна и для модели. Пример входа берётся только
 // проверенный вычислением исходного CEL на конкретных значениях полей.
 import { parse, type ASTNode } from '@marcbachmann/cel-js';
-import { NORMALIZE, cel, intRange, type Aggregate, type Command, type Dict, type Field } from './lib.ts';
+import { NORMALIZE, cel, intRange, transitionSources, type Aggregate, type Command, type Dict, type Field } from './lib.ts';
 
 const LIMIT = 4096;
 const INT64 = [-(1n << 63n), (1n << 63n) - 1n] as const;
@@ -69,7 +69,7 @@ export function analyzeConditions(agg: Aggregate, cmd: Command) {
   const axes: Axis[] = [];
   // Статус до команды — только разрешённые источники (@from без @forbidden, как decide):
   // в остальных команда отказывает до веток, и пример там не нужен.
-  const sources = cmd.factory ? undefined : cmd.from.filter(s => !cmd.forbidden?.[s]);
+  const sources = cmd.factory ? undefined : transitionSources(cmd);
   const domain = (ref: Ref) => ref.base === 'self' && ref.key === agg.stateField && sources ? sources : ref.field.values;
   // Литерал, который параметр не может принять после @trim/@lowerAscii, в перебор не входит.
   const reachable = (ref: Ref, lit: string) => ref.base !== 'input' ||

@@ -649,6 +649,45 @@ interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("name", "
   assert.ok(specscript(ok, 'gen').ok);
 });
 
+test('запрещённый единственный переход: Done недостижим для given, без no-branch; соседний переход и фабрика возвращают достижимость (R09)', () => {
+  const model = (extra = '') => `
+enum Actor { Clerk }
+enum S { Open, Done }
+@error model Invalid {}
+@aggregate @initial(S.Open) @terminal(S.Done) @terminalError(Invalid)
+@sample(#{ id: "t-1" })
+model Task { id: string; @status status: S; }
+@commands(Task)
+interface Tasks {
+  @by(Actor.Clerk) @from(S.Open) @forbidden(S.Open, Invalid)
+  @branch(#{ when: "input.value > 0", to: S.Done })
+  Finish(value: int64): void;
+  @by(Actor.Clerk) @from(S.Open) @keepStatus Touch(): void;${extra}
+}`;
+  const scen = SCEN(` - id: t/done
+   section: s
+   title: закрытая
+   given: {Task: {id: t-1, status: Done}}
+   when: {Touch: {}, by: Clerk}
+   then: {error: Invalid}
+`);
+  const codes = (dir: string, cmd: string) => jsonCLI(dir, cmd).diagnostics.map((d: any) => `${d.code}: ${d.message}`).join('\n');
+  const dir = project(model(), scen);
+  assert.match(codes(dir, 'check'), /given: Task\.Done недостижим/);
+  const an = codes(dir, 'analyze');
+  assert.match(an, /analysis\.forbidden/);
+  assert.match(an, /analysis\.unreachable/);
+  assert.doesNotMatch(an, /analysis\.no-branch/);
+  // действительный соседний переход — Done достижим
+  const near = project(model(`
+  @by(Actor.Clerk) @from(S.Open) @branch(#{ to: S.Done }) Close(): void;`), scen);
+  assert.equal(jsonCLI(near, 'check').ok, true, codes(near, 'check'));
+  // создание сразу в Done фабрикой
+  const fac = project(model(`
+  @by(Actor.Clerk) @factory(#{}) @branch(#{ to: S.Done }) Archive(): void;`), scen);
+  assert.equal(jsonCLI(fac, 'check').ok, true, codes(fac, 'check'));
+});
+
 test('покрытие чтения: отказ существующей чужой записи закрывает пробел, отсутствующий id — нет', () => {
   const model = (guard: string) => COMMON + `
 @aggregate @initial(S.Active) @terminal()

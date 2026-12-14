@@ -7,7 +7,7 @@
 // Команда, создающая агрегат, отвечает 201 + Location созданного (если в этот раз он создан).
 
 import { plural, snake, type Profile } from './rel.ts';
-import { branchesOf, eachesOf, createsOf } from './lib.ts';
+import { branchesOf, eachesOf, createsOf, transitionSources } from './lib.ts';
 import { ruleCall } from './cel-go.ts';
 import { dependencies } from './dependencies.ts';
 
@@ -270,7 +270,7 @@ export function allowedPlan(ir: any, routes: Routes, agg: string): AllowedCmd[] 
     if (r.agg !== agg || r.factory) continue;
     const c = a.commands[r.cmd];
     // запрет сильнее @from (как decide): без разрешённых статусов команда недоступна никогда
-    const from = c.from.filter((s: string) => !c.forbidden?.[s]);
+    const from = transitionSources(c);
     if (!from.length) continue;
     const paramRels = Object.keys(c.relations ?? {});
     const rels = Object.keys({ ...a.relations, ...a.hasMany, ...c.relations });

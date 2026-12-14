@@ -3,7 +3,7 @@
 // Проверку сценариев (then, покрытие) делает check.ts.
 import { loadProfile, buildRel, extraReserved } from '../rel.ts';
 import {
-  cel, celValue, scenarioInteger, withDerived, instantiate, decide, branchesOf, createsOf, intRange, NORMALIZE, setJsonFields, dateOf,
+  cel, celValue, scenarioInteger, transitionSources, withDerived, instantiate, decide, branchesOf, createsOf, intRange, NORMALIZE, setJsonFields, dateOf,
   eachesOf, idKinds, idLooksLike, derivedId, nextId, idPrefixes, idNumber, formatNumber, DEFAULT_AT, givenNumberSeq, NoWorkCalendarError,
   setWorkCalendar, agentParams,
   type Aggregate, type Command, type Dict, type Field, type IR, type Read, type Scenario, type View,
@@ -117,7 +117,7 @@ export function createSimulator(ir: IR) {
     while (queue.length) {
       const s = queue.shift()!;
       for (const c of Object.values(agg.commands))
-        if (c.from.includes(s))
+        if (transitionSources(c).includes(s))
           for (const b of branchesOf(c)) if (b.to && !seen.has(b.to)) { seen.add(b.to); queue.push(b.to); }
     }
     return seen;

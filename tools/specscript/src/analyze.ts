@@ -64,6 +64,9 @@ function analyze({ ir, targets }: CompiledModel) {
           { command, state: s, evidence: { error: cmd.forbidden?.[s] } });
         return false;
       });
+      // Ни одного разрешённого источника: команда всегда отказывает по статусу (analysis.forbidden уже есть),
+      // примеры для веток не подбираются — иначе no-branch при значениях, до которых дело не доходит.
+      if (!cmd.factory && !from.length) continue;
       const check = analyzeConditions(agg, cmd);
       if (check.reason) {
         limited.push({ command, reason: check.reason, expressions: check.unsupported, partial: false });
