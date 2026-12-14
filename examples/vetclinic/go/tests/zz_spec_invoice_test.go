@@ -45,6 +45,43 @@ func TestScenario_inv_pay_part(t *testing.T) {
 	h.events("PaymentReceived")
 }
 
+// Оплата в 1 копейку принимается — счёт частично оплачен
+func TestScenario_inv_pay_min(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:45:00Z"))
+	h.svc.SetRules(testRules{})
+	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
+	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"receptionistIds":["1003"]}`)
+	h.st.PutClinic(clinic)
+	h.st.PutInvoice(invoice)
+	h.st.SeedNumber("Invoice.number", 1)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1003")
+	testIDs.Start(map[string]int64{"Invoice": 1})
+	var in domain.PayInput
+	h.patch(&in, `{"method":"Card","amount":1}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice)
+	})
+	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/"+invoice.ID+"/pay", `{"method":"Card","amount":1}`, func() error {
+		_, err := h.svc.Pay(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice.ID, in)
+		return err
+	})
+	h.allowedAgrees("Pay", allowed, err, false)
+	h.ok(err)
+	h.journaled("Pay", "ok", "1003", "Receptionist")
+	h.expect(h.st.Invoice(invoice.ID), `{"status":"PartiallyPaid","paid":1,"payments":[{"method":"Card","amount":1,"paidAt":"2026-11-10T07:45:00Z"}]}`)
+	h.derived("Invoice.remaining", h.st.Invoice(invoice.ID).Remaining(), `229999`)
+	h.view(h.st.Invoice(invoice.ID), `{"status":"PartiallyPaid","paid":1,"remaining":229999,"payments":[{"method":"Card","amount":1,"paidAt":"2026-11-10T07:45:00Z"}]}`)
+	h.events("PaymentReceived")
+	h.event("PaymentReceived", 0, `{"amount":1}`)
+}
+
 // Остаток наличными — счёт оплачен
 func TestScenario_inv_pay_rest(t *testing.T) {
 	h := newHarness(t)
@@ -791,6 +828,38 @@ func TestScenario_inv_refund(t *testing.T) {
 	h.notified(`[{"to":"1","text":"Оплата по счёту СЧ-2026-00001 возвращена"}]`)
 }
 
+// Возврат без причины — отказ
+func TestScenario_inv_refund_empty_reason(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	invoice := domain.SampleInvoice(domain.InvoiceStatusPaid)
+	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"managerIds":["1004"]}`)
+	h.st.PutClinic(clinic)
+	h.st.PutInvoice(invoice)
+	h.st.SeedNumber("Invoice.number", 1)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1004")
+	testIDs.Start(map[string]int64{"Invoice": 1})
+	var in domain.RefundInput
+	h.patch(&in, `{"reason":"  "}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "1004"}, invoice)
+	})
+	err := h.call(domain.Actor{Role: domain.RoleManager, ID: "1004"}, "/invoices/"+invoice.ID+"/refund", `{"reason":"  "}`, func() error {
+		_, err := h.svc.Refund(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "1004"}, invoice.ID, in)
+		return err
+	})
+	h.allowedAgrees("Refund", allowed, err, false)
+	h.isErr(err, domain.ErrReasonEmpty)
+	h.journaled("Refund", "ReasonEmpty", "1004", "Manager")
+}
+
 // Частично оплаченный — возвращается всё оплаченное
 func TestScenario_inv_refund_partly_paid(t *testing.T) {
 	h := newHarness(t)
@@ -1089,6 +1158,25 @@ func TestScenario_inv_read_other_owner(t *testing.T) {
 	h.st.SeedNumber("Invoice.number", 1)
 	_, err := h.read(domain.Actor{Role: domain.RoleOwner, ID: "2"}, "/invoices/00000000-0000-7000-8000-000000000001", func() (any, error) {
 		return h.svc.ReadInvoice(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "2"}, "00000000-0000-7000-8000-000000000001")
+	})
+	h.isErr(err, specrt.ErrNotFound)
+}
+
+// Регистратор другого филиала не видит счёт
+func TestScenario_inv_read_other_clinic(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
+	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001"}`)
+	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"receptionistIds":["1003"]}`)
+	h.st.PutClinic(clinic)
+	h.st.PutInvoice(invoice)
+	h.st.SeedNumber("Invoice.number", 1)
+	_, err := h.read(domain.Actor{Role: domain.RoleReceptionist, ID: "1099"}, "/invoices/00000000-0000-7000-8000-000000000001", func() (any, error) {
+		return h.svc.ReadInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1099"}, "00000000-0000-7000-8000-000000000001")
 	})
 	h.isErr(err, specrt.ErrNotFound)
 }

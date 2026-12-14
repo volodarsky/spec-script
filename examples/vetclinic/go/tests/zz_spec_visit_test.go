@@ -332,6 +332,39 @@ func TestScenario_visit_prescribe(t *testing.T) {
 	h.events()
 }
 
+// Назначение на 1 день принимается
+func TestScenario_visit_prescribe_one_day(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"prescriptions":[]}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.PrescribeInput
+	h.patch(&in, `{"drug":"Суролан","dosage":"по 3 капли утром","days":1}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/prescribe", `{"drug":"Суролан","dosage":"по 3 капли утром","days":1}`, func() error {
+		_, err := h.svc.Prescribe(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+		return err
+	})
+	h.allowedAgrees("Prescribe", allowed, err, false)
+	h.ok(err)
+	h.journaled("Prescribe", "ok", "1001", "Vet")
+	h.expect(h.st.Visit(visit.ID), `{"prescriptions":[{"drug":"Суролан","dosage":"по 3 капли утром","days":1}]}`)
+	h.view(h.st.Visit(visit.ID), `{"prescriptions":[{"drug":"Суролан","dosage":"по 3 капли утром","days":1}]}`)
+	h.events()
+}
+
 // Срок лечения — хотя бы день
 func TestScenario_visit_prescribe_days(t *testing.T) {
 	h := newHarness(t)

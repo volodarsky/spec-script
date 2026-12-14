@@ -40,6 +40,17 @@ scenarios:
         Owner: { status: Active, name: Петров Иван, phone: "+79160000001", email: petrov@example.com }
       events: [{ OwnerRegistered: { name: Петров Иван } }]
 
+
+  - id: owner/register-empty-name
+    section: owner
+    title: Регистрация владельца без имени — отказ
+    given: {}
+    when:
+      Register: { name: "  ", phone: "+79160000001" }
+      by: Receptionist
+      as: "1003"
+    then: { error: NameEmpty }
+
   - id: owner/register-no-email
     section: owner
     title: Email — по желанию

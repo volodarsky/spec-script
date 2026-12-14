@@ -1,19 +1,20 @@
 # Контрольные изменения (specscript mutate): исключения для --strict.
 # equivalent — выжившие, которые поведение не меняют: id и причина (пишет человек).
 # known — известные пробелы сценариев, принятые на сейчас (specscript mutate --record): закрыть сценарием и убрать.
-equivalent: []
+equivalent:
+  - id: cmp:Invoice.Pay.@effect.paid:0
+    why: "при оплате ровно остатка обе ветви дают одно значение (остаток =
+      внесённое): граница ≥ / > не меняет поведение"
+  - id: cmp:Invoice.Pay.@effect.payments:0
+    why: "при оплате ровно остатка обе ветви дают одно значение (остаток =
+      внесённое): граница ≥ / > не меняет поведение"
+  - id: cmp:Invoice.Pay.@eventField.PaymentReceived.amount:0
+    why: "при оплате ровно остатка обе ветви дают одно значение (остаток =
+      внесённое): граница ≥ / > не меняет поведение"
 known:
   - cmp:Appointment.Book.@guard#0:0
-  - cmp:Appointment.Book.@guard#7:0
   - cmp:Appointment.Cancel.@guard#0:0
-  - cmp:Appointment.Cancel.@guard#2:1
-  - cmp:Appointment.DueReminders.@filter:1
-  - cmp:Appointment.ExpiredRequests.@filter:1
-  - cmp:Appointment.NoShowCandidates.@filter:1
-  - cmp:Appointment.Remind.@guard#1:0
   - cmp:Appointment.Request.@guard#0:0
-  - cmp:Appointment.Request.@guard#7:0
-  - cmp:Appointment.Reschedule.@guard#2:0
   - cmp:Appointment.WalkIn.@guard#0:0
   - cmp:Breed.CreateBreed.@guard#1:0
   - cmp:Breed.UpdateBreed.@guard#0:0
@@ -26,18 +27,11 @@ known:
   - cmp:Diagnosis.CreateDiagnosis.@guard#1:0
   - cmp:Diagnosis.UpdateDiagnosis.@guard#0:0
   - cmp:DictSpecies.UpdateDictSpecies.@guard#0:0
-  - cmp:Invoice.@readGuard#0:2
   - cmp:Invoice.CancelInvoice.@guard#0:0
-  - cmp:Invoice.Pay.@effect.paid:0
-  - cmp:Invoice.Pay.@effect.payments:0
-  - cmp:Invoice.Pay.@eventField.PaymentReceived.amount:0
-  - cmp:Invoice.Pay.@guard#0:0
   - cmp:Invoice.PayByInsurance.@guard#0:0
   - cmp:Invoice.PayByInsurance.@guard#1:0
-  - cmp:Invoice.Refund.@guard#0:0
   - cmp:Owner.AddPet.@guard#0:0
   - cmp:Owner.Block.@guard#0:0
-  - cmp:Owner.Register.@guard#0:0
   - cmp:Owner.UpdateContacts.@guard#0:0
   - cmp:Pet.AddAllergy.@guard#0:0
   - cmp:Pet.UpdatePet.@guard#0:0
@@ -48,7 +42,6 @@ known:
   - cmp:Vaccine.UpdateVaccine.@guard#0:0
   - cmp:Visit.Prescribe.@guard#0:0
   - cmp:Visit.Prescribe.@guard#1:0
-  - cmp:Visit.Prescribe.@guard#2:0
   - cmp:Visit.RecordExam.@guard#0:0
   - else:Clinic.AssignStaff.@effect.nurseIds:0
   - else:Clinic.AssignStaff.@effect.receptionistIds:0
@@ -99,7 +92,6 @@ known:
   - then:Clinic.AssignStaff.@effect.managerIds:0
   - then:Clinic.AssignStaff.@effect.receptionistIds:0
   - then:Invoice.@readGuard#0:0
-  - then:Invoice.Pay.@eventField.PaymentReceived.amount:0
   - then:Visit.@readGuard#0:0
   - true:Appointment.Book.@guard#0
   - true:Appointment.Book.@guard#2
@@ -107,13 +99,11 @@ known:
   - true:Appointment.Book.@guard#4
   - true:Appointment.Book.@guard#5
   - true:Appointment.Book.@guard#6
-  - true:Appointment.Book.@guard#7
   - true:Appointment.Cancel.@guard#0
   - true:Appointment.Cancel.@guard#3
   - true:Appointment.CheckIn.@guard#0
   - true:Appointment.Request.@guard#0
   - true:Appointment.Reschedule.@guard#0
-  - true:Appointment.Reschedule.@guard#2
   - true:Appointment.WalkIn.@guard#0
   - true:Appointment.WalkIn.@guard#1
   - true:Appointment.WalkIn.@guard#2
@@ -135,10 +125,8 @@ known:
   - true:Invoice.PayByInsurance.@guard#0
   - true:Invoice.PayByInsurance.@guard#1
   - true:Invoice.PayByInsurance.@guard#2
-  - true:Invoice.Refund.@guard#0
   - true:Owner.AddPet.@guard#0
   - true:Owner.Block.@guard#0
-  - true:Owner.Register.@guard#0
   - true:Owner.Register.@guard#1
   - true:Owner.UpdateContacts.@guard#0
   - true:Owner.UpdateContacts.@guard#1

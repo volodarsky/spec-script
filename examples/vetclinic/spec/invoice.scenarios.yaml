@@ -49,6 +49,22 @@ scenarios:
       Invoice: { status: PartiallyPaid, paid: 100000, remaining: 130000, payments: [{ method: Card, amount: 100000, paidAt: 2026-11-10T07:45:00Z }] }
       events: [PaymentReceived]
 
+
+  - id: inv/pay-min
+    section: pay
+    title: Оплата в 1 копейку принимается — счёт частично оплачен
+    given:
+      Invoice: { status: Issued }
+      use: reception
+    when:
+      Pay: { method: Card, amount: 1 }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-10T10:45:00+03:00
+    then:
+      Invoice: { status: PartiallyPaid, paid: 1, remaining: 229999, payments: [{ method: Card, amount: 1, paidAt: 2026-11-10T07:45:00Z }] }
+      events: [{ PaymentReceived: { amount: 1 } }]
+
   - id: inv/pay-rest
     section: pay
     title: Остаток наличными — счёт оплачен
@@ -319,6 +335,19 @@ scenarios:
       events: [InvoiceRefunded]
       notified: [{ to: owner_1, text: "Оплата по счёту СЧ-2026-00001 возвращена" }]
 
+
+  - id: inv/refund-empty-reason
+    section: cancel
+    title: Возврат без причины — отказ
+    given:
+      Invoice: { status: Paid }
+      Clinic: { status: Open, managerIds: ["1004"] }
+    when:
+      Refund: { reason: "  " }
+      by: Manager
+      as: "1004"
+    then: { error: ReasonEmpty }
+
   - id: inv/refund-partly-paid
     section: cancel
     title: Частично оплаченный — возвращается всё оплаченное
@@ -460,3 +489,13 @@ scenarios:
       Clinic: { status: Open }
     read: { Invoice: invoice_1, by: Owner, as: owner_2 }
     then: { error: NotFound }
+
+  - id: inv/read-other-clinic
+    section: access
+    title: Регистратор другого филиала не видит счёт
+    given:
+      Invoice: { id: invoice_1, status: Issued }
+      Clinic: { status: Open, receptionistIds: ["1003"] }
+    read: { Invoice: invoice_1, by: Receptionist, as: "1099" }
+    then: { error: NotFound }
+

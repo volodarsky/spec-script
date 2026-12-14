@@ -35,6 +35,27 @@ func TestScenario_owner_register(t *testing.T) {
 	h.event("OwnerRegistered", 0, `{"name":"Петров Иван"}`)
 }
 
+// Регистрация владельца без имени — отказ
+func TestScenario_owner_register_empty_name(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1003")
+	testIDs.Start(nil)
+	var in domain.RegisterInput
+	h.patch(&in, `{"name":"  ","phone":"+79160000001"}`)
+	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/owners", `{"name":"  ","phone":"+79160000001"}`, func() error {
+		_, err := h.svc.Register(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
+		return err
+	})
+	h.isErr(err, domain.ErrNameEmpty)
+	h.journaled("Register", "NameEmpty", "1003", "Receptionist")
+}
+
 // Email — по желанию
 func TestScenario_owner_register_no_email(t *testing.T) {
 	h := newHarness(t)

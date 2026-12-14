@@ -170,6 +170,22 @@ scenarios:
           - { drug: Отипакс, dosage: "по 2 капли 2 раза в день", days: 7 }
           - { drug: Суролан, dosage: "по 3 капли утром", days: 10 }
 
+
+  - id: visit/prescribe-one-day
+    section: exam
+    title: Назначение на 1 день принимается
+    given:
+      Clinic: { status: Open }
+      Visit: { status: InProgress, prescriptions: [] }
+    when:
+      Prescribe: { drug: Суролан, dosage: "по 3 капли утром", days: 1 }
+      by: Vet
+      as: "1001"
+    then:
+      Visit:
+        prescriptions:
+          - { drug: Суролан, dosage: "по 3 капли утром", days: 1 }
+
   - id: visit/prescribe-days
     section: exam
     title: Срок лечения — хотя бы день

@@ -163,6 +163,22 @@ scenarios:
       at: 2026-11-05T12:00:00+03:00
     then: { error: StartsInPast }
 
+
+  - id: appt/request-now
+    section: request
+    title: На текущий момент не записать — время уже наступило
+    given:
+      Clinic: { status: Open, vetIds: ["1001"] }
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, ownerId: owner_1, status: Alive }
+      Staff: { id: "1001", status: Active }
+    when:
+      Request: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", startsAt: 2026-11-05T12:00:00+03:00, reason: хромает }
+      by: Owner
+      as: owner_1
+      at: 2026-11-05T12:00:00+03:00
+    then: { error: StartsInPast }
+
   - id: appt/request-slot-taken
     section: request
     title: У врача на это время уже есть запись
@@ -216,6 +232,22 @@ scenarios:
         Appointment: { status: Confirmed, number: ПР-2026-00001 }
       events: [AppointmentConfirmed]
       notified: [{ to: owner_1, text: "Запись ПР-2026-00001 подтверждена: Центральный, Рекс", key: "appt:appointment_1" }]
+
+
+  - id: appt/book-now
+    section: request
+    title: Запись на текущий момент — отказ, время уже наступило
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], receptionistIds: ["1003"] }
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, ownerId: owner_1, status: Alive }
+      Staff: { id: "1001", status: Active }
+    when:
+      Book: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", startsAt: 2026-11-05T12:00:00+03:00, reason: прививка }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-05T12:00:00+03:00
+    then: { error: StartsInPast }
 
   - id: appt/book-other-clinic
     section: request
@@ -349,6 +381,24 @@ scenarios:
       withdrawn: ["appt:appointment_1"]
       notified: [{ to: owner_1, text: "Запись ПР-2026-00001 отменена: уезжаем" }]
 
+
+  - id: appt/cancel-2h
+    section: cancel
+    title: Владелец отменяет ровно за 2 часа до начала — можно
+    given:
+      Clinic: { status: Open }
+      Appointment: { id: appointment_1, status: Confirmed, ownerId: owner_1 }
+    when:
+      Cancel: { reason: уезжаем }
+      by: Owner
+      as: owner_1
+      at: 2026-11-10T08:00:00+03:00
+    then:
+      Appointment: { status: Cancelled, cancelReason: уезжаем }
+      events: [AppointmentCancelled]
+      withdrawn: ["appt:appointment_1"]
+      notified: [{ to: owner_1, text: "Запись ПР-2026-00001 отменена: уезжаем" }]
+
   - id: appt/cancel-owner-late
     section: cancel
     title: Позже чем за 2 часа владелец не отменяет
@@ -442,6 +492,20 @@ scenarios:
     then: { error: NotClinicVet }
 
   # ---------- напоминание и неявка ----------
+
+  - id: appt/reschedule-now
+    section: cancel
+    title: Перенос на текущий момент — отказ, время уже наступило
+    given:
+      Appointment: { status: Confirmed }
+      Clinic: { status: Open, vetIds: ["1001", "1002"], receptionistIds: ["1003"] }
+    when:
+      Reschedule: { startsAt: 2026-11-09T12:00:00+03:00, vetId: "1002" }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-09T12:00:00+03:00
+    then: { error: StartsInPast }
+
   - id: appt/remind
     section: timers
     title: Напоминание — за сутки до начала
@@ -454,6 +518,22 @@ scenarios:
       at: 2026-11-09T11:00:00+03:00
     then:
       Appointment: { remindedAt: 2026-11-09T08:00:00Z }
+      events: [AppointmentReminder]
+      notified: [{ to: owner_1, text: "Напоминание: приём по записи ПР-2026-00001 — в течение суток, Центральный", key: "appt:appointment_1" }]
+
+
+  - id: appt/remind-24h
+    section: timers
+    title: Напоминание ровно за сутки до начала — отправляется
+    given:
+      Appointment: { id: appointment_1, status: Confirmed }
+      Clinic: { status: Open }
+    when:
+      Remind: {}
+      by: System
+      at: 2026-11-09T10:00:00+03:00
+    then:
+      Appointment: { remindedAt: 2026-11-09T07:00:00Z }
       events: [AppointmentReminder]
       notified: [{ to: owner_1, text: "Напоминание: приём по записи ПР-2026-00001 — в течение суток, Центральный", key: "appt:appointment_1" }]
 
@@ -587,6 +667,19 @@ scenarios:
       at: 2026-11-10T10:30:00+03:00
     then: { ids: [appointment_1] }
 
+
+  - id: appt/expired-requests-at-start
+    section: timers
+    title: Заявка в момент начала приёма — уже просрочена
+    given:
+      Appointment:
+        - { id: appointment_1, status: Requested, vetId: "1001", startsAt: 2026-11-10T10:00:00+03:00 }
+    query:
+      ExpiredRequests: {}
+      by: System
+      at: 2026-11-10T10:00:00+03:00
+    then: { ids: [appointment_1] }
+
   - id: appt/due-reminders
     section: timers
     title: Кому пора напомнить
@@ -596,6 +689,19 @@ scenarios:
         - { id: appointment_2, status: Confirmed, vetId: "1001", startsAt: 2026-11-12T10:00:00+03:00 }
         - { id: appointment_3, status: Confirmed, vetId: "1002", startsAt: 2026-11-10T11:00:00+03:00, remindedAt: 2026-11-09T08:00:00Z }
         - { id: appointment_4, status: Requested, vetId: "1003", startsAt: 2026-11-10T12:00:00+03:00 }
+    query:
+      DueReminders: {}
+      by: System
+      at: 2026-11-09T12:00:00+03:00
+    then: { ids: [appointment_1] }
+
+
+  - id: appt/due-reminders-24h
+    section: timers
+    title: Ровно за сутки до начала — пора напомнить
+    given:
+      Appointment:
+        - { id: appointment_1, status: Confirmed, vetId: "1001", startsAt: 2026-11-10T12:00:00+03:00 }
     query:
       DueReminders: {}
       by: System
@@ -617,6 +723,19 @@ scenarios:
     then: { ids: [appointment_1] }
 
   # ---------- смерть питомца ----------
+
+  - id: appt/no-show-30m
+    section: timers
+    title: Ровно 30 минут после начала — уже кандидат в неявку
+    given:
+      Appointment:
+        - { id: appointment_1, status: Confirmed, vetId: "1001", startsAt: 2026-11-10T10:00:00+03:00 }
+    query:
+      NoShowCandidates: {}
+      by: System
+      at: 2026-11-10T10:30:00+03:00
+    then: { ids: [appointment_1] }
+
   - id: appt/pet-died
     section: deceased
     title: Смерть питомца отменяет его будущие записи
