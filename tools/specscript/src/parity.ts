@@ -47,7 +47,15 @@ function comparable(ir: IR, step: Dict, go: boolean) {
   for (const [type, records] of Object.entries<Dict>(step.states))
     states[type] = Object.fromEntries(Object.entries(records).map(([id, value]) => [id, state(type, value)]));
   const created = step.created.map((x: Dict) => ({ type: x.type, state: state(x.type, x.state) }));
-  return { error: step.error ?? null, states, created, events: step.events, notified: step.notified,
+  // Данные события — по схеме: отсутствующее необязательное поле (undefined, null, опущено в JSON Go) — без ключа.
+  // Внутри значений (json) null не трогаем: он значим.
+  const events = (step.events ?? []).map((e: Dict) => {
+    const schema = (ir as any).events?.[e.name] ?? {};
+    const data = e.data && typeof e.data === 'object' ? Object.fromEntries(Object.entries<unknown>(e.data)
+      .filter(([k, v]) => !(v == null && (schema[k]?.optional || v === undefined)))) : e.data;
+    return { ...e, data };
+  });
+  return { error: step.error ?? null, states, created, events, notified: step.notified,
     withdrawn: [...new Set(step.withdrawn)].sort() };
 }
 

@@ -1618,6 +1618,83 @@ interface Notes {
   goTest(dir);
 });
 
+test('@eventField: отсутствующее значение — одинаково в check, Go и parity (R04)', () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1" })
+model Note { id: string; @status status: S; name?: string; }
+@event model Edited { noteId: string; label?: string; nm?: string; tag?: string; nothing?: string; note?: string; flag?: boolean; n?: int64; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @emits(Edited)
+  @eventField(Edited, "label", "input.note")
+  @eventField(Edited, "nm", "self.name")
+  @eventField(Edited, "tag", "has(input.note) ? input.note : null")
+  @eventField(Edited, "nothing", "null")
+  @eventField(Edited, "flag", "input.flag")
+  @eventField(Edited, "n", "input.n")
+  Edit(note?: string, flag?: boolean, n?: int64): void;
+}`, SCEN(` - id: e/none
+   section: s
+   title: ничего не передано
+   given: {Note: {id: n-1, status: Active}}
+   when: {Edit: {}, by: Clerk}
+   then:
+     events: [{Edited: {noteId: n-1}}]
+ - id: e/zero
+   section: s
+   title: пустые значения — значения
+   given: {Note: {id: n-1, status: Active, name: ""}}
+   when: {Edit: {note: "", flag: false, n: 0}, by: Clerk}
+   then:
+     events: [{Edited: {label: "", nm: "", tag: "", note: "", flag: false, n: 0}}]
+ - id: e/some
+   section: s
+   title: переданы
+   given: {Note: {id: n-1, status: Active, name: A}}
+   when: {Edit: {note: a, flag: true, n: 3}, by: Clerk}
+   then:
+     events: [{Edited: {label: a, nm: A, tag: a, note: a, flag: true, n: 3}}]
+`));
+  const ck = jsonCLI(dir, 'check');
+  assert.equal(ck.ok, true, JSON.stringify(ck.diagnostics));
+  const gen = specscript(dir, 'gen');
+  assert.ok(gen.ok, gen.out);
+  goTest(dir);
+  if (!HAS_GO || !sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok) return;
+  const same = jsonCLI(dir, 'parity');
+  assert.ok(same.ok, JSON.stringify(same.diagnostics));
+  // подмена одного значения только в Go — видна по пути в данных события
+  const tsp = join(dir, 'tsp/main.tsp'), source = readFileSync(tsp, 'utf8');
+  writeFileSync(tsp, source.replace('"label", "input.note"', '"label", "\'x\'"'));
+  assert.ok(specscript(dir, 'gen').ok);
+  writeFileSync(tsp, source);
+  assert.ok(specscript(dir, 'ir').ok);
+  const differs = jsonCLI(dir, 'parity');
+  assert.equal(differs.ok, false);
+  assert.ok(differs.diagnostics.some((d: any) => d.code === 'parity.mismatch' && d.field === 'events[0].data.label'), JSON.stringify(differs.diagnostics));
+});
+
+// ---------- вход (api.auth) ----------
+const AUTH_MODEL = `
+enum Actor { Clerk, Boss, Client, System }
+enum S { Active }
+enum Pos { Clerk, Boss }
+enum EmpS { Working, Fired }
+@aggregate @participant @initial(EmpS.Working) @terminal(EmpS.Fired)
+@sample(#{ id: "e-1", position: Pos.Clerk })
+model Emp { id: string; @status status: EmpS; position: Pos; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "c-1", phone: "+70000000001" })
+model Cust { id: string; @status status: S; phone: string; }
+@views(Cust)
+interface CustViews { @by(Actor.Clerk, Actor.System) @filter("self.phone == input.phone") CustByPhone(phone: string): Cust[]; }
+@views(Emp)
+interface EmpViews { @by(Actor.Clerk, Actor.Boss) @filter("true") Emps(): Emp[]; }
+`;
+const AUTH_PROFILE = (auth: string) => `project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: memory }\napi:\n  kind: http\n  auth:\n${auth}`;
+
 test('api.auth: схемы входа — Go (zz_auth.go), участник по токену, OpenAPI', () => {
   const dir = project(AUTH_MODEL, 'title: t\nsections: { s: { title: Раздел } }\nscenarios: []\n');
   writeFileSync(join(dir, 'profile.yaml'), AUTH_PROFILE(`    staff:

@@ -29,6 +29,10 @@ test('parity: отличие вложенного поля, недостающе
     { path: 'events[0].data.tags[0]', expected: 'a', actual: 'b' });
   assert.deepEqual(difference({ events: [event] }, { events: [] }),
     { path: 'events[0]', expected: event, actual: undefined });
+  // ключ со значением undefined и отсутствие ключа — не расхождение массива целиком (R04)
+  assert.equal(difference({ events: [{ name: 'E', data: { a: undefined } }] }, { events: [{ data: {}, name: 'E' }] }), undefined);
+  assert.deepEqual(difference({ events: [{ data: { a: undefined } }] }, { events: [{ data: { a: null } }] }),
+    { path: 'events[0].data.a', expected: undefined, actual: null });
   assert.deepEqual(shrink([2, 0, 3], xs => xs.reduce((sum, n) => sum + n, 0) === 5), [2, 3]);
 });
 

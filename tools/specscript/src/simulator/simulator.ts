@@ -196,13 +196,23 @@ export function createSimulator(ir: IR) {
     return ok ? world : null;
   }
 
+  // Необязательное поле (агрегата в set или события в @eventField) из необязательного источника — input.x без x,
+  // self.x без значения — поля нет, как nil в Go; null — тоже «нет значения». Одно правило для @effect и @eventField.
+  // Ошибка в выражении сложнее простого пути и в обязательное поле — по-прежнему ошибка.
+  function optionalValue(optional: boolean, e: string, c: Dict) {
+    try { return celValue(e, c) ?? undefined; } catch (err: unknown) {
+      if (optional && /^[\w.]+$/.test(e) && /No such key/.test(String((err as Error)?.message))) return undefined;
+      throw err;
+    }
+  }
+
   // Данные события — по правилу из events.ts, по состоянию после команды; @eventField (before — контекст до команды,
   // только у события о самом агрегате) — как set, по состоянию до команды; null — поля нет.
   function eventData(event: string, about: string, cmd: Command, state: Dict, input: Dict, before?: Dict): Dict {
     const whole = withDerived(ir.aggregates[about], state);
     return Object.fromEntries(Object.keys((ir as any).events[event] ?? {}).map(f => {
       const src = eventSource(ir, about, cmd, f, before && { event });
-      return [f, !src ? undefined : src.kind === 'expr' ? celValue(src.expr, before!) ?? undefined
+      return [f, !src ? undefined : src.kind === 'expr' ? optionalValue(!!(ir as any).events[event][f]?.optional, src.expr, before!)
         : src.kind === 'id' ? state.id : src.kind === 'input' ? input[src.name] : whole[src.name]];
     }));
   }
@@ -314,13 +324,7 @@ export function createSimulator(ir: IR) {
     const me = next[type][id!] = { ...state, [agg.stateField]: branch.to ?? state[agg.stateField] };
     // эффекты считаются по состоянию до команды
     // необязательное поле из необязательного значения (input.x, где x не передан) — поля нет, как nil в Go
-    const optValue = (f: string, e: string) => {
-      try { return celValue(e, c) ?? undefined; } catch (err: unknown) {   // null — «нет значения», как отсутствующее поле
-        if (agg.fields[f]?.optional && /^[\w.]+$/.test(e) && /No such key/.test(String((err as Error)?.message))) return undefined;
-        throw err;
-      }
-    };
-    const effects = Object.fromEntries(Object.entries(branch.set ?? {}).map(([f, e]) => [f, optValue(f, e)]));
+    const effects = Object.fromEntries(Object.entries(branch.set ?? {}).map(([f, e]) => [f, optionalValue(!!agg.fields[f]?.optional, e, c)]));
     Object.assign(me, effects);
     // фабрика: creates видит self — новый агрегат после set
     const cc = factory ? { ...c, self: withDerived(agg, me) } : c;

@@ -72,6 +72,7 @@ export function difference(expected: unknown, actual: unknown, path = ''): Diffe
       const d = difference(expected[i], actual[i], `${path}[${i}]`);
       if (d) return d;
     }
+    return;   // элементы совпали по смыслу (например, ключ со значением undefined и его отсутствие)
   } else if (expected && actual && typeof expected === 'object' && typeof actual === 'object' &&
     !Array.isArray(expected) && !Array.isArray(actual)) {
     for (const k of new Set([...Object.keys(expected), ...Object.keys(actual)])) {
