@@ -132,8 +132,8 @@ upgrade() {
       "$W/contexts.json" "$configured"
     "$cli" verify --ci > "$log" 2>&1 || { tail -40 "$log"; exit 1; }
     echo "  contexts.configured = $configured: $(tail -1 "$log")"
-    "$cli" parity --postgres --cases 12 --seed 27 --json > "$W/parity.json" || true
-    node "$T/scripts/parity-check.mjs" "$W/parity.json" "$project"
+    status=0; "$cli" parity --postgres --cases 12 --seed 27 --json > "$W/parity.json" || status=$?
+    node "$T/scripts/parity-check.mjs" "$W/parity.json" "$project" "$status"
   done
 }
 

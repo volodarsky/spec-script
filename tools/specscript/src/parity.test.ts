@@ -1,5 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { normalizeCommand } from './command-ir.ts';
 import { difference, shrink, variations } from './parity-cases.ts';
 
@@ -30,16 +34,52 @@ test('parity: отличие вложенного поля, недостающе
 
 test('выпуск: новый пропуск, исчезнувший пропуск и расхождение parity останавливают выпуск', async () => {
   const { problems } = await import(new URL('../scripts/parity-check.mjs', import.meta.url).href) as
-    { problems: (report: unknown, project: string) => string[] };
+    { problems: (report: unknown, project: string, status: unknown) => string[] };
   const report = (skipped: string[], failures: object[] = []) => ({
     version: 1, command: 'parity', ok: !failures.length, diagnostics: [],
     result: { backends: ['memory', 'postgres'], steps: 10, failures, skipped: skipped.map(scenario => ({ scenario, reason: 'эффект impl/' })) },
   });
   const lab = ['l46/remark-plain', 'l46/remark-urgent'];
-  assert.deepEqual(problems(report(lab), 'tools/lab'), []);
-  assert.deepEqual(problems(report([]), 'examples/vetclinic'), []);
-  assert.match(problems(report([...lab, 'l99/new']), 'tools/lab').join(), /новый пропуск l99\/new/);
-  assert.match(problems(report(['l46/remark-plain']), 'tools/lab').join(), /l46\/remark-urgent больше не пропускается/);
-  assert.match(problems(report([], [{ scenario: 'inv/pay-full', backend: 'postgres', step: 0 }]), 'examples/vetclinic').join(), /расхождение inv\/pay-full/);
-  assert.match(problems(report([]), 'examples/other').join(), /нет списка/);
+  assert.deepEqual(problems(report(lab), 'tools/lab', 0), []);
+  assert.deepEqual(problems(report([]), 'examples/vetclinic', 0), []);
+  assert.match(problems(report([...lab, 'l99/new']), 'tools/lab', 0).join(), /новый пропуск l99\/new/);
+  assert.match(problems(report(['l46/remark-plain']), 'tools/lab', 0).join(), /l46\/remark-urgent больше не пропускается/);
+  assert.match(problems(report([], [{ scenario: 'inv/pay-full', backend: 'postgres', step: 0 }]), 'examples/vetclinic', 0).join(), /расхождение inv\/pay-full/);
+  assert.match(problems(report([]), 'examples/other', 0).join(), /нет списка/);
+});
+
+test('выпуск: parity-check запускается из пути с пробелами и останавливает выпуск по коду выхода и чтению отчёта', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'parity check '));
+  try {
+    const script = join(dir, 'parity-check.mjs');
+    copyFileSync(new URL('../scripts/parity-check.mjs', import.meta.url), script);
+    const run = (report: unknown, status = 0, project = 'tools/lab') => {
+      const file = join(dir, 'отчёт parity.json');
+      writeFileSync(file, typeof report === 'string' ? report : JSON.stringify(report));
+      const r = spawnSync(process.execPath, [script, file, project, String(status)], { encoding: 'utf8' });
+      return { code: r.status, out: r.stdout + r.stderr };
+    };
+    const lab = ['l46/remark-plain', 'l46/remark-urgent'];
+    const report = (over: object = {}, result: object = {}) => ({
+      version: 1, command: 'parity', ok: true, diagnostics: [], ...over,
+      result: { backends: ['memory', 'postgres'], steps: 10, failures: [], skipped: lab.map(scenario => ({ scenario, reason: 'эффект impl/' })), ...result },
+    });
+    const ok = run(report());
+    assert.equal(ok.code, 0, ok.out);
+    assert.match(ok.out, /parity tools\/lab: 10 шагов/);
+    const stops = (r: { code: number | null; out: string }, pattern: RegExp) => { assert.equal(r.code, 1, r.out); assert.match(r.out, pattern); };
+    stops(run(report({ ok: false }, { failures: [{ scenario: 'l1/a', backend: 'postgres', step: 2 }] }), 1), /расхождение l1\/a \(postgres, шаг 2\)/);
+    stops(run(report({}, { skipped: [...lab, 'l99/new'].map(scenario => ({ scenario, reason: 'эффект impl/' })) })), /новый пропуск l99\/new/);
+    stops(run(report({}, { backends: ['memory'] })), /parity без Postgres/);
+    stops(run(report(), 1), /parity завершился с кодом 1/);
+    stops(run(''), /отчёт parity пуст/);
+    stops(run('{"version": 1,'), /не читается как JSON/);
+    stops(run('', 1), /пуст[\s\S]*кодом 1/);
+    const failed = { version: 1, command: 'parity', ok: false, diagnostics: [{ code: 'parity.execution', message: 'нет Postgres' }] };
+    stops(run(failed, 1), /parity\.execution: нет Postgres/);
+    const r = spawnSync(process.execPath, [script, join(dir, 'нет.json'), 'tools/lab', '0'], { encoding: 'utf8' });
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /не прочитан/);
+    stops(run(report(), 'x' as unknown as number), /нет кода выхода/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
