@@ -309,7 +309,11 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       Object.keys(b.set ?? {}).forEach(f => own.add(f));
       for (const cr of createsOf(b)) {
         const t = ir.aggregates[cr.aggregate];
-        [t.stateField, cr.link, ...(cr.copy ?? []), ...Object.keys(cr.set ?? {}), ...Object.keys(args)].forEach(f => { if (f) created.add(f); });
+        // одноимённый аргумент: параметр агента — приближение эффекта (симулятор пишет его, R17); участвующий в CEL у
+        // команды с хуком — поле может заполнить хук (R24): не формальное, проверка — в Go-тестах
+        const hook = agentParams(cmd).length > 0;
+        const byArg = Object.keys(args).filter(k => !hook || agentParams(cmd).includes(k));
+        [t.stateField, cr.link, ...(cr.copy ?? []), ...Object.keys(cr.set ?? {}), ...byArg].forEach(f => { if (f) created.add(f); });
         if (cr.backlink) own.add(cr.backlink);
       }
       if (b.invokes.length || b.invokesEach.length) own.add('*related'); // связанные агрегаты меняются их собственными командами — формально

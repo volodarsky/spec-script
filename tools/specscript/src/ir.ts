@@ -922,7 +922,9 @@ export function buildIR(program: Program, source = 'tsp') {
     if (!t) continue;
     for (const [f, fd] of Object.entries<any>(t.fields)) {
       if (fd.optional || f === 'id' || f === t.stateField || !(fd.type === 'enum' || String(fd.type).startsWith('ref:'))) continue;
-      const given = f in (cr.set ?? {}) || cr.link === f || (cr.copy ?? []).includes(f) || (!c.factory && c.params?.[f] && agentParams(c).includes(f));
+      // одноимённый параметр: у команды с хуком (impl/ получает вход и созданную запись) поле может заполнить хук —
+      // даже если параметр участвует в CEL (R24); без хука параметр сам ничего не пишет (R17)
+      const given = f in (cr.set ?? {}) || cr.link === f || (cr.copy ?? []).includes(f) || (!c.factory && c.params?.[f] && agentParams(c).length > 0);
       if (!given) problems.push({ message: `${an}.${cn}: ${cr.aggregate} создаётся без обязательного поля «${f}» (${fd.type === 'enum' ? `значение ${fd.enum}` : 'ссылка'}) — задайте его в set: пустого значения у него нет`, target: ops.get(`${an}.${cn}`) });
     }
     // copy — одноимённое поле как есть: тот же тип, единица, масштаб и вид ссылки (как запись значения в поле)

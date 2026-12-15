@@ -5801,3 +5801,47 @@ interface Notes {
     assert.ok(p.ok, JSON.stringify(p.diagnostics));
   }
 });
+
+test('обязательное поле созданной записи заполняет хук: одноимённый параметр в CEL у команды с хуком допустим, без хука — R17 (R24)', () => {
+  const model = (hook: boolean) => COMMON + `
+@error model Invalid {}
+enum K { A, B }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", kind: K.A, title: "x", teamId: "t-1" })
+model Note { id: string; @status status: S; kind: K; title: string; @ref(Team, "team") teamId: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1" })
+model Team { id: string; @status status: S; }
+@commands(Team)
+interface Teams {
+  @by(Actor.Clerk) @from(S.Active) @guard("input.kind != 'B'", Invalid) @guard("input.teamId != ''", Invalid)
+  @branch(#{ creates: #[ #{ aggregate: "Note", status: S.Active, when: "input.kind == 'A'"${hook ? '' : ', set: #{ title: "input.title" }'} } ] })
+  Mk(kind: K, title: string, teamId: string): void;
+}
+`;
+  const scen = SCEN(` - id: mk
+   section: s
+   title: хук заполняет вид
+   given: {Team: {id: t-1, status: Active}}
+   when: {Mk: {kind: A, title: x, teamId: t-1}, by: Clerk}
+   then: {created: {Note: {kind: A, title: x, teamId: t-1}}}
+`);
+  // без хука (title — в CEL, параметров агента нет): kind и teamId никто не пишет — ошибка модели R17, как раньше
+  const bare = specscript(project(model(false), scen), 'check');
+  assert.ok(!bare.ok && /Team\.Mk: Note создаётся без обязательного поля «kind»/.test(bare.out), bare.out);
+  // с хуком (title — параметр агента): раньше та же ошибка (с 1.7.4), в 1.7.3 — работало
+  const dir = project(model(true), scen);
+  const hookGo = (kind: boolean) => 'package impl\n\nimport "specdev/t/domain"\n\nfunc Effects() domain.Effects { return domain.Effects{Team: teamEffects{}} }\n\ntype teamEffects struct{}\n\n' +
+    `func (teamEffects) Mk(x *domain.Team, created *domain.Note, in domain.MkInput) error {\n\tif created == nil {\n\t\treturn nil\n\t}\n${kind ? '\tcreated.Kind = in.Kind\n' : ''}\tcreated.Title = in.Title\n\tcreated.TeamID = in.TeamID\n\treturn nil\n}\n`;
+  writeFileSync(join(dir, 'go/impl/effects.go'), hookGo(true));
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  // хук не заполнил обязательное поле — Go отказывает проверкой созданного (enum-kind)
+  writeFileSync(join(dir, 'go/impl/effects.go'), hookGo(false));
+  const r = sh(join(dir, 'go'), 'go', ['test', '-count=1', './tests/']);
+  assert.ok(!r.ok && /Note: нарушен инвариант enum-kind/.test(r.out), r.out);
+});
