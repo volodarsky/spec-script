@@ -35,6 +35,8 @@ fi
 
 [ "$(git branch --show-current)" = "main" ] || { echo "✖ релиз — с ветки main"; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "✖ рабочая копия не чистая: закоммитьте или уберите изменения"; git status --short; exit 1; }
+git var GIT_AUTHOR_IDENT >/dev/null 2>&1 && git var GIT_COMMITTER_IDENT >/dev/null 2>&1 \
+  || { echo "✖ git не знает автора коммита выпуска: задайте user.name и user.email или GIT_AUTHOR_NAME/EMAIL и GIT_COMMITTER_NAME/EMAIL"; exit 1; }
 grep -qE "^## ${V}( |$)" "$T/CHANGELOG.md" || { echo "✖ в tools/specscript/CHANGELOG.md нет раздела «## $V» — что нового и что поправить при обновлении (⚠)"; exit 1; }
 for tag in "v$V" "npm-v$V"; do
   git rev-parse -q --verify "refs/tags/$tag" >/dev/null && { echo "✖ тег $tag уже есть: выпущенную версию не меняют — возьмите следующую"; exit 1; }
@@ -43,7 +45,7 @@ done
 echo "== Версия $V"
 # Сбой до коммита выпуска возвращает файлы версии: повторный запуск начнётся с чистой копии.
 VERSION_FILES=("$T/package.json" "$T/package-lock.json" "$T/.claude-plugin/plugin.json")
-restore_version() { [ -z "${VERSION_FILES+x}" ] || { git -C "$R" checkout -q -- "${VERSION_FILES[@]}" && echo "Файлы версии возвращены к $(git -C "$R" rev-parse --short HEAD)"; }; }
+restore_version() { [ -z "${VERSION_FILES+x}" ] || { git -C "$R" restore -q --source=HEAD --staged --worktree -- "${VERSION_FILES[@]}" && echo "Файлы версии возвращены к $(git -C "$R" rev-parse --short HEAD)"; }; }
 trap restore_version EXIT
 (cd "$T" && npm version "$V" --no-git-tag-version --allow-same-version >/dev/null)
 perl -pi -e 's/("version":\s*")[^"]*(")/${1}'"$V"'${2}/' "$T/.claude-plugin/plugin.json"
