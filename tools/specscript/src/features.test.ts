@@ -5340,3 +5340,129 @@ interface Teams {
   const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '4', '--seed', '27');
   assert.ok(p.ok, JSON.stringify(p.diagnostics));
 });
+
+test('контроль независим от общего плана: испорченный только Go находит parity (A05)', () => {
+  if (!HAS_GO) return;
+  const model = COMMON + `@error model Big {}
+@error model Fifty {}
+@error model Negative {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", hits: 0, seen: 0 })
+model Team { id: string; @status status: S; hits: int64; seen: int64; }
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("hits", "self.hits + 1") Hit(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("seen", "input.v") Put(v: int64): void;
+}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", v: 0 })
+model Note { id: string; @status status: S; v: int64; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "source.Hit" }, #{ command: "target.Put", args: #{ v: "target.hits" } } ] })
+  Two(@ref(Team, "source") sourceId: string, @ref(Team, "target") targetId: string): void;
+  @by(Actor.Clerk) @from(S.Active) @guard("input.v >= 0", Negative) @guard("input.v <= 100", Big)
+  @ensures("small", "result.v < 50") @effect("v", "input.v")
+  @branch(#{})
+  Store(v: int64): void;
+  @by(Actor.Clerk) @from(S.Active) @guard("input.a < 10", Big) @guard("input.a != 50", Fifty)
+  @branch(#{})
+  Pick(a: int64): void;
+}
+`;
+  const dir = project(model, SCEN(` - id: two
+   section: s
+   title: снимок до вызова
+   given: {Note: {id: n-1, status: Active, v: 0}, Team: {id: t-1, status: Active, hits: 0, seen: 7}}
+   when: {Two: {sourceId: t-1, targetId: t-1}, by: Clerk}
+   then: {Team: {hits: 1, seen: 0}}
+ - id: put
+   section: s
+   title: запись
+   given: {Note: {id: n-1, status: Active, v: 0}}
+   when: {Store: {v: 3}, by: Clerk}
+   then: {Note: {v: 3}}
+ - id: pick
+   section: s
+   title: выбор
+   given: {Note: {id: n-1, status: Active, v: 0}}
+   when: {Pick: {a: 3}, by: Clerk}
+   then: {}
+`));
+  assert.ok(jsonCLI(dir, 'check').ok);
+  assert.ok(specscript(dir, 'gen').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const file = join(dir, 'go/domain/note/zz_commands.go'), clean = readFileSync(file, 'utf8');
+  const parity = (): string[] => jsonCLI(dir, 'parity', '--cases', '12', '--seed', '27').diagnostics.map((d: any) => d.message as string);
+  // без порчи: расхождений исполнителей нет; постусловие нарушают оба (контракт модели) — так и сказано
+  const base = parity();
+  assert.ok(base.length && base.every(m => /^put \(memory, шаг 1\): нарушено постусловие Note\.Store:small — симулятор и Go согласны/.test(m)), JSON.stringify(base));
+  const spoiled = (what: string, edit: (go: string) => string): string[] => {
+    const go = edit(clean);
+    assert.notEqual(go, clean, what);
+    writeFileSync(file, go);
+    forgeMark(dir);
+    try { return parity().filter((m: string) => !base.includes(m)); } finally { writeFileSync(file, clean); forgeMark(dir); }
+  };
+  // 1. связь читается после вызова, а не снимком до него
+  const after = spoiled('чтение после вызова', go => go.replace('PutInput{V: targetBefore().Hits}', 'PutInput{V: target().Hits}'));
+  assert.ok(after.some(m => /^two \(memory, шаг 1\)/.test(m) && /seen/.test(m)), JSON.stringify(after));
+  // 2. нарушенное постусловие не останавливает команду
+  const ens = spoiled('без остановки по @ensures', go => go.replace(/\t\/\/ @ensures small[^\n]*\n\tif !\(x\.V < 50\) \{\n\t\treturn nil, &specrt\.EnsuresError\{[^\n]*\n\t\}\n/, ''));
+  assert.ok(ens.some(m => /^put \(memory, шаг 1\)/.test(m)), JSON.stringify(ens));
+  // 3. два отказа — в другом порядке (a = 50 нарушает оба)
+  const swap = spoiled('порядок отказов', go => go.replace(
+    '\t// input.a < 10\n\tif !(in.A < 10) {\n\t\treturn nil, ErrBig\n\t}\n\t// input.a != 50\n\tif !(in.A != 50) {\n\t\treturn nil, ErrFifty\n\t}\n',
+    '\t// input.a != 50\n\tif !(in.A != 50) {\n\t\treturn nil, ErrFifty\n\t}\n\t// input.a < 10\n\tif !(in.A < 10) {\n\t\treturn nil, ErrBig\n\t}\n'));
+  assert.ok(swap.some(m => /^pick \(memory, шаг 1\)/.test(m) && /Big/.test(m) && /Fifty/.test(m)), JSON.stringify(swap));
+});
+
+test('контроль независим от общего плана: испорченный план ловит сценарий с явным ожиданием, а не parity (A05)', () => {
+  // копия инструментов, в плане которой проверки @guard идут в обратном порядке: симулятор и Go с ней согласны
+  const tools = mkdtempSync(join(tmpdir(), 'specscript-tools-'));
+  dirs.push(tools);
+  for (const d of ['bin', 'src', 'scripts', 'runtime', 'templates', 'tsp', 'package.json']) cpSync(join(TOOLS, d), join(tools, d), { recursive: true });
+  symlinkSync(join(TOOLS, 'node_modules'), join(tools, 'node_modules'), 'dir');
+  const planFile = join(tools, 'src/exec-plan.ts'), planSrc = readFileSync(planFile, 'utf8');
+  const first = "prologue.push(mk('guard', ";
+  assert.equal(planSrc.split(first).length, 2);
+  writeFileSync(planFile, planSrc.replace(first, "prologue.splice(prologue.some(o => o.kind === 'guard') ? prologue.findIndex(o => o.kind === 'guard') : prologue.length, 0, mk('guard', "));
+  const model = COMMON + `
+@error model Big {}
+@error model Fifty {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", v: 0 })
+model Note { id: string; @status status: S; v: int64; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @guard("input.a < 10", Big) @guard("input.a != 50", Fifty)
+  @branch(#{})
+  Pick(a: int64): void;
+}
+`;
+  const scen = (then: string) => SCEN(` - id: pick
+   section: s
+   title: оба отказа — первый по порядку
+   given: {Note: {id: n-1, status: Active, v: 0}}
+   when: {Pick: {a: 50}, by: Clerk}
+   then: ${then}
+`);
+  const run = (dir: string, bin: string, ...args: string[]) => sh(dir, process.execPath, [bin, ...args]);
+  const json = (dir: string, bin: string, ...args: string[]) => JSON.parse(run(dir, bin, ...args, '--json').out);
+  const spoiledBin = join(tools, 'bin/specscript.ts');
+  // явное ожидание порядка: исправные инструменты — сценарий проходит, испорченный план — check называет расхождение
+  const explicit = project(model, scen('{error: Big}'));
+  assert.ok(json(explicit, BIN, 'check').ok);
+  const bad = json(explicit, spoiledBin, 'check');
+  assert.ok(!bad.ok && bad.diagnostics.some((d: any) => d.scenario === 'pick' && /Big/.test(d.message) && /Fifty/.test(d.message)), JSON.stringify(bad.diagnostics));
+  if (!HAS_GO) return;
+  // parity с испорченным планом молчит: симулятор и Go исполняют один и тот же план — потому нужен сценарий
+  const loose = project(model, scen('{}').replace('then: {}', 'then: {error: Fifty}'));
+  assert.ok(json(loose, spoiledBin, 'check').ok);
+  assert.ok(run(loose, spoiledBin, 'gen').ok);
+  assert.ok(sh(join(loose, 'go'), 'go', ['mod', 'tidy']).ok);
+  const p = json(loose, spoiledBin, 'parity', '--cases', '12', '--seed', '27');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+});
