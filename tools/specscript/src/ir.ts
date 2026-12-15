@@ -870,6 +870,22 @@ export function buildIR(program: Program, source = 'tsp') {
   const GO_RESERVED = ['Service', 'Store', 'UnitOfWork', 'Effects', 'Rules', 'Journal', 'MemStore', 'Notifications', 'Numbers', 'Outbox', 'Subscribers', 'TimeZone'];
   for (const n of [...Object.keys(ir.aggregates), ...Object.keys(ir.types ?? {}), ...Object.keys(ir.enums ?? {})])
     if (GO_RESERVED.includes(n)) problems.push({ message: `${n}: имя занято сгенерированным кодом (domain.${n}) — назовите иначе (например, ${n === 'Service' ? 'PriceItem' : n + 'Item'})`, target: undefined });
+  // имена методов сервиса (20): команда и представление — методы того же сервиса, что общая часть Base (поля и методы)
+  // и методы по агрегатам; совпадение — Go не соберётся (команда In и поле In для вызовов между пакетами)
+  const SERVICE_MEMBERS = new Set(['Base', 'UOW', 'IDs', 'Fx', 'Clock', 'In', 'SetRules', 'SetClock', 'Now', 'NowMoment',
+    'JournalAfter', 'JournalBefore', 'JournalOf', 'Notifications', 'NotificationsBefore', 'Notify', 'Refused',
+    ...Object.keys(ir.aggregates).flatMap(n => [`Get${n}`, `Read${n}`, `Allowed${n}`])]);
+  const memberOf = new Map<string, string>();   // производные имена: …Tx (вызов между пакетами), …All, …Count (представления)
+  for (const a of Object.values<any>(ir.aggregates)) {
+    for (const cn of Object.keys(a.commands)) memberOf.set(`${cn}Tx`, `команды ${cn}`);
+    for (const vn of Object.keys(a.views ?? {})) { memberOf.set(`${vn}All`, `представления ${vn}`); memberOf.set(`${vn}Count`, `представления ${vn}`); }
+  }
+  for (const [an, a] of Object.entries<any>(ir.aggregates))
+    for (const [kind, names, nodes] of [['команда', Object.keys(a.commands), ops], ['представление', Object.keys(a.views ?? {}), viewOps]] as const)
+      for (const n of names) {
+        const why = SERVICE_MEMBERS.has(n) ? 'поле или метод сервиса' : memberOf.has(n) ? `метод ${memberOf.get(n)}` : undefined;
+        if (why) report(`${an}.${n}: ${kind} — имя занято в Go (${why}): назовите иначе`, (nodes as Map<string, any>).get(`${an}.${n}`) ?? program.getGlobalNamespaceType());
+      }
   // @ref на enum — только на системный справочник этого enum
   for (const [an, a] of Object.entries<any>(ir.aggregates))
     for (const [where, r] of [...Object.entries<any>(a.relations ?? {}).map(([rn, r]) => [`${an}.${r.field}`, r]),
@@ -1443,5 +1459,13 @@ export function buildIR(program: Program, source = 'tsp') {
   if (Object.keys(labels).length) ir.labels = labels;
 
   // Узлы TypeSpec нужны для диагностик CLI, но не входят в сериализованный IR.
-  return { ir, problems, targets: { aggregates: aggModels, commands: ops, views: viewOps, notifications } };
+  // одно сообщение об одном месте — одна диагностика (18b): проверка по ветке повторяет ошибку общего выражения
+  const once = new Map<string, Set<unknown>>();
+  const unique = problems.filter(p => {
+    const at = once.get(p.message) ?? once.set(p.message, new Set()).get(p.message)!;
+    if (at.has(p.target)) return false;
+    at.add(p.target);
+    return true;
+  });
+  return { ir, problems: unique, targets: { aggregates: aggModels, commands: ops, views: viewOps, notifications } };
 }

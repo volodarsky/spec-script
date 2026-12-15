@@ -3435,6 +3435,68 @@ interface Notes {
   assert.deepEqual(p.result.skipped, []);
 });
 
+test('then: структура в списке сравнивается по значению — порядок ключей не важен; расхождение — по пути (19a)', () => {
+  const model = COMMON + `
+model Pay { amount: int64; method: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", pays: #[] })
+model Note { id: string; @status status: S; pays: Pay[]; }
+@event model Paid { noteId: string; last: Pay; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @emits(Paid)
+  @effect("pays", "self.pays + [{'amount': input.amount, 'method': 'cash'}]")
+  @eventField(Paid, "last", "{'amount': input.amount, 'method': 'cash'}")
+  Add(amount: int64): void;
+}`;
+  const sc = (then: string) => SCEN(` - id: p/add\n   section: s\n   title: p/add\n   given: {Note: {id: n-1, status: Active, pays: [{method: card, amount: 5}]}}\n   when: {Add: {amount: 7}, by: Clerk}\n   then: ${then}\n`);
+  const errs = (then: string) => jsonCLI(project(model, sc(then)), 'check').diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => d.message);
+  assert.deepEqual(errs('{Note: {pays: [{method: card, amount: 5}, {method: cash, amount: 7}]}, events: [{Paid: {last: {method: cash, amount: 7}}}]}'), []);
+  assert.deepEqual(errs('{Note: {pays: [{method: card, amount: 5}, {method: cash, amount: 8}]}, events: [Paid]}'),
+    ['then: Note.pays = [{"method":"card","amount":5},{"method":"cash","amount":8}], модель даёт [{"method":"card","amount":5},{"amount":7,"method":"cash"}] ([1].amount: 8, модель даёт 7)']);
+  assert.deepEqual(errs('{Note: {pays: [{method: card, amount: 5}, {method: cash, amount: 7}]}, events: [{Paid: {last: {method: card, amount: 7}}}]}'),
+    ['then: Paid.last = {"method":"card","amount":7}, модель даёт {"amount":7,"method":"cash"} (method: "card", модель даёт "cash")']);
+});
+
+test('имя команды или представления, занятое методом сервиса в Go, — ошибка модели (20a)', () => {
+  const model = (cmd: string, view = 'Notes') => COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", title: "" })
+model Note { id: string; @status status: S; title: string; }
+@commands(Note)
+interface Commands { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("title", "'x'") ${cmd}(): void; }
+@views(Note)
+interface Views { @by(Actor.Clerk) @orderBy("id") ${view}(): Note[]; }`;
+  const errs = (cmd: string, view?: string) => jsonCLI(project(model(cmd, view), SCEN('  []')), 'ir').diagnostics
+    .filter((d: any) => d.severity === 'error').map((d: any) => d.message);
+  assert.deepEqual(errs('In'), ['Note.In: команда — имя занято в Go (поле или метод сервиса): назовите иначе']);
+  assert.deepEqual(errs('GetNote'), ['Note.GetNote: команда — имя занято в Go (поле или метод сервиса): назовите иначе']);
+  assert.deepEqual(errs('NotesAll'), ['Note.NotesAll: команда — имя занято в Go (метод представления Notes): назовите иначе']);
+  assert.deepEqual(errs('Edit', 'Now'), ['Note.Now: представление — имя занято в Go (поле или метод сервиса): назовите иначе']);
+  assert.deepEqual(errs('Edit'), []);
+});
+
+test('одна ошибка модели об одном месте — одно сообщение, не по разу на ветку (18b)', () => {
+  const dir = project(COMMON + `
+@unit("RUB") scalar Money extends int64;
+@unit("kg") scalar Kg extends int64;
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", total: 0, weight: 0 })
+model Note { id: string; @status status: S; total: Money; weight: Kg; }
+@event model Moved { noteId: string; amount: Money; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ when: "input.big", emits: #["Moved"] })
+  @branch(#{ emits: #["Moved"] })
+  @eventField(Moved, "amount", "self.weight")
+  Move(big: boolean): void;
+}`, SCEN('  []'));
+  const errs = jsonCLI(dir, 'ir').diagnostics.filter((d: any) => d.severity === 'error');
+  assert.equal(errs.length, 1, JSON.stringify(errs.map((d: any) => d.message)));
+  assert.match(errs[0].message, /Moved/);
+});
+
 test('@ensures: постусловие — self до команды, result после; check ловит модель, нарушающую своё постусловие; ошибки — на декораторе (F2)', () => {
   const model = (decs: string, effect = 'self.paid + accepted', extra = '') => COMMON + `
 @aggregate @initial(S.Active) @terminal()

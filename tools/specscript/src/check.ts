@@ -9,6 +9,7 @@ import {
   type Aggregate, type Command, type Field, type CommandScenario, type Dict, type IR, type Scenario, type ScenarioFile, type QueryScenario, type ReadScenario, type ScenarioIds,
 } from './lib.ts';
 import { expressionIndex } from './expr-scope.ts';
+import { difference } from './parity-cases.ts';
 import { unknownExpectationKeys } from './expectations.ts';
 import { createSimulator, settle, type CheckHit, type Outcome, type Step, type Trace, type World } from './simulator/simulator.ts';
 import { coverage } from './coverage/coverage.ts';
@@ -146,7 +147,13 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   // во вложенных объектах тоже: поле со значением null — то же, что его нет (как в Go-тестах через HTTP)
   const noNulls = (x: unknown): unknown => Array.isArray(x) ? x.map(noNulls)
     : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([, v]) => v !== null && v !== undefined).map(([k, v]) => [k, noNulls(v)])) : x;
-  const same = (a: unknown, b: unknown) => JSON.stringify(noNulls(a) ?? null) === JSON.stringify(noNulls(b) ?? null);
+  // по значению, не по записи: порядок ключей структуры (в том числе элемента списка) не важен (19a)
+  const same = (a: unknown, b: unknown) => !difference(noNulls(b) ?? null, noNulls(a) ?? null);
+  // где именно расходится вложенное значение: « (payments[0].amount: 100, модель даёт 90)»; у простого — пусто
+  const where = (got: unknown, want: unknown) => {
+    const d = difference(noNulls(want) ?? null, noNulls(got) ?? null);
+    return d?.path ? ` (${d.path.replace(/^\./, '')}: ${JSON.stringify(d.expected ?? null)}, модель даёт ${JSON.stringify(d.actual ?? null)})` : '';
+  };
   // then.items: объект — перечисленные поля (рекурсивно), список — та же длина и элементы по порядку
   const partial = (g: unknown, w: unknown): boolean =>
     Array.isArray(w) ? Array.isArray(g) && g.length === w.length && w.every((x, i) => partial(g[i], x))
@@ -257,7 +264,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     } else if ('error' in out) fail(sc.id, `ожидалось чтение, а модель даёт ошибку ${out.error}`);
     else if (unknownIn(type, sc.then.fields).length) fail(sc.id, `then: у ${type} нет полей ${unknownIn(type, sc.then.fields).join(', ')}`);
     else for (const [k, v] of Object.entries(sc.then.fields))
-      if (!same(out.state[k], v)) fail(sc.id, `then: ${type}.${k} = ${JSON.stringify(v)}, модель даёт ${JSON.stringify(out.state[k])}`);
+      if (!same(out.state[k], v)) fail(sc.id, `then: ${type}.${k} = ${JSON.stringify(v)}, модель даёт ${JSON.stringify(out.state[k])}${where(out.state[k], v)}`);
   }
 
   // ---------- проход по сценариям ----------
@@ -477,7 +484,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
             if (same(got[k], v)) continue;
             else if (agentFx && t === type && tid === targetId && !formal.own.has(k)) skip(`${type}.${sc.when.command}`, k, sc.id);
             else
-              fail(sc.id, `then: ${name}.${k} = ${JSON.stringify(v)}, модель даёт ${JSON.stringify(got[k])}`);
+              fail(sc.id, `then: ${name}.${k} = ${JSON.stringify(v)}, модель даёт ${JSON.stringify(got[k])}${where(got[k], v)}`);
         });
         // созданные одного вида — по порядку: then.created: Вид: [ … ]
         const nthOf = (t: string, n: number) => out.created.filter(y => y.type === t)[n];
@@ -503,7 +510,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
             if (same(st[k], v)) continue;
             else if (agentFx && !formal.created.has(k)) skip(`${type}.${sc.when.command}`, `created.${k}`, sc.id);
             else
-              fail(sc.id, `then.created: ${x.type}.${k} = ${JSON.stringify(v)}, модель даёт ${JSON.stringify(st[k])}`);
+              fail(sc.id, `then.created: ${x.type}.${k} = ${JSON.stringify(v)}, модель даёт ${JSON.stringify(st[k])}${where(st[k], v)}`);
         }
 
         for (const [t, byId] of Object.entries(out.world)) for (const s of Object.values(byId))
@@ -549,7 +556,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
             else sc.then.notified.forEach((w: Dict, i: number) => {
               for (const [k, v] of Object.entries(w))
                 if (!(k in nt.notes[i])) fail(sc.id, `then.notified[${i}]: нет поля «${k}» (есть: to, text, link, key, event, class)`);
-                else if (!same((nt.notes[i] as Dict)[k], v)) fail(sc.id, `then.notified[${i}].${k} = ${JSON.stringify(v)}, модель даёт ${JSON.stringify((nt.notes[i] as Dict)[k])}`);
+                else if (!same((nt.notes[i] as Dict)[k], v)) fail(sc.id, `then.notified[${i}].${k} = ${JSON.stringify(v)}, модель даёт ${JSON.stringify((nt.notes[i] as Dict)[k])}${where((nt.notes[i] as Dict)[k], v)}`);
             });
           }
           if (sc.then.withdrawn) {
@@ -567,7 +574,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
           const o = out.events.filter(x => x.name === e.name)[k];
           if (o && e.data) for (const [k, v] of Object.entries(e.data)) {
             if (!(k in o.data)) fail(sc.id, `then: у события ${e.name} нет поля «${k}»`);
-            else if (!same(o.data[k], v)) fail(sc.id, `then: ${e.name}.${k} = ${JSON.stringify(v)}, модель даёт ${JSON.stringify(o.data[k])}`);
+            else if (!same(o.data[k], v)) fail(sc.id, `then: ${e.name}.${k} = ${JSON.stringify(v)}, модель даёт ${JSON.stringify(o.data[k])}${where(o.data[k], v)}`);
           }
         }
         out.branches.forEach(b => cover(coveredBranches, b));
