@@ -62,39 +62,86 @@ export const relOrMany = (agg: any, cmd: any, name: string): (Rel & { hasMany?: 
 };
 
 // Связи, которые ветка читает до первого вызова (21). Выражения команды — по состоянию до неё, а связь читается при
-// первом обращении (10). Две связи могут указывать на одну запись: связь того же агрегата, что меняет другой вызов ветки
-// (invokes, invokesEach), если её читают выражения после первого вызова, читается до него — в Go и симуляторе одинаково.
-// Один invokesEach — тоже несколько вызовов: его when и args в следующей итерации и в следующем цикле читают уже после
-// вызова (R01). Связь — корень выражения (target.hits) или путь через self (self.target.hits — «self.target»: в Go его
-// читает загрузчик по id поля). Связь, по которой идёт обычный invokes, сюда не входит: у неё свой снимок …Before (её
-// запись меняет сам вызов); связь цикла — входит.
-export function readBeforeCalls(agg: any, cmd: any, b: any, factory: boolean): string[] {
-  return earlyReads(agg, cmd, b, factory).map(e => e.path);
+// первом обращении (10). Вызов (invokes, invokesEach) меняет записи — свои и, вложенными командами, другие (R28, R29):
+// связь, которую читают выражения после первого вызова, читается до него, если её запись может изменить вызов —
+// в Go и симуляторе одинаково. Один invokesEach — тоже несколько вызовов: его when и args в следующей итерации и в
+// следующем цикле читают уже после вызова (R01). Читается каждый шаг пути по связям: корень (target.hits), путь через
+// self (self.target.hits — в Go загрузчик по id поля) и через другую запись (group.team.hits), список (@refs,
+// @hasMany — self.members). Корень, по которому идёт обычный invokes, сюда не входит, если его не меняют другие
+// вызовы: у него свой снимок …Before (его запись меняет сам вызов, снимок — перед ним); item — запись цикла, она своя.
+export function readBeforeCalls(agg: any, cmd: any, b: any, factory: boolean, aggs: Record<string, any> = {}): string[] {
+  return earlyReads(agg, cmd, b, factory, aggs).map(e => e.path);
 }
 // То же с условием (R22): связь, которую читают только выражения циклов (invokesEach), читается заранее, лишь если хотя
 // бы один из этих циклов не пуст (loops — их номера); читают выражения обычных вызовов — всегда (loops нет). optional —
-// путь через self по необязательному полю: без значения поля связи нет, читать нечего (R21).
+// на пути есть необязательное поле или связь: без значения связи нет, читать нечего (R21).
 export type EarlyRead = { path: string; loops?: number[]; optional?: boolean };
-export function earlyReads(agg: any, cmd: any, b: any, factory: boolean): EarlyRead[] {
+// Шаги пути по связям: «self.team.hits» → [{path: self.team, …}]; после списка (many) путь не продолжается.
+export type PathHop = { path: string; aggregate: string; field?: string; hasMany?: boolean; many?: boolean; optional?: boolean };
+export function pathHops(path: string, start: { aggregate: string; optional?: boolean }, aggs: Record<string, any>): PathHop[] {
+  const s = path.split('.'), out: PathHop[] = [];
+  let A = start.aggregate;
+  for (let i = 1; i < s.length; i++) {
+    const a = aggs[A], r = a?.relations?.[s[i]], h = a?.hasMany?.[s[i]];
+    if (!r && !h) break;
+    const hop: PathHop = { path: s.slice(0, i + 1).join('.'), aggregate: (r ?? h).aggregate };
+    if (h) Object.assign(hop, { hasMany: true, many: true });
+    else Object.assign(hop, { field: r.field, ...(r.many ? { many: true } : {}), ...(a.fields?.[r.field]?.optional ? { optional: true } : {}) });
+    out.push(hop);
+    if (hop.many) break;
+    A = hop.aggregate;
+  }
+  return out;
+}
+// Виды агрегатов, записи которых могут изменить вызовы: сами вызванные и, транзитивно, вызванные их командами.
+export function changedByCalls(agg: any, cmd: any, calls: { relation: string; command: string }[], aggs: Record<string, any>): Set<string> {
+  const out = new Set<string>(), seen = new Set<string>();
+  const visit = (A: any, C: any, rel: string, command: string) => {
+    const T = relOrMany(A, C, rel)?.aggregate;
+    if (!T) return;
+    out.add(T);
+    if (seen.has(`${T}.${command}`)) return;
+    seen.add(`${T}.${command}`);
+    const TA = aggs[T], TC = TA?.commands?.[command];
+    for (const tb of TC?.branches ?? []) for (const i of [...(tb.invokes ?? []), ...(tb.invokesEach ?? [])]) visit(TA, TC, i.relation, i.command);
+  };
+  for (const i of calls) visit(agg, cmd, i.relation, i.command);
+  return out;
+}
+export function earlyReads(agg: any, cmd: any, b: any, factory: boolean, aggs: Record<string, any> = {}): EarlyRead[] {
   const each = b.invokesEach ?? [], inv = b.invokes ?? [];
   if (!(inv.length > 1 || each.length)) return [];
   const byCall = dependencies(inv.slice(1).flatMap((i: any) => factory ? invocationExpressions(i) : Object.values(i.args ?? {})));
   const byLoop = each.map((ie: any) => dependencies(invocationExpressions(ie)));
   const rels = relsOf(agg, cmd);
-  const selfRels = (paths: Set<string>) => new Set([...paths].map(p => p.split('.')).filter(p => p[0] === 'self' && p.length > 1 && rels[p[1]]?.field).map(p => p[1]));
+  const self = Object.keys(aggs).find(n => aggs[n] === agg);
   const typeOf = (rn: string) => relOrMany(agg, cmd, rn)?.aggregate;
-  const changedBy = (rn: string) => new Set([...inv.filter((i: any) => i.relation !== rn), ...each].map((i: any) => typeOf(i.relation)));
-  const changes = (rn: string) => !!typeOf(rn) && changedBy(rn).has(typeOf(rn));
+  const all = changedByCalls(agg, cmd, [...inv, ...each], aggs);
+  // корень с вызовом по нему — снимок …Before перед этим вызовом: раньше читать, только если запись меняют другие вызовы
+  const invoked = new Set(inv.map((i: any) => i.relation));
+  const changesRoot = (rn: string) => !!typeOf(rn) && (invoked.has(rn)
+    ? changedByCalls(agg, cmd, [...inv.filter((i: any) => i.relation !== rn), ...each], aggs).has(typeOf(rn)!) : all.has(typeOf(rn)!));
   const out: EarlyRead[] = [];
   const add = (path: string, read: (d: { roots: Set<string>; paths: Set<string> }) => boolean, extra: Partial<EarlyRead> = {}) => {
+    if (out.some(e => e.path === path)) return;
     if (read(byCall)) return out.push({ path, ...extra });
     const loops = byLoop.flatMap((d: any, j: number) => read(d) ? [j] : []);
     if (loops.length) out.push({ path, loops, ...extra });
   };
   const roots = new Set([...byCall.roots, ...byLoop.flatMap((d: any) => [...d.roots])]);
-  for (const rn of roots) if (changes(rn)) add(rn, d => d.roots.has(rn));
-  const viaSelf = new Set([...selfRels(byCall.paths), ...byLoop.flatMap((d: any) => [...selfRels(d.paths)])]);
-  for (const rn of viaSelf) if (changes(rn)) add(`self.${rn}`, d => selfRels(d.paths).has(rn), agg.fields?.[rels[rn].field!]?.optional ? { optional: true } : {});
+  for (const rn of roots) if (rels[rn] || agg.hasMany?.[rn]) if (changesRoot(rn)) add(rn, d => d.roots.has(rn), rels[rn]?.optional ? { optional: true } : {});
+  // шаги путей по связям: от self и от корня-связи
+  const paths = new Set([...byCall.paths, ...byLoop.flatMap((d: any) => [...d.paths])]);
+  for (const p of [...paths].sort()) {
+    const r0 = p.split('.')[0];
+    const start = r0 === 'self' ? (self ? { aggregate: self } : undefined) : typeOf(r0) && !relOrMany(agg, cmd, r0)!.many ? { aggregate: typeOf(r0)!, optional: !!rels[r0]?.optional } : undefined;
+    if (!start) continue;
+    let optional = !!start.optional;
+    for (const h of pathHops(p, start, aggs)) {
+      optional ||= !!h.optional;
+      if (all.has(h.aggregate)) add(h.path, d => d.paths.has(h.path), optional ? { optional: true } : {});
+    }
+  }
   return out;
 }
 

@@ -6004,3 +6004,105 @@ interface Teams {
   const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
   assert.ok(p.ok, JSON.stringify(p.diagnostics));
 });
+
+test('связь, которую читают выражения после первого вызова, — до него, если её запись может изменить вызов: путь через self, через другую запись, список; вложенные команды (R29)', async () => {
+  const model = `
+enum Actor { Clerk, System }
+enum S { Active }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", hits: 0, seen: 0, last: 0 })
+model Team { id: string; @status status: S; hits: int64; seen: int64; last: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "g-1", teamId: "t-1" })
+model Group { id: string; @status status: S; @ref(Team, "team") teamId: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", memberIds: #[], n: 0 })
+model Note { id: string; @status status: S; @ref(Team, "team") teamId?: string; @ref(Group, "group") groupId?: string; @refs(Team, "members") memberIds: string[]; n: int64; }
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("hits", "self.hits + 1") Hit(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("seen", "input.v") @effect("last", "input.w") Put(v: int64, w: int64): void;
+}
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ when: "has(self.teamId)", invokes: #[ #{ command: "team.Hit" }, #{ command: "team.Put", args: #{ v: "self.team.hits", w: "has(self.groupId) ? self.group.team.hits : -1" } } ] })
+  @branch(#{ when: "!has(self.teamId)", set: #{ n: "1" } })
+  Go(): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "tm.Hit" }, #{ command: "tm.Put", args: #{ v: "grp.team.hits", w: "tm.hits" } } ] })
+  Chain(@ref(Group, "grp") grpId: string, @ref(Team, "tm") tmId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokesEach: #[ #{ command: "members.Hit" }, #{ command: "members.Put", args: #{ v: "self.members[0].hits", w: "item.hits" } } ] })
+  Each(): void;
+}
+`;
+  // раньше Go читал self.team, self.group.team, grp.team и self.members после Hit (seen 1 вместо 0), симулятор — до команды;
+  // item — запись цикла, она текущая (last — после Hit)
+  const dir = project(model, SCEN(` - id: go-same
+   section: s
+   title: self.team и self.group.team — та же запись, что меняет Hit
+   given: {Note: {id: n-1, status: Active, teamId: t-1, groupId: g-1, memberIds: [], n: 0}, Group: {id: g-1, status: Active, teamId: t-1}, Team: {id: t-1, status: Active, hits: 0, seen: 9, last: 9}}
+   when: {Go: {}, by: Clerk}
+   then: {Team: {hits: 1, seen: 0, last: 0}}
+ - id: go-other
+   section: s
+   title: self.group.team — другая запись
+   given: {Note: {id: n-1, status: Active, teamId: t-1, groupId: g-1, memberIds: [], n: 0}, Group: {id: g-1, status: Active, teamId: t-2}, Team: [{id: t-1, status: Active, hits: 0, seen: 9, last: 9}, {id: t-2, status: Active, hits: 5, seen: 0, last: 0}]}
+   when: {Go: {}, by: Clerk}
+   then: {Team: [{id: t-1, hits: 1, seen: 0, last: 5}, {id: t-2, hits: 5}]}
+ - id: go-no-group
+   section: s
+   title: группы нет
+   given: {Note: {id: n-1, status: Active, teamId: t-1, memberIds: [], n: 0}, Team: {id: t-1, status: Active, hits: 2, seen: 9, last: 9}}
+   when: {Go: {}, by: Clerk}
+   then: {Team: {hits: 3, seen: 2, last: -1}}
+ - id: go-no-team
+   section: s
+   title: команды нет — другая ветка, связи не читаются
+   given: {Note: {id: n-1, status: Active, groupId: g-1, memberIds: [], n: 0}, Group: {id: g-1, status: Active, teamId: t-1}, Team: {id: t-1, status: Active, hits: 0, seen: 0, last: 0}}
+   when: {Go: {}, by: Clerk}
+   then: {Note: {n: 1}}
+ - id: chain-same
+   section: s
+   title: grp.team — та же запись, что tm
+   given: {Note: {id: n-1, status: Active, memberIds: [], n: 0}, Group: {id: g-1, status: Active, teamId: t-1}, Team: {id: t-1, status: Active, hits: 0, seen: 9, last: 9}}
+   when: {Chain: {grpId: g-1, tmId: t-1}, by: Clerk}
+   then: {Team: {hits: 1, seen: 0, last: 0}}
+ - id: chain-other
+   section: s
+   title: grp.team — другая запись
+   given: {Note: {id: n-1, status: Active, memberIds: [], n: 0}, Group: {id: g-1, status: Active, teamId: t-2}, Team: [{id: t-1, status: Active, hits: 0, seen: 9, last: 9}, {id: t-2, status: Active, hits: 3, seen: 0, last: 0}]}
+   when: {Chain: {grpId: g-1, tmId: t-1}, by: Clerk}
+   then: {Team: [{id: t-1, hits: 1, seen: 3, last: 0}, {id: t-2, hits: 3}]}
+ - id: each
+   section: s
+   title: self.members[0] — до вызовов, item — текущая
+   given: {Note: {id: n-1, status: Active, memberIds: [t-1, t-2], n: 0}, Team: [{id: t-1, status: Active, hits: 0, seen: 9, last: 9}, {id: t-2, status: Active, hits: 4, seen: 9, last: 9}]}
+   when: {Each: {}, by: Clerk}
+   then: {Team: [{id: t-1, hits: 1, seen: 0, last: 1}, {id: t-2, hits: 5, seen: 0, last: 5}]}
+ - id: each-empty
+   section: s
+   title: пустой список — ничего не читается
+   given: {Note: {id: n-1, status: Active, memberIds: [], n: 0}}
+   when: {Each: {}, by: Clerk}
+   then: {}
+`));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  // план: шаги пути — в snapshot (до первого вызова), цикл — если не пуст
+  const { commandPlan, renderPlan } = await import('./exec-plan.ts');
+  const ir = loadIR(join(dir, 'out/model.ir.json'));
+  const plan = ['Go', 'Chain', 'Each'].map(c => renderPlan(commandPlan(ir as any, 'Note', c))).join('\n');
+  for (const p of ['self.team (до первого вызова, если поле задано)', 'self.group.team (до первого вызова, если поле задано)', 'grp.team (до первого вызова)', 'self.members (до первого вызова, если не пуст цикл #1)'])
+    assert.ok(plan.includes(p), `нет «${p}» в плане:\n${plan}`);
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+});

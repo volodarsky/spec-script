@@ -162,7 +162,7 @@ export function commandPlan(ir: IR, aggregate: string, command: string, index: I
     if (!crs.length && hook) ops.push(mk('agent-hook', { branch: bi, when: bw, writes: 'self', fails: ['impl'] }));
     // связи, которые меняет вызов: снимок до него (…Before) и чтение до первого вызова (две связи на одну запись, self.<связь>)
     const inv = b.invokes ?? [], each = eachesOf(b);
-    const earlyRd = earlyReads(a, c, b, F), early = earlyRd.map(e => e.path);
+    const earlyRd = earlyReads(a, c, b, F, ir.aggregates), early = earlyRd.map(e => e.path);
     if (inv.length > 1 || each.length || early.length) {
       const { roots } = dependencies([...inv.slice(1).flatMap(i => F ? invocationExpressions(i) : Object.values(i.args ?? {})), ...each.flatMap(invocationExpressions)]);
       const invoked = new Set(inv.map(i => i.relation));

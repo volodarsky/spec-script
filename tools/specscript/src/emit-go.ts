@@ -9,7 +9,7 @@
 import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, setLazy, loadersGo, plural, q, bq, enumConst, cg, needsHook, boolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
 import { dependencies, invocationExpressions, type Expressions } from './dependencies.ts';
 import { branchesOf, createsOf, eachesOf, intRange, idKinds, transitionSources, type Dict, type Branch } from './lib.ts';
-import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, type Scope, type T, ruleCall } from './cel-go.ts';
+import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, pathHops, type Scope, type T, ruleCall } from './cel-go.ts';
 import { eventSource, branchEmissions } from './events.ts';
 import { RUNTIME, goPath, projectOf, buildRel, loadProfile, extraReserved } from './rel.ts';
 import { allowedPlan, SYSTEM } from './http.ts';
@@ -736,10 +736,28 @@ for (const [name, a] of aggs) {
           // две связи могут указывать на одну запись (21): такие связи — до первого вызова (readBeforeCalls)
           for (const e of early) if (scope[e.path])
             o += guarded(e, `_ = ${before[e.path] ?? `${goName(e.path)}()`} // ${e.path}: до первого вызова — запись может быть той, что меняет вызов`);
-          // путь через self (self.target.hits) читает связь загрузчиком по id поля — его тоже до первого вызова (R01)
-          for (const e of early.filter(e => e.path.startsWith('self.'))) { const rn = e.path.slice(5), f = `x.${pascal(relsOf(a, c)[rn].field!)}`;
-            const read = `_ = ${loaderName(name, rn)}(${e.optional ? '*' : ''}${f}) // ${e.path}: до первого вызова — запись может быть той, что меняет вызов`;
-            o += e.optional ? guarded(e, `if ${f} != nil {\n${indent}${e.loops ? '\t\t' : '\t'}${read}\n${indent}${e.loops ? '\t' : ''}}`) : guarded(e, read); }
+          // путь по связям (self.target.hits, group.team.hits, self.members) — загрузчиками по шагам, каждый шаг до первого
+          // вызова (R01, R29); необязательное поле или связь без значения — дальше читать нечего (R21)
+          for (const e of early.filter(e => e.path.includes('.'))) {
+            const r0 = e.path.split('.')[0], root = r0 !== 'self' ? relOrMany(a, c, r0)! : undefined;
+            const hops = pathHops(e.path, { aggregate: root ? root.aggregate : name }, ir.aggregates);
+            if (hops.at(-1)?.path !== e.path) throw new Error(`${name}.${cn}: путь ${e.path} — не по связям`);
+            const lines: string[] = [];
+            let v = root ? (before[r0] ?? `${goName(r0)}()`) : 'x', A = root ? root.aggregate : name, open = 0;
+            const put = (l: string) => lines.push('\t'.repeat(open) + l);
+            if (root?.optional) { put(`if r0 := ${v}; r0 != nil {`); open++; v = 'r0'; }
+            hops.forEach((h, i) => {
+              const fn = loaderName(A, h.path.split('.').at(-1)!), last = i === hops.length - 1;
+              let arg = h.hasMany ? `${v}.ID` : `${v}.${pascal(h.field!)}`;
+              if (h.optional) { put(`if ${arg} != nil {`); open++; arg = '*' + arg; }
+              if (last) put(`_ = ${fn}(${arg}) // ${e.path}: до первого вызова — запись может изменить вызов`);
+              else { put(`r${i + 1} := ${fn}(${arg})`); v = `r${i + 1}`; }
+              A = h.aggregate;
+            });
+            while (open > 0) { open--; put('}'); }
+            const block = lines.length > 1 && lines.some(l => l.includes(':=')) ? ['{', ...lines.map(l => '\t' + l), '}'] : lines;
+            o += guarded(e, block.join(`\n${indent}${e.loops ? '\t' : ''}`));
+          }
           break;
         }
         case 'invoke': {

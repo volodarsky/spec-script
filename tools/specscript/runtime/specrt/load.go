@@ -1,6 +1,9 @@
 package specrt
 
-import "errors"
+import (
+	"encoding/json"
+	"errors"
+)
 
 // Чтение из хранилища внутри выражения CEL (связь элемента списка: t.unit.headIds; календарь рабочих дней).
 // Выражение — обычное значение Go без ошибки, поэтому сбой чтения прерывает вычисление паникой abort,
@@ -78,8 +81,18 @@ func Lazy[T any](get func() (T, error)) func() T {
 }
 
 // ListLoader — связанные агрегаты (по списку id или обратная связь) для выражений; сбой чтения прерывает вычисление.
+// Каждый список читается один раз (как Loader): выражения команды видят записи такими, какими их прочли до вызовов (R29).
 func ListLoader[K any, T any](get func(k K) ([]T, error)) func(k K) []T {
-	return func(k K) []T { return Must(get(k)) }
+	cache := map[string][]T{}
+	return func(k K) []T {
+		key, _ := json.Marshal(k)
+		if v, ok := cache[string(key)]; ok {
+			return v
+		}
+		v := Must(get(k))
+		cache[string(key)] = v
+		return v
+	}
 }
 
 // Related — связанные агрегаты для представления: каждый читается один раз (кеш по id), Prime — заранее, пачкой

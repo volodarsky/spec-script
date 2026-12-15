@@ -575,10 +575,15 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           // связь, которая может указывать на запись, меняемую вызовом, читается до первого вызова (21, R01)
           // условие — из плана: только циклы — если один из них не пуст (R22); путь через self — по частям (self.team —
           // связь в self), необязательное поле без значения — связи нет (R21)
+          // путь по связям (group.team, self.members) — по шагам, как загрузчики Go (R29)
           for (const e of o.early ?? []) {
             if (e.loops && !e.loops.some(j => eachIds(j).length)) continue;
-            const v = e.path.startsWith('self.') ? cc.self?.[e.path.slice(5)] : cc[e.path];
-            if (v instanceof Missing) return { error: v.given ?? 'NotFound' };
+            let v: any = cc;
+            for (const seg of e.path.split('.')) {
+              if (v == null || Array.isArray(v)) break;
+              v = v[seg];
+              if (v instanceof Missing) return { error: v.given ?? 'NotFound' };
+            }
           }
           break;
         case 'invoke': { const r = invoke(o); if (r) return r; break; }
