@@ -2,6 +2,10 @@
 // Запуск: node src/check.ts [--strict] [--json] [файлы сценариев...]
 
 import { loadProfile, buildRel, stubPlan } from './rel.ts';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { generatorRefusal } from './go-names.ts';
+import { compilerCode } from './codes.ts';
 import { readdirSync } from 'node:fs';
 import {
   loadIR, loadScenarios, withDerived, instantiate, givenIds, branchesOf, createsOf, intRange, ownerOf, viewOwnerOf, agentParams, BUILTIN_ERRORS,
@@ -32,7 +36,17 @@ if (import.meta.main) {
   if (unknown) report.error(`неизвестная опция: ${unknown}`, 'cli', 'cli.option');
   else {
     const model = await compileModel(report, undefined, irPath);
-    if (model) {
+    // генератор Go — сухим прогоном по тому же IR (R14): повтор имени в пакете domain, который check иначе не видит, —
+    // ошибка check, а не gen. Прочие отказы генератора (сценарии, given) check сообщает сам — их не дублируем.
+    if (model && !report.summary.errors) {
+      const g = spawnSync(process.execPath, [fileURLToPath(new URL('./emit-go.ts', import.meta.url)), irPath, '--dry'], { encoding: 'utf8' });
+      const raw = g.status === 0 ? undefined : /повторное объявление domain\.\w+: \w+ и \w+/.exec(`${g.stderr}`)?.[0];
+      if (raw) {
+        const message = generatorRefusal(model.ir as IR, raw);
+        report.add({ code: compilerCode('specscript/model'), source: 'model', severity: 'error', message }, `✖ ${message}`);
+      }
+    }
+    if (model && !report.summary.errors) {
       try { checks = check(report, loadScenarioSet(report, paths), model.targets, loadIR(irPath), undefined, undefined, withChecks); }
       catch (e) { report.error(e, 'scenario', 'check.execution'); }
     }

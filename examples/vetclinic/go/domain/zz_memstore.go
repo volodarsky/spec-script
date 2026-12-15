@@ -26,11 +26,11 @@ type memData struct {
 	Appointments map[string]*Appointment
 	Clinics      map[string]*Clinic
 	DictSpeciess map[string]*DictSpecies
-	Events       []specrt.Event
-	Notes        []specrt.Notification
-	NoteSeq      int64
-	Journal      []specrt.JournalEntry
-	Numbers      map[string]int64
+	Events_      []specrt.Event
+	Notes_       []specrt.Notification
+	NoteSeq_     int64
+	Journal_     []specrt.JournalEntry
+	Numbers_     map[string]int64
 }
 
 // MemStore — UnitOfWork в памяти: транзакция работает с копией и применяется только без ошибок.
@@ -64,12 +64,12 @@ func (t *memTx) Outbox() Outbox { return memOutbox{t.d} }
 type memOutbox struct{ d *memData }
 
 func (o memOutbox) Add(_ context.Context, events []specrt.Event) error {
-	o.d.Events = append(o.d.Events, events...)
+	o.d.Events_ = append(o.d.Events_, events...)
 	return nil
 }
 
 // Events — события из outbox (только зафиксированные транзакции).
-func (m *MemStore) Events() []specrt.Event { return m.d.Events }
+func (m *MemStore) Events() []specrt.Event { return m.d.Events_ }
 
 func (t *memTx) Notifications() Notifications { return memNotes{t.d} }
 
@@ -77,18 +77,18 @@ type memNotes struct{ d *memData }
 
 func (n memNotes) Add(_ context.Context, notes []specrt.Notification) error {
 	for _, x := range notes {
-		n.d.NoteSeq++
-		x.ID, x.Seq, x.At = int64(len(n.d.Notes)+1), n.d.NoteSeq, time.Now().UTC()
-		n.d.Notes = append(n.d.Notes, x)
+		n.d.NoteSeq_++
+		x.ID, x.Seq, x.At = int64(len(n.d.Notes_)+1), n.d.NoteSeq_, time.Now().UTC()
+		n.d.Notes_ = append(n.d.Notes_, x)
 	}
 	return nil
 }
 
 func (n memNotes) Withdraw(_ context.Context, keys []string) error {
-	for i := range n.d.Notes {
-		if x := &n.d.Notes[i]; x.Key != "" && !x.Withdrawn && slices.Contains(keys, x.Key) {
-			n.d.NoteSeq++
-			x.Withdrawn, x.Seq = true, n.d.NoteSeq
+	for i := range n.d.Notes_ {
+		if x := &n.d.Notes_[i]; x.Key != "" && !x.Withdrawn && slices.Contains(keys, x.Key) {
+			n.d.NoteSeq_++
+			x.Withdrawn, x.Seq = true, n.d.NoteSeq_
 		}
 	}
 	return nil
@@ -96,7 +96,7 @@ func (n memNotes) Withdraw(_ context.Context, keys []string) error {
 
 func (n memNotes) After(_ context.Context, to string, after int64, limit int) ([]specrt.Notification, error) {
 	var out []specrt.Notification
-	for _, x := range n.d.Notes {
+	for _, x := range n.d.Notes_ {
 		if x.To == to && x.Seq > after {
 			out = append(out, x)
 		}
@@ -110,7 +110,7 @@ func (n memNotes) After(_ context.Context, to string, after int64, limit int) ([
 
 func (n memNotes) Before(_ context.Context, to string, before int64, limit int) ([]specrt.Notification, error) {
 	var out []specrt.Notification
-	for _, x := range n.d.Notes {
+	for _, x := range n.d.Notes_ {
 		if x.To == to && (before <= 0 || x.Seq < before) {
 			out = append(out, x)
 		}
@@ -123,26 +123,26 @@ func (n memNotes) Before(_ context.Context, to string, before int64, limit int) 
 }
 
 // Notifications — все уведомления в порядке записи (только зафиксированные транзакции).
-func (m *MemStore) Notifications() []specrt.Notification { return m.d.Notes }
+func (m *MemStore) Notifications() []specrt.Notification { return m.d.Notes_ }
 
 func (t *memTx) Numbers() Numbers { return memNumbers{t.d} }
 
 type memNumbers struct{ d *memData }
 
 func (n memNumbers) Next(_ context.Context, key, template string) (string, error) {
-	if n.d.Numbers == nil {
-		n.d.Numbers = map[string]int64{}
+	if n.d.Numbers_ == nil {
+		n.d.Numbers_ = map[string]int64{}
 	}
-	n.d.Numbers[key]++
-	return specrt.FormatNumber(template, n.d.Numbers[key], time.Now()), nil
+	n.d.Numbers_[key]++
+	return specrt.FormatNumber(template, n.d.Numbers_[key], time.Now()), nil
 }
 
 // SeedNumber: последний выданный номер поля (для тестов: номера из given уже заняты).
 func (m *MemStore) SeedNumber(key string, n int64) {
-	if m.d.Numbers == nil {
-		m.d.Numbers = map[string]int64{}
+	if m.d.Numbers_ == nil {
+		m.d.Numbers_ = map[string]int64{}
 	}
-	m.d.Numbers[key] = n
+	m.d.Numbers_[key] = n
 }
 
 func (t *memTx) Journal() Journal { return memJournal{t.d} }
@@ -150,11 +150,11 @@ func (t *memTx) Journal() Journal { return memJournal{t.d} }
 type memJournal struct{ d *memData }
 
 func (j memJournal) Add(ctx context.Context, e specrt.JournalEntry) error {
-	e.ID, e.At = int64(len(j.d.Journal)+1), time.Now().UTC()
+	e.ID, e.At = int64(len(j.d.Journal_)+1), time.Now().UTC()
 	if e.RequestKey == "" {
 		e.RequestKey = specrt.RequestKey(ctx) // ключ запроса (WithRequestKey)
 	}
-	j.d.Journal = append(j.d.Journal, e)
+	j.d.Journal_ = append(j.d.Journal_, e)
 	return nil
 }
 
@@ -162,8 +162,8 @@ func (j memJournal) Done(_ context.Context, key string) (*specrt.JournalEntry, e
 	if key == "" {
 		return nil, nil
 	}
-	for i := range j.d.Journal {
-		if e := j.d.Journal[i]; e.RequestKey == key && e.Outcome == specrt.JournalOK {
+	for i := range j.d.Journal_ {
+		if e := j.d.Journal_[i]; e.RequestKey == key && e.Outcome == specrt.JournalOK {
 			return &e, nil
 		}
 	}
@@ -172,7 +172,7 @@ func (j memJournal) Done(_ context.Context, key string) (*specrt.JournalEntry, e
 
 func (j memJournal) Of(_ context.Context, refs []specrt.Ref, after int64, limit int) ([]specrt.JournalEntry, error) {
 	var out []specrt.JournalEntry
-	for _, e := range j.d.Journal {
+	for _, e := range j.d.Journal_ {
 		if e.ID > after && (limit <= 0 || len(out) < limit) && specrt.JournalAbout(e, refs) {
 			out = append(out, e)
 		}
@@ -182,8 +182,8 @@ func (j memJournal) Of(_ context.Context, refs []specrt.Ref, after int64, limit 
 
 func (j memJournal) Before(_ context.Context, before int64, limit int) ([]specrt.JournalEntry, error) {
 	var out []specrt.JournalEntry
-	for i := len(j.d.Journal) - 1; i >= 0; i-- {
-		if e := j.d.Journal[i]; (before <= 0 || e.ID < before) && (limit <= 0 || len(out) < limit) {
+	for i := len(j.d.Journal_) - 1; i >= 0; i-- {
+		if e := j.d.Journal_[i]; (before <= 0 || e.ID < before) && (limit <= 0 || len(out) < limit) {
 			out = append(out, e)
 		}
 	}
@@ -192,7 +192,7 @@ func (j memJournal) Before(_ context.Context, before int64, limit int) ([]specrt
 
 func (j memJournal) After(_ context.Context, after int64, limit int) ([]specrt.JournalEntry, error) {
 	var out []specrt.JournalEntry
-	for _, e := range j.d.Journal {
+	for _, e := range j.d.Journal_ {
 		if e.ID > after && (limit <= 0 || len(out) < limit) {
 			out = append(out, e)
 		}
@@ -201,7 +201,7 @@ func (j memJournal) After(_ context.Context, after int64, limit int) ([]specrt.J
 }
 
 // Journal — журнал действий в порядке записи (только зафиксированные транзакции).
-func (m *MemStore) Journal() []specrt.JournalEntry { return m.d.Journal }
+func (m *MemStore) Journal() []specrt.JournalEntry { return m.d.Journal_ }
 
 func (t *memTx) Breeds() BreedRepo { return memBreedRepo{t.d.Breeds, t.seen} }
 

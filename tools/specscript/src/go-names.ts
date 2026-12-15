@@ -3,7 +3,7 @@
 // генератора (emit-go.ts, emit-go-notify.ts, emit-go-views.ts, go-plan.ts): метода нет — имя свободно.
 
 import type { IR } from './lib.ts';
-import { hasNotify } from './cel-go.ts';
+import { hasNotify, goPlural } from './cel-go.ts';
 import { expressionIndex } from './expr-scope.ts';
 import { allowedEnabled } from './http.ts';
 import { domainPlan } from './go-plan.ts';
@@ -52,5 +52,40 @@ export function serviceNameProblems(ir: IR, profile: Profile): { aggregate: stri
         const why = taken.get(n);
         if (why) out.push({ aggregate: an, name: n, kind, message: `${an}.${n}: ${kind} — имя занято в Go (${why}): назовите иначе` });
       }
+  return out;
+}
+
+// Отказ генератора Go (emit-go.ts --dry), понятный модели (R14): повтор имени в пакете domain — с местами модели,
+// которые его дают; прочее — текстом генератора. check запускает генератор, чтобы «check прошёл, gen отказал» не было.
+export function generatorRefusal(ir: IR, raw: string): string {
+  const dup = /повторное объявление domain\.(\w+)/.exec(raw)?.[1];
+  if (!dup) return raw;
+  const from: string[] = [];
+  for (const [an, a] of Object.entries<any>(ir.aggregates)) {
+    if (an === dup) from.push(`агрегат ${an}`);
+    for (const cn of Object.keys(a.commands)) if (`${cn}Input` === dup) from.push(`команда ${an}.${cn}`);
+    for (const vn of Object.keys(a.views ?? {}))
+      if (['Input', 'Query', 'Sortable', 'Default', 'SortValue', 'Cursor'].some(s => `${vn}${s}` === dup)) from.push(`представление ${an}.${vn}`);
+  }
+  for (const e of Object.keys((ir as any).events ?? {})) if (e === dup) from.push(`событие ${e}`);
+  for (const t of Object.keys((ir as any).types ?? {})) if (t === dup) from.push(`модель ${t}`);
+  for (const e of Object.keys((ir as any).enums ?? {})) if (e === dup) from.push(`enum ${e}`);
+  for (const e of (ir as any).errors ?? []) if (`Err${e}` === dup) from.push(`ошибка ${e}`);
+  return `имя domain.${dup} в Go получают ${from.length > 1 ? from.join(' и ') : from[0] ?? 'два объявления'} — в пакете domain оно одно на всю модель: переименуйте одно из них`;
+}
+
+// Методы Store (zz_ports.go): у агрегата — <Агрегат во множественном числе>(), у служебных частей — Outbox(),
+// Notifications() (уведомления), Journal() (журнал), Numbers() (@number). Совпадение — Go не соберётся (R15);
+// Store — контракт, поэтому агрегат называется иначе.
+export function storeNameProblems(ir: IR, profile: Profile): { aggregate: string; message: string }[] {
+  const used: [string, string][] = [['Outbox', 'outbox событий']];
+  if (hasNotify(ir)) used.push(['Notifications', 'уведомления (@notify)']);
+  if (profile.journal === true) used.push(['Journal', 'журнал (profile: journal)']);
+  if (Object.values<any>(ir.aggregates).some(a => Object.values<any>(a.fields).some(f => f.number))) used.push(['Numbers', 'номера @number']);
+  const out = [];
+  for (const an of Object.keys(ir.aggregates)) {
+    const m = used.find(([n]) => n === goPlural(an));
+    if (m) out.push({ aggregate: an, message: `${an}: хранилище в Go — метод Store.${m[0]}() уже занят (${m[1]}): назовите агрегат иначе` });
+  }
   return out;
 }

@@ -4927,3 +4927,82 @@ interface Notes {
   assert.notEqual(b.status, 0);
   assert.equal(b.doc.diagnostics[0].code, 'mutate.baseline');
 });
+
+test('имя в пакете domain, которое Go получает дважды, — ошибка check с местами модели (R14)', () => {
+  const model = (cmd: string) => COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "q-1", hits: 0 })
+model Squad { id: string; @status status: S; hits: int64; }
+@commands(Squad)
+interface Squads { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("hits", "self.hits + 1") Hit(): void; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", hits: 0 })
+model Team { id: string; @status status: S; hits: int64; }
+@commands(Team)
+interface Teams { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("hits", "self.hits + 1") ${cmd}(): void; }
+`;
+  const scen = SCEN(` - id: h/1
+   section: s
+   title: удар
+   given: {Team: {id: t-1, status: Active, hits: 0}}
+   when: {Hit: {}, by: Clerk}
+   then: {}
+`);
+  const dup = project(model('Hit'), scen);
+  const ck = jsonCLI(dup, 'check');
+  assert.equal(ck.ok, false);
+  const errs = ck.diagnostics.filter((d: any) => d.severity === 'error');
+  assert.equal(errs.length, 1, JSON.stringify(errs));
+  assert.equal(errs[0].code, 'specscript/model');
+  assert.match(errs[0].message, /имя domain\.HitInput в Go получают команда Squad\.Hit и команда Team\.Hit — .*переименуйте одно из них/);
+  // разные имена — check и Go проходят
+  const ok = project(model('Kick'), scen.replace('Hit: {}', 'Kick: {}'));
+  assert.equal(jsonCLI(ok, 'check').ok, true);
+  assert.equal(specscript(ok, 'gen').ok, true);
+  goTest(ok);
+});
+
+test('имена агрегатов против служебных имён хранилища: Note и Event собираются, Number при @number — ошибка check (R15)', () => {
+  const model = (counter: string) => COMMON + `
+@notify(#{ to: "event.noteId", text: "'x'" })
+@event model Poked { noteId: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "e-1", title: "" })
+model Event { id: string; @status status: S; title: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "u-1", code: "" })
+model ${counter} { id: string; @status status: S; @number("N-{seq:3}") code: string; }
+@commands(${counter})
+interface Counters { @by(Actor.Clerk) @factory(#{}) @branch(#{ set: #{} }) Make(): void; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", eventId: "e-1" })
+model Note { id: string; @status status: S; @ref(Event, "event") eventId: string; }
+@commands(Note)
+interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus @emits(Poked) Poke(): void; }
+`;
+  const scen = SCEN(` - id: p/1
+   section: s
+   title: тычок
+   given: {Note: {id: n-1, status: Active, eventId: e-1}, Event: {id: e-1, status: Active, title: a}}
+   when: {Poke: {}, by: Clerk}
+   then: {events: [Poked]}
+ - id: m/1
+   section: s
+   title: номер
+   given: {}
+   when: {Make: {}, by: Clerk}
+   then: {created: {CounterX: [{code: N-001}]}}
+`);
+  const bad = project(model('Number'), scen.replace('CounterX', 'Number'));
+  writeFileSync(join(bad, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: memory }\napi: { kind: http }\njournal: true\n');
+  const errs = jsonCLI(bad, 'check').diagnostics.filter((d: any) => d.severity === 'error');
+  assert.deepEqual(errs.map((d: any) => d.message), ['Number: хранилище в Go — метод Store.Numbers() уже занят (номера @number): назовите агрегат иначе']);
+  assert.equal(errs[0].location?.line, 15);
+  // Note (поле уведомлений Notes), Event (outbox Events) при уведомлениях и журнале — Go собирается и проходит
+  const ok = project(model('Counter'), scen.replace('CounterX', 'Counter'));
+  writeFileSync(join(ok, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: memory }\napi: { kind: http }\njournal: true\n');
+  const ck = jsonCLI(ok, 'check');
+  assert.equal(ck.ok, true, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  assert.equal(specscript(ok, 'gen').ok, true);
+  goTest(ok);
+});
