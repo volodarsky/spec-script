@@ -5466,3 +5466,38 @@ interface Notes {
   const p = json(loose, spoiledBin, 'parity', '--cases', '12', '--seed', '27');
   assert.ok(p.ok, JSON.stringify(p.diagnostics));
 });
+
+test('mutate --go: упавший TestA не делает обнаружением мутацию, на которой TestB завершил процесс (R38)', () => {
+  if (!HAS_GO) return;
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1" })
+model Note { id: string; @status status: S; }
+@commands(Note)
+interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus Touch(): void; }
+`, SCEN(` - id: t
+   section: s
+   title: t
+   given: {Note: {id: n-1, status: Active}}
+   when: {Touch: {}, by: Clerk}
+   then: {}
+`));
+  // одна мутация Go: A > 1 → A >= 1; на ней TestA падает, TestB выходит из процесса
+  writeFileSync(join(dir, 'go/impl/big.go'), 'package impl\n\nvar A = 1\n\nfunc Big() bool {\n\tif A > 1 {\n\t\treturn true\n\t}\n\treturn false\n}\n');
+  writeFileSync(join(dir, 'go/impl/big_test.go'), 'package impl\n\nimport (\n\t"os"\n\t"testing"\n)\n\n' +
+    'func TestA(t *testing.T) {\n\tif Big() {\n\t\tt.Fatal("big")\n\t}\n}\n\nfunc TestB(t *testing.T) {\n\tif Big() {\n\t\tos.Exit(2)\n\t}\n}\n');
+  writeFileSync(join(dir, 'mutations.yaml'), 'known: []\n');
+  assert.ok(specscript(dir, 'gen').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const ids = (doc: any) => doc.result.mutations.map((m: any) => `${m.id}: ${m.status}`);
+  for (const args of [[], ['--record']]) {
+    const doc = jsonCLI(dir, 'mutate', '--go', ...args);
+    const summary = doc.result.summary;
+    assert.equal(doc.ok, false, JSON.stringify(doc));
+    assert.ok(doc.diagnostics.some((d: any) => d.code === 'mutate.environment' && /не завершён TestB/.test(d.message)), JSON.stringify(doc.diagnostics));
+    assert.equal(summary.errors, 1, JSON.stringify(summary));
+    assert.equal(summary.killed, 0, JSON.stringify(ids(doc)));
+  }
+  assert.equal(readFileSync(join(dir, 'mutations.yaml'), 'utf8'), 'known: []\n');
+});

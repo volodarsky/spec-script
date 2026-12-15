@@ -148,3 +148,35 @@ test('goMutations: несколько func init() в одном файле — �
     assert.match(duplicateMessage(['x']), /одинаковым id: x/);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test('classifyGoTest на настоящем go test -json: тест без итога оправдывает только штатная паника, не упавший сосед (R38)', () => {
+  if (spawnSync('go', ['version']).status !== 0) return;
+  const root = mkdtempSync(join(tmpdir(), 'specscript-mutate-r38-'));
+  try {
+    writeFileSync(join(root, 'go.mod'), 'module m\n\ngo 1.24\n');
+    const cases: Record<string, string> = {
+      // TestA упал, TestB завершил процесс (os.Exit) — итога у TestB нет: не обнаружение, а сбой
+      exitb: 'func TestA(t *testing.T) { t.Fatal("a") }\nfunc TestB(t *testing.T) { os.Exit(2) }',
+      parexit: 'func TestP(t *testing.T) { t.Parallel(); time.Sleep(50 * time.Millisecond) }\nfunc TestA(t *testing.T) { t.Fatal("a") }\nfunc TestB(t *testing.T) { os.Exit(2) }',
+      // штатная паника: приостановленные и продолженные параллельные остаются без итога — это обнаружение
+      parpanic: 'func TestP(t *testing.T) { t.Parallel(); time.Sleep(50 * time.Millisecond) }\nfunc TestS(t *testing.T) { panic("boom") }',
+      activepanic: 'func TestP(t *testing.T) { t.Parallel(); time.Sleep(500 * time.Millisecond) }\nfunc TestQ(t *testing.T) { t.Parallel(); time.Sleep(20 * time.Millisecond); panic("boom") }',
+      subpanic: 'func TestA(t *testing.T) { t.Run("x", func(t *testing.T) { panic("boom") }) }',
+      skipfail: 'func TestA(t *testing.T) { t.Skip("s") }\nfunc TestB(t *testing.T) { t.Fatal("b") }',
+    };
+    const verdict = (name: string) => {
+      mkdirSync(join(root, name));
+      writeFileSync(join(root, name, 'a_test.go'), `package ${name}\n\nimport (\n\t"os"\n\t"testing"\n\t"time"\n)\n\nvar _, _ = os.Exit, time.Sleep\n\n${cases[name]}\n`);
+      return classifyGoTest(spawnSync('go', ['test', '-json', '-count=1', `./${name}`], { cwd: root, encoding: 'utf8', env: { ...process.env, GOFLAGS: '-mod=mod' } }));
+    };
+    for (const name of ['exitb', 'parexit']) {
+      const v = verdict(name);
+      assert.equal(v.outcome, 'error', `${name}: ${JSON.stringify(v)}`);
+      assert.match(v.message!, /оборван: не завершён TestB/);
+    }
+    assert.deepEqual(verdict('parpanic'), { outcome: 'fail', tests: ['TestS'] });
+    assert.deepEqual(verdict('activepanic'), { outcome: 'fail', tests: ['TestQ'] });
+    assert.deepEqual(verdict('subpanic'), { outcome: 'fail', tests: ['TestA', 'TestA/x'] });
+    assert.deepEqual(verdict('skipfail'), { outcome: 'fail', tests: ['TestB'] });
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
