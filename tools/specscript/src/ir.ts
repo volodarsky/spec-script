@@ -929,12 +929,16 @@ export function buildIR(program: Program, source = 'tsp') {
       const from = a.fields[f], to = t.fields[f], at = `${an}.${cn}: copy ${f}`;
       const say = (m: string) => problems.push({ message: `${at}: ${m}`, target: ops.get(`${an}.${cn}`) });
       if (!from || !to) { say(`нет поля ${!from ? `${an}.${f}` : `${cr.aggregate}.${f}`}`); continue; }
-      const base = (x: any): string => (x.type === 'list' ? `list<${base(x.of)}>` : String(x.type));
+      // тип целиком, рекурсивно по элементам списка: конкретная модель, enum, вид ссылки (R06) — в Go одно и то же поле
+      // копируется как есть (*Clone(&x.f)), иначе не соберётся
+      const shape = (x: any): string => x.type === 'list' ? `${shape(x.of)}[]` : x.type === 'model' ? x.model : x.type === 'enum' ? x.enum : String(x.type);
       const unit = (x: any): string | undefined => (x.type === 'list' ? unit(x.of) : x.unit), scale = (x: any): number | undefined => (x.type === 'list' ? scale(x.of) : x.scale);
-      if (base(from) !== base(to) || (from.type === 'enum' && from.enum !== to.enum)) say(`${an}.${f} — ${from.enum ?? base(from)}, а ${cr.aggregate}.${f} — ${to.enum ?? base(to)}`);
+      if (shape(from) !== shape(to)) say(`${an}.${f} — ${shape(from)}, а ${cr.aggregate}.${f} — ${shape(to)}`);
       else if (unit(from) && unit(to) && unit(from) !== unit(to)) say(`${an}.${f} в ${unit(from)}, а ${cr.aggregate}.${f} — в ${unit(to)}`);
       else if ((scale(from) ?? 0) !== (scale(to) ?? 0)) say(`${an}.${f} — ${scale(from) ? `@scale(${scale(from)})` : 'без @scale'}, а ${cr.aggregate}.${f} — ${scale(to) ? `@scale(${scale(to)})` : 'без @scale'}: значение не пересчитывается`);
-      else if (from.optional && !to.optional) say(`${an}.${f} необязательное, а ${cr.aggregate}.${f} — обязательное`);
+      // обязательность — в обе стороны: copy переносит значение как есть (R06); преобразование — явным set
+      else if (from.optional && !to.optional) say(`${an}.${f} необязательное, а ${cr.aggregate}.${f} — обязательное: задайте его в creates.set значением и на случай, когда его нет (has(self.${f}) ? self.${f} : …), вместо copy`);
+      else if (!from.optional && to.optional) say(`${an}.${f} обязательное, а ${cr.aggregate}.${f} — необязательное: задайте его в creates.set (${f}: "self.${f}") вместо copy`);
     }
   }
   ir.actors = [...new Set([...Object.values<any>(ir.aggregates).flatMap(a =>

@@ -396,7 +396,10 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
             // каждый элемент — по правилам сравнения: литерал без единицы не стирает несовместимость соседнего
             const xs = r.args.map((v: any) => literalAs(v, left.type)) as R[];
             for (const x of xs) {
-              if (left.type.k !== 'ptr' && x.type.k !== 'ptr' && !same(x.type, left.type)) fail(`in: ${show(left.type)} и элемент ${show(x.type)}`);
+              // как ==: необязательное слева или в списке — только после has() (R08); иначе в Go — сравнение указателя
+              // с числом (не собирается) или двух адресов (равные значения — не равны)
+              if (left.type.k === 'ptr' || x.type.k === 'ptr') fail(`in: сравнение необязательного значения: сначала has()`);
+              if (!same(x.type, left.type)) fail(`in: ${show(left.type)} и элемент ${show(x.type)}`);
               sameKind(left, x);
               sameUnit(left, x, 'in');
             }

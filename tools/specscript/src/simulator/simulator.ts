@@ -50,7 +50,9 @@ type Relation = { field?: string; param?: string; many?: boolean };
 type OrderKey = View['order'][number];
 
 // Состояние сценария (номера @number, внешние правила, время) задаёт begin перед каждым сценарием.
-export function createSimulator(ir: IR) {
+// stubTargets — агрегаты, на которые Postgres-стенд ставит заготовку, если ссылки из given некуда вести (rel.ts: stubPlan):
+// связь по полю на такую запись, которой нет в given, — при чтении ошибка сценария, а не NotFound (R10)
+export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new Set()) {
   // что читают выражения модели — по общим областям имён (expr-scope.ts): какие связи загрузить, как в Go
   const idx = expressionIndex(ir);
   // @number: номера по порядку в пределах сценария — как в Go-тестах (хранилище пустое, последовательность с 1); год — текущий
@@ -100,12 +102,16 @@ export function createSimulator(ir: IR) {
   // Вложенная команда получает свой загрузчик, не меняя окружение родительской команды.
   const nameOf = new Map<Aggregate, string>(Object.entries(ir.aggregates).map(([n, a]) => [a, n]));
   // relations — имена связей, к которым выражения обращаются как к полю связанного агрегата
-  function loader(world: World, fields: ReadonlySet<string>) {
+  // missing — команда (R10): связь по полю без записи — метка Missing (NotFound при обращении, как загрузчик в Go);
+  // представления и уведомления — как раньше (связи нет — поля нет)
+  function loader(world: World, fields: ReadonlySet<string>, missing = false) {
     return function full(type: string, state: Dict, depth = 2): Dict {
       const agg = ir.aggregates[type], out = withDerived(agg, state);
       if (depth <= 0) return out;
       for (const [rn, r] of Object.entries(agg.relations ?? {})) if (fields.has(rn)) {
-        const xs = relIds(r, state, {}).map(id => world[r.aggregate]?.[id]).filter(Boolean).map(x => full(r.aggregate, x!, depth - 1));
+        const ids = relIds(r, state, {});
+        if (missing && !r.many && ids.length && !world[r.aggregate]?.[ids[0]]) { out[rn] = new Missing(rn, stubbed(r.aggregate, ids[0], rn)); continue; }
+        const xs = ids.map(id => world[r.aggregate]?.[id]).filter(Boolean).map(x => full(r.aggregate, x!, depth - 1));
         if (r.many) out[rn] = xs; else if (xs.length) out[rn] = xs[0];
       }
       for (const [hn, h] of Object.entries(agg.hasMany ?? {})) if (fields.has(hn))
@@ -114,14 +120,18 @@ export function createSimulator(ir: IR) {
     };
   }
 
+  const stubbed = (type: string, id: string, rel: string) => stubTargets.has(type)
+    ? `в given нет ${type} ${id} (нужен связи «${rel}»): в Postgres на его месте — запись-заготовка, а не «нет записи»; добавьте ${type} в given` : undefined;
   // контекст CEL: self + связанные агрегаты по имени связи (и своего вида — другой агрегат того же вида)
   const ctx = (agg: Aggregate, self: Dict, world: World, loads: ReadonlySet<string>, full: ReturnType<typeof loader>, cmd?: Command, input: Dict = {}): Dict => {
     const out: Dict = { self: full(nameOf.get(agg)!, self) };
     for (const [name, r] of Object.entries(relsOf(agg, cmd))) {
       if (!loads.has(name)) continue;
       const ids = relIds(r, self, input);
-      // по параметру команды записи нет — метка: NotFound при первом обращении (10), а не до проверок
-      if (r.param && ids.some(id => !world[r.aggregate]?.[id])) { out[name] = new Missing(name); continue; }
+      // записи нет — метка: NotFound при первом обращении (10), а не до проверок; по полю — тоже (R10): невыбранная
+      // ветка и непройденный операнд запись не читают, как в Go
+      const gone = ids.find(id => !world[r.aggregate]?.[id]);
+      if (gone !== undefined) { out[name] = new Missing(name, r.param ? undefined : stubbed(r.aggregate, gone, name)); continue; }
       const found = ids.map(id => world[r.aggregate]?.[id]).filter(Boolean).map(s => full(r.aggregate, s!));
       if (r.many) out[name] = found;
       else if (found.length) out[name] = found[0];
@@ -337,7 +347,7 @@ export function createSimulator(ir: IR) {
     try { return run0(world, type, id, cmdName, args, actor); }
     catch (e) {
       if (e instanceof NoWorkCalendarError) return { error: 'NoWorkCalendar' };
-      if (e instanceof MissingRecord) return { error: 'NotFound' };   // выражение прочитало связь, записи которой нет (10)
+      if (e instanceof MissingRecord) return { error: e.given ?? 'NotFound' };   // выражение прочитало связь, записи которой нет (10)
       throw e;
     } finally { PENDING.length = mark; }
   }
@@ -359,7 +369,7 @@ export function createSimulator(ir: IR) {
     }
     const input = { ...zeroParams(cmd.params), ...args };
     const { loads, relations } = idx.command(type, cmdName);
-    const full = loader(world, relations);
+    const full = loader(world, relations, true);
     let state: Dict, c: Dict;
     if (factory) {
       const base: Dict = { input, actor, now: NOW };
@@ -382,12 +392,8 @@ export function createSimulator(ir: IR) {
       const d = decide(agg, state[agg.stateField], cmdName);
       if (d.kind === 'undecided') return { undecided: `${type}.${state[agg.stateField]} × ${cmdName}` };
       if (d.kind !== 'transition') return { error: d.error, refusedCell: `${type}|${state[agg.stateField]}×${cmdName}` };
-      // связанный агрегат нужен, только если на него ссылаются выражения команды (как в Go: загружается только тогда)
-      // по параметру — нет агрегата с таким id: NotFound при первом обращении (ctx — метка Missing, 10); по полю — неполный given
-      for (const [name, r] of Object.entries(relsOf(agg, cmd)))
-        if (loads.has(name) && !r.param)
-          for (const rid of relIds(r, state, input))
-            if (!world[r.aggregate]?.[rid]) return { error: `в given нет ${r.aggregate} ${rid} (нужен связи «${name}»)` };
+      // связанный агрегат читается, только когда к нему обращается вычисление (как в Go): нет записи — метка Missing
+      // в ctx, NotFound при первом обращении (10, R10) — и по параметру, и по полю
       c = { ...ctx(agg, state, world, loads, full, cmd, input), input, actor, now: NOW };
       for (const [gi, g] of (cmd.guards ?? []).entries()) if (!hit(`${type}.${cmdName}.@guard#${gi}`, guardOk(g.expr, c))) return { error: g.error };
     }

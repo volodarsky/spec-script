@@ -173,17 +173,24 @@ export function goMutations(goDir: string): Mutation[] {
     return ls.join('\n');
   };
   const at = (file: string, n: number): SourcePoint => ({ file: `go/${file}`, line: n + 1, column: 1 });
-  // id — функция и номер мутации этого вида в ней: перегенерация, сдвигающая строки, его не меняет
-  const ider = (file: string) => {
+  // id — функция и номер мутации этого вида в ней: перегенерация, сдвигающая строки, его не меняет.
+  // Имя, которое в файле повторяется (в Go — только func init()), — с номером по порядку: init[1], init[2] (R13); прежнее
+  // неоднозначное init не совпадает ни с одним из них — его исключение в mutations.yaml не переносится сразу на несколько
+  const FUNC = /^func (?:\((?:\w+ )?\*?(\w+)\) )?(\w+)/;
+  const ider = (file: string, lines: string[]) => {
+    const name = (f: RegExpExecArray) => (f[1] ? `${f[1]}.${f[2]}` : f[2]);
+    const count: Record<string, number> = {};
+    for (const l of lines) { const f = FUNC.exec(l); if (f) count[name(f)] = (count[name(f)] ?? 0) + 1; }
     let fn = '', seen: Record<string, number> = {};
+    const nth: Record<string, number> = {};
     return {
-      line(l: string) { const f = /^func (?:\((?:\w+ )?\*?(\w+)\) )?(\w+)/.exec(l); if (f) { fn = f[1] ? `${f[1]}.${f[2]}` : f[2]; seen = {}; } },
+      line(l: string) { const f = FUNC.exec(l); if (f) { const n = name(f); nth[n] = (nth[n] ?? 0) + 1; fn = count[n] > 1 ? `${n}[${nth[n]}]` : n; seen = {}; } },
       id(op: string) { const k = seen[op] = (seen[op] ?? -1) + 1; return `${op}:${file}:${fn || '-'}#${k}`; },
     };
   };
   // сгенерированные команды: событие не публикуется; сравнение в проверке — противоположное
   for (const file of goFiles(goDir, r => r.endsWith('zz_commands.go'))) {
-    const ls = readFileSync(join(goDir, file), 'utf8').split('\n'), ids = ider(file);
+    const ls = readFileSync(join(goDir, file), 'utf8').split('\n'), ids = ider(file, ls);
     ls.forEach((l, n) => {
       ids.line(l);
       if (/^\s*out\.Events = append\(out\.Events, \w*\.?Event\{.*\)\s*$/.test(l))
@@ -196,7 +203,7 @@ export function goMutations(goDir: string): Mutation[] {
   }
   // код агента: сравнение в условии — противоположное
   for (const file of goFiles(goDir, r => r.startsWith('impl/') && !/\/zz_|^impl\/zz_/.test(r))) {
-    const ls = readFileSync(join(goDir, file), 'utf8').split('\n'), ids = ider(file);
+    const ls = readFileSync(join(goDir, file), 'utf8').split('\n'), ids = ider(file, ls);
     ls.forEach((l, n) => {
       ids.line(l);
       const m = /^\s*(if|} else if) .*\{$/.test(l) && !/err != nil/.test(l) && GO_CMP.exec(l);
@@ -208,6 +215,8 @@ export function goMutations(goDir: string): Mutation[] {
 }
 
 // id — ключ повтора (--only) и исключений (mutations.yaml): в полном наборе режима каждый один раз
+export const duplicateMessage = (dup: string[]) =>
+  `мутации с одинаковым id: ${dup.join(', ')} — --only и mutations.yaml были бы неоднозначны (сообщите о модели или коде impl/)`;
 export function duplicateIds(ms: { id: string }[]): string[] {
   const seen = new Set<string>(), dup = new Set<string>();
   for (const { id } of ms) (seen.has(id) ? dup : seen).add(id);
@@ -408,7 +417,12 @@ if (import.meta.main) {
     const all = opt.go ? goMutations(goDir) : modelMutations(ir);
     // до выборки: повтор id сделал бы --only и mutations.yaml неоднозначными
     const dup = duplicateIds(all);
-    if (dup.length) throw new Error(`внутренняя ошибка mutate: мутации с одинаковым id: ${dup.join(', ')}`);
+    // остаточная коллизия — штатным отчётом (JSON, код 1), а не стеком (R13): выпуск такой отчёт не пропускает
+    if (dup.length) {
+      const message = duplicateMessage(dup);
+      report.add({ code: 'mutate.environment', source: 'mutate', severity: 'error', message }, `✖ ${message}`);
+      return;
+    }
     for (const id of only ?? []) if (!all.some(m => m.id === id))
       report.error(`--only: нет мутации ${id}${id.startsWith('go-') !== !!opt.go ? (opt.go ? ' (мутации модели — без --go)' : ' (мутации Go — с --go)') : ''}`, 'cli', 'cli.option');
     if (report.summary.errors) return;

@@ -106,12 +106,12 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   const IDS = new Map<string, ScenarioIds>();
   if (!trace) for (const f of files) for (const [id, x] of resolveScenarioIds(ir, f, loadProfile(), !!results)) IDS.set(id, x);
 
-  const sim = createSimulator(ir);
-  const { kinds: KINDS, prefix: PREFIX, refType, reservedIn, reservedText, violated } = sim;
   // цели заготовок Postgres-тестов — то же правило, что у стенда (rel.ts: stubPlan)
   // ключи настраиваемых полей, занятые полями модели (только с Postgres: в памяти ключи не делятся)
   const PG = loadProfile().storage?.kind === 'postgres';
-  const STUB_TARGETS = loadProfile().storage?.kind === 'postgres' ? stubPlan(ir, buildRel(ir, loadProfile())).targets : new Set<string>();   // вид id агрегата: строка, число из базы (storage.keys: bigint), UUID (@externalId)
+  const STUB_TARGETS = loadProfile().storage?.kind === 'postgres' ? stubPlan(ir, buildRel(ir, loadProfile())).targets : new Set<string>();
+  const sim = createSimulator(ir, STUB_TARGETS);
+  const { kinds: KINDS, prefix: PREFIX, refType, reservedIn, reservedText, violated } = sim;   // вид id агрегата: строка, число из базы (storage.keys: bigint), UUID (@externalId)
   let current: { scenario: string; location: SourcePoint; command?: string } | undefined;
   const earlyRemarks: string[] = [];   // замечания, найденные при прогоне сценариев
   // что читают выражения — по общему разбору (expr-scope.ts); строится, только когда нужен

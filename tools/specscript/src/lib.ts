@@ -681,21 +681,29 @@ const fromCel = (v: unknown): unknown =>
 // при вычислении обращается к ней, — отказ NotFound (MissingRecord), как в Go: там связь читается при первом обращении.
 // Непройденный операнд (?:, &&, ||) и невыбранная ветка запись не читают. Обращение отмечается, а не только бросается:
 // CEL поглощает ошибку в `x || true`, а Go вычисляет слева направо и прерывается на первом чтении.
-export class Missing { readonly relation: string; constructor(relation: string) { this.relation = relation; } }
+// given — вместо NotFound ошибка сценария: в Postgres на месте записи будет заготовка (R10)
+export class Missing { readonly relation: string; readonly given?: string; constructor(relation: string, given?: string) { this.relation = relation; this.given = given; } }
 export class MissingRecord extends Error {
-  readonly relation: string;
-  constructor(relation: string) { super(`нет записи по связи «${relation}»`); this.relation = relation; }
+  readonly relation: string; readonly given?: string;
+  constructor(relation: string, given?: string) { super(given ?? `нет записи по связи «${relation}»`); this.relation = relation; this.given = given; }
 }
 export const celValue = (expr: string, ctx: Dict): unknown => {
-  let touched: string | undefined;
-  const top: Dict = {};
-  for (const [k, v] of Object.entries(ctx)) {
-    if (v instanceof Missing) Object.defineProperty(top, k, { enumerable: true, get() { touched ??= v.relation; throw new MissingRecord(v.relation); } });
-    else top[k] = toCel(v);
-  }
+  let touched: Missing | undefined;
+  // метка — и в контексте, и внутри значения (self.team по полю, R10): обращение к ней — MissingRecord
+  const object = (v: Dict): Dict => {
+    const out: Dict = {};
+    for (const [k, x] of Object.entries(v)) {
+      if (x instanceof Missing) Object.defineProperty(out, k, { enumerable: true, get() { touched ??= x; throw new MissingRecord(x.relation, x.given); } });
+      else out[k] = conv(x);
+    }
+    return out;
+  };
+  const conv = (v: unknown): unknown => v && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype
+    ? object(v as Dict) : Array.isArray(v) ? v.map(conv) : toCel(v);
+  const top = object(ctx);
   let out: { v: unknown } | { e: unknown };
   try { out = { v: env.evaluate(rewrite(jsonRewrite(expr)), top) }; } catch (e) { out = { e }; }
-  if (touched) throw new MissingRecord(touched);
+  if (touched) throw new MissingRecord(touched.relation, touched.given);
   if ('e' in out) throw out.e;
   return fromCel(out.v);
 };

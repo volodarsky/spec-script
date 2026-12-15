@@ -6,7 +6,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { classifyGoTest, duplicateIds, runGo, type GoRun, type Mutation } from './mutate.ts';
+import { classifyGoTest, duplicateIds, duplicateMessage, goMutations, runGo, type GoRun, type Mutation } from './mutate.ts';
 
 const ev = (x: object) => JSON.stringify({ Time: '2026-12-14T00:00:00Z', ...x });
 const pkg = (p: string, action: string, extra: object = {}) => ev({ Action: action, Package: p, ...extra });
@@ -126,5 +126,25 @@ test('runGo на настоящем go test -json: TestA упал, TestB тог�
     // обычное завершение с упавшим TestA — killed со свидетельством
     assert.equal(r.results[1].status, 'killed', JSON.stringify(r.results[1]));
     assert.deepEqual(r.results[1].tests, ['TestA']);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('goMutations: несколько func init() в одном файле — разные id, однозначные — прежние (R13)', () => {
+  const root = mkdtempSync(join(tmpdir(), 'specscript-mutate-r13-'));
+  try {
+    mkdirSync(join(root, 'impl'), { recursive: true });
+    const init = 'package impl\n\nvar a, b int\n\nfunc init() {\n\tif a > 1 {\n\t\ta = 0\n\t}\n}\n\nfunc init() {\n\tif b < 2 {\n\t\tb = 0\n\t}\n}\n\nfunc one() {\n\tif a == b {\n\t\ta = 1\n\t}\n}\n';
+    writeFileSync(join(root, 'impl/init.go'), init);
+    const ms = goMutations(root);
+    assert.deepEqual(ms.map(m => m.id), ['go-cmp:impl/init.go:init[1]#0', 'go-cmp:impl/init.go:init[2]#0', 'go-cmp:impl/init.go:one#0']);
+    assert.deepEqual(duplicateIds(ms), []);
+    // каждая — независимо воспроизводима: меняет своё сравнение и только его
+    const edited = ms.map(m => m.edit!(init));
+    assert.match(edited[0], /if a >= 1 \{/); assert.match(edited[0], /if b < 2 \{/);
+    assert.match(edited[1], /if a > 1 \{/); assert.match(edited[1], /if b <= 2 \{/);
+    assert.match(edited[2], /if a != b \{/);
+    // остаточная коллизия — сообщение с id для штатного отчёта (mutate.environment)
+    assert.deepEqual(duplicateIds([{ id: 'x' }, { id: 'x' }, { id: 'y' }]), ['x']);
+    assert.match(duplicateMessage(['x']), /одинаковым id: x/);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

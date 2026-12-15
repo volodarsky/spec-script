@@ -2122,6 +2122,284 @@ ${decs}
   assert.equal(errs('total: int64; amount: int64; teamId: string; userId: string;'), '');
 });
 
+test('связь по полю читается при обращении: невыбранная ветка, непройденный операнд, ранний отказ — без записи в given (R10)', () => {
+  for (const keys of ['text', 'bigint', 'external']) {
+    // id в сценарии: текстовый ключ — n-1, ключ из базы — note_1
+    const id = (a: string, n: number) => keys !== 'text' ? `${a}_${n}` : `${a[0]}-${n}`;
+    const model = (keys === 'external' ? (m: string) => m.replace('@sample(#{ id: "team_1"', '@externalId\n@sample(#{ id: "team_1"') : (m: string) => m)(COMMON + `
+@error model Invalid {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "${id('team', 1)}", hits: 0 })
+model Team { id: string; @status status: S; hits: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "${id('note', 1)}", teamId: "${id('team', 1)}", label: "" })
+model Note { id: string; @status status: S; @ref(Team, "team") teamId: string; label: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("label", "input.pick ? string(team.hits) : 'no'") Pick(pick: boolean): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("label", "input.pick && self.team.hits > 0 ? 'yes' : 'no'") Via(pick: boolean): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("label", "input.pick || team.hits > 0 ? 'yes' : 'no'") Or(pick: boolean): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("input.pick", Invalid) @effect("label", "string(team.hits)") Early(pick: boolean): void;
+}
+`);
+    const scen = ` - id: p/skip
+   section: s
+   title: p/skip
+   given: {Note: {id: ${id('note', 1)}, status: Active, teamId: ${id('team', 9)}, label: ""}}
+   when: {Pick: {pick: false}, by: Clerk}
+   then: {Note: {label: "no"}}
+ - id: p/miss
+   section: s
+   title: p/miss
+   given: {Note: {id: ${id('note', 1)}, status: Active, teamId: ${id('team', 9)}, label: ""}}
+   when: {Pick: {pick: true}, by: Clerk}
+   then: {error: NotFound}
+ - id: p/ok
+   section: s
+   title: p/ok
+   given: {Note: {id: ${id('note', 1)}, status: Active, teamId: ${id('team', 1)}, label: ""}, Team: {id: ${id('team', 1)}, status: Active, hits: 3}}
+   when: {Pick: {pick: true}, by: Clerk}
+   then: {Note: {label: "3"}}
+ - id: v/skip
+   section: s
+   title: v/skip
+   given: {Note: {id: ${id('note', 1)}, status: Active, teamId: ${id('team', 9)}, label: ""}}
+   when: {Via: {pick: false}, by: Clerk}
+   then: {Note: {label: "no"}}
+ - id: v/miss
+   section: s
+   title: v/miss
+   given: {Note: {id: ${id('note', 1)}, status: Active, teamId: ${id('team', 9)}, label: ""}}
+   when: {Via: {pick: true}, by: Clerk}
+   then: {error: NotFound}
+ - id: e/guard
+   section: s
+   title: e/guard
+   given: {Note: {id: ${id('note', 1)}, status: Active, teamId: ${id('team', 9)}, label: ""}}
+   when: {Early: {pick: false}, by: Clerk}
+   then: {error: Invalid}
+ - id: e/miss
+   section: s
+   title: e/miss
+   given: {Note: {id: ${id('note', 1)}, status: Active, teamId: ${id('team', 9)}, label: ""}}
+   when: {Early: {pick: true}, by: Clerk}
+   then: {error: NotFound}
+ - id: o/skip
+   section: s
+   title: o/skip
+   given: {Note: {id: ${id('note', 1)}, status: Active, teamId: ${id('team', 9)}, label: ""}}
+   when: {Or: {pick: true}, by: Clerk}
+   then: {Note: {label: "yes"}}
+ - id: o/miss
+   section: s
+   title: o/miss
+   given: {Note: {id: ${id('note', 1)}, status: Active, teamId: ${id('team', 9)}, label: ""}}
+   when: {Or: {pick: false}, by: Clerk}
+   then: {error: NotFound}
+`;
+    const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+    if (keys !== 'text' && !pg) continue;
+    const profile = (d: string) => writeFileSync(join(d, 'profile.yaml'), `project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: ${pg ? 'postgres' : 'memory'}${keys !== 'text' ? ', keys: bigint' : ''} }\napi: { kind: http }\n`);
+    if (keys === 'external') {
+      // цель с заготовкой в Postgres (@externalId): чтение записи, которой нет в given, — ошибка сценария, а не NotFound;
+      // не прочитанная (невыбранная ветка, ||) — не мешает
+      const all = project(model, SCEN(scen));
+      profile(all);
+      const bad = jsonCLI(all, 'check').diagnostics.filter((d: any) => d.severity === 'error');
+      assert.deepEqual([...new Set(bad.map((d: any) => d.scenario))].sort(), ['e/miss', 'o/miss', 'p/miss', 'v/miss']);
+      assert.ok(bad.every((d: any) => /в given нет Team team_9 \(нужен связи «team»\): в Postgres на его месте — запись-заготовка/.test(d.message)), JSON.stringify(bad));
+    }
+    const dir = project(model, SCEN(keys === 'external' ? scen.split(/(?= - id: )/).filter(x => !/id: \w\/miss/.test(x)).join('') : scen));
+    profile(dir);
+    const ck = jsonCLI(dir, 'check');
+    assert.ok(ck.ok, `${keys}: ${JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error'))}`);
+    if (!HAS_GO) continue;
+    assert.ok(specscript(dir, 'gen').ok);
+    if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+    assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+    goTest(dir);
+    const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '4', '--seed', '27');
+    assert.ok(p.ok, `${keys}: ${JSON.stringify(p.diagnostics)}`);
+  }
+});
+
+test('now только в @ensures: время команды генерируется, обычная команда и фабрика; без now часы не читаются (R09)', () => {
+  const model = COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", n: 0 })
+model Note { id: string; @status status: S; n: int64; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("n", "self.n + 1")
+  @ensures("time", "now >= '2026-01-01T00:00:00Z'")
+  Edit(): void;
+  @by(Actor.Clerk) @factory(#{ id: "'n-2'" }) @branch(#{ set: #{ n: "1" } })
+  @ensures("time", "now >= '2026-01-01T00:00:00Z'")
+  Make(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("n", "self.n + 2") Plain(): void;
+}`;
+  const sc = (id: string, when: string, then: string, given = '{Note: {id: n-1, status: Active, n: 0}}') =>
+    ` - id: ${id}\n   section: s\n   title: ${id}\n   given: ${given}\n   when: ${when}\n   then: ${then}\n`;
+  const ok = sc('e/after', '{Edit: {}, by: Clerk, at: "2026-01-01T00:00:00Z"}', '{Note: {n: 1}}') +
+    sc('m/after', '{Make: {}, by: Clerk, at: "2026-06-01T00:00:00Z"}', '{created: {Note: [{id: n-2, n: 1}]}}', '{}') +
+    sc('p/1', '{Plain: {}, by: Clerk}', '{Note: {n: 2}}');
+  // по другую сторону границы — нарушено постусловие (check)
+  const before = jsonCLI(project(model, SCEN(ok + sc('e/before', '{Edit: {}, by: Clerk, at: "2025-12-31T23:59:59Z"}', '{Note: {n: 1}}'))), 'check');
+  assert.ok(before.diagnostics.some((d: any) => d.scenario === 'e/before' && /Note\.Edit:time|постуслови/.test(d.message)), JSON.stringify(before.diagnostics));
+  assert.ok(!before.ok);
+  const dir = project(model, SCEN(ok));
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);   // раньше: s.NowMoment undefined
+  const go = goText(dir);
+  assert.match(go, /func \(s \*Base\) NowMoment\(\) string/);
+  const plain = go.slice(go.indexOf('func (s *NoteService) plain('), go.indexOf('\n}\n', go.indexOf('func (s *NoteService) plain(')));
+  assert.ok(plain.length > 0);
+  assert.doesNotMatch(plain, /NowMoment|now :=/);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', '--cases', '4', '--seed', '27');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+});
+
+test('in со списком: необязательный операнд — только после has(), сравниваются значения, а не адреса (R08)', () => {
+  const model = (guard: string) => COMMON + `
+@error model Invalid {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", n: 0 })
+model Note { id: string; @status status: S; k?: int64; j?: int64; n: int64; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("${guard}", Invalid) @effect("n", "self.n + 1") Edit(): void;
+}`;
+  const errs = (guard: string) => jsonCLI(project(model(guard), SCEN('  []')), 'ir').diagnostics
+    .filter((d: any) => d.severity === 'error').map((d: any) => d.message).join('\n');
+  // раньше: Go не собирался (*int64 == 1) или сравнивал адреса
+  assert.match(errs('self.k in [1, 2]'), /in: сравнение необязательного значения: сначала has\(\)/);
+  assert.match(errs('has(self.k) && self.k in [self.j]'), /in: сравнение необязательного значения: сначала has\(\)/);
+  assert.match(errs('self.k in [self.n]'), /сначала has\(\)/);
+  assert.equal(errs('has(self.k) && self.k in [1, 2]'), '');
+  // два разных поля с равными значениями — равны; нет j — ложно
+  const g = 'has(self.k) && has(self.j) && self.k in [self.j, 9]';
+  const sc = (id: string, note: string, then: string) => ` - id: ${id}\n   section: s\n   title: ${id}\n   given: {Note: ${note}}\n   when: {Edit: {}, by: Clerk}\n   then: ${then}\n`;
+  const dir = project(model(g), SCEN(
+    sc('in/eq', '{id: n-1, status: Active, k: 7, j: 7, n: 0}', '{Note: {n: 1}}') +
+    sc('in/nine', '{id: n-1, status: Active, k: 9, j: 7, n: 0}', '{Note: {n: 1}}') +
+    sc('in/ne', '{id: n-1, status: Active, k: 7, j: 8, n: 0}', '{error: Invalid}') +
+    sc('in/noj', '{id: n-1, status: Active, k: 7, n: 0}', '{error: Invalid}')));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  assert.doesNotMatch(goText(dir), /\*int64\]\{|Contains\(\[\]\*int64/);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '4', '--seed', '27');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+});
+
+test('события: id и @derived в необязательное поле события — указателем, как поле и параметр (R07)', () => {
+  const model = COMMON + `
+@event model Edited { noteId?: string; label?: string; title: string; size: int64; }
+@event model Boxed { boxId?: string; label?: string; noteId: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", title: "", noteId: "n-1" })
+@derived("label", "self.title + '!'")
+model Box { id: string; @status status: S; title: string; noteId: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", title: "" })
+@derived("label", "self.title + '!'")
+@derived("size", "size(self.title)")
+model Note { id: string; @status status: S; title: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @emits(Edited) @effect("title", "input.text")
+  @creates(Box, S.Active, #{ id: "'b-1'", link: "noteId", copy: #["title"], emits: #["Boxed"] })
+  Edit(text: string): void;
+}`;
+  // необязательные из id и @derived, обязательные из @derived и поля; событие о созданном — так же
+  const dir = project(model, SCEN(` - id: e/1\n   section: s\n   title: e\n   given: {Note: {id: n-1, status: Active, title: a}}\n   when: {Edit: {text: bb}, by: Clerk}\n` +
+    `   then: {Note: {title: bb}, created: {Box: [{id: b-1, title: a, noteId: n-1}]}, events: [{Edited: {noteId: n-1, label: "bb!", title: bb, size: 2}}, {Boxed: {boxId: b-1, label: "a!", noteId: n-1}}]}\n`));
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  goTest(dir);   // раньше: cannot use x.ID (string) as *string
+  const p = jsonCLI(dir, 'parity', '--cases', '4', '--seed', '27');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+});
+
+test('creates.copy — тип целиком: модель, enum элементов списка, обязательность в обе стороны (R06)', () => {
+  const model = (box: string, copy: string, set = '') => COMMON + `
+enum AE { A, B }
+enum NE { A, B }
+model Addr { city: string; }
+model Name { city: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", name: "", addr: #{ city: "" }, addrs: #[], tags: #[] })
+model Box { id: string; @status status: S; ${box} }
+@commands(Box)
+interface Boxes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("addrs", "self.addrs + [{'city': 'z'}]") Add(): void;
+}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", name: "", addr: #{ city: "" }, addrs: #[], tags: #[] })
+model Note { id: string; @status status: S; name: string; addr: Addr; addrs: Addr[]; tags: AE[]; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @creates(Box, S.Active, #{ id: "'b-1'", copy: #[${copy}]${set} })
+  Copy(): void;
+}`;
+  const errs = (box: string, copy: string, set?: string) => jsonCLI(project(model(box, copy, set), SCEN('  []')), 'ir').diagnostics
+    .filter((d: any) => d.severity === 'error').map((d: any) => d.message).join('\n');
+  const ok = 'name: string; addr: Addr; addrs: Addr[]; tags: AE[];';
+  // раньше проходили ir и check, а Go не собирался
+  assert.equal(errs('name?: string; addr: Addr; addrs: Addr[]; tags: AE[];', '"name"'),
+    'Note.Copy: copy name: Note.name обязательное, а Box.name — необязательное: задайте его в creates.set (name: "self.name") вместо copy');
+  assert.equal(errs('name: string; addr: Name; addrs: Addr[]; tags: AE[];', '"addr"'), 'Note.Copy: copy addr: Note.addr — Addr, а Box.addr — Name');
+  assert.equal(errs('name: string; addr: Addr; addrs: Name[]; tags: AE[];', '"addrs"'), 'Note.Copy: copy addrs: Note.addrs — Addr[], а Box.addrs — Name[]');
+  assert.equal(errs('name: string; addr: Addr; addrs: Addr[]; tags: NE[];', '"tags"'), 'Note.Copy: copy tags: Note.tags — AE[], а Box.tags — NE[]');
+  // обязательное в необязательное — явным set: проходит
+  assert.equal(errs('name?: string; addr: Addr; addrs: Addr[]; tags: AE[];', '"addr"', ', set: #{ name: "self.name" }'), '');
+  // одинаковые типы — проходят, Go собирается; копия независима от источника
+  const dir = project(model(ok, '"name", "addr", "addrs", "tags"'), SCEN(
+    ` - id: c/1\n   section: s\n   title: c\n   given: {Note: {id: n-1, status: Active, name: x, addr: {city: a}, addrs: [{city: a}], tags: [B]}}\n   when: {Copy: {}, by: Clerk}\n` +
+    `   then: {created: {Box: [{id: b-1, name: x, addr: {city: a}, addrs: [{city: a}], tags: [B]}]}}\n`));
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  writeFileSync(join(dir, 'go/tests/r06_copy_test.go'), `package tests
+
+import (
+	"testing"
+
+	"specdev/t/domain"
+)
+
+func TestR06CopyIndependent(t *testing.T) {
+	h := newHarness(t)
+	note := domain.SampleNote(domain.SActive)
+	note.Addrs = []domain.Addr{{City: "a"}}
+	h.st.PutNote(note)
+	clerk := domain.Actor{Role: domain.RoleClerk, ID: "c-1"}
+	if _, err := h.svc.Copy(h.ctx, clerk, note.ID, domain.CopyInput{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.svc.Add(h.ctx, clerk, "b-1", domain.AddInput{}); err != nil {
+		t.Fatal(err)
+	}
+	h.expect(h.st.Box("b-1"), \`{"addrs":[{"city":"a"},{"city":"z"}]}\`)
+	h.expect(h.st.Note(note.ID), \`{"addrs":[{"city":"a"}]}\`)
+}
+`);
+  goTest(dir);
+});
+
 test('события: автоматическое поле из @derived — каждый известный вид ветвей, нетипизированная ветвь не разрешает чужую ссылку (R04)', () => {
   const model = (derived: string, evField: string, explicit = '', created = false) => COMMON + `
 @aggregate @initial(S.Active) @terminal()
