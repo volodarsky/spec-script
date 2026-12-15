@@ -325,6 +325,10 @@ export function createSimulator(ir: IR) {
   // производственный календарь: года — агрегаты @workCalendar из мира сценария (id — год)
   const calendarFrom = (world: World) => setWorkCalendar(y => (ir as any).workCalendar ? world[(ir as any).workCalendar]?.[String(y)] as any : undefined);
 
+  // нарушение формального постусловия вложенной команды останавливает команду до следующего действия, как в Go (R02);
+  // постусловие команды с кодом агента (impl/) симулятор не проверяет — оно не останавливает (проверка — в Go-тестах)
+  const opaqueBroken = (b: string) => { const [t, c] = b.split(':')[0].split('.'); return agentParams(ir.aggregates[t].commands[c]).length > 0; };
+  const stopped = (sub: Outcome) => 'world' in sub && (sub.broken ?? []).some(b => !opaqueBroken(b));
   function run(world: World, type: string, id: string | undefined, cmdName: string, args: Dict, actor: Dict = { id: '', role: 'System' }): Outcome {
     calendarFrom(world);
     try { return run0(world, type, id, cmdName, args, actor); }
@@ -423,6 +427,7 @@ export function createSimulator(ir: IR) {
       branches.push(...sub.branches);
       cells.push(...sub.cells);
       broken.push(...(sub.broken ?? []));
+      if (stopped(sub)) return { world: next, created, events, branches, cells, broken };
     }
     for (const ie of eachesOf(branch)) {
       // каждый из @refs или @hasMany — его собственной командой, по очереди, в той же транзакции; eachWhen — каким из них
@@ -441,6 +446,7 @@ export function createSimulator(ir: IR) {
         branches.push(...sub.branches);
         cells.push(...sub.cells);
         broken.push(...(sub.broken ?? []));
+        if (stopped(sub)) return { world: next, created, events, branches, cells, broken };
       }
     }
 

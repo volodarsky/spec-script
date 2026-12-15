@@ -3540,6 +3540,131 @@ interface Notes {
   assert.equal(p.result.scenarios, 2);
 });
 
+test('вложенный вызов нарушил @ensures, следующий отказал — первым остаётся нарушение, всё откатывается (R02)', () => {
+  const model = COMMON + `
+@error model Invalid {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "q-1", hits: 0 })
+model Squad { id: string; @status status: S; hits: int64; }
+@commands(Squad)
+interface Squads {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus
+  @ensures("unchanged", "result.hits == self.hits")
+  @effect("hits", "self.hits + 1") Tick(): void;
+}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", hits: 0, squadId: "q-1" })
+model Team { id: string; @status status: S; hits: int64; @ref(Squad, "squad") squadId: string; }
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active) @branch(#{ invokes: #[#{ command: "squad.Tick" }] }) Relay(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus
+  @ensures("unchanged", "result.hits == self.hits")
+  @effect("hits", "self.hits + 1") Hit(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @guard("self.hits == 0", Invalid) Reject(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("hits", "self.hits + 10") Bump(): void;
+}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1" })
+model Note { id: string; @status status: S; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[#{ command: "source.Hit" }, #{ command: "source.Reject" }] })
+  Edit(@ref(Team, "source") sourceId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokesEach: #[#{ command: "teams.Hit" }, #{ command: "teams.Reject" }] })
+  Each(@refs(Team, "teams") teamIds: string[]): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[#{ command: "source.Bump" }] })
+  Fine(@ref(Team, "source") sourceId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[#{ command: "source.Relay" }, #{ command: "source.Reject" }] })
+  Deep(@ref(Team, "source") sourceId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[#{ command: "source.Hit" }], creates: #[#{ aggregate: "Note", status: S.Active, id: "'n-1'" }] })
+  Make(@ref(Team, "source") sourceId: string): void;
+}`;
+  const sc = (id: string, when: string, then: string) =>
+    ` - id: ${id}\n   section: s\n   title: ${id}\n   given: {Note: {id: n-1, status: Active}, Squad: {id: q-1, status: Active, hits: 0}, Team: {id: t-1, status: Active, hits: 0, squadId: q-1}}\n   when: {${when}, by: Clerk}\n   then: ${then}\n`;
+  // сценарии ждут отказ следующего вызова — модель обязана сообщить о нарушенном постусловии раньше него
+  const dir = project(model, SCEN(
+    sc('r02/edit', 'Edit: {sourceId: t-1}', '{error: Invalid}') +
+    sc('r02/each', 'Each: {teamIds: [t-1]}', '{error: Invalid}') +
+    // два уровня: Note.Deep → Team.Relay → Squad.Tick нарушает; следующий Team.Reject отказал бы
+    sc('r02/deep', 'Deep: {sourceId: t-1}', '{error: Invalid}') +
+    // после нарушения создание n-1 дало бы AlreadyExists — до него команда не доходит
+    sc('r02/make', 'Make: {sourceId: t-1}', '{error: AlreadyExists}') +
+    sc('r02/fine', 'Fine: {sourceId: t-1}', '{Team: {hits: 10}}')));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const ck = jsonCLI(dir, 'check');
+  assert.equal(ck.ok, false);
+  const errs = ck.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => d.message).join('\n');
+  const broke = (id: string, op: string) => assert.ok(ck.diagnostics.some((d: any) => d.scenario === id && d.message === `после команды ${op} нарушено постусловие unchanged`), errs);
+  broke('r02/edit', 'Team.Hit'); broke('r02/each', 'Team.Hit'); broke('r02/make', 'Team.Hit'); broke('r02/deep', 'Squad.Tick');
+  assert.doesNotMatch(errs, /r02\/fine/, errs);
+  // недостигнутая проверка не засчитана: Reject после нарушения не выполнялся — его ячейка без сценария
+  assert.ok(ck.diagnostics.some((d: any) => d.code === 'coverage.cell' && d.command === 'Team.Reject'), JSON.stringify(ck.diagnostics));
+  if (!HAS_GO) return;
+  { const g = specscript(dir, 'gen'); assert.ok(g.ok, g.out); }
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  // parity: симулятор и Go согласны — нарушение, с путём ensures; код 1
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '6', '--seed', '27');
+  assert.equal(p.ok, false);
+  const pd = JSON.stringify(p.diagnostics);
+  for (const id of ['r02/edit', 'r02/each']) assert.match(pd, new RegExp(`${id}[^"]*нарушено постусловие Team\\.Hit:unchanged`), pd);
+  assert.doesNotMatch(pd, /расхожд|r02\/fine/, pd);
+  // откат в Go напрямую (R02c): записи перечитаны, созданной нет, событий нет; порча состояния обнаруживается
+  writeFileSync(join(dir, 'go/tests/r02_rollback_test.go'), `package tests
+
+import (
+	"os"
+	"strings"
+	"testing"
+
+	"specdev/t/domain"
+)
+
+func TestR02Rollback(t *testing.T) {
+	for _, cmd := range []string{"Edit", "Deep", "Make"} {
+		h := newHarness(t)
+		squad := domain.SampleSquad(domain.SActive)
+		team := domain.SampleTeam(domain.SActive)
+		note := domain.SampleNote(domain.SActive)
+		h.st.PutSquad(squad)
+		h.st.PutTeam(team)
+		h.st.PutNote(note)
+		clerk := domain.Actor{Role: domain.RoleClerk, ID: "c-1"}
+		var err error
+		switch cmd {
+		case "Edit":
+			_, err = h.svc.Edit(h.ctx, clerk, note.ID, domain.EditInput{SourceID: team.ID})
+		case "Deep":
+			_, err = h.svc.Deep(h.ctx, clerk, note.ID, domain.DeepInput{SourceID: team.ID})
+		case "Make":
+			_, err = h.svc.Make(h.ctx, clerk, note.ID, domain.MakeInput{SourceID: team.ID})
+		}
+		if err == nil || !strings.Contains(err.Error(), "unchanged") {
+			t.Fatalf("%s: ждали нарушение unchanged, получили %v", cmd, err)
+		}
+		if os.Getenv("R02_SPOIL") != "" {
+			team.Hits = 1
+			h.st.PutTeam(team)
+		}
+		h.expect(h.st.Team(team.ID), \`{"hits":0}\`)
+		h.expect(h.st.Squad(squad.ID), \`{"hits":0}\`)
+		h.events()
+	}
+}
+`);
+  const run = (env: Record<string, string>) => spawnSync('go', ['test', '-p', '1', '-count=1', '-run', 'TestR02Rollback', './tests/'], { cwd: join(dir, 'go'), encoding: 'utf8', env: { ...process.env, ...env } });
+  const okRun = run({});
+  assert.equal(okRun.status, 0, `${okRun.stdout}${okRun.stderr}`);
+  assert.notEqual(run({ R02_SPOIL: '1' }).status, 0);
+});
+
 test('@ensures: постусловие — self до команды, result после; check ловит модель, нарушающую своё постусловие; ошибки — на декораторе (F2)', () => {
   const model = (decs: string, effect = 'self.paid + accepted', extra = '') => COMMON + `
 @aggregate @initial(S.Active) @terminal()
