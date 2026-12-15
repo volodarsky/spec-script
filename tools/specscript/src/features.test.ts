@@ -5786,8 +5786,7 @@ interface Notes {
     sc('set-full', note('[a]', '{k: 2}'), 'Put', '{created: {Box: {tags: [a], meta: {k: 2}, title: x}}}')));
   const pg = !!process.env.SPEC_PG_URL && HAS_GO;
   if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
-  // пустые значения: [] и {} в необязательном поле Go хранит как «нет значения», симулятор — как [] и {} (давнее
-  // расхождение, находка R42 — на решение человека); здесь только сборка и check, без ожиданий по этим полям и без parity
+  // пустые значения: [] и {} в необязательном поле — «нет значения», как в Go (R42)
   writeFileSync(join(dir, 'spec/empty.scenarios.yaml'), SCEN(sc('copy-empty', note('[]', '{}'), 'Copy', '{Note: {tags: [z]}, created: {Box: {}}}') + sc('set-empty', note('[]', '{}'), 'Put', '{created: {Box: {title: x}}}')));
   const ck = jsonCLI(dir, 'check');
   assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
@@ -5796,10 +5795,8 @@ interface Notes {
   if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
   assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
   goTest(dir);
-  for (const id of ['copy-full', 'set-full']) {
-    const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0', '--scenario', id);
-    assert.ok(p.ok, JSON.stringify(p.diagnostics));
-  }
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
 });
 
 test('обязательное поле созданной записи заполняет хук: одноимённый параметр в CEL у команды с хуком допустим, без хука — R17 (R24)', () => {
@@ -5873,7 +5870,7 @@ interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus Touch(): void; }
     assert.ok(r.stdout.trim().startsWith('{'), `${shell}: ${line}\n${r.stdout}${r.stderr}`);
     return JSON.parse(r.stdout).result.mutations.map((m: any) => m.id).sort();
   };
-  const shells: [string, string[]][] = [['zsh', ['-f', '-c']], ['bash', ['-c']]].filter(([s]) => spawnSync(s, ['-c', 'true']).status === 0) as any;
+  const shells = ([['zsh', ['-f', '-c']], ['bash', ['-c']]] as [string, string[]][]).filter(([s]) => spawnSync(s, ['-c', 'true']).status === 0);
   // весь набор по --only: replay в JSON
   const all = jsonCLI(dir, 'mutate', '--go', '--only', ids.join(','));
   assert.deepEqual(all.result.mutations.map((m: any) => m.id).sort(), ids);
@@ -5889,4 +5886,61 @@ interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus Touch(): void; }
     assert.equal(cmd, `npx specscript mutate --only '${ids[i]}' --go`);
     for (const [sh_, a] of shells) assert.deepEqual(runIn(sh_, a, cmd), [ids[i]], sh_);
   }
+});
+
+test('пустой список и Record<unknown> в необязательном поле — «нет значения», как в Go: запись, given, has() (R42)', () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", seen: false })
+model Box { id: string; @status status: S; tags?: string[]; meta?: Record<unknown>; seen: boolean; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", tags: #[], meta: #{} })
+model Note { id: string; @status status: S; tags: string[]; meta: Record<unknown>; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @creates(Box, S.Active, #{ copy: #["tags", "meta"], set: #{ seen: "false" } })
+  Copy(): void;
+}
+@commands(Box)
+interface Boxes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ set: #{ seen: "has(self.tags) || has(self.meta)" } })
+  Look(): void;
+}
+`, SCEN(['[]', '[a]'].map((tags, i) => ` - id: look-${i}
+   section: s
+   title: look ${tags}
+   given: {Box: {id: b-1, status: Active, tags: ${tags}, meta: {}, seen: ${!i}}}
+   when: {Look: {}, by: Clerk}
+   then: {Box: {seen: ${!!i}}}
+`).join('') + ` - id: copy-empty
+   section: s
+   title: copy empty
+   given: {Note: {id: n-1, status: Active, tags: [], meta: {}}}
+   when: {Copy: {}, by: Clerk}
+   then: {created: {Box: {seen: false}}}
+`));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  // ожидание пустого значения — расходится с моделью: она даёт «нет значения» (раньше — проходило, а Go падал)
+  writeFileSync(join(dir, 'spec/bad.scenarios.yaml'), SCEN(` - id: copy-bad
+   section: s
+   title: copy bad
+   given: {Note: {id: n-1, status: Active, tags: [], meta: {}}}
+   when: {Copy: {}, by: Clerk}
+   then: {created: {Box: {tags: []}}}
+`));
+  const bad = specscript(dir, 'check');
+  assert.ok(!bad.ok && /copy-bad/.test(bad.out) && /Box\.tags/.test(bad.out), bad.out);
+  rmSync(join(dir, 'spec/bad.scenarios.yaml'));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
 });

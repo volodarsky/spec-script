@@ -313,7 +313,9 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
           case 'has': {
             const f = c[0];
             if (f.member === 'json') return out(`specrt.JSONHas(${p(f.children[0]).code}, ${JSON.stringify(f.name)})`, { binary: true });
-            return out(f.type.k === 'ptr' ? `${a[0].code} != nil` : `len(${a[0].code}) > 0`, { binary: true });
+            // необязательный Record<unknown> — map без указателя, как список: пустой — «нет значения» и в памяти, и в
+            // Postgres (там '{}' читается непустой map), R42
+            return out(f.type.k === 'ptr' && f.type.of.k !== 'json' ? `${a[0].code} != nil` : `len(${a[0].code}) > 0`, { binary: true });
           }
           case 'words': return out(`specrt.Words(${a[0].code})`);
           case 'merge': return out(`specrt.JSONMerge(${a[0].code}, ${a[1].code})`);

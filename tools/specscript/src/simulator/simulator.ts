@@ -63,6 +63,20 @@ type OrderKey = View['order'][number];
 // Состояние сценария (номера @number, внешние правила, время) задаёт begin перед каждым сценарием.
 // stubTargets — агрегаты, на которые Postgres-стенд ставит заготовку, если ссылки из given некуда вести (rel.ts: stubPlan):
 // связь по полю на такую запись, которой нет в given, — при чтении ошибка сценария, а не NotFound (R10)
+// Запись, как её прочитает хранилище Go: пустой список или Record<unknown> в необязательном поле — «нет значения»
+// (nil: в памяти — omitempty JSON, в Postgres — NULL), как в Go (R42)
+export function stored(agg: Aggregate, state: Dict): Dict {
+  let out = state;
+  for (const [f, fd] of Object.entries<any>(agg.fields)) {
+    if (!fd.optional || (fd.type !== 'list' && fd.type !== 'json')) continue;
+    const v = state[f];
+    if ((Array.isArray(v) && !v.length) || (v && typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length)) {
+      if (out === state) out = { ...state };
+      delete out[f];
+    }
+  }
+  return out;
+}
 export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new Set()) {
   // что читают выражения модели — по общим областям имён (expr-scope.ts): какие связи загрузить, как в Go
   const idx = expressionIndex(ir);
@@ -205,7 +219,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       }
       if (!idLooksLike(KINDS[type], String(s.id))) { problem(`given: ${type}.id = «${s.id}» — ${KINDS[type] === 'number' ? 'id этого агрегата — число из базы (profile: storage.keys: bigint): в сценарии и образце — число' : 'id этого агрегата — UUID (@externalId): в сценарии и образце — UUID'}`); ok = false; }
       if (world[type]?.[s.id]) { problem(`given: два ${type} с id ${s.id} — укажите id`); ok = false; continue; }
-      (world[type] ??= {})[s.id] = s;
+      (world[type] ??= {})[s.id] = stored(agg, s);   // как стенд Go: записал и прочитал (R42)
       for (const inv of violated(agg, s)) { problem(`given: ${type} ${s.id} нарушает ${inv.id}`); ok = false; }
     }
     // системные справочники (@dictionary на enum): значения есть всегда — как строки, которые создаёт схема базы
@@ -599,10 +613,10 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     // запись созданных и своей: занятый id созданного, уникальность (R19: у обычной команды — до постусловий, как раньше)
     const save = (): Outcome | undefined => {
       for (const m of madeList()) if (next[m.type]?.[String(m.state.id)] || (m.type === type && m.state.id === id)) return { error: 'AlreadyExists' };
-      publish();
-      next[type][id!] = me;
+      publish();   // события — по записи в памяти, как в Go; хранится — как прочитает хранилище (R42)
+      next[type][id!] = me = stored(agg, me);
       if (factory) { delete next[type][id!]; created.unshift({ type, state: me }); }
-      created.push(...madeList().map(({ type: t, state: st }) => ({ type: t, state: st })));
+      created.push(...madeList().map(({ type: t, state: st }) => ({ type: t, state: stored(ir.aggregates[t], st) })));
       const ue = uniqueError(next, created);
       if (ue) return { error: ue };
     };
