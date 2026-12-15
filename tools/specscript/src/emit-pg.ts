@@ -121,8 +121,10 @@ for (const t of roots) {
   rows += `\tr = ${A}Row{${rowCols(t).map(c => `${goName(c.name)}: ${store(c) ? `${lowerFirst(A)}Keys(x)` : toRow(c, 'x')}`).join(', ')}, ${verGo(t)}: x.Version}\n`;
   for (const l of lists) {
     const v = goLocal(lowerFirst(pascal(l.field!)));
+    // список целых int32, int16: в домене — int64, в колонке — по её ширине (диапазон проверил домен, R43)
+    const elemRow = (c: Column) => !l.elem!.model && (c.kind === 'int' || c.kind === 'smallint') ? `${c.kind === 'int' ? 'int32' : 'int16'}(e)` : toRow(c, 'e');
     rows += `\tfor i, e := range x.${pascal(l.field!)} {\n\t\t${v} = append(${v}, ${rowType(l)}{${goName(l.parentColumn!)}: x.ID, Pos: int32(i), ` +
-      mapped(l).map(c => `${goName(c.name)}: ${toRow(c, 'e')}`).join(', ') + `})\n\t}\n`;
+      mapped(l).map(c => `${goName(c.name)}: ${elemRow(c)}`).join(', ') + `})\n\t}\n`;
   }
   rows += `\treturn\n}\n\n`;
   // строки -> домен
@@ -140,8 +142,9 @@ for (const t of roots) {
   rows += `\tx.Version = r.${verGo(t)}\n`;
   for (const l of lists) {
     const v = goLocal(lowerFirst(pascal(l.field!))), F = pascal(l.field!);
-    const elem = l.elem!.model ? `domain.${l.elem!.model}{${l.columns.map(c => `${c.path.map(pascal).join('.')}: ${fromRow(c, 'e')}`).join(', ')}}` : fromRow(l.columns[0], 'e');
-    const elemType = l.elem!.model ? `domain.${l.elem!.model}` : l.elem!.enum ? `domain.${goEnum(ir, l.elem!.enum)}` : l.columns[0].kind === 'date' ? 'string' : rowGo(l.columns[0]);   // список дат — строки ГГГГ-ММ-ДД, как в домене
+    const narrow = !l.elem!.model && (l.columns[0].kind === 'int' || l.columns[0].kind === 'smallint');   // int32, int16 → int64 домена (R43)
+    const elem = l.elem!.model ? `domain.${l.elem!.model}{${l.columns.map(c => `${c.path.map(pascal).join('.')}: ${fromRow(c, 'e')}`).join(', ')}}` : narrow ? `int64(${fromRow(l.columns[0], 'e')})` : fromRow(l.columns[0], 'e');
+    const elemType = l.elem!.model ? `domain.${l.elem!.model}` : l.elem!.enum ? `domain.${goEnum(ir, l.elem!.enum)}` : l.columns[0].kind === 'date' ? 'string' : narrow ? 'int64' : rowGo(l.columns[0]);   // список дат — строки ГГГГ-ММ-ДД, как в домене
     rows += `\tx.${F} = make([]${elemType}, 0, len(${v}))\n\tfor _, e := range ${v} {\n\t\tx.${F} = append(x.${F}, ${elem})\n\t}\n`;
   }
   rows += `\treturn x\n}\n\n`;

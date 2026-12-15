@@ -6262,3 +6262,36 @@ interface Notes {
   const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
   assert.ok(p.ok, JSON.stringify(p.diagnostics));
 });
+
+test('список int32 и int16 в Postgres — колонка по ширине, домен — int64: Go собирается, значения сохраняются (R43)', () => {
+  const model = `
+enum Actor { Clerk, System }
+enum S { Active }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", nums: #[], small: #[] })
+model Box { id: string; @status status: S; nums: int32[]; small: int16[]; }
+@commands(Box)
+interface Boxes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("nums", "self.nums + [input.n]") @effect("small", "self.small + [input.n]") Add(n: int64): void;
+}
+`;
+  // раньше Go на Postgres не собирался: элемент списка int64 писался в колонку int32/int16 без преобразования (с 1.7.0)
+  const dir = project(model, SCEN(` - id: add
+   section: s
+   title: добавить
+   given: {Box: {id: b-1, status: Active, nums: [1], small: [2]}}
+   when: {Add: {n: 5}, by: Clerk}
+   then: {Box: {nums: [1, 5], small: [2, 5]}}
+`));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+});
