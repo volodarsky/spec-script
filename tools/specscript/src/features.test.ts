@@ -2122,7 +2122,7 @@ ${decs}
   assert.equal(errs('total: int64; amount: int64; teamId: string; userId: string;'), '');
 });
 
-test('сводка: sum, min, max сохраняют единицу значения — поле и выражение; ключи; count без единицы (08)', () => {
+test('сводка: sum, min, max, avg, median, avgWeighted сохраняют единицу значения — поле и выражение; ключи; count без единицы; вес — отдельно (08)', () => {
   const model = (row: string, totals: string, groupBy = '"kind"') => COMMON + `
 @unit("RUB") scalar Money extends int64;
 @unit("kg") scalar Kg extends int64;
@@ -2140,9 +2140,14 @@ interface LotViews { @by(Actor.Clerk) @filter("true") @groupBy(${groupBy}) @tota
   assert.equal(errs('low?: Kg;', 'low: "min(self.paid)"'), 'Lot.Sums: итог Row.low — в kg, а min(self.paid) — в RUB');
   assert.equal(errs('w: Money; n: int64;', 'n: "count()"', '"kind", "w=self.weight"'), 'Lot.Sums: ключ Row.w — в RUB, а Lot.weight — в kg');
   assert.equal(errs('w: Money; n: int64;', 'n: "count()"', '"kind", "w=self.weight * 2"'), 'Lot.Sums: ключ Row.w — в RUB, а «self.weight * 2» — в kg');
-  // допустимо: та же единица, count в поле без единицы и в поле с единицей (число), поле строки без единицы, avg — до решения
-  assert.equal(errs('collected: Money; top?: Money; n: int64; c: Money; plain: int64; mean?: Kg;',
-    'collected: "sum(self.paid)", top: "max(self.paid)", n: "count()", c: "count()", plain: "sum(self.paid)", mean: "avg(self.paid)"'), '');
+  assert.equal(errs('mean?: Kg;', 'mean: "avg(self.paid)"'), 'Lot.Sums: итог Row.mean — в kg, а avg(self.paid) — в RUB');
+  assert.equal(errs('mid?: Kg;', 'mid: "median(self.paid + 1)"'), 'Lot.Sums: итог Row.mid — в kg, а median(self.paid + 1) — в RUB');
+  assert.equal(errs('wm?: Kg;', 'wm: "avgWeighted(self.paid, self.weight)"'), 'Lot.Sums: итог Row.wm — в kg, а avgWeighted(self.paid, self.weight) — в RUB');
+  // допустимо: та же единица, count в поле без единицы и в поле с единицей (число), поле строки без единицы;
+  // avg, median, avgWeighted — единица значения, вес (в kg) на единицу итога не влияет
+  assert.equal(errs('collected: Money; top?: Money; n: int64; c: Money; plain: int64; mean?: Money; mid?: Money; wm?: Money; wp?: int64;',
+    'collected: "sum(self.paid)", top: "max(self.paid)", n: "count()", c: "count()", plain: "sum(self.paid)", mean: "avg(self.paid)", ' +
+    'mid: "median(self.paid)", wm: "avgWeighted(self.paid, self.weight)", wp: "avgWeighted(self.weight, self.paid)"'), '');
 });
 
 test('evolve: int64[] → Money[] на сгенерированных схемах — совместимо, без миграции; RUB → USD — несовместимо (09)', () => {
@@ -3304,6 +3309,130 @@ interface Bills {
   // значение из значений — в IR раскрыто
   assert.equal(ir.aggregates.Bill.commands.Pay.lets.taken.expr, 'input.amount > (self.total - self.paid) ? (self.total - self.paid) : input.amount');
   goTest(dir);
+});
+
+test('@ref: запись читается при первом обращении — невыбранная ветка и непройденный операнд её не читают; симулятор и Go (10)', () => {
+  const model = COMMON + `
+@error model Early {}
+@error model Bad {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", name: "A", hits: 0 })
+model Team { id: string; @status status: S; name: string; hits: int64; }
+@commands(Team)
+interface Teams { @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("hits", "self.hits + 1") Hit(): void; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", title: "" })
+model Note { id: string; @status status: S; title: string; }
+@event model Edited { noteId: string; label: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)
+  @let("caption", "selected.name", "название")
+  @branch(#{ when: "input.pick", set: #{ title: "caption" } })
+  @branch(#{ set: #{ title: "'no'" } })
+  Edit(@ref(Team, "selected") selectedId: string, pick: boolean): void;
+
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @effect("title", "(input.pick ? selected.name : 'no') + (input.pick && selected.name == 'A' ? '+' : '-') + (!input.pick || selected.name == 'A' ? '!' : '?')")
+  Direct(@ref(Team, "selected") selectedId: string, pick: boolean): void;
+
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @guard("input.k > 0", Early)
+  @guard("selected.name != ''", Bad)
+  @effect("title", "'ok'")
+  Guarded(@ref(Team, "selected") selectedId: string, k: int64): void;
+
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @effect("title", "has(input.selectedId) && input.pick ? selected.name : 'no'")
+  Optional(@ref(Team, "selected") selectedId?: string, pick: boolean): void;
+
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @effect("title", "input.pick ? string(size(teams)) : 'no'")
+  Many(@refs(Team, "teams") teamIds: string[], pick: boolean): void;
+
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @effect("title", "input.s in ['b', selected.name] ? 'in' : 'out'")
+  Among(@ref(Team, "selected") selectedId: string, s: string): void;
+
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ when: "input.pick", set: #{ title: "selected.name" }, emits: #["Edited"], invokes: #[#{ command: "selected.Hit" }] })
+  @branch(#{ set: #{ title: "'no'" } })
+  @eventField(Edited, "label", "selected.name")
+  Call(@ref(Team, "selected") selectedId: string, pick: boolean): void;
+
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ when: "input.pick", invokesEach: #{ command: "teams.Hit" } })
+  @branch(#{ set: #{ title: "'no'" } })
+  CallEach(@refs(Team, "teams") teamIds: string[], pick: boolean): void;
+
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ when: "input.pick", creates: #[#{ aggregate: "Note", status: S.Active, id: "'n-2'", set: #{ title: "selected.name" } }] })
+  @branch(#{ set: #{ title: "'no'" } })
+  Spawn(@ref(Team, "selected") selectedId: string, pick: boolean): void;
+
+  @by(Actor.Clerk) @factory(#{ id: "'n-9'" })
+  @branch(#{ when: "input.pick", set: #{ title: "selected.name" } })
+  @branch(#{ set: #{ title: "'no'" } })
+  Open(@ref(Team, "selected") selectedId: string, pick: boolean): void;
+}`;
+  const note = '{Note: {id: n-1, status: Active}}', both = '{Note: {id: n-1, status: Active}, Team: {id: t-1, status: Active}}';
+  const sc = (id: string, given: string, when: string, then: string) =>
+    ` - id: ${id}\n   section: s\n   title: ${id}\n   given: ${given}\n   when: {${when}, by: Clerk}\n   then: ${then}\n`;
+  const nf = '{error: NotFound}';
+  const scen = SCEN(
+    // строка 1–2: @let в ветке и прямое выражение (?:, &&, ||): невыбранное вычисление запись не читает
+    sc('edit/false-missing', note, 'Edit: {selectedId: t-9, pick: false}', '{Note: {title: "no"}}') +
+    sc('edit/true-missing', note, 'Edit: {selectedId: t-9, pick: true}', nf) +
+    sc('edit/true-present', both, 'Edit: {selectedId: t-1, pick: true}', '{Note: {title: A}}') +
+    sc('direct/false-missing', note, 'Direct: {selectedId: t-9, pick: false}', '{Note: {title: "no-!"}}') +
+    sc('direct/true-missing', note, 'Direct: {selectedId: t-9, pick: true}', nf) +
+    sc('direct/true-present', both, 'Direct: {selectedId: t-1, pick: true}', '{Note: {title: "A+!"}}') +
+    // строка 4: ранняя проверка отказывает до чтения; проверка, читающая запись, — NotFound в своём месте
+    sc('guard/early', note, 'Guarded: {selectedId: t-9, k: 0}', '{error: Early}') +
+    sc('guard/reads', note, 'Guarded: {selectedId: t-9, k: 1}', nf) +
+    sc('guard/ok', both, 'Guarded: {selectedId: t-1, k: 1}', '{Note: {title: ok}}') +
+    // строка 6: has, необязательный id, @refs
+    sc('optional/absent', note, 'Optional: {pick: true}', '{Note: {title: "no"}}') +
+    sc('optional/false-missing', note, 'Optional: {selectedId: t-9, pick: false}', '{Note: {title: "no"}}') +
+    sc('optional/true-missing', note, 'Optional: {selectedId: t-9, pick: true}', nf) +
+    sc('many/false-missing', note, 'Many: {teamIds: [t-1, t-9], pick: false}', '{Note: {title: "no"}}') +
+    sc('many/true-missing', both, 'Many: {teamIds: [t-1, t-9], pick: true}', nf) +
+    sc('many/true-present', both, 'Many: {teamIds: [t-1], pick: true}', '{Note: {title: "1"}}') +
+    // x in [..]: элементы списка вычисляются все (как в CEL) — раннее совпадение не пропускает чтение
+    sc('in/missing', note, 'Among: {selectedId: t-9, s: b}', nf) +
+    sc('in/present', both, 'Among: {selectedId: t-1, s: A}', '{Note: {title: in}}') +
+    // строка 5: одна связь в set, @eventField и invokes — одно чтение; невыбранная ветка — без чтения
+    sc('call/false-missing', note, 'Call: {selectedId: t-9, pick: false}', '{Note: {title: "no"}}') +
+    sc('call/true-missing', note, 'Call: {selectedId: t-9, pick: true}', nf) +
+    sc('call/true-present', both, 'Call: {selectedId: t-1, pick: true}', '{Note: {title: A}, Team: {hits: 1}, events: [{Edited: {label: A}}]}') +
+    // 10d: invokesEach, creates, фабрика
+    sc('each/false-missing', note, 'CallEach: {teamIds: [t-9], pick: false}', '{Note: {title: "no"}}') +
+    sc('each/true-missing', note, 'CallEach: {teamIds: [t-9], pick: true}', nf) +
+    sc('spawn/false-missing', note, 'Spawn: {selectedId: t-9, pick: false}', '{Note: {title: "no"}}') +
+    sc('spawn/true-present', both, 'Spawn: {selectedId: t-1, pick: true}', '{created: {Note: {id: n-2, title: A}}}') +
+    sc('open/false-missing', '{}', 'Open: {selectedId: t-9, pick: false}', '{created: {Note: {id: n-9, title: "no"}}}') +
+    sc('open/true-missing', '{}', 'Open: {selectedId: t-9, pick: true}', nf) +
+    // права проверяются раньше любого чтения
+    ` - id: actor/first\n   section: s\n   title: actor/first\n   given: ${note}\n   when: {Edit: {selectedId: t-9, pick: true}, by: System}\n   then: {error: ActorNotAllowed}\n`);
+  const dir = project(model, scen);
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  // одна функция-загрузчик на связь: запись читается один раз (запоминается), с блокировкой — только у вызываемой
+  const go = readFileSync(join(dir, 'go/domain/note/zz_commands.go'), 'utf8');
+  const body = (fn: string) => go.split(`func (s *NoteService) ${fn}(ctx context.Context, st Store`)[1].split('\nfunc ')[0];
+  assert.equal(body('call').match(/st\.Teams\(\)\.(Get|Peek)\(/g)?.join(), 'st.Teams().Get(');
+  assert.equal(body('edit').match(/st\.Teams\(\)\.(Get|Peek)\(/g)?.join(), 'st.Teams().Peek(');
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '6', '--seed', '27');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+  assert.equal(p.result.scenarios, 27);
+  assert.deepEqual(p.result.skipped, []);
 });
 
 test('@ensures: постусловие — self до команды, result после; check ловит модель, нарушающую своё постусловие; ошибки — на декораторе (F2)', () => {

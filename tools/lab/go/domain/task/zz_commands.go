@@ -127,7 +127,8 @@ func (s *TaskService) Finish(ctx context.Context, actor Actor, id string, in Fin
 	return res, err
 }
 
-func (s *TaskService) finish(ctx context.Context, st Store, actor Actor, x *Task, in FinishInput) (*specrt.Outcome, error) {
+func (s *TaskService) finish(ctx context.Context, st Store, actor Actor, x *Task, in FinishInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
 	if !specrt.OneOf(actor.Role, RoleClerk) {
 		return nil, specrt.ErrActorNotAllowed
 	}
@@ -139,12 +140,9 @@ func (s *TaskService) finish(ctx context.Context, st Store, actor Actor, x *Task
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	kase, err := st.Cases().Peek(ctx, x.CaseID)
-	if err != nil {
-		return nil, err
-	}
+	kase := specrt.Lazy(func() (*Case, error) { return st.Cases().Peek(ctx, x.CaseID) }) // @ref kase
 	// kase.status == 'Open'
-	if !(kase.Status == CaseStatusOpen) {
+	if !(kase().Status == CaseStatusOpen) {
 		return nil, ErrCaseNotOpen
 	}
 	out := &specrt.Outcome{}

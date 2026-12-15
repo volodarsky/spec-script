@@ -6,7 +6,7 @@
 //   go/tests/zz_*_test.go     — тесты из сценариев
 // Запуск: node src/emit-go.ts   (после npm run ir)
 
-import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, loadersGo, plural, q, bq, enumConst, cg, needsHook, boolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
+import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, setLazy, loadersGo, plural, q, bq, enumConst, cg, needsHook, boolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
 import { dependencies, invocationExpressions, type Expressions } from './dependencies.ts';
 import { branchesOf, createsOf, eachesOf, intRange, idKinds, transitionSources, type Dict, type Branch } from './lib.ts';
 import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, type Scope, type T, ruleCall } from './cel-go.ts';
@@ -463,44 +463,51 @@ for (const [name, a] of aggs) {
     }
 
     // переменные CEL и связанные агрегаты
-    // связанные агрегаты загружаются, только если на них ссылаются выражения команды
+    // связанные агрегаты загружаются, только если на них ссылаются выражения команды, и только при первом обращении (10):
+    // связь — функция-загрузчик (specrt.Lazy), запись читается один раз; нет записи — NotFound в момент чтения
+    // (Recover в defer), невыбранная ветка и непройденный операнд (?:, &&, ||) её не читают
     // фабрика: self нет (агрегат создаётся), связи — по параметрам; creates видит self — новый агрегат после set
     const scope: Scope = { ...(F ? {} : selfScope), input: { go: 'in', type: { k: 'model', name: `${cn}Input` } }, actor: { go: 'actor', type: { k: 'model', name: 'Actor' } }, ...(calUse ? calScope(ir) : {}), ...NOW_SCOPE };
     const rscope = F ? relScope({}, '', c) : relScope(a, name, c);
+    const lazy: Record<string, string> = {};
     for (const [rn, r] of Object.entries(F ? c.relations ?? {} : relsOf(a, c)) as [string, any][]) {
       if (!rscope[rn] || !deps.loads.has(rn)) continue;
       scope[rn] = rscope[rn];
+      lazy[rn] = `${goName(rn)}()`;
       // блокировка (Get) — у связанного, которого команда меняет (invokes); для правил — чтение без блокировки (Peek)
-      const lockOf = (rel: string) => deps.invoked.has(rel) ? 'Get' : 'Peek';
+      const lock = deps.invoked.has(rn) ? 'Get' : 'Peek';
       const src = r.param ? `in.${pascal(r.param)}` : `x.${pascal(r.field!)}`;
       if (r.many) // @refs: список агрегатов (значения — для чтения в CEL)
-        s += `\t${goName(rn)} := make([]${r.aggregate}, 0, len(${src}))\n` +
-          `\tfor _, rid := range ${src} {\n` +
-          `\t\tr, err := ${repo(r.aggregate)}.${lockOf(rn)}(ctx, rid)\n` +
-          `\t\tif err != nil {\n` +
-          `\t\t\treturn nil, err\n` +
+        s += `\t${goName(rn)} := ${RT}.Lazy(func() ([]${r.aggregate}, error) { // @refs ${rn}\n` +
+          `\t\tlist := make([]${r.aggregate}, 0, len(${src}))\n` +
+          `\t\tfor _, rid := range ${src} {\n` +
+          `\t\t\tr, err := ${repo(r.aggregate)}.${lock}(ctx, rid)\n` +
+          `\t\t\tif err != nil {\n` +
+          `\t\t\t\treturn nil, err\n` +
+          `\t\t\t}\n` +
+          `\t\t\tlist = append(list, *r)\n` +
           `\t\t}\n` +
-          `\t\t${goName(rn)} = append(${goName(rn)}, *r)\n` +
-          `\t}\n`;
-      else if (r.optional) // необязательный @ref: без параметра — nil (в CEL — только под has())
-        s += `\tvar ${goName(rn)} *${r.aggregate}\n` +
-          `\tif ${src} != nil {\n` +
-          `\t\tr, err := ${repo(r.aggregate)}.${lockOf(rn)}(ctx, ${idArg(r, `*${src}`)})\n` +
-          `\t\tif err != nil {\n` +
-          `\t\t\treturn nil, err\n` +
+          `\t\treturn list, nil\n` +
+          `\t})\n`;
+      else if (r.optional) // необязательный @ref: без значения — nil (в CEL — только под has())
+        s += `\t${goName(rn)} := ${RT}.Lazy(func() (*${r.aggregate}, error) { // @ref ${rn}\n` +
+          `\t\tif ${src} == nil {\n` +
+          `\t\t\treturn nil, nil\n` +
           `\t\t}\n` +
-          `\t\t${goName(rn)} = r\n` +
-          `\t}\n`;
+          `\t\treturn ${repo(r.aggregate)}.${lock}(ctx, ${idArg(r, `*${src}`)})\n` +
+          `\t})\n`;
       else
-        s += `\t${goName(rn)}, err := ${repo(r.aggregate)}.${lockOf(rn)}(ctx, ${idArg(r, src)})\n\tif err != nil {\n\t\treturn nil, err\n\t}\n`;
+        s += `\t${goName(rn)} := ${RT}.Lazy(func() (*${r.aggregate}, error) { return ${repo(r.aggregate)}.${lock}(ctx, ${idArg(r, src)}) }) // @ref ${rn}\n`;
     }
     // @hasMany: агрегаты, которые ссылаются на этот (только чтение, по состоянию до команды, в той же транзакции)
     // переменная — имя связи само по себе, не поле (self.wishes, input.wishes — не она)
     if (!F) for (const [hn, h] of Object.entries<any>(a.hasMany ?? {})) {
       if (!deps.loads.has(hn)) continue;
       scope[hn] = { go: hn, type: { k: 'list', of: { k: 'model', name: h.aggregate } } };
-      s += `\t${goName(hn)}, err := ${repo(h.aggregate)}.By${pascal(h.field)}(ctx, x.ID) // @hasMany: ${h.aggregate}.${h.field}\n\tif err != nil {\n\t\treturn nil, err\n\t}\n`;
+      lazy[hn] = `${goName(hn)}()`;
+      s += `\t${goName(hn)} := ${RT}.Lazy(func() ([]${h.aggregate}, error) { return ${repo(h.aggregate)}.By${pascal(h.field)}(ctx, x.ID) }) // @hasMany: ${h.aggregate}.${h.field}\n`;
     }
+    setLazy(lazy);
     const op = `${name}.${cn}`;
     for (const [gi, g] of (c.guards ?? []).entries()) {
       const rc = ruleCall(ir, g.expr);
@@ -631,24 +638,27 @@ for (const [name, a] of aggs) {
         const relNames = new Set(b.invokes.map(i => i.relation));
         for (const [rn, ent] of Object.entries<any>(scope)) {
           if (!relNames.has(rn) || ent?.type?.k !== 'model' || !roots.has(rn)) continue;
-          const v = `${ent.go}Before`;
-          o += `${indent}${v} := ${ent.go}\n${indent}if ${ent.go} != nil {\n${indent}\t${v} = ${RT}.Clone(${ent.go})\n${indent}}\n`;
-          before[rn] = v;
+          // снимок — при первом обращении: до первого вызова по этой связи (он меняет запись) или в аргументе раньше
+          const v = `${goName(rn)}Before`, T = relsOf(a, c)[rn].aggregate;
+          o += `${indent}${v} := ${RT}.Lazy(func() (*${T}, error) {\n${indent}\tif r := ${goName(rn)}(); r != nil {\n${indent}\t\treturn ${RT}.Clone(r), nil\n${indent}\t}\n${indent}\treturn nil, nil\n${indent}})\n`;
+          before[rn] = `${v}()`;
         }
       }
       for (const [ii, inv] of (b.invokes ?? []).entries()) {
         const r = relsOf(a, c)[inv.relation];
         if (!ir.aggregates[r.aggregate].commands[inv.command]) throw new Error(`нет команды ${r.aggregate}.${inv.command}`);
         const tp = ir.aggregates[r.aggregate].commands[inv.command].params;
+        // вызов меняет запись связи: прежнее состояние для следующих вызовов — снимком до него
+        const snap = before[inv.relation] ? `_ = ${before[inv.relation]}\n` : '';
         const argList = Object.entries<string>(inv.args ?? {}).map(([p, e]) => `${pascal(p)}: ${argGo(e, scopeAt(`${br}.invokes#${ii}.args.${p}`, e, before), tp[p], allOf(b.when, inv.when))}`).join(', ');
         if (F) {
           // фабрика: вызов — после записи нового агрегата; when и args — по нему после set (self), как у creates
-          const call = `sub, err := ${plan.call(name, r.aggregate, inv.command)}(ctx, st, ActorSystem, ${goName(inv.relation)}, ${inv.command}Input{${argList}})\nif err != nil {\n\treturn err\n}\ncalls.Add(sub)\n`;
+          const call = `${snap}sub, err := ${plan.call(name, r.aggregate, inv.command)}(ctx, st, ActorSystem, ${goName(inv.relation)}(), ${inv.command}Input{${argList}})\nif err != nil {\n\treturn err\n}\ncalls.Add(sub)\n`;
           const body = inv.when ? `// ${inv.when}\nif ${boolExpr(inv.when, invWhen(inv, before), b.when)} {\n${call.split('\n').filter(Boolean).map(l => '\t' + l).join('\n')}\n}\n` : call;
           o += `${indent}invoked = append(invoked, func() error { // ${inv.relation}.${inv.command}\n${(body + 'return nil\n').split('\n').filter(Boolean).map(l => `${indent}\t${l}`).join('\n')}\n${indent}})\n`;
           continue;
         }
-        const call = `sub, err := ${plan.call(name, r.aggregate, inv.command)}(ctx, st, ActorSystem, ${goName(inv.relation)}, ${inv.command}Input{${argList}})\n`;
+        const call = `${snap}sub, err := ${plan.call(name, r.aggregate, inv.command)}(ctx, st, ActorSystem, ${goName(inv.relation)}(), ${inv.command}Input{${argList}})\n`;
         const body = `if err != nil {\n\treturn nil, err\n}\nout.Add(sub)\n`;
         // вызов по условию: условие — по состоянию до команды (значения set уже посчитаны выше, в self ещё не записаны)
         if (inv.when) o += `${indent}if ${whenOf(inv)} {\n${(call + body).split('\n').filter(Boolean).map(l => `${indent}\t${l}`).join('\n')}\n${indent}}\n`;
@@ -710,7 +720,8 @@ for (const [name, a] of aggs) {
     const backlinked = !F && branchesOf(c).some((b: any) => createsOf(b).some((cr: any) => cr.backlink));
     s += backlinked ? saveCreated + saveSelf : saveSelf + callInvoked + saveCreated;
     s += `\treturn out, nil\n}\n\n`;
-    s = s.slice(0, cmdStart) + guarded(s.slice(cmdStart), { t: '\t', named: `res_ *${RT}.Outcome, err_ error`, plain: `*${RT}.Outcome, error`, err: 'err_', calendar: calUse ? calendarDecl('\t') : undefined });
+    s = s.slice(0, cmdStart) + guarded(s.slice(cmdStart), { t: '\t', named: `res_ *${RT}.Outcome, err_ error`, plain: `*${RT}.Outcome, error`, err: 'err_', calendar: calUse ? calendarDecl('\t') : undefined, lazy: Object.keys(lazy).length > 0 });
+    setLazy({});
   }
   domain.add(place.commands, s);
   s = '';

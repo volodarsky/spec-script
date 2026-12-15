@@ -464,7 +464,8 @@ func (s *PetService) RecordVaccination(ctx context.Context, actor Actor, id stri
 	return res, err
 }
 
-func (s *PetService) RecordVaccinationTx(ctx context.Context, st Store, actor Actor, x *Pet, in RecordVaccinationInput) (*specrt.Outcome, error) {
+func (s *PetService) RecordVaccinationTx(ctx context.Context, st Store, actor Actor, x *Pet, in RecordVaccinationInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
 	now := s.NowMoment() // время команды
 	if !specrt.OneOf(actor.Role, RoleSystem) {
 		return nil, specrt.ErrActorNotAllowed
@@ -477,10 +478,7 @@ func (s *PetService) RecordVaccinationTx(ctx context.Context, st Store, actor Ac
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	speciesRow, err := st.DictSpeciess().Peek(ctx, string(x.Species))
-	if err != nil {
-		return nil, err
-	}
+	speciesRow := specrt.Lazy(func() (*DictSpecies, error) { return st.DictSpeciess().Peek(ctx, string(x.Species)) }) // @ref speciesRow
 	out := &specrt.Outcome{}
 	var created []func() error
 
@@ -493,13 +491,13 @@ func (s *PetService) RecordVaccinationTx(ctx context.Context, st Store, actor Ac
 		eachIDs := specrt.Map(eachList, func(e Vaccination) string { return e.ID })
 		n := &Vaccination{Status: VaccinationStatusActive}
 		n.ID = s.IDs.New("Vaccination", x.ID)
-		n.PetID = x.ID                                                                             // self.id
-		n.OwnerID = x.OwnerID                                                                      // self.ownerId
-		n.ClinicID = in.ClinicID                                                                   // input.clinicId
-		n.VisitID = in.VisitID                                                                     // input.visitId
-		n.VaccineCode = in.VaccineCode                                                             // input.vaccineCode
-		n.GivenOn = specrt.DateOf(now, TimeZone)                                                   // date(now)
-		n.DueOn = specrt.AddDays(specrt.DateOf(now, TimeZone), speciesRow.VaccinationIntervalDays) // addDays(date(now), speciesRow.vaccinationIntervalDays)
+		n.PetID = x.ID                                                                               // self.id
+		n.OwnerID = x.OwnerID                                                                        // self.ownerId
+		n.ClinicID = in.ClinicID                                                                     // input.clinicId
+		n.VisitID = in.VisitID                                                                       // input.visitId
+		n.VaccineCode = in.VaccineCode                                                               // input.vaccineCode
+		n.GivenOn = specrt.DateOf(now, TimeZone)                                                     // date(now)
+		n.DueOn = specrt.AddDays(specrt.DateOf(now, TimeZone), speciesRow().VaccinationIntervalDays) // addDays(date(now), speciesRow.vaccinationIntervalDays)
 		if err := CheckVaccination(n); err != nil {
 			return nil, err
 		}

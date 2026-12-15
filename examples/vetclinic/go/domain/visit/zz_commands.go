@@ -58,7 +58,8 @@ func (s *VisitService) RecordExam(ctx context.Context, actor Actor, id string, i
 	return res, err
 }
 
-func (s *VisitService) recordExam(ctx context.Context, st Store, actor Actor, x *Visit, in RecordExamInput) (*specrt.Outcome, error) {
+func (s *VisitService) recordExam(ctx context.Context, st Store, actor Actor, x *Visit, in RecordExamInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
 	if !specrt.OneOf(actor.Role, RoleVet) {
 		return nil, specrt.ErrActorNotAllowed
 	}
@@ -71,28 +72,23 @@ func (s *VisitService) recordExam(ctx context.Context, st Store, actor Actor, x 
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	clinic, err := st.Clinics().Peek(ctx, x.ClinicID)
-	if err != nil {
-		return nil, err
-	}
-	var diagnosis *Diagnosis
-	if in.DiagnosisCode != nil {
-		r, err := st.Diagnosiss().Peek(ctx, *in.DiagnosisCode)
-		if err != nil {
-			return nil, err
+	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
+	diagnosis := specrt.Lazy(func() (*Diagnosis, error) {                                        // @ref diagnosis
+		if in.DiagnosisCode == nil {
+			return nil, nil
 		}
-		diagnosis = r
-	}
+		return st.Diagnosiss().Peek(ctx, *in.DiagnosisCode)
+	})
 	// size(input.examination) > 0
 	if !(int64(utf8.RuneCountInString(in.Examination)) > 0) {
 		return nil, ErrExamEmpty
 	}
 	// actor.id in clinic.vetIds
-	if !(slices.Contains(clinic.VetIds, actor.ID)) {
+	if !(slices.Contains(clinic().VetIds, actor.ID)) {
 		return nil, ErrNotClinicVet
 	}
 	// !has(input.diagnosisCode) || diagnosis.status == 'Active'
-	if !((in.DiagnosisCode == nil) || (diagnosis.Status == DiagnosisStatusActive)) {
+	if !((in.DiagnosisCode == nil) || (diagnosis().Status == DiagnosisStatusActive)) {
 		return nil, ErrDiagnosisInactive
 	}
 	out := &specrt.Outcome{}
@@ -157,7 +153,8 @@ func (s *VisitService) Prescribe(ctx context.Context, actor Actor, id string, in
 	return res, err
 }
 
-func (s *VisitService) prescribe(ctx context.Context, st Store, actor Actor, x *Visit, in PrescribeInput) (*specrt.Outcome, error) {
+func (s *VisitService) prescribe(ctx context.Context, st Store, actor Actor, x *Visit, in PrescribeInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
 	if !specrt.OneOf(actor.Role, RoleVet) {
 		return nil, specrt.ErrActorNotAllowed
 	}
@@ -174,10 +171,7 @@ func (s *VisitService) prescribe(ctx context.Context, st Store, actor Actor, x *
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	clinic, err := st.Clinics().Peek(ctx, x.ClinicID)
-	if err != nil {
-		return nil, err
-	}
+	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
 	// size(input.drug) > 0
 	if !(int64(utf8.RuneCountInString(in.Drug)) > 0) {
 		return nil, ErrDrugEmpty
@@ -191,7 +185,7 @@ func (s *VisitService) prescribe(ctx context.Context, st Store, actor Actor, x *
 		return nil, ErrDaysInvalid
 	}
 	// actor.id in clinic.vetIds
-	if !(slices.Contains(clinic.VetIds, actor.ID)) {
+	if !(slices.Contains(clinic().VetIds, actor.ID)) {
 		return nil, ErrNotClinicVet
 	}
 	out := &specrt.Outcome{}
@@ -254,7 +248,8 @@ func (s *VisitService) AddService(ctx context.Context, actor Actor, id string, i
 	return res, err
 }
 
-func (s *VisitService) addService(ctx context.Context, st Store, actor Actor, x *Visit, in AddServiceInput) (*specrt.Outcome, error) {
+func (s *VisitService) addService(ctx context.Context, st Store, actor Actor, x *Visit, in AddServiceInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
 	if !specrt.OneOf(actor.Role, RoleVet, RoleNurse) {
 		return nil, specrt.ErrActorNotAllowed
 	}
@@ -266,20 +261,14 @@ func (s *VisitService) addService(ctx context.Context, st Store, actor Actor, x 
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	clinic, err := st.Clinics().Peek(ctx, x.ClinicID)
-	if err != nil {
-		return nil, err
-	}
-	service, err := st.PriceItems().Peek(ctx, in.ServiceCode)
-	if err != nil {
-		return nil, err
-	}
+	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) })            // @ref clinic
+	service := specrt.Lazy(func() (*PriceItem, error) { return st.PriceItems().Peek(ctx, in.ServiceCode) }) // @ref service
 	// actor.id in clinic.vetIds || actor.id in clinic.nurseIds
-	if !(slices.Contains(clinic.VetIds, actor.ID) || slices.Contains(clinic.NurseIds, actor.ID)) {
+	if !(slices.Contains(clinic().VetIds, actor.ID) || slices.Contains(clinic().NurseIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
 	// service.status == 'Active'
-	if !(service.Status == PriceItemStatusActive) {
+	if !(service().Status == PriceItemStatusActive) {
 		return nil, ErrServiceInactive
 	}
 	// !(input.serviceCode in self.serviceCodes)
@@ -346,7 +335,8 @@ func (s *VisitService) RemoveService(ctx context.Context, actor Actor, id string
 	return res, err
 }
 
-func (s *VisitService) removeService(ctx context.Context, st Store, actor Actor, x *Visit, in RemoveServiceInput) (*specrt.Outcome, error) {
+func (s *VisitService) removeService(ctx context.Context, st Store, actor Actor, x *Visit, in RemoveServiceInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
 	if !specrt.OneOf(actor.Role, RoleVet, RoleNurse) {
 		return nil, specrt.ErrActorNotAllowed
 	}
@@ -358,12 +348,9 @@ func (s *VisitService) removeService(ctx context.Context, st Store, actor Actor,
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	clinic, err := st.Clinics().Peek(ctx, x.ClinicID)
-	if err != nil {
-		return nil, err
-	}
+	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
 	// actor.id in clinic.vetIds || actor.id in clinic.nurseIds
-	if !(slices.Contains(clinic.VetIds, actor.ID) || slices.Contains(clinic.NurseIds, actor.ID)) {
+	if !(slices.Contains(clinic().VetIds, actor.ID) || slices.Contains(clinic().NurseIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
 	// input.serviceCode in self.serviceCodes
@@ -430,7 +417,8 @@ func (s *VisitService) Vaccinate(ctx context.Context, actor Actor, id string, in
 	return res, err
 }
 
-func (s *VisitService) vaccinate(ctx context.Context, st Store, actor Actor, x *Visit, in VaccinateInput) (*specrt.Outcome, error) {
+func (s *VisitService) vaccinate(ctx context.Context, st Store, actor Actor, x *Visit, in VaccinateInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
 	if !specrt.OneOf(actor.Role, RoleVet, RoleNurse) {
 		return nil, specrt.ErrActorNotAllowed
 	}
@@ -442,24 +430,15 @@ func (s *VisitService) vaccinate(ctx context.Context, st Store, actor Actor, x *
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	clinic, err := st.Clinics().Peek(ctx, x.ClinicID)
-	if err != nil {
-		return nil, err
-	}
-	pet, err := st.Pets().Get(ctx, x.PetID)
-	if err != nil {
-		return nil, err
-	}
-	vaccine, err := st.Vaccines().Peek(ctx, in.VaccineCode)
-	if err != nil {
-		return nil, err
-	}
+	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) })        // @ref clinic
+	pet := specrt.Lazy(func() (*Pet, error) { return st.Pets().Get(ctx, x.PetID) })                     // @ref pet
+	vaccine := specrt.Lazy(func() (*Vaccine, error) { return st.Vaccines().Peek(ctx, in.VaccineCode) }) // @ref vaccine
 	// actor.id in clinic.vetIds || actor.id in clinic.nurseIds
-	if !(slices.Contains(clinic.VetIds, actor.ID) || slices.Contains(clinic.NurseIds, actor.ID)) {
+	if !(slices.Contains(clinic().VetIds, actor.ID) || slices.Contains(clinic().NurseIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
 	// vaccine.status == 'Active'
-	if !(vaccine.Status == VaccineStatusActive) {
+	if !(vaccine().Status == VaccineStatusActive) {
 		return nil, ErrVaccineInactive
 	}
 	// !(input.vaccineCode in self.vaccineCodes)
@@ -472,7 +451,7 @@ func (s *VisitService) vaccinate(ctx context.Context, st Store, actor Actor, x *
 	switch {
 	default:
 		var setVaccineCodes []string = specrt.Concat(x.VaccineCodes, []string{in.VaccineCode}) // vaccineCodes = self.vaccineCodes + [input.vaccineCode]
-		sub, err := s.In.RecordVaccinationTx(ctx, st, ActorSystem, pet, RecordVaccinationInput{VaccineCode: in.VaccineCode, VisitID: x.ID, ClinicID: x.ClinicID})
+		sub, err := s.In.RecordVaccinationTx(ctx, st, ActorSystem, pet(), RecordVaccinationInput{VaccineCode: in.VaccineCode, VisitID: x.ID, ClinicID: x.ClinicID})
 		if err != nil {
 			return nil, err
 		}
@@ -535,7 +514,8 @@ func (s *VisitService) Complete(ctx context.Context, actor Actor, id string, in 
 	return res, err
 }
 
-func (s *VisitService) complete(ctx context.Context, st Store, actor Actor, x *Visit, in CompleteInput) (*specrt.Outcome, error) {
+func (s *VisitService) complete(ctx context.Context, st Store, actor Actor, x *Visit, in CompleteInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
 	now := s.NowMoment() // время команды
 	if !specrt.OneOf(actor.Role, RoleVet) {
 		return nil, specrt.ErrActorNotAllowed
@@ -548,24 +528,21 @@ func (s *VisitService) complete(ctx context.Context, st Store, actor Actor, x *V
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	appointment, err := st.Appointments().Get(ctx, x.AppointmentID)
-	if err != nil {
-		return nil, err
-	}
-	clinic, err := st.Clinics().Peek(ctx, x.ClinicID)
-	if err != nil {
-		return nil, err
-	}
-	services := make([]PriceItem, 0, len(x.ServiceCodes))
-	for _, rid := range x.ServiceCodes {
-		r, err := st.PriceItems().Peek(ctx, rid)
-		if err != nil {
-			return nil, err
+	appointment := specrt.Lazy(func() (*Appointment, error) { return st.Appointments().Get(ctx, x.AppointmentID) }) // @ref appointment
+	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) })                    // @ref clinic
+	services := specrt.Lazy(func() ([]PriceItem, error) {                                                           // @refs services
+		list := make([]PriceItem, 0, len(x.ServiceCodes))
+		for _, rid := range x.ServiceCodes {
+			r, err := st.PriceItems().Peek(ctx, rid)
+			if err != nil {
+				return nil, err
+			}
+			list = append(list, *r)
 		}
-		services = append(services, *r)
-	}
+		return list, nil
+	})
 	// actor.id in clinic.vetIds
-	if !(slices.Contains(clinic.VetIds, actor.ID)) {
+	if !(slices.Contains(clinic().VetIds, actor.ID)) {
 		return nil, ErrNotClinicVet
 	}
 	// has(self.examination)
@@ -590,15 +567,15 @@ func (s *VisitService) complete(ctx context.Context, st Store, actor Actor, x *V
 			n.Number = numNumber
 			n.Lines = []InvoiceLine{}
 			n.Payments = []Payment{}
-			n.VisitID = x.ID                                                                                                                        // self.id
-			n.ClinicID = x.ClinicID                                                                                                                 // self.clinicId
-			n.PetID = x.PetID                                                                                                                       // self.petId
-			n.OwnerID = x.OwnerID                                                                                                                   // self.ownerId
-			n.Lines = specrt.Map(services, func(s PriceItem) InvoiceLine { return InvoiceLine{ServiceCode: s.ID, Title: s.Title, Price: s.Price} }) // services.map(s, {'serviceCode': s.id, 'title': s.title, 'price': s.price})
-			n.Total = specrt.Sum(specrt.Map(services, func(s PriceItem) int64 { return s.Price }))                                                  // sum(services.map(s, s.price))
-			n.Paid = 0                                                                                                                              // 0
-			n.Payments = []Payment{}                                                                                                                // []
-			n.IssuedAt = now                                                                                                                        // now
+			n.VisitID = x.ID                                                                                                                          // self.id
+			n.ClinicID = x.ClinicID                                                                                                                   // self.clinicId
+			n.PetID = x.PetID                                                                                                                         // self.petId
+			n.OwnerID = x.OwnerID                                                                                                                     // self.ownerId
+			n.Lines = specrt.Map(services(), func(s PriceItem) InvoiceLine { return InvoiceLine{ServiceCode: s.ID, Title: s.Title, Price: s.Price} }) // services.map(s, {'serviceCode': s.id, 'title': s.title, 'price': s.price})
+			n.Total = specrt.Sum(specrt.Map(services(), func(s PriceItem) int64 { return s.Price }))                                                  // sum(services.map(s, s.price))
+			n.Paid = 0                                                                                                                                // 0
+			n.Payments = []Payment{}                                                                                                                  // []
+			n.IssuedAt = now                                                                                                                          // now
 			x.InvoiceID = &n.ID
 			if err := CheckInvoice(n); err != nil {
 				return nil, err
@@ -607,7 +584,7 @@ func (s *VisitService) complete(ctx context.Context, st Store, actor Actor, x *V
 			out.Created = append(out.Created, specrt.Ref{Aggregate: "Invoice", ID: n.ID})
 			createdEvents = append(createdEvents, specrt.Event{Name: "InvoiceIssued", Aggregate: "Invoice", ID: n.ID, Data: InvoiceIssued{InvoiceID: n.ID, Number: n.Number, ClinicID: n.ClinicID, PetID: n.PetID, OwnerID: n.OwnerID, Total: n.Total}})
 		}
-		sub, err := s.In.CompleteVisitTx(ctx, st, ActorSystem, appointment, CompleteVisitInput{})
+		sub, err := s.In.CompleteVisitTx(ctx, st, ActorSystem, appointment(), CompleteVisitInput{})
 		if err != nil {
 			return nil, err
 		}

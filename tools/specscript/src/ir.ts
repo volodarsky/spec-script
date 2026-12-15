@@ -1388,11 +1388,11 @@ export function buildIR(program: Program, source = 'tsp') {
               const ty = typeOf(`${vs}.total#${ti}.${part}`, e, totNode), base = ty?.k === 'ptr' ? (ty as any).of : ty;
               if (ty && base.k !== 'int') report(`${aName}.${vName}: @totals ${t.name} — ${t.fn} от целого, а «${e}» — ${cg.goOf(ty)}`, totNode);
             }
-            // единица итога (08): sum, min, max — единица значения (поле или выражение, так же); count — число без единицы;
-            // avg, median, avgWeighted — до решения по таблице единиц не проверяются. Неизвестная единица — как раньше.
-            if (rf?.unit && ['sum', 'min', 'max'].includes(t.fn)) {
+            // единица итога (08): sum, min, max, avg, median, avgWeighted — единица значения (поле или выражение, так же);
+            // вес avgWeighted на единицу итога не влияет (Σ(значение × вес) / Σ вес); count — число без единицы. Неизвестная единица — как раньше.
+            if (rf?.unit && t.fn !== 'count') {
               const vu = t.field ? af[t.field]?.unit : (() => { const ty = t.expr ? typeOf(`${vs}.total#${ti}.expr`, t.expr, totNode) : undefined; const b = ty?.k === 'ptr' ? (ty as any).of : ty; return b?.k === 'int' ? b.unit : undefined; })();
-              if (vu && vu !== rf.unit) report(`${aName}.${vName}: итог ${S.model}.${t.name} — в ${rf.unit}, а ${t.fn}(${t.field ? `self.${t.field}` : t.expr}) — в ${vu}`, totNode);
+              if (vu && vu !== rf.unit) report(`${aName}.${vName}: итог ${S.model}.${t.name} — в ${rf.unit}, а ${t.fn}(${t.field ? `self.${t.field}` : t.expr}${t.weight ? `, ${t.weight}` : ''}) — в ${vu}`, totNode);
             }
             if (t.cond) check(`${vs}.total#${ti}.cond`, t.cond, decNode(op, 'totals'));
             if (!rf) report(`${aName}.${vName}: у ${S.model} нет поля «${t.name}» (итог сводки)`, op);

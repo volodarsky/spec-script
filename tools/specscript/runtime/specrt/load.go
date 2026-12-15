@@ -63,6 +63,20 @@ func Loader[T any](get func(id string) (*T, error)) func(id string) *T {
 	return func(id string) *T { return Must(cached(id)) }
 }
 
+// Lazy — значение, которое читается при первом обращении (связь команды): один раз; сбой чтения (нет записи — NotFound)
+// прерывает вычисление (см. Recover). Непройденная ветка и непройденный операнд запись не читают.
+func Lazy[T any](get func() (T, error)) func() T {
+	var v T
+	done := false
+	return func() T {
+		if !done {
+			v = Must(get())
+			done = true
+		}
+		return v
+	}
+}
+
 // ListLoader — связанные агрегаты (по списку id или обратная связь) для выражений; сбой чтения прерывает вычисление.
 func ListLoader[K any, T any](get func(k K) ([]T, error)) func(k K) []T {
 	return func(k K) []T { return Must(get(k)) }

@@ -677,7 +677,28 @@ const fromCel = (v: unknown): unknown =>
   : v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fromCel(x)]))
   : v;
 
-export const celValue = (expr: string, ctx: Dict): unknown => fromCel(env.evaluate(rewrite(jsonRewrite(expr)), toCel(ctx) as Dict));
+// Отложенное чтение связи команды (10): записи по id из параметра нет — в контексте метка Missing. Выражение, которое
+// при вычислении обращается к ней, — отказ NotFound (MissingRecord), как в Go: там связь читается при первом обращении.
+// Непройденный операнд (?:, &&, ||) и невыбранная ветка запись не читают. Обращение отмечается, а не только бросается:
+// CEL поглощает ошибку в `x || true`, а Go вычисляет слева направо и прерывается на первом чтении.
+export class Missing { readonly relation: string; constructor(relation: string) { this.relation = relation; } }
+export class MissingRecord extends Error {
+  readonly relation: string;
+  constructor(relation: string) { super(`нет записи по связи «${relation}»`); this.relation = relation; }
+}
+export const celValue = (expr: string, ctx: Dict): unknown => {
+  let touched: string | undefined;
+  const top: Dict = {};
+  for (const [k, v] of Object.entries(ctx)) {
+    if (v instanceof Missing) Object.defineProperty(top, k, { enumerable: true, get() { touched ??= v.relation; throw new MissingRecord(v.relation); } });
+    else top[k] = toCel(v);
+  }
+  let out: { v: unknown } | { e: unknown };
+  try { out = { v: env.evaluate(rewrite(jsonRewrite(expr)), top) }; } catch (e) { out = { e }; }
+  if (touched) throw new MissingRecord(touched);
+  if ('e' in out) throw out.e;
+  return fromCel(out.v);
+};
 
 // Набор значений (Record<unknown>): значение по ключу — строкой, как в Go (specrt.JSONString) и SQL (->>): self.extra.k,
 // self.extra[k] -> specJsonStr; k in self.extra -> specJsonHas (ключ есть и не null). Сам набор (merge, has) — как есть.

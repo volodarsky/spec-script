@@ -241,7 +241,8 @@ func (s *OwnerService) AddPet(ctx context.Context, actor Actor, id string, in Ad
 	return res, err
 }
 
-func (s *OwnerService) addPet(ctx context.Context, st Store, actor Actor, x *Owner, in AddPetInput) (*specrt.Outcome, error) {
+func (s *OwnerService) addPet(ctx context.Context, st Store, actor Actor, x *Owner, in AddPetInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
 	if !specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist) {
 		return nil, specrt.ErrActorNotAllowed
 	}
@@ -260,14 +261,12 @@ func (s *OwnerService) addPet(ctx context.Context, st Store, actor Actor, x *Own
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	var breed *Breed
-	if in.BreedCode != nil {
-		r, err := st.Breeds().Peek(ctx, *in.BreedCode)
-		if err != nil {
-			return nil, err
+	breed := specrt.Lazy(func() (*Breed, error) { // @ref breed
+		if in.BreedCode == nil {
+			return nil, nil
 		}
-		breed = r
-	}
+		return st.Breeds().Peek(ctx, *in.BreedCode)
+	})
 	// size(input.name) > 0
 	if !(int64(utf8.RuneCountInString(in.Name)) > 0) {
 		return nil, ErrNameEmpty
@@ -277,7 +276,7 @@ func (s *OwnerService) addPet(ctx context.Context, st Store, actor Actor, x *Own
 		return nil, ErrNotYourRecord
 	}
 	// !has(input.breedCode) || breed.species == input.species
-	if !((in.BreedCode == nil) || (breed.Species == in.Species)) {
+	if !((in.BreedCode == nil) || (breed().Species == in.Species)) {
 		return nil, ErrBreedOfOtherSpecies
 	}
 	out := &specrt.Outcome{}

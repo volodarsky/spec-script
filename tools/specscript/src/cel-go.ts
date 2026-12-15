@@ -255,7 +255,14 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
         }).join(', ')}}`);
       }
       case 'in': {
-        if (n.alts) { const left = p(c[0]); return out(c.slice(1).map(x => `${wrap(left)} == ${p(x).code}`).join(' || '), { binary: true }); }
+        if (n.alts) {
+          const left = p(c[0]), alts = c.slice(1).map(p);
+          // элемент после первого с вызовом (чтение связи — loader(), 10): элементы вычисляются все, как в CEL, — совпадение
+          // раньше не пропускает чтение записи, которой нет
+          if (c[0].type.k !== 'ptr' && alts.slice(1).some(a => a.code.includes('(')))
+            return out(`slices.Contains([]${goOf(c[0].type)}{${alts.map(a => a.code).join(', ')}}, ${left.code})`);
+          return out(alts.map(x => `${wrap(left)} == ${x.code}`).join(' || '), { binary: true });
+        }
         const [x, xs] = c.map(p);
         return out(c[1].type.k === 'json' ? `specrt.JSONHas(${xs.code}, ${x.code})` : `slices.Contains(${xs.code}, ${x.code})`);
       }

@@ -130,7 +130,8 @@ func (s *PeriodService) RenamePeriod(ctx context.Context, actor Actor, id string
 	return res, err
 }
 
-func (s *PeriodService) renamePeriod(ctx context.Context, st Store, actor Actor, x *Period, in RenamePeriodInput) (*specrt.Outcome, error) {
+func (s *PeriodService) renamePeriod(ctx context.Context, st Store, actor Actor, x *Period, in RenamePeriodInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
 	if !specrt.OneOf(actor.Role, RoleClerk) {
 		return nil, specrt.ErrActorNotAllowed
 	}
@@ -140,16 +141,14 @@ func (s *PeriodService) renamePeriod(ctx context.Context, st Store, actor Actor,
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	var previous *Period
-	if x.PreviousID != nil {
-		r, err := st.Periods().Peek(ctx, *x.PreviousID)
-		if err != nil {
-			return nil, err
+	previous := specrt.Lazy(func() (*Period, error) { // @ref previous
+		if x.PreviousID == nil {
+			return nil, nil
 		}
-		previous = r
-	}
+		return st.Periods().Peek(ctx, *x.PreviousID)
+	})
 	// !has(self.previousId) || previous.note != ''
-	if !((x.PreviousID == nil) || (previous.Note != "")) {
+	if !((x.PreviousID == nil) || (previous().Note != "")) {
 		return nil, ErrCaseNotOpen
 	}
 	out := &specrt.Outcome{}

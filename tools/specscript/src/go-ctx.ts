@@ -48,9 +48,13 @@ export const needsHook = (c: any) => agentParams(c).length > 0;
 // Область имён места выражения — общая с проверкой модели (expr-scope.ts). bind — переменные Go, которые генератор
 // называет иначе: созданные в ветке (n, n2…), состояние связанных до вызовов (…Before). Остальные имена — как в области.
 const SITES = sitesAt(ir);
+// Связи команды читаются при первом обращении (10): в Go связь — функция-загрузчик (`selected()`), а не переменная.
+// Команда задаёт привязки на время своего текста (setLazy), bind места (…Before) — поверх них.
+let LAZY: Record<string, string> = {};
+export const setLazy = (b: Record<string, string>) => { LAZY = b; };
 export const scopeAt = (site: string, expr: string, bind: Record<string, string> = {}, branch?: number): Scope => {
   const sc = { ...SITES(site, expr, branch).scope };
-  for (const [k, go] of Object.entries(bind)) if (sc[k]) sc[k] = { ...sc[k], go };
+  for (const [k, go] of Object.entries({ ...LAZY, ...bind })) if (sc[k]) sc[k] = { ...sc[k], go };
   return sc;
 };
 export const boolExpr = (e: string, scope: Scope, assume?: string) => {
@@ -82,9 +86,9 @@ export const structFields = (fields: Dict) => Object.entries(fields)
 // в её тексте RET — место результата, LOAD — место объявлений в начале тела. guarded() подставляет их, когда текст готов:
 // нужны загрузчики (cg.takeNeeds) или календарь — именованный результат, defer Recover и объявления; иначе — как обычно.
 export const RET = '@@RET@@', LOAD = '@@LOAD@@';
-export function guarded(text: string, o: { t: string; named: string; plain: string; err: string; calendar?: string; needs?: string[]; recover?: string }): string {
+export function guarded(text: string, o: { t: string; named: string; plain: string; err: string; calendar?: string; needs?: string[]; recover?: string; lazy?: boolean }): string {
   const needs = o.needs ?? cg.takeNeeds();
-  if (!needs.length && !o.calendar) return text.replace(RET, o.plain).replace(LOAD, '');
+  if (!needs.length && !o.calendar && !o.lazy) return text.replace(RET, o.plain).replace(LOAD, '');
   return text.replace(RET, o.named).replace(LOAD, `${o.t}defer ${RT}.${o.recover ?? 'Recover'}(&${o.err})\n${o.calendar ?? ''}${loadersGo(o.t, needs)}`);
 }
 // загрузчики связей «Агрегат.связь»: ссылка (@ref) — агрегат по id, @refs — список по id, @hasMany — те, кто ссылается

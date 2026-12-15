@@ -5,7 +5,7 @@ import { loadProfile, buildRel, extraReserved } from '../rel.ts';
 import {
   cel, celValue, scenarioInteger, transitionSources, givenProblems, withDerived, instantiate, decide, branchesOf, createsOf, intRange, NORMALIZE, setJsonFields, dateOf,
   eachesOf, idKinds, idLooksLike, derivedId, nextId, idPrefixes, idNumber, formatNumber, DEFAULT_AT, givenNumberSeq, NoWorkCalendarError,
-  setWorkCalendar, agentParams,
+  setWorkCalendar, agentParams, Missing, MissingRecord,
   type Aggregate, type Command, type Dict, type Field, type IR, type Read, type Scenario, type View,
 } from '../lib.ts';
 import { eventSource } from '../events.ts';
@@ -119,7 +119,10 @@ export function createSimulator(ir: IR) {
     const out: Dict = { self: full(nameOf.get(agg)!, self) };
     for (const [name, r] of Object.entries(relsOf(agg, cmd))) {
       if (!loads.has(name)) continue;
-      const found = relIds(r, self, input).map(id => world[r.aggregate]?.[id]).filter(Boolean).map(s => full(r.aggregate, s!));
+      const ids = relIds(r, self, input);
+      // по параметру команды записи нет — метка: NotFound при первом обращении (10), а не до проверок
+      if (r.param && ids.some(id => !world[r.aggregate]?.[id])) { out[name] = new Missing(name); continue; }
+      const found = ids.map(id => world[r.aggregate]?.[id]).filter(Boolean).map(s => full(r.aggregate, s!));
       if (r.many) out[name] = found;
       else if (found.length) out[name] = found[0];
     }
@@ -248,7 +251,13 @@ export function createSimulator(ir: IR) {
   let HITS: CheckHit[] = [];
   const hit = (id: string, ok: boolean) => { HITS.push({ id, ok }); return ok; };
   const takeChecks = () => { const h = HITS; HITS = []; return h; };
-  const guardOk = (expr: string, c: Dict) => { const rc = ruleCall(ir, expr); return rc ? (RULES[rc.name] ?? true) !== rc.negated : cel(expr, c); };
+  // внешнее правило: аргументы вычисляются, как в Go (связь без записи — NotFound), результат — из сценария
+  const guardOk = (expr: string, c: Dict) => {
+    const rc = ruleCall(ir, expr);
+    if (!rc) return cel(expr, c);
+    for (const a of rc.args) celValue(a, c);
+    return (RULES[rc.name] ?? true) !== rc.negated;
+  };
   // время команды и запроса (now) — when.at / query.at сценария, иначе одно для всех
   let NOW = DEFAULT_AT;
   // список — пустой (в Go nil); необязательный — отсутствует
@@ -319,7 +328,11 @@ export function createSimulator(ir: IR) {
   function run(world: World, type: string, id: string | undefined, cmdName: string, args: Dict, actor: Dict = { id: '', role: 'System' }): Outcome {
     calendarFrom(world);
     try { return run0(world, type, id, cmdName, args, actor); }
-    catch (e) { if (e instanceof NoWorkCalendarError) return { error: 'NoWorkCalendar' }; throw e; }
+    catch (e) {
+      if (e instanceof NoWorkCalendarError) return { error: 'NoWorkCalendar' };
+      if (e instanceof MissingRecord) return { error: 'NotFound' };   // выражение прочитало связь, записи которой нет (10)
+      throw e;
+    }
   }
 
   function run0(world: World, type: string, id: string | undefined, cmdName: string, args: Dict, actor: Dict): Outcome {
@@ -347,7 +360,8 @@ export function createSimulator(ir: IR) {
         if (!loads.has(name)) continue;
         if (r.optional && input[r.param] == null) continue;   // необязательный @ref без параметра — связи нет
         const ids: string[] = r.many ? input[r.param] ?? [] : [input[r.param]];
-        if (ids.some(x => !world[r.aggregate]?.[x])) return { error: 'NotFound' };   // нет агрегата по id из параметра
+        // нет агрегата по id из параметра — NotFound при первом обращении выражения (10)
+        if (ids.some(x => !world[r.aggregate]?.[x])) { base[name] = new Missing(name); continue; }
         const got = ids.map(x => full(r.aggregate, world[r.aggregate][x]));
         base[name] = r.many ? got : got[0];
       }
@@ -362,11 +376,11 @@ export function createSimulator(ir: IR) {
       if (d.kind === 'undecided') return { undecided: `${type}.${state[agg.stateField]} × ${cmdName}` };
       if (d.kind !== 'transition') return { error: d.error, refusedCell: `${type}|${state[agg.stateField]}×${cmdName}` };
       // связанный агрегат нужен, только если на него ссылаются выражения команды (как в Go: загружается только тогда)
-      // по параметру — нет агрегата с таким id: NotFound, как в Go; по полю — неполный given
+      // по параметру — нет агрегата с таким id: NotFound при первом обращении (ctx — метка Missing, 10); по полю — неполный given
       for (const [name, r] of Object.entries(relsOf(agg, cmd)))
-        if (loads.has(name))
+        if (loads.has(name) && !r.param)
           for (const rid of relIds(r, state, input))
-            if (!world[r.aggregate]?.[rid]) return { error: r.param ? 'NotFound' : `в given нет ${r.aggregate} ${rid} (нужен связи «${name}»)` };
+            if (!world[r.aggregate]?.[rid]) return { error: `в given нет ${r.aggregate} ${rid} (нужен связи «${name}»)` };
       c = { ...ctx(agg, state, world, loads, full, cmd, input), input, actor, now: NOW };
       for (const [gi, g] of (cmd.guards ?? []).entries()) if (!hit(`${type}.${cmdName}.@guard#${gi}`, guardOk(g.expr, c))) return { error: g.error };
     }
@@ -398,6 +412,7 @@ export function createSimulator(ir: IR) {
       const r = relsOf(agg, cmd)[inv.relation];
       const subArgs = Object.fromEntries(Object.entries(inv.args ?? {}).map(([p, e]) => [p, celValue(e, cc)]));
       const subId = relIds(r, state, input)[0];
+      if (!next[r.aggregate]?.[subId]) return { error: 'NotFound' };   // вызов по связи — чтение записи (10)
       const sub = run(next, r.aggregate, subId, inv.command, subArgs);
       if (!('world' in sub)) return sub;
       Object.assign(next, sub.world);

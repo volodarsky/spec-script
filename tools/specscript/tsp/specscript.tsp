@@ -57,8 +57,10 @@ extern dec sampleFor(target: Model, state: EnumMember, value: valueof unknown);
 
 /**
  * Ссылка на другой агрегат; name — имя связи в CEL-выражениях. На поле агрегата — его связь;
- * на параметре команды, фабрики или представления — агрегат по id из параметра: читается в той же транзакции
- * до проверок @guard; нет такого — NotFound (HTTP 404; в сценарии then: { error: NotFound }).
+ * на параметре команды, фабрики или представления — агрегат по id из параметра, в той же транзакции. Команда и фабрика
+ * читают его при первом обращении выражения (@guard, when, эффект, @eventField, creates, invokes): нет такого — NotFound
+ * в этот момент (HTTP 404; в сценарии then: { error: NotFound }); раньше отказавшая проверка, невыбранная ветка и
+ * непройденный операнд ?:, &&, || запись не читают. Представление читает его до проверок @guard.
  * Необязательный параметр команды (`previousId?: string`) — связь есть, только если он передан: в CEL — только под
  * has(input.previousId) (`!has(input.previousId) || previous.petId == input.petId`). Так же необязательное поле
  * (`@ref(Invoice, "invoice") invoiceId?: string`) — под has(self.invoiceId).
@@ -467,7 +469,8 @@ extern dec scale(target: ModelProperty | Scalar, n: valueof int32);
  * типа сравниваются тоже; нет @scale — целые единицы.
  * Проверяется каждое место записи: @effect, creates.set и copy, аргументы вызовов, @eventField и автоматическое поле
  * события (источник — поле, id, @derived или параметр с тем же именем), @project, поле литерала модели и элемент списка,
- * обе ветви ?: (в том числе необязательная), каждый элемент `x in [..]`, итоги sum/min/max и ключи сводки.
+ * обе ветви ?: (в том числе необязательная), каждый элемент `x in [..]`, итоги сводки (sum, min, max, avg, median,
+ * avgWeighted — в единице значения; вес avgWeighted на неё не влияет; count — число) и ключи сводки.
  */
 extern dec unit(target: Scalar, name: valueof string);
 

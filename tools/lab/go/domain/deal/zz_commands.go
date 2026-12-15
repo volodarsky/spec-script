@@ -58,14 +58,8 @@ func (s *DealService) createDeal(ctx context.Context, st Store, actor Actor, in 
 	if !specrt.OneOf(actor.Role, RoleClerk) {
 		return nil, specrt.ErrActorNotAllowed
 	}
-	a, err := st.Pools().Get(ctx, in.AID)
-	if err != nil {
-		return nil, err
-	}
-	b, err := st.Pools().Get(ctx, in.BID)
-	if err != nil {
-		return nil, err
-	}
+	a := specrt.Lazy(func() (*Pool, error) { return st.Pools().Get(ctx, in.AID) }) // @ref a
+	b := specrt.Lazy(func() (*Pool, error) { return st.Pools().Get(ctx, in.BID) }) // @ref b
 	out := &specrt.Outcome{}
 	var created []func() error
 	var invoked []func() error // invokes фабрики: после записи нового агрегата
@@ -79,31 +73,36 @@ func (s *DealService) createDeal(ctx context.Context, st Store, actor Actor, in 
 		var setAID string = in.AID // aId = input.aId
 		var setBID string = in.BID // bId = input.bId
 		var setQty int64 = func() int64 {
-			if a.Free < b.Free {
-				return a.Free
+			if a().Free < b().Free {
+				return a().Free
 			}
-			return b.Free
+			return b().Free
 		}() // qty = a.free < b.free ? a.free : b.free
-		var setLevel int64 = loadPoolKindRow(string(a.Kind)).Level // level = a.kindRow.level
+		var setLevel int64 = loadPoolKindRow(string(a().Kind)).Level // level = a.kindRow.level
 		x.AID = setAID
 		x.BID = setBID
 		x.Qty = setQty
 		x.Level = setLevel
 		x.Status = DealStatusOpen
-		aBefore := a
-		if a != nil {
-			aBefore = specrt.Clone(a)
-		}
-		bBefore := b
-		if b != nil {
-			bBefore = specrt.Clone(b)
-		}
+		aBefore := specrt.Lazy(func() (*Pool, error) {
+			if r := a(); r != nil {
+				return specrt.Clone(r), nil
+			}
+			return nil, nil
+		})
+		bBefore := specrt.Lazy(func() (*Pool, error) {
+			if r := b(); r != nil {
+				return specrt.Clone(r), nil
+			}
+			return nil, nil
+		})
 		invoked = append(invoked, func() error { // a.Take
-			sub, err := s.In.TakeTx(ctx, st, ActorSystem, a, TakeInput{N: func() int64 {
-				if aBefore.Free < bBefore.Free {
-					return aBefore.Free
+			_ = aBefore()
+			sub, err := s.In.TakeTx(ctx, st, ActorSystem, a(), TakeInput{N: func() int64 {
+				if aBefore().Free < bBefore().Free {
+					return aBefore().Free
 				}
-				return bBefore.Free
+				return bBefore().Free
 			}()})
 			if err != nil {
 				return err
@@ -112,11 +111,12 @@ func (s *DealService) createDeal(ctx context.Context, st Store, actor Actor, in 
 			return nil
 		})
 		invoked = append(invoked, func() error { // b.Take
-			sub, err := s.In.TakeTx(ctx, st, ActorSystem, b, TakeInput{N: func() int64 {
-				if aBefore.Free < bBefore.Free {
-					return aBefore.Free
+			_ = bBefore()
+			sub, err := s.In.TakeTx(ctx, st, ActorSystem, b(), TakeInput{N: func() int64 {
+				if aBefore().Free < bBefore().Free {
+					return aBefore().Free
 				}
-				return bBefore.Free
+				return bBefore().Free
 			}()})
 			if err != nil {
 				return err
@@ -125,7 +125,8 @@ func (s *DealService) createDeal(ctx context.Context, st Store, actor Actor, in 
 			return nil
 		})
 		invoked = append(invoked, func() error { // a.Mark
-			sub, err := s.In.MarkTx(ctx, st, ActorSystem, a, MarkInput{Note: specrt.Ptr[string](in.Tag), DealID: specrt.Ptr[string](x.ID)})
+			_ = aBefore()
+			sub, err := s.In.MarkTx(ctx, st, ActorSystem, a(), MarkInput{Note: specrt.Ptr[string](in.Tag), DealID: specrt.Ptr[string](x.ID)})
 			if err != nil {
 				return err
 			}
@@ -195,7 +196,8 @@ func (s *DealService) Touch(ctx context.Context, actor Actor, id string, in Touc
 	return res, err
 }
 
-func (s *DealService) touch(ctx context.Context, st Store, actor Actor, x *Deal, in TouchInput) (*specrt.Outcome, error) {
+func (s *DealService) touch(ctx context.Context, st Store, actor Actor, x *Deal, in TouchInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
 	if !specrt.OneOf(actor.Role, RoleClerk) {
 		return nil, specrt.ErrActorNotAllowed
 	}
@@ -205,16 +207,13 @@ func (s *DealService) touch(ctx context.Context, st Store, actor Actor, x *Deal,
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	b, err := st.Pools().Get(ctx, x.BID)
-	if err != nil {
-		return nil, err
-	}
+	b := specrt.Lazy(func() (*Pool, error) { return st.Pools().Get(ctx, x.BID) }) // @ref b
 	out := &specrt.Outcome{}
 	var created []func() error
 
 	switch {
 	default:
-		sub, err := s.In.MarkTx(ctx, st, ActorSystem, b, MarkInput{DealID: specrt.Ptr[string](x.ID)})
+		sub, err := s.In.MarkTx(ctx, st, ActorSystem, b(), MarkInput{DealID: specrt.Ptr[string](x.ID)})
 		if err != nil {
 			return nil, err
 		}

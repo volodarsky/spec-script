@@ -239,7 +239,8 @@ func (s *ClinicService) AssignStaff(ctx context.Context, actor Actor, id string,
 	return res, err
 }
 
-func (s *ClinicService) assignStaff(ctx context.Context, st Store, actor Actor, x *Clinic, in AssignStaffInput) (*specrt.Outcome, error) {
+func (s *ClinicService) assignStaff(ctx context.Context, st Store, actor Actor, x *Clinic, in AssignStaffInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
 	if !specrt.OneOf(actor.Role, RoleAdmin, RoleManager) {
 		return nil, specrt.ErrActorNotAllowed
 	}
@@ -249,12 +250,9 @@ func (s *ClinicService) assignStaff(ctx context.Context, st Store, actor Actor, 
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	staff, err := st.Staffs().Peek(ctx, in.StaffID)
-	if err != nil {
-		return nil, err
-	}
+	staff := specrt.Lazy(func() (*Staff, error) { return st.Staffs().Peek(ctx, in.StaffID) }) // @ref staff
 	// staff.status == 'Active'
-	if !(staff.Status == StaffStatusActive) {
+	if !(staff().Status == StaffStatusActive) {
 		return nil, ErrStaffNotActive
 	}
 	// !(input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds)
@@ -265,25 +263,25 @@ func (s *ClinicService) assignStaff(ctx context.Context, st Store, actor Actor, 
 	var created []func() error
 
 	var setVetIds []string = func() []string {
-		if staff.Position == PositionVet {
+		if staff().Position == PositionVet {
 			return specrt.Concat(x.VetIds, []string{in.StaffID})
 		}
 		return x.VetIds
 	}() // vetIds = staff.position == 'Vet' ? self.vetIds + [input.staffId] : self.vetIds
 	var setNurseIds []string = func() []string {
-		if staff.Position == PositionNurse {
+		if staff().Position == PositionNurse {
 			return specrt.Concat(x.NurseIds, []string{in.StaffID})
 		}
 		return x.NurseIds
 	}() // nurseIds = staff.position == 'Nurse' ? self.nurseIds + [input.staffId] : self.nurseIds
 	var setReceptionistIds []string = func() []string {
-		if staff.Position == PositionReceptionist {
+		if staff().Position == PositionReceptionist {
 			return specrt.Concat(x.ReceptionistIds, []string{in.StaffID})
 		}
 		return x.ReceptionistIds
 	}() // receptionistIds = staff.position == 'Receptionist' ? self.receptionistIds + [input.staffId] : self.receptionistIds
 	var setManagerIds []string = func() []string {
-		if staff.Position == PositionManager {
+		if staff().Position == PositionManager {
 			return specrt.Concat(x.ManagerIds, []string{in.StaffID})
 		}
 		return x.ManagerIds
@@ -427,7 +425,8 @@ func (s *ClinicService) Suspend(ctx context.Context, actor Actor, id string, in 
 	return res, err
 }
 
-func (s *ClinicService) suspend(ctx context.Context, st Store, actor Actor, x *Clinic, in SuspendInput) (*specrt.Outcome, error) {
+func (s *ClinicService) suspend(ctx context.Context, st Store, actor Actor, x *Clinic, in SuspendInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
 	now := s.NowMoment() // время команды
 	if !specrt.OneOf(actor.Role, RoleAdmin, RoleManager) {
 		return nil, specrt.ErrActorNotAllowed
@@ -440,12 +439,9 @@ func (s *ClinicService) suspend(ctx context.Context, st Store, actor Actor, x *C
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	appointments, err := st.Appointments().ByClinicID(ctx, x.ID) // @hasMany: Appointment.clinicId
-	if err != nil {
-		return nil, err
-	}
+	appointments := specrt.Lazy(func() ([]Appointment, error) { return st.Appointments().ByClinicID(ctx, x.ID) }) // @hasMany: Appointment.clinicId
 	// !appointments.exists(a, a.status in ['Requested', 'Confirmed'] && a.startsAt > now)
-	if !(!specrt.Exists(appointments, func(a Appointment) bool {
+	if !(!specrt.Exists(appointments(), func(a Appointment) bool {
 		return (a.Status == AppointmentStatusRequested || a.Status == AppointmentStatusConfirmed) && (a.StartsAt > now)
 	})) {
 		return nil, ErrHasFutureAppointments

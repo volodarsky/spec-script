@@ -58,7 +58,8 @@ func (s *InvoiceService) Pay(ctx context.Context, actor Actor, id string, in Pay
 	return res, err
 }
 
-func (s *InvoiceService) pay(ctx context.Context, st Store, actor Actor, x *Invoice, in PayInput) (*specrt.Outcome, error) {
+func (s *InvoiceService) pay(ctx context.Context, st Store, actor Actor, x *Invoice, in PayInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
 	now := s.NowMoment() // время команды
 	if !specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) {
 		return nil, specrt.ErrActorNotAllowed
@@ -76,16 +77,13 @@ func (s *InvoiceService) pay(ctx context.Context, st Store, actor Actor, x *Invo
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	clinic, err := st.Clinics().Peek(ctx, x.ClinicID)
-	if err != nil {
-		return nil, err
-	}
+	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
 	// input.amount >= 1
 	if !(in.Amount >= 1) {
 		return nil, ErrAmountInvalid
 	}
 	// actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
-	if !(slices.Contains(clinic.ReceptionistIds, actor.ID) || slices.Contains(clinic.ManagerIds, actor.ID)) {
+	if !(slices.Contains(clinic().ReceptionistIds, actor.ID) || slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
 	// input.method != 'Insurance'
@@ -217,7 +215,8 @@ func (s *InvoiceService) PayByInsurance(ctx context.Context, actor Actor, id str
 	return res, err
 }
 
-func (s *InvoiceService) payByInsurance(ctx context.Context, st Store, actor Actor, x *Invoice, in PayByInsuranceInput) (*specrt.Outcome, error) {
+func (s *InvoiceService) payByInsurance(ctx context.Context, st Store, actor Actor, x *Invoice, in PayByInsuranceInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
 	now := s.NowMoment() // время команды
 	if !specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) {
 		return nil, specrt.ErrActorNotAllowed
@@ -233,10 +232,7 @@ func (s *InvoiceService) payByInsurance(ctx context.Context, st Store, actor Act
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	clinic, err := st.Clinics().Peek(ctx, x.ClinicID)
-	if err != nil {
-		return nil, err
-	}
+	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
 	// size(input.policyNumber) > 0
 	if !(int64(utf8.RuneCountInString(in.PolicyNumber)) > 0) {
 		return nil, ErrPolicyEmpty
@@ -246,7 +242,7 @@ func (s *InvoiceService) payByInsurance(ctx context.Context, st Store, actor Act
 		return nil, ErrAmountInvalid
 	}
 	// actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
-	if !(slices.Contains(clinic.ReceptionistIds, actor.ID) || slices.Contains(clinic.ManagerIds, actor.ID)) {
+	if !(slices.Contains(clinic().ReceptionistIds, actor.ID) || slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
 	// !has(self.insurancePolicy)
@@ -345,7 +341,8 @@ func (s *InvoiceService) CancelInvoice(ctx context.Context, actor Actor, id stri
 	return res, err
 }
 
-func (s *InvoiceService) cancelInvoice(ctx context.Context, st Store, actor Actor, x *Invoice, in CancelInvoiceInput) (*specrt.Outcome, error) {
+func (s *InvoiceService) cancelInvoice(ctx context.Context, st Store, actor Actor, x *Invoice, in CancelInvoiceInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
 	if !specrt.OneOf(actor.Role, RoleManager) {
 		return nil, specrt.ErrActorNotAllowed
 	}
@@ -360,16 +357,13 @@ func (s *InvoiceService) cancelInvoice(ctx context.Context, st Store, actor Acto
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	clinic, err := st.Clinics().Peek(ctx, x.ClinicID)
-	if err != nil {
-		return nil, err
-	}
+	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
 	// size(input.reason) > 0
 	if !(int64(utf8.RuneCountInString(in.Reason)) > 0) {
 		return nil, ErrReasonEmpty
 	}
 	// actor.id in clinic.managerIds
-	if !(slices.Contains(clinic.ManagerIds, actor.ID)) {
+	if !(slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
 	out := &specrt.Outcome{}
@@ -434,7 +428,8 @@ func (s *InvoiceService) Refund(ctx context.Context, actor Actor, id string, in 
 	return res, err
 }
 
-func (s *InvoiceService) refund(ctx context.Context, st Store, actor Actor, x *Invoice, in RefundInput) (*specrt.Outcome, error) {
+func (s *InvoiceService) refund(ctx context.Context, st Store, actor Actor, x *Invoice, in RefundInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
 	if !specrt.OneOf(actor.Role, RoleManager) {
 		return nil, specrt.ErrActorNotAllowed
 	}
@@ -449,16 +444,13 @@ func (s *InvoiceService) refund(ctx context.Context, st Store, actor Actor, x *I
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	clinic, err := st.Clinics().Peek(ctx, x.ClinicID)
-	if err != nil {
-		return nil, err
-	}
+	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
 	// size(input.reason) > 0
 	if !(int64(utf8.RuneCountInString(in.Reason)) > 0) {
 		return nil, ErrReasonEmpty
 	}
 	// actor.id in clinic.managerIds
-	if !(slices.Contains(clinic.ManagerIds, actor.ID)) {
+	if !(slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
 	out := &specrt.Outcome{}

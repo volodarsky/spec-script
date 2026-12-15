@@ -424,7 +424,8 @@ func (s *CaseService) Close(ctx context.Context, actor Actor, id string, in Clos
 	return res, err
 }
 
-func (s *CaseService) close_(ctx context.Context, st Store, actor Actor, x *Case, in CloseInput) (*specrt.Outcome, error) {
+func (s *CaseService) close_(ctx context.Context, st Store, actor Actor, x *Case, in CloseInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
 	now := s.NowMoment() // время команды
 	if !specrt.OneOf(actor.Role, RoleClerk) {
 		return nil, specrt.ErrActorNotAllowed
@@ -437,16 +438,14 @@ func (s *CaseService) close_(ctx context.Context, st Store, actor Actor, x *Case
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	var previous *Case
-	if x.PreviousID != nil {
-		r, err := st.Cases().Peek(ctx, *x.PreviousID)
-		if err != nil {
-			return nil, err
+	previous := specrt.Lazy(func() (*Case, error) { // @ref previous
+		if x.PreviousID == nil {
+			return nil, nil
 		}
-		previous = r
-	}
+		return st.Cases().Peek(ctx, *x.PreviousID)
+	})
 	// !has(self.previousId) || previous.status == 'Closed'
-	if !((x.PreviousID == nil) || (previous.Status == CaseStatusClosed)) {
+	if !((x.PreviousID == nil) || (previous().Status == CaseStatusClosed)) {
 		return nil, ErrCaseNotOpen
 	}
 	out := &specrt.Outcome{}
@@ -897,7 +896,8 @@ func (s *CaseService) SetKind(ctx context.Context, actor Actor, id string, in Se
 	return res, err
 }
 
-func (s *CaseService) setKind(ctx context.Context, st Store, actor Actor, x *Case, in SetKindInput) (*specrt.Outcome, error) {
+func (s *CaseService) setKind(ctx context.Context, st Store, actor Actor, x *Case, in SetKindInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
 	if !specrt.OneOf(actor.Role, RoleClerk) {
 		return nil, specrt.ErrActorNotAllowed
 	}
@@ -912,16 +912,10 @@ func (s *CaseService) setKind(ctx context.Context, st Store, actor Actor, x *Cas
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	kindRow, err := st.DictCaseKinds().Peek(ctx, string(x.Kind))
-	if err != nil {
-		return nil, err
-	}
-	target, err := st.DictCaseKinds().Peek(ctx, string(in.Kind))
-	if err != nil {
-		return nil, err
-	}
+	kindRow := specrt.Lazy(func() (*DictCaseKind, error) { return st.DictCaseKinds().Peek(ctx, string(x.Kind)) }) // @ref kindRow
+	target := specrt.Lazy(func() (*DictCaseKind, error) { return st.DictCaseKinds().Peek(ctx, string(in.Kind)) }) // @ref target
 	// target.level >= kindRow.level
-	if !(target.Level >= kindRow.Level) {
+	if !(target().Level >= kindRow().Level) {
 		return nil, ErrKindLevelDown
 	}
 	out := &specrt.Outcome{}
@@ -1691,7 +1685,8 @@ func (s *CaseService) AttachUnit(ctx context.Context, actor Actor, id string, in
 	return res, err
 }
 
-func (s *CaseService) AttachUnitTx(ctx context.Context, st Store, actor Actor, x *Case, in AttachUnitInput) (*specrt.Outcome, error) {
+func (s *CaseService) AttachUnitTx(ctx context.Context, st Store, actor Actor, x *Case, in AttachUnitInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
 	if !specrt.OneOf(actor.Role, RoleSystem) {
 		return nil, specrt.ErrActorNotAllowed
 	}
@@ -1703,12 +1698,9 @@ func (s *CaseService) AttachUnitTx(ctx context.Context, st Store, actor Actor, x
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	added, err := st.Units().Peek(ctx, in.NewUnitID)
-	if err != nil {
-		return nil, err
-	}
+	added := specrt.Lazy(func() (*Unit, error) { return st.Units().Peek(ctx, in.NewUnitID) }) // @ref added
 	// added.status == 'Active'
-	if !(added.Status == UnitStatusActive) {
+	if !(added().Status == UnitStatusActive) {
 		return nil, ErrUnitNotActive
 	}
 	out := &specrt.Outcome{}

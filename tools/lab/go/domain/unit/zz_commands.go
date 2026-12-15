@@ -52,18 +52,17 @@ func (s *UnitService) CreateUnit(ctx context.Context, actor Actor, in CreateUnit
 	return res, err
 }
 
-func (s *UnitService) createUnit(ctx context.Context, st Store, actor Actor, in CreateUnitInput) (*specrt.Outcome, error) {
+func (s *UnitService) createUnit(ctx context.Context, st Store, actor Actor, in CreateUnitInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
 	if !specrt.OneOf(actor.Role, RoleClerk) {
 		return nil, specrt.ErrActorNotAllowed
 	}
-	var kase *Case
-	if in.CaseID != nil {
-		r, err := st.Cases().Get(ctx, *in.CaseID)
-		if err != nil {
-			return nil, err
+	kase := specrt.Lazy(func() (*Case, error) { // @ref kase
+		if in.CaseID == nil {
+			return nil, nil
 		}
-		kase = r
-	}
+		return st.Cases().Get(ctx, *in.CaseID)
+	})
 	out := &specrt.Outcome{}
 	var created []func() error
 	var invoked []func() error // invokes фабрики: после записи нового агрегата
@@ -80,7 +79,7 @@ func (s *UnitService) createUnit(ctx context.Context, st Store, actor Actor, in 
 		invoked = append(invoked, func() error { // kase.AttachUnit
 			// has(input.caseId)
 			if in.CaseID != nil {
-				sub, err := s.In.AttachUnitTx(ctx, st, ActorSystem, kase, AttachUnitInput{NewUnitID: x.ID})
+				sub, err := s.In.AttachUnitTx(ctx, st, ActorSystem, kase(), AttachUnitInput{NewUnitID: x.ID})
 				if err != nil {
 					return err
 				}
