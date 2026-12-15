@@ -5845,3 +5845,48 @@ interface Teams {
   const r = sh(join(dir, 'go'), 'go', ['test', '-count=1', './tests/']);
   assert.ok(!r.ok && /Note: нарушен инвариант enum-kind/.test(r.out), r.out);
 });
+
+test('команды повтора mutate --only работают в zsh и Bash: id с [ ] и # — в кавычках (R39)', () => {
+  if (!HAS_GO) return;
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1" })
+model Note { id: string; @status status: S; }
+@commands(Note)
+interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus Touch(): void; }
+`, SCEN(` - id: t
+   section: s
+   title: t
+   given: {Note: {id: n-1, status: Active}}
+   when: {Touch: {}, by: Clerk}
+   then: {}
+`));
+  // две func init() — id init[1]#0 и init[2]#0 (R13); тесты их не замечают — обе выживают
+  writeFileSync(join(dir, 'go/impl/init.go'), 'package impl\n\nvar a, b int\n\nfunc init() {\n\tif a > 1 {\n\t\ta = 0\n\t}\n}\n\nfunc init() {\n\tif b < 2 {\n\t\tb = 0\n\t}\n}\n');
+  assert.ok(specscript(dir, 'gen').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  const ids = ['go-cmp:impl/init.go:init[1]#0', 'go-cmp:impl/init.go:init[2]#0'];
+  // выданную команду — в оболочку как есть (npx specscript — эти инструменты), с --json; выбраны ровно запрошенные
+  const runIn = (shell: string, args: string[], cmd: string) => {
+    const line = cmd.replace('npx specscript', `${process.execPath} '${BIN}'`) + ' --json';
+    const r = spawnSync(shell, [...args, line], { cwd: dir, encoding: 'utf8' });
+    assert.ok(r.stdout.trim().startsWith('{'), `${shell}: ${line}\n${r.stdout}${r.stderr}`);
+    return JSON.parse(r.stdout).result.mutations.map((m: any) => m.id).sort();
+  };
+  const shells: [string, string[]][] = [['zsh', ['-f', '-c']], ['bash', ['-c']]].filter(([s]) => spawnSync(s, ['-c', 'true']).status === 0) as any;
+  // весь набор по --only: replay в JSON
+  const all = jsonCLI(dir, 'mutate', '--go', '--only', ids.join(','));
+  assert.deepEqual(all.result.mutations.map((m: any) => m.id).sort(), ids);
+  assert.equal(all.result.replay, `npx specscript mutate --go --only '${ids.join(',')}'`);
+  for (const [sh_, a] of shells) assert.deepEqual(runIn(sh_, a, all.result.replay), ids, sh_);
+  // по одной: строка «повтор:» из mutate-check.mjs (выжившие не из mutations.yaml)
+  const report = join(dir, 'mutate.json');
+  writeFileSync(report, JSON.stringify(all));
+  const check = spawnSync(process.execPath, [join(TOOLS, 'scripts/mutate-check.mjs'), report, '.', '1', 'go'], { cwd: dir, encoding: 'utf8' });
+  const replays = [...check.stdout.matchAll(/повтор: \(cd \. && (.+)\)$/gm)].map(m => m[1]);
+  assert.equal(replays.length, 2, check.stdout);
+  for (const [i, cmd] of replays.entries()) {
+    assert.equal(cmd, `npx specscript mutate --only '${ids[i]}' --go`);
+    for (const [sh_, a] of shells) assert.deepEqual(runIn(sh_, a, cmd), [ids[i]], sh_);
+  }
+});

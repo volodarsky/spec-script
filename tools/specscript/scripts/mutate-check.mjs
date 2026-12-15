@@ -9,6 +9,9 @@
 // этих доказательств выпуск не пропускает. Изменить размер выборки — явная правка этого файла и release.sh.
 import { readFileSync } from 'node:fs';
 
+// как shellArg в src/mutate.ts: аргумент команды повтора в кавычках, если в нём есть знаки оболочки (R39)
+const shellArg = s => /^[A-Za-z0-9_@%+=:,./-]+$/.test(s) ? s : `'${s.replaceAll("'", `'\\''`)}'`;
+
 export const GO_LIMIT = 8, GO_SEED = 27;
 const STATUSES = ['killed', 'survived', 'equivalent', 'invalid', 'error'];
 
@@ -83,11 +86,11 @@ if (import.meta.main) {
   if (bad.length) {
     for (const p of bad) console.log(`    ✖ ${p}`);
     for (const m of Array.isArray(r?.mutations) ? r.mutations : []) {
-      if (m?.status === 'survived' && !m.known) console.log(`    ! выжила ${m.id} — ${m.description}${at(m.location)}\n        повтор: (cd ${project} && npx specscript mutate --only ${m.id}${r.go ? ' --go' : ''})`);
+      if (m?.status === 'survived' && !m.known) console.log(`    ! выжила ${m.id} — ${m.description}${at(m.location)}\n        повтор: (cd ${shellArg(project)} && npx specscript mutate --only ${shellArg(m.id)}${r.go ? ' --go' : ''})`);
       if (m?.status === 'error') console.log(`    ✖ сбой ${m.id}: ${m.message}`);
     }
     for (const d of (doc?.diagnostics ?? []).filter(d => d?.severity === 'error')) console.log(`    ✖ ${d.code}: ${d.message}`);
-    if (r?.replay) console.log(`    весь набор: (cd ${project} && ${r.replay} --strict)`);
+    if (r?.replay) console.log(`    весь набор: (cd ${shellArg(project)} && ${r.replay} --strict)`);
     console.log('    новая выжившая — нужен сценарий (граница, отказ) или запись в mutations.yaml: equivalent с причиной; принять как известную — mutate --record');
     process.exit(1);
   }

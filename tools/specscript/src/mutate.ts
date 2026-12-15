@@ -368,6 +368,10 @@ export function runGo(goDir: string, ms: Mutation[], exceptions: Exceptions, run
   } finally { rmSync(join(dir, '..'), { recursive: true, force: true }); }
 }
 
+// Аргумент команды повтора — как есть, если в нём нет знаков оболочки; иначе в одинарных кавычках: id вида
+// init[1]#0 в zsh — шаблон имён файлов, в Bash — тоже, если такой файл есть (R39)
+export const shellArg = (s: string) => /^[A-Za-z0-9_@%+=:,./-]+$/.test(s) ? s : `'${s.replaceAll("'", `'\\''`)}'`;
+
 // ---------- CLI ----------
 // Без --go — мутации модели (check, быстро: все); с --go — мутации Go (go test, медленно: --limit и --seed).
 // --record записывает выжившие в known (equivalent сохраняется), --strict — ошибка на выживших не из mutations.yaml.
@@ -442,7 +446,7 @@ if (import.meta.main) {
     const summary = { generated: all.length, selected: chosen.length, killed: count('killed'), survived: count('survived'), new: fresh.length,
       equivalent: count('equivalent'), invalid: count('invalid'), errors: count('error') };
     const where = (p?: SourcePoint) => p ? `  ${p.file}:${p.line}` : '';
-    const replay = (id: string) => `npx specscript mutate --only ${id}${opt.go ? ' --go' : ''}`;
+    const replay = (id: string) => `npx specscript mutate --only ${shellArg(id)}${opt.go ? ' --go' : ''}`;
     report.log(`Мутации ${opt.go ? 'Go (go test)' : 'модели (check)'}: ${summary.generated}, выбрано ${summary.selected}${limit && !only ? ` (--limit ${limit}, seed ${seed})` : ''}: ` +
       `обнаружено ${summary.killed}, выжило ${summary.survived} (новых ${summary.new}), эквивалентных ${summary.equivalent}, не собралось ${summary.invalid}${summary.errors ? `, сбоев ${summary.errors}` : ''}`);
     for (const r of results) {
@@ -467,6 +471,6 @@ if (import.meta.main) {
     else if (report.strict && fresh.length)
       report.add({ code: 'mutate.strict', source: 'mutate', severity: 'error', message: `выжили мутации, которых нет в ${EXCEPTIONS}: ${fresh.length}` }, `  ✖ --strict: выжили мутации, которых нет в ${EXCEPTIONS}: ${fresh.length}`);
     return { seed, limit, ...(only ? { only: [...only] } : {}), go: !!opt.go, summary, mutations: results,
-      replay: `npx specscript mutate${opt.go ? ' --go' : ''}${only ? ` --only ${[...only].join(',')}` : `${limit ? ` --limit ${limit}` : ''} --seed ${seed}`}` };
+      replay: `npx specscript mutate${opt.go ? ' --go' : ''}${only ? ` --only ${shellArg([...only].join(','))}` : `${limit ? ` --limit ${limit}` : ''} --seed ${seed}`}` };
   }
 }
