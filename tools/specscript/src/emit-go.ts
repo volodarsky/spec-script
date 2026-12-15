@@ -9,7 +9,7 @@
 import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, setLazy, loadersGo, plural, q, bq, enumConst, cg, needsHook, boolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
 import { dependencies, invocationExpressions, type Expressions } from './dependencies.ts';
 import { branchesOf, createsOf, eachesOf, intRange, idKinds, transitionSources, type Dict, type Branch } from './lib.ts';
-import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, readBeforeCalls, type Scope, type T, ruleCall } from './cel-go.ts';
+import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, readBeforeCalls, loaderName, type Scope, type T, ruleCall } from './cel-go.ts';
 import { eventSource, branchEmissions } from './events.ts';
 import { RUNTIME, goPath, projectOf, buildRel, loadProfile, extraReserved } from './rel.ts';
 import { allowedPlan, SYSTEM } from './http.ts';
@@ -630,7 +630,8 @@ for (const [name, a] of aggs) {
       const many = (b.invokes ?? []).length > 1;
       // Вызовы меняют связанные агрегаты. Выражения следующих вызовов читают прежнее состояние, как в симуляторе.
       const before: Record<string, string> = {};   // связанные до вызовов: переменные …Before
-      if (many || (b.invokes.length && b.invokesEach.length)) {
+      const early = readBeforeCalls(a, c, b, F);
+      if (many || (b.invokes.length && b.invokesEach.length) || early.length) {
         const { roots } = dependencies([
           ...b.invokes.slice(1).flatMap(i => F ? invocationExpressions(i) : Object.values(i.args ?? {})),
           ...b.invokesEach.flatMap(invocationExpressions),
@@ -644,8 +645,11 @@ for (const [name, a] of aggs) {
           before[rn] = `${v}()`;
         }
         // две связи могут указывать на одну запись (21): такие связи — до первого вызова (readBeforeCalls)
-        for (const rn of readBeforeCalls(a, c, b, F)) if (scope[rn])
+        for (const rn of early) if (scope[rn])
           o += `${indent}_ = ${before[rn] ?? `${goName(rn)}()`} // ${rn}: до первого вызова — запись может быть той, что меняет вызов\n`;
+        // путь через self (self.target.hits) читает связь загрузчиком по id поля — его тоже до первого вызова (R01)
+        for (const p of early.filter(p => p.startsWith('self.'))) { const rn = p.slice(5);
+          o += `${indent}_ = ${loaderName(name, rn)}(x.${pascal(relsOf(a, c)[rn].field!)}) // ${p}: до первого вызова — запись может быть той, что меняет вызов\n`; }
       }
       for (const [ii, inv] of (b.invokes ?? []).entries()) {
         const r = relsOf(a, c)[inv.relation];

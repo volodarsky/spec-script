@@ -64,16 +64,23 @@ export const relOrMany = (agg: any, cmd: any, name: string): (Rel & { hasMany?: 
 // Связи, которые ветка читает до первого вызова (21). Выражения команды — по состоянию до неё, а связь читается при
 // первом обращении (10). Две связи могут указывать на одну запись: связь того же агрегата, что меняет другой вызов ветки
 // (invokes, invokesEach), если её читают выражения после первого вызова, читается до него — в Go и симуляторе одинаково.
+// Один invokesEach — тоже несколько вызовов: его when и args в следующей итерации и в следующем цикле читают уже после
+// вызова (R01). Связь — корень выражения (target.hits) или путь через self (self.target.hits — «self.target»: в Go его
+// читает загрузчик по id поля). Связь, по которой идёт обычный invokes, сюда не входит: у неё свой снимок …Before (её
+// запись меняет сам вызов); связь цикла — входит.
 export function readBeforeCalls(agg: any, cmd: any, b: any, factory: boolean): string[] {
   const each = b.invokesEach ?? [], inv = b.invokes ?? [];
-  if (!(inv.length > 1 || (inv.length && each.length))) return [];
-  const { roots } = dependencies([
+  if (!(inv.length > 1 || each.length)) return [];
+  const { roots, paths } = dependencies([
     ...inv.slice(1).flatMap((i: any) => factory ? invocationExpressions(i) : Object.values(i.args ?? {})),
     ...each.flatMap(invocationExpressions),
   ]);
+  const rels = relsOf(agg, cmd);
+  const viaSelf = [...paths].map(p => p.split('.')).filter(p => p[0] === 'self' && p.length > 1 && rels[p[1]]?.field).map(p => p[1]);
   const typeOf = (rn: string) => relOrMany(agg, cmd, rn)?.aggregate;
-  const changedBy = (except: string) => new Set([...inv, ...each].filter((i: any) => i.relation !== except).map((i: any) => typeOf(i.relation)));
-  return [...roots].filter(rn => typeOf(rn) && changedBy(rn).has(typeOf(rn)));
+  const changedBy = (rn: string) => new Set([...inv.filter((i: any) => i.relation !== rn), ...each].map((i: any) => typeOf(i.relation)));
+  const changes = (rn: string) => !!typeOf(rn) && changedBy(rn).has(typeOf(rn));
+  return [...[...roots].filter(changes), ...[...new Set(viaSelf)].filter(changes).map(rn => `self.${rn}`)];
 }
 
 // Связи как переменные CEL: ссылка — агрегат, @refs — список агрегатов. Ссылка на агрегат своего вида (previous) — тоже:

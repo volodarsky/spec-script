@@ -3458,22 +3458,49 @@ interface Notes {
     ['then: Paid.last = {"method":"card","amount":7}, модель даёт {"amount":7,"method":"cash"} (method: "card", модель даёт "cash")']);
 });
 
-test('имя команды или представления, занятое методом сервиса в Go, — ошибка модели (20a)', () => {
-  const model = (cmd: string, view = 'Notes') => COMMON + `
+test('имя команды или представления, занятое методом сервиса в Go, — ошибка модели (20a); только если метод есть (R05)', () => {
+  const model = (cmd: string, view = 'Notes', opts: { page?: boolean; notify?: boolean; rule?: boolean; now?: boolean } = {}) => COMMON + `
+${opts.rule ? '@externalRule\nop okRule(t: string): boolean;\n@error model Bad {}\n' : ''}${opts.notify ? '@notify(#{ to: "event.noteId", text: "\'x\'" })\n' : ''}@event model Edited { noteId: string; }
 @aggregate @initial(S.Active) @terminal()
 @sample(#{ id: "n-1", title: "" })
 model Note { id: string; @status status: S; title: string; }
 @commands(Note)
-interface Commands { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("title", "'x'") ${cmd}(): void; }
+interface Commands {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @emits(Edited) ${opts.rule ? '@guard("okRule(self.title)", Bad) ' : ''}@effect("title", "${opts.now ? 'string(now)' : "'x'"}") ${cmd}(): void;
+}
 @views(Note)
-interface Views { @by(Actor.Clerk) @orderBy("id") ${view}(): Note[]; }`;
-  const errs = (cmd: string, view?: string) => jsonCLI(project(model(cmd, view), SCEN('  []')), 'ir').diagnostics
-    .filter((d: any) => d.severity === 'error').map((d: any) => d.message);
-  assert.deepEqual(errs('In'), ['Note.In: команда — имя занято в Go (поле или метод сервиса): назовите иначе']);
-  assert.deepEqual(errs('GetNote'), ['Note.GetNote: команда — имя занято в Go (поле или метод сервиса): назовите иначе']);
-  assert.deepEqual(errs('NotesAll'), ['Note.NotesAll: команда — имя занято в Go (метод представления Notes): назовите иначе']);
-  assert.deepEqual(errs('Edit', 'Now'), ['Note.Now: представление — имя занято в Go (поле или метод сервиса): назовите иначе']);
-  assert.deepEqual(errs('Edit'), []);
+interface Views { @by(Actor.Clerk) @orderBy("id") ${opts.page ? '@page(10) ' : ''}${view}(): Note[]; }`;
+  const errs = (dir: string) => jsonCLI(dir, 'ir').diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => d.message);
+  const run = (cmd: string, view?: string, opts: Parameters<typeof model>[2] = {}, profile = '') => {
+    const dir = project(model(cmd, view, opts), SCEN('  []'));
+    if (profile) writeFileSync(join(dir, 'profile.yaml'), `project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: memory }\n${profile}`);
+    return dir;
+  };
+  // всегда занятые: поля Base, In, Now, Get/Read агрегата
+  assert.deepEqual(errs(run('In')), ['Note.In: команда — имя занято в Go (поле или метод сервиса): назовите иначе']);
+  assert.deepEqual(errs(run('GetNote')), ['Note.GetNote: команда — имя занято в Go (поле или метод сервиса): назовите иначе']);
+  assert.deepEqual(errs(run('Edit', 'Now')), ['Note.Now: представление — имя занято в Go (поле или метод сервиса): назовите иначе']);
+  assert.deepEqual(errs(run('Edit')), []);
+  // условные: метода нет — имя свободно (и Go собирается), есть — ошибка у команды или представления с местом в модели
+  const cases: [string, string | undefined, Parameters<typeof model>[2], string, string][] = [
+    ['NotesAll', undefined, { page: true }, '', 'Note.NotesAll: команда — имя занято в Go (метод представления Notes): назовите иначе'],
+    ['Notify', undefined, { notify: true }, 'api: { kind: http }\n', 'Note.Notify: команда — имя занято в Go (поле или метод сервиса): назовите иначе'],
+    ['JournalOf', undefined, {}, 'api: { kind: http }\njournal: true\n', 'Note.JournalOf: команда — имя занято в Go (поле или метод сервиса): назовите иначе'],
+    ['AllowedNote', undefined, {}, 'api: { kind: http, allowed: true }\n', 'Note.AllowedNote: команда — имя занято в Go (поле или метод сервиса): назовите иначе'],
+    ['SetRules', undefined, { rule: true }, '', 'Note.SetRules: команда — имя занято в Go (поле или метод сервиса): назовите иначе'],
+    ['NowMoment', undefined, { now: true }, '', 'Note.NowMoment: команда — имя занято в Go (поле или метод сервиса): назовите иначе'],
+  ];
+  for (const [cmd, view, opts, profile, message] of cases) {
+    const free = run(cmd, view, {}, profile ? 'api: { kind: http }\n' : '');
+    assert.deepEqual(errs(free), [], `${cmd}: метода нет — имя свободно`);
+    if (HAS_GO && cmd !== 'NotesAll') {   // сборка — по одной на группу: без метода прежнее имя собирается
+      assert.ok(specscript(free, 'gen').ok, `${cmd}: gen`);
+      goTest(free);
+    }
+    const taken = jsonCLI(run(cmd, view, opts, profile), 'ir').diagnostics.filter((d: any) => d.severity === 'error');
+    assert.deepEqual(taken.map((d: any) => d.message), [message]);
+    assert.match(taken[0].location?.file ?? '', /tsp\/main\.tsp$/, `${cmd}: место — у команды`);
+  }
 });
 
 test('одна ошибка модели об одном месте — одно сообщение, не по разу на ветку (18b)', () => {
@@ -3538,6 +3565,72 @@ interface Notes {
   const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '6', '--seed', '27');
   assert.ok(p.ok, JSON.stringify(p.diagnostics));
   assert.equal(p.result.scenarios, 2);
+});
+
+test('invokesEach: связь, которую читают выражения следующих итераций и циклов, — до первого вызова; путь через self — тоже (R01)', () => {
+  const model = COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", hits: 0, seen: -1 })
+model Team { id: string; @status status: S; hits: int64; seen: int64; noteId?: string; }
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("hits", "self.hits + 1") Hit(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("seen", "input.v") Put(v: int64): void;
+}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", teamId: "t-1" })
+@hasMany("members", Team, "noteId")
+model Note { id: string; @status status: S; @ref(Team, "team") teamId: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokesEach: #[ #{ command: "teams.Hit" }, #{ command: "teams.Put", args: #{ v: "target.hits" } } ] })
+  Edit(@refs(Team, "teams") teamIds: string[], @ref(Team, "target") targetId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokesEach: #[ #{ command: "teams.Put", args: #{ v: "item.id == 't-1' ? 5 : target.seen" } } ] })
+  Loop(@refs(Team, "teams") teamIds: string[], @ref(Team, "target") targetId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokesEach: #[ #{ command: "teams.Hit" }, #{ command: "teams.Put", args: #{ v: "self.team.hits" } } ] })
+  Via(@refs(Team, "teams") teamIds: string[]): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokesEach: #[ #{ command: "teams.Hit" }, #{ command: "teams.Put", when: "input.put", args: #{ v: "target.hits" } } ] })
+  Cond(@refs(Team, "teams") teamIds: string[], @ref(Team, "target") targetId: string, put: boolean): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "source.Hit" } ], invokesEach: #[ #{ command: "teams.Put", args: #{ v: "target.hits" } } ] })
+  After(@ref(Team, "source") sourceId: string, @refs(Team, "teams") teamIds: string[], @ref(Team, "target") targetId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokesEach: #[ #{ command: "members.Hit" }, #{ command: "members.Put", args: #{ v: "target.hits" } } ] })
+  Members(@ref(Team, "target") targetId: string): void;
+}`;
+  const given = '{Note: {id: n-1, status: Active, teamId: t-1}, Team: [{id: t-1, status: Active, hits: 0, seen: -1, noteId: n-1}, {id: t-2, status: Active, hits: 0, seen: -1, noteId: n-1}]}';
+  const sc = (id: string, when: string, then: string) =>
+    ` - id: ${id}\n   section: s\n   title: ${id}\n   given: ${given}\n   when: {${when}, by: Clerk}\n   then: ${then}\n`;
+  const dir = project(model, SCEN(
+    // аргумент второго цикла видит target до команды (hits 0), а не после Hit (1)
+    sc('r01/edit', 'Edit: {teamIds: [t-1], targetId: t-1}', '{Team: [{id: t-1, hits: 1, seen: 0}, {id: t-2, hits: 0, seen: -1}]}') +
+    // один цикл: вторая итерация видит target до первой (seen −1), а не после Put на t-1 (5)
+    sc('r01/loop', 'Loop: {teamIds: [t-1, t-2], targetId: t-1}', '{Team: [{id: t-1, seen: 5}, {id: t-2, seen: -1}]}') +
+    sc('r01/via', 'Via: {teamIds: [t-1]}', '{Team: {id: t-1, hits: 1, seen: 0}}') +
+    sc('r01/other', 'Edit: {teamIds: [t-1], targetId: t-2}', '{Team: [{id: t-1, hits: 1, seen: 0}, {id: t-2, hits: 0, seen: -1}]}') +
+    sc('r01/empty', 'Edit: {teamIds: [], targetId: t-1}', '{Team: [{id: t-1, hits: 0, seen: -1}, {id: t-2, hits: 0, seen: -1}]}') +
+    sc('r01/skip', 'Cond: {teamIds: [t-1], targetId: t-1, put: false}', '{Team: {id: t-1, hits: 1, seen: -1}}') +
+    sc('r01/put', 'Cond: {teamIds: [t-1, t-2], targetId: t-1, put: true}', '{Team: [{id: t-1, hits: 1, seen: 0}, {id: t-2, hits: 1, seen: 0}]}') +
+    sc('r01/after', 'After: {sourceId: t-1, teamIds: [t-2], targetId: t-1}', '{Team: [{id: t-1, hits: 1, seen: -1}, {id: t-2, seen: 0}]}') +
+    sc('r01/members', 'Members: {targetId: t-2}', '{Team: [{id: t-1, hits: 1, seen: 0}, {id: t-2, hits: 1, seen: 0}]}') +
+    // такая связь читается до первого вызова — нет записи: NotFound до вызовов (как pair/missing в 21)
+    sc('r01/missing', 'Edit: {teamIds: [t-1], targetId: t-9}', '{error: NotFound}')));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '6', '--seed', '27');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+  assert.equal(p.result.scenarios, 10);
 });
 
 test('вложенный вызов нарушил @ensures, следующий отказал — первым остаётся нарушение, всё откатывается (R02)', () => {

@@ -6,6 +6,7 @@ import { createCelGo, pascal, withInputs, goEnum, hasNotify, loaderName, type Sc
 import { loadProfile, projectOf } from './rel.ts';
 import { sitesAt, expressionIndex } from './expr-scope.ts';
 import { httpRoutes, allowedEnabled } from './http.ts';
+import { usesNow } from './go-names.ts';
 
 export const MOD = projectOf().module;
 
@@ -28,9 +29,7 @@ export const viewReads = (agg: string, view: string, count = false) => EXPRS.whe
   x.owner.name === view && (!count || x.owner.part === 'guard' || x.site === `${agg}.${view}.@filter`));
 // время: «время команды» (now) в выражениях модели; моменты (utcDateTime) — для пояса проекта (date(), endOfDay())
 export const NOTIFY_NOW = EXPRS.where(x => x.owner.kind === 'notify').usesNow;
-export const USES_NOW = NOTIFY_NOW || Object.entries(ir.aggregates).some(([an, a]) =>
-  Object.keys(a.commands).some(c => EXPRS.command(an, c).usesNow) ||
-  Object.keys(a.views).some(v => viewReads(an, v).usesNow));
+export const USES_NOW = usesNow(ir, EXPRS);   // то же условие — у проверки имён сервиса (go-names.ts)
 export const USES_TIME = USES_NOW || JSON.stringify(ir).includes('"utcDateTime"');
 export const NOW_SCOPE = { now: { go: 'now', type: { k: 'string', ts: true } as any } };   // журнал действий (profile: journal)
 export const NOTIFY = hasNotify(ir);   // в модели есть уведомления (@notify)

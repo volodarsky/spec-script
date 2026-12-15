@@ -4,6 +4,7 @@ import { compile, formatDiagnostic, getSourceLocation, NodeHost, NoTarget, type 
 import { buildIR } from './ir.ts';
 import { loadProfile, projectOf } from './rel.ts';
 import { checkContexts } from './contexts.ts';
+import { serviceNameProblems } from './go-names.ts';
 import { dualReads } from './cel-dual.ts';
 import { resolveSampleIds, type IR } from './lib.ts';
 import type { Report } from './diagnostics.ts';
@@ -42,6 +43,13 @@ export async function compileModel(report: Report, main?: string, out?: string, 
     const { ir, targets } = buildIR(program, main);
     for (const message of resolveSampleIds(ir)) {
       report.add({ source: 'model', code: 'model.sample-id', severity: 'error', message }, `✖ ${message}`);
+    }
+    // имя команды или представления занято методом сервиса в Go — по тем же условиям, что у генератора (R05)
+    for (const p of serviceNameProblems(ir as IR, profile)) {
+      const node = (p.kind === 'команда' ? targets.commands : targets.views).get(`${p.aggregate}.${p.name}`);
+      const location = node ? position(node) : undefined;
+      report.add({ code: compilerCode('specscript/model'), source: 'model', severity: 'error', message: p.message, location },
+        `✖ ${location ? `${location.file}:${location.line}:${location.column}: ` : ''}${p.message}`);
     }
     if (report.summary.errors) return;
     // двойной разбор (этап 3): области имён expr-scope.ts должны принимать каждое выражение проверенной модели
