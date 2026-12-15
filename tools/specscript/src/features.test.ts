@@ -6153,3 +6153,112 @@ interface Notes {
   const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
   assert.ok(p.ok, JSON.stringify(p.diagnostics));
 });
+
+test('запись — в позициях плана: уникальность своей записи у фабрики — до её вызовов, занятый id и уникальность созданных — против уже записанных в транзакции, вложенными вызовами тоже (R31, R32)', () => {
+  const model = `
+enum Actor { Clerk, System }
+enum S { Active }
+@error model Invalid {}
+@error model Dup {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", ok: false })
+model Team { id: string; @status status: S; ok: boolean; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", w: 0 })
+model Box { id: string; @status status: S; w: int64; @unique(Dup) code?: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", code: "c" })
+model Note { id: string; @status status: S; @unique(Dup) code: string; @ref(Box, "box") boxId?: string; }
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @guard("self.ok", Invalid) Reject(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus
+  @creates(Box, S.Active, #{ id: "'b-' + input.a", set: #{ w: "3" } })
+  MkBox(a: string): void;
+}
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @factory(#{ id: "'n-' + input.code" })
+  @branch(#{ to: S.Active, set: #{ code: "input.code" }, invokes: #[ #{ command: "team.Reject" } ] })
+  Make(code: string, @ref(Team, "team") teamId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ creates: #[
+    #{ aggregate: "Box", as: "first", status: S.Active, id: "'b-' + input.a", set: #{ w: "1" } },
+    #{ aggregate: "Box", as: "second", status: S.Active, id: "'b-' + input.b", set: #{ w: "2" } } ] })
+  Two(a: string, b: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "team.MkBox", args: #{ a: "input.a" } } ], creates: #[ #{ aggregate: "Box", status: S.Active, id: "'b-' + input.b", set: #{ w: "4" } } ] })
+  Nested(@ref(Team, "team") teamId: string, a: string, b: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ creates: #[ #{ aggregate: "Box", status: S.Active, id: "'b-' + input.a", backlink: "boxId", set: #{ w: "5", code: "input.c" } } ] })
+  Link(a: string, c: string): void;
+}
+`;
+  // раньше симулятор проверял id и уникальность одним проходом в конце: фабрика давала отказ вызова (Invalid) вместо Dup, вторая запись с тем же id и запись поверх созданной вложенным вызовом — успех
+  const dir = project(model, SCEN(` - id: make-dup
+   section: s
+   title: фабрика — занятое уникальное значение раньше отказа вызова
+   given: {Note: {id: n-x, status: Active, code: a}, Team: {id: t-1, status: Active, ok: false}}
+   when: {Make: {code: a, teamId: t-1}, by: Clerk}
+   then: {error: Dup}
+ - id: make-free
+   section: s
+   title: фабрика — свободное значение, отказ вызова откатывает её
+   given: {Team: {id: t-1, status: Active, ok: false}}
+   when: {Make: {code: a, teamId: t-1}, by: Clerk}
+   then: {error: Invalid}
+ - id: make-ok
+   section: s
+   title: фабрика — свободное значение, вызов проходит
+   given: {Team: {id: t-1, status: Active, ok: true}}
+   when: {Make: {code: a, teamId: t-1}, by: Clerk}
+   then: {created: {Note: {id: n-a, code: a}}}
+ - id: two-same
+   section: s
+   title: две записи с равными id — вторая занята
+   given: {Note: {id: n-1, status: Active, code: c}}
+   when: {Two: {a: x, b: x}, by: Clerk}
+   then: {error: AlreadyExists}
+ - id: two-diff
+   section: s
+   title: две записи с разными id — обе по порядку
+   given: {Note: {id: n-1, status: Active, code: c}}
+   when: {Two: {a: x, b: y}, by: Clerk}
+   then: {created: {Box: [{id: b-x, w: 1}, {id: b-y, w: 2}]}}
+ - id: nested-same
+   section: s
+   title: id занят записью вложенного вызова — ничего не фиксируется
+   given: {Note: {id: n-1, status: Active, code: c}, Team: {id: t-1, status: Active, ok: true}}
+   when: {Nested: {teamId: t-1, a: x, b: x}, by: Clerk}
+   then: {error: AlreadyExists}
+ - id: nested-diff
+   section: s
+   title: вложенный вызов и своя запись — разные id; своя в created первой (создаётся до вызова)
+   given: {Note: {id: n-1, status: Active, code: c}, Team: {id: t-1, status: Active, ok: true}}
+   when: {Nested: {teamId: t-1, a: x, b: y}, by: Clerk}
+   then: {created: {Box: [{id: b-y, w: 4}, {id: b-x, w: 3}]}}
+ - id: link-dup
+   section: s
+   title: backlink — созданная с занятым уникальным значением
+   given: {Note: {id: n-1, status: Active, code: c}, Box: {id: b-0, status: Active, w: 0, code: k}}
+   when: {Link: {a: y, c: k}, by: Clerk}
+   then: {error: Dup}
+ - id: link-ok
+   section: s
+   title: backlink — созданная записана раньше своей
+   given: {Note: {id: n-1, status: Active, code: c}}
+   when: {Link: {a: y, c: k}, by: Clerk}
+   then: {Note: {boxId: b-y}, created: {Box: {id: b-y, w: 5, code: k}}}
+`));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+});

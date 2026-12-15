@@ -199,7 +199,7 @@ export function commandPlan(ir: IR, aggregate: string, command: string, index: I
   finish.push(mk('check-self', { fails: [`invariant:${aggregate}`] }));
   for (const e of c.ensures ?? [])
     finish.push(mk('ensures', { name: e.id, at: src?.ensures?.[e.id], sites: [`${op}.@ensures.${e.id}`], sees: 'result', fails: [`ensures:${e.id}`] }));
-  const saveSelf = mk('save-self', { writes: F ? `создать ${aggregate}` : `сохранить ${aggregate}`, fails: [...(F ? ['AlreadyExists'] : []), ...(a.uniqueBy?.length || Object.values(a.fields).some((f: any) => f.unique) ? ['unique'] : [])] });
+  const saveSelf = mk('save-self', { writes: F ? `создать ${aggregate}` : `сохранить ${aggregate}`, fails: [...(F ? ['AlreadyExists'] : []), ...(a.unique?.length || a.uniqueBy?.length ? ['unique'] : [])] });
   const saveCreated = mk('save-created', { writes: 'созданные по порядку', fails: ['AlreadyExists', 'unique'] });
   const backlinked = !F && bs.some(b => createsOf(b).some(cr => cr.backlink));
   // созданные с backlink у существующего — до него: ссылка на созданного ищется в базе при записи своей строки

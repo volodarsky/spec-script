@@ -346,6 +346,21 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     }
   }
 
+  // Уникальность одной записи при её записи (R31): против остальных записей вида — в мире и уже записанных в этой
+  // транзакции; пустое значение ни с чем не совпадает, @uniqueBy — среди подходящих под условие
+  function uniqueAt(type: string, rec: Dict, others: Dict[]): string | undefined {
+    const a = ir.aggregates[type] as any, rest = others.filter(x => String(x.id) !== String(rec.id));
+    for (const u of a.unique ?? []) {
+      const v = rec[u.field];
+      if (v != null && rest.some(x => x[u.field] != null && JSON.stringify(x[u.field]) === JSON.stringify(v))) return u.error;
+    }
+    for (const u of a.uniqueBy ?? []) {
+      const ok = (x: Dict) => u.fields.every((f: string) => x[f] != null) && (!u.when || cel(u.when, { self: withDerived(a, x) }));
+      const key = (x: Dict) => JSON.stringify(u.fields.map((f: string) => x[f]));
+      if (ok(rec) && rest.some(x => ok(x) && key(x) === key(rec))) return u.error;
+    }
+  }
+
   // id — агрегат команды; у фабрики не нужен (агрегат создаётся)
   // @trim, @lowerAscii на параметре — до всего остального
   const normalized = (params: Record<string, any> | undefined, args: Dict): Dict => {
@@ -467,6 +482,9 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     let cc: Dict = cx;   // фабрика: после assign — с новым агрегатом (self)
     const events: Ev[] = [], callEvents: Ev[] = [];
     const created: Created[] = [];
+    const slots = new Map<number, number>();   // своё созданное (номер в creates) → место в created
+    // созданные вложенными вызовами: уже записаны (в мире их нет — они в списке созданных)
+    const byCalls = () => created.filter((_, i) => ![...slots.values()].includes(i));
     const branches = [`${op}#${bi}`];
     const cells = [`${type}|${factory ? '*' : state[agg.stateField]}×${cmdName}`]; // в том числе ячейки вызванных команд
     const agentArgs = new Set(agentParams(cmd));
@@ -572,7 +590,10 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           break;
         }
         case 'check-created': { const m = made[o.index!], bad = m && violated(ir.aggregates[m.type], m.state);
-          if (bad?.length) return halt({ invalid: { aggregate: m!.type, invariant: bad[0].id, created: true } }); break; }
+          if (bad?.length) return halt({ invalid: { aggregate: m!.type, invariant: bad[0].id, created: true } });
+          // место в списке созданных — здесь, как out.Created в Go: свои созданные — до созданных вызовами (R32)
+          if (m) { slots.set(o.index!, created.length); created.push({ type: m.type, state: m.state }); }
+          break; }
         case 'snapshot':
           // связь, которая может указывать на запись, меняемую вызовом, читается до первого вызова (21, R01)
           // условие — из плана: только циклы — если один из них не пуст (R22); путь через self — по частям (self.team —
@@ -622,12 +643,13 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       for (const m of madeList()) if (next[m.type]?.[String(m.state.id)] || (m.type === type && m.state.id === id)) return { error: 'AlreadyExists' };
       publish();   // события — по записи в памяти, как в Go; хранится — как прочитает хранилище (R42)
       next[type][id!] = me = stored(agg, me);
+      for (const [k, at] of slots) created[at] = { type: made[k]!.type, state: stored(ir.aggregates[made[k]!.type], made[k]!.state) };
       if (factory) { delete next[type][id!]; created.unshift({ type, state: me }); }
-      created.push(...madeList().map(({ type: t, state: st }) => ({ type: t, state: stored(ir.aggregates[t], st) })));
       const ue = uniqueError(next, created);
       if (ue) return { error: ue };
     };
     const own: string[] = [];
+    const savedNow: { type: string; state: Dict }[] = [];   // свои созданные, уже записанные в этой транзакции
     for (const o of plan.finish) {
       switch (o.kind) {
         case 'check-self':
@@ -642,9 +664,24 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           broken.push(...own);
           // запись нового агрегата (Create в Go): занятый id — после проверок и постусловий, до вызовов (R18)
           if (factory && world[type]?.[id!]) return { error: 'AlreadyExists' };
+          // уникальность своей записи — при её записи, в позиции плана: у фабрики — до её вызовов (R31), с backlink — после
+          // созданных (они уже записаны)
+          { const ue = uniqueAt(type, stored(agg, me), [...Object.values(next[type] ?? {}), ...[...savedNow, ...byCalls()].filter(m => m.type === type).map(m => m.state)]);
+            if (ue) return { error: ue }; }
           break;
         case 'invoke': { if (o.branch !== bi) break; const r = invoke(o); if (r) return r; break; }
-        case 'save-created': break;
+        case 'save-created':
+          // созданные — по порядку записи: занятый id (в мире, своя запись, уже записанные в этой транзакции — R32) и
+          // уникальность против уже записанных (R31)
+          for (const m of madeList()) {
+            const st = stored(ir.aggregates[m.type], m.state), mid = String(st.id);
+            const written = [...savedNow, ...byCalls()].filter(x => x.type === m.type);
+            if (next[m.type]?.[mid] || (m.type === type && String(id) === mid) || written.some(x => String(x.state.id) === mid)) return { error: 'AlreadyExists' };
+            const ue = uniqueAt(m.type, st, [...Object.values(next[m.type] ?? {}), ...written.map(x => x.state)]);
+            if (ue) return { error: ue };
+            savedNow.push({ type: m.type, state: st });
+          }
+          break;
         default: throw new Error(`план ${op}: ${o.kind} в завершении`);
       }
     }
