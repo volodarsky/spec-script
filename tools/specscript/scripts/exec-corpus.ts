@@ -7,6 +7,10 @@
 //                                                                  (инструменты — каталог tools/specscript, по умолчанию эти)
 //   node scripts/exec-corpus.ts compare <снимки-до> <снимки-после>  различия по проектам; код 1, если есть
 //
+// Ожидаемый отказ модели или профиля (gen отказал тем же сообщением) — часть снимка: { refused }. Неожиданный сбой
+// снимка — <проект>.error.txt, snapshot выходит с кодом 1; compare такие снимки, неполные или разного состава
+// (_projects.txt) не сравнивает — код 2.
+//
 // Корпус не меняется между прогонами: снимок проекта делается в копии с node_modules/@specdev/specscript на нужные
 // инструменты. Эталон прежней версии: worktree её тега, сюда — путь к его tools/specscript (baseline.ts берётся этот).
 import { spawn, spawnSync } from 'node:child_process';
@@ -35,6 +39,7 @@ function collect(corpus: string) {
   console.log(`Корпус: ${corpus} — проектов ${n} (тесты features: код ${r.status})`);
 }
 
+const PROJECTS = '_projects.txt';
 const run = (cmd: string, args: string[], cwd: string, env: NodeJS.ProcessEnv = process.env) => new Promise<{ status: number | null; out: string }>(res => {
   const p = spawn(cmd, args, { cwd, env }); let out = '';
   p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; });
@@ -56,16 +61,39 @@ async function snapshot(corpus: string, outDir: string, tools: string) {
     const g = await run(process.execPath, [join(tools, 'bin/specscript.ts'), 'gen'], dir);
     writeFileSync(join(outDir, `${name}.gen.txt`), `status ${g.status}\n${g.out.replaceAll(dir, '<dir>').replaceAll(tools, '<tools>')}`);
     const b = await run(process.execPath, [join(HERE, 'scripts/baseline.ts'), join(outDir, `${name}.json`)], dir, { ...process.env, SPEC_BASELINE_TOOLS: tools });
-    if (b.status !== 0) { failed.push(name); writeFileSync(join(outDir, `${name}.error.txt`), b.out.replaceAll(dir, '<dir>').replaceAll(tools, '<tools>').replaceAll(HERE, '<tools>')); }
+    if (b.status !== 0) {
+      // ожидаемый отказ (профиль, хранилище): gen отказал тем же сообщением — это результат модели, а не сбой снимка
+      const said = g.status !== 0 ? [...g.out.matchAll(/^✖ (.+)$/gm)].map(m => m[1].trim()) : [];
+      const refusal = said.find(m => b.out.includes(`Error: ${m}`));
+      if (refusal) writeFileSync(join(outDir, `${name}.json`), JSON.stringify({ refused: refusal.replaceAll(dir, '<dir>').replaceAll(tools, '<tools>') }, null, 2) + '\n');
+      else { failed.push(name); writeFileSync(join(outDir, `${name}.error.txt`), b.out.replaceAll(dir, '<dir>').replaceAll(tools, '<tools>').replaceAll(HERE, '<tools>')); }
+    }
     rmSync(dir, { recursive: true, force: true });
   };
   const queue = [...projects];
   await Promise.all(Array.from({ length: Math.max(2, Math.min(8, cpus().length - 2)) }, async () => { while (queue.length) await one(queue.shift()!); }));
   rmSync(work, { recursive: true, force: true });
-  console.log(`Снимки: ${outDir} — проектов ${projects.length}, снимок не снят: ${failed.length}${failed.length ? ` (${failed.slice(0, 5).join(', ')}…)` : ''}`);
+  // состав: по нему compare отличает пропавший проект от различия в поведении
+  writeFileSync(join(outDir, PROJECTS), projects.map(([n]) => n).join('\n') + '\n');
+  console.log(`Снимки: ${outDir} — проектов ${projects.length}, сбоев снимка: ${failed.length}${failed.length ? ` (${failed.slice(0, 5).join(', ')}…)` : ''}`);
+  return failed.length;
 }
 
+// Сравнение — только полных снимков одного состава: сбой снимка или другой состав останавливают его (код 2)
 function compare(a: string, b: string): number {
+  const stop = (why: string) => { console.error(`✖ сравнение остановлено: ${why}`); process.exit(2); };
+  for (const d of [a, b]) {
+    if (!existsSync(join(d, PROJECTS))) stop(`${d}: нет ${PROJECTS} — снимок не завершён или снят прежней версией скрипта`);
+    const bad = readdirSync(d).filter(f => f.endsWith('.error.txt'));
+    if (bad.length) stop(`${d}: сбой снимка — ${bad.map(f => f.replace(/\.error\.txt$/, '')).join(', ')}`);
+  }
+  const list = (d: string) => readFileSync(join(d, PROJECTS), 'utf8');
+  if (list(a) !== list(b)) {
+    const [la, lb] = [a, b].map(d => new Set(list(d).split('\n').filter(Boolean)));
+    stop(`разный состав проектов: нет после — ${[...la].filter(x => !lb.has(x)).join(', ') || '—'}; нет до — ${[...lb].filter(x => !la.has(x)).join(', ') || '—'}`);
+  }
+  for (const d of [a, b]) for (const n of list(d).split('\n').filter(Boolean))
+    if (!existsSync(join(d, `${n}.json`)) || !existsSync(join(d, `${n}.gen.txt`))) stop(`${d}: нет снимка проекта ${n}`);
   const names = [...new Set([...readdirSync(a), ...readdirSync(b)])].sort();
   let diff = 0;
   for (const f of names) {
@@ -84,6 +112,6 @@ function compare(a: string, b: string): number {
 
 const [cmd, ...rest] = process.argv.slice(2);
 if (cmd === 'collect' && rest.length === 1) collect(resolve(rest[0]));
-else if (cmd === 'snapshot' && rest.length >= 2) await snapshot(resolve(rest[0]), resolve(rest[1]), resolve(rest[2] ?? HERE));
+else if (cmd === 'snapshot' && rest.length >= 2) process.exit(await snapshot(resolve(rest[0]), resolve(rest[1]), resolve(rest[2] ?? HERE)) ? 1 : 0);
 else if (cmd === 'compare' && rest.length === 2) process.exit(compare(resolve(rest[0]), resolve(rest[1])) ? 1 : 0);
 else { console.error('node scripts/exec-corpus.ts collect <корпус> | snapshot <корпус> <снимки> [инструменты] | compare <до> <после>'); process.exit(2); }
