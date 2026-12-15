@@ -9,6 +9,24 @@
 //   snapshot — связи, обязательные до первого вызова (снимок …Before и раннее чтение, R01, 21): вызов может менять запись.
 //
 // Обёртка транзакции (повтор запроса по журналу, версия записи, журнал, уведомления, outbox) — вне плана команды.
+//
+// Правила порядка (A02) — где они в плане и чем закреплены:
+//   1. Пролог: запись, участник, вход, статус (запрет сильнее @from), @guard по порядку, id фабрики, выбор первой ветки.
+//   2. До первого вызова — всё, что считается по состоянию до команды (R03): списки invokesEach, значения set, явные поля
+//      своих событий, invokes.when, creates.when и построение созданных (id, set, инвариант — check-created, R16).
+//      creates.when, читающее ранее созданный по имени (as), — при построении после него.
+//   3. Фабрика: новый агрегат получает set и статус сразу (assign до creates); creates и вызовы видят его (sees: new).
+//   4. Связь, которую меняет вызов, — снимок при первом чтении; две связи на одну запись и путь self.<связь> — чтение до
+//      первого вызова (snapshot: 21, R01). Запись итерации invokesEach — текущая (sees: item, R01).
+//   5. Вызовы по порядку, затем invokesEach; у фабрики вызовы — после записи нового агрегата (в завершении).
+//   6. Применение (assign) — после вызовов; публикация: события вызванных, свои, о созданных (по порядку создания).
+//   7. Завершение: инвариант своей записи, @ensures (result — после команды), запись своей (у фабрики — Create: занятый
+//      id здесь, R18), отложенные вызовы фабрики, запись созданных (занятый id созданного — здесь). Созданные с backlink у
+//      существующего — до его записи.
+//   8. Откат: любой отказ (в том числе вызванной команды, инварианта, постусловия, записи) отменяет всю транзакцию —
+//      ни изменений, ни событий, ни уведомлений; в журнал — только отказ.
+// Закреплено: exec-plan.test.ts (Invoice.Pay, полнота на контрольных проектах), features «(A01)» (фабрика, снимок,
+// условные вызовы и создание), сценарные тесты R01, R03, R16, R18 — на обоих исполнителях.
 import type { IR, Command, Aggregate } from './lib.ts';
 import { branchesOf, createsOf, eachesOf, agentParams, transitionSources, intRange } from './lib.ts';
 import type { Branch, SourcePoint } from './command-ir.ts';
@@ -118,7 +136,7 @@ export function commandPlan(ir: IR, aggregate: string, command: string, index: I
     for (const e of new Set(b.emits ?? [])) for (const f of Object.keys(c.eventSet?.[e] ?? {}))
       ops.push(mk('event-field', { branch: bi, name: `${e}.${f}`, at: src?.eventFields?.[`${e}.${f}`], sites: [`${op}.@eventField.${e}.${f}`], when: bw, sees, writes: `event ${e}.${f}` }));
     // фабрика: новый агрегат получает значения set и статус сразу — creates.when и вызовы видят его (self)
-    if (F) ops.push(mk('assign', { branch: bi, when: bw, writes: [...Object.keys(b.set ?? {}), ...(b.to ? [`status = ${b.to}`] : [])].join(', ') || '—' }));
+    if (F) ops.push(mk('assign', { branch: bi, at: src?.branches[bi], when: bw, writes: [...Object.keys(b.set ?? {}), ...(b.to ? [`status = ${b.to}`] : [])].join(', ') || '—' }));
     if (!F) (b.invokes ?? []).forEach((inv, i) => {
       if (inv.when) ops.push(mk('invoke-when', { branch: bi, index: i, name: `${inv.relation}.${inv.command}`, sites: [`${br}.invokes#${i}.when`], when: bw, sees, writes: `call#${i}` }));
     });
@@ -165,7 +183,7 @@ export function commandPlan(ir: IR, aggregate: string, command: string, index: I
       ops.push(mk('invoke-each', { branch: bi, index: j, name: `${ie.relation}.${ie.command}`, sites, when: bw, sees: 'item',
         writes: `${r.aggregate}.${ie.command} (каждый)` }, ['NotFound', `call:${r.aggregate}.${ie.command}`]));
     });
-    if (!F) ops.push(mk('assign', { branch: bi, when: bw, writes: [...Object.keys(b.set ?? {}), ...(b.to ? [`status = ${b.to}`] : [])].join(', ') || '—' }));
+    if (!F) ops.push(mk('assign', { branch: bi, at: src?.branches[bi], when: bw, writes: [...Object.keys(b.set ?? {}), ...(b.to ? [`status = ${b.to}`] : [])].join(', ') || '—' }));
     // события: вызванных команд — первыми (у фабрики — после записи, но перед своими), затем свои, затем о созданных
     const own = b.emits ?? [], about = crs.flatMap((cr, k) => (cr.emits ?? []).map(e => `${e} (${cr.aggregate}#${k})`));
     if (own.length || about.length) ops.push(mk('publish', { branch: bi, at: src?.emits, when: bw, writes: [...own, ...about].join(', ') }));
@@ -212,4 +230,52 @@ export function renderPlan(p: CommandPlan): string {
     ' завершение',
     ...p.finish.map(line),
   ].join('\n');
+}
+
+// Полнота плана (A02): каждый исполняемый участок команды представлен в плане.
+//   — каждое место выражения команды и её постусловий — ровно в одной операции (поле события — по ветке, которая его
+//     публикует; @let раскрыт в местах использования и отдельно не исполняется);
+//   — каждой проверке, эффекту, вызову, созданию, постусловию — своя операция;
+//   — каждое место исходника команды (объявление, ветки, эффекты, creates, emits, поля событий, постусловия) — у операции.
+// Пустой список — план полон. Иначе — внутренняя ошибка построения, а не ошибка модели.
+export function planProblems(ir: IR, p: CommandPlan, index: Index = expressionIndex(ir)): string[] {
+  const out: string[] = [];
+  const name = `${p.aggregate}.${p.command}`, c = ir.aggregates[p.aggregate].commands[p.command];
+  const ops = [...p.prologue, ...p.branches.flatMap(b => b.ops), ...p.finish];
+  const keyOf = (site: string, branch?: number) => site.includes('.@eventField.') ? `${site}@${branch}` : site;
+  const want = new Set(index.all.filter(x => x.owner.aggregate === p.aggregate && (
+    (x.owner.kind === 'command' && x.owner.name === p.command) || (x.owner.kind === 'ensures' && x.owner.name?.startsWith(`${p.command}.`))))
+    .map(x => keyOf(x.site, x.owner.branch)));
+  const used = new Map<string, number>();
+  for (const o of ops) for (const s of o.sites) { const k = keyOf(s, o.branch); used.set(k, (used.get(k) ?? 0) + 1); }
+  for (const k of [...want].sort()) if (!used.has(k)) out.push(`${name}: место ${k} не исполняется ни одной операцией`);
+  for (const [k, n] of [...used].sort()) {
+    if (!want.has(k)) out.push(`${name}: операция ссылается на место ${k}, которого нет у команды`);
+    if (n > 1) out.push(`${name}: место ${k} — в ${n} операциях`);
+  }
+  const count = (kind: OpKind, branch?: number) => ops.filter(o => o.kind === kind && (branch === undefined || o.branch === branch)).length;
+  const expect = (what: string, got: number, n: number) => { if (got !== n) out.push(`${name}: ${what} — операций ${got}, в команде ${n}`); };
+  expect('@guard', count('guard'), (c.guards ?? []).length);
+  expect('@ensures', count('ensures'), (c.ensures ?? []).length);
+  branchesOf(c).forEach((b, bi) => {
+    expect(`ветка #${bi}: set`, count('set', bi), Object.keys(b.set ?? {}).length);
+    expect(`ветка #${bi}: invokes`, count('invoke', bi), (b.invokes ?? []).length);
+    expect(`ветка #${bi}: invokesEach`, count('invoke-each', bi), eachesOf(b).length);
+    expect(`ветка #${bi}: creates`, count('create', bi), createsOf(b).length);
+    expect(`ветка #${bi}: assign`, count('assign', bi), 1);
+    expect(`ветка #${bi}: publish`, count('publish', bi), (b.emits?.length || createsOf(b).some(cr => cr.emits?.length)) ? 1 : 0);
+  });
+  const src = ir.commandSources?.[name];
+  if (src) {
+    const at = new Set(ops.map(o => o.at && `${o.at.file}:${o.at.line}:${o.at.column}`).filter(Boolean));
+    const points: [string, SourcePoint | undefined][] = [['объявление', src.declaration],
+      ...src.branches.map((x, i) => [`ветка #${i}`, x] as [string, SourcePoint]),
+      ...Object.entries(src.effects ?? {}).map(([f, x]) => [`эффект ${f}`, x] as [string, SourcePoint]),
+      ...(src.creates ?? []).map((x, i) => [`creates#${i}`, x] as [string, SourcePoint]),
+      ...(src.emits ? [['emits', src.emits] as [string, SourcePoint]] : []),
+      ...Object.entries(src.eventFields ?? {}).map(([f, x]) => [`@eventField ${f}`, x] as [string, SourcePoint]),
+      ...Object.entries(src.ensures ?? {}).map(([f, x]) => [`@ensures ${f}`, x] as [string, SourcePoint])];
+    for (const [what, x] of points) if (x && !at.has(`${x.file}:${x.line}:${x.column}`)) out.push(`${name}: место исходника «${what}» не у операции`);
+  }
+  return out;
 }

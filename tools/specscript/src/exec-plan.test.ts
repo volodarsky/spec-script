@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { commandPlan, commandPlans, renderPlan } from './exec-plan.ts';
+import { commandPlan, commandPlans, planProblems, renderPlan } from './exec-plan.ts';
 
 const irOf = (project: string) => JSON.parse(readFileSync(fileURLToPath(new URL(`../../../${project}/out/model.ir.json`, import.meta.url)), 'utf8'));
 
@@ -57,4 +57,29 @@ test('план каждой команды контрольных проекто
         if (o.reads.lazy.length) assert.ok(o.fails.includes('NotFound'), `${at}: ${o.kind}`);
     }
   }
+});
+
+test('план полон: каждое место выражения — в одной операции, каждый участок команды — своя операция (A02)', () => {
+  for (const project of ['examples/vetclinic', 'tools/lab']) {
+    const ir = irOf(project);
+    for (const p of commandPlans(ir)) assert.deepEqual(planProblems(ir, p), [], `${project}: ${p.aggregate}.${p.command}`);
+  }
+  // отрицательный контроль: неполный план проверка находит
+  const ir = irOf('examples/vetclinic');
+  const pay = () => commandPlan(ir, 'Invoice', 'Pay');
+  const dropped = pay();
+  dropped.branches[1].ops = dropped.branches[1].ops.filter(o => !(o.kind === 'set' && o.name === 'paid'));
+  assert.deepEqual(planProblems(ir, dropped), [
+    'Invoice.Pay: место Invoice.Pay#1.set.paid не исполняется ни одной операцией',
+    'Invoice.Pay: ветка #1: set — операций 1, в команде 2',
+  ]);
+  const twice = pay();
+  twice.finish.push({ ...twice.finish.find(o => o.kind === 'ensures')! });
+  assert.deepEqual(planProblems(ir, twice), [
+    'Invoice.Pay: место Invoice.Pay.@ensures.payment-recorded — в 2 операциях',
+    'Invoice.Pay: @ensures — операций 3, в команде 2',
+  ]);
+  const noAt = pay();
+  for (const o of noAt.branches.flatMap(b => b.ops)) if (o.kind === 'event-field') delete o.at;
+  assert.deepEqual(planProblems(ir, noAt), ['Invoice.Pay: место исходника «@eventField PaymentReceived.amount» не у операции']);
 });
