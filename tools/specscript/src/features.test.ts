@@ -5653,3 +5653,57 @@ interface Teams {
   const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
   assert.ok(p.ok, JSON.stringify(p.diagnostics));
 });
+
+test('чтение до первого вызова: необязательное поле — если задано, только для цикла — если он не пуст; Go собирается (R21, R22)', () => {
+  const model = COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", hits: 0, seen: 0 })
+model Team { id: string; @status status: S; hits: int64; seen: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", teamId: "t-1", teamIds: #[], otherIds: #[] })
+model Note { id: string; @status status: S; @ref(Team, "team") teamId: string; @ref(Team, "opt") optId?: string;
+  @refs(Team, "teams") teamIds: string[]; @refs(Team, "others") otherIds: string[]; }
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("hits", "self.hits + 1") Hit(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("seen", "input.v") Put(v: int64): void;
+}
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokesEach: #[ #{ command: "teams.Put", args: #{ v: "self.team.hits" } } ] })
+  Loop(): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokesEach: #[ "teams.Hit", #{ command: "others.Put", args: #{ v: "self.team.hits" } } ] })
+  Loop2(): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "other.Hit" }, #{ command: "other.Put", args: #{ v: "has(self.optId) ? self.opt.hits : 0" } } ] })
+  Opt(@ref(Team, "other") otherId: string): void;
+}
+`;
+  const t = (id: string, hits = 3) => `{id: ${id}, status: Active, hits: ${hits}, seen: 9}`;
+  const sc = (id: string, note: string, teams: string, when: string, then: string) =>
+    ` - id: ${id}\n   section: s\n   title: ${id}\n   given: {Note: {id: n-1, status: Active, ${note}}, Team: [${teams}]}\n   when: ${when}\n   then: ${then}\n`;
+  const scen = SCEN(
+    // R22: пустой цикл — связь, которую читает только он, не читается; раньше Go — NotFound, симулятор — успех
+    sc('empty', 'teamId: t-9, teamIds: [], otherIds: []', '', '{Loop: {}, by: Clerk}', '{}') +
+    sc('two', 'teamId: t-1, teamIds: [t-1, t-2], otherIds: []', `${t('t-1')}, ${t('t-2', 5)}`, '{Loop: {}, by: Clerk}', '{Team: [{id: t-1, seen: 3}, {id: t-2, seen: 3}]}') +
+    // два цикла: связь читает второй; запись, меняемая первым, — та же (непустой цикл при отсутствующей записи не задать:
+    // given с Team, но без Team по teamId, отклоняет проверка given)
+    sc('loop2-same', 'teamId: t-1, teamIds: [t-1], otherIds: [t-1]', t('t-1'), '{Loop2: {}, by: Clerk}', '{Team: {id: t-1, hits: 4, seen: 3}}') +
+    // R21: необязательное поле — до первого вызова, если задано; раньше Go не собирался (*string в загрузчик)
+    sc('opt-none', 'teamId: t-1, teamIds: [], otherIds: []', t('t-1'), '{Opt: {otherId: t-1}, by: Clerk}', '{Team: {id: t-1, hits: 4, seen: 0}}') +
+    sc('opt-same', 'teamId: t-1, optId: t-1, teamIds: [], otherIds: []', t('t-1'), '{Opt: {otherId: t-1}, by: Clerk}', '{Team: {id: t-1, hits: 4, seen: 3}}'));
+  const dir = project(model, scen);
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+});

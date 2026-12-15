@@ -9,7 +9,7 @@
 import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, setLazy, loadersGo, plural, q, bq, enumConst, cg, needsHook, boolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
 import { dependencies, invocationExpressions, type Expressions } from './dependencies.ts';
 import { branchesOf, createsOf, eachesOf, intRange, idKinds, transitionSources, type Dict, type Branch } from './lib.ts';
-import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, readBeforeCalls, loaderName, type Scope, type T, ruleCall } from './cel-go.ts';
+import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, type Scope, type T, ruleCall } from './cel-go.ts';
 import { eventSource, branchEmissions } from './events.ts';
 import { RUNTIME, goPath, projectOf, buildRel, loadProfile, extraReserved } from './rel.ts';
 import { allowedPlan, SYSTEM } from './http.ts';
@@ -713,7 +713,7 @@ for (const [name, a] of aggs) {
           break;
         }
         case 'snapshot': {
-          const early = readBeforeCalls(a, c, b, F);
+          const early = p.early ?? [];
           const { roots } = dependencies([
             ...b.invokes.slice(1).flatMap(i => F ? invocationExpressions(i) : Object.values(i.args ?? {})),
             ...b.invokesEach.flatMap(invocationExpressions),
@@ -726,12 +726,17 @@ for (const [name, a] of aggs) {
             o += `${indent}${v} := ${RT}.Lazy(func() (*${T}, error) {\n${indent}\tif r := ${goName(rn)}(); r != nil {\n${indent}\t\treturn ${RT}.Clone(r), nil\n${indent}\t}\n${indent}\treturn nil, nil\n${indent}})\n`;
             before[rn] = `${v}()`;
           }
+          // чтение до первого вызова — при условии плана: читают только циклы — если один из них не пуст (R22);
+          // необязательное поле — если задано (R21)
+          const guarded = (e: { loops?: number[] }, line: string) => !e.loops ? `${indent}${line}\n`
+            : `${indent}if ${e.loops.map(j => `len(eachIDs${j ? j + 1 : ''}) > 0`).join(' || ')} {\n${indent}\t${line}\n${indent}}\n`;
           // две связи могут указывать на одну запись (21): такие связи — до первого вызова (readBeforeCalls)
-          for (const rn of early) if (scope[rn])
-            o += `${indent}_ = ${before[rn] ?? `${goName(rn)}()`} // ${rn}: до первого вызова — запись может быть той, что меняет вызов\n`;
+          for (const e of early) if (scope[e.path])
+            o += guarded(e, `_ = ${before[e.path] ?? `${goName(e.path)}()`} // ${e.path}: до первого вызова — запись может быть той, что меняет вызов`);
           // путь через self (self.target.hits) читает связь загрузчиком по id поля — его тоже до первого вызова (R01)
-          for (const p of early.filter(p => p.startsWith('self.'))) { const rn = p.slice(5);
-            o += `${indent}_ = ${loaderName(name, rn)}(x.${pascal(relsOf(a, c)[rn].field!)}) // ${p}: до первого вызова — запись может быть той, что меняет вызов\n`; }
+          for (const e of early.filter(e => e.path.startsWith('self.'))) { const rn = e.path.slice(5), f = `x.${pascal(relsOf(a, c)[rn].field!)}`;
+            const read = `_ = ${loaderName(name, rn)}(${e.optional ? '*' : ''}${f}) // ${e.path}: до первого вызова — запись может быть той, что меняет вызов`;
+            o += e.optional ? guarded(e, `if ${f} != nil {\n${indent}${e.loops ? '\t\t' : '\t'}${read}\n${indent}${e.loops ? '\t' : ''}}`) : guarded(e, read); }
           break;
         }
         case 'invoke': {

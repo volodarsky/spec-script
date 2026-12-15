@@ -69,18 +69,33 @@ export const relOrMany = (agg: any, cmd: any, name: string): (Rel & { hasMany?: 
 // читает загрузчик по id поля). Связь, по которой идёт обычный invokes, сюда не входит: у неё свой снимок …Before (её
 // запись меняет сам вызов); связь цикла — входит.
 export function readBeforeCalls(agg: any, cmd: any, b: any, factory: boolean): string[] {
+  return earlyReads(agg, cmd, b, factory).map(e => e.path);
+}
+// То же с условием (R22): связь, которую читают только выражения циклов (invokesEach), читается заранее, лишь если хотя
+// бы один из этих циклов не пуст (loops — их номера); читают выражения обычных вызовов — всегда (loops нет). optional —
+// путь через self по необязательному полю: без значения поля связи нет, читать нечего (R21).
+export type EarlyRead = { path: string; loops?: number[]; optional?: boolean };
+export function earlyReads(agg: any, cmd: any, b: any, factory: boolean): EarlyRead[] {
   const each = b.invokesEach ?? [], inv = b.invokes ?? [];
   if (!(inv.length > 1 || each.length)) return [];
-  const { roots, paths } = dependencies([
-    ...inv.slice(1).flatMap((i: any) => factory ? invocationExpressions(i) : Object.values(i.args ?? {})),
-    ...each.flatMap(invocationExpressions),
-  ]);
+  const byCall = dependencies(inv.slice(1).flatMap((i: any) => factory ? invocationExpressions(i) : Object.values(i.args ?? {})));
+  const byLoop = each.map((ie: any) => dependencies(invocationExpressions(ie)));
   const rels = relsOf(agg, cmd);
-  const viaSelf = [...paths].map(p => p.split('.')).filter(p => p[0] === 'self' && p.length > 1 && rels[p[1]]?.field).map(p => p[1]);
+  const selfRels = (paths: Set<string>) => new Set([...paths].map(p => p.split('.')).filter(p => p[0] === 'self' && p.length > 1 && rels[p[1]]?.field).map(p => p[1]));
   const typeOf = (rn: string) => relOrMany(agg, cmd, rn)?.aggregate;
   const changedBy = (rn: string) => new Set([...inv.filter((i: any) => i.relation !== rn), ...each].map((i: any) => typeOf(i.relation)));
   const changes = (rn: string) => !!typeOf(rn) && changedBy(rn).has(typeOf(rn));
-  return [...[...roots].filter(changes), ...[...new Set(viaSelf)].filter(changes).map(rn => `self.${rn}`)];
+  const out: EarlyRead[] = [];
+  const add = (path: string, read: (d: { roots: Set<string>; paths: Set<string> }) => boolean, extra: Partial<EarlyRead> = {}) => {
+    if (read(byCall)) return out.push({ path, ...extra });
+    const loops = byLoop.flatMap((d: any, j: number) => read(d) ? [j] : []);
+    if (loops.length) out.push({ path, loops, ...extra });
+  };
+  const roots = new Set([...byCall.roots, ...byLoop.flatMap((d: any) => [...d.roots])]);
+  for (const rn of roots) if (changes(rn)) add(rn, d => d.roots.has(rn));
+  const viaSelf = new Set([...selfRels(byCall.paths), ...byLoop.flatMap((d: any) => [...selfRels(d.paths)])]);
+  for (const rn of viaSelf) if (changes(rn)) add(`self.${rn}`, d => selfRels(d.paths).has(rn), agg.fields?.[rels[rn].field!]?.optional ? { optional: true } : {});
+  return out;
 }
 
 // Связи как переменные CEL: ссылка — агрегат, @refs — список агрегатов. Ссылка на агрегат своего вида (previous) — тоже:

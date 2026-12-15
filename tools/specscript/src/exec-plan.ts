@@ -30,7 +30,7 @@
 import type { IR, Command, Aggregate } from './lib.ts';
 import { branchesOf, createsOf, eachesOf, agentParams, transitionSources, intRange } from './lib.ts';
 import type { Branch, SourcePoint } from './command-ir.ts';
-import { relsOf, relOrMany, readBeforeCalls, ruleCall } from './cel-go.ts';
+import { relsOf, relOrMany, earlyReads, ruleCall, type EarlyRead } from './cel-go.ts';
 import { dependencies, invocationExpressions } from './dependencies.ts';
 import { expressionIndex } from './expr-scope.ts';
 
@@ -62,6 +62,7 @@ export type Op = {
   reads: { static: string[]; lazy: string[]; snapshot: string[] };
   writes?: string;          // назначение: поле записи, событие, созданная запись
   fails: string[];          // возможные отказы: ошибка модели, NotFound, InvalidInput, invariant:<А>, ensures:<id>, call:<А.Команда>…
+  early?: EarlyRead[];      // snapshot: что читать до первого вызова и при каком условии (R21, R22)
   deferred?: boolean;       // invoke фабрики: после записи нового агрегата (when и args — при вызове); create-when: при построении (читает созданного раньше по имени)
 };
 
@@ -161,13 +162,13 @@ export function commandPlan(ir: IR, aggregate: string, command: string, index: I
     if (!crs.length && hook) ops.push(mk('agent-hook', { branch: bi, when: bw, writes: 'self', fails: ['impl'] }));
     // связи, которые меняет вызов: снимок до него (…Before) и чтение до первого вызова (две связи на одну запись, self.<связь>)
     const inv = b.invokes ?? [], each = eachesOf(b);
-    const early = readBeforeCalls(a, c, b, F);
+    const earlyRd = earlyReads(a, c, b, F), early = earlyRd.map(e => e.path);
     if (inv.length > 1 || (inv.length && each.length) || early.length) {
       const { roots } = dependencies([...inv.slice(1).flatMap(i => F ? invocationExpressions(i) : Object.values(i.args ?? {})), ...each.flatMap(invocationExpressions)]);
       const invoked = new Set(inv.map(i => i.relation));
       const before = [...relNames].filter(rn => invoked.has(rn) && roots.has(rn) && !rels[rn]?.many);
-      const snap = [...new Set([...before.map(rn => `${rn} (снимок при первом чтении)`), ...early.map(p => `${p} (до первого вызова)`)])];
-      if (snap.length) ops.push(mk('snapshot', { branch: bi, when: bw, reads: { static: [], lazy: [], snapshot: snap }, fails: early.length ? ['NotFound'] : [] }));
+      const snap = [...new Set([...before.map(rn => `${rn} (снимок при первом чтении)`), ...earlyRd.map(e => `${e.path} (до первого вызова${e.optional ? ', если поле задано' : ''}${e.loops ? `, если не пуст цикл ${e.loops.map(j => `#${j}`).join(' или ')}` : ''})`)])];
+      if (snap.length) ops.push(mk('snapshot', { branch: bi, when: bw, reads: { static: [], lazy: [], snapshot: snap }, ...(earlyRd.length ? { early: earlyRd } : {}), fails: early.length ? ['NotFound'] : [] }));
     }
     inv.forEach((iv, i) => {
       const r = rels[iv.relation];

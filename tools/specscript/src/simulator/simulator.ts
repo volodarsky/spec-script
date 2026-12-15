@@ -9,7 +9,7 @@ import {
   type Aggregate, type Command, type Dict, type Field, type IR, type Read, type Scenario, type View,
 } from '../lib.ts';
 import { eventSource } from '../events.ts';
-import { notifyRules, relsOf, relOrMany, ruleCall, readBeforeCalls } from '../cel-go.ts';
+import { notifyRules, relsOf, relOrMany, ruleCall } from '../cel-go.ts';
 import { expressionIndex, type Reads } from '../expr-scope.ts';
 import { commandPlan, type CommandPlan, type Op } from '../exec-plan.ts';
 import { cmpVal, isoWeek, quarterOf, weightedRound } from './summary.ts';
@@ -477,6 +477,11 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       // остановленный вызов останавливает и эту команду — с той же причиной на каждом уровне (R26)
       if (stopped(sub)) return { world: next, created, events: [...callEvents, ...events], branches, cells, broken, ...(sub.invalid ? { invalid: sub.invalid } : {}) };
     };
+    // id элементов цикла invokesEach — по записи до команды (план: each-ids)
+    const eachIds = (j: number): string[] => {
+      const r = relOrMany(agg, cmd, eachesOf(branch)[j].relation)!;
+      return r.hasMany ? backRefs(world, { aggregate: r.aggregate, ...r.hasMany }, state.id).map(x => x.id as string) : relIds(r, state, input);
+    };
     const invoke = (o: Op): Outcome | undefined => {
       const inv = branch.invokes[o.index!];
       if (inv.when && !(factory ? celValue(inv.when, cc) : callWhen[o.index!])) return;
@@ -553,13 +558,19 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           if (bad?.length) return halt({ invalid: { aggregate: m!.type, invariant: bad[0].id, created: true } }); break; }
         case 'snapshot':
           // связь, которая может указывать на запись, меняемую вызовом, читается до первого вызова (21, R01)
-          for (const rn of readBeforeCalls(agg, cmd, branch, factory)) if (cc[rn] instanceof Missing) return { error: 'NotFound' };
+          // условие — из плана: только циклы — если один из них не пуст (R22); путь через self — по частям (self.team —
+          // связь в self), необязательное поле без значения — связи нет (R21)
+          for (const e of o.early ?? []) {
+            if (e.loops && !e.loops.some(j => eachIds(j).length)) continue;
+            const v = e.path.startsWith('self.') ? cc.self?.[e.path.slice(5)] : cc[e.path];
+            if (v instanceof Missing) return { error: v.given ?? 'NotFound' };
+          }
           break;
         case 'invoke': { const r = invoke(o); if (r) return r; break; }
         case 'invoke-each': {
           const ie = eachesOf(branch)[o.index!];
           const r = relOrMany(agg, cmd, ie.relation)!;
-          const ids = r.hasMany ? backRefs(world, { aggregate: r.aggregate, ...r.hasMany }, state.id).map(x => x.id as string) : relIds(r, state, input);
+          const ids = eachIds(o.index!);
           for (const rid of ids) {
             if (!next[r.aggregate]?.[rid]) return { error: 'NotFound' };
             const item = full(r.aggregate, next[r.aggregate][rid]);
