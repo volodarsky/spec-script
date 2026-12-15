@@ -1,0 +1,215 @@
+// План исполнения команды (1.7.5, A01): порядок действий одной командой — общий для симулятора и генератора Go.
+// Строится из IR после разрешения типов и имён (expressionIndex). Не публичный формат и не часть IR: только в памяти.
+//
+// Порядок — как в сгенерированном Go 1.7.4 (решения R03, R16: эталон — Go). Каждая операция знает место в исходнике,
+// условие выполнения, места выражений, что читает и в какой версии записи, что пишет и какими отказами может
+// завершиться. Чтение различается трёх видов:
+//   static   — имена, которые читают выражения операции (для impact, contexts): что вообще нужно команде;
+//   lazy     — связи среди них: запись читается при первом обращении вычисления (нет записи — NotFound тогда же);
+//   snapshot — связи, обязательные до первого вызова (снимок …Before и раннее чтение, R01, 21): вызов может менять запись.
+//
+// Обёртка транзакции (повтор запроса по журналу, версия записи, журнал, уведомления, outbox) — вне плана команды.
+import type { IR, Command, Aggregate } from './lib.ts';
+import { branchesOf, createsOf, eachesOf, agentParams, transitionSources, intRange } from './lib.ts';
+import type { Branch, SourcePoint } from './command-ir.ts';
+import { relsOf, relOrMany, readBeforeCalls, ruleCall } from './cel-go.ts';
+import { dependencies, invocationExpressions } from './dependencies.ts';
+import { expressionIndex } from './expr-scope.ts';
+
+export type OpKind =
+  // пролог: до выбора ветки
+  | 'load' | 'actor' | 'input' | 'status' | 'guard' | 'factory-id' | 'branch'
+  // ветка: значения по состоянию до команды, построение созданных, вызовы, применение, события
+  | 'each-ids' | 'set' | 'event-field' | 'invoke-when' | 'create-when' | 'create' | 'agent-hook' | 'backlink' | 'check-created'
+  | 'snapshot' | 'invoke' | 'invoke-each' | 'assign' | 'publish'
+  // завершение: проверки и запись
+  | 'check-self' | 'ensures' | 'save-self' | 'save-created';
+
+// Какую версию записей видят выражения операции:
+//   before — состояние до команды (self; связи — при первом чтении, до вызовов, если они их не меняют);
+//   new — фабрика: новый агрегат после set (self);
+//   item — запись итерации invokesEach (после предыдущих вызовов);
+//   result — после всей команды (result в @ensures; self — до команды).
+export type Sees = 'before' | 'new' | 'item' | 'result';
+
+export type Op = {
+  kind: OpKind;
+  branch?: number;
+  index?: number;           // guard, invoke, invokesEach, creates — номер в своём списке
+  name?: string;            // поле (set), «Событие.поле» (event-field), id постусловия, событие (publish)
+  at?: SourcePoint;
+  sites: string[];          // места выражений (expr-scope.ts)
+  when: string[];           // условия выполнения (CEL): ветка, creates.when, invokes.when
+  sees?: Sees;
+  reads: { static: string[]; lazy: string[]; snapshot: string[] };
+  writes?: string;          // назначение: поле записи, событие, созданная запись
+  fails: string[];          // возможные отказы: ошибка модели, NotFound, InvalidInput, invariant:<А>, ensures:<id>, call:<А.Команда>…
+  deferred?: boolean;       // фабрика: вызов после записи нового агрегата (when и args — при вызове)
+};
+
+export type BranchPlan = { index: number; when?: string; at?: SourcePoint; ops: Op[] };
+export type CommandPlan = { aggregate: string; command: string; factory: boolean; prologue: Op[]; branches: BranchPlan[]; finish: Op[] };
+
+type Index = ReturnType<typeof expressionIndex>;
+
+export function commandPlans(ir: IR, index: Index = expressionIndex(ir)): CommandPlan[] {
+  return Object.entries(ir.aggregates).flatMap(([an, a]) => Object.keys(a.commands).map(cn => commandPlan(ir, an, cn, index)));
+}
+
+export function commandPlan(ir: IR, aggregate: string, command: string, index: Index = expressionIndex(ir)): CommandPlan {
+  const a: Aggregate = ir.aggregates[aggregate], c: Command = a.commands[command];
+  const F = !!c.factory, op = `${aggregate}.${command}`;
+  const src = ir.commandSources?.[op];
+  const rels = relsOf(a, c);
+  // связи команды как переменные CEL: @ref/@refs (поле или параметр), у обычной команды — и @hasMany
+  const relNames = new Set([...Object.keys(F ? c.relations ?? {} : rels), ...(F ? [] : Object.keys(a.hasMany ?? {}))]);
+  const reads = (sites: string[], snapshot: string[] = []) => {
+    const roots = new Set<string>();
+    for (const s of sites) for (const r of index.site(s).roots) roots.add(r);
+    const st = [...roots].sort();
+    return { static: st, lazy: st.filter(r => relNames.has(r)), snapshot };
+  };
+  const lazyFails = (r: { lazy: string[] }, sites: string[]) => [
+    ...(r.lazy.length ? ['NotFound'] : []),
+    ...(sites.some(s => index.site(s).usesCalendar) ? ['NoWorkCalendar'] : []),
+  ];
+  const mk = (kind: OpKind, o: Partial<Op> & { sites?: string[] } = {}, extra: string[] = []): Op => {
+    const sites = o.sites ?? [];
+    const r = o.reads ?? reads(sites);
+    return { kind, ...o, sites, when: o.when ?? [], reads: r, fails: [...new Set([...lazyFails(r, sites), ...extra, ...(o.fails ?? [])])] };
+  };
+
+  // ---------- пролог ----------
+  const prologue: Op[] = [];
+  if (!F) prologue.push(mk('load', { at: src?.declaration, writes: 'self', fails: ['NotFound'] }));
+  prologue.push(mk('actor', { at: src?.declaration, fails: ['ActorNotAllowed'] }));
+  const params = Object.entries(c.params);
+  const checked = params.filter(([, p]: [string, any]) => p.type === 'enum' || (p.type === 'list' && p.of?.type === 'enum')
+    || (p.type === 'int' && intRange(p.bits)) || p.type === 'json');
+  if (checked.length) prologue.push(mk('input', { at: src?.declaration, name: checked.map(([n]) => n).join(', '), fails: ['InvalidInput'] }));
+  if (!F) {
+    const errs = [...new Set([...Object.values(c.forbidden ?? {}), ...(a.terminalError && a.terminal.some(t => !c.from.includes(t) && !c.forbidden?.[t]) ? [a.terminalError] : [])])];
+    prologue.push(mk('status', { at: src?.declaration, name: transitionSources(c).join(', '), fails: [...errs, 'NotDecided'] }));
+  }
+  (c.guards ?? []).forEach((g, i) => {
+    const site = `${op}.@guard#${i}`, rule = ruleCall(ir, g.expr);
+    prologue.push(mk('guard', { index: i, at: src?.declaration, sites: [site], sees: 'before', fails: [g.error, ...(rule ? ['RulesMissing'] : [])] }));
+  });
+  if (F) prologue.push(mk('factory-id', { at: src?.declaration, sites: c.factory!.id ? [`${op}.@factory.id`] : [], writes: 'self.id' }));
+  const bs = branchesOf(c);
+  prologue.push(mk('branch', { sites: bs.map((_, bi) => `${op}#${bi}.when`).filter(s => index.all.some(x => x.site === s)),
+    fails: bs.every(b => b.when) ? ['NoBranch'] : [] }));
+
+  // ---------- ветки ----------
+  // вызовы фабрики выполняются после записи нового агрегата: в плане — там, в завершении (с номером ветки)
+  const deferredCalls: Op[] = [];
+  const branches = bs.map((b, bi) => ({ index: bi, ...(b.when ? { when: b.when } : {}), at: src?.branches[bi], ops: branchOps(b, bi) }));
+  function branchOps(b: Branch, bi: number): Op[] {
+    const br = `${op}#${bi}`, bw = b.when ? [b.when] : [];
+    const ops: Op[] = [];
+    const sees: Sees = 'before';
+    eachesOf(b).forEach((ie, j) => {
+      const r = relOrMany(a, c, ie.relation)!;
+      ops.push(mk('each-ids', { branch: bi, index: j, when: bw, name: ie.relation, writes: `eachIDs#${j}`,
+        reads: { static: [r.hasMany ? ie.relation : r.param ? 'input' : 'self'], lazy: [], snapshot: [] } }));
+    });
+    for (const f of Object.keys(b.set ?? {}))
+      ops.push(mk('set', { branch: bi, name: f, at: src?.effects?.[f] ?? src?.branches[bi], sites: [`${br}.set.${f}`], when: bw, sees, writes: `value ${f}` }));
+    for (const e of new Set(b.emits ?? [])) for (const f of Object.keys(c.eventSet?.[e] ?? {}))
+      ops.push(mk('event-field', { branch: bi, name: `${e}.${f}`, at: src?.eventFields?.[`${e}.${f}`], sites: [`${op}.@eventField.${e}.${f}`], when: bw, sees, writes: `event ${e}.${f}` }));
+    // фабрика: новый агрегат получает значения set и статус сразу — creates.when и вызовы видят его (self)
+    if (F) ops.push(mk('assign', { branch: bi, when: bw, writes: [...Object.keys(b.set ?? {}), ...(b.to ? [`status = ${b.to}`] : [])].join(', ') || '—' }));
+    if (!F) (b.invokes ?? []).forEach((inv, i) => {
+      if (inv.when) ops.push(mk('invoke-when', { branch: bi, index: i, name: `${inv.relation}.${inv.command}`, sites: [`${br}.invokes#${i}.when`], when: bw, sees, writes: `call#${i}` }));
+    });
+    const crs = createsOf(b);
+    // creates.when, читающее ранее созданный по имени (as), — при построении (после него), иначе — до всех построений
+    const deferred = crs.map((cr, k) => crs.slice(0, k).some(prev => prev.as && index.site(`${br}.creates#${k}.when`).roots.has(prev.as)));
+    const cSees: Sees = F ? 'new' : 'before';
+    crs.forEach((cr, k) => {
+      if (cr.when && !deferred[k]) ops.push(mk('create-when', { branch: bi, index: k, name: cr.aggregate, at: src?.creates?.[k], sites: [`${br}.creates#${k}.when`], when: bw, sees: cSees, writes: `doCreate#${k}` }));
+    });
+    const hook = agentParams(c).length > 0;
+    crs.forEach((cr, k) => {
+      const cw = [...bw, ...(cr.when ? [cr.when] : [])];
+      if (cr.when && deferred[k]) ops.push(mk('create-when', { branch: bi, index: k, name: cr.aggregate, at: src?.creates?.[k], sites: [`${br}.creates#${k}.when`], when: bw, sees: cSees, writes: `doCreate#${k}` }));
+      const sites = [...(cr.id ? [`${br}.creates#${k}.id`] : []), ...Object.keys(cr.set ?? {}).map(f => `${br}.creates#${k}.set.${f}`)];
+      ops.push(mk('create', { branch: bi, index: k, name: cr.aggregate, at: src?.creates?.[k], sites, when: cw, sees: cSees,
+        writes: `${cr.aggregate}#${k}: ${['id', ...(cr.link ? [cr.link] : []), ...(cr.copy ?? []), ...Object.keys(cr.set ?? {})].join(', ')}` }));
+      if (hook) ops.push(mk('agent-hook', { branch: bi, index: k, name: cr.aggregate, when: cw, writes: `self, ${cr.aggregate}#${k}`, fails: ['impl'] }));
+      if (cr.backlink) ops.push(mk('backlink', { branch: bi, index: k, name: cr.backlink, when: cw, writes: `self.${cr.backlink}` }));
+      ops.push(mk('check-created', { branch: bi, index: k, name: cr.aggregate, when: cw, fails: [`invariant:${cr.aggregate}`] }));
+    });
+    if (!crs.length && hook) ops.push(mk('agent-hook', { branch: bi, when: bw, writes: 'self', fails: ['impl'] }));
+    // связи, которые меняет вызов: снимок до него (…Before) и чтение до первого вызова (две связи на одну запись, self.<связь>)
+    const inv = b.invokes ?? [], each = eachesOf(b);
+    const early = readBeforeCalls(a, c, b, F);
+    if (inv.length > 1 || (inv.length && each.length) || early.length) {
+      const { roots } = dependencies([...inv.slice(1).flatMap(i => F ? invocationExpressions(i) : Object.values(i.args ?? {})), ...each.flatMap(invocationExpressions)]);
+      const invoked = new Set(inv.map(i => i.relation));
+      const before = [...relNames].filter(rn => invoked.has(rn) && roots.has(rn) && !rels[rn]?.many);
+      const snap = [...new Set([...before.map(rn => `${rn} (снимок при первом чтении)`), ...early.map(p => `${p} (до первого вызова)`)])];
+      if (snap.length) ops.push(mk('snapshot', { branch: bi, when: bw, reads: { static: [], lazy: [], snapshot: snap }, fails: early.length ? ['NotFound'] : [] }));
+    }
+    inv.forEach((iv, i) => {
+      const r = rels[iv.relation];
+      const sites = [...(F && iv.when ? [`${br}.invokes#${i}.when`] : []), ...Object.keys(iv.args ?? {}).map(p => `${br}.invokes#${i}.args.${p}`)];
+      const rd = reads(sites);   // вызов по связи читает её запись (Get): нет записи — NotFound
+      (F ? deferredCalls : ops).push(mk('invoke', { branch: bi, index: i, name: `${iv.relation}.${iv.command}`, sites, when: [...bw, ...(iv.when ? [iv.when] : [])], sees: F ? 'new' : 'before',
+        reads: { ...rd, lazy: [...new Set([iv.relation, ...rd.lazy])] },
+        writes: `${r?.aggregate}.${iv.command}`, ...(F ? { deferred: true } : {}) }, ['NotFound', `call:${r?.aggregate}.${iv.command}`]));
+    });
+    each.forEach((ie, j) => {
+      const r = relOrMany(a, c, ie.relation)!;
+      const sites = [...(ie.when ? [`${br}.invokesEach#${j}.when`] : []), ...Object.keys(ie.args ?? {}).map(p => `${br}.invokesEach#${j}.args.${p}`)];
+      ops.push(mk('invoke-each', { branch: bi, index: j, name: `${ie.relation}.${ie.command}`, sites, when: bw, sees: 'item',
+        writes: `${r.aggregate}.${ie.command} (каждый)` }, ['NotFound', `call:${r.aggregate}.${ie.command}`]));
+    });
+    if (!F) ops.push(mk('assign', { branch: bi, when: bw, writes: [...Object.keys(b.set ?? {}), ...(b.to ? [`status = ${b.to}`] : [])].join(', ') || '—' }));
+    // события: вызванных команд — первыми (у фабрики — после записи, но перед своими), затем свои, затем о созданных
+    const own = b.emits ?? [], about = crs.flatMap((cr, k) => (cr.emits ?? []).map(e => `${e} (${cr.aggregate}#${k})`));
+    if (own.length || about.length) ops.push(mk('publish', { branch: bi, at: src?.emits, when: bw, writes: [...own, ...about].join(', ') }));
+    return ops;
+  }
+
+  // ---------- завершение ----------
+  const finish: Op[] = [];
+  finish.push(mk('check-self', { fails: [`invariant:${aggregate}`] }));
+  for (const e of c.ensures ?? [])
+    finish.push(mk('ensures', { name: e.id, at: src?.ensures?.[e.id], sites: [`${op}.@ensures.${e.id}`], sees: 'result', fails: [`ensures:${e.id}`] }));
+  const saveSelf = mk('save-self', { writes: F ? `создать ${aggregate}` : `сохранить ${aggregate}`, fails: [...(F ? ['AlreadyExists'] : []), ...(a.uniqueBy?.length || Object.values(a.fields).some((f: any) => f.unique) ? ['unique'] : [])] });
+  const anyCreates = bs.some(b => createsOf(b).length);
+  const saveCreated = mk('save-created', { writes: 'созданные по порядку', fails: ['AlreadyExists', 'unique'] });
+  const backlinked = !F && bs.some(b => createsOf(b).some(cr => cr.backlink));
+  // созданные с backlink у существующего — до него: ссылка на созданного ищется в базе при записи своей строки
+  if (backlinked) finish.push(saveCreated, saveSelf);
+  else {
+    finish.push(saveSelf);
+    finish.push(...deferredCalls);
+    if (anyCreates) finish.push(saveCreated);
+  }
+  return { aggregate, command, factory: F, prologue, branches, finish };
+}
+
+// Читаемый вид плана (тесты, разбор расхождений): одна операция — строка.
+export function renderPlan(p: CommandPlan): string {
+  const line = (o: Op) => {
+    const head = `${o.kind}${o.index !== undefined ? `#${o.index}` : ''}${o.name ? ` ${o.name}` : ''}${o.deferred ? ` (ветка #${o.branch}, после записи)` : ''}`;
+    const parts = [
+      o.when.length ? `если ${o.when.join(' && ')}` : '',
+      o.sees ? `видит ${o.sees}` : '',
+      o.reads.lazy.length ? `читает ${o.reads.lazy.join(', ')}` : '',
+      o.reads.snapshot.length ? `до вызовов ${o.reads.snapshot.join(', ')}` : '',
+      o.writes ? `→ ${o.writes}` : '',
+      o.fails.length ? `отказ ${o.fails.join(' | ')}` : '',
+    ].filter(Boolean);
+    return `  ${head}${parts.length ? ` — ${parts.join('; ')}` : ''}`;
+  };
+  return [
+    `${p.aggregate}.${p.command}${p.factory ? ' (фабрика)' : ''}`,
+    ...p.prologue.map(line),
+    ...p.branches.flatMap(b => [` ветка #${b.index}${b.when ? ` (${b.when})` : ''}`, ...b.ops.map(line)]),
+    ' завершение',
+    ...p.finish.map(line),
+  ].join('\n');
+}

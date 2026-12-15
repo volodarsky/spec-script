@@ -5113,3 +5113,104 @@ interface Notes {
   const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '4', '--seed', '27');
   assert.ok(p.ok, JSON.stringify(p.diagnostics));
 });
+
+test('план исполнения: фабрика с отложенными вызовами, снимок, условные вызовы и creates.when — в порядке Go (A01)', async () => {
+  const model = COMMON + `@error model Invalid {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", hits: 0, seen: -1 })
+model Team { id: string; @status status: S; hits: int64; seen: int64; }
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("hits", "self.hits + 1") Hit(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @guard("self.hits < 0", Invalid) @effect("hits", "self.hits") Reject(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("seen", "input.v") Put(v: int64): void;
+}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "q-1", level: 3 })
+model Squad { id: string; @status status: S; level: int64; }
+@event model Edited { noteId: string; amount: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", v: 0 })
+model Note { id: string; @status status: S; v: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "m-1", noteId: "n-1", w: 0 })
+model Memo { id: string; @status status: S; noteId: string; w: int64; }
+@commands(Memo)
+interface Memos {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("w", "1") Touch(): void;
+  @by(Actor.Clerk) @factory(#{ id: "'m-' + input.tag" })
+  @branch(#{ set: #{ noteId: "'n-1'" }, invokes: #[ #{ command: "source.Reject" }, #{ command: "source.Hit", when: "target.hits > 0" } ], creates: #[#{ aggregate: "Note", status: S.Active, id: "'n-' + input.tag", set: #{ v: "target.hits" } }] })
+  Make(@ref(Team, "source") sourceId: string, @ref(Team, "target") targetId: string, tag: string): void;
+}
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @emits(Edited) @eventField(Edited, "amount", "target.hits")
+  @branch(#{ invokes: #[ #{ command: "source.Reject" } ] })
+  Ev(@ref(Team, "source") sourceId: string, @ref(Team, "target") targetId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "source.Reject" }, #{ command: "source.Hit", when: "target.hits > 0" } ] })
+  Wh(@ref(Team, "source") sourceId: string, @ref(Team, "target") targetId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "source.Reject" }, #{ command: "source.Put", args: #{ v: "squad.level" } } ] })
+  Arg(@ref(Team, "source") sourceId: string, @ref(Squad, "squad") squadId: string): void;
+  @by(Actor.Clerk) @from(S.Active) @effect("v", "target.hits")
+  @branch(#{ invokes: #[ #{ command: "source.Reject" } ] })
+  Eff(@ref(Team, "source") sourceId: string, @ref(Team, "target") targetId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "source.Reject" } ], creates: #[#{ aggregate: "Memo", status: S.Active, id: "'m-' + input.tag", set: #{ noteId: "self.id", w: "target.hits" } }] })
+  Cr(@ref(Team, "source") sourceId: string, @ref(Team, "target") targetId: string, tag: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "source.Reject" } ], creates: #[#{ aggregate: "Memo", status: S.Active, id: "'m-' + input.tag", when: "target.hits == 0", set: #{ noteId: "self.id" } }] })
+  Crw(@ref(Team, "source") sourceId: string, @ref(Team, "target") targetId: string, tag: string): void;
+}
+`;
+  const dir = project(model, SCEN('  []'));
+  assert.ok(jsonCLI(dir, 'ir').ok);
+  const { commandPlan, renderPlan } = await import('./exec-plan.ts');
+  const ir = loadIR(join(dir, 'out/model.ir.json'));
+  const show = (a: string, c: string) => renderPlan(commandPlan(ir as any, a, c));
+  assert.equal(show('Memo', 'Make'), `Memo.Make (фабрика)
+  actor — отказ ActorNotAllowed
+  factory-id — → self.id
+  branch
+ ветка #0
+  set noteId — видит before; → value noteId
+  assign — → noteId, status = Active
+  create#0 Note — видит new; читает target; → Note#0: id, v; отказ NotFound
+  check-created#0 Note — отказ invariant:Note
+  snapshot — до вызовов target (до первого вызова); отказ NotFound
+ завершение
+  check-self — отказ invariant:Memo
+  save-self — → создать Memo; отказ AlreadyExists
+  invoke#0 source.Reject (ветка #0, после записи) — видит new; читает source; → Team.Reject; отказ NotFound | call:Team.Reject
+  invoke#1 source.Hit (ветка #0, после записи) — если target.hits > 0; видит new; читает source, target; → Team.Hit; отказ NotFound | call:Team.Hit
+  save-created — → созданные по порядку; отказ AlreadyExists | unique`);
+  assert.equal(show('Note', 'Wh'), `Note.Wh
+  load — → self; отказ NotFound
+  actor — отказ ActorNotAllowed
+  status Active — отказ NotDecided
+  branch
+ ветка #0
+  invoke-when#1 source.Hit — видит before; читает target; → call#1; отказ NotFound
+  invoke#0 source.Reject — видит before; читает source; → Team.Reject; отказ NotFound | call:Team.Reject
+  invoke#1 source.Hit — если target.hits > 0; видит before; читает source; → Team.Hit; отказ NotFound | call:Team.Hit
+  assign — → —
+ завершение
+  check-self — отказ invariant:Note
+  save-self — → сохранить Note`);
+  assert.equal(show('Note', 'Crw'), `Note.Crw
+  load — → self; отказ NotFound
+  actor — отказ ActorNotAllowed
+  status Active — отказ NotDecided
+  branch
+ ветка #0
+  create-when#0 Memo — видит before; читает target; → doCreate#0; отказ NotFound
+  create#0 Memo — если target.hits == 0; видит before; → Memo#0: id, noteId
+  check-created#0 Memo — если target.hits == 0; отказ invariant:Memo
+  invoke#0 source.Reject — видит before; читает source; → Team.Reject; отказ NotFound | call:Team.Reject
+  assign — → —
+ завершение
+  check-self — отказ invariant:Note
+  save-self — → сохранить Note
+  save-created — → созданные по порядку; отказ AlreadyExists | unique`);
+});

@@ -1,0 +1,60 @@
+// План исполнения команды (1.7.5, A01): порядок как в сгенерированном Go — на контрольных проектах.
+// Сложные формы (фабрика, снимки, creates.when, условные вызовы) — в features.test.ts «(A01)».
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { commandPlan, commandPlans, renderPlan } from './exec-plan.ts';
+
+const irOf = (project: string) => JSON.parse(readFileSync(fileURLToPath(new URL(`../../../${project}/out/model.ir.json`, import.meta.url)), 'utf8'));
+
+test('Invoice.Pay: проверки, ветки, постусловия и запись — в порядке Go (A01)', () => {
+  assert.equal(renderPlan(commandPlan(irOf('examples/vetclinic'), 'Invoice', 'Pay')), `Invoice.Pay
+  load — → self; отказ NotFound
+  actor — отказ ActorNotAllowed
+  input method — отказ InvalidInput
+  status Issued, PartiallyPaid — отказ AlreadyPaid | InvoiceClosed | NotDecided
+  guard#0 — видит before; отказ AmountInvalid
+  guard#1 — видит before; читает clinic; отказ NotFound | NotClinicStaff
+  guard#2 — видит before; отказ UseInsurancePayment
+  guard#3 — видит before; отказ Overpayment
+  branch
+ ветка #0 (self.paid + input.amount >= self.total)
+  set paid — если self.paid + input.amount >= self.total; видит before; → value paid
+  set payments — если self.paid + input.amount >= self.total; видит before; → value payments
+  event-field PaymentReceived.amount — если self.paid + input.amount >= self.total; видит before; → event PaymentReceived.amount
+  assign — если self.paid + input.amount >= self.total; → paid, payments, status = Paid
+  publish — если self.paid + input.amount >= self.total; → PaymentReceived, InvoicePaid
+ ветка #1
+  set paid — видит before; → value paid
+  set payments — видит before; → value payments
+  event-field PaymentReceived.amount — видит before; → event PaymentReceived.amount
+  assign — → paid, payments, status = PartiallyPaid
+  publish — → PaymentReceived
+ завершение
+  check-self — отказ invariant:Invoice
+  ensures payment-recorded — видит result; отказ ensures:payment-recorded
+  ensures one-payment-added — видит result; отказ ensures:one-payment-added
+  save-self — → сохранить Invoice`);
+});
+
+test('план каждой команды контрольных проектов: пролог, ветки, завершение (A01)', () => {
+  for (const project of ['examples/vetclinic', 'tools/lab']) {
+    const ir = irOf(project);
+    const plans = commandPlans(ir);
+    assert.equal(plans.length, Object.values<any>(ir.aggregates).reduce((n, a) => n + Object.keys(a.commands).length, 0));
+    for (const p of plans) {
+      const at = `${project}: ${p.aggregate}.${p.command}`;
+      assert.deepEqual(p.prologue.slice(0, p.factory ? 1 : 2).map(o => o.kind), p.factory ? ['actor'] : ['load', 'actor'], at);
+      assert.equal(p.prologue.at(-1)!.kind, 'branch', at);
+      assert.equal(p.branches.length, ir.aggregates[p.aggregate].commands[p.command].branches.length, at);
+      for (const b of p.branches) assert.equal(b.ops.filter(o => o.kind === 'assign').length, 1, at);
+      const fin = p.finish.map(o => o.kind);
+      assert.equal(fin[0], 'check-self', at);
+      assert.ok(fin.includes('save-self'), at);
+      // всё, что может отказать по чтению связи, её и читает
+      for (const o of [...p.prologue, ...p.branches.flatMap(b => b.ops), ...p.finish])
+        if (o.reads.lazy.length) assert.ok(o.fails.includes('NotFound'), `${at}: ${o.kind}`);
+    }
+  }
+});
