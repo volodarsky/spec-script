@@ -545,9 +545,9 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   // ---------- исполнение по плану (1.7.5, A03) ----------
   // Команда исполняется операциями плана (exec-plan.ts) — тем же порядком, по которому генерируется Go. Вычисления —
   // прежние: CEL симулятора, ленивые связи (Missing), отметки проверок, пропуски для кода агента (impl/).
-  // Отличия от плана, оставленные до решения (находки плана доработок):
-  //   — эффекты set записываются в свою запись сразу (вызовы видят её изменённой; в Go — после вызовов);
-  //   — R19: у обычной команды занятый id созданного и уникальность — до постусловий (в Go — после).
+  // Как в Go (R19, R20): своя запись получает значения set и статус после вызовов — вложенная команда, вернувшаяся к
+  // ней по цепочке вызовов, видит её до команды, а её изменения остаются (одна запись — один объект в транзакции);
+  // завершение — инвариант своей записи, постусловия, затем запись (занятый id, уникальность).
   const PLANS = new Map<string, CommandPlan>();
   const planOf = (type: string, cmd: string) => {
     const k = `${type}.${cmd}`;
@@ -626,7 +626,9 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     const next: World = structuredClone(world);
     const broken: string[] = [];
     (next[type] ??= {});
-    const me = next[type][id!] = { ...state, [agg.stateField]: branch.to ?? state[agg.stateField] };
+    // фабрика: новый агрегат — со статусом ветки сразу; обычная команда: запись до команды, set и статус — в assign
+    let me = next[type][id!] = factory ? { ...state, [agg.stateField]: branch.to ?? state[agg.stateField] } : { ...state };
+    const effects: Dict = {};
     let cc: Dict = cx;   // фабрика: после assign — с новым агрегатом (self)
     const events: Ev[] = [], callEvents: Ev[] = [];
     const created: Created[] = [];
@@ -667,13 +669,24 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     for (const o of plan.branches[bi].ops) {
       switch (o.kind) {
         case 'each-ids': break;   // список — по состоянию до команды (world, state): берётся при вызове
-        case 'set': me[o.name!] = optionalValue(!!agg.fields[o.name!]?.optional, branch.set![o.name!], cx); break;   // нет значения — undefined, как раньше
+        case 'set': {
+          // значение — по состоянию до команды; нет значения — undefined (поля нет, как nil в Go)
+          const v = optionalValue(!!agg.fields[o.name!]?.optional, branch.set![o.name!], cx);
+          if (factory) me[o.name!] = v; else effects[o.name!] = v;
+          break;
+        }
         case 'event-field': {
           const e = o.name!.split('.')[0];
           if (!evaluated.has(e)) { evaluated.add(e); eventData(e, type, cmd, me, cx.input, cx); }
           break;
         }
-        case 'assign': if (factory) cc = { ...cx, self: withDerived(agg, me) }; break;   // обычная команда: set записан сразу (см. выше)
+        case 'assign':
+          if (factory) { cc = { ...cx, self: withDerived(agg, me) }; break; }
+          // после вызовов: запись — какой её оставили вложенные команды (вызов подменяет мир копией), поверх — set и статус
+          me = next[type][id!] ?? me;
+          Object.assign(me, effects, { [agg.stateField]: branch.to ?? state[agg.stateField] });
+          next[type][id!] = me;
+          break;
         case 'invoke-when': callWhen[o.index!] = !!celValue(branch.invokes[o.index!].when!, cc); break;
         case 'create-when': doCreate[o.index!] = !!celValue(createsOf(branch)[o.index!].when!, { ...cc, ...named }); break;
         case 'create': {
@@ -757,31 +770,27 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       if (ue) return { error: ue };
     };
     const own: string[] = [];
-    let saved = false;
     for (const o of plan.finish) {
       switch (o.kind) {
         case 'check-self':
-          // инвариант своей записи — у фабрики здесь (без кода агента: его эффектов симулятор не знает); у обычной — check после команды
-          if (factory && !agentArgs.size && violated(agg, me).length) return halt({ invalid: true });
+          // инвариант своей записи — до постусловий и записи (Check<Агрегат> в Go); с кодом агента (impl/) — после команды:
+          // его эффектов симулятор не знает
+          if (!agentArgs.size && violated(agg, me).length) return halt({ invalid: true });
           break;
-        case 'ensures':
-          if (factory) own.push(...ensuresAt(me, [o.name!]));
-          else { if (!saved) { saved = true; const r = save(); if (r) return r; } broken.push(...ensuresAt(me, [o.name!])); }
-          break;
+        case 'ensures': own.push(...ensuresAt(me, [o.name!])); break;
         case 'save-self':
-          if (factory) {
-            if (own.some(b => !opaqueBroken(b))) return halt({ broken: own });
-            broken.push(...own);
-            // запись нового агрегата (Create в Go): занятый id — после проверок и постусловий, до вызовов (R18)
-            if (world[type]?.[id!]) return { error: 'AlreadyExists' };
-          }
+          if (own.some(b => !opaqueBroken(b))) return halt({ broken: own });
+          broken.push(...own);
+          // запись нового агрегата (Create в Go): занятый id — после проверок и постусловий, до вызовов (R18)
+          if (factory && world[type]?.[id!]) return { error: 'AlreadyExists' };
           break;
         case 'invoke': { if (o.branch !== bi) break; const r = invoke(o); if (r) return r; break; }
         case 'save-created': break;
         default: throw new Error(`план ${op}: ${o.kind} в завершении`);
       }
     }
-    if (!saved) { const r = save(); if (r) return r; }
+    // запись созданных: занятый id, уникальность — после постусловий (R19), у фабрики — после её вызовов
+    { const r = save(); if (r) return r; }
     // фабрика: события вызванных — перед своими
     return { world: next, created, events: [...callEvents, ...events], branches, cells, ...(broken.length ? { broken } : {}) };
   }

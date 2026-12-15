@@ -5256,3 +5256,86 @@ interface Memos {
   const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '4', '--seed', '27');
   assert.ok(p.ok, JSON.stringify(p.diagnostics));
 });
+
+test('обычная команда: инвариант своей записи и постусловия — до записи созданных (занятый id, уникальность), как в Go (R19)', () => {
+  const model = COMMON + `
+@error model Invalid {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "m-1", w: 0 })
+model Memo { id: string; @status status: S; w: int64; }
+@aggregate @initial(S.Active) @terminal()
+@invariant("small", "self.v < 10")
+@sample(#{ id: "n-1", v: 0 })
+model Note { id: string; @status status: S; v: int64; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @ensures("neg", "result.v < 5")
+  @branch(#{ set: #{ v: "input.v" }, creates: #[#{ aggregate: "Memo", status: S.Active, id: "'m-' + input.tag", set: #{ w: "1" } }] })
+  Cr(tag: string, v: int64): void;
+}
+`;
+  const sc = (id: string, v: number, then: string) =>
+    ` - id: ${id}\n   section: s\n   title: ${id}\n   given: {Note: {id: n-1, status: Active, v: 0}, Memo: {id: m-a, status: Active, w: 0}}\n   when: {Cr: {tag: a, v: ${v}}, by: Clerk}\n   then: ${then}\n`;
+  // занятый id созданного вместе с нарушением: раньше check давал AlreadyExists, Go — нарушение
+  const bad = project(model, SCEN(sc('c/ens', 7, '{error: AlreadyExists}') + sc('c/inv', 12, '{error: AlreadyExists}')));
+  assert.deepEqual(jsonCLI(bad, 'check').diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => `${d.scenario}: ${d.message}`).sort(), [
+    'c/ens: после команды Note.Cr нарушено постусловие neg',
+    'c/inv: ожидалась ошибка AlreadyExists, а Note n-1 нарушает small — в Go команда останавливается на нём',
+  ]);
+  const dir = project(model, SCEN(sc('c/dup', 3, '{error: AlreadyExists}')));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '4', '--seed', '27');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+});
+
+test('цепочка вызовов, вернувшаяся к своей записи: вложенная видит её до команды, её изменения остаются, как в Go (R20)', () => {
+  const model = COMMON + `
+@error model Invalid {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", v: 0, w: 0 })
+model Note { id: string; @status status: S; v: int64; w: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", noteId: "n-1" })
+model Team { id: string; @status status: S; @ref(Note, "note") noteId: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ set: #{ v: "self.v + 1" }, invokes: #[ #{ command: "team.Ping" } ] })
+  Bump(@ref(Team, "team") teamId: string): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @guard("self.v == 0", Invalid) @effect("w", "self.w + 5") Touch(): void;
+}
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "note.Touch" } ] })
+  Ping(): void;
+}
+`;
+  // раньше: симулятор — Invalid (вложенная видела v = 1), Go — успех
+  const dir = project(model, SCEN(` - id: b/1
+   section: s
+   title: вложенная видит свою запись до команды
+   given: {Note: {id: n-1, status: Active, v: 0, w: 0}, Team: {id: t-1, status: Active, noteId: n-1}}
+   when: {Bump: {teamId: t-1}, by: Clerk}
+   then: {Note: {v: 1, w: 5}}
+`));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '4', '--seed', '27');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+});

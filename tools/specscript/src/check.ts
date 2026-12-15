@@ -479,7 +479,10 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         fail(sc.id, `после команды ${op} нарушено постусловие ${eid}`);
       } else if ('error' in sc.then) {
         // созданная запись нарушила инвариант до вызовов (R16): в Go — ошибка инварианта, отказ вызова не наступает
-        const bad = out.kind === 'done' ? out.created.flatMap(m => violated(ir.aggregates[m.type], m.state).map(inv => `созданный ${m.type} нарушает ${inv.id}`)) : [];
+        // своя запись — тоже (R19): инвариант проверяется до постусловий и записи
+        const bad = out.kind === 'done' ? [
+          ...(targetId && out.world[type]?.[targetId] ? violated(ir.aggregates[type], out.world[type][targetId]).map(inv => `${type} ${targetId} нарушает ${inv.id}`) : []),
+          ...out.created.flatMap(m => violated(ir.aggregates[m.type], m.state).map(inv => `созданный ${m.type} нарушает ${inv.id}`))] : [];
         if (bad.length) fail(sc.id, `ожидалась ошибка ${sc.then.error}, а ${bad[0]} — в Go команда останавливается на нём`);
         else if (out.kind !== 'refused') fail(sc.id, `ожидалась ошибка ${sc.then.error}, а модель выполняет команду успешно`);
         else if (out.error !== sc.then.error) fail(sc.id, `ожидалась ошибка ${sc.then.error}, модель даёт ${out.error}`);
