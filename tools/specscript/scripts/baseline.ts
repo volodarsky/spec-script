@@ -15,7 +15,8 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
-const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..');
+// SPEC_BASELINE_TOOLS — снимок инструментами другой версии (exec-corpus.ts: эталон прежнего выпуска)
+const TOOLS = process.env.SPEC_BASELINE_TOOLS ?? join(dirname(fileURLToPath(import.meta.url)), '..');
 type Snapshot = Record<string, Record<string, unknown>>;
 
 // Ключи по алфавиту на всех уровнях: снимок не зависит от порядка обхода.
@@ -33,7 +34,8 @@ async function snapshot(): Promise<Snapshot> {
 
   const report = reportFor('ir', true);
   const model = await compileModel(report);
-  if (!model) throw new Error(`модель не собирается: ${JSON.stringify(report)}`);
+  // модель не собирается (отрицательные примеры корпуса) — в снимке её диагностика
+  if (!model) return sorted({ ir: { diagnostics: report.diagnostics } }) as Snapshot;
   const ir = parseIR(JSON.stringify(model.ir), 'текущая модель');
   const files = loadScenarioSet(report);
   const examples = examplesByOperation(ir, files);
@@ -67,7 +69,8 @@ async function snapshot(): Promise<Snapshot> {
   return sorted({
     sites, explain: explained, impact: impacts, observations,
     contexts: { result: model.contexts },
-    check: cli('check', '--strict'), analyze: cli('analyze'),
+    // --checks: достигнутые проверки по сценариям (эталон исполнения команд, 1.7.5)
+    check: cli('check', '--strict', '--checks'), analyze: cli('analyze'),
     hashes,
   }) as Snapshot;
 }
