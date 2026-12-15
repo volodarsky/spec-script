@@ -386,7 +386,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       c = base;
       for (const [gi, g] of (cmd.guards ?? []).entries()) if (!hit(`${type}.${cmdName}.@guard#${gi}`, guardOk(g.expr, c))) return { error: g.error };
       id = cmd.factory!.id ? String(celValue(cmd.factory!.id, c)) : KINDS[type] === 'text' ? derivedId(type, '') : nextId(KINDS[type], Object.keys(world[type] ?? {}));
-      if (world[type]?.[id]) return { error: 'AlreadyExists' };
+      // занятый id — при записи нового агрегата, как Create в Go (R18): ниже, после его проверок и постусловий
       state = numbered(type, { ...zeroState(agg), id });
     } else {
       state = world[type][id!];
@@ -480,6 +480,8 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       const own = ensuresAt(me);
       if (own.some(b => !opaqueBroken(b))) return halt({ broken: own });
       broken.push(...own);
+      // запись нового агрегата (Create в Go): занятый id — после построения, инварианта и постусловий, до вызовов (R18)
+      if (world[type]?.[id!]) return { error: 'AlreadyExists' };
     }
     for (const [ii, inv] of (branch.invokes ?? []).entries()) {
       // вызовы команд связанных агрегатов — по порядку, та же транзакция: ошибка любого откатывает всё.
