@@ -208,12 +208,14 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
   // Go-тип для параметров замыканий
   const goOf = (t: T): string =>
     t.k === 'int' ? 'int64' : t.k === 'string' ? 'string' : t.k === 'bool' ? 'bool'
-    : t.k === 'enum' ? goEnum(ir, t.name) : t.k === 'model' ? t.name : t.k === 'list' ? '[]' + goOf(t.of) : t.k === 'json' ? 'map[string]any' : '*' + goOf(t.of);
+    : t.k === 'enum' ? goEnum(ir, t.name) : t.k === 'model' ? t.name : t.k === 'list' ? '[]' + goOf(t.of) : t.k === 'json' ? 'map[string]any'
+    // необязательный Record<unknown> в Go — тот же map (нет значения — nil), без указателя (R23)
+    : t.of.k === 'json' ? 'map[string]any' : '*' + goOf(t.of);
 
   // Значение на место типа want (поле, параметр, ветка ?:, поле события): обязательное в необязательное — указателем
   // с явным типом назначения (литерал 42 иначе даст *int, а не *int64); готовый указатель и nil — как есть.
   const toWant = (o: { code: string; type: T; nil?: boolean }, want: T | undefined): string =>
-    want?.k === 'ptr' && o.type.k !== 'ptr' && !o.nil ? `${RTP}.Ptr[${goOf(want.of)}](${o.code})` : o.code;
+    want?.k === 'ptr' && want.of.k !== 'json' && o.type.k !== 'ptr' && !o.nil ? `${RTP}.Ptr[${goOf(want.of)}](${o.code})` : o.code;
 
   const needs = new Set<string>();
   // Код Go печатается по типизированному дереву общего разбора (cel-typed.ts): типы, имена, сужение has()

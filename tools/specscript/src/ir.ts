@@ -939,7 +939,8 @@ export function buildIR(program: Program, source = 'tsp') {
       else if ((scale(from) ?? 0) !== (scale(to) ?? 0)) say(`${an}.${f} — ${scale(from) ? `@scale(${scale(from)})` : 'без @scale'}, а ${cr.aggregate}.${f} — ${scale(to) ? `@scale(${scale(to)})` : 'без @scale'}: значение не пересчитывается`);
       // обязательность — в обе стороны: copy переносит значение как есть (R06); преобразование — явным set
       else if (from.optional && !to.optional) say(`${an}.${f} необязательное, а ${cr.aggregate}.${f} — обязательное: задайте его в creates.set значением и на случай, когда его нет (has(self.${f}) ? self.${f} : …), вместо copy`);
-      else if (!from.optional && to.optional) say(`${an}.${f} обязательное, а ${cr.aggregate}.${f} — необязательное: задайте его в creates.set (${f}: "self.${f}") вместо copy`);
+      // в необязательное — только если в Go то же представление: список и Record<unknown> без указателя (nil — нет значения, R23)
+      else if (!from.optional && to.optional && !(from.type === 'list' || from.type === 'json')) say(`${an}.${f} обязательное, а ${cr.aggregate}.${f} — необязательное: задайте его в creates.set (${f}: "self.${f}") вместо copy`);
     }
   }
   ir.actors = [...new Set([...Object.values<any>(ir.aggregates).flatMap(a =>

@@ -5756,3 +5756,48 @@ interface Notes {
   const p = jsonCLI(dir, 'parity', '--postgres', '--cases', '0');
   assert.ok(p.ok, JSON.stringify(p.diagnostics));
 });
+
+test('copy и set в необязательный список и Record<unknown> — допустимы и собираются; строка в string? — только set (R23)', () => {
+  const model = (copyTitle: boolean) => COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1" })
+model Box { id: string; @status status: S; tags?: string[]; meta?: Record<unknown>; title?: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", tags: #[], meta: #{}, title: "" })
+model Note { id: string; @status status: S; tags: string[]; meta: Record<unknown>; title: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ set: #{ tags: "self.tags + ['z']" }, creates: #[ #{ aggregate: "Box", status: S.Active, copy: #["tags", "meta"${copyTitle ? ', "title"' : ''}] } ] })
+  Copy(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @creates(Box, S.Active, #{ set: #{ tags: "self.tags", meta: "self.meta", title: "self.title" } })
+  Put(): void;
+}
+`;
+  // отрицательный контроль: string → string? через copy по-прежнему ошибка модели
+  const bad = specscript(project(model(true), SCEN('  []')), 'check');
+  assert.ok(!bad.ok && /copy title: Note\.title обязательное, а Box\.title — необязательное: задайте его в creates\.set/.test(bad.out), bad.out);
+  const note = (tags: string, meta: string) => `Note: {id: n-1, status: Active, tags: ${tags}, meta: ${meta}, title: x}`;
+  const sc = (id: string, given: string, cmd: string, then: string) => ` - id: ${id}\n   section: s\n   title: ${id}\n   given: {${given}}\n   when: {${cmd}: {}, by: Clerk}\n   then: ${then}\n`;
+  // раньше: copy — ошибка модели (с 1.7.2), set из подсказки — несобираемый Go (*map[string]any в map[string]any)
+  const dir = project(model(false), SCEN(
+    sc('copy-full', note('[a, b]', '{k: 1}'), 'Copy', '{Note: {tags: [a, b, z]}, created: {Box: {tags: [a, b], meta: {k: 1}}}}') +
+    sc('set-full', note('[a]', '{k: 2}'), 'Put', '{created: {Box: {tags: [a], meta: {k: 2}, title: x}}}')));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  // пустые значения: [] и {} в необязательном поле Go хранит как «нет значения», симулятор — как [] и {} (давнее
+  // расхождение, находка R42 — на решение человека); здесь только сборка и check, без ожиданий по этим полям и без parity
+  writeFileSync(join(dir, 'spec/empty.scenarios.yaml'), SCEN(sc('copy-empty', note('[]', '{}'), 'Copy', '{Note: {tags: [z]}, created: {Box: {}}}') + sc('set-empty', note('[]', '{}'), 'Put', '{created: {Box: {title: x}}}')));
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  for (const id of ['copy-full', 'set-full']) {
+    const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0', '--scenario', id);
+    assert.ok(p.ok, JSON.stringify(p.diagnostics));
+  }
+});
