@@ -1541,6 +1541,7 @@ func (s *CaseService) retitle(ctx context.Context, st Store, actor Actor, x *Cas
 		}
 		eachIDs := specrt.Map(eachList, func(e Task) string { return e.ID })
 		var setTitle string = in.Title // title = input.title
+		selfBefore := specrt.Clone(x)  // self до вызовов: вызов может изменить эту запись
 		for _, rid := range eachIDs {
 			item, err := st.Tasks().Get(ctx, rid)
 			if err != nil {
@@ -1550,7 +1551,7 @@ func (s *CaseService) retitle(ctx context.Context, st Store, actor Actor, x *Cas
 			if !(item.Status == TaskStatusNew) {
 				continue
 			}
-			sub, err := s.In.AnnotateTx(ctx, st, ActorSystem, item, AnnotateInput{Note: "было: " + x.Title})
+			sub, err := s.In.AnnotateTx(ctx, st, ActorSystem, item, AnnotateInput{Note: "было: " + selfBefore.Title})
 			if err != nil {
 				return nil, err
 			}

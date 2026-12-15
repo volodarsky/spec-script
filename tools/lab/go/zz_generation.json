@@ -26,7 +26,7 @@
     "domain/board/zz_commands.go": "52fc67913ba109181f3abd9c1b5c93ca8eaa58ee5811f5688d884aff8c3b4e8b",
     "domain/board/zz_read.go": "0eaa6dd2168848278ac53ccb556940e5541700326274133bdeb154de5b34f92e",
     "domain/board/zz_views.go": "80edbbb7dffdcce8938b955fd901e3d363d2b56800c4ab6c0c8131c11cea771f",
-    "domain/cases/zz_commands.go": "ee4ae86af99225b9c0f8d2e98b26d70a33d3b48d6511a5f58be8ff32b9680672",
+    "domain/cases/zz_commands.go": "8a25c8b706d9d18786c1625687ba04cd0e0c217b6a1b11725349d99a34efe227",
     "domain/cases/zz_read.go": "1827c80834514d66fd7acc541723782244d253d51a4126d2e820b907821ff11d",
     "domain/cases/zz_views.go": "bb2f0f4c676b0fc437024b347e3b8db70f501abd827d2193dae15af8daaa51a8",
     "domain/core/zz_board.go": "9137cb34dfee1e15c725805c57ebf8ebf6eccdc8f5514738cabac64cedfebef8",
