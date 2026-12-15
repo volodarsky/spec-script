@@ -5707,3 +5707,52 @@ interface Notes {
   const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
   assert.ok(p.ok, JSON.stringify(p.diagnostics));
 });
+
+test('вызов по связи-полю на цель заготовки Postgres: неполный given, а не NotFound; по параметру — NotFound (R25)', () => {
+  const model = `
+enum Actor { Clerk, System }
+enum S { Active }
+@aggregate @initial(S.Active) @terminal() @externalId
+@sample(#{ id: "team_1", hits: 0 })
+model Team { id: string; @status status: S; hits: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "1", teamId: "team_1", teamIds: #[], on: false })
+model Note { id: string; @status status: S; @ref(Team, "team") teamId: string; @refs(Team, "teams") teamIds: string[]; on: boolean; }
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("hits", "self.hits + 1") Hit(): void;
+}
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @branch(#{ invokes: #[ #{ command: "team.Hit" } ] }) Always(): void;
+  @by(Actor.Clerk) @from(S.Active) @branch(#{ invokes: #[ #{ command: "team.Hit", when: "self.on" } ] }) Maybe(): void;
+  @by(Actor.Clerk) @from(S.Active) @branch(#{ invokesEach: #[ "teams.Hit" ] }) Each(): void;
+  @by(Actor.Clerk) @from(S.Active) @branch(#{ invokes: #[ #{ command: "other.Hit" } ] }) Param(@ref(Team, "other") otherId: string): void;
+}
+`;
+  const note = (team: string, list: string) => `Note: {id: "1", status: Active, teamId: ${team}, teamIds: [${list}], on: false}`;
+  const sc = (id: string, given: string, when: string, then: string) => ` - id: ${id}\n   section: s\n   title: ${id}\n   given: {${given}}\n   when: ${when}\n   then: ${then}\n`;
+  const profile = (dir: string) => writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres, keys: bigint }\napi: { kind: http }\n');
+  // Team нет в given: Postgres подставит заготовку — check сообщает неполный given; раньше обещал NotFound, а Go — успех
+  const bad = project(model, SCEN(sc('always', note('team_9', ''), '{Always: {}, by: Clerk}', '{error: NotFound}') +
+    sc('each', `${note('team_1', 'team_9')}, Team: {id: team_1, status: Active, hits: 0}`, '{Each: {}, by: Clerk}', '{error: NotFound}')));
+  profile(bad);
+  const stub = /^ожидалась ошибка NotFound, модель даёт в given нет Team team_9 \(нужен связи «teams?»\): в Postgres на его месте — запись-заготовка/;
+  const errs = jsonCLI(bad, 'check').diagnostics.filter((d: any) => d.severity === 'error');
+  assert.deepEqual(errs.map((d: any) => d.scenario).sort(), ['always', 'each'], JSON.stringify(errs));
+  assert.ok(errs.every((d: any) => stub.test(d.message)), JSON.stringify(errs));
+  // ложное условие — запись не читается; Team в given — успех; по параметру — настоящее NotFound (заготовки нет)
+  const dir = project(model, SCEN(sc('maybe', note('team_9', ''), '{Maybe: {}, by: Clerk}', '{}') +
+    sc('present', `${note('team_9', 'team_9')}, Team: {id: team_9, status: Active, hits: 0}`, '{Always: {}, by: Clerk}', '{Team: {hits: 1}}') +
+    sc('param', `${note('team_1', '')}, Team: {id: team_1, status: Active, hits: 0}`, '{Param: {otherId: team_9}, by: Clerk}', '{error: NotFound}')));
+  profile(dir);
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!process.env.SPEC_PG_URL || !HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', '--postgres', '--cases', '0');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+});

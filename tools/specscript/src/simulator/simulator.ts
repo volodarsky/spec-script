@@ -488,7 +488,8 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       const r = relsOf(agg, cmd)[inv.relation];
       const subArgs = Object.fromEntries(Object.entries(inv.args ?? {}).map(([p, e]) => [p, celValue(e, cc)]));
       const subId = relIds(r, state, input)[0];
-      if (!next[r.aggregate]?.[subId]) return { error: 'NotFound' };   // вызов по связи — чтение записи (10)
+      // вызов по связи — чтение записи (10); по полю на цель заготовки Postgres — неполный given, а не NotFound (R25)
+      if (!next[r.aggregate]?.[subId]) return { error: (r.field && stubbed(r.aggregate, subId, inv.relation)) || 'NotFound' };
       return call(run(next, r.aggregate, subId, inv.command, subArgs), factory ? callEvents : events);
     };
 
@@ -572,7 +573,8 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           const r = relOrMany(agg, cmd, ie.relation)!;
           const ids = eachIds(o.index!);
           for (const rid of ids) {
-            if (!next[r.aggregate]?.[rid]) return { error: 'NotFound' };
+            // элемент списка-поля (@refs) на цель заготовки Postgres — неполный given, как у прямого вызова (R25)
+            if (!next[r.aggregate]?.[rid]) return { error: (r.field && stubbed(r.aggregate, rid, ie.relation)) || 'NotFound' };
             const item = full(r.aggregate, next[r.aggregate][rid]);
             if (ie.when && !cel(ie.when, { ...cx, item })) continue;
             const subArgs = Object.fromEntries(Object.entries(ie.args ?? {}).map(([p, e]) => [p, celValue(e, { ...cx, item })]));
