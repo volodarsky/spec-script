@@ -108,8 +108,18 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   // значения наборов (Record<unknown>) по ключу — строкой, как в Go
   setJsonFields([...new Set(Object.values<any>(ir.aggregates).flatMap(a => Object.entries<any>(a.fields).filter(([, f]) => f.type === 'json').map(([n]) => n)))]);
 
-  const violated = (agg: Aggregate, state: Dict) =>
-    agg.invariants.filter(inv => !cel(inv.expr, { self: withDerived(agg, state) }));
+  // Нарушения записи — как Check<Агрегат> в Go и в том же порядке (R33): целые int32/int16 — в диапазоне колонки
+  // (range-<поле>), элементы списка таких целых, значение enum — из списка (enum-<поле>), затем явные инварианты.
+  // skip — поля, которые может заполнить код агента (impl/): их значения симулятор не знает
+  const violated = (agg: Aggregate, state: Dict, skip: ReadonlySet<string> = new Set()) => {
+    const out: { id: string; expr: string }[] = [];
+    const fields = Object.entries<any>(agg.fields).filter(([f]) => !skip.has(f));
+    const outside = (v: unknown, r: [number, number]) => typeof v === 'number' || typeof v === 'bigint' ? Number(v) < r[0] || Number(v) > r[1] : false;
+    for (const [f, fd] of fields) { const r = fd.type === 'int' ? intRange(fd.bits) : undefined; if (r && state[f] != null && outside(state[f], r)) out.push({ id: `range-${f}`, expr: '' }); }
+    for (const [f, fd] of fields) { const r = fd.type === 'list' && fd.of?.type === 'int' ? intRange(fd.of.bits) : undefined; if (r && Array.isArray(state[f]) && state[f].some((v: unknown) => outside(v, r))) out.push({ id: `range-${f}`, expr: '' }); }
+    for (const [f, fd] of fields) if (fd.type === 'enum' && f !== agg.stateField && state[f] != null && !fd.values.includes(state[f])) out.push({ id: `enum-${f}`, expr: '' });
+    return [...out, ...agg.invariants.filter(inv => !cel(inv.expr, { self: withDerived(agg, state) }))];
+  };
 
   // id связанных агрегатов: ссылка — одно, @refs — список (из поля или параметра команды)
   const relIds = (r: Relation, self: Dict, input: Dict): string[] => {
@@ -488,6 +498,9 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     const branches = [`${op}#${bi}`];
     const cells = [`${type}|${factory ? '*' : state[agg.stateField]}×${cmdName}`]; // в том числе ячейки вызванных команд
     const agentArgs = new Set(agentParams(cmd));
+    // поля созданной записи, которые может заполнить хук (impl/ получает вход и созданную запись): одноимённые
+    // параметрам команды, у которой есть хук (R24) — их неявные проверки — в Go-тестах
+    const hookFills = (t: string) => new Set(agentArgs.size ? Object.keys(cmd.params ?? {}).filter(p => ir.aggregates[t].fields[p]) : []);
     const made: (Created & { emits: string[] } | undefined)[] = [];
     const named: Dict = {};
     const callWhen: boolean[] = [], doCreate: boolean[] = [], evaluated = new Set<string>();
@@ -589,7 +602,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           if (m) me[o.name!] = agg.fields[o.name!].type === 'list' ? [...(me[o.name!] as any[] ?? []), m.state.id] : m.state.id;
           break;
         }
-        case 'check-created': { const m = made[o.index!], bad = m && violated(ir.aggregates[m.type], m.state);
+        case 'check-created': { const m = made[o.index!], bad = m && violated(ir.aggregates[m.type], m.state, hookFills(m.type));
           if (bad?.length) return halt({ invalid: { aggregate: m!.type, invariant: bad[0].id, created: true } });
           // место в списке созданных — здесь, как out.Created в Go: свои созданные — до созданных вызовами (R32)
           if (m) { slots.set(o.index!, created.length); created.push({ type: m.type, state: m.state }); }

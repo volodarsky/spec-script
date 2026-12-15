@@ -6295,3 +6295,86 @@ interface Boxes {
   const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
   assert.ok(p.ok, JSON.stringify(p.diagnostics));
 });
+
+test('проверка записи в симуляторе — как Check в Go: диапазоны int16/int32, элементы списка, необязательное поле — первыми, на любой глубине вызовов (R33)', () => {
+  const model = `
+enum Actor { Clerk, System }
+enum S { Active }
+@error model Invalid {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", qty: 0, nums: #[] })
+model Box { id: string; @status status: S; qty: int16; opt?: int16; nums: int32[]; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", ok: false })
+model Team { id: string; @status status: S; ok: boolean; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1" })
+model Note { id: string; @status status: S; }
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @guard("self.ok", Invalid) Reject(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus
+  @creates(Box, S.Active, #{ set: #{ qty: "input.q", nums: "[]" } })
+  MkBox(q: int64): void;
+}
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ creates: #[ #{ aggregate: "Box", status: S.Active, set: #{ qty: "input.q", opt: "input.o", nums: "[input.n]" } } ], invokes: #[ #{ command: "team.Reject" } ] })
+  Mk(q: int64, o?: int64, n: int64, @ref(Team, "team") teamId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "team.MkBox", args: #{ q: "input.q" } }, #{ command: "team.Reject" } ] })
+  Deep(q: int64, @ref(Team, "team") teamId: string): void;
+}
+`;
+  const dir = project(model, SCEN(` - id: hi
+   section: s
+   title: верхние границы
+   given: {Note: {id: n-1, status: Active}, Team: {id: t-1, status: Active, ok: true}}
+   when: {Mk: {q: 32767, o: 32767, n: 2147483647, teamId: t-1}, by: Clerk}
+   then: {created: {Box: {qty: 32767, opt: 32767, nums: [2147483647]}}}
+ - id: lo
+   section: s
+   title: нижние границы
+   given: {Note: {id: n-1, status: Active}, Team: {id: t-1, status: Active, ok: true}}
+   when: {Mk: {q: -32768, o: -32768, n: -2147483648, teamId: t-1}, by: Clerk}
+   then: {created: {Box: {qty: -32768, opt: -32768, nums: [-2147483648]}}}
+ - id: no-opt
+   section: s
+   title: необязательного нет
+   given: {Note: {id: n-1, status: Active}, Team: {id: t-1, status: Active, ok: true}}
+   when: {Mk: {q: 1, n: 0, teamId: t-1}, by: Clerk}
+   then: {created: {Box: {qty: 1, nums: [0]}}}
+ - id: deep-ok
+   section: s
+   title: вложенный вызов — в диапазоне
+   given: {Note: {id: n-1, status: Active}, Team: {id: t-1, status: Active, ok: true}}
+   when: {Deep: {q: 32767, teamId: t-1}, by: Clerk}
+   then: {created: {Box: {id: t-1-r, qty: 32767}}}
+`));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  // границы и необязательное без значения — проходят
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (HAS_GO) {
+    assert.ok(specscript(dir, 'gen').ok);
+    if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+    assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+    goTest(dir);
+  }
+  // на единицу за границей: раньше симулятор доходил до отказа вызова (Invalid), Go останавливался на проверке
+  // созданного (range-<поле>); теперь — так же, нарушение передаётся через вызовы (R26)
+  writeFileSync(join(dir, 'spec/bad.scenarios.yaml'), `title: bad\nsections: { s: { title: Р } }\nscenarios:\n - id: qty-hi\n   section: s\n   title: qty на единицу выше\n   given: {Note: {id: n-1, status: Active}, Team: {id: t-1, status: Active, ok: false}}\n   when: {Mk: {q: 32768, n: 0, teamId: t-1}, by: Clerk}\n   then: {error: Invalid}\n - id: qty-lo\n   section: s\n   title: qty на единицу ниже\n   given: {Note: {id: n-1, status: Active}, Team: {id: t-1, status: Active, ok: false}}\n   when: {Mk: {q: -32769, n: 0, teamId: t-1}, by: Clerk}\n   then: {error: Invalid}\n - id: opt-hi\n   section: s\n   title: необязательное вне диапазона\n   given: {Note: {id: n-1, status: Active}, Team: {id: t-1, status: Active, ok: false}}\n   when: {Mk: {q: 0, o: 32768, n: 0, teamId: t-1}, by: Clerk}\n   then: {error: Invalid}\n - id: nums-hi\n   section: s\n   title: элемент списка вне int32\n   given: {Note: {id: n-1, status: Active}, Team: {id: t-1, status: Active, ok: false}}\n   when: {Mk: {q: 0, n: 2147483648, teamId: t-1}, by: Clerk}\n   then: {error: Invalid}\n - id: deep-hi\n   section: s\n   title: вложенный вызов — вне диапазона\n   given: {Note: {id: n-1, status: Active}, Team: {id: t-1, status: Active, ok: false}}\n   when: {Deep: {q: 32768, teamId: t-1}, by: Clerk}\n   then: {error: Invalid}\n`);
+  const bad = jsonCLI(dir, 'check');
+  assert.deepEqual(bad.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => `${d.scenario}: ${d.message}`).sort(),
+    [['deep-hi', 'qty'], ['nums-hi', 'nums'], ['opt-hi', 'opt'], ['qty-hi', 'qty'], ['qty-lo', 'qty']]
+      .map(([s, f]) => `${s}: ожидалась ошибка Invalid, а созданный Box нарушает range-${f} — в Go команда останавливается на нём`));
+  if (!HAS_GO) return;
+  // parity: исполнители совпадают (отказ и откат), остаётся нарушение контракта модели — на каждом стенде
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
+  const got = p.diagnostics.map((d: any) => /^([\w-]+) \((\w+), шаг 1\) invariant: "выполнен" → "Box\.(range-\w+)"$/.exec(d.message)).filter(Boolean).map((m: any) => `${m[1]} ${m[2]} ${m[3]}`);
+  const want = ['memory', ...(pg ? ['postgres'] : [])].flatMap(b => [['deep-hi', 'qty'], ['nums-hi', 'nums'], ['opt-hi', 'opt'], ['qty-hi', 'qty'], ['qty-lo', 'qty']].map(([s, f]) => `${s} ${b} range-${f}`));
+  assert.deepEqual([...new Set(got)].sort(), want.sort(), JSON.stringify(p.diagnostics.map((d: any) => d.message)));
+  assert.equal(p.diagnostics.length, got.length, JSON.stringify(p.diagnostics.map((d: any) => d.message)));
+});
