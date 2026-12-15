@@ -5598,3 +5598,58 @@ interface Groups {
   assert.deepEqual([...new Set(got)].sort(), want, JSON.stringify(p.diagnostics.map((d: any) => d.message)));
   assert.equal(p.diagnostics.length, got.length, JSON.stringify(p.diagnostics.map((d: any) => d.message)));
 });
+
+test('статус своей записи после вложенных вызовов: без to — тот, что задала вложенная команда, с to — явный, как в Go (R27)', () => {
+  const model = `
+enum Actor { Clerk, System }
+enum S { Active, Done, Held }
+@aggregate @initial(S.Active) @terminal(S.Done, S.Held)
+@sample(#{ id: "n-1", w: 0 })
+model Note { id: string; @status status: S; w: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", noteId: "n-1" })
+model Team { id: string; @status status: S; @ref(Note, "note") noteId: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ set: #{ w: "self.w + 1" }, invokes: #[ #{ command: "team.Ping" } ] })
+  Bump(@ref(Team, "team") teamId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ to: S.Held, invokes: #[ #{ command: "team.Ping" } ] })
+  Hold(@ref(Team, "team") teamId: string): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @to(S.Done) @effect("w", "10") Touch(): void;
+}
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active, S.Done, S.Held)
+  @branch(#{ invokes: #[ #{ command: "note.Touch" } ] })
+  Ping(): void;
+}
+`;
+  const given = '{Note: {id: n-1, status: Active, w: 0}, Team: {id: t-1, status: Active, noteId: n-1}}';
+  // раньше симулятор возвращал Active (статус до команды), Go — Done
+  const dir = project(model, SCEN(` - id: bump
+   section: s
+   title: без to — статус вложенной; поле — set внешней поверх
+   given: ${given}
+   when: {Bump: {teamId: t-1}, by: Clerk}
+   then: {Note: {status: Done, w: 1}}
+ - id: hold
+   section: s
+   title: явный переход — поверх вложенной
+   given: ${given}
+   when: {Hold: {teamId: t-1}, by: Clerk}
+   then: {Note: {status: Held, w: 10}}
+`));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+});

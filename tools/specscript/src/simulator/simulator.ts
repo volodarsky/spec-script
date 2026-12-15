@@ -506,7 +506,8 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           if (factory) { cc = { ...cx, self: withDerived(agg, me) }; break; }
           // после вызовов: запись — какой её оставили вложенные команды (вызов подменяет мир копией), поверх — set и статус
           me = next[type][id!] ?? me;
-          Object.assign(me, effects, { [agg.stateField]: branch.to ?? state[agg.stateField] });
+          // статус — только явным переходом, как в Go: без to остаётся тот, что задала вложенная команда (R27)
+          Object.assign(me, effects, branch.to ? { [agg.stateField]: branch.to } : {});
           next[type][id!] = me;
           break;
         case 'invoke-when': callWhen[o.index!] = !!celValue(branch.invokes[o.index!].when!, cc); break;
