@@ -478,7 +478,10 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         const [op, eid] = out.ensures.split(':');
         fail(sc.id, `после команды ${op} нарушено постусловие ${eid}`);
       } else if ('error' in sc.then) {
-        if (out.kind !== 'refused') fail(sc.id, `ожидалась ошибка ${sc.then.error}, а модель выполняет команду успешно`);
+        // созданная запись нарушила инвариант до вызовов (R16): в Go — ошибка инварианта, отказ вызова не наступает
+        const bad = out.kind === 'done' ? out.created.flatMap(m => violated(ir.aggregates[m.type], m.state).map(inv => `созданный ${m.type} нарушает ${inv.id}`)) : [];
+        if (bad.length) fail(sc.id, `ожидалась ошибка ${sc.then.error}, а ${bad[0]} — в Go команда останавливается на нём`);
+        else if (out.kind !== 'refused') fail(sc.id, `ожидалась ошибка ${sc.then.error}, а модель выполняет команду успешно`);
         else if (out.error !== sc.then.error) fail(sc.id, `ожидалась ошибка ${sc.then.error}, модель даёт ${out.error}`);
         else if (out.refusedCell) cover(coveredCells, out.refusedCell);
       } else if (out.kind === 'refused') fail(sc.id, `ожидался успех, а модель даёт ошибку ${out.error}${out.error === 'NotFound' ? ' — нет агрегата по id из параметра: добавьте его в given' : ''}`);

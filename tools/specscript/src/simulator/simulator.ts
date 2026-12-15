@@ -24,7 +24,8 @@ export type Outcome =
   | { error: string; refusedCell?: string }   // только отказ по статусу, в том числе у вложенной команды
   | { undecided: string }
   // broken — нарушенные постусловия (@ensures): «Агрегат.Команда:id», в том числе у вызванных команд
-  | { world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[]; broken?: string[] };
+  // invalid — созданная запись нарушила инвариант при построении (R16): команда остановлена до вызовов, как в Go
+  | { world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[]; broken?: string[]; invalid?: boolean };
 // Итог попытки команды — один разбор для check, трассы parity и наблюдения diff (02b). Постусловие команды с кодом
 // агента (impl/) симулятор проверить не может: оно в skipped, проверка — в Go-тестах. Нарушение формального
 // постусловия (своего или у вызванной команды) — ошибка реализации модели: вся попытка откатывается, мир — прежний.
@@ -338,7 +339,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   // нарушение формального постусловия вложенной команды останавливает команду до следующего действия, как в Go (R02);
   // постусловие команды с кодом агента (impl/) симулятор не проверяет — оно не останавливает (проверка — в Go-тестах)
   const opaqueBroken = (b: string) => { const [t, c] = b.split(':')[0].split('.'); return agentParams(ir.aggregates[t].commands[c]).length > 0; };
-  const stopped = (sub: Outcome) => 'world' in sub && (sub.broken ?? []).some(b => !opaqueBroken(b));
+  const stopped = (sub: Outcome) => 'world' in sub && (!!sub.invalid || (sub.broken ?? []).some(b => !opaqueBroken(b)));
   // id создаваемых, выданные до вызовов (R03): вложенная команда не выдаёт их повторно, как генератор id в Go
   const PENDING: { type: string; id: string }[] = [];
   function run(world: World, type: string, id: string | undefined, cmdName: string, args: Dict, actor: Dict = { id: '', role: 'System' }): Outcome {
@@ -429,6 +430,15 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     const agentArgs = new Set(agentParams(cmd));
     if (!createsOf(branch).length || factory) for (const [k, v] of Object.entries(args)) if (agg.fields[k] && !(k in effects) && agentArgs.has(k)) me[k] = v;
     const made: (Created & { emits: string[] })[] = [];
+    // Остановка до вызовов (R16, как в Go): созданная запись нарушает инвариант (Check<Агрегат> при построении) или
+    // фабрика — свой инвариант или формальное постусловие (до записи нового агрегата и отложенных вызовов). Итог — мир
+    // с созданными: check сообщит о нарушении, а не об отказе вызова, который в Go до него не дошёл бы.
+    const halt = (extra: Partial<{ broken: string[]; invalid: boolean }>): Outcome => {
+      next[type][id!] = me;
+      if (factory) { delete next[type][id!]; created.unshift({ type, state: me }); }
+      created.push(...made.map(({ type: t, state: st }) => ({ type: t, state: st })));
+      return { world: next, created, events, branches, cells, ...extra };
+    };
     // создаваемые — по порядку записи; creates.when — по состоянию до команды, у фабрики — по новому агрегату после set (cc)
     const named: Dict = {}, cc0 = cc;   // созданные по имени (as): следующие creates читают их
     for (const cr of createsOf(branch)) {
@@ -455,10 +465,21 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       made.push({ type: cr.aggregate, state: numbered(cr.aggregate, s), emits: cr.emits ?? [] });
       PENDING.push({ type: cr.aggregate, id: nid });
       if (cr.as) named[cr.as] = made[made.length - 1].state;
+      if (violated(target, s).length) return halt({ invalid: true });
     }
 
     // связь, которая может указывать на запись, меняемую вызовом, читается до первого вызова (21) — как в Go
     for (const rn of readBeforeCalls(agg, cmd, branch, factory)) if (cc[rn] instanceof Missing) return { error: 'NotFound' };
+    // фабрика: инвариант нового агрегата и постусловия — до вызовов (в Go они после Create). Эффекты кода агента (impl/)
+    // симулятор не знает: инвариант такой фабрики — по-прежнему после команды, постусловие — пропуск (settle)
+    const ensuresAt = (res: Dict): string[] => (cmd.ensures ?? []).filter(e => !cel(e.expr, {
+      ...(factory ? {} : { self: withDerived(agg, state) }), result: withDerived(agg, res), input: c.input, actor, now: NOW })).map(e => `${type}.${cmdName}:${e.id}`);
+    if (factory) {
+      if (!agentArgs.size && violated(agg, me).length) return halt({ invalid: true });
+      const own = ensuresAt(me);
+      if (own.some(b => !opaqueBroken(b))) return halt({ broken: own });
+      broken.push(...own);
+    }
     for (const [ii, inv] of (branch.invokes ?? []).entries()) {
       // вызовы команд связанных агрегатов — по порядку, та же транзакция: ошибка любого откатывает всё.
       // У фабрики — по связи параметра; when и args видят новый агрегат после set (cc), он уже в мире (вызванная может сослаться на него)
@@ -511,10 +532,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     const ue = uniqueError(next, created);
     if (ue) return { error: ue };
     // постусловия: self — до команды (в фабрике нет), result — после всей команды (с изменениями после вызовов)
-    if (cmd.ensures?.length) {
-      const ec: Dict = { ...(factory ? {} : { self: withDerived(agg, state) }), result: withDerived(agg, me), input: c.input, actor, now: NOW };
-      for (const e of cmd.ensures) if (!cel(e.expr, ec)) broken.push(`${type}.${cmdName}:${e.id}`);
-    }
+    if (!factory) broken.push(...ensuresAt(me));
     return { world: next, created, events, branches, cells, ...(broken.length ? { broken } : {}) };
   }
 

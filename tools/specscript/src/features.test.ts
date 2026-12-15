@@ -5006,3 +5006,67 @@ interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus @emits(Poked) Pok
   assert.equal(specscript(ok, 'gen').ok, true);
   goTest(ok);
 });
+
+test('созданная запись: инвариант при построении и постусловие фабрики — до вызовов, как в Go (R16)', () => {
+  const model = COMMON + `
+@error model Invalid {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", hits: 0 })
+model Team { id: string; @status status: S; hits: int64; }
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @guard("self.hits < 0", Invalid) @effect("hits", "self.hits") Reject(): void;
+}
+@aggregate @initial(S.Active) @terminal()
+@invariant("pos", "self.w >= 0")
+@sample(#{ id: "m-1", w: 0 })
+model Memo { id: string; @status status: S; w: int64; }
+@commands(Memo)
+interface Memos {
+  @by(Actor.Clerk) @factory(#{ id: "'m-' + input.tag" })
+  @ensures("small", "result.w < 5")
+  @branch(#{ set: #{ w: "input.w" }, invokes: #[ #{ command: "source.Reject" } ] })
+  Make(@ref(Team, "source") sourceId: string, tag: string, w: int64): void;
+}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", v: 0 })
+model Note { id: string; @status status: S; v: int64; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "source.Reject" } ], creates: #[#{ aggregate: "Memo", status: S.Active, id: "'m-' + input.tag", set: #{ w: "input.w" } }] })
+  Cr(@ref(Team, "source") sourceId: string, tag: string, w: int64): void;
+}
+`;
+  // hits: 1 — вызов Reject отказывает (Invalid); hits: -1 — проходит
+  const sc = (id: string, hits: number, when: string, then: string) =>
+    ` - id: ${id}\n   section: s\n   title: ${id}\n   given: {Team: {id: t-1, status: Active, hits: ${hits}}, Note: {id: n-1, status: Active, v: 0}}\n   when: {${when}, by: Clerk}\n   then: ${then}\n`;
+  // одновременно нарушение и отказ вызова: раньше check давал Invalid, Go — нарушение
+  const bad = project(model, SCEN(
+    sc('f/ens', 1, 'Make: {sourceId: t-1, tag: a, w: 7}', '{error: Invalid}') +
+    sc('f/inv', 1, 'Make: {sourceId: t-1, tag: a, w: -1}', '{error: Invalid}') +
+    sc('c/inv', 1, 'Cr: {sourceId: t-1, tag: a, w: -1}', '{error: Invalid}')));
+  const errs = jsonCLI(bad, 'check').diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => `${d.scenario}: ${d.message}`).sort();
+  assert.deepEqual(errs, [
+    'c/inv: ожидалась ошибка Invalid, а созданный Memo нарушает pos — в Go команда останавливается на нём',
+    'f/ens: после команды Memo.Make нарушено постусловие small',
+    'f/inv: ожидалась ошибка Invalid, а созданный Memo нарушает pos — в Go команда останавливается на нём',
+  ]);
+  // без нарушений — отказ вызова и успех: check, Go и parity совпадают
+  const dir = project(model, SCEN(
+    sc('f/call', 1, 'Make: {sourceId: t-1, tag: a, w: 3}', '{error: Invalid}') +
+    sc('f/ok', -1, 'Make: {sourceId: t-1, tag: a, w: 3}', '{created: {Memo: [{id: m-a, w: 3}]}}') +
+    sc('c/call', 1, 'Cr: {sourceId: t-1, tag: a, w: 3}', '{error: Invalid}') +
+    sc('c/ok', -1, 'Cr: {sourceId: t-1, tag: a, w: 3}', '{created: {Memo: [{id: m-a, w: 3}]}}')));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '4', '--seed', '27');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+});
