@@ -459,8 +459,9 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
         }
         if (v == null) delete s[k]; else s[k] = v;   // null — поля нет
       }
-      // одноимённый параметр — в созданный, только если поле не задано в creates.set (как в Go)
-      if (!factory) for (const [k, v] of Object.entries(args)) if (target.fields[k] && !(k in (cr.set ?? {}))) s[k] = v;
+      // одноимённый параметр — в созданный, только параметр эффекта агента (его модель не читает; в Go поле пишет код
+      // impl/) и если поле не задано в creates.set. Прочие параметры Go в созданный не пишет: copy или нуль (R17)
+      if (!factory) for (const [k, v] of Object.entries(args)) if (target.fields[k] && !(k in (cr.set ?? {})) && agentArgs.has(k)) s[k] = v;
       if (cr.backlink) me[cr.backlink] = agg.fields[cr.backlink].type === 'list' ? [...(me[cr.backlink] as any[] ?? []), s.id] : s.id;
       made.push({ type: cr.aggregate, state: numbered(cr.aggregate, s), emits: cr.emits ?? [] });
       PENDING.push({ type: cr.aggregate, id: nid });

@@ -5070,3 +5070,46 @@ interface Notes {
   const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '4', '--seed', '27');
   assert.ok(p.ok, JSON.stringify(p.diagnostics));
 });
+
+test('одноимённый параметр в создаваемой записи — только параметр эффекта агента, как в Go (R17)', () => {
+  const model = (extra = '') => COMMON + `
+enum K { A, B }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", title: "", kind: K.A })
+model Note { id: string; @status status: S; title: string; kind: K; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "m-1", title: "", kind: K.A })
+model Memo { id: string; @status status: S; title: string; kind: K; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ set: #{ title: "input.title" }, creates: #[#{ aggregate: "Memo", status: S.Active, id: "'m-' + input.tag", copy: #["title"], set: #{ kind: "self.kind" } }] })
+  Edit(title: string, tag: string): void;${extra}
+}
+`;
+  const sc = (id: string, when: string, then: string) =>
+    ` - id: ${id}\n   section: s\n   title: ${id}\n   given: {Note: {id: n-1, status: Active, title: old, kind: B}}\n   when: {${when}, by: Clerk}\n   then: ${then}\n`;
+  // параметр title читает set — это данные команды: в созданный идёт copy (значение до команды), как в Go
+  const dir = project(model(), SCEN(sc('e/copy', 'Edit: {title: new, tag: a}', '{Note: {title: new}, created: {Memo: [{id: m-a, title: old, kind: B}]}}')));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  // обязательный enum созданного: одноимённый параметр, который читают выражения, его не задаёт (Go пишет нуль)
+  const errs = (extra: string) => jsonCLI(project(model(extra), SCEN('  []')), 'ir').diagnostics
+    .filter((d: any) => d.severity === 'error').map((d: any) => d.message).join('\n');
+  const mk = (rest: string) => `
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ ${rest}creates: #[#{ aggregate: "Memo", status: S.Active, id: "'m-' + input.tag" }] })
+  Mk(kind: K, tag: string): void;`;
+  assert.match(errs(mk('set: #{ kind: "input.kind" }, ')), /Notes?\.Mk: Memo создаётся без обязательного поля «kind» \(значение K\)/);
+  // параметр эффекта агента (выражения его не читают) — задаёт: поле пишет код impl/
+  assert.doesNotMatch(errs(mk('')), /без обязательного поля «kind»/);
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '4', '--seed', '27');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+});

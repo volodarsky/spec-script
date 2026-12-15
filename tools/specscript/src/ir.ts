@@ -915,13 +915,14 @@ export function buildIR(program: Program, source = 'tsp') {
   for (const [t] of all('editable')) if (![...dictEditable].includes(t)) report(`${(t as any).name}: @editable — только у поля модели fields системного справочника`, t);
 
   // creates задаёт обязательные поля без нулевого значения: enum и ссылку ("" — не значение enum и не id) —
-  // через set, link, copy или одноимённый параметр команды (не фабрики); иначе Go откажет на проверке созданного
+  // через set, link, copy или одноимённый параметр эффекта агента (не фабрики; поле пишет код impl/, R17); иначе Go
+  // откажет на проверке созданного
   for (const [an, a] of Object.entries<any>(ir.aggregates)) for (const [cn, c] of Object.entries<any>(a.commands)) for (const b of branchesOf(c)) for (const cr of createsOf(b)) {
     const t = ir.aggregates[cr.aggregate];
     if (!t) continue;
     for (const [f, fd] of Object.entries<any>(t.fields)) {
       if (fd.optional || f === 'id' || f === t.stateField || !(fd.type === 'enum' || String(fd.type).startsWith('ref:'))) continue;
-      const given = f in (cr.set ?? {}) || cr.link === f || (cr.copy ?? []).includes(f) || (!c.factory && c.params?.[f]);
+      const given = f in (cr.set ?? {}) || cr.link === f || (cr.copy ?? []).includes(f) || (!c.factory && c.params?.[f] && agentParams(c).includes(f));
       if (!given) problems.push({ message: `${an}.${cn}: ${cr.aggregate} создаётся без обязательного поля «${f}» (${fd.type === 'enum' ? `значение ${fd.enum}` : 'ссылка'}) — задайте его в set: пустого значения у него нет`, target: ops.get(`${an}.${cn}`) });
     }
     // copy — одноимённое поле как есть: тот же тип, единица, масштаб и вид ссылки (как запись значения в поле)
