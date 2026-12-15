@@ -2122,6 +2122,51 @@ ${decs}
   assert.equal(errs('total: int64; amount: int64; teamId: string; userId: string;'), '');
 });
 
+test('события: автоматическое поле из @derived — каждый известный вид ветвей, нетипизированная ветвь не разрешает чужую ссылку (R04)', () => {
+  const model = (derived: string, evField: string, explicit = '', created = false) => COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1" })
+model Team { id: string; @status status: S; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "u-1" })
+model User { id: string; @status status: S; }
+@event model Edited { noteId: string; ${created ? '' : evField} }
+@event model Boxed { boxId: string; ${created ? evField : ''} }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", title: "", teamId: "t-1", userId: "u-1" })
+@derived("ownerId", "${created ? derived : 'self.id'}")
+model Box { id: string; @status status: S; title: string; @ref(Team, "team") teamId: string; @ref(User, "user") userId: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", title: "", teamId: "t-1", userId: "u-1" })
+@derived("ownerId", "${created ? 'self.id' : derived}")
+model Note { id: string; @status status: S; title: string; @ref(Team, "team") teamId: string; @ref(User, "user") userId: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @emits(Edited) ${explicit}
+  @creates(Box, S.Active, #{ copy: #["title", "teamId", "userId"], emits: #["Boxed"] })
+  Edit(): void;
+}`;
+  const errs = (derived: string, evField: string, explicit?: string, created?: boolean) => jsonCLI(project(model(derived, evField, explicit, created), SCEN('  []')), 'ir').diagnostics
+    .filter((d: any) => d.severity === 'error').map((d: any) => d.message).join('\n');
+  const team = "self.title != '' ? self.teamId : 'other'", teamLast = "self.title == '' ? 'other' : self.teamId";
+  // известный вид Team и строка без вида, поле события — на User: ошибка в обеих перестановках ветвей (раньше проходила)
+  const want = 'Note.Edit: поле Edited.ownerId заполняется автоматически из @derived Note.ownerId — ссылка на Team, а поле события ссылается на User';
+  assert.equal(errs(team, '@ref(User, "user") ownerId: string;'), want);
+  assert.equal(errs(teamLast, '@ref(User, "user") ownerId: string;'), want);
+  // та же запись явно — та же ошибка (одна проверка)
+  assert.match(errs(team, '@ref(User, "user") ownerId: string;', `@eventField(Edited, "ownerId", "${team}")`), /self\.teamId — ссылка на Team, а поле ownerId события Edited ссылается на User/);
+  // несколько известных видов: чужой из них — ошибка
+  assert.match(errs("self.title != '' ? self.teamId : self.userId", '@ref(User, "user") ownerId: string;'), /ссылка на Team, а поле события ссылается на User/);
+  // о созданном (creates.emits)
+  assert.equal(errs(team, '@ref(User, "user") ownerId: string;', '', true),
+    'Note.Edit: поле Boxed.ownerId заполняется автоматически из @derived Box.ownerId — ссылка на Team, а поле события ссылается на User');
+  // допустимо: известный вид совпадает, остальное — строка без вида; поле события без @ref; строка без вида целиком
+  assert.equal(errs(team, '@ref(Team, "team") ownerId: string;'), '');
+  assert.equal(errs(teamLast, '@ref(Team, "team") ownerId: string;', '', true), '');
+  assert.equal(errs(team, 'ownerId: string;'), '');
+  assert.equal(errs("self.title != '' ? 'a' : 'b'", '@ref(User, "user") ownerId: string;'), '');
+});
+
 test('сводка: sum, min, max, avg, median, avgWeighted сохраняют единицу значения — поле и выражение; ключи; count без единицы; вес — отдельно (08)', () => {
   const model = (row: string, totals: string, groupBy = '"kind"') => COMMON + `
 @unit("RUB") scalar Money extends int64;
@@ -3620,6 +3665,98 @@ interface Notes {
   const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '6', '--seed', '27');
   assert.ok(p.ok, JSON.stringify(p.diagnostics));
   assert.equal(p.result.scenarios, 2);
+});
+
+test('первый отказ при ленивом чтении: поля события, when вызовов и creates — до первого вызова, как в Go (R03)', () => {
+  const model = COMMON + `
+@error model Invalid {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", hits: 0, seen: -1 })
+model Team { id: string; @status status: S; hits: int64; seen: int64; }
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("hits", "self.hits + 1") Hit(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @guard("self.hits < 0", Invalid) @effect("hits", "self.hits") Reject(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("seen", "input.v") Put(v: int64): void;
+}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "q-1", level: 3 })
+model Squad { id: string; @status status: S; level: int64; }
+@event model Edited { noteId: string; amount: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", v: 0 })
+model Note { id: string; @status status: S; v: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "m-1", noteId: "n-1", w: 0 })
+model Memo { id: string; @status status: S; noteId: string; w: int64; }
+@commands(Memo)
+interface Memos {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("w", "1") Touch(): void;
+  @by(Actor.Clerk) @factory(#{ id: "'m-' + input.tag" })
+  @branch(#{ set: #{ noteId: "'n-1'" }, invokes: #[ #{ command: "source.Reject" }, #{ command: "source.Hit", when: "target.hits > 0" } ], creates: #[#{ aggregate: "Note", status: S.Active, id: "'n-' + input.tag", set: #{ v: "target.hits" } }] })
+  Make(@ref(Team, "source") sourceId: string, @ref(Team, "target") targetId: string, tag: string): void;
+}
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @emits(Edited) @eventField(Edited, "amount", "target.hits")
+  @branch(#{ invokes: #[ #{ command: "source.Reject" } ] })
+  Ev(@ref(Team, "source") sourceId: string, @ref(Team, "target") targetId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "source.Reject" }, #{ command: "source.Hit", when: "target.hits > 0" } ] })
+  Wh(@ref(Team, "source") sourceId: string, @ref(Team, "target") targetId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "source.Reject" }, #{ command: "source.Put", args: #{ v: "squad.level" } } ] })
+  Arg(@ref(Team, "source") sourceId: string, @ref(Squad, "squad") squadId: string): void;
+  @by(Actor.Clerk) @from(S.Active) @effect("v", "target.hits")
+  @branch(#{ invokes: #[ #{ command: "source.Reject" } ] })
+  Eff(@ref(Team, "source") sourceId: string, @ref(Team, "target") targetId: string): void;
+  @by(Actor.Clerk) @from(S.Active) @emits(Edited) @eventField(Edited, "amount", "target.hits")
+  @branch(#{ invokes: #[ #{ command: "source.Hit" } ], creates: #[#{ aggregate: "Memo", status: S.Active, id: "'m-' + input.tag", set: #{ noteId: "self.id", w: "target.hits" } }] })
+  Pass(@ref(Team, "source") sourceId: string, @ref(Team, "target") targetId: string, tag: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "source.Reject" } ], creates: #[#{ aggregate: "Memo", status: S.Active, id: "'m-' + input.tag", set: #{ noteId: "self.id", w: "target.hits" } }] })
+  Cr(@ref(Team, "source") sourceId: string, @ref(Team, "target") targetId: string, tag: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "source.Reject" } ], creates: #[#{ aggregate: "Memo", status: S.Active, id: "'m-' + input.tag", when: "target.hits == 0", set: #{ noteId: "self.id" } }] })
+  Crw(@ref(Team, "source") sourceId: string, @ref(Team, "target") targetId: string, tag: string): void;
+}
+`;
+  const dir = project(model, SCEN(
+    // поле события читает отсутствующую запись — NotFound до вызова
+    ' - id: ev/miss\n   section: s\n   title: ev/miss\n   given: {Note: {id: n-1, status: Active, v: 0}, Team: [{id: t-1, status: Active, hits: 0, seen: -1}], Squad: {id: q-1, status: Active, level: 3}, Memo: {id: m-1, status: Active, noteId: n-1, w: 0}}\n   when: {Ev: {sourceId: t-1, targetId: t-9}, by: Clerk}\n   then: {error: NotFound}\n' +
+    ' - id: ev/ok\n   section: s\n   title: ev/ok\n   given: {Note: {id: n-1, status: Active, v: 0}, Team: [{id: t-1, status: Active, hits: 0, seen: -1}], Squad: {id: q-1, status: Active, level: 3}, Memo: {id: m-1, status: Active, noteId: n-1, w: 0}}\n   when: {Ev: {sourceId: t-1, targetId: t-1}, by: Clerk}\n   then: {error: Invalid}\n' +
+    // when второго вызова — до вызовов
+    ' - id: wh/miss\n   section: s\n   title: wh/miss\n   given: {Note: {id: n-1, status: Active, v: 0}, Team: [{id: t-1, status: Active, hits: 0, seen: -1}], Squad: {id: q-1, status: Active, level: 3}, Memo: {id: m-1, status: Active, noteId: n-1, w: 0}}\n   when: {Wh: {sourceId: t-1, targetId: t-9}, by: Clerk}\n   then: {error: NotFound}\n' +
+    ' - id: wh/ok\n   section: s\n   title: wh/ok\n   given: {Note: {id: n-1, status: Active, v: 0}, Team: [{id: t-1, status: Active, hits: 0, seen: -1}], Squad: {id: q-1, status: Active, level: 3}, Memo: {id: m-1, status: Active, noteId: n-1, w: 0}}\n   when: {Wh: {sourceId: t-1, targetId: t-1}, by: Clerk}\n   then: {error: Invalid}\n' +
+    // аргумент второго вызова, запись другого вида, снимок не нужен — ошибка первого вызова
+    ' - id: arg/miss\n   section: s\n   title: arg/miss\n   given: {Note: {id: n-1, status: Active, v: 0}, Team: [{id: t-1, status: Active, hits: 0, seen: -1}], Squad: {id: q-1, status: Active, level: 3}, Memo: {id: m-1, status: Active, noteId: n-1, w: 0}}\n   when: {Arg: {sourceId: t-1, squadId: q-9}, by: Clerk}\n   then: {error: Invalid}\n' +
+    ' - id: arg/ok\n   section: s\n   title: arg/ok\n   given: {Note: {id: n-1, status: Active, v: 0}, Team: [{id: t-1, status: Active, hits: 0, seen: -1}], Squad: {id: q-1, status: Active, level: 3}, Memo: {id: m-1, status: Active, noteId: n-1, w: 0}}\n   when: {Arg: {sourceId: t-1, squadId: q-1}, by: Clerk}\n   then: {error: Invalid}\n' +
+    // set — до вызовов
+    ' - id: eff/miss\n   section: s\n   title: eff/miss\n   given: {Note: {id: n-1, status: Active, v: 0}, Team: [{id: t-1, status: Active, hits: 0, seen: -1}], Squad: {id: q-1, status: Active, level: 3}, Memo: {id: m-1, status: Active, noteId: n-1, w: 0}}\n   when: {Eff: {sourceId: t-1, targetId: t-9}, by: Clerk}\n   then: {error: NotFound}\n' +
+    // creates.set — до вызовов
+    ' - id: cr/miss\n   section: s\n   title: cr/miss\n   given: {Note: {id: n-1, status: Active, v: 0}, Team: [{id: t-1, status: Active, hits: 0, seen: -1}], Squad: {id: q-1, status: Active, level: 3}, Memo: {id: m-1, status: Active, noteId: n-1, w: 0}}\n   when: {Cr: {sourceId: t-1, targetId: t-9, tag: a}, by: Clerk}\n   then: {error: NotFound}\n' +
+    ' - id: cr/ok\n   section: s\n   title: cr/ok\n   given: {Note: {id: n-1, status: Active, v: 0}, Team: [{id: t-1, status: Active, hits: 0, seen: -1}], Squad: {id: q-1, status: Active, level: 3}, Memo: {id: m-1, status: Active, noteId: n-1, w: 0}}\n   when: {Cr: {sourceId: t-1, targetId: t-1, tag: a}, by: Clerk}\n   then: {error: Invalid}\n' +
+    // creates.when — до вызовов
+    ' - id: crw/miss\n   section: s\n   title: crw/miss\n   given: {Note: {id: n-1, status: Active, v: 0}, Team: [{id: t-1, status: Active, hits: 0, seen: -1}], Squad: {id: q-1, status: Active, level: 3}, Memo: {id: m-1, status: Active, noteId: n-1, w: 0}}\n   when: {Crw: {sourceId: t-1, targetId: t-9, tag: a}, by: Clerk}\n   then: {error: NotFound}\n' +
+    ' - id: crw/ok\n   section: s\n   title: crw/ok\n   given: {Note: {id: n-1, status: Active, v: 0}, Team: [{id: t-1, status: Active, hits: 0, seen: -1}], Squad: {id: q-1, status: Active, level: 3}, Memo: {id: m-1, status: Active, noteId: n-1, w: 0}}\n   when: {Crw: {sourceId: t-1, targetId: t-1, tag: a}, by: Clerk}\n   then: {error: Invalid}\n' +
+    // создаваемый уже есть, вызов отказал — отказ вызова: запись создаваемых — после вызовов
+    ' - id: dup/call\n   section: s\n   title: dup/call\n   given: {Note: {id: n-1, status: Active, v: 0}, Team: [{id: t-1, status: Active, hits: 0, seen: -1}], Squad: {id: q-1, status: Active, level: 3}, Memo: {id: m-1, status: Active, noteId: n-1, w: 0}}\n   when: {Cr: {sourceId: t-1, targetId: t-1, tag: "1"}, by: Clerk}\n   then: {error: Invalid}\n' +
+    // фабрика: creates и снимок (21) — до вызовов
+    ' - id: fx/miss\n   section: s\n   title: fx/miss\n   given: {Note: {id: n-1, status: Active, v: 0}, Team: [{id: t-1, status: Active, hits: 0, seen: -1}], Squad: {id: q-1, status: Active, level: 3}, Memo: {id: m-1, status: Active, noteId: n-1, w: 0}}\n   when: {Make: {sourceId: t-1, targetId: t-9, tag: b}, by: Clerk}\n   then: {error: NotFound}\n' +
+    ' - id: fx/ok\n   section: s\n   title: fx/ok\n   given: {Note: {id: n-1, status: Active, v: 0}, Team: [{id: t-1, status: Active, hits: 0, seen: -1}], Squad: {id: q-1, status: Active, level: 3}, Memo: {id: m-1, status: Active, noteId: n-1, w: 0}}\n   when: {Make: {sourceId: t-1, targetId: t-1, tag: b}, by: Clerk}\n   then: {error: Invalid}\n' +
+    // вызов прошёл: поле события и creates — по состоянию до команды
+    ' - id: pass\n   section: s\n   title: pass\n   given: {Note: {id: n-1, status: Active, v: 0}, Team: [{id: t-1, status: Active, hits: 0, seen: -1}], Squad: {id: q-1, status: Active, level: 3}, Memo: {id: m-1, status: Active, noteId: n-1, w: 0}}\n   when: {Pass: {sourceId: t-1, targetId: t-1, tag: b}, by: Clerk}\n   then: {Team: {id: t-1, hits: 1}, created: {Memo: [{id: m-b, noteId: n-1, w: 0}]}, events: [{Edited: {noteId: n-1, amount: 0}}]}\n'));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '4', '--seed', '27');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
 });
 
 test('invokesEach: связь, которую читают выражения следующих итераций и циклов, — до первого вызова; путь через self — тоже (R01)', () => {

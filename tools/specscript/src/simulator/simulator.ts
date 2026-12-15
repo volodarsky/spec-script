@@ -329,14 +329,17 @@ export function createSimulator(ir: IR) {
   // постусловие команды с кодом агента (impl/) симулятор не проверяет — оно не останавливает (проверка — в Go-тестах)
   const opaqueBroken = (b: string) => { const [t, c] = b.split(':')[0].split('.'); return agentParams(ir.aggregates[t].commands[c]).length > 0; };
   const stopped = (sub: Outcome) => 'world' in sub && (sub.broken ?? []).some(b => !opaqueBroken(b));
+  // id создаваемых, выданные до вызовов (R03): вложенная команда не выдаёт их повторно, как генератор id в Go
+  const PENDING: { type: string; id: string }[] = [];
   function run(world: World, type: string, id: string | undefined, cmdName: string, args: Dict, actor: Dict = { id: '', role: 'System' }): Outcome {
     calendarFrom(world);
+    const mark = PENDING.length;
     try { return run0(world, type, id, cmdName, args, actor); }
     catch (e) {
       if (e instanceof NoWorkCalendarError) return { error: 'NoWorkCalendar' };
       if (e instanceof MissingRecord) return { error: 'NotFound' };   // выражение прочитало связь, записи которой нет (10)
       throw e;
-    }
+    } finally { PENDING.length = mark; }
   }
 
   function run0(world: World, type: string, id: string | undefined, cmdName: string, args: Dict, actor: Dict): Outcome {
@@ -409,12 +412,51 @@ export function createSimulator(ir: IR) {
     const branches = [`${type}.${cmdName}#${i}`];
     const cells = [`${type}|${factory ? '*' : state[agg.stateField]}×${cmdName}`]; // в том числе ячейки вызванных команд
 
+    // Порядок вычисления до первого вызова — как в Go (R03): значения set (выше), явные поля своих событий, условия
+    // обычных вызовов, создаваемые (when, id, set). Запись, которой нет, — NotFound раньше отказа вызова. Публикация
+    // событий и проверка «уже есть» у создаваемых — после вызовов.
+    for (const e of new Set(branch.emits)) eventData(e, type, cmd, me, c.input, c);
+    const callWhen = (branch.invokes ?? []).map(inv => factory || !inv.when || !!celValue(inv.when, cc));
+    // упрощение: аргументы команды с именами полей записываются в состояние (настоящие эффекты — позже)
+    // только параметры эффекта агента (модель их не читает): параметр, который читают выражения (input.wagons), — данные
+    // команды, а не новое значение поля; Go его не копирует
+    const agentArgs = new Set(agentParams(cmd));
+    if (!createsOf(branch).length || factory) for (const [k, v] of Object.entries(args)) if (agg.fields[k] && !(k in effects) && agentArgs.has(k)) me[k] = v;
+    const made: (Created & { emits: string[] })[] = [];
+    // создаваемые — по порядку записи; creates.when — по состоянию до команды, у фабрики — по новому агрегату после set (cc)
+    const named: Dict = {}, cc0 = cc;   // созданные по имени (as): следующие creates читают их
+    for (const cr of createsOf(branch)) {
+      const cc = { ...cc0, ...named };
+      if (cr.when && !celValue(cr.when, cc)) continue;
+      const target = ir.aggregates[cr.aggregate];
+      const copied = Object.fromEntries((cr.copy ?? []).map(k => [k, state[k]]));
+      const nid = cr.id ? String(celValue(cr.id, cc)) : KINDS[cr.aggregate] === 'text' ? derivedId(cr.aggregate, state.id)
+        : nextId(KINDS[cr.aggregate], [...Object.keys(next[cr.aggregate] ?? {}), ...made.filter(m => m.type === cr.aggregate).map(m => String(m.state.id)),
+          ...PENDING.filter(p => p.type === cr.aggregate).map(p => p.id)]);
+      // как в Go: нулевые значения, затем копия, ссылка, set (не образец)
+      const s: Dict = { ...zeroState(target), ...structuredClone(copied), id: nid, [target.stateField]: cr.status, ...(cr.link ? { [cr.link]: state.id } : {}) };
+      // необязательное поле из необязательного значения (self.executorId без значения) — поля нет, как nil в Go
+      for (const [k, e] of Object.entries(cr.set ?? {})) {
+        let v: unknown;
+        try { v = celValue(e, cc); } catch (err: unknown) {
+          if (target.fields[k]?.optional && /^[\w.]+$/.test(e) && /No such key/.test(String((err as Error)?.message))) v = undefined; else throw err;
+        }
+        if (v == null) delete s[k]; else s[k] = v;   // null — поля нет
+      }
+      // одноимённый параметр — в созданный, только если поле не задано в creates.set (как в Go)
+      if (!factory) for (const [k, v] of Object.entries(args)) if (target.fields[k] && !(k in (cr.set ?? {}))) s[k] = v;
+      if (cr.backlink) me[cr.backlink] = agg.fields[cr.backlink].type === 'list' ? [...(me[cr.backlink] as any[] ?? []), s.id] : s.id;
+      made.push({ type: cr.aggregate, state: numbered(cr.aggregate, s), emits: cr.emits ?? [] });
+      PENDING.push({ type: cr.aggregate, id: nid });
+      if (cr.as) named[cr.as] = made[made.length - 1].state;
+    }
+
     // связь, которая может указывать на запись, меняемую вызовом, читается до первого вызова (21) — как в Go
     for (const rn of readBeforeCalls(agg, cmd, branch, factory)) if (cc[rn] instanceof Missing) return { error: 'NotFound' };
-    for (const inv of branch.invokes ?? []) {
+    for (const [ii, inv] of (branch.invokes ?? []).entries()) {
       // вызовы команд связанных агрегатов — по порядку, та же транзакция: ошибка любого откатывает всё.
       // У фабрики — по связи параметра; when и args видят новый агрегат после set (cc), он уже в мире (вызванная может сослаться на него)
-      if (inv.when && !celValue(inv.when, cc)) continue;
+      if (!callWhen[ii] || (factory && inv.when && !celValue(inv.when, cc))) continue;
       const r = relsOf(agg, cmd)[inv.relation];
       const subArgs = Object.fromEntries(Object.entries(inv.args ?? {}).map(([p, e]) => [p, celValue(e, cc)]));
       const subId = relIds(r, state, input)[0];
@@ -450,38 +492,8 @@ export function createSimulator(ir: IR) {
       }
     }
 
-    // упрощение: аргументы команды с именами полей записываются в состояние (настоящие эффекты — позже)
-    // только параметры эффекта агента (модель их не читает): параметр, который читают выражения (input.wagons), — данные
-    // команды, а не новое значение поля; Go его не копирует
-    const agentArgs = new Set(agentParams(cmd));
-    if (!createsOf(branch).length || factory) for (const [k, v] of Object.entries(args)) if (agg.fields[k] && !(k in effects) && agentArgs.has(k)) me[k] = v;
-    const made: (Created & { emits: string[] })[] = [];
-    // создаваемые — по порядку записи; creates.when — по состоянию до команды, у фабрики — по новому агрегату после set (cc)
-    const named: Dict = {}, cc0 = cc;   // созданные по имени (as): следующие creates читают их
-    for (const cr of createsOf(branch)) {
-      const cc = { ...cc0, ...named };
-      if (cr.when && !celValue(cr.when, cc)) continue;
-      const target = ir.aggregates[cr.aggregate];
-      const copied = Object.fromEntries((cr.copy ?? []).map(k => [k, state[k]]));
-      const nid = cr.id ? String(celValue(cr.id, cc)) : KINDS[cr.aggregate] === 'text' ? derivedId(cr.aggregate, state.id)
-        : nextId(KINDS[cr.aggregate], [...Object.keys(next[cr.aggregate] ?? {}), ...made.filter(m => m.type === cr.aggregate).map(m => String(m.state.id))]);
-      // как в Go: нулевые значения, затем копия, ссылка, set (не образец)
-      const s: Dict = { ...zeroState(target), ...structuredClone(copied), id: nid, [target.stateField]: cr.status, ...(cr.link ? { [cr.link]: state.id } : {}) };
-      // необязательное поле из необязательного значения (self.executorId без значения) — поля нет, как nil в Go
-      for (const [k, e] of Object.entries(cr.set ?? {})) {
-        let v: unknown;
-        try { v = celValue(e, cc); } catch (err: unknown) {
-          if (target.fields[k]?.optional && /^[\w.]+$/.test(e) && /No such key/.test(String((err as Error)?.message))) v = undefined; else throw err;
-        }
-        if (v == null) delete s[k]; else s[k] = v;   // null — поля нет
-      }
-      // одноимённый параметр — в созданный, только если поле не задано в creates.set (как в Go)
-      if (!factory) for (const [k, v] of Object.entries(args)) if (target.fields[k] && !(k in (cr.set ?? {}))) s[k] = v;
-      if (cr.backlink) me[cr.backlink] = agg.fields[cr.backlink].type === 'list' ? [...(me[cr.backlink] as any[] ?? []), s.id] : s.id;
-      if (next[cr.aggregate]?.[nid] || (cr.aggregate === type && nid === id)) return { error: 'AlreadyExists' };
-      made.push({ type: cr.aggregate, state: numbered(cr.aggregate, s), emits: cr.emits ?? [] });
-      if (cr.as) named[cr.as] = made[made.length - 1].state;
-    }
+    // создаваемые записываются после вызовов (в Go — Create в конце): запись с тем же id — AlreadyExists после их отказов
+    for (const m of made) if (next[m.type]?.[String(m.state.id)] || (m.type === type && m.state.id === id)) return { error: 'AlreadyExists' };
     for (const e of branch.emits) events.push({ name: e, data: eventData(e, type, cmd, me, c.input, c) });
     // события о созданных — после событий самого агрегата, по порядку создания
     for (const m of made) for (const e of m.emits) events.push({ name: e, data: eventData(e, m.type, cmd, m.state, c.input) });

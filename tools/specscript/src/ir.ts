@@ -11,7 +11,7 @@ import { storageIR } from './storage-ir.ts';
 import { expandRules, mapExprs, type Rules } from './rules.ts';
 import { dependencies, freeIdentifiers, visitCommand } from './dependencies.ts';
 import { sitesAt, eventFieldType, type ScopedExpr } from './expr-scope.ts';
-import { KindMismatch, kindsOf, refOf } from './cel-typed.ts';
+import { KindMismatch, refOf, writeConflict } from './cel-typed.ts';
 
 // встроенные скаляры TypeSpec, которые знает модель: свой скаляр сводится к ним
 const BUILTIN_SCALARS = new Set(['string', 'int64', 'int32', 'int16', 'boolean', 'plainDate', 'utcDateTime']);
@@ -1279,11 +1279,11 @@ export function buildIR(program: Program, source = 'tsp') {
               // единица и вид ссылки — как у явного @eventField (тип назначения — одно определение)
               const wantT = eventFieldType(ir, cg.fromField, event, f)!;
               const what = src.kind === 'id' ? `id ${about}` : src.kind === 'field' ? `поля ${about}.${src.name}` : src.kind === 'derived' ? `@derived ${about}.${src.name}` : `параметра ${cName}.${src.name}`;
-              const un = (t: T) => { const x = t.k === 'ptr' ? t.of : t; return x.k === 'int' ? x.unit : x.k === 'list' && x.of.k === 'int' ? x.of.unit : undefined; };
-              const su = un(srcT), wu = un(wantT);
-              if (su && wu && su !== wu) report(`${aName}.${cName}: поле ${event}.${f} заполняется автоматически из ${what} — в ${su}, а поле события — в ${wu}`, node);
-              const bad = kindsOf(srcT).find(k => refOf(wantT) && k !== refOf(wantT));
-              if (bad && !(srcT as any).open) report(`${aName}.${cName}: поле ${event}.${f} заполняется автоматически из ${what} — ссылка на ${bad}, а поле события ссылается на ${refOf(wantT)}`, node);
+              // одна проверка записи с явным @eventField (cel-typed.ts: writeConflict): нетипизированная ветвь (open) не
+              // разрешает известную чужую ссылку (R04)
+              const bad = writeConflict(srcT, wantT);
+              if (bad?.unit) report(`${aName}.${cName}: поле ${event}.${f} заполняется автоматически из ${what} — в ${bad.unit[0]}, а поле события — в ${bad.unit[1]}`, node);
+              if (bad?.kind) report(`${aName}.${cName}: поле ${event}.${f} заполняется автоматически из ${what} — ссылка на ${bad.kind}, а поле события ссылается на ${refOf(wantT)}`, node);
             }
           }
         }

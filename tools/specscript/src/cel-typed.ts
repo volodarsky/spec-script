@@ -52,6 +52,18 @@ export const refOf = (t: T | undefined): string | undefined => { const x = t && 
 // чужую ссылку); сравнение — только если виды не пересекаются и неизвестной части нет.
 export const kindsOf = (t: T | undefined): string[] => (refOf(t) ?? '').split('|').filter(Boolean);
 const scalarOf = (t: T): T | undefined => { const x = strip(t); return x.k === 'string' ? x : x.k === 'list' && x.of.k === 'string' ? x.of : undefined; };
+const unitOfT = (t: T): string | undefined => { const x = strip(t); return x.k === 'int' ? x.unit : x.k === 'list' && x.of.k === 'int' ? x.of.unit : undefined; };
+// Запись значения типа src в назначение want (поле, параметр, поле события) — одна проверка для явной записи (CEL) и
+// автоматической (поле события по имени, R04): известный вид ссылки значения, не совпадающий с видом назначения, —
+// ошибка, даже если у части значения вид неизвестен (open: ветвь с нетипизированной строкой не делает чужую ссылку
+// допустимой); единицы целых — известны обе и разные. Неизвестные вид и единица — не ошибка.
+export function writeConflict(src: T, want: T): { kind?: string; actor?: boolean; unit?: [string, string] } | undefined {
+  const gv = scalarOf(src), wr = refOf(want);
+  const kind = gv?.k === 'string' && wr ? kindsOf(gv).find(k => k !== wr) : undefined;
+  const gu = unitOfT(src), wu = unitOfT(want);
+  const unit: [string, string] | undefined = gu && wu && gu !== wu ? [gu, wu] : undefined;
+  return kind || unit ? { ...(kind ? { kind, actor: !!(gv as any).actor } : {}), ...(unit ? { unit } : {}) } : undefined;
+}
 // Единицы целых: одна известная — она, обе известны и разные — clash (ошибка у вызывающего).
 function joinRef(a: T, b: T, clash: (ua: string, ub: string) => never): T {
   if (a.k === 'ptr' && b.k === 'ptr') return { k: 'ptr', of: joinRef(a.of, b.of, clash) };
@@ -219,12 +231,10 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
       throw new KindMismatch(`CEL «${expr}»: ${value}, а назначение${at ? ' ' + at : ''} ${wants}`, value, wants, at);
     };
     function assignable(r: R, w: T) {
-      const gv = scalarOf(r.type), wr = refOf(w);
-      const bad = gv?.k === 'string' && wr ? kindsOf(gv).find(k => k !== wr) : undefined;
-      if (gv?.k === 'string' && wr && bad)
-        mismatch(gv.actor && bad === ir.participant ? `actor.id — участник (${bad})` : `${r.sources[0] ?? text(r)} — ссылка на ${bad}`, `ссылается на ${wr}`);
-      const gu = unitOf(r.type), wu = unitOf(w);
-      if (gu && wu && gu !== wu) mismatch(`${text(r)} — в ${gu}`, `— в ${wu}`);
+      const bad = writeConflict(r.type, w);
+      if (bad?.kind)
+        mismatch(bad.actor && bad.kind === ir.participant ? `actor.id — участник (${bad.kind})` : `${r.sources[0] ?? text(r)} — ссылка на ${bad.kind}`, `ссылается на ${refOf(w)}`);
+      if (bad?.unit) mismatch(`${text(r)} — в ${bad.unit[0]}`, `— в ${bad.unit[1]}`);
     }
     const unitOf = (t: T): string | undefined => { const x = strip(t); return x.k === 'int' ? x.unit : x.k === 'list' && x.of.k === 'int' ? x.of.unit : undefined; };
     const join = (a: R | T, b: R, what: string): T => {
