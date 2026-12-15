@@ -6378,3 +6378,65 @@ interface Notes {
   assert.deepEqual([...new Set(got)].sort(), want.sort(), JSON.stringify(p.diagnostics.map((d: any) => d.message)));
   assert.equal(p.diagnostics.length, got.length, JSON.stringify(p.diagnostics.map((d: any) => d.message)));
 });
+
+test('@refs с отсутствующей записью — NotFound при чтении, как загрузчик Go: пустой список, повтор id, порядок, короткое замыкание (R34)', () => {
+  const model = `
+enum Actor { Clerk, System }
+enum S { Active }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", tag: "" })
+model Team { id: string; @status status: S; tag: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", teamIds: #[], n: 0, first: "", skip: false })
+model Note { id: string; @status status: S; @refs(Team, "teams") teamIds: string[]; n: int64; first: string; skip: boolean; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @effect("n", "self.skip ? 0 : size(self.teams)") @effect("first", "!self.skip && size(self.teamIds) > 0 ? self.teams[0].tag : ''")
+  Count(): void;
+}
+`;
+  // раньше симулятор отбрасывал отсутствующий элемент (size 1), Go отказывал NotFound
+  const dir = project(model, SCEN(` - id: empty
+   section: s
+   title: пустой список
+   given: {Note: {id: n-1, status: Active, n: 9, first: "-", teamIds: [], skip: false}}
+   when: {Count: {}, by: Clerk}
+   then: {Note: {n: 0, first: ""}}
+ - id: repeat
+   section: s
+   title: повтор id — оба элемента
+   given: {Note: {id: n-1, status: Active, n: 9, first: "-", teamIds: [t-1, t-1], skip: false}, Team: {id: t-1, status: Active, tag: a}}
+   when: {Count: {}, by: Clerk}
+   then: {Note: {n: 2, first: a}}
+ - id: order
+   section: s
+   title: порядок — как в списке
+   given: {Note: {id: n-1, status: Active, n: 9, first: "-", teamIds: [t-2, t-1], skip: false}, Team: [{id: t-1, status: Active, tag: a}, {id: t-2, status: Active, tag: b}]}
+   when: {Count: {}, by: Clerk}
+   then: {Note: {n: 2, first: b}}
+ - id: miss
+   section: s
+   title: одной записи нет — NotFound при чтении
+   given: {Note: {id: n-1, status: Active, n: 9, first: "-", teamIds: [t-1, t-9], skip: false}, Team: {id: t-1, status: Active, tag: a}}
+   when: {Count: {}, by: Clerk}
+   then: {error: NotFound}
+ - id: skip
+   section: s
+   title: список не читается — отсутствие не мешает
+   given: {Note: {id: n-1, status: Active, n: 9, first: "-", teamIds: [t-1, t-9], skip: true}, Team: {id: t-1, status: Active, tag: a}}
+   when: {Count: {}, by: Clerk}
+   then: {Note: {n: 0, first: ""}}
+`));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+});

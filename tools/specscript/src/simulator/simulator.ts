@@ -145,7 +145,9 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       if (depth <= 0) return out;
       for (const [rn, r] of Object.entries(agg.relations ?? {})) if (fields.has(rn)) {
         const ids = relIds(r, state, {});
-        if (missing && !r.many && ids.length && !world[r.aggregate]?.[ids[0]]) { out[rn] = new Missing(rn, stubbed(r.aggregate, ids[0], rn)); continue; }
+        // нет записи — метка: NotFound при обращении, как загрузчик Go; у списка (@refs) — если нет хотя бы одной (R34)
+        const gone = missing ? ids.find(id => !world[r.aggregate]?.[id]) : undefined;
+        if (gone !== undefined) { out[rn] = new Missing(rn, stubbed(r.aggregate, gone, rn)); continue; }
         const xs = ids.map(id => world[r.aggregate]?.[id]).filter(Boolean).map(x => full(r.aggregate, x!, depth - 1));
         if (r.many) out[rn] = xs; else if (xs.length) out[rn] = xs[0];
       }
