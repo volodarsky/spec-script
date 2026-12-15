@@ -62,7 +62,7 @@ export type Op = {
   reads: { static: string[]; lazy: string[]; snapshot: string[] };
   writes?: string;          // назначение: поле записи, событие, созданная запись
   fails: string[];          // возможные отказы: ошибка модели, NotFound, InvalidInput, invariant:<А>, ensures:<id>, call:<А.Команда>…
-  deferred?: boolean;       // фабрика: вызов после записи нового агрегата (when и args — при вызове)
+  deferred?: boolean;       // invoke фабрики: после записи нового агрегата (when и args — при вызове); create-when: при построении (читает созданного раньше по имени)
 };
 
 export type BranchPlan = { index: number; when?: string; at?: SourcePoint; ops: Op[] };
@@ -150,7 +150,7 @@ export function commandPlan(ir: IR, aggregate: string, command: string, index: I
     const hook = agentParams(c).length > 0;
     crs.forEach((cr, k) => {
       const cw = [...bw, ...(cr.when ? [cr.when] : [])];
-      if (cr.when && deferred[k]) ops.push(mk('create-when', { branch: bi, index: k, name: cr.aggregate, at: src?.creates?.[k], sites: [`${br}.creates#${k}.when`], when: bw, sees: cSees, writes: `doCreate#${k}` }));
+      if (cr.when && deferred[k]) ops.push(mk('create-when', { branch: bi, index: k, name: cr.aggregate, at: src?.creates?.[k], sites: [`${br}.creates#${k}.when`], when: bw, sees: cSees, writes: `doCreate#${k}`, deferred: true }));
       const sites = [...(cr.id ? [`${br}.creates#${k}.id`] : []), ...Object.keys(cr.set ?? {}).map(f => `${br}.creates#${k}.set.${f}`)];
       ops.push(mk('create', { branch: bi, index: k, name: cr.aggregate, at: src?.creates?.[k], sites, when: cw, sees: cSees,
         writes: `${cr.aggregate}#${k}: ${['id', ...(cr.link ? [cr.link] : []), ...(cr.copy ?? []), ...Object.keys(cr.set ?? {})].join(', ')}` }));
@@ -196,7 +196,6 @@ export function commandPlan(ir: IR, aggregate: string, command: string, index: I
   for (const e of c.ensures ?? [])
     finish.push(mk('ensures', { name: e.id, at: src?.ensures?.[e.id], sites: [`${op}.@ensures.${e.id}`], sees: 'result', fails: [`ensures:${e.id}`] }));
   const saveSelf = mk('save-self', { writes: F ? `создать ${aggregate}` : `сохранить ${aggregate}`, fails: [...(F ? ['AlreadyExists'] : []), ...(a.uniqueBy?.length || Object.values(a.fields).some((f: any) => f.unique) ? ['unique'] : [])] });
-  const anyCreates = bs.some(b => createsOf(b).length);
   const saveCreated = mk('save-created', { writes: 'созданные по порядку', fails: ['AlreadyExists', 'unique'] });
   const backlinked = !F && bs.some(b => createsOf(b).some(cr => cr.backlink));
   // созданные с backlink у существующего — до него: ссылка на созданного ищется в базе при записи своей строки
@@ -204,7 +203,8 @@ export function commandPlan(ir: IR, aggregate: string, command: string, index: I
   else {
     finish.push(saveSelf);
     finish.push(...deferredCalls);
-    if (anyCreates) finish.push(saveCreated);
+    // запись созданных — всегда (в Go — цикл по списку, у команды без creates он пуст)
+    finish.push(saveCreated);
   }
   return { aggregate, command, factory: F, prologue, branches, finish };
 }
@@ -212,7 +212,7 @@ export function commandPlan(ir: IR, aggregate: string, command: string, index: I
 // Читаемый вид плана (тесты, разбор расхождений): одна операция — строка.
 export function renderPlan(p: CommandPlan): string {
   const line = (o: Op) => {
-    const head = `${o.kind}${o.index !== undefined ? `#${o.index}` : ''}${o.name ? ` ${o.name}` : ''}${o.deferred ? ` (ветка #${o.branch}, после записи)` : ''}`;
+    const head = `${o.kind}${o.index !== undefined ? `#${o.index}` : ''}${o.name ? ` ${o.name}` : ''}${o.deferred ? (o.kind === 'invoke' ? ` (ветка #${o.branch}, после записи)` : ' (при построении)') : ''}`;
     const parts = [
       o.when.length ? `если ${o.when.join(' && ')}` : '',
       o.sees ? `видит ${o.sees}` : '',

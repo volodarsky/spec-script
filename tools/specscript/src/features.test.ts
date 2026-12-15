@@ -5197,7 +5197,8 @@ interface Notes {
   assign — → —
  завершение
   check-self — отказ invariant:Note
-  save-self — → сохранить Note`);
+  save-self — → сохранить Note
+  save-created — → созданные по порядку; отказ AlreadyExists | unique`);
   assert.equal(show('Note', 'Crw'), `Note.Crw
   load — → self; отказ NotFound
   actor — отказ ActorNotAllowed

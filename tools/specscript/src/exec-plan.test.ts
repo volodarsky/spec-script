@@ -35,7 +35,8 @@ test('Invoice.Pay: проверки, ветки, постусловия и за�
   check-self — отказ invariant:Invoice
   ensures payment-recorded — видит result; отказ ensures:payment-recorded
   ensures one-payment-added — видит result; отказ ensures:one-payment-added
-  save-self — → сохранить Invoice`);
+  save-self — → сохранить Invoice
+  save-created — → созданные по порядку; отказ AlreadyExists | unique`);
 });
 
 test('план каждой команды контрольных проектов: пролог, ветки, завершение (A01)', () => {
