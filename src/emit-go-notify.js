@@ -1,0 +1,89 @@
+// go/domain/core/zz_notify.go — уведомления по событиям команды (@notify, @unnotify) и чтение своих уведомлений.
+
+import { ir, RT, plural, q, cg, boolExpr, scopeAt, files, RET, LOAD, guarded, NOTIFY_NOW } from './go-ctx.js';
+import { pascal, goName, notifyRules } from './cel-go.js';
+
+export function emitNotify()       {
+  let s = `package core\n\n`;
+  s += `// notify — уведомления по событиям команды (@notify, @unnotify): в той же транзакции, по состоянию после команды.\n` +
+    `// Связанного агрегата нет (NotFound) — уведомления об этом событии пропускаются: уведомление не отменяет команду.\n` +
+    `func (s *Base) Notify(ctx context.Context, st Store, events []${RT}.Event) ${RET} {\n${LOAD}` +
+    (NOTIFY_NOW ? `\tnow := s.NowMoment() // время команды: «действующий сегодня» в правилах уведомлений\n` : '') +
+    `\tfor _, e := range events {\n\t\tswitch ev := e.Data.(type) {\n`;
+  cg.takeNeeds();
+  for (const e of Object.keys(ir.events)) {
+    const R = notifyRules(ir, e);
+    if (!R.notes.length && !R.withdraws.length) continue;
+    s += `\t\tcase ${e}:\n\t\t\t_ = ev\n`;
+    for (const rn of R.rels) {
+      const r = ir.eventRelations [e][rn], src = `ev.${pascal(r.field)}`;
+      s += r.optional
+        ? `\t\t\tvar ${goName(rn)} *${r.aggregate}\n` +
+          `\t\t\tif ${src} != nil {\n` +
+          `\t\t\t\tr, err := st.${plural(r.aggregate)}().Peek(ctx, *${src})\n` +
+          `\t\t\t\tif errors.Is(err, ${RT}.ErrNotFound) {\n` +
+          `\t\t\t\t\tcontinue\n` +
+          `\t\t\t\t}\n` +
+          `\t\t\t\tif err != nil {\n` +
+          `\t\t\t\t\treturn err\n` +
+          `\t\t\t\t}\n` +
+          `\t\t\t\t${goName(rn)} = r\n` +
+          `\t\t\t}\n`
+        : `\t\t\t${goName(rn)}, err := st.${plural(r.aggregate)}().Peek(ctx, ${src})\n` +
+          `\t\t\tif errors.Is(err, ${RT}.ErrNotFound) {\n` +
+          `\t\t\t\tcontinue\n` +
+          `\t\t\t}\n` +
+          `\t\t\tif err != nil {\n` +
+          `\t\t\t\treturn err\n` +
+          `\t\t\t}\n`;
+    }
+    // область — места правила (expr-scope.ts): event, связи события, now — время команды
+    const at = (kind                       , n     , f        ) => scopeAt(`@${kind}#${(ir[kind] ?? []).indexOf(n)}(${e}).${f}`, n[f]);
+    for (const w of R.withdraws) {
+      const str = (f        ) => (w[f] ? cg.translate(w[f], at('unnotify', w, f), undefined, w.when).code : '""');
+      s += `\t\t\t// снять: ${w.key}${w.when ? `, если ${w.when}` : ''}\n`;
+      const call = `if err := st.Notifications().Withdraw(ctx, []string{${str('key')}}); err != nil {\n\treturn err\n}\n`;
+      s += (w.when ? `if ${boolExpr(w.when, at('unnotify', w, 'when'))} {\n${call.replace(/^/gm, '\t').trimEnd()}\n}\n` : call).split('\n').filter(Boolean).map(l => '\t\t\t' + l).join('\n') + '\n';
+    }
+    for (const n of R.notes) {
+      s += `\t\t\t// кому: ${n.to}; текст: ${n.text}${n.when ? `; если ${n.when}` : ''}\n`;
+      const str = (f        ) => (n[f] ? cg.translate(n[f], at('notify', n, f), undefined, n.when).code : '""');
+      const to = str('to');
+      const notes = `${RT}.Notes(${q(e)}, ${n.optMany ? `${RT}.Present(${to})` : n.many ? to : n.opt ? `${RT}.Opt(${to})` : `[]string{${to}}`}, ${str('text')}, ${str('link')}, ${str('key')})`;
+      const call = `if err := st.Notifications().Add(ctx, ${n.class ? `${RT}.WithClass(${notes}, ${q(n.class)})` : notes}); err != nil {\n\treturn err\n}\n`;
+      s += (n.when ? `if ${boolExpr(n.when, at('notify', n, 'when'))} {\n${call.replace(/^/gm, '\t').trimEnd()}\n}\n` : call).split('\n').filter(Boolean).map(l => '\t\t\t' + l).join('\n') + '\n';
+    }
+  }
+  s += `\t\t}\n\t}\n\treturn nil\n}\n\n`;
+  // связи, прочитанные как поля (kase.subTasks): связанного нет — уведомления пропускаются, команда не отменяется
+  s = guarded(s, { t: '\t', named: '(err_ error)', plain: 'error', err: 'err_', recover: 'RecoverSkipNotFound' });
+  s += `// Notifications — уведомления участника (только свои: получатель — actor.ID) с курсором больше after, по возрастанию курсора.\n` +
+    `// limit — не больше ${RT}.NotificationsMax (0 — ${RT}.NotificationsDefault). Снятые (@unnotify) приходят снова — с Withdrawn и новым курсором.\n` +
+    `func (s *Base) Notifications(ctx context.Context, actor Actor, after int64, limit int) ([]${RT}.Notification, error) {\n` +
+    `\tif actor.ID == "" {\n\t\treturn nil, ${RT}.ErrActorNotAllowed\n\t}\n\tres := []${RT}.Notification{}\n` +
+    `\terr := s.UOW.Do(ctx, func(st Store) error {\n` +
+      `\t\txs, err := st.Notifications().After(ctx, actor.ID, after, ${RT}.NotificationsPage(limit))\n` +
+      `\t\tif err != nil {\n` +
+      `\t\t\treturn err\n` +
+      `\t\t}\n` +
+      `\t\tres = append(res, xs...)\n` +
+      `\t\treturn nil\n` +
+      `\t})\n` +
+      `\treturn res, err\n` +
+      `}\n` +
+    `// NotificationsBefore — то же от новых к старым: с курсором меньше before (0 — с самых новых). Курсор страницы — Seq\n` +
+    `// последнего уведомления: следующая страница — с ним же в before. Колокольчику и центру уведомлений не нужна вся история.\n` +
+    `func (s *Base) NotificationsBefore(ctx context.Context, actor Actor, before int64, limit int) ([]${RT}.Notification, error) {\n` +
+    `\tif actor.ID == "" {\n\t\treturn nil, ${RT}.ErrActorNotAllowed\n\t}\n\tres := []${RT}.Notification{}\n` +
+    `\terr := s.UOW.Do(ctx, func(st Store) error {\n` +
+      `\t\txs, err := st.Notifications().Before(ctx, actor.ID, before, ${RT}.NotificationsPage(limit))\n` +
+      `\t\tif err != nil {\n` +
+      `\t\t\treturn err\n` +
+      `\t\t}\n` +
+      `\t\tres = append(res, xs...)\n` +
+      `\t\treturn nil\n` +
+      `\t})\n` +
+      `\treturn res, err\n` +
+      `}\n`;
+  files['domain/core/zz_notify.go'] = s;
+}
