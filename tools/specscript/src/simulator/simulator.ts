@@ -11,6 +11,7 @@ import {
 import { eventSource } from '../events.ts';
 import { notifyRules, relsOf, relOrMany, ruleCall, readBeforeCalls } from '../cel-go.ts';
 import { expressionIndex, type Reads } from '../expr-scope.ts';
+import { commandPlan, type CommandPlan, type Op } from '../exec-plan.ts';
 import { cmpVal, isoWeek, quarterOf, weightedRound } from './summary.ts';
 
 export type World = Record<string, Record<string, Dict>>;
@@ -53,6 +54,8 @@ type OrderKey = View['order'][number];
 // Состояние сценария (номера @number, внешние правила, время) задаёт begin перед каждым сценарием.
 // stubTargets — агрегаты, на которые Postgres-стенд ставит заготовку, если ссылки из given некуда вести (rel.ts: stubPlan):
 // связь по полю на такую запись, которой нет в given, — при чтении ошибка сценария, а не NotFound (R10)
+// Временно (1.7.5, A03): SPEC_EXEC=old — прежнее исполнение команды (run0) для сравнения; удаляется до выпуска
+const OLD_EXEC = process.env.SPEC_EXEC === 'old';
 export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new Set()) {
   // что читают выражения модели — по общим областям имён (expr-scope.ts): какие связи загрузить, как в Go
   const idx = expressionIndex(ir);
@@ -345,7 +348,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   function run(world: World, type: string, id: string | undefined, cmdName: string, args: Dict, actor: Dict = { id: '', role: 'System' }): Outcome {
     calendarFrom(world);
     const mark = PENDING.length;
-    try { return run0(world, type, id, cmdName, args, actor); }
+    try { return (OLD_EXEC ? run0 : runPlan)(world, type, id, cmdName, args, actor); }
     catch (e) {
       if (e instanceof NoWorkCalendarError) return { error: 'NoWorkCalendar' };
       if (e instanceof MissingRecord) return { error: e.given ?? 'NotFound' };   // выражение прочитало связь, записи которой нет (10)
@@ -537,6 +540,250 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     // постусловия: self — до команды (в фабрике нет), result — после всей команды (с изменениями после вызовов)
     if (!factory) broken.push(...ensuresAt(me));
     return { world: next, created, events, branches, cells, ...(broken.length ? { broken } : {}) };
+  }
+
+  // ---------- исполнение по плану (1.7.5, A03) ----------
+  // Команда исполняется операциями плана (exec-plan.ts) — тем же порядком, по которому генерируется Go. Вычисления —
+  // прежние: CEL симулятора, ленивые связи (Missing), отметки проверок, пропуски для кода агента (impl/).
+  // Отличия от плана, оставленные до решения (находки плана доработок):
+  //   — эффекты set записываются в свою запись сразу (вызовы видят её изменённой; в Go — после вызовов);
+  //   — R19: у обычной команды занятый id созданного и уникальность — до постусловий (в Go — после).
+  const PLANS = new Map<string, CommandPlan>();
+  const planOf = (type: string, cmd: string) => {
+    const k = `${type}.${cmd}`;
+    if (!PLANS.has(k)) PLANS.set(k, commandPlan(ir, type, cmd, idx));
+    return PLANS.get(k)!;
+  };
+  function runPlan(world: World, type: string, id: string | undefined, cmdName: string, args0: Dict, actor: Dict): Outcome {
+    const agg = ir.aggregates[type], cmd = agg.commands[cmdName], factory = !!cmd.factory, plan = planOf(type, cmdName);
+    const op = `${type}.${cmdName}`;
+    let args = args0, input: Dict = {}, state: Dict = {}, c: Dict | undefined;
+    const { loads, relations } = idx.command(type, cmdName);
+    const full = loader(world, relations, true);
+    // переменные CEL: связи читаются при первом обращении (Missing — NotFound тогда же)
+    const context = (): Dict => {
+      if (c) return c;
+      if (factory) {
+        const base: Dict = { input, actor, now: NOW };
+        for (const [name, r] of Object.entries<any>(cmd.relations ?? {})) {
+          if (!loads.has(name)) continue;
+          if (r.optional && input[r.param] == null) continue;   // необязательный @ref без параметра — связи нет
+          const ids: string[] = r.many ? input[r.param] ?? [] : [input[r.param]];
+          if (ids.some(x => !world[r.aggregate]?.[x])) { base[name] = new Missing(name); continue; }
+          const got = ids.map(x => full(r.aggregate, world[r.aggregate][x]));
+          base[name] = r.many ? got : got[0];
+        }
+        return c = base;
+      }
+      return c = { ...ctx(agg, state, world, loads, full, cmd, input), input, actor, now: NOW };
+    };
+
+    // ---------- пролог ----------
+    let bi = -1;
+    for (const o of plan.prologue) switch (o.kind) {
+      case 'load': state = world[type][id!]; break;
+      case 'actor':
+        // вызванная команда (invokes, invokesEach) выполняется от имени системы и проверяет свой @by
+        if (!cmd.actors.includes(actor.role)) return { error: 'ActorNotAllowed' };
+        // неуказанный параметр — нулевое значение по типу, как в Go (необязательный — отсутствует)
+        args = normalized(cmd.params, args);
+        input = { ...zeroParams(cmd.params), ...args };
+        break;
+      case 'input':
+        for (const [p, pd] of Object.entries(cmd.params)) if (pd.type === 'json' && reservedIn(type, args[p]).length) return { error: 'InvalidInput' };
+        for (const [p, pd] of Object.entries(cmd.params)) {
+          const r = pd.type === 'int' ? intRange(pd.bits) : undefined, v = args[p];
+          if (r && v != null && (Number(v) < r[0] || Number(v) > r[1])) return { error: 'InvalidInput' };
+        }
+        break;
+      case 'status': {
+        const d = decide(agg, state[agg.stateField], cmdName);
+        if (d.kind === 'undecided') return { undecided: `${type}.${state[agg.stateField]} × ${cmdName}` };
+        if (d.kind !== 'transition') return { error: d.error, refusedCell: `${type}|${state[agg.stateField]}×${cmdName}` };
+        break;
+      }
+      case 'guard': {
+        const g = cmd.guards![o.index!];
+        if (!hit(`${op}.@guard#${o.index}`, guardOk(g.expr, context()))) return { error: g.error };
+        break;
+      }
+      case 'factory-id': {
+        const cx = context();
+        id = cmd.factory!.id ? String(celValue(cmd.factory!.id, cx)) : KINDS[type] === 'text' ? derivedId(type, '') : nextId(KINDS[type], Object.keys(world[type] ?? {}));
+        state = numbered(type, { ...zeroState(agg), id });
+        break;
+      }
+      case 'branch': {
+        const cx = context();
+        bi = branchesOf(cmd).findIndex(b => !b.when || cel(b.when, cx));
+        if (bi < 0) return { error: `ни одна ветка ${cmdName} не подошла` };
+        break;
+      }
+      default: throw new Error(`план ${op}: ${o.kind} в прологе`);
+    }
+    const cx = context(), branch = branchesOf(cmd)[bi];
+
+    const next: World = structuredClone(world);
+    const broken: string[] = [];
+    (next[type] ??= {});
+    const me = next[type][id!] = { ...state, [agg.stateField]: branch.to ?? state[agg.stateField] };
+    let cc: Dict = cx;   // фабрика: после assign — с новым агрегатом (self)
+    const events: Ev[] = [], callEvents: Ev[] = [];
+    const created: Created[] = [];
+    const branches = [`${op}#${bi}`];
+    const cells = [`${type}|${factory ? '*' : state[agg.stateField]}×${cmdName}`]; // в том числе ячейки вызванных команд
+    const agentArgs = new Set(agentParams(cmd));
+    const made: (Created & { emits: string[] } | undefined)[] = [];
+    const named: Dict = {};
+    const callWhen: boolean[] = [], doCreate: boolean[] = [], evaluated = new Set<string>();
+    let selfHook = false;
+    const halt = (extra: Partial<{ broken: string[]; invalid: boolean }>): Outcome => {
+      next[type][id!] = me;
+      if (factory) { delete next[type][id!]; created.unshift({ type, state: me }); }
+      created.push(...made.filter(m => m).map(m => ({ type: m!.type, state: m!.state })));
+      return { world: next, created, events, branches, cells, ...extra };
+    };
+    const call = (sub: Outcome, into: Ev[]): Outcome | undefined => {
+      if (!('world' in sub)) return sub;
+      Object.assign(next, sub.world);
+      into.push(...sub.events);
+      created.push(...sub.created);
+      branches.push(...sub.branches);
+      cells.push(...sub.cells);
+      broken.push(...(sub.broken ?? []));
+      if (stopped(sub)) return { world: next, created, events: [...callEvents, ...events], branches, cells, broken };
+    };
+    const invoke = (o: Op): Outcome | undefined => {
+      const inv = branch.invokes[o.index!];
+      if (inv.when && !(factory ? celValue(inv.when, cc) : callWhen[o.index!])) return;
+      const r = relsOf(agg, cmd)[inv.relation];
+      const subArgs = Object.fromEntries(Object.entries(inv.args ?? {}).map(([p, e]) => [p, celValue(e, cc)]));
+      const subId = relIds(r, state, input)[0];
+      if (!next[r.aggregate]?.[subId]) return { error: 'NotFound' };   // вызов по связи — чтение записи (10)
+      return call(run(next, r.aggregate, subId, inv.command, subArgs), factory ? callEvents : events);
+    };
+
+    // ---------- ветка ----------
+    for (const o of plan.branches[bi].ops) {
+      switch (o.kind) {
+        case 'each-ids': break;   // список — по состоянию до команды (world, state): берётся при вызове
+        case 'set': me[o.name!] = optionalValue(!!agg.fields[o.name!]?.optional, branch.set![o.name!], cx); break;   // нет значения — undefined, как раньше
+        case 'event-field': {
+          const e = o.name!.split('.')[0];
+          if (!evaluated.has(e)) { evaluated.add(e); eventData(e, type, cmd, me, cx.input, cx); }
+          break;
+        }
+        case 'assign': if (factory) cc = { ...cx, self: withDerived(agg, me) }; break;   // обычная команда: set записан сразу (см. выше)
+        case 'invoke-when': callWhen[o.index!] = !!celValue(branch.invokes[o.index!].when!, cc); break;
+        case 'create-when': doCreate[o.index!] = !!celValue(createsOf(branch)[o.index!].when!, { ...cc, ...named }); break;
+        case 'create': {
+          const k = o.index!, cr = createsOf(branch)[k];
+          if (cr.when && !doCreate[k]) break;
+          const ccr = { ...cc, ...named };
+          const target = ir.aggregates[cr.aggregate];
+          const copied = Object.fromEntries((cr.copy ?? []).map(f => [f, state[f]]));
+          const nid = cr.id ? String(celValue(cr.id, ccr)) : KINDS[cr.aggregate] === 'text' ? derivedId(cr.aggregate, state.id)
+            : nextId(KINDS[cr.aggregate], [...Object.keys(next[cr.aggregate] ?? {}), ...made.filter(m => m?.type === cr.aggregate).map(m => String(m!.state.id)),
+              ...PENDING.filter(p => p.type === cr.aggregate).map(p => p.id)]);
+          // как в Go: нулевые значения, затем копия, ссылка, set (не образец)
+          const s: Dict = { ...zeroState(target), ...structuredClone(copied), id: nid, [target.stateField]: cr.status, ...(cr.link ? { [cr.link]: state.id } : {}) };
+          for (const [f, e] of Object.entries(cr.set ?? {})) {
+            let v: unknown;
+            try { v = celValue(e, ccr); } catch (err: unknown) {
+              if (target.fields[f]?.optional && /^[\w.]+$/.test(e) && /No such key/.test(String((err as Error)?.message))) v = undefined; else throw err;
+            }
+            if (v == null) delete s[f]; else s[f] = v;   // null — поля нет
+          }
+          // одноимённый параметр — только параметр эффекта агента, если поле не задано в creates.set (R17)
+          if (!factory) for (const [f, v] of Object.entries(args)) if (target.fields[f] && !(f in (cr.set ?? {})) && agentArgs.has(f)) s[f] = v;
+          made[k] = { type: cr.aggregate, state: numbered(cr.aggregate, s), emits: cr.emits ?? [] };
+          PENDING.push({ type: cr.aggregate, id: nid });
+          if (cr.as) named[cr.as] = s;
+          break;
+        }
+        case 'agent-hook':
+          // эффект агента: параметры, которые модель не читает, — в свою запись (у обычной команды — если не создаёт)
+          if (!selfHook && (!createsOf(branch).length || factory)) {
+            selfHook = true;
+            for (const [f, v] of Object.entries(args)) if (agg.fields[f] && !(f in (branch.set ?? {})) && agentArgs.has(f)) me[f] = v;
+          }
+          break;
+        case 'backlink': {
+          const m = made[o.index!];
+          if (m) me[o.name!] = agg.fields[o.name!].type === 'list' ? [...(me[o.name!] as any[] ?? []), m.state.id] : m.state.id;
+          break;
+        }
+        case 'check-created': { const m = made[o.index!]; if (m && violated(ir.aggregates[m.type], m.state).length) return halt({ invalid: true }); break; }
+        case 'snapshot':
+          // связь, которая может указывать на запись, меняемую вызовом, читается до первого вызова (21, R01)
+          for (const rn of readBeforeCalls(agg, cmd, branch, factory)) if (cc[rn] instanceof Missing) return { error: 'NotFound' };
+          break;
+        case 'invoke': { const r = invoke(o); if (r) return r; break; }
+        case 'invoke-each': {
+          const ie = eachesOf(branch)[o.index!];
+          const r = relOrMany(agg, cmd, ie.relation)!;
+          const ids = r.hasMany ? backRefs(world, { aggregate: r.aggregate, ...r.hasMany }, state.id).map(x => x.id as string) : relIds(r, state, input);
+          for (const rid of ids) {
+            if (!next[r.aggregate]?.[rid]) return { error: 'NotFound' };
+            const item = full(r.aggregate, next[r.aggregate][rid]);
+            if (ie.when && !cel(ie.when, { ...cx, item })) continue;
+            const subArgs = Object.fromEntries(Object.entries(ie.args ?? {}).map(([p, e]) => [p, celValue(e, { ...cx, item })]));
+            const res = call(run(next, r.aggregate, rid, ie.command, subArgs), events);
+            if (res) return res;
+          }
+          break;
+        }
+        case 'publish': break;   // события — при завершении: их данные — по записи после команды
+        default: throw new Error(`план ${op}: ${o.kind} в ветке`);
+      }
+    }
+
+    // ---------- завершение ----------
+    const ensuresAt = (res: Dict, ids: string[]): string[] => (cmd.ensures ?? []).filter(e => ids.includes(e.id) && !cel(e.expr, {
+      ...(factory ? {} : { self: withDerived(agg, state) }), result: withDerived(agg, res), input: cx.input, actor, now: NOW })).map(e => `${op}:${e.id}`);
+    const madeList = () => made.filter(m => m) as (Created & { emits: string[] })[];
+    const publish = () => {
+      for (const e of branch.emits) events.push({ name: e, data: eventData(e, type, cmd, me, cx.input, cx) });
+      for (const m of madeList()) for (const e of m.emits) events.push({ name: e, data: eventData(e, m.type, cmd, m.state, cx.input) });
+    };
+    // запись созданных и своей: занятый id созданного, уникальность (R19: у обычной команды — до постусловий, как раньше)
+    const save = (): Outcome | undefined => {
+      for (const m of madeList()) if (next[m.type]?.[String(m.state.id)] || (m.type === type && m.state.id === id)) return { error: 'AlreadyExists' };
+      publish();
+      next[type][id!] = me;
+      if (factory) { delete next[type][id!]; created.unshift({ type, state: me }); }
+      created.push(...madeList().map(({ type: t, state: st }) => ({ type: t, state: st })));
+      const ue = uniqueError(next, created);
+      if (ue) return { error: ue };
+    };
+    const own: string[] = [];
+    let saved = false;
+    for (const o of plan.finish) {
+      switch (o.kind) {
+        case 'check-self':
+          // инвариант своей записи — у фабрики здесь (без кода агента: его эффектов симулятор не знает); у обычной — check после команды
+          if (factory && !agentArgs.size && violated(agg, me).length) return halt({ invalid: true });
+          break;
+        case 'ensures':
+          if (factory) own.push(...ensuresAt(me, [o.name!]));
+          else { if (!saved) { saved = true; const r = save(); if (r) return r; } broken.push(...ensuresAt(me, [o.name!])); }
+          break;
+        case 'save-self':
+          if (factory) {
+            if (own.some(b => !opaqueBroken(b))) return halt({ broken: own });
+            broken.push(...own);
+            // запись нового агрегата (Create в Go): занятый id — после проверок и постусловий, до вызовов (R18)
+            if (world[type]?.[id!]) return { error: 'AlreadyExists' };
+          }
+          break;
+        case 'invoke': { if (o.branch !== bi) break; const r = invoke(o); if (r) return r; break; }
+        case 'save-created': break;
+        default: throw new Error(`план ${op}: ${o.kind} в завершении`);
+      }
+    }
+    if (!saved) { const r = save(); if (r) return r; }
+    // фабрика: события вызванных — перед своими
+    return { world: next, created, events: [...callEvents, ...events], branches, cells, ...(broken.length ? { broken } : {}) };
   }
 
   // ---------- уведомления (@notify, @unnotify) ----------
