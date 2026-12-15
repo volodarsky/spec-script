@@ -75,11 +75,11 @@ docker_ok() { command -v docker >/dev/null && docker info >/dev/null 2>&1; }
 # Состав проверок — из профиля: каталог адаптера мог остаться от прошлой генерации.
 url=""
 if [[ "$services" == postgres:* ]]; then
-  step "Postgres (Docker): сценарии напрямую и через HTTP, миграции = схема модели"
+  step "Postgres (Docker): сценарии напрямую и через HTTP, миграции = схема модели, тесты impl/"
   if [ -n "${SPEC_PG_URL:-}" ] || docker_ok; then
     url="${SPEC_PG_URL:-$("$T/scripts/pg.sh")}"
-    # -p 1: пакеты делят одну базу и очищают таблицы
-    (cd "$GO" && SPEC_PG_URL="$url" go test -p 1 -count=1 ./tests/ ./pg/ && SPEC_VIA=http SPEC_PG_URL="$url" go test -count=1 ./tests/)
+    # -p 1: пакеты делят одну базу и очищают таблицы. impl/ — тесты агента с базой (гонки транзакций видны только здесь)
+    (cd "$GO" && SPEC_PG_URL="$url" go test -p 1 -count=1 ./tests/ ./pg/ ./impl/... && SPEC_VIA=http SPEC_PG_URL="$url" go test -count=1 ./tests/)
   else
     skip "Postgres — нет Docker и SPEC_PG_URL"
   fi

@@ -798,7 +798,12 @@ if (rel.journal) {
     `\t// тот же ключ успешно выполнила параллельная транзакция — повтор транзакции вернёт её итог\n` +
     `\tif pe := (*pgconn.PgError)(nil); errors.As(err, &pe) && pe.Code == "23505" && pe.ConstraintName == "journal_request_key_ok" {\n\t\treturn specrt.ErrRequestKeyRace\n\t}\n` +
     `\treturn err\n}\n\n` +
+    // Done — первое, что команда делает с ключом запроса: блокировка по ключу до конца транзакции. Второй запрос с тем же
+    // ключом ждёт первый и видит его итог; без неё обе транзакции не находят ключа, и вторая падает раньше записи журнала
+    // (фабрика — на первичном ключе созданного: AlreadyExists вместо итога первого).
     `func (j journal) Done(ctx context.Context, key string) (*specrt.JournalEntry, error) {\n\tif key == "" {\n\t\treturn nil, nil\n\t}\n` +
+    `\t// один ключ запроса — одна транзакция за раз: параллельный повтор ждёт и получает итог первого\n` +
+    `\tif _, err := j.tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('request:' || $1))", key); err != nil {\n\t\treturn nil, err\n\t}\n` +
     `\trows, err := j.tx.Query(ctx, ${q(`SELECT ${JC} FROM journal WHERE request_key = $1 AND outcome = 'ok'`)}, key)\n` +
     `\tif err != nil {\n\t\treturn nil, err\n\t}\n\txs, err := pgx.CollectRows(rows, scanJournal)\n` +
     `\tif err != nil || len(xs) == 0 {\n\t\treturn nil, err\n\t}\n\treturn &xs[0], nil\n}\n\n`;

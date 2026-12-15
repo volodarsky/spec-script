@@ -117,7 +117,7 @@
     "pg/zz_rows.go": "ecc12244b5262f9c076947425749f7ba55553aa4a6fc8c6f0e0921210c7be259",
     "pg/zz_runtime.go": "7315f49a9b1ceddc25eea813fab03d9705a1eea80df9511da6e962742db442a6",
     "pg/zz_staff.go": "66de2135be3ace358c5f9eff6ac57398c5fc17dbae4f98051337bc651ff33ab7",
-    "pg/zz_store.go": "13d92690af9ea4699aff3a8683209fd874cb86b6b83bf5e571e6dd9c3a67143a",
+    "pg/zz_store.go": "88def5729d2bea59b6bd4dabd0d55f3dc78513ec3a3e527d2ddf6df38d28e928",
     "pg/zz_task.go": "87597c718c33d4155d68f4fa8a6e7313d65bea7ea9d7a2bece678feefe8969ec",
     "pg/zz_testing.go": "15bbab8c647b391036e32f447b47561bf4011f5d0a988e89fc8b5696d32d9be5",
     "pg/zz_ticket.go": "4d01d5f6eedbcc773a4792878de14852025848e7b0c6087ef3f3f52c5ff93878",

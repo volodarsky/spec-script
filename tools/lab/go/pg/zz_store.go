@@ -329,6 +329,10 @@ func (j journal) Done(ctx context.Context, key string) (*specrt.JournalEntry, er
 	if key == "" {
 		return nil, nil
 	}
+	// один ключ запроса — одна транзакция за раз: параллельный повтор ждёт и получает итог первого
+	if _, err := j.tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('request:' || $1))", key); err != nil {
+		return nil, err
+	}
 	rows, err := j.tx.Query(ctx, "SELECT id, at, actor_id, actor_role, command, aggregate, aggregate_id, outcome, changes, events, created, COALESCE(request_key, ''), refs FROM journal WHERE request_key = $1 AND outcome = 'ok'", key)
 	if err != nil {
 		return nil, err
