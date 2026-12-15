@@ -163,11 +163,14 @@ export function commandPlan(ir: IR, aggregate: string, command: string, index: I
     // связи, которые меняет вызов: снимок до него (…Before) и чтение до первого вызова (две связи на одну запись, self.<связь>)
     const inv = b.invokes ?? [], each = eachesOf(b);
     const earlyRd = earlyReads(a, c, b, F), early = earlyRd.map(e => e.path);
-    if (inv.length > 1 || (inv.length && each.length) || early.length) {
+    if (inv.length > 1 || each.length || early.length) {
       const { roots } = dependencies([...inv.slice(1).flatMap(i => F ? invocationExpressions(i) : Object.values(i.args ?? {})), ...each.flatMap(invocationExpressions)]);
       const invoked = new Set(inv.map(i => i.relation));
       const before = [...relNames].filter(rn => invoked.has(rn) && roots.has(rn) && !rels[rn]?.many);
-      const snap = [...new Set([...before.map(rn => `${rn} (снимок при первом чтении)`), ...earlyRd.map(e => `${e.path} (до первого вызова${e.optional ? ', если поле задано' : ''}${e.loops ? `, если не пуст цикл ${e.loops.map(j => `#${j}`).join(' или ')}` : ''})`)])];
+      // self: вызов может вернуться к этой же записи (связь на неё, вложенная команда) — выражения следующих вызовов
+      // читают её до команды (R28); у фабрики вызовы — после записи нового агрегата, по нему
+      const self = !F && roots.has('self') ? ['self (копия до первого вызова)'] : [];
+      const snap = [...new Set([...self, ...before.map(rn => `${rn} (снимок при первом чтении)`), ...earlyRd.map(e => `${e.path} (до первого вызова${e.optional ? ', если поле задано' : ''}${e.loops ? `, если не пуст цикл ${e.loops.map(j => `#${j}`).join(' или ')}` : ''})`)])];
       if (snap.length) ops.push(mk('snapshot', { branch: bi, when: bw, reads: { static: [], lazy: [], snapshot: snap }, ...(earlyRd.length ? { early: earlyRd } : {}), fails: early.length ? ['NotFound'] : [] }));
     }
     inv.forEach((iv, i) => {

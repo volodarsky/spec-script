@@ -719,6 +719,9 @@ for (const [name, a] of aggs) {
             ...b.invokesEach.flatMap(invocationExpressions),
           ]);
           const relNames = new Set(b.invokes.map(i => i.relation));
+          // self: вложенная команда может изменить эту же запись (связь на неё) — выражения следующих вызовов читают
+          // копию до первого вызова, как симулятор (R28)
+          if (!F && roots.has('self')) { o += `${indent}selfBefore := ${RT}.Clone(x) // self до вызовов: вызов может изменить эту запись\n`; before.self = 'selfBefore'; }
           for (const [rn, ent] of Object.entries<any>(scope)) {
             if (!relNames.has(rn) || ent?.type?.k !== 'model' || !roots.has(rn)) continue;
             // снимок — при первом обращении: до первого вызова по этой связи (он меняет запись) или в аргументе раньше

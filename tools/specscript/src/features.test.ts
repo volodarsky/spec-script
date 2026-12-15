@@ -5944,3 +5944,63 @@ interface Boxes {
   const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
   assert.ok(p.ok, JSON.stringify(p.diagnostics));
 });
+
+test('аргументы вызовов — по записи до команды, даже если вложенная команда уже изменила её: число, список, вложенное значение; invokes и invokesEach; @ensures (R28)', () => {
+  const model = `
+enum Actor { Clerk, System }
+enum S { Active }
+model Box { n: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", w: 0, tags: #[], box: #{ n: 0 } })
+model Note { id: string; @status status: S; w: int64; tags: string[]; box: Box; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", noteId: "n-1", seen: 0, cnt: 0, bn: 0 })
+model Team { id: string; @status status: S; @ref(Note, "note") noteId: string; seen: int64; cnt: int64; bn: int64; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)
+  @ensures("moved", "result.w == self.w + 5 && size(result.tags) == size(self.tags) + 1 && result.box.n == self.box.n + 1")
+  @branch(#{ invokes: #[ #{ command: "team.Ping" }, #{ command: "team.Put", args: #{ v: "self.w", k: "size(self.tags)", b: "self.box.n" } } ] })
+  Bump(@ref(Team, "team") teamId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokesEach: #[ #{ command: "teams.Ping" }, #{ command: "teams.Put", args: #{ v: "self.w", k: "size(self.tags)", b: "self.box.n" } } ] })
+  BumpAll(@refs(Team, "teams") teamIds: string[]): void;
+  @by(Actor.System) @internalCommand @from(S.Active)
+  @branch(#{ set: #{ w: "self.w + 5", tags: "self.tags + ['t']", box: "{'n': self.box.n + 1}" } })
+  Touch(): void;
+}
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "note.Touch" } ] })
+  Ping(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("seen", "input.v") @effect("cnt", "input.k") @effect("bn", "input.b") Put(v: int64, k: int64, b: int64): void;
+}
+`;
+  // Bump: team.Ping вызывает note.Touch (эта же запись: w + 5, tags + t, box.n + 1), затем team.Put(self.…) — значения
+  // до команды; раньше Go читал изменённую запись (seen 5, cnt 2, bn 3), симулятор — прежнюю
+  const dir = project(model, SCEN(` - id: bump
+   section: s
+   title: аргументы по записи до команды
+   given: {Note: {id: n-1, status: Active, w: 0, tags: [a], box: {n: 2}}, Team: {id: t-1, status: Active, noteId: n-1, seen: 9, cnt: 9, bn: 9}}
+   when: {Bump: {teamId: t-1}, by: Clerk}
+   then: {Note: {w: 5, tags: [a, t], box: {n: 3}}, Team: {seen: 0, cnt: 1, bn: 2}}
+ - id: bump-all
+   section: s
+   title: цикл — аргументы по записи до команды
+   given: {Note: {id: n-1, status: Active, w: 0, tags: [a], box: {n: 2}}, Team: {id: t-1, status: Active, noteId: n-1, seen: 9, cnt: 9, bn: 9}}
+   when: {BumpAll: {teamIds: [t-1]}, by: Clerk}
+   then: {Note: {w: 5, tags: [a, t], box: {n: 3}}, Team: {seen: 0, cnt: 1, bn: 2}}
+`));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+});
