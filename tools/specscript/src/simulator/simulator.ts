@@ -537,7 +537,9 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           if (cr.when && !doCreate[k]) break;
           const ccr = { ...cc, ...named };
           const target = ir.aggregates[cr.aggregate];
-          const copied = Object.fromEntries((cr.copy ?? []).map(f => [f, state[f]]));
+          // copy — из той версии записи, что видит создание по плану: у фабрики — новая (после set), у обычной — до команды (R30)
+          const from = o.sees === 'new' ? me : state;
+          const copied = Object.fromEntries((cr.copy ?? []).map(f => [f, from[f]]));
           const nid = cr.id ? String(celValue(cr.id, ccr)) : KINDS[cr.aggregate] === 'text' ? derivedId(cr.aggregate, state.id)
             : nextId(KINDS[cr.aggregate], [...Object.keys(next[cr.aggregate] ?? {}), ...made.filter(m => m?.type === cr.aggregate).map(m => String(m!.state.id)),
               ...PENDING.filter(p => p.type === cr.aggregate).map(p => p.id)]);

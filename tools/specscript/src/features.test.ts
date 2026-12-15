@@ -6106,3 +6106,50 @@ interface Notes {
   const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
   assert.ok(p.ok, JSON.stringify(p.diagnostics));
 });
+
+test('copy — из той версии записи, что видит создание: у фабрики — после set, у обычной команды — до неё; вместе с link, set, backlink (R30)', () => {
+  const model = `
+enum Actor { Clerk, System }
+enum S { Active }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", title: "", tags: #[], noteId: "n-1", w: 0 })
+model Box { id: string; @status status: S; title: string; tags: string[]; @ref(Note, "note") noteId: string; w: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", title: "", tags: #[] })
+model Note { id: string; @status status: S; title: string; tags: string[]; @ref(Box, "box") boxId?: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @factory(#{ id: "'n-' + input.tag" })
+  @branch(#{ to: S.Active, set: #{ title: "'Hello'", tags: "[input.tag]" }, creates: #[#{ aggregate: "Box", status: S.Active, id: "'b-' + input.tag", link: "noteId", backlink: "boxId", copy: #["title", "tags"], set: #{ w: "size(self.title)" } }] })
+  Make(tag: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ set: #{ title: "'Hello'", tags: "self.tags + ['z']" }, creates: #[#{ aggregate: "Box", status: S.Active, id: "'b-' + self.id", link: "noteId", backlink: "boxId", copy: #["title", "tags"], set: #{ w: "size(self.title)" } }] })
+  Copy(): void;
+}
+`;
+  // раньше симулятор у фабрики копировал значение до set ("" и []), Go — после (Hello, [a])
+  const dir = project(model, SCEN(` - id: make
+   section: s
+   title: фабрика — копия нового значения, set — по новому
+   given: {}
+   when: {Make: {tag: a}, by: Clerk}
+   then: {created: {Note: {id: n-a, title: Hello, tags: [a], boxId: b-a}, Box: {id: b-a, title: Hello, tags: [a], noteId: n-a, w: 5}}}
+ - id: copy
+   section: s
+   title: обычная — копия прежнего, set — по прежнему
+   given: {Note: {id: n-1, status: Active, title: old, tags: [x]}}
+   when: {Copy: {}, by: Clerk}
+   then: {Note: {title: Hello, tags: [x, z], boxId: b-n-1}, created: {Box: {id: b-n-1, title: old, tags: [x], noteId: n-1, w: 3}}}
+`));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+});
