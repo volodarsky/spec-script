@@ -2,7 +2,7 @@
 // Поддерживается подмножество, нужное модели; всё остальное — понятная ошибка при генерации.
 
 import { parse } from '@marcbachmann/cel-js';
-import { dependencies, notificationExpressions } from './dependencies.ts';
+import { dependencies, notificationExpressions, invocationExpressions } from './dependencies.ts';
 import { dualParse } from './cel-dual.ts';
 import { createCelTyped, type TNode } from './cel-typed.ts';
 
@@ -60,6 +60,21 @@ export const relOrMany = (agg: any, cmd: any, name: string): (Rel & { hasMany?: 
   const h = agg.hasMany?.[name];
   return h ? { aggregate: h.aggregate, many: true, hasMany: { field: h.field, ...(h.list ? { list: true } : {}) } } : undefined;
 };
+
+// Связи, которые ветка читает до первого вызова (21). Выражения команды — по состоянию до неё, а связь читается при
+// первом обращении (10). Две связи могут указывать на одну запись: связь того же агрегата, что меняет другой вызов ветки
+// (invokes, invokesEach), если её читают выражения после первого вызова, читается до него — в Go и симуляторе одинаково.
+export function readBeforeCalls(agg: any, cmd: any, b: any, factory: boolean): string[] {
+  const each = b.invokesEach ?? [], inv = b.invokes ?? [];
+  if (!(inv.length > 1 || (inv.length && each.length))) return [];
+  const { roots } = dependencies([
+    ...inv.slice(1).flatMap((i: any) => factory ? invocationExpressions(i) : Object.values(i.args ?? {})),
+    ...each.flatMap(invocationExpressions),
+  ]);
+  const typeOf = (rn: string) => relOrMany(agg, cmd, rn)?.aggregate;
+  const changedBy = (except: string) => new Set([...inv, ...each].filter((i: any) => i.relation !== except).map((i: any) => typeOf(i.relation)));
+  return [...roots].filter(rn => typeOf(rn) && changedBy(rn).has(typeOf(rn)));
+}
 
 // Связи как переменные CEL: ссылка — агрегат, @refs — список агрегатов. Ссылка на агрегат своего вида (previous) — тоже:
 // это другая строка того же вида, читается в той же транзакции.

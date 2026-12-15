@@ -9,7 +9,7 @@
 import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, setLazy, loadersGo, plural, q, bq, enumConst, cg, needsHook, boolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
 import { dependencies, invocationExpressions, type Expressions } from './dependencies.ts';
 import { branchesOf, createsOf, eachesOf, intRange, idKinds, transitionSources, type Dict, type Branch } from './lib.ts';
-import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, type Scope, type T, ruleCall } from './cel-go.ts';
+import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, readBeforeCalls, type Scope, type T, ruleCall } from './cel-go.ts';
 import { eventSource, branchEmissions } from './events.ts';
 import { RUNTIME, goPath, projectOf, buildRel, loadProfile, extraReserved } from './rel.ts';
 import { allowedPlan, SYSTEM } from './http.ts';
@@ -643,6 +643,9 @@ for (const [name, a] of aggs) {
           o += `${indent}${v} := ${RT}.Lazy(func() (*${T}, error) {\n${indent}\tif r := ${goName(rn)}(); r != nil {\n${indent}\t\treturn ${RT}.Clone(r), nil\n${indent}\t}\n${indent}\treturn nil, nil\n${indent}})\n`;
           before[rn] = `${v}()`;
         }
+        // две связи могут указывать на одну запись (21): такие связи — до первого вызова (readBeforeCalls)
+        for (const rn of readBeforeCalls(a, c, b, F)) if (scope[rn])
+          o += `${indent}_ = ${before[rn] ?? `${goName(rn)}()`} // ${rn}: до первого вызова — запись может быть той, что меняет вызов\n`;
       }
       for (const [ii, inv] of (b.invokes ?? []).entries()) {
         const r = relsOf(a, c)[inv.relation];

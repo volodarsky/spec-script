@@ -9,7 +9,7 @@ import {
   type Aggregate, type Command, type Dict, type Field, type IR, type Read, type Scenario, type View,
 } from '../lib.ts';
 import { eventSource } from '../events.ts';
-import { notifyRules, relsOf, relOrMany, ruleCall } from '../cel-go.ts';
+import { notifyRules, relsOf, relOrMany, ruleCall, readBeforeCalls } from '../cel-go.ts';
 import { expressionIndex, type Reads } from '../expr-scope.ts';
 import { cmpVal, isoWeek, quarterOf, weightedRound } from './summary.ts';
 
@@ -405,6 +405,8 @@ export function createSimulator(ir: IR) {
     const branches = [`${type}.${cmdName}#${i}`];
     const cells = [`${type}|${factory ? '*' : state[agg.stateField]}×${cmdName}`]; // в том числе ячейки вызванных команд
 
+    // связь, которая может указывать на запись, меняемую вызовом, читается до первого вызова (21) — как в Go
+    for (const rn of readBeforeCalls(agg, cmd, branch, factory)) if (cc[rn] instanceof Missing) return { error: 'NotFound' };
     for (const inv of branch.invokes ?? []) {
       // вызовы команд связанных агрегатов — по порядку, та же транзакция: ошибка любого откатывает всё.
       // У фабрики — по связи параметра; when и args видят новый агрегат после set (cc), он уже в мире (вызванная может сослаться на него)

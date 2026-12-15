@@ -55,7 +55,7 @@
     "domain/core/zz_types.go": "425b2bde779358ba56b69ffd27c7bd5c6aace0ed2cf1be62a4eb9a303b7e1e5e",
     "domain/core/zz_unit.go": "71f6cd4d012f05e60f9d4ab351efc3f511b73f526abd052559dcee787f3c9445",
     "domain/core/zz_workCalendar.go": "9f85e7880953ea9143d9f279d46a69e8a8071dbba4f2fd869bfb815c745f621e",
-    "domain/deal/zz_commands.go": "7b7ca330703bed2eac1d90d95f1ba5d552389a6c80b9c78f430fdc00d2483770",
+    "domain/deal/zz_commands.go": "db5cfe57315765d655b33e0453092872f4a51cf02f2fb47d8e92a02044a6c92e",
     "domain/deal/zz_read.go": "c91b963e7568d3ba661ac41782f8a4e1832b5cd9d0d3034ad0e2a28849189d39",
     "domain/deal/zz_views.go": "6faa7b37dcb147ab89d9fb575aea91b42fdc5e25d22a772323a9b5512ab2e0c8",
     "domain/dealextra/zz_read.go": "f40b477af9399f0038daf31215e228c9e426c2e111723474b7fd34fc53e3f675",

@@ -96,6 +96,8 @@ func (s *DealService) createDeal(ctx context.Context, st Store, actor Actor, in 
 			}
 			return nil, nil
 		})
+		_ = aBefore()                            // a: до первого вызова — запись может быть той, что меняет вызов
+		_ = bBefore()                            // b: до первого вызова — запись может быть той, что меняет вызов
 		invoked = append(invoked, func() error { // a.Take
 			_ = aBefore()
 			sub, err := s.In.TakeTx(ctx, st, ActorSystem, a(), TakeInput{N: func() int64 {

@@ -3497,6 +3497,49 @@ interface Notes {
   assert.match(errs[0].message, /Moved/);
 });
 
+test('две связи на одну запись: связь, которую читают аргументы после вызова, читается до первого вызова (21)', () => {
+  const model = COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", hits: 0, seen: -1 })
+model Team { id: string; @status status: S; hits: int64; seen: int64; }
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("hits", "self.hits + 1") Hit(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("seen", "input.v") Put(v: int64): void;
+}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1" })
+model Note { id: string; @status status: S; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[
+    #{ command: "source.Hit" },
+    #{ command: "source.Put", when: "input.put", args: #{ v: "target.hits" } }
+  ] })
+  Pair(@ref(Team, "source") sourceId: string, @ref(Team, "target") targetId: string, put: boolean): void;
+}`;
+  const sc = (id: string, given: string, when: string, then: string) =>
+    ` - id: ${id}\n   section: s\n   title: ${id}\n   given: ${given}\n   when: {${when}, by: Clerk}\n   then: ${then}\n`;
+  const dir = project(model, SCEN(
+    // target — та же запись, что меняет source.Hit: аргумент видит её до команды (hits 0), а не после вызова
+    sc('pair/same', '{Note: {id: n-1, status: Active}, Team: {id: t-1, status: Active}}', 'Pair: {sourceId: t-1, targetId: t-1, put: true}', '{Team: {hits: 1, seen: 0}}') +
+    // такая связь читается до первого вызова, даже если поздний вызов не выполняется
+    sc('pair/missing', '{Note: {id: n-1, status: Active}, Team: {id: t-1, status: Active}}', 'Pair: {sourceId: t-1, targetId: t-9, put: false}', '{error: NotFound}')));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '6', '--seed', '27');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+  assert.equal(p.result.scenarios, 2);
+});
+
 test('@ensures: постусловие — self до команды, result после; check ловит модель, нарушающую своё постусловие; ошибки — на декораторе (F2)', () => {
   const model = (decs: string, effect = 'self.paid + accepted', extra = '') => COMMON + `
 @aggregate @initial(S.Active) @terminal()
