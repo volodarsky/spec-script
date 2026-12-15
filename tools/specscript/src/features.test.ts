@@ -2708,6 +2708,61 @@ func main() {
   goTest(dir);
 });
 
+test('отметка генерации — после последнего шага записи; verify --ci проверяет её в git (R11)', () => {
+  const model = COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", text: "a" })
+model Note { id: string; @status status: S; text: string; }
+@commands(Note)
+interface NoteCommands {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("text", "input.text") Edit(text: string): void;
+}
+`;
+  const scen = 'title: t\nsections: { s: { title: Р } }\nscenarios:\n  - { id: e/1, section: s, title: x, given: { Note: { status: Active } }, when: { Edit: { text: b }, by: Clerk }, then: { Note: { text: b } } }\n';
+  const snapshot = (dir: string) => jsonCLI(dir, 'parity', '--cases', '1').diagnostics.filter((d: any) => d.code === 'parity.snapshot').map((d: any) => d.message);
+  // встроенный список миграций (embed) меняется после полной генерации: отметка — заново, parity — без лишнего gen
+  for (const embed of [true, false]) {
+    const dir = project(model, scen);
+    writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\n' +
+      `storage: { kind: postgres, migrations: { embed: ${embed} } }\napi: { kind: http }\n`);
+    assert.ok(specscript(dir, 'gen').ok);
+    const w = specscript(dir, 'evolve', '--write', 'init');
+    assert.ok(w.ok, w.out);
+    assert.deepEqual(snapshot(dir), [], `embed: ${embed}, evolve --write`);
+    const i = specscript(dir, 'evolve', '--impl', 'own');
+    assert.ok(i.ok, i.out);
+    assert.deepEqual(snapshot(dir), [], `embed: ${embed}, evolve --impl`);
+    // ручная порча сгенерированного — по-прежнему parity.snapshot
+    const f = join(dir, 'go/domain/zz_aliases.go');
+    writeFileSync(f, readFileSync(f, 'utf8') + '\n// правка\n');
+    assert.equal(snapshot(dir).length, 1, `embed: ${embed}: порча zz_*.go`);
+  }
+  if (!HAS_GO) return;
+  // verify --ci: отметка — в git; без неё или устаревшая — ошибка, после сохранения правильной — проходит
+  const dir = project(model, scen);
+  const git = (...a: string[]) => sh(dir, 'git', ['-c', 'user.name=t', '-c', 'user.email=t@t.invalid', ...a]);
+  assert.ok(specscript(dir, 'gen').ok);
+  assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  writeFileSync(join(dir, '.gitignore'), 'node_modules\n');
+  assert.ok(git('init', '-q').ok);
+  assert.ok(git('add', '-A').ok);
+  assert.ok(git('rm', '-q', '--cached', 'go/zz_generation.json').ok);
+  assert.ok(git('commit', '-qm', 'без отметки').ok);
+  const v1 = specscript(dir, 'verify', '--ci');
+  assert.ok(!v1.ok && /zz_generation\.json/.test(v1.out) && /устарели/.test(v1.out), v1.out.slice(-800));
+  assert.ok(git('add', '-A').ok && git('commit', '-qm', 'отметка').ok);
+  const v2 = specscript(dir, 'verify', '--ci');
+  assert.ok(v2.ok, v2.out.slice(-800));
+  // устаревшая отметка в git (Go от прежней генерации): verify перегенерирует — git видит изменение
+  const mark = JSON.parse(readFileSync(join(dir, 'go/zz_generation.json'), 'utf8'));
+  mark.model = '0'.repeat(64);
+  writeFileSync(join(dir, 'go/zz_generation.json'), JSON.stringify(mark, null, 2) + '\n');
+  assert.ok(git('commit', '-qam', 'устаревшая').ok);
+  const v3 = specscript(dir, 'verify', '--ci');
+  assert.ok(!v3.ok && /zz_generation\.json/.test(v3.out), v3.out.slice(-800));
+});
+
 test('миграции: повторно применимы; storage.migrations.format: goose — разметка goose (Up, StatementBegin/End), impl/ — тоже', () => {
   const model = (extra: string) => COMMON + `
 enum K { X, Y }

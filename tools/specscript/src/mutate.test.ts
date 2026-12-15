@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { classifyGoTest, duplicateIds, runGo, type GoRun, type Mutation } from './mutate.ts';
 
@@ -34,7 +35,7 @@ test('classifyGoTest: без надёжного результата — error, 
   error(run(2, []), /код 2, нет упавших тестов/);
   error(run(0, []), /без результатов пакетов/);
   error(run(null, PASS, { signal: 'SIGKILL' }), /сигналом SIGKILL/);
-  error(run(null, [], { error: Object.assign(new Error('spawnSync go ETIMEDOUT'), { code: 'ETIMEDOUT' }) }), /превышено время/);
+  error(run(null, [], { error: Object.assign(new Error('spawnSync go ETIMEDOUT'), { code: 'ETIMEDOUT' }) }), /превышен предел mutate/);
   error(run(null, [], { error: Object.assign(new Error('spawnSync go ENOENT'), { code: 'ENOENT' }) }), /ENOENT/);
   // обрыв: пакет начат, итога нет — хотя тест уже упал
   error(run(1, [pkg('m/a', 'start'), pkg('m/a', 'fail', { Test: 'TestA' }), pkg('m/a', 'fail'), pkg('m/b', 'start')]), /оборван: нет итога пакетов m\/b$/);
@@ -80,4 +81,50 @@ test('runGo: сбой исходного прогона — baseline, сбой �
 test('duplicateIds: повтор id в полном наборе', () => {
   assert.deepEqual(duplicateIds([{ id: 'a' }, { id: 'b' }, { id: 'a' }, { id: 'a' }]), ['a']);
   assert.deepEqual(duplicateIds([{ id: 'a' }, { id: 'b' }]), []);
+});
+
+test('classifyGoTest: тайм-аут тестового бинарника — error, даже если другой тест пакета упал; паника — fail (R12)', () => {
+  const error = (r: GoRun, re: RegExp) => { const v = classifyGoTest(r); assert.equal(v.outcome, 'error', JSON.stringify(v)); assert.match(v.message!, re); };
+  const out = (p: string, text: string, test?: string) => pkg(p, 'output', { Output: text, ...(test ? { Test: test } : {}) });
+  // TestA упал, TestB превысил -timeout: итога у TestB нет, пакет — fail (так пишет go test -json)
+  error(run(1, [pkg('m/a', 'start'), pkg('m/a', 'run', { Test: 'TestA' }), pkg('m/a', 'fail', { Test: 'TestA' }), pkg('m/a', 'run', { Test: 'TestB' }),
+    out('m/a', 'panic: test timed out after 2s\n'), out('m/a', '\trunning tests:\n'), pkg('m/a', 'fail')]), /тайм-аут тестового бинарника \(-timeout\) в m\/a, не завершён TestB/);
+  // тест без итога в пакете без упавшего теста — оборван
+  error(run(1, [pkg('m/a', 'start'), pkg('m/a', 'run', { Test: 'TestB' }), pkg('m/a', 'output', { Output: 'exit status 2\n' }), pkg('m/a', 'fail')]), /оборван: не завершён TestB в m\/a|без упавшего теста/);
+  // внешний предел mutate — отдельное сообщение
+  error(run(null, [], { error: Object.assign(new Error('spawnSync go ETIMEDOUT'), { code: 'ETIMEDOUT' }) }), /превышен предел mutate/);
+  // паника в тесте: упавший тест с итогом, приостановленный параллельный — без итога; это обнаружение, а не обрыв
+  assert.deepEqual(classifyGoTest(run(1, [pkg('m/a', 'start'), pkg('m/a', 'run', { Test: 'TestP' }), pkg('m/a', 'pause', { Test: 'TestP' }),
+    pkg('m/a', 'run', { Test: 'TestA' }), out('m/a', 'panic: assignment to entry in nil map\n', 'TestA'), pkg('m/a', 'fail', { Test: 'TestA' }), pkg('m/a', 'fail')])),
+    { outcome: 'fail', tests: ['TestA'] });
+  // подтесты, skip и параллельные с итогом — как раньше
+  assert.deepEqual(classifyGoTest(run(0, [pkg('m/a', 'start'), pkg('m/a', 'run', { Test: 'TestP' }), pkg('m/a', 'pause', { Test: 'TestP' }), pkg('m/a', 'run', { Test: 'TestS' }),
+    pkg('m/a', 'run', { Test: 'TestS/sub' }), pkg('m/a', 'skip', { Test: 'TestS/sub' }), pkg('m/a', 'pass', { Test: 'TestS' }), pkg('m/a', 'cont', { Test: 'TestP' }),
+    pkg('m/a', 'pass', { Test: 'TestP' }), pkg('m/a', 'pass')])), { outcome: 'pass' });
+});
+
+test('runGo на настоящем go test -json: TestA упал, TestB того же пакета превысил -timeout — error, а не killed (R12)', () => {
+  if (spawnSync('go', ['version']).status !== 0) return;
+  const root = mkdtempSync(join(tmpdir(), 'specscript-mutate-r12-'));
+  try {
+    const goDir = join(root, 'go');
+    mkdirSync(join(goDir, 'p'), { recursive: true });
+    writeFileSync(join(goDir, 'go.mod'), 'module m\n\ngo 1.24\n');
+    writeFileSync(join(goDir, 'p/p.go'), 'package p\n\nconst Slow = false\n\nconst X = 1\n');
+    writeFileSync(join(goDir, 'p/p_test.go'), 'package p\n\nimport (\n\t"testing"\n\t"time"\n)\n\n' +
+      'func TestA(t *testing.T) {\n\tif X != 1 {\n\t\tt.Fatal("X")\n\t}\n}\n\n' +
+      'func TestB(t *testing.T) {\n\tif Slow {\n\t\ttime.Sleep(time.Minute)\n\t}\n}\n');
+    const m: Mutation = { id: 'go-cmp:p/p.go:-#0', operator: 'go-cmp', by: 'go test', description: 'x', apply: () => {}, file: 'p/p.go', edit: t => t.replace('Slow = false', 'Slow = true').replace('X = 1', 'X = 2') };
+    const plain: Mutation = { ...m, id: 'go-cmp:p/p.go:-#1', edit: t => t.replace('X = 1', 'X = 2') };
+    const ex = { equivalent: new Map<string, string>(), known: new Set<string>() };
+    const go = (dir: string): GoRun => spawnSync('go', ['test', '-json', '-p', '1', '-count=1', '-timeout', '3s', './...'],
+      { cwd: dir, encoding: 'utf8', env: { ...process.env, GOFLAGS: '-mod=mod' } });
+    const r = runGo(goDir, [m, plain], ex, go);
+    assert.equal(r.baseline, undefined);
+    assert.equal(r.results[0].status, 'error', JSON.stringify(r.results[0]));
+    assert.match(r.results[0].message!, /тайм-аут тестового бинарника.*не завершён TestB/);
+    // обычное завершение с упавшим TestA — killed со свидетельством
+    assert.equal(r.results[1].status, 'killed', JSON.stringify(r.results[1]));
+    assert.deepEqual(r.results[1].tests, ['TestA']);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });

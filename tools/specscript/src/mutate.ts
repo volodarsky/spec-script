@@ -279,15 +279,18 @@ const goTest = (dir: string): GoRun => spawnSync('go', ['test', '-json', '-p', '
 //   pass  — прогон завершён, все пакеты прошли (или без тестов);
 //   fail  — прогон завершён, упали конкретные тесты (tests), сборка прошла;
 //   build — не собралось (сообщение компилятора);
-//   error — нет надёжного результата: сигнал, тайм-аут, ошибка запуска, оборванный или нечитаемый поток,
-//           отказ пакета без упавшего теста, код выхода не согласован с событиями. Приоритет — у error.
+//   error — нет надёжного результата: сигнал, тайм-аут (внешний — предел mutate, или -timeout тестового бинарника:
+//           тест того же пакета не дошёл до итога, даже если другой упал — R12), ошибка запуска, оборванный или
+//           нечитаемый поток, отказ пакета без упавшего теста, код выхода не согласован с событиями. Приоритет — у error.
+//           Паника в тесте — не оборванный прогон: упавший тест с итогом, приостановленные параллельные — без итога.
 export type GoRun = { status: number | null; signal?: NodeJS.Signals | null; error?: Error; stdout: string; stderr: string };
 export type GoVerdict = { outcome: 'pass' | 'fail' | 'build' | 'error'; tests?: string[]; message?: string };
 export function classifyGoTest(r: GoRun): GoVerdict {
   const tail = (t: string) => t.split('\n').map(l => l.trim()).filter(Boolean).slice(-3).join(' | ');
-  if (r.error) return { outcome: 'error', message: `go test не выполнен: ${(r.error as any).code === 'ETIMEDOUT' ? 'превышено время' : r.error.message}` };
+  if (r.error) return { outcome: 'error', message: `go test не выполнен: ${(r.error as any).code === 'ETIMEDOUT' ? `превышен предел mutate (${GO_TIMEOUT_MS / 60_000} мин), процесс остановлен` : r.error.message}` };
   if (r.signal) return { outcome: 'error', message: `go test прерван сигналом ${r.signal}` };
   const started = new Set<string>(), done = new Map<string, string>(), failedTests = new Set<string>(), testPkgs = new Set<string>(), compile: string[] = [];
+  const running = new Map<string, Set<string>>(), timedOut = new Set<string>();   // тесты без итога и пакеты с тайм-аутом бинарника
   let built = true, broken = '';
   for (const line of r.stdout.split('\n')) {
     if (!line.trim()) continue;
@@ -296,6 +299,12 @@ export function classifyGoTest(r: GoRun): GoVerdict {
     if (e.Action === 'build-output' && typeof e.Output === 'string' && /\.go:\d+/.test(e.Output)) compile.push(e.Output.trim());
     if (e.Action === 'build-fail') built = false;
     if (!e.Package) continue;
+    if (e.Action === 'output' && /^panic: test timed out after /m.test(e.Output ?? '')) timedOut.add(e.Package);
+    if (e.Test) {
+      const rs = running.get(e.Package) ?? running.set(e.Package, new Set()).get(e.Package)!;
+      if (e.Action === 'run') rs.add(e.Test);
+      if (e.Action === 'pass' || e.Action === 'fail' || e.Action === 'skip') rs.delete(e.Test);
+    }
     if (!e.Test) {
       if (e.Action === 'start') started.add(e.Package);
       if (e.Action === 'pass' || e.Action === 'fail' || e.Action === 'skip') done.set(e.Package, e.Action);
@@ -306,6 +315,13 @@ export function classifyGoTest(r: GoRun): GoVerdict {
   if (broken) return { outcome: 'error', message: `поток go test -json не читается: ${broken}` };
   const unfinished = [...started].filter(p => !done.has(p));
   if (unfinished.length) return { outcome: 'error', message: `go test оборван: нет итога пакетов ${unfinished.slice(0, 3).join(', ')}` };
+  // тайм-аут тестового бинарника (-timeout): упавший раньше тест того же пакета не делает прогон надёжным (R12)
+  const hung = (p: string) => [...running.get(p) ?? []].sort();
+  if (timedOut.size) { const p = [...timedOut].sort()[0];
+    return { outcome: 'error', message: `go test: тайм-аут тестового бинарника (-timeout) в ${p}${hung(p).length ? `, не завершён ${hung(p).slice(0, 3).join(', ')}` : ''}` }; }
+  // тест без итога в пакете без упавшего теста — прогон оборван (паника — с упавшим тестом)
+  const orphan = [...running].filter(([p, rs]) => rs.size && !testPkgs.has(p)).map(([p]) => p).sort();
+  if (orphan.length) return { outcome: 'error', message: `go test оборван: не завершён ${hung(orphan[0]).slice(0, 3).join(', ')} в ${orphan[0]}` };
   if (!built) return r.status === 1 ? { outcome: 'build', message: compile[0] || tail(r.stderr) || 'ошибка сборки' }
     : { outcome: 'error', message: `ошибка сборки с кодом выхода ${r.status}` };
   const failedPkgs = [...done].filter(([, a]) => a === 'fail').map(([p]) => p);

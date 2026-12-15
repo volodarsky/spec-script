@@ -25,9 +25,14 @@ GO="$(node --input-type=module -e "const m = await import('$T/src/rel.ts'); cons
 # клиент TypeScript (profile.yaml: api.ts.dir), если включён
 TS="$(node --input-type=module -e "const m = await import('$T/src/rel.ts'); console.log(m.loadProfile().api?.ts?.dir ?? '')")"
 services="$(node --input-type=module -e "const m = await import('$T/src/rel.ts'); const p = m.loadProfile(); console.log([p.storage?.kind, p.events?.broker].join(':'))")"
-GEN=(out "$GO/domain" "$GO/tests" "$GO/pg" "$GO/api" "$GO/kafka" "$GO/app" "$GO/third_party/specscript" ${TS:+"$TS"})
-# только существующие каталоги: find по отсутствующему (нет go/kafka) — ошибка, и pipefail молча оборвал бы verify
-hash() { local d=(); for x in "${GEN[@]}"; do [ -d "$x" ] && d+=("$x"); done; find "${d[@]}" -type f \( -name 'zz_*' -o -path 'out/*' -o -path '*/third_party/specscript/*' \) | sort | xargs cat | shasum; }
+# сгенерированное: каталоги и отметка генерации (zz_generation.json — файл, R11)
+GEN=(out "$GO/domain" "$GO/tests" "$GO/pg" "$GO/api" "$GO/kafka" "$GO/app" "$GO/third_party/specscript" ${TS:+"$TS"} "$GO/zz_generation.json")
+# только существующие: find по отсутствующему каталогу (нет go/kafka) — ошибка, и pipefail молча оборвал бы verify
+hash() {
+  local d=() f=()
+  for x in "${GEN[@]}"; do if [ -d "$x" ]; then d+=("$x"); elif [ -f "$x" ]; then f+=("$x"); fi; done
+  { find "${d[@]}" -type f \( -name 'zz_*' -o -path 'out/*' -o -path '*/third_party/specscript/*' \); printf '%s\n' ${f[@]+"${f[@]}"}; } | sort | xargs cat | shasum
+}
 gen() { node "$T/bin/specscript.ts" steps; }   # шаги — src/steps.ts
 
 step "Модель (TypeSpec + проверки SpecScript) -> IR и сценарии по модели"

@@ -38,6 +38,9 @@ const node = (f: string, args: string[] = [], quiet = false) => run(process.exec
 const step = (f: string, quiet = false) => node(f, f === 'vendor-runtime.ts' ? ['--refresh'] : [], quiet);   // копия рантайма — только обновить, если есть
 // полная генерация: отметка (go/zz_generation.json) снимается до шагов и пишется после всех — parity сверяет её
 const gen = (quiet = false) => { node('generation.ts', ['--clear']); GEN.forEach(f => step(f, quiet)); node('generation.ts', ['--write']); };
+// шаг, который после полной генерации меняет сгенерированное (встроенный список миграций): отметка — заново после него (R11);
+// сбой шага оставляет проект без отметки, а не с отметкой успешной генерации
+const regen = (f: string) => { node('generation.ts', ['--clear']); node(f, [], true); node('generation.ts', ['--write']); };
 
 const [cmd, ...args] = process.argv.slice(2);
 switch (cmd) {
@@ -53,9 +56,9 @@ switch (cmd) {
   case 'steps': gen(); break;   // все шаги генерации (verify; модель уже собрана)
   case 'gen': node('tsp-to-ir.ts'); gen(); break;
   // --write добавляет миграцию в папку миграций: при storage.migrations.embed встроенный список (go/pg/zz_migrations.go) — заново
-  case 'evolve': node('tsp-to-ir.ts', [], true); gen(true); node('evolve.ts', args); if (args[0] === '--write' || args[0] === '--impl') node('emit-pg.ts', [], true); break;
+  case 'evolve': node('tsp-to-ir.ts', [], true); gen(true); node('evolve.ts', args); if (args[0] === '--write' || args[0] === '--impl') regen('emit-pg.ts'); break;
   // начальные строки справочников — миграцией (INSERT … ON CONFLICT DO NOTHING); при embed — встроенный список заново
-  case 'seed': node('tsp-to-ir.ts', [], true); gen(true); node('seed.ts', args); if (args.includes('--write')) node('emit-pg.ts', [], true); break;
+  case 'seed': node('tsp-to-ir.ts', [], true); gen(true); node('seed.ts', args); if (args.includes('--write')) regen('emit-pg.ts'); break;
   // разовые переходы проекта: отдельно от команд языка
   case 'migrate': {
     const MIGRATIONS: Record<string, string> = { ids: 'migrate-ids.ts' };
