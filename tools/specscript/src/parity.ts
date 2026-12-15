@@ -64,9 +64,11 @@ function comparable(ir: IR, step: Dict, go: boolean) {
 // затем — нарушенный контракт модели: инвариант после успеха или постусловие, даже если Go нарушил его так же.
 function mismatch(ir: IR, trace: Trace, actual: Dict[]) {
   for (const [i, step] of trace.steps.entries()) {
-    const d = step.violation ? { path: 'invariant', expected: 'выполнен', actual: step.violation }
+    // инвариант после успеха — сразу; остановка на инварианте (step.error, R26) — сначала отказ и откат, затем нарушение
+    const d = step.violation && !step.error ? { path: 'invariant', expected: 'выполнен', actual: step.violation }
       : difference(comparable(ir, step, false), comparable(ir, actual[i], true))
-        ?? (step.ensures ? { path: 'ensures', expected: 'выполнено', actual: step.ensures } : undefined);
+        ?? (step.ensures ? { path: 'ensures', expected: 'выполнено', actual: step.ensures }
+          : step.violation ? { path: 'invariant', expected: 'выполнен', actual: step.violation } : undefined);
     if (d) return { step: i + 1, ...d };
   }
 }

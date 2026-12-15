@@ -25,8 +25,14 @@ export type Outcome =
   | { error: string; refusedCell?: string }   // только отказ по статусу, в том числе у вложенной команды
   | { undecided: string }
   // broken — нарушенные постусловия (@ensures): «Агрегат.Команда:id», в том числе у вызванных команд
-  // invalid — созданная запись нарушила инвариант при построении (R16): команда остановлена до вызовов, как в Go
-  | { world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[]; broken?: string[]; invalid?: boolean };
+  // invalid — запись нарушила инвариант (созданная — при построении, R16; своя — при завершении, R19), в том числе
+  // у вызванной команды на любой глубине (R26): команда остановлена, как в Go
+  | { world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[]; broken?: string[]; invalid?: Violation };
+// Нарушенный инвариант: агрегат, id инварианта; своя запись — с id, созданная — created
+export type Violation = { aggregate: string; invariant: string; id?: string; created?: boolean };
+export const violationText = (v: Violation) => v.created ? `созданный ${v.aggregate} нарушает ${v.invariant}` : `${v.aggregate} ${v.id} нарушает ${v.invariant}`;
+// так сообщает Go (specrt.InvariantError)
+export const violationGo = (v: Violation) => `${v.aggregate}: нарушен инвариант ${v.invariant}`;
 // Итог попытки команды — один разбор для check, трассы parity и наблюдения diff (02b). Постусловие команды с кодом
 // агента (impl/) симулятор проверить не может: оно в skipped, проверка — в Go-тестах. Нарушение формального
 // постусловия (своего или у вызванной команды) — ошибка реализации модели: вся попытка откатывается, мир — прежний.
@@ -34,6 +40,7 @@ export type Settled =
   | { kind: 'undecided'; reason: string }
   | { kind: 'refused'; error: string; refusedCell?: string }
   | { kind: 'ensures'; ensures: string; skipped: string[] }
+  | { kind: 'invariant'; violation: Violation; skipped: string[] }
   | { kind: 'done'; world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[]; skipped: string[] };
 export function settle(ir: IR, out: Outcome): Settled {
   if ('undecided' in out) return { kind: 'undecided', reason: `модель не определяет ${out.undecided}` };
@@ -41,6 +48,8 @@ export function settle(ir: IR, out: Outcome): Settled {
   const opaque = (b: string) => { const [t, c] = b.split(':')[0].split('.'); return agentParams(ir.aggregates[t].commands[c]).length > 0; };
   const skipped = (out.broken ?? []).filter(opaque), formal = (out.broken ?? []).filter(b => !opaque(b));
   if (formal.length) return { kind: 'ensures', ensures: formal[0], skipped };
+  // нарушенный инвариант — не успех: попытка откатывается, как в Go (R26)
+  if (out.invalid) return { kind: 'invariant', violation: out.invalid, skipped };
   return { kind: 'done', world: out.world, created: out.created, events: out.events, branches: out.branches, cells: out.cells, skipped };
 }
 export type CheckHit = { id: string; ok: boolean };   // проверка достигнута: ok — пройдена, иначе — отказ ею
@@ -451,7 +460,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     const named: Dict = {};
     const callWhen: boolean[] = [], doCreate: boolean[] = [], evaluated = new Set<string>();
     let selfHook = false;
-    const halt = (extra: Partial<{ broken: string[]; invalid: boolean }>): Outcome => {
+    const halt = (extra: Partial<{ broken: string[]; invalid: Violation }>): Outcome => {
       next[type][id!] = me;
       if (factory) { delete next[type][id!]; created.unshift({ type, state: me }); }
       created.push(...made.filter(m => m).map(m => ({ type: m!.type, state: m!.state })));
@@ -465,7 +474,8 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       branches.push(...sub.branches);
       cells.push(...sub.cells);
       broken.push(...(sub.broken ?? []));
-      if (stopped(sub)) return { world: next, created, events: [...callEvents, ...events], branches, cells, broken };
+      // остановленный вызов останавливает и эту команду — с той же причиной на каждом уровне (R26)
+      if (stopped(sub)) return { world: next, created, events: [...callEvents, ...events], branches, cells, broken, ...(sub.invalid ? { invalid: sub.invalid } : {}) };
     };
     const invoke = (o: Op): Outcome | undefined => {
       const inv = branch.invokes[o.index!];
@@ -538,7 +548,8 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           if (m) me[o.name!] = agg.fields[o.name!].type === 'list' ? [...(me[o.name!] as any[] ?? []), m.state.id] : m.state.id;
           break;
         }
-        case 'check-created': { const m = made[o.index!]; if (m && violated(ir.aggregates[m.type], m.state).length) return halt({ invalid: true }); break; }
+        case 'check-created': { const m = made[o.index!], bad = m && violated(ir.aggregates[m.type], m.state);
+          if (bad?.length) return halt({ invalid: { aggregate: m!.type, invariant: bad[0].id, created: true } }); break; }
         case 'snapshot':
           // связь, которая может указывать на запись, меняемую вызовом, читается до первого вызова (21, R01)
           for (const rn of readBeforeCalls(agg, cmd, branch, factory)) if (cc[rn] instanceof Missing) return { error: 'NotFound' };
@@ -587,7 +598,8 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
         case 'check-self':
           // инвариант своей записи — до постусловий и записи (Check<Агрегат> в Go); с кодом агента (impl/) — после команды:
           // его эффектов симулятор не знает
-          if (!agentArgs.size && violated(agg, me).length) return halt({ invalid: true });
+          const bad = agentArgs.size ? [] : violated(agg, me);
+          if (bad.length) return halt({ invalid: { aggregate: type, invariant: bad[0].id, ...(factory ? { created: true } : { id: id! }) } });
           break;
         case 'ensures': own.push(...ensuresAt(me, [o.name!])); break;
         case 'save-self':

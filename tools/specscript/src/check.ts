@@ -15,7 +15,7 @@ import {
 import { expressionIndex } from './expr-scope.ts';
 import { difference } from './parity-cases.ts';
 import { unknownExpectationKeys } from './expectations.ts';
-import { createSimulator, settle, type CheckHit, type Outcome, type Step, type Trace, type World } from './simulator/simulator.ts';
+import { createSimulator, settle, violationText, violationGo, type CheckHit, type Outcome, type Step, type Trace, type World } from './simulator/simulator.ts';
 import { coverage } from './coverage/coverage.ts';
 import { remarks } from './coverage/remarks.ts';
 import { checkCoverage, checksText, type CheckCoverage, type CheckHits } from './coverage/checks.ts';
@@ -422,7 +422,11 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
             if (!ir.errors.includes(out.error) && !BUILTIN_ERRORS.includes(out.error)) throw new Error(out.error);
             step.error = out.error;
           } else if (out.kind === 'ensures') step.ensures = out.ensures;   // откат: мир, созданные и события — как до шага
-          else {
+          else if (out.kind === 'invariant') {
+            // откат, как у постусловия; отказ — текстом Go (parity сверяет его и откат), нарушение — контракт модели (R26)
+            step.error = violationGo(out.violation);
+            step.violation = `${out.violation.aggregate}.${out.violation.invariant}`;
+          } else {
             const nt = sim.notesOf(out.events, out.world, out.created);
             if ('error' in nt) throw new Error(nt.error);
             current = out.world;
@@ -456,6 +460,8 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         if (out.kind === 'undecided') results.set(sc.id, { reason: out.reason });
         else if (out.kind === 'refused') observe(sc, world, { error: out.error });
         else if (out.kind === 'ensures') observe(sc, world, { ensures: out.ensures });
+        // нарушенный инвариант — не результат для сравнения: сценарий не сравнивается, причина — в skipped (R26)
+        else if (out.kind === 'invariant') results.set(sc.id, { reason: `${violationText(out.violation)} — в Go команда останавливается на нём` });
         else {
           const nt = sim.notesOf(out.events, out.world, out.created);
           if ('error' in nt) { results.set(sc.id, { reason: nt.error }); return; }
@@ -477,6 +483,11 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       else if (out.kind === 'ensures') {
         const [op, eid] = out.ensures.split(':');
         fail(sc.id, `после команды ${op} нарушено постусловие ${eid}`);
+      } else if (out.kind === 'invariant') {
+        // нарушенный инвариант (своя, созданная, у вызванной команды на любой глубине) — ошибка модели при любом then (R26)
+        const text = violationText(out.violation);
+        fail(sc.id, 'error' in sc.then ? `ожидалась ошибка ${sc.then.error}, а ${text} — в Go команда останавливается на нём`
+          : out.violation.created ? text : `после команды ${text}`);
       } else if ('error' in sc.then) {
         // созданная запись нарушила инвариант до вызовов (R16): в Go — ошибка инварианта, отказ вызова не наступает
         // своя запись — тоже (R19): инвариант проверяется до постусловий и записи

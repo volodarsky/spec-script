@@ -5501,3 +5501,100 @@ interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus Touch(): void; }
   }
   assert.equal(readFileSync(join(dir, 'mutations.yaml'), 'utf8'), 'known: []\n');
 });
+
+test('нарушенный инвариант у вызванной команды на любой глубине не теряется: check, diff, parity — как Go (R26)', () => {
+  const model = (inv: boolean) => COMMON + `
+@error model Invalid {}
+@aggregate @initial(S.Active) @terminal()
+${inv ? '@invariant("small", "self.qty < 5")' : ''}
+@sample(#{ id: "b-1", qty: 0 })
+model Box { id: string; @status status: S; qty: int64; }
+@aggregate @initial(S.Active) @terminal()
+${inv ? '@invariant("small", "self.w < 5")' : ''}
+@sample(#{ id: "n-1", w: 0 })
+model Note { id: string; @status status: S; w: int64; }
+@aggregate @initial(S.Active) @terminal()
+${inv ? '@invariant("low", "self.n < 5")' : ''}
+@sample(#{ id: "t-1", noteId: "n-1", ok: false, n: 0 })
+model Team { id: string; @status status: S; @ref(Note, "note") noteId: string; ok: boolean; n: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "g-1", teamIds: #[], ok: false })
+model Group { id: string; @status status: S; @refs(Team, "teams") teamIds: string[]; ok: boolean; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ creates: #[ #{ aggregate: "Box", status: S.Active, set: #{ qty: "7" } } ], invokes: #[ #{ command: "team.Reject" } ] })
+  Pack(@ref(Team, "team") teamId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "team.Push" }, #{ command: "team.Reject" } ] })
+  One(@ref(Team, "team") teamId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "team.Ping" }, #{ command: "team.Reject" } ] })
+  Two(@ref(Team, "team") teamId: string): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("w", "self.w + 5") Touch(): void;
+}
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "note.Touch" } ] })
+  Ping(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("n", "self.n + 5") Push(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @guard("self.ok", Invalid) Reject(): void;
+}
+@commands(Group)
+interface Groups {
+  @by(Actor.Clerk) @factory(#{ id: "'g-' + input.tag" })
+  @branch(#{ to: S.Active, set: #{ ok: "false" }, invokes: #[ #{ command: "team.Push" }, #{ command: "team.Reject" } ] })
+  Make(tag: string, @ref(Team, "team") teamId: string): void;
+  @by(Actor.Clerk) @from(S.Active) @guard("!self.ok", Invalid)
+  @branch(#{ invokesEach: #[ "teams.Push", "teams.Reject" ] })
+  Each(): void;
+}
+`;
+  const given = '{Note: {id: n-1, status: Active, w: 0}, Team: [{id: t-1, status: Active, noteId: n-1, ok: false, n: 0}, {id: t-2, status: Active, noteId: n-1, ok: false, n: -9}], Group: {id: g-1, status: Active, teamIds: [t-2, t-1], ok: false}}';
+  const sc = (id: string, when: string) => ` - id: ${id}\n   section: s\n   title: ${id}\n   given: ${given}\n   when: ${when}\n   then: {error: Invalid}\n`;
+  const scen = SCEN(sc('d0', '{Pack: {teamId: t-1}, by: Clerk}') + sc('d1', '{One: {teamId: t-1}, by: Clerk}') + sc('d2', '{Two: {teamId: t-1}, by: Clerk}') +
+    sc('factory', '{Make: {tag: a, teamId: t-1}, by: Clerk}') + sc('each', '{Each: {}, on: g-1, by: Clerk}'));
+  // без инвариантов — Invalid (отказ Reject) во всех пяти: сценарии верны
+  const plain = project(model(false), scen);
+  assert.ok(jsonCLI(plain, 'check').ok);
+  // diff: остановка на инварианте — не результат для сравнения; причина, сторона и нарушение — в skipped, в обе стороны
+  // (раньше добавление инварианта давало compared без изменений)
+  const git = (...args: string[]) => assert.ok(sh(plain, 'git', ['-c', 'user.name=Test', '-c', 'user.email=test@invalid', ...args]).ok);
+  const tsp = join(plain, 'tsp/main.tsp'), without = readFileSync(tsp, 'utf8');
+  const withInv = without.replace(model(false), model(true));
+  git('init', '-q');
+  for (const [base, next, side] of [[without, withInv, 'текущая модель'], [withInv, without, 'база']]) {
+    writeFileSync(tsp, base);
+    assert.ok(specscript(plain, 'ir').ok);
+    git('add', '-f', 'out/model.ir.json'); git('commit', '-qm', side);
+    writeFileSync(tsp, next);
+    const o = jsonCLI(plain, 'diff', '--base', 'HEAD').result.observations;
+    assert.equal(o.compared, 0, JSON.stringify(o));
+    assert.deepEqual(o.changed, []);
+    assert.deepEqual(o.skipped.map((x: any) => x.scenario).sort(), ['d0', 'd1', 'd2', 'each', 'factory']);
+    assert.match(o.skipped.find((x: any) => x.scenario === 'd2').reason, new RegExp(`^${side}: Note n-1 нарушает small — в Go команда останавливается на нём$`));
+  }
+  const dir = project(model(true), scen);
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  // раньше check принимал error: Invalid во всех, кроме d0; Go — нарушение
+  const ck = jsonCLI(dir, 'check');
+  assert.deepEqual(ck.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => `${d.scenario}: ${d.message}`).sort(), [
+    'd0: ожидалась ошибка Invalid, а созданный Box нарушает small — в Go команда останавливается на нём',
+    'd1: ожидалась ошибка Invalid, а Team t-1 нарушает low — в Go команда останавливается на нём',
+    'd2: ожидалась ошибка Invalid, а Note n-1 нарушает small — в Go команда останавливается на нём',
+    'each: ожидалась ошибка Invalid, а Team t-1 нарушает low — в Go команда останавливается на нём',
+    'factory: ожидалась ошибка Invalid, а Team t-1 нарушает low — в Go команда останавливается на нём',
+  ]);
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  // parity: отказ (текст Go) и откат — как в Go; остаётся только нарушение контракта модели, на каждом стенде
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
+  const want = ['d0', 'd1', 'd2', 'each', 'factory'].flatMap(id => (pg ? ['memory', 'postgres'] : ['memory']).map(b => `${id} ${b}`)).sort();
+  const got = p.diagnostics.map((d: any) => /^(\w+) \((\w+), шаг 1\) invariant: "выполнен" → "(Box\.small|Team\.low|Note\.small)"$/.exec(d.message)).filter(Boolean).map((m: any) => `${m[1]} ${m[2]}`);
+  assert.deepEqual([...new Set(got)].sort(), want, JSON.stringify(p.diagnostics.map((d: any) => d.message)));
+  assert.equal(p.diagnostics.length, got.length, JSON.stringify(p.diagnostics.map((d: any) => d.message)));
+});
