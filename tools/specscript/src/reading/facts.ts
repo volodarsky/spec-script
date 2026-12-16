@@ -5,7 +5,7 @@
 
 import { instantiate, givenIds, withDerived, momentOf, type Dict, type IR, type Aggregate } from '../lib.ts';
 import { scaledValue } from '../scale.ts';
-import { labelOf } from '../labels.ts';
+import { labelOf, moneyLabel, shownValue, words, type ShowOptions } from '../labels.ts';
 import { createCelTyped } from '../cel-typed.ts';
 import type { ScenarioPage } from './book.ts';
 
@@ -61,7 +61,7 @@ export function recordFacts(ir: IR, aggName: string, given: Dict): { state: Dict
     for (const [k, v] of Object.entries(layer)) {
       if (k === '_comment') continue;
       const type = (agg.fields as any)[k];
-      by.set(k, { path: `${aggName}.${k}`, name: k, label: labelOf(ir, `${aggName}.${k}`, k), ...(type ? { type } : {}), raw: structuredClone(v),
+      by.set(k, { path: `${aggName}.${k}`, name: k, label: moneyLabel(labelOf(ir, `${aggName}.${k}`, k), type), ...(type ? { type } : {}), raw: structuredClone(v),
         ...(v === null ? { absent: true as const } : { value: normalized(type, structuredClone(v)) }),
         origin, ...(sample ? { sample } : {}), explicit: origin === 'given' });
     }
@@ -75,7 +75,7 @@ export function recordFacts(ir: IR, aggName: string, given: Dict): { state: Dict
       const operands = [...new Set([...expr.matchAll(/\bself\.(\w+)/g)].map(m => m[1]))];
       if (!operands.every(o => by.has(o) && !by.get(o)!.absent)) continue;   // нет операнда — не вычисляем
       const type = derivedType(ir, aggName, k);
-      facts.push({ path: `${aggName}.${k}`, name: k, label: labelOf(ir, `${aggName}.${k}`, k), ...(type ? { type } : {}), value: full[k],
+      facts.push({ path: `${aggName}.${k}`, name: k, label: moneyLabel(labelOf(ir, `${aggName}.${k}`, k), type), ...(type ? { type } : {}), value: full[k],
         origin: 'calculated', explicit: false, formula: expr, operands });
     }
   }
@@ -87,7 +87,7 @@ const normalizeState = (agg: Aggregate, s: Dict) => Object.fromEntries(Object.en
 export function valuesFacts(ir: IR, owner: string, data: Dict | undefined, types: Record<string, any> | undefined, origin: Origin, labelKey = owner): Fact[] {
   return Object.entries(data ?? {}).map(([k, v]) => {
     const type = types?.[k];
-    return { path: `${owner}.${k}`, name: k, label: labelOf(ir, `${labelKey}.${k}`, k), ...(type ? { type } : {}), raw: structuredClone(v),
+    return { path: `${owner}.${k}`, name: k, label: moneyLabel(labelOf(ir, `${labelKey}.${k}`, k), type), ...(type ? { type } : {}), raw: structuredClone(v),
       ...(v === null ? { absent: true as const } : { value: normalized(type, structuredClone(v)) }), origin, explicit: true };
   });
 }
@@ -105,4 +105,35 @@ export function targetOf(ir: IR, page: ScenarioPage): Target {
   const index = want !== undefined ? ids.indexOf(String(want)) : list.length ? 0 : -1;
   if (index < 0) return undefined;
   return { type: t, index, id: ids[index], record: list[index], ...(want === undefined && list.length > 1 ? { byDefault: true as const } : {}) };
+}
+
+// ---------- вложенные данные (D04b): таблица вместо JSON ----------
+// Колонки — в порядке полей модели строки (затем ключи, которых в модели нет, — в порядке появления), строки — как
+// записаны; пустая ячейка — «не задано», а не пустая строка. Модель строки результата запроса — по представлению
+// (проекция или сводка), не по ключу items/rows.
+export type Column = { key: string; label: string; type?: any };
+export type Table = { model?: string; columns: Column[]; rows: { key: string; value?: unknown; text: string; missing?: true }[][] };
+
+export function tableOf(ir: IR, model: string | undefined, fields: Record<string, any> | undefined, items: Dict[], o: ShowOptions = {}): Table {
+  const keys: string[] = [];
+  for (const k of Object.keys(fields ?? {})) if (items.some(x => x && typeof x === 'object' && k in x)) keys.push(k);
+  for (const x of items) for (const k of Object.keys(x ?? {})) if (!keys.includes(k)) keys.push(k);
+  const columns = keys.map(k => ({ key: k, label: model ? moneyLabel(labelOf(ir, `${model}.${k}`, k), fields?.[k]) : k, ...(fields?.[k] ? { type: fields[k] } : {}) }));
+  return { ...(model ? { model } : {}), columns, rows: items.map(x => columns.map(c => (x && c.key in x
+    ? { key: c.key, value: normalized(c.type, x[c.key]), text: shownValue(ir, c.type, normalized(c.type, x[c.key]), o) }
+    : { key: c.key, text: words(o.lang).missing, missing: true as const }))) };
+}
+
+// модель и поля строки результата запроса (проекция, сводка) или агрегата
+export function rowModelOf(ir: IR, aggregate: string, view?: string): { model: string; fields: Record<string, any> | undefined } {
+  const v: any = view ? (ir.aggregates[aggregate] as any)?.views?.[view] : undefined;
+  const model = v?.projection?.model ?? v?.summary?.model;
+  return model ? { model, fields: (ir as any).types?.[model] } : { model: aggregate, fields: (ir.aggregates[aggregate] as any)?.fields };
+}
+
+// список моделей в поле записи (payments: Payment[]) — таблица; иначе undefined
+export function listTable(ir: IR, type: any, v: unknown, o: ShowOptions = {}): Table | undefined {
+  if (type?.type !== 'list' || type.of?.type !== 'model' || !Array.isArray(v) || !v.length || v.some(x => !x || typeof x !== 'object')) return undefined;
+  const m = type.of.model;
+  return tableOf(ir, m, (ir as any).types?.[m] ?? (ir.aggregates[m] as any)?.fields, v as Dict[], o);
 }

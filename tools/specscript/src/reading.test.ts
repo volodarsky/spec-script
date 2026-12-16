@@ -5,9 +5,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { pageInventory, problems } from './reading/inventory.ts';
 import { buildBook, readSpecFiles, type Book } from './reading/book.ts';
-import { recordFacts, targetOf, valuesFacts } from './reading/facts.ts';
+import { recordFacts, targetOf, valuesFacts, tableOf, rowModelOf, listTable } from './reading/facts.ts';
 import { loadIR } from './lib.ts';
-import { shownValue, moneyText, momentText } from './labels.ts';
+import { shownValue, moneyText, momentText, moneyLabel } from './labels.ts';
 
 const ROOT = (p: string) => fileURLToPath(new URL(`../../../${p}`, import.meta.url));
 // книга проекта: IR из out/ (его свежесть проверяет verify), сценарии — из spec/ заново
@@ -105,7 +105,10 @@ test('значения для людей: копейки, @scale (целое и 
   assert.deepEqual([0, 1, 230000, 140001, -500, 123456789].map(v => shownValue(ir, money, v)), ['0 ₽', '0,01 ₽', '2 300 ₽', '1 400,01 ₽', '−5 ₽', '1 234 567,89 ₽']);
   assert.equal(moneyText(9007199254740991n * 10n), '900 719 925 474 099,1 ₽'.replace('099,1', '099,10'));
   assert.deepEqual([[2, 6000], [2, '60,00'], [2, '60.5'], [1, 125], [1, 80], [2, 12025]].map(([n, v]) => shownValue(ir, { type: 'int', scale: n }, v)), ['60,00', '60,00', '60,50', '12,5', '8,0', '120,25']);
-  assert.equal(shownValue(ir, { type: 'int', unit: 'kg' }, 5), '5 kg');   // единица — как объявлена, без догадок
+  assert.equal(shownValue(ir, { type: 'int', unit: 'kg' }, 5), '5');   // код единицы не дописывается: его называет подпись
+  assert.equal(shownValue(ir, { type: 'int', unit: 't', scale: 2 }, 6000), '60,00');
+  assert.deepEqual([['сумма, коп.', money], ['цена за тонну (коп.)', money], ['сумма, коп.', { type: 'int' }], ['коп.', money]].map(([l, t]) => moneyLabel(l as string, t)),
+    ['сумма', 'цена за тонну', 'сумма, коп.', 'коп.']);
   assert.equal(shownValue(ir, { type: 'int' }, 0), '0');
   assert.equal(shownValue(ir, { type: 'utcDateTime' }, '2026-11-10T07:50:00Z', o), '10.11.2026 10:50');
   assert.equal(shownValue(ir, { type: 'utcDateTime' }, '2026-11-10T21:30:05Z', o), '11.11.2026 00:30:05');
@@ -118,5 +121,39 @@ test('значения для людей: копейки, @scale (целое и 
   assert.equal(shownValue(ir, { type: 'enum', enum: 'PaymentMethod' }, 'Cash'), ir.labels!['PaymentMethod.Cash']);
   assert.equal(shownValue(ir, { type: 'enum', enum: 'Нет' }, 'Code'), 'Code');
   const pay = shownValue(ir, { type: 'model', model: 'Payment' }, { method: 'Card', amount: 100000, paidAt: '2026-11-10T07:45:00Z' }, o);
-  assert.equal(pay, `${ir.labels!['Payment.method'] ?? 'method'}: ${ir.labels!['PaymentMethod.Card']} · ${ir.labels!['Payment.amount'] ?? 'amount'}: 1 000 ₽ · ${ir.labels!['Payment.paidAt'] ?? 'paidAt'}: 10.11.2026 10:45`);
+  assert.equal(pay, `${ir.labels!['Payment.method'] ?? 'method'}: ${ir.labels!['PaymentMethod.Card']} · сумма: 1 000 ₽ · ${ir.labels!['Payment.paidAt'] ?? 'paidAt'}: 10.11.2026 10:45`);
+});
+
+test('вложенные данные: таблица по модели строки (проекция/сводка по представлению, не по ключу), список моделей, пустые ячейки (D04b)', () => {
+  const lab = bookOf('tools/lab'), o = { timezone: 'Europe/Moscow' };
+  const heavy = lab.byId.get('lot/heavy')!;
+  const { model, fields } = rowModelOf(lab.ir, heavy.aggregate!, heavy.operation);
+  assert.equal(model, (lab.ir.aggregates.Lot as any).views.HeavyLots.projection.model);
+  const text = (t: ReturnType<typeof tableOf>) => t.rows.map(r => r.map(c => c.text));
+  const items = (heavy.scenario.then as any).items;
+  // форма items из сценария и та же строка под rows с хранимыми целыми — одинаковый вид
+  const a = tableOf(lab.ir, model, fields, items, o);
+  const b = tableOf(lab.ir, model, fields, [{ tons: 6000, moisture: 125 }, items[1]], o);
+  assert.deepEqual(text(a), [['60,00', '12,5'], ['120,25', '8,0']]);
+  assert.deepEqual(text(b), text(a));
+  assert.deepEqual(a.columns.map(c => c.key), ['tons', 'moisture']);
+  // сводка: денежные столбцы, порядок полей модели строки, заголовки — подписи
+  const vet = bookOf('examples/vetclinic');
+  const rev = vet.byId.get('inv/revenue')!, rm = rowModelOf(vet.ir, rev.aggregate!, rev.operation);
+  const t = tableOf(vet.ir, rm.model, rm.fields, (rev.scenario.then as any).rows, o);
+  assert.deepEqual(t.columns.map(c => c.key), ['month', 'invoices', 'billed', 'collected']);
+  assert.deepEqual(text(t), [['2026-10', '1', '2 300 ₽', '2 300 ₽'], ['2026-11', '2', '4 600 ₽', '3 300 ₽']]);
+  assert.ok(t.columns.every(c => c.label && !c.label.includes('undefined')));
+  // проекция владельцев с rows; ключ, которого нет в модели, — в конце; пропуск — «не задано»
+  const own = lab.byId.get('cases/owners-of-unit')!, om = rowModelOf(lab.ir, own.aggregate!, own.operation);
+  assert.ok(om.model !== 'Case');
+  const x = tableOf(lab.ir, om.model, om.fields, [{ owner: 'Анна', title: 'Заявка' }, { title: '', extra: 1 }], o);
+  assert.deepEqual(x.columns.map(c => c.key), ['title', 'owner', 'extra']);
+  assert.deepEqual(text(x), [['Заявка', 'Анна', 'не задано'], ['пустая строка («»)', 'не задано', '1']]);
+  assert.equal(x.rows[1][1].missing, true);
+  // список моделей в поле агрегата — таблица; пустой список и не модели — нет
+  const pays = listTable(vet.ir, vet.ir.aggregates.Invoice.fields.payments, [{ method: 'Card', amount: 100000, paidAt: '2026-11-10T07:45:00Z' }], o)!;
+  assert.deepEqual(text(pays), [[vet.ir.labels!['PaymentMethod.Card'], '1 000 ₽', '10.11.2026 10:45']]);
+  assert.equal(listTable(vet.ir, vet.ir.aggregates.Invoice.fields.payments, [], o), undefined);
+  assert.equal(listTable(vet.ir, { type: 'list', of: { type: 'string' } }, ['a'], o), undefined);
 });

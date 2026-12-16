@@ -55,6 +55,8 @@ export function momentText(m: string, tz = 'UTC'): string {
 // дата (plainDate) — без сдвига пояса: «2026-03-05» -> «05.03.2026»
 export const dateText = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(8)}.${d.slice(5, 7)}.${d.slice(0, 4)}` : d);
 export const isMoney = (ty: any) => ty?.type === 'int' && ty.unit === 'kopeck' && !ty.scale;
+// подпись денежного поля: значение показано в рублях — пометка «коп.» в конце подписи (по объявленной единице) убирается
+export const moneyLabel = (label: string, ty: any) => (isMoney(ty) ? label.replace(/\s*(,\s*коп\.?|\(коп\.?\))$/, '') || label : label);
 
 // Значение для людей. ty — описание поля IR (тип, enum, единица, масштаб, модель); v — нормализованное значение
 // (целое для @scale — тоже понимается: scaledText различает хранимое целое и запись с запятой).
@@ -66,16 +68,16 @@ export function shownValue(ir: any, ty: any, v: unknown, o: ShowOptions = {}): s
   if (Array.isArray(v)) return v.length ? v.map(x => shownValue(ir, ty?.type === 'list' ? ty.of : undefined, x, o)).join('; ') : w.list;
   if (typeof v === 'boolean') return v ? w.yes : w.no;
   if (ty?.type === 'enum' && typeof v === 'string') return labelOf(ir, `${ty.enum}.${v}`, v);
-  if (ty?.type === 'int' && ty.scale && (typeof v === 'number' || typeof v === 'string')) return scaledText(ty.scale, v) + (ty.unit ? ` ${ty.unit}` : '');
+  // единица, кроме копеек, — код модели (t, kg): в тексте её не пишем, подпись поля её уже называет («вес (т)»)
+  if (ty?.type === 'int' && ty.scale && (typeof v === 'number' || typeof v === 'string')) return scaledText(ty.scale, v);
   if (isMoney(ty) && typeof v === 'number' && Number.isSafeInteger(v)) return moneyText(v);
-  if (ty?.type === 'int' && ty.unit && typeof v === 'number') return `${v} ${ty.unit}`;
   if (ty?.type === 'utcDateTime' && typeof v === 'string') return momentText(v, o.timezone);
   if (ty?.type === 'plainDate' && typeof v === 'string') return dateText(v);
   if (typeof v === 'object') {
     const e = Object.entries(v as any);
     if (!e.length) return w.object;
     const fields = ty?.type === 'model' ? ir.types?.[ty.model] ?? ir.aggregates?.[ty.model]?.fields : undefined;
-    return e.map(([k, x]) => `${ty?.type === 'model' ? labelOf(ir, `${ty.model}.${k}`, k) : k}: ${shownValue(ir, fields?.[k], x, o)}`).join(' · ');
+    return e.map(([k, x]) => `${ty?.type === 'model' ? moneyLabel(labelOf(ir, `${ty.model}.${k}`, k), fields?.[k]) : k}: ${shownValue(ir, fields?.[k], x, o)}`).join(' · ');
   }
   return String(v);
 }
