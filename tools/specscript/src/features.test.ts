@@ -6678,3 +6678,34 @@ interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("${field}
   assert.deepEqual(crash.diagnostics.map((d: any) => [d.code, d.message]), [['check.generator',
     'сбой генератора Go при проверке модели — ошибка инструментов SpecScript: проверка генератора не дала результата (код 3: всё пропало)']]);
 });
+
+test('клиент TypeScript: роль — в заголовок из OpenAPI (session.roleHeader), а не всегда X-Actor-Role (#1)', () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", text: "a" })
+model Note { id: string; @status status: S; text: string; }
+@commands(Note)
+interface NoteCommands { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("text", "input.text") Edit(text: string): void; }
+`, 'title: t\nsections: { s: { title: Р } }\nscenarios: []\n');
+  writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: memory }\n' +
+    'api: { kind: http, actor: session, session: { cookie: hs_session, roleHeader: X-Act-As }, ts: { dir: web/api } }\n');
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  const ts = join(dir, 'web/api'), api = readFileSync(join(ts, 'zz_api.ts'), 'utf8');
+  // OpenAPI описывает заголовок роли — клиент берёт его имя оттуда
+  const oa = JSON.parse(readFileSync(join(dir, 'go/api/zz_openapi.json'), 'utf8'));
+  assert.ok(Object.values<any>(oa.paths).some(m => Object.values<any>(m).some(o => (o.parameters ?? []).some((p: any) => p.name === 'X-Act-As' && p['x-actor-role']))));
+  assert.match(api, /if \(x\.actorRole\) headers\['X-Act-As'\] = x\.actorRole/);
+  assert.doesNotMatch(api, /X-Actor-Role/);
+  // поведение: вызов с actorRole — заголовок X-Act-As
+  writeFileSync(join(ts, 'run.ts'), `import { createApi } from './api.ts'
+const calls: RequestInit[] = []
+globalThis.fetch = (async (_url: string, init: RequestInit) => { calls.push(init); return new Response('{"id":"n-1","status":"Active","text":"b"}', { status: 200, headers: { 'Content-Type': 'application/json' } }) }) as typeof fetch
+await createApi().edit('n-1', { text: 'b' }, { actorRole: 'Clerk' })
+console.log(JSON.stringify(calls[0].headers))
+`);
+  writeFileSync(join(ts, 'api.ts'), api.replace("from './zz_labels'", "from './zz_labels.ts'"));
+  const r = spawnSync(process.execPath, [join(ts, 'run.ts')], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout), { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Act-As': 'Clerk' });
+});

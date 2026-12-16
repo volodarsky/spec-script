@@ -66,6 +66,12 @@ export function tsClient(oa: any, ir: any, reactQuery = false): Record<string, s
       for (const p of o.parameters ?? []) if (p['x-actor-role'] || p.name === 'X-Actor') return ty(p.schema);
     return 'string';
   })();
+  // заголовок роли — имя параметра с x-actor-role из OpenAPI (session.roleHeader — своё имя, #1); нет такого — X-Actor-Role
+  const roleHeader = (() => {
+    for (const m of Object.values<any>(oa.paths ?? {})) for (const o of Object.values<any>(m))
+      for (const p of o.parameters ?? []) if (p['x-actor-role']) return String(p.name);
+    return 'X-Actor-Role';
+  })();
   const base = oa.servers?.[0]?.url ?? '';
 
   api += `// ---------- вызов ----------
@@ -73,7 +79,7 @@ export function tsClient(oa: any, ir: any, reactQuery = false): Record<string, s
 /** Базовый адрес API (servers[0].url, api.basePath). */
 export const API_BASE_PATH = ${q(base)}
 
-/** Роль участника (X-Actor-Role / X-Actor). */
+/** Роль участника (${roleHeader} / X-Actor). */
 export type Role = ${roleEnum}
 
 export interface ApiOptions {
@@ -91,7 +97,7 @@ export interface CallOptions {
   signal?: AbortSignal
   /** ETag из ответа (etagOf): команда выполнится, только если агрегат не менялся (иначе 412) */
   ifMatch?: string
-  /** от какой роли действует участник с несколькими ролями */
+  /** от какой роли действует участник с несколькими ролями (заголовок ${roleHeader}) */
   actorRole?: Role
 }
 
@@ -148,7 +154,7 @@ async function call<T>(o: ApiOptions, method: 'GET' | 'POST', path: string, quer
   const headers: Record<string, string> = { Accept: 'application/json', ...(o.headers ? await o.headers() : {}) }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (x.ifMatch) headers['If-Match'] = x.ifMatch
-  if (x.actorRole) headers['X-Actor-Role'] = x.actorRole
+  if (x.actorRole) headers['${roleHeader}'] = x.actorRole
   const f = o.fetch ?? ((r: RequestInfo | URL, i?: RequestInit) => globalThis.fetch(r, i))
   const res = await f(o.baseUrl && /^https?:/.test(o.baseUrl) ? url.href : url.pathname + url.search, {
     method, headers, credentials: o.credentials ?? 'same-origin', signal: x.signal,
