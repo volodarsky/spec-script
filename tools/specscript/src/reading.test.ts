@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
 import { fileURLToPath } from 'node:url';
 import { pageInventory, problems, inventory } from './reading/inventory.ts';
 import { buildBook, readSpecFiles, type Book } from './reading/book.ts';
@@ -480,4 +482,37 @@ test('экранирование по контексту: кавычки, &, <, 
   assert.ok(!md.includes('</script><script>') && !/[^\\]\]\(javascript:/.test(md), 'ссылка из данных — только экранированной');
   assert.ok(mcard.includes('\\*звёзды\\*') && mcard.includes('\\| труба') && mcard.includes('&lt;b&gt;'));
   assert.ok(!/#решётка\n\nвторая/.test(md));
+});
+
+test('render во временной копии: свежий вывод совпадает с примером, повтор поверх и с чистого листа — те же байты, ни повторов, ни битых ссылок; html выключен — out/html нет (D11)', () => {
+  const { mkdtempSync, cpSync, mkdirSync, symlinkSync, rmSync, readdirSync, writeFileSync } = require('node:fs') as typeof import('node:fs');
+  const { execFileSync } = require('node:child_process') as typeof import('node:child_process');
+  const { tmpdir } = require('node:os') as typeof import('node:os');
+  const { join } = require('node:path') as typeof import('node:path');
+  const tools = ROOT('tools/specscript'), src = ROOT('examples/vetclinic');
+  const dir = mkdtempSync(join(tmpdir(), 'render-'));
+  try {
+    cpSync(src, dir, { recursive: true, filter: p => !/\/(node_modules|web|\.git)(\/|$)/.test(p.slice(src.length)) });
+    mkdirSync(join(dir, 'node_modules/@specdev'), { recursive: true });
+    symlinkSync(tools, join(dir, 'node_modules/@specdev/specscript'), 'dir');
+    const render = () => execFileSync(process.execPath, [join(tools, 'bin/specscript.ts'), 'render'], { cwd: dir, stdio: 'pipe' });
+    const snap = () => Object.fromEntries([...readdirSync(join(dir, 'out')).filter(f => f.endsWith('.md')).map(f => [f, join(dir, 'out', f)]),
+      ...readdirSync(join(dir, 'out/html')).map(f => [`html/${f}`, join(dir, 'out/html', f)])].map(([k, f]) => [k, readFileSync(f, 'utf8')]));
+    // с чистого листа
+    rmSync(join(dir, 'out/html'), { recursive: true, force: true });
+    for (const f of readdirSync(join(dir, 'out'))) if (f.endsWith('.md')) rmSync(join(dir, 'out', f));
+    render();
+    const first = snap();
+    // свежий вывод — тот же, что в примере (в git); значит, остальные проверки по out/ читают не устаревшее
+    for (const [k, v] of Object.entries(first)) assert.equal(v, readFileSync(join(src, 'out', k), 'utf8'), k);
+    assert.deepEqual(problems(inventory(join(dir, 'out/html'))), { duplicates: [], broken: [] });
+    // повтор поверх существующего — те же байты
+    render();
+    assert.deepEqual(snap(), first);
+    // html выключен — страниц не остаётся, Markdown тот же
+    writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8').replace(/html: true/, 'html: false'));
+    render();
+    assert.ok(!require('node:fs').existsSync(join(dir, 'out/html')));
+    assert.equal(readFileSync(join(dir, 'out/scenarios.md'), 'utf8'), first['scenarios.md']);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
