@@ -7034,3 +7034,62 @@ interface Notes {
   goTest(dir);
   if (HAS_GO) { const p = jsonCLI(dir, 'parity'); assert.ok(p.ok, JSON.stringify(p.diagnostics)); }
 });
+
+test('путь после индекса списка читается до первого вызова: элемент по индексу, любой элемент для map/filter/вычисляемого индекса (R48)', () => {
+  const cmd = (n: string, v: string, params = '') =>
+    `  @by(Actor.Clerk) @from(S.Active)\n  @branch(#{ invokes: #[ #{ command: "tm.Hit" }, #{ command: "tm.Put", args: #{ v: "${v}", w: "tm.hits" } } ] })\n  ${n}(@ref(Team, "tm") tmId: string${params}): void;\n`;
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", hits: 0, seen: 0, last: 0 })
+model Team { id: string; @status status: S; hits: int64; seen: int64; last: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "g-1", teamId: "t-1" })
+model Group { id: string; @status status: S; @ref(Team, "team") teamId: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", memberIds: #[], n: 0 })
+model Note { id: string; @status status: S; @refs(Group, "groups") memberIds: string[]; n: int64; }
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("hits", "self.hits + 1") Hit(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("seen", "input.v") @effect("last", "input.w") Put(v: int64, w: int64): void;
+}
+@commands(Note)
+interface Notes {
+${cmd('Idx0', 'self.groups[0].team.hits')}${cmd('Idx1', 'self.groups[1].team.hits')}${cmd('Map', 'self.groups.map(g, g.team.hits)[0]')}${cmd('Filt', "self.groups.filter(g, g.id != 'g-0')[0].team.hits")}${cmd('Comp', 'self.groups[self.n].team.hits')}${cmd('Cond', 'size(self.groups) > 0 ? self.groups[0].team.hits : 5')}${cmd('Root', 'gs[0].team.hits', ', @refs(Group, "gs") gsIds: string[]')}
+}
+`, SCEN([
+    // ревью 1.8.0, viaindex: tm и self.groups[0].team — одна запись; check ждал seen=0, Go записывал 1
+    ['idx0/same', 'memberIds: [g-1]', '{Idx0: {tmId: t-1}, by: Clerk}', '{Team: {id: t-1, hits: 1, seen: 0, last: 0}}'],
+    // другой id: вызов меняет t-1, выражение читает t-0 — его значение
+    ['idx0/other', 'memberIds: [g-0]', '{Idx0: {tmId: t-1}, by: Clerk}', '{Team: [{id: t-0, hits: 4, seen: 0}, {id: t-1, hits: 1, seen: 4}]}'],
+    // второй индекс (невыбранная связь в given обязана быть — висячую ссылку check не пропускает; что читается только
+    // выбранный элемент, видно по Go ниже)
+    ['idx1/same', 'memberIds: [g-0, g-1]', '{Idx1: {tmId: t-1}, by: Clerk}', '{Team: {id: t-1, hits: 1, seen: 0}}'],
+    ['map/same', 'memberIds: [g-1, g-0]', '{Map: {tmId: t-1}, by: Clerk}', '{Team: {id: t-1, hits: 1, seen: 0}}'],
+    ['filt/same', 'memberIds: [g-0, g-1]', '{Filt: {tmId: t-1}, by: Clerk}', '{Team: {id: t-1, hits: 1, seen: 0}}'],
+    ['comp/same', 'memberIds: [g-0, g-1], n: 1', '{Comp: {tmId: t-1}, by: Clerk}', '{Team: {id: t-1, hits: 1, seen: 0}}'],
+    ['cond/same', 'memberIds: [g-1]', '{Cond: {tmId: t-1}, by: Clerk}', '{Team: {id: t-1, hits: 1, seen: 0}}'],
+    ['cond/empty', 'memberIds: []', '{Cond: {tmId: t-1}, by: Clerk}', '{Team: {id: t-1, hits: 1, seen: 5}}'],
+    ['root/same', 'memberIds: []', '{Root: {tmId: t-1, gsIds: [g-1]}, by: Clerk}', '{Team: {id: t-1, hits: 1, seen: 0}}'],
+  ].map(([id, note, when, then]) => ` - id: ${id}
+   section: s
+   title: ${id}
+   given: {Note: {id: n-1, status: Active, ${note}}, Group: [{id: g-0, status: Active, teamId: t-0}, {id: g-1, status: Active, teamId: t-1}], Team: [{id: t-0, status: Active, hits: 4}, {id: t-1, status: Active}]}
+   when: ${when}
+   then: ${then}
+`).join('')));
+  const c = specscript(dir, 'check');
+  assert.ok(c.ok, c.out);
+  const plan = jsonCLI(dir, 'explain', 'Note.Idx0').result;
+  assert.match(JSON.stringify(plan), /self\.groups\[0\]\.team/);
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  const go = goText(dir);
+  // литеральный индекс — только этот элемент, если он есть; map, filter, вычисляемый индекс — каждый элемент
+  assert.match(go, /r1 := loadNoteGroups\(x\.MemberIds\)\n\t+if len\(r1\) > 0 \{\n\t+_ = loadGroupTeam\(r1\[0\]\.TeamID\) \/\/ self\.groups\[0\]\.team: до первого вызова/);
+  assert.match(go, /if len\(r1\) > 1 \{\n\t+_ = loadGroupTeam\(r1\[1\]\.TeamID\)/);
+  assert.match(go, /for _, e1 := range r1 \{\n\t+_ = loadGroupTeam\(e1\.TeamID\) \/\/ self\.groups\[\*\]\.team/);
+  assert.match(go, /if len\(gs\(\)\) > 0 \{\n\t+_ = loadGroupTeam\(gs\(\)\[0\]\.TeamID\) \/\/ gs\[0\]\.team/);
+  goTest(dir);
+  if (HAS_GO) { const p = jsonCLI(dir, 'parity'); assert.ok(p.ok, JSON.stringify(p.diagnostics)); }
+});

@@ -9,7 +9,7 @@
 import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, setLazy, loadersGo, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
 import { dependencies, type Expressions } from './dependencies.ts';
 import { branchesOf, createsOf, eachesOf, intRange, idKinds, transitionSources, type Dict, type Branch } from './lib.ts';
-import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, pathHops, type Scope, type T, ruleCall } from './cel-go.ts';
+import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, chainHops, earlySteps, type Scope, type T, ruleCall } from './cel-go.ts';
 import { eventSource, branchEmissions } from './events.ts';
 import { RUNTIME, goPath, projectOf, buildRel, loadProfile, extraReserved } from './rel.ts';
 import { allowedPlan, SYSTEM } from './http.ts';
@@ -736,16 +736,21 @@ for (const [name, a] of aggs) {
             o += guarded(e, `_ = ${before[e.path] ?? `${goName(e.path)}()`} // ${e.path}: до первого вызова — запись может быть той, что меняет вызов`);
           // путь по связям (self.target.hits, group.team.hits, self.members) — загрузчиками по шагам, каждый шаг до первого
           // вызова (R01, R29); необязательное поле или связь без значения — дальше читать нечего (R21)
-          for (const e of early.filter(e => e.path.includes('.'))) {
-            const r0 = e.path.split('.')[0], root = r0 !== 'self' ? relOrMany(a, c, r0)! : undefined;
-            const hops = pathHops(e.path, { aggregate: root ? root.aggregate : name }, ir.aggregates);
+          // выбор элемента списка (R48): индекс — если элемент есть, любой элемент — каждый; дальше путь — от элемента
+          for (const e of early) {
+            const steps = earlySteps(e);
+            if (steps.length < 2) continue;
+            const r0 = (steps[0] as { field: string }).field, root = r0 !== 'self' ? relOrMany(a, c, r0)! : undefined;
+            const hops = chainHops(steps, { aggregate: root ? root.aggregate : name, list: !!root?.many }, ir.aggregates);
             if (hops.at(-1)?.path !== e.path) throw new Error(`${name}.${cn}: путь ${e.path} — не по связям`);
             const lines: string[] = [];
             let v = root ? (before[r0] ?? `${goName(r0)}()`) : 'x', A = root ? root.aggregate : name, open = 0;
             const put = (l: string) => lines.push('\t'.repeat(open) + l);
             if (root?.optional) { put(`if r0 := ${v}; r0 != nil {`); open++; v = 'r0'; }
             hops.forEach((h, i) => {
-              const fn = loaderName(A, h.path.split('.').at(-1)!), last = i === hops.length - 1;
+              if (h.pick === 'each') { put(`for _, e${i} := range ${v} {`); open++; v = `e${i}`; }
+              else if (h.pick !== undefined) { put(`if len(${v}) > ${h.pick} {`); open++; v = `${v}[${h.pick}]`; }
+              const fn = loaderName(A, h.name!), last = i === hops.length - 1;
               let arg = h.hasMany ? `${v}.ID` : `${v}.${pascal(h.field!)}`;
               // наличие значения и представление ключа в Go — раздельно (R50): указатель — проверить nil и разыменовать,
               // необязательный список (@refs) — срез как есть: без значения он пуст, загрузчик ничего не читает

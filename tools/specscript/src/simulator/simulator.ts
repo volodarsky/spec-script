@@ -9,7 +9,7 @@ import {
   type Aggregate, type Command, type Dict, type Field, type IR, type Read, type Scenario, type View,
 } from '../lib.ts';
 import { eventSource } from '../events.ts';
-import { notifyRules, relsOf, relOrMany, ruleCall } from '../cel-go.ts';
+import { notifyRules, relsOf, relOrMany, ruleCall, earlySteps } from '../cel-go.ts';
 import { expressionIndex, type Reads } from '../expr-scope.ts';
 import { checkedPlan, type CommandPlan, type Op, type Target } from '../exec-plan.ts';
 import { cmpVal, isoWeek, quarterOf, weightedRound } from './summary.ts';
@@ -605,14 +605,25 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           // условие — из плана: только циклы — если один из них не пуст (R22); путь через self — по частям (self.team —
           // связь в self), необязательное поле без значения — связи нет (R21)
           // путь по связям (group.team, self.members) — по шагам, как загрузчики Go (R29)
+          // выбор элемента (R48): индекс — если элемент есть, любой элемент — каждый, по порядку; шаги — из плана
           for (const e of o.snap!.early) {
             if (e.loops && !e.loops.some(j => eachList[j].length)) continue;
-            let v: any = cc;
-            for (const seg of e.path.split('.')) {
-              if (v == null || Array.isArray(v)) break;
-              v = v[seg];
-              if (v instanceof Missing) return { error: v.given ?? 'NotFound' };
-            }
+            const steps = earlySteps(e);
+            const walk = (v: any, i: number): string | undefined => {
+              for (; i < steps.length; i++) {
+                const st = steps[i];
+                if (v == null) return;
+                if ('field' in st) {
+                  if (Array.isArray(v)) return;
+                  v = v[st.field];
+                  if (v instanceof Missing) return v.given ?? 'NotFound';
+                } else if (!Array.isArray(v)) return;
+                else if ('index' in st) { v = v[st.index]; if (v instanceof Missing) return v.given ?? 'NotFound'; }
+                else { for (const x of v) { if (x instanceof Missing) return x.given ?? 'NotFound'; const r = walk(x, i + 1); if (r) return r; } return; }
+              }
+            };
+            const err = walk(cc, 0);
+            if (err) return { error: err };
           }
           break;
         case 'invoke': { const r = invoke(o); if (r) return r; break; }

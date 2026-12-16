@@ -2,7 +2,7 @@
 // Поддерживается подмножество, нужное модели; всё остальное — понятная ошибка при генерации.
 
 import { parse } from '@marcbachmann/cel-js';
-import { dependencies, notificationExpressions, invocationExpressions } from './dependencies.ts';
+import { dependencies, notificationExpressions, invocationExpressions, accessChains, chainText, type AccessChain, type AccessStep } from './dependencies.ts';
 import { dualParse } from './cel-dual.ts';
 import { createCelTyped, type TNode } from './cel-typed.ts';
 
@@ -75,9 +75,36 @@ export function readBeforeCalls(agg: any, cmd: any, b: any, factory: boolean, ag
 // То же с условием (R22): связь, которую читают только выражения циклов (invokesEach), читается заранее, лишь если хотя
 // бы один из этих циклов не пуст (loops — их номера); читают выражения обычных вызовов — всегда (loops нет). optional —
 // на пути есть необязательное поле или связь: без значения связи нет, читать нечего (R21).
-export type EarlyRead = { path: string; loops?: number[]; optional?: boolean };
+// steps — путь структурно (R48), если в нём выбор элемента списка: индекс или любой элемент; без него путь — поля через «.»
+export type EarlyRead = { path: string; loops?: number[]; optional?: boolean; steps?: AccessChain };
+// Шаги пути раннего чтения: структурные (steps) или поля строки пути (в ней тогда нет выбора элемента).
+export const earlySteps = (e: EarlyRead): AccessChain => e.steps ?? e.path.split('.').map(field => ({ field }));
 // Шаги пути по связям: «self.team.hits» → [{path: self.team, …}]; после списка (many) путь не продолжается.
-export type PathHop = { path: string; aggregate: string; field?: string; hasMany?: boolean; many?: boolean; optional?: boolean };
+// pick — выбор элемента списка, полученного предыдущим шагом, перед этим шагом (R48): индекс или каждый элемент.
+export type PathHop = { path: string; name?: string; aggregate: string; field?: string; hasMany?: boolean; many?: boolean; optional?: boolean; pick?: number | 'each' };
+// Шаги цепочки по связям от агрегата start (list — значение уже список записей: корень-связь @refs). После списка путь
+// продолжается только через выбор элемента; поле, не являющееся связью, и прочие шаги путь заканчивают.
+export function chainHops(chain: AccessChain, start: { aggregate: string; list?: boolean }, aggs: Record<string, any>): PathHop[] {
+  const out: PathHop[] = [];
+  let A = start.aggregate, list = !!start.list, pick: number | 'each' | undefined;
+  for (let i = 1; i < chain.length; i++) {
+    const st: AccessStep = chain[i];
+    if (!('field' in st)) {
+      if (!list || pick !== undefined) break;
+      pick = 'index' in st ? st.index : 'each';
+      continue;
+    }
+    if (list && pick === undefined) break;
+    const a = aggs[A], r = a?.relations?.[st.field], h = a?.hasMany?.[st.field];
+    if (!r && !h) break;
+    const hop: PathHop = { path: chainText(chain.slice(0, i + 1)), name: st.field, aggregate: (r ?? h).aggregate, ...(pick !== undefined ? { pick } : {}) };
+    if (h) Object.assign(hop, { hasMany: true, many: true });
+    else Object.assign(hop, { field: r.field, ...(r.many ? { many: true } : {}), ...(a.fields?.[r.field]?.optional ? { optional: true } : {}) });
+    out.push(hop);
+    A = hop.aggregate; list = !!hop.many; pick = undefined;
+  }
+  return out;
+}
 export function pathHops(path: string, start: { aggregate: string; optional?: boolean }, aggs: Record<string, any>): PathHop[] {
   const s = path.split('.'), out: PathHop[] = [];
   let A = start.aggregate;
@@ -111,8 +138,12 @@ export function changedByCalls(agg: any, cmd: any, calls: { relation: string; co
 export function earlyReads(agg: any, cmd: any, b: any, factory: boolean, aggs: Record<string, any> = {}): EarlyRead[] {
   const each = b.invokesEach ?? [], inv = b.invokes ?? [];
   if (!(inv.length > 1 || each.length)) return [];
-  const byCall = dependencies(inv.slice(1).flatMap((i: any) => factory ? invocationExpressions(i) : Object.values(i.args ?? {})));
-  const byLoop = each.map((ie: any) => dependencies(invocationExpressions(ie)));
+  const callExprs = inv.slice(1).flatMap((i: any) => factory ? invocationExpressions(i) : Object.values(i.args ?? {}));
+  const loopExprs = each.map((ie: any) => invocationExpressions(ie));
+  // пути — цепочками доступа (R48): после выбора элемента списка путь продолжается
+  const withChains = (exprs: any[]) => { const cs = accessChains(exprs); return { ...dependencies(exprs), paths: new Set(cs.map(chainText)), chains: cs }; };
+  const byCall = withChains(callExprs);
+  const byLoop = loopExprs.map(withChains);
   const rels = relsOf(agg, cmd);
   const self = Object.keys(aggs).find(n => aggs[n] === agg);
   const typeOf = (rn: string) => relOrMany(agg, cmd, rn)?.aggregate;
@@ -130,17 +161,21 @@ export function earlyReads(agg: any, cmd: any, b: any, factory: boolean, aggs: R
   };
   const roots = new Set([...byCall.roots, ...byLoop.flatMap((d: any) => [...d.roots])]);
   for (const rn of roots) if (rels[rn] || agg.hasMany?.[rn]) if (changesRoot(rn)) add(rn, d => d.roots.has(rn), rels[rn]?.optional ? { optional: true } : {});
-  // шаги путей по связям: от self и от корня-связи
-  const paths = new Set([...byCall.paths, ...byLoop.flatMap((d: any) => [...d.paths])]);
-  for (const p of [...paths].sort()) {
-    const r0 = p.split('.')[0];
-    const start = r0 === 'self' ? (self ? { aggregate: self } : undefined) : typeOf(r0) && !relOrMany(agg, cmd, r0)!.many ? { aggregate: typeOf(r0)!, optional: !!rels[r0]?.optional } : undefined;
+  // шаги путей по связям: от self и от корня-связи (корень @refs — список: дальше только через выбор элемента, R48)
+  const chains = new Map<string, AccessChain>();
+  for (const c of [...byCall.chains, ...byLoop.flatMap((d: any) => d.chains)]) if (!chains.has(chainText(c))) chains.set(chainText(c), c);
+  for (const p of [...chains.keys()].sort()) {
+    const chain = chains.get(p)!, r0 = (chain[0] as { field: string }).field, rr = r0 === 'self' ? undefined : relOrMany(agg, cmd, r0);
+    const start = r0 === 'self' ? (self ? { aggregate: self } : undefined) : rr ? { aggregate: rr.aggregate, optional: !!rels[r0]?.optional, list: !!rr.many } : undefined;
     if (!start) continue;
     let optional = !!start.optional;
-    for (const h of pathHops(p, start, aggs)) {
+    const hops = chainHops(chain, start, aggs);
+    hops.forEach((h, k) => {
       optional ||= !!h.optional;
-      if (all.has(h.aggregate)) add(h.path, d => d.paths.has(h.path), optional ? { optional: true } : {});
-    }
+      const picked = hops.slice(0, k + 1).some(x => x.pick !== undefined);
+      if (all.has(h.aggregate)) add(h.path, d => d.paths.has(h.path), { ...(optional ? { optional: true } : {}),
+        ...(picked ? { steps: chain.slice(0, chain.findIndex((_, i) => chainText(chain.slice(0, i + 1)) === h.path) + 1) } : {}) });
+    });
   }
   return out;
 }

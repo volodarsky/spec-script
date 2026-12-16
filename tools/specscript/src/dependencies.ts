@@ -215,3 +215,75 @@ export const invocationExpressions = (inv: Invocation) => [inv.when, ...Object.v
 export const summaryExpressions = (s?: View['summary']) => expressionsOf(visit => visitSummary(s, visit));
 export const viewExpressions = (v: View, count = false) => expressionsOf(visit => visitView(v, visit, count));
 export const notificationExpressions = (n: Partial<NotifyRule>) => [n.when, n.to, n.text, n.link, n.key];
+
+// ---------- цепочки доступа (R48) ----------
+// Путь чтения структурно: корень и шаги — поле, элемент списка по литеральному индексу или любой элемент
+// (макрос all/exists/map/filter, вычисляемый индекс, индекс по результату filter). Строка пути — только для показа
+// и сравнения: self.groups[0].team, self.groups[*].team. Шаги после выбора элемента сохраняются (раньше путь
+// обрывался на списке), источник элемента — тот же список, а не произвольная запись.
+export type AccessStep = { field: string } | { index: number } | { each: true };
+export type AccessChain = AccessStep[];
+export const chainText = (c: AccessChain): string => c.map((s, i) => 'field' in s ? (i ? '.' : '') + s.field : 'index' in s ? `[${s.index}]` : '[*]').join('');
+type Source = { chain: AccessChain; filtered?: boolean };
+function chainsOf(expr: string): AccessChain[] {
+  const reads = new Map<string, AccessChain>();
+  const bindings = new Map<string, readonly Source[]>();
+  const note = (c: AccessChain) => { const t = chainText(c); if (!reads.has(t)) reads.set(t, c); return c; };
+  const union = (xs: (readonly Source[])[]) => xs.flat();
+  const walk = (n: ASTNode, locals: ReadonlySet<string>): readonly Source[] => {
+    switch (n.op) {
+      case 'value': return [];
+      case 'id':
+        if (locals.has(n.args)) return bindings.get(n.args) ?? [];
+        return [{ chain: note([{ field: n.args }]) }];
+      case '.': case '.?': {
+        const [base, field] = n.args;
+        return walk(base, locals).map(s => ({ chain: note([...s.chain, { field }]) }));
+      }
+      case '[]': {
+        const [base, key] = n.args;
+        const sources = walk(base, locals);
+        walk(key, locals);
+        // ключ-строка — поле карты; число — элемент по индексу; иначе (и после filter) — какой-то из элементов
+        const lit = key.op === 'value' ? key.args : undefined;
+        const step = (s: Source): AccessStep => typeof lit === 'string' ? { field: lit }
+          : (typeof lit === 'bigint' || typeof lit === 'number') && !s.filtered ? { index: Number(lit) } : { each: true };
+        return sources.map(s => ({ chain: note([...s.chain, step(s)]) }));
+      }
+      case 'call': n.args[1].forEach((x: ASTNode) => walk(x, locals)); return [];
+      case 'rcall': {
+        const [name, receiver, args] = n.args;
+        const sources = walk(receiver, locals);
+        if (macros.has(name) && args[0]?.op === 'id') {
+          const item = args[0].args, previous = bindings.get(item);
+          bindings.set(item, sources.map(s => ({ chain: note([...s.chain, { each: true }]) })));
+          const results = args.slice(1).map((x: ASTNode) => walk(x, new Set(locals).add(item)));
+          if (previous) bindings.set(item, previous); else bindings.delete(item);
+          if (name === 'filter') return sources.map(s => ({ chain: s.chain, filtered: true }));
+          if (name === 'map') return results.at(-1) ?? [];
+          return [];
+        }
+        args.forEach((x: ASTNode) => walk(x, locals));
+        return [];
+      }
+      case '!_': case '-_': walk(n.args, locals); return [];
+      case 'map': n.args.forEach(([k, v]: ASTNode[]) => { walk(k, locals); walk(v, locals); }); return [];
+      case '?:': { const [c, t, e] = n.args; walk(c, locals); return union([walk(t, locals), walk(e, locals)]); }
+      case '+': case 'list': return union((n.args as ASTNode[]).map(x => walk(x, locals)));
+      default: n.args.forEach((x: ASTNode) => walk(x, locals)); return [];
+    }
+  };
+  walk(parse(expr).ast, new Set());
+  return [...reads.values()];
+}
+const chainCache = new Map<string, AccessChain[]>();
+// все прочитанные цепочки выражений (каждый префикс — отдельно), без повторов, в порядке первого появления
+export function accessChains(exprs: Expressions): AccessChain[] {
+  const out = new Map<string, AccessChain>();
+  for (const e of typeof exprs === 'string' ? [exprs] : exprs ?? []) if (e) {
+    let cs = chainCache.get(e);
+    if (!cs) { cs = chainsOf(e); chainCache.set(e, cs); }
+    for (const c of cs) if (!out.has(chainText(c))) out.set(chainText(c), c);
+  }
+  return [...out.values()];
+}
