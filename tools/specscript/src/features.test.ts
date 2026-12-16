@@ -6974,3 +6974,63 @@ interface Cases {
   try { goTest(dir); } finally { if (via === undefined) delete process.env.SPEC_VIA; else process.env.SPEC_VIA = via; }
   if (HAS_GO) { const p = jsonCLI(dir, 'parity'); assert.ok(p.ok, JSON.stringify(p.diagnostics)); }
 });
+
+test('необязательный список @refs в снимке до вызовов — срез без разыменования; пусто, нет поля, повтор, два цикла (R50)', () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", hits: 0, seen: 0, last: 0 })
+model Team { id: string; @status status: S; hits: int64; seen: int64; last: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "g-1", teamId: "t-1" })
+model Group { id: string; @status status: S; @ref(Team, "team") teamId: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", memberIds: #[], n: 0 })
+model Note { id: string; @status status: S; @ref(Group, "group") groupId?: string; @refs(Team, "members") memberIds?: string[]; n: int64; }
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("hits", "self.hits + 1") Hit(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("seen", "input.v") @effect("last", "input.w") Put(v: int64, w: int64): void;
+}
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokesEach: #[ #{ command: "members.Hit" }, #{ command: "members.Put", args: #{ v: "self.members[0].hits", w: "item.hits" } } ] })
+  Each(): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokesEach: #[ #{ command: "members.Hit" }, #{ command: "members.Put", args: #{ v: "has(self.groupId) ? self.group.team.hits : 7", w: "item.hits" } } ] })
+  Via(): void;
+}
+`, SCEN([
+    ['each/one', 'memberIds: [t-1]', '{Each: {}, by: Clerk}', '{Team: {hits: 1, seen: 0, last: 1}}'],
+    ['each/none', '', '{Each: {}, by: Clerk}', '{Team: {hits: 0, seen: 0, last: 0}}'],
+    ['each/empty', 'memberIds: []', '{Each: {}, by: Clerk}', '{Team: {hits: 0, seen: 0, last: 0}}'],
+    ['each/dup', 'memberIds: [t-1, t-1]', '{Each: {}, by: Clerk}', '{Team: {hits: 2, seen: 0, last: 2}}'],
+    // одиночная необязательная ссылка на пути (контроль R21): есть — снимок до вызовов, нет — ветка условия
+    ['via/group', 'memberIds: [t-1], groupId: g-1', '{Via: {}, by: Clerk}', '{Team: {hits: 1, seen: 0, last: 1}}'],
+    ['via/nogroup', 'memberIds: [t-1]', '{Via: {}, by: Clerk}', '{Team: {hits: 1, seen: 7, last: 1}}'],
+  ].map(([id, note, when, then]) => ` - id: ${id}
+   section: s
+   title: ${id}
+   given: {Note: {id: n-1, status: Active${note ? ', ' + note : ''}}, Team: {id: t-1, status: Active}, Group: {id: g-1, status: Active, teamId: t-1}}
+   when: ${when}
+   then: ${then}
+`).join('') + ` - id: each/two
+   section: s
+   title: each/two
+   given: {Note: {id: n-1, status: Active, memberIds: [t-1, t-2]}, Team: [{id: t-1, status: Active}, {id: t-2, status: Active}]}
+   when: {Each: {}, by: Clerk}
+   then: {Team: [{id: t-1, hits: 1, seen: 0, last: 1}, {id: t-2, hits: 1, seen: 0, last: 1}]}
+`));
+  const c = specscript(dir, 'check');
+  assert.ok(c.ok, c.out);
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  const go = goText(dir);
+  // список — срезом (раньше *x.MemberIds для []string — не собиралось); чтение — только при непустом цикле (R22)
+  assert.doesNotMatch(go, /\*x\.MemberIds/);
+  assert.match(go, /if len\(eachIDs2\) > 0 \{\n\t+_ = loadNoteMembers\(x\.MemberIds\)/);
+  // указатель одиночной необязательной ссылки — по-прежнему проверка nil и разыменование
+  assert.match(go, /if x\.GroupID != nil \{\n\t+r1 := loadNoteGroup\(\*x\.GroupID\)/);
+  goTest(dir);
+  if (HAS_GO) { const p = jsonCLI(dir, 'parity'); assert.ok(p.ok, JSON.stringify(p.diagnostics)); }
+});

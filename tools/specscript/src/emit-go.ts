@@ -747,7 +747,9 @@ for (const [name, a] of aggs) {
             hops.forEach((h, i) => {
               const fn = loaderName(A, h.path.split('.').at(-1)!), last = i === hops.length - 1;
               let arg = h.hasMany ? `${v}.ID` : `${v}.${pascal(h.field!)}`;
-              if (h.optional) { put(`if ${arg} != nil {`); open++; arg = '*' + arg; }
+              // наличие значения и представление ключа в Go — раздельно (R50): указатель — проверить nil и разыменовать,
+              // необязательный список (@refs) — срез как есть: без значения он пуст, загрузчик ничего не читает
+              if (h.optional && h.field && goType(ir.aggregates[A].fields[h.field]).startsWith('*')) { put(`if ${arg} != nil {`); open++; arg = '*' + arg; }
               if (last) put(`_ = ${fn}(${arg}) // ${e.path}: до первого вызова — запись может изменить вызов`);
               else { put(`r${i + 1} := ${fn}(${arg})`); v = `r${i + 1}`; }
               A = h.aggregate;
