@@ -6814,3 +6814,105 @@ interface CaseViews { @by(Actor.Clerk) @guard("reason.id != ''", NoReason) @filt
   assert.match(go, /\t\tif in\.ReasonID == "" \{\n\t\t\treturn specrt\.ErrInvalidInput\.With\("reasonId: поле обязательно"\)/);
   goTest(dir);   // тесты из сценариев: в памяти и (SPEC_PG_URL) на Postgres, через HTTP — 400
 });
+
+// R46: постусловие — в позиции плана, до записи созданных с backlink (их запись — раньше своей). Ревью 1.8.0, back.
+const R46_MODEL = (ensures: boolean) => COMMON + `
+@error model Dup {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", w: 0 })
+model Box { id: string; @status status: S; w: int64; @unique(Dup) code?: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", code: "c" })
+model Note { id: string; @status status: S; @unique(Dup) code: string; @ref(Box, "box") boxId?: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1" })
+model Team { id: string; @status status: S; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)${ensures ? ` @ensures("must-change", "input.a != 'x'")` : ''}
+  @branch(#{ creates: #[ #{ aggregate: "Box", status: S.Active, id: "'b-' + input.a", backlink: "boxId", set: #{ w: "5", code: "input.c" } } ] })
+  Link(a: string, c: string): void;
+  @by(Actor.System) @internalCommand @from(S.Active)${ensures ? ` @ensures("sub-change", "input.a != 'x'")` : ''}
+  @branch(#{ creates: #[ #{ aggregate: "Box", status: S.Active, id: "'b-' + input.a", backlink: "boxId", set: #{ w: "7", code: "input.c" } } ] })
+  Sub(a: string, c: string): void;
+}
+@commands(Team)
+interface Teams {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "note.Sub", args: #{ a: "input.a", c: "input.c" } } ] })
+  Run(@ref(Note, "note") noteId: string, a: string, c: string): void;
+}
+`;
+const R46_SC = (rows: string[][]) => SCEN(rows.map(([id, given, when, then]) => ` - id: ${id}
+   section: s
+   title: ${id}
+   given: {Note: {id: n-1, status: Active, code: c}, Team: {id: t-1, status: Active}${given}}
+   when: ${when}
+   then: ${then}
+`).join(''));
+
+test('постусловие останавливает команду до записи созданных с backlink: нарушение раньше AlreadyExists и @unique, и во вложенном вызове (R46)', () => {
+  // рабочие исходы — согласие check, Go (память; SPEC_PG_URL — и Postgres, и HTTP) и parity
+  const ok = project(R46_MODEL(true), R46_SC([
+    ['link/ok', '', '{Link: {a: y, c: z}, by: Clerk}', '{Note: {boxId: b-y}, created: {Box: {id: b-y, w: 5, code: z}}}'],
+    ['link/taken', ', Box: {id: b-y, status: Active, w: 1}', '{Link: {a: y, c: z}, by: Clerk}', '{error: AlreadyExists}'],
+    ['link/dup', ', Box: {id: b-o, status: Active, w: 1, code: z}', '{Link: {a: y, c: z}, by: Clerk}', '{error: Dup}'],
+    ['run/ok', '', '{Run: {noteId: n-1, a: y, c: z}, by: Clerk}', '{Note: {boxId: b-y}, created: {Box: {id: b-y, w: 7}}}'],
+    ['run/taken', ', Box: {id: b-y, status: Active, w: 1}', '{Run: {noteId: n-1, a: y, c: z}, by: Clerk}', '{error: AlreadyExists}'],
+  ]));
+  const c = specscript(ok, 'check');
+  assert.ok(c.ok, c.out);
+  assert.ok(specscript(ok, 'gen').ok);
+  goTest(ok);
+  if (HAS_GO) { const p = jsonCLI(ok, 'parity'); assert.ok(p.ok, JSON.stringify(p.diagnostics)); }
+  // ревью: и постусловие нарушено, и id создаваемого занят — ожидание AlreadyExists отвергается постусловием
+  // (раньше check его принимал: симулятор проверял постусловие лишь у записи своей строки, после созданных)
+  const bad = project(R46_MODEL(true), R46_SC([
+    ['link/both', ', Box: {id: b-x, status: Active, w: 1}', '{Link: {a: x, c: z}, by: Clerk}', '{error: AlreadyExists}'],
+    ['link/unique', ', Box: {id: b-o, status: Active, w: 1, code: z}', '{Link: {a: x, c: z}, by: Clerk}', '{error: Dup}'],
+    ['run/both', ', Box: {id: b-x, status: Active, w: 1}', '{Run: {noteId: n-1, a: x, c: z}, by: Clerk}', '{error: AlreadyExists}'],
+  ]));
+  const b = jsonCLI(bad, 'check');
+  assert.deepEqual(b.diagnostics.filter((d: any) => d.scenario).map((d: any) => `${d.scenario}: ${d.message}`), [
+    'link/both: после команды Note.Link нарушено постусловие must-change',
+    'link/unique: после команды Note.Link нарушено постусловие must-change',
+    'run/both: после команды Note.Sub нарушено постусловие sub-change',
+  ]);
+  // Go останавливается там же: тесты из тех же сценариев падают постусловием, а не проходят
+  if (HAS_GO && specscript(bad, 'gen').ok) {
+    const r = spawnSync('go', ['test', '-count=1', './tests'], { cwd: join(bad, 'go'), encoding: 'utf8', env: { ...process.env, GOPROXY: 'off', GOFLAGS: '-mod=mod' } });
+    assert.notEqual(r.status, 0);
+    for (const m of ['Note.Link: нарушено постусловие must-change', 'Note.Sub: нарушено постусловие sub-change']) assert.ok(r.stdout.includes(m), r.stdout);
+  }
+  // без постусловия — прежний исход: занятый id созданного
+  const plain = project(R46_MODEL(false), R46_SC([
+    ['link/both', ', Box: {id: b-x, status: Active, w: 1}', '{Link: {a: x, c: z}, by: Clerk}', '{error: AlreadyExists}'],
+    ['run/both', ', Box: {id: b-x, status: Active, w: 1}', '{Run: {noteId: n-1, a: x, c: z}, by: Clerk}', '{error: AlreadyExists}'],
+  ]));
+  const pc = specscript(plain, 'check');
+  assert.ok(pc.ok, pc.out);
+  assert.ok(specscript(plain, 'gen').ok);
+  goTest(plain);
+});
+
+test('diff видит переход «отказ → нарушенное постусловие» и обратно, когда постусловие добавлено или снято (R46c)', () => {
+  const sc = R46_SC([['link/both', ', Box: {id: b-x, status: Active, w: 1}', '{Link: {a: x, c: z}, by: Clerk}', '{error: AlreadyExists}']]);
+  const dir = project(R46_MODEL(false), sc);
+  const git = (...args: string[]) => { const r = sh(dir, 'git', ['-c', 'user.name=Test', '-c', 'user.email=test@invalid', ...args]); assert.ok(r.ok, r.out); };
+  git('init', '-q');
+  assert.ok(specscript(dir, 'ir').ok);
+  git('add', '-A'); git('add', '-f', 'out/model.ir.json'); git('commit', '-qm', 'без постусловия');
+  const tsp = join(dir, 'tsp/main.tsp');
+  writeFileSync(tsp, `import "@specdev/specscript";\nusing SpecScript;\nnamespace T;\n\n${R46_MODEL(true)}`);
+  assert.ok(specscript(dir, 'ir').ok);
+  const added = jsonCLI(dir, 'diff', '--base', 'HEAD').result;
+  assert.ok(added.changes.some((c: any) => c.path === 'aggregates.Note.commands.Link.ensures' && c.kind === 'added'), JSON.stringify(added.changes));
+  assert.equal(added.observations.compared, 1);
+  // раньше changed был пуст: симулятор доходил до занятого id раньше постусловия
+  assert.deepEqual(added.observations.changed.map((x: any) => [x.scenario, x.before.error, x.after.ensures]), [['link/both', 'AlreadyExists', 'Note.Link:must-change']]);
+  git('add', '-A'); git('add', '-f', 'out/model.ir.json'); git('commit', '-qm', 'с постусловием');
+  writeFileSync(tsp, `import "@specdev/specscript";\nusing SpecScript;\nnamespace T;\n\n${R46_MODEL(false)}`);
+  assert.ok(specscript(dir, 'ir').ok);
+  const removed = jsonCLI(dir, 'diff', '--base', 'HEAD').result;
+  assert.deepEqual(removed.observations.changed.map((x: any) => [x.scenario, x.before.ensures, x.after.error]), [['link/both', 'Note.Link:must-change', 'AlreadyExists']]);
+});

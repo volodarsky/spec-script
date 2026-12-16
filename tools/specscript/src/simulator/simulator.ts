@@ -656,9 +656,13 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           const bad = agentArgs.size ? [] : violated(agg, me);
           if (bad.length) return halt({ invalid: { aggregate: type, invariant: bad[0].id, ...(factory ? { created: true } : { id: id! }) } });
           break;
-        case 'ensures': own.push(...ensuresAt(me, [o.name!])); break;
-        case 'save-self':
+        // постусловие — в позиции плана: первое достоверное нарушение останавливает команду до любой записи, в том числе
+        // созданных с backlink (их запись — раньше своей), как Go (R46); у команды с impl/ — только отметка, решает Go
+        case 'ensures':
+          own.push(...ensuresAt(me, [o.name!]));
           if (own.some(b => !opaqueBroken(b))) return halt({ broken: own });
+          break;
+        case 'save-self':
           broken.push(...own);
           // запись нового агрегата (Create в Go): занятый id — после проверок и постусловий, до вызовов (R18)
           if (factory && world[type]?.[id!]) return { error: 'AlreadyExists' };
