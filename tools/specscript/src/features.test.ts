@@ -6709,3 +6709,47 @@ console.log(JSON.stringify(calls[0].headers))
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(JSON.parse(r.stdout), { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Act-As': 'Clerk' });
 });
+
+test('@readGuard видит now — время запроса; read.at в сценарии чтения; границы периода в симуляторе и Go (R44, #2)', () => {
+  const model = (guard: string) => COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "d-1", fromDate: "2026-03-01", toDate: "2026-03-10" })
+@readGuard("${guard}")
+model Deputy { id: string; @status status: S; fromDate: plainDate; toDate: plainDate; }
+@commands(Deputy)
+interface Deputies { @by(Actor.Clerk) @from(S.Active) @keepStatus Touch(): void; }`;
+  const read = (id: string, at: string, then: string) => ` - id: read/${id}
+   section: s
+   title: Чтение ${at}
+   given: {Deputy: {id: d-1, status: Active, fromDate: "2026-03-01", toDate: "2026-03-10"}}
+   read: {Deputy: d-1, by: Clerk, at: "${at}"}
+   then: ${then}
+`;
+  const ok = '{Deputy: {id: d-1}}', no = '{error: NotFound}';
+  const scen = SCEN(read('inside', '2026-03-05T12:00:00Z', ok) + read('from', '2026-03-01T00:00:00Z', ok) + read('to', '2026-03-10T23:59:59Z', ok) +
+    read('before', '2026-02-28T23:59:59Z', no) + read('after', '2026-03-11T00:00:00Z', no) + ` - id: touch
+   section: s
+   title: Команда
+   given: {Deputy: {id: d-1, status: Active, fromDate: "2026-03-01", toDate: "2026-03-10"}}
+   when: {Touch: {}, by: Clerk}
+   then: {Deputy: {status: Active}}
+`);
+  const guard = 'self.fromDate <= date(now) && self.toDate >= date(now)';
+  const dir = project(model(guard), scen);
+  const c = specscript(dir, 'check');
+  assert.ok(c.ok, c.out);
+  assert.doesNotMatch(c.out, /неизвестная переменная/);
+  // граница ловится: строгое сравнение ломает сценарии на fromDate и toDate
+  const strict = project(model('self.fromDate < date(now) && self.toDate > date(now)'), scen);
+  const cs = specscript(strict, 'check');
+  assert.ok(!cs.ok);
+  assert.deepEqual([...new Set(cs.out.match(/✖ read\/\w+/g))], ['✖ read/from', '✖ read/to']);
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  assert.match(goText(dir), /now := s\.NowMoment\(\) \/\/ время запроса\n\tvar x \*Deputy/);
+  goTest(dir);   // тесты из сценариев: часы — read.at; в памяти и (SPEC_PG_URL) на Postgres
+  // условие без now — Read без часов
+  const plain = project(model('self.fromDate != \\"\\"'), SCEN(read('plain', '2026-03-05T12:00:00Z', ok)));
+  assert.ok(specscript(plain, 'gen').ok);
+  assert.doesNotMatch(goText(plain), /NowMoment/);
+});

@@ -242,13 +242,13 @@ export function resolveScenarioIds(ir: IR, file: ScenarioFile, profile: Profile 
   });
   return out;
 }
-// моменты сценария — к строке домена, значения полей с @scale — к целому: given, параметры, then, события, when.at / query.at.
+// моменты сценария — к строке домена, значения полей с @scale — к целому: given, параметры, then, события, when.at / query.at / read.at.
 // Результат — ошибки записи (@scale: лишние знаки после запятой).
 function resolveMoments(ir: IR, sc: Dict, inputsOnly: boolean): string[] {
   const A = (t: string): any => (ir.aggregates as any)[t], errors: string[] = [];
   const conv = (fields: any, d: any, where: string) => momentsOf(ir, fields, d, errors, where);
   for (const [t, list] of Object.entries<any>(sc.given ?? {})) if (A(t)) sc.given[t] = list.map((d: any) => conv(A(t).fields, d, `given.${t}`));
-  const op = sc.when ?? sc.query, name = sc.when?.command ?? sc.query?.view;
+  const op = sc.when ?? sc.query ?? sc.read, name = sc.when?.command ?? sc.query?.view;
   const owner = name && Object.keys(ir.aggregates).find(a => (sc.when ? A(a).commands : A(a).views)?.[name]);
   if (owner) op.args = conv((sc.when ? A(owner).commands : A(owner).views)[name].params, op.args, `${sc.when ? 'when' : 'query'}.${name}`);
   if (op?.at !== undefined) op.at = momentOf(op.at);
@@ -336,7 +336,7 @@ export type Query = { view: string; args: Dict; actor: string; as?: string; at?:
 // more — есть ли следующая страница (@page)
 export type QueryThen = { error: string } | { ids: string[]; more?: boolean } | { items: Dict[] } | { count: number } | { rows: Dict[] };
 // Чтение по id: read: { Homework: hw-1, by, as }; then: { Homework: { поля } } или { error }.
-export type Read = { type: string; id: string; actor: string; as?: string };
+export type Read = { type: string; id: string; actor: string; as?: string; at?: string };
 export type ReadThen = { error: string } | { fields: Dict };
 type Common = {
   id: string; section: string; title: string; why?: string;
@@ -428,7 +428,8 @@ function parseQueryThen(o: Dict): QueryThen {
 
 function parseRead(o: Dict): Read {
   const keys = Object.keys(typed(o));
-  return { type: keys[0], id: String(o[keys[0]]), actor: o.by, ...(o.as !== undefined ? { as: String(o.as) } : {}) };
+  return { type: keys[0], id: String(o[keys[0]]), actor: o.by, ...(o.as !== undefined ? { as: String(o.as) } : {}),
+    ...(o.at !== undefined ? { at: String(o.at instanceof Date ? o.at.toISOString() : o.at) } : {}) };
 }
 
 function parseReadThen(o: Dict): ReadThen {

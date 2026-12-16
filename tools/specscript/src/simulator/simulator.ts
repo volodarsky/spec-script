@@ -912,7 +912,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     for (const [gi, g] of (rule?.guards ?? []).entries()) {
       const rc = readCtx(type, self, world, idx.site(`${type}.@readGuard#${gi}`));
       if ('error' in rc) return rc;
-      if (!hit(`${type}.@readGuard#${gi}`, cel(g, { ...rc.ctx, actor: { id: as ?? '', role: actor } }))) return { error: 'NotFound', denied: true };   // снаружи чужое неотличимо от несуществующего
+      if (!hit(`${type}.@readGuard#${gi}`, cel(g, { ...rc.ctx, actor: { id: as ?? '', role: actor }, now: NOW }))) return { error: 'NotFound', denied: true };   // снаружи чужое неотличимо от несуществующего
     }
     return { state: withDerived(agg, self) };
   }
@@ -920,7 +920,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   function begin(sc: Scenario) {
     NUMSEQ = new Map();
     RULES = (sc as { rules?: Record<string, boolean> }).rules ?? {};   // внешние правила задаёт и сценарий запроса
-    NOW = (sc.when ?? sc.query)?.at ?? DEFAULT_AT;
+    NOW = (sc.when ?? sc.query ?? sc.read)?.at ?? DEFAULT_AT;
   }
 
   return {

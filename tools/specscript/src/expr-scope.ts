@@ -55,7 +55,7 @@ export function scopedExpressions(ir0: IR): ScopedExpr[] {
     (a.uniqueBy ?? []).forEach((u: any, i: number) => add(`${an}.@uniqueBy#${i}.when`, u.when, self, { aggregate: an, kind: 'uniqueBy' }, { k: 'bool' }));
     (a.indexes ?? []).forEach((u: any, i: number) => add(`${an}.@indexBy#${i}.when`, u.when, self, { aggregate: an, kind: 'indexBy' }, { k: 'bool' }));
     for (const [d, e] of Object.entries(a.derived ?? {})) add(`${an}.@derived.${d}`, e, self, { aggregate: an, kind: 'derived', name: d });
-    const readSc: Scope = { ...self, ...readScope(a, an), ...ACTOR };
+    const readSc: Scope = { ...self, ...readScope(a, an), ...ACTOR, ...calScope(ir), ...NOW };   // now — время запроса (#2)
     (a.read?.guards ?? []).forEach((g: string, i: number) => add(`${an}.@readGuard#${i}`, g, readSc, { aggregate: an, kind: 'read' }, { k: 'bool' }));
 
     for (const [cn, c] of Object.entries<any>(a.commands ?? {})) {

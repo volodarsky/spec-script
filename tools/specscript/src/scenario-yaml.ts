@@ -73,7 +73,7 @@ function expectations(then: Dict, op: string, input: Dict, fail: Fail) {
 const options = {
   when: ['by', 'as', 'on', 'at'],
   query: ['by', 'as', 'at', 'limit', 'after', 'sort', 'count'],
-  read: ['by', 'as'],
+  read: ['by', 'as', 'at'],
 };
 
 function givenData(data: Dict, rules: boolean, fail: Fail) {

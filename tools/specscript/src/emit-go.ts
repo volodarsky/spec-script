@@ -925,6 +925,9 @@ for (const [name, a] of aggs) {
       s += `\tif !${RT}.OneOf(actor.Role, ${roles.map(x => `Role${x}`).join(', ')}) {\n\t\treturn nil, ${RT}.ErrActorNotAllowed\n\t}\n`;
       cg.takeNeeds();
       const readStart = s.length;
+      // now — время запроса (часы сервиса), как в @filter и @guard представлений (#2); календарь — если его читает условие
+      const { usesCalendar: calR, usesNow: nowR } = dependencies(rd.guards ?? []);
+      if (nowR) s += `\tnow := s.NowMoment() // время запроса\n`;
       s += `\tvar x *${name}\n\terr := s.UOW.Do(ctx, func(st Store) ${RET} {\n${LOAD}\t\tvar err error\n\t\tif x, err = ${repo(name)}.Peek(ctx, id); err != nil {\n\t\t\treturn err\n\t\t}\n`;
       if (rd.guards) {
         const L = readLoads(rd.guards, '\t\t');
@@ -932,7 +935,7 @@ for (const [name, a] of aggs) {
         for (const [gi, g] of rd.guards.entries()) s += `\t\t// ${g}\n\t\tif !(${boolExpr(g, scopeAt(`${name}.@readGuard#${gi}`, g))}) {\n\t\t\treturn ${RT}.ErrNotFound\n\t\t}\n`;
       }
       s += `\t\treturn nil\n\t})\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\treturn x, nil\n}\n\n`;
-      s = s.slice(0, readStart) + guarded(s.slice(readStart), { t: '\t\t', named: '(err_ error)', plain: 'error', err: 'err_' });
+      s = s.slice(0, readStart) + guarded(s.slice(readStart), { t: '\t\t', named: '(err_ error)', plain: 'error', err: 'err_', calendar: calR ? calendarDecl('\t\t') : undefined });
     }
   }
 

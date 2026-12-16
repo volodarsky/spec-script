@@ -74,7 +74,7 @@ const thenQueryText = (s: Scenario) => {
   const tail = more === undefined ? '' : more ? '; дальше есть ещё' : '; дальше записей нет';
   return (ids.length ? `${an ? L(an, an).toLowerCase() : ''}: ${ids.join(', ')} (по порядку)` : 'пусто') + tail;
 };
-const readText = (s: Scenario) => `${L(`Actor.${s.read!.actor}`, s.read!.actor)}${s.read!.as ? ` ${s.read!.as}` : ''} открывает ${L(s.read!.type, s.read!.type).toLowerCase()} ${s.read!.id}`;
+const readText = (s: Scenario) => `${L(`Actor.${s.read!.actor}`, s.read!.actor)}${s.read!.as ? ` ${s.read!.as}` : ''} открывает ${L(s.read!.type, s.read!.type).toLowerCase()} ${s.read!.id}${s.read!.at ? `, в ${s.read!.at}` : ''}`;
 const thenText = (s: Scenario): string =>
   s.read ? ('error' in s.then ? `отказ «${L(s.then.error, s.then.error)}»` : aggText(s.read.type, (s.then as any).fields))
   : s.query ? thenQueryText(s) : 'error' in s.then

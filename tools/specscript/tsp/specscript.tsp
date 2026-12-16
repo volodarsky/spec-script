@@ -238,6 +238,7 @@ extern dec readBy(target: Model, ...actors: EnumMember[]);
 /**
  * Условие чтения по id на CEL: self, его связи (@ref, @refs, @hasMany), actor (actor.id, actor.role). Можно несколько — все должны выполняться.
  * Ложно — NotFound (404): чужой агрегат неотличим от несуществующего.
+ * now — время запроса, как в @filter (date(now) — сегодня); в сценарии чтения — read.at.
  */
 extern dec readGuard(target: Model, expr: valueof string);
 

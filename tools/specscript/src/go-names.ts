@@ -12,7 +12,8 @@ import type { Profile } from './rel.ts';
 // время команды (now) в выражениях модели: тогда у Base есть NowMoment (go-ctx.ts: USES_NOW)
 export function usesNow(ir: IR, X = expressionIndex(ir)): boolean {
   // постусловия — тоже (R09): команда читает часы и для них
-  return X.where(x => x.owner.kind === 'notify' || x.owner.kind === 'ensures').usesNow || Object.entries<any>(ir.aggregates).some(([an, a]) =>
+  // условия чтения (@readGuard) — тоже (#2): чтение по id читает часы
+  return X.where(x => x.owner.kind === 'notify' || x.owner.kind === 'ensures' || x.owner.kind === 'read').usesNow || Object.entries<any>(ir.aggregates).some(([an, a]) =>
     Object.keys(a.commands).some(c => X.command(an, c).usesNow) ||
     Object.keys(a.views ?? {}).some(v => X.where(x => x.owner.kind === 'view' && x.owner.aggregate === an && x.owner.name === v).usesNow));
 }
