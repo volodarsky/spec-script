@@ -1,0 +1,97 @@
+// Книга сценариев (1.9.0): одна модель документации для Markdown и HTML — главы (файлы spec/), разделы, страницы
+// сценариев с действием одного из трёх видов (команда, запрос, чтение по id) и индекс по полному ключу операции.
+// Источник — IR, раскрытые сценарии (examples, fixtures) и профиль; ничего не исполняется и не читается из out/*.md.
+// Каждый шаг render — отдельный процесс: каждый вызывает loadBook() сам (публичного снимка книги рядом с IR нет).
+
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { loadIR, loadScenarios, ownerOf, viewOwnerOf, type IR, type Scenario, type ScenarioFile } from '../lib.ts';
+import { scenarioNames, scAnchor } from '../scenario-names.ts';
+import { loadProfile, type Profile } from '../rel.ts';
+
+export type SpecFile = { path: string; file: ScenarioFile };
+export type OperationKind = 'command' | 'query' | 'read';
+
+export type ScenarioPage = {
+  id: string;                 // id сценария (устойчивый: из YAML или строки examples)
+  anchor: string;             // sc-<id> — прежний адрес в scenarios.md/.html
+  title: string;
+  why?: string;
+  chapter: number;            // индекс главы в book.chapters
+  section: string;            // ключ раздела в файле
+  path: string;               // spec/<файл>.scenarios.yaml (без номера строки: он у формы examples другой)
+  kind: OperationKind;
+  aggregate?: string;         // агрегат операции; нет — операции нет в модели (сценарий её назовёт как есть)
+  operation: string;          // имя команды или представления; для чтения — 'read'
+  key: string;                // <агрегат>.<операция> — индекс операций и ссылки модели
+  actor: string;
+  as?: string; at?: string; on?: string;
+  error?: string;             // ожидаемый отказ
+  scenario: Scenario;         // разобранный сценарий (не меняется книгой)
+};
+export type Section = { key: string; anchor: string; title: string; text?: string; pages: ScenarioPage[] };
+export type Chapter = { index: number; key: string; anchor: string; path: string; title: string; intro?: string; sections: Section[]; pages: ScenarioPage[] };
+export type Book = {
+  ir: IR;
+  project: { name: string; lang: string; timezone: string };
+  chapters: Chapter[];
+  pages: ScenarioPage[];                       // все страницы в авторском порядке: главы по имени файла, внутри — как записано
+  byKey: Map<string, ScenarioPage[]>;          // <агрегат>.<операция> -> примеры по порядку книги
+  byId: Map<string, ScenarioPage>;
+};
+
+// Порядок файлов — по коду символов имени (не localeCompare: не зависит от локали машины).
+export const byName = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+// root — каталог проекта; путь в книге — относительно него (spec/<файл>), без абсолютных путей машины
+export function readSpecFiles(root = '.'): SpecFile[] {
+  const register = scenarioNames();   // id уникальны во всех файлах: на них ссылаются якоря
+  return readdirSync(join(root, 'spec')).filter(f => f.endsWith('.scenarios.yaml')).sort(byName)
+    .map(f => ({ path: `spec/${f}`, file: loadScenarios(join(root, 'spec', f), undefined, register) }));
+}
+
+const anchorPart = (s: string) => s.replace(/[^a-zA-Z0-9-]+/g, '-');
+// якоря главы и раздела — как в scenarios.md 1.8 (ch-<файл>, ch-<файл>-<раздел>)
+export const chapterAnchor = (path: string) => `ch-${anchorPart(path.replace(/^.*\//, '').replace(/\.scenarios\.yaml$/, ''))}`;
+
+export function buildBook(ir: IR, files: SpecFile[], profile: Profile | undefined): Book {
+  const p: any = profile?.project ?? {};
+  const chapters: Chapter[] = [], pages: ScenarioPage[] = [];
+  files.forEach(({ path, file }, index) => {
+    const anchor = chapterAnchor(path);
+    const own: ScenarioPage[] = file.scenarios.map(sc => pageOf(ir, sc, index, path));
+    const sections = Object.entries(file.sections).map(([key, s]) => ({ key, anchor: `${anchor}-${anchorPart(key)}`, title: s.title,
+      ...(s.text ? { text: s.text } : {}), pages: own.filter(x => x.section === key) }));
+    chapters.push({ index, key: path.replace(/^.*\//, '').replace(/\.scenarios\.yaml$/, ''), anchor, path, title: file.title,
+      ...(file.intro ? { intro: file.intro } : {}), sections, pages: own });
+    pages.push(...own);
+  });
+  const byKey = new Map<string, ScenarioPage[]>();
+  for (const x of pages) byKey.set(x.key, [...(byKey.get(x.key) ?? []), x]);
+  return { ir, project: { name: String(p.name ?? ''), lang: String(p.lang ?? 'ru'), timezone: String(p.timezone ?? 'UTC') },
+    chapters, pages, byKey, byId: new Map(pages.map(x => [x.id, x])) };
+}
+
+function pageOf(ir: IR, sc: Scenario, chapter: number, path: string): ScenarioPage {
+  const base = { id: sc.id, anchor: scAnchor(sc.id), title: sc.title, ...(sc.why ? { why: sc.why } : {}), chapter, section: sc.section, path, scenario: sc,
+    ...('error' in sc.then ? { error: sc.then.error } : {}) };
+  if (sc.read) {
+    const aggregate = ir.aggregates[sc.read.type] ? sc.read.type : undefined;
+    return { ...base, kind: 'read', ...(aggregate ? { aggregate } : {}), operation: 'read', key: `${sc.read.type}.read`, actor: sc.read.actor,
+      ...opt(sc.read, ['as', 'at']) };
+  }
+  if (sc.query) {
+    const aggregate = viewOwnerOf(ir, sc.query.view);
+    return { ...base, kind: 'query', ...(aggregate ? { aggregate } : {}), operation: sc.query.view, key: `${aggregate ?? '?'}.${sc.query.view}`,
+      actor: sc.query.actor, ...opt(sc.query, ['as', 'at']) };
+  }
+  const aggregate = ownerOf(ir, sc.when.command);
+  return { ...base, kind: 'command', ...(aggregate ? { aggregate } : {}), operation: sc.when.command, key: `${aggregate ?? '?'}.${sc.when.command}`,
+    actor: sc.when.actor, ...opt(sc.when, ['as', 'at', 'on']) };
+}
+const opt = (o: any, keys: string[]) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, String(o[k])]));
+
+// из каталога проекта: IR из out/, сценарии из spec/, профиль
+export function loadBook(): Book {
+  return buildBook(loadIR('out/model.ir.json'), readSpecFiles(), loadProfile());
+}
