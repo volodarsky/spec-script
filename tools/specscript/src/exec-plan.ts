@@ -322,14 +322,17 @@ export function planProblems(ir: IR, p: CommandPlan, index: Index = expressionIn
   }
   out.push(...structureProblems(ir, p).map(m => `${name}: ${m}`));
   const src = ir.commandSources?.[name];
+  const published = new Set(branchesOf(c).flatMap(b => [...(b.emits ?? []), ...createsOf(b).flatMap(cr => cr.emits ?? [])]));
   if (src) {
     const at = new Set(ops.map(o => o.at && `${o.at.file}:${o.at.line}:${o.at.column}`).filter(Boolean));
     const points: [string, SourcePoint | undefined][] = [['объявление', src.declaration],
       ...src.branches.map((x, i) => [`ветка #${i}`, x] as [string, SourcePoint]),
       ...Object.entries(src.effects ?? {}).map(([f, x]) => [`эффект ${f}`, x] as [string, SourcePoint]),
       ...(src.creates ?? []).map((x, i) => [`creates#${i}`, x] as [string, SourcePoint]),
-      ...(src.emits ? [['emits', src.emits] as [string, SourcePoint]] : []),
-      ...Object.entries(src.eventFields ?? {}).map(([f, x]) => [`@eventField ${f}`, x] as [string, SourcePoint]),
+      // emits и поля событий — у операции, только если событие публикует хотя бы одна ветка (IR без публикации — например,
+      // мутация drop-event — исполняется без них)
+      ...(src.emits && published.size ? [['emits', src.emits] as [string, SourcePoint]] : []),
+      ...Object.entries(src.eventFields ?? {}).filter(([f]) => published.has(f.split('.')[0])).map(([f, x]) => [`@eventField ${f}`, x] as [string, SourcePoint]),
       ...Object.entries(src.ensures ?? {}).map(([f, x]) => [`@ensures ${f}`, x] as [string, SourcePoint])];
     for (const [what, x] of points) if (x && !at.has(`${x.file}:${x.line}:${x.column}`)) out.push(`${name}: место исходника «${what}» не у операции`);
   }

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expressionIndex } from './expr-scope.ts';
+import { modelMutations } from './mutate.ts';
 import { checkedPlan, commandPlan, commandPlans, planProblems, renderPlan, PlanError, type CommandPlan } from './exec-plan.ts';
 
 const irOf = (project: string) => JSON.parse(readFileSync(fileURLToPath(new URL(`../../../${project}/out/model.ir.json`, import.meta.url)), 'utf8'));
@@ -167,4 +168,21 @@ test('план с ошибкой построения останавливает
   const fake = { ...real, all: [...real.all, { ...own, site: 'Invoice.Pay#1.set.ghost' }] };
   assert.throws(() => checkedPlan(vet, 'Invoice', 'Pay', fake), (e: Error) => e instanceof PlanError
     && e.message === 'план исполнения Invoice.Pay построен неверно — это ошибка инструментов SpecScript, а не модели:\n  - Invoice.Pay: место Invoice.Pay#1.set.ghost не исполняется ни одной операцией');
+});
+
+test('правила плана не срабатывают на мутациях модели: IR без публикации события, без ветки, с другим условием исполняется (R41c)', () => {
+  // мутация меняет IR (убирает событие из emits, переставляет ветки…) — план такого IR полон; не собирается только
+  // мутация с неверным выражением (её отбрасывает разбор выражений, как mutate: «не собралось»)
+  for (const project of ['examples/vetclinic', 'tools/lab']) {
+    const ir0 = irOf(project);
+    let built = 0;
+    for (const m of modelMutations(ir0)) {
+      const ir = structuredClone(ir0); m.apply(ir);
+      let index;
+      try { index = expressionIndex(ir); } catch { continue; }
+      built++;
+      for (const p of commandPlans(ir, index)) assert.deepEqual(planProblems(ir, p, index), [], `${project}: ${m.id}`);
+    }
+    assert.ok(built > 100, `${project}: собралось мутаций ${built}`);
+  }
 });
