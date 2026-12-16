@@ -799,7 +799,11 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   function runQuery(world: World, type: string, view: string, args: Dict, actor: Dict, page: Page = {}): { error: string } | { ids: string[]; items?: Dict[]; more?: boolean; rows?: Dict[] } {
     calendarFrom(world);
     try { return runQuery0(world, type, view, args, actor, page); }
-    catch (e) { if (e instanceof NoWorkCalendarError) return { error: 'NoWorkCalendar' }; throw e; }
+    catch (e) {
+      if (e instanceof NoWorkCalendarError) return { error: 'NoWorkCalendar' };
+      if (e instanceof MissingRecord) return { error: e.given ?? 'NotFound' };   // проверка прочитала связь без записи (R52)
+      throw e;
+    }
   }
 
 
@@ -891,6 +895,9 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     const full = loader(world, fields);
     for (const [name, r] of Object.entries(v.relations ?? {})) {
       if (!roots.has(name)) continue;
+      // необязательный параметр (R52): связь — при обращении, как в Go (Lazy); нет значения или записи — NotFound только
+      // если условие её прочитает (после !has(...) — не прочитает)
+      if (!r.many && v.params[r.param]?.optional && (input[r.param] == null || !world[r.aggregate]?.[input[r.param]])) { base[name] = new Missing(name); continue; }
       const ids: string[] = r.many ? input[r.param] ?? [] : [input[r.param]];
       const found = ids.map(id => world[r.aggregate]?.[id]);
       if (found.some(x => !x)) return { error: 'NotFound' };   // нет агрегата по id из параметра

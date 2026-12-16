@@ -7320,3 +7320,56 @@ interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("!(self.op
   assert.ok(!ir.ok);
   assert.match(ir.out, /in: сравнение необязательного значения: сначала has\(\)/);
 });
+
+test('необязательная ссылка в проверке представления: без значения не читается, пусто — InvalidInput, нет записи — NotFound; HTTP (R52)', () => {
+  const dir = project(COMMON + `
+@error model NoReason {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "r-1" })
+model Reason { id: string; @status status: S; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "c-1", reasonId: "r-1" })
+model Case { id: string; @status status: S; reasonId: string; }
+@commands(Case)
+interface Cases {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("reason.id != ''", NoReason) @effect("reasonId", "input.reasonId")
+  Cancel(@ref(Reason, "reason") reasonId: string): void;
+}
+@views(Case)
+interface CaseViews {
+  @by(Actor.Clerk) @guard("!has(input.reasonId) || reason.id == 'r-1'", NoReason) @filter("!has(input.reasonId) || self.reasonId == input.reasonId") @orderBy("id")
+  ByReason(@ref(Reason, "reason") reasonId?: string): Case[];
+  @by(Actor.Clerk) @guard("reason.id != ''", NoReason) @orderBy("id")
+  Strict(@ref(Reason, "reason") reasonId?: string): Case[];
+}
+`, SCEN([
+    // четыре случая ревью 1.8.0 (optview) и соседние
+    ['by/empty', 'query: {ByReason: {reasonId: ""}, by: Clerk}', '{error: InvalidInput}'],
+    ['by/r1', 'query: {ByReason: {reasonId: r-1}, by: Clerk}', '{ids: [c-1]}'],
+    ['by/r2', 'query: {ByReason: {reasonId: r-2}, by: Clerk}', '{error: NoReason}'],
+    ['by/none', 'query: {ByReason: {}, by: Clerk}', '{ids: [c-1, c-2]}'],
+    ['by/missing', 'query: {ByReason: {reasonId: no-such}, by: Clerk}', '{error: NotFound}'],
+    // правило без has(): без значения ссылку прочитать нельзя — NotFound, а не молчаливый пропуск
+    ['strict/none', 'query: {Strict: {}, by: Clerk}', '{error: NotFound}'],
+    ['strict/r1', 'query: {Strict: {reasonId: r-1}, by: Clerk}', '{ids: [c-1, c-2]}'],
+    ['cancel', 'when: {Cancel: {reasonId: r-1}, by: Clerk}', '{Case: {id: c-1, reasonId: r-1}}'],
+  ].map(([id, act, then]) => ` - id: ${id}
+   section: s
+   title: ${id}
+   given: {Reason: [{id: r-1, status: Active}, {id: r-2, status: Active}], Case: [{id: c-1, status: Active, reasonId: r-1}, {id: c-2, status: Active, reasonId: r-2}]}
+   ${act}
+   then: ${then}
+`).join('')));
+  const c = jsonCLI(dir, 'check');
+  assert.deepEqual(c.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => `${d.scenario}: ${d.message}`), []);
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  const go = goText(dir);
+  // не *string в Peek (раньше не собиралось): ленивая загрузка, только если значение передано
+  assert.match(go, /reason := specrt\.Lazy\(func\(\) \(\*Reason, error\) \{\n\t+if in\.ReasonID == nil \{\n\t+return nil, specrt\.ErrNotFound\n\t+\}\n\t+return st\.Reasons\(\)\.Peek\(ctx, \*in\.ReasonID\)/);
+  assert.match(go, /\(in\.ReasonID == nil\) \|\| \(reason\(\)\.ID == "r-1"\)/);
+  goTest(dir);   // напрямую (память; SPEC_PG_URL — и Postgres)
+  const via = process.env.SPEC_VIA;
+  process.env.SPEC_VIA = 'http';   // HTTP: параметр опущен и ?reasonId= — статус и тело
+  try { goTest(dir); } finally { if (via === undefined) delete process.env.SPEC_VIA; else process.env.SPEC_VIA = via; }
+});

@@ -254,6 +254,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
       const base: Scope = { input: { go: 'in', type: { k: 'model', name: `${vn}Input` } }, actor: { go: 'actor', type: { k: 'model', name: 'Actor' } }, ...(calUse ? calScope(ir) : {}), ...NOW_SCOPE };
       // связи параметров — для проверок (только те, на которые они ссылаются)
       const { roots } = EXPRS.where(x => x.owner.kind === 'view' && x.owner.aggregate === name && x.owner.name === vn && x.owner.part === 'guard');
+      const lazyRels: Record<string, string> = {};   // ленивые связи параметров (R52): имя в CEL → вызов в Go
       for (const [rn, r] of Object.entries<any>(v.relations ?? {})) {
         if (!roots.has(rn)) continue;
         const src = `in.${pascal(r.param)}`;
@@ -266,10 +267,16 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
             `\t\t\t}\n` +
             `\t\t\t${goName(rn)} = append(${goName(rn)}, *r)\n` +
             `\t\t}\n`;
-        else
+        else if (v.params[r.param]?.optional) {   // связи параметров — только в @guard (ошибка модели иначе)
+          // необязательный параметр (R52): запись — при первом обращении, только если значение передано (пустой код уже
+          // отклонён выше); без значения обращение — NotFound, а условие с !has() до него не доходит
+          s += `\t\t${goName(rn)} := ${RT}.Lazy(func() (*${r.aggregate}, error) {\n\t\t\tif ${src} == nil {\n\t\t\t\treturn nil, ${RT}.ErrNotFound\n\t\t\t}\n` +
+            `\t\t\treturn ${repo(r.aggregate)}.Peek(ctx, ${idArg(r, `*${src}`)})\n\t\t})\n`;
+          lazyRels[rn] = `${goName(rn)}()`;
+        } else
           s += `\t\t${goName(rn)}, err := ${repo(r.aggregate)}.Peek(ctx, ${idArg(r, src)})\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n`;
       }
-      for (const [gi, g] of (v.guards ?? []).entries()) s += `\t\t// ${g.expr}\n\t\tif !(${boolExpr(g.expr, scopeAt(`${name}.${vn}.@guard#${gi}`, g.expr))}) {\n\t\t\treturn Err${g.error}\n\t\t}\n`;
+      for (const [gi, g] of (v.guards ?? []).entries()) s += `\t\t// ${g.expr}\n\t\tif !(${boolExpr(g.expr, scopeAt(`${name}.${vn}.@guard#${gi}`, g.expr, lazyRels))}) {\n\t\t\treturn Err${g.error}\n\t\t}\n`;
       const sqlArgs = viewSqlArgs(name, v);
       s += sqlArgs.length ? `\t\t// значения условий для SQL (Postgres): ${sqlArgs.map(a => a.cel).join('; ')}\n` : '';
       const vf = viewSql(name, v);
@@ -343,11 +350,11 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
       } else s += `\t\tres = picked\n`;
       s += `\t\treturn nil\n\t})\n\tif res == nil {\n\t\tres = []${R}{}\n\t}\n` +
         (PG ? `\treturn ${OUT}{Items: res, Cursor: next}, err\n}\n\n` : `\treturn res, err\n}\n\n`);
-      const needs = cg.takeNeeds();
-      s = s.slice(0, viewStart) + guarded(s.slice(viewStart), { t: '\t\t', named: '(err_ error)', plain: 'error', err: 'err_', calendar: calUse ? calendarDecl('\t\t') : undefined, needs });
-      return { pre, loop };
+      const needs = cg.takeNeeds(), lazyView = Object.keys(lazyRels).length > 0;
+      s = s.slice(0, viewStart) + guarded(s.slice(viewStart), { t: '\t\t', named: '(err_ error)', plain: 'error', err: 'err_', calendar: calUse ? calendarDecl('\t\t') : undefined, needs, lazy: lazyView });
+      return { pre, loop, lazy: lazyView };
     };
-    const { pre, loop } = emitView(PG, vn);
+    const { pre, loop, lazy: lazyPre } = emitView(PG, vn);
     if (PG) emitView(undefined, `${vn}All`);
     if (v.count) {
       // счётчик: те же проверки; всё условие в SQL — count(*) в базе, иначе — кандидаты и условие в Go
@@ -365,7 +372,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
         `\t\t\txs, more, err := ${repo(name)}.${vn}(ctx, q)\n\t\t\tif err != nil {\n\t\t\t\treturn err\n\t\t\t}\n` +
         LC.prime('xs') + loop(false) +
         `\t\tn = len(picked)\n\t\treturn nil\n\t})\n\treturn n, err\n}\n\n`;
-      s += guarded(c, { t: '\t\t', named: '(err_ error)', plain: 'error', err: 'err_', calendar: calC ? calendarDecl('\t\t') : undefined, needs: cg.takeNeeds() });
+      s += guarded(c, { t: '\t\t', named: '(err_ error)', plain: 'error', err: 'err_', calendar: calC ? calendarDecl('\t\t') : undefined, needs: cg.takeNeeds(), lazy: lazyPre });
     }
   }
   domain.add(place.core, core);
