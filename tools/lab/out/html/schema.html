@@ -28,6 +28,14 @@ table{border-collapse:collapse;font-size:14px}th,td{border:1px solid var(--line)
 blockquote{margin:1em 0;padding:0 1em;color:var(--muted);border-left:4px solid var(--line)}
 hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 @media (max-width:860px){body{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.toc{display:none}main{padding:16px}}
+.flow{margin:10px 0;max-width:640px}.flow svg{display:block;width:100%;height:auto}.flow svg+svg{margin-top:12px}.flow svg+svg .node{stroke-dasharray:4 3}.flow figcaption{font-size:13px;color:var(--muted)}
+.flow .node{fill:var(--soft);stroke:var(--line)}.flow .act{fill:var(--fg)}.flow .act+text,.flow text.on-act{fill:var(--bg)}
+.flow .good{fill:var(--ok-bg);stroke:var(--ok)}.flow .bad{fill:var(--bad-bg);stroke:var(--bad)}.flow text{fill:var(--fg);font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+.flow text.small{fill:var(--muted);font-size:10px;letter-spacing:.06em;text-transform:uppercase}.flow .arrow{stroke:var(--muted);fill:none;stroke-width:1.6}
+.states h5,.er-t h5{margin:14px 0 6px;font-size:14px}.states details.from{margin:6px 0;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.states summary{cursor:pointer}.lane{margin:8px 0}.lane figcaption a{color:inherit}
+.er{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin:12px 0}.er-t{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.er-t h5{margin:0 0 6px}.er-t ul{margin:0;padding-left:16px;font-size:13px}.er-t p{margin:6px 0 0;font-size:13px}.er-t:target{outline:2px solid var(--accent, #3b82f6)}
 </style>
 </head>
 <body>
@@ -69,222 +77,28 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><a href="#t-notifications">25. notifications</a> — служебная: уведомления участникам</li>
 </ul>
 <p><strong>Связи:</strong></p>
-<pre class="mermaid">erDiagram
-  board ||--o{ board_member : &quot;члены&quot;
-  staff ||--o{ board_member : &quot;staff_id&quot;
-  board_member ||--o{ board_role : &quot;роли&quot;
-  staff |o--o{ kno_case : &quot;review_reviewer_id&quot;
-  kno_case ||--o{ task : &quot;case_id&quot;
-  dict_case_type |o--o{ task : &quot;case_type_code&quot;
-  task |o--o{ task : &quot;parent_task_id&quot;
-  kno_case |o--o{ task : &quot;review_id&quot;
-  unit |o--o{ kno_case : &quot;unit_id&quot;
-  kno_case |o--o{ kno_case : &quot;previous_id&quot;
-  board |o--o{ kno_case : &quot;board_id&quot;
-  staff |o--o{ kno_case : &quot;owner_id&quot;
-  task |o--o{ kno_case : &quot;last_task_id&quot;
-  dict_case_kind ||--o{ kno_case : &quot;kind&quot;
-  dict_channel ||--o{ kno_case : &quot;in_channel&quot;
-  kno_case ||--o{ case_unit_ids : &quot;unitIds&quot;
-  unit ||--o{ case_unit_ids : &quot;value&quot;
-  kno_case ||--o{ link : &quot;child_case_id&quot;
-  kno_case ||--o{ link : &quot;parent_case_id&quot;
-  region |o--o{ period : &quot;region_id&quot;
-  period |o--o{ period : &quot;previous_id&quot;
-  dict_case_kind ||--o{ probe : &quot;kind&quot;
-  staff |o--o{ probe : &quot;owner_id&quot;
-  kno_case |o--o{ probe : &quot;case_id&quot;
-  probe |o--o{ probe : &quot;parent_id&quot;
-  dict_case_kind ||--o{ pool : &quot;kind&quot;
-  deal ||--o{ deal_extra : &quot;deal_id&quot;
-  pool ||--o{ deal : &quot;a_id&quot;
-  pool ||--o{ deal : &quot;b_id&quot;
-  dict_case_type {
-    text code
-    boolean is_active
-    text title
-    integer sort_order
-    text description
-    date valid_from
-    date valid_to
-    text region
-  }
-  unit {
-    bigint id PK
-    text status
-    text name
-  }
-  staff {
-    text employee_id
-    text status
-    text name
-  }
-  board {
-    uuid id PK
-    text status
-    text name
-  }
-  board_member {
-    bigint id PK
-    text board_id FK
-    bigint staff_id FK
-  }
-  board_role {
-    bigint board_member_id FK
-    text role_code
-  }
-  kno_case {
-    bigint review_id
-    text review_status
-    bigint id PK
-    integer review_score
-    date review_started_on
-    text review_note
-    bigint review_reviewer_id FK
-  }
-  task {
-    bigint id PK
-    text status
-    bigint case_id FK
-    text case_type_code FK
-    timestamptz due_on
-    bigint parent_task_id FK
-    bigint review_id FK
-    jsonb attrs
-  }
-  kno_case {
-    uuid external_uuid
-    text status
-    text title
-    text number
-    bigint unit_id FK
-    bigint previous_id FK
-    uuid board_id FK
-    timestamptz archived_at
-    jsonb extra
-    bigint owner_id FK
-    bigint last_task_id FK
-    text kind FK
-    text in_channel FK
-    text[] tags
-    text[] out_channels
-  }
-  case_unit_ids {
-    text case_id FK
-    integer pos
-    bigint value FK
-  }
-  work_calendar {
-    text year
-    text status
-    date[] holidays
-    date[] workdays
-    integer[] short_hours
-  }
-  link {
-    bigint id PK
-    text status
-    bigint child_case_id FK
-    bigint parent_case_id FK
-  }
-  region {
-    text code
-    text status
-    text name
-  }
-  period {
-    bigint year
-    text status
-    text note
-    text region_id FK
-    bigint previous_id FK
-  }
-  probe {
-    bigint id PK
-    text status
-    text code
-    text note
-    integer n
-    integer m
-    date day
-    timestamptz at
-    boolean flag
-    text kind FK
-    jsonb extra
-    bigint owner_id FK
-    bigint case_id FK
-    bigint parent_id FK
-  }
-  label {
-    bigint id PK
-    text status
-    text name
-    text color
-  }
-  pool {
-    bigint id PK
-    text status
-    text name
-    integer free
-    integer wagons
-    text note
-    text last_deal_id
-    text kind FK
-  }
-  deal_extra {
-    bigint id PK
-    text status
-    bigint deal_id FK
-    bigint amount
-  }
-  deal {
-    bigint id PK
-    text status
-    bigint a_id FK
-    bigint b_id FK
-    integer qty
-    integer level
-    date day
-  }
-  ticket {
-    bigint id PK
-    text status
-    text name
-    text short_name
-    timestamptz deadline_at
-    timestamptz allocated_at
-    timestamptz reminded_at
-    integer hours_spent
-  }
-  lot {
-    bigint id PK
-    text status
-    integer wagons
-    bigint norm
-    bigint tons
-    integer moisture
-    bigint price
-  }
-  dict_case_kind {
-    text code
-    boolean is_active
-    text title
-    integer sort_order
-    text description
-    date valid_from
-    date valid_to
-    boolean is_external
-    smallint level
-  }
-  dict_channel {
-    text code
-    boolean is_active
-    text title
-    integer sort_order
-    text description
-    date valid_from
-    date valid_to
-  }</pre>
+<div class="er"><section class="er-t" id="er-dict_case_type"><h5><a href="#t-dict_case_type"><code>dict_case_type</code></a></h5><ul><li><code>code</code> <span class="note">text</span> <b>PK</b></li><li class="note">ещё колонок: 7</li></ul><p class="note">На неё ссылаются: <a href="#er-task">task</a></p></section>
+<section class="er-t" id="er-unit"><h5><a href="#t-unit"><code>unit</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li class="note">ещё колонок: 2</li></ul><p class="note">На неё ссылаются: <a href="#er-kno_case">kno_case</a>, <a href="#er-case_unit_ids">case_unit_ids</a></p></section>
+<section class="er-t" id="er-staff"><h5><a href="#t-staff"><code>staff</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li class="note">ещё колонок: 3</li></ul><p class="note">На неё ссылаются: <a href="#er-board_member">board_member</a>, <a href="#er-kno_case">kno_case</a>, <a href="#er-probe">probe</a></p></section>
+<section class="er-t" id="er-board"><h5><a href="#t-board"><code>board</code></a></h5><ul><li><code>id</code> <span class="note">uuid</span> <b>PK</b></li><li class="note">ещё колонок: 2</li></ul><p class="note">На неё ссылаются: <a href="#er-board_member">board_member</a>, <a href="#er-kno_case">kno_case</a></p></section>
+<section class="er-t" id="er-board_member"><h5><a href="#t-board_member"><code>board_member</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li><code>board_id</code> <span class="note">uuid</span> <b>FK</b> → <a href="#er-board">board</a></li><li><code>staff_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-staff">staff</a></li></ul><p class="note">На неё ссылаются: <a href="#er-board_role">board_role</a></p></section>
+<section class="er-t" id="er-board_role"><h5><a href="#t-board_role"><code>board_role</code></a></h5><ul><li><code>board_member_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-board_member">board_member</a></li><li class="note">ещё колонок: 1</li></ul></section>
+<section class="er-t" id="er-task"><h5><a href="#t-task"><code>task</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li><code>case_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-kno_case">kno_case</a></li><li><code>case_type_code</code> <span class="note">text</span> <b>FK</b> → <a href="#er-dict_case_type">dict_case_type</a> <span class="note">(может быть пусто)</span></li><li><code>parent_task_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-task">task</a> <span class="note">(может быть пусто)</span></li><li><code>review_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-kno_case">kno_case</a> <span class="note">(может быть пусто)</span></li><li class="note">ещё колонок: 3</li></ul><p class="note">На неё ссылаются: <a href="#er-task">task</a>, <a href="#er-kno_case">kno_case</a></p></section>
+<section class="er-t" id="er-kno_case"><h5><a href="#t-kno_case"><code>kno_case</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li><code>unit_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-unit">unit</a> <span class="note">(может быть пусто)</span></li><li><code>previous_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-kno_case">kno_case</a> <span class="note">(может быть пусто)</span></li><li><code>board_id</code> <span class="note">uuid</span> <b>FK</b> → <a href="#er-board">board</a> <span class="note">(может быть пусто)</span></li><li><code>owner_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-staff">staff</a> <span class="note">(может быть пусто)</span></li><li><code>last_task_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-task">task</a> <span class="note">(может быть пусто)</span></li><li><code>kind</code> <span class="note">text</span> <b>FK</b> → <a href="#er-dict_case_kind">dict_case_kind</a></li><li><code>in_channel</code> <span class="note">text</span> <b>FK</b> → <a href="#er-dict_channel">dict_channel</a></li><li><code>review_reviewer_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-staff">staff</a> <span class="note">(может быть пусто)</span></li><li class="note">ещё колонок: 13</li></ul><p class="note">На неё ссылаются: <a href="#er-task">task</a>, <a href="#er-kno_case">kno_case</a>, <a href="#er-case_unit_ids">case_unit_ids</a>, <a href="#er-link">link</a>, <a href="#er-probe">probe</a></p></section>
+<section class="er-t" id="er-case_unit_ids"><h5><a href="#t-case_unit_ids"><code>case_unit_ids</code></a></h5><ul><li><code>case_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-kno_case">kno_case</a></li><li><code>value</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-unit">unit</a></li><li class="note">ещё колонок: 1</li></ul></section>
+<section class="er-t" id="er-work_calendar"><h5><a href="#t-work_calendar"><code>work_calendar</code></a></h5><ul><li><code>year</code> <span class="note">text</span> <b>PK</b></li><li class="note">ещё колонок: 4</li></ul></section>
+<section class="er-t" id="er-link"><h5><a href="#t-link"><code>link</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li><code>child_case_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-kno_case">kno_case</a></li><li><code>parent_case_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-kno_case">kno_case</a></li><li class="note">ещё колонок: 1</li></ul></section>
+<section class="er-t" id="er-region"><h5><a href="#t-region"><code>region</code></a></h5><ul><li><code>code</code> <span class="note">text</span> <b>PK</b></li><li class="note">ещё колонок: 2</li></ul><p class="note">На неё ссылаются: <a href="#er-period">period</a></p></section>
+<section class="er-t" id="er-period"><h5><a href="#t-period"><code>period</code></a></h5><ul><li><code>year</code> <span class="note">bigint</span> <b>PK</b></li><li><code>region_id</code> <span class="note">text</span> <b>FK</b> → <a href="#er-region">region</a> <span class="note">(может быть пусто)</span></li><li><code>previous_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-period">period</a> <span class="note">(может быть пусто)</span></li><li class="note">ещё колонок: 2</li></ul><p class="note">На неё ссылаются: <a href="#er-period">period</a></p></section>
+<section class="er-t" id="er-probe"><h5><a href="#t-probe"><code>probe</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li><code>kind</code> <span class="note">text</span> <b>FK</b> → <a href="#er-dict_case_kind">dict_case_kind</a></li><li><code>owner_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-staff">staff</a> <span class="note">(может быть пусто)</span></li><li><code>case_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-kno_case">kno_case</a> <span class="note">(может быть пусто)</span></li><li><code>parent_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-probe">probe</a> <span class="note">(может быть пусто)</span></li><li class="note">ещё колонок: 9</li></ul><p class="note">На неё ссылаются: <a href="#er-probe">probe</a></p></section>
+<section class="er-t" id="er-label"><h5><a href="#t-label"><code>label</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li class="note">ещё колонок: 3</li></ul></section>
+<section class="er-t" id="er-pool"><h5><a href="#t-pool"><code>pool</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li><code>kind</code> <span class="note">text</span> <b>FK</b> → <a href="#er-dict_case_kind">dict_case_kind</a></li><li class="note">ещё колонок: 6</li></ul><p class="note">На неё ссылаются: <a href="#er-deal">deal</a></p></section>
+<section class="er-t" id="er-deal_extra"><h5><a href="#t-deal_extra"><code>deal_extra</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li><code>deal_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-deal">deal</a></li><li class="note">ещё колонок: 2</li></ul></section>
+<section class="er-t" id="er-deal"><h5><a href="#t-deal"><code>deal</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li><code>a_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-pool">pool</a></li><li><code>b_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-pool">pool</a></li><li class="note">ещё колонок: 4</li></ul><p class="note">На неё ссылаются: <a href="#er-deal_extra">deal_extra</a></p></section>
+<section class="er-t" id="er-ticket"><h5><a href="#t-ticket"><code>ticket</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li class="note">ещё колонок: 7</li></ul></section>
+<section class="er-t" id="er-lot"><h5><a href="#t-lot"><code>lot</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li class="note">ещё колонок: 6</li></ul></section>
+<section class="er-t" id="er-dict_case_kind"><h5><a href="#t-dict_case_kind"><code>dict_case_kind</code></a></h5><ul><li><code>code</code> <span class="note">text</span> <b>PK</b></li><li class="note">ещё колонок: 8</li></ul><p class="note">На неё ссылаются: <a href="#er-kno_case">kno_case</a>, <a href="#er-probe">probe</a>, <a href="#er-pool">pool</a></p></section>
+<section class="er-t" id="er-dict_channel"><h5><a href="#t-dict_channel"><code>dict_channel</code></a></h5><ul><li><code>code</code> <span class="note">text</span> <b>PK</b></li><li class="note">ещё колонок: 6</li></ul><p class="note">На неё ссылаются: <a href="#er-kno_case">kno_case</a></p></section></div>
 <p><a id="t-dict_case_type"></a></p>
 <h2 id="1-dict-case-type-casetype-casetype">1. <code>dict_case_type</code> — CaseType — <code>CaseType</code></h2>
 <p>Строка — один агрегат «CaseType» (<a href="model.html#casetype">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
@@ -1861,10 +1675,5 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 
 </main>
 
-<script type="module">
-import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
-const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'default', securityLevel: 'strict' });
-</script>
 </body>
 </html>

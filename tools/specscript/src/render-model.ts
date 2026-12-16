@@ -18,6 +18,7 @@ import { loadProfile } from './rel.ts';
 import { httpRoutes, allowedEnabled, allowedPlan } from './http.ts';
 import { hasNotify } from './cel-go.ts';
 import { statusGraph, conditionTrees, outcomes } from './reading/status.ts';
+import { MARK_STATUS } from './reading/model-views.ts';
 
 const ir: any = loadIR('out/model.ir.json');
 // api.allowed: проверки с параметрами команды кнопка не учитывает — отметить у команды
@@ -137,7 +138,8 @@ function statusSections(name: string, a: any) {
   out.push(`**Создание:** ${made.length ? made.join('; ') : 'команд создания нет'}.` +
     ` Объявленный начальный статус (\`@initial\`) — «${stateL(a, g.initial)}»` +
     `${g.creation.length && !g.creation.some(c => c.to === g.initial) ? '; ни одна команда не создаёт запись в нём' : ''}.`);
-  const mm = ['stateDiagram-v2', ...g.statuses.map(s => `  state "${stateL(a, s)}" as ${s}`)];
+  // первая строка — метка для HTML (reading/model-views.ts): там вместо Mermaid — блоки из того же графа
+  const mm = ['stateDiagram-v2', `  ${MARK_STATUS}${name}`, ...g.statuses.map(s => `  state "${stateL(a, s)}" as ${s}`)];
   const into = new Map<string, string[]>();
   for (const c of g.creation) { const l = into.get(c.to) ?? []; const t = c.aggregate === name ? cmdL(name, c.command) : `${L(c.aggregate, c.aggregate)}: ${cmdL(c.aggregate, c.command)}`; if (!l.includes(t)) l.push(t); into.set(c.to, l); }
   if (!into.size) mm.push(`  [*] --> ${g.initial}`);

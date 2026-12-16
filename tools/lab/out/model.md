@@ -155,6 +155,7 @@
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status CaseType
   state "действует" as Active
   state "не действует" as Inactive
   [*] --> Active: Добавить значение
@@ -289,6 +290,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Unit
   state "Active" as Active
   [*] --> Active: CreateUnit
 ```
@@ -352,6 +354,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Staff
   state "Active" as Active
   [*] --> Active: CreateStaff
 ```
@@ -411,6 +414,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Board
   state "Open" as Open
   [*] --> Open: CreateBoard
 ```
@@ -498,6 +502,7 @@ L-66: проверка заявки — одна на заявку; хранит
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Review
   state "Open" as Open
   state "Done" as Done
   [*] --> Open: Заявка: StartReview
@@ -618,6 +623,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Task
   state "New" as New
   state "Done" as Done
   state "Cancelled" as Cancelled
@@ -769,6 +775,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Case
   state "Open" as Open
   state "Closed" as Closed
   [*] --> Open: Open
@@ -1236,6 +1243,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status WorkCalendar
   state "Active" as Active
   [*] --> Active: PublishYear
 ```
@@ -1299,6 +1307,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Link
   state "Active" as Active
   [*] --> Active: Заявка: Open, Заявка: Fork, Заявка: Escalate, Заявка: Split
 ```
@@ -1357,6 +1366,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Region
   state "Active" as Active
   [*] --> Active: CreateRegion
 ```
@@ -1416,6 +1426,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Period
   state "Active" as Active
   [*] --> Active: OpenPeriod
 ```
@@ -1506,6 +1517,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Probe
   state "Active" as Active
   [*] --> Active
 ```
@@ -1872,6 +1884,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Label
   state "Active" as Active
   [*] --> Active: CreateLabel
 ```
@@ -1971,6 +1984,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Pool
   state "Open" as Open
   [*] --> Open
 ```
@@ -2062,6 +2076,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status DealExtra
   state "Active" as Active
   [*] --> Active
 ```
@@ -2112,6 +2127,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Deal
   state "Open" as Open
   [*] --> Open: CreateDeal
   Open --> Open: Touch
@@ -2257,6 +2273,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Ticket
   state "New" as New
   state "Allocated" as Allocated
   state "Closed" as Closed
@@ -2415,6 +2432,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Lot
   state "Open" as Open
   state "Shipped" as Shipped
   [*] --> Open: CreateLot
@@ -2574,6 +2592,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status DictCaseKind
   state "действует" as Active
   state "не действует" as Inactive
   [*] --> Active
@@ -2698,6 +2717,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status DictChannel
   state "действует" as Active
   state "не действует" as Inactive
   [*] --> Active

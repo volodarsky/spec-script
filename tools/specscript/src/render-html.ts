@@ -1,7 +1,7 @@
 // Читаемый вид в HTML (profile.yaml: render: { html: true }): out/*.md -> out/html/*.html.
 // Страница — один файл со своим стилем (светлая и тёмная тема по системе), слева — документы и оглавление разделов;
-// ссылки между документами — на .html, якоря — те же. Диаграммы Mermaid рисует скрипт mermaid (CDN, закреплённая версия):
-// для них при просмотре нужен интернет, остальное открывается из папки без сервера.
+// ссылки между документами — на .html, якоря — те же. Схемы строятся при генерации (reading/model-views.ts, diagrams.ts):
+// блок Mermaid с меткой specscript — из той же модели, без CDN; страницы открываются из папки без сервера и сети.
 // Запуск: node src/render-html.ts (после render.ts, render-model.ts, render-tech.ts)
 
 import { Marked, Renderer, type Tokens } from 'marked';
@@ -9,13 +9,18 @@ import { existsSync, readFileSync, readdirSync, mkdirSync, rmSync, writeFileSync
 import { loadProfile } from './rel.ts';
 import { loadBook } from './reading/book.ts';
 import { scenariosHtml, BOOK_CSS, BOOK_JS } from './reading/html.ts';
+import { statusHtml, erHtml, MARK_STATUS, MARK_ER, MODEL_CSS } from './reading/model-views.ts';
+import { FLOW_CSS } from './reading/diagrams.ts';
+import { loadIR } from './lib.ts';
+import { buildRel } from './rel.ts';
 
 const profile = loadProfile();
+let IR: any;
+const ir = () => (IR ??= loadIR('out/model.ir.json'));
 const OUT = 'out', HTML = 'out/html';
 // язык страницы (project.lang): атрибут lang и подписи меню
 const LANG = profile?.project?.lang ?? 'ru';
 const UI = (({ ru: { sections: 'Разделы' }, en: { sections: 'Contents' } } as Record<string, { sections: string }>)[LANG]) ?? { sections: 'Contents' };
-const MERMAID = 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
 
 if (!profile?.render?.html) {
   if (existsSync(HTML)) rmSync(HTML, { recursive: true });   // выключили — старых страниц не остаётся
@@ -64,7 +69,13 @@ function page(md: string): string {
         return `<h${t.depth} id="${id}">${inner}</h${t.depth}>\n`;
       },
       code(t: Tokens.Code) {
-        if (t.lang === 'mermaid') { diagrams++; return `<pre class="mermaid">${esc(t.text)}</pre>\n`; }
+        if (t.lang === 'mermaid') {
+          // схема по метке — из модели; без метки (чужой блок) — исходный текст, без загрузки скрипта
+          const mark = t.text.split('\n').map(l => l.trim()).find(l => l.startsWith('%% specscript:'));
+          if (mark?.startsWith(MARK_STATUS)) { diagrams++; return statusHtml(ir(), mark.slice(MARK_STATUS.length).trim()) + '\n'; }
+          if (mark === MARK_ER) { diagrams++; return erHtml(buildRel(ir(), profile), (k, f) => ir().labels?.[k] ?? f) + '\n'; }
+          return `<pre><code class="language-mermaid">${esc(t.text)}</code></pre>\n`;
+        }
         return false;
       },
       link(t: Tokens.Link) { t.href = href(t.href); return false; },
@@ -73,7 +84,7 @@ function page(md: string): string {
   });
   // ссылки на документы в сыром HTML (<a href="model.md#…">) — тоже на страницы (ссылки Markdown уже переведены)
   const body = (marked.parse(src) as string).replace(/href="([\w.-]+\.md(?:#[^"]*)?)"/g, (_, h) => `href="${esc(href(h.replace(/&amp;/g, '&')))}"`);
-  return shell(md, body, heads, diagrams);
+  return shell(md, body, heads, diagrams, diagrams ? FLOW_CSS + MODEL_CSS : '');
 }
 
 function shell(md: string, body: string, heads: Head[], diagrams: number, css = '', js = ''): string {
@@ -97,11 +108,6 @@ ${toc ? `<details class="toc" open><summary>${UI.sections}</summary>${toc}</deta
 ${body}
 </main>
 ${js ? `<script>${js}</script>` : ''}
-${diagrams ? `<script type="module">
-import mermaid from '${MERMAID}';
-const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'default', securityLevel: 'strict' });
-</script>` : ''}
 </body>
 </html>
 `;

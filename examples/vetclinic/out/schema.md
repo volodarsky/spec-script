@@ -36,6 +36,7 @@
 
 ```mermaid
 erDiagram
+  %% specscript:er
   dict_species ||--o{ dict_breed : "species"
   visit ||--o{ invoice : "visit_id"
   clinic ||--o{ invoice : "clinic_id"
@@ -70,7 +71,7 @@ erDiagram
   staff ||--o{ clinic_staff : "staff_id"
   clinic_staff ||--o{ clinic_staff_role : "роли"
   dict_breed {
-    text code
+    text code PK
     boolean is_active
     text title
     integer sort_order
@@ -80,7 +81,7 @@ erDiagram
     text species FK
   }
   dict_service {
-    text code
+    text code PK
     boolean is_active
     text title
     integer sort_order
@@ -90,7 +91,7 @@ erDiagram
     bigint price
   }
   dict_diagnosis {
-    text code
+    text code PK
     boolean is_active
     text title
     integer sort_order
@@ -99,7 +100,7 @@ erDiagram
     date valid_to
   }
   dict_vaccine {
-    text code
+    text code PK
     boolean is_active
     text title
     integer sort_order
@@ -108,6 +109,7 @@ erDiagram
     date valid_to
   }
   staff {
+    bigint id PK
     text employee_id
     text status
     text name
@@ -123,6 +125,7 @@ erDiagram
     text block_reason
   }
   invoice {
+    bigint id PK
     uuid external_uuid
     text status
     text number
@@ -138,14 +141,14 @@ erDiagram
     text refund_reason
   }
   invoice_lines {
-    text invoice_id FK
+    bigint invoice_id FK
     integer pos
     text service_code
     text title
     bigint price
   }
   invoice_payments {
-    text invoice_id FK
+    bigint invoice_id FK
     integer pos
     text method
     bigint amount
@@ -166,19 +169,19 @@ erDiagram
     bigint invoice_id FK
   }
   visit_prescriptions {
-    text visit_id FK
+    bigint visit_id FK
     integer pos
     text drug
     text dosage
     integer days
   }
   visit_service_codes {
-    text visit_id FK
+    bigint visit_id FK
     integer pos
     text value
   }
   visit_vaccine_codes {
-    text visit_id FK
+    bigint visit_id FK
     integer pos
     text value
   }
@@ -225,7 +228,7 @@ erDiagram
     bigint visit_id FK
   }
   clinic {
-    text code
+    text code PK
     text status
     text name
     text address
@@ -241,7 +244,7 @@ erDiagram
     text role_code
   }
   dict_species {
-    text code
+    text code PK
     boolean is_active
     text title
     integer sort_order

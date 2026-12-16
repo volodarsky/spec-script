@@ -132,6 +132,7 @@
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Breed
   state "действует" as Active
   state "не действует" as Inactive
   [*] --> Active: Добавить значение
@@ -269,6 +270,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status PriceItem
   state "действует" as Active
   state "не действует" as Inactive
   [*] --> Active: Добавить значение
@@ -405,6 +407,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Diagnosis
   state "действует" as Active
   state "не действует" as Inactive
   [*] --> Active: Добавить значение
@@ -540,6 +543,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Vaccine
   state "действует" as Active
   state "не действует" as Inactive
   [*] --> Active: Добавить значение
@@ -673,6 +677,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Staff
   state "работает" as Active
   state "уволен" as Dismissed
   [*] --> Active: Принять на работу
@@ -814,6 +819,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Owner
   state "активен" as Active
   state "заблокирован" as Blocked
   [*] --> Active: Зарегистрировать владельца
@@ -1014,6 +1020,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Invoice
   state "выставлен" as Issued
   state "частично оплачен" as PartiallyPaid
   state "оплачен" as Paid
@@ -1288,6 +1295,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Visit
   state "идёт" as InProgress
   state "завершён" as Completed
   [*] --> InProgress: Запись на приём: Начать приём
@@ -1513,6 +1521,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Vaccination
   state "действует" as Active
   state "просрочена" as Overdue
   state "заменена новой" as Renewed
@@ -1727,6 +1736,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Pet
   state "жив" as Alive
   state "умер" as Deceased
   [*] --> Alive: Владелец: Завести питомца
@@ -1960,6 +1970,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Appointment
   state "заявка" as Requested
   state "подтверждена" as Confirmed
   state "пришёл" as CheckedIn
@@ -2394,6 +2405,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status Clinic
   state "работает" as Open
   state "временно закрыт" as Suspended
   [*] --> Open: Открыть филиал
@@ -2588,6 +2600,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  %% specscript:status DictSpecies
   state "действует" as Active
   state "не действует" as Inactive
   [*] --> Active

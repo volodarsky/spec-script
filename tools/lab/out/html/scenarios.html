@@ -11469,6 +11469,5 @@ input.addEventListener('input',run);input.addEventListener('keydown',e=>{if(e.ke
 const open=()=>{const id=decodeURIComponent(location.hash.slice(1));const el=id&&document.getElementById(id);if(!el)return;for(let p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;if(el.hidden&&box){box.querySelector('input').value='';box.querySelector('input').dispatchEvent(new Event('input'))}el.scrollIntoView()};
 addEventListener('hashchange',open);open();
 </script>
-
 </body>
 </html>

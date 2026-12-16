@@ -12,6 +12,8 @@ import { shownValue, moneyText, momentText, moneyLabel } from './labels.ts';
 import { buildCard, actionSentence } from './reading/card.ts';
 import { statusGraph, outcomes } from './reading/status.ts';
 import { flowSvg, wrap } from './reading/diagrams.ts';
+import { statusHtml, erHtml, erEdges, erTables } from './reading/model-views.ts';
+import { buildRel } from './rel.ts';
 
 const ROOT = (p: string) => fileURLToPath(new URL(`../../../${p}`, import.meta.url));
 // книга проекта: IR из out/ (его свежесть проверяет verify), сценарии — из spec/ заново
@@ -356,4 +358,65 @@ test('схема сценария: команда, фабрика, отказ б
   assert.match(over, /<figcaption>[^<]*страховкой — не больше остатка/);
   assert.ok(over.includes('…'));
   assert.deepEqual(wrap('Отменить неподтверждённую', 12), ['Отменить', 'неподтверждё', 'нную']);
+});
+
+test('ER-схема — как DDL: тип служебной колонки списка — тип ключа корня, PK справочника и суррогатный id, гость — колонками хозяина (R58)', () => {
+  for (const project of ['examples/vetclinic', 'tools/lab']) {
+    const ir: any = loadIR(ROOT(`${project}/out/model.ir.json`)), rel = buildRel(ir, loadProfile(ROOT(`${project}/profile.yaml`)));
+    // CREATE TABLE из zz_schema.sql (gen): колонка -> тип, первичный ключ из одной колонки
+    const sql = readFileSync(ROOT(`${project}/go/pg/zz_schema.sql`), 'utf8');
+    const tables = new Map<string, { cols: Map<string, string>; pk?: string }>();
+    for (const m of sql.matchAll(/CREATE TABLE (\w+) \(\n([\s\S]*?)\n\);/g)) {
+      const cols = new Map<string, string>(); let pk: string | undefined;
+      for (const line of m[2].split('\n').map(l => l.trim().replace(/,$/, ''))) {
+        const c = /^"?(\w+)"? ([a-z]+(?:\[\])?)/.exec(line);
+        if (/^CONSTRAINT|^PRIMARY KEY|^UNIQUE/.test(line)) { const k = /PRIMARY KEY \((\w+)\)/.exec(line); if (k) pk = k[1]; continue; }
+        if (c) { cols.set(c[1], c[2]); if (/PRIMARY KEY/.test(line)) pk = c[1]; }
+      }
+      tables.set(m[1], { cols, pk });
+    }
+    const md = readFileSync(ROOT(`${project}/out/schema.md`), 'utf8');
+    const names = erTables(rel).map(x => x.table.name);
+    assert.equal(new Set(names).size, names.length, `${project}: таблица схемы — один блок`);
+    for (const { table, columns } of erTables(rel)) {
+      const t = tables.get(table.name);
+      assert.ok(t, `${project}: ${table.name} нет в DDL`);
+      for (const c of columns) {
+        assert.equal(c.type, t!.cols.get(c.name), `${project}: ${table.name}.${c.name}`);
+        assert.equal(c.key === 'PK', t!.pk === c.name, `${project}: PK ${table.name}.${c.name}`);
+      }
+      // Mermaid в schema.md — из тех же колонок
+      assert.ok(md.includes(`  ${table.name} {\n${columns.map(c => `    ${c.type} ${c.name}${c.key ? ' ' + c.key : ''}`).join('\n')}\n  }`), `${project}: ${table.name} в schema.md`);
+    }
+  }
+});
+
+test('схемы без сети: статусы и ER из модели, Mermaid — только в Markdown; циклы, длинные подписи, агрегат без переходов (D08b)', () => {
+  const vet = bookOf('examples/vetclinic'), ir: any = vet.ir;
+  const ap = statusHtml(ir, 'Appointment');
+  assert.equal(ap, statusHtml(ir, 'Appointment'));
+  assert.deepEqual([...ap.matchAll(/<figcaption><a href="#(\w+)">([^<]*)<\/a>/g)].slice(0, 3).map(m => [m[1], m[2]]),
+    [['request', 'Новая запись → Записаться → заявка'], ['book', 'Новая запись → Записать → подтверждена'], ['walkin', 'Новая запись → Принять без записи → пришёл']]);
+  assert.match(ap, /Из статуса «завершена» — конечный/);
+  assert.match(ap, /Статус не меняют: <a href="#reschedule">Перенести<\/a>/);
+  assert.ok(new Set([...ap.matchAll(/ id="([^"]+)"/g)].map(m => m[1])).size === [...ap.matchAll(/ id="([^"]+)"/g)].length, 'id не повторяются');
+  // самопереход и условие ветки — видно; «иначе» — словом
+  const inv = statusHtml(ir, 'Invoice');
+  assert.match(inv, /частично оплачен \(тот же\)/);
+  assert.match(inv, /Иначе/);
+  assert.match(statusHtml(ir, 'Vaccination'), /Новая запись → Питомец: Записать прививку → действует/);
+  assert.match(statusHtml(ir, 'Owner'), /<details class="from">/);
+  // ER — те же рёбра, что Mermaid в schema.md
+  const rel = buildRel(ir, loadProfile(ROOT('examples/vetclinic/profile.yaml')));
+  const L = (k: string, f: string) => ir.labels?.[k] ?? f;
+  const er = erHtml(rel, L);
+  for (const t of rel.tables) assert.ok(er.includes(`id="er-${t.name}"`) && er.includes(`href="#t-${t.name}"`), t.name);
+  const md = readFileSync(ROOT('examples/vetclinic/out/schema.md'), 'utf8');
+  for (const e of erEdges(rel, L)) assert.ok(md.includes(`${e.parent} ${e.optional ? '|o' : '||'}--o{ ${e.child} : "${e.label}"`), `${e.parent}->${e.child}`);
+  // страницы HTML: ни CDN, ни скрипта Mermaid, ни внешних адресов в схемах
+  for (const project of ['examples/vetclinic', 'tools/lab']) for (const f of ['model.html', 'schema.html', 'scenarios.html']) {
+    const html = readFileSync(ROOT(`${project}/out/html/${f}`), 'utf8');
+    assert.ok(!/cdn\.jsdelivr|mermaid\.esm|<pre class="mermaid">|https?:\/\//.test(html), `${project}/${f}`);
+  }
+  assert.match(readFileSync(ROOT('examples/vetclinic/out/model.md'), 'utf8'), /```mermaid\nstateDiagram-v2\n  %% specscript:status Appointment\n/);
 });

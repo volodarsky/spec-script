@@ -28,6 +28,14 @@ table{border-collapse:collapse;font-size:14px}th,td{border:1px solid var(--line)
 blockquote{margin:1em 0;padding:0 1em;color:var(--muted);border-left:4px solid var(--line)}
 hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 @media (max-width:860px){body{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.toc{display:none}main{padding:16px}}
+.flow{margin:10px 0;max-width:640px}.flow svg{display:block;width:100%;height:auto}.flow svg+svg{margin-top:12px}.flow svg+svg .node{stroke-dasharray:4 3}.flow figcaption{font-size:13px;color:var(--muted)}
+.flow .node{fill:var(--soft);stroke:var(--line)}.flow .act{fill:var(--fg)}.flow .act+text,.flow text.on-act{fill:var(--bg)}
+.flow .good{fill:var(--ok-bg);stroke:var(--ok)}.flow .bad{fill:var(--bad-bg);stroke:var(--bad)}.flow text{fill:var(--fg);font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+.flow text.small{fill:var(--muted);font-size:10px;letter-spacing:.06em;text-transform:uppercase}.flow .arrow{stroke:var(--muted);fill:none;stroke-width:1.6}
+.states h5,.er-t h5{margin:14px 0 6px;font-size:14px}.states details.from{margin:6px 0;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.states summary{cursor:pointer}.lane{margin:8px 0}.lane figcaption a{color:inherit}
+.er{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin:12px 0}.er-t{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.er-t h5{margin:0 0 6px}.er-t ul{margin:0;padding-left:16px;font-size:13px}.er-t p{margin:6px 0 0;font-size:13px}.er-t:target{outline:2px solid var(--accent, #3b82f6)}
 </style>
 </head>
 <body>
@@ -214,14 +222,21 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="casetype-states"></a></p>
 <h3 id="1-1-статусы">1.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#createcasetype">Добавить значение</a> → «действует». Объявленный начальный статус (<code>@initial</code>) — «действует».</p>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;действует&quot; as Active
-  state &quot;не действует&quot; as Inactive
-  [*] --&gt; Active: Добавить значение
-  Active --&gt; Active: Действует / не действует
-  Active --&gt; Inactive: Действует / не действует
-  Inactive --&gt; Active: Действует / не действует
-  Inactive --&gt; Inactive: Действует / не действует</pre>
+<div class="states">
+<h5>Как появляется запись</h5>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-CaseType-1-t"><title id="st-CaseType-1-t">Новая запись → Добавить значение → действует</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Добавить значение</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">действует</text></svg><figcaption><a href="#createcasetype">Новая запись → Добавить значение → действует</a></figcaption></figure>
+<h5>Как меняется статус</h5>
+<details class="from"><summary>Из статуса «действует» <span class="note">переходов: 2</span></summary>
+<figure class="flow lane"><svg viewBox="0 0 612 72" role="img" aria-labelledby="st-CaseType-2-t"><title id="st-CaseType-2-t">действует → Действует / не действует → действует (тот же)</title><rect class="node" x="0" y="1" width="180" height="70" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">действует</text><path class="arrow" d="M184 36H210M204 31L210 36L204 41"/><rect class="act" x="216" y="1" width="180" height="70" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Действует / не</text><text x="306" y="59" text-anchor="middle" class="on-act">действует</text><path class="arrow" d="M400 36H426M420 31L426 36L420 41"/><rect class="good" x="432" y="1" width="180" height="70" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">действует (тот же)</text></svg><figcaption><a href="#setcasetypeactive">действует → Действует / не действует → действует (тот же)</a></figcaption><p class="note">Если <em>active</em></p></figure>
+<figure class="flow lane"><svg viewBox="0 0 612 72" role="img" aria-labelledby="st-CaseType-3-t"><title id="st-CaseType-3-t">действует → Действует / не действует → не действует</title><rect class="node" x="0" y="1" width="180" height="70" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">действует</text><path class="arrow" d="M184 36H210M204 31L210 36L204 41"/><rect class="act" x="216" y="1" width="180" height="70" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Действует / не</text><text x="306" y="59" text-anchor="middle" class="on-act">действует</text><path class="arrow" d="M400 36H426M420 31L426 36L420 41"/><rect class="good" x="432" y="1" width="180" height="70" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">не действует</text></svg><figcaption><a href="#setcasetypeactive">действует → Действует / не действует → не действует</a></figcaption><p class="note">Если не <em>active</em></p></figure>
+<p class="note">Статус не меняют: <a href="#updatecasetype">Исправить значение</a>.</p>
+</details>
+<details class="from"><summary>Из статуса «не действует» <span class="note">переходов: 2</span></summary>
+<figure class="flow lane"><svg viewBox="0 0 612 72" role="img" aria-labelledby="st-CaseType-4-t"><title id="st-CaseType-4-t">не действует → Действует / не действует → действует</title><rect class="node" x="0" y="1" width="180" height="70" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">не действует</text><path class="arrow" d="M184 36H210M204 31L210 36L204 41"/><rect class="act" x="216" y="1" width="180" height="70" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Действует / не</text><text x="306" y="59" text-anchor="middle" class="on-act">действует</text><path class="arrow" d="M400 36H426M420 31L426 36L420 41"/><rect class="good" x="432" y="1" width="180" height="70" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">действует</text></svg><figcaption><a href="#setcasetypeactive">не действует → Действует / не действует → действует</a></figcaption><p class="note">Если <em>active</em></p></figure>
+<figure class="flow lane"><svg viewBox="0 0 612 72" role="img" aria-labelledby="st-CaseType-5-t"><title id="st-CaseType-5-t">не действует → Действует / не действует → не действует (тот же)</title><rect class="node" x="0" y="1" width="180" height="70" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">не действует</text><path class="arrow" d="M184 36H210M204 31L210 36L204 41"/><rect class="act" x="216" y="1" width="180" height="70" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Действует / не</text><text x="306" y="59" text-anchor="middle" class="on-act">действует</text><path class="arrow" d="M400 36H426M420 31L426 36L420 41"/><rect class="good" x="432" y="1" width="180" height="70" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">не действует (тот же)</text></svg><figcaption><a href="#setcasetypeactive">не действует → Действует / не действует → не действует (тот же)</a></figcaption><p class="note">Если не <em>active</em></p></figure>
+<p class="note">Статус не меняют: <a href="#updatecasetype">Исправить значение</a>.</p>
+</details>
+</div>
 <p>Не меняют статус: <a href="#updatecasetype">Исправить значение</a>.</p>
 <details><summary>Переходы списком</summary><div class="table"><table>
 <thead>
@@ -404,9 +419,12 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="unit-states"></a></p>
 <h3 id="2-1-статусы">2.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#createunit">CreateUnit</a> → «Active». Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Active&quot; as Active
-  [*] --&gt; Active: CreateUnit</pre>
+<div class="states">
+<h5>Как появляется запись</h5>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Unit-1-t"><title id="st-Unit-1-t">Новая запись → CreateUnit → Active</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">CreateUnit</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Active</text></svg><figcaption><a href="#createunit">Новая запись → CreateUnit → Active</a></figcaption></figure>
+<h5>Как меняется статус</h5>
+<p class="note">Переходов нет: статус не меняется.</p>
+</div>
 <p><a id="unit-matrix"></a></p>
 <h3 id="2-2-что-можно-в-каждом-статусе">2.2. Что можно в каждом статусе</h3>
 <p>| Статус |  |
@@ -462,9 +480,12 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="staff-states"></a></p>
 <h3 id="3-1-статусы">3.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#createstaff">CreateStaff</a> → «Active». Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Active&quot; as Active
-  [*] --&gt; Active: CreateStaff</pre>
+<div class="states">
+<h5>Как появляется запись</h5>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Staff-1-t"><title id="st-Staff-1-t">Новая запись → CreateStaff → Active</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">CreateStaff</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Active</text></svg><figcaption><a href="#createstaff">Новая запись → CreateStaff → Active</a></figcaption></figure>
+<h5>Как меняется статус</h5>
+<p class="note">Переходов нет: статус не меняется.</p>
+</div>
 <p><a id="staff-matrix"></a></p>
 <h3 id="3-2-что-можно-в-каждом-статусе">3.2. Что можно в каждом статусе</h3>
 <p>| Статус |  |
@@ -517,9 +538,15 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="board-states"></a></p>
 <h3 id="4-1-статусы">4.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#createboard">CreateBoard</a> → «Open». Объявленный начальный статус (<code>@initial</code>) — «Open».</p>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Open&quot; as Open
-  [*] --&gt; Open: CreateBoard</pre>
+<div class="states">
+<h5>Как появляется запись</h5>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Board-1-t"><title id="st-Board-1-t">Новая запись → CreateBoard → Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">CreateBoard</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption><a href="#createboard">Новая запись → CreateBoard → Open</a></figcaption></figure>
+<h5>Как меняется статус</h5>
+<p class="note">Переходов нет: статус не меняется.</p>
+<details class="from"><summary>Из статуса «Open» <span class="note">переходов нет</span></summary>
+<p class="note">Статус не меняют: <a href="#addexpert">AddExpert</a>.</p>
+</details>
+</div>
 <p><a id="board-matrix"></a></p>
 <h3 id="4-2-что-можно-в-каждом-статусе">4.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
@@ -615,12 +642,17 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="review-states"></a></p>
 <h3 id="5-1-статусы">5.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#startreview">Заявка: StartReview</a> (создаёт другой агрегат) → «Open». Объявленный начальный статус (<code>@initial</code>) — «Open».</p>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Open&quot; as Open
-  state &quot;Done&quot; as Done
-  [*] --&gt; Open: Заявка: StartReview
-  Open --&gt; Done: FinishReview
-  Done --&gt; [*]</pre>
+<div class="states">
+<h5>Как появляется запись</h5>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Review-1-t"><title id="st-Review-1-t">Новая запись → Заявка: StartReview → Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Заявка: StartReview</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption><a href="#startreview">Новая запись → Заявка: StartReview → Open</a></figcaption></figure>
+<h5>Как меняется статус</h5>
+<details class="from"><summary>Из статуса «Open» <span class="note">переходов: 1</span></summary>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Review-2-t"><title id="st-Review-2-t">Open → FinishReview → Done</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">FinishReview</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Done</text></svg><figcaption><a href="#finishreview">Open → FinishReview → Done</a></figcaption></figure>
+<p class="note">Статус не меняют: <a href="#rescore">Rescore</a>.</p>
+</details>
+<details class="from"><summary>Из статуса «Done» — конечный <span class="note">переходов нет</span></summary>
+</details>
+</div>
 <p>Не меняют статус: <a href="#rescore">Rescore</a>.</p>
 <details><summary>Переходы списком</summary><div class="table"><table>
 <thead>
@@ -778,15 +810,28 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="task-states"></a></p>
 <h3 id="6-1-статусы">6.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#addtask">Заявка: AddTask</a> (создаёт другой агрегат) → «New»; <a href="#addtasktaken">Заявка: AddTaskTaken</a> (создаёт другой агрегат) → «New»; <a href="#remark">Заявка: Remark</a> (создаёт другой агрегат) → «New» — если <em>urgent</em>; <a href="#plan">Заявка: Plan</a> (создаёт другой агрегат) → «New»; <a href="#plan">Заявка: Plan</a> (создаёт другой агрегат) → «New»; <a href="#fork">Заявка: Fork</a> (создаёт другой агрегат) → «New»; <a href="#escalate">Заявка: Escalate</a> (создаёт другой агрегат) → «New» — если <code>previousId</code> указан; <a href="#escalate">Заявка: Escalate</a> (создаёт другой агрегат) → «New» — если иначе; <a href="#split">Заявка: Split</a> (создаёт другой агрегат) → «New». Объявленный начальный статус (<code>@initial</code>) — «New».</p>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;New&quot; as New
-  state &quot;Done&quot; as Done
-  state &quot;Cancelled&quot; as Cancelled
-  [*] --&gt; New: Заявка: AddTask, Заявка: AddTaskTaken, Заявка: Remark, Заявка: Plan, Заявка: Fork, Заявка: Escalate, Заявка: Split
-  New --&gt; Done: Finish
-  New --&gt; Cancelled: Cancel
-  Done --&gt; [*]
-  Cancelled --&gt; [*]</pre>
+<div class="states">
+<h5>Как появляется запись</h5>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Task-1-t"><title id="st-Task-1-t">Новая запись → Заявка: AddTask → New</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Заявка: AddTask</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">New</text></svg><figcaption><a href="#addtask">Новая запись → Заявка: AddTask → New</a></figcaption></figure>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Task-2-t"><title id="st-Task-2-t">Новая запись → Заявка: AddTaskTaken → New</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Заявка: AddTaskTaken</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">New</text></svg><figcaption><a href="#addtasktaken">Новая запись → Заявка: AddTaskTaken → New</a></figcaption></figure>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Task-3-t"><title id="st-Task-3-t">Новая запись → Заявка: Remark → New</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Заявка: Remark</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">New</text></svg><figcaption><a href="#remark">Новая запись → Заявка: Remark → New</a></figcaption><p class="note">Если <em>urgent</em></p></figure>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Task-4-t"><title id="st-Task-4-t">Новая запись → Заявка: Plan → New</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Заявка: Plan</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">New</text></svg><figcaption><a href="#plan">Новая запись → Заявка: Plan → New</a></figcaption></figure>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Task-5-t"><title id="st-Task-5-t">Новая запись → Заявка: Plan → New</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Заявка: Plan</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">New</text></svg><figcaption><a href="#plan">Новая запись → Заявка: Plan → New</a></figcaption></figure>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Task-6-t"><title id="st-Task-6-t">Новая запись → Заявка: Fork → New</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Заявка: Fork</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">New</text></svg><figcaption><a href="#fork">Новая запись → Заявка: Fork → New</a></figcaption></figure>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Task-7-t"><title id="st-Task-7-t">Новая запись → Заявка: Escalate → New</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Заявка: Escalate</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">New</text></svg><figcaption><a href="#escalate">Новая запись → Заявка: Escalate → New</a></figcaption><p class="note">Если <code>previousId</code> указан</p></figure>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Task-8-t"><title id="st-Task-8-t">Новая запись → Заявка: Escalate → New</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Заявка: Escalate</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">New</text></svg><figcaption><a href="#escalate">Новая запись → Заявка: Escalate → New</a></figcaption><p class="note">Иначе</p></figure>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Task-9-t"><title id="st-Task-9-t">Новая запись → Заявка: Split → New</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Заявка: Split</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">New</text></svg><figcaption><a href="#split">Новая запись → Заявка: Split → New</a></figcaption></figure>
+<h5>Как меняется статус</h5>
+<details class="from"><summary>Из статуса «New» <span class="note">переходов: 2</span></summary>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Task-10-t"><title id="st-Task-10-t">New → Finish → Done</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">New</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Finish</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Done</text></svg><figcaption><a href="#finish">New → Finish → Done</a></figcaption></figure>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Task-11-t"><title id="st-Task-11-t">New → Cancel → Cancelled</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">New</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Cancel</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Cancelled</text></svg><figcaption><a href="#cancel">New → Cancel → Cancelled</a></figcaption></figure>
+<p class="note">Статус не меняют: <a href="#annotate">Annotate</a>.</p>
+</details>
+<details class="from"><summary>Из статуса «Done» — конечный <span class="note">переходов нет</span></summary>
+</details>
+<details class="from"><summary>Из статуса «Cancelled» — конечный <span class="note">переходов нет</span></summary>
+</details>
+</div>
 <p>Не меняют статус: <a href="#annotate">Annotate</a>.</p>
 <details><summary>Переходы списком</summary><div class="table"><table>
 <thead>
@@ -986,12 +1031,18 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="case-states"></a></p>
 <h3 id="7-1-статусы">7.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#open">Open</a> → «Open». Объявленный начальный статус (<code>@initial</code>) — «Open».</p>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Open&quot; as Open
-  state &quot;Closed&quot; as Closed
-  [*] --&gt; Open: Open
-  Open --&gt; Closed: Close
-  Closed --&gt; [*]</pre>
+<div class="states">
+<h5>Как появляется запись</h5>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Case-1-t"><title id="st-Case-1-t">Новая запись → Open → Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Open</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption><a href="#open">Новая запись → Open → Open</a></figcaption></figure>
+<h5>Как меняется статус</h5>
+<details class="from"><summary>Из статуса «Open» <span class="note">переходов: 1</span></summary>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Case-2-t"><title id="st-Case-2-t">Open → Close → Closed</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Close</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Closed</text></svg><figcaption><a href="#close">Open → Close → Closed</a></figcaption></figure>
+<p class="note">Статус не меняют: <a href="#addtask">AddTask</a>, <a href="#addtasktaken">AddTaskTaken</a>, <a href="#remark">Remark</a>, <a href="#plan">Plan</a>, <a href="#fork">Fork</a>, <a href="#startreview">StartReview</a>, <a href="#requestextension">RequestExtension</a>, <a href="#setkind">SetKind</a>, <a href="#setchannels">SetChannels</a>, <a href="#escalate">Escalate</a>, <a href="#split">Split</a>, <a href="#setdeadline">SetDeadline</a>, <a href="#updateextra">UpdateExtra</a>, <a href="#retitle">Retitle</a>, <a href="#takecase">TakeCase</a>, <a href="#attachunit">AttachUnit</a>, <a href="#givecase">GiveCase</a>.</p>
+</details>
+<details class="from"><summary>Из статуса «Closed» — конечный <span class="note">переходов нет</span></summary>
+<p class="note">Статус не меняют: <a href="#archive">Archive</a>.</p>
+</details>
+</div>
 <p>Не меняют статус: <a href="#addtask">AddTask</a>, <a href="#addtasktaken">AddTaskTaken</a>, <a href="#fork">Fork</a>, <a href="#startreview">StartReview</a>, <a href="#setkind">SetKind</a>, <a href="#setchannels">SetChannels</a>, <a href="#archive">Archive</a>, <a href="#setdeadline">SetDeadline</a>, <a href="#updateextra">UpdateExtra</a>, <a href="#takecase">TakeCase</a>, <a href="#givecase">GiveCase</a>.</p>
 <details><summary>Переходы списком</summary><div class="table"><table>
 <thead>
@@ -1610,9 +1661,12 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="workcalendar-states"></a></p>
 <h3 id="8-1-статусы">8.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#publishyear">PublishYear</a> → «Active». Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Active&quot; as Active
-  [*] --&gt; Active: PublishYear</pre>
+<div class="states">
+<h5>Как появляется запись</h5>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-WorkCalendar-1-t"><title id="st-WorkCalendar-1-t">Новая запись → PublishYear → Active</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">PublishYear</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Active</text></svg><figcaption><a href="#publishyear">Новая запись → PublishYear → Active</a></figcaption></figure>
+<h5>Как меняется статус</h5>
+<p class="note">Переходов нет: статус не меняется.</p>
+</div>
 <p><a id="workcalendar-matrix"></a></p>
 <h3 id="8-2-что-можно-в-каждом-статусе">8.2. Что можно в каждом статусе</h3>
 <p>| Статус |  |
@@ -1678,9 +1732,15 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="link-states"></a></p>
 <h3 id="9-1-статусы">9.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#open">Заявка: Open</a> (создаёт другой агрегат) → «Active» — если <code>previousId</code> указан; <a href="#fork">Заявка: Fork</a> (создаёт другой агрегат) → «Active» — если <code>previousId</code> указан; <a href="#escalate">Заявка: Escalate</a> (создаёт другой агрегат) → «Active» — если <code>previousId</code> указан; <a href="#split">Заявка: Split</a> (создаёт другой агрегат) → «Active» — если <code>previousId</code> указан. Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Active&quot; as Active
-  [*] --&gt; Active: Заявка: Open, Заявка: Fork, Заявка: Escalate, Заявка: Split</pre>
+<div class="states">
+<h5>Как появляется запись</h5>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Link-1-t"><title id="st-Link-1-t">Новая запись → Заявка: Open → Active</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Заявка: Open</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Active</text></svg><figcaption><a href="#open">Новая запись → Заявка: Open → Active</a></figcaption><p class="note">Если <code>previousId</code> указан</p></figure>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Link-2-t"><title id="st-Link-2-t">Новая запись → Заявка: Fork → Active</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Заявка: Fork</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Active</text></svg><figcaption><a href="#fork">Новая запись → Заявка: Fork → Active</a></figcaption><p class="note">Если <code>previousId</code> указан</p></figure>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Link-3-t"><title id="st-Link-3-t">Новая запись → Заявка: Escalate → Active</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Заявка: Escalate</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Active</text></svg><figcaption><a href="#escalate">Новая запись → Заявка: Escalate → Active</a></figcaption><p class="note">Если <code>previousId</code> указан</p></figure>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Link-4-t"><title id="st-Link-4-t">Новая запись → Заявка: Split → Active</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Заявка: Split</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Active</text></svg><figcaption><a href="#split">Новая запись → Заявка: Split → Active</a></figcaption><p class="note">Если <code>previousId</code> указан</p></figure>
+<h5>Как меняется статус</h5>
+<p class="note">Переходов нет: статус не меняется.</p>
+</div>
 <p><a id="link-matrix"></a></p>
 <h3 id="9-2-что-можно-в-каждом-статусе">9.2. Что можно в каждом статусе</h3>
 <p>| Статус |  |
@@ -1745,9 +1805,12 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="region-states"></a></p>
 <h3 id="10-1-статусы">10.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#createregion">CreateRegion</a> → «Active». Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Active&quot; as Active
-  [*] --&gt; Active: CreateRegion</pre>
+<div class="states">
+<h5>Как появляется запись</h5>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Region-1-t"><title id="st-Region-1-t">Новая запись → CreateRegion → Active</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">CreateRegion</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Active</text></svg><figcaption><a href="#createregion">Новая запись → CreateRegion → Active</a></figcaption></figure>
+<h5>Как меняется статус</h5>
+<p class="note">Переходов нет: статус не меняется.</p>
+</div>
 <p><a id="region-matrix"></a></p>
 <h3 id="10-2-что-можно-в-каждом-статусе">10.2. Что можно в каждом статусе</h3>
 <p>| Статус |  |
@@ -1800,9 +1863,15 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="period-states"></a></p>
 <h3 id="11-1-статусы">11.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#openperiod">OpenPeriod</a> → «Active». Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Active&quot; as Active
-  [*] --&gt; Active: OpenPeriod</pre>
+<div class="states">
+<h5>Как появляется запись</h5>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Period-1-t"><title id="st-Period-1-t">Новая запись → OpenPeriod → Active</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">OpenPeriod</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Active</text></svg><figcaption><a href="#openperiod">Новая запись → OpenPeriod → Active</a></figcaption></figure>
+<h5>Как меняется статус</h5>
+<p class="note">Переходов нет: статус не меняется.</p>
+<details class="from"><summary>Из статуса «Active» <span class="note">переходов нет</span></summary>
+<p class="note">Статус не меняют: <a href="#renameperiod">RenamePeriod</a>.</p>
+</details>
+</div>
 <p><a id="period-matrix"></a></p>
 <h3 id="11-2-что-можно-в-каждом-статусе">11.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
@@ -1903,9 +1972,12 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="probe-states"></a></p>
 <h3 id="12-1-статусы">12.1. Статусы</h3>
 <p><strong>Создание:</strong> команд создания нет. Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Active&quot; as Active
-  [*] --&gt; Active</pre>
+<div class="states">
+<h5>Как появляется запись</h5>
+<p class="note">Команд создания нет; объявленный начальный статус — «Active».</p>
+<h5>Как меняется статус</h5>
+<p class="note">Переходов нет: статус не меняется.</p>
+</div>
 <p><a id="probe-matrix"></a></p>
 <h3 id="12-2-что-можно-в-каждом-статусе">12.2. Что можно в каждом статусе</h3>
 <p>| Статус |  |
@@ -2332,9 +2404,15 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="label-states"></a></p>
 <h3 id="13-1-статусы">13.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#createlabel">CreateLabel</a> → «Active». Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Active&quot; as Active
-  [*] --&gt; Active: CreateLabel</pre>
+<div class="states">
+<h5>Как появляется запись</h5>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Label-1-t"><title id="st-Label-1-t">Новая запись → CreateLabel → Active</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">CreateLabel</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Active</text></svg><figcaption><a href="#createlabel">Новая запись → CreateLabel → Active</a></figcaption></figure>
+<h5>Как меняется статус</h5>
+<p class="note">Переходов нет: статус не меняется.</p>
+<details class="from"><summary>Из статуса «Active» <span class="note">переходов нет</span></summary>
+<p class="note">Статус не меняют: <a href="#recolor">Recolor</a>.</p>
+</details>
+</div>
 <p>Не меняют статус: <a href="#recolor">Recolor</a>.</p>
 <p><a id="label-matrix"></a></p>
 <h3 id="13-2-что-можно-в-каждом-статусе">13.2. Что можно в каждом статусе</h3>
@@ -2450,9 +2528,15 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="pool-states"></a></p>
 <h3 id="14-1-статусы">14.1. Статусы</h3>
 <p><strong>Создание:</strong> команд создания нет. Объявленный начальный статус (<code>@initial</code>) — «Open».</p>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Open&quot; as Open
-  [*] --&gt; Open</pre>
+<div class="states">
+<h5>Как появляется запись</h5>
+<p class="note">Команд создания нет; объявленный начальный статус — «Open».</p>
+<h5>Как меняется статус</h5>
+<p class="note">Переходов нет: статус не меняется.</p>
+<details class="from"><summary>Из статуса «Open» <span class="note">переходов нет</span></summary>
+<p class="note">Статус не меняют: <a href="#load">Load</a>, <a href="#take">Take</a>, <a href="#mark">Mark</a>.</p>
+</details>
+</div>
 <p>Не меняют статус: <a href="#load">Load</a>, <a href="#take">Take</a>, <a href="#mark">Mark</a>.</p>
 <p><a id="pool-matrix"></a></p>
 <h3 id="14-2-что-можно-в-каждом-статусе">14.2. Что можно в каждом статусе</h3>
@@ -2574,9 +2658,12 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="dealextra-states"></a></p>
 <h3 id="15-1-статусы">15.1. Статусы</h3>
 <p><strong>Создание:</strong> команд создания нет. Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Active&quot; as Active
-  [*] --&gt; Active</pre>
+<div class="states">
+<h5>Как появляется запись</h5>
+<p class="note">Команд создания нет; объявленный начальный статус — «Active».</p>
+<h5>Как меняется статус</h5>
+<p class="note">Переходов нет: статус не меняется.</p>
+</div>
 <p><a id="dealextra-matrix"></a></p>
 <h3 id="15-2-что-можно-в-каждом-статусе">15.2. Что можно в каждом статусе</h3>
 <p>| Статус |  |
@@ -2626,10 +2713,14 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="deal-states"></a></p>
 <h3 id="16-1-статусы">16.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#createdeal">CreateDeal</a> → «Open». Объявленный начальный статус (<code>@initial</code>) — «Open».</p>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Open&quot; as Open
-  [*] --&gt; Open: CreateDeal
-  Open --&gt; Open: Touch</pre>
+<div class="states">
+<h5>Как появляется запись</h5>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Deal-1-t"><title id="st-Deal-1-t">Новая запись → CreateDeal → Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">CreateDeal</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption><a href="#createdeal">Новая запись → CreateDeal → Open</a></figcaption></figure>
+<h5>Как меняется статус</h5>
+<details class="from"><summary>Из статуса «Open» <span class="note">переходов: 1</span></summary>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Deal-2-t"><title id="st-Deal-2-t">Open → Touch → Open (тот же)</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Touch</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Open (тот же)</text></svg><figcaption><a href="#touch">Open → Touch → Open (тот же)</a></figcaption></figure>
+</details>
+</div>
 <details><summary>Переходы списком</summary><div class="table"><table>
 <thead>
 <tr>
@@ -2828,14 +2919,21 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="ticket-states"></a></p>
 <h3 id="17-1-статусы">17.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#openticket">OpenTicket</a> → «New». Объявленный начальный статус (<code>@initial</code>) — «New».</p>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;New&quot; as New
-  state &quot;Allocated&quot; as Allocated
-  state &quot;Closed&quot; as Closed
-  [*] --&gt; New: OpenTicket
-  New --&gt; Allocated: Allocate
-  Allocated --&gt; Closed: CloseTicket
-  Closed --&gt; [*]</pre>
+<div class="states">
+<h5>Как появляется запись</h5>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Ticket-1-t"><title id="st-Ticket-1-t">Новая запись → OpenTicket → New</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">OpenTicket</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">New</text></svg><figcaption><a href="#openticket">Новая запись → OpenTicket → New</a></figcaption></figure>
+<h5>Как меняется статус</h5>
+<details class="from"><summary>Из статуса «New» <span class="note">переходов: 1</span></summary>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Ticket-2-t"><title id="st-Ticket-2-t">New → Allocate → Allocated</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">New</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Allocate</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Allocated</text></svg><figcaption><a href="#allocate">New → Allocate → Allocated</a></figcaption></figure>
+<p class="note">Статус не меняют: <a href="#shiftdeadline">ShiftDeadline</a>.</p>
+</details>
+<details class="from"><summary>Из статуса «Allocated» <span class="note">переходов: 1</span></summary>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Ticket-3-t"><title id="st-Ticket-3-t">Allocated → CloseTicket → Closed</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Allocated</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">CloseTicket</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Closed</text></svg><figcaption><a href="#closeticket">Allocated → CloseTicket → Closed</a></figcaption></figure>
+<p class="note">Статус не меняют: <a href="#remind">Remind</a>, <a href="#shiftdeadline">ShiftDeadline</a>.</p>
+</details>
+<details class="from"><summary>Из статуса «Closed» — конечный <span class="note">переходов нет</span></summary>
+</details>
+</div>
 <p>Не меняют статус: <a href="#remind">Remind</a>.</p>
 <details><summary>Переходы списком</summary><div class="table"><table>
 <thead>
@@ -3043,12 +3141,17 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="lot-states"></a></p>
 <h3 id="18-1-статусы">18.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#createlot">CreateLot</a> → «Open». Объявленный начальный статус (<code>@initial</code>) — «Open».</p>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Open&quot; as Open
-  state &quot;Shipped&quot; as Shipped
-  [*] --&gt; Open: CreateLot
-  Open --&gt; Shipped: Ship
-  Shipped --&gt; [*]</pre>
+<div class="states">
+<h5>Как появляется запись</h5>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Lot-1-t"><title id="st-Lot-1-t">Новая запись → CreateLot → Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Новая запись</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">CreateLot</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption><a href="#createlot">Новая запись → CreateLot → Open</a></figcaption></figure>
+<h5>Как меняется статус</h5>
+<details class="from"><summary>Из статуса «Open» <span class="note">переходов: 1</span></summary>
+<figure class="flow lane"><svg viewBox="0 0 612 55" role="img" aria-labelledby="st-Lot-2-t"><title id="st-Lot-2-t">Open → Ship → Shipped</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Ship</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">Shipped</text></svg><figcaption><a href="#ship">Open → Ship → Shipped</a></figcaption></figure>
+<p class="note">Статус не меняют: <a href="#setmoisture">SetMoisture</a>.</p>
+</details>
+<details class="from"><summary>Из статуса «Shipped» — конечный <span class="note">переходов нет</span></summary>
+</details>
+</div>
 <p>Не меняют статус: <a href="#setmoisture">SetMoisture</a>.</p>
 <details><summary>Переходы списком</summary><div class="table"><table>
 <thead>
@@ -3255,14 +3358,21 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="dictcasekind-states"></a></p>
 <h3 id="19-1-статусы">19.1. Статусы</h3>
 <p><strong>Создание:</strong> команд создания нет. Объявленный начальный статус (<code>@initial</code>) — «действует».</p>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;действует&quot; as Active
-  state &quot;не действует&quot; as Inactive
-  [*] --&gt; Active
-  Active --&gt; Active: Действует / не действует
-  Active --&gt; Inactive: Действует / не действует
-  Inactive --&gt; Active: Действует / не действует
-  Inactive --&gt; Inactive: Действует / не действует</pre>
+<div class="states">
+<h5>Как появляется запись</h5>
+<p class="note">Команд создания нет; объявленный начальный статус — «действует».</p>
+<h5>Как меняется статус</h5>
+<details class="from"><summary>Из статуса «действует» <span class="note">переходов: 2</span></summary>
+<figure class="flow lane"><svg viewBox="0 0 612 72" role="img" aria-labelledby="st-DictCaseKind-1-t"><title id="st-DictCaseKind-1-t">действует → Действует / не действует → действует (тот же)</title><rect class="node" x="0" y="1" width="180" height="70" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">действует</text><path class="arrow" d="M184 36H210M204 31L210 36L204 41"/><rect class="act" x="216" y="1" width="180" height="70" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Действует / не</text><text x="306" y="59" text-anchor="middle" class="on-act">действует</text><path class="arrow" d="M400 36H426M420 31L426 36L420 41"/><rect class="good" x="432" y="1" width="180" height="70" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">действует (тот же)</text></svg><figcaption><a href="#setdictcasekindactive">действует → Действует / не действует → действует (тот же)</a></figcaption><p class="note">Если <em>active</em></p></figure>
+<figure class="flow lane"><svg viewBox="0 0 612 72" role="img" aria-labelledby="st-DictCaseKind-2-t"><title id="st-DictCaseKind-2-t">действует → Действует / не действует → не действует</title><rect class="node" x="0" y="1" width="180" height="70" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">действует</text><path class="arrow" d="M184 36H210M204 31L210 36L204 41"/><rect class="act" x="216" y="1" width="180" height="70" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Действует / не</text><text x="306" y="59" text-anchor="middle" class="on-act">действует</text><path class="arrow" d="M400 36H426M420 31L426 36L420 41"/><rect class="good" x="432" y="1" width="180" height="70" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">не действует</text></svg><figcaption><a href="#setdictcasekindactive">действует → Действует / не действует → не действует</a></figcaption><p class="note">Если не <em>active</em></p></figure>
+<p class="note">Статус не меняют: <a href="#updatedictcasekind">Исправить значение</a>.</p>
+</details>
+<details class="from"><summary>Из статуса «не действует» <span class="note">переходов: 2</span></summary>
+<figure class="flow lane"><svg viewBox="0 0 612 72" role="img" aria-labelledby="st-DictCaseKind-3-t"><title id="st-DictCaseKind-3-t">не действует → Действует / не действует → действует</title><rect class="node" x="0" y="1" width="180" height="70" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">не действует</text><path class="arrow" d="M184 36H210M204 31L210 36L204 41"/><rect class="act" x="216" y="1" width="180" height="70" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Действует / не</text><text x="306" y="59" text-anchor="middle" class="on-act">действует</text><path class="arrow" d="M400 36H426M420 31L426 36L420 41"/><rect class="good" x="432" y="1" width="180" height="70" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">действует</text></svg><figcaption><a href="#setdictcasekindactive">не действует → Действует / не действует → действует</a></figcaption><p class="note">Если <em>active</em></p></figure>
+<figure class="flow lane"><svg viewBox="0 0 612 72" role="img" aria-labelledby="st-DictCaseKind-4-t"><title id="st-DictCaseKind-4-t">не действует → Действует / не действует → не действует (тот же)</title><rect class="node" x="0" y="1" width="180" height="70" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">не действует</text><path class="arrow" d="M184 36H210M204 31L210 36L204 41"/><rect class="act" x="216" y="1" width="180" height="70" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Действует / не</text><text x="306" y="59" text-anchor="middle" class="on-act">действует</text><path class="arrow" d="M400 36H426M420 31L426 36L420 41"/><rect class="good" x="432" y="1" width="180" height="70" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">не действует (тот же)</text></svg><figcaption><a href="#setdictcasekindactive">не действует → Действует / не действует → не действует (тот же)</a></figcaption><p class="note">Если не <em>active</em></p></figure>
+<p class="note">Статус не меняют: <a href="#updatedictcasekind">Исправить значение</a>.</p>
+</details>
+</div>
 <p>Не меняют статус: <a href="#updatedictcasekind">Исправить значение</a>.</p>
 <details><summary>Переходы списком</summary><div class="table"><table>
 <thead>
@@ -3438,14 +3548,21 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="dictchannel-states"></a></p>
 <h3 id="20-1-статусы">20.1. Статусы</h3>
 <p><strong>Создание:</strong> команд создания нет. Объявленный начальный статус (<code>@initial</code>) — «действует».</p>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;действует&quot; as Active
-  state &quot;не действует&quot; as Inactive
-  [*] --&gt; Active
-  Active --&gt; Active: Используется / не используется
-  Active --&gt; Inactive: Используется / не используется
-  Inactive --&gt; Active: Используется / не используется
-  Inactive --&gt; Inactive: Используется / не используется</pre>
+<div class="states">
+<h5>Как появляется запись</h5>
+<p class="note">Команд создания нет; объявленный начальный статус — «действует».</p>
+<h5>Как меняется статус</h5>
+<details class="from"><summary>Из статуса «действует» <span class="note">переходов: 2</span></summary>
+<figure class="flow lane"><svg viewBox="0 0 612 72" role="img" aria-labelledby="st-DictChannel-1-t"><title id="st-DictChannel-1-t">действует → Используется / не используется → действует (тот же)</title><rect class="node" x="0" y="1" width="180" height="70" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">действует</text><path class="arrow" d="M184 36H210M204 31L210 36L204 41"/><rect class="act" x="216" y="1" width="180" height="70" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Используется / не</text><text x="306" y="59" text-anchor="middle" class="on-act">используется</text><path class="arrow" d="M400 36H426M420 31L426 36L420 41"/><rect class="good" x="432" y="1" width="180" height="70" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">действует (тот же)</text></svg><figcaption><a href="#setdictchannelactive">действует → Используется / не используется → действует (тот же)</a></figcaption><p class="note">Если <em>active</em></p></figure>
+<figure class="flow lane"><svg viewBox="0 0 612 72" role="img" aria-labelledby="st-DictChannel-2-t"><title id="st-DictChannel-2-t">действует → Используется / не используется → не действует</title><rect class="node" x="0" y="1" width="180" height="70" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">действует</text><path class="arrow" d="M184 36H210M204 31L210 36L204 41"/><rect class="act" x="216" y="1" width="180" height="70" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Используется / не</text><text x="306" y="59" text-anchor="middle" class="on-act">используется</text><path class="arrow" d="M400 36H426M420 31L426 36L420 41"/><rect class="good" x="432" y="1" width="180" height="70" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">не действует</text></svg><figcaption><a href="#setdictchannelactive">действует → Используется / не используется → не действует</a></figcaption><p class="note">Если не <em>active</em></p></figure>
+<p class="note">Статус не меняют: <a href="#updatedictchannel">Исправить значение</a>.</p>
+</details>
+<details class="from"><summary>Из статуса «не действует» <span class="note">переходов: 2</span></summary>
+<figure class="flow lane"><svg viewBox="0 0 612 72" role="img" aria-labelledby="st-DictChannel-3-t"><title id="st-DictChannel-3-t">не действует → Используется / не используется → действует</title><rect class="node" x="0" y="1" width="180" height="70" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">не действует</text><path class="arrow" d="M184 36H210M204 31L210 36L204 41"/><rect class="act" x="216" y="1" width="180" height="70" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Используется / не</text><text x="306" y="59" text-anchor="middle" class="on-act">используется</text><path class="arrow" d="M400 36H426M420 31L426 36L420 41"/><rect class="good" x="432" y="1" width="180" height="70" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">действует</text></svg><figcaption><a href="#setdictchannelactive">не действует → Используется / не используется → действует</a></figcaption><p class="note">Если <em>active</em></p></figure>
+<figure class="flow lane"><svg viewBox="0 0 612 72" role="img" aria-labelledby="st-DictChannel-4-t"><title id="st-DictChannel-4-t">не действует → Используется / не используется → не действует (тот же)</title><rect class="node" x="0" y="1" width="180" height="70" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До</text><text x="90" y="42" text-anchor="middle">не действует</text><path class="arrow" d="M184 36H210M204 31L210 36L204 41"/><rect class="act" x="216" y="1" width="180" height="70" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Используется / не</text><text x="306" y="59" text-anchor="middle" class="on-act">используется</text><path class="arrow" d="M400 36H426M420 31L426 36L420 41"/><rect class="good" x="432" y="1" width="180" height="70" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">После</text><text x="522" y="42" text-anchor="middle">не действует (тот же)</text></svg><figcaption><a href="#setdictchannelactive">не действует → Используется / не используется → не действует (тот же)</a></figcaption><p class="note">Если не <em>active</em></p></figure>
+<p class="note">Статус не меняют: <a href="#updatedictchannel">Исправить значение</a>.</p>
+</details>
+</div>
 <p>Не меняют статус: <a href="#updatedictchannel">Исправить значение</a>.</p>
 <details><summary>Переходы списком</summary><div class="table"><table>
 <thead>
@@ -3966,10 +4083,5 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 
 </main>
 
-<script type="module">
-import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
-const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'default', securityLevel: 'strict' });
-</script>
 </body>
 </html>

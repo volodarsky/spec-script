@@ -9,6 +9,7 @@ import { loadIR, loadScenarios } from './lib.ts';
 import { buildRel, loadProfile, sqlDirOf, type Column, type Table, goPath } from './rel.ts';
 import { httpEnabled, httpRoutes } from './http.ts';
 import { checkName, fkName, indexName, sqlType, uniqueName } from './ddl.ts';
+import { erEdges, erTables, MARK_ER } from './reading/model-views.ts';
 import { readdirSync } from 'node:fs';
 
 const ir: any = loadIR('out/model.ir.json');
@@ -46,15 +47,9 @@ if (profile.storage?.kind === 'postgres') {
 
   const toc: string[] = [], body: string[] = [];
   // диаграмма связей: таблицы и внешние ключи (списки — к своему агрегату)
-  const er = ['```mermaid', 'erDiagram'];
-  for (const t of rel.tables) {
-    if (t.role === 'list') er.push(`  ${rootName(t)} ||--o{ ${t.name} : "${L(`${t.aggregate}.${t.field}`, t.field!)}"`);
-    if (t.role === 'member') er.push(`  ${rootName(t)} ||--o{ ${t.name} : "члены"`);
-    if (t.role === 'memberRole') er.push(`  ${memberName(t)} ||--o{ ${t.name} : "роли"`);
-    for (const c of t.columns) if (c.references) er.push(`  ${c.references} ${c.nullable ? '|o' : '||'}--o{ ${t.name} : "${c.name}"`);
-  }
-  for (const t of rel.tables) er.push(`  ${t.name} {`, ...[...(t.role === 'list' ? [`text ${t.parentColumn} FK`, 'integer pos'] : t.role === 'member' ? ['bigint id PK', `text ${t.parentColumn} FK`] : t.role === 'memberRole' ? [`bigint ${t.parentColumn} FK`] : []),
-    ...t.columns.map(c => `${sqlType(c)} ${c.name}${c.name === 'id' && t.role === 'root' ? ' PK' : c.references ? ' FK' : ''}`)].map(x => `    ${x}`), '  }');
+  const er = ['```mermaid', 'erDiagram', `  ${MARK_ER}`];   // метка: в HTML — карточки таблиц (reading/model-views.ts)
+  for (const e of erEdges(rel, L)) er.push(`  ${e.parent} ${e.optional ? '|o' : '||'}--o{ ${e.child} : "${e.label}"`);
+  for (const { table: t, columns } of erTables(rel)) er.push(`  ${t.name} {`, ...columns.map(c => `    ${c.type} ${c.name}${c.key ? ' ' + c.key : ''}`), '  }');
   er.push('```');
   function memberName(t: Table) { return rel.tables.find(r => r.role === 'member' && r.aggregate === t.aggregate)!.name; }
   function rootName(t: Table) { return rel.tables.find(r => r.role === 'root' && r.aggregate === t.aggregate)!.name; }

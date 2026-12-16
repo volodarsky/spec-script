@@ -28,6 +28,14 @@ table{border-collapse:collapse;font-size:14px}th,td{border:1px solid var(--line)
 blockquote{margin:1em 0;padding:0 1em;color:var(--muted);border-left:4px solid var(--line)}
 hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 @media (max-width:860px){body{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.toc{display:none}main{padding:16px}}
+.flow{margin:10px 0;max-width:640px}.flow svg{display:block;width:100%;height:auto}.flow svg+svg{margin-top:12px}.flow svg+svg .node{stroke-dasharray:4 3}.flow figcaption{font-size:13px;color:var(--muted)}
+.flow .node{fill:var(--soft);stroke:var(--line)}.flow .act{fill:var(--fg)}.flow .act+text,.flow text.on-act{fill:var(--bg)}
+.flow .good{fill:var(--ok-bg);stroke:var(--ok)}.flow .bad{fill:var(--bad-bg);stroke:var(--bad)}.flow text{fill:var(--fg);font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+.flow text.small{fill:var(--muted);font-size:10px;letter-spacing:.06em;text-transform:uppercase}.flow .arrow{stroke:var(--muted);fill:none;stroke-width:1.6}
+.states h5,.er-t h5{margin:14px 0 6px;font-size:14px}.states details.from{margin:6px 0;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.states summary{cursor:pointer}.lane{margin:8px 0}.lane figcaption a{color:inherit}
+.er{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin:12px 0}.er-t{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.er-t h5{margin:0 0 6px}.er-t ul{margin:0;padding-left:16px;font-size:13px}.er-t p{margin:6px 0 0;font-size:13px}.er-t:target{outline:2px solid var(--accent, #3b82f6)}
 </style>
 </head>
 <body>
@@ -66,221 +74,26 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><a href="#t-notifications">22. notifications</a> — служебная: уведомления участникам</li>
 </ul>
 <p><strong>Связи:</strong></p>
-<pre class="mermaid">erDiagram
-  dict_species ||--o{ dict_breed : &quot;species&quot;
-  visit ||--o{ invoice : &quot;visit_id&quot;
-  clinic ||--o{ invoice : &quot;clinic_id&quot;
-  pet ||--o{ invoice : &quot;pet_id&quot;
-  owner ||--o{ invoice : &quot;owner_id&quot;
-  invoice ||--o{ invoice_lines : &quot;строки&quot;
-  invoice ||--o{ invoice_payments : &quot;платежи&quot;
-  appointment ||--o{ visit : &quot;appointment_id&quot;
-  clinic ||--o{ visit : &quot;clinic_id&quot;
-  pet ||--o{ visit : &quot;pet_id&quot;
-  owner ||--o{ visit : &quot;owner_id&quot;
-  staff ||--o{ visit : &quot;vet_id&quot;
-  dict_diagnosis |o--o{ visit : &quot;diagnosis_code&quot;
-  invoice |o--o{ visit : &quot;invoice_id&quot;
-  visit ||--o{ visit_prescriptions : &quot;назначения&quot;
-  visit ||--o{ visit_service_codes : &quot;услуги&quot;
-  visit ||--o{ visit_vaccine_codes : &quot;прививки&quot;
-  pet ||--o{ vaccination : &quot;pet_id&quot;
-  owner ||--o{ vaccination : &quot;owner_id&quot;
-  clinic ||--o{ vaccination : &quot;clinic_id&quot;
-  visit ||--o{ vaccination : &quot;visit_id&quot;
-  dict_vaccine ||--o{ vaccination : &quot;vaccine_code&quot;
-  owner ||--o{ pet : &quot;owner_id&quot;
-  dict_species ||--o{ pet : &quot;species&quot;
-  dict_breed |o--o{ pet : &quot;breed_code&quot;
-  clinic ||--o{ appointment : &quot;clinic_id&quot;
-  pet ||--o{ appointment : &quot;pet_id&quot;
-  owner ||--o{ appointment : &quot;owner_id&quot;
-  staff ||--o{ appointment : &quot;vet_id&quot;
-  visit |o--o{ appointment : &quot;visit_id&quot;
-  clinic ||--o{ clinic_staff : &quot;члены&quot;
-  staff ||--o{ clinic_staff : &quot;staff_id&quot;
-  clinic_staff ||--o{ clinic_staff_role : &quot;роли&quot;
-  dict_breed {
-    text code
-    boolean is_active
-    text title
-    integer sort_order
-    text description
-    date valid_from
-    date valid_to
-    text species FK
-  }
-  dict_service {
-    text code
-    boolean is_active
-    text title
-    integer sort_order
-    text description
-    date valid_from
-    date valid_to
-    bigint price
-  }
-  dict_diagnosis {
-    text code
-    boolean is_active
-    text title
-    integer sort_order
-    text description
-    date valid_from
-    date valid_to
-  }
-  dict_vaccine {
-    text code
-    boolean is_active
-    text title
-    integer sort_order
-    text description
-    date valid_from
-    date valid_to
-  }
-  staff {
-    text employee_id
-    text status
-    text name
-    text position
-    date dismissed_on
-  }
-  owner {
-    bigint id PK
-    text status
-    text name
-    text phone
-    text email
-    text block_reason
-  }
-  invoice {
-    uuid external_uuid
-    text status
-    text number
-    bigint visit_id FK
-    text clinic_id FK
-    bigint pet_id FK
-    bigint owner_id FK
-    bigint total
-    bigint paid
-    timestamptz issued_at
-    text insurance_policy
-    text cancel_reason
-    text refund_reason
-  }
-  invoice_lines {
-    text invoice_id FK
-    integer pos
-    text service_code
-    text title
-    bigint price
-  }
-  invoice_payments {
-    text invoice_id FK
-    integer pos
-    text method
-    bigint amount
-    timestamptz paid_at
-  }
-  visit {
-    bigint id PK
-    text status
-    bigint appointment_id FK
-    text clinic_id FK
-    bigint pet_id FK
-    bigint owner_id FK
-    bigint vet_id FK
-    timestamptz started_at
-    text examination
-    text diagnosis_code FK
-    timestamptz completed_at
-    bigint invoice_id FK
-  }
-  visit_prescriptions {
-    text visit_id FK
-    integer pos
-    text drug
-    text dosage
-    integer days
-  }
-  visit_service_codes {
-    text visit_id FK
-    integer pos
-    text value
-  }
-  visit_vaccine_codes {
-    text visit_id FK
-    integer pos
-    text value
-  }
-  vaccination {
-    bigint id PK
-    text status
-    bigint pet_id FK
-    bigint owner_id FK
-    text clinic_id FK
-    bigint visit_id FK
-    text vaccine_code FK
-    date given_on
-    date due_on
-    timestamptz reminded_soon_at
-    timestamptz reminded_due_at
-  }
-  pet {
-    bigint id PK
-    text status
-    bigint owner_id FK
-    text name
-    text species FK
-    text breed_code FK
-    date birth_date
-    text sex
-    text chip_number
-    jsonb extra
-    date died_on
-    text[] allergies
-  }
-  appointment {
-    bigint id PK
-    text status
-    text number
-    text clinic_id FK
-    bigint pet_id FK
-    bigint owner_id FK
-    bigint vet_id FK
-    timestamptz starts_at
-    text reason
-    timestamptz checked_in_at
-    timestamptz reminded_at
-    text cancel_reason
-    bigint visit_id FK
-  }
-  clinic {
-    text code
-    text status
-    text name
-    text address
-    text phone
-  }
-  clinic_staff {
-    bigint id PK
-    text clinic_id FK
-    bigint staff_id FK
-  }
-  clinic_staff_role {
-    bigint clinic_staff_id FK
-    text role_code
-  }
-  dict_species {
-    text code
-    boolean is_active
-    text title
-    integer sort_order
-    text description
-    date valid_from
-    date valid_to
-    integer vaccination_interval_days
-  }</pre>
+<div class="er"><section class="er-t" id="er-dict_breed"><h5><a href="#t-dict_breed"><code>dict_breed</code></a></h5><ul><li><code>code</code> <span class="note">text</span> <b>PK</b></li><li><code>species</code> <span class="note">text</span> <b>FK</b> → <a href="#er-dict_species">dict_species</a></li><li class="note">ещё колонок: 6</li></ul><p class="note">На неё ссылаются: <a href="#er-pet">pet</a></p></section>
+<section class="er-t" id="er-dict_service"><h5><a href="#t-dict_service"><code>dict_service</code></a></h5><ul><li><code>code</code> <span class="note">text</span> <b>PK</b></li><li class="note">ещё колонок: 7</li></ul></section>
+<section class="er-t" id="er-dict_diagnosis"><h5><a href="#t-dict_diagnosis"><code>dict_diagnosis</code></a></h5><ul><li><code>code</code> <span class="note">text</span> <b>PK</b></li><li class="note">ещё колонок: 6</li></ul><p class="note">На неё ссылаются: <a href="#er-visit">visit</a></p></section>
+<section class="er-t" id="er-dict_vaccine"><h5><a href="#t-dict_vaccine"><code>dict_vaccine</code></a></h5><ul><li><code>code</code> <span class="note">text</span> <b>PK</b></li><li class="note">ещё колонок: 6</li></ul><p class="note">На неё ссылаются: <a href="#er-vaccination">vaccination</a></p></section>
+<section class="er-t" id="er-staff"><h5><a href="#t-staff"><code>staff</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li class="note">ещё колонок: 5</li></ul><p class="note">На неё ссылаются: <a href="#er-visit">visit</a>, <a href="#er-appointment">appointment</a>, <a href="#er-clinic_staff">clinic_staff</a></p></section>
+<section class="er-t" id="er-owner"><h5><a href="#t-owner"><code>owner</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li class="note">ещё колонок: 5</li></ul><p class="note">На неё ссылаются: <a href="#er-invoice">invoice</a>, <a href="#er-visit">visit</a>, <a href="#er-vaccination">vaccination</a>, <a href="#er-pet">pet</a>, <a href="#er-appointment">appointment</a></p></section>
+<section class="er-t" id="er-invoice"><h5><a href="#t-invoice"><code>invoice</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li><code>visit_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-visit">visit</a></li><li><code>clinic_id</code> <span class="note">text</span> <b>FK</b> → <a href="#er-clinic">clinic</a></li><li><code>pet_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-pet">pet</a></li><li><code>owner_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-owner">owner</a></li><li class="note">ещё колонок: 9</li></ul><p class="note">На неё ссылаются: <a href="#er-invoice_lines">invoice_lines</a>, <a href="#er-invoice_payments">invoice_payments</a>, <a href="#er-visit">visit</a></p></section>
+<section class="er-t" id="er-invoice_lines"><h5><a href="#t-invoice_lines"><code>invoice_lines</code></a></h5><ul><li><code>invoice_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-invoice">invoice</a></li><li class="note">ещё колонок: 4</li></ul></section>
+<section class="er-t" id="er-invoice_payments"><h5><a href="#t-invoice_payments"><code>invoice_payments</code></a></h5><ul><li><code>invoice_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-invoice">invoice</a></li><li class="note">ещё колонок: 4</li></ul></section>
+<section class="er-t" id="er-visit"><h5><a href="#t-visit"><code>visit</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li><code>appointment_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-appointment">appointment</a></li><li><code>clinic_id</code> <span class="note">text</span> <b>FK</b> → <a href="#er-clinic">clinic</a></li><li><code>pet_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-pet">pet</a></li><li><code>owner_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-owner">owner</a></li><li><code>vet_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-staff">staff</a></li><li><code>diagnosis_code</code> <span class="note">text</span> <b>FK</b> → <a href="#er-dict_diagnosis">dict_diagnosis</a> <span class="note">(может быть пусто)</span></li><li><code>invoice_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-invoice">invoice</a> <span class="note">(может быть пусто)</span></li><li class="note">ещё колонок: 4</li></ul><p class="note">На неё ссылаются: <a href="#er-invoice">invoice</a>, <a href="#er-visit_prescriptions">visit_prescriptions</a>, <a href="#er-visit_service_codes">visit_service_codes</a>, <a href="#er-visit_vaccine_codes">visit_vaccine_codes</a>, <a href="#er-vaccination">vaccination</a>, <a href="#er-appointment">appointment</a></p></section>
+<section class="er-t" id="er-visit_prescriptions"><h5><a href="#t-visit_prescriptions"><code>visit_prescriptions</code></a></h5><ul><li><code>visit_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-visit">visit</a></li><li class="note">ещё колонок: 4</li></ul></section>
+<section class="er-t" id="er-visit_service_codes"><h5><a href="#t-visit_service_codes"><code>visit_service_codes</code></a></h5><ul><li><code>visit_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-visit">visit</a></li><li class="note">ещё колонок: 2</li></ul></section>
+<section class="er-t" id="er-visit_vaccine_codes"><h5><a href="#t-visit_vaccine_codes"><code>visit_vaccine_codes</code></a></h5><ul><li><code>visit_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-visit">visit</a></li><li class="note">ещё колонок: 2</li></ul></section>
+<section class="er-t" id="er-vaccination"><h5><a href="#t-vaccination"><code>vaccination</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li><code>pet_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-pet">pet</a></li><li><code>owner_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-owner">owner</a></li><li><code>clinic_id</code> <span class="note">text</span> <b>FK</b> → <a href="#er-clinic">clinic</a></li><li><code>visit_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-visit">visit</a></li><li><code>vaccine_code</code> <span class="note">text</span> <b>FK</b> → <a href="#er-dict_vaccine">dict_vaccine</a></li><li class="note">ещё колонок: 5</li></ul></section>
+<section class="er-t" id="er-pet"><h5><a href="#t-pet"><code>pet</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li><code>owner_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-owner">owner</a></li><li><code>species</code> <span class="note">text</span> <b>FK</b> → <a href="#er-dict_species">dict_species</a></li><li><code>breed_code</code> <span class="note">text</span> <b>FK</b> → <a href="#er-dict_breed">dict_breed</a> <span class="note">(может быть пусто)</span></li><li class="note">ещё колонок: 8</li></ul><p class="note">На неё ссылаются: <a href="#er-invoice">invoice</a>, <a href="#er-visit">visit</a>, <a href="#er-vaccination">vaccination</a>, <a href="#er-appointment">appointment</a></p></section>
+<section class="er-t" id="er-appointment"><h5><a href="#t-appointment"><code>appointment</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li><code>clinic_id</code> <span class="note">text</span> <b>FK</b> → <a href="#er-clinic">clinic</a></li><li><code>pet_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-pet">pet</a></li><li><code>owner_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-owner">owner</a></li><li><code>vet_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-staff">staff</a></li><li><code>visit_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-visit">visit</a> <span class="note">(может быть пусто)</span></li><li class="note">ещё колонок: 7</li></ul><p class="note">На неё ссылаются: <a href="#er-visit">visit</a></p></section>
+<section class="er-t" id="er-clinic"><h5><a href="#t-clinic"><code>clinic</code></a></h5><ul><li><code>code</code> <span class="note">text</span> <b>PK</b></li><li class="note">ещё колонок: 4</li></ul><p class="note">На неё ссылаются: <a href="#er-invoice">invoice</a>, <a href="#er-visit">visit</a>, <a href="#er-vaccination">vaccination</a>, <a href="#er-appointment">appointment</a>, <a href="#er-clinic_staff">clinic_staff</a></p></section>
+<section class="er-t" id="er-clinic_staff"><h5><a href="#t-clinic_staff"><code>clinic_staff</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li><code>clinic_id</code> <span class="note">text</span> <b>FK</b> → <a href="#er-clinic">clinic</a></li><li><code>staff_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-staff">staff</a></li></ul><p class="note">На неё ссылаются: <a href="#er-clinic_staff_role">clinic_staff_role</a></p></section>
+<section class="er-t" id="er-clinic_staff_role"><h5><a href="#t-clinic_staff_role"><code>clinic_staff_role</code></a></h5><ul><li><code>clinic_staff_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-clinic_staff">clinic_staff</a></li><li class="note">ещё колонок: 1</li></ul></section>
+<section class="er-t" id="er-dict_species"><h5><a href="#t-dict_species"><code>dict_species</code></a></h5><ul><li><code>code</code> <span class="note">text</span> <b>PK</b></li><li class="note">ещё колонок: 7</li></ul><p class="note">На неё ссылаются: <a href="#er-dict_breed">dict_breed</a>, <a href="#er-pet">pet</a></p></section></div>
 <p><a id="t-dict_breed"></a></p>
 <h2 id="1-dict-breed-порода-breed">1. <code>dict_breed</code> — Порода — <code>Breed</code></h2>
 <p>Строка — один агрегат «Порода» (<a href="model.html#breed">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
@@ -1762,10 +1575,5 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 
 </main>
 
-<script type="module">
-import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
-const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'default', securityLevel: 'strict' });
-</script>
 </body>
 </html>

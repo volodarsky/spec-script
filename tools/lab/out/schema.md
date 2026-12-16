@@ -39,6 +39,7 @@
 
 ```mermaid
 erDiagram
+  %% specscript:er
   board ||--o{ board_member : "члены"
   staff ||--o{ board_member : "staff_id"
   board_member ||--o{ board_role : "роли"
@@ -69,7 +70,7 @@ erDiagram
   pool ||--o{ deal : "a_id"
   pool ||--o{ deal : "b_id"
   dict_case_type {
-    text code
+    text code PK
     boolean is_active
     text title
     integer sort_order
@@ -84,6 +85,7 @@ erDiagram
     text name
   }
   staff {
+    bigint id PK
     text employee_id
     text status
     text name
@@ -95,21 +97,12 @@ erDiagram
   }
   board_member {
     bigint id PK
-    text board_id FK
+    uuid board_id FK
     bigint staff_id FK
   }
   board_role {
     bigint board_member_id FK
     text role_code
-  }
-  kno_case {
-    bigint review_id
-    text review_status
-    bigint id PK
-    integer review_score
-    date review_started_on
-    text review_note
-    bigint review_reviewer_id FK
   }
   task {
     bigint id PK
@@ -122,6 +115,7 @@ erDiagram
     jsonb attrs
   }
   kno_case {
+    bigint id PK
     uuid external_uuid
     text status
     text title
@@ -137,14 +131,20 @@ erDiagram
     text in_channel FK
     text[] tags
     text[] out_channels
+    bigint review_id
+    text review_status
+    integer review_score
+    date review_started_on
+    text review_note
+    bigint review_reviewer_id FK
   }
   case_unit_ids {
-    text case_id FK
+    bigint case_id FK
     integer pos
     bigint value FK
   }
   work_calendar {
-    text year
+    text year PK
     text status
     date[] holidays
     date[] workdays
@@ -157,12 +157,12 @@ erDiagram
     bigint parent_case_id FK
   }
   region {
-    text code
+    text code PK
     text status
     text name
   }
   period {
-    bigint year
+    bigint year PK
     text status
     text note
     text region_id FK
@@ -235,7 +235,7 @@ erDiagram
     bigint price
   }
   dict_case_kind {
-    text code
+    text code PK
     boolean is_active
     text title
     integer sort_order
@@ -246,7 +246,7 @@ erDiagram
     smallint level
   }
   dict_channel {
-    text code
+    text code PK
     boolean is_active
     text title
     integer sort_order
