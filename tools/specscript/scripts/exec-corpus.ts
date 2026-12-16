@@ -14,7 +14,7 @@
 // Корпус не меняется между прогонами: снимок проекта делается в копии с node_modules/@specdev/specscript на нужные
 // инструменты. Эталон прежней версии: worktree её тега, сюда — путь к его tools/specscript (baseline.ts берётся этот).
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir, cpus } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,14 +59,16 @@ async function snapshot(corpus: string, outDir: string, tools: string) {
     symlinkSync(tools, join(dir, 'node_modules/@specdev/specscript'), 'dir');
     // генерация с нуля: прежний сгенерированный Go и отметка — не в снимке
     const g = await run(process.execPath, [join(tools, 'bin/specscript.ts'), 'gen'], dir);
-    writeFileSync(join(outDir, `${name}.gen.txt`), `status ${g.status}\n${g.out.replaceAll(dir, '<dir>').replaceAll(tools, '<tools>')}`);
+    // каталог — и как задан, и реальным путём (macOS: /var -> /private/var): компилятор печатает то один, то другой
+    const real = realpathSync(dir), clean = (t: string) => t.replaceAll(real, '<dir>').replaceAll(dir, '<dir>').replaceAll(tools, '<tools>');
+    writeFileSync(join(outDir, `${name}.gen.txt`), `status ${g.status}\n${clean(g.out)}`);
     const b = await run(process.execPath, [join(HERE, 'scripts/baseline.ts'), join(outDir, `${name}.json`)], dir, { ...process.env, SPEC_BASELINE_TOOLS: tools });
     if (b.status !== 0) {
       // ожидаемый отказ (профиль, хранилище): gen отказал тем же сообщением — это результат модели, а не сбой снимка
       const said = g.status !== 0 ? [...g.out.matchAll(/^✖ (.+)$/gm)].map(m => m[1].trim()) : [];
       const refusal = said.find(m => b.out.includes(`Error: ${m}`));
-      if (refusal) writeFileSync(join(outDir, `${name}.json`), JSON.stringify({ refused: refusal.replaceAll(dir, '<dir>').replaceAll(tools, '<tools>') }, null, 2) + '\n');
-      else { failed.push(name); writeFileSync(join(outDir, `${name}.error.txt`), b.out.replaceAll(dir, '<dir>').replaceAll(tools, '<tools>').replaceAll(HERE, '<tools>')); }
+      if (refusal) writeFileSync(join(outDir, `${name}.json`), JSON.stringify({ refused: clean(refusal) }, null, 2) + '\n');
+      else { failed.push(name); writeFileSync(join(outDir, `${name}.error.txt`), clean(b.out).replaceAll(HERE, '<tools>')); }
     }
     rmSync(dir, { recursive: true, force: true });
   };
