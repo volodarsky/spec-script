@@ -1,11 +1,12 @@
-# Документация ветклиники на GitHub Pages: читаемый вид из examples/vetclinic/out/html (npm run render).
-# Ничего не собирает — публикует уже сгенерированное и закоммиченное (verify следит, что оно соответствует модели).
+# Документация проектов на GitHub Pages: читаемый вид из out/html (npm run render) — ветклиника (/vetclinic/) и
+# проверочный проект (/lab/); корень — страница-содержание .github/pages/index.html.
+# Ничего не генерирует — раскладывает и публикует уже сгенерированное и закоммиченное (verify следит, что оно соответствует модели).
 name: pages
 
 on:
   push:
     branches: [main]
-    paths: ['examples/vetclinic/out/html/**', '.github/workflows/pages.yml']
+    paths: ['examples/vetclinic/out/html/**', 'tools/lab/out/html/**', '.github/pages/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -26,8 +27,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
+      - name: Сборка сайта из готовых страниц
+        run: |
+          mkdir -p _site/vetclinic _site/lab
+          cp .github/pages/index.html _site/
+          cp -R examples/vetclinic/out/html/. _site/vetclinic/
+          cp -R tools/lab/out/html/. _site/lab/
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: examples/vetclinic/out/html
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v5
