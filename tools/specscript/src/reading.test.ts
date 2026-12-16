@@ -8,8 +8,11 @@ import { buildBook, readSpecFiles, type Book } from './reading/book.ts';
 import { recordFacts, targetOf, valuesFacts, tableOf, rowModelOf, listTable } from './reading/facts.ts';
 import { loadIR } from './lib.ts';
 import { loadProfile } from './rel.ts';
+import { scAnchor } from './scenario-names.ts';
 import { shownValue, moneyText, momentText, moneyLabel } from './labels.ts';
 import { buildCard, actionSentence } from './reading/card.ts';
+import { scenariosHtml } from './reading/html.ts';
+import { scenariosMarkdown } from './reading/markdown.ts';
 import { statusGraph, outcomes } from './reading/status.ts';
 import { flowSvg, wrap } from './reading/diagrams.ts';
 import { statusHtml, erHtml, erEdges, erTables } from './reading/model-views.ts';
@@ -449,4 +452,32 @@ test('адреса и переходы: id без повторов, ссылки
   assert.match(readFileSync(ROOT('tools/lab/out/model.md'), 'utf8'), /`spare` \|[^|]+\| \[DealStatsByLevel\]\(#dealstatsbylevel\), \[DealYear\]\(#dealyear\) \|/);
   // стили и поведение для всех страниц: фокус, печать, оглавление на узком экране не скрыто
   assert.ok(model.includes(':focus-visible{') && model.includes('@media print{') && !/\.toc\{display:none\}/.test(model));
+});
+
+test('экранирование по контексту: кавычки, &, <, |, перевод строки, разметка Markdown, </script>, длинный id — в тексте, атрибутах, SVG и поиске (D10)', () => {
+  const ir = loadIR(ROOT('examples/vetclinic/out/model.ir.json')), pr = loadProfile(ROOT('examples/vetclinic/profile.yaml'));
+  const files = readSpecFiles(ROOT('examples/vetclinic'));
+  const nasty = 'Кавычки "двойные" и \'одинарные\' & <b>теги</b> | труба </script><script>alert(1)</script> *звёзды* _подчёркивание_ [ссылка](javascript:alert(1)) `код` #решётка';
+  const long = 'inv/' + 'very-long-identifier-'.repeat(12) + 'x';
+  const sc: any = files.flatMap(f => f.file.scenarios).find(x => x.id === 'inv/pay-change');
+  Object.assign(sc, { id: long, title: nasty, why: nasty + '\nвторая строка' });
+  const book = buildBook(ir, files, pr);
+  const { body } = scenariosHtml(book), md = scenariosMarkdown(book);
+  const at = body.indexOf(`<article class="card" id="${scAnchor(long)}"`), card = body.slice(at, body.indexOf('</article>', at));
+  assert.ok(at > 0);
+  // HTML: ни одного живого тега или скрипта из данных; атрибуты закрыты; подпись схемы — экранирована
+  assert.ok(!/<script>alert|<b>теги<\/b>|href="javascript:/i.test(body));
+  assert.ok(card.includes('&lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt;') && card.includes('&quot;двойные&quot;') && card.includes('&amp; &lt;b&gt;'));
+  const search = /data-search="([^"]*)"/.exec(card)![1];
+  assert.ok(!/[<>"]/.test(search) && search.includes('&quot;'));
+  assert.ok(/<title id="flow-sc-inv-[\w-]+-t">/.test(card), 'id SVG — только безопасные символы');
+  assert.ok(!/<title[^>]*>[^<]*<script/.test(card));
+  // длинный id — якорь целиком (безопасные символы), повторов нет
+  const ids = [...body.matchAll(/ id="([^"]*)"/g)].map(m => m[1]);
+  assert.equal(new Set(ids).size, ids.length);
+  // Markdown: разметка из данных не срабатывает, таблица не ломается трубой, HTML — сущностями, перевод строки — пробел
+  const mcard = md.slice(md.indexOf(nasty.slice(0, 8)) - 200);
+  assert.ok(!md.includes('</script><script>') && !/[^\\]\]\(javascript:/.test(md), 'ссылка из данных — только экранированной');
+  assert.ok(mcard.includes('\\*звёзды\\*') && mcard.includes('\\| труба') && mcard.includes('&lt;b&gt;'));
+  assert.ok(!/#решётка\n\nвторая/.test(md));
 });
