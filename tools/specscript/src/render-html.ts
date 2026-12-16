@@ -114,7 +114,9 @@ ${toc ? `<details class="toc" open><summary>${UI.sections}</summary>${toc}</deta
 <main>
 ${body}
 </main>
-<script>if(matchMedia('(max-width:860px)').matches)document.querySelectorAll('details.toc').forEach(d=>d.open=false)</script>
+<script>if(matchMedia('(max-width:860px)').matches)document.querySelectorAll('details.toc').forEach(d=>d.open=false);
+addEventListener('beforeprint',()=>document.querySelectorAll('main details:not([open])').forEach(d=>{d.open=true;d.dataset.print='1'}));
+addEventListener('afterprint',()=>document.querySelectorAll('main details[data-print]').forEach(d=>{d.open=false;delete d.dataset.print}))</script>
 ${js ? `<script>${js}</script>` : ''}
 </body>
 </html>

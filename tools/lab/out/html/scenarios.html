@@ -11463,7 +11463,9 @@ details pre{white-space:pre-wrap;font-size:12px}
 <p><a href="#содержание">↑ к содержанию</a></p></section>
 </section>
 </main>
-<script>if(matchMedia('(max-width:860px)').matches)document.querySelectorAll('details.toc').forEach(d=>d.open=false)</script>
+<script>if(matchMedia('(max-width:860px)').matches)document.querySelectorAll('details.toc').forEach(d=>d.open=false);
+addEventListener('beforeprint',()=>document.querySelectorAll('main details:not([open])').forEach(d=>{d.open=true;d.dataset.print='1'}));
+addEventListener('afterprint',()=>document.querySelectorAll('main details[data-print]').forEach(d=>{d.open=false;delete d.dataset.print}))</script>
 <script>
 const box=document.querySelector('.search');if(box){box.hidden=false;const input=box.querySelector('input'),none=box.querySelector('.none'),cards=[...document.querySelectorAll('.card')];
 const run=()=>{const q=input.value.trim().toLowerCase().replaceAll('/','-');let n=0;for(const c of cards){const hit=!q||c.dataset.search.replaceAll('/','-').includes(q);c.hidden=!hit;if(hit)n++}none.hidden=n>0;document.querySelectorAll('.sec,.chapter').forEach(s=>{s.hidden=!!q&&!s.querySelector('.card:not([hidden])')})};

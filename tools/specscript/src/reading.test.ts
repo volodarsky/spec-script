@@ -453,7 +453,7 @@ test('адреса и переходы: id без повторов, ссылки
   assert.match(readFileSync(ROOT('examples/vetclinic/out/model.md'), 'utf8'), /\| <a id="rule-invoice-withinchange"><\/a>[^|]+\| `withinChange` \|[^|]+\| \[Принять оплату\]\(#pay\) \|/);
   assert.match(readFileSync(ROOT('tools/lab/out/model.md'), 'utf8'), /`spare` \|[^|]+\| \[DealStatsByLevel\]\(#dealstatsbylevel\), \[DealYear\]\(#dealyear\) \|/);
   // стили и поведение для всех страниц: фокус, печать, оглавление на узком экране не скрыто
-  assert.ok(model.includes(':focus-visible{') && model.includes('@media print{') && !/\.toc\{display:none\}/.test(model));
+  assert.ok(model.includes(':focus-visible{') && model.includes('@media print{') && model.includes("addEventListener('beforeprint'") && !/\.toc\{display:none\}/.test(model));
 });
 
 test('экранирование по контексту: кавычки, &, <, |, перевод строки, разметка Markdown, </script>, длинный id — в тексте, атрибутах, SVG и поиске (D10)', () => {
