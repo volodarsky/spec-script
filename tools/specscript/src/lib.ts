@@ -262,9 +262,9 @@ function resolveMoments(ir: IR, sc: Dict, inputsOnly: boolean): string[] {
   if (sc.read && A(sc.read.type) && th.fields) th.fields = conv(A(sc.read.type).fields, th.fields, `then.${sc.read.type}`);
   // элементы проекции представления и строки сводки — по полям их модели
   const v = sc.query && owner ? A(owner).views[name] : undefined;
-  const proj = v?.projection?.model, sum = v?.summary?.model;
-  if (proj && Array.isArray(th.items)) th.items = th.items.map((d: any) => conv((ir as any).types?.[proj], d, 'then.items'));
-  if (sum && Array.isArray(th.rows)) th.rows = th.rows.map((d: any) => conv((ir as any).types?.[sum], d, 'then.rows'));
+  // модель строки — по представлению (проекция или сводка), не по ключу: items и rows в then — синонимы (check), R57
+  const row = v?.projection?.model ?? v?.summary?.model;
+  for (const k of ['items', 'rows']) if (row && Array.isArray(th[k])) th[k] = th[k].map((d: any) => conv((ir as any).types?.[row], d, `then.${k}`));
   return errors;
 }
 // Сообщение об ошибке — с id так, как они записаны в сценарии: UUID заменяется записью (она одна),

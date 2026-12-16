@@ -7457,3 +7457,37 @@ interface DeputyViews { @by(Actor.Clerk) @orderBy("id") All(): Deputy[]; }`;
     bad('query', '20260305', 'нужна строка');
   } finally { if (tzWas === undefined) delete process.env.TZ; else process.env.TZ = tzWas; }
 });
+
+test('строки результата запроса: items и rows — синонимы и в нормализации (@scale, момент) — модель строки по представлению (R57)', () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "l-1", kind: "a", tons: 0, at: "2026-03-01T09:00:00Z" })
+model Lot { id: string; @status status: S; kind: string; @scale(2) tons: int64; at: utcDateTime; }
+model Item { id: string; @scale(2) tons: int64; at: utcDateTime; }
+model Row { kind: string; @scale(2) total: int64; }
+@views(Lot)
+interface LotViews {
+  @by(Actor.Clerk) @orderBy("id") @project(#{ id: "self.id", tons: "self.tons", at: "self.at" }) Items(): Item[];
+  @by(Actor.Clerk) @filter("true") @groupBy("kind") @totals(#{ total: "sum(self.tons)" }) Sums(): Row[];
+}`, SCEN([
+    // проекция под ключом rows и сводка под ключом items: запись с запятой и момент с поясом — как в своей форме
+    ['proj/rows', '{Items: {}, by: Clerk}', 'rows: [{id: l-1, tons: "60,00", at: "2026-03-01T12:00:00+03:00"}, {id: l-2, tons: 5.5}]'],
+    ['proj/items', '{Items: {}, by: Clerk}', 'items: [{id: l-1, tons: "60,00", at: "2026-03-01T12:00:00+03:00"}, {id: l-2, tons: 5.5}]'],
+    ['sum/items', '{Sums: {}, by: Clerk}', 'items: [{kind: a, total: "65,50"}]'],
+    ['sum/rows', '{Sums: {}, by: Clerk}', 'rows: [{kind: a, total: "65,50"}]'],
+  ].map(([id, q, then]) => ` - id: ${id}
+   section: s
+   title: ${id}
+   given: {Lot: [{id: l-1, status: Active, tons: 6000, at: "2026-03-01T09:00:00Z"}, {id: l-2, status: Active, tons: 550}]}
+   query: ${q}
+   then: {${then}}
+`).join('')));
+  const c = jsonCLI(dir, 'check');
+  assert.deepEqual(c.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => `${d.scenario}: ${d.message}`), []);
+  assert.equal(c.summary.passed, 4);
+  assert.ok(specscript(dir, 'gen').ok);
+  const go = goText(dir);
+  assert.equal((go.match(/itemsAre\(items, `\[\{"id":"l-1","tons":6000,"at":"2026-03-01T09:00:00Z"\},\{"id":"l-2","tons":550\}\]`\)/g) ?? []).length, 2);
+  assert.equal((go.match(/"kind":"a","total":6550/g) ?? []).length, 2);
+  goTest(dir);
+});
