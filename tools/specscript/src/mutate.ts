@@ -292,7 +292,8 @@ const goTest = (dir: string): GoRun => spawnSync('go', ['test', '-json', '-p', '
 //           тест того же пакета не дошёл до итога, даже если другой упал — R12), ошибка запуска, оборванный или
 //           нечитаемый поток, отказ пакета без упавшего теста, код выхода не согласован с событиями. Приоритет — у error.
 //           Тест без итога (запущенный, продолженный или приостановленный t.Parallel) допустим только рядом со штатной
-//           паникой теста пакета: она обрывает процесс, а упавший с паникой тест имеет итог. Падение другого теста
+//           паникой теста пакета: она обрывает процесс, а упавший с паникой тест имеет итог (паника и fail — у одного
+//           теста, его родителя или подтеста в том же пакете, R54). Падение другого теста
 //           (t.Fatal) отсутствие итога не оправдывает — os.Exit, аварийный выход процесса (R38).
 export type GoRun = { status: number | null; signal?: NodeJS.Signals | null; error?: Error; stdout: string; stderr: string };
 export type GoVerdict = { outcome: 'pass' | 'fail' | 'build' | 'error'; tests?: string[]; message?: string };
@@ -302,7 +303,10 @@ export function classifyGoTest(r: GoRun): GoVerdict {
   if (r.signal) return { outcome: 'error', message: `go test прерван сигналом ${r.signal}` };
   const started = new Set<string>(), done = new Map<string, string>(), failedTests = new Set<string>(), testPkgs = new Set<string>(), compile: string[] = [];
   const running = new Map<string, Set<string>>(), timedOut = new Set<string>();   // тесты без итога и пакеты с тайм-аутом бинарника
-  const panicked = new Set<string>();   // пакеты со штатной паникой теста (вывод упавшего теста «panic: …», не тайм-аут)
+  // по пакету: тесты с выводом «panic: …» (не тайм-аут) и тесты с собственным итогом fail — штатная паника теста
+  // доказывается их парой (R54), а не паникой и отказом где-то в пакете
+  const panicked = new Map<string, Set<string>>(), failedIn = new Map<string, Set<string>>();
+  const add = (m: Map<string, Set<string>>, p: string, t: string) => (m.get(p) ?? m.set(p, new Set()).get(p)!).add(t);
   let built = true, broken = '';
   for (const line of r.stdout.split('\n')) {
     if (!line.trim()) continue;
@@ -312,7 +316,7 @@ export function classifyGoTest(r: GoRun): GoVerdict {
     if (e.Action === 'build-fail') built = false;
     if (!e.Package) continue;
     if (e.Action === 'output' && /^panic: test timed out after /m.test(e.Output ?? '')) timedOut.add(e.Package);
-    else if (e.Action === 'output' && e.Test && /^panic: /.test(e.Output ?? '')) panicked.add(e.Package);
+    else if (e.Action === 'output' && e.Test && /^panic: /.test(e.Output ?? '')) add(panicked, e.Package, e.Test);
     if (e.Test) {
       const rs = running.get(e.Package) ?? running.set(e.Package, new Set()).get(e.Package)!;
       if (e.Action === 'run') rs.add(e.Test);
@@ -323,7 +327,7 @@ export function classifyGoTest(r: GoRun): GoVerdict {
       if (e.Action === 'pass' || e.Action === 'fail' || e.Action === 'skip') done.set(e.Package, e.Action);
       if (e.Action === 'fail' && e.FailedBuild) built = false;
       if (e.Action === 'output' && /\[(build|setup) failed\]/.test(e.Output ?? '')) built = false;
-    } else if (e.Action === 'fail') { failedTests.add(e.Test); testPkgs.add(e.Package); }
+    } else if (e.Action === 'fail') { failedTests.add(e.Test); testPkgs.add(e.Package); add(failedIn, e.Package, e.Test); }
   }
   if (broken) return { outcome: 'error', message: `поток go test -json не читается: ${broken}` };
   const unfinished = [...started].filter(p => !done.has(p));
@@ -332,8 +336,12 @@ export function classifyGoTest(r: GoRun): GoVerdict {
   const hung = (p: string) => [...running.get(p) ?? []].sort();
   if (timedOut.size) { const p = [...timedOut].sort()[0];
     return { outcome: 'error', message: `go test: тайм-аут тестового бинарника (-timeout) в ${p}${hung(p).length ? `, не завершён ${hung(p).slice(0, 3).join(', ')}` : ''}` }; }
-  // тест без итога там, где не было штатной паники теста, — прогон оборван, даже если другой тест пакета упал (R38)
-  const orphan = [...running].filter(([p, rs]) => rs.size && !(panicked.has(p) && testPkgs.has(p))).map(([p]) => p).sort();
+  // тест без итога там, где не было штатной паники теста, — прогон оборван, даже если другой тест пакета упал (R38).
+  // Штатная — паника в тесте, у которого (или у его родителя, подтеста) есть свой fail: testing успел записать итог.
+  // Паника чужой горутины без итога своего теста — авария процесса, чужой fail её не оправдывает (R54).
+  const kin = (a: string, b: string) => a === b || a.startsWith(b + '/') || b.startsWith(a + '/');
+  const registered = (p: string) => [...panicked.get(p) ?? []].some(t => [...failedIn.get(p) ?? []].some(f => kin(t, f)));
+  const orphan = [...running].filter(([p, rs]) => rs.size && !registered(p)).map(([p]) => p).sort();
   if (orphan.length) return { outcome: 'error', message: `go test оборван: не завершён ${hung(orphan[0]).slice(0, 3).join(', ')} в ${orphan[0]}` };
   if (!built) return r.status === 1 ? { outcome: 'build', message: compile[0] || tail(r.stderr) || 'ошибка сборки' }
     : { outcome: 'error', message: `ошибка сборки с кодом выхода ${r.status}` };

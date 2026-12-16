@@ -180,3 +180,56 @@ test('classifyGoTest на настоящем go test -json: тест без ит
     assert.deepEqual(verdict('skipfail'), { outcome: 'fail', tests: ['TestB'] });
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test('classifyGoTest: паника чужой горутины без итога своего теста — error, чужой fail в пакете её не оправдывает (R54)', () => {
+  const error = (r: GoRun, re: RegExp) => { const v = classifyGoTest(r); assert.equal(v.outcome, 'error', JSON.stringify(v)); assert.match(v.message!, re); };
+  const out = (p: string, text: string, test?: string) => pkg(p, 'output', { Output: text, ...(test ? { Test: test } : {}) });
+  // ревью 1.8.0, panicgo: TestA упал (t.Error), горутина TestB паникует — у TestB нет итога; раньше — killed по TestA
+  error(run(1, [pkg('m/a', 'start'), pkg('m/a', 'run', { Test: 'TestA' }), pkg('m/a', 'fail', { Test: 'TestA' }), pkg('m/a', 'run', { Test: 'TestB' }),
+    out('m/a', 'panic: worker stopped\n', 'TestB'), out('m/a', 'goroutine 8 [running]:\n', 'TestB'), pkg('m/a', 'fail')]), /оборван: не завершён TestB в m\/a/);
+  // два пакета с одноимёнными тестами: штатная паника TestS в m/a не оправдывает оборванный TestS в m/b
+  error(run(1, [pkg('m/a', 'start'), pkg('m/a', 'run', { Test: 'TestS' }), out('m/a', 'panic: boom [recovered]\n', 'TestS'), pkg('m/a', 'fail', { Test: 'TestS' }), pkg('m/a', 'fail'),
+    pkg('m/b', 'start'), pkg('m/b', 'run', { Test: 'TestT' }), pkg('m/b', 'fail', { Test: 'TestT' }), pkg('m/b', 'run', { Test: 'TestS' }),
+    out('m/b', 'panic: worker\n', 'TestS'), pkg('m/b', 'fail')]), /не завершён TestS в m\/b/);
+  // штатная паника подтеста: вывод — у родителя, fail — у обоих; приостановленный параллельный без итога — обнаружение
+  assert.deepEqual(classifyGoTest(run(1, [pkg('m/a', 'start'), pkg('m/a', 'run', { Test: 'TestP' }), pkg('m/a', 'pause', { Test: 'TestP' }),
+    pkg('m/a', 'run', { Test: 'TestB' }), pkg('m/a', 'run', { Test: 'TestB/sub' }), pkg('m/a', 'fail', { Test: 'TestB/sub' }),
+    out('m/a', 'panic: boom [recovered, repanicked]\n', 'TestB'), pkg('m/a', 'fail', { Test: 'TestB' }), pkg('m/a', 'fail')])),
+    { outcome: 'fail', tests: ['TestB', 'TestB/sub'] });
+  // вывод паники у подтеста, итог fail — только у родителя: штатная (родитель записан)
+  assert.deepEqual(classifyGoTest(run(1, [pkg('m/a', 'start'), pkg('m/a', 'run', { Test: 'TestP' }), pkg('m/a', 'pause', { Test: 'TestP' }),
+    pkg('m/a', 'run', { Test: 'TestB' }), pkg('m/a', 'run', { Test: 'TestB/sub' }), out('m/a', 'panic: boom\n', 'TestB/sub'), pkg('m/a', 'fail', { Test: 'TestB' }), pkg('m/a', 'fail')])),
+    { outcome: 'fail', tests: ['TestB'] });
+});
+
+test('runGo на настоящем go test -json: паника горутины после упавшего соседа — error, не killed; штатные исходы — прежние (R54)', () => {
+  if (spawnSync('go', ['version']).status !== 0) return;
+  const root = mkdtempSync(join(tmpdir(), 'specscript-mutate-r54-'));
+  try {
+    const go = (dir: string): GoRun => spawnSync('go', ['test', '-json', '-p', '1', '-count=1', '-timeout', '20s', './...'],
+      { cwd: dir, encoding: 'utf8', env: { ...process.env, GOFLAGS: '-mod=mod' } });
+    const ex = { equivalent: new Map<string, string>(), known: new Set<string>() };
+    // panicgo из ревью: мутация > → >= ломает TestA и запускает горутину TestB, которая паникует
+    const goDir = join(root, 'go');
+    mkdirSync(join(goDir, 'impl'), { recursive: true });
+    writeFileSync(join(goDir, 'go.mod'), 'module m\n\ngo 1.24\n');
+    writeFileSync(join(goDir, 'impl/limit.go'), 'package impl\n\nfunc valid(n int) bool {\n\tif n > 0 {\n\t\treturn true\n\t}\n\treturn false\n}\n');
+    writeFileSync(join(goDir, 'impl/limit_test.go'), 'package impl\n\nimport "testing"\n\n' +
+      'func TestA(t *testing.T) {\n\tif valid(0) {\n\t\tt.Error("bad result")\n\t}\n}\n\n' +
+      'func TestB(t *testing.T) {\n\tif valid(0) {\n\t\tgo func() { panic("worker stopped") }()\n\t\tselect {}\n\t}\n}\n');
+    const m = goMutations(goDir).find(x => x.file === 'impl/limit.go')!;
+    assert.match(m.description, /> → >=/);
+    const r = runGo(goDir, [m], ex, go);
+    assert.equal(r.baseline, undefined);
+    assert.equal(r.results[0].status, 'error', JSON.stringify(r.results[0]));
+    assert.match(r.results[0].message!, /оборван: не завершён TestB/);
+    // штатно: упал тест, мутация обнаружена; штатная паника с приостановленными параллельными — тоже
+    const plain: Mutation = { ...m, id: 'x#1', edit: t => t.replace('n > 0', 'n >= 0') };
+    writeFileSync(join(goDir, 'impl/limit_test.go'), 'package impl\n\nimport (\n\t"testing"\n\t"time"\n)\n\n' +
+      'func TestP(t *testing.T) {\n\tt.Parallel()\n\ttime.Sleep(50 * time.Millisecond)\n}\n\n' +
+      'func TestA(t *testing.T) {\n\tif valid(0) {\n\t\tpanic("boom")\n\t}\n}\n');
+    const r2 = runGo(goDir, [plain], ex, go);
+    assert.equal(r2.results[0].status, 'killed', JSON.stringify(r2.results[0]));
+    assert.deepEqual(r2.results[0].tests, ['TestA']);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
