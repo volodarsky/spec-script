@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { commandPlan, commandPlans, planProblems, renderPlan } from './exec-plan.ts';
+import { expressionIndex } from './expr-scope.ts';
+import { checkedPlan, commandPlan, commandPlans, planProblems, renderPlan, PlanError, type CommandPlan } from './exec-plan.ts';
 
 const irOf = (project: string) => JSON.parse(readFileSync(fileURLToPath(new URL(`../../../${project}/out/model.ir.json`, import.meta.url)), 'utf8'));
 
@@ -72,13 +73,14 @@ test('план полон: каждое место выражения — в о�
   dropped.branches[1].ops = dropped.branches[1].ops.filter(o => !(o.kind === 'set' && o.name === 'paid'));
   assert.deepEqual(planProblems(ir, dropped), [
     'Invoice.Pay: место Invoice.Pay#1.set.paid не исполняется ни одной операцией',
-    'Invoice.Pay: ветка #1: set — операций 1, в команде 2',
+    'Invoice.Pay: ветка #1: нет операции set paid',
   ]);
   const twice = pay();
   twice.finish.push({ ...twice.finish.find(o => o.kind === 'ensures')! });
   assert.deepEqual(planProblems(ir, twice), [
     'Invoice.Pay: место Invoice.Pay.@ensures.payment-recorded — в 2 операциях',
-    'Invoice.Pay: @ensures — операций 3, в команде 2',
+    'Invoice.Pay: завершение: операция ensures payment-recorded — 2 раза',
+    'Invoice.Pay: завершение: save-self раньше ensures payment-recorded',
   ]);
   const noAt = pay();
   for (const o of noAt.branches.flatMap(b => b.ops)) if (o.kind === 'event-field') delete o.at;
@@ -107,4 +109,62 @@ test('данные операций — для исполнителей, тек�
   const snap = deal.branches[0].ops.find(o => o.kind === 'snapshot')!.snap!;
   assert.deepEqual([snap.self, snap.before, snap.early.map(e => e.path)], [false, ['a', 'b'], ['a', 'b']]);
   assert.deepEqual(deal.finish.find(o => o.kind === 'save-self')!.writes, { to: 'save-self', aggregate: 'Deal', create: true });
+});
+
+test('потеря, повтор и перестановка обязательных операций — с командой и операцией (R41a, R41b)', () => {
+  const vet = irOf('examples/vetclinic'), lab = irOf('tools/lab');
+  const damaged = (ir: any, a: string, c: string, f: (p: CommandPlan) => void) => { const p = commandPlan(ir, a, c); f(p); return planProblems(ir, p); };
+  // по одной удаляются обязательные операции Invoice.Pay: каждую проверка называет
+  for (const k of ['load', 'actor', 'input', 'status', 'check-self', 'save-self', 'save-created']) {
+    const got = damaged(vet, 'Invoice', 'Pay', p => { p.prologue = p.prologue.filter(o => o.kind !== k); p.finish = p.finish.filter(o => o.kind !== k); });
+    assert.equal(got[0], `Invoice.Pay: ${['check-self', 'save-self', 'save-created'].includes(k) ? 'завершение' : 'пролог'}: нет операции ${k}`, k);
+  }
+  // повтор
+  assert.deepEqual(damaged(vet, 'Invoice', 'Pay', p => p.prologue.splice(5, 0, { ...p.prologue[5] })), [
+    'Invoice.Pay: место Invoice.Pay.@guard#1 — в 2 операциях',
+    'Invoice.Pay: пролог: операция guard#1 — 2 раза',
+  ]);
+  // перестановка: статус раньше участника; публикация раньше значений; запись раньше проверок
+  assert.deepEqual(damaged(vet, 'Invoice', 'Pay', p => { [p.prologue[1], p.prologue[3]] = [p.prologue[3], p.prologue[1]]; }), [
+    'Invoice.Pay: пролог: status раньше input',
+    'Invoice.Pay: пролог: input раньше actor',
+  ]);
+  assert.deepEqual(damaged(vet, 'Invoice', 'Pay', p => { const b = p.branches[1].ops; b.unshift(b.pop()!); }), ['Invoice.Pay: ветка #1: publish раньше set paid']);
+  assert.ok(damaged(vet, 'Invoice', 'Pay', p => { p.finish.reverse(); }).includes('Invoice.Pay: завершение: save-created раньше check-self'));
+  // операция чужой ветки
+  assert.ok(damaged(vet, 'Invoice', 'Pay', p => {
+    p.branches[1].ops = [...p.branches[1].ops.filter(o => o.kind !== 'event-field'), { ...p.branches[0].ops.find(o => o.kind === 'event-field')! }];
+  }).includes('Invoice.Pay: ветка #1: операция event-field PaymentReceived.amount — из ветки #0'));
+  // потеря снимка: своей записи (R28) и связи, которую меняет вызов
+  assert.deepEqual(damaged(lab, 'Case', 'Retitle', p => { p.branches[0].ops = p.branches[0].ops.filter(o => o.kind !== 'snapshot'); }),
+    ['Case.Retitle: ветка #0: нет снимка self до первого вызова — следующий вызов читает self']);
+  assert.deepEqual(damaged(lab, 'Deal', 'CreateDeal', p => { const o = p.branches[0].ops.find(o => o.kind === 'snapshot')!; o.snap = { ...o.snap!, before: ['a'] }; }),
+    ['Deal.CreateDeal: ветка #0: нет снимка связи b до первого вызова — её меняет вызов, а читает следующий']);
+  // проверка созданного и хук
+  assert.deepEqual(damaged(lab, 'Case', 'Remark', p => { p.branches[0].ops = p.branches[0].ops.filter(o => o.kind !== 'check-created'); }),
+    ['Case.Remark: ветка #0: нет операции check-created#0']);
+  assert.deepEqual(damaged(lab, 'Case', 'Remark', p => { const b = p.branches[0].ops; b.unshift(...b.splice(b.findIndex(o => o.kind === 'check-created'), 1)); }),
+    ['Case.Remark: ветка #0: check-created#0 раньше create#0', 'Case.Remark: ветка #0: check-created#0 раньше agent-hook#0']);
+  assert.deepEqual(damaged(lab, 'Case', 'Remark', p => { p.branches[1].ops = p.branches[1].ops.filter(o => o.kind !== 'agent-hook'); }),
+    ['Case.Remark: ветка #1: нет операции agent-hook']);
+  // вызов фабрики раньше записи нового агрегата
+  assert.ok(damaged(lab, 'Deal', 'CreateDeal', p => { p.finish.unshift(...p.finish.splice(p.finish.findIndex(o => o.kind === 'invoke'), 1)); })
+    .includes('Deal.CreateDeal: завершение: invoke#0 раньше save-self'));
+});
+
+test('план с ошибкой построения останавливает исполнение и генерацию: checkedPlan — с описанием (R41c)', () => {
+  const vet = irOf('examples/vetclinic');
+  assert.equal(renderPlan(checkedPlan(vet, 'Invoice', 'Pay')), renderPlan(commandPlan(vet, 'Invoice', 'Pay')));
+  // симулятор и генератор Go берут план только через checkedPlan
+  for (const f of ['simulator/simulator.ts', 'emit-go.ts']) {
+    const src = readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf8');
+    assert.match(src, /checkedPlan\(/, f);
+    assert.doesNotMatch(src, /\bcommandPlan\(/, f);
+  }
+  // ошибка построения — PlanError с командой и списком нарушений: индекс выражений с местом, которого план не исполняет
+  const real = expressionIndex(vet);
+  const own = real.all.find(x => x.owner.kind === 'command' && x.owner.aggregate === 'Invoice' && x.owner.name === 'Pay')!;
+  const fake = { ...real, all: [...real.all, { ...own, site: 'Invoice.Pay#1.set.ghost' }] };
+  assert.throws(() => checkedPlan(vet, 'Invoice', 'Pay', fake), (e: Error) => e instanceof PlanError
+    && e.message === 'план исполнения Invoice.Pay построен неверно — это ошибка инструментов SpecScript, а не модели:\n  - Invoice.Pay: место Invoice.Pay#1.set.ghost не исполняется ни одной операцией');
 });

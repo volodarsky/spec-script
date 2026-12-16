@@ -16,7 +16,7 @@ import { allowedPlan, SYSTEM } from './http.ts';
 import { writeTemplates } from './templates.ts';
 import { sqlFilter } from './sql-filter.ts';
 import { domainPlan } from './go-plan.ts';
-import { commandPlan, type Target } from './exec-plan.ts';
+import { checkedPlan, type Target } from './exec-plan.ts';
 import { domainFiles, baseStruct } from './go-domain.ts';
 import { emitViews } from './emit-go-views.ts';
 import { writeGo } from './go-write.ts';
@@ -416,7 +416,7 @@ for (const [name, a] of aggs) {
     const ensNow = ens.length > 0 && ensReads.usesNow, ensPrev = ens.length > 0 && !F && ensReads.roots.has('self');
     if (deps.usesNow || ensNow) s += `\tnow := s.NowMoment() // время команды\n`;
     const op = `${name}.${cn}`;
-    const cplan = commandPlan(ir as any, name, cn, EXPRS);
+    const cplan = checkedPlan(ir as any, name, cn, EXPRS);
     let varsDone = false;
     // переменные CEL и связанные агрегаты — один раз, до первой проверки или выражения
     const scope: Scope = { ...(F ? {} : selfScope), input: { go: 'in', type: { k: 'model', name: `${cn}Input` } }, actor: { go: 'actor', type: { k: 'model', name: 'Actor' } }, ...(calUse ? calScope(ir) : {}), ...NOW_SCOPE };

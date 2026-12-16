@@ -24,6 +24,7 @@ import { CODES } from './codes.ts';
 import { compileModel, position, type CompiledModel } from './compile-model.ts';
 import type { SourcePoint } from './command-ir.ts';
 import { scenarioNames } from './scenario-names.ts';
+import { PlanError } from './exec-plan.ts';
 
 const irPath = 'out/model.ir.json';
 if (import.meta.main) {
@@ -330,6 +331,8 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       observations.length = 0;
       pendingHits = [];
       try { checkScenario(sc, file); } catch (e: unknown) {
+        // ошибка построения плана исполнения — инструментов, не сценария: проверка останавливается (R41c)
+        if (e instanceof PlanError) throw e;
         // Ошибка вычисления относится к одному сценарию, остальные проверяются.
         const key = /No such key: (\w+)/.exec(String((e as Error)?.message ?? e))?.[1];
         const cmd = sc.when?.command, owner = cmd ? ownerOf(ir, cmd) : undefined;

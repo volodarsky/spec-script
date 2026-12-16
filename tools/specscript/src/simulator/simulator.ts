@@ -11,7 +11,7 @@ import {
 import { eventSource } from '../events.ts';
 import { notifyRules, relsOf, relOrMany, ruleCall } from '../cel-go.ts';
 import { expressionIndex, type Reads } from '../expr-scope.ts';
-import { commandPlan, type CommandPlan, type Op, type Target } from '../exec-plan.ts';
+import { checkedPlan, type CommandPlan, type Op, type Target } from '../exec-plan.ts';
 import { cmpVal, isoWeek, quarterOf, weightedRound } from './summary.ts';
 
 export type World = Record<string, Record<string, Dict>>;
@@ -399,7 +399,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   const PLANS = new Map<string, CommandPlan>();
   const planOf = (type: string, cmd: string) => {
     const k = `${type}.${cmd}`;
-    if (!PLANS.has(k)) PLANS.set(k, commandPlan(ir, type, cmd, idx));
+    if (!PLANS.has(k)) PLANS.set(k, checkedPlan(ir, type, cmd, idx));
     return PLANS.get(k)!;
   };
   function runPlan(world: World, type: string, id: string | undefined, cmdName: string, args0: Dict, actor: Dict): Outcome {

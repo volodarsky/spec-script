@@ -243,6 +243,15 @@ export function commandPlan(ir: IR, aggregate: string, command: string, index: I
   return { aggregate, command, factory: F, prologue, branches, finish };
 }
 
+// План для исполнения (R41c): построенный и проверенный. Неполный или переставленный план — внутренняя ошибка
+// инструментов: исполнение и генерация останавливаются с её описанием, а не исполняют неверный порядок.
+export class PlanError extends Error {}
+export function checkedPlan(ir: IR, aggregate: string, command: string, index: Index = expressionIndex(ir)): CommandPlan {
+  const p = commandPlan(ir, aggregate, command, index), bad = planProblems(ir, p, index);
+  if (bad.length) throw new PlanError(`план исполнения ${aggregate}.${command} построен неверно — это ошибка инструментов SpecScript, а не модели:\n${bad.map(x => `  - ${x}`).join('\n')}`);
+  return p;
+}
+
 // Читаемый вид плана (тесты, разбор расхождений): одна операция — строка.
 const targetText = (t: Target): string => {
   switch (t.to) {
@@ -289,10 +298,11 @@ export function renderPlan(p: CommandPlan): string {
   ].join('\n');
 }
 
-// Полнота плана (A02): каждый исполняемый участок команды представлен в плане.
+// Полнота плана (A02, R41): каждый исполняемый участок команды представлен в плане, ровно столько раз и в том порядке,
+// в каком его исполняет Go.
 //   — каждое место выражения команды и её постусловий — ровно в одной операции (поле события — по ветке, которая его
 //     публикует; @let раскрыт в местах использования и отдельно не исполняется);
-//   — каждой проверке, эффекту, вызову, созданию, постусловию — своя операция;
+//   — обязательные операции, их номера, условия, версия данных и порядок — structureProblems;
 //   — каждое место исходника команды (объявление, ветки, эффекты, creates, emits, поля событий, постусловия) — у операции.
 // Пустой список — план полон. Иначе — внутренняя ошибка построения, а не ошибка модели.
 export function planProblems(ir: IR, p: CommandPlan, index: Index = expressionIndex(ir)): string[] {
@@ -310,18 +320,7 @@ export function planProblems(ir: IR, p: CommandPlan, index: Index = expressionIn
     if (!want.has(k)) out.push(`${name}: операция ссылается на место ${k}, которого нет у команды`);
     if (n > 1) out.push(`${name}: место ${k} — в ${n} операциях`);
   }
-  const count = (kind: OpKind, branch?: number) => ops.filter(o => o.kind === kind && (branch === undefined || o.branch === branch)).length;
-  const expect = (what: string, got: number, n: number) => { if (got !== n) out.push(`${name}: ${what} — операций ${got}, в команде ${n}`); };
-  expect('@guard', count('guard'), (c.guards ?? []).length);
-  expect('@ensures', count('ensures'), (c.ensures ?? []).length);
-  branchesOf(c).forEach((b, bi) => {
-    expect(`ветка #${bi}: set`, count('set', bi), Object.keys(b.set ?? {}).length);
-    expect(`ветка #${bi}: invokes`, count('invoke', bi), (b.invokes ?? []).length);
-    expect(`ветка #${bi}: invokesEach`, count('invoke-each', bi), eachesOf(b).length);
-    expect(`ветка #${bi}: creates`, count('create', bi), createsOf(b).length);
-    expect(`ветка #${bi}: assign`, count('assign', bi), 1);
-    expect(`ветка #${bi}: publish`, count('publish', bi), (b.emits?.length || createsOf(b).some(cr => cr.emits?.length)) ? 1 : 0);
-  });
+  out.push(...structureProblems(ir, p).map(m => `${name}: ${m}`));
   const src = ir.commandSources?.[name];
   if (src) {
     const at = new Set(ops.map(o => o.at && `${o.at.file}:${o.at.line}:${o.at.column}`).filter(Boolean));
@@ -334,5 +333,158 @@ export function planProblems(ir: IR, p: CommandPlan, index: Index = expressionIn
       ...Object.entries(src.ensures ?? {}).map(([f, x]) => [`@ensures ${f}`, x] as [string, SourcePoint])];
     for (const [what, x] of points) if (x && !at.has(`${x.file}:${x.line}:${x.column}`)) out.push(`${name}: место исходника «${what}» не у операции`);
   }
+  return out;
+}
+
+// Независимые правила плана (R41a): что должно быть в плане обычной команды, фабрики и каждой ветки — по IR команды,
+// без CEL и без повторного построения (commandPlan здесь не вызывается). Проверяются:
+//   — обязательность и кратность: каждая операция с номером (guard#i, create#k, invoke#i…) — ровно один раз, лишних нет;
+//   — место: операция в своей части плана (пролог, ветка, завершение), порядок пролога и завершения, порядок в ветке
+//     (значения до команды и построение созданных — до первого вызова, вызовы по номерам, применение, публикация);
+//   — условия: ветки, creates.when, invokes.when — у операций, которые от них зависят;
+//   — источник чтения (sees) и снимок: выражение вызова после первого, читающее self или связь, которую меняет вызов, —
+//     только со снимком до первого вызова (R01, R28);
+//   — предшествующие записи: проверка созданного — после его построения, запись своей и созданных — после проверок.
+const PROLOGUE: OpKind[] = ['load', 'actor', 'input', 'status', 'guard', 'factory-id', 'branch'];
+const FINISH_ORDER: OpKind[] = ['check-self', 'ensures'];
+
+export function structureProblems(ir: IR, p: CommandPlan): string[] {
+  const out: string[] = [];
+  const a = ir.aggregates[p.aggregate], c = a.commands[p.command], F = !!c.factory;
+  const tag = (o: Op) => `${o.kind}${o.index !== undefined ? `#${o.index}` : ''}${o.kind === 'set' || o.kind === 'event-field' || o.kind === 'ensures' ? ` ${o.name}` : ''}`;
+  // кратность: ожидаемые метки операций вида kind в части плана — против фактических
+  const exactly = (part: string, ops: Op[], kind: OpKind, want: string[]) => {
+    const got = ops.filter(o => o.kind === kind).map(tag);
+    for (const w of new Set(want)) {
+      const n = got.filter(g => g === w).length;
+      if (n === 0) out.push(`${part}: нет операции ${w}`);
+      else if (n > 1) out.push(`${part}: операция ${w} — ${n} раза`);
+    }
+    for (const g of new Set(got)) if (!want.includes(g)) out.push(`${part}: лишняя операция ${g}`);
+  };
+  const idx = (kind: string, n: number, keep: (i: number) => boolean = () => true) => Array.from({ length: n }, (_, i) => i).filter(keep).map(i => `${kind}#${i}`);
+  // порядок: первая операция, отвечающая x, — раньше последней, отвечающей y
+  const order = (part: string, ops: Op[], x: (o: Op) => boolean, y: (o: Op) => boolean) => {
+    const xs = ops.map((o, i) => [o, i] as const).filter(([o]) => x(o)), ys = ops.map((o, i) => [o, i] as const).filter(([o]) => y(o));
+    for (const [ox, i] of xs) for (const [oy, j] of ys) if (j < i) { out.push(`${part}: ${tag(oy)} раньше ${tag(ox)}`); return; }
+  };
+  const is = (...k: OpKind[]) => (o: Op) => k.includes(o.kind);
+  const at = (kind: OpKind, i: number) => (o: Op) => o.kind === kind && o.index === i;
+
+  // ---------- пролог ----------
+  const pro = p.prologue;
+  for (const o of pro) if (!PROLOGUE.includes(o.kind)) out.push(`пролог: операция ${tag(o)} не на месте`);
+  const checked = Object.values<any>(c.params).some(pd => pd.type === 'enum' || (pd.type === 'list' && pd.of?.type === 'enum')
+    || (pd.type === 'int' && intRange(pd.bits)) || pd.type === 'json');
+  exactly('пролог', pro, 'load', F ? [] : ['load']);
+  exactly('пролог', pro, 'actor', ['actor']);
+  exactly('пролог', pro, 'input', checked ? ['input'] : []);
+  exactly('пролог', pro, 'status', F ? [] : ['status']);
+  exactly('пролог', pro, 'guard', idx('guard', (c.guards ?? []).length));
+  exactly('пролог', pro, 'factory-id', F ? ['factory-id'] : []);
+  exactly('пролог', pro, 'branch', ['branch']);
+  for (let i = 1; i < pro.length; i++) {
+    const r0 = PROLOGUE.indexOf(pro[i - 1].kind), r1 = PROLOGUE.indexOf(pro[i].kind);
+    if (r1 < r0 || (r1 === r0 && pro[i].kind === 'guard' && pro[i].index! < pro[i - 1].index!)) out.push(`пролог: ${tag(pro[i - 1])} раньше ${tag(pro[i])}`);
+  }
+  for (const o of pro) if (o.kind === 'guard' && o.sees !== 'before') out.push(`пролог: ${tag(o)} видит ${o.sees ?? '—'}, а не запись до команды`);
+
+  // ---------- ветки ----------
+  const bs = branchesOf(c), rels = relsOf(a, c);
+  if (p.branches.length !== bs.length) out.push(`веток в плане ${p.branches.length}, в команде ${bs.length}`);
+  const hook = agentParams(c).length > 0;
+  bs.forEach((b, bi) => {
+    const bp = p.branches.find(x => x.index === bi), part = `ветка #${bi}`;
+    if (!bp) { out.push(`${part}: нет в плане`); return; }
+    const ops = bp.ops, crs = createsOf(b), inv = b.invokes ?? [], each = eachesOf(b);
+    for (const o of ops) {
+      if (PROLOGUE.includes(o.kind) || ['check-self', 'ensures', 'save-self', 'save-created'].includes(o.kind)) out.push(`${part}: операция ${tag(o)} не на месте`);
+      if (o.branch !== bi) out.push(`${part}: операция ${tag(o)} — из ветки #${o.branch}`);
+      if (b.when && o.when[0] !== b.when) out.push(`${part}: ${tag(o)} — без условия ветки`);
+    }
+    exactly(part, ops, 'each-ids', idx('each-ids', each.length));
+    exactly(part, ops, 'set', Object.keys(b.set ?? {}).map(f => `set ${f}`));
+    exactly(part, ops, 'event-field', [...new Set(b.emits ?? [])].flatMap(e => Object.keys(c.eventSet?.[e] ?? {}).map(f => `event-field ${e}.${f}`)));
+    exactly(part, ops, 'invoke-when', F ? [] : idx('invoke-when', inv.length, i => !!inv[i].when));
+    exactly(part, ops, 'create-when', idx('create-when', crs.length, k => !!crs[k].when));
+    exactly(part, ops, 'create', idx('create', crs.length));
+    exactly(part, ops, 'agent-hook', !hook ? [] : crs.length ? idx('agent-hook', crs.length) : ['agent-hook']);
+    exactly(part, ops, 'backlink', idx('backlink', crs.length, k => !!crs[k].backlink));
+    exactly(part, ops, 'check-created', idx('check-created', crs.length));
+    exactly(part, ops, 'invoke', F ? [] : idx('invoke', inv.length));
+    exactly(part, ops, 'invoke-each', idx('invoke-each', each.length));
+    exactly(part, ops, 'assign', ['assign']);
+    exactly(part, ops, 'publish', (b.emits?.length || crs.some(cr => cr.emits?.length)) ? ['publish'] : []);
+    if (ops.filter(o => o.kind === 'snapshot').length > 1) out.push(`${part}: операция snapshot — ${ops.filter(o => o.kind === 'snapshot').length} раза`);
+    // порядок: по состоянию до команды и построение созданных — до первого вызова (R03); вызовы — по номерам,
+    // invokes раньше invokesEach; применение у фабрики — до построения созданных, у обычной — после вызовов; публикация — последней
+    const calls = is('invoke', 'invoke-each');
+    const beforeCalls = (o: Op) => ['each-ids', 'set', 'event-field', 'invoke-when', 'create', 'agent-hook', 'backlink', 'check-created', 'snapshot'].includes(o.kind) || (o.kind === 'create-when' && !o.deferred);
+    order(part, ops, beforeCalls, calls);
+    order(part, ops, is('invoke'), is('invoke-each'));
+    for (const kind of ['invoke', 'invoke-each', 'create'] as OpKind[]) for (let i = 1; i < 64; i++) {
+      if (!ops.some(at(kind, i))) break;
+      order(part, ops, at(kind, i - 1), at(kind, i));
+    }
+    crs.forEach((cr, k) => {
+      order(part, ops, at('create-when', k), at('create', k));
+      order(part, ops, at('create', k), o => ['agent-hook', 'backlink', 'check-created'].includes(o.kind) && o.index === k);
+      order(part, ops, o => ['agent-hook', 'backlink'].includes(o.kind) && o.index === k, at('check-created', k));
+      if (k) order(part, ops, at('check-created', k - 1), at('create', k));
+      for (const o of ops.filter(o => o.index === k && ['create', 'agent-hook', 'backlink', 'check-created'].includes(o.kind)))
+        if (cr.when && !o.when.includes(cr.when)) out.push(`${part}: ${tag(o)} — без условия creates.when`);
+    });
+    inv.forEach((iv, i) => order(part, ops, at('invoke-when', i), at('invoke', i)));
+    each.forEach((_, j) => order(part, ops, at('each-ids', j), at('invoke-each', j)));
+    order(part, ops, is('set', 'event-field'), is('assign'));
+    if (F) order(part, ops, is('assign'), is('create-when', 'create'));
+    else order(part, ops, calls, is('assign'));
+    order(part, ops, o => o.kind !== 'publish', is('publish'));
+    // версия данных (sees)
+    for (const o of ops) {
+      const want = o.kind === 'invoke-each' ? 'item' : (o.kind === 'create' || o.kind === 'create-when') ? (F ? 'new' : 'before')
+        : ['set', 'event-field', 'invoke-when'].includes(o.kind) ? 'before' : o.kind === 'invoke' ? 'before' : undefined;
+      if (want && o.sees !== want) out.push(`${part}: ${tag(o)} видит ${o.sees ?? '—'}, а нужно ${want}`);
+    }
+    // вызовы фабрики — в завершении, после записи нового агрегата
+    const fin = p.finish.filter(o => o.kind === 'invoke' && o.branch === bi);
+    exactly(`${part} (завершение)`, fin, 'invoke', F ? idx('invoke', inv.length) : []);
+    for (const o of fin) {
+      if (!o.deferred) out.push(`${part}: вызов ${tag(o)} в завершении — не отложенный`);
+      if (o.sees !== 'new') out.push(`${part}: вызов фабрики ${tag(o)} видит ${o.sees ?? '—'}, а нужно new`);
+      const iv = inv[o.index!];
+      if (iv?.when && !o.when.includes(iv.when)) out.push(`${part}: ${tag(o)} — без условия invokes.when`);
+    }
+    for (let i = 1; i < fin.length; i++) if (fin[i].index! < fin[i - 1].index!) out.push(`${part}: ${tag(fin[i - 1])} раньше ${tag(fin[i])}`);
+    for (const o of ops.filter(is('invoke'))) { const iv = inv[o.index!]; if (iv?.when && !o.when.includes(iv.when)) out.push(`${part}: ${tag(o)} — без условия invokes.when`); }
+    // снимок: выражение вызова после первого, читающее self или связь, которую меняет вызов, — со снимком до первого вызова
+    const callOps = [...ops.filter(is('invoke', 'invoke-each')), ...fin];
+    const later = callOps.filter(o => !(o.kind === 'invoke' && o.index === 0));
+    const changed = new Set(inv.map(i => i.relation));
+    const need = { self: !F && later.some(o => o.reads.static.includes('self')),
+      before: [...changed].filter(rn => !rels[rn]?.many && later.some(o => o.reads.static.includes(rn))) };
+    const snap = ops.find(o => o.kind === 'snapshot')?.snap;
+    if (need.self && !snap?.self) out.push(`${part}: нет снимка self до первого вызова — следующий вызов читает self`);
+    for (const rn of need.before) if (!snap?.before.includes(rn)) out.push(`${part}: нет снимка связи ${rn} до первого вызова — её меняет вызов, а читает следующий`);
+  });
+
+  // ---------- завершение ----------
+  const fin = p.finish;
+  for (const o of fin) if (!['check-self', 'ensures', 'save-self', 'save-created'].includes(o.kind) && !(F && o.kind === 'invoke'))
+    out.push(`завершение: операция ${tag(o)} не на месте`);
+  exactly('завершение', fin, 'check-self', ['check-self']);
+  exactly('завершение', fin, 'ensures', (c.ensures ?? []).map(e => `ensures ${e.id}`));
+  exactly('завершение', fin, 'save-self', ['save-self']);
+  exactly('завершение', fin, 'save-created', ['save-created']);
+  if (fin[0] && fin[0].kind !== 'check-self') out.push(`завершение: первая операция — ${tag(fin[0])}, а не check-self`);
+  const ens = (c.ensures ?? []).map(e => e.id), got = fin.filter(is('ensures')).map(o => o.name!);
+  if (got.length === ens.length && got.some((x, i) => x !== ens[i])) out.push(`завершение: постусловия не по порядку: ${got.join(', ')}`);
+  for (const k of FINISH_ORDER) order('завершение', fin, is(k), is('save-self', 'save-created'));
+  order('завершение', fin, is('check-self'), is('ensures'));
+  // созданные с backlink у существующего — до его записи; иначе своя — первой, вызовы фабрики — между записями
+  const backlinked = !F && bs.some(b => createsOf(b).some(cr => cr.backlink));
+  if (backlinked) order('завершение', fin, is('save-created'), is('save-self'));
+  else order('завершение', fin, is('save-self'), is('save-created'));
+  if (F) { order('завершение', fin, is('save-self'), is('invoke')); order('завершение', fin, is('invoke'), is('save-created')); }
   return out;
 }
