@@ -5171,6 +5171,7 @@ interface Notes {
   const show = (a: string, c: string) => renderPlan(commandPlan(ir as any, a, c));
   assert.equal(show('Memo', 'Make'), `Memo.Make (фабрика)
   actor — отказ ActorNotAllowed
+  input sourceId, targetId — отказ InvalidInput
   factory-id — → self.id
   branch
  ветка #0
@@ -5188,6 +5189,7 @@ interface Notes {
   assert.equal(show('Note', 'Wh'), `Note.Wh
   load — → self; отказ NotFound
   actor — отказ ActorNotAllowed
+  input sourceId, targetId — отказ InvalidInput
   status Active — отказ NotDecided
   branch
  ветка #0
@@ -5202,6 +5204,7 @@ interface Notes {
   assert.equal(show('Note', 'Crw'), `Note.Crw
   load — → self; отказ NotFound
   actor — отказ ActorNotAllowed
+  input sourceId, targetId — отказ InvalidInput
   status Active — отказ NotDecided
   branch
  ветка #0
