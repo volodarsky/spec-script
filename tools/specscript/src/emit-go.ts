@@ -16,7 +16,7 @@ import { allowedPlan, SYSTEM } from './http.ts';
 import { writeTemplates } from './templates.ts';
 import { sqlFilter } from './sql-filter.ts';
 import { domainPlan } from './go-plan.ts';
-import { commandPlan } from './exec-plan.ts';
+import { commandPlan, type Target } from './exec-plan.ts';
 import { domainFiles, baseStruct } from './go-domain.ts';
 import { emitViews } from './emit-go-views.ts';
 import { writeGo } from './go-write.ts';
@@ -589,7 +589,7 @@ for (const [name, a] of aggs) {
       const bufferedVar = () => { if (buffered && !bufferedDone) { bufferedDone = true; o += `${indent}var createdEvents []${RT}.Event\n`; } };
       // creates.when: у обычной команды — по состоянию ДО команды; у фабрики — по новому агрегату после set.
       // Условие, читающее ранее созданный объект по имени, — при его построении (план: create-when с deferred)
-      const deferred = crs.map((_, k) => cplan.branches[bi].ops.some(p => p.kind === 'create-when' && p.index === k && p.deferred));
+      const deferred: boolean[] = [];
       // созданные раньше в ветке — по имени (as): в Go — переменные n, n2…
       const createdGo: Record<string, string> = {};
       crs.forEach((cr, k) => { if (cr.as) createdGo[cr.as] = nv(k); });
@@ -598,12 +598,14 @@ for (const [name, a] of aggs) {
       const many = (b.invokes ?? []).length > 1;
       // Вызовы меняют связанные агрегаты. Выражения следующих вызовов читают прежнее состояние, как в симуляторе.
       const before: Record<string, string> = {};   // связанные до вызовов: переменные …Before
-      // фабрика: вызовы выполняются после записи нового агрегата (план: в завершении) — здесь регистрируются по порядку
+      // фабрика: вызовы выполняются после записи нового агрегата (план: в завершении, с номером ветки) — здесь
+      // регистрируются по порядку плана; условие — своё, по новому агрегату (whenSite)
       let registered = !F;
       const registerCalls = () => {
         if (registered) return;
         registered = true;
-        for (const [ii, inv] of (b.invokes ?? []).entries()) {
+        for (const p of cplan.finish.filter(p => p.kind === 'invoke' && p.branch === bi)) {
+          const ii = p.index!, inv = b.invokes[ii];
           const r = relsOf(a, c)[inv.relation];
           if (!ir.aggregates[r.aggregate].commands[inv.command]) throw new Error(`нет команды ${r.aggregate}.${inv.command}`);
           const tp = ir.aggregates[r.aggregate].commands[inv.command].params;
@@ -611,19 +613,18 @@ for (const [name, a] of aggs) {
           const argList = Object.entries<string>(inv.args ?? {}).map(([p, e]) => `${pascal(p)}: ${argGo(e, scopeAt(`${br}.invokes#${ii}.args.${p}`, e, before), tp[p], allOf(b.when, inv.when))}`).join(', ');
           // фабрика: вызов — после записи нового агрегата; when и args — по нему после set (self), как у creates
           const call = `${snap}sub, err := ${plan.call(name, r.aggregate, inv.command)}(ctx, st, ActorSystem, ${goName(inv.relation)}(), ${inv.command}Input{${argList}})\nif err != nil {\n\treturn err\n}\ncalls.Add(sub)\n`;
-          const body = inv.when ? `// ${inv.when}\nif ${boolExpr(inv.when, invWhen(inv, before), b.when)} {\n${call.split('\n').filter(Boolean).map(l => '\t' + l).join('\n')}\n}\n` : call;
+          const body = p.whenSite ? `// ${inv.when}\nif ${boolExpr(inv.when!, invWhen(inv, before), b.when)} {\n${call.split('\n').filter(Boolean).map(l => '\t' + l).join('\n')}\n}\n` : call;
           o += `${indent}invoked = append(invoked, func() error { // ${inv.relation}.${inv.command}\n${(body + 'return nil\n').split('\n').filter(Boolean).map(l => `${indent}\t${l}`).join('\n')}\n${indent}})\n`;
         }
       };
       for (const p of cplan.branches[bi].ops) switch (p.kind) {
         case 'each-ids': {
           // invokesEach — по списку ДО команды (эффекты ниже могут его изменить), как и всё остальное в ветке
-          const ei = p.index!, ie = eachesOf(b)[ei], N = ei ? String(ei + 1) : '';
-          const r = relOrMany(a, c, ie.relation)!;
+          const t = p.writes as Extract<Target, { to: 'each-ids' }>, N = t.index ? String(t.index + 1) : '';
           // @hasMany: id тех, кто ссылается на этот агрегат (по порядку id)
-          if (r.hasMany) o += `${indent}eachList${N}, err := ${repo(r.aggregate)}.By${pascal(r.hasMany.field)}(ctx, x.ID)\n${indent}if err != nil {\n${indent}\treturn nil, err\n${indent}}\n` +
-            `${indent}eachIDs${N} := ${RT}.Map(eachList${N}, func(e ${r.aggregate}) string { return e.ID })\n`;
-          else o += `${indent}eachIDs${N} := slices.Clone(${r.param ? `in.${pascal(r.param)}` : `x.${pascal(r.field!)}`})\n`;
+          if (t.from === 'hasMany') o += `${indent}eachList${N}, err := ${repo(t.aggregate)}.By${pascal(t.key)}(ctx, x.ID)\n${indent}if err != nil {\n${indent}\treturn nil, err\n${indent}}\n` +
+            `${indent}eachIDs${N} := ${RT}.Map(eachList${N}, func(e ${t.aggregate}) string { return e.ID })\n`;
+          else o += `${indent}eachIDs${N} := slices.Clone(${t.from === 'param' ? 'in' : 'x'}.${pascal(t.key)})\n`;
           break;
         }
         case 'set': {
@@ -652,6 +653,7 @@ for (const [name, a] of aggs) {
         }
         case 'create-when': {
           const k = p.index!, cr = crs[k];
+          deferred[k] = !!p.deferred;
           if (!deferred[k]) o += `${indent}${dv(k)} := ${boolExpr(cr.when!, crAt(k, 'when', cr.when!), b.when)} // создать ${cr.aggregate}, если ${cr.when}\n`;
           break;   // условие, читающее созданного раньше (as), — в if при построении
         }
@@ -793,11 +795,14 @@ for (const [name, a] of aggs) {
         }
         case 'publish':
           registerCalls();
+        {
           // порядок событий (и уведомлений по ним): вызванных команд (invokes, invokesEach), самого агрегата, созданного
-          for (const e of b.emits ?? []) o += `${indent}out.Events = append(out.Events, ${eventLit(e, name, c, 'x', true)})\n`;
+          const t = p.writes as Extract<Target, { to: 'events' }>;
+          for (const e of t.own) o += `${indent}out.Events = append(out.Events, ${eventLit(e, name, c, 'x', true)})\n`;
           if (buffered) o += `${indent}out.Events = append(out.Events, createdEvents...)\n`;
-          else crs.forEach((cr, k) => { for (const e of cr.emits ?? []) o += `${indent}out.Events = append(out.Events, ${eventLit(e, cr.aggregate, c, nv(k))})\n`; });
+          else for (const x of t.about) o += `${indent}out.Events = append(out.Events, ${eventLit(x.event, x.aggregate, c, nv(x.index))})\n`;
           break;
+        }
         default: throw new Error(`план ${op}: ${p.kind} в ветке`);
       }
       registerCalls();

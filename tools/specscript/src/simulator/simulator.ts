@@ -11,7 +11,7 @@ import {
 import { eventSource } from '../events.ts';
 import { notifyRules, relsOf, relOrMany, ruleCall } from '../cel-go.ts';
 import { expressionIndex, type Reads } from '../expr-scope.ts';
-import { commandPlan, type CommandPlan, type Op } from '../exec-plan.ts';
+import { commandPlan, type CommandPlan, type Op, type Target } from '../exec-plan.ts';
 import { cmpVal, isoWeek, quarterOf, weightedRound } from './summary.ts';
 
 export type World = Record<string, Record<string, Dict>>;
@@ -282,11 +282,12 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
 
   // Данные события — по правилу из events.ts, по состоянию после команды; @eventField (before — контекст до команды,
   // только у события о самом агрегате) — как set, по состоянию до команды; null — поля нет.
-  function eventData(event: string, about: string, cmd: Command, state: Dict, input: Dict, before?: Dict): Dict {
+  // явные поля своего события (@eventField) — значения, посчитанные операциями event-field плана по записи до команды
+  function eventData(event: string, about: string, cmd: Command, state: Dict, input: Dict, fixed?: Dict): Dict {
     const whole = withDerived(ir.aggregates[about], state);
     return Object.fromEntries(Object.keys((ir as any).events[event] ?? {}).map(f => {
-      const src = eventSource(ir, about, cmd, f, before && { event });
-      return [f, !src ? undefined : src.kind === 'expr' ? optionalValue(!!(ir as any).events[event][f]?.optional, src.expr, before!)
+      const src = eventSource(ir, about, cmd, f, fixed && { event });
+      return [f, !src ? undefined : src.kind === 'expr' ? fixed![f]
         : src.kind === 'id' ? state.id : src.kind === 'input' ? input[src.name] : whole[src.name]];
     }));
   }
@@ -341,21 +342,6 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
         obj[k] = v.map((e, i) => (plain(e) ? fill(f.of.model, e, `${path}.${k}[${i}]`) : e));
     }
     return out;
-  }
-
-  // @unique: значение поля не повторяется среди агрегатов вида (после команды, с созданными)
-  function uniqueError(world: World, created: Created[]): string | undefined {
-    for (const [t, a] of Object.entries(ir.aggregates)) for (const u of a.unique ?? []) {
-      const all = [...Object.values(world[t] ?? {}), ...created.filter(c => c.type === t).map(c => c.state)];
-      const vals = all.map(x => x[u.field]).filter(v => v !== undefined && v !== null);
-      if (new Set(vals.map(v => JSON.stringify(v))).size !== vals.length) return u.error;
-    }
-    // @uniqueBy: набор полей не повторяется среди подходящих под условие (пустое значение ни с чем не совпадает)
-    for (const [t, a] of Object.entries(ir.aggregates)) for (const u of (a as any).uniqueBy ?? []) {
-      const all = [...Object.values(world[t] ?? {}), ...created.filter(c => c.type === t).map(c => c.state)]
-        .filter(x => u.fields.every((f: string) => x[f] !== undefined && x[f] !== null) && (!u.when || cel(u.when, { self: withDerived(a, x) })));
-      if (new Set(all.map(x => JSON.stringify(u.fields.map((f: string) => x[f])))).size !== all.length) return u.error;
-    }
   }
 
   // Уникальность одной записи при её записи (R31): против остальных записей вида — в мире и уже записанных в этой
@@ -505,7 +491,9 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     const hookFills = (t: string) => new Set(agentArgs.size ? Object.keys(cmd.params ?? {}).filter(p => ir.aggregates[t].fields[p]) : []);
     const made: (Created & { emits: string[] } | undefined)[] = [];
     const named: Dict = {};
-    const callWhen: boolean[] = [], doCreate: boolean[] = [], evaluated = new Set<string>();
+    const callWhen: boolean[] = [], doCreate: boolean[] = [];
+    const eachList: string[][] = [];                // списки id циклов — по записи до команды (each-ids)
+    const evFields: Record<string, Dict> = {};      // явные поля своих событий (event-field)
     let selfHook = false;
     const halt = (extra: Partial<{ broken: string[]; invalid: Violation }>): Outcome => {
       next[type][id!] = me;
@@ -524,14 +512,15 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       // остановленный вызов останавливает и эту команду — с той же причиной на каждом уровне (R26)
       if (stopped(sub)) return { world: next, created, events: [...callEvents, ...events], branches, cells, broken, ...(sub.invalid ? { invalid: sub.invalid } : {}) };
     };
-    // id элементов цикла invokesEach — по записи до команды (план: each-ids)
+    // id элементов цикла invokesEach — по записи до команды
     const eachIds = (j: number): string[] => {
       const r = relOrMany(agg, cmd, eachesOf(branch)[j].relation)!;
       return r.hasMany ? backRefs(world, { aggregate: r.aggregate, ...r.hasMany }, state.id).map(x => x.id as string) : relIds(r, state, input);
     };
     const invoke = (o: Op): Outcome | undefined => {
       const inv = branch.invokes[o.index!];
-      if (inv.when && !(factory ? celValue(inv.when, cc) : callWhen[o.index!])) return;
+      // условие — своё (фабрика: при вызове, по новому агрегату) или посчитанное операцией invoke-when до вызовов
+      if (inv.when && !(o.whenSite ? celValue(inv.when, cc) : callWhen[o.index!])) return;
       const r = relsOf(agg, cmd)[inv.relation];
       const subArgs = Object.fromEntries(Object.entries(inv.args ?? {}).map(([p, e]) => [p, celValue(e, cc)]));
       const subId = relIds(r, state, input)[0];
@@ -543,7 +532,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     // ---------- ветка ----------
     for (const o of plan.branches[bi].ops) {
       switch (o.kind) {
-        case 'each-ids': break;   // список — по состоянию до команды (world, state): берётся при вызове
+        case 'each-ids': eachList[o.index!] = eachIds(o.index!); break;
         case 'set': {
           // значение — по состоянию до команды; нет значения — undefined (поля нет, как nil в Go)
           const v = optionalValue(!!agg.fields[o.name!]?.optional, branch.set![o.name!], cx);
@@ -551,8 +540,9 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           break;
         }
         case 'event-field': {
-          const e = o.name!.split('.')[0];
-          if (!evaluated.has(e)) { evaluated.add(e); eventData(e, type, cmd, me, cx.input, cx); }
+          // поле — один раз, по записи до команды; событие формирует publish
+          const t = o.writes as Extract<Target, { to: 'event' }>;
+          (evFields[t.event] ??= {})[t.field] = optionalValue(!!(ir as any).events[t.event][t.field]?.optional, cmd.eventSet![t.event][t.field], cx);
           break;
         }
         case 'assign':
@@ -615,7 +605,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           // связь в self), необязательное поле без значения — связи нет (R21)
           // путь по связям (group.team, self.members) — по шагам, как загрузчики Go (R29)
           for (const e of o.snap!.early) {
-            if (e.loops && !e.loops.some(j => eachIds(j).length)) continue;
+            if (e.loops && !e.loops.some(j => eachList[j].length)) continue;
             let v: any = cc;
             for (const seg of e.path.split('.')) {
               if (v == null || Array.isArray(v)) break;
@@ -628,8 +618,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
         case 'invoke-each': {
           const ie = eachesOf(branch)[o.index!];
           const r = relOrMany(agg, cmd, ie.relation)!;
-          const ids = eachIds(o.index!);
-          for (const rid of ids) {
+          for (const rid of eachList[o.index!]) {
             // элемент списка-поля (@refs) на цель заготовки Postgres — неполный given, как у прямого вызова (R25)
             if (!next[r.aggregate]?.[rid]) return { error: (r.field && stubbed(r.aggregate, rid, ie.relation)) || 'NotFound' };
             const item = full(r.aggregate, next[r.aggregate][rid]);
@@ -640,7 +629,14 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           }
           break;
         }
-        case 'publish': break;   // события — при завершении: их данные — по записи после команды
+        case 'publish': {
+          // события — по порядку плана: свои (явные поля — посчитанные до команды, остальные — по записи после команды),
+          // затем о созданных; по записи в памяти, как в Go (хранится — как прочитает хранилище, R42)
+          const t = o.writes as Extract<Target, { to: 'events' }>;
+          for (const e of t.own) events.push({ name: e, data: eventData(e, type, cmd, me, cx.input, evFields[e] ?? {}) });
+          for (const x of t.about) { const m = made[x.index]; if (m) events.push({ name: x.event, data: eventData(x.event, m.type, cmd, m.state, cx.input) }); }
+          break;
+        }
         default: throw new Error(`план ${op}: ${o.kind} в ветке`);
       }
     }
@@ -649,20 +645,6 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     const ensuresAt = (res: Dict, ids: string[]): string[] => (cmd.ensures ?? []).filter(e => ids.includes(e.id) && !cel(e.expr, {
       ...(factory ? {} : { self: withDerived(agg, state) }), result: withDerived(agg, res), input: cx.input, actor, now: NOW })).map(e => `${op}:${e.id}`);
     const madeList = () => made.filter(m => m) as (Created & { emits: string[] })[];
-    const publish = () => {
-      for (const e of branch.emits) events.push({ name: e, data: eventData(e, type, cmd, me, cx.input, cx) });
-      for (const m of madeList()) for (const e of m.emits) events.push({ name: e, data: eventData(e, m.type, cmd, m.state, cx.input) });
-    };
-    // запись созданных и своей: занятый id созданного, уникальность (R19: у обычной команды — до постусловий, как раньше)
-    const save = (): Outcome | undefined => {
-      for (const m of madeList()) if (next[m.type]?.[String(m.state.id)] || (m.type === type && m.state.id === id)) return { error: 'AlreadyExists' };
-      publish();   // события — по записи в памяти, как в Go; хранится — как прочитает хранилище (R42)
-      next[type][id!] = me = stored(agg, me);
-      for (const [k, at] of slots) created[at] = { type: made[k]!.type, state: stored(ir.aggregates[made[k]!.type], made[k]!.state) };
-      if (factory) { delete next[type][id!]; created.unshift({ type, state: me }); }
-      const ue = uniqueError(next, created);
-      if (ue) return { error: ue };
-    };
     const own: string[] = [];
     const savedNow: { type: string; state: Dict }[] = [];   // свои созданные, уже записанные в этой транзакции
     for (const o of plan.finish) {
@@ -683,6 +665,8 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           // созданных (они уже записаны)
           { const ue = uniqueAt(type, stored(agg, me), [...Object.values(next[type] ?? {}), ...[...savedNow, ...byCalls()].filter(m => m.type === type).map(m => m.state)]);
             if (ue) return { error: ue }; }
+          // запись: хранится — как прочитает хранилище (R42); у фабрики новый агрегат остаётся в мире для её вызовов
+          next[type][id!] = me = stored(agg, me);
           break;
         case 'invoke': { if (o.branch !== bi) break; const r = invoke(o); if (r) return r; break; }
         case 'save-created':
@@ -696,13 +680,13 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
             if (ue) return { error: ue };
             savedNow.push({ type: m.type, state: st });
           }
+          for (const [k, at] of slots) created[at] = { type: made[k]!.type, state: stored(ir.aggregates[made[k]!.type], made[k]!.state) };
           break;
         default: throw new Error(`план ${op}: ${o.kind} в завершении`);
       }
     }
-    // запись созданных: занятый id, уникальность — после постусловий (R19), у фабрики — после её вызовов
-    { const r = save(); if (r) return r; }
-    // фабрика: события вызванных — перед своими
+    // фабрика: новый агрегат — первым в списке созданных, а не в мире; события вызванных — перед своими
+    if (factory) { delete next[type][id!]; created.unshift({ type, state: me }); }
     return { world: next, created, events: [...callEvents, ...events], branches, cells, ...(broken.length ? { broken } : {}) };
   }
 

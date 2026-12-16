@@ -6440,3 +6440,53 @@ interface Notes {
   const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
   assert.ok(p.ok, JSON.stringify(p.diagnostics));
 });
+
+test('поля события: явное — по записи до команды, автоматическое — по итоговой; события цикла — перед своими (R40b)', () => {
+  const model = `
+enum Actor { Clerk, System }
+enum S { Active }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "c-1", n: 1, items: #[] })
+model Counter { id: string; @status status: S; n: int32; @refs(Item, "items") items: string[]; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "i-1", counterId: "c-1", n: 0 })
+model Item { id: string; @status status: S; counterId: string; n: int32; }
+@event model Bumped { counterId: string; n: int32; was: int32; size: int32; }
+@event model Touched { itemId: string; n: int32; }
+@commands(Counter)
+interface Counters {
+  @by(Actor.Clerk) @from(S.Active)
+  @emits(Bumped)
+  @branch(#{ set: #{ n: "self.n + input.d" }, invokesEach: #{ command: "items.Touch", args: #{ d: "input.d" } } })
+  @eventField(Bumped, "was", "self.n")
+  @eventField(Bumped, "size", "size(self.items)")
+  Bump(d: int32): void;
+}
+@commands(Item)
+interface Items {
+  @by(Actor.System) @from(S.Active)
+  @emits(Touched)
+  @branch(#{ set: #{ n: "self.n + input.d" } })
+  Touch(d: int32): void;
+}
+`;
+  // исполнители берут поля событий из плана: event-field считает явное поле один раз до вызовов, publish формирует событие
+  const dir = project(model, SCEN(` - id: bump
+   section: s
+   title: bump
+   given: {Counter: {id: c-1, status: Active, n: 1, items: [i-1, i-2]}, Item: [{id: i-1, status: Active, counterId: c-1, n: 10}, {id: i-2, status: Active, counterId: c-1, n: 20}]}
+   when: {Bump: {d: 2}, by: Clerk}
+   then: {Counter: {n: 3}, events: [{Touched: {itemId: i-1, n: 12}}, {Touched: {itemId: i-2, n: 22}}, {Bumped: {counterId: c-1, n: 3, was: 1, size: 2}}]}
+`));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+});
