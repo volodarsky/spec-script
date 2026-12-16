@@ -412,7 +412,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Меняет:</strong> <code>name</code> ← <em>name</em>; вызывает: <a href="#attachunit">AttachUnit</a> (caseId) — если <em>caseId</em> указан.</li>
 <li><strong>События:</strong> <a href="#unitcreated">UnitCreated</a>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-unit-create">Создать подразделение</a> · <a href="scenarios.html#sc-unit-create-attach">Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-unit-create-no-case">Заявки нет — отдел не создаётся</a> (NotFound) · <a href="scenarios.html#sc-unit-create-closed-case">Заявка закрыта — вызванная команда отказывает, отдел не создаётся</a> (CaseNotOpen)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-unit-create-no-case">Заявки нет — отдел не создаётся</a> (NotFound) · <a href="scenarios.html#sc-unit-create-empty-case">Пустой код заявки — ошибка ввода, а не «не найдено» (необязательная ссылка, 1.8.0)</a> (InvalidInput) · <a href="scenarios.html#sc-unit-create-closed-case">Заявка закрыта — вызванная команда отказывает, отдел не создаётся</a> (CaseNotOpen)</li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <p><a id="staff"></a></p>

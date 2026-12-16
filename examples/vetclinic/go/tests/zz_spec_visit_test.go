@@ -1414,6 +1414,23 @@ func TestScenario_visit_pet_history_other(t *testing.T) {
 	h.isErr(err, domain.ErrNotYourPet)
 }
 
+// Питомец не указан — ошибка ввода, а не «не найдено»
+func TestScenario_visit_pet_history_empty(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	h.st.PutPet(pet)
+	var in domain.VisitsOfPetInput
+	h.patch(&in, `{"petId":""}`)
+	_, err := h.query(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/visits/views/visits-of-pet?petId=", func() ([]string, error) {
+		xs, err := h.svc.VisitsOfPet(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, in)
+		return specrt.Map(xs, func(x *domain.Visit) string { return x.ID }), err
+	})
+	h.isErr(err, specrt.ErrInvalidInput)
+}
+
 // Прививки питомца — ближайший срок первым, заменённые не видны
 func TestScenario_vacc_pet_list(t *testing.T) {
 	h := newHarness(t)

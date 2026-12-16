@@ -753,3 +753,20 @@ export const withDerived = (agg: Aggregate, s: Dict): Dict => {
   for (const [k, e] of Object.entries(agg.derived ?? {})) out[k] = celValue(e, { self: out });
   return out;
 };
+
+// Параметры-ссылки (@ref, @refs) на агрегат: пустой код — InvalidInput «<параметр>: поле обязательно» до поиска значения
+// и до @guard (#3), у необязательной ссылки и у элемента списка тоже; справочник по enum проверяется как enum.
+export function refParams(o: { params: Record<string, any>; relations?: Record<string, { param?: string; many?: boolean }> }): { name: string; many: boolean; optional: boolean }[] {
+  const seen = new Set<string>(), out: { name: string; many: boolean; optional: boolean }[] = [];
+  for (const r of Object.values(o.relations ?? {})) {
+    const p = r.param && o.params[r.param];
+    if (!p || seen.has(r.param!)) continue;
+    const many = p.type === 'list';
+    const t = String((many ? p.of?.type : p.type) ?? '');
+    if (t !== 'string' && !t.startsWith('ref:')) continue;   // строка-код (ref:<Агрегат> — вид id); enum — своя проверка
+    seen.add(r.param!);
+    out.push({ name: r.param!, many, optional: !!p.optional });
+  }
+  return out;
+}
+export const emptyRefText = (param: string) => `${param}: поле обязательно`;

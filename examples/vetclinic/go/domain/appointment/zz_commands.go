@@ -61,6 +61,18 @@ func (s *AppointmentService) request(ctx context.Context, st Store, actor Actor,
 		return nil, specrt.ErrActorNotAllowed
 	}
 	in.Reason = strings.TrimSpace(in.Reason)
+	if in.ClinicID == "" {
+		return nil, specrt.ErrInvalidInput.With("clinicId: поле обязательно")
+	}
+	if in.PetID == "" {
+		return nil, specrt.ErrInvalidInput.With("petId: поле обязательно")
+	}
+	if in.OwnerID == "" {
+		return nil, specrt.ErrInvalidInput.With("ownerId: поле обязательно")
+	}
+	if in.VetID == "" {
+		return nil, specrt.ErrInvalidInput.With("vetId: поле обязательно")
+	}
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, in.ClinicID) }) // @ref clinic
 	pet := specrt.Lazy(func() (*Pet, error) { return st.Pets().Peek(ctx, in.PetID) })             // @ref pet
 	owner := specrt.Lazy(func() (*Owner, error) { return st.Owners().Peek(ctx, in.OwnerID) })     // @ref owner
@@ -182,6 +194,18 @@ func (s *AppointmentService) book(ctx context.Context, st Store, actor Actor, in
 		return nil, specrt.ErrActorNotAllowed
 	}
 	in.Reason = strings.TrimSpace(in.Reason)
+	if in.ClinicID == "" {
+		return nil, specrt.ErrInvalidInput.With("clinicId: поле обязательно")
+	}
+	if in.PetID == "" {
+		return nil, specrt.ErrInvalidInput.With("petId: поле обязательно")
+	}
+	if in.OwnerID == "" {
+		return nil, specrt.ErrInvalidInput.With("ownerId: поле обязательно")
+	}
+	if in.VetID == "" {
+		return nil, specrt.ErrInvalidInput.With("vetId: поле обязательно")
+	}
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, in.ClinicID) }) // @ref clinic
 	pet := specrt.Lazy(func() (*Pet, error) { return st.Pets().Peek(ctx, in.PetID) })             // @ref pet
 	owner := specrt.Lazy(func() (*Owner, error) { return st.Owners().Peek(ctx, in.OwnerID) })     // @ref owner
@@ -303,6 +327,18 @@ func (s *AppointmentService) walkIn(ctx context.Context, st Store, actor Actor, 
 		return nil, specrt.ErrActorNotAllowed
 	}
 	in.Reason = strings.TrimSpace(in.Reason)
+	if in.ClinicID == "" {
+		return nil, specrt.ErrInvalidInput.With("clinicId: поле обязательно")
+	}
+	if in.PetID == "" {
+		return nil, specrt.ErrInvalidInput.With("petId: поле обязательно")
+	}
+	if in.OwnerID == "" {
+		return nil, specrt.ErrInvalidInput.With("ownerId: поле обязательно")
+	}
+	if in.VetID == "" {
+		return nil, specrt.ErrInvalidInput.With("vetId: поле обязательно")
+	}
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, in.ClinicID) }) // @ref clinic
 	pet := specrt.Lazy(func() (*Pet, error) { return st.Pets().Peek(ctx, in.PetID) })             // @ref pet
 	owner := specrt.Lazy(func() (*Owner, error) { return st.Owners().Peek(ctx, in.OwnerID) })     // @ref owner

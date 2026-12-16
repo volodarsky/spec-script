@@ -1467,6 +1467,15 @@ scenarios:
       by: Clerk
     then: { error: NotFound }
 
+  - id: unit/create-empty-case
+    section: main
+    title: Пустой код заявки — ошибка ввода, а не «не найдено» (необязательная ссылка, 1.8.0)
+    given: {}
+    when:
+      CreateUnit: { name: Новый, caseId: "" }
+      by: Clerk
+    then: { error: InvalidInput }
+
   - id: unit/create-closed-case
     section: main
     title: Заявка закрыта — вызванная команда отказывает, отдел не создаётся

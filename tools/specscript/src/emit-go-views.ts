@@ -2,7 +2,7 @@
 // страница, порядок), условие @filter в Go, порядок, страница и курсор, проекция или сводка; <Вид>All, <Вид>Count.
 // Вызывается из emit-go.ts для каждого агрегата: c — агрегат и помощники генератора.
 
-import { ir, RT, NOW_SCOPE, RET, LOAD, guarded, q, enumConst, cg, boolExpr, scopeAt, EXPRS, viewReads, structFields, plural } from './go-ctx.ts';
+import { ir, RT, NOW_SCOPE, RET, LOAD, guarded, q, enumConst, emptyRefsGo, cg, boolExpr, scopeAt, EXPRS, viewReads, structFields, plural } from './go-ctx.ts';
 import { pascal, goName, calScope, type Scope } from './cel-go.ts';
 import { summaryExpressions, type Expressions } from './dependencies.ts';
 import type { DomainFiles } from './go-domain.ts';
@@ -243,6 +243,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
       const preStart = s.length;   // проверки и запрос кандидатов — общие с <Вид>Count
       s += `\t\tif !${RT}.OneOf(actor.Role, ${v.actors.map((x: string) => `Role${x}`).join(', ')}) {\n\t\t\treturn ${RT}.ErrActorNotAllowed\n\t\t}\n`;
       s += normalizeParams(v.params, '\t\t');
+      s += emptyRefsGo(v, '\t\t', e => e);
       for (const [pn, pd] of Object.entries<any>(v.params)) {
         if (pd.type !== 'enum') continue;
         const val = pd.optional ? `*in.${pascal(pn)}` : `in.${pascal(pn)}`;

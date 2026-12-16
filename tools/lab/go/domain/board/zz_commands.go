@@ -132,6 +132,9 @@ func (s *BoardService) addExpert(ctx context.Context, st Store, actor Actor, x *
 	if !specrt.OneOf(actor.Role, RoleClerk) {
 		return nil, specrt.ErrActorNotAllowed
 	}
+	if in.StaffID == "" {
+		return nil, specrt.ErrInvalidInput.With("staffId: поле обязательно")
+	}
 	switch x.Status {
 	case BoardStatusOpen:
 	default:

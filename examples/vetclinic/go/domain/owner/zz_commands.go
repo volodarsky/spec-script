@@ -247,6 +247,9 @@ func (s *OwnerService) addPet(ctx context.Context, st Store, actor Actor, x *Own
 		return nil, specrt.ErrActorNotAllowed
 	}
 	in.Name = strings.TrimSpace(in.Name)
+	if in.BreedCode != nil && *in.BreedCode == "" {
+		return nil, specrt.ErrInvalidInput.With("breedCode: поле обязательно")
+	}
 	if !(specrt.OneOf(in.Species, SpeciesDog, SpeciesCat, SpeciesBird, SpeciesRodent)) {
 		return nil, specrt.ErrInvalidInput
 	}

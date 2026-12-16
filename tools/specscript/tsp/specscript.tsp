@@ -61,6 +61,8 @@ extern dec sampleFor(target: Model, state: EnumMember, value: valueof unknown);
  * читают его при первом обращении выражения (@guard, when, эффект, @eventField, creates, invokes): нет такого — NotFound
  * в этот момент (HTTP 404; в сценарии then: { error: NotFound }); раньше отказавшая проверка, невыбранная ветка и
  * непройденный операнд ?:, &&, || запись не читают. Представление читает его до проверок @guard.
+ * Пустой код ("") в параметре-ссылке команды или представления — InvalidInput «<параметр>: поле обязательно» (HTTP 400)
+ * до поиска значения и до @guard; у необязательного параметра и у элемента списка (@refs) тоже.
  * Необязательный параметр команды (`previousId?: string`) — связь есть, только если он передан: в CEL — только под
  * has(input.previousId) (`!has(input.previousId) || previous.petId == input.petId`). Так же необязательное поле
  * (`@ref(Invoice, "invoice") invoiceId?: string`) — под has(self.invoiceId).

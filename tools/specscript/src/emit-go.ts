@@ -6,7 +6,7 @@
 //   go/tests/zz_*_test.go     — тесты из сценариев
 // Запуск: node src/emit-go.ts   (после npm run ir)
 
-import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, setLazy, loadersGo, plural, q, bq, enumConst, cg, needsHook, boolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
+import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, setLazy, loadersGo, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
 import { dependencies, type Expressions } from './dependencies.ts';
 import { branchesOf, createsOf, eachesOf, intRange, idKinds, transitionSources, type Dict, type Branch } from './lib.ts';
 import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, pathHops, type Scope, type T, ruleCall } from './cel-go.ts';
@@ -479,6 +479,7 @@ for (const [name, a] of aggs) {
         s += normalizeParams(c.params, '\t');
         break;
       case 'input':
+        s += emptyRefsGo(c, '\t', e => `nil, ${e}`);
         // настраиваемые поля: ключ, занятый полем модели (storage.tables.<А>.extra), — отказ, а не тихая потеря в базе
         if (EXTRA_RES[name]) for (const [pn, pd] of params) if (pd.type === 'json')
           s += `\tfor _, k := range ${name}ExtraKeys {\n\t\tif _, ok := in.${pascal(pn)}[k]; ok {\n` +

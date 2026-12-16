@@ -56,6 +56,12 @@ func (s *PeriodService) openPeriod(ctx context.Context, st Store, actor Actor, i
 	if !specrt.OneOf(actor.Role, RoleClerk) {
 		return nil, specrt.ErrActorNotAllowed
 	}
+	if in.RegionID != nil && *in.RegionID == "" {
+		return nil, specrt.ErrInvalidInput.With("regionId: поле обязательно")
+	}
+	if in.PreviousID != nil && *in.PreviousID == "" {
+		return nil, specrt.ErrInvalidInput.With("previousId: поле обязательно")
+	}
 	if in.Year < -2147483648 || in.Year > 2147483647 {
 		return nil, specrt.ErrInvalidInput.With("year: вне диапазона int32")
 	}

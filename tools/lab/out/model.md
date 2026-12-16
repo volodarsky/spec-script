@@ -311,7 +311,7 @@ stateDiagram-v2
 - **Меняет:** `name` ← *name*; вызывает: [AttachUnit](#attachunit) (caseId) — если *caseId* указан.
 - **События:** [UnitCreated](#unitcreated).
 - **Примеры:** [Создать подразделение](scenarios.md#sc-unit-create) · [Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)](scenarios.md#sc-unit-create-attach)
-- **Отказы:** [Заявки нет — отдел не создаётся](scenarios.md#sc-unit-create-no-case) (NotFound) · [Заявка закрыта — вызванная команда отказывает, отдел не создаётся](scenarios.md#sc-unit-create-closed-case) (CaseNotOpen)
+- **Отказы:** [Заявки нет — отдел не создаётся](scenarios.md#sc-unit-create-no-case) (NotFound) · [Пустой код заявки — ошибка ввода, а не «не найдено» (необязательная ссылка, 1.8.0)](scenarios.md#sc-unit-create-empty-case) (InvalidInput) · [Заявка закрыта — вызванная команда отказывает, отдел не создаётся](scenarios.md#sc-unit-create-closed-case) (CaseNotOpen)
 
 [↑ к содержанию](#содержание)
 

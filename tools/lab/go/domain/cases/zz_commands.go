@@ -55,6 +55,12 @@ func (s *CaseService) open(ctx context.Context, st Store, actor Actor, in OpenIn
 	if !specrt.OneOf(actor.Role, RoleClerk) {
 		return nil, specrt.ErrActorNotAllowed
 	}
+	if in.UnitID != nil && *in.UnitID == "" {
+		return nil, specrt.ErrInvalidInput.With("unitId: поле обязательно")
+	}
+	if in.CaseTypeCode != nil && *in.CaseTypeCode == "" {
+		return nil, specrt.ErrInvalidInput.With("caseTypeCode: поле обязательно")
+	}
 	if !(specrt.OneOf(in.Kind, CaseKindComplaint, CaseKindRequest)) {
 		return nil, specrt.ErrInvalidInput
 	}
@@ -1690,6 +1696,9 @@ func (s *CaseService) AttachUnitTx(ctx context.Context, st Store, actor Actor, x
 	defer specrt.Recover(&err_)
 	if !specrt.OneOf(actor.Role, RoleSystem) {
 		return nil, specrt.ErrActorNotAllowed
+	}
+	if in.NewUnitID == "" {
+		return nil, specrt.ErrInvalidInput.With("newUnitId: поле обязательно")
 	}
 	switch x.Status {
 	case CaseStatusOpen:

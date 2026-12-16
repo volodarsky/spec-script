@@ -1,7 +1,7 @@
 // Общее для генераторов Go (emit-go.ts и его части): IR, профиль, имена и типы Go, набор файлов результата.
 // Загружается один раз — при запуске node src/emit-go.ts [ir.json] [--dry].
 
-import { loadIR, agentParams, type Dict } from './lib.ts';
+import { loadIR, agentParams, refParams, emptyRefText, type Dict } from './lib.ts';
 import { createCelGo, pascal, withInputs, goEnum, hasNotify, loaderName, type Scope, goPlural } from './cel-go.ts';
 import { loadProfile, projectOf } from './rel.ts';
 import { sitesAt, expressionIndex } from './expr-scope.ts';
@@ -39,6 +39,17 @@ export const NOTIFY = hasNotify(ir);   // в модели есть уведом�
 export const lower = (s: string) => s[0].toLowerCase() + s.slice(1);
 export const plural = goPlural;
 export const q = (s: string) => JSON.stringify(s);               // строковый литерал Go = JSON-строка
+
+// пустой код параметра-ссылки — InvalidInput до поиска значения (#3); ret — как вернуть ошибку (nil, err или err)
+export function emptyRefsGo(o: Parameters<typeof refParams>[0], t: string, ret: (err: string) => string): string {
+  let s = '';
+  for (const r of refParams(o)) {
+    const v = `in.${pascal(r.name)}`, err = `${RT}.ErrInvalidInput.With(${q(emptyRefText(r.name))})`;
+    if (r.many) s += `${t}for _, v := range ${v} {\n${t}\tif v == "" {\n${t}\t\treturn ${ret(err)}\n${t}\t}\n${t}}\n`;
+    else s += `${t}if ${r.optional ? `${v} != nil && *${v}` : v} == "" {\n${t}\treturn ${ret(err)}\n${t}}\n`;
+  }
+  return s;
+}
 export const bq = (s: string) => '`' + s + '`';                  // raw-строка для JSON и CEL
 export const enumConst = (enumName: string, v: string) => `${goEnum(ir, enumName)}${v}`;
 export const cg = createCelGo(withInputs(ir), pascal);

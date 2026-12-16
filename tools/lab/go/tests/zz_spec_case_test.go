@@ -3207,6 +3207,23 @@ func TestScenario_unit_create_no_case(t *testing.T) {
 	h.isErr(err, specrt.ErrNotFound)
 }
 
+// Пустой код заявки — ошибка ввода, а не «не найдено» (необязательная ссылка, 1.8.0)
+func TestScenario_unit_create_empty_case(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(nil)
+	var in domain.CreateUnitInput
+	h.patch(&in, `{"name":"Новый","caseId":""}`)
+	err := h.call(domain.ActorClerk, "/units", `{"name":"Новый","caseId":""}`, func() error {
+		_, err := h.svc.CreateUnit(h.ctx, domain.ActorClerk, in)
+		return err
+	})
+	h.isErr(err, specrt.ErrInvalidInput)
+}
+
 // Заявка закрыта — вызванная команда отказывает, отдел не создаётся
 func TestScenario_unit_create_closed_case(t *testing.T) {
 	h := newHarness(t)

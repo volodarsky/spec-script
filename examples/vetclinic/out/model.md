@@ -1370,7 +1370,7 @@ stateDiagram-v2
 - **Показывает:** приём, где `питомец` = *petId*.
 - **Порядок:** `начат` по убыванию, `приём`.
 - **Примеры:** [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history)
-- **Отказы:** [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other) (NotYourPet)
+- **Отказы:** [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other) (NotYourPet) · [Питомец не указан — ошибка ввода, а не «не найдено»](scenarios.md#sc-visit-pet-history-empty) (InvalidInput)
 
 <a id="visit-invariants"></a>
 

@@ -688,6 +688,17 @@ scenarios:
       as: owner_2
     then: { error: NotYourPet }
 
+  - id: visit/pet-history-empty
+    section: access
+    title: Питомец не указан — ошибка ввода, а не «не найдено»
+    given:
+      Pet: { id: pet_1, status: Alive, ownerId: owner_1 }
+    query:
+      VisitsOfPet: { petId: "" }
+      by: Owner
+      as: owner_1
+    then: { error: InvalidInput }
+
   - id: vacc/pet-list
     section: access
     title: Прививки питомца — ближайший срок первым, заменённые не видны

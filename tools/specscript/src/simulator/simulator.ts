@@ -5,7 +5,7 @@ import { loadProfile, buildRel, extraReserved } from '../rel.ts';
 import {
   cel, celValue, scenarioInteger, transitionSources, givenProblems, withDerived, instantiate, decide, branchesOf, createsOf, intRange, NORMALIZE, setJsonFields, dateOf,
   eachesOf, idKinds, idLooksLike, derivedId, nextId, idPrefixes, idNumber, formatNumber, DEFAULT_AT, givenNumberSeq, NoWorkCalendarError,
-  setWorkCalendar, agentParams, Missing, MissingRecord,
+  setWorkCalendar, agentParams, Missing, MissingRecord, refParams,
   type Aggregate, type Command, type Dict, type Field, type IR, type Read, type Scenario, type View,
 } from '../lib.ts';
 import { eventSource } from '../events.ts';
@@ -438,6 +438,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
         input = { ...zeroParams(cmd.params), ...args };
         break;
       case 'input':
+        if (emptyRef(cmd, args)) return { error: 'InvalidInput' };   // пустой код ссылки — до поиска значения (#3)
         for (const [p, pd] of Object.entries(cmd.params)) if (pd.type === 'json' && reservedIn(type, args[p]).length) return { error: 'InvalidInput' };
         for (const [p, pd] of Object.entries(cmd.params)) {
           const r = pd.type === 'int' ? intRange(pd.bits) : undefined, v = args[p];
@@ -841,9 +842,13 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     });
   }
 
+  // пустой код параметра-ссылки (#3): "" в одиночной ссылке или элемент "" в списке
+  const emptyRef = (o: Command | View, args: Dict) => refParams(o).some(r => r.many ? (args[r.name] ?? []).some((x: unknown) => x === '') : args[r.name] === '');
+
   function runQuery0(world: World, type: string, view: string, args: Dict, actor: Dict, page: Page): { error: string } | { ids: string[]; items?: Dict[]; more?: boolean; rows?: Dict[] } {
     const agg = ir.aggregates[type], v = agg.views![view];
     const input = { ...zeroParams(v.params), ...normalized(v.params, args) };
+    if (emptyRef(v, input)) return { error: 'InvalidInput' };   // пустой код ссылки — до поиска значения (#3)
     const base: Dict = { input, actor, now: NOW };
     // связи параметров — только те, на которые ссылаются проверки (как в Go: загружаются только тогда)
     const { roots, relations: fields } = idx.where(x => x.owner.kind === 'view' && x.owner.aggregate === type && x.owner.name === view && x.owner.part === 'guard');

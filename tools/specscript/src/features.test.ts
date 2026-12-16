@@ -6753,3 +6753,61 @@ interface Deputies { @by(Actor.Clerk) @from(S.Active) @keepStatus Touch(): void;
   assert.ok(specscript(plain, 'gen').ok);
   assert.doesNotMatch(goText(plain), /NowMoment/);
 });
+
+test('пустой код в параметре-ссылке — InvalidInput до поиска и до @guard; нет такого — NotFound; команды и представления (R45, #3)', () => {
+  const dir = project(COMMON + `
+@error model NoReason {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "r-1" })
+model Reason { id: string; @status status: S; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "c-1", reasonId: "r-1" })
+model Case { id: string; @status status: S; reasonId: string; }
+@commands(Case)
+interface Cases {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("reason.id != ''", NoReason) @effect("reasonId", "input.reasonId")
+  Cancel(@ref(Reason, "reason") reasonId: string): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("!has(input.reasonId) || reason.id != ''", NoReason)
+  Note(@ref(Reason, "reason") reasonId?: string): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("size(reasons) >= 0", NoReason)
+  Tag(@refs(Reason, "reasons") reasonIds: string[]): void;
+}
+@views(Case)
+interface CaseViews { @by(Actor.Clerk) @guard("reason.id != ''", NoReason) @filter("self.reasonId == input.reasonId") @orderBy("id") ByReason(@ref(Reason, "reason") reasonId: string): Case[]; }
+`, SCEN([
+    ['cancel/empty', '{Cancel: {reasonId: ""}, by: Clerk}', '{error: InvalidInput}'],
+    ['cancel/missing', '{Cancel: {reasonId: no-such}, by: Clerk}', '{error: NotFound}'],
+    ['cancel/ok', '{Cancel: {reasonId: r-1}, by: Clerk}', '{Case: {reasonId: r-1}}'],
+    ['note/empty', '{Note: {reasonId: ""}, by: Clerk}', '{error: InvalidInput}'],
+    ['note/none', '{Note: {}, by: Clerk}', '{Case: {status: Active}}'],
+    ['tag/empty-item', '{Tag: {reasonIds: [r-1, ""]}, by: Clerk}', '{error: InvalidInput}'],
+    ['tag/empty-list', '{Tag: {reasonIds: []}, by: Clerk}', '{Case: {status: Active}}'],
+  ].map(([id, when, then]) => ` - id: ${id}
+   section: s
+   title: ${id}
+   given: {Reason: {id: r-1, status: Active}, Case: {id: c-1, status: Active, reasonId: r-1}}
+   when: ${when}
+   then: ${then}
+`).join('') + [
+    ['view/empty', '""', '{error: InvalidInput}'],
+    ['view/missing', 'no-such', '{error: NotFound}'],
+    ['view/ok', 'r-1', '{ids: [c-1]}'],
+  ].map(([id, v, then]) => ` - id: ${id}
+   section: s
+   title: ${id}
+   given: {Reason: {id: r-1, status: Active}, Case: {id: c-1, status: Active, reasonId: r-1}}
+   query: {ByReason: {reasonId: ${v}}, by: Clerk}
+   then: ${then}
+`).join('')));
+  const c = specscript(dir, 'check');
+  assert.ok(c.ok, c.out);
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  const go = goText(dir);
+  // до поиска значения и до @guard; текст отказа — с именем параметра
+  assert.match(go, /if in\.ReasonID == "" \{\n\t\treturn nil, specrt\.ErrInvalidInput\.With\("reasonId: поле обязательно"\)/);
+  assert.match(go, /if in\.ReasonID != nil && \*in\.ReasonID == "" \{/);
+  assert.match(go, /for _, v := range in\.\w+ \{\n\t\tif v == "" \{\n\t\t\treturn nil, specrt\.ErrInvalidInput\.With\("reasonIds: поле обязательно"\)/);
+  assert.match(go, /\t\tif in\.ReasonID == "" \{\n\t\t\treturn specrt\.ErrInvalidInput\.With\("reasonId: поле обязательно"\)/);
+  goTest(dir);   // тесты из сценариев: в памяти и (SPEC_PG_URL) на Postgres, через HTTP — 400
+});

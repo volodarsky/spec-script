@@ -58,6 +58,12 @@ func (s *DealService) createDeal(ctx context.Context, st Store, actor Actor, in 
 	if !specrt.OneOf(actor.Role, RoleClerk) {
 		return nil, specrt.ErrActorNotAllowed
 	}
+	if in.AID == "" {
+		return nil, specrt.ErrInvalidInput.With("aId: поле обязательно")
+	}
+	if in.BID == "" {
+		return nil, specrt.ErrInvalidInput.With("bId: поле обязательно")
+	}
 	a := specrt.Lazy(func() (*Pool, error) { return st.Pools().Get(ctx, in.AID) }) // @ref a
 	b := specrt.Lazy(func() (*Pool, error) { return st.Pools().Get(ctx, in.BID) }) // @ref b
 	out := &specrt.Outcome{}

@@ -244,6 +244,9 @@ func (s *ClinicService) assignStaff(ctx context.Context, st Store, actor Actor, 
 	if !specrt.OneOf(actor.Role, RoleAdmin, RoleManager) {
 		return nil, specrt.ErrActorNotAllowed
 	}
+	if in.StaffID == "" {
+		return nil, specrt.ErrInvalidInput.With("staffId: поле обязательно")
+	}
 	switch x.Status {
 	case ClinicStatusOpen, ClinicStatusSuspended:
 	default:

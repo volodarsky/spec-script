@@ -64,6 +64,9 @@ func (s *VisitService) recordExam(ctx context.Context, st Store, actor Actor, x 
 		return nil, specrt.ErrActorNotAllowed
 	}
 	in.Examination = strings.TrimSpace(in.Examination)
+	if in.DiagnosisCode != nil && *in.DiagnosisCode == "" {
+		return nil, specrt.ErrInvalidInput.With("diagnosisCode: поле обязательно")
+	}
 	switch x.Status {
 	case VisitStatusInProgress:
 	case VisitStatusCompleted:
@@ -253,6 +256,9 @@ func (s *VisitService) addService(ctx context.Context, st Store, actor Actor, x 
 	if !specrt.OneOf(actor.Role, RoleVet, RoleNurse) {
 		return nil, specrt.ErrActorNotAllowed
 	}
+	if in.ServiceCode == "" {
+		return nil, specrt.ErrInvalidInput.With("serviceCode: поле обязательно")
+	}
 	switch x.Status {
 	case VisitStatusInProgress:
 	case VisitStatusCompleted:
@@ -421,6 +427,9 @@ func (s *VisitService) vaccinate(ctx context.Context, st Store, actor Actor, x *
 	defer specrt.Recover(&err_)
 	if !specrt.OneOf(actor.Role, RoleVet, RoleNurse) {
 		return nil, specrt.ErrActorNotAllowed
+	}
+	if in.VaccineCode == "" {
+		return nil, specrt.ErrInvalidInput.With("vaccineCode: поле обязательно")
 	}
 	switch x.Status {
 	case VisitStatusInProgress:

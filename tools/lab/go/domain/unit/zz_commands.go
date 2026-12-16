@@ -57,6 +57,9 @@ func (s *UnitService) createUnit(ctx context.Context, st Store, actor Actor, in 
 	if !specrt.OneOf(actor.Role, RoleClerk) {
 		return nil, specrt.ErrActorNotAllowed
 	}
+	if in.CaseID != nil && *in.CaseID == "" {
+		return nil, specrt.ErrInvalidInput.With("caseId: поле обязательно")
+	}
 	kase := specrt.Lazy(func() (*Case, error) { // @ref kase
 		if in.CaseID == nil {
 			return nil, nil

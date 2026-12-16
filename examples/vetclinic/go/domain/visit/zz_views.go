@@ -27,6 +27,9 @@ func (s *VisitService) VisitsOfPet(ctx context.Context, actor Actor, in VisitsOf
 		if !specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist, RoleVet, RoleNurse, RoleManager) {
 			return specrt.ErrActorNotAllowed
 		}
+		if in.PetID == "" {
+			return specrt.ErrInvalidInput.With("petId: поле обязательно")
+		}
 		pet, err := st.Pets().Peek(ctx, in.PetID)
 		if err != nil {
 			return err
