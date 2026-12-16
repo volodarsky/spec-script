@@ -5421,14 +5421,25 @@ interface Notes {
 
 test('контроль независим от общего плана: испорченный план ловит сценарий с явным ожиданием, а не parity (A05)', () => {
   // копия инструментов, в плане которой проверки @guard идут в обратном порядке: симулятор и Go с ней согласны
-  const tools = mkdtempSync(join(tmpdir(), 'specscript-tools-'));
-  dirs.push(tools);
-  for (const d of ['bin', 'src', 'scripts', 'runtime', 'templates', 'tsp', 'package.json']) cpSync(join(TOOLS, d), join(tools, d), { recursive: true });
-  symlinkSync(join(TOOLS, 'node_modules'), join(tools, 'node_modules'), 'dir');
-  const planFile = join(tools, 'src/exec-plan.ts'), planSrc = readFileSync(planFile, 'utf8');
-  const first = "prologue.push(mk('guard', ";
-  assert.equal(planSrc.split(first).length, 2);
-  writeFileSync(planFile, planSrc.replace(first, "prologue.splice(prologue.some(o => o.kind === 'guard') ? prologue.findIndex(o => o.kind === 'guard') : prologue.length, 0, mk('guard', "));
+  const spoil = (rulesToo: boolean) => {
+    const tools = mkdtempSync(join(tmpdir(), 'specscript-tools-'));
+    dirs.push(tools);
+    for (const d of ['bin', 'src', 'scripts', 'runtime', 'templates', 'tsp', 'package.json']) cpSync(join(TOOLS, d), join(tools, d), { recursive: true });
+    symlinkSync(join(TOOLS, 'node_modules'), join(tools, 'node_modules'), 'dir');
+    const planFile = join(tools, 'src/exec-plan.ts');
+    let planSrc = readFileSync(planFile, 'utf8');
+    const first = "prologue.push(mk('guard', ";
+    assert.equal(planSrc.split(first).length, 2);
+    planSrc = planSrc.replace(first, "prologue.splice(prologue.some(o => o.kind === 'guard') ? prologue.findIndex(o => o.kind === 'guard') : prologue.length, 0, mk('guard', ");
+    // ошибка, которой не знают и правила плана (R41): проверка плана ничего не находит
+    const check = 'bad = planProblems(ir, p, index);';
+    if (rulesToo) { assert.equal(planSrc.split(check).length, 2); planSrc = planSrc.replace(check, 'bad: string[] = [];'); }
+    writeFileSync(planFile, planSrc);
+    return tools;
+  };
+  // перестановку проверок находит проверка плана (R41): check и gen останавливаются с описанием
+  const caught = join(spoil(false), 'bin/specscript.ts');
+  const tools = spoil(true);
   const model = COMMON + `
 @error model Big {}
 @error model Fifty {}
@@ -5455,6 +5466,10 @@ interface Notes {
   // явное ожидание порядка: исправные инструменты — сценарий проходит, испорченный план — check называет расхождение
   const explicit = project(model, scen('{error: Big}'));
   assert.ok(json(explicit, BIN, 'check').ok);
+  const stopped = json(explicit, caught, 'check');
+  assert.ok(!stopped.ok && stopped.diagnostics.some((d: any) => d.code === 'check.execution' && /план исполнения Note\.Pick построен неверно/.test(d.message) && /пролог: guard#1 раньше guard#0/.test(d.message)), JSON.stringify(stopped.diagnostics));
+  const gen = run(explicit, caught, 'gen');
+  assert.ok(!gen.ok && /пролог: guard#1 раньше guard#0/.test(gen.out), gen.out);
   const bad = json(explicit, spoiledBin, 'check');
   assert.ok(!bad.ok && bad.diagnostics.some((d: any) => d.scenario === 'pick' && /Big/.test(d.message) && /Fifty/.test(d.message)), JSON.stringify(bad.diagnostics));
   if (!HAS_GO) return;
