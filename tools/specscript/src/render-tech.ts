@@ -6,7 +6,7 @@
 
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { loadIR, loadScenarios } from './lib.ts';
-import { buildRel, loadProfile, sqlDirOf, type Column, type Table, goPath } from './rel.ts';
+import { buildRel, loadProfile, sqlDirOf, keyOf, refSqlType, type Column, type Table, goPath } from './rel.ts';
 import { httpEnabled, httpRoutes } from './http.ts';
 import { checkName, fkName, indexName, sqlType, uniqueName } from './ddl.ts';
 import { erEdges, erTables, MARK_ER } from './reading/model-views.ts';
@@ -26,6 +26,7 @@ const docs: { file: string; title: string; about: string; toc?: string[] }[] = [
 // ---------- schema.md ----------
 if (profile.storage?.kind === 'postgres') {
   const rel = buildRel(ir, profile);
+  const VERSION_COL = rel.versionColumn ?? 'version';   // storage.versionColumn — как в DDL (R58)
   const aggL = (t: Table) => L(t.aggregate, t.aggregate);
   // поле модели, которое хранит колонка: у корня — поле агрегата, у списка — поле элемента
   const fieldOf = (t: Table, c: Column) => {
@@ -38,11 +39,11 @@ if (profile.storage?.kind === 'postgres') {
   };
   const typeOf = (c: Column) => sqlType(c);
   const rules = (t: Table, c: Column) => [
-    c.name === 'id' && t.role === 'root' ? '**первичный ключ**' : '',
+    t.role === 'root' && !t.hosted && !keyOf(t).surrogate && c.name === keyOf(t).column ? '**первичный ключ**' : '',   // как DDL (R58)
     c.check ? `одно из: ${c.check.map(v => `«${c.enum ? L(`${c.enum}.${v}`, v) : v}» ${code(v)}`).join(', ')} — ${code(checkName(t.name, c.name))}` : '',
     c.references ? `ссылка → [${c.references}](#t-${c.references}) — ${code(fkName(t.name, c.name))}` : '',
     c.default !== undefined ? `по умолчанию ${code(c.default)}` : '',
-    ...(t.unique ?? []).filter(u => u.columns.length === 1 && u.columns[0] === c.name).map(u => `**уникально** (иначе ${L(u.error, u.error)})`),
+    ...(t.unique ?? []).filter(u => u.columns.length === 1 && u.columns[0] === c.name).map(u => `**уникально**${u.error ? ` (иначе ${L(u.error, u.error)})` : ''}`),
   ].filter(Boolean).join('; ');
 
   const toc: string[] = [], body: string[] = [];
@@ -52,6 +53,7 @@ if (profile.storage?.kind === 'postgres') {
   for (const { table: t, columns } of erTables(rel)) er.push(`  ${t.name} {`, ...columns.map(c => `    ${c.type} ${c.name}${c.key ? ' ' + c.key : ''}`), '  }');
   er.push('```');
   function memberName(t: Table) { return rel.tables.find(r => r.role === 'member' && r.aggregate === t.aggregate)!.name; }
+  function rootOf(t: Table) { return rel.tables.find(r => r.role === 'root' && r.aggregate === t.aggregate)!; }
   function rootName(t: Table) { return rel.tables.find(r => r.role === 'root' && r.aggregate === t.aggregate)!.name; }
 
   rel.tables.forEach((t, i) => {
@@ -61,8 +63,10 @@ if (profile.storage?.kind === 'postgres') {
       : t.role === 'part' ? `${aggL(t)}: часть (поля ${t.columns.map(c => code(c.path.join('.'))).join(', ')})`
       : t.role === 'member' ? `${aggL(t)}: члены — списки ${mf(t).map(([f]) => `«${L(`${t.aggregate}.${f}`, f)}»`).join(', ')}`
       : t.role === 'memberRole' ? `${aggL(t)}: роли членов` : `${aggL(t)}: список «${L(`${t.aggregate}.${t.field}`, t.field!)}» — ${code(`${t.aggregate}.${t.field}`)}`;
-    toc.push(`- [${n}. ${t.name}](#t-${t.name}) — ${what}`);
-    body.push(`<a id="t-${t.name}"></a>\n\n## ${n}. ${code(t.name)} — ${what}`);
+    // гость (hostedIn) — раздел о его колонках в таблице хозяина: свой якорь, у хозяина прежний t-<таблица> (R58)
+    const anchor = t.hosted ? `t-${t.name}--${t.aggregate.toLowerCase()}` : `t-${t.name}`;
+    toc.push(`- [${n}. ${t.name}](#${anchor}) — ${what}`);
+    body.push(`<a id="${anchor}"></a>\n\n## ${n}. ${code(t.name)} — ${what}`);
     if (t.role === 'part') {
       const ref = rel.tables.find(r => r.role === 'root' && r.aggregate === t.aggregate)!.columns.find(c => c.partRef === t.name)!;
       body.push(`Строка — часть агрегата «${aggL(t)}» один к одному: на неё ссылается [${rootName(t)}](#t-${rootName(t)}).${code(ref.name)}.`);
@@ -76,20 +80,23 @@ if (profile.storage?.kind === 'postgres') {
         ? `Строка — член агрегата ([${rootName(t)}](#t-${rootName(t)})): пара «агрегат + ${code(m.members!.memberColumn)}» не повторяется. Член без ролей удаляется.`
         : `Строка — роль члена ([${memberName(t)}](#t-${memberName(t)})); роль у члена — один раз${m.members!.pos ? ', `pos` — порядок в списке' : ''}. Список модели — члены с этой ролью: ${fields.map(([f, c]) => `${code(c)} — «${L(`${t.aggregate}.${f}`, f)}»`).join(', ')}.`);
       body.push(['| Колонка | Тип | Пусто | Поле модели | Ограничения |', '| --- | --- | --- | --- | --- |',
-        ...(t.role === 'member' ? ['| `id` | bigint | нет | — | **первичный ключ** |', `| ${code(t.parentColumn!)} | ${m.parentColumn ? 'ссылка' : ''} | нет | — | ссылка → [${rootName(t)}](#t-${rootName(t)}), удаление каскадом |`]
+        ...(t.role === 'member' ? ['| `id` | bigint | нет | — | **первичный ключ** |', `| ${code(t.parentColumn!)} | ${refSqlType(rootOf(t))} | нет | — | ссылка → [${rootName(t)}](#t-${rootName(t)}), удаление каскадом |`]
           : [`| ${code(t.parentColumn!)} | bigint | нет | — | ссылка → [${memberName(t)}](#t-${memberName(t)}), удаление каскадом |`]),
         ...t.columns.map(c => `| ${code(c.name)} | ${typeOf(c)} | нет | ${t.role === 'member' ? 'элемент списков' : 'какой список'} | ${cell(rules(t, c))} |`)].join('\n'));
       return;
     }
-    body.push(t.role === 'root'
-      ? `Строка — один агрегат «${aggL(t)}» ([в модели](model.md#${t.aggregate.toLowerCase()})). \`version\` — версия для оптимистической блокировки (ETag в API).`
+    body.push(t.hosted
+      ? `Гость (\`hostedIn\`): «${aggL(t)}» ([в модели](model.md#${t.aggregate.toLowerCase()})) — колонки в строке [${t.name}](#t-${t.name}) агрегата «${L(t.hosted.host, t.hosted.host)}», ключ строки — ключ хозяина.`
+      : t.role === 'root'
+      ? `Строка — один агрегат «${aggL(t)}» ([в модели](model.md#${t.aggregate.toLowerCase()})). \`${VERSION_COL}\` — версия для оптимистической блокировки (ETag в API).`
       : `Строка — элемент списка, по порядку \`pos\`; удаляется вместе с агрегатом ([${rootName(t)}](#t-${rootName(t)})).`);
     const sys: string[] = t.role === 'root'
-      ? [`| \`version\` | bigint | нет | — | версия записи, \`DEFAULT 0\` |`]
-      : [`| \`${t.parentColumn}\` | text | нет | — | ссылка → [${rootName(t)}](#t-${rootName(t)}), удаление каскадом; первичный ключ вместе с \`pos\` |`,
+      ? [`| \`${t.hosted?.version ?? VERSION_COL}\` | bigint | нет | — | версия записи, \`DEFAULT 0\` |`]
+      : [`| \`${t.parentColumn}\` | ${refSqlType(rootOf(t))} | нет | — | ссылка → [${rootName(t)}](#t-${rootName(t)}), удаление каскадом; первичный ключ вместе с \`pos\` |`,
          `| \`pos\` | integer | нет | — | порядок в списке |`];
     body.push(['| Колонка | Тип | Пусто | Поле модели | Ограничения |', '| --- | --- | --- | --- | --- |',
-      ...t.columns.map(c => `| ${code(c.name)} | ${typeOf(c)} | ${c.nullable ? 'да' : 'нет'} | ${cell(fieldOf(t, c))} | ${cell(rules(t, c))} |`), ...sys].join('\n'));
+      ...(t.role === 'root' && !t.hosted && keyOf(t).surrogate ? ['| `id` | bigint | нет | — | **первичный ключ** (суррогатный, выдаёт база) |'] : []),
+      ...t.columns.filter(c => !(t.hosted && c.hostKey)).map(c => `| ${code(c.name)} | ${typeOf(c)} | ${c.nullable || t.hosted ? 'да' : 'нет'} | ${cell(fieldOf(t, c))} | ${cell(rules(t, c))} |`), ...sys].join('\n'));
     const ix = [...t.indexes.map(cols => `- ${code(indexName(t.name, cols))} — поиск по ${cols.map(code).join(', ')}`),
       ...(t.unique ?? []).map(u => `- ${code(uniqueName(t.name, u.columns))} — **уникально** ${u.columns.map(code).join(', ')}; нарушение — ошибка «${L(u.error, u.error)}»`)];
     for (const x of t.extras ?? []) ix.push(`- ${code(x.name)} — ${x.kind === 'unique' ? `**уникально** (нарушение — ошибка «${L(x.error!, x.error!)}»)` : x.kind === 'check' ? 'проверка' : 'поиск'}: ${code(x.create.replace(/^.*? ON \w+ |^ALTER TABLE \w+ ADD CONSTRAINT \w+ /, '').replace(/;$/, ''))}`);

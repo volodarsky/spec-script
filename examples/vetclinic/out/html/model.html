@@ -22,12 +22,14 @@ h1,h2,h3,h4{line-height:1.25;margin:1.6em 0 .6em}h1{font-size:1.9em;margin-top:0
 h2,h3,h4,[id]{scroll-margin-top:16px}
 code{font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);padding:.15em .35em;border-radius:4px}
 pre{background:var(--soft);padding:12px 14px;border-radius:6px;overflow:auto}pre code{background:none;padding:0}
-pre.mermaid{background:none;text-align:center}
 .table{overflow-x:auto;margin:1em 0}
 table{border-collapse:collapse;font-size:14px}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}
 blockquote{margin:1em 0;padding:0 1em;color:var(--muted);border-left:4px solid var(--line)}
 hr{border:0;border-top:1px solid var(--line);margin:2em 0}
-@media (max-width:860px){body{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.toc{display:none}main{padding:16px}}
+/* узкий экран: оглавление — свернутым блоком над страницей (не скрыто), прокручиваются таблица и код, не вся страница */
+@media (max-width:860px){body{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.toc{max-height:45vh;overflow:auto}main{padding:16px}}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+@media print{aside{display:none}body{display:block}main{max-width:none;padding:0}details{display:block}details>*{display:block}a{color:inherit}h2,h3,h4{break-after:avoid}}
 .flow{margin:10px 0;max-width:640px}.flow svg{display:block;width:100%;height:auto}.flow svg+svg{margin-top:12px}.flow svg+svg .node{stroke-dasharray:4 3}.flow figcaption{font-size:13px;color:var(--muted)}
 .flow .node{fill:var(--soft);stroke:var(--line)}.flow .act{fill:var(--fg)}.flow .act+text,.flow text.on-act{fill:var(--bg)}
 .flow .good{fill:var(--ok-bg);stroke:var(--ok)}.flow .bad{fill:var(--bad-bg);stroke:var(--bad)}.flow text{fill:var(--fg);font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
@@ -41,13 +43,12 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <body>
 <aside>
 <nav class="docs"><a class="doc" href="index.html">vetclinic: документация</a><a class="doc" href="api.html">HTTP API</a><a class="doc cur" href="model.html">Модель системы</a><a class="doc" href="scenarios.html">Сценарии</a><a class="doc" href="schema.html">Реляционная схема (PostgreSQL)</a></nav>
-<details class="toc" open><summary>Разделы</summary><ol><li><a href="#содержание">Содержание</a><li><a href="#1-порода-breed">1. Порода · `Breed`</a><ol><li><a href="#1-1-статусы">1.1. Статусы</a></li><li><a href="#1-2-что-можно-в-каждом-статусе">1.2. Что можно в каждом статусе</a></li><li><a href="#1-3-команды">1.3. Команды</a></li><li><a href="#1-4-представления">1.4. Представления</a></li><li><a href="#1-5-поля">1.5. Поля</a></li></ol></li><li><a href="#2-услуга-priceitem">2. Услуга · `PriceItem`</a><ol><li><a href="#2-1-статусы">2.1. Статусы</a></li><li><a href="#2-2-что-можно-в-каждом-статусе">2.2. Что можно в каждом статусе</a></li><li><a href="#2-3-команды">2.3. Команды</a></li><li><a href="#2-4-представления">2.4. Представления</a></li><li><a href="#2-5-поля">2.5. Поля</a></li></ol></li><li><a href="#3-диагноз-diagnosis">3. Диагноз · `Diagnosis`</a><ol><li><a href="#3-1-статусы">3.1. Статусы</a></li><li><a href="#3-2-что-можно-в-каждом-статусе">3.2. Что можно в каждом статусе</a></li><li><a href="#3-3-команды">3.3. Команды</a></li><li><a href="#3-4-представления">3.4. Представления</a></li><li><a href="#3-5-поля">3.5. Поля</a></li></ol></li><li><a href="#4-вакцина-vaccine">4. Вакцина · `Vaccine`</a><ol><li><a href="#4-1-статусы">4.1. Статусы</a></li><li><a href="#4-2-что-можно-в-каждом-статусе">4.2. Что можно в каждом статусе</a></li><li><a href="#4-3-команды">4.3. Команды</a></li><li><a href="#4-4-представления">4.4. Представления</a></li><li><a href="#4-5-поля">4.5. Поля</a></li></ol></li><li><a href="#5-сотрудник-staff">5. Сотрудник · `Staff`</a><ol><li><a href="#5-1-статусы">5.1. Статусы</a></li><li><a href="#5-2-что-можно-в-каждом-статусе">5.2. Что можно в каждом статусе</a></li><li><a href="#5-3-команды">5.3. Команды</a></li><li><a href="#5-4-представления">5.4. Представления</a></li><li><a href="#5-5-инварианты">5.5. Инварианты</a></li><li><a href="#5-6-поля">5.6. Поля</a></li></ol></li><li><a href="#6-владелец-owner">6. Владелец · `Owner`</a><ol><li><a href="#6-1-статусы">6.1. Статусы</a></li><li><a href="#6-2-что-можно-в-каждом-статусе">6.2. Что можно в каждом статусе</a></li><li><a href="#6-3-правила">6.3. Правила</a></li><li><a href="#6-4-команды">6.4. Команды</a></li><li><a href="#6-5-представления">6.5. Представления</a></li><li><a href="#6-6-инварианты">6.6. Инварианты</a></li><li><a href="#6-7-поля">6.7. Поля</a></li></ol></li><li><a href="#7-счёт-invoice">7. Счёт · `Invoice`</a><ol><li><a href="#7-1-статусы">7.1. Статусы</a></li><li><a href="#7-2-что-можно-в-каждом-статусе">7.2. Что можно в каждом статусе</a></li><li><a href="#7-3-правила">7.3. Правила</a></li><li><a href="#7-4-команды">7.4. Команды</a></li><li><a href="#7-5-представления">7.5. Представления</a></li><li><a href="#7-6-инварианты">7.6. Инварианты</a></li><li><a href="#7-7-поля">7.7. Поля</a></li><li><a href="#7-8-вычисляемые-поля">7.8. Вычисляемые поля</a></li></ol></li><li><a href="#8-приём-visit">8. Приём · `Visit`</a><ol><li><a href="#8-1-статусы">8.1. Статусы</a></li><li><a href="#8-2-что-можно-в-каждом-статусе">8.2. Что можно в каждом статусе</a></li><li><a href="#8-3-правила">8.3. Правила</a></li><li><a href="#8-4-команды">8.4. Команды</a></li><li><a href="#8-5-представления">8.5. Представления</a></li><li><a href="#8-6-инварианты">8.6. Инварианты</a></li><li><a href="#8-7-поля">8.7. Поля</a></li></ol></li><li><a href="#9-прививка-vaccination">9. Прививка · `Vaccination`</a><ol><li><a href="#9-1-статусы">9.1. Статусы</a></li><li><a href="#9-2-что-можно-в-каждом-статусе">9.2. Что можно в каждом статусе</a></li><li><a href="#9-3-правила">9.3. Правила</a></li><li><a href="#9-4-команды">9.4. Команды</a></li><li><a href="#9-5-представления">9.5. Представления</a></li><li><a href="#9-6-инварианты">9.6. Инварианты</a></li><li><a href="#9-7-поля">9.7. Поля</a></li></ol></li><li><a href="#10-питомец-pet">10. Питомец · `Pet`</a><ol><li><a href="#10-1-статусы">10.1. Статусы</a></li><li><a href="#10-2-что-можно-в-каждом-статусе">10.2. Что можно в каждом статусе</a></li><li><a href="#10-3-правила">10.3. Правила</a></li><li><a href="#10-4-команды">10.4. Команды</a></li><li><a href="#10-5-представления">10.5. Представления</a></li><li><a href="#10-6-инварианты">10.6. Инварианты</a></li><li><a href="#10-7-поля">10.7. Поля</a></li></ol></li><li><a href="#11-запись-на-приём-appointment">11. Запись на приём · `Appointment`</a><ol><li><a href="#11-1-статусы">11.1. Статусы</a></li><li><a href="#11-2-что-можно-в-каждом-статусе">11.2. Что можно в каждом статусе</a></li><li><a href="#11-3-правила">11.3. Правила</a></li><li><a href="#11-4-команды">11.4. Команды</a></li><li><a href="#11-5-представления">11.5. Представления</a></li><li><a href="#11-6-инварианты">11.6. Инварианты</a></li><li><a href="#11-7-поля">11.7. Поля</a></li></ol></li><li><a href="#12-филиал-clinic">12. Филиал · `Clinic`</a><ol><li><a href="#12-1-статусы">12.1. Статусы</a></li><li><a href="#12-2-что-можно-в-каждом-статусе">12.2. Что можно в каждом статусе</a></li><li><a href="#12-3-правила">12.3. Правила</a></li><li><a href="#12-4-команды">12.4. Команды</a></li><li><a href="#12-5-представления">12.5. Представления</a></li><li><a href="#12-6-поля">12.6. Поля</a></li></ol></li><li><a href="#13-вид-животного-dictspecies">13. Вид животного · `DictSpecies`</a><ol><li><a href="#13-1-статусы">13.1. Статусы</a></li><li><a href="#13-2-что-можно-в-каждом-статусе">13.2. Что можно в каждом статусе</a></li><li><a href="#13-3-команды">13.3. Команды</a></li><li><a href="#13-4-представления">13.4. Представления</a></li><li><a href="#13-5-поля">13.5. Поля</a></li></ol></li><li><a href="#14-события">14. События</a><ol><li><a href="#сотрудник-уволен-staffdismissed">Сотрудник уволен · `StaffDismissed`</a></li><li><a href="#сотрудник-принят-staffhired">Сотрудник принят · `StaffHired`</a></li><li><a href="#владелец-зарегистрирован-ownerregistered">Владелец зарегистрирован · `OwnerRegistered`</a></li><li><a href="#питомец-заведён-petregistered">Питомец заведён · `PetRegistered`</a></li><li><a href="#питомец-умер-petdied">Питомец умер · `PetDied`</a></li><li><a href="#запись-подтверждена-appointmentconfirmed">Запись подтверждена · `AppointmentConfirmed`</a></li><li><a href="#запись-отменена-appointmentcancelled">Запись отменена · `AppointmentCancelled`</a></li><li><a href="#питомец-пришёл-appointmentcheckedin">Питомец пришёл · `AppointmentCheckedIn`</a></li><li><a href="#напоминание-о-приёме-appointmentreminder">Напоминание о приёме · `AppointmentReminder`</a></li><li><a href="#питомец-не-пришёл-appointmentmissed">Питомец не пришёл · `AppointmentMissed`</a></li><li><a href="#заявка-на-приём-appointmentrequested">Заявка на приём · `AppointmentRequested`</a></li><li><a href="#приём-начат-visitstarted">Приём начат · `VisitStarted`</a></li><li><a href="#приём-завершён-visitcompleted">Приём завершён · `VisitCompleted`</a></li><li><a href="#скоро-срок-прививки-vaccinationduesoon">Скоро срок прививки · `VaccinationDueSoon`</a></li><li><a href="#срок-прививки-vaccinationdue">Срок прививки · `VaccinationDue`</a></li><li><a href="#прививка-просрочена-vaccinationoverdue">Прививка просрочена · `VaccinationOverdue`</a></li><li><a href="#прививка-заменена-новой-vaccinationreplaced">Прививка заменена новой · `VaccinationReplaced`</a></li><li><a href="#прививка-сделана-vaccinationgiven">Прививка сделана · `VaccinationGiven`</a></li><li><a href="#платёж-принят-paymentreceived">Платёж принят · `PaymentReceived`</a></li><li><a href="#оплата-страховкой-insurancepaymentreceived">Оплата страховкой · `InsurancePaymentReceived`</a></li><li><a href="#счёт-отменён-invoicecancelled">Счёт отменён · `InvoiceCancelled`</a></li><li><a href="#оплата-возвращена-invoicerefunded">Оплата возвращена · `InvoiceRefunded`</a></li><li><a href="#счёт-выставлен-invoiceissued">Счёт выставлен · `InvoiceIssued`</a></li><li><a href="#счёт-оплачен-invoicepaid">Счёт оплачен · `InvoicePaid`</a></li></ol></li><li><a href="#15-уведомления">15. Уведомления</a><li><a href="#16-ошибки">16. Ошибки</a><li><a href="#17-перечисления">17. Перечисления</a><ol><li><a href="#breedstatus">BreedStatus</a></li><li><a href="#вид-животного-species">Вид животного · `Species`</a></li><li><a href="#priceitemstatus">PriceItemStatus</a></li><li><a href="#diagnosisstatus">DiagnosisStatus</a></li><li><a href="#vaccinestatus">VaccineStatus</a></li><li><a href="#статус-сотрудника-staffstatus">Статус сотрудника · `StaffStatus`</a></li><li><a href="#должность-position">Должность · `Position`</a></li><li><a href="#статус-владельца-ownerstatus">Статус владельца · `OwnerStatus`</a></li><li><a href="#статус-счёта-invoicestatus">Статус счёта · `InvoiceStatus`</a></li><li><a href="#способ-оплаты-paymentmethod">Способ оплаты · `PaymentMethod`</a></li><li><a href="#статус-приёма-visitstatus">Статус приёма · `VisitStatus`</a></li><li><a href="#статус-прививки-vaccinationstatus">Статус прививки · `VaccinationStatus`</a></li><li><a href="#статус-питомца-petstatus">Статус питомца · `PetStatus`</a></li><li><a href="#пол-petsex">Пол · `PetSex`</a></li><li><a href="#статус-записи-appointmentstatus">Статус записи · `AppointmentStatus`</a></li><li><a href="#статус-филиала-clinicstatus">Статус филиала · `ClinicStatus`</a></li><li><a href="#dictspeciesstatus">DictSpeciesStatus</a></li></ol></li></ol></details>
+<details class="toc" open><summary>Разделы</summary><ol><li><a href="#содержание">Содержание</a><li><a href="#breed">1. Порода · Breed</a><ol><li><a href="#breed-states">1.1. Статусы</a></li><li><a href="#breed-matrix">1.2. Что можно в каждом статусе</a></li><li><a href="#breed-commands">1.3. Команды</a></li><li><a href="#breed-views">1.4. Представления</a></li><li><a href="#breed-fields">1.5. Поля</a></li></ol></li><li><a href="#priceitem">2. Услуга · PriceItem</a><ol><li><a href="#priceitem-states">2.1. Статусы</a></li><li><a href="#priceitem-matrix">2.2. Что можно в каждом статусе</a></li><li><a href="#priceitem-commands">2.3. Команды</a></li><li><a href="#priceitem-views">2.4. Представления</a></li><li><a href="#priceitem-fields">2.5. Поля</a></li></ol></li><li><a href="#diagnosis">3. Диагноз · Diagnosis</a><ol><li><a href="#diagnosis-states">3.1. Статусы</a></li><li><a href="#diagnosis-matrix">3.2. Что можно в каждом статусе</a></li><li><a href="#diagnosis-commands">3.3. Команды</a></li><li><a href="#diagnosis-views">3.4. Представления</a></li><li><a href="#diagnosis-fields">3.5. Поля</a></li></ol></li><li><a href="#vaccine">4. Вакцина · Vaccine</a><ol><li><a href="#vaccine-states">4.1. Статусы</a></li><li><a href="#vaccine-matrix">4.2. Что можно в каждом статусе</a></li><li><a href="#vaccine-commands">4.3. Команды</a></li><li><a href="#vaccine-views">4.4. Представления</a></li><li><a href="#vaccine-fields">4.5. Поля</a></li></ol></li><li><a href="#staff">5. Сотрудник · Staff</a><ol><li><a href="#staff-states">5.1. Статусы</a></li><li><a href="#staff-matrix">5.2. Что можно в каждом статусе</a></li><li><a href="#staff-commands">5.3. Команды</a></li><li><a href="#staff-views">5.4. Представления</a></li><li><a href="#staff-invariants">5.5. Инварианты</a></li><li><a href="#staff-fields">5.6. Поля</a></li></ol></li><li><a href="#owner">6. Владелец · Owner</a><ol><li><a href="#owner-states">6.1. Статусы</a></li><li><a href="#owner-matrix">6.2. Что можно в каждом статусе</a></li><li><a href="#owner-rules">6.3. Правила</a></li><li><a href="#owner-commands">6.4. Команды</a></li><li><a href="#owner-views">6.5. Представления</a></li><li><a href="#owner-invariants">6.6. Инварианты</a></li><li><a href="#owner-fields">6.7. Поля</a></li></ol></li><li><a href="#invoice">7. Счёт · Invoice</a><ol><li><a href="#invoice-states">7.1. Статусы</a></li><li><a href="#invoice-matrix">7.2. Что можно в каждом статусе</a></li><li><a href="#invoice-rules">7.3. Правила</a></li><li><a href="#invoice-commands">7.4. Команды</a></li><li><a href="#invoice-views">7.5. Представления</a></li><li><a href="#invoice-invariants">7.6. Инварианты</a></li><li><a href="#invoice-fields">7.7. Поля</a></li><li><a href="#invoice-derived">7.8. Вычисляемые поля</a></li></ol></li><li><a href="#visit">8. Приём · Visit</a><ol><li><a href="#visit-states">8.1. Статусы</a></li><li><a href="#visit-matrix">8.2. Что можно в каждом статусе</a></li><li><a href="#visit-rules">8.3. Правила</a></li><li><a href="#visit-commands">8.4. Команды</a></li><li><a href="#visit-views">8.5. Представления</a></li><li><a href="#visit-invariants">8.6. Инварианты</a></li><li><a href="#visit-fields">8.7. Поля</a></li></ol></li><li><a href="#vaccination">9. Прививка · Vaccination</a><ol><li><a href="#vaccination-states">9.1. Статусы</a></li><li><a href="#vaccination-matrix">9.2. Что можно в каждом статусе</a></li><li><a href="#vaccination-rules">9.3. Правила</a></li><li><a href="#vaccination-commands">9.4. Команды</a></li><li><a href="#vaccination-views">9.5. Представления</a></li><li><a href="#vaccination-invariants">9.6. Инварианты</a></li><li><a href="#vaccination-fields">9.7. Поля</a></li></ol></li><li><a href="#pet">10. Питомец · Pet</a><ol><li><a href="#pet-states">10.1. Статусы</a></li><li><a href="#pet-matrix">10.2. Что можно в каждом статусе</a></li><li><a href="#pet-rules">10.3. Правила</a></li><li><a href="#pet-commands">10.4. Команды</a></li><li><a href="#pet-views">10.5. Представления</a></li><li><a href="#pet-invariants">10.6. Инварианты</a></li><li><a href="#pet-fields">10.7. Поля</a></li></ol></li><li><a href="#appointment">11. Запись на приём · Appointment</a><ol><li><a href="#appointment-states">11.1. Статусы</a></li><li><a href="#appointment-matrix">11.2. Что можно в каждом статусе</a></li><li><a href="#appointment-rules">11.3. Правила</a></li><li><a href="#appointment-commands">11.4. Команды</a></li><li><a href="#appointment-views">11.5. Представления</a></li><li><a href="#appointment-invariants">11.6. Инварианты</a></li><li><a href="#appointment-fields">11.7. Поля</a></li></ol></li><li><a href="#clinic">12. Филиал · Clinic</a><ol><li><a href="#clinic-states">12.1. Статусы</a></li><li><a href="#clinic-matrix">12.2. Что можно в каждом статусе</a></li><li><a href="#clinic-rules">12.3. Правила</a></li><li><a href="#clinic-commands">12.4. Команды</a></li><li><a href="#clinic-views">12.5. Представления</a></li><li><a href="#clinic-fields">12.6. Поля</a></li></ol></li><li><a href="#dictspecies">13. Вид животного · DictSpecies</a><ol><li><a href="#dictspecies-states">13.1. Статусы</a></li><li><a href="#dictspecies-matrix">13.2. Что можно в каждом статусе</a></li><li><a href="#dictspecies-commands">13.3. Команды</a></li><li><a href="#dictspecies-views">13.4. Представления</a></li><li><a href="#dictspecies-fields">13.5. Поля</a></li></ol></li><li><a href="#события">14. События</a><ol><li><a href="#staffdismissed">Сотрудник уволен · StaffDismissed</a></li><li><a href="#staffhired">Сотрудник принят · StaffHired</a></li><li><a href="#ownerregistered">Владелец зарегистрирован · OwnerRegistered</a></li><li><a href="#petregistered">Питомец заведён · PetRegistered</a></li><li><a href="#petdied">Питомец умер · PetDied</a></li><li><a href="#appointmentconfirmed">Запись подтверждена · AppointmentConfirmed</a></li><li><a href="#appointmentcancelled">Запись отменена · AppointmentCancelled</a></li><li><a href="#appointmentcheckedin">Питомец пришёл · AppointmentCheckedIn</a></li><li><a href="#appointmentreminder">Напоминание о приёме · AppointmentReminder</a></li><li><a href="#appointmentmissed">Питомец не пришёл · AppointmentMissed</a></li><li><a href="#appointmentrequested">Заявка на приём · AppointmentRequested</a></li><li><a href="#visitstarted">Приём начат · VisitStarted</a></li><li><a href="#visitcompleted">Приём завершён · VisitCompleted</a></li><li><a href="#vaccinationduesoon">Скоро срок прививки · VaccinationDueSoon</a></li><li><a href="#vaccinationdue">Срок прививки · VaccinationDue</a></li><li><a href="#vaccinationoverdue">Прививка просрочена · VaccinationOverdue</a></li><li><a href="#vaccinationreplaced">Прививка заменена новой · VaccinationReplaced</a></li><li><a href="#vaccinationgiven">Прививка сделана · VaccinationGiven</a></li><li><a href="#paymentreceived">Платёж принят · PaymentReceived</a></li><li><a href="#insurancepaymentreceived">Оплата страховкой · InsurancePaymentReceived</a></li><li><a href="#invoicecancelled">Счёт отменён · InvoiceCancelled</a></li><li><a href="#invoicerefunded">Оплата возвращена · InvoiceRefunded</a></li><li><a href="#invoiceissued">Счёт выставлен · InvoiceIssued</a></li><li><a href="#invoicepaid">Счёт оплачен · InvoicePaid</a></li></ol></li><li><a href="#уведомления">15. Уведомления</a><li><a href="#ошибки">16. Ошибки</a><li><a href="#перечисления">17. Перечисления</a><ol><li><a href="#breedstatus">BreedStatus</a></li><li><a href="#species">Вид животного · Species</a></li><li><a href="#priceitemstatus">PriceItemStatus</a></li><li><a href="#diagnosisstatus">DiagnosisStatus</a></li><li><a href="#vaccinestatus">VaccineStatus</a></li><li><a href="#staffstatus">Статус сотрудника · StaffStatus</a></li><li><a href="#position">Должность · Position</a></li><li><a href="#ownerstatus">Статус владельца · OwnerStatus</a></li><li><a href="#invoicestatus">Статус счёта · InvoiceStatus</a></li><li><a href="#paymentmethod">Способ оплаты · PaymentMethod</a></li><li><a href="#visitstatus">Статус приёма · VisitStatus</a></li><li><a href="#vaccinationstatus">Статус прививки · VaccinationStatus</a></li><li><a href="#petstatus">Статус питомца · PetStatus</a></li><li><a href="#petsex">Пол · PetSex</a></li><li><a href="#appointmentstatus">Статус записи · AppointmentStatus</a></li><li><a href="#clinicstatus">Статус филиала · ClinicStatus</a></li><li><a href="#dictspeciesstatus">DictSpeciesStatus</a></li></ol></li></ol></details>
 </aside>
 <main>
 <!-- Сгенерировано из модели (tsp/) и сценариев (spec/) командой node src/render-model.ts. Не редактировать. --><h1 id="модель-системы">Модель системы</h1>
 <p>Как читать: поля — <code>так</code>, параметры команды — <em>так</em>, значения — «так». Рядом с названием — имя в коде. Проверки команды — условия, которые должны выполняться; если нет — команда отклоняется с указанной ошибкой. Инварианты — то, что верно всегда. Примеры к каждой команде — сценарии.</p>
 <p><strong>Журнал действий.</strong> Каждая команда записывает в журнал: кто и в какой роли её выполнил, над каким объектом, с каким итогом, какие поля изменились (было → стало), какие события произошли и что создано. Запись делается вместе с изменениями — без записи команда не выполняется. Отказ по правилу тоже записывается. Записи журнала не меняются и не удаляются.</p>
-<p><a id="содержание"></a></p>
 <h2 id="содержание">Содержание</h2>
 <ul>
 <li><a href="#breed">1. Порода</a> — Порода: значения добавляет администратор сети. Код — латиницей: labrador, maine_coon.<ul>
@@ -174,16 +175,14 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><a href="#%D0%BE%D1%88%D0%B8%D0%B1%D0%BA%D0%B8">16. Ошибки</a></li>
 <li><a href="#%D0%BF%D0%B5%D1%80%D0%B5%D1%87%D0%B8%D1%81%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F">17. Перечисления</a>: <a href="#breedstatus">BreedStatus</a> · <a href="#species">Вид животного</a> · <a href="#priceitemstatus">PriceItemStatus</a> · <a href="#diagnosisstatus">DiagnosisStatus</a> · <a href="#vaccinestatus">VaccineStatus</a> · <a href="#staffstatus">Статус сотрудника</a> · <a href="#position">Должность</a> · <a href="#ownerstatus">Статус владельца</a> · <a href="#invoicestatus">Статус счёта</a> · <a href="#paymentmethod">Способ оплаты</a> · <a href="#visitstatus">Статус приёма</a> · <a href="#vaccinationstatus">Статус прививки</a> · <a href="#petstatus">Статус питомца</a> · <a href="#petsex">Пол</a> · <a href="#appointmentstatus">Статус записи</a> · <a href="#clinicstatus">Статус филиала</a> · <a href="#dictspeciesstatus">DictSpeciesStatus</a></li>
 </ul>
-<p><a id="breed"></a></p>
-<h2 id="1-порода-breed">1. Порода · <code>Breed</code></h2>
+<h2 id="breed"><a id="1-порода-breed"></a>1. Порода · <code>Breed</code></h2>
 <p>Порода: значения добавляет администратор сети. Код — латиницей: labrador, maine_coon.</p>
 <p>Статус — <code>действует</code>: начальный «действует».</p>
 <p><a id="read-breed"></a></p>
 <p><strong>Кто видит по id:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом (правила чтения нет).</p>
 <p><strong>Справочник</strong> (таблица <code>dict_breed</code>): значения добавляет и ведёт участник; код значения — id, после создания не меняется.</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
-<p><a id="breed-states"></a></p>
-<h3 id="1-1-статусы">1.1. Статусы</h3>
+<h3 id="breed-states"><a id="1-1-статусы"></a>1.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#createbreed">Добавить значение</a> → «действует». Объявленный начальный статус (<code>@initial</code>) — «действует».</p>
 <div class="states">
 <h5>Как появляется запись</h5>
@@ -236,8 +235,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-</details><p><a id="breed-matrix"></a></p>
-<h3 id="1-2-что-можно-в-каждом-статусе">1.2. Что можно в каждом статусе</h3>
+</details><h3 id="breed-matrix"><a id="1-2-что-можно-в-каждом-статусе"></a>1.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -259,10 +257,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
-<p><a id="breed-commands"></a></p>
-<h3 id="1-3-команды">1.3. Команды</h3>
-<p><a id="createbreed"></a></p>
-<h4 id="добавить-значение-createbreed">Добавить значение · <code>CreateBreed</code></h4>
+<h3 id="breed-commands"><a id="1-3-команды"></a>1.3. Команды</h3>
+<h4 id="createbreed"><a id="добавить-значение-createbreed"></a>Добавить значение · <code>CreateBreed</code></h4>
 <p>Добавить значение справочника: код задаётся один раз и не меняется.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -276,8 +272,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-breed-create">Администратор добавляет породу</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-breed-code">Код породы — латиницей</a> (DictionaryCodeInvalid)</li>
 </ul>
-<p><a id="updatebreed"></a></p>
-<h4 id="исправить-значение-updatebreed">Исправить значение · <code>UpdateBreed</code></h4>
+<h4 id="updatebreed"><a id="исправить-значение-updatebreed"></a>Исправить значение · <code>UpdateBreed</code></h4>
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -290,8 +285,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>вид животного</code> ← <em>species</em>.</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<p><a id="setbreedactive"></a></p>
-<h4 id="действует-не-действует-setbreedactive">Действует / не действует · <code>SetBreedActive</code></h4>
+<h4 id="setbreedactive"><a id="действует-не-действует-setbreedactive"></a>Действует / не действует · <code>SetBreedActive</code></h4>
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -304,10 +298,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<p><a id="breed-views"></a></p>
-<h3 id="1-4-представления">1.4. Представления</h3>
+<h3 id="breed-views"><a id="1-4-представления"></a>1.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
-<p><a id="breedlist"></a></p>
 <h4 id="breedlist">BreedList</h4>
 <p>Все значения справочника — по порядку, затем по коду.</p>
 <ul>
@@ -316,8 +308,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Порядок:</strong> <code>порядок</code>, <code>код</code>, <code>код</code>.</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<p><a id="breed-fields"></a></p>
-<h3 id="1-5-поля">1.5. Поля</h3>
+<h3 id="breed-fields"><a id="1-5-поля"></a>1.5. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -372,16 +363,14 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="priceitem"></a></p>
-<h2 id="2-услуга-priceitem">2. Услуга · <code>PriceItem</code></h2>
+<h2 id="priceitem"><a id="2-услуга-priceitem"></a>2. Услуга · <code>PriceItem</code></h2>
 <p>Позиция прейскуранта — услуга клиники: осмотр, прививка, анализ. Цена — в копейках.</p>
 <p>Статус — <code>действует</code>: начальный «действует».</p>
 <p><a id="read-priceitem"></a></p>
 <p><strong>Кто видит по id:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом (правила чтения нет).</p>
 <p><strong>Справочник</strong> (таблица <code>dict_service</code>): значения добавляет и ведёт участник; код значения — id, после создания не меняется.</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
-<p><a id="priceitem-states"></a></p>
-<h3 id="2-1-статусы">2.1. Статусы</h3>
+<h3 id="priceitem-states"><a id="2-1-статусы"></a>2.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#createpriceitem">Добавить значение</a> → «действует». Объявленный начальный статус (<code>@initial</code>) — «действует».</p>
 <div class="states">
 <h5>Как появляется запись</h5>
@@ -434,8 +423,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-</details><p><a id="priceitem-matrix"></a></p>
-<h3 id="2-2-что-можно-в-каждом-статусе">2.2. Что можно в каждом статусе</h3>
+</details><h3 id="priceitem-matrix"><a id="2-2-что-можно-в-каждом-статусе"></a>2.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -457,10 +445,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
-<p><a id="priceitem-commands"></a></p>
-<h3 id="2-3-команды">2.3. Команды</h3>
-<p><a id="createpriceitem"></a></p>
-<h4 id="добавить-значение-createpriceitem">Добавить значение · <code>CreatePriceItem</code></h4>
+<h3 id="priceitem-commands"><a id="2-3-команды"></a>2.3. Команды</h3>
+<h4 id="createpriceitem"><a id="добавить-значение-createpriceitem"></a>Добавить значение · <code>CreatePriceItem</code></h4>
 <p>Добавить значение справочника: код задаётся один раз и не меняется.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -473,8 +459,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>цена, коп.</code> ← <em>price</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-service-price">Услуга прейскуранта — с ценой в копейках</a></li>
 </ul>
-<p><a id="updatepriceitem"></a></p>
-<h4 id="исправить-значение-updatepriceitem">Исправить значение · <code>UpdatePriceItem</code></h4>
+<h4 id="updatepriceitem"><a id="исправить-значение-updatepriceitem"></a>Исправить значение · <code>UpdatePriceItem</code></h4>
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -487,8 +472,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>цена, коп.</code> ← <em>price</em>.</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<p><a id="setpriceitemactive"></a></p>
-<h4 id="действует-не-действует-setpriceitemactive">Действует / не действует · <code>SetPriceItemActive</code></h4>
+<h4 id="setpriceitemactive"><a id="действует-не-действует-setpriceitemactive"></a>Действует / не действует · <code>SetPriceItemActive</code></h4>
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -501,10 +485,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<p><a id="priceitem-views"></a></p>
-<h3 id="2-4-представления">2.4. Представления</h3>
+<h3 id="priceitem-views"><a id="2-4-представления"></a>2.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
-<p><a id="priceitemlist"></a></p>
 <h4 id="priceitemlist">PriceItemList</h4>
 <p>Все значения справочника — по порядку, затем по коду.</p>
 <ul>
@@ -513,8 +495,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Порядок:</strong> <code>порядок</code>, <code>код</code>, <code>код</code>.</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<p><a id="priceitem-fields"></a></p>
-<h3 id="2-5-поля">2.5. Поля</h3>
+<h3 id="priceitem-fields"><a id="2-5-поля"></a>2.5. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -569,16 +550,14 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="diagnosis"></a></p>
-<h2 id="3-диагноз-diagnosis">3. Диагноз · <code>Diagnosis</code></h2>
+<h2 id="diagnosis"><a id="3-диагноз-diagnosis"></a>3. Диагноз · <code>Diagnosis</code></h2>
 <p>Диагноз — значения добавляет администратор сети. Код — латиницей: otitis, dermatitis.</p>
 <p>Статус — <code>действует</code>: начальный «действует».</p>
 <p><a id="read-diagnosis"></a></p>
 <p><strong>Кто видит по id:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом (правила чтения нет).</p>
 <p><strong>Справочник</strong> (таблица <code>dict_diagnosis</code>): значения добавляет и ведёт участник; код значения — id, после создания не меняется.</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
-<p><a id="diagnosis-states"></a></p>
-<h3 id="3-1-статусы">3.1. Статусы</h3>
+<h3 id="diagnosis-states"><a id="3-1-статусы"></a>3.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#creatediagnosis">Добавить значение</a> → «действует». Объявленный начальный статус (<code>@initial</code>) — «действует».</p>
 <div class="states">
 <h5>Как появляется запись</h5>
@@ -631,8 +610,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-</details><p><a id="diagnosis-matrix"></a></p>
-<h3 id="3-2-что-можно-в-каждом-статусе">3.2. Что можно в каждом статусе</h3>
+</details><h3 id="diagnosis-matrix"><a id="3-2-что-можно-в-каждом-статусе"></a>3.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -654,10 +632,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
-<p><a id="diagnosis-commands"></a></p>
-<h3 id="3-3-команды">3.3. Команды</h3>
-<p><a id="creatediagnosis"></a></p>
-<h4 id="добавить-значение-creatediagnosis">Добавить значение · <code>CreateDiagnosis</code></h4>
+<h3 id="diagnosis-commands"><a id="3-3-команды"></a>3.3. Команды</h3>
+<h4 id="creatediagnosis"><a id="добавить-значение-creatediagnosis"></a>Добавить значение · <code>CreateDiagnosis</code></h4>
 <p>Добавить значение справочника: код задаётся один раз и не меняется.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -670,8 +646,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>.</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<p><a id="updatediagnosis"></a></p>
-<h4 id="исправить-значение-updatediagnosis">Исправить значение · <code>UpdateDiagnosis</code></h4>
+<h4 id="updatediagnosis"><a id="исправить-значение-updatediagnosis"></a>Исправить значение · <code>UpdateDiagnosis</code></h4>
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -684,8 +659,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>.</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<p><a id="setdiagnosisactive"></a></p>
-<h4 id="действует-не-действует-setdiagnosisactive">Действует / не действует · <code>SetDiagnosisActive</code></h4>
+<h4 id="setdiagnosisactive"><a id="действует-не-действует-setdiagnosisactive"></a>Действует / не действует · <code>SetDiagnosisActive</code></h4>
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -698,10 +672,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<p><a id="diagnosis-views"></a></p>
-<h3 id="3-4-представления">3.4. Представления</h3>
+<h3 id="diagnosis-views"><a id="3-4-представления"></a>3.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
-<p><a id="diagnosislist"></a></p>
 <h4 id="diagnosislist">DiagnosisList</h4>
 <p>Все значения справочника — по порядку, затем по коду.</p>
 <ul>
@@ -710,8 +682,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Порядок:</strong> <code>порядок</code>, <code>код</code>, <code>код</code>.</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<p><a id="diagnosis-fields"></a></p>
-<h3 id="3-5-поля">3.5. Поля</h3>
+<h3 id="diagnosis-fields"><a id="3-5-поля"></a>3.5. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -760,16 +731,14 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="vaccine"></a></p>
-<h2 id="4-вакцина-vaccine">4. Вакцина · <code>Vaccine</code></h2>
+<h2 id="vaccine"><a id="4-вакцина-vaccine"></a>4. Вакцина · <code>Vaccine</code></h2>
 <p>Вакцина — значения добавляет администратор сети. Код — латиницей: rabies, dhpp.</p>
 <p>Статус — <code>действует</code>: начальный «действует».</p>
 <p><a id="read-vaccine"></a></p>
 <p><strong>Кто видит по id:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом (правила чтения нет).</p>
 <p><strong>Справочник</strong> (таблица <code>dict_vaccine</code>): значения добавляет и ведёт участник; код значения — id, после создания не меняется.</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
-<p><a id="vaccine-states"></a></p>
-<h3 id="4-1-статусы">4.1. Статусы</h3>
+<h3 id="vaccine-states"><a id="4-1-статусы"></a>4.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#createvaccine">Добавить значение</a> → «действует». Объявленный начальный статус (<code>@initial</code>) — «действует».</p>
 <div class="states">
 <h5>Как появляется запись</h5>
@@ -822,8 +791,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-</details><p><a id="vaccine-matrix"></a></p>
-<h3 id="4-2-что-можно-в-каждом-статусе">4.2. Что можно в каждом статусе</h3>
+</details><h3 id="vaccine-matrix"><a id="4-2-что-можно-в-каждом-статусе"></a>4.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -845,10 +813,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
-<p><a id="vaccine-commands"></a></p>
-<h3 id="4-3-команды">4.3. Команды</h3>
-<p><a id="createvaccine"></a></p>
-<h4 id="добавить-значение-createvaccine">Добавить значение · <code>CreateVaccine</code></h4>
+<h3 id="vaccine-commands"><a id="4-3-команды"></a>4.3. Команды</h3>
+<h4 id="createvaccine"><a id="добавить-значение-createvaccine"></a>Добавить значение · <code>CreateVaccine</code></h4>
 <p>Добавить значение справочника: код задаётся один раз и не меняется.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -861,8 +827,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>.</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<p><a id="updatevaccine"></a></p>
-<h4 id="исправить-значение-updatevaccine">Исправить значение · <code>UpdateVaccine</code></h4>
+<h4 id="updatevaccine"><a id="исправить-значение-updatevaccine"></a>Исправить значение · <code>UpdateVaccine</code></h4>
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -875,8 +840,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>.</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<p><a id="setvaccineactive"></a></p>
-<h4 id="действует-не-действует-setvaccineactive">Действует / не действует · <code>SetVaccineActive</code></h4>
+<h4 id="setvaccineactive"><a id="действует-не-действует-setvaccineactive"></a>Действует / не действует · <code>SetVaccineActive</code></h4>
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -889,10 +853,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<p><a id="vaccine-views"></a></p>
-<h3 id="4-4-представления">4.4. Представления</h3>
+<h3 id="vaccine-views"><a id="4-4-представления"></a>4.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
-<p><a id="vaccinelist"></a></p>
 <h4 id="vaccinelist">VaccineList</h4>
 <p>Все значения справочника — по порядку, затем по коду.</p>
 <ul>
@@ -901,8 +863,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Порядок:</strong> <code>порядок</code>, <code>код</code>, <code>код</code>.</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<p><a id="vaccine-fields"></a></p>
-<h3 id="4-5-поля">4.5. Поля</h3>
+<h3 id="vaccine-fields"><a id="4-5-поля"></a>4.5. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -951,15 +912,13 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="staff"></a></p>
-<h2 id="5-сотрудник-staff">5. Сотрудник · <code>Staff</code></h2>
+<h2 id="staff"><a id="5-сотрудник-staff"></a>5. Сотрудник · <code>Staff</code></h2>
 <p>Сотрудник сети. В системе — табельный номер; он же участник, который выполняет команды персонала (actor.id).</p>
 <p>Статус — <code>статус</code>: начальный «работает», конечные «уволен».</p>
 <p><a id="read-staff"></a></p>
 <p><strong>Кто видит по id:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом (правила чтения нет).</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
-<p><a id="staff-states"></a></p>
-<h3 id="5-1-статусы">5.1. Статусы</h3>
+<h3 id="staff-states"><a id="5-1-статусы"></a>5.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#hire">Принять на работу</a> → «работает». Объявленный начальный статус (<code>@initial</code>) — «работает».</p>
 <div class="states">
 <h5>Как появляется запись</h5>
@@ -990,8 +949,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-</details><p><a id="staff-matrix"></a></p>
-<h3 id="5-2-что-можно-в-каждом-статусе">5.2. Что можно в каждом статусе</h3>
+</details><h3 id="staff-matrix"><a id="5-2-что-можно-в-каждом-статусе"></a>5.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1013,10 +971,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
-<p><a id="staff-commands"></a></p>
-<h3 id="5-3-команды">5.3. Команды</h3>
-<p><a id="hire"></a></p>
-<h4 id="принять-на-работу-hire">Принять на работу · <code>Hire</code></h4>
+<h3 id="staff-commands"><a id="5-3-команды"></a>5.3. Команды</h3>
+<h4 id="hire"><a id="принять-на-работу-hire"></a>Принять на работу · <code>Hire</code></h4>
 <p>Принять на работу: табельный номер — из кадровой системы.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -1033,8 +989,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-staff-hire">Принять врача на работу</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-staff-hire-id">Табельный номер — 4–8 цифр</a> (EmployeeIdInvalid) · <a href="scenarios.html#sc-staff-hire-twice">Табельный номер занят</a> (AlreadyExists)</li>
 </ul>
-<p><a id="changeposition"></a></p>
-<h4 id="сменить-должность-changeposition">Сменить должность · <code>ChangePosition</code></h4>
+<h4 id="changeposition"><a id="сменить-должность-changeposition"></a>Сменить должность · <code>ChangePosition</code></h4>
 <p>Перевести на другую должность. В списках персонала филиала сотрудник остаётся прежним — его переназначает управляющий.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -1045,8 +1000,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-staff-position">Сменить должность</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-staff-dismissed-position">Уволенному должность не меняют</a> (StaffIsDismissed)</li>
 </ul>
-<p><a id="dismiss"></a></p>
-<h4 id="уволить-dismiss">Уволить · <code>Dismiss</code></h4>
+<h4 id="dismiss"><a id="уволить-dismiss"></a>Уволить · <code>Dismiss</code></h4>
 <p>Уволить: дата увольнения — сегодня.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -1057,11 +1011,9 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-staff-dismiss">Уволить — дата увольнения сегодня</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-staff-dismissed-again">Уволенного не уволить снова</a> (StaffIsDismissed)</li>
 </ul>
-<p><a id="staff-views"></a></p>
-<h3 id="5-4-представления">5.4. Представления</h3>
+<h3 id="staff-views"><a id="5-4-представления"></a>5.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
-<p><a id="staffbyposition"></a></p>
-<h4 id="сотрудники-по-должности-staffbyposition">Сотрудники по должности · <code>StaffByPosition</code></h4>
+<h4 id="staffbyposition"><a id="сотрудники-по-должности-staffbyposition"></a>Сотрудники по должности · <code>StaffByPosition</code></h4>
 <p>Действующие сотрудники по должности — для назначения в филиал.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
@@ -1070,8 +1022,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Порядок:</strong> <code>ФИО</code>, <code>табельный номер</code>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-staff-by-position">Действующие врачи — по алфавиту</a></li>
 </ul>
-<p><a id="staff-invariants"></a></p>
-<h3 id="5-5-инварианты">5.5. Инварианты</h3>
+<h3 id="staff-invariants"><a id="5-5-инварианты"></a>5.5. Инварианты</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1085,8 +1036,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="staff-fields"></a></p>
-<h3 id="5-6-поля">5.6. Поля</h3>
+<h3 id="staff-fields"><a id="5-6-поля"></a>5.6. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1123,16 +1073,14 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="owner"></a></p>
-<h2 id="6-владелец-owner">6. Владелец · <code>Owner</code></h2>
+<h2 id="owner"><a id="6-владелец-owner"></a>6. Владелец · <code>Owner</code></h2>
 <p>Владелец питомцев: контакты для записи и напоминаний. Владелец видит и меняет только свою запись.</p>
 <p>Статус — <code>статус</code>: начальный «активен».</p>
 <p><a id="read-owner"></a></p>
 <p><strong>Кто видит по id:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом; условие: <a href="#rule-owner-ownrecord">своя запись владельца</a>. Если условие не выполнено — агрегат как будто не существует (404). <strong>Примеры:</strong> <a href="scenarios.html#sc-owner-read-self">Владелец открывает свою запись</a> · <a href="scenarios.html#sc-owner-read-other">Чужая запись владельца для него не существует</a> (NotFound)</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
 <p><strong>Связанные (только чтение):</strong> <code>pets</code> — питомец, у которых <code>владелец</code> = id.</p>
-<p><a id="owner-states"></a></p>
-<h3 id="6-1-статусы">6.1. Статусы</h3>
+<h3 id="owner-states"><a id="6-1-статусы"></a>6.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#register">Зарегистрировать владельца</a> → «активен». Объявленный начальный статус (<code>@initial</code>) — «активен».</p>
 <div class="states">
 <h5>Как появляется запись</h5>
@@ -1171,8 +1119,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-</details><p><a id="owner-matrix"></a></p>
-<h3 id="6-2-что-можно-в-каждом-статусе">6.2. Что можно в каждом статусе</h3>
+</details><h3 id="owner-matrix"><a id="6-2-что-можно-в-каждом-статусе"></a>6.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1200,8 +1147,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
-<p><a id="owner-rules"></a></p>
-<h3 id="6-3-правила">6.3. Правила</h3>
+<h3 id="owner-rules"><a id="6-3-правила"></a>6.3. Правила</h3>
 <p>Именованные условия: в проверках и вариантах команд — по названию.</p>
 <div class="table"><table>
 <thead>
@@ -1209,19 +1155,19 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <th>Правило</th>
 <th>В коде</th>
 <th>Условие</th>
+<th>Где применяется</th>
 </tr>
 </thead>
 <tbody><tr>
 <td><a id="rule-owner-ownrecord"></a>своя запись владельца</td>
 <td><code>ownRecord</code></td>
 <td><strong>роль того, кто выполняет</strong> ≠ «владелец питомца» <strong>или</strong> <code>номер владельца</code> = <strong>тот, кто выполняет</strong></td>
+<td><a href="#updatecontacts">Изменить контакты</a>, <a href="#addpet">Завести питомца</a>, <a href="#read-owner">кто видит по id</a></td>
 </tr>
 </tbody></table>
 </div>
-<p><a id="owner-commands"></a></p>
-<h3 id="6-4-команды">6.4. Команды</h3>
-<p><a id="register"></a></p>
-<h4 id="зарегистрировать-владельца-register">Зарегистрировать владельца · <code>Register</code></h4>
+<h3 id="owner-commands"><a id="6-4-команды"></a>6.4. Команды</h3>
+<h4 id="register"><a id="зарегистрировать-владельца-register"></a>Зарегистрировать владельца · <code>Register</code></h4>
 <p>Зарегистрировать владельца: в регистратуре или при входе в приложение (система).</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, система.</li>
@@ -1237,8 +1183,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a> · <a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-register-empty-name">Регистрация владельца без имени — отказ</a> (NameEmpty) · <a href="scenarios.html#sc-owner-register-phone-taken">Телефон уже у другого владельца</a> (PhoneTaken) · <a href="scenarios.html#sc-owner-register-email">Email — с @ и доменом</a> (EmailInvalid)</li>
 </ul>
-<p><a id="updatecontacts"></a></p>
-<h4 id="изменить-контакты-updatecontacts">Изменить контакты · <code>UpdateContacts</code></h4>
+<h4 id="updatecontacts"><a id="изменить-контакты-updatecontacts"></a>Изменить контакты · <code>UpdateContacts</code></h4>
 <ul>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры.</li>
 <li><strong>Параметры:</strong><ul>
@@ -1256,8 +1201,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-contacts-self">Владелец меняет свои контакты</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-contacts-other">Чужие контакты владелец не меняет</a> (NotYourRecord)</li>
 </ul>
-<p><a id="addpet"></a></p>
-<h4 id="завести-питомца-addpet">Завести питомца · <code>AddPet</code></h4>
+<h4 id="addpet"><a id="завести-питомца-addpet"></a>Завести питомца · <code>AddPet</code></h4>
 <p>Завести питомца: порода — того же вида.</p>
 <ul>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры.</li>
@@ -1281,8 +1225,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-add">Владелец заводит питомца</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-add-breed-species">Порода — того же вида</a> (BreedOfOtherSpecies) · <a href="scenarios.html#sc-pet-add-blocked">Заблокированный владелец питомцев не заводит</a> (OwnerBlocked) · <a href="scenarios.html#sc-pet-add-other">Владелец не заводит питомца другому</a> (NotYourRecord)</li>
 </ul>
-<p><a id="block"></a></p>
-<h4 id="заблокировать-block">Заблокировать · <code>Block</code></h4>
+<h4 id="block"><a id="заблокировать-block"></a>Заблокировать · <code>Block</code></h4>
 <ul>
 <li><strong>Кто:</strong> управляющий филиалом.</li>
 <li><strong>Параметры:</strong><ul>
@@ -1295,8 +1238,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-block">Управляющий блокирует владельца</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-block-twice">Заблокированного не заблокировать снова</a> (OwnerBlocked)</li>
 </ul>
-<p><a id="unblock"></a></p>
-<h4 id="разблокировать-unblock">Разблокировать · <code>Unblock</code></h4>
+<h4 id="unblock"><a id="разблокировать-unblock"></a>Разблокировать · <code>Unblock</code></h4>
 <ul>
 <li><strong>Кто:</strong> управляющий филиалом.</li>
 <li><strong>Когда:</strong> «заблокирован» → «активен».</li>
@@ -1305,11 +1247,9 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-unblock">Разблокировать — причина снимается</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-unblock-active">Активного не разблокировать</a> (OwnerNotBlocked)</li>
 </ul>
-<p><a id="owner-views"></a></p>
-<h3 id="6-5-представления">6.5. Представления</h3>
+<h3 id="owner-views"><a id="6-5-представления"></a>6.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
-<p><a id="ownerbyphone"></a></p>
-<h4 id="владелец-по-телефону-ownerbyphone">Владелец по телефону · <code>OwnerByPhone</code></h4>
+<h4 id="ownerbyphone"><a id="владелец-по-телефону-ownerbyphone"></a>Владелец по телефону · <code>OwnerByPhone</code></h4>
 <p>Найти владельца по телефону — в регистратуре; по нему же система находит владельца при входе.</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, врач, медсестра, управляющий филиалом, система.</li>
@@ -1318,8 +1258,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Порядок:</strong> <code>номер владельца</code>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-by-phone">Регистратура находит владельца по телефону</a></li>
 </ul>
-<p><a id="findowners"></a></p>
-<h4 id="поиск-владельца-findowners">Поиск владельца · <code>FindOwners</code></h4>
+<h4 id="findowners"><a id="поиск-владельца-findowners"></a>Поиск владельца · <code>FindOwners</code></h4>
 <p>Поиск владельца в регистратуре по словам: часть ФИО и телефона, в любом порядке и регистре («иванов 0001»).</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
@@ -1333,8 +1272,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-find-words">Регистратура находит владельца по части ФИО и телефона — в любом порядке и регистре</a> · <a href="scenarios.html#sc-owner-find-words-many">Поиск по фамилии — все подходящие, по ФИО</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-find-empty">Пустой запрос — ошибка</a> (QueryEmpty)</li>
 </ul>
-<p><a id="owner-invariants"></a></p>
-<h3 id="6-6-инварианты">6.6. Инварианты</h3>
+<h3 id="owner-invariants"><a id="6-6-инварианты"></a>6.6. Инварианты</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1348,8 +1286,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="owner-fields"></a></p>
-<h3 id="6-7-поля">6.7. Поля</h3>
+<h3 id="owner-fields"><a id="6-7-поля"></a>6.7. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1392,15 +1329,13 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="invoice"></a></p>
-<h2 id="7-счёт-invoice">7. Счёт · <code>Invoice</code></h2>
+<h2 id="invoice"><a id="7-счёт-invoice"></a>7. Счёт · <code>Invoice</code></h2>
 <p>Счёт владельцу за приём — по услугам прейскуранта, отмеченным на приёме, без скидок. Оплачивают частями: наличными, картой, страховкой (один раз на счёт). Наличными и картой можно внести до 100 ₽ сверх остатка — в счёт идёт только остаток; страховка — не больше остатка. Номер — «СЧ-год-номер», наружу — UUID.</p>
 <p>Статус — <code>статус</code>: начальный «выставлен», конечные «отменён», «возвращён».</p>
 <p><a id="read-invoice"></a></p>
 <p><strong>Кто видит по id:</strong> владелец питомца, администратор регистратуры, управляющий филиалом, администратор сети; условие: <a href="#rule-invoice-cansee">свой счёт или регистратура и управляющий филиала</a>. Если условие не выполнено — агрегат как будто не существует (404). <strong>Примеры:</strong> <a href="scenarios.html#sc-inv-read-owner">Владелец открывает свой счёт</a> · <a href="scenarios.html#sc-inv-read-other-owner">Чужой счёт для владельца не существует</a> (NotFound) · <a href="scenarios.html#sc-inv-read-other-clinic">Регистратор другого филиала не видит счёт</a> (NotFound)</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
-<p><a id="invoice-states"></a></p>
-<h3 id="7-1-статусы">7.1. Статусы</h3>
+<h3 id="invoice-states"><a id="7-1-статусы"></a>7.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#complete">Приём: Завершить приём</a> (создаёт другой агрегат) → «выставлен» — если <code>serviceCodes</code> не пусто. Объявленный начальный статус (<code>@initial</code>) — «выставлен».</p>
 <div class="states">
 <h5>Как появляется запись</h5>
@@ -1505,8 +1440,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-</details><p><a id="invoice-matrix"></a></p>
-<h3 id="7-2-что-можно-в-каждом-статусе">7.2. Что можно в каждом статусе</h3>
+</details><h3 id="invoice-matrix"><a id="7-2-что-можно-в-каждом-статусе"></a>7.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1555,8 +1489,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
-<p><a id="invoice-rules"></a></p>
-<h3 id="7-3-правила">7.3. Правила</h3>
+<h3 id="invoice-rules"><a id="7-3-правила"></a>7.3. Правила</h3>
 <p>Именованные условия: в проверках и вариантах команд — по названию.</p>
 <div class="table"><table>
 <thead>
@@ -1564,39 +1497,43 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <th>Правило</th>
 <th>В коде</th>
 <th>Условие</th>
+<th>Где применяется</th>
 </tr>
 </thead>
 <tbody><tr>
 <td><a id="rule-invoice-clinicdesk"></a>регистратура или управляющий филиала</td>
 <td><code>clinicDesk</code></td>
 <td><strong>тот, кто выполняет</strong> ∈ <code>филиал.администраторы регистратуры</code> <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.управляющие</code></td>
+<td><a href="#pay">Принять оплату</a>, <a href="#paybyinsurance">Оплатить страховкой</a></td>
 </tr>
 <tr>
 <td><a id="rule-invoice-withinchange"></a>переплата не больше 100 ₽ — излишек отдают сдачей</td>
 <td><code>withinChange</code></td>
 <td><code>оплачено, коп.</code> + <em>amount</em> ≤ <code>сумма, коп.</code> + 10000</td>
+<td><a href="#pay">Принять оплату</a></td>
 </tr>
 <tr>
 <td><a id="rule-invoice-coversrest"></a>платёж закрывает остаток</td>
 <td><code>coversRest</code></td>
 <td><code>оплачено, коп.</code> + <em>amount</em> ≥ <code>сумма, коп.</code></td>
+<td><a href="#pay">Принять оплату</a></td>
 </tr>
 <tr>
 <td><a id="rule-invoice-clinicmanager"></a>управляющий филиала</td>
 <td><code>clinicManager</code></td>
 <td><strong>тот, кто выполняет</strong> ∈ <code>филиал.управляющие</code></td>
+<td><a href="#cancelinvoice">Отменить счёт</a>, <a href="#refund">Вернуть оплату</a></td>
 </tr>
 <tr>
 <td><a id="rule-invoice-cansee"></a>свой счёт или регистратура и управляющий филиала</td>
 <td><code>canSee</code></td>
 <td>если <strong>роль того, кто выполняет</strong> = «владелец питомца», то <code>владелец</code> = <strong>тот, кто выполняет</strong>, иначе <strong>роль того, кто выполняет</strong> = «администратор сети» <strong>или</strong> <a href="#rule-invoice-clinicdesk">регистратура или управляющий филиала</a></td>
+<td><a href="#read-invoice">кто видит по id</a></td>
 </tr>
 </tbody></table>
 </div>
-<p><a id="invoice-commands"></a></p>
-<h3 id="7-4-команды">7.4. Команды</h3>
-<p><a id="pay"></a></p>
-<h4 id="принять-оплату-pay">Принять оплату · <code>Pay</code></h4>
+<h3 id="invoice-commands"><a id="7-4-команды"></a>7.4. Команды</h3>
+<h4 id="pay"><a id="принять-оплату-pay"></a>Принять оплату · <code>Pay</code></h4>
 <p>Принять оплату наличными или картой — всю сумму или часть; переплату до 100 ₽ отдают сдачей, в учёт идёт остаток.</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
@@ -1631,8 +1568,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a> · <a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a> · <a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a> · <a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток</a> · <a href="scenarios.html#sc-inv-pay-change-card">Переплата до 100 ₽ картой — сдача, в учёт идёт остаток</a> · <a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-overpay">Больше остатка заплатить нельзя</a> (Overpayment) · <a href="scenarios.html#sc-inv-overpay-limit">Переплата наличными больше 100 ₽ — отказ</a> (Overpayment) · <a href="scenarios.html#sc-inv-overpay-limit-card">Переплата картой больше 100 ₽ — отказ</a> (Overpayment) · <a href="scenarios.html#sc-inv-pay-zero">Сумма платежа — больше нуля</a> (AmountInvalid) · <a href="scenarios.html#sc-inv-pay-insurance-method">Страховкой — отдельной командой, с полисом</a> (UseInsurancePayment) · <a href="scenarios.html#sc-inv-pay-paid">Оплаченный счёт больше не оплачивают</a> (AlreadyPaid) · <a href="scenarios.html#sc-inv-pay-other-clinic">Регистратура другого филиала оплату не принимает</a> (NotClinicStaff) · <a href="scenarios.html#sc-inv-closed">Отменённый счёт не оплачивают</a> (InvoiceClosed)</li>
 </ul>
-<p><a id="paybyinsurance"></a></p>
-<h4 id="оплатить-страховкой-paybyinsurance">Оплатить страховкой · <code>PayByInsurance</code></h4>
+<h4 id="paybyinsurance"><a id="оплатить-страховкой-paybyinsurance"></a>Оплатить страховкой · <code>PayByInsurance</code></h4>
 <p>Оплата страховкой: страховая подтверждает сумму покрытия, остаток платит владелец.</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
@@ -1658,8 +1594,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a> · <a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-insurance-denied">Страховая не подтвердила сумму — платежа нет</a> (InsuranceDenied) · <a href="scenarios.html#sc-inv-insurance-twice">Страховку по счёту применяют один раз</a> (InsuranceAlreadyUsed) · <a href="scenarios.html#sc-inv-insurance-overpay">Страховкой — не больше остатка</a> (Overpayment) · <a href="scenarios.html#sc-inv-insurance-paid">Оплаченный счёт страховкой не оплачивают</a> (AlreadyPaid)</li>
 </ul>
-<p><a id="cancelinvoice"></a></p>
-<h4 id="отменить-счёт-cancelinvoice">Отменить счёт · <code>CancelInvoice</code></h4>
+<h4 id="cancelinvoice"><a id="отменить-счёт-cancelinvoice"></a>Отменить счёт · <code>CancelInvoice</code></h4>
 <p>Отменить неоплаченный счёт — управляющий филиала.</p>
 <ul>
 <li><strong>Кто:</strong> управляющий филиалом.</li>
@@ -1678,8 +1613,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-cancel-partly-paid">Счёт с платежами не отменяют</a> (HasPayments) · <a href="scenarios.html#sc-inv-cancel-paid">Оплаченный счёт не отменяют — только возврат</a> (HasPayments) · <a href="scenarios.html#sc-inv-cancel-other-clinic">Управляющий другого филиала счёт не отменит</a> (NotClinicStaff)</li>
 </ul>
-<p><a id="refund"></a></p>
-<h4 id="вернуть-оплату-refund">Вернуть оплату · <code>Refund</code></h4>
+<h4 id="refund"><a id="вернуть-оплату-refund"></a>Вернуть оплату · <code>Refund</code></h4>
 <p>Вернуть всё оплаченное (только целиком) — управляющий филиала.</p>
 <ul>
 <li><strong>Кто:</strong> управляющий филиалом.</li>
@@ -1698,11 +1632,9 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-refund">Возврат оплаченного счёта — целиком</a> · <a href="scenarios.html#sc-inv-refund-partly-paid">Частично оплаченный — возвращается всё оплаченное</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-refund-empty-reason">Возврат без причины — отказ</a> (ReasonEmpty) · <a href="scenarios.html#sc-inv-refund-unpaid">Без платежей возвращать нечего</a> (NothingToRefund) · <a href="scenarios.html#sc-inv-refund-other-clinic">Управляющий другого филиала возврат не делает</a> (NotClinicStaff)</li>
 </ul>
-<p><a id="invoice-views"></a></p>
-<h3 id="7-5-представления">7.5. Представления</h3>
+<h3 id="invoice-views"><a id="7-5-представления"></a>7.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
-<p><a id="invoicesofowner"></a></p>
-<h4 id="мои-счета-invoicesofowner">Мои счета · <code>InvoicesOfOwner</code></h4>
+<h4 id="invoicesofowner"><a id="мои-счета-invoicesofowner"></a>Мои счета · <code>InvoicesOfOwner</code></h4>
 <p>Счета владельца — в приложении, последние первыми.</p>
 <ul>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, управляющий филиалом.</li>
@@ -1717,8 +1649,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-of-owner">Владелец видит свои счета — последние первыми</a> · <a href="scenarios.html#sc-inv-of-owner-by-sum">Счета можно упорядочить по сумме — крупные первыми</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-of-owner-other">Чужие счета владелец не видит</a> (NotYourRecord)</li>
 </ul>
-<p><a id="unpaidinvoices"></a></p>
-<h4 id="к-оплате-unpaidinvoices">К оплате · <code>UnpaidInvoices</code></h4>
+<h4 id="unpaidinvoices"><a id="к-оплате-unpaidinvoices"></a>К оплате · <code>UnpaidInvoices</code></h4>
 <p>Неоплаченные счета филиала — для регистратуры.</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
@@ -1728,8 +1659,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Счётчик:</strong> сколько записей подходит.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-unpaid">Неоплаченные счета филиала</a></li>
 </ul>
-<p><a id="clinicrevenue"></a></p>
-<h4 id="выручка-филиала-по-месяцам-clinicrevenue">Выручка филиала по месяцам · <code>ClinicRevenue</code></h4>
+<h4 id="clinicrevenue"><a id="выручка-филиала-по-месяцам-clinicrevenue"></a>Выручка филиала по месяцам · <code>ClinicRevenue</code></h4>
 <ul>
 <li><p><strong>Кто:</strong> управляющий филиалом, администратор сети.</p>
 </li>
@@ -1753,8 +1683,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><p><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-revenue">Выручка филиала по месяцам</a></p>
 </li>
 </ul>
-<p><a id="invoice-invariants"></a></p>
-<h3 id="7-6-инварианты">7.6. Инварианты</h3>
+<h3 id="invoice-invariants"><a id="7-6-инварианты"></a>7.6. Инварианты</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1796,8 +1725,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="invoice-fields"></a></p>
-<h3 id="7-7-поля">7.7. Поля</h3>
+<h3 id="invoice-fields"><a id="7-7-поля"></a>7.7. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1893,8 +1821,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="invoice-derived"></a></p>
-<h3 id="7-8-вычисляемые-поля">7.8. Вычисляемые поля</h3>
+<h3 id="invoice-derived"><a id="7-8-вычисляемые-поля"></a>7.8. Вычисляемые поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1911,15 +1838,13 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="visit"></a></p>
-<h2 id="8-приём-visit">8. Приём · <code>Visit</code></h2>
+<h2 id="visit"><a id="8-приём-visit"></a>8. Приём · <code>Visit</code></h2>
 <p>Приём пришедшего питомца: осмотр, диагноз, назначения, оказанные услуги и прививки. Начинает его врач филиала из записи; завершает — тоже врач филиала, после осмотра: запись на приём тогда завершается.</p>
 <p>Статус — <code>статус</code>: начальный «идёт», конечные «завершён».</p>
 <p><a id="read-visit"></a></p>
 <p><strong>Кто видит по id:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети; условие: <a href="#rule-visit-cansee">свой питомец или персонал филиала</a>. Если условие не выполнено — агрегат как будто не существует (404). <strong>Примеры:</strong> <a href="scenarios.html#sc-visit-read-owner">Владелец открывает приём своего питомца</a> · <a href="scenarios.html#sc-visit-read-other-clinic">Персонал другого филиала приём не видит</a> (NotFound)</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
-<p><a id="visit-states"></a></p>
-<h3 id="8-1-статусы">8.1. Статусы</h3>
+<h3 id="visit-states"><a id="8-1-статусы"></a>8.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#startvisit">Запись на приём: Начать приём</a> (создаёт другой агрегат) → «идёт». Объявленный начальный статус (<code>@initial</code>) — «идёт».</p>
 <div class="states">
 <h5>Как появляется запись</h5>
@@ -1957,8 +1882,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-</details><p><a id="visit-matrix"></a></p>
-<h3 id="8-2-что-можно-в-каждом-статусе">8.2. Что можно в каждом статусе</h3>
+</details><h3 id="visit-matrix"><a id="8-2-что-можно-в-каждом-статусе"></a>8.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1992,8 +1916,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
-<p><a id="visit-rules"></a></p>
-<h3 id="8-3-правила">8.3. Правила</h3>
+<h3 id="visit-rules"><a id="8-3-правила"></a>8.3. Правила</h3>
 <p>Именованные условия: в проверках и вариантах команд — по названию.</p>
 <div class="table"><table>
 <thead>
@@ -2001,29 +1924,31 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <th>Правило</th>
 <th>В коде</th>
 <th>Условие</th>
+<th>Где применяется</th>
 </tr>
 </thead>
 <tbody><tr>
 <td><a id="rule-visit-clinicvet"></a>врач филиала</td>
 <td><code>clinicVet</code></td>
 <td><strong>тот, кто выполняет</strong> ∈ <code>филиал.врачи</code></td>
+<td><a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#complete">Завершить приём</a></td>
 </tr>
 <tr>
 <td><a id="rule-visit-clinicmedic"></a>врач или медсестра филиала</td>
 <td><code>clinicMedic</code></td>
 <td><strong>тот, кто выполняет</strong> ∈ <code>филиал.врачи</code> <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.медсёстры</code></td>
+<td><a href="#addservice">Добавить услугу</a>, <a href="#removeservice">Убрать услугу</a>, <a href="#vaccinate">Сделать прививку</a></td>
 </tr>
 <tr>
 <td><a id="rule-visit-cansee"></a>свой питомец или персонал филиала</td>
 <td><code>canSee</code></td>
 <td>если <strong>роль того, кто выполняет</strong> = «владелец питомца», то <code>владелец</code> = <strong>тот, кто выполняет</strong>, иначе ((<strong>роль того, кто выполняет</strong> = «администратор сети» <strong>или</strong> <a href="#rule-visit-clinicmedic">врач или медсестра филиала</a>) <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.администраторы регистратуры</code>) <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.управляющие</code></td>
+<td><a href="#read-visit">кто видит по id</a></td>
 </tr>
 </tbody></table>
 </div>
-<p><a id="visit-commands"></a></p>
-<h3 id="8-4-команды">8.4. Команды</h3>
-<p><a id="recordexam"></a></p>
-<h4 id="записать-осмотр-recordexam">Записать осмотр · <code>RecordExam</code></h4>
+<h3 id="visit-commands"><a id="8-4-команды"></a>8.4. Команды</h3>
+<h4 id="recordexam"><a id="записать-осмотр-recordexam"></a>Записать осмотр · <code>RecordExam</code></h4>
 <p>Записать осмотр и диагноз; повторная запись заменяет прежнюю.</p>
 <ul>
 <li><strong>Кто:</strong> врач.</li>
@@ -2043,8 +1968,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-exam">Врач записывает осмотр и диагноз</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-exam-inactive-diagnosis">Недействующий диагноз не поставить</a> (DiagnosisInactive) · <a href="scenarios.html#sc-visit-exam-nurse">Осмотр записывает только врач филиала</a> (NotClinicVet)</li>
 </ul>
-<p><a id="prescribe"></a></p>
-<h4 id="назначить-лечение-prescribe">Назначить лечение · <code>Prescribe</code></h4>
+<h4 id="prescribe"><a id="назначить-лечение-prescribe"></a>Назначить лечение · <code>Prescribe</code></h4>
 <ul>
 <li><strong>Кто:</strong> врач.</li>
 <li><strong>Параметры:</strong><ul>
@@ -2063,8 +1987,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-prescribe">Врач назначает лечение</a> · <a href="scenarios.html#sc-visit-prescribe-one-day">Назначение на 1 день принимается</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-prescribe-days">Срок лечения — хотя бы день</a> (DaysInvalid)</li>
 </ul>
-<p><a id="addservice"></a></p>
-<h4 id="добавить-услугу-addservice">Добавить услугу · <code>AddService</code></h4>
+<h4 id="addservice"><a id="добавить-услугу-addservice"></a>Добавить услугу · <code>AddService</code></h4>
 <p>Отметить оказанную услугу прейскуранта — она попадёт в счёт.</p>
 <ul>
 <li><strong>Кто:</strong> врач, медсестра.</li>
@@ -2081,8 +2004,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-add-service-twice">Одну услугу — один раз</a> (ServiceAlreadyAdded) · <a href="scenarios.html#sc-visit-add-service-inactive">Недействующую услугу не отметить</a> (ServiceInactive) · <a href="scenarios.html#sc-visit-add-service-other-clinic">Медсестра другого филиала услугу не отметит</a> (NotClinicStaff) · <a href="scenarios.html#sc-visit-closed">Завершённый приём не меняется</a> (VisitClosed)</li>
 </ul>
-<p><a id="removeservice"></a></p>
-<h4 id="убрать-услугу-removeservice">Убрать услугу · <code>RemoveService</code></h4>
+<h4 id="removeservice"><a id="убрать-услугу-removeservice"></a>Убрать услугу · <code>RemoveService</code></h4>
 <ul>
 <li><strong>Кто:</strong> врач, медсестра.</li>
 <li><strong>Параметры:</strong> <em>услуга</em> (строка).</li>
@@ -2097,8 +2019,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-remove-service">Ошибочно отмеченную услугу убирают</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-remove-service-absent">Неотмеченную услугу не убрать</a> (ServiceNotAdded)</li>
 </ul>
-<p><a id="vaccinate"></a></p>
-<h4 id="сделать-прививку-vaccinate">Сделать прививку · <code>Vaccinate</code></h4>
+<h4 id="vaccinate"><a id="сделать-прививку-vaccinate"></a>Сделать прививку · <code>Vaccinate</code></h4>
 <p>Сделать прививку: у питомца появляется прививка со сроком следующей (интервал — по виду животного), прежняя прививка той же вакциной заменяется новой.</p>
 <ul>
 <li><strong>Кто:</strong> врач, медсестра.</li>
@@ -2115,8 +2036,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-vaccinate">Прививка — срок следующей через год, прежняя заменена</a> · <a href="scenarios.html#sc-visit-vaccinate-interval">Интервал прививок — по виду животного, как его задал администратор</a> · <a href="scenarios.html#sc-visit-vaccinate-active">Прививку сделали до срока — действующая прежняя тоже заменяется</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-vaccinate-twice">Одной вакциной на приёме — один раз</a> (AlreadyVaccinated) · <a href="scenarios.html#sc-visit-vaccinate-inactive">Недействующей вакциной не привить</a> (VaccineInactive)</li>
 </ul>
-<p><a id="complete"></a></p>
-<h4 id="завершить-приём-complete">Завершить приём · <code>Complete</code></h4>
+<h4 id="complete"><a id="завершить-приём-complete"></a>Завершить приём · <code>Complete</code></h4>
 <p>Завершить приём после осмотра: запись на приём завершается, по оказанным услугам выставляется счёт.</p>
 <ul>
 <li><strong>Кто:</strong> врач.</li>
@@ -2132,11 +2052,9 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a> · <a href="scenarios.html#sc-visit-complete-no-services">Без оказанных услуг счёт не выставляется</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-complete-no-exam">Без осмотра приём не завершить</a> (ExamMissing) · <a href="scenarios.html#sc-visit-complete-not-checked-in">Запись без отметки о приходе приёмом не завершить</a> (NotCheckedIn) · <a href="scenarios.html#sc-visit-complete-requested">По заявке приём не завершить</a> (NotCheckedIn)</li>
 </ul>
-<p><a id="visit-views"></a></p>
-<h3 id="8-5-представления">8.5. Представления</h3>
+<h3 id="visit-views"><a id="8-5-представления"></a>8.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
-<p><a id="visitsofpet"></a></p>
-<h4 id="приёмы-питомца-visitsofpet">Приёмы питомца · <code>VisitsOfPet</code></h4>
+<h4 id="visitsofpet"><a id="приёмы-питомца-visitsofpet"></a>Приёмы питомца · <code>VisitsOfPet</code></h4>
 <p>История приёмов питомца — от последнего.</p>
 <ul>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
@@ -2150,8 +2068,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-pet-history">Владелец видит приёмы своего питомца</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-pet-history-other">Чужого питомца владелец не видит</a> (NotYourPet) · <a href="scenarios.html#sc-visit-pet-history-empty">Питомец не указан — ошибка ввода, а не «не найдено»</a> (InvalidInput)</li>
 </ul>
-<p><a id="visit-invariants"></a></p>
-<h3 id="8-6-инварианты">8.6. Инварианты</h3>
+<h3 id="visit-invariants"><a id="8-6-инварианты"></a>8.6. Инварианты</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2169,8 +2086,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="visit-fields"></a></p>
-<h3 id="8-7-поля">8.7. Поля</h3>
+<h3 id="visit-fields"><a id="8-7-поля"></a>8.7. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2267,15 +2183,13 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="vaccination"></a></p>
-<h2 id="9-прививка-vaccination">9. Прививка · <code>Vaccination</code></h2>
+<h2 id="vaccination"><a id="9-прививка-vaccination"></a>9. Прививка · <code>Vaccination</code></h2>
 <p>Прививка питомца, сделанная на приёме. Срок следующей — дата прививки плюс интервал по виду животного (календарные дни). Владельцу напоминают за 7 дней до срока и в день срока.</p>
 <p>Статус — <code>статус</code>: начальный «действует», конечные «заменена новой».</p>
 <p><a id="read-vaccination"></a></p>
 <p><strong>Кто видит по id:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети; условие: <a href="#rule-vaccination-cansee">свой питомец</a>. Если условие не выполнено — агрегат как будто не существует (404). <strong>Примеры:</strong> <a href="scenarios.html#sc-vacc-read-owner">Владелец открывает прививку своего питомца</a> · <a href="scenarios.html#sc-vacc-read-other-owner">Чужая прививка для владельца не существует</a> (NotFound)</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
-<p><a id="vaccination-states"></a></p>
-<h3 id="9-1-статусы">9.1. Статусы</h3>
+<h3 id="vaccination-states"><a id="9-1-статусы"></a>9.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#recordvaccination">Питомец: Записать прививку</a> (создаёт другой агрегат) → «действует». Объявленный начальный статус (<code>@initial</code>) — «действует».</p>
 <div class="states">
 <h5>Как появляется запись</h5>
@@ -2322,8 +2236,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-</details><p><a id="vaccination-matrix"></a></p>
-<h3 id="9-2-что-можно-в-каждом-статусе">9.2. Что можно в каждом статусе</h3>
+</details><h3 id="vaccination-matrix"><a id="9-2-что-можно-в-каждом-статусе"></a>9.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2358,8 +2271,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
-<p><a id="vaccination-rules"></a></p>
-<h3 id="9-3-правила">9.3. Правила</h3>
+<h3 id="vaccination-rules"><a id="9-3-правила"></a>9.3. Правила</h3>
 <p>Именованные условия: в проверках и вариантах команд — по названию.</p>
 <div class="table"><table>
 <thead>
@@ -2367,19 +2279,19 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <th>Правило</th>
 <th>В коде</th>
 <th>Условие</th>
+<th>Где применяется</th>
 </tr>
 </thead>
 <tbody><tr>
 <td><a id="rule-vaccination-cansee"></a>свой питомец</td>
 <td><code>canSee</code></td>
 <td><strong>роль того, кто выполняет</strong> ≠ «владелец питомца» <strong>или</strong> <code>владелец</code> = <strong>тот, кто выполняет</strong></td>
+<td><a href="#read-vaccination">кто видит по id</a></td>
 </tr>
 </tbody></table>
 </div>
-<p><a id="vaccination-commands"></a></p>
-<h3 id="9-4-команды">9.4. Команды</h3>
-<p><a id="remindsoon"></a></p>
-<h4 id="напомнить-за-неделю-remindsoon">Напомнить за неделю · <code>RemindSoon</code></h4>
+<h3 id="vaccination-commands"><a id="9-4-команды"></a>9.4. Команды</h3>
+<h4 id="remindsoon"><a id="напомнить-за-неделю-remindsoon"></a>Напомнить за неделю · <code>RemindSoon</code></h4>
 <p>Напоминание за 7 дней до срока следующей прививки — один раз. Запускает таймер.</p>
 <ul>
 <li><strong>Кто:</strong> система (по таймеру).</li>
@@ -2395,8 +2307,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-vacc-remind-soon">За неделю до срока — напоминание</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-vacc-remind-soon-early">Раньше чем за неделю не напоминают</a> (NotDueSoon) · <a href="scenarios.html#sc-vacc-remind-soon-twice">За неделю напоминают один раз</a> (AlreadyRemindedSoon) · <a href="scenarios.html#sc-vacc-overdue-no-remind">Просроченной не напоминают за неделю</a> (AlreadyOverdue)</li>
 </ul>
-<p><a id="reminddue"></a></p>
-<h4 id="напомнить-в-срок-reminddue">Напомнить в срок · <code>RemindDue</code></h4>
+<h4 id="reminddue"><a id="напомнить-в-срок-reminddue"></a>Напомнить в срок · <code>RemindDue</code></h4>
 <p>Напоминание в день срока — один раз. Запускает таймер.</p>
 <ul>
 <li><strong>Кто:</strong> система (по таймеру).</li>
@@ -2412,8 +2323,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-vacc-remind-due">В день срока — напоминание записаться</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-vacc-remind-due-early">До срока «в срок» не напоминают</a> (NotDueYet) · <a href="scenarios.html#sc-vacc-remind-due-twice">В срок напоминают один раз</a> (AlreadyRemindedDue) · <a href="scenarios.html#sc-vacc-overdue-no-remind-due">Просроченной не напоминают в срок</a> (AlreadyOverdue) · <a href="scenarios.html#sc-vacc-renewed">О заменённой прививке не напоминают</a> (VaccinationRenewed)</li>
 </ul>
-<p><a id="markoverdue"></a></p>
-<h4 id="отметить-просрочку-markoverdue">Отметить просрочку · <code>MarkOverdue</code></h4>
+<h4 id="markoverdue"><a id="отметить-просрочку-markoverdue"></a>Отметить просрочку · <code>MarkOverdue</code></h4>
 <p>На следующий день после срока прививка просрочена. Запускает таймер.</p>
 <ul>
 <li><strong>Кто:</strong> система (по таймеру).</li>
@@ -2427,8 +2337,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-vacc-overdue">На следующий день после срока — просрочена</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-vacc-overdue-due-day">В день срока ещё не просрочена</a> (NotOverdueYet) · <a href="scenarios.html#sc-vacc-overdue-twice">Просрочку отмечают один раз</a> (AlreadyOverdue)</li>
 </ul>
-<p><a id="renew"></a></p>
-<h4 id="заменить-новой-renew">Заменить новой · <code>Renew</code></h4>
+<h4 id="renew"><a id="заменить-новой-renew"></a>Заменить новой · <code>Renew</code></h4>
 <p>Сделали новую прививку той же вакциной — прежняя заменена (вызывает «Сделать прививку»).</p>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
@@ -2437,11 +2346,9 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>События:</strong> <a href="#vaccinationreplaced">Прививка заменена новой</a>.</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<p><a id="vaccination-views"></a></p>
-<h3 id="9-5-представления">9.5. Представления</h3>
+<h3 id="vaccination-views"><a id="9-5-представления"></a>9.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
-<p><a id="vaccinationsofpet"></a></p>
-<h4 id="прививки-питомца-vaccinationsofpet">Прививки питомца · <code>VaccinationsOfPet</code></h4>
+<h4 id="vaccinationsofpet"><a id="прививки-питомца-vaccinationsofpet"></a>Прививки питомца · <code>VaccinationsOfPet</code></h4>
 <p>Прививки питомца — ближайший срок первым.</p>
 <ul>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
@@ -2455,8 +2362,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-vacc-pet-list">Прививки питомца — ближайший срок первым, заменённые не видны</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-vacc-pet-list-other">Прививки чужого питомца владелец не видит</a> (NotYourPet)</li>
 </ul>
-<p><a id="duesoonvaccinations"></a></p>
-<h4 id="скоро-срок-прививки-duesoonvaccinations">Скоро срок прививки · <code>DueSoonVaccinations</code></h4>
+<h4 id="duesoonvaccinations"><a id="скоро-срок-прививки-duesoonvaccinations"></a>Скоро срок прививки · <code>DueSoonVaccinations</code></h4>
 <p>Кому напомнить за неделю.</p>
 <ul>
 <li><strong>Кто:</strong> система (только изнутри, не по HTTP).</li>
@@ -2464,8 +2370,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Порядок:</strong> <code>срок следующей</code>, <code>прививка</code>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-vacc-due-soon-list">Кому напомнить за неделю</a></li>
 </ul>
-<p><a id="duevaccinations"></a></p>
-<h4 id="срок-прививки-duevaccinations">Срок прививки · <code>DueVaccinations</code></h4>
+<h4 id="duevaccinations"><a id="срок-прививки-duevaccinations"></a>Срок прививки · <code>DueVaccinations</code></h4>
 <p>Кому напомнить в день срока.</p>
 <ul>
 <li><strong>Кто:</strong> система (только изнутри, не по HTTP).</li>
@@ -2473,8 +2378,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Порядок:</strong> <code>срок следующей</code>, <code>прививка</code>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-vacc-due-list">Кому напомнить в срок</a></li>
 </ul>
-<p><a id="overduevaccinations"></a></p>
-<h4 id="просроченные-прививки-overduevaccinations">Просроченные прививки · <code>OverdueVaccinations</code></h4>
+<h4 id="overduevaccinations"><a id="просроченные-прививки-overduevaccinations"></a>Просроченные прививки · <code>OverdueVaccinations</code></h4>
 <p>Срок прошёл — пора отметить просрочку.</p>
 <ul>
 <li><strong>Кто:</strong> система (только изнутри, не по HTTP).</li>
@@ -2482,8 +2386,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Порядок:</strong> <code>срок следующей</code>, <code>прививка</code>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-vacc-overdue-list">Просроченные прививки</a></li>
 </ul>
-<p><a id="vaccination-invariants"></a></p>
-<h3 id="9-6-инварианты">9.6. Инварианты</h3>
+<h3 id="vaccination-invariants"><a id="9-6-инварианты"></a>9.6. Инварианты</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2497,8 +2400,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="vaccination-fields"></a></p>
-<h3 id="9-7-поля">9.7. Поля</h3>
+<h3 id="vaccination-fields"><a id="9-7-поля"></a>9.7. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2571,16 +2473,14 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="pet"></a></p>
-<h2 id="10-питомец-pet">10. Питомец · <code>Pet</code></h2>
+<h2 id="pet"><a id="10-питомец-pet"></a>10. Питомец · <code>Pet</code></h2>
 <p>Питомец владельца: вид, порода, чип, аллергии. Владелец видит только своих питомцев.</p>
 <p>Статус — <code>статус</code>: начальный «жив», конечные «умер».</p>
 <p><a id="read-pet"></a></p>
 <p><strong>Кто видит по id:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом; условие: <a href="#rule-pet-ownpet">свой питомец</a>. Если условие не выполнено — агрегат как будто не существует (404). <strong>Примеры:</strong> <a href="scenarios.html#sc-pet-read-own">Владелец открывает своего питомца</a> · <a href="scenarios.html#sc-pet-read-other">Чужой питомец для владельца не существует</a> (NotFound)</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
 <p><strong>Связанные (только чтение):</strong> <code>appointments</code> — запись на приём, у которых <code>питомец</code> = id; <code>vaccinations</code> — прививка, у которых <code>питомец</code> = id.</p>
-<p><a id="pet-states"></a></p>
-<h3 id="10-1-статусы">10.1. Статусы</h3>
+<h3 id="pet-states"><a id="10-1-статусы"></a>10.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#addpet">Владелец: Завести питомца</a> (создаёт другой агрегат) → «жив». Объявленный начальный статус (<code>@initial</code>) — «жив».</p>
 <div class="states">
 <h5>Как появляется запись</h5>
@@ -2618,8 +2518,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-</details><p><a id="pet-matrix"></a></p>
-<h3 id="10-2-что-можно-в-каждом-статусе">10.2. Что можно в каждом статусе</h3>
+</details><h3 id="pet-matrix"><a id="10-2-что-можно-в-каждом-статусе"></a>10.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2656,8 +2555,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
-<p><a id="pet-rules"></a></p>
-<h3 id="10-3-правила">10.3. Правила</h3>
+<h3 id="pet-rules"><a id="10-3-правила"></a>10.3. Правила</h3>
 <p>Именованные условия: в проверках и вариантах команд — по названию.</p>
 <div class="table"><table>
 <thead>
@@ -2665,19 +2563,19 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <th>Правило</th>
 <th>В коде</th>
 <th>Условие</th>
+<th>Где применяется</th>
 </tr>
 </thead>
 <tbody><tr>
 <td><a id="rule-pet-ownpet"></a>свой питомец</td>
 <td><code>ownPet</code></td>
 <td><strong>роль того, кто выполняет</strong> ≠ «владелец питомца» <strong>или</strong> <code>владелец</code> = <strong>тот, кто выполняет</strong></td>
+<td><a href="#updatepet">Изменить сведения</a>, <a href="#read-pet">кто видит по id</a></td>
 </tr>
 </tbody></table>
 </div>
-<p><a id="pet-commands"></a></p>
-<h3 id="10-4-команды">10.4. Команды</h3>
-<p><a id="updatepet"></a></p>
-<h4 id="изменить-сведения-updatepet">Изменить сведения · <code>UpdatePet</code></h4>
+<h3 id="pet-commands"><a id="10-4-команды"></a>10.4. Команды</h3>
+<h4 id="updatepet"><a id="изменить-сведения-updatepet"></a>Изменить сведения · <code>UpdatePet</code></h4>
 <ul>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач.</li>
 <li><strong>Параметры:</strong><ul>
@@ -2697,8 +2595,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-update">Владелец уточняет сведения о питомце</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-update-other">Чужого питомца владелец не меняет</a> (NotYourPet)</li>
 </ul>
-<p><a id="setchip"></a></p>
-<h4 id="записать-чип-setchip">Записать чип · <code>SetChip</code></h4>
+<h4 id="setchip"><a id="записать-чип-setchip"></a>Записать чип · <code>SetChip</code></h4>
 <p>Записать номер чипа после чипирования.</p>
 <ul>
 <li><strong>Кто:</strong> врач, медсестра.</li>
@@ -2712,8 +2609,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-chip">Врач записывает номер чипа</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-chip-taken">Номер чипа уже у другого питомца</a> (ChipTaken) · <a href="scenarios.html#sc-pet-chip-invalid">Номер чипа — 15 цифр</a> (ChipInvalid)</li>
 </ul>
-<p><a id="addallergy"></a></p>
-<h4 id="добавить-аллергию-addallergy">Добавить аллергию · <code>AddAllergy</code></h4>
+<h4 id="addallergy"><a id="добавить-аллергию-addallergy"></a>Добавить аллергию · <code>AddAllergy</code></h4>
 <ul>
 <li><strong>Кто:</strong> врач, медсестра.</li>
 <li><strong>Параметры:</strong><ul>
@@ -2730,8 +2626,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-allergy">Медсестра добавляет аллергию</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-allergy-known">Аллергия уже записана</a> (AllergyKnown) · <a href="scenarios.html#sc-pet-deceased-update">Сведения умершего питомца не меняются</a> (PetDeceased)</li>
 </ul>
-<p><a id="removeallergy"></a></p>
-<h4 id="убрать-аллергию-removeallergy">Убрать аллергию · <code>RemoveAllergy</code></h4>
+<h4 id="removeallergy"><a id="убрать-аллергию-removeallergy"></a>Убрать аллергию · <code>RemoveAllergy</code></h4>
 <ul>
 <li><strong>Кто:</strong> врач.</li>
 <li><strong>Параметры:</strong> <em>allergy</em> (строка; без пробелов по краям).</li>
@@ -2745,8 +2640,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-allergy-remove">Врач убирает аллергию</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-allergy-remove-unknown">Убрать можно только записанную аллергию</a> (AllergyUnknown)</li>
 </ul>
-<p><a id="updateextra"></a></p>
-<h4 id="изменить-дополнительные-сведения-updateextra">Изменить дополнительные сведения · <code>UpdateExtra</code></h4>
+<h4 id="updateextra"><a id="изменить-дополнительные-сведения-updateextra"></a>Изменить дополнительные сведения · <code>UpdateExtra</code></h4>
 <p>Настраиваемые поля клиники: новое — поверх прежнего, пустое значение (null) удаляет поле.</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, врач.</li>
@@ -2756,8 +2650,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Меняет:</strong> <code>дополнительные сведения</code> ← merge(<code>дополнительные сведения</code>, <em>extra</em>).</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-extra">Дополнительные сведения — поверх прежних, пустое удаляет</a></li>
 </ul>
-<p><a id="recordvaccination"></a></p>
-<h4 id="записать-прививку-recordvaccination">Записать прививку · <code>RecordVaccination</code></h4>
+<h4 id="recordvaccination"><a id="записать-прививку-recordvaccination"></a>Записать прививку · <code>RecordVaccination</code></h4>
 <p>Прививка сделана на приёме (вызывает «Сделать прививку»): срок следующей — через интервал вида животного; прежняя той же вакциной заменяется.</p>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
@@ -2768,8 +2661,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>События:</strong> <a href="#vaccinationgiven">Прививка сделана</a> (о созданном).</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<p><a id="markdeceased"></a></p>
-<h4 id="отметить-смерть-markdeceased">Отметить смерть · <code>MarkDeceased</code></h4>
+<h4 id="markdeceased"><a id="отметить-смерть-markdeceased"></a>Отметить смерть · <code>MarkDeceased</code></h4>
 <p>Отметить смерть: будущие записи питомца отменяются в той же транзакции.</p>
 <ul>
 <li><strong>Кто:</strong> врач, администратор регистратуры.</li>
@@ -2779,11 +2671,9 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>События:</strong> <a href="#petdied">Питомец умер</a>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-pet-died">Смерть питомца отменяет его будущие записи</a> · <a href="scenarios.html#sc-appt-pet-died-in-visit">Запись, по которой питомец уже пришёл, при его смерти не отменяется</a> · <a href="scenarios.html#sc-pet-died">Врач отмечает смерть питомца</a></li>
 </ul>
-<p><a id="pet-views"></a></p>
-<h3 id="10-5-представления">10.5. Представления</h3>
+<h3 id="pet-views"><a id="10-5-представления"></a>10.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
-<p><a id="petsofowner"></a></p>
-<h4 id="питомцы-владельца-petsofowner">Питомцы владельца · <code>PetsOfOwner</code></h4>
+<h4 id="petsofowner"><a id="питомцы-владельца-petsofowner"></a>Питомцы владельца · <code>PetsOfOwner</code></h4>
 <p>Питомцы владельца: владелец — только свои.</p>
 <ul>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
@@ -2797,8 +2687,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-of-owner">Владелец видит своих питомцев</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-of-other-owner">Чужих питомцев владелец не видит</a> (NotYourRecord)</li>
 </ul>
-<p><a id="petbychip"></a></p>
-<h4 id="питомец-по-чипу-petbychip">Питомец по чипу · <code>PetByChip</code></h4>
+<h4 id="petbychip"><a id="питомец-по-чипу-petbychip"></a>Питомец по чипу · <code>PetByChip</code></h4>
 <p>Найти питомца по номеру чипа (потерявшееся животное).</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, врач, медсестра.</li>
@@ -2807,8 +2696,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Порядок:</strong> <code>номер питомца</code>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-by-chip">Найти питомца по чипу</a></li>
 </ul>
-<p><a id="pet-invariants"></a></p>
-<h3 id="10-6-инварианты">10.6. Инварианты</h3>
+<h3 id="pet-invariants"><a id="10-6-инварианты"></a>10.6. Инварианты</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2822,8 +2710,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="pet-fields"></a></p>
-<h3 id="10-7-поля">10.7. Поля</h3>
+<h3 id="pet-fields"><a id="10-7-поля"></a>10.7. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2914,16 +2801,14 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="appointment"></a></p>
-<h2 id="11-запись-на-приём-appointment">11. Запись на приём · <code>Appointment</code></h2>
+<h2 id="appointment"><a id="11-запись-на-приём-appointment"></a>11. Запись на приём · <code>Appointment</code></h2>
 <p>Запись питомца на приём к врачу филиала. Номер — «ПР-год-номер». У врача на одно время — одна действующая запись. Владелец видит свои записи, персонал — записи своего филиала.</p>
 <p>Статус — <code>статус</code>: начальный «заявка», конечные «завершена», «отменена», «не пришёл».</p>
 <p><a id="read-appointment"></a></p>
 <p><strong>Кто видит по id:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети; условие: <a href="#rule-appointment-cansee">своя запись или персонал филиала</a>. Если условие не выполнено — агрегат как будто не существует (404). <strong>Примеры:</strong> <a href="scenarios.html#sc-appt-read-owner">Владелец открывает свою запись</a> · <a href="scenarios.html#sc-appt-read-other-owner">Чужая запись для владельца не существует</a> (NotFound) · <a href="scenarios.html#sc-appt-read-staff-other-clinic">Персонал другого филиала запись не видит</a> (NotFound)</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
 <p><strong>Не повторяется:</strong> <code>врач</code> + <code>начало</code> — среди тех, где <code>статус</code> ∈ {«заявка», «подтверждена», «пришёл»}; иначе — <a href="#slottaken">SlotTaken</a>.</p>
-<p><a id="appointment-states"></a></p>
-<h3 id="11-1-статусы">11.1. Статусы</h3>
+<h3 id="appointment-states"><a id="11-1-статусы"></a>11.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#request">Записаться</a> → «заявка»; <a href="#book">Записать</a> → «подтверждена»; <a href="#walkin">Принять без записи</a> → «пришёл». Объявленный начальный статус (<code>@initial</code>) — «заявка».</p>
 <div class="states">
 <h5>Как появляется запись</h5>
@@ -3022,8 +2907,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-</details><p><a id="appointment-matrix"></a></p>
-<h3 id="11-2-что-можно-в-каждом-статусе">11.2. Что можно в каждом статусе</h3>
+</details><h3 id="appointment-matrix"><a id="11-2-что-можно-в-каждом-статусе"></a>11.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3121,8 +3005,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
-<p><a id="appointment-rules"></a></p>
-<h3 id="11-3-правила">11.3. Правила</h3>
+<h3 id="appointment-rules"><a id="11-3-правила"></a>11.3. Правила</h3>
 <p>Именованные условия: в проверках и вариантах команд — по названию.</p>
 <div class="table"><table>
 <thead>
@@ -3130,24 +3013,25 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <th>Правило</th>
 <th>В коде</th>
 <th>Условие</th>
+<th>Где применяется</th>
 </tr>
 </thead>
 <tbody><tr>
 <td><a id="rule-appointment-clinicstaff"></a>сотрудник филиала</td>
 <td><code>clinicStaff</code></td>
 <td>((<strong>тот, кто выполняет</strong> ∈ <code>филиал.врачи</code> <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.медсёстры</code>) <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.администраторы регистратуры</code>) <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.управляющие</code></td>
+<td><a href="#confirm">Подтвердить</a>, <a href="#cancel">Отменить</a>, <a href="#checkin">Отметить приход</a>, <a href="#reschedule">Перенести</a></td>
 </tr>
 <tr>
 <td><a id="rule-appointment-cansee"></a>своя запись или персонал филиала</td>
 <td><code>canSee</code></td>
 <td>если <strong>роль того, кто выполняет</strong> = «владелец питомца», то <code>владелец</code> = <strong>тот, кто выполняет</strong>, иначе <strong>роль того, кто выполняет</strong> = «администратор сети» <strong>или</strong> <a href="#rule-appointment-clinicstaff">сотрудник филиала</a></td>
+<td><a href="#read-appointment">кто видит по id</a></td>
 </tr>
 </tbody></table>
 </div>
-<p><a id="appointment-commands"></a></p>
-<h3 id="11-4-команды">11.4. Команды</h3>
-<p><a id="request"></a></p>
-<h4 id="записаться-request">Записаться · <code>Request</code></h4>
+<h3 id="appointment-commands"><a id="11-4-команды"></a>11.4. Команды</h3>
+<h4 id="request"><a id="записаться-request"></a>Записаться · <code>Request</code></h4>
 <p>Владелец оставляет заявку в приложении: её подтверждает регистратура.</p>
 <ul>
 <li><strong>Кто:</strong> владелец питомца.</li>
@@ -3177,8 +3061,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a> · <a href="scenarios.html#sc-appt-request-slot-freed">Время отменённой записи снова свободно</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-request-other-pet">Чужого питомца не записать</a> (NotYourPet) · <a href="scenarios.html#sc-appt-request-as-other">Владелец записывает только от своего имени</a> (NotYourRecord) · <a href="scenarios.html#sc-appt-request-blocked">Заблокированный владелец не записывается</a> (OwnerBlocked) · <a href="scenarios.html#sc-appt-request-deceased">Умершего питомца не записать</a> (PetDeceased) · <a href="scenarios.html#sc-appt-request-suspended">В закрытый филиал не записать</a> (ClinicSuspended) · <a href="scenarios.html#sc-appt-request-not-clinic-vet">Врач — из этого филиала</a> (NotClinicVet) · <a href="scenarios.html#sc-appt-request-past">На прошедшее время не записать</a> (StartsInPast) · <a href="scenarios.html#sc-appt-request-now">На текущий момент не записать — время уже наступило</a> (StartsInPast) · <a href="scenarios.html#sc-appt-request-slot-taken">У врача на это время уже есть запись</a> (SlotTaken)</li>
 </ul>
-<p><a id="book"></a></p>
-<h4 id="записать-book">Записать · <code>Book</code></h4>
+<h4 id="book"><a id="записать-book"></a>Записать · <code>Book</code></h4>
 <p>Регистратура записывает по телефону: запись сразу подтверждена.</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры.</li>
@@ -3208,8 +3091,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-book-now">Запись на текущий момент — отказ, время уже наступило</a> (StartsInPast) · <a href="scenarios.html#sc-appt-book-other-clinic">Регистратура записывает только в свой филиал</a> (NotClinicStaff)</li>
 </ul>
-<p><a id="walkin"></a></p>
-<h4 id="принять-без-записи-walkin">Принять без записи · <code>WalkIn</code></h4>
+<h4 id="walkin"><a id="принять-без-записи-walkin"></a>Принять без записи · <code>WalkIn</code></h4>
 <p>Пришли без записи: регистратура оформляет запись на сейчас — питомец уже пришёл.</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры.</li>
@@ -3236,8 +3118,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>События:</strong> <a href="#appointmentcheckedin">Питомец пришёл</a>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-walk-in">Пришли без записи — сразу «пришёл»</a></li>
 </ul>
-<p><a id="confirm"></a></p>
-<h4 id="подтвердить-confirm">Подтвердить · <code>Confirm</code></h4>
+<h4 id="confirm"><a id="подтвердить-confirm"></a>Подтвердить · <code>Confirm</code></h4>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры.</li>
 <li><strong>Когда:</strong> «заявка» → «подтверждена».</li>
@@ -3250,8 +3131,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-confirm">Регистратура подтверждает заявку — владельцу уведомление</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-confirm-twice">Подтверждённую не подтверждают снова</a> (AlreadyConfirmed) · <a href="scenarios.html#sc-appt-confirm-other-clinic">Подтверждает регистратура своего филиала</a> (NotClinicStaff) · <a href="scenarios.html#sc-appt-confirm-checked-in">Пришедшего не подтверждают</a> (AlreadyCheckedIn)</li>
 </ul>
-<p><a id="cancel"></a></p>
-<h4 id="отменить-cancel">Отменить · <code>Cancel</code></h4>
+<h4 id="cancel"><a id="отменить-cancel"></a>Отменить · <code>Cancel</code></h4>
 <p>Отменить: владелец — свою и не позже чем за 2 часа до начала; регистратура — в любое время до прихода.</p>
 <ul>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры.</li>
@@ -3272,8 +3152,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-cancel-owner">Владелец отменяет за сутки — уведомление о записи снимается</a> · <a href="scenarios.html#sc-appt-cancel-2h">Владелец отменяет ровно за 2 часа до начала — можно</a> · <a href="scenarios.html#sc-appt-cancel-reception-late">Регистратура отменяет и в последний момент</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-cancel-owner-late">Позже чем за 2 часа владелец не отменяет</a> (CancelTooLate) · <a href="scenarios.html#sc-appt-cancel-owner-other">Чужую запись владелец не отменяет</a> (NotYourAppointment) · <a href="scenarios.html#sc-appt-cancel-checked-in">После прихода запись не отменить</a> (AlreadyCheckedIn) · <a href="scenarios.html#sc-appt-cancel-closed">Закрытая запись не меняется</a> (AppointmentClosed)</li>
 </ul>
-<p><a id="checkin"></a></p>
-<h4 id="отметить-приход-checkin">Отметить приход · <code>CheckIn</code></h4>
+<h4 id="checkin"><a id="отметить-приход-checkin"></a>Отметить приход · <code>CheckIn</code></h4>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры.</li>
 <li><strong>Когда:</strong> «подтверждена» → «пришёл».</li>
@@ -3287,8 +3166,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-check-in">Регистратура отмечает приход — напоминание снимается</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-check-in-unconfirmed">Неподтверждённая заявка — сначала подтвердить</a> (NotConfirmed) · <a href="scenarios.html#sc-appt-check-in-twice">Приход отмечают один раз</a> (AlreadyCheckedIn)</li>
 </ul>
-<p><a id="reschedule"></a></p>
-<h4 id="перенести-reschedule">Перенести · <code>Reschedule</code></h4>
+<h4 id="reschedule"><a id="перенести-reschedule"></a>Перенести · <code>Reschedule</code></h4>
 <p>Перенести на другое время или к другому врачу того же филиала.</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры.</li>
@@ -3305,8 +3183,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-reschedule">Перенос к другому врачу — напоминание придёт заново</a> · <a href="scenarios.html#sc-appt-reschedule-request">Заявку тоже можно перенести — она остаётся заявкой</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-reschedule-other-vet">Перенести можно только к врачу этого филиала</a> (NotClinicVet) · <a href="scenarios.html#sc-appt-reschedule-now">Перенос на текущий момент — отказ, время уже наступило</a> (StartsInPast) · <a href="scenarios.html#sc-appt-reschedule-checked-in">После прихода не переносят</a> (AlreadyCheckedIn)</li>
 </ul>
-<p><a id="remind"></a></p>
-<h4 id="напомнить-remind">Напомнить · <code>Remind</code></h4>
+<h4 id="remind"><a id="напомнить-remind"></a>Напомнить · <code>Remind</code></h4>
 <p>Напоминание владельцу — за сутки до начала, один раз. Запускает таймер.</p>
 <ul>
 <li><strong>Кто:</strong> система (по таймеру).</li>
@@ -3322,8 +3199,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-remind">Напоминание — за сутки до начала</a> · <a href="scenarios.html#sc-appt-remind-24h">Напоминание ровно за сутки до начала — отправляется</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-remind-early">Раньше чем за сутки не напоминают</a> (TooEarlyToRemind) · <a href="scenarios.html#sc-appt-remind-twice">Напоминают один раз</a> (AlreadyReminded) · <a href="scenarios.html#sc-appt-remind-requested">Неподтверждённой заявке не напоминают</a> (NotConfirmed)</li>
 </ul>
-<p><a id="marknoshow"></a></p>
-<h4 id="отметить-неявку-marknoshow">Отметить неявку · <code>MarkNoShow</code></h4>
+<h4 id="marknoshow"><a id="отметить-неявку-marknoshow"></a>Отметить неявку · <code>MarkNoShow</code></h4>
 <p>Не пришёл: через 30 минут после начала подтверждённой записи. Запускает таймер.</p>
 <ul>
 <li><strong>Кто:</strong> система (по таймеру).</li>
@@ -3337,8 +3213,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-no-show">Не пришёл за 30 минут — неявка</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-no-show-early">Через 20 минут — ещё ждём</a> (TooEarlyForNoShow) · <a href="scenarios.html#sc-appt-no-show-checked-in">Пришедшего неявкой не отметить</a> (AlreadyCheckedIn)</li>
 </ul>
-<p><a id="expirerequest"></a></p>
-<h4 id="отменить-неподтверждённую-expirerequest">Отменить неподтверждённую · <code>ExpireRequest</code></h4>
+<h4 id="expirerequest"><a id="отменить-неподтверждённую-expirerequest"></a>Отменить неподтверждённую · <code>ExpireRequest</code></h4>
 <p>Заявку не подтвердили до начала приёма — она отменяется сама, владельцу приходит сообщение. Запускает таймер.</p>
 <ul>
 <li><strong>Кто:</strong> система (по таймеру).</li>
@@ -3353,8 +3228,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-expire-request">Заявку не подтвердили до начала — она отменяется</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-expire-request-early">До начала приёма заявку ещё можно подтвердить</a> (TooEarlyToExpire) · <a href="scenarios.html#sc-appt-expire-confirmed">Подтверждённая запись не отменяется как неподтверждённая</a> (AlreadyConfirmed) · <a href="scenarios.html#sc-appt-expire-checked-in">Пришедшего не отменить</a> (AlreadyCheckedIn)</li>
 </ul>
-<p><a id="startvisit"></a></p>
-<h4 id="начать-приём-startvisit">Начать приём · <code>StartVisit</code></h4>
+<h4 id="startvisit"><a id="начать-приём-startvisit"></a>Начать приём · <code>StartVisit</code></h4>
 <p>Врач филиала начинает приём пришедшего питомца — один приём на запись.</p>
 <ul>
 <li><strong>Кто:</strong> врач.</li>
@@ -3370,8 +3244,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-start">Врач начинает приём пришедшего питомца</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-start-not-checked-in">Пока питомец не пришёл, приём не начать</a> (NotCheckedIn) · <a href="scenarios.html#sc-visit-start-requested">По заявке приём не начать</a> (NotCheckedIn) · <a href="scenarios.html#sc-visit-start-twice">На одну запись — один приём</a> (VisitAlreadyStarted) · <a href="scenarios.html#sc-visit-start-other-clinic">Врач другого филиала приём не начнёт</a> (NotClinicVet) · <a href="scenarios.html#sc-visit-start-closed">По завершённой записи приём не начать</a> (AppointmentClosed)</li>
 </ul>
-<p><a id="completevisit"></a></p>
-<h4 id="завершить-приём-окончен-completevisit">Завершить: приём окончен · <code>CompleteVisit</code></h4>
+<h4 id="completevisit"><a id="завершить-приём-окончен-completevisit"></a>Завершить: приём окончен · <code>CompleteVisit</code></h4>
 <p>Приём завершён — запись завершается (вызывает «Завершить приём»).</p>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
@@ -3379,8 +3252,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Отказ по статусу:</strong> «заявка» — <a href="#notcheckedin">NotCheckedIn</a>; «подтверждена» — <a href="#notcheckedin">NotCheckedIn</a>; «завершена», «отменена», «не пришёл» — <a href="#appointmentclosed">AppointmentClosed</a> (конечные).</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<p><a id="cancelfordeceased"></a></p>
-<h4 id="отменить-питомец-умер-cancelfordeceased">Отменить: питомец умер · <code>CancelForDeceased</code></h4>
+<h4 id="cancelfordeceased"><a id="отменить-питомец-умер-cancelfordeceased"></a>Отменить: питомец умер · <code>CancelForDeceased</code></h4>
 <p>Питомец умер — его будущие записи отменяются (вызывает «Отметить смерть»).</p>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
@@ -3390,11 +3262,9 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>События:</strong> <a href="#appointmentcancelled">Запись отменена</a>.</li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-cancel-deceased-checked-in">Отмена из-за смерти не трогает запись, по которой питомец уже пришёл</a> (AlreadyCheckedIn)</li>
 </ul>
-<p><a id="appointment-views"></a></p>
-<h3 id="11-5-представления">11.5. Представления</h3>
+<h3 id="appointment-views"><a id="11-5-представления"></a>11.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
-<p><a id="appointmentsofowner"></a></p>
-<h4 id="мои-записи-appointmentsofowner">Мои записи · <code>AppointmentsOfOwner</code></h4>
+<h4 id="appointmentsofowner"><a id="мои-записи-appointmentsofowner"></a>Мои записи · <code>AppointmentsOfOwner</code></h4>
 <p>Записи владельца — в приложении.</p>
 <ul>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры.</li>
@@ -3408,8 +3278,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-of-owner">Владелец видит свои записи — по времени</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-of-other-owner">Чужие записи владелец не видит</a> (NotYourRecord)</li>
 </ul>
-<p><a id="clinicday"></a></p>
-<h4 id="расписание-филиала-на-день-clinicday">Расписание филиала на день · <code>ClinicDay</code></h4>
+<h4 id="clinicday"><a id="расписание-филиала-на-день-clinicday"></a>Расписание филиала на день · <code>ClinicDay</code></h4>
 <p>Расписание филиала на день: по врачам (ФИО), у врача — по времени; питомец, врач, телефон владельца.</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
@@ -3428,8 +3297,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Порядок:</strong> <code>врач → ФИО</code>, <code>начало</code>, <code>запись</code>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-clinic-day">Расписание филиала на день — с кличкой, врачом и телефоном владельца</a> · <a href="scenarios.html#sc-appt-clinic-day-by-vet">Расписание дня — по врачам (ФИО), у врача — по времени</a></li>
 </ul>
-<p><a id="duereminders"></a></p>
-<h4 id="пора-напомнить-duereminders">Пора напомнить · <code>DueReminders</code></h4>
+<h4 id="duereminders"><a id="пора-напомнить-duereminders"></a>Пора напомнить · <code>DueReminders</code></h4>
 <p>Кому пора напомнить: подтверждённые записи, до начала которых меньше суток.</p>
 <ul>
 <li><strong>Кто:</strong> система (только изнутри, не по HTTP).</li>
@@ -3437,8 +3305,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Порядок:</strong> <code>начало</code>, <code>запись</code>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-due-reminders">Кому пора напомнить</a> · <a href="scenarios.html#sc-appt-due-reminders-24h">Ровно за сутки до начала — пора напомнить</a></li>
 </ul>
-<p><a id="noshowcandidates"></a></p>
-<h4 id="кандидаты-в-неявку-noshowcandidates">Кандидаты в неявку · <code>NoShowCandidates</code></h4>
+<h4 id="noshowcandidates"><a id="кандидаты-в-неявку-noshowcandidates"></a>Кандидаты в неявку · <code>NoShowCandidates</code></h4>
 <p>Подтверждённые записи, по которым питомец не пришёл за 30 минут.</p>
 <ul>
 <li><strong>Кто:</strong> система (только изнутри, не по HTTP).</li>
@@ -3446,8 +3313,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Порядок:</strong> <code>начало</code>, <code>запись</code>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-no-show-candidates">Кандидаты в неявку</a> · <a href="scenarios.html#sc-appt-no-show-30m">Ровно 30 минут после начала — уже кандидат в неявку</a></li>
 </ul>
-<p><a id="expiredrequests"></a></p>
-<h4 id="просроченные-заявки-expiredrequests">Просроченные заявки · <code>ExpiredRequests</code></h4>
+<h4 id="expiredrequests"><a id="просроченные-заявки-expiredrequests"></a>Просроченные заявки · <code>ExpiredRequests</code></h4>
 <p>Заявки, время которых наступило, а их не подтвердили.</p>
 <ul>
 <li><strong>Кто:</strong> система (только изнутри, не по HTTP).</li>
@@ -3455,8 +3321,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Порядок:</strong> <code>начало</code>, <code>запись</code>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-expired-requests">Просроченные заявки</a> · <a href="scenarios.html#sc-appt-expired-requests-at-start">Заявка в момент начала приёма — уже просрочена</a></li>
 </ul>
-<p><a id="appointment-invariants"></a></p>
-<h3 id="11-6-инварианты">11.6. Инварианты</h3>
+<h3 id="appointment-invariants"><a id="11-6-инварианты"></a>11.6. Инварианты</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3474,8 +3339,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="appointment-fields"></a></p>
-<h3 id="11-7-поля">11.7. Поля</h3>
+<h3 id="appointment-fields"><a id="11-7-поля"></a>11.7. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3560,16 +3424,14 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="clinic"></a></p>
-<h2 id="12-филиал-clinic">12. Филиал · <code>Clinic</code></h2>
+<h2 id="clinic"><a id="12-филиал-clinic"></a>12. Филиал · <code>Clinic</code></h2>
 <p>Филиал сети: адрес, телефон и персонал по ролям. Код филиала задаёт администратор сети: msk_center.</p>
 <p>Статус — <code>статус</code>: начальный «работает».</p>
 <p><a id="read-clinic"></a></p>
 <p><strong>Кто видит по id:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом (правила чтения нет).</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
 <p><strong>Связанные (только чтение):</strong> <code>appointments</code> — запись на приём, у которых <code>филиал</code> = id.</p>
-<p><a id="clinic-states"></a></p>
-<h3 id="12-1-статусы">12.1. Статусы</h3>
+<h3 id="clinic-states"><a id="12-1-статусы"></a>12.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#openclinic">Открыть филиал</a> → «работает». Объявленный начальный статус (<code>@initial</code>) — «работает».</p>
 <div class="states">
 <h5>Как появляется запись</h5>
@@ -3608,8 +3470,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-</details><p><a id="clinic-matrix"></a></p>
-<h3 id="12-2-что-можно-в-каждом-статусе">12.2. Что можно в каждом статусе</h3>
+</details><h3 id="clinic-matrix"><a id="12-2-что-можно-в-каждом-статусе"></a>12.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3640,8 +3501,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
-<p><a id="clinic-rules"></a></p>
-<h3 id="12-3-правила">12.3. Правила</h3>
+<h3 id="clinic-rules"><a id="12-3-правила"></a>12.3. Правила</h3>
 <p>Именованные условия: в проверках и вариантах команд — по названию.</p>
 <div class="table"><table>
 <thead>
@@ -3649,19 +3509,19 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <th>Правило</th>
 <th>В коде</th>
 <th>Условие</th>
+<th>Где применяется</th>
 </tr>
 </thead>
 <tbody><tr>
 <td><a id="rule-clinic-onstaff"></a>сотрудник в персонале филиала</td>
 <td><code>onStaff</code></td>
 <td>((<em>staffId</em> ∈ <code>врачи</code> <strong>или</strong> <em>staffId</em> ∈ <code>медсёстры</code>) <strong>или</strong> <em>staffId</em> ∈ <code>администраторы регистратуры</code>) <strong>или</strong> <em>staffId</em> ∈ <code>управляющие</code></td>
+<td><a href="#assignstaff">Включить в персонал</a>, <a href="#unassignstaff">Исключить из персонала</a>, <a href="#clinicsofstaff">Филиалы сотрудника</a></td>
 </tr>
 </tbody></table>
 </div>
-<p><a id="clinic-commands"></a></p>
-<h3 id="12-4-команды">12.4. Команды</h3>
-<p><a id="openclinic"></a></p>
-<h4 id="открыть-филиал-openclinic">Открыть филиал · <code>OpenClinic</code></h4>
+<h3 id="clinic-commands"><a id="12-4-команды"></a>12.4. Команды</h3>
+<h4 id="openclinic"><a id="открыть-филиал-openclinic"></a>Открыть филиал · <code>OpenClinic</code></h4>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
 <li><strong>Параметры:</strong><ul>
@@ -3676,8 +3536,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-open">Открыть филиал</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-open-phone">Телефон — в формате +7XXXXXXXXXX</a> (PhoneInvalid)</li>
 </ul>
-<p><a id="updateinfo"></a></p>
-<h4 id="изменить-сведения-updateinfo">Изменить сведения · <code>UpdateInfo</code></h4>
+<h4 id="updateinfo"><a id="изменить-сведения-updateinfo"></a>Изменить сведения · <code>UpdateInfo</code></h4>
 <ul>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
 <li><strong>Параметры:</strong><ul>
@@ -3690,8 +3549,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Меняет:</strong> <code>название</code> ← <em>name</em>; <code>адрес</code> ← <em>address</em>; <code>телефон</code> ← <em>phone</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-update">Управляющий меняет сведения филиала</a></li>
 </ul>
-<p><a id="assignstaff"></a></p>
-<h4 id="включить-в-персонал-assignstaff">Включить в персонал · <code>AssignStaff</code></h4>
+<h4 id="assignstaff"><a id="включить-в-персонал-assignstaff"></a>Включить в персонал · <code>AssignStaff</code></h4>
 <p>Включить сотрудника в персонал: список — по его должности.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
@@ -3706,8 +3564,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-assign-vet">Врач попадает в список врачей филиала</a> · <a href="scenarios.html#sc-clinic-assign-manager">Управляющий — в список управляющих</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-assign-dismissed">Уволенного в персонал не включить</a> (StaffNotActive) · <a href="scenarios.html#sc-clinic-assign-twice">Сотрудник уже в персонале</a> (AlreadyOnStaff) · <a href="scenarios.html#sc-clinic-assign-unknown">Нет такого сотрудника</a> (NotFound) · <a href="scenarios.html#sc-clinic-receptionist-cannot">Регистратура персонал не меняет</a> (ActorNotAllowed)</li>
 </ul>
-<p><a id="unassignstaff"></a></p>
-<h4 id="исключить-из-персонала-unassignstaff">Исключить из персонала · <code>UnassignStaff</code></h4>
+<h4 id="unassignstaff"><a id="исключить-из-персонала-unassignstaff"></a>Исключить из персонала · <code>UnassignStaff</code></h4>
 <ul>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
 <li><strong>Параметры:</strong> <em>staffId</em> (строка).</li>
@@ -3720,8 +3577,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-unassign">Исключить из персонала</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-unassign-absent">Исключить можно только того, кто в персонале</a> (NotOnStaff)</li>
 </ul>
-<p><a id="suspend"></a></p>
-<h4 id="временно-закрыть-suspend">Временно закрыть · <code>Suspend</code></h4>
+<h4 id="suspend"><a id="временно-закрыть-suspend"></a>Временно закрыть · <code>Suspend</code></h4>
 <p>Временно закрыть: только если на будущее нет записей — их сначала переносят или отменяют.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
@@ -3734,8 +3590,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-suspend-past-only">Прошедшие записи закрыть филиал не мешают</a> · <a href="scenarios.html#sc-clinic-suspend">Временно закрыть филиал</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-suspend-with-future">Филиал с будущими записями не закрыть</a> (HasFutureAppointments) · <a href="scenarios.html#sc-clinic-suspend-twice">Закрытый не закрыть снова</a> (ClinicSuspended)</li>
 </ul>
-<p><a id="resume"></a></p>
-<h4 id="открыть-снова-resume">Открыть снова · <code>Resume</code></h4>
+<h4 id="resume"><a id="открыть-снова-resume"></a>Открыть снова · <code>Resume</code></h4>
 <ul>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
 <li><strong>Когда:</strong> «временно закрыт» → «работает».</li>
@@ -3743,11 +3598,9 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-resume">Открыть снова</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-resume-open">Работающий не открыть снова</a> (ClinicNotSuspended)</li>
 </ul>
-<p><a id="clinic-views"></a></p>
-<h3 id="12-5-представления">12.5. Представления</h3>
+<h3 id="clinic-views"><a id="12-5-представления"></a>12.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
-<p><a id="openclinics"></a></p>
-<h4 id="работающие-филиалы-openclinics">Работающие филиалы · <code>OpenClinics</code></h4>
+<h4 id="openclinics"><a id="работающие-филиалы-openclinics"></a>Работающие филиалы · <code>OpenClinics</code></h4>
 <p>Работающие филиалы — для записи на приём.</p>
 <ul>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети.</li>
@@ -3755,8 +3608,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Порядок:</strong> <code>название</code>, <code>код филиала</code>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-open-list">Работающие филиалы — для записи</a></li>
 </ul>
-<p><a id="clinicsofstaff"></a></p>
-<h4 id="филиалы-сотрудника-clinicsofstaff">Филиалы сотрудника · <code>ClinicsOfStaff</code></h4>
+<h4 id="clinicsofstaff"><a id="филиалы-сотрудника-clinicsofstaff"></a>Филиалы сотрудника · <code>ClinicsOfStaff</code></h4>
 <p>Филиалы, где работает сотрудник.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
@@ -3765,8 +3617,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Порядок:</strong> <code>название</code>, <code>код филиала</code>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-of-staff">Филиалы, где работает сотрудник</a></li>
 </ul>
-<p><a id="clinic-fields"></a></p>
-<h3 id="12-6-поля">12.6. Поля</h3>
+<h3 id="clinic-fields"><a id="12-6-поля"></a>12.6. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3827,16 +3678,14 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="dictspecies"></a></p>
-<h2 id="13-вид-животного-dictspecies">13. Вид животного · <code>DictSpecies</code></h2>
+<h2 id="dictspecies"><a id="13-вид-животного-dictspecies"></a>13. Вид животного · <code>DictSpecies</code></h2>
 <p>Свойства вида животного.</p>
 <p>Статус — <code>действует</code>: начальный «действует».</p>
 <p><a id="read-dictspecies"></a></p>
 <p><strong>Кто видит по id:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом (правила чтения нет).</p>
 <p><strong>Системный справочник</strong> (таблица <code>dict_species</code>): коды — значения Species (<code>Dog</code> — собака, <code>Cat</code> — кошка, <code>Bird</code> — птица, <code>Rodent</code> — грызун); добавить код из приложения нельзя, меняются название, порядок, описание, даты и «действует».</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
-<p><a id="dictspecies-states"></a></p>
-<h3 id="13-1-статусы">13.1. Статусы</h3>
+<h3 id="dictspecies-states"><a id="13-1-статусы"></a>13.1. Статусы</h3>
 <p><strong>Создание:</strong> команд создания нет. Объявленный начальный статус (<code>@initial</code>) — «действует».</p>
 <div class="states">
 <h5>Как появляется запись</h5>
@@ -3889,8 +3738,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-</details><p><a id="dictspecies-matrix"></a></p>
-<h3 id="13-2-что-можно-в-каждом-статусе">13.2. Что можно в каждом статусе</h3>
+</details><h3 id="dictspecies-matrix"><a id="13-2-что-можно-в-каждом-статусе"></a>13.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3912,10 +3760,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
-<p><a id="dictspecies-commands"></a></p>
-<h3 id="13-3-команды">13.3. Команды</h3>
-<p><a id="updatedictspecies"></a></p>
-<h4 id="исправить-значение-updatedictspecies">Исправить значение · <code>UpdateDictSpecies</code></h4>
+<h3 id="dictspecies-commands"><a id="13-3-команды"></a>13.3. Команды</h3>
+<h4 id="updatedictspecies"><a id="исправить-значение-updatedictspecies"></a>Исправить значение · <code>UpdateDictSpecies</code></h4>
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -3929,8 +3775,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-species-interval">Администратор сети меняет интервал прививок для кошек</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-species-interval-range">Интервал прививок — целое в своём диапазоне</a> (InvalidInput)</li>
 </ul>
-<p><a id="setdictspeciesactive"></a></p>
-<h4 id="действует-не-действует-setdictspeciesactive">Действует / не действует · <code>SetDictSpeciesActive</code></h4>
+<h4 id="setdictspeciesactive"><a id="действует-не-действует-setdictspeciesactive"></a>Действует / не действует · <code>SetDictSpeciesActive</code></h4>
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -3943,10 +3788,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<p><a id="dictspecies-views"></a></p>
-<h3 id="13-4-представления">13.4. Представления</h3>
+<h3 id="dictspecies-views"><a id="13-4-представления"></a>13.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
-<p><a id="dictspecieslist"></a></p>
 <h4 id="dictspecieslist">DictSpeciesList</h4>
 <p>Все значения справочника — по порядку, затем по коду.</p>
 <ul>
@@ -3955,8 +3798,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Порядок:</strong> <code>порядок</code>, <code>код</code>, <code>код</code>.</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<p><a id="dictspecies-fields"></a></p>
-<h3 id="13-5-поля">13.5. Поля</h3>
+<h3 id="dictspecies-fields"><a id="13-5-поля"></a>13.5. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4011,154 +3853,128 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="события"></a></p>
-<h2 id="14-события">14. События</h2>
-<p><a id="staffdismissed"></a></p>
-<h3 id="сотрудник-уволен-staffdismissed">Сотрудник уволен · <code>StaffDismissed</code></h3>
+<h2 id="события"><a id="14-события"></a>14. События</h2>
+<h3 id="staffdismissed"><a id="сотрудник-уволен-staffdismissed"></a>Сотрудник уволен · <code>StaffDismissed</code></h3>
 <ul>
 <li><strong>Поля:</strong> сотрудник — <code>staffId</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#dismiss">Уволить</a>.</li>
 </ul>
-<p><a id="staffhired"></a></p>
-<h3 id="сотрудник-принят-staffhired">Сотрудник принят · <code>StaffHired</code></h3>
+<h3 id="staffhired"><a id="сотрудник-принят-staffhired"></a>Сотрудник принят · <code>StaffHired</code></h3>
 <ul>
 <li><strong>Поля:</strong> сотрудник — <code>staffId</code> (строка), ФИО — <code>name</code> (строка), должность — <code>position</code> (<a href="#position">Должность</a>).</li>
 <li><strong>Публикуют:</strong> <a href="#hire">Принять на работу</a>.</li>
 </ul>
-<p><a id="ownerregistered"></a></p>
-<h3 id="владелец-зарегистрирован-ownerregistered">Владелец зарегистрирован · <code>OwnerRegistered</code></h3>
+<h3 id="ownerregistered"><a id="владелец-зарегистрирован-ownerregistered"></a>Владелец зарегистрирован · <code>OwnerRegistered</code></h3>
 <ul>
 <li><strong>Поля:</strong> владелец — <code>ownerId</code> (строка), ФИО — <code>name</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#register">Зарегистрировать владельца</a>.</li>
 </ul>
-<p><a id="petregistered"></a></p>
-<h3 id="питомец-заведён-petregistered">Питомец заведён · <code>PetRegistered</code></h3>
+<h3 id="petregistered"><a id="питомец-заведён-petregistered"></a>Питомец заведён · <code>PetRegistered</code></h3>
 <ul>
 <li><strong>Поля:</strong> питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), ФИО — <code>name</code> (строка), вид животного — <code>species</code> (<a href="#species">Вид животного</a>).</li>
 <li><strong>Публикуют:</strong> <a href="#addpet">Завести питомца</a>.</li>
 </ul>
-<p><a id="petdied"></a></p>
-<h3 id="питомец-умер-petdied">Питомец умер · <code>PetDied</code></h3>
+<h3 id="petdied"><a id="питомец-умер-petdied"></a>Питомец умер · <code>PetDied</code></h3>
 <ul>
 <li><strong>Поля:</strong> питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#markdeceased">Отметить смерть</a>.</li>
 </ul>
-<p><a id="appointmentconfirmed"></a></p>
-<h3 id="запись-подтверждена-appointmentconfirmed">Запись подтверждена · <code>AppointmentConfirmed</code></h3>
+<h3 id="appointmentconfirmed"><a id="запись-подтверждена-appointmentconfirmed"></a>Запись подтверждена · <code>AppointmentConfirmed</code></h3>
 <ul>
 <li><strong>Поля:</strong> запись — <code>appointmentId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), начало — <code>startsAt</code> (момент (дата и время)).</li>
 <li><strong>Публикуют:</strong> <a href="#book">Записать</a>, <a href="#confirm">Подтвердить</a>.</li>
 </ul>
-<p><a id="appointmentcancelled"></a></p>
-<h3 id="запись-отменена-appointmentcancelled">Запись отменена · <code>AppointmentCancelled</code></h3>
+<h3 id="appointmentcancelled"><a id="запись-отменена-appointmentcancelled"></a>Запись отменена · <code>AppointmentCancelled</code></h3>
 <ul>
 <li><strong>Поля:</strong> запись — <code>appointmentId</code> (строка), номер — <code>number</code> (строка), владелец — <code>ownerId</code> (строка), причина отмены — <code>cancelReason</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#cancel">Отменить</a>, <a href="#expirerequest">Отменить неподтверждённую</a>, <a href="#cancelfordeceased">Отменить: питомец умер</a>.</li>
 </ul>
-<p><a id="appointmentcheckedin"></a></p>
-<h3 id="питомец-пришёл-appointmentcheckedin">Питомец пришёл · <code>AppointmentCheckedIn</code></h3>
+<h3 id="appointmentcheckedin"><a id="питомец-пришёл-appointmentcheckedin"></a>Питомец пришёл · <code>AppointmentCheckedIn</code></h3>
 <ul>
 <li><strong>Поля:</strong> запись — <code>appointmentId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), питомец — <code>petId</code> (строка), врач — <code>vetId</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#walkin">Принять без записи</a>, <a href="#checkin">Отметить приход</a>.</li>
 </ul>
-<p><a id="appointmentreminder"></a></p>
-<h3 id="напоминание-о-приёме-appointmentreminder">Напоминание о приёме · <code>AppointmentReminder</code></h3>
+<h3 id="appointmentreminder"><a id="напоминание-о-приёме-appointmentreminder"></a>Напоминание о приёме · <code>AppointmentReminder</code></h3>
 <ul>
 <li><strong>Поля:</strong> запись — <code>appointmentId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), владелец — <code>ownerId</code> (строка), начало — <code>startsAt</code> (момент (дата и время)).</li>
 <li><strong>Публикуют:</strong> <a href="#remind">Напомнить</a>.</li>
 </ul>
-<p><a id="appointmentmissed"></a></p>
-<h3 id="питомец-не-пришёл-appointmentmissed">Питомец не пришёл · <code>AppointmentMissed</code></h3>
+<h3 id="appointmentmissed"><a id="питомец-не-пришёл-appointmentmissed"></a>Питомец не пришёл · <code>AppointmentMissed</code></h3>
 <ul>
 <li><strong>Поля:</strong> запись — <code>appointmentId</code> (строка), номер — <code>number</code> (строка), владелец — <code>ownerId</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#marknoshow">Отметить неявку</a>.</li>
 </ul>
-<p><a id="appointmentrequested"></a></p>
-<h3 id="заявка-на-приём-appointmentrequested">Заявка на приём · <code>AppointmentRequested</code></h3>
+<h3 id="appointmentrequested"><a id="заявка-на-приём-appointmentrequested"></a>Заявка на приём · <code>AppointmentRequested</code></h3>
 <ul>
 <li><strong>Поля:</strong> запись — <code>appointmentId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), начало — <code>startsAt</code> (момент (дата и время)).</li>
 <li><strong>Публикуют:</strong> <a href="#request">Записаться</a>.</li>
 </ul>
-<p><a id="visitstarted"></a></p>
-<h3 id="приём-начат-visitstarted">Приём начат · <code>VisitStarted</code></h3>
+<h3 id="visitstarted"><a id="приём-начат-visitstarted"></a>Приём начат · <code>VisitStarted</code></h3>
 <ul>
 <li><strong>Поля:</strong> приём — <code>visitId</code> (строка), запись — <code>appointmentId</code> (строка), филиал — <code>clinicId</code> (строка), питомец — <code>petId</code> (строка), врач — <code>vetId</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#startvisit">Начать приём</a>.</li>
 </ul>
-<p><a id="visitcompleted"></a></p>
-<h3 id="приём-завершён-visitcompleted">Приём завершён · <code>VisitCompleted</code></h3>
+<h3 id="visitcompleted"><a id="приём-завершён-visitcompleted"></a>Приём завершён · <code>VisitCompleted</code></h3>
 <ul>
 <li><strong>Поля:</strong> приём — <code>visitId</code> (строка), запись — <code>appointmentId</code> (строка), филиал — <code>clinicId</code> (строка), питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), услуги — <code>serviceCodes</code> (список: строка).</li>
 <li><strong>Публикуют:</strong> <a href="#complete">Завершить приём</a>.</li>
 </ul>
-<p><a id="vaccinationduesoon"></a></p>
-<h3 id="скоро-срок-прививки-vaccinationduesoon">Скоро срок прививки · <code>VaccinationDueSoon</code></h3>
+<h3 id="vaccinationduesoon"><a id="скоро-срок-прививки-vaccinationduesoon"></a>Скоро срок прививки · <code>VaccinationDueSoon</code></h3>
 <ul>
 <li><strong>Поля:</strong> прививка — <code>vaccinationId</code> (строка), питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), вакцина — <code>vaccineCode</code> (строка), срок следующей — <code>dueOn</code> (дата).</li>
 <li><strong>Публикуют:</strong> <a href="#remindsoon">Напомнить за неделю</a>.</li>
 </ul>
-<p><a id="vaccinationdue"></a></p>
-<h3 id="срок-прививки-vaccinationdue">Срок прививки · <code>VaccinationDue</code></h3>
+<h3 id="vaccinationdue"><a id="срок-прививки-vaccinationdue"></a>Срок прививки · <code>VaccinationDue</code></h3>
 <ul>
 <li><strong>Поля:</strong> прививка — <code>vaccinationId</code> (строка), питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), вакцина — <code>vaccineCode</code> (строка), срок следующей — <code>dueOn</code> (дата).</li>
 <li><strong>Публикуют:</strong> <a href="#reminddue">Напомнить в срок</a>.</li>
 </ul>
-<p><a id="vaccinationoverdue"></a></p>
-<h3 id="прививка-просрочена-vaccinationoverdue">Прививка просрочена · <code>VaccinationOverdue</code></h3>
+<h3 id="vaccinationoverdue"><a id="прививка-просрочена-vaccinationoverdue"></a>Прививка просрочена · <code>VaccinationOverdue</code></h3>
 <ul>
 <li><strong>Поля:</strong> прививка — <code>vaccinationId</code> (строка), питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), вакцина — <code>vaccineCode</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#markoverdue">Отметить просрочку</a>.</li>
 </ul>
-<p><a id="vaccinationreplaced"></a></p>
-<h3 id="прививка-заменена-новой-vaccinationreplaced">Прививка заменена новой · <code>VaccinationReplaced</code></h3>
+<h3 id="vaccinationreplaced"><a id="прививка-заменена-новой-vaccinationreplaced"></a>Прививка заменена новой · <code>VaccinationReplaced</code></h3>
 <ul>
 <li><strong>Поля:</strong> прививка — <code>vaccinationId</code> (строка), питомец — <code>petId</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#renew">Заменить новой</a>.</li>
 </ul>
-<p><a id="vaccinationgiven"></a></p>
-<h3 id="прививка-сделана-vaccinationgiven">Прививка сделана · <code>VaccinationGiven</code></h3>
+<h3 id="vaccinationgiven"><a id="прививка-сделана-vaccinationgiven"></a>Прививка сделана · <code>VaccinationGiven</code></h3>
 <ul>
 <li><strong>Поля:</strong> прививка — <code>vaccinationId</code> (строка), питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), вакцина — <code>vaccineCode</code> (строка), срок следующей — <code>dueOn</code> (дата).</li>
 <li><strong>Публикуют:</strong> <a href="#recordvaccination">Записать прививку</a>.</li>
 </ul>
-<p><a id="paymentreceived"></a></p>
-<h3 id="платёж-принят-paymentreceived">Платёж принят · <code>PaymentReceived</code></h3>
+<h3 id="paymentreceived"><a id="платёж-принят-paymentreceived"></a>Платёж принят · <code>PaymentReceived</code></h3>
 <ul>
 <li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), способ — <code>method</code> (<a href="#paymentmethod">Способ оплаты</a>), сумма, коп. — <code>amount</code> (целое, единица kopeck).</li>
 <li><strong>Публикуют:</strong> <a href="#pay">Принять оплату</a>.</li>
 </ul>
-<p><a id="insurancepaymentreceived"></a></p>
-<h3 id="оплата-страховкой-insurancepaymentreceived">Оплата страховкой · <code>InsurancePaymentReceived</code></h3>
+<h3 id="insurancepaymentreceived"><a id="оплата-страховкой-insurancepaymentreceived"></a>Оплата страховкой · <code>InsurancePaymentReceived</code></h3>
 <ul>
 <li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), номер полиса — <code>policyNumber</code> (строка), сумма, коп. — <code>amount</code> (целое, единица kopeck).</li>
 <li><strong>Публикуют:</strong> <a href="#paybyinsurance">Оплатить страховкой</a>.</li>
 </ul>
-<p><a id="invoicecancelled"></a></p>
-<h3 id="счёт-отменён-invoicecancelled">Счёт отменён · <code>InvoiceCancelled</code></h3>
+<h3 id="invoicecancelled"><a id="счёт-отменён-invoicecancelled"></a>Счёт отменён · <code>InvoiceCancelled</code></h3>
 <ul>
 <li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), причина отмены — <code>cancelReason</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#cancelinvoice">Отменить счёт</a>.</li>
 </ul>
-<p><a id="invoicerefunded"></a></p>
-<h3 id="оплата-возвращена-invoicerefunded">Оплата возвращена · <code>InvoiceRefunded</code></h3>
+<h3 id="invoicerefunded"><a id="оплата-возвращена-invoicerefunded"></a>Оплата возвращена · <code>InvoiceRefunded</code></h3>
 <ul>
 <li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), владелец — <code>ownerId</code> (строка), оплачено, коп. — <code>paid</code> (целое, единица kopeck), причина возврата — <code>refundReason</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#refund">Вернуть оплату</a>.</li>
 </ul>
-<p><a id="invoiceissued"></a></p>
-<h3 id="счёт-выставлен-invoiceissued">Счёт выставлен · <code>InvoiceIssued</code></h3>
+<h3 id="invoiceissued"><a id="счёт-выставлен-invoiceissued"></a>Счёт выставлен · <code>InvoiceIssued</code></h3>
 <ul>
 <li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), сумма, коп. — <code>total</code> (целое, единица kopeck).</li>
 <li><strong>Публикуют:</strong> <a href="#complete">Завершить приём</a>.</li>
 </ul>
-<p><a id="invoicepaid"></a></p>
-<h3 id="счёт-оплачен-invoicepaid">Счёт оплачен · <code>InvoicePaid</code></h3>
+<h3 id="invoicepaid"><a id="счёт-оплачен-invoicepaid"></a>Счёт оплачен · <code>InvoicePaid</code></h3>
 <ul>
 <li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), сумма, коп. — <code>total</code> (целое, единица kopeck).</li>
 <li><strong>Публикуют:</strong> <a href="#pay">Принять оплату</a>, <a href="#paybyinsurance">Оплатить страховкой</a>.</li>
 </ul>
-<p><a id="уведомления"></a></p>
-<h2 id="15-уведомления">15. Уведомления</h2>
+<h2 id="уведомления"><a id="15-уведомления"></a>15. Уведомления</h2>
 <p>Кому и о чём сообщить, когда произошло событие. Уведомление записывается вместе с изменениями команды (та же транзакция); значения — по состоянию после команды. Участник получает свои уведомления запросом <code>GET /notifications?after=&lt;курсор&gt;</code>.</p>
 <div class="table"><table>
 <thead>
@@ -4246,8 +4062,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><a href="#invoicepaid">Счёт оплачен</a> — снимает уведомления с ключом «inv:{счёт}».</li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="ошибки"></a></p>
-<h2 id="16-ошибки">16. Ошибки</h2>
+<h2 id="ошибки"><a id="16-ошибки"></a>16. Ошибки</h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4703,16 +4518,13 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="перечисления"></a></p>
-<h2 id="17-перечисления">17. Перечисления</h2>
-<p><a id="breedstatus"></a></p>
+<h2 id="перечисления"><a id="17-перечисления"></a>17. Перечисления</h2>
 <h3 id="breedstatus">BreedStatus</h3>
 <ul>
 <li>«действует» — <code>Active</code></li>
 <li>«не действует» — <code>Inactive</code></li>
 </ul>
-<p><a id="species"></a></p>
-<h3 id="вид-животного-species">Вид животного · <code>Species</code></h3>
+<h3 id="species"><a id="вид-животного-species"></a>Вид животного · <code>Species</code></h3>
 <p>Вид животного. Коды задаёт модель; интервал прививок по виду ведёт администратор сети.</p>
 <ul>
 <li>«собака» — <code>Dog</code></li>
@@ -4720,33 +4532,28 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li>«птица» — <code>Bird</code></li>
 <li>«грызун» — <code>Rodent</code></li>
 </ul>
-<p><a id="priceitemstatus"></a></p>
 <h3 id="priceitemstatus">PriceItemStatus</h3>
 <ul>
 <li>«действует» — <code>Active</code></li>
 <li>«не действует» — <code>Inactive</code></li>
 </ul>
-<p><a id="diagnosisstatus"></a></p>
 <h3 id="diagnosisstatus">DiagnosisStatus</h3>
 <ul>
 <li>«действует» — <code>Active</code></li>
 <li>«не действует» — <code>Inactive</code></li>
 </ul>
-<p><a id="vaccinestatus"></a></p>
 <h3 id="vaccinestatus">VaccineStatus</h3>
 <ul>
 <li>«действует» — <code>Active</code></li>
 <li>«не действует» — <code>Inactive</code></li>
 </ul>
-<p><a id="staffstatus"></a></p>
-<h3 id="статус-сотрудника-staffstatus">Статус сотрудника · <code>StaffStatus</code></h3>
+<h3 id="staffstatus"><a id="статус-сотрудника-staffstatus"></a>Статус сотрудника · <code>StaffStatus</code></h3>
 <p>Сотрудник работает или уволен; уволенного не вернуть — принимают заново с новым табельным номером.</p>
 <ul>
 <li>«работает» — <code>Active</code></li>
 <li>«уволен» — <code>Dismissed</code></li>
 </ul>
-<p><a id="position"></a></p>
-<h3 id="должность-position">Должность · <code>Position</code></h3>
+<h3 id="position"><a id="должность-position"></a>Должность · <code>Position</code></h3>
 <p>Должность сотрудника: от неё зависит, в какой список персонала филиала он попадает.</p>
 <ul>
 <li>«врач» — <code>Vet</code></li>
@@ -4754,15 +4561,13 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li>«администратор регистратуры» — <code>Receptionist</code></li>
 <li>«управляющий» — <code>Manager</code></li>
 </ul>
-<p><a id="ownerstatus"></a></p>
-<h3 id="статус-владельца-ownerstatus">Статус владельца · <code>OwnerStatus</code></h3>
+<h3 id="ownerstatus"><a id="статус-владельца-ownerstatus"></a>Статус владельца · <code>OwnerStatus</code></h3>
 <p>Владелец активен или заблокирован управляющим (например, за неоплаченные счета): заблокированный не записывается и не заводит питомцев.</p>
 <ul>
 <li>«активен» — <code>Active</code></li>
 <li>«заблокирован» — <code>Blocked</code></li>
 </ul>
-<p><a id="invoicestatus"></a></p>
-<h3 id="статус-счёта-invoicestatus">Статус счёта · <code>InvoiceStatus</code></h3>
+<h3 id="invoicestatus"><a id="статус-счёта-invoicestatus"></a>Статус счёта · <code>InvoiceStatus</code></h3>
 <p>Счёт выставлен → оплачивается частями → оплачен; неоплаченный можно отменить, оплаченный — вернуть целиком.</p>
 <ul>
 <li>«выставлен» — <code>Issued</code></li>
@@ -4771,44 +4576,38 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li>«отменён» — <code>Cancelled</code></li>
 <li>«возвращён» — <code>Refunded</code></li>
 </ul>
-<p><a id="paymentmethod"></a></p>
-<h3 id="способ-оплаты-paymentmethod">Способ оплаты · <code>PaymentMethod</code></h3>
+<h3 id="paymentmethod"><a id="способ-оплаты-paymentmethod"></a>Способ оплаты · <code>PaymentMethod</code></h3>
 <ul>
 <li>«наличные» — <code>Cash</code></li>
 <li>«карта» — <code>Card</code></li>
 <li>«страховка» — <code>Insurance</code></li>
 </ul>
-<p><a id="visitstatus"></a></p>
-<h3 id="статус-приёма-visitstatus">Статус приёма · <code>VisitStatus</code></h3>
+<h3 id="visitstatus"><a id="статус-приёма-visitstatus"></a>Статус приёма · <code>VisitStatus</code></h3>
 <p>Приём идёт, пока врач его не завершит; завершённый приём не меняется.</p>
 <ul>
 <li>«идёт» — <code>InProgress</code></li>
 <li>«завершён» — <code>Completed</code></li>
 </ul>
-<p><a id="vaccinationstatus"></a></p>
-<h3 id="статус-прививки-vaccinationstatus">Статус прививки · <code>VaccinationStatus</code></h3>
+<h3 id="vaccinationstatus"><a id="статус-прививки-vaccinationstatus"></a>Статус прививки · <code>VaccinationStatus</code></h3>
 <p>Прививка действует до срока следующей; на следующий день после срока — просрочена; новая той же вакциной её заменяет.</p>
 <ul>
 <li>«действует» — <code>Active</code></li>
 <li>«просрочена» — <code>Overdue</code></li>
 <li>«заменена новой» — <code>Renewed</code></li>
 </ul>
-<p><a id="petstatus"></a></p>
-<h3 id="статус-питомца-petstatus">Статус питомца · <code>PetStatus</code></h3>
+<h3 id="petstatus"><a id="статус-питомца-petstatus"></a>Статус питомца · <code>PetStatus</code></h3>
 <p>Питомец жив или умер; умерший остаётся в истории клиники.</p>
 <ul>
 <li>«жив» — <code>Alive</code></li>
 <li>«умер» — <code>Deceased</code></li>
 </ul>
-<p><a id="petsex"></a></p>
-<h3 id="пол-petsex">Пол · <code>PetSex</code></h3>
+<h3 id="petsex"><a id="пол-petsex"></a>Пол · <code>PetSex</code></h3>
 <ul>
 <li>«самец» — <code>Male</code></li>
 <li>«самка» — <code>Female</code></li>
 <li>«не указан» — <code>Unknown</code></li>
 </ul>
-<p><a id="appointmentstatus"></a></p>
-<h3 id="статус-записи-appointmentstatus">Статус записи · <code>AppointmentStatus</code></h3>
+<h3 id="appointmentstatus"><a id="статус-записи-appointmentstatus"></a>Статус записи · <code>AppointmentStatus</code></h3>
 <p>Запись: заявка владельца → подтверждена регистратурой → питомец пришёл → приём завершён; или отменена, или не пришёл.</p>
 <ul>
 <li>«заявка» — <code>Requested</code></li>
@@ -4818,14 +4617,12 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li>«отменена» — <code>Cancelled</code></li>
 <li>«не пришёл» — <code>NoShow</code></li>
 </ul>
-<p><a id="clinicstatus"></a></p>
-<h3 id="статус-филиала-clinicstatus">Статус филиала · <code>ClinicStatus</code></h3>
+<h3 id="clinicstatus"><a id="статус-филиала-clinicstatus"></a>Статус филиала · <code>ClinicStatus</code></h3>
 <p>Филиал работает или временно закрыт (ремонт, санитарный день): в закрытый не записывают.</p>
 <ul>
 <li>«работает» — <code>Open</code></li>
 <li>«временно закрыт» — <code>Suspended</code></li>
 </ul>
-<p><a id="dictspeciesstatus"></a></p>
 <h3 id="dictspeciesstatus">DictSpeciesStatus</h3>
 <ul>
 <li>«действует» — <code>Active</code></li>
@@ -4834,6 +4631,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 
 </main>
+<script>if(matchMedia('(max-width:860px)').matches)document.querySelectorAll('details.toc').forEach(d=>d.open=false)</script>
 
 </body>
 </html>

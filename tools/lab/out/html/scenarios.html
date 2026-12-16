@@ -22,12 +22,14 @@ h1,h2,h3,h4{line-height:1.25;margin:1.6em 0 .6em}h1{font-size:1.9em;margin-top:0
 h2,h3,h4,[id]{scroll-margin-top:16px}
 code{font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);padding:.15em .35em;border-radius:4px}
 pre{background:var(--soft);padding:12px 14px;border-radius:6px;overflow:auto}pre code{background:none;padding:0}
-pre.mermaid{background:none;text-align:center}
 .table{overflow-x:auto;margin:1em 0}
 table{border-collapse:collapse;font-size:14px}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}
 blockquote{margin:1em 0;padding:0 1em;color:var(--muted);border-left:4px solid var(--line)}
 hr{border:0;border-top:1px solid var(--line);margin:2em 0}
-@media (max-width:860px){body{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.toc{display:none}main{padding:16px}}
+/* узкий экран: оглавление — свернутым блоком над страницей (не скрыто), прокручиваются таблица и код, не вся страница */
+@media (max-width:860px){body{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.toc{max-height:45vh;overflow:auto}main{padding:16px}}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+@media print{aside{display:none}body{display:block}main{max-width:none;padding:0}details{display:block}details>*{display:block}a{color:inherit}h2,h3,h4{break-after:avoid}}
 
 .card{border-top:1px solid var(--line);padding:18px 0 8px;margin-top:18px}
 .card h4{margin:0 0 6px;font-size:1.2em}.card h4 .num{color:var(--muted);font-weight:400}
@@ -53,9 +55,8 @@ details pre{white-space:pre-wrap;font-size:12px}
 .examples{font-size:14px}.examples a{display:block;padding:3px 0}.examples i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px;background:var(--ok)}
 .examples i.no{background:var(--bad)}td.missing{color:var(--muted)}.kv dd .table td{white-space:nowrap}
 .search input{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
-:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 @media (max-width:860px){.kv div{grid-template-columns:1fr}.numbers{grid-template-columns:1fr}.numbers div+div{border-left:0;border-top:1px solid var(--line)}}
-@media print{aside,.search,.examples{display:none}body{display:block}details{display:block}details>*{display:block}.card{break-inside:avoid-page}}
+@media print{.search,.examples{display:none}.card{break-inside:avoid-page}}
 </style>
 </head>
 <body>
@@ -11462,6 +11463,7 @@ details pre{white-space:pre-wrap;font-size:12px}
 <p><a href="#содержание">↑ к содержанию</a></p></section>
 </section>
 </main>
+<script>if(matchMedia('(max-width:860px)').matches)document.querySelectorAll('details.toc').forEach(d=>d.open=false)</script>
 <script>
 const box=document.querySelector('.search');if(box){box.hidden=false;const input=box.querySelector('input'),none=box.querySelector('.none'),cards=[...document.querySelectorAll('.card')];
 const run=()=>{const q=input.value.trim().toLowerCase().replaceAll('/','-');let n=0;for(const c of cards){const hit=!q||c.dataset.search.replaceAll('/','-').includes(q);c.hidden=!hit;if(hit)n++}none.hidden=n>0;document.querySelectorAll('.sec,.chapter').forEach(s=>{s.hidden=!!q&&!s.querySelector('.card:not([hidden])')})};

@@ -14,7 +14,7 @@
 - [4. board](#t-board) — Board — `Board`
 - [5. board_member](#t-board_member) — Board: члены — списки «expertIds», «headIds»
 - [6. board_role](#t-board_role) — Board: роли членов
-- [7. kno_case](#t-kno_case) — Review — `Review`
+- [7. kno_case](#t-kno_case--review) — Review — `Review`
 - [8. task](#t-task) — Task — `Task`
 - [9. kno_case](#t-kno_case) — Заявка — `Case`
 - [10. case_unit_ids](#t-case_unit_ids) — Заявка: список «unitIds» — `Case.unitIds`
@@ -260,11 +260,11 @@ erDiagram
 
 ## 1. `dict_case_type` — CaseType — `CaseType`
 
-Строка — один агрегат «CaseType» ([в модели](model.md#casetype)). `version` — версия для оптимистической блокировки (ETag в API).
+Строка — один агрегат «CaseType» ([в модели](model.md#casetype)). `row_version` — версия для оптимистической блокировки (ETag в API).
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
-| `code` | text | нет | код `id` |  |
+| `code` | text | нет | код `id` | **первичный ключ** |
 | `is_active` | boolean | нет | действует `status` |  |
 | `title` | text | нет | название `title` |  |
 | `sort_order` | integer | нет | порядок `sortOrder` |  |
@@ -272,7 +272,7 @@ erDiagram
 | `valid_from` | date | да | действует с `validFrom` |  |
 | `valid_to` | date | да | действует по `validTo` |  |
 | `region` | text | да | регион `region` |  |
-| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 **Строки не удаляются** (`@noDelete`): триггеры `specscript_no_delete` и `specscript_no_truncate` запрещают DELETE и TRUNCATE.
 
@@ -282,14 +282,14 @@ erDiagram
 
 ## 2. `unit` — Unit — `Unit`
 
-Строка — один агрегат «Unit» ([в модели](model.md#unit)). `version` — версия для оптимистической блокировки (ETag в API).
+Строка — один агрегат «Unit» ([в модели](model.md#unit)). `row_version` — версия для оптимистической блокировки (ETag в API).
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
 | `id` | bigint | нет | id `id` | **первичный ключ** |
 | `status` | text | нет | status `status` | одно из: «Active» `Active` — `unit_status_check` |
 | `name` | text | нет | name `name` |  |
-| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 [↑ к содержанию](#содержание)
 
@@ -297,14 +297,15 @@ erDiagram
 
 ## 3. `staff` — Staff — `Staff`
 
-Строка — один агрегат «Staff» ([в модели](model.md#staff)). `version` — версия для оптимистической блокировки (ETag в API).
+Строка — один агрегат «Staff» ([в модели](model.md#staff)). `row_version` — версия для оптимистической блокировки (ETag в API).
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
+| `id` | bigint | нет | — | **первичный ключ** (суррогатный, выдаёт база) |
 | `employee_id` | text | нет | id `id` |  |
 | `status` | text | нет | status `status` | одно из: «Active» `Active` — `staff_status_check` |
 | `name` | text | нет | name `name` |  |
-| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 [↑ к содержанию](#содержание)
 
@@ -312,14 +313,14 @@ erDiagram
 
 ## 4. `board` — Board — `Board`
 
-Строка — один агрегат «Board» ([в модели](model.md#board)). `version` — версия для оптимистической блокировки (ETag в API).
+Строка — один агрегат «Board» ([в модели](model.md#board)). `row_version` — версия для оптимистической блокировки (ETag в API).
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
 | `id` | uuid | нет | id `id` | **первичный ключ** |
 | `status` | text | нет | status `status` | одно из: «Open» `Open` — `board_status_check` |
 | `name` | text | нет | name `name` |  |
-| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 [↑ к содержанию](#содержание)
 
@@ -332,7 +333,7 @@ erDiagram
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
 | `id` | bigint | нет | — | **первичный ключ** |
-| `board_id` | ссылка | нет | — | ссылка → [board](#t-board), удаление каскадом |
+| `board_id` | uuid | нет | — | ссылка → [board](#t-board), удаление каскадом |
 | `staff_id` | bigint | нет | элемент списков | ссылка → [staff](#t-staff) — `board_member_staff_id_fkey` |
 
 <a id="t-board_role"></a>
@@ -346,22 +347,21 @@ erDiagram
 | `board_member_id` | bigint | нет | — | ссылка → [board_member](#t-board_member), удаление каскадом |
 | `role_code` | text | нет | какой список |  |
 
-<a id="t-kno_case"></a>
+<a id="t-kno_case--review"></a>
 
 ## 7. `kno_case` — Review — `Review`
 
-Строка — один агрегат «Review» ([в модели](model.md#review)). `version` — версия для оптимистической блокировки (ETag в API).
+Гость (`hostedIn`): «Review» ([в модели](model.md#review)) — колонки в строке [kno_case](#t-kno_case) агрегата «Заявка», ключ строки — ключ хозяина.
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
-| `review_id` | bigint | нет | id `id` | **уникально** (иначе ) |
-| `review_status` | text | нет | status `status` | одно из: «Open» `Open`, «Done» `Done` — `kno_case_review_status_check` |
-| `id` | bigint | нет | caseId `caseId` | **первичный ключ** |
-| `review_score` | integer | нет | оценка `score` |  |
-| `review_started_on` | date | нет | начата `startedOn` |  |
+| `review_id` | bigint | да | id `id` | **уникально** |
+| `review_status` | text | да | status `status` | одно из: «Open» `Open`, «Done» `Done` — `kno_case_review_status_check` |
+| `review_score` | integer | да | оценка `score` |  |
+| `review_started_on` | date | да | начата `startedOn` |  |
 | `review_note` | text | да | вывод `note` |  |
 | `review_reviewer_id` | bigint | да | reviewerId `reviewerId` | ссылка → [staff](#t-staff) — `kno_case_review_reviewer_id_fkey` |
-| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+| `review_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 **Индексы и ограничения:**
 - `idx_kno_case_review_reviewer_id` — поиск по `review_reviewer_id`
@@ -376,7 +376,7 @@ erDiagram
 
 ## 8. `task` — Task — `Task`
 
-Строка — один агрегат «Task» ([в модели](model.md#task)). `version` — версия для оптимистической блокировки (ETag в API).
+Строка — один агрегат «Task» ([в модели](model.md#task)). `row_version` — версия для оптимистической блокировки (ETag в API).
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
@@ -388,7 +388,7 @@ erDiagram
 | `parent_task_id` | bigint | да | parentTaskId `parentTaskId` | ссылка → [task](#t-task) — `task_parent_task_id_fkey` |
 | `review_id` | bigint | да | reviewId `reviewId` | ссылка → [kno_case](#t-kno_case) — `task_review_id_fkey` |
 | `attrs` | jsonb | нет | undefined `` |  |
-| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 **Индексы:**
 - `idx_task_case_id` — поиск по `case_id`
@@ -402,10 +402,11 @@ erDiagram
 
 ## 9. `kno_case` — Заявка — `Case`
 
-Строка — один агрегат «Заявка» ([в модели](model.md#case)). `version` — версия для оптимистической блокировки (ETag в API).
+Строка — один агрегат «Заявка» ([в модели](model.md#case)). `row_version` — версия для оптимистической блокировки (ETag в API).
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
+| `id` | bigint | нет | — | **первичный ключ** (суррогатный, выдаёт база) |
 | `external_uuid` | uuid | нет | id `id` |  |
 | `status` | text | нет | status `status` | одно из: «Open» `Open`, «Closed» `Closed` — `kno_case_status_check` |
 | `title` | text | нет | название `title` |  |
@@ -421,7 +422,7 @@ erDiagram
 | `in_channel` | text | нет | inChannel `inChannel` | одно из: «Почта» `Mail`, «Портал» `Portal` — `kno_case_in_channel_check`; ссылка → [dict_channel](#t-dict_channel) — `kno_case_in_channel_fkey` |
 | `tags` | text[] | нет | tags `tags` |  |
 | `out_channels` | text[] | нет | каналы ответа `outChannels` | одно из: «Электронная почта» `Mail`, «СМС» `Sms` — `kno_case_out_channels_check` |
-| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 **Индексы и ограничения:**
 - `idx_kno_case_unit_id` — поиск по `unit_id`
@@ -447,7 +448,7 @@ erDiagram
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
 | `value` | bigint | нет | unitIds (значение) | ссылка → [unit](#t-unit) — `case_unit_ids_value_fkey` |
-| `case_id` | text | нет | — | ссылка → [kno_case](#t-kno_case), удаление каскадом; первичный ключ вместе с `pos` |
+| `case_id` | bigint | нет | — | ссылка → [kno_case](#t-kno_case), удаление каскадом; первичный ключ вместе с `pos` |
 | `pos` | integer | нет | — | порядок в списке |
 
 **Индексы:**
@@ -459,16 +460,16 @@ erDiagram
 
 ## 11. `work_calendar` — WorkCalendar — `WorkCalendar`
 
-Строка — один агрегат «WorkCalendar» ([в модели](model.md#workcalendar)). `version` — версия для оптимистической блокировки (ETag в API).
+Строка — один агрегат «WorkCalendar» ([в модели](model.md#workcalendar)). `row_version` — версия для оптимистической блокировки (ETag в API).
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
-| `year` | text | нет | id `id` |  |
+| `year` | text | нет | id `id` | **первичный ключ** |
 | `status` | text | нет | status `status` | одно из: «Active» `Active` — `work_calendar_status_check` |
 | `holidays` | date[] | нет | holidays `holidays` |  |
 | `workdays` | date[] | нет | workdays `workdays` |  |
 | `short_hours` | integer[] | нет | часы сокращённых дней `shortHours` |  |
-| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 [↑ к содержанию](#содержание)
 
@@ -476,7 +477,7 @@ erDiagram
 
 ## 12. `link` — Link — `Link`
 
-Строка — один агрегат «Link» ([в модели](model.md#link)). `version` — версия для оптимистической блокировки (ETag в API).
+Строка — один агрегат «Link» ([в модели](model.md#link)). `row_version` — версия для оптимистической блокировки (ETag в API).
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
@@ -484,7 +485,7 @@ erDiagram
 | `status` | text | нет | status `status` | одно из: «Active» `Active` — `link_status_check` |
 | `child_case_id` | bigint | нет | childCaseId `childCaseId` | ссылка → [kno_case](#t-kno_case) — `link_child_case_id_fkey` |
 | `parent_case_id` | bigint | нет | parentCaseId `parentCaseId` | ссылка → [kno_case](#t-kno_case) — `link_parent_case_id_fkey` |
-| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 **Индексы и ограничения:**
 - `idx_link_parent_case_id` — поиск по `parent_case_id`
@@ -497,14 +498,14 @@ erDiagram
 
 ## 13. `region` — Region — `Region`
 
-Строка — один агрегат «Region» ([в модели](model.md#region)). `version` — версия для оптимистической блокировки (ETag в API).
+Строка — один агрегат «Region» ([в модели](model.md#region)). `row_version` — версия для оптимистической блокировки (ETag в API).
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
-| `code` | text | нет | id `id` |  |
+| `code` | text | нет | id `id` | **первичный ключ** |
 | `status` | text | нет | status `status` | одно из: «Active» `Active` — `region_status_check` |
 | `name` | text | нет | name `name` |  |
-| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 [↑ к содержанию](#содержание)
 
@@ -512,16 +513,16 @@ erDiagram
 
 ## 14. `period` — Period — `Period`
 
-Строка — один агрегат «Period» ([в модели](model.md#period)). `version` — версия для оптимистической блокировки (ETag в API).
+Строка — один агрегат «Period» ([в модели](model.md#period)). `row_version` — версия для оптимистической блокировки (ETag в API).
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
-| `year` | bigint | нет | id `id` |  |
+| `year` | bigint | нет | id `id` | **первичный ключ** |
 | `status` | text | нет | status `status` | одно из: «Active» `Active` — `period_status_check` |
 | `note` | text | нет | note `note` |  |
 | `region_id` | text | да | regionId `regionId` | ссылка → [region](#t-region) — `period_region_id_fkey` |
 | `previous_id` | bigint | да | previousId `previousId` | ссылка → [period](#t-period) — `period_previous_id_fkey` |
-| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 **Индексы:**
 - `idx_period_region_id` — поиск по `region_id`
@@ -533,7 +534,7 @@ erDiagram
 
 ## 15. `probe` — Probe — `Probe`
 
-Строка — один агрегат «Probe» ([в модели](model.md#probe)). `version` — версия для оптимистической блокировки (ETag в API).
+Строка — один агрегат «Probe» ([в модели](model.md#probe)). `row_version` — версия для оптимистической блокировки (ETag в API).
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
@@ -551,7 +552,7 @@ erDiagram
 | `owner_id` | bigint | да | ownerId `ownerId` | ссылка → [staff](#t-staff) — `probe_owner_id_fkey` |
 | `case_id` | bigint | да | caseId `caseId` | ссылка → [kno_case](#t-kno_case) — `probe_case_id_fkey` |
 | `parent_id` | bigint | да | parentId `parentId` | ссылка → [probe](#t-probe) — `probe_parent_id_fkey` |
-| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 **Индексы:**
 - `idx_probe_kind` — поиск по `kind`
@@ -565,7 +566,7 @@ erDiagram
 
 ## 16. `label` — Label — `Label`
 
-Строка — один агрегат «Label» ([в модели](model.md#label)). `version` — версия для оптимистической блокировки (ETag в API).
+Строка — один агрегат «Label» ([в модели](model.md#label)). `row_version` — версия для оптимистической блокировки (ETag в API).
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
@@ -573,7 +574,7 @@ erDiagram
 | `status` | text | нет | status `status` | одно из: «Active» `Active` — `label_status_check` |
 | `name` | text | нет | name `name` |  |
 | `color` | text | нет | color `color` |  |
-| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 [↑ к содержанию](#содержание)
 
@@ -581,7 +582,7 @@ erDiagram
 
 ## 17. `pool` — Pool — `Pool`
 
-Строка — один агрегат «Pool» ([в модели](model.md#pool)). `version` — версия для оптимистической блокировки (ETag в API).
+Строка — один агрегат «Pool» ([в модели](model.md#pool)). `row_version` — версия для оптимистической блокировки (ETag в API).
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
@@ -593,7 +594,7 @@ erDiagram
 | `note` | text | да | note `note` |  |
 | `last_deal_id` | text | да | lastDealId `lastDealId` |  |
 | `kind` | text | нет | kind `kind` | одно из: «Жалоба» `Complaint`, «Запрос» `Request` — `pool_kind_check`; ссылка → [dict_case_kind](#t-dict_case_kind) — `pool_kind_fkey` |
-| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 **Индексы:**
 - `idx_pool_kind` — поиск по `kind`
@@ -604,7 +605,7 @@ erDiagram
 
 ## 18. `deal_extra` — DealExtra — `DealExtra`
 
-Строка — один агрегат «DealExtra» ([в модели](model.md#dealextra)). `version` — версия для оптимистической блокировки (ETag в API).
+Строка — один агрегат «DealExtra» ([в модели](model.md#dealextra)). `row_version` — версия для оптимистической блокировки (ETag в API).
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
@@ -612,7 +613,7 @@ erDiagram
 | `status` | text | нет | status `status` | одно из: «Active» `Active` — `deal_extra_status_check` |
 | `deal_id` | bigint | нет | dealId `dealId` | ссылка → [deal](#t-deal) — `deal_extra_deal_id_fkey` |
 | `amount` | bigint | нет | amount `amount` |  |
-| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 **Индексы:**
 - `idx_deal_extra_deal_id` — поиск по `deal_id`
@@ -623,7 +624,7 @@ erDiagram
 
 ## 19. `deal` — Deal — `Deal`
 
-Строка — один агрегат «Deal» ([в модели](model.md#deal)). `version` — версия для оптимистической блокировки (ETag в API).
+Строка — один агрегат «Deal» ([в модели](model.md#deal)). `row_version` — версия для оптимистической блокировки (ETag в API).
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
@@ -634,7 +635,7 @@ erDiagram
 | `qty` | integer | нет | qty `qty` |  |
 | `level` | integer | нет | level `level` |  |
 | `day` | date | да | day `day` |  |
-| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 **Индексы:**
 - `idx_deal_a_id` — поиск по `a_id`
@@ -646,7 +647,7 @@ erDiagram
 
 ## 20. `ticket` — Обращение — `Ticket`
 
-Строка — один агрегат «Обращение» ([в модели](model.md#ticket)). `version` — версия для оптимистической блокировки (ETag в API).
+Строка — один агрегат «Обращение» ([в модели](model.md#ticket)). `row_version` — версия для оптимистической блокировки (ETag в API).
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
@@ -658,7 +659,7 @@ erDiagram
 | `allocated_at` | timestamptz | да | выделено `allocatedAt` |  |
 | `reminded_at` | timestamptz | да | напомнено `remindedAt` |  |
 | `hours_spent` | integer | да | рабочих часов в работе `hoursSpent` |  |
-| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 [↑ к содержанию](#содержание)
 
@@ -666,7 +667,7 @@ erDiagram
 
 ## 21. `lot` — Lot — `Lot`
 
-Строка — один агрегат «Lot» ([в модели](model.md#lot)). `version` — версия для оптимистической блокировки (ETag в API).
+Строка — один агрегат «Lot» ([в модели](model.md#lot)). `row_version` — версия для оптимистической блокировки (ETag в API).
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
@@ -677,7 +678,7 @@ erDiagram
 | `tons` | bigint | нет | вес (т) `tons` |  |
 | `moisture` | integer | да | влажность (%) `moisture` |  |
 | `price` | bigint | нет | цена за тонну (коп.) `price` |  |
-| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 [↑ к содержанию](#содержание)
 
@@ -685,11 +686,11 @@ erDiagram
 
 ## 22. `dict_case_kind` — DictCaseKind — `DictCaseKind`
 
-Строка — один агрегат «DictCaseKind» ([в модели](model.md#dictcasekind)). `version` — версия для оптимистической блокировки (ETag в API).
+Строка — один агрегат «DictCaseKind» ([в модели](model.md#dictcasekind)). `row_version` — версия для оптимистической блокировки (ETag в API).
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
-| `code` | text | нет | код `id` |  |
+| `code` | text | нет | код `id` | **первичный ключ** |
 | `is_active` | boolean | нет | действует `status` |  |
 | `title` | text | нет | название `title` |  |
 | `sort_order` | integer | нет | порядок `sortOrder` |  |
@@ -698,7 +699,7 @@ erDiagram
 | `valid_to` | date | да | действует по `validTo` |  |
 | `is_external` | boolean | нет | внешний контроль `isExternal` |  |
 | `level` | smallint | нет | level `level` |  |
-| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 **Индексы и ограничения:**
 - `dict_case_kind_seed` — поиск: `INSERT INTO dict_case_kind (code, title, sort_order, is_active, is_external, level) VALUES
@@ -714,18 +715,18 @@ ON CONFLICT (code) DO UPDATE SET is_external = EXCLUDED.is_external`
 
 ## 23. `dict_channel` — Канал связи — `DictChannel`
 
-Строка — один агрегат «Канал связи» ([в модели](model.md#dictchannel)). `version` — версия для оптимистической блокировки (ETag в API).
+Строка — один агрегат «Канал связи» ([в модели](model.md#dictchannel)). `row_version` — версия для оптимистической блокировки (ETag в API).
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
-| `code` | text | нет | код `id` |  |
+| `code` | text | нет | код `id` | **первичный ключ** |
 | `is_active` | boolean | нет | действует `status` |  |
 | `title` | text | нет | название `title` |  |
 | `sort_order` | integer | нет | порядок `sortOrder` |  |
 | `description` | text | да | описание `description` |  |
 | `valid_from` | date | да | действует с `validFrom` |  |
 | `valid_to` | date | да | действует по `validTo` |  |
-| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 **Индексы и ограничения:**
 - `dict_channel_seed` — поиск: `INSERT INTO dict_channel (code, title, sort_order, is_active) VALUES

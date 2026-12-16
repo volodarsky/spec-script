@@ -263,7 +263,7 @@ erDiagram
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
-| `code` | text | нет | код `id` |  |
+| `code` | text | нет | код `id` | **первичный ключ** |
 | `is_active` | boolean | нет | действует `status` |  |
 | `title` | text | нет | название `title` |  |
 | `sort_order` | integer | нет | порядок `sortOrder` |  |
@@ -288,7 +288,7 @@ erDiagram
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
-| `code` | text | нет | код `id` |  |
+| `code` | text | нет | код `id` | **первичный ключ** |
 | `is_active` | boolean | нет | действует `status` |  |
 | `title` | text | нет | название `title` |  |
 | `sort_order` | integer | нет | порядок `sortOrder` |  |
@@ -310,7 +310,7 @@ erDiagram
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
-| `code` | text | нет | код `id` |  |
+| `code` | text | нет | код `id` | **первичный ключ** |
 | `is_active` | boolean | нет | действует `status` |  |
 | `title` | text | нет | название `title` |  |
 | `sort_order` | integer | нет | порядок `sortOrder` |  |
@@ -331,7 +331,7 @@ erDiagram
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
-| `code` | text | нет | код `id` |  |
+| `code` | text | нет | код `id` | **первичный ключ** |
 | `is_active` | boolean | нет | действует `status` |  |
 | `title` | text | нет | название `title` |  |
 | `sort_order` | integer | нет | порядок `sortOrder` |  |
@@ -352,6 +352,7 @@ erDiagram
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
+| `id` | bigint | нет | — | **первичный ключ** (суррогатный, выдаёт база) |
 | `employee_id` | text | нет | табельный номер `id` |  |
 | `status` | text | нет | статус `status` | одно из: «работает» `Active`, «уволен» `Dismissed` — `staff_status_check` |
 | `name` | text | нет | ФИО `name` |  |
@@ -394,6 +395,7 @@ erDiagram
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
+| `id` | bigint | нет | — | **первичный ключ** (суррогатный, выдаёт база) |
 | `external_uuid` | uuid | нет | счёт `id` |  |
 | `status` | text | нет | статус `status` | одно из: «выставлен» `Issued`, «частично оплачен» `PartiallyPaid`, «оплачен» `Paid`, «отменён» `Cancelled`, «возвращён» `Refunded` — `invoice_status_check` |
 | `number` | text | нет | номер `number` | **уникально** (иначе InvoiceNumberTaken) |
@@ -432,7 +434,7 @@ erDiagram
 | `service_code` | text | нет | услуга `serviceCode` |  |
 | `title` | text | нет | название `title` |  |
 | `price` | bigint | нет | цена, коп. `price` |  |
-| `invoice_id` | text | нет | — | ссылка → [invoice](#t-invoice), удаление каскадом; первичный ключ вместе с `pos` |
+| `invoice_id` | bigint | нет | — | ссылка → [invoice](#t-invoice), удаление каскадом; первичный ключ вместе с `pos` |
 | `pos` | integer | нет | — | порядок в списке |
 
 [↑ к содержанию](#содержание)
@@ -448,7 +450,7 @@ erDiagram
 | `method` | text | нет | способ `method` | одно из: «наличные» `Cash`, «карта» `Card`, «страховка» `Insurance` — `invoice_payments_method_check` |
 | `amount` | bigint | нет | сумма, коп. `amount` |  |
 | `paid_at` | timestamptz | нет | когда `paidAt` |  |
-| `invoice_id` | text | нет | — | ссылка → [invoice](#t-invoice), удаление каскадом; первичный ключ вместе с `pos` |
+| `invoice_id` | bigint | нет | — | ссылка → [invoice](#t-invoice), удаление каскадом; первичный ключ вместе с `pos` |
 | `pos` | integer | нет | — | порядок в списке |
 
 [↑ к содержанию](#содержание)
@@ -499,7 +501,7 @@ erDiagram
 | `drug` | text | нет | препарат `drug` |  |
 | `dosage` | text | нет | как принимать `dosage` |  |
 | `days` | integer | нет | дней `days` |  |
-| `visit_id` | text | нет | — | ссылка → [visit](#t-visit), удаление каскадом; первичный ключ вместе с `pos` |
+| `visit_id` | bigint | нет | — | ссылка → [visit](#t-visit), удаление каскадом; первичный ключ вместе с `pos` |
 | `pos` | integer | нет | — | порядок в списке |
 
 [↑ к содержанию](#содержание)
@@ -513,7 +515,7 @@ erDiagram
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
 | `value` | text | нет | услуги (значение) |  |
-| `visit_id` | text | нет | — | ссылка → [visit](#t-visit), удаление каскадом; первичный ключ вместе с `pos` |
+| `visit_id` | bigint | нет | — | ссылка → [visit](#t-visit), удаление каскадом; первичный ключ вместе с `pos` |
 | `pos` | integer | нет | — | порядок в списке |
 
 [↑ к содержанию](#содержание)
@@ -527,7 +529,7 @@ erDiagram
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
 | `value` | text | нет | прививки (значение) |  |
-| `visit_id` | text | нет | — | ссылка → [visit](#t-visit), удаление каскадом; первичный ключ вместе с `pos` |
+| `visit_id` | bigint | нет | — | ссылка → [visit](#t-visit), удаление каскадом; первичный ключ вместе с `pos` |
 | `pos` | integer | нет | — | порядок в списке |
 
 [↑ к содержанию](#содержание)
@@ -641,7 +643,7 @@ erDiagram
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
-| `code` | text | нет | код филиала `id` |  |
+| `code` | text | нет | код филиала `id` | **первичный ключ** |
 | `status` | text | нет | статус `status` | одно из: «работает» `Open`, «временно закрыт» `Suspended` — `clinic_status_check` |
 | `name` | text | нет | название `name` |  |
 | `address` | text | нет | адрес `address` |  |
@@ -661,7 +663,7 @@ erDiagram
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
 | `id` | bigint | нет | — | **первичный ключ** |
-| `clinic_id` | ссылка | нет | — | ссылка → [clinic](#t-clinic), удаление каскадом |
+| `clinic_id` | text | нет | — | ссылка → [clinic](#t-clinic), удаление каскадом |
 | `staff_id` | bigint | нет | элемент списков | ссылка → [staff](#t-staff) — `clinic_staff_staff_id_fk` |
 
 <a id="t-clinic_staff_role"></a>
@@ -683,7 +685,7 @@ erDiagram
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
-| `code` | text | нет | код `id` |  |
+| `code` | text | нет | код `id` | **первичный ключ** |
 | `is_active` | boolean | нет | действует `status` |  |
 | `title` | text | нет | название `title` |  |
 | `sort_order` | integer | нет | порядок `sortOrder` |  |

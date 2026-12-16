@@ -2157,10 +2157,10 @@ stateDiagram-v2
 
 Именованные условия: в проверках и вариантах команд — по названию.
 
-| Правило | В коде | Условие |
-| --- | --- | --- |
-| <a id="rule-deal-spare"></a>сколько останется на складе «a» после сделки | `spare` | `a.free` − `qty` |
-| <a id="rule-deal-extrastotal"></a>доп. расходы сделки | `extrasTotal` | сумма `amount` по `extras` |
+| Правило | В коде | Условие | Где применяется |
+| --- | --- | --- | --- |
+| <a id="rule-deal-spare"></a>сколько останется на складе «a» после сделки | `spare` | `a.free` − `qty` | [DealStatsByLevel](#dealstatsbylevel), [DealYear](#dealyear) |
+| <a id="rule-deal-extrastotal"></a>доп. расходы сделки | `extrasTotal` | сумма `amount` по `extras` | [DealYear](#dealyear) |
 
 <a id="deal-commands"></a>
 

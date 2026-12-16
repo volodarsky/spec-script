@@ -118,9 +118,8 @@ details pre{white-space:pre-wrap;font-size:12px}
 .examples{font-size:14px}.examples a{display:block;padding:3px 0}.examples i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px;background:var(--ok)}
 .examples i.no{background:var(--bad)}td.missing{color:var(--muted)}.kv dd .table td{white-space:nowrap}
 .search input{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
-:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 @media (max-width:860px){.kv div{grid-template-columns:1fr}.numbers{grid-template-columns:1fr}.numbers div+div{border-left:0;border-top:1px solid var(--line)}}
-@media print{aside,.search,.examples{display:none}body{display:block}details{display:block}details>*{display:block}.card{break-inside:avoid-page}}
+@media print{.search,.examples{display:none}.card{break-inside:avoid-page}}
 `;
 
 // поиск и прямые ссылки: без скрипта всё видно; со скриптом — фильтр карточек, раскрытие нужного блока по адресу

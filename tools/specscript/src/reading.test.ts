@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { pageInventory, problems } from './reading/inventory.ts';
+import { pageInventory, problems, inventory } from './reading/inventory.ts';
 import { buildBook, readSpecFiles, type Book } from './reading/book.ts';
 import { recordFacts, targetOf, valuesFacts, tableOf, rowModelOf, listTable } from './reading/facts.ts';
 import { loadIR } from './lib.ts';
@@ -385,6 +385,12 @@ test('ER-схема — как DDL: тип служебной колонки с�
         assert.equal(c.type, t!.cols.get(c.name), `${project}: ${table.name}.${c.name}`);
         assert.equal(c.key === 'PK', t!.pk === c.name, `${project}: PK ${table.name}.${c.name}`);
       }
+      // таблица раздела schema.md: тип и первичный ключ каждой колонки — как в DDL (у гостя — раздел о колонках хозяина)
+      for (const sec of md.split(/(?=<a id="t-)/).filter(x => x.startsWith(`<a id="t-${table.name}"`) || x.startsWith(`<a id="t-${table.name}--`)))
+        for (const r of sec.matchAll(/^\| `(\w+)` \| ([a-z]+(?:\[\])?) \| [^|]* \| [^|]* \| ([^\n]*)\|$/gm)) {
+          assert.equal(r[2], t!.cols.get(r[1]), `${project}: schema.md ${table.name}.${r[1]}`);
+          assert.equal(/\*\*первичный ключ\*\*/.test(r[3]), t!.pk === r[1], `${project}: schema.md PK ${table.name}.${r[1]}`);
+        }
       // Mermaid в schema.md — из тех же колонок
       assert.ok(md.includes(`  ${table.name} {\n${columns.map(c => `    ${c.type} ${c.name}${c.key ? ' ' + c.key : ''}`).join('\n')}\n  }`), `${project}: ${table.name} в schema.md`);
     }
@@ -419,4 +425,28 @@ test('схемы без сети: статусы и ER из модели, Mermai
     assert.ok(!/cdn\.jsdelivr|mermaid\.esm|<pre class="mermaid">|https?:\/\//.test(html), `${project}/${f}`);
   }
   assert.match(readFileSync(ROOT('examples/vetclinic/out/model.md'), 'utf8'), /```mermaid\nstateDiagram-v2\n  %% specscript:status Appointment\n/);
+});
+
+test('адреса и переходы: id без повторов, ссылки целы, адреса 1.8 на месте, id на заголовке, оглавление без разметки, правило → где применяется (D09)', () => {
+  for (const [project, name] of [['examples/vetclinic', 'vetclinic'], ['tools/lab', 'lab']] as const) {
+    const inv = inventory(ROOT(`${project}/out/html`));
+    assert.deepEqual(problems(inv), { duplicates: [], broken: [] }, project);
+    for (const [page, b] of Object.entries<any>(baseline(name))) {
+      const ids = new Set(inv[page].ids);
+      assert.deepEqual(b.explicit.filter((x: string) => !ids.has(x)), [], `${project}/${page}: адреса 1.8`);
+    }
+    for (const page of Object.keys(inv)) assert.ok(inv[page].ids.filter(x => x === 'содержание').length <= 1, `${project}/${page}: одно «содержание»`);
+  }
+  const model = readFileSync(ROOT('examples/vetclinic/out/html/model.html'), 'utf8');
+  // явный якорь — id самого заголовка; прежний адрес по тексту заголовка сохранён внутри
+  assert.match(model, /<h4 id="pay"><a id="принять-оплату-pay"><\/a>Принять оплату · <code>Pay<\/code><\/h4>/);
+  assert.ok(!/<a id="pay"><\/a>/.test(model));
+  // оглавление слева — текст, как видит читатель (без обратных кавычек Markdown)
+  const toc = model.slice(model.indexOf('<details class="toc"'), model.indexOf('</details>', model.indexOf('<details class="toc"')));
+  assert.ok(!toc.includes('`') && toc.includes('Счёт · Invoice'));
+  // правило → где применяется → действие (оттуда — примеры)
+  assert.match(readFileSync(ROOT('examples/vetclinic/out/model.md'), 'utf8'), /\| <a id="rule-invoice-withinchange"><\/a>[^|]+\| `withinChange` \|[^|]+\| \[Принять оплату\]\(#pay\) \|/);
+  assert.match(readFileSync(ROOT('tools/lab/out/model.md'), 'utf8'), /`spare` \|[^|]+\| \[DealStatsByLevel\]\(#dealstatsbylevel\), \[DealYear\]\(#dealyear\) \|/);
+  // стили и поведение для всех страниц: фокус, печать, оглавление на узком экране не скрыто
+  assert.ok(model.includes(':focus-visible{') && model.includes('@media print{') && !/\.toc\{display:none\}/.test(model));
 });

@@ -205,8 +205,18 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
   if (a.rules) {
     section(name, 'rules', 'Правила');
     out.push('Именованные условия: в проверках и вариантах команд — по названию.');
-    out.push(['| Правило | В коде | Условие |', '| --- | --- | --- |',
-      ...Object.entries<any>(a.rules).map(([r, rd]) => `| <a id="rule-${id(name)}-${id(r)}"></a>${fieldL(name, r)} | ${code(r)} | ${cell(celText(rd.expr, { ...ctx, raw: true }))} |`)].join('\n'));
+    // где применяется: команды и представления, чьи условия (как написаны в модели) называют правило — оттуда ссылки на примеры
+    const written = (e?: string) => (e ? ir.exprSrc?.[name]?.[e] ?? e : '');
+    const usesRule = (r: string, exprs: (string | undefined)[]) => exprs.some(e => new RegExp(`(^|[^\\w.])${r}([^\\w]|$)`).test(written(e)));
+    // все выражения команды или представления (проверки, ветки, изменения, @let, фильтр, проекция, сводка) — строки объекта IR
+    const exprsOf = (x: unknown): string[] => (typeof x === 'string' ? [x] : Array.isArray(x) ? x.flatMap(exprsOf) : x && typeof x === 'object' ? Object.values(x).flatMap(exprsOf) : []);
+    const where = (r: string) => [
+      ...Object.entries<any>(a.commands).filter(([, c]) => usesRule(r, exprsOf(c))).map(([cn]) => `[${cmdL(name, cn)}](#${id(cn)})`),
+      ...Object.entries<any>(a.views ?? {}).filter(([, v]) => usesRule(r, exprsOf(v))).map(([vn]) => `[${cmdL(name, vn)}](#${id(vn)})`),
+      ...(usesRule(r, exprsOf(a.read ?? {})) ? [`[кто видит по id](#read-${id(name)})`] : []),
+    ].join(', ') || '—';
+    out.push(['| Правило | В коде | Условие | Где применяется |', '| --- | --- | --- | --- |',
+      ...Object.entries<any>(a.rules).map(([r, rd]) => `| <a id="rule-${id(name)}-${id(r)}"></a>${fieldL(name, r)} | ${code(r)} | ${cell(celText(rd.expr, { ...ctx, raw: true }))} | ${cell(where(r))} |`)].join('\n'));
   }
 
   // команды

@@ -49,11 +49,14 @@ function bookPage(md: string): string {
 
 function page(md: string): string {
   if (md === 'scenarios.md') return bookPage(md);
-  const src = readFileSync(`${OUT}/${md}`, 'utf8');
-  const heads: Head[] = [], used = new Set<string>();
+  // явный якорь прямо перед заголовком (<a id="x"></a> + пустая строка + #…) — id самого заголовка (D09a):
+  // один id вместо двух, адреса 1.8 прежние; прочие явные якоря резервируются до slug(), повторов нет
+  const src = readFileSync(`${OUT}/${md}`, 'utf8').replace(/<a id="([^"]+)"><\/a>\n\n(#{1,6} )([^\n]*)/g, (_, x, h, t) => `${h}${t} <!--id:${x}-->`);
+  const heads: Head[] = [], used = new Set<string>([...src.matchAll(/<a id="([^"]+)"><\/a>|<!--id:([^>]+)-->/g)].map(m => m[1] ?? m[2]));
   let diagrams = 0;
+  const baseSlug = (text: string) => text.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'section';
   const slug = (text: string) => {
-    const base = text.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'section';
+    const base = baseSlug(text);
     let id = base, n = 1;
     while (used.has(id)) id = `${base}-${++n}`;
     used.add(id);
@@ -63,10 +66,14 @@ function page(md: string): string {
   marked.use({
     renderer: {
       heading(this: Renderer, t: Tokens.Heading) {
-        const inner = this.parser.parseInline(t.tokens), text = t.text.replace(/<[^>]+>/g, '');
-        const id = slug(text);
-        if (t.depth === 2 || t.depth === 3) heads.push({ depth: t.depth, id, text });
-        return `<h${t.depth} id="${id}">${inner}</h${t.depth}>\n`;
+        const canon = /<!--id:([^>]+)-->/.exec(t.text)?.[1];
+        const inner = this.parser.parseInline(t.tokens).replace(/\s*<!--id:[^>]+-->/, ''), text = t.text.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, '').trim();
+        // подпись в оглавлении — текст заголовка без разметки (`код`, **жирный**), как его видит читатель
+        const shown = inner.replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim();
+        // адрес по тексту заголовка (как в 1.8) остаётся вторым якорем, если не совпадает с явным и не занят
+        const b = baseSlug(text), old = canon && b !== canon && !used.has(b) ? (used.add(b), b) : undefined, id = canon ?? slug(text);
+        if (t.depth === 2 || t.depth === 3) heads.push({ depth: t.depth, id, text: shown });
+        return `<h${t.depth} id="${esc(id)}">${old && old !== id ? `<a id="${esc(old)}"></a>` : ''}${inner}</h${t.depth}>\n`;
       },
       code(t: Tokens.Code) {
         if (t.lang === 'mermaid') {
@@ -107,6 +114,7 @@ ${toc ? `<details class="toc" open><summary>${UI.sections}</summary>${toc}</deta
 <main>
 ${body}
 </main>
+<script>if(matchMedia('(max-width:860px)').matches)document.querySelectorAll('details.toc').forEach(d=>d.open=false)</script>
 ${js ? `<script>${js}</script>` : ''}
 </body>
 </html>
@@ -124,9 +132,9 @@ function tocHtml(heads: Head[]): string {
   if (!heads.length) return '';
   let out = '<ol>', open = false;
   for (const h of heads) {
-    if (h.depth === 2) { if (open) out += '</ol></li>'; out += `<li><a href="#${h.id}">${esc(h.text)}</a>`; open = false; continue; }
+    if (h.depth === 2) { if (open) out += '</ol></li>'; out += `<li><a href="#${esc(h.id)}">${esc(h.text)}</a>`; open = false; continue; }
     if (!open) { out += '<ol>'; open = true; }
-    out += `<li><a href="#${h.id}">${esc(h.text)}</a></li>`;
+    out += `<li><a href="#${esc(h.id)}">${esc(h.text)}</a></li>`;
   }
   if (open) out += '</ol>';
   return out + '</li></ol>';
@@ -150,12 +158,14 @@ h1,h2,h3,h4{line-height:1.25;margin:1.6em 0 .6em}h1{font-size:1.9em;margin-top:0
 h2,h3,h4,[id]{scroll-margin-top:16px}
 code{font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);padding:.15em .35em;border-radius:4px}
 pre{background:var(--soft);padding:12px 14px;border-radius:6px;overflow:auto}pre code{background:none;padding:0}
-pre.mermaid{background:none;text-align:center}
 .table{overflow-x:auto;margin:1em 0}
 table{border-collapse:collapse;font-size:14px}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}
 blockquote{margin:1em 0;padding:0 1em;color:var(--muted);border-left:4px solid var(--line)}
 hr{border:0;border-top:1px solid var(--line);margin:2em 0}
-@media (max-width:860px){body{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.toc{display:none}main{padding:16px}}
+/* узкий экран: оглавление — свернутым блоком над страницей (не скрыто), прокручиваются таблица и код, не вся страница */
+@media (max-width:860px){body{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.toc{max-height:45vh;overflow:auto}main{padding:16px}}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+@media print{aside{display:none}body{display:block}main{max-width:none;padding:0}details{display:block}details>*{display:block}a{color:inherit}h2,h3,h4{break-after:avoid}}
 `;
 
 mkdirSync(HTML, { recursive: true });

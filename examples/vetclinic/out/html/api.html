@@ -22,18 +22,20 @@ h1,h2,h3,h4{line-height:1.25;margin:1.6em 0 .6em}h1{font-size:1.9em;margin-top:0
 h2,h3,h4,[id]{scroll-margin-top:16px}
 code{font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);padding:.15em .35em;border-radius:4px}
 pre{background:var(--soft);padding:12px 14px;border-radius:6px;overflow:auto}pre code{background:none;padding:0}
-pre.mermaid{background:none;text-align:center}
 .table{overflow-x:auto;margin:1em 0}
 table{border-collapse:collapse;font-size:14px}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}
 blockquote{margin:1em 0;padding:0 1em;color:var(--muted);border-left:4px solid var(--line)}
 hr{border:0;border-top:1px solid var(--line);margin:2em 0}
-@media (max-width:860px){body{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.toc{display:none}main{padding:16px}}
+/* узкий экран: оглавление — свернутым блоком над страницей (не скрыто), прокручиваются таблица и код, не вся страница */
+@media (max-width:860px){body{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.toc{max-height:45vh;overflow:auto}main{padding:16px}}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+@media print{aside{display:none}body{display:block}main{max-width:none;padding:0}details{display:block}details>*{display:block}a{color:inherit}h2,h3,h4{break-after:avoid}}
 </style>
 </head>
 <body>
 <aside>
 <nav class="docs"><a class="doc" href="index.html">vetclinic: документация</a><a class="doc cur" href="api.html">HTTP API</a><a class="doc" href="model.html">Модель системы</a><a class="doc" href="scenarios.html">Сценарии</a><a class="doc" href="schema.html">Реляционная схема (PostgreSQL)</a></nav>
-<details class="toc" open><summary>Разделы</summary><ol><li><a href="#содержание">Содержание</a><li><a href="#1-порода-breed">1. Порода · `Breed`</a><ol><li><a href="#1-1-get-breeds-id-порода-по-id">1.1. GET `/breeds/{id}` — Порода по id</a></li><li><a href="#1-2-get-breeds-views-breed-list-breedlist">1.2. GET `/breeds/views/breed-list` — BreedList</a></li><li><a href="#1-3-post-breeds-добавить-значение">1.3. POST `/breeds` — Добавить значение</a></li><li><a href="#1-4-post-breeds-id-update-исправить-значение">1.4. POST `/breeds/{id}/update` — Исправить значение</a></li><li><a href="#1-5-post-breeds-id-set-breed-active-действует-не-действует">1.5. POST `/breeds/{id}/set-breed-active` — Действует / не действует</a></li></ol></li><li><a href="#2-услуга-priceitem">2. Услуга · `PriceItem`</a><ol><li><a href="#2-1-get-price-items-id-услуга-по-id">2.1. GET `/price-items/{id}` — Услуга по id</a></li><li><a href="#2-2-get-price-items-views-price-item-list-priceitemlist">2.2. GET `/price-items/views/price-item-list` — PriceItemList</a></li><li><a href="#2-3-post-price-items-добавить-значение">2.3. POST `/price-items` — Добавить значение</a></li><li><a href="#2-4-post-price-items-id-update-исправить-значение">2.4. POST `/price-items/{id}/update` — Исправить значение</a></li><li><a href="#2-5-post-price-items-id-set-price-item-active-действует-не-действует">2.5. POST `/price-items/{id}/set-price-item-active` — Действует / не действует</a></li></ol></li><li><a href="#3-диагноз-diagnosis">3. Диагноз · `Diagnosis`</a><ol><li><a href="#3-1-get-diagnosises-id-диагноз-по-id">3.1. GET `/diagnosises/{id}` — Диагноз по id</a></li><li><a href="#3-2-get-diagnosises-views-diagnosis-list-diagnosislist">3.2. GET `/diagnosises/views/diagnosis-list` — DiagnosisList</a></li><li><a href="#3-3-post-diagnosises-добавить-значение">3.3. POST `/diagnosises` — Добавить значение</a></li><li><a href="#3-4-post-diagnosises-id-update-исправить-значение">3.4. POST `/diagnosises/{id}/update` — Исправить значение</a></li><li><a href="#3-5-post-diagnosises-id-set-diagnosis-active-действует-не-действует">3.5. POST `/diagnosises/{id}/set-diagnosis-active` — Действует / не действует</a></li></ol></li><li><a href="#4-вакцина-vaccine">4. Вакцина · `Vaccine`</a><ol><li><a href="#4-1-get-vaccines-id-вакцина-по-id">4.1. GET `/vaccines/{id}` — Вакцина по id</a></li><li><a href="#4-2-get-vaccines-views-vaccine-list-vaccinelist">4.2. GET `/vaccines/views/vaccine-list` — VaccineList</a></li><li><a href="#4-3-post-vaccines-добавить-значение">4.3. POST `/vaccines` — Добавить значение</a></li><li><a href="#4-4-post-vaccines-id-update-исправить-значение">4.4. POST `/vaccines/{id}/update` — Исправить значение</a></li><li><a href="#4-5-post-vaccines-id-set-vaccine-active-действует-не-действует">4.5. POST `/vaccines/{id}/set-vaccine-active` — Действует / не действует</a></li></ol></li><li><a href="#5-сотрудник-staff">5. Сотрудник · `Staff`</a><ol><li><a href="#5-1-get-staffs-id-сотрудник-по-id">5.1. GET `/staffs/{id}` — Сотрудник по id</a></li><li><a href="#5-2-get-staffs-views-staff-by-position-сотрудники-по-должности">5.2. GET `/staffs/views/staff-by-position` — Сотрудники по должности</a></li><li><a href="#5-3-post-staffs-принять-на-работу">5.3. POST `/staffs` — Принять на работу</a></li><li><a href="#5-4-post-staffs-id-change-position-сменить-должность">5.4. POST `/staffs/{id}/change-position` — Сменить должность</a></li><li><a href="#5-5-post-staffs-id-dismiss-уволить">5.5. POST `/staffs/{id}/dismiss` — Уволить</a></li></ol></li><li><a href="#6-владелец-owner">6. Владелец · `Owner`</a><ol><li><a href="#6-1-get-owners-id-владелец-по-id">6.1. GET `/owners/{id}` — Владелец по id</a></li><li><a href="#6-2-get-owners-views-owner-by-phone-владелец-по-телефону">6.2. GET `/owners/views/owner-by-phone` — Владелец по телефону</a></li><li><a href="#6-3-get-owners-views-find-owners-поиск-владельца">6.3. GET `/owners/views/find-owners` — Поиск владельца</a></li><li><a href="#6-4-post-owners-зарегистрировать-владельца">6.4. POST `/owners` — Зарегистрировать владельца</a></li><li><a href="#6-5-post-owners-id-update-contacts-изменить-контакты">6.5. POST `/owners/{id}/update-contacts` — Изменить контакты</a></li><li><a href="#6-6-post-owners-id-add-pet-завести-питомца">6.6. POST `/owners/{id}/add-pet` — Завести питомца</a></li><li><a href="#6-7-post-owners-id-block-заблокировать">6.7. POST `/owners/{id}/block` — Заблокировать</a></li><li><a href="#6-8-post-owners-id-unblock-разблокировать">6.8. POST `/owners/{id}/unblock` — Разблокировать</a></li></ol></li><li><a href="#7-счёт-invoice">7. Счёт · `Invoice`</a><ol><li><a href="#7-1-get-invoices-id-счёт-по-id">7.1. GET `/invoices/{id}` — Счёт по id</a></li><li><a href="#7-2-get-invoices-views-invoices-of-owner-мои-счета">7.2. GET `/invoices/views/invoices-of-owner` — Мои счета</a></li><li><a href="#7-3-get-invoices-views-unpaid-invoices-к-оплате">7.3. GET `/invoices/views/unpaid-invoices` — К оплате</a></li><li><a href="#7-4-get-invoices-views-clinic-revenue-выручка-филиала-по-месяцам">7.4. GET `/invoices/views/clinic-revenue` — Выручка филиала по месяцам</a></li><li><a href="#7-5-post-invoices-id-pay-принять-оплату">7.5. POST `/invoices/{id}/pay` — Принять оплату</a></li><li><a href="#7-6-post-invoices-id-pay-by-insurance-оплатить-страховкой">7.6. POST `/invoices/{id}/pay-by-insurance` — Оплатить страховкой</a></li><li><a href="#7-7-post-invoices-id-cancel-отменить-счёт">7.7. POST `/invoices/{id}/cancel` — Отменить счёт</a></li><li><a href="#7-8-post-invoices-id-refund-вернуть-оплату">7.8. POST `/invoices/{id}/refund` — Вернуть оплату</a></li></ol></li><li><a href="#8-приём-visit">8. Приём · `Visit`</a><ol><li><a href="#8-1-get-visits-id-приём-по-id">8.1. GET `/visits/{id}` — Приём по id</a></li><li><a href="#8-2-get-visits-views-visits-of-pet-приёмы-питомца">8.2. GET `/visits/views/visits-of-pet` — Приёмы питомца</a></li><li><a href="#8-3-post-visits-id-record-exam-записать-осмотр">8.3. POST `/visits/{id}/record-exam` — Записать осмотр</a></li><li><a href="#8-4-post-visits-id-prescribe-назначить-лечение">8.4. POST `/visits/{id}/prescribe` — Назначить лечение</a></li><li><a href="#8-5-post-visits-id-add-service-добавить-услугу">8.5. POST `/visits/{id}/add-service` — Добавить услугу</a></li><li><a href="#8-6-post-visits-id-remove-service-убрать-услугу">8.6. POST `/visits/{id}/remove-service` — Убрать услугу</a></li><li><a href="#8-7-post-visits-id-vaccinate-сделать-прививку">8.7. POST `/visits/{id}/vaccinate` — Сделать прививку</a></li><li><a href="#8-8-post-visits-id-complete-завершить-приём">8.8. POST `/visits/{id}/complete` — Завершить приём</a></li></ol></li><li><a href="#9-прививка-vaccination">9. Прививка · `Vaccination`</a><ol><li><a href="#9-1-get-vaccinations-id-прививка-по-id">9.1. GET `/vaccinations/{id}` — Прививка по id</a></li><li><a href="#9-2-get-vaccinations-views-vaccinations-of-pet-прививки-питомца">9.2. GET `/vaccinations/views/vaccinations-of-pet` — Прививки питомца</a></li></ol></li><li><a href="#10-питомец-pet">10. Питомец · `Pet`</a><ol><li><a href="#10-1-get-pets-id-питомец-по-id">10.1. GET `/pets/{id}` — Питомец по id</a></li><li><a href="#10-2-get-pets-views-pets-of-owner-питомцы-владельца">10.2. GET `/pets/views/pets-of-owner` — Питомцы владельца</a></li><li><a href="#10-3-get-pets-views-pet-by-chip-питомец-по-чипу">10.3. GET `/pets/views/pet-by-chip` — Питомец по чипу</a></li><li><a href="#10-4-post-pets-id-update-изменить-сведения">10.4. POST `/pets/{id}/update` — Изменить сведения</a></li><li><a href="#10-5-post-pets-id-set-chip-записать-чип">10.5. POST `/pets/{id}/set-chip` — Записать чип</a></li><li><a href="#10-6-post-pets-id-add-allergy-добавить-аллергию">10.6. POST `/pets/{id}/add-allergy` — Добавить аллергию</a></li><li><a href="#10-7-post-pets-id-remove-allergy-убрать-аллергию">10.7. POST `/pets/{id}/remove-allergy` — Убрать аллергию</a></li><li><a href="#10-8-post-pets-id-update-extra-изменить-дополнительные-сведения">10.8. POST `/pets/{id}/update-extra` — Изменить дополнительные сведения</a></li><li><a href="#10-9-post-pets-id-mark-deceased-отметить-смерть">10.9. POST `/pets/{id}/mark-deceased` — Отметить смерть</a></li></ol></li><li><a href="#11-запись-на-приём-appointment">11. Запись на приём · `Appointment`</a><ol><li><a href="#11-1-get-appointments-id-запись-на-приём-по-id">11.1. GET `/appointments/{id}` — Запись на приём по id</a></li><li><a href="#11-2-get-appointments-views-appointments-of-owner-мои-записи">11.2. GET `/appointments/views/appointments-of-owner` — Мои записи</a></li><li><a href="#11-3-get-appointments-views-clinic-day-расписание-филиала-на-день">11.3. GET `/appointments/views/clinic-day` — Расписание филиала на день</a></li><li><a href="#11-4-post-appointments-request-записаться">11.4. POST `/appointments/request` — Записаться</a></li><li><a href="#11-5-post-appointments-book-записать">11.5. POST `/appointments/book` — Записать</a></li><li><a href="#11-6-post-appointments-walk-in-принять-без-записи">11.6. POST `/appointments/walk-in` — Принять без записи</a></li><li><a href="#11-7-post-appointments-id-confirm-подтвердить">11.7. POST `/appointments/{id}/confirm` — Подтвердить</a></li><li><a href="#11-8-post-appointments-id-cancel-отменить">11.8. POST `/appointments/{id}/cancel` — Отменить</a></li><li><a href="#11-9-post-appointments-id-check-in-отметить-приход">11.9. POST `/appointments/{id}/check-in` — Отметить приход</a></li><li><a href="#11-10-post-appointments-id-reschedule-перенести">11.10. POST `/appointments/{id}/reschedule` — Перенести</a></li><li><a href="#11-11-post-appointments-id-start-visit-начать-приём">11.11. POST `/appointments/{id}/start-visit` — Начать приём</a></li></ol></li><li><a href="#12-филиал-clinic">12. Филиал · `Clinic`</a><ol><li><a href="#12-1-get-clinics-id-филиал-по-id">12.1. GET `/clinics/{id}` — Филиал по id</a></li><li><a href="#12-2-get-clinics-views-open-clinics-работающие-филиалы">12.2. GET `/clinics/views/open-clinics` — Работающие филиалы</a></li><li><a href="#12-3-get-clinics-views-clinics-of-staff-филиалы-сотрудника">12.3. GET `/clinics/views/clinics-of-staff` — Филиалы сотрудника</a></li><li><a href="#12-4-post-clinics-открыть-филиал">12.4. POST `/clinics` — Открыть филиал</a></li><li><a href="#12-5-post-clinics-id-update-info-изменить-сведения">12.5. POST `/clinics/{id}/update-info` — Изменить сведения</a></li><li><a href="#12-6-post-clinics-id-assign-staff-включить-в-персонал">12.6. POST `/clinics/{id}/assign-staff` — Включить в персонал</a></li><li><a href="#12-7-post-clinics-id-unassign-staff-исключить-из-персонала">12.7. POST `/clinics/{id}/unassign-staff` — Исключить из персонала</a></li><li><a href="#12-8-post-clinics-id-suspend-временно-закрыть">12.8. POST `/clinics/{id}/suspend` — Временно закрыть</a></li><li><a href="#12-9-post-clinics-id-resume-открыть-снова">12.9. POST `/clinics/{id}/resume` — Открыть снова</a></li></ol></li><li><a href="#13-вид-животного-dictspecies">13. Вид животного · `DictSpecies`</a><ol><li><a href="#13-1-get-dict-specieses-id-вид-животного-по-id">13.1. GET `/dict-specieses/{id}` — Вид животного по id</a></li><li><a href="#13-2-get-dict-specieses-views-dict-species-list-dictspecieslist">13.2. GET `/dict-specieses/views/dict-species-list` — DictSpeciesList</a></li><li><a href="#13-3-post-dict-specieses-id-update-исправить-значение">13.3. POST `/dict-specieses/{id}/update` — Исправить значение</a></li><li><a href="#13-4-post-dict-specieses-id-set-dict-species-active-действует-не-действует">13.4. POST `/dict-specieses/{id}/set-dict-species-active` — Действует / не действует</a></li></ol></li><li><a href="#14-прочее">14. Прочее</a><ol><li><a href="#14-1-get-invoices-views-unpaid-invoices-count-unpaidinvoicescount-сколько-записей-count">14.1. GET `/invoices/views/unpaid-invoices/count` — UnpaidInvoicesCount: сколько записей (@count)</a></li><li><a href="#14-2-get-notifications-уведомления-участника">14.2. GET `/notifications` — Уведомления участника</a></li></ol></li><li><a href="#15-схемы">15. Схемы</a><ol><li><a href="#15-1-invoicelineview">15.1. `InvoiceLineView`</a></li><li><a href="#15-2-paymentview">15.2. `PaymentView`</a></li><li><a href="#15-3-prescriptionview">15.3. `PrescriptionView`</a></li><li><a href="#15-4-appointmentslotview">15.4. `AppointmentSlotView`</a></li><li><a href="#15-5-revenuerowview">15.5. `RevenueRowView`</a></li><li><a href="#15-6-breedview">15.6. `BreedView`</a></li><li><a href="#15-7-priceitemview">15.7. `PriceItemView`</a></li><li><a href="#15-8-diagnosisview">15.8. `DiagnosisView`</a></li><li><a href="#15-9-vaccineview">15.9. `VaccineView`</a></li><li><a href="#15-10-staffview">15.10. `StaffView`</a></li><li><a href="#15-11-ownerview">15.11. `OwnerView`</a></li><li><a href="#15-12-invoiceview">15.12. `InvoiceView`</a></li><li><a href="#15-13-visitview">15.13. `VisitView`</a></li><li><a href="#15-14-vaccinationview">15.14. `VaccinationView`</a></li><li><a href="#15-15-petview">15.15. `PetView`</a></li><li><a href="#15-16-appointmentview">15.16. `AppointmentView`</a></li><li><a href="#15-17-clinicview">15.17. `ClinicView`</a></li><li><a href="#15-18-dictspeciesview">15.18. `DictSpeciesView`</a></li><li><a href="#15-19-createbreedrequest">15.19. `CreateBreedRequest`</a></li><li><a href="#15-20-updatebreedrequest">15.20. `UpdateBreedRequest`</a></li><li><a href="#15-21-setbreedactiverequest">15.21. `SetBreedActiveRequest`</a></li><li><a href="#15-22-createpriceitemrequest">15.22. `CreatePriceItemRequest`</a></li><li><a href="#15-23-updatepriceitemrequest">15.23. `UpdatePriceItemRequest`</a></li><li><a href="#15-24-setpriceitemactiverequest">15.24. `SetPriceItemActiveRequest`</a></li><li><a href="#15-25-creatediagnosisrequest">15.25. `CreateDiagnosisRequest`</a></li><li><a href="#15-26-updatediagnosisrequest">15.26. `UpdateDiagnosisRequest`</a></li><li><a href="#15-27-setdiagnosisactiverequest">15.27. `SetDiagnosisActiveRequest`</a></li><li><a href="#15-28-createvaccinerequest">15.28. `CreateVaccineRequest`</a></li><li><a href="#15-29-updatevaccinerequest">15.29. `UpdateVaccineRequest`</a></li><li><a href="#15-30-setvaccineactiverequest">15.30. `SetVaccineActiveRequest`</a></li><li><a href="#15-31-hirerequest">15.31. `HireRequest`</a></li><li><a href="#15-32-changepositionrequest">15.32. `ChangePositionRequest`</a></li><li><a href="#15-33-dismissrequest">15.33. `DismissRequest`</a></li><li><a href="#15-34-registerrequest">15.34. `RegisterRequest`</a></li><li><a href="#15-35-updatecontactsrequest">15.35. `UpdateContactsRequest`</a></li><li><a href="#15-36-addpetrequest">15.36. `AddPetRequest`</a></li><li><a href="#15-37-blockrequest">15.37. `BlockRequest`</a></li><li><a href="#15-38-unblockrequest">15.38. `UnblockRequest`</a></li><li><a href="#15-39-payrequest">15.39. `PayRequest`</a></li><li><a href="#15-40-paybyinsurancerequest">15.40. `PayByInsuranceRequest`</a></li><li><a href="#15-41-cancelinvoicerequest">15.41. `CancelInvoiceRequest`</a></li><li><a href="#15-42-refundrequest">15.42. `RefundRequest`</a></li><li><a href="#15-43-recordexamrequest">15.43. `RecordExamRequest`</a></li><li><a href="#15-44-prescriberequest">15.44. `PrescribeRequest`</a></li><li><a href="#15-45-addservicerequest">15.45. `AddServiceRequest`</a></li><li><a href="#15-46-removeservicerequest">15.46. `RemoveServiceRequest`</a></li><li><a href="#15-47-vaccinaterequest">15.47. `VaccinateRequest`</a></li><li><a href="#15-48-completerequest">15.48. `CompleteRequest`</a></li><li><a href="#15-49-updatepetrequest">15.49. `UpdatePetRequest`</a></li><li><a href="#15-50-setchiprequest">15.50. `SetChipRequest`</a></li><li><a href="#15-51-addallergyrequest">15.51. `AddAllergyRequest`</a></li><li><a href="#15-52-removeallergyrequest">15.52. `RemoveAllergyRequest`</a></li><li><a href="#15-53-updateextrarequest">15.53. `UpdateExtraRequest`</a></li><li><a href="#15-54-markdeceasedrequest">15.54. `MarkDeceasedRequest`</a></li><li><a href="#15-55-requestrequest">15.55. `RequestRequest`</a></li><li><a href="#15-56-bookrequest">15.56. `BookRequest`</a></li><li><a href="#15-57-walkinrequest">15.57. `WalkInRequest`</a></li><li><a href="#15-58-confirmrequest">15.58. `ConfirmRequest`</a></li><li><a href="#15-59-cancelrequest">15.59. `CancelRequest`</a></li><li><a href="#15-60-checkinrequest">15.60. `CheckInRequest`</a></li><li><a href="#15-61-reschedulerequest">15.61. `RescheduleRequest`</a></li><li><a href="#15-62-startvisitrequest">15.62. `StartVisitRequest`</a></li><li><a href="#15-63-openclinicrequest">15.63. `OpenClinicRequest`</a></li><li><a href="#15-64-updateinforequest">15.64. `UpdateInfoRequest`</a></li><li><a href="#15-65-assignstaffrequest">15.65. `AssignStaffRequest`</a></li><li><a href="#15-66-unassignstaffrequest">15.66. `UnassignStaffRequest`</a></li><li><a href="#15-67-suspendrequest">15.67. `SuspendRequest`</a></li><li><a href="#15-68-resumerequest">15.68. `ResumeRequest`</a></li><li><a href="#15-69-updatedictspeciesrequest">15.69. `UpdateDictSpeciesRequest`</a></li><li><a href="#15-70-setdictspeciesactiverequest">15.70. `SetDictSpeciesActiveRequest`</a></li><li><a href="#15-71-error">15.71. `Error`</a></li><li><a href="#15-72-breedlist">15.72. `BreedList`</a></li><li><a href="#15-73-priceitemlist">15.73. `PriceItemList`</a></li><li><a href="#15-74-diagnosislist">15.74. `DiagnosisList`</a></li><li><a href="#15-75-vaccinelist">15.75. `VaccineList`</a></li><li><a href="#15-76-stafflist">15.76. `StaffList`</a></li><li><a href="#15-77-ownerlist">15.77. `OwnerList`</a></li><li><a href="#15-78-invoicelist">15.78. `InvoiceList`</a></li><li><a href="#15-79-revenuerowlist">15.79. `RevenueRowList`</a></li><li><a href="#15-80-visitlist">15.80. `VisitList`</a></li><li><a href="#15-81-vaccinationlist">15.81. `VaccinationList`</a></li><li><a href="#15-82-petlist">15.82. `PetList`</a></li><li><a href="#15-83-appointmentlist">15.83. `AppointmentList`</a></li><li><a href="#15-84-appointmentslotlist">15.84. `AppointmentSlotList`</a></li><li><a href="#15-85-cliniclist">15.85. `ClinicList`</a></li><li><a href="#15-86-dictspecieslist">15.86. `DictSpeciesList`</a></li><li><a href="#15-87-notificationview">15.87. `NotificationView`</a></li><li><a href="#15-88-notificationlist">15.88. `NotificationList`</a></li></ol></li></ol></details>
+<details class="toc" open><summary>Разделы</summary><ol><li><a href="#содержание">Содержание</a><li><a href="#api-breed">1. Порода · Breed</a><ol><li><a href="#op-getbreed">1.1. GET /breeds/{id} — Порода по id</a></li><li><a href="#op-breedlist">1.2. GET /breeds/views/breed-list — BreedList</a></li><li><a href="#op-createbreed">1.3. POST /breeds — Добавить значение</a></li><li><a href="#op-updatebreed">1.4. POST /breeds/{id}/update — Исправить значение</a></li><li><a href="#op-setbreedactive">1.5. POST /breeds/{id}/set-breed-active — Действует / не действует</a></li></ol></li><li><a href="#api-priceitem">2. Услуга · PriceItem</a><ol><li><a href="#op-getpriceitem">2.1. GET /price-items/{id} — Услуга по id</a></li><li><a href="#op-priceitemlist">2.2. GET /price-items/views/price-item-list — PriceItemList</a></li><li><a href="#op-createpriceitem">2.3. POST /price-items — Добавить значение</a></li><li><a href="#op-updatepriceitem">2.4. POST /price-items/{id}/update — Исправить значение</a></li><li><a href="#op-setpriceitemactive">2.5. POST /price-items/{id}/set-price-item-active — Действует / не действует</a></li></ol></li><li><a href="#api-diagnosis">3. Диагноз · Diagnosis</a><ol><li><a href="#op-getdiagnosis">3.1. GET /diagnosises/{id} — Диагноз по id</a></li><li><a href="#op-diagnosislist">3.2. GET /diagnosises/views/diagnosis-list — DiagnosisList</a></li><li><a href="#op-creatediagnosis">3.3. POST /diagnosises — Добавить значение</a></li><li><a href="#op-updatediagnosis">3.4. POST /diagnosises/{id}/update — Исправить значение</a></li><li><a href="#op-setdiagnosisactive">3.5. POST /diagnosises/{id}/set-diagnosis-active — Действует / не действует</a></li></ol></li><li><a href="#api-vaccine">4. Вакцина · Vaccine</a><ol><li><a href="#op-getvaccine">4.1. GET /vaccines/{id} — Вакцина по id</a></li><li><a href="#op-vaccinelist">4.2. GET /vaccines/views/vaccine-list — VaccineList</a></li><li><a href="#op-createvaccine">4.3. POST /vaccines — Добавить значение</a></li><li><a href="#op-updatevaccine">4.4. POST /vaccines/{id}/update — Исправить значение</a></li><li><a href="#op-setvaccineactive">4.5. POST /vaccines/{id}/set-vaccine-active — Действует / не действует</a></li></ol></li><li><a href="#api-staff">5. Сотрудник · Staff</a><ol><li><a href="#op-getstaff">5.1. GET /staffs/{id} — Сотрудник по id</a></li><li><a href="#op-staffbyposition">5.2. GET /staffs/views/staff-by-position — Сотрудники по должности</a></li><li><a href="#op-hire">5.3. POST /staffs — Принять на работу</a></li><li><a href="#op-changeposition">5.4. POST /staffs/{id}/change-position — Сменить должность</a></li><li><a href="#op-dismiss">5.5. POST /staffs/{id}/dismiss — Уволить</a></li></ol></li><li><a href="#api-owner">6. Владелец · Owner</a><ol><li><a href="#op-getowner">6.1. GET /owners/{id} — Владелец по id</a></li><li><a href="#op-ownerbyphone">6.2. GET /owners/views/owner-by-phone — Владелец по телефону</a></li><li><a href="#op-findowners">6.3. GET /owners/views/find-owners — Поиск владельца</a></li><li><a href="#op-register">6.4. POST /owners — Зарегистрировать владельца</a></li><li><a href="#op-updatecontacts">6.5. POST /owners/{id}/update-contacts — Изменить контакты</a></li><li><a href="#op-addpet">6.6. POST /owners/{id}/add-pet — Завести питомца</a></li><li><a href="#op-block">6.7. POST /owners/{id}/block — Заблокировать</a></li><li><a href="#op-unblock">6.8. POST /owners/{id}/unblock — Разблокировать</a></li></ol></li><li><a href="#api-invoice">7. Счёт · Invoice</a><ol><li><a href="#op-getinvoice">7.1. GET /invoices/{id} — Счёт по id</a></li><li><a href="#op-invoicesofowner">7.2. GET /invoices/views/invoices-of-owner — Мои счета</a></li><li><a href="#op-unpaidinvoices">7.3. GET /invoices/views/unpaid-invoices — К оплате</a></li><li><a href="#op-clinicrevenue">7.4. GET /invoices/views/clinic-revenue — Выручка филиала по месяцам</a></li><li><a href="#op-pay">7.5. POST /invoices/{id}/pay — Принять оплату</a></li><li><a href="#op-paybyinsurance">7.6. POST /invoices/{id}/pay-by-insurance — Оплатить страховкой</a></li><li><a href="#op-cancelinvoice">7.7. POST /invoices/{id}/cancel — Отменить счёт</a></li><li><a href="#op-refund">7.8. POST /invoices/{id}/refund — Вернуть оплату</a></li></ol></li><li><a href="#api-visit">8. Приём · Visit</a><ol><li><a href="#op-getvisit">8.1. GET /visits/{id} — Приём по id</a></li><li><a href="#op-visitsofpet">8.2. GET /visits/views/visits-of-pet — Приёмы питомца</a></li><li><a href="#op-recordexam">8.3. POST /visits/{id}/record-exam — Записать осмотр</a></li><li><a href="#op-prescribe">8.4. POST /visits/{id}/prescribe — Назначить лечение</a></li><li><a href="#op-addservice">8.5. POST /visits/{id}/add-service — Добавить услугу</a></li><li><a href="#op-removeservice">8.6. POST /visits/{id}/remove-service — Убрать услугу</a></li><li><a href="#op-vaccinate">8.7. POST /visits/{id}/vaccinate — Сделать прививку</a></li><li><a href="#op-complete">8.8. POST /visits/{id}/complete — Завершить приём</a></li></ol></li><li><a href="#api-vaccination">9. Прививка · Vaccination</a><ol><li><a href="#op-getvaccination">9.1. GET /vaccinations/{id} — Прививка по id</a></li><li><a href="#op-vaccinationsofpet">9.2. GET /vaccinations/views/vaccinations-of-pet — Прививки питомца</a></li></ol></li><li><a href="#api-pet">10. Питомец · Pet</a><ol><li><a href="#op-getpet">10.1. GET /pets/{id} — Питомец по id</a></li><li><a href="#op-petsofowner">10.2. GET /pets/views/pets-of-owner — Питомцы владельца</a></li><li><a href="#op-petbychip">10.3. GET /pets/views/pet-by-chip — Питомец по чипу</a></li><li><a href="#op-updatepet">10.4. POST /pets/{id}/update — Изменить сведения</a></li><li><a href="#op-setchip">10.5. POST /pets/{id}/set-chip — Записать чип</a></li><li><a href="#op-addallergy">10.6. POST /pets/{id}/add-allergy — Добавить аллергию</a></li><li><a href="#op-removeallergy">10.7. POST /pets/{id}/remove-allergy — Убрать аллергию</a></li><li><a href="#op-updateextra">10.8. POST /pets/{id}/update-extra — Изменить дополнительные сведения</a></li><li><a href="#op-markdeceased">10.9. POST /pets/{id}/mark-deceased — Отметить смерть</a></li></ol></li><li><a href="#api-appointment">11. Запись на приём · Appointment</a><ol><li><a href="#op-getappointment">11.1. GET /appointments/{id} — Запись на приём по id</a></li><li><a href="#op-appointmentsofowner">11.2. GET /appointments/views/appointments-of-owner — Мои записи</a></li><li><a href="#op-clinicday">11.3. GET /appointments/views/clinic-day — Расписание филиала на день</a></li><li><a href="#op-request">11.4. POST /appointments/request — Записаться</a></li><li><a href="#op-book">11.5. POST /appointments/book — Записать</a></li><li><a href="#op-walkin">11.6. POST /appointments/walk-in — Принять без записи</a></li><li><a href="#op-confirm">11.7. POST /appointments/{id}/confirm — Подтвердить</a></li><li><a href="#op-cancel">11.8. POST /appointments/{id}/cancel — Отменить</a></li><li><a href="#op-checkin">11.9. POST /appointments/{id}/check-in — Отметить приход</a></li><li><a href="#op-reschedule">11.10. POST /appointments/{id}/reschedule — Перенести</a></li><li><a href="#op-startvisit">11.11. POST /appointments/{id}/start-visit — Начать приём</a></li></ol></li><li><a href="#api-clinic">12. Филиал · Clinic</a><ol><li><a href="#op-getclinic">12.1. GET /clinics/{id} — Филиал по id</a></li><li><a href="#op-openclinics">12.2. GET /clinics/views/open-clinics — Работающие филиалы</a></li><li><a href="#op-clinicsofstaff">12.3. GET /clinics/views/clinics-of-staff — Филиалы сотрудника</a></li><li><a href="#op-openclinic">12.4. POST /clinics — Открыть филиал</a></li><li><a href="#op-updateinfo">12.5. POST /clinics/{id}/update-info — Изменить сведения</a></li><li><a href="#op-assignstaff">12.6. POST /clinics/{id}/assign-staff — Включить в персонал</a></li><li><a href="#op-unassignstaff">12.7. POST /clinics/{id}/unassign-staff — Исключить из персонала</a></li><li><a href="#op-suspend">12.8. POST /clinics/{id}/suspend — Временно закрыть</a></li><li><a href="#op-resume">12.9. POST /clinics/{id}/resume — Открыть снова</a></li></ol></li><li><a href="#api-dictspecies">13. Вид животного · DictSpecies</a><ol><li><a href="#op-getdictspecies">13.1. GET /dict-specieses/{id} — Вид животного по id</a></li><li><a href="#op-dictspecieslist">13.2. GET /dict-specieses/views/dict-species-list — DictSpeciesList</a></li><li><a href="#op-updatedictspecies">13.3. POST /dict-specieses/{id}/update — Исправить значение</a></li><li><a href="#op-setdictspeciesactive">13.4. POST /dict-specieses/{id}/set-dict-species-active — Действует / не действует</a></li></ol></li><li><a href="#api-other">14. Прочее</a><ol><li><a href="#op-unpaidinvoicescount">14.1. GET /invoices/views/unpaid-invoices/count — UnpaidInvoicesCount: сколько записей (@count)</a></li><li><a href="#op-listnotifications">14.2. GET /notifications — Уведомления участника</a></li></ol></li><li><a href="#api-schemas">15. Схемы</a><ol><li><a href="#s-invoicelineview">15.1. InvoiceLineView</a></li><li><a href="#s-paymentview">15.2. PaymentView</a></li><li><a href="#s-prescriptionview">15.3. PrescriptionView</a></li><li><a href="#s-appointmentslotview">15.4. AppointmentSlotView</a></li><li><a href="#s-revenuerowview">15.5. RevenueRowView</a></li><li><a href="#s-breedview">15.6. BreedView</a></li><li><a href="#s-priceitemview">15.7. PriceItemView</a></li><li><a href="#s-diagnosisview">15.8. DiagnosisView</a></li><li><a href="#s-vaccineview">15.9. VaccineView</a></li><li><a href="#s-staffview">15.10. StaffView</a></li><li><a href="#s-ownerview">15.11. OwnerView</a></li><li><a href="#s-invoiceview">15.12. InvoiceView</a></li><li><a href="#s-visitview">15.13. VisitView</a></li><li><a href="#s-vaccinationview">15.14. VaccinationView</a></li><li><a href="#s-petview">15.15. PetView</a></li><li><a href="#s-appointmentview">15.16. AppointmentView</a></li><li><a href="#s-clinicview">15.17. ClinicView</a></li><li><a href="#s-dictspeciesview">15.18. DictSpeciesView</a></li><li><a href="#s-createbreedrequest">15.19. CreateBreedRequest</a></li><li><a href="#s-updatebreedrequest">15.20. UpdateBreedRequest</a></li><li><a href="#s-setbreedactiverequest">15.21. SetBreedActiveRequest</a></li><li><a href="#s-createpriceitemrequest">15.22. CreatePriceItemRequest</a></li><li><a href="#s-updatepriceitemrequest">15.23. UpdatePriceItemRequest</a></li><li><a href="#s-setpriceitemactiverequest">15.24. SetPriceItemActiveRequest</a></li><li><a href="#s-creatediagnosisrequest">15.25. CreateDiagnosisRequest</a></li><li><a href="#s-updatediagnosisrequest">15.26. UpdateDiagnosisRequest</a></li><li><a href="#s-setdiagnosisactiverequest">15.27. SetDiagnosisActiveRequest</a></li><li><a href="#s-createvaccinerequest">15.28. CreateVaccineRequest</a></li><li><a href="#s-updatevaccinerequest">15.29. UpdateVaccineRequest</a></li><li><a href="#s-setvaccineactiverequest">15.30. SetVaccineActiveRequest</a></li><li><a href="#s-hirerequest">15.31. HireRequest</a></li><li><a href="#s-changepositionrequest">15.32. ChangePositionRequest</a></li><li><a href="#s-dismissrequest">15.33. DismissRequest</a></li><li><a href="#s-registerrequest">15.34. RegisterRequest</a></li><li><a href="#s-updatecontactsrequest">15.35. UpdateContactsRequest</a></li><li><a href="#s-addpetrequest">15.36. AddPetRequest</a></li><li><a href="#s-blockrequest">15.37. BlockRequest</a></li><li><a href="#s-unblockrequest">15.38. UnblockRequest</a></li><li><a href="#s-payrequest">15.39. PayRequest</a></li><li><a href="#s-paybyinsurancerequest">15.40. PayByInsuranceRequest</a></li><li><a href="#s-cancelinvoicerequest">15.41. CancelInvoiceRequest</a></li><li><a href="#s-refundrequest">15.42. RefundRequest</a></li><li><a href="#s-recordexamrequest">15.43. RecordExamRequest</a></li><li><a href="#s-prescriberequest">15.44. PrescribeRequest</a></li><li><a href="#s-addservicerequest">15.45. AddServiceRequest</a></li><li><a href="#s-removeservicerequest">15.46. RemoveServiceRequest</a></li><li><a href="#s-vaccinaterequest">15.47. VaccinateRequest</a></li><li><a href="#s-completerequest">15.48. CompleteRequest</a></li><li><a href="#s-updatepetrequest">15.49. UpdatePetRequest</a></li><li><a href="#s-setchiprequest">15.50. SetChipRequest</a></li><li><a href="#s-addallergyrequest">15.51. AddAllergyRequest</a></li><li><a href="#s-removeallergyrequest">15.52. RemoveAllergyRequest</a></li><li><a href="#s-updateextrarequest">15.53. UpdateExtraRequest</a></li><li><a href="#s-markdeceasedrequest">15.54. MarkDeceasedRequest</a></li><li><a href="#s-requestrequest">15.55. RequestRequest</a></li><li><a href="#s-bookrequest">15.56. BookRequest</a></li><li><a href="#s-walkinrequest">15.57. WalkInRequest</a></li><li><a href="#s-confirmrequest">15.58. ConfirmRequest</a></li><li><a href="#s-cancelrequest">15.59. CancelRequest</a></li><li><a href="#s-checkinrequest">15.60. CheckInRequest</a></li><li><a href="#s-reschedulerequest">15.61. RescheduleRequest</a></li><li><a href="#s-startvisitrequest">15.62. StartVisitRequest</a></li><li><a href="#s-openclinicrequest">15.63. OpenClinicRequest</a></li><li><a href="#s-updateinforequest">15.64. UpdateInfoRequest</a></li><li><a href="#s-assignstaffrequest">15.65. AssignStaffRequest</a></li><li><a href="#s-unassignstaffrequest">15.66. UnassignStaffRequest</a></li><li><a href="#s-suspendrequest">15.67. SuspendRequest</a></li><li><a href="#s-resumerequest">15.68. ResumeRequest</a></li><li><a href="#s-updatedictspeciesrequest">15.69. UpdateDictSpeciesRequest</a></li><li><a href="#s-setdictspeciesactiverequest">15.70. SetDictSpeciesActiveRequest</a></li><li><a href="#s-error">15.71. Error</a></li><li><a href="#s-breedlist">15.72. BreedList</a></li><li><a href="#s-priceitemlist">15.73. PriceItemList</a></li><li><a href="#s-diagnosislist">15.74. DiagnosisList</a></li><li><a href="#s-vaccinelist">15.75. VaccineList</a></li><li><a href="#s-stafflist">15.76. StaffList</a></li><li><a href="#s-ownerlist">15.77. OwnerList</a></li><li><a href="#s-invoicelist">15.78. InvoiceList</a></li><li><a href="#s-revenuerowlist">15.79. RevenueRowList</a></li><li><a href="#s-visitlist">15.80. VisitList</a></li><li><a href="#s-vaccinationlist">15.81. VaccinationList</a></li><li><a href="#s-petlist">15.82. PetList</a></li><li><a href="#s-appointmentlist">15.83. AppointmentList</a></li><li><a href="#s-appointmentslotlist">15.84. AppointmentSlotList</a></li><li><a href="#s-cliniclist">15.85. ClinicList</a></li><li><a href="#s-dictspecieslist">15.86. DictSpeciesList</a></li><li><a href="#s-notificationview">15.87. NotificationView</a></li><li><a href="#s-notificationlist">15.88. NotificationList</a></li></ol></li></ol></details>
 </aside>
 <main>
 <!-- Сгенерировано из go/api/zz_openapi.json и модели командой specscript render / gen. Не редактировать. --><h1 id="http-api">HTTP API</h1>
@@ -112,7 +114,6 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="содержание"></a></p>
 <h2 id="содержание">Содержание</h2>
 <ul>
 <li><a href="#api-breed">1. Порода</a> — <a href="#op-getbreed">GET /breeds/{id}</a> · <a href="#op-breedlist">GET /breeds/views/breed-list</a> · <a href="#op-createbreed">POST /breeds</a> · <a href="#op-updatebreed">POST /breeds/{id}/update</a> · <a href="#op-setbreedactive">POST /breeds/{id}/set-breed-active</a></li>
@@ -131,8 +132,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><a href="#api-other">14. Прочее</a> — <a href="#op-unpaidinvoicescount">GET /invoices/views/unpaid-invoices/count</a> · <a href="#op-listnotifications">GET /notifications</a></li>
 <li><a href="#api-schemas">15. Схемы</a> — <a href="#s-invoicelineview">InvoiceLineView</a> · <a href="#s-paymentview">PaymentView</a> · <a href="#s-prescriptionview">PrescriptionView</a> · <a href="#s-appointmentslotview">AppointmentSlotView</a> · <a href="#s-revenuerowview">RevenueRowView</a> · <a href="#s-breedview">BreedView</a> · <a href="#s-priceitemview">PriceItemView</a> · <a href="#s-diagnosisview">DiagnosisView</a> · <a href="#s-vaccineview">VaccineView</a> · <a href="#s-staffview">StaffView</a> · <a href="#s-ownerview">OwnerView</a> · <a href="#s-invoiceview">InvoiceView</a> · <a href="#s-visitview">VisitView</a> · <a href="#s-vaccinationview">VaccinationView</a> · <a href="#s-petview">PetView</a> · <a href="#s-appointmentview">AppointmentView</a> · <a href="#s-clinicview">ClinicView</a> · <a href="#s-dictspeciesview">DictSpeciesView</a> · <a href="#s-createbreedrequest">CreateBreedRequest</a> · <a href="#s-updatebreedrequest">UpdateBreedRequest</a> · <a href="#s-setbreedactiverequest">SetBreedActiveRequest</a> · <a href="#s-createpriceitemrequest">CreatePriceItemRequest</a> · <a href="#s-updatepriceitemrequest">UpdatePriceItemRequest</a> · <a href="#s-setpriceitemactiverequest">SetPriceItemActiveRequest</a> · <a href="#s-creatediagnosisrequest">CreateDiagnosisRequest</a> · <a href="#s-updatediagnosisrequest">UpdateDiagnosisRequest</a> · <a href="#s-setdiagnosisactiverequest">SetDiagnosisActiveRequest</a> · <a href="#s-createvaccinerequest">CreateVaccineRequest</a> · <a href="#s-updatevaccinerequest">UpdateVaccineRequest</a> · <a href="#s-setvaccineactiverequest">SetVaccineActiveRequest</a> · <a href="#s-hirerequest">HireRequest</a> · <a href="#s-changepositionrequest">ChangePositionRequest</a> · <a href="#s-dismissrequest">DismissRequest</a> · <a href="#s-registerrequest">RegisterRequest</a> · <a href="#s-updatecontactsrequest">UpdateContactsRequest</a> · <a href="#s-addpetrequest">AddPetRequest</a> · <a href="#s-blockrequest">BlockRequest</a> · <a href="#s-unblockrequest">UnblockRequest</a> · <a href="#s-payrequest">PayRequest</a> · <a href="#s-paybyinsurancerequest">PayByInsuranceRequest</a> · <a href="#s-cancelinvoicerequest">CancelInvoiceRequest</a> · <a href="#s-refundrequest">RefundRequest</a> · <a href="#s-recordexamrequest">RecordExamRequest</a> · <a href="#s-prescriberequest">PrescribeRequest</a> · <a href="#s-addservicerequest">AddServiceRequest</a> · <a href="#s-removeservicerequest">RemoveServiceRequest</a> · <a href="#s-vaccinaterequest">VaccinateRequest</a> · <a href="#s-completerequest">CompleteRequest</a> · <a href="#s-updatepetrequest">UpdatePetRequest</a> · <a href="#s-setchiprequest">SetChipRequest</a> · <a href="#s-addallergyrequest">AddAllergyRequest</a> · <a href="#s-removeallergyrequest">RemoveAllergyRequest</a> · <a href="#s-updateextrarequest">UpdateExtraRequest</a> · <a href="#s-markdeceasedrequest">MarkDeceasedRequest</a> · <a href="#s-requestrequest">RequestRequest</a> · <a href="#s-bookrequest">BookRequest</a> · <a href="#s-walkinrequest">WalkInRequest</a> · <a href="#s-confirmrequest">ConfirmRequest</a> · <a href="#s-cancelrequest">CancelRequest</a> · <a href="#s-checkinrequest">CheckInRequest</a> · <a href="#s-reschedulerequest">RescheduleRequest</a> · <a href="#s-startvisitrequest">StartVisitRequest</a> · <a href="#s-openclinicrequest">OpenClinicRequest</a> · <a href="#s-updateinforequest">UpdateInfoRequest</a> · <a href="#s-assignstaffrequest">AssignStaffRequest</a> · <a href="#s-unassignstaffrequest">UnassignStaffRequest</a> · <a href="#s-suspendrequest">SuspendRequest</a> · <a href="#s-resumerequest">ResumeRequest</a> · <a href="#s-updatedictspeciesrequest">UpdateDictSpeciesRequest</a> · <a href="#s-setdictspeciesactiverequest">SetDictSpeciesActiveRequest</a> · <a href="#s-error">Error</a> · <a href="#s-breedlist">BreedList</a> · <a href="#s-priceitemlist">PriceItemList</a> · <a href="#s-diagnosislist">DiagnosisList</a> · <a href="#s-vaccinelist">VaccineList</a> · <a href="#s-stafflist">StaffList</a> · <a href="#s-ownerlist">OwnerList</a> · <a href="#s-invoicelist">InvoiceList</a> · <a href="#s-revenuerowlist">RevenueRowList</a> · <a href="#s-visitlist">VisitList</a> · <a href="#s-vaccinationlist">VaccinationList</a> · <a href="#s-petlist">PetList</a> · <a href="#s-appointmentlist">AppointmentList</a> · <a href="#s-appointmentslotlist">AppointmentSlotList</a> · <a href="#s-cliniclist">ClinicList</a> · <a href="#s-dictspecieslist">DictSpeciesList</a> · <a href="#s-notificationview">NotificationView</a> · <a href="#s-notificationlist">NotificationList</a></li>
 </ul>
-<p><a id="api-breed"></a></p>
-<h2 id="1-порода-breed">1. Порода · <code>Breed</code></h2>
+<h2 id="api-breed"><a id="1-порода-breed"></a>1. Порода · <code>Breed</code></h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -174,8 +174,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="op-getbreed"></a></p>
-<h3 id="1-1-get-breeds-id-порода-по-id">1.1. GET <code>/breeds/{id}</code> — Порода по id</h3>
+<h3 id="op-getbreed"><a id="1-1-get-breeds-id-порода-по-id"></a>1.1. GET <code>/breeds/{id}</code> — Порода по id</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#breed">Порода по id</a>.</li>
 <li><strong>Кто:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
@@ -185,8 +184,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> Breed — <a href="#s-breedview">BreedView</a>; заголовки <code>ETag</code>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-breedlist"></a></p>
-<h3 id="1-2-get-breeds-views-breed-list-breedlist">1.2. GET <code>/breeds/views/breed-list</code> — BreedList</h3>
+<h3 id="op-breedlist"><a id="1-2-get-breeds-views-breed-list-breedlist"></a>1.2. GET <code>/breeds/views/breed-list</code> — BreedList</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#breedlist">BreedList</a> — <code>BreedList: true</code>.</li>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети.</li>
@@ -195,8 +193,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> Breed по порядку — <a href="#s-breedlist">BreedList</a>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-createbreed"></a></p>
-<h3 id="1-3-post-breeds-добавить-значение">1.3. POST <code>/breeds</code> — Добавить значение</h3>
+<h3 id="op-createbreed"><a id="1-3-post-breeds-добавить-значение"></a>1.3. POST <code>/breeds</code> — Добавить значение</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#createbreed">Добавить значение</a> — <code>CreateBreed: создаёт Breed → Active</code>.</li>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -207,8 +204,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#dictionarycodeinvalid">DictionaryCodeInvalid</a> <code>DictionaryCodeInvalid</code>, <a href="model.html#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> <code>DictionaryPeriodInvalid</code>.</li>
 </ul>
-<p><a id="op-updatebreed"></a></p>
-<h3 id="1-4-post-breeds-id-update-исправить-значение">1.4. POST <code>/breeds/{id}/update</code> — Исправить значение</h3>
+<h3 id="op-updatebreed"><a id="1-4-post-breeds-id-update-исправить-значение"></a>1.4. POST <code>/breeds/{id}/update</code> — Исправить значение</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#updatebreed">Исправить значение</a> — <code>UpdateBreed: Active, Inactive → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -220,8 +216,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> <code>DictionaryPeriodInvalid</code>.</li>
 </ul>
-<p><a id="op-setbreedactive"></a></p>
-<h3 id="1-5-post-breeds-id-set-breed-active-действует-не-действует">1.5. POST <code>/breeds/{id}/set-breed-active</code> — Действует / не действует</h3>
+<h3 id="op-setbreedactive"><a id="1-5-post-breeds-id-set-breed-active-действует-не-действует"></a>1.5. POST <code>/breeds/{id}/set-breed-active</code> — Действует / не действует</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#setbreedactive">Действует / не действует</a> — <code>SetBreedActive: Active, Inactive → Active | Inactive</code>.</li>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -233,8 +228,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a>.</li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="api-priceitem"></a></p>
-<h2 id="2-услуга-priceitem">2. Услуга · <code>PriceItem</code></h2>
+<h2 id="api-priceitem"><a id="2-услуга-priceitem"></a>2. Услуга · <code>PriceItem</code></h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -276,8 +270,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="op-getpriceitem"></a></p>
-<h3 id="2-1-get-price-items-id-услуга-по-id">2.1. GET <code>/price-items/{id}</code> — Услуга по id</h3>
+<h3 id="op-getpriceitem"><a id="2-1-get-price-items-id-услуга-по-id"></a>2.1. GET <code>/price-items/{id}</code> — Услуга по id</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#priceitem">Услуга по id</a>.</li>
 <li><strong>Кто:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
@@ -287,8 +280,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> PriceItem — <a href="#s-priceitemview">PriceItemView</a>; заголовки <code>ETag</code>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-priceitemlist"></a></p>
-<h3 id="2-2-get-price-items-views-price-item-list-priceitemlist">2.2. GET <code>/price-items/views/price-item-list</code> — PriceItemList</h3>
+<h3 id="op-priceitemlist"><a id="2-2-get-price-items-views-price-item-list-priceitemlist"></a>2.2. GET <code>/price-items/views/price-item-list</code> — PriceItemList</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#priceitemlist">PriceItemList</a> — <code>PriceItemList: true</code>.</li>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети.</li>
@@ -297,8 +289,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> PriceItem по порядку — <a href="#s-priceitemlist">PriceItemList</a>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-createpriceitem"></a></p>
-<h3 id="2-3-post-price-items-добавить-значение">2.3. POST <code>/price-items</code> — Добавить значение</h3>
+<h3 id="op-createpriceitem"><a id="2-3-post-price-items-добавить-значение"></a>2.3. POST <code>/price-items</code> — Добавить значение</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#createpriceitem">Добавить значение</a> — <code>CreatePriceItem: создаёт PriceItem → Active</code>.</li>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -309,8 +300,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#dictionarycodeinvalid">DictionaryCodeInvalid</a> <code>DictionaryCodeInvalid</code>, <a href="model.html#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> <code>DictionaryPeriodInvalid</code>.</li>
 </ul>
-<p><a id="op-updatepriceitem"></a></p>
-<h3 id="2-4-post-price-items-id-update-исправить-значение">2.4. POST <code>/price-items/{id}/update</code> — Исправить значение</h3>
+<h3 id="op-updatepriceitem"><a id="2-4-post-price-items-id-update-исправить-значение"></a>2.4. POST <code>/price-items/{id}/update</code> — Исправить значение</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#updatepriceitem">Исправить значение</a> — <code>UpdatePriceItem: Active, Inactive → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -322,8 +312,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> <code>DictionaryPeriodInvalid</code>.</li>
 </ul>
-<p><a id="op-setpriceitemactive"></a></p>
-<h3 id="2-5-post-price-items-id-set-price-item-active-действует-не-действует">2.5. POST <code>/price-items/{id}/set-price-item-active</code> — Действует / не действует</h3>
+<h3 id="op-setpriceitemactive"><a id="2-5-post-price-items-id-set-price-item-active-действует-не-действует"></a>2.5. POST <code>/price-items/{id}/set-price-item-active</code> — Действует / не действует</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#setpriceitemactive">Действует / не действует</a> — <code>SetPriceItemActive: Active, Inactive → Active | Inactive</code>.</li>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -335,8 +324,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a>.</li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="api-diagnosis"></a></p>
-<h2 id="3-диагноз-diagnosis">3. Диагноз · <code>Diagnosis</code></h2>
+<h2 id="api-diagnosis"><a id="3-диагноз-diagnosis"></a>3. Диагноз · <code>Diagnosis</code></h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -378,8 +366,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="op-getdiagnosis"></a></p>
-<h3 id="3-1-get-diagnosises-id-диагноз-по-id">3.1. GET <code>/diagnosises/{id}</code> — Диагноз по id</h3>
+<h3 id="op-getdiagnosis"><a id="3-1-get-diagnosises-id-диагноз-по-id"></a>3.1. GET <code>/diagnosises/{id}</code> — Диагноз по id</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#diagnosis">Диагноз по id</a>.</li>
 <li><strong>Кто:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
@@ -389,8 +376,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> Diagnosis — <a href="#s-diagnosisview">DiagnosisView</a>; заголовки <code>ETag</code>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-diagnosislist"></a></p>
-<h3 id="3-2-get-diagnosises-views-diagnosis-list-diagnosislist">3.2. GET <code>/diagnosises/views/diagnosis-list</code> — DiagnosisList</h3>
+<h3 id="op-diagnosislist"><a id="3-2-get-diagnosises-views-diagnosis-list-diagnosislist"></a>3.2. GET <code>/diagnosises/views/diagnosis-list</code> — DiagnosisList</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#diagnosislist">DiagnosisList</a> — <code>DiagnosisList: true</code>.</li>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети.</li>
@@ -399,8 +385,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> Diagnosis по порядку — <a href="#s-diagnosislist">DiagnosisList</a>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-creatediagnosis"></a></p>
-<h3 id="3-3-post-diagnosises-добавить-значение">3.3. POST <code>/diagnosises</code> — Добавить значение</h3>
+<h3 id="op-creatediagnosis"><a id="3-3-post-diagnosises-добавить-значение"></a>3.3. POST <code>/diagnosises</code> — Добавить значение</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#creatediagnosis">Добавить значение</a> — <code>CreateDiagnosis: создаёт Diagnosis → Active</code>.</li>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -411,8 +396,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#dictionarycodeinvalid">DictionaryCodeInvalid</a> <code>DictionaryCodeInvalid</code>, <a href="model.html#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> <code>DictionaryPeriodInvalid</code>.</li>
 </ul>
-<p><a id="op-updatediagnosis"></a></p>
-<h3 id="3-4-post-diagnosises-id-update-исправить-значение">3.4. POST <code>/diagnosises/{id}/update</code> — Исправить значение</h3>
+<h3 id="op-updatediagnosis"><a id="3-4-post-diagnosises-id-update-исправить-значение"></a>3.4. POST <code>/diagnosises/{id}/update</code> — Исправить значение</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#updatediagnosis">Исправить значение</a> — <code>UpdateDiagnosis: Active, Inactive → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -424,8 +408,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> <code>DictionaryPeriodInvalid</code>.</li>
 </ul>
-<p><a id="op-setdiagnosisactive"></a></p>
-<h3 id="3-5-post-diagnosises-id-set-diagnosis-active-действует-не-действует">3.5. POST <code>/diagnosises/{id}/set-diagnosis-active</code> — Действует / не действует</h3>
+<h3 id="op-setdiagnosisactive"><a id="3-5-post-diagnosises-id-set-diagnosis-active-действует-не-действует"></a>3.5. POST <code>/diagnosises/{id}/set-diagnosis-active</code> — Действует / не действует</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#setdiagnosisactive">Действует / не действует</a> — <code>SetDiagnosisActive: Active, Inactive → Active | Inactive</code>.</li>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -437,8 +420,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a>.</li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="api-vaccine"></a></p>
-<h2 id="4-вакцина-vaccine">4. Вакцина · <code>Vaccine</code></h2>
+<h2 id="api-vaccine"><a id="4-вакцина-vaccine"></a>4. Вакцина · <code>Vaccine</code></h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -480,8 +462,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="op-getvaccine"></a></p>
-<h3 id="4-1-get-vaccines-id-вакцина-по-id">4.1. GET <code>/vaccines/{id}</code> — Вакцина по id</h3>
+<h3 id="op-getvaccine"><a id="4-1-get-vaccines-id-вакцина-по-id"></a>4.1. GET <code>/vaccines/{id}</code> — Вакцина по id</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#vaccine">Вакцина по id</a>.</li>
 <li><strong>Кто:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
@@ -491,8 +472,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> Vaccine — <a href="#s-vaccineview">VaccineView</a>; заголовки <code>ETag</code>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-vaccinelist"></a></p>
-<h3 id="4-2-get-vaccines-views-vaccine-list-vaccinelist">4.2. GET <code>/vaccines/views/vaccine-list</code> — VaccineList</h3>
+<h3 id="op-vaccinelist"><a id="4-2-get-vaccines-views-vaccine-list-vaccinelist"></a>4.2. GET <code>/vaccines/views/vaccine-list</code> — VaccineList</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#vaccinelist">VaccineList</a> — <code>VaccineList: true</code>.</li>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети.</li>
@@ -501,8 +481,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> Vaccine по порядку — <a href="#s-vaccinelist">VaccineList</a>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-createvaccine"></a></p>
-<h3 id="4-3-post-vaccines-добавить-значение">4.3. POST <code>/vaccines</code> — Добавить значение</h3>
+<h3 id="op-createvaccine"><a id="4-3-post-vaccines-добавить-значение"></a>4.3. POST <code>/vaccines</code> — Добавить значение</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#createvaccine">Добавить значение</a> — <code>CreateVaccine: создаёт Vaccine → Active</code>.</li>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -513,8 +492,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#dictionarycodeinvalid">DictionaryCodeInvalid</a> <code>DictionaryCodeInvalid</code>, <a href="model.html#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> <code>DictionaryPeriodInvalid</code>.</li>
 </ul>
-<p><a id="op-updatevaccine"></a></p>
-<h3 id="4-4-post-vaccines-id-update-исправить-значение">4.4. POST <code>/vaccines/{id}/update</code> — Исправить значение</h3>
+<h3 id="op-updatevaccine"><a id="4-4-post-vaccines-id-update-исправить-значение"></a>4.4. POST <code>/vaccines/{id}/update</code> — Исправить значение</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#updatevaccine">Исправить значение</a> — <code>UpdateVaccine: Active, Inactive → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -526,8 +504,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> <code>DictionaryPeriodInvalid</code>.</li>
 </ul>
-<p><a id="op-setvaccineactive"></a></p>
-<h3 id="4-5-post-vaccines-id-set-vaccine-active-действует-не-действует">4.5. POST <code>/vaccines/{id}/set-vaccine-active</code> — Действует / не действует</h3>
+<h3 id="op-setvaccineactive"><a id="4-5-post-vaccines-id-set-vaccine-active-действует-не-действует"></a>4.5. POST <code>/vaccines/{id}/set-vaccine-active</code> — Действует / не действует</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#setvaccineactive">Действует / не действует</a> — <code>SetVaccineActive: Active, Inactive → Active | Inactive</code>.</li>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -539,8 +516,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a>.</li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="api-staff"></a></p>
-<h2 id="5-сотрудник-staff">5. Сотрудник · <code>Staff</code></h2>
+<h2 id="api-staff"><a id="5-сотрудник-staff"></a>5. Сотрудник · <code>Staff</code></h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -582,8 +558,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="op-getstaff"></a></p>
-<h3 id="5-1-get-staffs-id-сотрудник-по-id">5.1. GET <code>/staffs/{id}</code> — Сотрудник по id</h3>
+<h3 id="op-getstaff"><a id="5-1-get-staffs-id-сотрудник-по-id"></a>5.1. GET <code>/staffs/{id}</code> — Сотрудник по id</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#staff">Сотрудник по id</a>.</li>
 <li><strong>Кто:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
@@ -593,8 +568,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> Staff — <a href="#s-staffview">StaffView</a>; заголовки <code>ETag</code>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-staffbyposition"></a></p>
-<h3 id="5-2-get-staffs-views-staff-by-position-сотрудники-по-должности">5.2. GET <code>/staffs/views/staff-by-position</code> — Сотрудники по должности</h3>
+<h3 id="op-staffbyposition"><a id="5-2-get-staffs-views-staff-by-position-сотрудники-по-должности"></a>5.2. GET <code>/staffs/views/staff-by-position</code> — Сотрудники по должности</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#staffbyposition">Сотрудники по должности</a> — <code>StaffByPosition: self.status == &#39;Active&#39; &amp;&amp; self.position == input.position</code>.</li>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
@@ -604,8 +578,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> Staff по порядку — <a href="#s-stafflist">StaffList</a>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-hire"></a></p>
-<h3 id="5-3-post-staffs-принять-на-работу">5.3. POST <code>/staffs</code> — Принять на работу</h3>
+<h3 id="op-hire"><a id="5-3-post-staffs-принять-на-работу"></a>5.3. POST <code>/staffs</code> — Принять на работу</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#hire">Принять на работу</a> — <code>Hire: создаёт Staff → Active</code>.</li>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -616,8 +589,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#employeeidinvalid">EmployeeIdInvalid</a> <code>EmployeeIdInvalid</code>, <a href="model.html#nameempty">NameEmpty</a> <code>NameEmpty</code>, <a href="model.html#staffisdismissed">StaffIsDismissed</a> <code>StaffIsDismissed</code>.</li>
 </ul>
-<p><a id="op-changeposition"></a></p>
-<h3 id="5-4-post-staffs-id-change-position-сменить-должность">5.4. POST <code>/staffs/{id}/change-position</code> — Сменить должность</h3>
+<h3 id="op-changeposition"><a id="5-4-post-staffs-id-change-position-сменить-должность"></a>5.4. POST <code>/staffs/{id}/change-position</code> — Сменить должность</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#changeposition">Сменить должность</a> — <code>ChangePosition: Active → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -629,8 +601,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#staffisdismissed">StaffIsDismissed</a> <code>StaffIsDismissed</code>.</li>
 </ul>
-<p><a id="op-dismiss"></a></p>
-<h3 id="5-5-post-staffs-id-dismiss-уволить">5.5. POST <code>/staffs/{id}/dismiss</code> — Уволить</h3>
+<h3 id="op-dismiss"><a id="5-5-post-staffs-id-dismiss-уволить"></a>5.5. POST <code>/staffs/{id}/dismiss</code> — Уволить</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#dismiss">Уволить</a> — <code>Dismiss: Active → Dismissed</code>.</li>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -643,8 +614,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#staffisdismissed">StaffIsDismissed</a> <code>StaffIsDismissed</code>.</li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="api-owner"></a></p>
-<h2 id="6-владелец-owner">6. Владелец · <code>Owner</code></h2>
+<h2 id="api-owner"><a id="6-владелец-owner"></a>6. Владелец · <code>Owner</code></h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -704,8 +674,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="op-getowner"></a></p>
-<h3 id="6-1-get-owners-id-владелец-по-id">6.1. GET <code>/owners/{id}</code> — Владелец по id</h3>
+<h3 id="op-getowner"><a id="6-1-get-owners-id-владелец-по-id"></a>6.1. GET <code>/owners/{id}</code> — Владелец по id</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#owner">Владелец по id</a>.</li>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
@@ -715,8 +684,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> Owner — <a href="#s-ownerview">OwnerView</a>; заголовки <code>ETag</code>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-ownerbyphone"></a></p>
-<h3 id="6-2-get-owners-views-owner-by-phone-владелец-по-телефону">6.2. GET <code>/owners/views/owner-by-phone</code> — Владелец по телефону</h3>
+<h3 id="op-ownerbyphone"><a id="6-2-get-owners-views-owner-by-phone-владелец-по-телефону"></a>6.2. GET <code>/owners/views/owner-by-phone</code> — Владелец по телефону</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#ownerbyphone">Владелец по телефону</a> — <code>OwnerByPhone: self.phone == input.phone</code>.</li>
 <li><strong>Кто:</strong> администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
@@ -726,8 +694,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> Owner по порядку — <a href="#s-ownerlist">OwnerList</a>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-findowners"></a></p>
-<h3 id="6-3-get-owners-views-find-owners-поиск-владельца">6.3. GET <code>/owners/views/find-owners</code> — Поиск владельца</h3>
+<h3 id="op-findowners"><a id="6-3-get-owners-views-find-owners-поиск-владельца"></a>6.3. GET <code>/owners/views/find-owners</code> — Поиск владельца</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#findowners">Поиск владельца</a> — <code>FindOwners: words(input.q).all(w, (self.name + &#39; &#39; + self.phone).lower().contains(w))</code>.</li>
 <li><strong>Кто:</strong> администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
@@ -738,8 +705,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#queryempty">QueryEmpty</a> <code>QueryEmpty</code>.</li>
 </ul>
-<p><a id="op-register"></a></p>
-<h3 id="6-4-post-owners-зарегистрировать-владельца">6.4. POST <code>/owners</code> — Зарегистрировать владельца</h3>
+<h3 id="op-register"><a id="6-4-post-owners-зарегистрировать-владельца"></a>6.4. POST <code>/owners</code> — Зарегистрировать владельца</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#register">Зарегистрировать владельца</a> — <code>Register: создаёт Owner → Active</code>.</li>
 <li><strong>Кто:</strong> администратор регистратуры.</li>
@@ -750,8 +716,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#emailinvalid">EmailInvalid</a> <code>EmailInvalid</code>, <a href="model.html#nameempty">NameEmpty</a> <code>NameEmpty</code>, <a href="model.html#phoneinvalid">PhoneInvalid</a> <code>PhoneInvalid</code>, <a href="model.html#phonetaken">PhoneTaken</a> <code>PhoneTaken</code>.</li>
 </ul>
-<p><a id="op-updatecontacts"></a></p>
-<h3 id="6-5-post-owners-id-update-contacts-изменить-контакты">6.5. POST <code>/owners/{id}/update-contacts</code> — Изменить контакты</h3>
+<h3 id="op-updatecontacts"><a id="6-5-post-owners-id-update-contacts-изменить-контакты"></a>6.5. POST <code>/owners/{id}/update-contacts</code> — Изменить контакты</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#updatecontacts">Изменить контакты</a> — <code>UpdateContacts: Active, Blocked → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры.</li>
@@ -763,8 +728,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#emailinvalid">EmailInvalid</a> <code>EmailInvalid</code>, <a href="model.html#nameempty">NameEmpty</a> <code>NameEmpty</code>, <a href="model.html#notyourrecord">NotYourRecord</a> <code>NotYourRecord</code>, <a href="model.html#phoneinvalid">PhoneInvalid</a> <code>PhoneInvalid</code>, <a href="model.html#phonetaken">PhoneTaken</a> <code>PhoneTaken</code>.</li>
 </ul>
-<p><a id="op-addpet"></a></p>
-<h3 id="6-6-post-owners-id-add-pet-завести-питомца">6.6. POST <code>/owners/{id}/add-pet</code> — Завести питомца</h3>
+<h3 id="op-addpet"><a id="6-6-post-owners-id-add-pet-завести-питомца"></a>6.6. POST <code>/owners/{id}/add-pet</code> — Завести питомца</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#addpet">Завести питомца</a> — <code>AddPet: Active → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры.</li>
@@ -777,8 +741,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#breedofotherspecies">BreedOfOtherSpecies</a> <code>BreedOfOtherSpecies</code>, <a href="model.html#chiptaken">ChipTaken</a> <code>ChipTaken</code>, <a href="model.html#nameempty">NameEmpty</a> <code>NameEmpty</code>, <a href="model.html#notyourrecord">NotYourRecord</a> <code>NotYourRecord</code>, <a href="model.html#ownerblocked">OwnerBlocked</a> <code>OwnerBlocked</code>, <a href="model.html#phonetaken">PhoneTaken</a> <code>PhoneTaken</code>.</li>
 </ul>
-<p><a id="op-block"></a></p>
-<h3 id="6-7-post-owners-id-block-заблокировать">6.7. POST <code>/owners/{id}/block</code> — Заблокировать</h3>
+<h3 id="op-block"><a id="6-7-post-owners-id-block-заблокировать"></a>6.7. POST <code>/owners/{id}/block</code> — Заблокировать</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#block">Заблокировать</a> — <code>Block: Active → Blocked</code>.</li>
 <li><strong>Кто:</strong> управляющий филиалом.</li>
@@ -790,8 +753,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#ownerblocked">OwnerBlocked</a> <code>OwnerBlocked</code>, <a href="model.html#phonetaken">PhoneTaken</a> <code>PhoneTaken</code>, <a href="model.html#reasonempty">ReasonEmpty</a> <code>ReasonEmpty</code>.</li>
 </ul>
-<p><a id="op-unblock"></a></p>
-<h3 id="6-8-post-owners-id-unblock-разблокировать">6.8. POST <code>/owners/{id}/unblock</code> — Разблокировать</h3>
+<h3 id="op-unblock"><a id="6-8-post-owners-id-unblock-разблокировать"></a>6.8. POST <code>/owners/{id}/unblock</code> — Разблокировать</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#unblock">Разблокировать</a> — <code>Unblock: Blocked → Active</code>.</li>
 <li><strong>Кто:</strong> управляющий филиалом.</li>
@@ -804,8 +766,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#ownernotblocked">OwnerNotBlocked</a> <code>OwnerNotBlocked</code>, <a href="model.html#phonetaken">PhoneTaken</a> <code>PhoneTaken</code>.</li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="api-invoice"></a></p>
-<h2 id="7-счёт-invoice">7. Счёт · <code>Invoice</code></h2>
+<h2 id="api-invoice"><a id="7-счёт-invoice"></a>7. Счёт · <code>Invoice</code></h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -865,8 +826,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="op-getinvoice"></a></p>
-<h3 id="7-1-get-invoices-id-счёт-по-id">7.1. GET <code>/invoices/{id}</code> — Счёт по id</h3>
+<h3 id="op-getinvoice"><a id="7-1-get-invoices-id-счёт-по-id"></a>7.1. GET <code>/invoices/{id}</code> — Счёт по id</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#invoice">Счёт по id</a>.</li>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, управляющий филиалом, администратор сети.</li>
@@ -876,8 +836,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> Invoice — <a href="#s-invoiceview">InvoiceView</a>; заголовки <code>ETag</code>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-invoicesofowner"></a></p>
-<h3 id="7-2-get-invoices-views-invoices-of-owner-мои-счета">7.2. GET <code>/invoices/views/invoices-of-owner</code> — Мои счета</h3>
+<h3 id="op-invoicesofowner"><a id="7-2-get-invoices-views-invoices-of-owner-мои-счета"></a>7.2. GET <code>/invoices/views/invoices-of-owner</code> — Мои счета</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#invoicesofowner">Мои счета</a> — <code>InvoicesOfOwner: self.ownerId == input.ownerId</code>.</li>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, управляющий филиалом.</li>
@@ -888,8 +847,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#notyourrecord">NotYourRecord</a> <code>NotYourRecord</code>.</li>
 </ul>
-<p><a id="op-unpaidinvoices"></a></p>
-<h3 id="7-3-get-invoices-views-unpaid-invoices-к-оплате">7.3. GET <code>/invoices/views/unpaid-invoices</code> — К оплате</h3>
+<h3 id="op-unpaidinvoices"><a id="7-3-get-invoices-views-unpaid-invoices-к-оплате"></a>7.3. GET <code>/invoices/views/unpaid-invoices</code> — К оплате</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#unpaidinvoices">К оплате</a> — <code>UnpaidInvoices: self.clinicId == input.clinicId &amp;&amp; self.status in [&#39;Issued&#39;, &#39;PartiallyPaid&#39;]</code>.</li>
 <li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
@@ -899,8 +857,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> Invoice по порядку — <a href="#s-invoicelist">InvoiceList</a>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-clinicrevenue"></a></p>
-<h3 id="7-4-get-invoices-views-clinic-revenue-выручка-филиала-по-месяцам">7.4. GET <code>/invoices/views/clinic-revenue</code> — Выручка филиала по месяцам</h3>
+<h3 id="op-clinicrevenue"><a id="7-4-get-invoices-views-clinic-revenue-выручка-филиала-по-месяцам"></a>7.4. GET <code>/invoices/views/clinic-revenue</code> — Выручка филиала по месяцам</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#clinicrevenue">Выручка филиала по месяцам</a> — <code>ClinicRevenue: self.clinicId == input.clinicId &amp;&amp; self.status in [&#39;Issued&#39;, &#39;PartiallyPaid&#39;, &#39;Paid&#39;]</code>.</li>
 <li><strong>Кто:</strong> управляющий филиалом, администратор сети.</li>
@@ -910,8 +867,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> RevenueRow по порядку — <a href="#s-revenuerowlist">RevenueRowList</a>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-pay"></a></p>
-<h3 id="7-5-post-invoices-id-pay-принять-оплату">7.5. POST <code>/invoices/{id}/pay</code> — Принять оплату</h3>
+<h3 id="op-pay"><a id="7-5-post-invoices-id-pay-принять-оплату"></a>7.5. POST <code>/invoices/{id}/pay</code> — Принять оплату</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#pay">Принять оплату</a> — <code>Pay: Issued, PartiallyPaid → Paid | PartiallyPaid</code>.</li>
 <li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
@@ -923,8 +879,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#alreadypaid">AlreadyPaid</a> <code>AlreadyPaid</code>, <a href="model.html#amountinvalid">AmountInvalid</a> <code>AmountInvalid</code>, <a href="model.html#invoiceclosed">InvoiceClosed</a> <code>InvoiceClosed</code>, <a href="model.html#invoicenumbertaken">InvoiceNumberTaken</a> <code>InvoiceNumberTaken</code>, <a href="model.html#notclinicstaff">NotClinicStaff</a> <code>NotClinicStaff</code>, <a href="model.html#overpayment">Overpayment</a> <code>Overpayment</code>, <a href="model.html#useinsurancepayment">UseInsurancePayment</a> <code>UseInsurancePayment</code>.</li>
 </ul>
-<p><a id="op-paybyinsurance"></a></p>
-<h3 id="7-6-post-invoices-id-pay-by-insurance-оплатить-страховкой">7.6. POST <code>/invoices/{id}/pay-by-insurance</code> — Оплатить страховкой</h3>
+<h3 id="op-paybyinsurance"><a id="7-6-post-invoices-id-pay-by-insurance-оплатить-страховкой"></a>7.6. POST <code>/invoices/{id}/pay-by-insurance</code> — Оплатить страховкой</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#paybyinsurance">Оплатить страховкой</a> — <code>PayByInsurance: Issued, PartiallyPaid → Paid | PartiallyPaid</code>.</li>
 <li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
@@ -936,8 +891,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#alreadypaid">AlreadyPaid</a> <code>AlreadyPaid</code>, <a href="model.html#amountinvalid">AmountInvalid</a> <code>AmountInvalid</code>, <a href="model.html#insurancealreadyused">InsuranceAlreadyUsed</a> <code>InsuranceAlreadyUsed</code>, <a href="model.html#insurancedenied">InsuranceDenied</a> <code>InsuranceDenied</code>, <a href="model.html#invoiceclosed">InvoiceClosed</a> <code>InvoiceClosed</code>, <a href="model.html#invoicenumbertaken">InvoiceNumberTaken</a> <code>InvoiceNumberTaken</code>, <a href="model.html#notclinicstaff">NotClinicStaff</a> <code>NotClinicStaff</code>, <a href="model.html#overpayment">Overpayment</a> <code>Overpayment</code>, <a href="model.html#policyempty">PolicyEmpty</a> <code>PolicyEmpty</code>.</li>
 </ul>
-<p><a id="op-cancelinvoice"></a></p>
-<h3 id="7-7-post-invoices-id-cancel-отменить-счёт">7.7. POST <code>/invoices/{id}/cancel</code> — Отменить счёт</h3>
+<h3 id="op-cancelinvoice"><a id="7-7-post-invoices-id-cancel-отменить-счёт"></a>7.7. POST <code>/invoices/{id}/cancel</code> — Отменить счёт</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#cancelinvoice">Отменить счёт</a> — <code>CancelInvoice: Issued → Cancelled</code>.</li>
 <li><strong>Кто:</strong> управляющий филиалом.</li>
@@ -949,8 +903,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#haspayments">HasPayments</a> <code>HasPayments</code>, <a href="model.html#invoiceclosed">InvoiceClosed</a> <code>InvoiceClosed</code>, <a href="model.html#invoicenumbertaken">InvoiceNumberTaken</a> <code>InvoiceNumberTaken</code>, <a href="model.html#notclinicstaff">NotClinicStaff</a> <code>NotClinicStaff</code>, <a href="model.html#reasonempty">ReasonEmpty</a> <code>ReasonEmpty</code>.</li>
 </ul>
-<p><a id="op-refund"></a></p>
-<h3 id="7-8-post-invoices-id-refund-вернуть-оплату">7.8. POST <code>/invoices/{id}/refund</code> — Вернуть оплату</h3>
+<h3 id="op-refund"><a id="7-8-post-invoices-id-refund-вернуть-оплату"></a>7.8. POST <code>/invoices/{id}/refund</code> — Вернуть оплату</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#refund">Вернуть оплату</a> — <code>Refund: Paid, PartiallyPaid → Refunded</code>.</li>
 <li><strong>Кто:</strong> управляющий филиалом.</li>
@@ -963,8 +916,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#invoiceclosed">InvoiceClosed</a> <code>InvoiceClosed</code>, <a href="model.html#invoicenumbertaken">InvoiceNumberTaken</a> <code>InvoiceNumberTaken</code>, <a href="model.html#notclinicstaff">NotClinicStaff</a> <code>NotClinicStaff</code>, <a href="model.html#nothingtorefund">NothingToRefund</a> <code>NothingToRefund</code>, <a href="model.html#reasonempty">ReasonEmpty</a> <code>ReasonEmpty</code>.</li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="api-visit"></a></p>
-<h2 id="8-приём-visit">8. Приём · <code>Visit</code></h2>
+<h2 id="api-visit"><a id="8-приём-visit"></a>8. Приём · <code>Visit</code></h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1024,8 +976,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="op-getvisit"></a></p>
-<h3 id="8-1-get-visits-id-приём-по-id">8.1. GET <code>/visits/{id}</code> — Приём по id</h3>
+<h3 id="op-getvisit"><a id="8-1-get-visits-id-приём-по-id"></a>8.1. GET <code>/visits/{id}</code> — Приём по id</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#visit">Приём по id</a>.</li>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети.</li>
@@ -1035,8 +986,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> Visit — <a href="#s-visitview">VisitView</a>; заголовки <code>ETag</code>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-visitsofpet"></a></p>
-<h3 id="8-2-get-visits-views-visits-of-pet-приёмы-питомца">8.2. GET <code>/visits/views/visits-of-pet</code> — Приёмы питомца</h3>
+<h3 id="op-visitsofpet"><a id="8-2-get-visits-views-visits-of-pet-приёмы-питомца"></a>8.2. GET <code>/visits/views/visits-of-pet</code> — Приёмы питомца</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#visitsofpet">Приёмы питомца</a> — <code>VisitsOfPet: self.petId == input.petId</code>.</li>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
@@ -1047,8 +997,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#notyourpet">NotYourPet</a> <code>NotYourPet</code>.</li>
 </ul>
-<p><a id="op-recordexam"></a></p>
-<h3 id="8-3-post-visits-id-record-exam-записать-осмотр">8.3. POST <code>/visits/{id}/record-exam</code> — Записать осмотр</h3>
+<h3 id="op-recordexam"><a id="8-3-post-visits-id-record-exam-записать-осмотр"></a>8.3. POST <code>/visits/{id}/record-exam</code> — Записать осмотр</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#recordexam">Записать осмотр</a> — <code>RecordExam: InProgress → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> врач.</li>
@@ -1060,8 +1009,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#diagnosisinactive">DiagnosisInactive</a> <code>DiagnosisInactive</code>, <a href="model.html#examempty">ExamEmpty</a> <code>ExamEmpty</code>, <a href="model.html#notclinicvet">NotClinicVet</a> <code>NotClinicVet</code>, <a href="model.html#visitclosed">VisitClosed</a> <code>VisitClosed</code>.</li>
 </ul>
-<p><a id="op-prescribe"></a></p>
-<h3 id="8-4-post-visits-id-prescribe-назначить-лечение">8.4. POST <code>/visits/{id}/prescribe</code> — Назначить лечение</h3>
+<h3 id="op-prescribe"><a id="8-4-post-visits-id-prescribe-назначить-лечение"></a>8.4. POST <code>/visits/{id}/prescribe</code> — Назначить лечение</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#prescribe">Назначить лечение</a> — <code>Prescribe: InProgress → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> врач.</li>
@@ -1073,8 +1021,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#daysinvalid">DaysInvalid</a> <code>DaysInvalid</code>, <a href="model.html#dosageempty">DosageEmpty</a> <code>DosageEmpty</code>, <a href="model.html#drugempty">DrugEmpty</a> <code>DrugEmpty</code>, <a href="model.html#notclinicvet">NotClinicVet</a> <code>NotClinicVet</code>, <a href="model.html#visitclosed">VisitClosed</a> <code>VisitClosed</code>.</li>
 </ul>
-<p><a id="op-addservice"></a></p>
-<h3 id="8-5-post-visits-id-add-service-добавить-услугу">8.5. POST <code>/visits/{id}/add-service</code> — Добавить услугу</h3>
+<h3 id="op-addservice"><a id="8-5-post-visits-id-add-service-добавить-услугу"></a>8.5. POST <code>/visits/{id}/add-service</code> — Добавить услугу</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#addservice">Добавить услугу</a> — <code>AddService: InProgress → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> врач, медсестра.</li>
@@ -1086,8 +1033,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#notclinicstaff">NotClinicStaff</a> <code>NotClinicStaff</code>, <a href="model.html#servicealreadyadded">ServiceAlreadyAdded</a> <code>ServiceAlreadyAdded</code>, <a href="model.html#serviceinactive">ServiceInactive</a> <code>ServiceInactive</code>, <a href="model.html#visitclosed">VisitClosed</a> <code>VisitClosed</code>.</li>
 </ul>
-<p><a id="op-removeservice"></a></p>
-<h3 id="8-6-post-visits-id-remove-service-убрать-услугу">8.6. POST <code>/visits/{id}/remove-service</code> — Убрать услугу</h3>
+<h3 id="op-removeservice"><a id="8-6-post-visits-id-remove-service-убрать-услугу"></a>8.6. POST <code>/visits/{id}/remove-service</code> — Убрать услугу</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#removeservice">Убрать услугу</a> — <code>RemoveService: InProgress → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> врач, медсестра.</li>
@@ -1099,8 +1045,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#notclinicstaff">NotClinicStaff</a> <code>NotClinicStaff</code>, <a href="model.html#servicenotadded">ServiceNotAdded</a> <code>ServiceNotAdded</code>, <a href="model.html#visitclosed">VisitClosed</a> <code>VisitClosed</code>.</li>
 </ul>
-<p><a id="op-vaccinate"></a></p>
-<h3 id="8-7-post-visits-id-vaccinate-сделать-прививку">8.7. POST <code>/visits/{id}/vaccinate</code> — Сделать прививку</h3>
+<h3 id="op-vaccinate"><a id="8-7-post-visits-id-vaccinate-сделать-прививку"></a>8.7. POST <code>/visits/{id}/vaccinate</code> — Сделать прививку</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#vaccinate">Сделать прививку</a> — <code>Vaccinate: InProgress → InProgress</code>.</li>
 <li><strong>Кто:</strong> врач, медсестра.</li>
@@ -1113,8 +1058,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#alreadyvaccinated">AlreadyVaccinated</a> <code>AlreadyVaccinated</code>, <a href="model.html#chiptaken">ChipTaken</a> <code>ChipTaken</code>, <a href="model.html#notclinicstaff">NotClinicStaff</a> <code>NotClinicStaff</code>, <a href="model.html#petdeceased">PetDeceased</a> <code>PetDeceased</code>, <a href="model.html#vaccinationrenewed">VaccinationRenewed</a> <code>VaccinationRenewed</code>, <a href="model.html#vaccineinactive">VaccineInactive</a> <code>VaccineInactive</code>, <a href="model.html#visitclosed">VisitClosed</a> <code>VisitClosed</code>.</li>
 </ul>
-<p><a id="op-complete"></a></p>
-<h3 id="8-8-post-visits-id-complete-завершить-приём">8.8. POST <code>/visits/{id}/complete</code> — Завершить приём</h3>
+<h3 id="op-complete"><a id="8-8-post-visits-id-complete-завершить-приём"></a>8.8. POST <code>/visits/{id}/complete</code> — Завершить приём</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#complete">Завершить приём</a> — <code>Complete: InProgress → Completed</code>.</li>
 <li><strong>Кто:</strong> врач.</li>
@@ -1128,8 +1072,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#appointmentclosed">AppointmentClosed</a> <code>AppointmentClosed</code>, <a href="model.html#appointmentnumbertaken">AppointmentNumberTaken</a> <code>AppointmentNumberTaken</code>, <a href="model.html#exammissing">ExamMissing</a> <code>ExamMissing</code>, <a href="model.html#invoicenumbertaken">InvoiceNumberTaken</a> <code>InvoiceNumberTaken</code>, <a href="model.html#notcheckedin">NotCheckedIn</a> <code>NotCheckedIn</code>, <a href="model.html#notclinicvet">NotClinicVet</a> <code>NotClinicVet</code>, <a href="model.html#slottaken">SlotTaken</a> <code>SlotTaken</code>, <a href="model.html#visitclosed">VisitClosed</a> <code>VisitClosed</code>.</li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="api-vaccination"></a></p>
-<h2 id="9-прививка-vaccination">9. Прививка · <code>Vaccination</code></h2>
+<h2 id="api-vaccination"><a id="9-прививка-vaccination"></a>9. Прививка · <code>Vaccination</code></h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1153,8 +1096,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="op-getvaccination"></a></p>
-<h3 id="9-1-get-vaccinations-id-прививка-по-id">9.1. GET <code>/vaccinations/{id}</code> — Прививка по id</h3>
+<h3 id="op-getvaccination"><a id="9-1-get-vaccinations-id-прививка-по-id"></a>9.1. GET <code>/vaccinations/{id}</code> — Прививка по id</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#vaccination">Прививка по id</a>.</li>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети.</li>
@@ -1164,8 +1106,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> Vaccination — <a href="#s-vaccinationview">VaccinationView</a>; заголовки <code>ETag</code>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-vaccinationsofpet"></a></p>
-<h3 id="9-2-get-vaccinations-views-vaccinations-of-pet-прививки-питомца">9.2. GET <code>/vaccinations/views/vaccinations-of-pet</code> — Прививки питомца</h3>
+<h3 id="op-vaccinationsofpet"><a id="9-2-get-vaccinations-views-vaccinations-of-pet-прививки-питомца"></a>9.2. GET <code>/vaccinations/views/vaccinations-of-pet</code> — Прививки питомца</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#vaccinationsofpet">Прививки питомца</a> — <code>VaccinationsOfPet: self.petId == input.petId &amp;&amp; self.status != &#39;Renewed&#39;</code>.</li>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
@@ -1177,8 +1118,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#notyourpet">NotYourPet</a> <code>NotYourPet</code>.</li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="api-pet"></a></p>
-<h2 id="10-питомец-pet">10. Питомец · <code>Pet</code></h2>
+<h2 id="api-pet"><a id="10-питомец-pet"></a>10. Питомец · <code>Pet</code></h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1244,8 +1184,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="op-getpet"></a></p>
-<h3 id="10-1-get-pets-id-питомец-по-id">10.1. GET <code>/pets/{id}</code> — Питомец по id</h3>
+<h3 id="op-getpet"><a id="10-1-get-pets-id-питомец-по-id"></a>10.1. GET <code>/pets/{id}</code> — Питомец по id</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#pet">Питомец по id</a>.</li>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
@@ -1255,8 +1194,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> Pet — <a href="#s-petview">PetView</a>; заголовки <code>ETag</code>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-petsofowner"></a></p>
-<h3 id="10-2-get-pets-views-pets-of-owner-питомцы-владельца">10.2. GET <code>/pets/views/pets-of-owner</code> — Питомцы владельца</h3>
+<h3 id="op-petsofowner"><a id="10-2-get-pets-views-pets-of-owner-питомцы-владельца"></a>10.2. GET <code>/pets/views/pets-of-owner</code> — Питомцы владельца</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#petsofowner">Питомцы владельца</a> — <code>PetsOfOwner: self.ownerId == input.ownerId</code>.</li>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
@@ -1267,8 +1205,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#notyourrecord">NotYourRecord</a> <code>NotYourRecord</code>.</li>
 </ul>
-<p><a id="op-petbychip"></a></p>
-<h3 id="10-3-get-pets-views-pet-by-chip-питомец-по-чипу">10.3. GET <code>/pets/views/pet-by-chip</code> — Питомец по чипу</h3>
+<h3 id="op-petbychip"><a id="10-3-get-pets-views-pet-by-chip-питомец-по-чипу"></a>10.3. GET <code>/pets/views/pet-by-chip</code> — Питомец по чипу</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#petbychip">Питомец по чипу</a> — <code>PetByChip: has(self.chipNumber) &amp;&amp; self.chipNumber == input.chipNumber</code>.</li>
 <li><strong>Кто:</strong> администратор регистратуры, врач, медсестра.</li>
@@ -1278,8 +1215,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> Pet по порядку — <a href="#s-petlist">PetList</a>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-updatepet"></a></p>
-<h3 id="10-4-post-pets-id-update-изменить-сведения">10.4. POST <code>/pets/{id}/update</code> — Изменить сведения</h3>
+<h3 id="op-updatepet"><a id="10-4-post-pets-id-update-изменить-сведения"></a>10.4. POST <code>/pets/{id}/update</code> — Изменить сведения</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#updatepet">Изменить сведения</a> — <code>UpdatePet: Alive → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач.</li>
@@ -1291,8 +1227,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#chiptaken">ChipTaken</a> <code>ChipTaken</code>, <a href="model.html#nameempty">NameEmpty</a> <code>NameEmpty</code>, <a href="model.html#notyourpet">NotYourPet</a> <code>NotYourPet</code>, <a href="model.html#petdeceased">PetDeceased</a> <code>PetDeceased</code>.</li>
 </ul>
-<p><a id="op-setchip"></a></p>
-<h3 id="10-5-post-pets-id-set-chip-записать-чип">10.5. POST <code>/pets/{id}/set-chip</code> — Записать чип</h3>
+<h3 id="op-setchip"><a id="10-5-post-pets-id-set-chip-записать-чип"></a>10.5. POST <code>/pets/{id}/set-chip</code> — Записать чип</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#setchip">Записать чип</a> — <code>SetChip: Alive → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> врач, медсестра.</li>
@@ -1304,8 +1239,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#chipinvalid">ChipInvalid</a> <code>ChipInvalid</code>, <a href="model.html#chiptaken">ChipTaken</a> <code>ChipTaken</code>, <a href="model.html#petdeceased">PetDeceased</a> <code>PetDeceased</code>.</li>
 </ul>
-<p><a id="op-addallergy"></a></p>
-<h3 id="10-6-post-pets-id-add-allergy-добавить-аллергию">10.6. POST <code>/pets/{id}/add-allergy</code> — Добавить аллергию</h3>
+<h3 id="op-addallergy"><a id="10-6-post-pets-id-add-allergy-добавить-аллергию"></a>10.6. POST <code>/pets/{id}/add-allergy</code> — Добавить аллергию</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#addallergy">Добавить аллергию</a> — <code>AddAllergy: Alive → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> врач, медсестра.</li>
@@ -1317,8 +1251,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#allergyknown">AllergyKnown</a> <code>AllergyKnown</code>, <a href="model.html#chiptaken">ChipTaken</a> <code>ChipTaken</code>, <a href="model.html#nameempty">NameEmpty</a> <code>NameEmpty</code>, <a href="model.html#petdeceased">PetDeceased</a> <code>PetDeceased</code>.</li>
 </ul>
-<p><a id="op-removeallergy"></a></p>
-<h3 id="10-7-post-pets-id-remove-allergy-убрать-аллергию">10.7. POST <code>/pets/{id}/remove-allergy</code> — Убрать аллергию</h3>
+<h3 id="op-removeallergy"><a id="10-7-post-pets-id-remove-allergy-убрать-аллергию"></a>10.7. POST <code>/pets/{id}/remove-allergy</code> — Убрать аллергию</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#removeallergy">Убрать аллергию</a> — <code>RemoveAllergy: Alive → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> врач.</li>
@@ -1330,8 +1263,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#allergyunknown">AllergyUnknown</a> <code>AllergyUnknown</code>, <a href="model.html#chiptaken">ChipTaken</a> <code>ChipTaken</code>, <a href="model.html#petdeceased">PetDeceased</a> <code>PetDeceased</code>.</li>
 </ul>
-<p><a id="op-updateextra"></a></p>
-<h3 id="10-8-post-pets-id-update-extra-изменить-дополнительные-сведения">10.8. POST <code>/pets/{id}/update-extra</code> — Изменить дополнительные сведения</h3>
+<h3 id="op-updateextra"><a id="10-8-post-pets-id-update-extra-изменить-дополнительные-сведения"></a>10.8. POST <code>/pets/{id}/update-extra</code> — Изменить дополнительные сведения</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#updateextra">Изменить дополнительные сведения</a> — <code>UpdateExtra: Alive → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> администратор регистратуры, врач.</li>
@@ -1343,8 +1275,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#chiptaken">ChipTaken</a> <code>ChipTaken</code>, <a href="model.html#petdeceased">PetDeceased</a> <code>PetDeceased</code>.</li>
 </ul>
-<p><a id="op-markdeceased"></a></p>
-<h3 id="10-9-post-pets-id-mark-deceased-отметить-смерть">10.9. POST <code>/pets/{id}/mark-deceased</code> — Отметить смерть</h3>
+<h3 id="op-markdeceased"><a id="10-9-post-pets-id-mark-deceased-отметить-смерть"></a>10.9. POST <code>/pets/{id}/mark-deceased</code> — Отметить смерть</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#markdeceased">Отметить смерть</a> — <code>MarkDeceased: Alive → Deceased</code>.</li>
 <li><strong>Кто:</strong> врач, администратор регистратуры.</li>
@@ -1357,8 +1288,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#alreadycheckedin">AlreadyCheckedIn</a> <code>AlreadyCheckedIn</code>, <a href="model.html#appointmentclosed">AppointmentClosed</a> <code>AppointmentClosed</code>, <a href="model.html#appointmentnumbertaken">AppointmentNumberTaken</a> <code>AppointmentNumberTaken</code>, <a href="model.html#chiptaken">ChipTaken</a> <code>ChipTaken</code>, <a href="model.html#petdeceased">PetDeceased</a> <code>PetDeceased</code>, <a href="model.html#slottaken">SlotTaken</a> <code>SlotTaken</code>.</li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="api-appointment"></a></p>
-<h2 id="11-запись-на-приём-appointment">11. Запись на приём · <code>Appointment</code></h2>
+<h2 id="api-appointment"><a id="11-запись-на-приём-appointment"></a>11. Запись на приём · <code>Appointment</code></h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1436,8 +1366,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="op-getappointment"></a></p>
-<h3 id="11-1-get-appointments-id-запись-на-приём-по-id">11.1. GET <code>/appointments/{id}</code> — Запись на приём по id</h3>
+<h3 id="op-getappointment"><a id="11-1-get-appointments-id-запись-на-приём-по-id"></a>11.1. GET <code>/appointments/{id}</code> — Запись на приём по id</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#appointment">Запись на приём по id</a>.</li>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети.</li>
@@ -1447,8 +1376,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> Appointment — <a href="#s-appointmentview">AppointmentView</a>; заголовки <code>ETag</code>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-appointmentsofowner"></a></p>
-<h3 id="11-2-get-appointments-views-appointments-of-owner-мои-записи">11.2. GET <code>/appointments/views/appointments-of-owner</code> — Мои записи</h3>
+<h3 id="op-appointmentsofowner"><a id="11-2-get-appointments-views-appointments-of-owner-мои-записи"></a>11.2. GET <code>/appointments/views/appointments-of-owner</code> — Мои записи</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#appointmentsofowner">Мои записи</a> — <code>AppointmentsOfOwner: self.ownerId == input.ownerId</code>.</li>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры.</li>
@@ -1459,8 +1387,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#notyourrecord">NotYourRecord</a> <code>NotYourRecord</code>.</li>
 </ul>
-<p><a id="op-clinicday"></a></p>
-<h3 id="11-3-get-appointments-views-clinic-day-расписание-филиала-на-день">11.3. GET <code>/appointments/views/clinic-day</code> — Расписание филиала на день</h3>
+<h3 id="op-clinicday"><a id="11-3-get-appointments-views-clinic-day-расписание-филиала-на-день"></a>11.3. GET <code>/appointments/views/clinic-day</code> — Расписание филиала на день</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#clinicday">Расписание филиала на день</a> — <code>ClinicDay: self.clinicId == input.clinicId &amp;&amp; date(self.startsAt) == input.day &amp;&amp; self.status != &#39;Cancelled&#39;</code>.</li>
 <li><strong>Кто:</strong> администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
@@ -1470,8 +1397,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> AppointmentSlot по порядку — <a href="#s-appointmentslotlist">AppointmentSlotList</a>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-request"></a></p>
-<h3 id="11-4-post-appointments-request-записаться">11.4. POST <code>/appointments/request</code> — Записаться</h3>
+<h3 id="op-request"><a id="11-4-post-appointments-request-записаться"></a>11.4. POST <code>/appointments/request</code> — Записаться</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#request">Записаться</a> — <code>Request: создаёт Appointment → Requested</code>.</li>
 <li><strong>Кто:</strong> владелец питомца.</li>
@@ -1482,8 +1408,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#appointmentclosed">AppointmentClosed</a> <code>AppointmentClosed</code>, <a href="model.html#appointmentnumbertaken">AppointmentNumberTaken</a> <code>AppointmentNumberTaken</code>, <a href="model.html#clinicsuspended">ClinicSuspended</a> <code>ClinicSuspended</code>, <a href="model.html#notclinicvet">NotClinicVet</a> <code>NotClinicVet</code>, <a href="model.html#notyourpet">NotYourPet</a> <code>NotYourPet</code>, <a href="model.html#notyourrecord">NotYourRecord</a> <code>NotYourRecord</code>, <a href="model.html#ownerblocked">OwnerBlocked</a> <code>OwnerBlocked</code>, <a href="model.html#petdeceased">PetDeceased</a> <code>PetDeceased</code>, <a href="model.html#reasonempty">ReasonEmpty</a> <code>ReasonEmpty</code>, <a href="model.html#slottaken">SlotTaken</a> <code>SlotTaken</code>, <a href="model.html#startsinpast">StartsInPast</a> <code>StartsInPast</code>.</li>
 </ul>
-<p><a id="op-book"></a></p>
-<h3 id="11-5-post-appointments-book-записать">11.5. POST <code>/appointments/book</code> — Записать</h3>
+<h3 id="op-book"><a id="11-5-post-appointments-book-записать"></a>11.5. POST <code>/appointments/book</code> — Записать</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#book">Записать</a> — <code>Book: создаёт Appointment → Confirmed</code>.</li>
 <li><strong>Кто:</strong> администратор регистратуры.</li>
@@ -1494,8 +1419,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#appointmentclosed">AppointmentClosed</a> <code>AppointmentClosed</code>, <a href="model.html#appointmentnumbertaken">AppointmentNumberTaken</a> <code>AppointmentNumberTaken</code>, <a href="model.html#clinicsuspended">ClinicSuspended</a> <code>ClinicSuspended</code>, <a href="model.html#notclinicstaff">NotClinicStaff</a> <code>NotClinicStaff</code>, <a href="model.html#notclinicvet">NotClinicVet</a> <code>NotClinicVet</code>, <a href="model.html#notyourpet">NotYourPet</a> <code>NotYourPet</code>, <a href="model.html#ownerblocked">OwnerBlocked</a> <code>OwnerBlocked</code>, <a href="model.html#petdeceased">PetDeceased</a> <code>PetDeceased</code>, <a href="model.html#reasonempty">ReasonEmpty</a> <code>ReasonEmpty</code>, <a href="model.html#slottaken">SlotTaken</a> <code>SlotTaken</code>, <a href="model.html#startsinpast">StartsInPast</a> <code>StartsInPast</code>.</li>
 </ul>
-<p><a id="op-walkin"></a></p>
-<h3 id="11-6-post-appointments-walk-in-принять-без-записи">11.6. POST <code>/appointments/walk-in</code> — Принять без записи</h3>
+<h3 id="op-walkin"><a id="11-6-post-appointments-walk-in-принять-без-записи"></a>11.6. POST <code>/appointments/walk-in</code> — Принять без записи</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#walkin">Принять без записи</a> — <code>WalkIn: создаёт Appointment → CheckedIn</code>.</li>
 <li><strong>Кто:</strong> администратор регистратуры.</li>
@@ -1506,8 +1430,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#appointmentclosed">AppointmentClosed</a> <code>AppointmentClosed</code>, <a href="model.html#appointmentnumbertaken">AppointmentNumberTaken</a> <code>AppointmentNumberTaken</code>, <a href="model.html#clinicsuspended">ClinicSuspended</a> <code>ClinicSuspended</code>, <a href="model.html#notclinicstaff">NotClinicStaff</a> <code>NotClinicStaff</code>, <a href="model.html#notclinicvet">NotClinicVet</a> <code>NotClinicVet</code>, <a href="model.html#notyourpet">NotYourPet</a> <code>NotYourPet</code>, <a href="model.html#ownerblocked">OwnerBlocked</a> <code>OwnerBlocked</code>, <a href="model.html#petdeceased">PetDeceased</a> <code>PetDeceased</code>, <a href="model.html#reasonempty">ReasonEmpty</a> <code>ReasonEmpty</code>, <a href="model.html#slottaken">SlotTaken</a> <code>SlotTaken</code>.</li>
 </ul>
-<p><a id="op-confirm"></a></p>
-<h3 id="11-7-post-appointments-id-confirm-подтвердить">11.7. POST <code>/appointments/{id}/confirm</code> — Подтвердить</h3>
+<h3 id="op-confirm"><a id="11-7-post-appointments-id-confirm-подтвердить"></a>11.7. POST <code>/appointments/{id}/confirm</code> — Подтвердить</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#confirm">Подтвердить</a> — <code>Confirm: Requested → Confirmed</code>.</li>
 <li><strong>Кто:</strong> администратор регистратуры.</li>
@@ -1519,8 +1442,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#alreadycheckedin">AlreadyCheckedIn</a> <code>AlreadyCheckedIn</code>, <a href="model.html#alreadyconfirmed">AlreadyConfirmed</a> <code>AlreadyConfirmed</code>, <a href="model.html#appointmentclosed">AppointmentClosed</a> <code>AppointmentClosed</code>, <a href="model.html#appointmentnumbertaken">AppointmentNumberTaken</a> <code>AppointmentNumberTaken</code>, <a href="model.html#notclinicstaff">NotClinicStaff</a> <code>NotClinicStaff</code>, <a href="model.html#slottaken">SlotTaken</a> <code>SlotTaken</code>.</li>
 </ul>
-<p><a id="op-cancel"></a></p>
-<h3 id="11-8-post-appointments-id-cancel-отменить">11.8. POST <code>/appointments/{id}/cancel</code> — Отменить</h3>
+<h3 id="op-cancel"><a id="11-8-post-appointments-id-cancel-отменить"></a>11.8. POST <code>/appointments/{id}/cancel</code> — Отменить</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#cancel">Отменить</a> — <code>Cancel: Requested, Confirmed → Cancelled</code>.</li>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры.</li>
@@ -1532,8 +1454,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#alreadycheckedin">AlreadyCheckedIn</a> <code>AlreadyCheckedIn</code>, <a href="model.html#appointmentclosed">AppointmentClosed</a> <code>AppointmentClosed</code>, <a href="model.html#appointmentnumbertaken">AppointmentNumberTaken</a> <code>AppointmentNumberTaken</code>, <a href="model.html#canceltoolate">CancelTooLate</a> <code>CancelTooLate</code>, <a href="model.html#notclinicstaff">NotClinicStaff</a> <code>NotClinicStaff</code>, <a href="model.html#notyourappointment">NotYourAppointment</a> <code>NotYourAppointment</code>, <a href="model.html#reasonempty">ReasonEmpty</a> <code>ReasonEmpty</code>, <a href="model.html#slottaken">SlotTaken</a> <code>SlotTaken</code>.</li>
 </ul>
-<p><a id="op-checkin"></a></p>
-<h3 id="11-9-post-appointments-id-check-in-отметить-приход">11.9. POST <code>/appointments/{id}/check-in</code> — Отметить приход</h3>
+<h3 id="op-checkin"><a id="11-9-post-appointments-id-check-in-отметить-приход"></a>11.9. POST <code>/appointments/{id}/check-in</code> — Отметить приход</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#checkin">Отметить приход</a> — <code>CheckIn: Confirmed → CheckedIn</code>.</li>
 <li><strong>Кто:</strong> администратор регистратуры.</li>
@@ -1545,8 +1466,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#alreadycheckedin">AlreadyCheckedIn</a> <code>AlreadyCheckedIn</code>, <a href="model.html#appointmentclosed">AppointmentClosed</a> <code>AppointmentClosed</code>, <a href="model.html#appointmentnumbertaken">AppointmentNumberTaken</a> <code>AppointmentNumberTaken</code>, <a href="model.html#notclinicstaff">NotClinicStaff</a> <code>NotClinicStaff</code>, <a href="model.html#notconfirmed">NotConfirmed</a> <code>NotConfirmed</code>, <a href="model.html#slottaken">SlotTaken</a> <code>SlotTaken</code>.</li>
 </ul>
-<p><a id="op-reschedule"></a></p>
-<h3 id="11-10-post-appointments-id-reschedule-перенести">11.10. POST <code>/appointments/{id}/reschedule</code> — Перенести</h3>
+<h3 id="op-reschedule"><a id="11-10-post-appointments-id-reschedule-перенести"></a>11.10. POST <code>/appointments/{id}/reschedule</code> — Перенести</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#reschedule">Перенести</a> — <code>Reschedule: Requested, Confirmed → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> администратор регистратуры.</li>
@@ -1558,8 +1478,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#alreadycheckedin">AlreadyCheckedIn</a> <code>AlreadyCheckedIn</code>, <a href="model.html#appointmentclosed">AppointmentClosed</a> <code>AppointmentClosed</code>, <a href="model.html#appointmentnumbertaken">AppointmentNumberTaken</a> <code>AppointmentNumberTaken</code>, <a href="model.html#notclinicstaff">NotClinicStaff</a> <code>NotClinicStaff</code>, <a href="model.html#notclinicvet">NotClinicVet</a> <code>NotClinicVet</code>, <a href="model.html#slottaken">SlotTaken</a> <code>SlotTaken</code>, <a href="model.html#startsinpast">StartsInPast</a> <code>StartsInPast</code>.</li>
 </ul>
-<p><a id="op-startvisit"></a></p>
-<h3 id="11-11-post-appointments-id-start-visit-начать-приём">11.11. POST <code>/appointments/{id}/start-visit</code> — Начать приём</h3>
+<h3 id="op-startvisit"><a id="11-11-post-appointments-id-start-visit-начать-приём"></a>11.11. POST <code>/appointments/{id}/start-visit</code> — Начать приём</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#startvisit">Начать приём</a> — <code>StartVisit: CheckedIn → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> врач.</li>
@@ -1573,8 +1492,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#appointmentclosed">AppointmentClosed</a> <code>AppointmentClosed</code>, <a href="model.html#appointmentnumbertaken">AppointmentNumberTaken</a> <code>AppointmentNumberTaken</code>, <a href="model.html#notcheckedin">NotCheckedIn</a> <code>NotCheckedIn</code>, <a href="model.html#notclinicvet">NotClinicVet</a> <code>NotClinicVet</code>, <a href="model.html#slottaken">SlotTaken</a> <code>SlotTaken</code>, <a href="model.html#visitalreadystarted">VisitAlreadyStarted</a> <code>VisitAlreadyStarted</code>.</li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="api-clinic"></a></p>
-<h2 id="12-филиал-clinic">12. Филиал · <code>Clinic</code></h2>
+<h2 id="api-clinic"><a id="12-филиал-clinic"></a>12. Филиал · <code>Clinic</code></h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1640,8 +1558,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="op-getclinic"></a></p>
-<h3 id="12-1-get-clinics-id-филиал-по-id">12.1. GET <code>/clinics/{id}</code> — Филиал по id</h3>
+<h3 id="op-getclinic"><a id="12-1-get-clinics-id-филиал-по-id"></a>12.1. GET <code>/clinics/{id}</code> — Филиал по id</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#clinic">Филиал по id</a>.</li>
 <li><strong>Кто:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
@@ -1651,8 +1568,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> Clinic — <a href="#s-clinicview">ClinicView</a>; заголовки <code>ETag</code>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-openclinics"></a></p>
-<h3 id="12-2-get-clinics-views-open-clinics-работающие-филиалы">12.2. GET <code>/clinics/views/open-clinics</code> — Работающие филиалы</h3>
+<h3 id="op-openclinics"><a id="12-2-get-clinics-views-open-clinics-работающие-филиалы"></a>12.2. GET <code>/clinics/views/open-clinics</code> — Работающие филиалы</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#openclinics">Работающие филиалы</a> — <code>OpenClinics: self.status == &#39;Open&#39;</code>.</li>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети.</li>
@@ -1661,8 +1577,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> Clinic по порядку — <a href="#s-cliniclist">ClinicList</a>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-clinicsofstaff"></a></p>
-<h3 id="12-3-get-clinics-views-clinics-of-staff-филиалы-сотрудника">12.3. GET <code>/clinics/views/clinics-of-staff</code> — Филиалы сотрудника</h3>
+<h3 id="op-clinicsofstaff"><a id="12-3-get-clinics-views-clinics-of-staff-филиалы-сотрудника"></a>12.3. GET <code>/clinics/views/clinics-of-staff</code> — Филиалы сотрудника</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#clinicsofstaff">Филиалы сотрудника</a> — <code>ClinicsOfStaff: input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds</code>.</li>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
@@ -1672,8 +1587,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> Clinic по порядку — <a href="#s-cliniclist">ClinicList</a>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-openclinic"></a></p>
-<h3 id="12-4-post-clinics-открыть-филиал">12.4. POST <code>/clinics</code> — Открыть филиал</h3>
+<h3 id="op-openclinic"><a id="12-4-post-clinics-открыть-филиал"></a>12.4. POST <code>/clinics</code> — Открыть филиал</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#openclinic">Открыть филиал</a> — <code>OpenClinic: создаёт Clinic → Open</code>.</li>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -1684,8 +1598,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#cliniccodeinvalid">ClinicCodeInvalid</a> <code>ClinicCodeInvalid</code>, <a href="model.html#nameempty">NameEmpty</a> <code>NameEmpty</code>, <a href="model.html#phoneinvalid">PhoneInvalid</a> <code>PhoneInvalid</code>.</li>
 </ul>
-<p><a id="op-updateinfo"></a></p>
-<h3 id="12-5-post-clinics-id-update-info-изменить-сведения">12.5. POST <code>/clinics/{id}/update-info</code> — Изменить сведения</h3>
+<h3 id="op-updateinfo"><a id="12-5-post-clinics-id-update-info-изменить-сведения"></a>12.5. POST <code>/clinics/{id}/update-info</code> — Изменить сведения</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#updateinfo">Изменить сведения</a> — <code>UpdateInfo: Open, Suspended → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
@@ -1697,8 +1610,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#nameempty">NameEmpty</a> <code>NameEmpty</code>, <a href="model.html#phoneinvalid">PhoneInvalid</a> <code>PhoneInvalid</code>.</li>
 </ul>
-<p><a id="op-assignstaff"></a></p>
-<h3 id="12-6-post-clinics-id-assign-staff-включить-в-персонал">12.6. POST <code>/clinics/{id}/assign-staff</code> — Включить в персонал</h3>
+<h3 id="op-assignstaff"><a id="12-6-post-clinics-id-assign-staff-включить-в-персонал"></a>12.6. POST <code>/clinics/{id}/assign-staff</code> — Включить в персонал</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#assignstaff">Включить в персонал</a> — <code>AssignStaff: Open, Suspended → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
@@ -1710,8 +1622,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#alreadyonstaff">AlreadyOnStaff</a> <code>AlreadyOnStaff</code>, <a href="model.html#staffnotactive">StaffNotActive</a> <code>StaffNotActive</code>.</li>
 </ul>
-<p><a id="op-unassignstaff"></a></p>
-<h3 id="12-7-post-clinics-id-unassign-staff-исключить-из-персонала">12.7. POST <code>/clinics/{id}/unassign-staff</code> — Исключить из персонала</h3>
+<h3 id="op-unassignstaff"><a id="12-7-post-clinics-id-unassign-staff-исключить-из-персонала"></a>12.7. POST <code>/clinics/{id}/unassign-staff</code> — Исключить из персонала</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#unassignstaff">Исключить из персонала</a> — <code>UnassignStaff: Open, Suspended → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
@@ -1723,8 +1634,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#notonstaff">NotOnStaff</a> <code>NotOnStaff</code>.</li>
 </ul>
-<p><a id="op-suspend"></a></p>
-<h3 id="12-8-post-clinics-id-suspend-временно-закрыть">12.8. POST <code>/clinics/{id}/suspend</code> — Временно закрыть</h3>
+<h3 id="op-suspend"><a id="12-8-post-clinics-id-suspend-временно-закрыть"></a>12.8. POST <code>/clinics/{id}/suspend</code> — Временно закрыть</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#suspend">Временно закрыть</a> — <code>Suspend: Open → Suspended</code>.</li>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
@@ -1736,8 +1646,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#clinicsuspended">ClinicSuspended</a> <code>ClinicSuspended</code>, <a href="model.html#hasfutureappointments">HasFutureAppointments</a> <code>HasFutureAppointments</code>.</li>
 </ul>
-<p><a id="op-resume"></a></p>
-<h3 id="12-9-post-clinics-id-resume-открыть-снова">12.9. POST <code>/clinics/{id}/resume</code> — Открыть снова</h3>
+<h3 id="op-resume"><a id="12-9-post-clinics-id-resume-открыть-снова"></a>12.9. POST <code>/clinics/{id}/resume</code> — Открыть снова</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#resume">Открыть снова</a> — <code>Resume: Suspended → Open</code>.</li>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
@@ -1750,8 +1659,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#clinicnotsuspended">ClinicNotSuspended</a> <code>ClinicNotSuspended</code>.</li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="api-dictspecies"></a></p>
-<h2 id="13-вид-животного-dictspecies">13. Вид животного · <code>DictSpecies</code></h2>
+<h2 id="api-dictspecies"><a id="13-вид-животного-dictspecies"></a>13. Вид животного · <code>DictSpecies</code></h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1787,8 +1695,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="op-getdictspecies"></a></p>
-<h3 id="13-1-get-dict-specieses-id-вид-животного-по-id">13.1. GET <code>/dict-specieses/{id}</code> — Вид животного по id</h3>
+<h3 id="op-getdictspecies"><a id="13-1-get-dict-specieses-id-вид-животного-по-id"></a>13.1. GET <code>/dict-specieses/{id}</code> — Вид животного по id</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#dictspecies">Вид животного по id</a>.</li>
 <li><strong>Кто:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
@@ -1798,8 +1705,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> DictSpecies — <a href="#s-dictspeciesview">DictSpeciesView</a>; заголовки <code>ETag</code>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-dictspecieslist"></a></p>
-<h3 id="13-2-get-dict-specieses-views-dict-species-list-dictspecieslist">13.2. GET <code>/dict-specieses/views/dict-species-list</code> — DictSpeciesList</h3>
+<h3 id="op-dictspecieslist"><a id="13-2-get-dict-specieses-views-dict-species-list-dictspecieslist"></a>13.2. GET <code>/dict-specieses/views/dict-species-list</code> — DictSpeciesList</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#dictspecieslist">DictSpeciesList</a> — <code>DictSpeciesList: true</code>.</li>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети.</li>
@@ -1808,8 +1714,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> DictSpecies по порядку — <a href="#s-dictspecieslist">DictSpeciesList</a>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-updatedictspecies"></a></p>
-<h3 id="13-3-post-dict-specieses-id-update-исправить-значение">13.3. POST <code>/dict-specieses/{id}/update</code> — Исправить значение</h3>
+<h3 id="op-updatedictspecies"><a id="13-3-post-dict-specieses-id-update-исправить-значение"></a>13.3. POST <code>/dict-specieses/{id}/update</code> — Исправить значение</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#updatedictspecies">Исправить значение</a> — <code>UpdateDictSpecies: Active, Inactive → статус не меняется</code>.</li>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -1821,8 +1726,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> <code>DictionaryPeriodInvalid</code>.</li>
 </ul>
-<p><a id="op-setdictspeciesactive"></a></p>
-<h3 id="13-4-post-dict-specieses-id-set-dict-species-active-действует-не-действует">13.4. POST <code>/dict-specieses/{id}/set-dict-species-active</code> — Действует / не действует</h3>
+<h3 id="op-setdictspeciesactive"><a id="13-4-post-dict-specieses-id-set-dict-species-active-действует-не-действует"></a>13.4. POST <code>/dict-specieses/{id}/set-dict-species-active</code> — Действует / не действует</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#setdictspeciesactive">Действует / не действует</a> — <code>SetDictSpeciesActive: Active, Inactive → Active | Inactive</code>.</li>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -1834,8 +1738,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a>.</li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="api-other"></a></p>
-<h2 id="14-прочее">14. Прочее</h2>
+<h2 id="api-other"><a id="14-прочее"></a>14. Прочее</h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1859,8 +1762,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="op-unpaidinvoicescount"></a></p>
-<h3 id="14-1-get-invoices-views-unpaid-invoices-count-unpaidinvoicescount-сколько-записей-count">14.1. GET <code>/invoices/views/unpaid-invoices/count</code> — UnpaidInvoicesCount: сколько записей (@count)</h3>
+<h3 id="op-unpaidinvoicescount"><a id="14-1-get-invoices-views-unpaid-invoices-count-unpaidinvoicescount-сколько-записей-count"></a>14.1. GET <code>/invoices/views/unpaid-invoices/count</code> — UnpaidInvoicesCount: сколько записей (@count)</h3>
 <ul>
 <li><strong>Кто:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
 <li><strong>Вход:</strong> <a href="#auth"><code>staff</code></a>, <a href="#auth"><code>staffSession</code></a>, <a href="#auth"><code>dev</code></a>.</li>
@@ -1869,8 +1771,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ответ 200:</strong> сколько записей — объект.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<p><a id="op-listnotifications"></a></p>
-<h3 id="14-2-get-notifications-уведомления-участника">14.2. GET <code>/notifications</code> — Уведомления участника</h3>
+<h3 id="op-listnotifications"><a id="14-2-get-notifications-уведомления-участника"></a>14.2. GET <code>/notifications</code> — Уведомления участника</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#%D1%83%D0%B2%D0%B5%D0%B4%D0%BE%D0%BC%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F">Уведомления участника</a> — <code>Уведомления участника запроса: по возрастанию курсора или от новых к старым</code>.</li>
 <li><strong>Кто:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
@@ -1881,11 +1782,9 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a>.</li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="api-schemas"></a></p>
-<h2 id="15-схемы">15. Схемы</h2>
+<h2 id="api-schemas"><a id="15-схемы"></a>15. Схемы</h2>
 <p>Тела запросов и ответов (JSON). Поля — как в модели; «только чтение» — вычисляемые.</p>
-<p><a id="s-invoicelineview"></a></p>
-<h3 id="15-1-invoicelineview">15.1. <code>InvoiceLineView</code></h3>
+<h3 id="s-invoicelineview"><a id="15-1-invoicelineview"></a>15.1. <code>InvoiceLineView</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1915,8 +1814,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-paymentview"></a></p>
-<h3 id="15-2-paymentview">15.2. <code>PaymentView</code></h3>
+<h3 id="s-paymentview"><a id="15-2-paymentview"></a>15.2. <code>PaymentView</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1946,8 +1844,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-prescriptionview"></a></p>
-<h3 id="15-3-prescriptionview">15.3. <code>PrescriptionView</code></h3>
+<h3 id="s-prescriptionview"><a id="15-3-prescriptionview"></a>15.3. <code>PrescriptionView</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1977,8 +1874,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-appointmentslotview"></a></p>
-<h3 id="15-4-appointmentslotview">15.4. <code>AppointmentSlotView</code></h3>
+<h3 id="s-appointmentslotview"><a id="15-4-appointmentslotview"></a>15.4. <code>AppointmentSlotView</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2032,8 +1928,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-revenuerowview"></a></p>
-<h3 id="15-5-revenuerowview">15.5. <code>RevenueRowView</code></h3>
+<h3 id="s-revenuerowview"><a id="15-5-revenuerowview"></a>15.5. <code>RevenueRowView</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2069,8 +1964,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-breedview"></a></p>
-<h3 id="15-6-breedview">15.6. <code>BreedView</code></h3>
+<h3 id="s-breedview"><a id="15-6-breedview"></a>15.6. <code>BreedView</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2136,8 +2030,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-priceitemview"></a></p>
-<h3 id="15-7-priceitemview">15.7. <code>PriceItemView</code></h3>
+<h3 id="s-priceitemview"><a id="15-7-priceitemview"></a>15.7. <code>PriceItemView</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2203,8 +2096,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-diagnosisview"></a></p>
-<h3 id="15-8-diagnosisview">15.8. <code>DiagnosisView</code></h3>
+<h3 id="s-diagnosisview"><a id="15-8-diagnosisview"></a>15.8. <code>DiagnosisView</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2264,8 +2156,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-vaccineview"></a></p>
-<h3 id="15-9-vaccineview">15.9. <code>VaccineView</code></h3>
+<h3 id="s-vaccineview"><a id="15-9-vaccineview"></a>15.9. <code>VaccineView</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2325,8 +2216,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-staffview"></a></p>
-<h3 id="15-10-staffview">15.10. <code>StaffView</code></h3>
+<h3 id="s-staffview"><a id="15-10-staffview"></a>15.10. <code>StaffView</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2374,8 +2264,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-ownerview"></a></p>
-<h3 id="15-11-ownerview">15.11. <code>OwnerView</code></h3>
+<h3 id="s-ownerview"><a id="15-11-ownerview"></a>15.11. <code>OwnerView</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2429,8 +2318,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-invoiceview"></a></p>
-<h3 id="15-12-invoiceview">15.12. <code>InvoiceView</code></h3>
+<h3 id="s-invoiceview"><a id="15-12-invoiceview"></a>15.12. <code>InvoiceView</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2544,8 +2432,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-visitview"></a></p>
-<h3 id="15-13-visitview">15.13. <code>VisitView</code></h3>
+<h3 id="s-visitview"><a id="15-13-visitview"></a>15.13. <code>VisitView</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2653,8 +2540,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-vaccinationview"></a></p>
-<h3 id="15-14-vaccinationview">15.14. <code>VaccinationView</code></h3>
+<h3 id="s-vaccinationview"><a id="15-14-vaccinationview"></a>15.14. <code>VaccinationView</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2738,8 +2624,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-petview"></a></p>
-<h3 id="15-15-petview">15.15. <code>PetView</code></h3>
+<h3 id="s-petview"><a id="15-15-petview"></a>15.15. <code>PetView</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2841,8 +2726,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-appointmentview"></a></p>
-<h3 id="15-16-appointmentview">15.16. <code>AppointmentView</code></h3>
+<h3 id="s-appointmentview"><a id="15-16-appointmentview"></a>15.16. <code>AppointmentView</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2938,8 +2822,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-clinicview"></a></p>
-<h3 id="15-17-clinicview">15.17. <code>ClinicView</code></h3>
+<h3 id="s-clinicview"><a id="15-17-clinicview"></a>15.17. <code>ClinicView</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3011,8 +2894,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-dictspeciesview"></a></p>
-<h3 id="15-18-dictspeciesview">15.18. <code>DictSpeciesView</code></h3>
+<h3 id="s-dictspeciesview"><a id="15-18-dictspeciesview"></a>15.18. <code>DictSpeciesView</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3078,8 +2960,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-createbreedrequest"></a></p>
-<h3 id="15-19-createbreedrequest">15.19. <code>CreateBreedRequest</code></h3>
+<h3 id="s-createbreedrequest"><a id="15-19-createbreedrequest"></a>15.19. <code>CreateBreedRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3133,8 +3014,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-updatebreedrequest"></a></p>
-<h3 id="15-20-updatebreedrequest">15.20. <code>UpdateBreedRequest</code></h3>
+<h3 id="s-updatebreedrequest"><a id="15-20-updatebreedrequest"></a>15.20. <code>UpdateBreedRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3182,8 +3062,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-setbreedactiverequest"></a></p>
-<h3 id="15-21-setbreedactiverequest">15.21. <code>SetBreedActiveRequest</code></h3>
+<h3 id="s-setbreedactiverequest"><a id="15-21-setbreedactiverequest"></a>15.21. <code>SetBreedActiveRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3201,8 +3080,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-createpriceitemrequest"></a></p>
-<h3 id="15-22-createpriceitemrequest">15.22. <code>CreatePriceItemRequest</code></h3>
+<h3 id="s-createpriceitemrequest"><a id="15-22-createpriceitemrequest"></a>15.22. <code>CreatePriceItemRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3256,8 +3134,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-updatepriceitemrequest"></a></p>
-<h3 id="15-23-updatepriceitemrequest">15.23. <code>UpdatePriceItemRequest</code></h3>
+<h3 id="s-updatepriceitemrequest"><a id="15-23-updatepriceitemrequest"></a>15.23. <code>UpdatePriceItemRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3305,8 +3182,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-setpriceitemactiverequest"></a></p>
-<h3 id="15-24-setpriceitemactiverequest">15.24. <code>SetPriceItemActiveRequest</code></h3>
+<h3 id="s-setpriceitemactiverequest"><a id="15-24-setpriceitemactiverequest"></a>15.24. <code>SetPriceItemActiveRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3324,8 +3200,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-creatediagnosisrequest"></a></p>
-<h3 id="15-25-creatediagnosisrequest">15.25. <code>CreateDiagnosisRequest</code></h3>
+<h3 id="s-creatediagnosisrequest"><a id="15-25-creatediagnosisrequest"></a>15.25. <code>CreateDiagnosisRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3373,8 +3248,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-updatediagnosisrequest"></a></p>
-<h3 id="15-26-updatediagnosisrequest">15.26. <code>UpdateDiagnosisRequest</code></h3>
+<h3 id="s-updatediagnosisrequest"><a id="15-26-updatediagnosisrequest"></a>15.26. <code>UpdateDiagnosisRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3416,8 +3290,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-setdiagnosisactiverequest"></a></p>
-<h3 id="15-27-setdiagnosisactiverequest">15.27. <code>SetDiagnosisActiveRequest</code></h3>
+<h3 id="s-setdiagnosisactiverequest"><a id="15-27-setdiagnosisactiverequest"></a>15.27. <code>SetDiagnosisActiveRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3435,8 +3308,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-createvaccinerequest"></a></p>
-<h3 id="15-28-createvaccinerequest">15.28. <code>CreateVaccineRequest</code></h3>
+<h3 id="s-createvaccinerequest"><a id="15-28-createvaccinerequest"></a>15.28. <code>CreateVaccineRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3484,8 +3356,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-updatevaccinerequest"></a></p>
-<h3 id="15-29-updatevaccinerequest">15.29. <code>UpdateVaccineRequest</code></h3>
+<h3 id="s-updatevaccinerequest"><a id="15-29-updatevaccinerequest"></a>15.29. <code>UpdateVaccineRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3527,8 +3398,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-setvaccineactiverequest"></a></p>
-<h3 id="15-30-setvaccineactiverequest">15.30. <code>SetVaccineActiveRequest</code></h3>
+<h3 id="s-setvaccineactiverequest"><a id="15-30-setvaccineactiverequest"></a>15.30. <code>SetVaccineActiveRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3546,8 +3416,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-hirerequest"></a></p>
-<h3 id="15-31-hirerequest">15.31. <code>HireRequest</code></h3>
+<h3 id="s-hirerequest"><a id="15-31-hirerequest"></a>15.31. <code>HireRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3577,8 +3446,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-changepositionrequest"></a></p>
-<h3 id="15-32-changepositionrequest">15.32. <code>ChangePositionRequest</code></h3>
+<h3 id="s-changepositionrequest"><a id="15-32-changepositionrequest"></a>15.32. <code>ChangePositionRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3596,8 +3464,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-dismissrequest"></a></p>
-<h3 id="15-33-dismissrequest">15.33. <code>DismissRequest</code></h3>
+<h3 id="s-dismissrequest"><a id="15-33-dismissrequest"></a>15.33. <code>DismissRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3609,8 +3476,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </thead>
 </table>
 </div>
-<p><a id="s-registerrequest"></a></p>
-<h3 id="15-34-registerrequest">15.34. <code>RegisterRequest</code></h3>
+<h3 id="s-registerrequest"><a id="15-34-registerrequest"></a>15.34. <code>RegisterRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3640,8 +3506,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-updatecontactsrequest"></a></p>
-<h3 id="15-35-updatecontactsrequest">15.35. <code>UpdateContactsRequest</code></h3>
+<h3 id="s-updatecontactsrequest"><a id="15-35-updatecontactsrequest"></a>15.35. <code>UpdateContactsRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3671,8 +3536,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-addpetrequest"></a></p>
-<h3 id="15-36-addpetrequest">15.36. <code>AddPetRequest</code></h3>
+<h3 id="s-addpetrequest"><a id="15-36-addpetrequest"></a>15.36. <code>AddPetRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3714,8 +3578,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-blockrequest"></a></p>
-<h3 id="15-37-blockrequest">15.37. <code>BlockRequest</code></h3>
+<h3 id="s-blockrequest"><a id="15-37-blockrequest"></a>15.37. <code>BlockRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3733,8 +3596,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-unblockrequest"></a></p>
-<h3 id="15-38-unblockrequest">15.38. <code>UnblockRequest</code></h3>
+<h3 id="s-unblockrequest"><a id="15-38-unblockrequest"></a>15.38. <code>UnblockRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3746,8 +3608,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </thead>
 </table>
 </div>
-<p><a id="s-payrequest"></a></p>
-<h3 id="15-39-payrequest">15.39. <code>PayRequest</code></h3>
+<h3 id="s-payrequest"><a id="15-39-payrequest"></a>15.39. <code>PayRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3771,8 +3632,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-paybyinsurancerequest"></a></p>
-<h3 id="15-40-paybyinsurancerequest">15.40. <code>PayByInsuranceRequest</code></h3>
+<h3 id="s-paybyinsurancerequest"><a id="15-40-paybyinsurancerequest"></a>15.40. <code>PayByInsuranceRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3796,8 +3656,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-cancelinvoicerequest"></a></p>
-<h3 id="15-41-cancelinvoicerequest">15.41. <code>CancelInvoiceRequest</code></h3>
+<h3 id="s-cancelinvoicerequest"><a id="15-41-cancelinvoicerequest"></a>15.41. <code>CancelInvoiceRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3815,8 +3674,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-refundrequest"></a></p>
-<h3 id="15-42-refundrequest">15.42. <code>RefundRequest</code></h3>
+<h3 id="s-refundrequest"><a id="15-42-refundrequest"></a>15.42. <code>RefundRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3834,8 +3692,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-recordexamrequest"></a></p>
-<h3 id="15-43-recordexamrequest">15.43. <code>RecordExamRequest</code></h3>
+<h3 id="s-recordexamrequest"><a id="15-43-recordexamrequest"></a>15.43. <code>RecordExamRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3859,8 +3716,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-prescriberequest"></a></p>
-<h3 id="15-44-prescriberequest">15.44. <code>PrescribeRequest</code></h3>
+<h3 id="s-prescriberequest"><a id="15-44-prescriberequest"></a>15.44. <code>PrescribeRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3890,8 +3746,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-addservicerequest"></a></p>
-<h3 id="15-45-addservicerequest">15.45. <code>AddServiceRequest</code></h3>
+<h3 id="s-addservicerequest"><a id="15-45-addservicerequest"></a>15.45. <code>AddServiceRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3909,8 +3764,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-removeservicerequest"></a></p>
-<h3 id="15-46-removeservicerequest">15.46. <code>RemoveServiceRequest</code></h3>
+<h3 id="s-removeservicerequest"><a id="15-46-removeservicerequest"></a>15.46. <code>RemoveServiceRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3928,8 +3782,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-vaccinaterequest"></a></p>
-<h3 id="15-47-vaccinaterequest">15.47. <code>VaccinateRequest</code></h3>
+<h3 id="s-vaccinaterequest"><a id="15-47-vaccinaterequest"></a>15.47. <code>VaccinateRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3947,8 +3800,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-completerequest"></a></p>
-<h3 id="15-48-completerequest">15.48. <code>CompleteRequest</code></h3>
+<h3 id="s-completerequest"><a id="15-48-completerequest"></a>15.48. <code>CompleteRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3960,8 +3812,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </thead>
 </table>
 </div>
-<p><a id="s-updatepetrequest"></a></p>
-<h3 id="15-49-updatepetrequest">15.49. <code>UpdatePetRequest</code></h3>
+<h3 id="s-updatepetrequest"><a id="15-49-updatepetrequest"></a>15.49. <code>UpdatePetRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3997,8 +3848,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-setchiprequest"></a></p>
-<h3 id="15-50-setchiprequest">15.50. <code>SetChipRequest</code></h3>
+<h3 id="s-setchiprequest"><a id="15-50-setchiprequest"></a>15.50. <code>SetChipRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4016,8 +3866,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-addallergyrequest"></a></p>
-<h3 id="15-51-addallergyrequest">15.51. <code>AddAllergyRequest</code></h3>
+<h3 id="s-addallergyrequest"><a id="15-51-addallergyrequest"></a>15.51. <code>AddAllergyRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4035,8 +3884,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-removeallergyrequest"></a></p>
-<h3 id="15-52-removeallergyrequest">15.52. <code>RemoveAllergyRequest</code></h3>
+<h3 id="s-removeallergyrequest"><a id="15-52-removeallergyrequest"></a>15.52. <code>RemoveAllergyRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4054,8 +3902,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-updateextrarequest"></a></p>
-<h3 id="15-53-updateextrarequest">15.53. <code>UpdateExtraRequest</code></h3>
+<h3 id="s-updateextrarequest"><a id="15-53-updateextrarequest"></a>15.53. <code>UpdateExtraRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4073,8 +3920,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-markdeceasedrequest"></a></p>
-<h3 id="15-54-markdeceasedrequest">15.54. <code>MarkDeceasedRequest</code></h3>
+<h3 id="s-markdeceasedrequest"><a id="15-54-markdeceasedrequest"></a>15.54. <code>MarkDeceasedRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4086,8 +3932,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </thead>
 </table>
 </div>
-<p><a id="s-requestrequest"></a></p>
-<h3 id="15-55-requestrequest">15.55. <code>RequestRequest</code></h3>
+<h3 id="s-requestrequest"><a id="15-55-requestrequest"></a>15.55. <code>RequestRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4135,8 +3980,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-bookrequest"></a></p>
-<h3 id="15-56-bookrequest">15.56. <code>BookRequest</code></h3>
+<h3 id="s-bookrequest"><a id="15-56-bookrequest"></a>15.56. <code>BookRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4184,8 +4028,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-walkinrequest"></a></p>
-<h3 id="15-57-walkinrequest">15.57. <code>WalkInRequest</code></h3>
+<h3 id="s-walkinrequest"><a id="15-57-walkinrequest"></a>15.57. <code>WalkInRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4227,8 +4070,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-confirmrequest"></a></p>
-<h3 id="15-58-confirmrequest">15.58. <code>ConfirmRequest</code></h3>
+<h3 id="s-confirmrequest"><a id="15-58-confirmrequest"></a>15.58. <code>ConfirmRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4240,8 +4082,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </thead>
 </table>
 </div>
-<p><a id="s-cancelrequest"></a></p>
-<h3 id="15-59-cancelrequest">15.59. <code>CancelRequest</code></h3>
+<h3 id="s-cancelrequest"><a id="15-59-cancelrequest"></a>15.59. <code>CancelRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4259,8 +4100,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-checkinrequest"></a></p>
-<h3 id="15-60-checkinrequest">15.60. <code>CheckInRequest</code></h3>
+<h3 id="s-checkinrequest"><a id="15-60-checkinrequest"></a>15.60. <code>CheckInRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4272,8 +4112,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </thead>
 </table>
 </div>
-<p><a id="s-reschedulerequest"></a></p>
-<h3 id="15-61-reschedulerequest">15.61. <code>RescheduleRequest</code></h3>
+<h3 id="s-reschedulerequest"><a id="15-61-reschedulerequest"></a>15.61. <code>RescheduleRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4297,8 +4136,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-startvisitrequest"></a></p>
-<h3 id="15-62-startvisitrequest">15.62. <code>StartVisitRequest</code></h3>
+<h3 id="s-startvisitrequest"><a id="15-62-startvisitrequest"></a>15.62. <code>StartVisitRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4310,8 +4148,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </thead>
 </table>
 </div>
-<p><a id="s-openclinicrequest"></a></p>
-<h3 id="15-63-openclinicrequest">15.63. <code>OpenClinicRequest</code></h3>
+<h3 id="s-openclinicrequest"><a id="15-63-openclinicrequest"></a>15.63. <code>OpenClinicRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4347,8 +4184,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-updateinforequest"></a></p>
-<h3 id="15-64-updateinforequest">15.64. <code>UpdateInfoRequest</code></h3>
+<h3 id="s-updateinforequest"><a id="15-64-updateinforequest"></a>15.64. <code>UpdateInfoRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4378,8 +4214,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-assignstaffrequest"></a></p>
-<h3 id="15-65-assignstaffrequest">15.65. <code>AssignStaffRequest</code></h3>
+<h3 id="s-assignstaffrequest"><a id="15-65-assignstaffrequest"></a>15.65. <code>AssignStaffRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4397,8 +4232,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-unassignstaffrequest"></a></p>
-<h3 id="15-66-unassignstaffrequest">15.66. <code>UnassignStaffRequest</code></h3>
+<h3 id="s-unassignstaffrequest"><a id="15-66-unassignstaffrequest"></a>15.66. <code>UnassignStaffRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4416,8 +4250,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-suspendrequest"></a></p>
-<h3 id="15-67-suspendrequest">15.67. <code>SuspendRequest</code></h3>
+<h3 id="s-suspendrequest"><a id="15-67-suspendrequest"></a>15.67. <code>SuspendRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4429,8 +4262,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </thead>
 </table>
 </div>
-<p><a id="s-resumerequest"></a></p>
-<h3 id="15-68-resumerequest">15.68. <code>ResumeRequest</code></h3>
+<h3 id="s-resumerequest"><a id="15-68-resumerequest"></a>15.68. <code>ResumeRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4442,8 +4274,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </thead>
 </table>
 </div>
-<p><a id="s-updatedictspeciesrequest"></a></p>
-<h3 id="15-69-updatedictspeciesrequest">15.69. <code>UpdateDictSpeciesRequest</code></h3>
+<h3 id="s-updatedictspeciesrequest"><a id="15-69-updatedictspeciesrequest"></a>15.69. <code>UpdateDictSpeciesRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4491,8 +4322,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-setdictspeciesactiverequest"></a></p>
-<h3 id="15-70-setdictspeciesactiverequest">15.70. <code>SetDictSpeciesActiveRequest</code></h3>
+<h3 id="s-setdictspeciesactiverequest"><a id="15-70-setdictspeciesactiverequest"></a>15.70. <code>SetDictSpeciesActiveRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4510,8 +4340,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-error"></a></p>
-<h3 id="15-71-error">15.71. <code>Error</code></h3>
+<h3 id="s-error"><a id="15-71-error"></a>15.71. <code>Error</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4547,8 +4376,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-breedlist"></a></p>
-<h3 id="15-72-breedlist">15.72. <code>BreedList</code></h3>
+<h3 id="s-breedlist"><a id="15-72-breedlist"></a>15.72. <code>BreedList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4566,8 +4394,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-priceitemlist"></a></p>
-<h3 id="15-73-priceitemlist">15.73. <code>PriceItemList</code></h3>
+<h3 id="s-priceitemlist"><a id="15-73-priceitemlist"></a>15.73. <code>PriceItemList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4585,8 +4412,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-diagnosislist"></a></p>
-<h3 id="15-74-diagnosislist">15.74. <code>DiagnosisList</code></h3>
+<h3 id="s-diagnosislist"><a id="15-74-diagnosislist"></a>15.74. <code>DiagnosisList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4604,8 +4430,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-vaccinelist"></a></p>
-<h3 id="15-75-vaccinelist">15.75. <code>VaccineList</code></h3>
+<h3 id="s-vaccinelist"><a id="15-75-vaccinelist"></a>15.75. <code>VaccineList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4623,8 +4448,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-stafflist"></a></p>
-<h3 id="15-76-stafflist">15.76. <code>StaffList</code></h3>
+<h3 id="s-stafflist"><a id="15-76-stafflist"></a>15.76. <code>StaffList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4642,8 +4466,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-ownerlist"></a></p>
-<h3 id="15-77-ownerlist">15.77. <code>OwnerList</code></h3>
+<h3 id="s-ownerlist"><a id="15-77-ownerlist"></a>15.77. <code>OwnerList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4667,8 +4490,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-invoicelist"></a></p>
-<h3 id="15-78-invoicelist">15.78. <code>InvoiceList</code></h3>
+<h3 id="s-invoicelist"><a id="15-78-invoicelist"></a>15.78. <code>InvoiceList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4692,8 +4514,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-revenuerowlist"></a></p>
-<h3 id="15-79-revenuerowlist">15.79. <code>RevenueRowList</code></h3>
+<h3 id="s-revenuerowlist"><a id="15-79-revenuerowlist"></a>15.79. <code>RevenueRowList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4711,8 +4532,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-visitlist"></a></p>
-<h3 id="15-80-visitlist">15.80. <code>VisitList</code></h3>
+<h3 id="s-visitlist"><a id="15-80-visitlist"></a>15.80. <code>VisitList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4730,8 +4550,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-vaccinationlist"></a></p>
-<h3 id="15-81-vaccinationlist">15.81. <code>VaccinationList</code></h3>
+<h3 id="s-vaccinationlist"><a id="15-81-vaccinationlist"></a>15.81. <code>VaccinationList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4749,8 +4568,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-petlist"></a></p>
-<h3 id="15-82-petlist">15.82. <code>PetList</code></h3>
+<h3 id="s-petlist"><a id="15-82-petlist"></a>15.82. <code>PetList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4768,8 +4586,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-appointmentlist"></a></p>
-<h3 id="15-83-appointmentlist">15.83. <code>AppointmentList</code></h3>
+<h3 id="s-appointmentlist"><a id="15-83-appointmentlist"></a>15.83. <code>AppointmentList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4787,8 +4604,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-appointmentslotlist"></a></p>
-<h3 id="15-84-appointmentslotlist">15.84. <code>AppointmentSlotList</code></h3>
+<h3 id="s-appointmentslotlist"><a id="15-84-appointmentslotlist"></a>15.84. <code>AppointmentSlotList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4806,8 +4622,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-cliniclist"></a></p>
-<h3 id="15-85-cliniclist">15.85. <code>ClinicList</code></h3>
+<h3 id="s-cliniclist"><a id="15-85-cliniclist"></a>15.85. <code>ClinicList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4825,8 +4640,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-dictspecieslist"></a></p>
-<h3 id="15-86-dictspecieslist">15.86. <code>DictSpeciesList</code></h3>
+<h3 id="s-dictspecieslist"><a id="15-86-dictspecieslist"></a>15.86. <code>DictSpeciesList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4844,8 +4658,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-notificationview"></a></p>
-<h3 id="15-87-notificationview">15.87. <code>NotificationView</code></h3>
+<h3 id="s-notificationview"><a id="15-87-notificationview"></a>15.87. <code>NotificationView</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4905,8 +4718,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="s-notificationlist"></a></p>
-<h3 id="15-88-notificationlist">15.88. <code>NotificationList</code></h3>
+<h3 id="s-notificationlist"><a id="15-88-notificationlist"></a>15.88. <code>NotificationList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4933,6 +4745,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 
 </main>
+<script>if(matchMedia('(max-width:860px)').matches)document.querySelectorAll('details.toc').forEach(d=>d.open=false)</script>
 
 </body>
 </html>

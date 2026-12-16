@@ -22,12 +22,14 @@ h1,h2,h3,h4{line-height:1.25;margin:1.6em 0 .6em}h1{font-size:1.9em;margin-top:0
 h2,h3,h4,[id]{scroll-margin-top:16px}
 code{font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);padding:.15em .35em;border-radius:4px}
 pre{background:var(--soft);padding:12px 14px;border-radius:6px;overflow:auto}pre code{background:none;padding:0}
-pre.mermaid{background:none;text-align:center}
 .table{overflow-x:auto;margin:1em 0}
 table{border-collapse:collapse;font-size:14px}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}
 blockquote{margin:1em 0;padding:0 1em;color:var(--muted);border-left:4px solid var(--line)}
 hr{border:0;border-top:1px solid var(--line);margin:2em 0}
-@media (max-width:860px){body{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.toc{display:none}main{padding:16px}}
+/* узкий экран: оглавление — свернутым блоком над страницей (не скрыто), прокручиваются таблица и код, не вся страница */
+@media (max-width:860px){body{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.toc{max-height:45vh;overflow:auto}main{padding:16px}}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+@media print{aside{display:none}body{display:block}main{max-width:none;padding:0}details{display:block}details>*{display:block}a{color:inherit}h2,h3,h4{break-after:avoid}}
 .flow{margin:10px 0;max-width:640px}.flow svg{display:block;width:100%;height:auto}.flow svg+svg{margin-top:12px}.flow svg+svg .node{stroke-dasharray:4 3}.flow figcaption{font-size:13px;color:var(--muted)}
 .flow .node{fill:var(--soft);stroke:var(--line)}.flow .act{fill:var(--fg)}.flow .act+text,.flow text.on-act{fill:var(--bg)}
 .flow .good{fill:var(--ok-bg);stroke:var(--ok)}.flow .bad{fill:var(--bad-bg);stroke:var(--bad)}.flow text{fill:var(--fg);font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
@@ -41,12 +43,11 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <body>
 <aside>
 <nav class="docs"><a class="doc" href="index.html">lab: документация</a><a class="doc" href="api.html">HTTP API</a><a class="doc" href="model.html">Модель системы</a><a class="doc" href="scenarios.html">Сценарии</a><a class="doc cur" href="schema.html">Реляционная схема (PostgreSQL)</a></nav>
-<details class="toc" open><summary>Разделы</summary><ol><li><a href="#содержание">Содержание</a><li><a href="#1-dict-case-type-casetype-casetype">1. `dict_case_type` — CaseType — `CaseType`</a><li><a href="#2-unit-unit-unit">2. `unit` — Unit — `Unit`</a><li><a href="#3-staff-staff-staff">3. `staff` — Staff — `Staff`</a><li><a href="#4-board-board-board">4. `board` — Board — `Board`</a><li><a href="#5-board-member-board-члены-списки-expertids-headids">5. `board_member` — Board: члены — списки «expertIds», «headIds»</a><li><a href="#6-board-role-board-роли-членов">6. `board_role` — Board: роли членов</a><li><a href="#7-kno-case-review-review">7. `kno_case` — Review — `Review`</a><li><a href="#8-task-task-task">8. `task` — Task — `Task`</a><li><a href="#9-kno-case-заявка-case">9. `kno_case` — Заявка — `Case`</a><li><a href="#10-case-unit-ids-заявка-список-unitids-case-unitids">10. `case_unit_ids` — Заявка: список «unitIds» — `Case.unitIds`</a><li><a href="#11-work-calendar-workcalendar-workcalendar">11. `work_calendar` — WorkCalendar — `WorkCalendar`</a><li><a href="#12-link-link-link">12. `link` — Link — `Link`</a><li><a href="#13-region-region-region">13. `region` — Region — `Region`</a><li><a href="#14-period-period-period">14. `period` — Period — `Period`</a><li><a href="#15-probe-probe-probe">15. `probe` — Probe — `Probe`</a><li><a href="#16-label-label-label">16. `label` — Label — `Label`</a><li><a href="#17-pool-pool-pool">17. `pool` — Pool — `Pool`</a><li><a href="#18-deal-extra-dealextra-dealextra">18. `deal_extra` — DealExtra — `DealExtra`</a><li><a href="#19-deal-deal-deal">19. `deal` — Deal — `Deal`</a><li><a href="#20-ticket-обращение-ticket">20. `ticket` — Обращение — `Ticket`</a><li><a href="#21-lot-lot-lot">21. `lot` — Lot — `Lot`</a><li><a href="#22-dict-case-kind-dictcasekind-dictcasekind">22. `dict_case_kind` — DictCaseKind — `DictCaseKind`</a><li><a href="#23-dict-channel-канал-связи-dictchannel">23. `dict_channel` — Канал связи — `DictChannel`</a><li><a href="#24-outbox-служебная">24. `outbox` — служебная</a><li><a href="#journal-служебная">`journal` — служебная</a><li><a href="#25-notifications-служебная">25. `notifications` — служебная</a></li></ol></details>
+<details class="toc" open><summary>Разделы</summary><ol><li><a href="#содержание">Содержание</a><li><a href="#t-dict_case_type">1. dict_case_type — CaseType — CaseType</a><li><a href="#t-unit">2. unit — Unit — Unit</a><li><a href="#t-staff">3. staff — Staff — Staff</a><li><a href="#t-board">4. board — Board — Board</a><li><a href="#t-board_member">5. board_member — Board: члены — списки «expertIds», «headIds»</a><li><a href="#t-board_role">6. board_role — Board: роли членов</a><li><a href="#t-kno_case--review">7. kno_case — Review — Review</a><li><a href="#t-task">8. task — Task — Task</a><li><a href="#t-kno_case">9. kno_case — Заявка — Case</a><li><a href="#t-case_unit_ids">10. case_unit_ids — Заявка: список «unitIds» — Case.unitIds</a><li><a href="#t-work_calendar">11. work_calendar — WorkCalendar — WorkCalendar</a><li><a href="#t-link">12. link — Link — Link</a><li><a href="#t-region">13. region — Region — Region</a><li><a href="#t-period">14. period — Period — Period</a><li><a href="#t-probe">15. probe — Probe — Probe</a><li><a href="#t-label">16. label — Label — Label</a><li><a href="#t-pool">17. pool — Pool — Pool</a><li><a href="#t-deal_extra">18. deal_extra — DealExtra — DealExtra</a><li><a href="#t-deal">19. deal — Deal — Deal</a><li><a href="#t-ticket">20. ticket — Обращение — Ticket</a><li><a href="#t-lot">21. lot — Lot — Lot</a><li><a href="#t-dict_case_kind">22. dict_case_kind — DictCaseKind — DictCaseKind</a><li><a href="#t-dict_channel">23. dict_channel — Канал связи — DictChannel</a><li><a href="#t-outbox">24. outbox — служебная</a><li><a href="#t-journal">journal — служебная</a><li><a href="#t-notifications">25. notifications — служебная</a></li></ol></details>
 </aside>
 <main>
 <!-- Сгенерировано из модели (tsp/) и profile.yaml командой specscript render / gen. Не редактировать. --><h1 id="реляционная-схема-postgresql">Реляционная схема (PostgreSQL)</h1>
 <p>Как модель хранится в базе: таблица на агрегат и таблица на каждое поле-список. Та же схема — в <code>go/pg/zz_schema.sql</code>; все таблицы — в схеме БД <code>lab</code> (подключение — <code>pg.Open</code>); изменения схемы — миграции <code>migrations/</code> (<code>specscript evolve</code>). Описание полей и правил — <a href="model.html">model.md</a>.</p>
-<p><a id="содержание"></a></p>
 <h2 id="содержание">Содержание</h2>
 <ul>
 <li><a href="#t-dict_case_type">1. dict_case_type</a> — CaseType — <code>CaseType</code></li>
@@ -55,7 +56,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><a href="#t-board">4. board</a> — Board — <code>Board</code></li>
 <li><a href="#t-board_member">5. board_member</a> — Board: члены — списки «expertIds», «headIds»</li>
 <li><a href="#t-board_role">6. board_role</a> — Board: роли членов</li>
-<li><a href="#t-kno_case">7. kno_case</a> — Review — <code>Review</code></li>
+<li><a href="#t-kno_case--review">7. kno_case</a> — Review — <code>Review</code></li>
 <li><a href="#t-task">8. task</a> — Task — <code>Task</code></li>
 <li><a href="#t-kno_case">9. kno_case</a> — Заявка — <code>Case</code></li>
 <li><a href="#t-case_unit_ids">10. case_unit_ids</a> — Заявка: список «unitIds» — <code>Case.unitIds</code></li>
@@ -99,9 +100,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <section class="er-t" id="er-lot"><h5><a href="#t-lot"><code>lot</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li class="note">ещё колонок: 6</li></ul></section>
 <section class="er-t" id="er-dict_case_kind"><h5><a href="#t-dict_case_kind"><code>dict_case_kind</code></a></h5><ul><li><code>code</code> <span class="note">text</span> <b>PK</b></li><li class="note">ещё колонок: 8</li></ul><p class="note">На неё ссылаются: <a href="#er-kno_case">kno_case</a>, <a href="#er-probe">probe</a>, <a href="#er-pool">pool</a></p></section>
 <section class="er-t" id="er-dict_channel"><h5><a href="#t-dict_channel"><code>dict_channel</code></a></h5><ul><li><code>code</code> <span class="note">text</span> <b>PK</b></li><li class="note">ещё колонок: 6</li></ul><p class="note">На неё ссылаются: <a href="#er-kno_case">kno_case</a></p></section></div>
-<p><a id="t-dict_case_type"></a></p>
-<h2 id="1-dict-case-type-casetype-casetype">1. <code>dict_case_type</code> — CaseType — <code>CaseType</code></h2>
-<p>Строка — один агрегат «CaseType» (<a href="model.html#casetype">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
+<h2 id="t-dict_case_type"><a id="1-dict-case-type-casetype-casetype"></a>1. <code>dict_case_type</code> — CaseType — <code>CaseType</code></h2>
+<p>Строка — один агрегат «CaseType» (<a href="model.html#casetype">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -117,7 +117,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td>text</td>
 <td>нет</td>
 <td>код <code>id</code></td>
-<td></td>
+<td><strong>первичный ключ</strong></td>
 </tr>
 <tr>
 <td><code>is_active</code></td>
@@ -169,7 +169,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td></td>
 </tr>
 <tr>
-<td><code>version</code></td>
+<td><code>row_version</code></td>
 <td>bigint</td>
 <td>нет</td>
 <td>—</td>
@@ -179,9 +179,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </div>
 <p><strong>Строки не удаляются</strong> (<code>@noDelete</code>): триггеры <code>specscript_no_delete</code> и <code>specscript_no_truncate</code> запрещают DELETE и TRUNCATE.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-unit"></a></p>
-<h2 id="2-unit-unit-unit">2. <code>unit</code> — Unit — <code>Unit</code></h2>
-<p>Строка — один агрегат «Unit» (<a href="model.html#unit">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
+<h2 id="t-unit"><a id="2-unit-unit-unit"></a>2. <code>unit</code> — Unit — <code>Unit</code></h2>
+<p>Строка — один агрегат «Unit» (<a href="model.html#unit">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -214,7 +213,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td></td>
 </tr>
 <tr>
-<td><code>version</code></td>
+<td><code>row_version</code></td>
 <td>bigint</td>
 <td>нет</td>
 <td>—</td>
@@ -223,9 +222,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-staff"></a></p>
-<h2 id="3-staff-staff-staff">3. <code>staff</code> — Staff — <code>Staff</code></h2>
-<p>Строка — один агрегат «Staff» (<a href="model.html#staff">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
+<h2 id="t-staff"><a id="3-staff-staff-staff"></a>3. <code>staff</code> — Staff — <code>Staff</code></h2>
+<p>Строка — один агрегат «Staff» (<a href="model.html#staff">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -237,6 +235,13 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </thead>
 <tbody><tr>
+<td><code>id</code></td>
+<td>bigint</td>
+<td>нет</td>
+<td>—</td>
+<td><strong>первичный ключ</strong> (суррогатный, выдаёт база)</td>
+</tr>
+<tr>
 <td><code>employee_id</code></td>
 <td>text</td>
 <td>нет</td>
@@ -258,7 +263,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td></td>
 </tr>
 <tr>
-<td><code>version</code></td>
+<td><code>row_version</code></td>
 <td>bigint</td>
 <td>нет</td>
 <td>—</td>
@@ -267,9 +272,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-board"></a></p>
-<h2 id="4-board-board-board">4. <code>board</code> — Board — <code>Board</code></h2>
-<p>Строка — один агрегат «Board» (<a href="model.html#board">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
+<h2 id="t-board"><a id="4-board-board-board"></a>4. <code>board</code> — Board — <code>Board</code></h2>
+<p>Строка — один агрегат «Board» (<a href="model.html#board">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -302,7 +306,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td></td>
 </tr>
 <tr>
-<td><code>version</code></td>
+<td><code>row_version</code></td>
 <td>bigint</td>
 <td>нет</td>
 <td>—</td>
@@ -311,8 +315,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-board_member"></a></p>
-<h2 id="5-board-member-board-члены-списки-expertids-headids">5. <code>board_member</code> — Board: члены — списки «expertIds», «headIds»</h2>
+<h2 id="t-board_member"><a id="5-board-member-board-члены-списки-expertids-headids"></a>5. <code>board_member</code> — Board: члены — списки «expertIds», «headIds»</h2>
 <p>Строка — член агрегата (<a href="#t-board">board</a>): пара «агрегат + <code>staff_id</code>» не повторяется. Член без ролей удаляется.</p>
 <div class="table"><table>
 <thead>
@@ -333,7 +336,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 <tr>
 <td><code>board_id</code></td>
-<td>ссылка</td>
+<td>uuid</td>
 <td>нет</td>
 <td>—</td>
 <td>ссылка → <a href="#t-board">board</a>, удаление каскадом</td>
@@ -347,8 +350,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="t-board_role"></a></p>
-<h2 id="6-board-role-board-роли-членов">6. <code>board_role</code> — Board: роли членов</h2>
+<h2 id="t-board_role"><a id="6-board-role-board-роли-членов"></a>6. <code>board_role</code> — Board: роли членов</h2>
 <p>Строка — роль члена (<a href="#t-board_member">board_member</a>); роль у члена — один раз. Список модели — члены с этой ролью: <code>Expert</code> — «expertIds», <code>Head</code> — «headIds».</p>
 <div class="table"><table>
 <thead>
@@ -376,9 +378,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="t-kno_case"></a></p>
-<h2 id="7-kno-case-review-review">7. <code>kno_case</code> — Review — <code>Review</code></h2>
-<p>Строка — один агрегат «Review» (<a href="model.html#review">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
+<h2 id="t-kno_case--review"><a id="7-kno-case-review-review"></a>7. <code>kno_case</code> — Review — <code>Review</code></h2>
+<p>Гость (<code>hostedIn</code>): «Review» (<a href="model.html#review">в модели</a>) — колонки в строке <a href="#t-kno_case">kno_case</a> агрегата «Заявка», ключ строки — ключ хозяина.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -392,35 +393,28 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <tbody><tr>
 <td><code>review_id</code></td>
 <td>bigint</td>
-<td>нет</td>
+<td>да</td>
 <td>id <code>id</code></td>
-<td><strong>уникально</strong> (иначе )</td>
+<td><strong>уникально</strong></td>
 </tr>
 <tr>
 <td><code>review_status</code></td>
 <td>text</td>
-<td>нет</td>
+<td>да</td>
 <td>status <code>status</code></td>
 <td>одно из: «Open» <code>Open</code>, «Done» <code>Done</code> — <code>kno_case_review_status_check</code></td>
 </tr>
 <tr>
-<td><code>id</code></td>
-<td>bigint</td>
-<td>нет</td>
-<td>caseId <code>caseId</code></td>
-<td><strong>первичный ключ</strong></td>
-</tr>
-<tr>
 <td><code>review_score</code></td>
 <td>integer</td>
-<td>нет</td>
+<td>да</td>
 <td>оценка <code>score</code></td>
 <td></td>
 </tr>
 <tr>
 <td><code>review_started_on</code></td>
 <td>date</td>
-<td>нет</td>
+<td>да</td>
 <td>начата <code>startedOn</code></td>
 <td></td>
 </tr>
@@ -439,7 +433,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td>ссылка → <a href="#t-staff">staff</a> — <code>kno_case_review_reviewer_id_fkey</code></td>
 </tr>
 <tr>
-<td><code>version</code></td>
+<td><code>review_version</code></td>
 <td>bigint</td>
 <td>нет</td>
 <td>—</td>
@@ -456,9 +450,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><code>kno_case_review_id_seq</code> — поиск: <code>CREATE SEQUENCE IF NOT EXISTS kno_case_review_id_seq OWNED BY kno_case.review_id</code></li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-task"></a></p>
-<h2 id="8-task-task-task">8. <code>task</code> — Task — <code>Task</code></h2>
-<p>Строка — один агрегат «Task» (<a href="model.html#task">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
+<h2 id="t-task"><a id="8-task-task-task"></a>8. <code>task</code> — Task — <code>Task</code></h2>
+<p>Строка — один агрегат «Task» (<a href="model.html#task">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -526,7 +519,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td></td>
 </tr>
 <tr>
-<td><code>version</code></td>
+<td><code>row_version</code></td>
 <td>bigint</td>
 <td>нет</td>
 <td>—</td>
@@ -542,9 +535,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><code>idx_task_review_id</code> — поиск по <code>review_id</code></li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-kno_case"></a></p>
-<h2 id="9-kno-case-заявка-case">9. <code>kno_case</code> — Заявка — <code>Case</code></h2>
-<p>Строка — один агрегат «Заявка» (<a href="model.html#case">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
+<h2 id="t-kno_case"><a id="9-kno-case-заявка-case"></a>9. <code>kno_case</code> — Заявка — <code>Case</code></h2>
+<p>Строка — один агрегат «Заявка» (<a href="model.html#case">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -556,6 +548,13 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </thead>
 <tbody><tr>
+<td><code>id</code></td>
+<td>bigint</td>
+<td>нет</td>
+<td>—</td>
+<td><strong>первичный ключ</strong> (суррогатный, выдаёт база)</td>
+</tr>
+<tr>
 <td><code>external_uuid</code></td>
 <td>uuid</td>
 <td>нет</td>
@@ -661,7 +660,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td>одно из: «Электронная почта» <code>Mail</code>, «СМС» <code>Sms</code> — <code>kno_case_out_channels_check</code></td>
 </tr>
 <tr>
-<td><code>version</code></td>
+<td><code>row_version</code></td>
 <td>bigint</td>
 <td>нет</td>
 <td>—</td>
@@ -684,8 +683,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><code>kno_case_number_seq</code> — поиск: <code>CREATE SEQUENCE kno_case_number_seq OWNED BY kno_case.number</code></li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-case_unit_ids"></a></p>
-<h2 id="10-case-unit-ids-заявка-список-unitids-case-unitids">10. <code>case_unit_ids</code> — Заявка: список «unitIds» — <code>Case.unitIds</code></h2>
+<h2 id="t-case_unit_ids"><a id="10-case-unit-ids-заявка-список-unitids-case-unitids"></a>10. <code>case_unit_ids</code> — Заявка: список «unitIds» — <code>Case.unitIds</code></h2>
 <p>Строка — элемент списка, по порядку <code>pos</code>; удаляется вместе с агрегатом (<a href="#t-kno_case">kno_case</a>).</p>
 <div class="table"><table>
 <thead>
@@ -706,7 +704,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 <tr>
 <td><code>case_id</code></td>
-<td>text</td>
+<td>bigint</td>
 <td>нет</td>
 <td>—</td>
 <td>ссылка → <a href="#t-kno_case">kno_case</a>, удаление каскадом; первичный ключ вместе с <code>pos</code></td>
@@ -725,9 +723,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><code>idx_case_unit_ids_value</code> — поиск по <code>value</code></li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-work_calendar"></a></p>
-<h2 id="11-work-calendar-workcalendar-workcalendar">11. <code>work_calendar</code> — WorkCalendar — <code>WorkCalendar</code></h2>
-<p>Строка — один агрегат «WorkCalendar» (<a href="model.html#workcalendar">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
+<h2 id="t-work_calendar"><a id="11-work-calendar-workcalendar-workcalendar"></a>11. <code>work_calendar</code> — WorkCalendar — <code>WorkCalendar</code></h2>
+<p>Строка — один агрегат «WorkCalendar» (<a href="model.html#workcalendar">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -743,7 +740,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td>text</td>
 <td>нет</td>
 <td>id <code>id</code></td>
-<td></td>
+<td><strong>первичный ключ</strong></td>
 </tr>
 <tr>
 <td><code>status</code></td>
@@ -774,7 +771,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td></td>
 </tr>
 <tr>
-<td><code>version</code></td>
+<td><code>row_version</code></td>
 <td>bigint</td>
 <td>нет</td>
 <td>—</td>
@@ -783,9 +780,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-link"></a></p>
-<h2 id="12-link-link-link">12. <code>link</code> — Link — <code>Link</code></h2>
-<p>Строка — один агрегат «Link» (<a href="model.html#link">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
+<h2 id="t-link"><a id="12-link-link-link"></a>12. <code>link</code> — Link — <code>Link</code></h2>
+<p>Строка — один агрегат «Link» (<a href="model.html#link">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -825,7 +821,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td>ссылка → <a href="#t-kno_case">kno_case</a> — <code>link_parent_case_id_fkey</code></td>
 </tr>
 <tr>
-<td><code>version</code></td>
+<td><code>row_version</code></td>
 <td>bigint</td>
 <td>нет</td>
 <td>—</td>
@@ -840,9 +836,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><code>link_not_self_check</code> — проверка: <code>CHECK (child_case_id &lt;&gt; parent_case_id)</code></li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-region"></a></p>
-<h2 id="13-region-region-region">13. <code>region</code> — Region — <code>Region</code></h2>
-<p>Строка — один агрегат «Region» (<a href="model.html#region">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
+<h2 id="t-region"><a id="13-region-region-region"></a>13. <code>region</code> — Region — <code>Region</code></h2>
+<p>Строка — один агрегат «Region» (<a href="model.html#region">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -858,7 +853,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td>text</td>
 <td>нет</td>
 <td>id <code>id</code></td>
-<td></td>
+<td><strong>первичный ключ</strong></td>
 </tr>
 <tr>
 <td><code>status</code></td>
@@ -875,7 +870,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td></td>
 </tr>
 <tr>
-<td><code>version</code></td>
+<td><code>row_version</code></td>
 <td>bigint</td>
 <td>нет</td>
 <td>—</td>
@@ -884,9 +879,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-period"></a></p>
-<h2 id="14-period-period-period">14. <code>period</code> — Period — <code>Period</code></h2>
-<p>Строка — один агрегат «Period» (<a href="model.html#period">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
+<h2 id="t-period"><a id="14-period-period-period"></a>14. <code>period</code> — Period — <code>Period</code></h2>
+<p>Строка — один агрегат «Period» (<a href="model.html#period">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -902,7 +896,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td>bigint</td>
 <td>нет</td>
 <td>id <code>id</code></td>
-<td></td>
+<td><strong>первичный ключ</strong></td>
 </tr>
 <tr>
 <td><code>status</code></td>
@@ -933,7 +927,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td>ссылка → <a href="#t-period">period</a> — <code>period_previous_id_fkey</code></td>
 </tr>
 <tr>
-<td><code>version</code></td>
+<td><code>row_version</code></td>
 <td>bigint</td>
 <td>нет</td>
 <td>—</td>
@@ -947,9 +941,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><code>idx_period_previous_id</code> — поиск по <code>previous_id</code></li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-probe"></a></p>
-<h2 id="15-probe-probe-probe">15. <code>probe</code> — Probe — <code>Probe</code></h2>
-<p>Строка — один агрегат «Probe» (<a href="model.html#probe">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
+<h2 id="t-probe"><a id="15-probe-probe-probe"></a>15. <code>probe</code> — Probe — <code>Probe</code></h2>
+<p>Строка — один агрегат «Probe» (<a href="model.html#probe">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1059,7 +1052,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td>ссылка → <a href="#t-probe">probe</a> — <code>probe_parent_id_fkey</code></td>
 </tr>
 <tr>
-<td><code>version</code></td>
+<td><code>row_version</code></td>
 <td>bigint</td>
 <td>нет</td>
 <td>—</td>
@@ -1075,9 +1068,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><code>idx_probe_parent_id</code> — поиск по <code>parent_id</code></li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-label"></a></p>
-<h2 id="16-label-label-label">16. <code>label</code> — Label — <code>Label</code></h2>
-<p>Строка — один агрегат «Label» (<a href="model.html#label">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
+<h2 id="t-label"><a id="16-label-label-label"></a>16. <code>label</code> — Label — <code>Label</code></h2>
+<p>Строка — один агрегат «Label» (<a href="model.html#label">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1117,7 +1109,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td></td>
 </tr>
 <tr>
-<td><code>version</code></td>
+<td><code>row_version</code></td>
 <td>bigint</td>
 <td>нет</td>
 <td>—</td>
@@ -1126,9 +1118,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-pool"></a></p>
-<h2 id="17-pool-pool-pool">17. <code>pool</code> — Pool — <code>Pool</code></h2>
-<p>Строка — один агрегат «Pool» (<a href="model.html#pool">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
+<h2 id="t-pool"><a id="17-pool-pool-pool"></a>17. <code>pool</code> — Pool — <code>Pool</code></h2>
+<p>Строка — один агрегат «Pool» (<a href="model.html#pool">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1196,7 +1187,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td>одно из: «Жалоба» <code>Complaint</code>, «Запрос» <code>Request</code> — <code>pool_kind_check</code>; ссылка → <a href="#t-dict_case_kind">dict_case_kind</a> — <code>pool_kind_fkey</code></td>
 </tr>
 <tr>
-<td><code>version</code></td>
+<td><code>row_version</code></td>
 <td>bigint</td>
 <td>нет</td>
 <td>—</td>
@@ -1209,9 +1200,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><code>idx_pool_kind</code> — поиск по <code>kind</code></li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-deal_extra"></a></p>
-<h2 id="18-deal-extra-dealextra-dealextra">18. <code>deal_extra</code> — DealExtra — <code>DealExtra</code></h2>
-<p>Строка — один агрегат «DealExtra» (<a href="model.html#dealextra">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
+<h2 id="t-deal_extra"><a id="18-deal-extra-dealextra-dealextra"></a>18. <code>deal_extra</code> — DealExtra — <code>DealExtra</code></h2>
+<p>Строка — один агрегат «DealExtra» (<a href="model.html#dealextra">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1251,7 +1241,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td></td>
 </tr>
 <tr>
-<td><code>version</code></td>
+<td><code>row_version</code></td>
 <td>bigint</td>
 <td>нет</td>
 <td>—</td>
@@ -1264,9 +1254,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><code>idx_deal_extra_deal_id</code> — поиск по <code>deal_id</code></li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-deal"></a></p>
-<h2 id="19-deal-deal-deal">19. <code>deal</code> — Deal — <code>Deal</code></h2>
-<p>Строка — один агрегат «Deal» (<a href="model.html#deal">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
+<h2 id="t-deal"><a id="19-deal-deal-deal"></a>19. <code>deal</code> — Deal — <code>Deal</code></h2>
+<p>Строка — один агрегат «Deal» (<a href="model.html#deal">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1327,7 +1316,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td></td>
 </tr>
 <tr>
-<td><code>version</code></td>
+<td><code>row_version</code></td>
 <td>bigint</td>
 <td>нет</td>
 <td>—</td>
@@ -1341,9 +1330,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><code>idx_deal_b_id</code> — поиск по <code>b_id</code></li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-ticket"></a></p>
-<h2 id="20-ticket-обращение-ticket">20. <code>ticket</code> — Обращение — <code>Ticket</code></h2>
-<p>Строка — один агрегат «Обращение» (<a href="model.html#ticket">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
+<h2 id="t-ticket"><a id="20-ticket-обращение-ticket"></a>20. <code>ticket</code> — Обращение — <code>Ticket</code></h2>
+<p>Строка — один агрегат «Обращение» (<a href="model.html#ticket">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1411,7 +1399,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td></td>
 </tr>
 <tr>
-<td><code>version</code></td>
+<td><code>row_version</code></td>
 <td>bigint</td>
 <td>нет</td>
 <td>—</td>
@@ -1420,9 +1408,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-lot"></a></p>
-<h2 id="21-lot-lot-lot">21. <code>lot</code> — Lot — <code>Lot</code></h2>
-<p>Строка — один агрегат «Lot» (<a href="model.html#lot">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
+<h2 id="t-lot"><a id="21-lot-lot-lot"></a>21. <code>lot</code> — Lot — <code>Lot</code></h2>
+<p>Строка — один агрегат «Lot» (<a href="model.html#lot">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1483,7 +1470,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td></td>
 </tr>
 <tr>
-<td><code>version</code></td>
+<td><code>row_version</code></td>
 <td>bigint</td>
 <td>нет</td>
 <td>—</td>
@@ -1492,9 +1479,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-dict_case_kind"></a></p>
-<h2 id="22-dict-case-kind-dictcasekind-dictcasekind">22. <code>dict_case_kind</code> — DictCaseKind — <code>DictCaseKind</code></h2>
-<p>Строка — один агрегат «DictCaseKind» (<a href="model.html#dictcasekind">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
+<h2 id="t-dict_case_kind"><a id="22-dict-case-kind-dictcasekind-dictcasekind"></a>22. <code>dict_case_kind</code> — DictCaseKind — <code>DictCaseKind</code></h2>
+<p>Строка — один агрегат «DictCaseKind» (<a href="model.html#dictcasekind">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1510,7 +1496,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td>text</td>
 <td>нет</td>
 <td>код <code>id</code></td>
-<td></td>
+<td><strong>первичный ключ</strong></td>
 </tr>
 <tr>
 <td><code>is_active</code></td>
@@ -1569,7 +1555,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td></td>
 </tr>
 <tr>
-<td><code>version</code></td>
+<td><code>row_version</code></td>
 <td>bigint</td>
 <td>нет</td>
 <td>—</td>
@@ -1583,9 +1569,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </ul>
 <p><strong>Строки не удаляются</strong> (<code>@noDelete</code>): триггеры <code>specscript_no_delete</code> и <code>specscript_no_truncate</code> запрещают DELETE и TRUNCATE.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-dict_channel"></a></p>
-<h2 id="23-dict-channel-канал-связи-dictchannel">23. <code>dict_channel</code> — Канал связи — <code>DictChannel</code></h2>
-<p>Строка — один агрегат «Канал связи» (<a href="model.html#dictchannel">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
+<h2 id="t-dict_channel"><a id="23-dict-channel-канал-связи-dictchannel"></a>23. <code>dict_channel</code> — Канал связи — <code>DictChannel</code></h2>
+<p>Строка — один агрегат «Канал связи» (<a href="model.html#dictchannel">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1601,7 +1586,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td>text</td>
 <td>нет</td>
 <td>код <code>id</code></td>
-<td></td>
+<td><strong>первичный ключ</strong></td>
 </tr>
 <tr>
 <td><code>is_active</code></td>
@@ -1646,7 +1631,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td></td>
 </tr>
 <tr>
-<td><code>version</code></td>
+<td><code>row_version</code></td>
 <td>bigint</td>
 <td>нет</td>
 <td>—</td>
@@ -1660,20 +1645,18 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </ul>
 <p><strong>Строки не удаляются</strong> (<code>@noDelete</code>): триггеры <code>specscript_no_delete</code> и <code>specscript_no_truncate</code> запрещают DELETE и TRUNCATE.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-outbox"></a></p>
-<h2 id="24-outbox-служебная">24. <code>outbox</code> — служебная</h2>
+<h2 id="t-outbox"><a id="24-outbox-служебная"></a>24. <code>outbox</code> — служебная</h2>
 <p>События команд записываются в той же транзакции, что и агрегат, и потом отправляются (outbox). Колонки: <code>id</code> bigserial, <code>name</code> — имя события, <code>aggregate</code>, <code>aggregate_id</code>, <code>data</code> jsonb, <code>created_at</code>. Ещё одна служебная — <code>schema_migrations</code> (применённые миграции). Таблицы <code>impl/</code> — в миграциях с <code>-- impl:</code>, модель их не описывает.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-journal"></a></p>
-<h2 id="journal-служебная"><code>journal</code> — служебная</h2>
+<h2 id="t-journal"><a id="journal-служебная"></a><code>journal</code> — служебная</h2>
 <p>Журнал действий (<code>profile.yaml: journal: true</code>): каждая команда в своей транзакции пишет, кто (<code>actor_id</code>, <code>actor_role</code>), какой командой (<code>command</code>), над каким объектом (<code>aggregate</code>, <code>aggregate_id</code>), с каким итогом (<code>outcome</code>: <code>ok</code> или код отказа), что изменилось (<code>changes</code>: поле → было и стало), какие события (<code>events</code>) и что создано (<code>created</code>). Отказ по правилу — отдельной записью. Триггеры запрещают UPDATE, DELETE и TRUNCATE.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-notifications"></a></p>
-<h2 id="25-notifications-служебная">25. <code>notifications</code> — служебная</h2>
+<h2 id="t-notifications"><a id="25-notifications-служебная"></a>25. <code>notifications</code> — служебная</h2>
 <p>Уведомления участникам (<a href="model.html#%D1%83%D0%B2%D0%B5%D0%B4%D0%BE%D0%BC%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F">правила</a>) записываются в той же транзакции, что и изменения команды. Колонки: <code>id</code> bigserial — постоянный номер, <code>seq</code> — курсор (растёт при записи и при снятии), <code>recipient</code> — id участника, <code>event</code> — имя события, <code>text</code>, <code>link</code>, <code>key</code> — ключ для снятия, <code>withdrawn</code> — снято, <code>created_at</code>. Индексы: (<code>recipient</code>, <code>seq</code>) — «мои после курсора», (<code>key</code>) — снятие.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 
 </main>
+<script>if(matchMedia('(max-width:860px)').matches)document.querySelectorAll('details.toc').forEach(d=>d.open=false)</script>
 
 </body>
 </html>

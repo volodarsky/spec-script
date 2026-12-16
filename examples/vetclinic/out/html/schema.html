@@ -22,12 +22,14 @@ h1,h2,h3,h4{line-height:1.25;margin:1.6em 0 .6em}h1{font-size:1.9em;margin-top:0
 h2,h3,h4,[id]{scroll-margin-top:16px}
 code{font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);padding:.15em .35em;border-radius:4px}
 pre{background:var(--soft);padding:12px 14px;border-radius:6px;overflow:auto}pre code{background:none;padding:0}
-pre.mermaid{background:none;text-align:center}
 .table{overflow-x:auto;margin:1em 0}
 table{border-collapse:collapse;font-size:14px}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}
 blockquote{margin:1em 0;padding:0 1em;color:var(--muted);border-left:4px solid var(--line)}
 hr{border:0;border-top:1px solid var(--line);margin:2em 0}
-@media (max-width:860px){body{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.toc{display:none}main{padding:16px}}
+/* узкий экран: оглавление — свернутым блоком над страницей (не скрыто), прокручиваются таблица и код, не вся страница */
+@media (max-width:860px){body{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.toc{max-height:45vh;overflow:auto}main{padding:16px}}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+@media print{aside{display:none}body{display:block}main{max-width:none;padding:0}details{display:block}details>*{display:block}a{color:inherit}h2,h3,h4{break-after:avoid}}
 .flow{margin:10px 0;max-width:640px}.flow svg{display:block;width:100%;height:auto}.flow svg+svg{margin-top:12px}.flow svg+svg .node{stroke-dasharray:4 3}.flow figcaption{font-size:13px;color:var(--muted)}
 .flow .node{fill:var(--soft);stroke:var(--line)}.flow .act{fill:var(--fg)}.flow .act+text,.flow text.on-act{fill:var(--bg)}
 .flow .good{fill:var(--ok-bg);stroke:var(--ok)}.flow .bad{fill:var(--bad-bg);stroke:var(--bad)}.flow text{fill:var(--fg);font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
@@ -41,12 +43,11 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <body>
 <aside>
 <nav class="docs"><a class="doc" href="index.html">vetclinic: документация</a><a class="doc" href="api.html">HTTP API</a><a class="doc" href="model.html">Модель системы</a><a class="doc" href="scenarios.html">Сценарии</a><a class="doc cur" href="schema.html">Реляционная схема (PostgreSQL)</a></nav>
-<details class="toc" open><summary>Разделы</summary><ol><li><a href="#содержание">Содержание</a><li><a href="#1-dict-breed-порода-breed">1. `dict_breed` — Порода — `Breed`</a><li><a href="#2-dict-service-услуга-priceitem">2. `dict_service` — Услуга — `PriceItem`</a><li><a href="#3-dict-diagnosis-диагноз-diagnosis">3. `dict_diagnosis` — Диагноз — `Diagnosis`</a><li><a href="#4-dict-vaccine-вакцина-vaccine">4. `dict_vaccine` — Вакцина — `Vaccine`</a><li><a href="#5-staff-сотрудник-staff">5. `staff` — Сотрудник — `Staff`</a><li><a href="#6-owner-владелец-owner">6. `owner` — Владелец — `Owner`</a><li><a href="#7-invoice-счёт-invoice">7. `invoice` — Счёт — `Invoice`</a><li><a href="#8-invoice-lines-счёт-список-строки-invoice-lines">8. `invoice_lines` — Счёт: список «строки» — `Invoice.lines`</a><li><a href="#9-invoice-payments-счёт-список-платежи-invoice-payments">9. `invoice_payments` — Счёт: список «платежи» — `Invoice.payments`</a><li><a href="#10-visit-приём-visit">10. `visit` — Приём — `Visit`</a><li><a href="#11-visit-prescriptions-приём-список-назначения-visit-prescriptions">11. `visit_prescriptions` — Приём: список «назначения» — `Visit.prescriptions`</a><li><a href="#12-visit-service-codes-приём-список-услуги-visit-servicecodes">12. `visit_service_codes` — Приём: список «услуги» — `Visit.serviceCodes`</a><li><a href="#13-visit-vaccine-codes-приём-список-прививки-visit-vaccinecodes">13. `visit_vaccine_codes` — Приём: список «прививки» — `Visit.vaccineCodes`</a><li><a href="#14-vaccination-прививка-vaccination">14. `vaccination` — Прививка — `Vaccination`</a><li><a href="#15-pet-питомец-pet">15. `pet` — Питомец — `Pet`</a><li><a href="#16-appointment-запись-на-приём-appointment">16. `appointment` — Запись на приём — `Appointment`</a><li><a href="#17-clinic-филиал-clinic">17. `clinic` — Филиал — `Clinic`</a><li><a href="#18-clinic-staff-филиал-члены-списки-врачи-медсёстры-администраторы-регистратуры-управляющие">18. `clinic_staff` — Филиал: члены — списки «врачи», «медсёстры», «администраторы регистратуры», «управляющие»</a><li><a href="#19-clinic-staff-role-филиал-роли-членов">19. `clinic_staff_role` — Филиал: роли членов</a><li><a href="#20-dict-species-вид-животного-dictspecies">20. `dict_species` — Вид животного — `DictSpecies`</a><li><a href="#21-outbox-служебная">21. `outbox` — служебная</a><li><a href="#journal-служебная">`journal` — служебная</a><li><a href="#22-notifications-служебная">22. `notifications` — служебная</a></li></ol></details>
+<details class="toc" open><summary>Разделы</summary><ol><li><a href="#содержание">Содержание</a><li><a href="#t-dict_breed">1. dict_breed — Порода — Breed</a><li><a href="#t-dict_service">2. dict_service — Услуга — PriceItem</a><li><a href="#t-dict_diagnosis">3. dict_diagnosis — Диагноз — Diagnosis</a><li><a href="#t-dict_vaccine">4. dict_vaccine — Вакцина — Vaccine</a><li><a href="#t-staff">5. staff — Сотрудник — Staff</a><li><a href="#t-owner">6. owner — Владелец — Owner</a><li><a href="#t-invoice">7. invoice — Счёт — Invoice</a><li><a href="#t-invoice_lines">8. invoice_lines — Счёт: список «строки» — Invoice.lines</a><li><a href="#t-invoice_payments">9. invoice_payments — Счёт: список «платежи» — Invoice.payments</a><li><a href="#t-visit">10. visit — Приём — Visit</a><li><a href="#t-visit_prescriptions">11. visit_prescriptions — Приём: список «назначения» — Visit.prescriptions</a><li><a href="#t-visit_service_codes">12. visit_service_codes — Приём: список «услуги» — Visit.serviceCodes</a><li><a href="#t-visit_vaccine_codes">13. visit_vaccine_codes — Приём: список «прививки» — Visit.vaccineCodes</a><li><a href="#t-vaccination">14. vaccination — Прививка — Vaccination</a><li><a href="#t-pet">15. pet — Питомец — Pet</a><li><a href="#t-appointment">16. appointment — Запись на приём — Appointment</a><li><a href="#t-clinic">17. clinic — Филиал — Clinic</a><li><a href="#t-clinic_staff">18. clinic_staff — Филиал: члены — списки «врачи», «медсёстры», «администраторы регистратуры», «управляющие»</a><li><a href="#t-clinic_staff_role">19. clinic_staff_role — Филиал: роли членов</a><li><a href="#t-dict_species">20. dict_species — Вид животного — DictSpecies</a><li><a href="#t-outbox">21. outbox — служебная</a><li><a href="#t-journal">journal — служебная</a><li><a href="#t-notifications">22. notifications — служебная</a></li></ol></details>
 </aside>
 <main>
 <!-- Сгенерировано из модели (tsp/) и profile.yaml командой specscript render / gen. Не редактировать. --><h1 id="реляционная-схема-postgresql">Реляционная схема (PostgreSQL)</h1>
 <p>Как модель хранится в базе: таблица на агрегат и таблица на каждое поле-список. Та же схема — в <code>go/pg/zz_schema.sql</code>; изменения схемы — миграции <code>migrations/</code> (<code>specscript evolve</code>). Описание полей и правил — <a href="model.html">model.md</a>.</p>
-<p><a id="содержание"></a></p>
 <h2 id="содержание">Содержание</h2>
 <ul>
 <li><a href="#t-dict_breed">1. dict_breed</a> — Порода — <code>Breed</code></li>
@@ -94,8 +95,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <section class="er-t" id="er-clinic_staff"><h5><a href="#t-clinic_staff"><code>clinic_staff</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li><code>clinic_id</code> <span class="note">text</span> <b>FK</b> → <a href="#er-clinic">clinic</a></li><li><code>staff_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-staff">staff</a></li></ul><p class="note">На неё ссылаются: <a href="#er-clinic_staff_role">clinic_staff_role</a></p></section>
 <section class="er-t" id="er-clinic_staff_role"><h5><a href="#t-clinic_staff_role"><code>clinic_staff_role</code></a></h5><ul><li><code>clinic_staff_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-clinic_staff">clinic_staff</a></li><li class="note">ещё колонок: 1</li></ul></section>
 <section class="er-t" id="er-dict_species"><h5><a href="#t-dict_species"><code>dict_species</code></a></h5><ul><li><code>code</code> <span class="note">text</span> <b>PK</b></li><li class="note">ещё колонок: 7</li></ul><p class="note">На неё ссылаются: <a href="#er-dict_breed">dict_breed</a>, <a href="#er-pet">pet</a></p></section></div>
-<p><a id="t-dict_breed"></a></p>
-<h2 id="1-dict-breed-порода-breed">1. <code>dict_breed</code> — Порода — <code>Breed</code></h2>
+<h2 id="t-dict_breed"><a id="1-dict-breed-порода-breed"></a>1. <code>dict_breed</code> — Порода — <code>Breed</code></h2>
 <p>Строка — один агрегат «Порода» (<a href="model.html#breed">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
@@ -112,7 +112,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td>text</td>
 <td>нет</td>
 <td>код <code>id</code></td>
-<td></td>
+<td><strong>первичный ключ</strong></td>
 </tr>
 <tr>
 <td><code>is_active</code></td>
@@ -178,8 +178,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </ul>
 <p><strong>Строки не удаляются</strong> (<code>@noDelete</code>): триггеры <code>specscript_no_delete</code> и <code>specscript_no_truncate</code> запрещают DELETE и TRUNCATE.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-dict_service"></a></p>
-<h2 id="2-dict-service-услуга-priceitem">2. <code>dict_service</code> — Услуга — <code>PriceItem</code></h2>
+<h2 id="t-dict_service"><a id="2-dict-service-услуга-priceitem"></a>2. <code>dict_service</code> — Услуга — <code>PriceItem</code></h2>
 <p>Строка — один агрегат «Услуга» (<a href="model.html#priceitem">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
@@ -196,7 +195,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td>text</td>
 <td>нет</td>
 <td>код <code>id</code></td>
-<td></td>
+<td><strong>первичный ключ</strong></td>
 </tr>
 <tr>
 <td><code>is_active</code></td>
@@ -258,8 +257,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </div>
 <p><strong>Строки не удаляются</strong> (<code>@noDelete</code>): триггеры <code>specscript_no_delete</code> и <code>specscript_no_truncate</code> запрещают DELETE и TRUNCATE.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-dict_diagnosis"></a></p>
-<h2 id="3-dict-diagnosis-диагноз-diagnosis">3. <code>dict_diagnosis</code> — Диагноз — <code>Diagnosis</code></h2>
+<h2 id="t-dict_diagnosis"><a id="3-dict-diagnosis-диагноз-diagnosis"></a>3. <code>dict_diagnosis</code> — Диагноз — <code>Diagnosis</code></h2>
 <p>Строка — один агрегат «Диагноз» (<a href="model.html#diagnosis">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
@@ -276,7 +274,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td>text</td>
 <td>нет</td>
 <td>код <code>id</code></td>
-<td></td>
+<td><strong>первичный ключ</strong></td>
 </tr>
 <tr>
 <td><code>is_active</code></td>
@@ -331,8 +329,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </div>
 <p><strong>Строки не удаляются</strong> (<code>@noDelete</code>): триггеры <code>specscript_no_delete</code> и <code>specscript_no_truncate</code> запрещают DELETE и TRUNCATE.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-dict_vaccine"></a></p>
-<h2 id="4-dict-vaccine-вакцина-vaccine">4. <code>dict_vaccine</code> — Вакцина — <code>Vaccine</code></h2>
+<h2 id="t-dict_vaccine"><a id="4-dict-vaccine-вакцина-vaccine"></a>4. <code>dict_vaccine</code> — Вакцина — <code>Vaccine</code></h2>
 <p>Строка — один агрегат «Вакцина» (<a href="model.html#vaccine">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
@@ -349,7 +346,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td>text</td>
 <td>нет</td>
 <td>код <code>id</code></td>
-<td></td>
+<td><strong>первичный ключ</strong></td>
 </tr>
 <tr>
 <td><code>is_active</code></td>
@@ -404,8 +401,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </div>
 <p><strong>Строки не удаляются</strong> (<code>@noDelete</code>): триггеры <code>specscript_no_delete</code> и <code>specscript_no_truncate</code> запрещают DELETE и TRUNCATE.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-staff"></a></p>
-<h2 id="5-staff-сотрудник-staff">5. <code>staff</code> — Сотрудник — <code>Staff</code></h2>
+<h2 id="t-staff"><a id="5-staff-сотрудник-staff"></a>5. <code>staff</code> — Сотрудник — <code>Staff</code></h2>
 <p>Строка — один агрегат «Сотрудник» (<a href="model.html#staff">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
@@ -418,6 +414,13 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </thead>
 <tbody><tr>
+<td><code>id</code></td>
+<td>bigint</td>
+<td>нет</td>
+<td>—</td>
+<td><strong>первичный ключ</strong> (суррогатный, выдаёт база)</td>
+</tr>
+<tr>
 <td><code>employee_id</code></td>
 <td>text</td>
 <td>нет</td>
@@ -463,8 +466,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </div>
 <p><strong>Строки не удаляются</strong> (<code>@noDelete</code>): триггеры <code>specscript_no_delete</code> и <code>specscript_no_truncate</code> запрещают DELETE и TRUNCATE.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-owner"></a></p>
-<h2 id="6-owner-владелец-owner">6. <code>owner</code> — Владелец — <code>Owner</code></h2>
+<h2 id="t-owner"><a id="6-owner-владелец-owner"></a>6. <code>owner</code> — Владелец — <code>Owner</code></h2>
 <p>Строка — один агрегат «Владелец» (<a href="model.html#owner">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
@@ -533,8 +535,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </ul>
 <p><strong>Строки не удаляются</strong> (<code>@noDelete</code>): триггеры <code>specscript_no_delete</code> и <code>specscript_no_truncate</code> запрещают DELETE и TRUNCATE.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-invoice"></a></p>
-<h2 id="7-invoice-счёт-invoice">7. <code>invoice</code> — Счёт — <code>Invoice</code></h2>
+<h2 id="t-invoice"><a id="7-invoice-счёт-invoice"></a>7. <code>invoice</code> — Счёт — <code>Invoice</code></h2>
 <p>Строка — один агрегат «Счёт» (<a href="model.html#invoice">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
@@ -547,6 +548,13 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </thead>
 <tbody><tr>
+<td><code>id</code></td>
+<td>bigint</td>
+<td>нет</td>
+<td>—</td>
+<td><strong>первичный ключ</strong> (суррогатный, выдаёт база)</td>
+</tr>
+<tr>
 <td><code>external_uuid</code></td>
 <td>uuid</td>
 <td>нет</td>
@@ -657,8 +665,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </ul>
 <p><strong>Строки не удаляются</strong> (<code>@noDelete</code>): триггеры <code>specscript_no_delete</code> и <code>specscript_no_truncate</code> запрещают DELETE и TRUNCATE.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-invoice_lines"></a></p>
-<h2 id="8-invoice-lines-счёт-список-строки-invoice-lines">8. <code>invoice_lines</code> — Счёт: список «строки» — <code>Invoice.lines</code></h2>
+<h2 id="t-invoice_lines"><a id="8-invoice-lines-счёт-список-строки-invoice-lines"></a>8. <code>invoice_lines</code> — Счёт: список «строки» — <code>Invoice.lines</code></h2>
 <p>Строка — элемент списка, по порядку <code>pos</code>; удаляется вместе с агрегатом (<a href="#t-invoice">invoice</a>).</p>
 <div class="table"><table>
 <thead>
@@ -693,7 +700,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 <tr>
 <td><code>invoice_id</code></td>
-<td>text</td>
+<td>bigint</td>
 <td>нет</td>
 <td>—</td>
 <td>ссылка → <a href="#t-invoice">invoice</a>, удаление каскадом; первичный ключ вместе с <code>pos</code></td>
@@ -708,8 +715,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-invoice_payments"></a></p>
-<h2 id="9-invoice-payments-счёт-список-платежи-invoice-payments">9. <code>invoice_payments</code> — Счёт: список «платежи» — <code>Invoice.payments</code></h2>
+<h2 id="t-invoice_payments"><a id="9-invoice-payments-счёт-список-платежи-invoice-payments"></a>9. <code>invoice_payments</code> — Счёт: список «платежи» — <code>Invoice.payments</code></h2>
 <p>Строка — элемент списка, по порядку <code>pos</code>; удаляется вместе с агрегатом (<a href="#t-invoice">invoice</a>).</p>
 <div class="table"><table>
 <thead>
@@ -744,7 +750,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 <tr>
 <td><code>invoice_id</code></td>
-<td>text</td>
+<td>bigint</td>
 <td>нет</td>
 <td>—</td>
 <td>ссылка → <a href="#t-invoice">invoice</a>, удаление каскадом; первичный ключ вместе с <code>pos</code></td>
@@ -759,8 +765,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-visit"></a></p>
-<h2 id="10-visit-приём-visit">10. <code>visit</code> — Приём — <code>Visit</code></h2>
+<h2 id="t-visit"><a id="10-visit-приём-visit"></a>10. <code>visit</code> — Приём — <code>Visit</code></h2>
 <p>Строка — один агрегат «Приём» (<a href="model.html#visit">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
@@ -877,8 +882,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </ul>
 <p><strong>Строки не удаляются</strong> (<code>@noDelete</code>): триггеры <code>specscript_no_delete</code> и <code>specscript_no_truncate</code> запрещают DELETE и TRUNCATE.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-visit_prescriptions"></a></p>
-<h2 id="11-visit-prescriptions-приём-список-назначения-visit-prescriptions">11. <code>visit_prescriptions</code> — Приём: список «назначения» — <code>Visit.prescriptions</code></h2>
+<h2 id="t-visit_prescriptions"><a id="11-visit-prescriptions-приём-список-назначения-visit-prescriptions"></a>11. <code>visit_prescriptions</code> — Приём: список «назначения» — <code>Visit.prescriptions</code></h2>
 <p>Строка — элемент списка, по порядку <code>pos</code>; удаляется вместе с агрегатом (<a href="#t-visit">visit</a>).</p>
 <div class="table"><table>
 <thead>
@@ -913,7 +917,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 <tr>
 <td><code>visit_id</code></td>
-<td>text</td>
+<td>bigint</td>
 <td>нет</td>
 <td>—</td>
 <td>ссылка → <a href="#t-visit">visit</a>, удаление каскадом; первичный ключ вместе с <code>pos</code></td>
@@ -928,8 +932,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-visit_service_codes"></a></p>
-<h2 id="12-visit-service-codes-приём-список-услуги-visit-servicecodes">12. <code>visit_service_codes</code> — Приём: список «услуги» — <code>Visit.serviceCodes</code></h2>
+<h2 id="t-visit_service_codes"><a id="12-visit-service-codes-приём-список-услуги-visit-servicecodes"></a>12. <code>visit_service_codes</code> — Приём: список «услуги» — <code>Visit.serviceCodes</code></h2>
 <p>Строка — элемент списка, по порядку <code>pos</code>; удаляется вместе с агрегатом (<a href="#t-visit">visit</a>).</p>
 <div class="table"><table>
 <thead>
@@ -950,7 +953,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 <tr>
 <td><code>visit_id</code></td>
-<td>text</td>
+<td>bigint</td>
 <td>нет</td>
 <td>—</td>
 <td>ссылка → <a href="#t-visit">visit</a>, удаление каскадом; первичный ключ вместе с <code>pos</code></td>
@@ -965,8 +968,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-visit_vaccine_codes"></a></p>
-<h2 id="13-visit-vaccine-codes-приём-список-прививки-visit-vaccinecodes">13. <code>visit_vaccine_codes</code> — Приём: список «прививки» — <code>Visit.vaccineCodes</code></h2>
+<h2 id="t-visit_vaccine_codes"><a id="13-visit-vaccine-codes-приём-список-прививки-visit-vaccinecodes"></a>13. <code>visit_vaccine_codes</code> — Приём: список «прививки» — <code>Visit.vaccineCodes</code></h2>
 <p>Строка — элемент списка, по порядку <code>pos</code>; удаляется вместе с агрегатом (<a href="#t-visit">visit</a>).</p>
 <div class="table"><table>
 <thead>
@@ -987,7 +989,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 <tr>
 <td><code>visit_id</code></td>
-<td>text</td>
+<td>bigint</td>
 <td>нет</td>
 <td>—</td>
 <td>ссылка → <a href="#t-visit">visit</a>, удаление каскадом; первичный ключ вместе с <code>pos</code></td>
@@ -1002,8 +1004,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-vaccination"></a></p>
-<h2 id="14-vaccination-прививка-vaccination">14. <code>vaccination</code> — Прививка — <code>Vaccination</code></h2>
+<h2 id="t-vaccination"><a id="14-vaccination-прививка-vaccination"></a>14. <code>vaccination</code> — Прививка — <code>Vaccination</code></h2>
 <p>Строка — один агрегат «Прививка» (<a href="model.html#vaccination">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
@@ -1111,8 +1112,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </ul>
 <p><strong>Строки не удаляются</strong> (<code>@noDelete</code>): триггеры <code>specscript_no_delete</code> и <code>specscript_no_truncate</code> запрещают DELETE и TRUNCATE.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-pet"></a></p>
-<h2 id="15-pet-питомец-pet">15. <code>pet</code> — Питомец — <code>Pet</code></h2>
+<h2 id="t-pet"><a id="15-pet-питомец-pet"></a>15. <code>pet</code> — Питомец — <code>Pet</code></h2>
 <p>Строка — один агрегат «Питомец» (<a href="model.html#pet">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
@@ -1226,8 +1226,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </ul>
 <p><strong>Строки не удаляются</strong> (<code>@noDelete</code>): триггеры <code>specscript_no_delete</code> и <code>specscript_no_truncate</code> запрещают DELETE и TRUNCATE.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-appointment"></a></p>
-<h2 id="16-appointment-запись-на-приём-appointment">16. <code>appointment</code> — Запись на приём — <code>Appointment</code></h2>
+<h2 id="t-appointment"><a id="16-appointment-запись-на-приём-appointment"></a>16. <code>appointment</code> — Запись на приём — <code>Appointment</code></h2>
 <p>Строка — один агрегат «Запись на приём» (<a href="model.html#appointment">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
@@ -1352,8 +1351,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </ul>
 <p><strong>Строки не удаляются</strong> (<code>@noDelete</code>): триггеры <code>specscript_no_delete</code> и <code>specscript_no_truncate</code> запрещают DELETE и TRUNCATE.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-clinic"></a></p>
-<h2 id="17-clinic-филиал-clinic">17. <code>clinic</code> — Филиал — <code>Clinic</code></h2>
+<h2 id="t-clinic"><a id="17-clinic-филиал-clinic"></a>17. <code>clinic</code> — Филиал — <code>Clinic</code></h2>
 <p>Строка — один агрегат «Филиал» (<a href="model.html#clinic">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
@@ -1370,7 +1368,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td>text</td>
 <td>нет</td>
 <td>код филиала <code>id</code></td>
-<td></td>
+<td><strong>первичный ключ</strong></td>
 </tr>
 <tr>
 <td><code>status</code></td>
@@ -1411,8 +1409,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </div>
 <p><strong>Строки не удаляются</strong> (<code>@noDelete</code>): триггеры <code>specscript_no_delete</code> и <code>specscript_no_truncate</code> запрещают DELETE и TRUNCATE.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-clinic_staff"></a></p>
-<h2 id="18-clinic-staff-филиал-члены-списки-врачи-медсёстры-администраторы-регистратуры-управляющие">18. <code>clinic_staff</code> — Филиал: члены — списки «врачи», «медсёстры», «администраторы регистратуры», «управляющие»</h2>
+<h2 id="t-clinic_staff"><a id="18-clinic-staff-филиал-члены-списки-врачи-медсёстры-администраторы-регистратуры-управляющие"></a>18. <code>clinic_staff</code> — Филиал: члены — списки «врачи», «медсёстры», «администраторы регистратуры», «управляющие»</h2>
 <p>Строка — член агрегата (<a href="#t-clinic">clinic</a>): пара «агрегат + <code>staff_id</code>» не повторяется. Член без ролей удаляется.</p>
 <div class="table"><table>
 <thead>
@@ -1433,7 +1430,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 <tr>
 <td><code>clinic_id</code></td>
-<td>ссылка</td>
+<td>text</td>
 <td>нет</td>
 <td>—</td>
 <td>ссылка → <a href="#t-clinic">clinic</a>, удаление каскадом</td>
@@ -1447,8 +1444,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="t-clinic_staff_role"></a></p>
-<h2 id="19-clinic-staff-role-филиал-роли-членов">19. <code>clinic_staff_role</code> — Филиал: роли членов</h2>
+<h2 id="t-clinic_staff_role"><a id="19-clinic-staff-role-филиал-роли-членов"></a>19. <code>clinic_staff_role</code> — Филиал: роли членов</h2>
 <p>Строка — роль члена (<a href="#t-clinic_staff">clinic_staff</a>); роль у члена — один раз. Список модели — члены с этой ролью: <code>Vet</code> — «врачи», <code>Nurse</code> — «медсёстры», <code>Receptionist</code> — «администраторы регистратуры», <code>Manager</code> — «управляющие».</p>
 <div class="table"><table>
 <thead>
@@ -1476,8 +1472,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="t-dict_species"></a></p>
-<h2 id="20-dict-species-вид-животного-dictspecies">20. <code>dict_species</code> — Вид животного — <code>DictSpecies</code></h2>
+<h2 id="t-dict_species"><a id="20-dict-species-вид-животного-dictspecies"></a>20. <code>dict_species</code> — Вид животного — <code>DictSpecies</code></h2>
 <p>Строка — один агрегат «Вид животного» (<a href="model.html#dictspecies">в модели</a>). <code>version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
@@ -1494,7 +1489,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td>text</td>
 <td>нет</td>
 <td>код <code>id</code></td>
-<td></td>
+<td><strong>первичный ключ</strong></td>
 </tr>
 <tr>
 <td><code>is_active</code></td>
@@ -1560,20 +1555,18 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </ul>
 <p><strong>Строки не удаляются</strong> (<code>@noDelete</code>): триггеры <code>specscript_no_delete</code> и <code>specscript_no_truncate</code> запрещают DELETE и TRUNCATE.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-outbox"></a></p>
-<h2 id="21-outbox-служебная">21. <code>outbox</code> — служебная</h2>
+<h2 id="t-outbox"><a id="21-outbox-служебная"></a>21. <code>outbox</code> — служебная</h2>
 <p>События команд записываются в той же транзакции, что и агрегат, и потом отправляются (outbox). Колонки: <code>id</code> bigserial, <code>name</code> — имя события, <code>aggregate</code>, <code>aggregate_id</code>, <code>data</code> jsonb, <code>created_at</code>. Ещё одна служебная — <code>schema_migrations</code> (применённые миграции). Таблицы <code>impl/</code> — в миграциях с <code>-- impl:</code>, модель их не описывает.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-journal"></a></p>
-<h2 id="journal-служебная"><code>journal</code> — служебная</h2>
+<h2 id="t-journal"><a id="journal-служебная"></a><code>journal</code> — служебная</h2>
 <p>Журнал действий (<code>profile.yaml: journal: true</code>): каждая команда в своей транзакции пишет, кто (<code>actor_id</code>, <code>actor_role</code>), какой командой (<code>command</code>), над каким объектом (<code>aggregate</code>, <code>aggregate_id</code>), с каким итогом (<code>outcome</code>: <code>ok</code> или код отказа), что изменилось (<code>changes</code>: поле → было и стало), какие события (<code>events</code>) и что создано (<code>created</code>). Отказ по правилу — отдельной записью. Триггеры запрещают UPDATE, DELETE и TRUNCATE.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="t-notifications"></a></p>
-<h2 id="22-notifications-служебная">22. <code>notifications</code> — служебная</h2>
+<h2 id="t-notifications"><a id="22-notifications-служебная"></a>22. <code>notifications</code> — служебная</h2>
 <p>Уведомления участникам (<a href="model.html#%D1%83%D0%B2%D0%B5%D0%B4%D0%BE%D0%BC%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F">правила</a>) записываются в той же транзакции, что и изменения команды. Колонки: <code>id</code> bigserial — постоянный номер, <code>seq</code> — курсор (растёт при записи и при снятии), <code>recipient</code> — id участника, <code>event</code> — имя события, <code>text</code>, <code>link</code>, <code>key</code> — ключ для снятия, <code>withdrawn</code> — снято, <code>created_at</code>. Индексы: (<code>recipient</code>, <code>seq</code>) — «мои после курсора», (<code>key</code>) — снятие.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 
 </main>
+<script>if(matchMedia('(max-width:860px)').matches)document.querySelectorAll('details.toc').forEach(d=>d.open=false)</script>
 
 </body>
 </html>
