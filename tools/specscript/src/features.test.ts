@@ -7250,3 +7250,73 @@ interface Notes {
     [b[i], b[i + 1]] = [b[i + 1], b[i]];
   }), ['Note.Many: ветка #0: invoke#64 раньше invoke#63']);
 });
+
+test('x in [] — false без сравнения: список, JSON, скаляр, чтение связи с отказом, необязательное после has(); фильтр представления (R51)', () => {
+  const dir = project(COMMON + `
+@error model Invalid {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "o-1", name: "a" })
+model Owner { id: string; @status status: S; name: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", title: "t", tags: #[], extra: #{}, n: 0 })
+model Note { id: string; @status status: S; title: string; tags: string[]; extra: Record<unknown>; opt?: string; n: int64; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("!(self.tags in [])", Invalid) @effect("n", "1") Tags(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("!(self.extra in [])", Invalid) @effect("n", "2") Extra(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("self.title in []", Invalid) Title(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("!(owner.name in [])", Invalid) @effect("n", "3") Own(@ref(Owner, "owner") ownerId: string): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("!(has(self.opt) && self.opt in [])", Invalid) @effect("n", "4") Opt(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("self.title in ['t', 'u']", Invalid) @effect("n", "5") Some(): void;
+}
+@views(Note)
+interface NoteViews { @by(Actor.Clerk) @filter("!(self.tags in [])") @orderBy("id") Plain(): Note[]; }
+`, SCEN([
+    ['tags/empty', 'tags: []', '{Tags: {}, by: Clerk}', '{Note: {n: 1}}'],
+    ['tags/full', 'tags: [a, b]', '{Tags: {}, by: Clerk}', '{Note: {n: 1}}'],
+    ['extra/full', 'extra: {k: 1}', '{Extra: {}, by: Clerk}', '{Note: {n: 2}}'],
+    ['title/never', 'title: t', '{Title: {}, by: Clerk}', '{error: Invalid}'],
+    ['own/ok', '', '{Own: {ownerId: o-1}, by: Clerk}', '{Note: {n: 3}}'],
+    ['own/missing', '', '{Own: {ownerId: no-such}, by: Clerk}', '{error: NotFound}'],
+    ['opt/none', '', '{Opt: {}, by: Clerk}', '{Note: {n: 4}}'],
+    ['opt/set', 'opt: x', '{Opt: {}, by: Clerk}', '{Note: {n: 4}}'],
+    ['some/in', 'title: u', '{Some: {}, by: Clerk}', '{Note: {n: 5}}'],
+    ['some/out', 'title: v', '{Some: {}, by: Clerk}', '{error: Invalid}'],
+  ].map(([id, note, when, then]) => ` - id: ${id}
+   section: s
+   title: ${id}
+   given: {Owner: {id: o-1, status: Active}, Note: {id: n-1, status: Active${note ? ', ' + note : ''}}}
+   when: ${when}
+   then: ${then}
+`).join('') + ` - id: plain/all
+   section: s
+   title: plain/all
+   given: {Note: [{id: n-1, status: Active}, {id: n-2, status: Active, tags: [a]}]}
+   query: {Plain: {}, by: Clerk}
+   then: {ids: [n-1, n-2]}
+`));
+  const c = jsonCLI(dir, 'check');
+  assert.deepEqual(c.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => `${d.scenario}: ${d.message}`), []);
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  const go = goText(dir);
+  // пустой список — без сравнения, левая часть — один раз (с чтением связи); непустой — как раньше
+  assert.match(go, /specrt\.InNone\(x\.Tags\)/);
+  assert.match(go, /specrt\.InNone\(x\.Extra\)/);
+  assert.match(go, /specrt\.InNone\(owner\(\)\.Name\)/);
+  assert.doesNotMatch(go, /slices\.Contains\(\[\][^{]*\{\}/);
+  assert.match(go, /x\.Title == "t" \|\| x\.Title == "u"/);
+  goTest(dir);   // память; SPEC_PG_URL — и Postgres (фильтр представления — SQL)
+  // необязательное без has() — прежняя диагностика R35
+  const bad = project(COMMON + `
+@error model Invalid {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1" })
+model Note { id: string; @status status: S; opt?: string; }
+@commands(Note)
+interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("!(self.opt in [])", Invalid) Opt(): void; }
+`, SCEN('  []'));
+  const ir = specscript(bad, 'ir');
+  assert.ok(!ir.ok);
+  assert.match(ir.out, /in: сравнение необязательного значения: сначала has\(\)/);
+});

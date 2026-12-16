@@ -306,6 +306,10 @@ func Matches(s, re string) bool { return compiled(re).MatchString(s) }
 // Пустое совпадение сразу после предыдущего не заменяется (правило Go regexp; симулятор — так же).
 func Replace(s, re, repl string) string { return compiled(re).ReplaceAllLiteralString(s, repl) }
 
+// InNone — x in [] из CEL: всегда false. x вычисляется вызывающим ровно один раз (вместе с его отказом чтения);
+// тип любой — и несравнимый (список, JSON), для которого slices.Contains не собирается (R51).
+func InNone[T any](x T) bool { return false }
+
 // At — xs[i] из CEL; вне границ — нулевое значение (в модели индекс пишется под проверкой size).
 func At[T any](xs []T, i int64) T {
 	if i < 0 || i >= int64(len(xs)) {
