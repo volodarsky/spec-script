@@ -12,6 +12,7 @@ import { Ajv } from 'ajv';
 import { parse as parseYaml } from 'yaml';
 import { writeMark } from './generation.ts';
 import { loadIR } from './lib.ts';
+import { commandPlan, planProblems, type CommandPlan } from './exec-plan.ts';
 import { checkCoverage } from './coverage/checks.ts';
 
 const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -7172,4 +7173,80 @@ interface Notes {
   assert.ok(g.ok, g.out);
   goTest(dir);   // память; SPEC_PG_URL — и Postgres
   if (HAS_GO) { const p = jsonCLI(dir, 'parity'); assert.ok(p.ok, JSON.stringify(p.diagnostics)); }
+});
+
+test('независимая проверка плана: ранние чтения (путь, шаги, условие, цикл), позиция и условие ветки, вызовы после #63 (R55)', () => {
+  const many = Array.from({ length: 66 }, () => '#{ command: "tm.Hit" }').join(', ');
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", hits: 0, seen: 0, last: 0 })
+model Team { id: string; @status status: S; hits: int64; seen: int64; last: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "g-1", teamId: "t-1" })
+model Group { id: string; @status status: S; @ref(Team, "team") teamId: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", memberIds: #[], groupIds: #[], n: 0 })
+model Note { id: string; @status status: S; @ref(Team, "team") teamId?: string; @ref(Group, "group") groupId?: string; @refs(Team, "members") memberIds: string[]; @refs(Group, "groups") groupIds: string[]; n: int64; }
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("hits", "self.hits + 1") Hit(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("seen", "input.v") @effect("last", "input.w") Put(v: int64, w: int64): void;
+}
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ when: "has(self.teamId)", invokes: #[ #{ command: "team.Hit" }, #{ command: "team.Put", args: #{ v: "self.team.hits", w: "has(self.groupId) ? self.group.team.hits : -1" } } ] })
+  @branch(#{ when: "!has(self.teamId)", set: #{ n: "1" } })
+  Go(): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "tm.Hit" }, #{ command: "tm.Put", args: #{ v: "grp.team.hits", w: "tm.hits" } } ] })
+  Chain(@ref(Group, "grp") grpId: string, @ref(Team, "tm") tmId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokesEach: #[ #{ command: "members.Hit" }, #{ command: "members.Put", args: #{ v: "self.members[0].hits", w: "item.hits" } } ] })
+  Each(): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "tm.Hit" }, #{ command: "tm.Put", args: #{ v: "self.groups[1].team.hits", w: "0" } } ] })
+  Idx(@ref(Team, "tm") tmId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ ${many} ] })
+  Many(@ref(Team, "tm") tmId: string): void;
+}
+`, SCEN('  []'));
+  assert.ok(specscript(dir, 'ir').ok);
+  const ir = loadIR(join(dir, 'out/model.ir.json'));
+  const damaged = (c: string, f: (p: CommandPlan) => void) => { const p = commandPlan(ir, 'Note', c); f(p); return planProblems(ir, p); };
+  const snap = (p: CommandPlan, b = 0) => p.branches[b].ops.find(o => o.kind === 'snapshot')!.snap!;
+  // исходные планы — без замечаний
+  for (const c of ['Go', 'Chain', 'Each', 'Idx', 'Many']) assert.deepEqual(damaged(c, () => {}), [], c);
+  // ревью 1.8.0 (snap, plan.mjs): убрать ранние чтения — раньше []
+  assert.deepEqual(damaged('Go', p => { snap(p).early = []; }), [
+    'Note.Go: ветка #0: нет чтения self.team до первого вызова — запись может изменить вызов, а читает следующий',
+    'Note.Go: ветка #0: нет чтения self.group.team до первого вызова — запись может изменить вызов, а читает следующий']);
+  assert.deepEqual(damaged('Chain', p => { snap(p).early = []; }), ['Note.Chain: ветка #0: нет чтения grp.team до первого вызова — запись может изменить вызов, а читает следующий']);
+  assert.deepEqual(damaged('Each', p => { snap(p).early = []; }), ['Note.Each: ветка #0: нет чтения self.members до первого вызова — запись может изменить вызов, а читает следующий']);
+  // перестановка веток: номера на своих местах, но порядок проверки условий другой
+  assert.deepEqual(damaged('Go', p => { p.branches.reverse(); }), [
+    'Note.Go: ветка на месте #0 — с номером #1: порядок веток не как в команде', 'Note.Go: ветка на месте #1 — с номером #0: порядок веток не как в команде']);
+  assert.deepEqual(damaged('Go', p => { p.branches[1].when = 'true'; }), ['Note.Go: ветка #1: условие «true», в команде «!has(self.teamId)»']);
+  // лишнее и повторное чтение, условие optional, цикл, шаг и индекс
+  assert.deepEqual(damaged('Chain', p => { snap(p).early.push({ path: 'tm.x' }); }), ['Note.Chain: ветка #0: лишнее чтение tm.x до первого вызова']);
+  assert.deepEqual(damaged('Chain', p => { snap(p).early.push({ ...snap(p).early[0] }); }), ['Note.Chain: ветка #0: чтение grp.team до первого вызова — 2 раза']);
+  assert.deepEqual(damaged('Go', p => { for (const e of snap(p).early) delete e.optional; }), [
+    'Note.Go: ветка #0: чтение self.team — без условия «если поле задано»', 'Note.Go: ветка #0: чтение self.group.team — без условия «если поле задано»']);
+  assert.deepEqual(damaged('Each', p => { snap(p).early[0].loops = [0]; }), ['Note.Each: ветка #0: чтение self.members — циклы [0], а читают [1]']);
+  assert.deepEqual(damaged('Each', p => { delete snap(p).early[0].loops; }), ['Note.Each: ветка #0: чтение self.members — циклы [], а читают [1]']);
+  const idx = commandPlan(ir, 'Note', 'Idx');
+  assert.deepEqual(snap(idx).early.map(e => e.path), ['self.groups[1].team']);
+  assert.match(damaged('Idx', p => { (snap(p).early[0].steps![2] as any).index = 0; }).join('\n'), /self\.groups\[1\]\.team — шаги .*"index":0.*а нужно .*"index":1/);
+  assert.deepEqual(damaged('Idx', p => { snap(p).early[0].path = 'self.groups[0].team'; }), [
+    'Note.Idx: ветка #0: нет чтения self.groups[1].team до первого вызова — запись может изменить вызов, а читает следующий',
+    'Note.Idx: ветка #0: лишнее чтение self.groups[0].team до первого вызова']);
+  // снимок после первого вызова — фаза
+  assert.ok(damaged('Chain', p => { const b = p.branches[0].ops; const i = b.findIndex(o => o.kind === 'snapshot'); b.push(...b.splice(i, 1)); })
+    .some(m => /invoke#0 раньше snapshot/.test(m)));
+  // вызовы с номерами 63 и 64 (раньше порядок проверялся только у первых 64)
+  assert.deepEqual(damaged('Many', p => {
+    const b = p.branches[0].ops, i = b.findIndex(o => o.kind === 'invoke' && o.index === 63);
+    [b[i], b[i + 1]] = [b[i + 1], b[i]];
+  }), ['Note.Many: ветка #0: invoke#64 раньше invoke#63']);
 });

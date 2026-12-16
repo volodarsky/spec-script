@@ -32,7 +32,7 @@ import type { IR, Command, Aggregate } from './lib.ts';
 import { branchesOf, createsOf, eachesOf, agentParams, transitionSources, intRange, refParams } from './lib.ts';
 import type { Branch, SourcePoint } from './command-ir.ts';
 import { relsOf, relOrMany, earlyReads, ruleCall, type EarlyRead } from './cel-go.ts';
-import { dependencies, invocationExpressions } from './dependencies.ts';
+import { dependencies, invocationExpressions, accessChains, chainText, type AccessChain } from './dependencies.ts';
 import { expressionIndex } from './expr-scope.ts';
 
 export type OpKind =
@@ -352,6 +352,65 @@ export function planProblems(ir: IR, p: CommandPlan, index: Index = expressionIn
 const PROLOGUE: OpKind[] = ['load', 'actor', 'input', 'status', 'guard', 'factory-id', 'branch'];
 const FINISH_ORDER: OpKind[] = ['check-self', 'ensures'];
 
+// Ранние чтения ветки — своим обходом, без earlyReads (R55): выражения вызовов после первого (у фабрики — и условия)
+// и циклов; связь, запись которой может изменить какой-нибудь вызов (транзитивно), — читается до первого вызова.
+// Корень, по которому идёт invokes, — только если его меняют другие вызовы (у него свой снимок …Before).
+function expectedEarly(ir: IR, aggregate: string, c: Command, b: Branch): Map<string, { optional: boolean; loops?: number[]; steps?: AccessChain }> {
+  const out = new Map<string, { optional: boolean; loops?: number[]; steps?: AccessChain }>();
+  const a = ir.aggregates[aggregate] as any, F = !!c.factory, inv = b.invokes ?? [], each = eachesOf(b);
+  if (!(inv.length > 1 || each.length)) return out;
+  const rel = (A: any, C: any, n: string): any => relsOf(A, C)[n] ?? (A.hasMany?.[n] ? { ...A.hasMany[n], many: true, hasMany: true } : undefined);
+  // виды, которые могут изменить вызовы: вызванные и, транзитивно, вызванные их командами
+  const changedBy = (calls: { relation: string; command: string }[]) => {
+    const kinds = new Set<string>(), seen = new Set<string>();
+    const go = (A: any, C: any, r: string, cmd: string) => {
+      const T = rel(A, C, r)?.aggregate as string | undefined;
+      if (!T) return;
+      kinds.add(T);
+      if (seen.has(`${T}.${cmd}`)) return;
+      seen.add(`${T}.${cmd}`);
+      const TA = ir.aggregates[T] as any, TC = TA?.commands?.[cmd];
+      for (const tb of TC ? branchesOf(TC) : []) for (const i of [...(tb.invokes ?? []), ...eachesOf(tb)]) go(TA, TC, i.relation, i.command);
+    };
+    for (const i of calls) go(a, c, i.relation, i.command);
+    return kinds;
+  };
+  const all = changedBy([...inv, ...each]);
+  const invoked = new Set(inv.map(i => i.relation));
+  const sources: { loop?: number; chains: AccessChain[] }[] = [
+    { chains: accessChains(inv.slice(1).flatMap(i => F ? invocationExpressions(i) : Object.values(i.args ?? {}))) },
+    ...each.map((ie, j) => ({ loop: j, chains: accessChains(invocationExpressions(ie)) }))];
+  const need = (path: string, src: { loop?: number }, optional: boolean, steps?: AccessChain) => {
+    const w = out.get(path);
+    if (!w) { out.set(path, { optional, ...(src.loop === undefined ? {} : { loops: [src.loop] }), ...(steps ? { steps } : {}) }); return; }
+    if (src.loop === undefined) delete w.loops;
+    else if (w.loops && !w.loops.includes(src.loop)) w.loops = [...w.loops, src.loop].sort((x, y) => x - y);
+  };
+  // сначала — чтения выражениями вызовов (без условия цикла), затем циклами
+  for (const src of sources) for (const chain of src.chains) {
+    const root = (chain[0] as { field: string }).field, rr = root === 'self' ? undefined : rel(a, c, root);
+    if (root !== 'self' && !rr) continue;
+    if (rr) {
+      const changes = invoked.has(root) ? changedBy([...inv.filter(i => i.relation !== root), ...each]).has(rr.aggregate) : all.has(rr.aggregate);
+      if (changes && chain.length === 1) need(root, src, !!rr.optional);
+    }
+    // по связям: после списка — только через выбор элемента
+    let A = rr ? ir.aggregates[rr.aggregate] as any : a, list = !!rr?.many, picked = false, pick = false, optional = !!rr?.optional;
+    for (let i = 1; i < chain.length; i++) {
+      const st = chain[i];
+      if (!('field' in st)) { if (!list || pick) break; pick = picked = true; continue; }
+      if (list && !pick) break;
+      const r = A?.relations?.[st.field], h = A?.hasMany?.[st.field];
+      if (!r && !h) break;
+      optional ||= !!(r && A.fields?.[r.field]?.optional);
+      const T = (r ?? h).aggregate, path = chainText(chain.slice(0, i + 1));
+      if (all.has(T)) need(path, src, optional, picked ? chain.slice(0, i + 1) : undefined);
+      A = ir.aggregates[T]; list = !!(h || r.many); pick = false;
+    }
+  }
+  return out;
+}
+
 export function structureProblems(ir: IR, p: CommandPlan): string[] {
   const out: string[] = [];
   const a = ir.aggregates[p.aggregate], c = a.commands[p.command], F = !!c.factory;
@@ -397,6 +456,12 @@ export function structureProblems(ir: IR, p: CommandPlan): string[] {
   const bs = branchesOf(c), rels = relsOf(a, c);
   if (p.branches.length !== bs.length) out.push(`веток в плане ${p.branches.length}, в команде ${bs.length}`);
   const hook = agentParams(c).length > 0;
+  // ветки — по порядку команды (порядок проверки условий): позиция, номер и условие совпадают (R55)
+  p.branches.forEach((x, i) => {
+    if (x.index !== i) out.push(`ветка на месте #${i} — с номером #${x.index}: порядок веток не как в команде`);
+    const b = bs[x.index];
+    if (b && (x.when ?? undefined) !== (b.when ?? undefined)) out.push(`ветка #${x.index}: условие «${x.when ?? '—'}», в команде «${b.when ?? '—'}»`);
+  });
   bs.forEach((b, bi) => {
     const bp = p.branches.find(x => x.index === bi), part = `ветка #${bi}`;
     if (!bp) { out.push(`${part}: нет в плане`); return; }
@@ -426,10 +491,9 @@ export function structureProblems(ir: IR, p: CommandPlan): string[] {
     const beforeCalls = (o: Op) => ['each-ids', 'set', 'event-field', 'invoke-when', 'create', 'agent-hook', 'backlink', 'check-created', 'snapshot'].includes(o.kind) || (o.kind === 'create-when' && !o.deferred);
     order(part, ops, beforeCalls, calls);
     order(part, ops, is('invoke'), is('invoke-each'));
-    for (const kind of ['invoke', 'invoke-each', 'create'] as OpKind[]) for (let i = 1; i < 64; i++) {
-      if (!ops.some(at(kind, i))) break;
-      order(part, ops, at(kind, i - 1), at(kind, i));
-    }
+    // по номерам — на всю длину списка команды (раньше — первые 64, R55)
+    for (const [kind, n] of [['invoke', inv.length], ['invoke-each', each.length], ['create', crs.length]] as [OpKind, number][])
+      for (let i = 1; i < n; i++) if (ops.some(at(kind, i - 1)) && ops.some(at(kind, i))) order(part, ops, at(kind, i - 1), at(kind, i));
     crs.forEach((cr, k) => {
       order(part, ops, at('create-when', k), at('create', k));
       order(part, ops, at('create', k), o => ['agent-hook', 'backlink', 'check-created'].includes(o.kind) && o.index === k);
@@ -470,6 +534,22 @@ export function structureProblems(ir: IR, p: CommandPlan): string[] {
     const snap = ops.find(o => o.kind === 'snapshot')?.snap;
     if (need.self && !snap?.self) out.push(`${part}: нет снимка self до первого вызова — следующий вызов читает self`);
     for (const rn of need.before) if (!snap?.before.includes(rn)) out.push(`${part}: нет снимка связи ${rn} до первого вызова — её меняет вызов, а читает следующий`);
+    // ранние чтения (R55): по выражениям следующих вызовов и циклов, своим обходом связей — путь, кратность, условие
+    // optional и loops, шаги выбора элемента; фаза — порядок snapshot раньше вызовов (выше)
+    const want = expectedEarly(ir, p.aggregate, c, b);
+    const got = snap?.early ?? [];
+    const gotBy = new Map<string, EarlyRead[]>();
+    for (const e of got) gotBy.set(e.path, [...gotBy.get(e.path) ?? [], e]);
+    for (const [path, w] of want) {
+      const g = gotBy.get(path) ?? [];
+      if (!g.length) { out.push(`${part}: нет чтения ${path} до первого вызова — запись может изменить вызов, а читает следующий`); continue; }
+      if (g.length > 1) out.push(`${part}: чтение ${path} до первого вызова — ${g.length} раза`);
+      const e = g[0], loops = (e.loops ?? []).join(','), wl = (w.loops ?? []).join(',');
+      if (!!e.optional !== w.optional) out.push(`${part}: чтение ${path} — ${w.optional ? 'без условия «если поле задано»' : 'с лишним условием «если поле задано»'}`);
+      if (loops !== wl) out.push(`${part}: чтение ${path} — циклы [${loops}], а читают [${wl}]`);
+      if (JSON.stringify(e.steps ?? null) !== JSON.stringify(w.steps ?? null)) out.push(`${part}: чтение ${path} — шаги ${JSON.stringify(e.steps ?? null)}, а нужно ${JSON.stringify(w.steps ?? null)}`);
+    }
+    for (const path of gotBy.keys()) if (!want.has(path)) out.push(`${part}: лишнее чтение ${path} до первого вызова`);
   });
 
   // ---------- завершение ----------

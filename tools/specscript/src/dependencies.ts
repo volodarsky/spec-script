@@ -283,7 +283,8 @@ export function accessChains(exprs: Expressions): AccessChain[] {
   for (const e of typeof exprs === 'string' ? [exprs] : exprs ?? []) if (e) {
     let cs = chainCache.get(e);
     if (!cs) { cs = chainsOf(e); chainCache.set(e, cs); }
-    for (const c of cs) if (!out.has(chainText(c))) out.set(chainText(c), c);
+    // копии: план хранит шаги, кеш разбора не должен меняться вместе с ним
+    for (const c of cs) if (!out.has(chainText(c))) out.set(chainText(c), c.map(st => ({ ...st })));
   }
   return [...out.values()];
 }
