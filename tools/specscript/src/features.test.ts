@@ -6594,3 +6594,38 @@ interface Notes {
   assert.ok(!r.ok);
   assert.match(r.out, /main\.tsp:\d+:\d+ - error specscript\/model: CEL «!\(self\.k in \[\]\)»: in: сравнение необязательного значения: сначала has\(\)/);
 });
+
+test('два агрегата с одним методом хранилища: Policy и Policie — ошибка check с обоими именами, Policy и Police собираются (R37)', () => {
+  const model = (second: string) => COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "p-1" })
+model Policy { id: string; @status status: S; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "q-1" })
+model ${second} { id: string; @status status: S; }
+@commands(Policy)
+interface Policies { @by(Actor.Clerk) @from(S.Active) @keepStatus Go(): void; }
+@commands(${second})
+interface Seconds { @by(Actor.Clerk) @from(S.Active) @keepStatus Go2(): void; }
+`;
+  const scen = (second: string) => SCEN(` - id: g/1
+   section: s
+   title: ход
+   given: {Policy: {id: p-1, status: Active}, ${second}: {id: q-1, status: Active}}
+   when: {Go2: {}, by: Clerk}
+   then: {${second}: {status: Active}}
+`);
+  // прежде: check проходил, Go не собирался (Store.Policies объявлен дважды)
+  const bad = project(model('Policie'), scen('Policie'));
+  const errs = jsonCLI(bad, 'check').diagnostics.filter((d: any) => d.severity === 'error');
+  assert.deepEqual(errs.map((d: any) => d.message), ['Policie: хранилище в Go — метод Store.Policies() получают агрегаты Policy и Policie: назовите один из них иначе']);
+  assert.equal(errs[0].location?.line, 13);   // model Policie
+  // соседнее свободное имя: Police → Store.Polices — собирается и проходит
+  const ok = project(model('Police'), scen('Police'));
+  const ck = jsonCLI(ok, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics));
+  if (!HAS_GO) return;
+  assert.ok(specscript(ok, 'gen').ok);
+  assert.ok(sh(join(ok, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(ok);
+});

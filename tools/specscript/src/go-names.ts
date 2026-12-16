@@ -75,7 +75,8 @@ export function generatorRefusal(ir: IR, raw: string): string {
 }
 
 // Методы Store (zz_ports.go): у агрегата — <Агрегат во множественном числе>(), у служебных частей — Outbox(),
-// Notifications() (уведомления), Journal() (журнал), Numbers() (@number). Совпадение — Go не соберётся (R15);
+// Notifications() (уведомления), Journal() (журнал), Numbers() (@number). Совпадение — служебного или двух агрегатов
+// с одним множественным числом (R37) — Go не соберётся (R15);
 // Store — контракт, поэтому агрегат называется иначе.
 export function storeNameProblems(ir: IR, profile: Profile): { aggregate: string; message: string }[] {
   const used: [string, string][] = [['Outbox', 'outbox событий']];
@@ -83,9 +84,15 @@ export function storeNameProblems(ir: IR, profile: Profile): { aggregate: string
   if (profile.journal === true) used.push(['Journal', 'журнал (profile: journal)']);
   if (Object.values<any>(ir.aggregates).some(a => Object.values<any>(a.fields).some(f => f.number))) used.push(['Numbers', 'номера @number']);
   const out = [];
+  const byMethod = new Map<string, string>();   // метод Store → первый агрегат, который его получил
   for (const an of Object.keys(ir.aggregates)) {
-    const m = used.find(([n]) => n === goPlural(an));
+    const method = goPlural(an), m = used.find(([n]) => n === method);
     if (m) out.push({ aggregate: an, message: `${an}: хранилище в Go — метод Store.${m[0]}() уже занят (${m[1]}): назовите агрегат иначе` });
+    // два агрегата с одним множественным числом (Policy и Policie → Policies) — один метод на двоих (R37);
+    // ошибка — одна, у второго по порядку; экспортируемые методы не переименовываются
+    const first = byMethod.get(method);
+    if (first) out.push({ aggregate: an, message: `${an}: хранилище в Go — метод Store.${method}() получают агрегаты ${first} и ${an}: назовите один из них иначе` });
+    else byMethod.set(method, an);
   }
   return out;
 }
