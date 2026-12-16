@@ -142,9 +142,12 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
   {
     const rd = a.read;
     const roles = (rd?.actors ?? ir.actors.filter((x: string) => x !== SYSTEM)).map((x: string) => L(`Actor.${x}`, x)).join(', ');
-    out.push(rd?.none ? '**Кто видит по id:** никто — только через представления.'
+    // примеры чтения по id (read: { <агрегат>: id }) — ссылки туда и обратно (якорь read-<агрегат>)
+    const reads = byCommand.get(`read:${name}`) ?? [];
+    const ex = reads.length ? ` **Примеры:** ${reads.map(x => scLink(x) + ('error' in x.sc.then ? ` (${errL((x.sc.then as any).error)})` : '')).join(' · ')}` : '';
+    out.push(`<a id="read-${id(name)}"></a>\n\n` + (rd?.none ? '**Кто видит по id:** никто — только через представления.'
       : `**Кто видит по id:** ${roles}${rd?.guards ? `; условие: ${rd.guards.map((g: string) => celText(g, ctx)).join(' **и** ')}` : ''}` +
-        `${rd ? '' : ' (правила чтения нет)'}.${rd?.guards ? ' Если условие не выполнено — агрегат как будто не существует (404).' : ''}`);
+        `${rd ? '' : ' (правила чтения нет)'}.${rd?.guards ? ' Если условие не выполнено — агрегат как будто не существует (404).' : ''}`) + ex);
   }
   if (a.dictionary) out.push(a.dictionary.enum
     ? `**Системный справочник** (таблица \`${a.dictionary.table}\`): коды — значения ${(a.dictionary.enums ?? [a.dictionary.enum]).join(", ")} (${a.dictionary.values.map((v: any) => `\`${v.id}\` — ${v.title}`).join(', ')}); добавить код из приложения нельзя, меняются название, порядок, описание, даты и «действует».`

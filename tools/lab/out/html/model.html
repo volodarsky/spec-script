@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Модель системы</title>
 <style>
-:root{--bg:#ffffff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--soft:#f6f8fa;--link:#0969da;--cur:#ddf4ff}
-@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--soft:#151b23;--link:#4493f8;--cur:#122d42}}
+:root{--bg:#ffffff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--soft:#f6f8fa;--link:#0969da;--cur:#ddf4ff;--ok:#1a7f37;--ok-bg:#dafbe1;--bad:#bc4c00;--bad-bg:#fff1e5}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--soft:#151b23;--link:#4493f8;--cur:#122d42;--ok:#3fb950;--ok-bg:#12261e;--bad:#f0883e;--bad-bg:#2d1b0e}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;display:grid;grid-template-columns:300px minmax(0,1fr)}
@@ -207,6 +207,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <h2 id="1-casetype">1. CaseType</h2>
 <p>Типы заявок — ведёт сотрудник.</p>
 <p>Статус — <code>действует</code>: начальный «действует».</p>
+<p><a id="read-casetype"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><strong>Справочник</strong> (таблица <code>dict_case_type</code>): значения добавляет и ведёт участник; код значения — id, после создания не меняется.</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
@@ -362,6 +363,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="unit"></a></p>
 <h2 id="2-unit">2. Unit</h2>
 <p>Статус — <code>status</code>: начальный «Active».</p>
+<p><a id="read-unit"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><strong>Связанные (только чтение):</strong> <code>cases</code> — заявка, у которых <code>unitIds</code> содержит id.</p>
 <p><a id="unit-fields"></a></p>
@@ -419,6 +421,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <h2 id="3-staff">3. Staff</h2>
 <p>Сотрудник: в домене — табельный номер, в базе — суррогатный ключ.</p>
 <p>Статус — <code>status</code>: начальный «Active».</p>
+<p><a id="read-staff"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><strong>Связанные (только чтение):</strong> <code>boards</code> — board, у которых <code>expertIds</code> содержит id.</p>
 <p><a id="staff-fields"></a></p>
@@ -474,6 +477,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <h2 id="4-board">4. Board</h2>
 <p>Совет: ключ — UUID первичным ключом.</p>
 <p>Статус — <code>status</code>: начальный «Open».</p>
+<p><a id="read-board"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><a id="board-fields"></a></p>
 <h3 id="4-1-поля">4.1. Поля</h3>
@@ -571,6 +575,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <h2 id="5-review">5. Review</h2>
 <p>L-66: проверка заявки — одна на заявку; хранится колонками в строке заявки (storage.tables.Review.hostedIn).</p>
 <p>Статус — <code>status</code>: начальный «Open», конечные «Done».</p>
+<p><a id="read-review"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><a id="review-fields"></a></p>
 <h3 id="5-1-поля">5.1. Поля</h3>
@@ -715,6 +720,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="task"></a></p>
 <h2 id="6-task">6. Task</h2>
 <p>Статус — <code>status</code>: начальный «New», конечные «Done», «Cancelled».</p>
+<p><a id="read-task"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><a id="task-fields"></a></p>
 <h3 id="6-1-поля">6.1. Поля</h3>
@@ -896,6 +902,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <h2 id="7-заявка-case">7. Заявка · <code>Case</code></h2>
 <p>Заявка: её id получают другие системы.</p>
 <p>Статус — <code>status</code>: начальный «Open», конечные «Closed».</p>
+<p><a id="read-case"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><strong>Не повторяется:</strong> <code>название</code> + <code>inChannel</code> + <code>kind</code> + <code>unitId</code> — среди тех, где <code>unitId</code> указан; иначе — <a href="#duplicatecase">DuplicateCase</a>.</p>
 <p><strong>Связанные (только чтение):</strong> <code>tasks</code> — task, у которых <code>caseId</code> = id; <code>reviews</code> — review, у которых <code>caseId</code> = id.</p>
@@ -1504,6 +1511,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <h2 id="8-workcalendar">8. WorkCalendar</h2>
 <p>Производственный календарь года: id — год. L-61: правило с рабочими днями — и в allowed.</p>
 <p>Статус — <code>status</code>: начальный «Active».</p>
+<p><a id="read-workcalendar"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><a id="workcalendar-fields"></a></p>
 <h3 id="8-1-поля">8.1. Поля</h3>
@@ -1570,6 +1578,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <h2 id="9-link">9. Link</h2>
 <p>Связь «повтор»: новая заявка — повтор прежней.</p>
 <p>Статус — <code>status</code>: начальный «Active».</p>
+<p><a id="read-link"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><strong>Не повторяется:</strong> <code>childCaseId</code> + <code>parentCaseId</code>; иначе — <a href="#linkexists">LinkExists</a>.</p>
 <p><a id="link-fields"></a></p>
@@ -1636,6 +1645,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <h2 id="10-region">10. Region</h2>
 <p>Регион: ключ — код, его задаёт сотрудник.</p>
 <p>Статус — <code>status</code>: начальный «Active».</p>
+<p><a id="read-region"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><a id="region-fields"></a></p>
 <h3 id="10-1-поля">10.1. Поля</h3>
@@ -1690,6 +1700,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <h2 id="11-period">11. Period</h2>
 <p>Отчётный период: ключ — год (колонка <code>year</code>).</p>
 <p>Статус — <code>status</code>: начальный «Active».</p>
+<p><a id="read-period"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><a id="period-fields"></a></p>
 <h3 id="11-1-поля">11.1. Поля</h3>
@@ -1791,6 +1802,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="probe"></a></p>
 <h2 id="12-probe">12. Probe</h2>
 <p>Статус — <code>status</code>: начальный «Active».</p>
+<p><a id="read-probe"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><strong>Связанные (только чтение):</strong> <code>children</code> — probe, у которых <code>parentId</code> = id.</p>
 <p><a id="probe-fields"></a></p>
@@ -2219,6 +2231,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="label"></a></p>
 <h2 id="13-label">13. Label</h2>
 <p>Статус — <code>status</code>: начальный «Active».</p>
+<p><a id="read-label"></a></p>
 <p><strong>Кто видит по id:</strong> никто — только через представления.</p>
 <p><a id="label-fields"></a></p>
 <h3 id="13-1-поля">13.1. Поля</h3>
@@ -2336,6 +2349,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="pool"></a></p>
 <h2 id="14-pool">14. Pool</h2>
 <p>Статус — <code>status</code>: начальный «Open».</p>
+<p><a id="read-pool"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><a id="pool-fields"></a></p>
 <h3 id="14-1-поля">14.1. Поля</h3>
@@ -2458,6 +2472,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <h2 id="15-dealextra">15. DealExtra</h2>
 <p>Доп. расход сделки — обратная связь (</p>
 <p>Статус — <code>status</code>: начальный «Active».</p>
+<p><a id="read-dealextra"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><a id="dealextra-fields"></a></p>
 <h3 id="15-1-поля">15.1. Поля</h3>
@@ -2507,6 +2522,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="deal"></a></p>
 <h2 id="16-deal">16. Deal</h2>
 <p>Статус — <code>status</code>: начальный «Open».</p>
+<p><a id="read-deal"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><strong>Связанные (только чтение):</strong> <code>extras</code> — dealextra, у которых <code>dealId</code> = id.</p>
 <p><a id="deal-fields"></a></p>
@@ -2692,6 +2708,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="ticket"></a></p>
 <h2 id="17-обращение-ticket">17. Обращение · <code>Ticket</code></h2>
 <p>Статус — <code>status</code>: начальный «New», конечные «Closed».</p>
+<p><a id="read-ticket"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><a id="ticket-fields"></a></p>
 <h3 id="17-1-поля">17.1. Поля</h3>
@@ -2883,7 +2900,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <h2 id="18-lot">18. Lot</h2>
 <p>Партия груза: числа с фиксированной точкой — вес в сотых тонны (6000 = 60,00 т), влажность в десятых процента. Хранятся и считаются целыми: вес партии — вагоны × норма вагона (норма уже в сотых).</p>
 <p>Статус — <code>status</code>: начальный «Open», конечные «Shipped».</p>
-<p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
+<p><a id="read-lot"></a></p>
+<p><strong>Кто видит по id:</strong> Clerk (правила чтения нет). <strong>Примеры:</strong> <a href="scenarios.html#sc-lot-read">Партия по id — вес и влажность</a></p>
 <p><a id="lot-fields"></a></p>
 <h3 id="18-1-поля">18.1. Поля</h3>
 <div class="table"><table>
@@ -3075,6 +3093,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <h2 id="19-dictcasekind">19. DictCaseKind</h2>
 <p>Виды заявок — системный справочник.</p>
 <p>Статус — <code>действует</code>: начальный «действует».</p>
+<p><a id="read-dictcasekind"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><strong>Системный справочник</strong> (таблица <code>dict_case_kind</code>): коды — значения CaseKind (<code>Complaint</code> — Жалоба, <code>Request</code> — Запрос); добавить код из приложения нельзя, меняются название, порядок, описание, даты и «действует».</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
@@ -3221,6 +3240,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <h2 id="20-канал-связи-dictchannel">20. Канал связи · <code>DictChannel</code></h2>
 <p>Каналы связи с заявителем.</p>
 <p>Статус — <code>действует</code>: начальный «действует».</p>
+<p><a id="read-dictchannel"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><strong>Системный справочник</strong> (таблица <code>dict_channel</code>): коды — значения InChannel, OutChannel (<code>Mail</code> — Почта, <code>Portal</code> — Портал, <code>Sms</code> — СМС); добавить код из приложения нельзя, меняются название, порядок, описание, даты и «действует».</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
@@ -3718,6 +3738,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 
 </main>
+
 <script type="module">
 import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
 const dark = matchMedia('(prefers-color-scheme: dark)').matches;

@@ -139,6 +139,8 @@
 
 Статус — `действует`: начальный «действует».
 
+<a id="read-casetype"></a>
+
 **Кто видит по id:** Clerk (правила чтения нет).
 
 **Справочник** (таблица `dict_case_type`): значения добавляет и ведёт участник; код значения — id, после создания не меняется.
@@ -262,6 +264,8 @@ stateDiagram-v2
 
 Статус — `status`: начальный «Active».
 
+<a id="read-unit"></a>
+
 **Кто видит по id:** Clerk (правила чтения нет).
 
 **Связанные (только чтение):** `cases` — заявка, у которых `unitIds` содержит id.
@@ -323,6 +327,8 @@ stateDiagram-v2
 
 Статус — `status`: начальный «Active».
 
+<a id="read-staff"></a>
+
 **Кто видит по id:** Clerk (правила чтения нет).
 
 **Связанные (только чтение):** `boards` — board, у которых `expertIds` содержит id.
@@ -381,6 +387,8 @@ stateDiagram-v2
 Совет: ключ — UUID первичным ключом.
 
 Статус — `status`: начальный «Open».
+
+<a id="read-board"></a>
 
 **Кто видит по id:** Clerk (правила чтения нет).
 
@@ -466,6 +474,8 @@ stateDiagram-v2
 L-66: проверка заявки — одна на заявку; хранится колонками в строке заявки (storage.tables.Review.hostedIn).
 
 Статус — `status`: начальный «Open», конечные «Done».
+
+<a id="read-review"></a>
 
 **Кто видит по id:** Clerk (правила чтения нет).
 
@@ -574,6 +584,8 @@ stateDiagram-v2
 ## 6. Task
 
 Статус — `status`: начальный «New», конечные «Done», «Cancelled».
+
+<a id="read-task"></a>
 
 **Кто видит по id:** Clerk (правила чтения нет).
 
@@ -708,6 +720,8 @@ stateDiagram-v2
 Заявка: её id получают другие системы.
 
 Статус — `status`: начальный «Open», конечные «Closed».
+
+<a id="read-case"></a>
 
 **Кто видит по id:** Clerk (правила чтения нет).
 
@@ -1170,6 +1184,8 @@ stateDiagram-v2
 
 Статус — `status`: начальный «Active».
 
+<a id="read-workcalendar"></a>
+
 **Кто видит по id:** Clerk (правила чтения нет).
 
 <a id="workcalendar-fields"></a>
@@ -1229,6 +1245,8 @@ stateDiagram-v2
 
 Статус — `status`: начальный «Active».
 
+<a id="read-link"></a>
+
 **Кто видит по id:** Clerk (правила чтения нет).
 
 **Не повторяется:** `childCaseId` + `parentCaseId`; иначе — [LinkExists](#linkexists).
@@ -1284,6 +1302,8 @@ stateDiagram-v2
 Регион: ключ — код, его задаёт сотрудник.
 
 Статус — `status`: начальный «Active».
+
+<a id="read-region"></a>
 
 **Кто видит по id:** Clerk (правила чтения нет).
 
@@ -1341,6 +1361,8 @@ stateDiagram-v2
 Отчётный период: ключ — год (колонка `year`).
 
 Статус — `status`: начальный «Active».
+
+<a id="read-period"></a>
 
 **Кто видит по id:** Clerk (правила чтения нет).
 
@@ -1427,6 +1449,8 @@ stateDiagram-v2
 ## 12. Probe
 
 Статус — `status`: начальный «Active».
+
+<a id="read-probe"></a>
 
 **Кто видит по id:** Clerk (правила чтения нет).
 
@@ -1792,6 +1816,8 @@ stateDiagram-v2
 
 Статус — `status`: начальный «Active».
 
+<a id="read-label"></a>
+
 **Кто видит по id:** никто — только через представления.
 
 <a id="label-fields"></a>
@@ -1889,6 +1915,8 @@ stateDiagram-v2
 
 Статус — `status`: начальный «Open».
 
+<a id="read-pool"></a>
+
 **Кто видит по id:** Clerk (правила чтения нет).
 
 <a id="pool-fields"></a>
@@ -1976,6 +2004,8 @@ stateDiagram-v2
 
 Статус — `status`: начальный «Active».
 
+<a id="read-dealextra"></a>
+
 **Кто видит по id:** Clerk (правила чтения нет).
 
 <a id="dealextra-fields"></a>
@@ -2019,6 +2049,8 @@ stateDiagram-v2
 ## 16. Deal
 
 Статус — `status`: начальный «Open».
+
+<a id="read-deal"></a>
 
 **Кто видит по id:** Clerk (правила чтения нет).
 
@@ -2156,6 +2188,8 @@ stateDiagram-v2
 ## 17. Обращение · `Ticket`
 
 Статус — `status`: начальный «New», конечные «Closed».
+
+<a id="read-ticket"></a>
 
 **Кто видит по id:** Clerk (правила чтения нет).
 
@@ -2304,7 +2338,9 @@ stateDiagram-v2
 
 Статус — `status`: начальный «Open», конечные «Shipped».
 
-**Кто видит по id:** Clerk (правила чтения нет).
+<a id="read-lot"></a>
+
+**Кто видит по id:** Clerk (правила чтения нет). **Примеры:** [Партия по id — вес и влажность](scenarios.md#sc-lot-read)
 
 <a id="lot-fields"></a>
 
@@ -2449,6 +2485,8 @@ stateDiagram-v2
 
 Статус — `действует`: начальный «действует».
 
+<a id="read-dictcasekind"></a>
+
 **Кто видит по id:** Clerk (правила чтения нет).
 
 **Системный справочник** (таблица `dict_case_kind`): коды — значения CaseKind (`Complaint` — Жалоба, `Request` — Запрос); добавить код из приложения нельзя, меняются название, порядок, описание, даты и «действует».
@@ -2557,6 +2595,8 @@ stateDiagram-v2
 Каналы связи с заявителем.
 
 Статус — `действует`: начальный «действует».
+
+<a id="read-dictchannel"></a>
 
 **Кто видит по id:** Clerk (правила чтения нет).
 

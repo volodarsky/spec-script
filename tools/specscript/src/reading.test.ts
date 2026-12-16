@@ -8,11 +8,16 @@ import { buildBook, readSpecFiles, type Book } from './reading/book.ts';
 import { recordFacts, targetOf, valuesFacts, tableOf, rowModelOf, listTable } from './reading/facts.ts';
 import { loadIR } from './lib.ts';
 import { shownValue, moneyText, momentText, moneyLabel } from './labels.ts';
+import { buildCard, actionSentence } from './reading/card.ts';
 
 const ROOT = (p: string) => fileURLToPath(new URL(`../../../${p}`, import.meta.url));
 // книга проекта: IR из out/ (его свежесть проверяет verify), сценарии — из spec/ заново
 const bookOf = (project: string, timezone = 'Europe/Moscow'): Book =>
   buildBook(loadIR(ROOT(`${project}/out/model.ir.json`)), readSpecFiles(ROOT(project)), { project: { name: project.split('/').pop(), timezone } } as any);
+// текст для сравнения: неразрывные пробелы сумм — как обычные
+const show = (...a: Parameters<typeof shownValue>) => N(shownValue(...a));
+const money_ = (v: number | bigint) => N(moneyText(v));
+const N = <T>(x: T): T => JSON.parse(JSON.stringify(x).replace(/\u00a0/g, ' '));
 const baseline = (name: string) => JSON.parse(readFileSync(new URL(`./testdata/reading-1.8/${name}.json`, import.meta.url), 'utf8'));
 
 test('опись страниц: id, явные якоря, заголовки, внутренние ссылки; повторы и битые ссылки, кириллица в адресе', () => {
@@ -102,25 +107,26 @@ const pick = (f: any) => ({ raw: f.raw, absent: f.absent, origin: f.origin, expl
 test('значения для людей: копейки, @scale (целое и запись), момент в поясе проекта, дата без сдвига, пустые и отсутствующие (D04a)', () => {
   const vet = bookOf('examples/vetclinic');
   const ir = vet.ir, money = { type: 'int', unit: 'kopeck' }, o = { timezone: 'Europe/Moscow' };
-  assert.deepEqual([0, 1, 230000, 140001, -500, 123456789].map(v => shownValue(ir, money, v)), ['0 ₽', '0,01 ₽', '2 300 ₽', '1 400,01 ₽', '−5 ₽', '1 234 567,89 ₽']);
-  assert.equal(moneyText(9007199254740991n * 10n), '900 719 925 474 099,1 ₽'.replace('099,1', '099,10'));
-  assert.deepEqual([[2, 6000], [2, '60,00'], [2, '60.5'], [1, 125], [1, 80], [2, 12025]].map(([n, v]) => shownValue(ir, { type: 'int', scale: n }, v)), ['60,00', '60,00', '60,50', '12,5', '8,0', '120,25']);
-  assert.equal(shownValue(ir, { type: 'int', unit: 'kg' }, 5), '5');   // код единицы не дописывается: его называет подпись
-  assert.equal(shownValue(ir, { type: 'int', unit: 't', scale: 2 }, 6000), '60,00');
+  assert.deepEqual([0, 1, 230000, 140001, -500, 123456789].map(v => show(ir, money, v)), ['0 ₽', '0,01 ₽', '2 300 ₽', '1 400,01 ₽', '−5 ₽', '1 234 567,89 ₽']);
+  assert.equal(moneyText(230000), '2\u00a0300\u00a0₽');   // сумма не разрывается переносом
+  assert.equal(money_(9007199254740991n * 10n), '900 719 925 474 099,1 ₽'.replace('099,1', '099,10'));
+  assert.deepEqual([[2, 6000], [2, '60,00'], [2, '60.5'], [1, 125], [1, 80], [2, 12025]].map(([n, v]) => show(ir, { type: 'int', scale: n }, v)), ['60,00', '60,00', '60,50', '12,5', '8,0', '120,25']);
+  assert.equal(show(ir, { type: 'int', unit: 'kg' }, 5), '5');   // код единицы не дописывается: его называет подпись
+  assert.equal(show(ir, { type: 'int', unit: 't', scale: 2 }, 6000), '60,00');
   assert.deepEqual([['сумма, коп.', money], ['цена за тонну (коп.)', money], ['сумма, коп.', { type: 'int' }], ['коп.', money]].map(([l, t]) => moneyLabel(l as string, t)),
     ['сумма', 'цена за тонну', 'сумма, коп.', 'коп.']);
-  assert.equal(shownValue(ir, { type: 'int' }, 0), '0');
-  assert.equal(shownValue(ir, { type: 'utcDateTime' }, '2026-11-10T07:50:00Z', o), '10.11.2026 10:50');
-  assert.equal(shownValue(ir, { type: 'utcDateTime' }, '2026-11-10T21:30:05Z', o), '11.11.2026 00:30:05');
-  assert.equal(shownValue(ir, { type: 'utcDateTime' }, '2026-11-10T07:50:00Z'), '10.11.2026 07:50');   // по умолчанию UTC
+  assert.equal(show(ir, { type: 'int' }, 0), '0');
+  assert.equal(show(ir, { type: 'utcDateTime' }, '2026-11-10T07:50:00Z', o), '10.11.2026 10:50');
+  assert.equal(show(ir, { type: 'utcDateTime' }, '2026-11-10T21:30:05Z', o), '11.11.2026 00:30:05');
+  assert.equal(show(ir, { type: 'utcDateTime' }, '2026-11-10T07:50:00Z'), '10.11.2026 07:50');   // по умолчанию UTC
   assert.equal(momentText('2026-11-10'), '2026-11-10');
-  assert.equal(shownValue(ir, { type: 'plainDate' }, '2026-03-01', { timezone: 'Pacific/Kiritimati' }), '01.03.2026');
-  assert.deepEqual(['', null, undefined, [], {}, false, true].map(v => shownValue(ir, undefined, v)),
+  assert.equal(show(ir, { type: 'plainDate' }, '2026-03-01', { timezone: 'Pacific/Kiritimati' }), '01.03.2026');
+  assert.deepEqual(['', null, undefined, [], {}, false, true].map(v => show(ir, undefined, v)),
     ['пустая строка («»)', 'нет значения', 'не задано', 'пустой список', 'пустой набор', 'нет', 'да']);
-  assert.deepEqual(['', null, []].map(v => shownValue(ir, undefined, v, { lang: 'en' })), ['empty string ("")', 'no value', 'empty list']);
-  assert.equal(shownValue(ir, { type: 'enum', enum: 'PaymentMethod' }, 'Cash'), ir.labels!['PaymentMethod.Cash']);
-  assert.equal(shownValue(ir, { type: 'enum', enum: 'Нет' }, 'Code'), 'Code');
-  const pay = shownValue(ir, { type: 'model', model: 'Payment' }, { method: 'Card', amount: 100000, paidAt: '2026-11-10T07:45:00Z' }, o);
+  assert.deepEqual(['', null, []].map(v => show(ir, undefined, v, { lang: 'en' })), ['empty string ("")', 'no value', 'empty list']);
+  assert.equal(show(ir, { type: 'enum', enum: 'PaymentMethod' }, 'Cash'), ir.labels!['PaymentMethod.Cash']);
+  assert.equal(show(ir, { type: 'enum', enum: 'Нет' }, 'Code'), 'Code');
+  const pay = show(ir, { type: 'model', model: 'Payment' }, { method: 'Card', amount: 100000, paidAt: '2026-11-10T07:45:00Z' }, o);
   assert.equal(pay, `${ir.labels!['Payment.method'] ?? 'method'}: ${ir.labels!['PaymentMethod.Card']} · сумма: 1 000 ₽ · ${ir.labels!['Payment.paidAt'] ?? 'paidAt'}: 10.11.2026 10:45`);
 });
 
@@ -129,7 +135,7 @@ test('вложенные данные: таблица по модели стро
   const heavy = lab.byId.get('lot/heavy')!;
   const { model, fields } = rowModelOf(lab.ir, heavy.aggregate!, heavy.operation);
   assert.equal(model, (lab.ir.aggregates.Lot as any).views.HeavyLots.projection.model);
-  const text = (t: ReturnType<typeof tableOf>) => t.rows.map(r => r.map(c => c.text));
+  const text = (t: ReturnType<typeof tableOf>) => N(t.rows.map(r => r.map(c => c.text)));
   const items = (heavy.scenario.then as any).items;
   // форма items из сценария и та же строка под rows с хранимыми целыми — одинаковый вид
   const a = tableOf(lab.ir, model, fields, items, o);
@@ -156,4 +162,113 @@ test('вложенные данные: таблица по модели стро
   assert.deepEqual(text(pays), [[vet.ir.labels!['PaymentMethod.Card'], '1 000 ₽', '10.11.2026 10:45']]);
   assert.equal(listTable(vet.ir, vet.ir.aggregates.Invoice.fields.payments, [], o), undefined);
   assert.equal(listTable(vet.ir, { type: 'list', of: { type: 'string' } }, ['a'], o), undefined);
+});
+
+const cardOf = (b: Book, id: string) => N(buildCard(b, b.byId.get(id)!));
+const rowsText = (rows: { label: string; value: string }[] = []) => N(rows.map(r => `${r.label}: ${r.value}`));
+
+test('рассказ: ситуация, кто что делает, ожидание; словарь глаголов, иначе нейтрально; запрос, чтение, отказ (D05a)', () => {
+  const vet = bookOf('examples/vetclinic');
+  const pay = cardOf(vet, 'inv/pay-change');
+  assert.deepEqual(pay.lead, ['Счёт invoice_1: частично оплачен.', 'Администратор регистратуры 1003 принимает оплату.', 'Способ: наличные; сумма: 1 400 ₽.', 'Ожидается успех.']);
+  assert.deepEqual(pay.flow, { before: ['До действия', 'частично оплачен'], action: ['Действие', 'Принять оплату'], after: ['Ожидается', 'оплачен'] });
+  assert.ok(pay.context.includes('Время действия: 10.11.2026 10:50 (Europe/Moscow; записано: 2026-11-10T10:50:00+03:00)'));
+  const over = cardOf(vet, 'inv/overpay-limit');
+  assert.equal(over.lead[1], 'Администратор регистратуры 1003 пытается принять оплату.');
+  assert.ok(!over.context.some(c => c.startsWith('Время')), 'времени в отказе нет — не переносится из соседнего примера');
+  assert.equal(over.flow.after[0], 'Ожидается отказ');
+  const read = cardOf(vet, 'inv/read-owner');
+  assert.equal(read.lead[1], 'Владелец питомца owner_1 открывает запись «Счёт» invoice_1.');
+  const rev = cardOf(vet, 'inv/revenue');
+  assert.match(rev.lead[0], /^Управляющий филиалом 1004 запрашивает сводку «/);
+  assert.equal(rev.lead[1], 'Филиал: msk_center.');   // подпись параметра-ссылки — агрегат ссылки
+  const counts = vet.pages.filter(p => p.kind === 'query' && 'count' in (p.scenario.then as any));
+  for (const p of counts) assert.match(buildCard(vet, p).lead[0], /запрашивает число записей/);
+  // словарь: только проверенные формы; иначе — нейтрально, без склонения произвольного названия
+  assert.equal(actionSentence('Врач', 'Принять оплату', false), 'Врач принимает оплату');
+  assert.equal(actionSentence('Врач', 'Принять оплату', true), 'Врач пытается принять оплату');
+  assert.equal(actionSentence('Врач', 'Осмотр питомца', false), 'Врач выбирает действие «Осмотр питомца»');
+  assert.equal(actionSentence('Врач', 'Осмотр питомца', true), 'Врач пытается выполнить действие «Осмотр питомца»');
+  assert.equal(actionSentence('Врач', 'Принять', false), 'Врач выбирает действие «Принять»');
+  assert.equal(actionSentence('Doctor', 'Accept payment', false, 'en'), 'Doctor chooses action “Accept payment”');
+  // каждая страница обоих проектов: рассказ без «undefined», ход из трёх шагов
+  for (const b of [vet, bookOf('tools/lab')]) for (const p of b.pages) {
+    const c = buildCard(b, p);
+    assert.ok(!JSON.stringify(c.lead).includes('undefined') && !JSON.stringify(c.flow).includes('undefined'), p.id);
+    assert.ok(c.flow.after[1], p.id);
+  }
+});
+
+test('причина и правило: why как есть, название отказа — @label/описание/словарь/код, проверки с этим кодом без выбора одной; пустая строка (D05b)', () => {
+  const vet = bookOf('examples/vetclinic');
+  const pay = cardOf(vet, 'inv/pay-change');
+  assert.equal(pay.why, vet.byId.get('inv/pay-change')!.scenario.why);
+  const over = cardOf(vet, 'inv/overpay-limit');
+  assert.equal(over.reason!.code, 'Overpayment');
+  assert.equal(over.reason!.label, vet.ir.docs!.Overpayment);   // @label нет — описание
+  assert.deepEqual(over.reason!.checks.map(c => c.cel), ['self.paid + input.amount <= self.total + 10000']);
+  assert.match(over.reason!.checks[0].md, /\(#rule-invoice-withinchange\)/);
+  // пустая строка — «пустая строка», «Ошибка ввода», InvalidInput; не «нет поля» и не «не найдено»
+  const empty = cardOf(vet, 'visit/pet-history-empty');
+  assert.ok(empty.lead.includes('Питомец: пустая строка («»).'));
+  assert.equal(empty.lead.at(-1), 'Ожидается отказ: Ошибка ввода.');
+  assert.equal(empty.reason!.code, 'InvalidInput');
+  assert.match(empty.reason!.checks[0].md, /пустой код в параметре-ссылке/);
+  assert.ok(!JSON.stringify([empty.lead, empty.params, empty.reason, empty.flow]).match(/не найден|нет значения|не задано/));
+  const lab = bookOf('tools/lab');
+  const unit = cardOf(lab, 'unit/create-empty-case');
+  assert.equal(unit.reason!.code, 'InvalidInput');
+  assert.ok(JSON.stringify(unit.lead).includes('пустая строка («»)'));
+  // отказ чтения не раскрывает запись как полученную
+  const hidden = vet.pages.find(p => p.kind === 'read' && p.error)!;
+  const h = buildCard(vet, hidden);
+  assert.equal(h.reason!.hidden, true);
+  assert.deepEqual(h.expect, []);
+  // внешнее правило: ответ из сценария, не реальный ответ сервиса
+  const ext = vet.pages.find(p => (p.scenario as any).rules)!;
+  assert.ok(buildCard(vet, ext).given.some(g => g.title.startsWith('Внешние правила (ответ задан в сценарии')));
+});
+
+test('ожидания: запись после действия, список моделей, события с полями по порядку, снятые уведомления, пустые и опущенные уведомления (D06a)', () => {
+  const vet = bookOf('examples/vetclinic'), pay = cardOf(vet, 'inv/pay-change');
+  const after = pay.expect.find(e => e.title === 'Счёт после действия')!;
+  assert.deepEqual(rowsText(after.rows).slice(0, 3), ['Статус: оплачен', 'Оплачено: 2 300 ₽', 'К оплате: 0 ₽']);
+  const pays = after.rows!.find(r => r.label === 'Платежи')!.table!;
+  assert.deepEqual(pays.rows.map(r => r.map(c => c.text)), [['карта', '1 000 ₽', '10.11.2026 10:45'], ['наличные', '1 300 ₽', '10.11.2026 10:50']]);
+  const ev = pay.expect.find(e => e.title === 'События по порядку')!;
+  assert.deepEqual(rowsText(ev.rows), ['1. Платёж принят: способ: наличные · принятая сумма: 1 300 ₽', '2. Счёт оплачен: поля не проверяются']);
+  assert.deepEqual(ev.rows!.map(r => r.note), ['PaymentReceived', 'InvoicePaid']);
+  assert.equal(pay.expect.find(e => e.title.startsWith('Снять уведомления'))!.text, 'inv:invoice_1');
+  // уведомлений нет (notified: []) — проверяется; опущено — ничего не сказано
+  const quiet = vet.pages.find(p => Array.isArray((p.scenario.then as any).notified) && !(p.scenario.then as any).notified.length)!;
+  assert.ok(buildCard(vet, quiet).expect.some(e => e.text === 'Уведомлений нет (проверяется, что их не было).'));
+  assert.ok(!pay.expect.some(e => e.title.startsWith('Уведомления')));
+  // запрос: пустая выборка, счётчик и строки различаются; чтение — поля записи
+  const lab = bookOf('tools/lab');
+  const heavy = cardOf(lab, 'lot/heavy').expect[0];
+  assert.deepEqual(heavy.table!.rows.map(r => r.map(c => c.text)), [['60,00', '12,5'], ['120,25', '8,0']]);
+  const read = cardOf(lab, 'lot/read').expect[0];
+  assert.deepEqual(rowsText(read.rows), ['Вес (т): 60,00', 'Влажность (%): 12,5']);
+  for (const b of [vet, lab]) for (const p of b.pages.filter(x => x.kind === 'query' && !x.error)) {
+    const t: any = p.scenario.then, e = buildCard(b, p).expect[0];
+    if ('count' in t) assert.equal(e.text, String(t.count), p.id);
+    else if ((t.ids ?? t.items ?? t.rows).length === 0) assert.match(e.text!, /^Пустая выборка/, p.id);
+  }
+});
+
+test('расчёт и сравнение: разница введённой и принятой сумм по правилу события; соседний пример в обе стороны с прочими различиями (D06b)', () => {
+  const vet = bookOf('examples/vetclinic');
+  const pay = cardOf(vet, 'inv/pay-change'), over = cardOf(vet, 'inv/overpay-limit');
+  assert.deepEqual(rowsText(pay.numbers), ['Указано (сумма): 1 400 ₽', 'В событии «Платёж принят»: 1 300 ₽', 'Разница: 100 ₽']);
+  assert.deepEqual(over.numbers, []);   // отказ: принятой суммы нет
+  assert.deepEqual(pay.compare.map(c => [c.ref.key, c.success, c.text, c.also]), [['inv/overpay-limit', false, 'Сумма: 1 400,01 ₽ — отказ (здесь 1 400 ₽; разница 0,01 ₽)', ['время действия', 'исходные данные']]]);
+  assert.deepEqual(over.compare.map(c => c.ref.key), ['inv/pay-change']);
+  // пара картой — между собой; страховка (другой способ и команда) — не смешивается
+  assert.deepEqual(cardOf(vet, 'inv/pay-change-card').compare.map(c => c.ref.key), ['inv/overpay-limit-card']);
+  assert.deepEqual(cardOf(vet, 'inv/overpay-limit-card').compare.map(c => c.ref.key), ['inv/pay-change-card']);
+  for (const p of vet.pages) for (const c of buildCard(vet, p).compare) {
+    assert.ok(!/единственн|доказыва/.test(c.text + c.also.join()), p.id);
+    assert.equal(vet.byId.get(c.ref.key)!.key, p.key);
+    assert.notEqual(!vet.byId.get(c.ref.key)!.error, !p.error);
+  }
 });

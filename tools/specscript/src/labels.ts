@@ -39,10 +39,11 @@ const WORDS = {
 };
 export const words = (lang = 'ru') => (WORDS as any)[lang] ?? WORDS.en;
 
-// копейки -> «1 300 ₽», «1 400,01 ₽», «−5 ₽»; разряды — с четырёх цифр (2 300), без округления (целое и BigInt)
+// копейки -> «1 300 ₽», «1 400,01 ₽», «−5 ₽»; разряды — с четырёх цифр (2 300), без округления (целое и BigInt);
+// пробелы неразрывные (U+00A0): сумма не разрывается переносом строки
 export function moneyText(v: number | bigint): string {
-  const x = BigInt(v), a = x < 0n ? -x : x, rub = String(a / 100n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '), kop = a % 100n;
-  return `${x < 0n ? '−' : ''}${rub}${kop ? ',' + String(kop).padStart(2, '0') : ''} ₽`;
+  const x = BigInt(v), a = x < 0n ? -x : x, rub = String(a / 100n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'), kop = a % 100n;
+  return `${x < 0n ? '−' : ''}${rub}${kop ? ',' + String(kop).padStart(2, '0') : ''}\u00a0₽`;
 }
 const zone = (tz: string, ms: number) => Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).map(p => [p.type, p.value]));

@@ -999,10 +999,14 @@ fixtures:
     assert.ok(after.links.includes(`scenarios.html#sc-edit-${id}`));
     for (const doc of [after.md, after.html]) assert.ok(doc.includes(`id="sc-edit-${id}"`));
   }
-  for (const doc of [after.md, after.html]) {
-    assert.match(doc, /Дано:.*n-1.*60,00/);
-    assert.match(doc, /Когда:.*Clerk.*Edit.*delta: 0/);
-    assert.match(doc, /Тогда:.*HasUsers/);
+  // факты карточки в обоих видах (1.9.0: вместо блока «Дано / Когда / Тогда»): исходная запись, параметр, отказ, ссылка на действие
+  for (const [doc, ext] of [[after.md, 'md'], [after.html, 'html']]) {
+    const card = doc.slice(doc.indexOf('id="sc-edit-zero"'));
+    assert.match(card, /n-1/);
+    assert.match(card, /60,00/);
+    assert.match(card, /Delta: 0\./);
+    assert.match(card, /HasUsers/);
+    assert.ok(card.includes(`model.${ext}#edit`));
   }
   goTest(dir);
   writeFileSync(file, table.replace('value: 0', 'value: 2'));

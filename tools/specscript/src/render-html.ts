@@ -7,6 +7,8 @@
 import { Marked, Renderer, type Tokens } from 'marked';
 import { existsSync, readFileSync, readdirSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { loadProfile } from './rel.ts';
+import { loadBook } from './reading/book.ts';
+import { scenariosHtml, BOOK_CSS, BOOK_JS } from './reading/html.ts';
 
 const profile = loadProfile();
 const OUT = 'out', HTML = 'out/html';
@@ -34,7 +36,14 @@ function href(h: string): string {
 
 type Head = { depth: number; id: string; text: string };
 
+// сценарии — из книги (src/reading), не из scenarios.md: смысл не извлекается обратно из Markdown
+function bookPage(md: string): string {
+  const { body, heads } = scenariosHtml(loadBook());
+  return shell(md, body, heads, 0, BOOK_CSS, BOOK_JS);
+}
+
 function page(md: string): string {
+  if (md === 'scenarios.md') return bookPage(md);
   const src = readFileSync(`${OUT}/${md}`, 'utf8');
   const heads: Head[] = [], used = new Set<string>();
   let diagrams = 0;
@@ -64,6 +73,10 @@ function page(md: string): string {
   });
   // ссылки на документы в сыром HTML (<a href="model.md#…">) — тоже на страницы (ссылки Markdown уже переведены)
   const body = (marked.parse(src) as string).replace(/href="([\w.-]+\.md(?:#[^"]*)?)"/g, (_, h) => `href="${esc(href(h.replace(/&amp;/g, '&')))}"`);
+  return shell(md, body, heads, diagrams);
+}
+
+function shell(md: string, body: string, heads: Head[], diagrams: number, css = '', js = ''): string {
   const title = docTitle(md);
   const nav = docs.map(d => `<a class="doc${d === md ? ' cur' : ''}" href="${pageOf(d)}">${esc(docTitle(d))}</a>`).join('');
   const toc = tocHtml(heads);
@@ -73,7 +86,7 @@ function page(md: string): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title.replace(/[*`_]/g, ''))}</title>
-<style>${CSS}</style>
+<style>${CSS}${css}</style>
 </head>
 <body>
 <aside>
@@ -83,6 +96,7 @@ ${toc ? `<details class="toc" open><summary>${UI.sections}</summary>${toc}</deta
 <main>
 ${body}
 </main>
+${js ? `<script>${js}</script>` : ''}
 ${diagrams ? `<script type="module">
 import mermaid from '${MERMAID}';
 const dark = matchMedia('(prefers-color-scheme: dark)').matches;
@@ -113,8 +127,8 @@ function tocHtml(heads: Head[]): string {
 }
 
 const CSS = `
-:root{--bg:#ffffff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--soft:#f6f8fa;--link:#0969da;--cur:#ddf4ff}
-@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--soft:#151b23;--link:#4493f8;--cur:#122d42}}
+:root{--bg:#ffffff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--soft:#f6f8fa;--link:#0969da;--cur:#ddf4ff;--ok:#1a7f37;--ok-bg:#dafbe1;--bad:#bc4c00;--bad-bg:#fff1e5}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--soft:#151b23;--link:#4493f8;--cur:#122d42;--ok:#3fb950;--ok-bg:#12261e;--bad:#f0883e;--bad-bg:#2d1b0e}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;display:grid;grid-template-columns:300px minmax(0,1fr)}
