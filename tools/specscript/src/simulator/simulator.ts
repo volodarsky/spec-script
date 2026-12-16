@@ -614,7 +614,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           // условие — из плана: только циклы — если один из них не пуст (R22); путь через self — по частям (self.team —
           // связь в self), необязательное поле без значения — связи нет (R21)
           // путь по связям (group.team, self.members) — по шагам, как загрузчики Go (R29)
-          for (const e of o.early ?? []) {
+          for (const e of o.snap!.early) {
             if (e.loops && !e.loops.some(j => eachIds(j).length)) continue;
             let v: any = cc;
             for (const seg of e.path.split('.')) {

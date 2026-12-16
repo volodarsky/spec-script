@@ -7,7 +7,7 @@
 // Запуск: node src/emit-go.ts   (после npm run ir)
 
 import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, setLazy, loadersGo, plural, q, bq, enumConst, cg, needsHook, boolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
-import { dependencies, invocationExpressions, type Expressions } from './dependencies.ts';
+import { dependencies, type Expressions } from './dependencies.ts';
 import { branchesOf, createsOf, eachesOf, intRange, idKinds, transitionSources, type Dict, type Branch } from './lib.ts';
 import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, pathHops, type Scope, type T, ruleCall } from './cel-go.ts';
 import { eventSource, branchEmissions } from './events.ts';
@@ -713,17 +713,11 @@ for (const [name, a] of aggs) {
           break;
         }
         case 'snapshot': {
-          const early = p.early ?? [];
-          const { roots } = dependencies([
-            ...b.invokes.slice(1).flatMap(i => F ? invocationExpressions(i) : Object.values(i.args ?? {})),
-            ...b.invokesEach.flatMap(invocationExpressions),
-          ]);
-          const relNames = new Set(b.invokes.map(i => i.relation));
+          const { early, before: snapped } = p.snap!;
           // self: вложенная команда может изменить эту же запись (связь на неё) — выражения следующих вызовов читают
           // копию до первого вызова, как симулятор (R28)
-          if (!F && roots.has('self')) { o += `${indent}selfBefore := ${RT}.Clone(x) // self до вызовов: вызов может изменить эту запись\n`; before.self = 'selfBefore'; }
-          for (const [rn, ent] of Object.entries<any>(scope)) {
-            if (!relNames.has(rn) || ent?.type?.k !== 'model' || !roots.has(rn)) continue;
+          if (p.snap!.self) { o += `${indent}selfBefore := ${RT}.Clone(x) // self до вызовов: вызов может изменить эту запись\n`; before.self = 'selfBefore'; }
+          for (const rn of snapped) {
             // снимок — при первом обращении: до первого вызова по этой связи (он меняет запись) или в аргументе раньше
             const v = `${goName(rn)}Before`, T = relsOf(a, c)[rn].aggregate;
             o += `${indent}${v} := ${RT}.Lazy(func() (*${T}, error) {\n${indent}\tif r := ${goName(rn)}(); r != nil {\n${indent}\t\treturn ${RT}.Clone(r), nil\n${indent}\t}\n${indent}\treturn nil, nil\n${indent}})\n`;

@@ -84,3 +84,27 @@ test('план полон: каждое место выражения — в о�
   for (const o of noAt.branches.flatMap(b => b.ops)) if (o.kind === 'event-field') delete o.at;
   assert.deepEqual(planProblems(ir, noAt), ['Invoice.Pay: место исходника «@eventField PaymentReceived.amount» не у операции']);
 });
+
+test('данные операций — для исполнителей, текст — только renderPlan: цикл, снимок, отложенные вызовы фабрики (R40a)', () => {
+  const ir = irOf('tools/lab');
+  const ops = commandPlan(ir, 'Case', 'Retitle').branches[0].ops;
+  const at = (k: string) => ops.find(o => o.kind === k)!;
+  // список цикла: откуда берутся id — из данных операции, а не повторным разбором связи
+  assert.deepEqual(at('each-ids').writes, { to: 'each-ids', index: 0, relation: 'tasks', aggregate: 'Task', from: 'hasMany', key: 'caseId' });
+  assert.deepEqual(at('set').writes, { to: 'value', field: 'title' });
+  // снимок: копия своей записи (R28) — флаг, а не строка
+  assert.deepEqual(at('snapshot').snap, { self: true, before: [], early: [] });
+  assert.deepEqual(at('invoke-each').writes, { to: 'call', relation: 'tasks', aggregate: 'Task', command: 'Annotate', each: true });
+  assert.deepEqual(at('assign').writes, { to: 'assign', fields: ['title'] });
+  // фабрика: вызовы — в завершении, после записи нового агрегата, по ветке; снимок связей — в ветке
+  const deal = commandPlan(ir, 'Deal', 'CreateDeal');
+  assert.deepEqual(deal.finish.map(o => o.kind), ['check-self', 'save-self', 'invoke', 'invoke', 'invoke', 'save-created']);
+  assert.deepEqual(deal.finish.filter(o => o.kind === 'invoke').map(o => [o.branch, o.index, o.deferred, o.writes]), [
+    [0, 0, true, { to: 'call', relation: 'a', aggregate: 'Pool', command: 'Take' }],
+    [0, 1, true, { to: 'call', relation: 'b', aggregate: 'Pool', command: 'Take' }],
+    [0, 2, true, { to: 'call', relation: 'a', aggregate: 'Pool', command: 'Mark' }],
+  ]);
+  const snap = deal.branches[0].ops.find(o => o.kind === 'snapshot')!.snap!;
+  assert.deepEqual([snap.self, snap.before, snap.early.map(e => e.path)], [false, ['a', 'b'], ['a', 'b']]);
+  assert.deepEqual(deal.finish.find(o => o.kind === 'save-self')!.writes, { to: 'save-self', aggregate: 'Deal', create: true });
+});
