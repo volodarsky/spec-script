@@ -4,4 +4,4 @@ export class GenRefusal extends Error {
   kind: 'model' | 'scenario';
   constructor(kind: 'model' | 'scenario', message: string) { super(message); this.kind = kind; }
 }
-export type ProbeResult = { ok: true } | { ok: false; kind: 'model' | 'scenario' | 'internal'; message: string };
+export type ProbeResult = { ok: true } | { ok: false; kind: 'model' | 'scenario' | 'plan' | 'internal'; message: string };

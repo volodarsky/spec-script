@@ -58,6 +58,9 @@ if (import.meta.main) {
       if (!probe.ok && probe.kind === 'model') {
         const message = generatorRefusal(model.ir as IR, probe.message);
         report.add({ code: compilerCode('specscript/model'), source: 'model', severity: 'error', message }, `✖ ${message}`);
+      } else if (!probe.ok && probe.kind === 'plan') {
+        // ошибка построения плана исполнения — так же, как при исполнении сценариев (R41c): ошибка инструментов
+        report.error(probe.message, 'scenario', 'check.execution');
       } else if (!probe.ok && probe.kind === 'internal') {
         const message = `сбой генератора Go при проверке модели — ошибка инструментов SpecScript: ${probe.message}`;
         report.add({ code: 'check.generator', source: 'cli', severity: 'error', message }, `✖ ${message}`);
