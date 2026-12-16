@@ -6,6 +6,7 @@ import { InputError } from './diagnostics.ts';
 import type { SourcePoint } from './command-ir.ts';
 import { expandScenarios } from './scenario-examples.ts';
 import { scenarioNames } from './scenario-names.ts';
+import { momentProblem, MOMENT_EXAMPLE } from './moment.ts';
 
 const object = (v: unknown): v is Dict => v !== null && typeof v === 'object' && !Array.isArray(v);
 const identifier = (v: unknown) => typeof v === 'string' || (typeof v === 'number' && Number.isSafeInteger(v));
@@ -133,7 +134,11 @@ function validate(doc: Dict, location: (path: (string | number)[]) => SourcePoin
     if (op === 'read' ? !identifier(value) : value !== null && !object(value))
       fail(`${op}.${names[0]}`, op === 'read' ? 'нужен id' : 'параметры — объект');
     if (typeof input.by !== 'string' || !input.by) fail(`${op}.by`, 'нужна роль');
-    if ('at' in input && typeof input.at !== 'string') fail(`${op}.at`, 'нужен момент времени');
+    if ('at' in input) {
+      // один разбор момента для симулятора и часов Go (R53): иначе «2026-03-05» в JS — полночь UTC, в Go — нулевое время
+      const problem = typeof input.at === 'string' ? momentProblem(input.at) : 'нужна строка';
+      if (problem) fail(`${op}.at`, `«${input.at}» — ${problem}; нужен момент с поясом, например ${MOMENT_EXAMPLE}`);
+    }
     for (const k of ['as', 'on', 'after']) if (k in input && !identifier(input[k])) fail(`${op}.${k}`, 'нужен id');
     if ('count' in input && typeof input.count !== 'boolean') fail('query.count', 'true или false');
     if ('sort' in input && typeof input.sort !== 'string') fail('query.sort', 'нужна строка');

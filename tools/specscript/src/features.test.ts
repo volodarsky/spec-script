@@ -7373,3 +7373,87 @@ interface CaseViews {
   process.env.SPEC_VIA = 'http';   // HTTP: параметр опущен и ?reasonId= — статус и тело
   try { goTest(dir); } finally { if (via === undefined) delete process.env.SPEC_VIA; else process.env.SPEC_VIA = via; }
 });
+
+test('момент сценария: when/query/read.at — RFC 3339 с поясом, одна проверка до расчётов; пояс проекта, не машины (R53)', () => {
+  const tzWas = process.env.TZ;
+  process.env.TZ = 'Pacific/Kiritimati';   // +14: локальный пояс машины не должен влиять ни на check, ни на Go
+  try {
+    const model = COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "d-1", fromDate: "2026-03-01", toDate: "2026-03-10" })
+@readGuard("self.fromDate <= date(now) && self.toDate >= date(now)")
+model Deputy { id: string; @status status: S; fromDate: plainDate; toDate: plainDate; }
+@commands(Deputy)
+interface Deputies { @by(Actor.Clerk) @from(S.Active) @keepStatus Touch(): void; }
+@views(Deputy)
+interface DeputyViews { @by(Actor.Clerk) @orderBy("id") All(): Deputy[]; }`;
+    const G = 'given: {Deputy: {id: d-1, status: Active, fromDate: "2026-03-01", toDate: "2026-03-10"}}';
+    const read = (id: string, at: string | undefined, then: string) => ` - id: ${id}
+   section: s
+   title: ${id}
+   ${G}
+   read: {Deputy: d-1, by: Clerk${at === undefined ? '' : `, at: "${at}"`}}
+   then: ${then}
+`;
+    const ok = '{Deputy: {id: d-1}}', no = '{error: NotFound}';
+    const tzProfile = (dir: string) => writeFileSync(join(dir, 'profile.yaml'),
+      'project: { name: t, module: specdev/t, model: tsp/main.tsp, timezone: Europe/Moscow }\nstorage: { kind: memory }\napi: { kind: http }\n');
+    // допустимые формы: Z, смещение, дробные секунды, без секунд; сутки — в поясе проекта (Москва, +03:00)
+    const dir = project(model, SCEN([
+      read('z', '2026-03-05T12:00:00Z', ok), read('offset', '2026-03-05T12:00:00+05:00', ok), read('frac', '2026-03-05T12:00:00.750Z', ok),
+      read('short', '2026-03-05T12:00Z', ok),
+      read('from', '2026-02-28T21:00:00Z', ok), read('before', '2026-02-28T20:59:59Z', no),       // 01.03 00:00 МСК и секундой раньше
+      read('to', '2026-03-10T20:59:59Z', ok), read('after', '2026-03-10T21:00:00Z', no),          // 10.03 23:59:59 МСК и секундой позже
+      read('from-off', '2026-03-01T01:00:00+04:00', ok), read('after-off', '2026-03-11T02:00:00+05:00', no),
+      read('no-at', undefined, no),   // без at — время сценария по умолчанию (01.01.2026)
+    ].join('')));
+    tzProfile(dir);
+    const c = jsonCLI(dir, 'check');
+    assert.deepEqual(c.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => `${d.scenario}: ${d.message}`), []);
+    assert.equal(c.summary.passed, 11);
+    assert.ok(specscript(dir, 'gen').ok);
+    // часы Go — канонический момент (секунды, UTC), а не исходная строка
+    const tests = goText(dir);
+    assert.match(tests, /FixedClock\("2026-03-05T12:00:00Z"\)/);
+    assert.match(tests, /FixedClock\("2026-03-05T07:00:00Z"\)/);
+    assert.match(tests, /FixedClock\("2026-02-28T21:00:00Z"\)/);
+    assert.doesNotMatch(tests, /FixedClock\("[^"]*(\.\d|\+|T\d\d:\d\d")/);
+    goTest(dir);
+    const via = process.env.SPEC_VIA;
+    process.env.SPEC_VIA = 'http';
+    try { goTest(dir); } finally { if (via === undefined) delete process.env.SPEC_VIA; else process.env.SPEC_VIA = via; }
+    // ошибки: путь поля, файл и строка, пример момента с поясом — до расчётов (check) и до записи тестов (gen)
+    const bad = (op: string, at: string, why: string) => {
+      const act = op === 'read' ? `read: {Deputy: d-1, by: Clerk, at: ${at}}` : op === 'when' ? `when: {Touch: {}, by: Clerk, at: ${at}}`
+        : `query: {All: {}, by: Clerk, at: ${at}}`;
+      const then = op === 'query' ? '{ids: [d-1]}' : ok;
+      const p = project(model, SCEN(` - id: bad
+   section: s
+   title: bad
+   ${G}
+   ${act}
+   then: ${then}
+`));
+      tzProfile(p);
+      const j = jsonCLI(p, 'check');
+      const d = j.diagnostics.find((x: any) => x.severity === 'error');
+      assert.ok(d, `${op} ${at}: нет ошибки`);
+      assert.equal(d.field, `${op}.at`, at);
+      assert.equal(d.location.file, 'spec/main.scenarios.yaml');
+      assert.ok(d.location.line > 1);
+      assert.ok(d.message.includes(why) && d.message.includes('2026-03-05T09:00:00+03:00'), `${at}: ${d.message}`);
+      const g = specscript(p, 'gen');
+      assert.ok(!g.ok, at);
+      assert.ok(!existsSync(join(p, 'go/tests/zz_spec_main_test.go')), `${at}: тест записан`);
+    };
+    bad('read', '"2026-03-05"', 'дата без времени и пояса');
+    bad('read', '"2026-03-05T10:00:00"', 'время без пояса');
+    bad('when', '"2026-03-05 10:00:00"', 'время без пояса');
+    bad('query', '"2026-02-30T10:00:00Z"', 'неверная дата');
+    bad('read', '"2026-03-05T24:00:00Z"', 'неверное время');
+    bad('read', '"2026-03-05T10:00:00+3:00"', 'смещение пояса');
+    bad('when', '"2026-03-05T10:00:00+25:00"', 'неверное смещение');
+    bad('read', '"вчера"', 'не момент');
+    bad('query', '20260305', 'нужна строка');
+  } finally { if (tzWas === undefined) delete process.env.TZ; else process.env.TZ = tzWas; }
+});

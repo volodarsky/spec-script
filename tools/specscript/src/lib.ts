@@ -9,6 +9,7 @@ import { loadProfile, type Profile } from './rel.ts';
 import { snake } from './storage-ir.ts';
 import { idWalker, plain } from './scenario-ids.ts';
 import { scaledValue } from './scale.ts';
+import { MOMENT_RE } from './moment.ts';
 import { IR_VERSION, normalizeCommand, type Branch, type Command, type CommandSource, type Creates, type Invocation, type SourcePoint } from './command-ir.ts';
 export type { Branch, Command, Creates, Invocation } from './command-ir.ts';
 
@@ -478,7 +479,7 @@ export const NORMALIZE: Record<string, (x: string) => string> = {
 // ---------- момент (utcDateTime): строка в UTC до секунды — как specrt.Moment в Go ----------
 // Момент сценария: RFC 3339 с поясом; без пояса или не момент — как есть (сравнение покажет расхождение).
 export const momentOf = (s: unknown): unknown => {
-  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(s)) return s;
+  if (typeof s !== 'string' || !MOMENT_RE.test(s)) return s;
   const ms = Date.parse(s);
   return isNaN(ms) ? s : new Date(Math.floor(ms / 1000) * 1000).toISOString().replace('.000Z', 'Z');
 };
