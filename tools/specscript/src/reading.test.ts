@@ -7,6 +7,7 @@ import { pageInventory, problems } from './reading/inventory.ts';
 import { buildBook, readSpecFiles, type Book } from './reading/book.ts';
 import { recordFacts, targetOf, valuesFacts } from './reading/facts.ts';
 import { loadIR } from './lib.ts';
+import { shownValue, moneyText, momentText } from './labels.ts';
 
 const ROOT = (p: string) => fileURLToPath(new URL(`../../../${p}`, import.meta.url));
 // книга проекта: IR из out/ (его свежесть проверяет verify), сценарии — из spec/ заново
@@ -97,3 +98,25 @@ test('факты: слои instantiate с источником, расчёт @de
   assert.deepEqual(valuesFacts(lab.ir, 'Lot.HeavyLots', { minTons: '50,00' }, { minTons: { type: 'int', scale: 2 } }, 'input').map(x => [x.raw, x.value, x.origin]), [['50,00', 5000, 'input']]);
 });
 const pick = (f: any) => ({ raw: f.raw, absent: f.absent, origin: f.origin, explicit: f.explicit });
+
+test('значения для людей: копейки, @scale (целое и запись), момент в поясе проекта, дата без сдвига, пустые и отсутствующие (D04a)', () => {
+  const vet = bookOf('examples/vetclinic');
+  const ir = vet.ir, money = { type: 'int', unit: 'kopeck' }, o = { timezone: 'Europe/Moscow' };
+  assert.deepEqual([0, 1, 230000, 140001, -500, 123456789].map(v => shownValue(ir, money, v)), ['0 ₽', '0,01 ₽', '2 300 ₽', '1 400,01 ₽', '−5 ₽', '1 234 567,89 ₽']);
+  assert.equal(moneyText(9007199254740991n * 10n), '900 719 925 474 099,1 ₽'.replace('099,1', '099,10'));
+  assert.deepEqual([[2, 6000], [2, '60,00'], [2, '60.5'], [1, 125], [1, 80], [2, 12025]].map(([n, v]) => shownValue(ir, { type: 'int', scale: n }, v)), ['60,00', '60,00', '60,50', '12,5', '8,0', '120,25']);
+  assert.equal(shownValue(ir, { type: 'int', unit: 'kg' }, 5), '5 kg');   // единица — как объявлена, без догадок
+  assert.equal(shownValue(ir, { type: 'int' }, 0), '0');
+  assert.equal(shownValue(ir, { type: 'utcDateTime' }, '2026-11-10T07:50:00Z', o), '10.11.2026 10:50');
+  assert.equal(shownValue(ir, { type: 'utcDateTime' }, '2026-11-10T21:30:05Z', o), '11.11.2026 00:30:05');
+  assert.equal(shownValue(ir, { type: 'utcDateTime' }, '2026-11-10T07:50:00Z'), '10.11.2026 07:50');   // по умолчанию UTC
+  assert.equal(momentText('2026-11-10'), '2026-11-10');
+  assert.equal(shownValue(ir, { type: 'plainDate' }, '2026-03-01', { timezone: 'Pacific/Kiritimati' }), '01.03.2026');
+  assert.deepEqual(['', null, undefined, [], {}, false, true].map(v => shownValue(ir, undefined, v)),
+    ['пустая строка («»)', 'нет значения', 'не задано', 'пустой список', 'пустой набор', 'нет', 'да']);
+  assert.deepEqual(['', null, []].map(v => shownValue(ir, undefined, v, { lang: 'en' })), ['empty string ("")', 'no value', 'empty list']);
+  assert.equal(shownValue(ir, { type: 'enum', enum: 'PaymentMethod' }, 'Cash'), ir.labels!['PaymentMethod.Cash']);
+  assert.equal(shownValue(ir, { type: 'enum', enum: 'Нет' }, 'Code'), 'Code');
+  const pay = shownValue(ir, { type: 'model', model: 'Payment' }, { method: 'Card', amount: 100000, paidAt: '2026-11-10T07:45:00Z' }, o);
+  assert.equal(pay, `${ir.labels!['Payment.method'] ?? 'method'}: ${ir.labels!['PaymentMethod.Card']} · ${ir.labels!['Payment.amount'] ?? 'amount'}: 1 000 ₽ · ${ir.labels!['Payment.paidAt'] ?? 'paidAt'}: 10.11.2026 10:45`);
+});
