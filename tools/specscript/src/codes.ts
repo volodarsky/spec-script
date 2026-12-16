@@ -42,6 +42,8 @@ export const CODES = {
   'scenario.evaluation': error('scenario', 'ошибка вычисления выражения при исполнении сценария'),
   'scenario.check': error('scenario', 'результат сценария не совпал с `then` или нарушил правило модели'),
   'check.execution': error('scenario', 'сбой проверки сценариев'),
+  'check.generator': error('cli', 'сбой генератора Go при сухом прогоне check — ошибка инструментов'),
+  'scenario.generator': error('scenario', 'генерация тестов Go из сценариев отказала, а проверка сценариев — нет'),
 
   'coverage.undecided': warning('coverage', 'ячейка «состояние × команда» не решена'),
   'coverage.cell': warning('coverage', 'решённая ячейка без сценария'),

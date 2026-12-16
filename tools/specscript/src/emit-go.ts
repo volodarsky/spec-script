@@ -25,6 +25,7 @@ import { execFileSync } from 'node:child_process';
 import { emitNotify } from './emit-go-notify.ts';
 import { emitMemstore } from './emit-go-memstore.ts';
 import { emitTests } from './emit-go-tests.ts';
+import { GenRefusal, probing } from './gen-refusal.ts';
 
 // ключи настраиваемых полей, занятые полями модели (Postgres: storage.tables.<А>.extra)
 const PG_REL = loadProfile().storage?.kind === 'postgres' ? buildRel(ir, loadProfile()) : undefined;
@@ -990,7 +991,8 @@ Object.assign(files, domain.render());
 
 // ---------- zz_memstore.go (emit-go-memstore.ts), тесты из сценариев (emit-go-tests.ts) ----------
 emitMemstore();
-emitTests();
+// отказ на тестах из сценариев — отказ сценария, а не модели (check сообщает его по-своему, R36)
+try { emitTests(); } catch (e) { throw new GenRefusal('scenario', (e as Error).message); }
 
 // ---------- подписи модели (@label) для impl/: выгрузки, журнал, экраны — domain/core/zz_labels.go ----------
 // Тексты — ровно из модели (те же, что в out/model.md); нет подписи — имя.
@@ -1074,7 +1076,7 @@ emitTests();
 }
 
 // ---------- запись + gofmt ----------
-if (DRY) { console.log('OK: генерация прошла без ошибок'); process.exit(0); }
+if (DRY) { console.log(probing() ? JSON.stringify({ ok: true }) : 'OK: генерация прошла без ошибок'); process.exit(0); }
 // сгенерированное — в domain и его папках (пакеты агрегатов прежней модели — тоже): zz_* удаляются, пустые папки — тоже
 const clean = (dir: string) => {
   mkdirSync(dir, { recursive: true });

@@ -6629,3 +6629,52 @@ interface Seconds { @by(Actor.Clerk) @from(S.Active) @keepStatus Go2(): void; }
   assert.ok(sh(join(ok, 'go'), 'go', ['mod', 'tidy']).ok);
   goTest(ok);
 });
+
+test('check — явный результат сухого прогона генератора: ошибка модели на месте, сценарий без повтора, сбой — не тихо (R36)', () => {
+  const model = (field: string) => COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", ${field}: 0 })
+model Note { id: string; @status status: S; ${field}: int64; }
+@commands(Note)
+interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("${field}", "self.${field} + 1") Go(): void; }
+`;
+  const scen = (field: string, then = `{Note: {${field}: 1}}`) => SCEN(` - id: go
+   section: s
+   title: ход
+   given: {Note: {id: n-1, status: Active, ${field}: 0}}
+   when: {Go: {}, by: Clerk}
+   then: ${then}
+`);
+  // version — ошибка модели с координатами поля, одна (прежде: check проходил, gen — «имя занято версией агрегата»)
+  const v = jsonCLI(project(model('version'), scen('version')), 'check');
+  assert.deepEqual(v.diagnostics.map((d: any) => [d.code, d.message, d.location?.line]), [['specscript/model',
+    'Note.version: имя занято версией агрегата — в Go у агрегата есть Version (номер изменения, ETag в HTTP): назовите поле иначе', 12]]);   // строка model Note
+  // сценарий, который отвергают и check, и генерация тестов, — одно сообщение check
+  const s = jsonCLI(project(model('rev'), scen('rev', '{Note: {nope: 1}}')), 'check');
+  assert.equal(s.diagnostics.filter((d: any) => d.severity === 'error').length, 1, JSON.stringify(s.diagnostics));
+  assert.ok(!s.diagnostics.some((d: any) => d.code === 'scenario.generator'));
+  // копия инструментов с подменённым генератором: отказ сценария, которого check не нашёл; сбой генератора; сбой процесса
+  const spoiled = (file: string, edit: (src: string) => string) => {
+    const tools = mkdtempSync(join(tmpdir(), 'specscript-tools-'));
+    dirs.push(tools);
+    for (const d of ['bin', 'src', 'scripts', 'runtime', 'templates', 'tsp', 'package.json']) cpSync(join(TOOLS, d), join(tools, d), { recursive: true });
+    symlinkSync(join(TOOLS, 'node_modules'), join(tools, 'node_modules'), 'dir');
+    const f = join(tools, 'src', file);
+    writeFileSync(f, edit(readFileSync(f, 'utf8')));
+    return join(tools, 'bin/specscript.ts');
+  };
+  const ok = project(model('rev'), scen('rev'));
+  const run = (bin: string, ...args: string[]) => JSON.parse(sh(ok, process.execPath, [bin, 'check', ...args, '--json']).out);
+  const once = (src: string, a: string, b: string) => { assert.equal(src.split(a).length, 2, a); return src.replace(a, b); };
+  const scenBin = spoiled('emit-go.ts', x => once(x, 'try { emitTests(); }', "try { throw new Error('go: сценарий отвергнут'); }"));
+  assert.deepEqual(run(scenBin).diagnostics.map((d: any) => [d.code, d.message]), [['scenario.generator', 'генерация тестов Go из сценариев отказала: go: сценарий отвергнут']]);
+  // выбранные файлы сценариев: отказ генератора по всем файлам их не касается
+  assert.ok(run(scenBin, 'spec/main.scenarios.yaml').ok);
+  const internal = run(spoiled('emit-go.ts', x => once(x, 'emitMemstore();', 'emitMemstore(); (null as any).boom;')));
+  assert.equal(internal.diagnostics[0].code, 'check.generator');
+  assert.match(internal.diagnostics[0].message, /^сбой генератора Go при проверке модели — ошибка инструментов SpecScript: TypeError: /);
+  // процесс упал без результата (ненулевой код, текст не распознан) — сбой, а не тихий пропуск, как прежде
+  const crash = run(spoiled('gen-probe.ts', x => once(x, "if (import.meta.main) {", "if (import.meta.main) { console.error('всё пропало'); process.exit(3); }\nif (false) {")));
+  assert.deepEqual(crash.diagnostics.map((d: any) => [d.code, d.message]), [['check.generator',
+    'сбой генератора Go при проверке модели — ошибка инструментов SpecScript: проверка генератора не дала результата (код 3: всё пропало)']]);
+});

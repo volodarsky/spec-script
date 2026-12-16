@@ -25,8 +25,19 @@ import { compileModel, position, type CompiledModel } from './compile-model.ts';
 import type { SourcePoint } from './command-ir.ts';
 import { scenarioNames } from './scenario-names.ts';
 import { PlanError } from './exec-plan.ts';
+import type { ProbeResult } from './gen-refusal.ts';
 
 const irPath = 'out/model.ir.json';
+// сухой прогон генератора Go (gen-probe.ts): последняя строка stdout — результат JSON; иначе — сбой процесса
+function runProbe(): ProbeResult {
+  const g = spawnSync(process.execPath, [fileURLToPath(new URL('./gen-probe.ts', import.meta.url)), irPath], { encoding: 'utf8' });
+  const last = `${g.stdout ?? ''}`.trim().split('\n').at(-1) ?? '';
+  let r: ProbeResult | undefined;
+  try { r = JSON.parse(last); } catch { r = undefined; }
+  if (g.status === 0 && r && typeof r.ok === 'boolean') return r;
+  const why = g.error ? g.error.message : `код ${g.status ?? g.signal}${`${g.stderr ?? ''}`.trim() ? `: ${`${g.stderr}`.trim().split('\n').slice(-3).join(' / ')}` : ''}`;
+  return { ok: false, kind: 'internal', message: `проверка генератора не дала результата (${why})` };
+}
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const report = reportFor('check', args.includes('--json'), args.includes('--strict'));
@@ -37,19 +48,29 @@ if (import.meta.main) {
   if (unknown) report.error(`неизвестная опция: ${unknown}`, 'cli', 'cli.option');
   else {
     const model = await compileModel(report, undefined, irPath);
-    // генератор Go — сухим прогоном по тому же IR (R14): повтор имени в пакете domain, который check иначе не видит, —
-    // ошибка check, а не gen. Прочие отказы генератора (сценарии, given) check сообщает сам — их не дублируем.
+    // генератор Go — сухим прогоном по тому же IR (R14, R36): явный результат (gen-probe.ts), а не строка stderr.
+    // Отказ на модели (повтор имени в пакете domain и прочие, которых check иначе не видит) — ошибка модели;
+    // отказ на сценариях check находит сам — сообщается, только если check его не нашёл и проверяются все файлы;
+    // сбой генератора или процесса — ошибка инструментов, а не тихий пропуск.
+    let probe: ProbeResult | undefined;
     if (model && !report.summary.errors) {
-      const g = spawnSync(process.execPath, [fileURLToPath(new URL('./emit-go.ts', import.meta.url)), irPath, '--dry'], { encoding: 'utf8' });
-      const raw = g.status === 0 ? undefined : /повторное объявление domain\.\w+: \w+ и \w+/.exec(`${g.stderr}`)?.[0];
-      if (raw) {
-        const message = generatorRefusal(model.ir as IR, raw);
+      probe = runProbe();
+      if (!probe.ok && probe.kind === 'model') {
+        const message = generatorRefusal(model.ir as IR, probe.message);
         report.add({ code: compilerCode('specscript/model'), source: 'model', severity: 'error', message }, `✖ ${message}`);
+      } else if (!probe.ok && probe.kind === 'internal') {
+        const message = `сбой генератора Go при проверке модели — ошибка инструментов SpecScript: ${probe.message}`;
+        report.add({ code: 'check.generator', source: 'cli', severity: 'error', message }, `✖ ${message}`);
       }
     }
     if (model && !report.summary.errors) {
+      const before = report.summary.errors;
       try { checks = check(report, loadScenarioSet(report, paths), model.targets, loadIR(irPath), undefined, undefined, withChecks); }
       catch (e) { report.error(e, 'scenario', 'check.execution'); }
+      if (probe && !probe.ok && probe.kind === 'scenario' && !paths.length && report.summary.errors === before) {
+        const message = `генерация тестов Go из сценариев отказала: ${probe.message}`;
+        report.add({ code: 'scenario.generator', source: 'scenario', severity: 'error', message }, `✖ ${message}`);
+      }
     }
   }
   report.finish(checks ? { result: { checks } } : {});

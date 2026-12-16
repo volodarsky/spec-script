@@ -178,6 +178,8 @@ export function buildIR(program: Program, source = 'tsp') {
     for (const [pname, p] of m.properties) {
       if (dict && fields[pname]) { report(`${m.name}.${pname}: у справочника это стандартное поле — объявлять не нужно`, p); continue; }
       if (dict && has('status', p)) { report(`${m.name}.${pname}: @status у справочника не нужен — статус (Active | Inactive) стандартный`, p); continue; }
+      // version — номер изменения агрегата в Go (Version, ETag): поле с этим именем Go не получит (R36)
+      if (pname === 'version') { report(`${m.name}.version: имя занято версией агрегата — в Go у агрегата есть Version (номер изменения, ETag в HTTP): назовите поле иначе`, p); }
       fields[pname] = propType(p);
       if (has('status', p)) stateField = pname;
       // @number: номер из последовательности — при создании
