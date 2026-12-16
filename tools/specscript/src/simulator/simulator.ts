@@ -484,6 +484,15 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     const slots = new Map<number, number>();   // своё созданное (номер в creates) → место в created
     // созданные вложенными вызовами: уже записаны (в мире их нет — они в списке созданных)
     const byCalls = () => created.filter((_, i) => ![...slots.values()].includes(i));
+    // что видит следующий вложенный вызов (R49): мир транзакции и уже записанные вложенными вызовами новые записи — как
+    // в Go (вызов пишет созданные до возврата). Свои ещё не записанные creates сюда не входят: их запись — в завершении
+    const visible = (): World => {
+      const bc = byCalls();
+      if (!bc.length) return next;
+      const w: World = { ...next };
+      for (const m of bc) w[m.type] = { ...(w[m.type] ?? {}), [String(m.state.id)]: m.state };
+      return w;
+    };
     const branches = [`${op}#${bi}`];
     const cells = [`${type}|${factory ? '*' : state[agg.stateField]}×${cmdName}`]; // в том числе ячейки вызванных команд
     const agentArgs = new Set(agentParams(cmd));
@@ -504,7 +513,14 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     };
     const call = (sub: Outcome, into: Ev[]): Outcome | undefined => {
       if (!('world' in sub)) return sub;
-      Object.assign(next, sub.world);
+      // мир вызова — от visible(): записи, созданные прежними вызовами, остаются в списке созданных (с состоянием после
+      // этого вызова), в мир не переносятся — без повторов
+      const pre = new Map(byCalls().map(m => [`${m.type}|${m.state.id}`, created.indexOf(m)]));
+      for (const [t, recs] of Object.entries(sub.world)) {
+        const keep: Dict = {};
+        for (const [rid, st] of Object.entries(recs)) { const k = pre.get(`${t}|${rid}`); if (k !== undefined) created[k] = { type: t, state: st }; else keep[rid] = st; }
+        next[t] = keep;
+      }
       into.push(...sub.events);
       created.push(...sub.created);
       branches.push(...sub.branches);
@@ -526,8 +542,9 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       const subArgs = Object.fromEntries(Object.entries(inv.args ?? {}).map(([p, e]) => [p, celValue(e, cc)]));
       const subId = relIds(r, state, input)[0];
       // вызов по связи — чтение записи (10); по полю на цель заготовки Postgres — неполный given, а не NotFound (R25)
-      if (!next[r.aggregate]?.[subId]) return { error: (r.field && stubbed(r.aggregate, subId, inv.relation)) || 'NotFound' };
-      return call(run(next, r.aggregate, subId, inv.command, subArgs), factory ? callEvents : events);
+      const w = visible();
+      if (!w[r.aggregate]?.[subId]) return { error: (r.field && stubbed(r.aggregate, subId, inv.relation)) || 'NotFound' };
+      return call(run(w, r.aggregate, subId, inv.command, subArgs), factory ? callEvents : events);
     };
 
     // ---------- ветка ----------
@@ -632,11 +649,12 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           const r = relOrMany(agg, cmd, ie.relation)!;
           for (const rid of eachList[o.index!]) {
             // элемент списка-поля (@refs) на цель заготовки Postgres — неполный given, как у прямого вызова (R25)
-            if (!next[r.aggregate]?.[rid]) return { error: (r.field && stubbed(r.aggregate, rid, ie.relation)) || 'NotFound' };
-            const item = full(r.aggregate, next[r.aggregate][rid]);
+            const w = visible();
+            if (!w[r.aggregate]?.[rid]) return { error: (r.field && stubbed(r.aggregate, rid, ie.relation)) || 'NotFound' };
+            const item = full(r.aggregate, w[r.aggregate][rid]);
             if (ie.when && !cel(ie.when, { ...cx, item })) continue;
             const subArgs = Object.fromEntries(Object.entries(ie.args ?? {}).map(([p, e]) => [p, celValue(e, { ...cx, item })]));
-            const res = call(run(next, r.aggregate, rid, ie.command, subArgs), events);
+            const res = call(run(w, r.aggregate, rid, ie.command, subArgs), events);
             if (res) return res;
           }
           break;

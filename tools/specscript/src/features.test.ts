@@ -7093,3 +7093,83 @@ ${cmd('Idx0', 'self.groups[0].team.hits')}${cmd('Idx1', 'self.groups[1].team.hit
   goTest(dir);
   if (HAS_GO) { const p = jsonCLI(dir, 'parity'); assert.ok(p.ok, JSON.stringify(p.diagnostics)); }
 });
+
+test('вложенный вызов видит записи, уже созданные прежними вызовами той же транзакции: занятый id, @unique, чтение, цикл, глубина два, фабрика (R49)', () => {
+  const dir = project(COMMON + `
+@error model Dup {}
+@error model Never {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", w: 0 })
+model Box { id: string; @status status: S; w: int64; @unique(Dup) code?: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", seen: 0 })
+model Team { id: string; @status status: S; seen: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "g-1", teamId: "t-1" })
+model Group { id: string; @status status: S; @ref(Team, "team") teamId: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", teamIds: #[] })
+model Note { id: string; @status status: S; @refs(Team, "teams") teamIds: string[]; }
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus
+  @creates(Box, S.Active, #{ id: "'b-' + input.a", set: #{ w: "3", code: "input.c" } })
+  MkBox(a: string, c?: string): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("seen", "box.w")
+  Count(@ref(Box, "box") boxId: string): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @guard("false", Never)
+  Fail(): void;
+}
+@commands(Group)
+interface Groups {
+  @by(Actor.System) @internalCommand @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "team.MkBox", args: #{ a: "input.a" } } ] })
+  Make(a: string): void;
+}
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "team.MkBox", args: #{ a: "input.a", c: "input.c" } }, #{ command: "team.MkBox", args: #{ a: "input.b", c: "input.d" } } ] })
+  Run(@ref(Team, "team") teamId: string, a: string, b: string, c: string, d: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "team.MkBox", args: #{ a: "input.a" } }, #{ command: "team.Count", args: #{ boxId: "'b-' + input.a" } } ] })
+  Read(@ref(Team, "team") teamId: string, a: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "team.MkBox", args: #{ a: "input.a" } }, #{ command: "team.Fail" } ] })
+  Late(@ref(Team, "team") teamId: string, a: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokesEach: #[ #{ command: "teams.MkBox", args: #{ a: "input.a" } } ] })
+  Each(a: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "grp.Make", args: #{ a: "input.a" } }, #{ command: "grp.Make", args: #{ a: "input.b" } } ] })
+  Deep(@ref(Group, "grp") grpId: string, a: string, b: string): void;
+  @by(Actor.Clerk) @factory
+  @branch(#{ invokes: #[ #{ command: "team.MkBox", args: #{ a: "input.a" } }, #{ command: "team.MkBox", args: #{ a: "input.b" } } ] })
+  New(@ref(Team, "team") teamId: string, a: string, b: string): void;
+}
+`, SCEN([
+    // ревью 1.8.0, twosuba: прежнее ожидание успеха — неверно; Go отвечает AlreadyExists, первая запись откатывается
+    ['run/same-id', '{Run: {teamId: t-1, a: a, b: a, c: x, d: y}, by: Clerk}', '{error: AlreadyExists}'],
+    ['run/two', '{Run: {teamId: t-1, a: a, b: b, c: x, d: y}, by: Clerk}', '{created: {Box: [{id: b-a, w: 3}, {id: b-b, w: 3}]}}'],
+    ['run/same-code', '{Run: {teamId: t-1, a: a, b: b, c: z, d: z}, by: Clerk}', '{error: Dup}'],
+    ['read/after-create', '{Read: {teamId: t-1, a: a}, by: Clerk}', '{Team: {id: t-1, seen: 3}, created: {Box: {id: b-a}}}'],
+    ['late/fail', '{Late: {teamId: t-1, a: a}, by: Clerk}', '{error: Never}'],
+    ['each/same-id', '{Each: {a: a}, by: Clerk, on: n-2}', '{error: AlreadyExists}'],
+    ['each/one', '{Each: {a: a}, by: Clerk}', '{created: {Box: {id: b-a}}}'],
+    ['deep/same-id', '{Deep: {grpId: g-1, a: a, b: a}, by: Clerk}', '{error: AlreadyExists}'],
+    ['deep/two', '{Deep: {grpId: g-1, a: a, b: b}, by: Clerk}', '{created: {Box: [{id: b-a}, {id: b-b}]}}'],
+    ['new/same-id', '{New: {teamId: t-1, a: a, b: a}, by: Clerk}', '{error: AlreadyExists}'],
+  ].map(([id, when, then]) => ` - id: ${id}
+   section: s
+   title: ${id}
+   given: {Team: [{id: t-1, status: Active}, {id: t-2, status: Active}], Group: {id: g-1, status: Active, teamId: t-1}, Note: [{id: n-1, status: Active, teamIds: [t-1]}, {id: n-2, status: Active, teamIds: [t-1, t-2]}]}
+   when: ${when}
+   then: ${then}
+`).join('')));
+  const c = jsonCLI(dir, 'check');
+  assert.deepEqual(c.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => `${d.scenario}: ${d.message}`), []);
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  goTest(dir);   // память; SPEC_PG_URL — и Postgres
+  if (HAS_GO) { const p = jsonCLI(dir, 'parity'); assert.ok(p.ok, JSON.stringify(p.diagnostics)); }
+});
