@@ -6505,3 +6505,92 @@ interface Items {
   const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
   assert.ok(p.ok, JSON.stringify(p.diagnostics));
 });
+
+test('x in []: false, левая часть читается один раз; необязательное — после has(); фильтр — FALSE в SQL (R35)', () => {
+  const model = `
+enum Actor { Clerk, System }
+enum S { Active }
+@error model Invalid {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", hits: 0 })
+model Team { id: string; @status status: S; hits: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", w: 0, targetId: "t-1" })
+model Note { id: string; @status status: S; w: int64; k?: int64; @ref(Team, "target") targetId: string; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("!(1 in [])", Invalid) @effect("w", "1") One(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("!has(self.k) || !(self.k in [])", Invalid) @effect("w", "2") Opt(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("!(target.hits in [])", Invalid) @effect("w", "3") Rel(): void;
+}
+@views(Note)
+interface NoteViews {
+  @by(Actor.Clerk) @filter("!(self.w in [])") @orderBy("w") All(): Note[];
+  @by(Actor.Clerk) @filter("self.w in []") @orderBy("w") None(): Note[];
+}
+`;
+  // пустой список в in: Go — slices.Contains с пустым срезом (был пустой операнд if !()), отсутствующая связь слева — NotFound
+  const dir = project(model, SCEN(` - id: one
+   section: s
+   title: литерал в пустом списке
+   given: {Team: {id: t-1, status: Active, hits: 0}, Note: {id: n-1, status: Active, w: 0, targetId: t-1}}
+   when: {One: {}, by: Clerk}
+   then: {Note: {w: 1}}
+ - id: opt
+   section: s
+   title: необязательное после has
+   given: {Team: {id: t-1, status: Active, hits: 0}, Note: {id: n-1, status: Active, w: 0, k: 5, targetId: t-1}}
+   when: {Opt: {}, by: Clerk}
+   then: {Note: {w: 2}}
+ - id: rel
+   section: s
+   title: поле связи в пустом списке
+   given: {Team: {id: t-1, status: Active, hits: 0}, Note: {id: n-1, status: Active, w: 0, targetId: t-1}}
+   when: {Rel: {}, by: Clerk}
+   then: {Note: {w: 3}}
+ - id: rel-missing
+   section: s
+   title: связи нет — чтение левой части отказывает
+   given: {Note: {id: n-1, status: Active, w: 0, targetId: t-9}}
+   when: {Rel: {}, by: Clerk}
+   then: {error: NotFound}
+ - id: all
+   section: s
+   title: фильтр — все
+   given: {Team: {id: t-1, status: Active, hits: 0}, Note: [{id: n-1, status: Active, w: 0, targetId: t-1}, {id: n-2, status: Active, w: 4, targetId: t-1}]}
+   query: {All: {}, by: Clerk}
+   then: {ids: [n-1, n-2]}
+ - id: none
+   section: s
+   title: фильтр — никого
+   given: {Team: {id: t-1, status: Active, hits: 0}, Note: [{id: n-1, status: Active, w: 0, targetId: t-1}]}
+   query: {None: {}, by: Clerk}
+   then: {ids: []}
+`));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const ck = jsonCLI(dir, 'check');
+  assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+  if (!HAS_GO) return;
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+  const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '0');
+  assert.ok(p.ok, JSON.stringify(p.diagnostics));
+});
+
+test('x in [] с необязательным x без has() — ошибка модели на месте, а не сбой генерации (R35)', () => {
+  const dir = project(COMMON + `
+@error model Invalid {}
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", w: 0 })
+model Note { id: string; @status status: S; w: int64; k?: int64; }
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("!(self.k in [])", Invalid) @effect("w", "1") Opt(): void;
+}`, SCEN(''));
+  const r = specscript(dir, 'check');
+  assert.ok(!r.ok);
+  assert.match(r.out, /main\.tsp:\d+:\d+ - error specscript\/model: CEL «!\(self\.k in \[\]\)»: in: сравнение необязательного значения: сначала has\(\)/);
+});

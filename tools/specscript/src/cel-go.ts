@@ -346,7 +346,8 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
           // элемент после первого с вызовом (чтение связи — loader(), 10): элементы вычисляются все, как в CEL, — совпадение
           // раньше не пропускает чтение записи, которой нет
           // необязательные операнды сюда не приходят (cel-typed: сначала has(), R08) — сравниваются значения, не адреса
-          if (alts.slice(1).some(a => a.code.includes('(')))
+          // пустой список (x in []): false, левая часть вычисляется один раз — с её отказом чтения (R35)
+          if (!alts.length || alts.slice(1).some(a => a.code.includes('(')))
             return out(`slices.Contains([]${goOf(c[0].type)}{${alts.map(a => a.code).join(', ')}}, ${left.code})`);
           return out(alts.map(x => `${wrap(left)} == ${x.code}`).join(' || '), { binary: true });
         }
