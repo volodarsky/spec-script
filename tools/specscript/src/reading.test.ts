@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { pageInventory, problems } from './reading/inventory.ts';
 import { buildBook, readSpecFiles, type Book } from './reading/book.ts';
+import { recordFacts, targetOf, valuesFacts } from './reading/facts.ts';
 import { loadIR } from './lib.ts';
 
 const ROOT = (p: string) => fileURLToPath(new URL(`../../../${p}`, import.meta.url));
@@ -49,3 +50,50 @@ test('книга: главы, разделы и страницы в авторс
   assert.deepEqual([q.kind, q.aggregate, q.operation], ['query', 'Invoice', q.scenario.query!.view]);
   assert.equal(vet.project.timezone, 'Europe/Moscow');
 });
+
+const frozen = <T>(x: T): T => { if (x && typeof x === 'object') { for (const v of Object.values(x)) frozen(v); Object.freeze(x); } return x; };
+
+test('факты: слои instantiate с источником, расчёт @derived с единицей, null, @scale, вход не меняется; цель действия (D03)', () => {
+  const vet = bookOf('examples/vetclinic');
+  const pay = vet.byId.get('inv/pay-change')!;
+  frozen(pay.scenario);   // запись сценария не меняется ни фактами, ни целью
+  const t = targetOf(vet.ir, pay)!;
+  assert.deepEqual([t.type, t.index, t.id, t.byDefault], ['Invoice', 0, 'invoice_1', undefined]);
+  const { facts, state } = recordFacts(vet.ir, 'Invoice', t.record);
+  const f = (k: string) => facts.find(x => x.name === k)!;
+  assert.deepEqual([f('id').origin, f('id').explicit], ['given', true]);
+  assert.deepEqual([f('total').value, f('total').origin, f('total').sample, f('total').explicit, f('total').type.unit], [230000, 'sample', 'base', false, 'kopeck']);
+  assert.deepEqual([f('paid').value, f('paid').origin, f('paid').sample], [100000, 'sample', 'PartiallyPaid']);
+  assert.deepEqual([f('status').value, f('status').origin], ['PartiallyPaid', 'given']);
+  const rest = f('remaining');
+  assert.deepEqual([rest.value, rest.origin, rest.formula, rest.operands, rest.type], [130000, 'calculated', 'self.total - self.paid', ['total', 'paid'], { type: 'int', unit: 'kopeck' }]);
+  assert.equal(state.paid, 100000);
+  // отказ рядом: без явного id и времени — id из образца, не из соседнего примера
+  const over = vet.byId.get('inv/overpay-limit')!;
+  assert.equal(targetOf(vet.ir, over)!.id, '00000000-0000-7000-8000-000000000001');
+  assert.equal(over.at, undefined);
+  // фабрика и запрос — цели нет; чтение — запись с id чтения
+  const factory = vet.pages.find(p => p.kind === 'command' && (vet.ir.aggregates[p.aggregate!] as any).commands[p.operation].factory)!;
+  assert.equal(targetOf(vet.ir, factory), undefined);
+  assert.equal(targetOf(vet.ir, vet.byId.get('inv/revenue')!), undefined);
+  const read = vet.byId.get('inv/read-owner')!;
+  assert.equal(targetOf(vet.ir, read)!.id, read.scenario.read!.id);
+  // несколько записей: on — нужная, без on — первая по правилу языка (отмечено)
+  const two = (on?: string) => ({ ...pay, ...(on ? { on } : {}), scenario: { ...pay.scenario, given: { Invoice: [{ id: 'a', status: 'Issued' }, { id: 'b', status: 'Issued' }] } } as any });
+  assert.deepEqual([targetOf(vet.ir, two('b'))!.index, targetOf(vet.ir, two('b'))!.byDefault], [1, undefined]);
+  assert.deepEqual([targetOf(vet.ir, two())!.index, targetOf(vet.ir, two())!.byDefault], [0, true]);
+  assert.equal(targetOf(vet.ir, two('нет')), undefined);
+  // null в given удаляет значение образца: факт «нет значения» из сценария
+  const lab = bookOf('tools/lab');
+  const ct = lab.pages.flatMap(p => p.scenario.given.Period ?? []).find(d => d.regionId === null)!;   // образец Period задаёт регион
+  assert.equal((lab.ir.aggregates.Period as any).examples.base.regionId, 'msk');
+  const reg = recordFacts(lab.ir, 'Period', frozen(ct));
+  assert.deepEqual(pick(reg.facts.find(x => x.name === 'regionId')!), { raw: null, absent: true, origin: 'given', explicit: true });
+  assert.ok(!('regionId' in reg.state));
+  // @scale: «60.00» в given — 6000, исходная запись сохранена
+  const lot = lab.byId.get('lot/heavy')!.scenario.given.Lot[0];
+  const tons = recordFacts(lab.ir, 'Lot', lot).facts.find(x => x.name === 'tons')!;
+  assert.deepEqual([tons.raw, tons.value, tons.type.scale], [lot.tons, 6000, 2]);
+  assert.deepEqual(valuesFacts(lab.ir, 'Lot.HeavyLots', { minTons: '50,00' }, { minTons: { type: 'int', scale: 2 } }, 'input').map(x => [x.raw, x.value, x.origin]), [['50,00', 5000, 'input']]);
+});
+const pick = (f: any) => ({ raw: f.raw, absent: f.absent, origin: f.origin, explicit: f.explicit });
