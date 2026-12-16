@@ -847,7 +847,10 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   }
 
   // пустой код параметра-ссылки (#3): "" в одиночной ссылке или элемент "" в списке
-  const emptyRef = (o: Command | View, args: Dict) => refParams(o).some(r => r.many ? (args[r.name] ?? []).some((x: unknown) => x === '') : args[r.name] === '');
+  // пустой код ссылки (#3); у обязательной одиночной — и не переданный: в Go это та же пустая строка входа (R47).
+  // Необязательная без значения — нет связи; список без значения — пустой
+  const emptyRef = (o: Command | View, args: Dict) => refParams(o).some(r => r.many ? (args[r.name] ?? []).some((x: unknown) => x === '')
+    : r.optional ? args[r.name] === '' : (args[r.name] ?? '') === '');
 
   function runQuery0(world: World, type: string, view: string, args: Dict, actor: Dict, page: Page): { error: string } | { ids: string[]; items?: Dict[]; more?: boolean; rows?: Dict[] } {
     const agg = ir.aggregates[type], v = agg.views![view];

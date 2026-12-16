@@ -6916,3 +6916,61 @@ test('diff видит переход «отказ → нарушенное по�
   const removed = jsonCLI(dir, 'diff', '--base', 'HEAD').result;
   assert.deepEqual(removed.observations.changed.map((x: any) => [x.scenario, x.before.ensures, x.after.error]), [['link/both', 'Note.Link:must-change', 'AlreadyExists']]);
 });
+
+test('не переданная обязательная ссылка команды — InvalidInput до чтения связи и @guard, как в Go; необязательная и список — как раньше (R47)', () => {
+  const dir = project(`
+enum Actor { Clerk, Vet, System }
+enum S { Active }
+@error model NoReason {}
+@dictionary("dict_kind", Actor.System)
+enum Kind { Cat, Dog }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "r-1" })
+model Reason { id: string; @status status: S; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "c-1", reasonId: "r-1", kind: Kind.Cat })
+model Case { id: string; @status status: S; reasonId: string; kind: Kind; }
+@commands(Case)
+interface Cases {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("reasonId", "self.status == 'Active' ? 'ok' : input.reasonId")
+  Cancel(@ref(Reason, "reason") reasonId: string): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("reason.id != ''", NoReason)
+  Check(@ref(Reason, "reason") reasonId: string): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("!has(input.reasonId) || reason.id != ''", NoReason)
+  Note(@ref(Reason, "reason") reasonId?: string): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("size(reasons) >= 0", NoReason)
+  Tag(@refs(Reason, "reasons") reasonIds: string[]): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("kind", "input.kind")
+  Kind(@ref(Kind, "kindRow") kind: Kind): void;
+}
+`, SCEN([
+    // ревью 1.8.0, omcmd: выражение не читает ссылку — раньше check давал успех, Go и HTTP — InvalidInput
+    ['cancel/omitted', '{Cancel: {}, by: Clerk}', '{error: InvalidInput}'],
+    ['cancel/empty', '{Cancel: {reasonId: ""}, by: Clerk}', '{error: InvalidInput}'],
+    ['cancel/ok', '{Cancel: {reasonId: r-1}, by: Clerk}', '{Case: {reasonId: ok}}'],
+    // роль — раньше входа (пустой код; не переданное обязательное поле HTTP отклоняет раньше роли — R56)
+    ['cancel/role', '{Cancel: {reasonId: ""}, by: Vet}', '{error: ActorNotAllowed}'],
+    ['check/omitted', '{Check: {}, by: Clerk}', '{error: InvalidInput}'],
+    ['check/missing', '{Check: {reasonId: no-such}, by: Clerk}', '{error: NotFound}'],
+    ['check/ok', '{Check: {reasonId: r-1}, by: Clerk}', '{Case: {status: Active}}'],
+    ['note/omitted', '{Note: {}, by: Clerk}', '{Case: {status: Active}}'],
+    ['note/empty', '{Note: {reasonId: ""}, by: Clerk}', '{error: InvalidInput}'],
+    ['tag/empty-list', '{Tag: {reasonIds: []}, by: Clerk}', '{Case: {status: Active}}'],
+    ['tag/empty-item', '{Tag: {reasonIds: [""]}, by: Clerk}', '{error: InvalidInput}'],
+    ['kind/ok', '{Kind: {kind: Dog}, by: Clerk}', '{Case: {kind: Dog}}'],
+  ].map(([id, when, then]) => ` - id: ${id}
+   section: s
+   title: ${id}
+   given: {Reason: {id: r-1, status: Active}, Case: {id: c-1, status: Active, reasonId: r-1, kind: Cat}}
+   when: ${when}
+   then: ${then}
+`).join('')));
+  const c = jsonCLI(dir, 'check');
+  assert.deepEqual(c.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => `${d.scenario}: ${d.message}`), []);
+  assert.ok(specscript(dir, 'gen').ok);
+  goTest(dir);   // память; SPEC_PG_URL — и Postgres
+  const via = process.env.SPEC_VIA;
+  process.env.SPEC_VIA = 'http';   // HTTP: 400 с именем параметра
+  try { goTest(dir); } finally { if (via === undefined) delete process.env.SPEC_VIA; else process.env.SPEC_VIA = via; }
+  if (HAS_GO) { const p = jsonCLI(dir, 'parity'); assert.ok(p.ok, JSON.stringify(p.diagnostics)); }
+});
