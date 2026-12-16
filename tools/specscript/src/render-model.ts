@@ -6,7 +6,7 @@
 // Запуск: node src/render-model.ts   (после npm run ir)
 
 import { readdirSync, writeFileSync } from 'node:fs';
-import { loadIR, loadScenarios, branchesOf, decide, agentParams, eachesOf, type Scenario, createsOf } from './lib.ts';
+import { loadIR, loadScenarios, branchesOf, agentParams, eachesOf, type Scenario, createsOf } from './lib.ts';
 import { celText, type CelCtx } from './cel-text.ts';
 import { parse as celParse } from '@marcbachmann/cel-js';
 import { branchEmissions, eventFieldSources } from './events.ts';
@@ -17,6 +17,7 @@ import { formatScaled, scaleNote } from './scale.ts';
 import { loadProfile } from './rel.ts';
 import { httpRoutes, allowedEnabled, allowedPlan } from './http.ts';
 import { hasNotify } from './cel-go.ts';
+import { statusGraph, conditionTrees, outcomes } from './reading/status.ts';
 
 const ir: any = loadIR('out/model.ir.json');
 // api.allowed: проверки с параметрами команды кнопка не учитывает — отметить у команды
@@ -39,16 +40,6 @@ const id = (s: string) => s.toLowerCase();
 // якорь по имени из кода: ссылки не ломаются при смене названия
 const heading = (level: number, label: string, name: string) => `<a id="${id(name)}"></a>\n\n${'#'.repeat(level)} ${withCode(label, name)}`;
 
-// ветки, возможные в статусе s: условие «статус = X» вычисляется сразу, остальные — как есть
-const branchesIn = (a: any, c: any, s: string) => {
-  const res: any[] = [];
-  for (const b of branchesOf(c)) {
-    const m = b.when?.match(/^self\.(\w+) == '(\w+)'$/);
-    if (m && m[1] === a.stateField) { if (m[2] === s) { res.push(b); break; } continue; }
-    res.push(b);
-  }
-  return res;
-};
 const statusEnum = (a: any) => a.fields[a.stateField].enum;
 const stateL = (a: any, s: string) => L(`${statusEnum(a)}.${s}`, s);
 const states = (a: any, ss: string[]) => ss.map(s => `«${stateL(a, s)}»`).join(', ');
@@ -129,6 +120,57 @@ const section = (agg: string, key: string, title: string, extra = '') => {
 };
 const toTop = '[↑ к содержанию](#содержание)';
 
+// статусы: способы создания, схема и рёбра списком, затем «что можно в каждом статусе» — из одной таблицы решений (reading/status.ts)
+const TREES = conditionTrees(ir);
+function statusSections(name: string, a: any) {
+  const g = statusGraph(ir, name, TREES);
+  const cctx = (cn: string): CelCtx => ({ ir, agg: name, cmd: cn });
+  const cmdLink = (agg: string, cn: string) => `[${agg === name ? cmdL(agg, cn) : `${L(agg, agg)}: ${cmdL(agg, cn)}`}](#${id(cn)})`;
+  // условие ветки: как в модели; ветка без условия после других — «иначе»
+  const whenText = (agg: string, cn: string, branch: number, when?: string) =>
+    when ? celText(when, cctx(cn)) : ir.aggregates[agg].commands[cn].branches.length > 1 ? 'иначе' : '';
+  section(name, 'states', 'Статусы');
+  // создание: все фабрики (каждая ветка) и создание другим агрегатом; объявленный начальный — отдельно
+  const made = g.creation.map(c => `${cmdLink(c.aggregate, c.command)}${c.factory ? '' : ' (создаёт другой агрегат)'} → «${stateL(a, c.to)}»` +
+    [whenText(c.aggregate, c.command, c.branch, c.when), c.createWhen ? celText(c.createWhen, cctx(c.command)) : '']
+      .filter(Boolean).map(w => ` — если ${w}`).join(''));
+  out.push(`**Создание:** ${made.length ? made.join('; ') : 'команд создания нет'}.` +
+    ` Объявленный начальный статус (\`@initial\`) — «${stateL(a, g.initial)}»` +
+    `${g.creation.length && !g.creation.some(c => c.to === g.initial) ? '; ни одна команда не создаёт запись в нём' : ''}.`);
+  const mm = ['stateDiagram-v2', ...g.statuses.map(s => `  state "${stateL(a, s)}" as ${s}`)];
+  const into = new Map<string, string[]>();
+  for (const c of g.creation) { const l = into.get(c.to) ?? []; const t = c.aggregate === name ? cmdL(name, c.command) : `${L(c.aggregate, c.aggregate)}: ${cmdL(c.aggregate, c.command)}`; if (!l.includes(t)) l.push(t); into.set(c.to, l); }
+  if (!into.size) mm.push(`  [*] --> ${g.initial}`);
+  for (const [t, l] of into) mm.push(`  [*] --> ${t}: ${l.join(', ')}`);
+  const pairs = new Map<string, string[]>();
+  for (const e of g.edges) { const k = `${e.from}|${e.to}`, l = pairs.get(k) ?? []; if (!l.includes(e.command)) l.push(e.command); pairs.set(k, l); }
+  for (const [k, cs] of pairs) { const [f, t] = k.split('|'); mm.push(`  ${f} --> ${t}: ${cs.map(c => cmdL(name, c)).join(', ')}`); }
+  for (const t of g.terminal) mm.push(`  ${t} --> [*]`);
+  out.push('```mermaid\n' + mm.join('\n') + '\n```');
+  if (g.keep.length) out.push(`Не меняют статус: ${g.keep.map(c => `[${cmdL(name, c)}](#${id(c)})`).join(', ')}.`);
+  // те же рёбра списком: по исходному статусу, ветки в порядке модели; «зависит от данных» — условие видно
+  if (g.edges.length) out.push('<details><summary>Переходы списком</summary>\n\n' +
+    ['| Из статуса | Действие | Условие ветки | В статус |', '| --- | --- | --- | --- |',
+      ...g.edges.map(e => `| ${stateL(a, e.from)} | ${cmdLink(name, e.command)} | ${cell(whenText(name, e.command, e.branch, e.when) || '—')} | ${e.to === e.from ? `${stateL(a, e.to)} (тот же)` : stateL(a, e.to)} |`)].join('\n') +
+    '\n\n</details>');
+
+  // кто что может: статус × команда — те же решения
+  section(name, 'matrix', 'Что можно в каждом статусе');
+  const cellText = (s: string, cn: string) => {
+    const c = g.cells[s][cn];
+    if (c.kind === 'undecided') return '**?**';
+    if (c.kind !== 'transition') return `✗ ${errL(c.error)}${c.kind === 'terminal' ? ' (конечный)' : ''}`;
+    if (!c.ways.length) return '— нет подходящей ветки';
+    const to = outcomes(s, c);
+    if (to.length === 1 && to[0] === s) return c.ways.some(w => w.to === s) ? `↻ ${stateL(a, s)}` : '✓';
+    return '→ ' + to.map(t => stateL(a, t)).join(' / ');
+  };
+  out.push([`| Статус | ${g.commands.map(c => `[${cmdL(name, c)}](#${id(c)})`).join(' | ')} |`, `| --- |${g.commands.map(() => ' --- |').join('')}`,
+    ...g.statuses.map(s => `| ${stateL(a, s)} | ${g.commands.map(c => cellText(s, c)).join(' | ')} |`)].join('\n'));
+  out.push('✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ' +
+    '✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.');
+}
+
 for (const [name, a] of Object.entries<any>(ir.aggregates)) {
   const ctx: CelCtx = { ir, agg: name };
   aggN++; secN = 0;
@@ -157,62 +199,13 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
   if (a.hasMany) out.push('**Связанные (только чтение):** ' + Object.entries<any>(a.hasMany).map(([hn, h]) =>
     `\`${hn}\` — ${L(h.aggregate, h.aggregate).toLowerCase()}, у которых \`${fieldL(h.aggregate, h.field)}\` ${h.list ? 'содержит' : '='} id`).join('; ') + '.');
 
-  // поля
-  section(name, 'fields', 'Поля');
-  const rows = Object.entries<any>(a.fields).filter(([f]) => f !== a.stateField)
-    .map(([f, fd]) => {
-      const u = (a.unique ?? []).find((x: any) => x.field === f);
-      const extra = fd.number ? `, **номер** по шаблону \`${fd.number}\` — выдаётся при создании` : f === 'id' && a.externalId ? ', **внешний идентификатор** (UUID) — выдаётся при создании' : '';
-      return `| ${fieldL(name, f)} | ${code(f)} | ${typeText(fd)}${extra}${u ? `, **уникально** (иначе ${errLink(u.error)})` : ''} | ${cell(describe(`${name}.${f}`))} |`;
-    });
-  out.push(['| Поле | В коде | Тип | Описание |', '| --- | --- | --- | --- |', ...rows].join('\n'));
-  if (a.derived) {
-    section(name, 'derived', 'Вычисляемые поля');
-    out.push(['| Поле | В коде | Как считается |', '| --- | --- | --- |',
-      ...Object.entries<string>(a.derived).map(([d, e]) => `| ${fieldL(name, d)} | ${code(d)} | ${cell(celText(e, ctx))} |`)].join('\n'));
-  }
-
-  // диаграмма статусов
-  const edges = new Map<string, string[]>();
-  const keep: string[] = [];
-  for (const [cn, c] of Object.entries<any>(a.commands)) {
-    if (c.keepStatus) { keep.push(cn); continue; }
-    for (const from of c.from) for (const b of branchesIn(a, c, from)) {
-      if (!b.to) continue; // ветка без перехода — статус не меняется, стрелки нет
-      const k = `${from}|${b.to}`;
-      const l = edges.get(k) ?? [];
-      if (!l.includes(cn)) l.push(cn);
-      edges.set(k, l);
-    }
-  }
+  statusSections(name, a);
   if (a.rules) {
     section(name, 'rules', 'Правила');
     out.push('Именованные условия: в проверках и вариантах команд — по названию.');
     out.push(['| Правило | В коде | Условие |', '| --- | --- | --- |',
       ...Object.entries<any>(a.rules).map(([r, rd]) => `| <a id="rule-${id(name)}-${id(r)}"></a>${fieldL(name, r)} | ${code(r)} | ${cell(celText(rd.expr, { ...ctx, raw: true }))} |`)].join('\n'));
   }
-  section(name, 'states', 'Статусы');
-  const mm = ['stateDiagram-v2', ...statuses.map(s => `  state "${stateL(a, s)}" as ${s}`), `  [*] --> ${a.initial}`];
-  for (const [k, cmds] of edges) { const [f, t] = k.split('|'); mm.push(`  ${f} --> ${t}: ${cmds.map(c => cmdL(name, c)).join(', ')}`); }
-  for (const t of a.terminal) mm.push(`  ${t} --> [*]`);
-  out.push('```mermaid\n' + mm.join('\n') + '\n```');
-  if (keep.length) out.push(`Не меняют статус: ${keep.map(c => `[${cmdL(name, c)}](#${id(c)})`).join(', ')}.`);
-
-  // кто что может: статус × команда
-  section(name, 'matrix', 'Что можно в каждом статусе');
-  const cmds = Object.keys(a.commands).filter(c => !a.commands[c].factory);
-  const factories = Object.keys(a.commands).filter(c => a.commands[c].factory);
-  const decideText = (s: string, c: string) => {
-    const d: any = decide(a, s, c);
-    if (d.kind === 'transition') d.to = [...new Set(branchesIn(a, a.commands[c], s).map((b: any) => b.to ?? s))];
-    return d.kind === 'transition' ? (d.to.length === 1 && d.to[0] === s ? '✓' : '→ ' + d.to.map((t: string) => stateL(a, t)).join(' / '))
-      : d.kind === 'undecided' ? '**?**' : `✗ ${errL(d.error)}`;
-  };
-  out.push([`| Статус | ${cmds.map(c => `[${cmdL(name, c)}](#${id(c)})`).join(' | ')} |`, `| --- |${cmds.map(() => ' --- |').join('')}`,
-    ...statuses.map(s => `| ${stateL(a, s)} | ${cmds.map(c => decideText(s, c)).join(' | ')} |`)].join('\n'));
-  out.push('✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; **?** — не решено.' +
-    (factories.length ? `\n\n**Создание** (статуса до команды нет): ` +
-      factories.map(c => `[${cmdL(name, c)}](#${id(c)}) → ${[...new Set(branchesOf(a.commands[c]).map((b: any) => `«${stateL(a, b.to)}»`))].join(' / ')}`).join(', ') + '.' : ''));
 
   // команды
   section(name, 'commands', 'Команды', ': ' + Object.keys(a.commands).map(cn => `[${cmdL(name, cn)}](#${id(cn)})`).join(' · '));
@@ -348,6 +341,21 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
   if (a.invariants?.length) {
     section(name, 'invariants', 'Инварианты');
     out.push(['| Всегда верно | В коде |', '| --- | --- |', ...a.invariants.map((i: any) => `| ${cell(celText(i.expr, ctx))} | ${code(i.id)} |`)].join('\n'));
+  }
+  // справочник: поля и вычисляемые поля — после действий (D07b: сначала обзор, создание, схема и действия)
+  // поля
+  section(name, 'fields', 'Поля');
+  const rows = Object.entries<any>(a.fields).filter(([f]) => f !== a.stateField)
+    .map(([f, fd]) => {
+      const u = (a.unique ?? []).find((x: any) => x.field === f);
+      const extra = fd.number ? `, **номер** по шаблону \`${fd.number}\` — выдаётся при создании` : f === 'id' && a.externalId ? ', **внешний идентификатор** (UUID) — выдаётся при создании' : '';
+      return `| ${fieldL(name, f)} | ${code(f)} | ${typeText(fd)}${extra}${u ? `, **уникально** (иначе ${errLink(u.error)})` : ''} | ${cell(describe(`${name}.${f}`))} |`;
+    });
+  out.push(['| Поле | В коде | Тип | Описание |', '| --- | --- | --- | --- |', ...rows].join('\n'));
+  if (a.derived) {
+    section(name, 'derived', 'Вычисляемые поля');
+    out.push(['| Поле | В коде | Как считается |', '| --- | --- | --- |',
+      ...Object.entries<string>(a.derived).map(([d, e]) => `| ${fieldL(name, d)} | ${code(d)} | ${cell(celText(e, ctx))} |`)].join('\n'));
   }
   out.push(toTop);
 }

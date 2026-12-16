@@ -11,121 +11,121 @@
 ## Содержание
 
 - [1. CaseType](#casetype) — Типы заявок — ведёт сотрудник.
-   - [1.1. Поля](#casetype-fields)
-   - [1.2. Статусы](#casetype-states)
-   - [1.3. Что можно в каждом статусе](#casetype-matrix)
-   - [1.4. Команды](#casetype-commands): [Добавить значение](#createcasetype) · [Исправить значение](#updatecasetype) · [Действует / не действует](#setcasetypeactive)
-   - [1.5. Представления](#casetype-views): [CaseTypeList](#casetypelist)
+   - [1.1. Статусы](#casetype-states)
+   - [1.2. Что можно в каждом статусе](#casetype-matrix)
+   - [1.3. Команды](#casetype-commands): [Добавить значение](#createcasetype) · [Исправить значение](#updatecasetype) · [Действует / не действует](#setcasetypeactive)
+   - [1.4. Представления](#casetype-views): [CaseTypeList](#casetypelist)
+   - [1.5. Поля](#casetype-fields)
 - [2. Unit](#unit)
-   - [2.1. Поля](#unit-fields)
-   - [2.2. Статусы](#unit-states)
-   - [2.3. Что можно в каждом статусе](#unit-matrix)
-   - [2.4. Команды](#unit-commands): [CreateUnit](#createunit)
+   - [2.1. Статусы](#unit-states)
+   - [2.2. Что можно в каждом статусе](#unit-matrix)
+   - [2.3. Команды](#unit-commands): [CreateUnit](#createunit)
+   - [2.4. Поля](#unit-fields)
 - [3. Staff](#staff) — Сотрудник: в домене — табельный номер, в базе — суррогатный ключ.
-   - [3.1. Поля](#staff-fields)
-   - [3.2. Статусы](#staff-states)
-   - [3.3. Что можно в каждом статусе](#staff-matrix)
-   - [3.4. Команды](#staff-commands): [CreateStaff](#createstaff)
+   - [3.1. Статусы](#staff-states)
+   - [3.2. Что можно в каждом статусе](#staff-matrix)
+   - [3.3. Команды](#staff-commands): [CreateStaff](#createstaff)
+   - [3.4. Поля](#staff-fields)
 - [4. Board](#board) — Совет: ключ — UUID первичным ключом.
-   - [4.1. Поля](#board-fields)
-   - [4.2. Статусы](#board-states)
-   - [4.3. Что можно в каждом статусе](#board-matrix)
-   - [4.4. Команды](#board-commands): [CreateBoard](#createboard) · [AddExpert](#addexpert)
-   - [4.5. Представления](#board-views): [BoardsOfExpert](#boardsofexpert)
+   - [4.1. Статусы](#board-states)
+   - [4.2. Что можно в каждом статусе](#board-matrix)
+   - [4.3. Команды](#board-commands): [CreateBoard](#createboard) · [AddExpert](#addexpert)
+   - [4.4. Представления](#board-views): [BoardsOfExpert](#boardsofexpert)
+   - [4.5. Поля](#board-fields)
 - [5. Review](#review) — L-66: проверка заявки — одна на заявку; хранится колонками в строке заявки (storage.tables.Review.hostedIn).
-   - [5.1. Поля](#review-fields)
-   - [5.2. Статусы](#review-states)
-   - [5.3. Что можно в каждом статусе](#review-matrix)
-   - [5.4. Команды](#review-commands): [FinishReview](#finishreview) · [Rescore](#rescore)
-   - [5.5. Представления](#review-views): [ReviewStats](#reviewstats) · [ReviewsDone](#reviewsdone)
+   - [5.1. Статусы](#review-states)
+   - [5.2. Что можно в каждом статусе](#review-matrix)
+   - [5.3. Команды](#review-commands): [FinishReview](#finishreview) · [Rescore](#rescore)
+   - [5.4. Представления](#review-views): [ReviewStats](#reviewstats) · [ReviewsDone](#reviewsdone)
+   - [5.5. Поля](#review-fields)
 - [6. Task](#task)
-   - [6.1. Поля](#task-fields)
-   - [6.2. Статусы](#task-states)
-   - [6.3. Что можно в каждом статусе](#task-matrix)
-   - [6.4. Команды](#task-commands): [Annotate](#annotate) · [Finish](#finish) · [Cancel](#cancel)
-   - [6.5. Представления](#task-views): [TasksOfCase](#tasksofcase) · [TaskDues](#taskdues) · [FindTasks](#findtasks)
+   - [6.1. Статусы](#task-states)
+   - [6.2. Что можно в каждом статусе](#task-matrix)
+   - [6.3. Команды](#task-commands): [Annotate](#annotate) · [Finish](#finish) · [Cancel](#cancel)
+   - [6.4. Представления](#task-views): [TasksOfCase](#tasksofcase) · [TaskDues](#taskdues) · [FindTasks](#findtasks)
+   - [6.5. Поля](#task-fields)
 - [7. Заявка](#case) — Заявка: её id получают другие системы.
-   - [7.1. Поля](#case-fields)
-   - [7.2. Статусы](#case-states)
-   - [7.3. Что можно в каждом статусе](#case-matrix)
-   - [7.4. Команды](#case-commands): [Open](#open) · [AddTask](#addtask) · [AddTaskTaken](#addtasktaken) · [Remark](#remark) · [Close](#close) · [Plan](#plan) · [Fork](#fork) · [StartReview](#startreview) · [RequestExtension](#requestextension) · [SetKind](#setkind) · [SetChannels](#setchannels) · [Escalate](#escalate) · [Split](#split) · [Archive](#archive) · [SetDeadline](#setdeadline) · [UpdateExtra](#updateextra) · [Retitle](#retitle) · [TakeCase](#takecase) · [AttachUnit](#attachunit) · [GiveCase](#givecase)
-   - [7.5. Представления](#case-views): [CaseFlow](#caseflow) · [Overdue](#overdue) · [HighPriority](#highpriority) · [ClosedSince](#closedsince) · [CasesOfUnit](#casesofunit) · [OwnersOfUnit](#ownersofunit) · [ByOwnerName](#byownername) · [Registry](#registry) · [ByArchived](#byarchived) · [Search](#search) · [NotOwnedBy](#notownedby) · [ByDeadline](#bydeadline)
+   - [7.1. Статусы](#case-states)
+   - [7.2. Что можно в каждом статусе](#case-matrix)
+   - [7.3. Команды](#case-commands): [Open](#open) · [AddTask](#addtask) · [AddTaskTaken](#addtasktaken) · [Remark](#remark) · [Close](#close) · [Plan](#plan) · [Fork](#fork) · [StartReview](#startreview) · [RequestExtension](#requestextension) · [SetKind](#setkind) · [SetChannels](#setchannels) · [Escalate](#escalate) · [Split](#split) · [Archive](#archive) · [SetDeadline](#setdeadline) · [UpdateExtra](#updateextra) · [Retitle](#retitle) · [TakeCase](#takecase) · [AttachUnit](#attachunit) · [GiveCase](#givecase)
+   - [7.4. Представления](#case-views): [CaseFlow](#caseflow) · [Overdue](#overdue) · [HighPriority](#highpriority) · [ClosedSince](#closedsince) · [CasesOfUnit](#casesofunit) · [OwnersOfUnit](#ownersofunit) · [ByOwnerName](#byownername) · [Registry](#registry) · [ByArchived](#byarchived) · [Search](#search) · [NotOwnedBy](#notownedby) · [ByDeadline](#bydeadline)
+   - [7.5. Поля](#case-fields)
 - [8. WorkCalendar](#workcalendar) — Производственный календарь года: id — год. L-61: правило с рабочими днями — и в allowed.
-   - [8.1. Поля](#workcalendar-fields)
-   - [8.2. Статусы](#workcalendar-states)
-   - [8.3. Что можно в каждом статусе](#workcalendar-matrix)
-   - [8.4. Команды](#workcalendar-commands): [PublishYear](#publishyear)
+   - [8.1. Статусы](#workcalendar-states)
+   - [8.2. Что можно в каждом статусе](#workcalendar-matrix)
+   - [8.3. Команды](#workcalendar-commands): [PublishYear](#publishyear)
+   - [8.4. Поля](#workcalendar-fields)
 - [9. Link](#link) — Связь «повтор»: новая заявка — повтор прежней.
-   - [9.1. Поля](#link-fields)
-   - [9.2. Статусы](#link-states)
-   - [9.3. Что можно в каждом статусе](#link-matrix)
-   - [9.4. Команды](#link-commands): 
-   - [9.5. Инварианты](#link-invariants)
+   - [9.1. Статусы](#link-states)
+   - [9.2. Что можно в каждом статусе](#link-matrix)
+   - [9.3. Команды](#link-commands): 
+   - [9.4. Инварианты](#link-invariants)
+   - [9.5. Поля](#link-fields)
 - [10. Region](#region) — Регион: ключ — код, его задаёт сотрудник.
-   - [10.1. Поля](#region-fields)
-   - [10.2. Статусы](#region-states)
-   - [10.3. Что можно в каждом статусе](#region-matrix)
-   - [10.4. Команды](#region-commands): [CreateRegion](#createregion)
+   - [10.1. Статусы](#region-states)
+   - [10.2. Что можно в каждом статусе](#region-matrix)
+   - [10.3. Команды](#region-commands): [CreateRegion](#createregion)
+   - [10.4. Поля](#region-fields)
 - [11. Period](#period) — Отчётный период: ключ — год (колонка `year`).
-   - [11.1. Поля](#period-fields)
-   - [11.2. Статусы](#period-states)
-   - [11.3. Что можно в каждом статусе](#period-matrix)
-   - [11.4. Команды](#period-commands): [OpenPeriod](#openperiod) · [RenamePeriod](#renameperiod)
-   - [11.5. Представления](#period-views): [PeriodsOfRegion](#periodsofregion)
+   - [11.1. Статусы](#period-states)
+   - [11.2. Что можно в каждом статусе](#period-matrix)
+   - [11.3. Команды](#period-commands): [OpenPeriod](#openperiod) · [RenamePeriod](#renameperiod)
+   - [11.4. Представления](#period-views): [PeriodsOfRegion](#periodsofregion)
+   - [11.5. Поля](#period-fields)
 - [12. Probe](#probe)
-   - [12.1. Поля](#probe-fields)
-   - [12.2. Статусы](#probe-states)
-   - [12.3. Что можно в каждом статусе](#probe-matrix)
-   - [12.4. Команды](#probe-commands): 
-   - [12.5. Представления](#probe-views): [P01NoteNot](#p01notenot) · [P02NotNoteEq](#p02notnoteeq) · [P03NoMOrLe](#p03nomorle) · [P04KindIn](#p04kindin) · [P05KindNotIn](#p05kindnotin) · [P06Search](#p06search) · [P07ExtraHas](#p07extrahas) · [P08ExtraNot](#p08extranot) · [P09OwnerNot](#p09ownernot) · [P10NotOpenCase](#p10notopencase) · [P11OptParam](#p11optparam) · [P12DayFlag](#p12dayflag) · [P13Past](#p13past) · [P14NotPrefix](#p14notprefix) · [P17NotMine](#p17notmine) · [P18Mine](#p18mine) · [P19Suffix](#p19suffix) · [P20LowerStart](#p20lowerstart) · [P21Ascii](#p21ascii) · [P22WorkDays](#p22workdays) · [P23AllChildrenFlagged](#p23allchildrenflagged) · [S01Stats](#s01stats) · [S02Weeks](#s02weeks) · [S03Days](#s03days) · [S04Notes](#s04notes) · [S05Owners](#s05owners) · [P15OptFlag](#p15optflag) · [P16FlaggedChild](#p16flaggedchild)
+   - [12.1. Статусы](#probe-states)
+   - [12.2. Что можно в каждом статусе](#probe-matrix)
+   - [12.3. Команды](#probe-commands): 
+   - [12.4. Представления](#probe-views): [P01NoteNot](#p01notenot) · [P02NotNoteEq](#p02notnoteeq) · [P03NoMOrLe](#p03nomorle) · [P04KindIn](#p04kindin) · [P05KindNotIn](#p05kindnotin) · [P06Search](#p06search) · [P07ExtraHas](#p07extrahas) · [P08ExtraNot](#p08extranot) · [P09OwnerNot](#p09ownernot) · [P10NotOpenCase](#p10notopencase) · [P11OptParam](#p11optparam) · [P12DayFlag](#p12dayflag) · [P13Past](#p13past) · [P14NotPrefix](#p14notprefix) · [P17NotMine](#p17notmine) · [P18Mine](#p18mine) · [P19Suffix](#p19suffix) · [P20LowerStart](#p20lowerstart) · [P21Ascii](#p21ascii) · [P22WorkDays](#p22workdays) · [P23AllChildrenFlagged](#p23allchildrenflagged) · [S01Stats](#s01stats) · [S02Weeks](#s02weeks) · [S03Days](#s03days) · [S04Notes](#s04notes) · [S05Owners](#s05owners) · [P15OptFlag](#p15optflag) · [P16FlaggedChild](#p16flaggedchild)
+   - [12.5. Поля](#probe-fields)
 - [13. Label](#label)
-   - [13.1. Поля](#label-fields)
-   - [13.2. Вычисляемые поля](#label-derived)
-   - [13.3. Статусы](#label-states)
-   - [13.4. Что можно в каждом статусе](#label-matrix)
-   - [13.5. Команды](#label-commands): [CreateLabel](#createlabel) · [Recolor](#recolor)
-   - [13.6. Представления](#label-views): [LabelByName](#labelbyname)
+   - [13.1. Статусы](#label-states)
+   - [13.2. Что можно в каждом статусе](#label-matrix)
+   - [13.3. Команды](#label-commands): [CreateLabel](#createlabel) · [Recolor](#recolor)
+   - [13.4. Представления](#label-views): [LabelByName](#labelbyname)
+   - [13.5. Поля](#label-fields)
+   - [13.6. Вычисляемые поля](#label-derived)
 - [14. Pool](#pool)
-   - [14.1. Поля](#pool-fields)
-   - [14.2. Статусы](#pool-states)
-   - [14.3. Что можно в каждом статусе](#pool-matrix)
-   - [14.4. Команды](#pool-commands): [Load](#load) · [Take](#take) · [Mark](#mark)
+   - [14.1. Статусы](#pool-states)
+   - [14.2. Что можно в каждом статусе](#pool-matrix)
+   - [14.3. Команды](#pool-commands): [Load](#load) · [Take](#take) · [Mark](#mark)
+   - [14.4. Поля](#pool-fields)
 - [15. DealExtra](#dealextra) — Доп. расход сделки — обратная связь (
-   - [15.1. Поля](#dealextra-fields)
-   - [15.2. Статусы](#dealextra-states)
-   - [15.3. Что можно в каждом статусе](#dealextra-matrix)
-   - [15.4. Команды](#dealextra-commands): 
+   - [15.1. Статусы](#dealextra-states)
+   - [15.2. Что можно в каждом статусе](#dealextra-matrix)
+   - [15.3. Команды](#dealextra-commands): 
+   - [15.4. Поля](#dealextra-fields)
 - [16. Deal](#deal)
-   - [16.1. Поля](#deal-fields)
-   - [16.2. Правила](#deal-rules)
-   - [16.3. Статусы](#deal-states)
-   - [16.4. Что можно в каждом статусе](#deal-matrix)
-   - [16.5. Команды](#deal-commands): [CreateDeal](#createdeal) · [Touch](#touch)
-   - [16.6. Представления](#deal-views): [DealStatsByLevel](#dealstatsbylevel) · [DealYear](#dealyear)
+   - [16.1. Статусы](#deal-states)
+   - [16.2. Что можно в каждом статусе](#deal-matrix)
+   - [16.3. Правила](#deal-rules)
+   - [16.4. Команды](#deal-commands): [CreateDeal](#createdeal) · [Touch](#touch)
+   - [16.5. Представления](#deal-views): [DealStatsByLevel](#dealstatsbylevel) · [DealYear](#dealyear)
+   - [16.6. Поля](#deal-fields)
 - [17. Обращение](#ticket)
-   - [17.1. Поля](#ticket-fields)
-   - [17.2. Статусы](#ticket-states)
-   - [17.3. Что можно в каждом статусе](#ticket-matrix)
-   - [17.4. Команды](#ticket-commands): [OpenTicket](#openticket) · [Allocate](#allocate) · [Remind](#remind) · [ShiftDeadline](#shiftdeadline) · [CloseTicket](#closeticket)
-   - [17.5. Представления](#ticket-views): [StaleTickets](#staletickets) · [DueWithin](#duewithin)
+   - [17.1. Статусы](#ticket-states)
+   - [17.2. Что можно в каждом статусе](#ticket-matrix)
+   - [17.3. Команды](#ticket-commands): [OpenTicket](#openticket) · [Allocate](#allocate) · [Remind](#remind) · [ShiftDeadline](#shiftdeadline) · [CloseTicket](#closeticket)
+   - [17.4. Представления](#ticket-views): [StaleTickets](#staletickets) · [DueWithin](#duewithin)
+   - [17.5. Поля](#ticket-fields)
 - [18. Lot](#lot) — Партия груза: числа с фиксированной точкой — вес в сотых тонны (6000 = 60,00 т), влажность в десятых процента. Хранятся и считаются целыми: вес партии — вагоны × норма вагона (норма уже в сотых).
-   - [18.1. Поля](#lot-fields)
-   - [18.2. Статусы](#lot-states)
-   - [18.3. Что можно в каждом статусе](#lot-matrix)
-   - [18.4. Команды](#lot-commands): [CreateLot](#createlot) · [SetMoisture](#setmoisture) · [Ship](#ship)
-   - [18.5. Представления](#lot-views): [HeavyLots](#heavylots) · [LotTotals](#lottotals)
+   - [18.1. Статусы](#lot-states)
+   - [18.2. Что можно в каждом статусе](#lot-matrix)
+   - [18.3. Команды](#lot-commands): [CreateLot](#createlot) · [SetMoisture](#setmoisture) · [Ship](#ship)
+   - [18.4. Представления](#lot-views): [HeavyLots](#heavylots) · [LotTotals](#lottotals)
+   - [18.5. Поля](#lot-fields)
 - [19. DictCaseKind](#dictcasekind) — Виды заявок — системный справочник.
-   - [19.1. Поля](#dictcasekind-fields)
-   - [19.2. Статусы](#dictcasekind-states)
-   - [19.3. Что можно в каждом статусе](#dictcasekind-matrix)
-   - [19.4. Команды](#dictcasekind-commands): [Исправить значение](#updatedictcasekind) · [Действует / не действует](#setdictcasekindactive)
-   - [19.5. Представления](#dictcasekind-views): [DictCaseKindList](#dictcasekindlist)
+   - [19.1. Статусы](#dictcasekind-states)
+   - [19.2. Что можно в каждом статусе](#dictcasekind-matrix)
+   - [19.3. Команды](#dictcasekind-commands): [Исправить значение](#updatedictcasekind) · [Действует / не действует](#setdictcasekindactive)
+   - [19.4. Представления](#dictcasekind-views): [DictCaseKindList](#dictcasekindlist)
+   - [19.5. Поля](#dictcasekind-fields)
 - [20. Канал связи](#dictchannel) — Каналы связи с заявителем.
-   - [20.1. Поля](#dictchannel-fields)
-   - [20.2. Статусы](#dictchannel-states)
-   - [20.3. Что можно в каждом статусе](#dictchannel-matrix)
-   - [20.4. Команды](#dictchannel-commands): [Исправить значение](#updatedictchannel) · [Используется / не используется](#setdictchannelactive)
-   - [20.5. Представления](#dictchannel-views): [DictChannelList](#dictchannellist)
+   - [20.1. Статусы](#dictchannel-states)
+   - [20.2. Что можно в каждом статусе](#dictchannel-matrix)
+   - [20.3. Команды](#dictchannel-commands): [Исправить значение](#updatedictchannel) · [Используется / не используется](#setdictchannelactive)
+   - [20.4. Представления](#dictchannel-views): [DictChannelList](#dictchannellist)
+   - [20.5. Поля](#dictchannel-fields)
 - [21. События](#события): [CaseOpened](#caseopened) · [TaskAdded](#taskadded) · [TaskCancelled](#taskcancelled) · [TaskTaken](#tasktaken) · [CaseClosed](#caseclosed) · [UnitCreated](#unitcreated) · [UnitAttached](#unitattached) · [LotShipped](#lotshipped)
 - [22. Уведомления](#уведомления)
 - [23. Ошибки](#ошибки)
@@ -147,29 +147,17 @@
 
 **Записи не удаляются** (@noDelete): удаление запрещено и в базе.
 
-<a id="casetype-fields"></a>
-
-### 1.1. Поля
-
-| Поле | В коде | Тип | Описание |
-| --- | --- | --- | --- |
-| код | `id` | строка |  |
-| название | `title` | строка |  |
-| порядок | `sortOrder` | целое |  |
-| описание | `description` | строка, необязательное |  |
-| действует с | `validFrom` | дата, необязательное |  |
-| действует по | `validTo` | дата, необязательное |  |
-| регион | `region` | строка, необязательное |  |
-
 <a id="casetype-states"></a>
 
-### 1.2. Статусы
+### 1.1. Статусы
+
+**Создание:** [Добавить значение](#createcasetype) → «действует». Объявленный начальный статус (`@initial`) — «действует».
 
 ```mermaid
 stateDiagram-v2
   state "действует" as Active
   state "не действует" as Inactive
-  [*] --> Active
+  [*] --> Active: Добавить значение
   Active --> Active: Действует / не действует
   Active --> Inactive: Действует / не действует
   Inactive --> Active: Действует / не действует
@@ -178,22 +166,31 @@ stateDiagram-v2
 
 Не меняют статус: [Исправить значение](#updatecasetype).
 
+<details><summary>Переходы списком</summary>
+
+| Из статуса | Действие | Условие ветки | В статус |
+| --- | --- | --- | --- |
+| действует | [Действует / не действует](#setcasetypeactive) | *active* | действует (тот же) |
+| действует | [Действует / не действует](#setcasetypeactive) | не *active* | не действует |
+| не действует | [Действует / не действует](#setcasetypeactive) | *active* | действует |
+| не действует | [Действует / не действует](#setcasetypeactive) | не *active* | не действует (тот же) |
+
+</details>
+
 <a id="casetype-matrix"></a>
 
-### 1.3. Что можно в каждом статусе
+### 1.2. Что можно в каждом статусе
 
 | Статус | [Исправить значение](#updatecasetype) | [Действует / не действует](#setcasetypeactive) |
 | --- | --- | --- |
 | действует | ✓ | → действует / не действует |
 | не действует | ✓ | → действует / не действует |
 
-✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; **?** — не решено.
-
-**Создание** (статуса до команды нет): [Добавить значение](#createcasetype) → «действует».
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
 <a id="casetype-commands"></a>
 
-### 1.4. Команды
+### 1.3. Команды
 
 <a id="createcasetype"></a>
 
@@ -241,7 +238,7 @@ stateDiagram-v2
 
 <a id="casetype-views"></a>
 
-### 1.5. Представления
+### 1.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -255,6 +252,20 @@ stateDiagram-v2
 - **Показывает:** casetype, где да.
 - **Порядок:** `порядок`, `код`, `код`.
 - **Примеры:** [Список значений — по порядку, затем по коду](scenarios.md#sc-dict-list)
+
+<a id="casetype-fields"></a>
+
+### 1.5. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| код | `id` | строка |  |
+| название | `title` | строка |  |
+| порядок | `sortOrder` | целое |  |
+| описание | `description` | строка, необязательное |  |
+| действует с | `validFrom` | дата, необязательное |  |
+| действует по | `validTo` | дата, необязательное |  |
+| регион | `region` | строка, необязательное |  |
 
 [↑ к содержанию](#содержание)
 
@@ -270,40 +281,31 @@ stateDiagram-v2
 
 **Связанные (только чтение):** `cases` — заявка, у которых `unitIds` содержит id.
 
-<a id="unit-fields"></a>
-
-### 2.1. Поля
-
-| Поле | В коде | Тип | Описание |
-| --- | --- | --- | --- |
-| id | `id` | строка |  |
-| name | `name` | строка |  |
-
 <a id="unit-states"></a>
 
-### 2.2. Статусы
+### 2.1. Статусы
+
+**Создание:** [CreateUnit](#createunit) → «Active». Объявленный начальный статус (`@initial`) — «Active».
 
 ```mermaid
 stateDiagram-v2
   state "Active" as Active
-  [*] --> Active
+  [*] --> Active: CreateUnit
 ```
 
 <a id="unit-matrix"></a>
 
-### 2.3. Что можно в каждом статусе
+### 2.2. Что можно в каждом статусе
 
 | Статус |  |
 | --- |
 | Active |  |
 
-✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; **?** — не решено.
-
-**Создание** (статуса до команды нет): [CreateUnit](#createunit) → «Active».
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
 <a id="unit-commands"></a>
 
-### 2.4. Команды
+### 2.3. Команды
 
 <a id="createunit"></a>
 
@@ -316,6 +318,15 @@ stateDiagram-v2
 - **События:** [UnitCreated](#unitcreated).
 - **Примеры:** [Создать подразделение](scenarios.md#sc-unit-create) · [Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)](scenarios.md#sc-unit-create-attach)
 - **Отказы:** [Заявки нет — отдел не создаётся](scenarios.md#sc-unit-create-no-case) (NotFound) · [Пустой код заявки — ошибка ввода, а не «не найдено» (необязательная ссылка, 1.8.0)](scenarios.md#sc-unit-create-empty-case) (InvalidInput) · [Заявка закрыта — вызванная команда отказывает, отдел не создаётся](scenarios.md#sc-unit-create-closed-case) (CaseNotOpen)
+
+<a id="unit-fields"></a>
+
+### 2.4. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| name | `name` | строка |  |
 
 [↑ к содержанию](#содержание)
 
@@ -333,40 +344,31 @@ stateDiagram-v2
 
 **Связанные (только чтение):** `boards` — board, у которых `expertIds` содержит id.
 
-<a id="staff-fields"></a>
-
-### 3.1. Поля
-
-| Поле | В коде | Тип | Описание |
-| --- | --- | --- | --- |
-| id | `id` | строка |  |
-| name | `name` | строка |  |
-
 <a id="staff-states"></a>
 
-### 3.2. Статусы
+### 3.1. Статусы
+
+**Создание:** [CreateStaff](#createstaff) → «Active». Объявленный начальный статус (`@initial`) — «Active».
 
 ```mermaid
 stateDiagram-v2
   state "Active" as Active
-  [*] --> Active
+  [*] --> Active: CreateStaff
 ```
 
 <a id="staff-matrix"></a>
 
-### 3.3. Что можно в каждом статусе
+### 3.2. Что можно в каждом статусе
 
 | Статус |  |
 | --- |
 | Active |  |
 
-✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; **?** — не решено.
-
-**Создание** (статуса до команды нет): [CreateStaff](#createstaff) → «Active».
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
 <a id="staff-commands"></a>
 
-### 3.4. Команды
+### 3.3. Команды
 
 <a id="createstaff"></a>
 
@@ -377,6 +379,15 @@ stateDiagram-v2
 - **Создаёт:** «Staff» в статусе «Active»; id — *code*.
 - **Меняет:** `name` ← *name*.
 - **Примеры:** [Сотрудник — ключ задаёт фабрика (табельный номер)](scenarios.md#sc-key-staff-create)
+
+<a id="staff-fields"></a>
+
+### 3.4. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| name | `name` | строка |  |
 
 [↑ к содержанию](#содержание)
 
@@ -392,42 +403,31 @@ stateDiagram-v2
 
 **Кто видит по id:** Clerk (правила чтения нет).
 
-<a id="board-fields"></a>
-
-### 4.1. Поля
-
-| Поле | В коде | Тип | Описание |
-| --- | --- | --- | --- |
-| id | `id` | строка |  |
-| name | `name` | строка |  |
-| expertIds | `expertIds` | список: ссылка: staff |  |
-| headIds | `headIds` | список: ссылка: staff |  |
-
 <a id="board-states"></a>
 
-### 4.2. Статусы
+### 4.1. Статусы
+
+**Создание:** [CreateBoard](#createboard) → «Open». Объявленный начальный статус (`@initial`) — «Open».
 
 ```mermaid
 stateDiagram-v2
   state "Open" as Open
-  [*] --> Open
+  [*] --> Open: CreateBoard
 ```
 
 <a id="board-matrix"></a>
 
-### 4.3. Что можно в каждом статусе
+### 4.2. Что можно в каждом статусе
 
 | Статус | [AddExpert](#addexpert) |
 | --- | --- |
 | Open | ✓ |
 
-✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; **?** — не решено.
-
-**Создание** (статуса до команды нет): [CreateBoard](#createboard) → «Open».
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
 <a id="board-commands"></a>
 
-### 4.4. Команды
+### 4.3. Команды
 
 <a id="createboard"></a>
 
@@ -451,7 +451,7 @@ stateDiagram-v2
 
 <a id="board-views"></a>
 
-### 4.5. Представления
+### 4.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -464,6 +464,17 @@ stateDiagram-v2
 - **Показывает:** board, где *staffId* ∈ `expertIds`.
 - **Порядок:** `id`.
 - **Примеры:** [Советы эксперта](scenarios.md#sc-key-boards-of-expert)
+
+<a id="board-fields"></a>
+
+### 4.5. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| name | `name` | строка |  |
+| expertIds | `expertIds` | список: ссылка: staff |  |
+| headIds | `headIds` | список: ссылка: staff |  |
 
 [↑ к содержанию](#содержание)
 
@@ -479,48 +490,45 @@ L-66: проверка заявки — одна на заявку; хранит
 
 **Кто видит по id:** Clerk (правила чтения нет).
 
-<a id="review-fields"></a>
-
-### 5.1. Поля
-
-| Поле | В коде | Тип | Описание |
-| --- | --- | --- | --- |
-| id | `id` | строка |  |
-| caseId | `caseId` | ссылка: заявка, **уникально** (иначе [ReviewExists](#reviewexists)) |  |
-| оценка | `score` | целое |  |
-| начата | `startedOn` | дата |  |
-| вывод | `note` | строка, необязательное |  |
-| reviewerId | `reviewerId` | ссылка: staff, необязательное |  |
-
 <a id="review-states"></a>
 
-### 5.2. Статусы
+### 5.1. Статусы
+
+**Создание:** [Заявка: StartReview](#startreview) (создаёт другой агрегат) → «Open». Объявленный начальный статус (`@initial`) — «Open».
 
 ```mermaid
 stateDiagram-v2
   state "Open" as Open
   state "Done" as Done
-  [*] --> Open
+  [*] --> Open: Заявка: StartReview
   Open --> Done: FinishReview
   Done --> [*]
 ```
 
 Не меняют статус: [Rescore](#rescore).
 
+<details><summary>Переходы списком</summary>
+
+| Из статуса | Действие | Условие ветки | В статус |
+| --- | --- | --- | --- |
+| Open | [FinishReview](#finishreview) | — | Done |
+
+</details>
+
 <a id="review-matrix"></a>
 
-### 5.3. Что можно в каждом статусе
+### 5.2. Что можно в каждом статусе
 
 | Статус | [FinishReview](#finishreview) | [Rescore](#rescore) |
 | --- | --- | --- |
 | Open | → Done | ✓ |
-| Done | ✗ RecordClosed | ✗ RecordClosed |
+| Done | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) |
 
-✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; **?** — не решено.
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
 <a id="review-commands"></a>
 
-### 5.4. Команды
+### 5.3. Команды
 
 <a id="finishreview"></a>
 
@@ -546,7 +554,7 @@ stateDiagram-v2
 
 <a id="review-views"></a>
 
-### 5.5. Представления
+### 5.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -577,6 +585,19 @@ stateDiagram-v2
 - **Порядок:** `начата`, `id`.
 - **Примеры:** [Завершённые проверки](scenarios.md#sc-l66-reviews-done)
 
+<a id="review-fields"></a>
+
+### 5.5. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| caseId | `caseId` | ссылка: заявка, **уникально** (иначе [ReviewExists](#reviewexists)) |  |
+| оценка | `score` | целое |  |
+| начата | `startedOn` | дата |  |
+| вывод | `note` | строка, необязательное |  |
+| reviewerId | `reviewerId` | ссылка: staff, необязательное |  |
+
 [↑ к содержанию](#содержание)
 
 <a id="task"></a>
@@ -589,31 +610,18 @@ stateDiagram-v2
 
 **Кто видит по id:** Clerk (правила чтения нет).
 
-<a id="task-fields"></a>
-
-### 6.1. Поля
-
-| Поле | В коде | Тип | Описание |
-| --- | --- | --- | --- |
-| id | `id` | строка |  |
-| caseId | `caseId` | ссылка: заявка |  |
-| note | `note` | строка |  |
-| caseTypeCode | `caseTypeCode` | ссылка: casetype, необязательное |  |
-| срок | `dueOn` | момент (дата и время) |  |
-| версия | `versionNo` | целое, необязательное |  |
-| parentTaskId | `parentTaskId` | ссылка: task, необязательное |  |
-| reviewId | `reviewId` | ссылка: review, необязательное |  |
-
 <a id="task-states"></a>
 
-### 6.2. Статусы
+### 6.1. Статусы
+
+**Создание:** [Заявка: AddTask](#addtask) (создаёт другой агрегат) → «New»; [Заявка: AddTaskTaken](#addtasktaken) (создаёт другой агрегат) → «New»; [Заявка: Remark](#remark) (создаёт другой агрегат) → «New» — если *urgent*; [Заявка: Plan](#plan) (создаёт другой агрегат) → «New»; [Заявка: Plan](#plan) (создаёт другой агрегат) → «New»; [Заявка: Fork](#fork) (создаёт другой агрегат) → «New»; [Заявка: Escalate](#escalate) (создаёт другой агрегат) → «New» — если `previousId` указан; [Заявка: Escalate](#escalate) (создаёт другой агрегат) → «New» — если иначе; [Заявка: Split](#split) (создаёт другой агрегат) → «New». Объявленный начальный статус (`@initial`) — «New».
 
 ```mermaid
 stateDiagram-v2
   state "New" as New
   state "Done" as Done
   state "Cancelled" as Cancelled
-  [*] --> New
+  [*] --> New: Заявка: AddTask, Заявка: AddTaskTaken, Заявка: Remark, Заявка: Plan, Заявка: Fork, Заявка: Escalate, Заявка: Split
   New --> Done: Finish
   New --> Cancelled: Cancel
   Done --> [*]
@@ -622,21 +630,30 @@ stateDiagram-v2
 
 Не меняют статус: [Annotate](#annotate).
 
+<details><summary>Переходы списком</summary>
+
+| Из статуса | Действие | Условие ветки | В статус |
+| --- | --- | --- | --- |
+| New | [Finish](#finish) | — | Done |
+| New | [Cancel](#cancel) | — | Cancelled |
+
+</details>
+
 <a id="task-matrix"></a>
 
-### 6.3. Что можно в каждом статусе
+### 6.2. Что можно в каждом статусе
 
 | Статус | [Annotate](#annotate) | [Finish](#finish) | [Cancel](#cancel) |
 | --- | --- | --- | --- |
 | New | ✓ | → Done | → Cancelled |
-| Done | ✗ RecordClosed | ✗ RecordClosed | ✗ RecordClosed |
-| Cancelled | ✗ RecordClosed | ✗ RecordClosed | ✗ RecordClosed |
+| Done | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) |
+| Cancelled | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) |
 
-✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; **?** — не решено.
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
 <a id="task-commands"></a>
 
-### 6.4. Команды
+### 6.3. Команды
 
 <a id="annotate"></a>
 
@@ -673,7 +690,7 @@ stateDiagram-v2
 
 <a id="task-views"></a>
 
-### 6.5. Представления
+### 6.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -711,6 +728,21 @@ stateDiagram-v2
 - **Счётчик:** сколько записей подходит.
 - **Примеры:** [(проверка инструмента) поиск по словам — все слова запроса в заметке или названии заявки, порядок и регистр не важны](scenarios.md#sc-tasks-find-words) · [(проверка инструмента) поиск по словам — слова нет нигде](scenarios.md#sc-tasks-find-words-none)
 
+<a id="task-fields"></a>
+
+### 6.5. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| caseId | `caseId` | ссылка: заявка |  |
+| note | `note` | строка |  |
+| caseTypeCode | `caseTypeCode` | ссылка: casetype, необязательное |  |
+| срок | `dueOn` | момент (дата и время) |  |
+| версия | `versionNo` | целое, необязательное |  |
+| parentTaskId | `parentTaskId` | ссылка: task, необязательное |  |
+| reviewId | `reviewId` | ссылка: review, необязательное |  |
+
 [↑ к содержанию](#содержание)
 
 <a id="case"></a>
@@ -729,64 +761,45 @@ stateDiagram-v2
 
 **Связанные (только чтение):** `tasks` — task, у которых `caseId` = id; `reviews` — review, у которых `caseId` = id.
 
-<a id="case-fields"></a>
-
-### 7.1. Поля
-
-| Поле | В коде | Тип | Описание |
-| --- | --- | --- | --- |
-| id | `id` | строка, **внешний идентификатор** (UUID) — выдаётся при создании |  |
-| название | `title` | строка |  |
-| номер | `number` | строка, **номер** по шаблону `КНО-{yyyy}-{seq:5}` — выдаётся при создании, **уникально** (иначе [CaseNotOpen](#casenotopen)) |  |
-| unitId | `unitId` | ссылка: unit, необязательное |  |
-| tags | `tags` | список: строка |  |
-| каналы ответа | `outChannels` | список: [OutChannel](#outchannel) |  |
-| unitIds | `unitIds` | список: ссылка: unit |  |
-| previousId | `previousId` | ссылка: заявка, необязательное |  |
-| boardId | `boardId` | ссылка: board, необязательное |  |
-| закрыта | `closedAt` | момент (дата и время), необязательное |  |
-| в архиве | `archivedAt` | момент (дата и время), необязательное |  |
-| минут от закрытия до архива | `closedMinutes` | целое, необязательное |  |
-| настраиваемые поля | `extra` | набор значений (json) |  |
-| срок ответа | `deadlineAt` | момент (дата и время), необязательное |  |
-| ownerId | `ownerId` | ссылка: staff, необязательное |  |
-| caseTypeCode | `caseTypeCode` | ссылка: casetype, необязательное |  |
-| lastTaskId | `lastTaskId` | ссылка: task, необязательное |  |
-| kind | `kind` | [CaseKind](#casekind) |  |
-| inChannel | `inChannel` | [InChannel](#inchannel) |  |
-| outChannel | `outChannel` | [OutChannel](#outchannel), необязательное |  |
-
 <a id="case-states"></a>
 
-### 7.2. Статусы
+### 7.1. Статусы
+
+**Создание:** [Open](#open) → «Open». Объявленный начальный статус (`@initial`) — «Open».
 
 ```mermaid
 stateDiagram-v2
   state "Open" as Open
   state "Closed" as Closed
-  [*] --> Open
+  [*] --> Open: Open
   Open --> Closed: Close
   Closed --> [*]
 ```
 
 Не меняют статус: [AddTask](#addtask), [AddTaskTaken](#addtasktaken), [Fork](#fork), [StartReview](#startreview), [SetKind](#setkind), [SetChannels](#setchannels), [Archive](#archive), [SetDeadline](#setdeadline), [UpdateExtra](#updateextra), [TakeCase](#takecase), [GiveCase](#givecase).
 
+<details><summary>Переходы списком</summary>
+
+| Из статуса | Действие | Условие ветки | В статус |
+| --- | --- | --- | --- |
+| Open | [Close](#close) | — | Closed |
+
+</details>
+
 <a id="case-matrix"></a>
 
-### 7.3. Что можно в каждом статусе
+### 7.2. Что можно в каждом статусе
 
 | Статус | [AddTask](#addtask) | [AddTaskTaken](#addtasktaken) | [Remark](#remark) | [Close](#close) | [Plan](#plan) | [Fork](#fork) | [StartReview](#startreview) | [RequestExtension](#requestextension) | [SetKind](#setkind) | [SetChannels](#setchannels) | [Escalate](#escalate) | [Split](#split) | [Archive](#archive) | [SetDeadline](#setdeadline) | [UpdateExtra](#updateextra) | [Retitle](#retitle) | [TakeCase](#takecase) | [AttachUnit](#attachunit) | [GiveCase](#givecase) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Open | ✓ | ✓ | ✓ | → Closed | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ CaseNotClosed | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Closed | ✗ RecordClosed | ✗ RecordClosed | ✗ RecordClosed | ✗ RecordClosed | ✗ RecordClosed | ✗ RecordClosed | ✗ RecordClosed | ✗ RecordClosed | ✗ RecordClosed | ✗ RecordClosed | ✗ RecordClosed | ✗ RecordClosed | ✓ | ✗ RecordClosed | ✗ RecordClosed | ✗ RecordClosed | ✗ RecordClosed | ✗ CaseNotOpen | ✗ RecordClosed |
+| Closed | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✓ | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ CaseNotOpen | ✗ RecordClosed (конечный) |
 
-✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; **?** — не решено.
-
-**Создание** (статуса до команды нет): [Open](#open) → «Open».
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
 <a id="case-commands"></a>
 
-### 7.4. Команды
+### 7.3. Команды
 
 <a id="open"></a>
 
@@ -1037,7 +1050,7 @@ stateDiagram-v2
 
 <a id="case-views"></a>
 
-### 7.5. Представления
+### 7.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -1174,6 +1187,33 @@ stateDiagram-v2
 - **Страницами:** по 2 (не больше 500), следующая — после последней записи.
 - **Примеры:** [По сроку (ключ jsonb) — открытые, без срока — в конце](scenarios.md#sc-l67-deadline)
 
+<a id="case-fields"></a>
+
+### 7.5. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка, **внешний идентификатор** (UUID) — выдаётся при создании |  |
+| название | `title` | строка |  |
+| номер | `number` | строка, **номер** по шаблону `КНО-{yyyy}-{seq:5}` — выдаётся при создании, **уникально** (иначе [CaseNotOpen](#casenotopen)) |  |
+| unitId | `unitId` | ссылка: unit, необязательное |  |
+| tags | `tags` | список: строка |  |
+| каналы ответа | `outChannels` | список: [OutChannel](#outchannel) |  |
+| unitIds | `unitIds` | список: ссылка: unit |  |
+| previousId | `previousId` | ссылка: заявка, необязательное |  |
+| boardId | `boardId` | ссылка: board, необязательное |  |
+| закрыта | `closedAt` | момент (дата и время), необязательное |  |
+| в архиве | `archivedAt` | момент (дата и время), необязательное |  |
+| минут от закрытия до архива | `closedMinutes` | целое, необязательное |  |
+| настраиваемые поля | `extra` | набор значений (json) |  |
+| срок ответа | `deadlineAt` | момент (дата и время), необязательное |  |
+| ownerId | `ownerId` | ссылка: staff, необязательное |  |
+| caseTypeCode | `caseTypeCode` | ссылка: casetype, необязательное |  |
+| lastTaskId | `lastTaskId` | ссылка: task, необязательное |  |
+| kind | `kind` | [CaseKind](#casekind) |  |
+| inChannel | `inChannel` | [InChannel](#inchannel) |  |
+| outChannel | `outChannel` | [OutChannel](#outchannel), необязательное |  |
+
 [↑ к содержанию](#содержание)
 
 <a id="workcalendar"></a>
@@ -1188,42 +1228,31 @@ stateDiagram-v2
 
 **Кто видит по id:** Clerk (правила чтения нет).
 
-<a id="workcalendar-fields"></a>
-
-### 8.1. Поля
-
-| Поле | В коде | Тип | Описание |
-| --- | --- | --- | --- |
-| id | `id` | строка |  |
-| holidays | `holidays` | список: дата |  |
-| workdays | `workdays` | список: дата |  |
-| часы сокращённых дней | `shortHours` | список: целое |  |
-
 <a id="workcalendar-states"></a>
 
-### 8.2. Статусы
+### 8.1. Статусы
+
+**Создание:** [PublishYear](#publishyear) → «Active». Объявленный начальный статус (`@initial`) — «Active».
 
 ```mermaid
 stateDiagram-v2
   state "Active" as Active
-  [*] --> Active
+  [*] --> Active: PublishYear
 ```
 
 <a id="workcalendar-matrix"></a>
 
-### 8.3. Что можно в каждом статусе
+### 8.2. Что можно в каждом статусе
 
 | Статус |  |
 | --- |
 | Active |  |
 
-✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; **?** — не решено.
-
-**Создание** (статуса до команды нет): [PublishYear](#publishyear) → «Active».
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
 <a id="workcalendar-commands"></a>
 
-### 8.4. Команды
+### 8.3. Команды
 
 <a id="publishyear"></a>
 
@@ -1234,6 +1263,17 @@ stateDiagram-v2
 - **Создаёт:** «WorkCalendar» в статусе «Active»; id — *year*.
 - **Меняет:** `holidays` ← *holidays*; `workdays` ← *workdays*; `часы сокращённых дней` ← *shortHours*.
 - **Примеры:** [Календарь года — даты и целые колонками-массивами, по порядку](scenarios.md#sc-l65-publish-year)
+
+<a id="workcalendar-fields"></a>
+
+### 8.4. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| holidays | `holidays` | список: дата |  |
+| workdays | `workdays` | список: дата |  |
+| часы сокращённых дней | `shortHours` | список: целое |  |
 
 [↑ к содержанию](#содержание)
 
@@ -1251,47 +1291,49 @@ stateDiagram-v2
 
 **Не повторяется:** `childCaseId` + `parentCaseId`; иначе — [LinkExists](#linkexists).
 
+<a id="link-states"></a>
+
+### 9.1. Статусы
+
+**Создание:** [Заявка: Open](#open) (создаёт другой агрегат) → «Active» — если `previousId` указан; [Заявка: Fork](#fork) (создаёт другой агрегат) → «Active» — если `previousId` указан; [Заявка: Escalate](#escalate) (создаёт другой агрегат) → «Active» — если `previousId` указан; [Заявка: Split](#split) (создаёт другой агрегат) → «Active» — если `previousId` указан. Объявленный начальный статус (`@initial`) — «Active».
+
+```mermaid
+stateDiagram-v2
+  state "Active" as Active
+  [*] --> Active: Заявка: Open, Заявка: Fork, Заявка: Escalate, Заявка: Split
+```
+
+<a id="link-matrix"></a>
+
+### 9.2. Что можно в каждом статусе
+
+| Статус |  |
+| --- |
+| Active |  |
+
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
+
+<a id="link-commands"></a>
+
+### 9.3. Команды
+
+<a id="link-invariants"></a>
+
+### 9.4. Инварианты
+
+| Всегда верно | В коде |
+| --- | --- |
+| `childCaseId` ≠ `parentCaseId` | `notSelf` |
+
 <a id="link-fields"></a>
 
-### 9.1. Поля
+### 9.5. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
 | id | `id` | строка |  |
 | childCaseId | `childCaseId` | ссылка: заявка |  |
 | parentCaseId | `parentCaseId` | ссылка: заявка |  |
-
-<a id="link-states"></a>
-
-### 9.2. Статусы
-
-```mermaid
-stateDiagram-v2
-  state "Active" as Active
-  [*] --> Active
-```
-
-<a id="link-matrix"></a>
-
-### 9.3. Что можно в каждом статусе
-
-| Статус |  |
-| --- |
-| Active |  |
-
-✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; **?** — не решено.
-
-<a id="link-commands"></a>
-
-### 9.4. Команды
-
-<a id="link-invariants"></a>
-
-### 9.5. Инварианты
-
-| Всегда верно | В коде |
-| --- | --- |
-| `childCaseId` ≠ `parentCaseId` | `notSelf` |
 
 [↑ к содержанию](#содержание)
 
@@ -1307,40 +1349,31 @@ stateDiagram-v2
 
 **Кто видит по id:** Clerk (правила чтения нет).
 
-<a id="region-fields"></a>
-
-### 10.1. Поля
-
-| Поле | В коде | Тип | Описание |
-| --- | --- | --- | --- |
-| id | `id` | строка |  |
-| name | `name` | строка |  |
-
 <a id="region-states"></a>
 
-### 10.2. Статусы
+### 10.1. Статусы
+
+**Создание:** [CreateRegion](#createregion) → «Active». Объявленный начальный статус (`@initial`) — «Active».
 
 ```mermaid
 stateDiagram-v2
   state "Active" as Active
-  [*] --> Active
+  [*] --> Active: CreateRegion
 ```
 
 <a id="region-matrix"></a>
 
-### 10.3. Что можно в каждом статусе
+### 10.2. Что можно в каждом статусе
 
 | Статус |  |
 | --- |
 | Active |  |
 
-✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; **?** — не решено.
-
-**Создание** (статуса до команды нет): [CreateRegion](#createregion) → «Active».
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
 <a id="region-commands"></a>
 
-### 10.4. Команды
+### 10.3. Команды
 
 <a id="createregion"></a>
 
@@ -1351,6 +1384,15 @@ stateDiagram-v2
 - **Создаёт:** «Region» в статусе «Active»; id — *code*.
 - **Меняет:** `name` ← *name*.
 - **Примеры:** [Свой ключ-строка — код задаёт сотрудник](scenarios.md#sc-own-region)
+
+<a id="region-fields"></a>
+
+### 10.4. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| name | `name` | строка |  |
 
 [↑ к содержанию](#содержание)
 
@@ -1366,42 +1408,31 @@ stateDiagram-v2
 
 **Кто видит по id:** Clerk (правила чтения нет).
 
-<a id="period-fields"></a>
-
-### 11.1. Поля
-
-| Поле | В коде | Тип | Описание |
-| --- | --- | --- | --- |
-| id | `id` | строка |  |
-| note | `note` | строка |  |
-| regionId | `regionId` | ссылка: region, необязательное |  |
-| previousId | `previousId` | ссылка: period, необязательное |  |
-
 <a id="period-states"></a>
 
-### 11.2. Статусы
+### 11.1. Статусы
+
+**Создание:** [OpenPeriod](#openperiod) → «Active». Объявленный начальный статус (`@initial`) — «Active».
 
 ```mermaid
 stateDiagram-v2
   state "Active" as Active
-  [*] --> Active
+  [*] --> Active: OpenPeriod
 ```
 
 <a id="period-matrix"></a>
 
-### 11.3. Что можно в каждом статусе
+### 11.2. Что можно в каждом статусе
 
 | Статус | [RenamePeriod](#renameperiod) |
 | --- | --- |
 | Active | ✓ |
 
-✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; **?** — не решено.
-
-**Создание** (статуса до команды нет): [OpenPeriod](#openperiod) → «Active».
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
 <a id="period-commands"></a>
 
-### 11.4. Команды
+### 11.3. Команды
 
 <a id="openperiod"></a>
 
@@ -1428,7 +1459,7 @@ stateDiagram-v2
 
 <a id="period-views"></a>
 
-### 11.5. Представления
+### 11.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -1441,6 +1472,17 @@ stateDiagram-v2
 - **Показывает:** period, где `regionId` указан **и** `regionId` = *regionId*.
 - **Порядок:** `id`.
 - **Примеры:** [Периоды региона](scenarios.md#sc-own-periods-of-region)
+
+<a id="period-fields"></a>
+
+### 11.5. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| note | `note` | строка |  |
+| regionId | `regionId` | ссылка: region, необязательное |  |
+| previousId | `previousId` | ссылка: period, необязательное |  |
 
 [↑ к содержанию](#содержание)
 
@@ -1456,29 +1498,11 @@ stateDiagram-v2
 
 **Связанные (только чтение):** `children` — probe, у которых `parentId` = id.
 
-<a id="probe-fields"></a>
-
-### 12.1. Поля
-
-| Поле | В коде | Тип | Описание |
-| --- | --- | --- | --- |
-| id | `id` | строка |  |
-| code | `code` | строка |  |
-| note | `note` | строка, необязательное |  |
-| n | `n` | целое |  |
-| m | `m` | целое, необязательное |  |
-| day | `day` | дата |  |
-| at | `at` | момент (дата и время), необязательное |  |
-| flag | `flag` | да/нет |  |
-| kind | `kind` | [CaseKind](#casekind) |  |
-| extra | `extra` | набор значений (json) |  |
-| ownerId | `ownerId` | ссылка: staff, необязательное |  |
-| caseId | `caseId` | ссылка: заявка, необязательное |  |
-| parentId | `parentId` | ссылка: probe, необязательное |  |
-
 <a id="probe-states"></a>
 
-### 12.2. Статусы
+### 12.1. Статусы
+
+**Создание:** команд создания нет. Объявленный начальный статус (`@initial`) — «Active».
 
 ```mermaid
 stateDiagram-v2
@@ -1488,21 +1512,21 @@ stateDiagram-v2
 
 <a id="probe-matrix"></a>
 
-### 12.3. Что можно в каждом статусе
+### 12.2. Что можно в каждом статусе
 
 | Статус |  |
 | --- |
 | Active |  |
 
-✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; **?** — не решено.
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
 <a id="probe-commands"></a>
 
-### 12.4. Команды
+### 12.3. Команды
 
 <a id="probe-views"></a>
 
-### 12.5. Представления
+### 12.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -1808,6 +1832,26 @@ stateDiagram-v2
 - **Порядок:** `id`.
 - **Примеры:** [P16FlaggedChild — @hasMany по необязательной ссылке (пробы без parentId ничьи)](scenarios.md#sc-probe-p16)
 
+<a id="probe-fields"></a>
+
+### 12.5. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| code | `code` | строка |  |
+| note | `note` | строка, необязательное |  |
+| n | `n` | целое |  |
+| m | `m` | целое, необязательное |  |
+| day | `day` | дата |  |
+| at | `at` | момент (дата и время), необязательное |  |
+| flag | `flag` | да/нет |  |
+| kind | `kind` | [CaseKind](#casekind) |  |
+| extra | `extra` | набор значений (json) |  |
+| ownerId | `ownerId` | ссылка: staff, необязательное |  |
+| caseId | `caseId` | ссылка: заявка, необязательное |  |
+| parentId | `parentId` | ссылка: probe, необязательное |  |
+
 [↑ к содержанию](#содержание)
 
 <a id="label"></a>
@@ -1820,51 +1864,33 @@ stateDiagram-v2
 
 **Кто видит по id:** никто — только через представления.
 
-<a id="label-fields"></a>
-
-### 13.1. Поля
-
-| Поле | В коде | Тип | Описание |
-| --- | --- | --- | --- |
-| id | `id` | строка |  |
-| name | `name` | строка |  |
-| color | `color` | строка |  |
-
-<a id="label-derived"></a>
-
-### 13.2. Вычисляемые поля
-
-| Поле | В коде | Как считается |
-| --- | --- | --- |
-| подпись | `display` | "`name` (`color`)" |
-
 <a id="label-states"></a>
 
-### 13.3. Статусы
+### 13.1. Статусы
+
+**Создание:** [CreateLabel](#createlabel) → «Active». Объявленный начальный статус (`@initial`) — «Active».
 
 ```mermaid
 stateDiagram-v2
   state "Active" as Active
-  [*] --> Active
+  [*] --> Active: CreateLabel
 ```
 
 Не меняют статус: [Recolor](#recolor).
 
 <a id="label-matrix"></a>
 
-### 13.4. Что можно в каждом статусе
+### 13.2. Что можно в каждом статусе
 
 | Статус | [Recolor](#recolor) |
 | --- | --- |
 | Active | ✓ |
 
-✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; **?** — не решено.
-
-**Создание** (статуса до команды нет): [CreateLabel](#createlabel) → «Active».
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
 <a id="label-commands"></a>
 
-### 13.5. Команды
+### 13.3. Команды
 
 <a id="createlabel"></a>
 
@@ -1893,7 +1919,7 @@ stateDiagram-v2
 
 <a id="label-views"></a>
 
-### 13.6. Представления
+### 13.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -1907,6 +1933,24 @@ stateDiagram-v2
 - **Порядок:** `id`.
 - **Примеры:** [Поиск по названию — без учёта регистра параметра](scenarios.md#sc-label-by-name)
 
+<a id="label-fields"></a>
+
+### 13.5. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| name | `name` | строка |  |
+| color | `color` | строка |  |
+
+<a id="label-derived"></a>
+
+### 13.6. Вычисляемые поля
+
+| Поле | В коде | Как считается |
+| --- | --- | --- |
+| подпись | `display` | "`name` (`color`)" |
+
 [↑ к содержанию](#содержание)
 
 <a id="pool"></a>
@@ -1919,23 +1963,11 @@ stateDiagram-v2
 
 **Кто видит по id:** Clerk (правила чтения нет).
 
-<a id="pool-fields"></a>
-
-### 14.1. Поля
-
-| Поле | В коде | Тип | Описание |
-| --- | --- | --- | --- |
-| id | `id` | строка |  |
-| name | `name` | строка |  |
-| free | `free` | целое |  |
-| wagons | `wagons` | целое |  |
-| note | `note` | строка, необязательное |  |
-| lastDealId | `lastDealId` | строка, необязательное |  |
-| kind | `kind` | [CaseKind](#casekind) | (0.13.2) поле-перечисление со строкой справочника: сделка читает его через связь — a.kindRow.level |
-
 <a id="pool-states"></a>
 
-### 14.2. Статусы
+### 14.1. Статусы
+
+**Создание:** команд создания нет. Объявленный начальный статус (`@initial`) — «Open».
 
 ```mermaid
 stateDiagram-v2
@@ -1947,17 +1979,17 @@ stateDiagram-v2
 
 <a id="pool-matrix"></a>
 
-### 14.3. Что можно в каждом статусе
+### 14.2. Что можно в каждом статусе
 
 | Статус | [Load](#load) | [Take](#take) | [Mark](#mark) |
 | --- | --- | --- | --- |
 | Open | ✓ | ✓ | ✓ |
 
-✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; **?** — не решено.
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
 <a id="pool-commands"></a>
 
-### 14.4. Команды
+### 14.3. Команды
 
 <a id="load"></a>
 
@@ -1994,6 +2026,20 @@ stateDiagram-v2
 - **Меняет:** `note` ← *note*; `lastDealId` ← *dealId*.
 - **Примеров нет.**
 
+<a id="pool-fields"></a>
+
+### 14.4. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| name | `name` | строка |  |
+| free | `free` | целое |  |
+| wagons | `wagons` | целое |  |
+| note | `note` | строка, необязательное |  |
+| lastDealId | `lastDealId` | строка, необязательное |  |
+| kind | `kind` | [CaseKind](#casekind) | (0.13.2) поле-перечисление со строкой справочника: сделка читает его через связь — a.kindRow.level |
+
 [↑ к содержанию](#содержание)
 
 <a id="dealextra"></a>
@@ -2008,19 +2054,11 @@ stateDiagram-v2
 
 **Кто видит по id:** Clerk (правила чтения нет).
 
-<a id="dealextra-fields"></a>
-
-### 15.1. Поля
-
-| Поле | В коде | Тип | Описание |
-| --- | --- | --- | --- |
-| id | `id` | строка |  |
-| dealId | `dealId` | ссылка: deal |  |
-| amount | `amount` | целое |  |
-
 <a id="dealextra-states"></a>
 
-### 15.2. Статусы
+### 15.1. Статусы
+
+**Создание:** команд создания нет. Объявленный начальный статус (`@initial`) — «Active».
 
 ```mermaid
 stateDiagram-v2
@@ -2030,17 +2068,27 @@ stateDiagram-v2
 
 <a id="dealextra-matrix"></a>
 
-### 15.3. Что можно в каждом статусе
+### 15.2. Что можно в каждом статусе
 
 | Статус |  |
 | --- |
 | Active |  |
 
-✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; **?** — не решено.
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
 <a id="dealextra-commands"></a>
 
-### 15.4. Команды
+### 15.3. Команды
+
+<a id="dealextra-fields"></a>
+
+### 15.4. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| dealId | `dealId` | ссылка: deal |  |
+| amount | `amount` | целое |  |
 
 [↑ к содержанию](#содержание)
 
@@ -2056,22 +2104,40 @@ stateDiagram-v2
 
 **Связанные (только чтение):** `extras` — dealextra, у которых `dealId` = id.
 
-<a id="deal-fields"></a>
+<a id="deal-states"></a>
 
-### 16.1. Поля
+### 16.1. Статусы
 
-| Поле | В коде | Тип | Описание |
+**Создание:** [CreateDeal](#createdeal) → «Open». Объявленный начальный статус (`@initial`) — «Open».
+
+```mermaid
+stateDiagram-v2
+  state "Open" as Open
+  [*] --> Open: CreateDeal
+  Open --> Open: Touch
+```
+
+<details><summary>Переходы списком</summary>
+
+| Из статуса | Действие | Условие ветки | В статус |
 | --- | --- | --- | --- |
-| id | `id` | строка |  |
-| aId | `aId` | ссылка: pool |  |
-| bId | `bId` | ссылка: pool |  |
-| qty | `qty` | целое |  |
-| level | `level` | целое |  |
-| day | `day` | дата, необязательное |  |
+| Open | [Touch](#touch) | — | Open (тот же) |
+
+</details>
+
+<a id="deal-matrix"></a>
+
+### 16.2. Что можно в каждом статусе
+
+| Статус | [Touch](#touch) |
+| --- | --- |
+| Open | ↻ Open |
+
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
 <a id="deal-rules"></a>
 
-### 16.2. Правила
+### 16.3. Правила
 
 Именованные условия: в проверках и вариантах команд — по названию.
 
@@ -2080,32 +2146,9 @@ stateDiagram-v2
 | <a id="rule-deal-spare"></a>сколько останется на складе «a» после сделки | `spare` | `a.free` − `qty` |
 | <a id="rule-deal-extrastotal"></a>доп. расходы сделки | `extrasTotal` | сумма `amount` по `extras` |
 
-<a id="deal-states"></a>
-
-### 16.3. Статусы
-
-```mermaid
-stateDiagram-v2
-  state "Open" as Open
-  [*] --> Open
-  Open --> Open: Touch
-```
-
-<a id="deal-matrix"></a>
-
-### 16.4. Что можно в каждом статусе
-
-| Статус | [Touch](#touch) |
-| --- | --- |
-| Open | ✓ |
-
-✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; **?** — не решено.
-
-**Создание** (статуса до команды нет): [CreateDeal](#createdeal) → «Open».
-
 <a id="deal-commands"></a>
 
-### 16.5. Команды
+### 16.4. Команды
 
 <a id="createdeal"></a>
 
@@ -2133,7 +2176,7 @@ stateDiagram-v2
 
 <a id="deal-views"></a>
 
-### 16.6. Представления
+### 16.5. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -2181,6 +2224,19 @@ stateDiagram-v2
    - extras `extras` ← сумма [доп. расходы сделки](#rule-deal-extrastotal)
 - **Примеры:** [Сводка за период — по кварталам](scenarios.md#sc-sim-deal-year)
 
+<a id="deal-fields"></a>
+
+### 16.6. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| aId | `aId` | ссылка: pool |  |
+| bId | `bId` | ссылка: pool |  |
+| qty | `qty` | целое |  |
+| level | `level` | целое |  |
+| day | `day` | дата, необязательное |  |
+
 [↑ к содержанию](#содержание)
 
 <a id="ticket"></a>
@@ -2193,30 +2249,18 @@ stateDiagram-v2
 
 **Кто видит по id:** Clerk (правила чтения нет).
 
-<a id="ticket-fields"></a>
-
-### 17.1. Поля
-
-| Поле | В коде | Тип | Описание |
-| --- | --- | --- | --- |
-| id | `id` | строка |  |
-| наименование | `name` | строка |  |
-| краткое наименование | `shortName` | строка |  |
-| срок | `deadlineAt` | момент (дата и время), необязательное |  |
-| выделено | `allocatedAt` | момент (дата и время), необязательное |  |
-| напомнено | `remindedAt` | момент (дата и время), необязательное |  |
-| рабочих часов в работе | `hoursSpent` | целое, необязательное |  |
-
 <a id="ticket-states"></a>
 
-### 17.2. Статусы
+### 17.1. Статусы
+
+**Создание:** [OpenTicket](#openticket) → «New». Объявленный начальный статус (`@initial`) — «New».
 
 ```mermaid
 stateDiagram-v2
   state "New" as New
   state "Allocated" as Allocated
   state "Closed" as Closed
-  [*] --> New
+  [*] --> New: OpenTicket
   New --> Allocated: Allocate
   Allocated --> Closed: CloseTicket
   Closed --> [*]
@@ -2224,23 +2268,30 @@ stateDiagram-v2
 
 Не меняют статус: [Remind](#remind).
 
+<details><summary>Переходы списком</summary>
+
+| Из статуса | Действие | Условие ветки | В статус |
+| --- | --- | --- | --- |
+| New | [Allocate](#allocate) | — | Allocated |
+| Allocated | [CloseTicket](#closeticket) | — | Closed |
+
+</details>
+
 <a id="ticket-matrix"></a>
 
-### 17.3. Что можно в каждом статусе
+### 17.2. Что можно в каждом статусе
 
 | Статус | [Allocate](#allocate) | [Remind](#remind) | [ShiftDeadline](#shiftdeadline) | [CloseTicket](#closeticket) |
 | --- | --- | --- | --- | --- |
 | New | → Allocated | ✗ NotAllocated | ✓ | ✗ NotAllocated |
 | Allocated | ✗ AlreadyAllocated | ✓ | ✓ | → Closed |
-| Closed | ✗ RecordClosed | ✗ RecordClosed | ✗ RecordClosed | ✗ RecordClosed |
+| Closed | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) |
 
-✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; **?** — не решено.
-
-**Создание** (статуса до команды нет): [OpenTicket](#openticket) → «New».
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
 <a id="ticket-commands"></a>
 
-### 17.4. Команды
+### 17.3. Команды
 
 <a id="openticket"></a>
 
@@ -2304,7 +2355,7 @@ stateDiagram-v2
 
 <a id="ticket-views"></a>
 
-### 17.5. Представления
+### 17.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -2328,6 +2379,20 @@ stateDiagram-v2
 - **Порядок:** `id`.
 - **Примеры:** [Срок в ближайшие 24 рабочих часа — с пятницы 15:00 до понедельника 15:00](scenarios.md#sc-hours-due-within)
 
+<a id="ticket-fields"></a>
+
+### 17.5. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| наименование | `name` | строка |  |
+| краткое наименование | `shortName` | строка |  |
+| срок | `deadlineAt` | момент (дата и время), необязательное |  |
+| выделено | `allocatedAt` | момент (дата и время), необязательное |  |
+| напомнено | `remindedAt` | момент (дата и время), необязательное |  |
+| рабочих часов в работе | `hoursSpent` | целое, необязательное |  |
+
 [↑ к содержанию](#содержание)
 
 <a id="lot"></a>
@@ -2342,50 +2407,45 @@ stateDiagram-v2
 
 **Кто видит по id:** Clerk (правила чтения нет). **Примеры:** [Партия по id — вес и влажность](scenarios.md#sc-lot-read)
 
-<a id="lot-fields"></a>
-
-### 18.1. Поля
-
-| Поле | В коде | Тип | Описание |
-| --- | --- | --- | --- |
-| id | `id` | строка |  |
-| вагонов | `wagons` | целое |  |
-| норма вагона (т) | `norm` | число, 2 знака после запятой; хранится целым × 100, единица t |  |
-| вес (т) | `tons` | число, 2 знака после запятой; хранится целым × 100, единица t |  |
-| влажность (%) | `moisture` | число, 1 знак после запятой; хранится целым × 10, необязательное |  |
-| цена за тонну (коп.) | `price` | целое |  |
-
 <a id="lot-states"></a>
 
-### 18.2. Статусы
+### 18.1. Статусы
+
+**Создание:** [CreateLot](#createlot) → «Open». Объявленный начальный статус (`@initial`) — «Open».
 
 ```mermaid
 stateDiagram-v2
   state "Open" as Open
   state "Shipped" as Shipped
-  [*] --> Open
+  [*] --> Open: CreateLot
   Open --> Shipped: Ship
   Shipped --> [*]
 ```
 
 Не меняют статус: [SetMoisture](#setmoisture).
 
+<details><summary>Переходы списком</summary>
+
+| Из статуса | Действие | Условие ветки | В статус |
+| --- | --- | --- | --- |
+| Open | [Ship](#ship) | — | Shipped |
+
+</details>
+
 <a id="lot-matrix"></a>
 
-### 18.3. Что можно в каждом статусе
+### 18.2. Что можно в каждом статусе
 
 | Статус | [SetMoisture](#setmoisture) | [Ship](#ship) |
 | --- | --- | --- |
 | Open | ✓ | → Shipped |
-| Shipped | ✗ LotIsShipped | ✗ LotIsShipped |
+| Shipped | ✗ LotIsShipped (конечный) | ✗ LotIsShipped (конечный) |
 
-✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; **?** — не решено.
-
-**Создание** (статуса до команды нет): [CreateLot](#createlot) → «Open».
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
 <a id="lot-commands"></a>
 
-### 18.4. Команды
+### 18.3. Команды
 
 <a id="createlot"></a>
 
@@ -2440,7 +2500,7 @@ stateDiagram-v2
 
 <a id="lot-views"></a>
 
-### 18.5. Представления
+### 18.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -2475,6 +2535,19 @@ stateDiagram-v2
    - avgTonsW `avgTonsW` ← среднее `вес (т)` + 0, взвешенное по `вагонов`
 - **Примеры:** [Сводка партий — общий и средний вес, среднее вагонов по статусу](scenarios.md#sc-lot-totals)
 
+<a id="lot-fields"></a>
+
+### 18.5. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| вагонов | `wagons` | целое |  |
+| норма вагона (т) | `norm` | число, 2 знака после запятой; хранится целым × 100, единица t |  |
+| вес (т) | `tons` | число, 2 знака после запятой; хранится целым × 100, единица t |  |
+| влажность (%) | `moisture` | число, 1 знак после запятой; хранится целым × 10, необязательное |  |
+| цена за тонну (коп.) | `price` | целое |  |
+
 [↑ к содержанию](#содержание)
 
 <a id="dictcasekind"></a>
@@ -2493,24 +2566,11 @@ stateDiagram-v2
 
 **Записи не удаляются** (@noDelete): удаление запрещено и в базе.
 
-<a id="dictcasekind-fields"></a>
-
-### 19.1. Поля
-
-| Поле | В коде | Тип | Описание |
-| --- | --- | --- | --- |
-| код | `id` | строка |  |
-| название | `title` | строка |  |
-| порядок | `sortOrder` | целое |  |
-| описание | `description` | строка, необязательное |  |
-| действует с | `validFrom` | дата, необязательное |  |
-| действует по | `validTo` | дата, необязательное |  |
-| внешний контроль | `isExternal` | да/нет |  |
-| level | `level` | целое |  |
-
 <a id="dictcasekind-states"></a>
 
-### 19.2. Статусы
+### 19.1. Статусы
+
+**Создание:** команд создания нет. Объявленный начальный статус (`@initial`) — «действует».
 
 ```mermaid
 stateDiagram-v2
@@ -2525,20 +2585,31 @@ stateDiagram-v2
 
 Не меняют статус: [Исправить значение](#updatedictcasekind).
 
+<details><summary>Переходы списком</summary>
+
+| Из статуса | Действие | Условие ветки | В статус |
+| --- | --- | --- | --- |
+| действует | [Действует / не действует](#setdictcasekindactive) | *active* | действует (тот же) |
+| действует | [Действует / не действует](#setdictcasekindactive) | не *active* | не действует |
+| не действует | [Действует / не действует](#setdictcasekindactive) | *active* | действует |
+| не действует | [Действует / не действует](#setdictcasekindactive) | не *active* | не действует (тот же) |
+
+</details>
+
 <a id="dictcasekind-matrix"></a>
 
-### 19.3. Что можно в каждом статусе
+### 19.2. Что можно в каждом статусе
 
 | Статус | [Исправить значение](#updatedictcasekind) | [Действует / не действует](#setdictcasekindactive) |
 | --- | --- | --- |
 | действует | ✓ | → действует / не действует |
 | не действует | ✓ | → действует / не действует |
 
-✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; **?** — не решено.
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
 <a id="dictcasekind-commands"></a>
 
-### 19.4. Команды
+### 19.3. Команды
 
 <a id="updatedictcasekind"></a>
 
@@ -2571,7 +2642,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-views"></a>
 
-### 19.5. Представления
+### 19.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -2585,6 +2656,21 @@ stateDiagram-v2
 - **Показывает:** dictcasekind, где да.
 - **Порядок:** `порядок`, `код`, `код`.
 - **Примеры:** [Системный справочник — значения есть сразу](scenarios.md#sc-sysdict-list)
+
+<a id="dictcasekind-fields"></a>
+
+### 19.5. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| код | `id` | строка |  |
+| название | `title` | строка |  |
+| порядок | `sortOrder` | целое |  |
+| описание | `description` | строка, необязательное |  |
+| действует с | `validFrom` | дата, необязательное |  |
+| действует по | `validTo` | дата, необязательное |  |
+| внешний контроль | `isExternal` | да/нет |  |
+| level | `level` | целое |  |
 
 [↑ к содержанию](#содержание)
 
@@ -2604,22 +2690,11 @@ stateDiagram-v2
 
 **Записи не удаляются** (@noDelete): удаление запрещено и в базе.
 
-<a id="dictchannel-fields"></a>
-
-### 20.1. Поля
-
-| Поле | В коде | Тип | Описание |
-| --- | --- | --- | --- |
-| код | `id` | строка |  |
-| название | `title` | строка |  |
-| порядок | `sortOrder` | целое |  |
-| описание | `description` | строка, необязательное |  |
-| действует с | `validFrom` | дата, необязательное |  |
-| действует по | `validTo` | дата, необязательное |  |
-
 <a id="dictchannel-states"></a>
 
-### 20.2. Статусы
+### 20.1. Статусы
+
+**Создание:** команд создания нет. Объявленный начальный статус (`@initial`) — «действует».
 
 ```mermaid
 stateDiagram-v2
@@ -2634,20 +2709,31 @@ stateDiagram-v2
 
 Не меняют статус: [Исправить значение](#updatedictchannel).
 
+<details><summary>Переходы списком</summary>
+
+| Из статуса | Действие | Условие ветки | В статус |
+| --- | --- | --- | --- |
+| действует | [Используется / не используется](#setdictchannelactive) | *active* | действует (тот же) |
+| действует | [Используется / не используется](#setdictchannelactive) | не *active* | не действует |
+| не действует | [Используется / не используется](#setdictchannelactive) | *active* | действует |
+| не действует | [Используется / не используется](#setdictchannelactive) | не *active* | не действует (тот же) |
+
+</details>
+
 <a id="dictchannel-matrix"></a>
 
-### 20.3. Что можно в каждом статусе
+### 20.2. Что можно в каждом статусе
 
 | Статус | [Исправить значение](#updatedictchannel) | [Используется / не используется](#setdictchannelactive) |
 | --- | --- | --- |
 | действует | ✓ | → действует / не действует |
 | не действует | ✓ | → действует / не действует |
 
-✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; **?** — не решено.
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
 <a id="dictchannel-commands"></a>
 
-### 20.4. Команды
+### 20.3. Команды
 
 <a id="updatedictchannel"></a>
 
@@ -2679,7 +2765,7 @@ stateDiagram-v2
 
 <a id="dictchannel-views"></a>
 
-### 20.5. Представления
+### 20.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -2693,6 +2779,19 @@ stateDiagram-v2
 - **Показывает:** канал связи, где да.
 - **Порядок:** `порядок`, `код`, `код`.
 - **Примеры:** [Общий справочник каналов — объединение кодов двух перечислений](scenarios.md#sc-channel-list)
+
+<a id="dictchannel-fields"></a>
+
+### 20.5. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| код | `id` | строка |  |
+| название | `title` | строка |  |
+| порядок | `sortOrder` | целое |  |
+| описание | `description` | строка, необязательное |  |
+| действует с | `validFrom` | дата, необязательное |  |
+| действует по | `validTo` | дата, необязательное |  |
 
 [↑ к содержанию](#содержание)
 

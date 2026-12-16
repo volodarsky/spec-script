@@ -7,13 +7,16 @@ import { pageInventory, problems } from './reading/inventory.ts';
 import { buildBook, readSpecFiles, type Book } from './reading/book.ts';
 import { recordFacts, targetOf, valuesFacts, tableOf, rowModelOf, listTable } from './reading/facts.ts';
 import { loadIR } from './lib.ts';
+import { loadProfile } from './rel.ts';
 import { shownValue, moneyText, momentText, moneyLabel } from './labels.ts';
 import { buildCard, actionSentence } from './reading/card.ts';
+import { statusGraph, outcomes } from './reading/status.ts';
+import { flowSvg, wrap } from './reading/diagrams.ts';
 
 const ROOT = (p: string) => fileURLToPath(new URL(`../../../${p}`, import.meta.url));
 // книга проекта: IR из out/ (его свежесть проверяет verify), сценарии — из spec/ заново
 const bookOf = (project: string, timezone = 'Europe/Moscow'): Book =>
-  buildBook(loadIR(ROOT(`${project}/out/model.ir.json`)), readSpecFiles(ROOT(project)), { project: { name: project.split('/').pop(), timezone } } as any);
+  (pr => buildBook(loadIR(ROOT(`${project}/out/model.ir.json`)), readSpecFiles(ROOT(project)), { ...pr, project: { ...pr.project, name: project.split('/').pop(), timezone } } as any))(loadProfile(ROOT(`${project}/profile.yaml`)));
 // текст для сравнения: неразрывные пробелы сумм — как обычные
 const show = (...a: Parameters<typeof shownValue>) => N(shownValue(...a));
 const money_ = (v: number | bigint) => N(moneyText(v));
@@ -76,7 +79,7 @@ test('факты: слои instantiate с источником, расчёт @de
   assert.equal(state.paid, 100000);
   // отказ рядом: без явного id и времени — id из образца, не из соседнего примера
   const over = vet.byId.get('inv/overpay-limit')!;
-  assert.equal(targetOf(vet.ir, over)!.id, '00000000-0000-7000-8000-000000000001');
+  assert.equal(targetOf(vet.ir, over)!.id, 'invoice_1');   // id образца — как в сценарии, не UUID домена
   assert.equal(over.at, undefined);
   // фабрика и запрос — цели нет; чтение — запись с id чтения
   const factory = vet.pages.find(p => p.kind === 'command' && (vet.ir.aggregates[p.aggregate!] as any).commands[p.operation].factory)!;
@@ -171,11 +174,13 @@ test('рассказ: ситуация, кто что делает, ожидан
   const vet = bookOf('examples/vetclinic');
   const pay = cardOf(vet, 'inv/pay-change');
   assert.deepEqual(pay.lead, ['Счёт invoice_1: частично оплачен.', 'Администратор регистратуры 1003 принимает оплату.', 'Способ: наличные; сумма: 1 400 ₽.', 'Ожидается успех.']);
-  assert.deepEqual(pay.flow, { before: ['До действия', 'частично оплачен'], action: ['Действие', 'Принять оплату'], after: ['Ожидается', 'оплачен'] });
+  assert.deepEqual(pay.flow, { before: ['До действия', 'частично оплачен'], action: ['Действие', 'Принять оплату'], after: ['Ожидается', 'оплачен'], events: ['Платёж принят', 'Счёт оплачен'] });
   assert.ok(pay.context.includes('Время действия: 10.11.2026 10:50 (Europe/Moscow; записано: 2026-11-10T10:50:00+03:00)'));
   const over = cardOf(vet, 'inv/overpay-limit');
   assert.equal(over.lead[1], 'Администратор регистратуры 1003 пытается принять оплату.');
   assert.ok(!over.context.some(c => c.startsWith('Время')), 'времени в отказе нет — не переносится из соседнего примера');
+  assert.ok(over.context.includes('Id записи «Счёт» в сценарии не задан: invoice_1 — из образца модели'));
+  assert.ok(!pay.context.some(c => c.startsWith('Id записи')));
   assert.equal(over.flow.after[0], 'Ожидается отказ');
   const read = cardOf(vet, 'inv/read-owner');
   assert.equal(read.lead[1], 'Владелец питомца owner_1 открывает запись «Счёт» invoice_1.');
@@ -271,4 +276,84 @@ test('расчёт и сравнение: разница введённой и �
     assert.equal(vet.byId.get(c.ref.key)!.key, p.key);
     assert.notEqual(!vet.byId.get(c.ref.key)!.error, !p.error);
   }
+});
+
+test('граф статусов: решения decide, ветки по дереву условия (in, ||, !, неизвестное), все способы создания, creates другого агрегата (D07a)', () => {
+  const vet = bookOf('examples/vetclinic');
+  const ir: any = structuredClone(vet.ir);
+  const ap = statusGraph(ir, 'Appointment');
+  assert.deepEqual(ap.creation.map(c => `${c.command}→${c.to}`), ['Request→Requested', 'Book→Confirmed', 'WalkIn→CheckedIn']);
+  assert.equal(ap.initial, 'Requested');
+  assert.deepEqual(statusGraph(ir, 'Vaccination').creation.map(c => [c.aggregate, c.command, c.factory, c.to]), [['Pet', 'RecordVaccination', false, 'Active']]);
+  // запрет, конечный и «не решено» различаются; запрещённый переход не рисуется
+  assert.equal(ap.cells.Completed.Confirm.kind, 'terminal');
+  assert.equal(ap.cells.CheckedIn.Confirm.kind, 'forbidden');
+  assert.equal(ap.cells.Requested.MarkNoShow.kind, 'undecided');
+  assert.ok(!ap.edges.some(e => e.from === 'CheckedIn' && e.command === 'Cancel'));
+  assert.ok(ap.keep.includes('Reschedule') && !ap.edges.some(e => e.command === 'Reschedule'));
+  assert.equal(outcomes('Confirmed', ap.cells.Confirmed.Reschedule).join(), 'Confirmed');
+  // самопереход (явный to = исходный) — ребро «в тот же»; данные решают — несколько исходов
+  const inv = statusGraph(ir, 'Invoice');
+  assert.deepEqual(outcomes('PartiallyPaid', inv.cells.PartiallyPaid.Pay), ['Paid', 'PartiallyPaid']);
+  assert.ok(inv.edges.some(e => e.from === 'PartiallyPaid' && e.to === 'PartiallyPaid' && e.command === 'Pay' && !e.when));   // «иначе» после ветки «оплачен»
+  // условия по статусу — деревом, не текстом: in, ||, !; прочее — видно и «зависит от данных»
+  const pay = ir.aggregates.Invoice.commands.Pay;
+  const [b0, b1] = pay.branches;
+  pay.branches = [
+    { ...b0, when: "self.status in ['Issued'] && input.amount > 0", to: 'Paid' },
+    { ...b1, when: "!(self.status == 'Issued') || input.amount < 0", to: 'PartiallyPaid' },
+    { ...b1, when: undefined, to: 'Cancelled' },
+  ];
+  const g = statusGraph(ir, 'Invoice');
+  const ways = (s: string) => (g.cells[s].Pay as any).ways.map((w: any) => `${w.branch}:${w.to}:${w.always}`);
+  assert.deepEqual(ways('Issued'), ['0:Paid:false', '1:PartiallyPaid:false', '2:Cancelled:true']);
+  assert.deepEqual(ways('PartiallyPaid'), ['1:PartiallyPaid:true']);   // !(…) || … — верно всегда: «иначе» недостижимо
+  // правило по имени без дерева (или незнакомая форма) — условие неизвестно, ветка остаётся
+  pay.branches[0].when = "size(self.payments) > 0 && self.status != 'Paid'";   // статус не исключает, остальное — данные
+  assert.deepEqual((statusGraph(ir, 'Invoice').cells.PartiallyPaid.Pay as any).ways.map((w: any) => w.branch), [0, 1]);
+  // агрегат без переходов: рёбер нет, создание — фабрика
+  const owner = statusGraph(ir, 'Breed');
+  assert.ok(owner.creation.length === 1 && owner.creation[0].factory);
+  // в model.md: создание, рёбра списком и матрица — из той же таблицы
+  const md = readFileSync(ROOT('examples/vetclinic/out/model.md'), 'utf8');
+  const sec = md.slice(md.indexOf('<a id="appointment-states">'), md.indexOf('<a id="appointment-rules">'));
+  assert.match(sec, /\*\*Создание:\*\* \[Записаться\]\(#request\) → «заявка»; \[Записать\]\(#book\) → «подтверждена»; \[Принять без записи\]\(#walkin\) → «пришёл»/);
+  assert.match(sec, /\[\*\] --> Confirmed: Записать/);
+  assert.match(sec, /✗ AppointmentClosed \(конечный\)/);
+  assert.match(sec, /\| заявка \| \[Подтвердить\]\(#confirm\) \| — \| подтверждена \|/);
+  const vacc = md.slice(md.indexOf('<a id="vaccination-states">'));
+  assert.match(vacc, /\*\*Создание:\*\* \[Питомец: Записать прививку\]\(#recordvaccination\) \(создаёт другой агрегат\) → «действует»/);
+});
+
+test('схема сценария: команда, фабрика, отказ без статуса после, чтение, выборка, известный эффект, события отдельно; SVG детерминирован (D08a)', () => {
+  const vet = bookOf('examples/vetclinic');
+  const flow = (id: string) => { const f = cardOf(vet, id).flow; return [f.before, f.action, f.after].map(x => x.join(': ')); };
+  assert.deepEqual(flow('inv/pay-change'), ['До действия: частично оплачен', 'Действие: Принять оплату', 'Ожидается: оплачен']);
+  assert.deepEqual(flow('appt/request'), ['Кто: Владелец питомца owner_1', 'Создание: Записаться', 'Новая запись: заявка']);
+  assert.deepEqual(flow('appt/request-other-pet'), ['Кто: Владелец питомца owner_1', 'Создание: Записаться', 'Ожидается отказ: Это питомец другого владельца.']);
+  assert.deepEqual(flow('appt/read-owner'), ['Кто: Владелец питомца owner_1', 'Запись: Запись на приём appointment_1', 'Доступно: поля: запись, статус, номер']);
+  assert.deepEqual(flow('appt/read-other-owner').slice(1), ['Запись: Запись на приём appointment_1', 'Ожидается отказ: запись не найдена']);
+  assert.equal(flow('visit/pet-history-empty')[1], 'Выборка: Приёмы питомца');
+  // статус после не проверяется — только известный эффект
+  assert.equal(flow('appt/remind')[2], 'Ожидается: события: Напоминание о приёме');
+  assert.equal(flow('owner/contacts-self')[2], 'Ожидается: изменено: фио, телефон, email');
+  for (const p of vet.pages) {
+    const f = buildCard(vet, p).flow;
+    if (p.error) assert.equal(f.after[0], 'Ожидается отказ', p.id);
+    assert.ok(!/undefined|^$/.test(f.after[1]), p.id);
+  }
+  // события — отдельной цепочкой (по три в ряд), не шаги выполнения
+  const died = cardOf(vet, 'appt/pet-died');
+  assert.deepEqual(died.flow.events, ['Запись отменена', 'Запись отменена', 'Питомец умер']);
+  const svg = flowSvg(buildCard(vet, vet.byId.get('appt/pet-died')!));
+  assert.equal(svg, flowSvg(buildCard(vet, vet.byId.get('appt/pet-died')!)));
+  assert.equal((svg.match(/<svg /g) ?? []).length, 2);
+  assert.ok(svg.includes('id="flow-sc-appt-pet-died-t"') && svg.includes('id="flow-sc-appt-pet-died-ev1-t"'));
+  assert.ok(svg.includes('События по порядку: Запись отменена → Запись отменена → Питомец умер'));
+  assert.ok(!/mermaid|https?:|Math\.random/.test(svg));
+  // длинная причина — в блоке не больше 4 строк, целиком — в подписи
+  const over = flowSvg(buildCard(vet, vet.byId.get('inv/overpay-limit')!));
+  assert.match(over, /<figcaption>[^<]*страховкой — не больше остатка/);
+  assert.ok(over.includes('…'));
+  assert.deepEqual(wrap('Отменить неподтверждённую', 12), ['Отменить', 'неподтверждё', 'нную']);
 });

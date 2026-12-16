@@ -23,13 +23,16 @@ export function wrap(text: string, n: number): string[] {
   return out.length ? out : [''];
 }
 
+// в блоке — не больше 4 строк: длинное описание обрывается по слову с «…», целиком — в подписи схемы
+const short = (t: string, n = 88) => (t.length <= n ? t : t.slice(0, t.lastIndexOf(' ', n - 1) > 0 ? t.lastIndexOf(' ', n - 1) : n - 1).replace(/[\s,.:;—-]+$/, '') + '…');
+
 type Box = { kicker: string; text: string; tone: 'node' | 'act' | 'good' | 'bad' };
 // цепочка блоков слева направо со стрелками: «до → действие → ожидается»
-export function chainSvg(id: string, boxes: Box[], label: string): string {
+export function chainSvg(id: string, boxes: Box[], label: string, slots = boxes.length): string {
   const W = 180, GAP = 36, CH = 7.4, LINE = 17, PAD = 12, chars = Math.floor((W - 2 * PAD) / CH);
   const lines = boxes.map(b => wrap(b.text, chars));
   const H = PAD * 2 + 14 + Math.max(...lines.map(l => l.length)) * LINE;
-  const width = boxes.length * W + (boxes.length - 1) * GAP;
+  const n = Math.max(slots, boxes.length), width = n * W + (n - 1) * GAP;   // неполный ряд — в масштабе полного
   const t = `${id}-t`;
   const parts = boxes.map((b, i) => {
     const x = i * (W + GAP);
@@ -49,8 +52,14 @@ export function flowSvg(card: Card): string {
   const boxes: Box[] = [
     { kicker: f.before[0], text: f.before[1], tone: 'node' },
     { kicker: f.action[0], text: f.action[1], tone: 'act' },
-    { kicker: f.after[0], text: f.after[1], tone: card.success ? 'good' : 'bad' },
+    { kicker: f.after[0], text: short(f.after[1]), tone: card.success ? 'good' : 'bad' },
   ];
-  const label = boxes.map(b => `${b.kicker}: ${b.text}`).join(' → ');
-  return `<figure class="flow">${chainSvg(`flow-${safeId(card.page.anchor)}`, boxes, label)}<figcaption>${esc(label)}</figcaption></figure>`;
+  const label = [f.before, f.action, f.after].map(([k, t]) => `${k}: ${t}`).join(' → ');   // целиком, без сокращения
+  // ожидаемые события — отдельной цепочкой (это проверяемый итог, не шаги выполнения)
+  const ev = f.events?.length ? f.events.map((e, i) => ({ kicker: `Событие ${i + 1}`, text: e, tone: 'node' as const })) : [];
+  const evLabel = ev.length ? `События по порядку: ${f.events!.join(' → ')}` : '';
+  return `<figure class="flow">${chainSvg(`flow-${safeId(card.page.anchor)}`, boxes, label)}` +
+    // по три в ряд — тот же масштаб, что у основной схемы; номер события — в подписи блока
+    Array.from({ length: Math.ceil(ev.length / 3) }, (_, r) => chainSvg(`flow-${safeId(card.page.anchor)}-ev${r + 1}`, ev.slice(r * 3, r * 3 + 3), r ? `${evLabel} (продолжение)` : evLabel, 3)).join('') +
+    `<figcaption>${esc(label)}${ev.length ? `<br>${esc(evLabel)}` : ''}</figcaption></figure>`;
 }

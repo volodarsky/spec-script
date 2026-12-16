@@ -169,7 +169,7 @@ Clerk → **Open** → Open
 
 <details><summary>Исходные условия</summary>
 
-*Unit 5*
+*Unit unit\_5*
 
 - Status: **Active**
 
@@ -198,13 +198,15 @@ Clerk → **Open** → Open
 
 *Ожидаемый успех* · Заявка · [AddTask](model.md#addtask) · `add-task/ok`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk выбирает действие «AddTask». Note: позвонить; dueOn: 20.11.2026. Ожидается успех.
+Заявка case\_1: Open. Clerk выбирает действие «AddTask». Note: позвонить; dueOn: 20.11.2026. Ожидается успех.
 
-Open → **AddTask** → успех (статус не проверяется)
+Open → **AddTask** → создано записей: 1
+
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 
@@ -237,15 +239,16 @@ Open → **AddTask** → успех (статус не проверяется)
 
 *Ожидаемый успех* · Заявка · [AddTask](model.md#addtask) · `l77/add-task-urgent`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk выбирает действие «AddTask». Note: позвонить; dueOn: 20.11.2026. Ожидается успех.
+Заявка case\_1: Open. Clerk выбирает действие «AddTask». Note: позвонить; dueOn: 20.11.2026. Ожидается успех.
 
-Open → **AddTask** → успех (статус не проверяется)
+Open → **AddTask** → создано записей: 1
 
 - Время действия: 20.11.2026 10:00 (Europe/Moscow; записано: 2026-11-20T10:00:00+03:00)
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 
@@ -279,15 +282,18 @@ Open → **AddTask** → успех (статус не проверяется)
 
 *Ожидаемый успех* · Заявка · [AddTaskTaken](model.md#addtasktaken) · `l72/add-task-taken`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk выбирает действие «AddTaskTaken». Note: позвонить; dueOn: 20.11.2026. Ожидается успех.
+Заявка case\_1: Open. Clerk выбирает действие «AddTaskTaken». Note: позвонить; dueOn: 20.11.2026. Ожидается успех.
 
-Open → **AddTaskTaken** → успех (статус не проверяется)
+Open → **AddTaskTaken** → создано записей: 1  
+События по порядку: TaskAdded → TaskTaken
 
 > *Почему так:* уведомление выпущено и снято одной командой (в одной транзакции)
 
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
+
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 
@@ -321,13 +327,16 @@ task:1
 
 *Ожидаемый успех* · Заявка · [Close](model.md#close) · `close/ok`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk выбирает действие «Close». Ожидается успех.
+Заявка case\_1: Open. Clerk выбирает действие «Close». Ожидается успех.
 
-Open → **Close** → Closed
+Open → **Close** → Closed  
+События по порядку: TaskCancelled → CaseClosed
+
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 
@@ -376,11 +385,16 @@ Open → **Close** → Closed
 
 *Ожидаемый отказ* · Заявка · [Close](model.md#close) · `close/previous-open`
 
-Clerk пытается выполнить действие «Close». Ожидается отказ: CaseNotOpen.
+Заявка case\_1: Open. Clerk пытается выполнить действие «Close». Ожидается отказ: CaseNotOpen.
 
-Clerk → **Close** → отказ: CaseNotOpen
+Open → **Close** → отказ: CaseNotOpen
 
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
 - Цель: case\_1
+
+**Что читает действие**
+
+- PreviousId: **case\_2**
 
 **Причина отказа:** CaseNotOpen (`CaseNotOpen`)
 
@@ -390,12 +404,12 @@ Clerk → **Close** → отказ: CaseNotOpen
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 - PreviousId: **case\_2**
 
-Остальные поля — из образца модели.
+Остальные поля — из образца модели; значения, которые читает действие, — выше.
 
 *Заявка case\_2*
 
@@ -414,19 +428,21 @@ Clerk → **Close** → отказ: CaseNotOpen
 
 *Ожидаемый успех* · Task · [Finish](model.md#finish) · `finish/ok`
 
-Task 11: New. Clerk выбирает действие «Finish». Ожидается успех.
+Task task\_11: New. Clerk выбирает действие «Finish». Ожидается успех.
 
 New → **Finish** → Done
 
+- Id записи «Task» в сценарии не задан: task\_11 — из образца модели
+
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001*
+*Заявка case\_1*
 
 - Status: **Open**
 
 Остальные поля — из образца модели.
 
-*Task 11 — цель действия*
+*Task task\_11 — цель действия*
 
 - Status: **New**
 
@@ -446,9 +462,11 @@ New → **Finish** → Done
 
 *Ожидаемый отказ* · Task · [Finish](model.md#finish) · `finish/closed`
 
-Task 11: New. Clerk пытается выполнить действие «Finish». Ожидается отказ: CaseNotOpen.
+Task task\_11: New. Clerk пытается выполнить действие «Finish». Ожидается отказ: CaseNotOpen.
 
 New → **Finish** → отказ: CaseNotOpen
+
+- Id записи «Task» в сценарии не задан: task\_11 — из образца модели
 
 **Причина отказа:** CaseNotOpen (`CaseNotOpen`)
 
@@ -458,13 +476,13 @@ New → **Finish** → отказ: CaseNotOpen
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001*
+*Заявка case\_1*
 
 - Status: **Closed**
 
 Остальные поля — из образца модели.
 
-*Task 11 — цель действия*
+*Task task\_11 — цель действия*
 
 - Status: **New**
 
@@ -507,7 +525,7 @@ Clerk → **TasksOfCase** → строк: 2
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001*
+*Заявка case\_1*
 
 - Status: **Open**
 
@@ -562,13 +580,13 @@ Clerk → **CasesOfUnit** → строк: 1
 
 <details><summary>Исходные условия</summary>
 
-*Unit 5*
+*Unit unit\_5*
 
 - Status: **Active**
 
 Остальные поля — из образца модели.
 
-*Заявка 00000000-0000-7000-8000-000000000001*
+*Заявка case\_1*
 
 - UnitIds: **unit\_5**
 - Status: **Open**
@@ -603,13 +621,13 @@ Clerk → **CasesOfUnit** → записей: 1
 
 <details><summary>Исходные условия</summary>
 
-*Unit 5*
+*Unit unit\_5*
 
 - Status: **Active**
 
 Остальные поля — из образца модели.
 
-*Заявка 00000000-0000-7000-8000-000000000001*
+*Заявка case\_1*
 
 - UnitIds: **unit\_5**
 - Status: **Open**
@@ -644,7 +662,7 @@ Clerk → **OwnersOfUnit** → строк: 1
 
 <details><summary>Исходные условия</summary>
 
-*Unit 5*
+*Unit unit\_5*
 
 - Status: **Active**
 
@@ -658,7 +676,7 @@ Clerk → **OwnersOfUnit** → строк: 1
 
 Остальные поля — из образца модели.
 
-*Заявка 00000000-0000-7000-8000-000000000001*
+*Заявка case\_1*
 
 - UnitIds: **unit\_5**
 - Status: **Open**
@@ -696,13 +714,13 @@ Clerk → **OwnersOfUnit** → записей: 1
 
 <details><summary>Исходные условия</summary>
 
-*Unit 5*
+*Unit unit\_5*
 
 - Status: **Active**
 
 Остальные поля — из образца модели.
 
-*Заявка 00000000-0000-7000-8000-000000000001*
+*Заявка case\_1*
 
 - UnitIds: **unit\_5**
 - Status: **Open**
@@ -753,7 +771,7 @@ Clerk → **ByOwnerName** → строк: 4
 
 Остальные поля — из образца модели.
 
-*Заявка 00000000-0000-7000-8000-000000000001*
+*Заявка case\_1*
 
 - Status: **Open**
 - OwnerId: **1001**
@@ -803,7 +821,7 @@ Clerk → **FindTasks** → строк: 3
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001*
+*Заявка case\_1*
 
 - Название: **Поставка нефти**
 - Status: **Open**
@@ -863,7 +881,7 @@ Clerk → **FindTasks** → записей: 0
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001*
+*Заявка case\_1*
 
 - Название: **Поставка нефти**
 - Status: **Open**
@@ -907,7 +925,7 @@ New → **Finish** → Done
 
 Остальные поля — из образца модели.
 
-*Заявка 00000000-0000-7000-8000-000000000001*
+*Заявка case\_1*
 
 - Status: **Open**
 
@@ -1166,7 +1184,7 @@ DictCaseKind Request: не действует. Clerk выбирает дейст
 
 Clerk пытается добавить значение. Code: Жалоба 1; название: Жалоба; порядок: 2. Ожидается отказ: Код значения справочника не подходит под формат.
 
-Clerk → **Добавить значение** → отказ: DictionaryCodeInvalid
+Clerk → **Добавить значение** → отказ: Код значения справочника не подходит под формат.
 
 **Причина отказа:** Код значения справочника не подходит под формат. (`DictionaryCodeInvalid`)
 
@@ -1184,7 +1202,7 @@ Clerk → **Добавить значение** → отказ: DictionaryCodeIn
 
 CaseType complaint: действует. Clerk пытается выполнить действие «Исправить значение». Ожидается отказ: У значения справочника «действует по» раньше, чем «действует с».
 
-действует → **Исправить значение** → отказ: DictionaryPeriodInvalid
+действует → **Исправить значение** → отказ: У значения справочника «действует по» раньше, чем «действует с».
 
 **Данные действия**
 
@@ -1267,7 +1285,7 @@ Clerk → **OpenPeriod** → Active
 
 Остальные поля — из образца модели.
 
-*Period 2026*
+*Period period\_2026*
 
 - Status: **Active**
 
@@ -1303,7 +1321,7 @@ Clerk → **OpenPeriod** → отказ: запись уже существуе�
 
 <details><summary>Исходные условия</summary>
 
-*Period 2026*
+*Period period\_2026*
 
 - Status: **Active**
 
@@ -1319,20 +1337,25 @@ Clerk → **OpenPeriod** → отказ: запись уже существуе�
 
 *Ожидаемый успех* · Period · [RenamePeriod](model.md#renameperiod) · `own/period-rename`
 
-Clerk выбирает действие «RenamePeriod». Note: новый. Ожидается успех.
+Period period\_2026: Active. Clerk выбирает действие «RenamePeriod». Note: новый. Ожидается успех.
 
-Clerk → **RenamePeriod** → успех (статус не проверяется)
+Active → **RenamePeriod** → изменено: note
 
+- Id записи «Period» в сценарии не задан: period\_2026 — из образца модели
 - Цель: period\_2026
+
+**Что читает действие**
+
+- PreviousId: **period\_2025**
 
 <details><summary>Исходные условия</summary>
 
-*Period 2026*
+*Period period\_2026 — цель действия*
 
 - Status: **Active**
 - PreviousId: **period\_2025**
 
-Остальные поля — из образца модели.
+Остальные поля — из образца модели; значения, которые читает действие, — выше.
 
 *Period period\_2025*
 
@@ -1367,7 +1390,7 @@ Clerk → **PeriodsOfRegion** → строк: 1
 
 Остальные поля — из образца модели.
 
-*Period 2026*
+*Period period\_2026*
 
 - Status: **Active**
 
@@ -1407,7 +1430,7 @@ New → **Finish** → Done
 
 Остальные поля — из образца модели.
 
-*Заявка 00000000-0000-7000-8000-000000000001*
+*Заявка case\_1*
 
 - Status: **Open**
 - LastTaskId: **task\_11**
@@ -1540,13 +1563,13 @@ Clerk → **Open** → Open
 
 <details><summary>Исходные условия</summary>
 
-*Unit 5*
+*Unit unit\_5*
 
 - Status: **Active**
 
 Остальные поля — из образца модели.
 
-*Заявка 00000000-0000-7000-8000-000000000001*
+*Заявка case\_1*
 
 - Status: **Open**
 
@@ -1596,13 +1619,13 @@ Clerk → **Open** → отказ: DuplicateCase
 
 <details><summary>Исходные условия</summary>
 
-*Unit 5*
+*Unit unit\_5*
 
 - Status: **Active**
 
 Остальные поля — из образца модели.
 
-*Заявка 00000000-0000-7000-8000-000000000001*
+*Заявка case\_1*
 
 - Название: **Дубль**
 - Status: **Open**
@@ -1620,9 +1643,11 @@ Clerk → **Open** → отказ: DuplicateCase
 
 *Ожидаемый успех* · Заявка · [AddTask](model.md#addtask) · `l35/dict-copy`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk выбирает действие «AddTask». Note: позвонить; dueOn: 20.11.2026. Ожидается успех.
+Заявка case\_1: Open. Clerk выбирает действие «AddTask». Note: позвонить; dueOn: 20.11.2026. Ожидается успех.
 
-Open → **AddTask** → успех (статус не проверяется)
+Open → **AddTask** → создано записей: 1
+
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
 
 **Что читает действие**
 
@@ -1630,7 +1655,7 @@ Open → **AddTask** → успех (статус не проверяется)
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 - CaseTypeCode: **complaint**
@@ -1672,7 +1697,7 @@ Clerk → **Open** → Open
 
 <details><summary>Исходные условия</summary>
 
-*Unit 5*
+*Unit unit\_5*
 
 - Status: **Active**
 
@@ -1726,7 +1751,7 @@ Clerk → **Open** → Open
 
 <details><summary>Исходные условия</summary>
 
-*Unit 5*
+*Unit unit\_5*
 
 - Status: **Active**
 
@@ -1784,9 +1809,11 @@ Clerk → **CreateBoard** → Open
 
 *Ожидаемый успех* · Board · [AddExpert](model.md#addexpert) · `key/board-add-expert`
 
-Board 00000000-0000-7000-8000-000000000001: Open. Clerk выбирает действие «AddExpert». Staff: exp-2. Ожидается успех.
+Board board\_1: Open. Clerk выбирает действие «AddExpert». Staff: exp-2. Ожидается успех.
 
-Open → **AddExpert** → успех (статус не проверяется)
+Open → **AddExpert** → изменено: expertids
+
+- Id записи «Board» в сценарии не задан: board\_1 — из образца модели
 
 **Что читает действие**
 
@@ -1802,7 +1829,7 @@ Open → **AddExpert** → успех (статус не проверяется)
 
 Остальные поля — из образца модели.
 
-*Board 00000000-0000-7000-8000-000000000001 — цель действия*
+*Board board\_1 — цель действия*
 
 - Status: **Open**
 
@@ -1826,7 +1853,7 @@ Clerk → **BoardsOfExpert** → строк: 1
 
 <details><summary>Исходные условия</summary>
 
-*Board 00000000-0000-7000-8000-000000000001*
+*Board board\_1*
 
 - Status: **Open**
 
@@ -1852,13 +1879,15 @@ board\_2
 
 *Ожидаемый успех* · Task · [Finish](model.md#finish) · `key/case-refs`
 
-Task 11: New. Clerk выбирает действие «Finish». Ожидается успех.
+Task task\_11: New. Clerk выбирает действие «Finish». Ожидается успех.
 
 New → **Finish** → Done
 
+- Id записи «Task» в сценарии не задан: task\_11 — из образца модели
+
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001*
+*Заявка case\_1*
 
 - Status: **Open**
 - BoardId: **board\_1**
@@ -1866,7 +1895,7 @@ New → **Finish** → Done
 
 Остальные поля — из образца модели.
 
-*Task 11 — цель действия*
+*Task task\_11 — цель действия*
 
 - Status: **New**
 
@@ -1891,15 +1920,16 @@ New → **Finish** → Done
 
 *Ожидаемый успех* · Заявка · [Close](model.md#close) · `time/close-at`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk выбирает действие «Close». Ожидается успех.
+Заявка case\_1: Open. Clerk выбирает действие «Close». Ожидается успех.
 
 Open → **Close** → Closed
 
 - Время действия: 03.11.2026 10:00 (Europe/Moscow; записано: 2026-11-03T10:00:00+03:00)
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 
@@ -1924,15 +1954,16 @@ Open → **Close** → Closed
 
 *Ожидаемый успех* · Заявка · [SetDeadline](model.md#setdeadline) · `time/deadline`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk выбирает действие «SetDeadline». Days: 15. Ожидается успех.
+Заявка case\_1: Open. Clerk выбирает действие «SetDeadline». Days: 15. Ожидается успех.
 
-Open → **SetDeadline** → успех (статус не проверяется)
+Open → **SetDeadline** → изменено: срок ответа
 
 - Время действия: 08.11.2026 23:30 (Europe/Moscow; записано: 2026-11-08T23:30:00+03:00)
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 
@@ -1958,7 +1989,7 @@ Clerk → **Overdue** → строк: 1
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001*
+*Заявка case\_1*
 
 - Status: **Open**
 - Срок ответа: **23.11.2026 23:59:59**
@@ -1998,7 +2029,7 @@ Clerk → **ClosedSince** → строк: 1
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001*
+*Заявка case\_1*
 
 - Status: **Closed**
 - Закрыта: **03.11.2026 10:00**
@@ -2025,9 +2056,11 @@ case\_1
 
 *Ожидаемый успех* · Заявка · [UpdateExtra](model.md#updateextra) · `extra/update`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk выбирает действие «UpdateExtra». Настраиваемые поля: channel: нет значения · pages: 3. Ожидается успех.
+Заявка case\_1: Open. Clerk выбирает действие «UpdateExtra». Настраиваемые поля: channel: нет значения · pages: 3. Ожидается успех.
 
-Open → **UpdateExtra** → успех (статус не проверяется)
+Open → **UpdateExtra** → изменено: настраиваемые поля
+
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
 
 **Что читает действие**
 
@@ -2035,7 +2068,7 @@ Open → **UpdateExtra** → успех (статус не проверяетс�
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Настраиваемые поля: **region: msk · channel: mail**
 - Status: **Open**
@@ -2056,9 +2089,11 @@ Open → **UpdateExtra** → успех (статус не проверяетс�
 
 *Ожидаемый отказ* · Заявка · [UpdateExtra](model.md#updateextra) · `extra/invalid`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk пытается выполнить действие «UpdateExtra». Настраиваемые поля: pages: x. Ожидается отказ: Настраиваемые поля не соответствуют профилю своей версии.
+Заявка case\_1: Open. Clerk пытается выполнить действие «UpdateExtra». Настраиваемые поля: pages: x. Ожидается отказ: Настраиваемые поля не соответствуют профилю своей версии.
 
-Open → **UpdateExtra** → отказ: ExtraInvalid
+Open → **UpdateExtra** → отказ: Настраиваемые поля не соответствуют профилю своей версии.
+
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
 
 **Что читает действие**
 
@@ -2072,7 +2107,7 @@ Open → **UpdateExtra** → отказ: ExtraInvalid
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 
@@ -2098,7 +2133,7 @@ Clerk → **HighPriority** → строк: 1
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001*
+*Заявка case\_1*
 
 - Настраиваемые поля: **priority: high**
 - Status: **Open**
@@ -2132,15 +2167,16 @@ case\_1
 
 *Ожидаемый успех* · Заявка · [TakeCase](model.md#takecase) · `l44/take`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk emp-5 выбирает действие «TakeCase». Ожидается успех.
+Заявка case\_1: Open. Clerk emp-5 выбирает действие «TakeCase». Ожидается успех.
 
 Open → **TakeCase** → Open
 
 - Участник: emp-5
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 
@@ -2158,13 +2194,15 @@ Open → **TakeCase** → Open
 
 *Ожидаемый успех* · Заявка · [GiveCase](model.md#givecase) · `l44/give`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk выбирает действие «GiveCase». OwnerId: exp-8. Ожидается успех.
+Заявка case\_1: Open. Clerk выбирает действие «GiveCase». OwnerId: exp-8. Ожидается успех.
 
-Open → **GiveCase** → успех (статус не проверяется)
+Open → **GiveCase** → изменено: ownerid
+
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 
@@ -2182,13 +2220,15 @@ Open → **GiveCase** → успех (статус не проверяется)
 
 *Ожидаемый успех* · Заявка · [AddTask](model.md#addtask) · `l46/create-set`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk выбирает действие «AddTask». Note: сверить; dueOn: 12.11.2026. Ожидается успех.
+Заявка case\_1: Open. Clerk выбирает действие «AddTask». Note: сверить; dueOn: 12.11.2026. Ожидается успех.
 
 Open → **AddTask** → Open
 
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
+
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 
@@ -2223,13 +2263,13 @@ Clerk → **TaskDues** → строк: 1
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001*
+*Заявка case\_1*
 
 - Status: **Open**
 
 Остальные поля — из образца модели.
 
-*Task 11*
+*Task task\_11*
 
 - Note: **проверить**
 - Срок: **12.11.2026 23:59:59**
@@ -2251,13 +2291,15 @@ Clerk → **TaskDues** → строк: 1
 
 *Ожидаемый успех* · Заявка · [Remark](model.md#remark) · `l46/remark-urgent`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk выбирает действие «Remark». Urgent: да; remark: позвонить. Ожидается успех.
+Заявка case\_1: Open. Clerk выбирает действие «Remark». Urgent: да; remark: позвонить. Ожидается успех.
 
 Open → **Remark** → Open
 
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
+
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 
@@ -2282,13 +2324,15 @@ Open → **Remark** → Open
 
 *Ожидаемый успех* · Заявка · [Remark](model.md#remark) · `l46/remark-plain`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk выбирает действие «Remark». Urgent: нет; remark: позвонить. Ожидается успех.
+Заявка case\_1: Open. Clerk выбирает действие «Remark». Urgent: нет; remark: позвонить. Ожидается успех.
 
 Open → **Remark** → Open
 
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
+
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 
@@ -2308,11 +2352,12 @@ Open → **Remark** → Open
 
 *Ожидаемый успех* · Заявка · [Archive](model.md#archive) · `l47/archive`
 
-Заявка 00000000-0000-7000-8000-000000000001: Closed. Clerk выбирает действие «Archive». Ожидается успех.
+Заявка case\_1: Closed. Clerk выбирает действие «Archive». Ожидается успех.
 
 Closed → **Archive** → Closed
 
 - Время действия: 05.11.2026 12:00 (Europe/Moscow; записано: 2026-11-05T09:00:00Z)
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
 
 **Что читает действие**
 
@@ -2320,7 +2365,7 @@ Closed → **Archive** → Closed
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Closed**
 - Закрыта: **01.10.2026 12:00**
@@ -2343,9 +2388,11 @@ Closed → **Archive** → Closed
 
 *Ожидаемый отказ* · Заявка · [Archive](model.md#archive) · `l47/archive-open`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk пытается выполнить действие «Archive». Ожидается отказ: CaseNotClosed.
+Заявка case\_1: Open. Clerk пытается выполнить действие «Archive». Ожидается отказ: CaseNotClosed.
 
 Open → **Archive** → отказ: CaseNotClosed
+
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
 
 **Причина отказа:** CaseNotClosed (`CaseNotClosed`)
 
@@ -2355,7 +2402,7 @@ Open → **Archive** → отказ: CaseNotClosed
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 
@@ -2371,11 +2418,12 @@ Open → **Archive** → отказ: CaseNotClosed
 
 *Ожидаемый отказ* · Заявка · [Archive](model.md#archive) · `l47/too-early`
 
-Заявка 00000000-0000-7000-8000-000000000001: Closed. Clerk пытается выполнить действие «Archive». Ожидается отказ: TooEarlyToArchive.
+Заявка case\_1: Closed. Clerk пытается выполнить действие «Archive». Ожидается отказ: TooEarlyToArchive.
 
 Closed → **Archive** → отказ: TooEarlyToArchive
 
 - Время действия: 05.11.2026 12:00 (Europe/Moscow; записано: 2026-11-05T09:00:00Z)
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
 
 **Что читает действие**
 
@@ -2389,7 +2437,7 @@ Closed → **Archive** → отказ: TooEarlyToArchive
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Closed**
 - Закрыта: **20.10.2026 12:00**
@@ -2466,15 +2514,16 @@ Open → **Escalate** → Open
 
 *Ожидаемый успех* · Заявка · [Escalate](model.md#escalate) · `l49/escalate`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk выбирает действие «Escalate». Ожидается успех.
+Заявка case\_1: Open. Clerk выбирает действие «Escalate». Ожидается успех.
 
 Open → **Escalate** → Open
 
 - Время действия: 05.11.2026 12:00 (Europe/Moscow; записано: 2026-11-05T09:00:00Z)
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 
@@ -2560,13 +2609,15 @@ Open → **Split** → Open
 
 *Ожидаемый успех* · Заявка · [Split](model.md#split) · `l49/split`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk выбирает действие «Split». Ожидается успех.
+Заявка case\_1: Open. Clerk выбирает действие «Split». Ожидается успех.
 
 Open → **Split** → Open
 
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
+
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 
@@ -2595,13 +2646,15 @@ Open → **Split** → Open
 
 *Ожидаемый успех* · Заявка · [SetChannels](model.md#setchannels) · `l48/channels`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk выбирает действие «SetChannels». Каналы ответа: СМС; Электронная почта. Ожидается успех.
+Заявка case\_1: Open. Clerk выбирает действие «SetChannels». Каналы ответа: СМС; Электронная почта. Ожидается успех.
 
 Open → **SetChannels** → Open
 
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
+
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 
@@ -2622,13 +2675,15 @@ Open → **SetChannels** → Open
 
 *Ожидаемый успех* · Заявка · [SetKind](model.md#setkind) · `l50/kind-up`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk выбирает действие «SetKind». DictCaseKind: Жалоба. Ожидается успех.
+Заявка case\_1: Open. Clerk выбирает действие «SetKind». DictCaseKind: Жалоба. Ожидается успех.
 
 Open → **SetKind** → Open
 
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
+
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Kind: **Запрос**
 - Status: **Open**
@@ -2650,9 +2705,11 @@ Open → **SetKind** → Open
 
 *Ожидаемый отказ* · Заявка · [SetKind](model.md#setkind) · `l50/kind-down`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk пытается выполнить действие «SetKind». DictCaseKind: Запрос. Ожидается отказ: KindLevelDown.
+Заявка case\_1: Open. Clerk пытается выполнить действие «SetKind». DictCaseKind: Запрос. Ожидается отказ: KindLevelDown.
 
 Open → **SetKind** → отказ: KindLevelDown
+
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
 
 **Причина отказа:** KindLevelDown (`KindLevelDown`)
 
@@ -2662,7 +2719,7 @@ Open → **SetKind** → отказ: KindLevelDown
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Kind: **Жалоба**
 - Status: **Open**
@@ -2679,13 +2736,15 @@ Open → **SetKind** → отказ: KindLevelDown
 
 *Ожидаемый успех* · Заявка · [SetKind](model.md#setkind) · `l50/kind-edited-level`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk выбирает действие «SetKind». DictCaseKind: Запрос. Ожидается успех.
+Заявка case\_1: Open. Clerk выбирает действие «SetKind». DictCaseKind: Запрос. Ожидается успех.
 
 Open → **SetKind** → Open
 
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
+
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Kind: **Жалоба**
 - Status: **Open**
@@ -2718,13 +2777,15 @@ Open → **SetKind** → Open
 
 *Ожидаемый успех* · Заявка · [Plan](model.md#plan) · `l51/plan`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk выбирает действие «Plan». Ожидается успех.
+Заявка case\_1: Open. Clerk выбирает действие «Plan». Ожидается успех.
 
 Open → **Plan** → Open
 
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
+
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 
@@ -2790,9 +2851,11 @@ DictCaseKind Complaint: действует. Clerk пытается выполн�
 
 *Ожидаемый отказ* · Заявка · [SetChannels](model.md#setchannels) · `l55/fields-missing`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk пытается выполнить действие «SetChannels». Каналы ответа: СМС. Ожидается отказ: FieldsMissing.
+Заявка case\_1: Open. Clerk пытается выполнить действие «SetChannels». Каналы ответа: СМС. Ожидается отказ: FieldsMissing.
 
 Open → **SetChannels** → отказ: FieldsMissing
+
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
 
 **Причина отказа:** FieldsMissing (`FieldsMissing`)
 
@@ -2802,7 +2865,7 @@ Open → **SetChannels** → отказ: FieldsMissing
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 
@@ -2824,7 +2887,7 @@ Open → **SetChannels** → отказ: FieldsMissing
 
 Заявка case\_1: Open. Clerk выбирает действие «Retitle». Название: Новое. Ожидается успех.
 
-Open → **Retitle** → успех (статус не проверяется)
+Open → **Retitle** → изменено: название
 
 - Цель: case\_1
 
@@ -2869,9 +2932,11 @@ Open → **Retitle** → успех (статус не проверяется)
 
 *Ожидаемый отказ* · Заявка · [UpdateExtra](model.md#updateextra) · `l56/extra-reserved`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk пытается выполнить действие «UpdateExtra». Настраиваемые поля: closed\_at: 2026-11-01T00:00:00Z. Ожидается отказ: Ошибка ввода.
+Заявка case\_1: Open. Clerk пытается выполнить действие «UpdateExtra». Настраиваемые поля: closed\_at: 2026-11-01T00:00:00Z. Ожидается отказ: Ошибка ввода.
 
 Open → **UpdateExtra** → отказ: ошибка ввода
+
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
 
 **Что читает действие**
 
@@ -2885,7 +2950,7 @@ Open → **UpdateExtra** → отказ: ошибка ввода
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 
@@ -2950,11 +3015,12 @@ Open → **Fork** → Open
 
 *Ожидаемый успех* · Заявка · [RequestExtension](model.md#requestextension) · `l61/extension`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk выбирает действие «RequestExtension». Ожидается успех.
+Заявка case\_1: Open. Clerk выбирает действие «RequestExtension». Ожидается успех.
 
-Open → **RequestExtension** → успех (статус не проверяется)
+Open → **RequestExtension** → изменено: срок ответа
 
 - Время действия: 12.11.2026 10:00 (Europe/Moscow; записано: 2026-11-12T10:00:00+03:00)
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
 
 **Что читает действие**
 
@@ -2962,7 +3028,7 @@ Open → **RequestExtension** → успех (статус не проверяе
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 - Срок ответа: **13.11.2026 23:59:59**
@@ -2991,11 +3057,12 @@ Open → **RequestExtension** → успех (статус не проверяе
 
 *Ожидаемый отказ* · Заявка · [RequestExtension](model.md#requestextension) · `l61/extension-late`
 
-Заявка 00000000-0000-7000-8000-000000000001: Open. Clerk пытается выполнить действие «RequestExtension». Ожидается отказ: ExtensionTooLate.
+Заявка case\_1: Open. Clerk пытается выполнить действие «RequestExtension». Ожидается отказ: ExtensionTooLate.
 
 Open → **RequestExtension** → отказ: ExtensionTooLate
 
 - Время действия: 13.11.2026 10:00 (Europe/Moscow; записано: 2026-11-13T10:00:00+03:00)
+- Id записи «Заявка» в сценарии не задан: case\_1 — из образца модели
 
 **Что читает действие**
 
@@ -3009,7 +3076,7 @@ Open → **RequestExtension** → отказ: ExtensionTooLate
 
 <details><summary>Исходные условия</summary>
 
-*Заявка 00000000-0000-7000-8000-000000000001 — цель действия*
+*Заявка case\_1 — цель действия*
 
 - Status: **Open**
 - Срок ответа: **13.11.2026 23:59:59**
@@ -3036,7 +3103,7 @@ Open → **RequestExtension** → отказ: ExtensionTooLate
 
 Clerk выбирает действие «PublishYear». Ожидается успех.
 
-Clerk → **PublishYear** → успех (статус не проверяется)
+Clerk → **PublishYear** → создана
 
 **Данные действия**
 
@@ -4861,7 +4928,8 @@ Clerk → **ReviewStats** → строк: 2
 
 Clerk выбирает действие «CreateUnit». Name: Новый; заявка: case\_1. Ожидается успех.
 
-Clerk → **CreateUnit** → Active
+Clerk → **CreateUnit** → Active  
+События по порядку: UnitAttached → UnitCreated
 
 <details><summary>Исходные условия</summary>
 
@@ -5243,9 +5311,11 @@ Clerk → **OpenTicket** → отказ: нет рабочего календа�
 
 *Ожидаемый успех* · Обращение · [ShiftDeadline](model.md#shiftdeadline) · `hours/shift-back`
 
-Обращение 1: New. Clerk выбирает действие «ShiftDeadline». Hours: -36. Ожидается успех.
+Обращение ticket\_1: New. Clerk выбирает действие «ShiftDeadline». Hours: -36. Ожидается успех.
 
 New → **ShiftDeadline** → New
+
+- Id записи «Обращение» в сценарии не задан: ticket\_1 — из образца модели
 
 **Что читает действие**
 
@@ -5262,7 +5332,7 @@ New → **ShiftDeadline** → New
 
 Остальные поля — из образца модели.
 
-*Обращение 1 — цель действия*
+*Обращение ticket\_1 — цель действия*
 
 - Status: **New**
 - Срок: **10.11.2026 03:00**
@@ -5284,13 +5354,15 @@ New → **ShiftDeadline** → New
 
 *Ожидаемый успех* · Обращение · [ShiftDeadline](model.md#shiftdeadline) · `hours/shift-none`
 
-Обращение 1: New. Clerk выбирает действие «ShiftDeadline». Hours: 5. Ожидается успех.
+Обращение ticket\_1: New. Clerk выбирает действие «ShiftDeadline». Hours: 5. Ожидается успех.
 
 New → **ShiftDeadline** → New
 
+- Id записи «Обращение» в сценарии не задан: ticket\_1 — из образца модели
+
 <details><summary>Исходные условия</summary>
 
-*Обращение 1 — цель действия*
+*Обращение ticket\_1 — цель действия*
 
 - Status: **New**
 
@@ -5310,15 +5382,16 @@ New → **ShiftDeadline** → New
 
 *Ожидаемый успех* · Обращение · [Allocate](model.md#allocate) · `hours/allocate`
 
-Обращение 1: New. Clerk выбирает действие «Allocate». Ожидается успех.
+Обращение ticket\_1: New. Clerk выбирает действие «Allocate». Ожидается успех.
 
 New → **Allocate** → Allocated
 
 - Время действия: 06.11.2026 15:00 (Europe/Moscow; записано: 2026-11-06T15:00:00+03:00)
+- Id записи «Обращение» в сценарии не задан: ticket\_1 — из образца модели
 
 <details><summary>Исходные условия</summary>
 
-*Обращение 1 — цель действия*
+*Обращение ticket\_1 — цель действия*
 
 - Status: **New**
 
@@ -5340,11 +5413,12 @@ New → **Allocate** → Allocated
 
 *Ожидаемый успех* · Обращение · [Remind](model.md#remind) · `hours/remind`
 
-Обращение 1: Allocated. System выбирает действие «Remind». Ожидается успех.
+Обращение ticket\_1: Allocated. System выбирает действие «Remind». Ожидается успех.
 
 Allocated → **Remind** → Allocated
 
 - Время действия: 09.11.2026 02:00 (Europe/Moscow; записано: 2026-11-09T02:00:00+03:00)
+- Id записи «Обращение» в сценарии не задан: ticket\_1 — из образца модели
 
 **Что читает действие**
 
@@ -5361,7 +5435,7 @@ Allocated → **Remind** → Allocated
 
 Остальные поля — из образца модели.
 
-*Обращение 1 — цель действия*
+*Обращение ticket\_1 — цель действия*
 
 - Status: **Allocated**
 - Выделено: **06.11.2026 15:00**
@@ -5384,11 +5458,12 @@ Allocated → **Remind** → Allocated
 
 *Ожидаемый отказ* · Обращение · [Remind](model.md#remind) · `hours/remind-early`
 
-Обращение 1: Allocated. System пытается выполнить действие «Remind». Ожидается отказ: TooEarlyToRemind.
+Обращение ticket\_1: Allocated. System пытается выполнить действие «Remind». Ожидается отказ: TooEarlyToRemind.
 
 Allocated → **Remind** → отказ: TooEarlyToRemind
 
 - Время действия: 09.11.2026 01:59:59 (Europe/Moscow; записано: 2026-11-09T01:59:59+03:00)
+- Id записи «Обращение» в сценарии не задан: ticket\_1 — из образца модели
 
 **Что читает действие**
 
@@ -5411,7 +5486,7 @@ Allocated → **Remind** → отказ: TooEarlyToRemind
 
 Остальные поля — из образца модели.
 
-*Обращение 1 — цель действия*
+*Обращение ticket\_1 — цель действия*
 
 - Status: **Allocated**
 - Выделено: **06.11.2026 22:00**
@@ -5429,11 +5504,12 @@ Allocated → **Remind** → отказ: TooEarlyToRemind
 
 *Ожидаемый успех* · Обращение · [CloseTicket](model.md#closeticket) · `hours/close`
 
-Обращение 1: Allocated. Clerk выбирает действие «CloseTicket». Ожидается успех.
+Обращение ticket\_1: Allocated. Clerk выбирает действие «CloseTicket». Ожидается успех.
 
 Allocated → **CloseTicket** → Closed
 
 - Время действия: 10.11.2026 03:59 (Europe/Moscow; записано: 2026-11-10T03:59:00+03:00)
+- Id записи «Обращение» в сценарии не задан: ticket\_1 — из образца модели
 
 **Что читает действие**
 
@@ -5450,7 +5526,7 @@ Allocated → **CloseTicket** → Closed
 
 Остальные поля — из образца модели.
 
-*Обращение 1 — цель действия*
+*Обращение ticket\_1 — цель действия*
 
 - Status: **Allocated**
 - Выделено: **06.11.2026 15:00**
@@ -5610,9 +5686,11 @@ ticket\_1
 
 *Ожидаемый отказ* · Обращение · [Allocate](model.md#allocate) · `hours/allocate-twice`
 
-Обращение 1: Allocated. Clerk пытается выполнить действие «Allocate». Ожидается отказ: AlreadyAllocated.
+Обращение ticket\_1: Allocated. Clerk пытается выполнить действие «Allocate». Ожидается отказ: AlreadyAllocated.
 
 Allocated → **Allocate** → отказ: AlreadyAllocated
+
+- Id записи «Обращение» в сценарии не задан: ticket\_1 — из образца модели
 
 **Причина отказа:** AlreadyAllocated (`AlreadyAllocated`)
 
@@ -5622,7 +5700,7 @@ Allocated → **Allocate** → отказ: AlreadyAllocated
 
 <details><summary>Исходные условия</summary>
 
-*Обращение 1 — цель действия*
+*Обращение ticket\_1 — цель действия*
 
 - Status: **Allocated**
 
@@ -5638,9 +5716,11 @@ Allocated → **Allocate** → отказ: AlreadyAllocated
 
 *Ожидаемый отказ* · Обращение · [Remind](model.md#remind) · `hours/remind-new`
 
-Обращение 1: New. System пытается выполнить действие «Remind». Ожидается отказ: NotAllocated.
+Обращение ticket\_1: New. System пытается выполнить действие «Remind». Ожидается отказ: NotAllocated.
 
 New → **Remind** → отказ: NotAllocated
+
+- Id записи «Обращение» в сценарии не задан: ticket\_1 — из образца модели
 
 **Причина отказа:** NotAllocated (`NotAllocated`)
 
@@ -5650,7 +5730,7 @@ New → **Remind** → отказ: NotAllocated
 
 <details><summary>Исходные условия</summary>
 
-*Обращение 1 — цель действия*
+*Обращение ticket\_1 — цель действия*
 
 - Status: **New**
 
@@ -5666,9 +5746,11 @@ New → **Remind** → отказ: NotAllocated
 
 *Ожидаемый отказ* · Обращение · [CloseTicket](model.md#closeticket) · `hours/close-new`
 
-Обращение 1: New. Clerk пытается выполнить действие «CloseTicket». Ожидается отказ: NotAllocated.
+Обращение ticket\_1: New. Clerk пытается выполнить действие «CloseTicket». Ожидается отказ: NotAllocated.
 
 New → **CloseTicket** → отказ: NotAllocated
+
+- Id записи «Обращение» в сценарии не задан: ticket\_1 — из образца модели
 
 **Причина отказа:** NotAllocated (`NotAllocated`)
 
@@ -5678,7 +5760,7 @@ New → **CloseTicket** → отказ: NotAllocated
 
 <details><summary>Исходные условия</summary>
 
-*Обращение 1 — цель действия*
+*Обращение ticket\_1 — цель действия*
 
 - Status: **New**
 
@@ -5716,7 +5798,7 @@ New → **CloseTicket** → отказ: NotAllocated
 
 Clerk выбирает действие «CreateLabel». Name:   СРОЧНО ; color: red. Ожидается успех.
 
-Clerk → **CreateLabel** → успех (статус не проверяется)
+Clerk → **CreateLabel** → создана
 
 **Новая запись «Label»**
 
@@ -5771,13 +5853,15 @@ Clerk → **CreateLabel** → отказ: LabelColorInvalid
 
 *Ожидаемый успех* · Label · [Recolor](model.md#recolor) · `label/recolor`
 
-Label 1: Active. Clerk выбирает действие «Recolor». Color: green. Ожидается успех.
+Label label\_1: Active. Clerk выбирает действие «Recolor». Color: green. Ожидается успех.
 
-Active → **Recolor** → успех (статус не проверяется)
+Active → **Recolor** → изменено: color, подпись
+
+- Id записи «Label» в сценарии не задан: label\_1 — из образца модели
 
 <details><summary>Исходные условия</summary>
 
-*Label 1 — цель действия*
+*Label label\_1 — цель действия*
 
 - Status: **Active**
 
@@ -5798,9 +5882,11 @@ Active → **Recolor** → успех (статус не проверяется)
 
 *Ожидаемый отказ* · Label · [Recolor](model.md#recolor) · `label/recolor-color`
 
-Label 1: Active. Clerk пытается выполнить действие «Recolor». Color: blue. Ожидается отказ: LabelColorInvalid.
+Label label\_1: Active. Clerk пытается выполнить действие «Recolor». Color: blue. Ожидается отказ: LabelColorInvalid.
 
 Active → **Recolor** → отказ: LabelColorInvalid
+
+- Id записи «Label» в сценарии не задан: label\_1 — из образца модели
 
 **Причина отказа:** LabelColorInvalid (`LabelColorInvalid`)
 
@@ -5811,7 +5897,7 @@ Active → **Recolor** → отказ: LabelColorInvalid
 
 <details><summary>Исходные условия</summary>
 
-*Label 1 — цель действия*
+*Label label\_1 — цель действия*
 
 - Status: **Active**
 
@@ -6067,7 +6153,7 @@ Shipped → **SetMoisture** → отказ: LotIsShipped
 
 Lot lot\_1: Open. Clerk открывает запись «Lot» lot\_1. Ожидается, что запись доступна.
 
-Open → **Открыть по id** → запись доступна
+Clerk → **Lot lot\_1** → поля: вес (т), влажность (%)
 
 <details><summary>Исходные условия</summary>
 
@@ -9941,7 +10027,7 @@ Clerk → **S05Owners** → строк: 4
 
 Pool pool\_1: Open. Clerk выбирает действие «Load». Wagons: 3. Ожидается успех.
 
-Open → **Load** → успех (статус не проверяется)
+Open → **Load** → изменено: free, wagons
 
 **Что читает действие**
 
@@ -9973,7 +10059,7 @@ Open → **Load** → успех (статус не проверяется)
 
 Clerk выбирает действие «CreateDeal». Pool: pool\_1; pool: pool\_2; tag: срочно. Ожидается успех.
 
-Clerk → **CreateDeal** → успех (статус не проверяется)
+Clerk → **CreateDeal** → создана
 
 > *Почему так:* Первый вызов уже уменьшил свободное «a» (10 → 4); второй всё равно берёт 6 — меньшее из свободных до сделки.
 
@@ -10064,7 +10150,7 @@ Clerk → **CreateDeal** → отказ: NothingFree
 
 Deal deal\_1: Open. Clerk выбирает действие «Touch». Ожидается успех.
 
-Open → **Touch** → успех (статус не проверяется)
+Open → **Touch** → успех
 
 <details><summary>Исходные условия</summary>
 

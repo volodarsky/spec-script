@@ -3,7 +3,7 @@
 // умолчания -> пустой набор json -> базовый образец -> образец статуса -> given -> статус; null удаляет значение.
 // Входные объекты не меняются: слои копируются, исходная запись сценария хранится отдельно.
 
-import { instantiate, givenIds, withDerived, momentOf, type Dict, type IR, type Aggregate } from '../lib.ts';
+import { instantiate, givenIds, withDerived, momentOf, idNumber, type IdNotation, type Dict, type IR, type Aggregate } from '../lib.ts';
 import { scaledValue } from '../scale.ts';
 import { labelOf, moneyLabel, shownValue, words, type ShowOptions } from '../labels.ts';
 import { createCelTyped } from '../cel-typed.ts';
@@ -47,13 +47,35 @@ export function derivedType(ir: IR, agg: string, name: string): any {
 }
 
 // поля записи агрегата по слоям instantiate — с источником каждого значения
+// ---------- id: как в сценарии ----------
+// Образцы модели в IR — в записи домена (UUID у @externalId, число при storage.keys: bigint); в книге id показываются
+// и сопоставляются так, как их пишет сценарий (invoice_1). Нотация — та же, что у симулятора (idNotation), задаётся книгой.
+const NOTATION = new WeakMap<object, IdNotation>();
+export const useIdNotation = (ir: IR, n: IdNotation) => { NOTATION.set(ir, n); };
+export function scenarioId(ir: IR, type: string, id: unknown): unknown {
+  const n = NOTATION.get(ir), kind = n?.kinds[type], prefix = n?.prefixes[type];
+  if (!kind || kind === 'text' || !prefix || (typeof id !== 'string' && typeof id !== 'number')) return id;
+  const num = idNumber(kind, String(id));
+  return num === undefined ? id : `${prefix}_${num}`;
+}
+// поля записи с id: сам id и ссылки (ref, список ref) — в запись сценария
+function scenarioIds(ir: IR, aggName: string, layer: Dict): Dict {
+  const fields: any = (ir.aggregates[aggName] as any).fields;
+  const target = (k: string) => (k === 'id' ? aggName : String(fields[k]?.type ?? '').startsWith('ref:') ? fields[k].type.slice(4)
+    : fields[k]?.type === 'list' && String(fields[k].of?.type ?? '').startsWith('ref:') ? fields[k].of.type.slice(4) : undefined);
+  return Object.fromEntries(Object.entries(layer).map(([k, v]) => {
+    const t = target(k);
+    return [k, !t ? v : Array.isArray(v) ? v.map(x => scenarioId(ir, t, x)) : scenarioId(ir, t, v)];
+  }));
+}
+
 export function recordFacts(ir: IR, aggName: string, given: Dict): { state: Dict; facts: Fact[] } {
   const agg = ir.aggregates[aggName] as Aggregate, status = given[agg.stateField] as string;
   const layers: [Origin, Dict, string?][] = [
     ['default', Object.fromEntries(Object.entries(agg.fields).filter(([, f]) => f.default !== undefined).map(([k, f]) => [k, f.default]))],
     ['default', Object.fromEntries(Object.entries(agg.fields).filter(([, f]) => (f as any).type === 'json' && !f.optional).map(([k]) => [k, {}]))],
-    ['sample', agg.examples?.base ?? {}, 'base'],
-    ['sample', (status !== undefined ? agg.examples?.[status] : undefined) ?? {}, status],
+    ['sample', scenarioIds(ir, aggName, agg.examples?.base ?? {}), 'base'],
+    ['sample', scenarioIds(ir, aggName, (status !== undefined ? agg.examples?.[status] : undefined) ?? {}), status],
     ['given', given],
   ];
   const by = new Map<string, Fact>();
@@ -66,7 +88,7 @@ export function recordFacts(ir: IR, aggName: string, given: Dict): { state: Dict
         origin, ...(sample ? { sample } : {}), explicit: origin === 'given' });
     }
   // состояние — то же, что даёт instantiate (тот же порядок слоёв); вычисляемые — из него
-  const state = instantiate(agg, status, given);
+  const state = scenarioIds(ir, aggName, instantiate(agg, status, given));   // id и ссылки — как в сценарии
   const facts = [...by.values()];
   const derived = (agg as any).derived ?? {};
   if (Object.keys(derived).length) {
@@ -100,7 +122,7 @@ export function targetOf(ir: IR, page: ScenarioPage): Target {
   if (!t || page.kind === 'query') return undefined;
   const cmd: any = page.kind === 'command' ? (ir.aggregates[t] as any).commands[page.operation] : undefined;
   if (cmd?.factory) return undefined;
-  const list = sc.given[t] ?? [], ids = givenIds(ir, sc.given, t);
+  const list = sc.given[t] ?? [], ids = givenIds(ir, sc.given, t).map(x => String(scenarioId(ir, t, x)));
   const want = page.kind === 'read' ? sc.read!.id : page.on;
   const index = want !== undefined ? ids.indexOf(String(want)) : list.length ? 0 : -1;
   if (index < 0) return undefined;

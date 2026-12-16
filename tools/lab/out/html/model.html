@@ -33,7 +33,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <body>
 <aside>
 <nav class="docs"><a class="doc" href="index.html">lab: документация</a><a class="doc" href="api.html">HTTP API</a><a class="doc cur" href="model.html">Модель системы</a><a class="doc" href="scenarios.html">Сценарии</a><a class="doc" href="schema.html">Реляционная схема (PostgreSQL)</a></nav>
-<details class="toc" open><summary>Разделы</summary><ol><li><a href="#содержание">Содержание</a><li><a href="#1-casetype">1. CaseType</a><ol><li><a href="#1-1-поля">1.1. Поля</a></li><li><a href="#1-2-статусы">1.2. Статусы</a></li><li><a href="#1-3-что-можно-в-каждом-статусе">1.3. Что можно в каждом статусе</a></li><li><a href="#1-4-команды">1.4. Команды</a></li><li><a href="#1-5-представления">1.5. Представления</a></li></ol></li><li><a href="#2-unit">2. Unit</a><ol><li><a href="#2-1-поля">2.1. Поля</a></li><li><a href="#2-2-статусы">2.2. Статусы</a></li><li><a href="#2-3-что-можно-в-каждом-статусе">2.3. Что можно в каждом статусе</a></li><li><a href="#2-4-команды">2.4. Команды</a></li></ol></li><li><a href="#3-staff">3. Staff</a><ol><li><a href="#3-1-поля">3.1. Поля</a></li><li><a href="#3-2-статусы">3.2. Статусы</a></li><li><a href="#3-3-что-можно-в-каждом-статусе">3.3. Что можно в каждом статусе</a></li><li><a href="#3-4-команды">3.4. Команды</a></li></ol></li><li><a href="#4-board">4. Board</a><ol><li><a href="#4-1-поля">4.1. Поля</a></li><li><a href="#4-2-статусы">4.2. Статусы</a></li><li><a href="#4-3-что-можно-в-каждом-статусе">4.3. Что можно в каждом статусе</a></li><li><a href="#4-4-команды">4.4. Команды</a></li><li><a href="#4-5-представления">4.5. Представления</a></li></ol></li><li><a href="#5-review">5. Review</a><ol><li><a href="#5-1-поля">5.1. Поля</a></li><li><a href="#5-2-статусы">5.2. Статусы</a></li><li><a href="#5-3-что-можно-в-каждом-статусе">5.3. Что можно в каждом статусе</a></li><li><a href="#5-4-команды">5.4. Команды</a></li><li><a href="#5-5-представления">5.5. Представления</a></li></ol></li><li><a href="#6-task">6. Task</a><ol><li><a href="#6-1-поля">6.1. Поля</a></li><li><a href="#6-2-статусы">6.2. Статусы</a></li><li><a href="#6-3-что-можно-в-каждом-статусе">6.3. Что можно в каждом статусе</a></li><li><a href="#6-4-команды">6.4. Команды</a></li><li><a href="#6-5-представления">6.5. Представления</a></li></ol></li><li><a href="#7-заявка-case">7. Заявка · `Case`</a><ol><li><a href="#7-1-поля">7.1. Поля</a></li><li><a href="#7-2-статусы">7.2. Статусы</a></li><li><a href="#7-3-что-можно-в-каждом-статусе">7.3. Что можно в каждом статусе</a></li><li><a href="#7-4-команды">7.4. Команды</a></li><li><a href="#7-5-представления">7.5. Представления</a></li></ol></li><li><a href="#8-workcalendar">8. WorkCalendar</a><ol><li><a href="#8-1-поля">8.1. Поля</a></li><li><a href="#8-2-статусы">8.2. Статусы</a></li><li><a href="#8-3-что-можно-в-каждом-статусе">8.3. Что можно в каждом статусе</a></li><li><a href="#8-4-команды">8.4. Команды</a></li></ol></li><li><a href="#9-link">9. Link</a><ol><li><a href="#9-1-поля">9.1. Поля</a></li><li><a href="#9-2-статусы">9.2. Статусы</a></li><li><a href="#9-3-что-можно-в-каждом-статусе">9.3. Что можно в каждом статусе</a></li><li><a href="#9-4-команды">9.4. Команды</a></li><li><a href="#9-5-инварианты">9.5. Инварианты</a></li></ol></li><li><a href="#10-region">10. Region</a><ol><li><a href="#10-1-поля">10.1. Поля</a></li><li><a href="#10-2-статусы">10.2. Статусы</a></li><li><a href="#10-3-что-можно-в-каждом-статусе">10.3. Что можно в каждом статусе</a></li><li><a href="#10-4-команды">10.4. Команды</a></li></ol></li><li><a href="#11-period">11. Period</a><ol><li><a href="#11-1-поля">11.1. Поля</a></li><li><a href="#11-2-статусы">11.2. Статусы</a></li><li><a href="#11-3-что-можно-в-каждом-статусе">11.3. Что можно в каждом статусе</a></li><li><a href="#11-4-команды">11.4. Команды</a></li><li><a href="#11-5-представления">11.5. Представления</a></li></ol></li><li><a href="#12-probe">12. Probe</a><ol><li><a href="#12-1-поля">12.1. Поля</a></li><li><a href="#12-2-статусы">12.2. Статусы</a></li><li><a href="#12-3-что-можно-в-каждом-статусе">12.3. Что можно в каждом статусе</a></li><li><a href="#12-4-команды">12.4. Команды</a></li><li><a href="#12-5-представления">12.5. Представления</a></li></ol></li><li><a href="#13-label">13. Label</a><ol><li><a href="#13-1-поля">13.1. Поля</a></li><li><a href="#13-2-вычисляемые-поля">13.2. Вычисляемые поля</a></li><li><a href="#13-3-статусы">13.3. Статусы</a></li><li><a href="#13-4-что-можно-в-каждом-статусе">13.4. Что можно в каждом статусе</a></li><li><a href="#13-5-команды">13.5. Команды</a></li><li><a href="#13-6-представления">13.6. Представления</a></li></ol></li><li><a href="#14-pool">14. Pool</a><ol><li><a href="#14-1-поля">14.1. Поля</a></li><li><a href="#14-2-статусы">14.2. Статусы</a></li><li><a href="#14-3-что-можно-в-каждом-статусе">14.3. Что можно в каждом статусе</a></li><li><a href="#14-4-команды">14.4. Команды</a></li></ol></li><li><a href="#15-dealextra">15. DealExtra</a><ol><li><a href="#15-1-поля">15.1. Поля</a></li><li><a href="#15-2-статусы">15.2. Статусы</a></li><li><a href="#15-3-что-можно-в-каждом-статусе">15.3. Что можно в каждом статусе</a></li><li><a href="#15-4-команды">15.4. Команды</a></li></ol></li><li><a href="#16-deal">16. Deal</a><ol><li><a href="#16-1-поля">16.1. Поля</a></li><li><a href="#16-2-правила">16.2. Правила</a></li><li><a href="#16-3-статусы">16.3. Статусы</a></li><li><a href="#16-4-что-можно-в-каждом-статусе">16.4. Что можно в каждом статусе</a></li><li><a href="#16-5-команды">16.5. Команды</a></li><li><a href="#16-6-представления">16.6. Представления</a></li></ol></li><li><a href="#17-обращение-ticket">17. Обращение · `Ticket`</a><ol><li><a href="#17-1-поля">17.1. Поля</a></li><li><a href="#17-2-статусы">17.2. Статусы</a></li><li><a href="#17-3-что-можно-в-каждом-статусе">17.3. Что можно в каждом статусе</a></li><li><a href="#17-4-команды">17.4. Команды</a></li><li><a href="#17-5-представления">17.5. Представления</a></li></ol></li><li><a href="#18-lot">18. Lot</a><ol><li><a href="#18-1-поля">18.1. Поля</a></li><li><a href="#18-2-статусы">18.2. Статусы</a></li><li><a href="#18-3-что-можно-в-каждом-статусе">18.3. Что можно в каждом статусе</a></li><li><a href="#18-4-команды">18.4. Команды</a></li><li><a href="#18-5-представления">18.5. Представления</a></li></ol></li><li><a href="#19-dictcasekind">19. DictCaseKind</a><ol><li><a href="#19-1-поля">19.1. Поля</a></li><li><a href="#19-2-статусы">19.2. Статусы</a></li><li><a href="#19-3-что-можно-в-каждом-статусе">19.3. Что можно в каждом статусе</a></li><li><a href="#19-4-команды">19.4. Команды</a></li><li><a href="#19-5-представления">19.5. Представления</a></li></ol></li><li><a href="#20-канал-связи-dictchannel">20. Канал связи · `DictChannel`</a><ol><li><a href="#20-1-поля">20.1. Поля</a></li><li><a href="#20-2-статусы">20.2. Статусы</a></li><li><a href="#20-3-что-можно-в-каждом-статусе">20.3. Что можно в каждом статусе</a></li><li><a href="#20-4-команды">20.4. Команды</a></li><li><a href="#20-5-представления">20.5. Представления</a></li></ol></li><li><a href="#21-события">21. События</a><ol><li><a href="#caseopened">CaseOpened</a></li><li><a href="#taskadded">TaskAdded</a></li><li><a href="#taskcancelled">TaskCancelled</a></li><li><a href="#tasktaken">TaskTaken</a></li><li><a href="#caseclosed">CaseClosed</a></li><li><a href="#unitcreated">UnitCreated</a></li><li><a href="#unitattached">UnitAttached</a></li><li><a href="#lotshipped">LotShipped</a></li></ol></li><li><a href="#22-уведомления">22. Уведомления</a><li><a href="#23-ошибки">23. Ошибки</a><li><a href="#24-перечисления">24. Перечисления</a><ol><li><a href="#casetypestatus">CaseTypeStatus</a></li><li><a href="#unitstatus">UnitStatus</a></li><li><a href="#staffstatus">StaffStatus</a></li><li><a href="#boardstatus">BoardStatus</a></li><li><a href="#reviewstatus">ReviewStatus</a></li><li><a href="#taskstatus">TaskStatus</a></li><li><a href="#casestatus">CaseStatus</a></li><li><a href="#outchannel">OutChannel</a></li><li><a href="#casekind">CaseKind</a></li><li><a href="#inchannel">InChannel</a></li><li><a href="#calendarstatus">CalendarStatus</a></li><li><a href="#linkstatus">LinkStatus</a></li><li><a href="#probestatus">ProbeStatus</a></li><li><a href="#labelstatus">LabelStatus</a></li><li><a href="#poolstatus">PoolStatus</a></li><li><a href="#extrastatus">ExtraStatus</a></li><li><a href="#dealstatus">DealStatus</a></li><li><a href="#ticketstatus">TicketStatus</a></li><li><a href="#lotstatus">LotStatus</a></li><li><a href="#dictcasekindstatus">DictCaseKindStatus</a></li><li><a href="#dictchannelstatus">DictChannelStatus</a></li></ol></li></ol></details>
+<details class="toc" open><summary>Разделы</summary><ol><li><a href="#содержание">Содержание</a><li><a href="#1-casetype">1. CaseType</a><ol><li><a href="#1-1-статусы">1.1. Статусы</a></li><li><a href="#1-2-что-можно-в-каждом-статусе">1.2. Что можно в каждом статусе</a></li><li><a href="#1-3-команды">1.3. Команды</a></li><li><a href="#1-4-представления">1.4. Представления</a></li><li><a href="#1-5-поля">1.5. Поля</a></li></ol></li><li><a href="#2-unit">2. Unit</a><ol><li><a href="#2-1-статусы">2.1. Статусы</a></li><li><a href="#2-2-что-можно-в-каждом-статусе">2.2. Что можно в каждом статусе</a></li><li><a href="#2-3-команды">2.3. Команды</a></li><li><a href="#2-4-поля">2.4. Поля</a></li></ol></li><li><a href="#3-staff">3. Staff</a><ol><li><a href="#3-1-статусы">3.1. Статусы</a></li><li><a href="#3-2-что-можно-в-каждом-статусе">3.2. Что можно в каждом статусе</a></li><li><a href="#3-3-команды">3.3. Команды</a></li><li><a href="#3-4-поля">3.4. Поля</a></li></ol></li><li><a href="#4-board">4. Board</a><ol><li><a href="#4-1-статусы">4.1. Статусы</a></li><li><a href="#4-2-что-можно-в-каждом-статусе">4.2. Что можно в каждом статусе</a></li><li><a href="#4-3-команды">4.3. Команды</a></li><li><a href="#4-4-представления">4.4. Представления</a></li><li><a href="#4-5-поля">4.5. Поля</a></li></ol></li><li><a href="#5-review">5. Review</a><ol><li><a href="#5-1-статусы">5.1. Статусы</a></li><li><a href="#5-2-что-можно-в-каждом-статусе">5.2. Что можно в каждом статусе</a></li><li><a href="#5-3-команды">5.3. Команды</a></li><li><a href="#5-4-представления">5.4. Представления</a></li><li><a href="#5-5-поля">5.5. Поля</a></li></ol></li><li><a href="#6-task">6. Task</a><ol><li><a href="#6-1-статусы">6.1. Статусы</a></li><li><a href="#6-2-что-можно-в-каждом-статусе">6.2. Что можно в каждом статусе</a></li><li><a href="#6-3-команды">6.3. Команды</a></li><li><a href="#6-4-представления">6.4. Представления</a></li><li><a href="#6-5-поля">6.5. Поля</a></li></ol></li><li><a href="#7-заявка-case">7. Заявка · `Case`</a><ol><li><a href="#7-1-статусы">7.1. Статусы</a></li><li><a href="#7-2-что-можно-в-каждом-статусе">7.2. Что можно в каждом статусе</a></li><li><a href="#7-3-команды">7.3. Команды</a></li><li><a href="#7-4-представления">7.4. Представления</a></li><li><a href="#7-5-поля">7.5. Поля</a></li></ol></li><li><a href="#8-workcalendar">8. WorkCalendar</a><ol><li><a href="#8-1-статусы">8.1. Статусы</a></li><li><a href="#8-2-что-можно-в-каждом-статусе">8.2. Что можно в каждом статусе</a></li><li><a href="#8-3-команды">8.3. Команды</a></li><li><a href="#8-4-поля">8.4. Поля</a></li></ol></li><li><a href="#9-link">9. Link</a><ol><li><a href="#9-1-статусы">9.1. Статусы</a></li><li><a href="#9-2-что-можно-в-каждом-статусе">9.2. Что можно в каждом статусе</a></li><li><a href="#9-3-команды">9.3. Команды</a></li><li><a href="#9-4-инварианты">9.4. Инварианты</a></li><li><a href="#9-5-поля">9.5. Поля</a></li></ol></li><li><a href="#10-region">10. Region</a><ol><li><a href="#10-1-статусы">10.1. Статусы</a></li><li><a href="#10-2-что-можно-в-каждом-статусе">10.2. Что можно в каждом статусе</a></li><li><a href="#10-3-команды">10.3. Команды</a></li><li><a href="#10-4-поля">10.4. Поля</a></li></ol></li><li><a href="#11-period">11. Period</a><ol><li><a href="#11-1-статусы">11.1. Статусы</a></li><li><a href="#11-2-что-можно-в-каждом-статусе">11.2. Что можно в каждом статусе</a></li><li><a href="#11-3-команды">11.3. Команды</a></li><li><a href="#11-4-представления">11.4. Представления</a></li><li><a href="#11-5-поля">11.5. Поля</a></li></ol></li><li><a href="#12-probe">12. Probe</a><ol><li><a href="#12-1-статусы">12.1. Статусы</a></li><li><a href="#12-2-что-можно-в-каждом-статусе">12.2. Что можно в каждом статусе</a></li><li><a href="#12-3-команды">12.3. Команды</a></li><li><a href="#12-4-представления">12.4. Представления</a></li><li><a href="#12-5-поля">12.5. Поля</a></li></ol></li><li><a href="#13-label">13. Label</a><ol><li><a href="#13-1-статусы">13.1. Статусы</a></li><li><a href="#13-2-что-можно-в-каждом-статусе">13.2. Что можно в каждом статусе</a></li><li><a href="#13-3-команды">13.3. Команды</a></li><li><a href="#13-4-представления">13.4. Представления</a></li><li><a href="#13-5-поля">13.5. Поля</a></li><li><a href="#13-6-вычисляемые-поля">13.6. Вычисляемые поля</a></li></ol></li><li><a href="#14-pool">14. Pool</a><ol><li><a href="#14-1-статусы">14.1. Статусы</a></li><li><a href="#14-2-что-можно-в-каждом-статусе">14.2. Что можно в каждом статусе</a></li><li><a href="#14-3-команды">14.3. Команды</a></li><li><a href="#14-4-поля">14.4. Поля</a></li></ol></li><li><a href="#15-dealextra">15. DealExtra</a><ol><li><a href="#15-1-статусы">15.1. Статусы</a></li><li><a href="#15-2-что-можно-в-каждом-статусе">15.2. Что можно в каждом статусе</a></li><li><a href="#15-3-команды">15.3. Команды</a></li><li><a href="#15-4-поля">15.4. Поля</a></li></ol></li><li><a href="#16-deal">16. Deal</a><ol><li><a href="#16-1-статусы">16.1. Статусы</a></li><li><a href="#16-2-что-можно-в-каждом-статусе">16.2. Что можно в каждом статусе</a></li><li><a href="#16-3-правила">16.3. Правила</a></li><li><a href="#16-4-команды">16.4. Команды</a></li><li><a href="#16-5-представления">16.5. Представления</a></li><li><a href="#16-6-поля">16.6. Поля</a></li></ol></li><li><a href="#17-обращение-ticket">17. Обращение · `Ticket`</a><ol><li><a href="#17-1-статусы">17.1. Статусы</a></li><li><a href="#17-2-что-можно-в-каждом-статусе">17.2. Что можно в каждом статусе</a></li><li><a href="#17-3-команды">17.3. Команды</a></li><li><a href="#17-4-представления">17.4. Представления</a></li><li><a href="#17-5-поля">17.5. Поля</a></li></ol></li><li><a href="#18-lot">18. Lot</a><ol><li><a href="#18-1-статусы">18.1. Статусы</a></li><li><a href="#18-2-что-можно-в-каждом-статусе">18.2. Что можно в каждом статусе</a></li><li><a href="#18-3-команды">18.3. Команды</a></li><li><a href="#18-4-представления">18.4. Представления</a></li><li><a href="#18-5-поля">18.5. Поля</a></li></ol></li><li><a href="#19-dictcasekind">19. DictCaseKind</a><ol><li><a href="#19-1-статусы">19.1. Статусы</a></li><li><a href="#19-2-что-можно-в-каждом-статусе">19.2. Что можно в каждом статусе</a></li><li><a href="#19-3-команды">19.3. Команды</a></li><li><a href="#19-4-представления">19.4. Представления</a></li><li><a href="#19-5-поля">19.5. Поля</a></li></ol></li><li><a href="#20-канал-связи-dictchannel">20. Канал связи · `DictChannel`</a><ol><li><a href="#20-1-статусы">20.1. Статусы</a></li><li><a href="#20-2-что-можно-в-каждом-статусе">20.2. Что можно в каждом статусе</a></li><li><a href="#20-3-команды">20.3. Команды</a></li><li><a href="#20-4-представления">20.4. Представления</a></li><li><a href="#20-5-поля">20.5. Поля</a></li></ol></li><li><a href="#21-события">21. События</a><ol><li><a href="#caseopened">CaseOpened</a></li><li><a href="#taskadded">TaskAdded</a></li><li><a href="#taskcancelled">TaskCancelled</a></li><li><a href="#tasktaken">TaskTaken</a></li><li><a href="#caseclosed">CaseClosed</a></li><li><a href="#unitcreated">UnitCreated</a></li><li><a href="#unitattached">UnitAttached</a></li><li><a href="#lotshipped">LotShipped</a></li></ol></li><li><a href="#22-уведомления">22. Уведомления</a><li><a href="#23-ошибки">23. Ошибки</a><li><a href="#24-перечисления">24. Перечисления</a><ol><li><a href="#casetypestatus">CaseTypeStatus</a></li><li><a href="#unitstatus">UnitStatus</a></li><li><a href="#staffstatus">StaffStatus</a></li><li><a href="#boardstatus">BoardStatus</a></li><li><a href="#reviewstatus">ReviewStatus</a></li><li><a href="#taskstatus">TaskStatus</a></li><li><a href="#casestatus">CaseStatus</a></li><li><a href="#outchannel">OutChannel</a></li><li><a href="#casekind">CaseKind</a></li><li><a href="#inchannel">InChannel</a></li><li><a href="#calendarstatus">CalendarStatus</a></li><li><a href="#linkstatus">LinkStatus</a></li><li><a href="#probestatus">ProbeStatus</a></li><li><a href="#labelstatus">LabelStatus</a></li><li><a href="#poolstatus">PoolStatus</a></li><li><a href="#extrastatus">ExtraStatus</a></li><li><a href="#dealstatus">DealStatus</a></li><li><a href="#ticketstatus">TicketStatus</a></li><li><a href="#lotstatus">LotStatus</a></li><li><a href="#dictcasekindstatus">DictCaseKindStatus</a></li><li><a href="#dictchannelstatus">DictChannelStatus</a></li></ol></li></ol></details>
 </aside>
 <main>
 <!-- Сгенерировано из модели (tsp/) и сценариев (spec/) командой node src/render-model.ts. Не редактировать. --><h1 id="модель-системы">Модель системы</h1>
@@ -43,159 +43,159 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <h2 id="содержание">Содержание</h2>
 <ul>
 <li><a href="#casetype">1. CaseType</a> — Типы заявок — ведёт сотрудник.<ul>
-<li><a href="#casetype-fields">1.1. Поля</a></li>
-<li><a href="#casetype-states">1.2. Статусы</a></li>
-<li><a href="#casetype-matrix">1.3. Что можно в каждом статусе</a></li>
-<li><a href="#casetype-commands">1.4. Команды</a>: <a href="#createcasetype">Добавить значение</a> · <a href="#updatecasetype">Исправить значение</a> · <a href="#setcasetypeactive">Действует / не действует</a></li>
-<li><a href="#casetype-views">1.5. Представления</a>: <a href="#casetypelist">CaseTypeList</a></li>
+<li><a href="#casetype-states">1.1. Статусы</a></li>
+<li><a href="#casetype-matrix">1.2. Что можно в каждом статусе</a></li>
+<li><a href="#casetype-commands">1.3. Команды</a>: <a href="#createcasetype">Добавить значение</a> · <a href="#updatecasetype">Исправить значение</a> · <a href="#setcasetypeactive">Действует / не действует</a></li>
+<li><a href="#casetype-views">1.4. Представления</a>: <a href="#casetypelist">CaseTypeList</a></li>
+<li><a href="#casetype-fields">1.5. Поля</a></li>
 </ul>
 </li>
 <li><a href="#unit">2. Unit</a><ul>
-<li><a href="#unit-fields">2.1. Поля</a></li>
-<li><a href="#unit-states">2.2. Статусы</a></li>
-<li><a href="#unit-matrix">2.3. Что можно в каждом статусе</a></li>
-<li><a href="#unit-commands">2.4. Команды</a>: <a href="#createunit">CreateUnit</a></li>
+<li><a href="#unit-states">2.1. Статусы</a></li>
+<li><a href="#unit-matrix">2.2. Что можно в каждом статусе</a></li>
+<li><a href="#unit-commands">2.3. Команды</a>: <a href="#createunit">CreateUnit</a></li>
+<li><a href="#unit-fields">2.4. Поля</a></li>
 </ul>
 </li>
 <li><a href="#staff">3. Staff</a> — Сотрудник: в домене — табельный номер, в базе — суррогатный ключ.<ul>
-<li><a href="#staff-fields">3.1. Поля</a></li>
-<li><a href="#staff-states">3.2. Статусы</a></li>
-<li><a href="#staff-matrix">3.3. Что можно в каждом статусе</a></li>
-<li><a href="#staff-commands">3.4. Команды</a>: <a href="#createstaff">CreateStaff</a></li>
+<li><a href="#staff-states">3.1. Статусы</a></li>
+<li><a href="#staff-matrix">3.2. Что можно в каждом статусе</a></li>
+<li><a href="#staff-commands">3.3. Команды</a>: <a href="#createstaff">CreateStaff</a></li>
+<li><a href="#staff-fields">3.4. Поля</a></li>
 </ul>
 </li>
 <li><a href="#board">4. Board</a> — Совет: ключ — UUID первичным ключом.<ul>
-<li><a href="#board-fields">4.1. Поля</a></li>
-<li><a href="#board-states">4.2. Статусы</a></li>
-<li><a href="#board-matrix">4.3. Что можно в каждом статусе</a></li>
-<li><a href="#board-commands">4.4. Команды</a>: <a href="#createboard">CreateBoard</a> · <a href="#addexpert">AddExpert</a></li>
-<li><a href="#board-views">4.5. Представления</a>: <a href="#boardsofexpert">BoardsOfExpert</a></li>
+<li><a href="#board-states">4.1. Статусы</a></li>
+<li><a href="#board-matrix">4.2. Что можно в каждом статусе</a></li>
+<li><a href="#board-commands">4.3. Команды</a>: <a href="#createboard">CreateBoard</a> · <a href="#addexpert">AddExpert</a></li>
+<li><a href="#board-views">4.4. Представления</a>: <a href="#boardsofexpert">BoardsOfExpert</a></li>
+<li><a href="#board-fields">4.5. Поля</a></li>
 </ul>
 </li>
 <li><a href="#review">5. Review</a> — L-66: проверка заявки — одна на заявку; хранится колонками в строке заявки (storage.tables.Review.hostedIn).<ul>
-<li><a href="#review-fields">5.1. Поля</a></li>
-<li><a href="#review-states">5.2. Статусы</a></li>
-<li><a href="#review-matrix">5.3. Что можно в каждом статусе</a></li>
-<li><a href="#review-commands">5.4. Команды</a>: <a href="#finishreview">FinishReview</a> · <a href="#rescore">Rescore</a></li>
-<li><a href="#review-views">5.5. Представления</a>: <a href="#reviewstats">ReviewStats</a> · <a href="#reviewsdone">ReviewsDone</a></li>
+<li><a href="#review-states">5.1. Статусы</a></li>
+<li><a href="#review-matrix">5.2. Что можно в каждом статусе</a></li>
+<li><a href="#review-commands">5.3. Команды</a>: <a href="#finishreview">FinishReview</a> · <a href="#rescore">Rescore</a></li>
+<li><a href="#review-views">5.4. Представления</a>: <a href="#reviewstats">ReviewStats</a> · <a href="#reviewsdone">ReviewsDone</a></li>
+<li><a href="#review-fields">5.5. Поля</a></li>
 </ul>
 </li>
 <li><a href="#task">6. Task</a><ul>
-<li><a href="#task-fields">6.1. Поля</a></li>
-<li><a href="#task-states">6.2. Статусы</a></li>
-<li><a href="#task-matrix">6.3. Что можно в каждом статусе</a></li>
-<li><a href="#task-commands">6.4. Команды</a>: <a href="#annotate">Annotate</a> · <a href="#finish">Finish</a> · <a href="#cancel">Cancel</a></li>
-<li><a href="#task-views">6.5. Представления</a>: <a href="#tasksofcase">TasksOfCase</a> · <a href="#taskdues">TaskDues</a> · <a href="#findtasks">FindTasks</a></li>
+<li><a href="#task-states">6.1. Статусы</a></li>
+<li><a href="#task-matrix">6.2. Что можно в каждом статусе</a></li>
+<li><a href="#task-commands">6.3. Команды</a>: <a href="#annotate">Annotate</a> · <a href="#finish">Finish</a> · <a href="#cancel">Cancel</a></li>
+<li><a href="#task-views">6.4. Представления</a>: <a href="#tasksofcase">TasksOfCase</a> · <a href="#taskdues">TaskDues</a> · <a href="#findtasks">FindTasks</a></li>
+<li><a href="#task-fields">6.5. Поля</a></li>
 </ul>
 </li>
 <li><a href="#case">7. Заявка</a> — Заявка: её id получают другие системы.<ul>
-<li><a href="#case-fields">7.1. Поля</a></li>
-<li><a href="#case-states">7.2. Статусы</a></li>
-<li><a href="#case-matrix">7.3. Что можно в каждом статусе</a></li>
-<li><a href="#case-commands">7.4. Команды</a>: <a href="#open">Open</a> · <a href="#addtask">AddTask</a> · <a href="#addtasktaken">AddTaskTaken</a> · <a href="#remark">Remark</a> · <a href="#close">Close</a> · <a href="#plan">Plan</a> · <a href="#fork">Fork</a> · <a href="#startreview">StartReview</a> · <a href="#requestextension">RequestExtension</a> · <a href="#setkind">SetKind</a> · <a href="#setchannels">SetChannels</a> · <a href="#escalate">Escalate</a> · <a href="#split">Split</a> · <a href="#archive">Archive</a> · <a href="#setdeadline">SetDeadline</a> · <a href="#updateextra">UpdateExtra</a> · <a href="#retitle">Retitle</a> · <a href="#takecase">TakeCase</a> · <a href="#attachunit">AttachUnit</a> · <a href="#givecase">GiveCase</a></li>
-<li><a href="#case-views">7.5. Представления</a>: <a href="#caseflow">CaseFlow</a> · <a href="#overdue">Overdue</a> · <a href="#highpriority">HighPriority</a> · <a href="#closedsince">ClosedSince</a> · <a href="#casesofunit">CasesOfUnit</a> · <a href="#ownersofunit">OwnersOfUnit</a> · <a href="#byownername">ByOwnerName</a> · <a href="#registry">Registry</a> · <a href="#byarchived">ByArchived</a> · <a href="#search">Search</a> · <a href="#notownedby">NotOwnedBy</a> · <a href="#bydeadline">ByDeadline</a></li>
+<li><a href="#case-states">7.1. Статусы</a></li>
+<li><a href="#case-matrix">7.2. Что можно в каждом статусе</a></li>
+<li><a href="#case-commands">7.3. Команды</a>: <a href="#open">Open</a> · <a href="#addtask">AddTask</a> · <a href="#addtasktaken">AddTaskTaken</a> · <a href="#remark">Remark</a> · <a href="#close">Close</a> · <a href="#plan">Plan</a> · <a href="#fork">Fork</a> · <a href="#startreview">StartReview</a> · <a href="#requestextension">RequestExtension</a> · <a href="#setkind">SetKind</a> · <a href="#setchannels">SetChannels</a> · <a href="#escalate">Escalate</a> · <a href="#split">Split</a> · <a href="#archive">Archive</a> · <a href="#setdeadline">SetDeadline</a> · <a href="#updateextra">UpdateExtra</a> · <a href="#retitle">Retitle</a> · <a href="#takecase">TakeCase</a> · <a href="#attachunit">AttachUnit</a> · <a href="#givecase">GiveCase</a></li>
+<li><a href="#case-views">7.4. Представления</a>: <a href="#caseflow">CaseFlow</a> · <a href="#overdue">Overdue</a> · <a href="#highpriority">HighPriority</a> · <a href="#closedsince">ClosedSince</a> · <a href="#casesofunit">CasesOfUnit</a> · <a href="#ownersofunit">OwnersOfUnit</a> · <a href="#byownername">ByOwnerName</a> · <a href="#registry">Registry</a> · <a href="#byarchived">ByArchived</a> · <a href="#search">Search</a> · <a href="#notownedby">NotOwnedBy</a> · <a href="#bydeadline">ByDeadline</a></li>
+<li><a href="#case-fields">7.5. Поля</a></li>
 </ul>
 </li>
 <li><a href="#workcalendar">8. WorkCalendar</a> — Производственный календарь года: id — год. L-61: правило с рабочими днями — и в allowed.<ul>
-<li><a href="#workcalendar-fields">8.1. Поля</a></li>
-<li><a href="#workcalendar-states">8.2. Статусы</a></li>
-<li><a href="#workcalendar-matrix">8.3. Что можно в каждом статусе</a></li>
-<li><a href="#workcalendar-commands">8.4. Команды</a>: <a href="#publishyear">PublishYear</a></li>
+<li><a href="#workcalendar-states">8.1. Статусы</a></li>
+<li><a href="#workcalendar-matrix">8.2. Что можно в каждом статусе</a></li>
+<li><a href="#workcalendar-commands">8.3. Команды</a>: <a href="#publishyear">PublishYear</a></li>
+<li><a href="#workcalendar-fields">8.4. Поля</a></li>
 </ul>
 </li>
 <li><a href="#link">9. Link</a> — Связь «повтор»: новая заявка — повтор прежней.<ul>
-<li><a href="#link-fields">9.1. Поля</a></li>
-<li><a href="#link-states">9.2. Статусы</a></li>
-<li><a href="#link-matrix">9.3. Что можно в каждом статусе</a></li>
-<li><a href="#link-commands">9.4. Команды</a>: </li>
-<li><a href="#link-invariants">9.5. Инварианты</a></li>
+<li><a href="#link-states">9.1. Статусы</a></li>
+<li><a href="#link-matrix">9.2. Что можно в каждом статусе</a></li>
+<li><a href="#link-commands">9.3. Команды</a>: </li>
+<li><a href="#link-invariants">9.4. Инварианты</a></li>
+<li><a href="#link-fields">9.5. Поля</a></li>
 </ul>
 </li>
 <li><a href="#region">10. Region</a> — Регион: ключ — код, его задаёт сотрудник.<ul>
-<li><a href="#region-fields">10.1. Поля</a></li>
-<li><a href="#region-states">10.2. Статусы</a></li>
-<li><a href="#region-matrix">10.3. Что можно в каждом статусе</a></li>
-<li><a href="#region-commands">10.4. Команды</a>: <a href="#createregion">CreateRegion</a></li>
+<li><a href="#region-states">10.1. Статусы</a></li>
+<li><a href="#region-matrix">10.2. Что можно в каждом статусе</a></li>
+<li><a href="#region-commands">10.3. Команды</a>: <a href="#createregion">CreateRegion</a></li>
+<li><a href="#region-fields">10.4. Поля</a></li>
 </ul>
 </li>
 <li><a href="#period">11. Period</a> — Отчётный период: ключ — год (колонка <code>year</code>).<ul>
-<li><a href="#period-fields">11.1. Поля</a></li>
-<li><a href="#period-states">11.2. Статусы</a></li>
-<li><a href="#period-matrix">11.3. Что можно в каждом статусе</a></li>
-<li><a href="#period-commands">11.4. Команды</a>: <a href="#openperiod">OpenPeriod</a> · <a href="#renameperiod">RenamePeriod</a></li>
-<li><a href="#period-views">11.5. Представления</a>: <a href="#periodsofregion">PeriodsOfRegion</a></li>
+<li><a href="#period-states">11.1. Статусы</a></li>
+<li><a href="#period-matrix">11.2. Что можно в каждом статусе</a></li>
+<li><a href="#period-commands">11.3. Команды</a>: <a href="#openperiod">OpenPeriod</a> · <a href="#renameperiod">RenamePeriod</a></li>
+<li><a href="#period-views">11.4. Представления</a>: <a href="#periodsofregion">PeriodsOfRegion</a></li>
+<li><a href="#period-fields">11.5. Поля</a></li>
 </ul>
 </li>
 <li><a href="#probe">12. Probe</a><ul>
-<li><a href="#probe-fields">12.1. Поля</a></li>
-<li><a href="#probe-states">12.2. Статусы</a></li>
-<li><a href="#probe-matrix">12.3. Что можно в каждом статусе</a></li>
-<li><a href="#probe-commands">12.4. Команды</a>: </li>
-<li><a href="#probe-views">12.5. Представления</a>: <a href="#p01notenot">P01NoteNot</a> · <a href="#p02notnoteeq">P02NotNoteEq</a> · <a href="#p03nomorle">P03NoMOrLe</a> · <a href="#p04kindin">P04KindIn</a> · <a href="#p05kindnotin">P05KindNotIn</a> · <a href="#p06search">P06Search</a> · <a href="#p07extrahas">P07ExtraHas</a> · <a href="#p08extranot">P08ExtraNot</a> · <a href="#p09ownernot">P09OwnerNot</a> · <a href="#p10notopencase">P10NotOpenCase</a> · <a href="#p11optparam">P11OptParam</a> · <a href="#p12dayflag">P12DayFlag</a> · <a href="#p13past">P13Past</a> · <a href="#p14notprefix">P14NotPrefix</a> · <a href="#p17notmine">P17NotMine</a> · <a href="#p18mine">P18Mine</a> · <a href="#p19suffix">P19Suffix</a> · <a href="#p20lowerstart">P20LowerStart</a> · <a href="#p21ascii">P21Ascii</a> · <a href="#p22workdays">P22WorkDays</a> · <a href="#p23allchildrenflagged">P23AllChildrenFlagged</a> · <a href="#s01stats">S01Stats</a> · <a href="#s02weeks">S02Weeks</a> · <a href="#s03days">S03Days</a> · <a href="#s04notes">S04Notes</a> · <a href="#s05owners">S05Owners</a> · <a href="#p15optflag">P15OptFlag</a> · <a href="#p16flaggedchild">P16FlaggedChild</a></li>
+<li><a href="#probe-states">12.1. Статусы</a></li>
+<li><a href="#probe-matrix">12.2. Что можно в каждом статусе</a></li>
+<li><a href="#probe-commands">12.3. Команды</a>: </li>
+<li><a href="#probe-views">12.4. Представления</a>: <a href="#p01notenot">P01NoteNot</a> · <a href="#p02notnoteeq">P02NotNoteEq</a> · <a href="#p03nomorle">P03NoMOrLe</a> · <a href="#p04kindin">P04KindIn</a> · <a href="#p05kindnotin">P05KindNotIn</a> · <a href="#p06search">P06Search</a> · <a href="#p07extrahas">P07ExtraHas</a> · <a href="#p08extranot">P08ExtraNot</a> · <a href="#p09ownernot">P09OwnerNot</a> · <a href="#p10notopencase">P10NotOpenCase</a> · <a href="#p11optparam">P11OptParam</a> · <a href="#p12dayflag">P12DayFlag</a> · <a href="#p13past">P13Past</a> · <a href="#p14notprefix">P14NotPrefix</a> · <a href="#p17notmine">P17NotMine</a> · <a href="#p18mine">P18Mine</a> · <a href="#p19suffix">P19Suffix</a> · <a href="#p20lowerstart">P20LowerStart</a> · <a href="#p21ascii">P21Ascii</a> · <a href="#p22workdays">P22WorkDays</a> · <a href="#p23allchildrenflagged">P23AllChildrenFlagged</a> · <a href="#s01stats">S01Stats</a> · <a href="#s02weeks">S02Weeks</a> · <a href="#s03days">S03Days</a> · <a href="#s04notes">S04Notes</a> · <a href="#s05owners">S05Owners</a> · <a href="#p15optflag">P15OptFlag</a> · <a href="#p16flaggedchild">P16FlaggedChild</a></li>
+<li><a href="#probe-fields">12.5. Поля</a></li>
 </ul>
 </li>
 <li><a href="#label">13. Label</a><ul>
-<li><a href="#label-fields">13.1. Поля</a></li>
-<li><a href="#label-derived">13.2. Вычисляемые поля</a></li>
-<li><a href="#label-states">13.3. Статусы</a></li>
-<li><a href="#label-matrix">13.4. Что можно в каждом статусе</a></li>
-<li><a href="#label-commands">13.5. Команды</a>: <a href="#createlabel">CreateLabel</a> · <a href="#recolor">Recolor</a></li>
-<li><a href="#label-views">13.6. Представления</a>: <a href="#labelbyname">LabelByName</a></li>
+<li><a href="#label-states">13.1. Статусы</a></li>
+<li><a href="#label-matrix">13.2. Что можно в каждом статусе</a></li>
+<li><a href="#label-commands">13.3. Команды</a>: <a href="#createlabel">CreateLabel</a> · <a href="#recolor">Recolor</a></li>
+<li><a href="#label-views">13.4. Представления</a>: <a href="#labelbyname">LabelByName</a></li>
+<li><a href="#label-fields">13.5. Поля</a></li>
+<li><a href="#label-derived">13.6. Вычисляемые поля</a></li>
 </ul>
 </li>
 <li><a href="#pool">14. Pool</a><ul>
-<li><a href="#pool-fields">14.1. Поля</a></li>
-<li><a href="#pool-states">14.2. Статусы</a></li>
-<li><a href="#pool-matrix">14.3. Что можно в каждом статусе</a></li>
-<li><a href="#pool-commands">14.4. Команды</a>: <a href="#load">Load</a> · <a href="#take">Take</a> · <a href="#mark">Mark</a></li>
+<li><a href="#pool-states">14.1. Статусы</a></li>
+<li><a href="#pool-matrix">14.2. Что можно в каждом статусе</a></li>
+<li><a href="#pool-commands">14.3. Команды</a>: <a href="#load">Load</a> · <a href="#take">Take</a> · <a href="#mark">Mark</a></li>
+<li><a href="#pool-fields">14.4. Поля</a></li>
 </ul>
 </li>
 <li><a href="#dealextra">15. DealExtra</a> — Доп. расход сделки — обратная связь (<ul>
-<li><a href="#dealextra-fields">15.1. Поля</a></li>
-<li><a href="#dealextra-states">15.2. Статусы</a></li>
-<li><a href="#dealextra-matrix">15.3. Что можно в каждом статусе</a></li>
-<li><a href="#dealextra-commands">15.4. Команды</a>:</li>
+<li><a href="#dealextra-states">15.1. Статусы</a></li>
+<li><a href="#dealextra-matrix">15.2. Что можно в каждом статусе</a></li>
+<li><a href="#dealextra-commands">15.3. Команды</a>: </li>
+<li><a href="#dealextra-fields">15.4. Поля</a></li>
 </ul>
 </li>
 <li><a href="#deal">16. Deal</a><ul>
-<li><a href="#deal-fields">16.1. Поля</a></li>
-<li><a href="#deal-rules">16.2. Правила</a></li>
-<li><a href="#deal-states">16.3. Статусы</a></li>
-<li><a href="#deal-matrix">16.4. Что можно в каждом статусе</a></li>
-<li><a href="#deal-commands">16.5. Команды</a>: <a href="#createdeal">CreateDeal</a> · <a href="#touch">Touch</a></li>
-<li><a href="#deal-views">16.6. Представления</a>: <a href="#dealstatsbylevel">DealStatsByLevel</a> · <a href="#dealyear">DealYear</a></li>
+<li><a href="#deal-states">16.1. Статусы</a></li>
+<li><a href="#deal-matrix">16.2. Что можно в каждом статусе</a></li>
+<li><a href="#deal-rules">16.3. Правила</a></li>
+<li><a href="#deal-commands">16.4. Команды</a>: <a href="#createdeal">CreateDeal</a> · <a href="#touch">Touch</a></li>
+<li><a href="#deal-views">16.5. Представления</a>: <a href="#dealstatsbylevel">DealStatsByLevel</a> · <a href="#dealyear">DealYear</a></li>
+<li><a href="#deal-fields">16.6. Поля</a></li>
 </ul>
 </li>
 <li><a href="#ticket">17. Обращение</a><ul>
-<li><a href="#ticket-fields">17.1. Поля</a></li>
-<li><a href="#ticket-states">17.2. Статусы</a></li>
-<li><a href="#ticket-matrix">17.3. Что можно в каждом статусе</a></li>
-<li><a href="#ticket-commands">17.4. Команды</a>: <a href="#openticket">OpenTicket</a> · <a href="#allocate">Allocate</a> · <a href="#remind">Remind</a> · <a href="#shiftdeadline">ShiftDeadline</a> · <a href="#closeticket">CloseTicket</a></li>
-<li><a href="#ticket-views">17.5. Представления</a>: <a href="#staletickets">StaleTickets</a> · <a href="#duewithin">DueWithin</a></li>
+<li><a href="#ticket-states">17.1. Статусы</a></li>
+<li><a href="#ticket-matrix">17.2. Что можно в каждом статусе</a></li>
+<li><a href="#ticket-commands">17.3. Команды</a>: <a href="#openticket">OpenTicket</a> · <a href="#allocate">Allocate</a> · <a href="#remind">Remind</a> · <a href="#shiftdeadline">ShiftDeadline</a> · <a href="#closeticket">CloseTicket</a></li>
+<li><a href="#ticket-views">17.4. Представления</a>: <a href="#staletickets">StaleTickets</a> · <a href="#duewithin">DueWithin</a></li>
+<li><a href="#ticket-fields">17.5. Поля</a></li>
 </ul>
 </li>
 <li><a href="#lot">18. Lot</a> — Партия груза: числа с фиксированной точкой — вес в сотых тонны (6000 = 60,00 т), влажность в десятых процента. Хранятся и считаются целыми: вес партии — вагоны × норма вагона (норма уже в сотых).<ul>
-<li><a href="#lot-fields">18.1. Поля</a></li>
-<li><a href="#lot-states">18.2. Статусы</a></li>
-<li><a href="#lot-matrix">18.3. Что можно в каждом статусе</a></li>
-<li><a href="#lot-commands">18.4. Команды</a>: <a href="#createlot">CreateLot</a> · <a href="#setmoisture">SetMoisture</a> · <a href="#ship">Ship</a></li>
-<li><a href="#lot-views">18.5. Представления</a>: <a href="#heavylots">HeavyLots</a> · <a href="#lottotals">LotTotals</a></li>
+<li><a href="#lot-states">18.1. Статусы</a></li>
+<li><a href="#lot-matrix">18.2. Что можно в каждом статусе</a></li>
+<li><a href="#lot-commands">18.3. Команды</a>: <a href="#createlot">CreateLot</a> · <a href="#setmoisture">SetMoisture</a> · <a href="#ship">Ship</a></li>
+<li><a href="#lot-views">18.4. Представления</a>: <a href="#heavylots">HeavyLots</a> · <a href="#lottotals">LotTotals</a></li>
+<li><a href="#lot-fields">18.5. Поля</a></li>
 </ul>
 </li>
 <li><a href="#dictcasekind">19. DictCaseKind</a> — Виды заявок — системный справочник.<ul>
-<li><a href="#dictcasekind-fields">19.1. Поля</a></li>
-<li><a href="#dictcasekind-states">19.2. Статусы</a></li>
-<li><a href="#dictcasekind-matrix">19.3. Что можно в каждом статусе</a></li>
-<li><a href="#dictcasekind-commands">19.4. Команды</a>: <a href="#updatedictcasekind">Исправить значение</a> · <a href="#setdictcasekindactive">Действует / не действует</a></li>
-<li><a href="#dictcasekind-views">19.5. Представления</a>: <a href="#dictcasekindlist">DictCaseKindList</a></li>
+<li><a href="#dictcasekind-states">19.1. Статусы</a></li>
+<li><a href="#dictcasekind-matrix">19.2. Что можно в каждом статусе</a></li>
+<li><a href="#dictcasekind-commands">19.3. Команды</a>: <a href="#updatedictcasekind">Исправить значение</a> · <a href="#setdictcasekindactive">Действует / не действует</a></li>
+<li><a href="#dictcasekind-views">19.4. Представления</a>: <a href="#dictcasekindlist">DictCaseKindList</a></li>
+<li><a href="#dictcasekind-fields">19.5. Поля</a></li>
 </ul>
 </li>
 <li><a href="#dictchannel">20. Канал связи</a> — Каналы связи с заявителем.<ul>
-<li><a href="#dictchannel-fields">20.1. Поля</a></li>
-<li><a href="#dictchannel-states">20.2. Статусы</a></li>
-<li><a href="#dictchannel-matrix">20.3. Что можно в каждом статусе</a></li>
-<li><a href="#dictchannel-commands">20.4. Команды</a>: <a href="#updatedictchannel">Исправить значение</a> · <a href="#setdictchannelactive">Используется / не используется</a></li>
-<li><a href="#dictchannel-views">20.5. Представления</a>: <a href="#dictchannellist">DictChannelList</a></li>
+<li><a href="#dictchannel-states">20.1. Статусы</a></li>
+<li><a href="#dictchannel-matrix">20.2. Что можно в каждом статусе</a></li>
+<li><a href="#dictchannel-commands">20.3. Команды</a>: <a href="#updatedictchannel">Исправить значение</a> · <a href="#setdictchannelactive">Используется / не используется</a></li>
+<li><a href="#dictchannel-views">20.4. Представления</a>: <a href="#dictchannellist">DictChannelList</a></li>
+<li><a href="#dictchannel-fields">20.5. Поля</a></li>
 </ul>
 </li>
 <li><a href="#%D1%81%D0%BE%D0%B1%D1%8B%D1%82%D0%B8%D1%8F">21. События</a>: <a href="#caseopened">CaseOpened</a> · <a href="#taskadded">TaskAdded</a> · <a href="#taskcancelled">TaskCancelled</a> · <a href="#tasktaken">TaskTaken</a> · <a href="#caseclosed">CaseClosed</a> · <a href="#unitcreated">UnitCreated</a> · <a href="#unitattached">UnitAttached</a> · <a href="#lotshipped">LotShipped</a></li>
@@ -211,8 +211,136 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><strong>Справочник</strong> (таблица <code>dict_case_type</code>): значения добавляет и ведёт участник; код значения — id, после создания не меняется.</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
+<p><a id="casetype-states"></a></p>
+<h3 id="1-1-статусы">1.1. Статусы</h3>
+<p><strong>Создание:</strong> <a href="#createcasetype">Добавить значение</a> → «действует». Объявленный начальный статус (<code>@initial</code>) — «действует».</p>
+<pre class="mermaid">stateDiagram-v2
+  state &quot;действует&quot; as Active
+  state &quot;не действует&quot; as Inactive
+  [*] --&gt; Active: Добавить значение
+  Active --&gt; Active: Действует / не действует
+  Active --&gt; Inactive: Действует / не действует
+  Inactive --&gt; Active: Действует / не действует
+  Inactive --&gt; Inactive: Действует / не действует</pre>
+<p>Не меняют статус: <a href="#updatecasetype">Исправить значение</a>.</p>
+<details><summary>Переходы списком</summary><div class="table"><table>
+<thead>
+<tr>
+<th>Из статуса</th>
+<th>Действие</th>
+<th>Условие ветки</th>
+<th>В статус</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>действует</td>
+<td><a href="#setcasetypeactive">Действует / не действует</a></td>
+<td><em>active</em></td>
+<td>действует (тот же)</td>
+</tr>
+<tr>
+<td>действует</td>
+<td><a href="#setcasetypeactive">Действует / не действует</a></td>
+<td>не <em>active</em></td>
+<td>не действует</td>
+</tr>
+<tr>
+<td>не действует</td>
+<td><a href="#setcasetypeactive">Действует / не действует</a></td>
+<td><em>active</em></td>
+<td>действует</td>
+</tr>
+<tr>
+<td>не действует</td>
+<td><a href="#setcasetypeactive">Действует / не действует</a></td>
+<td>не <em>active</em></td>
+<td>не действует (тот же)</td>
+</tr>
+</tbody></table>
+</div>
+</details><p><a id="casetype-matrix"></a></p>
+<h3 id="1-2-что-можно-в-каждом-статусе">1.2. Что можно в каждом статусе</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Статус</th>
+<th><a href="#updatecasetype">Исправить значение</a></th>
+<th><a href="#setcasetypeactive">Действует / не действует</a></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>действует</td>
+<td>✓</td>
+<td>→ действует / не действует</td>
+</tr>
+<tr>
+<td>не действует</td>
+<td>✓</td>
+<td>→ действует / не действует</td>
+</tr>
+</tbody></table>
+</div>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p><a id="casetype-commands"></a></p>
+<h3 id="1-3-команды">1.3. Команды</h3>
+<p><a id="createcasetype"></a></p>
+<h4 id="добавить-значение-createcasetype">Добавить значение · <code>CreateCaseType</code></h4>
+<p>Добавить значение справочника: код задаётся один раз и не меняется.</p>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>code</em> (строка; без пробелов по краям), <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>region</em> (строка, необязательное).</li>
+<li><strong>Создаёт:</strong> «CaseType» в статусе «действует»; id — <em>code</em>.</li>
+<li><strong>Проверки:</strong><ol>
+<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a></li>
+</ol>
+</li>
+<li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>регион</code> ← <em>region</em>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-create">Добавить значение справочника — код задаёт сотрудник</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-create-dup">Такой код уже есть — отказ</a> (AlreadyExists) · <a href="scenarios.html#sc-dict-bad-code">Код не по формату — отказ</a> (DictionaryCodeInvalid)</li>
+</ul>
+<p><a id="updatecasetype"></a></p>
+<h4 id="исправить-значение-updatecasetype">Исправить значение · <code>UpdateCaseType</code></h4>
+<p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>region</em> (строка, необязательное).</li>
+<li><strong>Когда:</strong> «действует», «не действует» — статус не меняется.</li>
+<li><strong>Проверки:</strong><ol>
+<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a></li>
+</ol>
+</li>
+<li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>регион</code> ← <em>region</em>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-update">Изменить значение (и неактивное тоже)</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-bad-period">«Действует по» раньше «действует с» — отказ</a> (DictionaryPeriodInvalid)</li>
+</ul>
+<p><a id="setcasetypeactive"></a></p>
+<h4 id="действует-не-действует-setcasetypeactive">Действует / не действует · <code>SetCaseTypeActive</code></h4>
+<p>Включить или отключить значение справочника (active: да — действует).</p>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>active</em> (да/нет).</li>
+<li><strong>Когда:</strong> «действует», «не действует».</li>
+<li><strong>Варианты</strong> (первый подходящий):<ol>
+<li>если <em>active</em> → «действует»</li>
+<li>если не <em>active</em> → «не действует»</li>
+</ol>
+</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-deactivate">Сделать неактивным</a></li>
+</ul>
+<p><a id="casetype-views"></a></p>
+<h3 id="1-4-представления">1.4. Представления</h3>
+<p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
+<p><a id="casetypelist"></a></p>
+<h4 id="casetypelist">CaseTypeList</h4>
+<p>Все значения справочника — по порядку, затем по коду.</p>
+<ul>
+<li><strong>Кто:</strong> Clerk, система.</li>
+<li><strong>Показывает:</strong> casetype, где да.</li>
+<li><strong>Порядок:</strong> <code>порядок</code>, <code>код</code>, <code>код</code>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-list">Список значений — по порядку, затем по коду</a></li>
+</ul>
 <p><a id="casetype-fields"></a></p>
-<h3 id="1-1-поля">1.1. Поля</h3>
+<h3 id="1-5-поля">1.5. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -266,99 +394,6 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="casetype-states"></a></p>
-<h3 id="1-2-статусы">1.2. Статусы</h3>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;действует&quot; as Active
-  state &quot;не действует&quot; as Inactive
-  [*] --&gt; Active
-  Active --&gt; Active: Действует / не действует
-  Active --&gt; Inactive: Действует / не действует
-  Inactive --&gt; Active: Действует / не действует
-  Inactive --&gt; Inactive: Действует / не действует</pre>
-<p>Не меняют статус: <a href="#updatecasetype">Исправить значение</a>.</p>
-<p><a id="casetype-matrix"></a></p>
-<h3 id="1-3-что-можно-в-каждом-статусе">1.3. Что можно в каждом статусе</h3>
-<div class="table"><table>
-<thead>
-<tr>
-<th>Статус</th>
-<th><a href="#updatecasetype">Исправить значение</a></th>
-<th><a href="#setcasetypeactive">Действует / не действует</a></th>
-</tr>
-</thead>
-<tbody><tr>
-<td>действует</td>
-<td>✓</td>
-<td>→ действует / не действует</td>
-</tr>
-<tr>
-<td>не действует</td>
-<td>✓</td>
-<td>→ действует / не действует</td>
-</tr>
-</tbody></table>
-</div>
-<p>✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; <strong>?</strong> — не решено.</p>
-<p><strong>Создание</strong> (статуса до команды нет): <a href="#createcasetype">Добавить значение</a> → «действует».</p>
-<p><a id="casetype-commands"></a></p>
-<h3 id="1-4-команды">1.4. Команды</h3>
-<p><a id="createcasetype"></a></p>
-<h4 id="добавить-значение-createcasetype">Добавить значение · <code>CreateCaseType</code></h4>
-<p>Добавить значение справочника: код задаётся один раз и не меняется.</p>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>code</em> (строка; без пробелов по краям), <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>region</em> (строка, необязательное).</li>
-<li><strong>Создаёт:</strong> «CaseType» в статусе «действует»; id — <em>code</em>.</li>
-<li><strong>Проверки:</strong><ol>
-<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a></li>
-</ol>
-</li>
-<li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>регион</code> ← <em>region</em>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-create">Добавить значение справочника — код задаёт сотрудник</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-create-dup">Такой код уже есть — отказ</a> (AlreadyExists) · <a href="scenarios.html#sc-dict-bad-code">Код не по формату — отказ</a> (DictionaryCodeInvalid)</li>
-</ul>
-<p><a id="updatecasetype"></a></p>
-<h4 id="исправить-значение-updatecasetype">Исправить значение · <code>UpdateCaseType</code></h4>
-<p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>region</em> (строка, необязательное).</li>
-<li><strong>Когда:</strong> «действует», «не действует» — статус не меняется.</li>
-<li><strong>Проверки:</strong><ol>
-<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a></li>
-</ol>
-</li>
-<li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>регион</code> ← <em>region</em>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-update">Изменить значение (и неактивное тоже)</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-bad-period">«Действует по» раньше «действует с» — отказ</a> (DictionaryPeriodInvalid)</li>
-</ul>
-<p><a id="setcasetypeactive"></a></p>
-<h4 id="действует-не-действует-setcasetypeactive">Действует / не действует · <code>SetCaseTypeActive</code></h4>
-<p>Включить или отключить значение справочника (active: да — действует).</p>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>active</em> (да/нет).</li>
-<li><strong>Когда:</strong> «действует», «не действует».</li>
-<li><strong>Варианты</strong> (первый подходящий):<ol>
-<li>если <em>active</em> → «действует»</li>
-<li>если не <em>active</em> → «не действует»</li>
-</ol>
-</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-deactivate">Сделать неактивным</a></li>
-</ul>
-<p><a id="casetype-views"></a></p>
-<h3 id="1-5-представления">1.5. Представления</h3>
-<p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
-<p><a id="casetypelist"></a></p>
-<h4 id="casetypelist">CaseTypeList</h4>
-<p>Все значения справочника — по порядку, затем по коду.</p>
-<ul>
-<li><strong>Кто:</strong> Clerk, система.</li>
-<li><strong>Показывает:</strong> casetype, где да.</li>
-<li><strong>Порядок:</strong> <code>порядок</code>, <code>код</code>, <code>код</code>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-list">Список значений — по порядку, затем по коду</a></li>
-</ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <p><a id="unit"></a></p>
 <h2 id="2-unit">2. Unit</h2>
@@ -366,45 +401,20 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="read-unit"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><strong>Связанные (только чтение):</strong> <code>cases</code> — заявка, у которых <code>unitIds</code> содержит id.</p>
-<p><a id="unit-fields"></a></p>
-<h3 id="2-1-поля">2.1. Поля</h3>
-<div class="table"><table>
-<thead>
-<tr>
-<th>Поле</th>
-<th>В коде</th>
-<th>Тип</th>
-<th>Описание</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>id</td>
-<td><code>id</code></td>
-<td>строка</td>
-<td></td>
-</tr>
-<tr>
-<td>name</td>
-<td><code>name</code></td>
-<td>строка</td>
-<td></td>
-</tr>
-</tbody></table>
-</div>
 <p><a id="unit-states"></a></p>
-<h3 id="2-2-статусы">2.2. Статусы</h3>
+<h3 id="2-1-статусы">2.1. Статусы</h3>
+<p><strong>Создание:</strong> <a href="#createunit">CreateUnit</a> → «Active». Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
 <pre class="mermaid">stateDiagram-v2
   state &quot;Active&quot; as Active
-  [*] --&gt; Active</pre>
+  [*] --&gt; Active: CreateUnit</pre>
 <p><a id="unit-matrix"></a></p>
-<h3 id="2-3-что-можно-в-каждом-статусе">2.3. Что можно в каждом статусе</h3>
+<h3 id="2-2-что-можно-в-каждом-статусе">2.2. Что можно в каждом статусе</h3>
 <p>| Статус |  |
 | --- |
 | Active |  |</p>
-<p>✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; <strong>?</strong> — не решено.</p>
-<p><strong>Создание</strong> (статуса до команды нет): <a href="#createunit">CreateUnit</a> → «Active».</p>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
 <p><a id="unit-commands"></a></p>
-<h3 id="2-4-команды">2.4. Команды</h3>
+<h3 id="2-3-команды">2.3. Команды</h3>
 <p><a id="createunit"></a></p>
 <h4 id="createunit">CreateUnit</h4>
 <ul>
@@ -416,16 +426,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-unit-create">Создать подразделение</a> · <a href="scenarios.html#sc-unit-create-attach">Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-unit-create-no-case">Заявки нет — отдел не создаётся</a> (NotFound) · <a href="scenarios.html#sc-unit-create-empty-case">Пустой код заявки — ошибка ввода, а не «не найдено» (необязательная ссылка, 1.8.0)</a> (InvalidInput) · <a href="scenarios.html#sc-unit-create-closed-case">Заявка закрыта — вызванная команда отказывает, отдел не создаётся</a> (CaseNotOpen)</li>
 </ul>
-<p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="staff"></a></p>
-<h2 id="3-staff">3. Staff</h2>
-<p>Сотрудник: в домене — табельный номер, в базе — суррогатный ключ.</p>
-<p>Статус — <code>status</code>: начальный «Active».</p>
-<p><a id="read-staff"></a></p>
-<p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
-<p><strong>Связанные (только чтение):</strong> <code>boards</code> — board, у которых <code>expertIds</code> содержит id.</p>
-<p><a id="staff-fields"></a></p>
-<h3 id="3-1-поля">3.1. Поля</h3>
+<p><a id="unit-fields"></a></p>
+<h3 id="2-4-поля">2.4. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -449,20 +451,28 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
+<p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
+<p><a id="staff"></a></p>
+<h2 id="3-staff">3. Staff</h2>
+<p>Сотрудник: в домене — табельный номер, в базе — суррогатный ключ.</p>
+<p>Статус — <code>status</code>: начальный «Active».</p>
+<p><a id="read-staff"></a></p>
+<p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
+<p><strong>Связанные (только чтение):</strong> <code>boards</code> — board, у которых <code>expertIds</code> содержит id.</p>
 <p><a id="staff-states"></a></p>
-<h3 id="3-2-статусы">3.2. Статусы</h3>
+<h3 id="3-1-статусы">3.1. Статусы</h3>
+<p><strong>Создание:</strong> <a href="#createstaff">CreateStaff</a> → «Active». Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
 <pre class="mermaid">stateDiagram-v2
   state &quot;Active&quot; as Active
-  [*] --&gt; Active</pre>
+  [*] --&gt; Active: CreateStaff</pre>
 <p><a id="staff-matrix"></a></p>
-<h3 id="3-3-что-можно-в-каждом-статусе">3.3. Что можно в каждом статусе</h3>
+<h3 id="3-2-что-можно-в-каждом-статусе">3.2. Что можно в каждом статусе</h3>
 <p>| Статус |  |
 | --- |
 | Active |  |</p>
-<p>✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; <strong>?</strong> — не решено.</p>
-<p><strong>Создание</strong> (статуса до команды нет): <a href="#createstaff">CreateStaff</a> → «Active».</p>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
 <p><a id="staff-commands"></a></p>
-<h3 id="3-4-команды">3.4. Команды</h3>
+<h3 id="3-3-команды">3.3. Команды</h3>
 <p><a id="createstaff"></a></p>
 <h4 id="createstaff">CreateStaff</h4>
 <ul>
@@ -472,6 +482,31 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Меняет:</strong> <code>name</code> ← <em>name</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-key-staff-create">Сотрудник — ключ задаёт фабрика (табельный номер)</a></li>
 </ul>
+<p><a id="staff-fields"></a></p>
+<h3 id="3-4-поля">3.4. Поля</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>В коде</th>
+<th>Тип</th>
+<th>Описание</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>id</td>
+<td><code>id</code></td>
+<td>строка</td>
+<td></td>
+</tr>
+<tr>
+<td>name</td>
+<td><code>name</code></td>
+<td>строка</td>
+<td></td>
+</tr>
+</tbody></table>
+</div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <p><a id="board"></a></p>
 <h2 id="4-board">4. Board</h2>
@@ -479,8 +514,62 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p>Статус — <code>status</code>: начальный «Open».</p>
 <p><a id="read-board"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
+<p><a id="board-states"></a></p>
+<h3 id="4-1-статусы">4.1. Статусы</h3>
+<p><strong>Создание:</strong> <a href="#createboard">CreateBoard</a> → «Open». Объявленный начальный статус (<code>@initial</code>) — «Open».</p>
+<pre class="mermaid">stateDiagram-v2
+  state &quot;Open&quot; as Open
+  [*] --&gt; Open: CreateBoard</pre>
+<p><a id="board-matrix"></a></p>
+<h3 id="4-2-что-можно-в-каждом-статусе">4.2. Что можно в каждом статусе</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Статус</th>
+<th><a href="#addexpert">AddExpert</a></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Open</td>
+<td>✓</td>
+</tr>
+</tbody></table>
+</div>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p><a id="board-commands"></a></p>
+<h3 id="4-3-команды">4.3. Команды</h3>
+<p><a id="createboard"></a></p>
+<h4 id="createboard">CreateBoard</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>name</em> (строка).</li>
+<li><strong>Создаёт:</strong> «Board» в статусе «Open»; id — новый.</li>
+<li><strong>Меняет:</strong> <code>name</code> ← <em>name</em>; <code>expertIds</code> ← пусто; <code>headIds</code> ← пусто.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-key-board-create">Совет — UUID выдаёт код</a></li>
+</ul>
+<p><a id="addexpert"></a></p>
+<h4 id="addexpert">AddExpert</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>staffId</em> (ссылка: staff).</li>
+<li><strong>Когда:</strong> «Open» — статус не меняется.</li>
+<li><strong>Меняет:</strong> <code>expertIds</code> ← <code>expertIds</code> + {<em>staffId</em>}.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-key-board-add-expert">Эксперт совета — ссылка на сотрудника в членстве; сотрудника из образца нет в given</a></li>
+</ul>
+<p><a id="board-views"></a></p>
+<h3 id="4-4-представления">4.4. Представления</h3>
+<p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
+<p><a id="boardsofexpert"></a></p>
+<h4 id="boardsofexpert">BoardsOfExpert</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>staffId</em> (строка).</li>
+<li><strong>Показывает:</strong> board, где <em>staffId</em> ∈ <code>expertIds</code>.</li>
+<li><strong>Порядок:</strong> <code>id</code>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-key-boards-of-expert">Советы эксперта</a></li>
+</ul>
 <p><a id="board-fields"></a></p>
-<h3 id="4-1-поля">4.1. Поля</h3>
+<h3 id="4-5-поля">4.5. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -516,60 +605,6 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="board-states"></a></p>
-<h3 id="4-2-статусы">4.2. Статусы</h3>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Open&quot; as Open
-  [*] --&gt; Open</pre>
-<p><a id="board-matrix"></a></p>
-<h3 id="4-3-что-можно-в-каждом-статусе">4.3. Что можно в каждом статусе</h3>
-<div class="table"><table>
-<thead>
-<tr>
-<th>Статус</th>
-<th><a href="#addexpert">AddExpert</a></th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Open</td>
-<td>✓</td>
-</tr>
-</tbody></table>
-</div>
-<p>✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; <strong>?</strong> — не решено.</p>
-<p><strong>Создание</strong> (статуса до команды нет): <a href="#createboard">CreateBoard</a> → «Open».</p>
-<p><a id="board-commands"></a></p>
-<h3 id="4-4-команды">4.4. Команды</h3>
-<p><a id="createboard"></a></p>
-<h4 id="createboard">CreateBoard</h4>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>name</em> (строка).</li>
-<li><strong>Создаёт:</strong> «Board» в статусе «Open»; id — новый.</li>
-<li><strong>Меняет:</strong> <code>name</code> ← <em>name</em>; <code>expertIds</code> ← пусто; <code>headIds</code> ← пусто.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-key-board-create">Совет — UUID выдаёт код</a></li>
-</ul>
-<p><a id="addexpert"></a></p>
-<h4 id="addexpert">AddExpert</h4>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>staffId</em> (ссылка: staff).</li>
-<li><strong>Когда:</strong> «Open» — статус не меняется.</li>
-<li><strong>Меняет:</strong> <code>expertIds</code> ← <code>expertIds</code> + {<em>staffId</em>}.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-key-board-add-expert">Эксперт совета — ссылка на сотрудника в членстве; сотрудника из образца нет в given</a></li>
-</ul>
-<p><a id="board-views"></a></p>
-<h3 id="4-5-представления">4.5. Представления</h3>
-<p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
-<p><a id="boardsofexpert"></a></p>
-<h4 id="boardsofexpert">BoardsOfExpert</h4>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>staffId</em> (строка).</li>
-<li><strong>Показывает:</strong> board, где <em>staffId</em> ∈ <code>expertIds</code>.</li>
-<li><strong>Порядок:</strong> <code>id</code>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-key-boards-of-expert">Советы эксперта</a></li>
-</ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <p><a id="review"></a></p>
 <h2 id="5-review">5. Review</h2>
@@ -577,8 +612,116 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p>Статус — <code>status</code>: начальный «Open», конечные «Done».</p>
 <p><a id="read-review"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
+<p><a id="review-states"></a></p>
+<h3 id="5-1-статусы">5.1. Статусы</h3>
+<p><strong>Создание:</strong> <a href="#startreview">Заявка: StartReview</a> (создаёт другой агрегат) → «Open». Объявленный начальный статус (<code>@initial</code>) — «Open».</p>
+<pre class="mermaid">stateDiagram-v2
+  state &quot;Open&quot; as Open
+  state &quot;Done&quot; as Done
+  [*] --&gt; Open: Заявка: StartReview
+  Open --&gt; Done: FinishReview
+  Done --&gt; [*]</pre>
+<p>Не меняют статус: <a href="#rescore">Rescore</a>.</p>
+<details><summary>Переходы списком</summary><div class="table"><table>
+<thead>
+<tr>
+<th>Из статуса</th>
+<th>Действие</th>
+<th>Условие ветки</th>
+<th>В статус</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Open</td>
+<td><a href="#finishreview">FinishReview</a></td>
+<td>—</td>
+<td>Done</td>
+</tr>
+</tbody></table>
+</div>
+</details><p><a id="review-matrix"></a></p>
+<h3 id="5-2-что-можно-в-каждом-статусе">5.2. Что можно в каждом статусе</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Статус</th>
+<th><a href="#finishreview">FinishReview</a></th>
+<th><a href="#rescore">Rescore</a></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Open</td>
+<td>→ Done</td>
+<td>✓</td>
+</tr>
+<tr>
+<td>Done</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
+</tr>
+</tbody></table>
+</div>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p><a id="review-commands"></a></p>
+<h3 id="5-3-команды">5.3. Команды</h3>
+<p><a id="finishreview"></a></p>
+<h4 id="finishreview">FinishReview</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>note</em> (строка).</li>
+<li><strong>Когда:</strong> «Open» → «Done».</li>
+<li><strong>Отказ по статусу:</strong> «Done» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
+<li><strong>Меняет:</strong> <code>вывод</code> ← <em>note</em>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-l66-finish-review">Завершить проверку</a></li>
+</ul>
+<p><a id="rescore"></a></p>
+<h4 id="rescore">Rescore</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>score</em> (целое).</li>
+<li><strong>Когда:</strong> «Open» — статус не меняется.</li>
+<li><strong>Отказ по статусу:</strong> «Done» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
+<li><strong>Меняет:</strong> <code>оценка</code> ← <em>score</em>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-l66-rescore">Переоценить проверку</a></li>
+</ul>
+<p><a id="review-views"></a></p>
+<h3 id="5-4-представления">5.4. Представления</h3>
+<p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
+<p><a id="reviewstats"></a></p>
+<h4 id="reviewstats">ReviewStats</h4>
+<ul>
+<li><p><strong>Кто:</strong> Clerk.</p>
+</li>
+<li><p><strong>Показывает:</strong> review — все.</p>
+</li>
+<li><p><strong>Порядок:</strong> <code>id</code>.</p>
+</li>
+<li><p><strong>Сводка</strong> (ReviewStatsRow) — группы:</p>
+<ul>
+<li>status <code>status</code> ← <code>status</code></li>
+</ul>
+<p> Итоги по группе:</p>
+<ul>
+<li>reviews <code>reviews</code> ← сколько записей</li>
+<li>total <code>total</code> ← сумма <code>оценка</code></li>
+<li>best <code>best</code> ← наибольшее <code>оценка</code></li>
+<li>worst <code>worst</code> ← наименьшее <code>оценка</code></li>
+<li>medianScore <code>medianScore</code> ← медиана <code>оценка</code></li>
+</ul>
+</li>
+<li><p><strong>Примеры:</strong> <a href="scenarios.html#sc-l74-review-stats">Сводка проверок — количество, сумма, лучшая и худшая оценка</a></p>
+</li>
+</ul>
+<p><a id="reviewsdone"></a></p>
+<h4 id="reviewsdone">ReviewsDone</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Показывает:</strong> review, где <code>status</code> = «Done».</li>
+<li><strong>Порядок:</strong> <code>начата</code>, <code>id</code>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-l66-reviews-done">Завершённые проверки</a></li>
+</ul>
 <p><a id="review-fields"></a></p>
-<h3 id="5-1-поля">5.1. Поля</h3>
+<h3 id="5-5-поля">5.5. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -626,104 +769,152 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="review-states"></a></p>
-<h3 id="5-2-статусы">5.2. Статусы</h3>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Open&quot; as Open
-  state &quot;Done&quot; as Done
-  [*] --&gt; Open
-  Open --&gt; Done: FinishReview
-  Done --&gt; [*]</pre>
-<p>Не меняют статус: <a href="#rescore">Rescore</a>.</p>
-<p><a id="review-matrix"></a></p>
-<h3 id="5-3-что-можно-в-каждом-статусе">5.3. Что можно в каждом статусе</h3>
-<div class="table"><table>
-<thead>
-<tr>
-<th>Статус</th>
-<th><a href="#finishreview">FinishReview</a></th>
-<th><a href="#rescore">Rescore</a></th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Open</td>
-<td>→ Done</td>
-<td>✓</td>
-</tr>
-<tr>
-<td>Done</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
-</tr>
-</tbody></table>
-</div>
-<p>✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; <strong>?</strong> — не решено.</p>
-<p><a id="review-commands"></a></p>
-<h3 id="5-4-команды">5.4. Команды</h3>
-<p><a id="finishreview"></a></p>
-<h4 id="finishreview">FinishReview</h4>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>note</em> (строка).</li>
-<li><strong>Когда:</strong> «Open» → «Done».</li>
-<li><strong>Отказ по статусу:</strong> «Done» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
-<li><strong>Меняет:</strong> <code>вывод</code> ← <em>note</em>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-l66-finish-review">Завершить проверку</a></li>
-</ul>
-<p><a id="rescore"></a></p>
-<h4 id="rescore">Rescore</h4>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>score</em> (целое).</li>
-<li><strong>Когда:</strong> «Open» — статус не меняется.</li>
-<li><strong>Отказ по статусу:</strong> «Done» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
-<li><strong>Меняет:</strong> <code>оценка</code> ← <em>score</em>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-l66-rescore">Переоценить проверку</a></li>
-</ul>
-<p><a id="review-views"></a></p>
-<h3 id="5-5-представления">5.5. Представления</h3>
-<p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
-<p><a id="reviewstats"></a></p>
-<h4 id="reviewstats">ReviewStats</h4>
-<ul>
-<li><p><strong>Кто:</strong> Clerk.</p>
-</li>
-<li><p><strong>Показывает:</strong> review — все.</p>
-</li>
-<li><p><strong>Порядок:</strong> <code>id</code>.</p>
-</li>
-<li><p><strong>Сводка</strong> (ReviewStatsRow) — группы:</p>
-<ul>
-<li>status <code>status</code> ← <code>status</code></li>
-</ul>
-<p> Итоги по группе:</p>
-<ul>
-<li>reviews <code>reviews</code> ← сколько записей</li>
-<li>total <code>total</code> ← сумма <code>оценка</code></li>
-<li>best <code>best</code> ← наибольшее <code>оценка</code></li>
-<li>worst <code>worst</code> ← наименьшее <code>оценка</code></li>
-<li>medianScore <code>medianScore</code> ← медиана <code>оценка</code></li>
-</ul>
-</li>
-<li><p><strong>Примеры:</strong> <a href="scenarios.html#sc-l74-review-stats">Сводка проверок — количество, сумма, лучшая и худшая оценка</a></p>
-</li>
-</ul>
-<p><a id="reviewsdone"></a></p>
-<h4 id="reviewsdone">ReviewsDone</h4>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Показывает:</strong> review, где <code>status</code> = «Done».</li>
-<li><strong>Порядок:</strong> <code>начата</code>, <code>id</code>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-l66-reviews-done">Завершённые проверки</a></li>
-</ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <p><a id="task"></a></p>
 <h2 id="6-task">6. Task</h2>
 <p>Статус — <code>status</code>: начальный «New», конечные «Done», «Cancelled».</p>
 <p><a id="read-task"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
+<p><a id="task-states"></a></p>
+<h3 id="6-1-статусы">6.1. Статусы</h3>
+<p><strong>Создание:</strong> <a href="#addtask">Заявка: AddTask</a> (создаёт другой агрегат) → «New»; <a href="#addtasktaken">Заявка: AddTaskTaken</a> (создаёт другой агрегат) → «New»; <a href="#remark">Заявка: Remark</a> (создаёт другой агрегат) → «New» — если <em>urgent</em>; <a href="#plan">Заявка: Plan</a> (создаёт другой агрегат) → «New»; <a href="#plan">Заявка: Plan</a> (создаёт другой агрегат) → «New»; <a href="#fork">Заявка: Fork</a> (создаёт другой агрегат) → «New»; <a href="#escalate">Заявка: Escalate</a> (создаёт другой агрегат) → «New» — если <code>previousId</code> указан; <a href="#escalate">Заявка: Escalate</a> (создаёт другой агрегат) → «New» — если иначе; <a href="#split">Заявка: Split</a> (создаёт другой агрегат) → «New». Объявленный начальный статус (<code>@initial</code>) — «New».</p>
+<pre class="mermaid">stateDiagram-v2
+  state &quot;New&quot; as New
+  state &quot;Done&quot; as Done
+  state &quot;Cancelled&quot; as Cancelled
+  [*] --&gt; New: Заявка: AddTask, Заявка: AddTaskTaken, Заявка: Remark, Заявка: Plan, Заявка: Fork, Заявка: Escalate, Заявка: Split
+  New --&gt; Done: Finish
+  New --&gt; Cancelled: Cancel
+  Done --&gt; [*]
+  Cancelled --&gt; [*]</pre>
+<p>Не меняют статус: <a href="#annotate">Annotate</a>.</p>
+<details><summary>Переходы списком</summary><div class="table"><table>
+<thead>
+<tr>
+<th>Из статуса</th>
+<th>Действие</th>
+<th>Условие ветки</th>
+<th>В статус</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>New</td>
+<td><a href="#finish">Finish</a></td>
+<td>—</td>
+<td>Done</td>
+</tr>
+<tr>
+<td>New</td>
+<td><a href="#cancel">Cancel</a></td>
+<td>—</td>
+<td>Cancelled</td>
+</tr>
+</tbody></table>
+</div>
+</details><p><a id="task-matrix"></a></p>
+<h3 id="6-2-что-можно-в-каждом-статусе">6.2. Что можно в каждом статусе</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Статус</th>
+<th><a href="#annotate">Annotate</a></th>
+<th><a href="#finish">Finish</a></th>
+<th><a href="#cancel">Cancel</a></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>New</td>
+<td>✓</td>
+<td>→ Done</td>
+<td>→ Cancelled</td>
+</tr>
+<tr>
+<td>Done</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
+</tr>
+<tr>
+<td>Cancelled</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
+</tr>
+</tbody></table>
+</div>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p><a id="task-commands"></a></p>
+<h3 id="6-3-команды">6.3. Команды</h3>
+<p><a id="annotate"></a></p>
+<h4 id="annotate">Annotate</h4>
+<ul>
+<li><strong>Кто:</strong> система (только из других команд).</li>
+<li><strong>Параметры:</strong> <em>note</em> (строка).</li>
+<li><strong>Когда:</strong> «New» — статус не меняется.</li>
+<li><strong>Отказ по статусу:</strong> «Done», «Cancelled» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
+<li><strong>Меняет:</strong> <code>note</code> ← <em>note</em>.</li>
+<li><strong>Примеров нет.</strong></li>
+</ul>
+<p><a id="finish"></a></p>
+<h4 id="finish">Finish</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Когда:</strong> «New» → «Done».</li>
+<li><strong>Отказ по статусу:</strong> «Done», «Cancelled» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
+<li><strong>Проверки:</strong><ol>
+<li><code>kase.status</code> = «Open» — иначе <a href="#casenotopen">CaseNotOpen</a></li>
+</ol>
+</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-finish-ok">Завершить подзадачу открытой заявки</a> · <a href="scenarios.html#sc-given-bad-id">(проверка инструмента) нечисловой id отклоняется</a> · <a href="scenarios.html#sc-l34-cycle">Заявка ссылается на подзадачу, подзадача — на заявку</a> · <a href="scenarios.html#sc-l34-dangling-then-given">Две подзадачи одной заявки, сама заявка — после них</a> · <a href="scenarios.html#sc-key-case-refs">Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-finish-closed">Заявка закрыта — отказ</a> (CaseNotOpen)</li>
+</ul>
+<p><a id="cancel"></a></p>
+<h4 id="cancel">Cancel</h4>
+<ul>
+<li><strong>Кто:</strong> система (только из других команд).</li>
+<li><strong>Когда:</strong> «New» → «Cancelled».</li>
+<li><strong>Отказ по статусу:</strong> «Done», «Cancelled» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
+<li><strong>События:</strong> <a href="#taskcancelled">TaskCancelled</a>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-l34-dangling">Подзадача ссылается на заявку, которой нет в given</a></li>
+</ul>
+<p><a id="task-views"></a></p>
+<h3 id="6-4-представления">6.4. Представления</h3>
+<p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
+<p><a id="tasksofcase"></a></p>
+<h4 id="tasksofcase">TasksOfCase</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>caseId</em> (строка).</li>
+<li><strong>Показывает:</strong> task, где <code>caseId</code> = <em>caseId</em>.</li>
+<li><strong>Порядок:</strong> <code>note</code>, <code>id</code>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-tasks-of-case">Подзадачи заявки</a></li>
+</ul>
+<p><a id="taskdues"></a></p>
+<h4 id="taskdues">TaskDues</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>caseId</em> (строка).</li>
+<li><strong>Показывает:</strong> по одному на каждый «Task», где <code>caseId</code> = <em>caseId</em>.</li>
+<li><strong>Состав</strong> (TaskDue):<ul>
+<li>note <code>note</code> ← <code>note</code></li>
+<li>dueOn <code>dueOn</code> ← <code>срок</code></li>
+</ul>
+</li>
+<li><strong>Порядок:</strong> <code>note</code>, <code>id</code>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-l46-items-moment">Момент в элементах проекции — в любом поясе</a></li>
+</ul>
+<p><a id="findtasks"></a></p>
+<h4 id="findtasks">FindTasks</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>q</em> (строка, необязательное).</li>
+<li><strong>Показывает:</strong> task, где <em>q</em> не указан <strong>или</strong> все слова <em>q</em> есть в &quot;<code>note</code> <code>kase.название</code>&quot; в нижнем регистре.</li>
+<li><strong>Порядок:</strong> <code>note</code>, <code>id</code>.</li>
+<li><strong>Счётчик:</strong> сколько записей подходит.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-tasks-find-words">(проверка инструмента) поиск по словам — все слова запроса в заметке или названии заявки, порядок и регистр не важны</a> · <a href="scenarios.html#sc-tasks-find-words-none">(проверка инструмента) поиск по словам — слова нет нигде</a></li>
+</ul>
 <p><a id="task-fields"></a></p>
-<h3 id="6-1-поля">6.1. Поля</h3>
+<h3 id="6-5-поля">6.5. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -783,120 +974,6 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="task-states"></a></p>
-<h3 id="6-2-статусы">6.2. Статусы</h3>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;New&quot; as New
-  state &quot;Done&quot; as Done
-  state &quot;Cancelled&quot; as Cancelled
-  [*] --&gt; New
-  New --&gt; Done: Finish
-  New --&gt; Cancelled: Cancel
-  Done --&gt; [*]
-  Cancelled --&gt; [*]</pre>
-<p>Не меняют статус: <a href="#annotate">Annotate</a>.</p>
-<p><a id="task-matrix"></a></p>
-<h3 id="6-3-что-можно-в-каждом-статусе">6.3. Что можно в каждом статусе</h3>
-<div class="table"><table>
-<thead>
-<tr>
-<th>Статус</th>
-<th><a href="#annotate">Annotate</a></th>
-<th><a href="#finish">Finish</a></th>
-<th><a href="#cancel">Cancel</a></th>
-</tr>
-</thead>
-<tbody><tr>
-<td>New</td>
-<td>✓</td>
-<td>→ Done</td>
-<td>→ Cancelled</td>
-</tr>
-<tr>
-<td>Done</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
-</tr>
-<tr>
-<td>Cancelled</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
-</tr>
-</tbody></table>
-</div>
-<p>✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; <strong>?</strong> — не решено.</p>
-<p><a id="task-commands"></a></p>
-<h3 id="6-4-команды">6.4. Команды</h3>
-<p><a id="annotate"></a></p>
-<h4 id="annotate">Annotate</h4>
-<ul>
-<li><strong>Кто:</strong> система (только из других команд).</li>
-<li><strong>Параметры:</strong> <em>note</em> (строка).</li>
-<li><strong>Когда:</strong> «New» — статус не меняется.</li>
-<li><strong>Отказ по статусу:</strong> «Done», «Cancelled» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
-<li><strong>Меняет:</strong> <code>note</code> ← <em>note</em>.</li>
-<li><strong>Примеров нет.</strong></li>
-</ul>
-<p><a id="finish"></a></p>
-<h4 id="finish">Finish</h4>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Когда:</strong> «New» → «Done».</li>
-<li><strong>Отказ по статусу:</strong> «Done», «Cancelled» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
-<li><strong>Проверки:</strong><ol>
-<li><code>kase.status</code> = «Open» — иначе <a href="#casenotopen">CaseNotOpen</a></li>
-</ol>
-</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-finish-ok">Завершить подзадачу открытой заявки</a> · <a href="scenarios.html#sc-given-bad-id">(проверка инструмента) нечисловой id отклоняется</a> · <a href="scenarios.html#sc-l34-cycle">Заявка ссылается на подзадачу, подзадача — на заявку</a> · <a href="scenarios.html#sc-l34-dangling-then-given">Две подзадачи одной заявки, сама заявка — после них</a> · <a href="scenarios.html#sc-key-case-refs">Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-finish-closed">Заявка закрыта — отказ</a> (CaseNotOpen)</li>
-</ul>
-<p><a id="cancel"></a></p>
-<h4 id="cancel">Cancel</h4>
-<ul>
-<li><strong>Кто:</strong> система (только из других команд).</li>
-<li><strong>Когда:</strong> «New» → «Cancelled».</li>
-<li><strong>Отказ по статусу:</strong> «Done», «Cancelled» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
-<li><strong>События:</strong> <a href="#taskcancelled">TaskCancelled</a>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-l34-dangling">Подзадача ссылается на заявку, которой нет в given</a></li>
-</ul>
-<p><a id="task-views"></a></p>
-<h3 id="6-5-представления">6.5. Представления</h3>
-<p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
-<p><a id="tasksofcase"></a></p>
-<h4 id="tasksofcase">TasksOfCase</h4>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>caseId</em> (строка).</li>
-<li><strong>Показывает:</strong> task, где <code>caseId</code> = <em>caseId</em>.</li>
-<li><strong>Порядок:</strong> <code>note</code>, <code>id</code>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-tasks-of-case">Подзадачи заявки</a></li>
-</ul>
-<p><a id="taskdues"></a></p>
-<h4 id="taskdues">TaskDues</h4>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>caseId</em> (строка).</li>
-<li><strong>Показывает:</strong> по одному на каждый «Task», где <code>caseId</code> = <em>caseId</em>.</li>
-<li><strong>Состав</strong> (TaskDue):<ul>
-<li>note <code>note</code> ← <code>note</code></li>
-<li>dueOn <code>dueOn</code> ← <code>срок</code></li>
-</ul>
-</li>
-<li><strong>Порядок:</strong> <code>note</code>, <code>id</code>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-l46-items-moment">Момент в элементах проекции — в любом поясе</a></li>
-</ul>
-<p><a id="findtasks"></a></p>
-<h4 id="findtasks">FindTasks</h4>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>q</em> (строка, необязательное).</li>
-<li><strong>Показывает:</strong> task, где <em>q</em> не указан <strong>или</strong> все слова <em>q</em> есть в &quot;<code>note</code> <code>kase.название</code>&quot; в нижнем регистре.</li>
-<li><strong>Порядок:</strong> <code>note</code>, <code>id</code>.</li>
-<li><strong>Счётчик:</strong> сколько записей подходит.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-tasks-find-words">(проверка инструмента) поиск по словам — все слова запроса в заметке или названии заявки, порядок и регистр не важны</a> · <a href="scenarios.html#sc-tasks-find-words-none">(проверка инструмента) поиск по словам — слова нет нигде</a></li>
-</ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <p><a id="case"></a></p>
 <h2 id="7-заявка-case">7. Заявка · <code>Case</code></h2>
@@ -906,150 +983,35 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><strong>Не повторяется:</strong> <code>название</code> + <code>inChannel</code> + <code>kind</code> + <code>unitId</code> — среди тех, где <code>unitId</code> указан; иначе — <a href="#duplicatecase">DuplicateCase</a>.</p>
 <p><strong>Связанные (только чтение):</strong> <code>tasks</code> — task, у которых <code>caseId</code> = id; <code>reviews</code> — review, у которых <code>caseId</code> = id.</p>
-<p><a id="case-fields"></a></p>
-<h3 id="7-1-поля">7.1. Поля</h3>
-<div class="table"><table>
-<thead>
-<tr>
-<th>Поле</th>
-<th>В коде</th>
-<th>Тип</th>
-<th>Описание</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>id</td>
-<td><code>id</code></td>
-<td>строка, <strong>внешний идентификатор</strong> (UUID) — выдаётся при создании</td>
-<td></td>
-</tr>
-<tr>
-<td>название</td>
-<td><code>title</code></td>
-<td>строка</td>
-<td></td>
-</tr>
-<tr>
-<td>номер</td>
-<td><code>number</code></td>
-<td>строка, <strong>номер</strong> по шаблону <code>КНО-{yyyy}-{seq:5}</code> — выдаётся при создании, <strong>уникально</strong> (иначе <a href="#casenotopen">CaseNotOpen</a>)</td>
-<td></td>
-</tr>
-<tr>
-<td>unitId</td>
-<td><code>unitId</code></td>
-<td>ссылка: unit, необязательное</td>
-<td></td>
-</tr>
-<tr>
-<td>tags</td>
-<td><code>tags</code></td>
-<td>список: строка</td>
-<td></td>
-</tr>
-<tr>
-<td>каналы ответа</td>
-<td><code>outChannels</code></td>
-<td>список: <a href="#outchannel">OutChannel</a></td>
-<td></td>
-</tr>
-<tr>
-<td>unitIds</td>
-<td><code>unitIds</code></td>
-<td>список: ссылка: unit</td>
-<td></td>
-</tr>
-<tr>
-<td>previousId</td>
-<td><code>previousId</code></td>
-<td>ссылка: заявка, необязательное</td>
-<td></td>
-</tr>
-<tr>
-<td>boardId</td>
-<td><code>boardId</code></td>
-<td>ссылка: board, необязательное</td>
-<td></td>
-</tr>
-<tr>
-<td>закрыта</td>
-<td><code>closedAt</code></td>
-<td>момент (дата и время), необязательное</td>
-<td></td>
-</tr>
-<tr>
-<td>в архиве</td>
-<td><code>archivedAt</code></td>
-<td>момент (дата и время), необязательное</td>
-<td></td>
-</tr>
-<tr>
-<td>минут от закрытия до архива</td>
-<td><code>closedMinutes</code></td>
-<td>целое, необязательное</td>
-<td></td>
-</tr>
-<tr>
-<td>настраиваемые поля</td>
-<td><code>extra</code></td>
-<td>набор значений (json)</td>
-<td></td>
-</tr>
-<tr>
-<td>срок ответа</td>
-<td><code>deadlineAt</code></td>
-<td>момент (дата и время), необязательное</td>
-<td></td>
-</tr>
-<tr>
-<td>ownerId</td>
-<td><code>ownerId</code></td>
-<td>ссылка: staff, необязательное</td>
-<td></td>
-</tr>
-<tr>
-<td>caseTypeCode</td>
-<td><code>caseTypeCode</code></td>
-<td>ссылка: casetype, необязательное</td>
-<td></td>
-</tr>
-<tr>
-<td>lastTaskId</td>
-<td><code>lastTaskId</code></td>
-<td>ссылка: task, необязательное</td>
-<td></td>
-</tr>
-<tr>
-<td>kind</td>
-<td><code>kind</code></td>
-<td><a href="#casekind">CaseKind</a></td>
-<td></td>
-</tr>
-<tr>
-<td>inChannel</td>
-<td><code>inChannel</code></td>
-<td><a href="#inchannel">InChannel</a></td>
-<td></td>
-</tr>
-<tr>
-<td>outChannel</td>
-<td><code>outChannel</code></td>
-<td><a href="#outchannel">OutChannel</a>, необязательное</td>
-<td></td>
-</tr>
-</tbody></table>
-</div>
 <p><a id="case-states"></a></p>
-<h3 id="7-2-статусы">7.2. Статусы</h3>
+<h3 id="7-1-статусы">7.1. Статусы</h3>
+<p><strong>Создание:</strong> <a href="#open">Open</a> → «Open». Объявленный начальный статус (<code>@initial</code>) — «Open».</p>
 <pre class="mermaid">stateDiagram-v2
   state &quot;Open&quot; as Open
   state &quot;Closed&quot; as Closed
-  [*] --&gt; Open
+  [*] --&gt; Open: Open
   Open --&gt; Closed: Close
   Closed --&gt; [*]</pre>
 <p>Не меняют статус: <a href="#addtask">AddTask</a>, <a href="#addtasktaken">AddTaskTaken</a>, <a href="#fork">Fork</a>, <a href="#startreview">StartReview</a>, <a href="#setkind">SetKind</a>, <a href="#setchannels">SetChannels</a>, <a href="#archive">Archive</a>, <a href="#setdeadline">SetDeadline</a>, <a href="#updateextra">UpdateExtra</a>, <a href="#takecase">TakeCase</a>, <a href="#givecase">GiveCase</a>.</p>
-<p><a id="case-matrix"></a></p>
-<h3 id="7-3-что-можно-в-каждом-статусе">7.3. Что можно в каждом статусе</h3>
+<details><summary>Переходы списком</summary><div class="table"><table>
+<thead>
+<tr>
+<th>Из статуса</th>
+<th>Действие</th>
+<th>Условие ветки</th>
+<th>В статус</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Open</td>
+<td><a href="#close">Close</a></td>
+<td>—</td>
+<td>Closed</td>
+</tr>
+</tbody></table>
+</div>
+</details><p><a id="case-matrix"></a></p>
+<h3 id="7-2-что-можно-в-каждом-статусе">7.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1099,32 +1061,31 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 <tr>
 <td>Closed</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
 <td>✓</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
 <td>✗ CaseNotOpen</td>
-<td>✗ RecordClosed</td>
+<td>✗ RecordClosed (конечный)</td>
 </tr>
 </tbody></table>
 </div>
-<p>✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; <strong>?</strong> — не решено.</p>
-<p><strong>Создание</strong> (статуса до команды нет): <a href="#open">Open</a> → «Open».</p>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
 <p><a id="case-commands"></a></p>
-<h3 id="7-4-команды">7.4. Команды</h3>
+<h3 id="7-3-команды">7.3. Команды</h3>
 <p><a id="open"></a></p>
 <h4 id="open">Open</h4>
 <ul>
@@ -1373,7 +1334,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l44-give">Отдать заявку сотруднику из параметра — его нет в given</a></li>
 </ul>
 <p><a id="case-views"></a></p>
-<h3 id="7-5-представления">7.5. Представления</h3>
+<h3 id="7-4-представления">7.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <p><a id="caseflow"></a></p>
 <h4 id="caseflow">CaseFlow</h4>
@@ -1506,6 +1467,139 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Страницами:</strong> по 2 (не больше 500), следующая — после последней записи.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l67-deadline">По сроку (ключ jsonb) — открытые, без срока — в конце</a></li>
 </ul>
+<p><a id="case-fields"></a></p>
+<h3 id="7-5-поля">7.5. Поля</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>В коде</th>
+<th>Тип</th>
+<th>Описание</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>id</td>
+<td><code>id</code></td>
+<td>строка, <strong>внешний идентификатор</strong> (UUID) — выдаётся при создании</td>
+<td></td>
+</tr>
+<tr>
+<td>название</td>
+<td><code>title</code></td>
+<td>строка</td>
+<td></td>
+</tr>
+<tr>
+<td>номер</td>
+<td><code>number</code></td>
+<td>строка, <strong>номер</strong> по шаблону <code>КНО-{yyyy}-{seq:5}</code> — выдаётся при создании, <strong>уникально</strong> (иначе <a href="#casenotopen">CaseNotOpen</a>)</td>
+<td></td>
+</tr>
+<tr>
+<td>unitId</td>
+<td><code>unitId</code></td>
+<td>ссылка: unit, необязательное</td>
+<td></td>
+</tr>
+<tr>
+<td>tags</td>
+<td><code>tags</code></td>
+<td>список: строка</td>
+<td></td>
+</tr>
+<tr>
+<td>каналы ответа</td>
+<td><code>outChannels</code></td>
+<td>список: <a href="#outchannel">OutChannel</a></td>
+<td></td>
+</tr>
+<tr>
+<td>unitIds</td>
+<td><code>unitIds</code></td>
+<td>список: ссылка: unit</td>
+<td></td>
+</tr>
+<tr>
+<td>previousId</td>
+<td><code>previousId</code></td>
+<td>ссылка: заявка, необязательное</td>
+<td></td>
+</tr>
+<tr>
+<td>boardId</td>
+<td><code>boardId</code></td>
+<td>ссылка: board, необязательное</td>
+<td></td>
+</tr>
+<tr>
+<td>закрыта</td>
+<td><code>closedAt</code></td>
+<td>момент (дата и время), необязательное</td>
+<td></td>
+</tr>
+<tr>
+<td>в архиве</td>
+<td><code>archivedAt</code></td>
+<td>момент (дата и время), необязательное</td>
+<td></td>
+</tr>
+<tr>
+<td>минут от закрытия до архива</td>
+<td><code>closedMinutes</code></td>
+<td>целое, необязательное</td>
+<td></td>
+</tr>
+<tr>
+<td>настраиваемые поля</td>
+<td><code>extra</code></td>
+<td>набор значений (json)</td>
+<td></td>
+</tr>
+<tr>
+<td>срок ответа</td>
+<td><code>deadlineAt</code></td>
+<td>момент (дата и время), необязательное</td>
+<td></td>
+</tr>
+<tr>
+<td>ownerId</td>
+<td><code>ownerId</code></td>
+<td>ссылка: staff, необязательное</td>
+<td></td>
+</tr>
+<tr>
+<td>caseTypeCode</td>
+<td><code>caseTypeCode</code></td>
+<td>ссылка: casetype, необязательное</td>
+<td></td>
+</tr>
+<tr>
+<td>lastTaskId</td>
+<td><code>lastTaskId</code></td>
+<td>ссылка: task, необязательное</td>
+<td></td>
+</tr>
+<tr>
+<td>kind</td>
+<td><code>kind</code></td>
+<td><a href="#casekind">CaseKind</a></td>
+<td></td>
+</tr>
+<tr>
+<td>inChannel</td>
+<td><code>inChannel</code></td>
+<td><a href="#inchannel">InChannel</a></td>
+<td></td>
+</tr>
+<tr>
+<td>outChannel</td>
+<td><code>outChannel</code></td>
+<td><a href="#outchannel">OutChannel</a>, необязательное</td>
+<td></td>
+</tr>
+</tbody></table>
+</div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <p><a id="workcalendar"></a></p>
 <h2 id="8-workcalendar">8. WorkCalendar</h2>
@@ -1513,8 +1607,31 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p>Статус — <code>status</code>: начальный «Active».</p>
 <p><a id="read-workcalendar"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
+<p><a id="workcalendar-states"></a></p>
+<h3 id="8-1-статусы">8.1. Статусы</h3>
+<p><strong>Создание:</strong> <a href="#publishyear">PublishYear</a> → «Active». Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
+<pre class="mermaid">stateDiagram-v2
+  state &quot;Active&quot; as Active
+  [*] --&gt; Active: PublishYear</pre>
+<p><a id="workcalendar-matrix"></a></p>
+<h3 id="8-2-что-можно-в-каждом-статусе">8.2. Что можно в каждом статусе</h3>
+<p>| Статус |  |
+| --- |
+| Active |  |</p>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p><a id="workcalendar-commands"></a></p>
+<h3 id="8-3-команды">8.3. Команды</h3>
+<p><a id="publishyear"></a></p>
+<h4 id="publishyear">PublishYear</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>year</em> (строка), <em>holidays</em> (список: дата), <em>workdays</em> (список: дата), <em>shortHours</em> (список: целое).</li>
+<li><strong>Создаёт:</strong> «WorkCalendar» в статусе «Active»; id — <em>year</em>.</li>
+<li><strong>Меняет:</strong> <code>holidays</code> ← <em>holidays</em>; <code>workdays</code> ← <em>workdays</em>; <code>часы сокращённых дней</code> ← <em>shortHours</em>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-l65-publish-year">Календарь года — даты и целые колонками-массивами, по порядку</a></li>
+</ul>
 <p><a id="workcalendar-fields"></a></p>
-<h3 id="8-1-поля">8.1. Поля</h3>
+<h3 id="8-4-поля">8.4. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1550,29 +1667,6 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="workcalendar-states"></a></p>
-<h3 id="8-2-статусы">8.2. Статусы</h3>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Active&quot; as Active
-  [*] --&gt; Active</pre>
-<p><a id="workcalendar-matrix"></a></p>
-<h3 id="8-3-что-можно-в-каждом-статусе">8.3. Что можно в каждом статусе</h3>
-<p>| Статус |  |
-| --- |
-| Active |  |</p>
-<p>✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; <strong>?</strong> — не решено.</p>
-<p><strong>Создание</strong> (статуса до команды нет): <a href="#publishyear">PublishYear</a> → «Active».</p>
-<p><a id="workcalendar-commands"></a></p>
-<h3 id="8-4-команды">8.4. Команды</h3>
-<p><a id="publishyear"></a></p>
-<h4 id="publishyear">PublishYear</h4>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>year</em> (строка), <em>holidays</em> (список: дата), <em>workdays</em> (список: дата), <em>shortHours</em> (список: целое).</li>
-<li><strong>Создаёт:</strong> «WorkCalendar» в статусе «Active»; id — <em>year</em>.</li>
-<li><strong>Меняет:</strong> <code>holidays</code> ← <em>holidays</em>; <code>workdays</code> ← <em>workdays</em>; <code>часы сокращённых дней</code> ← <em>shortHours</em>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-l65-publish-year">Календарь года — даты и целые колонками-массивами, по порядку</a></li>
-</ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <p><a id="link"></a></p>
 <h2 id="9-link">9. Link</h2>
@@ -1581,8 +1675,37 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="read-link"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><strong>Не повторяется:</strong> <code>childCaseId</code> + <code>parentCaseId</code>; иначе — <a href="#linkexists">LinkExists</a>.</p>
+<p><a id="link-states"></a></p>
+<h3 id="9-1-статусы">9.1. Статусы</h3>
+<p><strong>Создание:</strong> <a href="#open">Заявка: Open</a> (создаёт другой агрегат) → «Active» — если <code>previousId</code> указан; <a href="#fork">Заявка: Fork</a> (создаёт другой агрегат) → «Active» — если <code>previousId</code> указан; <a href="#escalate">Заявка: Escalate</a> (создаёт другой агрегат) → «Active» — если <code>previousId</code> указан; <a href="#split">Заявка: Split</a> (создаёт другой агрегат) → «Active» — если <code>previousId</code> указан. Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
+<pre class="mermaid">stateDiagram-v2
+  state &quot;Active&quot; as Active
+  [*] --&gt; Active: Заявка: Open, Заявка: Fork, Заявка: Escalate, Заявка: Split</pre>
+<p><a id="link-matrix"></a></p>
+<h3 id="9-2-что-можно-в-каждом-статусе">9.2. Что можно в каждом статусе</h3>
+<p>| Статус |  |
+| --- |
+| Active |  |</p>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p><a id="link-commands"></a></p>
+<h3 id="9-3-команды">9.3. Команды</h3>
+<p><a id="link-invariants"></a></p>
+<h3 id="9-4-инварианты">9.4. Инварианты</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Всегда верно</th>
+<th>В коде</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>childCaseId</code> ≠ <code>parentCaseId</code></td>
+<td><code>notSelf</code></td>
+</tr>
+</tbody></table>
+</div>
 <p><a id="link-fields"></a></p>
-<h3 id="9-1-поля">9.1. Поля</h3>
+<h3 id="9-5-поля">9.5. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1612,34 +1735,6 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="link-states"></a></p>
-<h3 id="9-2-статусы">9.2. Статусы</h3>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Active&quot; as Active
-  [*] --&gt; Active</pre>
-<p><a id="link-matrix"></a></p>
-<h3 id="9-3-что-можно-в-каждом-статусе">9.3. Что можно в каждом статусе</h3>
-<p>| Статус |  |
-| --- |
-| Active |  |</p>
-<p>✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; <strong>?</strong> — не решено.</p>
-<p><a id="link-commands"></a></p>
-<h3 id="9-4-команды">9.4. Команды</h3>
-<p><a id="link-invariants"></a></p>
-<h3 id="9-5-инварианты">9.5. Инварианты</h3>
-<div class="table"><table>
-<thead>
-<tr>
-<th>Всегда верно</th>
-<th>В коде</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>childCaseId</code> ≠ <code>parentCaseId</code></td>
-<td><code>notSelf</code></td>
-</tr>
-</tbody></table>
-</div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <p><a id="region"></a></p>
 <h2 id="10-region">10. Region</h2>
@@ -1647,8 +1742,31 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p>Статус — <code>status</code>: начальный «Active».</p>
 <p><a id="read-region"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
+<p><a id="region-states"></a></p>
+<h3 id="10-1-статусы">10.1. Статусы</h3>
+<p><strong>Создание:</strong> <a href="#createregion">CreateRegion</a> → «Active». Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
+<pre class="mermaid">stateDiagram-v2
+  state &quot;Active&quot; as Active
+  [*] --&gt; Active: CreateRegion</pre>
+<p><a id="region-matrix"></a></p>
+<h3 id="10-2-что-можно-в-каждом-статусе">10.2. Что можно в каждом статусе</h3>
+<p>| Статус |  |
+| --- |
+| Active |  |</p>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p><a id="region-commands"></a></p>
+<h3 id="10-3-команды">10.3. Команды</h3>
+<p><a id="createregion"></a></p>
+<h4 id="createregion">CreateRegion</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>code</em> (строка), <em>name</em> (строка).</li>
+<li><strong>Создаёт:</strong> «Region» в статусе «Active»; id — <em>code</em>.</li>
+<li><strong>Меняет:</strong> <code>name</code> ← <em>name</em>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-own-region">Свой ключ-строка — код задаёт сотрудник</a></li>
+</ul>
 <p><a id="region-fields"></a></p>
-<h3 id="10-1-поля">10.1. Поля</h3>
+<h3 id="10-4-поля">10.4. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1672,29 +1790,6 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="region-states"></a></p>
-<h3 id="10-2-статусы">10.2. Статусы</h3>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Active&quot; as Active
-  [*] --&gt; Active</pre>
-<p><a id="region-matrix"></a></p>
-<h3 id="10-3-что-можно-в-каждом-статусе">10.3. Что можно в каждом статусе</h3>
-<p>| Статус |  |
-| --- |
-| Active |  |</p>
-<p>✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; <strong>?</strong> — не решено.</p>
-<p><strong>Создание</strong> (статуса до команды нет): <a href="#createregion">CreateRegion</a> → «Active».</p>
-<p><a id="region-commands"></a></p>
-<h3 id="10-4-команды">10.4. Команды</h3>
-<p><a id="createregion"></a></p>
-<h4 id="createregion">CreateRegion</h4>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>code</em> (строка), <em>name</em> (строка).</li>
-<li><strong>Создаёт:</strong> «Region» в статусе «Active»; id — <em>code</em>.</li>
-<li><strong>Меняет:</strong> <code>name</code> ← <em>name</em>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-own-region">Свой ключ-строка — код задаёт сотрудник</a></li>
-</ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <p><a id="period"></a></p>
 <h2 id="11-period">11. Period</h2>
@@ -1702,8 +1797,67 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p>Статус — <code>status</code>: начальный «Active».</p>
 <p><a id="read-period"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
+<p><a id="period-states"></a></p>
+<h3 id="11-1-статусы">11.1. Статусы</h3>
+<p><strong>Создание:</strong> <a href="#openperiod">OpenPeriod</a> → «Active». Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
+<pre class="mermaid">stateDiagram-v2
+  state &quot;Active&quot; as Active
+  [*] --&gt; Active: OpenPeriod</pre>
+<p><a id="period-matrix"></a></p>
+<h3 id="11-2-что-можно-в-каждом-статусе">11.2. Что можно в каждом статусе</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Статус</th>
+<th><a href="#renameperiod">RenamePeriod</a></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Active</td>
+<td>✓</td>
+</tr>
+</tbody></table>
+</div>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p><a id="period-commands"></a></p>
+<h3 id="11-3-команды">11.3. Команды</h3>
+<p><a id="openperiod"></a></p>
+<h4 id="openperiod">OpenPeriod</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>year</em> (целое), <em>note</em> (строка), <em>regionId</em> (ссылка: region, необязательное), <em>previousId</em> (ссылка: period, необязательное).</li>
+<li><strong>Создаёт:</strong> «Period» в статусе «Active»; id — <em>year</em>.</li>
+<li><strong>Меняет:</strong> <code>note</code> ← <em>note</em>; <code>regionId</code> ← <em>regionId</em>; <code>previousId</code> ← <em>previousId</em>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-own-period">Свой ключ-число — год; ссылки на регион и прошлый период</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-own-period-dup">Период этого года уже есть — отказ</a> (AlreadyExists)</li>
+</ul>
+<p><a id="renameperiod"></a></p>
+<h4 id="renameperiod">RenamePeriod</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>note</em> (строка).</li>
+<li><strong>Когда:</strong> «Active» — статус не меняется.</li>
+<li><strong>Проверки:</strong><ol>
+<li><code>previousId</code> не указан <strong>или</strong> <code>previous.note</code> ≠ пусто — иначе <a href="#casenotopen">CaseNotOpen</a></li>
+</ol>
+</li>
+<li><strong>Меняет:</strong> <code>note</code> ← <em>note</em>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-own-period-rename">Команда по своему ключу и связь на агрегат того же вида</a></li>
+</ul>
+<p><a id="period-views"></a></p>
+<h3 id="11-4-представления">11.4. Представления</h3>
+<p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
+<p><a id="periodsofregion"></a></p>
+<h4 id="periodsofregion">PeriodsOfRegion</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>regionId</em> (строка).</li>
+<li><strong>Показывает:</strong> period, где <code>regionId</code> указан <strong>и</strong> <code>regionId</code> = <em>regionId</em>.</li>
+<li><strong>Порядок:</strong> <code>id</code>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-own-periods-of-region">Периоды региона</a></li>
+</ul>
 <p><a id="period-fields"></a></p>
-<h3 id="11-1-поля">11.1. Поля</h3>
+<h3 id="11-5-поля">11.5. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1739,65 +1893,6 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="period-states"></a></p>
-<h3 id="11-2-статусы">11.2. Статусы</h3>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Active&quot; as Active
-  [*] --&gt; Active</pre>
-<p><a id="period-matrix"></a></p>
-<h3 id="11-3-что-можно-в-каждом-статусе">11.3. Что можно в каждом статусе</h3>
-<div class="table"><table>
-<thead>
-<tr>
-<th>Статус</th>
-<th><a href="#renameperiod">RenamePeriod</a></th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Active</td>
-<td>✓</td>
-</tr>
-</tbody></table>
-</div>
-<p>✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; <strong>?</strong> — не решено.</p>
-<p><strong>Создание</strong> (статуса до команды нет): <a href="#openperiod">OpenPeriod</a> → «Active».</p>
-<p><a id="period-commands"></a></p>
-<h3 id="11-4-команды">11.4. Команды</h3>
-<p><a id="openperiod"></a></p>
-<h4 id="openperiod">OpenPeriod</h4>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>year</em> (целое), <em>note</em> (строка), <em>regionId</em> (ссылка: region, необязательное), <em>previousId</em> (ссылка: period, необязательное).</li>
-<li><strong>Создаёт:</strong> «Period» в статусе «Active»; id — <em>year</em>.</li>
-<li><strong>Меняет:</strong> <code>note</code> ← <em>note</em>; <code>regionId</code> ← <em>regionId</em>; <code>previousId</code> ← <em>previousId</em>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-own-period">Свой ключ-число — год; ссылки на регион и прошлый период</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-own-period-dup">Период этого года уже есть — отказ</a> (AlreadyExists)</li>
-</ul>
-<p><a id="renameperiod"></a></p>
-<h4 id="renameperiod">RenamePeriod</h4>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>note</em> (строка).</li>
-<li><strong>Когда:</strong> «Active» — статус не меняется.</li>
-<li><strong>Проверки:</strong><ol>
-<li><code>previousId</code> не указан <strong>или</strong> <code>previous.note</code> ≠ пусто — иначе <a href="#casenotopen">CaseNotOpen</a></li>
-</ol>
-</li>
-<li><strong>Меняет:</strong> <code>note</code> ← <em>note</em>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-own-period-rename">Команда по своему ключу и связь на агрегат того же вида</a></li>
-</ul>
-<p><a id="period-views"></a></p>
-<h3 id="11-5-представления">11.5. Представления</h3>
-<p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
-<p><a id="periodsofregion"></a></p>
-<h4 id="periodsofregion">PeriodsOfRegion</h4>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>regionId</em> (строка).</li>
-<li><strong>Показывает:</strong> period, где <code>regionId</code> указан <strong>и</strong> <code>regionId</code> = <em>regionId</em>.</li>
-<li><strong>Порядок:</strong> <code>id</code>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-own-periods-of-region">Периоды региона</a></li>
-</ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <p><a id="probe"></a></p>
 <h2 id="12-probe">12. Probe</h2>
@@ -1805,112 +1900,22 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="read-probe"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><strong>Связанные (только чтение):</strong> <code>children</code> — probe, у которых <code>parentId</code> = id.</p>
-<p><a id="probe-fields"></a></p>
-<h3 id="12-1-поля">12.1. Поля</h3>
-<div class="table"><table>
-<thead>
-<tr>
-<th>Поле</th>
-<th>В коде</th>
-<th>Тип</th>
-<th>Описание</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>id</td>
-<td><code>id</code></td>
-<td>строка</td>
-<td></td>
-</tr>
-<tr>
-<td>code</td>
-<td><code>code</code></td>
-<td>строка</td>
-<td></td>
-</tr>
-<tr>
-<td>note</td>
-<td><code>note</code></td>
-<td>строка, необязательное</td>
-<td></td>
-</tr>
-<tr>
-<td>n</td>
-<td><code>n</code></td>
-<td>целое</td>
-<td></td>
-</tr>
-<tr>
-<td>m</td>
-<td><code>m</code></td>
-<td>целое, необязательное</td>
-<td></td>
-</tr>
-<tr>
-<td>day</td>
-<td><code>day</code></td>
-<td>дата</td>
-<td></td>
-</tr>
-<tr>
-<td>at</td>
-<td><code>at</code></td>
-<td>момент (дата и время), необязательное</td>
-<td></td>
-</tr>
-<tr>
-<td>flag</td>
-<td><code>flag</code></td>
-<td>да/нет</td>
-<td></td>
-</tr>
-<tr>
-<td>kind</td>
-<td><code>kind</code></td>
-<td><a href="#casekind">CaseKind</a></td>
-<td></td>
-</tr>
-<tr>
-<td>extra</td>
-<td><code>extra</code></td>
-<td>набор значений (json)</td>
-<td></td>
-</tr>
-<tr>
-<td>ownerId</td>
-<td><code>ownerId</code></td>
-<td>ссылка: staff, необязательное</td>
-<td></td>
-</tr>
-<tr>
-<td>caseId</td>
-<td><code>caseId</code></td>
-<td>ссылка: заявка, необязательное</td>
-<td></td>
-</tr>
-<tr>
-<td>parentId</td>
-<td><code>parentId</code></td>
-<td>ссылка: probe, необязательное</td>
-<td></td>
-</tr>
-</tbody></table>
-</div>
 <p><a id="probe-states"></a></p>
-<h3 id="12-2-статусы">12.2. Статусы</h3>
+<h3 id="12-1-статусы">12.1. Статусы</h3>
+<p><strong>Создание:</strong> команд создания нет. Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
 <pre class="mermaid">stateDiagram-v2
   state &quot;Active&quot; as Active
   [*] --&gt; Active</pre>
 <p><a id="probe-matrix"></a></p>
-<h3 id="12-3-что-можно-в-каждом-статусе">12.3. Что можно в каждом статусе</h3>
+<h3 id="12-2-что-можно-в-каждом-статусе">12.2. Что можно в каждом статусе</h3>
 <p>| Статус |  |
 | --- |
 | Active |  |</p>
-<p>✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; <strong>?</strong> — не решено.</p>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
 <p><a id="probe-commands"></a></p>
-<h3 id="12-4-команды">12.4. Команды</h3>
+<h3 id="12-3-команды">12.3. Команды</h3>
 <p><a id="probe-views"></a></p>
-<h3 id="12-5-представления">12.5. Представления</h3>
+<h3 id="12-4-представления">12.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <p><a id="p01notenot"></a></p>
 <h4 id="p01notenot">P01NoteNot</h4>
@@ -2227,14 +2232,169 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Порядок:</strong> <code>id</code>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-probe-p16">P16FlaggedChild — @hasMany по необязательной ссылке (пробы без parentId ничьи)</a></li>
 </ul>
+<p><a id="probe-fields"></a></p>
+<h3 id="12-5-поля">12.5. Поля</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>В коде</th>
+<th>Тип</th>
+<th>Описание</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>id</td>
+<td><code>id</code></td>
+<td>строка</td>
+<td></td>
+</tr>
+<tr>
+<td>code</td>
+<td><code>code</code></td>
+<td>строка</td>
+<td></td>
+</tr>
+<tr>
+<td>note</td>
+<td><code>note</code></td>
+<td>строка, необязательное</td>
+<td></td>
+</tr>
+<tr>
+<td>n</td>
+<td><code>n</code></td>
+<td>целое</td>
+<td></td>
+</tr>
+<tr>
+<td>m</td>
+<td><code>m</code></td>
+<td>целое, необязательное</td>
+<td></td>
+</tr>
+<tr>
+<td>day</td>
+<td><code>day</code></td>
+<td>дата</td>
+<td></td>
+</tr>
+<tr>
+<td>at</td>
+<td><code>at</code></td>
+<td>момент (дата и время), необязательное</td>
+<td></td>
+</tr>
+<tr>
+<td>flag</td>
+<td><code>flag</code></td>
+<td>да/нет</td>
+<td></td>
+</tr>
+<tr>
+<td>kind</td>
+<td><code>kind</code></td>
+<td><a href="#casekind">CaseKind</a></td>
+<td></td>
+</tr>
+<tr>
+<td>extra</td>
+<td><code>extra</code></td>
+<td>набор значений (json)</td>
+<td></td>
+</tr>
+<tr>
+<td>ownerId</td>
+<td><code>ownerId</code></td>
+<td>ссылка: staff, необязательное</td>
+<td></td>
+</tr>
+<tr>
+<td>caseId</td>
+<td><code>caseId</code></td>
+<td>ссылка: заявка, необязательное</td>
+<td></td>
+</tr>
+<tr>
+<td>parentId</td>
+<td><code>parentId</code></td>
+<td>ссылка: probe, необязательное</td>
+<td></td>
+</tr>
+</tbody></table>
+</div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <p><a id="label"></a></p>
 <h2 id="13-label">13. Label</h2>
 <p>Статус — <code>status</code>: начальный «Active».</p>
 <p><a id="read-label"></a></p>
 <p><strong>Кто видит по id:</strong> никто — только через представления.</p>
+<p><a id="label-states"></a></p>
+<h3 id="13-1-статусы">13.1. Статусы</h3>
+<p><strong>Создание:</strong> <a href="#createlabel">CreateLabel</a> → «Active». Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
+<pre class="mermaid">stateDiagram-v2
+  state &quot;Active&quot; as Active
+  [*] --&gt; Active: CreateLabel</pre>
+<p>Не меняют статус: <a href="#recolor">Recolor</a>.</p>
+<p><a id="label-matrix"></a></p>
+<h3 id="13-2-что-можно-в-каждом-статусе">13.2. Что можно в каждом статусе</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Статус</th>
+<th><a href="#recolor">Recolor</a></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Active</td>
+<td>✓</td>
+</tr>
+</tbody></table>
+</div>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p><a id="label-commands"></a></p>
+<h3 id="13-3-команды">13.3. Команды</h3>
+<p><a id="createlabel"></a></p>
+<h4 id="createlabel">CreateLabel</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong><ul>
+<li><em>name</em> (строка; без пробелов по краям, латиница — строчными): не больше 20 символов — иначе <a href="#labelnametoolong">LabelNameTooLong</a></li>
+<li><em>color</em> (строка): одно из: <code>red</code>, <code>green</code> — иначе <a href="#labelcolorinvalid">LabelColorInvalid</a></li>
+</ul>
+</li>
+<li><strong>Создаёт:</strong> «Label» в статусе «Active»; id — новый.</li>
+<li><strong>Меняет:</strong> <code>name</code> ← <em>name</em>; <code>color</code> ← <em>color</em>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-label-create">Название — без пробелов по краям и в нижнем регистре</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-label-create-long">Название — не длиннее 20 символов</a> (LabelNameTooLong) · <a href="scenarios.html#sc-label-create-color">Цвет — из списка</a> (LabelColorInvalid)</li>
+</ul>
+<p><a id="recolor"></a></p>
+<h4 id="recolor">Recolor</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk (HTTP — обработчик в impl/).</li>
+<li><strong>Параметры:</strong><ul>
+<li><em>color</em> (строка): одно из: <code>red</code>, <code>green</code> — иначе <a href="#labelcolorinvalid">LabelColorInvalid</a></li>
+</ul>
+</li>
+<li><strong>Когда:</strong> «Active» — статус не меняется.</li>
+<li><strong>Меняет:</strong> <code>color</code> ← <em>color</em>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-label-recolor">Сменить цвет (маршрут HTTP — в impl/)</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-label-recolor-color">Цвет — из списка и при смене</a> (LabelColorInvalid)</li>
+</ul>
+<p><a id="label-views"></a></p>
+<h3 id="13-4-представления">13.4. Представления</h3>
+<p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
+<p><a id="labelbyname"></a></p>
+<h4 id="labelbyname">LabelByName</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>name</em> (строка; латиница — строчными).</li>
+<li><strong>Показывает:</strong> label, где <code>name</code> = <em>name</em>.</li>
+<li><strong>Порядок:</strong> <code>id</code>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-label-by-name">Поиск по названию — без учёта регистра параметра</a></li>
+</ul>
 <p><a id="label-fields"></a></p>
-<h3 id="13-1-поля">13.1. Поля</h3>
+<h3 id="13-5-поля">13.5. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2265,7 +2425,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tbody></table>
 </div>
 <p><a id="label-derived"></a></p>
-<h3 id="13-2-вычисляемые-поля">13.2. Вычисляемые поля</h3>
+<h3 id="13-6-вычисляемые-поля">13.6. Вычисляемые поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2281,78 +2441,76 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="label-states"></a></p>
-<h3 id="13-3-статусы">13.3. Статусы</h3>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Active&quot; as Active
-  [*] --&gt; Active</pre>
-<p>Не меняют статус: <a href="#recolor">Recolor</a>.</p>
-<p><a id="label-matrix"></a></p>
-<h3 id="13-4-что-можно-в-каждом-статусе">13.4. Что можно в каждом статусе</h3>
-<div class="table"><table>
-<thead>
-<tr>
-<th>Статус</th>
-<th><a href="#recolor">Recolor</a></th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Active</td>
-<td>✓</td>
-</tr>
-</tbody></table>
-</div>
-<p>✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; <strong>?</strong> — не решено.</p>
-<p><strong>Создание</strong> (статуса до команды нет): <a href="#createlabel">CreateLabel</a> → «Active».</p>
-<p><a id="label-commands"></a></p>
-<h3 id="13-5-команды">13.5. Команды</h3>
-<p><a id="createlabel"></a></p>
-<h4 id="createlabel">CreateLabel</h4>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong><ul>
-<li><em>name</em> (строка; без пробелов по краям, латиница — строчными): не больше 20 символов — иначе <a href="#labelnametoolong">LabelNameTooLong</a></li>
-<li><em>color</em> (строка): одно из: <code>red</code>, <code>green</code> — иначе <a href="#labelcolorinvalid">LabelColorInvalid</a></li>
-</ul>
-</li>
-<li><strong>Создаёт:</strong> «Label» в статусе «Active»; id — новый.</li>
-<li><strong>Меняет:</strong> <code>name</code> ← <em>name</em>; <code>color</code> ← <em>color</em>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-label-create">Название — без пробелов по краям и в нижнем регистре</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-label-create-long">Название — не длиннее 20 символов</a> (LabelNameTooLong) · <a href="scenarios.html#sc-label-create-color">Цвет — из списка</a> (LabelColorInvalid)</li>
-</ul>
-<p><a id="recolor"></a></p>
-<h4 id="recolor">Recolor</h4>
-<ul>
-<li><strong>Кто:</strong> Clerk (HTTP — обработчик в impl/).</li>
-<li><strong>Параметры:</strong><ul>
-<li><em>color</em> (строка): одно из: <code>red</code>, <code>green</code> — иначе <a href="#labelcolorinvalid">LabelColorInvalid</a></li>
-</ul>
-</li>
-<li><strong>Когда:</strong> «Active» — статус не меняется.</li>
-<li><strong>Меняет:</strong> <code>color</code> ← <em>color</em>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-label-recolor">Сменить цвет (маршрут HTTP — в impl/)</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-label-recolor-color">Цвет — из списка и при смене</a> (LabelColorInvalid)</li>
-</ul>
-<p><a id="label-views"></a></p>
-<h3 id="13-6-представления">13.6. Представления</h3>
-<p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
-<p><a id="labelbyname"></a></p>
-<h4 id="labelbyname">LabelByName</h4>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>name</em> (строка; латиница — строчными).</li>
-<li><strong>Показывает:</strong> label, где <code>name</code> = <em>name</em>.</li>
-<li><strong>Порядок:</strong> <code>id</code>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-label-by-name">Поиск по названию — без учёта регистра параметра</a></li>
-</ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <p><a id="pool"></a></p>
 <h2 id="14-pool">14. Pool</h2>
 <p>Статус — <code>status</code>: начальный «Open».</p>
 <p><a id="read-pool"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
+<p><a id="pool-states"></a></p>
+<h3 id="14-1-статусы">14.1. Статусы</h3>
+<p><strong>Создание:</strong> команд создания нет. Объявленный начальный статус (<code>@initial</code>) — «Open».</p>
+<pre class="mermaid">stateDiagram-v2
+  state &quot;Open&quot; as Open
+  [*] --&gt; Open</pre>
+<p>Не меняют статус: <a href="#load">Load</a>, <a href="#take">Take</a>, <a href="#mark">Mark</a>.</p>
+<p><a id="pool-matrix"></a></p>
+<h3 id="14-2-что-можно-в-каждом-статусе">14.2. Что можно в каждом статусе</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Статус</th>
+<th><a href="#load">Load</a></th>
+<th><a href="#take">Take</a></th>
+<th><a href="#mark">Mark</a></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Open</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+</tbody></table>
+</div>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p><a id="pool-commands"></a></p>
+<h3 id="14-3-команды">14.3. Команды</h3>
+<p><a id="load"></a></p>
+<h4 id="load">Load</h4>
+<p>Привезли вагоны — свободного больше; поле wagons параметр не трогает.</p>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>wagons</em> (целое).</li>
+<li><strong>Когда:</strong> «Open» — статус не меняется.</li>
+<li><strong>Меняет:</strong> <code>free</code> ← <code>free</code> + <em>wagons</em>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-sim-param-read">Параметр wagons, который читает эффект, не перезаписывает поле wagons</a></li>
+</ul>
+<p><a id="take"></a></p>
+<h4 id="take">Take</h4>
+<ul>
+<li><strong>Кто:</strong> система (только из других команд).</li>
+<li><strong>Параметры:</strong> <em>n</em> (целое).</li>
+<li><strong>Когда:</strong> «Open» — статус не меняется.</li>
+<li><strong>Проверки:</strong><ol>
+<li><em>n</em> &gt; 0 — иначе <a href="#nothingfree">NothingFree</a></li>
+<li><em>n</em> ≤ <code>free</code> — иначе <a href="#notenough">NotEnough</a></li>
+</ol>
+</li>
+<li><strong>Меняет:</strong> <code>free</code> ← <code>free</code> − <em>n</em>.</li>
+<li><strong>Примеров нет.</strong></li>
+</ul>
+<p><a id="mark"></a></p>
+<h4 id="mark">Mark</h4>
+<ul>
+<li><strong>Кто:</strong> система (только из других команд).</li>
+<li><strong>Параметры:</strong> <em>note</em> (строка, необязательное), <em>dealId</em> (строка, необязательное).</li>
+<li><strong>Когда:</strong> «Open» — статус не меняется.</li>
+<li><strong>Меняет:</strong> <code>note</code> ← <em>note</em>; <code>lastDealId</code> ← <em>dealId</em>.</li>
+<li><strong>Примеров нет.</strong></li>
+</ul>
 <p><a id="pool-fields"></a></p>
-<h3 id="14-1-поля">14.1. Поля</h3>
+<h3 id="14-4-поля">14.4. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2406,67 +2564,6 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="pool-states"></a></p>
-<h3 id="14-2-статусы">14.2. Статусы</h3>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Open&quot; as Open
-  [*] --&gt; Open</pre>
-<p>Не меняют статус: <a href="#load">Load</a>, <a href="#take">Take</a>, <a href="#mark">Mark</a>.</p>
-<p><a id="pool-matrix"></a></p>
-<h3 id="14-3-что-можно-в-каждом-статусе">14.3. Что можно в каждом статусе</h3>
-<div class="table"><table>
-<thead>
-<tr>
-<th>Статус</th>
-<th><a href="#load">Load</a></th>
-<th><a href="#take">Take</a></th>
-<th><a href="#mark">Mark</a></th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Open</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-</tr>
-</tbody></table>
-</div>
-<p>✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; <strong>?</strong> — не решено.</p>
-<p><a id="pool-commands"></a></p>
-<h3 id="14-4-команды">14.4. Команды</h3>
-<p><a id="load"></a></p>
-<h4 id="load">Load</h4>
-<p>Привезли вагоны — свободного больше; поле wagons параметр не трогает.</p>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>wagons</em> (целое).</li>
-<li><strong>Когда:</strong> «Open» — статус не меняется.</li>
-<li><strong>Меняет:</strong> <code>free</code> ← <code>free</code> + <em>wagons</em>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-sim-param-read">Параметр wagons, который читает эффект, не перезаписывает поле wagons</a></li>
-</ul>
-<p><a id="take"></a></p>
-<h4 id="take">Take</h4>
-<ul>
-<li><strong>Кто:</strong> система (только из других команд).</li>
-<li><strong>Параметры:</strong> <em>n</em> (целое).</li>
-<li><strong>Когда:</strong> «Open» — статус не меняется.</li>
-<li><strong>Проверки:</strong><ol>
-<li><em>n</em> &gt; 0 — иначе <a href="#nothingfree">NothingFree</a></li>
-<li><em>n</em> ≤ <code>free</code> — иначе <a href="#notenough">NotEnough</a></li>
-</ol>
-</li>
-<li><strong>Меняет:</strong> <code>free</code> ← <code>free</code> − <em>n</em>.</li>
-<li><strong>Примеров нет.</strong></li>
-</ul>
-<p><a id="mark"></a></p>
-<h4 id="mark">Mark</h4>
-<ul>
-<li><strong>Кто:</strong> система (только из других команд).</li>
-<li><strong>Параметры:</strong> <em>note</em> (строка, необязательное), <em>dealId</em> (строка, необязательное).</li>
-<li><strong>Когда:</strong> «Open» — статус не меняется.</li>
-<li><strong>Меняет:</strong> <code>note</code> ← <em>note</em>; <code>lastDealId</code> ← <em>dealId</em>.</li>
-<li><strong>Примеров нет.</strong></li>
-</ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <p><a id="dealextra"></a></p>
 <h2 id="15-dealextra">15. DealExtra</h2>
@@ -2474,8 +2571,22 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p>Статус — <code>status</code>: начальный «Active».</p>
 <p><a id="read-dealextra"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
+<p><a id="dealextra-states"></a></p>
+<h3 id="15-1-статусы">15.1. Статусы</h3>
+<p><strong>Создание:</strong> команд создания нет. Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
+<pre class="mermaid">stateDiagram-v2
+  state &quot;Active&quot; as Active
+  [*] --&gt; Active</pre>
+<p><a id="dealextra-matrix"></a></p>
+<h3 id="15-2-что-можно-в-каждом-статусе">15.2. Что можно в каждом статусе</h3>
+<p>| Статус |  |
+| --- |
+| Active |  |</p>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p><a id="dealextra-commands"></a></p>
+<h3 id="15-3-команды">15.3. Команды</h3>
 <p><a id="dealextra-fields"></a></p>
-<h3 id="15-1-поля">15.1. Поля</h3>
+<h3 id="15-4-поля">15.4. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2505,19 +2616,6 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="dealextra-states"></a></p>
-<h3 id="15-2-статусы">15.2. Статусы</h3>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Active&quot; as Active
-  [*] --&gt; Active</pre>
-<p><a id="dealextra-matrix"></a></p>
-<h3 id="15-3-что-можно-в-каждом-статусе">15.3. Что можно в каждом статусе</h3>
-<p>| Статус |  |
-| --- |
-| Active |  |</p>
-<p>✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; <strong>?</strong> — не решено.</p>
-<p><a id="dealextra-commands"></a></p>
-<h3 id="15-4-команды">15.4. Команды</h3>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <p><a id="deal"></a></p>
 <h2 id="16-deal">16. Deal</h2>
@@ -2525,57 +2623,48 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><a id="read-deal"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><strong>Связанные (только чтение):</strong> <code>extras</code> — dealextra, у которых <code>dealId</code> = id.</p>
-<p><a id="deal-fields"></a></p>
-<h3 id="16-1-поля">16.1. Поля</h3>
-<div class="table"><table>
+<p><a id="deal-states"></a></p>
+<h3 id="16-1-статусы">16.1. Статусы</h3>
+<p><strong>Создание:</strong> <a href="#createdeal">CreateDeal</a> → «Open». Объявленный начальный статус (<code>@initial</code>) — «Open».</p>
+<pre class="mermaid">stateDiagram-v2
+  state &quot;Open&quot; as Open
+  [*] --&gt; Open: CreateDeal
+  Open --&gt; Open: Touch</pre>
+<details><summary>Переходы списком</summary><div class="table"><table>
 <thead>
 <tr>
-<th>Поле</th>
-<th>В коде</th>
-<th>Тип</th>
-<th>Описание</th>
+<th>Из статуса</th>
+<th>Действие</th>
+<th>Условие ветки</th>
+<th>В статус</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>id</td>
-<td><code>id</code></td>
-<td>строка</td>
-<td></td>
-</tr>
-<tr>
-<td>aId</td>
-<td><code>aId</code></td>
-<td>ссылка: pool</td>
-<td></td>
-</tr>
-<tr>
-<td>bId</td>
-<td><code>bId</code></td>
-<td>ссылка: pool</td>
-<td></td>
-</tr>
-<tr>
-<td>qty</td>
-<td><code>qty</code></td>
-<td>целое</td>
-<td></td>
-</tr>
-<tr>
-<td>level</td>
-<td><code>level</code></td>
-<td>целое</td>
-<td></td>
-</tr>
-<tr>
-<td>day</td>
-<td><code>day</code></td>
-<td>дата, необязательное</td>
-<td></td>
+<td>Open</td>
+<td><a href="#touch">Touch</a></td>
+<td>—</td>
+<td>Open (тот же)</td>
 </tr>
 </tbody></table>
 </div>
+</details><p><a id="deal-matrix"></a></p>
+<h3 id="16-2-что-можно-в-каждом-статусе">16.2. Что можно в каждом статусе</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Статус</th>
+<th><a href="#touch">Touch</a></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Open</td>
+<td>↻ Open</td>
+</tr>
+</tbody></table>
+</div>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
 <p><a id="deal-rules"></a></p>
-<h3 id="16-2-правила">16.2. Правила</h3>
+<h3 id="16-3-правила">16.3. Правила</h3>
 <p>Именованные условия: в проверках и вариантах команд — по названию.</p>
 <div class="table"><table>
 <thead>
@@ -2597,31 +2686,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="deal-states"></a></p>
-<h3 id="16-3-статусы">16.3. Статусы</h3>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;Open&quot; as Open
-  [*] --&gt; Open
-  Open --&gt; Open: Touch</pre>
-<p><a id="deal-matrix"></a></p>
-<h3 id="16-4-что-можно-в-каждом-статусе">16.4. Что можно в каждом статусе</h3>
-<div class="table"><table>
-<thead>
-<tr>
-<th>Статус</th>
-<th><a href="#touch">Touch</a></th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Open</td>
-<td>✓</td>
-</tr>
-</tbody></table>
-</div>
-<p>✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; <strong>?</strong> — не решено.</p>
-<p><strong>Создание</strong> (статуса до команды нет): <a href="#createdeal">CreateDeal</a> → «Open».</p>
 <p><a id="deal-commands"></a></p>
-<h3 id="16-5-команды">16.5. Команды</h3>
+<h3 id="16-4-команды">16.4. Команды</h3>
 <p><a id="createdeal"></a></p>
 <h4 id="createdeal">CreateDeal</h4>
 <p>Сделка берёт из обоих складов меньшее из свободного — по состоянию до сделки.</p>
@@ -2643,7 +2709,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-sim-invoke-optional-param">Обычная команда передаёт id сделки в необязательный параметр вызванной</a></li>
 </ul>
 <p><a id="deal-views"></a></p>
-<h3 id="16-6-представления">16.6. Представления</h3>
+<h3 id="16-5-представления">16.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <p><a id="dealstatsbylevel"></a></p>
 <h4 id="dealstatsbylevel">DealStatsByLevel</h4>
@@ -2704,14 +2770,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><p><strong>Примеры:</strong> <a href="scenarios.html#sc-sim-deal-year">Сводка за период — по кварталам</a></p>
 </li>
 </ul>
-<p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="ticket"></a></p>
-<h2 id="17-обращение-ticket">17. Обращение · <code>Ticket</code></h2>
-<p>Статус — <code>status</code>: начальный «New», конечные «Closed».</p>
-<p><a id="read-ticket"></a></p>
-<p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
-<p><a id="ticket-fields"></a></p>
-<h3 id="17-1-поля">17.1. Поля</h3>
+<p><a id="deal-fields"></a></p>
+<h3 id="16-6-поля">16.6. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2728,56 +2788,80 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td></td>
 </tr>
 <tr>
-<td>наименование</td>
-<td><code>name</code></td>
-<td>строка</td>
+<td>aId</td>
+<td><code>aId</code></td>
+<td>ссылка: pool</td>
 <td></td>
 </tr>
 <tr>
-<td>краткое наименование</td>
-<td><code>shortName</code></td>
-<td>строка</td>
+<td>bId</td>
+<td><code>bId</code></td>
+<td>ссылка: pool</td>
 <td></td>
 </tr>
 <tr>
-<td>срок</td>
-<td><code>deadlineAt</code></td>
-<td>момент (дата и время), необязательное</td>
+<td>qty</td>
+<td><code>qty</code></td>
+<td>целое</td>
 <td></td>
 </tr>
 <tr>
-<td>выделено</td>
-<td><code>allocatedAt</code></td>
-<td>момент (дата и время), необязательное</td>
+<td>level</td>
+<td><code>level</code></td>
+<td>целое</td>
 <td></td>
 </tr>
 <tr>
-<td>напомнено</td>
-<td><code>remindedAt</code></td>
-<td>момент (дата и время), необязательное</td>
-<td></td>
-</tr>
-<tr>
-<td>рабочих часов в работе</td>
-<td><code>hoursSpent</code></td>
-<td>целое, необязательное</td>
+<td>day</td>
+<td><code>day</code></td>
+<td>дата, необязательное</td>
 <td></td>
 </tr>
 </tbody></table>
 </div>
+<p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
+<p><a id="ticket"></a></p>
+<h2 id="17-обращение-ticket">17. Обращение · <code>Ticket</code></h2>
+<p>Статус — <code>status</code>: начальный «New», конечные «Closed».</p>
+<p><a id="read-ticket"></a></p>
+<p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><a id="ticket-states"></a></p>
-<h3 id="17-2-статусы">17.2. Статусы</h3>
+<h3 id="17-1-статусы">17.1. Статусы</h3>
+<p><strong>Создание:</strong> <a href="#openticket">OpenTicket</a> → «New». Объявленный начальный статус (<code>@initial</code>) — «New».</p>
 <pre class="mermaid">stateDiagram-v2
   state &quot;New&quot; as New
   state &quot;Allocated&quot; as Allocated
   state &quot;Closed&quot; as Closed
-  [*] --&gt; New
+  [*] --&gt; New: OpenTicket
   New --&gt; Allocated: Allocate
   Allocated --&gt; Closed: CloseTicket
   Closed --&gt; [*]</pre>
 <p>Не меняют статус: <a href="#remind">Remind</a>.</p>
-<p><a id="ticket-matrix"></a></p>
-<h3 id="17-3-что-можно-в-каждом-статусе">17.3. Что можно в каждом статусе</h3>
+<details><summary>Переходы списком</summary><div class="table"><table>
+<thead>
+<tr>
+<th>Из статуса</th>
+<th>Действие</th>
+<th>Условие ветки</th>
+<th>В статус</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>New</td>
+<td><a href="#allocate">Allocate</a></td>
+<td>—</td>
+<td>Allocated</td>
+</tr>
+<tr>
+<td>Allocated</td>
+<td><a href="#closeticket">CloseTicket</a></td>
+<td>—</td>
+<td>Closed</td>
+</tr>
+</tbody></table>
+</div>
+</details><p><a id="ticket-matrix"></a></p>
+<h3 id="17-2-что-можно-в-каждом-статусе">17.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2804,17 +2888,16 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 <tr>
 <td>Closed</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
-<td>✗ RecordClosed</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
+<td>✗ RecordClosed (конечный)</td>
 </tr>
 </tbody></table>
 </div>
-<p>✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; <strong>?</strong> — не решено.</p>
-<p><strong>Создание</strong> (статуса до команды нет): <a href="#openticket">OpenTicket</a> → «New».</p>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
 <p><a id="ticket-commands"></a></p>
-<h3 id="17-4-команды">17.4. Команды</h3>
+<h3 id="17-3-команды">17.3. Команды</h3>
 <p><a id="openticket"></a></p>
 <h4 id="openticket">OpenTicket</h4>
 <ul>
@@ -2875,7 +2958,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-hours-close-new">Нераспределённую заявку не закрыть</a> (NotAllocated)</li>
 </ul>
 <p><a id="ticket-views"></a></p>
-<h3 id="17-5-представления">17.5. Представления</h3>
+<h3 id="17-4-представления">17.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <p><a id="staletickets"></a></p>
 <h4 id="staletickets">StaleTickets</h4>
@@ -2895,15 +2978,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Порядок:</strong> <code>id</code>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-hours-due-within">Срок в ближайшие 24 рабочих часа — с пятницы 15:00 до понедельника 15:00</a></li>
 </ul>
-<p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="lot"></a></p>
-<h2 id="18-lot">18. Lot</h2>
-<p>Партия груза: числа с фиксированной точкой — вес в сотых тонны (6000 = 60,00 т), влажность в десятых процента. Хранятся и считаются целыми: вес партии — вагоны × норма вагона (норма уже в сотых).</p>
-<p>Статус — <code>status</code>: начальный «Open», конечные «Shipped».</p>
-<p><a id="read-lot"></a></p>
-<p><strong>Кто видит по id:</strong> Clerk (правила чтения нет). <strong>Примеры:</strong> <a href="scenarios.html#sc-lot-read">Партия по id — вес и влажность</a></p>
-<p><a id="lot-fields"></a></p>
-<h3 id="18-1-поля">18.1. Поля</h3>
+<p><a id="ticket-fields"></a></p>
+<h3 id="17-5-поля">17.5. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2920,48 +2996,79 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <td></td>
 </tr>
 <tr>
-<td>вагонов</td>
-<td><code>wagons</code></td>
-<td>целое</td>
+<td>наименование</td>
+<td><code>name</code></td>
+<td>строка</td>
 <td></td>
 </tr>
 <tr>
-<td>норма вагона (т)</td>
-<td><code>norm</code></td>
-<td>число, 2 знака после запятой; хранится целым × 100, единица t</td>
+<td>краткое наименование</td>
+<td><code>shortName</code></td>
+<td>строка</td>
 <td></td>
 </tr>
 <tr>
-<td>вес (т)</td>
-<td><code>tons</code></td>
-<td>число, 2 знака после запятой; хранится целым × 100, единица t</td>
+<td>срок</td>
+<td><code>deadlineAt</code></td>
+<td>момент (дата и время), необязательное</td>
 <td></td>
 </tr>
 <tr>
-<td>влажность (%)</td>
-<td><code>moisture</code></td>
-<td>число, 1 знак после запятой; хранится целым × 10, необязательное</td>
+<td>выделено</td>
+<td><code>allocatedAt</code></td>
+<td>момент (дата и время), необязательное</td>
 <td></td>
 </tr>
 <tr>
-<td>цена за тонну (коп.)</td>
-<td><code>price</code></td>
-<td>целое</td>
+<td>напомнено</td>
+<td><code>remindedAt</code></td>
+<td>момент (дата и время), необязательное</td>
+<td></td>
+</tr>
+<tr>
+<td>рабочих часов в работе</td>
+<td><code>hoursSpent</code></td>
+<td>целое, необязательное</td>
 <td></td>
 </tr>
 </tbody></table>
 </div>
+<p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
+<p><a id="lot"></a></p>
+<h2 id="18-lot">18. Lot</h2>
+<p>Партия груза: числа с фиксированной точкой — вес в сотых тонны (6000 = 60,00 т), влажность в десятых процента. Хранятся и считаются целыми: вес партии — вагоны × норма вагона (норма уже в сотых).</p>
+<p>Статус — <code>status</code>: начальный «Open», конечные «Shipped».</p>
+<p><a id="read-lot"></a></p>
+<p><strong>Кто видит по id:</strong> Clerk (правила чтения нет). <strong>Примеры:</strong> <a href="scenarios.html#sc-lot-read">Партия по id — вес и влажность</a></p>
 <p><a id="lot-states"></a></p>
-<h3 id="18-2-статусы">18.2. Статусы</h3>
+<h3 id="18-1-статусы">18.1. Статусы</h3>
+<p><strong>Создание:</strong> <a href="#createlot">CreateLot</a> → «Open». Объявленный начальный статус (<code>@initial</code>) — «Open».</p>
 <pre class="mermaid">stateDiagram-v2
   state &quot;Open&quot; as Open
   state &quot;Shipped&quot; as Shipped
-  [*] --&gt; Open
+  [*] --&gt; Open: CreateLot
   Open --&gt; Shipped: Ship
   Shipped --&gt; [*]</pre>
 <p>Не меняют статус: <a href="#setmoisture">SetMoisture</a>.</p>
-<p><a id="lot-matrix"></a></p>
-<h3 id="18-3-что-можно-в-каждом-статусе">18.3. Что можно в каждом статусе</h3>
+<details><summary>Переходы списком</summary><div class="table"><table>
+<thead>
+<tr>
+<th>Из статуса</th>
+<th>Действие</th>
+<th>Условие ветки</th>
+<th>В статус</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Open</td>
+<td><a href="#ship">Ship</a></td>
+<td>—</td>
+<td>Shipped</td>
+</tr>
+</tbody></table>
+</div>
+</details><p><a id="lot-matrix"></a></p>
+<h3 id="18-2-что-можно-в-каждом-статусе">18.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2977,15 +3084,14 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 <tr>
 <td>Shipped</td>
-<td>✗ LotIsShipped</td>
-<td>✗ LotIsShipped</td>
+<td>✗ LotIsShipped (конечный)</td>
+<td>✗ LotIsShipped (конечный)</td>
 </tr>
 </tbody></table>
 </div>
-<p>✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; <strong>?</strong> — не решено.</p>
-<p><strong>Создание</strong> (статуса до команды нет): <a href="#createlot">CreateLot</a> → «Open».</p>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
 <p><a id="lot-commands"></a></p>
-<h3 id="18-4-команды">18.4. Команды</h3>
+<h3 id="18-3-команды">18.3. Команды</h3>
 <p><a id="createlot"></a></p>
 <h4 id="createlot">CreateLot</h4>
 <ul>
@@ -3047,7 +3153,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-lot-ship-too-light">Партия легче заданного веса — отказ</a> (TooLight)</li>
 </ul>
 <p><a id="lot-views"></a></p>
-<h3 id="18-5-представления">18.5. Представления</h3>
+<h3 id="18-4-представления">18.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <p><a id="heavylots"></a></p>
 <h4 id="heavylots">HeavyLots</h4>
@@ -3088,6 +3194,55 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><p><strong>Примеры:</strong> <a href="scenarios.html#sc-lot-totals">Сводка партий — общий и средний вес, среднее вагонов по статусу</a></p>
 </li>
 </ul>
+<p><a id="lot-fields"></a></p>
+<h3 id="18-5-поля">18.5. Поля</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>В коде</th>
+<th>Тип</th>
+<th>Описание</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>id</td>
+<td><code>id</code></td>
+<td>строка</td>
+<td></td>
+</tr>
+<tr>
+<td>вагонов</td>
+<td><code>wagons</code></td>
+<td>целое</td>
+<td></td>
+</tr>
+<tr>
+<td>норма вагона (т)</td>
+<td><code>norm</code></td>
+<td>число, 2 знака после запятой; хранится целым × 100, единица t</td>
+<td></td>
+</tr>
+<tr>
+<td>вес (т)</td>
+<td><code>tons</code></td>
+<td>число, 2 знака после запятой; хранится целым × 100, единица t</td>
+<td></td>
+</tr>
+<tr>
+<td>влажность (%)</td>
+<td><code>moisture</code></td>
+<td>число, 1 знак после запятой; хранится целым × 10, необязательное</td>
+<td></td>
+</tr>
+<tr>
+<td>цена за тонну (коп.)</td>
+<td><code>price</code></td>
+<td>целое</td>
+<td></td>
+</tr>
+</tbody></table>
+</div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <p><a id="dictcasekind"></a></p>
 <h2 id="19-dictcasekind">19. DictCaseKind</h2>
@@ -3097,8 +3252,121 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><strong>Системный справочник</strong> (таблица <code>dict_case_kind</code>): коды — значения CaseKind (<code>Complaint</code> — Жалоба, <code>Request</code> — Запрос); добавить код из приложения нельзя, меняются название, порядок, описание, даты и «действует».</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
+<p><a id="dictcasekind-states"></a></p>
+<h3 id="19-1-статусы">19.1. Статусы</h3>
+<p><strong>Создание:</strong> команд создания нет. Объявленный начальный статус (<code>@initial</code>) — «действует».</p>
+<pre class="mermaid">stateDiagram-v2
+  state &quot;действует&quot; as Active
+  state &quot;не действует&quot; as Inactive
+  [*] --&gt; Active
+  Active --&gt; Active: Действует / не действует
+  Active --&gt; Inactive: Действует / не действует
+  Inactive --&gt; Active: Действует / не действует
+  Inactive --&gt; Inactive: Действует / не действует</pre>
+<p>Не меняют статус: <a href="#updatedictcasekind">Исправить значение</a>.</p>
+<details><summary>Переходы списком</summary><div class="table"><table>
+<thead>
+<tr>
+<th>Из статуса</th>
+<th>Действие</th>
+<th>Условие ветки</th>
+<th>В статус</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>действует</td>
+<td><a href="#setdictcasekindactive">Действует / не действует</a></td>
+<td><em>active</em></td>
+<td>действует (тот же)</td>
+</tr>
+<tr>
+<td>действует</td>
+<td><a href="#setdictcasekindactive">Действует / не действует</a></td>
+<td>не <em>active</em></td>
+<td>не действует</td>
+</tr>
+<tr>
+<td>не действует</td>
+<td><a href="#setdictcasekindactive">Действует / не действует</a></td>
+<td><em>active</em></td>
+<td>действует</td>
+</tr>
+<tr>
+<td>не действует</td>
+<td><a href="#setdictcasekindactive">Действует / не действует</a></td>
+<td>не <em>active</em></td>
+<td>не действует (тот же)</td>
+</tr>
+</tbody></table>
+</div>
+</details><p><a id="dictcasekind-matrix"></a></p>
+<h3 id="19-2-что-можно-в-каждом-статусе">19.2. Что можно в каждом статусе</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Статус</th>
+<th><a href="#updatedictcasekind">Исправить значение</a></th>
+<th><a href="#setdictcasekindactive">Действует / не действует</a></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>действует</td>
+<td>✓</td>
+<td>→ действует / не действует</td>
+</tr>
+<tr>
+<td>не действует</td>
+<td>✓</td>
+<td>→ действует / не действует</td>
+</tr>
+</tbody></table>
+</div>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p><a id="dictcasekind-commands"></a></p>
+<h3 id="19-3-команды">19.3. Команды</h3>
+<p><a id="updatedictcasekind"></a></p>
+<h4 id="исправить-значение-updatedictcasekind">Исправить значение · <code>UpdateDictCaseKind</code></h4>
+<p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>level</em> (целое).</li>
+<li><strong>Когда:</strong> «действует», «не действует» — статус не меняется.</li>
+<li><strong>Проверки:</strong><ol>
+<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a></li>
+</ol>
+</li>
+<li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>level</code> ← <em>level</em>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-sysdict-update">У системного значения меняется название и порядок</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-l54-level-range">Уровень вне диапазона smallint — отказ ввода</a> (InvalidInput)</li>
+</ul>
+<p><a id="setdictcasekindactive"></a></p>
+<h4 id="действует-не-действует-setdictcasekindactive">Действует / не действует · <code>SetDictCaseKindActive</code></h4>
+<p>Включить или отключить значение справочника (active: да — действует).</p>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>active</em> (да/нет).</li>
+<li><strong>Когда:</strong> «действует», «не действует».</li>
+<li><strong>Варианты</strong> (первый подходящий):<ol>
+<li>если <em>active</em> → «действует»</li>
+<li>если не <em>active</em> → «не действует»</li>
+</ol>
+</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-sysdict-deactivate">Системное значение отключается и включается</a></li>
+</ul>
+<p><a id="dictcasekind-views"></a></p>
+<h3 id="19-4-представления">19.4. Представления</h3>
+<p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
+<p><a id="dictcasekindlist"></a></p>
+<h4 id="dictcasekindlist">DictCaseKindList</h4>
+<p>Все значения справочника — по порядку, затем по коду.</p>
+<ul>
+<li><strong>Кто:</strong> Clerk, система.</li>
+<li><strong>Показывает:</strong> dictcasekind, где да.</li>
+<li><strong>Порядок:</strong> <code>порядок</code>, <code>код</code>, <code>код</code>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-sysdict-list">Системный справочник — значения есть сразу</a></li>
+</ul>
 <p><a id="dictcasekind-fields"></a></p>
-<h3 id="19-1-поля">19.1. Поля</h3>
+<h3 id="19-5-поля">19.5. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3158,25 +3426,70 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="dictcasekind-states"></a></p>
-<h3 id="19-2-статусы">19.2. Статусы</h3>
+<p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
+<p><a id="dictchannel"></a></p>
+<h2 id="20-канал-связи-dictchannel">20. Канал связи · <code>DictChannel</code></h2>
+<p>Каналы связи с заявителем.</p>
+<p>Статус — <code>действует</code>: начальный «действует».</p>
+<p><a id="read-dictchannel"></a></p>
+<p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
+<p><strong>Системный справочник</strong> (таблица <code>dict_channel</code>): коды — значения InChannel, OutChannel (<code>Mail</code> — Почта, <code>Portal</code> — Портал, <code>Sms</code> — СМС); добавить код из приложения нельзя, меняются название, порядок, описание, даты и «действует».</p>
+<p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
+<p><a id="dictchannel-states"></a></p>
+<h3 id="20-1-статусы">20.1. Статусы</h3>
+<p><strong>Создание:</strong> команд создания нет. Объявленный начальный статус (<code>@initial</code>) — «действует».</p>
 <pre class="mermaid">stateDiagram-v2
   state &quot;действует&quot; as Active
   state &quot;не действует&quot; as Inactive
   [*] --&gt; Active
-  Active --&gt; Active: Действует / не действует
-  Active --&gt; Inactive: Действует / не действует
-  Inactive --&gt; Active: Действует / не действует
-  Inactive --&gt; Inactive: Действует / не действует</pre>
-<p>Не меняют статус: <a href="#updatedictcasekind">Исправить значение</a>.</p>
-<p><a id="dictcasekind-matrix"></a></p>
-<h3 id="19-3-что-можно-в-каждом-статусе">19.3. Что можно в каждом статусе</h3>
+  Active --&gt; Active: Используется / не используется
+  Active --&gt; Inactive: Используется / не используется
+  Inactive --&gt; Active: Используется / не используется
+  Inactive --&gt; Inactive: Используется / не используется</pre>
+<p>Не меняют статус: <a href="#updatedictchannel">Исправить значение</a>.</p>
+<details><summary>Переходы списком</summary><div class="table"><table>
+<thead>
+<tr>
+<th>Из статуса</th>
+<th>Действие</th>
+<th>Условие ветки</th>
+<th>В статус</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>действует</td>
+<td><a href="#setdictchannelactive">Используется / не используется</a></td>
+<td><em>active</em></td>
+<td>действует (тот же)</td>
+</tr>
+<tr>
+<td>действует</td>
+<td><a href="#setdictchannelactive">Используется / не используется</a></td>
+<td>не <em>active</em></td>
+<td>не действует</td>
+</tr>
+<tr>
+<td>не действует</td>
+<td><a href="#setdictchannelactive">Используется / не используется</a></td>
+<td><em>active</em></td>
+<td>действует</td>
+</tr>
+<tr>
+<td>не действует</td>
+<td><a href="#setdictchannelactive">Используется / не используется</a></td>
+<td>не <em>active</em></td>
+<td>не действует (тот же)</td>
+</tr>
+</tbody></table>
+</div>
+</details><p><a id="dictchannel-matrix"></a></p>
+<h3 id="20-2-что-можно-в-каждом-статусе">20.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
 <thead>
 <tr>
 <th>Статус</th>
-<th><a href="#updatedictcasekind">Исправить значение</a></th>
-<th><a href="#setdictcasekindactive">Действует / не действует</a></th>
+<th><a href="#updatedictchannel">Исправить значение</a></th>
+<th><a href="#setdictchannelactive">Используется / не используется</a></th>
 </tr>
 </thead>
 <tbody><tr>
@@ -3191,26 +3504,25 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p>✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; <strong>?</strong> — не решено.</p>
-<p><a id="dictcasekind-commands"></a></p>
-<h3 id="19-4-команды">19.4. Команды</h3>
-<p><a id="updatedictcasekind"></a></p>
-<h4 id="исправить-значение-updatedictcasekind">Исправить значение · <code>UpdateDictCaseKind</code></h4>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p><a id="dictchannel-commands"></a></p>
+<h3 id="20-3-команды">20.3. Команды</h3>
+<p><a id="updatedictchannel"></a></p>
+<h4 id="исправить-значение-updatedictchannel">Исправить значение · <code>UpdateDictChannel</code></h4>
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>level</em> (целое).</li>
+<li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное).</li>
 <li><strong>Когда:</strong> «действует», «не действует» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
 <li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a></li>
 </ol>
 </li>
-<li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>level</code> ← <em>level</em>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-sysdict-update">У системного значения меняется название и порядок</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-l54-level-range">Уровень вне диапазона smallint — отказ ввода</a> (InvalidInput)</li>
+<li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>.</li>
+<li><strong>Примеров нет.</strong></li>
 </ul>
-<p><a id="setdictcasekindactive"></a></p>
-<h4 id="действует-не-действует-setdictcasekindactive">Действует / не действует · <code>SetDictCaseKindActive</code></h4>
+<p><a id="setdictchannelactive"></a></p>
+<h4 id="используется-не-используется-setdictchannelactive">Используется / не используется · <code>SetDictChannelActive</code></h4>
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -3221,31 +3533,22 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li>если не <em>active</em> → «не действует»</li>
 </ol>
 </li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-sysdict-deactivate">Системное значение отключается и включается</a></li>
+<li><strong>Примеров нет.</strong></li>
 </ul>
-<p><a id="dictcasekind-views"></a></p>
-<h3 id="19-5-представления">19.5. Представления</h3>
+<p><a id="dictchannel-views"></a></p>
+<h3 id="20-4-представления">20.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
-<p><a id="dictcasekindlist"></a></p>
-<h4 id="dictcasekindlist">DictCaseKindList</h4>
+<p><a id="dictchannellist"></a></p>
+<h4 id="dictchannellist">DictChannelList</h4>
 <p>Все значения справочника — по порядку, затем по коду.</p>
 <ul>
 <li><strong>Кто:</strong> Clerk, система.</li>
-<li><strong>Показывает:</strong> dictcasekind, где да.</li>
+<li><strong>Показывает:</strong> канал связи, где да.</li>
 <li><strong>Порядок:</strong> <code>порядок</code>, <code>код</code>, <code>код</code>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-sysdict-list">Системный справочник — значения есть сразу</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-channel-list">Общий справочник каналов — объединение кодов двух перечислений</a></li>
 </ul>
-<p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<p><a id="dictchannel"></a></p>
-<h2 id="20-канал-связи-dictchannel">20. Канал связи · <code>DictChannel</code></h2>
-<p>Каналы связи с заявителем.</p>
-<p>Статус — <code>действует</code>: начальный «действует».</p>
-<p><a id="read-dictchannel"></a></p>
-<p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
-<p><strong>Системный справочник</strong> (таблица <code>dict_channel</code>): коды — значения InChannel, OutChannel (<code>Mail</code> — Почта, <code>Portal</code> — Портал, <code>Sms</code> — СМС); добавить код из приложения нельзя, меняются название, порядок, описание, даты и «действует».</p>
-<p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
 <p><a id="dictchannel-fields"></a></p>
-<h3 id="20-1-поля">20.1. Поля</h3>
+<h3 id="20-5-поля">20.5. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3293,82 +3596,6 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </tr>
 </tbody></table>
 </div>
-<p><a id="dictchannel-states"></a></p>
-<h3 id="20-2-статусы">20.2. Статусы</h3>
-<pre class="mermaid">stateDiagram-v2
-  state &quot;действует&quot; as Active
-  state &quot;не действует&quot; as Inactive
-  [*] --&gt; Active
-  Active --&gt; Active: Используется / не используется
-  Active --&gt; Inactive: Используется / не используется
-  Inactive --&gt; Active: Используется / не используется
-  Inactive --&gt; Inactive: Используется / не используется</pre>
-<p>Не меняют статус: <a href="#updatedictchannel">Исправить значение</a>.</p>
-<p><a id="dictchannel-matrix"></a></p>
-<h3 id="20-3-что-можно-в-каждом-статусе">20.3. Что можно в каждом статусе</h3>
-<div class="table"><table>
-<thead>
-<tr>
-<th>Статус</th>
-<th><a href="#updatedictchannel">Исправить значение</a></th>
-<th><a href="#setdictchannelactive">Используется / не используется</a></th>
-</tr>
-</thead>
-<tbody><tr>
-<td>действует</td>
-<td>✓</td>
-<td>→ действует / не действует</td>
-</tr>
-<tr>
-<td>не действует</td>
-<td>✓</td>
-<td>→ действует / не действует</td>
-</tr>
-</tbody></table>
-</div>
-<p>✓ — можно, статус не меняется; → — переход; ✗ — отказ с ошибкой; <strong>?</strong> — не решено.</p>
-<p><a id="dictchannel-commands"></a></p>
-<h3 id="20-4-команды">20.4. Команды</h3>
-<p><a id="updatedictchannel"></a></p>
-<h4 id="исправить-значение-updatedictchannel">Исправить значение · <code>UpdateDictChannel</code></h4>
-<p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное).</li>
-<li><strong>Когда:</strong> «действует», «не действует» — статус не меняется.</li>
-<li><strong>Проверки:</strong><ol>
-<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a></li>
-</ol>
-</li>
-<li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>.</li>
-<li><strong>Примеров нет.</strong></li>
-</ul>
-<p><a id="setdictchannelactive"></a></p>
-<h4 id="используется-не-используется-setdictchannelactive">Используется / не используется · <code>SetDictChannelActive</code></h4>
-<p>Включить или отключить значение справочника (active: да — действует).</p>
-<ul>
-<li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>active</em> (да/нет).</li>
-<li><strong>Когда:</strong> «действует», «не действует».</li>
-<li><strong>Варианты</strong> (первый подходящий):<ol>
-<li>если <em>active</em> → «действует»</li>
-<li>если не <em>active</em> → «не действует»</li>
-</ol>
-</li>
-<li><strong>Примеров нет.</strong></li>
-</ul>
-<p><a id="dictchannel-views"></a></p>
-<h3 id="20-5-представления">20.5. Представления</h3>
-<p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
-<p><a id="dictchannellist"></a></p>
-<h4 id="dictchannellist">DictChannelList</h4>
-<p>Все значения справочника — по порядку, затем по коду.</p>
-<ul>
-<li><strong>Кто:</strong> Clerk, система.</li>
-<li><strong>Показывает:</strong> канал связи, где да.</li>
-<li><strong>Порядок:</strong> <code>порядок</code>, <code>код</code>, <code>код</code>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-channel-list">Общий справочник каналов — объединение кодов двух перечислений</a></li>
-</ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <p><a id="события"></a></p>
 <h2 id="21-события">21. События</h2>

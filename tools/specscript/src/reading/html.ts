@@ -103,7 +103,7 @@ export const BOOK_CSS = `
 .meta{font-size:13px;color:var(--muted);margin:4px 0}.tag{display:inline-block;padding:1px 8px;border-radius:4px;font-weight:600;margin-right:6px}
 .tag.ok{background:var(--ok-bg);color:var(--ok)}.tag.warn{background:var(--bad-bg);color:var(--bad)}
 .lead{font-size:16px;margin:8px 0 12px}
-.flow{margin:10px 0;max-width:640px}.flow svg{display:block;width:100%;height:auto}.flow figcaption{font-size:13px;color:var(--muted)}
+.flow{margin:10px 0;max-width:640px}.flow svg{display:block;width:100%;height:auto}.flow svg+svg{margin-top:12px}.flow svg+svg .node{stroke-dasharray:4 3}.flow figcaption{font-size:13px;color:var(--muted)}
 .flow .node{fill:var(--soft);stroke:var(--line)}.flow .act{fill:var(--fg)}.flow .act+text,.flow text.on-act{fill:var(--bg)}
 .flow .good{fill:var(--ok-bg);stroke:var(--ok)}.flow .bad{fill:var(--bad-bg);stroke:var(--bad)}.flow text{fill:var(--fg);font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 .flow text.small{fill:var(--muted);font-size:10px;letter-spacing:.06em;text-transform:uppercase}.flow .arrow{stroke:var(--muted);fill:none;stroke-width:1.6}

@@ -24,7 +24,8 @@ export type Card = {
   operation: { label: string; code: string; ref: Ref };
   actor: string;
   lead: string[];                                       // рассказ: ситуация, действие, ожидание
-  flow: { before: [string, string]; action: [string, string]; after: [string, string] };
+  // events — ожидаемые события по порядку (два и больше: отдельной цепочкой под схемой)
+  flow: { before: [string, string]; action: [string, string]; after: [string, string]; events?: string[] };
   context: string[];                                    // время (с поясом), участник, цель, страница
   params: Row[];                                        // параметры действия (подписи — модели)
   situation: Row[];                                     // значения цели, которые читает операция, с источником
@@ -124,19 +125,30 @@ export function buildCard(book: Book, page: ScenarioPage): Card {
   const after = thenState.find((d: Dict) => target && (d.id === undefined || String(d.id) === target.id)) ?? (thenState.length === 1 ? thenState[0] : undefined);
   const made = success && page.kind === 'command' ? (sc.then.created ?? []).filter((c: any) => c.type === agg) : [];
   const endStatus = after?.[a.stateField] ?? (opDef?.factory && made.length === 1 ? made[0].data[a.stateField] : undefined);
+  // статус после не проверяется — только известный эффект: созданные, события, изменённые поля (без придуманного статуса)
+  const known = () => {
+    const created = (sc.then.created ?? []).length, events = (sc.then.events ?? []).map((e: any) => labelOf(ir, e.name, e.name));
+    const changed = thenState.flatMap((d: Dict) => Object.keys(d).filter(k => k !== 'id')).map((k: string) => labelOf(ir, `${agg}.${k}`, k).toLowerCase());
+    return created ? `создано записей: ${created}` : events.length ? `события: ${events.join(', ')}` : changed.length ? `изменено: ${[...new Set(changed)].join(', ')}` : 'успех';
+  };
   const flow: Card['flow'] = {
-    before: target ? ['До действия', status(target.record[a.stateField] ?? tf!.state[a.stateField])] : opDef?.factory ? ['Кто', cap(actorLabel)] : ['Кто', cap(actorLabel)],
-    action: [page.kind === 'query' ? 'Запрос' : page.kind === 'read' ? 'Чтение' : 'Действие', opLabel],
-    after: !success ? ['Ожидается отказ', ir.labels?.[page.error!] ?? BUILTIN_TEXT[page.error!] ?? page.error!]
+    before: target && page.kind === 'command' ? ['До действия', status(target.record[a.stateField] ?? tf!.state[a.stateField])] : ['Кто', cap(actorLabel)],
+    // чтение — какая запись; запрос — какая выборка; команда — какое действие
+    action: page.kind === 'read' ? ['Запись', `${aggLabel} ${sc.read.id}`] : [page.kind === 'query' ? 'Выборка' : opDef?.factory ? 'Создание' : 'Действие', opLabel],
+    after: !success ? ['Ожидается отказ', errorText(ir, page.error!).label]   // как в причине: @label, описание, словарь, код
+      : opDef?.factory ? ['Новая запись', endStatus !== undefined ? status(endStatus) : made.length ? 'создана' : known()]
       : endStatus !== undefined ? ['Ожидается', status(endStatus)]
       : page.kind === 'query' ? ['Ожидается', 'count' in sc.then ? `записей: ${sc.then.count}` : `строк: ${(sc.then.ids ?? sc.then.items ?? sc.then.rows ?? []).length}`]
-      : page.kind === 'read' ? ['Ожидается', 'запись доступна'] : ['Ожидается', 'успех (статус не проверяется)'],
+      : page.kind === 'read' ? ['Доступно', Object.keys(sc.then.fields ?? {}).length ? `поля: ${Object.keys(sc.then.fields).map(k => labelOf(ir, `${agg}.${k}`, k).toLowerCase()).join(', ')}` : 'запись'] : ['Ожидается', known()],
+    ...(success && (sc.then.events ?? []).length > 1 ? { events: sc.then.events.map((e: any) => labelOf(ir, e.name, e.name)) } : {}),
   };
 
   // ---- контекст ----
   const context: string[] = [];
   if (page.at) context.push(`Время действия: ${show({ type: 'utcDateTime' }, normalized({ type: 'utcDateTime' }, page.at))} (${book.project.timezone}; записано: ${page.at})`);
   if (page.as) context.push(`Участник: ${page.as}`);
+  // id цели в сценарии не задан — он из образца модели (не переносится из соседнего примера)
+  if (target && target.record.id === undefined) context.push(`Id записи «${aggLabel}» в сценарии не задан: ${target.id} — из образца модели`);
   if (target?.byDefault) context.push(`Цель — первая запись «${aggLabel}» в исходных данных (${target.id}): других не указано (on)`);
   if (page.on) context.push(`Цель: ${page.on}`);
   if (page.kind === 'query') {

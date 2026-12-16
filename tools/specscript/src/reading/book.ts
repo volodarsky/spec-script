@@ -5,7 +5,8 @@
 
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadIR, loadScenarios, ownerOf, viewOwnerOf, type IR, type Scenario, type ScenarioFile } from '../lib.ts';
+import { loadIR, loadScenarios, ownerOf, viewOwnerOf, idNotation, type IR, type Scenario, type ScenarioFile } from '../lib.ts';
+import { useIdNotation } from './facts.ts';
 import { scenarioNames, scAnchor } from '../scenario-names.ts';
 import { loadProfile, type Profile } from '../rel.ts';
 
@@ -56,6 +57,7 @@ export const chapterAnchor = (path: string) => `ch-${anchorPart(path.replace(/^.
 
 export function buildBook(ir: IR, files: SpecFile[], profile: Profile | undefined): Book {
   const p: any = profile?.project ?? {};
+  useIdNotation(ir, idNotation(ir, profile));   // id в книге — как в сценарии (facts.ts)
   const chapters: Chapter[] = [], pages: ScenarioPage[] = [];
   files.forEach(({ path, file }, index) => {
     const anchor = chapterAnchor(path);
