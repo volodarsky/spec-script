@@ -1,0 +1,144 @@
+// Читаемый вид в HTML (profile.yaml: render: { html: true }): out/*.md -> out/html/*.html.
+// Страница — один файл со своим стилем (светлая и тёмная тема по системе), слева — документы и оглавление разделов;
+// ссылки между документами — на .html, якоря — те же. Диаграммы Mermaid рисует скрипт mermaid (CDN, закреплённая версия):
+// для них при просмотре нужен интернет, остальное открывается из папки без сервера.
+// Запуск: node src/render-html.ts (после render.ts, render-model.ts, render-tech.ts)
+
+import { Marked, Renderer,             } from 'marked';
+import { existsSync, readFileSync, readdirSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { loadProfile } from './rel.js';
+
+const profile = loadProfile();
+const OUT = 'out', HTML = 'out/html';
+// язык страницы (project.lang): атрибут lang и подписи меню
+const LANG = profile?.project?.lang ?? 'ru';
+const UI = (({ ru: { sections: 'Разделы' }, en: { sections: 'Contents' } }                                        )[LANG]) ?? { sections: 'Contents' };
+const MERMAID = 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
+
+if (!profile?.render?.html) {
+  if (existsSync(HTML)) rmSync(HTML, { recursive: true });   // выключили — старых страниц не остаётся
+  process.exit(0);
+}
+
+const esc = (s        ) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const pageOf = (md        ) => (md === 'README.md' ? 'index.html' : md.replace(/\.md$/, '.html'));
+const docs = readdirSync(OUT).filter(f => f.endsWith('.md')).sort((a, b) => (a === 'README.md' ? -1 : b === 'README.md' ? 1 : a.localeCompare(b)));
+
+// ссылка из out/*.md: на другой документ — его страница; на файл проекта (../spec/…) — на уровень выше (out/html)
+function href(h        )         {
+  if (/^([a-z]+:|#|\/)/i.test(h)) return h;
+  const m = /^([\w.-]+)\.md(#.*)?$/.exec(h);
+  if (m && docs.includes(`${m[1]}.md`)) return pageOf(`${m[1]}.md`) + (m[2] ?? '');
+  return `../${h}`;
+}
+
+                                                        
+
+function page(md        )         {
+  const src = readFileSync(`${OUT}/${md}`, 'utf8');
+  const heads         = [], used = new Set        ();
+  let diagrams = 0;
+  const slug = (text        ) => {
+    const base = text.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'section';
+    let id = base, n = 1;
+    while (used.has(id)) id = `${base}-${++n}`;
+    used.add(id);
+    return id;
+  };
+  const marked = new Marked({ gfm: true });
+  marked.use({
+    renderer: {
+      heading(                t                ) {
+        const inner = this.parser.parseInline(t.tokens), text = t.text.replace(/<[^>]+>/g, '');
+        const id = slug(text);
+        if (t.depth === 2 || t.depth === 3) heads.push({ depth: t.depth, id, text });
+        return `<h${t.depth} id="${id}">${inner}</h${t.depth}>\n`;
+      },
+      code(t             ) {
+        if (t.lang === 'mermaid') { diagrams++; return `<pre class="mermaid">${esc(t.text)}</pre>\n`; }
+        return false;
+      },
+      link(t             ) { t.href = href(t.href); return false; },
+      table(                t              ) { return `<div class="table">${Renderer.prototype.table.call(this, t)}</div>\n`; },
+    },
+  });
+  // ссылки на документы в сыром HTML (<a href="model.md#…">) — тоже на страницы (ссылки Markdown уже переведены)
+  const body = (marked.parse(src)          ).replace(/href="([\w.-]+\.md(?:#[^"]*)?)"/g, (_, h) => `href="${esc(href(h.replace(/&amp;/g, '&')))}"`);
+  const title = docTitle(md);
+  const nav = docs.map(d => `<a class="doc${d === md ? ' cur' : ''}" href="${pageOf(d)}">${esc(docTitle(d))}</a>`).join('');
+  const toc = tocHtml(heads);
+  return `<!doctype html>
+<html lang="${LANG}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title.replace(/[*`_]/g, ''))}</title>
+<style>${CSS}</style>
+</head>
+<body>
+<aside>
+<nav class="docs">${nav}</nav>
+${toc ? `<details class="toc" open><summary>${UI.sections}</summary>${toc}</details>` : ''}
+</aside>
+<main>
+${body}
+</main>
+${diagrams ? `<script type="module">
+import mermaid from '${MERMAID}';
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'default', securityLevel: 'strict' });
+</script>` : ''}
+</body>
+</html>
+`;
+}
+
+// название документа — первый заголовок файла
+function docTitle(md        )         {
+  const t = /^#\s+(.+)$/m.exec(readFileSync(`${OUT}/${md}`, 'utf8'))?.[1] ?? md;
+  return t.replace(/[*`_]/g, '').replace(/<[^>]+>/g, '');
+}
+
+// оглавление: разделы (##) и подразделы (###) под ними
+function tocHtml(heads        )         {
+  if (!heads.length) return '';
+  let out = '<ol>', open = false;
+  for (const h of heads) {
+    if (h.depth === 2) { if (open) out += '</ol></li>'; out += `<li><a href="#${h.id}">${esc(h.text)}</a>`; open = false; continue; }
+    if (!open) { out += '<ol>'; open = true; }
+    out += `<li><a href="#${h.id}">${esc(h.text)}</a></li>`;
+  }
+  if (open) out += '</ol>';
+  return out + '</li></ol>';
+}
+
+const CSS = `
+:root{--bg:#ffffff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--soft:#f6f8fa;--link:#0969da;--cur:#ddf4ff}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--soft:#151b23;--link:#4493f8;--cur:#122d42}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;display:grid;grid-template-columns:300px minmax(0,1fr)}
+aside{position:sticky;top:0;height:100vh;overflow:auto;border-right:1px solid var(--line);background:var(--soft);padding:16px;font-size:14px}
+main{padding:24px 40px 80px;max-width:1100px;min-width:0}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+.docs{display:flex;flex-direction:column;gap:2px;margin-bottom:16px}
+.docs a{padding:6px 10px;border-radius:6px;color:var(--fg)}.docs a.cur{background:var(--cur);font-weight:600}
+.toc summary{cursor:pointer;color:var(--muted);margin-bottom:6px}
+.toc ol{list-style:none;padding-left:0;margin:0}.toc ol ol{padding-left:14px}
+.toc li{margin:2px 0}.toc a{color:var(--fg)}
+h1,h2,h3,h4{line-height:1.25;margin:1.6em 0 .6em}h1{font-size:1.9em;margin-top:0}h2{font-size:1.45em;border-bottom:1px solid var(--line);padding-bottom:.3em}
+h2,h3,h4,[id]{scroll-margin-top:16px}
+code{font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);padding:.15em .35em;border-radius:4px}
+pre{background:var(--soft);padding:12px 14px;border-radius:6px;overflow:auto}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+.table{overflow-x:auto;margin:1em 0}
+table{border-collapse:collapse;font-size:14px}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{margin:1em 0;padding:0 1em;color:var(--muted);border-left:4px solid var(--line)}
+hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+@media (max-width:860px){body{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.toc{display:none}main{padding:16px}}
+`;
+
+mkdirSync(HTML, { recursive: true });
+for (const f of readdirSync(HTML)) if (f.endsWith('.html')) rmSync(`${HTML}/${f}`);
+for (const md of docs) writeFileSync(`${HTML}/${pageOf(md)}`, page(md));
+console.log(`Записано: ${docs.map(d => `${HTML}/${pageOf(d)}`).join(', ')}`);
