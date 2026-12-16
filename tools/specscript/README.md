@@ -48,7 +48,7 @@ Go-код — в каталоге `go/`; другой — `project.goDir: vet-se
 | `storage.schema, naming, audit, versionColumn, comments, onDelete` | схема, имена объектов, служебные колонки, комментарии, ON DELETE | [база](docs/storage.md#база-по-регламенту-схема-имена-служебные-колонки-комментарии) |
 | `storage.keys` | `bigint` — числовые ключи из базы | [ключи](docs/storage.md#ключи-числовые-uuid-свой-ключ-суррогатный-ключ) |
 | `storage.idPrefix` | префикс id в сценариях: `{ Appointment: appt }` → `appt_1` | [id в сценариях](docs/model.md#id-в-сценариях-и-образцах-агрегат_число) |
-| `render: { html: true }` | читаемый вид ещё и в HTML: `out/html/` (`index.html`, `model.html`, `scenarios.html`, `schema.html`, `api.html`) — меню документов и оглавление, светлая и тёмная тема; диаграммы — Mermaid с CDN (для них нужен интернет) | — |
+| `render: { html: true }` | читаемый вид ещё и в HTML: `out/html/` (`index.html`, `model.html`, `scenarios.html`, `schema.html`, `api.html`) — меню документов и оглавление, светлая и тёмная тема, поиск по сценариям; схемы строятся при генерации — страницы открываются из папки без сети (в `*.md` схемы остаются Mermaid) | — |
 | `project.lang` | язык читаемого вида (HTML: `lang`, подписи меню), по умолчанию `ru`; тексты ответов 400 — `specrt.Messages` (у ответа — `reason`: клиент показывает свой текст) | — |
 | `storage.sqlDir` | папка SQL-дополнений к схеме (`*.sql`: индексы по выражению, представления, начальные строки), по умолчанию `storage` | [SQL-дополнения](docs/storage.md#sql-дополнения-к-схеме-storagesql) |
 | `storage.migrations` | `{ dir: db/migrations, embed: true, format: goose }` — папка миграций (по умолчанию `migrations`), встраивать ли их в Go (`pg.Migrate`; по умолчанию нет — применяет развёртывание) и разметка goose (`-- +goose Up`, `StatementBegin/End`) | [миграции](docs/storage.md#миграции-повторно-применимы-goose) |
@@ -324,7 +324,8 @@ Postgres и Kafka для тестов: `scripts/pg.sh`, `scripts/kafka.sh` (пе
 | `src/analyze.ts`, `src/analyze-conditions.ts` | Граф состояний и перебор условий команд и веток: линейные формы, перечисления, неизвестные условия |
 | `src/contexts.ts` | Зависимости агрегатов и проверка разрешений между контекстами |
 | `src/scenario-yaml.ts`, `src/scenario-examples.ts`, `src/scenario-names.ts` | Чтение YAML, раскрытие примеров, координаты и проверка уникальности имён |
-| `src/render.ts`, `src/render-model.ts`, `src/cel-text.ts`, `src/labels.ts` | Читаемый вид: сценарии «Дано / Когда / Тогда», модель с диаграммой и матрицей; CEL — текстом; названия — `@label` |
+| `src/render.ts`, `src/render-model.ts`, `src/cel-text.ts`, `src/labels.ts` | Читаемый вид: модель (создание, граф статусов, матрица, правила и где они применяются); CEL — текстом; названия — `@label` |
+| `src/reading/` | Книга сценариев (1.9): факты с происхождением, карточка (рассказ, причина, ожидания, расчёт, сравнение), граф статусов, схемы SVG/HTML без сети, адреса и опись — одни данные для `scenarios.md` и `scenarios.html` |
 | `src/emit-go.ts` и части (`go-ctx.ts`, `emit-go-views.ts`, `emit-go-notify.ts`, `emit-go-memstore.ts`, `emit-go-tests.ts`), `src/cel-go.ts` | Go: типы, команды, представления, порты, уведомления, таймеры, хранилище в памяти, тесты из сценариев; CEL → Go |
 | `src/go-plan.ts`, `src/go-domain.ts`, `src/go-split.ts`, `src/go-write.ts`, `scripts/go-ast.go` | Пакеты и вызовы `domain`, раскладка объявлений `pg` и `api`, импорты и запись Go |
 | `src/emit-pg.ts`, `src/rel.ts`, `src/storage-ir.ts`, `src/ddl.ts`, `src/sql-filter.ts` | Postgres: реляционная модель, схема, репозитории, outbox; `@filter` → WHERE |
