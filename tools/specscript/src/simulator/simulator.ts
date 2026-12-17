@@ -971,8 +971,11 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     NOW = (sc.when ?? sc.query ?? sc.read)?.at ?? DEFAULT_AT;
   }
 
+  // шаг многошагового сценария (F01): своё время; номера @number и правила — сценария (begin — один раз)
+  function at(moment: string | undefined) { NOW = moment ?? DEFAULT_AT; }
+
   return {
     kinds: KINDS, prefix: PREFIX, asWritten, refType, reservedIn, reservedText, violated, reachable, zeroState,
-    buildWorld, run, notesOf, runQuery, read, begin, rules: () => RULES, takeChecks,
+    buildWorld, run, notesOf, runQuery, read, begin, at, rules: () => RULES, takeChecks,
   };
 }

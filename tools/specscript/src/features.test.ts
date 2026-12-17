@@ -8628,7 +8628,7 @@ interface Bosses {
   goTest(quiet);
 });
 
-test('многошаговый сценарий (F01, M1): fmt принимает шаги; check до исполнения шагов (M2) — ошибка с координатами, одиночные — как раньше', () => {
+test('многошаговый сценарий (F01, M1): fmt принимает шаги; check проверяет их наравне с одиночными', () => {
   const model = COMMON + `
 @aggregate @initial(S.Active) @terminal()
 @sample(#{ id: "d-1", n: 0 })
@@ -8653,13 +8653,84 @@ interface Deputies { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("n", "
 `);
   const dir = project(model, scen);
   const c = jsonCLI(dir, 'check');
-  assert.equal(c.ok, false);
-  const e = c.diagnostics.filter((d: any) => d.severity === 'error');
-  assert.deepEqual(e.map((d: any) => [d.code, d.scenario, d.location.line]), [['scenario.check', 'two', 10]], JSON.stringify(e));
-  assert.match(e[0].message, /многошаговый сценарий \(steps\)/);
-  assert.equal(c.summary.passed, 1);
+  assert.ok(c.ok, JSON.stringify(c.diagnostics));
+  assert.equal(c.summary.passed, 2);
   const f = jsonCLI(dir, 'fmt', 'spec/main.scenarios.yaml');
   assert.ok(f.ok, JSON.stringify(f.diagnostics));
+});
+
+const FLOW_MODEL = `
+enum Actor { Clerk, Boss, System }
+enum S { Open, Partly, Paid }
+@error model Overpay {}
+@event model Paid1 { accountId: string; amount: int64; }
+@event model Closed { accountId: string; }
+@aggregate @initial(S.Open) @terminal(S.Paid)
+@sample(#{ id: "a-1", total: 100, paid: 0 })
+model Account { id: string; @status status: S; total: int64; paid: int64; at?: utcDateTime; }
+@commands(Account)
+interface Accounts {
+  @by(Actor.Clerk) @factory(#{ id: "input.id" }) @branch(#{ set: #{ total: "input.total" }, emits: #[] }) Open(id: string, total: int64): void;
+  @by(Actor.Clerk, Actor.Boss) @from(S.Open, S.Partly) @guard("self.paid + input.amount <= self.total", Overpay)
+  @branch(#{ when: "self.paid + input.amount < self.total", to: S.Partly, set: #{ paid: "self.paid + input.amount", at: "now" }, emits: #["Paid1"] })
+  @branch(#{ to: S.Paid, set: #{ paid: "self.paid + input.amount", at: "now" }, emits: #["Paid1", "Closed"] })
+  Pay(amount: int64): void;
+}
+@views(Account)
+interface AccountViews { @by(Actor.Clerk) @orderBy("id") All(): Account[]; }`;
+const FLOW_STEPS = `   steps:
+     - title: Часть
+       when: {Pay: {amount: 40}, by: Clerk, at: "2026-03-05T09:00:00Z"}
+       then: {Account: {status: Partly, paid: 40, at: "2026-03-05T09:00:00Z"}, events: [{Paid1: {amount: 40}}]}
+     - when: {Pay: {amount: 100}, by: Boss, at: "2026-03-05T09:10:00Z"}
+       then: {error: Overpay}
+     - read: {Account: a-1, by: Clerk}
+       then: {Account: {paid: 40, status: Partly}}
+     - when: {Pay: {amount: 60}, by: Clerk}
+       then: {Account: {status: Paid, paid: 100, at: "2026-03-05T09:10:00Z"}, events: [Paid1, Closed]}
+     - when: {Open: {id: a-2, total: 5}, by: Clerk}
+       then: {created: {Account: {id: a-2, status: Open, total: 5}}}
+     - when: {Pay: {amount: 5}, by: Clerk, on: a-2}
+       then: {Account: {id: a-2, status: Paid}, events: [Paid1, Closed]}
+     - query: {All: {}, by: Clerk}
+       then: {ids: [a-1, a-2]}
+`;
+const flowScenario = (steps: string) => SCEN(` - id: flow
+   section: s
+   title: Оплата по частям
+   given: {Account: {id: a-1, status: Open}}
+${steps}`);
+
+test('многошаговый сценарий (F01, M2): мир шага — после прошлого, отказ ничего не пишет, время и участник — свои, созданный id — в следующем шаге; покрытие — по статусу перед шагом', () => {
+  const dir = project(FLOW_MODEL, flowScenario(FLOW_STEPS));
+  const c = jsonCLI(dir, 'check');
+  assert.ok(c.ok, JSON.stringify(c.diagnostics.filter((d: any) => d.severity === 'error')));
+  assert.deepEqual([c.summary.passed, c.summary.total], [1, 1]);
+  // Partly × Pay покрыт только шагом 4 (статус перед ним — Partly); Open × Pay — шагом 1; Open — фабрикой
+  const cells = c.diagnostics.filter((d: any) => d.code === 'coverage.cell').map((d: any) => d.message);
+  assert.ok(!cells.some((m: string) => /Partly × Pay|Open × Pay/.test(m)), JSON.stringify(cells));
+});
+
+test('многошаговый сценарий (F01, M2): неожиданный результат — ошибка шага с номером и операцией, дальше шаги не исполняются', () => {
+  for (const [steps, re] of [
+    // ожидание в шаге 4 неверно; шаг 6 тоже неверен — его ошибки нет (сценарий остановлен)
+    [FLOW_STEPS.replace('then: {Account: {status: Paid, paid: 100, at:', 'then: {Account: {status: Paid, paid: 99, at:')
+      .replace('then: {Account: {id: a-2, status: Paid}', 'then: {Account: {id: a-2, status: Open}'), /^шаг 4 \(Pay\): then: Account\.paid = 99, модель даёт 100/],
+    // после ожидаемого отказа чтение видит прежние данные: ждать записанного отказом нельзя
+    [FLOW_STEPS.replace('then: {Account: {paid: 40, status: Partly}}', 'then: {Account: {paid: 140}}'), /^шаг 3 \(чтение Account\): /],
+    // время без at — от прошлого шага: в шаге 4 at = 09:10
+    [FLOW_STEPS.replace('paid: 100, at: "2026-03-05T09:10:00Z"', 'paid: 100, at: "2026-03-05T09:00:00Z"'), /^шаг 4 \(Pay\): then: Account\.at/],
+    // отказ, которого нет
+    [FLOW_STEPS.replace('{Pay: {amount: 100}, by: Boss', '{Pay: {amount: 10}, by: Boss'), /^шаг 2 \(Pay\): ожидалась ошибка Overpay, а модель выполняет команду успешно/],
+    // id созданного — по миру шага: Open без id в then.created предсказывается id фабрики
+    [FLOW_STEPS.replace('{Pay: {amount: 5}, by: Clerk, on: a-2}', '{Pay: {amount: 5}, by: Clerk, on: a-3}'), /^шаг 6 \(Pay\): when\.on: в given нет Account a-3/],
+  ] as const) {
+    const c = jsonCLI(project(FLOW_MODEL, flowScenario(steps)), 'check');
+    const e = c.diagnostics.filter((d: any) => d.severity === 'error');
+    assert.equal(e.length, 1, JSON.stringify(e));
+    assert.equal(e[0].scenario, 'flow');
+    assert.match(e[0].message, re);
+  }
 });
 
 test('строки результата запроса: items и rows — синонимы и в нормализации (@scale, момент) — модель строки по представлению (R57)', () => {

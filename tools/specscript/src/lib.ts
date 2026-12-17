@@ -236,6 +236,15 @@ export function resolveScenarioIds(ir: IR, file: ScenarioFile, profile: Profile 
     const errors = resolveMoments(ir, sc, inputsOnly);
     if (errors.length) out.set(sc.id, { errors, legend: new Map() });
   }
+  // многошаговые (F01): given — один раз, действие и ожидание — по шагам (на месте); ошибки — с номером шага
+  const stepOf = (f: Dict, st: Dict, k: number): Dict => {
+    const op = st.when ? 'when' : st.query ? 'query' : 'read';
+    return { id: f.id, given: k ? {} : f.given, [op]: st[op], then: st.then };
+  };
+  for (const f of file.flows ?? []) {
+    const errors = f.steps.flatMap((st, k) => resolveMoments(ir, stepOf(f, st, k), inputsOnly).map(e => k ? `шаг ${k + 1}: ${e}` : e));
+    if (errors.length) out.set(f.id, { errors, legend: new Map() });
+  }
   if (!n.re) return out;
   let cur: ScenarioIds = { errors: [], legend: new Map() };
   const note = (v: unknown) => {
@@ -251,6 +260,16 @@ export function resolveScenarioIds(ir: IR, file: ScenarioFile, profile: Profile 
     if (raw[i]) walk.scenario(inputsOnly ? { ...raw[i] as Dict, then: undefined } : raw[i]);
     out.set(sc.id, cur);
     for (const k of ['given', 'when', 'query', 'read', 'then']) if (sc[k] && !(inputsOnly && k === 'then')) sc[k] = resolveIdText(n, sc[k]);
+  });
+  const rawFlows = (file.rawFlows ?? []) as Dict[];
+  (file.flows ?? []).forEach((f, i) => {
+    cur = { errors: [...out.get(f.id)?.errors ?? []], legend: new Map() };
+    const raw = rawFlows[i];
+    if (raw) (raw.steps as Dict[]).forEach((st, k) => walk.scenario(inputsOnly ? { ...stepOf(raw, st, k), then: undefined } : stepOf(raw, st, k)));
+    out.set(f.id, cur);
+    f.given = resolveIdText(n, f.given);
+    for (const st of f.steps as Dict[]) for (const k of ['when', 'query', 'read', 'then'])
+      if (st[k] && !(inputsOnly && k === 'then')) st[k] = resolveIdText(n, st[k]);
   });
   return out;
 }
@@ -310,15 +329,19 @@ export function nextId(kind: IdKind, existing: Iterable<string>, made = 0): stri
 
 // id созданного агрегата в сценарии без id в then.created — как в Go-тестах: по правилам модели (DerivedIDs, creates.id).
 // self — агрегат команды из given (с вычисляемыми полями); связи в выражении id — не вычислить: id нужен в then.created.
-export function createdIdOf(ir: IR, sc: CommandScenario, type: string, crType: string, nth = 0): string {
+// world — мир перед шагом многошагового сценария (F01): занятые id и запись команды — из него, а не из given
+export function createdIdOf(ir: IR, sc: CommandScenario, type: string, crType: string, nth = 0, world?: Record<string, Record<string, Dict>>): string {
   const cmd: any = ir.aggregates[type].commands[sc.when.command], F = !!cmd.factory;
   const ctx: Dict = { input: sc.when.args, actor: { id: sc.when.as ?? '' } };
   const agg = ir.aggregates[type];
   const list = sc.given[type] ?? [], ids = givenIds(ir, sc.given, type);
-  const data = F ? undefined : (sc.when.on ? list[ids.indexOf(sc.when.on)] : list[0]);
-  const self = data ? withDerived(agg, instantiate(agg, data[agg.stateField], data)) : undefined;
-  // id в given: заданный или из образца статуса
-  const auto = (t: string, source: string, made = 0) => (idKind(ir, t) === 'text' ? derivedId(t, source) : nextId(idKind(ir, t), givenIds(ir, sc.given, t), made));
+  const target = sc.when.on ?? ids[0];
+  const data = F || world ? undefined : (sc.when.on ? list[ids.indexOf(sc.when.on)] : list[0]);
+  const self = F ? undefined : world ? (world[type]?.[target!] ? withDerived(agg, world[type][target!]) : undefined)
+    : data ? withDerived(agg, instantiate(agg, data[agg.stateField], data)) : undefined;
+  // id в given (заданный или из образца статуса) или в мире шага
+  const taken = (t: string) => (world ? Object.keys(world[t] ?? {}) : givenIds(ir, sc.given, t));
+  const auto = (t: string, source: string, made = 0) => (idKind(ir, t) === 'text' ? derivedId(t, source) : nextId(idKind(ir, t), taken(t), made));
   const mainId: string = F ? (cmd.factory.id ? String(celValue(cmd.factory.id, ctx)) : auto(type, '')) : self!.id;
   if (F && crType === type) return mainId;
   // n-й созданный этого вида — в ветке, где их не меньше n+1

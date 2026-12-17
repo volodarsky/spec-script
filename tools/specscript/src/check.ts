@@ -10,7 +10,7 @@ import { readdirSync } from 'node:fs';
 import {
   loadIR, loadScenarios, withDerived, instantiate, givenIds, thenIds, branchesOf, createsOf, intRange, ownerOf, viewOwnerOf, agentParams, BUILTIN_ERRORS,
   createdIdOf, resolveScenarioIds, showIds,
-  type Aggregate, type Command, type Field, type CommandScenario, type Dict, type IR, type Scenario, type ScenarioFile, type QueryScenario, type ReadScenario, type ScenarioIds,
+  type Aggregate, type Command, type Field, type CommandScenario, type Dict, type IR, type Scenario, type ScenarioFile, type QueryScenario, type ReadScenario, type ScenarioIds, type StepsScenario, type Step as ScenarioStep,
 } from './lib.ts';
 import { expressionIndex } from './expr-scope.ts';
 import { difference } from './parity-cases.ts';
@@ -168,7 +168,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   results?: Map<string, Observation>, trace?: Trace, withChecks = false, seen?: Partial<ReadObservation>): CheckCoverage[] | undefined {
   const { log, strict, summary } = report;
   if (summary.errors) return;
-  summary.total = files.reduce((n, f) => n + f.scenarios.length, 0);
+  summary.total = files.reduce((n, f) => n + f.scenarios.length + (f.flows?.length ?? 0), 0);
   // запись id «агрегат_число» (числовые ключи) -> id домена; чужой префикс там, где модель знает вид id, — ошибка сценария
   const IDS = new Map<string, ScenarioIds>();
   if (!trace && !seen) for (const f of files) for (const [id, x] of resolveScenarioIds(ir, f, loadProfile(), !!results)) IDS.set(id, x);
@@ -207,7 +207,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   const zeroOf = (p: any): string => p.type === 'int' || p.type === 'decimal' ? '0' : p.type === 'list' ? '[]' : p.type === 'enum' ? (p.values?.[0] ?? '…')
     : String(p.type).startsWith('ref:') ? 'id существующей записи' : p.type === 'plainDate' ? '"2026-03-05"' : p.type === 'utcDateTime' ? '"2026-03-05T09:00:00+03:00"' : '""';
   const fail = (id: string, msg: string, code: 'scenario.check' | 'scenario.view' | 'scenario.read' | 'scenario.section' | 'scenario.command' | 'scenario.evaluation' | 'model.sample' = 'scenario.check', location?: SourcePoint) => {
-    msg += dictRenamed(msg);
+    msg = STEP.prefix + msg + dictRenamed(msg);
     // «Агрегат.поле = …» или «Событие.поле = …»: вид id, который ждёт поле
     const m = /(\w+)\.(\w+) = /.exec(msg), a = m && (ir.aggregates as any)[m[1]];
     const f = m && (a ? a.fields[m[2]] : (ir as any).events?.[m[1]]?.[m[2]]);
@@ -221,6 +221,15 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     log(line);
   };
   const failed: string[] = [];   // ошибки ещё раз — в конце, рядом с итогом (вывод длинный)
+  // шаг многошагового сценария (F01): мир перед шагом, мир после него, начало сообщений «шаг N (операция): »
+  const STEP: { world?: World; after?: World; prefix: string } = { prefix: '' };
+  const worldOf = (sc: Scenario) => STEP.world ?? sim.buildWorld(sc, m => fail(sc.id, m));
+  const stepScenario = (f: StepsScenario, st: ScenarioStep): Scenario => {
+    const common = { id: f.id, section: f.section, title: f.title, ...(f.why !== undefined ? { why: f.why } : {}), given: f.given };
+    if (st.when) return { ...common, when: st.when, then: st.then, ...(f.rules ? { rules: f.rules } : {}) };
+    if (st.query) return { ...common, query: st.query, then: st.then };
+    return { ...common, read: st.read!, then: st.then as any };
+  };
   // null в сценарии — «поля нет» (необязательное поле без значения)
   // во вложенных объектах тоже: поле со значением null — то же, что его нет (как в Go-тестах через HTTP)
   const noNulls = (x: unknown): unknown => Array.isArray(x) ? x.map(noNulls)
@@ -275,7 +284,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     // обязательность — как у GET (queryRequired, R56): список без значения — пустой, как в генераторе и прямом вызове
     for (const [k, p] of Object.entries<any>(v.params))
       if (queryRequired(p) && !(k in sc.query.args)) fail(sc.id, `не передан параметр «${k}» представления ${sc.query.view}`);
-    const world = sim.buildWorld(sc, m => fail(sc.id, m));
+    const world = worldOf(sc);
     if (!world) return;
     // ссылка из given на агрегат с @externalId или на значение справочника, которых в given нет: в Postgres создаётся запись-заготовка,
     // и представление по этому агрегату её увидит (в памяти и в симуляторе её нет)
@@ -332,7 +341,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     const { type } = sc.read;
     const agg = ir.aggregates[type];
     if (!agg) { fail(sc.id, `read: нет агрегата ${type}`, 'scenario.read'); return; }
-    const world = sim.buildWorld(sc, m => fail(sc.id, m));
+    const world = worldOf(sc);
     if (!world) return;
     sim.takeChecks();
     const read = sim.read(world, sc.read);
@@ -392,36 +401,70 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     return { own, created };
   }
 
+  // одна операция сценария (одиночного или шага): ошибка вычисления — ошибка сценария, ошибка плана — инструментов
+  const attempt = (sc: Scenario, file: LoadedScenarios) => {
+    try { checkScenario(sc, file); } catch (e: unknown) {
+      // ошибка построения плана исполнения — инструментов, не сценария: проверка останавливается (R41c)
+      if (e instanceof PlanError) throw e;
+      // Ошибка вычисления относится к одному сценарию, остальные проверяются.
+      const key = /No such key: (\w+)/.exec(String((e as Error)?.message ?? e))?.[1];
+      const cmd = sc.when?.command, owner = cmd ? ownerOf(ir, cmd) : undefined;
+      const isParam = key && cmd && owner && ir.aggregates[owner].commands[cmd].params[key];
+      fail(sc.id, key && isParam ? `у команды ${cmd} в сценарии нет параметра ${key} (необязательный — в модели через has(input.${key}))`
+        : key ? `нет значения «${key}» (необязательное поле — в модели через has(….${key}))`
+        : `ошибка вычисления: ${String((e as Error)?.message ?? e).split('\n')[0]}`, 'scenario.evaluation');
+    }
+  };
+  const commit = (id: string, hits: CheckHit[]) => {
+    for (const [set, key] of observations) set.add(key);
+    for (const h of hits) {
+      const e = checkHits.get(h.id) ?? { passed: new Set<string>(), refused: new Set<string>() };
+      (h.ok ? e.passed : e.refused).add(id);
+      checkHits.set(h.id, e);
+    }
+    passed.add(id);
+    log(`  ✔ ${id}`);
+  };
+  // многошаговый (F01): мир шага — мир после прошлого (после отказа — прежний); первый неожиданный результат
+  // останавливает сценарий; время — своё у шага, номера @number и внешние правила — сценария
+  const checkFlow = (f: StepsScenario, file: LoadedScenarios) => {
+    const hits: CheckHit[] = [];
+    const scs = f.steps.map(st => stepScenario(f, st));
+    sim.begin(scs[0]);
+    let world = sim.buildWorld(scs[0], m => fail(f.id, m));
+    for (const [n, sc] of scs.entries()) {
+      if (!world) return false;
+      const before = summary.errors;
+      sim.at((sc.when ?? sc.query ?? sc.read)?.at);
+      STEP.world = world; STEP.after = world;
+      STEP.prefix = `шаг ${n + 1} (${sc.when?.command ?? sc.query?.view ?? `чтение ${sc.read!.type}`}): `;
+      if (current) current.command = sc.when?.command;
+      try { attempt(sc, file); } finally { STEP.world = undefined; STEP.prefix = ''; }
+      hits.push(...pendingHits);
+      if (summary.errors !== before) return false;
+      world = STEP.after;
+    }
+    pendingHits = hits;
+    return true;
+  };
+
   for (const file of files) {
     log(`\nСценарии: ${file.path}\n`);
-    // F01, до M2: шаги разобраны и проверены по форме, но не исполняются — не засчитывать молча
-    for (const [k, f] of (file.flows ?? []).entries()) { current = { scenario: f.id, location: file.flowPoints![k] }; fail(f.id, 'многошаговый сценарий (steps): исполнение — следующий этап F01 (M2)'); }
-    for (const [i, sc] of file.scenarios.entries()) {
-      current = { scenario: sc.id, location: file.points[i], command: sc.when?.command };
+    // в порядке файла: одиночные — по своим координатам, многошаговые — на своих местах (index)
+    const flows = new Map((file.flows ?? []).map((f, k) => [f.index, { f, point: file.flowPoints![k] }]));
+    const order: ({ sc: Scenario; point: SourcePoint } | { f: StepsScenario; point: SourcePoint })[] = [];
+    let k = 0;
+    for (let i = 0; order.length < file.scenarios.length + flows.size; i++)
+      order.push(flows.get(i) ?? { sc: file.scenarios[k], point: file.points[k++] });
+    for (const x of order) {
+      const id = 'f' in x ? x.f.id : x.sc.id;
+      current = { scenario: id, location: x.point, command: 'sc' in x ? x.sc.when?.command : undefined };
       const before = summary.errors;
       observations.length = 0;
       pendingHits = [];
-      try { checkScenario(sc, file); } catch (e: unknown) {
-        // ошибка построения плана исполнения — инструментов, не сценария: проверка останавливается (R41c)
-        if (e instanceof PlanError) throw e;
-        // Ошибка вычисления относится к одному сценарию, остальные проверяются.
-        const key = /No such key: (\w+)/.exec(String((e as Error)?.message ?? e))?.[1];
-        const cmd = sc.when?.command, owner = cmd ? ownerOf(ir, cmd) : undefined;
-        const isParam = key && cmd && owner && ir.aggregates[owner].commands[cmd].params[key];
-        fail(sc.id, key && isParam ? `у команды ${cmd} в сценарии нет параметра ${key} (необязательный — в модели через has(input.${key}))`
-          : key ? `нет значения «${key}» (необязательное поле — в модели через has(….${key}))`
-          : `ошибка вычисления: ${String((e as Error)?.message ?? e).split('\n')[0]}`, 'scenario.evaluation');
-      }
-      if (summary.errors === before) {
-        for (const [set, key] of observations) set.add(key);
-        for (const h of pendingHits) {
-          const e = checkHits.get(h.id) ?? { passed: new Set<string>(), refused: new Set<string>() };
-          (h.ok ? e.passed : e.refused).add(sc.id);
-          checkHits.set(h.id, e);
-        }
-        passed.add(sc.id);
-        log(`  ✔ ${sc.id}`);
-      }
+      if ('f' in x) { if (!results && !trace && !seen) checkFlow(x.f, file); }
+      else attempt(x.sc, file);
+      if (summary.errors === before && ('sc' in x || (!results && !trace && !seen))) commit(id, pendingHits);
     }
   }
 
@@ -436,7 +479,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   }
 
   function checkScenario(sc: Scenario, file: LoadedScenarios) {
-    sim.begin(sc);
+    if (!STEP.world) sim.begin(sc);
     const RULES = sim.rules();
     for (const [k, v] of Object.entries(RULES)) if (!(ir as any).rules?.[k] || typeof v !== 'boolean') fail(sc.id, `given.rules.${k} — ${(ir as any).rules?.[k] ? 'true или false' : `нет внешнего правила ${k} (@externalRule)`}`);
     for (const e of IDS.get(sc.id)?.errors ?? []) fail(sc.id, e);
@@ -476,7 +519,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       // при числовом ключе запись упадёт — invalid input syntax for type bigint: ""
       if (hit.length) earlyRemarks.push(`${sc.id}: ${sc.when.command} пишет actor.id в ссылку на участника ${ir.participant} (${[...new Set(hit)].join(', ')}), а as: нет — id пустой; при числовом ключе участника запись в Postgres не пройдёт: задайте as:`);
     }
-    if (!factory && !sc.given[type]) { fail(sc.id, `${sc.when.command} — команда ${type}, но в given нет ${type}`); return; }
+    if (!factory && !(STEP.world ? Object.keys(STEP.world[type] ?? {}).length : sc.given[type])) { fail(sc.id, `${sc.when.command} — команда ${type}, но в given нет ${type}`); return; }
     if (factory && sc.when.on) fail(sc.id, `when.on у фабрики не нужен: агрегат создаётся`);
     for (const [k, v] of Object.entries(sc.when.args)) {
       const p = cmd.params[k];
@@ -508,7 +551,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       }
     }
 
-    const world = sim.buildWorld(sc, m => fail(sc.id, m));
+    const world = worldOf(sc);
     // записи вида в порядке given: ключи объекта с числовыми id JS упорядочивает по возрастанию
     const givenOrder = (t: string) => givenIds(ir, sc.given, t);
     const targetId = world && !factory ? (sc.when.on ?? givenOrder(type)[0]) : undefined;
@@ -564,6 +607,11 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       sim.takeChecks();
       const out = settle(ir, execute(world, sc.when.args));
       pendingHits = sim.takeChecks();
+      // шаг: мир следующего — после команды с созданными; отказ и откат ничего не записывают
+      if (STEP.world && out.kind === 'done') {
+        STEP.after = { ...out.world };
+        for (const { type: t, state } of out.created) STEP.after[t] = { ...(STEP.after[t] ?? {}), [state.id]: state };
+      }
 
       if (results) {
         if (out.kind === 'undecided') results.set(sc.id, { reason: out.reason });
@@ -636,7 +684,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         // id созданного без id в then.created — Go-тест вычислит его так же; не вычислить — ошибка здесь, а не в gen
         for (const x of sc.then.created) if (!x.data.id) {
           try {
-            const want = createdIdOf(ir, sc, type, x.type, x.nth), m = nthOf(x.type, x.nth);
+            const want = createdIdOf(ir, sc, type, x.type, x.nth, STEP.world), m = nthOf(x.type, x.nth);
             if (m && m.state.id !== want) fail(sc.id, `then.created: id созданного ${x.type} — ${m.state.id}, а Go-тест ищет ${want}: укажите id в then.created`);
           } catch (e: any) { fail(sc.id, `then.created: ${e.message}`); }
         }
