@@ -158,6 +158,11 @@ function statusSections(name: string, a: any) {
 
   // кто что может: статус × команда — те же решения
   section(name, 'matrix', 'Что можно в каждом статусе');
+  // у агрегата без своих команд матрицы нет (R68): пустая таблица ломала Markdown и HTML
+  if (!g.commands.length) {
+    out.push(`Команд над созданной записью нет — таблицы «статус × команда» нет${g.creation.length ? '; создание — выше' : ''}.`);
+    return;
+  }
   const cellText = (s: string, cn: string) => {
     const c = g.cells[s][cn];
     if (c.kind === 'undecided') return '**?**';
@@ -226,7 +231,9 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
   }
 
   // команды
-  section(name, 'commands', 'Команды', ': ' + Object.keys(a.commands).map(cn => `[${cmdL(name, cn)}](#${id(cn)})`).join(' · '));
+  const own = Object.keys(a.commands);
+  section(name, 'commands', 'Команды', own.length ? ': ' + own.map(cn => `[${cmdL(name, cn)}](#${id(cn)})`).join(' · ') : ' — нет');
+  if (!own.length) out.push(statusGraph(ir, name, TREES).creation.length ? 'Своих команд нет: записи создаёт другой агрегат, после создания команды их не меняют.' : 'Своих команд нет.');
   for (const [cn, c] of Object.entries<any>(a.commands)) {
     const cctx: CelCtx = { ir, agg: name, cmd: cn };
     const d = describe(`${name}.${cn}`);

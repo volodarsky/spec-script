@@ -7655,6 +7655,40 @@ interface Orders {
   assert.doesNotMatch(lanes.join(' | '), /крупный счёт|сумма счёта|код счёта/);
 });
 
+test('книга, агрегат без своих команд: вместо пустой таблицы «Что можно в каждом статусе» — пояснение, в содержании — «Команды — нет»; Markdown и HTML без сырой разметки (R68)', () => {
+  const model = `
+enum Actor { Clerk, System }
+enum S { Active }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "o-1" })
+model Order { id: string; @status status: S; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1" })
+model Bill { id: string; @status status: S; }
+@commands(Order)
+interface Orders {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ creates: #{ aggregate: "Bill", status: S.Active, id: "'b-' + self.id" } })
+  Close(): void;
+}`;
+  const dir = project(model, SCEN(''));
+  writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8') + 'render: { html: true }\n');
+  const r = specscript(dir, 'render');
+  assert.ok(r.ok, r.out);
+  const md = readFileSync(join(dir, 'out/model.md'), 'utf8'), html = readFileSync(join(dir, 'out/html/model.html'), 'utf8');
+  const bill = md.slice(md.indexOf('<a id="bill"></a>'));
+  assert.doesNotMatch(bill, /\| Статус \|\s*\|/, bill);                       // нет таблицы без колонок
+  assert.match(bill, /Команд над созданной записью нет — таблицы «статус × команда» нет; создание — выше\./);
+  assert.match(bill, /Своих команд нет: записи создаёт другой агрегат, после создания команды их не меняют\./);
+  assert.match(md, /\[2\.\d+\. Команды\]\(#bill-commands\) — нет/);
+  assert.doesNotMatch(md, /Команды\]\(#bill-commands\): \n|Команды\]\(#bill-commands\):\s*$/m);
+  // у Order таблица на месте
+  assert.match(md, /\| Статус \| \[[^\]]+\]\(#close\) \|/);
+  // HTML: таблица не осталась сырой разметкой
+  assert.doesNotMatch(html, /\| Статус \||\| --- \|/);
+  assert.match(html, /Команд над созданной записью нет/);
+});
+
 test('вход HTTP против прямого вызова: пропуск обязательного поля тела — предупреждение с путём, ответом и исправлением; согласованный отказ — нет; GET — список без значения пустой, как в генераторе (R56)', () => {
   const model = `
 enum Actor { Clerk, Vet, System }

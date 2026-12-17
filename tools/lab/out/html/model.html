@@ -115,7 +115,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><a href="#link">9. Link</a> — Связь «повтор»: новая заявка — повтор прежней.<ul>
 <li><a href="#link-states">9.1. Статусы</a></li>
 <li><a href="#link-matrix">9.2. Что можно в каждом статусе</a></li>
-<li><a href="#link-commands">9.3. Команды</a>: </li>
+<li><a href="#link-commands">9.3. Команды</a> — нет</li>
 <li><a href="#link-invariants">9.4. Инварианты</a></li>
 <li><a href="#link-fields">9.5. Поля</a></li>
 </ul>
@@ -138,7 +138,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><a href="#probe">12. Probe</a><ul>
 <li><a href="#probe-states">12.1. Статусы</a></li>
 <li><a href="#probe-matrix">12.2. Что можно в каждом статусе</a></li>
-<li><a href="#probe-commands">12.3. Команды</a>: </li>
+<li><a href="#probe-commands">12.3. Команды</a> — нет</li>
 <li><a href="#probe-views">12.4. Представления</a>: <a href="#p01notenot">P01NoteNot</a> · <a href="#p02notnoteeq">P02NotNoteEq</a> · <a href="#p03nomorle">P03NoMOrLe</a> · <a href="#p04kindin">P04KindIn</a> · <a href="#p05kindnotin">P05KindNotIn</a> · <a href="#p06search">P06Search</a> · <a href="#p07extrahas">P07ExtraHas</a> · <a href="#p08extranot">P08ExtraNot</a> · <a href="#p09ownernot">P09OwnerNot</a> · <a href="#p10notopencase">P10NotOpenCase</a> · <a href="#p11optparam">P11OptParam</a> · <a href="#p12dayflag">P12DayFlag</a> · <a href="#p13past">P13Past</a> · <a href="#p14notprefix">P14NotPrefix</a> · <a href="#p17notmine">P17NotMine</a> · <a href="#p18mine">P18Mine</a> · <a href="#p19suffix">P19Suffix</a> · <a href="#p20lowerstart">P20LowerStart</a> · <a href="#p21ascii">P21Ascii</a> · <a href="#p22workdays">P22WorkDays</a> · <a href="#p23allchildrenflagged">P23AllChildrenFlagged</a> · <a href="#s01stats">S01Stats</a> · <a href="#s02weeks">S02Weeks</a> · <a href="#s03days">S03Days</a> · <a href="#s04notes">S04Notes</a> · <a href="#s05owners">S05Owners</a> · <a href="#p15optflag">P15OptFlag</a> · <a href="#p16flaggedchild">P16FlaggedChild</a></li>
 <li><a href="#probe-fields">12.5. Поля</a></li>
 </ul>
@@ -162,7 +162,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <li><a href="#dealextra">15. DealExtra</a> — Доп. расход сделки — обратная связь (<ul>
 <li><a href="#dealextra-states">15.1. Статусы</a></li>
 <li><a href="#dealextra-matrix">15.2. Что можно в каждом статусе</a></li>
-<li><a href="#dealextra-commands">15.3. Команды</a>: </li>
+<li><a href="#dealextra-commands">15.3. Команды</a> — нет</li>
 <li><a href="#dealextra-fields">15.4. Поля</a></li>
 </ul>
 </li>
@@ -415,10 +415,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p class="note">Переходов нет: статус не меняется.</p>
 </div>
 <h3 id="unit-matrix"><a id="2-2-что-можно-в-каждом-статусе"></a>2.2. Что можно в каждом статусе</h3>
-<p>| Статус |  |
-| --- |
-| Active |  |</p>
-<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p>Команд над созданной записью нет — таблицы «статус × команда» нет; создание — выше.</p>
 <h3 id="unit-commands"><a id="2-3-команды"></a>2.3. Команды</h3>
 <h4 id="createunit">CreateUnit</h4>
 <ul>
@@ -470,10 +467,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p class="note">Переходов нет: статус не меняется.</p>
 </div>
 <h3 id="staff-matrix"><a id="3-2-что-можно-в-каждом-статусе"></a>3.2. Что можно в каждом статусе</h3>
-<p>| Статус |  |
-| --- |
-| Active |  |</p>
-<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p>Команд над созданной записью нет — таблицы «статус × команда» нет; создание — выше.</p>
 <h3 id="staff-commands"><a id="3-3-команды"></a>3.3. Команды</h3>
 <h4 id="createstaff">CreateStaff</h4>
 <ul>
@@ -1576,10 +1570,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p class="note">Переходов нет: статус не меняется.</p>
 </div>
 <h3 id="workcalendar-matrix"><a id="8-2-что-можно-в-каждом-статусе"></a>8.2. Что можно в каждом статусе</h3>
-<p>| Статус |  |
-| --- |
-| Active |  |</p>
-<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p>Команд над созданной записью нет — таблицы «статус × команда» нет; создание — выше.</p>
 <h3 id="workcalendar-commands"><a id="8-3-команды"></a>8.3. Команды</h3>
 <h4 id="publishyear">PublishYear</h4>
 <ul>
@@ -1644,11 +1635,9 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p class="note">Переходов нет: статус не меняется.</p>
 </div>
 <h3 id="link-matrix"><a id="9-2-что-можно-в-каждом-статусе"></a>9.2. Что можно в каждом статусе</h3>
-<p>| Статус |  |
-| --- |
-| Active |  |</p>
-<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p>Команд над созданной записью нет — таблицы «статус × команда» нет; создание — выше.</p>
 <h3 id="link-commands"><a id="9-3-команды"></a>9.3. Команды</h3>
+<p>Своих команд нет: записи создаёт другой агрегат, после создания команды их не меняют.</p>
 <h3 id="link-invariants"><a id="9-4-инварианты"></a>9.4. Инварианты</h3>
 <div class="table"><table>
 <thead>
@@ -1708,10 +1697,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p class="note">Переходов нет: статус не меняется.</p>
 </div>
 <h3 id="region-matrix"><a id="10-2-что-можно-в-каждом-статусе"></a>10.2. Что можно в каждом статусе</h3>
-<p>| Статус |  |
-| --- |
-| Active |  |</p>
-<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p>Команд над созданной записью нет — таблицы «статус × команда» нет; создание — выше.</p>
 <h3 id="region-commands"><a id="10-3-команды"></a>10.3. Команды</h3>
 <h4 id="createregion">CreateRegion</h4>
 <ul>
@@ -1860,11 +1846,9 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p class="note">Переходов нет: статус не меняется.</p>
 </div>
 <h3 id="probe-matrix"><a id="12-2-что-можно-в-каждом-статусе"></a>12.2. Что можно в каждом статусе</h3>
-<p>| Статус |  |
-| --- |
-| Active |  |</p>
-<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p>Команд над созданной записью нет — таблицы «статус × команда» нет.</p>
 <h3 id="probe-commands"><a id="12-3-команды"></a>12.3. Команды</h3>
+<p>Своих команд нет.</p>
 <h3 id="probe-views"><a id="12-4-представления"></a>12.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="p01notenot">P01NoteNot</h4>
@@ -2494,11 +2478,9 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 <p class="note">Переходов нет: статус не меняется.</p>
 </div>
 <h3 id="dealextra-matrix"><a id="15-2-что-можно-в-каждом-статусе"></a>15.2. Что можно в каждом статусе</h3>
-<p>| Статус |  |
-| --- |
-| Active |  |</p>
-<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p>Команд над созданной записью нет — таблицы «статус × команда» нет.</p>
 <h3 id="dealextra-commands"><a id="15-3-команды"></a>15.3. Команды</h3>
+<p>Своих команд нет.</p>
 <h3 id="dealextra-fields"><a id="15-4-поля"></a>15.4. Поля</h3>
 <div class="table"><table>
 <thead>
