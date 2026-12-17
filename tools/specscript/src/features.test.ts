@@ -7346,6 +7346,60 @@ ${forms.map(([n, v]) => cmd(n, v)).join('')}}
   if (HAS_GO) { const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : [])); assert.ok(p.ok, JSON.stringify(p.diagnostics)); }
 });
 
+test('роль, объявленная, но нигде не разрешённая (только в сценарии отказа): Go-тесты собираются, отказ по роли проверяется — команда, запрос, чтение, с as и без (R63)', () => {
+  const model = `
+enum Actor { Clerk, Vet, Nurse, System }
+enum S { Active }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "c-1", n: 0 })
+@readBy(Actor.Clerk)
+model Case { id: string; @status status: S; n: int64; }
+@commands(Case)
+interface Cases {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("n", "1") Touch(): void;
+  @by(Actor.Vet) @from(S.Active) @keepStatus @effect("n", "2") Look(): void;
+}
+@views(Case)
+interface CaseViews { @by(Actor.Clerk) @orderBy("id") All(): Case[]; }
+`;
+  const G = 'given: {Case: {id: c-1, status: Active}}';
+  const sc = (id: string, act: string, then: string) => ` - id: ${id}
+   section: s
+   title: ${id}
+   ${G}
+   ${act}
+   then: ${then}
+`;
+  const dir = project(model, SCEN([
+    // Nurse — объявлена, но ни одна операция её не разрешает: в domain нет ActorNurse (на 1.9.0 — undefined: domain.ActorNurse)
+    sc('cmd/nurse', 'when: {Touch: {}, by: Nurse}', '{error: ActorNotAllowed}'),
+    sc('cmd/nurse-as', 'when: {Touch: {}, by: Nurse, as: n-7}', '{error: ActorNotAllowed}'),
+    sc('query/nurse', 'query: {All: {}, by: Nurse}', '{error: ActorNotAllowed}'),
+    sc('read/nurse', 'read: {Case: c-1, by: Nurse}', '{error: ActorNotAllowed}'),
+    // Vet — участник другой операции: константа ActorVet есть, отказ тот же
+    sc('cmd/vet', 'when: {Touch: {}, by: Vet}', '{error: ActorNotAllowed}'),
+    sc('cmd/clerk', 'when: {Touch: {}, by: Clerk}', '{Case: {n: 1}}'),
+  ].join('')));
+  const c = jsonCLI(dir, 'check');
+  assert.deepEqual(c.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => `${d.scenario}: ${d.message}`), []);
+  assert.equal(c.summary.passed, 6);
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  const go = goText(dir);
+  assert.doesNotMatch(go, /domain\.ActorNurse\b/);
+  assert.match(go, /domain\.Actor\{Role: domain\.RoleNurse\}/);
+  assert.match(go, /domain\.Actor\{Role: domain\.RoleNurse, ID: "n-7"\}/);
+  assert.match(go, /domain\.ActorVet\b/);
+  goTest(dir);
+  if (HAS_GO) { const p = jsonCLI(dir, 'parity'); assert.ok(p.ok, JSON.stringify(p.diagnostics)); }
+  // опечатка в роли — ошибка сценария до Go
+  const typo = project(model, SCEN(sc('cmd/typo', 'when: {Touch: {}, by: Nurs}', '{error: ActorNotAllowed}')));
+  const t = jsonCLI(typo, 'check');
+  const d = t.diagnostics.find((x: any) => x.severity === 'error');
+  assert.ok(d && /Nurs/.test(d.message) && d.scenario === 'cmd/typo', JSON.stringify(t.diagnostics));
+  assert.ok(!specscript(typo, 'gen').ok);
+});
+
 test('вложенный вызов видит записи, уже созданные прежними вызовами той же транзакции: занятый id, @unique, чтение, цикл, глубина два, фабрика (R49)', () => {
   const dir = project(COMMON + `
 @error model Dup {}

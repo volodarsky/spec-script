@@ -10,6 +10,16 @@ import { loadProfile, buildRel, stubPlan } from './rel.ts';
 import { httpRoutes, httpEnabled, routeOf, viewRouteOf, allowedPlan, SYSTEM } from './http.ts';
 import { readdirSync } from 'node:fs';
 
+// Участник сценария: константа domain.Actor<Роль> есть только у ролей, которым что-то разрешено (ir.actors);
+// объявленная, но нигде не разрешённая роль (сценарий отказа по роли) — литерал с domain.Role<Роль> (R63)
+// Роль не из объявленных (опечатка) — ошибка генерации, как неизвестное представление: Go-тест с ней не собрался бы.
+function actorGo(role: string, as?: string): string {
+  const declared: string[] = (ir.roleEnum ? ir.enums?.[ir.roleEnum] : undefined) ?? ir.roles ?? ir.actors;
+  if (!declared.includes(role)) throw new Error(`сценарий: роль «${role}» не объявлена в модели (роли: ${declared.join(', ')}) — specscript check`);
+  return as !== undefined || !(ir.actors as string[]).includes(role)
+    ? `domain.Actor{Role: domain.Role${role}${as !== undefined ? `, ID: ${q(as)}` : ''}}` : `domain.Actor${role}`;
+}
+
 // given сценария -> Go: агрегат из образца статуса, отличия, запись в хранилище. Запись — так, чтобы тот, на кого ссылаются,
 // уже был (при числовых ключах ссылка на агрегат с @externalId ищет его в базе); порядок given сохраняется, когда это и так верно.
 function givenGo(sc: { given: Record<string, any[]> }, quote = bq): { code: string; vars: Record<string, { v: string; id: string }[]> } {
@@ -149,7 +159,7 @@ export function emitTests(): void {
       if (sc.read) {
         s += givenGo(sc).code;
         const rd = sc.read;
-        const actorLit = rd.as !== undefined ? `domain.Actor{Role: domain.Role${rd.actor}, ID: ${q(rd.as)}}` : `domain.Actor${rd.actor}`;
+        const actorLit = actorGo(rd.actor, rd.as);
         const path = http && rd.actor !== SYSTEM && !ir.aggregates[rd.type].read?.none ? routes.bases[rd.type] + '/' + encodeURIComponent(rd.id) : '';
         s += `\t${'error' in sc.then ? '_' : 'got'}, err := h.read(${actorLit}, ${q(path)}, func() (any, error) {\n\t\treturn h.svc.Read${rd.type}(h.ctx, ${actorLit}, ${q(rd.id)})\n\t})\n`;
         if ('error' in sc.then) s += `\th.isErr(err, ${errGo(sc.then.error)})\n`;
@@ -167,7 +177,7 @@ export function emitTests(): void {
         if (!T) throw new Error(`сценарий ${sc.id}: нет представления ${qv.view} — specscript check`);
         s += `\tvar in domain.${qv.view}Input\n`;
         if (Object.keys(qv.args).length) s += `\th.patch(&in, ${bq(JSON.stringify(qv.args))})\n`;
-        const actorLit = qv.as !== undefined ? `domain.Actor{Role: domain.Role${qv.actor}, ID: ${q(qv.as)}}` : `domain.Actor${qv.actor}`;
+        const actorLit = actorGo(qv.actor, qv.as);
         const PG = !!ir.aggregates[T].views[qv.view].page;
         // страница: курсор после записи after — по её ключам порядка (domain.<Вид>Cursor)
         const SORTABLE = !!ir.aggregates[T].views[qv.view].sortable;
@@ -215,7 +225,7 @@ export function emitTests(): void {
       const tv = F ? undefined : (sc.when.on ? vars[type].find(x => x.id === sc.when.on) : vars[type][0])!;
       s += `\tvar in domain.${sc.when.command}Input\n`;
       if (Object.keys(sc.when.args).length) s += `\th.patch(&in, ${bq(JSON.stringify(sc.when.args))})\n`;
-      const actorLit = sc.when.as !== undefined ? `domain.Actor{Role: domain.Role${sc.when.actor}, ID: ${q(sc.when.as)}}` : `domain.Actor${sc.when.actor}`;
+      const actorLit = actorGo(sc.when.actor, sc.when.as);
       const direct = `h.svc.${sc.when.command}(h.ctx, ${actorLit}, ${F ? '' : `${tv!.v}.ID, `}in)`;
       const route = http && sc.when.actor !== SYSTEM ? routeOf(routes, sc.when.command) : undefined;
       // allowed до команды: успех — команда была в списке; отказ по роли или статусу — не было

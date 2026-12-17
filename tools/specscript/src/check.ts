@@ -396,6 +396,10 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     if (!file.sections?.[sc.section]) fail(sc.id, `нет раздела «${sc.section}»`, 'scenario.section');
     if (!results && 'error' in sc.then && !(ir as any).errors.includes(sc.then.error) && !BUILTIN_ERRORS.includes(sc.then.error))
       fail(sc.id, `then.error: нет ошибки ${sc.then.error} (ошибки модели — @error; встроенные: ${BUILTIN_ERRORS.join(', ')})`);
+    // роль сценария — из объявленных (enum ролей), иначе Go-тест получил бы несуществующую domain.Role… (R63)
+    const who = (sc.when ?? sc.query ?? sc.read)?.actor;
+    const declared: string[] = (ir.roleEnum ? ir.enums?.[ir.roleEnum] : undefined) ?? ir.roles ?? ir.actors;
+    if (who !== undefined && !declared.includes(who)) { fail(sc.id, `by: роль «${who}» не объявлена в модели (роли: ${declared.join(', ')})`); return; }
     if (sc.query) { checkQuery(sc); return; }
     if (sc.read) { checkRead(sc); return; }
 
