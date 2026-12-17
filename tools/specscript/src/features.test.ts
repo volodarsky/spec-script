@@ -7745,6 +7745,16 @@ interface CaseViews { @by(Actor.Clerk) @orderBy("id") @filter("size(input.ids) =
   assert.match(w[2].message, /передайте значение явно \(n: 0\)/);
   assert.match(w[3].message, /передайте значение явно \(tag: ""\)/);
   assert.match(w[4].message, /\(null — как отсутствие\)/);
+  // строгий режим — выбор проекта (R56d): те же пять — ошибки scenario.http-input-strict; неизвестное значение — отказ
+  const prof = readFileSync(join(dir, 'profile.yaml'), 'utf8');
+  writeFileSync(join(dir, 'profile.yaml'), prof.replace(/api:\s*\{/, 'api: { scenarioInputs: strict,'));
+  const st = jsonCLI(dir, 'check');
+  assert.equal(st.ok, false);
+  assert.deepEqual(st.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => [d.code, d.scenario]),
+    ['forbidden', 'list', 'number', 'text', 'nilnumber'].map(x => ['scenario.http-input-strict', x]));
+  writeFileSync(join(dir, 'profile.yaml'), prof.replace(/api:\s*\{/, 'api: { scenarioInputs: lax,'));
+  assert.match(JSON.stringify(jsonCLI(dir, 'check').diagnostics), /api\.scenarioInputs — только strict/);
+  writeFileSync(join(dir, 'profile.yaml'), prof);
   // GET без обязательного n — по-прежнему ошибка check (HTTP — 400 required)
   const qn = jsonCLI(project(model, SCEN(sc('get-non', 'query: {Some: {}, by: Clerk}', '{ids: [c-1]}'))), 'check');
   assert.match(qn.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => d.message).join('\n'), /не передан параметр «n» представления Some/);

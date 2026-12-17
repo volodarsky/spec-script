@@ -174,6 +174,9 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   };
   // HTTP проекта (R56, R63): внешние участники — разрешённые хоть где-то, кроме System (как api.External)
   const HTTP = httpEnabled(loadProfile());
+  const HTTP_STRICT = loadProfile().api?.scenarioInputs === 'strict';   // выбор проекта (R56d)
+  const badStrict = loadProfile().api?.scenarioInputs;
+  if (badStrict !== undefined && badStrict !== 'strict') throw new Error(`profile.yaml: api.scenarioInputs — только strict, а не «${badStrict}»`);
   let routesMemo: ReturnType<typeof httpRoutes> | undefined;
   const ROUTES_HTTP = () => (routesMemo ??= httpRoutes(ir));
   const viaHttp = (role: string) => role !== SYSTEM && (ir.actors as string[]).includes(role);
@@ -466,11 +469,12 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         const k = missing[0], p = cmd.params[k];
         const fix = expects === 'ActorNotAllowed' ? 'запрет по роли через HTTP проверяется после разбора тела — передайте корректное тело'
           : `передайте значение явно (${k}: ${zeroOf(p)})`;
-        const d = { source: 'scenario' as const, severity: 'warning' as const, code: 'scenario.http-input' as const, scenario: sc.id,
+        const d = { source: 'scenario' as const, scenario: sc.id,
+          ...(HTTP_STRICT ? { severity: 'error' as const, code: 'scenario.http-input-strict' as const } : { severity: 'warning' as const, code: 'scenario.http-input' as const }),
           field: `when.${sc.when.command}.${k}`,
           message: `через HTTP (POST ${route!.path}) поле «${k}» обязательно${sc.when.args[k] === null ? ' (null — как отсутствие)' : ''}: ответ 400 InvalidInput до сервиса, ` +
             `а сценарий ждёт ${expects ? `ошибку ${expects}` : 'успех'} (прямой вызов берёт нулевое значение)${missing.length > 1 ? `; так же — ${missing.slice(1).join(', ')}` : ''}: ${fix}` };
-        report.add(d, `⚠ ${d.scenario}: ${d.field} — ${d.message}`);
+        report.add(d, `${HTTP_STRICT ? '✖' : '⚠'} ${d.scenario}: ${d.field} — ${d.message}`);
       }
     }
 
