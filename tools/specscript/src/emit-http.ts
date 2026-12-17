@@ -15,7 +15,7 @@ import { branchesOf, loadIR } from './lib.ts';
 import { loadProfile, projectOf, RUNTIME, goPath } from './rel.ts';
 const PROJECT = projectOf();
 import { ref, objectOf as objectOfSchema, scaleSchema } from './schema.ts';
-import { httpRoutes, httpEnabled, actorAuth, authSchemes, commandErrors, allowedEnabled, allowedPlan, SYSTEM, bodyRequired, queryRequired, type AuthScheme, type Setting } from './http.ts';
+import { httpRoutes, httpEnabled, actorAuth, authSchemes, commandErrors, allowedEnabled, allowedPlan, SYSTEM, bodyRequired, queryRequired, type AuthScheme, type CmdRoute, type Setting } from './http.ts';
 
 process.on('uncaughtException', e => { console.error(`✖ ${e.message}`); process.exit(1); });
 const ir = loadIR(process.argv[2] ?? 'out/model.ir.json');
@@ -451,10 +451,16 @@ for (const r of routes.impl) {
   const b = ir.aggregates[r.agg].commands[r.cmd].httpBody;
   if (b) schemas[`${r.cmd}Request`] = objectOf(ir.types[b], Object.entries<any>(ir.types[b]).filter(([, f]) => !f.optional && f.type !== 'boolean').map(([n]) => n));
 }
+// тело нужно, если есть обязательное поле: без тела и с {} сервер отвечает 400 (R56); иначе тело можно не передавать
+const bodyNeeded = (r: CmdRoute) => Object.values<any>(ir.aggregates[r.agg].commands[r.cmd].params).some(bodyRequired);
 for (const r of routes.commands) {
   const ps = ir.aggregates[r.agg].commands[r.cmd].params;
+  // required — как в 1.x (схема и сигнатуры SDK в контракте): Record<unknown> в списке, хотя сервер без значения подставит {}
+  // (bodyRequired) — это сказано в описании поля; убрать из required — изменение API для evolve (решение человека)
   const req: any = objectOf(ps, Object.entries<any>(ps).filter(([, f]) => !f.optional && f.type !== 'boolean').map(([n]) => n));
   for (const [n, f] of Object.entries<any>(ps)) limitsInto(req.properties[n], f);
+  for (const [n, f] of Object.entries<any>(ps)) if (!f.optional && !bodyRequired(f) && f.type !== 'boolean')
+    req.properties[n].description = [req.properties[n].description, 'можно не передавать: сервер подставит {}'].filter(Boolean).join('; ');
   schemas[`${r.cmd}Request`] = req;
 }
 schemas.Error = {
@@ -539,7 +545,7 @@ for (const r of routes.commands) {
       operationId: lower(r.cmd), summary: `${r.cmd}: создаёт ${r.agg} → ${to}`,
       description: `Кто может: ${c.actors.filter((x: string) => x !== SYSTEM).join(', ')}.`,
       parameters: [...actorParams],
-      requestBody: { required: false, content: { 'application/json': { schema: ref(`${r.cmd}Request`) } } },
+      requestBody: { required: bodyNeeded(r), content: { 'application/json': { schema: ref(`${r.cmd}Request`) } } },
       responses: {
         201: { ...ok(r.agg, `создан ${r.agg}`), headers: { ...etag, Location: { schema: { type: 'string' } } } },
         400: err('запрос не соответствует DTO или значение вне типа'), 401: err('нет участника'), 403: err('команда не разрешена участнику'),
@@ -554,7 +560,7 @@ for (const r of routes.commands) {
     description: `Кто может: ${c.actors.filter((x: string) => x !== SYSTEM).join(', ')}.`,
     parameters: [idParam, ...actorParams,
       { name: 'If-Match', in: 'header', required: false, description: 'ETag из GET: выполнить, только если агрегат не менялся', schema: { type: 'string' } }],
-    requestBody: { required: false, content: { 'application/json': { schema: ref(`${r.cmd}Request`) } } },
+    requestBody: { required: bodyNeeded(r), content: { 'application/json': { schema: ref(`${r.cmd}Request`) } } },
     responses: {
       200: ok(r.agg, `${r.agg} после команды`),
       ...(r.creates ? { 201: { ...ok(r.creates, `создан ${r.creates}`), headers: { ...etag, Location: { schema: { type: 'string' } } } } } : {}),

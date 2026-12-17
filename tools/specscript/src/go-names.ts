@@ -7,6 +7,7 @@ import { hasNotify, goPlural } from './cel-go.ts';
 import { expressionIndex } from './expr-scope.ts';
 import { allowedEnabled } from './http.ts';
 import { domainPlan } from './go-plan.ts';
+import { branchEmissions } from './events.ts';
 import type { Profile } from './rel.ts';
 
 // время команды (now) в выражениях модели: тогда у Base есть NowMoment (go-ctx.ts: USES_NOW)
@@ -19,8 +20,8 @@ export function usesNow(ir: IR, X = expressionIndex(ir)): boolean {
 }
 
 // Читает ли часы операция сценария (R53: дата без времени в at — ошибка только для такой операции).
-// Команда — с командами, вызванными по цепочке (@invokes, @invokesEach), их @let и @ensures; уведомления — любые (событие
-// может их вызвать). Представление — его условия и выборка. Чтение по id — @readGuard агрегата. Неизвестная операция — да.
+// Команда — с командами, вызванными по цепочке (@invokes, @invokesEach), их @let и @ensures и уведомлениями (@notify,
+// @unnotify) на события, которые публикуют эти команды (emits и creates.emits любой ветки). Представление — его условия и выборка. Чтение по id — @readGuard агрегата. Неизвестная операция — да.
 export function operationUsesNow(ir: IR, op: 'when' | 'query' | 'read', name: string, X = expressionIndex(ir)): boolean {
   const aggs = Object.entries<any>(ir.aggregates);
   if (op === 'read') return !ir.aggregates[name] || X.where(x => x.owner.kind === 'read' && x.owner.aggregate === name).usesNow;
@@ -29,7 +30,8 @@ export function operationUsesNow(ir: IR, op: 'when' | 'query' | 'read', name: st
     return !owner || X.where(x => x.owner.kind === 'view' && x.owner.aggregate === owner[0] && x.owner.name === name).usesNow;
   }
   const start = aggs.find(([, a]) => a.commands[name]);
-  if (!start || X.where(x => x.owner.kind === 'notify').usesNow) return true;
+  if (!start) return true;
+  const events = new Set<string>();
   const seen = new Set<string>(), todo: [string, string][] = [[start[0], name]];
   while (todo.length) {
     const [an, cn] = todo.pop()!;
@@ -39,13 +41,14 @@ export function operationUsesNow(ir: IR, op: 'when' | 'query' | 'read', name: st
     if (!c) return true;
     if (X.command(an, cn).usesNow || X.where(x => (x.owner.kind === 'let' || x.owner.kind === 'ensures') && x.owner.aggregate === an
       && String(x.owner.name).startsWith(`${cn}.`)).usesNow) return true;
+    for (const b of c.branches) for (const e of branchEmissions(an, b)) events.add(e.event);
     for (const b of c.branches) for (const inv of [...(b.invokes ?? []), ...(b.invokesEach ?? [])] as any[]) {
       const rel = { ...(a.relations ?? {}), ...(c.relations ?? {}) }[inv.relation];
       if (!rel) return true;
       todo.push([rel.aggregate, inv.command]);
     }
   }
-  return false;
+  return X.where(x => x.owner.kind === 'notify' && events.has(String(x.owner.event))).usesNow;
 }
 
 // имя → чем занято; поля Base (UOW, IDs, Fx, Clock), In и Now — всегда

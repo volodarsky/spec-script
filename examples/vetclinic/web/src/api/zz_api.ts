@@ -482,6 +482,7 @@ export interface RemoveAllergyRequest {
 }
 
 export interface UpdateExtraRequest {
+  /** можно не передавать: сервер подставит {} */
   extra: Record<string, unknown>
 }
 

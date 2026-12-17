@@ -787,7 +787,12 @@ export function plan(): Plan & { first: boolean; same: boolean; decisions: Decis
   const canon = (v: any): any => Array.isArray(v) ? v.map(canon)
     : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, canon(v[k])])) : v;
   // описание API (info.description) — документация, не контракт
-  const noDoc = (v: any) => v?.info ? { ...v, info: { ...v.info, description: undefined } } : v;
+  // Пояснения — не контракт: строковые description и summary на любом уровне (поле модели с именем description —
+  // объект схемы, оно остаётся) и requestBody.required — он следует из обязательных полей схемы тела, их сравнение
+  // остаётся. Новое пояснение генератора не требует evolve --write (ревью 1.10.0: тело POST).
+  const noDoc = (v: any): any => Array.isArray(v) ? v.map(noDoc) : !v || typeof v !== 'object' ? v
+    : Object.fromEntries(Object.entries(v).filter(([k, x]) => !((k === 'description' || k === 'summary') && typeof x === 'string'))
+      .map(([k, x]) => [k, k === 'requestBody' && x && typeof x === 'object' ? noDoc({ ...(x as any), required: undefined }) : noDoc(x)]));
   const same = (['rel', 'openapi', 'events'] as const).every(k => JSON.stringify(canon(noDoc(snap[k]))) === JSON.stringify(canon(noDoc(cur[k]))));
   const schema = snap.rel && cur.rel ? planSchema(snap.rel, cur.rel, decisions) : { sql: [], problems: [] };
   const http = planApi(snap.openapi, cur.openapi), events = planEvents(snap.events, cur.events);

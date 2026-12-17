@@ -96,7 +96,12 @@ test('снимок миграций без номера формата: evolve �
     assert.equal(evolve('--write', 'init').status, 0);
     const written = JSON.parse(readFileSync(snapshot, 'utf8'));
     assert.equal(written.format, 1);
-    for (const key of ['rel', 'openapi', 'events']) assert.deepEqual(written[key], old[key], key);
+    // контракт — без пояснений (description, summary, requestBody.required), как сравнивает evolve; сами пояснения
+    // генератор может уточнять (1.11.1: тело POST)
+    const noDoc = (v: any): any => Array.isArray(v) ? v.map(noDoc) : !v || typeof v !== 'object' ? v
+      : Object.fromEntries(Object.entries(v).filter(([k, x]) => !((k === 'description' || k === 'summary') && typeof x === 'string'))
+        .map(([k, x]) => [k, k === 'requestBody' && x && typeof x === 'object' ? noDoc({ ...(x as any), required: undefined }) : noDoc(x)]));
+    for (const key of ['rel', 'openapi', 'events']) assert.deepEqual(noDoc(written[key]), noDoc(old[key]), key);
     assert.deepEqual(evolve(), { status: 0, out: 'изменений нет' });
     assert.ok(existsSync(join(dir, 'migrations', '0001_init.sql')));
   } finally {

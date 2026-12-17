@@ -7921,6 +7921,85 @@ interface CaseViews {
   assert.deepEqual(api.paths['/cases/views/some'].get.parameters.filter((x: any) => x.in === 'query').map((x: any) => [x.name, x.required]), [['ids', false], ['n', true]]);
 });
 
+test('тело POST в OpenAPI — как на сервере: обязательно, если есть обязательное поле; Record<unknown> — в required, как в 1.x, с пояснением «сервер подставит {}» (ревью 1.10.0, http)', () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "c-1", tag: "" })
+model Case { id: string; @status status: S; tag: string; }
+@commands(Case)
+interface Cases {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("tag", "input.tag") Mix(n: int64, tag: string, ids: string[], flag: boolean, meta: Record<unknown>): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("tag", "input.flag ? 'y' : 'n'") Opt(flag: boolean, meta: Record<unknown>, note?: string): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus Look(): void;
+}`, 'title: t\nsections: { s: { title: Р } }\nscenarios: []\n');
+  writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: memory }\napi: { kind: http, ts: { dir: web/api } }\n');
+  writeFileSync(join(dir, 'go/impl/effects.go'), 'package impl\n\nimport "specdev/t/domain"\n\nfunc Effects() domain.Effects { return domain.Effects{Case: mix{}} }\n\ntype mix struct{}\n\nfunc (mix) Mix(x *domain.Case, in domain.MixInput) error { return nil }\nfunc (mix) Opt(x *domain.Case, in domain.OptInput) error { return nil }\n');
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  const oa = JSON.parse(readFileSync(join(dir, 'go/api/zz_openapi.json'), 'utf8'));
+  const body = (cmd: string) => oa.paths[`/cases/{id}/${cmd}`].post.requestBody.required;
+  assert.deepEqual(oa.components.schemas.MixRequest.required, ['n', 'tag', 'ids', 'meta']);
+  assert.deepEqual(oa.components.schemas.OptRequest.required, ['meta']);
+  assert.match(oa.components.schemas.MixRequest.properties.meta.description, /сервер подставит \{\}/);
+  assert.equal(oa.components.schemas.MixRequest.properties.tag.description, undefined);
+  assert.deepEqual([body('mix'), body('opt'), body('look')], [true, false, false]);
+  // SDK: сигнатуры прежние — тело обязательно по required схемы
+  const ts = readFileSync(join(dir, 'web/api/zz_api.ts'), 'utf8');
+  assert.match(ts, /mix: \(id: string, body: MixRequest, x\?: CallOptions\)/);
+  assert.match(ts, /opt: \(id: string, body: OptRequest, x\?: CallOptions\)/);
+  assert.doesNotMatch(ts, /meta\?: /);
+  // снимок 1.11.0 без пояснений и с requestBody.required: false — evolve без изменений, verify проходит без --write;
+  // обязательность полей и поле модели с именем description по-прежнему сравниваются
+  assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  const snapPath = join(dir, 'migrations/snapshot.json');
+  const snap0 = readFileSync(snapPath, 'utf8');
+  const old = JSON.parse(snap0);
+  old.openapi.paths['/cases/{id}/mix'].post.requestBody.required = false;
+  delete old.openapi.components.schemas.MixRequest.properties.meta.description;
+  old.openapi.paths['/cases/{id}/mix'].post.summary = 'было';
+  writeFileSync(snapPath, JSON.stringify(old, null, 2));
+  assert.equal(specscript(dir, 'evolve').out.trim(), 'изменений нет');
+  old.openapi.components.schemas.MixRequest.required = ['n', 'tag', 'ids'];
+  writeFileSync(snapPath, JSON.stringify(old, null, 2));
+  assert.match(specscript(dir, 'evolve').out, /MixRequest\.meta: новое обязательное|MixRequest\.meta: стало обязательным/);
+  const fieldDoc = JSON.parse(snap0);
+  fieldDoc.openapi.components.schemas.MixRequest.properties.description = { type: 'string' };
+  writeFileSync(snapPath, JSON.stringify(fieldDoc, null, 2));
+  assert.notEqual(specscript(dir, 'evolve').out.trim(), 'изменений нет');
+  writeFileSync(snapPath, snap0);
+  // сервер: то, что OpenAPI называет необязательным, принимается; обязательное тело без полей — 400
+  if (!HAS_GO) return;
+  writeFileSync(join(dir, 'go/tests/contract_test.go'), `package tests
+
+import (
+	"specdev/t/domain"
+	"testing"
+)
+
+func TestBodyContract(t *testing.T) {
+	h := newHarness(t)
+	if h.api == nil {
+		t.Fatal("нужен SPEC_VIA=http")
+	}
+	h.st.PutCase(domain.SampleCase(domain.SActive))
+	for _, c := range []struct {
+		cmd, body string
+		code      int
+	}{
+		{"mix", "", 400}, {"mix", "{}", 400}, {"mix", \`{"n":0,"tag":"","ids":[]}\`, 200}, {"mix", \`{"n":0,"tag":"","ids":[],"meta":{}}\`, 200},
+		{"opt", "", 200}, {"opt", "{}", 200}, {"look", "", 200},
+	} {
+		if w := h.http(domain.ActorClerk, "POST", "/cases/c-1/"+c.cmd, c.body); w.Code != c.code {
+			t.Errorf("%s %q -> %d %s, ждали %d", c.cmd, c.body, w.Code, w.Body.String(), c.code)
+		}
+	}
+}
+`);
+  const via = process.env.SPEC_VIA;
+  process.env.SPEC_VIA = 'http';
+  try { goTest(dir); } finally { if (via === undefined) delete process.env.SPEC_VIA; else process.env.SPEC_VIA = via; }
+});
+
 test('вложенный вызов видит записи, уже созданные прежними вызовами той же транзакции: занятый id, @unique, чтение, цикл, глубина два, фабрика (R49)', () => {
   const dir = project(COMMON + `
 @error model Dup {}
@@ -8497,6 +8576,56 @@ interface Bosses {
   const ci = jsonCLI(project(chain, SCEN(cg('Idle'))), 'check');
   assert.ok(ci.ok, JSON.stringify(ci.diagnostics));
   assert.deepEqual(ci.diagnostics.filter((d: any) => d.code === 'scenario.moment').map((d: any) => d.scenario), ['Idle']);
+});
+
+test('момент сценария и уведомления: часы читает только уведомление на событие, которое публикует команда (сама или по цепочке); постороннее — нет (ревью 1.10.0, notify)', () => {
+  const model = COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "d-1" })
+model Deputy { id: string; @status status: S; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", deputyId: "d-1" })
+model Boss { id: string; @status status: S; @ref(Deputy, "deputy") deputyId: string; }
+@commands(Deputy)
+interface Deputies {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus Touch(): void;
+  @by(Actor.Clerk, Actor.System) @from(S.Active) @branch(#{ emits: #["TaskAdded"] }) Other(): void;
+  @by(Actor.Clerk) @from(S.Active) @branch(#{ emits: #["Calm"] }) Hush(): void;
+}
+@commands(Boss)
+interface Bosses {
+  @by(Actor.Clerk) @from(S.Active) @branch(#{ when: "true", invokes: #[#{ command: "deputy.Other" }] }) Poke(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus Idle(): void;
+}
+@notify(#{ to: "event.deputyId", when: "minutesBetween(now, now) < 1440", text: "'Срочно'", key: "'urgent:' + event.deputyId" })
+@event model TaskAdded { deputyId: string; }
+@notify(#{ to: "event.deputyId", text: "'Тихо'", key: "'calm:' + event.deputyId" })
+@event model Calm { deputyId: string; }`;
+  const sc = (cmd: string, on: string) => ` - id: ${cmd}
+   section: s
+   title: ${cmd}
+   given: {Deputy: {id: d-1, status: Active}, Boss: {id: b-1, status: Active, deputyId: d-1}}
+   when: {${cmd}: {}, by: Clerk, on: ${on}, at: "2026-03-05"}
+   then: {${on === 'b-1' ? 'Boss' : 'Deputy'}: {id: ${on}}${cmd === 'Hush' ? ', events: [Calm]' : ''}}
+`;
+  // публикует событие с уведомлением, читающим часы, — ошибка (сама команда и вызывающая по цепочке); структурная ошибка
+  // останавливает разбор файла — по одной
+  for (const [cmd, on] of [['Other', 'd-1'], ['Poke', 'b-1']]) {
+    const e = jsonCLI(project(model, SCEN(sc('Touch', 'd-1') + sc(cmd, on))), 'check');
+    assert.deepEqual(e.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => [d.scenario, d.field, d.code]),
+      [[cmd, 'when.at', 'scenario.structure']], JSON.stringify(e.diagnostics));
+  }
+  // не публикует ничего или публикует событие с уведомлением без часов — предупреждение, как без уведомлений (1.10.0 — ошибка)
+  const quiet = project(model, SCEN(sc('Touch', 'd-1') + sc('Hush', 'd-1') + sc('Idle', 'b-1')));
+  const q = jsonCLI(quiet, 'check');
+  assert.ok(q.ok, JSON.stringify(q.diagnostics));
+  assert.deepEqual(q.diagnostics.filter((d: any) => d.code === 'scenario.moment').map((d: any) => [d.scenario, d.severity]),
+    [['Touch', 'warning'], ['Hush', 'warning'], ['Idle', 'warning']]);
+  // fmt — то же правило (сгенерированная модель есть после gen)
+  assert.ok(specscript(quiet, 'gen').ok);
+  const f = jsonCLI(quiet, 'fmt', 'spec/main.scenarios.yaml');
+  assert.ok(f.ok, JSON.stringify(f.diagnostics));
+  goTest(quiet);
 });
 
 test('строки результата запроса: items и rows — синонимы и в нормализации (@scale, момент) — модель строки по представлению (R57)', () => {

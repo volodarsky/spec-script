@@ -93,6 +93,7 @@ specscript gen                   # go/domain, go/tests, go/pg, go/api, go/kafka 
                                  #   псевдонимы: impl/, pg и api пишут domain.Appointment, svc.CheckIn, как раньше;
                                  #   pg, api — файл на агрегат (zz_<агрегат>.go), tests — на файл сценариев (zz_spec_<файл>_test.go)
 specscript evolve                # что изменилось со времени последней миграции: SQL, API, события
+                                 # (пояснения description/summary и requestBody.required — не изменение)
 specscript evolve --write <имя>  # записать migrations/NNNN_<имя>.sql и снимок
 specscript evolve --impl <имя>   # пустая миграция для своих таблиц impl/ (docs/storage.md)
                                  #   миграции применяет развёртывание (init-контейнер, свой инструмент); встроить их в Go
