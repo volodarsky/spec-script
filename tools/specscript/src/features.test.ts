@@ -7562,6 +7562,56 @@ interface Boxes {
   assert.doesNotMatch(evSvg, /class="arrow"|Событие \d/);
 });
 
+test('книга, «Где применяется»: правило — только свободный идентификатор в выражениях владельца, как написаны; не поле, не строка, не имя в макросе, не статус; прямое использование и цепочка через правило (R64)', () => {
+  const model = `
+enum Actor { Clerk, System }
+enum S { Active, closed }
+@error model Bad {}
+@rule("closed", "self.id == 'x'", "Только для x")
+@rule("open", "!closed", "Не x")
+@rule("viaLet", "self.id != ''", "Через let")
+@rule("never", "true", "Нигде")
+@aggregate @initial(S.Active) @terminal(S.closed)
+@sample(#{ id: "d-1", closedNote: "", tags: #[] })
+@readGuard("open")
+model Deputy { id: string; @status status: S; closedNote: string; tags: string[]; }
+@commands(Deputy)
+interface Deputies {
+  @by(Actor.Clerk) @from(S.Active) @to(S.closed) Touch(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("closedNote", "'closed'") Lit(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("self.tags.all(closed, closed != '')", Bad) Macro(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("closed", Bad) Guarded(): void;
+  @by(Actor.Clerk) @from(S.Active) @branch(#{ when: "closed", to: S.closed }) @branch(#{ to: S.Active }) Branchy(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @let("ok", "viaLet", "можно") @guard("ok", Bad) Letty(): void;
+}
+@views(Deputy)
+interface DeputyViews { @by(Actor.Clerk) @orderBy("id") @filter("closed") Closed(): Deputy[]; @by(Actor.Clerk) @orderBy("id") @filter("self.closedNote == 'closed'") Noted(): Deputy[]; }
+@rule("closed", "self.id == 'y'", "Только для y (Other)")
+@aggregate @initial(S.Active) @terminal(S.closed)
+@sample(#{ id: "o-1" })
+model Other { id: string; @status status: S; }
+@commands(Other)
+interface Others { @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("closed", Bad) Mine(): void; }`;
+  const dir = project(model, SCEN(''));
+  const r = specscript(dir, 'render');
+  assert.ok(r.ok, r.out);
+  const md = readFileSync(join(dir, 'out/model.md'), 'utf8');
+  const row = (agg: string, rule: string) => md.split('\n').find(l => l.includes(`id="rule-${agg}-${rule}"`)) ?? '';
+  const whereOf = (agg: string, rule: string) => row(agg, rule).split(' | ').pop()!.replace(/ \|$/, '');
+  // closed: guard, ветка, фильтр представления; через правило open; не Touch (@to — статус), не Lit (строка), не Macro (локальное имя), не Noted (строка)
+  assert.equal(whereOf('deputy', 'closed'), '[Guarded](#guarded), [Branchy](#branchy), [Closed](#closed), правило [Не x](#rule-deputy-open)');
+  // open — в @readGuard
+  assert.equal(whereOf('deputy', 'open'), '[кто видит по id](#read-deputy)');
+  // в @let команды
+  assert.equal(whereOf('deputy', 'vialet'), '[Letty](#letty)');
+  assert.equal(whereOf('deputy', 'never'), '—');
+  // одноимённое правило другого агрегата — свои места и своя ссылка
+  assert.equal(whereOf('other', 'closed'), '[Mine](#mine)');
+  // каждая ссылка «Где применяется» ведёт на существующий якорь (<a id="…">)
+  for (const rule of [['deputy', 'closed'], ['deputy', 'open'], ['deputy', 'vialet'], ['other', 'closed']])
+    for (const [, href] of whereOf(rule[0], rule[1]).matchAll(/\]\(#([^)]+)\)/g)) assert.ok(md.includes(`<a id="${href}"></a>`), `${rule.join('.')}: #${href}`);
+});
+
 test('вложенный вызов видит записи, уже созданные прежними вызовами той же транзакции: занятый id, @unique, чтение, цикл, глубина два, фабрика (R49)', () => {
   const dir = project(COMMON + `
 @error model Dup {}
