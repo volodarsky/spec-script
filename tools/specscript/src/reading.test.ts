@@ -247,8 +247,9 @@ test('ожидания: запись после действия, список �
   assert.deepEqual(rowsText(after.rows).slice(0, 3), ['Статус: оплачен', 'Оплачено: 2 300 ₽', 'К оплате: 0 ₽']);
   const pays = after.rows!.find(r => r.label === 'Платежи')!.table!;
   assert.deepEqual(pays.rows.map(r => r.map(c => c.text)), [['карта', '1 000 ₽', '10.11.2026 10:45'], ['наличные', '1 300 ₽', '10.11.2026 10:50']]);
-  const ev = pay.expect.find(e => e.title === 'События по порядку')!;
-  assert.deepEqual(rowsText(ev.rows), ['1. Платёж принят: способ: наличные · принятая сумма: 1 300 ₽', '2. Счёт оплачен: поля не проверяются']);
+  const ev = pay.expect.find(e => e.title === 'События в записи сценария')!;   // очерёдность не проверяется (R62): без номеров
+  assert.deepEqual(rowsText(ev.rows), ['Платёж принят: способ: наличные · принятая сумма: 1 300 ₽', 'Счёт оплачен: поля не проверяются']);
+  assert.match(ev.text!, /Общая очерёдность разных событий не проверяется/);
   assert.deepEqual(ev.rows!.map(r => r.note), ['PaymentReceived', 'InvoicePaid']);
   assert.equal(pay.expect.find(e => e.title.startsWith('Снять уведомления'))!.text, 'inv:invoice_1');
   // уведомлений нет (notified: []) — проверяется; опущено — ничего не сказано
@@ -356,7 +357,8 @@ test('схема сценария: команда, фабрика, отказ б
   assert.equal(svg, flowSvg(buildCard(vet, vet.byId.get('appt/pet-died')!)));
   assert.equal((svg.match(/<svg /g) ?? []).length, 2);
   assert.ok(svg.includes('id="flow-sc-appt-pet-died-t"') && svg.includes('id="flow-sc-appt-pet-died-ev1-t"'));
-  assert.ok(svg.includes('События по порядку: Запись отменена → Запись отменена → Питомец умер'));
+  assert.ok(svg.includes('События в записи сценария (очерёдность не проверяется): Запись отменена, Запись отменена, Питомец умер'));
+  assert.ok(!/class="arrow"/.test(svg.slice(svg.indexOf('flow-sc-appt-pet-died-ev1'))));   // между событиями стрелок нет
   assert.ok(!/mermaid|https?:|Math\.random/.test(svg));
   // длинная причина — в блоке не больше 4 строк, целиком — в подписи
   const over = flowSvg(buildCard(vet, vet.byId.get('inv/overpay-limit')!));

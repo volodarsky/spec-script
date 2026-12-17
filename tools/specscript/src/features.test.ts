@@ -7479,6 +7479,89 @@ interface Deputies {
   assert.match(hcard('target').match(/<svg[\s\S]*?<\/svg>/)?.[0] ?? '', /Ожидается: Closed<\/title>/);
 });
 
+test('события сценария: имена с кратностью, поля одноимённых — по порядку, очерёдность разных не проверяется — и так же сказано в книге; events: [] и withdrawn: [] — видимые проверки (R62)', () => {
+  const model = `
+enum Actor { Clerk, System }
+enum S { Active }
+@notify(#{ to: "'u-1'", text: "'x'", key: "'k:' + event.id" })
+@event model Pinged { id: string; }
+@unnotify(#{ key: "'k:' + event.id" })
+@event model Ponged { id: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "k-1" })
+model Kid { id: string; @status status: S; }
+@commands(Kid)
+interface Kids { @by(Actor.Clerk, Actor.System) @from(S.Active) @keepStatus @emits(Pinged) Ping(): void; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", kidIds: #[] })
+model Box { id: string; @status status: S; @refs(Kid, "kids") kidIds: string[]; }
+@commands(Box)
+interface Boxes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @emits(Pinged, Ponged) Both(): void;
+  @by(Actor.Clerk) @from(S.Active) @branch(#{ invokesEach: #{ command: "kids.Ping" } }) All(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus Quiet(): void;
+}`;
+  const G = 'given: {Box: {id: b-1, status: Active, kidIds: [k-1, k-2]}, Kid: [{id: k-1, status: Active}, {id: k-2, status: Active}]}';
+  const sc = (id: string, cmd: string, then: string) => ` - id: ${id}
+   section: s
+   title: ${id}
+   ${G}
+   when: {${cmd}: {}, by: Clerk, on: b-1}
+   then: ${then}
+`;
+  const good = [
+    sc('order', 'Both', '{events: [Pinged, Ponged], withdrawn: ["k:b-1"]}'),
+    sc('swap', 'Both', '{events: [Ponged, Pinged], withdrawn: ["k:b-1"]}'),            // перестановка разных имён — проходит
+    sc('same-data', 'All', '{events: [{Pinged: {id: k-1}}, {Pinged: {id: k-2}}]}'),      // поля одноимённых — по порядку
+    sc('none', 'Quiet', '{events: [], withdrawn: []}'),
+    sc('default', 'Quiet', '{Box: {id: b-1}}'),
+  ];
+  const dir = project(model, SCEN(good.join('')));
+  const c = jsonCLI(dir, 'check');   // без --strict: пробелы покрытия (не все команды и ячейки) здесь не предмет
+  assert.ok(c.ok, JSON.stringify(c.diagnostics.filter((d: any) => d.severity === 'error')));
+  assert.equal(c.summary.passed, 5);
+  assert.ok(specscript(dir, 'gen').ok);
+  goTest(dir);   // Go сравнивает так же: swap проходит
+  // контроли: лишнее, пропажа, перестановка данных одноимённых, нет ключа events при событиях — отказ check и Go
+  const bad = (id: string, cmd: string, then: string, msg: RegExp) => {
+    const p = project(model, SCEN(sc(id, cmd, then)));
+    const j = jsonCLI(p, 'check');
+    const e = j.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => d.message).join('\n');
+    assert.match(e, msg, id);
+    if (!HAS_GO) return;
+    // Go-тест того же ожидания: та же реакция (gen пишет тесты и при несогласии сценария с моделью)
+    const g = specscript(p, 'gen');
+    assert.ok(g.ok, g.out);
+    const env = { ...process.env, GOPROXY: 'off', GOFLAGS: '-mod=mod' };
+    assert.equal(spawnSync('go', ['mod', 'tidy'], { cwd: join(p, 'go'), encoding: 'utf8', env }).status, 0);
+    const r = spawnSync('go', ['test', '-count=1', '-v', '-run', `^TestScenario_${id.replace(/[^A-Za-z0-9]/g, '_')}$`, './tests'], { cwd: join(p, 'go'), encoding: 'utf8', env });
+    assert.notEqual(r.status, 0, `${id}: Go-тест прошёл\n${r.stdout}`);
+    assert.match(r.stdout, new RegExp(`--- FAIL: TestScenario_${id.replace(/[^A-Za-z0-9]/g, '_')}`), r.stdout + r.stderr);   // тест действительно запускался
+  };
+  bad('extra', 'Quiet', '{events: [Pinged]}', /события \[Pinged\], модель даёт \[\]/);
+  bad('lost', 'Both', '{events: [Pinged]}', /события \[Pinged\], модель даёт \[Pinged, Ponged\]/);
+  bad('data-swap', 'All', '{events: [{Pinged: {id: k-2}}, {Pinged: {id: k-1}}]}', /Pinged\.id = "k-2", модель даёт "k-1"/);
+  bad('nokey', 'Both', '{Box: {id: b-1}}', /события \[\], модель даёт \[Pinged, Ponged\]/);
+  // книга: заголовок и пояснение без обещания очерёдности; схема — без номеров и стрелок между событиями
+  writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8') + 'render: { html: true }\n');
+  assert.ok(specscript(dir, 'render').ok);
+  const md = readFileSync(join(dir, 'out/scenarios.md'), 'utf8'), html = readFileSync(join(dir, 'out/html/scenarios.html'), 'utf8');
+  for (const t of [md, html]) {
+    assert.doesNotMatch(t, /События по порядку/);
+    assert.match(t, /События в записи сценария/);
+    assert.match(t, /Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку\. Общая очерёдность разных событий не проверяется\./);
+    assert.match(t, /События в записи сценария \(очерёдность не проверяется\): Ponged, Pinged/);
+    assert.match(t, /Событий нет \(в сценарии — events: \\?\[\\?\]; проверяется, что их не было\)/);
+    assert.match(t, /Снятий нет \(в сценарии — withdrawn: \\?\[\\?\]; проверяется, что их не было\)/);
+  }
+  const card = (id: string) => { const i = md.indexOf(`\`${id}\``); const j = md.indexOf('<a id="sc-', i); return md.slice(i, j < 0 ? undefined : j); };
+  assert.match(card('none'), /→ \*\*Quiet\*\* → событий нет/);
+  assert.doesNotMatch(card('default'), /Событий нет|событий нет/);   // умолчание разбора не приписывается автору
+  const evSvg = html.match(/<svg[^>]*aria-labelledby="flow-sc-swap-ev1-t"[\s\S]*?<\/svg>/)?.[0] ?? '';
+  assert.ok(evSvg, 'нет схемы событий');
+  assert.doesNotMatch(evSvg, /class="arrow"|Событие \d/);
+});
+
 test('вложенный вызов видит записи, уже созданные прежними вызовами той же транзакции: занятый id, @unique, чтение, цикл, глубина два, фабрика (R49)', () => {
   const dir = project(COMMON + `
 @error model Dup {}

@@ -20,6 +20,7 @@ export type ScenarioPage = {
   why?: string;
   chapter: number;            // индекс главы в book.chapters
   section: string;            // ключ раздела в файле
+  written: string[];          // ключи then, записанные в сценарии (events: [] — явно, отсутствие — умолчание разбора)
   path: string;               // spec/<файл>.scenarios.yaml (без номера строки: он у формы examples другой)
   kind: OperationKind;
   aggregate?: string;         // агрегат операции; нет — операции нет в модели (сценарий её назовёт как есть)
@@ -61,7 +62,7 @@ export function buildBook(ir: IR, files: SpecFile[], profile: Profile | undefine
   const chapters: Chapter[] = [], pages: ScenarioPage[] = [];
   files.forEach(({ path, file }, index) => {
     const anchor = chapterAnchor(path);
-    const own: ScenarioPage[] = file.scenarios.map(sc => pageOf(ir, sc, index, path));
+    const own: ScenarioPage[] = file.scenarios.map((sc, i) => pageOf(ir, sc, index, path, file.rawScenarios?.[i]));
     const sections = Object.entries(file.sections).map(([key, s]) => ({ key, anchor: `${anchor}-${anchorPart(key)}`, title: s.title,
       ...(s.text ? { text: s.text } : {}), pages: own.filter(x => x.section === key) }));
     chapters.push({ index, key: path.replace(/^.*\//, '').replace(/\.scenarios\.yaml$/, ''), anchor, path, title: file.title,
@@ -74,8 +75,11 @@ export function buildBook(ir: IR, files: SpecFile[], profile: Profile | undefine
     chapters, pages, byKey, byId: new Map(pages.map(x => [x.id, x])) };
 }
 
-function pageOf(ir: IR, sc: Scenario, chapter: number, path: string): ScenarioPage {
-  const base = { id: sc.id, anchor: scAnchor(sc.id), title: sc.title, ...(sc.why ? { why: sc.why } : {}), chapter, section: sc.section, path, scenario: sc,
+function pageOf(ir: IR, sc: Scenario, chapter: number, path: string, raw?: unknown): ScenarioPage {
+  // ключи then, записанные автором (events: [] — явная проверка, а не умолчание разбора; R62)
+  const then = (raw as any)?.then;
+  const written = then && typeof then === 'object' && !Array.isArray(then) ? Object.keys(then) : [];
+  const base = { id: sc.id, written, anchor: scAnchor(sc.id), title: sc.title, ...(sc.why ? { why: sc.why } : {}), chapter, section: sc.section, path, scenario: sc,
     ...('error' in sc.then ? { error: sc.then.error } : {}) };
   if (sc.read) {
     const aggregate = ir.aggregates[sc.read.type] ? sc.read.type : undefined;

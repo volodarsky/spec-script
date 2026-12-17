@@ -12,6 +12,9 @@ import { commandLets } from '../lets.ts';
 import { BUILTIN_ERRORS, givenIds, thenIds, type Dict } from '../lib.ts';
 import type { Book, ScenarioPage } from './book.ts';
 
+// что проверяется у then.events (R62): общий текст карточки, Markdown и схемы
+export const EVENTS_CHECKED = 'Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.';
+
 // ссылка на объект книги или модели: ключ из кода, адрес — у каждого формата свой (refs.ts)
 export type Ref = { kind: 'scenario' | 'operation' | 'aggregate' | 'error' | 'event' | 'rule' | 'read'; key: string };
 export type Row = { label: string; value: string; note?: string; ref?: Ref; table?: Table };
@@ -24,7 +27,7 @@ export type Card = {
   operation: { label: string; code: string; ref: Ref };
   actor: string;
   lead: string[];                                       // рассказ: ситуация, действие, ожидание
-  // events — ожидаемые события по порядку (два и больше: отдельной цепочкой под схемой)
+  // events — события в записи сценария (два и больше: отдельной цепочкой под схемой); общая очерёдность не проверяется (R62)
   flow: { before: [string, string]; action: [string, string]; after: [string, string]; events?: string[] };
   context: string[];                                    // время (с поясом), участник, цель, страница
   params: Row[];                                        // параметры действия (подписи — модели)
@@ -142,7 +145,7 @@ export function buildCard(book: Book, page: ScenarioPage): Card {
       for (const k of Object.keys(d).filter(k => k !== 'id')) (before && !same(k, before[k], d[k]) ? changed : checked).push(labelOf(ir, `${agg}.${k}`, k).toLowerCase());
     });
     return created ? `создано записей: ${created}` : events.length ? `события: ${events.join(', ')}` : changed.length ? `изменено: ${[...new Set(changed)].join(', ')}`
-      : checked.length ? `проверяются поля: ${[...new Set(checked)].join(', ')}` : 'успех';
+      : checked.length ? `проверяются поля: ${[...new Set(checked)].join(', ')}` : page.written.includes('events') ? 'событий нет' : 'успех';
   };
   const flow: Card['flow'] = {
     before: target && page.kind === 'command' ? ['До действия', status(target.record[a.stateField] ?? tf!.state[a.stateField])] : ['Кто', cap(actorLabel)],
@@ -207,14 +210,18 @@ export function buildCard(book: Book, page: ScenarioPage): Card {
       expect.push({ title: `Новая запись «${labelOf(ir, c.type, c.type)}»${c.nth ? ` №${c.nth + 1}` : ''}`, rows: recordRows(c.type, c.data, typesOf(ir, c.type)) });
     // подписи полей события — по их источнику в этой команде (eventFieldSources), не по первому одноимённому полю модели
     const evLabels = eventLabels(ir, agg, page.operation);
-    if (sc.then.events?.length) expect.push({ title: 'События по порядку', rows: sc.then.events.map((e: any, i: number) => {
+    // как сравнивают check и Go (R62): имена с кратностью, поля повторений одного имени — по порядку; очерёдность разных — нет
+    if (sc.then.events?.length) expect.push({ title: 'События в записи сценария', text: EVENTS_CHECKED, rows: sc.then.events.map((e: any) => {
       const data = Object.entries<any>(e.data ?? {}).map(([k, v]) => `${evLabels.get(`${e.name}.${k}`) ?? k}: ${show(ir.events?.[e.name]?.[k], normalized(ir.events?.[e.name]?.[k], v))}`);
-      return { label: `${i + 1}. ${labelOf(ir, e.name, e.name)}`, value: data.length ? data.join(' · ') : 'поля не проверяются', note: e.name, ref: { kind: 'event', key: e.name } as Ref };
+      return { label: labelOf(ir, e.name, e.name), value: data.length ? data.join(' · ') : 'поля не проверяются', note: e.name, ref: { kind: 'event', key: e.name } as Ref };
     }) });
+    // явное events: [] — видимая проверка; без ключа events — то же сравнение, но автор его не писал: не приписываем
+    else if (page.written.includes('events')) expect.push({ title: 'События', text: 'Событий нет (в сценарии — events: []; проверяется, что их не было).' });
     if (sc.then.notified) expect.push(sc.then.notified.length
       ? { title: 'Уведомления по порядку', table: tableOf(ir, undefined, { to: {}, text: {}, link: {}, key: {} }, sc.then.notified, o) }
       : { title: 'Уведомления', text: 'Уведомлений нет (проверяется, что их не было).' });
     if (sc.then.withdrawn?.length) expect.push({ title: 'Снять уведомления (порядок не важен)', text: sc.then.withdrawn.join(', ') });
+    else if (sc.then.withdrawn) expect.push({ title: 'Снятие уведомлений', text: 'Снятий нет (в сценарии — withdrawn: []; проверяется, что их не было).' });
     if (!expect.length) expect.push({ title: 'Ожидания', text: 'Действие выполняется; других ожиданий в сценарии нет.' });
   } else if (page.kind === 'read') {
     expect.push({ title: `Поля записи «${aggLabel}»`, rows: recordRows(agg, sc.then.fields ?? {}, typesOf(ir, agg)) });
