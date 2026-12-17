@@ -7112,6 +7112,7 @@ test('снимок до вызовов после преобразования �
     ['LitSwap', '[self.groups[1], self.groups[0]][1].team.hits'],          // позиция литерала, не индекс операнда
     ['FilSecond', "self.groups.filter(g, g.id != 'g-0').map(g, g)[0].team.hits"],  // после filter — первый отобранный
     ['ConcatDiff', '(self.others + self.groups)[1].team.hits'],            // разные списки: порядок объединения
+    ['MapComp', 'self.groups.map(g, g)[self.n].team.hits'],                // вычисляемый индекс — любой элемент
   ];
   const dir = project(COMMON + `
 @aggregate @initial(S.Active) @terminal()
@@ -7121,16 +7122,24 @@ model Team { id: string; @status status: S; hits: int64; seen: int64; last: int6
 @sample(#{ id: "g-1", teamId: "t-1" })
 model Group { id: string; @status status: S; @ref(Team, "team") teamId: string; }
 @aggregate @initial(S.Active) @terminal()
-@sample(#{ id: "n-1", memberIds: #[], otherIds: #[] })
-model Note { id: string; @status status: S; @refs(Group, "groups") memberIds: string[]; @refs(Group, "others") otherIds: string[]; }
+@sample(#{ id: "n-1", memberIds: #[], otherIds: #[], teamIds: #[], n: 0 })
+model Note { id: string; @status status: S; @refs(Group, "groups") memberIds: string[]; @refs(Group, "others") otherIds: string[]; @refs(Team, "teams") teamIds: string[]; n: int64; }
+@error model TooBig {}
 @commands(Team)
 interface Teams {
   @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("hits", "self.hits + 1") Hit(): void;
   @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("seen", "input.v") @effect("last", "input.w") Put(v: int64, w: int64): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @guard("input.v < 3", TooBig) @effect("seen", "input.v") PutMax(v: int64): void;
 }
 @commands(Note)
 interface Notes {
-${forms.map(([n, v]) => cmd(n, v)).join('')}}
+${forms.map(([n, v]) => cmd(n, v)).join('')}  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokesEach: #[ #{ command: "teams.Hit" }, #{ command: "teams.Put", args: #{ v: "self.groups.map(g, g)[0].team.hits", w: "item.hits" } } ] })
+  Each(): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "tm.Hit" }, #{ command: "tm.PutMax", args: #{ v: "self.groups.map(g, g)[0].team.hits" } } ] })
+  Refuse(@ref(Team, "tm") tmId: string): void;
+}
 `, SCEN([
     // одна запись: вызов меняет t-1, аргумент читает снимок до вызовов — 0 (на 1.9.0 Go и оба стенда parity — 1)
     ...['Ctl', 'MapId', 'FilMap', 'Lit', 'Concat'].map(n => [`${n.toLowerCase()}/same`, 'memberIds: [g-1]', n, '{Team: {id: t-1, hits: 1, seen: 0, last: 0}}']),
@@ -7143,11 +7152,19 @@ ${forms.map(([n, v]) => cmd(n, v)).join('')}}
     ['filsecond/same', 'memberIds: [g-0, g-1]', 'FilSecond', '{Team: {id: t-1, hits: 1, seen: 0}}'],
     ['concatdiff/same', 'memberIds: [g-1], otherIds: [g-0]', 'ConcatDiff', '{Team: {id: t-1, hits: 1, seen: 0}}'],
     ['concatdiff/other', 'memberIds: [g-0], otherIds: [g-1]', 'ConcatDiff', '{Team: {id: t-1, hits: 1, seen: 4}}'],
+    ['mapcomp/same', 'memberIds: [g-0, g-1], n: 1', 'MapComp', '{Team: {id: t-1, hits: 1, seen: 0}}'],
+    // повтор одного id в списке
+    ['dup/same', 'memberIds: [g-1, g-1]', 'MapId1', '{Team: {id: t-1, hits: 1, seen: 0}}'],
+    // цикл: снимок до первого вызова цикла, item — запись итерации (её поля сверяет parity: last не задан)
+    ['each/same', 'memberIds: [g-1], teamIds: [t-0, t-1]', 'Each', '{Team: [{id: t-0, hits: 5, seen: 0}, {id: t-1, hits: 1, seen: 0}]}'],
+    // первый отказ — по значению снимка; Hit откатывается (состояние после отказа сверяют Go-тест и parity)
+    ['refuse/other', 'memberIds: [g-0]', 'Refuse', '{error: TooBig}'],
+    ['refuse/same', 'memberIds: [g-1]', 'Refuse', '{Team: {id: t-1, hits: 1, seen: 0}}'],
   ].map(([id, note, cmdName, then]) => ` - id: ${id}
    section: s
    title: ${id}
    given: {Note: {id: n-1, status: Active, ${note}}, Group: [{id: g-0, status: Active, teamId: t-0}, {id: g-1, status: Active, teamId: t-1}], Team: [{id: t-0, status: Active, hits: 4}, {id: t-1, status: Active}]}
-   when: {${cmdName}: {tmId: t-1}, by: Clerk}
+   when: {${cmdName}: {${cmdName === 'Each' ? '' : 'tmId: t-1'}}, by: Clerk}
    then: ${then}
 `).join('')));
   const c = specscript(dir, 'check');
@@ -7169,8 +7186,9 @@ ${forms.map(([n, v]) => cmd(n, v)).join('')}}
   const want: Record<string, string[]> = {
     Ctl: ['self.groups[0].team'], MapId: ['self.groups[0].team'], Lit: ['self.groups[0].team'], MapId1: ['self.groups[1].team'],
     LitSwap: ['self.groups[0].team'], FilMap: ['self.groups[*].team'], Concat: ['self.groups[*].team'], FilSecond: ['self.groups[*].team'],
-    ConcatDiff: ['self.groups[*].team', 'self.others[*].team'],
+    ConcatDiff: ['self.groups[*].team', 'self.others[*].team'], MapComp: ['self.groups[*].team'], Refuse: ['self.groups[0].team'],
   };
+  assert.deepEqual(early('Each'), ['self.groups[0].team']);
   for (const [n, paths] of Object.entries(want)) assert.deepEqual(early(n).sort(), paths, n);
   const go = goText(dir);
   // map(g, g)[0] — тот же раздел Go, что у литерального индекса: только этот элемент, если он есть
