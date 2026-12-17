@@ -7612,6 +7612,49 @@ interface Others { @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("closed",
     for (const [, href] of whereOf(rule[0], rule[1]).matchAll(/\]\(#([^)]+)\)/g)) assert.ok(md.includes(`<a id="${href}"></a>`), `${rule.join('.')}: #${href}`);
 });
 
+test('книга, создание другим агрегатом: условия ветки и creates.when — в контексте источника (подписи его полей, его правила, @let, «иначе») — в тексте и на схеме одинаково (R65)', () => {
+  const model = `
+enum Actor { Clerk, System }
+enum S { Active }
+@rule("big", "self.amount > 10", "крупный заказ")
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "o-1", amount: 0, code: "" })
+model Order { id: string; @status status: S; @label("сумма заказа") amount: int64; @label("код заказа") code: string; }
+@rule("big", "self.amount > 1000", "крупный счёт")
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", amount: 0, code: "" })
+model Bill { id: string; @status status: S; @label("сумма счёта") amount: int64; @label("код счёта") code: string; }
+@commands(Order)
+interface Orders {
+  @by(Actor.Clerk) @from(S.Active)
+  @let("coded", "self.code != ''", "с кодом")
+  @branch(#{ when: "big", creates: #{ aggregate: "Bill", status: S.Active, id: "'b-' + self.id", when: "coded", set: #{ amount: "self.amount", code: "self.code" } } })
+  @branch(#{ creates: #{ aggregate: "Bill", status: S.Active, id: "'s-' + self.id", when: "self.amount > 0", set: #{ amount: "self.amount", code: "self.code" } } })
+  Close(): void;
+}`;
+  const dir = project(model, SCEN(''));
+  writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8') + 'render: { html: true }\n');
+  const r = specscript(dir, 'render');
+  assert.ok(r.ok, r.out);
+  const md = readFileSync(join(dir, 'out/model.md'), 'utf8'), html = readFileSync(join(dir, 'out/html/model.html'), 'utf8');
+  const made = md.split('\n').filter(l => l.startsWith('**Создание:**') && l.includes('создаёт другой агрегат'));
+  assert.equal(made.length, 1, md);
+  const text = made[0];
+  // правило источника (Order.big «крупный заказ»), а не одноимённое правило Bill; @let — по названию; поля — подписи Order
+  assert.match(text, /крупный заказ/);
+  assert.doesNotMatch(text, /крупный счёт|сумма счёта|код счёта/);
+  assert.match(text, /с кодом|код заказа/);
+  assert.match(text, /иначе/);
+  assert.match(text, /сумма заказа/);
+  // схема (HTML) — те же условия
+  const lanes = [...html.matchAll(/Новая запись → Order: Close → Active<\/a><\/figcaption><p class="note">([\s\S]*?)<\/p>/g)].map(m => m[1].replace(/<[^>]+>/g, ''));
+  assert.equal(lanes.length, 2, html.slice(html.indexOf('Как появляется запись'), html.indexOf('Как появляется запись') + 2000));
+  assert.match(lanes.join(' | '), /крупный заказ/);
+  assert.match(lanes.join(' | '), /Иначе/);
+  assert.match(lanes.join(' | '), /сумма заказа/);
+  assert.doesNotMatch(lanes.join(' | '), /крупный счёт|сумма счёта|код счёта/);
+});
+
 test('вложенный вызов видит записи, уже созданные прежними вызовами той же транзакции: занятый id, @unique, чтение, цикл, глубина два, фабрика (R49)', () => {
   const dir = project(COMMON + `
 @error model Dup {}

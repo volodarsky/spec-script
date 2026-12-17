@@ -19,7 +19,7 @@ import { httpRoutes, allowedEnabled, allowedPlan } from './http.ts';
 import { hasNotify } from './cel-go.ts';
 import { commandExpressions, viewExpressions, freeIdentifiers } from './dependencies.ts';
 import { statusGraph, conditionTrees, outcomes } from './reading/status.ts';
-import { MARK_STATUS } from './reading/model-views.ts';
+import { MARK_STATUS, creationConditions } from './reading/model-views.ts';
 
 const ir: any = loadIR('out/model.ir.json');
 // api.allowed: проверки с параметрами команды кнопка не учитывает — отметить у команды
@@ -134,8 +134,7 @@ function statusSections(name: string, a: any) {
   section(name, 'states', 'Статусы');
   // создание: все фабрики (каждая ветка) и создание другим агрегатом; объявленный начальный — отдельно
   const made = g.creation.map(c => `${cmdLink(c.aggregate, c.command)}${c.factory ? '' : ' (создаёт другой агрегат)'} → «${stateL(a, c.to)}»` +
-    [whenText(c.aggregate, c.command, c.branch, c.when), c.createWhen ? celText(c.createWhen, cctx(c.command)) : '']
-      .filter(Boolean).map(w => ` — если ${w}`).join(''));
+    creationConditions(ir, c).map(w => ` — если ${w}`).join(''));
   out.push(`**Создание:** ${made.length ? made.join('; ') : 'команд создания нет'}.` +
     ` Объявленный начальный статус (\`@initial\`) — «${stateL(a, g.initial)}»` +
     `${g.creation.length && !g.creation.some(c => c.to === g.initial) ? '; ни одна команда не создаёт запись в нём' : ''}.`);
