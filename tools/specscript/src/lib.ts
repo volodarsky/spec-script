@@ -357,12 +357,22 @@ type Common = {
 export type CommandScenario = Common & { when: When; then: Then; rules?: Record<string, boolean>; query?: undefined; read?: undefined };
 export type QueryScenario = Common & { query: Query; then: QueryThen; when?: undefined; read?: undefined };
 export type ReadScenario = Common & { read: Read; then: ReadThen; when?: undefined; query?: undefined };
+// Многошаговый сценарий (F01): given → шаги; шаг — действие (команда, запрос или чтение) и его ожидание.
+// Мир шага — мир после прошлого шага (после ожидаемого отказа — прежний); время и участник — свои у шага.
+export type Step =
+  | { title?: string; when: When; then: Then; query?: undefined; read?: undefined }
+  | { title?: string; query: Query; then: QueryThen; when?: undefined; read?: undefined }
+  | { title?: string; read: Read; then: ReadThen; when?: undefined; query?: undefined };
+export type StepsScenario = Common & { steps: Step[]; rules?: Record<string, boolean>; index: number };   // index — место в файле среди всех сценариев
 export type Scenario = CommandScenario | QueryScenario | ReadScenario;
 export type ScenarioFile = {
   title: string; intro?: string;
   sections: Record<string, { title: string; text?: string }>;
   scenarios: Scenario[];
-  rawScenarios?: unknown[];   // после раскрытия примеров, до упрощения записи
+  flows?: StepsScenario[];    // многошаговые (F01): у каждого index — место в файле
+  rawScenarios?: unknown[];
+  rawFlows?: unknown[];       // то же для flows
+  flowPoints?: SourcePoint[]; // где в файле многошаговые (id)   // после раскрытия примеров, до упрощения записи
   momentWarnings?: Diagnostic[];   // моменты не RFC 3339 в проекте без часов (R53)
 };
 
@@ -451,6 +461,17 @@ function parseReadThen(o: Dict): ReadThen {
   return { fields: t[0][1] };
 }
 
+// шаг многошагового сценария; at нет — время прошлого шага (у первого — как у одиночного сценария: нет)
+function parseStep(o: Dict, n: number, steps: Dict[]): Step {
+  const title = o.title !== undefined ? { title: String(o.title) } : {};
+  const at = o.when?.at ?? o.query?.at ?? o.read?.at;
+  const prev = at === undefined ? steps.slice(0, n).reverse().map(x => x.when?.at ?? x.query?.at ?? x.read?.at).find(x => x !== undefined) : undefined;
+  const timed = (x: Dict) => (prev !== undefined ? { ...x, at: prev } : x);
+  if (o.read) return { ...title, read: parseRead(timed(o.read)), then: parseReadThen(o.then) };
+  if (o.query) return { ...title, query: parseQuery(timed(o.query)), then: parseQueryThen(o.then) };
+  return { ...title, when: parseWhen(timed(o.when)), then: parseThen(o.then) };
+}
+
 // Момент сценария не в форме RFC 3339 (when.at, query.at, read.at — строка, R53): уровень — по операции сценария, одно
 // правило для check, gen, render, diff и parity. Операция читает часы (operationUsesNow: команда с вызванными по цепочке,
 // её @let, @ensures и уведомления на публикуемые ими события; представление; чтение по id — @readGuard) — ошибка: момент дойдёт до симулятора и часов Go.
@@ -479,8 +500,19 @@ export function loadScenarios(path: string, points?: SourcePoint[], register?: R
   doc.momentWarnings = scenarioMoments(path, moments, ir);
   delete doc.fixtures;
   // сценарии как записаны — для обхода по типам модели (src/scenario-ids.ts): вид id проверяется до упрощения записи
-  doc.rawScenarios = structuredClone(doc.scenarios);
-  doc.scenarios = doc.scenarios.map((s: Dict) => {
+  const all: Dict[] = doc.scenarios;
+  const flows = all.map((s, index) => ({ s, index })).filter(x => x.s.steps);
+  // points — по всем сценариям файла; одиночным — свои по порядку, многошаговым — flowPoints
+  if (points && flows.length) {
+    const start = points.length - all.length;
+    doc.flowPoints = flows.map(x => points[start + x.index]);
+    for (const x of [...flows].reverse()) points.splice(start + x.index, 1);
+  }
+  doc.rawFlows = structuredClone(flows.map(x => x.s));
+  doc.flows = flows.map(({ s, index }) => ({ ...s, index, given: typedList(s.given ?? {}),
+    steps: s.steps.map(parseStep), ...(s.given?.rules ? { rules: s.given.rules } : {}) }));
+  doc.rawScenarios = structuredClone(all.filter(s => !s.steps));
+  doc.scenarios = all.filter(s => !s.steps).map((s: Dict) => {
     const given = typedList(s.given ?? {});
     if (s.read) return { ...s, given, read: parseRead(s.read), then: parseReadThen(s.then) };
     if (s.query) return { ...s, given, query: parseQuery(s.query), then: parseQueryThen(s.then) };

@@ -8628,6 +8628,40 @@ interface Bosses {
   goTest(quiet);
 });
 
+test('многошаговый сценарий (F01, M1): fmt принимает шаги; check до исполнения шагов (M2) — ошибка с координатами, одиночные — как раньше', () => {
+  const model = COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "d-1", n: 0 })
+model Deputy { id: string; @status status: S; n: int64; }
+@commands(Deputy)
+interface Deputies { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("n", "self.n + 1") Touch(): void; }`;
+  const scen = SCEN(` - id: one
+   section: s
+   title: Один
+   given: {Deputy: {id: d-1, status: Active}}
+   when: {Touch: {}, by: Clerk}
+   then: {Deputy: {n: 1}}
+ - id: two
+   section: s
+   title: Два шага
+   given: {Deputy: {id: d-1, status: Active}}
+   steps:
+     - when: {Touch: {}, by: Clerk, at: "2026-03-05T09:00:00Z"}
+       then: {Deputy: {n: 1}}
+     - read: {Deputy: d-1, by: Clerk}
+       then: {Deputy: {n: 1}}
+`);
+  const dir = project(model, scen);
+  const c = jsonCLI(dir, 'check');
+  assert.equal(c.ok, false);
+  const e = c.diagnostics.filter((d: any) => d.severity === 'error');
+  assert.deepEqual(e.map((d: any) => [d.code, d.scenario, d.location.line]), [['scenario.check', 'two', 10]], JSON.stringify(e));
+  assert.match(e[0].message, /многошаговый сценарий \(steps\)/);
+  assert.equal(c.summary.passed, 1);
+  const f = jsonCLI(dir, 'fmt', 'spec/main.scenarios.yaml');
+  assert.ok(f.ok, JSON.stringify(f.diagnostics));
+});
+
 test('строки результата запроса: items и rows — синонимы и в нормализации (@scale, момент) — модель строки по представлению (R57)', () => {
   const dir = project(COMMON + `
 @aggregate @initial(S.Active) @terminal()

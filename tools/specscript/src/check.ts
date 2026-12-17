@@ -394,6 +394,8 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
 
   for (const file of files) {
     log(`\nСценарии: ${file.path}\n`);
+    // F01, до M2: шаги разобраны и проверены по форме, но не исполняются — не засчитывать молча
+    for (const [k, f] of (file.flows ?? []).entries()) { current = { scenario: f.id, location: file.flowPoints![k] }; fail(f.id, 'многошаговый сценарий (steps): исполнение — следующий этап F01 (M2)'); }
     for (const [i, sc] of file.scenarios.entries()) {
       current = { scenario: sc.id, location: file.points[i], command: sc.when?.command };
       const before = summary.errors;

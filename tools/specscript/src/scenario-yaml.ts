@@ -122,9 +122,54 @@ function validate(doc: Dict, location: (path: (string | number)[]) => SourcePoin
     const point = location(['scenarios', i, 'id']);
     register(s.id, point);
     points?.push(point);
-    keys(s, ['id', 'section', 'title', 'why', 'given', 'when', 'query', 'read', 'then'], fail);
+    keys(s, ['id', 'section', 'title', 'why', 'given', 'when', 'query', 'read', 'then', 'steps'], fail);
+    const givenOk = (commands: boolean) => {
+      if (s.given == null) return;
+      if (!object(s.given)) fail('given', 'ожидался объект');
+      givenData(s.given, commands, where('given'));
+    };
+    if ('steps' in s) {
+      // многошаговый (F01): шаги вместо одного действия; время шага не раньше прошлого
+      for (const k of [...Object.keys(options), 'then']) if (k in s) fail(k, `«${k}» — у шага: при steps действие и ожидание задаются в каждом шаге`);
+      if (!Array.isArray(s.steps) || s.steps.length < 2) fail('steps', 'нужен список хотя бы из двух шагов (один шаг — обычная запись when | query | read и then)');
+      let last: { at: string; ms: number; n: number } | undefined;
+      const stepOps = s.steps.map((step: Dict, n: number) => {
+        if (!object(step)) at(['scenarios', i, 'steps', n], id, real)('', 'шаг — объект: when | query | read, then, title?');
+        return (Object.keys(options) as string[]).find(k => k in step);
+      });
+      givenOk(stepOps.includes('when'));
+      for (const [n, step] of s.steps.entries()) {
+        const stepAt = (block?: string) => at(['scenarios', i, 'steps', n, ...(block ? [block] : [])], id, real);
+        if (!object(step)) stepAt()('', 'шаг — объект: when | query | read, then, title?');
+        keys(step, ['title', ...Object.keys(options), 'then'], stepAt());
+        if ('title' in step && (typeof step.title !== 'string' || !step.title)) stepAt()('title', 'нужна строка');
+        const op = action(step, stepAt, `шаг ${n + 1}: `);
+        expect(step, op, stepAt);
+        const t = step[op].at;
+        if (typeof t === 'string' && !momentProblem(t)) {
+          const ms = Date.parse(t);
+          if (last && ms < last.ms) stepAt(op)('at', `«${t}» раньше времени шага ${last.n + 1} («${last.at}»): время сценария не идёт назад`);
+          last = { at: t, ms, n };
+        }
+      }
+    } else {
+      // одиночный: действие, given, ожидание — порядок проверок как до steps
+      const op = action(s, where, '');
+      givenOk(op === 'when');
+      expect(s, op, where);
+    }
+  }
+
+  function expect(s: Dict, op: keyof typeof options, where: (block?: string) => Fail) {
+    if (!object(s.then)) where()('then', 'ожидался объект с результатом');
+    expectations(s.then, op, s[op], where('then'));
+  }
+
+  // действие и ожидание — у одиночного сценария (s) или у шага; where — путь блока; what — «шаг N: » для сообщений
+  function action(s: Dict, where: (block?: string) => Fail, what: string): keyof typeof options {
+    const fail = where();
     const ops = (Object.keys(options) as (keyof typeof options)[]).filter(k => k in s);
-    if (ops.length !== 1) fail('', 'нужно одно из when (команда), query (представление), read (чтение по id)');
+    if (ops.length !== 1) fail('', `${what}нужно одно из when (команда), query (представление), read (чтение по id)`);
     const op = ops[0], input = s[op];
     if (!object(input)) fail(op, 'ожидался объект');
     keys(input, options[op], where(op), true);
@@ -147,12 +192,7 @@ function validate(doc: Dict, location: (path: (string | number)[]) => SourcePoin
     if ('count' in input && typeof input.count !== 'boolean') fail('query.count', 'true или false');
     if ('sort' in input && typeof input.sort !== 'string') fail('query.sort', 'нужна строка');
     if ('limit' in input && (!Number.isSafeInteger(input.limit) || input.limit < 1)) fail('query.limit', 'целое больше 0');
-    if (s.given != null) {
-      if (!object(s.given)) fail('given', 'ожидался объект');
-      givenData(s.given, op === 'when', where('given'));
-    }
-    if (!object(s.then)) fail('then', 'ожидался объект с результатом');
-    expectations(s.then, op, input, where('then'));
+    return op;
   }
 }
 

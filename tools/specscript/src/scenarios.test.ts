@@ -137,3 +137,106 @@ test('таблица не теряет столбцы и не перезапис
     [table.replace('books/old', 'books--live'), /имя теста TestScenario_books_live/],
   ] as const) assert.throws(() => load(bad), message);
 });
+
+// F01, M1: многошаговая запись — разбор, время шагов, ошибки формы с путём шага
+const FLOW = `  - id: inv/flow
+    section: s
+    title: Оплата по частям
+    given: { Invoice: { status: Issued }, rules: { insured: true } }
+    steps:
+      - title: Часть картой
+        when: { Pay: { method: Card, amount: 100000 }, by: Receptionist, as: "1003", at: 2026-11-10T10:45:00+03:00 }
+        then: { Invoice: { status: PartiallyPaid }, events: [PaymentReceived] }
+      - when: { Pay: { method: Cash, amount: 999999 }, by: Receptionist, as: "1003" }
+        then: { error: Overpayment }
+      - when: { Pay: { method: Cash, amount: 130000 }, by: Receptionist, at: 2026-11-10T10:50:00+03:00 }
+        then: { Invoice: { status: Paid } }
+      - read: { Invoice: invoice_1, by: Receptionist }
+        then: { Invoice: { status: Paid } }
+  - id: inv/one
+    section: s
+    title: Обычный
+    when: { Pay: { method: Card, amount: 1 }, by: Receptionist }
+    then: { Invoice: { status: PartiallyPaid } }
+`;
+
+test('многошаговый сценарий (F01): шаги разобраны, время без at — от прошлого шага; одиночные — прежние, с прежними координатами', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'specscript-scenarios-'));
+  try {
+    const path = join(dir, 'x.scenarios.yaml');
+    writeFileSync(path, `title: Проверка\nsections: { s: { title: Раздел } }\nscenarios:\n${FLOW}`);
+    const points: SourcePoint[] = [];
+    const doc = loadScenarios(path, points);
+    assert.deepEqual(doc.scenarios.map(s => s.id), ['inv/one']);
+    assert.deepEqual(points.map(p => p.line), [18]);
+    assert.deepEqual(doc.flowPoints?.map(p => p.line), [4]);
+    const [f] = doc.flows!;
+    assert.equal(f.index, 0);
+    assert.deepEqual(f.rules, { insured: true });
+    assert.deepEqual(f.given, { Invoice: [{ status: 'Issued' }] });
+    assert.equal(f.steps.length, 4);
+    assert.equal(f.steps[0].title, 'Часть картой');
+    assert.deepEqual(f.steps.map(s => (s.when ?? s.query ?? s.read)?.at),
+      ['2026-11-10T10:45:00+03:00', '2026-11-10T10:45:00+03:00', '2026-11-10T10:50:00+03:00', '2026-11-10T10:50:00+03:00']);
+    assert.deepEqual(f.steps[1].then, { error: 'Overpayment' });
+    assert.equal(f.steps[1].when?.as, '1003');
+    assert.equal(f.steps[2].when?.as, undefined);
+    assert.deepEqual(f.steps[3].read, { type: 'Invoice', id: 'invoice_1', actor: 'Receptionist', at: '2026-11-10T10:50:00+03:00' });
+    assert.deepEqual(doc.rawScenarios?.map((s: any) => s.id), ['inv/one']);
+    assert.deepEqual(doc.rawFlows?.map((s: any) => s.id), ['inv/flow']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('многошаговый сценарий (F01): ошибки формы — с путём шага и координатами', () => {
+  const file = 'x.scenarios.yaml', text = `scenarios:\n${FLOW}`;
+  for (const [bad, field, line, message] of [
+    // время назад
+    [text.replace('at: 2026-11-10T10:50:00+03:00 }', 'at: 2026-11-10T10:40:00+03:00 }'), 'steps.2.when.at', 12, /раньше времени шага 1/],
+    // шаг без then
+    [text.replace('        then: { error: Overpayment }\n', ''), 'steps.1.then', 10, /ожидался объект с результатом/],
+    // два действия в шаге
+    [text.replace('      - read: { Invoice: invoice_1, by: Receptionist }', '      - read: { Invoice: invoice_1, by: Receptionist }\n        query: { All: {}, by: Receptionist }'), 'steps.3', 14, /шаг 4: нужно одно из when/],
+    // неизвестный ключ шага
+    [text.replace('      - title: Часть картой', '      - title: Часть картой\n        given: {}'), 'steps.0.given', 8, /неизвестный ключ «given»/],
+    // ожидание запроса в шаге — по виду операции шага
+    [text.replace('then: { Invoice: { status: Paid } }\n  - id', 'then: { ids: [] }\n  - id'), 'steps.3.then.ids', 15, /неизвестный ключ «ids»/],
+    // when рядом со steps
+    [text.replace('    steps:', '    when: { Pay: {}, by: Receptionist }\n    steps:'), 'when', 6, /у шага: при steps/],
+    // один шаг
+    [text.replace(/      - when: \{ Pay: \{ method: Cash, amount: 999999[^]*?      - read: \{ Invoice: invoice_1, by: Receptionist \}\n        then: \{ Invoice: \{ status: Paid \} \}\n/, ''), 'steps', 7, /хотя бы из двух шагов/],
+    // пустой title
+    [text.replace('title: Часть картой', 'title: ""'), 'steps.0.title', 7, /нужна строка/],
+  ] as const) {
+    assert.throws(() => parseScenarioYaml(bad, file), (e: unknown) => {
+      assert.ok(e instanceof InputError, String(e));
+      assert.equal(e.diagnostic.scenario, 'inv/flow');
+      assert.equal(e.diagnostic.field, field, e.message);
+      assert.equal(e.diagnostic.location?.line, line, e.message);
+      assert.match(e.message, message);
+      return true;
+    });
+  }
+  // given.rules — можно, если среди шагов есть команда; только запросы и чтения — нет
+  const reads = text.replace(/        when: \{ Pay: \{ method: Card[^\n]*\n        then: [^\n]*\n/, '        read: { Invoice: invoice_1, by: Receptionist }\n        then: { Invoice: { status: Issued } }\n')
+    .replace(/      - when: \{ Pay: \{ method: Cash, amount: 999999[^]*?then: \{ Invoice: \{ status: Paid \} \}\n      - read/, '      - read');
+  assert.throws(() => parseScenarioYaml(reads, file), /неизвестный ключ «rules»/);
+});
+
+test('многошаговый сценарий (F01): подстановки examples — и в шагах', () => {
+  const doc = load(`  - section: s
+    given: { Invoice: { status: Issued } }
+    steps:
+      - when: { Pay: { method: { $: method }, amount: 100000 }, by: Receptionist }
+        then: { Invoice: { status: PartiallyPaid } }
+      - when: { Pay: { method: Cash, amount: { $: rest } }, by: Receptionist }
+        then: { error: { $: error } }
+    examples:
+      - { id: inv/flow-card, title: Картой, method: Card, rest: 999999, error: Overpayment }
+      - { id: inv/flow-cash, title: Наличными, method: Cash, rest: 0, error: AmountInvalid }
+`);
+  assert.deepEqual(doc.scenarios, []);
+  assert.deepEqual(doc.flows!.map(f => [f.id, f.index, f.steps[0].when?.args.method, f.steps[1].when?.args.amount, f.steps[1].then]),
+    [['inv/flow-card', 0, 'Card', 999999, { error: 'Overpayment' }], ['inv/flow-cash', 1, 'Cash', 0, { error: 'AmountInvalid' }]]);
+});
