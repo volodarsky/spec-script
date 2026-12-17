@@ -25,6 +25,7 @@ import { compileModel, position, type CompiledModel } from './compile-model.ts';
 import type { SourcePoint } from './command-ir.ts';
 import { scenarioNames } from './scenario-names.ts';
 import { PlanError } from './exec-plan.ts';
+import { httpEnabled, SYSTEM } from './http.ts';
 import type { ProbeResult } from './gen-refusal.ts';
 
 const irPath = 'out/model.ir.json';
@@ -404,6 +405,13 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     const who = (sc.when ?? sc.query ?? sc.read)?.actor;
     const declared: string[] = (ir.roleEnum ? ir.enums?.[ir.roleEnum] : undefined) ?? ir.roles ?? ir.actors;
     if (who !== undefined && !declared.includes(who)) { fail(sc.id, `by: роль «${who}» не объявлена в модели (роли: ${declared.join(', ')})`); return; }
+    // роль не принимается по HTTP (ни одна операция её не разрешает — нет в External): через HTTP был бы 401, а не отказ
+    // сценария; тест Go в режиме SPEC_VIA=http проверяет сценарий прямым вызовом и пишет об этом в журнал (R63, решение человека)
+    if (who !== undefined && who !== SYSTEM && !ir.actors.includes(who) && httpEnabled(loadProfile())) {
+      const d = { source: 'scenario' as const, severity: 'warning' as const, code: 'scenario.http-role' as const, scenario: sc.id, field: `${sc.when ? 'when' : sc.query ? 'query' : 'read'}.by`,
+        message: `роль «${who}» не принимается по HTTP (ни одна операция её не разрешает): через HTTP — 401 Unauthenticated, сценарий проверяется прямым вызовом` };
+      report.add(d, `⚠ ${d.scenario}: ${d.field} — ${d.message}`);
+    }
     if (sc.query) { checkQuery(sc); return; }
     if (sc.read) { checkRead(sc); return; }
 

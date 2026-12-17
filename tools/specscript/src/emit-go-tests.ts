@@ -13,6 +13,11 @@ import { readdirSync } from 'node:fs';
 // Участник сценария: константа domain.Actor<Роль> есть только у ролей, которым что-то разрешено (ir.actors);
 // объявленная, но нигде не разрешённая роль (сценарий отказа по роли) — литерал с domain.Role<Роль> (R63)
 // Роль не из объявленных (опечатка) — ошибка генерации, как неизвестное представление: Go-тест с ней не собрался бы.
+// По HTTP приходят только внешние роли (api.External: разрешённые хоть где-то, кроме System); остальные — прямой вызов (R63)
+const viaHTTP = (role: string) => role !== SYSTEM && (ir.actors as string[]).includes(role);
+// роль объявлена, но по HTTP не принимается: в режиме HTTP — прямой вызов, запись в журнал теста (check: scenario.http-role)
+const directNote = (role: string) => role !== SYSTEM && !viaHTTP(role)
+  ? `\tif h.api != nil {\n\t\tt.Log(${q(`роль ${role} не принимается по HTTP — сценарий проверен прямым вызовом`)})\n\t}\n` : '';
 function actorGo(role: string, as?: string): string {
   const declared: string[] = (ir.roleEnum ? ir.enums?.[ir.roleEnum] : undefined) ?? ir.roles ?? ir.actors;
   if (!declared.includes(role)) throw new Error(`сценарий: роль «${role}» не объявлена в модели (роли: ${declared.join(', ')}) — specscript check`);
@@ -154,13 +159,14 @@ export function emitTests(): void {
       const statusOf = (t: string) => ir.aggregates[t].stateField;
       const description = `${sc.title}${sc.why ? ' — ' + sc.why : ''}`.replace(/\r?\n/g, '\n// ');
       s += `// ${description}\nfunc ${testName(sc.id)}(t *testing.T) {\n\th := newHarness(t)\n`;
+      if (http) s += directNote((sc.when ?? sc.query ?? sc.read)!.actor);
       if (USES_NOW) s += `\th.svc.SetClock(${RT}.FixedClock(${q((sc.when ?? sc.query ?? sc.read)?.at ?? DEFAULT_AT)}))\n`;
       if (RULES.length) s += `\th.svc.SetRules(testRules{${Object.entries(sc.when ? sc.rules ?? {} : {}).map(([k, v]) => `${q(k)}: ${v}`).join(', ')}})\n`;
       if (sc.read) {
         s += givenGo(sc).code;
         const rd = sc.read;
         const actorLit = actorGo(rd.actor, rd.as);
-        const path = http && rd.actor !== SYSTEM && !ir.aggregates[rd.type].read?.none ? routes.bases[rd.type] + '/' + encodeURIComponent(rd.id) : '';
+        const path = http && viaHTTP(rd.actor) && !ir.aggregates[rd.type].read?.none ? routes.bases[rd.type] + '/' + encodeURIComponent(rd.id) : '';
         s += `\t${'error' in sc.then ? '_' : 'got'}, err := h.read(${actorLit}, ${q(path)}, func() (any, error) {\n\t\treturn h.svc.Read${rd.type}(h.ctx, ${actorLit}, ${q(rd.id)})\n\t})\n`;
         if ('error' in sc.then) s += `\th.isErr(err, ${errGo(sc.then.error)})\n`;
         else {
@@ -186,7 +192,7 @@ export function emitTests(): void {
         const direct = PG
           ? `func() ([]string, string, error) {\n\t\tp, err := h.svc.${qv.view}(h.ctx, ${actorLit}, in${pageLit})\n\t\treturn specrt.Map(p.Items, func(x *domain.${T}) string { return x.ID }), p.Cursor, err\n\t}`
           : `func() ([]string, error) {\n\t\txs, err := h.svc.${qv.view}(h.ctx, ${actorLit}, in)\n\t\treturn specrt.Map(xs, func(x *domain.${T}) string { return x.ID }), err\n\t}`;
-        const route = http && qv.actor !== SYSTEM ? viewRouteOf(routes, qv.view) : undefined;
+        const route = http && viaHTTP(qv.actor) ? viewRouteOf(routes, qv.view) : undefined;
         // параметры запроса — в порядке объявления (детерминированно); курсор (base64url) — как есть
         const qs = [...Object.keys(ir.aggregates[T].views[qv.view].params).filter(k => k in qv.args)
           .map(k => `${encodeURIComponent(k)}=${encodeURIComponent(String(qv.args[k]))}`), ...(PG && qv.limit !== undefined ? [`limit=${qv.limit}`] : []),
@@ -227,7 +233,7 @@ export function emitTests(): void {
       if (Object.keys(sc.when.args).length) s += `\th.patch(&in, ${bq(JSON.stringify(sc.when.args))})\n`;
       const actorLit = actorGo(sc.when.actor, sc.when.as);
       const direct = `h.svc.${sc.when.command}(h.ctx, ${actorLit}, ${F ? '' : `${tv!.v}.ID, `}in)`;
-      const route = http && sc.when.actor !== SYSTEM ? routeOf(routes, sc.when.command) : undefined;
+      const route = http && viaHTTP(sc.when.actor) ? routeOf(routes, sc.when.command) : undefined;
       // allowed до команды: успех — команда была в списке; отказ по роли или статусу — не было
       const ap = ALLOWED && !F ? allowedPlan(ir, ROUTES, type).find(p => p.cmd === sc.when.command) : undefined;
       if (ap) {
@@ -262,7 +268,7 @@ export function emitTests(): void {
           if (cr.data.id) cid = String(cr.data.id);
           else try { cid = createdIdOf(ir, sc, type, cr.type, cr.nth); } catch (e: any) { throw new Error(`${sc.id}: ${e.message}`); }
           s += expectGo(cr.type, `h.st.${cr.type}(${q(cid)})`, cr.data);
-          if (http && routeOf(routes, sc.when.command)?.creates === cr.type && sc.when.actor !== SYSTEM)
+          if (http && routeOf(routes, sc.when.command)?.creates === cr.type && viaHTTP(sc.when.actor))
             s += `\th.createdAt(${q(routes.bases[cr.type] + '/' + cid)})\n`;
           if (http) s += `\th.view(h.st.${cr.type}(${q(cid)}), ${bq(JSON.stringify(cr.data))})\n`;
         }

@@ -18,6 +18,36 @@ export function usesNow(ir: IR, X = expressionIndex(ir)): boolean {
     Object.keys(a.views ?? {}).some(v => X.where(x => x.owner.kind === 'view' && x.owner.aggregate === an && x.owner.name === v).usesNow));
 }
 
+// Читает ли часы операция сценария (R53: дата без времени в at — ошибка только для такой операции).
+// Команда — с командами, вызванными по цепочке (@invokes, @invokesEach), их @let и @ensures; уведомления — любые (событие
+// может их вызвать). Представление — его условия и выборка. Чтение по id — @readGuard агрегата. Неизвестная операция — да.
+export function operationUsesNow(ir: IR, op: 'when' | 'query' | 'read', name: string, X = expressionIndex(ir)): boolean {
+  const aggs = Object.entries<any>(ir.aggregates);
+  if (op === 'read') return !ir.aggregates[name] || X.where(x => x.owner.kind === 'read' && x.owner.aggregate === name).usesNow;
+  if (op === 'query') {
+    const owner = aggs.find(([, a]) => a.views?.[name]);
+    return !owner || X.where(x => x.owner.kind === 'view' && x.owner.aggregate === owner[0] && x.owner.name === name).usesNow;
+  }
+  const start = aggs.find(([, a]) => a.commands[name]);
+  if (!start || X.where(x => x.owner.kind === 'notify').usesNow) return true;
+  const seen = new Set<string>(), todo: [string, string][] = [[start[0], name]];
+  while (todo.length) {
+    const [an, cn] = todo.pop()!;
+    if (seen.has(`${an}.${cn}`)) continue;
+    seen.add(`${an}.${cn}`);
+    const a = ir.aggregates[an], c = a?.commands[cn];
+    if (!c) return true;
+    if (X.command(an, cn).usesNow || X.where(x => (x.owner.kind === 'let' || x.owner.kind === 'ensures') && x.owner.aggregate === an
+      && String(x.owner.name).startsWith(`${cn}.`)).usesNow) return true;
+    for (const b of c.branches) for (const inv of [...(b.invokes ?? []), ...(b.invokesEach ?? [])] as any[]) {
+      const rel = { ...(a.relations ?? {}), ...(c.relations ?? {}) }[inv.relation];
+      if (!rel) return true;
+      todo.push([rel.aggregate, inv.command]);
+    }
+  }
+  return false;
+}
+
 // имя → чем занято; поля Base (UOW, IDs, Fx, Clock), In и Now — всегда
 export function serviceMembers(ir: IR, profile: Profile): Map<string, string> {
   const taken = new Map<string, string>();

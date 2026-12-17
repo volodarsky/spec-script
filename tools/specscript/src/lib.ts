@@ -2,9 +2,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { stringify as stringifyYaml } from 'yaml';
 import { parseScenarioYaml, scenarioDocument } from './scenario-yaml.ts';
-import { InputError } from './diagnostics.ts';
+import type { MomentIssue } from './scenario-yaml.ts';
 import type { Diagnostic } from './diagnostics.ts';
-import { usesNow } from './go-names.ts';
+import { operationUsesNow } from './go-names.ts';
 import type { scenarioNames } from './scenario-names.ts';
 export { parseScenarioYaml };
 import { Environment, parse as parseCel } from '@marcbachmann/cel-js';
@@ -444,23 +444,30 @@ function parseReadThen(o: Dict): ReadThen {
   return { fields: t[0][1] };
 }
 
-// Момент сценария не в форме RFC 3339 (when.at, query.at, read.at — строка, R53): уровень — по модели, одно правило для
-// check, gen, render, diff и parity. Часы модели используются (usesNow — как часы тестов Go, emit-go-tests.ts) — ошибка:
-// момент дойдёт до симулятора и FixedClock. Не используются — at ни на что не влияет: предупреждение, как вход 1.8.0.
+// Момент сценария не в форме RFC 3339 (when.at, query.at, read.at — строка, R53): уровень — по операции сценария, одно
+// правило для check, gen, render, diff и parity. Операция читает часы (operationUsesNow: команда с вызванными по цепочке,
+// её @let, @ensures и уведомления; представление; чтение по id — @readGuard) — ошибка: момент дойдёт до симулятора и часов Go.
+// Не читает — at ни на что не влияет: предупреждение, как вход 1.8.0 (решение человека: по операции, а не по проекту).
 // Модель — переданная (check, diff, parity, mutate), иначе out/model.ir.json проекта сценариев (gen, render);
 // модели нет — ошибка (часов не исключить).
 const clocksOf = (path: string, ir?: IR) => {
-  if (ir) return usesNow(ir);
-  const file = join(dirname(dirname(path)), 'out', 'model.ir.json');
-  return !existsSync(file) || usesNow(loadIR(file));
+  if (!ir) {
+    const file = join(dirname(dirname(path)), 'out', 'model.ir.json');
+    if (!existsSync(file)) return () => true;
+    ir = loadIR(file);
+  }
+  const model = ir;
+  return (m: MomentIssue) => !m.op || !m.operation || operationUsesNow(model, m.op, m.operation);
 };
 export function loadScenarios(path: string, points?: SourcePoint[], register?: ReturnType<typeof scenarioNames>, ir?: IR): ScenarioFile {
-  const moments: InputError[] = [];
+  const moments: MomentIssue[] = [];
   const doc = scenarioDocument(readFileSync(path, 'utf8'), path, points, register, moments).doc;
-  if (moments.length && clocksOf(path, ir)) throw moments[0];
+  const clocks = moments.length ? clocksOf(path, ir) : () => false;
+  const fatal = moments.find(m => clocks(m));
+  if (fatal) throw fatal;
   // предупреждения — для check (check.ts: loadScenarioSet); книга показывает момент как записан
   doc.momentWarnings = moments.map((e): Diagnostic => ({ ...e.diagnostic, code: 'scenario.moment', severity: 'warning',
-    message: `${e.diagnostic.message} — часы модели (now) не используются, момент ни на что не влияет` }));
+    message: `${e.diagnostic.message} — ${e.operation ?? 'операция'} не читает часы (now), момент ни на что не влияет` }));
   delete doc.fixtures;
   // сценарии как записаны — для обхода по типам модели (src/scenario-ids.ts): вид id проверяется до упрощения записи
   doc.rawScenarios = structuredClone(doc.scenarios);

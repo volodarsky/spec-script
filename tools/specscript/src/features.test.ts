@@ -7383,14 +7383,23 @@ interface CaseViews { @by(Actor.Clerk) @orderBy("id") All(): Case[]; }
   const c = jsonCLI(dir, 'check');
   assert.deepEqual(c.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => `${d.scenario}: ${d.message}`), []);
   assert.equal(c.summary.passed, 6);
+  // по HTTP Nurse не принимается (401): предупреждение — по сценарию с Nurse, у Vet (есть в External) — нет
+  assert.deepEqual(c.diagnostics.filter((d: any) => d.code === 'scenario.http-role').map((d: any) => [d.scenario, d.field, d.severity]),
+    [['cmd/nurse', 'when.by', 'warning'], ['cmd/nurse-as', 'when.by', 'warning'], ['query/nurse', 'query.by', 'warning'], ['read/nurse', 'read.by', 'warning']]);
   const g = specscript(dir, 'gen');
   assert.ok(g.ok, g.out);
   const go = goText(dir);
+  assert.equal(go.match(/t\.Log\("роль Nurse не принимается по HTTP — сценарий проверен прямым вызовом"\)/g)?.length, 4);
+  assert.doesNotMatch(go, /роль Vet не принимается/);
   assert.doesNotMatch(go, /domain\.ActorNurse\b/);
   assert.match(go, /domain\.Actor\{Role: domain\.RoleNurse\}/);
   assert.match(go, /domain\.Actor\{Role: domain\.RoleNurse, ID: "n-7"\}/);
   assert.match(go, /domain\.ActorVet\b/);
   goTest(dir);
+  // через HTTP: Vet — 403 ActorNotAllowed от транспорта; Nurse — прямой вызов (через HTTP был бы 401)
+  const via = process.env.SPEC_VIA;
+  process.env.SPEC_VIA = 'http';
+  try { goTest(dir); } finally { if (via === undefined) delete process.env.SPEC_VIA; else process.env.SPEC_VIA = via; }
   if (HAS_GO) { const p = jsonCLI(dir, 'parity'); assert.ok(p.ok, JSON.stringify(p.diagnostics)); }
   // опечатка в роли — ошибка сценария до Go
   const typo = project(model, SCEN(sc('cmd/typo', 'when: {Touch: {}, by: Nurs}', '{error: ActorNotAllowed}')));
@@ -7686,11 +7695,12 @@ test('момент сценария после смещения — в UTC го�
     const model = COMMON + `
 @aggregate @initial(S.Active) @terminal()
 @sample(#{ id: "d-1" })
+@readGuard("!has(self.mark) || self.mark <= now")
 model Deputy { id: string; @status status: S; mark?: utcDateTime; }
 @commands(Deputy)
 interface Deputies { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("mark", "now") Touch(): void; }
 @views(Deputy)
-interface DeputyViews { @by(Actor.Clerk) @orderBy("id") All(): Deputy[]; }`;
+interface DeputyViews { @by(Actor.Clerk) @orderBy("id") @filter("!has(self.mark) || self.mark <= now") All(): Deputy[]; }`;   // часы читают все три операции (R53: уровень — по операции)
     const G = 'given: {Deputy: {id: d-1, status: Active}}';
     const touch = (id: string, at: string, mark: string) => ` - id: ${id}
    section: s
@@ -7763,11 +7773,11 @@ test('момент сценария: when/query/read.at — RFC 3339 с пояс
 @aggregate @initial(S.Active) @terminal()
 @sample(#{ id: "d-1", fromDate: "2026-03-01", toDate: "2026-03-10" })
 @readGuard("self.fromDate <= date(now) && self.toDate >= date(now)")
-model Deputy { id: string; @status status: S; fromDate: plainDate; toDate: plainDate; }
+model Deputy { id: string; @status status: S; fromDate: plainDate; toDate: plainDate; mark?: utcDateTime; }
 @commands(Deputy)
-interface Deputies { @by(Actor.Clerk) @from(S.Active) @keepStatus Touch(): void; }
+interface Deputies { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("mark", "now") Touch(): void; }   // часы читают все три операции (R53: уровень — по операции)
 @views(Deputy)
-interface DeputyViews { @by(Actor.Clerk) @orderBy("id") All(): Deputy[]; }`;
+interface DeputyViews { @by(Actor.Clerk) @orderBy("id") @filter("date(now) >= self.fromDate") All(): Deputy[]; }`;
     const G = 'given: {Deputy: {id: d-1, status: Active, fromDate: "2026-03-01", toDate: "2026-03-10"}}';
     const read = (id: string, at: string | undefined, then: string) => ` - id: ${id}
    section: s
@@ -7839,7 +7849,7 @@ interface DeputyViews { @by(Actor.Clerk) @orderBy("id") All(): Deputy[]; }`;
   } finally { if (tzWas === undefined) delete process.env.TZ; else process.env.TZ = tzWas; }
 });
 
-test('момент сценария в форме не RFC 3339: часы модели не используются — предупреждение, verify проходит, как в 1.8.0; используются — ошибка (R53)', () => {
+test('момент сценария в форме не RFC 3339: операция не читает часы — предупреждение, verify проходит, как в 1.8.0; читает (и через вызов, @readGuard, @filter) — ошибка только у неё (R53)', () => {
   const model = (touch: string) => COMMON + `
 @aggregate @initial(S.Active) @terminal()
 @sample(#{ id: "d-1", fromDate: "2026-03-01", toDate: "2026-03-10" })
@@ -7910,18 +7920,68 @@ interface DeputyViews { @by(Actor.Clerk) @orderBy("id") All(): Deputy[]; }`;
   const n = jsonCLI(num, 'check');
   assert.ok(!n.ok);
   assert.deepEqual(n.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => [d.field, /нужна строка/.test(d.message)]), [['read.at', true]]);
-  // часы есть в модели (Touch пишет now) — ошибка, в том числе у чтения, которое часы не читает: часы теста Go ставятся
-  // на весь проект (FixedClock), политика — «весь проект» (план, R53c). Как любая ошибка формы — первая в файле, с координатами
+  // часы читает только Touch (решение человека: уровень — по операции сценария, не по проекту): чтение и запрос с датой —
+  // предупреждение, как в 1.8.0 (Go: FixedClock с нулевым временем, эти операции его не читают); Touch с датой — ошибка
   const withNow = project(model('@effect("mark", "now")'), scen);
   const w = jsonCLI(withNow, 'check', '--strict');
   assert.ok(!w.ok);
   const e = w.diagnostics.filter((d: any) => d.severity === 'error');
-  assert.deepEqual(e.map((d: any) => [d.scenario, d.field, d.code, d.location.file]), [['read-date', 'read.at', 'scenario.structure', 'spec/main.scenarios.yaml']]);
-  assert.ok(e[0].location.line > 1 && e[0].message.includes('дата без времени и пояса') && e[0].message.includes('2026-03-05T09:00:00+03:00'), e[0].message);
-  assert.ok(!w.diagnostics.some((d: any) => d.code === 'scenario.moment'));
+  assert.deepEqual(e.map((d: any) => [d.scenario, d.field, d.code, d.location.file]), [['when-local', 'when.at', 'scenario.structure', 'spec/main.scenarios.yaml']]);
+  assert.ok(e[0].location.line > 1 && e[0].message.includes('2026-03-05T10:00:00') && e[0].message.includes('2026-03-05T09:00:00+03:00'), e[0].message);
   assert.ok(!specscript(withNow, 'gen').ok);
   assert.ok(!existsSync(join(withNow, 'go/tests/zz_spec_main_test.go')));
   assert.ok(!specscript(withNow, 'render').ok);
+  // без when-local: проект с часами в Touch проходит весь путь (ревью: no-now + Touch с now — на 1.9.0 ошибка, на 1.8.0 — успех)
+  const otherOnly = project(model('@effect("mark", "now")'), scen.replace(/ - id: when-local[\s\S]*?(?= - id: query-date)/, ''));
+  const o = jsonCLI(otherOnly, 'check', '--strict');
+  assert.ok(o.ok, JSON.stringify(o.diagnostics));
+  assert.deepEqual(o.diagnostics.filter((d: any) => d.code === 'scenario.moment').map((d: any) => d.scenario), ['read-date', 'query-date', 'ex-date']);
+  assert.ok(o.diagnostics.find((d: any) => d.code === 'scenario.moment').message.includes('Deputy не читает часы'));
+  assert.ok(specscript(otherOnly, 'gen').ok);
+  assert.match(goText(otherOnly), /FixedClock\("2026-03-05"\)/);
+  goTest(otherOnly);
+  if (HAS_GO) {
+    assert.ok(specscript(otherOnly, 'evolve', '--write', 'init').ok);
+    const v = specscript(otherOnly, 'verify', '--strict');
+    assert.ok(v.ok, v.out);
+  }
+  // часы через цепочку и в других местах — ошибка у той операции, что их читает
+  const reads = (m: string, sc1: string, field: string) => {
+    const p = project(m, SCEN(sc('x', sc1, sc1.startsWith('query') ? '{ids: [d-1]}' : '{Deputy: {id: d-1}}')));
+    const j = jsonCLI(p, 'check');
+    assert.deepEqual(j.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => d.field), [field], JSON.stringify(j.diagnostics));
+  };
+  // @readGuard с now — чтение по id
+  reads(model('').replace('model Deputy', '@readGuard("date(now) >= self.fromDate")\nmodel Deputy'), 'read: {Deputy: d-1, by: Clerk, at: "2026-03-05"}', 'read.at');
+  // @filter с now — запрос
+  reads(model('').replace('@orderBy("id") All()', '@orderBy("id") @filter("date(now) >= self.fromDate") All()'), 'query: {All: {}, by: Clerk, at: "2026-03-05"}', 'query.at');
+  // команда без часов вызывает команду с часами — вызывающая читает часы
+  const chain = COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "d-1" })
+model Deputy { id: string; @status status: S; mark?: utcDateTime; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", deputyId: "d-1" })
+model Boss { id: string; @status status: S; @ref(Deputy, "deputy") deputyId: string; }
+@commands(Deputy)
+interface Deputies { @by(Actor.Clerk, Actor.System) @from(S.Active) @keepStatus @effect("mark", "now") Touch(): void; }
+@commands(Boss)
+interface Bosses {
+  @by(Actor.Clerk) @from(S.Active) @branch(#{ when: "true", invokes: #[#{ command: "deputy.Touch" }] }) Poke(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus Idle(): void;
+}`;
+  const cg = (cmd: string) => ` - id: ${cmd}
+   section: s
+   title: ${cmd}
+   given: {Deputy: {id: d-1, status: Active}, Boss: {id: b-1, status: Active, deputyId: d-1}}
+   when: {${cmd}: {}, by: Clerk, on: b-1, at: "2026-03-05"}
+   then: {Boss: {id: b-1}}
+`;
+  const ch = jsonCLI(project(chain, SCEN(cg('Poke') + cg('Idle'))), 'check');
+  assert.deepEqual(ch.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => [d.scenario, d.field]), [['Poke', 'when.at']], JSON.stringify(ch.diagnostics));
+  const ci = jsonCLI(project(chain, SCEN(cg('Idle'))), 'check');
+  assert.ok(ci.ok, JSON.stringify(ci.diagnostics));
+  assert.deepEqual(ci.diagnostics.filter((d: any) => d.code === 'scenario.moment').map((d: any) => d.scenario), ['Idle']);
 });
 
 test('строки результата запроса: items и rows — синонимы и в нормализации (@scale, момент) — модель строки по представлению (R57)', () => {
