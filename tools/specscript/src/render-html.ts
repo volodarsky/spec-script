@@ -6,7 +6,8 @@
 
 import { Marked, Renderer, type Tokens } from 'marked';
 import { existsSync, readFileSync, readdirSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { loadProfile } from './rel.ts';
+import { loadProfile, goPath } from './rel.ts';
+import { apiReader, API_JS, MAP_JS, READER_CSS, type Example } from './reading/reader.ts';
 import { loadBook } from './reading/book.ts';
 import { scenariosHtml, BOOK_CSS, BOOK_JS } from './reading/html.ts';
 import { statusHtml, erHtml, MARK_STATUS, MARK_ER, MODEL_CSS } from './reading/model-views.ts';
@@ -91,10 +92,22 @@ function page(md: string): string {
   });
   // ссылки на документы в сыром HTML (<a href="model.md#…">) — тоже на страницы (ссылки Markdown уже переведены)
   const body = (marked.parse(src) as string).replace(/href="([\w.-]+\.md(?:#[^"]*)?)"/g, (_, h) => `href="${esc(href(h.replace(/&amp;/g, '&')))}"`);
-  return shell(md, body, heads, diagrams, diagrams ? FLOW_CSS + MODEL_CSS : '');
+  if (md === 'api.md' && existsSync(goPath('api/zz_openapi.json'))) {
+    const examples = new Map<string, Example[]>();
+    for (const p of loadBook().pages) {
+      const key = p.kind === 'read' ? `read-${p.aggregate?.toLowerCase()}` : p.operation.toLowerCase();
+      if (!examples.has(key)) examples.set(key, []);
+      examples.get(key)!.push({ anchor: p.anchor, title: p.title, count: p.scenario.query?.count });
+    }
+    const api = apiReader(JSON.parse(readFileSync(goPath('api/zz_openapi.json'), 'utf8')), ir(), examples);
+    // У старых ссылок op-* теперь карточка; полный текст сохраняет все остальные адреса, включая схемы и ошибки.
+    const reference = body.replace(/<h3 id="op-/g, '<h3 id="ref-op-');
+    return shell(md, api.body + `<div class="reference">${reference}</div>`, [], 0, '', API_JS, api.menu);
+  }
+  return shell(md, body, heads, diagrams, diagrams ? FLOW_CSS + MODEL_CSS : '', diagrams ? MAP_JS : '');
 }
 
-function shell(md: string, body: string, heads: Head[], diagrams: number, css = '', js = ''): string {
+function shell(md: string, body: string, heads: Head[], diagrams: number, css = '', js = '', menu = ''): string {
   const title = docTitle(md);
   const nav = docs.map(d => `<a class="doc${d === md ? ' cur' : ''}" href="${pageOf(d)}">${esc(docTitle(d))}</a>`).join('');
   const toc = tocHtml(heads);
@@ -104,11 +117,12 @@ function shell(md: string, body: string, heads: Head[], diagrams: number, css = 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title.replace(/[*`_]/g, ''))}</title>
-<style>${CSS}${css}</style>
+<style>${CSS}${css}${READER_CSS}</style>
 </head>
-<body>
+<body${menu ? ' class="api"' : ''}>
 <aside>
 <nav class="docs">${nav}</nav>
+${menu ? `<a href="#http-api">Справочник и схемы</a>${menu}` : ''}
 ${toc ? `<details class="toc" open><summary>${UI.sections}</summary>${toc}</details>` : ''}
 </aside>
 <main>

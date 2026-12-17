@@ -2,7 +2,7 @@
 
 # HTTP API
 
-Вход — схемы staff (oidc), owners (oidc), dev (headers) (api.auth): у операции — какие из них дают нужную роль. Машиночитаемый контракт — `go/api/zz_openapi.json` (и `GET /openapi.json` у сервиса). Ошибка — JSON `{ "error": код, "field"?, "detail"? }`; коды отказов по правилам модели — в ответе 422. Команды возвращают агрегат после команды и его версию в `ETag`; `If-Match` — выполнить, только если версия не менялась.
+Вход — схемы staff (oidc), owners (oidc), dev (headers) (api.auth): у операции — какие из них дают нужную роль. Машиночитаемый контракт — `go/api/zz_openapi.json` (и `GET /api/v1/openapi.json` у сервиса). Ошибка — JSON `{ "error": код, "field"?, "detail"? }`; коды отказов по правилам модели — в ответе 422. Команды возвращают агрегат после команды и его версию в `ETag`; `If-Match` — выполнить, только если версия не менялась.
 
 <a id="auth"></a>**Вход** (`api.auth` в профиле; у операции — какие схемы дают нужную роль):
 
@@ -36,14 +36,14 @@
 - [4. Вакцина](#api-vaccine) — [GET /vaccines/{id}](#op-getvaccine) · [GET /vaccines/views/vaccine-list](#op-vaccinelist) · [POST /vaccines](#op-createvaccine) · [POST /vaccines/{id}/update](#op-updatevaccine) · [POST /vaccines/{id}/set-vaccine-active](#op-setvaccineactive)
 - [5. Сотрудник](#api-staff) — [GET /staffs/{id}](#op-getstaff) · [GET /staffs/views/staff-by-position](#op-staffbyposition) · [POST /staffs](#op-hire) · [POST /staffs/{id}/change-position](#op-changeposition) · [POST /staffs/{id}/dismiss](#op-dismiss)
 - [6. Владелец](#api-owner) — [GET /owners/{id}](#op-getowner) · [GET /owners/views/owner-by-phone](#op-ownerbyphone) · [GET /owners/views/find-owners](#op-findowners) · [POST /owners](#op-register) · [POST /owners/{id}/update-contacts](#op-updatecontacts) · [POST /owners/{id}/add-pet](#op-addpet) · [POST /owners/{id}/block](#op-block) · [POST /owners/{id}/unblock](#op-unblock)
-- [7. Счёт](#api-invoice) — [GET /invoices/{id}](#op-getinvoice) · [GET /invoices/views/invoices-of-owner](#op-invoicesofowner) · [GET /invoices/views/unpaid-invoices](#op-unpaidinvoices) · [GET /invoices/views/clinic-revenue](#op-clinicrevenue) · [POST /invoices/{id}/pay](#op-pay) · [POST /invoices/{id}/pay-by-insurance](#op-paybyinsurance) · [POST /invoices/{id}/cancel](#op-cancelinvoice) · [POST /invoices/{id}/refund](#op-refund)
+- [7. Счёт](#api-invoice) — [GET /invoices/{id}](#op-getinvoice) · [GET /invoices/views/invoices-of-owner](#op-invoicesofowner) · [GET /invoices/views/unpaid-invoices](#op-unpaidinvoices) · [GET /invoices/views/unpaid-invoices/count](#op-unpaidinvoicescount) · [GET /invoices/views/clinic-revenue](#op-clinicrevenue) · [POST /invoices/{id}/pay](#op-pay) · [POST /invoices/{id}/pay-by-insurance](#op-paybyinsurance) · [POST /invoices/{id}/cancel](#op-cancelinvoice) · [POST /invoices/{id}/refund](#op-refund)
 - [8. Приём](#api-visit) — [GET /visits/{id}](#op-getvisit) · [GET /visits/views/visits-of-pet](#op-visitsofpet) · [POST /visits/{id}/record-exam](#op-recordexam) · [POST /visits/{id}/prescribe](#op-prescribe) · [POST /visits/{id}/add-service](#op-addservice) · [POST /visits/{id}/remove-service](#op-removeservice) · [POST /visits/{id}/vaccinate](#op-vaccinate) · [POST /visits/{id}/complete](#op-complete)
 - [9. Прививка](#api-vaccination) — [GET /vaccinations/{id}](#op-getvaccination) · [GET /vaccinations/views/vaccinations-of-pet](#op-vaccinationsofpet)
 - [10. Питомец](#api-pet) — [GET /pets/{id}](#op-getpet) · [GET /pets/views/pets-of-owner](#op-petsofowner) · [GET /pets/views/pet-by-chip](#op-petbychip) · [POST /pets/{id}/update](#op-updatepet) · [POST /pets/{id}/set-chip](#op-setchip) · [POST /pets/{id}/add-allergy](#op-addallergy) · [POST /pets/{id}/remove-allergy](#op-removeallergy) · [POST /pets/{id}/update-extra](#op-updateextra) · [POST /pets/{id}/mark-deceased](#op-markdeceased)
 - [11. Запись на приём](#api-appointment) — [GET /appointments/{id}](#op-getappointment) · [GET /appointments/views/appointments-of-owner](#op-appointmentsofowner) · [GET /appointments/views/clinic-day](#op-clinicday) · [POST /appointments/request](#op-request) · [POST /appointments/book](#op-book) · [POST /appointments/walk-in](#op-walkin) · [POST /appointments/{id}/confirm](#op-confirm) · [POST /appointments/{id}/cancel](#op-cancel) · [POST /appointments/{id}/check-in](#op-checkin) · [POST /appointments/{id}/reschedule](#op-reschedule) · [POST /appointments/{id}/start-visit](#op-startvisit)
 - [12. Филиал](#api-clinic) — [GET /clinics/{id}](#op-getclinic) · [GET /clinics/views/open-clinics](#op-openclinics) · [GET /clinics/views/clinics-of-staff](#op-clinicsofstaff) · [POST /clinics](#op-openclinic) · [POST /clinics/{id}/update-info](#op-updateinfo) · [POST /clinics/{id}/assign-staff](#op-assignstaff) · [POST /clinics/{id}/unassign-staff](#op-unassignstaff) · [POST /clinics/{id}/suspend](#op-suspend) · [POST /clinics/{id}/resume](#op-resume)
 - [13. Вид животного](#api-dictspecies) — [GET /dict-specieses/{id}](#op-getdictspecies) · [GET /dict-specieses/views/dict-species-list](#op-dictspecieslist) · [POST /dict-specieses/{id}/update](#op-updatedictspecies) · [POST /dict-specieses/{id}/set-dict-species-active](#op-setdictspeciesactive)
-- [14. Прочее](#api-other) — [GET /invoices/views/unpaid-invoices/count](#op-unpaidinvoicescount) · [GET /notifications](#op-listnotifications)
+- [14. Прочее](#api-other) — [GET /notifications](#op-listnotifications)
 - [15. Схемы](#api-schemas) — [InvoiceLineView](#s-invoicelineview) · [PaymentView](#s-paymentview) · [PrescriptionView](#s-prescriptionview) · [AppointmentSlotView](#s-appointmentslotview) · [RevenueRowView](#s-revenuerowview) · [BreedView](#s-breedview) · [PriceItemView](#s-priceitemview) · [DiagnosisView](#s-diagnosisview) · [VaccineView](#s-vaccineview) · [StaffView](#s-staffview) · [OwnerView](#s-ownerview) · [InvoiceView](#s-invoiceview) · [VisitView](#s-visitview) · [VaccinationView](#s-vaccinationview) · [PetView](#s-petview) · [AppointmentView](#s-appointmentview) · [ClinicView](#s-clinicview) · [DictSpeciesView](#s-dictspeciesview) · [CreateBreedRequest](#s-createbreedrequest) · [UpdateBreedRequest](#s-updatebreedrequest) · [SetBreedActiveRequest](#s-setbreedactiverequest) · [CreatePriceItemRequest](#s-createpriceitemrequest) · [UpdatePriceItemRequest](#s-updatepriceitemrequest) · [SetPriceItemActiveRequest](#s-setpriceitemactiverequest) · [CreateDiagnosisRequest](#s-creatediagnosisrequest) · [UpdateDiagnosisRequest](#s-updatediagnosisrequest) · [SetDiagnosisActiveRequest](#s-setdiagnosisactiverequest) · [CreateVaccineRequest](#s-createvaccinerequest) · [UpdateVaccineRequest](#s-updatevaccinerequest) · [SetVaccineActiveRequest](#s-setvaccineactiverequest) · [HireRequest](#s-hirerequest) · [ChangePositionRequest](#s-changepositionrequest) · [DismissRequest](#s-dismissrequest) · [RegisterRequest](#s-registerrequest) · [UpdateContactsRequest](#s-updatecontactsrequest) · [AddPetRequest](#s-addpetrequest) · [BlockRequest](#s-blockrequest) · [UnblockRequest](#s-unblockrequest) · [PayRequest](#s-payrequest) · [PayByInsuranceRequest](#s-paybyinsurancerequest) · [CancelInvoiceRequest](#s-cancelinvoicerequest) · [RefundRequest](#s-refundrequest) · [RecordExamRequest](#s-recordexamrequest) · [PrescribeRequest](#s-prescriberequest) · [AddServiceRequest](#s-addservicerequest) · [RemoveServiceRequest](#s-removeservicerequest) · [VaccinateRequest](#s-vaccinaterequest) · [CompleteRequest](#s-completerequest) · [UpdatePetRequest](#s-updatepetrequest) · [SetChipRequest](#s-setchiprequest) · [AddAllergyRequest](#s-addallergyrequest) · [RemoveAllergyRequest](#s-removeallergyrequest) · [UpdateExtraRequest](#s-updateextrarequest) · [MarkDeceasedRequest](#s-markdeceasedrequest) · [RequestRequest](#s-requestrequest) · [BookRequest](#s-bookrequest) · [WalkInRequest](#s-walkinrequest) · [ConfirmRequest](#s-confirmrequest) · [CancelRequest](#s-cancelrequest) · [CheckInRequest](#s-checkinrequest) · [RescheduleRequest](#s-reschedulerequest) · [StartVisitRequest](#s-startvisitrequest) · [OpenClinicRequest](#s-openclinicrequest) · [UpdateInfoRequest](#s-updateinforequest) · [AssignStaffRequest](#s-assignstaffrequest) · [UnassignStaffRequest](#s-unassignstaffrequest) · [SuspendRequest](#s-suspendrequest) · [ResumeRequest](#s-resumerequest) · [UpdateDictSpeciesRequest](#s-updatedictspeciesrequest) · [SetDictSpeciesActiveRequest](#s-setdictspeciesactiverequest) · [Error](#s-error) · [BreedList](#s-breedlist) · [PriceItemList](#s-priceitemlist) · [DiagnosisList](#s-diagnosislist) · [VaccineList](#s-vaccinelist) · [StaffList](#s-stafflist) · [OwnerList](#s-ownerlist) · [InvoiceList](#s-invoicelist) · [RevenueRowList](#s-revenuerowlist) · [VisitList](#s-visitlist) · [VaccinationList](#s-vaccinationlist) · [PetList](#s-petlist) · [AppointmentList](#s-appointmentlist) · [AppointmentSlotList](#s-appointmentslotlist) · [ClinicList](#s-cliniclist) · [DictSpeciesList](#s-dictspecieslist) · [NotificationView](#s-notificationview) · [NotificationList](#s-notificationlist)
 
 <a id="api-breed"></a>
@@ -89,7 +89,7 @@
 - **Кто:** администратор сети.
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями.
-- **Тело:** [CreateBreedRequest](#s-createbreedrequest) (можно пустое).
+- **Тело:** [CreateBreedRequest](#s-createbreedrequest).
 - **Ответ 201:** создан Breed — [BreedView](#s-breedview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [DictionaryCodeInvalid](model.md#dictionarycodeinvalid) `DictionaryCodeInvalid`, [DictionaryPeriodInvalid](model.md#dictionaryperiodinvalid) `DictionaryPeriodInvalid`.
@@ -103,7 +103,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [UpdateBreedRequest](#s-updatebreedrequest) (можно пустое).
+- **Тело:** [UpdateBreedRequest](#s-updatebreedrequest).
 - **Ответ 200:** Breed после команды — [BreedView](#s-breedview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [DictionaryPeriodInvalid](model.md#dictionaryperiodinvalid) `DictionaryPeriodInvalid`.
@@ -166,7 +166,7 @@
 - **Кто:** администратор сети.
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями.
-- **Тело:** [CreatePriceItemRequest](#s-createpriceitemrequest) (можно пустое).
+- **Тело:** [CreatePriceItemRequest](#s-createpriceitemrequest).
 - **Ответ 201:** создан PriceItem — [PriceItemView](#s-priceitemview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [DictionaryCodeInvalid](model.md#dictionarycodeinvalid) `DictionaryCodeInvalid`, [DictionaryPeriodInvalid](model.md#dictionaryperiodinvalid) `DictionaryPeriodInvalid`.
@@ -180,7 +180,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [UpdatePriceItemRequest](#s-updatepriceitemrequest) (можно пустое).
+- **Тело:** [UpdatePriceItemRequest](#s-updatepriceitemrequest).
 - **Ответ 200:** PriceItem после команды — [PriceItemView](#s-priceitemview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [DictionaryPeriodInvalid](model.md#dictionaryperiodinvalid) `DictionaryPeriodInvalid`.
@@ -243,7 +243,7 @@
 - **Кто:** администратор сети.
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями.
-- **Тело:** [CreateDiagnosisRequest](#s-creatediagnosisrequest) (можно пустое).
+- **Тело:** [CreateDiagnosisRequest](#s-creatediagnosisrequest).
 - **Ответ 201:** создан Diagnosis — [DiagnosisView](#s-diagnosisview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [DictionaryCodeInvalid](model.md#dictionarycodeinvalid) `DictionaryCodeInvalid`, [DictionaryPeriodInvalid](model.md#dictionaryperiodinvalid) `DictionaryPeriodInvalid`.
@@ -257,7 +257,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [UpdateDiagnosisRequest](#s-updatediagnosisrequest) (можно пустое).
+- **Тело:** [UpdateDiagnosisRequest](#s-updatediagnosisrequest).
 - **Ответ 200:** Diagnosis после команды — [DiagnosisView](#s-diagnosisview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [DictionaryPeriodInvalid](model.md#dictionaryperiodinvalid) `DictionaryPeriodInvalid`.
@@ -320,7 +320,7 @@
 - **Кто:** администратор сети.
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями.
-- **Тело:** [CreateVaccineRequest](#s-createvaccinerequest) (можно пустое).
+- **Тело:** [CreateVaccineRequest](#s-createvaccinerequest).
 - **Ответ 201:** создан Vaccine — [VaccineView](#s-vaccineview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [DictionaryCodeInvalid](model.md#dictionarycodeinvalid) `DictionaryCodeInvalid`, [DictionaryPeriodInvalid](model.md#dictionaryperiodinvalid) `DictionaryPeriodInvalid`.
@@ -334,7 +334,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [UpdateVaccineRequest](#s-updatevaccinerequest) (можно пустое).
+- **Тело:** [UpdateVaccineRequest](#s-updatevaccinerequest).
 - **Ответ 200:** Vaccine после команды — [VaccineView](#s-vaccineview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [DictionaryPeriodInvalid](model.md#dictionaryperiodinvalid) `DictionaryPeriodInvalid`.
@@ -398,7 +398,7 @@
 - **Кто:** администратор сети.
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями.
-- **Тело:** [HireRequest](#s-hirerequest) (можно пустое).
+- **Тело:** [HireRequest](#s-hirerequest).
 - **Ответ 201:** создан Staff — [StaffView](#s-staffview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [EmployeeIdInvalid](model.md#employeeidinvalid) `EmployeeIdInvalid`, [NameEmpty](model.md#nameempty) `NameEmpty`, [StaffIsDismissed](model.md#staffisdismissed) `StaffIsDismissed`.
@@ -412,7 +412,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [ChangePositionRequest](#s-changepositionrequest) (можно пустое).
+- **Тело:** [ChangePositionRequest](#s-changepositionrequest).
 - **Ответ 200:** Staff после команды — [StaffView](#s-staffview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [StaffIsDismissed](model.md#staffisdismissed) `StaffIsDismissed`.
@@ -493,7 +493,7 @@
 - **Кто:** администратор регистратуры.
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями.
-- **Тело:** [RegisterRequest](#s-registerrequest) (можно пустое).
+- **Тело:** [RegisterRequest](#s-registerrequest).
 - **Ответ 201:** создан Owner — [OwnerView](#s-ownerview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [EmailInvalid](model.md#emailinvalid) `EmailInvalid`, [NameEmpty](model.md#nameempty) `NameEmpty`, [PhoneInvalid](model.md#phoneinvalid) `PhoneInvalid`, [PhoneTaken](model.md#phonetaken) `PhoneTaken`.
@@ -507,7 +507,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`owners`](#auth), [`ownersSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [UpdateContactsRequest](#s-updatecontactsrequest) (можно пустое).
+- **Тело:** [UpdateContactsRequest](#s-updatecontactsrequest).
 - **Ответ 200:** Owner после команды — [OwnerView](#s-ownerview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [EmailInvalid](model.md#emailinvalid) `EmailInvalid`, [NameEmpty](model.md#nameempty) `NameEmpty`, [NotYourRecord](model.md#notyourrecord) `NotYourRecord`, [PhoneInvalid](model.md#phoneinvalid) `PhoneInvalid`, [PhoneTaken](model.md#phonetaken) `PhoneTaken`.
@@ -521,7 +521,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`owners`](#auth), [`ownersSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [AddPetRequest](#s-addpetrequest) (можно пустое).
+- **Тело:** [AddPetRequest](#s-addpetrequest).
 - **Ответ 200:** Owner после команды — [OwnerView](#s-ownerview); заголовки `ETag`.
 - **Ответ 201:** создан Pet — [PetView](#s-petview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
@@ -536,7 +536,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [BlockRequest](#s-blockrequest) (можно пустое).
+- **Тело:** [BlockRequest](#s-blockrequest).
 - **Ответ 200:** Owner после команды — [OwnerView](#s-ownerview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [OwnerBlocked](model.md#ownerblocked) `OwnerBlocked`, [PhoneTaken](model.md#phonetaken) `PhoneTaken`, [ReasonEmpty](model.md#reasonempty) `ReasonEmpty`.
@@ -566,6 +566,7 @@
 | GET | [`/invoices/{id}`](#op-getinvoice) | Счёт по id | владелец питомца, администратор регистратуры, управляющий филиалом, администратор сети |
 | GET | [`/invoices/views/invoices-of-owner`](#op-invoicesofowner) | Мои счета | владелец питомца, администратор регистратуры, управляющий филиалом |
 | GET | [`/invoices/views/unpaid-invoices`](#op-unpaidinvoices) | К оплате | администратор регистратуры, управляющий филиалом |
+| GET | [`/invoices/views/unpaid-invoices/count`](#op-unpaidinvoicescount) | К оплате · количество | администратор регистратуры, управляющий филиалом |
 | GET | [`/invoices/views/clinic-revenue`](#op-clinicrevenue) | Выручка филиала по месяцам | управляющий филиалом, администратор сети |
 | POST | [`/invoices/{id}/pay`](#op-pay) | Принять оплату | администратор регистратуры, управляющий филиалом |
 | POST | [`/invoices/{id}/pay-by-insurance`](#op-paybyinsurance) | Оплатить страховкой | администратор регистратуры, управляющий филиалом |
@@ -609,9 +610,21 @@
 - **Ответ 200:** Invoice по порядку — [InvoiceList](#s-invoicelist).
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
 
+<a id="op-unpaidinvoicescount"></a>
+
+### 7.4. GET `/invoices/views/unpaid-invoices/count` — К оплате · количество
+
+- **В модели:** [К оплате · количество](model.md#unpaidinvoices) — `UnpaidInvoicesCount: сколько записей (@count)`.
+- **Кто:** администратор регистратуры, управляющий филиалом.
+- **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
+- **Параметры:** `clinicId` (в запросе, строка).
+- **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями.
+- **Ответ 200:** сколько записей — объект.
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
+
 <a id="op-clinicrevenue"></a>
 
-### 7.4. GET `/invoices/views/clinic-revenue` — Выручка филиала по месяцам
+### 7.5. GET `/invoices/views/clinic-revenue` — Выручка филиала по месяцам
 
 - **В модели:** [Выручка филиала по месяцам](model.md#clinicrevenue) — `ClinicRevenue: self.clinicId == input.clinicId && self.status in ['Issued', 'PartiallyPaid', 'Paid']`.
 - **Кто:** управляющий филиалом, администратор сети.
@@ -623,56 +636,56 @@
 
 <a id="op-pay"></a>
 
-### 7.5. POST `/invoices/{id}/pay` — Принять оплату
+### 7.6. POST `/invoices/{id}/pay` — Принять оплату
 
 - **В модели:** [Принять оплату](model.md#pay) — `Pay: Issued, PartiallyPaid → Paid | PartiallyPaid`.
 - **Кто:** администратор регистратуры, управляющий филиалом.
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [PayRequest](#s-payrequest) (можно пустое).
+- **Тело:** [PayRequest](#s-payrequest).
 - **Ответ 200:** Invoice после команды — [InvoiceView](#s-invoiceview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [AlreadyPaid](model.md#alreadypaid) `AlreadyPaid`, [AmountInvalid](model.md#amountinvalid) `AmountInvalid`, [InvoiceClosed](model.md#invoiceclosed) `InvoiceClosed`, [InvoiceNumberTaken](model.md#invoicenumbertaken) `InvoiceNumberTaken`, [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [Overpayment](model.md#overpayment) `Overpayment`, [UseInsurancePayment](model.md#useinsurancepayment) `UseInsurancePayment`.
 
 <a id="op-paybyinsurance"></a>
 
-### 7.6. POST `/invoices/{id}/pay-by-insurance` — Оплатить страховкой
+### 7.7. POST `/invoices/{id}/pay-by-insurance` — Оплатить страховкой
 
 - **В модели:** [Оплатить страховкой](model.md#paybyinsurance) — `PayByInsurance: Issued, PartiallyPaid → Paid | PartiallyPaid`.
 - **Кто:** администратор регистратуры, управляющий филиалом.
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [PayByInsuranceRequest](#s-paybyinsurancerequest) (можно пустое).
+- **Тело:** [PayByInsuranceRequest](#s-paybyinsurancerequest).
 - **Ответ 200:** Invoice после команды — [InvoiceView](#s-invoiceview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [AlreadyPaid](model.md#alreadypaid) `AlreadyPaid`, [AmountInvalid](model.md#amountinvalid) `AmountInvalid`, [InsuranceAlreadyUsed](model.md#insurancealreadyused) `InsuranceAlreadyUsed`, [InsuranceDenied](model.md#insurancedenied) `InsuranceDenied`, [InvoiceClosed](model.md#invoiceclosed) `InvoiceClosed`, [InvoiceNumberTaken](model.md#invoicenumbertaken) `InvoiceNumberTaken`, [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [Overpayment](model.md#overpayment) `Overpayment`, [PolicyEmpty](model.md#policyempty) `PolicyEmpty`.
 
 <a id="op-cancelinvoice"></a>
 
-### 7.7. POST `/invoices/{id}/cancel` — Отменить счёт
+### 7.8. POST `/invoices/{id}/cancel` — Отменить счёт
 
 - **В модели:** [Отменить счёт](model.md#cancelinvoice) — `CancelInvoice: Issued → Cancelled`.
 - **Кто:** управляющий филиалом.
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [CancelInvoiceRequest](#s-cancelinvoicerequest) (можно пустое).
+- **Тело:** [CancelInvoiceRequest](#s-cancelinvoicerequest).
 - **Ответ 200:** Invoice после команды — [InvoiceView](#s-invoiceview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [HasPayments](model.md#haspayments) `HasPayments`, [InvoiceClosed](model.md#invoiceclosed) `InvoiceClosed`, [InvoiceNumberTaken](model.md#invoicenumbertaken) `InvoiceNumberTaken`, [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [ReasonEmpty](model.md#reasonempty) `ReasonEmpty`.
 
 <a id="op-refund"></a>
 
-### 7.8. POST `/invoices/{id}/refund` — Вернуть оплату
+### 7.9. POST `/invoices/{id}/refund` — Вернуть оплату
 
 - **В модели:** [Вернуть оплату](model.md#refund) — `Refund: Paid, PartiallyPaid → Refunded`.
 - **Кто:** управляющий филиалом.
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [RefundRequest](#s-refundrequest) (можно пустое).
+- **Тело:** [RefundRequest](#s-refundrequest).
 - **Ответ 200:** Invoice после команды — [InvoiceView](#s-invoiceview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [InvoiceClosed](model.md#invoiceclosed) `InvoiceClosed`, [InvoiceNumberTaken](model.md#invoicenumbertaken) `InvoiceNumberTaken`, [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [NothingToRefund](model.md#nothingtorefund) `NothingToRefund`, [ReasonEmpty](model.md#reasonempty) `ReasonEmpty`.
@@ -728,7 +741,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [RecordExamRequest](#s-recordexamrequest) (можно пустое).
+- **Тело:** [RecordExamRequest](#s-recordexamrequest).
 - **Ответ 200:** Visit после команды — [VisitView](#s-visitview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [DiagnosisInactive](model.md#diagnosisinactive) `DiagnosisInactive`, [ExamEmpty](model.md#examempty) `ExamEmpty`, [NotClinicVet](model.md#notclinicvet) `NotClinicVet`, [VisitClosed](model.md#visitclosed) `VisitClosed`.
@@ -742,7 +755,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [PrescribeRequest](#s-prescriberequest) (можно пустое).
+- **Тело:** [PrescribeRequest](#s-prescriberequest).
 - **Ответ 200:** Visit после команды — [VisitView](#s-visitview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [DaysInvalid](model.md#daysinvalid) `DaysInvalid`, [DosageEmpty](model.md#dosageempty) `DosageEmpty`, [DrugEmpty](model.md#drugempty) `DrugEmpty`, [NotClinicVet](model.md#notclinicvet) `NotClinicVet`, [VisitClosed](model.md#visitclosed) `VisitClosed`.
@@ -756,7 +769,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [AddServiceRequest](#s-addservicerequest) (можно пустое).
+- **Тело:** [AddServiceRequest](#s-addservicerequest).
 - **Ответ 200:** Visit после команды — [VisitView](#s-visitview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [ServiceAlreadyAdded](model.md#servicealreadyadded) `ServiceAlreadyAdded`, [ServiceInactive](model.md#serviceinactive) `ServiceInactive`, [VisitClosed](model.md#visitclosed) `VisitClosed`.
@@ -770,7 +783,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [RemoveServiceRequest](#s-removeservicerequest) (можно пустое).
+- **Тело:** [RemoveServiceRequest](#s-removeservicerequest).
 - **Ответ 200:** Visit после команды — [VisitView](#s-visitview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [ServiceNotAdded](model.md#servicenotadded) `ServiceNotAdded`, [VisitClosed](model.md#visitclosed) `VisitClosed`.
@@ -784,7 +797,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [VaccinateRequest](#s-vaccinaterequest) (можно пустое).
+- **Тело:** [VaccinateRequest](#s-vaccinaterequest).
 - **Ответ 200:** Visit после команды — [VisitView](#s-visitview); заголовки `ETag`.
 - **Ответ 201:** создан Vaccination — [VaccinationView](#s-vaccinationview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
@@ -905,7 +918,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`owners`](#auth), [`ownersSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [UpdatePetRequest](#s-updatepetrequest) (можно пустое).
+- **Тело:** [UpdatePetRequest](#s-updatepetrequest).
 - **Ответ 200:** Pet после команды — [PetView](#s-petview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [ChipTaken](model.md#chiptaken) `ChipTaken`, [NameEmpty](model.md#nameempty) `NameEmpty`, [NotYourPet](model.md#notyourpet) `NotYourPet`, [PetDeceased](model.md#petdeceased) `PetDeceased`.
@@ -919,7 +932,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [SetChipRequest](#s-setchiprequest) (можно пустое).
+- **Тело:** [SetChipRequest](#s-setchiprequest).
 - **Ответ 200:** Pet после команды — [PetView](#s-petview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [ChipInvalid](model.md#chipinvalid) `ChipInvalid`, [ChipTaken](model.md#chiptaken) `ChipTaken`, [PetDeceased](model.md#petdeceased) `PetDeceased`.
@@ -933,7 +946,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [AddAllergyRequest](#s-addallergyrequest) (можно пустое).
+- **Тело:** [AddAllergyRequest](#s-addallergyrequest).
 - **Ответ 200:** Pet после команды — [PetView](#s-petview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [AllergyKnown](model.md#allergyknown) `AllergyKnown`, [ChipTaken](model.md#chiptaken) `ChipTaken`, [NameEmpty](model.md#nameempty) `NameEmpty`, [PetDeceased](model.md#petdeceased) `PetDeceased`.
@@ -947,7 +960,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [RemoveAllergyRequest](#s-removeallergyrequest) (можно пустое).
+- **Тело:** [RemoveAllergyRequest](#s-removeallergyrequest).
 - **Ответ 200:** Pet после команды — [PetView](#s-petview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [AllergyUnknown](model.md#allergyunknown) `AllergyUnknown`, [ChipTaken](model.md#chiptaken) `ChipTaken`, [PetDeceased](model.md#petdeceased) `PetDeceased`.
@@ -961,7 +974,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [UpdateExtraRequest](#s-updateextrarequest) (можно пустое).
+- **Тело:** [UpdateExtraRequest](#s-updateextrarequest).
 - **Ответ 200:** Pet после команды — [PetView](#s-petview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [ChipTaken](model.md#chiptaken) `ChipTaken`, [PetDeceased](model.md#petdeceased) `PetDeceased`.
@@ -1045,7 +1058,7 @@
 - **Кто:** владелец питомца.
 - **Вход:** [`owners`](#auth), [`ownersSession`](#auth), [`dev`](#auth).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями.
-- **Тело:** [RequestRequest](#s-requestrequest) (можно пустое).
+- **Тело:** [RequestRequest](#s-requestrequest).
 - **Ответ 201:** создан Appointment — [AppointmentView](#s-appointmentview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [AppointmentClosed](model.md#appointmentclosed) `AppointmentClosed`, [AppointmentNumberTaken](model.md#appointmentnumbertaken) `AppointmentNumberTaken`, [ClinicSuspended](model.md#clinicsuspended) `ClinicSuspended`, [NotClinicVet](model.md#notclinicvet) `NotClinicVet`, [NotYourPet](model.md#notyourpet) `NotYourPet`, [NotYourRecord](model.md#notyourrecord) `NotYourRecord`, [OwnerBlocked](model.md#ownerblocked) `OwnerBlocked`, [PetDeceased](model.md#petdeceased) `PetDeceased`, [ReasonEmpty](model.md#reasonempty) `ReasonEmpty`, [SlotTaken](model.md#slottaken) `SlotTaken`, [StartsInPast](model.md#startsinpast) `StartsInPast`.
@@ -1058,7 +1071,7 @@
 - **Кто:** администратор регистратуры.
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями.
-- **Тело:** [BookRequest](#s-bookrequest) (можно пустое).
+- **Тело:** [BookRequest](#s-bookrequest).
 - **Ответ 201:** создан Appointment — [AppointmentView](#s-appointmentview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [AppointmentClosed](model.md#appointmentclosed) `AppointmentClosed`, [AppointmentNumberTaken](model.md#appointmentnumbertaken) `AppointmentNumberTaken`, [ClinicSuspended](model.md#clinicsuspended) `ClinicSuspended`, [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [NotClinicVet](model.md#notclinicvet) `NotClinicVet`, [NotYourPet](model.md#notyourpet) `NotYourPet`, [OwnerBlocked](model.md#ownerblocked) `OwnerBlocked`, [PetDeceased](model.md#petdeceased) `PetDeceased`, [ReasonEmpty](model.md#reasonempty) `ReasonEmpty`, [SlotTaken](model.md#slottaken) `SlotTaken`, [StartsInPast](model.md#startsinpast) `StartsInPast`.
@@ -1071,7 +1084,7 @@
 - **Кто:** администратор регистратуры.
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями.
-- **Тело:** [WalkInRequest](#s-walkinrequest) (можно пустое).
+- **Тело:** [WalkInRequest](#s-walkinrequest).
 - **Ответ 201:** создан Appointment — [AppointmentView](#s-appointmentview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [AppointmentClosed](model.md#appointmentclosed) `AppointmentClosed`, [AppointmentNumberTaken](model.md#appointmentnumbertaken) `AppointmentNumberTaken`, [ClinicSuspended](model.md#clinicsuspended) `ClinicSuspended`, [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [NotClinicVet](model.md#notclinicvet) `NotClinicVet`, [NotYourPet](model.md#notyourpet) `NotYourPet`, [OwnerBlocked](model.md#ownerblocked) `OwnerBlocked`, [PetDeceased](model.md#petdeceased) `PetDeceased`, [ReasonEmpty](model.md#reasonempty) `ReasonEmpty`, [SlotTaken](model.md#slottaken) `SlotTaken`.
@@ -1099,7 +1112,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`owners`](#auth), [`ownersSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [CancelRequest](#s-cancelrequest) (можно пустое).
+- **Тело:** [CancelRequest](#s-cancelrequest).
 - **Ответ 200:** Appointment после команды — [AppointmentView](#s-appointmentview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [AlreadyCheckedIn](model.md#alreadycheckedin) `AlreadyCheckedIn`, [AppointmentClosed](model.md#appointmentclosed) `AppointmentClosed`, [AppointmentNumberTaken](model.md#appointmentnumbertaken) `AppointmentNumberTaken`, [CancelTooLate](model.md#canceltoolate) `CancelTooLate`, [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [NotYourAppointment](model.md#notyourappointment) `NotYourAppointment`, [ReasonEmpty](model.md#reasonempty) `ReasonEmpty`, [SlotTaken](model.md#slottaken) `SlotTaken`.
@@ -1127,7 +1140,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [RescheduleRequest](#s-reschedulerequest) (можно пустое).
+- **Тело:** [RescheduleRequest](#s-reschedulerequest).
 - **Ответ 200:** Appointment после команды — [AppointmentView](#s-appointmentview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [AlreadyCheckedIn](model.md#alreadycheckedin) `AlreadyCheckedIn`, [AppointmentClosed](model.md#appointmentclosed) `AppointmentClosed`, [AppointmentNumberTaken](model.md#appointmentnumbertaken) `AppointmentNumberTaken`, [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [NotClinicVet](model.md#notclinicvet) `NotClinicVet`, [SlotTaken](model.md#slottaken) `SlotTaken`, [StartsInPast](model.md#startsinpast) `StartsInPast`.
@@ -1208,7 +1221,7 @@
 - **Кто:** администратор сети.
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями.
-- **Тело:** [OpenClinicRequest](#s-openclinicrequest) (можно пустое).
+- **Тело:** [OpenClinicRequest](#s-openclinicrequest).
 - **Ответ 201:** создан Clinic — [ClinicView](#s-clinicview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [ClinicCodeInvalid](model.md#cliniccodeinvalid) `ClinicCodeInvalid`, [NameEmpty](model.md#nameempty) `NameEmpty`, [PhoneInvalid](model.md#phoneinvalid) `PhoneInvalid`.
@@ -1222,7 +1235,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [UpdateInfoRequest](#s-updateinforequest) (можно пустое).
+- **Тело:** [UpdateInfoRequest](#s-updateinforequest).
 - **Ответ 200:** Clinic после команды — [ClinicView](#s-clinicview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [NameEmpty](model.md#nameempty) `NameEmpty`, [PhoneInvalid](model.md#phoneinvalid) `PhoneInvalid`.
@@ -1236,7 +1249,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [AssignStaffRequest](#s-assignstaffrequest) (можно пустое).
+- **Тело:** [AssignStaffRequest](#s-assignstaffrequest).
 - **Ответ 200:** Clinic после команды — [ClinicView](#s-clinicview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [AlreadyOnStaff](model.md#alreadyonstaff) `AlreadyOnStaff`, [StaffNotActive](model.md#staffnotactive) `StaffNotActive`.
@@ -1250,7 +1263,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [UnassignStaffRequest](#s-unassignstaffrequest) (можно пустое).
+- **Тело:** [UnassignStaffRequest](#s-unassignstaffrequest).
 - **Ответ 200:** Clinic после команды — [ClinicView](#s-clinicview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [NotOnStaff](model.md#notonstaff) `NotOnStaff`.
@@ -1328,7 +1341,7 @@
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [UpdateDictSpeciesRequest](#s-updatedictspeciesrequest) (можно пустое).
+- **Тело:** [UpdateDictSpeciesRequest](#s-updatedictspeciesrequest).
 - **Ответ 200:** DictSpecies после команды — [DictSpeciesView](#s-dictspeciesview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [DictionaryPeriodInvalid](model.md#dictionaryperiodinvalid) `DictionaryPeriodInvalid`.
@@ -1354,23 +1367,11 @@
 
 | Метод | Путь | Что | Кто |
 | --- | --- | --- | --- |
-| GET | [`/invoices/views/unpaid-invoices/count`](#op-unpaidinvoicescount) | UnpaidInvoicesCount: сколько записей (@count) | администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом |
 | GET | [`/notifications`](#op-listnotifications) | Уведомления участника | администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом |
-
-<a id="op-unpaidinvoicescount"></a>
-
-### 14.1. GET `/invoices/views/unpaid-invoices/count` — UnpaidInvoicesCount: сколько записей (@count)
-
-- **Кто:** администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.
-- **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
-- **Параметры:** `clinicId` (в запросе, строка).
-- **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями.
-- **Ответ 200:** сколько записей — объект.
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
 
 <a id="op-listnotifications"></a>
 
-### 14.2. GET `/notifications` — Уведомления участника
+### 14.1. GET `/notifications` — Уведомления участника
 
 - **В модели:** [Уведомления участника](model.md#уведомления) — `Уведомления участника запроса: по возрастанию курсора или от новых к старым`.
 - **Кто:** администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.

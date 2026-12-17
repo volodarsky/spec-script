@@ -466,15 +466,17 @@ const clocksOf = (path: string, ir?: IR) => {
   const model = ir;
   return (m: MomentIssue) => !m.op || !m.operation || operationUsesNow(model, m.op, m.operation);
 };
-export function loadScenarios(path: string, points?: SourcePoint[], register?: ReturnType<typeof scenarioNames>, ir?: IR): ScenarioFile {
-  const moments: MomentIssue[] = [];
-  const doc = scenarioDocument(readFileSync(path, 'utf8'), path, points, register, moments).doc;
+export function scenarioMoments(path: string, moments: MomentIssue[], ir?: IR): Diagnostic[] {
   const clocks = moments.length ? clocksOf(path, ir) : () => false;
   const fatal = moments.find(m => clocks(m));
   if (fatal) throw fatal;
-  // предупреждения — для check (check.ts: loadScenarioSet); книга показывает момент как записан
-  doc.momentWarnings = moments.map((e): Diagnostic => ({ ...e.diagnostic, code: 'scenario.moment', severity: 'warning',
+  return moments.map((e): Diagnostic => ({ ...e.diagnostic, code: 'scenario.moment', severity: 'warning',
     message: `${e.diagnostic.message} — ${e.operation ?? 'операция'} не читает часы (now), момент ни на что не влияет` }));
+}
+export function loadScenarios(path: string, points?: SourcePoint[], register?: ReturnType<typeof scenarioNames>, ir?: IR): ScenarioFile {
+  const moments: MomentIssue[] = [];
+  const doc = scenarioDocument(readFileSync(path, 'utf8'), path, points, register, moments).doc;
+  doc.momentWarnings = scenarioMoments(path, moments, ir);
   delete doc.fixtures;
   // сценарии как записаны — для обхода по типам модели (src/scenario-ids.ts): вид id проверяется до упрощения записи
   doc.rawScenarios = structuredClone(doc.scenarios);

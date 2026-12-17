@@ -267,7 +267,10 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     for (const [k, x] of Object.entries(sc.query.args)) {
       const p = v.params[k];
       if (!p) fail(sc.id, `у ${sc.query.view} нет параметра «${k}»`);
-      else if (p.type === 'enum' && !p.values.includes(x)) fail(sc.id, `${sc.query.view}.${k} = «${x}» — не значение ${p.enum} (${p.values.join(', ')})`);
+      else if (x === null && !p.optional) {
+        fail(sc.id, `${sc.query.view}.${k}: null недопустим — передайте значение параметра явно`);
+        return;
+      } else if (x !== null && p.type === 'enum' && !p.values.includes(x)) fail(sc.id, `${sc.query.view}.${k} = «${x}» — не значение ${p.enum} (${p.values.join(', ')})`);
     }
     // обязательность — как у GET (queryRequired, R56): список без значения — пустой, как в генераторе и прямом вызове
     for (const [k, p] of Object.entries<any>(v.params))

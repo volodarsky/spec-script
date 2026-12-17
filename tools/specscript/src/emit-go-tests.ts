@@ -194,8 +194,14 @@ export function emitTests(): void {
           : `func() ([]string, error) {\n\t\txs, err := h.svc.${qv.view}(h.ctx, ${actorLit}, in)\n\t\treturn specrt.Map(xs, func(x *domain.${T}) string { return x.ID }), err\n\t}`;
         const route = http && viaHTTP(qv.actor) ? viewRouteOf(routes, qv.view) : undefined;
         // параметры запроса — в порядке объявления (детерминированно); курсор (base64url) — как есть
-        const qs = [...Object.keys(ir.aggregates[T].views[qv.view].params).filter(k => k in qv.args)
-          .map(k => `${encodeURIComponent(k)}=${encodeURIComponent(String(qv.args[k]))}`), ...(PG && qv.limit !== undefined ? [`limit=${qv.limit}`] : []),
+        const qs = [...Object.keys(ir.aggregates[T].views[qv.view].params).flatMap(k => {
+          const v = qv.args[k];
+          if (v == null) return [];
+          const pair = (key: string, value: unknown) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`;
+          if (Array.isArray(v) && v.some(s => s === '' || /,|^\p{White_Space}|\p{White_Space}$/u.test(s)))
+            return v.map(item => pair(k + '[]', item));
+          return [pair(k, v)];
+        }), ...(PG && qv.limit !== undefined ? [`limit=${qv.limit}`] : []),
           ...(PG && qv.sort !== undefined ? [`sort=${encodeURIComponent(qv.sort)}`] : [])].join('&');
         const afterQ = PG && qv.after !== undefined ? ` + ${q((qs ? '&' : '') + 'after=')} + after` : '';
         const path = route ? q(route.path + (qs || afterQ ? '?' + qs : '')) + afterQ : q('');

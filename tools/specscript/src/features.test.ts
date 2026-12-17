@@ -3282,7 +3282,10 @@ interface NoteCommands {
   @label("Исправить") @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("text", "input.text") Edit(text: string): void;
 }
 @views(Note)
-interface NoteViews { @by(Actor.Clerk) @filter("words(input.q).all(w, self.text.lower().contains(w))") @orderBy("id") @page(2) Find(q: string): Note[]; }
+interface NoteViews {
+  @by(Actor.Clerk) @filter("words(input.q).all(w, self.text.lower().contains(w))") @orderBy("id") @page(2) Find(q: string): Note[];
+  @by(Actor.Clerk) @filter("self.text in input.tags") WithTags(tags: string[]): Note[];
+}
 `, 'title: t\nsections: { s: { title: Р } }\nscenarios: []\n');
   writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: memory }\napi: { kind: http, basePath: /api/v1, ts: { dir: web/api, reactQuery: true } }\n');
   const g = specscript(dir, 'gen');
@@ -3318,6 +3321,10 @@ try { await api.add({ id: 'x', text: '' }) } catch (x) { e = x as ApiError }
 next = reply(503, { error: 'Internal', detail: 'внутреннее' })
 let e5: ApiError | undefined
 try { await api.find({ q: 'x' }) } catch (x) { e5 = x as ApiError }
+for (const request of [() => api.find({ q: '' }), () => api.withTags({ tags: ['a,b', ' c ', ''] }), () => api.withTags({ tags: ['a', 'b'] })]) {
+  next = reply(200, { items: [] })
+  await request()
+}
 console.log(JSON.stringify({ etag: etagOf(n), calls: calls.map(c => ({ url: c.url, method: c.init.method, headers: c.init.headers, body: c.init.body })),
   e: { status: e?.status, code: e?.code, title: e?.title, isError: e instanceof Error }, e5: { title: e5?.title, detail: e5?.detail } }))
 `);
@@ -3326,7 +3333,8 @@ console.log(JSON.stringify({ etag: etagOf(n), calls: calls.map(c => ({ url: c.ur
   assert.equal(r.status, 0, r.stderr);
   const out = JSON.parse(r.stdout);
   assert.equal(out.etag, '"3"');
-  assert.deepEqual(out.calls.map((c: any) => [c.method, c.url]), [['POST', '/api/v1/notes'], ['POST', '/api/v1/notes/n%201/edit'], ['GET', '/api/v1/notes/views/find?q=%D0%BD%D0%B5%D1%84%D1%82%D1%8C+%D1%81%D0%B0%D0%BC%D0%B0%D1%80%D0%B0&limit=2'], ['POST', '/api/v1/notes'], ['GET', '/api/v1/notes/views/find?q=x']]);
+  assert.deepEqual(out.calls.map((c: any) => [c.method, c.url]), [['POST', '/api/v1/notes'], ['POST', '/api/v1/notes/n%201/edit'], ['GET', '/api/v1/notes/views/find?q=%D0%BD%D0%B5%D1%84%D1%82%D1%8C+%D1%81%D0%B0%D0%BC%D0%B0%D1%80%D0%B0&limit=2'], ['POST', '/api/v1/notes'], ['GET', '/api/v1/notes/views/find?q=x'],
+    ['GET', '/api/v1/notes/views/find?q='], ['GET', '/api/v1/notes/views/with-tags?tags%5B%5D=a%2Cb&tags%5B%5D=+c+&tags%5B%5D='], ['GET', '/api/v1/notes/views/with-tags?tags=a%2Cb']]);
   assert.deepEqual(out.calls[1].headers, { Accept: 'application/json', 'X-Actor': 'Clerk', 'Content-Type': 'application/json', 'If-Match': '"3"', 'X-Actor-Role': 'Clerk' });
   assert.equal(out.calls[1].body, '{"text":"b"}');
   assert.deepEqual(out.e, { status: 422, code: 'TextEmpty', title: 'Текст пустой — так нельзя.', isError: true });
@@ -7290,6 +7298,9 @@ test('запись связи как значение: map(g, g.team), лите�
     ['MapOpt', 'self.groups.map(g, has(g.altId) ? g.alt : g.team)[0].hits'],            // необязательная связь под has, ветка ?:
     ['LitRel', '[self.groups[0].team][0].hits'],                                         // запись связи в литерале
     ['LitRoot', '[tm][0].hits'],                                                         // связь команды в литерале
+    ['LitSelf', 'size([self][0].memberIds)'],
+    ['MapSelf', 'size(self.groups.map(g, self)[0].memberIds)'],
+    ['CondSelf', 'size((true ? self : self).memberIds)'],
     ['MapExists', 'self.groups.map(g, g.team).exists(t, t.hits > 0) ? 7 : 3'],          // элемент нового списка — запись Team
   ];
   const dir = project(COMMON + `
@@ -7319,6 +7330,7 @@ ${forms.map(([n, v]) => cmd(n, v)).join('')}}
     ['mapopt/none', 'memberIds: [g-1]', 'MapOpt', '{Team: {id: t-1, hits: 1, seen: 0}}'],
     ['mapopt/alt', 'memberIds: [g-2]', 'MapOpt', '{Team: {id: t-1, hits: 1, seen: 0}}'],
     ['litroot/same', 'memberIds: []', 'LitRoot', '{Team: {id: t-1, hits: 1, seen: 0}}'],
+    ...['LitSelf', 'MapSelf', 'CondSelf'].map(n => [n.toLowerCase(), 'memberIds: [g-1]', n, '{Team: {id: t-1, hits: 1, seen: 1}}']),
     ['mapexists/same', 'memberIds: [g-1]', 'MapExists', '{Team: {id: t-1, hits: 1, seen: 3}}'],
     ['mapexists/other', 'memberIds: [g-1, g-0]', 'MapExists', '{Team: {id: t-1, hits: 1, seen: 7}}'],
   ].map(([id, note, cmdName, then]) => ` - id: ${id}
@@ -7828,7 +7840,10 @@ interface Cases {
   @by(Actor.System) @from(S.Active) @keepStatus @effect("reasonId", "input.tag") Sys(tag: string): void;
 }
 @views(Case)
-interface CaseViews { @by(Actor.Clerk) @orderBy("id") @filter("size(input.ids) == 0 || self.id in input.ids") Some(ids: string[], n: int64): Case[]; }`;
+interface CaseViews {
+  @by(Actor.Clerk) @orderBy("id") @filter("size(input.ids) == 0 || self.id in input.ids") Some(ids: string[], n: int64): Case[];
+  @by(Actor.Clerk) @filter("input.q == input.qV && !input.flag && size(input.tags) == 3 && input.tags[0] == 'a,b' && input.tags[1] == ' c ' && input.tags[2] == ''") Exact(q: string, qV: string, flag: boolean, tags: string[]): Case[];
+}`;
   const G = 'given: {Case: {id: c-1, status: Active}}';
   const sc = (id: string, act: string, then: string) => ` - id: ${id}
    section: s
@@ -7877,6 +7892,10 @@ interface CaseViews { @by(Actor.Clerk) @orderBy("id") @filter("size(input.ids) =
   // GET без обязательного n — по-прежнему ошибка check (HTTP — 400 required)
   const qn = jsonCLI(project(model, SCEN(sc('get-non', 'query: {Some: {}, by: Clerk}', '{ids: [c-1]}'))), 'check');
   assert.match(qn.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => d.message).join('\n'), /не передан параметр «n» представления Some/);
+  const nulls = jsonCLI(project(model, SCEN(
+    sc('nil-int', 'query: {Some: {n: null}, by: Clerk}', '{ids: []}') +
+    sc('nil-bool', 'query: {Exact: {q: "", qV: "", flag: null, tags: []}, by: Clerk}', '{ids: []}'))), 'check');
+  assert.deepEqual(nulls.diagnostics.filter((d: any) => d.message.includes('null недопустим')).map((d: any) => d.scenario), ['nil-int', 'nil-bool']);
   assert.ok(specscript(dir, 'gen').ok);
   goTest(dir);   // прямой вызов: все проходят
   // положительная копия: явные допустимые значения — предупреждений нет, прямо и через HTTP все проходят (400 и 403 различаются)
@@ -7886,6 +7905,7 @@ interface CaseViews { @by(Actor.Clerk) @orderBy("id") @filter("size(input.ids) =
     sc('number', 'when: {Mix: {n: 0, tag: "", ids: []}, by: Clerk}', '{Case: {id: c-1}}'),
     sc('text', 'when: {Mix: {n: 0, tag: "", ids: []}, by: Clerk}', '{Case: {id: c-1}}'),
     sc('nilnumber', 'when: {Mix: {n: 0, tag: "", ids: []}, by: Clerk}', '{Case: {id: c-1}}'), neg[7], neg[8],
+    sc('exact', 'query: {Exact: {q: "", qV: "", flag: false, tags: ["a,b", " c ", ""]}, by: Clerk}', '{ids: [c-1]}'),
   ].join('')));
   writeFileSync(join(pos, 'go/impl/effects.go'), IMPL);
   const p = jsonCLI(pos, 'check');
@@ -8377,6 +8397,9 @@ interface DeputyViews { @by(Actor.Clerk) @orderBy("id") All(): Deputy[]; }`;
   assert.ok(c.ok, JSON.stringify(c.diagnostics));
   assert.equal(c.summary.passed, 6);
   const warn = c.diagnostics.filter((d: any) => d.code === 'scenario.moment');
+  const fmt = jsonCLI(dir, 'fmt', 'spec/main.scenarios.yaml');
+  assert.ok(fmt.ok, JSON.stringify(fmt.diagnostics));
+  assert.deepEqual(fmt.diagnostics.map((d: any) => d.scenario), warn.map((d: any) => d.scenario));
   assert.deepEqual(warn.map((d: any) => [d.scenario, d.field, d.severity]),
     [['read-date', 'read.at', 'warning'], ['when-local', 'when.at', 'warning'], ['query-date', 'query.at', 'warning'], ['ex-date', 'read.at', 'warning']]);
   assert.match(readFileSync(join(dir, 'spec/main.scenarios.yaml'), 'utf8').split('\n')[warn[3].location.line - 1], /ex-date.*2026-03-06"/);   // строка examples

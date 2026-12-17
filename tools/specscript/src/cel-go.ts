@@ -324,7 +324,9 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
     // замыкания — T (R60): там, где запись целиком становится значением (результат map, элемент литерала, ветка ?:),
     // указатель разыменовывается один раз. Нет записи — загрузчик уже прервал вычисление (NotFound), nil сюда не приходит.
     // Доступ к полю (loadX(id).Hits) не меняется.
-    const pointer = (x: TNode) => x.type.k === 'model' && ((x.op === '.' && x.member === 'one') || (x.op === 'id' && x.symbol === 'relation'));
+    // self — *T и в команде, и в снимке selfBefore/prev. Переменная лямбды уже T.
+    const pointer = (x: TNode) => x.type.k === 'model' && ((x.op === '.' && x.member === 'one') ||
+      (x.op === 'id' && (x.symbol === 'relation' || x.symbol === 'self')));
     const value = (x: TNode): Out => { const o = p(x); return pointer(x) ? { ...o, code: `*${o.code}` } : o; };
     switch (n.op) {
       case 'value':

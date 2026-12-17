@@ -2,8 +2,29 @@ package specrt
 
 import (
 	"net/http/httptest"
+	"slices"
 	"testing"
 )
+
+func TestQueryStrings(t *testing.T) {
+	for _, tt := range []struct {
+		query string
+		want  []string
+	}{
+		{"ids=a,b&ids=%20c%20", []string{"a", "b", "c"}},
+		{"ids%5B%5D=a%2Cb&ids%5B%5D=%20c%20&ids%5B%5D=", []string{"a,b", " c ", ""}},
+	} {
+		q := Query(httptest.NewRequest("GET", "/x?"+tt.query, nil))
+		if got := q.Strings("ids"); !slices.Equal(got, tt.want) || q.Done() != nil {
+			t.Fatalf("%s: %q, %v", tt.query, got, q.Done())
+		}
+	}
+	q := Query(httptest.NewRequest("GET", "/x?ids=a&ids%5B%5D=b", nil))
+	q.Strings("ids")
+	if q.Done() == nil {
+		t.Fatal("нельзя смешивать два формата одного списка")
+	}
+}
 
 // Необязательный boolean представления: нет параметра — nil, есть — значение, не true/false — 400.
 func TestQueryOptBool(t *testing.T) {

@@ -199,8 +199,9 @@ for (const r of routes.views) {
     `\tif limit != nil {\n\t\tif *limit < 1 {\n\t\t\treturn in, page, specrt.Invalid("limit", "limitMin")\n\t\t}\n\t\tpage.Limit = int(min(*limit, ${PG.max}))\n\t}\n` +
     (v.sortable ? `\tsort, err := q.String("sort")\n\tif err != nil {\n\t\treturn in, page, err\n\t}\n\tif sort != nil {\n\t\tpage.Sort = *sort\n\t}\n` : '');
   const RET_IN = PG ? 'in, page' : 'in';
+  const taken = new Set(['q', 'in', 'err', 'page', 'after', 'limit', 'sort', 'specrt', 'string', 'nil']);
   for (const [n, f] of Object.entries<any>(v.params)) {
-    const P = pascal(n), tmp0 = goName(lower(P)), tmp = ['q', 'in', 'err', 'page', 'after', 'limit'].includes(tmp0) ? `${tmp0}V` : tmp0;   // не совпадать со своими переменными
+    const P = pascal(n);
     // boolean: обязательный — нет параметра = false; необязательный — нет параметра = nil (has(input.x) ложно)
     if (f.type === 'boolean') { dto += `\tif in.${P}, err = q.${f.optional ? 'OptBool' : 'Bool'}(${q(n)}); err != nil {\n\t\treturn ${RET_IN}, err\n\t}\n`; continue; }
     // список строк, значений enum или id: через запятую или повтором параметра
@@ -210,6 +211,9 @@ for (const r of routes.views) {
     }
     const getter = f.type === 'int' ? 'Int' : ['string', 'plainDate', 'utcDateTime', 'enum'].includes(f.type) || String(f.type).startsWith('ref:') ? 'String' : undefined;
     if (!getter) throw new Error(`HTTP: параметр ${r.view}.${n} типа ${f.type} не поддержан в строке запроса`);
+    let tmp = goName(lower(P));
+    while (taken.has(tmp)) tmp += 'V';
+    taken.add(tmp);
     dto += `\t${tmp}, err := q.${getter}(${q(n)})\n\tif err != nil {\n\t\treturn ${RET_IN}, err\n\t}\n`;
     if (f.optional && f.type === 'enum') dto += `\tif ${tmp} != nil {\n\t\tv := domain.${goEnum(ir, f.enum)}(*${tmp})\n\t\tin.${P} = &v\n\t}\n`;
     else if (f.optional) dto += `\tin.${P} = ${tmp}\n`;

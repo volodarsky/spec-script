@@ -6,8 +6,8 @@ import { createSourceFile, formatTypeSpec, NodeHost } from '@typespec/compiler';
 import { format } from 'prettier';
 import { compileModel } from './compile-model.ts';
 import { reportFor } from './diagnostics.ts';
-import { parseScenarioYaml } from './scenario-yaml.ts';
-import type { IR } from './lib.ts';
+import { parseScenarioYaml, scenarioDocument, type MomentIssue } from './scenario-yaml.ts';
+import { scenarioMoments, type IR } from './lib.ts';
 
 const args = process.argv.slice(2);
 const write = args.includes('--write'), check = args.includes('--check');
@@ -27,13 +27,20 @@ function local(path: string) {
   return !isAbsolute(file) && !file.split(sep).some(x => x === '..' || x === 'node_modules');
 }
 
-async function formatted(file: string, text: string) {
+async function formatted(file: string, text: string, ir: IR, warn = false) {
   const opts = { printWidth: 120, endOfLine: text.includes('\r\n') ? 'crlf' as const : 'lf' as const };
   if (file.endsWith('.tsp')) return formatTypeSpec(text, opts);
-  const before = parseScenarioYaml(text, file);
+  const parse = (input: string, show = false) => {
+    const moments: MomentIssue[] = [];
+    const { doc } = scenarioDocument(input, file, undefined, undefined, moments);
+    const warnings = scenarioMoments(file, moments, ir);
+    if (show) for (const d of warnings) report.add(d);
+    return doc;
+  };
+  const before = parse(text, warn);
   const result = await format(text, { ...opts, parser: 'yaml', proseWrap: 'preserve' });
   // Сравнение включает порядок ключей и десятичную запись @scale, например 60.00.
-  if (JSON.stringify(before) !== JSON.stringify(parseScenarioYaml(result, file)) ||
+  if (JSON.stringify(before) !== JSON.stringify(parse(result)) ||
       JSON.stringify(parseScenarioYaml(text)) !== JSON.stringify(parseScenarioYaml(result)))
     throw new Error('после форматирования изменились данные или порядок ключей YAML');
   return result;
@@ -56,9 +63,9 @@ async function run(paths: string[]) {
     try {
       if (!files.has(file) || !lstatSync(file).isFile()) throw new Error('нужен файл модели проекта или spec/*.scenarios.yaml');
       const text = readFileSync(file, 'utf8');
-      const result = await formatted(file, text);
+      const result = await formatted(file, text, model.ir, true);
       if (result === text) continue;
-      if (await formatted(file, result) !== result) throw new Error('повторное форматирование изменило результат');
+      if (await formatted(file, result, model.ir) !== result) throw new Error('повторное форматирование изменило результат');
       changed.set(file, result);
     } catch (e) { report.error(e, 'format', 'format.input', file); }
   }

@@ -10,6 +10,7 @@ import { labelOf } from '../labels.ts';
 import { celText } from '../cel-text.ts';
 import { statusGraph } from './status.ts';
 import { chainSvg } from './diagrams.ts';
+import { erOverview } from './reader.ts';
 import { keyOf, refSqlType, type Rel, type Table } from '../rel.ts';
 import { sqlType } from '../ddl.ts';
 
@@ -114,7 +115,7 @@ export function erHtml(rel: Rel, L: (key: string, fallback: string) => string): 
       `${rest ? `<li class="note">ещё колонок: ${rest}</li>` : ''}</ul>` +
       `${from.length ? `<p class="note">На неё ссылаются: ${from.map(x => `<a href="#er-${esc(x)}">${esc(x)}</a>`).join(', ')}</p>` : ''}</section>`;
   });
-  return `<div class="er">${cards.join('\n')}</div>`;
+  return erOverview(edges) + `<div class="er">${cards.join('\n')}</div>`;
 }
 
 export const MODEL_CSS = `

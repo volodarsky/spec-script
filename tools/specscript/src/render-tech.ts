@@ -167,8 +167,8 @@ if (httpEnabled(profile) && existsSync(OPENAPI)) {
   const what = (m: string, p: string): { agg?: string; label: string; link?: string; roles?: string[] } => {
     const c = [...routes.commands, ...routes.impl].find(r => m === 'post' && r.path === p);
     if (c) return { agg: c.agg, label: L(`${c.agg}.${c.cmd}`, c.cmd), link: `model.md#${c.cmd.toLowerCase()}`, roles: ir.aggregates[c.agg].commands[c.cmd].actors };
-    const v = routes.views.find(r => m === 'get' && r.path === p);
-    if (v) return { agg: v.agg, label: L(`${v.agg}.${v.view}`, v.view), link: `model.md#${v.view.toLowerCase()}`, roles: ir.aggregates[v.agg].views[v.view].actors };
+    const v = routes.views.find(r => m === 'get' && (r.path === p || r.path + '/count' === p));
+    if (v) return { agg: v.agg, label: L(`${v.agg}.${v.view}`, v.view) + (p === v.path ? '' : ' · количество'), link: `model.md#${v.view.toLowerCase()}`, roles: ir.aggregates[v.agg].views[v.view].actors };
     const agg = Object.entries(routes.bases).find(([, b]) => p === `${b}/{id}`)?.[0];
     if (agg && m === 'get') { const rd = ir.aggregates[agg].read; return { agg, label: `${L(agg, agg)} по id`, link: `model.md#${agg.toLowerCase()}`, roles: rd?.none ? [] : rd?.actors ?? ir.actors.filter((x: string) => x !== 'System') }; }
     if (o.paths[p][m]['x-notifications']) return { label: 'Уведомления участника', link: 'model.md#уведомления', roles: ir.actors.filter((x: string) => x !== 'System') };
@@ -201,10 +201,15 @@ if (httpEnabled(profile) && existsSync(OPENAPI)) {
       if (op.security?.length) li.push(`**Вход:** ${op.security.map((x: any) => `[${code(Object.keys(x)[0])}](#auth)`).join(', ')}.`);
       const ps = (op.parameters ?? []).filter((q: any) => q.in === 'path' || q.in === 'query');
       if (ps.length) li.push('**Параметры:** ' + ps.map((q: any) => `${code(q.name)} (${q.in === 'path' ? 'в пути' : 'в запросе'}, ${typeText(q.schema)}${q.required ? '' : ', необязательный'})`).join('; ') + '.');
+      for (const q of ps) if (q.in === 'query' && q.explode === false)
+        li.push(`**Список ${code(q.name)}:** через запятую или повтором параметра. Для передачи без разделения и обрезки пробелов повторяйте ${code(q.name + '[]')} вместо ${code(q.name)}.`);
       const hs = (op.parameters ?? []).filter((q: any) => q.in === 'header');
       if (hs.length) li.push('**Заголовки:** ' + hs.map((q: any) => `${code(q.name)}${q.required ? '' : ' (необязательный)'}${q.description ? ` — ${q.description}` : ''}`).join('; ') + '.');
       const rb = op.requestBody?.content?.['application/json']?.schema;
-      if (rb) li.push(`**Тело:** ${typeText(rb)}${op.requestBody.required ? '' : ' (можно пустое)'}.`);
+      if (rb) {
+        const schema = rb.$ref ? o.components?.schemas?.[rb.$ref.split('/').pop()] : rb;
+        li.push(`**Тело:** ${typeText(rb)}${op.requestBody.required || schema?.required?.length ? '' : ' (можно пустое)'}.`);
+      }
       else if (op.requestBody?.content?.['multipart/form-data']) li.push('**Тело:** multipart/form-data.');
       const resp = Object.entries<any>(op.responses ?? {});
       const ok = resp.filter(([c]) => c.startsWith('2'));
@@ -233,7 +238,7 @@ if (httpEnabled(profile) && existsSync(OPENAPI)) {
   });
   body.push(toTop);
   writeFileSync('out/api.md', [HEAD(`${OPENAPI} и модели`), '# HTTP API',
-    `${cell(String(o.info?.description ?? '').replace(/^Сгенерировано из модели \([^)]*\)\.\s*/, ''))} Машиночитаемый контракт — \`${OPENAPI}\` (и \`GET /openapi.json\` у сервиса). ` +
+    `${cell(String(o.info?.description ?? '').replace(/^Сгенерировано из модели \([^)]*\)\.\s*/, ''))} Машиночитаемый контракт — \`${OPENAPI}\` (и \`GET ${o.servers?.[0]?.url ?? ''}/openapi.json\` у сервиса). ` +
     'Ошибка — JSON `{ "error": код, "field"?, "detail"? }`; коды отказов по правилам модели — в ответе 422. ' +
     'Команды возвращают агрегат после команды и его версию в `ETag`; `If-Match` — выполнить, только если версия не менялась.',
     ...authPart,

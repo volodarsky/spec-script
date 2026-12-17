@@ -17,6 +17,7 @@ import { scenariosHtml } from './reading/html.ts';
 import { scenariosMarkdown } from './reading/markdown.ts';
 import { statusGraph, outcomes } from './reading/status.ts';
 import { flowSvg, wrap } from './reading/diagrams.ts';
+import { apiReader } from './reading/reader.ts';
 import { statusHtml, erHtml, erEdges, erTables } from './reading/model-views.ts';
 import { buildRel } from './rel.ts';
 
@@ -456,6 +457,35 @@ test('адреса и переходы: id без повторов, ссылки
   assert.match(readFileSync(ROOT('tools/lab/out/model.md'), 'utf8'), /`spare` \|[^|]+\| \[DealStatsByLevel\]\(#dealstatsbylevel\), \[DealYear\]\(#dealyear\) \|/);
   // стили и поведение для всех страниц: фокус, печать, оглавление на узком экране не скрыто
   assert.ok(model.includes(':focus-visible{') && model.includes('@media print{') && model.includes("addEventListener('beforeprint'") && !/\.toc\{display:none\}/.test(model));
+});
+
+test('справочник HTTP: все операции OpenAPI, точные пути, разделение count и списка, ссылки на реальные примеры', () => {
+  for (const project of ['examples/vetclinic', 'tools/lab']) {
+    const api = JSON.parse(readFileSync(ROOT(`${project}/go/api/zz_openapi.json`), 'utf8'));
+    const html = readFileSync(ROOT(`${project}/out/html/api.html`), 'utf8');
+    const sections = new Map([...html.matchAll(/<section class="operation" id="op-([^"]+)"[^>]*>(.*?)<\/section>/gs)].map(m => [m[1], m[2]]));
+    const operations = Object.entries<any>(api.paths).flatMap(([path, item]) =>
+      Object.entries<any>(item).map(([method, op]) => ({ path, method, op })));
+    assert.equal(sections.size, operations.length);
+    for (const { path, method, op } of operations) {
+      const card = sections.get(op.operationId.toLowerCase())!;
+      assert.ok(card.includes(`>${method.toUpperCase()}</b><code>${api.servers?.[0]?.url ?? ''}${path}</code>`), path);
+      for (const status of Object.keys(op.responses)) assert.ok(card.includes(`<b>${status}</b>`), path);
+    }
+    if (project === 'examples/vetclinic') {
+      assert.match(sections.get('pay')!, /scenarios.html#sc-inv-pay-change"/);
+      assert.match(sections.get('getappointment')!, /model.html#read-appointment"/);
+      assert.match(sections.get('unpaidinvoicescount')!, /model.html#unpaidinvoices"/);
+      assert.doesNotMatch(sections.get('unpaidinvoicescount')!, /scenarios.html#sc-/);
+    }
+  }
+  const op = { operationId: 'find', responses: { 200: { description: '</summary><script>' } } };
+  const ir = { aggregates: { Doc: { views: { Find: { actors: ['Clerk'], count: true } } } }, labels: { 'Doc.Find': 'A" <b>' } };
+  const { body, menu } = apiReader({ paths: { '/docs/count': { get: { ...op, operationId: 'findCount' } } } }, ir,
+    new Map([['find', [{ anchor: 'sc-list', title: 'list' }, { anchor: 'sc-count', title: 'count', count: true }]]]));
+  assert.match(body, /scenarios.html#sc-count/);
+  assert.doesNotMatch(body, /sc-list|<script>/);
+  assert.match(menu, /A&quot; &lt;b&gt;/);
 });
 
 test('экранирование по контексту: кавычки, &, <, |, перевод строки, разметка Markdown, </script>, длинный id — в тексте, атрибутах, SVG и поиске (D10)', () => {

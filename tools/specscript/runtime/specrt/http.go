@@ -208,8 +208,15 @@ func (q *QueryParams) String(name string) (*string, error) {
 	return &vs[0], nil
 }
 
-// Strings — параметр-список: через запятую (kinds=a,b) и/или повтором (kinds=a&kinds=b); нет — nil.
+// Strings — список через запятую и/или повтором. name[] — повтором без разбора
+// значений (включая запятые, пробелы и пустые строки). Смешение отклонит Done.
 func (q *QueryParams) Strings(name string) []string {
+	if _, csv := q.v[name]; !csv {
+		if values, exact := q.v[name+"[]"]; exact {
+			q.used[name+"[]"] = true
+			return values
+		}
+	}
 	q.used[name] = true
 	var out []string
 	for _, v := range q.v[name] {

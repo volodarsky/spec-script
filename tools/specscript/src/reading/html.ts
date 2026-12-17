@@ -46,7 +46,7 @@ export function cardHtml(card: Card, num: string): string {
   o.push(`<p class="lead">${esc(card.lead.join(' '))}</p>`);
   o.push(flowSvg(card));
   if (card.why) o.push(`<blockquote><small>Почему так</small> ${esc(card.why)}</blockquote>`);
-  if (card.context.length) o.push(`<ul class="context">${card.context.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`);
+  if (card.context.length) o.push(`<details><summary>Контекст действия</summary><ul class="context">${card.context.map(c => `<li>${esc(c)}</li>`).join('')}</ul></details>`);
   if (card.params.length > 3) o.push(partHtml({ title: 'Данные действия', rows: card.params }));
   if (card.situation.length) o.push(partHtml({ title: 'Что читает действие', rows: card.situation }));
   if (card.numbers.length) o.push(`<div class="numbers">${card.numbers.map(n => `<div><small>${esc(n.label)}</small><strong>${esc(n.value)}</strong>${n.note ? `<span class="note">${noteHtml(n.note)}</span>` : ''}</div>`).join('')}</div>`);
@@ -76,8 +76,8 @@ export function scenariosHtml(book: Book): { body: string; heads: { depth: numbe
   o.push(`<p>Бизнес-сценарии — источник истины для поведения: ${esc(count(book.pages))}. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); ` +
     `по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>`);
   o.push(`<div class="search" hidden><input type="search" aria-label="Поиск примера по названию, коду или действию" placeholder="Поиск примера…"><p class="none" hidden>Совпадений нет.</p></div>`);
-  o.push(`<h2 id="содержание">Содержание</h2><ul class="toc-list">${book.chapters.map(ch => `<li><a href="#${esc(ch.anchor)}">${ch.index + 1}. ${esc(ch.title)}</a> (${esc(count(ch.pages))})<ul>` +
-    ch.sections.filter(s => s.pages.length).map((s, si) => `<li><a href="#${esc(s.anchor)}">${ch.index + 1}.${si + 1}. ${esc(s.title)}</a> (${esc(count(s.pages))})</li>`).join('') + '</ul></li>').join('')}</ul>`);
+  o.push(`<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list">${book.chapters.map(ch => `<li><a href="#${esc(ch.anchor)}">${ch.index + 1}. ${esc(ch.title)}</a> (${esc(count(ch.pages))})<ul>` +
+    ch.sections.filter(s => s.pages.length).map((s, si) => `<li><a href="#${esc(s.anchor)}">${ch.index + 1}.${si + 1}. ${esc(s.title)}</a> (${esc(count(s.pages))})</li>`).join('') + '</ul></li>').join('')}</ul></details>`);
   for (const ch of book.chapters) {
     const n = `${ch.index + 1}`, t = `${n}. ${ch.title}`;
     heads.push({ depth: 2, id: ch.anchor, text: t });

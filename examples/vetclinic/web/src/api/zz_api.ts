@@ -758,8 +758,11 @@ async function call<T>(o: ApiOptions, method: 'GET' | 'POST', path: string, quer
   const origin = typeof window === 'undefined' ? 'http://localhost' : window.location.origin
   const url = new URL((o.baseUrl ?? API_BASE_PATH).replace(/\/$/, '') + path, origin)
   for (const [k, v] of Object.entries(query ?? {})) {
-    if (v === undefined || v === null || v === '') continue
-    url.searchParams.set(k, Array.isArray(v) ? v.join(',') : String(v))
+    if (v === undefined || v === null) continue
+    // Сохраняем прежний CSV, если он обратим. Иначе каждый элемент передаётся буквально.
+    if (Array.isArray(v) && v.some(s => s === '' || /,|^\p{White_Space}|\p{White_Space}$/u.test(s))) {
+      for (const item of v) url.searchParams.append(k + '[]', item)
+    } else url.searchParams.set(k, Array.isArray(v) ? v.join(',') : String(v))
   }
   const headers: Record<string, string> = { Accept: 'application/json', ...(o.headers ? await o.headers() : {}) }
   if (body !== undefined) headers['Content-Type'] = 'application/json'

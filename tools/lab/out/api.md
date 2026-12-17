@@ -26,8 +26,8 @@
 - [3. Staff](#api-staff) — [GET /staffs/{id}](#op-getstaff) · [POST /staffs](#op-createstaff)
 - [4. Board](#api-board) — [GET /boards/{id}](#op-getboard) · [GET /boards/views/boards-of-expert](#op-boardsofexpert) · [POST /boards](#op-createboard) · [POST /boards/{id}/add-expert](#op-addexpert)
 - [5. Review](#api-review) — [GET /reviews/{id}](#op-getreview) · [GET /reviews/views/review-stats](#op-reviewstats) · [GET /reviews/views/reviews-done](#op-reviewsdone) · [POST /reviews/{id}/finish](#op-finishreview) · [POST /reviews/{id}/rescore](#op-rescore)
-- [6. Task](#api-task) — [GET /tasks/{id}](#op-gettask) · [GET /tasks/views/tasks-of-case](#op-tasksofcase) · [GET /tasks/views/task-dues](#op-taskdues) · [GET /tasks/views/find-tasks](#op-findtasks) · [POST /tasks/{id}/finish](#op-finish)
-- [7. Заявка](#api-case) — [GET /cases/{id}](#op-getcase) · [GET /cases/views/case-flow](#op-caseflow) · [GET /cases/views/overdue](#op-overdue) · [GET /cases/views/high-priority](#op-highpriority) · [GET /cases/views/closed-since](#op-closedsince) · [GET /cases/views/cases-of-unit](#op-casesofunit) · [GET /cases/views/owners-of-unit](#op-ownersofunit) · [GET /cases/views/by-owner-name](#op-byownername) · [GET /cases/views/registry](#op-registry) · [GET /cases/views/by-archived](#op-byarchived) · [GET /cases/views/search](#op-search) · [GET /cases/views/not-owned-by](#op-notownedby) · [GET /cases/views/by-deadline](#op-bydeadline) · [POST /cases](#op-open) · [POST /cases/{id}/add-task](#op-addtask) · [POST /cases/{id}/add-task-taken](#op-addtasktaken) · [POST /cases/{id}/remark](#op-remark) · [POST /cases/{id}/close](#op-close) · [POST /cases/{id}/plan](#op-plan) · [POST /cases/{id}/fork](#op-fork) · [POST /cases/{id}/start-review](#op-startreview) · [POST /cases/{id}/request-extension](#op-requestextension) · [POST /cases/{id}/set-kind](#op-setkind) · [POST /cases/{id}/set-channels](#op-setchannels) · [POST /cases/{id}/escalate](#op-escalate) · [POST /cases/{id}/split](#op-split) · [POST /cases/{id}/archive](#op-archive) · [POST /cases/{id}/set-deadline](#op-setdeadline) · [POST /cases/{id}/update-extra](#op-updateextra) · [POST /cases/{id}/retitle](#op-retitle) · [POST /cases/{id}/take](#op-takecase) · [POST /cases/{id}/give](#op-givecase)
+- [6. Task](#api-task) — [GET /tasks/{id}](#op-gettask) · [GET /tasks/views/tasks-of-case](#op-tasksofcase) · [GET /tasks/views/task-dues](#op-taskdues) · [GET /tasks/views/find-tasks](#op-findtasks) · [GET /tasks/views/find-tasks/count](#op-findtaskscount) · [POST /tasks/{id}/finish](#op-finish)
+- [7. Заявка](#api-case) — [GET /cases/{id}](#op-getcase) · [GET /cases/views/case-flow](#op-caseflow) · [GET /cases/views/overdue](#op-overdue) · [GET /cases/views/high-priority](#op-highpriority) · [GET /cases/views/closed-since](#op-closedsince) · [GET /cases/views/cases-of-unit](#op-casesofunit) · [GET /cases/views/cases-of-unit/count](#op-casesofunitcount) · [GET /cases/views/owners-of-unit](#op-ownersofunit) · [GET /cases/views/owners-of-unit/count](#op-ownersofunitcount) · [GET /cases/views/by-owner-name](#op-byownername) · [GET /cases/views/registry](#op-registry) · [GET /cases/views/registry/count](#op-registrycount) · [GET /cases/views/by-archived](#op-byarchived) · [GET /cases/views/search](#op-search) · [GET /cases/views/search/count](#op-searchcount) · [GET /cases/views/not-owned-by](#op-notownedby) · [GET /cases/views/by-deadline](#op-bydeadline) · [POST /cases](#op-open) · [POST /cases/{id}/add-task](#op-addtask) · [POST /cases/{id}/add-task-taken](#op-addtasktaken) · [POST /cases/{id}/remark](#op-remark) · [POST /cases/{id}/close](#op-close) · [POST /cases/{id}/plan](#op-plan) · [POST /cases/{id}/fork](#op-fork) · [POST /cases/{id}/start-review](#op-startreview) · [POST /cases/{id}/request-extension](#op-requestextension) · [POST /cases/{id}/set-kind](#op-setkind) · [POST /cases/{id}/set-channels](#op-setchannels) · [POST /cases/{id}/escalate](#op-escalate) · [POST /cases/{id}/split](#op-split) · [POST /cases/{id}/archive](#op-archive) · [POST /cases/{id}/set-deadline](#op-setdeadline) · [POST /cases/{id}/update-extra](#op-updateextra) · [POST /cases/{id}/retitle](#op-retitle) · [POST /cases/{id}/take](#op-takecase) · [POST /cases/{id}/give](#op-givecase)
 - [8. WorkCalendar](#api-workcalendar) — [GET /work-calendars/{id}](#op-getworkcalendar) · [POST /work-calendars](#op-publishyear)
 - [9. Link](#api-link) — [GET /links/{id}](#op-getlink)
 - [10. Region](#api-region) — [GET /regions/{id}](#op-getregion) · [POST /regions](#op-createregion)
@@ -41,7 +41,7 @@
 - [18. Lot](#api-lot) — [GET /lots/{id}](#op-getlot) · [GET /lots/views/heavy-lots](#op-heavylots) · [GET /lots/views/lot-totals](#op-lottotals) · [POST /lots](#op-createlot) · [POST /lots/{id}/set-moisture](#op-setmoisture) · [POST /lots/{id}/ship](#op-ship)
 - [19. DictCaseKind](#api-dictcasekind) — [GET /dict-case-kinds/{id}](#op-getdictcasekind) · [GET /dict-case-kinds/views/dict-case-kind-list](#op-dictcasekindlist) · [POST /dict-case-kinds/{id}/update](#op-updatedictcasekind) · [POST /dict-case-kinds/{id}/set-dict-case-kind-active](#op-setdictcasekindactive)
 - [20. Канал связи](#api-dictchannel) — [GET /dict-channels/{id}](#op-getdictchannel) · [GET /dict-channels/views/dict-channel-list](#op-dictchannellist) · [POST /dict-channels/{id}/update](#op-updatedictchannel) · [POST /dict-channels/{id}/set-dict-channel-active](#op-setdictchannelactive)
-- [21. Прочее](#api-other) — [GET /tasks/views/find-tasks/count](#op-findtaskscount) · [GET /cases/views/cases-of-unit/count](#op-casesofunitcount) · [GET /cases/views/owners-of-unit/count](#op-ownersofunitcount) · [GET /cases/views/registry/count](#op-registrycount) · [GET /cases/views/search/count](#op-searchcount) · [GET /notifications](#op-listnotifications)
+- [21. Прочее](#api-other) — [GET /notifications](#op-listnotifications)
 - [22. Схемы](#api-schemas) — [ReviewStatsRowView](#s-reviewstatsrowview) · [TaskDueView](#s-taskdueview) · [CaseFlowRowView](#s-caseflowrowview) · [CaseOwnerRowView](#s-caseownerrowview) · [ProbeStatsView](#s-probestatsview) · [ProbeWeeksView](#s-probeweeksview) · [ProbeDaysView](#s-probedaysview) · [ProbeNotesView](#s-probenotesview) · [ProbeOwnersView](#s-probeownersview) · [DealStatsView](#s-dealstatsview) · [DealYearRowView](#s-dealyearrowview) · [LotWeightView](#s-lotweightview) · [LotTotalsRowView](#s-lottotalsrowview) · [CaseTypeView](#s-casetypeview) · [UnitView](#s-unitview) · [StaffView](#s-staffview) · [BoardView](#s-boardview) · [ReviewView](#s-reviewview) · [TaskView](#s-taskview) · [CaseView](#s-caseview) · [WorkCalendarView](#s-workcalendarview) · [LinkView](#s-linkview) · [RegionView](#s-regionview) · [PeriodView](#s-periodview) · [ProbeView](#s-probeview) · [LabelView](#s-labelview) · [PoolView](#s-poolview) · [DealExtraView](#s-dealextraview) · [DealView](#s-dealview) · [TicketView](#s-ticketview) · [LotView](#s-lotview) · [DictCaseKindView](#s-dictcasekindview) · [DictChannelView](#s-dictchannelview) · [CreateCaseTypeRequest](#s-createcasetyperequest) · [UpdateCaseTypeRequest](#s-updatecasetyperequest) · [SetCaseTypeActiveRequest](#s-setcasetypeactiverequest) · [CreateUnitRequest](#s-createunitrequest) · [CreateStaffRequest](#s-createstaffrequest) · [CreateBoardRequest](#s-createboardrequest) · [AddExpertRequest](#s-addexpertrequest) · [FinishReviewRequest](#s-finishreviewrequest) · [RescoreRequest](#s-rescorerequest) · [FinishRequest](#s-finishrequest) · [OpenRequest](#s-openrequest) · [AddTaskRequest](#s-addtaskrequest) · [AddTaskTakenRequest](#s-addtasktakenrequest) · [RemarkRequest](#s-remarkrequest) · [CloseRequest](#s-closerequest) · [PlanRequest](#s-planrequest) · [ForkRequest](#s-forkrequest) · [StartReviewRequest](#s-startreviewrequest) · [RequestExtensionRequest](#s-requestextensionrequest) · [SetKindRequest](#s-setkindrequest) · [SetChannelsRequest](#s-setchannelsrequest) · [EscalateRequest](#s-escalaterequest) · [SplitRequest](#s-splitrequest) · [ArchiveRequest](#s-archiverequest) · [SetDeadlineRequest](#s-setdeadlinerequest) · [UpdateExtraRequest](#s-updateextrarequest) · [RetitleRequest](#s-retitlerequest) · [TakeCaseRequest](#s-takecaserequest) · [GiveCaseRequest](#s-givecaserequest) · [PublishYearRequest](#s-publishyearrequest) · [CreateRegionRequest](#s-createregionrequest) · [OpenPeriodRequest](#s-openperiodrequest) · [RenamePeriodRequest](#s-renameperiodrequest) · [CreateLabelRequest](#s-createlabelrequest) · [LoadRequest](#s-loadrequest) · [CreateDealRequest](#s-createdealrequest) · [TouchRequest](#s-touchrequest) · [OpenTicketRequest](#s-openticketrequest) · [AllocateRequest](#s-allocaterequest) · [ShiftDeadlineRequest](#s-shiftdeadlinerequest) · [CloseTicketRequest](#s-closeticketrequest) · [CreateLotRequest](#s-createlotrequest) · [SetMoistureRequest](#s-setmoisturerequest) · [ShipRequest](#s-shiprequest) · [UpdateDictCaseKindRequest](#s-updatedictcasekindrequest) · [SetDictCaseKindActiveRequest](#s-setdictcasekindactiverequest) · [UpdateDictChannelRequest](#s-updatedictchannelrequest) · [SetDictChannelActiveRequest](#s-setdictchannelactiverequest) · [Error](#s-error) · [CaseTypeList](#s-casetypelist) · [BoardList](#s-boardlist) · [ReviewStatsRowList](#s-reviewstatsrowlist) · [ReviewList](#s-reviewlist) · [TaskList](#s-tasklist) · [TaskDueList](#s-taskduelist) · [CaseFlowRowList](#s-caseflowrowlist) · [CaseList](#s-caselist) · [CaseOwnerRowList](#s-caseownerrowlist) · [PeriodList](#s-periodlist) · [ProbeList](#s-probelist) · [ProbeStatsList](#s-probestatslist) · [ProbeWeeksList](#s-probeweekslist) · [ProbeDaysList](#s-probedayslist) · [ProbeNotesList](#s-probenoteslist) · [ProbeOwnersList](#s-probeownerslist) · [LabelList](#s-labellist) · [DealStatsList](#s-dealstatslist) · [DealYearRowList](#s-dealyearrowlist) · [TicketList](#s-ticketlist) · [LotWeightList](#s-lotweightlist) · [LotTotalsRowList](#s-lottotalsrowlist) · [DictCaseKindList](#s-dictcasekindlist) · [DictChannelList](#s-dictchannellist) · [NotificationView](#s-notificationview) · [NotificationList](#s-notificationlist)
 
 <a id="api-casetype"></a>
@@ -84,7 +84,7 @@
 - **В модели:** [Добавить значение](model.md#createcasetype) — `CreateCaseType: создаёт CaseType → Active`.
 - **Кто:** Clerk.
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
-- **Тело:** [CreateCaseTypeRequest](#s-createcasetyperequest) (можно пустое).
+- **Тело:** [CreateCaseTypeRequest](#s-createcasetyperequest).
 - **Ответ 201:** создан CaseType — [CaseTypeView](#s-casetypeview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [DictionaryCodeInvalid](model.md#dictionarycodeinvalid) `DictionaryCodeInvalid`, [DictionaryPeriodInvalid](model.md#dictionaryperiodinvalid) `DictionaryPeriodInvalid`.
@@ -97,7 +97,7 @@
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [UpdateCaseTypeRequest](#s-updatecasetyperequest) (можно пустое).
+- **Тело:** [UpdateCaseTypeRequest](#s-updatecasetyperequest).
 - **Ответ 200:** CaseType после команды — [CaseTypeView](#s-casetypeview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [DictionaryPeriodInvalid](model.md#dictionaryperiodinvalid) `DictionaryPeriodInvalid`.
@@ -143,7 +143,7 @@
 - **В модели:** [CreateUnit](model.md#createunit) — `CreateUnit: создаёт Unit → Active`.
 - **Кто:** Clerk.
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
-- **Тело:** [CreateUnitRequest](#s-createunitrequest) (можно пустое).
+- **Тело:** [CreateUnitRequest](#s-createunitrequest).
 - **Ответ 201:** создан Unit — [UnitView](#s-unitview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [UnitNotActive](model.md#unitnotactive) `UnitNotActive`.
@@ -177,7 +177,7 @@
 - **В модели:** [CreateStaff](model.md#createstaff) — `CreateStaff: создаёт Staff → Active`.
 - **Кто:** Clerk.
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
-- **Тело:** [CreateStaffRequest](#s-createstaffrequest) (можно пустое).
+- **Тело:** [CreateStaffRequest](#s-createstaffrequest).
 - **Ответ 201:** создан Staff — [StaffView](#s-staffview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes).
 
@@ -223,7 +223,7 @@
 - **В модели:** [CreateBoard](model.md#createboard) — `CreateBoard: создаёт Board → Open`.
 - **Кто:** Clerk.
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
-- **Тело:** [CreateBoardRequest](#s-createboardrequest) (можно пустое).
+- **Тело:** [CreateBoardRequest](#s-createboardrequest).
 - **Ответ 201:** создан Board — [BoardView](#s-boardview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes).
 
@@ -235,7 +235,7 @@
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [AddExpertRequest](#s-addexpertrequest) (можно пустое).
+- **Тело:** [AddExpertRequest](#s-addexpertrequest).
 - **Ответ 200:** Board после команды — [BoardView](#s-boardview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes).
 
@@ -292,7 +292,7 @@
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [FinishReviewRequest](#s-finishreviewrequest) (можно пустое).
+- **Тело:** [FinishReviewRequest](#s-finishreviewrequest).
 - **Ответ 200:** Review после команды — [ReviewView](#s-reviewview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [RecordClosed](model.md#recordclosed) `RecordClosed`, [ReviewExists](model.md#reviewexists) `ReviewExists`.
@@ -305,7 +305,7 @@
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [RescoreRequest](#s-rescorerequest) (можно пустое).
+- **Тело:** [RescoreRequest](#s-rescorerequest).
 - **Ответ 200:** Review после команды — [ReviewView](#s-reviewview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [RecordClosed](model.md#recordclosed) `RecordClosed`, [ReviewExists](model.md#reviewexists) `ReviewExists`.
@@ -322,6 +322,7 @@
 | GET | [`/tasks/views/tasks-of-case`](#op-tasksofcase) | TasksOfCase | Clerk |
 | GET | [`/tasks/views/task-dues`](#op-taskdues) | TaskDues | Clerk |
 | GET | [`/tasks/views/find-tasks`](#op-findtasks) | FindTasks | Clerk |
+| GET | [`/tasks/views/find-tasks/count`](#op-findtaskscount) | FindTasks · количество | Clerk |
 | POST | [`/tasks/{id}/finish`](#op-finish) | Finish | Clerk |
 
 <a id="op-gettask"></a>
@@ -368,9 +369,20 @@
 - **Ответ 200:** Task по порядку — [TaskList](#s-tasklist).
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
 
+<a id="op-findtaskscount"></a>
+
+### 6.5. GET `/tasks/views/find-tasks/count` — FindTasks · количество
+
+- **В модели:** [FindTasks · количество](model.md#findtasks) — `FindTasksCount: сколько записей (@count)`.
+- **Кто:** Clerk.
+- **Параметры:** `q` (в запросе, строка, необязательный).
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
+- **Ответ 200:** сколько записей — объект.
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
+
 <a id="op-finish"></a>
 
-### 6.5. POST `/tasks/{id}/finish` — Finish
+### 6.6. POST `/tasks/{id}/finish` — Finish
 
 - **В модели:** [Finish](model.md#finish) — `Finish: New → Done`.
 - **Кто:** Clerk.
@@ -395,11 +407,15 @@
 | GET | [`/cases/views/high-priority`](#op-highpriority) | HighPriority | Clerk |
 | GET | [`/cases/views/closed-since`](#op-closedsince) | ClosedSince | Clerk |
 | GET | [`/cases/views/cases-of-unit`](#op-casesofunit) | CasesOfUnit | Clerk |
+| GET | [`/cases/views/cases-of-unit/count`](#op-casesofunitcount) | CasesOfUnit · количество | Clerk |
 | GET | [`/cases/views/owners-of-unit`](#op-ownersofunit) | OwnersOfUnit | Clerk |
+| GET | [`/cases/views/owners-of-unit/count`](#op-ownersofunitcount) | OwnersOfUnit · количество | Clerk |
 | GET | [`/cases/views/by-owner-name`](#op-byownername) | ByOwnerName | Clerk |
 | GET | [`/cases/views/registry`](#op-registry) | Registry | Clerk |
+| GET | [`/cases/views/registry/count`](#op-registrycount) | Registry · количество | Clerk |
 | GET | [`/cases/views/by-archived`](#op-byarchived) | ByArchived | Clerk |
 | GET | [`/cases/views/search`](#op-search) | Search | Clerk |
+| GET | [`/cases/views/search/count`](#op-searchcount) | Search · количество | Clerk |
 | GET | [`/cases/views/not-owned-by`](#op-notownedby) | NotOwnedBy | Clerk |
 | GET | [`/cases/views/by-deadline`](#op-bydeadline) | ByDeadline | Clerk |
 | POST | [`/cases`](#op-open) | Open | Clerk |
@@ -485,9 +501,20 @@
 - **Ответ 200:** Case по порядку — [CaseList](#s-caselist).
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
 
+<a id="op-casesofunitcount"></a>
+
+### 7.7. GET `/cases/views/cases-of-unit/count` — CasesOfUnit · количество
+
+- **В модели:** [CasesOfUnit · количество](model.md#casesofunit) — `CasesOfUnitCount: сколько записей (@count)`.
+- **Кто:** Clerk.
+- **Параметры:** `unitId` (в запросе, строка).
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
+- **Ответ 200:** сколько записей — объект.
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
+
 <a id="op-ownersofunit"></a>
 
-### 7.7. GET `/cases/views/owners-of-unit` — OwnersOfUnit
+### 7.8. GET `/cases/views/owners-of-unit` — OwnersOfUnit
 
 - **В модели:** [OwnersOfUnit](model.md#ownersofunit) — `OwnersOfUnit: has(self.unitId) && self.unitId == input.unitId && unit.name != ''`.
 - **Кто:** Clerk.
@@ -496,9 +523,20 @@
 - **Ответ 200:** CaseOwnerRow по порядку — [CaseOwnerRowList](#s-caseownerrowlist).
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
 
+<a id="op-ownersofunitcount"></a>
+
+### 7.9. GET `/cases/views/owners-of-unit/count` — OwnersOfUnit · количество
+
+- **В модели:** [OwnersOfUnit · количество](model.md#ownersofunit) — `OwnersOfUnitCount: сколько записей (@count)`.
+- **Кто:** Clerk.
+- **Параметры:** `unitId` (в запросе, строка).
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
+- **Ответ 200:** сколько записей — объект.
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
+
 <a id="op-byownername"></a>
 
-### 7.8. GET `/cases/views/by-owner-name` — ByOwnerName
+### 7.10. GET `/cases/views/by-owner-name` — ByOwnerName
 
 - **В модели:** [ByOwnerName](model.md#byownername) — `ByOwnerName: все`.
 - **Кто:** Clerk.
@@ -508,7 +546,7 @@
 
 <a id="op-registry"></a>
 
-### 7.9. GET `/cases/views/registry` — Registry
+### 7.11. GET `/cases/views/registry` — Registry
 
 - **В модели:** [Registry](model.md#registry) — `Registry: (!has(input.status) || self.status == input.status) && (!has(input.q) || self.title.contains(input.q))`.
 - **Кто:** Clerk.
@@ -517,9 +555,20 @@
 - **Ответ 200:** Case по порядку — [CaseList](#s-caselist).
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
 
+<a id="op-registrycount"></a>
+
+### 7.12. GET `/cases/views/registry/count` — Registry · количество
+
+- **В модели:** [Registry · количество](model.md#registry) — `RegistryCount: сколько записей (@count)`.
+- **Кто:** Clerk.
+- **Параметры:** `status` (в запросе, строка (`Open`, `Closed`), необязательный); `q` (в запросе, строка, необязательный).
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
+- **Ответ 200:** сколько записей — объект.
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
+
 <a id="op-byarchived"></a>
 
-### 7.10. GET `/cases/views/by-archived` — ByArchived
+### 7.13. GET `/cases/views/by-archived` — ByArchived
 
 - **В модели:** [ByArchived](model.md#byarchived) — `ByArchived: все`.
 - **Кто:** Clerk.
@@ -530,7 +579,7 @@
 
 <a id="op-search"></a>
 
-### 7.11. GET `/cases/views/search` — Search
+### 7.14. GET `/cases/views/search` — Search
 
 - **В модели:** [Search](model.md#search) — `Search: (!has(input.q) || self.title.lower().contains(input.q.lower())) && (!has(input.key) || (input.key in self.extra && (!has(input.value) || self.extra[input.key] == input.value))) && (!has(input.owner) || (has(self.ownerId) && owner.name.lower().startsWith(input.owner.lower()))) && (!has(input.dueBefore) || (has(self.deadlineAt) && self.deadlineAt < input.dueBefore))`.
 - **Кто:** Clerk.
@@ -539,9 +588,20 @@
 - **Ответ 200:** Case по порядку — [CaseList](#s-caselist).
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
 
+<a id="op-searchcount"></a>
+
+### 7.15. GET `/cases/views/search/count` — Search · количество
+
+- **В модели:** [Search · количество](model.md#search) — `SearchCount: сколько записей (@count)`.
+- **Кто:** Clerk.
+- **Параметры:** `q` (в запросе, строка, необязательный); `key` (в запросе, строка, необязательный); `value` (в запросе, строка, необязательный); `owner` (в запросе, строка, необязательный); `dueBefore` (в запросе, строка, необязательный).
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
+- **Ответ 200:** сколько записей — объект.
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
+
 <a id="op-notownedby"></a>
 
-### 7.12. GET `/cases/views/not-owned-by` — NotOwnedBy
+### 7.16. GET `/cases/views/not-owned-by` — NotOwnedBy
 
 - **В модели:** [NotOwnedBy](model.md#notownedby) — `NotOwnedBy: self.status == 'Open' && (!has(self.ownerId) || self.ownerId != input.who)`.
 - **Кто:** Clerk.
@@ -552,7 +612,7 @@
 
 <a id="op-bydeadline"></a>
 
-### 7.13. GET `/cases/views/by-deadline` — ByDeadline
+### 7.17. GET `/cases/views/by-deadline` — ByDeadline
 
 - **В модели:** [ByDeadline](model.md#bydeadline) — `ByDeadline: self.status == 'Open'`.
 - **Кто:** Clerk.
@@ -563,25 +623,25 @@
 
 <a id="op-open"></a>
 
-### 7.14. POST `/cases` — Open
+### 7.18. POST `/cases` — Open
 
 - **В модели:** [Open](model.md#open) — `Open: создаёт Case → Open`.
 - **Кто:** Clerk.
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
-- **Тело:** [OpenRequest](#s-openrequest) (можно пустое).
+- **Тело:** [OpenRequest](#s-openrequest).
 - **Ответ 201:** создан Case — [CaseView](#s-caseview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [LinkExists](model.md#linkexists) `LinkExists`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
 
 <a id="op-addtask"></a>
 
-### 7.15. POST `/cases/{id}/add-task` — AddTask
+### 7.19. POST `/cases/{id}/add-task` — AddTask
 
 - **В модели:** [AddTask](model.md#addtask) — `AddTask: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [AddTaskRequest](#s-addtaskrequest) (можно пустое).
+- **Тело:** [AddTaskRequest](#s-addtaskrequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ответ 201:** создан Task — [TaskView](#s-taskview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
@@ -589,13 +649,13 @@
 
 <a id="op-addtasktaken"></a>
 
-### 7.16. POST `/cases/{id}/add-task-taken` — AddTaskTaken
+### 7.20. POST `/cases/{id}/add-task-taken` — AddTaskTaken
 
 - **В модели:** [AddTaskTaken](model.md#addtasktaken) — `AddTaskTaken: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [AddTaskTakenRequest](#s-addtasktakenrequest) (можно пустое).
+- **Тело:** [AddTaskTakenRequest](#s-addtasktakenrequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ответ 201:** создан Task — [TaskView](#s-taskview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
@@ -603,13 +663,13 @@
 
 <a id="op-remark"></a>
 
-### 7.17. POST `/cases/{id}/remark` — Remark
+### 7.21. POST `/cases/{id}/remark` — Remark
 
 - **В модели:** [Remark](model.md#remark) — `Remark: Open → `.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [RemarkRequest](#s-remarkrequest) (можно пустое).
+- **Тело:** [RemarkRequest](#s-remarkrequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ответ 201:** создан Task — [TaskView](#s-taskview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
@@ -617,7 +677,7 @@
 
 <a id="op-close"></a>
 
-### 7.18. POST `/cases/{id}/close` — Close
+### 7.22. POST `/cases/{id}/close` — Close
 
 - **В модели:** [Close](model.md#close) — `Close: Open → Closed`.
 - **Кто:** Clerk.
@@ -630,7 +690,7 @@
 
 <a id="op-plan"></a>
 
-### 7.19. POST `/cases/{id}/plan` — Plan
+### 7.23. POST `/cases/{id}/plan` — Plan
 
 - **В модели:** [Plan](model.md#plan) — `Plan: Open → `.
 - **Кто:** Clerk.
@@ -643,7 +703,7 @@
 
 <a id="op-fork"></a>
 
-### 7.20. POST `/cases/{id}/fork` — Fork
+### 7.24. POST `/cases/{id}/fork` — Fork
 
 - **В модели:** [Fork](model.md#fork) — `Fork: Open → статус не меняется`.
 - **Кто:** Clerk.
@@ -656,13 +716,13 @@
 
 <a id="op-startreview"></a>
 
-### 7.21. POST `/cases/{id}/start-review` — StartReview
+### 7.25. POST `/cases/{id}/start-review` — StartReview
 
 - **В модели:** [StartReview](model.md#startreview) — `StartReview: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [StartReviewRequest](#s-startreviewrequest) (можно пустое).
+- **Тело:** [StartReviewRequest](#s-startreviewrequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ответ 201:** создан Review — [ReviewView](#s-reviewview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
@@ -670,7 +730,7 @@
 
 <a id="op-requestextension"></a>
 
-### 7.22. POST `/cases/{id}/request-extension` — RequestExtension
+### 7.26. POST `/cases/{id}/request-extension` — RequestExtension
 
 - **В модели:** [RequestExtension](model.md#requestextension) — `RequestExtension: Open → `.
 - **Кто:** Clerk.
@@ -683,33 +743,33 @@
 
 <a id="op-setkind"></a>
 
-### 7.23. POST `/cases/{id}/set-kind` — SetKind
+### 7.27. POST `/cases/{id}/set-kind` — SetKind
 
 - **В модели:** [SetKind](model.md#setkind) — `SetKind: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [SetKindRequest](#s-setkindrequest) (можно пустое).
+- **Тело:** [SetKindRequest](#s-setkindrequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [KindLevelDown](model.md#kindleveldown) `KindLevelDown`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
 
 <a id="op-setchannels"></a>
 
-### 7.24. POST `/cases/{id}/set-channels` — SetChannels
+### 7.28. POST `/cases/{id}/set-channels` — SetChannels
 
 - **В модели:** [SetChannels](model.md#setchannels) — `SetChannels: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [SetChannelsRequest](#s-setchannelsrequest) (можно пустое).
+- **Тело:** [SetChannelsRequest](#s-setchannelsrequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [FieldsMissing](model.md#fieldsmissing) `FieldsMissing`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
 
 <a id="op-escalate"></a>
 
-### 7.25. POST `/cases/{id}/escalate` — Escalate
+### 7.29. POST `/cases/{id}/escalate` — Escalate
 
 - **В модели:** [Escalate](model.md#escalate) — `Escalate: Open → `.
 - **Кто:** Clerk.
@@ -722,7 +782,7 @@
 
 <a id="op-split"></a>
 
-### 7.26. POST `/cases/{id}/split` — Split
+### 7.30. POST `/cases/{id}/split` — Split
 
 - **В модели:** [Split](model.md#split) — `Split: Open → `.
 - **Кто:** Clerk.
@@ -735,7 +795,7 @@
 
 <a id="op-archive"></a>
 
-### 7.27. POST `/cases/{id}/archive` — Archive
+### 7.31. POST `/cases/{id}/archive` — Archive
 
 - **В модели:** [Archive](model.md#archive) — `Archive: Closed → статус не меняется`.
 - **Кто:** Clerk.
@@ -748,46 +808,46 @@
 
 <a id="op-setdeadline"></a>
 
-### 7.28. POST `/cases/{id}/set-deadline` — SetDeadline
+### 7.32. POST `/cases/{id}/set-deadline` — SetDeadline
 
 - **В модели:** [SetDeadline](model.md#setdeadline) — `SetDeadline: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [SetDeadlineRequest](#s-setdeadlinerequest) (можно пустое).
+- **Тело:** [SetDeadlineRequest](#s-setdeadlinerequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
 
 <a id="op-updateextra"></a>
 
-### 7.29. POST `/cases/{id}/update-extra` — UpdateExtra
+### 7.33. POST `/cases/{id}/update-extra` — UpdateExtra
 
 - **В модели:** [UpdateExtra](model.md#updateextra) — `UpdateExtra: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [UpdateExtraRequest](#s-updateextrarequest) (можно пустое).
+- **Тело:** [UpdateExtraRequest](#s-updateextrarequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [ExtraInvalid](model.md#extrainvalid) `ExtraInvalid`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
 
 <a id="op-retitle"></a>
 
-### 7.30. POST `/cases/{id}/retitle` — Retitle
+### 7.34. POST `/cases/{id}/retitle` — Retitle
 
 - **В модели:** [Retitle](model.md#retitle) — `Retitle: Open → `.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [RetitleRequest](#s-retitlerequest) (можно пустое).
+- **Тело:** [RetitleRequest](#s-retitlerequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
 
 <a id="op-takecase"></a>
 
-### 7.31. POST `/cases/{id}/take` — TakeCase
+### 7.35. POST `/cases/{id}/take` — TakeCase
 
 - **В модели:** [TakeCase](model.md#takecase) — `TakeCase: Open → статус не меняется`.
 - **Кто:** Clerk.
@@ -800,13 +860,13 @@
 
 <a id="op-givecase"></a>
 
-### 7.32. POST `/cases/{id}/give` — GiveCase
+### 7.36. POST `/cases/{id}/give` — GiveCase
 
 - **В модели:** [GiveCase](model.md#givecase) — `GiveCase: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [GiveCaseRequest](#s-givecaserequest) (можно пустое).
+- **Тело:** [GiveCaseRequest](#s-givecaserequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
@@ -840,7 +900,7 @@
 - **В модели:** [PublishYear](model.md#publishyear) — `PublishYear: создаёт WorkCalendar → Active`.
 - **Кто:** Clerk.
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
-- **Тело:** [PublishYearRequest](#s-publishyearrequest) (можно пустое).
+- **Тело:** [PublishYearRequest](#s-publishyearrequest).
 - **Ответ 201:** создан WorkCalendar — [WorkCalendarView](#s-workcalendarview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes).
 
@@ -894,7 +954,7 @@
 - **В модели:** [CreateRegion](model.md#createregion) — `CreateRegion: создаёт Region → Active`.
 - **Кто:** Clerk.
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
-- **Тело:** [CreateRegionRequest](#s-createregionrequest) (можно пустое).
+- **Тело:** [CreateRegionRequest](#s-createregionrequest).
 - **Ответ 201:** создан Region — [RegionView](#s-regionview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes).
 
@@ -940,7 +1000,7 @@
 - **В модели:** [OpenPeriod](model.md#openperiod) — `OpenPeriod: создаёт Period → Active`.
 - **Кто:** Clerk.
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
-- **Тело:** [OpenPeriodRequest](#s-openperiodrequest) (можно пустое).
+- **Тело:** [OpenPeriodRequest](#s-openperiodrequest).
 - **Ответ 201:** создан Period — [PeriodView](#s-periodview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes).
 
@@ -952,7 +1012,7 @@
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [RenamePeriodRequest](#s-renameperiodrequest) (можно пустое).
+- **Тело:** [RenamePeriodRequest](#s-renameperiodrequest).
 - **Ответ 200:** Period после команды — [PeriodView](#s-periodview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`.
@@ -1046,6 +1106,7 @@
 - **В модели:** [P04KindIn](model.md#p04kindin) — `P04KindIn: self.kind in input.kinds`.
 - **Кто:** Clerk.
 - **Параметры:** `kinds` (в запросе, список: строка (`Complaint`, `Request`), необязательный).
+- **Список `kinds`:** через запятую или повтором параметра. Для передачи без разделения и обрезки пробелов повторяйте `kinds[]` вместо `kinds`.
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
 - **Ответ 200:** Probe по порядку — [ProbeList](#s-probelist).
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
@@ -1331,7 +1392,7 @@
 - **В модели:** [CreateLabel](model.md#createlabel) — `CreateLabel: создаёт Label → Active`.
 - **Кто:** Clerk.
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
-- **Тело:** [CreateLabelRequest](#s-createlabelrequest) (можно пустое).
+- **Тело:** [CreateLabelRequest](#s-createlabelrequest).
 - **Ответ 201:** создан Label — [LabelView](#s-labelview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [LabelColorInvalid](model.md#labelcolorinvalid) `LabelColorInvalid`, [LabelNameTooLong](model.md#labelnametoolong) `LabelNameTooLong`.
@@ -1377,7 +1438,7 @@
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [LoadRequest](#s-loadrequest) (можно пустое).
+- **Тело:** [LoadRequest](#s-loadrequest).
 - **Ответ 200:** Pool после команды — [PoolView](#s-poolview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes).
 
@@ -1456,7 +1517,7 @@
 - **В модели:** [CreateDeal](model.md#createdeal) — `CreateDeal: создаёт Deal → Open`.
 - **Кто:** Clerk.
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
-- **Тело:** [CreateDealRequest](#s-createdealrequest) (можно пустое).
+- **Тело:** [CreateDealRequest](#s-createdealrequest).
 - **Ответ 201:** создан Deal — [DealView](#s-dealview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [NotEnough](model.md#notenough) `NotEnough`, [NothingFree](model.md#nothingfree) `NothingFree`.
@@ -1528,7 +1589,7 @@
 - **В модели:** [OpenTicket](model.md#openticket) — `OpenTicket: создаёт Ticket → New`.
 - **Кто:** Clerk.
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
-- **Тело:** [OpenTicketRequest](#s-openticketrequest) (можно пустое).
+- **Тело:** [OpenTicketRequest](#s-openticketrequest).
 - **Ответ 201:** создан Ticket — [TicketView](#s-ticketview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [RecordClosed](model.md#recordclosed) `RecordClosed`.
@@ -1554,7 +1615,7 @@
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [ShiftDeadlineRequest](#s-shiftdeadlinerequest) (можно пустое).
+- **Тело:** [ShiftDeadlineRequest](#s-shiftdeadlinerequest).
 - **Ответ 200:** Ticket после команды — [TicketView](#s-ticketview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [RecordClosed](model.md#recordclosed) `RecordClosed`.
@@ -1626,7 +1687,7 @@
 - **В модели:** [CreateLot](model.md#createlot) — `CreateLot: создаёт Lot → Open`.
 - **Кто:** Clerk.
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
-- **Тело:** [CreateLotRequest](#s-createlotrequest) (можно пустое).
+- **Тело:** [CreateLotRequest](#s-createlotrequest).
 - **Ответ 201:** создан Lot — [LotView](#s-lotview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [LotIsShipped](model.md#lotisshipped) `LotIsShipped`, [TooLight](model.md#toolight) `TooLight`.
@@ -1639,7 +1700,7 @@
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [SetMoistureRequest](#s-setmoisturerequest) (можно пустое).
+- **Тело:** [SetMoistureRequest](#s-setmoisturerequest).
 - **Ответ 200:** Lot после команды — [LotView](#s-lotview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [LotIsShipped](model.md#lotisshipped) `LotIsShipped`.
@@ -1652,7 +1713,7 @@
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [ShipRequest](#s-shiprequest) (можно пустое).
+- **Тело:** [ShipRequest](#s-shiprequest).
 - **Ответ 200:** Lot после команды — [LotView](#s-lotview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [LotIsShipped](model.md#lotisshipped) `LotIsShipped`, [TooLight](model.md#toolight) `TooLight`.
@@ -1699,7 +1760,7 @@
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [UpdateDictCaseKindRequest](#s-updatedictcasekindrequest) (можно пустое).
+- **Тело:** [UpdateDictCaseKindRequest](#s-updatedictcasekindrequest).
 - **Ответ 200:** DictCaseKind после команды — [DictCaseKindView](#s-dictcasekindview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [DictionaryPeriodInvalid](model.md#dictionaryperiodinvalid) `DictionaryPeriodInvalid`.
@@ -1758,7 +1819,7 @@
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
-- **Тело:** [UpdateDictChannelRequest](#s-updatedictchannelrequest) (можно пустое).
+- **Тело:** [UpdateDictChannelRequest](#s-updatedictchannelrequest).
 - **Ответ 200:** DictChannel после команды — [DictChannelView](#s-dictchannelview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [DictionaryPeriodInvalid](model.md#dictionaryperiodinvalid) `DictionaryPeriodInvalid`.
@@ -1783,66 +1844,11 @@
 
 | Метод | Путь | Что | Кто |
 | --- | --- | --- | --- |
-| GET | [`/tasks/views/find-tasks/count`](#op-findtaskscount) | FindTasksCount: сколько записей (@count) | Clerk |
-| GET | [`/cases/views/cases-of-unit/count`](#op-casesofunitcount) | CasesOfUnitCount: сколько записей (@count) | Clerk |
-| GET | [`/cases/views/owners-of-unit/count`](#op-ownersofunitcount) | OwnersOfUnitCount: сколько записей (@count) | Clerk |
-| GET | [`/cases/views/registry/count`](#op-registrycount) | RegistryCount: сколько записей (@count) | Clerk |
-| GET | [`/cases/views/search/count`](#op-searchcount) | SearchCount: сколько записей (@count) | Clerk |
 | GET | [`/notifications`](#op-listnotifications) | Уведомления участника | Clerk |
-
-<a id="op-findtaskscount"></a>
-
-### 21.1. GET `/tasks/views/find-tasks/count` — FindTasksCount: сколько записей (@count)
-
-- **Кто:** Clerk.
-- **Параметры:** `q` (в запросе, строка, необязательный).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
-- **Ответ 200:** сколько записей — объект.
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
-
-<a id="op-casesofunitcount"></a>
-
-### 21.2. GET `/cases/views/cases-of-unit/count` — CasesOfUnitCount: сколько записей (@count)
-
-- **Кто:** Clerk.
-- **Параметры:** `unitId` (в запросе, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
-- **Ответ 200:** сколько записей — объект.
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
-
-<a id="op-ownersofunitcount"></a>
-
-### 21.3. GET `/cases/views/owners-of-unit/count` — OwnersOfUnitCount: сколько записей (@count)
-
-- **Кто:** Clerk.
-- **Параметры:** `unitId` (в запросе, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
-- **Ответ 200:** сколько записей — объект.
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
-
-<a id="op-registrycount"></a>
-
-### 21.4. GET `/cases/views/registry/count` — RegistryCount: сколько записей (@count)
-
-- **Кто:** Clerk.
-- **Параметры:** `status` (в запросе, строка (`Open`, `Closed`), необязательный); `q` (в запросе, строка, необязательный).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
-- **Ответ 200:** сколько записей — объект.
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
-
-<a id="op-searchcount"></a>
-
-### 21.5. GET `/cases/views/search/count` — SearchCount: сколько записей (@count)
-
-- **Кто:** Clerk.
-- **Параметры:** `q` (в запросе, строка, необязательный); `key` (в запросе, строка, необязательный); `value` (в запросе, строка, необязательный); `owner` (в запросе, строка, необязательный); `dueBefore` (в запросе, строка, необязательный).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
-- **Ответ 200:** сколько записей — объект.
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
 
 <a id="op-listnotifications"></a>
 
-### 21.6. GET `/notifications` — Уведомления участника
+### 21.1. GET `/notifications` — Уведомления участника
 
 - **В модели:** [Уведомления участника](model.md#уведомления) — `Уведомления участника запроса: по возрастанию курсора или от новых к старым`.
 - **Кто:** Clerk.
