@@ -68,7 +68,7 @@ if (import.meta.main) {
     }
     if (model && !report.summary.errors) {
       const before = report.summary.errors;
-      try { checks = check(report, loadScenarioSet(report, paths), model.targets, loadIR(irPath), undefined, undefined, withChecks); }
+      try { const ir = loadIR(irPath); checks = check(report, loadScenarioSet(report, paths, ir), model.targets, ir, undefined, undefined, withChecks); }
       catch (e) { report.error(e, 'scenario', 'check.execution'); }
       if (probe && !probe.ok && probe.kind === 'scenario' && !paths.length && report.summary.errors === before) {
         const message = `генерация тестов Go из сценариев отказала: ${probe.message}`;
@@ -80,7 +80,7 @@ if (import.meta.main) {
 }
 
 export type LoadedScenarios = ScenarioFile & { path: string; points: SourcePoint[] };
-export function loadScenarioSet(report: Report, paths: string[] = []) {
+export function loadScenarioSet(report: Report, paths: string[] = [], ir?: IR) {
   const files: LoadedScenarios[] = [];
   try {
     if (!paths.length) paths = readdirSync('spec').filter(f => f.endsWith('.scenarios.yaml')).sort().map(f => `spec/${f}`);
@@ -88,7 +88,11 @@ export function loadScenarioSet(report: Report, paths: string[] = []) {
   const register = scenarioNames();
   for (const path of paths) {
     const points: SourcePoint[] = [];
-    try { files.push({ path, points, ...loadScenarios(path, points, register) }); }
+    try {
+      const file = loadScenarios(path, points, register, ir);
+      for (const d of file.momentWarnings ?? []) report.add(d, `⚠ ${d.location?.file}:${d.location?.line}: ${d.scenario}: ${d.field} — ${d.message}`);
+      files.push({ path, points, ...file });
+    }
     catch (e) { report.error(e, 'scenario', 'scenario.load', path); }
   }
   return files;

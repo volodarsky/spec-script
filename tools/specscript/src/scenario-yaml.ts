@@ -85,7 +85,7 @@ function givenData(data: Dict, rules: boolean, fail: Fail) {
   states(data, fail, true);
 }
 
-function validate(doc: Dict, location: (path: (string | number)[]) => SourcePoint, register = scenarioNames(), points?: SourcePoint[]) {
+function validate(doc: Dict, location: (path: (string | number)[]) => SourcePoint, register = scenarioNames(), points?: SourcePoint[], moments?: InputError[]) {
   // label — как назвать сценарий в тексте; scenario — его id в отчёте, только если это строка
   const at = (prefix: (string | number)[], label = '', scenario?: string): Fail => (k, msg) => {
     const path = [...prefix, ...(k ? k.split('.') : [])];
@@ -135,9 +135,13 @@ function validate(doc: Dict, location: (path: (string | number)[]) => SourcePoin
       fail(`${op}.${names[0]}`, op === 'read' ? 'нужен id' : 'параметры — объект');
     if (typeof input.by !== 'string' || !input.by) fail(`${op}.by`, 'нужна роль');
     if ('at' in input) {
-      // один разбор момента для симулятора и часов Go (R53): иначе «2026-03-05» в JS — полночь UTC, в Go — нулевое время
-      const problem = typeof input.at === 'string' ? momentProblem(input.at) : 'нужна строка';
-      if (problem) fail(`${op}.at`, `«${input.at}» — ${problem}; нужен момент с поясом, например ${MOMENT_EXAMPLE}`);
+      // один разбор момента для симулятора и часов Go (R53): иначе «2026-03-05» в JS — полночь UTC, в Go — нулевое время.
+      // Не строка — ошибка всегда (как с 1.8.0). Строка не момент RFC 3339 — уровень по модели (lib.ts: loadScenarios):
+      // часы модели не используются — at ни на что не влияет, предупреждение; используются — ошибка
+      if (typeof input.at !== 'string') fail(`${op}.at`, `«${input.at}» — нужна строка; нужен момент с поясом, например ${MOMENT_EXAMPLE}`);
+      const problem = momentProblem(input.at);
+      if (problem) try { fail(`${op}.at`, `«${input.at}» — ${problem}; нужен момент с поясом, например ${MOMENT_EXAMPLE}`); }
+        catch (e) { if (!moments || !(e instanceof InputError)) throw e; moments.push(e); }
     }
     for (const k of ['as', 'on', 'after']) if (k in input && !identifier(input[k])) fail(`${op}.${k}`, 'нужен id');
     if ('count' in input && typeof input.count !== 'boolean') fail('query.count', 'true или false');
@@ -153,7 +157,8 @@ function validate(doc: Dict, location: (path: (string | number)[]) => SourcePoin
 }
 
 // Дробные числа без кавычек сохраняем строками для @scale: 60.00 и 60 — разные записи.
-export function scenarioDocument(text: string, file?: string, points?: SourcePoint[], register?: ReturnType<typeof scenarioNames>) {
+// moments — куда сложить моменты сценария не в форме RFC 3339 (строки); без него такой момент — ошибка
+export function scenarioDocument(text: string, file?: string, points?: SourcePoint[], register?: ReturnType<typeof scenarioNames>, moments?: InputError[]) {
   const lines = new LineCounter();
   const d = parseDocument(text, { lineCounter: lines });
   const pos = (offset: number) => {
@@ -183,7 +188,7 @@ export function scenarioDocument(text: string, file?: string, points?: SourcePoi
     }
     return pos(0);
   };
-  if (file) validate(doc, location, register, points);
+  if (file) validate(doc, location, register, points, moments);
   return { doc, tree: d };
 }
 

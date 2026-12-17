@@ -1,6 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { stringify as stringifyYaml } from 'yaml';
-import { parseScenarioYaml } from './scenario-yaml.ts';
+import { parseScenarioYaml, scenarioDocument } from './scenario-yaml.ts';
+import { InputError } from './diagnostics.ts';
+import type { Diagnostic } from './diagnostics.ts';
+import { usesNow } from './go-names.ts';
 import type { scenarioNames } from './scenario-names.ts';
 export { parseScenarioYaml };
 import { Environment, parse as parseCel } from '@marcbachmann/cel-js';
@@ -352,6 +356,7 @@ export type ScenarioFile = {
   sections: Record<string, { title: string; text?: string }>;
   scenarios: Scenario[];
   rawScenarios?: unknown[];   // после раскрытия примеров, до упрощения записи
+  momentWarnings?: Diagnostic[];   // моменты не RFC 3339 в проекте без часов (R53)
 };
 
 export function loadIR(path: string): IR {
@@ -439,8 +444,23 @@ function parseReadThen(o: Dict): ReadThen {
   return { fields: t[0][1] };
 }
 
-export function loadScenarios(path: string, points?: SourcePoint[], register?: ReturnType<typeof scenarioNames>): ScenarioFile {
-  const doc = parseScenarioYaml(readFileSync(path, 'utf8'), path, points, register);
+// Момент сценария не в форме RFC 3339 (when.at, query.at, read.at — строка, R53): уровень — по модели, одно правило для
+// check, gen, render, diff и parity. Часы модели используются (usesNow — как часы тестов Go, emit-go-tests.ts) — ошибка:
+// момент дойдёт до симулятора и FixedClock. Не используются — at ни на что не влияет: предупреждение, как вход 1.8.0.
+// Модель — переданная (check, diff, parity, mutate), иначе out/model.ir.json проекта сценариев (gen, render);
+// модели нет — ошибка (часов не исключить).
+const clocksOf = (path: string, ir?: IR) => {
+  if (ir) return usesNow(ir);
+  const file = join(dirname(dirname(path)), 'out', 'model.ir.json');
+  return !existsSync(file) || usesNow(loadIR(file));
+};
+export function loadScenarios(path: string, points?: SourcePoint[], register?: ReturnType<typeof scenarioNames>, ir?: IR): ScenarioFile {
+  const moments: InputError[] = [];
+  const doc = scenarioDocument(readFileSync(path, 'utf8'), path, points, register, moments).doc;
+  if (moments.length && clocksOf(path, ir)) throw moments[0];
+  // предупреждения — для check (check.ts: loadScenarioSet); книга показывает момент как записан
+  doc.momentWarnings = moments.map((e): Diagnostic => ({ ...e.diagnostic, code: 'scenario.moment', severity: 'warning',
+    message: `${e.diagnostic.message} — часы модели (now) не используются, момент ни на что не влияет` }));
   delete doc.fixtures;
   // сценарии как записаны — для обхода по типам модели (src/scenario-ids.ts): вид id проверяется до упрощения записи
   doc.rawScenarios = structuredClone(doc.scenarios);

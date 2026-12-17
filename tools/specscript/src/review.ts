@@ -32,7 +32,7 @@ async function review() {
   const model = await compileModel(report);
   if (!model) return;
   const ir = parseIR(JSON.stringify(model.ir), 'текущая модель');
-  const files = loadScenarioSet(report);
+  const files = loadScenarioSet(report, [], ir);
   if (report.summary.errors) return;
   const examples = examplesByOperation(ir, files);
   if (command === 'explain') {

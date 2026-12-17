@@ -7839,6 +7839,91 @@ interface DeputyViews { @by(Actor.Clerk) @orderBy("id") All(): Deputy[]; }`;
   } finally { if (tzWas === undefined) delete process.env.TZ; else process.env.TZ = tzWas; }
 });
 
+test('момент сценария в форме не RFC 3339: часы модели не используются — предупреждение, verify проходит, как в 1.8.0; используются — ошибка (R53)', () => {
+  const model = (touch: string) => COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "d-1", fromDate: "2026-03-01", toDate: "2026-03-10" })
+model Deputy { id: string; @status status: S; fromDate: plainDate; toDate: plainDate; mark?: utcDateTime; }
+@commands(Deputy)
+interface Deputies { @by(Actor.Clerk) @from(S.Active) @keepStatus ${touch} Touch(): void; }
+@views(Deputy)
+interface DeputyViews { @by(Actor.Clerk) @orderBy("id") All(): Deputy[]; }`;
+  const G = 'given: {Deputy: {id: d-1, status: Active}}';
+  const sc = (id: string, act: string, then: string) => ` - id: ${id}
+   section: s
+   title: ${id}
+   ${G}
+   ${act}
+   then: ${then}
+`;
+  // ревью 1.9.0, no-now: часов в модели нет — at ни на что не влияет; 1.8.0 проходил verify, 1.9.0 — ошибка
+  const scen = SCEN([
+    sc('read-date', 'read: {Deputy: d-1, by: Clerk, at: "2026-03-05"}', '{Deputy: {id: d-1}}'),
+    sc('when-local', 'when: {Touch: {}, by: Clerk, at: "2026-03-05T10:00:00"}', '{Deputy: {id: d-1}}'),
+    sc('query-date', 'query: {All: {}, by: Clerk, at: "2026-03-05"}', '{ids: [d-1]}'),
+    sc('plain', 'when: {Touch: {}, by: Clerk}', '{Deputy: {id: d-1}}'),
+  ].join('') + ` - section: s
+   ${G}
+   read: {Deputy: d-1, by: Clerk, at: {$: at}}
+   then: {Deputy: {id: d-1}}
+   examples:
+     - {id: ex-date, title: Дата, at: "2026-03-06"}
+     - {id: ex-moment, title: Момент, at: "2026-03-06T09:00:00Z"}
+`);
+  const dir = project(model(''), scen);
+  const c = jsonCLI(dir, 'check', '--strict');
+  assert.ok(c.ok, JSON.stringify(c.diagnostics));
+  assert.equal(c.summary.passed, 6);
+  const warn = c.diagnostics.filter((d: any) => d.code === 'scenario.moment');
+  assert.deepEqual(warn.map((d: any) => [d.scenario, d.field, d.severity]),
+    [['read-date', 'read.at', 'warning'], ['when-local', 'when.at', 'warning'], ['query-date', 'query.at', 'warning'], ['ex-date', 'read.at', 'warning']]);
+  assert.match(readFileSync(join(dir, 'spec/main.scenarios.yaml'), 'utf8').split('\n')[warn[3].location.line - 1], /ex-date.*2026-03-06"/);   // строка examples
+  for (const d of warn) {
+    assert.equal(d.location.file, 'spec/main.scenarios.yaml');
+    assert.ok(d.location.line > 1);
+    assert.match(d.message, /«2026-03-0[56](T10:00:00)?»/);
+    assert.match(d.message, /2026-03-05T09:00:00\+03:00/);   // пример с поясом
+  }
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  assert.doesNotMatch(goText(dir), /FixedClock/);   // часов нет — at в Go не попадает
+  // книга — исходное написание, без выдуманной полуночи
+  assert.ok(specscript(dir, 'render').ok);
+  const book = readFileSync(join(dir, 'out/scenarios.md'), 'utf8');
+  assert.match(book, /2026-03-05/);
+  assert.doesNotMatch(book, /05\.03\.2026,? 0?[03]:00|T00:00:00Z/);
+  goTest(dir);
+  if (HAS_GO) {
+    assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+    const v = specscript(dir, 'verify', '--strict');
+    assert.ok(v.ok, v.out);
+    assert.match(v.out, /⚠ spec\/main\.scenarios\.yaml:\d+: read-date: read\.at — «2026-03-05»/);
+  }
+  // diff, explain, impact, parity — по модели команды, а не по out/: модель в памяти, out/ нет — то же предупреждение
+  const fresh = project(model(''), scen);
+  rmSync(join(fresh, 'out'), { recursive: true, force: true });
+  const ex = jsonCLI(fresh, 'explain', 'Deputy.Touch');
+  assert.ok(ex.ok, JSON.stringify(ex.diagnostics));
+  assert.equal(ex.diagnostics.filter((d: any) => d.code === 'scenario.moment').length, 4);
+  // нестроковое значение — ошибка, как с 1.8.0
+  const num = project(model(''), SCEN(sc('num', 'read: {Deputy: d-1, by: Clerk, at: 20260305}', '{Deputy: {id: d-1}}')));
+  const n = jsonCLI(num, 'check');
+  assert.ok(!n.ok);
+  assert.deepEqual(n.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => [d.field, /нужна строка/.test(d.message)]), [['read.at', true]]);
+  // часы есть в модели (Touch пишет now) — ошибка, в том числе у чтения, которое часы не читает: часы теста Go ставятся
+  // на весь проект (FixedClock), политика — «весь проект» (план, R53c). Как любая ошибка формы — первая в файле, с координатами
+  const withNow = project(model('@effect("mark", "now")'), scen);
+  const w = jsonCLI(withNow, 'check', '--strict');
+  assert.ok(!w.ok);
+  const e = w.diagnostics.filter((d: any) => d.severity === 'error');
+  assert.deepEqual(e.map((d: any) => [d.scenario, d.field, d.code, d.location.file]), [['read-date', 'read.at', 'scenario.structure', 'spec/main.scenarios.yaml']]);
+  assert.ok(e[0].location.line > 1 && e[0].message.includes('дата без времени и пояса') && e[0].message.includes('2026-03-05T09:00:00+03:00'), e[0].message);
+  assert.ok(!w.diagnostics.some((d: any) => d.code === 'scenario.moment'));
+  assert.ok(!specscript(withNow, 'gen').ok);
+  assert.ok(!existsSync(join(withNow, 'go/tests/zz_spec_main_test.go')));
+  assert.ok(!specscript(withNow, 'render').ok);
+});
+
 test('строки результата запроса: items и rows — синонимы и в нормализации (@scale, момент) — модель строки по представлению (R57)', () => {
   const dir = project(COMMON + `
 @aggregate @initial(S.Active) @terminal()

@@ -70,6 +70,7 @@
 | `scenario.yaml` | scenario | ошибка | Синтаксическая ошибка YAML. |  |
 | `scenario.structure` | scenario | ошибка | Неизвестный ключ, неверная форма или противоречивые ожидания. |  |
 | `scenario.integer` | scenario | ошибка | Целое вне точного диапазона сценария. |  |
+| `scenario.moment` | scenario | предупреждение | Момент `at` не в форме RFC 3339 с поясом, а часы модели не используются: момент ни на что не влияет. |  |
 | `scenario.fixture` | scenario | ошибка | Ошибка в `fixtures` или `given.use`. |  |
 | `scenario.example` | scenario | ошибка | Ошибка в таблице `examples`. |  |
 | `scenario.duplicate` | scenario | ошибка | Id сценария повторяется. |  |

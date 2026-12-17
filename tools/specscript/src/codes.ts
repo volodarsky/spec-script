@@ -30,6 +30,7 @@ export const CODES = {
   'scenario.yaml': error('scenario', 'синтаксическая ошибка YAML'),
   'scenario.structure': error('scenario', 'неизвестный ключ, неверная форма или противоречивые ожидания'),
   'scenario.integer': error('scenario', 'целое вне точного диапазона сценария'),
+  'scenario.moment': warning('scenario', 'момент `at` не в форме RFC 3339 с поясом, а часы модели не используются: момент ни на что не влияет'),
   'scenario.fixture': error('scenario', 'ошибка в `fixtures` или `given.use`'),
   'scenario.example': error('scenario', 'ошибка в таблице `examples`'),
   'scenario.duplicate': error('scenario', 'id сценария повторяется'),

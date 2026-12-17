@@ -122,7 +122,7 @@ async function parity(dir: string) {
     writeFileSync(replayPath, JSON.stringify({ title: 'Повтор', sections: { replay: { title: 'Повтор' } },
       scenarios: [{ ...replay.raw, section: 'replay' }] }));
   }
-  const files = loadScenarioSet(report, replay ? [replayPath] : []);
+  const files = loadScenarioSet(report, replay ? [replayPath] : [], ir);
   if (report.summary.errors) return;
   const fixtures: Fixture[] = [], trials: Trial[] = [];
   const skipped: { scenario: string; reason: string }[] = [];
