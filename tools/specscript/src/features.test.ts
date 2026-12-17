@@ -7178,6 +7178,89 @@ ${forms.map(([n, v]) => cmd(n, v)).join('')}}
   assert.match(go, /func \(s \*NoteService\) concat\([^]*?for _, e1 := range r1 \{\n\t+_ = loadGroupTeam\(e1\.TeamID\) \/\/ self\.groups\[\*\]\.team/);
 });
 
+test('ранние чтения после map: условие, необязательная связь, пустой и непустой цикл, невыбранная ветка — без нового отказа; испорченный план отклоняется (R59c, R59d)', () => {
+  const put = (v: string) => `#{ command: "tm.Put", args: #{ v: "${v}", w: "0" } }`;
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", hits: 0, seen: 0, last: 0 })
+model Team { id: string; @status status: S; hits: int64; seen: int64; last: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "g-1", teamId: "t-1" })
+model Group { id: string; @status status: S; @ref(Team, "team") teamId: string; @ref(Team, "alt") altId?: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", memberIds: #[], teamIds: #[], n: 0 })
+model Note { id: string; @status status: S; @refs(Group, "groups") memberIds: string[]; @refs(Team, "teams") teamIds: string[]; n: int64; }
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("hits", "self.hits + 1") Hit(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("seen", "input.v") @effect("last", "input.w") Put(v: int64, w: int64): void;
+}
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "tm.Hit" }, ${put("size(self.groups) > 0 ? self.groups.map(g, g)[0].team.hits : 5")} ] })
+  Guard(@ref(Team, "tm") tmId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokes: #[ #{ command: "tm.Hit" }, ${put("self.groups.map(g, has(g.altId) ? g.alt.hits : 9)[0]")} ] })
+  Opt(@ref(Team, "tm") tmId: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ invokesEach: #[ #{ command: "teams.Hit" }, #{ command: "teams.Put", args: #{ v: "self.groups.map(g, g)[0].team.hits", w: "0" } } ] })
+  Loop(): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ when: "input.go", invokes: #[ #{ command: "tm.Hit" }, ${put("self.groups.map(g, g)[0].team.hits")} ] })
+  @branch(#{ set: #{ n: "1" } })
+  Pick(@ref(Team, "tm") tmId: string, go: boolean): void;
+}
+`, SCEN([
+    ['guard/same', 'memberIds: [g-1]', '{Guard: {tmId: t-1}, by: Clerk}', '{Team: {id: t-1, hits: 1, seen: 0}}'],
+    ['guard/empty', 'memberIds: []', '{Guard: {tmId: t-1}, by: Clerk}', '{Team: {id: t-1, hits: 1, seen: 5}}'],
+    ['opt/none', 'memberIds: [g-1]', '{Opt: {tmId: t-1}, by: Clerk}', '{Team: {id: t-1, hits: 1, seen: 9}}'],
+    ['opt/same', 'memberIds: [g-2]', '{Opt: {tmId: t-1}, by: Clerk}', '{Team: {id: t-1, hits: 1, seen: 0}}'],
+    ['loop/same', 'memberIds: [g-1], teamIds: [t-1]', '{Loop: {}, by: Clerk}', '{Team: {id: t-1, hits: 1, seen: 0}}'],
+    // пустой цикл: выражение цикла не вычисляется — пустой список групп не даёт ошибки индекса
+    ['loop/empty', 'memberIds: [], teamIds: []', '{Loop: {}, by: Clerk}', '{Team: {id: t-1, hits: 0, seen: 0}}'],
+    ['pick/go', 'memberIds: [g-1]', '{Pick: {tmId: t-1, go: true}, by: Clerk}', '{Team: {id: t-1, hits: 1, seen: 0}}'],
+    // невыбранная ветка: её ранние чтения не выполняются — пустой список групп не мешает
+    ['pick/skip', 'memberIds: []', '{Pick: {tmId: t-1, go: false}, by: Clerk}', '{Note: {n: 1}, Team: {id: t-1, hits: 0, seen: 0}}'],
+  ].map(([id, note, when, then]) => ` - id: ${id}
+   section: s
+   title: ${id}
+   given: {Note: {id: n-1, status: Active, ${note}}, Group: [{id: g-1, status: Active, teamId: t-1}, {id: g-2, status: Active, teamId: t-0, altId: t-1}], Team: [{id: t-0, status: Active, hits: 4}, {id: t-1, status: Active}]}
+   when: ${when}
+   then: ${then}
+`).join('')));
+  const c = specscript(dir, 'check');
+  assert.ok(c.ok, c.out);
+  const ir = loadIR(join(dir, 'out/model.ir.json'));
+  const early = (n: string) => commandPlan(ir, 'Note', n).branches.flatMap(b => b.ops).filter(o => o.kind === 'snapshot').flatMap(o => o.snap!.early);
+  assert.deepEqual(early('Guard').map(e => e.path), ['self.groups[0].team']);
+  // тело map вычисляется для каждого элемента (Go specrt.Map и CEL) — его связь читается у всех; выбранный — отдельно
+  assert.deepEqual(early('Opt').map(e => [e.path, !!e.optional]).sort(), [['self.groups[*].alt', true], ['self.groups[0].alt', true]]);
+  // только цикл читает — при условии, что он не пуст (R22)
+  assert.deepEqual(early('Loop').map(e => [e.path, e.loops]), [['self.groups[0].team', [1]]]);   // вторая запись invokesEach — Put
+  assert.deepEqual(commandPlan(ir, 'Note', 'Pick').branches.map(b => b.ops.filter(o => o.kind === 'snapshot').flatMap(o => o.snap!.early.map(e => e.path))), [['self.groups[0].team'], []]);
+  // R59d: проверяющий обход отклоняет испорченный план (искусственная мутация копии плана, не расхождение стендов)
+  const damaged = (c: string, f: (p: CommandPlan) => void) => { const p = commandPlan(ir, 'Note', c); f(p); return planProblems(ir, p); };
+  const snap = (p: CommandPlan) => p.branches[0].ops.find(o => o.kind === 'snapshot')!.snap!;
+  for (const n of ['Guard', 'Opt', 'Loop', 'Pick']) assert.deepEqual(damaged(n, () => {}), [], n);
+  assert.deepEqual(damaged('Guard', p => { snap(p).early = []; }), ['Note.Guard: ветка #0: нет чтения self.groups[0].team до первого вызова — запись может изменить вызов, а читает следующий']);
+  assert.match(damaged('Guard', p => { (snap(p).early[0].steps![2] as any).index = 1; }).join('\n'), /self\.groups\[0\]\.team — шаги .*"index":1.*а нужно .*"index":0/);
+  assert.deepEqual(damaged('Loop', p => { snap(p).early[0].loops = [0]; }), ['Note.Loop: ветка #0: чтение self.groups[0].team — циклы [0], а читают [1]']);
+  assert.deepEqual(damaged('Loop', p => { delete snap(p).early[0].loops; }), ['Note.Loop: ветка #0: чтение self.groups[0].team — циклы [], а читают [1]']);
+  assert.ok(damaged('Opt', p => { snap(p).early = snap(p).early.filter(e => e.path !== 'self.groups[*].alt'); }).some(x => x.includes('нет чтения self.groups[*].alt')));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8').replace(/kind: memory/, 'kind: postgres'));
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  if (pg) { const m = specscript(dir, 'evolve', '--write', 'init'); assert.ok(m.ok, m.out); }
+  const go = goText(dir);
+  // необязательная связь: указатель проверяется до загрузки; цикл — только если не пуст
+  assert.match(go, /if e1\.AltID != nil \{\n\t+_ = loadGroupAlt\(\*e1\.AltID\) \/\/ self\.groups\[\*\]\.alt/);
+  assert.match(go, /if len\(eachIDs2\) > 0 \{\n\t+\{\n\t+r1 := loadNoteGroups\(x\.MemberIds\)\n\t+if len\(r1\) > 0 \{\n\t+_ = loadGroupTeam\(r1\[0\]\.TeamID\)/);   // цикл Put — второй
+  goTest(dir);
+  if (HAS_GO) { const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : [])); assert.ok(p.ok, JSON.stringify(p.diagnostics)); }
+});
+
 test('вложенный вызов видит записи, уже созданные прежними вызовами той же транзакции: занятый id, @unique, чтение, цикл, глубина два, фабрика (R49)', () => {
   const dir = project(COMMON + `
 @error model Dup {}
