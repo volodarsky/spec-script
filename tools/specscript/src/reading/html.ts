@@ -122,11 +122,16 @@ details pre{white-space:pre-wrap;font-size:12px}
 @media print{.search,.examples{display:none}.card{break-inside:avoid-page}}
 `;
 
-// поиск и прямые ссылки: без скрипта всё видно; со скриптом — фильтр карточек, раскрытие нужного блока по адресу
+// поиск и прямые ссылки: без скрипта всё видно; со скриптом — фильтр карточек, раскрытие нужного блока по адресу.
+// Цель перехода под скрытым предком (глава или раздел, отсеянные поиском) — поиск сбрасывается; цель видима — нет;
+// повторный щелчок по тому же адресу (hashchange нет) — тот же переход; фокус — на цели (R66)
 export const BOOK_JS = `
 const box=document.querySelector('.search');if(box){box.hidden=false;const input=box.querySelector('input'),none=box.querySelector('.none'),cards=[...document.querySelectorAll('.card')];
 const run=()=>{const q=input.value.trim().toLowerCase().replaceAll('/','-');let n=0;for(const c of cards){const hit=!q||c.dataset.search.replaceAll('/','-').includes(q);c.hidden=!hit;if(hit)n++}none.hidden=n>0;document.querySelectorAll('.sec,.chapter').forEach(s=>{s.hidden=!!q&&!s.querySelector('.card:not([hidden])')})};
 input.addEventListener('input',run);input.addEventListener('keydown',e=>{if(e.key==='Escape'){input.value='';run()}});}
-const open=()=>{const id=decodeURIComponent(location.hash.slice(1));const el=id&&document.getElementById(id);if(!el)return;for(let p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;if(el.hidden&&box){box.querySelector('input').value='';box.querySelector('input').dispatchEvent(new Event('input'))}el.scrollIntoView()};
-addEventListener('hashchange',open);open();
+const hiddenUp=el=>{for(let p=el;p;p=p.parentElement)if(p.hidden)return true;return false};
+const open=()=>{const id=decodeURIComponent(location.hash.slice(1));const el=id&&document.getElementById(id);if(!el)return;for(let p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;if(box&&hiddenUp(el)){const i=box.querySelector('input');i.value='';i.dispatchEvent(new Event('input'))}el.scrollIntoView();if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');el.focus({preventScroll:true})};
+addEventListener('hashchange',open);
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]');if(a&&decodeURIComponent(a.getAttribute('href'))===decodeURIComponent(location.hash))open()});
+open();
 `;
