@@ -7655,6 +7655,89 @@ interface Orders {
   assert.doesNotMatch(lanes.join(' | '), /крупный счёт|сумма счёта|код счёта/);
 });
 
+test('вход HTTP против прямого вызова: пропуск обязательного поля тела — предупреждение с путём, ответом и исправлением; согласованный отказ — нет; GET — список без значения пустой, как в генераторе (R56)', () => {
+  const model = `
+enum Actor { Clerk, Vet, System }
+enum S { Active }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "r-1" })
+model Reason { id: string; @status status: S; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "c-1", reasonId: "r-1" })
+model Case { id: string; @status status: S; reasonId: string; }
+@commands(Case)
+interface Cases {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("reasonId", "input.tag")
+  Mix(n: int64, tag: string, ids: string[], flag: boolean, meta: Record<unknown>): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("reasonId", "input.reasonId")
+  Cancel(@ref(Reason, "reason") reasonId: string): void;
+  @by(Actor.Vet) @from(S.Active) @keepStatus Look(): void;
+  @by(Actor.System) @from(S.Active) @keepStatus @effect("reasonId", "input.tag") Sys(tag: string): void;
+}
+@views(Case)
+interface CaseViews { @by(Actor.Clerk) @orderBy("id") @filter("size(input.ids) == 0 || self.id in input.ids") Some(ids: string[], n: int64): Case[]; }`;
+  const G = 'given: {Case: {id: c-1, status: Active}}';
+  const sc = (id: string, act: string, then: string) => ` - id: ${id}
+   section: s
+   title: ${id}
+   ${G}
+   ${act}
+   then: ${then}
+`;
+  const neg = [
+    sc('forbidden', 'when: {Cancel: {}, by: Vet}', '{error: ActorNotAllowed}'),
+    sc('link', 'when: {Cancel: {}, by: Clerk}', '{error: InvalidInput}'),
+    sc('base', 'when: {Mix: {n: 0, tag: "", ids: []}, by: Clerk}', '{Case: {id: c-1}}'),
+    sc('list', 'when: {Mix: {n: 0, tag: ""}, by: Clerk}', '{Case: {id: c-1}}'),
+    sc('number', 'when: {Mix: {tag: "", ids: []}, by: Clerk}', '{Case: {id: c-1}}'),
+    sc('text', 'when: {Mix: {n: 0, ids: []}, by: Clerk}', '{Case: {id: c-1}}'),
+    sc('nilnumber', 'when: {Mix: {n: null, tag: "", ids: []}, by: Clerk}', '{Case: {id: c-1}}'),
+    sc('system', 'when: {Sys: {}, by: System}', '{Case: {id: c-1}}'),                 // System — не по HTTP
+    sc('get-nolist', 'query: {Some: {n: 1}, by: Clerk}', '{ids: [c-1]}'),          // GET: список без значения — пустой
+  ];
+  // параметры Mix, которых модель не читает, — порт агента: реализация, как в архиве ревью (impl/effects.go)
+  const IMPL = 'package impl\n\nimport "specdev/t/domain"\n\nfunc Effects() domain.Effects { return domain.Effects{Case: mix{}} }\n\ntype mix struct{}\n\nfunc (mix) Mix(x *domain.Case, in domain.MixInput) error { return nil }\n';
+  const dir = project(model, SCEN(neg.join('')));
+  writeFileSync(join(dir, 'go/impl/effects.go'), IMPL);
+  const c = jsonCLI(dir, 'check');
+  assert.ok(c.ok, JSON.stringify(c.diagnostics.filter((d: any) => d.severity === 'error')));
+  assert.equal(c.summary.passed, 9);
+  const w = c.diagnostics.filter((d: any) => d.code === 'scenario.http-input');
+  assert.deepEqual(w.map((d: any) => [d.scenario, d.field, d.severity]), [
+    ['forbidden', 'when.Cancel.reasonId', 'warning'], ['list', 'when.Mix.ids', 'warning'], ['number', 'when.Mix.n', 'warning'],
+    ['text', 'when.Mix.tag', 'warning'], ['nilnumber', 'when.Mix.n', 'warning']]);
+  assert.match(w[0].message, /POST \/cases\/\{id\}\/cancel.*400 InvalidInput.*ошибку ActorNotAllowed.*передайте корректное тело/);
+  assert.match(w[1].message, /передайте значение явно \(ids: \[\]\)/);
+  assert.match(w[2].message, /передайте значение явно \(n: 0\)/);
+  assert.match(w[3].message, /передайте значение явно \(tag: ""\)/);
+  assert.match(w[4].message, /\(null — как отсутствие\)/);
+  // GET без обязательного n — по-прежнему ошибка check (HTTP — 400 required)
+  const qn = jsonCLI(project(model, SCEN(sc('get-non', 'query: {Some: {}, by: Clerk}', '{ids: [c-1]}'))), 'check');
+  assert.match(qn.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => d.message).join('\n'), /не передан параметр «n» представления Some/);
+  assert.ok(specscript(dir, 'gen').ok);
+  goTest(dir);   // прямой вызов: все проходят
+  // положительная копия: явные допустимые значения — предупреждений нет, прямо и через HTTP все проходят (400 и 403 различаются)
+  const pos = project(model, SCEN([
+    sc('forbidden', 'when: {Cancel: {reasonId: r-1}, by: Vet}', '{error: ActorNotAllowed}'), neg[1], neg[2],
+    sc('list', 'when: {Mix: {n: 0, tag: "", ids: []}, by: Clerk}', '{Case: {id: c-1}}'),
+    sc('number', 'when: {Mix: {n: 0, tag: "", ids: []}, by: Clerk}', '{Case: {id: c-1}}'),
+    sc('text', 'when: {Mix: {n: 0, tag: "", ids: []}, by: Clerk}', '{Case: {id: c-1}}'),
+    sc('nilnumber', 'when: {Mix: {n: 0, tag: "", ids: []}, by: Clerk}', '{Case: {id: c-1}}'), neg[7], neg[8],
+  ].join('')));
+  writeFileSync(join(pos, 'go/impl/effects.go'), IMPL);
+  const p = jsonCLI(pos, 'check');
+  assert.ok(p.ok);
+  assert.equal(p.diagnostics.filter((d: any) => d.code === 'scenario.http-input').length, 0);
+  assert.ok(specscript(pos, 'gen').ok);
+  goTest(pos);
+  const via = process.env.SPEC_VIA;
+  process.env.SPEC_VIA = 'http';
+  try { goTest(pos); } finally { if (via === undefined) delete process.env.SPEC_VIA; else process.env.SPEC_VIA = via; }
+  // OpenAPI и генератор — то же правило: обязательные поля строки запроса
+  const api = JSON.parse(readFileSync(join(pos, 'go/api/zz_openapi.json'), 'utf8'));
+  assert.deepEqual(api.paths['/cases/views/some'].get.parameters.filter((x: any) => x.in === 'query').map((x: any) => [x.name, x.required]), [['ids', false], ['n', true]]);
+});
+
 test('вложенный вызов видит записи, уже созданные прежними вызовами той же транзакции: занятый id, @unique, чтение, цикл, глубина два, фабрика (R49)', () => {
   const dir = project(COMMON + `
 @error model Dup {}

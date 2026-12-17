@@ -31,6 +31,7 @@ export const CODES = {
   'scenario.structure': error('scenario', 'неизвестный ключ, неверная форма или противоречивые ожидания'),
   'scenario.integer': error('scenario', 'целое вне точного диапазона сценария'),
   'scenario.moment': warning('scenario', 'момент `at` не в форме RFC 3339 с поясом, а операция сценария часы не читает: момент ни на что не влияет'),
+  'scenario.http-input': warning('scenario', 'вход сценария HTTP примет иначе, чем прямой вызов: нет обязательного поля тела — 400 InvalidInput до сервиса'),
   'scenario.http-role': warning('scenario', 'роль сценария не принимается по HTTP (ни одна операция её не разрешает): в режиме HTTP сценарий проверяется прямым вызовом'),
   'scenario.fixture': error('scenario', 'ошибка в `fixtures` или `given.use`'),
   'scenario.example': error('scenario', 'ошибка в таблице `examples`'),
