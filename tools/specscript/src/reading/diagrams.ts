@@ -28,7 +28,7 @@ const short = (t: string, n = 88) => (t.length <= n ? t : t.slice(0, t.lastIndex
 
 type Box = { kicker: string; text: string; tone: 'node' | 'act' | 'good' | 'bad' };
 // цепочка блоков слева направо со стрелками: «до → действие → ожидается»
-export function chainSvg(id: string, boxes: Box[], label: string, slots = boxes.length): string {
+export function chainSvg(id: string, boxes: Box[], label: string, slots = boxes.length, arrows = true): string {
   const W = 180, GAP = 36, CH = 7.4, LINE = 17, PAD = 12, chars = Math.floor((W - 2 * PAD) / CH);
   const lines = boxes.map(b => wrap(b.text, chars));
   const H = PAD * 2 + 14 + Math.max(...lines.map(l => l.length)) * LINE;
@@ -38,7 +38,7 @@ export function chainSvg(id: string, boxes: Box[], label: string, slots = boxes.
     const x = i * (W + GAP);
     const cls = b.tone === 'act' ? 'act' : b.tone;
     const text = lines[i].map((l, j) => `<text x="${x + W / 2}" y="${PAD + 30 + j * LINE}" text-anchor="middle"${b.tone === 'act' ? ' class="on-act"' : ''}>${esc(l)}</text>`).join('');
-    const arrow = i ? `<path class="arrow" d="M${x - GAP + 4} ${H / 2}H${x - 6}M${x - 12} ${H / 2 - 5}L${x - 6} ${H / 2}L${x - 12} ${H / 2 + 5}"/>` : '';
+    const arrow = i && arrows ? `<path class="arrow" d="M${x - GAP + 4} ${H / 2}H${x - 6}M${x - 12} ${H / 2 - 5}L${x - 6} ${H / 2}L${x - 12} ${H / 2 + 5}"/>` : '';
     return `${arrow}<rect class="${cls}" x="${x}" y="1" width="${W}" height="${H - 2}" rx="8"/>` +
       `<text class="small${b.tone === 'act' ? ' on-act' : ''}" x="${x + W / 2}" y="${PAD + 10}" text-anchor="middle">${esc(b.kicker)}</text>${text}`;
   }).join('');
@@ -56,11 +56,12 @@ export function flowSvg(card: Card): string {
   ];
   const label = [f.before, f.action, f.after].map(([k, t]) => `${k}: ${t}`).join(' → ');   // целиком, без сокращения
   // ожидаемые события — отдельной цепочкой (это проверяемый итог, не шаги выполнения)
-  const ev = f.events?.length ? f.events.map((e, i) => ({ kicker: `Событие ${i + 1}`, text: e, tone: 'node' as const })) : [];
-  const evLabel = ev.length ? `События по порядку: ${f.events!.join(' → ')}` : '';
+  // без номеров и стрелок: проверяются имена и количество, не очерёдность (R62)
+  const ev = f.events?.length ? f.events.map(e => ({ kicker: 'Событие', text: e, tone: 'node' as const })) : [];
+  const evLabel = ev.length ? `События в записи сценария (очерёдность не проверяется): ${f.events!.join(', ')}` : '';
   return `<figure class="flow">${chainSvg(`flow-${safeId(card.page.anchor)}`, boxes, label)}` +
     // по три в ряд — тот же масштаб, что у основной схемы; номер события — в подписи блока
-    Array.from({ length: Math.ceil(ev.length / 3) }, (_, r) => chainSvg(`flow-${safeId(card.page.anchor)}-ev${r + 1}`, ev.slice(r * 3, r * 3 + 3), r ? `${evLabel} (продолжение)` : evLabel, 3)).join('') +
+    Array.from({ length: Math.ceil(ev.length / 3) }, (_, r) => chainSvg(`flow-${safeId(card.page.anchor)}-ev${r + 1}`, ev.slice(r * 3, r * 3 + 3), r ? `${evLabel} (продолжение)` : evLabel, 3, false)).join('') +
     `<figcaption>${esc(label)}${ev.length ? `<br>${esc(evLabel)}` : ''}</figcaption></figure>`;
 }
 

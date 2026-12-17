@@ -129,6 +129,13 @@ export function givenIds(ir: IR, given: Record<string, Dict[]>, t: string): stri
   return (given[t] ?? []).map(d => { const id = d.id ?? instantiate(agg, d[agg.stateField] as string, d).id; return id == null ? '' : String(id); });
 }
 
+// Какую запись given проверяет каждая строка then.<T> (R61): явный id, иначе запись того же типа с тем же индексом
+// в given. when.on выбирает цель действия, но строки then не перенумеровывает. Одно правило для check, Go-тестов и книги.
+export function thenIds(ir: IR, given: Record<string, Dict[]>, t: string, list: Dict[]): (string | undefined)[] {
+  const ids = givenIds(ir, given, t);
+  return list.map((d, i) => d.id !== undefined && d.id !== null ? String(d.id) : ids[i]);
+}
+
 // Что модель говорит про ячейку «состояние × команда».
 export type Decision =
   | { kind: 'transition'; to: string[] }

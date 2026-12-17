@@ -20,6 +20,15 @@ const inline = new Marked({ gfm: true });
 const cond = (md: string) => inline.parseInline(md) as string;
 
 export const MARK_STATUS = '%% specscript:status ';
+
+// Условия появления записи (R65): условие ветки и creates.when — в контексте ИСТОЧНИКА (агрегат и команда, которые
+// создают запись), иначе подписи полей и ссылки на правила брались бы у создаваемого агрегата. Ветка без условия
+// после других — «иначе». Один текст для model.md (render-model.ts) и схемы статусов.
+export function creationConditions(ir: IR, c: { aggregate: string; command: string; when?: string; createWhen?: string }): string[] {
+  const ctx = { ir, agg: c.aggregate, cmd: c.command };
+  return [c.when ? celText(c.when, ctx) : ir.aggregates[c.aggregate].commands[c.command].branches.length > 1 ? 'иначе' : '',
+    c.createWhen ? celText(c.createWhen, ctx) : ''].filter(Boolean);
+}
 export const MARK_ER = '%% specscript:er';
 
 // граф статусов агрегата: как появляется запись, затем переходы по исходному статусу (раскрываются по одному)
@@ -28,8 +37,7 @@ export function statusHtml(ir: IR, agg: string): string {
   const st = (s: string) => labelOf(ir, `${a.fields[a.stateField].enum}.${s}`, s);
   const cmd = (owner: string, c: string) => (owner === agg ? labelOf(ir, `${owner}.${c}`, c) : `${labelOf(ir, owner, owner)}: ${labelOf(ir, `${owner}.${c}`, c)}`);
   const when = (owner: string, c: string, w?: string, extra?: string) => {
-    const parts = [w ? celText(w, { ir, agg: owner, cmd: c }) : ir.aggregates[owner].commands[c].branches.length > 1 ? 'иначе' : '', extra ? celText(extra, { ir, agg: owner, cmd: c }) : '']
-      .filter(Boolean);
+    const parts = creationConditions(ir, { aggregate: owner, command: c, when: w, createWhen: extra });
     return parts.length ? `<p class="note">${parts.map(x => (x === 'иначе' ? 'Иначе' : `Если ${cond(x)}`)).join('; ')}</p>` : '';
   };
   let n = 0;

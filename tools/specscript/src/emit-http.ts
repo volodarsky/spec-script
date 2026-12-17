@@ -15,7 +15,7 @@ import { branchesOf, loadIR } from './lib.ts';
 import { loadProfile, projectOf, RUNTIME, goPath } from './rel.ts';
 const PROJECT = projectOf();
 import { ref, objectOf as objectOfSchema, scaleSchema } from './schema.ts';
-import { httpRoutes, httpEnabled, actorAuth, authSchemes, commandErrors, allowedEnabled, allowedPlan, SYSTEM, type AuthScheme, type Setting } from './http.ts';
+import { httpRoutes, httpEnabled, actorAuth, authSchemes, commandErrors, allowedEnabled, allowedPlan, SYSTEM, bodyRequired, queryRequired, type AuthScheme, type Setting } from './http.ts';
 
 process.on('uncaughtException', e => { console.error(`✖ ${e.message}`); process.exit(1); });
 const ir = loadIR(process.argv[2] ?? 'out/model.ir.json');
@@ -155,9 +155,9 @@ for (const r of routes.commands) {
       if (f.type === 'plainDate') dto += `\tif in.${P} != nil {\n\t\tif err = specrt.Date(${q(n)}, *in.${P}); err != nil {\n\t\t\treturn in, err\n\t\t}\n\t}\n`;
       // момент: любой пояс на входе -> строка домена (UTC, до секунды)
       if (f.type === 'utcDateTime') dto += `\tif in.${P} != nil {\n\t\tm, err := specrt.ParseMoment(${q(n)}, *in.${P})\n\t\tif err != nil {\n\t\t\treturn in, err\n\t\t}\n\t\tin.${P} = &m\n\t}\n`;
-    } else if (f.type === 'boolean') {
+    } else if (!bodyRequired(f) && f.type === 'boolean') {
       dto += `\tin.${P} = specrt.Deref(r.${P}) // нет поля — false\n`;
-    } else if (f.type === 'json') {
+    } else if (!bodyRequired(f)) {   // Record<unknown>
       dto += `\tin.${P} = r.${P}\n\tif in.${P} == nil { // нет поля — пустой набор\n\t\tin.${P} = map[string]any{}\n\t}\n`;
     } else {
       dto += `\t${goName(lower(P))}, err := specrt.Required(${q(n)}, r.${P})\n\tif err != nil {\n\t\treturn in, err\n\t}\n\tin.${P} = ${conv(goName(lower(P)))}\n`;
@@ -498,7 +498,7 @@ for (const r of routes.views) {
     operationId: lower(r.view), summary: `${r.view}: ${v.filter ?? 'все'}`,
     description: `Кто может: ${v.actors.filter((x: string) => x !== SYSTEM).join(', ')}. Порядок: ${[...v.order.map((o: any) => (o.desc ? '-' : '') + o.field), 'id'].join(', ')}.`,
     parameters: [
-      ...Object.entries<any>(v.params).map(([n, f]) => ({ name: n, in: 'query', required: !f.optional && f.type !== 'boolean' && f.type !== 'list', schema: limitsInto(pSchema(f), f), ...(f.type === 'list' ? { style: 'form', explode: false } : {}) })),
+      ...Object.entries<any>(v.params).map(([n, f]) => ({ name: n, in: 'query', required: queryRequired(f), schema: limitsInto(pSchema(f), f), ...(f.type === 'list' ? { style: 'form', explode: false } : {}) })),
       ...(v.page ? [
         { name: 'after', in: 'query', required: false, description: 'курсор: после какой записи (cursor прошлого ответа)', schema: { type: 'string' } },
         { name: 'limit', in: 'query', required: false, description: `сколько записей (по умолчанию ${v.page.size}, больше ${v.page.max} — ${v.page.max})`, schema: { type: 'integer', minimum: 1, default: v.page.size } },
@@ -517,7 +517,7 @@ for (const r of routes.views) {
   if (v.count) paths[`${r.path}/count`] = { get: {
     operationId: `${lower(r.view)}Count`, summary: `${r.view}Count: сколько записей (@count)`,
     description: `Те же параметры и права, что у ${r.path}; без страниц.`,
-    parameters: [...Object.entries<any>(v.params).map(([n, f]) => ({ name: n, in: 'query', required: !f.optional && f.type !== 'boolean' && f.type !== 'list', schema: limitsInto(pSchema(f), f), ...(f.type === 'list' ? { style: 'form', explode: false } : {}) })), ...actorParams],
+    parameters: [...Object.entries<any>(v.params).map(([n, f]) => ({ name: n, in: 'query', required: queryRequired(f), schema: limitsInto(pSchema(f), f), ...(f.type === 'list' ? { style: 'form', explode: false } : {}) })), ...actorParams],
     responses: {
       200: { description: 'сколько записей', content: { 'application/json': { schema: { type: 'object', required: ['count'], properties: { count: { type: 'integer' } } } } } },
       400: err('параметр не соответствует типу или неизвестен'), 401: err('нет участника'), 403: err('представление не разрешено участнику'),

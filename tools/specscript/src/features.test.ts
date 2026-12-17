@@ -7409,6 +7409,335 @@ interface CaseViews { @by(Actor.Clerk) @orderBy("id") All(): Case[]; }
   assert.ok(!specscript(typo, 'gen').ok);
 });
 
+test('книга: строка then — по явному id, иначе по индексу в given; on не перенумеровывает then, статус цели — только из её строки; «изменено» — только при известном отличии (R61)', () => {
+  const model = `
+enum Actor { Clerk, System }
+enum S { Active, Closed }
+@aggregate @initial(S.Active) @terminal(S.Closed)
+@sample(#{ id: "d-1", note: "" })
+model Deputy { id: string; @status status: S; note: string; }
+@commands(Deputy)
+interface Deputies {
+  @by(Actor.Clerk) @from(S.Active) @to(S.Closed) Touch(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("note", "'x'") Mark(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("note", "''") Keep(): void;
+  @by(Actor.Clerk) @factory @to(S.Active) Open(id: string): void;
+}`;
+  const G = 'given: {Deputy: [{id: d-1, status: Active}, {id: d-2, status: Active}]}';
+  const sc = (id: string, when: string, then: string, given = G) => ` - id: ${id}
+   section: s
+   title: ${id}
+   ${given}
+   when: ${when}
+   then: ${then}
+`;
+  const dir = project(model, SCEN([
+    // ревью 1.9.0, target: строки без id — по индексу; d-2 — цель, d-1 — соседняя
+    sc('target', '{Touch: {}, by: Clerk, on: d-2}', '{Deputy: [{status: Active}, {status: Closed}]}'),
+    // явные id в обратном порядке
+    sc('reverse', '{Touch: {}, by: Clerk, on: d-2}', '{Deputy: [{id: d-2, status: Closed}, {id: d-1, status: Active}]}'),
+    // ожидания для цели нет — одна строка про соседнюю запись (с id и без): статус цели не дорисовывается
+    sc('skip-id', '{Touch: {}, by: Clerk, on: d-2}', '{Deputy: [{id: d-1, status: Active}]}'),
+    sc('skip-index', '{Touch: {}, by: Clerk, on: d-2}', '{Deputy: [{status: Active}]}'),
+    // известное отличие от given — «изменено»; то же значение — «проверяются поля»
+    sc('changed', '{Mark: {}, by: Clerk, on: d-2}', '{Deputy: [{id: d-2, note: x}]}'),
+    sc('same', '{Keep: {}, by: Clerk, on: d-2}', '{Deputy: [{id: d-2, note: ""}]}'),
+    sc('factory', '{Open: {id: d-3}, by: Clerk}', '{created: {Deputy: {id: d-3, status: Active}}}', 'given: {}'),
+  ].join('')));
+  writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8') + 'render: { html: true }\n');
+  const c = jsonCLI(dir, 'check');
+  assert.deepEqual(c.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => `${d.scenario}: ${d.message}`), []);
+  assert.equal(c.summary.passed, 7);
+  const r = specscript(dir, 'render');
+  assert.ok(r.ok, r.out);
+  const md = readFileSync(join(dir, 'out/scenarios.md'), 'utf8');
+  const card = (id: string) => { const i = md.indexOf(`\`${id}\``); assert.ok(i > 0, id); const j = md.indexOf('<a id="sc-', i); return md.slice(i, j < 0 ? undefined : j); };
+  // ход: до — статус цели, после — из её строки then
+  for (const id of ['target', 'reverse']) {
+    const x = card(id);
+    assert.match(x, /Active → \*\*Touch\*\* → Closed/, id);
+    assert.match(x, /\*\*Deputy d-1 после действия\*\*\n\n(- Id: \*\*d-1\*\*\n)?- Status: \*\*Active\*\*/, id);
+    assert.match(x, /\*\*Deputy d-2 \(цель действия\) после действия\*\*\n\n(- Id: \*\*d-2\*\*\n)?- Status: \*\*Closed\*\*/, id);
+  }
+  for (const id of ['skip-id', 'skip-index']) {
+    const x = card(id);
+    assert.doesNotMatch(x, /→ \*\*Touch\*\* → (Active|Closed)/, id);       // статус цели не дорисован
+    assert.match(x, /→ \*\*Touch\*\* → проверяются поля: status/, id);   // d-1 не изменилась — не «изменено»
+    assert.match(x, /\*\*Deputy d-1 после действия\*\*/, id);
+    assert.doesNotMatch(x, /d-2 \(цель действия\) после действия/, id);
+  }
+  assert.match(card('changed'), /→ \*\*Mark\*\* → изменено: note/);
+  assert.match(card('same'), /→ \*\*Keep\*\* → проверяются поля: note/);
+  assert.match(card('factory'), /\*\*Open\*\* → Active/);
+  // HTML и схема хода — из той же карточки
+  const html = readFileSync(join(dir, 'out/html/scenarios.html'), 'utf8');
+  const hcard = (id: string) => { const i = html.indexOf(`id="sc-${id}"`); assert.ok(i > 0, id); return html.slice(i, html.indexOf('</article>', i)); };
+  assert.match(hcard('target'), /Deputy d-2 \(цель действия\) после действия/);
+  assert.match(hcard('target'), /<svg[\s\S]*Closed[\s\S]*<\/svg>/);
+  const svg = hcard('skip-index').match(/<svg[\s\S]*?<\/svg>/)?.[0] ?? '';
+  assert.match(svg, /<title[^>]*>До действия: Active → Действие: Touch → Ожидается: проверяются поля: status<\/title>/);   // подпись схемы
+  assert.match(hcard('target').match(/<svg[\s\S]*?<\/svg>/)?.[0] ?? '', /Ожидается: Closed<\/title>/);
+});
+
+test('события сценария: имена с кратностью, поля одноимённых — по порядку, очерёдность разных не проверяется — и так же сказано в книге; events: [] и withdrawn: [] — видимые проверки (R62)', () => {
+  const model = `
+enum Actor { Clerk, System }
+enum S { Active }
+@notify(#{ to: "'u-1'", text: "'x'", key: "'k:' + event.id" })
+@event model Pinged { id: string; }
+@unnotify(#{ key: "'k:' + event.id" })
+@event model Ponged { id: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "k-1" })
+model Kid { id: string; @status status: S; }
+@commands(Kid)
+interface Kids { @by(Actor.Clerk, Actor.System) @from(S.Active) @keepStatus @emits(Pinged) Ping(): void; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", kidIds: #[] })
+model Box { id: string; @status status: S; @refs(Kid, "kids") kidIds: string[]; }
+@commands(Box)
+interface Boxes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @emits(Pinged, Ponged) Both(): void;
+  @by(Actor.Clerk) @from(S.Active) @branch(#{ invokesEach: #{ command: "kids.Ping" } }) All(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus Quiet(): void;
+}`;
+  const G = 'given: {Box: {id: b-1, status: Active, kidIds: [k-1, k-2]}, Kid: [{id: k-1, status: Active}, {id: k-2, status: Active}]}';
+  const sc = (id: string, cmd: string, then: string) => ` - id: ${id}
+   section: s
+   title: ${id}
+   ${G}
+   when: {${cmd}: {}, by: Clerk, on: b-1}
+   then: ${then}
+`;
+  const good = [
+    sc('order', 'Both', '{events: [Pinged, Ponged], withdrawn: ["k:b-1"]}'),
+    sc('swap', 'Both', '{events: [Ponged, Pinged], withdrawn: ["k:b-1"]}'),            // перестановка разных имён — проходит
+    sc('same-data', 'All', '{events: [{Pinged: {id: k-1}}, {Pinged: {id: k-2}}]}'),      // поля одноимённых — по порядку
+    sc('none', 'Quiet', '{events: [], withdrawn: []}'),
+    sc('default', 'Quiet', '{Box: {id: b-1}}'),
+  ];
+  const dir = project(model, SCEN(good.join('')));
+  const c = jsonCLI(dir, 'check');   // без --strict: пробелы покрытия (не все команды и ячейки) здесь не предмет
+  assert.ok(c.ok, JSON.stringify(c.diagnostics.filter((d: any) => d.severity === 'error')));
+  assert.equal(c.summary.passed, 5);
+  assert.ok(specscript(dir, 'gen').ok);
+  goTest(dir);   // Go сравнивает так же: swap проходит
+  // контроли: лишнее, пропажа, перестановка данных одноимённых, нет ключа events при событиях — отказ check и Go
+  const bad = (id: string, cmd: string, then: string, msg: RegExp) => {
+    const p = project(model, SCEN(sc(id, cmd, then)));
+    const j = jsonCLI(p, 'check');
+    const e = j.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => d.message).join('\n');
+    assert.match(e, msg, id);
+    if (!HAS_GO) return;
+    // Go-тест того же ожидания: та же реакция (gen пишет тесты и при несогласии сценария с моделью)
+    const g = specscript(p, 'gen');
+    assert.ok(g.ok, g.out);
+    const env = { ...process.env, GOPROXY: 'off', GOFLAGS: '-mod=mod' };
+    assert.equal(spawnSync('go', ['mod', 'tidy'], { cwd: join(p, 'go'), encoding: 'utf8', env }).status, 0);
+    const r = spawnSync('go', ['test', '-count=1', '-v', '-run', `^TestScenario_${id.replace(/[^A-Za-z0-9]/g, '_')}$`, './tests'], { cwd: join(p, 'go'), encoding: 'utf8', env });
+    assert.notEqual(r.status, 0, `${id}: Go-тест прошёл\n${r.stdout}`);
+    assert.match(r.stdout, new RegExp(`--- FAIL: TestScenario_${id.replace(/[^A-Za-z0-9]/g, '_')}`), r.stdout + r.stderr);   // тест действительно запускался
+  };
+  bad('extra', 'Quiet', '{events: [Pinged]}', /события \[Pinged\], модель даёт \[\]/);
+  bad('lost', 'Both', '{events: [Pinged]}', /события \[Pinged\], модель даёт \[Pinged, Ponged\]/);
+  bad('data-swap', 'All', '{events: [{Pinged: {id: k-2}}, {Pinged: {id: k-1}}]}', /Pinged\.id = "k-2", модель даёт "k-1"/);
+  bad('nokey', 'Both', '{Box: {id: b-1}}', /события \[\], модель даёт \[Pinged, Ponged\]/);
+  // книга: заголовок и пояснение без обещания очерёдности; схема — без номеров и стрелок между событиями
+  writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8') + 'render: { html: true }\n');
+  assert.ok(specscript(dir, 'render').ok);
+  const md = readFileSync(join(dir, 'out/scenarios.md'), 'utf8'), html = readFileSync(join(dir, 'out/html/scenarios.html'), 'utf8');
+  for (const t of [md, html]) {
+    assert.doesNotMatch(t, /События по порядку/);
+    assert.match(t, /События в записи сценария/);
+    assert.match(t, /Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку\. Общая очерёдность разных событий не проверяется\./);
+    assert.match(t, /События в записи сценария \(очерёдность не проверяется\): Ponged, Pinged/);
+    assert.match(t, /Событий нет \(в сценарии — events: \\?\[\\?\]; проверяется, что их не было\)/);
+    assert.match(t, /Снятий нет \(в сценарии — withdrawn: \\?\[\\?\]; проверяется, что их не было\)/);
+  }
+  const card = (id: string) => { const i = md.indexOf(`\`${id}\``); const j = md.indexOf('<a id="sc-', i); return md.slice(i, j < 0 ? undefined : j); };
+  assert.match(card('none'), /→ \*\*Quiet\*\* → событий нет/);
+  assert.doesNotMatch(card('default'), /Событий нет|событий нет/);   // умолчание разбора не приписывается автору
+  const evSvg = html.match(/<svg[^>]*aria-labelledby="flow-sc-swap-ev1-t"[\s\S]*?<\/svg>/)?.[0] ?? '';
+  assert.ok(evSvg, 'нет схемы событий');
+  assert.doesNotMatch(evSvg, /class="arrow"|Событие \d/);
+});
+
+test('книга, «Где применяется»: правило — только свободный идентификатор в выражениях владельца, как написаны; не поле, не строка, не имя в макросе, не статус; прямое использование и цепочка через правило (R64)', () => {
+  const model = `
+enum Actor { Clerk, System }
+enum S { Active, closed }
+@error model Bad {}
+@rule("closed", "self.id == 'x'", "Только для x")
+@rule("open", "!closed", "Не x")
+@rule("viaLet", "self.id != ''", "Через let")
+@rule("never", "true", "Нигде")
+@aggregate @initial(S.Active) @terminal(S.closed)
+@sample(#{ id: "d-1", closedNote: "", tags: #[] })
+@readGuard("open")
+model Deputy { id: string; @status status: S; closedNote: string; tags: string[]; }
+@commands(Deputy)
+interface Deputies {
+  @by(Actor.Clerk) @from(S.Active) @to(S.closed) Touch(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("closedNote", "'closed'") Lit(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("self.tags.all(closed, closed != '')", Bad) Macro(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("closed", Bad) Guarded(): void;
+  @by(Actor.Clerk) @from(S.Active) @branch(#{ when: "closed", to: S.closed }) @branch(#{ to: S.Active }) Branchy(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @let("ok", "viaLet", "можно") @guard("ok", Bad) Letty(): void;
+}
+@views(Deputy)
+interface DeputyViews { @by(Actor.Clerk) @orderBy("id") @filter("closed") Closed(): Deputy[]; @by(Actor.Clerk) @orderBy("id") @filter("self.closedNote == 'closed'") Noted(): Deputy[]; }
+@rule("closed", "self.id == 'y'", "Только для y (Other)")
+@aggregate @initial(S.Active) @terminal(S.closed)
+@sample(#{ id: "o-1" })
+model Other { id: string; @status status: S; }
+@commands(Other)
+interface Others { @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("closed", Bad) Mine(): void; }`;
+  const dir = project(model, SCEN(''));
+  const r = specscript(dir, 'render');
+  assert.ok(r.ok, r.out);
+  const md = readFileSync(join(dir, 'out/model.md'), 'utf8');
+  const row = (agg: string, rule: string) => md.split('\n').find(l => l.includes(`id="rule-${agg}-${rule}"`)) ?? '';
+  const whereOf = (agg: string, rule: string) => row(agg, rule).split(' | ').pop()!.replace(/ \|$/, '');
+  // closed: guard, ветка, фильтр представления; через правило open; не Touch (@to — статус), не Lit (строка), не Macro (локальное имя), не Noted (строка)
+  assert.equal(whereOf('deputy', 'closed'), '[Guarded](#guarded), [Branchy](#branchy), [Closed](#closed), правило [Не x](#rule-deputy-open)');
+  // open — в @readGuard
+  assert.equal(whereOf('deputy', 'open'), '[кто видит по id](#read-deputy)');
+  // в @let команды
+  assert.equal(whereOf('deputy', 'vialet'), '[Letty](#letty)');
+  assert.equal(whereOf('deputy', 'never'), '—');
+  // одноимённое правило другого агрегата — свои места и своя ссылка
+  assert.equal(whereOf('other', 'closed'), '[Mine](#mine)');
+  // каждая ссылка «Где применяется» ведёт на существующий якорь (<a id="…">)
+  for (const rule of [['deputy', 'closed'], ['deputy', 'open'], ['deputy', 'vialet'], ['other', 'closed']])
+    for (const [, href] of whereOf(rule[0], rule[1]).matchAll(/\]\(#([^)]+)\)/g)) assert.ok(md.includes(`<a id="${href}"></a>`), `${rule.join('.')}: #${href}`);
+});
+
+test('книга, создание другим агрегатом: условия ветки и creates.when — в контексте источника (подписи его полей, его правила, @let, «иначе») — в тексте и на схеме одинаково (R65)', () => {
+  const model = `
+enum Actor { Clerk, System }
+enum S { Active }
+@rule("big", "self.amount > 10", "крупный заказ")
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "o-1", amount: 0, code: "" })
+model Order { id: string; @status status: S; @label("сумма заказа") amount: int64; @label("код заказа") code: string; }
+@rule("big", "self.amount > 1000", "крупный счёт")
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "b-1", amount: 0, code: "" })
+model Bill { id: string; @status status: S; @label("сумма счёта") amount: int64; @label("код счёта") code: string; }
+@commands(Order)
+interface Orders {
+  @by(Actor.Clerk) @from(S.Active)
+  @let("coded", "self.code != ''", "с кодом")
+  @branch(#{ when: "big", creates: #{ aggregate: "Bill", status: S.Active, id: "'b-' + self.id", when: "coded", set: #{ amount: "self.amount", code: "self.code" } } })
+  @branch(#{ creates: #{ aggregate: "Bill", status: S.Active, id: "'s-' + self.id", when: "self.amount > 0", set: #{ amount: "self.amount", code: "self.code" } } })
+  Close(): void;
+}`;
+  const dir = project(model, SCEN(''));
+  writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8') + 'render: { html: true }\n');
+  const r = specscript(dir, 'render');
+  assert.ok(r.ok, r.out);
+  const md = readFileSync(join(dir, 'out/model.md'), 'utf8'), html = readFileSync(join(dir, 'out/html/model.html'), 'utf8');
+  const made = md.split('\n').filter(l => l.startsWith('**Создание:**') && l.includes('создаёт другой агрегат'));
+  assert.equal(made.length, 1, md);
+  const text = made[0];
+  // правило источника (Order.big «крупный заказ»), а не одноимённое правило Bill; @let — по названию; поля — подписи Order
+  assert.match(text, /крупный заказ/);
+  assert.doesNotMatch(text, /крупный счёт|сумма счёта|код счёта/);
+  assert.match(text, /с кодом|код заказа/);
+  assert.match(text, /иначе/);
+  assert.match(text, /сумма заказа/);
+  // схема (HTML) — те же условия
+  const lanes = [...html.matchAll(/Новая запись → Order: Close → Active<\/a><\/figcaption><p class="note">([\s\S]*?)<\/p>/g)].map(m => m[1].replace(/<[^>]+>/g, ''));
+  assert.equal(lanes.length, 2, html.slice(html.indexOf('Как появляется запись'), html.indexOf('Как появляется запись') + 2000));
+  assert.match(lanes.join(' | '), /крупный заказ/);
+  assert.match(lanes.join(' | '), /Иначе/);
+  assert.match(lanes.join(' | '), /сумма заказа/);
+  assert.doesNotMatch(lanes.join(' | '), /крупный счёт|сумма счёта|код счёта/);
+});
+
+test('вход HTTP против прямого вызова: пропуск обязательного поля тела — предупреждение с путём, ответом и исправлением; согласованный отказ — нет; GET — список без значения пустой, как в генераторе (R56)', () => {
+  const model = `
+enum Actor { Clerk, Vet, System }
+enum S { Active }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "r-1" })
+model Reason { id: string; @status status: S; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "c-1", reasonId: "r-1" })
+model Case { id: string; @status status: S; reasonId: string; }
+@commands(Case)
+interface Cases {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("reasonId", "input.tag")
+  Mix(n: int64, tag: string, ids: string[], flag: boolean, meta: Record<unknown>): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("reasonId", "input.reasonId")
+  Cancel(@ref(Reason, "reason") reasonId: string): void;
+  @by(Actor.Vet) @from(S.Active) @keepStatus Look(): void;
+  @by(Actor.System) @from(S.Active) @keepStatus @effect("reasonId", "input.tag") Sys(tag: string): void;
+}
+@views(Case)
+interface CaseViews { @by(Actor.Clerk) @orderBy("id") @filter("size(input.ids) == 0 || self.id in input.ids") Some(ids: string[], n: int64): Case[]; }`;
+  const G = 'given: {Case: {id: c-1, status: Active}}';
+  const sc = (id: string, act: string, then: string) => ` - id: ${id}
+   section: s
+   title: ${id}
+   ${G}
+   ${act}
+   then: ${then}
+`;
+  const neg = [
+    sc('forbidden', 'when: {Cancel: {}, by: Vet}', '{error: ActorNotAllowed}'),
+    sc('link', 'when: {Cancel: {}, by: Clerk}', '{error: InvalidInput}'),
+    sc('base', 'when: {Mix: {n: 0, tag: "", ids: []}, by: Clerk}', '{Case: {id: c-1}}'),
+    sc('list', 'when: {Mix: {n: 0, tag: ""}, by: Clerk}', '{Case: {id: c-1}}'),
+    sc('number', 'when: {Mix: {tag: "", ids: []}, by: Clerk}', '{Case: {id: c-1}}'),
+    sc('text', 'when: {Mix: {n: 0, ids: []}, by: Clerk}', '{Case: {id: c-1}}'),
+    sc('nilnumber', 'when: {Mix: {n: null, tag: "", ids: []}, by: Clerk}', '{Case: {id: c-1}}'),
+    sc('system', 'when: {Sys: {}, by: System}', '{Case: {id: c-1}}'),                 // System — не по HTTP
+    sc('get-nolist', 'query: {Some: {n: 1}, by: Clerk}', '{ids: [c-1]}'),          // GET: список без значения — пустой
+  ];
+  // параметры Mix, которых модель не читает, — порт агента: реализация, как в архиве ревью (impl/effects.go)
+  const IMPL = 'package impl\n\nimport "specdev/t/domain"\n\nfunc Effects() domain.Effects { return domain.Effects{Case: mix{}} }\n\ntype mix struct{}\n\nfunc (mix) Mix(x *domain.Case, in domain.MixInput) error { return nil }\n';
+  const dir = project(model, SCEN(neg.join('')));
+  writeFileSync(join(dir, 'go/impl/effects.go'), IMPL);
+  const c = jsonCLI(dir, 'check');
+  assert.ok(c.ok, JSON.stringify(c.diagnostics.filter((d: any) => d.severity === 'error')));
+  assert.equal(c.summary.passed, 9);
+  const w = c.diagnostics.filter((d: any) => d.code === 'scenario.http-input');
+  assert.deepEqual(w.map((d: any) => [d.scenario, d.field, d.severity]), [
+    ['forbidden', 'when.Cancel.reasonId', 'warning'], ['list', 'when.Mix.ids', 'warning'], ['number', 'when.Mix.n', 'warning'],
+    ['text', 'when.Mix.tag', 'warning'], ['nilnumber', 'when.Mix.n', 'warning']]);
+  assert.match(w[0].message, /POST \/cases\/\{id\}\/cancel.*400 InvalidInput.*ошибку ActorNotAllowed.*передайте корректное тело/);
+  assert.match(w[1].message, /передайте значение явно \(ids: \[\]\)/);
+  assert.match(w[2].message, /передайте значение явно \(n: 0\)/);
+  assert.match(w[3].message, /передайте значение явно \(tag: ""\)/);
+  assert.match(w[4].message, /\(null — как отсутствие\)/);
+  // GET без обязательного n — по-прежнему ошибка check (HTTP — 400 required)
+  const qn = jsonCLI(project(model, SCEN(sc('get-non', 'query: {Some: {}, by: Clerk}', '{ids: [c-1]}'))), 'check');
+  assert.match(qn.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => d.message).join('\n'), /не передан параметр «n» представления Some/);
+  assert.ok(specscript(dir, 'gen').ok);
+  goTest(dir);   // прямой вызов: все проходят
+  // положительная копия: явные допустимые значения — предупреждений нет, прямо и через HTTP все проходят (400 и 403 различаются)
+  const pos = project(model, SCEN([
+    sc('forbidden', 'when: {Cancel: {reasonId: r-1}, by: Vet}', '{error: ActorNotAllowed}'), neg[1], neg[2],
+    sc('list', 'when: {Mix: {n: 0, tag: "", ids: []}, by: Clerk}', '{Case: {id: c-1}}'),
+    sc('number', 'when: {Mix: {n: 0, tag: "", ids: []}, by: Clerk}', '{Case: {id: c-1}}'),
+    sc('text', 'when: {Mix: {n: 0, tag: "", ids: []}, by: Clerk}', '{Case: {id: c-1}}'),
+    sc('nilnumber', 'when: {Mix: {n: 0, tag: "", ids: []}, by: Clerk}', '{Case: {id: c-1}}'), neg[7], neg[8],
+  ].join('')));
+  writeFileSync(join(pos, 'go/impl/effects.go'), IMPL);
+  const p = jsonCLI(pos, 'check');
+  assert.ok(p.ok);
+  assert.equal(p.diagnostics.filter((d: any) => d.code === 'scenario.http-input').length, 0);
+  assert.ok(specscript(pos, 'gen').ok);
+  goTest(pos);
+  const via = process.env.SPEC_VIA;
+  process.env.SPEC_VIA = 'http';
+  try { goTest(pos); } finally { if (via === undefined) delete process.env.SPEC_VIA; else process.env.SPEC_VIA = via; }
+  // OpenAPI и генератор — то же правило: обязательные поля строки запроса
+  const api = JSON.parse(readFileSync(join(pos, 'go/api/zz_openapi.json'), 'utf8'));
+  assert.deepEqual(api.paths['/cases/views/some'].get.parameters.filter((x: any) => x.in === 'query').map((x: any) => [x.name, x.required]), [['ids', false], ['n', true]]);
+});
+
 test('вложенный вызов видит записи, уже созданные прежними вызовами той же транзакции: занятый id, @unique, чтение, цикл, глубина два, фабрика (R49)', () => {
   const dir = project(COMMON + `
 @error model Dup {}

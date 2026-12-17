@@ -17,8 +17,9 @@ import { formatScaled, scaleNote } from './scale.ts';
 import { loadProfile } from './rel.ts';
 import { httpRoutes, allowedEnabled, allowedPlan } from './http.ts';
 import { hasNotify } from './cel-go.ts';
+import { commandExpressions, viewExpressions, freeIdentifiers } from './dependencies.ts';
 import { statusGraph, conditionTrees, outcomes } from './reading/status.ts';
-import { MARK_STATUS } from './reading/model-views.ts';
+import { MARK_STATUS, creationConditions } from './reading/model-views.ts';
 
 const ir: any = loadIR('out/model.ir.json');
 // api.allowed: проверки с параметрами команды кнопка не учитывает — отметить у команды
@@ -133,8 +134,7 @@ function statusSections(name: string, a: any) {
   section(name, 'states', 'Статусы');
   // создание: все фабрики (каждая ветка) и создание другим агрегатом; объявленный начальный — отдельно
   const made = g.creation.map(c => `${cmdLink(c.aggregate, c.command)}${c.factory ? '' : ' (создаёт другой агрегат)'} → «${stateL(a, c.to)}»` +
-    [whenText(c.aggregate, c.command, c.branch, c.when), c.createWhen ? celText(c.createWhen, cctx(c.command)) : '']
-      .filter(Boolean).map(w => ` — если ${w}`).join(''));
+    creationConditions(ir, c).map(w => ` — если ${w}`).join(''));
   out.push(`**Создание:** ${made.length ? made.join('; ') : 'команд создания нет'}.` +
     ` Объявленный начальный статус (\`@initial\`) — «${stateL(a, g.initial)}»` +
     `${g.creation.length && !g.creation.some(c => c.to === g.initial) ? '; ни одна команда не создаёт запись в нём' : ''}.`);
@@ -205,15 +205,21 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
   if (a.rules) {
     section(name, 'rules', 'Правила');
     out.push('Именованные условия: в проверках и вариантах команд — по названию.');
-    // где применяется: команды и представления, чьи условия (как написаны в модели) называют правило — оттуда ссылки на примеры
-    const written = (e?: string) => (e ? ir.exprSrc?.[name]?.[e] ?? e : '');
-    const usesRule = (r: string, exprs: (string | undefined)[]) => exprs.some(e => new RegExp(`(^|[^\\w.])${r}([^\\w]|$)`).test(written(e)));
-    // все выражения команды или представления (проверки, ветки, изменения, @let, фильтр, проекция, сводка) — строки объекта IR
-    const exprsOf = (x: unknown): string[] => (typeof x === 'string' ? [x] : Array.isArray(x) ? x.flatMap(exprsOf) : x && typeof x === 'object' ? Object.values(x).flatMap(exprsOf) : []);
+    // где применяется (R64): выражения владельца, как написаны в модели (до раскрытия @rule и @let: letSrc команды,
+    // exprSrc агрегата, src у @let), и в них — свободный идентификатор с именем правила. Не поле (self.closed), не строка,
+    // не локальное имя макроса, не статус (@to — не выражение). Только прямое использование; правило в другом правиле —
+    // ссылкой на то правило (цепочка видна по ней). Старый снимок IR без исходных текстов — по раскрытому тексту.
+    const writtenIn = (e: string, c?: any) => c?.letSrc?.[e] ?? ir.exprSrc?.[name]?.[e] ?? e;
+    const names = (src: string): Set<string> => { try { return new Set(freeIdentifiers(src).map(x => x.name)); } catch { return new Set(); } };
+    const cmdSources = (c: any) => [...commandExpressions(c), ...(c.ensures ?? []).map((e: any) => e.expr)].filter((e): e is string => typeof e === 'string')
+      .map(e => writtenIn(e, c)).concat(Object.values<any>(c.lets ?? {}).map(l => l.src ?? l.expr));
+    const usesRule = (r: string, sources: string[]) => sources.some(s => names(s).has(r));
     const where = (r: string) => [
-      ...Object.entries<any>(a.commands).filter(([, c]) => usesRule(r, exprsOf(c))).map(([cn]) => `[${cmdL(name, cn)}](#${id(cn)})`),
-      ...Object.entries<any>(a.views ?? {}).filter(([, v]) => usesRule(r, exprsOf(v))).map(([vn]) => `[${cmdL(name, vn)}](#${id(vn)})`),
-      ...(usesRule(r, exprsOf(a.read ?? {})) ? [`[кто видит по id](#read-${id(name)})`] : []),
+      ...Object.entries<any>(a.commands).filter(([, c]) => usesRule(r, cmdSources(c))).map(([cn]) => `[${cmdL(name, cn)}](#${id(cn)})`),
+      ...Object.entries<any>(a.views ?? {}).filter(([, v]) => usesRule(r, viewExpressions(v).filter((e): e is string => typeof e === 'string').map(e => writtenIn(e))))
+        .map(([vn]) => `[${cmdL(name, vn)}](#${id(vn)})`),
+      ...(usesRule(r, (a.read?.guards ?? []).map((e: string) => writtenIn(e))) ? [`[кто видит по id](#read-${id(name)})`] : []),
+      ...Object.entries<any>(a.rules).filter(([other, rd]) => other !== r && usesRule(r, [rd.expr])).map(([other]) => `правило [${fieldL(name, other)}](#rule-${id(name)}-${id(other)})`),
     ].join(', ') || '—';
     out.push(['| Правило | В коде | Условие | Где применяется |', '| --- | --- | --- | --- |',
       ...Object.entries<any>(a.rules).map(([r, rd]) => `| <a id="rule-${id(name)}-${id(r)}"></a>${fieldL(name, r)} | ${code(r)} | ${cell(celText(rd.expr, { ...ctx, raw: true }))} | ${cell(where(r))} |`)].join('\n'));

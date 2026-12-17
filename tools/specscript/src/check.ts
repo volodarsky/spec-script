@@ -8,7 +8,7 @@ import { generatorRefusal } from './go-names.ts';
 import { compilerCode } from './codes.ts';
 import { readdirSync } from 'node:fs';
 import {
-  loadIR, loadScenarios, withDerived, instantiate, givenIds, branchesOf, createsOf, intRange, ownerOf, viewOwnerOf, agentParams, BUILTIN_ERRORS,
+  loadIR, loadScenarios, withDerived, instantiate, givenIds, thenIds, branchesOf, createsOf, intRange, ownerOf, viewOwnerOf, agentParams, BUILTIN_ERRORS,
   createdIdOf, resolveScenarioIds, showIds,
   type Aggregate, type Command, type Field, type CommandScenario, type Dict, type IR, type Scenario, type ScenarioFile, type QueryScenario, type ReadScenario, type ScenarioIds,
 } from './lib.ts';
@@ -25,7 +25,7 @@ import { compileModel, position, type CompiledModel } from './compile-model.ts';
 import type { SourcePoint } from './command-ir.ts';
 import { scenarioNames } from './scenario-names.ts';
 import { PlanError } from './exec-plan.ts';
-import { httpEnabled, SYSTEM } from './http.ts';
+import { httpEnabled, httpRoutes, routeOf, bodyRequired, queryRequired, SYSTEM } from './http.ts';
 import type { ProbeResult } from './gen-refusal.ts';
 
 const irPath = 'out/model.ir.json';
@@ -172,6 +172,14 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     if (was.length) return ` — системный справочник назван по таблице: прежнее имя в сценарии (${was.join(', ')}) замените на ${missing}`;
     return '';
   };
+  // HTTP проекта (R56, R63): внешние участники — разрешённые хоть где-то, кроме System (как api.External)
+  const HTTP = httpEnabled(loadProfile());
+  let routesMemo: ReturnType<typeof httpRoutes> | undefined;
+  const ROUTES_HTTP = () => (routesMemo ??= httpRoutes(ir));
+  const viaHttp = (role: string) => role !== SYSTEM && (ir.actors as string[]).includes(role);
+  // нулевое значение параметра в записи сценария — для подсказки
+  const zeroOf = (p: any): string => p.type === 'int' || p.type === 'decimal' ? '0' : p.type === 'list' ? '[]' : p.type === 'enum' ? (p.values?.[0] ?? '…')
+    : String(p.type).startsWith('ref:') ? 'id существующей записи' : p.type === 'plainDate' ? '"2026-03-05"' : p.type === 'utcDateTime' ? '"2026-03-05T09:00:00+03:00"' : '""';
   const fail = (id: string, msg: string, code: 'scenario.check' | 'scenario.view' | 'scenario.read' | 'scenario.section' | 'scenario.command' | 'scenario.evaluation' | 'model.sample' = 'scenario.check', location?: SourcePoint) => {
     msg += dictRenamed(msg);
     // «Агрегат.поле = …» или «Событие.поле = …»: вид id, который ждёт поле
@@ -235,8 +243,9 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       if (!p) fail(sc.id, `у ${sc.query.view} нет параметра «${k}»`);
       else if (p.type === 'enum' && !p.values.includes(x)) fail(sc.id, `${sc.query.view}.${k} = «${x}» — не значение ${p.enum} (${p.values.join(', ')})`);
     }
+    // обязательность — как у GET (queryRequired, R56): список без значения — пустой, как в генераторе и прямом вызове
     for (const [k, p] of Object.entries<any>(v.params))
-      if (!p.optional && p.type !== 'boolean' && !(k in sc.query.args)) fail(sc.id, `не передан параметр «${k}» представления ${sc.query.view}`);
+      if (queryRequired(p) && !(k in sc.query.args)) fail(sc.id, `не передан параметр «${k}» представления ${sc.query.view}`);
     const world = sim.buildWorld(sc, m => fail(sc.id, m));
     if (!world) return;
     // ссылка из given на агрегат с @externalId или на значение справочника, которых в given нет: в Postgres создаётся запись-заготовка,
@@ -407,7 +416,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     if (who !== undefined && !declared.includes(who)) { fail(sc.id, `by: роль «${who}» не объявлена в модели (роли: ${declared.join(', ')})`); return; }
     // роль не принимается по HTTP (ни одна операция её не разрешает — нет в External): через HTTP был бы 401, а не отказ
     // сценария; тест Go в режиме SPEC_VIA=http проверяет сценарий прямым вызовом и пишет об этом в журнал (R63, решение человека)
-    if (who !== undefined && who !== SYSTEM && !ir.actors.includes(who) && httpEnabled(loadProfile())) {
+    if (who !== undefined && who !== SYSTEM && !viaHttp(who) && HTTP) {
       const d = { source: 'scenario' as const, severity: 'warning' as const, code: 'scenario.http-role' as const, scenario: sc.id, field: `${sc.when ? 'when' : sc.query ? 'query' : 'read'}.by`,
         message: `роль «${who}» не принимается по HTTP (ни одна операция её не разрешает): через HTTP — 401 Unauthenticated, сценарий проверяется прямым вызовом` };
       report.add(d, `⚠ ${d.scenario}: ${d.field} — ${d.message}`);
@@ -444,6 +453,25 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         fail(sc.id, `${sc.when.command}.${k}: ${reservedIn(type, v).map(x => reservedText(type, x)).join('; ')} — команда откажет InvalidInput: задайте поле модели`);
       else if (p.type === 'list' && p.of?.type === 'enum' && Array.isArray(v))
         for (const x of v) if (!p.of.values?.includes(x)) fail(sc.id, `${sc.when.command}.${k}: «${x}» — не значение ${p.of.enum} (${p.of.values?.join(', ')})`);
+    }
+
+    // вход, который HTTP примет иначе, чем прямой вызов (R56): стандартный опубликованный маршрут, внешний участник —
+    // нет обязательного поля тела (или null) → 400 InvalidInput до сервиса; прямой вызов берёт нулевое значение.
+    // Сценарий, ждущий тот же отказ InvalidInput, согласован; иначе — предупреждение с путём, ответом HTTP и исправлением
+    if (!results && HTTP && viaHttp(sc.when.actor)) {
+      const route = routeOf(ROUTES_HTTP(), sc.when.command);
+      const missing = route ? Object.entries<any>(cmd.params).filter(([k, p]) => bodyRequired(p) && (sc.when.args[k] === undefined || sc.when.args[k] === null)).map(([k]) => k) : [];
+      const expects = 'error' in sc.then ? sc.then.error : undefined;
+      if (missing.length && expects !== 'InvalidInput') {
+        const k = missing[0], p = cmd.params[k];
+        const fix = expects === 'ActorNotAllowed' ? 'запрет по роли через HTTP проверяется после разбора тела — передайте корректное тело'
+          : `передайте значение явно (${k}: ${zeroOf(p)})`;
+        const d = { source: 'scenario' as const, severity: 'warning' as const, code: 'scenario.http-input' as const, scenario: sc.id,
+          field: `when.${sc.when.command}.${k}`,
+          message: `через HTTP (POST ${route!.path}) поле «${k}» обязательно${sc.when.args[k] === null ? ' (null — как отсутствие)' : ''}: ответ 400 InvalidInput до сервиса, ` +
+            `а сценарий ждёт ${expects ? `ошибку ${expects}` : 'успех'} (прямой вызов берёт нулевое значение)${missing.length > 1 ? `; так же — ${missing.slice(1).join(', ')}` : ''}: ${fix}` };
+        report.add(d, `⚠ ${d.scenario}: ${d.field} — ${d.message}`);
+      }
     }
 
     const world = sim.buildWorld(sc, m => fail(sc.id, m));
@@ -550,8 +578,8 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         const agentFx = agentParams(cmd).length > 0;
         const formal = formalFields(cmd, agg, sc.when.args);
         for (const [t, list] of Object.entries<Dict[]>(sc.then.states)) list.forEach((data, i) => {
-          // агрегат в then — по id, иначе по порядку в given
-          const tid = data.id ?? givenOrder(t)[i];
+          // агрегат в then — по id, иначе по порядку в given (thenIds — то же правило в книге)
+          const tid = thenIds(ir, sc.given, t, list)[i] as string;
           const raw = out.world[t]?.[tid];
           if (!raw) { fail(sc.id, `then: ${t} ${tid ?? `#${i + 1}`} нет в сценарии`); return; }
           const got = withDerived(ir.aggregates[t], raw);   // вычисляемые поля (@derived) — тоже проверяются

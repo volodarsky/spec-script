@@ -4,13 +4,16 @@
 // причина — @label/описание ошибки, проверки модели, дающие этот код, без утверждения, какая сработала.
 
 import { labelOf, moneyLabel, shownValue, isMoney, words, type ShowOptions } from '../labels.ts';
-import { recordFacts, targetOf, valuesFacts, tableOf, rowModelOf, listTable, normalized, derivedType, type Fact, type Table } from './facts.ts';
+import { recordFacts, targetOf, scenarioId, valuesFacts, tableOf, rowModelOf, listTable, normalized, derivedType, type Fact, type Table } from './facts.ts';
 import { celText } from '../cel-text.ts';
 import { commandDependencies } from '../dependencies.ts';
 import { eventFieldSources } from '../events.ts';
 import { commandLets } from '../lets.ts';
-import { BUILTIN_ERRORS, type Dict } from '../lib.ts';
+import { BUILTIN_ERRORS, givenIds, thenIds, type Dict } from '../lib.ts';
 import type { Book, ScenarioPage } from './book.ts';
+
+// что проверяется у then.events (R62): общий текст карточки, Markdown и схемы
+export const EVENTS_CHECKED = 'Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.';
 
 // ссылка на объект книги или модели: ключ из кода, адрес — у каждого формата свой (refs.ts)
 export type Ref = { kind: 'scenario' | 'operation' | 'aggregate' | 'error' | 'event' | 'rule' | 'read'; key: string };
@@ -24,7 +27,7 @@ export type Card = {
   operation: { label: string; code: string; ref: Ref };
   actor: string;
   lead: string[];                                       // рассказ: ситуация, действие, ожидание
-  // events — ожидаемые события по порядку (два и больше: отдельной цепочкой под схемой)
+  // events — события в записи сценария (два и больше: отдельной цепочкой под схемой); общая очерёдность не проверяется (R62)
   flow: { before: [string, string]; action: [string, string]; after: [string, string]; events?: string[] };
   context: string[];                                    // время (с поясом), участник, цель, страница
   params: Row[];                                        // параметры действия (подписи — модели)
@@ -121,15 +124,28 @@ export function buildCard(book: Book, page: ScenarioPage): Card {
     : `Ожидается отказ: ${cap(errorText(ir, page.error!).label).replace(/\.$/, '')}.`);
 
   // ---- ход: до -> действие -> ожидается ----
-  const thenState = success && page.kind === 'command' ? (sc.then.states?.[agg] ?? []) : [];
-  const after = thenState.find((d: Dict) => target && (d.id === undefined || String(d.id) === target.id)) ?? (thenState.length === 1 ? thenState[0] : undefined);
+  const thenState: Dict[] = success && page.kind === 'command' ? (sc.then.states?.[agg] ?? []) : [];
+  // строка then — по явному id, иначе запись given с тем же индексом (thenIds — как check и Go); on выбирает цель, но не
+  // перенумеровывает then (R61). Нет строки про цель — статус после не дорисовывается
+  const refsOf = (t: string, list: Dict[]) => thenIds(ir, sc.given, t, list).map(x => (x === undefined || x === '' ? undefined : String(scenarioId(ir, t, x))));
+  const thenRefs = refsOf(agg, thenState);
+  const after = target ? thenState[thenRefs.indexOf(target.id)] : undefined;
   const made = success && page.kind === 'command' ? (sc.then.created ?? []).filter((c: any) => c.type === agg) : [];
   const endStatus = after?.[a.stateField] ?? (opDef?.factory && made.length === 1 ? made[0].data[a.stateField] : undefined);
   // статус после не проверяется — только известный эффект: созданные, события, изменённые поля (без придуманного статуса)
   const known = () => {
     const created = (sc.then.created ?? []).length, events = (sc.then.events ?? []).map((e: any) => labelOf(ir, e.name, e.name));
-    const changed = thenState.flatMap((d: Dict) => Object.keys(d).filter(k => k !== 'id')).map((k: string) => labelOf(ir, `${agg}.${k}`, k).toLowerCase());
-    return created ? `создано записей: ${created}` : events.length ? `события: ${events.join(', ')}` : changed.length ? `изменено: ${[...new Set(changed)].join(', ')}` : 'успех';
+    // «изменено» — только при известном отличии от записи given (явное значение, образец, умолчание), иначе «проверяются поля»
+    const givenRefs = givenIds(ir, sc.given, agg).map(x => String(scenarioId(ir, agg, x))), types = typesOf(ir, agg);
+    const same = (k: string, x: unknown, y: unknown) => JSON.stringify(normalized(types[k], x ?? null)) === JSON.stringify(normalized(types[k], y ?? null));
+    const changed: string[] = [], checked: string[] = [];
+    thenState.forEach((d, i) => {
+      const gi = thenRefs[i] === undefined ? -1 : givenRefs.indexOf(thenRefs[i]!);
+      const before = gi >= 0 ? recordFacts(ir, agg, sc.given[agg][gi]).state : undefined;
+      for (const k of Object.keys(d).filter(k => k !== 'id')) (before && !same(k, before[k], d[k]) ? changed : checked).push(labelOf(ir, `${agg}.${k}`, k).toLowerCase());
+    });
+    return created ? `создано записей: ${created}` : events.length ? `события: ${events.join(', ')}` : changed.length ? `изменено: ${[...new Set(changed)].join(', ')}`
+      : checked.length ? `проверяются поля: ${[...new Set(checked)].join(', ')}` : page.written.includes('events') ? 'событий нет' : 'успех';
   };
   const flow: Card['flow'] = {
     before: target && page.kind === 'command' ? ['До действия', status(target.record[a.stateField] ?? tf!.state[a.stateField])] : ['Кто', cap(actorLabel)],
@@ -184,20 +200,28 @@ export function buildCard(book: Book, page: ScenarioPage): Card {
     const { label, doc } = errorText(ir, page.error!);
     reason = { label, code: page.error!, ...(doc ? { doc } : {}), checks: checksFor(ir, page, opDef, page.error!), ...(page.kind === 'read' ? { hidden: true } : {}) };
   } else if (page.kind === 'command') {
-    for (const [t, list] of Object.entries<Dict[]>(sc.then.states ?? {}))
-      for (const d of list) expect.push({ title: `${labelOf(ir, t, t)}${d.id !== undefined ? ' ' + d.id : ''} после действия`, rows: recordRows(t, d, typesOf(ir, t)) });
+    // заголовок — id записи, которую проверяет строка (явный или по индексу в given), и отметка цели (R61)
+    for (const [t, list] of Object.entries<Dict[]>(sc.then.states ?? {})) {
+      const refs = refsOf(t, list);
+      list.forEach((d, i) => expect.push({ title: `${labelOf(ir, t, t)}${refs[i] !== undefined ? ' ' + refs[i] : ''}${target && t === target.type && refs[i] === target.id ? ' (цель действия)' : ''} после действия`,
+        rows: recordRows(t, d, typesOf(ir, t)) }));
+    }
     for (const c of sc.then.created ?? [])
       expect.push({ title: `Новая запись «${labelOf(ir, c.type, c.type)}»${c.nth ? ` №${c.nth + 1}` : ''}`, rows: recordRows(c.type, c.data, typesOf(ir, c.type)) });
     // подписи полей события — по их источнику в этой команде (eventFieldSources), не по первому одноимённому полю модели
     const evLabels = eventLabels(ir, agg, page.operation);
-    if (sc.then.events?.length) expect.push({ title: 'События по порядку', rows: sc.then.events.map((e: any, i: number) => {
+    // как сравнивают check и Go (R62): имена с кратностью, поля повторений одного имени — по порядку; очерёдность разных — нет
+    if (sc.then.events?.length) expect.push({ title: 'События в записи сценария', text: EVENTS_CHECKED, rows: sc.then.events.map((e: any) => {
       const data = Object.entries<any>(e.data ?? {}).map(([k, v]) => `${evLabels.get(`${e.name}.${k}`) ?? k}: ${show(ir.events?.[e.name]?.[k], normalized(ir.events?.[e.name]?.[k], v))}`);
-      return { label: `${i + 1}. ${labelOf(ir, e.name, e.name)}`, value: data.length ? data.join(' · ') : 'поля не проверяются', note: e.name, ref: { kind: 'event', key: e.name } as Ref };
+      return { label: labelOf(ir, e.name, e.name), value: data.length ? data.join(' · ') : 'поля не проверяются', note: e.name, ref: { kind: 'event', key: e.name } as Ref };
     }) });
+    // явное events: [] — видимая проверка; без ключа events — то же сравнение, но автор его не писал: не приписываем
+    else if (page.written.includes('events')) expect.push({ title: 'События', text: 'Событий нет (в сценарии — events: []; проверяется, что их не было).' });
     if (sc.then.notified) expect.push(sc.then.notified.length
       ? { title: 'Уведомления по порядку', table: tableOf(ir, undefined, { to: {}, text: {}, link: {}, key: {} }, sc.then.notified, o) }
       : { title: 'Уведомления', text: 'Уведомлений нет (проверяется, что их не было).' });
     if (sc.then.withdrawn?.length) expect.push({ title: 'Снять уведомления (порядок не важен)', text: sc.then.withdrawn.join(', ') });
+    else if (sc.then.withdrawn) expect.push({ title: 'Снятие уведомлений', text: 'Снятий нет (в сценарии — withdrawn: []; проверяется, что их не было).' });
     if (!expect.length) expect.push({ title: 'Ожидания', text: 'Действие выполняется; других ожиданий в сценарии нет.' });
   } else if (page.kind === 'read') {
     expect.push({ title: `Поля записи «${aggLabel}»`, rows: recordRows(agg, sc.then.fields ?? {}, typesOf(ir, agg)) });

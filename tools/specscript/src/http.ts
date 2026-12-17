@@ -12,6 +12,14 @@ import { ruleCall } from './cel-go.ts';
 import { dependencies } from './dependencies.ts';
 
 export const SYSTEM = 'System';
+
+// Обязательность на входе HTTP (R56) — одна таблица для генератора (emit-http.ts) и check. Прямой вызов сервиса
+// отсутствие параметра не отличает от нулевого значения Go (так и считает сценарий), HTTP — отличает:
+//   тело POST команды — обязателен параметр без ?, кроме boolean (нет поля — false) и Record<unknown> (нет — {});
+//     явный null — как отсутствие;
+//   строка запроса GET представления — обязателен параметр без ?, кроме boolean (нет — false) и списка (нет — пустой).
+export const bodyRequired = (f: { optional?: boolean; type: string }) => !f.optional && f.type !== 'boolean' && f.type !== 'json';
+export const queryRequired = (f: { optional?: boolean; type: string }) => !f.optional && f.type !== 'boolean' && f.type !== 'list';
 const kebab = (s: string) => snake(s).replace(/_/g, '-');
 
 export type CmdRoute = { agg: string; cmd: string; path: string; creates?: string; factory?: boolean; impl?: boolean };   // impl — @httpImpl: маршрут делает impl/   // path с {id} (у фабрики — без); creates — тип создаваемого агрегата
