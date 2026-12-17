@@ -320,6 +320,12 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
     const wrap = (o: Out) => (o.binary ? `(${o.code})` : o.code);
     const out = (code: string, extra: Partial<Out> = {}): Out => ({ code, type: n.type, ...extra });
     const c = n.children;
+    // Запись связи в Go — указатель (загрузчик *T, связь команды — *T), а значение записи в списке и результат
+    // замыкания — T (R60): там, где запись целиком становится значением (результат map, элемент литерала, ветка ?:),
+    // указатель разыменовывается один раз. Нет записи — загрузчик уже прервал вычисление (NotFound), nil сюда не приходит.
+    // Доступ к полю (loadX(id).Hits) не меняется.
+    const pointer = (x: TNode) => x.type.k === 'model' && ((x.op === '.' && x.member === 'one') || (x.op === 'id' && x.symbol === 'relation'));
+    const value = (x: TNode): Out => { const o = p(x); return pointer(x) ? { ...o, code: `*${o.code}` } : o; };
     switch (n.op) {
       case 'value':
         if (n.value === null) return out('nil', { nil: true });
@@ -362,12 +368,12 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
       }
       case '?:': {
         // необязательный результат: обычное значение ветки — указателем; null — nil
-        const branch = (x: TNode) => toWant(p(x), n.type);
+        const branch = (x: TNode) => toWant(value(x), n.type);
         return out(`func() ${goOf(n.type)} { if ${p(c[0]).code} { return ${branch(c[1])} }; return ${branch(c[2])} }()`);
       }
       case 'list': {
         const of = (n.type as any).of as T;
-        return out(`[]${goOf(of)}{${c.map(x => p(x).code).join(', ')}}`);
+        return out(`[]${goOf(of)}{${c.map(x => value(x).code).join(', ')}}`);
       }
       case 'map': {
         const fields = ir.types[(n.type as any).name];
@@ -422,7 +428,7 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
       }
       case 'rcall': {
         if (n.local) {
-          const [list, body] = c.map(p), fn = { all: 'All', exists: 'Exists', map: 'Map', filter: 'Filter' }[n.name!];
+          const list = p(c[0]), body = value(c[1]), fn = { all: 'All', exists: 'Exists', map: 'Map', filter: 'Filter' }[n.name!];
           return out(`specrt.${fn}(${list.code}, func(${lambdaName(n.local.name)} ${goOf(n.local.elem)}) ${goOf(c[1].type)} { return ${body.code} })`);
         }
         const a = c.map(p);

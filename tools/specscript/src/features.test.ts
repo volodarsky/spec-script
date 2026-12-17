@@ -7279,6 +7279,73 @@ interface Notes {
   if (HAS_GO) { const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : [])); assert.ok(p.ok, JSON.stringify(p.diagnostics)); }
 });
 
+test('запись связи как значение: map(g, g.team), литерал, ветка ?: — Go собирается, указатель разыменован один раз, снимок до вызовов (R60)', () => {
+  const cmd = (n: string, v: string) =>
+    `  @by(Actor.Clerk) @from(S.Active)\n  @branch(#{ invokes: #[ #{ command: "tm.Hit" }, #{ command: "tm.Put", args: #{ v: "${v}" } } ] })\n  ${n}(@ref(Team, "tm") tmId: string): void;\n`;
+  const forms: [string, string][] = [
+    ['MapRel', 'self.groups.map(g, g.team)[0].hits'],                                   // ревью 1.9.0: maprel
+    ['MapId', 'self.groups.map(g, g)[0].team.hits'],                                    // запись списка — уже значение
+    ['MapHits', 'self.groups.map(g, g.team.hits)[0]'],                                  // скалярное поле
+    ['MapGuard', 'size(self.groups) > 0 ? self.groups.map(g, g.team)[0].hits : 5'],     // пустой список под условием
+    ['MapOpt', 'self.groups.map(g, has(g.altId) ? g.alt : g.team)[0].hits'],            // необязательная связь под has, ветка ?:
+    ['LitRel', '[self.groups[0].team][0].hits'],                                         // запись связи в литерале
+    ['LitRoot', '[tm][0].hits'],                                                         // связь команды в литерале
+    ['MapExists', 'self.groups.map(g, g.team).exists(t, t.hits > 0) ? 7 : 3'],          // элемент нового списка — запись Team
+  ];
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", hits: 0, seen: 0 })
+model Team { id: string; @status status: S; hits: int64; seen: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "g-1", teamId: "t-1" })
+model Group { id: string; @status status: S; @ref(Team, "team") teamId: string; @ref(Team, "alt") altId?: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", memberIds: #[] })
+model Note { id: string; @status status: S; @refs(Group, "groups") memberIds: string[]; }
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("hits", "self.hits + 1") Hit(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("seen", "input.v") Put(v: int64): void;
+}
+@commands(Note)
+interface Notes {
+${forms.map(([n, v]) => cmd(n, v)).join('')}}
+`, SCEN([
+    // та же запись: снимок до вызовов — 0; другая (t-0, hits 4) — 4
+    ...['MapRel', 'MapId', 'MapHits', 'MapGuard', 'LitRel'].flatMap(n => [
+      [`${n.toLowerCase()}/same`, 'memberIds: [g-1]', n, '{Team: {id: t-1, hits: 1, seen: 0}}'],
+      [`${n.toLowerCase()}/other`, 'memberIds: [g-0]', n, '{Team: [{id: t-0, hits: 4, seen: 0}, {id: t-1, hits: 1, seen: 4}]}']]),
+    ['mapguard/empty', 'memberIds: []', 'MapGuard', '{Team: {id: t-1, hits: 1, seen: 5}}'],
+    ['mapopt/none', 'memberIds: [g-1]', 'MapOpt', '{Team: {id: t-1, hits: 1, seen: 0}}'],
+    ['mapopt/alt', 'memberIds: [g-2]', 'MapOpt', '{Team: {id: t-1, hits: 1, seen: 0}}'],
+    ['litroot/same', 'memberIds: []', 'LitRoot', '{Team: {id: t-1, hits: 1, seen: 0}}'],
+    ['mapexists/same', 'memberIds: [g-1]', 'MapExists', '{Team: {id: t-1, hits: 1, seen: 3}}'],
+    ['mapexists/other', 'memberIds: [g-1, g-0]', 'MapExists', '{Team: {id: t-1, hits: 1, seen: 7}}'],
+  ].map(([id, note, cmdName, then]) => ` - id: ${id}
+   section: s
+   title: ${id}
+   given: {Note: {id: n-1, status: Active, ${note}}, Group: [{id: g-0, status: Active, teamId: t-0}, {id: g-1, status: Active, teamId: t-1}, {id: g-2, status: Active, teamId: t-0, altId: t-1}], Team: [{id: t-0, status: Active, hits: 4}, {id: t-1, status: Active}]}
+   when: {${cmdName}: {tmId: t-1}, by: Clerk}
+   then: ${then}
+`).join('')));
+  const c = specscript(dir, 'check');
+  assert.ok(c.ok, c.out);
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8').replace(/kind: memory/, 'kind: postgres'));
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  if (pg) { const m = specscript(dir, 'evolve', '--write', 'init'); assert.ok(m.ok, m.out); }
+  const go = goText(dir);
+  // разыменование — только на границе значения, один раз; доступ к полю без него; публичные типы прежние
+  assert.match(go, /specrt\.Map\(loadNoteGroups\([^)]*\), func\(g Group\) Team \{ return \*loadGroupTeam\(g\.TeamID\) \}\)/);
+  assert.match(go, /\[\]Team\{\*loadGroupTeam\(specrt\.At\(loadNoteGroups\([^)]*\), 0\)\.TeamID\)\}/);
+  assert.match(go, /\[\]Team\{\*tm(Before)?\(\)\}/);
+  assert.doesNotMatch(go, /\*\*load|\*\*tm/);
+  assert.match(go, /loadGroupTeam\(g\.TeamID\)\.Hits/);
+  goTest(dir);
+  if (HAS_GO) { const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : [])); assert.ok(p.ok, JSON.stringify(p.diagnostics)); }
+});
+
 test('вложенный вызов видит записи, уже созданные прежними вызовами той же транзакции: занятый id, @unique, чтение, цикл, глубина два, фабрика (R49)', () => {
   const dir = project(COMMON + `
 @error model Dup {}
