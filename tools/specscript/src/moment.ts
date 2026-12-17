@@ -19,5 +19,9 @@ export function momentProblem(s: string): string | undefined {
   if (mo < 1 || mo > 12 || d < 1 || d > days(y, mo)) return 'неверная дата';
   if (h > 23 || mi > 59 || sec > 59) return 'неверное время';
   if (m[9] && (+m[10] > 23 || +m[11] > 59)) return 'неверное смещение пояса';
+  // в домене момент — строка UTC с годом из четырёх цифр (specrt.MomentLayout): смещение может вывести за 0000–9999 —
+  // такую строку часы Go не разберут и покажут нулевое время (R67)
+  const utc = new Date(Math.floor(Date.parse(s) / 1000) * 1000).toISOString().replace('.000Z', 'Z');
+  if (!/^\d{4}-/.test(utc)) return `в UTC — ${utc}: год вне 0000–9999, такой момент часы не представляют`;
   return undefined;
 }

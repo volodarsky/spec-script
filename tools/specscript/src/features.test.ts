@@ -7625,6 +7625,77 @@ interface CaseViews {
   try { goTest(dir); } finally { if (via === undefined) delete process.env.SPEC_VIA; else process.env.SPEC_VIA = via; }
 });
 
+test('момент сценария после смещения — в UTC годы 0000–9999 (что разбирают часы Go); за границей — ошибка до часов, крайние допустимые — те же часы в симуляторе и Go (R67)', () => {
+  const tzWas = process.env.TZ;
+  process.env.TZ = 'Pacific/Kiritimati';   // +14: пояс машины не влияет
+  try {
+    const model = COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "d-1" })
+model Deputy { id: string; @status status: S; mark?: utcDateTime; }
+@commands(Deputy)
+interface Deputies { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("mark", "now") Touch(): void; }
+@views(Deputy)
+interface DeputyViews { @by(Actor.Clerk) @orderBy("id") All(): Deputy[]; }`;
+    const G = 'given: {Deputy: {id: d-1, status: Active}}';
+    const touch = (id: string, at: string, mark: string) => ` - id: ${id}
+   section: s
+   title: ${id}
+   ${G}
+   when: {Touch: {}, by: Clerk, at: "${at}"}
+   then: {Deputy: {mark: "${mark}"}}
+`;
+    // крайние допустимые: ровно на границах, смещение внутрь, високосный день, дробные секунды, без секунд, через полночь
+    const dir = project(model, SCEN([
+      touch('max', '9999-12-31T23:59:59Z', '9999-12-31T23:59:59Z'),
+      touch('max-off', '9999-12-31T23:59:59+01:00', '9999-12-31T22:59:59Z'),
+      touch('max-frac', '9999-12-31T23:59:59.999Z', '9999-12-31T23:59:59Z'),
+      touch('min', '0000-01-01T00:00:00Z', '0000-01-01T00:00:00Z'),
+      touch('min-off', '0000-01-01T00:00-01:00', '0000-01-01T01:00:00Z'),
+      touch('leap', '2024-02-29T23:30:00-01:00', '2024-03-01T00:30:00Z'),
+      touch('leap-back', '2024-03-01T00:30:00+01:00', '2024-02-29T23:30:00Z'),
+    ].join('')));
+    const c = jsonCLI(dir, 'check');
+    assert.deepEqual(c.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => `${d.scenario}: ${d.message}`), []);
+    assert.equal(c.summary.passed, 7);
+    assert.ok(specscript(dir, 'gen').ok);
+    const tests = goText(dir);
+    for (const m of ['9999-12-31T23:59:59Z', '9999-12-31T22:59:59Z', '0000-01-01T00:00:00Z', '0000-01-01T01:00:00Z', '2024-03-01T00:30:00Z', '2024-02-29T23:30:00Z'])
+      assert.ok(tests.includes(`FixedClock("${m}")`), m);
+    // ни одной строки часов, которую Go не разберёт (год не из четырёх цифр)
+    assert.doesNotMatch(tests, /FixedClock\("[+-]/);
+    goTest(dir);   // часы Go читают тот же момент: mark — как в then у симулятора
+    // за границей: ошибка сценария с путём, файлом и строкой — до расчётов и до записи тестов
+    const bad = (op: string, at: string) => {
+      const act = op === 'read' ? `read: {Deputy: d-1, by: Clerk, at: "${at}"}` : op === 'when' ? `when: {Touch: {}, by: Clerk, at: "${at}"}`
+        : `query: {All: {}, by: Clerk, at: "${at}"}`;
+      const then = op === 'query' ? '{ids: [d-1]}' : '{Deputy: {id: d-1}}';
+      const p = project(model, SCEN(` - id: far
+   section: s
+   title: far
+   ${G}
+   ${act}
+   then: ${then}
+`));
+      const j = jsonCLI(p, 'check');
+      const d = j.diagnostics.find((x: any) => x.severity === 'error');
+      assert.ok(d, `${op} ${at}: нет ошибки`);
+      assert.equal(d.field, `${op}.at`, at);
+      assert.equal(d.scenario, 'far');
+      assert.equal(d.location.file, 'spec/main.scenarios.yaml');
+      assert.ok(d.location.line > 1);
+      assert.ok(d.message.includes(at) && /UTC/.test(d.message) && /0000.*9999/.test(d.message), `${at}: ${d.message}`);
+      const g = specscript(p, 'gen');
+      assert.ok(!g.ok, at);
+      assert.ok(!existsSync(join(p, 'go/tests/zz_spec_main_test.go')), `${at}: тест записан`);
+    };
+    bad('read', '9999-12-31T23:59:59-01:00');   // ревью 1.9.0: far — +010000-01-01T00:59:59Z, Go — нулевое время
+    bad('when', '9999-12-31T23:00:00-01:00');
+    bad('query', '0000-01-01T00:00:00+01:00');  // ниже года 0000: -000001-12-31T23:00:00Z
+    bad('when', '0000-01-01T00:59:59.5+01:00');
+  } finally { if (tzWas === undefined) delete process.env.TZ; else process.env.TZ = tzWas; }
+});
+
 test('момент сценария: when/query/read.at — RFC 3339 с поясом, одна проверка до расчётов; пояс проекта, не машины (R53)', () => {
   const tzWas = process.env.TZ;
   process.env.TZ = 'Pacific/Kiritimati';   // +14: локальный пояс машины не должен влиять ни на check, ни на Go
