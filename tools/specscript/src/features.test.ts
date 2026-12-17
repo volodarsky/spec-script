@@ -7658,13 +7658,18 @@ interface DeputyViews { @by(Actor.Clerk) @orderBy("id") All(): Deputy[]; }`;
     const c = jsonCLI(dir, 'check');
     assert.deepEqual(c.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => `${d.scenario}: ${d.message}`), []);
     assert.equal(c.summary.passed, 7);
+    // Postgres (SPEC_PG_URL): момент записывается в timestamptz — та же граница и в базе
+    const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+    if (pg) writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8').replace(/kind: memory/, 'kind: postgres'));
     assert.ok(specscript(dir, 'gen').ok);
+    if (pg) { const m = specscript(dir, 'evolve', '--write', 'init'); assert.ok(m.ok, m.out); }
     const tests = goText(dir);
     for (const m of ['9999-12-31T23:59:59Z', '9999-12-31T22:59:59Z', '0000-01-01T00:00:00Z', '0000-01-01T01:00:00Z', '2024-03-01T00:30:00Z', '2024-02-29T23:30:00Z'])
       assert.ok(tests.includes(`FixedClock("${m}")`), m);
     // ни одной строки часов, которую Go не разберёт (год не из четырёх цифр)
     assert.doesNotMatch(tests, /FixedClock\("[+-]/);
     goTest(dir);   // часы Go читают тот же момент: mark — как в then у симулятора
+    if (HAS_GO) { const pr = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : [])); assert.ok(pr.ok, JSON.stringify(pr.diagnostics)); }
     // за границей: ошибка сценария с путём, файлом и строкой — до расчётов и до записи тестов
     const bad = (op: string, at: string) => {
       const act = op === 'read' ? `read: {Deputy: d-1, by: Clerk, at: "${at}"}` : op === 'when' ? `when: {Touch: {}, by: Clerk, at: "${at}"}`
