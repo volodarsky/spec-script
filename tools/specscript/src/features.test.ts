@@ -7767,6 +7767,9 @@ interface DocViews {
   mutate(read, '\treturn x, nil\n}', '\tx.Price *= 10\n\treturn x, nil\n}', 'read-own', /^state\.price$/, /1250 → 12500/);
   mutate(views, 'n = len(picked)', 'n = len(picked) + 1', 'since-count', /^count$/, /3 → 4/);
   mutate(views, 'next = SinceCursor(picked[limit-1])', 'next = ""', 'since', /^more$/, /true → false/);
+  // чтение не меняет записи: ответ тот же, но в хранилище записана изменённая копия — расхождение по changed
+  mutate(read, '\tif err != nil {\n\t\treturn nil, err\n\t}\n\treturn x, nil', '\tif err != nil {\n\t\treturn nil, err\n\t}\n\ty := *x\n\ty.Title = "чужое"\n\t_ = s.UOW.Do(ctx, func(st Store) error { return st.Docs().Save(ctx, &y) })\n\treturn x, nil',
+    'read-own', /^changed\[0\]$/, /отсутствует → "Doc:d-1"/);
   // сохранить расхождение, удалить исходный YAML — повтор версии 2 воспроизводит его по файлу
   const saved = join(dir, 'replay.json');
   const scen0 = readFileSync(join(dir, 'spec/main.scenarios.yaml'), 'utf8');
