@@ -121,6 +121,29 @@ export function traceCommand(ir: IR, sc: CommandScenario, args: Dict[], point?: 
   return trace;
 }
 
+// Наблюдение запроса или чтения (parity --include-reads, P03): тот же путь, что в check, без печати диагностики;
+// мир given и фактический ответ симулятора — до сравнения с then (поля then в ответ не подставляются).
+export type ReadObservation = { world: Record<string, Record<string, Dict>>; out: Dict };
+export function observeRead(ir: IR, sc: QueryScenario | ReadScenario, point?: SourcePoint): ReadObservation {
+  const results = new Map<string, Observation>();
+  const file = { path: '', points: point ? [point] : [], title: '', sections: { [sc.section]: { title: '' } }, scenarios: [sc] };
+  const inner = reportFor('check', true);
+  const seen: Partial<ReadObservation> = {};
+  check(inner, [file], undefined, ir, results, undefined, false, seen);
+  const failure = results.get(sc.id);
+  if (failure && 'reason' in failure) {
+    const d = inner.diagnostics.find(x => x.severity === 'error' && x.source === 'scenario');
+    if (d) throw new InputError({ ...d, scenario: d.scenario ?? sc.id }, `${sc.id}: ${failure.reason}`);
+    throw new Error(`${sc.id}: ${failure.reason}`);
+  }
+  if (!seen.world || !seen.out) {
+    const d = inner.diagnostics.find(x => x.severity === 'error' && x.source === 'scenario');
+    if (d) throw new InputError({ ...d, scenario: d.scenario ?? sc.id });
+    throw new Error(`${sc.id}: симулятор не дал ответа`);
+  }
+  return seen as ReadObservation;
+}
+
 // Сравнение наблюдает фактические результаты до проверки then. Проверка
 // ожиданий и матрица относятся к check, а не к сравнению двух моделей.
 // сценарии, которые не прошли на этой модели (mutate): id сценария или «(модель)» для ошибки вне сценария
@@ -142,13 +165,13 @@ export function simulate(ir: IR, files: LoadedScenarios[]) {
 }
 
 function check(report: Report, files: LoadedScenarios[], targets: CompiledModel['targets'] | undefined, ir: IR,
-  results?: Map<string, Observation>, trace?: Trace, withChecks = false): CheckCoverage[] | undefined {
+  results?: Map<string, Observation>, trace?: Trace, withChecks = false, seen?: Partial<ReadObservation>): CheckCoverage[] | undefined {
   const { log, strict, summary } = report;
   if (summary.errors) return;
   summary.total = files.reduce((n, f) => n + f.scenarios.length, 0);
   // запись id «агрегат_число» (числовые ключи) -> id домена; чужой префикс там, где модель знает вид id, — ошибка сценария
   const IDS = new Map<string, ScenarioIds>();
-  if (!trace) for (const f of files) for (const [id, x] of resolveScenarioIds(ir, f, loadProfile(), !!results)) IDS.set(id, x);
+  if (!trace && !seen) for (const f of files) for (const [id, x] of resolveScenarioIds(ir, f, loadProfile(), !!results)) IDS.set(id, x);
 
   // цели заготовок Postgres-тестов — то же правило, что у стенда (rel.ts: stubPlan)
   // ключи настраиваемых полей, занятые полями модели (только с Postgres: в памяти ключи не делятся)
@@ -264,6 +287,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     sim.takeChecks();
     const out: any = denied ? { error: 'ActorNotAllowed' } : sim.runQuery(world, type, sc.query.view, { ...sc.query.args }, { id: sc.query.as ?? '', role: sc.query.actor }, sc.query.count ? { all: true } : { limit: sc.query.limit, after: sc.query.after, sort: sc.query.sort });
     pendingHits = sim.takeChecks();
+    if (seen) { seen.world = world; seen.out = out; }
     if (results) {
       // Идентификаторы исходных строк проекции не входят в её результат.
       if ('error' in out) observe(sc, world, out);
@@ -311,6 +335,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     const read = sim.read(world, sc.read);
     pendingHits = sim.takeChecks();
     const out = 'error' in read ? { error: read.error } : read;
+    if (seen) { seen.world = world; seen.out = out; }
     if (results) { observe(sc, world, out); return; }
     // отказ по условию чтения закрывает пробел, отсутствующий id — нет
     cover(coveredReads, `${type}:${'error' in read ? (read.error === 'NotFound' && !read.denied ? 'missing' : read.error) : 'ok'}`);

@@ -7689,6 +7689,120 @@ interface Orders {
   assert.match(html, /Команд над созданной записью нет/);
 });
 
+test('parity --include-reads: запросы и чтения сверяются с Go; мутации видимости, границы даты, порядка, масштаба, счётчика и страницы — parity.mismatch; повтор версии 2 (P01–P07)', () => {
+  const model = `
+enum Actor { Clerk, System }
+enum S { Active }
+@readGuard("self.owner == actor.id")
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "d-1", title: "", due: "2026-03-05", owner: "", price: 0 })
+model Doc { id: string; @status status: S; title: string; due: plainDate; owner: string; @scale(2) price: int64; }
+@commands(Doc)
+interface Docs { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("title", "input.title") Rename(title: string): void; }
+@views(Doc)
+interface DocViews {
+  @by(Actor.Clerk) @filter("self.due >= input.from") @orderBy("title") @page(2) @count
+  Since(from: plainDate): Doc[];
+}`;
+  const G = `given:
+     Doc:
+       - { id: d-1, status: Active, title: Альфа, due: 2026-03-05, owner: u1, price: "12.50" }
+       - { id: d-2, status: Active, title: Бета, due: 2026-03-04, owner: u2, price: "1.00" }
+       - { id: d-3, status: Active, title: Гамма, due: 2026-03-06, owner: u1, price: "3.10" }
+       - { id: d-4, status: Active, title: Дельта, due: 2026-03-07, owner: u1, price: "0.05" }`;
+  const sc = (id: string, body: string) => ` - id: ${id}
+   section: s
+   title: ${id}
+   ${G}
+   ${body}
+`;
+  const scen = SCEN([
+    sc('rename', 'when: {Rename: {title: Омега}, on: d-1, by: Clerk}\n   then: {Doc: {id: d-1, title: Омега}}'),
+    sc('read-own', 'read: {Doc: d-1, by: Clerk, as: u1}\n   then: {Doc: {title: Альфа, price: "12.50"}}'),
+    sc('read-alien', 'read: {Doc: d-2, by: Clerk, as: u1}\n   then: {error: NotFound}'),
+    sc('since', 'query: {Since: {from: 2026-03-05}, by: Clerk}\n   then: {ids: [d-1, d-3], more: true}'),
+    sc('since-next', 'query: {Since: {from: 2026-03-05}, after: d-3, by: Clerk}\n   then: {ids: [d-4], more: false}'),
+    sc('since-count', 'query: {Since: {from: 2026-03-05}, count: true, by: Clerk}\n   then: {count: 3}'),
+  ].join(''));
+  const dir = project(model, scen);
+  const c = jsonCLI(dir, 'check');
+  assert.ok(c.ok, JSON.stringify(c.diagnostics.filter((d: any) => d.severity === 'error')));
+  assert.ok(specscript(dir, 'gen').ok);
+  goTest(dir);
+  const plain = jsonCLI(dir, 'parity');
+  assert.ok(plain.ok, JSON.stringify(plain.diagnostics));
+  assert.deepEqual([plain.result.scenarios, plain.result.steps, 'reads' in plain.result], [1, 1, false]);
+  const all = jsonCLI(dir, 'parity', '--include-reads');
+  assert.ok(all.ok, JSON.stringify(all.diagnostics));
+  assert.deepEqual(all.result.reads, { queries: 3, reads: 2, steps: 5 });
+  assert.deepEqual(all.result.failures, []);
+  // без флага выбор запроса — ошибка ввода, а не успешный нулевой прогон
+  const notCmd = jsonCLI(dir, 'parity', '--scenario', 'since');
+  assert.equal(notCmd.ok, false);
+  assert.match(notCmd.diagnostics[0].message, /since — запрос; добавьте --include-reads/);
+  assert.equal(notCmd.diagnostics[0].code, 'cli.option');
+  // P06: по одной мутации сгенерированного Go (копия проекта) — расхождение с id, стендом, путём и значениями
+  const views = join(dir, 'go/domain/doc/zz_views.go'), read = join(dir, 'go/domain/doc/zz_read.go');
+  const mutate = (file: string, from: string, to: string, scenario: string, path: RegExp, values: RegExp) => {
+    const before = readFileSync(file, 'utf8');
+    assert.equal(before.split(from).length, 2, `${scenario}: мутация не найдена или не одна: ${from}`);
+    writeFileSync(file, before.replace(from, to));
+    forgeMark(dir);
+    try {
+      const r = jsonCLI(dir, 'parity', '--include-reads', '--scenario', scenario);
+      assert.equal(r.ok, false, `${scenario}: мутация не обнаружена`);
+      const m = r.diagnostics.filter((d: any) => d.code === 'parity.mismatch');
+      assert.equal(m.length, 1, JSON.stringify(r.diagnostics));
+      assert.equal(m[0].scenario, scenario);
+      assert.match(m[0].field, path);
+      assert.match(m[0].message, new RegExp(`^${scenario} \\(memory, `));
+      assert.match(m[0].message, values);
+      assert.equal(r.result.failures[0].kind, scenario.startsWith('read') ? 'read' : 'query');
+      return r;
+    } finally { writeFileSync(file, before); forgeMark(dir); }
+  };
+  mutate(read, 'if !(x.Owner == actor.ID) {', 'if false && !(x.Owner == actor.ID) {', 'read-alien', /^error$/, /"NotFound" → отсутствует/);
+  mutate(views, 'if x.Due >= in.From && (after == nil', 'if x.Due > in.From && (after == nil', 'since', /^ids\[0\]$/, /"d-1" → "d-3"/);
+  mutate(views, 'slices.SortFunc(picked, cmpSince)\n\t\tnext = ""', 'slices.SortFunc(picked, cmpSince)\n\t\tslices.Reverse(picked)\n\t\tnext = ""', 'since', /^ids\[0\]$/, /"d-1" → "d-4"/);
+  mutate(read, '\treturn x, nil\n}', '\tx.Price *= 10\n\treturn x, nil\n}', 'read-own', /^state\.price$/, /1250 → 12500/);
+  mutate(views, 'n = len(picked)', 'n = len(picked) + 1', 'since-count', /^count$/, /3 → 4/);
+  mutate(views, 'next = SinceCursor(picked[limit-1])', 'next = ""', 'since', /^more$/, /true → false/);
+  // сохранить расхождение, удалить исходный YAML — повтор версии 2 воспроизводит его по файлу
+  const saved = join(dir, 'replay.json');
+  const scen0 = readFileSync(join(dir, 'spec/main.scenarios.yaml'), 'utf8');
+  const before = readFileSync(views, 'utf8');
+  writeFileSync(views, before.replace('n = len(picked)', 'n = len(picked) + 1'));
+  forgeMark(dir);
+  try {
+    const s1 = jsonCLI(dir, 'parity', '--include-reads', '--scenario', 'since-count', '--save', saved);
+    assert.equal(s1.ok, false);
+    const file = JSON.parse(readFileSync(saved, 'utf8'));
+    assert.deepEqual([file.version, file.kind, file.scenario, file.backend, file.path, file.expected, file.actual], [2, 'query', 'since-count', 'memory', 'count', 3, 4]);
+    writeFileSync(join(dir, 'spec/main.scenarios.yaml'), SCEN(''));
+    const again = jsonCLI(dir, 'parity', '--replay', saved);
+    assert.equal(again.ok, false);
+    assert.deepEqual(again.result.failures.map((f: any) => [f.scenario, f.kind, f.path, f.expected, f.actual]), [['since-count', 'query', 'count', 3, 4]]);
+    // чужой снимок модели и повтор Postgres без флага — ошибки повтора
+    writeFileSync(join(dir, 'other.json'), JSON.stringify({ ...file, model: 'x' }));
+    assert.match(JSON.stringify(jsonCLI(dir, 'parity', '--replay', join(dir, 'other.json')).diagnostics), /parity\.replay.*снимок исходной модели/);
+    writeFileSync(join(dir, 'pg.json'), JSON.stringify({ ...file, backend: 'postgres' }));
+    assert.match(JSON.stringify(jsonCLI(dir, 'parity', '--replay', join(dir, 'pg.json')).diagnostics), /parity\.replay.*добавьте --postgres/);
+  } finally { writeFileSync(views, before); writeFileSync(join(dir, 'spec/main.scenarios.yaml'), scen0); forgeMark(dir); }
+  // сбой сборки — parity.execution, а не расхождение
+  writeFileSync(views, before.replace('n = len(picked)', 'n = len(picked) +'));
+  forgeMark(dir);
+  try {
+    const broken = jsonCLI(dir, 'parity', '--include-reads');
+    assert.deepEqual(broken.diagnostics.map((d: any) => d.code), ['parity.execution']);
+  } finally { writeFileSync(views, before); forgeMark(dir); }
+  // устаревший Go (модель изменилась без gen) — parity.snapshot
+  const tsp = readFileSync(join(dir, 'tsp/main.tsp'), 'utf8');
+  writeFileSync(join(dir, 'tsp/main.tsp'), tsp.replace('@page(2)', '@page(3)'));
+  try {
+    assert.deepEqual(jsonCLI(dir, 'parity', '--include-reads').diagnostics.map((d: any) => d.code), ['parity.snapshot']);
+  } finally { writeFileSync(join(dir, 'tsp/main.tsp'), tsp); }
+});
+
 test('вход HTTP против прямого вызова: пропуск обязательного поля тела — предупреждение с путём, ответом и исправлением; согласованный отказ — нет; GET — список без значения пустой, как в генераторе (R56)', () => {
   const model = `
 enum Actor { Clerk, Vet, System }

@@ -6,17 +6,17 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
-import { loadScenarioSet, traceCommand, type Trace } from './check.ts';
+import { loadScenarioSet, observeRead, traceCommand, type Trace } from './check.ts';
 import { compileModel } from './compile-model.ts';
 import { InputError, reportFor } from './diagnostics.ts';
 import { CODES } from './codes.ts';
-import { agentParams, DEFAULT_AT, loadIR, ownerOf, parseIR, resolveScenarioIds, type Dict, type IR } from './lib.ts';
+import { agentParams, DEFAULT_AT, loadIR, ownerOf, parseIR, resolveScenarioIds, viewOwnerOf, withDerived, type Dict, type IR, type QueryScenario, type ReadScenario } from './lib.ts';
 import { loadProfile } from './rel.ts';
 import { markProblem } from './generation.ts';
 import { planDiff } from './plan-diff.ts';
 import { relatedCommands } from './impact.ts';
 import { difference, shrink, variations, type Difference } from './parity-cases.ts';
-import type { Fixture, Run } from './parity-go.ts';
+import type { Fixture, ReadFixture, Run } from './parity-go.ts';
 
 const argv = process.argv.slice(3);
 const report = reportFor('parity', argv.includes('--json'));
@@ -30,20 +30,45 @@ const integer = (s: string, max: number, code: InputCode = 'cli.option') =>
 
 // Симулятор хранит объекты модели, Go возвращает структуры с Version,
 // вычисляемыми методами и nil вместо пустого обязательного списка.
-function comparable(ir: IR, step: Dict, go: boolean) {
-  function state(type: string, value: Dict) {
-    if (!value) return null;
-    const a = ir.aggregates[type];
-    const data = go ? { ...value.fields, ...value.derived } : value;
-    const out: Dict = {};
-    for (const [k, f] of Object.entries(a.fields)) {
-      if (data[k] != null) out[k] = data[k];
-      else if (!f.optional && f.type === 'list') out[k] = [];
-      else if (!f.optional && f.type === 'json') out[k] = {};
-    }
-    for (const k of Object.keys(a.derived ?? {})) if (data[k] != null) out[k] = data[k];
-    return out;
+function stateOf(ir: IR, type: string, value: Dict | null | undefined, go: boolean) {
+  if (!value) return null;
+  const a = ir.aggregates[type];
+  const data = go ? { ...value.fields, ...value.derived } : value;
+  const out: Dict = {};
+  for (const [k, f] of Object.entries(a.fields)) {
+    if (data[k] != null) out[k] = data[k];
+    else if (!f.optional && f.type === 'list') out[k] = [];
+    else if (!f.optional && f.type === 'json') out[k] = {};
   }
+  for (const k of Object.keys(a.derived ?? {})) if (data[k] != null) out[k] = data[k];
+  return out;
+}
+
+// Ответ запроса или чтения в общем виде (P05): отказ — код; чтение — запись; агрегаты — id по порядку и записи;
+// проекция и сводка — строки по порядку; счётчик — число; страница — more. Курсор не сравнивается (непрозрачен).
+// Документированное различие представлений одно: необязательное поле строки без значения — без ключа
+// (Go пишет null, симулятор — нет ключа); null внутри значения JSON не трогается.
+function readComparable(ir: IR, f: ReadFixture, out: Dict, go: boolean, world?: Record<string, Record<string, Dict>>) {
+  const base = { changed: go ? out.changed : [], events: go ? out.events : [] };
+  if (out.setup) return { setup: out.setup, ...base };
+  if (out.error) return { error: out.error, ...base };
+  const sc = f.sc;
+  if (sc.read) return { state: stateOf(ir, sc.read.type, go ? out.state : out.state, go), ...base };
+  const qv = sc.query!, T = viewOwnerOf(ir, qv.view)!, v = ir.aggregates[T].views![qv.view] as any;
+  const more = v.page && !qv.count ? { more: !!out.more } : {};
+  if (qv.count) return { count: go ? out.count : out.ids.length, ...base };
+  if (v.projection || v.summary) {
+    const rows: Dict[] = go ? out.items : (out.items ?? out.rows);
+    const optional = new Set(Object.entries<any>(v.projection?.fields ?? v.summary?.fields ?? {}).filter(([, x]) => x?.optional).map(([k]) => k));
+    const clean = (r: Dict) => Object.fromEntries(Object.entries(r).filter(([k, x]) => !(x == null && (x === undefined || optional.has(k) || !go))));
+    return { items: rows.map(clean), ...more, ...base };
+  }
+  return { ids: out.ids, rows: go ? out.rows.map((x: Dict) => stateOf(ir, T, x, true))
+    : out.ids.map((id: string) => stateOf(ir, T, withDerived(ir.aggregates[T], world![T][id]), false)), ...more, ...base };
+}
+
+function comparable(ir: IR, step: Dict, go: boolean) {
+  const state = (type: string, value: Dict) => stateOf(ir, type, value, go);
   const states: Dict = {};
   for (const [type, records] of Object.entries<Dict>(step.states))
     states[type] = Object.fromEntries(Object.entries(records).map(([id, value]) => [id, state(type, value)]));
@@ -74,8 +99,10 @@ function mismatch(ir: IR, trace: Trace, actual: Dict[]) {
 }
 
 type Trial = { fixture: number; trace: Trace };
-type Failure = Difference & { scenario: string; backend: string; step: number; args: Dict[] };
+type Failure = Difference & { scenario: string; backend: string; step: number; args?: Dict[]; kind?: 'command' | 'query' | 'read' };
 const input = ({ sc }: Fixture) => ({ given: sc.given, when: { at: DEFAULT_AT, ...sc.when }, rules: sc.rules ?? {} });
+const readInput = ({ sc }: ReadFixture) => sc.query ? { given: sc.given, query: { at: DEFAULT_AT, ...sc.query }, rules: (sc as any).rules ?? {} }
+  : { given: sc.given, read: { at: DEFAULT_AT, ...sc.read }, rules: (sc as any).rules ?? {} };
 const asRun = ({ fixture, trace }: Trial): Run => ({ fixture,
   steps: trace.steps.map((s, i) => ({ args: trace.args[i], withdraw: s.withdrawn })) });
 
@@ -85,15 +112,19 @@ async function parity(dir: string) {
     ({ values: opt } = parseArgs({ args: argv, options: {
       json: { type: 'boolean' }, postgres: { type: 'boolean' }, scenario: { type: 'string' },
       cases: { type: 'string' }, seed: { type: 'string' }, save: { type: 'string' }, replay: { type: 'string' },
+      'include-reads': { type: 'boolean' },
     } }));
   } catch (e) { return invalid('cli.option', (e as Error).message); }
   if (opt.replay && (opt.scenario || opt.cases || opt.seed)) invalid('cli.option', '--replay задаёт сценарий, входы и seed');
   let replay;
   try { replay = opt.replay ? JSON.parse(readFileSync(opt.replay, 'utf8')) : undefined; }
   catch (e) { return invalid('parity.replay', `файл повтора ${opt.replay}: ${(e as Error).message}`); }
-  if (opt.replay && (replay?.version !== 1 || typeof replay.scenario !== 'string' || !Array.isArray(replay.args) ||
-      !replay.args.length || replay.args.length > 3 || !['memory', 'postgres'].includes(replay.backend)))
+  // версия 1 — команда (как в 1.9), версия 2 — запрос или чтение (P01): вход — сам сценарий, без args
+  if (opt.replay && !(replay?.version === 1 && typeof replay.scenario === 'string' && Array.isArray(replay.args) &&
+      replay.args.length && replay.args.length <= 3 && ['memory', 'postgres'].includes(replay.backend) ||
+      replay?.version === 2 && typeof replay.scenario === 'string' && ['query', 'read'].includes(replay.kind) && ['memory', 'postgres'].includes(replay.backend)))
     invalid('parity.replay', 'неверный файл повтора parity');
+  const reading = !!opt['include-reads'] || replay?.version === 2;
   const seed = replay ? integer(String(replay.seed), 0xffffffff, 'parity.replay') : integer(opt.seed ?? '1', 0xffffffff);
   const limit = integer(opt.cases ?? '0', 100);
   const scenario = replay?.scenario ?? opt.scenario;
@@ -118,13 +149,15 @@ async function parity(dir: string) {
   // изменения или удаления таблицы вход по-прежнему воспроизводим.
   const replayPath = join(dir, 'replay.scenarios.yaml');
   if (replay) {
-    if (!replay.raw?.when || replay.raw.id !== scenario) invalid('parity.replay', 'нет исходного сценария в файле повтора');
+    if (!(replay.version === 1 ? replay.raw?.when : replay.raw?.[replay.kind]) || replay.raw.id !== scenario) invalid('parity.replay', 'нет исходного сценария в файле повтора');
     writeFileSync(replayPath, JSON.stringify({ title: 'Повтор', sections: { replay: { title: 'Повтор' } },
       scenarios: [{ ...replay.raw, section: 'replay' }] }));
   }
   const files = loadScenarioSet(report, replay ? [replayPath] : [], ir);
   if (report.summary.errors) return;
   const fixtures: Fixture[] = [], trials: Trial[] = [];
+  const readFixtures: ReadFixture[] = [];
+  let notCommand: string | undefined;   // --scenario выбрал запрос или чтение без --include-reads
   const skipped: { scenario: string; reason: string }[] = [];
   const hooks = Object.entries(ir.aggregates).flatMap(([type, a]) =>
     Object.entries(a.commands).flatMap(([name, cmd]) => agentParams(cmd).length ? [`${type}.${name}`] : []));
@@ -132,7 +165,18 @@ async function parity(dir: string) {
   for (const file of files) {
     const ids = resolveScenarioIds(ir, file);
     for (const [i, sc] of file.scenarios.entries()) {
-      if (!sc.when || (scenario !== undefined && sc.id !== scenario)) continue;
+      if (scenario !== undefined && sc.id !== scenario) continue;
+      if (!sc.when) {
+        if (!reading) { if (scenario !== undefined) notCommand = sc.query ? 'запрос' : 'чтение'; continue; }
+        if (replay?.version === 1) continue;
+        const problem = ids.get(sc.id)?.errors[0];
+        if (problem) invalid('scenario.check', `${sc.id}: ${problem}`, sc.id);
+        const f: ReadFixture = { sc: sc as QueryScenario | ReadScenario, raw: file.rawScenarios?.[i], point: file.points[i], kind: sc.query ? 'query' : 'read' };
+        if (replay && !isDeepStrictEqual(replay.input, readInput(f))) invalid('parity.replay', `${sc.id}: исходные данные изменились`, sc.id);
+        readFixtures.push(f);
+        continue;
+      }
+      if (replay?.version === 2) continue;
       const problem = ids.get(sc.id)?.errors[0];
       if (problem) invalid('scenario.check', `${sc.id}: ${problem}`, sc.id);
       const type = ownerOf(ir, sc.when.command);
@@ -163,10 +207,14 @@ async function parity(dir: string) {
       }
     }
   }
-  if (!fixtures.length && scenario !== undefined && !skipped.length) invalid('cli.option', `нет сценария команды ${scenario}`);
-  if (!fixtures.length) throw new Error(skipped[0]?.reason ?? `нет сценариев команд${scenario ? ': ' + scenario : ''}`);
+  if (notCommand) invalid('cli.option', `${scenario} — ${notCommand}; добавьте --include-reads`);
+  if (!fixtures.length && !readFixtures.length && scenario !== undefined && !skipped.length)
+    invalid('cli.option', reading ? `нет сценария ${scenario}` : `нет сценария команды ${scenario}`);
+  if (!fixtures.length && !readFixtures.length) throw new Error(skipped[0]?.reason ?? `нет сценариев команд${scenario ? ': ' + scenario : ''}`);
+  // симулятор — до Go: ошибка самого сценария — его код, а не сбой стенда
+  const readSims = readFixtures.map(f => observeRead(ir, f.sc, f.point));
   const { compileProbe } = await import('./parity-go.ts');
-  const run = compileProbe(dir, fixtures);
+  const run = compileProbe(dir, fixtures, readFixtures);
   const runs = trials.map(asRun);
   const failures: Failure[] = [];
   const backends = pg ? ['memory', 'postgres'] : ['memory'];
@@ -187,7 +235,7 @@ async function parity(dir: string) {
         detail = diff;
         return true;
       });
-      const failure = { scenario: sc.id, backend, args, ...detail };
+      const failure: Failure = { scenario: sc.id, backend, args, ...detail, ...(reading ? { kind: 'command' as const } : {}) };
       if (opt.save && !failures.length) writeFileSync(opt.save, JSON.stringify({
         version: 1, model: hash, irVersion: ir.irVersion, seed, raw: fixtures[fixture].raw, input: input(fixtures[fixture]), ...failure,
       }, null, 2) + '\n', { flag: 'wx' });
@@ -200,11 +248,31 @@ async function parity(dir: string) {
       report.add({ code: 'parity.mismatch', source: 'parity', severity: 'error', scenario: sc.id,
         command: sc.when.command, field: detail.path, message }, `✖ ${message}`);
     }
+    // запросы и чтения: один шаг; расхождение — первый путь, где ответы различаются
+    const got = run.reads(readFixtures.map((_, i) => i), url);
+    for (const [i, f] of readFixtures.entries()) {
+      const d = difference(readComparable(ir, f, readSims[i].out, false, readSims[i].world), readComparable(ir, f, got[i], true));
+      if (!d) continue;
+      const failure: Failure = { scenario: f.sc.id, backend, step: 1, kind: f.kind, ...d };
+      if (opt.save && !failures.length) writeFileSync(opt.save, JSON.stringify({
+        version: 2, kind: f.kind, model: hash, irVersion: ir.irVersion, seed, raw: f.raw, input: readInput(f), ...failure,
+      }, null, 2) + '\n', { flag: 'wx' });
+      failures.push(failure);
+      const show = (x: unknown) => JSON.stringify(x) ?? 'отсутствует';
+      const op = f.sc.query ? f.sc.query.view : `${f.sc.read!.type}:${f.sc.read!.id}`;
+      const message = `${f.sc.id} (${backend}, ${f.kind === 'query' ? 'запрос' : 'чтение'} ${op}) ${d.path}: ${show(d.expected)} → ${show(d.actual)}`;
+      report.add({ code: 'parity.mismatch', source: 'parity', severity: 'error', scenario: f.sc.id,
+        command: f.sc.query ? f.sc.query.view : `Read${f.sc.read!.type}`, field: d.path, message }, `✖ ${message}`);
+    }
   }
   const steps = runs.reduce((n, r) => n + r.steps.length, 0);
   for (const s of skipped) report.log(`Пропуск ${s.scenario}: ${s.reason}`);
   report.log(`Сценариев команд: ${fixtures.length}; последовательностей: ${runs.length}; шагов: ${steps}; стенды: ${backends.join(', ')}; расхождений: ${failures.length}`);
-  return { seed, model: hash, scenarios: fixtures.length, sequences: runs.length, steps, backends, failures, skipped };
+  const queries = readFixtures.filter(f => f.kind === 'query').length;
+  if (reading) report.log(`Запросов: ${queries}; чтений: ${readFixtures.length - queries}; шагов: ${readFixtures.length}`);
+  return { seed, model: hash, scenarios: fixtures.length, sequences: runs.length, steps, backends, failures,
+    skipped: reading ? skipped.map(s => ({ ...s, kind: 'command' as const })) : skipped,
+    ...(reading ? { reads: { queries, reads: readFixtures.length - queries, steps: readFixtures.length } } : {}) };
 }
 
 const temp = mkdtempSync(join(tmpdir(), 'specscript-parity-'));

@@ -66,7 +66,7 @@ echo "== verify проверочного проекта (tools/lab)"
 echo "== Сравнение симулятора с Go в памяти и на Postgres"
 # Пропуски и расхождения сверяет scripts/parity-check.mjs — тот же список, что у compat.sh.
 for project in examples/vetclinic tools/lab; do
-  status=0; (cd "$R/$project" && node "$T/bin/specscript.ts" parity --postgres --cases 12 --seed 27 --json >"$log") || status=$?
+  status=0; (cd "$R/$project" && node "$T/bin/specscript.ts" parity --include-reads --postgres --cases 12 --seed 27 --json >"$log") || status=$?
   node "$T/scripts/parity-check.mjs" "$log" "$project" "$status" || { echo "✖ $project: parity"; exit 1; }
 done
 rm -f "$log"
