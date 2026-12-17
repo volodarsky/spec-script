@@ -8,7 +8,7 @@ import { generatorRefusal } from './go-names.ts';
 import { compilerCode } from './codes.ts';
 import { readdirSync } from 'node:fs';
 import {
-  loadIR, loadScenarios, withDerived, instantiate, givenIds, branchesOf, createsOf, intRange, ownerOf, viewOwnerOf, agentParams, BUILTIN_ERRORS,
+  loadIR, loadScenarios, withDerived, instantiate, givenIds, thenIds, branchesOf, createsOf, intRange, ownerOf, viewOwnerOf, agentParams, BUILTIN_ERRORS,
   createdIdOf, resolveScenarioIds, showIds,
   type Aggregate, type Command, type Field, type CommandScenario, type Dict, type IR, type Scenario, type ScenarioFile, type QueryScenario, type ReadScenario, type ScenarioIds,
 } from './lib.ts';
@@ -550,8 +550,8 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         const agentFx = agentParams(cmd).length > 0;
         const formal = formalFields(cmd, agg, sc.when.args);
         for (const [t, list] of Object.entries<Dict[]>(sc.then.states)) list.forEach((data, i) => {
-          // агрегат в then — по id, иначе по порядку в given
-          const tid = data.id ?? givenOrder(t)[i];
+          // агрегат в then — по id, иначе по порядку в given (thenIds — то же правило в книге)
+          const tid = thenIds(ir, sc.given, t, list)[i] as string;
           const raw = out.world[t]?.[tid];
           if (!raw) { fail(sc.id, `then: ${t} ${tid ?? `#${i + 1}`} нет в сценарии`); return; }
           const got = withDerived(ir.aggregates[t], raw);   // вычисляемые поля (@derived) — тоже проверяются

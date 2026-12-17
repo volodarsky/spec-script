@@ -243,7 +243,7 @@ test('причина и правило: why как есть, название о
 
 test('ожидания: запись после действия, список моделей, события с полями по порядку, снятые уведомления, пустые и опущенные уведомления (D06a)', () => {
   const vet = bookOf('examples/vetclinic'), pay = cardOf(vet, 'inv/pay-change');
-  const after = pay.expect.find(e => e.title === 'Счёт после действия')!;
+  const after = pay.expect.find(e => e.title === 'Счёт invoice_1 (цель действия) после действия')!;
   assert.deepEqual(rowsText(after.rows).slice(0, 3), ['Статус: оплачен', 'Оплачено: 2 300 ₽', 'К оплате: 0 ₽']);
   const pays = after.rows!.find(r => r.label === 'Платежи')!.table!;
   assert.deepEqual(pays.rows.map(r => r.map(c => c.text)), [['карта', '1 000 ₽', '10.11.2026 10:45'], ['наличные', '1 300 ₽', '10.11.2026 10:50']]);

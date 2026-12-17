@@ -4,12 +4,12 @@
 // причина — @label/описание ошибки, проверки модели, дающие этот код, без утверждения, какая сработала.
 
 import { labelOf, moneyLabel, shownValue, isMoney, words, type ShowOptions } from '../labels.ts';
-import { recordFacts, targetOf, valuesFacts, tableOf, rowModelOf, listTable, normalized, derivedType, type Fact, type Table } from './facts.ts';
+import { recordFacts, targetOf, scenarioId, valuesFacts, tableOf, rowModelOf, listTable, normalized, derivedType, type Fact, type Table } from './facts.ts';
 import { celText } from '../cel-text.ts';
 import { commandDependencies } from '../dependencies.ts';
 import { eventFieldSources } from '../events.ts';
 import { commandLets } from '../lets.ts';
-import { BUILTIN_ERRORS, type Dict } from '../lib.ts';
+import { BUILTIN_ERRORS, givenIds, thenIds, type Dict } from '../lib.ts';
 import type { Book, ScenarioPage } from './book.ts';
 
 // ссылка на объект книги или модели: ключ из кода, адрес — у каждого формата свой (refs.ts)
@@ -121,15 +121,28 @@ export function buildCard(book: Book, page: ScenarioPage): Card {
     : `Ожидается отказ: ${cap(errorText(ir, page.error!).label).replace(/\.$/, '')}.`);
 
   // ---- ход: до -> действие -> ожидается ----
-  const thenState = success && page.kind === 'command' ? (sc.then.states?.[agg] ?? []) : [];
-  const after = thenState.find((d: Dict) => target && (d.id === undefined || String(d.id) === target.id)) ?? (thenState.length === 1 ? thenState[0] : undefined);
+  const thenState: Dict[] = success && page.kind === 'command' ? (sc.then.states?.[agg] ?? []) : [];
+  // строка then — по явному id, иначе запись given с тем же индексом (thenIds — как check и Go); on выбирает цель, но не
+  // перенумеровывает then (R61). Нет строки про цель — статус после не дорисовывается
+  const refsOf = (t: string, list: Dict[]) => thenIds(ir, sc.given, t, list).map(x => (x === undefined || x === '' ? undefined : String(scenarioId(ir, t, x))));
+  const thenRefs = refsOf(agg, thenState);
+  const after = target ? thenState[thenRefs.indexOf(target.id)] : undefined;
   const made = success && page.kind === 'command' ? (sc.then.created ?? []).filter((c: any) => c.type === agg) : [];
   const endStatus = after?.[a.stateField] ?? (opDef?.factory && made.length === 1 ? made[0].data[a.stateField] : undefined);
   // статус после не проверяется — только известный эффект: созданные, события, изменённые поля (без придуманного статуса)
   const known = () => {
     const created = (sc.then.created ?? []).length, events = (sc.then.events ?? []).map((e: any) => labelOf(ir, e.name, e.name));
-    const changed = thenState.flatMap((d: Dict) => Object.keys(d).filter(k => k !== 'id')).map((k: string) => labelOf(ir, `${agg}.${k}`, k).toLowerCase());
-    return created ? `создано записей: ${created}` : events.length ? `события: ${events.join(', ')}` : changed.length ? `изменено: ${[...new Set(changed)].join(', ')}` : 'успех';
+    // «изменено» — только при известном отличии от записи given (явное значение, образец, умолчание), иначе «проверяются поля»
+    const givenRefs = givenIds(ir, sc.given, agg).map(x => String(scenarioId(ir, agg, x))), types = typesOf(ir, agg);
+    const same = (k: string, x: unknown, y: unknown) => JSON.stringify(normalized(types[k], x ?? null)) === JSON.stringify(normalized(types[k], y ?? null));
+    const changed: string[] = [], checked: string[] = [];
+    thenState.forEach((d, i) => {
+      const gi = thenRefs[i] === undefined ? -1 : givenRefs.indexOf(thenRefs[i]!);
+      const before = gi >= 0 ? recordFacts(ir, agg, sc.given[agg][gi]).state : undefined;
+      for (const k of Object.keys(d).filter(k => k !== 'id')) (before && !same(k, before[k], d[k]) ? changed : checked).push(labelOf(ir, `${agg}.${k}`, k).toLowerCase());
+    });
+    return created ? `создано записей: ${created}` : events.length ? `события: ${events.join(', ')}` : changed.length ? `изменено: ${[...new Set(changed)].join(', ')}`
+      : checked.length ? `проверяются поля: ${[...new Set(checked)].join(', ')}` : 'успех';
   };
   const flow: Card['flow'] = {
     before: target && page.kind === 'command' ? ['До действия', status(target.record[a.stateField] ?? tf!.state[a.stateField])] : ['Кто', cap(actorLabel)],
@@ -184,8 +197,12 @@ export function buildCard(book: Book, page: ScenarioPage): Card {
     const { label, doc } = errorText(ir, page.error!);
     reason = { label, code: page.error!, ...(doc ? { doc } : {}), checks: checksFor(ir, page, opDef, page.error!), ...(page.kind === 'read' ? { hidden: true } : {}) };
   } else if (page.kind === 'command') {
-    for (const [t, list] of Object.entries<Dict[]>(sc.then.states ?? {}))
-      for (const d of list) expect.push({ title: `${labelOf(ir, t, t)}${d.id !== undefined ? ' ' + d.id : ''} после действия`, rows: recordRows(t, d, typesOf(ir, t)) });
+    // заголовок — id записи, которую проверяет строка (явный или по индексу в given), и отметка цели (R61)
+    for (const [t, list] of Object.entries<Dict[]>(sc.then.states ?? {})) {
+      const refs = refsOf(t, list);
+      list.forEach((d, i) => expect.push({ title: `${labelOf(ir, t, t)}${refs[i] !== undefined ? ' ' + refs[i] : ''}${target && t === target.type && refs[i] === target.id ? ' (цель действия)' : ''} после действия`,
+        rows: recordRows(t, d, typesOf(ir, t)) }));
+    }
     for (const c of sc.then.created ?? [])
       expect.push({ title: `Новая запись «${labelOf(ir, c.type, c.type)}»${c.nth ? ` №${c.nth + 1}` : ''}`, rows: recordRows(c.type, c.data, typesOf(ir, c.type)) });
     // подписи полей события — по их источнику в этой команде (eventFieldSources), не по первому одноимённому полю модели

@@ -7409,6 +7409,76 @@ interface CaseViews { @by(Actor.Clerk) @orderBy("id") All(): Case[]; }
   assert.ok(!specscript(typo, 'gen').ok);
 });
 
+test('книга: строка then — по явному id, иначе по индексу в given; on не перенумеровывает then, статус цели — только из её строки; «изменено» — только при известном отличии (R61)', () => {
+  const model = `
+enum Actor { Clerk, System }
+enum S { Active, Closed }
+@aggregate @initial(S.Active) @terminal(S.Closed)
+@sample(#{ id: "d-1", note: "" })
+model Deputy { id: string; @status status: S; note: string; }
+@commands(Deputy)
+interface Deputies {
+  @by(Actor.Clerk) @from(S.Active) @to(S.Closed) Touch(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("note", "'x'") Mark(): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("note", "''") Keep(): void;
+  @by(Actor.Clerk) @factory @to(S.Active) Open(id: string): void;
+}`;
+  const G = 'given: {Deputy: [{id: d-1, status: Active}, {id: d-2, status: Active}]}';
+  const sc = (id: string, when: string, then: string, given = G) => ` - id: ${id}
+   section: s
+   title: ${id}
+   ${given}
+   when: ${when}
+   then: ${then}
+`;
+  const dir = project(model, SCEN([
+    // ревью 1.9.0, target: строки без id — по индексу; d-2 — цель, d-1 — соседняя
+    sc('target', '{Touch: {}, by: Clerk, on: d-2}', '{Deputy: [{status: Active}, {status: Closed}]}'),
+    // явные id в обратном порядке
+    sc('reverse', '{Touch: {}, by: Clerk, on: d-2}', '{Deputy: [{id: d-2, status: Closed}, {id: d-1, status: Active}]}'),
+    // ожидания для цели нет — одна строка про соседнюю запись (с id и без): статус цели не дорисовывается
+    sc('skip-id', '{Touch: {}, by: Clerk, on: d-2}', '{Deputy: [{id: d-1, status: Active}]}'),
+    sc('skip-index', '{Touch: {}, by: Clerk, on: d-2}', '{Deputy: [{status: Active}]}'),
+    // известное отличие от given — «изменено»; то же значение — «проверяются поля»
+    sc('changed', '{Mark: {}, by: Clerk, on: d-2}', '{Deputy: [{id: d-2, note: x}]}'),
+    sc('same', '{Keep: {}, by: Clerk, on: d-2}', '{Deputy: [{id: d-2, note: ""}]}'),
+    sc('factory', '{Open: {id: d-3}, by: Clerk}', '{created: {Deputy: {id: d-3, status: Active}}}', 'given: {}'),
+  ].join('')));
+  writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8') + 'render: { html: true }\n');
+  const c = jsonCLI(dir, 'check');
+  assert.deepEqual(c.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => `${d.scenario}: ${d.message}`), []);
+  assert.equal(c.summary.passed, 7);
+  const r = specscript(dir, 'render');
+  assert.ok(r.ok, r.out);
+  const md = readFileSync(join(dir, 'out/scenarios.md'), 'utf8');
+  const card = (id: string) => { const i = md.indexOf(`\`${id}\``); assert.ok(i > 0, id); const j = md.indexOf('<a id="sc-', i); return md.slice(i, j < 0 ? undefined : j); };
+  // ход: до — статус цели, после — из её строки then
+  for (const id of ['target', 'reverse']) {
+    const x = card(id);
+    assert.match(x, /Active → \*\*Touch\*\* → Closed/, id);
+    assert.match(x, /\*\*Deputy d-1 после действия\*\*\n\n(- Id: \*\*d-1\*\*\n)?- Status: \*\*Active\*\*/, id);
+    assert.match(x, /\*\*Deputy d-2 \(цель действия\) после действия\*\*\n\n(- Id: \*\*d-2\*\*\n)?- Status: \*\*Closed\*\*/, id);
+  }
+  for (const id of ['skip-id', 'skip-index']) {
+    const x = card(id);
+    assert.doesNotMatch(x, /→ \*\*Touch\*\* → (Active|Closed)/, id);       // статус цели не дорисован
+    assert.match(x, /→ \*\*Touch\*\* → проверяются поля: status/, id);   // d-1 не изменилась — не «изменено»
+    assert.match(x, /\*\*Deputy d-1 после действия\*\*/, id);
+    assert.doesNotMatch(x, /d-2 \(цель действия\) после действия/, id);
+  }
+  assert.match(card('changed'), /→ \*\*Mark\*\* → изменено: note/);
+  assert.match(card('same'), /→ \*\*Keep\*\* → проверяются поля: note/);
+  assert.match(card('factory'), /\*\*Open\*\* → Active/);
+  // HTML и схема хода — из той же карточки
+  const html = readFileSync(join(dir, 'out/html/scenarios.html'), 'utf8');
+  const hcard = (id: string) => { const i = html.indexOf(`id="sc-${id}"`); assert.ok(i > 0, id); return html.slice(i, html.indexOf('</article>', i)); };
+  assert.match(hcard('target'), /Deputy d-2 \(цель действия\) после действия/);
+  assert.match(hcard('target'), /<svg[\s\S]*Closed[\s\S]*<\/svg>/);
+  const svg = hcard('skip-index').match(/<svg[\s\S]*?<\/svg>/)?.[0] ?? '';
+  assert.match(svg, /<title[^>]*>До действия: Active → Действие: Touch → Ожидается: проверяются поля: status<\/title>/);   // подпись схемы
+  assert.match(hcard('target').match(/<svg[\s\S]*?<\/svg>/)?.[0] ?? '', /Ожидается: Closed<\/title>/);
+});
+
 test('вложенный вызов видит записи, уже созданные прежними вызовами той же транзакции: занятый id, @unique, чтение, цикл, глубина два, фабрика (R49)', () => {
   const dir = project(COMMON + `
 @error model Dup {}
