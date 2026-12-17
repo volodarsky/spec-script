@@ -224,21 +224,56 @@ export const notificationExpressions = (n: Partial<NotifyRule>) => [n.when, n.to
 export type AccessStep = { field: string } | { index: number } | { each: true };
 export type AccessChain = AccessStep[];
 export const chainText = (c: AccessChain): string => c.map((s, i) => 'field' in s ? (i ? '.' : '') + s.field : 'index' in s ? `[${s.index}]` : '[*]').join('');
-type Source = { chain: AccessChain; filtered?: boolean };
+// Источник значения выражения. Путь (path) — значение лежит по chain; filtered — список после filter или конкатенации:
+// позиция элемента в нём неизвестна. Список элементов (elems, R59) — значение выражения — новый список (map, литерал, «+»),
+// elem — источник его элемента: выбор из такого списка берёт элемент, а не добавляет второй индекс исходной записи.
+// Позиция: at — элемент литерала стоит на месте at; slot — номер шага «любой элемент» в пути elem, отвечающего
+// позиции (map по нефильтрованному списку сохраняет порядок: map(g, g)[1] — второй элемент исходного списка).
+// origin — путь получен из переменной макроса: id макроса и номер шага выбора элемента (для slot у map).
+type Origin = { id: number; slot: number };
+type Source =
+  | { kind: 'path'; chain: AccessChain; filtered?: boolean; origin?: Origin }
+  | { kind: 'elems'; elem: Source; at?: number; slot?: number; filtered?: boolean };
 function chainsOf(expr: string): AccessChain[] {
   const reads = new Map<string, AccessChain>();
   const bindings = new Map<string, readonly Source[]>();
+  let macroIds = 0;
   const note = (c: AccessChain) => { const t = chainText(c); if (!reads.has(t)) reads.set(t, c); return c; };
+  const path = (chain: AccessChain, extra: { filtered?: boolean; origin?: Origin } = {}): Source => ({ kind: 'path', chain: note(chain), ...extra });
   const union = (xs: (readonly Source[])[]) => xs.flat();
+  // шаг к полю или выбору элемента: путь продолжается; у списка элементов — от элемента (любого: позиция не выбрана)
+  const step = (s: Source, st: AccessStep): Source =>
+    s.kind === 'path' ? path([...s.chain, st], s.origin ? { origin: s.origin } : {}) : step(s.elem, st);
+  // выбор элемента по ключу: lit — литерал ключа (число — позиция, строка — поле карты)
+  const pick = (s: Source, lit: unknown): Source[] => {
+    const k = typeof lit === 'bigint' || typeof lit === 'number' ? Number(lit) : undefined;
+    if (s.kind === 'path') {
+      const st: AccessStep = typeof lit === 'string' ? { field: lit } : k !== undefined && !s.filtered ? { index: k } : { each: true };
+      return [step(s, st)];
+    }
+    if (s.at !== undefined) return k === undefined || s.filtered || s.at === k ? [s.elem] : [];
+    if (k !== undefined && !s.filtered && s.slot !== undefined && s.elem.kind === 'path') {
+      // путь от выбранного элемента читается по шагам, как обычный: каждый префикс — отдельное чтение
+      const chain = s.elem.chain.map((x, i) => i === s.slot ? { index: k } : x);
+      for (let i = s.slot + 1; i < chain.length; i++) note(chain.slice(0, i));
+      return [path(chain)];
+    }
+    return [s.elem];
+  };
+  // элементы списка, по которому идёт макрос: у пути — каждый элемент (новый шаг), у списка элементов — сам элемент
+  const itemsOf = (s: Source, id: number): Source =>
+    s.kind === 'path' ? path([...s.chain, { each: true }], { origin: { id, slot: s.chain.length } }) : s.elem;
+  // позиции после конкатенации неизвестны: путь — как после filter, список элементов — без at и slot
+  const shifted = (s: Source): Source => s.kind === 'path' ? { ...s, filtered: true } : { kind: 'elems', elem: s.elem, filtered: true };
   const walk = (n: ASTNode, locals: ReadonlySet<string>): readonly Source[] => {
     switch (n.op) {
       case 'value': return [];
       case 'id':
         if (locals.has(n.args)) return bindings.get(n.args) ?? [];
-        return [{ chain: note([{ field: n.args }]) }];
+        return [path([{ field: n.args }])];
       case '.': case '.?': {
         const [base, field] = n.args;
-        return walk(base, locals).map(s => ({ chain: note([...s.chain, { field }]) }));
+        return walk(base, locals).map(s => step(s, { field }));
       }
       case '[]': {
         const [base, key] = n.args;
@@ -246,21 +281,24 @@ function chainsOf(expr: string): AccessChain[] {
         walk(key, locals);
         // ключ-строка — поле карты; число — элемент по индексу; иначе (и после filter) — какой-то из элементов
         const lit = key.op === 'value' ? key.args : undefined;
-        const step = (s: Source): AccessStep => typeof lit === 'string' ? { field: lit }
-          : (typeof lit === 'bigint' || typeof lit === 'number') && !s.filtered ? { index: Number(lit) } : { each: true };
-        return sources.map(s => ({ chain: note([...s.chain, step(s)]) }));
+        return sources.flatMap(s => pick(s, lit));
       }
       case 'call': n.args[1].forEach((x: ASTNode) => walk(x, locals)); return [];
       case 'rcall': {
         const [name, receiver, args] = n.args;
         const sources = walk(receiver, locals);
         if (macros.has(name) && args[0]?.op === 'id') {
-          const item = args[0].args, previous = bindings.get(item);
-          bindings.set(item, sources.map(s => ({ chain: note([...s.chain, { each: true }]) })));
+          const item = args[0].args, previous = bindings.get(item), id = ++macroIds;
+          bindings.set(item, sources.map(s => itemsOf(s, id)));
           const results = args.slice(1).map((x: ASTNode) => walk(x, new Set(locals).add(item)));
           if (previous) bindings.set(item, previous); else bindings.delete(item);
-          if (name === 'filter') return sources.map(s => ({ chain: s.chain, filtered: true }));
-          if (name === 'map') return results.at(-1) ?? [];
+          if (name === 'filter') return sources.map(s => s.kind === 'path' ? { ...s, filtered: true } : { ...s, at: undefined, slot: undefined, filtered: true });
+          if (name === 'map') {
+            // элемент нового списка — результат тела; позиция сохраняется, если тело — путь от переменной этого map
+            const filtered = sources.some(s => s.filtered || s.kind === 'elems');
+            return (results.at(-1) ?? []).map(r => ({ kind: 'elems' as const, elem: r,
+              ...(!filtered && r.kind === 'path' && r.origin?.id === id ? { slot: r.origin.slot } : {}), ...(filtered ? { filtered: true } : {}) }));
+          }
           return [];
         }
         args.forEach((x: ASTNode) => walk(x, locals));
@@ -269,7 +307,11 @@ function chainsOf(expr: string): AccessChain[] {
       case '!_': case '-_': walk(n.args, locals); return [];
       case 'map': n.args.forEach(([k, v]: ASTNode[]) => { walk(k, locals); walk(v, locals); }); return [];
       case '?:': { const [c, t, e] = n.args; walk(c, locals); return union([walk(t, locals), walk(e, locals)]); }
-      case '+': case 'list': return union((n.args as ASTNode[]).map(x => walk(x, locals)));
+      // литерал списка: элемент на месте i — источники i-го выражения
+      case 'list': return (n.args as ASTNode[]).flatMap((x, i) => walk(x, locals).map(s => ({ kind: 'elems' as const, elem: s, at: i })));
+      // «+»: у списков — конкатенация (позиции правого сдвинуты на неизвестную длину левого); у чисел и строк результат
+      // путём не является — выбор из него не встречается
+      case '+': return union((n.args as ASTNode[]).map(x => walk(x, locals).map(shifted)));
       default: n.args.forEach((x: ASTNode) => walk(x, locals)); return [];
     }
   };

@@ -7099,6 +7099,85 @@ ${cmd('Idx0', 'self.groups[0].team.hits')}${cmd('Idx1', 'self.groups[1].team.hit
   if (HAS_GO) { const p = jsonCLI(dir, 'parity'); assert.ok(p.ok, JSON.stringify(p.diagnostics)); }
 });
 
+test('снимок до вызовов после преобразования списка: map, filter+map, литерал, конкатенация — источник элемента, а не второй индекс записи (R59)', () => {
+  const cmd = (n: string, v: string) =>
+    `  @by(Actor.Clerk) @from(S.Active)\n  @branch(#{ invokes: #[ #{ command: "tm.Hit" }, #{ command: "tm.Put", args: #{ v: "${v}", w: "tm.hits" } } ] })\n  ${n}(@ref(Team, "tm") tmId: string): void;\n`;
+  const forms: [string, string][] = [
+    ['Ctl', 'self.groups[0].team.hits'],                                   // контроль (R48)
+    ['MapId', 'self.groups.map(g, g)[0].team.hits'],                       // ревью 1.9.0: mapid
+    ['FilMap', 'self.groups.filter(g, true).map(g, g)[0].team.hits'],      // filmap
+    ['Lit', '[self.groups[0]][0].team.hits'],                              // lit
+    ['Concat', '(self.groups + self.groups)[1].team.hits'],                // concat (одноэлементный список)
+    ['MapId1', 'self.groups.map(g, g)[1].team.hits'],                      // map сохраняет позиции: второй элемент
+    ['LitSwap', '[self.groups[1], self.groups[0]][1].team.hits'],          // позиция литерала, не индекс операнда
+    ['FilSecond', "self.groups.filter(g, g.id != 'g-0').map(g, g)[0].team.hits"],  // после filter — первый отобранный
+    ['ConcatDiff', '(self.others + self.groups)[1].team.hits'],            // разные списки: порядок объединения
+  ];
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", hits: 0, seen: 0, last: 0 })
+model Team { id: string; @status status: S; hits: int64; seen: int64; last: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "g-1", teamId: "t-1" })
+model Group { id: string; @status status: S; @ref(Team, "team") teamId: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", memberIds: #[], otherIds: #[] })
+model Note { id: string; @status status: S; @refs(Group, "groups") memberIds: string[]; @refs(Group, "others") otherIds: string[]; }
+@commands(Team)
+interface Teams {
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("hits", "self.hits + 1") Hit(): void;
+  @by(Actor.System) @internalCommand @from(S.Active) @keepStatus @effect("seen", "input.v") @effect("last", "input.w") Put(v: int64, w: int64): void;
+}
+@commands(Note)
+interface Notes {
+${forms.map(([n, v]) => cmd(n, v)).join('')}}
+`, SCEN([
+    // одна запись: вызов меняет t-1, аргумент читает снимок до вызовов — 0 (на 1.9.0 Go и оба стенда parity — 1)
+    ...['Ctl', 'MapId', 'FilMap', 'Lit', 'Concat'].map(n => [`${n.toLowerCase()}/same`, 'memberIds: [g-1]', n, '{Team: {id: t-1, hits: 1, seen: 0, last: 0}}']),
+    // разные записи: выбранный элемент — t-0 (hits 4), вызов меняет t-1
+    ...['Ctl', 'MapId', 'FilMap', 'Lit', 'Concat'].map(n => [`${n.toLowerCase()}/other`, 'memberIds: [g-0]', n, '{Team: [{id: t-0, hits: 4, seen: 0}, {id: t-1, hits: 1, seen: 4}]}']),
+    ['mapid1/same', 'memberIds: [g-0, g-1]', 'MapId1', '{Team: {id: t-1, hits: 1, seen: 0}}'],
+    ['mapid1/swap', 'memberIds: [g-1, g-0]', 'MapId1', '{Team: {id: t-1, hits: 1, seen: 4}}'],
+    ['litswap/same', 'memberIds: [g-1, g-0]', 'LitSwap', '{Team: {id: t-1, hits: 1, seen: 0}}'],
+    ['litswap/other', 'memberIds: [g-0, g-1]', 'LitSwap', '{Team: {id: t-1, hits: 1, seen: 4}}'],
+    ['filsecond/same', 'memberIds: [g-0, g-1]', 'FilSecond', '{Team: {id: t-1, hits: 1, seen: 0}}'],
+    ['concatdiff/same', 'memberIds: [g-1], otherIds: [g-0]', 'ConcatDiff', '{Team: {id: t-1, hits: 1, seen: 0}}'],
+    ['concatdiff/other', 'memberIds: [g-0], otherIds: [g-1]', 'ConcatDiff', '{Team: {id: t-1, hits: 1, seen: 4}}'],
+  ].map(([id, note, cmdName, then]) => ` - id: ${id}
+   section: s
+   title: ${id}
+   given: {Note: {id: n-1, status: Active, ${note}}, Group: [{id: g-0, status: Active, teamId: t-0}, {id: g-1, status: Active, teamId: t-1}], Team: [{id: t-0, status: Active, hits: 4}, {id: t-1, status: Active}]}
+   when: {${cmdName}: {tmId: t-1}, by: Clerk}
+   then: ${then}
+`).join('')));
+  const c = specscript(dir, 'check');
+  assert.ok(c.ok, c.out);
+  // Postgres (SPEC_PG_URL): то же хранилищем в базе — Go-тесты и parity на обоих стендах
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  if (pg) writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8').replace(/kind: memory/, 'kind: postgres'));
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  if (pg) { const m = specscript(dir, 'evolve', '--write', 'init'); assert.ok(m.ok, m.out); }
+  goTest(dir);
+  if (HAS_GO) {
+    const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []));
+    assert.ok(p.ok, JSON.stringify(p.diagnostics));
+  }
+  // ранние чтения — по плану исполнения и сгенерированному Go; ожидаемые пути заданы здесь, а не взяты из accessChains
+  const ir = loadIR(join(dir, 'out/model.ir.json'));
+  const early = (n: string) => commandPlan(ir, 'Note', n).branches.flatMap(b => b.ops).filter(o => o.kind === 'snapshot').flatMap(o => o.snap!.early.map(e => e.path));
+  const want: Record<string, string[]> = {
+    Ctl: ['self.groups[0].team'], MapId: ['self.groups[0].team'], Lit: ['self.groups[0].team'], MapId1: ['self.groups[1].team'],
+    LitSwap: ['self.groups[0].team'], FilMap: ['self.groups[*].team'], Concat: ['self.groups[*].team'], FilSecond: ['self.groups[*].team'],
+    ConcatDiff: ['self.groups[*].team', 'self.others[*].team'],
+  };
+  for (const [n, paths] of Object.entries(want)) assert.deepEqual(early(n).sort(), paths, n);
+  const go = goText(dir);
+  // map(g, g)[0] — тот же раздел Go, что у литерального индекса: только этот элемент, если он есть
+  assert.match(go, /func \(s \*NoteService\) mapId\([^]*?if len\(r1\) > 0 \{\n\t+_ = loadGroupTeam\(r1\[0\]\.TeamID\) \/\/ self\.groups\[0\]\.team: до первого вызова/);
+  assert.match(go, /func \(s \*NoteService\) concat\([^]*?for _, e1 := range r1 \{\n\t+_ = loadGroupTeam\(e1\.TeamID\) \/\/ self\.groups\[\*\]\.team/);
+});
+
 test('вложенный вызов видит записи, уже созданные прежними вызовами той же транзакции: занятый id, @unique, чтение, цикл, глубина два, фабрика (R49)', () => {
   const dir = project(COMMON + `
 @error model Dup {}
