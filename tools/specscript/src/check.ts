@@ -257,7 +257,8 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   // шаг многошагового сценария (F01): мир перед шагом, мир после него, начало сообщений «шаг N (операция): »
   // trace, refs, seen — наблюдения шага для parity (traceFlow): трасса команды, записи для сравнения (given и созданные), ответ чтения
   const STEP: { world?: World; after?: World; ids?: Record<string, Record<string, Dict>>; prefix: string;
-    trace?: Trace; refs?: { t: string; id: string }[]; seen?: Partial<ReadObservation>; key?: string } = { prefix: '' };
+    trace?: Trace; refs?: { t: string; id: string }[]; seen?: Partial<ReadObservation>; key?: string;
+    numbered?: Map<string, string> } = { prefix: '' };   // numbered — вид → шаг с отказом, выдавший ему номер @number (1.12.1)
   const rkey = (sc: Scenario) => STEP.key ?? sc.id;   // ключ наблюдения (diff): у шага — stepKey   // ids — stepWorlds: как предскажет Go-тест
   const worldOf = (sc: Scenario) => STEP.world ?? sim.buildWorld(sc, m => fail(sc.id, m));
   const stepScenario = (f: StepsScenario, st: ScenarioStep): Scenario => {
@@ -464,7 +465,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   // многошаговый (F01): мир шага — мир после прошлого (после отказа — прежний); первый неожиданный результат
   // останавливает сценарий; время — своё у шага, номера @number и внешние правила — сценария
   const checkFlow = (f: StepsScenario, file: LoadedScenarios) => {
-    try { return flowSteps(f, file); } finally { STEP.refs = undefined; }   // записи для parity — на весь сценарий
+    try { return flowSteps(f, file); } finally { STEP.refs = undefined; STEP.numbered = undefined; }   // записи для parity — на весь сценарий
   };
   const flowSteps = (f: StepsScenario, file: LoadedScenarios) => {
     const hits: CheckHit[] = [];
@@ -619,7 +620,9 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         }));
         if (targetId) trace.initial = withDerived(agg, world[type][targetId]);
         for (const args of trace.args) {
+          const mark = sim.issueMark();
           const out = settle(ir, execute(current, args));
+          if (out.kind !== 'done') sim.burn(mark);   // откат: выданные id в Go не возвращаются
           if (out.kind === 'undecided') throw new Error(out.reason);
           const step: Step = { states: {}, created: [], events: [], notified: [], withdrawn: [] };
           if (out.kind === 'refused') {
@@ -658,8 +661,15 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         return;
       }
       sim.takeChecks();
+      const mark = sim.issueMark();
       const out = settle(ir, execute(world, sc.when.args));
       pendingHits = sim.takeChecks();
+      if (STEP.world && out.kind !== 'done')
+        for (const t of sim.burn(mark)) if (!STEP.numbered?.has(t)) (STEP.numbered ??= new Map()).set(t, STEP.prefix.replace(/: $/, ''));
+      // номер @number, выданный шагом с отказом: в памяти Go он возвращается, в Postgres — нет; следующий номер не предсказать
+      if (STEP.world && out.kind === 'done' && STEP.numbered)
+        for (const t of new Set(out.created.map(c => c.type))) if (STEP.numbered.has(t))
+          fail(sc.id, `создаётся ${t} с номером @number, а ${STEP.numbered.get(t)} — отказ после выдачи номера ${t}: в памяти номер возвращается, в Postgres — нет, номер этой записи не предсказать — вынесите отказ в отдельный сценарий`);
       // шаг: мир следующего — после команды с созданными; отказ и откат ничего не записывают
       if (STEP.world && out.kind === 'done') {
         STEP.after = { ...out.world };
@@ -738,7 +748,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         for (const x of sc.then.created) if (!x.data.id) {
           try {
             const want = createdIdOf(ir, sc, type, x.type, x.nth, STEP.ids), m = nthOf(x.type, x.nth);
-            if (m && m.state.id !== want) fail(sc.id, `then.created: id созданного ${x.type} — ${m.state.id}, а Go-тест ищет ${want}: укажите id в then.created`);
+            if (m && m.state.id !== want) fail(sc.id, `then.created: id созданного ${x.type} — ${m.state.id}, а Go-тест ищет ${want}${STEP.world && sim.burned(x.type).length ? ` (id ${sim.burned(x.type).join(', ')} выдан шагом с отказом и не возвращается)` : ''}: укажите id в then.created`);
           } catch (e: any) { fail(sc.id, `then.created: ${e.message}`); }
         }
         for (const x of sc.then.created) {

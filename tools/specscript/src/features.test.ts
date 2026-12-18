@@ -8936,3 +8936,38 @@ interface LotViews {
   assert.equal((go.match(/"kind":"a","total":6550/g) ?? []).length, 2);
   goTest(dir);
 });
+
+// 1.12.1: Go не возвращает id при откате (последовательность Postgres, счётчик тестовых id) — шаг с отказом после выдачи id
+// занимает его и для следующих шагов; номер @number в памяти откатывается, в Postgres — нет: такой сценарий check отвергает
+test('многошаговый сценарий (1.12.1): id, выданный шагом с отказом, занят дальше — как в Go; номер @number после такого отказа — ошибка check', () => {
+  const box = (number: string) => `
+enum Actor { Clerk, System }
+enum S { Open }
+@error model Dup {}
+@aggregate @idKey("uuid") @initial(S.Open) @terminal() @uniqueBy(#["name"], Dup)
+@sample(#{ id: "00000000-0000-7000-8000-000000000001", name: "x" })
+model Box { id: string; @status status: S; name: string; ${number} }
+@commands(Box)
+interface Boxes { @by(Actor.Clerk) @factory(#{}) @branch(#{ set: #{ name: "input.name" }, emits: #[] }) Make(name: string): void; }`;
+  const flow = (created: string) => SCEN(` - id: dup-then-make
+   section: s
+   title: Дубль, затем новая
+   given: {Box: {status: Open, name: x}}
+   steps:
+     - when: {Make: {name: x}, by: Clerk}
+       then: {error: Dup}
+     - when: {Make: {name: y}, by: Clerk}
+       then: {created: {Box: {${created}name: y}}}
+`);
+  const dir = project(box(''), flow(''));
+  const bad = specscript(dir, 'check');
+  assert.ok(!bad.ok && /шаг 2 \(Make\): then\.created: id созданного Box — 00000000-0000-7000-8000-000000000003, а Go-тест ищет 00000000-0000-7000-8000-000000000002 \(id 00000000-0000-7000-8000-000000000002 выдан шагом с отказом и не возвращается\)/.test(bad.out), bad.out);
+  const ok = project(box(''), flow('id: 00000000-0000-7000-8000-000000000003, '));
+  const r = specscript(ok, 'check');
+  assert.ok(r.ok, r.out);
+  assert.ok(specscript(ok, 'gen').ok);
+  goTest(ok);   // Go в памяти: шаг 2 получает …0003
+  const num = project(box('@number("Б-{seq:3}") number: string;'), flow('id: 00000000-0000-7000-8000-000000000003, '));
+  const n = specscript(num, 'check');
+  assert.ok(!n.ok && /шаг 2 \(Make\): создаётся Box с номером @number, а шаг 1 \(Make\) — отказ после выдачи номера Box: в памяти номер возвращается, в Postgres — нет/.test(n.out), n.out);
+});

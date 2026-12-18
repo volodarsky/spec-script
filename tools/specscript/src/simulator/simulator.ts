@@ -82,10 +82,16 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   const idx = expressionIndex(ir);
   // @number: номера по порядку в пределах сценария — как в Go-тестах (хранилище пустое, последовательность с 1); год — текущий
   let NUMSEQ = new Map<string, number>();
+  // Выданные id и номера (1.12.1): Go не возвращает id при откате (последовательность Postgres, счётчик тестовых id),
+  // поэтому id, выданный действием с отказом, занят и для следующих действий того же сценария (шаги, вариации parity).
+  // Номер @number в памяти откатывается, в Postgres — нет: его выдачу при отказе check называет (numberedSince).
+  let ISSUED: { type: string; id: string }[] = [], BURNED: Record<string, string[]> = {}, NUMBERED: string[] = [];
+  const issued = (type: string, id: string) => { ISSUED.push({ type, id }); return id; };
   const numbered = (type: string, state: Dict) => {
     for (const [f, fd] of Object.entries<any>(ir.aggregates[type].fields)) if (fd.number) {
       const n = (NUMSEQ.get(`${type}.${f}`) ?? 0) + 1;
       NUMSEQ.set(`${type}.${f}`, n);
+      NUMBERED.push(type);
       state[f] = formatNumber(String(fd.number), n);
     }
     return state;
@@ -458,7 +464,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       }
       case 'factory-id': {
         const cx = context();
-        id = cmd.factory!.id ? String(celValue(cmd.factory!.id, cx)) : KINDS[type] === 'text' ? derivedId(type, '') : nextId(KINDS[type], Object.keys(world[type] ?? {}));
+        id = cmd.factory!.id ? String(celValue(cmd.factory!.id, cx)) : KINDS[type] === 'text' ? derivedId(type, '') : issued(type, nextId(KINDS[type], [...Object.keys(world[type] ?? {}), ...(BURNED[type] ?? [])]));
         state = numbered(type, { ...zeroState(agg), id });
         break;
       }
@@ -582,8 +588,8 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           const from = o.sees === 'new' ? me : state;
           const copied = Object.fromEntries((cr.copy ?? []).map(f => [f, from[f]]));
           const nid = cr.id ? String(celValue(cr.id, ccr)) : KINDS[cr.aggregate] === 'text' ? derivedId(cr.aggregate, state.id)
-            : nextId(KINDS[cr.aggregate], [...Object.keys(next[cr.aggregate] ?? {}), ...made.filter(m => m?.type === cr.aggregate).map(m => String(m!.state.id)),
-              ...PENDING.filter(p => p.type === cr.aggregate).map(p => p.id)]);
+            : issued(cr.aggregate, nextId(KINDS[cr.aggregate], [...Object.keys(next[cr.aggregate] ?? {}), ...made.filter(m => m?.type === cr.aggregate).map(m => String(m!.state.id)),
+              ...PENDING.filter(p => p.type === cr.aggregate).map(p => p.id), ...(BURNED[cr.aggregate] ?? [])]));
           // как в Go: нулевые значения, затем копия, ссылка, set (не образец)
           const s: Dict = { ...zeroState(target), ...structuredClone(copied), id: nid, [target.stateField]: cr.status, ...(cr.link ? { [cr.link]: state.id } : {}) };
           for (const [f, e] of Object.entries(cr.set ?? {})) {
@@ -967,6 +973,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
 
   function begin(sc: Scenario) {
     NUMSEQ = new Map();
+    ISSUED = []; BURNED = {}; NUMBERED = [];
     RULES = (sc as { rules?: Record<string, boolean> }).rules ?? {};   // внешние правила задаёт и сценарий запроса
     NOW = (sc.when ?? sc.query ?? sc.read)?.at ?? DEFAULT_AT;
   }
@@ -974,8 +981,16 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   // шаг многошагового сценария (F01): своё время; номера @number и правила — сценария (begin — один раз)
   function at(moment: string | undefined) { NOW = moment ?? DEFAULT_AT; }
 
+  // Действие сценария (шаг, вариация): mark — до него; откатилось — burn(mark): выданные им id заняты дальше,
+  // ответ — виды, которым оно выдало номер @number
+  const issueMark = () => ({ ids: ISSUED.length, numbers: NUMBERED.length });
+  function burn(mark: { ids: number; numbers: number }): string[] {
+    for (const { type, id } of ISSUED.splice(mark.ids)) (BURNED[type] ??= []).push(id);
+    return [...new Set(NUMBERED.splice(mark.numbers))];
+  }
+
   return {
     kinds: KINDS, prefix: PREFIX, asWritten, refType, reservedIn, reservedText, violated, reachable, zeroState,
-    buildWorld, run, notesOf, runQuery, read, begin, at, rules: () => RULES, takeChecks,
+    buildWorld, run, notesOf, runQuery, read, begin, at, issueMark, burn, burned: (t: string) => BURNED[t] ?? [], rules: () => RULES, takeChecks,
   };
 }
