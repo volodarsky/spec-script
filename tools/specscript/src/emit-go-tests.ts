@@ -4,7 +4,7 @@ import { unknownExpectationKeys } from './expectations.ts';
 import { idWalker, plain, paramField } from './scenario-ids.ts';
 import { scenarioNames, testName } from './scenario-names.ts';
 import { ir, RT, ALLOWED, ROUTES, NOTIFY, NUMBERS, USES_NOW, lower, q, bq, enumConst, files, aggs, JOURNAL, goType } from './go-ctx.ts';
-import { loadScenarios, ownerOf, viewOwnerOf, errGo, createdIdOf, idKinds, idNumber, resolveScenarioIds, givenNumberSeq, DEFAULT_AT, idNotation, resolveIdText, branchesOf, createsOf, givenProblems, givenIds, instantiate } from './lib.ts';
+import { loadScenarios, ownerOf, viewOwnerOf, errGo, createdIdOf, idKinds, idNumber, resolveScenarioIds, givenNumberSeq, DEFAULT_AT, idNotation, resolveIdText, branchesOf, createsOf, givenProblems, givenIds, instantiate, stepWorlds, type StepsScenario, type Scenario, type Dict } from './lib.ts';
 import { goName, pascal } from './cel-go.ts';
 import { loadProfile, buildRel, stubPlan } from './rel.ts';
 import { httpRoutes, httpEnabled, routeOf, viewRouteOf, allowedPlan, SYSTEM } from './http.ts';
@@ -96,7 +96,7 @@ const SAMPLE_IDS: Record<string, Set<string>> = {};
   const walk = idWalker(ir, plain, (_n, v, type) => { if (type && ENSURE.includes(type)) (SAMPLE_IDS[type] ??= new Set()).add(String(v)); });
   for (const [t, a] of Object.entries<any>(ir.aggregates)) for (const ex of Object.values<any>(a.examples ?? {})) walk.sample(ex, t, t);
 }
-function ensureGo(sc: any, raw: unknown, owner: string): string {
+function ensureGo(sc: any, raw: unknown, owner: string, world?: Record<string, Record<string, Dict>>): string {
   if (!ENSURE.length) return '';
   const ids: Record<string, Set<string>> = {};
   const cmd = (ir.aggregates as any)[owner]?.commands?.[sc.when?.command];
@@ -104,7 +104,7 @@ function ensureGo(sc: any, raw: unknown, owner: string): string {
   // то, что команда создаёт сама, — не заготовка (иначе AlreadyExists): id из then.created или предсказуемый
   const made = new Set<string>();
   if (!('error' in sc.then)) for (const cr of sc.then.created ?? []) {
-    try { made.add(`${cr.type}|${cr.data.id ?? createdIdOf(ir, sc, owner, cr.type, cr.nth)}`); } catch { /* id не вычислить — тогда он есть в then.created */ }
+    try { made.add(`${cr.type}|${cr.data.id ?? createdIdOf(ir, sc, owner, cr.type, cr.nth, world)}`); } catch { /* id не вычислить — тогда он есть в then.created */ }
   }
   const add = (t: string, v: unknown) => {
     if (v === undefined || v === null || v === '' || creates.has(t)) return;
@@ -146,7 +146,7 @@ export function commandSetup(sc: import('./lib.ts').CommandScenario, raw: unknow
 export function emitTests(): void {
   let s = `package tests\n\n`;
   const http = httpEnabled(loadProfile()), routes = httpRoutes(ir);
-  const pathExpr = (path: string, v: string) => { const [a, b] = path.split('{id}'); return `${q(a)}+${v}.ID` + (b ? `+${q(b)}` : ''); };
+  const pathExpr = (path: string, id: string) => { const [a, b] = path.split('{id}'); return `${q(a)}+${id}` + (b ? `+${q(b)}` : ''); };
   const register = scenarioNames();
 
   for (const f of readdirSync('spec').filter(f => f.endsWith('.scenarios.yaml')).sort()) {
@@ -154,16 +154,20 @@ export function emitTests(): void {
     for (const [id, x] of resolveScenarioIds(ir, file)) if (x.errors.length) throw new Error(`${id}: ${x.errors[0]}`);   // запись id «агрегат_число» -> id домена
     s += `// ---------- spec/${f} ----------\n\n`;
     const fileStart = s.length;
-    for (const [i, sc] of file.scenarios.entries()) {
+    type StepCtx = { n: number; title?: string; vars: Record<string, { v: string; id: string }[]>; world: Record<string, Record<string, Dict>> };
+    // тело теста одной операции: одиночный сценарий — целая функция; шаг (st) — блок внутри теста сценария
+    const emitOne = (sc: Scenario, raw: unknown, st?: StepCtx): void => {
       const enumOf = (t: string) => ir.aggregates[t].fields[ir.aggregates[t].stateField].enum;
       const statusOf = (t: string) => ir.aggregates[t].stateField;
       const description = `${sc.title}${sc.why ? ' — ' + sc.why : ''}`.replace(/\r?\n/g, '\n// ');
-      s += `// ${description}\nfunc ${testName(sc.id)}(t *testing.T) {\n\th := newHarness(t)\n`;
+      // шаг — подтест «шаг N: операция»: ошибка называет шаг; первая ошибка останавливает сценарий (дальше шаги не идут)
+      if (st) s += `${st.title ? `\t// ${st.title.replace(/\r?\n/g, ' ')}\n` : ''}\tif !t.Run(${q(`шаг ${st.n + 1}: ${sc.when?.command ?? sc.query?.view ?? `чтение ${sc.read!.type}`}`)}, func(t *testing.T) {\n\th.t = t\n\th.step()\n`;
+      else s += `// ${description}\nfunc ${testName(sc.id)}(t *testing.T) {\n\th := newHarness(t)\n`;
       if (http) s += directNote((sc.when ?? sc.query ?? sc.read)!.actor);
       if (USES_NOW) s += `\th.svc.SetClock(${RT}.FixedClock(${q((sc.when ?? sc.query ?? sc.read)?.at ?? DEFAULT_AT)}))\n`;
-      if (RULES.length) s += `\th.svc.SetRules(testRules{${Object.entries(sc.when ? sc.rules ?? {} : {}).map(([k, v]) => `${q(k)}: ${v}`).join(', ')}})\n`;
+      if (RULES.length && !st) s += `\th.svc.SetRules(testRules{${Object.entries(sc.when ? sc.rules ?? {} : {}).map(([k, v]) => `${q(k)}: ${v}`).join(', ')}})\n`;
       if (sc.read) {
-        s += givenGo(sc).code;
+        if (!st) s += givenGo(sc).code;
         const rd = sc.read;
         const actorLit = actorGo(rd.actor, rd.as);
         const path = http && viaHTTP(rd.actor) && !ir.aggregates[rd.type].read?.none ? routes.bases[rd.type] + '/' + encodeURIComponent(rd.id) : '';
@@ -174,11 +178,11 @@ export function emitTests(): void {
           if (unknown.length) throw new Error(`${sc.id}: then: у ${rd.type} нет полей ${unknown.join(', ')} — исправьте сценарий (specscript check)`);
           s += `\th.ok(err)\n\th.fields("", got, ${bq(JSON.stringify(sc.then.fields))})\n`;
         }
-        s += `}\n\n`;
-        continue;
+        s += st ? `\t}) {\n\t\treturn\n\t}\n` : `}\n\n`;
+        return;
       }
       if (sc.query) {
-        s += givenGo(sc).code;
+        if (!st) s += givenGo(sc).code;
         const qv = sc.query, T = viewOwnerOf(ir, qv.view)!;
         if (!T) throw new Error(`сценарий ${sc.id}: нет представления ${qv.view} — specscript check`);
         s += `\tvar in domain.${qv.view}Input\n`;
@@ -223,33 +227,49 @@ export function emitTests(): void {
           if ('error' in sc.then) s += `\th.isErr(err, ${errGo(sc.then.error)})\n`;
           else s += `\th.ok(err)\n\th.ids(ids${(sc.then as any).ids.map((x: string) => ', ' + q(x)).join('')})\n` + (PG && more !== undefined ? `\th.more(cursor, ${more})\n` : '');
         }
-        s += `}\n\n`;
-        continue;
+        s += st ? `\t}) {\n\t\treturn\n\t}\n` : `}\n\n`;
+        return;
       }
       const type = ownerOf(ir, sc.when.command)!;
       if (!type) throw new Error(`сценарий ${sc.id}: нет команды ${sc.when.command} — specscript check`);
       // несколько агрегатов одного вида: переменные invoice, invoice2, ...; id — из given или образца
-      const { code, vars } = commandSetup(sc, file.rawScenarios?.[i], type);
+      const { code, vars } = st ? { code: '', vars: st.vars } : commandSetup(sc, raw, type);
       s += code;
       const cmdIR = ir.aggregates[type].commands[sc.when.command], F = !!cmdIR.factory;
       // снятие (@unnotify) видно только на существующем уведомлении: перед командой — по одному с каждым ожидаемым ключом
-      if (NOTIFY && !('error' in sc.then) && sc.then.withdrawn?.length) s += `\th.seedNotes(${sc.then.withdrawn.map(q).join(', ')})\n`;
-      const tv = F ? undefined : (sc.when.on ? vars[type].find(x => x.id === sc.when.on) : vars[type][0])!;
+      // шаг: уведомление с ключом могло появиться в прошлом шаге — кладётся только недостающее (до отметки шага)
+      if (NOTIFY && !('error' in sc.then) && sc.then.withdrawn?.length) s += st
+        ? `\th.seedMissing(${sc.then.withdrawn.map(q).join(', ')})\n\th.step()\n`
+        : `\th.seedNotes(${sc.then.withdrawn.map(q).join(', ')})\n`;
+      const tv = F ? undefined : (sc.when.on ? vars[type]?.find(x => x.id === sc.when.on) : vars[type]?.[0]);
+      // запись команды: из given — переменная; созданная прошлым шагом — по id
+      const tid = F ? '' : tv ? `${tv.v}.ID` : q(sc.when.on!);
+      const tget = F ? '' : st ? `h.st.${type}(${tid})` : tv!.v;
       s += `\tvar in domain.${sc.when.command}Input\n`;
       if (Object.keys(sc.when.args).length) s += `\th.patch(&in, ${bq(JSON.stringify(sc.when.args))})\n`;
       const actorLit = actorGo(sc.when.actor, sc.when.as);
-      const direct = `h.svc.${sc.when.command}(h.ctx, ${actorLit}, ${F ? '' : `${tv!.v}.ID, `}in)`;
+      const direct = `h.svc.${sc.when.command}(h.ctx, ${actorLit}, ${F ? '' : `${tid}, `}in)`;
       const route = http && viaHTTP(sc.when.actor) ? routeOf(routes, sc.when.command) : undefined;
       // allowed до команды: успех — команда была в списке; отказ по роли или статусу — не было
       const ap = ALLOWED && !F ? allowedPlan(ir, ROUTES, type).find(p => p.cmd === sc.when.command) : undefined;
       if (ap) {
-        const gst = sc.given[type][vars[type].indexOf(tv!)][statusOf(type)];
-        const deny = !ap.actors.includes(sc.when.actor) || !ap.from.includes(gst);
-        s += `\tallowed := h.allowedOf(func() ([][]string, error) { return h.svc.Allowed${type}(h.ctx, ${actorLit}, ${tv!.v}) })\n`;
-        (sc as any)._allowed = `\th.allowedAgrees(${q(sc.when.command)}, allowed, err, ${deny})\n`;
+        s += `\tallowed := h.allowedOf(func() ([][]string, error) { return h.svc.Allowed${type}(h.ctx, ${actorLit}, ${tget}) })\n`;
+        if (st) {
+          // шаг: статус перед шагом — у записи в хранилище (его знает только прогон)
+          const actorOk = ap.actors.includes(sc.when.actor);
+          s += `\tstatusBefore := string(${tget}.${pascal(statusOf(type))})\n`;
+          (sc as any)._allowed = `\th.allowedAgrees(${q(sc.when.command)}, allowed, err, ${actorOk ? (ap.from.length ? ap.from.map(x => `statusBefore != ${q(x)}`).join(' && ') : 'true') : 'true'})\n`;
+        } else {
+          const gst = sc.given[type][vars[type].indexOf(tv!)][statusOf(type)];
+          const deny = !ap.actors.includes(sc.when.actor) || !ap.from.includes(gst);
+          (sc as any)._allowed = `\th.allowedAgrees(${q(sc.when.command)}, allowed, err, ${deny})\n`;
+        }
       }
+      // шаг с отказом: запись — как до шага (откат; прошлые шаги её уже меняли)
+      const keep = st && !F && 'error' in sc.then;
+      if (keep) s += `\tbefore := h.snap(${tget})\n`;
       // через HTTP (SPEC_VIA=http) — если команда доступна снаружи; иначе напрямую
-      if (route) s += `\terr := h.call(${actorLit}, ${F ? q(route.path) : pathExpr(route.path, tv!.v)}, ${bq(JSON.stringify(sc.when.args))}, func() error {\n` +
+      if (route) s += `\terr := h.call(${actorLit}, ${F ? q(route.path) : pathExpr(route.path, tid)}, ${bq(JSON.stringify(sc.when.args))}, func() error {\n` +
         `\t\t_, err := ${direct}\n` +
         `\t\treturn err\n` +
         `\t})\n`;
@@ -260,7 +280,7 @@ export function emitTests(): void {
       const journal = JOURNAL && (!('error' in sc.then) || model)
         ? `\th.journaled(${q(sc.when.command)}, ${q('error' in sc.then ? sc.then.error : 'ok')}, ${q(sc.when.as ?? '')}, ${q(sc.when.actor)})\n` : '';
       // сначала итог команды (её ошибка — самая точная причина), потом журнал
-      if ('error' in sc.then) s += `\th.isErr(err, ${errGo(sc.then.error)})\n` + journal;
+      if ('error' in sc.then) s += `\th.isErr(err, ${errGo(sc.then.error)})\n` + (keep ? `\th.unchanged(before, ${tget})\n` : '') + journal;
       else {
         s += `\th.ok(err)\n` + journal;
         for (const [t, list] of Object.entries(sc.then.states)) list.forEach((data, i) => {
@@ -272,7 +292,7 @@ export function emitTests(): void {
         for (const cr of sc.then.created) {
           let cid: string;
           if (cr.data.id) cid = String(cr.data.id);
-          else try { cid = createdIdOf(ir, sc, type, cr.type, cr.nth); } catch (e: any) { throw new Error(`${sc.id}: ${e.message}`); }
+          else try { cid = createdIdOf(ir, sc, type, cr.type, cr.nth, st?.world); } catch (e: any) { throw new Error(`${sc.id}: ${e.message}`); }
           s += expectGo(cr.type, `h.st.${cr.type}(${q(cid)})`, cr.data);
           if (http && routeOf(routes, sc.when.command)?.creates === cr.type && viaHTTP(sc.when.actor))
             s += `\th.createdAt(${q(routes.bases[cr.type] + '/' + cid)})\n`;
@@ -287,7 +307,38 @@ export function emitTests(): void {
           if (e.data) s += `\th.event(${q(e.name)}, ${k}, ${bq(JSON.stringify(e.data))})\n`;
         }
       }
+      s += st ? `\t}) {\n\t\treturn\n\t}\n` : `}\n\n`;
+    };
+    // многошаговый (F01): один тест, given и правила — один раз, шаги — блоками подряд в одном хранилище
+    const emitFlow = (f: StepsScenario, raw: any) => {
+      const worlds = stepWorlds(ir, f);
+      const scs: any[] = f.steps.map((stp: any) => ({ id: f.id, section: f.section, title: f.title, why: f.why, given: f.given, rules: f.rules,
+        ...(stp.when ? { when: stp.when } : stp.query ? { query: stp.query } : { read: stp.read }), then: stp.then }));
+      const description = `${f.title}${f.why ? ' — ' + f.why : ''}`.replace(/\r?\n/g, '\n// ');
+      s += `// ${description}\nfunc ${testName(f.id)}(t *testing.T) {\n\th := newHarness(t)\n`;
+      if (RULES.length) s += `\th.svc.SetRules(testRules{${Object.entries(f.rules ?? {}).map(([k, v]) => `${q(k)}: ${v}`).join(', ')}})\n`;
+      // заготовки и счётчики id — как у одиночного: given один раз, заготовки — по всем шагам-командам
+      const firstCmd = scs.find((x: any) => x.when);
+      let vars: Record<string, { v: string; id: string }[]>;
+      if (firstCmd) {
+        const setup = commandSetup(firstCmd, { ...raw, ...raw.steps[scs.indexOf(firstCmd)] }, ownerOf(ir, firstCmd.when.command)!);
+        vars = setup.vars;
+        const extra = new Set<string>();
+        scs.forEach((x: any, n: number) => { if (x.when && x !== firstCmd) for (const l of ensureGo(x, { id: f.id, ...raw.steps[n] }, ownerOf(ir, x.when.command)!, worlds[n]).split('\n')) if (l && !setup.code.includes(l)) extra.add(l); });
+        s += setup.code + [...extra].map(l => l + '\n').join('');
+      } else {
+        const g = givenGo(f as any);
+        vars = g.vars;
+        s += g.code;
+      }
+      scs.forEach((x: any, n: number) => emitOne(x, raw.steps[n], { n, title: f.steps[n].title, vars, world: worlds[n] }));
       s += `}\n\n`;
+    };
+    const flowAt = new Map((file.flows ?? []).map((f, k) => [f.index, k]));
+    for (let pos = 0, i = 0; pos < file.scenarios.length + flowAt.size; pos++) {
+      const k = flowAt.get(pos);
+      if (k !== undefined) emitFlow(file.flows![k], (file.rawFlows ?? [])[k]);
+      else { emitOne(file.scenarios[i], file.rawScenarios?.[i]); i++; }
     }
     // тесты — файлом на файл сценариев: spec/case.scenarios.yaml -> tests/zz_spec_case_test.go
     const path = `tests/zz_spec_${f.replace(/\.scenarios\.yaml$/, '').replace(/[^A-Za-z0-9]+/g, '_')}_test.go`;
@@ -349,7 +400,7 @@ func (h *harness) notified(want string) {
 	var w []map[string]any
 	_ = json.Unmarshal([]byte(want), &w)
 	var got []${RT}.Notification
-	for _, n := range h.st.Notifications() {
+	for _, n := range h.st.Notifications()[h.notesFrom:] {
 		if !n.Withdrawn {
 			got = append(got, n)
 		}
@@ -385,12 +436,26 @@ func (h *harness) seedNotes(keys ...string) {
 	}))
 }
 
-// withdrawn сравнивает ключи снятых уведомлений (без порядка и повторов).
+// seedMissing — как seedNotes, но только ключи без действующего уведомления (шаг: его мог оставить прошлый шаг).
+func (h *harness) seedMissing(keys ...string) {
+	h.t.Helper()
+	var missing []string
+	for _, k := range keys {
+		if !slices.ContainsFunc(h.st.Notifications(), func(n ${RT}.Notification) bool { return n.Key == k && !n.Withdrawn }) {
+			missing = append(missing, k)
+		}
+	}
+	if len(missing) > 0 {
+		h.seedNotes(missing...)
+	}
+}
+
+// withdrawn сравнивает ключи снятых уведомлений (без порядка и повторов); у шага — снятых этим шагом.
 func (h *harness) withdrawn(want ...string) {
 	h.t.Helper()
 	got := []string{}
 	for _, n := range h.st.Notifications() {
-		if n.Withdrawn && !slices.Contains(got, n.Key) {
+		if n.Withdrawn && !h.wasWithdrawn[n.ID] && !slices.Contains(got, n.Key) {
 			got = append(got, n.Key)
 		}
 	}
@@ -400,6 +465,23 @@ func (h *harness) withdrawn(want ...string) {
 		h.t.Errorf("сняты уведомления %v, ожидалось %v", got, want)
 	}
 }
+`;
+  // отметка шага (harness.step): сколько уведомлений уже есть и какие из них уже сняты
+  st += NOTIFY ? `
+// markNotes — уведомления до шага: их число и уже снятые (по id).
+func (h *harness) markNotes() (int, map[int64]bool) {
+	ns := h.st.Notifications()
+	was := map[int64]bool{}
+	for _, n := range ns {
+		if n.Withdrawn {
+			was[n.ID] = true
+		}
+	}
+	return len(ns), was
+}
+` : `
+// markNotes — уведомлений в модели нет.
+func (h *harness) markNotes() (int, map[int64]bool) { return 0, nil }
 `;
   files['tests/zz_store_test.go'] = st;
 }

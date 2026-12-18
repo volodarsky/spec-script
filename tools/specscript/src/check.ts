@@ -9,7 +9,7 @@ import { compilerCode } from './codes.ts';
 import { readdirSync } from 'node:fs';
 import {
   loadIR, loadScenarios, withDerived, instantiate, givenIds, thenIds, branchesOf, createsOf, intRange, ownerOf, viewOwnerOf, agentParams, BUILTIN_ERRORS,
-  createdIdOf, resolveScenarioIds, showIds,
+  createdIdOf, resolveScenarioIds, showIds, stepWorlds,
   type Aggregate, type Command, type Field, type CommandScenario, type Dict, type IR, type Scenario, type ScenarioFile, type QueryScenario, type ReadScenario, type ScenarioIds, type StepsScenario, type Step as ScenarioStep,
 } from './lib.ts';
 import { expressionIndex } from './expr-scope.ts';
@@ -222,7 +222,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   };
   const failed: string[] = [];   // ошибки ещё раз — в конце, рядом с итогом (вывод длинный)
   // шаг многошагового сценария (F01): мир перед шагом, мир после него, начало сообщений «шаг N (операция): »
-  const STEP: { world?: World; after?: World; prefix: string } = { prefix: '' };
+  const STEP: { world?: World; after?: World; ids?: Record<string, Record<string, Dict>>; prefix: string } = { prefix: '' };   // ids — stepWorlds: как предскажет Go-тест
   const worldOf = (sc: Scenario) => STEP.world ?? sim.buildWorld(sc, m => fail(sc.id, m));
   const stepScenario = (f: StepsScenario, st: ScenarioStep): Scenario => {
     const common = { id: f.id, section: f.section, title: f.title, ...(f.why !== undefined ? { why: f.why } : {}), given: f.given };
@@ -429,14 +429,14 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   // останавливает сценарий; время — своё у шага, номера @number и внешние правила — сценария
   const checkFlow = (f: StepsScenario, file: LoadedScenarios) => {
     const hits: CheckHit[] = [];
-    const scs = f.steps.map(st => stepScenario(f, st));
+    const scs = f.steps.map(st => stepScenario(f, st)), worlds = stepWorlds(ir, f);
     sim.begin(scs[0]);
     let world = sim.buildWorld(scs[0], m => fail(f.id, m));
     for (const [n, sc] of scs.entries()) {
       if (!world) return false;
       const before = summary.errors;
       sim.at((sc.when ?? sc.query ?? sc.read)?.at);
-      STEP.world = world; STEP.after = world;
+      STEP.world = world; STEP.after = world; STEP.ids = worlds[n];
       STEP.prefix = `шаг ${n + 1} (${sc.when?.command ?? sc.query?.view ?? `чтение ${sc.read!.type}`}): `;
       if (current) current.command = sc.when?.command;
       try { attempt(sc, file); } finally { STEP.world = undefined; STEP.prefix = ''; }
@@ -684,7 +684,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         // id созданного без id в then.created — Go-тест вычислит его так же; не вычислить — ошибка здесь, а не в gen
         for (const x of sc.then.created) if (!x.data.id) {
           try {
-            const want = createdIdOf(ir, sc, type, x.type, x.nth, STEP.world), m = nthOf(x.type, x.nth);
+            const want = createdIdOf(ir, sc, type, x.type, x.nth, STEP.ids), m = nthOf(x.type, x.nth);
             if (m && m.state.id !== want) fail(sc.id, `then.created: id созданного ${x.type} — ${m.state.id}, а Go-тест ищет ${want}: укажите id в then.created`);
           } catch (e: any) { fail(sc.id, `then.created: ${e.message}`); }
         }

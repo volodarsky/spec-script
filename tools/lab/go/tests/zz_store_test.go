@@ -135,7 +135,7 @@ func (h *harness) notified(want string) {
 	var w []map[string]any
 	_ = json.Unmarshal([]byte(want), &w)
 	var got []specrt.Notification
-	for _, n := range h.st.Notifications() {
+	for _, n := range h.st.Notifications()[h.notesFrom:] {
 		if !n.Withdrawn {
 			got = append(got, n)
 		}
@@ -171,12 +171,26 @@ func (h *harness) seedNotes(keys ...string) {
 	}))
 }
 
-// withdrawn сравнивает ключи снятых уведомлений (без порядка и повторов).
+// seedMissing — как seedNotes, но только ключи без действующего уведомления (шаг: его мог оставить прошлый шаг).
+func (h *harness) seedMissing(keys ...string) {
+	h.t.Helper()
+	var missing []string
+	for _, k := range keys {
+		if !slices.ContainsFunc(h.st.Notifications(), func(n specrt.Notification) bool { return n.Key == k && !n.Withdrawn }) {
+			missing = append(missing, k)
+		}
+	}
+	if len(missing) > 0 {
+		h.seedNotes(missing...)
+	}
+}
+
+// withdrawn сравнивает ключи снятых уведомлений (без порядка и повторов); у шага — снятых этим шагом.
 func (h *harness) withdrawn(want ...string) {
 	h.t.Helper()
 	got := []string{}
 	for _, n := range h.st.Notifications() {
-		if n.Withdrawn && !slices.Contains(got, n.Key) {
+		if n.Withdrawn && !h.wasWithdrawn[n.ID] && !slices.Contains(got, n.Key) {
 			got = append(got, n.Key)
 		}
 	}
@@ -185,4 +199,16 @@ func (h *harness) withdrawn(want ...string) {
 	if !slices.Equal(got, want) {
 		h.t.Errorf("сняты уведомления %v, ожидалось %v", got, want)
 	}
+}
+
+// markNotes — уведомления до шага: их число и уже снятые (по id).
+func (h *harness) markNotes() (int, map[int64]bool) {
+	ns := h.st.Notifications()
+	was := map[int64]bool{}
+	for _, n := range ns {
+		if n.Withdrawn {
+			was[n.ID] = true
+		}
+	}
+	return len(ns), was
 }

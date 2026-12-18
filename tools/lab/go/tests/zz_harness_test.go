@@ -28,6 +28,20 @@ type harness struct {
 	svc  *domain.Service
 	api  http.Handler               // не nil — команды идут через HTTP (SPEC_VIA=http)
 	last *httptest.ResponseRecorder // последний ответ на команду
+	// шаг многошагового сценария: ожидания событий и уведомлений — с этой отметки (у одиночного — с начала)
+	evFrom, notesFrom int
+	wasWithdrawn      map[int64]bool
+}
+
+// step отмечает начало шага: события и уведомления шага — те, что появятся после отметки.
+func (h *harness) step() {
+	h.evFrom = len(h.st.Events())
+	h.notesFrom, h.wasWithdrawn = h.markNotes()
+}
+
+// stepEvents — события текущего шага.
+func (h *harness) stepEvents() []specrt.Event {
+	return h.st.Events()[h.evFrom:]
 }
 
 func newHarness(t *testing.T) *harness {
@@ -359,8 +373,29 @@ func (h *harness) isErr(err, want error) {
 	if !errors.As(err, &got) || !errors.As(want, &w) || got.Code != w.Code {
 		h.t.Fatalf("ожидалась ошибка %v, получено: %v", want, err)
 	}
-	if evs := h.st.Events(); len(evs) != 0 {
+	if evs := h.stepEvents(); len(evs) != 0 {
 		h.t.Fatalf("при ошибке не должно быть событий, получено: %v", evs)
+	}
+}
+
+// snap — запись как JSON (nil — пусто): шаг с отказом сравнивает её до и после.
+func (h *harness) snap(x any) string {
+	h.t.Helper()
+	if reflect.ValueOf(x).IsNil() {
+		return ""
+	}
+	b, err := json.Marshal(x)
+	if err != nil {
+		h.t.Fatalf("snap: %v", err)
+	}
+	return string(b)
+}
+
+// unchanged — после отказа запись та же, что до шага.
+func (h *harness) unchanged(before string, x any) {
+	h.t.Helper()
+	if got := h.snap(x); got != before {
+		h.t.Errorf("после отказа запись изменилась:\n было  %s\n стало %s", before, got)
 	}
 }
 
@@ -403,7 +438,7 @@ func (h *harness) fields(where string, g map[string]any, want string) {
 func (h *harness) events(want ...string) {
 	h.t.Helper()
 	var got []string
-	for _, e := range h.st.Events() {
+	for _, e := range h.stepEvents() {
 		got = append(got, e.Name)
 	}
 	slices.Sort(got)
@@ -416,7 +451,7 @@ func (h *harness) events(want ...string) {
 // event сравнивает поля nth-го (с нуля) события с этим именем.
 func (h *harness) event(name string, nth int, want string) {
 	h.t.Helper()
-	for _, e := range h.st.Events() {
+	for _, e := range h.stepEvents() {
 		if e.Name != name {
 			continue
 		}

@@ -8733,6 +8733,45 @@ test('многошаговый сценарий (F01, M2): неожиданны�
   }
 });
 
+test('многошаговый сценарий (F01, M3): Go-тест — шаги подтестами в одном хранилище (память, HTTP, Postgres); события, уведомления и allowed — по шагу; ошибка останавливает на своём шаге', () => {
+  const model = FLOW_MODEL
+    .replace('@event model Paid1', `@notify(#{ to: "'boss'", text: "'Оплата'", key: "'pay:' + event.accountId" })\n@event model Paid1`)
+    .replace('@event model Closed', `@unnotify(#{ key: "'pay:' + event.accountId" })\n@event model Closed`);
+  const steps = FLOW_STEPS
+    .replace('events: [{Paid1: {amount: 40}}]}', 'events: [{Paid1: {amount: 40}}], notified: [{to: boss, text: Оплата, key: "pay:a-1"}]}')
+    .replace('events: [Paid1, Closed]}\n     - when: {Open', 'events: [Paid1, Closed], notified: [], withdrawn: ["pay:a-1"]}\n     - when: {Open');
+  const dir = project(model, flowScenario(steps));
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  writeFileSync(join(dir, 'profile.yaml'), `project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: ${pg ? 'postgres' : 'memory'} }\napi: { kind: http, allowed: true }\n`);
+  const c = jsonCLI(dir, 'check');
+  assert.ok(c.ok, JSON.stringify(c.diagnostics.filter((d: any) => d.severity === 'error')));
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);   // тесты на Postgres сверяют миграции со схемой
+  const test = readFileSync(join(dir, 'go/tests/zz_spec_main_test.go'), 'utf8');
+  assert.equal((test.match(/t\.Run\("шаг \d+: /g) ?? []).length, 7);
+  assert.match(test, /t\.Run\("шаг 3: чтение Account"/);
+  assert.match(test, /h\.svc\.Pay\(h\.ctx, domain\.ActorClerk, "a-2", in\)/);   // запись, созданная прошлым шагом, — по id
+  assert.match(test, /statusBefore := string\(h\.st\.Account\(account\.ID\)\.Status\)/);   // allowed — по статусу перед шагом
+  assert.match(test, /before := h\.snap\(h\.st\.Account\(account\.ID\)\)[^]*h\.isErr\(err, domain\.ErrOverpay\)\n\s*h\.unchanged\(before, h\.st\.Account\(account\.ID\)\)/);   // отказ: запись как до шага
+  if (!HAS_GO) return;
+  goTest(dir);   // память или Postgres (SPEC_PG_URL)
+  const via = process.env.SPEC_VIA;
+  process.env.SPEC_VIA = 'http';
+  try { goTest(dir); } finally { if (via === undefined) delete process.env.SPEC_VIA; else process.env.SPEC_VIA = via; }
+  // испорченный Go: вторая ветка Pay пишет на 1 больше — падает шаг 4, шаги 5–7 не исполняются
+  const cmds = join(dir, 'go/domain/account/zz_commands.go'), src = readFileSync(cmds, 'utf8');
+  const at = src.lastIndexOf('var setPaid int64 = x.Paid + in.Amount');
+  assert.ok(at > 0);
+  writeFileSync(cmds, src.slice(0, at) + src.slice(at).replace('x.Paid + in.Amount', 'x.Paid + in.Amount + 1'));
+  const r = spawnSync('go', ['test', '-count=1', '-v', './tests'], { cwd: join(dir, 'go'), encoding: 'utf8', env: { ...process.env, GOPROXY: 'off', GOFLAGS: '-mod=mod' } });
+  const out = `${r.stdout}${r.stderr}`;
+  assert.notEqual(r.status, 0, out);
+  assert.match(out, /--- FAIL: TestScenario_flow\/шаг_4:_Pay/);
+  assert.match(out, /paid = 101, ожидалось 100/);
+  assert.doesNotMatch(out, /шаг_5/);
+});
+
 test('строки результата запроса: items и rows — синонимы и в нормализации (@scale, момент) — модель строки по представлению (R57)', () => {
   const dir = project(COMMON + `
 @aggregate @initial(S.Active) @terminal()

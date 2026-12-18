@@ -327,6 +327,33 @@ export function nextId(kind: IdKind, existing: Iterable<string>, made = 0): stri
   return domainId(kind, max + made + 1);
 }
 
+// Данные перед каждым шагом многошагового сценария (F01) — для id созданного без id в then.created; одно правило для
+// check и Go-тестов: given (с образцами статуса) и созданное прошлыми шагами (then.created: id указан или предсказан по
+// тем же данным). Отказ ничего не создаёт.
+export function stepWorlds(ir: IR, f: StepsScenario): Record<string, Record<string, Dict>>[] {
+  const w: Record<string, Record<string, Dict>> = {};
+  for (const [t, list] of Object.entries(f.given)) {
+    const a = ir.aggregates[t];
+    if (!a) continue;
+    const ids = givenIds(ir, f.given, t);
+    list.forEach((d, i) => { (w[t] ??= {})[ids[i]] = instantiate(a, d[a.stateField], { ...d, id: ids[i] }); });
+  }
+  const out: Record<string, Record<string, Dict>>[] = [];
+  for (const st of f.steps) {
+    out.push(structuredClone(w));
+    if (!st.when || 'error' in st.then) continue;
+    const type = ownerOf(ir, st.when.command);
+    if (!type) continue;
+    const sc: CommandScenario = { id: f.id, section: f.section, title: f.title, given: f.given, when: st.when, then: st.then };
+    for (const x of st.then.created) {
+      let id = x.data.id;
+      if (id === undefined) try { id = createdIdOf(ir, sc, type, x.type, x.nth, w); } catch { continue; }
+      (w[x.type] ??= {})[String(id)] = { ...x.data, id: String(id) };
+    }
+  }
+  return out;
+}
+
 // id созданного агрегата в сценарии без id в then.created — как в Go-тестах: по правилам модели (DerivedIDs, creates.id).
 // self — агрегат команды из given (с вычисляемыми полями); связи в выражении id — не вычислить: id нужен в then.created.
 // world — мир перед шагом многошагового сценария (F01): занятые id и запись команды — из него, а не из given

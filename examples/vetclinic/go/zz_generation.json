@@ -84,12 +84,12 @@
     "pg/zz_unique_test.go": "4e2893fdceed237e847675570dcec66a04d75169cd133e2e96d3781d4a61b067",
     "pg/zz_vaccination.go": "a66ada2339990c836fbe762042c455cf977b4144b5b17a5fec9c69574dec2d25",
     "pg/zz_visit.go": "896d03e1a3c073ce2b50e8e180f05aaa6bd484e41d7ee7810069e822a5d971be",
-    "tests/zz_harness_test.go": "adb24b21b66b1a43bbd0334cd31806388ac7036ea021c125c65584a4c56d855d",
+    "tests/zz_harness_test.go": "2474c49e5abc5f6ec1a40d276dd3adcb7661a2770aa0ddf6b1b28b97c604068f",
     "tests/zz_spec_appointment_test.go": "c0e1f690f8d1e2475a5bc29aa59db66d50a20c3ebe14d1899e4887c7bfb79a0d",
     "tests/zz_spec_clinic_test.go": "553ac6908f9b9876c12d5c1718affc03445b886dfde61114f09e24a5bf9d508b",
     "tests/zz_spec_invoice_test.go": "4c9742d127e0871eb293648412ffe465c2ee382a1d1789c7725eb8e7325761db",
     "tests/zz_spec_owner_test.go": "153bdf6d4b8d941a8070d9cc0de85530437f5282cd65b52d60bc3bfd763b80f4",
     "tests/zz_spec_visit_test.go": "5e3ed09c046324584edc56cc1f86d07ba00bc3bb3a391a381fc748e9a496f1fd",
-    "tests/zz_store_test.go": "de9868e4c2fa4c89a1f75dba795e70c28690b4e7e2088a960b2206bd4ef17b4f"
+    "tests/zz_store_test.go": "862c5247571abfd66edc0c365fe61661491b7cc56d0732b96176cb6f4008c251"
   }
 }
