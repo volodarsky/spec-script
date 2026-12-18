@@ -42,6 +42,9 @@ export function problems(report, project, status) {
   else for (const key of ['queries', 'reads', 'steps'])
     if (!Number.isInteger(reads[key]) || reads[key] < 0) out.push(`в отчёте parity нет reads.${key}`);
   if (reads && Number.isInteger(reads.steps) && reads.steps !== reads.queries + reads.reads) out.push('reads.steps ≠ queries + reads');
+  // многошаговые (1.12): поле есть, только если они есть; тогда — целые числа сценариев и шагов
+  if ('flows' in r) for (const key of ['scenarios', 'steps'])
+    if (!Number.isInteger(r.flows?.[key]) || r.flows[key] <= 0) out.push(`в отчёте parity неверно flows.${key}: ${JSON.stringify(r.flows?.[key])}`);
   for (const key of ['failures', 'skipped'])
     if (!Array.isArray(r[key])) out.push(`в отчёте parity нет списка ${key}`);
   const backends = Array.isArray(r.backends) ? r.backends : [];
@@ -49,7 +52,7 @@ export function problems(report, project, status) {
   if (!backends.includes('memory')) out.push('parity без стенда в памяти');
   const kinds = { query: 'запрос', read: 'чтение' };
   for (const f of Array.isArray(r.failures) ? r.failures : [])
-    out.push(`расхождение ${f.scenario} (${f.backend}, ${kinds[f.kind] ?? `шаг ${f.step}`})`);
+    out.push(`расхождение ${f.scenario} (${f.backend}, ${kinds[f.kind] ?? `шаг ${f.step}${f.operation ? ' ' + f.operation : ''}`})`);
   const skips = Array.isArray(r.skipped) ? r.skipped : [];
   const skipped = skips.map(s => s.scenario);
   for (const s of skips) if (!allowed.includes(s.scenario)) out.push(`новый пропуск ${s.scenario}: ${s.reason}`);
@@ -67,5 +70,5 @@ if (import.meta.main) {
   const found = error ? [error, ...(Number(status) ? [`parity завершился с кодом ${status}`] : [])] : problems(report, project, status);
   if (found.length) { console.log(found.map(p => `✖ ${project}: ${p}`).join('\n')); process.exit(1); }
   const r = report.result;
-  console.log(`  parity ${project}: ${r.steps} шагов команд и ${r.reads.steps} запросов и чтений на каждом стенде, пропущено ${r.skipped.length} из разрешённых`);
+  console.log(`  parity ${project}: ${r.steps} шагов команд и ${r.reads.steps} запросов и чтений на каждом стенде${r.flows ? `, ${r.flows.steps} шагов в сценариях с шагами (${r.flows.scenarios})` : ''}, пропущено ${r.skipped.length} из разрешённых`);
 }

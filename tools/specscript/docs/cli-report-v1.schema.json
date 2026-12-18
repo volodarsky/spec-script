@@ -211,7 +211,9 @@
           "seed": { "$ref": "#/definitions/count" }, "model": { "type": "string" },
           "scenarios": { "$ref": "#/definitions/count" }, "sequences": { "$ref": "#/definitions/count" },
           "steps": { "$ref": "#/definitions/count" }, "backends": { "$ref": "#/definitions/strings" },
-          "failures": { "type": "array" }, "skipped": { "type": "array" }
+          "failures": { "type": "array" }, "skipped": { "type": "array" },
+          "flows": { "type": "object", "required": ["scenarios", "steps"],
+            "properties": { "scenarios": { "$ref": "#/definitions/count" }, "steps": { "$ref": "#/definitions/count" } } }
         }
       } } }
     }

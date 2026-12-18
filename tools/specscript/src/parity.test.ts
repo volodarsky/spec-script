@@ -55,6 +55,13 @@ test('выпуск: новый пропуск, исчезнувший пропу
   assert.match(problems(report([], [{ scenario: 'q/a', backend: 'memory', step: 1, kind: 'query' }]), 'examples/vetclinic', 0).join(), /расхождение q\/a \(memory, запрос\)/);
   const noReads = report([]); delete (noReads.result as any).reads;
   assert.match(problems(noReads, 'examples/vetclinic', 0).join(), /без запросов и чтений — запустите с --include-reads/);
+  // 1.12: многошаговые — шаг и операция в расхождении; поле flows, если есть, — с числами
+  assert.match(problems(report([], [{ scenario: 'inv/pay-flow', backend: 'memory', step: 2, kind: 'flow', operation: 'Pay' }]), 'examples/vetclinic', 0).join(),
+    /расхождение inv\/pay-flow \(memory, шаг 2 Pay\)/);
+  const flows = report([]); (flows.result as any).flows = { scenarios: 1, steps: 4 };
+  assert.deepEqual(problems(flows, 'examples/vetclinic', 0), []);
+  (flows.result as any).flows = { scenarios: 1 };
+  assert.match(problems(flows, 'examples/vetclinic', 0).join(), /неверно flows\.steps/);
 });
 
 test('выпуск: parity-check запускается из пути с пробелами и останавливает выпуск по коду выхода и чтению отчёта', () => {

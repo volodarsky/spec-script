@@ -124,6 +124,22 @@ export function traceCommand(ir: IR, sc: CommandScenario, args: Dict[], point?: 
 // Наблюдение запроса или чтения (parity --include-reads, P03): тот же путь, что в check, без печати диагностики;
 // мир given и фактический ответ симулятора — до сравнения с then (поля then в ответ не подставляются).
 export type ReadObservation = { world: Record<string, Record<string, Dict>>; out: Dict };
+// Наблюдения многошагового сценария (parity, F01 M4): шаги — на мире после прошлого шага, как в check; на шаг —
+// трасса команды (состояния given и созданных прошлыми шагами, созданные, события, уведомления) или ответ запроса/чтения.
+// Ожидания then шага-команды не сверяются (это check), ошибка самого сценария — с её кодом.
+export type FlowObservation = { kind: 'command'; step: Step; withdraw: string[] } | ({ kind: 'query' | 'read' } & ReadObservation);
+export function traceFlow(ir: IR, f: StepsScenario, point?: SourcePoint): FlowObservation[] {
+  const obs: FlowObservation[] = [];
+  const file = { path: '', points: [], flowPoints: point ? [point] : [], title: '', sections: { [f.section]: { title: '' } },
+    scenarios: [], flows: [{ ...f, index: 0 }] } as unknown as LoadedScenarios;
+  const inner = reportFor('check', true);
+  check(inner, [file], undefined, ir, undefined, undefined, false, undefined, obs);
+  const d = inner.diagnostics.find(x => x.severity === 'error');
+  if (d) throw new InputError({ ...d, scenario: d.scenario ?? f.id }, `${f.id}: ${d.message}`);
+  if (obs.length !== f.steps.length) throw new Error(`${f.id}: неполная трасса симулятора (${obs.length} из ${f.steps.length} шагов)`);
+  return obs;
+}
+
 export function observeRead(ir: IR, sc: QueryScenario | ReadScenario, point?: SourcePoint): ReadObservation {
   const results = new Map<string, Observation>();
   const file = { path: '', points: point ? [point] : [], title: '', sections: { [sc.section]: { title: '' } }, scenarios: [sc] };
@@ -165,13 +181,13 @@ export function simulate(ir: IR, files: LoadedScenarios[]) {
 }
 
 function check(report: Report, files: LoadedScenarios[], targets: CompiledModel['targets'] | undefined, ir: IR,
-  results?: Map<string, Observation>, trace?: Trace, withChecks = false, seen?: Partial<ReadObservation>): CheckCoverage[] | undefined {
+  results?: Map<string, Observation>, traceOf?: Trace, withChecks = false, seen?: Partial<ReadObservation>, flowObs?: FlowObservation[]): CheckCoverage[] | undefined {
   const { log, strict, summary } = report;
   if (summary.errors) return;
   summary.total = files.reduce((n, f) => n + f.scenarios.length + (f.flows?.length ?? 0), 0);
   // запись id «агрегат_число» (числовые ключи) -> id домена; чужой префикс там, где модель знает вид id, — ошибка сценария
   const IDS = new Map<string, ScenarioIds>();
-  if (!trace && !seen) for (const f of files) for (const [id, x] of resolveScenarioIds(ir, f, loadProfile(), !!results)) IDS.set(id, x);
+  if (!traceOf && !seen && !flowObs) for (const f of files) for (const [id, x] of resolveScenarioIds(ir, f, loadProfile(), !!results)) IDS.set(id, x);
 
   // цели заготовок Postgres-тестов — то же правило, что у стенда (rel.ts: stubPlan)
   // ключи настраиваемых полей, занятые полями модели (только с Postgres: в памяти ключи не делятся)
@@ -222,7 +238,9 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   };
   const failed: string[] = [];   // ошибки ещё раз — в конце, рядом с итогом (вывод длинный)
   // шаг многошагового сценария (F01): мир перед шагом, мир после него, начало сообщений «шаг N (операция): »
-  const STEP: { world?: World; after?: World; ids?: Record<string, Record<string, Dict>>; prefix: string } = { prefix: '' };   // ids — stepWorlds: как предскажет Go-тест
+  // trace, refs, seen — наблюдения шага для parity (traceFlow): трасса команды, записи для сравнения (given и созданные), ответ чтения
+  const STEP: { world?: World; after?: World; ids?: Record<string, Record<string, Dict>>; prefix: string;
+    trace?: Trace; refs?: { t: string; id: string }[]; seen?: Partial<ReadObservation> } = { prefix: '' };   // ids — stepWorlds: как предскажет Go-тест
   const worldOf = (sc: Scenario) => STEP.world ?? sim.buildWorld(sc, m => fail(sc.id, m));
   const stepScenario = (f: StepsScenario, st: ScenarioStep): Scenario => {
     const common = { id: f.id, section: f.section, title: f.title, ...(f.why !== undefined ? { why: f.why } : {}), given: f.given };
@@ -299,7 +317,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     sim.takeChecks();
     const out: any = denied ? { error: 'ActorNotAllowed' } : sim.runQuery(world, type, sc.query.view, { ...sc.query.args }, { id: sc.query.as ?? '', role: sc.query.actor }, sc.query.count ? { all: true } : { limit: sc.query.limit, after: sc.query.after, sort: sc.query.sort });
     pendingHits = sim.takeChecks();
-    if (seen) { seen.world = world; seen.out = out; }
+    if (seen ?? STEP.seen) Object.assign((seen ?? STEP.seen)!, { world, out });
     if (results) {
       // Идентификаторы исходных строк проекции не входят в её результат.
       if ('error' in out) observe(sc, world, out);
@@ -347,7 +365,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     const read = sim.read(world, sc.read);
     pendingHits = sim.takeChecks();
     const out = 'error' in read ? { error: read.error } : read;
-    if (seen) { seen.world = world; seen.out = out; }
+    if (seen ?? STEP.seen) Object.assign((seen ?? STEP.seen)!, { world, out });
     if (results) { observe(sc, world, out); return; }
     // отказ по условию чтения закрывает пробел, отсутствующий id — нет
     cover(coveredReads, `${type}:${'error' in read ? (read.error === 'NotFound' && !read.denied ? 'missing' : read.error) : 'ok'}`);
@@ -439,7 +457,18 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       STEP.world = world; STEP.after = world; STEP.ids = worlds[n];
       STEP.prefix = `шаг ${n + 1} (${sc.when?.command ?? sc.query?.view ?? `чтение ${sc.read!.type}`}): `;
       if (current) current.command = sc.when?.command;
+      if (flowObs) {
+        if (n === 0) STEP.refs = Object.entries<Dict[]>(f.given).flatMap(([t, records]) => givenIds(ir, f.given, t).slice(0, records.length).map(id => ({ t, id })));
+        if (sc.when) STEP.trace = { args: [sc.when.args], steps: [] }; else STEP.seen = {};
+      }
       try { attempt(sc, file); } finally { STEP.world = undefined; STEP.prefix = ''; }
+      if (flowObs) {
+        const tr = STEP.trace, sn = STEP.seen;
+        STEP.trace = undefined; STEP.seen = undefined;
+        if (tr?.steps.length) flowObs.push({ kind: 'command', step: tr.steps[0], withdraw: tr.steps[0].withdrawn });
+        else if (sn?.out) flowObs.push({ kind: sc.query ? 'query' : 'read', world: sn.world!, out: sn.out });
+        else return false;
+      }
       hits.push(...pendingHits);
       if (summary.errors !== before) return false;
       world = STEP.after;
@@ -462,9 +491,9 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       const before = summary.errors;
       observations.length = 0;
       pendingHits = [];
-      if ('f' in x) { if (!results && !trace && !seen) checkFlow(x.f, file); }
+      if ('f' in x) { if (flowObs || (!results && !traceOf && !seen)) checkFlow(x.f, file); }
       else attempt(x.sc, file);
-      if (summary.errors === before && ('sc' in x || (!results && !trace && !seen))) commit(id, pendingHits);
+      if (summary.errors === before && ('sc' in x || (!results && !traceOf && !seen && !flowObs))) commit(id, pendingHits);
     }
   }
 
@@ -559,9 +588,10 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     else if (world) {
       const execute = (w: World, args: Dict): Outcome => denied ? { error: 'ActorNotAllowed' }
         : sim.run(w, type, targetId, sc.when.command, args, { id: sc.when.as ?? '', role: sc.when.actor });
+      const trace = traceOf ?? STEP.trace;
       if (trace) {
         let current = world;
-        const refs = Object.entries<Dict[]>(sc.given).flatMap(([t, records]) => records.map(data => {
+        const refs = STEP.refs ?? Object.entries<Dict[]>(sc.given).flatMap(([t, records]) => records.map(data => {
           const a = ir.aggregates[t];
           return { t, id: String(data.id ?? a.examples?.[data[a.stateField]]?.id ?? a.examples?.base?.id) };
         }));
@@ -602,6 +632,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
           }
           trace.steps.push(step);
         }
+        if (STEP.world) STEP.after = current;   // шаг: следующий — на мире после этого (отказ — прежний)
         return;
       }
       sim.takeChecks();

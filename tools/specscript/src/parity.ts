@@ -6,17 +6,17 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
-import { loadScenarioSet, observeRead, traceCommand, type Trace } from './check.ts';
+import { loadScenarioSet, observeRead, traceCommand, traceFlow, type FlowObservation, type Trace } from './check.ts';
 import { compileModel } from './compile-model.ts';
 import { InputError, reportFor } from './diagnostics.ts';
 import { CODES } from './codes.ts';
-import { agentParams, DEFAULT_AT, loadIR, ownerOf, parseIR, resolveScenarioIds, viewOwnerOf, withDerived, type Dict, type IR, type QueryScenario, type ReadScenario } from './lib.ts';
+import { agentParams, DEFAULT_AT, loadIR, ownerOf, parseIR, resolveScenarioIds, viewOwnerOf, withDerived, type Dict, type IR, type QueryScenario, type ReadScenario, type StepsScenario } from './lib.ts';
 import { loadProfile } from './rel.ts';
 import { markProblem } from './generation.ts';
 import { planDiff } from './plan-diff.ts';
 import { relatedCommands } from './impact.ts';
 import { difference, shrink, variations, type Difference } from './parity-cases.ts';
-import type { Fixture, ReadFixture, Run } from './parity-go.ts';
+import type { Fixture, FlowFixture, ReadFixture, Run } from './parity-go.ts';
 
 const argv = process.argv.slice(3);
 const report = reportFor('parity', argv.includes('--json'));
@@ -99,10 +99,21 @@ function mismatch(ir: IR, trace: Trace, actual: Dict[]) {
 }
 
 type Trial = { fixture: number; trace: Trace };
-type Failure = Difference & { scenario: string; backend: string; step: number; args?: Dict[]; kind?: 'command' | 'query' | 'read' };
+type Failure = Difference & { scenario: string; backend: string; step: number; args?: Dict[]; kind?: 'command' | 'query' | 'read' | 'flow'; operation?: string };
 const input = ({ sc }: Fixture) => ({ given: sc.given, when: { at: DEFAULT_AT, ...sc.when }, rules: sc.rules ?? {} });
 const readInput = ({ sc }: ReadFixture) => sc.query ? { given: sc.given, query: { at: DEFAULT_AT, ...sc.query }, rules: (sc as any).rules ?? {} }
   : { given: sc.given, read: { at: DEFAULT_AT, ...sc.read }, rules: (sc as any).rules ?? {} };
+// вход многошагового (повтор v3): given, шаги с разрешёнными моментами, правила
+const flowInput = ({ f }: FlowFixture) => ({ given: f.given, steps: f.steps.map(st => st.when ? { when: { at: DEFAULT_AT, ...st.when } }
+  : st.query ? { query: { at: DEFAULT_AT, ...st.query } } : { read: { at: DEFAULT_AT, ...st.read } }), rules: f.rules ?? {} });
+const stepOp = (f: StepsScenario, n: number) => { const st = f.steps[n]; return st.when?.command ?? st.query?.view ?? `чтение ${st.read!.type}`; };
+// наблюдение шага в общем виде: команда — как у одиночного шага, запрос и чтение — как у --include-reads
+function flowComparable(ir: IR, f: StepsScenario, n: number, o: Dict, go: boolean, sim?: FlowObservation) {
+  const st = f.steps[n];
+  if (st.when) return comparable(ir, go ? o : (sim as any).step, go);
+  const rf = { sc: { ...st, given: f.given } as any, raw: undefined, kind: st.query ? 'query' : 'read' } as ReadFixture;
+  return readComparable(ir, rf, go ? o : (sim as any).out, go, (sim as any)?.world);
+}
 const asRun = ({ fixture, trace }: Trial): Run => ({ fixture,
   steps: trace.steps.map((s, i) => ({ args: trace.args[i], withdraw: s.withdrawn })) });
 
@@ -122,7 +133,8 @@ async function parity(dir: string) {
   // версия 1 — команда (как в 1.9), версия 2 — запрос или чтение (P01): вход — сам сценарий, без args
   if (opt.replay && !(replay?.version === 1 && typeof replay.scenario === 'string' && Array.isArray(replay.args) &&
       replay.args.length && replay.args.length <= 3 && ['memory', 'postgres'].includes(replay.backend) ||
-      replay?.version === 2 && typeof replay.scenario === 'string' && ['query', 'read'].includes(replay.kind) && ['memory', 'postgres'].includes(replay.backend)))
+      replay?.version === 2 && typeof replay.scenario === 'string' && ['query', 'read'].includes(replay.kind) && ['memory', 'postgres'].includes(replay.backend) ||
+      replay?.version === 3 && typeof replay.scenario === 'string' && replay.kind === 'flow' && ['memory', 'postgres'].includes(replay.backend)))
     invalid('parity.replay', 'неверный файл повтора parity');
   const reading = !!opt['include-reads'] || replay?.version === 2;
   const seed = replay ? integer(String(replay.seed), 0xffffffff, 'parity.replay') : integer(opt.seed ?? '1', 0xffffffff);
@@ -149,7 +161,7 @@ async function parity(dir: string) {
   // изменения или удаления таблицы вход по-прежнему воспроизводим.
   const replayPath = join(dir, 'replay.scenarios.yaml');
   if (replay) {
-    if (!(replay.version === 1 ? replay.raw?.when : replay.raw?.[replay.kind]) || replay.raw.id !== scenario) invalid('parity.replay', 'нет исходного сценария в файле повтора');
+    if (!(replay.version === 1 ? replay.raw?.when : replay.version === 3 ? Array.isArray(replay.raw?.steps) : replay.raw?.[replay.kind]) || replay.raw.id !== scenario) invalid('parity.replay', 'нет исходного сценария в файле повтора');
     writeFileSync(replayPath, JSON.stringify({ title: 'Повтор', sections: { replay: { title: 'Повтор' } },
       scenarios: [{ ...replay.raw, section: 'replay' }] }));
   }
@@ -157,6 +169,7 @@ async function parity(dir: string) {
   if (report.summary.errors) return;
   const fixtures: Fixture[] = [], trials: Trial[] = [];
   const readFixtures: ReadFixture[] = [];
+  const flowFixtures: FlowFixture[] = [];
   let notCommand: string | undefined;   // --scenario выбрал запрос или чтение без --include-reads
   const skipped: { scenario: string; reason: string }[] = [];
   const hooks = Object.entries(ir.aggregates).flatMap(([type, a]) =>
@@ -164,6 +177,19 @@ async function parity(dir: string) {
   const opaque = new Map(relatedCommands(ir, hooks, new Map()).map(c => [c.command, c.path]));
   for (const file of files) {
     const ids = resolveScenarioIds(ir, file);
+    // многошаговые (D12): сверка по шагам, без вариаций; шаг с эффектом impl/ — пропуск всего сценария
+    for (const [k, f] of (file.flows ?? []).entries()) {
+      if (scenario !== undefined && f.id !== scenario) continue;
+      if (replay && replay.version !== 3) continue;
+      const problem = ids.get(f.id)?.errors[0];
+      if (problem) invalid('scenario.check', `${f.id}: ${problem}`, f.id);
+      const hook = f.steps.flatMap(st => st.when ? [opaque.get(`${ownerOf(ir, st.when.command)}.${st.when.command}`)] : []).find(Boolean);
+      if (hook) { skipped.push({ scenario: f.id, reason: `эффект impl/: ${hook.join(' → ')}` }); continue; }
+      const fx: FlowFixture = { f, raw: file.rawFlows?.[k], point: file.flowPoints?.[k] };
+      if (replay && !isDeepStrictEqual(replay.input, flowInput(fx))) invalid('parity.replay', `${f.id}: исходные данные изменились`, f.id);
+      flowFixtures.push(fx);
+    }
+    if (replay?.version === 3) continue;
     for (const [i, sc] of file.scenarios.entries()) {
       if (scenario !== undefined && sc.id !== scenario) continue;
       if (!sc.when) {
@@ -208,13 +234,15 @@ async function parity(dir: string) {
     }
   }
   if (notCommand) invalid('cli.option', `${scenario} — ${notCommand}; добавьте --include-reads`);
-  if (!fixtures.length && !readFixtures.length && scenario !== undefined && !skipped.length)
+  const none = !fixtures.length && !readFixtures.length && !flowFixtures.length;
+  if (none && scenario !== undefined && !skipped.length)
     invalid('cli.option', reading ? `нет сценария ${scenario}` : `нет сценария команды ${scenario}`);
-  if (!fixtures.length && !readFixtures.length) throw new Error(skipped[0]?.reason ?? `нет сценариев команд${scenario ? ': ' + scenario : ''}`);
+  if (none) throw new Error(skipped[0]?.reason ?? `нет сценариев команд${scenario ? ': ' + scenario : ''}`);
   // симулятор — до Go: ошибка самого сценария — его код, а не сбой стенда
   const readSims = readFixtures.map(f => observeRead(ir, f.sc, f.point));
+  const flowSims = flowFixtures.map(x => traceFlow(ir, x.f, x.point));
   const { compileProbe } = await import('./parity-go.ts');
-  const run = compileProbe(dir, fixtures, readFixtures);
+  const run = compileProbe(dir, fixtures, readFixtures, flowFixtures);
   const runs = trials.map(asRun);
   const failures: Failure[] = [];
   const backends = pg ? ['memory', 'postgres'] : ['memory'];
@@ -248,6 +276,31 @@ async function parity(dir: string) {
       report.add({ code: 'parity.mismatch', source: 'parity', severity: 'error', scenario: sc.id,
         command: sc.when.command, field: detail.path, message }, `✖ ${message}`);
     }
+    // многошаговые: шаги по порядку, первое расхождение — с номером и операцией шага; дальше шаги не сравниваются
+    const flowGot = run.flows(flowFixtures.map((_, i) => ({ flow: i, withdraw: flowSims[i].map(o => o.kind === 'command' ? o.withdraw : []) })),
+      flowFixtures.map(x => x.f.steps.length), url);
+    for (const [i, { f }] of flowFixtures.entries()) {
+      for (const [n, sim] of flowSims[i].entries()) {
+        const d = sim.kind === 'command' && sim.step.violation && !sim.step.error
+          ? { path: 'invariant', expected: 'выполнен', actual: sim.step.violation }
+          : difference(flowComparable(ir, f, n, {}, false, sim), flowComparable(ir, f, n, flowGot[i][n], true))
+            ?? (sim.kind === 'command' && sim.step.ensures ? { path: 'ensures', expected: 'выполнено', actual: sim.step.ensures }
+              : sim.kind === 'command' && sim.step.violation ? { path: 'invariant', expected: 'выполнен', actual: sim.step.violation } : undefined);
+        if (!d) continue;
+        const failure: Failure = { scenario: f.id, backend, step: n + 1, kind: 'flow', operation: stepOp(f, n), ...d };
+        if (opt.save && !failures.length) writeFileSync(opt.save, JSON.stringify({
+          version: 3, kind: 'flow', model: hash, irVersion: ir.irVersion, seed, raw: flowFixtures[i].raw, input: flowInput(flowFixtures[i]), ...failure,
+        }, null, 2) + '\n', { flag: 'wx' });
+        failures.push(failure);
+        const show = (x: unknown) => JSON.stringify(x) ?? 'отсутствует';
+        const message = d.path === 'ensures' && d.expected === 'выполнено' || d.path === 'invariant'
+          ? `${f.id} (${backend}, шаг ${n + 1} ${stepOp(f, n)}): нарушено ${d.path === 'ensures' ? 'постусловие' : 'инвариант'} ${d.actual} — контракт модели нарушен`
+          : `${f.id} (${backend}, шаг ${n + 1} ${stepOp(f, n)}) ${d.path}: ${show(d.expected)} → ${show(d.actual)}`;
+        report.add({ code: 'parity.mismatch', source: 'parity', severity: 'error', scenario: f.id,
+          command: f.steps[n].when?.command ?? f.steps[n].query?.view ?? `Read${f.steps[n].read!.type}`, field: d.path, message }, `✖ ${message}`);
+        break;
+      }
+    }
     // запросы и чтения: один шаг; расхождение — первый путь, где ответы различаются
     const got = run.reads(readFixtures.map((_, i) => i), url);
     for (const [i, f] of readFixtures.entries()) {
@@ -270,9 +323,12 @@ async function parity(dir: string) {
   report.log(`Сценариев команд: ${fixtures.length}; последовательностей: ${runs.length}; шагов: ${steps}; стенды: ${backends.join(', ')}; расхождений: ${failures.length}`);
   const queries = readFixtures.filter(f => f.kind === 'query').length;
   if (reading) report.log(`Запросов: ${queries}; чтений: ${readFixtures.length - queries}; шагов: ${readFixtures.length}`);
+  const flowSteps = flowFixtures.reduce((n, x) => n + x.f.steps.length, 0);
+  if (flowFixtures.length) report.log(`Сценариев с шагами: ${flowFixtures.length}; шагов: ${flowSteps}`);
   return { seed, model: hash, scenarios: fixtures.length, sequences: runs.length, steps, backends, failures,
     skipped: reading ? skipped.map(s => ({ ...s, kind: 'command' as const })) : skipped,
-    ...(reading ? { reads: { queries, reads: readFixtures.length - queries, steps: readFixtures.length } } : {}) };
+    ...(reading ? { reads: { queries, reads: readFixtures.length - queries, steps: readFixtures.length } } : {}),
+    ...(flowFixtures.length ? { flows: { scenarios: flowFixtures.length, steps: flowSteps } } : {}) };
 }
 
 const temp = mkdtempSync(join(tmpdir(), 'specscript-parity-'));

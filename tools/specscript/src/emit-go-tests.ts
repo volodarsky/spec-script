@@ -132,6 +132,26 @@ const RULES = Object.entries<any>((ir as any).rules ?? {});   // внешние 
 
 // Одни и те же образцы, порядок записи, заготовки Postgres и счётчики id
 // для обычного сценария и сопоставления с симулятором.
+// Подготовка многошагового сценария (F01): given один раз; заготовки и счётчики id — как у одиночного, по первому
+// шагу-команде; заготовки остальных шагов-команд — по данным перед своим шагом (stepWorlds). Без команд — только given.
+export function flowSetup(f: StepsScenario, raw: any, quote = bq) {
+  const worlds = stepWorlds(ir, f);
+  const scs: any[] = stepScenarios(f);
+  const first = scs.findIndex(x => x.when);
+  if (first < 0) return givenGo(f as any, quote);
+  const setup = commandSetup(scs[first], { ...raw, ...raw?.steps?.[first] }, ownerOf(ir, scs[first].when.command)!, quote);
+  const extra = new Set<string>();
+  scs.forEach((x, n) => {
+    if (x.when && n !== first) for (const l of ensureGo(x, { id: f.id, ...raw?.steps?.[n] }, ownerOf(ir, x.when.command)!, worlds[n]).split('\n'))
+      if (l && !setup.code.includes(l)) extra.add(l);
+  });
+  return { code: setup.code + [...extra].map(l => l + '\n').join(''), vars: setup.vars };
+}
+
+// шаг как одиночный сценарий: общие given, rules, заголовок — у сценария; операция и ожидания — у шага
+export const stepScenarios = (f: StepsScenario): any[] => f.steps.map((stp: any) => ({ id: f.id, section: f.section, title: f.title, why: f.why,
+  given: f.given, rules: f.rules, ...(stp.when ? { when: stp.when } : stp.query ? { query: stp.query } : { read: stp.read }), then: stp.then }));
+
 export function commandSetup(sc: import('./lib.ts').CommandScenario, raw: unknown, type: string, quote = bq) {
   const { code, vars } = givenGo(sc, quote);
   let setup = code + ensureGo(sc, raw, type);
@@ -312,25 +332,12 @@ export function emitTests(): void {
     // многошаговый (F01): один тест, given и правила — один раз, шаги — блоками подряд в одном хранилище
     const emitFlow = (f: StepsScenario, raw: any) => {
       const worlds = stepWorlds(ir, f);
-      const scs: any[] = f.steps.map((stp: any) => ({ id: f.id, section: f.section, title: f.title, why: f.why, given: f.given, rules: f.rules,
-        ...(stp.when ? { when: stp.when } : stp.query ? { query: stp.query } : { read: stp.read }), then: stp.then }));
+      const scs = stepScenarios(f);
       const description = `${f.title}${f.why ? ' — ' + f.why : ''}`.replace(/\r?\n/g, '\n// ');
       s += `// ${description}\nfunc ${testName(f.id)}(t *testing.T) {\n\th := newHarness(t)\n`;
       if (RULES.length) s += `\th.svc.SetRules(testRules{${Object.entries(f.rules ?? {}).map(([k, v]) => `${q(k)}: ${v}`).join(', ')}})\n`;
-      // заготовки и счётчики id — как у одиночного: given один раз, заготовки — по всем шагам-командам
-      const firstCmd = scs.find((x: any) => x.when);
-      let vars: Record<string, { v: string; id: string }[]>;
-      if (firstCmd) {
-        const setup = commandSetup(firstCmd, { ...raw, ...raw.steps[scs.indexOf(firstCmd)] }, ownerOf(ir, firstCmd.when.command)!);
-        vars = setup.vars;
-        const extra = new Set<string>();
-        scs.forEach((x: any, n: number) => { if (x.when && x !== firstCmd) for (const l of ensureGo(x, { id: f.id, ...raw.steps[n] }, ownerOf(ir, x.when.command)!, worlds[n]).split('\n')) if (l && !setup.code.includes(l)) extra.add(l); });
-        s += setup.code + [...extra].map(l => l + '\n').join('');
-      } else {
-        const g = givenGo(f as any);
-        vars = g.vars;
-        s += g.code;
-      }
+      const { code, vars } = flowSetup(f, raw);
+      s += code;
       scs.forEach((x: any, n: number) => emitOne(x, raw.steps[n], { n, title: f.steps[n].title, vars, world: worlds[n] }));
       s += `}\n\n`;
     };

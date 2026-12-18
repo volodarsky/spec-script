@@ -8733,7 +8733,8 @@ test('многошаговый сценарий (F01, M2): неожиданны�
   }
 });
 
-test('многошаговый сценарий (F01, M3): Go-тест — шаги подтестами в одном хранилище (память, HTTP, Postgres); события, уведомления и allowed — по шагу; ошибка останавливает на своём шаге', () => {
+// путь оплаты с уведомлением (оплата — уведомить, закрытие — снять) и allowed: проект для Go-теста и parity (M3, M4)
+function notifyFlowProject(pg: boolean) {
   const model = FLOW_MODEL
     .replace('@event model Paid1', `@notify(#{ to: "'boss'", text: "'Оплата'", key: "'pay:' + event.accountId" })\n@event model Paid1`)
     .replace('@event model Closed', `@unnotify(#{ key: "'pay:' + event.accountId" })\n@event model Closed`);
@@ -8741,8 +8742,13 @@ test('многошаговый сценарий (F01, M3): Go-тест — ша�
     .replace('events: [{Paid1: {amount: 40}}]}', 'events: [{Paid1: {amount: 40}}], notified: [{to: boss, text: Оплата, key: "pay:a-1"}]}')
     .replace('events: [Paid1, Closed]}\n     - when: {Open', 'events: [Paid1, Closed], notified: [], withdrawn: ["pay:a-1"]}\n     - when: {Open');
   const dir = project(model, flowScenario(steps));
-  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
   writeFileSync(join(dir, 'profile.yaml'), `project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: ${pg ? 'postgres' : 'memory'} }\napi: { kind: http, allowed: true }\n`);
+  return dir;
+}
+
+test('многошаговый сценарий (F01, M3): Go-тест — шаги подтестами в одном хранилище (память, HTTP, Postgres); события, уведомления и allowed — по шагу; ошибка останавливает на своём шаге', () => {
+  const pg = !!process.env.SPEC_PG_URL && HAS_GO;
+  const dir = notifyFlowProject(pg);
   const c = jsonCLI(dir, 'check');
   assert.ok(c.ok, JSON.stringify(c.diagnostics.filter((d: any) => d.severity === 'error')));
   const g = specscript(dir, 'gen');
@@ -8770,6 +8776,46 @@ test('многошаговый сценарий (F01, M3): Go-тест — ша�
   assert.match(out, /--- FAIL: TestScenario_flow\/шаг_4:_Pay/);
   assert.match(out, /paid = 101, ожидалось 100/);
   assert.doesNotMatch(out, /шаг_5/);
+});
+
+test('многошаговый сценарий (F01, M4): parity сверяет шаги на каждом стенде; расхождение — с номером и операцией шага, дальше шаги не сравниваются; повтор версии 3', { skip: !HAS_GO }, () => {
+  const pg = !!process.env.SPEC_PG_URL;
+  const dir = notifyFlowProject(pg);
+  assert.ok(jsonCLI(dir, 'check').ok);
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  goTest(dir);
+  const args = pg ? ['--postgres'] : [];
+  const ok = jsonCLI(dir, 'parity', ...args);
+  assert.ok(ok.ok, JSON.stringify(ok.diagnostics));
+  assert.deepEqual(ok.result.flows, { scenarios: 1, steps: 7 });
+  assert.deepEqual([ok.result.scenarios, ok.result.failures], [0, []]);
+  assert.deepEqual(ok.result.backends, pg ? ['memory', 'postgres'] : ['memory']);
+  // мутация: вторая ветка Pay пишет на 1 больше — расходится шаг 4 (первая ветка — шаги 1 и 6 — верна)
+  const cmds = join(dir, 'go/domain/account/zz_commands.go'), src = readFileSync(cmds, 'utf8');
+  const at = src.lastIndexOf('var setPaid int64 = x.Paid + in.Amount');
+  writeFileSync(cmds, src.slice(0, at) + src.slice(at).replace('x.Paid + in.Amount', 'x.Paid + in.Amount + 1'));
+  forgeMark(dir);
+  const save = join(dir, 'replay.json');
+  const bad = jsonCLI(dir, 'parity', ...args, '--save', save);
+  assert.equal(bad.ok, false);
+  const m = bad.diagnostics.filter((d: any) => d.code === 'parity.mismatch');
+  assert.equal(m.length, pg ? 2 : 1, JSON.stringify(bad.diagnostics));
+  assert.match(m[0].message, /^flow \(memory, шаг 4 Pay\) states\.Account\.a-1\.paid: 100 → 101$/);
+  assert.deepEqual([m[0].scenario, m[0].command, m[0].field], ['flow', 'Pay', 'states.Account.a-1.paid']);
+  assert.deepEqual(bad.result.failures.map((f: any) => [f.backend, f.step, f.kind, f.operation]),
+    [['memory', 4, 'flow', 'Pay'], ...(pg ? [['postgres', 4, 'flow', 'Pay']] : [])]);
+  const saved = JSON.parse(readFileSync(save, 'utf8'));
+  assert.deepEqual([saved.version, saved.kind, saved.scenario, saved.step, saved.raw.id, saved.input.steps.length], [3, 'flow', 'flow', 4, 'flow', 7]);
+  const again = jsonCLI(dir, 'parity', ...args, '--replay', save);
+  assert.equal(again.ok, false);
+  assert.match(again.diagnostics.find((d: any) => d.code === 'parity.mismatch').message, /^flow \(memory, шаг 4 Pay\)/);
+  // повтор самодостаточен (сценарий — из файла), но вход в файле должен совпасть с раскрытым из него сценарием
+  saved.input.steps[3].when.args.amount = 61;
+  writeFileSync(save, JSON.stringify(saved));
+  const changed = jsonCLI(dir, 'parity', ...args, '--replay', save);
+  assert.equal(changed.diagnostics[0].code, 'parity.replay', JSON.stringify(changed.diagnostics));
+  assert.match(changed.diagnostics[0].message, /flow: исходные данные изменились/);
 });
 
 test('строки результата запроса: items и rows — синонимы и в нормализации (@scale, момент) — модель строки по представлению (R57)', () => {
