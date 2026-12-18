@@ -125,6 +125,15 @@ upgrade() {
   git diff --exit-code --stat -- go/impl spec tsp migrations
   git_ add -A . && git_ commit -qm "Обновление на $version" --allow-empty
 
+  # Наблюдений — по сценарию и по шагу сценария с шагами (1.12): их число — из diff проекта с самим собой
+  report diff diff --base HEAD
+  observed="$(node -e '
+    const assert = require("node:assert/strict");
+    const { result: r } = require(process.argv[1]);
+    assert.deepEqual([r.changes, r.migrations, r.observations.changed, r.observations.skipped], [[], [], [], []]);
+    assert.ok(r.observations.compared >= Number(process.argv[2]), `наблюдений ${r.observations.compared} меньше сценариев ${process.argv[2]}`);
+    console.log(r.observations.compared);
+  ' "$W/diff.json" "$total")"
   # Снимки модели из Git: без номера (0.20.0), первой версии IR (0.21.0) и базы.
   local snapshots="v$base"
   [ "$base" != 0.29.0 ] || snapshots="v0.20.0 v0.21.0 v0.29.0"
@@ -137,7 +146,7 @@ upgrade() {
       assert.deepEqual([r.changes, r.migrations, r.observations.changed, r.observations.skipped], [[], [], [], []]);
       assert.equal(r.observations.compared, Number(process.argv[3]));
       console.log(`  diff ${r.base}: сравнено ${r.observations.compared}, без расхождений`);
-    ' "$W/diff.json" "$(git rev-parse "$rev^{commit}")" "$total"
+    ' "$W/diff.json" "$(git rev-parse "$rev^{commit}")" "$observed"
   done
 
   # Карта контекстов: с 1.1.0 она в profile.yaml ветклиники; у прежних баз — из документации пакета базы.
