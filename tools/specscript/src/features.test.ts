@@ -8723,7 +8723,7 @@ test('многошаговый сценарий (F01, M2): неожиданны�
     // отказ, которого нет
     [FLOW_STEPS.replace('{Pay: {amount: 100}, by: Boss', '{Pay: {amount: 10}, by: Boss'), /^шаг 2 \(Pay\): ожидалась ошибка Overpay, а модель выполняет команду успешно/],
     // id созданного — по миру шага: Open без id в then.created предсказывается id фабрики
-    [FLOW_STEPS.replace('{Pay: {amount: 5}, by: Clerk, on: a-2}', '{Pay: {amount: 5}, by: Clerk, on: a-3}'), /^шаг 6 \(Pay\): when\.on: в given нет Account a-3/],
+    [FLOW_STEPS.replace('{Pay: {amount: 5}, by: Clerk, on: a-2}', '{Pay: {amount: 5}, by: Clerk, on: a-3}'), /^шаг 6 \(Pay\): when\.on: ни в given, ни среди созданных прошлыми шагами нет Account a-3/],
   ] as const) {
     const c = jsonCLI(project(FLOW_MODEL, flowScenario(steps)), 'check');
     const e = c.diagnostics.filter((d: any) => d.severity === 'error');

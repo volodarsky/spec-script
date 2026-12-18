@@ -1,5 +1,6 @@
 // Проверка отчёта `parity --json` при выпуске: release.sh (рабочие копии) и compat.sh (обновлённые проекты).
-//   node parity-check.mjs <отчёт.json> <проект: examples/vetclinic | tools/lab> <код выхода parity>
+//   node parity-check.mjs <отчёт.json> <проект: examples/vetclinic | tools/lab> <код выхода parity> [--base]
+// --base — проект из прежнего выпуска (compat.sh): сценариев с шагами (1.12) в нём нет, flows не требуется.
 // Пропуск разрешён только для сценариев из списка ниже: их команды вызывают эффекты impl/,
 // симулятор их не исполняет. Новый пропуск, расхождение, отчёт без результата или ненулевой
 // код выхода parity, пустой прогон (нет сценариев или шагов), отсутствие одного из стендов и прогон без
@@ -21,7 +22,7 @@ export function parse(text) {
   catch (e) { return { error: `отчёт parity не читается как JSON: ${e.message}` }; }
 }
 
-export function problems(report, project, status) {
+export function problems(report, project, status, { base = false } = {}) {
   const allowed = ALLOWED_SKIPS[project];
   if (!allowed) return [`нет списка пропусков для ${project}`];
   const out = [];
@@ -43,7 +44,7 @@ export function problems(report, project, status) {
     if (!Number.isInteger(reads[key]) || reads[key] < 0) out.push(`в отчёте parity нет reads.${key}`);
   if (reads && Number.isInteger(reads.steps) && reads.steps !== reads.queries + reads.reads) out.push('reads.steps ≠ queries + reads');
   // многошаговые (1.12): в обоих проектах они есть — отчёт без них не сравнил шаги
-  if (!r.flows || typeof r.flows !== 'object') out.push('parity без сценариев с шагами (result.flows)');
+  if (!r.flows || typeof r.flows !== 'object') { if (!base) out.push('parity без сценариев с шагами (result.flows)'); }
   else for (const key of ['scenarios', 'steps'])
     if (!Number.isInteger(r.flows[key]) || r.flows[key] <= 0) out.push(`в отчёте parity неверно flows.${key}: ${JSON.stringify(r.flows[key])}`);
   for (const key of ['failures', 'skipped'])
@@ -62,14 +63,14 @@ export function problems(report, project, status) {
 }
 
 if (import.meta.main) {
-  const [path, project, code] = process.argv.slice(2);
+  const [path, project, code, flag] = process.argv.slice(2);
   let text = '';
   try { text = readFileSync(path, 'utf8'); }
   catch (e) { console.log(`✖ ${project}: отчёт parity не прочитан: ${e.message}`); process.exit(1); }
   const { report, error } = parse(text);
   const status = /^\d+$/.test(code ?? '') ? Number(code) : code;
-  const found = error ? [error, ...(Number(status) ? [`parity завершился с кодом ${status}`] : [])] : problems(report, project, status);
+  const found = error ? [error, ...(Number(status) ? [`parity завершился с кодом ${status}`] : [])] : problems(report, project, status, { base: flag === '--base' });
   if (found.length) { console.log(found.map(p => `✖ ${project}: ${p}`).join('\n')); process.exit(1); }
   const r = report.result;
-  console.log(`  parity ${project}: ${r.steps} шагов команд и ${r.reads.steps} запросов и чтений на каждом стенде, ${r.flows.steps} шагов в сценариях с шагами (${r.flows.scenarios}), пропущено ${r.skipped.length} из разрешённых`);
+  console.log(`  parity ${project}: ${r.steps} шагов команд и ${r.reads.steps} запросов и чтений на каждом стенде${r.flows ? `, ${r.flows.steps} шагов в сценариях с шагами (${r.flows.scenarios})` : ''}, пропущено ${r.skipped.length} из разрешённых`);
 }

@@ -606,7 +606,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     // записи вида в порядке given: ключи объекта с числовыми id JS упорядочивает по возрастанию
     const givenOrder = (t: string) => givenIds(ir, sc.given, t);
     const targetId = world && !factory ? (sc.when.on ?? givenOrder(type)[0]) : undefined;
-    if (world && !factory && !world[type][targetId!]) fail(sc.id, `when.on: в given нет ${type} ${sc.when.on}`);
+    if (world && !factory && !world[type][targetId!]) fail(sc.id, `when.on: ${STEP.world ? 'ни в given, ни среди созданных прошлыми шагами' : 'в given'} нет ${type} ${sc.when.on}`);
     else if (world) {
       const execute = (w: World, args: Dict): Outcome => denied ? { error: 'ActorNotAllowed' }
         : sim.run(w, type, targetId, sc.when.command, args, { id: sc.when.as ?? '', role: sc.when.actor });

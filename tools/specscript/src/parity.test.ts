@@ -63,6 +63,7 @@ test('выпуск: новый пропуск, исчезнувший пропу
   assert.match(problems(flows, 'examples/vetclinic', 0).join(), /неверно flows\.steps/);
   delete (flows.result as any).flows;
   assert.match(problems(flows, 'examples/vetclinic', 0).join(), /parity без сценариев с шагами/);
+  assert.deepEqual((problems as any)(flows, 'examples/vetclinic', 0, { base: true }), []);   // проект прежнего выпуска (compat.sh)
 });
 
 test('выпуск: parity-check запускается из пути с пробелами и останавливает выпуск по коду выхода и чтению отчёта', () => {
