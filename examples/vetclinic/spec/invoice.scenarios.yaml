@@ -175,6 +175,49 @@ scenarios:
         amount: 100
         error: AlreadyPaid
 
+  - id: inv/pay-flow
+    section: pay
+    title: Оплата по частям с отказом посередине — счёт оплачен
+    why: Регистратура принимает оплату частями; лишнее сверх допуска не принимают, и это не мешает оплатить остаток.
+    given:
+      Invoice: { id: invoice_1, status: Issued }
+      use: reception
+    steps:
+      - title: Часть картой
+        when:
+          Pay: { method: Card, amount: 100000 }
+          by: Receptionist
+          as: "1003"
+          at: 2026-11-10T10:45:00+03:00
+        then:
+          Invoice: { status: PartiallyPaid, paid: 100000, remaining: 130000, payments: [{ method: Card, amount: 100000, paidAt: 2026-11-10T07:45:00Z }] }
+          events: [PaymentReceived]
+      - title: Больше остатка — отказ
+        when:
+          Pay: { method: Cash, amount: 200000 }
+          by: Receptionist
+          as: "1003"
+        then: { error: Overpayment }
+      - title: Остаток наличными
+        when:
+          Pay: { method: Cash, amount: 130000 }
+          by: Receptionist
+          as: "1003"
+          at: 2026-11-10T10:50:00+03:00
+        then:
+          Invoice:
+            status: Paid
+            paid: 230000
+            payments:
+              - { method: Card, amount: 100000, paidAt: 2026-11-10T07:45:00Z }
+              - { method: Cash, amount: 130000, paidAt: 2026-11-10T07:50:00Z }
+          events: [PaymentReceived, InvoicePaid]
+          withdrawn: ["inv:invoice_1"]
+      - title: Регистратура видит оплаченный счёт
+        read: { Invoice: invoice_1, by: Receptionist, as: "1003" }
+        then:
+          Invoice: { status: Paid, paid: 230000, remaining: 0 }
+
   - id: inv/pay-other-clinic
     section: pay
     title: Регистратура другого филиала оплату не принимает

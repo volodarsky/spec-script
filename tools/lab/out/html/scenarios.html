@@ -129,9 +129,9 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </aside>
 <main>
 <h1 id="сценарии">Сценарии</h1>
-<p>Бизнес-сценарии — источник истины для поведения: 188, из них отказов 34. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
+<p>Бизнес-сценарии — источник истины для поведения: 189, из них отказов 34. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
 <div class="search" hidden><input type="search" aria-label="Поиск примера по названию, коду или действию" placeholder="Поиск примера…"><p class="none" hidden>Совпадений нет.</p></div>
-<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (114, из них отказов 20)<ul><li><a href="#ch-case-main">1.1. Основное</a> (114, из них отказов 20)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (19, из них отказов 6)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (19, из них отказов 6)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-probe">5. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">5.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-sim">6. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">6.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li></ul></details>
+<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (115, из них отказов 20)<ul><li><a href="#ch-case-main">1.1. Основное</a> (115, из них отказов 20)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (19, из них отказов 6)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (19, из них отказов 6)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-probe">5. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">5.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-sim">6. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">6.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li></ul></details>
 <section class="chapter"><h2 id="ch-case">1. Заявки с числовыми ключами</h2><p class="note">Источник: <code>spec/case.scenarios.yaml</code></p>
 <section class="sec"><h3 id="ch-case-main">1.1. Основное</h3>
 <article class="card" id="sc-open-ok" data-search="open/ok открыть заявку — id выдаёт код (uuid) open open заявка">
@@ -259,7 +259,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     &quot;states&quot;: {}
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l77-add-task-urgent"><i class="yes" aria-hidden="true"></i>(проверка инструмента) срок подзадачи — меньше суток от времени команды — второе уведомление «срочно» (now в @notify)</a><a href="#sc-l35-dict-copy"><i class="yes" aria-hidden="true"></i>Подзадача получает тип заявки — значения справочника в given нет</a><a href="#sc-l46-create-set"><i class="yes" aria-hidden="true"></i>Срок подзадачи — конец дня по Москве, а не дата из параметра</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l77-add-task-urgent"><i class="yes" aria-hidden="true"></i>(проверка инструмента) срок подзадачи — меньше суток от времени команды — второе уведомление «срочно» (now в @notify)</a><a href="#sc-l35-dict-copy"><i class="yes" aria-hidden="true"></i>Подзадача получает тип заявки — значения справочника в given нет</a><a href="#sc-l46-create-set"><i class="yes" aria-hidden="true"></i>Срок подзадачи — конец дня по Москве, а не дата из параметра</a><a href="#sc-l112-case-flow.1"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 1</a></nav>
 </article>
 <article class="card" id="sc-l77-add-task-urgent" data-search="l77/add-task-urgent (проверка инструмента) срок подзадачи — меньше суток от времени команды — второе уведомление «срочно» (now в @notify) addtask addtask заявка">
 <h4><span class="num">1.1.3.</span> (проверка инструмента) срок подзадачи — меньше суток от времени команды — второе уведомление «срочно» (now в @notify)</h4>
@@ -321,7 +321,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     &quot;states&quot;: {}
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-add-task-ok"><i class="yes" aria-hidden="true"></i>Подзадача — id выдаёт база (число), ссылка на заявку — по её UUID</a><a href="#sc-l35-dict-copy"><i class="yes" aria-hidden="true"></i>Подзадача получает тип заявки — значения справочника в given нет</a><a href="#sc-l46-create-set"><i class="yes" aria-hidden="true"></i>Срок подзадачи — конец дня по Москве, а не дата из параметра</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-add-task-ok"><i class="yes" aria-hidden="true"></i>Подзадача — id выдаёт база (число), ссылка на заявку — по её UUID</a><a href="#sc-l35-dict-copy"><i class="yes" aria-hidden="true"></i>Подзадача получает тип заявки — значения справочника в given нет</a><a href="#sc-l46-create-set"><i class="yes" aria-hidden="true"></i>Срок подзадачи — конец дня по Москве, а не дата из параметра</a><a href="#sc-l112-case-flow.1"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 1</a></nav>
 </article>
 <article class="card" id="sc-l72-add-task-taken" data-search="l72/add-task-taken подзадачу сразу взяли — уведомление о ней не отправляется addtasktaken addtasktaken заявка">
 <h4><span class="num">1.1.4.</span> Подзадачу сразу взяли — уведомление о ней не отправляется</h4>
@@ -444,7 +444,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     }
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-close-previous-open"><i class="no" aria-hidden="true"></i>Предыдущая заявка открыта — отказ <span class="note">отказ</span></a><a href="#sc-time-close-at"><i class="yes" aria-hidden="true"></i>Момент закрытия — время команды (в поясе сценария)</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-close-previous-open"><i class="no" aria-hidden="true"></i>Предыдущая заявка открыта — отказ <span class="note">отказ</span></a><a href="#sc-time-close-at"><i class="yes" aria-hidden="true"></i>Момент закрытия — время команды (в поясе сценария)</a><a href="#sc-l112-case-flow.5"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5</a></nav>
 </article>
 <article class="card" id="sc-close-previous-open" data-search="close/previous-open предыдущая заявка открыта — отказ close close заявка">
 <h4><span class="num">1.1.6.</span> Предыдущая заявка открыта — отказ</h4>
@@ -481,7 +481,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     &quot;error&quot;: &quot;CaseNotOpen&quot;
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-close-ok"><i class="yes" aria-hidden="true"></i>Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a><a href="#sc-time-close-at"><i class="yes" aria-hidden="true"></i>Момент закрытия — время команды (в поясе сценария)</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-close-ok"><i class="yes" aria-hidden="true"></i>Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a><a href="#sc-time-close-at"><i class="yes" aria-hidden="true"></i>Момент закрытия — время команды (в поясе сценария)</a><a href="#sc-l112-case-flow.5"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5</a></nav>
 </article>
 <article class="card" id="sc-finish-ok" data-search="finish/ok завершить подзадачу открытой заявки finish finish task">
 <h4><span class="num">1.1.7.</span> Завершить подзадачу открытой заявки</h4>
@@ -524,7 +524,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     }
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a><a href="#sc-l112-case-flow.3"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a></nav>
 </article>
 <article class="card" id="sc-finish-closed" data-search="finish/closed заявка закрыта — отказ finish finish task">
 <h4><span class="num">1.1.8.</span> Заявка закрыта — отказ</h4>
@@ -559,7 +559,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     &quot;error&quot;: &quot;CaseNotOpen&quot;
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a><a href="#sc-l112-case-flow.3"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a></nav>
 </article>
 <article class="card" id="sc-unit-create" data-search="unit/create создать подразделение createunit createunit unit">
 <h4><span class="num">1.1.9.</span> Создать подразделение</h4>
@@ -653,6 +653,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     ]
   }
 }</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l112-case-flow.2"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 2</a></nav>
 </article>
 <article class="card" id="sc-cases-of-unit" data-search="cases/of-unit заявки подразделения casesofunit casesofunit заявка">
 <h4><span class="num">1.1.11.</span> Заявки подразделения</h4>
@@ -1051,7 +1052,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     }
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a><a href="#sc-l112-case-flow.3"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a></nav>
 </article>
 <article class="card" id="sc-dict-create" data-search="dict/create добавить значение справочника — код задаёт сотрудник добавить значение createcasetype casetype">
 <h4><span class="num">1.1.19.</span> Добавить значение справочника — код задаёт сотрудник</h4>
@@ -1729,7 +1730,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     }
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a><a href="#sc-l112-case-flow.3"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a></nav>
 </article>
 <article class="card" id="sc-l34-dangling" data-search="l34/dangling подзадача ссылается на заявку, которой нет в given cancel cancel task">
 <h4><span class="num">1.1.36.</span> Подзадача ссылается на заявку, которой нет в given</h4>
@@ -1838,7 +1839,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     }
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a><a href="#sc-l112-case-flow.3"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a></nav>
 </article>
 <article class="card" id="sc-l34-number-next" data-search="l34/number-next номера заявок из given заняты — новая получает следующий open open заявка">
 <h4><span class="num">1.1.38.</span> Номера заявок из given заняты — новая получает следующий</h4>
@@ -1994,7 +1995,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     &quot;states&quot;: {}
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-add-task-ok"><i class="yes" aria-hidden="true"></i>Подзадача — id выдаёт база (число), ссылка на заявку — по её UUID</a><a href="#sc-l77-add-task-urgent"><i class="yes" aria-hidden="true"></i>(проверка инструмента) срок подзадачи — меньше суток от времени команды — второе уведомление «срочно» (now в @notify)</a><a href="#sc-l46-create-set"><i class="yes" aria-hidden="true"></i>Срок подзадачи — конец дня по Москве, а не дата из параметра</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-add-task-ok"><i class="yes" aria-hidden="true"></i>Подзадача — id выдаёт база (число), ссылка на заявку — по её UUID</a><a href="#sc-l77-add-task-urgent"><i class="yes" aria-hidden="true"></i>(проверка инструмента) срок подзадачи — меньше суток от времени команды — второе уведомление «срочно» (now в @notify)</a><a href="#sc-l46-create-set"><i class="yes" aria-hidden="true"></i>Срок подзадачи — конец дня по Москве, а не дата из параметра</a><a href="#sc-l112-case-flow.1"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 1</a></nav>
 </article>
 <article class="card" id="sc-l36-repeat" data-search="l36/repeat повтор — фабрика создаёт связь, если указано предыдущее обращение open open заявка">
 <h4><span class="num">1.1.41.</span> Повтор — фабрика создаёт связь, если указано предыдущее обращение</h4>
@@ -2326,7 +2327,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     }
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-l112-case-flow.3"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a></nav>
 </article>
 <article class="card" id="sc-time-close-at" data-search="time/close-at момент закрытия — время команды (в поясе сценария) close close заявка">
 <h4><span class="num">1.1.48.</span> Момент закрытия — время команды (в поясе сценария)</h4>
@@ -2370,7 +2371,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     }
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-close-ok"><i class="yes" aria-hidden="true"></i>Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a><a href="#sc-close-previous-open"><i class="no" aria-hidden="true"></i>Предыдущая заявка открыта — отказ <span class="note">отказ</span></a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-close-ok"><i class="yes" aria-hidden="true"></i>Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a><a href="#sc-close-previous-open"><i class="no" aria-hidden="true"></i>Предыдущая заявка открыта — отказ <span class="note">отказ</span></a><a href="#sc-l112-case-flow.5"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5</a></nav>
 </article>
 <article class="card" id="sc-time-deadline" data-search="time/deadline срок — конец дня через 15 дней по москве setdeadline setdeadline заявка">
 <h4><span class="num">1.1.49.</span> Срок — конец дня через 15 дней по Москве</h4>
@@ -2754,7 +2755,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     }
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-add-task-ok"><i class="yes" aria-hidden="true"></i>Подзадача — id выдаёт база (число), ссылка на заявку — по её UUID</a><a href="#sc-l77-add-task-urgent"><i class="yes" aria-hidden="true"></i>(проверка инструмента) срок подзадачи — меньше суток от времени команды — второе уведомление «срочно» (now в @notify)</a><a href="#sc-l35-dict-copy"><i class="yes" aria-hidden="true"></i>Подзадача получает тип заявки — значения справочника в given нет</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-add-task-ok"><i class="yes" aria-hidden="true"></i>Подзадача — id выдаёт база (число), ссылка на заявку — по её UUID</a><a href="#sc-l77-add-task-urgent"><i class="yes" aria-hidden="true"></i>(проверка инструмента) срок подзадачи — меньше суток от времени команды — второе уведомление «срочно» (now в @notify)</a><a href="#sc-l35-dict-copy"><i class="yes" aria-hidden="true"></i>Подзадача получает тип заявки — значения справочника в given нет</a><a href="#sc-l112-case-flow.1"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 1</a></nav>
 </article>
 <article class="card" id="sc-l46-items-moment" data-search="l46/items-moment момент в элементах проекции — в любом поясе taskdues taskdues task">
 <h4><span class="num">1.1.58.</span> Момент в элементах проекции — в любом поясе</h4>
@@ -5847,6 +5848,189 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
   }
 }</pre></details>
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-unit-create"><i class="yes" aria-hidden="true"></i>Создать подразделение</a><a href="#sc-unit-create-attach"><i class="yes" aria-hidden="true"></i>Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)</a><a href="#sc-unit-create-no-case"><i class="no" aria-hidden="true"></i>Заявки нет — отдел не создаётся <span class="note">отказ</span></a><a href="#sc-unit-create-empty-case"><i class="no" aria-hidden="true"></i>Пустой код заявки — ошибка ввода, а не «не найдено» (необязательная ссылка, 1.8.0) <span class="note">отказ</span></a></nav>
+</article>
+<article class="card flow" id="sc-l112-case-flow" data-search="l112/case-flow (проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие addtask tasksofcase finish read close">
+<h4><span class="num">1.1.115.</span> (проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие</h4>
+<p class="meta"><span class="tag ok">Шагов: 5</span> <code>l112/case-flow</code></p>
+<p class="lead">Шаги идут по порядку на одних данных: каждый — с тем, что оставил прошлый; ожидаемый отказ данных не меняет.</p>
+<ol class="toc-steps"><li><a href="#sc-l112-case-flow.1">Подзадача (AddTask) — Clerk exp-1, 10.11.2026 09:00 — Ожидается: создано записей: 1</a></li><li><a href="#sc-l112-case-flow.2">TasksOfCase — Clerk, 10.11.2026 09:00 — Ожидается: строк: 1</a></li><li><a href="#sc-l112-case-flow.3">Другой сотрудник завершает подзадачу позже (Finish) — Clerk exp-2, 10.11.2026 10:00 — Ожидается: Done</a></li><li><a href="#sc-l112-case-flow.4">Открыть по id — Clerk, 10.11.2026 10:00 — Доступно: поля: status</a></li><li><a href="#sc-l112-case-flow.5">Закрыть — момент закрытия — время шага (Close) — Clerk exp-1, 11.11.2026 09:00 — Ожидается: Closed</a></li></ol>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Заявка case_1 — цель действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Open</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<ol class="steps"><li><article class="card step" id="sc-l112-case-flow.1">
+<h5>Шаг 1. Подзадача</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#addtask">AddTask</a></p>
+<p class="lead">Заявка case_1: Open. Clerk exp-1 выбирает действие «AddTask». Note: позвонить; dueOn: 20.11.2026. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l112-case-flow-1-t"><title id="flow-sc-l112-case-flow-1-t">До действия: Open → Действие: AddTask → Ожидается: создано записей: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">AddTask</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">создано записей: 1</text></svg><figcaption>До действия: Open → Действие: AddTask → Ожидается: создано записей: 1</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Время действия: 10.11.2026 09:00 (Europe/Moscow; записано: 2026-11-10T09:00:00+03:00)</li><li>Участник: exp-1</li><li>Id записи «Заявка» в сценарии не задан: case_1 — из образца модели</li></ul></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Новая запись «Task»</h6><dl class="kv"><div><dt>Id</dt><dd><b>task_1</b></dd></div><div><dt>Status</dt><dd><b>New</b></dd></div><div><dt>CaseId</dt><dd><b>case_1</b></dd></div><div><dt>Note</dt><dd><b>позвонить</b></dd></div></dl></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>TaskAdded</dt><dd><b>поля не проверяются</b> <span class="note">TaskAdded</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section><section class="part"><h6>Уведомления по порядку</h6><div class="table"><table><thead><tr><th scope="col">to</th><th scope="col">text</th></tr></thead><tbody><tr><td>case_1</td><td>Подзадача: позвонить</td></tr></tbody></table></div></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-add-task-ok"><i class="yes" aria-hidden="true"></i>Подзадача — id выдаёт база (число), ссылка на заявку — по её UUID</a><a href="#sc-l77-add-task-urgent"><i class="yes" aria-hidden="true"></i>(проверка инструмента) срок подзадачи — меньше суток от времени команды — второе уведомление «срочно» (now в @notify)</a><a href="#sc-l35-dict-copy"><i class="yes" aria-hidden="true"></i>Подзадача получает тип заявки — значения справочника в given нет</a><a href="#sc-l46-create-set"><i class="yes" aria-hidden="true"></i>Срок подзадачи — конец дня по Москве, а не дата из параметра</a></nav>
+</article></li>
+<li><article class="card step" id="sc-l112-case-flow.2">
+<h5>Шаг 2</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Task · <a href="model.html#tasksofcase">TasksOfCase</a></p>
+<p class="lead">Clerk запрашивает список «TasksOfCase». CaseId: case_1. Ожидается результат ниже.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l112-case-flow-2-t"><title id="flow-sc-l112-case-flow-2-t">Кто: Clerk → Выборка: TasksOfCase → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">TasksOfCase</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: TasksOfCase → Ожидается: строк: 1</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Время действия: 10.11.2026 09:00 (Europe/Moscow; записано: 2026-11-10T09:00:00+03:00)</li></ul></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Записи по порядку</h6><p>task_1</p></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-tasks-of-case"><i class="yes" aria-hidden="true"></i>Подзадачи заявки</a></nav>
+</article></li>
+<li><article class="card step" id="sc-l112-case-flow.3">
+<h5>Шаг 3. Другой сотрудник завершает подзадачу позже</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Task · <a href="model.html#finish">Finish</a></p>
+<p class="lead">Task task_1: New. Clerk exp-2 выбирает действие «Finish». Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l112-case-flow-3-t"><title id="flow-sc-l112-case-flow-3-t">До действия: New → Действие: Finish → Ожидается: Done</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">New</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Finish</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Done</text></svg><figcaption>До действия: New → Действие: Finish → Ожидается: Done</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Время действия: 10.11.2026 10:00 (Europe/Moscow; записано: 2026-11-10T10:00:00+03:00)</li><li>Участник: exp-2</li><li>Цель: task_1</li></ul></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Task task_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>task_1</b></dd></div><div><dt>Status</dt><dd><b>Done</b></dd></div></dl></section><section class="part"><h6>События</h6><p>Событий нет (в сценарии — events: []; проверяется, что их не было).</p></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a></nav>
+</article></li>
+<li><article class="card step" id="sc-l112-case-flow.4">
+<h5>Шаг 4</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Task · <a href="model.html#read-task">Открыть по id</a></p>
+<p class="lead">Task task_1: Done. Clerk открывает запись «Task» task_1. Ожидается, что запись доступна.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l112-case-flow-4-t"><title id="flow-sc-l112-case-flow-4-t">Кто: Clerk → Запись: Task task_1 → Доступно: поля: status</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Запись</text><text x="306" y="42" text-anchor="middle" class="on-act">Task task_1</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Доступно</text><text x="522" y="42" text-anchor="middle">поля: status</text></svg><figcaption>Кто: Clerk → Запись: Task task_1 → Доступно: поля: status</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Время действия: 10.11.2026 10:00 (Europe/Moscow; записано: 2026-11-10T10:00:00+03:00)</li></ul></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Поля записи «Task»</h6><dl class="kv"><div><dt>Status</dt><dd><b>Done</b></dd></div></dl></section></section>
+</article></li>
+<li><article class="card step" id="sc-l112-case-flow.5">
+<h5>Шаг 5. Закрыть — момент закрытия — время шага</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#close">Close</a></p>
+<p class="lead">Заявка case_1: Open. Clerk exp-1 выбирает действие «Close». Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l112-case-flow-5-t"><title id="flow-sc-l112-case-flow-5-t">До действия: Open → Действие: Close → Ожидается: Closed</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Close</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Closed</text></svg><figcaption>До действия: Open → Действие: Close → Ожидается: Closed</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Время действия: 11.11.2026 09:00 (Europe/Moscow; записано: 2026-11-11T09:00:00+03:00)</li><li>Участник: exp-1</li><li>Id записи «Заявка» в сценарии не задан: case_1 — из образца модели</li><li>Цель: case_1</li></ul></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Заявка case_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Closed</b></dd></div><div><dt>Закрыта</dt><dd><b>11.11.2026 09:00</b></dd></div></dl></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>CaseClosed</dt><dd><b>поля не проверяются</b> <span class="note">CaseClosed</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-close-ok"><i class="yes" aria-hidden="true"></i>Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a><a href="#sc-close-previous-open"><i class="no" aria-hidden="true"></i>Предыдущая заявка открыта — отказ <span class="note">отказ</span></a><a href="#sc-time-close-at"><i class="yes" aria-hidden="true"></i>Момент закрытия — время команды (в поясе сценария)</a></nav>
+</article></li></ol>
+<details class="exact"><summary>Точные данные · l112/case-flow</summary><p class="note">spec/case.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;l112/case-flow&quot;,
+  &quot;title&quot;: &quot;(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие&quot;,
+  &quot;section&quot;: &quot;main&quot;,
+  &quot;given&quot;: {
+    &quot;Case&quot;: [
+      {
+        &quot;status&quot;: &quot;Open&quot;
+      }
+    ]
+  },
+  &quot;index&quot;: 114,
+  &quot;steps&quot;: [
+    {
+      &quot;then&quot;: {
+        &quot;created&quot;: [
+          {
+            &quot;data&quot;: {
+              &quot;id&quot;: &quot;task_1&quot;,
+              &quot;caseId&quot;: &quot;case_1&quot;,
+              &quot;note&quot;: &quot;позвонить&quot;,
+              &quot;status&quot;: &quot;New&quot;
+            },
+            &quot;nth&quot;: 0,
+            &quot;type&quot;: &quot;Task&quot;
+          }
+        ],
+        &quot;events&quot;: [
+          {
+            &quot;name&quot;: &quot;TaskAdded&quot;
+          }
+        ],
+        &quot;notified&quot;: [
+          {
+            &quot;text&quot;: &quot;Подзадача: позвонить&quot;,
+            &quot;to&quot;: &quot;case_1&quot;
+          }
+        ],
+        &quot;states&quot;: {}
+      },
+      &quot;title&quot;: &quot;Подзадача&quot;,
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {
+          &quot;dueOn&quot;: &quot;2026-11-20&quot;,
+          &quot;note&quot;: &quot;позвонить&quot;
+        },
+        &quot;as&quot;: &quot;exp-1&quot;,
+        &quot;at&quot;: &quot;2026-11-10T09:00:00+03:00&quot;,
+        &quot;command&quot;: &quot;AddTask&quot;
+      }
+    },
+    {
+      &quot;query&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {
+          &quot;caseId&quot;: &quot;case_1&quot;
+        },
+        &quot;at&quot;: &quot;2026-11-10T09:00:00+03:00&quot;,
+        &quot;view&quot;: &quot;TasksOfCase&quot;
+      },
+      &quot;then&quot;: {
+        &quot;ids&quot;: [
+          &quot;task_1&quot;
+        ]
+      }
+    },
+    {
+      &quot;then&quot;: {
+        &quot;created&quot;: [],
+        &quot;events&quot;: [],
+        &quot;states&quot;: {
+          &quot;Task&quot;: [
+            {
+              &quot;id&quot;: &quot;task_1&quot;,
+              &quot;status&quot;: &quot;Done&quot;
+            }
+          ]
+        }
+      },
+      &quot;title&quot;: &quot;Другой сотрудник завершает подзадачу позже&quot;,
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {},
+        &quot;as&quot;: &quot;exp-2&quot;,
+        &quot;at&quot;: &quot;2026-11-10T10:00:00+03:00&quot;,
+        &quot;command&quot;: &quot;Finish&quot;,
+        &quot;on&quot;: &quot;task_1&quot;
+      }
+    },
+    {
+      &quot;read&quot;: {
+        &quot;id&quot;: &quot;task_1&quot;,
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;at&quot;: &quot;2026-11-10T10:00:00+03:00&quot;,
+        &quot;type&quot;: &quot;Task&quot;
+      },
+      &quot;then&quot;: {
+        &quot;fields&quot;: {
+          &quot;status&quot;: &quot;Done&quot;
+        }
+      }
+    },
+    {
+      &quot;then&quot;: {
+        &quot;created&quot;: [],
+        &quot;events&quot;: [
+          {
+            &quot;name&quot;: &quot;CaseClosed&quot;
+          }
+        ],
+        &quot;states&quot;: {
+          &quot;Case&quot;: [
+            {
+              &quot;closedAt&quot;: &quot;2026-11-11T06:00:00Z&quot;,
+              &quot;status&quot;: &quot;Closed&quot;
+            }
+          ]
+        }
+      },
+      &quot;title&quot;: &quot;Закрыть — момент закрытия — время шага&quot;,
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {},
+        &quot;as&quot;: &quot;exp-1&quot;,
+        &quot;at&quot;: &quot;2026-11-11T09:00:00+03:00&quot;,
+        &quot;command&quot;: &quot;Close&quot;,
+        &quot;on&quot;: &quot;case_1&quot;
+      }
+    }
+  ]
+}</pre></details>
 </article>
 <p><a href="#содержание">↑ к содержанию</a></p></section>
 </section>

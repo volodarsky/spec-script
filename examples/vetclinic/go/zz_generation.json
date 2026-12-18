@@ -87,7 +87,7 @@
     "tests/zz_harness_test.go": "2474c49e5abc5f6ec1a40d276dd3adcb7661a2770aa0ddf6b1b28b97c604068f",
     "tests/zz_spec_appointment_test.go": "c0e1f690f8d1e2475a5bc29aa59db66d50a20c3ebe14d1899e4887c7bfb79a0d",
     "tests/zz_spec_clinic_test.go": "553ac6908f9b9876c12d5c1718affc03445b886dfde61114f09e24a5bf9d508b",
-    "tests/zz_spec_invoice_test.go": "4c9742d127e0871eb293648412ffe465c2ee382a1d1789c7725eb8e7325761db",
+    "tests/zz_spec_invoice_test.go": "fe9b3b97d0cc685358390b6f71c39fc2aa2f7a9c8b0cbad352cc8c1e64e7ba0d",
     "tests/zz_spec_owner_test.go": "153bdf6d4b8d941a8070d9cc0de85530437f5282cd65b52d60bc3bfd763b80f4",
     "tests/zz_spec_visit_test.go": "5e3ed09c046324584edc56cc1f86d07ba00bc3bb3a391a381fc748e9a496f1fd",
     "tests/zz_store_test.go": "862c5247571abfd66edc0c365fe61661491b7cc56d0732b96176cb6f4008c251"

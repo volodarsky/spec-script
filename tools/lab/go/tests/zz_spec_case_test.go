@@ -3246,3 +3246,116 @@ func TestScenario_unit_create_closed_case(t *testing.T) {
 	h.isErr(err, domain.ErrCaseNotOpen)
 	h.journaled("CreateUnit", "CaseNotOpen", "", "Clerk")
 }
+
+// (проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие
+func TestScenario_l112_case_flow(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetRules(testRules{})
+	case_ := domain.SampleCase(domain.CaseStatusOpen)
+	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	h.st.PutCase(case_)
+	h.st.SeedNumber("Case.number", 1)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(map[string]int64{"Case": 1})
+	h.ensure("Staff", "exp-1", "exp-2")
+	// Подзадача
+	if !t.Run("шаг 1: AddTask", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-11-10T06:00:00Z"))
+		var in domain.AddTaskInput
+		h.patch(&in, `{"note":"позвонить","dueOn":"2026-11-20"}`)
+		allowed := h.allowedOf(func() ([][]string, error) {
+			return h.svc.AllowedCase(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "exp-1"}, h.st.Case(case_.ID))
+		})
+		statusBefore := string(h.st.Case(case_.ID).Status)
+		err := h.call(domain.Actor{Role: domain.RoleClerk, ID: "exp-1"}, "/cases/"+case_.ID+"/add-task", `{"note":"позвонить","dueOn":"2026-11-20"}`, func() error {
+			_, err := h.svc.AddTask(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "exp-1"}, case_.ID, in)
+			return err
+		})
+		h.allowedAgrees("AddTask", allowed, err, statusBefore != "Open")
+		h.ok(err)
+		h.journaled("AddTask", "ok", "exp-1", "Clerk")
+		h.expect(h.st.Task("1"), `{"id":"1","status":"New","caseId":"00000000-0000-7000-8000-000000000001","note":"позвонить"}`)
+		h.createdAt("/tasks/1")
+		h.view(h.st.Task("1"), `{"id":"1","status":"New","caseId":"00000000-0000-7000-8000-000000000001","note":"позвонить"}`)
+		h.events("TaskAdded")
+		h.notified(`[{"to":"00000000-0000-7000-8000-000000000001","text":"Подзадача: позвонить"}]`)
+	}) {
+		return
+	}
+	if !t.Run("шаг 2: TasksOfCase", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-11-10T06:00:00Z"))
+		var in domain.TasksOfCaseInput
+		h.patch(&in, `{"caseId":"00000000-0000-7000-8000-000000000001"}`)
+		ids, err := h.query(domain.ActorClerk, "/tasks/views/tasks-of-case?caseId=00000000-0000-7000-8000-000000000001", func() ([]string, error) {
+			xs, err := h.svc.TasksOfCase(h.ctx, domain.ActorClerk, in)
+			return specrt.Map(xs, func(x *domain.Task) string { return x.ID }), err
+		})
+		h.ok(err)
+		h.ids(ids, "1")
+	}) {
+		return
+	}
+	// Другой сотрудник завершает подзадачу позже
+	if !t.Run("шаг 3: Finish", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-11-10T07:00:00Z"))
+		var in domain.FinishInput
+		allowed := h.allowedOf(func() ([][]string, error) {
+			return h.svc.AllowedTask(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "exp-2"}, h.st.Task("1"))
+		})
+		statusBefore := string(h.st.Task("1").Status)
+		err := h.call(domain.Actor{Role: domain.RoleClerk, ID: "exp-2"}, "/tasks/"+"1"+"/finish", `{}`, func() error {
+			_, err := h.svc.Finish(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "exp-2"}, "1", in)
+			return err
+		})
+		h.allowedAgrees("Finish", allowed, err, statusBefore != "New")
+		h.ok(err)
+		h.journaled("Finish", "ok", "exp-2", "Clerk")
+		h.expect(h.st.Task("1"), `{"id":"1","status":"Done"}`)
+		h.view(h.st.Task("1"), `{"id":"1","status":"Done"}`)
+		h.events()
+	}) {
+		return
+	}
+	if !t.Run("шаг 4: чтение Task", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-11-10T07:00:00Z"))
+		got, err := h.read(domain.ActorClerk, "/tasks/1", func() (any, error) {
+			return h.svc.ReadTask(h.ctx, domain.ActorClerk, "1")
+		})
+		h.ok(err)
+		h.fields("", got, `{"status":"Done"}`)
+	}) {
+		return
+	}
+	// Закрыть — момент закрытия — время шага
+	if !t.Run("шаг 5: Close", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-11-11T06:00:00Z"))
+		var in domain.CloseInput
+		allowed := h.allowedOf(func() ([][]string, error) {
+			return h.svc.AllowedCase(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "exp-1"}, h.st.Case(case_.ID))
+		})
+		statusBefore := string(h.st.Case(case_.ID).Status)
+		err := h.call(domain.Actor{Role: domain.RoleClerk, ID: "exp-1"}, "/cases/"+case_.ID+"/close", `{}`, func() error {
+			_, err := h.svc.Close(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "exp-1"}, case_.ID, in)
+			return err
+		})
+		h.allowedAgrees("Close", allowed, err, statusBefore != "Open")
+		h.ok(err)
+		h.journaled("Close", "ok", "exp-1", "Clerk")
+		h.expect(h.st.Case(case_.ID), `{"status":"Closed","closedAt":"2026-11-11T06:00:00Z"}`)
+		h.view(h.st.Case(case_.ID), `{"status":"Closed","closedAt":"2026-11-11T06:00:00Z"}`)
+		h.events("CaseClosed")
+	}) {
+		return
+	}
+}

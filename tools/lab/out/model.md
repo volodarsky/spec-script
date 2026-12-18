@@ -605,7 +605,7 @@ stateDiagram-v2
 
 <a id="read-task"></a>
 
-**Кто видит по id:** Clerk (правила чтения нет).
+**Кто видит по id:** Clerk (правила чтения нет). **Примеры:** [(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 4](scenarios.md#sc-l112-case-flow.4)
 
 <a id="task-states"></a>
 
@@ -673,7 +673,7 @@ stateDiagram-v2
 - **Отказ по статусу:** «Done», «Cancelled» — [RecordClosed](#recordclosed) (конечные).
 - **Проверки:**
    1. `kase.status` = «Open» — иначе [CaseNotOpen](#casenotopen)
-- **Примеры:** [Завершить подзадачу открытой заявки](scenarios.md#sc-finish-ok) · [(проверка инструмента) нечисловой id отклоняется](scenarios.md#sc-given-bad-id) · [Заявка ссылается на подзадачу, подзадача — на заявку](scenarios.md#sc-l34-cycle) · [Две подзадачи одной заявки, сама заявка — после них](scenarios.md#sc-l34-dangling-then-given) · [Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)](scenarios.md#sc-key-case-refs)
+- **Примеры:** [Завершить подзадачу открытой заявки](scenarios.md#sc-finish-ok) · [(проверка инструмента) нечисловой id отклоняется](scenarios.md#sc-given-bad-id) · [Заявка ссылается на подзадачу, подзадача — на заявку](scenarios.md#sc-l34-cycle) · [Две подзадачи одной заявки, сама заявка — после них](scenarios.md#sc-l34-dangling-then-given) · [Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)](scenarios.md#sc-key-case-refs) · [(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3](scenarios.md#sc-l112-case-flow.3)
 - **Отказы:** [Заявка закрыта — отказ](scenarios.md#sc-finish-closed) (CaseNotOpen)
 
 <a id="cancel"></a>
@@ -700,7 +700,7 @@ stateDiagram-v2
 - **Параметры:** *caseId* (строка).
 - **Показывает:** task, где `caseId` = *caseId*.
 - **Порядок:** `note`, `id`.
-- **Примеры:** [Подзадачи заявки](scenarios.md#sc-tasks-of-case)
+- **Примеры:** [Подзадачи заявки](scenarios.md#sc-tasks-of-case) · [(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 2](scenarios.md#sc-l112-case-flow.2)
 
 <a id="taskdues"></a>
 
@@ -823,7 +823,7 @@ stateDiagram-v2
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Меняет:** создаёт: task в статусе «New» (ссылка `caseId`; `note` ← *note*, `caseTypeCode` ← `caseTypeCode`, `срок` ← endOfDay(*dueOn*)).
 - **События:** [TaskAdded](#taskadded) (о созданном).
-- **Примеры:** [Подзадача — id выдаёт база (число), ссылка на заявку — по её UUID](scenarios.md#sc-add-task-ok) · [(проверка инструмента) срок подзадачи — меньше суток от времени команды — второе уведомление «срочно» (now в @notify)](scenarios.md#sc-l77-add-task-urgent) · [Подзадача получает тип заявки — значения справочника в given нет](scenarios.md#sc-l35-dict-copy) · [Срок подзадачи — конец дня по Москве, а не дата из параметра](scenarios.md#sc-l46-create-set)
+- **Примеры:** [Подзадача — id выдаёт база (число), ссылка на заявку — по её UUID](scenarios.md#sc-add-task-ok) · [(проверка инструмента) срок подзадачи — меньше суток от времени команды — второе уведомление «срочно» (now в @notify)](scenarios.md#sc-l77-add-task-urgent) · [Подзадача получает тип заявки — значения справочника в given нет](scenarios.md#sc-l35-dict-copy) · [Срок подзадачи — конец дня по Москве, а не дата из параметра](scenarios.md#sc-l46-create-set) · [(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 1](scenarios.md#sc-l112-case-flow.1)
 
 <a id="addtasktaken"></a>
 
@@ -862,7 +862,7 @@ stateDiagram-v2
    1. `previousId` не указан **или** `previous.status` = «Closed» — иначе [CaseNotOpen](#casenotopen)
 - **Меняет:** `закрыта` ← now; для каждого из `tasks`, где `task.status` = «New»: [Cancel](#cancel).
 - **События:** [CaseClosed](#caseclosed).
-- **Примеры:** [Закрыть — новые подзадачи отменяются; момент закрытия — время команды](scenarios.md#sc-close-ok) · [Момент закрытия — время команды (в поясе сценария)](scenarios.md#sc-time-close-at)
+- **Примеры:** [Закрыть — новые подзадачи отменяются; момент закрытия — время команды](scenarios.md#sc-close-ok) · [Момент закрытия — время команды (в поясе сценария)](scenarios.md#sc-time-close-at) · [(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5](scenarios.md#sc-l112-case-flow.5)
 - **Отказы:** [Предыдущая заявка открыта — отказ](scenarios.md#sc-close-previous-open) (CaseNotOpen)
 
 <a id="plan"></a>

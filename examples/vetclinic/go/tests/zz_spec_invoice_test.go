@@ -427,6 +427,114 @@ func TestScenario_inv_pay_paid(t *testing.T) {
 	h.journaled("Pay", "AlreadyPaid", "1003", "Receptionist")
 }
 
+// Оплата по частям с отказом посередине — счёт оплачен — Регистратура принимает оплату частями; лишнее сверх допуска не принимают, и это не мешает оплатить остаток.
+func TestScenario_inv_pay_flow(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetRules(testRules{})
+	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
+	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001"}`)
+	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"receptionistIds":["1003"]}`)
+	h.st.PutClinic(clinic)
+	h.st.PutInvoice(invoice)
+	h.st.SeedNumber("Invoice.number", 1)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1003")
+	testIDs.Start(map[string]int64{"Invoice": 1})
+	// Часть картой
+	if !t.Run("шаг 1: Pay", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-11-10T07:45:00Z"))
+		var in domain.PayInput
+		h.patch(&in, `{"method":"Card","amount":100000}`)
+		allowed := h.allowedOf(func() ([][]string, error) {
+			return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, h.st.Invoice(invoice.ID))
+		})
+		statusBefore := string(h.st.Invoice(invoice.ID).Status)
+		err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/"+invoice.ID+"/pay", `{"method":"Card","amount":100000}`, func() error {
+			_, err := h.svc.Pay(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice.ID, in)
+			return err
+		})
+		h.allowedAgrees("Pay", allowed, err, statusBefore != "Issued" && statusBefore != "PartiallyPaid")
+		h.ok(err)
+		h.journaled("Pay", "ok", "1003", "Receptionist")
+		h.expect(h.st.Invoice(invoice.ID), `{"status":"PartiallyPaid","paid":100000,"payments":[{"method":"Card","amount":100000,"paidAt":"2026-11-10T07:45:00Z"}]}`)
+		h.derived("Invoice.remaining", h.st.Invoice(invoice.ID).Remaining(), `130000`)
+		h.view(h.st.Invoice(invoice.ID), `{"status":"PartiallyPaid","paid":100000,"remaining":130000,"payments":[{"method":"Card","amount":100000,"paidAt":"2026-11-10T07:45:00Z"}]}`)
+		h.events("PaymentReceived")
+	}) {
+		return
+	}
+	// Больше остатка — отказ
+	if !t.Run("шаг 2: Pay", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-11-10T07:45:00Z"))
+		var in domain.PayInput
+		h.patch(&in, `{"method":"Cash","amount":200000}`)
+		allowed := h.allowedOf(func() ([][]string, error) {
+			return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, h.st.Invoice(invoice.ID))
+		})
+		statusBefore := string(h.st.Invoice(invoice.ID).Status)
+		before := h.snap(h.st.Invoice(invoice.ID))
+		err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/"+invoice.ID+"/pay", `{"method":"Cash","amount":200000}`, func() error {
+			_, err := h.svc.Pay(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice.ID, in)
+			return err
+		})
+		h.allowedAgrees("Pay", allowed, err, statusBefore != "Issued" && statusBefore != "PartiallyPaid")
+		h.isErr(err, domain.ErrOverpayment)
+		h.unchanged(before, h.st.Invoice(invoice.ID))
+		h.journaled("Pay", "Overpayment", "1003", "Receptionist")
+	}) {
+		return
+	}
+	// Остаток наличными
+	if !t.Run("шаг 3: Pay", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-11-10T07:50:00Z"))
+		h.seedMissing("inv:00000000-0000-7000-8000-000000000001")
+		h.step()
+		var in domain.PayInput
+		h.patch(&in, `{"method":"Cash","amount":130000}`)
+		allowed := h.allowedOf(func() ([][]string, error) {
+			return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, h.st.Invoice(invoice.ID))
+		})
+		statusBefore := string(h.st.Invoice(invoice.ID).Status)
+		err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/"+invoice.ID+"/pay", `{"method":"Cash","amount":130000}`, func() error {
+			_, err := h.svc.Pay(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice.ID, in)
+			return err
+		})
+		h.allowedAgrees("Pay", allowed, err, statusBefore != "Issued" && statusBefore != "PartiallyPaid")
+		h.ok(err)
+		h.journaled("Pay", "ok", "1003", "Receptionist")
+		h.expect(h.st.Invoice(invoice.ID), `{"status":"Paid","paid":230000,"payments":[{"method":"Card","amount":100000,"paidAt":"2026-11-10T07:45:00Z"},{"method":"Cash","amount":130000,"paidAt":"2026-11-10T07:50:00Z"}]}`)
+		h.view(h.st.Invoice(invoice.ID), `{"status":"Paid","paid":230000,"payments":[{"method":"Card","amount":100000,"paidAt":"2026-11-10T07:45:00Z"},{"method":"Cash","amount":130000,"paidAt":"2026-11-10T07:50:00Z"}]}`)
+		h.events("PaymentReceived", "InvoicePaid")
+		h.withdrawn("inv:00000000-0000-7000-8000-000000000001")
+	}) {
+		return
+	}
+	// Регистратура видит оплаченный счёт
+	if !t.Run("шаг 4: чтение Invoice", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-11-10T07:50:00Z"))
+		got, err := h.read(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/00000000-0000-7000-8000-000000000001", func() (any, error) {
+			return h.svc.ReadInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "00000000-0000-7000-8000-000000000001")
+		})
+		h.ok(err)
+		h.fields("", got, `{"status":"Paid","paid":230000,"remaining":0}`)
+	}) {
+		return
+	}
+}
+
 // Регистратура другого филиала оплату не принимает
 func TestScenario_inv_pay_other_clinic(t *testing.T) {
 	h := newHarness(t)

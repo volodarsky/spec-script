@@ -821,7 +821,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <h2 id="task"><a id="6-task"></a>6. Task</h2>
 <p>Статус — <code>status</code>: начальный «New», конечные «Done», «Cancelled».</p>
 <p><a id="read-task"></a></p>
-<p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
+<p><strong>Кто видит по id:</strong> Clerk (правила чтения нет). <strong>Примеры:</strong> <a href="scenarios.html#sc-l112-case-flow.4">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 4</a></p>
 <h3 id="task-states"><a id="6-1-статусы"></a>6.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#addtask">Заявка: AddTask</a> (создаёт другой агрегат) → «New»; <a href="#addtasktaken">Заявка: AddTaskTaken</a> (создаёт другой агрегат) → «New»; <a href="#remark">Заявка: Remark</a> (создаёт другой агрегат) → «New» — если <em>urgent</em>; <a href="#plan">Заявка: Plan</a> (создаёт другой агрегат) → «New»; <a href="#plan">Заявка: Plan</a> (создаёт другой агрегат) → «New»; <a href="#fork">Заявка: Fork</a> (создаёт другой агрегат) → «New»; <a href="#escalate">Заявка: Escalate</a> (создаёт другой агрегат) → «New» — если <code>previousId</code> указан; <a href="#escalate">Заявка: Escalate</a> (создаёт другой агрегат) → «New» — если иначе; <a href="#split">Заявка: Split</a> (создаёт другой агрегат) → «New». Объявленный начальный статус (<code>@initial</code>) — «New».</p>
 <div class="states">
@@ -920,7 +920,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><code>kase.status</code> = «Open» — иначе <a href="#casenotopen">CaseNotOpen</a></li>
 </ol>
 </li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-finish-ok">Завершить подзадачу открытой заявки</a> · <a href="scenarios.html#sc-given-bad-id">(проверка инструмента) нечисловой id отклоняется</a> · <a href="scenarios.html#sc-l34-cycle">Заявка ссылается на подзадачу, подзадача — на заявку</a> · <a href="scenarios.html#sc-l34-dangling-then-given">Две подзадачи одной заявки, сама заявка — после них</a> · <a href="scenarios.html#sc-key-case-refs">Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-finish-ok">Завершить подзадачу открытой заявки</a> · <a href="scenarios.html#sc-given-bad-id">(проверка инструмента) нечисловой id отклоняется</a> · <a href="scenarios.html#sc-l34-cycle">Заявка ссылается на подзадачу, подзадача — на заявку</a> · <a href="scenarios.html#sc-l34-dangling-then-given">Две подзадачи одной заявки, сама заявка — после них</a> · <a href="scenarios.html#sc-key-case-refs">Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a> · <a href="scenarios.html#sc-l112-case-flow.3">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-finish-closed">Заявка закрыта — отказ</a> (CaseNotOpen)</li>
 </ul>
 <h4 id="cancel">Cancel</h4>
@@ -939,7 +939,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Параметры:</strong> <em>caseId</em> (строка).</li>
 <li><strong>Показывает:</strong> task, где <code>caseId</code> = <em>caseId</em>.</li>
 <li><strong>Порядок:</strong> <code>note</code>, <code>id</code>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-tasks-of-case">Подзадачи заявки</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-tasks-of-case">Подзадачи заявки</a> · <a href="scenarios.html#sc-l112-case-flow.2">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 2</a></li>
 </ul>
 <h4 id="taskdues">TaskDues</h4>
 <ul>
@@ -1156,7 +1156,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Отказ по статусу:</strong> «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
 <li><strong>Меняет:</strong> создаёт: task в статусе «New» (ссылка <code>caseId</code>; <code>note</code> ← <em>note</em>, <code>caseTypeCode</code> ← <code>caseTypeCode</code>, <code>срок</code> ← endOfDay(<em>dueOn</em>)).</li>
 <li><strong>События:</strong> <a href="#taskadded">TaskAdded</a> (о созданном).</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-add-task-ok">Подзадача — id выдаёт база (число), ссылка на заявку — по её UUID</a> · <a href="scenarios.html#sc-l77-add-task-urgent">(проверка инструмента) срок подзадачи — меньше суток от времени команды — второе уведомление «срочно» (now в @notify)</a> · <a href="scenarios.html#sc-l35-dict-copy">Подзадача получает тип заявки — значения справочника в given нет</a> · <a href="scenarios.html#sc-l46-create-set">Срок подзадачи — конец дня по Москве, а не дата из параметра</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-add-task-ok">Подзадача — id выдаёт база (число), ссылка на заявку — по её UUID</a> · <a href="scenarios.html#sc-l77-add-task-urgent">(проверка инструмента) срок подзадачи — меньше суток от времени команды — второе уведомление «срочно» (now в @notify)</a> · <a href="scenarios.html#sc-l35-dict-copy">Подзадача получает тип заявки — значения справочника в given нет</a> · <a href="scenarios.html#sc-l46-create-set">Срок подзадачи — конец дня по Москве, а не дата из параметра</a> · <a href="scenarios.html#sc-l112-case-flow.1">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 1</a></li>
 </ul>
 <h4 id="addtasktaken">AddTaskTaken</h4>
 <ul>
@@ -1193,7 +1193,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>закрыта</code> ← now; для каждого из <code>tasks</code>, где <code>task.status</code> = «New»: <a href="#cancel">Cancel</a>.</li>
 <li><strong>События:</strong> <a href="#caseclosed">CaseClosed</a>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-close-ok">Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a> · <a href="scenarios.html#sc-time-close-at">Момент закрытия — время команды (в поясе сценария)</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-close-ok">Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a> · <a href="scenarios.html#sc-time-close-at">Момент закрытия — время команды (в поясе сценария)</a> · <a href="scenarios.html#sc-l112-case-flow.5">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-close-previous-open">Предыдущая заявка открыта — отказ</a> (CaseNotOpen)</li>
 </ul>
 <h4 id="plan">Plan</h4>

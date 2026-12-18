@@ -1485,3 +1485,45 @@ scenarios:
       CreateUnit: { name: Новый, caseId: case_1 }
       by: Clerk
     then: { error: CaseNotOpen }
+
+  - id: l112/case-flow
+    section: main
+    title: (проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие
+    given:
+      Case: { status: Open }
+    steps:
+      - title: Подзадача
+        when:
+          AddTask: { note: позвонить, dueOn: 2026-11-20 }
+          by: Clerk
+          as: exp-1
+          at: 2026-11-10T09:00:00+03:00
+        then:
+          created:
+            Task: { id: task_1, status: New, caseId: case_1, note: позвонить }
+          events: [TaskAdded]
+          notified: [{ to: case_1, text: "Подзадача: позвонить" }]
+      - query: { TasksOfCase: { caseId: case_1 }, by: Clerk }
+        then: { ids: [task_1] }
+      - title: Другой сотрудник завершает подзадачу позже
+        when:
+          Finish: {}
+          on: task_1
+          by: Clerk
+          as: exp-2
+          at: 2026-11-10T10:00:00+03:00
+        then:
+          Task: { id: task_1, status: Done }
+          events: []
+      - read: { Task: task_1, by: Clerk }
+        then: { Task: { status: Done } }
+      - title: Закрыть — момент закрытия — время шага
+        when:
+          Close: {}
+          on: case_1
+          by: Clerk
+          as: exp-1
+          at: 2026-11-11T09:00:00+03:00
+        then:
+          Case: { status: Closed, closedAt: 2026-11-11T06:00:00Z }
+          events: [CaseClosed]

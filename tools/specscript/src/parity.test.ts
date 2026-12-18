@@ -42,7 +42,7 @@ test('выпуск: новый пропуск, исчезнувший пропу
   const report = (skipped: string[], failures: object[] = []) => ({
     version: 1, command: 'parity', ok: !failures.length, diagnostics: [],
     result: { backends: ['memory', 'postgres'], scenarios: 3, sequences: 4, steps: 10, failures, skipped: skipped.map(scenario => ({ scenario, reason: 'эффект impl/' })),
-      reads: { queries: 2, reads: 1, steps: 3 } },
+      reads: { queries: 2, reads: 1, steps: 3 }, flows: { scenarios: 1, steps: 4 } },
   });
   const lab = ['l46/remark-plain', 'l46/remark-urgent'];
   assert.deepEqual(problems(report(lab), 'tools/lab', 0), []);
@@ -55,13 +55,14 @@ test('выпуск: новый пропуск, исчезнувший пропу
   assert.match(problems(report([], [{ scenario: 'q/a', backend: 'memory', step: 1, kind: 'query' }]), 'examples/vetclinic', 0).join(), /расхождение q\/a \(memory, запрос\)/);
   const noReads = report([]); delete (noReads.result as any).reads;
   assert.match(problems(noReads, 'examples/vetclinic', 0).join(), /без запросов и чтений — запустите с --include-reads/);
-  // 1.12: многошаговые — шаг и операция в расхождении; поле flows, если есть, — с числами
+  // 1.12: многошаговые — шаг и операция в расхождении; поле flows обязательно, с числами
   assert.match(problems(report([], [{ scenario: 'inv/pay-flow', backend: 'memory', step: 2, kind: 'flow', operation: 'Pay' }]), 'examples/vetclinic', 0).join(),
     /расхождение inv\/pay-flow \(memory, шаг 2 Pay\)/);
-  const flows = report([]); (flows.result as any).flows = { scenarios: 1, steps: 4 };
-  assert.deepEqual(problems(flows, 'examples/vetclinic', 0), []);
+  const flows = report([]);
   (flows.result as any).flows = { scenarios: 1 };
   assert.match(problems(flows, 'examples/vetclinic', 0).join(), /неверно flows\.steps/);
+  delete (flows.result as any).flows;
+  assert.match(problems(flows, 'examples/vetclinic', 0).join(), /parity без сценариев с шагами/);
 });
 
 test('выпуск: parity-check запускается из пути с пробелами и останавливает выпуск по коду выхода и чтению отчёта', () => {
@@ -79,11 +80,11 @@ test('выпуск: parity-check запускается из пути с про�
     const report = (over: object = {}, result: object = {}) => ({
       version: 1, command: 'parity', ok: true, diagnostics: [], ...over,
       result: { backends: ['memory', 'postgres'], scenarios: 3, sequences: 4, steps: 10, failures: [], skipped: lab.map(scenario => ({ scenario, reason: 'эффект impl/' })),
-        reads: { queries: 2, reads: 1, steps: 3 }, ...result },
+        reads: { queries: 2, reads: 1, steps: 3 }, flows: { scenarios: 1, steps: 5 }, ...result },
     });
     const ok = run(report());
     assert.equal(ok.code, 0, ok.out);
-    assert.match(ok.out, /parity tools\/lab: 10 шагов команд и 3 запросов и чтений/);
+    assert.match(ok.out, /parity tools\/lab: 10 шагов команд и 3 запросов и чтений на каждом стенде, 5 шагов в сценариях с шагами \(1\)/);
     const stops = (r: { code: number | null; out: string }, pattern: RegExp) => { assert.equal(r.code, 1, r.out); assert.match(r.out, pattern); };
     stops(run(report({}, { reads: { queries: 2, reads: 1, steps: 4 } })), /reads\.steps ≠ queries \+ reads/);
     stops(run(report({ ok: false }, { failures: [{ scenario: 'l1/a', backend: 'postgres', step: 2 }] }), 1), /расхождение l1\/a \(postgres, шаг 2\)/);

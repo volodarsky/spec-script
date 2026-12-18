@@ -125,7 +125,7 @@
     "pg/zz_unit.go": "c44cd05dcdfff3b756da6a147e7211dfca40357a6203a3c577cd06c6f0f1a59b",
     "pg/zz_workCalendar.go": "988d3040306185cbe8eb9192b8de38c80062c8e91229ae928db977a2ae24d521",
     "tests/zz_harness_test.go": "061d766fba5e72eb05c6dab8c8575ddb56f30f3f18b09da840a7771a9bd145ce",
-    "tests/zz_spec_case_test.go": "1fb04956cc2a1b22a4379f91581b26782bd03aaeb80e6af3ae04931343593bb7",
+    "tests/zz_spec_case_test.go": "8e3243dc548d69e8c7e1389bf93d651510cba581084a27551afb856d8b37bfd9",
     "tests/zz_spec_hours_test.go": "8ab447a480f5eb68a39f599bda9da12e68a903c997a87fb8ab6f3d3d79d5c5b9",
     "tests/zz_spec_label_test.go": "eb22d1b6877ebe7b123eb98e95b133a04d46eb9861ed3f12d39cedd15b0bb901",
     "tests/zz_spec_lot_test.go": "2a58ad0af9986edc71a8ad10df236eb32124d861d27a80fb9dbad00aa4d5c295",

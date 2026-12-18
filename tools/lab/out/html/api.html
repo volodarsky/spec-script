@@ -740,7 +740,7 @@ X-Actor: Clerk</pre>
 <p><b>Доступ:</b> Clerk</p>
 
 <nav class="jump"><a href="model.html#read-task">В модели ↗</a><a href="#ref-op-gettask">Полное описание</a><a href="#op-gettask">Ссылка на операцию</a></nav>
-
+<details><summary>Сценарии · 1</summary><div class="case-links"><a href="scenarios.html#sc-l112-case-flow.4">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 4</a></div></details>
 
 <h3>Шаблон запроса</h3><pre>GET /tasks/{id}
 X-Actor: Clerk</pre>
@@ -3062,7 +3062,7 @@ X-Actor: Clerk</pre>
 <p><b>Доступ:</b> Clerk</p>
 
 <nav class="jump"><a href="model.html#tasksofcase">В модели ↗</a><a href="#ref-op-tasksofcase">Полное описание</a><a href="#op-tasksofcase">Ссылка на операцию</a></nav>
-<details><summary>Сценарии · 1</summary><div class="case-links"><a href="scenarios.html#sc-tasks-of-case">Подзадачи заявки</a></div></details>
+<details><summary>Сценарии · 2</summary><div class="case-links"><a href="scenarios.html#sc-tasks-of-case">Подзадачи заявки</a><a href="scenarios.html#sc-l112-case-flow.2">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 2</a></div></details>
 
 <h3>Шаблон запроса</h3><pre>GET /tasks/views/tasks-of-case?caseId=string
 X-Actor: Clerk</pre>
@@ -12937,7 +12937,7 @@ X-Actor: Clerk</pre>
 <p><b>Доступ:</b> Clerk</p>
 
 <nav class="jump"><a href="model.html#finish">В модели ↗</a><a href="#ref-op-finish">Полное описание</a><a href="#op-finish">Ссылка на операцию</a></nav>
-<details><summary>Сценарии · 6</summary><div class="case-links"><a href="scenarios.html#sc-finish-ok">Завершить подзадачу открытой заявки</a><a href="scenarios.html#sc-finish-closed">Заявка закрыта — отказ</a><a href="scenarios.html#sc-given-bad-id">(проверка инструмента) нечисловой id отклоняется</a><a href="scenarios.html#sc-l34-cycle">Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="scenarios.html#sc-l34-dangling-then-given">Две подзадачи одной заявки, сама заявка — после них</a><a href="scenarios.html#sc-key-case-refs">Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a></div></details>
+<details><summary>Сценарии · 7</summary><div class="case-links"><a href="scenarios.html#sc-finish-ok">Завершить подзадачу открытой заявки</a><a href="scenarios.html#sc-finish-closed">Заявка закрыта — отказ</a><a href="scenarios.html#sc-given-bad-id">(проверка инструмента) нечисловой id отклоняется</a><a href="scenarios.html#sc-l34-cycle">Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="scenarios.html#sc-l34-dangling-then-given">Две подзадачи одной заявки, сама заявка — после них</a><a href="scenarios.html#sc-key-case-refs">Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a><a href="scenarios.html#sc-l112-case-flow.3">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a></div></details>
 
 <h3>Шаблон запроса</h3><pre>POST /tasks/{id}/finish
 X-Actor: Clerk</pre>
@@ -13382,7 +13382,7 @@ X-Actor: Clerk</pre>
 <p><b>Доступ:</b> Clerk</p>
 
 <nav class="jump"><a href="model.html#addtask">В модели ↗</a><a href="#ref-op-addtask">Полное описание</a><a href="#op-addtask">Ссылка на операцию</a></nav>
-<details><summary>Сценарии · 4</summary><div class="case-links"><a href="scenarios.html#sc-add-task-ok">Подзадача — id выдаёт база (число), ссылка на заявку — по её UUID</a><a href="scenarios.html#sc-l77-add-task-urgent">(проверка инструмента) срок подзадачи — меньше суток от времени команды — второе уведомление «срочно» (now в @notify)</a><a href="scenarios.html#sc-l35-dict-copy">Подзадача получает тип заявки — значения справочника в given нет</a><a href="scenarios.html#sc-l46-create-set">Срок подзадачи — конец дня по Москве, а не дата из параметра</a></div></details>
+<details><summary>Сценарии · 5</summary><div class="case-links"><a href="scenarios.html#sc-add-task-ok">Подзадача — id выдаёт база (число), ссылка на заявку — по её UUID</a><a href="scenarios.html#sc-l77-add-task-urgent">(проверка инструмента) срок подзадачи — меньше суток от времени команды — второе уведомление «срочно» (now в @notify)</a><a href="scenarios.html#sc-l35-dict-copy">Подзадача получает тип заявки — значения справочника в given нет</a><a href="scenarios.html#sc-l46-create-set">Срок подзадачи — конец дня по Москве, а не дата из параметра</a><a href="scenarios.html#sc-l112-case-flow.1">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 1</a></div></details>
 
 <h3>Шаблон запроса</h3><pre>POST /cases/{id}/add-task
 X-Actor: Clerk</pre>
@@ -14213,7 +14213,7 @@ X-Actor: Clerk</pre>
 <p><b>Доступ:</b> Clerk</p>
 
 <nav class="jump"><a href="model.html#close">В модели ↗</a><a href="#ref-op-close">Полное описание</a><a href="#op-close">Ссылка на операцию</a></nav>
-<details><summary>Сценарии · 3</summary><div class="case-links"><a href="scenarios.html#sc-close-ok">Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a><a href="scenarios.html#sc-close-previous-open">Предыдущая заявка открыта — отказ</a><a href="scenarios.html#sc-time-close-at">Момент закрытия — время команды (в поясе сценария)</a></div></details>
+<details><summary>Сценарии · 4</summary><div class="case-links"><a href="scenarios.html#sc-close-ok">Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a><a href="scenarios.html#sc-close-previous-open">Предыдущая заявка открыта — отказ</a><a href="scenarios.html#sc-time-close-at">Момент закрытия — время команды (в поясе сценария)</a><a href="scenarios.html#sc-l112-case-flow.5">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5</a></div></details>
 
 <h3>Шаблон запроса</h3><pre>POST /cases/{id}/close
 X-Actor: Clerk</pre>

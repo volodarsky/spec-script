@@ -44,7 +44,8 @@ test('опись страниц: id, явные якоря, заголовки, 
 });
 
 test('книга: главы, разделы и страницы в авторском порядке, три вида действий, индекс операций; якоря 1.8 (D02)', () => {
-  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 222, 14], ['tools/lab', 'lab', 188, 1]] as const) {
+  // 1.12: + сценарий с шагами в каждом проекте
+  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 223, 14], ['tools/lab', 'lab', 189, 1]] as const) {
     const b = bookOf(project);
     assert.equal(b.pages.length, n);
     assert.equal(b.pages.filter(p => p.kind === 'read').length, reads);
@@ -52,11 +53,12 @@ test('книга: главы, разделы и страницы в авторс
     assert.ok(b.pages.every(p => p.path.startsWith('spec/') && !p.path.includes(ROOT(''))), 'путь — относительно проекта');
     // адреса глав, разделов и сценариев — те же, что в 1.8 (scenarios.html)
     const old = baseline(name)['scenarios.html'].explicit as string[];
-    const now = [...b.chapters.flatMap(c => [c.anchor, ...c.sections.filter(s => s.pages.length).map(s => s.anchor)]), ...b.pages.map(p => p.anchor)];
+    // сценарии с шагами — с 1.12 (их якорей в 1.8 не было)
+    const now = [...b.chapters.flatMap(c => [c.anchor, ...c.sections.filter(s => s.pages.length).map(s => s.anchor)]), ...b.pages.filter(p => !p.steps).map(p => p.anchor)];
     assert.deepEqual([...new Set(now)].sort(), old.filter(a => a !== 'содержание').sort());
     // главы — по имени файла (код символов), внутри — порядок файла; индекс — все страницы по разу
     assert.deepEqual(b.chapters.map(c => c.path), [...b.chapters.map(c => c.path)].sort((x, y) => (x < y ? -1 : 1)));
-    assert.deepEqual([...b.byKey.values()].flat().map(p => p.id).sort(), b.pages.map(p => p.id).sort());
+    assert.deepEqual([...b.byKey.values()].flat().map(p => p.anchor).sort(), b.pages.flatMap(p => p.steps ?? [p]).map(p => p.anchor).sort());   // у многошагового — шаги
     for (const p of b.pages) assert.equal(b.byId.get(p.id), p);
   }
   const vet = bookOf('examples/vetclinic');
@@ -205,7 +207,7 @@ test('рассказ: ситуация, кто что делает, ожидан
   assert.equal(actionSentence('Врач', 'Принять', false), 'Врач выбирает действие «Принять»');
   assert.equal(actionSentence('Doctor', 'Accept payment', false, 'en'), 'Doctor chooses action “Accept payment”');
   // каждая страница обоих проектов: рассказ без «undefined», ход из трёх шагов
-  for (const b of [vet, bookOf('tools/lab')]) for (const p of b.pages) {
+  for (const b of [vet, bookOf('tools/lab')]) for (const p of b.pages.flatMap(x => x.steps ?? [x])) {
     const c = buildCard(b, p);
     assert.ok(!JSON.stringify(c.lead).includes('undefined') && !JSON.stringify(c.flow).includes('undefined'), p.id);
     assert.ok(c.flow.after[1], p.id);
@@ -280,7 +282,7 @@ test('расчёт и сравнение: разница введённой и �
   // пара картой — между собой; страховка (другой способ и команда) — не смешивается
   assert.deepEqual(cardOf(vet, 'inv/pay-change-card').compare.map(c => c.ref.key), ['inv/overpay-limit-card']);
   assert.deepEqual(cardOf(vet, 'inv/overpay-limit-card').compare.map(c => c.ref.key), ['inv/pay-change-card']);
-  for (const p of vet.pages) for (const c of buildCard(vet, p).compare) {
+  for (const p of vet.pages.flatMap(x => x.steps ?? [x])) for (const c of buildCard(vet, p).compare) {
     assert.ok(!/единственн|доказыва/.test(c.text + c.also.join()), p.id);
     assert.equal(vet.byId.get(c.ref.key)!.key, p.key);
     assert.notEqual(!vet.byId.get(c.ref.key)!.error, !p.error);
@@ -346,7 +348,7 @@ test('схема сценария: команда, фабрика, отказ б
   // статус после не проверяется — только известный эффект
   assert.equal(flow('appt/remind')[2], 'Ожидается: события: Напоминание о приёме');
   assert.equal(flow('owner/contacts-self')[2], 'Ожидается: изменено: фио, телефон, email');
-  for (const p of vet.pages) {
+  for (const p of vet.pages.flatMap(x => x.steps ?? [x])) {
     const f = buildCard(vet, p).flow;
     if (p.error) assert.equal(f.after[0], 'Ожидается отказ', p.id);
     assert.ok(!/undefined|^$/.test(f.after[1]), p.id);
