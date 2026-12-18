@@ -1527,3 +1527,43 @@ scenarios:
         then:
           Case: { status: Closed, closedAt: 2026-11-11T06:00:00Z }
           events: [CaseClosed]
+
+  - id: l113/close-guarantees
+    section: main
+    title: (проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи
+    given:
+      Case: [{ id: case_1, status: Open }, { id: case_2, status: Open, title: Другая }]
+      Task: [{ id: task_11, status: New }, { id: task_12, status: Done }]
+    when:
+      Close: {}
+      on: case_1
+      by: Clerk
+    then:
+      Case: { id: case_1, status: Closed }
+      Task: { id: task_11, status: Cancelled }
+      events: [TaskCancelled, CaseClosed]
+      eventsInOrder: true
+      unchanged:
+        Case: { case_1: [title, unitId] }
+        Task: { task_12: all }
+        others: true
+
+  - id: l113/flow-guarantees
+    section: main
+    title: (проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged
+    given:
+      Case: { status: Open }
+      Task: { id: task_11, status: New }
+    steps:
+      - when: { Finish: {}, on: task_11, by: Clerk }
+        then:
+          Task: { id: task_11, status: Done }
+          events: []
+          unchanged: { Case: all }
+      - when: { Close: {}, on: case_1, by: Clerk }
+        then:
+          Case: { status: Closed }
+          events: [CaseClosed]
+          unchanged: { Task: all }
+      - when: { Close: {}, on: case_1, by: Clerk }
+        then: { error: RecordClosed, unchanged: { others: true } }

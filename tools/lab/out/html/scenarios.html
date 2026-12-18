@@ -129,9 +129,9 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </aside>
 <main>
 <h1 id="сценарии">Сценарии</h1>
-<p>Бизнес-сценарии — источник истины для поведения: 189, из них отказов 34. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
+<p>Бизнес-сценарии — источник истины для поведения: 191, из них отказов 34. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
 <div class="search" hidden><input type="search" aria-label="Поиск примера по названию, коду или действию" placeholder="Поиск примера…"><p class="none" hidden>Совпадений нет.</p></div>
-<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (115, из них отказов 20)<ul><li><a href="#ch-case-main">1.1. Основное</a> (115, из них отказов 20)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (19, из них отказов 6)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (19, из них отказов 6)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-probe">5. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">5.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-sim">6. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">6.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li></ul></details>
+<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (117, из них отказов 20)<ul><li><a href="#ch-case-main">1.1. Основное</a> (117, из них отказов 20)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (19, из них отказов 6)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (19, из них отказов 6)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-probe">5. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">5.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-sim">6. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">6.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li></ul></details>
 <section class="chapter"><h2 id="ch-case">1. Заявки с числовыми ключами</h2><p class="note">Источник: <code>spec/case.scenarios.yaml</code></p>
 <section class="sec"><h3 id="ch-case-main">1.1. Основное</h3>
 <article class="card" id="sc-open-ok" data-search="open/ok открыть заявку — id выдаёт код (uuid) open open заявка">
@@ -444,7 +444,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     }
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-close-previous-open"><i class="no" aria-hidden="true"></i>Предыдущая заявка открыта — отказ <span class="note">отказ</span></a><a href="#sc-time-close-at"><i class="yes" aria-hidden="true"></i>Момент закрытия — время команды (в поясе сценария)</a><a href="#sc-l112-case-flow.5"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-close-previous-open"><i class="no" aria-hidden="true"></i>Предыдущая заявка открыта — отказ <span class="note">отказ</span></a><a href="#sc-time-close-at"><i class="yes" aria-hidden="true"></i>Момент закрытия — время команды (в поясе сценария)</a><a href="#sc-l112-case-flow.5"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5</a><a href="#sc-l113-close-guarantees"><i class="yes" aria-hidden="true"></i>(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи</a><a href="#sc-l113-flow-guarantees.2"><i class="yes" aria-hidden="true"></i>(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 2</a><a href="#sc-l113-flow-guarantees.3"><i class="no" aria-hidden="true"></i>(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 3 <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-close-previous-open" data-search="close/previous-open предыдущая заявка открыта — отказ close close заявка">
 <h4><span class="num">1.1.6.</span> Предыдущая заявка открыта — отказ</h4>
@@ -481,7 +481,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     &quot;error&quot;: &quot;CaseNotOpen&quot;
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-close-ok"><i class="yes" aria-hidden="true"></i>Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a><a href="#sc-time-close-at"><i class="yes" aria-hidden="true"></i>Момент закрытия — время команды (в поясе сценария)</a><a href="#sc-l112-case-flow.5"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-close-ok"><i class="yes" aria-hidden="true"></i>Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a><a href="#sc-time-close-at"><i class="yes" aria-hidden="true"></i>Момент закрытия — время команды (в поясе сценария)</a><a href="#sc-l112-case-flow.5"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5</a><a href="#sc-l113-close-guarantees"><i class="yes" aria-hidden="true"></i>(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи</a><a href="#sc-l113-flow-guarantees.2"><i class="yes" aria-hidden="true"></i>(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 2</a><a href="#sc-l113-flow-guarantees.3"><i class="no" aria-hidden="true"></i>(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 3 <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-finish-ok" data-search="finish/ok завершить подзадачу открытой заявки finish finish task">
 <h4><span class="num">1.1.7.</span> Завершить подзадачу открытой заявки</h4>
@@ -524,7 +524,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     }
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a><a href="#sc-l112-case-flow.3"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a><a href="#sc-l112-case-flow.3"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a><a href="#sc-l113-flow-guarantees.1"><i class="yes" aria-hidden="true"></i>(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 1</a></nav>
 </article>
 <article class="card" id="sc-finish-closed" data-search="finish/closed заявка закрыта — отказ finish finish task">
 <h4><span class="num">1.1.8.</span> Заявка закрыта — отказ</h4>
@@ -559,7 +559,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     &quot;error&quot;: &quot;CaseNotOpen&quot;
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a><a href="#sc-l112-case-flow.3"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a><a href="#sc-l112-case-flow.3"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a><a href="#sc-l113-flow-guarantees.1"><i class="yes" aria-hidden="true"></i>(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 1</a></nav>
 </article>
 <article class="card" id="sc-unit-create" data-search="unit/create создать подразделение createunit createunit unit">
 <h4><span class="num">1.1.9.</span> Создать подразделение</h4>
@@ -1052,7 +1052,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     }
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a><a href="#sc-l112-case-flow.3"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a><a href="#sc-l112-case-flow.3"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a><a href="#sc-l113-flow-guarantees.1"><i class="yes" aria-hidden="true"></i>(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 1</a></nav>
 </article>
 <article class="card" id="sc-dict-create" data-search="dict/create добавить значение справочника — код задаёт сотрудник добавить значение createcasetype casetype">
 <h4><span class="num">1.1.19.</span> Добавить значение справочника — код задаёт сотрудник</h4>
@@ -1730,7 +1730,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     }
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a><a href="#sc-l112-case-flow.3"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a><a href="#sc-l112-case-flow.3"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a><a href="#sc-l113-flow-guarantees.1"><i class="yes" aria-hidden="true"></i>(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 1</a></nav>
 </article>
 <article class="card" id="sc-l34-dangling" data-search="l34/dangling подзадача ссылается на заявку, которой нет в given cancel cancel task">
 <h4><span class="num">1.1.36.</span> Подзадача ссылается на заявку, которой нет в given</h4>
@@ -1839,7 +1839,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     }
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a><a href="#sc-l112-case-flow.3"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a><a href="#sc-l112-case-flow.3"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a><a href="#sc-l113-flow-guarantees.1"><i class="yes" aria-hidden="true"></i>(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 1</a></nav>
 </article>
 <article class="card" id="sc-l34-number-next" data-search="l34/number-next номера заявок из given заняты — новая получает следующий open open заявка">
 <h4><span class="num">1.1.38.</span> Номера заявок из given заняты — новая получает следующий</h4>
@@ -2327,7 +2327,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     }
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-l112-case-flow.3"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-l112-case-flow.3"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a><a href="#sc-l113-flow-guarantees.1"><i class="yes" aria-hidden="true"></i>(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 1</a></nav>
 </article>
 <article class="card" id="sc-time-close-at" data-search="time/close-at момент закрытия — время команды (в поясе сценария) close close заявка">
 <h4><span class="num">1.1.48.</span> Момент закрытия — время команды (в поясе сценария)</h4>
@@ -2371,7 +2371,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
     }
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-close-ok"><i class="yes" aria-hidden="true"></i>Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a><a href="#sc-close-previous-open"><i class="no" aria-hidden="true"></i>Предыдущая заявка открыта — отказ <span class="note">отказ</span></a><a href="#sc-l112-case-flow.5"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-close-ok"><i class="yes" aria-hidden="true"></i>Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a><a href="#sc-close-previous-open"><i class="no" aria-hidden="true"></i>Предыдущая заявка открыта — отказ <span class="note">отказ</span></a><a href="#sc-l112-case-flow.5"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5</a><a href="#sc-l113-close-guarantees"><i class="yes" aria-hidden="true"></i>(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи</a><a href="#sc-l113-flow-guarantees.2"><i class="yes" aria-hidden="true"></i>(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 2</a><a href="#sc-l113-flow-guarantees.3"><i class="no" aria-hidden="true"></i>(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 3 <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-time-deadline" data-search="time/deadline срок — конец дня через 15 дней по москве setdeadline setdeadline заявка">
 <h4><span class="num">1.1.49.</span> Срок — конец дня через 15 дней по Москве</h4>
@@ -5880,7 +5880,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l112-case-flow-3-t"><title id="flow-sc-l112-case-flow-3-t">До действия: New → Действие: Finish → Ожидается: Done</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">New</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Finish</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Done</text></svg><figcaption>До действия: New → Действие: Finish → Ожидается: Done</figcaption></figure>
 <details><summary>Контекст действия</summary><ul class="context"><li>Время действия: 10.11.2026 10:00 (Europe/Moscow; записано: 2026-11-10T10:00:00+03:00)</li><li>Участник: exp-2</li><li>Цель: task_1</li></ul></details>
 <section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Task task_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>task_1</b></dd></div><div><dt>Status</dt><dd><b>Done</b></dd></div></dl></section><section class="part"><h6>События</h6><p>Событий нет (в сценарии — events: []; проверяется, что их не было).</p></section></section>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a><a href="#sc-l113-flow-guarantees.1"><i class="yes" aria-hidden="true"></i>(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 1</a></nav>
 </article></li>
 <li><article class="card step" id="sc-l112-case-flow.4">
 <h5>Шаг 4</h5>
@@ -5897,7 +5897,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l112-case-flow-5-t"><title id="flow-sc-l112-case-flow-5-t">До действия: Open → Действие: Close → Ожидается: Closed</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Close</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Closed</text></svg><figcaption>До действия: Open → Действие: Close → Ожидается: Closed</figcaption></figure>
 <details><summary>Контекст действия</summary><ul class="context"><li>Время действия: 11.11.2026 09:00 (Europe/Moscow; записано: 2026-11-11T09:00:00+03:00)</li><li>Участник: exp-1</li><li>Id записи «Заявка» в сценарии не задан: case_1 — из образца модели</li><li>Цель: case_1</li></ul></details>
 <section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Заявка case_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Closed</b></dd></div><div><dt>Закрыта</dt><dd><b>11.11.2026 09:00</b></dd></div></dl></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>CaseClosed</dt><dd><b>поля не проверяются</b> <span class="note">CaseClosed</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-close-ok"><i class="yes" aria-hidden="true"></i>Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a><a href="#sc-close-previous-open"><i class="no" aria-hidden="true"></i>Предыдущая заявка открыта — отказ <span class="note">отказ</span></a><a href="#sc-time-close-at"><i class="yes" aria-hidden="true"></i>Момент закрытия — время команды (в поясе сценария)</a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-close-ok"><i class="yes" aria-hidden="true"></i>Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a><a href="#sc-close-previous-open"><i class="no" aria-hidden="true"></i>Предыдущая заявка открыта — отказ <span class="note">отказ</span></a><a href="#sc-time-close-at"><i class="yes" aria-hidden="true"></i>Момент закрытия — время команды (в поясе сценария)</a><a href="#sc-l113-close-guarantees"><i class="yes" aria-hidden="true"></i>(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи</a><a href="#sc-l113-flow-guarantees.2"><i class="yes" aria-hidden="true"></i>(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 2</a><a href="#sc-l113-flow-guarantees.3"><i class="no" aria-hidden="true"></i>(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 3 <span class="note">отказ</span></a></nav>
 </article></li></ol>
 <details class="exact"><summary>Точные данные · l112/case-flow</summary><p class="note">spec/case.scenarios.yaml</p><pre>{
   &quot;id&quot;: &quot;l112/case-flow&quot;,
@@ -6025,6 +6025,223 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
         &quot;args&quot;: {},
         &quot;as&quot;: &quot;exp-1&quot;,
         &quot;at&quot;: &quot;2026-11-11T09:00:00+03:00&quot;,
+        &quot;command&quot;: &quot;Close&quot;,
+        &quot;on&quot;: &quot;case_1&quot;
+      }
+    }
+  ]
+}</pre></details>
+</article>
+<article class="card" id="sc-l113-close-guarantees" data-search="l113/close-guarantees (проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи close close заявка">
+<h4><span class="num">1.1.116.</span> (проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#close">Close</a> · <code>l113/close-guarantees</code></p>
+<p class="lead">Заявка case_1: Open. Clerk выбирает действие «Close». Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l113-close-guarantees-t"><title id="flow-sc-l113-close-guarantees-t">До действия: Open → Действие: Close → Ожидается: Closed</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Close</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Closed</text></svg><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l113-close-guarantees-ev1-t"><title id="flow-sc-l113-close-guarantees-ev1-t">События — в этом порядке: TaskCancelled → CaseClosed</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Событие</text><text x="90" y="42" text-anchor="middle">TaskCancelled</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="node" x="216" y="1" width="180" height="53" rx="8"/><text class="small" x="306" y="22" text-anchor="middle">Событие</text><text x="306" y="42" text-anchor="middle">CaseClosed</text></svg><figcaption>До действия: Open → Действие: Close → Ожидается: Closed<br>События — в этом порядке: TaskCancelled → CaseClosed</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: case_1</li></ul></details>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Заявка case_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>case_1</b></dd></div><div><dt>Status</dt><dd><b>Open</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Заявка case_2</h6><dl class="kv"><div><dt>Id</dt><dd><b>case_2</b></dd></div><div><dt>Название</dt><dd><b>Другая</b></dd></div><div><dt>Status</dt><dd><b>Open</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Task task_11</h6><dl class="kv"><div><dt>Id</dt><dd><b>task_11</b></dd></div><div><dt>Status</dt><dd><b>New</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Task task_12</h6><dl class="kv"><div><dt>Id</dt><dd><b>task_12</b></dd></div><div><dt>Status</dt><dd><b>Done</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Заявка case_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>case_1</b></dd></div><div><dt>Status</dt><dd><b>Closed</b></dd></div></dl></section><section class="part"><h6>Task task_11 после действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>task_11</b></dd></div><div><dt>Status</dt><dd><b>Cancelled</b></dd></div></dl></section><section class="part"><h6>События — в этом порядке</h6><dl class="kv"><div><dt>TaskCancelled</dt><dd><b>поля не проверяются</b> <span class="note">TaskCancelled</span></dd></div><div><dt>CaseClosed</dt><dd><b>поля не проверяются</b> <span class="note">CaseClosed</span></dd></div></dl><p>Проверяются имена, количество и порядок событий — как они опубликованы; поля одноимённых событий сопоставляются по их порядку.</p></section><section class="part"><h6>Не меняется</h6><dl class="kv"><div><dt>Заявка case_1</dt><dd><b>название, unitId</b> <span class="note">title, unitId</span></dd></div><div><dt>Task task_12</dt><dd><b>вся запись</b> <span class="note">Task</span></dd></div><div><dt>Остальные записи</dt><dd><b>не меняются (кроме записей, перечисленных выше)</b></dd></div></dl><p>Проверяется, что значения остались такими, как до действия.</p></section></section>
+<details class="exact"><summary>Точные данные · l113/close-guarantees</summary><p class="note">spec/case.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;l113/close-guarantees&quot;,
+  &quot;title&quot;: &quot;(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи&quot;,
+  &quot;section&quot;: &quot;main&quot;,
+  &quot;given&quot;: {
+    &quot;Case&quot;: [
+      {
+        &quot;id&quot;: &quot;case_1&quot;,
+        &quot;status&quot;: &quot;Open&quot;
+      },
+      {
+        &quot;id&quot;: &quot;case_2&quot;,
+        &quot;status&quot;: &quot;Open&quot;,
+        &quot;title&quot;: &quot;Другая&quot;
+      }
+    ],
+    &quot;Task&quot;: [
+      {
+        &quot;id&quot;: &quot;task_11&quot;,
+        &quot;status&quot;: &quot;New&quot;
+      },
+      {
+        &quot;id&quot;: &quot;task_12&quot;,
+        &quot;status&quot;: &quot;Done&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {},
+    &quot;command&quot;: &quot;Close&quot;,
+    &quot;on&quot;: &quot;case_1&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [],
+    &quot;events&quot;: [
+      {
+        &quot;name&quot;: &quot;TaskCancelled&quot;
+      },
+      {
+        &quot;name&quot;: &quot;CaseClosed&quot;
+      }
+    ],
+    &quot;eventsInOrder&quot;: true,
+    &quot;states&quot;: {
+      &quot;Case&quot;: [
+        {
+          &quot;id&quot;: &quot;case_1&quot;,
+          &quot;status&quot;: &quot;Closed&quot;
+        }
+      ],
+      &quot;Task&quot;: [
+        {
+          &quot;id&quot;: &quot;task_11&quot;,
+          &quot;status&quot;: &quot;Cancelled&quot;
+        }
+      ]
+    },
+    &quot;unchanged&quot;: {
+      &quot;others&quot;: true,
+      &quot;records&quot;: [
+        {
+          &quot;id&quot;: &quot;case_1&quot;,
+          &quot;fields&quot;: [
+            &quot;title&quot;,
+            &quot;unitId&quot;
+          ],
+          &quot;type&quot;: &quot;Case&quot;
+        },
+        {
+          &quot;id&quot;: &quot;task_12&quot;,
+          &quot;fields&quot;: &quot;all&quot;,
+          &quot;type&quot;: &quot;Task&quot;
+        }
+      ]
+    }
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-close-ok"><i class="yes" aria-hidden="true"></i>Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a><a href="#sc-close-previous-open"><i class="no" aria-hidden="true"></i>Предыдущая заявка открыта — отказ <span class="note">отказ</span></a><a href="#sc-time-close-at"><i class="yes" aria-hidden="true"></i>Момент закрытия — время команды (в поясе сценария)</a><a href="#sc-l112-case-flow.5"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5</a><a href="#sc-l113-flow-guarantees.2"><i class="yes" aria-hidden="true"></i>(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 2</a><a href="#sc-l113-flow-guarantees.3"><i class="no" aria-hidden="true"></i>(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 3 <span class="note">отказ</span></a></nav>
+</article>
+<article class="card flow" id="sc-l113-flow-guarantees" data-search="l113/flow-guarantees (проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged finish close close">
+<h4><span class="num">1.1.117.</span> (проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged</h4>
+<p class="meta"><span class="tag ok">Шагов: 3</span> <span class="tag warn">ожидаемых отказов: 1</span> <code>l113/flow-guarantees</code></p>
+<p class="lead">Шаги идут по порядку на одних данных: каждый — с тем, что оставил прошлый; ожидаемый отказ данных не меняет.</p>
+<ol class="toc-steps"><li><a href="#sc-l113-flow-guarantees.1">Finish — Clerk — Ожидается: Done</a></li><li><a href="#sc-l113-flow-guarantees.2">Close — Clerk — Ожидается: Closed</a></li><li><a href="#sc-l113-flow-guarantees.3">Close — Clerk — отказ «Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab).»</a></li></ol>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Заявка case_1</h6><dl class="kv"><div><dt>Status</dt><dd><b>Open</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Task task_11 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>task_11</b></dd></div><div><dt>Status</dt><dd><b>New</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<ol class="steps"><li><article class="card step" id="sc-l113-flow-guarantees.1">
+<h5>Шаг 1</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Task · <a href="model.html#finish">Finish</a></p>
+<p class="lead">Task task_11: New. Clerk выбирает действие «Finish». Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l113-flow-guarantees-1-t"><title id="flow-sc-l113-flow-guarantees-1-t">До действия: New → Действие: Finish → Ожидается: Done</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">New</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Finish</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Done</text></svg><figcaption>До действия: New → Действие: Finish → Ожидается: Done</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: task_11</li></ul></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Task task_11 (цель действия) после действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>task_11</b></dd></div><div><dt>Status</dt><dd><b>Done</b></dd></div></dl></section><section class="part"><h6>События</h6><p>Событий нет (в сценарии — events: []; проверяется, что их не было).</p></section><section class="part"><h6>Не меняется</h6><dl class="kv"><div><dt>Заявка</dt><dd><b>вся запись</b> <span class="note">Case</span></dd></div></dl><p>Проверяется, что значения остались такими, как до действия.</p></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-finish-ok"><i class="yes" aria-hidden="true"></i>Завершить подзадачу открытой заявки</a><a href="#sc-finish-closed"><i class="no" aria-hidden="true"></i>Заявка закрыта — отказ <span class="note">отказ</span></a><a href="#sc-given-bad-id"><i class="yes" aria-hidden="true"></i>(проверка инструмента) нечисловой id отклоняется</a><a href="#sc-l34-cycle"><i class="yes" aria-hidden="true"></i>Заявка ссылается на подзадачу, подзадача — на заявку</a><a href="#sc-l34-dangling-then-given"><i class="yes" aria-hidden="true"></i>Две подзадачи одной заявки, сама заявка — после них</a><a href="#sc-key-case-refs"><i class="yes" aria-hidden="true"></i>Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a><a href="#sc-l112-case-flow.3"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a></nav>
+</article></li>
+<li><article class="card step" id="sc-l113-flow-guarantees.2">
+<h5>Шаг 2</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#close">Close</a></p>
+<p class="lead">Заявка case_1: Open. Clerk выбирает действие «Close». Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l113-flow-guarantees-2-t"><title id="flow-sc-l113-flow-guarantees-2-t">До действия: Open → Действие: Close → Ожидается: Closed</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Close</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Closed</text></svg><figcaption>До действия: Open → Действие: Close → Ожидается: Closed</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Id записи «Заявка» в сценарии не задан: case_1 — из образца модели</li><li>Цель: case_1</li></ul></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Заявка case_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Closed</b></dd></div></dl></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>CaseClosed</dt><dd><b>поля не проверяются</b> <span class="note">CaseClosed</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section><section class="part"><h6>Не меняется</h6><dl class="kv"><div><dt>Task</dt><dd><b>вся запись</b> <span class="note">Task</span></dd></div></dl><p>Проверяется, что значения остались такими, как до действия.</p></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-close-ok"><i class="yes" aria-hidden="true"></i>Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a><a href="#sc-close-previous-open"><i class="no" aria-hidden="true"></i>Предыдущая заявка открыта — отказ <span class="note">отказ</span></a><a href="#sc-time-close-at"><i class="yes" aria-hidden="true"></i>Момент закрытия — время команды (в поясе сценария)</a><a href="#sc-l112-case-flow.5"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5</a><a href="#sc-l113-close-guarantees"><i class="yes" aria-hidden="true"></i>(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи</a><a href="#sc-l113-flow-guarantees.3"><i class="no" aria-hidden="true"></i>(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 3 <span class="note">отказ</span></a></nav>
+</article></li>
+<li><article class="card step" id="sc-l113-flow-guarantees.3">
+<h5>Шаг 3</h5>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Заявка · <a href="model.html#close">Close</a></p>
+<p class="lead">Заявка case_1: Closed. Clerk пытается выполнить действие «Close». Ожидается отказ: Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab).</p>
+<figure class="flow"><svg viewBox="0 0 612 123" role="img" aria-labelledby="flow-sc-l113-flow-guarantees-3-t"><title id="flow-sc-l113-flow-guarantees-3-t">До действия: Closed → Действие: Close → Ожидается отказ: Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab).</title><rect class="node" x="0" y="1" width="180" height="121" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Closed</text><path class="arrow" d="M184 61.5H210M204 56.5L210 61.5L204 66.5"/><rect class="act" x="216" y="1" width="180" height="121" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Close</text><path class="arrow" d="M400 61.5H426M420 56.5L426 61.5L420 66.5"/><rect class="bad" x="432" y="1" width="180" height="121" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">Запись в конечном</text><text x="522" y="59" text-anchor="middle">статусе больше не</text><text x="522" y="76" text-anchor="middle">меняется (общая</text><text x="522" y="93" text-anchor="middle">ошибка конечного</text><text x="522" y="110" text-anchor="middle">статуса lab).</text></svg><figcaption>До действия: Closed → Действие: Close → Ожидается отказ: Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab).</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Id записи «Заявка» в сценарии не задан: case_1 — из образца модели</li><li>Цель: case_1</li></ul></details>
+<div class="reason"><p><b>Причина отказа:</b> Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab). <code>RecordClosed</code> Данные не меняются: следующий шаг — с прежними.</p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>конечный статус (Closed)</li></ul></div>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-close-ok"><i class="yes" aria-hidden="true"></i>Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a><a href="#sc-close-previous-open"><i class="no" aria-hidden="true"></i>Предыдущая заявка открыта — отказ <span class="note">отказ</span></a><a href="#sc-time-close-at"><i class="yes" aria-hidden="true"></i>Момент закрытия — время команды (в поясе сценария)</a><a href="#sc-l112-case-flow.5"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5</a><a href="#sc-l113-close-guarantees"><i class="yes" aria-hidden="true"></i>(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи</a><a href="#sc-l113-flow-guarantees.2"><i class="yes" aria-hidden="true"></i>(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 2</a></nav>
+</article></li></ol>
+<details class="exact"><summary>Точные данные · l113/flow-guarantees</summary><p class="note">spec/case.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;l113/flow-guarantees&quot;,
+  &quot;title&quot;: &quot;(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged&quot;,
+  &quot;section&quot;: &quot;main&quot;,
+  &quot;given&quot;: {
+    &quot;Case&quot;: [
+      {
+        &quot;status&quot;: &quot;Open&quot;
+      }
+    ],
+    &quot;Task&quot;: [
+      {
+        &quot;id&quot;: &quot;task_11&quot;,
+        &quot;status&quot;: &quot;New&quot;
+      }
+    ]
+  },
+  &quot;index&quot;: 116,
+  &quot;steps&quot;: [
+    {
+      &quot;then&quot;: {
+        &quot;created&quot;: [],
+        &quot;events&quot;: [],
+        &quot;states&quot;: {
+          &quot;Task&quot;: [
+            {
+              &quot;id&quot;: &quot;task_11&quot;,
+              &quot;status&quot;: &quot;Done&quot;
+            }
+          ]
+        },
+        &quot;unchanged&quot;: {
+          &quot;records&quot;: [
+            {
+              &quot;fields&quot;: &quot;all&quot;,
+              &quot;type&quot;: &quot;Case&quot;
+            }
+          ]
+        }
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {},
+        &quot;command&quot;: &quot;Finish&quot;,
+        &quot;on&quot;: &quot;task_11&quot;
+      }
+    },
+    {
+      &quot;then&quot;: {
+        &quot;created&quot;: [],
+        &quot;events&quot;: [
+          {
+            &quot;name&quot;: &quot;CaseClosed&quot;
+          }
+        ],
+        &quot;states&quot;: {
+          &quot;Case&quot;: [
+            {
+              &quot;status&quot;: &quot;Closed&quot;
+            }
+          ]
+        },
+        &quot;unchanged&quot;: {
+          &quot;records&quot;: [
+            {
+              &quot;fields&quot;: &quot;all&quot;,
+              &quot;type&quot;: &quot;Task&quot;
+            }
+          ]
+        }
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {},
+        &quot;command&quot;: &quot;Close&quot;,
+        &quot;on&quot;: &quot;case_1&quot;
+      }
+    },
+    {
+      &quot;then&quot;: {
+        &quot;error&quot;: &quot;RecordClosed&quot;,
+        &quot;unchanged&quot;: {
+          &quot;others&quot;: true,
+          &quot;records&quot;: []
+        }
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {},
         &quot;command&quot;: &quot;Close&quot;,
         &quot;on&quot;: &quot;case_1&quot;
       }

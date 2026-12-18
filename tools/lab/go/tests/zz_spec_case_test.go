@@ -3397,3 +3397,126 @@ func TestScenario_l112_case_flow(t *testing.T) {
 		return
 	}
 }
+
+// (проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи
+func TestScenario_l113_close_guarantees(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	case_ := domain.SampleCase(domain.CaseStatusOpen)
+	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001"}`)
+	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	h.st.PutCase(case_)
+	case2 := domain.SampleCase(domain.CaseStatusOpen)
+	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Другая"}`)
+	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	h.st.PutCase(case2)
+	task := domain.SampleTask(domain.TaskStatusNew)
+	h.patch(task, `{"id":"11"}`)
+	h.st.PutTask(task)
+	task2 := domain.SampleTask(domain.TaskStatusDone)
+	h.patch(task2, `{"id":"12"}`)
+	h.st.PutTask(task2)
+	h.st.SeedNumber("Case.number", 2)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(map[string]int64{"Case": 2, "Task": 12})
+	var in domain.CloseInput
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedCase(h.ctx, domain.ActorClerk, case_) })
+	before := h.snapshot()
+	err := h.call(domain.ActorClerk, "/cases/"+case_.ID+"/close", `{}`, func() error {
+		_, err := h.svc.Close(h.ctx, domain.ActorClerk, case_.ID, in)
+		return err
+	})
+	h.allowedAgrees("Close", allowed, err, false)
+	h.ok(err)
+	h.journaled("Close", "ok", "", "Clerk")
+	h.expect(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"id":"00000000-0000-7000-8000-000000000001","status":"Closed"}`)
+	h.view(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"id":"00000000-0000-7000-8000-000000000001","status":"Closed"}`)
+	h.expect(h.st.Task("11"), `{"id":"11","status":"Cancelled"}`)
+	h.view(h.st.Task("11"), `{"id":"11","status":"Cancelled"}`)
+	h.events("TaskCancelled", "CaseClosed")
+	h.eventsInOrder("TaskCancelled", "CaseClosed")
+	h.same(before, "Case", case_.ID, "title", "unitId")
+	h.same(before, "Task", task2.ID)
+	h.sameExcept(before, "Case|"+case_.ID, "Task|"+task.ID, "Case|"+case_.ID, "Task|"+task2.ID)
+}
+
+// (проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged
+func TestScenario_l113_flow_guarantees(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetRules(testRules{})
+	case_ := domain.SampleCase(domain.CaseStatusOpen)
+	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	h.st.PutCase(case_)
+	task := domain.SampleTask(domain.TaskStatusNew)
+	h.patch(task, `{"id":"11"}`)
+	h.st.PutTask(task)
+	h.st.SeedNumber("Case.number", 1)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(map[string]int64{"Case": 1, "Task": 11})
+	if !t.Run("шаг 1: Finish", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+		var in domain.FinishInput
+		allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedTask(h.ctx, domain.ActorClerk, h.st.Task(task.ID)) })
+		statusBefore := string(h.st.Task(task.ID).Status)
+		before := h.snapshot()
+		err := h.call(domain.ActorClerk, "/tasks/"+task.ID+"/finish", `{}`, func() error {
+			_, err := h.svc.Finish(h.ctx, domain.ActorClerk, task.ID, in)
+			return err
+		})
+		h.allowedAgrees("Finish", allowed, err, statusBefore != "New")
+		h.ok(err)
+		h.journaled("Finish", "ok", "", "Clerk")
+		h.expect(h.st.Task("11"), `{"id":"11","status":"Done"}`)
+		h.view(h.st.Task("11"), `{"id":"11","status":"Done"}`)
+		h.events()
+		h.same(before, "Case", case_.ID)
+	}) {
+		return
+	}
+	if !t.Run("шаг 2: Close", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+		var in domain.CloseInput
+		allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedCase(h.ctx, domain.ActorClerk, h.st.Case(case_.ID)) })
+		statusBefore := string(h.st.Case(case_.ID).Status)
+		before := h.snapshot()
+		err := h.call(domain.ActorClerk, "/cases/"+case_.ID+"/close", `{}`, func() error {
+			_, err := h.svc.Close(h.ctx, domain.ActorClerk, case_.ID, in)
+			return err
+		})
+		h.allowedAgrees("Close", allowed, err, statusBefore != "Open")
+		h.ok(err)
+		h.journaled("Close", "ok", "", "Clerk")
+		h.expect(h.st.Case(case_.ID), `{"status":"Closed"}`)
+		h.view(h.st.Case(case_.ID), `{"status":"Closed"}`)
+		h.events("CaseClosed")
+		h.same(before, "Task", task.ID)
+	}) {
+		return
+	}
+	if !t.Run("шаг 3: Close", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+		var in domain.CloseInput
+		allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedCase(h.ctx, domain.ActorClerk, h.st.Case(case_.ID)) })
+		statusBefore := string(h.st.Case(case_.ID).Status)
+		before := h.snapshot()
+		err := h.call(domain.ActorClerk, "/cases/"+case_.ID+"/close", `{}`, func() error {
+			_, err := h.svc.Close(h.ctx, domain.ActorClerk, case_.ID, in)
+			return err
+		})
+		h.allowedAgrees("Close", allowed, err, statusBefore != "Open")
+		h.isErr(err, domain.ErrRecordClosed)
+		h.untouched(before)
+		h.journaled("Close", "RecordClosed", "", "Clerk")
+	}) {
+		return
+	}
+}

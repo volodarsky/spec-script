@@ -920,7 +920,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><code>kase.status</code> = «Open» — иначе <a href="#casenotopen">CaseNotOpen</a></li>
 </ol>
 </li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-finish-ok">Завершить подзадачу открытой заявки</a> · <a href="scenarios.html#sc-given-bad-id">(проверка инструмента) нечисловой id отклоняется</a> · <a href="scenarios.html#sc-l34-cycle">Заявка ссылается на подзадачу, подзадача — на заявку</a> · <a href="scenarios.html#sc-l34-dangling-then-given">Две подзадачи одной заявки, сама заявка — после них</a> · <a href="scenarios.html#sc-key-case-refs">Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a> · <a href="scenarios.html#sc-l112-case-flow.3">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-finish-ok">Завершить подзадачу открытой заявки</a> · <a href="scenarios.html#sc-given-bad-id">(проверка инструмента) нечисловой id отклоняется</a> · <a href="scenarios.html#sc-l34-cycle">Заявка ссылается на подзадачу, подзадача — на заявку</a> · <a href="scenarios.html#sc-l34-dangling-then-given">Две подзадачи одной заявки, сама заявка — после них</a> · <a href="scenarios.html#sc-key-case-refs">Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a> · <a href="scenarios.html#sc-l112-case-flow.3">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a> · <a href="scenarios.html#sc-l113-flow-guarantees.1">(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 1</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-finish-closed">Заявка закрыта — отказ</a> (CaseNotOpen)</li>
 </ul>
 <h4 id="cancel">Cancel</h4>
@@ -1193,8 +1193,8 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>закрыта</code> ← now; для каждого из <code>tasks</code>, где <code>task.status</code> = «New»: <a href="#cancel">Cancel</a>.</li>
 <li><strong>События:</strong> <a href="#caseclosed">CaseClosed</a>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-close-ok">Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a> · <a href="scenarios.html#sc-time-close-at">Момент закрытия — время команды (в поясе сценария)</a> · <a href="scenarios.html#sc-l112-case-flow.5">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-close-previous-open">Предыдущая заявка открыта — отказ</a> (CaseNotOpen)</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-close-ok">Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a> · <a href="scenarios.html#sc-time-close-at">Момент закрытия — время команды (в поясе сценария)</a> · <a href="scenarios.html#sc-l113-close-guarantees">(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи</a> · <a href="scenarios.html#sc-l112-case-flow.5">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5</a> · <a href="scenarios.html#sc-l113-flow-guarantees.2">(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 2</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-close-previous-open">Предыдущая заявка открыта — отказ</a> (CaseNotOpen) · <a href="scenarios.html#sc-l113-flow-guarantees.3">(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 3</a> (RecordClosed)</li>
 </ul>
 <h4 id="plan">Plan</h4>
 <ul>

@@ -44,8 +44,8 @@ test('опись страниц: id, явные якоря, заголовки, 
 });
 
 test('книга: главы, разделы и страницы в авторском порядке, три вида действий, индекс операций; якоря 1.8 (D02)', () => {
-  // 1.12: + сценарий с шагами в каждом проекте
-  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 223, 14], ['tools/lab', 'lab', 189, 1]] as const) {
+  // 1.12: + сценарий с шагами в каждом проекте; 1.13: + два сценария гарантий в lab (один из них с шагами)
+  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 223, 14], ['tools/lab', 'lab', 191, 1]] as const) {
     const b = bookOf(project);
     assert.equal(b.pages.length, n);
     assert.equal(b.pages.filter(p => p.kind === 'read').length, reads);
@@ -53,8 +53,9 @@ test('книга: главы, разделы и страницы в авторс
     assert.ok(b.pages.every(p => p.path.startsWith('spec/') && !p.path.includes(ROOT(''))), 'путь — относительно проекта');
     // адреса глав, разделов и сценариев — те же, что в 1.8 (scenarios.html)
     const old = baseline(name)['scenarios.html'].explicit as string[];
-    // сценарии с шагами — с 1.12 (их якорей в 1.8 не было)
-    const now = [...b.chapters.flatMap(c => [c.anchor, ...c.sections.filter(s => s.pages.length).map(s => s.anchor)]), ...b.pages.filter(p => !p.steps).map(p => p.anchor)];
+    // сценарии с шагами — с 1.12, проверочные сценарии гарантий lab — с 1.13 (их якорей в 1.8 не было)
+    const later = new Set(['sc-l113-close-guarantees']);
+    const now = [...b.chapters.flatMap(c => [c.anchor, ...c.sections.filter(s => s.pages.length).map(s => s.anchor)]), ...b.pages.filter(p => !p.steps && !later.has(p.anchor)).map(p => p.anchor)];
     assert.deepEqual([...new Set(now)].sort(), old.filter(a => a !== 'содержание').sort());
     // главы — по имени файла (код символов), внутри — порядок файла; индекс — все страницы по разу
     assert.deepEqual(b.chapters.map(c => c.path), [...b.chapters.map(c => c.path)].sort((x, y) => (x < y ? -1 : 1)));
