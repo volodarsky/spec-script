@@ -127,6 +127,8 @@ scenarios:
     then:
       Invoice: { status: Paid, paid: 230000 }
       events: [PaymentReceived, InvoicePaid]
+      eventsInOrder: true
+      unchanged: { Invoice: [number, total, lines], others: true }
 
   - section: pay
     given:

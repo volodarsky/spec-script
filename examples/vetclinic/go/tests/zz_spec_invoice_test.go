@@ -223,6 +223,7 @@ func TestScenario_inv_pay_full(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "1004"}, invoice)
 	})
+	before := h.snapshot()
 	err := h.call(domain.Actor{Role: domain.RoleManager, ID: "1004"}, "/invoices/"+invoice.ID+"/pay", `{"method":"Card","amount":230000}`, func() error {
 		_, err := h.svc.Pay(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "1004"}, invoice.ID, in)
 		return err
@@ -233,6 +234,9 @@ func TestScenario_inv_pay_full(t *testing.T) {
 	h.expect(h.st.Invoice(invoice.ID), `{"status":"Paid","paid":230000}`)
 	h.view(h.st.Invoice(invoice.ID), `{"status":"Paid","paid":230000}`)
 	h.events("PaymentReceived", "InvoicePaid")
+	h.eventsInOrder("PaymentReceived", "InvoicePaid")
+	h.same(before, "Invoice", invoice.ID, "number", "total", "lines")
+	h.sameExcept(before, "Invoice|"+invoice.ID, "Invoice|"+invoice.ID)
 }
 
 // Больше остатка заплатить нельзя

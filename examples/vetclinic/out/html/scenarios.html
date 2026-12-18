@@ -5094,11 +5094,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <h4><span class="num">3.1.6.</span> Вся сумма сразу — счёт оплачен</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Счёт · <a href="model.html#pay">Принять оплату</a> · <code>inv/pay-full</code></p>
 <p class="lead">Счёт invoice_1: выставлен. Управляющий филиалом 1004 принимает оплату. Способ: карта; сумма: 2 300 ₽. Ожидается успех.</p>
-<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-inv-pay-full-t"><title id="flow-sc-inv-pay-full-t">До действия: выставлен → Действие: Принять оплату → Ожидается: оплачен</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">выставлен</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Принять оплату</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">оплачен</text></svg><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-inv-pay-full-ev1-t"><title id="flow-sc-inv-pay-full-ev1-t">События в записи сценария (очерёдность не проверяется): Платёж принят, Счёт оплачен</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Событие</text><text x="90" y="42" text-anchor="middle">Платёж принят</text><rect class="node" x="216" y="1" width="180" height="53" rx="8"/><text class="small" x="306" y="22" text-anchor="middle">Событие</text><text x="306" y="42" text-anchor="middle">Счёт оплачен</text></svg><figcaption>До действия: выставлен → Действие: Принять оплату → Ожидается: оплачен<br>События в записи сценария (очерёдность не проверяется): Платёж принят, Счёт оплачен</figcaption></figure>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-inv-pay-full-t"><title id="flow-sc-inv-pay-full-t">До действия: выставлен → Действие: Принять оплату → Ожидается: оплачен</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">выставлен</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Принять оплату</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">оплачен</text></svg><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-inv-pay-full-ev1-t"><title id="flow-sc-inv-pay-full-ev1-t">События — в этом порядке: Платёж принят → Счёт оплачен</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Событие</text><text x="90" y="42" text-anchor="middle">Платёж принят</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="node" x="216" y="1" width="180" height="53" rx="8"/><text class="small" x="306" y="22" text-anchor="middle">Событие</text><text x="306" y="42" text-anchor="middle">Счёт оплачен</text></svg><figcaption>До действия: выставлен → Действие: Принять оплату → Ожидается: оплачен<br>События — в этом порядке: Платёж принят → Счёт оплачен</figcaption></figure>
 <details><summary>Контекст действия</summary><ul class="context"><li>Участник: 1004</li><li>Id записи «Счёт» в сценарии не задан: invoice_1 — из образца модели</li></ul></details>
 <section class="part"><h5>Что читает действие</h5><dl class="kv"><div><dt>Сумма</dt><dd><b>2 300 ₽</b> <span class="note">из образца модели</span></dd></div><div><dt>Оплачено</dt><dd><b>0 ₽</b> <span class="note">из образца модели</span></dd></div><div><dt>Платежи</dt><dd><b>пустой список</b> <span class="note">из образца модели</span></dd></div><div><dt>К оплате</dt><dd><b>2 300 ₽</b> <span class="note">расчёт: <code>сумма, коп.</code> − <code>оплачено, коп.</code></span></dd></div></dl></section>
 <details class="given"><summary>Исходные условия</summary><section class="part"><h6>Счёт invoice_1 — цель действия</h6><dl class="kv"><div><dt>Статус</dt><dd><b>выставлен</b></dd></div></dl><p>Остальные поля — из образца модели; значения, которые читает действие, — выше.</p></section><section class="part"><h6>Филиал msk_center</h6><dl class="kv"><div><dt>Управляющие</dt><dd><b>1004</b></dd></div><div><dt>Статус</dt><dd><b>работает</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
-<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Счёт invoice_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Статус</dt><dd><b>оплачен</b></dd></div><div><dt>Оплачено</dt><dd><b>2 300 ₽</b></dd></div></dl></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>Платёж принят</dt><dd><b>поля не проверяются</b> <span class="note">PaymentReceived</span></dd></div><div><dt>Счёт оплачен</dt><dd><b>поля не проверяются</b> <span class="note">InvoicePaid</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Счёт invoice_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Статус</dt><dd><b>оплачен</b></dd></div><div><dt>Оплачено</dt><dd><b>2 300 ₽</b></dd></div></dl></section><section class="part"><h6>События — в этом порядке</h6><dl class="kv"><div><dt>Платёж принят</dt><dd><b>поля не проверяются</b> <span class="note">PaymentReceived</span></dd></div><div><dt>Счёт оплачен</dt><dd><b>поля не проверяются</b> <span class="note">InvoicePaid</span></dd></div></dl><p>Проверяются имена, количество и порядок событий — как они опубликованы; поля одноимённых событий сопоставляются по их порядку.</p></section><section class="part"><h6>Не меняется</h6><dl class="kv"><div><dt>Счёт</dt><dd><b>номер, сумма, коп., строки</b> <span class="note">number, total, lines</span></dd></div><div><dt>Остальные записи</dt><dd><b>не меняются (кроме записей, перечисленных выше)</b></dd></div></dl><p>Проверяется, что значения остались такими, как до действия.</p></section></section>
 <details class="exact"><summary>Точные данные · inv/pay-full</summary><p class="note">spec/invoice.scenarios.yaml</p><pre>{
   &quot;id&quot;: &quot;inv/pay-full&quot;,
   &quot;title&quot;: &quot;Вся сумма сразу — счёт оплачен&quot;,
@@ -5137,11 +5137,25 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
         &quot;name&quot;: &quot;InvoicePaid&quot;
       }
     ],
+    &quot;eventsInOrder&quot;: true,
     &quot;states&quot;: {
       &quot;Invoice&quot;: [
         {
           &quot;paid&quot;: 230000,
           &quot;status&quot;: &quot;Paid&quot;
+        }
+      ]
+    },
+    &quot;unchanged&quot;: {
+      &quot;others&quot;: true,
+      &quot;records&quot;: [
+        {
+          &quot;fields&quot;: [
+            &quot;number&quot;,
+            &quot;total&quot;,
+            &quot;lines&quot;
+          ],
+          &quot;type&quot;: &quot;Invoice&quot;
         }
       ]
     }
