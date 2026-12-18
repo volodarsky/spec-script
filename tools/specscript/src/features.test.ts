@@ -9128,3 +9128,39 @@ test('гарантии (F02, M3): Go-тест — после ожидаемог�
     .replace('\treturn res, err\n}', '\tif err == nil && leak != nil {\n\t\terr = leak\n\t}\n\treturn res, err\n}');
   assert.match(run(src.slice(0, at) + pay + src.slice(end)), /--- FAIL: TestScenario_refused[^]*после отказа изменилась запись Account a-1: paid = 7, было 0/);
 });
+
+// F02 (1.13), M4: parity при отказе сверяет outbox и уведомления (уже с 1.12) и новые записи, не возвращённые созданными
+test('гарантии (F02, M4): parity — запись, которую Go создал при отказе, видна как stray у одиночного сценария и у шага', { skip: !HAS_GO }, () => {
+  const pg = !!process.env.SPEC_PG_URL;
+  const dir = notifyFlowProject(pg);
+  const spec = join(dir, 'spec/main.scenarios.yaml');
+  writeFileSync(spec, readFileSync(spec, 'utf8') + ` - id: refused
+   section: s
+   title: Отказ
+   given: {Account: {id: a-1, status: Open}}
+   when: {Pay: {amount: 400}, by: Clerk}
+   then: {error: Overpay}
+`);
+  assert.ok(jsonCLI(dir, 'check').ok);
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  goTest(dir);   // go.mod и проверка тестом проекта
+  const args = pg ? ['--postgres'] : [];
+  const ok = jsonCLI(dir, 'parity', ...args);
+  assert.ok(ok.ok, JSON.stringify(ok.diagnostics));
+  // испорченный Go: при отказе Pay создаёт запись ghost, фиксирует транзакцию и всё равно возвращает отказ
+  const cmds = join(dir, 'go/domain/account/zz_commands.go'), src = readFileSync(cmds, 'utf8');
+  const at = src.indexOf('func (s *AccountService) Pay('), end = src.indexOf('\nfunc ', at + 10);
+  const pay = src.slice(at, end).replace('\tvar res specrt.Outcome\n', '\tvar res specrt.Outcome\n\tvar leak error\n')
+    .replace('\t\tout, err := s.pay(ctx, st, actor, x, in)\n', '\t\tout, err := s.pay(ctx, st, actor, x, in)\n\t\tif err == ErrOverpay {\n\t\t\tg := SampleAccount(SOpen)\n\t\t\tg.ID = "ghost"\n\t\t\tif e := st.Accounts().Create(ctx, g); e != nil {\n\t\t\t\treturn e\n\t\t\t}\n\t\t\tleak = err\n\t\t\treturn nil\n\t\t}\n')
+    .replace('\treturn res, err\n}', '\tif err == nil && leak != nil {\n\t\terr = leak\n\t}\n\treturn res, err\n}');
+  assert.notEqual(pay, src.slice(at, end));
+  writeFileSync(cmds, src.slice(0, at) + pay + src.slice(end));
+  forgeMark(dir);
+  const bad = jsonCLI(dir, 'parity', ...args);
+  const m = bad.diagnostics.filter((d: any) => d.code === 'parity.mismatch');
+  assert.equal(m.length, pg ? 4 : 2, JSON.stringify(bad.diagnostics));
+  for (const d of m) assert.match(d.field, /^stray/, JSON.stringify(d));
+  assert.ok(m.some((d: any) => d.message === 'refused (memory, шаг 1) stray[0]: отсутствует → "Account:ghost"'), JSON.stringify(m));
+  assert.ok(m.some((d: any) => /^flow \(memory, шаг 2 Pay\)/.test(d.message) && /Account:ghost/.test(d.message)), JSON.stringify(m));
+});

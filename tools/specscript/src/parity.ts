@@ -82,7 +82,7 @@ function comparable(ir: IR, step: Dict, go: boolean) {
     return { ...e, data };
   });
   return { error: step.error ?? null, ensures: step.ensures ?? null, states, created, events, notified: step.notified,
-    withdrawn: [...new Set(step.withdrawn)].sort() };
+    withdrawn: [...new Set(step.withdrawn)].sort(), stray: go ? step.stray ?? [] : [] };
 }
 
 // Сначала — разные результаты исполнителей (в том числе нарушение постусловия только у одного и неполный откат);

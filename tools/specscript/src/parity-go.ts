@@ -146,6 +146,7 @@ import (
   "encoding/json"
   "errors"
   "os"
+  "slices"
   "testing"
   "${MOD}/domain"
   "${RUNTIME}/specrt"
@@ -219,6 +220,7 @@ func parityStep(h *harness, refs []specrt.Ref, withdraw []string, all bool, call
   ${NOTIFY ? `if len(withdraw) > 0 { if all { h.seedNotes(withdraw...) } else { h.seedMissing(withdraw...) } }
   before := append([]specrt.Notification(nil), h.st.Notifications()...)` : '_, _ = withdraw, all'}
   offset := len(h.st.Events())
+  had := parityIDs(h)
   out, err := call()
   result := map[string]any{}
   if err != nil {
@@ -238,6 +240,12 @@ func parityStep(h *harness, refs []specrt.Ref, withdraw []string, all bool, call
     created = append(created, map[string]any{"type":ref.Aggregate, "state":parityRead(h, ref)})
   }
   refs = append(refs, out.Created...)
+  // записи, которых до шага не было и которые шаг не вернул созданными (F02, M4): в симуляторе их нет
+  stray := []string{}
+  reported := map[string]bool{}
+  for _, ref := range out.Created { reported[ref.Aggregate+":"+ref.ID] = true }
+  for k := range parityIDs(h) { if !had[k] && !reported[k] { stray = append(stray, k) } }
+  slices.Sort(stray)
   events := []any{}
   for _, e := range h.st.Events()[offset:] {
     events = append(events, map[string]any{"name":e.Name, "data":e.Data})
@@ -251,8 +259,15 @@ func parityStep(h *harness, refs []specrt.Ref, withdraw []string, all bool, call
     }
   }` : ''}
   result["states"], result["created"], result["events"] = states, created, events
-  result["notified"], result["withdrawn"] = notes, withdrawn
+  result["notified"], result["withdrawn"], result["stray"] = notes, withdrawn, stray
   return result, refs
+}
+
+// parityIDs — все записи хранилища «Вид:id»: до шага и после
+func parityIDs(h *harness) map[string]bool {
+  out := map[string]bool{}
+  ${Object.keys(ir.aggregates).map(t => `for _, id := range h.st.IDs(${q(t)}) { out[${q(t + ':')}+id] = true }`).join('\n  ')}
+  return out
 }
 
 func parityFlow(h *harness, index int, withdraw [][]string, emit func(map[string]any)) {
