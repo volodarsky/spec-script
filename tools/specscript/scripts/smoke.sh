@@ -111,13 +111,14 @@ node -e '
   assert.deepEqual(result("formatted").observations.changed, []);
   assert.deepEqual(result("pay").common.emits, ["PaymentReceived"]);
   const reads = result("paid").affected.filter(e => e.kind === "command" && e.via.includes("reads"));
-  // Pay читает paid и напрямую, и через вычисляемое remaining (принятая сумма — @let)
-  assert.deepEqual(reads.map(e => [e.target, e.path.length, e.scenarios.length]), [["Invoice.Pay", 2, 14], ["Invoice.PayByInsurance", 2, 6], ["Invoice.Pay", 3, 14]]);
+  // Pay читает paid и напрямую, и через вычисляемое remaining (принятая сумма — @let); примеры — 14 сценариев и 3 шага inv/pay-flow (1.12)
+  assert.deepEqual(reads.map(e => [e.target, e.path.length, e.scenarios.length]), [["Invoice.Pay", 2, 17], ["Invoice.PayByInsurance", 2, 6], ["Invoice.Pay", 3, 17]]);
   const { changes, migrations, observations } = result("changed");
   assert.deepEqual(changes.map(c => c.command ?? c.path), ["Invoice.Pay", "aggregates.Invoice.rules.withinChange.expr"]);
   assert.deepEqual(migrations, []);
-  assert.deepEqual(observations.skipped, []);
-  assert.deepEqual(observations.changed.map(c => [c.scenario, c.after.error]), [["inv/pay-rest", "Overpayment"], ["inv/pay-change", "Overpayment"], ["inv/pay-change-card", "Overpayment"], ["inv/pay-full", "Overpayment"]]);
+  // сценарий с шагами (1.12): расходится шаг 3 (остаток), шаг 4 — на других данных, пропущен с причиной
+  assert.deepEqual(observations.skipped, [{ scenario: "inv/pay-flow", step: 4, reason: "данные перед шагом другие: разошёлся шаг 3" }]);
+  assert.deepEqual(observations.changed.map(c => [c.scenario, c.step ?? null, c.after.error]), [["inv/pay-rest", null, "Overpayment"], ["inv/pay-change", null, "Overpayment"], ["inv/pay-change-card", null, "Overpayment"], ["inv/pay-full", null, "Overpayment"], ["inv/pay-flow", 3, "Overpayment"]]);
   // Строгое правило: ветка полной оплаты (coversRest) невозможна — analyze видит это без сценариев.
   const narrowed = require(process.argv[1] + "/narrowed.json").diagnostics.filter(d => d.command === "Invoice.Pay");
   assert.deepEqual(narrowed.map(d => [d.code, d.branch]), [["analysis.branch", 0]]);
