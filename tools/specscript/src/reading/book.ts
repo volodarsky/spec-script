@@ -5,7 +5,7 @@
 
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadIR, loadScenarios, ownerOf, viewOwnerOf, idNotation, type IR, type Scenario, type ScenarioFile } from '../lib.ts';
+import { loadIR, loadScenarios, ownerOf, viewOwnerOf, idNotation, givenIds, thenIds, stepWorlds, type Dict, type IR, type Scenario, type ScenarioFile, type StepsScenario } from '../lib.ts';
 import { useIdNotation } from './facts.ts';
 import { scenarioNames, scAnchor } from '../scenario-names.ts';
 import { loadProfile, type Profile } from '../rel.ts';
@@ -29,7 +29,11 @@ export type ScenarioPage = {
   actor: string;
   as?: string; at?: string; on?: string;
   error?: string;             // ожидаемый отказ
-  scenario: Scenario;         // разобранный сценарий (не меняется книгой)
+  scenario: Scenario;         // разобранный сценарий (не меняется книгой); у шага — given перед шагом (по ожиданиям прошлых)
+  // многошаговый (F01, D14): страница сценария — шаги по порядку (страницы шагов); у страницы шага — номер и свой заголовок
+  steps?: ScenarioPage[];
+  step?: number;
+  stepTitle?: string;
 };
 export type Section = { key: string; anchor: string; title: string; text?: string; pages: ScenarioPage[] };
 export type Chapter = { index: number; key: string; anchor: string; path: string; title: string; intro?: string; sections: Section[]; pages: ScenarioPage[] };
@@ -62,7 +66,14 @@ export function buildBook(ir: IR, files: SpecFile[], profile: Profile | undefine
   const chapters: Chapter[] = [], pages: ScenarioPage[] = [];
   files.forEach(({ path, file }, index) => {
     const anchor = chapterAnchor(path);
-    const own: ScenarioPage[] = file.scenarios.map((sc, i) => pageOf(ir, sc, index, path, file.rawScenarios?.[i]));
+    // в порядке файла: многошаговые — на своих местах (index)
+    const flows = new Map((file.flows ?? []).map((f, k) => [f.index, k]));
+    const own: ScenarioPage[] = [];
+    for (let i = 0, k = 0; i < file.scenarios.length + flows.size; i++) {
+      const fk = flows.get(i);
+      if (fk !== undefined) own.push(flowPage(ir, file.flows![fk], index, path, file.rawFlows?.[fk]));
+      else { own.push(pageOf(ir, file.scenarios[k], index, path, file.rawScenarios?.[k])); k++; }
+    }
     const sections = Object.entries(file.sections).map(([key, s]) => ({ key, anchor: `${anchor}-${anchorPart(key)}`, title: s.title,
       ...(s.text ? { text: s.text } : {}), pages: own.filter(x => x.section === key) }));
     chapters.push({ index, key: path.replace(/^.*\//, '').replace(/\.scenarios\.yaml$/, ''), anchor, path, title: file.title,
@@ -70,7 +81,8 @@ export function buildBook(ir: IR, files: SpecFile[], profile: Profile | undefine
     pages.push(...own);
   });
   const byKey = new Map<string, ScenarioPage[]>();
-  for (const x of pages) byKey.set(x.key, [...(byKey.get(x.key) ?? []), x]);
+  // примеры операции: у многошагового — его шаги (у каждого своя операция)
+  for (const x of pages.flatMap(p => p.steps ?? [p])) byKey.set(x.key, [...(byKey.get(x.key) ?? []), x]);
   return { ir, project: { name: String(p.name ?? ''), lang: String(p.lang ?? 'ru'), timezone: String(p.timezone ?? 'UTC') },
     chapters, pages, byKey, byId: new Map(pages.map(x => [x.id, x])) };
 }
@@ -94,6 +106,39 @@ function pageOf(ir: IR, sc: Scenario, chapter: number, path: string, raw?: unkno
   const aggregate = ownerOf(ir, sc.when.command);
   return { ...base, kind: 'command', ...(aggregate ? { aggregate } : {}), operation: sc.when.command, key: `${aggregate ?? '?'}.${sc.when.command}`,
     actor: sc.when.actor, ...opt(sc.when, ['as', 'at', 'on']) };
+}
+// Многошаговый: страница сценария и страницы шагов. Исходное шага — given с ожиданиями прошлых успешных шагов
+// (изменённые поля then, созданные); как и вся книга — из записи сценария, ничего не исполняется.
+function flowPage(ir: IR, f: StepsScenario, chapter: number, path: string, raw?: any): ScenarioPage {
+  const worlds = stepWorlds(ir, f);
+  let given: Record<string, Dict[]> = structuredClone(f.given);
+  const steps = f.steps.map((st, n) => {
+    const sc = { id: f.id, section: f.section, title: f.title, ...(f.why ? { why: f.why } : {}), ...(f.rules ? { rules: f.rules } : {}), given,
+      ...(st.when ? { when: st.when } : st.query ? { query: st.query } : { read: st.read }), then: st.then } as unknown as Scenario;
+    const page: ScenarioPage = { ...pageOf(ir, sc, chapter, path, raw?.steps?.[n]), anchor: `${scAnchor(f.id)}.${n + 1}`, step: n + 1,
+      title: `${f.title} — шаг ${n + 1}`, ...(st.title ? { stepTitle: st.title } : {}) };
+    delete page.why;
+    if (st.when && !('error' in st.then)) given = afterStep(ir, given, st.then, worlds[n], worlds[n + 1]);
+    return page;
+  });
+  const first = steps[0];
+  return { ...first, id: f.id, anchor: scAnchor(f.id), title: f.title, ...(f.why ? { why: f.why } : {}), written: [],
+    scenario: f as unknown as Scenario, steps, step: undefined, stepTitle: undefined, error: undefined };
+}
+// given после успешного шага: ожидаемые значения записей (then — по тем же id, что check и Go) и созданные записи
+function afterStep(ir: IR, given: Record<string, Dict[]>, then: any, before: Record<string, Record<string, Dict>>, after?: Record<string, Record<string, Dict>>) {
+  const next = structuredClone(given);
+  for (const [t, list] of Object.entries<Dict[]>(then.states ?? {})) {
+    const ids = thenIds(ir, given, t, list), have = givenIds(ir, given, t);
+    list.forEach((d, i) => { const j = ids[i] === undefined ? -1 : have.indexOf(String(ids[i])); if (j >= 0) next[t][j] = { ...next[t][j], ...d }; });
+  }
+  const fresh: Record<string, string[]> = {};
+  for (const [t, recs] of Object.entries(after ?? {})) fresh[t] = Object.keys(recs).filter(id => !before[t]?.[id]);
+  for (const x of then.created ?? []) {
+    const id = x.data.id ?? fresh[x.type]?.shift();
+    (next[x.type] ??= []).push({ ...x.data, ...(id !== undefined ? { id } : {}) });
+  }
+  return next;
 }
 const opt = (o: any, keys: string[]) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, String(o[k])]));
 

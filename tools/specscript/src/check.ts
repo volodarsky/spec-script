@@ -174,6 +174,22 @@ export function checksOf(ir: IR, files: LoadedScenarios[]): CheckCoverage[] {
   return check(reportFor('check', true), structuredClone(files), undefined, ir, undefined, undefined, true) ?? [];
 }
 
+// Ключи наблюдений (diff): одиночный — id; многошаговый — по ключу на шаг (D13), в порядке файла.
+export type ObservationKey = { key: string; scenario: string; step?: number };
+export const stepKey = (id: string, step: number) => `${id}#шаг${step}`;
+export function observationKeys(files: LoadedScenarios[]): ObservationKey[] {
+  return files.flatMap(file => {
+    const flows = new Map((file.flows ?? []).map(f => [f.index, f]));
+    const out: ObservationKey[] = [];
+    for (let i = 0, k = 0; i < file.scenarios.length + flows.size; i++) {
+      const f = flows.get(i);
+      if (f) out.push(...f.steps.map((_, n) => ({ key: stepKey(f.id, n + 1), scenario: f.id, step: n + 1 })));
+      else { const id = file.scenarios[k++].id; out.push({ key: id, scenario: id }); }
+    }
+    return out;
+  });
+}
+
 export function simulate(ir: IR, files: LoadedScenarios[]) {
   const results = new Map<string, Observation>();
   check(reportFor('check', true), structuredClone(files), undefined, ir, results);
@@ -229,7 +245,8 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     const f = m && (a ? a.fields[m[2]] : (ir as any).events?.[m[1]]?.[m[2]]);
     const t = m && a && m[2] === 'id' ? m[1] : [f?.type, f?.of?.type].find((x: any) => typeof x === 'string' && x.startsWith('ref:'))?.slice(4);
     const message = showIds(IDS.get(id)?.legend, msg, t ? PREFIX[t] : undefined);
-    if (results && !results.has(id)) results.set(id, { reason: message });
+    const rk = STEP.key ?? id;   // шаг многошагового — свой ключ наблюдения
+    if (results && !results.has(rk)) results.set(rk, { reason: message });
     report.add({ code, message: current ? message : `${id}: ${message}`, severity: 'error',
       source: CODES[code].source, location, ...current });
     const line = `  ✖ ${id}: ${message}`;
@@ -240,7 +257,8 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   // шаг многошагового сценария (F01): мир перед шагом, мир после него, начало сообщений «шаг N (операция): »
   // trace, refs, seen — наблюдения шага для parity (traceFlow): трасса команды, записи для сравнения (given и созданные), ответ чтения
   const STEP: { world?: World; after?: World; ids?: Record<string, Record<string, Dict>>; prefix: string;
-    trace?: Trace; refs?: { t: string; id: string }[]; seen?: Partial<ReadObservation> } = { prefix: '' };   // ids — stepWorlds: как предскажет Go-тест
+    trace?: Trace; refs?: { t: string; id: string }[]; seen?: Partial<ReadObservation>; key?: string } = { prefix: '' };
+  const rkey = (sc: Scenario) => STEP.key ?? sc.id;   // ключ наблюдения (diff): у шага — stepKey   // ids — stepWorlds: как предскажет Go-тест
   const worldOf = (sc: Scenario) => STEP.world ?? sim.buildWorld(sc, m => fail(sc.id, m));
   const stepScenario = (f: StepsScenario, st: ScenarioStep): Scenario => {
     const common = { id: f.id, section: f.section, title: f.title, ...(f.why !== undefined ? { why: f.why } : {}), given: f.given };
@@ -446,6 +464,9 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   // многошаговый (F01): мир шага — мир после прошлого (после отказа — прежний); первый неожиданный результат
   // останавливает сценарий; время — своё у шага, номера @number и внешние правила — сценария
   const checkFlow = (f: StepsScenario, file: LoadedScenarios) => {
+    try { return flowSteps(f, file); } finally { STEP.refs = undefined; }   // записи для parity — на весь сценарий
+  };
+  const flowSteps = (f: StepsScenario, file: LoadedScenarios) => {
     const hits: CheckHit[] = [];
     const scs = f.steps.map(st => stepScenario(f, st)), worlds = stepWorlds(ir, f);
     sim.begin(scs[0]);
@@ -461,7 +482,8 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         if (n === 0) STEP.refs = Object.entries<Dict[]>(f.given).flatMap(([t, records]) => givenIds(ir, f.given, t).slice(0, records.length).map(id => ({ t, id })));
         if (sc.when) STEP.trace = { args: [sc.when.args], steps: [] }; else STEP.seen = {};
       }
-      try { attempt(sc, file); } finally { STEP.world = undefined; STEP.prefix = ''; }
+      if (results) STEP.key = stepKey(f.id, n + 1);
+      try { attempt(sc, file); } finally { STEP.world = undefined; STEP.prefix = ''; STEP.key = undefined; STEP.ids = undefined; }   // следующий сценарий — без данных шага
       if (flowObs) {
         const tr = STEP.trace, sn = STEP.seen;
         STEP.trace = undefined; STEP.seen = undefined;
@@ -491,20 +513,20 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       const before = summary.errors;
       observations.length = 0;
       pendingHits = [];
-      if ('f' in x) { if (flowObs || (!results && !traceOf && !seen)) checkFlow(x.f, file); }
+      if ('f' in x) { if (flowObs || (!traceOf && !seen)) checkFlow(x.f, file); }
       else attempt(x.sc, file);
       if (summary.errors === before && ('sc' in x || (!results && !traceOf && !seen && !flowObs))) commit(id, pendingHits);
     }
   }
 
   function observe(sc: Scenario, world: World, result: Dict) {
-    if (results?.has(sc.id)) return;
+    if (results?.has(rkey(sc))) return;
     if (result.error && !ir.errors.includes(result.error) && !BUILTIN_ERRORS.includes(result.error)) {
-      results?.set(sc.id, { reason: result.error });
+      results?.set(rkey(sc), { reason: result.error });
       return;
     }
     const input = { world, action: sc.when ?? sc.query ?? sc.read, rules: sim.rules() };
-    results?.set(sc.id, { input, result: noNulls(result) });
+    results?.set(rkey(sc), { input, result: noNulls(result) });
   }
 
   function checkScenario(sc: Scenario, file: LoadedScenarios) {
@@ -645,14 +667,14 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       }
 
       if (results) {
-        if (out.kind === 'undecided') results.set(sc.id, { reason: out.reason });
+        if (out.kind === 'undecided') results.set(rkey(sc), { reason: out.reason });
         else if (out.kind === 'refused') observe(sc, world, { error: out.error });
         else if (out.kind === 'ensures') observe(sc, world, { ensures: out.ensures });
         // нарушенный инвариант — не результат для сравнения: сценарий не сравнивается, причина — в skipped (R26)
-        else if (out.kind === 'invariant') results.set(sc.id, { reason: `${violationText(out.violation)} — в Go команда останавливается на нём` });
+        else if (out.kind === 'invariant') results.set(rkey(sc), { reason: `${violationText(out.violation)} — в Go команда останавливается на нём` });
         else {
           const nt = sim.notesOf(out.events, out.world, out.created);
-          if ('error' in nt) { results.set(sc.id, { reason: nt.error }); return; }
+          if ('error' in nt) { results.set(rkey(sc), { reason: nt.error }); return; }
           // then видит и вычисляемые поля. Не включаем в результат команды
           // справочники и остальные исходные данные, которые она не меняла.
           const states: World = {};

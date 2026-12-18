@@ -140,19 +140,24 @@ export function resultText(before: unknown, after: unknown) {
   return fields.join('; ');
 }
 
-export function compareRuns(ids: string[], base: Map<string, Observation>, current: Map<string, Observation>) {
-  const changed: { scenario: string; before: unknown; after: unknown }[] = [];
-  const skipped: { scenario: string; reason: string }[] = [];
-  for (const scenario of ids) {
-    const a = base.get(scenario), b = current.get(scenario);
+// ids — id сценариев или ключи наблюдений (observationKeys): у шага многошагового в итоге — step (D13)
+export function compareRuns(ids: (string | { key: string; scenario: string; step?: number })[], base: Map<string, Observation>, current: Map<string, Observation>) {
+  const changed: { scenario: string; step?: number; before: unknown; after: unknown }[] = [];
+  const skipped: { scenario: string; step?: number; reason: string }[] = [];
+  for (const id of ids) {
+    const { key, scenario, step } = typeof id === 'string' ? { key: id, scenario: id, step: undefined } : id;
+    const at = step === undefined ? {} : { step };
+    const a = base.get(key), b = current.get(key);
     if (!a || !b || 'reason' in a || 'reason' in b) {
       const why = (side: string, x?: Observation) => !x ? `${side}: нет результата` : 'reason' in x ? `${side}: ${x.reason}` : undefined;
       const reasons = [why('база', a), why('текущая модель', b)];
-      skipped.push({ scenario, reason: reasons.filter(Boolean).join('; ') });
+      skipped.push({ scenario, ...at, reason: reasons.filter(Boolean).join('; ') });
     } else if (!isDeepStrictEqual(a.input, b.input)) {
-      skipped.push({ scenario, reason: 'различаются исходные данные или параметры' });
+      // шаг после разошедшегося шага того же сценария: данные перед ним другие из-за него
+      const prior = step === undefined ? undefined : changed.find(c => c.scenario === scenario && c.step !== undefined);
+      skipped.push({ scenario, ...at, reason: prior ? `данные перед шагом другие: разошёлся шаг ${prior.step}` : 'различаются исходные данные или параметры' });
     } else if (!isDeepStrictEqual(a.result, b.result)) {
-      changed.push({ scenario, before: a.result, after: b.result });
+      changed.push({ scenario, ...at, before: a.result, after: b.result });
     }
   }
   return { compared: ids.length - skipped.length, changed, skipped };

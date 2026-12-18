@@ -1,7 +1,7 @@
 // Книга сценариев в Markdown (1.9.0): out/scenarios.md из карточек — тот же смысл, что в HTML, без извлечения
 // его из строк. Адреса прежние (sc-<id>, ch-<файл>, ch-<файл>-<раздел>); данные экранируются (D10).
 
-import { buildCard, type Card, type Part, type Row } from './card.ts';
+import { buildCard, stepSummary, type Card, type Part, type Row } from './card.ts';
 import { href, celLinks } from './refs.ts';
 import type { Book, ScenarioPage } from './book.ts';
 import type { Table } from './facts.ts';
@@ -25,8 +25,10 @@ const partMd = (p: Part) => [`**${mdText(p.title)}**`, p.rows?.length ? rowsMd(p
 export function cardMd(card: Card, num: string): string {
   const p = card.page, out: string[] = [];
   const opLink = `[${mdText(card.operation.label)}](${href(card.operation.ref, 'md', 'scenarios')})`;
-  out.push(`<a id="${p.anchor}"></a>\n\n#### ${num} ${mdText(p.title)}${card.success ? '' : ' · отказ'}`);
-  out.push(`*${card.success ? 'Ожидаемый успех' : 'Ожидаемый отказ'}* · ${mdText(card.aggregate.label)} · ${opLink} · \`${p.id}\``);
+  if (p.step) out.push(`<a id="${p.anchor}"></a>\n\n##### Шаг ${p.step}${p.stepTitle ? `. ${mdText(p.stepTitle)}` : ''}${card.success ? '' : ' · отказ'}`,
+    `*${card.success ? 'Ожидаемый успех' : 'Ожидаемый отказ'}* · ${mdText(card.aggregate.label)} · ${opLink}`);
+  else out.push(`<a id="${p.anchor}"></a>\n\n#### ${num} ${mdText(p.title)}${card.success ? '' : ' · отказ'}`,
+    `*${card.success ? 'Ожидаемый успех' : 'Ожидаемый отказ'}* · ${mdText(card.aggregate.label)} · ${opLink} · \`${p.id}\``);
   out.push(card.lead.map(mdText).join(' '));
   out.push(`${mdText(card.flow.before[1])} → **${mdText(card.flow.action[1])}** → ${card.success ? '' : 'отказ: '}${mdText(card.flow.after[1])}` + (card.flow.events ? `  \nСобытия в записи сценария (очерёдность не проверяется): ${card.flow.events.map(mdText).join(', ')}` : ''));
   if (card.why) out.push(`> *Почему так:* ${mdText(card.why)}`);
@@ -40,13 +42,29 @@ export function cardMd(card: Card, num: string): string {
   if (card.reason) {
     const r = card.reason;
     out.push(`**Причина отказа:** ${mdText(r.label)} (\`${r.code}\`)${r.doc ? ` — ${mdText(r.doc)}` : ''}` +
-      (r.hidden ? '. Запись не раскрывается: для участника её как будто нет.' : ''));
+      (r.hidden ? '. Запись не раскрывается: для участника её как будто нет.' : '') +
+      (p.step ? '. Данные не меняются: следующий шаг — с прежними.' : ''));
     if (r.checks.length) out.push(`Этот код дают проверки модели (какая сработала — не утверждается):\n\n` + r.checks.map(c => `- ${celLinks(c.md, 'md', 'scenarios')}`).join('\n'));
   }
-  // исходные условия — раскрываемым блоком (GitHub и render показывают <details>; без поддержки — просто текст)
-  if (card.given.length) out.push('<details><summary>Исходные условия</summary>\n\n' + card.given.map(g => [`*${mdText(g.title)}*`, g.rows?.length ? rowsMd(g.rows) : '', g.text ? mdText(g.text) : ''].filter(Boolean).join('\n\n')).join('\n\n') + '\n\n</details>');
+  // исходные условия — раскрываемым блоком (GitHub и render показывают <details>; без поддержки — просто текст);
+  // у шага — нет: исходное сценария показано один раз, перед шагами
+  if (card.given.length && !p.step) out.push('<details><summary>Исходные условия</summary>\n\n' + card.given.map(g => [`*${mdText(g.title)}*`, g.rows?.length ? rowsMd(g.rows) : '', g.text ? mdText(g.text) : ''].filter(Boolean).join('\n\n')).join('\n\n') + '\n\n</details>');
   for (const e of card.expect) out.push(partMd(e));
   if (card.related.length) out.push(`**Другие примеры этого действия:** ${card.related.map(x => `[${mdText(x.title)}](#${x.anchor})${x.error ? ' (отказ)' : ''}`).join(' · ')}`);
+  return out.join('\n\n');
+}
+
+// многошаговый (D14): сценарий, исходные условия один раз, шаги по порядку — действие, кто, когда, ожидание
+export function flowMd(book: Book, page: ScenarioPage, num: string): string {
+  const steps = page.steps!, first = buildCard(book, steps[0]), out: string[] = [];
+  const bad = steps.filter(x => x.error).length;
+  out.push(`<a id="${page.anchor}"></a>\n\n#### ${num} ${mdText(page.title)} · шагов: ${steps.length}`);
+  out.push(`*Сценарий из ${steps.length} шагов${bad ? `, из них ожидаемых отказов ${bad}` : ''}* · \`${page.id}\``);
+  out.push(`Шаги идут по порядку на одних данных: каждый — с тем, что оставил прошлый; ожидаемый отказ данных не меняет.`);
+  if (page.why) out.push(`> *Почему так:* ${mdText(page.why)}`);
+  out.push(steps.map((x, i) => { const t = stepSummary(book, x); return `${i + 1}. [${mdText(t.what)}](#${x.anchor}) — ${mdText(t.tail)}`; }).join('\n'));
+  if (first.given.length) out.push('<details><summary>Исходные условия</summary>\n\n' + first.given.map(g => [`*${mdText(g.title)}*`, g.rows?.length ? rowsMd(g.rows) : '', g.text ? mdText(g.text) : ''].filter(Boolean).join('\n\n')).join('\n\n') + '\n\n</details>');
+  for (const x of steps) out.push(cardMd(buildCard(book, x), ''));
   return out.join('\n\n');
 }
 
@@ -61,13 +79,13 @@ export function scenariosMarkdown(book: Book): string {
     if (ch.intro) body.push(ch.intro.trim());
     const secs = ch.sections.filter(s => s.pages.length);
     body.push(secs.map((s, si) => `- **${n}.${si + 1}. ${mdText(s.title)}**\n` +
-      s.pages.map((x, i) => `   - [${n}.${si + 1}.${i + 1}. ${mdText(x.title)}](#${x.anchor})${x.error ? ` — отказ «${mdText(buildCardError(book, x))}»` : ''}`).join('\n')).join('\n'));
+      s.pages.map((x, i) => `   - [${n}.${si + 1}.${i + 1}. ${mdText(x.title)}](#${x.anchor})${x.steps ? ` — шагов: ${x.steps.length}` : ''}${x.error ? ` — отказ «${mdText(buildCardError(book, x))}»` : ''}`).join('\n')).join('\n'));
     secs.forEach((s, si) => {
       const sn = `${n}.${si + 1}`;
       toc.push(`   - [${sn}. ${mdText(s.title)}](#${s.anchor}) (${count(s.pages)})`);
       body.push(`<a id="${s.anchor}"></a>\n\n### ${sn}. ${mdText(s.title)}`);
       if (s.text) body.push(s.text.trim());
-      s.pages.forEach((x, i) => body.push(cardMd(buildCard(book, x), `${sn}.${i + 1}.`)));
+      s.pages.forEach((x, i) => body.push(x.steps ? flowMd(book, x, `${sn}.${i + 1}.`) : cardMd(buildCard(book, x), `${sn}.${i + 1}.`)));
       body.push('[↑ к содержанию](#содержание)');
     });
   }

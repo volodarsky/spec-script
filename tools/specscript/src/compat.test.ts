@@ -13,7 +13,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileModel } from './compile-model.ts';
 import { reportFor } from './diagnostics.ts';
-import { loadScenarioSet, simulate } from './check.ts';
+import { loadScenarioSet, simulate, observationKeys } from './check.ts';
 import { parseIR } from './lib.ts';
 import { compareRuns, planDiff } from './plan-diff.ts';
 
@@ -35,7 +35,7 @@ test('снимки IR 0.20.0 и 1.0.0: план совпадает с текущ
     const current = parseIR(JSON.stringify(model.ir), 'текущая модель');
     const files = loadScenarioSet(report);
     assert.equal(report.summary.errors, 0);
-    const ids = files.flatMap(f => f.scenarios.map(sc => sc.id));
+    const ids = observationKeys(files);   // многошаговые — по наблюдению на шаг
     assert.ok(ids.length > 150, `сценариев: ${ids.length}`);
     const now = simulate(current, files);
     for (const name of SNAPSHOTS) {

@@ -31,6 +31,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 :focus-visible{outline:2px solid var(--link);outline-offset:2px}
 @media print{aside{display:none}body{display:block}main{max-width:none;padding:0}details{display:block}details>*{display:block}a{color:inherit}h2,h3,h4{break-after:avoid}}
 
+.steps{padding-left:1.2em}.card.step{border-top:1px dashed var(--line);margin-top:8px;padding-top:10px}
 .card{border-top:1px solid var(--line);padding:18px 0 8px;margin-top:18px}
 .card h4{margin:0 0 6px;font-size:1.2em}.card h4 .num{color:var(--muted);font-weight:400}
 .card h5{margin:16px 0 6px;font-size:.95em}.card h6{margin:12px 0 4px;font-size:.9em;color:var(--muted)}
@@ -10851,8 +10852,8 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 addEventListener('beforeprint',()=>document.querySelectorAll('main details:not([open])').forEach(d=>{d.open=true;d.dataset.print='1'}));
 addEventListener('afterprint',()=>document.querySelectorAll('main details[data-print]').forEach(d=>{d.open=false;delete d.dataset.print}))</script>
 <script>
-const box=document.querySelector('.search');if(box){box.hidden=false;const input=box.querySelector('input'),none=box.querySelector('.none'),cards=[...document.querySelectorAll('.card')];
-const run=()=>{const q=input.value.trim().toLowerCase().replaceAll('/','-');let n=0;for(const c of cards){const hit=!q||c.dataset.search.replaceAll('/','-').includes(q);c.hidden=!hit;if(hit)n++}none.hidden=n>0;document.querySelectorAll('.sec,.chapter').forEach(s=>{s.hidden=!!q&&!s.querySelector('.card:not([hidden])')})};
+const box=document.querySelector('.search');if(box){box.hidden=false;const input=box.querySelector('input'),none=box.querySelector('.none'),cards=[...document.querySelectorAll('.card[data-search]')];
+const run=()=>{const q=input.value.trim().toLowerCase().replaceAll('/','-');let n=0;for(const c of cards){const hit=!q||c.dataset.search.replaceAll('/','-').includes(q);c.hidden=!hit;if(hit)n++}none.hidden=n>0;document.querySelectorAll('.sec,.chapter').forEach(s=>{s.hidden=!!q&&!s.querySelector('.card[data-search]:not([hidden])')})};
 input.addEventListener('input',run);input.addEventListener('keydown',e=>{if(e.key==='Escape'){input.value='';run()}});}
 const hiddenUp=el=>{for(let p=el;p;p=p.parentElement)if(p.hidden)return true;return false};
 const open=()=>{const id=decodeURIComponent(location.hash.slice(1));const el=id&&document.getElementById(id);if(!el)return;for(let p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;if(box&&hiddenUp(el)){const i=box.querySelector('input');i.value='';i.dispatchEvent(new Event('input'))}el.scrollIntoView();if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');el.focus({preventScroll:true})};

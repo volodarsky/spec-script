@@ -1,9 +1,9 @@
 // Команды ревью работают в памяти: даже при ошибке не подменяют снимок в out/.
 import { compileModel } from './compile-model.ts';
 import { reportFor } from './diagnostics.ts';
-import { checksOf, loadScenarioSet, simulate } from './check.ts';
+import { checksOf, loadScenarioSet, observationKeys, simulate } from './check.ts';
 import { parseIR } from './lib.ts';
-import { examplesByOperation, explain, explainText, where } from './review-model.ts';
+import { exampleName, examplesByOperation, explain, explainText, where } from './review-model.ts';
 import { impact, relatedCommands } from './impact.ts';
 import { baseSnapshot, changedCommands, compareRuns, migrationFiles, planDiff, resultText } from './plan-diff.ts';
 
@@ -46,7 +46,7 @@ async function review() {
     log(`Возможное влияние ${result.field} по модели:`);
     for (const edge of result.affected) {
       log(`  ${edge.path.join(' → ')}  [${edge.via.map(v => via[v]).join(', ')}] ${where(edge.location)}`.trimEnd());
-      if (edge.scenarios.length) log(`    Сценарии (${edge.scenarios.length}): ${edge.scenarios.map(sc => sc.id).join(', ')}`);
+      if (edge.scenarios.length) log(`    Сценарии (${edge.scenarios.length}): ${edge.scenarios.map(exampleName).join(', ')}`);
     }
     return result;
   }
@@ -57,7 +57,7 @@ async function review() {
   catch (e) { report.error(e, 'review', 'diff.base'); return; }
   const changes = planDiff(snapshot.ir, ir);
   const migrations = migrationFiles(snapshot.commit);
-  const ids = files.flatMap(f => f.scenarios.map(sc => sc.id));
+  const ids = observationKeys(files);   // многошаговый — по наблюдению на шаг
   const observations = compareRuns(ids, simulate(snapshot.ir, files), simulate(ir, files));
   const changed = changedCommands(snapshot.ir, ir, changes);
   for (const [key, list] of examplesByOperation(snapshot.ir, files)) if (!examples.has(key)) examples.set(key, list);
@@ -72,11 +72,12 @@ async function review() {
   log(`Изменённые файлы миграций: ${migrations.join(', ') || 'нет'}`);
   for (const { path, actors, scenarios } of commands) {
     log(`${path.join(' → ')} — роли в двух моделях: ${actors.join(', ')}`);
-    log(`  Связанные сценарии (${scenarios.length}): ${scenarios.map(s => s.id).join(', ') || '—'}`);
+    log(`  Связанные сценарии (${scenarios.length}): ${scenarios.map(exampleName).join(', ') || '—'}`);
   }
   log(`Симулятор: сравнено ${observations.compared}/${ids.length}, различий: ${observations.changed.length}`);
-  for (const c of observations.changed) log(`  ${c.scenario}: ${resultText(c.before, c.after)}`);
-  for (const s of observations.skipped) log(`  Не сравнили ${s.scenario}: ${s.reason}`);
+  const named = (x: { scenario: string; step?: number }) => x.step === undefined ? x.scenario : `${x.scenario} (шаг ${x.step})`;
+  for (const c of observations.changed) log(`  ${named(c)}: ${resultText(c.before, c.after)}`);
+  for (const s of observations.skipped) log(`  Не сравнили ${named(s)}: ${s.reason}`);
   return { base, commit: snapshot.commit, changes, commands, migrations, observations };
 }
 

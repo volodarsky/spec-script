@@ -250,7 +250,7 @@ if (httpEnabled(profile) && existsSync(OPENAPI)) {
 // ---------- README.md: содержание всех документов ----------
 {
   const scen = readdirSync('spec').filter(f => f.endsWith('.scenarios.yaml')).sort().map(f => loadScenarios(`spec/${f}`));
-  const all = scen.flatMap(f => f.scenarios);
+  const all = scen.flatMap(f => [...f.scenarios, ...(f.flows ?? [])]);   // многошаговый — один сценарий
   const head = [
     { file: 'model.md', title: 'Модель системы', about: `агрегаты: ${Object.keys(ir.aggregates).map(a => L(a, a)).join(', ')}; поля, статусы, команды, проверки, события, ошибки` },
     { file: 'scenarios.md', title: 'Сценарии', about: `${all.length} бизнес-сценариев в ${scen.length} главах: ${scen.map(f => f.title).join('; ')}` },

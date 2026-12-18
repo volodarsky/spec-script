@@ -94,7 +94,7 @@ function page(md: string): string {
   const body = (marked.parse(src) as string).replace(/href="([\w.-]+\.md(?:#[^"]*)?)"/g, (_, h) => `href="${esc(href(h.replace(/&amp;/g, '&')))}"`);
   if (md === 'api.md' && existsSync(goPath('api/zz_openapi.json'))) {
     const examples = new Map<string, Example[]>();
-    for (const p of loadBook().pages) {
+    for (const p of loadBook().pages.flatMap(x => x.steps ?? [x])) {   // многошаговый — пример каждой операции шага
       const key = p.kind === 'read' ? `read-${p.aggregate?.toLowerCase()}` : p.operation.toLowerCase();
       if (!examples.has(key)) examples.set(key, []);
       examples.get(key)!.push({ anchor: p.anchor, title: p.title, count: p.scenario.query?.count });

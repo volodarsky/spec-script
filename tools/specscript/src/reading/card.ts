@@ -292,19 +292,28 @@ function checksFor(ir: any, page: ScenarioPage, op: any, code: string): Conditio
   return out;
 }
 
+// строка шага в оглавлении многошагового (D14): действие (и заголовок шага), кто, когда, ожидание
+export function stepSummary(book: Book, x: ScenarioPage): { what: string; tail: string } {
+  const c = buildCard(book, x);
+  const when = c.context.find(t => t.startsWith('Время действия: '))?.replace(/^Время действия: /, '').replace(/ \(.*$/, '');
+  const what = x.stepTitle ? `${x.stepTitle} (${c.operation.label})` : c.operation.label;
+  const expect = x.error ? `отказ «${errorText(book.ir, x.error).label}»` : c.flow.after.join(': ');
+  return { what, tail: `${[c.actor, when].filter(Boolean).join(', ')} — ${expect}` };
+}
+
 // Соседний пример с противоположным исходом той же операции: та же роль, участник, исходный статус цели, внешние
 // правила и все параметры, кроме одного числового; из них — с наименьшей разницей в этом параметре (в его единицах),
 // при равенстве — по id. Остальные различия входа перечисляются, «единственное отличие» не утверждается.
 function compareWith(book: Book, page: ScenarioPage): Card['compare'] {
   const ir: any = book.ir, sc: any = page.scenario;
-  if (page.kind !== 'command') return [];
+  if (page.kind !== 'command' || page.step) return [];   // шаг многошагового — часть процесса, не пара для сравнения
   const types = ir.aggregates[page.aggregate!].commands[page.operation].params ?? {};
   const st = (p: ScenarioPage) => { const t = targetOf(ir, p); return t ? (t.record[ir.aggregates[t.type].stateField] ?? null) : null; };
   const args = (p: ScenarioPage): Dict => (p.scenario as any).when.args;
   const num = (t: any, v: unknown) => normalized(t, v) as any;
   let best: { p: ScenarioPage; k: string; d: number } | undefined;
   for (const p of book.byKey.get(page.key) ?? []) {
-    if (p === page || !p.error === !page.error || p.actor !== page.actor || p.as !== page.as || st(p) !== st(page)) continue;
+    if (p === page || p.step || !p.error === !page.error || p.actor !== page.actor || p.as !== page.as || st(p) !== st(page)) continue;
     if (JSON.stringify((p.scenario as any).rules ?? {}) !== JSON.stringify(sc.rules ?? {})) continue;
     const keys = [...new Set([...Object.keys(args(p)), ...Object.keys(args(page))])];
     const diff = keys.filter(k => JSON.stringify(num(types[k], args(p)[k])) !== JSON.stringify(num(types[k], args(page)[k])));

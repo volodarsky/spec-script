@@ -3,7 +3,7 @@
 // Экранирование — по контексту (D10): текст и атрибуты — esc, данные поиска — в атрибуте, JSON — в <pre> через esc.
 
 import { Marked } from 'marked';
-import { buildCard, type Card, type Part, type Row } from './card.ts';
+import { buildCard, stepSummary, type Card, type Part, type Row } from './card.ts';
 import { href, celLinks } from './refs.ts';
 import type { Book, ScenarioPage } from './book.ts';
 import type { Table } from './facts.ts';
@@ -39,10 +39,10 @@ export function canonical(v: unknown, top = true): unknown {
 export function cardHtml(card: Card, num: string): string {
   const p = card.page, o: string[] = [];
   const search = [p.id, p.title, card.operation.label, card.operation.code, card.aggregate.label].join(' ').toLowerCase();
-  o.push(`<article class="card" id="${esc(p.anchor)}" data-search="${esc(search)}">`);
-  o.push(`<h4><span class="num">${esc(num)}</span> ${esc(p.title)}</h4>`);
+  o.push(`<article class="card${p.step ? ' step' : ''}" id="${esc(p.anchor)}"${p.step ? '' : ` data-search="${esc(search)}"`}>`);
+  o.push(p.step ? `<h5>Шаг ${p.step}${p.stepTitle ? `. ${esc(p.stepTitle)}` : ''}</h5>` : `<h4><span class="num">${esc(num)}</span> ${esc(p.title)}</h4>`);
   o.push(`<p class="meta"><span class="tag ${card.success ? 'ok' : 'warn'}">${card.success ? 'Ожидаемый успех' : 'Ожидаемый отказ'}</span> ${esc(card.aggregate.label)} · ` +
-    `<a href="${esc(href(card.operation.ref, 'html', 'scenarios'))}">${esc(card.operation.label)}</a> · <code>${esc(p.id)}</code></p>`);
+    `<a href="${esc(href(card.operation.ref, 'html', 'scenarios'))}">${esc(card.operation.label)}</a>${p.step ? '' : ` · <code>${esc(p.id)}</code>`}</p>`);
   o.push(`<p class="lead">${esc(card.lead.join(' '))}</p>`);
   o.push(flowSvg(card));
   if (card.why) o.push(`<blockquote><small>Почему так</small> ${esc(card.why)}</blockquote>`);
@@ -55,14 +55,32 @@ export function cardHtml(card: Card, num: string): string {
   if (card.reason) {
     const r = card.reason;
     o.push(`<div class="reason"><p><b>Причина отказа:</b> ${esc(r.label)} <code>${esc(r.code)}</code>${r.doc ? ` — ${esc(r.doc)}` : ''}` +
-      `${r.hidden ? ' Запись не раскрывается: для участника её как будто нет.' : ''}</p>` +
+      `${r.hidden ? ' Запись не раскрывается: для участника её как будто нет.' : ''}${p.step ? ' Данные не меняются: следующий шаг — с прежними.' : ''}</p>` +
       (r.checks.length ? `<p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul>${r.checks.map(c => `<li>${condHtml(c.md)}</li>`).join('')}</ul>` : '') + '</div>');
   }
-  if (card.given.length) o.push(`<details class="given"><summary>Исходные условия</summary>${card.given.map(g => partHtml(g, 6)).join('')}</details>`);
+  if (card.given.length && !p.step) o.push(`<details class="given"><summary>Исходные условия</summary>${card.given.map(g => partHtml(g, 6)).join('')}</details>`);
   if (card.expect.length) o.push(`<section class="expect"><h5>${card.success ? 'Что ожидается' : 'Ожидается отказ'}</h5>${card.expect.map(e => partHtml(e, 6)).join('')}</section>`);
-  o.push(`<details class="exact"><summary>Точные данные · ${esc(p.id)}</summary><p class="note">${esc(p.path)}</p><pre>${esc(JSON.stringify(canonical(p.scenario), null, 2))}</pre></details>`);
+  if (!p.step) o.push(`<details class="exact"><summary>Точные данные · ${esc(p.id)}</summary><p class="note">${esc(p.path)}</p><pre>${esc(JSON.stringify(canonical(p.scenario), null, 2))}</pre></details>`);
   if (card.related.length) o.push(`<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5>${card.related.map(x =>
     `<a href="#${esc(x.anchor)}"><i class="${x.error ? 'no' : 'yes'}" aria-hidden="true"></i>${esc(x.title)}${x.error ? ' <span class="note">отказ</span>' : ''}</a>`).join('')}</nav>`);
+  o.push('</article>');
+  return o.join('\n');
+}
+
+// многошаговый (D14): сценарий, исходные условия один раз, шаги по порядку — каждый своей карточкой
+export function flowHtml(book: Book, page: ScenarioPage, num: string): string {
+  const steps = page.steps!, first = buildCard(book, steps[0]), o: string[] = [];
+  const bad = steps.filter(x => x.error).length;
+  const search = [page.id, page.title, ...steps.map(x => x.operation)].join(' ').toLowerCase();
+  o.push(`<article class="card flow" id="${esc(page.anchor)}" data-search="${esc(search)}">`);
+  o.push(`<h4><span class="num">${esc(num)}</span> ${esc(page.title)}</h4>`);
+  o.push(`<p class="meta"><span class="tag ok">Шагов: ${steps.length}</span>${bad ? ` <span class="tag warn">ожидаемых отказов: ${bad}</span>` : ''} <code>${esc(page.id)}</code></p>`);
+  o.push(`<p class="lead">Шаги идут по порядку на одних данных: каждый — с тем, что оставил прошлый; ожидаемый отказ данных не меняет.</p>`);
+  if (page.why) o.push(`<blockquote><small>Почему так</small> ${esc(page.why)}</blockquote>`);
+  o.push(`<ol class="toc-steps">${steps.map(x => `<li><a href="#${esc(x.anchor)}">${esc(((t) => `${t.what} — ${t.tail}`)(stepSummary(book, x)))}</a></li>`).join('')}</ol>`);
+  if (first.given.length) o.push(`<details class="given"><summary>Исходные условия</summary>${first.given.map(g => partHtml(g, 6)).join('')}</details>`);
+  o.push(`<ol class="steps">${steps.map(x => `<li>${cardHtml(buildCard(book, x), '')}</li>`).join('\n')}</ol>`);
+  o.push(`<details class="exact"><summary>Точные данные · ${esc(page.id)}</summary><p class="note">${esc(page.path)}</p><pre>${esc(JSON.stringify(canonical(page.scenario), null, 2))}</pre></details>`);
   o.push('</article>');
   return o.join('\n');
 }
@@ -88,7 +106,7 @@ export function scenariosHtml(book: Book): { body: string; heads: { depth: numbe
       heads.push({ depth: 3, id: s.anchor, text: `${sn}. ${s.title}` });
       o.push(`<section class="sec"><h3 id="${esc(s.anchor)}">${esc(`${sn}. ${s.title}`)}</h3>`);
       if (s.text) o.push(`<div class="intro">${inline.parse(s.text.trim()) as string}</div>`);
-      s.pages.forEach((x, i) => o.push(cardHtml(buildCard(book, x), `${sn}.${i + 1}.`)));
+      s.pages.forEach((x, i) => o.push(x.steps ? flowHtml(book, x, `${sn}.${i + 1}.`) : cardHtml(buildCard(book, x), `${sn}.${i + 1}.`)));
       o.push(`<p><a href="#содержание">↑ к содержанию</a></p></section>`);
     });
     o.push('</section>');
@@ -97,6 +115,7 @@ export function scenariosHtml(book: Book): { body: string; heads: { depth: numbe
 }
 
 export const BOOK_CSS = `
+.steps{padding-left:1.2em}.card.step{border-top:1px dashed var(--line);margin-top:8px;padding-top:10px}
 .card{border-top:1px solid var(--line);padding:18px 0 8px;margin-top:18px}
 .card h4{margin:0 0 6px;font-size:1.2em}.card h4 .num{color:var(--muted);font-weight:400}
 .card h5{margin:16px 0 6px;font-size:.95em}.card h6{margin:12px 0 4px;font-size:.9em;color:var(--muted)}
@@ -126,8 +145,8 @@ details pre{white-space:pre-wrap;font-size:12px}
 // Цель перехода под скрытым предком (глава или раздел, отсеянные поиском) — поиск сбрасывается; цель видима — нет;
 // повторный щелчок по тому же адресу (hashchange нет) — тот же переход; фокус — на цели (R66)
 export const BOOK_JS = `
-const box=document.querySelector('.search');if(box){box.hidden=false;const input=box.querySelector('input'),none=box.querySelector('.none'),cards=[...document.querySelectorAll('.card')];
-const run=()=>{const q=input.value.trim().toLowerCase().replaceAll('/','-');let n=0;for(const c of cards){const hit=!q||c.dataset.search.replaceAll('/','-').includes(q);c.hidden=!hit;if(hit)n++}none.hidden=n>0;document.querySelectorAll('.sec,.chapter').forEach(s=>{s.hidden=!!q&&!s.querySelector('.card:not([hidden])')})};
+const box=document.querySelector('.search');if(box){box.hidden=false;const input=box.querySelector('input'),none=box.querySelector('.none'),cards=[...document.querySelectorAll('.card[data-search]')];
+const run=()=>{const q=input.value.trim().toLowerCase().replaceAll('/','-');let n=0;for(const c of cards){const hit=!q||c.dataset.search.replaceAll('/','-').includes(q);c.hidden=!hit;if(hit)n++}none.hidden=n>0;document.querySelectorAll('.sec,.chapter').forEach(s=>{s.hidden=!!q&&!s.querySelector('.card[data-search]:not([hidden])')})};
 input.addEventListener('input',run);input.addEventListener('keydown',e=>{if(e.key==='Escape'){input.value='';run()}});}
 const hiddenUp=el=>{for(let p=el;p;p=p.parentElement)if(p.hidden)return true;return false};
 const open=()=>{const id=decodeURIComponent(location.hash.slice(1));const el=id&&document.getElementById(id);if(!el)return;for(let p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;if(box&&hiddenUp(el)){const i=box.querySelector('input');i.value='';i.dispatchEvent(new Event('input'))}el.scrollIntoView();if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');el.focus({preventScroll:true})};

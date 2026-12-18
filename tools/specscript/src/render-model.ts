@@ -54,16 +54,22 @@ const evLink = (e: string) => `[${evL(e)}](#${id(e)})`;
 
 // сценарии: команда -> [{ сценарий, файл }]
 const files = readdirSync('spec').filter(f => f.endsWith('.scenarios.yaml')).sort();
-const byCommand = new Map<string, { sc: Scenario; md: string }[]>();
-for (const f of files)
-  for (const sc of loadScenarios(`spec/${f}`).scenarios) {
-    const key = sc.read ? `read:${sc.read.type}` : sc.query ? sc.query.view : sc.when.command;   // команды и представления: имена не совпадают (проверяет модель)
-    const list = byCommand.get(key) ?? [];
-    list.push({ sc, md: 'scenarios.md' });
-    byCommand.set(key, list);
-  }
-// тот же якорь ставит render.ts перед сценарием
-const scLink = ({ sc, md }: { sc: Scenario; md: string }) => `[${sc.title}](${md}#${scAnchor(sc.id)})`;
+const byCommand = new Map<string, { sc: Scenario; md: string; step?: number }[]>();
+const addExample = (sc: Scenario, step?: number) => {
+  const key = sc.read ? `read:${sc.read.type}` : sc.query ? sc.query.view : sc.when.command;   // команды и представления: имена не совпадают (проверяет модель)
+  const list = byCommand.get(key) ?? [];
+  list.push({ sc, md: 'scenarios.md', ...(step ? { step } : {}) });
+  byCommand.set(key, list);
+};
+for (const f of files) {
+  const file = loadScenarios(`spec/${f}`);
+  for (const sc of file.scenarios) addExample(sc);
+  // шаги многошаговых (F01): пример операции шага — ссылка на шаг
+  for (const fl of file.flows ?? []) fl.steps.forEach((st, n) => addExample({ id: fl.id, section: fl.section, title: `${fl.title} — шаг ${n + 1}`, given: fl.given,
+    ...(st.when ? { when: st.when } : st.query ? { query: st.query } : { read: st.read }), then: st.then } as unknown as Scenario, n + 1));
+}
+// тот же якорь ставит render.ts перед сценарием (у шага — sc-<id>.<N>)
+const scLink = ({ sc, md, step }: { sc: Scenario; md: string; step?: number }) => `[${sc.title}](${md}#${scAnchor(sc.id)}${step ? `.${step}` : ''})`;
 
 const typeText = (f: any): string => {
   const t = f.type === 'string' ? 'строка' : f.type === 'int' ? (f.scale ? `число, ${scaleNote(f.scale)}; хранится целым × ${10 ** f.scale}` : 'целое') + (f.unit ? `, единица ${f.unit}` : '') : f.type === 'boolean' ? 'да/нет' : f.type === 'plainDate' ? 'дата' : f.type === 'utcDateTime' ? 'момент (дата и время)' : f.type === 'json' ? 'набор значений (json)'

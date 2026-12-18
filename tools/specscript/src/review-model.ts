@@ -9,7 +9,7 @@ import { celText } from './cel-text.ts';
 import { InputError } from './diagnostics.ts';
 import type { CheckCoverage } from './coverage/checks.ts';
 
-export type Example = { id: string; title: string; location: SourcePoint; link: string };
+export type Example = { id: string; title: string; location: SourcePoint; link: string; step?: number };   // step — шаг многошагового (D13)
 export type Examples = Map<string, Example[]>;
 
 export function examplesByOperation(ir: IR, files: LoadedScenarios[]) {
@@ -19,6 +19,14 @@ export function examplesByOperation(ir: IR, files: LoadedScenarios[]) {
       : sc.query ? `${viewOwnerOf(ir, sc.query.view)}.${sc.query.view}` : `${sc.read.type}.read`;
     const list = index.get(operation) ?? [];
     list.push({ id: sc.id, title: sc.title, location: file.points[i], link: `out/scenarios.md#${scAnchor(sc.id)}` });
+    index.set(operation, list);
+  }
+  // шаги многошаговых: пример операции шага — сценарий с номером шага
+  for (const file of files) for (const [k, f] of (file.flows ?? []).entries()) for (const [n, st] of f.steps.entries()) {
+    const operation = st.when ? `${ownerOf(ir, st.when.command)}.${st.when.command}`
+      : st.query ? `${viewOwnerOf(ir, st.query.view)}.${st.query.view}` : `${st.read!.type}.read`;
+    const list = index.get(operation) ?? [];
+    list.push({ id: f.id, title: f.title, location: file.flowPoints![k], link: `out/scenarios.md#${scAnchor(f.id)}.${n + 1}`, step: n + 1 });   // якорь шага (книга)
     index.set(operation, list);
   }
   return index;
@@ -66,7 +74,8 @@ export function explain(ir: IR, key: string, examples: Examples, checks?: CheckC
 }
 
 export const where = (p?: SourcePoint) => p ? `${p.file}:${p.line}:${p.column}` : '';
-export const exampleText = (sc: Example) => `${sc.id} — ${sc.title} (${where(sc.location)}, ${sc.link})`;
+export const exampleName = (sc: { id: string; step?: number }) => sc.step === undefined ? sc.id : `${sc.id} (шаг ${sc.step})`;
+export const exampleText = (sc: Example) => `${exampleName(sc)} — ${sc.title} (${where(sc.location)}, ${sc.link})`;
 
 export function explainText(x: ReturnType<typeof explain>, ir: IR) {
   const [agg, cmd] = x.command.split('.');

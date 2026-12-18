@@ -8818,6 +8818,91 @@ test('многошаговый сценарий (F01, M4): parity сверяет
   assert.match(changed.diagnostics[0].message, /flow: исходные данные изменились/);
 });
 
+test('многошаговый сценарий (F01, M5): diff — по шагам, разошедшийся шаг с номером, следующие — с причиной; explain и impact — шаги как примеры операций', () => {
+  const dir = project(FLOW_MODEL, flowScenario(FLOW_STEPS));
+  const git = (...args: string[]) => { const r = sh(dir, 'git', ['-c', 'user.name=Test', '-c', 'user.email=test@invalid', ...args]); assert.ok(r.ok, r.out); };
+  assert.ok(specscript(dir, 'ir').ok);
+  git('init', '-q');
+  git('add', '-f', 'out/model.ir.json');
+  git('commit', '-qm', 'Снимок');
+  // explain и impact: шаги — примеры своих операций, ссылка — на шаг
+  const ex = jsonCLI(dir, 'explain', 'Account.Pay');
+  assert.deepEqual(ex.result.scenarios.map((x: any) => [x.id, x.step, x.link]), [1, 2, 4, 6].map(n => ['flow', n, `out/scenarios.md#sc-flow.${n}`]));
+  const exText = specscript(dir, 'explain', 'Account.Pay');
+  assert.match(exText.out, /flow \(шаг 2\) — Оплата по частям/);
+  const im = jsonCLI(dir, 'impact', 'Account.paid');
+  assert.deepEqual(im.result.affected[0].scenarios.map((x: any) => x.step), [1, 2, 4, 6]);
+  // без изменений модели — все шаги сравнены, различий нет
+  const same = jsonCLI(dir, 'diff', '--base', 'HEAD');
+  assert.ok(same.ok, JSON.stringify(same.diagnostics));
+  assert.deepEqual([same.result.observations.compared, same.result.observations.changed, same.result.observations.skipped], [7, [], []]);
+  // строгое условие оплаты: шаг 4 (остаток ровно до суммы) — отказ; шаги после него — на других данных
+  const tsp = join(dir, 'tsp/main.tsp');
+  writeFileSync(tsp, readFileSync(tsp, 'utf8').replace('self.paid + input.amount <= self.total", Overpay', 'self.paid + input.amount < self.total", Overpay'));
+  const d = jsonCLI(dir, 'diff', '--base', 'HEAD');
+  assert.ok(d.ok, JSON.stringify(d.diagnostics));
+  const o = d.result.observations;
+  assert.equal(o.compared, 4);
+  assert.deepEqual(o.changed.map((c: any) => [c.scenario, c.step, c.before.error ?? 'успех', c.after.error]), [['flow', 4, 'успех', 'Overpay']]);
+  assert.deepEqual(o.skipped.map((x: any) => [x.step, x.reason]), [5, 6, 7].map(n => [n, 'данные перед шагом другие: разошёлся шаг 4']));
+  const text = specscript(dir, 'diff', '--base', 'HEAD');
+  assert.match(text.out, /flow \(шаг 4\): успех → отказ Overpay/);
+  assert.match(text.out, /Не сравнили flow \(шаг 5\): данные перед шагом другие: разошёлся шаг 4/);
+});
+
+test('многошаговый сценарий (F01, M5): книга — сценарий одной страницей, исходные условия один раз, шаги по порядку (кто, когда, ожидание), отказ шага не меняет данных; model.md и HTML ведут на шаг', () => {
+  const dir = project(FLOW_MODEL, flowScenario(FLOW_STEPS));
+  writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8') + 'render: { html: true }\n');
+  const c = jsonCLI(dir, 'check');
+  assert.ok(c.ok, JSON.stringify(c.diagnostics.filter((d: any) => d.severity === 'error')));
+  const r = specscript(dir, 'render');
+  assert.ok(r.ok, r.out);
+  assert.match(r.out, /out\/scenarios\.md \(сценариев: 1\)/);
+  const md = readFileSync(join(dir, 'out/scenarios.md'), 'utf8');
+  assert.match(md, /- \[1\.1\.1\. Оплата по частям\]\(#sc-flow\) — шагов: 7/);
+  assert.match(md, /#### 1\.1\.1\. Оплата по частям · шагов: 7/);
+  assert.match(md, /\*Сценарий из 7 шагов, из них ожидаемых отказов 1\*/);
+  // оглавление шагов: действие (заголовок шага), кто, когда, ожидание
+  assert.match(md, /^1\. \[Часть \(Pay\)\]\(#sc-flow\.1\) — Clerk, 05\.03\.2026 09:00 — Ожидается: Partly$/m);
+  assert.match(md, /^2\. \[Pay\]\(#sc-flow\.2\) — Boss, 05\.03\.2026 09:10 — отказ «Overpay»$/m);
+  assert.match(md, /^5\. \[Open\]\(#sc-flow\.5\) — Clerk, 05\.03\.2026 09:10 — Новая запись: Open$/m);
+  assert.equal(md.match(/<summary>Исходные условия<\/summary>/g)?.length, 1);
+  for (let n = 1; n <= 7; n++) assert.match(md, new RegExp(`<a id="sc-flow\\.${n}"></a>\\n\\n##### Шаг ${n}`));
+  assert.match(md, /##### Шаг 1\. Часть\n/);
+  assert.match(md, /\*\*Причина отказа:\*\* Overpay \(`Overpay`\)\. Данные не меняются: следующий шаг — с прежними\./);
+  // исходное шага — по ожиданиям прошлых: перед шагом 2 оплачено 40; шаг 6 — запись, созданная шагом 5
+  const step = (n: number) => md.slice(md.indexOf(`<a id="sc-flow.${n}">`), md.indexOf(`<a id="sc-flow.${n + 1}">`) > 0 ? md.indexOf(`<a id="sc-flow.${n + 1}">`) : undefined);
+  assert.match(step(2), /Account a-1: Partly\. Boss пытается выполнить действие «Pay»/);
+  assert.match(step(2), /- Paid: \*\*40\*\*\n/);
+  assert.match(step(6), /Account a-2: Open\. Clerk выбирает действие «Pay»/);
+  assert.doesNotMatch(step(4), /Сравнить:/);
+  const model = readFileSync(join(dir, 'out/model.md'), 'utf8');
+  assert.match(model, /\[Оплата по частям — шаг 4\]\(scenarios\.md#sc-flow\.4\)/);
+  assert.match(model, /\[Оплата по частям — шаг 2\]\(scenarios\.md#sc-flow\.2\) \(Overpay\)/);
+  assert.match(readFileSync(join(dir, 'out/README.md'), 'utf8'), /1 бизнес-сценариев/);
+  const html = readFileSync(join(dir, 'out/html/scenarios.html'), 'utf8');
+  assert.equal(html.match(/<article class="card step" id="sc-flow\.\d">/g)?.length, 7);
+  assert.equal(html.match(/<article class="card[^"]*" id="[^"]*" data-search=/g)?.length, 1);   // поиск — по сценариям, не по шагам
+  assert.match(html, /querySelectorAll\('\.card\[data-search\]'\)/);
+  assert.match(html, /<li><a href="#sc-flow\.2">Pay — Boss, 05\.03\.2026 09:10 — отказ «Overpay»<\/a><\/li>/);
+});
+
+test('многошаговый сценарий (F01): следующий одиночный сценарий предсказывает id созданного по своим данным, а не по данным шагов', () => {
+  // копия записи: id созданного — от цели (self.id); цель b-1 есть только в given этого сценария
+  const model = FLOW_MODEL.replace('Pay(amount: int64): void;', `Pay(amount: int64): void;
+  @by(Actor.Clerk) @from(S.Open) @branch(#{ creates: #[#{ aggregate: "Account", status: S.Open, id: "self.id + '-copy'", set: #{ total: "self.total" } }] }) Copy(): void;`);
+  const dir = project(model, flowScenario(FLOW_STEPS) + ` - id: copy
+   section: s
+   title: Копия без id в ожидании
+   given: {Account: {id: b-1, status: Open, total: 7}}
+   when: {Copy: {}, by: Clerk}
+   then: {created: {Account: {status: Open, total: 7}}}
+`);
+  const c = jsonCLI(dir, 'check');
+  assert.ok(c.ok, JSON.stringify(c.diagnostics.filter((d: any) => d.severity === 'error')));
+  assert.deepEqual([c.summary.passed, c.summary.total], [2, 2]);
+});
+
 test('строки результата запроса: items и rows — синонимы и в нормализации (@scale, момент) — модель строки по представлению (R57)', () => {
   const dir = project(COMMON + `
 @aggregate @initial(S.Active) @terminal()
