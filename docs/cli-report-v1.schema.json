@@ -1,0 +1,221 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SpecScript CLI — отчёт версии 1",
+  "type": "object",
+  "required": ["version", "command", "ok", "strict", "summary", "diagnostics"],
+  "properties": {
+    "version": { "const": 1 },
+    "command": { "type": "string", "minLength": 1 },
+    "ok": { "type": "boolean" },
+    "strict": { "type": "boolean" },
+    "summary": {
+      "type": "object", "required": ["errors", "warnings"],
+      "properties": {
+        "errors": { "$ref": "#/definitions/count" }, "warnings": { "$ref": "#/definitions/count" },
+        "total": { "$ref": "#/definitions/count" }, "passed": { "$ref": "#/definitions/count" },
+        "gaps": { "$ref": "#/definitions/count" }
+      }
+    },
+    "diagnostics": { "type": "array", "items": { "$ref": "#/definitions/diagnostic" } },
+    "changed": { "$ref": "#/definitions/strings" },
+    "result": { "type": "object" }
+  },
+  "definitions": {
+    "checkCoverage": {
+      "type": "object", "required": ["id", "kind", "aggregate", "error", "expr", "written", "rules", "passed", "refused"],
+      "properties": {
+        "id": { "type": "string" }, "kind": { "enum": ["guard", "param", "readGuard"] },
+        "aggregate": { "type": "string" }, "command": { "type": "string" }, "view": { "type": "string" },
+        "param": { "type": "string" }, "constraint": { "type": "string" },
+        "error": { "type": "string" }, "expr": { "type": "string" }, "written": { "type": "string" },
+        "rules": { "type": "array", "items": { "type": "string" } }, "location": { "type": "object" },
+        "passed": { "type": "array", "items": { "type": "string" } }, "refused": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "count": { "type": "integer", "minimum": 0 },
+    "strings": { "type": "array", "items": { "type": "string" } },
+    "diagnostic": {
+      "type": "object", "required": ["code", "source", "severity", "message"],
+      "properties": {
+        "code": { "type": "string" }, "source": { "type": "string" },
+        "severity": { "enum": ["error", "warning"] }, "message": { "type": "string" },
+        "scenario": { "type": "string" }, "field": { "type": "string" },
+        "command": { "type": "string" }, "state": { "type": "string" },
+        "branch": { "$ref": "#/definitions/count" },
+        "aggregate": { "type": "string" }, "evidence": { "type": "object" },
+        "from": { "type": "string" }, "to": { "type": "string" }, "action": { "type": "string" },
+        "path": { "$ref": "#/definitions/strings" },
+        "location": {
+          "type": "object", "required": ["file"],
+          "properties": {
+            "file": { "type": "string" }, "line": { "type": "integer", "minimum": 1 },
+            "column": { "type": "integer", "minimum": 1 }
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "ok": { "const": true } } },
+      "then": { "properties": { "summary": { "type": "object", "properties": { "errors": { "const": 0 } } } } },
+      "else": { "properties": { "summary": { "type": "object", "properties": { "errors": { "type": "integer", "minimum": 1 } } } } }
+    },
+    {
+      "if": { "properties": { "command": { "const": "check" } } },
+      "then": { "properties": {
+        "summary": { "type": "object", "required": ["total", "passed", "gaps"] },
+        "result": { "type": "object", "properties": {
+          "checks": { "type": "array", "items": { "$ref": "#/definitions/checkCoverage" } }
+        } }
+      } }
+    },
+    {
+      "if": { "properties": { "command": { "const": "fmt" } } },
+      "then": { "required": ["changed"] }
+    },
+    {
+      "if": { "properties": {
+        "ok": { "const": true },
+        "command": { "enum": ["diff", "explain", "impact", "analyze", "contexts", "parity"] }
+      } },
+      "then": { "required": ["result"] }
+    },
+    {
+      "if": { "properties": { "command": { "const": "diff" } } },
+      "then": { "properties": { "result": {
+        "type": "object", "required": ["base", "commit", "changes", "commands", "migrations", "observations"],
+        "properties": {
+          "base": { "type": "string" }, "commit": { "type": "string" },
+          "changes": { "type": "array" }, "commands": { "type": "array" },
+          "migrations": { "$ref": "#/definitions/strings" },
+          "observations": {
+            "type": "object", "required": ["compared", "changed", "skipped"],
+            "properties": {
+              "compared": { "$ref": "#/definitions/count" }, "changed": { "type": "array" }, "skipped": { "type": "array" }
+            }
+          }
+        }
+      } } }
+    },
+    {
+      "if": { "properties": { "command": { "const": "explain" } } },
+      "then": { "properties": { "result": {
+        "type": "object",
+        "required": ["command", "actors", "params", "from", "decisions", "guards", "common", "branches", "agentParams", "scenarios"],
+        "properties": {
+          "command": { "type": "string" }, "actors": { "$ref": "#/definitions/strings" },
+          "params": { "type": "object" }, "from": { "$ref": "#/definitions/strings" },
+          "decisions": { "type": "array" }, "guards": { "type": "array" }, "common": { "type": "object" },
+          "branches": { "type": "array" }, "agentParams": { "$ref": "#/definitions/strings" }, "scenarios": { "type": "array" },
+          "lets": { "type": "array", "items": {
+            "type": "object", "required": ["name", "label", "expr", "written"],
+            "properties": { "name": { "type": "string" }, "label": { "type": "string" }, "expr": { "type": "string" },
+              "written": { "type": "string" }, "location": { "type": "object" } }
+          } },
+          "checks": { "type": "array", "items": { "$ref": "#/definitions/checkCoverage" } },
+          "ensures": { "type": "array", "items": {
+            "type": "object", "required": ["id", "expr"],
+            "properties": { "id": { "type": "string" }, "expr": { "type": "string" }, "location": { "type": "object" } }
+          } },
+          "eventFields": { "type": "array", "items": {
+            "type": "object", "required": ["branch", "event", "field", "about", "created", "source", "automatic", "phase"],
+            "properties": {
+              "branch": { "type": "integer", "minimum": 0 }, "event": { "type": "string" }, "field": { "type": "string" },
+              "about": { "type": "string" }, "created": { "type": "boolean" },
+              "source": { "enum": ["expr", "id", "field", "derived", "input"] }, "automatic": { "type": "boolean" },
+              "phase": { "enum": ["before", "after", "input"] }, "expr": { "type": "string" }, "name": { "type": "string" },
+              "location": { "type": "object" }
+            }
+          } }
+        }
+      } } }
+    },
+    {
+      "if": { "properties": { "command": { "const": "impact" } } },
+      "then": { "properties": { "result": {
+        "type": "object", "required": ["field", "affected"],
+        "properties": {
+          "field": { "type": "string" },
+          "affected": { "type": "array", "items": {
+            "type": "object", "required": ["target", "kind", "via", "path", "scenarios"],
+            "properties": {
+              "target": { "type": "string" }, "kind": { "type": "string" }, "via": { "$ref": "#/definitions/strings" },
+              "path": { "$ref": "#/definitions/strings" }, "scenarios": { "type": "array" }
+            }
+          } }
+        }
+      } } }
+    },
+    {
+      "if": { "properties": { "command": { "const": "analyze" } } },
+      "then": { "properties": { "result": {
+        "type": "object", "required": ["analyzed", "unconditional", "limited"],
+        "properties": {
+          "analyzed": { "$ref": "#/definitions/count" }, "unconditional": { "$ref": "#/definitions/count" },
+          "partial": { "$ref": "#/definitions/count", "description": "с 1.2.0: команды, разобранные с неизвестными условиями" },
+          "limited": { "type": "array", "items": { "type": "object", "required": ["command", "reason", "expressions"],
+            "properties": { "partial": { "type": "boolean", "description": "с 1.2.0: условия разобраны, непонятые выражения неизвестны" } } } }
+        }
+      } } }
+    },
+    {
+      "if": { "properties": { "command": { "const": "contexts" } } },
+      "then": { "properties": { "result": {
+        "type": "object", "required": ["configured", "aggregates", "edges"],
+        "properties": {
+          "configured": { "type": "boolean" }, "aggregates": { "$ref": "#/definitions/strings" },
+          "owners": { "type": "object", "additionalProperties": { "type": "string" } },
+          "edges": { "type": "array", "items": {
+            "type": "object", "required": ["source", "target", "action", "path"],
+            "properties": {
+              "source": { "type": "string" }, "target": { "type": "string" },
+              "action": { "type": "string" }, "path": { "$ref": "#/definitions/strings" },
+              "from": { "type": "string" }, "to": { "type": "string" }, "allowed": { "type": "boolean" }
+            }
+          } }
+        },
+        "if": { "properties": { "configured": { "const": true } } },
+        "then": {
+          "required": ["owners"],
+          "properties": { "edges": { "type": "array", "items": { "type": "object", "required": ["from", "to", "allowed"] } } }
+        }
+      } } }
+    },
+    {
+      "if": { "properties": { "command": { "const": "mutate" } } },
+      "then": { "properties": { "result": {
+        "type": "object", "required": ["seed", "limit", "go", "summary", "mutations", "replay"],
+        "properties": {
+          "seed": { "type": "integer" }, "limit": { "type": "integer" }, "go": { "type": "boolean" },
+          "only": { "type": "array", "items": { "type": "string" } }, "replay": { "type": "string" },
+          "summary": { "type": "object", "required": ["generated", "selected", "killed", "survived", "new", "equivalent", "invalid", "errors"] },
+          "mutations": { "type": "array", "items": {
+            "type": "object", "required": ["id", "operator", "by", "description", "status"],
+            "properties": {
+              "id": { "type": "string" }, "operator": { "type": "string" }, "by": { "enum": ["check", "go test"] },
+              "description": { "type": "string" }, "location": { "type": "object" },
+              "status": { "enum": ["killed", "survived", "equivalent", "invalid", "error"] }, "known": { "type": "boolean" },
+              "scenarios": { "type": "array", "items": { "type": "string" } }, "tests": { "type": "array", "items": { "type": "string" } },
+              "why": { "type": "string" }, "message": { "type": "string" }
+            }
+          } }
+        }
+      } } }
+    },
+    {
+      "if": { "properties": { "command": { "const": "parity" } } },
+      "then": { "properties": { "result": {
+        "type": "object", "required": ["seed", "model", "scenarios", "sequences", "steps", "backends", "failures", "skipped"],
+        "properties": {
+          "seed": { "$ref": "#/definitions/count" }, "model": { "type": "string" },
+          "scenarios": { "$ref": "#/definitions/count" }, "sequences": { "$ref": "#/definitions/count" },
+          "steps": { "$ref": "#/definitions/count" }, "backends": { "$ref": "#/definitions/strings" },
+          "failures": { "type": "array" }, "skipped": { "type": "array" },
+          "flows": { "type": "object", "required": ["scenarios", "steps"],
+            "properties": { "scenarios": { "$ref": "#/definitions/count" }, "steps": { "$ref": "#/definitions/count" } } }
+        }
+      } } }
+    }
+  ]
+}
