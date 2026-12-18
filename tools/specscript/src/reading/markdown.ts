@@ -30,7 +30,7 @@ export function cardMd(card: Card, num: string): string {
   else out.push(`<a id="${p.anchor}"></a>\n\n#### ${num} ${mdText(p.title)}${card.success ? '' : ' · отказ'}`,
     `*${card.success ? 'Ожидаемый успех' : 'Ожидаемый отказ'}* · ${mdText(card.aggregate.label)} · ${opLink} · \`${p.id}\``);
   out.push(card.lead.map(mdText).join(' '));
-  out.push(`${mdText(card.flow.before[1])} → **${mdText(card.flow.action[1])}** → ${card.success ? '' : 'отказ: '}${mdText(card.flow.after[1])}` + (card.flow.events ? `  \nСобытия в записи сценария (очерёдность не проверяется): ${card.flow.events.map(mdText).join(', ')}` : ''));
+  out.push(`${mdText(card.flow.before[1])} → **${mdText(card.flow.action[1])}** → ${card.success ? '' : 'отказ: '}${mdText(card.flow.after[1])}` + (card.flow.events ? card.flow.ordered ? `  \nСобытия — в этом порядке: ${card.flow.events.map(mdText).join(' → ')}` : `  \nСобытия в записи сценария (очерёдность не проверяется): ${card.flow.events.map(mdText).join(', ')}` : ''));
   if (card.why) out.push(`> *Почему так:* ${mdText(card.why)}`);
   if (card.context.length) out.push(card.context.map(c => `- ${mdText(c)}`).join('\n'));
   if (card.params.length > 3) out.push(partMd({ title: 'Данные действия', rows: card.params }));

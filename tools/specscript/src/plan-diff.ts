@@ -141,8 +141,10 @@ export function resultText(before: unknown, after: unknown) {
 }
 
 // ids — id сценариев или ключи наблюдений (observationKeys): у шага многошагового в итоге — step (D13)
-export function compareRuns(ids: (string | { key: string; scenario: string; step?: number })[], base: Map<string, Observation>, current: Map<string, Observation>) {
-  const changed: { scenario: string; step?: number; before: unknown; after: unknown }[] = [];
+// broken — нарушенные гарантии текущей модели (brokenGuarantees, F02): у изменения — guarantees (сообщения check)
+export function compareRuns(ids: (string | { key: string; scenario: string; step?: number })[], base: Map<string, Observation>, current: Map<string, Observation>,
+  broken: Map<string, string[]> = new Map()) {
+  const changed: { scenario: string; step?: number; before: unknown; after: unknown; guarantees?: string[] }[] = [];
   const skipped: { scenario: string; step?: number; reason: string }[] = [];
   for (const id of ids) {
     const { key, scenario, step } = typeof id === 'string' ? { key: id, scenario: id, step: undefined } : id;
@@ -157,7 +159,7 @@ export function compareRuns(ids: (string | { key: string; scenario: string; step
       const prior = step === undefined ? undefined : changed.find(c => c.scenario === scenario && c.step !== undefined);
       skipped.push({ scenario, ...at, reason: prior ? `данные перед шагом другие: разошёлся шаг ${prior.step}` : 'различаются исходные данные или параметры' });
     } else if (!isDeepStrictEqual(a.result, b.result)) {
-      changed.push({ scenario, ...at, before: a.result, after: b.result });
+      changed.push({ scenario, ...at, before: a.result, after: b.result, ...(broken.get(key) ? { guarantees: broken.get(key) } : {}) });
     }
   }
   return { compared: ids.length - skipped.length, changed, skipped };

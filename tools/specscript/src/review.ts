@@ -1,7 +1,7 @@
 // Команды ревью работают в памяти: даже при ошибке не подменяют снимок в out/.
 import { compileModel } from './compile-model.ts';
 import { reportFor } from './diagnostics.ts';
-import { checksOf, loadScenarioSet, observationKeys, simulate } from './check.ts';
+import { brokenGuarantees, checksOf, loadScenarioSet, observationKeys, simulate } from './check.ts';
 import { parseIR } from './lib.ts';
 import { exampleName, examplesByOperation, explain, explainText, where } from './review-model.ts';
 import { impact, relatedCommands } from './impact.ts';
@@ -58,7 +58,8 @@ async function review() {
   const changes = planDiff(snapshot.ir, ir);
   const migrations = migrationFiles(snapshot.commit);
   const ids = observationKeys(files);   // многошаговый — по наблюдению на шаг
-  const observations = compareRuns(ids, simulate(snapshot.ir, files), simulate(ir, files));
+  const now = simulate(ir, files);
+  const observations = compareRuns(ids, simulate(snapshot.ir, files), now, brokenGuarantees(now));
   const changed = changedCommands(snapshot.ir, ir, changes);
   for (const [key, list] of examplesByOperation(snapshot.ir, files)) if (!examples.has(key)) examples.set(key, list);
   const commands = relatedCommands(ir, changed, examples, snapshot.ir);
@@ -76,7 +77,10 @@ async function review() {
   }
   log(`Симулятор: сравнено ${observations.compared}/${ids.length}, различий: ${observations.changed.length}`);
   const named = (x: { scenario: string; step?: number }) => x.step === undefined ? x.scenario : `${x.scenario} (шаг ${x.step})`;
-  for (const c of observations.changed) log(`  ${named(c)}: ${resultText(c.before, c.after)}`);
+  for (const c of observations.changed) {
+    log(`  ${named(c)}: ${resultText(c.before, c.after)}`);
+    for (const g of c.guarantees ?? []) log(`    нарушена гарантия сценария: ${g}`);
+  }
   for (const s of observations.skipped) log(`  Не сравнили ${named(s)}: ${s.reason}`);
   return { base, commit: snapshot.commit, changes, commands, migrations, observations };
 }

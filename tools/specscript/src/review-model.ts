@@ -9,7 +9,19 @@ import { celText } from './cel-text.ts';
 import { InputError } from './diagnostics.ts';
 import type { CheckCoverage } from './coverage/checks.ts';
 
-export type Example = { id: string; title: string; location: SourcePoint; link: string; step?: number };   // step — шаг многошагового (D13)
+// step — шаг многошагового (D13); guarantees — явные гарантии сценария (F02): then.unchanged и eventsInOrder
+export type Example = { id: string; title: string; location: SourcePoint; link: string; step?: number; guarantees?: string[] };
+
+// гарантии сценария или шага кратко: «не меняется Invoice 1: total, number», «остальные записи не меняются», «события по порядку: A → B»
+export function guaranteesOf(then: any): string[] {
+  if (!then || 'error' in then) return [];
+  const out: string[] = (then.unchanged?.records ?? []).map((r: any) =>
+    `не меняется ${r.type}${r.id !== undefined ? ' ' + r.id : ''}: ${r.fields === 'all' ? 'вся запись' : r.fields.join(', ')}`);
+  if (then.unchanged?.others) out.push('остальные записи не меняются');
+  if (then.eventsInOrder) out.push(`события по порядку: ${then.events.map((e: any) => e.name).join(' → ')}`);
+  return out;
+}
+const withGuarantees = (then: any) => { const g = guaranteesOf(then); return g.length ? { guarantees: g } : {}; };
 export type Examples = Map<string, Example[]>;
 
 export function examplesByOperation(ir: IR, files: LoadedScenarios[]) {
@@ -18,7 +30,7 @@ export function examplesByOperation(ir: IR, files: LoadedScenarios[]) {
     const operation = sc.when ? `${ownerOf(ir, sc.when.command)}.${sc.when.command}`
       : sc.query ? `${viewOwnerOf(ir, sc.query.view)}.${sc.query.view}` : `${sc.read.type}.read`;
     const list = index.get(operation) ?? [];
-    list.push({ id: sc.id, title: sc.title, location: file.points[i], link: `out/scenarios.md#${scAnchor(sc.id)}` });
+    list.push({ id: sc.id, title: sc.title, location: file.points[i], link: `out/scenarios.md#${scAnchor(sc.id)}`, ...withGuarantees(sc.then) });
     index.set(operation, list);
   }
   // шаги многошаговых: пример операции шага — сценарий с номером шага
@@ -26,7 +38,7 @@ export function examplesByOperation(ir: IR, files: LoadedScenarios[]) {
     const operation = st.when ? `${ownerOf(ir, st.when.command)}.${st.when.command}`
       : st.query ? `${viewOwnerOf(ir, st.query.view)}.${st.query.view}` : `${st.read!.type}.read`;
     const list = index.get(operation) ?? [];
-    list.push({ id: f.id, title: f.title, location: file.flowPoints![k], link: `out/scenarios.md#${scAnchor(f.id)}.${n + 1}`, step: n + 1 });   // якорь шага (книга)
+    list.push({ id: f.id, title: f.title, location: file.flowPoints![k], link: `out/scenarios.md#${scAnchor(f.id)}.${n + 1}`, step: n + 1, ...withGuarantees(st.then) });   // якорь шага (книга)
     index.set(operation, list);
   }
   return index;
@@ -75,7 +87,8 @@ export function explain(ir: IR, key: string, examples: Examples, checks?: CheckC
 
 export const where = (p?: SourcePoint) => p ? `${p.file}:${p.line}:${p.column}` : '';
 export const exampleName = (sc: { id: string; step?: number }) => sc.step === undefined ? sc.id : `${sc.id} (шаг ${sc.step})`;
-export const exampleText = (sc: Example) => `${exampleName(sc)} — ${sc.title} (${where(sc.location)}, ${sc.link})`;
+export const exampleText = (sc: Example) => `${exampleName(sc)} — ${sc.title} (${where(sc.location)}, ${sc.link})` +
+  (sc.guarantees ? `; гарантии: ${sc.guarantees.join('; ')}` : '');
 
 export function explainText(x: ReturnType<typeof explain>, ir: IR) {
   const [agg, cmd] = x.command.split('.');

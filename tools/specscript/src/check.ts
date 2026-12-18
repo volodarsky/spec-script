@@ -196,6 +196,50 @@ export function simulate(ir: IR, files: LoadedScenarios[]) {
   return results;
 }
 
+// нарушенные гарантии (F02) по ключу наблюдения при прогоне simulate: те же сообщения, что у check
+const guarantees = new WeakMap<Map<string, Observation>, Map<string, string[]>>();
+export const brokenGuarantees = (results: Map<string, Observation>) => guarantees.get(results) ?? new Map<string, string[]>();
+
+// null в сценарии — «поля нет» (необязательное поле без значения)
+// во вложенных объектах тоже: поле со значением null — то же, что его нет (как в Go-тестах через HTTP)
+function noNulls(x: unknown): unknown {
+  return Array.isArray(x) ? x.map(noNulls)
+    : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([, v]) => v !== null && v !== undefined).map(([k, v]) => [k, noNulls(v)])) : x;
+}
+// значения равны (пустое и null — одно); то же правило у then.<Вид>
+function same(a: unknown, b: unknown) { return !difference(noNulls(b) ?? null, noNulls(a) ?? null); }
+
+// then.unchanged (F02): после действия — как до него; у записи — поля модели и вычисляемые; others — все записи,
+// которых нет в then. Как и у then.<Вид>: неизменное поле симулятор проверяет и у команды с кодом агента (impl/);
+// что код агента его не трогает — проверяет Go-тест
+function unchangedBroken(ir: IR, sc: CommandScenario, world: World, after: World): string[] {
+  if ('error' in sc.then || !sc.then.unchanged) return [];
+  const out: string[] = [];
+  const listed = new Set(Object.entries<Dict[]>(sc.then.states).flatMap(([t, l]) => (thenIds(ir, sc.given, t, l) as string[]).map(id => `${t}|${id}`)));
+  const recs = sc.then.unchanged.records.map(r => ({ type: r.type, id: r.id ?? Object.keys(world[r.type] ?? {})[0], fields: r.fields }));
+  if (sc.then.unchanged.others) for (const [t, byId] of Object.entries(world)) for (const id of Object.keys(byId))
+    if (!listed.has(`${t}|${id}`) && !recs.some(r => r.type === t && r.id === id)) recs.push({ type: t, id, fields: 'all' });
+  for (const r of recs) {
+    const a = ir.aggregates[r.type], name = Object.keys(world[r.type]).length > 1 ? `${r.type} ${r.id}` : r.type;
+    const was = withDerived(a, world[r.type][r.id]), now = after[r.type]?.[r.id];
+    if (!now) { out.push(`then.unchanged: ${name} — запись удалена`); continue; }
+    const got = withDerived(a, now);
+    // все поля — в порядке модели, затем вычисляемые
+    const fields = r.fields === 'all' ? [...new Set([...Object.keys(a.fields), ...Object.keys(a.derived ?? {}), ...Object.keys(was), ...Object.keys(got)])] : r.fields;
+    for (const k of fields) if (!same(got[k], was[k]))
+      out.push(`then.unchanged: ${name}.${k} = ${got[k] === undefined ? 'пусто' : JSON.stringify(got[k])}, было ${was[k] === undefined ? 'пусто' : JSON.stringify(was[k])}`);
+  }
+  return out;
+}
+
+// порядок событий (F02, eventsInOrder): только когда набор совпал — иначе это другое расхождение
+function orderBroken(sc: CommandScenario, events: { name: string }[]): string | undefined {
+  if ('error' in sc.then || !sc.then.eventsInOrder) return;
+  const want = sc.then.events.map((e: { name: string }) => e.name), order = events.map(e => e.name);
+  if ([...want].sort().join() !== [...order].sort().join() || want.join() === order.join()) return;
+  return `then.events: порядок [${order.join(', ')}], ожидался [${want.join(', ')}] (eventsInOrder)`;
+}
+
 function check(report: Report, files: LoadedScenarios[], targets: CompiledModel['targets'] | undefined, ir: IR,
   results?: Map<string, Observation>, traceOf?: Trace, withChecks = false, seen?: Partial<ReadObservation>, flowObs?: FlowObservation[]): CheckCoverage[] | undefined {
   const { log, strict, summary } = report;
@@ -267,12 +311,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     if (st.query) return { ...common, query: st.query, then: st.then };
     return { ...common, read: st.read!, then: st.then as any };
   };
-  // null в сценарии — «поля нет» (необязательное поле без значения)
-  // во вложенных объектах тоже: поле со значением null — то же, что его нет (как в Go-тестах через HTTP)
-  const noNulls = (x: unknown): unknown => Array.isArray(x) ? x.map(noNulls)
-    : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([, v]) => v !== null && v !== undefined).map(([k, v]) => [k, noNulls(v)])) : x;
   // по значению, не по записи: порядок ключей структуры (в том числе элемента списка) не важен (19a)
-  const same = (a: unknown, b: unknown) => !difference(noNulls(b) ?? null, noNulls(a) ?? null);
   // где именно расходится вложенное значение: « (payments[0].amount: 100, модель даёт 90)»; у простого — пусто
   const where = (got: unknown, want: unknown) => {
     const d = difference(noNulls(want) ?? null, noNulls(got) ?? null);
@@ -701,6 +740,12 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
           }
           const created = out.created.map(({ type, state }) => ({ type, state: withDerived(ir.aggregates[type], state) }));
           observe(sc, world, { states, created, events: out.events, notified: nt.notes, withdrawn: nt.withdrawn });
+          // гарантии (F02) — к наблюдению: diff отличает изменение, нарушающее then.unchanged или eventsInOrder
+          if (!('error' in sc.then)) {
+            const order = orderBroken(sc, out.events);
+            const broken = [...unchangedBroken(ir, sc, world, out.world), ...(order ? [order] : [])];
+            if (broken.length) { const g = guarantees.get(results) ?? new Map<string, string[]>(); guarantees.set(results, g); g.set(rkey(sc), broken.map(m => STEP.prefix + m)); }
+          }
         }
         return;
       }
@@ -744,27 +789,8 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
             else
               fail(sc.id, `then: ${name}.${k} = ${JSON.stringify(v)}, модель даёт ${JSON.stringify(got[k])}${where(got[k], v)}`);
         });
-        // then.unchanged (F02): после действия — как до него; у записи — поля модели и вычисляемые; others — все записи,
-        // которых нет в then. Как и у then.<Вид>: неизменное поле симулятор проверяет и у команды с кодом агента (impl/);
-        // что код агента его не трогает — проверяет Go-тест
-        if (sc.then.unchanged) {
-          const listed = new Set(Object.entries<Dict[]>(sc.then.states).flatMap(([t, l]) => (thenIds(ir, sc.given, t, l) as string[]).map(id => `${t}|${id}`)));
-          const recs = sc.then.unchanged.records.map(r => ({ type: r.type, id: r.id ?? Object.keys(world[r.type] ?? {})[0], fields: r.fields }));
-          if (sc.then.unchanged.others) for (const [t, byId] of Object.entries(world)) for (const id of Object.keys(byId))
-            if (!listed.has(`${t}|${id}`) && !recs.some(r => r.type === t && r.id === id)) recs.push({ type: t, id, fields: 'all' });
-          for (const r of recs) {
-            const a = ir.aggregates[r.type], name = Object.keys(world[r.type]).length > 1 ? `${r.type} ${r.id}` : r.type;
-            const was = withDerived(a, world[r.type][r.id]), now = out.world[r.type]?.[r.id];
-            if (!now) { fail(sc.id, `then.unchanged: ${name} — запись удалена`); continue; }
-            const got = withDerived(a, now);
-            // все поля — в порядке модели, затем вычисляемые
-            const fields = r.fields === 'all' ? [...new Set([...Object.keys(a.fields), ...Object.keys(a.derived ?? {}), ...Object.keys(was), ...Object.keys(got)])] : r.fields;
-            for (const k of fields) {
-              if (same(got[k], was[k])) continue;
-              fail(sc.id, `then.unchanged: ${name}.${k} = ${got[k] === undefined ? 'пусто' : JSON.stringify(got[k])}, было ${was[k] === undefined ? 'пусто' : JSON.stringify(was[k])}`);
-            }
-          }
-        }
+        // then.unchanged (F02) — unchangedBroken
+        for (const m of unchangedBroken(ir, sc, world, out.world)) fail(sc.id, m);
         // созданные одного вида — по порядку: then.created: Вид: [ … ]
         const nthOf = (t: string, n: number) => out.created.filter(y => y.type === t)[n];
         for (const t of new Set(out.created.map(m => m.type))) {
@@ -848,10 +874,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         const exp = sc.then.events.map((e: { name: string }) => e.name).sort().join(', '), got = out.events.map(e => e.name).sort().join(', ');
         if (exp !== got) fail(sc.id, `then: события [${exp}], модель даёт [${got}]`);
         // порядок (F02): только когда набор совпал — иначе ошибка выше
-        else if (sc.then.eventsInOrder) {
-          const want = sc.then.events.map((e: { name: string }) => e.name), order = out.events.map(e => e.name);
-          if (want.join() !== order.join()) fail(sc.id, `then.events: порядок [${order.join(', ')}], ожидался [${want.join(', ')}] (eventsInOrder)`);
-        }
+        else { const m = orderBroken(sc, out.events); if (m) fail(sc.id, m); }
         const seen: Record<string, number> = {}; // одноимённые события — по порядку появления
         for (const e of sc.then.events) {
           const k = seen[e.name] = (seen[e.name] ?? -1) + 1;

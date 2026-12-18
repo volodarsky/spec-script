@@ -9164,3 +9164,49 @@ test('гарантии (F02, M4): parity — запись, которую Go с�
   assert.ok(m.some((d: any) => d.message === 'refused (memory, шаг 1) stray[0]: отсутствует → "Account:ghost"'), JSON.stringify(m));
   assert.ok(m.some((d: any) => /^flow \(memory, шаг 2 Pay\)/.test(d.message) && /Account:ghost/.test(d.message)), JSON.stringify(m));
 });
+
+// F02 (1.13), M5: гарантии видны в книге, explain и diff
+test('гарантии (F02, M5): книга — «Не меняется» и «События — в этом порядке»; explain — гарантии примеров; diff — нарушенная гарантия у изменения', () => {
+  const dir = project(FLOW_MODEL, SCEN(` - id: order
+   section: s
+   title: Порядок
+   given: {Account: {id: a-1, status: Open}}
+   when: {Pay: {amount: 100}, by: Clerk}
+   then: {Account: {status: Paid}, events: [Paid1, Closed], eventsInOrder: true}
+ - id: kept
+   section: s
+   title: Не меняется
+   given: {Account: [{id: a-1, status: Open}, {id: a-2, status: Open}]}
+   when: {Pay: {amount: 40}, by: Clerk, on: a-1}
+   then: {Account: {id: a-1, paid: 40}, events: [Paid1], unchanged: {Account: {a-1: [total], a-2: all}, others: true}}
+`));
+  const r = specscript(dir, 'render');
+  assert.ok(r.ok, r.out);
+  const md = readFileSync(join(dir, 'out/scenarios.md'), 'utf8');
+  assert.match(md, /Open → \*\*Pay\*\* → Paid  \nСобытия — в этом порядке: Paid1 → Closed\n/);
+  assert.match(md, /\*\*События — в этом порядке\*\*\n\n- Paid1: [^\n]*\n- Closed: [^\n]*\n\nПроверяются имена, количество и порядок событий/);
+  assert.match(md, /\*\*Не меняется\*\*\n\n- Account a-1: \*\*total\*\* — total\n- Account a-2: \*\*вся запись\*\* — Account\n- Остальные записи: \*\*не меняются \(кроме записей, перечисленных выше\)\*\*\n\nПроверяется, что значения остались такими, как до действия\./);
+  assert.doesNotMatch(md.slice(md.indexOf('id="sc-kept"')), /очерёдность не проверяется/);   // одно событие — без цепочки
+  const ex = jsonCLI(dir, 'explain', 'Account.Pay');
+  assert.ok(ex.ok, JSON.stringify(ex.diagnostics));
+  assert.deepEqual(ex.result.scenarios.map((s: any) => [s.id, s.guarantees]), [
+    ['order', ['события по порядку: Paid1 → Closed']],
+    ['kept', ['не меняется Account a-1: total', 'не меняется Account a-2: вся запись', 'остальные записи не меняются']]]);
+  assert.match(specscript(dir, 'explain', 'Account.Pay').out, /order — Порядок \([^)]*\); гарантии: события по порядку: Paid1 → Closed/);
+  // diff: модель меняет порядок событий и сумму — изменения наблюдений с нарушенной гарантией
+  const git = (...args: string[]) => { const x = sh(dir, 'git', ['-c', 'user.name=Test', '-c', 'user.email=test@invalid', ...args]); assert.ok(x.ok, x.out); };
+  git('init', '-q');
+  git('add', '-f', 'out/model.ir.json');
+  git('commit', '-q', '-m', 'Снимок');
+  const tsp = join(dir, 'tsp/main.tsp'), src = readFileSync(tsp, 'utf8');
+  const next = src.replace('emits: #["Paid1", "Closed"]', 'emits: #["Closed", "Paid1"]')
+    .replace('to: S.Partly, set: #{ paid: "self.paid + input.amount", at: "now" }', 'to: S.Partly, set: #{ paid: "self.paid + input.amount", total: "self.total + 1", at: "now" }');
+  assert.notEqual(next, src);
+  writeFileSync(tsp, next);
+  const d = jsonCLI(dir, 'diff', '--base', 'HEAD');
+  assert.ok(d.ok, JSON.stringify(d.diagnostics));
+  assert.deepEqual(d.result.observations.changed.map((c: any) => [c.scenario, c.guarantees]), [
+    ['order', ['then.events: порядок [Closed, Paid1], ожидался [Paid1, Closed] (eventsInOrder)']],
+    ['kept', ['then.unchanged: Account a-1.total = 101, было 100']]]);
+  assert.match(specscript(dir, 'diff', '--base', 'HEAD').out, /  kept: [^\n]*\n    нарушена гарантия сценария: then\.unchanged: Account a-1\.total = 101, было 100/);
+});

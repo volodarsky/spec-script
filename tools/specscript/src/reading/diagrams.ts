@@ -58,10 +58,10 @@ export function flowSvg(card: Card): string {
   // ожидаемые события — отдельной цепочкой (это проверяемый итог, не шаги выполнения)
   // без номеров и стрелок: проверяются имена и количество, не очерёдность (R62)
   const ev = f.events?.length ? f.events.map(e => ({ kicker: 'Событие', text: e, tone: 'node' as const })) : [];
-  const evLabel = ev.length ? `События в записи сценария (очерёдность не проверяется): ${f.events!.join(', ')}` : '';
+  const evLabel = !ev.length ? '' : f.ordered ? `События — в этом порядке: ${f.events!.join(' → ')}` : `События в записи сценария (очерёдность не проверяется): ${f.events!.join(', ')}`;
   return `<figure class="flow">${chainSvg(`flow-${safeId(card.page.anchor)}`, boxes, label)}` +
     // по три в ряд — тот же масштаб, что у основной схемы; номер события — в подписи блока
-    Array.from({ length: Math.ceil(ev.length / 3) }, (_, r) => chainSvg(`flow-${safeId(card.page.anchor)}-ev${r + 1}`, ev.slice(r * 3, r * 3 + 3), r ? `${evLabel} (продолжение)` : evLabel, 3, false)).join('') +
+    Array.from({ length: Math.ceil(ev.length / 3) }, (_, r) => chainSvg(`flow-${safeId(card.page.anchor)}-ev${r + 1}`, ev.slice(r * 3, r * 3 + 3), r ? `${evLabel} (продолжение)` : evLabel, 3, !!f.ordered)).join('') +
     `<figcaption>${esc(label)}${ev.length ? `<br>${esc(evLabel)}` : ''}</figcaption></figure>`;
 }
 
