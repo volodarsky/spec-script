@@ -14,7 +14,7 @@ import {
 } from './lib.ts';
 import { expressionIndex } from './expr-scope.ts';
 import { difference } from './parity-cases.ts';
-import { unknownExpectationKeys } from './expectations.ts';
+import { unknownExpectationKeys, unchangedProblems } from './expectations.ts';
 import { createSimulator, settle, violationText, violationGo, type CheckHit, type Outcome, type Step, type Trace, type World } from './simulator/simulator.ts';
 import { coverage } from './coverage/coverage.ts';
 import { remarks } from './coverage/remarks.ts';
@@ -608,6 +608,9 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     const givenOrder = (t: string) => givenIds(ir, sc.given, t);
     const targetId = world && !factory ? (sc.when.on ?? givenOrder(type)[0]) : undefined;
     if (world && !factory && !world[type][targetId!]) fail(sc.id, `when.on: ${STEP.world ? 'ни в given, ни среди созданных прошлыми шагами' : 'в given'} нет ${type} ${sc.when.on}`);
+    // гарантии (F02): форма по модели и данным перед действием — до исполнения
+    else if (world && sc.then.unchanged && unchangedProblems(ir, sc.then.unchanged, world, 'states' in sc.then ? sc.then.states : {},
+      t => 'states' in sc.then ? thenIds(ir, sc.given, t, sc.then.states[t] ?? []) as string[] : []).map(m => fail(sc.id, m)).length) { /* ошибки — выше */ }
     else if (world) {
       const execute = (w: World, args: Dict): Outcome => denied ? { error: 'ActorNotAllowed' }
         : sim.run(w, type, targetId, sc.when.command, args, { id: sc.when.as ?? '', role: sc.when.actor });

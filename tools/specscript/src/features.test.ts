@@ -8971,3 +8971,52 @@ interface Boxes { @by(Actor.Clerk) @factory(#{}) @branch(#{ set: #{ name: "input
   const n = specscript(num, 'check');
   assert.ok(!n.ok && /шаг 2 \(Make\): создаётся Box с номером @number, а шаг 1 \(Make\) — отказ после выдачи номера Box: в памяти номер возвращается, в Postgres — нет/.test(n.out), n.out);
 });
+
+// F02 (1.13), M1: then.unchanged — вид, поля и запись по модели и данным перед действием; поле не и в then, и в unchanged
+test('гарантии (F02, M1): check проверяет then.unchanged по модели — вид, поле, id, одна запись вида без id, пересечение с then', () => {
+  const one = (id: string, given: string, when: string, then: string) => ` - id: ${id}
+   section: s
+   title: ${id}
+   given: ${given}
+   when: ${when}
+   then: ${then}
+`;
+  const A1 = '{Account: {id: a-1, status: Open}}', A2 = '{Account: [{id: a-1, status: Open}, {id: a-2, status: Open}]}';
+  const PAY = '{Pay: {amount: 40}, by: Clerk}', PAID = '{Account: {status: Partly, paid: 40}';
+  const scen = SCEN([
+    one('ok', A1, PAY, `${PAID}, events: [Paid1], unchanged: {Account: [total]}}`),
+    one('ok-error', A1, '{Pay: {amount: 400}, by: Clerk}', '{error: Overpay, unchanged: {Account: all, others: true}}'),
+    one('ok-id', A2, '{Pay: {amount: 40}, by: Clerk, on: a-1}', `{Account: {id: a-1, paid: 40}, events: [Paid1], unchanged: {Account: {a-1: [total], a-2: all}}}`),
+    one('no-type', A1, PAY, `${PAID}, unchanged: {Nope: all}}`),
+    one('no-field', A1, PAY, `${PAID}, unchanged: {Account: [total, nope]}}`),
+    one('no-id', A1, PAY, `${PAID}, unchanged: {Account: {a-9: all}}}`),
+    one('two', A2, '{Pay: {amount: 40}, by: Clerk, on: a-1}', `{Account: {id: a-1, paid: 40}, unchanged: {Account: all}}`),
+    one('both', A1, PAY, `${PAID}, unchanged: {Account: [paid, total]}}`),
+    one('both-all', A1, PAY, `${PAID}, unchanged: {Account: all}}`),
+    one('created-now', A1, '{Open: {id: a-2, total: 5}, by: Clerk}', '{created: {Account: {id: a-2}}, unchanged: {Account: {a-2: all}}}'),
+  ].join('') + ` - id: flow
+   section: s
+   title: Созданное прошлым шагом — данные перед шагом
+   given: ${A1}
+   steps:
+     - when: {Open: {id: a-2, total: 5}, by: Clerk}
+       then: {created: {Account: {id: a-2, total: 5}}, unchanged: {Account: {a-1: all}}}
+     - when: {Pay: {amount: 40}, by: Clerk, on: a-1}
+       then: {Account: {id: a-1, paid: 40}, events: [Paid1], unchanged: {Account: {a-2: all}}}
+     - when: {Pay: {amount: 1}, by: Clerk, on: a-2}
+       then: {Account: {id: a-2, paid: 1}, unchanged: {Account: {a-3: all}}}
+`);
+  const dir = project(FLOW_MODEL, scen);
+  const errors = jsonCLI(dir, 'check').diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => [d.scenario, d.message]);
+  assert.deepEqual([...new Set(errors.map(([s]: string[]) => s))].sort(), ['both', 'both-all', 'created-now', 'flow', 'no-field', 'no-id', 'no-type', 'two']);
+  const msg = (s: string) => errors.filter(([x]: string[]) => x === s).map(([, m]: string[]) => m)[0];
+  assert.match(msg('no-type'), /^then\.unchanged\.Nope: в модели нет агрегата Nope$/);
+  assert.match(msg('no-field'), /^then\.unchanged\.Account: у Account нет полей nope$/);
+  assert.match(msg('no-id'), /^then\.unchanged\.Account\.a-9: записи Account a-9 нет в данных перед действием \(есть: a-1\)$/);
+  assert.match(msg('two'), /^then\.unchanged\.Account: записей Account несколько \(a-1, a-2\) — укажите id: \{ a-1: … \}$/);
+  assert.match(msg('both'), /^then\.unchanged\.Account: paid — и в then\.Account, и в unchanged$/);
+  assert.match(msg('both-all'), /^then\.unchanged\.Account: запись целиком неизменна, а в then\.Account ожидаются status, paid$/);
+  assert.match(msg('created-now'), /^then\.unchanged\.Account\.a-2: записи Account a-2 нет в данных перед действием \(есть: a-1\)$/);
+  // шаг: созданное прошлым шагом — в данных перед шагом; ошибка — с номером шага
+  assert.match(msg('flow'), /^шаг 3 \(Pay\): then\.unchanged\.Account\.a-3: записи Account a-3 нет в данных перед действием \(есть: a-1, a-2\)$/);
+});

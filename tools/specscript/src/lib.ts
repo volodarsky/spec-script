@@ -384,10 +384,15 @@ export function createdIdOf(ir: IR, sc: CommandScenario, type: string, crType: s
 // at — время команды (now): момент RFC 3339; нет — DEFAULT_AT
 export type When = { command: string; args: Dict; actor: string; as?: string; on?: string; at?: string };
 export type Then =
-  | { error: string }
+  | { error: string; unchanged?: Unchanged }
   | { states: Record<string, Dict[]>; created: { type: string; data: Dict; nth: number }[]; events: EventExpect[];   // nth — какой по счёту этого вида
       notified?: Dict[];       // уведомления (@notify) по порядку: { to, text, link?, key? }; нет ключа — не проверяются
-      withdrawn?: string[] };  // ключи снятых уведомлений (@unnotify)
+      withdrawn?: string[];    // ключи снятых уведомлений (@unnotify)
+      unchanged?: Unchanged;   // что осталось как до действия (F02)
+      eventsInOrder?: true };  // события — в порядке записи в events (F02)
+// then.unchanged (F02): записи (вид; id — если записей вида несколько) — все поля или перечисленные; others — все записи,
+// которых нет в then. id — значение (не ключ YAML): его переводит resolveIdText, как остальные id сценария.
+export type Unchanged = { records: { type: string; id?: string; fields: string[] | 'all' }[]; others?: true };
 // Событие в then: имя или { Имя: { поле: значение } } — проверяются только перечисленные поля.
 export type EventExpect = { name: string; data?: Dict };
 // Запрос к представлению: query: { Имя: { параметры }, by, as }; then: { ids: [...] } (по порядку) или { error }.
@@ -471,8 +476,16 @@ function parseWhen(o: Dict): When {
     ...(o.at !== undefined ? { at: String(o.at instanceof Date ? o.at.toISOString() : o.at) } : {}) };
 }
 
+function parseUnchanged(o: Dict): Unchanged {
+  const records = Object.entries(o).filter(([type]) => /^[A-Z]/.test(type)).flatMap(([type, v]): Unchanged['records'] =>
+    v === 'all' || Array.isArray(v) ? [{ type, fields: v as string[] | 'all' }]
+      : Object.entries(v as Dict).map(([id, fields]) => ({ type, id: String(id), fields: fields as string[] | 'all' })));
+  return { records, ...(o.others === true ? { others: true as const } : {}) };
+}
+
 function parseThen(o: Dict): Then {
-  if (o.error) return { error: o.error };
+  const unchanged = o.unchanged ? { unchanged: parseUnchanged(o.unchanged) } : {};
+  if (o.error) return { error: o.error, ...unchanged };
   // created: { Account: {...}, Child: {...} } — созданные агрегаты; несколько одного вида — списком в порядке создания
   const created = Object.entries(typedList(o.created ?? {})).flatMap(([type, list]) => list.map((data, nth) => ({ type, data, nth })));
   const events = (o.events ?? []).map((e: any): EventExpect => {
@@ -480,7 +493,8 @@ function parseThen(o: Dict): Then {
     const k = Object.keys(e);
     return { name: k[0], data: e[k[0]] ?? {} };
   });
-  return { states: typedList(o), created, events, ...(o.notified ? { notified: o.notified } : {}), ...(o.withdrawn ? { withdrawn: o.withdrawn.map(String) } : {}) };
+  return { states: typedList(o), created, events, ...(o.notified ? { notified: o.notified } : {}), ...(o.withdrawn ? { withdrawn: o.withdrawn.map(String) } : {}),
+    ...unchanged, ...(o.eventsInOrder === true ? { eventsInOrder: true as const } : {}) };
 }
 
 function parseQuery(o: Dict): Query {

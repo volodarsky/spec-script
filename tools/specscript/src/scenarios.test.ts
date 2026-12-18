@@ -240,3 +240,71 @@ test('многошаговый сценарий (F01): подстановки ex
   assert.deepEqual(doc.flows!.map(f => [f.id, f.index, f.steps[0].when?.args.method, f.steps[1].when?.args.amount, f.steps[1].then]),
     [['inv/flow-card', 0, 'Card', 999999, { error: 'Overpayment' }], ['inv/flow-cash', 1, 'Cash', 0, { error: 'AmountInvalid' }]]);
 });
+
+// F02 (1.13): гарантии — then.unchanged и then.eventsInOrder
+const GUARANTEES = `  - id: inv/g
+    section: s
+    title: Гарантии
+    given: { Invoice: { status: Issued } }
+    when: { Pay: { method: Card, amount: 1 }, by: Receptionist }
+    then: { Invoice: { status: PartiallyPaid }, events: [PaymentReceived, InvoicePaid], eventsInOrder: true, unchanged: { Invoice: [total], Clinic: all, others: true } }
+  - id: inv/g-error
+    section: s
+    title: Отказ
+    when: { Pay: { method: Card, amount: 0 }, by: Receptionist }
+    then: { error: AmountInvalid, unchanged: { Invoice: { invoice_1: all, invoice_2: [paid, payments] } } }
+`;
+
+test('гарантии (F02, M1): then.unchanged и eventsInOrder разобраны — запись по виду и по id, others; у отказа — unchanged', () => {
+  const doc = load(GUARANTEES);
+  const [g, e] = doc.scenarios as any[];
+  assert.deepEqual(g.then.unchanged, { records: [{ type: 'Invoice', fields: ['total'] }, { type: 'Clinic', fields: 'all' }], others: true });
+  assert.equal(g.then.eventsInOrder, true);
+  assert.deepEqual(e.then, { error: 'AmountInvalid', unchanged: { records: [{ type: 'Invoice', id: 'invoice_1', fields: 'all' }, { type: 'Invoice', id: 'invoice_2', fields: ['paid', 'payments'] }] } });
+  // без новых ключей — прежний вид (ключей unchanged и eventsInOrder нет)
+  const plain = load(GUARANTEES.replace(', eventsInOrder: true, unchanged: { Invoice: [total], Clinic: all, others: true }', '')).scenarios[0] as any;
+  assert.deepEqual(Object.keys(plain.then).sort(), ['created', 'events', 'states']);
+  // в шаге и с подстановкой examples
+  const flow = load(`  - section: s
+    given: { Invoice: { status: Issued } }
+    steps:
+      - when: { Pay: { method: Card, amount: 1 }, by: Receptionist }
+        then: { Invoice: { status: PartiallyPaid }, unchanged: { Invoice: [{ $: field }] } }
+      - when: { Pay: { method: Cash, amount: 0 }, by: Receptionist }
+        then: { error: AmountInvalid, unchanged: { others: true } }
+    examples:
+      - { id: inv/gf, title: Сумма, field: total }
+`).flows![0];
+  assert.deepEqual(flow.steps.map(s => (s.then as any).unchanged), [{ records: [{ type: 'Invoice', fields: ['total'] }] }, { records: [], others: true }]);
+});
+
+test('гарантии (F02, M1): ошибки формы — с путём, в одиночном сценарии и в шаге', () => {
+  const file = 'x.scenarios.yaml', text = `scenarios:\n${GUARANTEES}`, steps = `scenarios:\n${FLOW}`;
+  const g = (from: string, to: string) => text.replace(from, to);
+  const U = 'unchanged: { Invoice: [total], Clinic: all, others: true }';
+  for (const [bad, scenario, field, message] of [
+    [g(U, 'unchanged: []'), 'inv/g', 'then.unchanged', /нужен объект \{ Вид: \[поля\] \| all/],
+    [g(U, 'unchanged: {}'), 'inv/g', 'then.unchanged', /нужен объект/],
+    [g(U, 'unchanged: { Invoice: [] }'), 'inv/g', 'then.unchanged.Invoice', /all или непустой список полей/],
+    [g(U, 'unchanged: { Invoice: everything }'), 'inv/g', 'then.unchanged.Invoice', /all или непустой список полей/],
+    [g(U, 'unchanged: { Invoice: [paid, paid] }'), 'inv/g', 'then.unchanged.Invoice', /поле «paid» указано дважды/],
+    [g(U, 'unchanged: { Invoice: {} }'), 'inv/g', 'then.unchanged.Invoice', /нужны id записей/],
+    [g(U, 'unchanged: { Invoice: { invoice_1: [] } }'), 'inv/g', 'then.unchanged.Invoice.invoice_1', /all или непустой список полей/],
+    [g(U, 'unchanged: { others: false }'), 'inv/g', 'then.unchanged.others', /others: true/],
+    [g(U, 'unchanged: { invoice: all }'), 'inv/g', 'then.unchanged.invoice', /неизвестный ключ «invoice»: вид записи/],
+    [g('eventsInOrder: true', 'eventsInOrder: false'), 'inv/g', 'then.eventsInOrder', /eventsInOrder: true/],
+    [g('events: [PaymentReceived, InvoicePaid]', 'events: [PaymentReceived]'), 'inv/g', 'then.eventsInOrder', /у двух и больше событий/],
+    [g('error: AmountInvalid,', 'error: AmountInvalid, eventsInOrder: true,'), 'inv/g-error', 'then.eventsInOrder', /then\.error несовместим с «eventsInOrder»/],
+    // в шаге — путь шага; у чтения и запроса гарантий нет
+    [steps.replace('then: { error: Overpayment }', 'then: { error: Overpayment, unchanged: { others: 1 } }'), 'inv/flow', 'steps.1.then.unchanged.others', /others: true/],
+    [steps.replace('then: { Invoice: { status: Paid } }\n  - id', 'then: { Invoice: { status: Paid }, unchanged: { others: true } }\n  - id'), 'inv/flow', 'steps.3.then.unchanged', /только у команды: запрос и чтение ничего не пишут/],
+  ] as const) {
+    assert.throws(() => parseScenarioYaml(bad, file), (e: unknown) => {
+      assert.ok(e instanceof InputError, String(e));
+      assert.equal(e.diagnostic.scenario, scenario, e.message);
+      assert.equal(e.diagnostic.field, field, e.message);
+      assert.match(e.message, message);
+      return true;
+    });
+  }
+});

@@ -26,10 +26,36 @@ function states(obj: Dict, fail: Fail, allowEmpty = false) {
   }
 }
 
+// then.unchanged (1.13, F02): что осталось как до действия — { Вид: [поля] | all | { id: [поля] | all }, others: true }.
+// Вид, поля и id проверяет check по модели и данным перед действием.
+const UNCHANGED_FORM = '{ Вид: [поля] | all | { id: [поля] | all }, others: true }';
+function unchangedForm(u: unknown, fail: Fail) {
+  if (!object(u) || !Object.keys(u).length) fail('unchanged', `нужен объект ${UNCHANGED_FORM}`);
+  const fields = (x: unknown, f: Fail) => {
+    if (x === 'all') return;
+    if (!Array.isArray(x) || !x.length || !x.every(v => typeof v === 'string' && v)) f('', 'all или непустой список полей');
+    const twice = (x as string[]).find((v, i) => (x as string[]).indexOf(v) !== i);
+    if (twice) f('', `поле «${twice}» указано дважды`);
+  };
+  for (const [k, v] of Object.entries(u as Dict)) {
+    const f: Fail = (kk, m) => fail(`unchanged.${k}${kk ? `.${kk}` : ''}`, m);
+    if (k === 'others') { if (v !== true) f('', 'others: true — все записи, которых нет в then'); continue; }
+    if (!domainKey(k)) f('', `неизвестный ключ «${k}»: вид записи (с большой буквы) или others`);
+    if (object(v)) {
+      if (!Object.keys(v).length) f('', 'нужны id записей: { id: all | [поля] }');
+      for (const [id, x] of Object.entries(v)) fields(x, (kk, m) => f(id + (kk ? `.${kk}` : ''), m));
+    } else fields(v, f);
+  }
+}
+
 function expectations(then: Dict, op: string, input: Dict, fail: Fail) {
+  // гарантии — только у команды: запрос и чтение ничего не пишут
+  if (op !== 'when') for (const k of ['unchanged', 'eventsInOrder'])
+    if (k in then) fail(k, `${k} — только у команды: запрос и чтение ничего не пишут`);
   if ('error' in then) {
     if (typeof then.error !== 'string' || !then.error) fail('error', 'нужно имя ошибки');
-    for (const k of Object.keys(then)) if (k !== 'error') fail(k, `then.error несовместим с «${k}»`);
+    for (const k of Object.keys(then)) if (k !== 'error' && k !== 'unchanged') fail(k, `then.error несовместим с «${k}»`);
+    if ('unchanged' in then) unchangedForm(then.unchanged, fail);
     return;
   }
   if (op === 'query') {
@@ -49,7 +75,12 @@ function expectations(then: Dict, op: string, input: Dict, fail: Fail) {
     if (!object(then[name])) fail('', `ожидались поля ${name} или error`);
     return;
   }
-  keys(then, ['created', 'events', 'notified', 'withdrawn'], fail, true);
+  keys(then, ['created', 'events', 'notified', 'withdrawn', 'unchanged', 'eventsInOrder'], fail, true);
+  if ('unchanged' in then) unchangedForm(then.unchanged, fail);
+  if ('eventsInOrder' in then) {
+    if (then.eventsInOrder !== true) fail('eventsInOrder', 'eventsInOrder: true — события в порядке записи в events');
+    if (!Array.isArray(then.events) || then.events.length < 2) fail('eventsInOrder', 'порядок — у двух и больше событий в events');
+  }
   states(then, fail);
   if ('created' in then) {
     if (!object(then.created)) fail('created', 'нужен объект с агрегатами');
