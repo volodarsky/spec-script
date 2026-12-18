@@ -647,6 +647,51 @@ func (f *Fixtures) Events() []specrt.Event {
 	return out
 }
 
+// IDs — id всех записей вида по возрастанию (тесты: снимок хранилища до и после действия).
+func (f *Fixtures) IDs(aggregate string) []string {
+	f.t.Helper()
+	var sql string
+	switch aggregate {
+	case "Breed":
+		sql = "SELECT code FROM dict_breed ORDER BY 1"
+	case "PriceItem":
+		sql = "SELECT code FROM dict_service ORDER BY 1"
+	case "Diagnosis":
+		sql = "SELECT code FROM dict_diagnosis ORDER BY 1"
+	case "Vaccine":
+		sql = "SELECT code FROM dict_vaccine ORDER BY 1"
+	case "Staff":
+		sql = "SELECT employee_id FROM staff ORDER BY 1"
+	case "Owner":
+		sql = "SELECT id::text FROM owner ORDER BY 1"
+	case "Invoice":
+		sql = "SELECT external_uuid::text FROM invoice ORDER BY 1"
+	case "Visit":
+		sql = "SELECT id::text FROM visit ORDER BY 1"
+	case "Vaccination":
+		sql = "SELECT id::text FROM vaccination ORDER BY 1"
+	case "Pet":
+		sql = "SELECT id::text FROM pet ORDER BY 1"
+	case "Appointment":
+		sql = "SELECT id::text FROM appointment ORDER BY 1"
+	case "Clinic":
+		sql = "SELECT code FROM clinic ORDER BY 1"
+	case "DictSpecies":
+		sql = "SELECT code FROM dict_species ORDER BY 1"
+	default:
+		return nil
+	}
+	rows, err := f.db.Query(context.Background(), sql)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	out, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return out
+}
+
 // Journal — журнал действий в порядке записи.
 func (f *Fixtures) Journal() []specrt.JournalEntry {
 	f.t.Helper()

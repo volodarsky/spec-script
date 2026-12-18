@@ -1041,6 +1041,11 @@ fx += `// Events — события из outbox в порядке записи.\
   `\treturn out\n` +
   `}\n`;
 
+// IDs — снимок хранилища в тестах (гарантии F02): id всех записей вида; гость (hostedIn) — строки хозяина, где он есть
+fx += `\n// IDs — id всех записей вида по возрастанию (тесты: снимок хранилища до и после действия).\nfunc (f *Fixtures) IDs(aggregate string) []string {\n\tf.t.Helper()\n\tvar sql string\n\tswitch aggregate {\n` +
+  roots.map(t => `\tcase ${q(t.aggregate)}:\n\t\tsql = ${q(`SELECT ${idRd(t)} FROM ${t.name}${t.hosted ? ` WHERE ${qid(keyOf(t).column)} IS NOT NULL` : ''} ORDER BY 1`)}\n`).join('') +
+  `\tdefault:\n\t\treturn nil\n\t}\n\trows, err := f.db.Query(context.Background(), sql)\n\tif err != nil {\n\t\tf.t.Fatal(err)\n\t}\n` +
+  `\tout, err := pgx.CollectRows(rows, pgx.RowTo[string])\n\tif err != nil {\n\t\tf.t.Fatal(err)\n\t}\n\treturn out\n}\n`;
 if (rel.journal) fx += `\n// Journal — журнал действий в порядке записи.\nfunc (f *Fixtures) Journal() []specrt.JournalEntry {\n\tf.t.Helper()\n\tvar out []specrt.JournalEntry\n` +
   `\terr := f.Do(context.Background(), func(st domain.Store) (err error) {\n` +
     `\t\tout, err = st.Journal().After(context.Background(), 0, 0)\n` +

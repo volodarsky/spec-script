@@ -2122,3 +2122,50 @@ func (r memDictChannelRepo) all() []*DictChannel {
 func (m *MemStore) PutDictChannel(x *DictChannel) { m.d.DictChannels[x.ID] = specrt.Clone(x) }
 
 func (m *MemStore) DictChannel(id string) *DictChannel { return m.d.DictChannels[id] }
+
+// IDs — id всех записей вида по возрастанию (тесты: снимок хранилища до и после действия).
+func (m *MemStore) IDs(aggregate string) []string {
+	switch aggregate {
+	case "CaseType":
+		return slices.Sorted(maps.Keys(m.d.CaseTypes))
+	case "Unit":
+		return slices.Sorted(maps.Keys(m.d.Units))
+	case "Staff":
+		return slices.Sorted(maps.Keys(m.d.Staffs))
+	case "Board":
+		return slices.Sorted(maps.Keys(m.d.Boards))
+	case "Review":
+		return slices.Sorted(maps.Keys(m.d.Reviews))
+	case "Task":
+		return slices.Sorted(maps.Keys(m.d.Tasks))
+	case "Case":
+		return slices.Sorted(maps.Keys(m.d.Cases))
+	case "WorkCalendar":
+		return slices.Sorted(maps.Keys(m.d.WorkCalendars))
+	case "Link":
+		return slices.Sorted(maps.Keys(m.d.Links))
+	case "Region":
+		return slices.Sorted(maps.Keys(m.d.Regions))
+	case "Period":
+		return slices.Sorted(maps.Keys(m.d.Periods))
+	case "Probe":
+		return slices.Sorted(maps.Keys(m.d.Probes))
+	case "Label":
+		return slices.Sorted(maps.Keys(m.d.Labels))
+	case "Pool":
+		return slices.Sorted(maps.Keys(m.d.Pools))
+	case "DealExtra":
+		return slices.Sorted(maps.Keys(m.d.DealExtras))
+	case "Deal":
+		return slices.Sorted(maps.Keys(m.d.Deals))
+	case "Ticket":
+		return slices.Sorted(maps.Keys(m.d.Tickets))
+	case "Lot":
+		return slices.Sorted(maps.Keys(m.d.Lots))
+	case "DictCaseKind":
+		return slices.Sorted(maps.Keys(m.d.DictCaseKinds))
+	case "DictChannel":
+		return slices.Sorted(maps.Keys(m.d.DictChannels))
+	}
+	return nil
+}

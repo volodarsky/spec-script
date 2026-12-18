@@ -8759,7 +8759,7 @@ test('многошаговый сценарий (F01, M3): Go-тест — ша�
   assert.match(test, /t\.Run\("шаг 3: чтение Account"/);
   assert.match(test, /h\.svc\.Pay\(h\.ctx, domain\.ActorClerk, "a-2", in\)/);   // запись, созданная прошлым шагом, — по id
   assert.match(test, /statusBefore := string\(h\.st\.Account\(account\.ID\)\.Status\)/);   // allowed — по статусу перед шагом
-  assert.match(test, /before := h\.snap\(h\.st\.Account\(account\.ID\)\)[^]*h\.isErr\(err, domain\.ErrOverpay\)\n\s*h\.unchanged\(before, h\.st\.Account\(account\.ID\)\)/);   // отказ: запись как до шага
+  assert.match(test, /before := h\.snapshot\(\)[^]*h\.isErr\(err, domain\.ErrOverpay\)\n\s*h\.untouched\(before\)/);   // отказ: хранилище как до шага (F02, D4)
   if (!HAS_GO) return;
   goTest(dir);   // память или Postgres (SPEC_PG_URL)
   const via = process.env.SPEC_VIA;
@@ -9068,4 +9068,63 @@ test('гарантии (F02, M2): check — unchanged по полям, запи�
   assert.deepEqual(by('bad-order'), ['then.events: порядок [Paid1, Closed], ожидался [Closed, Paid1] (eventsInOrder)']);
   // шаг 2 — время прошлого шага, at не меняется; шаг 3 — новое время: «было» — время после шага 2
   assert.deepEqual(by('flow'), ['шаг 3 (Pay): then.unchanged: Account.at = "2026-03-05T10:00:00Z", было "2026-03-05T09:00:00Z"']);
+});
+
+// F02 (1.13), M3: Go-тест — гарантии: отказ ничего не записывает (D4, неявно), then.unchanged и eventsInOrder (явно)
+test('гарантии (F02, M3): Go-тест — после ожидаемого отказа хранилище как до действия; unchanged и eventsInOrder; испорченный Go падает с понятным сообщением', { skip: !HAS_GO }, () => {
+  const A2 = '{Account: [{id: a-1, status: Open}, {id: a-2, status: Open}]}';
+  const dir = project(FLOW_MODEL, SCEN(` - id: order
+   section: s
+   title: Порядок
+   given: {Account: {id: a-1, status: Open}}
+   when: {Pay: {amount: 100}, by: Clerk}
+   then: {Account: {status: Paid}, events: [Paid1, Closed], eventsInOrder: true}
+ - id: kept
+   section: s
+   title: Не меняется
+   given: ${A2}
+   when: {Pay: {amount: 40}, by: Clerk, on: a-1}
+   then: {Account: {id: a-1, paid: 40}, events: [Paid1], unchanged: {Account: {a-1: [total]}, others: true}}
+ - id: refused
+   section: s
+   title: Отказ
+   given: ${A2}
+   when: {Pay: {amount: 400}, by: Clerk, on: a-1}
+   then: {error: Overpay}
+`));
+  assert.ok(jsonCLI(dir, 'check').ok);
+  assert.ok(specscript(dir, 'gen').ok);
+  const test = readFileSync(join(dir, 'go/tests/zz_spec_main_test.go'), 'utf8');
+  assert.match(test, /h\.eventsInOrder\("Paid1", "Closed"\)/);
+  assert.match(test, /before := h\.snapshot\(\)[^]*h\.same\(before, "Account", account\.ID, "total"\)\n\s*h\.sameExcept\(before, "Account\|"\+account\.ID, "Account\|"\+account\.ID\)/);
+  assert.match(test, /before := h\.snapshot\(\)[^]*h\.isErr\(err, domain\.ErrOverpay\)\n\s*h\.untouched\(before\)/);
+  goTest(dir);
+  const via = process.env.SPEC_VIA;
+  process.env.SPEC_VIA = 'http';
+  try { goTest(dir); } finally { if (via === undefined) delete process.env.SPEC_VIA; else process.env.SPEC_VIA = via; }
+  // испорченный Go: каждая порча — отдельно, по исходному коду
+  const cmds = join(dir, 'go/domain/account/zz_commands.go'), src = readFileSync(cmds, 'utf8');
+  const run = (patched: string) => {
+    writeFileSync(cmds, patched);
+    const r = spawnSync('go', ['test', '-count=1', './tests'], { cwd: join(dir, 'go'), encoding: 'utf8', env: { ...process.env, GOPROXY: 'off', GOFLAGS: '-mod=mod' } });
+    writeFileSync(cmds, src);
+    assert.notEqual(r.status, 0, `${r.stdout}${r.stderr}`);
+    return `${r.stdout}${r.stderr}`;
+  };
+  const paid1 = '\t\tout.Events = append(out.Events, specrt.Event{Name: "Paid1", Aggregate: "Account", ID: x.ID, Data: Paid1{AccountID: x.ID, Amount: in.Amount}})\n';
+  const closed = '\t\tout.Events = append(out.Events, specrt.Event{Name: "Closed", Aggregate: "Account", ID: x.ID, Data: Closed{AccountID: x.ID}})\n';
+  assert.ok(src.includes(paid1 + closed));
+  // события местами — падает только сценарий с eventsInOrder
+  const order = run(src.replace(paid1 + closed, closed + paid1));
+  assert.match(order, /--- FAIL: TestScenario_order[^]*события в порядке \[Closed Paid1\], ожидался \[Paid1 Closed\] \(eventsInOrder\)/);
+  assert.doesNotMatch(order, /--- FAIL: TestScenario_(kept|refused)/);
+  // поле, которое не должно меняться
+  assert.ok(src.includes('\t\tx.Status = SPartly\n'));
+  assert.match(run(src.replace('\t\tx.Status = SPartly\n', '\t\tx.Status = SPartly\n\t\tx.Total += 1\n')), /then\.unchanged: Account a-1\.total = 101, было 100/);
+  // запись при отказе: отказ «утекает» — транзакция фиксируется, вызывающему — ошибка
+  const at = src.indexOf('func (s *AccountService) Pay('), end = src.indexOf('\nfunc ', at + 10);
+  const pay = src.slice(at, end).replace('\tvar res specrt.Outcome\n', '\tvar res specrt.Outcome\n\tvar leak error\n')
+    .replace('\t\tout, err := s.pay(ctx, st, actor, x, in)\n', '\t\tout, err := s.pay(ctx, st, actor, x, in)\n\t\tif err == ErrOverpay {\n\t\t\tx.Paid += 7\n\t\t\tif e := st.Accounts().Save(ctx, x); e != nil {\n\t\t\t\treturn e\n\t\t\t}\n\t\t\tleak = err\n\t\t\treturn nil\n\t\t}\n')
+    .replace('\treturn res, err\n}', '\tif err == nil && leak != nil {\n\t\terr = leak\n\t}\n\treturn res, err\n}');
+  assert.match(run(src.slice(0, at) + pay + src.slice(end)), /--- FAIL: TestScenario_refused[^]*после отказа изменилась запись Account a-1: paid = 7, было 0/);
 });

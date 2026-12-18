@@ -46,9 +46,57 @@ type store interface {
 	PutDictSpecies(*domain.DictSpecies)
 	DictSpecies(id string) *domain.DictSpecies
 	SeedNumber(key string, n int64)
+	IDs(aggregate string) []string
 	Events() []specrt.Event
 	Notifications() []specrt.Notification
 	Journal() []specrt.JournalEntry
+}
+
+// snapshot — все записи хранилища (вид → id → поля, без номера версии строки) и уведомления: до и после действия.
+func (h *harness) snapshot() snapshot {
+	h.t.Helper()
+	w := snapshot{recs: map[string]map[string]map[string]any{}}
+	for _, id := range h.st.IDs("Breed") {
+		w.put("Breed", id, h.st.Breed(id))
+	}
+	for _, id := range h.st.IDs("PriceItem") {
+		w.put("PriceItem", id, h.st.PriceItem(id))
+	}
+	for _, id := range h.st.IDs("Diagnosis") {
+		w.put("Diagnosis", id, h.st.Diagnosis(id))
+	}
+	for _, id := range h.st.IDs("Vaccine") {
+		w.put("Vaccine", id, h.st.Vaccine(id))
+	}
+	for _, id := range h.st.IDs("Staff") {
+		w.put("Staff", id, h.st.Staff(id))
+	}
+	for _, id := range h.st.IDs("Owner") {
+		w.put("Owner", id, h.st.Owner(id))
+	}
+	for _, id := range h.st.IDs("Invoice") {
+		w.put("Invoice", id, h.st.Invoice(id))
+	}
+	for _, id := range h.st.IDs("Visit") {
+		w.put("Visit", id, h.st.Visit(id))
+	}
+	for _, id := range h.st.IDs("Vaccination") {
+		w.put("Vaccination", id, h.st.Vaccination(id))
+	}
+	for _, id := range h.st.IDs("Pet") {
+		w.put("Pet", id, h.st.Pet(id))
+	}
+	for _, id := range h.st.IDs("Appointment") {
+		w.put("Appointment", id, h.st.Appointment(id))
+	}
+	for _, id := range h.st.IDs("Clinic") {
+		w.put("Clinic", id, h.st.Clinic(id))
+	}
+	for _, id := range h.st.IDs("DictSpecies") {
+		w.put("DictSpecies", id, h.st.DictSpecies(id))
+	}
+	w.notes = jsonText(h.st.Notifications())
+	return w
 }
 
 // journaled: последняя запись журнала — эта команда этого участника с этим итогом ("ok" или код отказа).

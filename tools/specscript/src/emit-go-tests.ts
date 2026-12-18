@@ -285,9 +285,18 @@ export function emitTests(): void {
           (sc as any)._allowed = `\th.allowedAgrees(${q(sc.when.command)}, allowed, err, ${deny})\n`;
         }
       }
-      // шаг с отказом: запись — как до шага (откат; прошлые шаги её уже меняли)
-      const keep = st && !F && 'error' in sc.then;
-      if (keep) s += `\tbefore := h.snap(${tget})\n`;
+      // гарантии (F02): ожидаемый отказ — снимок хранилища до вызова (D4: после — те же записи и уведомления);
+      // успех с then.unchanged — снимок для сравнения; вычисляемые поля — значением метода до вызова
+      const U = 'error' in sc.then ? undefined : sc.then.unchanged;
+      const goIdOf = (t: string, id: string) => { const v = vars[t]?.find(x => x.id === id); return v ? `${v.v}.ID` : q(id); };
+      const idsBefore = (t: string): string[] => st ? Object.keys(st.world[t] ?? {}) : (vars[t] ?? []).map(x => x.id);
+      const derivedCaptures: { name: string; get: string; v: string }[] = [];
+      if ('error' in sc.then || U) s += `\tbefore := h.snapshot()\n`;
+      for (const r of U?.records ?? []) if (r.fields !== 'all') for (const f of r.fields) if (f in (ir.aggregates[r.type].derived ?? {})) {
+        const get = `h.st.${r.type}(${goIdOf(r.type, r.id ?? idsBefore(r.type)[0])}).${pascal(f)}()`, v = `derived${derivedCaptures.length}`;
+        derivedCaptures.push({ name: `${r.type}.${f}`, get, v });
+        s += `\t${v} := ${get}\n`;
+      }
       // через HTTP (SPEC_VIA=http) — если команда доступна снаружи; иначе напрямую
       if (route) s += `\terr := h.call(${actorLit}, ${F ? q(route.path) : pathExpr(route.path, tid)}, ${bq(JSON.stringify(sc.when.args))}, func() error {\n` +
         `\t\t_, err := ${direct}\n` +
@@ -300,7 +309,7 @@ export function emitTests(): void {
       const journal = JOURNAL && (!('error' in sc.then) || model)
         ? `\th.journaled(${q(sc.when.command)}, ${q('error' in sc.then ? sc.then.error : 'ok')}, ${q(sc.when.as ?? '')}, ${q(sc.when.actor)})\n` : '';
       // сначала итог команды (её ошибка — самая точная причина), потом журнал
-      if ('error' in sc.then) s += `\th.isErr(err, ${errGo(sc.then.error)})\n` + (keep ? `\th.unchanged(before, ${tget})\n` : '') + journal;
+      if ('error' in sc.then) s += `\th.isErr(err, ${errGo(sc.then.error)})\n\th.untouched(before)\n` + journal;
       else {
         s += `\th.ok(err)\n` + journal;
         for (const [t, list] of Object.entries(sc.then.states)) list.forEach((data, i) => {
@@ -319,6 +328,21 @@ export function emitTests(): void {
           if (http) s += `\th.view(h.st.${cr.type}(${q(cid)}), ${bq(JSON.stringify(cr.data))})\n`;
         }
         s += `\th.events(${sc.then.events.map(e => q(e.name)).join(', ')})\n`;
+        if (sc.then.eventsInOrder) s += `\th.eventsInOrder(${sc.then.events.map(e => q(e.name)).join(', ')})\n`;
+        // then.unchanged (F02): записи — как до действия; others — все, кроме названных в then.<Вид> и в unchanged
+        if (U) {
+          const listed: string[] = [];
+          for (const [t, list] of Object.entries(sc.then.states)) list.forEach((data, i) =>
+            listed.push(`${q(t + '|')}+${data.id ? goIdOf(t, String(data.id)) : `${vars[t]?.[i]?.v ?? goName(lower(t))}.ID`}`));
+          for (const r of U.records) {
+            const der = ir.aggregates[r.type].derived ?? {}, idExpr = goIdOf(r.type, r.id ?? idsBefore(r.type)[0]);
+            const plain = r.fields === 'all' ? [] : r.fields.filter(f => !(f in der));
+            if (r.fields === 'all' || plain.length) s += `\th.same(before, ${q(r.type)}, ${idExpr}${plain.map(f => `, ${q(f)}`).join('')})\n`;
+            listed.push(`${q(r.type + '|')}+${idExpr}`);
+          }
+          for (const d of derivedCaptures) s += `\th.sameDerived(${q(d.name)}, ${d.v}, ${d.get})\n`;
+          if (U.others) s += `\th.sameExcept(before${listed.map(x => `, ${x}`).join('')})\n`;
+        }
         if (NOTIFY && sc.then.notified) s += `\th.notified(${bq(JSON.stringify(sc.then.notified))})\n`;
         if (NOTIFY && sc.then.withdrawn) s += `\th.withdrawn(${sc.then.withdrawn.map(q).join(', ')})\n`;
         const nth: Record<string, number> = {};
@@ -358,7 +382,13 @@ export function emitTests(): void {
   let st = `package tests\n\n// store — то, что тестам нужно от хранилища: транзакции, прямая запись и чтение агрегатов, outbox.\ntype store interface {\n\tdomain.UnitOfWork\n`;
   for (const [n] of aggs) st += `\tPut${n}(*domain.${n})\n\t${n}(id string) *domain.${n}\n`;
   if (NUMBERS.length) st += `\tSeedNumber(key string, n int64)\n`;
+  st += `\tIDs(aggregate string) []string\n`;
   st += `\tEvents() []${RT}.Event\n${NOTIFY ? `\tNotifications() []${RT}.Notification\n` : ''}${JOURNAL ? `\tJournal() []${RT}.JournalEntry\n` : ''}}\n\n`;
+  // снимок хранилища (гарантии F02): все записи всех видов и уведомления; журнал — нет (отказ по правилу пишется в него)
+  st += `// snapshot — все записи хранилища (вид → id → поля, без номера версии строки)${NOTIFY ? ' и уведомления' : ''}: до и после действия.\n` +
+    `func (h *harness) snapshot() snapshot {\n\th.t.Helper()\n\tw := snapshot{recs: map[string]map[string]map[string]any{}}\n` +
+    aggs.map(([n]) => `\tfor _, id := range h.st.IDs(${q(n)}) {\n\t\tw.put(${q(n)}, id, h.st.${n}(id))\n\t}\n`).join('') +
+    (NOTIFY ? `\tw.notes = jsonText(h.st.Notifications())\n` : '') + `\treturn w\n}\n\n`;
   if (JOURNAL) st += `// journaled: последняя запись журнала — эта команда этого участника с этим итогом ("ok" или код отказа).
 func (h *harness) journaled(command, outcome, actorID, role string) {
 	h.t.Helper()

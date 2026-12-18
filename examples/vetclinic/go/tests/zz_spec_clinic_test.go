@@ -55,12 +55,14 @@ func TestScenario_dict_species_interval_range(t *testing.T) {
 	var in domain.UpdateDictSpeciesInput
 	h.patch(&in, `{"title":"кошка","sortOrder":2,"vaccinationIntervalDays":3000000000}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedDictSpecies(h.ctx, domain.ActorAdmin, dictSpecies) })
+	before := h.snapshot()
 	err := h.call(domain.ActorAdmin, "/dict-specieses/"+dictSpecies.ID+"/update", `{"title":"кошка","sortOrder":2,"vaccinationIntervalDays":3000000000}`, func() error {
 		_, err := h.svc.UpdateDictSpecies(h.ctx, domain.ActorAdmin, dictSpecies.ID, in)
 		return err
 	})
 	h.allowedAgrees("UpdateDictSpecies", allowed, err, false)
 	h.isErr(err, specrt.ErrInvalidInput)
+	h.untouched(before)
 }
 
 // Администратор добавляет породу
@@ -99,11 +101,13 @@ func TestScenario_dict_breed_code(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.CreateBreedInput
 	h.patch(&in, `{"code":"Мейн-кун","title":"Мейн-кун","sortOrder":1,"species":"Cat"}`)
+	before := h.snapshot()
 	err := h.call(domain.ActorAdmin, "/breeds", `{"code":"Мейн-кун","title":"Мейн-кун","sortOrder":1,"species":"Cat"}`, func() error {
 		_, err := h.svc.CreateBreed(h.ctx, domain.ActorAdmin, in)
 		return err
 	})
 	h.isErr(err, domain.ErrDictionaryCodeInvalid)
+	h.untouched(before)
 	h.journaled("CreateBreed", "DictionaryCodeInvalid", "", "Admin")
 }
 
@@ -168,11 +172,13 @@ func TestScenario_staff_hire_id(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.HireInput
 	h.patch(&in, `{"employeeId":"A-12","name":"Сидоров Пётр","position":"Vet"}`)
+	before := h.snapshot()
 	err := h.call(domain.ActorAdmin, "/staffs", `{"employeeId":"A-12","name":"Сидоров Пётр","position":"Vet"}`, func() error {
 		_, err := h.svc.Hire(h.ctx, domain.ActorAdmin, in)
 		return err
 	})
 	h.isErr(err, domain.ErrEmployeeIdInvalid)
+	h.untouched(before)
 	h.journaled("Hire", "EmployeeIdInvalid", "", "Admin")
 }
 
@@ -191,11 +197,13 @@ func TestScenario_staff_hire_twice(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.HireInput
 	h.patch(&in, `{"employeeId":"1001","name":"Сидоров Пётр","position":"Vet"}`)
+	before := h.snapshot()
 	err := h.call(domain.ActorAdmin, "/staffs", `{"employeeId":"1001","name":"Сидоров Пётр","position":"Vet"}`, func() error {
 		_, err := h.svc.Hire(h.ctx, domain.ActorAdmin, in)
 		return err
 	})
 	h.isErr(err, specrt.ErrAlreadyExists)
+	h.untouched(before)
 }
 
 // Сменить должность
@@ -272,12 +280,14 @@ func TestScenario_staff_dismissed_position(t *testing.T) {
 	var in domain.ChangePositionInput
 	h.patch(&in, `{"position":"Vet"}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedStaff(h.ctx, domain.ActorAdmin, staff) })
+	before := h.snapshot()
 	err := h.call(domain.ActorAdmin, "/staffs/"+staff.ID+"/change-position", `{"position":"Vet"}`, func() error {
 		_, err := h.svc.ChangePosition(h.ctx, domain.ActorAdmin, staff.ID, in)
 		return err
 	})
 	h.allowedAgrees("ChangePosition", allowed, err, true)
 	h.isErr(err, domain.ErrStaffIsDismissed)
+	h.untouched(before)
 	h.journaled("ChangePosition", "StaffIsDismissed", "", "Admin")
 }
 
@@ -297,12 +307,14 @@ func TestScenario_staff_dismissed_again(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.DismissInput
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedStaff(h.ctx, domain.ActorAdmin, staff) })
+	before := h.snapshot()
 	err := h.call(domain.ActorAdmin, "/staffs/"+staff.ID+"/dismiss", `{}`, func() error {
 		_, err := h.svc.Dismiss(h.ctx, domain.ActorAdmin, staff.ID, in)
 		return err
 	})
 	h.allowedAgrees("Dismiss", allowed, err, true)
 	h.isErr(err, domain.ErrStaffIsDismissed)
+	h.untouched(before)
 	h.journaled("Dismiss", "StaffIsDismissed", "", "Admin")
 }
 
@@ -371,11 +383,13 @@ func TestScenario_clinic_open_phone(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.OpenClinicInput
 	h.patch(&in, `{"code":"spb_nevsky","name":"Невский","address":"СПб, Невский пр., 10","phone":"8 812 000-00-02"}`)
+	before := h.snapshot()
 	err := h.call(domain.ActorAdmin, "/clinics", `{"code":"spb_nevsky","name":"Невский","address":"СПб, Невский пр., 10","phone":"8 812 000-00-02"}`, func() error {
 		_, err := h.svc.OpenClinic(h.ctx, domain.ActorAdmin, in)
 		return err
 	})
 	h.isErr(err, domain.ErrPhoneInvalid)
+	h.untouched(before)
 	h.journaled("OpenClinic", "PhoneInvalid", "", "Admin")
 }
 
@@ -491,12 +505,14 @@ func TestScenario_clinic_assign_dismissed(t *testing.T) {
 	var in domain.AssignStaffInput
 	h.patch(&in, `{"staffId":"1001"}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedClinic(h.ctx, domain.ActorManager, clinic) })
+	before := h.snapshot()
 	err := h.call(domain.ActorManager, "/clinics/"+clinic.ID+"/assign-staff", `{"staffId":"1001"}`, func() error {
 		_, err := h.svc.AssignStaff(h.ctx, domain.ActorManager, clinic.ID, in)
 		return err
 	})
 	h.allowedAgrees("AssignStaff", allowed, err, false)
 	h.isErr(err, domain.ErrStaffNotActive)
+	h.untouched(before)
 	h.journaled("AssignStaff", "StaffNotActive", "", "Manager")
 }
 
@@ -520,12 +536,14 @@ func TestScenario_clinic_assign_twice(t *testing.T) {
 	var in domain.AssignStaffInput
 	h.patch(&in, `{"staffId":"1001"}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedClinic(h.ctx, domain.ActorManager, clinic) })
+	before := h.snapshot()
 	err := h.call(domain.ActorManager, "/clinics/"+clinic.ID+"/assign-staff", `{"staffId":"1001"}`, func() error {
 		_, err := h.svc.AssignStaff(h.ctx, domain.ActorManager, clinic.ID, in)
 		return err
 	})
 	h.allowedAgrees("AssignStaff", allowed, err, false)
 	h.isErr(err, domain.ErrAlreadyOnStaff)
+	h.untouched(before)
 	h.journaled("AssignStaff", "AlreadyOnStaff", "", "Manager")
 }
 
@@ -546,12 +564,14 @@ func TestScenario_clinic_assign_unknown(t *testing.T) {
 	var in domain.AssignStaffInput
 	h.patch(&in, `{"staffId":"9999"}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedClinic(h.ctx, domain.ActorManager, clinic) })
+	before := h.snapshot()
 	err := h.call(domain.ActorManager, "/clinics/"+clinic.ID+"/assign-staff", `{"staffId":"9999"}`, func() error {
 		_, err := h.svc.AssignStaff(h.ctx, domain.ActorManager, clinic.ID, in)
 		return err
 	})
 	h.allowedAgrees("AssignStaff", allowed, err, false)
 	h.isErr(err, specrt.ErrNotFound)
+	h.untouched(before)
 }
 
 // Исключить из персонала
@@ -600,12 +620,14 @@ func TestScenario_clinic_unassign_absent(t *testing.T) {
 	var in domain.UnassignStaffInput
 	h.patch(&in, `{"staffId":"1001"}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedClinic(h.ctx, domain.ActorManager, clinic) })
+	before := h.snapshot()
 	err := h.call(domain.ActorManager, "/clinics/"+clinic.ID+"/unassign-staff", `{"staffId":"1001"}`, func() error {
 		_, err := h.svc.UnassignStaff(h.ctx, domain.ActorManager, clinic.ID, in)
 		return err
 	})
 	h.allowedAgrees("UnassignStaff", allowed, err, false)
 	h.isErr(err, domain.ErrNotOnStaff)
+	h.untouched(before)
 	h.journaled("UnassignStaff", "NotOnStaff", "", "Manager")
 }
 
@@ -651,12 +673,14 @@ func TestScenario_clinic_suspend_twice(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.SuspendInput
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedClinic(h.ctx, domain.ActorManager, clinic) })
+	before := h.snapshot()
 	err := h.call(domain.ActorManager, "/clinics/"+clinic.ID+"/suspend", `{}`, func() error {
 		_, err := h.svc.Suspend(h.ctx, domain.ActorManager, clinic.ID, in)
 		return err
 	})
 	h.allowedAgrees("Suspend", allowed, err, true)
 	h.isErr(err, domain.ErrClinicSuspended)
+	h.untouched(before)
 	h.journaled("Suspend", "ClinicSuspended", "", "Manager")
 }
 
@@ -702,12 +726,14 @@ func TestScenario_clinic_resume_open(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.ResumeInput
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedClinic(h.ctx, domain.ActorManager, clinic) })
+	before := h.snapshot()
 	err := h.call(domain.ActorManager, "/clinics/"+clinic.ID+"/resume", `{}`, func() error {
 		_, err := h.svc.Resume(h.ctx, domain.ActorManager, clinic.ID, in)
 		return err
 	})
 	h.allowedAgrees("Resume", allowed, err, true)
 	h.isErr(err, domain.ErrClinicNotSuspended)
+	h.untouched(before)
 	h.journaled("Resume", "ClinicNotSuspended", "", "Manager")
 }
 
@@ -730,12 +756,14 @@ func TestScenario_clinic_receptionist_cannot(t *testing.T) {
 	var in domain.AssignStaffInput
 	h.patch(&in, `{"staffId":"1001"}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedClinic(h.ctx, domain.ActorReceptionist, clinic) })
+	before := h.snapshot()
 	err := h.call(domain.ActorReceptionist, "/clinics/"+clinic.ID+"/assign-staff", `{"staffId":"1001"}`, func() error {
 		_, err := h.svc.AssignStaff(h.ctx, domain.ActorReceptionist, clinic.ID, in)
 		return err
 	})
 	h.allowedAgrees("AssignStaff", allowed, err, true)
 	h.isErr(err, specrt.ErrActorNotAllowed)
+	h.untouched(before)
 }
 
 // Работающие филиалы — для записи

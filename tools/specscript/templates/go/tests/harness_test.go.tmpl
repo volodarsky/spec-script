@@ -6,6 +6,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -376,24 +378,133 @@ func (h *harness) isErr(err, want error) {
 	}
 }
 
-// snap — запись как JSON (nil — пусто): шаг с отказом сравнивает её до и после.
-func (h *harness) snap(x any) string {
-	h.t.Helper()
-	if reflect.ValueOf(x).IsNil() {
-		return ""
+// snapshot — хранилище в момент теста (гарантии F02): записи вид → id → поля (JSON, без номера версии строки —
+// он технический) и уведомления одной строкой JSON. Журнал не входит: отказ по правилу пишется в него по замыслу.
+type snapshot struct {
+	recs  map[string]map[string]map[string]any
+	notes string
+}
+
+func (w snapshot) put(aggregate, id string, x any) {
+	var m map[string]any
+	_ = json.Unmarshal([]byte(jsonText(x)), &m)
+	delete(m, "version")
+	if w.recs[aggregate] == nil {
+		w.recs[aggregate] = map[string]map[string]any{}
 	}
-	b, err := json.Marshal(x)
-	if err != nil {
-		h.t.Fatalf("snap: %v", err)
-	}
+	w.recs[aggregate][id] = m
+}
+
+func jsonText(x any) string {
+	b, _ := json.Marshal(x)
 	return string(b)
 }
 
-// unchanged — после отказа запись та же, что до шага.
-func (h *harness) unchanged(before string, x any) {
+// differences — изменения записи по полям (fields пусто — все поля): «поле = стало, было было».
+func differences(was, now map[string]any, fields []string) []string {
+	if len(fields) == 0 {
+		for k := range was {
+			fields = append(fields, k)
+		}
+		for k := range now {
+			if _, ok := was[k]; !ok {
+				fields = append(fields, k)
+			}
+		}
+		slices.Sort(fields)
+	}
+	var out []string
+	for _, k := range fields {
+		if a, b := jsonText(was[k]), jsonText(now[k]); a != b {
+			out = append(out, fmt.Sprintf("%s = %s, было %s", k, b, a))
+		}
+	}
+	return out
+}
+
+// untouched — после ожидаемого отказа (F02, D4): записи всех видов и уведомления — как до действия
+// (события проверяет isErr; номера и id из последовательностей и журнал — не входят).
+func (h *harness) untouched(before snapshot) {
 	h.t.Helper()
-	if got := h.snap(x); got != before {
-		h.t.Errorf("после отказа запись изменилась:\n было  %s\n стало %s", before, got)
+	after := h.snapshot()
+	for _, t := range slices.Sorted(maps.Keys(mergeKeys(before.recs, after.recs))) {
+		for _, id := range slices.Sorted(maps.Keys(mergeKeys(before.recs[t], after.recs[t]))) {
+			was, okWas := before.recs[t][id]
+			now, okNow := after.recs[t][id]
+			switch {
+			case !okWas:
+				h.t.Errorf("после отказа появилась запись %s %s", t, id)
+			case !okNow:
+				h.t.Errorf("после отказа пропала запись %s %s", t, id)
+			default:
+				for _, d := range differences(was, now, nil) {
+					h.t.Errorf("после отказа изменилась запись %s %s: %s", t, id, d)
+				}
+			}
+		}
+	}
+	if before.notes != after.notes {
+		h.t.Errorf("после отказа изменились уведомления:\n было  %s\n стало %s", before.notes, after.notes)
+	}
+}
+
+func mergeKeys[V any](a, b map[string]V) map[string]bool {
+	out := map[string]bool{}
+	for k := range a {
+		out[k] = true
+	}
+	for k := range b {
+		out[k] = true
+	}
+	return out
+}
+
+// same — then.unchanged (F02): запись осталась как до действия — перечисленные поля или все (fields пусто).
+func (h *harness) same(before snapshot, aggregate, id string, fields ...string) {
+	h.t.Helper()
+	was, ok := before.recs[aggregate][id]
+	if !ok {
+		h.t.Fatalf("then.unchanged: записи %s %s не было до действия", aggregate, id)
+	}
+	now, ok := h.snapshot().recs[aggregate][id]
+	if !ok {
+		h.t.Errorf("then.unchanged: %s %s — запись удалена", aggregate, id)
+		return
+	}
+	for _, d := range differences(was, now, fields) {
+		h.t.Errorf("then.unchanged: %s %s.%s", aggregate, id, d)
+	}
+}
+
+// sameExcept — then.unchanged.others (F02): все записи, кроме названных в then («Вид|id»), — как до действия.
+func (h *harness) sameExcept(before snapshot, listed ...string) {
+	h.t.Helper()
+	for _, t := range slices.Sorted(maps.Keys(before.recs)) {
+		for _, id := range slices.Sorted(maps.Keys(before.recs[t])) {
+			if !slices.Contains(listed, t+"|"+id) {
+				h.same(before, t, id)
+			}
+		}
+	}
+}
+
+// sameDerived — вычисляемое поле в then.unchanged: значение метода до и после действия.
+func (h *harness) sameDerived(name string, was, now any) {
+	h.t.Helper()
+	if a, b := jsonText(was), jsonText(now); a != b {
+		h.t.Errorf("then.unchanged: %s = %s, было %s", name, b, a)
+	}
+}
+
+// eventsInOrder — события действия в порядке публикации (outbox), как записаны в then.events (F02).
+func (h *harness) eventsInOrder(want ...string) {
+	h.t.Helper()
+	var got []string
+	for _, e := range h.stepEvents() {
+		got = append(got, e.Name)
+	}
+	if !slices.Equal(got, want) {
+		h.t.Errorf("события в порядке %v, ожидался %v (eventsInOrder)", got, want)
 	}
 }
 

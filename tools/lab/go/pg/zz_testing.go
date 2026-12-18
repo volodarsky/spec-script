@@ -756,6 +756,65 @@ func (f *Fixtures) Events() []specrt.Event {
 	return out
 }
 
+// IDs — id всех записей вида по возрастанию (тесты: снимок хранилища до и после действия).
+func (f *Fixtures) IDs(aggregate string) []string {
+	f.t.Helper()
+	var sql string
+	switch aggregate {
+	case "CaseType":
+		sql = "SELECT code FROM dict_case_type ORDER BY 1"
+	case "Unit":
+		sql = "SELECT id::text FROM unit ORDER BY 1"
+	case "Staff":
+		sql = "SELECT employee_id FROM staff ORDER BY 1"
+	case "Board":
+		sql = "SELECT id::text FROM board ORDER BY 1"
+	case "Review":
+		sql = "SELECT review_id::text FROM kno_case WHERE review_id IS NOT NULL ORDER BY 1"
+	case "Task":
+		sql = "SELECT id::text FROM task ORDER BY 1"
+	case "Case":
+		sql = "SELECT external_uuid::text FROM kno_case ORDER BY 1"
+	case "WorkCalendar":
+		sql = "SELECT year FROM work_calendar ORDER BY 1"
+	case "Link":
+		sql = "SELECT id::text FROM link ORDER BY 1"
+	case "Region":
+		sql = "SELECT code FROM region ORDER BY 1"
+	case "Period":
+		sql = "SELECT year::text FROM period ORDER BY 1"
+	case "Probe":
+		sql = "SELECT id::text FROM probe ORDER BY 1"
+	case "Label":
+		sql = "SELECT id::text FROM label ORDER BY 1"
+	case "Pool":
+		sql = "SELECT id::text FROM pool ORDER BY 1"
+	case "DealExtra":
+		sql = "SELECT id::text FROM deal_extra ORDER BY 1"
+	case "Deal":
+		sql = "SELECT id::text FROM deal ORDER BY 1"
+	case "Ticket":
+		sql = "SELECT id::text FROM ticket ORDER BY 1"
+	case "Lot":
+		sql = "SELECT id::text FROM lot ORDER BY 1"
+	case "DictCaseKind":
+		sql = "SELECT code FROM dict_case_kind ORDER BY 1"
+	case "DictChannel":
+		sql = "SELECT code FROM dict_channel ORDER BY 1"
+	default:
+		return nil
+	}
+	rows, err := f.db.Query(context.Background(), sql)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	out, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return out
+}
+
 // Journal — журнал действий в порядке записи.
 func (f *Fixtures) Journal() []specrt.JournalEntry {
 	f.t.Helper()

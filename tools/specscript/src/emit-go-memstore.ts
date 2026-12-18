@@ -196,5 +196,8 @@ export function emitMemstore(): void {
     s += `// Put${n} кладёт агрегат напрямую (для тестов). ${n} читает его обратно.\nfunc (m *MemStore) Put${n}(x *${n}) { m.d.${plural(n)}[x.ID] = ${RT}.Clone(x) }\n\n`;
     s += `func (m *MemStore) ${n}(id string) *${n} { return m.d.${plural(n)}[id] }\n\n`;
   }
+  // IDs — id всех записей вида по возрастанию: снимок хранилища в тестах (гарантии F02)
+  s += `// IDs — id всех записей вида по возрастанию (тесты: снимок хранилища до и после действия).\nfunc (m *MemStore) IDs(aggregate string) []string {\n\tswitch aggregate {\n` +
+    aggs.map(([n]) => `\tcase ${q(n)}:\n\t\treturn slices.Sorted(maps.Keys(m.d.${plural(n)}))\n`).join('') + `\t}\n\treturn nil\n}\n\n`;
   files['domain/zz_memstore.go'] = s;
 }

@@ -175,11 +175,13 @@ func TestScenario_hours_open_no_calendar(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.OpenTicketInput
 	h.patch(&in, `{"name":"Ромашка","hours":12}`)
+	before := h.snapshot()
 	err := h.call(domain.ActorClerk, "/tickets", `{"name":"Ромашка","hours":12}`, func() error {
 		_, err := h.svc.OpenTicket(h.ctx, domain.ActorClerk, in)
 		return err
 	})
 	h.isErr(err, specrt.ErrNoWorkCalendar)
+	h.untouched(before)
 }
 
 // Срок раньше на 36 рабочих часов — через выходные назад
@@ -298,8 +300,10 @@ func TestScenario_hours_remind_early(t *testing.T) {
 	h.ensure("Staff", "exp-1")
 	testIDs.Start(map[string]int64{"Ticket": 1})
 	var in domain.RemindInput
+	before := h.snapshot()
 	_, err := h.svc.Remind(h.ctx, domain.ActorSystem, ticket.ID, in)
 	h.isErr(err, domain.ErrTooEarlyToRemind)
+	h.untouched(before)
 	h.journaled("Remind", "TooEarlyToRemind", "", "System")
 }
 
@@ -412,12 +416,14 @@ func TestScenario_hours_allocate_twice(t *testing.T) {
 	testIDs.Start(map[string]int64{"Ticket": 1})
 	var in domain.AllocateInput
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedTicket(h.ctx, domain.ActorClerk, ticket) })
+	before := h.snapshot()
 	err := h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/allocate", `{}`, func() error {
 		_, err := h.svc.Allocate(h.ctx, domain.ActorClerk, ticket.ID, in)
 		return err
 	})
 	h.allowedAgrees("Allocate", allowed, err, true)
 	h.isErr(err, domain.ErrAlreadyAllocated)
+	h.untouched(before)
 	h.journaled("Allocate", "AlreadyAllocated", "", "Clerk")
 }
 
@@ -432,8 +438,10 @@ func TestScenario_hours_remind_new(t *testing.T) {
 	h.ensure("Staff", "exp-1")
 	testIDs.Start(map[string]int64{"Ticket": 1})
 	var in domain.RemindInput
+	before := h.snapshot()
 	_, err := h.svc.Remind(h.ctx, domain.ActorSystem, ticket.ID, in)
 	h.isErr(err, domain.ErrNotAllocated)
+	h.untouched(before)
 	h.journaled("Remind", "NotAllocated", "", "System")
 }
 
@@ -449,11 +457,13 @@ func TestScenario_hours_close_new(t *testing.T) {
 	testIDs.Start(map[string]int64{"Ticket": 1})
 	var in domain.CloseTicketInput
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedTicket(h.ctx, domain.ActorClerk, ticket) })
+	before := h.snapshot()
 	err := h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/close", `{}`, func() error {
 		_, err := h.svc.CloseTicket(h.ctx, domain.ActorClerk, ticket.ID, in)
 		return err
 	})
 	h.allowedAgrees("CloseTicket", allowed, err, true)
 	h.isErr(err, domain.ErrNotAllocated)
+	h.untouched(before)
 	h.journaled("CloseTicket", "NotAllocated", "", "Clerk")
 }

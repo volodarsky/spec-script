@@ -1422,3 +1422,36 @@ func (r memDictSpeciesRepo) all() []*DictSpecies {
 func (m *MemStore) PutDictSpecies(x *DictSpecies) { m.d.DictSpeciess[x.ID] = specrt.Clone(x) }
 
 func (m *MemStore) DictSpecies(id string) *DictSpecies { return m.d.DictSpeciess[id] }
+
+// IDs — id всех записей вида по возрастанию (тесты: снимок хранилища до и после действия).
+func (m *MemStore) IDs(aggregate string) []string {
+	switch aggregate {
+	case "Breed":
+		return slices.Sorted(maps.Keys(m.d.Breeds))
+	case "PriceItem":
+		return slices.Sorted(maps.Keys(m.d.PriceItems))
+	case "Diagnosis":
+		return slices.Sorted(maps.Keys(m.d.Diagnosiss))
+	case "Vaccine":
+		return slices.Sorted(maps.Keys(m.d.Vaccines))
+	case "Staff":
+		return slices.Sorted(maps.Keys(m.d.Staffs))
+	case "Owner":
+		return slices.Sorted(maps.Keys(m.d.Owners))
+	case "Invoice":
+		return slices.Sorted(maps.Keys(m.d.Invoices))
+	case "Visit":
+		return slices.Sorted(maps.Keys(m.d.Visits))
+	case "Vaccination":
+		return slices.Sorted(maps.Keys(m.d.Vaccinations))
+	case "Pet":
+		return slices.Sorted(maps.Keys(m.d.Pets))
+	case "Appointment":
+		return slices.Sorted(maps.Keys(m.d.Appointments))
+	case "Clinic":
+		return slices.Sorted(maps.Keys(m.d.Clinics))
+	case "DictSpecies":
+		return slices.Sorted(maps.Keys(m.d.DictSpeciess))
+	}
+	return nil
+}

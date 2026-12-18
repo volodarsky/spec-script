@@ -60,9 +60,78 @@ type store interface {
 	PutDictChannel(*domain.DictChannel)
 	DictChannel(id string) *domain.DictChannel
 	SeedNumber(key string, n int64)
+	IDs(aggregate string) []string
 	Events() []specrt.Event
 	Notifications() []specrt.Notification
 	Journal() []specrt.JournalEntry
+}
+
+// snapshot — все записи хранилища (вид → id → поля, без номера версии строки) и уведомления: до и после действия.
+func (h *harness) snapshot() snapshot {
+	h.t.Helper()
+	w := snapshot{recs: map[string]map[string]map[string]any{}}
+	for _, id := range h.st.IDs("CaseType") {
+		w.put("CaseType", id, h.st.CaseType(id))
+	}
+	for _, id := range h.st.IDs("Unit") {
+		w.put("Unit", id, h.st.Unit(id))
+	}
+	for _, id := range h.st.IDs("Staff") {
+		w.put("Staff", id, h.st.Staff(id))
+	}
+	for _, id := range h.st.IDs("Board") {
+		w.put("Board", id, h.st.Board(id))
+	}
+	for _, id := range h.st.IDs("Review") {
+		w.put("Review", id, h.st.Review(id))
+	}
+	for _, id := range h.st.IDs("Task") {
+		w.put("Task", id, h.st.Task(id))
+	}
+	for _, id := range h.st.IDs("Case") {
+		w.put("Case", id, h.st.Case(id))
+	}
+	for _, id := range h.st.IDs("WorkCalendar") {
+		w.put("WorkCalendar", id, h.st.WorkCalendar(id))
+	}
+	for _, id := range h.st.IDs("Link") {
+		w.put("Link", id, h.st.Link(id))
+	}
+	for _, id := range h.st.IDs("Region") {
+		w.put("Region", id, h.st.Region(id))
+	}
+	for _, id := range h.st.IDs("Period") {
+		w.put("Period", id, h.st.Period(id))
+	}
+	for _, id := range h.st.IDs("Probe") {
+		w.put("Probe", id, h.st.Probe(id))
+	}
+	for _, id := range h.st.IDs("Label") {
+		w.put("Label", id, h.st.Label(id))
+	}
+	for _, id := range h.st.IDs("Pool") {
+		w.put("Pool", id, h.st.Pool(id))
+	}
+	for _, id := range h.st.IDs("DealExtra") {
+		w.put("DealExtra", id, h.st.DealExtra(id))
+	}
+	for _, id := range h.st.IDs("Deal") {
+		w.put("Deal", id, h.st.Deal(id))
+	}
+	for _, id := range h.st.IDs("Ticket") {
+		w.put("Ticket", id, h.st.Ticket(id))
+	}
+	for _, id := range h.st.IDs("Lot") {
+		w.put("Lot", id, h.st.Lot(id))
+	}
+	for _, id := range h.st.IDs("DictCaseKind") {
+		w.put("DictCaseKind", id, h.st.DictCaseKind(id))
+	}
+	for _, id := range h.st.IDs("DictChannel") {
+		w.put("DictChannel", id, h.st.DictChannel(id))
+	}
+	w.notes = jsonText(h.st.Notifications())
+	return w
 }
 
 // journaled: последняя запись журнала — эта команда этого участника с этим итогом ("ok" или код отказа).
