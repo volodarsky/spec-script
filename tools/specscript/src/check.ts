@@ -665,8 +665,12 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       }
       sim.takeChecks();
       const mark = sim.issueMark();
+      const untouched = JSON.stringify(world);   // самопроверка: исполнение не меняет данные перед действием на месте
       const out = settle(ir, execute(world, sc.when.args));
       pendingHits = sim.takeChecks();
+      // отказ и откат ничего не записывают (F02, D4): мир перед действием — тот же; иначе — ошибка симулятора, не сценария
+      if (out.kind !== 'done' && JSON.stringify(world) !== untouched)
+        fail(sc.id, `симулятор изменил данные при ${out.kind === 'refused' ? `отказе ${out.error}` : 'откате'} — ошибка инструментов SpecScript, сообщите о ней`);
       if (STEP.world && out.kind !== 'done')
         for (const t of sim.burn(mark)) if (!STEP.numbered?.has(t)) (STEP.numbered ??= new Map()).set(t, STEP.prefix.replace(/: $/, ''));
       // номер @number, выданный шагом с отказом: в памяти Go он возвращается, в Postgres — нет; следующий номер не предсказать
@@ -740,6 +744,27 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
             else
               fail(sc.id, `then: ${name}.${k} = ${JSON.stringify(v)}, модель даёт ${JSON.stringify(got[k])}${where(got[k], v)}`);
         });
+        // then.unchanged (F02): после действия — как до него; у записи — поля модели и вычисляемые; others — все записи,
+        // которых нет в then. Как и у then.<Вид>: неизменное поле симулятор проверяет и у команды с кодом агента (impl/);
+        // что код агента его не трогает — проверяет Go-тест
+        if (sc.then.unchanged) {
+          const listed = new Set(Object.entries<Dict[]>(sc.then.states).flatMap(([t, l]) => (thenIds(ir, sc.given, t, l) as string[]).map(id => `${t}|${id}`)));
+          const recs = sc.then.unchanged.records.map(r => ({ type: r.type, id: r.id ?? Object.keys(world[r.type] ?? {})[0], fields: r.fields }));
+          if (sc.then.unchanged.others) for (const [t, byId] of Object.entries(world)) for (const id of Object.keys(byId))
+            if (!listed.has(`${t}|${id}`) && !recs.some(r => r.type === t && r.id === id)) recs.push({ type: t, id, fields: 'all' });
+          for (const r of recs) {
+            const a = ir.aggregates[r.type], name = Object.keys(world[r.type]).length > 1 ? `${r.type} ${r.id}` : r.type;
+            const was = withDerived(a, world[r.type][r.id]), now = out.world[r.type]?.[r.id];
+            if (!now) { fail(sc.id, `then.unchanged: ${name} — запись удалена`); continue; }
+            const got = withDerived(a, now);
+            // все поля — в порядке модели, затем вычисляемые
+            const fields = r.fields === 'all' ? [...new Set([...Object.keys(a.fields), ...Object.keys(a.derived ?? {}), ...Object.keys(was), ...Object.keys(got)])] : r.fields;
+            for (const k of fields) {
+              if (same(got[k], was[k])) continue;
+              fail(sc.id, `then.unchanged: ${name}.${k} = ${got[k] === undefined ? 'пусто' : JSON.stringify(got[k])}, было ${was[k] === undefined ? 'пусто' : JSON.stringify(was[k])}`);
+            }
+          }
+        }
         // созданные одного вида — по порядку: then.created: Вид: [ … ]
         const nthOf = (t: string, n: number) => out.created.filter(y => y.type === t)[n];
         for (const t of new Set(out.created.map(m => m.type))) {
@@ -822,6 +847,11 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
 
         const exp = sc.then.events.map((e: { name: string }) => e.name).sort().join(', '), got = out.events.map(e => e.name).sort().join(', ');
         if (exp !== got) fail(sc.id, `then: события [${exp}], модель даёт [${got}]`);
+        // порядок (F02): только когда набор совпал — иначе ошибка выше
+        else if (sc.then.eventsInOrder) {
+          const want = sc.then.events.map((e: { name: string }) => e.name), order = out.events.map(e => e.name);
+          if (want.join() !== order.join()) fail(sc.id, `then.events: порядок [${order.join(', ')}], ожидался [${want.join(', ')}] (eventsInOrder)`);
+        }
         const seen: Record<string, number> = {}; // одноимённые события — по порядку появления
         for (const e of sc.then.events) {
           const k = seen[e.name] = (seen[e.name] ?? -1) + 1;

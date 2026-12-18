@@ -9020,3 +9020,52 @@ test('гарантии (F02, M1): check проверяет then.unchanged по �
   // шаг: созданное прошлым шагом — в данных перед шагом; ошибка — с номером шага
   assert.match(msg('flow'), /^шаг 3 \(Pay\): then\.unchanged\.Account\.a-3: записи Account a-3 нет в данных перед действием \(есть: a-1, a-2\)$/);
 });
+
+// F02 (1.13), M2: check сравнивает гарантии по симулятору — после действия против перед ним (у шага — перед шагом)
+test('гарантии (F02, M2): check — unchanged по полям, записи и others; порядок событий при eventsInOrder; у шага — относительно данных перед шагом', () => {
+  const one = (id: string, given: string, when: string, then: string) => ` - id: ${id}
+   section: s
+   title: ${id}
+   given: ${given}
+   when: ${when}
+   then: ${then}
+`;
+  const A1 = '{Account: {id: a-1, status: Open}}', A2 = '{Account: [{id: a-1, status: Open}, {id: a-2, status: Open}]}';
+  const PAY = '{Pay: {amount: 40}, by: Clerk}', FULL = '{Pay: {amount: 100}, by: Clerk}';
+  const scen = SCEN([
+    one('ok-fields', A1, PAY, '{Account: {status: Partly}, events: [Paid1], unchanged: {Account: [total]}}'),
+    one('ok-others', A2, '{Pay: {amount: 40}, by: Clerk, on: a-1}', '{Account: {id: a-1, paid: 40, status: Partly}, events: [Paid1], unchanged: {others: true}}'),
+    one('ok-order', A1, FULL, '{Account: {status: Paid}, events: [Paid1, Closed], eventsInOrder: true}'),
+    one('ok-set', A1, FULL, '{Account: {status: Paid}, events: [Closed, Paid1]}'),
+    one('ok-refused', A2, '{Pay: {amount: 400}, by: Clerk, on: a-1}', '{error: Overpay, unchanged: {others: true}}'),
+    one('bad-field', A1, PAY, '{Account: {status: Partly}, events: [Paid1], unchanged: {Account: [total, paid]}}'),
+    one('bad-all', A1, PAY, '{events: [Paid1], unchanged: {Account: all}}'),
+    one('bad-others', A2, '{Pay: {amount: 40}, by: Clerk, on: a-1}', '{events: [Paid1], unchanged: {others: true}}'),
+    one('bad-order', A1, FULL, '{Account: {status: Paid}, events: [Closed, Paid1], eventsInOrder: true}'),
+  ].join('') + ` - id: flow
+   section: s
+   title: Шаг — относительно данных перед шагом
+   given: ${A1}
+   steps:
+     - when: {Pay: {amount: 40}, by: Clerk, at: "2026-03-05T09:00:00Z"}
+       then: {Account: {paid: 40}, events: [Paid1]}
+     - when: {Pay: {amount: 10}, by: Clerk}
+       then: {Account: {paid: 50}, events: [Paid1], unchanged: {Account: [total, at]}}
+     - when: {Pay: {amount: 10}, by: Clerk, at: "2026-03-05T10:00:00Z"}
+       then: {Account: {paid: 60}, events: [Paid1], unchanged: {Account: [at]}}
+`);
+  const dir = project(FLOW_MODEL, scen);
+  const errors = jsonCLI(dir, 'check').diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => [d.scenario, d.message]);
+  const by = (s: string) => errors.filter(([x]: string[]) => x === s).map(([, m]: string[]) => m);
+  assert.deepEqual([...new Set(errors.map(([s]: string[]) => s))].sort(), ['bad-all', 'bad-field', 'bad-order', 'bad-others', 'flow'], JSON.stringify(errors));
+  assert.deepEqual(by('bad-field'), ['then.unchanged: Account.paid = 40, было 0']);
+  // запись целиком: все изменённые поля, в том числе статус и время
+  assert.deepEqual(by('bad-all'), ['then.unchanged: Account.status = "Partly", было "Open"', 'then.unchanged: Account.paid = 40, было 0',
+    'then.unchanged: Account.at = "2026-01-01T06:00:00Z", было пусто']);
+  // others — записи, которых нет в then: и цель действия, если её нет в then
+  assert.deepEqual(by('bad-others'), ['then.unchanged: Account a-1.status = "Partly", было "Open"', 'then.unchanged: Account a-1.paid = 40, было 0',
+    'then.unchanged: Account a-1.at = "2026-01-01T06:00:00Z", было пусто']);
+  assert.deepEqual(by('bad-order'), ['then.events: порядок [Paid1, Closed], ожидался [Closed, Paid1] (eventsInOrder)']);
+  // шаг 2 — время прошлого шага, at не меняется; шаг 3 — новое время: «было» — время после шага 2
+  assert.deepEqual(by('flow'), ['шаг 3 (Pay): then.unchanged: Account.at = "2026-03-05T10:00:00Z", было "2026-03-05T09:00:00Z"']);
+});
