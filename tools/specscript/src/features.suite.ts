@@ -1,7 +1,7 @@
 // Конструкции языка end-to-end на маленьком проекте во временном каталоге: модель -> IR -> симулятор (check) -> Go (сборка).
-// node --test src/features.test.ts   (go build — если go есть в PATH)
+// node --test src/features.suite.ts   (все тесты одним процессом; npm test — шардами src/features-N.test.ts; go build — если go есть в PATH)
 
-import { test, after } from 'node:test';
+import { test as nodeTest, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, symlinkSync, readdirSync, rmSync, existsSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,6 +16,20 @@ import { commandPlan, planProblems, type CommandPlan } from './exec-plan.ts';
 import { checkCoverage } from './coverage/checks.ts';
 
 const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..');
+// Шарды (npm test: src/features-N.test.ts — процессы параллельно). Тесты с Postgres (SPEC_PG_URL, --postgres, verify) —
+// все в шарде 0, по одному: тестовая база одна, каждый прогон пересоздаёт схему. В других шардах адрес базы заменён
+// заведомо нерабочим: тест, который всё же пошёл в базу, падает (его надо отнести к Postgres), а не мешает соседу и не
+// пропускает Postgres молча. Без SPEC_TEST_SHARDS (node --test src/features.suite.ts) — все тесты в одном процессе.
+const SHARDS = Number(process.env.SPEC_TEST_SHARDS ?? 1), SHARD = Number(process.env.SPEC_TEST_SHARD ?? 0);
+const USES_PG = /SPEC_PG_URL|--postgres|'verify'|kind: postgres/;   // и проекты на Postgres: их Go-тесты идут в базу
+if (SHARDS > 1 && SHARD > 0 && process.env.SPEC_PG_URL) process.env.SPEC_PG_URL = 'postgres://not-in-this-shard@127.0.0.1:1/none?sslmode=disable';
+let order = 0;
+const test = ((name: string, ...rest: any[]) => {
+  const pg = USES_PG.test(String(rest.at(-1)));
+  const shard = SHARDS < 2 ? 0 : pg ? 0 : 1 + (order++ % (SHARDS - 1));
+  if (shard !== SHARD) return;
+  return (nodeTest as any)(name, ...rest);
+}) as typeof nodeTest;
 const BIN = join(TOOLS, 'bin', 'specscript.ts');
 const HAS_GO = spawnSync('go', ['version']).status === 0;
 // На время перехода (этап 3, D4) каждое выражение каждой модели разбирают оба разбора: расхождение — ошибка модели.

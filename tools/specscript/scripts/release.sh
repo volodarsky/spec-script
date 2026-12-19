@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Релиз инструментов SpecScript: одна версия у плагина Claude Code, генераторов и общего Go-кода.
 #   tools/specscript/scripts/release.sh <X.Y.Z> [--push] [--install]
+#   tools/specscript/scripts/release.sh <X.Y.Z> --check   — только проверки шага 3, без коммита и тегов (с любой ветки)
 # Что делает:
 #   1. проверяет: ветка main, рабочая копия чистая, тегов этой версии ещё нет;
 #   2. ставит версию в package.json и .claude-plugin/plugin.json (без новой версии Claude Code не обновит плагин);
@@ -14,11 +15,15 @@
 #   6. --install (вместе с --push) — переводит на эту версию плагины на этой машине: Claude Code (каталог spec-dev по тегу)
 #      и OpenCode (пакет по тегу; прежняя версия из конфига убирается).
 # Выпущенные теги не переставляют: исправление — новая версия.
+# Пройденный шаг проверок отмечается в .git/specscript-release/ (вне истории): ключ — коммит, версия, node и go. Повтор
+# на том же коммите (после --check или упавшего выпуска) пройденные шаги не повторяет; любой новый коммит — всё заново.
+# Время каждого шага — в выводе.
 set -euo pipefail
-V="${1:-}"; PUSH=""; INSTALL=""
-[[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "release.sh <X.Y.Z> [--push] [--install]  — версия, например 0.2.0"; exit 1; }
-for a in "${@:2}"; do case "$a" in --push) PUSH=1;; --install) INSTALL=1;; *) echo "✖ неизвестный аргумент $a (есть --push, --install)"; exit 1;; esac; done
+V="${1:-}"; PUSH=""; INSTALL=""; CHECK=""
+[[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "release.sh <X.Y.Z> [--push] [--install] | --check  — версия, например 0.2.0"; exit 1; }
+for a in "${@:2}"; do case "$a" in --push) PUSH=1;; --install) INSTALL=1;; --check) CHECK=1;; *) echo "✖ неизвестный аргумент $a (есть --push, --install, --check)"; exit 1;; esac; done
 [ -z "$INSTALL" ] || [ -n "$PUSH" ] || { echo "✖ --install — только вместе с --push: плагины ставятся с GitHub по тегу"; exit 1; }
+[ -z "$CHECK" ] || [ -z "$PUSH" ] || { echo "✖ --check — только проверки: без --push и --install"; exit 1; }
 T="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="$(node -p 'require(process.argv[1]).repository' "$T/package.json")"
 [[ "$REPO" =~ ^github:[a-zA-Z0-9._-]+/[a-zA-Z0-9._-]+$ ]] || { echo "✖ package.json: нужен repository вида github:владелец/репозиторий"; exit 1; }
@@ -34,7 +39,7 @@ if [ -n "$PUSH" ]; then
   esac
 fi
 
-[ "$(git branch --show-current)" = "main" ] || { echo "✖ релиз — с ветки main"; exit 1; }
+[ -n "$CHECK" ] || [ "$(git branch --show-current)" = "main" ] || { echo "✖ релиз — с ветки main (проверки — с любой: --check)"; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "✖ рабочая копия не чистая: закоммитьте или уберите изменения"; git status --short; exit 1; }
 git var GIT_AUTHOR_IDENT >/dev/null 2>&1 && git var GIT_COMMITTER_IDENT >/dev/null 2>&1 \
   || { echo "✖ git не знает автора коммита выпуска: задайте user.name и user.email или GIT_AUTHOR_NAME/EMAIL и GIT_COMMITTER_NAME/EMAIL"; exit 1; }
@@ -54,53 +59,94 @@ grep -q "\"version\": \"$V\"" "$T/.claude-plugin/plugin.json" && grep -q "\"vers
   || { echo "✖ версия не записалась в package.json / plugin.json"; exit 1; }
 
 log="$(mktemp)"   # вывод шага показывается, только если шаг упал
-echo "== Тесты инструментов"
+started=$SECONDS
+STAMP_DIR="$(cd "$(git rev-parse --git-common-dir)" && pwd)/specscript-release"
+STAMP="$STAMP_DIR/$(git rev-parse HEAD)-$V-$(node -v)-$(go version 2>/dev/null | awk '{print $3}')"
+# step <имя> <заголовок>: тело — функция step_<имя>; пройден на этом коммите — пропуск; иначе — время и отметка
+step() {
+  local name="$1" title="$2" s=$SECONDS
+  if [ -f "$STAMP" ] && grep -qx "$name" "$STAMP"; then echo "== $title — пройден на этом коммите, пропуск"; return; fi
+  echo "== $title"
+  "step_$name"
+  mkdir -p "$STAMP_DIR"; echo "$name" >>"$STAMP"
+  echo "   ($(( SECONDS - s )) с)"
+}
+
 # общий Go-код — и на настоящих Postgres (сессии, Relay) и Keycloak (вход: токен, introspection, вход через сервис)
-docker info >/dev/null 2>&1 || { echo "✖ релиз — с Docker: тесты runtime на Postgres и Keycloak"; exit 1; }
-pgurl="$("$T/scripts/pg.sh")" kcurl="$("$T/scripts/keycloak.sh")"
-(cd "$T" && SPEC_PG_URL="$pgurl" SPEC_KEYCLOAK_URL="$kcurl" npm test >"$log" 2>&1) || { tail -40 "$log"; echo "✖ npm test"; exit 1; }
-echo "== verify примера (рабочая копия)"
-(cd "$R/examples/vetclinic" && npm run verify -- --ci >"$log" 2>&1) || { tail -40 "$log"; echo "✖ examples/vetclinic: npm run verify -- --ci"; exit 1; }
+step_tests() {
+  docker info >/dev/null 2>&1 || { echo "✖ релиз — с Docker: тесты runtime на Postgres и Keycloak"; exit 1; }
+  local pgurl kcurl
+  pgurl="$("$T/scripts/pg.sh")" kcurl="$("$T/scripts/keycloak.sh")"
+  (cd "$T" && SPEC_PG_URL="$pgurl" SPEC_KEYCLOAK_URL="$kcurl" npm test >"$log" 2>&1) || { tail -40 "$log"; echo "✖ npm test"; exit 1; }
+}
+step_verify_example() {
+  (cd "$R/examples/vetclinic" && npm run verify -- --ci >"$log" 2>&1) || { tail -40 "$log"; echo "✖ examples/vetclinic: npm run verify -- --ci"; exit 1; }
+}
 # проверочный проект: все конструкции языка — ключи, время, json, членство, часть, участник, заготовки — на Postgres
-echo "== verify проверочного проекта (tools/lab)"
-(cd "$R/tools/lab" && npm run verify -- --ci >"$log" 2>&1) || { tail -40 "$log"; echo "✖ tools/lab: npm run verify -- --ci"; exit 1; }
-echo "== Сравнение симулятора с Go в памяти и на Postgres"
+step_verify_lab() {
+  (cd "$R/tools/lab" && npm run verify -- --ci >"$log" 2>&1) || { tail -40 "$log"; echo "✖ tools/lab: npm run verify -- --ci"; exit 1; }
+}
 # Пропуски и расхождения сверяет scripts/parity-check.mjs — тот же список, что у compat.sh.
-for project in examples/vetclinic tools/lab; do
-  status=0; (cd "$R/$project" && node "$T/bin/specscript.ts" parity --include-reads --postgres --cases 12 --seed 27 --json >"$log") || status=$?
-  node "$T/scripts/parity-check.mjs" "$log" "$project" "$status" || { echo "✖ $project: parity"; exit 1; }
-done
-rm -f "$log"
+step_parity() {
+  local project status
+  for project in examples/vetclinic tools/lab; do
+    status=0; (cd "$R/$project" && node "$T/bin/specscript.ts" parity --include-reads --postgres --cases 12 --seed 27 --json >"$log") || status=$?
+    node "$T/scripts/parity-check.mjs" "$log" "$project" "$status" || { echo "✖ $project: parity"; exit 1; }
+  done
+}
 # Контрольные изменения: все мутации модели и детерминированная выборка мутаций Go (8, seed 27 — GO_LIMIT, GO_SEED
 # в mutate-check.mjs: он же проверяет полноту набора и сводку по массиву мутаций). Падает только на новой
 # выжившей — её нет в mutations.yaml (equivalent — с причиной, known — принятые пробелы). Отчёты — в каталоге из вывода.
-echo "== Контрольные изменения (mutate): новых выживших нет"
-mut="$(mktemp -d)"
-for project in examples/vetclinic tools/lab; do
-  for mode in model go; do
-    args=(--strict --json); [ "$mode" = go ] && args+=(--go --limit 8 --seed 27)
-    rep="$mut/$(basename "$project")-$mode.json"; status=0
-    (cd "$R/$project" && node "$T/bin/specscript.ts" mutate "${args[@]}" >"$rep") || status=$?
-    node "$T/scripts/mutate-check.mjs" "$rep" "$project" "$status" "$mode" || { echo "✖ $project: mutate ($mode) — отчёт $rep"; exit 1; }
+step_mutate() {
+  local mut project mode args rep status
+  mut="$(mktemp -d)"
+  for project in examples/vetclinic tools/lab; do
+    for mode in model go; do
+      args=(--strict --json); [ "$mode" = go ] && args+=(--go --limit 8 --seed 27)
+      rep="$mut/$(basename "$project")-$mode.json"; status=0
+      (cd "$R/$project" && node "$T/bin/specscript.ts" mutate "${args[@]}" >"$rep") || status=$?
+      node "$T/scripts/mutate-check.mjs" "$rep" "$project" "$status" "$mode" || { echo "✖ $project: mutate ($mode) — отчёт $rep"; exit 1; }
+    done
   done
-done
-rm -rf "$mut"
+  rm -rf "$mut"
+}
 # Поиск контрпримеров (D8 плана 1.14): explore в симуляторе с фиксированным seed — находки только принятые человеком
-# (ACCEPTED в explore-check.mjs), два запуска — один JSON.
-echo "== Поиск контрпримеров (explore): только принятые находки, детерминизм"
-exp="$(mktemp -d)"
-for project in examples/vetclinic tools/lab; do
-  a="$exp/$(basename "$project")-1.json"; b="$exp/$(basename "$project")-2.json"; status=0
-  (cd "$R/$project" && node "$T/bin/specscript.ts" explore --seed 7 --json >"$a") || status=$?
-  (cd "$R/$project" && node "$T/bin/specscript.ts" explore --seed 7 --json >"$b") || true
-  node "$T/scripts/explore-check.mjs" "$a" "$b" "$project" "$status" || { echo "✖ $project: explore — отчёты $exp"; exit 1; }
-done
-rm -rf "$exp"
+# (ACCEPTED в explore-check.mjs), два запуска — один JSON. Проекты — параллельно (Postgres не нужен); в проекте —
+# по очереди: запуск пишет out/model.ir.json.
+step_explore() {
+  local exp project pids=() failed=0
+  exp="$(mktemp -d)"
+  for project in examples/vetclinic tools/lab; do
+    (
+      a="$exp/$(basename "$project")-1.json"; b="$exp/$(basename "$project")-2.json"; status=0
+      (cd "$R/$project" && node "$T/bin/specscript.ts" explore --seed 7 --json >"$a") || status=$?
+      (cd "$R/$project" && node "$T/bin/specscript.ts" explore --seed 7 --json >"$b") || true
+      node "$T/scripts/explore-check.mjs" "$a" "$b" "$project" "$status" || { echo "✖ $project: explore — отчёты $exp"; exit 1; }
+    ) & pids+=($!)
+  done
+  for p in "${pids[@]}"; do wait "$p" || failed=1; done
+  [ "$failed" = 0 ] || exit 1
+  rm -rf "$exp"
+}
+step_compat() {
+  (cd "$T" && scripts/smoke.sh | tail -2)
+  if [[ "$V" == 1.* ]]; then bash "$T/scripts/compat.sh"; fi
+}
+
+step tests "Тесты инструментов"
+step verify_example "verify примера (рабочая копия)"
+step verify_lab "verify проверочного проекта (tools/lab)"
+step parity "Сравнение симулятора с Go в памяти и на Postgres"
+step mutate "Контрольные изменения (mutate): новых выживших нет"
+step explore "Поиск контрпримеров (explore): только принятые находки, детерминизм"
 [ -z "$(git status --porcelain -- examples tools/lab)" ] || { echo "✖ verify изменил сгенерированное в examples/ или tools/lab — закоммитьте это до релиза"; exit 1; }
-echo "== Сборка и проверка пакета"
-(cd "$T" && node scripts/build.mjs && scripts/smoke.sh | tail -2)
-if [[ "$V" == 1.* ]]; then
-  bash "$T/scripts/compat.sh"
+echo "== Сборка пакета"
+(cd "$T" && node scripts/build.mjs)
+step compat "Проверка пакета (smoke) и обновление с прежних выпусков (compat)"
+echo "Проверки — $(( SECONDS - started )) с"
+if [ -n "$CHECK" ]; then
+  echo "✔ проверки выпуска $V пройдены на $(git rev-parse --short HEAD): выпуск этого коммита их не повторит"
+  exit 0   # файлы версии вернёт restore_version
 fi
 
 git add "${VERSION_FILES[@]}"

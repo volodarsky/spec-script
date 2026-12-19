@@ -120,7 +120,13 @@ replace specdev/specscript => ../node_modules/@specdev/specscript/runtime
 tools/specscript/scripts/release.sh X.Y.Z          # проверки, сборка, коммит «Релиз vX.Y.Z», теги vX.Y.Z и npm-vX.Y.Z
 tools/specscript/scripts/release.sh X.Y.Z --push   # то же и отправка main с тегами
 tools/specscript/scripts/release.sh X.Y.Z --push --install   # и перевести на эту версию плагины Claude Code и OpenCode на этой машине
+tools/specscript/scripts/release.sh X.Y.Z --check  # только проверки (с любой ветки): выпуск этого коммита их не повторит
 ```
+
+Каждый шаг проверок печатает своё время. Пройденный шаг отмечается в `.git/specscript-release/` (вне истории) для коммита,
+версии, Node.js и Go: выпуск того же коммита — после `--check` на ветке разработки (`main` переходит на неё без нового
+коммита) или после упавшего выпуска — пройденные шаги пропускает; новый коммит проверяется заново целиком. Сборка
+пакета, коммит и теги — всегда.
 
 Для проверки TypeScript-клиента установите также зависимости `examples/vetclinic/web` (`npm ci`).
 Скрипт ставит версию в `package.json` и `.claude-plugin/plugin.json`, гоняет тесты инструментов (с проверкой типов плагина
