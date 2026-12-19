@@ -9703,3 +9703,27 @@ test('diff (F04, M4): --page — автономная страница: верс
   assert.match(und, /Соседние входы — выборка: seed 1, до 10 на сценарий/);
   assert.deepEqual(jsonCLI(dir, 'diff', '--base', 'HEAD', '--page', '--json').diagnostics.map((d: any) => d.code), ['cli.option']);
 });
+
+test('diff (F04, M5): сценарий с шагами — различие шага и соседние входы шага с номером (inv/pay-flow при изменённой границе)', () => {
+  const dir = vetCopy(), tsp = join(dir, 'tsp/invoice.tsp'), spec = join(dir, 'spec/invoice.scenarios.yaml');
+  const git = (...args: string[]) => { const r = sh(dir, 'git', ['-c', 'user.name=Test', '-c', 'user.email=test@invalid', ...args]); assert.ok(r.ok, r.out); };
+  // у Pay остаётся только сценарий с шагами: соседние входы — от его шагов
+  const blocks = readFileSync(spec, 'utf8').split(/^(?= {2}- id: )/m);
+  writeFileSync(spec, blocks.filter(b => !(b.startsWith('  - id: ') && /^\s+Pay:/m.test(b) && !/steps:/.test(b))).join(''));
+  git('init', '-q');
+  assert.ok(specscript(dir, 'ir').ok);
+  git('add', '-A'); git('add', '-f', 'out/model.ir.json'); git('commit', '-qm', 'база');
+  edit(tsp, '<= self.total + 10000"', '<= self.total + 100000"');
+  const r = jsonCLI(dir, 'diff', '--base', 'HEAD', '--budget', '20', '--page', 'diff.html').result;
+  // шаг 2 (больше остатка — отказ) теперь успех; шаги после — с причиной
+  assert.deepEqual(r.observations.changed.map((c: any) => [c.scenario, c.step]), [['inv/pay-flow', 2]]);
+  const pay = r.described.commands.find((c: any) => c.command === 'Invoice.Pay');
+  assert.deepEqual(pay.scenarios.map((s: any) => [s.scenario, s.step, s.text]), [['inv/pay-flow', 2, 'отказ Overpayment → успех']]);
+  const d = r.behavior.differences.find((x: any) => x.scenario === 'inv/pay-flow');
+  assert.ok(d && d.flowStep >= 1 && d.base[d.step - 1] === 'отказ Overpayment' && d.current[d.step - 1] === 'выполнена', JSON.stringify(r.behavior.differences));
+  // шаги до изменённого — как в сценарии (в последовательности)
+  assert.equal(d.sequence.length, d.flowStep);
+  const html = readFileSync(join(dir, 'diff.html'), 'utf8');
+  assert.match(html, /Сценарий inv\/pay-flow \(шаг 2\)/);
+  assert.match(html, new RegExp(`Соседний вход от inv/pay-flow \\(шаг ${d.flowStep}\\)`));
+});
