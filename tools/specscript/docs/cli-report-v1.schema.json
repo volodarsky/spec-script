@@ -112,6 +112,18 @@
               "other": { "type": "array", "items": { "$ref": "#/definitions/wordsChange" } }, "error": { "type": "string" }
             }
           },
+          "limits": {
+            "type": "object", "required": ["notCompared", "undecided", "impl", "outside"],
+            "properties": {
+              "notCompared": { "type": "array", "items": { "type": "object", "required": ["scenario", "reason"] } },
+              "undecided": { "type": "object", "required": ["appeared", "disappeared", "both"],
+                "properties": { "appeared": { "type": "array" }, "disappeared": { "type": "array" }, "both": { "type": "array" },
+                  "neighbours": { "type": "object", "required": ["appeared", "disappeared"] } } },
+              "impl": { "type": "array", "items": { "type": "object", "required": ["command", "rules", "agentParams", "changedCalls"] } },
+              "sample": { "type": "object", "required": ["seed", "budget", "depth", "tried"] },
+              "outside": { "$ref": "#/definitions/strings" }
+            }
+          },
           "behavior": {
             "type": "object", "required": ["inputs", "seed", "budget", "depth", "tried", "commands", "differences", "skipped"],
             "properties": {

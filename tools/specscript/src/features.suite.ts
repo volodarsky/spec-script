@@ -9627,3 +9627,37 @@ test('diff (F04, M2): изменения словами модели по ком
   const label = pay(run(['переплата не больше 100 ₽ — излишек отдают сдачей', 'переплата до 100 ₽ — сдача']));
   assert.deepEqual([label.descriptionOnly, label.plan, label.scenarios], [true, [], []]);
 });
+
+test('diff (F04, M3): ограничения анализа — «не определено» по группам (стало, перестало, в обеих), следствия шага, код агента (impl/); skipped — как в 1.14', () => {
+  const dir = vetCopy(), tsp = join(dir, 'tsp/invoice.tsp');
+  const git = (...args: string[]) => { const r = sh(dir, 'git', ['-c', 'user.name=Test', '-c', 'user.email=test@invalid', ...args]); assert.ok(r.ok, r.out); };
+  git('init', '-q');
+  assert.ok(specscript(dir, 'ir').ok);
+  git('add', '-A'); git('add', '-f', 'out/model.ir.json'); git('commit', '-qm', 'база');
+  const clean = readFileSync(tsp, 'utf8');
+  const cash = clean.replace('@branch(#{ to: InvoiceStatus.PartiallyPaid })\n  Pay(', `@branch(#{ when: "input.method == 'Cash'", to: InvoiceStatus.PartiallyPaid })\n  Pay(`);
+  const diff = () => jsonCLI(dir, 'diff', '--base', 'HEAD', '--inputs', 'scenarios').result;
+  const ids = (xs: any[]) => xs.map((x: any) => x.step ? `${x.scenario}#${x.step}` : x.scenario);
+  writeFileSync(tsp, cash);
+  const appeared = diff();
+  assert.deepEqual(ids(appeared.limits.undecided.appeared), ['inv/pay-part', 'inv/pay-min', 'inv/pay-flow#1']);
+  assert.deepEqual(appeared.limits.notCompared.map((x: any) => [x.step, x.after]), [[2, 1], [3, 1], [4, 1]]);
+  // D9 (вариант 2): «не определено» остаётся и в skipped, как в 1.14
+  assert.equal(appeared.observations.skipped.length, 6);
+  assert.equal(appeared.limits.sample, undefined);
+  const text = specscript(dir, 'diff', '--base', 'HEAD', '--inputs', 'scenarios').out;
+  assert.ok(/стало в текущей версии: inv\/pay-part, inv\/pay-min, inv\/pay-flow \(шаг 1\)/.test(text) && /следствие шага 1/.test(text) && /Соседние входы не искали \(--inputs scenarios\)/.test(text), text);
+  // база — с неопределённым, текущая — без: перестало; та же неопределённость и правка подписи — в обеих
+  assert.ok(specscript(dir, 'ir').ok);
+  git('add', '-A'); git('add', '-f', 'out/model.ir.json'); git('commit', '-qm', 'наличные');
+  writeFileSync(tsp, clean);
+  assert.deepEqual(ids(diff().limits.undecided.disappeared), ['inv/pay-part', 'inv/pay-min', 'inv/pay-flow#1']);
+  writeFileSync(tsp, cash.replace('переплата не больше 100 ₽ — излишек отдают сдачей', 'переплата до 100 ₽ — сдача'));
+  const both = diff().limits.undecided;
+  assert.deepEqual([ids(both.both), both.appeared, both.disappeared], [['inv/pay-part', 'inv/pay-min', 'inv/pay-flow#1'], [], []]);
+  // код агента: изменён вызов правила с ответом из impl/ — сравнение условное, изменение не проверено
+  writeFileSync(tsp, cash.replace('insuranceCovers(self, input.policyNumber, input.amount)', 'insuranceCovers(self, input.policyNumber, input.amount + 1)'));
+  const impl = diff().limits.impl.find((x: any) => x.command === 'Invoice.PayByInsurance');
+  assert.deepEqual([impl.rules, impl.changedCalls], [['insuranceCovers'], ['aggregates.Invoice.commands.PayByInsurance.guards.5.expr']]);
+  assert.match(specscript(dir, 'diff', '--base', 'HEAD', '--inputs', 'scenarios').out, /изменён вызов insuranceCovers .*изменение не проверено/);
+});

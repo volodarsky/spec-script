@@ -8,6 +8,7 @@ import { impact, relatedCommands } from './impact.ts';
 import { baseSnapshot, changedCommands, compareRuns, migrationFiles, planDiff, resultText } from './plan-diff.ts';
 import { behaviorCommands, behaviorDiff, behaviorText, type Behavior } from './diff-behavior.ts';
 import { commandWords, wordsDiff, wordsText } from './diff-words.ts';
+import { limitsOf, limitsText } from './diff-limits.ts';
 import { ownerOf } from './lib.ts';
 import { loadProfile } from './rel.ts';
 
@@ -72,7 +73,8 @@ async function review() {
   const migrations = migrationFiles(snapshot.commit);
   const ids = observationKeys(files);   // многошаговый — по наблюдению на шаг
   const now = simulate(ir, files);
-  const observations = compareRuns(ids, simulate(snapshot.ir, files), now, brokenGuarantees(now));
+  const was = simulate(snapshot.ir, files);
+  const observations = compareRuns(ids, was, now, brokenGuarantees(now));
   const changed = changedCommands(snapshot.ir, ir, changes);
   for (const [key, list] of examplesByOperation(snapshot.ir, files)) if (!examples.has(key)) examples.set(key, list);
   const commands = relatedCommands(ir, changed, examples, snapshot.ir);
@@ -125,7 +127,9 @@ async function review() {
   if (wordsError) log(`Словами модели: не удалось построить текст модели (${wordsError})`);
   wordsText(byCommand, words.other).forEach(l => log(l));
   const described = { commands: byCommand, other: words.other, ...(wordsError ? { error: wordsError } : {}) };
-  return { base, commit: snapshot.commit, changes, commands, migrations, observations, described, ...(behavior ? { behavior: { inputs, ...behavior } } : {}) };
+  const limits = limitsOf(snapshot.ir, ir, ids, was, now, observations.skipped, byCommand.map(c => c.command), changes, behavior);
+  limitsText(limits).forEach(l => log(l));
+  return { base, commit: snapshot.commit, changes, commands, migrations, observations, described, limits, ...(behavior ? { behavior: { inputs, ...behavior } } : {}) };
 }
 
 try { report.finish({ result: await review() }); }
