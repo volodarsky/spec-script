@@ -40,6 +40,7 @@ export type Finding = {
   flowStep?: number;   // сценарий с шагами: номер изменённого шага
   mutant?: string[];   // --mutants: исход мутанта на той же последовательности
   differ?: string;     // --mutants: первое различие модели и мутанта
+  kind?: string;       // мутант с key (diff): вид различия — ключ находки
 };
 
 // ожидание шага цепочки: в наблюдении шагов (traceFlow) then не сверяется — пустой успех для формы
@@ -102,7 +103,11 @@ export function runSequence(ir: IR, sc: CommandScenario, point: SourcePoint | un
   } catch (e) {
     const c = classify(e);
     if ('skipped' in c) return { outcome: [], skipped: c.skipped };
-    return { guarantee: guaranteeOf(ir, c.kind, c.id), step: seq.length, outcome: [KIND_TEXT[c.kind]] };
+    // шаги до ошибки (трасса их отдаёт): номер шага ошибки и исходы прошлых — для сравнения версий (diff) и текста
+    const partial = (e as any)?.partial as (Step | undefined)[] | undefined;
+    if (!partial) return { guarantee: guaranteeOf(ir, c.kind, c.id), step: seq.length, outcome: [KIND_TEXT[c.kind]] };
+    const done = partial.filter(Boolean).slice(0, seq.length - 1);
+    return { guarantee: guaranteeOf(ir, c.kind, c.id), step: done.length + 1, outcome: [...done.map(st => (st!.error ? `отказ ${st!.error}` : 'выполнена')), KIND_TEXT[c.kind]] };
   }
 }
 
@@ -173,20 +178,25 @@ function draftOf(ir: IR, raw: Dict | undefined, sc: CommandScenario, seq: Move[]
 
 // mutant — поиск входа, на котором мутант (копия IR с мутацией) и модель дают разный результат (D7); type — сценарии
 // всего вида (у команды мутации своих сценариев нет: её достигают цепочки)
-export type Mutant = { id: string; description: string; ir: IR; n?: number };
+// names — как назвать две модели в тексте различия (diff: «текущая», «база»), flip — мутант в тексте первым; key — различия, которые считаются разными
+// находками (diff: команда, исходы шага и место записи), без key — одна находка на мутанта
+export type Mutant = { id: string; description: string; ir: IR; n?: number; names?: [string, string]; flip?: boolean; key?: (d: MutantDifference, seq: Move[]) => string };
+export type MutantDifference = { step: number; text: string; mutant: string[]; model: string[]; path?: string };
 export type Options = { seed: number; budget: number; depth: number; command?: string; scenario?: string; go?: boolean; mutant?: Mutant; type?: string };
 
 // первое различие модели и мутанта на последовательности: исход шага, затем записи, события, уведомления (как parity)
-export function mutantDiff(ir: IR, m: Mutant, sc: CommandScenario, point: SourcePoint | undefined, seq: Move[], r = runSequence(ir, sc, point, seq)) {
+export function mutantDiff(ir: IR, m: Mutant, sc: CommandScenario, point: SourcePoint | undefined, seq: Move[], r = runSequence(ir, sc, point, seq)): MutantDifference | undefined {
   if (r.skipped) return;
   const x = runSequence(m.ir, sc, point, seq);
   if (x.skipped) return;
+  const [a, b] = m.names ?? ['модель', 'мутант'];
+  const pair = (u: string, v: string) => (m.flip ? `${b} ${v}, ${a} ${u}` : `${a} ${u}, ${b} ${v}`);
   for (let i = 0; i < Math.max(r.outcome.length, x.outcome.length); i++)
-    if (r.outcome[i] !== x.outcome[i]) return { step: i + 1, text: `шаг ${i + 1}: модель — ${r.outcome[i] ?? 'нет шага'}, мутант — ${x.outcome[i] ?? 'нет шага'}`, mutant: x.outcome };
+    if (r.outcome[i] !== x.outcome[i]) return { step: i + 1, text: `шаг ${i + 1}: ${pair(`— ${r.outcome[i] ?? 'нет шага'}`, `— ${x.outcome[i] ?? 'нет шага'}`)}`, mutant: x.outcome, model: r.outcome };
   if (!r.steps || !x.steps) return;
   for (const [i, st] of r.steps.entries()) {
     const d = difference(comparable(ir, st as unknown as Dict, false), comparable(ir, x.steps[i] as unknown as Dict, false));
-    if (d) return { step: i + 1, text: `шаг ${i + 1}: ${d.path}: модель ${show(d.expected)} → мутант ${show(d.actual)}`, mutant: x.outcome };
+    if (d) return { step: i + 1, text: `шаг ${i + 1}: ${d.path}: ${m.flip ? `${b} ${show(d.actual)} → ${a} ${show(d.expected)}` : `${a} ${show(d.expected)} → ${b} ${show(d.actual)}`}`, mutant: x.outcome, model: r.outcome, path: placeOf(d.path) };
   }
 }
 
@@ -299,14 +309,15 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
       if (opt.mutant) {
         const m = opt.mutant, d = mutantDiff(ir, m, sc, point, sequence, r);
         if (!d) continue;
-        const key = `mutant\u0000${m.id}`, prior = seen.get(key);
+        const kind = m.key?.(d, sequence) ?? '';
+        const key = `mutant\u0000${m.id}\u0000${kind}`, prior = seen.get(key);
         if (prior && prior.sequence.length <= sequence.length) { prior.also++; continue; }
-        const min = minimize(sequence, changed, x => !!mutantDiff(ir, m, sc, point, x));
+        const min = minimize(sequence, changed, x => { const y = mutantDiff(ir, m, sc, point, x); return !!y && (m.key?.(y, x) ?? '') === kind; });
         const again = runSequence(ir, sc, point, min.sequence), dd = mutantDiff(ir, m, sc, point, min.sequence, again)!;
         const at = min.sequence[dd.step - 1];
         const f: Finding = { scenario: sc.id, command: `${ownerOf(ir, at.command)}.${at.command}`, guarantee: { kind: 'mutant', id: m.id, text: `мутант отличим: ${m.description} (${m.id})` },
           step: dd.step, changed: min.changed, sequence: min.sequence, outcome: again.outcome, mutant: dd.mutant, differ: dd.text,
-          also: prior ? prior.also + 1 : 0, draft: '', ...(flowStep ? { flowStep } : {}) };
+          also: prior ? prior.also + 1 : 0, draft: '', ...(flowStep ? { flowStep } : {}), ...(m.key ? { kind } : {}) };
         f.draft = draftOf(ir, raw, sc, f.sequence, f, m.n ?? 1, target, flowStep);
         if (prior) findings[findings.indexOf(prior)] = f; else findings.push(f);
         seen.set(key, f);
@@ -361,12 +372,16 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
   return { findings, skipped, tried, scenarios, pending, seen, text: (f: Finding) => findingText(ir, f, tz) };
 }
 
-function findingText(ir: IR, f: Finding, tz: string) {
+// вход находки для людей: отличия от сценария и действие (или последовательность)
+export function inputLines(ir: IR, f: Pick<Finding, 'command' | 'sequence' | 'changed'>, tz: string) {
   const type = f.command.split('.')[0], cmd = f.sequence[0].command;
   const diff = f.changed.map(c => changeText(ir, ownerOf(ir, cmd) ?? type, cmd, c, tz));
   const steps = f.sequence.map((m, i) => `${i + 1}. ${m.command} ${JSON.stringify(m.args)} — ${m.actor}${m.as ? ` (${m.as === OUTSIDER ? 'посторонний' : m.as})` : ''}${m.at ? `, ${momentText(m.at, tz)}` : ''}`);
-  return [`${f.scenario}${f.flowStep ? `, шаг ${f.flowStep}` : ''}: ${f.guarantee.text}`, ...(diff.length ? [`  отличия от сценария: ${diff.join('; ')}`] : []),
-    ...(f.sequence.length > 1 ? [`  последовательность:`, ...steps.map(s => `    ${s}`)] : [`  действие: ${steps[0].slice(3)}`]),
+  return [...(diff.length ? [`отличия от сценария: ${diff.join('; ')}`] : []),
+    ...(f.sequence.length > 1 ? [`последовательность:`, ...steps.map(s => `  ${s}`)] : [`действие: ${steps[0].slice(3)}`])];
+}
+function findingText(ir: IR, f: Finding, tz: string) {
+  return [`${f.scenario}${f.flowStep ? `, шаг ${f.flowStep}` : ''}: ${f.guarantee.text}`, ...inputLines(ir, f, tz).map(s => `  ${s}`),
     `  модель: ${f.outcome.join(' → ')}`, ...(f.mutant ? [`  мутант: ${f.mutant.join(' → ')}`, `  различие: ${f.differ}`] : []), ...(f.go ? [`  Go (${f.backend === 'postgres' ? 'Postgres' : 'память'}): ${f.go.join(' → ')}`] : []), ...(f.also ? [`  ещё входов ${f.mutant ? 'отличают мутанта' : 'с той же гарантией'}: ${f.also}`] : [])].join('\n');
 }
 

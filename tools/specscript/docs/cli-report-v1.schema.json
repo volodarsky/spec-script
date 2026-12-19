@@ -94,6 +94,26 @@
             "properties": {
               "compared": { "$ref": "#/definitions/count" }, "changed": { "type": "array" }, "skipped": { "type": "array" }
             }
+          },
+          "behavior": {
+            "type": "object", "required": ["inputs", "seed", "budget", "depth", "tried", "commands", "differences", "skipped"],
+            "properties": {
+              "inputs": { "enum": ["neighbours"] }, "seed": { "$ref": "#/definitions/count" }, "budget": { "$ref": "#/definitions/count" },
+              "depth": { "$ref": "#/definitions/count" }, "tried": { "$ref": "#/definitions/count" },
+              "commands": { "type": "array", "items": {
+                "type": "object", "required": ["command", "tried", "scenarios", "differences"],
+                "properties": { "command": { "type": "string" }, "tried": { "$ref": "#/definitions/count" }, "scenarios": { "$ref": "#/definitions/count" },
+                  "differences": { "$ref": "#/definitions/count" }, "reason": { "type": "string" } }
+              } },
+              "differences": { "type": "array", "items": {
+                "type": "object", "required": ["command", "scenario", "sequence", "changed", "step", "base", "current", "differ", "also", "input"],
+                "properties": { "command": { "type": "string" }, "scenario": { "type": "string" }, "flowStep": { "$ref": "#/definitions/count" },
+                  "sequence": { "type": "array", "minItems": 1 }, "changed": { "type": "array" }, "step": { "$ref": "#/definitions/count" },
+                  "base": { "$ref": "#/definitions/strings" }, "current": { "$ref": "#/definitions/strings" }, "differ": { "type": "string" },
+                  "also": { "$ref": "#/definitions/count" }, "input": { "$ref": "#/definitions/strings" } }
+              } },
+              "skipped": { "type": "array", "items": { "type": "object", "required": ["scenario", "reason"] } }
+            }
           }
         }
       } } }

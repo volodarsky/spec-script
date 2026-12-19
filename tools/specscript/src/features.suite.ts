@@ -9539,3 +9539,43 @@ test('explore (F03, M5): --mutants — выжившие мутации моде�
   assert.deepEqual(code('--mutants', '--go'), ['cli.option']);
   assert.deepEqual(code('--mutants', '--only', 'cmp:Nope.X:0'), ['cli.option']);
 });
+
+test('diff (F04, M1): две версии модели на соседних входах — граница без сценария, «не решено», только описание; детерминизм и флаги', () => {
+  const dir = vetCopy(), tsp = join(dir, 'tsp/invoice.tsp');
+  const git = (...args: string[]) => { const r = sh(dir, 'git', ['-c', 'user.name=Test', '-c', 'user.email=test@invalid', ...args]); assert.ok(r.ok, r.out); };
+  git('init', '-q');
+  assert.ok(specscript(dir, 'ir').ok);
+  git('add', '-A'); git('add', '-f', 'out/model.ir.json'); git('commit', '-qm', 'база');
+  const clean = readFileSync(tsp, 'utf8');
+  // граница без сценария на ней: страховкой можно переплатить до 50 ₽ — сценарии различий не видят
+  edit(tsp, 'self.paid + input.amount <= self.total", Overpayment', 'self.paid + input.amount <= self.total + 5000", Overpayment');
+  const doc = jsonCLI(dir, 'diff', '--base', 'HEAD').result;
+  assert.equal(doc.observations.changed.length, 0);
+  assert.equal(doc.behavior.inputs, 'neighbours');
+  assert.deepEqual(doc.behavior.commands.map((c: any) => c.command), ['Invoice.PayByInsurance']);
+  const over = doc.behavior.differences.find((d: any) => d.base[d.step - 1] === 'отказ Overpayment' && d.current[d.step - 1] === 'нарушен Invoice.inv-no-overpay');
+  assert.ok(over, JSON.stringify(doc.behavior.differences));
+  // сокращено до ближайшего к сценарию: на 1 коп. больше остатка
+  assert.deepEqual([over.command, over.sequence.length, over.sequence[0].args.amount], ['Invoice.PayByInsurance', 1, 230001]);
+  assert.match(over.differ, /^шаг 1: база — отказ Overpayment, текущая — нарушен/);
+  assert.ok(over.input.some((s: string) => /сумма покрытия: 2.300,01.₽ вместо 1.500.₽/.test(s)), JSON.stringify(over.input));
+  // детерминизм: тот же seed — те же различия; другой seed — допустим
+  assert.deepEqual(jsonCLI(dir, 'diff', '--base', 'HEAD').result.behavior, doc.behavior);
+  const text = specscript(dir, 'diff', '--base', 'HEAD', '--inputs', 'scenarios');
+  assert.ok(text.ok && /Соседние входы: не искали \(--inputs scenarios\)/.test(text.out), text.out);
+  assert.equal(jsonCLI(dir, 'diff', '--base', 'HEAD', '--inputs', 'scenarios').result.behavior, undefined);
+  for (const bad of [['--inputs', 'all'], ['--inputs', 'scenarios', '--seed', '2'], ['--budget', 'x'], ['--depth', '2'], ['--seed']])
+    assert.deepEqual(jsonCLI(dir, 'diff', '--base', 'HEAD', ...bad).diagnostics.map((d: any) => d.code), ['cli.option'], bad.join(' '));
+  // только описание — соседние входы не ищутся: план не изменился
+  writeFileSync(tsp, clean.replace('переплата не больше 100 ₽ — излишек отдают сдачей', 'переплата до 100 ₽ — сдача'));
+  const label = jsonCLI(dir, 'diff', '--base', 'HEAD').result;
+  assert.deepEqual([label.changes.map((c: any) => c.category), label.behavior.commands, label.behavior.differences], [['description'], [], []]);
+  // «не решено» в текущей версии на входе без сценария: частичная оплата наличными
+  writeFileSync(tsp, clean.replace('@branch(#{ to: InvoiceStatus.PartiallyPaid })\n  Pay(', `@branch(#{ when: "input.method == 'Card'", to: InvoiceStatus.PartiallyPaid })\n  Pay(`));
+  const und = jsonCLI(dir, 'diff', '--base', 'HEAD', '--budget', '20').result;
+  assert.equal(und.observations.changed.length, 0);
+  const cash = und.behavior.differences.find((d: any) => d.current[d.step - 1] === 'не решено');
+  assert.ok(cash && cash.base[cash.step - 1] === 'выполнена' && cash.sequence[cash.step - 1].args.method === 'Cash', JSON.stringify(und.behavior.differences));
+  // исходы шагов до различия совпадают (номер шага — где разошлись, и в цепочке)
+  for (const d of und.behavior.differences) assert.deepEqual(d.base.slice(0, d.step - 1), d.current.slice(0, d.step - 1), JSON.stringify(d));
+});

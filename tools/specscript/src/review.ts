@@ -6,24 +6,35 @@ import { parseIR } from './lib.ts';
 import { exampleName, examplesByOperation, explain, explainText, where } from './review-model.ts';
 import { impact, relatedCommands } from './impact.ts';
 import { baseSnapshot, changedCommands, compareRuns, migrationFiles, planDiff, resultText } from './plan-diff.ts';
+import { behaviorCommands, behaviorDiff, behaviorText } from './diff-behavior.ts';
+import { loadProfile } from './rel.ts';
 
 const command = process.argv[2] as 'diff' | 'explain' | 'impact' | 'contexts';
 const args = process.argv.slice(3);
 const report = reportFor(command, args.includes('--json'));
 const { log } = report;
-const usage = { diff: '--base <ревизия>', explain: 'Агрегат.Команда [--checks]', impact: 'Агрегат.поле' };
+const usage = { diff: '--base <ревизия> [--inputs scenarios] [--seed N] [--budget N]', explain: 'Агрегат.Команда [--checks]', impact: 'Агрегат.поле' };
 const show = (v: unknown) => v === undefined ? '—' : JSON.stringify(v);
 
 async function review() {
   const withChecks = command === 'explain' && args.includes('--checks');   // покрытие проверок команды — прогоном сценариев
   const params = args.filter(a => a !== '--json' && !(withChecks && a === '--checks'));
+  // diff: --base <ревизия>, входы (--inputs neighbours|scenarios), seed и бюджет соседних входов (как explore)
+  const opts: Record<string, string> = {};
+  if (command === 'diff') for (let i = 0; i + 1 < params.length; i += 2) opts[params[i]] = params[i + 1];
+  const number = (s: string | undefined, d: number, max: number) => s === undefined ? d : /^\d+$/.test(s) && Number(s) <= max ? Number(s) : NaN;
+  const behaviorOpt = { seed: number(opts['--seed'], 1, 0xffffffff), budget: number(opts['--budget'], 60, 10000), depth: 3 };
+  const inputs = opts['--inputs'] ?? 'neighbours';
   if (command === 'contexts') {
     if (params.length) { report.error('specscript contexts [--json]', 'cli', 'cli.option'); return; }
     const result = (await compileModel(report))?.contexts;
     if (result) log(`${result.configured ? 'Межконтекстных зависимостей' : 'Зависимостей между агрегатами (contexts не задан)'}: ${result.edges.length}; нарушений: ${report.summary.errors}`);
     return result;
   }
-  const valid = command === 'diff' ? params.length === 2 && params[0] === '--base' && params[1] && !params[1].startsWith('-')
+  const valid = command === 'diff'
+    ? params.length % 2 === 0 && !!opts['--base'] && !opts['--base'].startsWith('-') && Object.keys(opts).length === params.length / 2
+      && Object.keys(opts).every(k => ['--base', '--inputs', '--seed', '--budget'].includes(k)) && ['neighbours', 'scenarios'].includes(inputs)
+      && Number.isFinite(behaviorOpt.seed) && Number.isFinite(behaviorOpt.budget) && !(inputs === 'scenarios' && (opts['--seed'] || opts['--budget']))
     : params.length === 1 && /^[^.\s-][^.\s]*\.[^.\s]+$/u.test(params[0]);
   if (!valid) {
     report.error(`specscript ${command} ${usage[command]} [--json]`, 'cli', 'cli.option');
@@ -51,7 +62,7 @@ async function review() {
     return result;
   }
 
-  const base = params[1];
+  const base = opts['--base'];
   let snapshot;
   try { snapshot = baseSnapshot(base); }
   catch (e) { report.error(e, 'review', 'diff.base'); return; }
@@ -82,7 +93,15 @@ async function review() {
     for (const g of c.guarantees ?? []) log(`    нарушена гарантия сценария: ${g}`);
   }
   for (const s of observations.skipped) log(`  Не сравнили ${named(s)}: ${s.reason}`);
-  return { base, commit: snapshot.commit, changes, commands, migrations, observations };
+  if (inputs === 'scenarios') {
+    log('Соседние входы: не искали (--inputs scenarios)');
+    return { base, commit: snapshot.commit, changes, commands, migrations, observations };
+  }
+  let tz = 'UTC';
+  try { tz = (loadProfile() as any)?.project?.timezone ?? 'UTC'; } catch { /* пояс по умолчанию */ }
+  const behavior = behaviorDiff(snapshot.ir, ir, files, behaviorCommands(commands, changed), behaviorOpt, tz);
+  behaviorText(behavior).forEach(l => log(l));
+  return { base, commit: snapshot.commit, changes, commands, migrations, observations, behavior: { inputs, ...behavior } };
 }
 
 try { report.finish({ result: await review() }); }

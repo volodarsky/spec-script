@@ -112,10 +112,10 @@ export function traceCommand(ir: IR, sc: CommandScenario, args: Dict[], point?: 
   check(inner, [file], undefined, ir, results, trace);
   const failure = results.get(sc.id);
   if (failure && 'reason' in failure) {
-    // ошибка самого сценария — с её кодом и координатами, а не сбоем сверки
+    // ошибка самого сценария — с её кодом и координатами, а не сбоем сверки; partial — шаги до неё (explore: номер шага)
     const d = inner.diagnostics.find(x => x.severity === 'error' && x.source === 'scenario');
-    if (d) throw new InputError({ ...d, scenario: d.scenario ?? sc.id }, `${sc.id}: ${failure.reason}`);
-    throw new Error(`${sc.id}: ${failure.reason}`);
+    if (d) throw Object.assign(new InputError({ ...d, scenario: d.scenario ?? sc.id }, `${sc.id}: ${failure.reason}`), { partial: trace.steps });
+    throw Object.assign(new Error(`${sc.id}: ${failure.reason}`), { partial: trace.steps });
   }
   if (trace.steps.length !== args.length) throw new Error(`${sc.id}: неполная трасса симулятора`);
   return trace;
@@ -135,7 +135,7 @@ export function traceFlow(ir: IR, f: StepsScenario, point?: SourcePoint): FlowOb
   const inner = reportFor('check', true);
   check(inner, [file], undefined, ir, undefined, undefined, false, undefined, obs);
   const d = inner.diagnostics.find(x => x.severity === 'error');
-  if (d) throw new InputError({ ...d, scenario: d.scenario ?? f.id }, `${f.id}: ${d.message}`);
+  if (d) throw Object.assign(new InputError({ ...d, scenario: d.scenario ?? f.id }, `${f.id}: ${d.message}`), { partial: obs.map(o => (o as any).step) });
   if (obs.length !== f.steps.length) throw new Error(`${f.id}: неполная трасса симулятора (${obs.length} из ${f.steps.length} шагов)`);
   return obs;
 }
