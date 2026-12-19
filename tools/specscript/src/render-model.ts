@@ -21,7 +21,9 @@ import { commandExpressions, viewExpressions, freeIdentifiers } from './dependen
 import { statusGraph, conditionTrees, outcomes } from './reading/status.ts';
 import { MARK_STATUS, creationConditions } from './reading/model-views.ts';
 
-const ir: any = loadIR('out/model.ir.json');
+// Текст out/model.md для любой версии модели (diff F04 сравнивает две версии словами книги); сценарии и профиль —
+// текущего проекта.
+export function modelMarkdown(ir: any) {
 // api.allowed: проверки с параметрами команды кнопка не учитывает — отметить у команды
 const ALLOWED_SKIP = new Set<string>();
 if (allowedEnabled(loadProfile())) { const rt = httpRoutes(ir); for (const an of Object.keys(ir.aggregates)) for (const p of allowedPlan(ir, rt, an)) for (const g of p.skipped) if (g.state) ALLOWED_SKIP.add(`${an}.${p.cmd}:${g.expr}`); }
@@ -473,8 +475,14 @@ for (const [en, vals] of Object.entries<string[]>(ir.enums)) {
 
 out.push(toTop);
 out.splice(TOC_AT, 0, '<a id="содержание"></a>\n\n## Содержание', toc.join('\n'));
-writeFileSync('out/model.md', out.join('\n\n') + '\n');
+return { text: out.join('\n\n') + '\n', missing, noLabel };
+}
+
+if (import.meta.main) {
+const { text, missing, noLabel } = modelMarkdown(loadIR('out/model.ir.json'));
+writeFileSync('out/model.md', text);
 const noDoc = missing.filter(k => !k.includes('.') || /^[A-Z]\w*\.[A-Z]/.test(k));   // агрегаты, команды, события, ошибки, enum
 console.log('Записано: out/model.md' +
   (noDoc.length ? `  (без описания: ${noDoc.length} — ${noDoc.join(', ')})` : '') +
   (noLabel.size ? `  (без названия @label: ${noLabel.size} — ${[...noLabel].join(', ')})` : ''));
+}

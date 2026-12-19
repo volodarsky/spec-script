@@ -6,7 +6,9 @@ import { parseIR } from './lib.ts';
 import { exampleName, examplesByOperation, explain, explainText, where } from './review-model.ts';
 import { impact, relatedCommands } from './impact.ts';
 import { baseSnapshot, changedCommands, compareRuns, migrationFiles, planDiff, resultText } from './plan-diff.ts';
-import { behaviorCommands, behaviorDiff, behaviorText } from './diff-behavior.ts';
+import { behaviorCommands, behaviorDiff, behaviorText, type Behavior } from './diff-behavior.ts';
+import { commandWords, wordsDiff, wordsText } from './diff-words.ts';
+import { ownerOf } from './lib.ts';
 import { loadProfile } from './rel.ts';
 
 const command = process.argv[2] as 'diff' | 'explain' | 'impact' | 'contexts';
@@ -93,15 +95,37 @@ async function review() {
     for (const g of c.guarantees ?? []) log(`    нарушена гарантия сценария: ${g}`);
   }
   for (const s of observations.skipped) log(`  Не сравнили ${named(s)}: ${s.reason}`);
-  if (inputs === 'scenarios') {
-    log('Соседние входы: не искали (--inputs scenarios)');
-    return { base, commit: snapshot.commit, changes, commands, migrations, observations };
+  let behavior: Behavior | undefined;
+  if (inputs === 'scenarios') log('Соседние входы: не искали (--inputs scenarios)');
+  else {
+    let tz = 'UTC';
+    try { tz = (loadProfile() as any)?.project?.timezone ?? 'UTC'; } catch { /* пояс по умолчанию */ }
+    behavior = behaviorDiff(snapshot.ir, ir, files, behaviorCommands(commands, changed), behaviorOpt, tz);
+    behaviorText(behavior).forEach(l => log(l));
   }
-  let tz = 'UTC';
-  try { tz = (loadProfile() as any)?.project?.timezone ?? 'UTC'; } catch { /* пояс по умолчанию */ }
-  const behavior = behaviorDiff(snapshot.ir, ir, files, behaviorCommands(commands, changed), behaviorOpt, tz);
-  behaviorText(behavior).forEach(l => log(l));
-  return { base, commit: snapshot.commit, changes, commands, migrations, observations, behavior: { inputs, ...behavior } };
+  // словами модели, по командам (D3, D4): изменённые части текста модели, различия сценариев и соседних входов —
+  // у команды шага, где они разошлись
+  // текст модели старой версии строится тем же render-model: сбой на нём не отменяет остальной diff
+  let words: ReturnType<typeof wordsDiff>, wordsError: string | undefined;
+  try { words = wordsDiff(snapshot.ir, ir, changes); }
+  catch (e) { wordsError = (e as Error).message; words = { byCommand: new Map(), other: [], plan: changes }; }
+  const commandOf = new Map<string, string>();
+  for (const f of files) {
+    for (const sc of f.scenarios) if (sc.when) commandOf.set(sc.id, sc.when.command);
+    for (const fl of f.flows ?? []) fl.steps.forEach((st, i) => { if (st.when) commandOf.set(`${fl.id}\u0000${i + 1}`, st.when.command); });
+  }
+  const full = (name?: string) => name && `${ownerOf(ir, name) ?? ownerOf(snapshot.ir, name)}.${name}`;
+  const obsCommand = (x: { scenario: string; step?: number }) => full(commandOf.get(x.step === undefined ? x.scenario : `${x.scenario}\u0000${x.step}`));
+  const names = new Set<string>([...words.byCommand.keys(), ...changed]);
+  for (const c of observations.changed) { const n = obsCommand(c); if (n) names.add(n); }
+  for (const d of behavior?.differences ?? []) names.add(d.command);
+  const byCommand = commandWords(ir, snapshot.ir, words, [...names].sort());
+  for (const c of observations.changed) byCommand.find(x => x.command === obsCommand(c))?.scenarios.push({ scenario: c.scenario, ...(c.step === undefined ? {} : { step: c.step }), text: resultText(c.before, c.after) });
+  behavior?.differences.forEach((d, i) => byCommand.find(x => x.command === d.command)?.differences.push(i));
+  if (wordsError) log(`Словами модели: не удалось построить текст модели (${wordsError})`);
+  wordsText(byCommand, words.other).forEach(l => log(l));
+  const described = { commands: byCommand, other: words.other, ...(wordsError ? { error: wordsError } : {}) };
+  return { base, commit: snapshot.commit, changes, commands, migrations, observations, described, ...(behavior ? { behavior: { inputs, ...behavior } } : {}) };
 }
 
 try { report.finish({ result: await review() }); }

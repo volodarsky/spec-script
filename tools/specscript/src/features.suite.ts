@@ -9579,3 +9579,51 @@ test('diff (F04, M1): две версии модели на соседних в�
   // исходы шагов до различия совпадают (номер шага — где разошлись, и в цепочке)
   for (const d of und.behavior.differences) assert.deepEqual(d.base.slice(0, d.step - 1), d.current.slice(0, d.step - 1), JSON.stringify(d));
 });
+
+test('diff (F04, M2): изменения словами модели по командам — граница в рублях, ветка, эффект, роль; две правки — без утверждения, какая дала различие; только подпись', () => {
+  const dir = vetCopy(), tsp = join(dir, 'tsp/invoice.tsp');
+  const git = (...args: string[]) => { const r = sh(dir, 'git', ['-c', 'user.name=Test', '-c', 'user.email=test@invalid', ...args]); assert.ok(r.ok, r.out); };
+  git('init', '-q');
+  assert.ok(specscript(dir, 'ir').ok);
+  git('add', '-A'); git('add', '-f', 'out/model.ir.json'); git('commit', '-qm', 'база');
+  const clean = readFileSync(tsp, 'utf8');
+  const run = (...edits: [string, string][]) => {
+    let s = clean;
+    for (const [a, b] of edits) { assert.equal(s.split(a).length, 2, a); s = s.replace(a, b); }
+    writeFileSync(tsp, s);
+    return jsonCLI(dir, 'diff', '--base', 'HEAD', '--inputs', 'scenarios').result.described;
+  };
+  const pay = (d: any) => d.commands.find((c: any) => c.command === 'Invoice.Pay');
+  const limit: [string, string] = ['<= self.total + 10000"', '<= self.total + 10001"'];
+  // граница: правило с подписью, было → стало словами, сумма — в рублях; единственное изменение команды
+  const a = pay(run(limit));
+  assert.equal(a.words.length, 1);
+  assert.deepEqual([a.words[0].part, a.words[0].money.replace(/\s/g, ' '), a.single, a.descriptionOnly], ['правило withinChange', '100 ₽ → 100,01 ₽', true, false]);
+  assert.match(a.words[0].before[0], /^переплата не больше 100 ₽ — излишек отдают сдачей: .*\+ 10000$/);
+  assert.match(a.words[0].after[0], /\+ 10001$/);
+  assert.deepEqual(a.scenarios.map((s: any) => [s.scenario, s.text]), [['inv/overpay-limit', 'отказ Overpayment → успех'], ['inv/overpay-limit-card', 'отказ Overpayment → успех']]);
+  assert.ok(a.plan.includes('aggregates.Invoice.commands.Pay.guards.3.expr'), JSON.stringify(a.plan));
+  // ветка: «иначе» → условие; таблицы статусов (производные) — не отдельными изменениями
+  const branch = run(['@branch(#{ to: InvoiceStatus.PartiallyPaid })\n  Pay(', `@branch(#{ when: "input.method == 'Card'", to: InvoiceStatus.PartiallyPaid })\n  Pay(`]);
+  const b = pay(branch);
+  assert.deepEqual(b.words.map((w: any) => w.part), ['Варианты']);
+  assert.ok(/^иначе →/.test(b.words[0].before[0]) && /^если способ = «карта» →/.test(b.words[0].after[0]), JSON.stringify(b.words));
+  assert.deepEqual(branch.other, []);
+  // эффект: в платеж — сумма параметра вместо принятой
+  const e = pay(run(["'amount': accepted, 'paidAt': now", "'amount': input.amount, 'paidAt': now"]));
+  assert.ok(e.words.some((w: any) => w.part === 'Варианты' && w.after.some((s: string) => /amount: сумма, коп\./.test(s))), JSON.stringify(e.words));
+  // роль: только управляющий
+  const role = pay(run(['@by(Actor.Receptionist, Actor.Manager)\n  @from(InvoiceStatus.Issued, InvoiceStatus.PartiallyPaid)\n  @forbidden(InvoiceStatus.Paid, AlreadyPaid)\n  @guard("clinicDesk", NotClinicStaff)\n  @guard("input.method',
+    '@by(Actor.Manager)\n  @from(InvoiceStatus.Issued, InvoiceStatus.PartiallyPaid)\n  @forbidden(InvoiceStatus.Paid, AlreadyPaid)\n  @guard("clinicDesk", NotClinicStaff)\n  @guard("input.method']));
+  assert.ok(role.words.some((w: any) => w.part === 'Кто' && w.before.length === 1 && w.after.length === 1), JSON.stringify(role.words));
+  // две правки одной команды: различия — у команды, без утверждения, какая их дала
+  writeFileSync(tsp, clean.replace(limit[0], limit[1]).replace('@by(Actor.Receptionist, Actor.Manager)\n  @from(InvoiceStatus.Issued, InvoiceStatus.PartiallyPaid)\n  @forbidden(InvoiceStatus.Paid, AlreadyPaid)\n  @guard("clinicDesk"',
+    '@by(Actor.Manager)\n  @from(InvoiceStatus.Issued, InvoiceStatus.PartiallyPaid)\n  @forbidden(InvoiceStatus.Paid, AlreadyPaid)\n  @guard("clinicDesk"'));
+  const two = specscript(dir, 'diff', '--base', 'HEAD', '--inputs', 'scenarios');
+  assert.ok(two.ok && /Изменений у этой команды 2: какое из них дало различие, сравнение не говорит/.test(two.out), two.out);
+  const both = pay(jsonCLI(dir, 'diff', '--base', 'HEAD', '--inputs', 'scenarios').result.described);
+  assert.ok(!both.single && both.scenarios.length > 2, JSON.stringify(both));
+  // только подпись: поведение не меняется
+  const label = pay(run(['переплата не больше 100 ₽ — излишек отдают сдачей', 'переплата до 100 ₽ — сдача']));
+  assert.deepEqual([label.descriptionOnly, label.plan, label.scenarios], [true, [], []]);
+});

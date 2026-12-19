@@ -21,6 +21,11 @@
     "result": { "type": "object" }
   },
   "definitions": {
+    "wordsChange": {
+      "type": "object", "required": ["part", "before", "after"],
+      "properties": { "part": { "type": "string" }, "before": { "type": "array", "items": { "type": "string" } }, "after": { "type": "array", "items": { "type": "string" } },
+        "order": { "type": "boolean" }, "money": { "type": "string" }, "section": { "type": "string" } }
+    },
     "checkCoverage": {
       "type": "object", "required": ["id", "kind", "aggregate", "error", "expr", "written", "rules", "passed", "refused"],
       "properties": {
@@ -93,6 +98,18 @@
             "type": "object", "required": ["compared", "changed", "skipped"],
             "properties": {
               "compared": { "$ref": "#/definitions/count" }, "changed": { "type": "array" }, "skipped": { "type": "array" }
+            }
+          },
+          "described": {
+            "type": "object", "required": ["commands", "other"],
+            "properties": {
+              "commands": { "type": "array", "items": {
+                "type": "object", "required": ["command", "label", "words", "plan", "single", "descriptionOnly", "scenarios", "differences"],
+                "properties": { "command": { "type": "string" }, "label": { "type": "string" }, "words": { "type": "array", "items": { "$ref": "#/definitions/wordsChange" } },
+                  "plan": { "$ref": "#/definitions/strings" }, "single": { "type": "boolean" }, "descriptionOnly": { "type": "boolean" },
+                  "scenarios": { "type": "array" }, "differences": { "type": "array", "items": { "$ref": "#/definitions/count" } } }
+              } },
+              "other": { "type": "array", "items": { "$ref": "#/definitions/wordsChange" } }, "error": { "type": "string" }
             }
           },
           "behavior": {
