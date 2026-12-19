@@ -28,7 +28,7 @@ import type { Step } from './simulator/simulator.ts';
 import type { ExploreRun, ExploreStep, Fixture } from './parity-go.ts';
 import { execFileSync } from 'node:child_process';
 
-export type Kind = 'invariant' | 'ensures' | 'undecided' | 'evaluation' | 'go';
+export type Kind = 'invariant' | 'ensures' | 'undecided' | 'evaluation' | 'go' | 'mutant';
 export type Guarantee = { kind: Kind; id: string; text: string };
 // шаг последовательности: команда над записью сценария (on — id записи, у первого шага — как в сценарии)
 // step — номер шага сценария с шагами, который повторяется как есть (шаги до изменённого)
@@ -38,11 +38,13 @@ export type Finding = {
   scenario: string; command: string; guarantee: Guarantee; step: number; changed: Change[]; sequence: Move[];
   outcome: string[]; also: number; draft: string; backend?: string; go?: string[];
   flowStep?: number;   // сценарий с шагами: номер изменённого шага
+  mutant?: string[];   // --mutants: исход мутанта на той же последовательности
+  differ?: string;     // --mutants: первое различие модели и мутанта
 };
 
 // ожидание шага цепочки: в наблюдении шагов (traceFlow) then не сверяется — пустой успех для формы
 const NO_THEN = { states: {}, created: [], events: [] } as any;
-const KIND_TEXT: Record<Kind, string> = { invariant: 'инвариант', ensures: 'постусловие', undecided: 'не решено', evaluation: 'ошибка вычисления', go: 'Go ≠ модель' };
+const KIND_TEXT: Record<Kind, string> = { invariant: 'инвариант', ensures: 'постусловие', undecided: 'не решено', evaluation: 'ошибка вычисления', go: 'Go ≠ модель', mutant: 'мутант отличим' };
 
 // текст гарантии по модели (D9): подпись, иначе код и выражение
 function guaranteeOf(ir: IR, kind: Kind, id: string): Guarantee {
@@ -136,7 +138,7 @@ function changeText(ir: IR, type: string, command: string, c: Change, tz: string
 }
 
 // D6: черновик сценария — исходный сценарий (YAML), действие или шаги находки; then — решение человека
-function draftOf(ir: IR, raw: Dict | undefined, sc: CommandScenario, seq: Move[], f: { guarantee: Guarantee; outcome: string[] }, n: number, target?: string, flowStep?: number) {
+function draftOf(ir: IR, raw: Dict | undefined, sc: CommandScenario, seq: Move[], f: { guarantee: Guarantee; outcome: string[]; mutant?: string[] }, n: number, target?: string, flowStep?: number) {
   const scaled = (type: string, cmd: string, k: string, v: unknown) => {
     const s = ir.aggregates[type]?.commands[cmd]?.params[k]?.scale;
     return s && typeof v === 'number' ? v / 10 ** s : v;
@@ -158,15 +160,35 @@ function draftOf(ir: IR, raw: Dict | undefined, sc: CommandScenario, seq: Move[]
     else if (rawWhen.on !== undefined) w.on = rawWhen.on;
     return w;
   };
-  const head = [`# черновик explore: ${f.guarantee.text}`, `# модель: ${f.outcome.join(' → ')}`,
-    '# решение — человека: правило (сценарий отказа или успеха), ошибка модели или ошибка кода; then — по решению'];
-  const body: Dict = { id: `${sc.id}~explore-${n}`, section: sc.section, title: `Черновик: ${sc.title}`, given: raw?.given ?? sc.given };
+  const head = f.mutant
+    ? [`# черновик explore: ${f.guarantee.text}`, `# модель: ${f.outcome.join(' → ')}`, `# мутант: ${f.mutant.join(' → ')}`,
+      '# решение — человека: верно ли поведение модели на этом входе; если да — then по модели, сценарий убьёт мутацию']
+    : [`# черновик explore: ${f.guarantee.text}`, `# модель: ${f.outcome.join(' → ')}`,
+      '# решение — человека: правило (сценарий отказа или успеха), ошибка модели или ошибка кода; then — по решению'];
+  const body: Dict = { id: `${sc.id}~${f.mutant ? 'mutant' : 'explore'}-${n}`, section: sc.section, title: `Черновик: ${sc.title}`, given: raw?.given ?? sc.given };
   if (seq.length === 1 && seq[0].step === undefined) Object.assign(body, { when: when(seq[0], baseAt === 0), then: {} });
   else body.steps = seq.map((m, i) => (m.step !== undefined && rawSteps[m.step] ? rawSteps[m.step] : { when: when(m, i === baseAt), then: {} }));
   return `${head.join('\n')}\n${stringifyYaml([body], { lineWidth: 0 })}`;
 }
 
-export type Options = { seed: number; budget: number; depth: number; command?: string; scenario?: string; go?: boolean };
+// mutant — поиск входа, на котором мутант (копия IR с мутацией) и модель дают разный результат (D7); type — сценарии
+// всего вида (у команды мутации своих сценариев нет: её достигают цепочки)
+export type Mutant = { id: string; description: string; ir: IR; n?: number };
+export type Options = { seed: number; budget: number; depth: number; command?: string; scenario?: string; go?: boolean; mutant?: Mutant; type?: string };
+
+// первое различие модели и мутанта на последовательности: исход шага, затем записи, события, уведомления (как parity)
+export function mutantDiff(ir: IR, m: Mutant, sc: CommandScenario, point: SourcePoint | undefined, seq: Move[], r = runSequence(ir, sc, point, seq)) {
+  if (r.skipped) return;
+  const x = runSequence(m.ir, sc, point, seq);
+  if (x.skipped) return;
+  for (let i = 0; i < Math.max(r.outcome.length, x.outcome.length); i++)
+    if (r.outcome[i] !== x.outcome[i]) return { step: i + 1, text: `шаг ${i + 1}: модель — ${r.outcome[i] ?? 'нет шага'}, мутант — ${x.outcome[i] ?? 'нет шага'}`, mutant: x.outcome };
+  if (!r.steps || !x.steps) return;
+  for (const [i, st] of r.steps.entries()) {
+    const d = difference(comparable(ir, st as unknown as Dict, false), comparable(ir, x.steps[i] as unknown as Dict, false));
+    if (d) return { step: i + 1, text: `шаг ${i + 1}: ${d.path}: модель ${show(d.expected)} → мутант ${show(d.actual)}`, mutant: x.outcome };
+  }
+}
 
 // варианты одного сценария: одно измерение, повтор, цепочки; по порядку — сначала детерминированные (D3)
 export function sequencesOf(ir: IR, files: LoadedScenarios[], sc: CommandScenario, base: Run, initial: Dict | undefined, world: Dict, opt: Options, prefix: Move[] = []) {
@@ -274,6 +296,22 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
       tried++;
       const r = runSequence(ir, sc, point, sequence);
       if (r.skipped) { if (!skipped.some(s => s.scenario === sc.id)) skipped.push({ scenario: sc.id, reason: r.skipped }); continue; }
+      if (opt.mutant) {
+        const m = opt.mutant, d = mutantDiff(ir, m, sc, point, sequence, r);
+        if (!d) continue;
+        const key = `mutant\u0000${m.id}`, prior = seen.get(key);
+        if (prior && prior.sequence.length <= sequence.length) { prior.also++; continue; }
+        const min = minimize(sequence, changed, x => !!mutantDiff(ir, m, sc, point, x));
+        const again = runSequence(ir, sc, point, min.sequence), dd = mutantDiff(ir, m, sc, point, min.sequence, again)!;
+        const at = min.sequence[dd.step - 1];
+        const f: Finding = { scenario: sc.id, command: `${ownerOf(ir, at.command)}.${at.command}`, guarantee: { kind: 'mutant', id: m.id, text: `мутант отличим: ${m.description} (${m.id})` },
+          step: dd.step, changed: min.changed, sequence: min.sequence, outcome: again.outcome, mutant: dd.mutant, differ: dd.text,
+          also: prior ? prior.also + 1 : 0, draft: '', ...(flowStep ? { flowStep } : {}) };
+        f.draft = draftOf(ir, raw, sc, f.sequence, f, m.n ?? 1, target, flowStep);
+        if (prior) findings[findings.indexOf(prior)] = f; else findings.push(f);
+        seen.set(key, f);
+        continue;
+      }
       if (!r.guarantee) {
         if (opt.go && r.steps) pending.push({ sc, raw, point, sequence, changed, steps: r.steps, target, draftAt: 0, flowStep });
         continue;
@@ -302,6 +340,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
       const type = ownerOf(ir, sc.when.command);
       if (!type) continue;
       if (opt.command !== undefined && `${type}.${sc.when.command}` !== opt.command) continue;
+      if (opt.type !== undefined && type !== opt.type) continue;
       if (ids.get(sc.id)?.errors.length) { skipped.push({ scenario: sc.id, reason: ids.get(sc.id)!.errors[0] }); continue; }
       search(sc, file.rawScenarios?.[i] as Dict | undefined, file.points[i], []);
     }
@@ -311,7 +350,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
       for (const [n, st] of f.steps.entries()) {
         if (!st.when) continue;
         const type = ownerOf(ir, st.when.command);
-        if (!type || (opt.command !== undefined && `${type}.${st.when.command}` !== opt.command)) continue;
+        if (!type || (opt.command !== undefined && `${type}.${st.when.command}` !== opt.command) || (opt.type !== undefined && type !== opt.type)) continue;
         const sc = { id: f.id, section: f.section, title: f.title, given: f.given, rules: f.rules, when: st.when, then: st.then } as CommandScenario;
         const prefix: Move[] = f.steps.slice(0, n).flatMap((x, i) => (x.when ? [{ command: x.when.command, args: x.when.args, actor: x.when.actor,
           as: x.when.as, at: x.when.at ?? DEFAULT_AT, ...(x.when.on !== undefined ? { on: x.when.on } : {}), step: i }] : []));
@@ -328,7 +367,7 @@ function findingText(ir: IR, f: Finding, tz: string) {
   const steps = f.sequence.map((m, i) => `${i + 1}. ${m.command} ${JSON.stringify(m.args)} — ${m.actor}${m.as ? ` (${m.as === OUTSIDER ? 'посторонний' : m.as})` : ''}${m.at ? `, ${momentText(m.at, tz)}` : ''}`);
   return [`${f.scenario}${f.flowStep ? `, шаг ${f.flowStep}` : ''}: ${f.guarantee.text}`, ...(diff.length ? [`  отличия от сценария: ${diff.join('; ')}`] : []),
     ...(f.sequence.length > 1 ? [`  последовательность:`, ...steps.map(s => `    ${s}`)] : [`  действие: ${steps[0].slice(3)}`]),
-    `  модель: ${f.outcome.join(' → ')}`, ...(f.go ? [`  Go (${f.backend === 'postgres' ? 'Postgres' : 'память'}): ${f.go.join(' → ')}`] : []), ...(f.also ? [`  ещё входов с той же гарантией: ${f.also}`] : [])].join('\n');
+    `  модель: ${f.outcome.join(' → ')}`, ...(f.mutant ? [`  мутант: ${f.mutant.join(' → ')}`, `  различие: ${f.differ}`] : []), ...(f.go ? [`  Go (${f.backend === 'postgres' ? 'Postgres' : 'память'}): ${f.go.join(' → ')}`] : []), ...(f.also ? [`  ещё входов ${f.mutant ? 'отличают мутанта' : 'с той же гарантией'}: ${f.also}`] : [])].join('\n');
 }
 
 // ---------- сверка с Go (--go, --postgres; D1, D2) ----------
@@ -412,14 +451,62 @@ const replayError = (message: string): never => {
 };
 const modelHash = (ir: IR) => { const { commandSources, checkSources, checkWritten, ...plan } = ir; return createHash('sha256').update(JSON.stringify(plan)).digest('hex'); };
 
+// ---------- мутанты (--mutants, D7) ----------
+export type MutantResult = { id: string; description: string; status: 'distinguished' | 'not-distinguished' | 'not-searched' | 'killed' | 'invalid' | 'error';
+  tried: number; known?: boolean; equivalent?: string; reason?: string };
+// команда, в которой мутация: вид.команда[#ветка]…; у представлений и правил чтения — нет
+function mutantCommand(ir: IR, id: string) {
+  const [type, cmd] = id.slice(id.indexOf(':') + 1).split('.');
+  const name = cmd?.replace(/#.*$/, '');
+  return name && ir.aggregates[type]?.commands[name] ? { type, command: name } : undefined;
+}
+// выжившие мутации модели (как mutate: известные и эквивалентные — тоже: их и проверяем) или --only; по каждой —
+// поиск по сценариям её команды (нет их — по сценариям вида: команду достигают цепочки); файлы — копия на поиск
+export async function exploreMutants(report: Report, ir: IR, files: LoadedScenarios[], opt: Options, only: string | undefined, tz: string) {
+  const { modelMutations, runModel, loadExceptions } = await import('./mutate.ts');
+  let ms = modelMutations(ir);
+  const want = only?.split(',').map(x => x.trim()).filter(Boolean);
+  if (want) {
+    const unknown = want.filter(id => !ms.some(m => m.id === id));
+    if (unknown.length) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: `нет мутации ${unknown.join(', ')} (список — specscript mutate --json)` });
+    ms = ms.filter(m => want.includes(m.id));
+  }
+  if (opt.command) ms = ms.filter(m => { const c = mutantCommand(ir, m.id); return c && `${c.type}.${c.command}` === opt.command; });
+  const results = runModel(ir, structuredClone(files), ms, loadExceptions());
+  const mutants: MutantResult[] = [], findings: Finding[] = [], skipped: { scenario: string; reason: string }[] = [];
+  let tried = 0, scenarios = 0;
+  for (const res of results) {
+    const base = { id: res.id, description: res.description, ...(res.known ? { known: true } : {}), ...(res.status === 'equivalent' ? { equivalent: res.why } : {}) };
+    if (res.status === 'killed' || res.status === 'invalid' || res.status === 'error') {
+      // убитые сценариями — не цель; называем только выбранные явно
+      if (want) mutants.push({ ...base, status: res.status, tried: 0, reason: res.status === 'killed' ? `убита сценариями: ${res.scenarios?.join(', ')}` : res.message ?? res.status });
+      continue;
+    }
+    const where = mutantCommand(ir, res.id);
+    if (!where) { mutants.push({ ...base, status: 'not-searched', tried: 0, reason: 'мутация не в команде (представление, правило чтения): explore ищет по командам' }); continue; }
+    const mut = structuredClone(ir);
+    ms.find(m => m.id === res.id)!.apply(mut);
+    const mutant: Mutant = { id: res.id, description: res.description, ir: mut, n: mutants.length + 1 };
+    let r = explore(ir, structuredClone(files), { ...opt, command: `${where.type}.${where.command}`, mutant }, tz);
+    if (!r.scenarios && opt.scenario === undefined) r = explore(ir, structuredClone(files), { ...opt, command: undefined, type: where.type, mutant }, tz);
+    tried += r.tried; scenarios += r.scenarios;
+    for (const s of r.skipped) if (!skipped.some(x => x.scenario === s.scenario)) skipped.push(s);
+    findings.push(...r.findings);
+    mutants.push({ ...base, status: r.findings.length ? 'distinguished' : 'not-distinguished', tried: r.tried });
+  }
+  return { findings, skipped, tried, scenarios, pending: [] as Pending[], seen: new Map<string, Finding>(), mutants, text: (f: Finding) => findingText(ir, f, tz) };
+}
+
 async function main(report: Report, argv: string[], dir: string) {
   let o;
   try {
     ({ values: o } = parseArgs({ args: argv, options: {
       json: { type: 'boolean' }, scenario: { type: 'string' }, command: { type: 'string' }, seed: { type: 'string' },
       budget: { type: 'string' }, depth: { type: 'string' }, save: { type: 'string' }, replay: { type: 'string' },
-      go: { type: 'boolean' }, postgres: { type: 'boolean' } } }));
+      go: { type: 'boolean' }, postgres: { type: 'boolean' }, mutants: { type: 'boolean' }, only: { type: 'string' } } }));
   } catch (e) { throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: (e as Error).message }); }
+  if (o.only !== undefined && !o.mutants) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--only — вместе с --mutants' });
+  if (o.mutants && (o.go || o.postgres || o.replay)) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--mutants — только модель (мутации Go — specscript mutate --go); повтор находки мутанта — explore --replay без --mutants' });
   if (o.replay && (o.scenario || o.command || o.seed || o.budget || o.depth)) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--replay задаёт сценарий, последовательность и seed' });
   const opt: Options = { seed: integer(o.seed ?? '1', 0xffffffff, '--seed'), budget: integer(o.budget ?? '60', 10000, '--budget'),
     depth: Math.max(1, integer(o.depth ?? '3', 5, '--depth')), command: o.command, scenario: o.scenario, go: !!(o.go || o.postgres) };
@@ -465,6 +552,23 @@ async function main(report: Report, argv: string[], dir: string) {
     const r = runSequence(ir, sc, undefined, rp.sequence);
     const f: Finding = { scenario: rp.scenario, command: rp.command, guarantee: rp.guarantee, step: rp.step, changed: rp.changed ?? [], sequence: rp.sequence,
       outcome: r.outcome, also: 0, draft: rp.draft ?? '', ...(isFlow ? { flowStep: rp.flowStep } : {}) };
+    if (rp.guarantee.kind === 'mutant') {
+      // находка мутанта: та же мутация модели (по id), та же последовательность — модель и мутант снова расходятся
+      const { modelMutations } = await import('./mutate.ts');
+      const mm = modelMutations(ir).find(x => x.id === rp.guarantee.id);
+      if (!mm) return replayError(`в модели нет мутации ${rp.guarantee.id}`);
+      const mut = structuredClone(ir);
+      mm.apply(mut);
+      const d = mutantDiff(ir, { id: mm.id, description: mm.description, ir: mut }, sc, undefined, rp.sequence, r);
+      if (d) {
+        Object.assign(f, { mutant: d.mutant, differ: d.text, step: d.step });
+        const message = findingText(ir, f, tz);
+        report.add({ code: 'explore.finding', source: 'explore', severity: 'error', scenario: f.scenario, command: f.command, message }, `✖ ${message}`);
+        return { replay: true, seed: rp.seed, model: hash, tried: 1, findings: [f], skipped: [] };
+      }
+      report.log(`Находка не воспроизводится: ${rp.guarantee.text}`);
+      return { replay: true, seed: rp.seed, model: hash, tried: 1, findings: [], skipped: [], reproduced: false };
+    }
     if (rp.guarantee.kind === 'go') {
       // находка Go: тот же стенд; последовательность — та же, различие — на том же поле
       const backend = String(rp.backend ?? 'memory');
@@ -499,8 +603,9 @@ async function main(report: Report, argv: string[], dir: string) {
   const files = loadScenarioSet(report, [], ir);
   if (report.summary.errors) return;
   if (opt.command && !ownerOf(ir, opt.command.split('.')[1] ?? '')) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: `нет команды ${opt.command}` });
-  const r = explore(ir, files, opt, tz);
-  if (opt.scenario !== undefined && !r.scenarios && !r.skipped.length) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: `нет сценария команды ${opt.scenario}` });
+  let mutants: MutantResult[] | undefined;
+  const r = o.mutants ? await exploreMutants(report, ir, files, opt, o.only, tz).then(x => ((mutants = x.mutants), x)) : explore(ir, files, opt, tz);
+  if (opt.scenario !== undefined && !r.scenarios && !r.skipped.length && !o.mutants) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: `нет сценария команды ${opt.scenario}` });
   let compared = 0;
   if (opt.go && r.pending.length) {
     const fixtures: Fixture[] = [], index = new Map<string, number>();
@@ -509,7 +614,8 @@ async function main(report: Report, argv: string[], dir: string) {
     compared = compareGo(ir, r.pending, probe, sc => index.get(sc.id)!, backends, r);
   }
   for (const f of r.findings) {
-    const message = r.text(f);
+    const eq = mutants?.find(m => m.id === f.guarantee.id)?.equivalent;
+    const message = r.text(f) + (eq ? `\n  в mutations.yaml мутация отмечена эквивалентной («${eq}»): этот вход показывает обратное` : '');
     report.add({ code: 'explore.finding', source: 'explore', severity: 'error', scenario: f.scenario, command: f.command, message }, `✖ ${message}\n${f.draft.replace(/^/gm, '    ')}`);
   }
   if (o.save && r.findings.length) {
@@ -522,6 +628,14 @@ async function main(report: Report, argv: string[], dir: string) {
     report.log(`Повтор: specscript explore --replay ${o.save}`);
   }
   for (const s of r.skipped) report.log(`Пропуск ${s.scenario}: ${s.reason}`);
+  if (mutants) {
+    for (const m of mutants) if (m.status === 'not-distinguished')
+      report.log(`Не отличена на ${m.tried} входах: ${m.id} — ${m.description}${m.equivalent ? ` (в mutations.yaml — эквивалентная: ${m.equivalent})` : '; кандидат в equivalent — причину пишет человек'}`);
+    else if (m.status !== 'distinguished') report.log(`Не искали: ${m.id} — ${m.reason}`);
+    const n = (s: string) => mutants!.filter(m => m.status === s).length;
+    report.log(`Мутаций: ${mutants.length}; отличено: ${n('distinguished')}; не отличено: ${n('not-distinguished')}; последовательностей: ${r.tried}; seed ${opt.seed}`);
+    return { seed: opt.seed, budget: opt.budget, depth: opt.depth, model: hash, scenarios: r.scenarios, tried: r.tried, findings: r.findings, skipped: r.skipped, mutants };
+  }
   report.log(`Сценариев команд: ${r.scenarios}; последовательностей: ${r.tried}${opt.go ? `; сверено с Go: ${compared} (${backends.map(([b]) => BACKEND(b)).join(', ')})` : ''}; seed ${opt.seed}; находок: ${r.findings.length}`);
   return { seed: opt.seed, budget: opt.budget, depth: opt.depth, model: hash, scenarios: r.scenarios, tried: r.tried,
     ...(opt.go ? { backends: backends.map(([b]) => b), compared } : {}), findings: r.findings, skipped: r.skipped };

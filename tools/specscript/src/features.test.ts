@@ -9484,3 +9484,33 @@ test('1.13.1: наблюдения (diff, parity) — then.unchanged с имен
     assert.ok(r.compared >= 197, String(r.compared));
   } finally { process.chdir(cwd); }
 });
+
+test('explore (F03, M5): --mutants — выжившие мутации модели: отличающий вход, черновик, повтор; эквивалентная не отличена', () => {
+  const dir = vetCopy();
+  cpSync(join(TOOLS, '../../examples/vetclinic/mutations.yaml'), join(dir, 'mutations.yaml'));
+  const ids = ['cmp:Invoice.PayByInsurance.@guard#1:0', 'true:Invoice.PayByInsurance.@guard#2', 'true:Invoice.CancelInvoice.@guard#0', 'cmp:Invoice.Pay.@effect.paid:0'];
+  const doc = jsonCLI(dir, 'explore', '--mutants', '--only', ids.join(','), '--save', 'mut.json');
+  const st = Object.fromEntries(doc.result.mutants.map((m: any) => [m.id, m.status]));
+  assert.deepEqual(st, { [ids[0]]: 'distinguished', [ids[1]]: 'distinguished', [ids[2]]: 'distinguished', [ids[3]]: 'not-distinguished' });
+  const eq = doc.result.mutants.find((m: any) => m.id === ids[3]);
+  assert.ok(eq.tried > 100 && /остатка/.test(eq.equivalent), JSON.stringify(eq));
+  assert.ok(ids.slice(0, 3).every(id => doc.result.mutants.find((m: any) => m.id === id).known), 'пробелы из mutations.yaml (known)');
+  const by = (id: string) => doc.result.findings.find((f: any) => f.guarantee.id === id);
+  // граница 1 коп.: сумма покрытия — 1 (ближайшее к сценарию значение, где мутант отказывает)
+  assert.deepEqual([by(ids[0]).guarantee.kind, by(ids[0]).sequence[0].args.amount, by(ids[0]).outcome, by(ids[0]).mutant], ['mutant', 1, ['выполнена'], ['отказ AmountInvalid']]);
+  // правило «участник филиала» всегда выполнено: посторонний
+  assert.deepEqual([by(ids[1]).sequence[0].as, by(ids[1]).outcome, by(ids[1]).mutant], ['explore-outsider', ['отказ NotClinicStaff'], ['выполнена']]);
+  // пустая причина отмены
+  assert.deepEqual([by(ids[2]).sequence[0].args.reason, by(ids[2]).outcome, by(ids[2]).mutant], ['', ['отказ ReasonEmpty'], ['выполнена']]);
+  for (const id of ids.slice(0, 3)) {
+    assert.match(by(id).draft, /^# черновик explore: мутант отличим: [\s\S]*\n# мутант: [\s\S]*\n- id: inv\/[a-z-]+~mutant-\d\n/, id);
+    assert.equal(by(id).sequence.length, 1);
+  }
+  assert.ok(doc.diagnostics.some((d: any) => d.code === 'explore.finding' && /^inv\/insurance: мутант отличим/.test(d.message)));
+  const replay = jsonCLI(dir, 'explore', '--replay', 'mut.json');
+  assert.deepEqual(replay.result.findings.map((f: any) => [f.guarantee.id, f.mutant]), [[ids[0], ['отказ AmountInvalid']]]);
+  const code = (...a: string[]) => jsonCLI(dir, 'explore', ...a).diagnostics.map((d: any) => d.code);
+  assert.deepEqual(code('--only', ids[0]), ['cli.option']);
+  assert.deepEqual(code('--mutants', '--go'), ['cli.option']);
+  assert.deepEqual(code('--mutants', '--only', 'cmp:Nope.X:0'), ['cli.option']);
+});

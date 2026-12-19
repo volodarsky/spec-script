@@ -231,13 +231,22 @@
             "properties": {
               "scenario": { "type": "string" }, "command": { "type": "string" }, "step": { "$ref": "#/definitions/count" },
               "guarantee": { "type": "object", "required": ["kind", "id", "text"],
-                "properties": { "kind": { "enum": ["invariant", "ensures", "undecided", "evaluation", "go"] }, "id": { "type": "string" }, "text": { "type": "string" } } },
+                "properties": { "kind": { "enum": ["invariant", "ensures", "undecided", "evaluation", "go", "mutant"] }, "id": { "type": "string" }, "text": { "type": "string" } } },
               "changed": { "type": "array" }, "sequence": { "type": "array", "minItems": 1 }, "outcome": { "$ref": "#/definitions/strings" },
               "also": { "$ref": "#/definitions/count" }, "draft": { "type": "string" },
-              "flowStep": { "$ref": "#/definitions/count" }, "backend": { "enum": ["memory", "postgres"] }, "go": { "$ref": "#/definitions/strings" }
+              "flowStep": { "$ref": "#/definitions/count" }, "backend": { "enum": ["memory", "postgres"] }, "go": { "$ref": "#/definitions/strings" },
+              "mutant": { "$ref": "#/definitions/strings" }, "differ": { "type": "string" }
             }
           } },
-          "skipped": { "type": "array", "items": { "type": "object", "required": ["scenario", "reason"] } }
+          "skipped": { "type": "array", "items": { "type": "object", "required": ["scenario", "reason"] } },
+          "mutants": { "type": "array", "items": {
+            "type": "object", "required": ["id", "description", "status", "tried"],
+            "properties": {
+              "id": { "type": "string" }, "description": { "type": "string" }, "tried": { "$ref": "#/definitions/count" },
+              "status": { "enum": ["distinguished", "not-distinguished", "not-searched", "killed", "invalid", "error"] },
+              "known": { "type": "boolean" }, "equivalent": { "type": "string" }, "reason": { "type": "string" }
+            }
+          } }
         }
       } } }
     }
