@@ -2,6 +2,7 @@ package specrt
 
 import (
 	"errors"
+	"math"
 	"strconv"
 	"time"
 )
@@ -140,30 +141,47 @@ func (c *WorkCalendar) AddWorkHours(m string, n int64, tz string) string {
 		return m
 	}
 	loc := zone(tz)
+	// rest — часть остатка, которая умещается в time.Duration; more — остальные целые часы (больше ≈ 292 лет
+	// time.Duration не вмещает: n · time.Hour переполнил бы int64). Остаток подкладывается по мере расхода.
+	more := n
+	if n < 0 {
+		more = -n
+		if more < 0 { // n = MinInt64
+			more = math.MaxInt64
+		}
+	}
+	var rest time.Duration
+	refill := func() {
+		if k := min(more, int64((math.MaxInt64-rest)/time.Hour)); k > 0 {
+			rest += time.Duration(k) * time.Hour
+			more -= k
+		}
+	}
+	refill()
 	if n > 0 {
-		rest := time.Duration(n) * time.Hour
 		for {
 			start, end := dayBounds(t, loc)
 			if c.IsWorkDay(start) {
-				if avail := end.Sub(t); rest <= avail {
+				if avail := end.Sub(t); more == 0 && rest <= avail {
 					return Moment(t.Add(rest))
 				}
 				rest -= end.Sub(t)
+				refill()
 			}
 			t = end
 		}
 	}
-	rest := time.Duration(-n) * time.Hour
 	for {
 		start, _ := dayBounds(t, loc)
 		if start.Equal(t) { // ровно полночь: назад — это предыдущий день
 			start, _ = dayBounds(t.Add(-time.Second), loc)
 		}
 		if c.IsWorkDay(start) {
-			if avail := t.Sub(start); rest <= avail {
+			if avail := t.Sub(start); more == 0 && rest <= avail {
 				return Moment(t.Add(-rest))
 			}
 			rest -= t.Sub(start)
+			refill()
 		}
 		t = start
 	}
