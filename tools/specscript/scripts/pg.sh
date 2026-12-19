@@ -5,9 +5,12 @@
 #   scripts/pg.sh        — запустить (если ещё не запущен)
 #   scripts/pg.sh stop   — остановить и удалить
 #   scripts/pg.sh clean  — удалить базы проектов, которыми сейчас никто не пользуется (контейнер остаётся)
+# SPEC_PG_SUFFIX (буквы, цифры, «_») — ещё одна база того же каталога: параллельные процессы тестов (шарды npm test).
 set -euo pipefail
 NAME=spec-pg PORT="${SPEC_PG_PORT:-55439}" IMAGE=postgres:16.10-alpine
-DB="spec_$(printf %s "$PWD" | cksum | cut -d" " -f1)"
+SUFFIX="${SPEC_PG_SUFFIX:-}"
+[[ "$SUFFIX" =~ ^[a-z0-9_]*$ ]] || { echo "✖ SPEC_PG_SUFFIX: только a–z, 0–9, _" >&2; exit 1; }
+DB="spec_$(printf %s "$PWD" | cksum | cut -d" " -f1)$SUFFIX"
 URL="postgres://spec:spec@localhost:$PORT/$DB?sslmode=disable"
 
 if [ "${1:-}" = "stop" ]; then docker rm -f "$NAME" >/dev/null 2>&1 || true; exit 0; fi
