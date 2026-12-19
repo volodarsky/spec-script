@@ -2,7 +2,9 @@ package specrt
 
 import (
 	"errors"
+	"math"
 	"testing"
+	"time"
 )
 
 func cal2026() *WorkCalendar {
@@ -122,6 +124,40 @@ func TestReplace(t *testing.T) {
 	for _, tc := range cases {
 		if got := Replace(tc.s, tc.re, tc.repl); got != tc.want {
 			t.Errorf("Replace(%q, %q, %q) = %q, ожидалось %q", tc.s, tc.re, tc.repl, got, tc.want)
+		}
+	}
+}
+
+// Часов больше, чем умещает time.Duration (≈ 292 года): без переполнения int64 — как симулятор (1.13.1).
+func TestWorkHoursBeyondDuration(t *testing.T) {
+	const max = int64(math.MaxInt64 / int64(time.Hour)) // 2 562 047
+	var err error
+	func() {
+		defer RecoverCalendar(&err)
+		cal2026().AddWorkHours("2026-11-10T07:00:00Z", max+1, "UTC") // было: 1734-08-01 (переполнение)
+	}()
+	if !errors.Is(err, ErrNoWorkCalendar) {
+		t.Errorf("max+1 часов: %v, ожидалось ErrNoWorkCalendar", err)
+	}
+	err = nil
+	func() {
+		defer RecoverCalendar(&err)
+		cal2026().AddWorkHours("2026-11-10T07:00:00Z", -max-1, "UTC")
+	}()
+	if !errors.Is(err, ErrNoWorkCalendar) {
+		t.Errorf("−(max+1) часов: %v, ожидалось ErrNoWorkCalendar", err)
+	}
+	// календарь на все годы: шаг за пределом Duration — то же, что тот же путь в два приёма
+	all := NewWorkCalendar(func(int) (*CalendarYear, error) { return &CalendarYear{}, nil })
+	for _, n := range []int64{max + 10, -max - 10} {
+		part := max
+		if n < 0 {
+			part = -max
+		}
+		whole := all.AddWorkHours("2026-11-10T07:00:00Z", n, "UTC")
+		split := all.AddWorkHours(all.AddWorkHours("2026-11-10T07:00:00Z", part, "UTC"), n-part, "UTC")
+		if whole != split || whole == "2026-11-10T07:00:00Z" {
+			t.Errorf("AddWorkHours(%d) = %s, по частям %s", n, whole, split)
 		}
 	}
 }
