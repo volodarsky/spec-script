@@ -5,6 +5,7 @@
 #   1. проверяет: ветка main, рабочая копия чистая, тегов этой версии ещё нет;
 #   2. ставит версию в package.json и .claude-plugin/plugin.json (без новой версии Claude Code не обновит плагин);
 #   3. тесты инструментов, verify примера и проверочного проекта (tools/lab), parity, контрольные изменения (mutate --strict),
+#      поиск контрпримеров (explore: находки — только принятые, детерминизм),
 #      сборка пакета (build.mjs) и его проверка (smoke.sh);
 #   4. коммит «Релиз vX.Y.Z» и два тега:
 #        vX.Y.Z      — репозиторий: по нему подключается каталог плагинов (claude plugin marketplace add …#vX.Y.Z);
@@ -84,6 +85,17 @@ for project in examples/vetclinic tools/lab; do
   done
 done
 rm -rf "$mut"
+# Поиск контрпримеров (D8 плана 1.14): explore в симуляторе с фиксированным seed — находки только принятые человеком
+# (ACCEPTED в explore-check.mjs), два запуска — один JSON.
+echo "== Поиск контрпримеров (explore): только принятые находки, детерминизм"
+exp="$(mktemp -d)"
+for project in examples/vetclinic tools/lab; do
+  a="$exp/$(basename "$project")-1.json"; b="$exp/$(basename "$project")-2.json"; status=0
+  (cd "$R/$project" && node "$T/bin/specscript.ts" explore --seed 7 --json >"$a") || status=$?
+  (cd "$R/$project" && node "$T/bin/specscript.ts" explore --seed 7 --json >"$b") || true
+  node "$T/scripts/explore-check.mjs" "$a" "$b" "$project" "$status" || { echo "✖ $project: explore — отчёты $exp"; exit 1; }
+done
+rm -rf "$exp"
 [ -z "$(git status --porcelain -- examples tools/lab)" ] || { echo "✖ verify изменил сгенерированное в examples/ или tools/lab — закоммитьте это до релиза"; exit 1; }
 echo "== Сборка и проверка пакета"
 (cd "$T" && node scripts/build.mjs && scripts/smoke.sh | tail -2)
