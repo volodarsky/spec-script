@@ -1,0 +1,72 @@
+// F03 M1: генератор входов поиска контрпримеров
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { loadIR, type IR } from './lib.ts';
+import { nextCommands, OUTSIDER, stepVariations, type Variation } from './explore-inputs.ts';
+
+const ROOT = (p: string) => fileURLToPath(new URL(`../../../${p}`, import.meta.url));
+const vet = loadIR(ROOT('examples/vetclinic/out/model.ir.json')) as IR;
+const lab = loadIR(ROOT('tools/lab/out/model.ir.json')) as IR;
+const to = (vs: Variation[], dim: string, key?: string) => vs.filter(v => v.changed[0].dim === dim && v.changed[0].key === key).map(v => v.changed[0].to);
+
+// счёт 2 300 ₽, оплачено 1 000 ₽: остаток 130 000 коп.
+const invoice = { id: 'i1', status: 'PartiallyPaid', total: 230000, paid: 100000, clinicId: 'c1', payments: [] };
+const world: any = { Invoice: { i1: invoice }, Clinic: { c1: { id: 'c1', receptionistIds: ['1003'], managerIds: ['1004'] } } };
+const pay = { args: { method: 'Card', amount: 100000 }, actor: 'Receptionist', as: '1003', at: '2026-11-10T07:45:00Z' };
+
+test('explore, входы (F03, M1): Invoice.Pay — границы в копейках, 0 и 1, способ, роли, свой и посторонний участник', () => {
+  const vs = stepVariations(vet, 'Invoice', 'Pay', { self: invoice, world, action: pay });
+  const amounts = to(vs, 'param', 'amount');
+  for (const n of [0, 1, 129999, 130000, 130001, 139999, 140000, 140001]) assert.ok(amounts.includes(n), `сумма ${n}: ${amounts}`);
+  assert.ok(to(vs, 'param', 'method').includes('Insurance'));
+  assert.ok(!to(vs, 'param', 'method').includes('Card'), 'исходное значение — не вариант');
+  const roles = to(vs, 'role');
+  assert.ok(roles.includes('Manager'), 'роль из @by');
+  assert.ok(roles.some(r => !vet.aggregates.Invoice.commands.Pay.actors!.includes(r as string)), 'роль вне @by');
+  assert.deepEqual(to(vs, 'as'), ['1004', OUTSIDER]);
+  // каждое — одно измерение, остальное — как в сценарии
+  for (const v of vs) {
+    assert.equal(v.changed.length, 1);
+    const { dim, key } = v.changed[0];
+    if (dim === 'param') assert.deepEqual({ ...v.action, args: { ...v.action.args, [key!]: pay.args[key as 'amount'] } }, pay);
+  }
+  assert.match(vs.find(v => v.changed[0].to === 140001)!.changed[0].why, /граница .*= 10001/);
+});
+
+test('explore, входы (F03, M1): время у границы minutesBetween; строки — пустая, длина у границы, @oneOf', () => {
+  // Appointment.Cancel: владелец — не позже чем за 120 минут до начала
+  const appt = { id: 'a1', status: 'Confirmed', ownerId: 'owner_1', clinicId: 'c1', startsAt: '2026-11-10T10:00:00Z' };
+  const vs = stepVariations(vet, 'Appointment', 'Cancel', { self: appt, world: { Appointment: { a1: appt } } as any,
+    action: { args: { reason: 'уезжаем' }, actor: 'Owner', as: 'owner_1', at: '2026-11-10T06:00:00Z' } });
+  const at = to(vs, 'at');
+  for (const t of ['2026-11-10T07:59:00Z', '2026-11-10T08:00:00Z', '2026-11-10T08:01:00Z', '2026-11-10T05:59:00Z', '2026-11-10T06:01:00Z']) assert.ok(at.includes(t), `${t}: ${at}`);
+  assert.deepEqual(to(vs, 'param', 'reason').slice(0, 2), ['', '   ']);
+  assert.ok(to(vs, 'as').includes(OUTSIDER), 'self.ownerId == actor.id — посторонний');
+  // lab: название метки до 20 символов, цвет из списка
+  const create = Object.entries(lab.aggregates).find(([, a]) => a.commands.CreateLabel)!;
+  const ls = stepVariations(lab, create[0], 'CreateLabel', { world: {} as any, action: { args: { name: 'срочно', color: 'red' }, actor: 'Clerk' } });
+  assert.ok(to(ls, 'param', 'name').some(n => (n as string).length === 20) && to(ls, 'param', 'name').some(n => (n as string).length === 21));
+  assert.ok(to(ls, 'param', 'color').includes('green') && to(ls, 'param', 'color').includes('~'));
+});
+
+test('explore, входы (F03, M1): один seed — один список; случайные значения — после границ и внутри промежутков', () => {
+  const ctx = { self: invoice, world, action: pay };
+  const a = stepVariations(vet, 'Invoice', 'Pay', ctx, { seed: 27, random: 5 });
+  assert.deepEqual(stepVariations(vet, 'Invoice', 'Pay', ctx, { seed: 27, random: 5 }), a);
+  const base = stepVariations(vet, 'Invoice', 'Pay', ctx);
+  assert.deepEqual(a.slice(0, base.length), base, 'детерминированные — первыми и те же');
+  const extra = a.slice(base.length);
+  assert.ok(extra.length > 0 && extra.every(v => /^случайное между/.test(v.changed[0].why)));
+  for (const v of extra) {
+    const [lo, hi] = v.changed[0].why.match(/-?\d+/g)!.map(Number);
+    assert.ok((v.changed[0].to as number) > lo && (v.changed[0].to as number) < hi);
+  }
+});
+
+test('explore, входы (F03, M1): цепочка — команды, разрешённые статусом, и одна запрещённая', () => {
+  const next = nextCommands(vet, 'Invoice', 'PartiallyPaid');
+  assert.deepEqual(next.filter(x => x.allowed).map(x => x.name), ['Pay', 'PayByInsurance', 'Refund']);
+  assert.deepEqual(next.filter(x => !x.allowed).map(x => x.name), ['CancelInvoice']);
+  assert.deepEqual(nextCommands(vet, 'Invoice', 'Refunded').map(x => [x.name, x.allowed]), [['Pay', false]]);
+});

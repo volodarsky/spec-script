@@ -44,7 +44,7 @@ type Term = { ref: Ref; coef: bigint };
 type Axis =
   | { kind: 'flag' | 'presence' | 'opaque'; name: string; ref?: Ref; values: Set<Value> }
   | { kind: 'choice'; name: string; ref: Ref; values: Set<Value> }
-  | { kind: 'form'; name: string; terms: Term[]; values: Set<Value> };
+  | { kind: 'form'; name: string; terms: Term[]; values: Set<Value>; points: Set<bigint> };
 type Op = '<' | '<=' | '==' | '!=' | '>=' | '>';
 type Cond =
   | { k: 'const'; v: boolean }
@@ -91,7 +91,21 @@ function nearest(t: Term, from: bigint, to: bigint) {
   return lo > 0n ? lo : hi < 0n ? hi : 0n;
 }
 
-export function analyzeConditions(agg: Aggregate, cmd: Command, trees0?: ConditionTrees) {
+// Оси условий команды (F03): формы «Σ k·поле ⋚ c» с точками c − 1, c, c + 1; литералы перечислений и строк;
+// признаки. Общий разбор для analyze и генератора входов explore.
+export type ConditionAxis =
+  | { kind: 'form'; name: string; terms: { base: 'input' | 'self'; key: string; coef: bigint }[]; points: bigint[] }
+  | { kind: 'choice'; name: string; base: 'input' | 'self'; key: string; literals: string[] }
+  | { kind: 'flag' | 'presence'; name: string; base: 'input' | 'self'; key: string }
+  | { kind: 'opaque'; name: string };
+export function conditionAxes(agg: Aggregate, cmd: Command, trees0?: ConditionTrees): ConditionAxis[] {
+  return conditionModel(agg, cmd, trees0).axes.map((x): ConditionAxis => x.kind === 'form'
+    ? { kind: 'form', name: x.name, terms: x.terms.map(t => ({ base: t.ref.base, key: t.ref.key, coef: t.coef })), points: [...x.points] }
+    : x.kind === 'choice' ? { kind: 'choice', name: x.name, base: x.ref.base, key: x.ref.key, literals: [...x.values].map(String) }
+    : x.kind === 'opaque' || !x.ref ? { kind: 'opaque', name: x.name } : { kind: x.kind, name: x.name, base: x.ref.base, key: x.ref.key });
+}
+
+function conditionModel(agg: Aggregate, cmd: Command, trees0?: ConditionTrees) {
   const treeOf = trees0 ?? localTrees(agg, cmd);
   const axes: Axis[] = [];
   // Статус до команды — только разрешённые источники (@from без @forbidden, как decide):
@@ -173,11 +187,11 @@ export function analyzeConditions(agg: Aggregate, cmd: Command, trees0?: Conditi
       const abs = t.coef < 0n ? -t.coef : t.coef;
       return `${sign}${abs === 1n ? '' : `${abs} * `}${t.ref.name}`;
     }).join('');
-    const i = axis(() => ({ kind: 'form', name, terms, values: new Set([0n]) }), name);
+    const i = axis(() => ({ kind: 'form', name, terms, values: new Set([0n]), points: new Set<bigint>() }), name);
     // Границы формы — по коэффициентам и ширине полей, без отсечения по int64: сравнение
     // 1e15·a > max - b не переполняется, хотя сама форма 1e15·a + b выходит за int64.
     const [min, max] = formRange(terms);
-    for (const x of [c, c - 1n, c + 1n]) if (x >= min && x <= max) axes[i].values.add(x);
+    for (const x of [c, c - 1n, c + 1n]) if (x >= min && x <= max) { axes[i].values.add(x); (axes[i] as { points: Set<bigint> }).points.add(x); }
     return { k: 'cmp', i, op, c };
   }
   function choice(op: Op, a: ASTNode, b: ASTNode): Cond | undefined {
@@ -240,6 +254,11 @@ export function analyzeConditions(agg: Aggregate, cmd: Command, trees0?: Conditi
       : Array.from({ length: x.values.size + 1 }, (_, j) => '~'.repeat(j)).find(v => !x.values.has(v));
     if (other !== undefined) x.values.add(other);
   }
+  return { axes, trees, unsupported, guards, conditions };
+}
+
+export function analyzeConditions(agg: Aggregate, cmd: Command, trees0?: ConditionTrees) {
+  const { axes, trees, unsupported, guards, conditions } = conditionModel(agg, cmd, trees0);
   const count = axes.reduce((p, x) => p * x.values.size, 1);
   if (count > LIMIT) return { reason: `больше ${LIMIT} комбинаций`, unsupported: [...unsupported] } as const;
 
