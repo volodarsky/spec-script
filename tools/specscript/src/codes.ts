@@ -2,7 +2,7 @@
 // Тест сверяет его с таблицей документации в обе стороны. Новый код — только сюда,
 // с описанием в той же таблице; код не меняет смысл в пределах мажорной версии.
 
-export type Source = 'cli' | 'profile' | 'model' | 'scenario' | 'coverage' | 'lint' | 'format' | 'review' | 'parity' | 'analysis' | 'mutate';
+export type Source = 'cli' | 'profile' | 'model' | 'scenario' | 'coverage' | 'lint' | 'format' | 'review' | 'parity' | 'analysis' | 'mutate' | 'explore';
 export type Severity = 'error' | 'warning';
 // fields — поля диагностики сверх общих (code, source, severity, message, location, scenario, command, state, branch, field).
 type Entry = { source: Source; severity: Severity; meaning: string; fields?: readonly string[] };
@@ -86,6 +86,10 @@ export const CODES = {
   'mutate.baseline': error('mutate', 'без мутаций не проходят сценарии или `go test`'),
   'mutate.environment': error('mutate', 'сбой при проверке мутации'),
   'mutate.strict': error('mutate', '`--strict`: выжили мутации, которых нет в `mutations.yaml`'),
+
+  'explore.finding': error('explore', 'найден вход, на котором нарушена гарантия модели (инвариант, постусловие, «не решено», ошибка вычисления)'),
+  'explore.replay': error('explore', 'файл повтора не читается или не подходит к модели'),
+  'explore.execution': error('explore', 'сбой поиска'),
 
   'analysis.forbidden': warning('analysis', 'состояние одновременно в `@from` и `@forbidden`', ANALYSIS),
   'analysis.guards': warning('analysis', 'проверки команды несовместимы', ANALYSIS),

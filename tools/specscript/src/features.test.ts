@@ -175,7 +175,7 @@ test('коды ошибок ввода: каждая команда отвеча
     assert.equal(doc.ok, false, JSON.stringify(doc));
     return doc.diagnostics.map((d: any) => `${d.code}/${d.source}`);
   };
-  for (const command of ['ir', 'check', 'lint', 'fmt', 'analyze', 'contexts', 'parity'])
+  for (const command of ['ir', 'check', 'lint', 'fmt', 'analyze', 'contexts', 'parity', 'explore'])
     assert.deepEqual(code(command, '--bogus'), ['cli.option/cli'], command);
   for (const args of [['diff'], ['explain'], ['impact'], ['explain', 'a', 'b'], ['fmt', '--check', '--write'], ['parity', '--cases', 'x'],
     ['parity', '--replay', 'r.json', '--seed', '1'], ['parity', '--postgres']])
@@ -9209,4 +9209,123 @@ test('гарантии (F02, M5): книга — «Не меняется» и «
     ['order', ['then.events: порядок [Closed, Paid1], ожидался [Paid1, Closed] (eventsInOrder)']],
     ['kept', ['then.unchanged: Account a-1.total = 101, было 100']]]);
   assert.match(specscript(dir, 'diff', '--base', 'HEAD').out, /  kept: [^\n]*\n    нарушена гарантия сценария: then\.unchanged: Account a-1\.total = 101, было 100/);
+});
+
+// ---------- F03: поиск контрпримеров (explore) ----------
+// копия ветклиники без Go: explore — только симулятор
+function vetCopy(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'specscript-explore-'));
+  dirs.push(dir);
+  const vet = join(TOOLS, '../../examples/vetclinic');
+  for (const d of ['tsp', 'spec']) cpSync(join(vet, d), join(dir, d), { recursive: true });
+  cpSync(join(vet, 'profile.yaml'), join(dir, 'profile.yaml'));
+  mkdirSync(join(dir, 'node_modules/@specdev'), { recursive: true });
+  symlinkSync(TOOLS, join(dir, 'node_modules/@specdev/specscript'), 'dir');
+  return dir;
+}
+const edit = (file: string, a: string, b: string) => {
+  const s = readFileSync(file, 'utf8');
+  assert.equal(s.split(a).length, 2, a);
+  writeFileSync(file, s.replace(a, b));
+};
+// убрать сценарий (или таблицу, где он строка примеров) — закреплённое сценарием explore должен найти сам
+const dropScenario = (file: string, id: string) => {
+  const s = readFileSync(file, 'utf8');
+  const block = [...s.matchAll(/^ {2}- id: .*\n(?:(?! {2}- id: |\S).*\n|\n)*/gm)].find(m => new RegExp(`^\\s*- id: ${id.replace('/', '\\/')}\\s*$`, 'm').test(m[0]))!;
+  writeFileSync(file, s.slice(0, block.index) + s.slice(block.index! + block[0].length));
+};
+
+test('explore (F03, M2): «не решено» и ошибка вычисления — с минимальным входом, гарантией и черновиком', () => {
+  const dir = project(COMMON.replace('enum S { Active }', 'enum S { Open, Review, Done }') + `
+@aggregate @initial(S.Open) @terminal(S.Done)
+@sample(#{id:"n-1", share: 0})
+model Note {id:string; @status status:S; share: int64;}
+@commands(Note)
+interface Notes {
+  @by(Actor.Clerk) @from(S.Open)
+  @branch(#{when: "input.amount >= 100", to: S.Review})
+  @branch(#{when: "input.amount < 50", to: S.Done})
+  Submit(amount:int64):void;
+  @by(Actor.Clerk) @from(S.Open) @keepStatus
+  @effect("share", "1000 / input.parts")
+  Split(parts:int64):void;
+}`, SCEN(` - id: submit
+   section: s
+   title: Крупная заявка — на проверку
+   given: {Note: {id: n-1, status: Open}}
+   when: {Submit: {amount: 150}, by: Clerk}
+   then: {Note: {status: Review}}
+ - id: split
+   section: s
+   title: Доля
+   given: {Note: {id: n-1, status: Open}}
+   when: {Split: {parts: 4}, by: Clerk}
+   then: {Note: {share: 250}}
+`));
+  assert.ok(jsonCLI(dir, 'check').ok);
+  const doc = jsonCLI(dir, 'explore', '--depth', '1');
+  assert.equal(doc.ok, false);
+  const [submit, cell, split] = doc.result.findings;
+  // 50…99 — ни одна ветка: ближайшее к сценарию (150) — 99
+  assert.deepEqual([submit.scenario, submit.guarantee.kind, submit.guarantee.id], ['submit', 'undecided', 'ни одна ветка Submit не подошла']);
+  assert.deepEqual(submit.changed.map((c: any) => [c.key, c.from, c.to]), [['amount', 150, 99]]);
+  assert.match(submit.draft, /^# черновик explore: не решено/);
+  assert.match(submit.draft, /id: submit~explore-1\n[\s\S]*Submit:\n\s+amount: 99\n/);
+  // повтор: после первой заявки запись в Review, а правила Review × Submit в матрице нет — пустая ячейка
+  assert.deepEqual([cell.guarantee.kind, cell.guarantee.id, cell.step, cell.sequence.length], ['undecided', 'Note.Review × Submit', 2, 2]);
+  assert.deepEqual([split.scenario, split.guarantee.kind, split.changed.map((c: any) => c.to)], ['split', 'evaluation', [0]]);
+  assert.match(split.guarantee.id, /division by zero/);
+  assert.deepEqual(doc.diagnostics.map((d: any) => [d.code, d.scenario, d.command]),
+    [['explore.finding', 'submit', 'Note.Submit'], ['explore.finding', 'submit', 'Note.Submit'], ['explore.finding', 'split', 'Note.Split']]);
+  assert.ok(!existsSync(join(dir, 'spec/submit~explore-1')) && readdirSync(join(dir, 'spec')).length === 1, 'в spec/ ничего не пишется');
+  // ввод: повтор задаёт всё сам; плохой файл — свой код
+  writeFileSync(join(dir, 'bad.json'), '{"version":1}');
+  assert.deepEqual(jsonCLI(dir, 'explore', '--replay', 'bad.json', '--seed', '2').diagnostics.map((d: any) => d.code), ['cli.option']);
+  assert.deepEqual(jsonCLI(dir, 'explore', '--replay', 'bad.json').diagnostics.map((d: any) => d.code), ['explore.replay']);
+  assert.deepEqual(jsonCLI(dir, 'explore', '--budget', 'x').diagnostics.map((d: any) => d.code), ['cli.option']);
+  assert.deepEqual(jsonCLI(dir, 'explore', '--scenario', 'nope').diagnostics.map((d: any) => d.code), ['cli.option']);
+});
+
+test('explore (F03, M2): посеянные ошибки модели ветклиники находятся без закрепляющих сценариев; повтор; чистая модель — без находок', () => {
+  const dir = vetCopy(), tsp = join(dir, 'tsp/invoice.tsp'), spec = join(dir, 'spec/invoice.scenarios.yaml');
+  const clean = jsonCLI(dir, 'explore', '--command', 'Invoice.Pay', '--seed', '27');
+  assert.ok(clean.ok, JSON.stringify(clean.result.findings));
+  assert.ok(clean.result.tried > 300 && clean.result.scenarios >= 10);
+  assert.deepEqual(jsonCLI(dir, 'explore', '--command', 'Invoice.Pay', '--seed', '27').result, clean.result, 'один seed — один результат');
+
+  // (б) в учёт идёт всё внесённое: переплата нарушает inv-no-overpay; сценарии сдачи убраны
+  const accepted = '@let("accepted", "coversRest ? self.remaining : input.amount"';
+  edit(tsp, accepted, '@let("accepted", "input.amount"');
+  dropScenario(spec, 'inv/pay-change');
+  assert.ok(jsonCLI(dir, 'check').ok, 'сценарии ошибку не видят');
+  const b = jsonCLI(dir, 'explore', '--command', 'Invoice.Pay', '--save', 'b.json');
+  assert.equal(b.result.findings.length, 1);
+  const fb = b.result.findings[0];
+  assert.deepEqual([fb.scenario, fb.guarantee.kind, fb.guarantee.id, fb.step, fb.sequence.length], ['inv/pay-part', 'invariant', 'Invoice.inv-no-overpay', 1, 1]);
+  // минимально: сумма — первая копейка сверх счёта (остаток 2 300 ₽, сдача до 100 ₽ разрешена)
+  assert.deepEqual(fb.changed.map((c: any) => [c.dim, c.key, c.from, c.to]), [['param', 'amount', 100000, 230001]]);
+  assert.match(fb.guarantee.text, /self\.paid <= self\.total/);
+  assert.match(b.diagnostics[0].message, /сумма: 2\u00a0300,01\u00a0₽ вместо 1\u00a0000\u00a0₽/);
+  assert.ok(fb.also > 0);
+  const replay = jsonCLI(dir, 'explore', '--replay', 'b.json');
+  assert.equal(replay.ok, false);
+  assert.deepEqual([replay.result.findings[0].guarantee.id, replay.result.findings[0].sequence], [fb.guarantee.id, fb.sequence]);
+
+  // (д) отмена после частичной оплаты: только цепочкой — оплата, затем отмена, в мире сценария отмены
+  edit(tsp, '@let("accepted", "input.amount"', accepted);
+  const cancel = `  @from(InvoiceStatus.Issued)
+  @forbidden(InvoiceStatus.PartiallyPaid, HasPayments)
+  @forbidden(InvoiceStatus.Paid, HasPayments)`, broken = `  @from(InvoiceStatus.Issued, InvoiceStatus.PartiallyPaid)
+  @forbidden(InvoiceStatus.Paid, HasPayments)`;
+  edit(tsp, cancel, broken);
+  dropScenario(spec, 'inv/cancel-partly-paid');
+  assert.ok(jsonCLI(dir, 'check').ok);
+  const d = jsonCLI(dir, 'explore', '--command', 'Invoice.CancelInvoice');
+  assert.equal(d.result.findings.length, 1);
+  const fd = d.result.findings[0];
+  assert.deepEqual([fd.guarantee.id, fd.step, fd.sequence.map((m: any) => m.command)], ['Invoice.inv-issued-unpaid', 2, ['Pay', 'CancelInvoice']]);
+  assert.match(fd.draft, /steps:\n\s+- when:\n\s+Pay:/);
+  // повтор той находки на исправленной модели — модель другая: явный отказ, а не «не воспроизводится»
+  edit(tsp, broken, cancel);
+  assert.deepEqual(jsonCLI(dir, 'explore', '--replay', 'b.json').diagnostics.map((x: any) => x.code), ['explore.replay']);
 });

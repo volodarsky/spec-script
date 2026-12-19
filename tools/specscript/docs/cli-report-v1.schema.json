@@ -216,6 +216,28 @@
             "properties": { "scenarios": { "$ref": "#/definitions/count" }, "steps": { "$ref": "#/definitions/count" } } }
         }
       } } }
+    },
+    {
+      "if": { "properties": { "command": { "const": "explore" } } },
+      "then": { "properties": { "result": {
+        "type": "object", "required": ["seed", "model", "tried", "findings", "skipped"],
+        "properties": {
+          "seed": { "$ref": "#/definitions/count" }, "model": { "type": "string" }, "budget": { "$ref": "#/definitions/count" },
+          "depth": { "$ref": "#/definitions/count" }, "scenarios": { "$ref": "#/definitions/count" }, "tried": { "$ref": "#/definitions/count" },
+          "replay": { "type": "boolean" }, "reproduced": { "type": "boolean" },
+          "findings": { "type": "array", "items": {
+            "type": "object", "required": ["scenario", "command", "guarantee", "step", "changed", "sequence", "outcome", "also", "draft"],
+            "properties": {
+              "scenario": { "type": "string" }, "command": { "type": "string" }, "step": { "$ref": "#/definitions/count" },
+              "guarantee": { "type": "object", "required": ["kind", "id", "text"],
+                "properties": { "kind": { "enum": ["invariant", "ensures", "undecided", "evaluation"] }, "id": { "type": "string" }, "text": { "type": "string" } } },
+              "changed": { "type": "array" }, "sequence": { "type": "array", "minItems": 1 }, "outcome": { "$ref": "#/definitions/strings" },
+              "also": { "$ref": "#/definitions/count" }, "draft": { "type": "string" }
+            }
+          } },
+          "skipped": { "type": "array", "items": { "type": "object", "required": ["scenario", "reason"] } }
+        }
+      } } }
     }
   ]
 }

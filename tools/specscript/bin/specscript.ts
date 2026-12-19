@@ -7,6 +7,7 @@
 //   specscript impact Агрегат.поле [--json]  зависимости и связанные сценарии
 //   specscript parity [--postgres] [--json]  сверка симулятора с Go
 //   specscript analyze [--json]  достижимость состояний и противоречия
+//   specscript explore [--scenario id] [--command Агрегат.Команда] [--seed S] [--budget N] [--depth N] [--save файл] [--replay файл] [--json]  поиск контрпримеров
 //   specscript contexts [--json]  зависимости и разрешения бизнес-контекстов
 //   specscript lint [--json]   подписи и повторяющиеся условия
 //   specscript fmt [--check|--write] [--json] [файлы...]   форматирование TypeSpec и сценариев
@@ -48,7 +49,8 @@ switch (cmd) {
   case 'check': node('check.ts', args); break;
   case 'parity': node('parity.ts', ['out/model.ir.json', ...args]); break;
   case 'analyze': node('analyze.ts', args); break;
-  case 'mutate': node('mutate.ts', args); break;   // контрольные изменения модели (и Go с --go): полезны ли сценарии
+  case 'mutate': node('mutate.ts', args); break;
+  case 'explore': node('explore.ts', args); break;   // поиск контрпримеров: входы, на которых нарушена гарантия модели   // контрольные изменения модели (и Go с --go): полезны ли сценарии
   case 'diff': case 'explain': case 'impact': case 'contexts': node('review.ts', [cmd, ...args]); break;
   case 'lint': node('lint.ts', args); break;
   case 'fmt': node('fmt.ts', args); break;
@@ -76,6 +78,6 @@ switch (cmd) {
     break;
   }
   default:
-    console.log('specscript <ir|check|diff|explain|impact|parity|analyze|mutate|contexts|lint|fmt|render|gen|evolve|seed|vendor-runtime|verify|init|version> — каждый день; specscript migrate — разовые переходы — см. tools/specscript/README.md');
+    console.log('specscript <ir|check|diff|explain|impact|parity|analyze|explore|mutate|contexts|lint|fmt|render|gen|evolve|seed|vendor-runtime|verify|init|version> — каждый день; specscript migrate — разовые переходы — см. tools/specscript/README.md');
     process.exit(cmd ? 1 : 0);
 }
