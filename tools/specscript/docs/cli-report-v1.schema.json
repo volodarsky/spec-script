@@ -233,7 +233,8 @@
               "guarantee": { "type": "object", "required": ["kind", "id", "text"],
                 "properties": { "kind": { "enum": ["invariant", "ensures", "undecided", "evaluation", "go"] }, "id": { "type": "string" }, "text": { "type": "string" } } },
               "changed": { "type": "array" }, "sequence": { "type": "array", "minItems": 1 }, "outcome": { "$ref": "#/definitions/strings" },
-              "also": { "$ref": "#/definitions/count" }, "draft": { "type": "string" }
+              "also": { "$ref": "#/definitions/count" }, "draft": { "type": "string" },
+              "flowStep": { "$ref": "#/definitions/count" }, "backend": { "enum": ["memory", "postgres"] }, "go": { "$ref": "#/definitions/strings" }
             }
           } },
           "skipped": { "type": "array", "items": { "type": "object", "required": ["scenario", "reason"] } }

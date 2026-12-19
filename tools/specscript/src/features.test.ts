@@ -9390,3 +9390,81 @@ test('explore (F03, M3): команды с impl/ — не сверяются, с
   assert.deepEqual(found.skipped.map((s: any) => s.scenario), ['x']);
   assert.match(found.skipped[0].reason, /^сверка с Go: последовательности с эффектом impl\/ не сверены: Case\.Remark/);
 });
+
+test('explore (F03, M4): шаг сценария с шагами — шаги до него как есть, мир после них; черновик с ними; повтор', () => {
+  const dir = vetCopy(), tsp = join(dir, 'tsp/invoice.tsp');
+  const clean = jsonCLI(dir, 'explore', '--scenario', 'inv/pay-flow');
+  assert.ok(clean.ok, JSON.stringify(clean.result.findings));
+  assert.equal(clean.result.scenarios, 3, 'три шага-команды; чтение — нет');
+  // остаток покрыт — в учёт идёт весь счёт, а не остаток: видно только после частичной оплаты (шаги 2, 3)
+  edit(tsp, '@let("accepted", "coversRest ? self.remaining : input.amount"', '@let("accepted", "coversRest ? self.total : input.amount"');
+  const doc = jsonCLI(dir, 'explore', '--scenario', 'inv/pay-flow', '--save', 'flow.json');
+  assert.equal(doc.result.findings.length, 1);
+  const f = doc.result.findings[0];
+  // минимально — два шага: часть картой, затем оплата, покрывающая остаток (ошибка видна только после частичной оплаты)
+  assert.deepEqual([f.guarantee.id, f.step, f.sequence.length], ['Invoice.inv-no-overpay', 2, 2]);
+  assert.ok([1, 2].includes(f.flowStep));
+  assert.equal(f.sequence[0].args.amount, 100000);
+  assert.ok(f.sequence[1].args.amount >= 130000 && f.sequence[1].args.amount <= 140000, JSON.stringify(f.sequence));
+  assert.match(doc.diagnostics[0].message, new RegExp(`^inv/pay-flow, шаг ${f.flowStep}: инвариант`));
+  assert.match(f.draft, /steps:\n\s+- (title: Часть картой\n\s+)?when:\n\s+Pay:\n\s+method: Card\n\s+amount: 100000\n/);
+  const replay = jsonCLI(dir, 'explore', '--replay', 'flow.json');
+  assert.deepEqual(replay.result.findings.map((x: any) => [x.guarantee.id, x.flowStep, x.sequence]), [['Invoice.inv-no-overpay', f.flowStep, f.sequence]]);
+});
+
+test('explore (F03, M4): цепочки разных команд по матрице — оплата, возврат, оплата; страховка, затем оплата', async () => {
+  const { sequencesOf, runSequence } = await import('./explore.ts');
+  const { loadScenarioSet, traceCommand } = await import('./check.ts');
+  const { reportFor } = await import('./diagnostics.ts');
+  const { resolveScenarioIds } = await import('./lib.ts');
+  const cwd = process.cwd();
+  process.chdir(join(TOOLS, '../../examples/vetclinic'));
+  try {
+    const ir = loadIR('out/model.ir.json') as any, files = loadScenarioSet(reportFor('check', true), [], ir);
+    files.forEach(f => resolveScenarioIds(ir, f));
+    const chains = (id: string) => {
+      const sc: any = files.flatMap(f => f.scenarios).find(s => s.id === id);
+      const tr = traceCommand(ir, sc, [sc.when.args]), st = tr.steps[0];
+      const base = { outcome: [], status: st.states.Invoice[tr.initial!.id].status };
+      return sequencesOf(ir, files, sc, base, tr.initial, st.states, { seed: 1, budget: 60, depth: 3 })
+        .filter(x => new Set(x.sequence.map(m => m.command)).size > 1)
+        .map(x => ({ path: x.sequence.map(m => m.command).join(' → '), outcome: runSequence(ir, sc, undefined, x.sequence).outcome }));
+    };
+    const full = chains('inv/pay-full');
+    // после полной оплаты разрешён возврат; после возврата оплата запрещена — её отказ тоже исход
+    const back = full.find(x => x.path === 'Pay → Refund → Pay');
+    assert.deepEqual(back?.outcome, ['выполнена', 'выполнена', 'отказ InvoiceClosed'], JSON.stringify(full.map(x => x.path)));
+    // шаг 3 сценария с шагами: в каждой последовательности сначала шаги 1 и 2 как в сценарии
+    const flow: any = files.flatMap(f => f.flows ?? []).find(f => f.id === 'inv/pay-flow'), w3 = flow.steps[2].when;
+    const prefix = flow.steps.slice(0, 2).map((x: any, i: number) => ({ command: x.when.command, args: x.when.args, actor: x.when.actor, as: x.when.as, at: x.when.at, step: i }));
+    const sc3: any = { id: flow.id, section: flow.section, title: flow.title, given: flow.given, when: w3, then: flow.steps[2].then };
+    const seqs = sequencesOf(ir, files, sc3, { outcome: [], status: 'x' }, { id: '00000000-0000-7000-8000-000000000001', status: 'PartiallyPaid', total: 230000, paid: 100000, remaining: 130000 }, {}, { seed: 1, budget: 60, depth: 1 }, prefix);
+    assert.ok(seqs.length > 10);
+    for (const x of seqs) assert.deepEqual(x.sequence.slice(0, 2).map(m => m.step), [0, 1]);
+    const near = seqs.find(x => x.changed[0]?.key === 'amount' && x.changed[0].to === 130001)!;
+    assert.deepEqual(runSequence(ir, sc3, undefined, near.sequence).outcome, ['выполнена', 'отказ Overpayment', 'выполнена']);
+    const ins = chains('inv/insurance');
+    assert.ok(ins.some(x => x.path === 'PayByInsurance → Pay' && x.outcome.join() === 'выполнена,выполнена'), JSON.stringify(ins));
+  } finally { process.chdir(cwd); }
+});
+
+test('explore (F03, M4): сверка с Go — шаг другого вида до изменённого получает свою запись, а не запись цели', async () => {
+  const { goStep } = await import('./explore.ts');
+  const { loadScenarioSet } = await import('./check.ts');
+  const { reportFor } = await import('./diagnostics.ts');
+  const { resolveScenarioIds, givenIds } = await import('./lib.ts');
+  const cwd = process.cwd();
+  process.chdir(join(TOOLS, '../lab'));
+  try {
+    const ir = loadIR('out/model.ir.json') as any, files = loadScenarioSet(reportFor('check', true), [], ir);
+    files.forEach(f => resolveScenarioIds(ir, f));
+    const flow: any = files.flatMap(f => f.flows ?? []).find(f => f.id === 'l112/case-flow');
+    const w = flow.steps[2].when, sc: any = { id: flow.id, given: flow.given, when: w, then: {} };
+    const add = flow.steps[0].when, caseId = givenIds(ir, flow.given, 'Case')[0];
+    // шаг 1 (AddTask, дело) до изменённого шага 3 (Finish, задача): запись — дело из given, не задача-цель
+    const first = goStep(ir, sc, 'task-target', { command: add.command, args: add.args, actor: 'System', as: add.as, at: add.at, step: 0 }, undefined);
+    assert.equal(first.on, caseId);
+    const own = goStep(ir, sc, 'task-target', { command: w.command, args: w.args, actor: w.actor, as: w.as, at: w.at }, undefined);
+    assert.equal(own.on, String(w.on));
+  } finally { process.chdir(cwd); }
+});
