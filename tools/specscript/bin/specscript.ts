@@ -49,8 +49,8 @@ switch (cmd) {
   case 'check': node('check.ts', args); break;
   case 'parity': node('parity.ts', ['out/model.ir.json', ...args]); break;
   case 'analyze': node('analyze.ts', args); break;
-  case 'mutate': node('mutate.ts', args); break;
-  case 'explore': node('explore.ts', args); break;   // поиск контрпримеров: входы, на которых нарушена гарантия модели   // контрольные изменения модели (и Go с --go): полезны ли сценарии
+  case 'mutate': node('mutate.ts', args); break;   // контрольные изменения модели (и Go с --go): полезны ли сценарии
+  case 'explore': node('explore.ts', ['out/model.ir.json', ...args]); break;   // поиск контрпримеров: входы, на которых нарушена гарантия модели
   case 'diff': case 'explain': case 'impact': case 'contexts': node('review.ts', [cmd, ...args]); break;
   case 'lint': node('lint.ts', args); break;
   case 'fmt': node('fmt.ts', args); break;

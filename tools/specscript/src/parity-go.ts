@@ -17,6 +17,10 @@ export type ReadFixture = { sc: QueryScenario | ReadScenario; raw: unknown; poin
 // многошаговый сценарий (F01, D12): шаги подряд в одном хранилище; снимаемые уведомления шага — от симулятора
 export type FlowFixture = { f: StepsScenario; raw: unknown; point?: SourcePoint };
 export type FlowRun = { flow: number; withdraw: string[][] };
+// поиск контрпримеров (explore --go, F03): given сценария, затем шаги, заданные при запуске — команда, участник,
+// время, запись и параметры; снимаемые уведомления шага — от симулятора
+export type ExploreStep = { command: string; role: string; as: string; at: string; on: string; args: Dict; withdraw: string[] };
+export type ExploreRun = { fixture: number; steps: ExploreStep[] };
 
 // вызов сервиса так же, как в сгенерированном тесте (emit-go-tests.ts), но с полным ответом: защищённый Read…, метод
 // представления или …Count с тем же участником и часами; строки — из ответа сервиса, не из хранилища (P04)
@@ -112,7 +116,67 @@ function flowCase(x: FlowFixture, i: number) {
       return`;
 }
 
-function source(fixtures: Fixture[], readFixtures: ReadFixture[] = [], flowFixtures: FlowFixture[] = []) {
+// explore: given сценария — refs; вызов любой команды по имени
+function exploreSource(fixtures: Fixture[]) {
+  const given = fixtures.map(({ sc, raw }, i) => {
+    const type = ownerOf(ir, sc.when.command)!;
+    const { code, vars } = commandSetup(sc, raw, type, q);
+    const refs = Object.entries(vars).flatMap(([t, xs]) => xs.map(x => `{Aggregate:${q(t)}, ID:${x.v}.ID}`));
+    const rules = Object.entries(sc.rules ?? {}).map(([k, v]) => `${q(k)}:${v}`).join(',');
+    return `case ${i}:
+      ${'rules' in ir && Object.keys(ir.rules ?? {}).length ? `h.svc.SetRules(testRules{${rules}})` : ''}
+      ${code}
+      return []specrt.Ref{${refs.join(',')}}`;
+  });
+  const calls = Object.entries(ir.aggregates).flatMap(([, a]) => Object.entries(a.commands).map(([name, cmd]) => `case ${q(name)}:
+      var in domain.${name}Input
+      h.patch(&in, string(args))
+      return h.svc.${name}(h.ctx, actor, ${cmd.factory ? '' : 'on, '}in)`));
+  return `
+func parityGiven(h *harness, index int) []specrt.Ref {
+  switch index {
+    ${given.join('\n    ')}
+  }
+  panic("нет сценария")
+}
+
+func parityCall(h *harness, command string, actor domain.Actor, on string, args json.RawMessage) (specrt.Outcome, error) {
+  switch command {
+    ${calls.join('\n    ')}
+  }
+  panic("нет команды " + command)
+}
+
+func TestSpecScriptParityExplore(t *testing.T) {
+  var runs []struct {
+    Fixture int
+    Steps []struct { Command, Role, As, At, On string; Args json.RawMessage; Withdraw []string }
+  }
+  if err := json.NewDecoder(os.Stdin).Decode(&runs); err != nil { t.Fatal(err) }
+  file, err := os.Create(os.Getenv("SPEC_PARITY_OUTPUT"))
+  if err != nil { t.Fatal(err) }
+  defer file.Close()
+  enc := json.NewEncoder(file)
+  for _, run := range runs {
+    h := newHarness(t)
+    if _, memory := h.st.(*domain.MemStore); memory != (os.Getenv("SPEC_PG_URL") == "") {
+      t.Fatal("стенд использует другое хранилище, выполните specscript gen")
+    }
+    refs := parityGiven(h, run.Fixture)
+    for n, step := range run.Steps {
+      h.svc.SetClock(specrt.FixedClock(step.At))
+      var result map[string]any
+      result, refs = parityStep(h, refs, step.Withdraw, n == 0, func() (specrt.Outcome, error) {
+        return parityCall(h, step.Command, domain.Actor{Role: domain.Role(step.Role), ID: step.As}, step.On, step.Args)
+      })
+      if err := enc.Encode(result); err != nil { t.Fatal(err) }
+    }
+  }
+}
+`;
+}
+
+function source(fixtures: Fixture[], readFixtures: ReadFixture[] = [], flowFixtures: FlowFixture[] = [], explore: Fixture[] = []) {
   const setups = fixtures.map(({ sc, raw }, i) => {
     const type = ownerOf(ir, sc.when.command)!;
     const { code, vars } = commandSetup(sc, raw, type, q);
@@ -294,6 +358,7 @@ func TestSpecScriptParityFlows(t *testing.T) {
   }
 }
 
+${explore.length ? exploreSource(explore) : ''}
 func TestSpecScriptParity(t *testing.T) {
   var runs []struct {
     Fixture int
@@ -320,10 +385,10 @@ func TestSpecScriptParity(t *testing.T) {
 `;
 }
 
-export function compileProbe(dir: string, fixtures: Fixture[], readFixtures: ReadFixture[] = [], flowFixtures: FlowFixture[] = []) {
+export function compileProbe(dir: string, fixtures: Fixture[], readFixtures: ReadFixture[] = [], flowFixtures: FlowFixture[] = [], explore: Fixture[] = []) {
   const cwd = resolve(goPath()), overlay = join(dir, 'overlay.json'), file = join(dir, 'parity_test.go');
   const binary = join(dir, 'tests'), output = join(dir, 'observations.jsonl');
-  writeFileSync(file, source(fixtures, readFixtures, flowFixtures));
+  writeFileSync(file, source(fixtures, readFixtures, flowFixtures, explore));
   writeFileSync(overlay, JSON.stringify({ Replace: { [join(cwd, 'tests', 'zz_specscript_parity_test.go')]: file } }));
   const env = { ...process.env, SPEC_VIA: '', SPEC_PG_URL: '', SPEC_PARITY_OUTPUT: output };
   const stdio = ['pipe', 'pipe', 'pipe'] as const;
@@ -370,5 +435,20 @@ export function compileProbe(dir: string, fixtures: Fixture[], readFixtures: Rea
     let i = 0;
     return steps.map(n => Array.from({ length: n }, () => lines[i++]));
   };
-  return Object.assign(commands, { reads, flows });
+  // explore: наблюдение на каждый шаг каждой последовательности
+  const explored = (runs: ExploreRun[], pgURL = ''): Dict[][] => {
+    if (!runs.length) return [];
+    try {
+      execFileSync(binary, ['-test.run=^TestSpecScriptParityExplore$', '-test.timeout=30m'], {
+        cwd: join(cwd, 'tests'), input: JSON.stringify(runs), env: { ...env, SPEC_PG_URL: pgURL }, stdio: [...stdio], maxBuffer: 1 << 30,
+      });
+    } catch (e) {
+      throw new Error(`стенд Go: ${String((e as { stdout?: Buffer }).stdout ?? '')} ${(e as Error).message}`);
+    }
+    const lines = readFileSync(output, 'utf8').trim().split('\n').map(line => JSON.parse(line) as Dict);
+    if (lines.length !== runs.reduce((n, r) => n + r.steps.length, 0)) throw new Error('неполный ответ стенда Go');
+    let i = 0;
+    return runs.map(r => r.steps.map(() => lines[i++]));
+  };
+  return Object.assign(commands, { reads, flows, explore: explored });
 }

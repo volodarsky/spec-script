@@ -89,6 +89,7 @@ export const CODES = {
 
   'explore.finding': error('explore', 'найден вход, на котором нарушена гарантия модели (инвариант, постусловие, «не решено», ошибка вычисления)'),
   'explore.replay': error('explore', 'файл повтора не читается или не подходит к модели'),
+  'explore.snapshot': error('explore', 'сгенерированный Go (zz_generation.json) не соответствует модели: для `--go` нужна генерация'),
   'explore.execution': error('explore', 'сбой поиска'),
 
   'analysis.forbidden': warning('analysis', 'состояние одновременно в `@from` и `@forbidden`', ANALYSIS),

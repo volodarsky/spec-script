@@ -19,21 +19,28 @@ import { labelOf, momentText, moneyLabel, shownValue } from './labels.ts';
 import { DEFAULT_AT, loadIR, ownerOf, resolveScenarioIds, type CommandScenario, type Dict, type IR, type StepsScenario } from './lib.ts';
 import { loadProfile } from './rel.ts';
 import type { SourcePoint } from './command-ir.ts';
-import { shrink } from './parity-cases.ts';
+import { difference, shrink } from './parity-cases.ts';
+import { comparable } from './parity-compare.ts';
+import { markProblem } from './generation.ts';
+import { relatedCommands } from './impact.ts';
+import { agentParams, parseIR } from './lib.ts';
+import type { Step } from './simulator/simulator.ts';
+import type { ExploreRun, ExploreStep, Fixture } from './parity-go.ts';
+import { execFileSync } from 'node:child_process';
 
-export type Kind = 'invariant' | 'ensures' | 'undecided' | 'evaluation';
+export type Kind = 'invariant' | 'ensures' | 'undecided' | 'evaluation' | 'go';
 export type Guarantee = { kind: Kind; id: string; text: string };
 // шаг последовательности: команда над записью сценария (on — id записи, у первого шага — как в сценарии)
 export type Move = Action & { command: string; on?: string };
-type Run = { guarantee?: Guarantee; step?: number; outcome: string[]; skipped?: string; status?: string };
+type Run = { guarantee?: Guarantee; step?: number; outcome: string[]; skipped?: string; status?: string; steps?: Step[] };
 export type Finding = {
   scenario: string; command: string; guarantee: Guarantee; step: number; changed: Change[]; sequence: Move[];
-  outcome: string[]; also: number; draft: string;
+  outcome: string[]; also: number; draft: string; backend?: string; go?: string[];
 };
 
 // ожидание шага цепочки: в наблюдении шагов (traceFlow) then не сверяется — пустой успех для формы
 const NO_THEN = { states: {}, created: [], events: [] } as any;
-const KIND_TEXT: Record<Kind, string> = { invariant: 'инвариант', ensures: 'постусловие', undecided: 'не решено', evaluation: 'ошибка вычисления' };
+const KIND_TEXT: Record<Kind, string> = { invariant: 'инвариант', ensures: 'постусловие', undecided: 'не решено', evaluation: 'ошибка вычисления', go: 'Go ≠ модель' };
 
 // текст гарантии по модели (D9): подпись, иначе код и выражение
 function guaranteeOf(ir: IR, kind: Kind, id: string): Guarantee {
@@ -87,7 +94,7 @@ export function runSequence(ir: IR, sc: CommandScenario, point: SourcePoint | un
     }
     const t = ownerOf(ir, seq.at(-1)!.command)!, last = steps.at(-1)!;
     const id = Object.keys(last.states[t] ?? {})[0];
-    return { outcome, status: seq.length === 1 && id ? last.states[t][seq[0].on ?? sc.when.on ?? id]?.[ir.aggregates[t].stateField] : undefined };
+    return { outcome, steps, status: seq.length === 1 && id ? last.states[t][seq[0].on ?? sc.when.on ?? id]?.[ir.aggregates[t].stateField] : undefined };
   } catch (e) {
     const c = classify(e);
     if ('skipped' in c) return { outcome: [], skipped: c.skipped };
@@ -96,8 +103,7 @@ export function runSequence(ir: IR, sc: CommandScenario, point: SourcePoint | un
 }
 
 // D4: шаги — меньше (как shrink parity), целое — ближе к значению сценария (двоичный поиск до границы)
-function minimize(ir: IR, sc: CommandScenario, point: SourcePoint | undefined, seq: Move[], changed: Change[], g: Guarantee) {
-  const same = (s: Move[]) => runSequence(ir, sc, point, s).guarantee?.id === g.id;
+function minimize(seq: Move[], changed: Change[], same: (s: Move[]) => boolean) {
   let xs = shrink(seq, s => s.length > 0 && same(s));
   const out = changed.map(c => ({ ...c }));
   for (const c of out) {
@@ -155,7 +161,7 @@ function draftOf(ir: IR, raw: Dict | undefined, sc: CommandScenario, seq: Move[]
   return `${head.join('\n')}\n${stringifyYaml([body], { lineWidth: 0 })}`;
 }
 
-export type Options = { seed: number; budget: number; depth: number; command?: string; scenario?: string };
+export type Options = { seed: number; budget: number; depth: number; command?: string; scenario?: string; go?: boolean };
 
 // варианты одного сценария: одно измерение, повтор, цепочки; по порядку — сначала детерминированные (D3)
 export function sequencesOf(ir: IR, files: LoadedScenarios[], sc: CommandScenario, base: Run, initial: Dict | undefined, world: Dict, opt: Options) {
@@ -225,8 +231,10 @@ function afterOf(ir: IR, sc: CommandScenario, seq: Move[], type: string) {
   } catch { return; }
 }
 
+// последовательность, которую симулятор прошёл без нарушения гарантии: кандидат сверки с Go (--go)
+export type Pending = { sc: CommandScenario; raw: unknown; point?: SourcePoint; sequence: Move[]; changed: Change[]; steps: Step[]; target?: string; draftAt: number };
 export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UTC') {
-  const findings: Finding[] = [], skipped: { scenario: string; reason: string }[] = [];
+  const findings: Finding[] = [], skipped: { scenario: string; reason: string }[] = [], pending: Pending[] = [];
   let tried = 0, scenarios = 0;
   const seen = new Map<string, Finding>();
   for (const file of files) {
@@ -254,12 +262,16 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
         tried++;
         const r = runSequence(ir, sc, point, sequence);
         if (r.skipped) { if (!skipped.some(s => s.scenario === sc.id)) skipped.push({ scenario: sc.id, reason: r.skipped }); continue; }
-        if (!r.guarantee) continue;
+        if (!r.guarantee) {
+          if (opt.go && r.steps) pending.push({ sc, raw: file.rawScenarios?.[i], point, sequence, changed, steps: r.steps, target: trace.initial?.id, draftAt: 0 });
+          continue;
+        }
         const command = `${ownerOf(ir, sequence[r.step! - 1].command)}.${sequence[r.step! - 1].command}`;
         const key = `${r.guarantee.kind}\u0000${r.guarantee.id}\u0000${command}`;
         const prior = seen.get(key);
         if (prior && prior.sequence.length <= sequence.length) { prior.also++; continue; }
-        const min = minimize(ir, sc, point, sequence, changed, r.guarantee);
+        const g = r.guarantee;
+        const min = minimize(sequence, changed, s => runSequence(ir, sc, point, s).guarantee?.id === g.id);
         const again = runSequence(ir, sc, point, min.sequence);
         const f: Finding = { scenario: sc.id, command, guarantee: r.guarantee, step: again.step ?? r.step!, changed: min.changed,
           sequence: min.sequence, outcome: again.outcome, also: 0, draft: '' };
@@ -270,7 +282,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
       }
     }
   }
-  return { findings, skipped, tried, scenarios, text: (f: Finding) => findingText(ir, f, tz) };
+  return { findings, skipped, tried, scenarios, pending, seen, text: (f: Finding) => findingText(ir, f, tz) };
 }
 
 function findingText(ir: IR, f: Finding, tz: string) {
@@ -279,7 +291,73 @@ function findingText(ir: IR, f: Finding, tz: string) {
   const steps = f.sequence.map((m, i) => `${i + 1}. ${m.command} ${JSON.stringify(m.args)} — ${m.actor}${m.as ? ` (${m.as === OUTSIDER ? 'посторонний' : m.as})` : ''}${m.at ? `, ${momentText(m.at, tz)}` : ''}`);
   return [`${f.scenario}: ${f.guarantee.text}`, ...(diff.length ? [`  отличия от сценария: ${diff.join('; ')}`] : []),
     ...(f.sequence.length > 1 ? [`  последовательность:`, ...steps.map(s => `    ${s}`)] : [`  действие: ${steps[0].slice(3)}`]),
-    `  модель: ${f.outcome.join(' → ')}`, ...(f.also ? [`  ещё входов с той же гарантией: ${f.also}`] : [])].join('\n');
+    `  модель: ${f.outcome.join(' → ')}`, ...(f.go ? [`  Go (${f.backend === 'postgres' ? 'Postgres' : 'память'}): ${f.go.join(' → ')}`] : []), ...(f.also ? [`  ещё входов с той же гарантией: ${f.also}`] : [])].join('\n');
+}
+
+// ---------- сверка с Go (--go, --postgres; D1, D2) ----------
+type Probe = { explore: (runs: ExploreRun[], url?: string) => Dict[][] };
+const goStep = (sc: CommandScenario, target: string | undefined, m: Move, st: Step | undefined): ExploreStep => ({
+  command: m.command, role: m.actor, as: m.as ?? '', at: m.at ?? sc.when.at ?? DEFAULT_AT,
+  on: String(m.on ?? (m.command === sc.when.command ? sc.when.on : undefined) ?? target ?? ''), args: m.args, withdraw: st?.withdrawn ?? [] });
+// первое различие по шагам — как у parity: результат, записи, созданные, события, уведомления, stray
+function goDiff(ir: IR, sim: Step[], go: Dict[]) {
+  for (const [i, st] of sim.entries()) {
+    const d = difference(comparable(ir, st as unknown as Dict, false), comparable(ir, go[i], true));
+    if (d) return { step: i + 1, ...d };
+  }
+}
+// место различия без id записи: одна находка на поле, а не на каждую запись
+const placeOf = (path: string) => path.replace(/^(states\.[^.]+)\.[^.]+/, '$1').replace(/^created\[\d+\]/, 'created');
+const goOutcome = (go: Dict[]) => go.map(o => (o.ensures ? `нарушено ${o.ensures}` : o.error ? `отказ ${o.error}` : 'выполнена'));
+const show = (x: unknown) => JSON.stringify(x) ?? 'отсутствует';
+const BACKEND = (b: string) => (b === 'postgres' ? 'Postgres' : 'память');
+
+// команды, чьё поведение задаёт impl/ (агент): в симуляторе — ответ сценария, с Go не сверяются (как parity)
+function hookPaths(ir: IR) {
+  const hooks = Object.entries(ir.aggregates).flatMap(([type, a]) =>
+    Object.entries(a.commands).flatMap(([name, cmd]) => (agentParams(cmd).length ? [`${type}.${name}`] : [])));
+  return new Map(relatedCommands(ir, hooks, new Map()).map(c => [c.command, c.path]));
+}
+
+export function compareGo(ir: IR, pending: Pending[], probe: Probe, fixtureOf: (sc: CommandScenario) => number, backends: [string, string][],
+  found: { findings: Finding[]; seen: Map<string, Finding>; skipped: { scenario: string; reason: string }[] }) {
+  const opaque = hookPaths(ir);
+  const items = pending.filter(p => {
+    const hook = p.sequence.map(m => opaque.get(`${ownerOf(ir, m.command)}.${m.command}`)).find(Boolean);
+    if (hook && !found.skipped.some(x => x.scenario === p.sc.id)) found.skipped.push({ scenario: p.sc.id, reason: `сверка с Go: последовательности с эффектом impl/ не сверены: ${hook.join(' → ')}` });
+    return !hook;
+  });
+  const runOf = (p: Pending, seq: Move[], steps: Step[]): ExploreRun => ({ fixture: fixtureOf(p.sc), steps: seq.map((m, n) => goStep(p.sc, p.target, m, steps[n])) });
+  let compared = 0;
+  for (const [backend, url] of backends) {
+    const observed = probe.explore(items.map(p => runOf(p, p.sequence, p.steps)), url);
+    compared += items.length;
+    for (const [k, p] of items.entries()) {
+      const d = goDiff(ir, p.steps, observed[k]);
+      if (!d) continue;
+      const id = `${backend}: ${placeOf(d.path)}`;
+      const m0 = p.sequence[d.step - 1], command = `${ownerOf(ir, m0.command)}.${m0.command}`;
+      const key = `go\u0000${id}\u0000${command}`, prior = found.seen.get(key);
+      if (prior && prior.sequence.length <= p.sequence.length) { prior.also++; continue; }
+      // то же различие (поле, стенд) — на последовательности короче или ближе к сценарию
+      const check = (s: Move[]) => {
+        const r = runSequence(ir, p.sc, p.point, s);
+        if (r.guarantee || r.skipped || !r.steps) return;
+        const o = probe.explore([runOf(p, s, r.steps)], url)[0];
+        const x = goDiff(ir, r.steps, o);
+        return x && `${backend}: ${placeOf(x.path)}` === id ? { r, o, x } : undefined;
+      };
+      const min = minimize(p.sequence, p.changed, s => !!check(s));
+      const again = check(min.sequence) ?? { r: { outcome: [] as string[] }, o: observed[k], x: d };
+      const g: Guarantee = { kind: 'go', id, text: `Go ≠ модель (${BACKEND(backend)}), шаг ${again.x.step}: ${again.x.path}: модель ${show(again.x.expected)} → Go ${show(again.x.actual)}` };
+      const f: Finding = { scenario: p.sc.id, command, guarantee: g, step: again.x.step, changed: min.changed, sequence: min.sequence,
+        outcome: again.r.outcome, also: prior ? prior.also + 1 : 0, draft: '', backend, go: goOutcome(again.o) };
+      f.draft = draftOf(ir, p.raw as Dict | undefined, p.sc, f.sequence, f, prior ? found.findings.indexOf(prior) + 1 : found.findings.length + 1, p.target);
+      if (prior) found.findings[found.findings.indexOf(prior)] = f; else found.findings.push(f);
+      found.seen.set(key, f);
+    }
+  }
+  return compared;
 }
 
 // ---------- команда ----------
@@ -297,15 +375,29 @@ async function main(report: Report, argv: string[], dir: string) {
   try {
     ({ values: o } = parseArgs({ args: argv, options: {
       json: { type: 'boolean' }, scenario: { type: 'string' }, command: { type: 'string' }, seed: { type: 'string' },
-      budget: { type: 'string' }, depth: { type: 'string' }, save: { type: 'string' }, replay: { type: 'string' } } }));
+      budget: { type: 'string' }, depth: { type: 'string' }, save: { type: 'string' }, replay: { type: 'string' },
+      go: { type: 'boolean' }, postgres: { type: 'boolean' } } }));
   } catch (e) { throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: (e as Error).message }); }
   if (o.replay && (o.scenario || o.command || o.seed || o.budget || o.depth)) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--replay задаёт сценарий, последовательность и seed' });
   const opt: Options = { seed: integer(o.seed ?? '1', 0xffffffff, '--seed'), budget: integer(o.budget ?? '60', 10000, '--budget'),
-    depth: Math.max(1, integer(o.depth ?? '3', 5, '--depth')), command: o.command, scenario: o.scenario };
+    depth: Math.max(1, integer(o.depth ?? '3', 5, '--depth')), command: o.command, scenario: o.scenario, go: !!(o.go || o.postgres) };
   const model = await compileModel(report, undefined, 'out/model.ir.json');
   if (!model || report.summary.errors) return;
   const ir = loadIR('out/model.ir.json');
   const hash = modelHash(ir);
+  // Go — полной генерацией из этой же модели (как parity): иначе сверка шла бы с кодом прошлой модели
+  if (opt.go) {
+    const stale = markProblem(parseIR(JSON.stringify(model.ir), 'текущая модель'));
+    if (stale) throw new InputError({ code: 'explore.snapshot', source: 'explore', severity: 'error', message: `${stale}; выполните specscript gen` });
+    if (o.postgres && loadProfile().storage?.kind !== 'postgres') throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--postgres требует storage.kind: postgres' });
+  }
+  const backends: [string, string][] = opt.go ? [['memory', '']] : [];
+  if (o.postgres) {
+    const url = process.env.SPEC_PG_URL || execFileSync(join(process.env.SPEC_TOOLS!, 'scripts/pg.sh'), { encoding: 'utf8' }).trim();
+    if (!url) throw new Error('нет адреса тестовой базы');
+    backends.push(['postgres', url]);
+  }
+  const probeOf = async (fixtures: Fixture[]): Promise<Probe> => (await import('./parity-go.ts')).compileProbe(dir, [], [], [], fixtures);
   let tz = 'UTC';
   try { tz = (loadProfile() as any).project?.timezone ?? 'UTC'; } catch { /* пояс по умолчанию */ }
 
@@ -326,6 +418,27 @@ async function main(report: Report, argv: string[], dir: string) {
     const r = runSequence(ir, sc, undefined, rp.sequence);
     const f: Finding = { scenario: rp.scenario, command: rp.command, guarantee: rp.guarantee, step: rp.step, changed: rp.changed ?? [], sequence: rp.sequence,
       outcome: r.outcome, also: 0, draft: rp.draft ?? '' };
+    if (rp.guarantee.kind === 'go') {
+      // находка Go: тот же стенд; последовательность — та же, различие — на том же поле
+      const backend = String(rp.backend ?? 'memory');
+      // --postgres включает и память: находка памяти повторяется с любым из флагов
+      if (backend === 'postgres' ? !o.postgres : !opt.go) return replayError(`для этого повтора нужен ${backend === 'postgres' ? '--postgres' : '--go'}`);
+      const target = String(rp.target ?? '');
+      const found = { findings: [] as Finding[], seen: new Map<string, Finding>(), skipped: [] as { scenario: string; reason: string }[] };
+      if (!r.guarantee && !r.skipped && r.steps) {
+        const probe = await probeOf([{ sc, raw: rp.raw }]);
+        compareGo(ir, [{ sc, raw: rp.raw, sequence: rp.sequence, changed: rp.changed ?? [], steps: r.steps, target: target || undefined, draftAt: 0 }],
+          probe, () => 0, backends.filter(([b]) => b === backend), found);
+      }
+      const same = found.findings.find(x => x.guarantee.id === rp.guarantee.id);
+      if (same) {
+        const message = findingText(ir, same, tz);
+        report.add({ code: 'explore.finding', source: 'explore', severity: 'error', scenario: same.scenario, command: same.command, message }, `✖ ${message}`);
+        return { replay: true, seed: rp.seed, model: hash, tried: 1, findings: [same], skipped: found.skipped };
+      }
+      report.log(`Находка не воспроизводится: ${rp.guarantee.text}`);
+      return { replay: true, seed: rp.seed, model: hash, tried: 1, findings: [], skipped: found.skipped, reproduced: false };
+    }
     if (r.guarantee && r.guarantee.id === rp.guarantee.id && r.guarantee.kind === rp.guarantee.kind) {
       const message = findingText(ir, f, tz);
       report.add({ code: 'explore.finding', source: 'explore', severity: 'error', scenario: f.scenario, command: f.command, message }, `✖ ${message}`);
@@ -340,6 +453,13 @@ async function main(report: Report, argv: string[], dir: string) {
   if (opt.command && !ownerOf(ir, opt.command.split('.')[1] ?? '')) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: `нет команды ${opt.command}` });
   const r = explore(ir, files, opt, tz);
   if (opt.scenario !== undefined && !r.scenarios && !r.skipped.length) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: `нет сценария команды ${opt.scenario}` });
+  let compared = 0;
+  if (opt.go && r.pending.length) {
+    const fixtures: Fixture[] = [], index = new Map<string, number>();
+    for (const p of r.pending) if (!index.has(p.sc.id)) index.set(p.sc.id, fixtures.push({ sc: p.sc, raw: p.raw, point: p.point }) - 1);
+    const probe = await probeOf(fixtures);
+    compared = compareGo(ir, r.pending, probe, sc => index.get(sc.id)!, backends, r);
+  }
   for (const f of r.findings) {
     const message = r.text(f);
     report.add({ code: 'explore.finding', source: 'explore', severity: 'error', scenario: f.scenario, command: f.command, message }, `✖ ${message}\n${f.draft.replace(/^/gm, '    ')}`);
@@ -347,17 +467,19 @@ async function main(report: Report, argv: string[], dir: string) {
   if (o.save && r.findings.length) {
     const f = r.findings[0];
     const file = files.find(x => x.scenarios.some(s => s.id === f.scenario))!, i = file.scenarios.findIndex(s => s.id === f.scenario);
+    const target = r.pending.find(p => p.sc.id === f.scenario)?.target;
     writeFileSync(o.save, JSON.stringify({ version: 4, kind: 'explore', model: hash, irVersion: ir.irVersion, seed: opt.seed,
-      raw: file.rawScenarios?.[i], ...f }, null, 2) + '\n', { flag: 'wx' });
+      raw: file.rawScenarios?.[i], ...(target ? { target } : {}), ...f }, null, 2) + '\n', { flag: 'wx' });
     report.log(`Повтор: specscript explore --replay ${o.save}`);
   }
   for (const s of r.skipped) report.log(`Пропуск ${s.scenario}: ${s.reason}`);
-  report.log(`Сценариев команд: ${r.scenarios}; последовательностей: ${r.tried}; seed ${opt.seed}; находок: ${r.findings.length}`);
-  return { seed: opt.seed, budget: opt.budget, depth: opt.depth, model: hash, scenarios: r.scenarios, tried: r.tried, findings: r.findings, skipped: r.skipped };
+  report.log(`Сценариев команд: ${r.scenarios}; последовательностей: ${r.tried}${opt.go ? `; сверено с Go: ${compared} (${backends.map(([b]) => BACKEND(b)).join(', ')})` : ''}; seed ${opt.seed}; находок: ${r.findings.length}`);
+  return { seed: opt.seed, budget: opt.budget, depth: opt.depth, model: hash, scenarios: r.scenarios, tried: r.tried,
+    ...(opt.go ? { backends: backends.map(([b]) => b), compared } : {}), findings: r.findings, skipped: r.skipped };
 }
 
 if (import.meta.main) {
-  const argv = process.argv.slice(2);
+  const argv = process.argv.slice(3);   // первый — снимок IR (out/model.ir.json): его читает генератор пробы Go
   const report = reportFor('explore', argv.includes('--json'));
   const dir = mkdtempSync(join(tmpdir(), 'specscript-explore-'));
   try { report.finish({ result: await main(report, argv, dir) }); }

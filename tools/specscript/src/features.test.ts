@@ -9329,3 +9329,64 @@ test('explore (F03, M2): посеянные ошибки модели веткл
   edit(tsp, broken, cancel);
   assert.deepEqual(jsonCLI(dir, 'explore', '--replay', 'b.json').diagnostics.map((x: any) => x.code), ['explore.replay']);
 });
+
+// копия ветклиники с Go: runtime — по абсолютному пути (каталог копии — вне репозитория)
+function vetCopyGo(): string {
+  const dir = vetCopy(), vet = join(TOOLS, '../../examples/vetclinic');
+  for (const d of ['go', 'out']) cpSync(join(vet, d), join(dir, d), { recursive: true });
+  const mod = join(dir, 'go/go.mod');
+  writeFileSync(mod, readFileSync(mod, 'utf8').replace(/^replace specdev\/specscript => .*$/m, `replace specdev/specscript => ${join(TOOLS, 'runtime')}`));
+  return dir;
+}
+
+test('explore (F03, M3): --go — ошибки Go вне входов сценариев (участник, цепочка) находятся в памяти и Postgres; повтор файла', { skip: !HAS_GO }, () => {
+  const pg = !!process.env.SPEC_PG_URL, flag = pg ? '--postgres' : '--go', backends = pg ? ['memory', 'postgres'] : ['memory'];
+  const dir = vetCopyGo(), cmds = join(dir, 'go/domain/invoice/zz_commands.go'), clean = readFileSync(cmds, 'utf8');
+  const ok = jsonCLI(dir, 'explore', flag, '--command', 'Invoice.Pay');
+  assert.ok(ok.ok, JSON.stringify(ok.result?.findings ?? ok.diagnostics).slice(0, 2000));
+  assert.deepEqual(ok.result.backends, backends);
+  assert.equal(ok.result.compared, ok.result.tried * backends.length);
+  // Go без проверки на свежесть генерации — отказ, а не сверка с кодом прошлой модели
+  const pay = (from: string, to: string) => {
+    const at = clean.indexOf('func (s *InvoiceService) pay('), end = clean.indexOf('\nfunc ', at + 5), body = clean.slice(at, end);
+    assert.equal(body.split(from).length, 2, from);
+    writeFileSync(cmds, clean.slice(0, at) + body.replace(from, to) + clean.slice(end));
+  };
+  // (г) управляющий чужого филиала проходит: в сценариях такого участника нет
+  pay('slices.Contains(clinic().ManagerIds, actor.ID)) {', 'slices.Contains(clinic().ManagerIds, actor.ID) || actor.Role == RoleManager) {');
+  assert.deepEqual(jsonCLI(dir, 'explore', '--go', '--command', 'Invoice.Pay').diagnostics.map((d: any) => d.code), ['explore.snapshot']);
+  forgeMark(dir);
+  const g = jsonCLI(dir, 'explore', flag, '--command', 'Invoice.Pay', '--save', 'g.json');
+  assert.deepEqual(g.result.findings.map((f: any) => [f.guarantee.kind, f.guarantee.id, f.backend]), backends.map(b => ['go', `${b}: error`, b]));
+  const fg = g.result.findings[0];
+  assert.deepEqual(fg.changed.map((c: any) => [c.dim, c.to]), [['as', 'explore-outsider']]);
+  assert.deepEqual([fg.sequence[0].actor, fg.outcome, fg.go], ['Manager', ['отказ NotClinicStaff'], ['выполнена']]);
+  assert.match(g.diagnostics[0].message, /Go ≠ модель \(память\), шаг 1: error: модель "NotClinicStaff" → Go null[\s\S]*участник: посторонний вместо/);
+  const again = jsonCLI(dir, 'explore', '--replay', 'g.json', '--go');
+  assert.deepEqual(again.result.findings.map((f: any) => f.guarantee.id), ['memory: error']);
+  assert.deepEqual(jsonCLI(dir, 'explore', '--replay', 'g.json').diagnostics.map((d: any) => d.code), ['explore.replay'], 'находка Go — повтор с --go');
+  // (в) оплата после возврата: только цепочкой — оплата, возврат, снова оплата
+  pay('\tcase InvoiceStatusIssued, InvoiceStatusPartiallyPaid:\n', '\tcase InvoiceStatusIssued, InvoiceStatusPartiallyPaid, InvoiceStatusRefunded:\n');
+  const src = readFileSync(cmds, 'utf8');
+  writeFileSync(cmds, src.replace('\tcase InvoiceStatusCancelled, InvoiceStatusRefunded:\n', '\tcase InvoiceStatusCancelled:\n'));
+  forgeMark(dir);
+  const c = jsonCLI(dir, 'explore', flag, '--command', 'Invoice.Pay');
+  assert.deepEqual(c.result.findings.map((f: any) => f.backend), backends);
+  const fc = c.result.findings[0];
+  assert.deepEqual([fc.guarantee.id, fc.step, fc.sequence.map((m: any) => m.command)], ['memory: error', 3, ['Pay', 'Refund', 'Pay']]);
+  assert.equal(fc.outcome[2], 'отказ InvoiceClosed');
+  assert.notEqual(fc.go[2], 'отказ InvoiceClosed');
+});
+
+test('explore (F03, M3): команды с impl/ — не сверяются, с причиной; расхождение — одно на поле, самое короткое', async () => {
+  const { compareGo } = await import('./explore.ts');
+  const ir = loadIR(join(TOOLS, '../lab/out/model.ir.json')) as any;
+  const sc: any = { id: 'x', section: 's', title: 't', given: {}, when: { command: 'Remark', args: {}, actor: 'Clerk' }, then: {} };
+  const found = { findings: [] as any[], seen: new Map(), skipped: [] as any[] };
+  let asked = 0;
+  const probe = { explore: (runs: any[]) => { asked += runs.length; return runs.map(() => []); } };
+  compareGo(ir, [{ sc, raw: {}, sequence: [{ command: 'Remark', args: {}, actor: 'Clerk' }], changed: [], steps: [], draftAt: 0 }], probe, () => 0, [['memory', '']], found);
+  assert.equal(asked, 0);
+  assert.deepEqual(found.skipped.map((s: any) => s.scenario), ['x']);
+  assert.match(found.skipped[0].reason, /^сверка с Go: последовательности с эффектом impl\/ не сверены: Case\.Remark/);
+});

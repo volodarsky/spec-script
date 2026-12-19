@@ -122,6 +122,7 @@
 | `mutate.strict` | mutate | ошибка | `--strict`: выжили мутации, которых нет в `mutations.yaml`. |  |
 | `explore.finding` | explore | ошибка | Найден вход, на котором нарушена гарантия модели (инвариант, постусловие, «не решено», ошибка вычисления). |  |
 | `explore.replay` | explore | ошибка | Файл повтора не читается или не подходит к модели. |  |
+| `explore.snapshot` | explore | ошибка | Сгенерированный Go (zz_generation.json) не соответствует модели: для `--go` нужна генерация. |  |
 | `explore.execution` | explore | ошибка | Сбой поиска. |  |
 | `analysis.forbidden` | analysis | предупреждение | Состояние одновременно в `@from` и `@forbidden`. | `aggregate`, `evidence` |
 | `analysis.guards` | analysis | предупреждение | Проверки команды несовместимы. | `aggregate`, `evidence` |
