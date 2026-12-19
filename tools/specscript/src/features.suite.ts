@@ -9661,3 +9661,45 @@ test('diff (F04, M3): ограничения анализа — «не опре�
   assert.deepEqual([impl.rules, impl.changedCalls], [['insuranceCovers'], ['aggregates.Invoice.commands.PayByInsurance.guards.5.expr']]);
   assert.match(specscript(dir, 'diff', '--base', 'HEAD', '--inputs', 'scenarios').out, /изменён вызов insuranceCovers .*изменение не проверено/);
 });
+
+test('diff (F04, M4): --page — автономная страница: версии, по командам «что изменилось» и «как изменилось», «Почему так» автора отдельно, только описания, ограничения; экранирование', () => {
+  const dir = vetCopy(), tsp = join(dir, 'tsp/invoice.tsp');
+  const git = (...args: string[]) => { const r = sh(dir, 'git', ['-c', 'user.name=Test', '-c', 'user.email=test@invalid', ...args]); assert.ok(r.ok, r.out); };
+  git('init', '-q');
+  assert.ok(specscript(dir, 'ir').ok);
+  git('add', '-A'); git('add', '-f', 'out/model.ir.json'); git('commit', '-qm', 'база');
+  const clean = readFileSync(tsp, 'utf8');
+  const page = (s: string, ...flags: string[]) => {
+    writeFileSync(tsp, s);
+    const r = specscript(dir, 'diff', '--base', 'HEAD', '--page', 'diff.html', ...flags);
+    assert.ok(r.ok && /Страница: diff\.html/.test(r.out), r.out);
+    const html = readFileSync(join(dir, 'diff.html'), 'utf8');
+    // автономная: один файл, без внешних ресурсов и скриптов
+    assert.ok(html.startsWith('<!DOCTYPE html>') && !/<script|<link|src=|https?:\/\//.test(html), 'внешние ресурсы');
+    assert.match(html, /prefers-color-scheme:dark/);
+    return html;
+  };
+  // допуск переплаты 100 → 1000 ₽: шаг 2 сценария с шагами (у него «Почему так») — успех вместо отказа
+  const limit = page(clean.replace('<= self.total + 10000"', '<= self.total + 100000"'), '--inputs', 'scenarios');
+  assert.match(limit, /<th>база<\/th><td><code>HEAD<\/code><\/td><td><code>[0-9a-f]{10}<\/code>/);
+  assert.match(limit, /незакоммиченные изменения/);
+  assert.match(limit, /<h2>Принять оплату <span class="muted">Invoice\.Pay<\/span><\/h2>/);
+  assert.match(limit, /в рублях: 100.₽ → 1.000.₽/);
+  assert.match(limit, /aggregates\.Invoice\.rules\.withinChange\.expr/);
+  assert.match(limit, /Сценарий inv\/pay-flow \(шаг 2\) — Оплата по частям[^<]*: <b>отказ Overpayment → успех<\/b><\/p><div class="why"><b>Почему так \(автор сценария\):<\/b> Регистратура принимает оплату частями/);
+  assert.match(limit, /Изменение в тексте модели у этой команды одно/);
+  assert.match(limit, /Соседние входы не искали \(--inputs scenarios\)/);
+  // только подпись (с разметкой в тексте — экранируется)
+  const label = page(clean.replace('переплата не больше 100 ₽ — излишек отдают сдачей', 'переплата <b>до</b> 100 ₽ & сдача'), '--inputs', 'scenarios');
+  assert.ok(/Только подписи и описания/.test(label) && !/class="card" id="cmd-/.test(label), 'только описания — без карточки поведения');
+  assert.ok(label.includes('переплата &lt;b&gt;до&lt;/b&gt; 100 ₽ &amp; сдача') && !label.includes('<b>до</b>'), 'экранирование');
+  // код агента и «не определено»: в ограничениях
+  const impl = page(clean.replace('insuranceCovers(self, input.policyNumber, input.amount)', 'insuranceCovers(self, input.policyNumber, input.amount + 1)'), '--inputs', 'scenarios');
+  assert.match(impl, /ответ правила insuranceCovers задаёт код агента \(impl\/\)[^<]*изменён вызов — изменение не проверено/);
+  const und = page(clean.replace('@branch(#{ to: InvoiceStatus.PartiallyPaid })\n  Pay(', `@branch(#{ when: "input.method == 'Cash'", to: InvoiceStatus.PartiallyPaid })\n  Pay(`), '--budget', '10');
+  assert.match(und, /«Не определено» стало в текущей версии: inv\/pay-part/);
+  assert.match(und, /Не сравнено inv\/pay-flow \(шаг 2\)[^<]*: следствие шага 1/);
+  assert.match(und, /Соседний вход от [\s\S]*<span class="now">не решено<\/span>/);
+  assert.match(und, /Соседние входы — выборка: seed 1, до 10 на сценарий/);
+  assert.deepEqual(jsonCLI(dir, 'diff', '--base', 'HEAD', '--page', '--json').diagnostics.map((d: any) => d.code), ['cli.option']);
+});

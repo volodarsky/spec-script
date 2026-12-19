@@ -164,3 +164,23 @@ export function compareRuns(ids: (string | { key: string; scenario: string; step
   }
   return { compared: ids.length - skipped.length, changed, skipped };
 }
+
+// версия для страницы diff (F04, D7): дата коммита, HEAD и незакоммиченные изменения проекта, дерево на GitHub
+export function commitInfo(commit: string) {
+  const date = git('show', '-s', '--format=%cI', commit).trim();
+  let tree: string | undefined;
+  try {
+    const url = git('remote', 'get-url', 'origin').trim();
+    const m = /github\.com[:/]([^/]+)\/(.+?)(?:\.git)?$/.exec(url);
+    const prefix = git('rev-parse', '--show-prefix').trim().replace(/\/$/, '');
+    if (m) tree = `https://github.com/${m[1]}/${m[2]}/tree/${commit}${prefix ? `/${prefix}` : ''}`;
+  } catch { /* нет origin */ }
+  return { date, tree };
+}
+export function headInfo() {
+  try {
+    const commit = git('rev-parse', '--verify', 'HEAD').trim();
+    const dirty = git('status', '--porcelain', '--', '.').split('\n').some(l => l.trim() && !/^\?\? /.test(l) || /^\?\? (tsp|spec)\//.test(l.trim()));
+    return { commit, dirty, ...commitInfo(commit) };
+  } catch { return { dirty: true }; }
+}

@@ -5,7 +5,10 @@ import { brokenGuarantees, checksOf, loadScenarioSet, observationKeys, simulate 
 import { parseIR } from './lib.ts';
 import { exampleName, examplesByOperation, explain, explainText, where } from './review-model.ts';
 import { impact, relatedCommands } from './impact.ts';
-import { baseSnapshot, changedCommands, compareRuns, migrationFiles, planDiff, resultText } from './plan-diff.ts';
+import { baseSnapshot, changedCommands, commitInfo, compareRuns, headInfo, migrationFiles, planDiff, resultText } from './plan-diff.ts';
+import { diffPage } from './diff-page.ts';
+import { existsSync, writeFileSync } from 'node:fs';
+import { basename, dirname, relative, resolve } from 'node:path';
 import { behaviorCommands, behaviorDiff, behaviorText, type Behavior } from './diff-behavior.ts';
 import { commandWords, wordsDiff, wordsText } from './diff-words.ts';
 import { limitsOf, limitsText } from './diff-limits.ts';
@@ -16,7 +19,7 @@ const command = process.argv[2] as 'diff' | 'explain' | 'impact' | 'contexts';
 const args = process.argv.slice(3);
 const report = reportFor(command, args.includes('--json'));
 const { log } = report;
-const usage = { diff: '--base <ревизия> [--inputs scenarios] [--seed N] [--budget N]', explain: 'Агрегат.Команда [--checks]', impact: 'Агрегат.поле' };
+const usage = { diff: '--base <ревизия> [--inputs scenarios] [--seed N] [--budget N] [--page <файл.html>]', explain: 'Агрегат.Команда [--checks]', impact: 'Агрегат.поле' };
 const show = (v: unknown) => v === undefined ? '—' : JSON.stringify(v);
 
 async function review() {
@@ -36,7 +39,7 @@ async function review() {
   }
   const valid = command === 'diff'
     ? params.length % 2 === 0 && !!opts['--base'] && !opts['--base'].startsWith('-') && Object.keys(opts).length === params.length / 2
-      && Object.keys(opts).every(k => ['--base', '--inputs', '--seed', '--budget'].includes(k)) && ['neighbours', 'scenarios'].includes(inputs)
+      && Object.keys(opts).every(k => ['--base', '--inputs', '--seed', '--budget', '--page'].includes(k)) && !(opts['--page'] ?? '').startsWith('-') && ['neighbours', 'scenarios'].includes(inputs)
       && Number.isFinite(behaviorOpt.seed) && Number.isFinite(behaviorOpt.budget) && !(inputs === 'scenarios' && (opts['--seed'] || opts['--budget']))
     : params.length === 1 && /^[^.\s-][^.\s]*\.[^.\s]+$/u.test(params[0]);
   if (!valid) {
@@ -129,6 +132,18 @@ async function review() {
   const described = { commands: byCommand, other: words.other, ...(wordsError ? { error: wordsError } : {}) };
   const limits = limitsOf(snapshot.ir, ir, ids, was, now, observations.skipped, byCommand.map(c => c.command), changes, behavior);
   limitsText(limits).forEach(l => log(l));
+  if (opts['--page']) {
+    const page = resolve(opts['--page']);
+    const scenarios = new Map<string, { title: string; why?: string }>();
+    for (const f of files) for (const sc of [...f.scenarios, ...(f.flows ?? [])]) scenarios.set(sc.id, { title: sc.title, ...((sc as any).why ? { why: (sc as any).why } : {}) });
+    let project = basename(process.cwd());
+    try { project = (loadProfile() as any)?.project?.name ?? project; } catch { /* имя каталога */ }
+    const book = existsSync('out/html/scenarios.html') ? relative(dirname(page), resolve('out/html/scenarios.html')) : undefined;
+    writeFileSync(page, diffPage({ project, base: { label: 'база', rev: base, commit: snapshot.commit, ...commitInfo(snapshot.commit) },
+      current: { label: 'текущая', rev: 'рабочая копия (TypeSpec)', ...headInfo() }, ...(book ? { book } : {}), changes, described,
+      related: commands, scenarios, ...(behavior ? { behavior: { inputs, ...behavior } } : {}), limits, migrations }));
+    log(`Страница: ${opts['--page']}`);
+  }
   return { base, commit: snapshot.commit, changes, commands, migrations, observations, described, limits, ...(behavior ? { behavior: { inputs, ...behavior } } : {}) };
 }
 
