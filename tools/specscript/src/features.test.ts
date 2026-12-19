@@ -9468,3 +9468,19 @@ test('explore (F03, M4): сверка с Go — шаг другого вида �
     assert.equal(own.on, String(w.on));
   } finally { process.chdir(cwd); }
 });
+
+test('1.13.1: наблюдения (diff, parity) — then.unchanged с именем записи (case_1) разрешается, как у check', async () => {
+  const { loadScenarioSet, simulate, observationKeys, brokenGuarantees } = await import('./check.ts');
+  const { compareRuns } = await import('./plan-diff.ts');
+  const { reportFor } = await import('./diagnostics.ts');
+  const cwd = process.cwd();
+  process.chdir(join(TOOLS, '../lab'));
+  try {
+    const ir = loadIR('out/model.ir.json') as any, files = loadScenarioSet(reportFor('check', true), [], ir);
+    const now = simulate(ir, files), r = compareRuns(observationKeys(files), simulate(ir, files), now, brokenGuarantees(now));
+    // было: «then.unchanged.Case.case_1: записи Case case_1 нет в данных перед действием» — сценарий не сравнивался
+    assert.deepEqual(r.skipped, []);
+    assert.deepEqual(r.changed, []);
+    assert.ok(r.compared >= 197, String(r.compared));
+  } finally { process.chdir(cwd); }
+});

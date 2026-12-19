@@ -254,12 +254,15 @@ export function resolveScenarioIds(ir: IR, file: ScenarioFile, profile: Profile 
     }
   };
   const walk = idWalker(ir, plain, (_n, v, type, c) => { wrongPrefix(n, v, type, c.where, cur.errors); note(v); });
+  // только входы (наблюдения diff, parity): then не сверяется, но then.unchanged — гарантия, она проверяется и здесь
+  // (по миру перед действием, где id уже разрешены): её записи — тоже id
+  const guarantees = (t: any) => (t?.unchanged ? { ...t, unchanged: resolveIdText(n, t.unchanged) } : t);
   const raw = file.rawScenarios ?? [];
   file.scenarios.forEach((sc: any, i: number) => {
     cur = { errors: [...out.get(sc.id)?.errors ?? []], legend: new Map() };
     if (raw[i]) walk.scenario(inputsOnly ? { ...raw[i] as Dict, then: undefined } : raw[i]);
     out.set(sc.id, cur);
-    for (const k of ['given', 'when', 'query', 'read', 'then']) if (sc[k] && !(inputsOnly && k === 'then')) sc[k] = resolveIdText(n, sc[k]);
+    for (const k of ['given', 'when', 'query', 'read', 'then']) if (sc[k]) sc[k] = inputsOnly && k === 'then' ? guarantees(sc[k]) : resolveIdText(n, sc[k]);
   });
   const rawFlows = (file.rawFlows ?? []) as Dict[];
   (file.flows ?? []).forEach((f, i) => {
@@ -269,7 +272,7 @@ export function resolveScenarioIds(ir: IR, file: ScenarioFile, profile: Profile 
     out.set(f.id, cur);
     f.given = resolveIdText(n, f.given);
     for (const st of f.steps as Dict[]) for (const k of ['when', 'query', 'read', 'then'])
-      if (st[k] && !(inputsOnly && k === 'then')) st[k] = resolveIdText(n, st[k]);
+      if (st[k]) st[k] = inputsOnly && k === 'then' ? guarantees(st[k]) : resolveIdText(n, st[k]);
   });
   return out;
 }
