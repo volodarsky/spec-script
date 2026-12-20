@@ -884,3 +884,152 @@ func TestScenario_clinic_update_name_empty(t *testing.T) {
 	h.untouched(before)
 	h.journaled("UpdateInfo", "NameEmpty", "", "Manager")
 }
+
+// Порода может действовать ровно один день
+func TestScenario_dict_breed_one_day(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(nil)
+	var in domain.CreateBreedInput
+	h.patch(&in, `{"code":"maine_coon","title":"Мейн-кун","sortOrder":1,"species":"Cat","validFrom":"2026-01-01","validTo":"2026-01-01"}`)
+	err := h.call(domain.ActorAdmin, "/breeds", `{"code":"maine_coon","title":"Мейн-кун","sortOrder":1,"species":"Cat","validFrom":"2026-01-01","validTo":"2026-01-01"}`, func() error {
+		_, err := h.svc.CreateBreed(h.ctx, domain.ActorAdmin, in)
+		return err
+	})
+	h.ok(err)
+	h.journaled("CreateBreed", "ok", "", "Admin")
+	h.expect(h.st.Breed("maine_coon"), `{"id":"maine_coon","status":"Active","validFrom":"2026-01-01","validTo":"2026-01-01"}`)
+	h.createdAt("/breeds/maine_coon")
+	h.view(h.st.Breed("maine_coon"), `{"id":"maine_coon","status":"Active","validFrom":"2026-01-01","validTo":"2026-01-01"}`)
+	h.events()
+}
+
+// Порода — «действует по» не раньше «действует с»
+func TestScenario_dict_breed_period_reversed(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(nil)
+	var in domain.CreateBreedInput
+	h.patch(&in, `{"code":"maine_coon","title":"Мейн-кун","sortOrder":1,"species":"Cat","validFrom":"2026-01-02","validTo":"2026-01-01"}`)
+	before := h.snapshot()
+	err := h.call(domain.ActorAdmin, "/breeds", `{"code":"maine_coon","title":"Мейн-кун","sortOrder":1,"species":"Cat","validFrom":"2026-01-02","validTo":"2026-01-01"}`, func() error {
+		_, err := h.svc.CreateBreed(h.ctx, domain.ActorAdmin, in)
+		return err
+	})
+	h.isErr(err, domain.ErrDictionaryPeriodInvalid)
+	h.untouched(before)
+	h.journaled("CreateBreed", "DictionaryPeriodInvalid", "", "Admin")
+}
+
+// Услуга прейскуранта может действовать ровно один день
+func TestScenario_dict_service_price_one_day(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	h.ensure("Breed", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(nil)
+	var in domain.CreatePriceItemInput
+	h.patch(&in, `{"code":"exam","title":"Осмотр","sortOrder":1,"price":150000,"validFrom":"2026-01-01","validTo":"2026-01-01"}`)
+	err := h.call(domain.ActorAdmin, "/price-items", `{"code":"exam","title":"Осмотр","sortOrder":1,"price":150000,"validFrom":"2026-01-01","validTo":"2026-01-01"}`, func() error {
+		_, err := h.svc.CreatePriceItem(h.ctx, domain.ActorAdmin, in)
+		return err
+	})
+	h.ok(err)
+	h.journaled("CreatePriceItem", "ok", "", "Admin")
+	h.expect(h.st.PriceItem("exam"), `{"id":"exam","price":150000,"validFrom":"2026-01-01","validTo":"2026-01-01"}`)
+	h.createdAt("/price-items/exam")
+	h.view(h.st.PriceItem("exam"), `{"id":"exam","price":150000,"validFrom":"2026-01-01","validTo":"2026-01-01"}`)
+	h.events()
+}
+
+// Услуга прейскуранта — «действует по» не раньше «действует с»
+func TestScenario_dict_service_price_period_reversed(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	h.ensure("Breed", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(nil)
+	var in domain.CreatePriceItemInput
+	h.patch(&in, `{"code":"exam","title":"Осмотр","sortOrder":1,"price":150000,"validFrom":"2026-01-02","validTo":"2026-01-01"}`)
+	before := h.snapshot()
+	err := h.call(domain.ActorAdmin, "/price-items", `{"code":"exam","title":"Осмотр","sortOrder":1,"price":150000,"validFrom":"2026-01-02","validTo":"2026-01-01"}`, func() error {
+		_, err := h.svc.CreatePriceItem(h.ctx, domain.ActorAdmin, in)
+		return err
+	})
+	h.isErr(err, domain.ErrDictionaryPeriodInvalid)
+	h.untouched(before)
+	h.journaled("CreatePriceItem", "DictionaryPeriodInvalid", "", "Admin")
+}
+
+// Вид животного может действовать ровно один день
+func TestScenario_dict_species_one_day(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	dictSpecies := domain.SampleDictSpecies(domain.DictSpeciesStatusActive)
+	h.patch(dictSpecies, `{"id":"Cat","title":"кошка","sortOrder":2,"vaccinationIntervalDays":365}`)
+	h.st.PutDictSpecies(dictSpecies)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(nil)
+	var in domain.UpdateDictSpeciesInput
+	h.patch(&in, `{"title":"кошка","sortOrder":2,"vaccinationIntervalDays":365,"validFrom":"2026-01-01","validTo":"2026-01-01"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedDictSpecies(h.ctx, domain.ActorAdmin, dictSpecies) })
+	err := h.call(domain.ActorAdmin, "/dict-specieses/"+dictSpecies.ID+"/update", `{"title":"кошка","sortOrder":2,"vaccinationIntervalDays":365,"validFrom":"2026-01-01","validTo":"2026-01-01"}`, func() error {
+		_, err := h.svc.UpdateDictSpecies(h.ctx, domain.ActorAdmin, dictSpecies.ID, in)
+		return err
+	})
+	h.allowedAgrees("UpdateDictSpecies", allowed, err, false)
+	h.ok(err)
+	h.journaled("UpdateDictSpecies", "ok", "", "Admin")
+	h.expect(h.st.DictSpecies("Cat"), `{"id":"Cat","validFrom":"2026-01-01","validTo":"2026-01-01"}`)
+	h.view(h.st.DictSpecies("Cat"), `{"id":"Cat","validFrom":"2026-01-01","validTo":"2026-01-01"}`)
+	h.events()
+}
+
+// Вид животного — «действует по» не раньше «действует с»
+func TestScenario_dict_species_period_reversed(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	dictSpecies := domain.SampleDictSpecies(domain.DictSpeciesStatusActive)
+	h.patch(dictSpecies, `{"id":"Cat","title":"кошка","sortOrder":2,"vaccinationIntervalDays":365}`)
+	h.st.PutDictSpecies(dictSpecies)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(nil)
+	var in domain.UpdateDictSpeciesInput
+	h.patch(&in, `{"title":"кошка","sortOrder":2,"vaccinationIntervalDays":365,"validFrom":"2026-01-02","validTo":"2026-01-01"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedDictSpecies(h.ctx, domain.ActorAdmin, dictSpecies) })
+	before := h.snapshot()
+	err := h.call(domain.ActorAdmin, "/dict-specieses/"+dictSpecies.ID+"/update", `{"title":"кошка","sortOrder":2,"vaccinationIntervalDays":365,"validFrom":"2026-01-02","validTo":"2026-01-01"}`, func() error {
+		_, err := h.svc.UpdateDictSpecies(h.ctx, domain.ActorAdmin, dictSpecies.ID, in)
+		return err
+	})
+	h.allowedAgrees("UpdateDictSpecies", allowed, err, false)
+	h.isErr(err, domain.ErrDictionaryPeriodInvalid)
+	h.untouched(before)
+	h.journaled("UpdateDictSpecies", "DictionaryPeriodInvalid", "", "Admin")
+}

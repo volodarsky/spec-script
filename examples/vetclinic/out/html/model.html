@@ -331,8 +331,8 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>вид животного</code> ← <em>species</em>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-breed-create">Администратор добавляет породу</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-breed-code">Код породы — латиницей</a> (DictionaryCodeInvalid)</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-breed-create">Администратор добавляет породу</a> · <a href="scenarios.html#sc-dict-breed-one-day">Порода может действовать ровно один день</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-breed-code">Код породы — латиницей</a> (DictionaryCodeInvalid) · <a href="scenarios.html#sc-dict-breed-period-reversed">Порода — «действует по» не раньше «действует с»</a> (DictionaryPeriodInvalid)</li>
 </ul>
 <h4 id="updatebreed"><a id="исправить-значение-updatebreed"></a>Исправить значение · <code>UpdateBreed</code></h4>
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
@@ -519,7 +519,8 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>цена, коп.</code> ← <em>price</em>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-service-price">Услуга прейскуранта — с ценой в копейках</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-service-price">Услуга прейскуранта — с ценой в копейках</a> · <a href="scenarios.html#sc-dict-service-price-one-day">Услуга прейскуранта может действовать ровно один день</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-service-price-period-reversed">Услуга прейскуранта — «действует по» не раньше «действует с»</a> (DictionaryPeriodInvalid)</li>
 </ul>
 <h4 id="updatepriceitem"><a id="исправить-значение-updatepriceitem"></a>Исправить значение · <code>UpdatePriceItem</code></h4>
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
@@ -1261,7 +1262,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>ФИО</code> ← <em>name</em>; <code>телефон</code> ← <em>phone</em>; <code>email</code> ← <em>email</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-contacts-self">Владелец меняет свои контакты</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-contacts-other">Чужие контакты владелец не меняет</a> (NotYourRecord) · <a href="scenarios.html#sc-owner-contacts-name-empty">Имя владельца не стирают</a> (NameEmpty)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-contacts-other">Чужие контакты владелец не меняет</a> (NotYourRecord) · <a href="scenarios.html#sc-owner-contacts-name-empty">Имя владельца не стирают</a> (NameEmpty) · <a href="scenarios.html#sc-owner-contacts-email-invalid">Email без «@» владелец не сохраняет</a> (EmailInvalid)</li>
 </ul>
 <h4 id="addpet"><a id="завести-питомца-addpet"></a>Завести питомца · <code>AddPet</code></h4>
 <p>Завести питомца: порода — того же вида.</p>
@@ -3842,8 +3843,8 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>интервал прививок, дней</code> ← <em>vaccinationIntervalDays</em>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-species-interval">Администратор сети меняет интервал прививок для кошек</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-species-interval-range">Интервал прививок — целое в своём диапазоне</a> (InvalidInput)</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-species-interval">Администратор сети меняет интервал прививок для кошек</a> · <a href="scenarios.html#sc-dict-species-one-day">Вид животного может действовать ровно один день</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-species-interval-range">Интервал прививок — целое в своём диапазоне</a> (InvalidInput) · <a href="scenarios.html#sc-dict-species-period-reversed">Вид животного — «действует по» не раньше «действует с»</a> (DictionaryPeriodInvalid)</li>
 </ul>
 <h4 id="setdictspeciesactive"><a id="действует-не-действует-setdictspeciesactive"></a>Действует / не действует · <code>SetDictSpeciesActive</code></h4>
 <p>Включить или отключить значение справочника (active: да — действует).</p>

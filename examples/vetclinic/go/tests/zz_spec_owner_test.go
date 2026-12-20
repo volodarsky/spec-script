@@ -1122,3 +1122,33 @@ func TestScenario_pet_allergy_empty(t *testing.T) {
 	h.untouched(before)
 	h.journaled("AddAllergy", "NameEmpty", "", "Nurse")
 }
+
+// Email без «@» владелец не сохраняет
+func TestScenario_owner_contacts_email_invalid(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	h.st.PutOwner(owner)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1", "1001")
+	testIDs.Start(map[string]int64{"Owner": 1})
+	var in domain.UpdateContactsInput
+	h.patch(&in, `{"name":"Петров Иван Сергеевич","phone":"+79160000009","email":"x"}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedOwner(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, owner)
+	})
+	before := h.snapshot()
+	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/owners/"+owner.ID+"/update-contacts", `{"name":"Петров Иван Сергеевич","phone":"+79160000009","email":"x"}`, func() error {
+		_, err := h.svc.UpdateContacts(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, owner.ID, in)
+		return err
+	})
+	h.allowedAgrees("UpdateContacts", allowed, err, false)
+	h.isErr(err, domain.ErrEmailInvalid)
+	h.untouched(before)
+	h.journaled("UpdateContacts", "EmailInvalid", "1", "Owner")
+}

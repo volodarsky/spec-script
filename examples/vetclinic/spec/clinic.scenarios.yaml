@@ -395,3 +395,75 @@ scenarios:
       UpdateInfo: { name: "", address: "Москва, ул. Лесная, 3", phone: "+74950000003" }
       by: Manager
     then: { error: NameEmpty }
+
+  - id: dict/breed-one-day
+    section: dict
+    title: Порода может действовать ровно один день
+    given: {}
+    when:
+      CreateBreed:
+        { code: maine_coon, title: Мейн-кун, sortOrder: 1, species: Cat, validFrom: 2026-01-01, validTo: 2026-01-01 }
+      by: Admin
+    then:
+      created:
+        Breed: { id: maine_coon, status: Active, validFrom: 2026-01-01, validTo: 2026-01-01 }
+      events: []
+
+  - id: dict/breed-period-reversed
+    section: dict
+    title: Порода — «действует по» не раньше «действует с»
+    given: {}
+    when:
+      CreateBreed:
+        { code: maine_coon, title: Мейн-кун, sortOrder: 1, species: Cat, validFrom: 2026-01-02, validTo: 2026-01-01 }
+      by: Admin
+    then: { error: DictionaryPeriodInvalid }
+
+  - id: dict/service-price-one-day
+    section: dict
+    title: Услуга прейскуранта может действовать ровно один день
+    given: {}
+    when:
+      CreatePriceItem:
+        { code: exam, title: Осмотр, sortOrder: 1, price: 150000, validFrom: 2026-01-01, validTo: 2026-01-01 }
+      by: Admin
+    then:
+      created:
+        PriceItem: { id: exam, price: 150000, validFrom: 2026-01-01, validTo: 2026-01-01 }
+      events: []
+
+  - id: dict/service-price-period-reversed
+    section: dict
+    title: Услуга прейскуранта — «действует по» не раньше «действует с»
+    given: {}
+    when:
+      CreatePriceItem:
+        { code: exam, title: Осмотр, sortOrder: 1, price: 150000, validFrom: 2026-01-02, validTo: 2026-01-01 }
+      by: Admin
+    then: { error: DictionaryPeriodInvalid }
+
+  - id: dict/species-one-day
+    section: dict
+    title: Вид животного может действовать ровно один день
+    given:
+      DictSpecies: { id: Cat, status: Active, title: кошка, sortOrder: 2, vaccinationIntervalDays: 365 }
+    when:
+      UpdateDictSpecies:
+        { title: кошка, sortOrder: 2, vaccinationIntervalDays: 365, validFrom: 2026-01-01, validTo: 2026-01-01 }
+      by: Admin
+      on: Cat
+    then:
+      DictSpecies: { id: Cat, validFrom: 2026-01-01, validTo: 2026-01-01 }
+      events: []
+
+  - id: dict/species-period-reversed
+    section: dict
+    title: Вид животного — «действует по» не раньше «действует с»
+    given:
+      DictSpecies: { id: Cat, status: Active, title: кошка, sortOrder: 2, vaccinationIntervalDays: 365 }
+    when:
+      UpdateDictSpecies:
+        { title: кошка, sortOrder: 2, vaccinationIntervalDays: 365, validFrom: 2026-01-02, validTo: 2026-01-01 }
+      by: Admin
+      on: Cat
+    then: { error: DictionaryPeriodInvalid }

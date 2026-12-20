@@ -517,3 +517,14 @@ scenarios:
       AddAllergy: { allergy: "" }
       by: Nurse
     then: { error: NameEmpty }
+
+  - id: owner/contacts-email-invalid
+    section: owner
+    title: Email без «@» владелец не сохраняет
+    given:
+      Owner: { id: owner_1, status: Active }
+    when:
+      UpdateContacts: { name: Петров Иван Сергеевич, phone: "+79160000009", email: x }
+      by: Owner
+      as: owner_1
+    then: { error: EmailInvalid }

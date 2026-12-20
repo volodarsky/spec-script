@@ -46,7 +46,7 @@ test('опись страниц: id, явные якоря, заголовки, 
 test('книга: главы, разделы и страницы в авторском порядке, три вида действий, индекс операций; якоря 1.8 (D02)', () => {
   // 1.12: + сценарий с шагами в каждом проекте; 1.13: + два сценария гарантий в lab (один из них с шагами);
   // после 1.15.1: + 33 сценария ветклиники, закрывшие пробелы контрольных изменений
-  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 256, 14], ['tools/lab', 'lab', 191, 1]] as const) {
+  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 263, 14], ['tools/lab', 'lab', 191, 1]] as const) {
     const b = bookOf(project);
     assert.equal(b.pages.length, n);
     assert.equal(b.pages.filter(p => p.kind === 'read').length, reads);
@@ -55,8 +55,15 @@ test('книга: главы, разделы и страницы в авторс
     // адреса глав, разделов и сценариев — те же, что в 1.8 (scenarios.html)
     const old = baseline(name)['scenarios.html'].explicit as string[];
     // сценарии с шагами — с 1.12, проверочные сценарии гарантий lab — с 1.13 (их якорей в 1.8 не было)
-    // и сценарии ветклиники после 1.15.1, закрывшие пробелы контрольных изменений
+    // и сценарии ветклиники после 1.15.1 и 1.17 (S2.1), закрывшие пробелы контрольных изменений
     const later = new Set(['sc-l113-close-guarantees',
+      'sc-dict-breed-one-day',
+      'sc-dict-breed-period-reversed',
+      'sc-dict-service-price-one-day',
+      'sc-dict-service-price-period-reversed',
+      'sc-dict-species-one-day',
+      'sc-dict-species-period-reversed',
+      'sc-owner-contacts-email-invalid',
       'sc-staff-hire-name-empty',
       'sc-owner-contacts-name-empty',
       'sc-pet-add-name-empty',

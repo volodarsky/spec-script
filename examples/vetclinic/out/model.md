@@ -182,8 +182,8 @@ stateDiagram-v2
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `вид животного` ← *species*.
-- **Примеры:** [Администратор добавляет породу](scenarios.md#sc-dict-breed-create)
-- **Отказы:** [Код породы — латиницей](scenarios.md#sc-dict-breed-code) (DictionaryCodeInvalid)
+- **Примеры:** [Администратор добавляет породу](scenarios.md#sc-dict-breed-create) · [Порода может действовать ровно один день](scenarios.md#sc-dict-breed-one-day)
+- **Отказы:** [Код породы — латиницей](scenarios.md#sc-dict-breed-code) (DictionaryCodeInvalid) · [Порода — «действует по» не раньше «действует с»](scenarios.md#sc-dict-breed-period-reversed) (DictionaryPeriodInvalid)
 
 <a id="updatebreed"></a>
 
@@ -320,7 +320,8 @@ stateDiagram-v2
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `цена, коп.` ← *price*.
-- **Примеры:** [Услуга прейскуранта — с ценой в копейках](scenarios.md#sc-dict-service-price)
+- **Примеры:** [Услуга прейскуранта — с ценой в копейках](scenarios.md#sc-dict-service-price) · [Услуга прейскуранта может действовать ровно один день](scenarios.md#sc-dict-service-price-one-day)
+- **Отказы:** [Услуга прейскуранта — «действует по» не раньше «действует с»](scenarios.md#sc-dict-service-price-period-reversed) (DictionaryPeriodInvalid)
 
 <a id="updatepriceitem"></a>
 
@@ -894,7 +895,7 @@ stateDiagram-v2
    1. [своя запись владельца](#rule-owner-ownrecord) — иначе [NotYourRecord](#notyourrecord)
 - **Меняет:** `ФИО` ← *name*; `телефон` ← *phone*; `email` ← *email*.
 - **Примеры:** [Владелец меняет свои контакты](scenarios.md#sc-owner-contacts-self)
-- **Отказы:** [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other) (NotYourRecord) · [Имя владельца не стирают](scenarios.md#sc-owner-contacts-name-empty) (NameEmpty)
+- **Отказы:** [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other) (NotYourRecord) · [Имя владельца не стирают](scenarios.md#sc-owner-contacts-name-empty) (NameEmpty) · [Email без «@» владелец не сохраняет](scenarios.md#sc-owner-contacts-email-invalid) (EmailInvalid)
 
 <a id="addpet"></a>
 
@@ -2653,8 +2654,8 @@ stateDiagram-v2
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `интервал прививок, дней` ← *vaccinationIntervalDays*.
-- **Примеры:** [Администратор сети меняет интервал прививок для кошек](scenarios.md#sc-dict-species-interval)
-- **Отказы:** [Интервал прививок — целое в своём диапазоне](scenarios.md#sc-dict-species-interval-range) (InvalidInput)
+- **Примеры:** [Администратор сети меняет интервал прививок для кошек](scenarios.md#sc-dict-species-interval) · [Вид животного может действовать ровно один день](scenarios.md#sc-dict-species-one-day)
+- **Отказы:** [Интервал прививок — целое в своём диапазоне](scenarios.md#sc-dict-species-interval-range) (InvalidInput) · [Вид животного — «действует по» не раньше «действует с»](scenarios.md#sc-dict-species-period-reversed) (DictionaryPeriodInvalid)
 
 <a id="setdictspeciesactive"></a>
 
