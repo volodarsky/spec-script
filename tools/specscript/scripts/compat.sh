@@ -92,6 +92,13 @@ upgrade() {
   git_ commit -qam "Пакет $base из тега"
 
   install_package "$tgz" "$version"
+  # Переход из «⚠ при обновлении» (CHANGELOG): с 1.17 — строгие формы сценариев и профиль без adopt.
+  # Изменения перехода — отдельным коммитом: дальше проверяется, что сценарии после него проходят как на базе.
+  "$cli" migrate strict --write > "$log" 2>&1 || { cat "$log"; echo "✖ migrate strict не прошёл"; exit 1; }
+  if [ -n "$(git status --porcelain -- .)" ]; then
+    echo "  переход (migrate strict): $(git status --porcelain -- . | awk '{print $2}' | tr '\n' ' ')"
+    git_ add -A . && git_ commit -qm "Переход на $version: migrate strict"
+  fi
   report ir ir
   report after check --strict
   node -e '
