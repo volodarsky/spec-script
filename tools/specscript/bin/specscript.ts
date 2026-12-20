@@ -16,9 +16,9 @@
 //   specscript evolve    разница схемы и API с последней миграцией; specscript evolve --write <имя>
 //   specscript seed <файл.yaml|.csv> [--write <имя>]   начальные строки справочников миграцией
 //   specscript vendor-runtime [--off]   рантайм Go — копией в проект (сборка без node_modules)
-//   specscript adopt <id> [--write] [--json]   переход на решение реестра несовместимых (docs/breaking.md): без --write — отчёт и проверка
 //   specscript migrate <переход> [--write]   разовые переходы проекта (не каждодневные команды): без --write — отчёт
 //       ids — на числовые ключи: переписать id в сценариях и образцах
+//       strict — сценарии в строгие формы 1.17: момент с поясом, вход как его примет HTTP (и убрать adopt из профиля)
 //   specscript verify [--strict|--ci]  модель, сценарии, генерация, go test, Postgres, Kafka, детерминизм
 //   specscript init <каталог> <имя> <go-модуль>   новый проект
 //   specscript version   версия инструментов
@@ -52,7 +52,6 @@ switch (cmd) {
   case 'analyze': node('analyze.ts', args); break;
   case 'mutate': node('mutate.ts', args); break;   // контрольные изменения модели (и Go с --go): полезны ли сценарии
   case 'explore': node('explore.ts', ['out/model.ir.json', ...args]); break;   // поиск контрпримеров: входы, на которых нарушена гарантия модели
-  case 'adopt': node('adopt.ts', args); break;   // переход на решение реестра (docs/breaking.md): отчёт и проверка, --write — запись
   case 'diff': case 'explain': case 'impact': case 'contexts': node('review.ts', [cmd, ...args]); break;
   case 'lint': node('lint.ts', args); break;
   case 'fmt': node('fmt.ts', args); break;
@@ -65,9 +64,11 @@ switch (cmd) {
   case 'seed': node('tsp-to-ir.ts', [], true); gen(true); node('seed.ts', args); if (args.includes('--write')) regen('emit-pg.ts'); break;
   // разовые переходы проекта: отдельно от команд языка
   case 'migrate': {
-    const MIGRATIONS: Record<string, string> = { ids: 'migrate-ids.ts' };
+    const MIGRATIONS: Record<string, string> = { ids: 'migrate-ids.ts', strict: 'migrate-strict.ts' };
     if (!MIGRATIONS[args[0]]) { console.log(`specscript migrate <${Object.keys(MIGRATIONS).join('|')}> [--write] — разовые переходы проекта, см. README: «Переходы проекта»`); process.exit(args[0] ? 1 : 0); }
-    node('tsp-to-ir.ts', [], true); node(MIGRATIONS[args[0]], args.slice(1));
+    // strict работает на копии и сам собирает модель там: профиль с прежним adopt здесь не собрался бы
+    if (args[0] !== 'strict') node('tsp-to-ir.ts', [], true);
+    node(MIGRATIONS[args[0]], args.slice(1));
     break;
   }
   // рантайм Go — копией в проект: сборка без node_modules (--off — обратно)
@@ -80,6 +81,6 @@ switch (cmd) {
     break;
   }
   default:
-    console.log('specscript <ir|check|diff|explain|impact|parity|analyze|explore|mutate|contexts|lint|fmt|render|gen|evolve|seed|vendor-runtime|verify|init|version> — каждый день; specscript adopt, migrate — разовые переходы — см. tools/specscript/README.md');
+    console.log('specscript <ir|check|diff|explain|impact|parity|analyze|explore|mutate|contexts|lint|fmt|render|gen|evolve|seed|vendor-runtime|verify|init|version> — каждый день; specscript migrate — разовые переходы — см. tools/specscript/README.md');
     process.exit(cmd ? 1 : 0);
 }

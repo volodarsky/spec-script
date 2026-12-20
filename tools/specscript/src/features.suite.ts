@@ -7845,7 +7845,7 @@ interface DocViews {
   } finally { writeFileSync(join(dir, 'tsp/main.tsp'), tsp); }
 });
 
-test('вход HTTP против прямого вызова: пропуск обязательного поля тела — предупреждение с путём, ответом и исправлением; согласованный отказ — нет; GET — список без значения пустой, как в генераторе (R56)', () => {
+test('вход HTTP против прямого вызова: пропуск обязательного поля тела — ошибка с путём, ответом и исправлением (1.17: для всех); согласованный отказ — нет; GET — список без значения пустой, как в генераторе (R56)', () => {
   const model = `
 enum Actor { Clerk, Vet, System }
 enum S { Active }
@@ -7893,26 +7893,25 @@ interface CaseViews {
   const dir = project(model, SCEN(neg.join('')));
   writeFileSync(join(dir, 'go/impl/effects.go'), IMPL);
   const c = jsonCLI(dir, 'check');
-  assert.ok(c.ok, JSON.stringify(c.diagnostics.filter((d: any) => d.severity === 'error')));
-  assert.equal(c.summary.passed, 9);
+  assert.equal(c.ok, false);
+  assert.deepEqual([c.summary.passed, c.summary.total], [4, 9]);   // пять — вход, который HTTP отклонит: сценарий не пройден
+  assert.deepEqual(c.diagnostics.filter((d: any) => d.severity === 'error' && d.code !== 'scenario.http-input'), []);
   const w = c.diagnostics.filter((d: any) => d.code === 'scenario.http-input');
   assert.deepEqual(w.map((d: any) => [d.scenario, d.field, d.severity]), [
-    ['forbidden', 'when.Cancel.reasonId', 'warning'], ['list', 'when.Mix.ids', 'warning'], ['number', 'when.Mix.n', 'warning'],
-    ['text', 'when.Mix.tag', 'warning'], ['nilnumber', 'when.Mix.n', 'warning']]);
+    ['forbidden', 'when.Cancel.reasonId', 'error'], ['list', 'when.Mix.ids', 'error'], ['number', 'when.Mix.n', 'error'],
+    ['text', 'when.Mix.tag', 'error'], ['nilnumber', 'when.Mix.n', 'error']]);
+  assert.ok(w.every((d: any) => d.message.endsWith('(перевести все: specscript migrate strict)')));
   assert.match(w[0].message, /POST \/cases\/\{id\}\/cancel.*400 InvalidInput.*ошибку ActorNotAllowed.*передайте корректное тело/);
   assert.match(w[1].message, /передайте значение явно \(ids: \[\]\)/);
   assert.match(w[2].message, /передайте значение явно \(n: 0\)/);
   assert.match(w[3].message, /передайте значение явно \(tag: ""\)/);
   assert.match(w[4].message, /\(null — как отсутствие\)/);
-  // строгий режим — выбор проекта (R56d): те же пять — ошибки scenario.http-input-strict; неизвестное значение — отказ
+  // прежний переключатель строгости (R56d, до 1.17) — ошибка профиля с объяснением
   const prof = readFileSync(join(dir, 'profile.yaml'), 'utf8');
   writeFileSync(join(dir, 'profile.yaml'), prof.replace(/api:\s*\{/, 'api: { scenarioInputs: strict,'));
   const st = jsonCLI(dir, 'check');
-  assert.equal(st.ok, false);
-  assert.deepEqual(st.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => [d.code, d.scenario]),
-    ['forbidden', 'list', 'number', 'text', 'nilnumber'].map(x => ['scenario.http-input-strict', x]));
-  writeFileSync(join(dir, 'profile.yaml'), prof.replace(/api:\s*\{/, 'api: { scenarioInputs: lax,'));
-  assert.match(JSON.stringify(jsonCLI(dir, 'check').diagnostics), /api\.scenarioInputs — только strict/);
+  assert.deepEqual(st.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => d.code), ['profile.invalid']);
+  assert.match(st.diagnostics[0].message, /api\.scenarioInputs больше не нужен/);
   writeFileSync(join(dir, 'profile.yaml'), prof);
   // GET без обязательного n — по-прежнему ошибка check (HTTP — 400 required)
   const qn = jsonCLI(project(model, SCEN(sc('get-non', 'query: {Some: {}, by: Clerk}', '{ids: [c-1]}'))), 'check');
@@ -8463,194 +8462,6 @@ interface DeputyViews { @by(Actor.Clerk) @orderBy("id") @filter("date(now) >= se
     bad('read', '"вчера"', 'не момент');
     bad('query', '20260305', 'нужна строка');
   } finally { if (tzWas === undefined) delete process.env.TZ; else process.env.TZ = tzWas; }
-});
-
-test('момент сценария в форме не RFC 3339: операция не читает часы — предупреждение, verify проходит, как в 1.8.0; читает (и через вызов, @readGuard, @filter) — ошибка только у неё (R53)', () => {
-  const model = (touch: string) => COMMON + `
-@aggregate @initial(S.Active) @terminal()
-@sample(#{ id: "d-1", fromDate: "2026-03-01", toDate: "2026-03-10" })
-model Deputy { id: string; @status status: S; fromDate: plainDate; toDate: plainDate; mark?: utcDateTime; }
-@commands(Deputy)
-interface Deputies { @by(Actor.Clerk) @from(S.Active) @keepStatus ${touch} Touch(): void; }
-@views(Deputy)
-interface DeputyViews { @by(Actor.Clerk) @orderBy("id") All(): Deputy[]; }`;
-  const G = 'given: {Deputy: {id: d-1, status: Active}}';
-  const sc = (id: string, act: string, then: string) => ` - id: ${id}
-   section: s
-   title: ${id}
-   ${G}
-   ${act}
-   then: ${then}
-`;
-  // ревью 1.9.0, no-now: часов в модели нет — at ни на что не влияет; 1.8.0 проходил verify, 1.9.0 — ошибка
-  const scen = SCEN([
-    sc('read-date', 'read: {Deputy: d-1, by: Clerk, at: "2026-03-05"}', '{Deputy: {id: d-1}}'),
-    sc('when-local', 'when: {Touch: {}, by: Clerk, at: "2026-03-05T10:00:00"}', '{Deputy: {id: d-1}}'),
-    sc('query-date', 'query: {All: {}, by: Clerk, at: "2026-03-05"}', '{ids: [d-1]}'),
-    sc('plain', 'when: {Touch: {}, by: Clerk}', '{Deputy: {id: d-1}}'),
-  ].join('') + ` - section: s
-   ${G}
-   read: {Deputy: d-1, by: Clerk, at: {$: at}}
-   then: {Deputy: {id: d-1}}
-   examples:
-     - {id: ex-date, title: Дата, at: "2026-03-06"}
-     - {id: ex-moment, title: Момент, at: "2026-03-06T09:00:00Z"}
-`);
-  const dir = project(model(''), scen);
-  const c = jsonCLI(dir, 'check', '--strict');
-  assert.ok(c.ok, JSON.stringify(c.diagnostics));
-  assert.equal(c.summary.passed, 6);
-  const warn = c.diagnostics.filter((d: any) => d.code === 'scenario.moment');
-  const fmt = jsonCLI(dir, 'fmt', 'spec/main.scenarios.yaml');
-  assert.ok(fmt.ok, JSON.stringify(fmt.diagnostics));
-  assert.deepEqual(fmt.diagnostics.map((d: any) => d.scenario), warn.map((d: any) => d.scenario));
-  assert.deepEqual(warn.map((d: any) => [d.scenario, d.field, d.severity]),
-    [['read-date', 'read.at', 'warning'], ['when-local', 'when.at', 'warning'], ['query-date', 'query.at', 'warning'], ['ex-date', 'read.at', 'warning']]);
-  assert.match(readFileSync(join(dir, 'spec/main.scenarios.yaml'), 'utf8').split('\n')[warn[3].location.line - 1], /ex-date.*2026-03-06"/);   // строка examples
-  for (const d of warn) {
-    assert.equal(d.location.file, 'spec/main.scenarios.yaml');
-    assert.ok(d.location.line > 1);
-    assert.match(d.message, /«2026-03-0[56](T10:00:00)?»/);
-    assert.match(d.message, /2026-03-05T09:00:00\+03:00/);   // пример с поясом
-  }
-  const g = specscript(dir, 'gen');
-  assert.ok(g.ok, g.out);
-  assert.doesNotMatch(goText(dir), /FixedClock/);   // часов нет — at в Go не попадает
-  // книга — исходное написание, без выдуманной полуночи
-  assert.ok(specscript(dir, 'render').ok);
-  const book = readFileSync(join(dir, 'out/scenarios.md'), 'utf8');
-  assert.match(book, /2026-03-05/);
-  assert.doesNotMatch(book, /05\.03\.2026,? 0?[03]:00|T00:00:00Z/);
-  goTest(dir);
-  if (HAS_GO) {
-    assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
-    const v = specscript(dir, 'verify', '--strict');
-    assert.ok(v.ok, v.out);
-    assert.match(v.out, /⚠ spec\/main\.scenarios\.yaml:\d+: read-date: read\.at — «2026-03-05»/);
-  }
-  // diff, explain, impact, parity — по модели команды, а не по out/: модель в памяти, out/ нет — то же предупреждение
-  const fresh = project(model(''), scen);
-  rmSync(join(fresh, 'out'), { recursive: true, force: true });
-  const ex = jsonCLI(fresh, 'explain', 'Deputy.Touch');
-  assert.ok(ex.ok, JSON.stringify(ex.diagnostics));
-  assert.equal(ex.diagnostics.filter((d: any) => d.code === 'scenario.moment').length, 4);
-  // нестроковое значение — ошибка, как с 1.8.0
-  const num = project(model(''), SCEN(sc('num', 'read: {Deputy: d-1, by: Clerk, at: 20260305}', '{Deputy: {id: d-1}}')));
-  const n = jsonCLI(num, 'check');
-  assert.ok(!n.ok);
-  assert.deepEqual(n.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => [d.field, /нужна строка/.test(d.message)]), [['read.at', true]]);
-  // часы читает только Touch (решение человека: уровень — по операции сценария, не по проекту): чтение и запрос с датой —
-  // предупреждение, как в 1.8.0 (Go: FixedClock с нулевым временем, эти операции его не читают); Touch с датой — ошибка
-  const withNow = project(model('@effect("mark", "now")'), scen);
-  const w = jsonCLI(withNow, 'check', '--strict');
-  assert.ok(!w.ok);
-  const e = w.diagnostics.filter((d: any) => d.severity === 'error');
-  assert.deepEqual(e.map((d: any) => [d.scenario, d.field, d.code, d.location.file]), [['when-local', 'when.at', 'scenario.structure', 'spec/main.scenarios.yaml']]);
-  assert.ok(e[0].location.line > 1 && e[0].message.includes('2026-03-05T10:00:00') && e[0].message.includes('2026-03-05T09:00:00+03:00'), e[0].message);
-  assert.ok(!specscript(withNow, 'gen').ok);
-  assert.ok(!existsSync(join(withNow, 'go/tests/zz_spec_main_test.go')));
-  assert.ok(!specscript(withNow, 'render').ok);
-  // без when-local: проект с часами в Touch проходит весь путь (ревью: no-now + Touch с now — на 1.9.0 ошибка, на 1.8.0 — успех)
-  const otherOnly = project(model('@effect("mark", "now")'), scen.replace(/ - id: when-local[\s\S]*?(?= - id: query-date)/, ''));
-  const o = jsonCLI(otherOnly, 'check', '--strict');
-  assert.ok(o.ok, JSON.stringify(o.diagnostics));
-  assert.deepEqual(o.diagnostics.filter((d: any) => d.code === 'scenario.moment').map((d: any) => d.scenario), ['read-date', 'query-date', 'ex-date']);
-  assert.ok(o.diagnostics.find((d: any) => d.code === 'scenario.moment').message.includes('Deputy не читает часы'));
-  assert.ok(specscript(otherOnly, 'gen').ok);
-  assert.match(goText(otherOnly), /FixedClock\("2026-03-05"\)/);
-  goTest(otherOnly);
-  if (HAS_GO) {
-    assert.ok(specscript(otherOnly, 'evolve', '--write', 'init').ok);
-    const v = specscript(otherOnly, 'verify', '--strict');
-    assert.ok(v.ok, v.out);
-  }
-  // часы через цепочку и в других местах — ошибка у той операции, что их читает
-  const reads = (m: string, sc1: string, field: string) => {
-    const p = project(m, SCEN(sc('x', sc1, sc1.startsWith('query') ? '{ids: [d-1]}' : '{Deputy: {id: d-1}}')));
-    const j = jsonCLI(p, 'check');
-    assert.deepEqual(j.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => d.field), [field], JSON.stringify(j.diagnostics));
-  };
-  // @readGuard с now — чтение по id
-  reads(model('').replace('model Deputy', '@readGuard("date(now) >= self.fromDate")\nmodel Deputy'), 'read: {Deputy: d-1, by: Clerk, at: "2026-03-05"}', 'read.at');
-  // @filter с now — запрос
-  reads(model('').replace('@orderBy("id") All()', '@orderBy("id") @filter("date(now) >= self.fromDate") All()'), 'query: {All: {}, by: Clerk, at: "2026-03-05"}', 'query.at');
-  // команда без часов вызывает команду с часами — вызывающая читает часы
-  const chain = COMMON + `
-@aggregate @initial(S.Active) @terminal()
-@sample(#{ id: "d-1" })
-model Deputy { id: string; @status status: S; mark?: utcDateTime; }
-@aggregate @initial(S.Active) @terminal()
-@sample(#{ id: "b-1", deputyId: "d-1" })
-model Boss { id: string; @status status: S; @ref(Deputy, "deputy") deputyId: string; }
-@commands(Deputy)
-interface Deputies { @by(Actor.Clerk, Actor.System) @from(S.Active) @keepStatus @effect("mark", "now") Touch(): void; }
-@commands(Boss)
-interface Bosses {
-  @by(Actor.Clerk) @from(S.Active) @branch(#{ when: "true", invokes: #[#{ command: "deputy.Touch" }] }) Poke(): void;
-  @by(Actor.Clerk) @from(S.Active) @keepStatus Idle(): void;
-}`;
-  const cg = (cmd: string) => ` - id: ${cmd}
-   section: s
-   title: ${cmd}
-   given: {Deputy: {id: d-1, status: Active}, Boss: {id: b-1, status: Active, deputyId: d-1}}
-   when: {${cmd}: {}, by: Clerk, on: b-1, at: "2026-03-05"}
-   then: {Boss: {id: b-1}}
-`;
-  const ch = jsonCLI(project(chain, SCEN(cg('Poke') + cg('Idle'))), 'check');
-  assert.deepEqual(ch.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => [d.scenario, d.field]), [['Poke', 'when.at']], JSON.stringify(ch.diagnostics));
-  const ci = jsonCLI(project(chain, SCEN(cg('Idle'))), 'check');
-  assert.ok(ci.ok, JSON.stringify(ci.diagnostics));
-  assert.deepEqual(ci.diagnostics.filter((d: any) => d.code === 'scenario.moment').map((d: any) => d.scenario), ['Idle']);
-});
-
-test('момент сценария и уведомления: часы читает только уведомление на событие, которое публикует команда (сама или по цепочке); постороннее — нет (ревью 1.10.0, notify)', () => {
-  const model = COMMON + `
-@aggregate @initial(S.Active) @terminal()
-@sample(#{ id: "d-1" })
-model Deputy { id: string; @status status: S; }
-@aggregate @initial(S.Active) @terminal()
-@sample(#{ id: "b-1", deputyId: "d-1" })
-model Boss { id: string; @status status: S; @ref(Deputy, "deputy") deputyId: string; }
-@commands(Deputy)
-interface Deputies {
-  @by(Actor.Clerk) @from(S.Active) @keepStatus Touch(): void;
-  @by(Actor.Clerk, Actor.System) @from(S.Active) @branch(#{ emits: #["TaskAdded"] }) Other(): void;
-  @by(Actor.Clerk) @from(S.Active) @branch(#{ emits: #["Calm"] }) Hush(): void;
-}
-@commands(Boss)
-interface Bosses {
-  @by(Actor.Clerk) @from(S.Active) @branch(#{ when: "true", invokes: #[#{ command: "deputy.Other" }] }) Poke(): void;
-  @by(Actor.Clerk) @from(S.Active) @keepStatus Idle(): void;
-}
-@notify(#{ to: "event.deputyId", when: "minutesBetween(now, now) < 1440", text: "'Срочно'", key: "'urgent:' + event.deputyId" })
-@event model TaskAdded { deputyId: string; }
-@notify(#{ to: "event.deputyId", text: "'Тихо'", key: "'calm:' + event.deputyId" })
-@event model Calm { deputyId: string; }`;
-  const sc = (cmd: string, on: string) => ` - id: ${cmd}
-   section: s
-   title: ${cmd}
-   given: {Deputy: {id: d-1, status: Active}, Boss: {id: b-1, status: Active, deputyId: d-1}}
-   when: {${cmd}: {}, by: Clerk, on: ${on}, at: "2026-03-05"}
-   then: {${on === 'b-1' ? 'Boss' : 'Deputy'}: {id: ${on}}${cmd === 'Hush' ? ', events: [Calm]' : ''}}
-`;
-  // публикует событие с уведомлением, читающим часы, — ошибка (сама команда и вызывающая по цепочке); структурная ошибка
-  // останавливает разбор файла — по одной
-  for (const [cmd, on] of [['Other', 'd-1'], ['Poke', 'b-1']]) {
-    const e = jsonCLI(project(model, SCEN(sc('Touch', 'd-1') + sc(cmd, on))), 'check');
-    assert.deepEqual(e.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => [d.scenario, d.field, d.code]),
-      [[cmd, 'when.at', 'scenario.structure']], JSON.stringify(e.diagnostics));
-  }
-  // не публикует ничего или публикует событие с уведомлением без часов — предупреждение, как без уведомлений (1.10.0 — ошибка)
-  const quiet = project(model, SCEN(sc('Touch', 'd-1') + sc('Hush', 'd-1') + sc('Idle', 'b-1')));
-  const q = jsonCLI(quiet, 'check');
-  assert.ok(q.ok, JSON.stringify(q.diagnostics));
-  assert.deepEqual(q.diagnostics.filter((d: any) => d.code === 'scenario.moment').map((d: any) => [d.scenario, d.severity]),
-    [['Touch', 'warning'], ['Hush', 'warning'], ['Idle', 'warning']]);
-  // fmt — то же правило (сгенерированная модель есть после gen)
-  assert.ok(specscript(quiet, 'gen').ok);
-  const f = jsonCLI(quiet, 'fmt', 'spec/main.scenarios.yaml');
-  assert.ok(f.ok, JSON.stringify(f.diagnostics));
-  goTest(quiet);
 });
 
 test('многошаговый сценарий (F01, M1): fmt принимает шаги; check проверяет их наравне с одиночными', () => {
@@ -9748,8 +9559,8 @@ test('1.15.1: analyze — пустая клетка в частично разо
   assert.match(d.message, /, если actor\.id in clinic\.receptionistIds \|\| actor\.id in clinic\.managerIds выполнено$/);
 });
 
-// ---------- F05 (план 1.16): реестр несовместимых решений ----------
-// проект «моменты без часов» (как no-now ревью 1.9.0, R53): часы модель не читает — at ни на что не влияет
+// ---------- строгие формы сценариев (план 1.17, S1; до 1.17 — adopt, F05) ----------
+// проект «моменты без часов» (no-now ревью 1.9.0, R53): часы модель не читает — с 1.17 форма момента обязательна и здесь
 const F05_MOMENT_MODEL = COMMON + `
 @aggregate @initial(S.Active) @terminal()
 @sample(#{ id: "d-1" })
@@ -9790,76 +9601,40 @@ const F05_MOMENT_SCEN = SCEN([
 `);
 const setProfile = (dir: string, f: (p: string) => string) => writeFileSync(join(dir, 'profile.yaml'), f(readFileSync(join(dir, 'profile.yaml'), 'utf8')));
 
-test('реестр (F05, M1): таблица docs/breaking.md — из реестра; adopt — только реализованные решения, прежний api.scenarioInputs — то же решение', async () => {
-  const { DECISIONS, decisionsTable } = await import('./breaking.ts');
-  const doc = readFileSync(join(TOOLS, 'docs/breaking.md'), 'utf8');
-  assert.ok(doc.includes(decisionsTable()), 'docs/breaking.md: таблица не совпадает с src/breaking.ts');
-  // у каждого реализованного — коды в каталоге, переход
-  const { CODES } = await import('./codes.ts');
-  for (const d of DECISIONS.filter(x => x.status === 'available')) {
-    assert.ok(d.warning && d.warning in CODES && d.error && d.error in CODES && d.migrate && d.since, d.id);
-    assert.deepEqual((CODES as any)[d.warning].fields, ['breaking'], d.id);
-  }
+test('строгие формы (1.17, S1): момент не RFC 3339 — ошибка scenario.moment у любой операции; check, gen, render и fmt отказывают; adopt и api.scenarioInputs — ошибка профиля', () => {
   const dir = project(F05_MOMENT_MODEL, F05_MOMENT_SCEN);
-  // без adopt — предупреждения старой формы с id решения и подсказкой перехода
-  const c = jsonCLI(dir, 'check', '--strict');
-  assert.ok(c.ok, JSON.stringify(c.diagnostics));
-  const w = c.diagnostics.filter((d: any) => d.code === 'scenario.moment');
-  assert.deepEqual(w.map((d: any) => d.scenario), ['read-date', 'when-local', 'query-date', 'ex-date', 'steps-date']);
-  assert.ok(w.every((d: any) => d.breaking === 'moment-strict' && d.message.endsWith('переход: specscript adopt moment-strict')), JSON.stringify(w[0]));
-  // adopt: неизвестное, не реализованное, решённое, не список — profile.invalid
-  for (const [v, re] of [['[nope]', /неизвестное решение «nope»; известные: moment-strict, inputs-strict/], ['[int64-string]', /«int64-string» ещё не реализовано/],
-    ['[events-order]', /«events-order» решено без несовместимости/], ['moment-strict', /adopt — список id/]] as const) {
-    setProfile(dir, p => p.replace(/\nadopt:.*|$/, `\nadopt: ${v}`));
-    const r = jsonCLI(dir, 'check');
-    assert.equal(r.ok, false, v);
-    assert.deepEqual(r.diagnostics.map((d: any) => d.code), ['profile.invalid'], v);
+  const c = jsonCLI(dir, 'check');
+  assert.equal(c.ok, false);
+  const e = c.diagnostics.filter((d: any) => d.severity === 'error');
+  assert.deepEqual(e.map((d: any) => [d.code, d.scenario, d.field]), [['scenario.moment', 'read-date', 'read.at']]);
+  assert.match(e[0].message, /«2026-03-05» — дата без времени и пояса.*; так же ещё 4 в этом файле \(перевести все: specscript migrate strict\)$/);
+  assert.equal(e[0].location.file, 'spec/main.scenarios.yaml');
+  assert.ok(!specscript(dir, 'gen').ok);
+  assert.ok(!specscript(dir, 'render').ok);
+  assert.equal(jsonCLI(dir, 'fmt', 'spec/main.scenarios.yaml').ok, false);
+  // нестроковое значение — та же ошибка формы
+  const num = jsonCLI(project(F05_MOMENT_MODEL, SCEN(F05_SC('num', 'read: {Deputy: d-1, by: Clerk, at: 20260305}', '{Deputy: {id: d-1}}'))), 'check');
+  assert.deepEqual(num.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => [d.field, /нужна строка/.test(d.message)]), [['read.at', true]]);
+  // форма верна во всех — ошибок нет
+  const ok = project(F05_MOMENT_MODEL, SCEN(F05_SC('plain', 'when: {Touch: {}, by: Clerk, at: "2026-03-05T09:00:00+03:00"}', '{Deputy: {id: d-1}}')));
+  const okc = jsonCLI(ok, 'check');
+  assert.ok(okc.ok && !okc.diagnostics.some((d: any) => /moment/.test(d.code)), JSON.stringify(okc.diagnostics));
+  // прежние переключатели строгости — ошибка профиля с объяснением и командой перехода
+  for (const [f, re] of [[(p: string) => p + 'adopt: [moment-strict]\n', /adopt больше не нужен.*specscript migrate strict/],
+    [(p: string) => p.replace(/api:\s*\{/, 'api: { scenarioInputs: strict,'), /api\.scenarioInputs больше не нужен/]] as const) {
+    const d = project(F05_MOMENT_MODEL, SCEN(F05_SC('plain', 'when: {Touch: {}, by: Clerk, at: "2026-03-05T09:00:00+03:00"}', '{Deputy: {id: d-1}}')));
+    setProfile(d, f);
+    const r = jsonCLI(d, 'check');
+    assert.deepEqual(r.diagnostics.filter((x: any) => x.severity === 'error').map((x: any) => x.code), ['profile.invalid']);
     assert.match(r.diagnostics[0].message, re);
   }
 });
 
-test('реестр (F05, M2): adopt: [moment-strict] — момент не RFC 3339 — ошибка и без часов; check, gen и render отказывают; inputs-strict — как api.scenarioInputs', () => {
-  const dir = project(F05_MOMENT_MODEL, F05_MOMENT_SCEN);
-  setProfile(dir, p => p + 'adopt: [moment-strict]\n');
-  const c = jsonCLI(dir, 'check');
-  assert.equal(c.ok, false);
-  const e = c.diagnostics.filter((d: any) => d.severity === 'error');
-  assert.deepEqual(e.map((d: any) => [d.code, d.scenario, d.field]), [['scenario.moment-strict', 'read-date', 'read.at']]);
-  assert.match(e[0].message, /«2026-03-05» — дата без времени и пояса.*adopt: \[moment-strict\] в profile\.yaml; так же ещё 4 в этом файле/);
-  assert.equal(e[0].location.file, 'spec/main.scenarios.yaml');
-  assert.ok(!specscript(dir, 'gen').ok);
-  assert.ok(!specscript(dir, 'render').ok);
-  // форма верна во всех — ошибок нет
-  const ok = project(F05_MOMENT_MODEL, SCEN(F05_SC('plain', 'when: {Touch: {}, by: Clerk, at: "2026-03-05T09:00:00+03:00"}', '{Deputy: {id: d-1}}')));
-  setProfile(ok, p => p + 'adopt: [moment-strict]\n');
-  const okc = jsonCLI(ok, 'check');
-  assert.ok(okc.ok && !okc.diagnostics.some((d: any) => /moment/.test(d.code)), JSON.stringify(okc.diagnostics));
-  // inputs-strict через adopt — то же, что прежний ключ (тест R56 — ключ api.scenarioInputs)
-  const model = COMMON + `
-@aggregate @initial(S.Active) @terminal()
-@sample(#{ id: "c-1" })
-model Case { id: string; @status status: S; tag: string; }
-@commands(Case)
-interface Cases { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("tag", "input.tag") Mark(tag: string, n: int64): void; }`;
-  const http = project(model, SCEN(F05_SC('miss', 'when: {Mark: {tag: a}, by: Clerk}', '{Case: {tag: a}}', 'given: {Case: {id: c-1, status: Active}}')));
-  const w = jsonCLI(http, 'check').diagnostics.filter((d: any) => d.code === 'scenario.http-input');
-  assert.deepEqual(w.map((d: any) => [d.scenario, d.field, d.breaking]), [['miss', 'when.Mark.n', 'inputs-strict']]);
-  assert.match(w[0].message, /передайте значение явно \(n: 0\); переход: specscript adopt inputs-strict$/);
-  for (const f of [(p: string) => p + 'adopt: [inputs-strict]\n', (p: string) => p.replace(/api:\s*\{/, 'api: { scenarioInputs: strict,'),
-    (p: string) => p.replace(/api:\s*\{/, 'api: { scenarioInputs: strict,') + 'adopt: [inputs-strict]\n']) {
-    const d = project(model, SCEN(F05_SC('miss', 'when: {Mark: {tag: a}, by: Clerk}', '{Case: {tag: a}}', 'given: {Case: {id: c-1, status: Active}}')));
-    setProfile(d, f);
-    const r = jsonCLI(d, 'check');
-    assert.deepEqual(r.diagnostics.filter((x: any) => x.severity === 'error').map((x: any) => [x.code, x.scenario, x.breaking]), [['scenario.http-input-strict', 'miss', undefined]]);
-    assert.doesNotMatch(r.diagnostics[0].message, /переход:/);
-  }
-});
-
-test('реестр (F05, M3): adopt moment-strict — отчёт без записи, проверка перехода, --write меняет только моменты (пояс проекта), повтор — нечего делать', () => {
+test('migrate strict (1.17, S1): моменты — отчёт без записи, проверка перехода, --write меняет только моменты (пояс проекта), повтор — нечего делать', () => {
   const dir = project(F05_MOMENT_MODEL, F05_MOMENT_SCEN);
   setProfile(dir, p => p.replace('project: { name: t,', 'project: { name: t, timezone: Europe/Moscow,'));
   const spec = join(dir, 'spec/main.scenarios.yaml'), was = readFileSync(spec, 'utf8'), prof = readFileSync(join(dir, 'profile.yaml'), 'utf8');
-  const r = jsonCLI(dir, 'adopt', 'moment-strict');
+  const r = jsonCLI(dir, 'migrate', 'strict');
   assert.ok(r.ok, JSON.stringify(r.diagnostics));
   assert.deepEqual(r.result.changes.map((c: any) => [c.scenario, c.field, c.before, c.after]), [
     ['read-date', 'read.at', '2026-03-05', '2026-03-05T00:00:00+03:00'],
@@ -9867,43 +9642,37 @@ test('реестр (F05, M3): adopt moment-strict — отчёт без запи
     ['query-date', 'query.at', '2026-03-05', '2026-03-05T00:00:00+03:00'],
     ['ex-date', 'read.at', '2026-03-06', '2026-03-06T00:00:00+03:00'],
     ['steps-date', 'steps.0.when.at', '2026-03-07', '2026-03-07T00:00:00+03:00']]);
-  assert.deepEqual([r.result.already, r.result.questions, r.result.written, r.result.transition.ok, r.result.transition.passed, r.result.transition.total], [false, 0, false, true, 7, 7]);
+  assert.deepEqual([r.result.retired, r.result.questions, r.result.written, r.result.transition.ok, r.result.transition.passed, r.result.transition.total], [[], 0, false, true, 7, 7]);
   assert.equal(readFileSync(spec, 'utf8'), was, 'без --write файлы не меняются');
-  assert.equal(readFileSync(join(dir, 'profile.yaml'), 'utf8'), prof);
-  assert.match(specscript(dir, 'adopt', 'moment-strict').out, /read-date: read\.at — 2026-03-05 → 2026-03-05T00:00:00\+03:00[\s\S]*пройдена: сценариев 7\/7[\s\S]*npx specscript adopt moment-strict --write/);
-  // --write: только значения моментов (кавычки, комментарий и остальное — как было), adopt в профиле
-  const w = jsonCLI(dir, 'adopt', 'moment-strict', '--write');
+  assert.match(specscript(dir, 'migrate', 'strict').out, /read-date: read\.at — 2026-03-05 → 2026-03-05T00:00:00\+03:00[\s\S]*пройдена: сценариев 7\/7[\s\S]*npx specscript migrate strict --write/);
+  // --write: только значения моментов (кавычки, комментарий и остальное — как было); профиль не меняется
+  const w = jsonCLI(dir, 'migrate', 'strict', '--write');
   assert.ok(w.ok && w.result.written, JSON.stringify(w));
   const now = readFileSync(spec, 'utf8');
   assert.equal(now, was.replace('"2026-03-05"}', '"2026-03-05T00:00:00+03:00"}').replace('"2026-03-05T10:00:00"', '"2026-03-05T10:00:00+03:00"')
     .replace('"2026-03-05"}', '"2026-03-05T00:00:00+03:00"}').replace('"2026-03-06"}', '"2026-03-06T00:00:00+03:00"}').replace('"2026-03-07"}', '"2026-03-07T00:00:00+03:00"}'));
   assert.match(now, /# комментарий автора сохраняется переходом/);
-  assert.equal(readFileSync(join(dir, 'profile.yaml'), 'utf8'), readFileSync(join(dir, 'profile.yaml'), 'utf8').replace(/\nadopt: \[moment-strict\]\n$/, '') + '\nadopt: [moment-strict]\n');
-  assert.ok(readFileSync(join(dir, 'profile.yaml'), 'utf8').startsWith(prof));
+  assert.equal(readFileSync(join(dir, 'profile.yaml'), 'utf8'), prof);
   const c = jsonCLI(dir, 'check');
   assert.ok(c.ok && !c.diagnostics.some((d: any) => /moment/.test(d.code)), JSON.stringify(c.diagnostics));
-  // повтор: уже включено, менять нечего
-  const again = jsonCLI(dir, 'adopt', 'moment-strict');
-  assert.deepEqual([again.result.already, again.result.changes, again.result.transition.ok], [true, [], true]);
-  assert.match(specscript(dir, 'adopt', 'moment-strict', '--write').out, /уже включено[\s\S]*старой формы нет/);
-  assert.equal(readFileSync(join(dir, 'profile.yaml'), 'utf8').match(/moment-strict/g)!.length, 1);
-  // включено, но старая форма вернулась (ошибка check) — переход её исправляет
+  // повтор — менять нечего
+  const again = jsonCLI(dir, 'migrate', 'strict');
+  assert.deepEqual([again.result.changes, again.result.transition.ok], [[], true]);
+  assert.match(specscript(dir, 'migrate', 'strict', '--write').out, /старой формы нет/);
+  // старая форма вернулась — переход её исправляет
   writeFileSync(spec, now.replace('"2026-03-05T10:00:00+03:00"', '"2026-03-05 11:30"'));
   assert.equal(jsonCLI(dir, 'check').ok, false);
-  const fix = jsonCLI(dir, 'adopt', 'moment-strict', '--write');
+  const fix = jsonCLI(dir, 'migrate', 'strict', '--write');
   assert.deepEqual(fix.result.changes.map((x: any) => x.after), ['2026-03-05T11:30+03:00']);
   assert.ok(jsonCLI(dir, 'check').ok);
-  // неверная дата — вопрос, --write ничего не пишет; неизвестное решение — cli.option
+  // неверная дата — вопрос, --write ничего не пишет; неизвестная опция — cli.option
   writeFileSync(spec, readFileSync(spec, 'utf8').replace('"2026-03-05T11:30+03:00"', '"2026-02-30"'));
-  setProfile(dir, p => p.replace('\nadopt: [moment-strict]\n', '\n'));
-  const q = jsonCLI(dir, 'adopt', 'moment-strict', '--write');
-  assert.deepEqual([q.result.written, q.result.questions, q.diagnostics.find((d: any) => d.code === 'adopt.question')?.scenario], [false, 1, 'when-local']);
-  assert.doesNotMatch(readFileSync(join(dir, 'profile.yaml'), 'utf8'), /adopt/);
-  assert.deepEqual(jsonCLI(dir, 'adopt', 'int64-string').diagnostics.map((d: any) => d.code), ['cli.option']);
-  assert.deepEqual(jsonCLI(dir, 'adopt').diagnostics.map((d: any) => d.code), ['cli.option']);
+  const q = jsonCLI(dir, 'migrate', 'strict', '--write');
+  assert.deepEqual([q.result.written, q.result.questions, q.diagnostics.find((d: any) => d.code === 'migrate.question')?.scenario], [false, 1, 'when-local']);
+  assert.deepEqual(jsonCLI(dir, 'migrate', 'strict', '--nope').diagnostics.map((d: any) => d.code), ['cli.option']);
 });
 
-test('реестр (F05, M4): adopt inputs-strict — явные нулевые значения пропущенных полей; прямой вызов и HTTP согласны; ссылка — вопрос, InvalidInput — без правки', () => {
+test('migrate strict (1.17, S1): вход HTTP — явные нулевые значения пропущенных полей; прямой вызов и HTTP согласны; ссылка — вопрос, InvalidInput — без правки', () => {
   const model = `
 enum Actor { Clerk, Vet, System }
 enum S { Active }
@@ -9937,18 +9706,19 @@ interface Cases {
   const dir = project(model, scen);
   writeFileSync(join(dir, 'go/impl/effects.go'), IMPL);
   const spec = join(dir, 'spec/main.scenarios.yaml'), was = readFileSync(spec, 'utf8');
-  const r = jsonCLI(dir, 'adopt', 'inputs-strict');
+  const before = jsonCLI(dir, 'check');
+  assert.deepEqual([...new Set(before.diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => d.code))], ['scenario.http-input']);
+  const r = jsonCLI(dir, 'migrate', 'strict');
   assert.ok(r.ok, JSON.stringify(r.diagnostics));
   assert.deepEqual(r.result.changes.map((c: any) => [c.scenario, c.field, c.before, c.after]), [
     ['list', 'when.Mix.ids', '—', '[]'], ['number', 'when.Mix.n', '—', '0'], ['nilnumber', 'when.Mix.n', 'null', '0'],
     ['empty', 'when.Mix.n', '—', '0'], ['empty', 'when.Mix.tag', '—', '""'], ['empty', 'when.Mix.ids', '—', '[]'],
     ['block', 'when.Mix.tag', '—', '""'], ['block', 'when.Mix.ids', '—', '[]']]);
   assert.ok(r.result.transition.ok);
-  const w = jsonCLI(dir, 'adopt', 'inputs-strict', '--write');
+  const w = jsonCLI(dir, 'migrate', 'strict', '--write');
   assert.ok(w.ok && w.result.written, JSON.stringify(w.diagnostics));
   assert.equal(readFileSync(spec, 'utf8'), was.replace('{Mix: {n: 0, tag: ""}', '{Mix: {n: 0, tag: "", ids: []}').replace('{Mix: {tag: "", ids: []}', '{Mix: {tag: "", ids: [], n: 0}')
     .replace('{Mix: {n: null,', '{Mix: {n: 0,').replace('{Mix: {}', '{Mix: {n: 0, tag: "", ids: []}').replace('n: 1   # число попыток', 'n: 1   # число попыток\n       tag: ""\n       ids: []'));
-  assert.match(readFileSync(join(dir, 'profile.yaml'), 'utf8'), /\nadopt: \[inputs-strict\]\n$/);
   const c = jsonCLI(dir, 'check');
   assert.ok(c.ok && !c.diagnostics.some((d: any) => /http-input/.test(d.code)), JSON.stringify(c.diagnostics));
   // после перехода — прямой вызов и HTTP дают одно (400 у link — и там, и там)
@@ -9957,27 +9727,28 @@ interface Cases {
   const via = process.env.SPEC_VIA;
   process.env.SPEC_VIA = 'http';
   try { goTest(dir); } finally { if (via === undefined) delete process.env.SPEC_VIA; else process.env.SPEC_VIA = via; }
-  // ссылка: нулевого значения нет — вопрос, ничего не пишется; прежний ключ api.scenarioInputs — уже включено
+  // ссылка: нулевого значения нет — вопрос, ничего не пишется
   const ref = project(model, SCEN(F05_SC('forbidden', 'when: {Cancel: {}, by: Vet}', '{error: ActorNotAllowed}', G)));
-  const q = jsonCLI(ref, 'adopt', 'inputs-strict', '--write');
+  const q = jsonCLI(ref, 'migrate', 'strict', '--write');
   assert.deepEqual([q.ok, q.result.written, q.result.questions], [false, false, 1]);
-  assert.deepEqual(q.diagnostics.map((d: any) => [d.code, d.scenario, d.field]), [['adopt.question', 'forbidden', 'when.Cancel.reasonId'], ['adopt.write', undefined, undefined]]);
+  assert.deepEqual(q.diagnostics.map((d: any) => [d.code, d.scenario, d.field]), [['migrate.question', 'forbidden', 'when.Cancel.reasonId'], ['migrate.write', undefined, undefined]]);
   assert.match(q.diagnostics[0].message, /нулевое значение поля «reasonId» \(ref:Reason\)/);
-  setProfile(dir, p => p.replace('\nadopt: [inputs-strict]\n', '\n').replace(/api:\s*\{/, 'api: { scenarioInputs: strict,'));
-  const again = jsonCLI(dir, 'adopt', 'inputs-strict', '--write');
-  assert.deepEqual([again.result.already, again.result.changes, again.result.written], [true, [], true]);
-  assert.doesNotMatch(readFileSync(join(dir, 'profile.yaml'), 'utf8'), /adopt/);
 });
 
-test('реестр (F05, M5): adopt --write дописывает id в существующий список профиля — блочный и строчный, остальное как было', () => {
-  const block = project(F05_MOMENT_MODEL, F05_MOMENT_SCEN);
-  setProfile(block, p => p + 'adopt:\n  - inputs-strict   # первым\n# хвост профиля\n');
-  const before = readFileSync(join(block, 'profile.yaml'), 'utf8');
-  assert.ok(jsonCLI(block, 'adopt', 'moment-strict', '--write').result.written);
-  assert.equal(readFileSync(join(block, 'profile.yaml'), 'utf8'), before.replace('# первым\n', '# первым\n  - moment-strict\n'));
-  const flow = project(F05_MOMENT_MODEL, F05_MOMENT_SCEN);
-  setProfile(flow, p => p.replace('api: { kind: http }', 'api: {   kind: http }   # выравнивание') + 'adopt: [ inputs-strict ]   # список\n');
-  const was = readFileSync(join(flow, 'profile.yaml'), 'utf8');
-  assert.ok(jsonCLI(flow, 'adopt', 'moment-strict', '--write').result.written);
-  assert.equal(readFileSync(join(flow, 'profile.yaml'), 'utf8'), was.replace('[ inputs-strict ]', '[ inputs-strict, moment-strict ]'));
+test('migrate strict (1.17, S1): --write убирает из профиля прежние adopt и api.scenarioInputs — блочные и строчные, остальное как было', () => {
+  const block = project(F05_MOMENT_MODEL, SCEN(F05_SC('plain', 'when: {Touch: {}, by: Clerk, at: "2026-03-05T09:00:00+03:00"}', '{Deputy: {id: d-1}}')));
+  const orig = readFileSync(join(block, 'profile.yaml'), 'utf8');
+  setProfile(block, p => p + 'adopt:\n  - inputs-strict   # первым\n  - moment-strict\n# хвост профиля\n');
+  const r = jsonCLI(block, 'migrate', 'strict', '--write');
+  assert.ok(r.ok && r.result.written, JSON.stringify(r));
+  assert.deepEqual(r.result.retired, ['adopt']);
+  assert.equal(readFileSync(join(block, 'profile.yaml'), 'utf8'), orig + '# хвост профиля\n');
+  const flow = project(F05_MOMENT_MODEL, SCEN(F05_SC('plain', 'when: {Touch: {}, by: Clerk, at: "2026-03-05T09:00:00+03:00"}', '{Deputy: {id: d-1}}')));
+  const base = readFileSync(join(flow, 'profile.yaml'), 'utf8');
+  setProfile(flow, p => p.replace(/api:\s*\{/, 'api: { scenarioInputs: strict,') + 'adopt: [ inputs-strict ]   # список\n');
+  const f = jsonCLI(flow, 'migrate', 'strict', '--write');
+  assert.ok(f.ok && f.result.written, JSON.stringify(f));
+  assert.deepEqual(f.result.retired, ['adopt', 'api.scenarioInputs']);
+  assert.equal(readFileSync(join(flow, 'profile.yaml'), 'utf8'), base);
+  assert.ok(jsonCLI(flow, 'check').ok);
 });

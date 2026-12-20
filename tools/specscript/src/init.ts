@@ -2,7 +2,6 @@
 // Создаёт пустую модель, профиль, Go-модуль с подключённым runtime и package.json; затем npm install.
 // Модель и сценарии наполняются дальше по скиллу specscript:new.
 
-import { DECISIONS } from './breaking.ts';
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,9 +49,6 @@ events:
 
 api:
   kind: http
-
-# строгие решения реестра (docs/breaking.md): новый проект — сразу со строгими формами сценариев
-adopt: [${DECISIONS.filter(d => d.status === 'available').map(d => d.id).join(', ')}]
 `,
   'tsp/main.tsp': `import "@specdev/specscript";
 

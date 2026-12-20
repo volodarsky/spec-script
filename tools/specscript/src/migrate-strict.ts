@@ -1,9 +1,10 @@
-// specscript adopt <id> [--write] [--json] — переход проекта на решение реестра (F05, план 1.16; src/breaking.ts).
-// Без --write — отчёт: какие значения сценариев изменятся (было → стало), что перейти автоматически нельзя (вопрос
-// человеку) и проверка перехода: check с включённым решением на изменённых сценариях проходит, и проходят те же
-// сценарии, что до перехода (их ожидания не меняются — значит, и поведение на них). С --write — та же проверка, затем
-// запись сценариев (меняются только нужные значения: форматирование и комментарии файла сохраняются) и adopt в профиль.
-// Есть вопрос или проверка не прошла — ничего не пишется.
+// specscript migrate strict [--write] [--json] — перевод сценариев в строгие формы 1.17 (план 1.17, D2; до 1.17 —
+// specscript adopt moment-strict | inputs-strict). Момент (at, строки examples) — к RFC 3339 с поясом проекта; пропущенное
+// обязательное поле тела, которое HTTP отклонит (scenario.http-input), — явным нулевым значением (прямой вызов брал его же).
+// Без --write — отчёт: какие значения изменятся (было → стало), что не переводится автоматически (вопрос человеку) и
+// проверка перехода: check на изменённых сценариях проходит целиком, набор сценариев тот же. С --write —
+// та же проверка, затем запись сценариев (меняются только нужные значения: форма файла и комментарии сохраняются) и
+// удаление из профиля прежних ключей adopt и api.scenarioInputs. Есть вопрос или проверка не прошла — ничего не пишется.
 // Работает на копии проекта (каталог во временной папке): исходные файлы до записи не меняются.
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -11,25 +12,19 @@ import { join, dirname, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseDocument, isMap, isScalar, isSeq, type Node, type Document } from 'yaml';
-import { DECISIONS } from './breaking.ts';
 import { reportFor, type Diagnostic } from './diagnostics.ts';
 import { momentProblem } from './moment.ts';
 import { loadProfile } from './rel.ts';
+import { scenarioDocument, type MomentIssue } from './scenario-yaml.ts';
 
 const BIN = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'specscript.ts');
 const args = process.argv.slice(2);
 const JSON_OUT = args.includes('--json'), WRITE = args.includes('--write');
-const report = reportFor('adopt', JSON_OUT);
-const id = args.find(a => !a.startsWith('--'));
-const unknown = args.filter(a => a.startsWith('--') && a !== '--json' && a !== '--write');
-const decision = DECISIONS.find(d => d.id === id);
-if (!decision || decision.status !== 'available' || unknown.length) {
-  const known = DECISIONS.filter(d => d.status === 'available').map(d => d.id).join(', ');
-  report.add({ code: 'cli.option', source: 'cli', severity: 'error',
-    message: unknown.length ? `неизвестная опция ${unknown.join(' ')}: specscript adopt <id> [--write] [--json]`
-      : !id ? `нужен id решения: ${known}` : !decision ? `неизвестное решение «${id}»; доступные: ${known}`
-      : `решение «${id}» не включается переключателем (${decision.status === 'planned' ? 'ещё не реализовано' : 'решено без несовместимости'}); доступные: ${known}` },
-    `✖ specscript adopt: ${!id ? 'нужен id решения' : `«${id}» — не доступно для перехода`} (доступные: ${known})`);
+const report = reportFor('migrate', JSON_OUT);
+const unknown = args.filter(a => a !== '--json' && a !== '--write');
+if (unknown.length) {
+  report.add({ code: 'cli.option', source: 'cli', severity: 'error', message: `неизвестная опция ${unknown.join(' ')}: specscript migrate strict [--write] [--json]` },
+    `✖ specscript migrate strict: неизвестная опция ${unknown.join(' ')}`);
   report.finish();
   process.exit(1);
 }
@@ -40,27 +35,18 @@ const changes: Change[] = [], questions: Question[] = [];
 
 // ---------- копия проекта: без сгенерированного, Go и зависимостей (ссылка) ----------
 const root = process.cwd();
-const work = mkdtempSync(join(tmpdir(), 'specscript-adopt-'));
+const work = mkdtempSync(join(tmpdir(), 'specscript-migrate-'));
 const SKIP = new Set(['node_modules', 'go', 'out', 'web', 'dist', '.git']);
 for (const e of readdirSync(root, { withFileTypes: true })) if (!SKIP.has(e.name)) cpSync(join(root, e.name), join(work, e.name), { recursive: true });
 if (existsSync(join(root, 'node_modules'))) symlinkSync(resolve(root, 'node_modules'), join(work, 'node_modules'), 'dir');
 const cleanup = () => rmSync(work, { recursive: true, force: true });
 
-// профиль копии: решение выключено (старая форма — предупреждения) или включено (проверка перехода)
-const profileText = existsSync(join(root, 'profile.yaml')) ? readFileSync(join(root, 'profile.yaml'), 'utf8') : '';
-const already = (() => { try { return (loadProfile(join(root, 'profile.yaml')).adopt ?? []).includes(decision.id)
-  || (decision.id === 'inputs-strict' && loadProfile(join(root, 'profile.yaml')).api?.scenarioInputs === 'strict'); } catch { return false; } })();
-function profileWith(on: boolean): string {
-  const doc = parseDocument(profileText);
-  const list = ((doc.get('adopt') as any)?.toJSON?.() ?? []) as string[];
-  const rest = list.filter(x => x !== decision!.id);
-  if (on) rest.push(decision!.id);
-  if (rest.length) doc.set('adopt', doc.createNode(rest, { flow: true })); else doc.delete('adopt');
-  if (decision!.id === 'inputs-strict' && doc.getIn(['api', 'scenarioInputs']) !== undefined) doc.deleteIn(['api', 'scenarioInputs']);
-  return doc.toString();
-}
-function check(on: boolean): { ok: boolean; summary: any; diagnostics: Diagnostic[] } {
-  writeFileSync(join(work, 'profile.yaml'), profileWith(on));
+// профиль копии — без прежних ключей adopt и api.scenarioInputs (с 1.17 они — ошибка профиля)
+const PROFILE = join(root, 'profile.yaml');
+const profileText = existsSync(PROFILE) ? readFileSync(PROFILE, 'utf8') : '';
+const retired = (() => { const d = parseDocument(profileText); return [...(d.has('adopt') ? ['adopt'] : []), ...(d.hasIn(['api', 'scenarioInputs']) ? ['api.scenarioInputs'] : [])]; })();
+if (existsSync(PROFILE)) writeFileSync(join(work, 'profile.yaml'), withoutRetired(profileText));
+function check(): { ok: boolean; summary: any; diagnostics: Diagnostic[] } {
   const r = spawnSync(process.execPath, [BIN, 'check', '--json'], { cwd: work, encoding: 'utf8', env: { ...process.env } });
   try { return JSON.parse(r.stdout); } catch { return { ok: false, summary: {}, diagnostics: [{ code: 'cli.execution', source: 'cli', severity: 'error', message: `${r.stdout}${r.stderr}`.trim() } as any] }; }
 }
@@ -99,7 +85,7 @@ const quoted = (file: string, start: number, value: string) => {
   return q === '"' || q === "'" ? `${q}${value}${q}` : value;
 };
 
-// ---------- moment-strict: момент к RFC 3339 с поясом проекта (часы операция не читает — поведение не меняется) ----------
+// ---------- момент: к RFC 3339 с поясом проекта (так его понимала и прежняя форма: местное время пояса проекта) ----------
 const zone = (() => { try { return loadProfile(join(root, 'profile.yaml')).project?.timezone ?? 'UTC'; } catch { return 'UTC'; } })();
 // смещение пояса в местное время date+time (как specrt: местное время → момент), «+03:00»
 function offsetAt(local: string): string {
@@ -121,7 +107,7 @@ function strictMoment(v: string): string | undefined {
   }
   return undefined;
 }
-function fixMoment(d: Diagnostic) {
+function fixMoment(d: Pick<Diagnostic, 'location' | 'scenario' | 'field' | 'message'>) {
   const loc = d.location;
   if (!loc?.line || !loc.column) { questions.push({ scenario: d.scenario, field: d.field, message: `не найдено место момента: ${d.message}` }); return; }
   const off = offsetOf(loc.file, loc.line, loc.column);
@@ -137,7 +123,7 @@ function fixMoment(d: Diagnostic) {
   changes.push({ file: loc.file, line: loc.line, scenario: d.scenario, field: d.field!, before, after });
 }
 
-// ---------- inputs-strict: явное нулевое значение пропущенного поля (прямой вызов берёт то же значение) ----------
+// ---------- вход HTTP: явное нулевое значение пропущенного поля (прямой вызов брал то же значение) ----------
 // параметры команды по IR копии
 const irOf = () => JSON.parse(readFileSync(join(work, 'out/model.ir.json'), 'utf8'));
 function paramOf(command: string, name: string): any {
@@ -194,74 +180,88 @@ function fixInput(d: Diagnostic) {
   for (const k of add) changes.push({ file, line: lineAt(file, (args as any).range[0]), scenario: d.scenario, field: `when.${m[1]}.${k}`, before: '—', after: zeroOf(paramOf(m[1], k))! });
 }
 
-// adopt в тексте профиля: только добавленный id (остальной профиль — как был, с комментариями и выравниванием)
-function withAdopt(text: string, add: string): string {
+
+// профиль без прежних ключей: строки пары удаляются целиком (остальной профиль — как был, с комментариями)
+function withoutRetired(text: string): string {
   const doc = parseDocument(text);
-  const seq = doc.get('adopt', true) as any;
-  if (seq === undefined) return `${text.endsWith('\n') || !text ? text : `${text}\n`}adopt: [${add}]\n`;
-  if (isSeq(seq) && seq.flow && seq.range) {
-    const close = text.lastIndexOf(']', seq.range[1]);
-    const inner = text.slice(seq.range[0] + 1, close).trim();
-    const head = text.slice(0, close).trimEnd(), pad = text.slice(head.length, close);   // пробел перед «]» — как был
-    return head + (inner ? `, ${add}` : add) + pad + text.slice(close);
-  }
-  if (isSeq(seq) && seq.items.length && seq.range) {
-    const last = seq.items[seq.items.length - 1] as any, first = seq.items[0] as any;
-    const dash = text.lastIndexOf('-', first.range[0]), col = dash - text.lastIndexOf('\n', dash - 1) - 1;
-    const end = text.indexOf('\n', last.range[1]);
-    const at = end === -1 ? text.length : end;
-    return `${text.slice(0, at)}\n${' '.repeat(col)}- ${add}${text.slice(at)}`;
-  }
-  throw new Error('profile.yaml: adopt — ожидался список');
+  const cuts: [number, number][] = [];
+  const lineStart = (off: number) => text.lastIndexOf('\n', off - 1) + 1;
+  const lineEnd = (off: number) => { const e = text.indexOf('\n', Math.max(off - 1, 0)); return e === -1 ? text.length : e + 1; };
+  const pairOf = (map: any, key: string) => isMap(map) ? map.items.find((p: any) => isScalar(p.key) && p.key.value === key) : undefined;
+  const cut = (p: any) => { const from = lineStart(p.key.range[0]), to = lineEnd(p.value?.range?.[1] ?? p.key.range[1]); cuts.push([from, to]); };
+  const adopt = pairOf(doc.contents, 'adopt');
+  if (adopt) cut(adopt);
+  const api: any = pairOf(doc.contents, 'api'), inputs = api && pairOf(api.value, 'scenarioInputs');
+  if (inputs && api.value.items.length === 1) cut(api);
+  else if (inputs && api.value.flow) {
+    // строчный объект: пара до следующего ключа (или с запятой перед ней, если последняя)
+    const i = api.value.items.indexOf(inputs), next = api.value.items[i + 1];
+    if (next) cuts.push([inputs.key.range[0], next.key.range[0]]);
+    else { const prev = api.value.items[i - 1]; cuts.push([prev.value?.range?.[1] ?? prev.key.range[1], inputs.value.range[1]]); }
+  } else if (inputs) cut(inputs);
+  let out = text;
+  for (const [a, b] of cuts.sort((x, y) => y[0] - x[0])) out = out.slice(0, a) + out.slice(b);
+  return out;
 }
 
 // ---------- переход ----------
-const before = check(false);
+// 1. моменты — по сценариям копии (каждый файл целиком: check остановился бы на первом)
+const momentFiles = existsSync(join(work, 'spec')) ? readdirSync(join(work, 'spec')).filter(x => x.endsWith('.scenarios.yaml')).sort() : [];
+for (const f of momentFiles) {
+  const file = `spec/${f}`, moments: MomentIssue[] = [];
+  try { scenarioDocument(textOf(file), file, undefined, undefined, moments); } catch { /* прочие ошибки файла покажет check */ }
+  for (const m of moments) fixMoment({ ...m.diagnostic, field: m.diagnostic.field ?? 'at' });
+}
+applyEdits();
+// 2. входы HTTP — по ошибкам check (до пяти проходов: после правки поля может открыться следующее)
+const before = check();
+const errorsOf = (r: typeof before) => r.diagnostics.filter(d => d.severity === 'error');
+const blocking = (r: typeof before) => errorsOf(r).filter(d => d.code !== 'scenario.http-input');
 let current = before;
-if (!before.diagnostics.some(d => d.severity === 'error')) {
+if (!blocking(before).length && !questions.length) {
   for (let round = 0; round < 5; round++) {
-    const old = current.diagnostics.filter(d => d.code === decision.warning);
+    const old = current.diagnostics.filter(d => d.code === 'scenario.http-input');
     if (!old.length) break;
     const n = changes.length + questions.length;
-    for (const d of old) (decision.id === 'moment-strict' ? fixMoment : fixInput)(d);
+    for (const d of old) fixInput(d);
     applyEdits();
     if (questions.length || changes.length === n) break;
-    current = check(false);
+    current = check();
   }
 }
-const after = before.diagnostics.some(d => d.severity === 'error') || questions.length ? undefined : check(true);
-const errorsOf = (r: typeof before) => r.diagnostics.filter(d => d.severity === 'error');
+const after = blocking(before).length || questions.length ? undefined : current === before && !changes.length ? before : check();
 const transition = after ? {
-  ok: after.ok && after.summary.total === before.summary.total && after.summary.passed === before.summary.passed,
+  ok: after.ok && after.summary.total === before.summary.total,   // все проходят, набор тот же
   total: after.summary.total, passed: after.summary.passed, before: { total: before.summary.total, passed: before.summary.passed },
   errors: errorsOf(after).map(d => `${d.code}${d.scenario ? ` ${d.scenario}` : ''}: ${d.message}`),
 } : undefined;
 
 const files = [...new Set(changes.map(c => c.file))];
 const writable = !!transition?.ok && !questions.length;
-if (WRITE && writable) {
+const written = WRITE && writable;
+if (written) {
   for (const f of files) writeFileSync(join(root, f), readFileSync(join(work, f), 'utf8'));
-  if (!already) writeFileSync(join(root, 'profile.yaml'), withAdopt(profileText, decision.id));
+  if (retired.length) writeFileSync(PROFILE, withoutRetired(profileText));
 }
 cleanup();
 
 // ---------- отчёт ----------
 const out = (s: string) => { if (!JSON_OUT) console.log(s); };
-if (errorsOf(before).length) for (const d of errorsOf(before)) report.add(d, `✖ ${d.message}`);
-out(`Решение ${decision.id}: ${decision.title}${already ? ' — уже включено в profile.yaml' : ''}`);
+for (const d of blocking(before)) report.add(d, `✖ ${d.message}`);
+out('Строгие формы сценариев (1.17): момент — RFC 3339 с поясом; вход — как его примет HTTP');
 for (const c of changes) out(`  ${c.file}:${c.line}  ${c.scenario ?? ''}: ${c.field} — ${c.before} → ${c.after}`);
-if (!changes.length && !questions.length && !errorsOf(before).length) out('  старой формы нет — сценарии не меняются');
-for (const q of questions) report.add({ code: 'adopt.question', source: 'adopt', severity: 'warning', message: q.message,
+if (retired.length) out(`  profile.yaml: ${retired.join(', ')} — убрать (с 1.17 не нужен)`);
+if (!changes.length && !questions.length && !retired.length && !blocking(before).length) out('  старой формы нет — сценарии не меняются');
+for (const q of questions) report.add({ code: 'migrate.question', source: 'migrate', severity: 'warning', message: q.message,
   ...(q.file && { location: { file: q.file, ...(q.line && { line: q.line }) } }), ...(q.scenario && { scenario: q.scenario }), ...(q.field && { field: q.field }) },
   `  ? ${q.file ?? ''}${q.line ? `:${q.line}` : ''} ${q.scenario ?? ''}: ${q.message}`);
 if (transition) {
-  out(`Проверка перехода: check с ${decision.id} — ${transition.ok ? 'пройдена' : 'не пройдена'}: сценариев ${transition.passed}/${transition.total} (до перехода ${transition.before.passed}/${transition.before.total})`);
-  if (!transition.ok) report.add({ code: 'adopt.transition', source: 'adopt', severity: 'error',
-    message: `после перехода check с ${decision.id} не проходит или проходит другой набор сценариев: ${transition.errors.slice(0, 3).join('; ') || `${transition.passed}/${transition.total} против ${transition.before.passed}/${transition.before.total}`}` });
+  out(`Проверка перехода: check — ${transition.ok ? 'пройдена' : 'не пройдена'}: сценариев ${transition.passed}/${transition.total} (до правки входов ${transition.before.passed}/${transition.before.total})`);
+  if (!transition.ok) report.add({ code: 'migrate.transition', source: 'migrate', severity: 'error',
+    message: `после перехода check не проходит или проходит другой набор сценариев: ${transition.errors.slice(0, 3).join('; ') || `${transition.passed}/${transition.total} против ${transition.before.passed}/${transition.before.total}`}` });
 }
-const written = WRITE && writable;
-if (WRITE && written) out(`Записано: ${[...files, ...(already ? [] : ['profile.yaml (adopt)'])].join(', ') || 'нечего'}`);
-if (WRITE && !written) report.add({ code: 'adopt.write', source: 'adopt', severity: 'error', message: 'ничего не записано: есть вопросы или проверка перехода не пройдена' },
+if (written) out(`Записано: ${[...files, ...(retired.length ? ['profile.yaml'] : [])].join(', ') || 'нечего'}`);
+if (WRITE && !written) report.add({ code: 'migrate.write', source: 'migrate', severity: 'error', message: 'ничего не записано: есть вопросы или проверка перехода не пройдена' },
   '✖ ничего не записано: есть вопросы или проверка перехода не пройдена');
-if (!WRITE && writable && (changes.length || !already)) out(`Записать: npx specscript adopt ${decision.id} --write`);
-report.finish({ result: { decision: decision.id, already, changes, questions: questions.length, ...(transition && { transition }), written } });
+if (!WRITE && writable && (changes.length || retired.length)) out('Записать: npx specscript migrate strict --write');
+report.finish({ result: { changes, retired, questions: questions.length, ...(transition && { transition }), written } });

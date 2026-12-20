@@ -1,11 +1,9 @@
-import { adopted, adoptHint } from './breaking.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { stringify as stringifyYaml } from 'yaml';
 import { parseScenarioYaml, scenarioDocument } from './scenario-yaml.ts';
 import type { MomentIssue } from './scenario-yaml.ts';
 import { InputError, type Diagnostic } from './diagnostics.ts';
-import { operationUsesNow } from './go-names.ts';
 import type { scenarioNames } from './scenario-names.ts';
 export { parseScenarioYaml };
 import { Environment, parse as parseCel } from '@marcbachmann/cel-js';
@@ -540,33 +538,14 @@ function parseStep(o: Dict, n: number, steps: Dict[]): Step {
   return { ...title, when: parseWhen(timed(o.when)), then: parseThen(o.then) };
 }
 
-// Момент сценария не в форме RFC 3339 (when.at, query.at, read.at — строка, R53): уровень — по операции сценария, одно
-// правило для check, gen, render, diff и parity. Операция читает часы (operationUsesNow: команда с вызванными по цепочке,
-// её @let, @ensures и уведомления на публикуемые ими события; представление; чтение по id — @readGuard) — ошибка: момент дойдёт до симулятора и часов Go.
-// Не читает — at ни на что не влияет: предупреждение, как вход 1.8.0 (решение человека: по операции, а не по проекту).
-// Модель — переданная (check, diff, parity, mutate), иначе out/model.ir.json проекта сценариев (gen, render);
-// модели нет — ошибка (часов не исключить).
-const clocksOf = (path: string, ir?: IR) => {
-  if (!ir) {
-    const file = join(dirname(dirname(path)), 'out', 'model.ir.json');
-    if (!existsSync(file)) return () => true;
-    ir = loadIR(file);
-  }
-  const model = ir;
-  return (m: MomentIssue) => !m.op || !m.operation || operationUsesNow(model, m.op, m.operation);
-};
-export function scenarioMoments(path: string, moments: MomentIssue[], ir?: IR): Diagnostic[] {
-  const clocks = moments.length ? clocksOf(path, ir) : () => false;
-  const fatal = moments.find(m => clocks(m));
-  if (fatal) throw fatal;
-  // реестр F05: moment-strict — форма момента обязательна и без часов; ошибка, как у операции с часами (gen, render — тоже)
-  if (moments.length && adopted(loadProfile(join(dirname(dirname(path)), 'profile.yaml'))).has('moment-strict')) {
-    const [first] = moments, more = moments.length - 1;
-    throw new InputError({ ...first.diagnostic, code: 'scenario.moment-strict', severity: 'error',
-      message: `${first.diagnostic.message} — adopt: [moment-strict] в profile.yaml${more ? `; так же ещё ${more} в этом файле` : ''}` });
-  }
-  return moments.map((e): Diagnostic => ({ ...e.diagnostic, code: 'scenario.moment', severity: 'warning', breaking: 'moment-strict',
-    message: `${e.diagnostic.message} — ${e.operation ?? 'операция'} не читает часы (now), момент ни на что не влияет; ${adoptHint('moment-strict')}` }));
+// Момент сценария не в форме RFC 3339 с поясом (when.at, query.at, read.at, строка examples, шаг) — ошибка всегда, одно
+// правило для check, gen, render, diff, parity и fmt (1.17: строгая форма для всех; до 1.17 у операции без часов —
+// предупреждение). Ошибка — первое место файла с координатами; остальные — числом (переход: specscript migrate strict).
+export function scenarioMoments(_path: string, moments: MomentIssue[], _ir?: IR): Diagnostic[] {
+  if (!moments.length) return [];
+  const [first] = moments, more = moments.length - 1;
+  throw new InputError({ ...first.diagnostic, code: 'scenario.moment',
+    message: `${first.diagnostic.message}${more ? `; так же ещё ${more} в этом файле` : ''} (перевести все: specscript migrate strict)` });
 }
 export function loadScenarios(path: string, points?: SourcePoint[], register?: ReturnType<typeof scenarioNames>, ir?: IR): ScenarioFile {
   const moments: MomentIssue[] = [];

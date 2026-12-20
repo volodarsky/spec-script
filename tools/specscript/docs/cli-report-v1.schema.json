@@ -50,7 +50,6 @@
         "aggregate": { "type": "string" }, "evidence": { "type": "object" },
         "from": { "type": "string" }, "to": { "type": "string" }, "action": { "type": "string" },
         "path": { "$ref": "#/definitions/strings" },
-        "breaking": { "type": "string" },
         "location": {
           "type": "object", "required": ["file"],
           "properties": {
@@ -301,11 +300,11 @@
       } } }
     },
     {
-      "if": { "properties": { "command": { "const": "adopt" } } },
+      "if": { "properties": { "command": { "const": "migrate" } } },
       "then": { "properties": { "result": {
-        "type": "object", "required": ["decision", "already", "changes", "questions", "written"],
+        "type": "object", "required": ["changes", "retired", "questions", "written"],
         "properties": {
-          "decision": { "type": "string" }, "already": { "type": "boolean" }, "written": { "type": "boolean" },
+          "retired": { "$ref": "#/definitions/strings" }, "written": { "type": "boolean" },
           "questions": { "$ref": "#/definitions/count" },
           "changes": { "type": "array", "items": {
             "type": "object", "required": ["file", "line", "field", "before", "after"],

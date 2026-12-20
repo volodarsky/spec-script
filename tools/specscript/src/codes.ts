@@ -2,7 +2,7 @@
 // Тест сверяет его с таблицей документации в обе стороны. Новый код — только сюда,
 // с описанием в той же таблице; код не меняет смысл в пределах мажорной версии.
 
-export type Source = 'cli' | 'profile' | 'model' | 'scenario' | 'coverage' | 'lint' | 'format' | 'review' | 'parity' | 'analysis' | 'mutate' | 'explore' | 'adopt';
+export type Source = 'cli' | 'profile' | 'model' | 'scenario' | 'coverage' | 'lint' | 'format' | 'review' | 'parity' | 'analysis' | 'mutate' | 'explore' | 'migrate';
 export type Severity = 'error' | 'warning';
 // fields — поля диагностики сверх общих (code, source, severity, message, location, scenario, command, state, branch, field).
 type Entry = { source: Source; severity: Severity; meaning: string; fields?: readonly string[] };
@@ -30,10 +30,8 @@ export const CODES = {
   'scenario.yaml': error('scenario', 'синтаксическая ошибка YAML'),
   'scenario.structure': error('scenario', 'неизвестный ключ, неверная форма или противоречивые ожидания'),
   'scenario.integer': error('scenario', 'целое вне точного диапазона сценария'),
-  'scenario.moment': { ...warning('scenario', 'момент `at` не в форме RFC 3339 с поясом, а операция сценария часы не читает: момент ни на что не влияет'), fields: ['breaking'] },
-  'scenario.moment-strict': error('scenario', 'момент `at` не в форме RFC 3339 с поясом при `adopt: [moment-strict]` в `profile.yaml` — ошибка, даже если операция часы не читает'),
-  'scenario.http-input': { ...warning('scenario', 'вход сценария HTTP примет иначе, чем прямой вызов: нет обязательного поля тела — 400 InvalidInput до сервиса'), fields: ['breaking'] },
-  'scenario.http-input-strict': error('scenario', 'то же, что `scenario.http-input`, при `adopt: [inputs-strict]` (или `api.scenarioInputs: strict`) в `profile.yaml` — ошибка'),
+  'scenario.moment': error('scenario', 'момент `at` (или строка `examples`, шаг) не в форме RFC 3339 с поясом: ошибка всегда (1.17; до 1.17 у операции без часов — предупреждение); перевод — `specscript migrate strict`'),
+  'scenario.http-input': error('scenario', 'вход сценария HTTP примет иначе, чем прямой вызов: нет обязательного поля тела — 400 InvalidInput до сервиса'),
   'scenario.http-role': warning('scenario', 'роль сценария не принимается по HTTP (ни одна операция её не разрешает): в режиме HTTP сценарий проверяется прямым вызовом'),
   'scenario.fixture': error('scenario', 'ошибка в `fixtures` или `given.use`'),
   'scenario.example': error('scenario', 'ошибка в таблице `examples`'),
@@ -93,9 +91,9 @@ export const CODES = {
   'explore.snapshot': error('explore', 'сгенерированный Go (zz_generation.json) не соответствует модели: для `--go` нужна генерация'),
   'explore.execution': error('explore', 'сбой поиска'),
 
-  'adopt.question': warning('adopt', 'значение старой формы не переводится автоматически: вопрос человеку (`--write` ничего не пишет)'),
-  'adopt.write': error('adopt', '`--write`: ничего не записано — есть вопросы или проверка перехода не пройдена'),
-  'adopt.transition': error('adopt', 'проверка перехода не пройдена: с решением `check` не проходит или проходит другой набор сценариев'),
+  'migrate.question': warning('migrate', 'значение старой формы не переводится автоматически: вопрос человеку (`--write` ничего не пишет)'),
+  'migrate.write': error('migrate', '`--write`: ничего не записано — есть вопросы или проверка перехода не пройдена'),
+  'migrate.transition': error('migrate', 'проверка перехода не пройдена: после правки `check` не проходит'),
 
   'analysis.forbidden': warning('analysis', 'состояние одновременно в `@from` и `@forbidden`', ANALYSIS),
   'analysis.guards': warning('analysis', 'проверки команды несовместимы', ANALYSIS),

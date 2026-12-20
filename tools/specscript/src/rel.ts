@@ -189,7 +189,6 @@ export type Profile = {
     source?: string;                    // источник в конверте события и префикс тем
     topics?: Record<string, string>;    // тема агрегата вместо <source>.<агрегат в snake_case>
   };
-  adopt?: string[];                    // включённые несовместимые решения реестра (src/breaking.ts, docs/breaking.md): в 1.x — только по выбору проекта
   journal?: boolean;                    // журнал действий: каждая команда пишет запись (кто, чем, над чем, было → стало) в своей транзакции
   clients?: string[];                   // клиенты API: web, android, ios… Устанавливаемые (не web) обновляются не сразу — evolve отмечает это у несовместимых изменений
   api?: {
@@ -199,9 +198,15 @@ export type Profile = {
     allowed?: boolean;                  // поле allowed в представлениях агрегатов: какие команды участник может вызвать сейчас
     basePath?: string;                  // префикс маршрутов API: /api/v1 (OpenAPI — servers[0].url)
     ts?: { dir: string; reactQuery?: boolean };   // клиент TypeScript (emit-ts): каталог и хуки TanStack Query
-    scenarioInputs?: 'strict';          // вход сценария, который HTTP отклонит иначе, чем прямой вызов (R56): strict — ошибка check, а не предупреждение
   };
 };
+
+// ключи, убранные в 1.17 (строгие формы сценариев — для всех): их наличие — ошибка профиля с объяснением
+export function retiredKeys(p: Profile) {
+  const any = p as any;
+  if (any.adopt !== undefined) throw new Error('profile.yaml: adopt больше не нужен — с 1.17 строгие формы сценариев действуют всегда (перевести сценарии: specscript migrate strict); удалите ключ');
+  if (any.api?.scenarioInputs !== undefined) throw new Error('profile.yaml: api.scenarioInputs больше не нужен — с 1.17 вход сценария проверяется как его примет HTTP всегда; удалите ключ');
+}
 
 export const loadProfile = (path = 'profile.yaml'): Profile =>
   existsSync(path) ? parseYaml(readFileSync(path, 'utf8')) ?? {} : {};
