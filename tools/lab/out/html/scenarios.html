@@ -125,13 +125,13 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <aside>
 <nav class="docs"><a class="doc" href="index.html">lab: документация</a><a class="doc" href="api.html">HTTP API</a><a class="doc" href="model.html">Модель системы</a><a class="doc cur" href="scenarios.html">Сценарии</a><a class="doc" href="schema.html">Реляционная схема (PostgreSQL)</a></nav>
 
-<details class="toc" open><summary>Разделы</summary><ol><li><a href="#ch-case">1. Заявки с числовыми ключами</a><ol><li><a href="#ch-case-main">1.1. Основное</a></li></ol></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a><ol><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a></li></ol></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a><ol><li><a href="#ch-label-label">3.1. Метки</a></li></ol></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a><ol><li><a href="#ch-lot-lot">4.1. Партия груза</a></li></ol></li><li><a href="#ch-probe">5. Сверка условий — симулятор, Go в памяти, Postgres</a><ol><li><a href="#ch-probe-probe">5.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a></li></ol></li><li><a href="#ch-sim">6. Сверка симулятора и Go — вызовы и параметры</a><ol><li><a href="#ch-sim-sim">6.1. Параметры, которые читает модель, и вызовы фабрики</a></li></ol></li></ol></details>
+<details class="toc" open><summary>Разделы</summary><ol><li><a href="#ch-case">1. Заявки с числовыми ключами</a><ol><li><a href="#ch-case-main">1.1. Основное</a></li></ol></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a><ol><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a></li></ol></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a><ol><li><a href="#ch-label-label">3.1. Метки</a></li></ol></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a><ol><li><a href="#ch-lot-lot">4.1. Партия груза</a></li></ol></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a><ol><li><a href="#ch-meter-meter">5.1. Счётчик</a></li></ol></li><li><a href="#ch-probe">6. Сверка условий — симулятор, Go в памяти, Postgres</a><ol><li><a href="#ch-probe-probe">6.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a></li></ol></li><li><a href="#ch-sim">7. Сверка симулятора и Go — вызовы и параметры</a><ol><li><a href="#ch-sim-sim">7.1. Параметры, которые читает модель, и вызовы фабрики</a></li></ol></li></ol></details>
 </aside>
 <main>
 <h1 id="сценарии">Сценарии</h1>
-<p>Бизнес-сценарии — источник истины для поведения: 191, из них отказов 34. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
+<p>Бизнес-сценарии — источник истины для поведения: 203, из них отказов 38. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
 <div class="search" hidden><input type="search" aria-label="Поиск примера по названию, коду или действию" placeholder="Поиск примера…"><p class="none" hidden>Совпадений нет.</p></div>
-<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (117, из них отказов 20)<ul><li><a href="#ch-case-main">1.1. Основное</a> (117, из них отказов 20)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (19, из них отказов 6)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (19, из них отказов 6)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-probe">5. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">5.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-sim">6. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">6.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li></ul></details>
+<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (117, из них отказов 20)<ul><li><a href="#ch-case-main">1.1. Основное</a> (117, из них отказов 20)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (19, из них отказов 6)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (19, из них отказов 6)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a> (12, из них отказов 4)<ul><li><a href="#ch-meter-meter">5.1. Счётчик</a> (12, из них отказов 4)</li></ul></li><li><a href="#ch-probe">6. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">6.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-sim">7. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">7.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li></ul></details>
 <section class="chapter"><h2 id="ch-case">1. Заявки с числовыми ключами</h2><p class="note">Источник: <code>spec/case.scenarios.yaml</code></p>
 <section class="sec"><h3 id="ch-case-main">1.1. Основное</h3>
 <article class="card" id="sc-open-ok" data-search="open/ok открыть заявку — id выдаёт код (uuid) open open заявка">
@@ -7738,10 +7738,521 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </article>
 <p><a href="#содержание">↑ к содержанию</a></p></section>
 </section>
-<section class="chapter"><h2 id="ch-probe">5. Сверка условий — симулятор, Go в памяти, Postgres</h2><p class="note">Источник: <code>spec/probe.scenarios.yaml</code></p>
-<section class="sec"><h3 id="ch-probe-probe">5.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</h3>
+<section class="chapter"><h2 id="ch-meter">5. Целые во весь int64 (@bigint)</h2><p class="note">Источник: <code>spec/meter.scenarios.yaml</code></p>
+<div class="intro"><p>Номер прибора, показание, тариф и отметки счётчика — целые во весь диапазон int64: в сценарии — без кавычек любой длины, в HTTP и событиях — десятичной строкой. Соседние значения около 2^53 (9007199254740992 и 9007199254740993) различаются на каждой границе.</p>
+</div>
+<section class="sec"><h3 id="ch-meter-meter">5.1. Счётчик</h3>
+<article class="card" id="sc-meter-install" data-search="meter/install поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела installmeter installmeter meter">
+<h4><span class="num">5.1.1.</span> Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Meter · <a href="model.html#installmeter">InstallMeter</a> · <code>meter/install</code></p>
+<p class="lead">Clerk выбирает действие «InstallMeter». Номер прибора: 9223372036854775807; показание: 9007199254740993; тариф (с сотыми): 92 233 720 368 547 758,07. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-meter-install-t"><title id="flow-sc-meter-install-t">Кто: Clerk → Создание: InstallMeter → Новая запись: Active</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">InstallMeter</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Новая запись</text><text x="522" y="42" text-anchor="middle">Active</text></svg><figcaption>Кто: Clerk → Создание: InstallMeter → Новая запись: Active</figcaption></figure>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Новая запись «Meter»</h6><dl class="kv"><div><dt>Status</dt><dd><b>Active</b></dd></div><div><dt>Номер прибора</dt><dd><b>9223372036854775807</b></dd></div><div><dt>Показание</dt><dd><b>9007199254740993</b></dd></div><div><dt>Тариф (с сотыми)</dt><dd><b>9223372036854775807</b></dd></div><div><dt>Отметки</dt><dd><b>пустой список</b></dd></div><div><dt>Шаг</dt><dd><b>1</b></dd></div></dl></section></section>
+<details class="exact"><summary>Точные данные · meter/install</summary><p class="note">spec/meter.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;meter/install&quot;,
+  &quot;title&quot;: &quot;Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела&quot;,
+  &quot;section&quot;: &quot;meter&quot;,
+  &quot;given&quot;: {},
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;reading&quot;: 9007199254740993,
+      &quot;serial&quot;: 9223372036854775807,
+      &quot;tariff&quot;: &quot;92233720368547758,07&quot;
+    },
+    &quot;command&quot;: &quot;InstallMeter&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [
+      {
+        &quot;data&quot;: {
+          &quot;marks&quot;: [],
+          &quot;reading&quot;: 9007199254740993,
+          &quot;serial&quot;: 9223372036854775807,
+          &quot;status&quot;: &quot;Active&quot;,
+          &quot;step&quot;: 1,
+          &quot;tariff&quot;: 9223372036854775807
+        },
+        &quot;nth&quot;: 0,
+        &quot;type&quot;: &quot;Meter&quot;
+      }
+    ],
+    &quot;events&quot;: [],
+    &quot;states&quot;: {}
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-meter-install-min"><i class="yes" aria-hidden="true"></i>Номер у нижнего предела int64</a><a href="#sc-meter-install-negative"><i class="no" aria-hidden="true"></i>Отрицательное показание при установке — отказ <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-meter-install-min" data-search="meter/install-min номер у нижнего предела int64 installmeter installmeter meter">
+<h4><span class="num">5.1.2.</span> Номер у нижнего предела int64</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Meter · <a href="model.html#installmeter">InstallMeter</a> · <code>meter/install-min</code></p>
+<p class="lead">Clerk выбирает действие «InstallMeter». Номер прибора: -9223372036854775808; показание: 0; тариф (с сотыми): -9223372036854775808. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-meter-install-min-t"><title id="flow-sc-meter-install-min-t">Кто: Clerk → Создание: InstallMeter → Новая запись: Active</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">InstallMeter</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Новая запись</text><text x="522" y="42" text-anchor="middle">Active</text></svg><figcaption>Кто: Clerk → Создание: InstallMeter → Новая запись: Active</figcaption></figure>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Новая запись «Meter»</h6><dl class="kv"><div><dt>Status</dt><dd><b>Active</b></dd></div><div><dt>Номер прибора</dt><dd><b>-9223372036854775808</b></dd></div><div><dt>Показание</dt><dd><b>0</b></dd></div><div><dt>Тариф (с сотыми)</dt><dd><b>-92 233 720 368 547 758,08</b></dd></div></dl></section></section>
+<details class="exact"><summary>Точные данные · meter/install-min</summary><p class="note">spec/meter.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;meter/install-min&quot;,
+  &quot;title&quot;: &quot;Номер у нижнего предела int64&quot;,
+  &quot;section&quot;: &quot;meter&quot;,
+  &quot;given&quot;: {},
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;reading&quot;: 0,
+      &quot;serial&quot;: -9223372036854775808,
+      &quot;tariff&quot;: -9223372036854775808
+    },
+    &quot;command&quot;: &quot;InstallMeter&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [
+      {
+        &quot;data&quot;: {
+          &quot;reading&quot;: 0,
+          &quot;serial&quot;: -9223372036854775808,
+          &quot;status&quot;: &quot;Active&quot;,
+          &quot;tariff&quot;: &quot;-92233720368547758,08&quot;
+        },
+        &quot;nth&quot;: 0,
+        &quot;type&quot;: &quot;Meter&quot;
+      }
+    ],
+    &quot;events&quot;: [],
+    &quot;states&quot;: {}
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-meter-install"><i class="yes" aria-hidden="true"></i>Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела</a><a href="#sc-meter-install-negative"><i class="no" aria-hidden="true"></i>Отрицательное показание при установке — отказ <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-meter-install-negative" data-search="meter/install-negative отрицательное показание при установке — отказ installmeter installmeter meter">
+<h4><span class="num">5.1.3.</span> Отрицательное показание при установке — отказ</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Meter · <a href="model.html#installmeter">InstallMeter</a> · <code>meter/install-negative</code></p>
+<p class="lead">Clerk пытается выполнить действие «InstallMeter». Номер прибора: 1; показание: -1; тариф (с сотыми): 0,00. Ожидается отказ: TooMuch.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-meter-install-negative-t"><title id="flow-sc-meter-install-negative-t">Кто: Clerk → Создание: InstallMeter → Ожидается отказ: TooMuch</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">InstallMeter</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">TooMuch</text></svg><figcaption>Кто: Clerk → Создание: InstallMeter → Ожидается отказ: TooMuch</figcaption></figure>
+<div class="reason"><p><b>Причина отказа:</b> TooMuch <code>TooMuch</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li><em>reading</em> ≥ 0</li><li>параметр <em>reading</em>: atLeast 0</li></ul></div>
+<details class="exact"><summary>Точные данные · meter/install-negative</summary><p class="note">spec/meter.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;meter/install-negative&quot;,
+  &quot;title&quot;: &quot;Отрицательное показание при установке — отказ&quot;,
+  &quot;section&quot;: &quot;meter&quot;,
+  &quot;given&quot;: {},
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;reading&quot;: -1,
+      &quot;serial&quot;: 1,
+      &quot;tariff&quot;: 0
+    },
+    &quot;command&quot;: &quot;InstallMeter&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;TooMuch&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-meter-install"><i class="yes" aria-hidden="true"></i>Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела</a><a href="#sc-meter-install-min"><i class="yes" aria-hidden="true"></i>Номер у нижнего предела int64</a></nav>
+</article>
+<article class="card" id="sc-meter-read" data-search="meter/read снять показание — прирост на единицу за 2^53, отметка и событие read read meter">
+<h4><span class="num">5.1.4.</span> Снять показание — прирост на единицу за 2^53, отметка и событие</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Meter · <a href="model.html#read">Read</a> · <code>meter/read</code></p>
+<p class="lead">Meter meter_1: Active. Clerk выбирает действие «Read». Delta: 1. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-meter-read-t"><title id="flow-sc-meter-read-t">До действия: Active → Действие: Read → Ожидается: события: MeterRead</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Read</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">события: MeterRead</text></svg><figcaption>До действия: Active → Действие: Read → Ожидается: события: MeterRead</figcaption></figure>
+<section class="part"><h5>Что читает действие</h5><dl class="kv"><div><dt>Показание</dt><dd><b>9007199254740992</b></dd></div><div><dt>Отметки</dt><dd><b>9007199254740992</b></dd></div><div><dt>Шаг</dt><dd><b>1</b></dd></div></dl></section>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Meter meter_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>meter_1</b></dd></div><div><dt>Номер прибора</dt><dd><b>9007199254740993</b></dd></div><div><dt>Показание</dt><dd><b>9007199254740992</b></dd></div><div><dt>Отметки</dt><dd><b>9007199254740992</b></dd></div><div><dt>Шаг</dt><dd><b>1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели; значения, которые читает действие, — выше.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Meter meter_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Показание</dt><dd><b>9007199254740993</b></dd></div><div><dt>Отметки</dt><dd><b>9007199254740992; 9007199254740993</b></dd></div><div><dt>Шаг</dt><dd><b>2</b></dd></div></dl></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>MeterRead</dt><dd><b>Meter: meter_1 · номер прибора: 9007199254740993 · новое показание: 9007199254740993 · шаг: 2</b> <span class="note">MeterRead</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<details class="exact"><summary>Точные данные · meter/read</summary><p class="note">spec/meter.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;meter/read&quot;,
+  &quot;title&quot;: &quot;Снять показание — прирост на единицу за 2^53, отметка и событие&quot;,
+  &quot;section&quot;: &quot;meter&quot;,
+  &quot;given&quot;: {
+    &quot;Meter&quot;: [
+      {
+        &quot;id&quot;: &quot;meter_1&quot;,
+        &quot;marks&quot;: [
+          9007199254740992
+        ],
+        &quot;reading&quot;: 9007199254740992,
+        &quot;serial&quot;: 9007199254740993,
+        &quot;status&quot;: &quot;Active&quot;,
+        &quot;step&quot;: 1
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;delta&quot;: 1
+    },
+    &quot;command&quot;: &quot;Read&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [],
+    &quot;events&quot;: [
+      {
+        &quot;data&quot;: {
+          &quot;meterId&quot;: &quot;meter_1&quot;,
+          &quot;reading&quot;: 9007199254740993,
+          &quot;serial&quot;: 9007199254740993,
+          &quot;step&quot;: 2
+        },
+        &quot;name&quot;: &quot;MeterRead&quot;
+      }
+    ],
+    &quot;states&quot;: {
+      &quot;Meter&quot;: [
+        {
+          &quot;marks&quot;: [
+            9007199254740992,
+            9007199254740993
+          ],
+          &quot;reading&quot;: 9007199254740993,
+          &quot;step&quot;: 2
+        }
+      ]
+    }
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-meter-read-zero"><i class="yes" aria-hidden="true"></i>Нулевой прирост — можно, отметка с тем же показанием</a><a href="#sc-meter-read-to-limit"><i class="yes" aria-hidden="true"></i>Показание до верхнего предела — можно</a><a href="#sc-meter-read-over-limit"><i class="no" aria-hidden="true"></i>Прирост больше запаса до предела — отказ <span class="note">отказ</span></a><a href="#sc-meter-read-negative"><i class="no" aria-hidden="true"></i>Отрицательный прирост — отказ <span class="note">отказ</span></a><a href="#sc-meter-sealed"><i class="no" aria-hidden="true"></i>Опломбированный счётчик не снимают <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-meter-read-zero" data-search="meter/read-zero нулевой прирост — можно, отметка с тем же показанием read read meter">
+<h4><span class="num">5.1.5.</span> Нулевой прирост — можно, отметка с тем же показанием</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Meter · <a href="model.html#read">Read</a> · <code>meter/read-zero</code></p>
+<p class="lead">Meter meter_1: Active. Clerk выбирает действие «Read». Delta: 0. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-meter-read-zero-t"><title id="flow-sc-meter-read-zero-t">До действия: Active → Действие: Read → Ожидается: события: MeterRead</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Read</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">события: MeterRead</text></svg><figcaption>До действия: Active → Действие: Read → Ожидается: события: MeterRead</figcaption></figure>
+<section class="part"><h5>Что читает действие</h5><dl class="kv"><div><dt>Показание</dt><dd><b>9007199254740993</b></dd></div><div><dt>Отметки</dt><dd><b>пустой список</b></dd></div><div><dt>Шаг</dt><dd><b>1</b> <span class="note">из образца модели</span></dd></div></dl></section>
+<p class="compare"><a href="#sc-meter-read-over-limit">Сравнить: Прирост больше запаса до предела — отказ</a> <span>Delta: 1 — отказ (здесь 0; разница 1). Различаются также: исходные данные.</span></p>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Meter meter_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>meter_1</b></dd></div><div><dt>Показание</dt><dd><b>9007199254740993</b></dd></div><div><dt>Отметки</dt><dd><b>пустой список</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели; значения, которые читает действие, — выше.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Meter meter_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Показание</dt><dd><b>9007199254740993</b></dd></div><div><dt>Отметки</dt><dd><b>9007199254740993</b></dd></div></dl></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>MeterRead</dt><dd><b>поля не проверяются</b> <span class="note">MeterRead</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<details class="exact"><summary>Точные данные · meter/read-zero</summary><p class="note">spec/meter.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;meter/read-zero&quot;,
+  &quot;title&quot;: &quot;Нулевой прирост — можно, отметка с тем же показанием&quot;,
+  &quot;section&quot;: &quot;meter&quot;,
+  &quot;given&quot;: {
+    &quot;Meter&quot;: [
+      {
+        &quot;id&quot;: &quot;meter_1&quot;,
+        &quot;marks&quot;: [],
+        &quot;reading&quot;: 9007199254740993,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;delta&quot;: 0
+    },
+    &quot;command&quot;: &quot;Read&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [],
+    &quot;events&quot;: [
+      {
+        &quot;name&quot;: &quot;MeterRead&quot;
+      }
+    ],
+    &quot;states&quot;: {
+      &quot;Meter&quot;: [
+        {
+          &quot;marks&quot;: [
+            9007199254740993
+          ],
+          &quot;reading&quot;: 9007199254740993
+        }
+      ]
+    }
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-meter-read"><i class="yes" aria-hidden="true"></i>Снять показание — прирост на единицу за 2^53, отметка и событие</a><a href="#sc-meter-read-to-limit"><i class="yes" aria-hidden="true"></i>Показание до верхнего предела — можно</a><a href="#sc-meter-read-over-limit"><i class="no" aria-hidden="true"></i>Прирост больше запаса до предела — отказ <span class="note">отказ</span></a><a href="#sc-meter-read-negative"><i class="no" aria-hidden="true"></i>Отрицательный прирост — отказ <span class="note">отказ</span></a><a href="#sc-meter-sealed"><i class="no" aria-hidden="true"></i>Опломбированный счётчик не снимают <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-meter-read-to-limit" data-search="meter/read-to-limit показание до верхнего предела — можно read read meter">
+<h4><span class="num">5.1.6.</span> Показание до верхнего предела — можно</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Meter · <a href="model.html#read">Read</a> · <code>meter/read-to-limit</code></p>
+<p class="lead">Meter meter_1: Active. Clerk выбирает действие «Read». Delta: 1. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-meter-read-to-limit-t"><title id="flow-sc-meter-read-to-limit-t">До действия: Active → Действие: Read → Ожидается: события: MeterRead</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Read</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">события: MeterRead</text></svg><figcaption>До действия: Active → Действие: Read → Ожидается: события: MeterRead</figcaption></figure>
+<section class="part"><h5>Что читает действие</h5><dl class="kv"><div><dt>Показание</dt><dd><b>9223372036854775806</b></dd></div><div><dt>Отметки</dt><dd><b>пустой список</b> <span class="note">из образца модели</span></dd></div><div><dt>Шаг</dt><dd><b>1</b> <span class="note">из образца модели</span></dd></div></dl></section>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Meter meter_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>meter_1</b></dd></div><div><dt>Показание</dt><dd><b>9223372036854775806</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели; значения, которые читает действие, — выше.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Meter meter_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Показание</dt><dd><b>9223372036854775807</b></dd></div><div><dt>Отметки</dt><dd><b>9223372036854775807</b></dd></div></dl></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>MeterRead</dt><dd><b>поля не проверяются</b> <span class="note">MeterRead</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<details class="exact"><summary>Точные данные · meter/read-to-limit</summary><p class="note">spec/meter.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;meter/read-to-limit&quot;,
+  &quot;title&quot;: &quot;Показание до верхнего предела — можно&quot;,
+  &quot;section&quot;: &quot;meter&quot;,
+  &quot;given&quot;: {
+    &quot;Meter&quot;: [
+      {
+        &quot;id&quot;: &quot;meter_1&quot;,
+        &quot;reading&quot;: 9223372036854775806,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;delta&quot;: 1
+    },
+    &quot;command&quot;: &quot;Read&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [],
+    &quot;events&quot;: [
+      {
+        &quot;name&quot;: &quot;MeterRead&quot;
+      }
+    ],
+    &quot;states&quot;: {
+      &quot;Meter&quot;: [
+        {
+          &quot;marks&quot;: [
+            9223372036854775807
+          ],
+          &quot;reading&quot;: 9223372036854775807
+        }
+      ]
+    }
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-meter-read"><i class="yes" aria-hidden="true"></i>Снять показание — прирост на единицу за 2^53, отметка и событие</a><a href="#sc-meter-read-zero"><i class="yes" aria-hidden="true"></i>Нулевой прирост — можно, отметка с тем же показанием</a><a href="#sc-meter-read-over-limit"><i class="no" aria-hidden="true"></i>Прирост больше запаса до предела — отказ <span class="note">отказ</span></a><a href="#sc-meter-read-negative"><i class="no" aria-hidden="true"></i>Отрицательный прирост — отказ <span class="note">отказ</span></a><a href="#sc-meter-sealed"><i class="no" aria-hidden="true"></i>Опломбированный счётчик не снимают <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-meter-read-over-limit" data-search="meter/read-over-limit прирост больше запаса до предела — отказ read read meter">
+<h4><span class="num">5.1.7.</span> Прирост больше запаса до предела — отказ</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Meter · <a href="model.html#read">Read</a> · <code>meter/read-over-limit</code></p>
+<p class="lead">Meter meter_1: Active. Clerk пытается выполнить действие «Read». Delta: 1. Ожидается отказ: TooMuch.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-meter-read-over-limit-t"><title id="flow-sc-meter-read-over-limit-t">До действия: Active → Действие: Read → Ожидается отказ: TooMuch</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Read</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">TooMuch</text></svg><figcaption>До действия: Active → Действие: Read → Ожидается отказ: TooMuch</figcaption></figure>
+<section class="part"><h5>Что читает действие</h5><dl class="kv"><div><dt>Показание</dt><dd><b>9223372036854775807</b></dd></div><div><dt>Отметки</dt><dd><b>пустой список</b> <span class="note">из образца модели</span></dd></div><div><dt>Шаг</dt><dd><b>1</b> <span class="note">из образца модели</span></dd></div></dl></section>
+<p class="compare"><a href="#sc-meter-read-zero">Сравнить: Нулевой прирост — можно, отметка с тем же показанием</a> <span>Delta: 0 — успех (здесь 1; разница 1). Различаются также: исходные данные.</span></p>
+<div class="reason"><p><b>Причина отказа:</b> TooMuch <code>TooMuch</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li><em>delta</em> ≥ 0</li><li><em>delta</em> ≤ <a href="model.html#let-meter-read-room">запас до предела</a></li><li>параметр <em>delta</em>: atLeast 0</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Meter meter_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>meter_1</b></dd></div><div><dt>Показание</dt><dd><b>9223372036854775807</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели; значения, которые читает действие, — выше.</p></section></details>
+<details class="exact"><summary>Точные данные · meter/read-over-limit</summary><p class="note">spec/meter.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;meter/read-over-limit&quot;,
+  &quot;title&quot;: &quot;Прирост больше запаса до предела — отказ&quot;,
+  &quot;section&quot;: &quot;meter&quot;,
+  &quot;given&quot;: {
+    &quot;Meter&quot;: [
+      {
+        &quot;id&quot;: &quot;meter_1&quot;,
+        &quot;reading&quot;: 9223372036854775807,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;delta&quot;: 1
+    },
+    &quot;command&quot;: &quot;Read&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;TooMuch&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-meter-read"><i class="yes" aria-hidden="true"></i>Снять показание — прирост на единицу за 2^53, отметка и событие</a><a href="#sc-meter-read-zero"><i class="yes" aria-hidden="true"></i>Нулевой прирост — можно, отметка с тем же показанием</a><a href="#sc-meter-read-to-limit"><i class="yes" aria-hidden="true"></i>Показание до верхнего предела — можно</a><a href="#sc-meter-read-negative"><i class="no" aria-hidden="true"></i>Отрицательный прирост — отказ <span class="note">отказ</span></a><a href="#sc-meter-sealed"><i class="no" aria-hidden="true"></i>Опломбированный счётчик не снимают <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-meter-read-negative" data-search="meter/read-negative отрицательный прирост — отказ read read meter">
+<h4><span class="num">5.1.8.</span> Отрицательный прирост — отказ</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Meter · <a href="model.html#read">Read</a> · <code>meter/read-negative</code></p>
+<p class="lead">Meter meter_1: Active. Clerk пытается выполнить действие «Read». Delta: -9223372036854775808. Ожидается отказ: TooMuch.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-meter-read-negative-t"><title id="flow-sc-meter-read-negative-t">До действия: Active → Действие: Read → Ожидается отказ: TooMuch</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Read</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">TooMuch</text></svg><figcaption>До действия: Active → Действие: Read → Ожидается отказ: TooMuch</figcaption></figure>
+<section class="part"><h5>Что читает действие</h5><dl class="kv"><div><dt>Показание</dt><dd><b>5</b></dd></div><div><dt>Отметки</dt><dd><b>пустой список</b> <span class="note">из образца модели</span></dd></div><div><dt>Шаг</dt><dd><b>1</b> <span class="note">из образца модели</span></dd></div></dl></section>
+<div class="reason"><p><b>Причина отказа:</b> TooMuch <code>TooMuch</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li><em>delta</em> ≥ 0</li><li><em>delta</em> ≤ <a href="model.html#let-meter-read-room">запас до предела</a></li><li>параметр <em>delta</em>: atLeast 0</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Meter meter_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>meter_1</b></dd></div><div><dt>Показание</dt><dd><b>5</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели; значения, которые читает действие, — выше.</p></section></details>
+<details class="exact"><summary>Точные данные · meter/read-negative</summary><p class="note">spec/meter.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;meter/read-negative&quot;,
+  &quot;title&quot;: &quot;Отрицательный прирост — отказ&quot;,
+  &quot;section&quot;: &quot;meter&quot;,
+  &quot;given&quot;: {
+    &quot;Meter&quot;: [
+      {
+        &quot;id&quot;: &quot;meter_1&quot;,
+        &quot;reading&quot;: 5,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;delta&quot;: -9223372036854775808
+    },
+    &quot;command&quot;: &quot;Read&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;TooMuch&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-meter-read"><i class="yes" aria-hidden="true"></i>Снять показание — прирост на единицу за 2^53, отметка и событие</a><a href="#sc-meter-read-zero"><i class="yes" aria-hidden="true"></i>Нулевой прирост — можно, отметка с тем же показанием</a><a href="#sc-meter-read-to-limit"><i class="yes" aria-hidden="true"></i>Показание до верхнего предела — можно</a><a href="#sc-meter-read-over-limit"><i class="no" aria-hidden="true"></i>Прирост больше запаса до предела — отказ <span class="note">отказ</span></a><a href="#sc-meter-sealed"><i class="no" aria-hidden="true"></i>Опломбированный счётчик не снимают <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-meter-seal" data-search="meter/seal опломбировать счётчик seal seal meter">
+<h4><span class="num">5.1.9.</span> Опломбировать счётчик</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Meter · <a href="model.html#seal">Seal</a> · <code>meter/seal</code></p>
+<p class="lead">Meter meter_1: Active. Clerk выбирает действие «Seal». Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-meter-seal-t"><title id="flow-sc-meter-seal-t">До действия: Active → Действие: Seal → Ожидается: Sealed</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Seal</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Sealed</text></svg><figcaption>До действия: Active → Действие: Seal → Ожидается: Sealed</figcaption></figure>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Meter meter_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>meter_1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Meter meter_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Sealed</b></dd></div></dl></section></section>
+<details class="exact"><summary>Точные данные · meter/seal</summary><p class="note">spec/meter.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;meter/seal&quot;,
+  &quot;title&quot;: &quot;Опломбировать счётчик&quot;,
+  &quot;section&quot;: &quot;meter&quot;,
+  &quot;given&quot;: {
+    &quot;Meter&quot;: [
+      {
+        &quot;id&quot;: &quot;meter_1&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {},
+    &quot;command&quot;: &quot;Seal&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [],
+    &quot;events&quot;: [],
+    &quot;states&quot;: {
+      &quot;Meter&quot;: [
+        {
+          &quot;status&quot;: &quot;Sealed&quot;
+        }
+      ]
+    }
+  }
+}</pre></details>
+</article>
+<article class="card" id="sc-meter-sealed" data-search="meter/sealed опломбированный счётчик не снимают read read meter">
+<h4><span class="num">5.1.10.</span> Опломбированный счётчик не снимают</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Meter · <a href="model.html#read">Read</a> · <code>meter/sealed</code></p>
+<p class="lead">Meter meter_1: Sealed. Clerk пытается выполнить действие «Read». Delta: 1. Ожидается отказ: MeterIsSealed.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-meter-sealed-t"><title id="flow-sc-meter-sealed-t">До действия: Sealed → Действие: Read → Ожидается отказ: MeterIsSealed</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Sealed</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Read</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">MeterIsSealed</text></svg><figcaption>До действия: Sealed → Действие: Read → Ожидается отказ: MeterIsSealed</figcaption></figure>
+<section class="part"><h5>Что читает действие</h5><dl class="kv"><div><dt>Показание</dt><dd><b>0</b> <span class="note">из образца модели</span></dd></div><div><dt>Отметки</dt><dd><b>пустой список</b> <span class="note">из образца модели</span></dd></div><div><dt>Шаг</dt><dd><b>1</b> <span class="note">из образца модели</span></dd></div></dl></section>
+<div class="reason"><p><b>Причина отказа:</b> MeterIsSealed <code>MeterIsSealed</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>конечный статус (Sealed)</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Meter meter_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>meter_1</b></dd></div><div><dt>Status</dt><dd><b>Sealed</b></dd></div></dl><p>Остальные поля — из образца модели; значения, которые читает действие, — выше.</p></section></details>
+<details class="exact"><summary>Точные данные · meter/sealed</summary><p class="note">spec/meter.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;meter/sealed&quot;,
+  &quot;title&quot;: &quot;Опломбированный счётчик не снимают&quot;,
+  &quot;section&quot;: &quot;meter&quot;,
+  &quot;given&quot;: {
+    &quot;Meter&quot;: [
+      {
+        &quot;id&quot;: &quot;meter_1&quot;,
+        &quot;status&quot;: &quot;Sealed&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;delta&quot;: 1
+    },
+    &quot;command&quot;: &quot;Read&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;MeterIsSealed&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-meter-read"><i class="yes" aria-hidden="true"></i>Снять показание — прирост на единицу за 2^53, отметка и событие</a><a href="#sc-meter-read-zero"><i class="yes" aria-hidden="true"></i>Нулевой прирост — можно, отметка с тем же показанием</a><a href="#sc-meter-read-to-limit"><i class="yes" aria-hidden="true"></i>Показание до верхнего предела — можно</a><a href="#sc-meter-read-over-limit"><i class="no" aria-hidden="true"></i>Прирост больше запаса до предела — отказ <span class="note">отказ</span></a><a href="#sc-meter-read-negative"><i class="no" aria-hidden="true"></i>Отрицательный прирост — отказ <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-meter-by-id" data-search="meter/by-id счётчик по id — все целые точно открыть по id read meter">
+<h4><span class="num">5.1.11.</span> Счётчик по id — все целые точно</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Meter · <a href="model.html#read-meter">Открыть по id</a> · <code>meter/by-id</code></p>
+<p class="lead">Meter meter_1: Active. Clerk открывает запись «Meter» meter_1. Ожидается, что запись доступна.</p>
+<figure class="flow"><svg viewBox="0 0 612 89" role="img" aria-labelledby="flow-sc-meter-by-id-t"><title id="flow-sc-meter-by-id-t">Кто: Clerk → Запись: Meter meter_1 → Доступно: поля: номер прибора, показание, тариф (с сотыми), отметки</title><rect class="node" x="0" y="1" width="180" height="87" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 44.5H210M204 39.5L210 44.5L204 49.5"/><rect class="act" x="216" y="1" width="180" height="87" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Запись</text><text x="306" y="42" text-anchor="middle" class="on-act">Meter meter_1</text><path class="arrow" d="M400 44.5H426M420 39.5L426 44.5L420 49.5"/><rect class="good" x="432" y="1" width="180" height="87" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Доступно</text><text x="522" y="42" text-anchor="middle">поля: номер прибора,</text><text x="522" y="59" text-anchor="middle">показание, тариф (с</text><text x="522" y="76" text-anchor="middle">сотыми), отметки</text></svg><figcaption>Кто: Clerk → Запись: Meter meter_1 → Доступно: поля: номер прибора, показание, тариф (с сотыми), отметки</figcaption></figure>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Meter meter_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>meter_1</b></dd></div><div><dt>Номер прибора</dt><dd><b>-9223372036854775808</b></dd></div><div><dt>Показание</dt><dd><b>9007199254740993</b></dd></div><div><dt>Тариф (с сотыми)</dt><dd><b>9007199254740993</b></dd></div><div><dt>Отметки</dt><dd><b>9007199254740992; 9223372036854775807</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Поля записи «Meter»</h6><dl class="kv"><div><dt>Номер прибора</dt><dd><b>-9223372036854775808</b></dd></div><div><dt>Показание</dt><dd><b>9007199254740993</b></dd></div><div><dt>Тариф (с сотыми)</dt><dd><b>90 071 992 547 409,93</b></dd></div><div><dt>Отметки</dt><dd><b>9007199254740992; 9223372036854775807</b></dd></div></dl></section></section>
+<details class="exact"><summary>Точные данные · meter/by-id</summary><p class="note">spec/meter.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;meter/by-id&quot;,
+  &quot;title&quot;: &quot;Счётчик по id — все целые точно&quot;,
+  &quot;section&quot;: &quot;meter&quot;,
+  &quot;given&quot;: {
+    &quot;Meter&quot;: [
+      {
+        &quot;id&quot;: &quot;meter_1&quot;,
+        &quot;marks&quot;: [
+          9007199254740992,
+          9223372036854775807
+        ],
+        &quot;reading&quot;: 9007199254740993,
+        &quot;serial&quot;: -9223372036854775808,
+        &quot;status&quot;: &quot;Active&quot;,
+        &quot;tariff&quot;: 9007199254740993
+      }
+    ]
+  },
+  &quot;read&quot;: {
+    &quot;id&quot;: &quot;meter_1&quot;,
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;type&quot;: &quot;Meter&quot;
+  },
+  &quot;then&quot;: {
+    &quot;fields&quot;: {
+      &quot;marks&quot;: [
+        9007199254740992,
+        9223372036854775807
+      ],
+      &quot;reading&quot;: 9007199254740993,
+      &quot;serial&quot;: -9223372036854775808,
+      &quot;tariff&quot;: &quot;90071992547409,93&quot;
+    }
+  }
+}</pre></details>
+</article>
+<article class="card" id="sc-meter-from" data-search="meter/from счётчики от показания — граница за 2^53 различает соседей metersfrom metersfrom meter">
+<h4><span class="num">5.1.12.</span> Счётчики от показания — граница за 2^53 различает соседей</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Meter · <a href="model.html#metersfrom">MetersFrom</a> · <code>meter/from</code></p>
+<p class="lead">Clerk запрашивает список «MetersFrom». From: 9007199254740993. Ожидается результат ниже.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-meter-from-t"><title id="flow-sc-meter-from-t">Кто: Clerk → Выборка: MetersFrom → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">MetersFrom</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: MetersFrom → Ожидается: строк: 2</figcaption></figure>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Meter meter_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>meter_1</b></dd></div><div><dt>Номер прибора</dt><dd><b>1</b></dd></div><div><dt>Показание</dt><dd><b>9007199254740992</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Meter meter_2</h6><dl class="kv"><div><dt>Id</dt><dd><b>meter_2</b></dd></div><div><dt>Номер прибора</dt><dd><b>2</b></dd></div><div><dt>Показание</dt><dd><b>9223372036854775807</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Meter meter_3</h6><dl class="kv"><div><dt>Id</dt><dd><b>meter_3</b></dd></div><div><dt>Номер прибора</dt><dd><b>3</b></dd></div><div><dt>Показание</dt><dd><b>9007199254740993</b></dd></div><div><dt>Status</dt><dd><b>Sealed</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Строки по порядку (MeterReading)</h6><div class="table"><table><thead><tr><th scope="col">serial</th><th scope="col">reading</th></tr></thead><tbody><tr><td>3</td><td>9007199254740993</td></tr><tr><td>2</td><td>9223372036854775807</td></tr></tbody></table></div></section></section>
+<details class="exact"><summary>Точные данные · meter/from</summary><p class="note">spec/meter.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;meter/from&quot;,
+  &quot;title&quot;: &quot;Счётчики от показания — граница за 2^53 различает соседей&quot;,
+  &quot;section&quot;: &quot;meter&quot;,
+  &quot;given&quot;: {
+    &quot;Meter&quot;: [
+      {
+        &quot;id&quot;: &quot;meter_1&quot;,
+        &quot;reading&quot;: 9007199254740992,
+        &quot;serial&quot;: 1,
+        &quot;status&quot;: &quot;Active&quot;
+      },
+      {
+        &quot;id&quot;: &quot;meter_2&quot;,
+        &quot;reading&quot;: 9223372036854775807,
+        &quot;serial&quot;: 2,
+        &quot;status&quot;: &quot;Active&quot;
+      },
+      {
+        &quot;id&quot;: &quot;meter_3&quot;,
+        &quot;reading&quot;: 9007199254740993,
+        &quot;serial&quot;: 3,
+        &quot;status&quot;: &quot;Sealed&quot;
+      }
+    ]
+  },
+  &quot;query&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;from&quot;: 9007199254740993
+    },
+    &quot;view&quot;: &quot;MetersFrom&quot;
+  },
+  &quot;then&quot;: {
+    &quot;items&quot;: [
+      {
+        &quot;reading&quot;: 9007199254740993,
+        &quot;serial&quot;: 3
+      },
+      {
+        &quot;reading&quot;: 9223372036854775807,
+        &quot;serial&quot;: 2
+      }
+    ]
+  }
+}</pre></details>
+</article>
+<p><a href="#содержание">↑ к содержанию</a></p></section>
+</section>
+<section class="chapter"><h2 id="ch-probe">6. Сверка условий — симулятор, Go в памяти, Postgres</h2><p class="note">Источник: <code>spec/probe.scenarios.yaml</code></p>
+<section class="sec"><h3 id="ch-probe-probe">6.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</h3>
 <article class="card" id="sc-probe-p01" data-search="probe/p01 p01notenot s = x p01notenot p01notenot probe">
-<h4><span class="num">5.1.1.</span> P01NoteNot s = x</h4>
+<h4><span class="num">6.1.1.</span> P01NoteNot s = x</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p01notenot">P01NoteNot</a> · <code>probe/p01</code></p>
 <p class="lead">Clerk запрашивает список «P01NoteNot». S: x. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p01-t"><title id="flow-sc-probe-p01-t">Кто: Clerk → Выборка: P01NoteNot → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P01NoteNot</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: P01NoteNot → Ожидается: строк: 1</figcaption></figure>
@@ -7852,7 +8363,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-p02" data-search="probe/p02 p02notnoteeq s = x p02notnoteeq p02notnoteeq probe">
-<h4><span class="num">5.1.2.</span> P02NotNoteEq s = x</h4>
+<h4><span class="num">6.1.2.</span> P02NotNoteEq s = x</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p02notnoteeq">P02NotNoteEq</a> · <code>probe/p02</code></p>
 <p class="lead">Clerk запрашивает список «P02NotNoteEq». S: x. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p02-t"><title id="flow-sc-probe-p02-t">Кто: Clerk → Выборка: P02NotNoteEq → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P02NotNoteEq</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: P02NotNoteEq → Ожидается: строк: 2</figcaption></figure>
@@ -7964,7 +8475,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-p03" data-search="probe/p03 p03nomorle k = 4 p03nomorle p03nomorle probe">
-<h4><span class="num">5.1.3.</span> P03NoMOrLe k = 4</h4>
+<h4><span class="num">6.1.3.</span> P03NoMOrLe k = 4</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p03nomorle">P03NoMOrLe</a> · <code>probe/p03</code></p>
 <p class="lead">Clerk запрашивает список «P03NoMOrLe». K: 4. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p03-t"><title id="flow-sc-probe-p03-t">Кто: Clerk → Выборка: P03NoMOrLe → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P03NoMOrLe</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: P03NoMOrLe → Ожидается: строк: 2</figcaption></figure>
@@ -8076,7 +8587,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-p04" data-search="probe/p04 p04kindin kinds = [complaint] p04kindin p04kindin probe">
-<h4><span class="num">5.1.4.</span> P04KindIn kinds = [Complaint]</h4>
+<h4><span class="num">6.1.4.</span> P04KindIn kinds = [Complaint]</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p04kindin">P04KindIn</a> · <code>probe/p04</code></p>
 <p class="lead">Clerk запрашивает список «P04KindIn». Kinds: Жалоба. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p04-t"><title id="flow-sc-probe-p04-t">Кто: Clerk → Выборка: P04KindIn → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P04KindIn</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: P04KindIn → Ожидается: строк: 2</figcaption></figure>
@@ -8190,7 +8701,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-p05" data-search="probe/p05 p05kindnotin p05kindnotin p05kindnotin probe">
-<h4><span class="num">5.1.5.</span> P05KindNotIn</h4>
+<h4><span class="num">6.1.5.</span> P05KindNotIn</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p05kindnotin">P05KindNotIn</a> · <code>probe/p05</code></p>
 <p class="lead">Clerk запрашивает список «P05KindNotIn». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p05-t"><title id="flow-sc-probe-p05-t">Кто: Clerk → Выборка: P05KindNotIn → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P05KindNotIn</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: P05KindNotIn → Ожидается: строк: 2</figcaption></figure>
@@ -8300,7 +8811,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-p06" data-search="probe/p06 p06search s = альфа p06search p06search probe">
-<h4><span class="num">5.1.6.</span> P06Search s = АЛЬФА</h4>
+<h4><span class="num">6.1.6.</span> P06Search s = АЛЬФА</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p06search">P06Search</a> · <code>probe/p06</code></p>
 <p class="lead">Clerk запрашивает список «P06Search». S: АЛЬФА. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p06-t"><title id="flow-sc-probe-p06-t">Кто: Clerk → Выборка: P06Search → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P06Search</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: P06Search → Ожидается: строк: 2</figcaption></figure>
@@ -8412,7 +8923,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-p07" data-search="probe/p07 p07extrahas s = tag p07extrahas p07extrahas probe">
-<h4><span class="num">5.1.7.</span> P07ExtraHas s = tag</h4>
+<h4><span class="num">6.1.7.</span> P07ExtraHas s = tag</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p07extrahas">P07ExtraHas</a> · <code>probe/p07</code></p>
 <p class="lead">Clerk запрашивает список «P07ExtraHas». S: tag. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p07-t"><title id="flow-sc-probe-p07-t">Кто: Clerk → Выборка: P07ExtraHas → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P07ExtraHas</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: P07ExtraHas → Ожидается: строк: 2</figcaption></figure>
@@ -8524,7 +9035,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-p08" data-search="probe/p08 p08extranot p08extranot p08extranot probe">
-<h4><span class="num">5.1.8.</span> P08ExtraNot</h4>
+<h4><span class="num">6.1.8.</span> P08ExtraNot</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p08extranot">P08ExtraNot</a> · <code>probe/p08</code></p>
 <p class="lead">Clerk запрашивает список «P08ExtraNot». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p08-t"><title id="flow-sc-probe-p08-t">Кто: Clerk → Выборка: P08ExtraNot → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P08ExtraNot</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: P08ExtraNot → Ожидается: строк: 2</figcaption></figure>
@@ -8634,7 +9145,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-p09a" data-search="probe/p09a p09ownernot s = exp-1 p09ownernot p09ownernot probe">
-<h4><span class="num">5.1.9.</span> P09OwnerNot s = exp-1</h4>
+<h4><span class="num">6.1.9.</span> P09OwnerNot s = exp-1</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p09ownernot">P09OwnerNot</a> · <code>probe/p09a</code></p>
 <p class="lead">Clerk запрашивает список «P09OwnerNot». S: exp-1. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p09a-t"><title id="flow-sc-probe-p09a-t">Кто: Clerk → Выборка: P09OwnerNot → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P09OwnerNot</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: P09OwnerNot → Ожидается: строк: 2</figcaption></figure>
@@ -8747,7 +9258,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-probe-p09b"><i class="yes" aria-hidden="true"></i>P09OwnerNot s = nobody</a></nav>
 </article>
 <article class="card" id="sc-probe-p09b" data-search="probe/p09b p09ownernot s = nobody p09ownernot p09ownernot probe">
-<h4><span class="num">5.1.10.</span> P09OwnerNot s = nobody</h4>
+<h4><span class="num">6.1.10.</span> P09OwnerNot s = nobody</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p09ownernot">P09OwnerNot</a> · <code>probe/p09b</code></p>
 <p class="lead">Clerk запрашивает список «P09OwnerNot». S: nobody. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p09b-t"><title id="flow-sc-probe-p09b-t">Кто: Clerk → Выборка: P09OwnerNot → Ожидается: строк: 4</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P09OwnerNot</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 4</text></svg><figcaption>Кто: Clerk → Выборка: P09OwnerNot → Ожидается: строк: 4</figcaption></figure>
@@ -8862,7 +9373,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-probe-p09a"><i class="yes" aria-hidden="true"></i>P09OwnerNot s = exp-1</a></nav>
 </article>
 <article class="card" id="sc-probe-p10" data-search="probe/p10 p10notopencase p10notopencase p10notopencase probe">
-<h4><span class="num">5.1.11.</span> P10NotOpenCase</h4>
+<h4><span class="num">6.1.11.</span> P10NotOpenCase</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p10notopencase">P10NotOpenCase</a> · <code>probe/p10</code></p>
 <p class="lead">Clerk запрашивает список «P10NotOpenCase». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p10-t"><title id="flow-sc-probe-p10-t">Кто: Clerk → Выборка: P10NotOpenCase → Ожидается: строк: 3</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P10NotOpenCase</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 3</text></svg><figcaption>Кто: Clerk → Выборка: P10NotOpenCase → Ожидается: строк: 3</figcaption></figure>
@@ -8973,7 +9484,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-p11a" data-search="probe/p11a p11optparam k = 2 p11optparam p11optparam probe">
-<h4><span class="num">5.1.12.</span> P11OptParam k = 2</h4>
+<h4><span class="num">6.1.12.</span> P11OptParam k = 2</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p11optparam">P11OptParam</a> · <code>probe/p11a</code></p>
 <p class="lead">Clerk запрашивает список «P11OptParam». K: 2. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p11a-t"><title id="flow-sc-probe-p11a-t">Кто: Clerk → Выборка: P11OptParam → Ожидается: строк: 3</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P11OptParam</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 3</text></svg><figcaption>Кто: Clerk → Выборка: P11OptParam → Ожидается: строк: 3</figcaption></figure>
@@ -9087,7 +9598,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-probe-p11b"><i class="yes" aria-hidden="true"></i>P11OptParam s = бета, k = 1</a></nav>
 </article>
 <article class="card" id="sc-probe-p11b" data-search="probe/p11b p11optparam s = бета, k = 1 p11optparam p11optparam probe">
-<h4><span class="num">5.1.13.</span> P11OptParam s = бета, k = 1</h4>
+<h4><span class="num">6.1.13.</span> P11OptParam s = бета, k = 1</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p11optparam">P11OptParam</a> · <code>probe/p11b</code></p>
 <p class="lead">Clerk запрашивает список «P11OptParam». S: бета; k: 1. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p11b-t"><title id="flow-sc-probe-p11b-t">Кто: Clerk → Выборка: P11OptParam → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P11OptParam</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: P11OptParam → Ожидается: строк: 1</figcaption></figure>
@@ -9200,7 +9711,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-probe-p11a"><i class="yes" aria-hidden="true"></i>P11OptParam k = 2</a></nav>
 </article>
 <article class="card" id="sc-probe-p12" data-search="probe/p12 p12dayflag d = 2026-11-01, b = true p12dayflag p12dayflag probe">
-<h4><span class="num">5.1.14.</span> P12DayFlag d = 2026-11-01, b = true</h4>
+<h4><span class="num">6.1.14.</span> P12DayFlag d = 2026-11-01, b = true</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p12dayflag">P12DayFlag</a> · <code>probe/p12</code></p>
 <p class="lead">Clerk запрашивает список «P12DayFlag». D: 01.11.2026; b: да. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p12-t"><title id="flow-sc-probe-p12-t">Кто: Clerk → Выборка: P12DayFlag → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P12DayFlag</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: P12DayFlag → Ожидается: строк: 1</figcaption></figure>
@@ -9312,7 +9823,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-p13" data-search="probe/p13 p13past p13past p13past probe">
-<h4><span class="num">5.1.15.</span> P13Past</h4>
+<h4><span class="num">6.1.15.</span> P13Past</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p13past">P13Past</a> · <code>probe/p13</code></p>
 <p class="lead">Clerk запрашивает список «P13Past». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p13-t"><title id="flow-sc-probe-p13-t">Кто: Clerk → Выборка: P13Past → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P13Past</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: P13Past → Ожидается: строк: 1</figcaption></figure>
@@ -9423,7 +9934,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-p14" data-search="probe/p14 p14notprefix s = альфа p14notprefix p14notprefix probe">
-<h4><span class="num">5.1.16.</span> P14NotPrefix s = альфа</h4>
+<h4><span class="num">6.1.16.</span> P14NotPrefix s = альфа</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p14notprefix">P14NotPrefix</a> · <code>probe/p14</code></p>
 <p class="lead">Clerk запрашивает список «P14NotPrefix». S: альфа. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p14-t"><title id="flow-sc-probe-p14-t">Кто: Clerk → Выборка: P14NotPrefix → Ожидается: строк: 3</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P14NotPrefix</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 3</text></svg><figcaption>Кто: Clerk → Выборка: P14NotPrefix → Ожидается: строк: 3</figcaption></figure>
@@ -9536,7 +10047,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-p15" data-search="probe/p15 p15optflag b = false p15optflag p15optflag probe">
-<h4><span class="num">5.1.17.</span> P15OptFlag b = false</h4>
+<h4><span class="num">6.1.17.</span> P15OptFlag b = false</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p15optflag">P15OptFlag</a> · <code>probe/p15</code></p>
 <p class="lead">Clerk запрашивает список «P15OptFlag». B: нет. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p15-t"><title id="flow-sc-probe-p15-t">Кто: Clerk → Выборка: P15OptFlag → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P15OptFlag</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: P15OptFlag → Ожидается: строк: 2</figcaption></figure>
@@ -9649,7 +10160,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-probe-p15-none"><i class="yes" aria-hidden="true"></i>P15OptFlag без b — все</a></nav>
 </article>
 <article class="card" id="sc-probe-p15-none" data-search="probe/p15-none p15optflag без b — все p15optflag p15optflag probe">
-<h4><span class="num">5.1.18.</span> P15OptFlag без b — все</h4>
+<h4><span class="num">6.1.18.</span> P15OptFlag без b — все</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p15optflag">P15OptFlag</a> · <code>probe/p15-none</code></p>
 <p class="lead">Clerk запрашивает список «P15OptFlag». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p15-none-t"><title id="flow-sc-probe-p15-none-t">Кто: Clerk → Выборка: P15OptFlag → Ожидается: строк: 4</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P15OptFlag</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 4</text></svg><figcaption>Кто: Clerk → Выборка: P15OptFlag → Ожидается: строк: 4</figcaption></figure>
@@ -9762,7 +10273,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-probe-p15"><i class="yes" aria-hidden="true"></i>P15OptFlag b = false</a></nav>
 </article>
 <article class="card" id="sc-probe-p16" data-search="probe/p16 p16flaggedchild — @hasmany по необязательной ссылке (пробы без parentid ничьи) p16flaggedchild p16flaggedchild probe">
-<h4><span class="num">5.1.19.</span> P16FlaggedChild — @hasMany по необязательной ссылке (пробы без parentId ничьи)</h4>
+<h4><span class="num">6.1.19.</span> P16FlaggedChild — @hasMany по необязательной ссылке (пробы без parentId ничьи)</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p16flaggedchild">P16FlaggedChild</a> · <code>probe/p16</code></p>
 <p class="lead">Clerk запрашивает список «P16FlaggedChild». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p16-t"><title id="flow-sc-probe-p16-t">Кто: Clerk → Выборка: P16FlaggedChild → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P16FlaggedChild</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: P16FlaggedChild → Ожидается: строк: 1</figcaption></figure>
@@ -9842,7 +10353,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-p17" data-search="probe/p17 p17notmine — участник есть в staff p17notmine p17notmine probe">
-<h4><span class="num">5.1.20.</span> P17NotMine — участник есть в staff</h4>
+<h4><span class="num">6.1.20.</span> P17NotMine — участник есть в staff</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p17notmine">P17NotMine</a> · <code>probe/p17</code></p>
 <p class="lead">Clerk exp-1 запрашивает список «P17NotMine». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p17-t"><title id="flow-sc-probe-p17-t">Кто: Clerk exp-1 → Выборка: P17NotMine → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk exp-1</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P17NotMine</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk exp-1 → Выборка: P17NotMine → Ожидается: строк: 2</figcaption></figure>
@@ -9955,7 +10466,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-probe-p17-nostaff"><i class="yes" aria-hidden="true"></i>P17NotMine — у участника нет строки staff (L-68)</a></nav>
 </article>
 <article class="card" id="sc-probe-p17-nostaff" data-search="probe/p17-nostaff p17notmine — у участника нет строки staff (l-68) p17notmine p17notmine probe">
-<h4><span class="num">5.1.21.</span> P17NotMine — у участника нет строки staff (L-68)</h4>
+<h4><span class="num">6.1.21.</span> P17NotMine — у участника нет строки staff (L-68)</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p17notmine">P17NotMine</a> · <code>probe/p17-nostaff</code></p>
 <p class="lead">Clerk exp-9 запрашивает список «P17NotMine». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p17-nostaff-t"><title id="flow-sc-probe-p17-nostaff-t">Кто: Clerk exp-9 → Выборка: P17NotMine → Ожидается: строк: 4</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk exp-9</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P17NotMine</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 4</text></svg><figcaption>Кто: Clerk exp-9 → Выборка: P17NotMine → Ожидается: строк: 4</figcaption></figure>
@@ -10070,7 +10581,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-probe-p17"><i class="yes" aria-hidden="true"></i>P17NotMine — участник есть в staff</a></nav>
 </article>
 <article class="card" id="sc-probe-p18" data-search="probe/p18 p18mine — участник есть в staff p18mine p18mine probe">
-<h4><span class="num">5.1.22.</span> P18Mine — участник есть в staff</h4>
+<h4><span class="num">6.1.22.</span> P18Mine — участник есть в staff</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p18mine">P18Mine</a> · <code>probe/p18</code></p>
 <p class="lead">Clerk exp-1 запрашивает список «P18Mine». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p18-t"><title id="flow-sc-probe-p18-t">Кто: Clerk exp-1 → Выборка: P18Mine → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk exp-1</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P18Mine</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk exp-1 → Выборка: P18Mine → Ожидается: строк: 2</figcaption></figure>
@@ -10183,7 +10694,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-probe-p18-nostaff"><i class="yes" aria-hidden="true"></i>P18Mine — у участника нет строки staff (L-68)</a></nav>
 </article>
 <article class="card" id="sc-probe-p18-nostaff" data-search="probe/p18-nostaff p18mine — у участника нет строки staff (l-68) p18mine p18mine probe">
-<h4><span class="num">5.1.23.</span> P18Mine — у участника нет строки staff (L-68)</h4>
+<h4><span class="num">6.1.23.</span> P18Mine — у участника нет строки staff (L-68)</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p18mine">P18Mine</a> · <code>probe/p18-nostaff</code></p>
 <p class="lead">Clerk exp-9 запрашивает список «P18Mine». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p18-nostaff-t"><title id="flow-sc-probe-p18-nostaff-t">Кто: Clerk exp-9 → Выборка: P18Mine → Ожидается: строк: 0</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk exp-9</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P18Mine</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 0</text></svg><figcaption>Кто: Clerk exp-9 → Выборка: P18Mine → Ожидается: строк: 0</figcaption></figure>
@@ -10293,7 +10804,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-probe-p18"><i class="yes" aria-hidden="true"></i>P18Mine — участник есть в staff</a></nav>
 </article>
 <article class="card" id="sc-probe-p19" data-search="probe/p19 p19suffix s = -2 p19suffix p19suffix probe">
-<h4><span class="num">5.1.24.</span> P19Suffix s = -2</h4>
+<h4><span class="num">6.1.24.</span> P19Suffix s = -2</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p19suffix">P19Suffix</a> · <code>probe/p19</code></p>
 <p class="lead">Clerk запрашивает список «P19Suffix». S: -2. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p19-t"><title id="flow-sc-probe-p19-t">Кто: Clerk → Выборка: P19Suffix → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P19Suffix</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: P19Suffix → Ожидается: строк: 1</figcaption></figure>
@@ -10406,7 +10917,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-p20" data-search="probe/p20 p20lowerstart p20lowerstart p20lowerstart probe">
-<h4><span class="num">5.1.25.</span> P20LowerStart</h4>
+<h4><span class="num">6.1.25.</span> P20LowerStart</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p20lowerstart">P20LowerStart</a> · <code>probe/p20</code></p>
 <p class="lead">Clerk запрашивает список «P20LowerStart». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p20-t"><title id="flow-sc-probe-p20-t">Кто: Clerk → Выборка: P20LowerStart → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P20LowerStart</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: P20LowerStart → Ожидается: строк: 2</figcaption></figure>
@@ -10518,7 +11029,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-p21" data-search="probe/p21 p21ascii s = gamma p21ascii p21ascii probe">
-<h4><span class="num">5.1.26.</span> P21Ascii s = gamma</h4>
+<h4><span class="num">6.1.26.</span> P21Ascii s = gamma</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p21ascii">P21Ascii</a> · <code>probe/p21</code></p>
 <p class="lead">Clerk запрашивает список «P21Ascii». S: gamma. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p21-t"><title id="flow-sc-probe-p21-t">Кто: Clerk → Выборка: P21Ascii → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P21Ascii</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: P21Ascii → Ожидается: строк: 1</figcaption></figure>
@@ -10631,7 +11142,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-p22" data-search="probe/p22 p22workdays k = 20 на 2026-11-30 p22workdays p22workdays probe">
-<h4><span class="num">5.1.27.</span> P22WorkDays k = 20 на 2026-11-30</h4>
+<h4><span class="num">6.1.27.</span> P22WorkDays k = 20 на 2026-11-30</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p22workdays">P22WorkDays</a> · <code>probe/p22</code></p>
 <p class="lead">Clerk запрашивает список «P22WorkDays». K: 20. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p22-t"><title id="flow-sc-probe-p22-t">Кто: Clerk → Выборка: P22WorkDays → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P22WorkDays</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: P22WorkDays → Ожидается: строк: 2</figcaption></figure>
@@ -10755,7 +11266,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-p23" data-search="probe/p23 p23allchildrenflagged — у всех детей флаг (бездетные не в счёт) p23allchildrenflagged p23allchildrenflagged probe">
-<h4><span class="num">5.1.28.</span> P23AllChildrenFlagged — у всех детей флаг (бездетные не в счёт)</h4>
+<h4><span class="num">6.1.28.</span> P23AllChildrenFlagged — у всех детей флаг (бездетные не в счёт)</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#p23allchildrenflagged">P23AllChildrenFlagged</a> · <code>probe/p23</code></p>
 <p class="lead">Clerk запрашивает список «P23AllChildrenFlagged». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-p23-t"><title id="flow-sc-probe-p23-t">Кто: Clerk → Выборка: P23AllChildrenFlagged → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">P23AllChildrenFlagged</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: P23AllChildrenFlagged → Ожидается: строк: 1</figcaption></figure>
@@ -10835,7 +11346,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-s01" data-search="probe/s01 s01stats — ключи и итоги-выражения (go), часть фильтра только для go s01stats s01stats probe">
-<h4><span class="num">5.1.29.</span> S01Stats — ключи и итоги-выражения (Go), часть фильтра только для Go</h4>
+<h4><span class="num">6.1.29.</span> S01Stats — ключи и итоги-выражения (Go), часть фильтра только для Go</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#s01stats">S01Stats</a> · <code>probe/s01</code></p>
 <p class="lead">Clerk запрашивает сводку «S01Stats». MinN: 1. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-s01-t"><title id="flow-sc-probe-s01-t">Кто: Clerk → Выборка: S01Stats → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">S01Stats</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: S01Stats → Ожидается: строк: 2</figcaption></figure>
@@ -10967,7 +11478,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-s02" data-search="probe/s02 s02weeks — iso-неделя момента в поясе проекта; без момента — пустой ключ s02weeks s02weeks probe">
-<h4><span class="num">5.1.30.</span> S02Weeks — ISO-неделя момента в поясе проекта; без момента — пустой ключ</h4>
+<h4><span class="num">6.1.30.</span> S02Weeks — ISO-неделя момента в поясе проекта; без момента — пустой ключ</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#s02weeks">S02Weeks</a> · <code>probe/s02</code></p>
 <p class="lead">Clerk запрашивает сводку «S02Weeks». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-s02-t"><title id="flow-sc-probe-s02-t">Кто: Clerk → Выборка: S02Weeks → Ожидается: строк: 3</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">S02Weeks</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 3</text></svg><figcaption>Кто: Clerk → Выборка: S02Weeks → Ожидается: строк: 3</figcaption></figure>
@@ -11087,7 +11598,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-s03" data-search="probe/s03 s03days — неделя и квартал даты целиком в sql s03days s03days probe">
-<h4><span class="num">5.1.31.</span> S03Days — неделя и квартал даты целиком в SQL</h4>
+<h4><span class="num">6.1.31.</span> S03Days — неделя и квартал даты целиком в SQL</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#s03days">S03Days</a> · <code>probe/s03</code></p>
 <p class="lead">Clerk запрашивает сводку «S03Days». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-s03-t"><title id="flow-sc-probe-s03-t">Кто: Clerk → Выборка: S03Days → Ожидается: строк: 4</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">S03Days</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 4</text></svg><figcaption>Кто: Clerk → Выборка: S03Days → Ожидается: строк: 4</figcaption></figure>
@@ -11215,7 +11726,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-s04" data-search="probe/s04 s04notes — пустой ключ (&quot;&quot;) — последней группой; обязательный ключ в необязательном поле строки s04notes s04notes probe">
-<h4><span class="num">5.1.32.</span> S04Notes — пустой ключ (&quot;&quot;) — последней группой; обязательный ключ в необязательном поле строки</h4>
+<h4><span class="num">6.1.32.</span> S04Notes — пустой ключ (&quot;&quot;) — последней группой; обязательный ключ в необязательном поле строки</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#s04notes">S04Notes</a> · <code>probe/s04</code></p>
 <p class="lead">Clerk запрашивает сводку «S04Notes». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-s04-t"><title id="flow-sc-probe-s04-t">Кто: Clerk → Выборка: S04Notes → Ожидается: строк: 3</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">S04Notes</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 3</text></svg><figcaption>Кто: Clerk → Выборка: S04Notes → Ожидается: строк: 3</figcaption></figure>
@@ -11338,7 +11849,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-probe-s05" data-search="probe/s05 s05owners — ключи-ссылки (сотрудник по табельному номеру, заявка) — сводка в базе s05owners s05owners probe">
-<h4><span class="num">5.1.33.</span> S05Owners — ключи-ссылки (сотрудник по табельному номеру, заявка) — сводка в базе</h4>
+<h4><span class="num">6.1.33.</span> S05Owners — ключи-ссылки (сотрудник по табельному номеру, заявка) — сводка в базе</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Probe · <a href="model.html#s05owners">S05Owners</a> · <code>probe/s05</code></p>
 <p class="lead">Clerk запрашивает сводку «S05Owners». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-probe-s05-t"><title id="flow-sc-probe-s05-t">Кто: Clerk → Выборка: S05Owners → Ожидается: строк: 4</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">S05Owners</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 4</text></svg><figcaption>Кто: Clerk → Выборка: S05Owners → Ожидается: строк: 4</figcaption></figure>
@@ -11467,10 +11978,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </article>
 <p><a href="#содержание">↑ к содержанию</a></p></section>
 </section>
-<section class="chapter"><h2 id="ch-sim">6. Сверка симулятора и Go — вызовы и параметры</h2><p class="note">Источник: <code>spec/sim.scenarios.yaml</code></p>
-<section class="sec"><h3 id="ch-sim-sim">6.1. Параметры, которые читает модель, и вызовы фабрики</h3>
+<section class="chapter"><h2 id="ch-sim">7. Сверка симулятора и Go — вызовы и параметры</h2><p class="note">Источник: <code>spec/sim.scenarios.yaml</code></p>
+<section class="sec"><h3 id="ch-sim-sim">7.1. Параметры, которые читает модель, и вызовы фабрики</h3>
 <article class="card" id="sc-sim-param-read" data-search="sim/param-read параметр wagons, который читает эффект, не перезаписывает поле wagons load load pool">
-<h4><span class="num">6.1.1.</span> Параметр wagons, который читает эффект, не перезаписывает поле wagons</h4>
+<h4><span class="num">7.1.1.</span> Параметр wagons, который читает эффект, не перезаписывает поле wagons</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Pool · <a href="model.html#load">Load</a> · <code>sim/param-read</code></p>
 <p class="lead">Pool pool_1: Open. Clerk выбирает действие «Load». Wagons: 3. Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-sim-param-read-t"><title id="flow-sc-sim-param-read-t">До действия: Open → Действие: Load → Ожидается: изменено: free</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Load</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">изменено: free</text></svg><figcaption>До действия: Open → Действие: Load → Ожидается: изменено: free</figcaption></figure>
@@ -11513,7 +12024,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-sim-factory-two-invokes" data-search="sim/factory-two-invokes фабрика вызывает две команды — args второй по состоянию до команды createdeal createdeal deal">
-<h4><span class="num">6.1.2.</span> Фабрика вызывает две команды — args второй по состоянию до команды</h4>
+<h4><span class="num">7.1.2.</span> Фабрика вызывает две команды — args второй по состоянию до команды</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Deal · <a href="model.html#createdeal">CreateDeal</a> · <code>sim/factory-two-invokes</code></p>
 <p class="lead">Clerk выбирает действие «CreateDeal». Pool: pool_1; pool: pool_2; tag: срочно. Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-sim-factory-two-invokes-t"><title id="flow-sc-sim-factory-two-invokes-t">Кто: Clerk → Создание: CreateDeal → Новая запись: создана</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">CreateDeal</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Новая запись</text><text x="522" y="42" text-anchor="middle">создана</text></svg><figcaption>Кто: Clerk → Создание: CreateDeal → Новая запись: создана</figcaption></figure>
@@ -11583,7 +12094,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-sim-factory-invoke-refused"><i class="no" aria-hidden="true"></i>Вызванная отказала — сделки нет, склады не тронуты <span class="note">отказ</span></a><a href="#sc-sim-factory-same-pool"><i class="no" aria-hidden="true"></i>Один склад в обеих ролях — второй вызов видит изменения первого и отказывает <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-sim-factory-invoke-refused" data-search="sim/factory-invoke-refused вызванная отказала — сделки нет, склады не тронуты createdeal createdeal deal">
-<h4><span class="num">6.1.3.</span> Вызванная отказала — сделки нет, склады не тронуты</h4>
+<h4><span class="num">7.1.3.</span> Вызванная отказала — сделки нет, склады не тронуты</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Deal · <a href="model.html#createdeal">CreateDeal</a> · <code>sim/factory-invoke-refused</code></p>
 <p class="lead">Clerk пытается выполнить действие «CreateDeal». Pool: pool_1; pool: pool_2; tag: срочно. Ожидается отказ: NothingFree.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-sim-factory-invoke-refused-t"><title id="flow-sc-sim-factory-invoke-refused-t">Кто: Clerk → Создание: CreateDeal → Ожидается отказ: NothingFree</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">CreateDeal</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">NothingFree</text></svg><figcaption>Кто: Clerk → Создание: CreateDeal → Ожидается отказ: NothingFree</figcaption></figure>
@@ -11625,7 +12136,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-sim-factory-two-invokes"><i class="yes" aria-hidden="true"></i>Фабрика вызывает две команды — args второй по состоянию до команды</a><a href="#sc-sim-factory-same-pool"><i class="no" aria-hidden="true"></i>Один склад в обеих ролях — второй вызов видит изменения первого и отказывает <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-sim-invoke-optional-param" data-search="sim/invoke-optional-param обычная команда передаёт id сделки в необязательный параметр вызванной touch touch deal">
-<h4><span class="num">6.1.4.</span> Обычная команда передаёт id сделки в необязательный параметр вызванной</h4>
+<h4><span class="num">7.1.4.</span> Обычная команда передаёт id сделки в необязательный параметр вызванной</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Deal · <a href="model.html#touch">Touch</a> · <code>sim/invoke-optional-param</code></p>
 <p class="lead">Deal deal_1: Open. Clerk выбирает действие «Touch». Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-sim-invoke-optional-param-t"><title id="flow-sc-sim-invoke-optional-param-t">До действия: Open → Действие: Touch → Ожидается: успех</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Touch</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">успех</text></svg><figcaption>До действия: Open → Действие: Touch → Ожидается: успех</figcaption></figure>
@@ -11675,7 +12186,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-sim-factory-same-pool" data-search="sim/factory-same-pool один склад в обеих ролях — второй вызов видит изменения первого и отказывает createdeal createdeal deal">
-<h4><span class="num">6.1.5.</span> Один склад в обеих ролях — второй вызов видит изменения первого и отказывает</h4>
+<h4><span class="num">7.1.5.</span> Один склад в обеих ролях — второй вызов видит изменения первого и отказывает</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Deal · <a href="model.html#createdeal">CreateDeal</a> · <code>sim/factory-same-pool</code></p>
 <p class="lead">Clerk пытается выполнить действие «CreateDeal». Pool: pool_1; pool: pool_1; tag: срочно. Ожидается отказ: NotEnough.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-sim-factory-same-pool-t"><title id="flow-sc-sim-factory-same-pool-t">Кто: Clerk → Создание: CreateDeal → Ожидается отказ: NotEnough</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">CreateDeal</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">NotEnough</text></svg><figcaption>Кто: Clerk → Создание: CreateDeal → Ожидается отказ: NotEnough</figcaption></figure>
@@ -11712,7 +12223,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-sim-factory-two-invokes"><i class="yes" aria-hidden="true"></i>Фабрика вызывает две команды — args второй по состоянию до команды</a><a href="#sc-sim-factory-invoke-refused"><i class="no" aria-hidden="true"></i>Вызванная отказала — сделки нет, склады не тронуты <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-sim-deal-stats" data-search="sim/deal-stats сводка по правилу и цепочке связей — уровень вида склада, остаток после сделки dealstatsbylevel dealstatsbylevel deal">
-<h4><span class="num">6.1.6.</span> Сводка по правилу и цепочке связей — уровень вида склада, остаток после сделки</h4>
+<h4><span class="num">7.1.6.</span> Сводка по правилу и цепочке связей — уровень вида склада, остаток после сделки</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Deal · <a href="model.html#dealstatsbylevel">DealStatsByLevel</a> · <code>sim/deal-stats</code></p>
 <p class="lead">Clerk запрашивает сводку «DealStatsByLevel». MinQty: 1. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-sim-deal-stats-t"><title id="flow-sc-sim-deal-stats-t">Кто: Clerk → Выборка: DealStatsByLevel → Ожидается: строк: 3</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">DealStatsByLevel</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 3</text></svg><figcaption>Кто: Clerk → Выборка: DealStatsByLevel → Ожидается: строк: 3</figcaption></figure>
@@ -11822,7 +12333,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 }</pre></details>
 </article>
 <article class="card" id="sc-sim-deal-year" data-search="sim/deal-year сводка за период — по кварталам dealyear dealyear deal">
-<h4><span class="num">6.1.7.</span> Сводка за период — по кварталам</h4>
+<h4><span class="num">7.1.7.</span> Сводка за период — по кварталам</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Deal · <a href="model.html#dealyear">DealYear</a> · <code>sim/deal-year</code></p>
 <p class="lead">System запрашивает сводку «DealYear». From: 01.01.2026; to: 31.12.2026. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-sim-deal-year-t"><title id="flow-sc-sim-deal-year-t">Кто: System → Выборка: DealYear → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">System</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">DealYear</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: System → Выборка: DealYear → Ожидается: строк: 2</figcaption></figure>

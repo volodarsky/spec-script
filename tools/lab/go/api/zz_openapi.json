@@ -1553,6 +1553,97 @@
         }
       }
     },
+    "/meters/{id}": {
+      "get": {
+        "operationId": "getMeter",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Clerk"
+              ]
+            }
+          },
+          {
+            "name": "X-Actor-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "кто именно выполняет команду (actor.id в модели)"
+          }
+        ],
+        "description": "Кто видит: Clerk.",
+        "x-read": {
+          "roles": [
+            "Clerk"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Meter",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeterView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "роль не читает этот агрегат",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден или не виден участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/dict-case-kinds/{id}": {
       "get": {
         "operationId": "getDictCaseKind",
@@ -7114,6 +7205,97 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LotTotalsRowList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "параметр не соответствует типу или неизвестен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "представление не разрешено участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден связанный агрегат",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/meters/views/meters-from": {
+      "get": {
+        "operationId": "metersFrom",
+        "summary": "MetersFrom: self.reading >= input.from",
+        "description": "Кто может: Clerk. Порядок: reading, id.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|-?[1-9][0-9]*)$",
+              "format": "int64-decimal"
+            }
+          },
+          {
+            "name": "X-Actor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Clerk"
+              ]
+            }
+          },
+          {
+            "name": "X-Actor-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "кто именно выполняет команду (actor.id в модели)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MeterReading по порядку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeterReadingList"
                 }
               }
             }
@@ -14000,6 +14182,463 @@
         }
       }
     },
+    "/meters": {
+      "post": {
+        "operationId": "installMeter",
+        "summary": "InstallMeter: создаёт Meter → Active",
+        "description": "Кто может: Clerk.",
+        "parameters": [
+          {
+            "name": "X-Actor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Clerk"
+              ]
+            }
+          },
+          {
+            "name": "X-Actor-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "кто именно выполняет команду (actor.id в модели)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstallMeterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "создан Meter",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeterView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "запрос не соответствует DTO или значение вне типа",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "команда не разрешена участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден связанный агрегат",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "агрегат с таким id уже есть",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "отказ по правилу модели",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "MeterIsSealed",
+                            "TooMuch"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/meters/{id}/read": {
+      "post": {
+        "operationId": "read",
+        "summary": "Read: Active → ",
+        "description": "Кто может: Clerk.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Clerk"
+              ]
+            }
+          },
+          {
+            "name": "X-Actor-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "кто именно выполняет команду (actor.id в модели)"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "description": "ETag из GET: выполнить, только если агрегат не менялся",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Meter после команды",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeterView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "запрос не соответствует DTO или значение вне типа",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "команда не разрешена участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "изменён одновременно другим запросом",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match не совпал с версией",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "отказ по правилу модели",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "MeterIsSealed",
+                            "TooMuch"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/meters/{id}/seal": {
+      "post": {
+        "operationId": "seal",
+        "summary": "Seal: Active → Sealed",
+        "description": "Кто может: Clerk.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Clerk"
+              ]
+            }
+          },
+          {
+            "name": "X-Actor-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "кто именно выполняет команду (actor.id в модели)"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "description": "ETag из GET: выполнить, только если агрегат не менялся",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SealRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Meter после команды",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeterView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "запрос не соответствует DTO или значение вне типа",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "команда не разрешена участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "изменён одновременно другим запросом",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match не совпал с версией",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "отказ по правилу модели",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "MeterIsSealed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/dict-case-kinds/{id}/update": {
       "post": {
         "operationId": "updateDictCaseKind",
@@ -15264,6 +15903,26 @@
           }
         }
       },
+      "MeterReadingView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "serial",
+          "reading"
+        ],
+        "properties": {
+          "serial": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$",
+            "format": "int64-decimal"
+          },
+          "reading": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$",
+            "format": "int64-decimal"
+          }
+        }
+      },
       "CaseTypeView": {
         "type": "object",
         "additionalProperties": false,
@@ -16445,6 +17104,74 @@
           }
         }
       },
+      "MeterView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "serial",
+          "reading",
+          "tariff",
+          "marks",
+          "step",
+          "allowed"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Sealed"
+            ]
+          },
+          "serial": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$",
+            "format": "int64-decimal"
+          },
+          "reading": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$",
+            "format": "int64-decimal"
+          },
+          "tariff": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$",
+            "format": "int64-decimal",
+            "x-scale": 2,
+            "description": "число с фиксированной точкой, 2 знака после запятой: передаётся целым (десятичной строкой) — значение × 100 (6000 — это 60,00)"
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(0|-?[1-9][0-9]*)$",
+              "format": "int64-decimal"
+            }
+          },
+          "step": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "allowed": {
+            "type": "array",
+            "readOnly": true,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "Read",
+                "Seal"
+              ]
+            },
+            "description": "команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)"
+          }
+        }
+      },
       "DictCaseKindView": {
         "type": "object",
         "additionalProperties": false,
@@ -17304,6 +18031,56 @@
           }
         }
       },
+      "InstallMeterRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "serial",
+          "reading",
+          "tariff"
+        ],
+        "properties": {
+          "serial": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$",
+            "format": "int64-decimal"
+          },
+          "reading": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$",
+            "format": "int64-decimal",
+            "minimum": 0
+          },
+          "tariff": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$",
+            "format": "int64-decimal",
+            "x-scale": 2,
+            "description": "число с фиксированной точкой, 2 знака после запятой: передаётся целым (десятичной строкой) — значение × 100 (6000 — это 60,00)"
+          }
+        }
+      },
+      "ReadRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "delta"
+        ],
+        "properties": {
+          "delta": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9][0-9]*)$",
+            "format": "int64-decimal",
+            "minimum": 0
+          }
+        }
+      },
+      "SealRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
       "UpdateDictCaseKindRequest": {
         "type": "object",
         "additionalProperties": false,
@@ -17733,6 +18510,20 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LotTotalsRowView"
+            }
+          }
+        }
+      },
+      "MeterReadingList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeterReadingView"
             }
           }
         }

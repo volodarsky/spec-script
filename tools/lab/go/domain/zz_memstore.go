@@ -31,6 +31,7 @@ type memData struct {
 	Deals         map[string]*Deal
 	Tickets       map[string]*Ticket
 	Lots          map[string]*Lot
+	Meters        map[string]*Meter
 	DictCaseKinds map[string]*DictCaseKind
 	DictChannels  map[string]*DictChannel
 	Events_       []specrt.Event
@@ -44,7 +45,7 @@ type memData struct {
 type MemStore struct{ d memData }
 
 func NewMemStore() *MemStore {
-	m := &MemStore{d: memData{CaseTypes: map[string]*CaseType{}, Units: map[string]*Unit{}, Staffs: map[string]*Staff{}, Boards: map[string]*Board{}, Reviews: map[string]*Review{}, Tasks: map[string]*Task{}, Cases: map[string]*Case{}, WorkCalendars: map[string]*WorkCalendar{}, Links: map[string]*Link{}, Regions: map[string]*Region{}, Periods: map[string]*Period{}, Probes: map[string]*Probe{}, Labels: map[string]*Label{}, Pools: map[string]*Pool{}, DealExtras: map[string]*DealExtra{}, Deals: map[string]*Deal{}, Tickets: map[string]*Ticket{}, Lots: map[string]*Lot{}, DictCaseKinds: map[string]*DictCaseKind{}, DictChannels: map[string]*DictChannel{}}}
+	m := &MemStore{d: memData{CaseTypes: map[string]*CaseType{}, Units: map[string]*Unit{}, Staffs: map[string]*Staff{}, Boards: map[string]*Board{}, Reviews: map[string]*Review{}, Tasks: map[string]*Task{}, Cases: map[string]*Case{}, WorkCalendars: map[string]*WorkCalendar{}, Links: map[string]*Link{}, Regions: map[string]*Region{}, Periods: map[string]*Period{}, Probes: map[string]*Probe{}, Labels: map[string]*Label{}, Pools: map[string]*Pool{}, DealExtras: map[string]*DealExtra{}, Deals: map[string]*Deal{}, Tickets: map[string]*Ticket{}, Lots: map[string]*Lot{}, Meters: map[string]*Meter{}, DictCaseKinds: map[string]*DictCaseKind{}, DictChannels: map[string]*DictChannel{}}}
 	m.d.DictCaseKinds["Complaint"] = &DictCaseKind{ID: "Complaint", Status: DictCaseKindStatusActive, Title: "Жалоба", SortOrder: 1, IsExternal: true, Level: 2}
 	m.d.DictCaseKinds["Request"] = &DictCaseKind{ID: "Request", Status: DictCaseKindStatusActive, Title: "Запрос", SortOrder: 2, IsExternal: false, Level: 1}
 	m.d.DictChannels["Mail"] = &DictChannel{ID: "Mail", Status: DictChannelStatusActive, Title: "Почта", SortOrder: 1}
@@ -1967,6 +1968,83 @@ func (m *MemStore) PutLot(x *Lot) { m.d.Lots[x.ID] = specrt.Clone(x) }
 
 func (m *MemStore) Lot(id string) *Lot { return m.d.Lots[id] }
 
+func (t *memTx) Meters() MeterRepo { return memMeterRepo{t.d.Meters, t.seen} }
+
+type memMeterRepo struct {
+	m    map[string]*Meter
+	seen map[string]any
+}
+
+func (r memMeterRepo) Peek(_ context.Context, id string) (*Meter, error) {
+	x, ok := r.m[id]
+	if !ok {
+		return nil, specrt.ErrNotFound
+	}
+	return specrt.Clone(x), nil
+}
+
+func (r memMeterRepo) PeekMany(ctx context.Context, ids []string) ([]*Meter, error) {
+	out := []*Meter{}
+	for _, id := range ids {
+		if x, err := r.Peek(ctx, id); err == nil {
+			out = append(out, x)
+		}
+	}
+	return out, nil
+}
+
+// Get — для изменения: в транзакции одна запись — один объект (вторая связь на ту же запись видит изменения первой).
+func (r memMeterRepo) Get(ctx context.Context, id string) (*Meter, error) {
+	if x, ok := r.seen["Meter:"+id].(*Meter); ok {
+		return x, nil
+	}
+	x, err := r.Peek(ctx, id)
+	if err == nil {
+		r.seen["Meter:"+id] = x
+	}
+	return x, err
+}
+
+// Save записывает, только если версия не менялась с чтения, и увеличивает её.
+func (r memMeterRepo) Save(_ context.Context, x *Meter) error {
+	cur, ok := r.m[x.ID]
+	if !ok {
+		return specrt.ErrNotFound
+	}
+	if cur.Version != x.Version {
+		return specrt.ErrConflict
+	}
+	x.Version++
+	r.m[x.ID] = specrt.Clone(x)
+	return nil
+}
+
+func (r memMeterRepo) Create(_ context.Context, x *Meter) error {
+	if _, ok := r.m[x.ID]; ok {
+		return specrt.ErrAlreadyExists
+	}
+	r.m[x.ID] = specrt.Clone(x)
+	return nil
+}
+
+// MetersFrom: в памяти — все (фильтр, порядок и страница — в Service).
+func (r memMeterRepo) MetersFrom(_ context.Context, _ MetersFromQuery) ([]*Meter, bool, error) {
+	return r.all(), false, nil
+}
+
+func (r memMeterRepo) all() []*Meter {
+	out := make([]*Meter, 0, len(r.m))
+	for _, id := range slices.Sorted(maps.Keys(r.m)) {
+		out = append(out, specrt.Clone(r.m[id]))
+	}
+	return out
+}
+
+// PutMeter кладёт агрегат напрямую (для тестов). Meter читает его обратно.
+func (m *MemStore) PutMeter(x *Meter) { m.d.Meters[x.ID] = specrt.Clone(x) }
+
+func (m *MemStore) Meter(id string) *Meter { return m.d.Meters[id] }
+
 func (t *memTx) DictCaseKinds() DictCaseKindRepo {
 	return memDictCaseKindRepo{t.d.DictCaseKinds, t.seen}
 }
@@ -2162,6 +2240,8 @@ func (m *MemStore) IDs(aggregate string) []string {
 		return slices.Sorted(maps.Keys(m.d.Tickets))
 	case "Lot":
 		return slices.Sorted(maps.Keys(m.d.Lots))
+	case "Meter":
+		return slices.Sorted(maps.Keys(m.d.Meters))
 	case "DictCaseKind":
 		return slices.Sorted(maps.Keys(m.d.DictCaseKinds))
 	case "DictChannel":

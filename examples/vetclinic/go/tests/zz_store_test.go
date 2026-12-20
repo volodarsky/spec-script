@@ -4,7 +4,6 @@ package tests
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"os"
 	"slices"
@@ -175,7 +174,7 @@ func newAPI(svc *domain.Service) http.Handler {
 func (h *harness) notified(want string) {
 	h.t.Helper()
 	var w []map[string]any
-	_ = json.Unmarshal([]byte(want), &w)
+	_ = jsonDecode([]byte(want), &w)
 	var got []specrt.Notification
 	for _, n := range h.st.Notifications()[h.notesFrom:] {
 		if !n.Withdrawn {

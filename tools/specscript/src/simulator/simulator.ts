@@ -3,7 +3,7 @@
 // Проверку сценариев (then, покрытие) делает check.ts.
 import { loadProfile, buildRel, extraReserved } from '../rel.ts';
 import {
-  cel, celValue, scenarioInteger, transitionSources, givenProblems, withDerived, instantiate, decide, branchesOf, createsOf, intRange, NORMALIZE, setJsonFields, dateOf,
+  cel, celValue, resultInteger, transitionSources, givenProblems, withDerived, instantiate, decide, branchesOf, createsOf, intRange, NORMALIZE, setJsonFields, dateOf,
   eachesOf, idKinds, idLooksLike, derivedId, nextId, idPrefixes, idNumber, formatNumber, DEFAULT_AT, givenNumberSeq, NoWorkCalendarError,
   setWorkCalendar, agentParams, Missing, MissingRecord, refParams,
   type Aggregate, type Command, type Dict, type Field, type IR, type Read, type Scenario, type View,
@@ -120,11 +120,23 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   const violated = (agg: Aggregate, state: Dict, skip: ReadonlySet<string> = new Set()) => {
     const out: { id: string; expr: string }[] = [];
     const fields = Object.entries<any>(agg.fields).filter(([f]) => !skip.has(f));
+    noBigLeak(fields, state, nameOf.get(agg) ?? '');
     const outside = (v: unknown, r: [number, number]) => typeof v === 'number' || typeof v === 'bigint' ? Number(v) < r[0] || Number(v) > r[1] : false;
     for (const [f, fd] of fields) { const r = fd.type === 'int' ? intRange(fd.bits) : undefined; if (r && state[f] != null && outside(state[f], r)) out.push({ id: `range-${f}`, expr: '' }); }
     for (const [f, fd] of fields) { const r = fd.type === 'list' && fd.of?.type === 'int' ? intRange(fd.of.bits) : undefined; if (r && Array.isArray(state[f]) && state[f].some((v: unknown) => outside(v, r))) out.push({ id: `range-${f}`, expr: '' }); }
     for (const [f, fd] of fields) if (fd.type === 'enum' && f !== agg.stateField && state[f] != null && !fd.values.includes(state[f])) out.push({ id: `enum-${f}`, expr: '' });
     return [...out, ...agg.invariants.filter(inv => !cel(inv.expr, { self: withDerived(agg, state) }))];
+  };
+
+  // модель с @bigint: целое вне точного диапазона number — только в поле с @bigint (и в элементе такого списка); в
+  // остальных — ошибка вычисления, как без @bigint в модели (src/bigint.ts)
+  const noBigLeak = (fields: [string, any][], state: Dict, where: string) => {
+    for (const [f, fd] of fields) {
+      const v = state[f], el = fd.type === 'list' ? fd.of : fd;
+      if (el?.type !== 'int' || el.big) continue;
+      const bad = (Array.isArray(v) ? v : [v]).find(x => typeof x === 'bigint');
+      if (bad !== undefined) throw new RangeError(`«${bad}» — число вне точного диапазона целых сценария: у ${where}.${f} нет @bigint`);
+    }
   };
 
   // id связанных агрегатов: ссылка — одно, @refs — список (из поля или параметра команды)
@@ -854,12 +866,12 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           if (w == null) continue;
           const a = acc.get(row)![t.name]; a.sum += BigInt(x as any) * BigInt(w as any); a.n += BigInt(w as any);
         }
-        else if (row[t.name] == null || (t.fn === 'min' ? x < row[t.name] : x > row[t.name])) row[t.name] = scenarioInteger(x as number);
+        else if (row[t.name] == null || (t.fn === 'min' ? x < row[t.name] : x > row[t.name])) row[t.name] = resultInteger(x as number);
       }
     }
     // Промежуточная сумма может выйти за диапазон number и вернуться в него.
     for (const t of S.totals) if (t.fn === 'sum')
-      for (const row of groups.values()) row[t.name] = scenarioInteger(row[t.name]);
+      for (const row of groups.values()) row[t.name] = resultInteger(row[t.name]);
     // среднее: сумма × 10^shift / количество (вес), половина — от нуля (как round() в Postgres и specrt)
     for (const [row, a] of acc) for (const [n, { sum, n: cnt }] of Object.entries(a)) {
       const t = S.totals.find(x => x.name === n)!;

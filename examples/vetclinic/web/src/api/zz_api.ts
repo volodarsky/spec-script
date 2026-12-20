@@ -753,9 +753,26 @@ export function etagOf(x: object): string | undefined {
   return etags.get(x)
 }
 
-type Query = Record<string, string | number | boolean | readonly string[] | null | undefined>
+type Query = Record<string, string | number | bigint | boolean | readonly string[] | null | undefined>
 
-async function call<T>(o: ApiOptions, method: 'GET' | 'POST', path: string, query: Query | undefined, body: unknown, x: CallOptions = {}): Promise<T> {
+// @bigint: целое int64 — в JSON десятичной строкой, в коде bigint. Запрос: любой bigint — строкой; ответ — по схеме
+// (BIG: поле — 'bigint' или имя схемы, список — [то же]); прочие строки и числа не меняются.
+type BigSpec = Readonly<Record<string, string | readonly [string]>>
+const BIG: Readonly<Record<string, BigSpec>> = {}
+function fromWire(spec: string, v: any): any {
+  if (v === null || v === undefined) return v
+  if (spec === 'bigint') return typeof v === 'string' ? BigInt(v) : v
+  const s = BIG[spec]
+  if (!s || typeof v !== 'object') return v
+  for (const [k, t] of Object.entries(s)) {
+    if (v[k] === null || v[k] === undefined) continue
+    v[k] = typeof t === 'string' ? fromWire(t, v[k]) : Array.isArray(v[k]) ? v[k].map((e: unknown) => fromWire(t[0], e)) : v[k]
+  }
+  return v
+}
+const toWire = (_k: string, v: unknown) => (typeof v === 'bigint' ? v.toString() : v)
+
+async function call<T>(o: ApiOptions, method: 'GET' | 'POST', path: string, query: Query | undefined, body: unknown, x: CallOptions = {}, big?: string): Promise<T> {
   const origin = typeof window === 'undefined' ? 'http://localhost' : window.location.origin
   const url = new URL((o.baseUrl ?? API_BASE_PATH).replace(/\/$/, '') + path, origin)
   for (const [k, v] of Object.entries(query ?? {})) {
@@ -772,11 +789,11 @@ async function call<T>(o: ApiOptions, method: 'GET' | 'POST', path: string, quer
   const f = o.fetch ?? ((r: RequestInfo | URL, i?: RequestInit) => globalThis.fetch(r, i))
   const res = await f(o.baseUrl && /^https?:/.test(o.baseUrl) ? url.href : url.pathname + url.search, {
     method, headers, credentials: o.credentials ?? 'same-origin', signal: x.signal,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : JSON.stringify(body, toWire),
   })
   if (!res.ok) throw new ApiError(res.status, (await res.json().catch(() => undefined)) as Partial<ErrorBody> | undefined)
   if (res.status === 204) return undefined as T
-  const data = (await res.json()) as T
+  const data = (big ? fromWire(big, await res.json()) : await res.json()) as T
   const tag = res.headers.get('ETag')
   if (tag && data && typeof data === 'object') etags.set(data as object, tag)
   return data

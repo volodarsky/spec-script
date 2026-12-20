@@ -90,6 +90,7 @@ export const $decorators = {
     editable: set('editable'),
     scale: (ctx, t, n) => ctx.program.stateMap(key('scale')).set(t, num(n)),
     unit: (ctx, t, name) => ctx.program.stateMap(key('unit')).set(t, name),
+    bigint: set('bigint'),
     noDelete: set('noDelete'),
     externalId: set('externalId'),
     externalRule: set('externalRule'),

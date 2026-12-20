@@ -113,12 +113,12 @@ export function buildIR(program: Program, source = 'tsp') {
       // целое: int64 — без ограничения; int32, int16 — ширина колонки (integer, smallint) и проверка диапазона, в Go — int64
       case 'Scalar': {
         // свой скаляр (scalar Rub extends int64): тип — встроенный базовый, @unit и @scale — ближайшие по цепочке
-        let b: any = t, unit: string | undefined, scale: number | undefined;
+        let b: any = t, unit: string | undefined, scale: number | undefined, big = false;
         while (b.baseScalar && !BUILTIN_SCALARS.has(b.name)) {
-          unit ??= get('unit', b); scale ??= get('scale', b); b = b.baseScalar;
+          unit ??= get('unit', b); scale ??= get('scale', b); big ||= has('bigint', b); b = b.baseScalar;
         }
         const base = b.name === 'int32' ? { type: 'int', bits: 32 } : b.name === 'int16' ? { type: 'int', bits: 16 } : { type: b.name === 'int64' ? 'int' : b.name };
-        return { ...base, ...(unit !== undefined ? { unit } : {}), ...(scale !== undefined ? { scale } : {}) };
+        return { ...base, ...(unit !== undefined ? { unit } : {}), ...(scale !== undefined ? { scale } : {}), ...(big && b.name === 'int64' ? { big: true } : {}) };
       }
       case 'Enum':
         ir.enums[t.name] = [...t.members.values()].map(name);
@@ -137,7 +137,10 @@ export function buildIR(program: Program, source = 'tsp') {
   const scaleOf = (p: Type) => (get('scale', p) !== undefined ? { scale: get('scale', p) } : {});
   // целый тип поля: встроенный или свой скаляр поверх него (scalar Rub extends int64)
   const intBase = (t: any): any => { while (t?.kind === 'Scalar' && !BUILTIN_SCALARS.has(t.name) && t.baseScalar) t = t.baseScalar; return t?.kind === 'Scalar' && ['int16', 'int32', 'int64'].includes(t.name) ? t : undefined; };
-  const propType = (p: any) => ({ ...fieldType(p.type), ...scaleOf(p), ...(p.optional ? { optional: true } : {}) });
+  // @bigint на поле или параметре: целое int64 — во весь диапазон (у списка — элементы); проверка места — ниже
+  const bigOf = (p: Type, ft: any) => (!has('bigint', p) ? ft : ft.type === 'int' && !ft.bits ? { ...ft, big: true }
+    : ft.type === 'list' && ft.of?.type === 'int' && !ft.of.bits ? { ...ft, of: { ...ft.of, big: true } } : ft);
+  const propType = (p: any) => ({ ...bigOf(p, { ...fieldType(p.type), ...scaleOf(p) }), ...(p.optional ? { optional: true } : {}) });
   function addType(m: Model) {
     if (ir.types[m.name] || has('aggregate', m)) return;
     ir.types[m.name] = {};
@@ -335,7 +338,7 @@ export function buildIR(program: Program, source = 'tsp') {
       const own: Record<string, any> = {}, editable: string[] = [];
       for (const [pname, p] of fm?.properties ?? []) {
         dictEditable.add(p);
-        const ft = { ...fieldType(p.type), ...scaleOf(p) };
+        const ft = bigOf(p, { ...fieldType(p.type), ...scaleOf(p) });
         if (!['string', 'int', 'boolean'].includes(ft.type) || p.optional) report(`${fm.name}.${pname}: поле системного справочника — обязательное string, int или boolean`, p);
         else { own[pname] = ft; doc(`${n}.${pname}`, p); if (has('editable', p)) editable.push(pname); }
       }
@@ -913,6 +916,12 @@ export function buildIR(program: Program, source = 'tsp') {
     if (!intBase(s)) { report(`scalar ${s.name}: @unit — только у скаляра поверх целого (scalar ${s.name} extends int64)`, decNode(t, 'unit')); continue; }
     if (typeof u !== 'string' || !/^\S(.*\S)?$/.test(u)) { report(`scalar ${s.name}: @unit — имя единицы непустой строкой`, decNode(t, 'unit')); continue; }
     unitAt(u, fieldType(s).scale, `scalar ${s.name}`, decNode(t, 'unit'));
+  }
+  // @bigint: только int64 (свой скаляр поверх него) — у поля, параметра или списка таких целых
+  for (const [t] of all('bigint')) {
+    const p: any = t, scalar = p.kind === 'Scalar', ty = scalar ? p : p.type?.kind === 'Model' && p.type.indexer && p.type.name === 'Array' ? p.type.indexer.value : p.type;
+    const at = scalar ? `scalar ${p.name}` : `${p.model?.name ? p.model.name + '.' : ''}${p.name}`;
+    if (intBase(ty)?.name !== 'int64') report(`${at}: @bigint — только у целого int64 (или своего скаляра поверх int64, списка таких целых), не у ${(scalar ? intBase(ty)?.name ?? ty.baseScalar?.name : intBase(ty)?.name ?? ty?.name) ?? ty?.kind}`, decNode(t, 'bigint'));
   }
   for (const [t] of all('editable')) if (![...dictEditable].includes(t)) report(`${(t as any).name}: @editable — только у поля модели fields системного справочника`, t);
 

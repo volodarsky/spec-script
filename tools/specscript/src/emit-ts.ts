@@ -36,7 +36,7 @@ export function tsClient(oa: any, ir: any, reactQuery = false): Record<string, s
     const one = (t: string): string => {
       if (t === 'null') return 'null';
       if (s.enum && (t === 'string' || t === 'integer')) return s.enum.map((v: any) => (typeof v === 'string' ? q(v) : String(v))).join(' | ');
-      if (t === 'string') return 'string';
+      if (t === 'string') return s.format === 'int64-decimal' ? 'bigint' : 'string';   // @bigint: строка в JSON, bigint в коде
       if (t === 'integer' || t === 'number') return 'number';
       if (t === 'boolean') return 'boolean';
       if (t === 'array') return `${wrap(ty(s.items))}[]`;
@@ -142,9 +142,26 @@ export function etagOf(x: object): string | undefined {
   return etags.get(x)
 }
 
-type Query = Record<string, string | number | boolean | readonly string[] | null | undefined>
+type Query = Record<string, string | number | bigint | boolean | readonly string[] | null | undefined>
 
-async function call<T>(o: ApiOptions, method: 'GET' | 'POST', path: string, query: Query | undefined, body: unknown, x: CallOptions = {}): Promise<T> {
+// @bigint: целое int64 — в JSON десятичной строкой, в коде bigint. Запрос: любой bigint — строкой; ответ — по схеме
+// (BIG: поле — 'bigint' или имя схемы, список — [то же]); прочие строки и числа не меняются.
+type BigSpec = Readonly<Record<string, string | readonly [string]>>
+const BIG: Readonly<Record<string, BigSpec>> = @@BIG@@
+function fromWire(spec: string, v: any): any {
+  if (v === null || v === undefined) return v
+  if (spec === 'bigint') return typeof v === 'string' ? BigInt(v) : v
+  const s = BIG[spec]
+  if (!s || typeof v !== 'object') return v
+  for (const [k, t] of Object.entries(s)) {
+    if (v[k] === null || v[k] === undefined) continue
+    v[k] = typeof t === 'string' ? fromWire(t, v[k]) : Array.isArray(v[k]) ? v[k].map((e: unknown) => fromWire(t[0], e)) : v[k]
+  }
+  return v
+}
+const toWire = (_k: string, v: unknown) => (typeof v === 'bigint' ? v.toString() : v)
+
+async function call<T>(o: ApiOptions, method: 'GET' | 'POST', path: string, query: Query | undefined, body: unknown, x: CallOptions = {}, big?: string): Promise<T> {
   const origin = typeof window === 'undefined' ? 'http://localhost' : window.location.origin
   const url = new URL((o.baseUrl ?? API_BASE_PATH).replace(/\\/$/, '') + path, origin)
   for (const [k, v] of Object.entries(query ?? {})) {
@@ -161,11 +178,11 @@ async function call<T>(o: ApiOptions, method: 'GET' | 'POST', path: string, quer
   const f = o.fetch ?? ((r: RequestInfo | URL, i?: RequestInit) => globalThis.fetch(r, i))
   const res = await f(o.baseUrl && /^https?:/.test(o.baseUrl) ? url.href : url.pathname + url.search, {
     method, headers, credentials: o.credentials ?? 'same-origin', signal: x.signal,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : JSON.stringify(body, toWire),
   })
   if (!res.ok) throw new ApiError(res.status, (await res.json().catch(() => undefined)) as Partial<ErrorBody> | undefined)
   if (res.status === 204) return undefined as T
-  const data = (await res.json()) as T
+  const data = (big ? fromWire(big, await res.json()) : await res.json()) as T
   const tag = res.headers.get('ETag')
   if (tag && data && typeof data === 'object') etags.set(data as object, tag)
   return data
@@ -176,7 +193,28 @@ const enc = encodeURIComponent
 `;
 
   // операции
-  type Op = { name: string; method: string; path: string; pathParams: string[]; query: any[]; body?: { type: string; required: boolean }; result: string; doc: string; tag: string; paged: boolean; isGet: boolean };
+  type Op = { name: string; method: string; path: string; pathParams: string[]; query: any[]; body?: { type: string; required: boolean }; result: string; big?: string; doc: string; tag: string; paged: boolean; isGet: boolean };
+  // @bigint в ответах: схема -> поля, которые разбираются из строки (bigint) или ведут к таким (вложенная схема)
+  const bigSpec: Record<string, Record<string, string | [string]>> = {};
+  const bigOf = (s: any, seen = new Set<string>()): string | undefined => {
+    if (!s) return undefined;
+    if (s.format === 'int64-decimal') return 'bigint';
+    if (s.oneOf) return s.oneOf.map((x: any) => bigOf(x, seen)).find(Boolean);
+    if (s.$ref) {
+      const n = s.$ref.split('/').pop();
+      if (seen.has(n)) return bigSpec[n] ? n : undefined;
+      seen.add(n);
+      const props = Object.entries<any>(schemas[n]?.properties ?? {}).flatMap(([k, v]) => {
+        const arr = v.type === 'array' || (Array.isArray(v.type) && v.type.includes('array'));
+        const t = bigOf(arr ? v.items : v, seen);
+        return t ? [[k, arr ? [t] : t] as [string, string | [string]]] : [];
+      });
+      if (!props.length) return undefined;
+      bigSpec[n] = Object.fromEntries(props);
+      return n;
+    }
+    return undefined;
+  };
   const ops: Op[] = [];
   for (const [path, methods] of Object.entries<any>(oa.paths ?? {})) for (const [m, o] of Object.entries<any>(methods)) {
     if (o['x-impl'] && !o.requestBody) continue;   // @httpImpl без модели тела — тело и ответ задаёт обработчик
@@ -186,9 +224,10 @@ const enc = encodeURIComponent
     const rb = o.requestBody?.content?.['application/json']?.schema;
     const res = [o.responses?.['200'], o.responses?.['201']].filter(Boolean).map((r: any) => r.content?.['application/json']?.schema).filter(Boolean).map(ty);
     const result = res.length ? [...new Set(res)].join(' | ') : 'void';
+    const big = [o.responses?.['200'], o.responses?.['201']].filter(Boolean).map((r: any) => r.content?.['application/json']?.schema).map((s: any) => bigOf(s)).find(Boolean);
     const seg = path.split('/')[1] ?? '';
     ops.push({ name: o.operationId, method: m.toUpperCase(), path, pathParams, query, body: rb ? { type: ty(rb), required: !!o.requestBody.required || !!(rb.$ref && schemas[rb.$ref.split('/').pop()]?.required?.length) } : undefined,
-      result, doc: [o.summary, o.description].filter(Boolean).join('. '), tag: seg, isGet: m === 'get',
+      result, big, doc: [o.summary, o.description].filter(Boolean).join('. '), tag: seg, isGet: m === 'get',
       paged: query.some(p => p.name === 'after') && /List$/.test(result) });
   }
   const queryType = (op: Op) => `{ ${op.query.map(p => `${ident(p.name)}${p.required ? '' : '?'}: ${ty(p.schema)}`).join('; ')} }`;
@@ -205,8 +244,9 @@ const enc = encodeURIComponent
   for (const op of ops)
     api += doc(`${op.method} ${op.path} — ${op.doc}`, '    ') +
       `    ${op.name}: (${sig(op).join(', ')}): Promise<${op.result}> =>\n` +
-      `      call<${op.result}>(o, ${q(op.method)}, ${pathExpr(op)}, ${op.query.length ? 'query' : 'undefined'}, ${op.body ? 'body' + (op.body.required ? '' : ' ?? {}') : 'undefined'}, x),\n`;
+      `      call<${op.result}>(o, ${q(op.method)}, ${pathExpr(op)}, ${op.query.length ? 'query' : 'undefined'}, ${op.body ? 'body' + (op.body.required ? '' : ' ?? {}') : 'undefined'}, x${op.big ? `, ${q(op.big)}` : ''}),\n`;
   api += `  }\n}\n\nexport type Api = ReturnType<typeof createApi>\n`;
+  api = api.replace('@@BIG@@', JSON.stringify(Object.fromEntries(Object.entries(bigSpec).sort(([a], [b]) => (a < b ? -1 : 1)))));
 
   // подписи модели
   const L: Record<string, string> = ir.labels ?? {};

@@ -1,5 +1,5 @@
 // Сводки представлений: календарные ключи и округление средних — как specrt и Postgres.
-import { scenarioInteger } from '../lib.ts';
+import { resultInteger } from '../lib.ts';
 
 export const cmpVal = (a: unknown, b: unknown) => (a === b ? 0 : (a as string) < (b as string) ? -1 : 1);
 // сводка: ключ — поле или day/month/year от даты (момента — в поясе проекта); итоги — как в Go и SQL
@@ -13,8 +13,8 @@ export function isoWeek(d: string): string {
 }
 export const quarterOf = (d: string) => `${d.slice(0, 4)}-Q${Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1}`;
 // среднее, взвешенное: Σ(значение × вес) × 10^shift / Σ вес, половина — от нуля (как specrt.Weighted)
-export function weightedRound(num: bigint, den: bigint, shift: number): number {
+export function weightedRound(num: bigint, den: bigint, shift: number): number | bigint {
   const n = num * 10n ** BigInt(shift), neg = (n < 0n) !== (den < 0n), a = n < 0n ? -n : n, d = den < 0n ? -den : den;
   const q = (2n * a + d) / (2n * d);
-  return scenarioInteger(neg ? -q : q);
+  return resultInteger(neg ? -q : q);
 }

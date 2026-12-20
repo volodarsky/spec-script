@@ -11,7 +11,8 @@ import { spawnSync } from 'node:child_process';
 import { Ajv } from 'ajv';
 import { parse as parseYaml } from 'yaml';
 import { writeMark } from './generation.ts';
-import { loadIR } from './lib.ts';
+import { celValue, loadIR } from './lib.ts';
+import { setBig } from './bigint.ts';
 import { commandPlan, planProblems, type CommandPlan } from './exec-plan.ts';
 import { checkCoverage } from './coverage/checks.ts';
 
@@ -9751,4 +9752,169 @@ test('migrate strict (1.17, S1): --write убирает из профиля пр
   assert.deepEqual(f.result.retired, ['adopt', 'api.scenarioInputs']);
   assert.equal(readFileSync(join(flow, 'profile.yaml'), 'utf8'), base);
   assert.ok(jsonCLI(flow, 'check').ok);
+});
+
+// ---------- @bigint (план 1.17, S3): целые во весь int64 ----------
+const BIG_MODEL = COMMON + `
+@bigint scalar Serial extends int64;
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "m-1", serial: 1, reading: 0, marks: #[], price: 0, step: 0 })
+model Meter { id: string; @status status: S; serial: Serial; @bigint reading: int64; @bigint marks: int64[]; @bigint @scale(2) price: int64; step: int64; }
+@event model Bumped { serial: Serial; @bigint reading: int64; step: int64; }
+@commands(Meter)
+interface MeterCommands {
+  @by(Actor.Clerk) @factory(#{ id: "input.id" }) @branch(#{ set: #{ serial: "input.serial", reading: "input.reading", marks: "[]", price: "input.price", step: "0" }, emits: #[] })
+  Add(id: string, serial: Serial, @bigint reading: int64, @bigint @scale(2) price: int64): void;
+  @by(Actor.Clerk) @from(S.Active) @guard("input.delta <= 9223372036854775807 - self.reading", HasUsers)
+  @branch(#{ set: #{ reading: "self.reading + input.delta", marks: "self.marks + [self.reading + input.delta]", step: "self.step + 1" }, emits: #["Bumped"] })
+  Bump(@bigint delta: int64): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("step", "self.step + input.n") Step(n: int64): void;
+}
+@views(Meter)
+interface MeterViews { @by(Actor.Clerk) @filter("self.reading >= input.from") @orderBy("reading") From(@bigint from: int64): Meter[]; }
+`;
+const BIG_SCEN = SCEN(`
+  - id: m/add
+    section: s
+    title: пределы int64 и соседи 2^53
+    given: {}
+    when: { Add: { id: m-1, serial: -9223372036854775808, reading: 9007199254740993, price: "92233720368547758,07" }, by: Clerk }
+    then: { created: { Meter: { serial: -9223372036854775808, reading: 9007199254740993, price: 9223372036854775807, marks: [] } } }
+  - id: m/bump
+    section: s
+    title: прирост за 2^53 — точно, событие
+    given: { Meter: { id: m-1, status: Active, serial: 9223372036854775807, reading: 9007199254740992 } }
+    when: { Bump: { delta: 1 }, by: Clerk }
+    then:
+      Meter: { reading: 9007199254740993, marks: [9007199254740993], step: 1 }
+      events: [{ Bumped: { serial: 9223372036854775807, reading: 9007199254740993, step: 1 } }]
+  - id: m/bump-limit
+    section: s
+    title: больше запаса до предела — отказ
+    given: { Meter: { id: m-1, status: Active, reading: 9223372036854775807 } }
+    when: { Bump: { delta: 1 }, by: Clerk }
+    then: { error: HasUsers }
+  - id: m/from
+    section: s
+    title: граница за 2^53 различает соседей
+    given: { Meter: [{ id: m-1, status: Active, reading: 9007199254740992 }, { id: m-2, status: Active, reading: 9223372036854775807 }, { id: m-3, status: Active, reading: 9007199254740993 }] }
+    query: { From: { from: 9007199254740993 }, by: Clerk }
+    then: { ids: [m-3, m-2] }
+  - id: m/read
+    section: s
+    title: по id
+    given: { Meter: { id: m-1, status: Active, reading: 9007199254740993, marks: [9007199254740992, -9223372036854775808] } }
+    read: { Meter: m-1, by: Clerk }
+    then: { Meter: { reading: 9007199254740993, marks: [9007199254740992, -9223372036854775808] } }
+`);
+
+test('@bigint: IR и проверки — скаляр, поле, параметр, событие, список; не int64 — ошибка', () => {
+  const dir = project(BIG_MODEL, BIG_SCEN);
+  const r = specscript(dir, 'ir');
+  assert.ok(r.ok, r.out);
+  const ir = JSON.parse(readFileSync(join(dir, 'out/model.ir.json'), 'utf8'));
+  const f = ir.aggregates.Meter.fields;
+  assert.deepEqual([f.serial, f.reading, f.marks, f.price, f.step], [{ type: 'int', big: true }, { type: 'int', big: true },
+    { type: 'list', of: { type: 'int', big: true } }, { type: 'int', scale: 2, big: true }, { type: 'int' }]);
+  assert.deepEqual(ir.aggregates.Meter.commands.Bump.params.delta, { type: 'int', big: true });
+  assert.deepEqual(ir.events.Bumped, { serial: { type: 'int', big: true }, reading: { type: 'int', big: true }, step: { type: 'int' } });
+  const bad = project(COMMON + `
+@bigint scalar Small extends int32;
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "m-1", a: 0, b: "x" })
+model M { id: string; @status status: S; a: Small; @bigint b: string; }
+`, SCEN(''));
+  const e = specscript(bad, 'ir');
+  assert.ok(!e.ok);
+  assert.match(e.out, /scalar Small: @bigint — только у целого int64 .*не у int32/);
+  assert.match(e.out, /M\.b: @bigint — только у целого int64 .*не у string/);
+});
+
+test('@bigint: сценарии и симулятор — точно во весь int64; поле без отметки, вне int64, переполнение — ошибки', () => {
+  const dir = project(BIG_MODEL, BIG_SCEN);
+  const c = specscript(dir, 'check');
+  assert.ok(c.ok, c.out);
+  assert.match(c.out, /Сценариев пройдено: 5\/5/);
+  // соседи 2^53 различаются: ожидание на единицу меньше — расхождение
+  writeFileSync(join(dir, 'spec/main.scenarios.yaml'), BIG_SCEN.replace('then:\n      Meter: { reading: 9007199254740993', 'then:\n      Meter: { reading: 9007199254740992'));
+  assert.match(specscript(dir, 'check').out, /m\/bump: then.*reading = 9007199254740992, модель даёт 9007199254740993/);
+  // поле без отметки — то же правило, что и без @bigint в модели; вне int64 — ошибка разбора
+  writeFileSync(join(dir, 'spec/main.scenarios.yaml'), BIG_SCEN.replace('reading: 9007199254740992 } }\n    when: { Bump', 'reading: 9007199254740992, step: 9007199254740993 } }\n    when: { Bump'));
+  assert.match(specscript(dir, 'check').out, /given\.Meter\.step: «9007199254740993» — число вне точного диапазона целых сценария \(у поля нет @bigint\)/);
+  writeFileSync(join(dir, 'spec/main.scenarios.yaml'), BIG_SCEN.replace('delta: 1 }, by: Clerk }\n    then:\n      Meter', 'delta: 9223372036854775808 }, by: Clerk }\n    then:\n      Meter'));
+  assert.match(specscript(dir, 'check').out, /«9223372036854775808» — вне int64/);
+  // результат без отметки за 2^53 — ошибка вычисления; переполнение int64 — тоже
+  writeFileSync(join(dir, 'spec/main.scenarios.yaml'), SCEN(`
+  - id: m/step
+    section: s
+    title: шаг за 2^53
+    given: { Meter: { id: m-1, status: Active, step: 9007199254740991 } }
+    when: { Step: { n: 2 }, by: Clerk }
+    then: { Meter: { step: 1 } }
+`));
+  assert.match(specscript(dir, 'check').out, /ошибка вычисления: «9007199254740993» — число вне точного диапазона целых сценария: у Meter\.step нет @bigint/);
+  assert.throws(() => { setBig(true); try { celValue('input.a + 1', { input: { a: 9223372036854775807n } }); } finally { setBig(false); } }, /integer overflow: 9223372036854775808/);   // CEL проверяет int64 сам
+});
+
+test('@bigint: Go — int64 в домене, строка в HTTP и событиях; OpenAPI; клиент TypeScript — bigint', { skip: !HAS_GO }, () => {
+  const dir = project(BIG_MODEL, BIG_SCEN);
+  writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: memory }\napi: { kind: http, ts: { dir: web/api } }\n');
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  const go = goText(dir);
+  assert.match(go, /Reading int64 +`json:"reading,string"`/);
+  assert.match(go, /Marks +specrt\.BigInts +`json:"marks"`/);
+  assert.match(go, /Delta \*int64 `json:"delta,string"`/);
+  assert.match(go, /type Bumped struct \{\n\tSerial +int64 `json:"serial,string"`\n\tReading int64 `json:"reading,string"`\n\tStep +int64 `json:"step"`/);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  for (const via of ['', 'http']) {
+    const r = spawnSync('go', ['test', './...'], { cwd: join(dir, 'go'), encoding: 'utf8', env: { ...process.env, SPEC_VIA: via } });
+    assert.equal(r.status, 0, `${via}: ${r.stdout}${r.stderr}`);
+  }
+  const same = jsonCLI(dir, 'parity');
+  assert.ok(same.ok, JSON.stringify(same.diagnostics));
+  // OpenAPI: десятичная строка; обычное целое — как было
+  const oa = JSON.parse(readFileSync(join(dir, 'go/api/zz_openapi.json'), 'utf8'));
+  const mv = oa.components.schemas.MeterView.properties;
+  assert.deepEqual(mv.reading, { type: 'string', pattern: '^(0|-?[1-9][0-9]*)$', format: 'int64-decimal' });
+  assert.deepEqual(mv.marks, { type: 'array', items: { type: 'string', pattern: '^(0|-?[1-9][0-9]*)$', format: 'int64-decimal' } });
+  assert.deepEqual(mv.step, { type: 'integer', format: 'int64' });
+  assert.equal(mv.price['x-scale'], 2);
+  // клиент TypeScript: bigint в типах; запрос — строкой, ответ — bigint по схеме (обычные строки и числа — как есть)
+  const ts = join(dir, 'web/api'), api = readFileSync(join(ts, 'zz_api.ts'), 'utf8');
+  assert.match(api, /reading: bigint/);
+  assert.match(api, /marks: bigint\[\]/);
+  assert.match(api, /step: number/);
+  const tsc = spawnSync(join(TOOLS, 'node_modules/.bin/tsc'), ['--noEmit', '--strict', '--target', 'es2022', '--module', 'esnext', '--moduleResolution', 'bundler', '--lib', 'es2022,dom',
+    join(ts, 'zz_api.ts'), join(ts, 'zz_labels.ts')], { encoding: 'utf8' });
+  assert.equal(tsc.status, 0, tsc.stdout + tsc.stderr);
+  writeFileSync(join(ts, 'api.ts'), api.replace("from './zz_labels'", "from './zz_labels.ts'"));
+  writeFileSync(join(ts, 'run.ts'), `import { createApi } from './api.ts'
+const bodies: unknown[] = []
+const wire = { id: 'm-1', status: 'Active', serial: '-9223372036854775808', reading: '9007199254740993', marks: ['9007199254740992', '9223372036854775807'], price: '1', step: 5 }
+globalThis.fetch = (async (_url: string, init: RequestInit) => { bodies.push(init.body); return new Response(JSON.stringify(_url.includes('/views/') ? { items: [wire] } : wire), { status: 200, headers: { 'Content-Type': 'application/json' } }) }) as typeof fetch
+const api = createApi()
+const m = await api.bump('m-1', { delta: 9007199254740993n })
+const list = await api.from({ from: 9223372036854775807n })
+const show = (x: any) => JSON.stringify(x, (_k, v) => (typeof v === 'bigint' ? 'big:' + v : v))
+console.log(JSON.stringify({ bodies, m: show(m), item: show(list.items[0]), types: [typeof m.reading, typeof m.step, typeof m.id] }))
+`);
+  const r = spawnSync(process.execPath, [join(ts, 'run.ts')], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.deepEqual(out.bodies, ['{"delta":"9007199254740993"}', null]);
+  assert.equal(out.m, '{"id":"m-1","status":"Active","serial":"big:-9223372036854775808","reading":"big:9007199254740993","marks":["big:9007199254740992","big:9223372036854775807"],"price":"big:1","step":5}');
+  assert.equal(out.item, out.m);
+  assert.deepEqual(out.types, ['bigint', 'number', 'string']);
+});
+
+test('@bigint: evolve — отметка у существующего поля меняет тип в API (несовместимо)', () => {
+  const dir = project(BIG_MODEL, BIG_SCEN);
+  assert.ok(specscript(dir, 'gen').ok);
+  const w = specscript(dir, 'evolve', '--write', 'init');
+  assert.ok(w.ok, w.out);
+  writeFileSync(join(dir, 'tsp/main.tsp'), readFileSync(join(dir, 'tsp/main.tsp'), 'utf8').replace('@bigint @scale(2) price: int64; step: int64; }', '@bigint @scale(2) price: int64; @bigint step: int64; }'));
+  const e = specscript(dir, 'evolve');
+  assert.ok(!e.ok);
+  assert.match(e.out, /API несовместимо: [^\n]*step/);
 });

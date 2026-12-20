@@ -11,10 +11,11 @@ import { splitByAggregate } from './go-split.ts';
 import { writeGo } from './go-write.ts';
 import { execFileSync } from 'node:child_process';
 import { createCelGo, pascal, goName, withInputs, goEnum, hasNotify, type T } from './cel-go.ts';
+import { bigList, bigOne } from './bigint.ts';
 import { branchesOf, loadIR } from './lib.ts';
 import { loadProfile, projectOf, RUNTIME, goPath } from './rel.ts';
 const PROJECT = projectOf();
-import { ref, objectOf as objectOfSchema, scaleSchema } from './schema.ts';
+import { ref, objectOf as objectOfSchema, intSchema } from './schema.ts';
 import { httpRoutes, httpEnabled, actorAuth, authSchemes, commandErrors, allowedEnabled, allowedPlan, SYSTEM, bodyRequired, queryRequired, type AuthScheme, type CmdRoute, type Setting } from './http.ts';
 
 process.on('uncaughtException', e => { console.error(`✖ ${e.message}`); process.exit(1); });
@@ -56,7 +57,7 @@ function viewType(f: any): string {
     case 'int': return opt + 'int64';
     case 'boolean': return opt + 'bool';
     case 'enum': return opt + 'string';
-    case 'list': return '[]' + viewType(f.of);
+    case 'list': return bigList(f) ? 'specrt.BigInts' : '[]' + viewType(f.of);
     case 'model': return opt + view(f.model);
     default:
       if (String(f.type).startsWith('ref:')) return opt + 'string';
@@ -90,11 +91,12 @@ const tViewType = (t: T): string => {
   }
 };
 
-const tag = (n: string) => `\`json:"${n}"\``;
+// целое с @bigint — десятичной строкой (тег ,string; список — specrt.BigInts): src/bigint.ts, specrt/bigint.go
+const tag = (n: string, f?: any) => `\`json:"${n}${bigOne(f) ? ',string' : ''}"\``;
 let dto = `package api\n\n`;
 
 for (const [name, fields] of Object.entries<any>(ir.types)) {
-  dto += `type ${view(name)} struct {\n${Object.entries<any>(fields).map(([n, f]) => `\t${pascal(n)} ${viewType(f)} ${tag(n)}`).join('\n')}\n}\n\n`;
+  dto += `type ${view(name)} struct {\n${Object.entries<any>(fields).map(([n, f]) => `\t${pascal(n)} ${viewType(f)} ${tag(n, f)}`).join('\n')}\n}\n\n`;
   dto += `func ${viewFn(name)}(x domain.${name}) ${view(name)} {\n` +
     `\treturn ${view(name)}{\n` +
     `${Object.entries<any>(fields).map(([n, f]) => `\t\t${pascal(n)}: ${toView(f, `x.${pascal(n)}`)},`).join('\n')}\n` +
@@ -110,7 +112,7 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
   const clash = derived.find(({ d }) => a.fields[d]);
   if (clash) throw new Error(`HTTP: ${name}.${clash.d} — и поле, и вычисляемое`);
   dto += `// ${view(name)} — ответ GET ${routes.bases[name]}/{id}: поля и вычисляемые значения.\ntype ${view(name)} struct {\n` +
-    Object.entries<any>(a.fields).map(([n, f]) => `\t${pascal(n)} ${viewType(f)} ${tag(n)}`).join('\n') + '\n' +
+    Object.entries<any>(a.fields).map(([n, f]) => `\t${pascal(n)} ${viewType(f)} ${tag(n, f)}`).join('\n') + '\n' +
     derived.map(({ d, t }) => `\t${pascal(d)} ${tViewType(t)} ${tag(d)} // вычисляемое`).join('\n') +
     (ALLOWED ? `\n\tAllowed []string ${tag('allowed')} // команды, которые участник может вызвать сейчас (Service.Allowed${name}); заполняет обработчик` : '') + `\n}\n\n`;
   dto += `func ${viewFn(name)}(x *domain.${name}) ${view(name)} {\n\treturn ${view(name)}{\n` +
@@ -132,7 +134,7 @@ function reqType(f: any): string {
       // список простых значений (id, строки, числа); список структур через HTTP пока не принимается
       const e = f.of, ok = ['string', 'int', 'enum', 'plainDate', 'utcDateTime'].includes(e.type) || String(e.type).startsWith('ref:');
       if (!ok || f.optional) throw new Error(`HTTP: параметр-список ${JSON.stringify(f)} не поддержан в запросе`);
-      return '*[]' + (e.type === 'int' ? 'int64' : 'string');
+      return bigList(f) ? '*specrt.BigInts' : '*[]' + (e.type === 'int' ? 'int64' : 'string');
     }
     default:
       if (String(f.type).startsWith('ref:')) return '*string';
@@ -144,7 +146,7 @@ for (const r of routes.commands) {
   const c = ir.aggregates[r.agg].commands[r.cmd];
   const params = Object.entries<any>(c.params);
   const R = `${r.cmd}Request`;
-  dto += `// ${R} — тело POST ${r.path}.\ntype ${R} struct {\n${params.map(([n, f]) => `\t${pascal(n)} ${reqType(f)} ${tag(n)}`).join('\n')}\n}\n\n`;
+  dto += `// ${R} — тело POST ${r.path}.\ntype ${R} struct {\n${params.map(([n, f]) => `\t${pascal(n)} ${reqType(f)} ${tag(n, f)}`).join('\n')}\n}\n\n`;
   dto += `func (r ${R}) input() (in domain.${r.cmd}Input, err error) {\n`;
   for (const [n, f] of params) {
     const P = pascal(n), conv = (v: string) => (f.type === 'enum' ? `domain.${goEnum(ir, f.enum)}(${v})`
@@ -501,7 +503,7 @@ for (const agg of listAggs)
     ...(pagedOf(agg) ? { cursor: { type: 'string', description: 'следующая страница (@page): передать в after; нет — дальше записей нет' } } : {}) } };
 for (const r of routes.views) {
   const v = ir.aggregates[r.agg].views[r.view];
-  const pSchema = (f: any): any => f.type === 'list' ? { type: 'array', items: pSchema(f.of) } : f.type === 'int' ? { type: 'integer', format: 'int64', ...scaleSchema(f) } : f.type === 'boolean' ? { type: 'boolean' }
+  const pSchema = (f: any): any => f.type === 'list' ? { type: 'array', items: pSchema(f.of) } : f.type === 'int' ? intSchema(f) : f.type === 'boolean' ? { type: 'boolean' }
     : f.type === 'plainDate' ? { type: 'string', format: 'date' } : f.type === 'utcDateTime' ? { type: 'string', format: 'date-time' } : f.type === 'enum' ? { type: 'string', enum: f.values } : { type: 'string' };
   const errs = [...new Set((v.guards ?? []).map((g: any) => g.error))].sort() as string[];
   paths[r.path] = { get: {

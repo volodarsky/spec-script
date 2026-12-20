@@ -195,6 +195,17 @@ func (v LotStatus) Label() string {
 	return string(v)
 }
 
+// Label — подпись значения MeterStatus из модели (@label); нет — само значение.
+func (v MeterStatus) Label() string {
+	switch v {
+	case MeterStatusActive:
+		return "Active"
+	case MeterStatusSealed:
+		return "Sealed"
+	}
+	return string(v)
+}
+
 // Label — подпись значения DictCaseKindStatus из модели (@label); нет — само значение.
 func (v DictCaseKindStatus) Label() string {
 	switch v {
@@ -248,6 +259,7 @@ var aggregateLabels = map[string]string{
 	"Deal":         "Deal",
 	"Ticket":       "Обращение",
 	"Lot":          "Lot",
+	"Meter":        "Meter",
 	"DictCaseKind": "DictCaseKind",
 	"DictChannel":  "Канал связи",
 }
@@ -305,6 +317,9 @@ var commandLabels = map[string]string{
 	"CreateLot":             "CreateLot",
 	"SetMoisture":           "SetMoisture",
 	"Ship":                  "Ship",
+	"InstallMeter":          "InstallMeter",
+	"Read":                  "Read",
+	"Seal":                  "Seal",
 	"UpdateDictCaseKind":    "Исправить значение",
 	"SetDictCaseKindActive": "Действует / не действует",
 	"UpdateDictChannel":     "Исправить значение",
@@ -368,6 +383,7 @@ var viewLabels = map[string]string{
 	"DueWithin":             "DueWithin",
 	"HeavyLots":             "HeavyLots",
 	"LotTotals":             "LotTotals",
+	"MetersFrom":            "MetersFrom",
 	"DictCaseKindList":      "DictCaseKindList",
 	"DictChannelList":       "DictChannelList",
 }
@@ -395,6 +411,8 @@ var errorLabels = map[string]string{
 	"NotAllocated":            "NotAllocated",
 	"LotIsShipped":            "LotIsShipped",
 	"TooLight":                "TooLight",
+	"MeterIsSealed":           "MeterIsSealed",
+	"TooMuch":                 "TooMuch",
 	"DictionaryPeriodInvalid": "DictionaryPeriodInvalid",
 	"DictionaryCodeInvalid":   "DictionaryCodeInvalid",
 }
@@ -471,6 +489,8 @@ func EnumLabel(enum, value string) string {
 		return TicketStatus(value).Label()
 	case "LotStatus":
 		return LotStatus(value).Label()
+	case "MeterStatus":
+		return MeterStatus(value).Label()
 	case "DictCaseKindStatus":
 		return DictCaseKindStatus(value).Label()
 	case "DictChannelStatus":
@@ -651,6 +671,15 @@ var fieldsOf = map[string][]FieldMeta{
 		{Name: "moisture", Label: "влажность (%)", Scale: 1, Optional: true},
 		{Name: "price", Label: "цена за тонну (коп.)"},
 	},
+	"Meter": {
+		{Name: "id", Label: "id"},
+		{Name: "status", Label: "status"},
+		{Name: "serial", Label: "номер прибора"},
+		{Name: "reading", Label: "показание"},
+		{Name: "tariff", Label: "тариф (с сотыми)", Scale: 2},
+		{Name: "marks", Label: "отметки"},
+		{Name: "step", Label: "шаг"},
+	},
 	"DictCaseKind": {
 		{Name: "id", Label: "код"},
 		{Name: "status", Label: "действует"},
@@ -754,6 +783,10 @@ var fieldsOf = map[string][]FieldMeta{
 		{Name: "avgTons", Label: "avgTons", Scale: 2, Optional: true},
 		{Name: "avgWagons", Label: "avgWagons", Scale: 1, Optional: true},
 		{Name: "avgTonsW", Label: "avgTonsW", Scale: 2, Optional: true},
+	},
+	"MeterReading": {
+		{Name: "serial", Label: "serial"},
+		{Name: "reading", Label: "reading"},
 	},
 }
 

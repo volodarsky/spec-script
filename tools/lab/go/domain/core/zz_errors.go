@@ -28,6 +28,8 @@ var (
 	ErrNotAllocated            = &specrt.DomainError{Code: "NotAllocated"}
 	ErrLotIsShipped            = &specrt.DomainError{Code: "LotIsShipped"}
 	ErrTooLight                = &specrt.DomainError{Code: "TooLight"}
+	ErrMeterIsSealed           = &specrt.DomainError{Code: "MeterIsSealed"}
+	ErrTooMuch                 = &specrt.DomainError{Code: "TooMuch"}
 	ErrDictionaryPeriodInvalid = &specrt.DomainError{Code: "DictionaryPeriodInvalid"}
 	ErrDictionaryCodeInvalid   = &specrt.DomainError{Code: "DictionaryCodeInvalid"}
 )

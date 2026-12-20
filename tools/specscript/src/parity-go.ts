@@ -9,6 +9,7 @@ import { pascal } from './cel-go.ts';
 import { goPath, RUNTIME } from './rel.ts';
 import { DEFAULT_AT, ownerOf, viewOwnerOf, type CommandScenario, type QueryScenario, type ReadScenario, type Dict, type StepsScenario } from './lib.ts';
 import type { SourcePoint } from './command-ir.ts';
+import { parseJsonExact } from './bigint.ts';
 
 export type Fixture = { sc: CommandScenario; raw: unknown; point?: SourcePoint };
 export type Run = { fixture: number; steps: { args: Dict; withdraw: string[] }[] };
@@ -402,7 +403,7 @@ export function compileProbe(dir: string, fixtures: Fixture[], readFixtures: Rea
     } catch (e) {
       throw new Error(`стенд Go: ${String((e as { stdout?: Buffer }).stdout ?? '')} ${(e as Error).message}`);
     }
-    const lines = readFileSync(output, 'utf8').trim().split('\n').map(line => JSON.parse(line) as Dict);
+    const lines = readFileSync(output, 'utf8').trim().split('\n').map(line => parseJsonExact(line) as Dict);
     if (lines.length !== indexes.length) throw new Error('неполный ответ стенда Go');
     return lines;
   };
@@ -415,7 +416,7 @@ export function compileProbe(dir: string, fixtures: Fixture[], readFixtures: Rea
     } catch (e) {
       throw new Error(`стенд Go: ${String((e as { stdout?: Buffer }).stdout ?? '')} ${(e as Error).message}`);
     }
-    const lines = readFileSync(output, 'utf8').trim().split('\n').map(line => JSON.parse(line) as Dict);
+    const lines = readFileSync(output, 'utf8').trim().split('\n').map(line => parseJsonExact(line) as Dict);
     if (lines.length !== runs.reduce((n, r) => n + r.steps.length, 0)) throw new Error('неполный ответ стенда Go');
     let i = 0;
     return runs.map(r => r.steps.map(() => lines[i++]));
@@ -430,7 +431,7 @@ export function compileProbe(dir: string, fixtures: Fixture[], readFixtures: Rea
     } catch (e) {
       throw new Error(`стенд Go: ${String((e as { stdout?: Buffer }).stdout ?? '')} ${(e as Error).message}`);
     }
-    const lines = readFileSync(output, 'utf8').trim().split('\n').map(line => JSON.parse(line) as Dict);
+    const lines = readFileSync(output, 'utf8').trim().split('\n').map(line => parseJsonExact(line) as Dict);
     if (lines.length !== steps.reduce((a, b) => a + b, 0)) throw new Error('неполный ответ стенда Go');
     let i = 0;
     return steps.map(n => Array.from({ length: n }, () => lines[i++]));
@@ -445,7 +446,7 @@ export function compileProbe(dir: string, fixtures: Fixture[], readFixtures: Rea
     } catch (e) {
       throw new Error(`стенд Go: ${String((e as { stdout?: Buffer }).stdout ?? '')} ${(e as Error).message}`);
     }
-    const lines = readFileSync(output, 'utf8').trim().split('\n').map(line => JSON.parse(line) as Dict);
+    const lines = readFileSync(output, 'utf8').trim().split('\n').map(line => parseJsonExact(line) as Dict);
     if (lines.length !== runs.reduce((n, r) => n + r.steps.length, 0)) throw new Error('неполный ответ стенда Go');
     let i = 0;
     return runs.map(r => r.steps.map(() => lines[i++]));

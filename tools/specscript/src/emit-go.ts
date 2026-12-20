@@ -105,7 +105,7 @@ const { define } = domain;
 {
   const evs = Object.keys(ir.events);
   let s = Object.entries<any>(ir.events)
-    .map(([n, f]) => `// ${n} — данные события (поле Data у Event).\ntype ${define('type', n)} struct {\n${structFields(f)}\n}\n`).join('\n');
+    .map(([n, f]) => `// ${n} — данные события (поле Data у Event).\ntype ${define('type', n)} struct {\n${structFields(f, true)}\n}\n`).join('\n');
   if (evs.length) {
     s += `\n// Subscribers — обработчики событий внутри процесса (без брокера): поле на каждое событие модели.\n` +
       `// Publish — ${RT}.Publisher для Relay (outbox): доставка «хотя бы один раз», обработчик идемпотентен,\n` +

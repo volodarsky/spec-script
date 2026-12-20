@@ -9,6 +9,7 @@ import { goName, pascal } from './cel-go.ts';
 import { loadProfile, buildRel, stubPlan } from './rel.ts';
 import { httpRoutes, httpEnabled, routeOf, viewRouteOf, allowedPlan, SYSTEM } from './http.ts';
 import { readdirSync } from 'node:fs';
+import { wireOf } from './bigint.ts';
 
 // Участник сценария: константа domain.Actor<Роль> есть только у ролей, которым что-то разрешено (ir.actors);
 // объявленная, но нигде не разрешённая роль (сценарий отказа по роли) — литерал с domain.Role<Роль> (R63)
@@ -298,7 +299,7 @@ export function emitTests(): void {
         s += `\t${v} := ${get}\n`;
       }
       // через HTTP (SPEC_VIA=http) — если команда доступна снаружи; иначе напрямую
-      if (route) s += `\terr := h.call(${actorLit}, ${F ? q(route.path) : pathExpr(route.path, tid)}, ${bq(JSON.stringify(sc.when.args))}, func() error {\n` +
+      if (route) s += `\terr := h.call(${actorLit}, ${F ? q(route.path) : pathExpr(route.path, tid)}, ${bq(JSON.stringify(wireOf(cmdIR.params, sc.when.args, ir.types)))}, func() error {\n` +
         `\t\t_, err := ${direct}\n` +
         `\t\treturn err\n` +
         `\t})\n`;
@@ -435,7 +436,7 @@ func (h *harness) journaled(command, outcome, actorID, role string) {
 func (h *harness) notified(want string) {
 	h.t.Helper()
 	var w []map[string]any
-	_ = json.Unmarshal([]byte(want), &w)
+	_ = jsonDecode([]byte(want), &w)
 	var got []${RT}.Notification
 	for _, n := range h.st.Notifications()[h.notesFrom:] {
 		if !n.Withdrawn {

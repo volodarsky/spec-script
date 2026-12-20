@@ -105,7 +105,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <aside>
 <nav class="docs"><a class="doc" href="index.html">lab: документация</a><a class="doc" href="api.html">HTTP API</a><a class="doc" href="model.html">Модель системы</a><a class="doc" href="scenarios.html">Сценарии</a><a class="doc cur" href="schema.html">Реляционная схема (PostgreSQL)</a></nav>
 
-<details class="toc" open><summary>Разделы</summary><ol><li><a href="#содержание">Содержание</a><li><a href="#t-dict_case_type">1. dict_case_type — CaseType — CaseType</a><li><a href="#t-unit">2. unit — Unit — Unit</a><li><a href="#t-staff">3. staff — Staff — Staff</a><li><a href="#t-board">4. board — Board — Board</a><li><a href="#t-board_member">5. board_member — Board: члены — списки «expertIds», «headIds»</a><li><a href="#t-board_role">6. board_role — Board: роли членов</a><li><a href="#t-kno_case--review">7. kno_case — Review — Review</a><li><a href="#t-task">8. task — Task — Task</a><li><a href="#t-kno_case">9. kno_case — Заявка — Case</a><li><a href="#t-case_unit_ids">10. case_unit_ids — Заявка: список «unitIds» — Case.unitIds</a><li><a href="#t-work_calendar">11. work_calendar — WorkCalendar — WorkCalendar</a><li><a href="#t-link">12. link — Link — Link</a><li><a href="#t-region">13. region — Region — Region</a><li><a href="#t-period">14. period — Period — Period</a><li><a href="#t-probe">15. probe — Probe — Probe</a><li><a href="#t-label">16. label — Label — Label</a><li><a href="#t-pool">17. pool — Pool — Pool</a><li><a href="#t-deal_extra">18. deal_extra — DealExtra — DealExtra</a><li><a href="#t-deal">19. deal — Deal — Deal</a><li><a href="#t-ticket">20. ticket — Обращение — Ticket</a><li><a href="#t-lot">21. lot — Lot — Lot</a><li><a href="#t-dict_case_kind">22. dict_case_kind — DictCaseKind — DictCaseKind</a><li><a href="#t-dict_channel">23. dict_channel — Канал связи — DictChannel</a><li><a href="#t-outbox">24. outbox — служебная</a><li><a href="#t-journal">journal — служебная</a><li><a href="#t-notifications">25. notifications — служебная</a></li></ol></details>
+<details class="toc" open><summary>Разделы</summary><ol><li><a href="#содержание">Содержание</a><li><a href="#t-dict_case_type">1. dict_case_type — CaseType — CaseType</a><li><a href="#t-unit">2. unit — Unit — Unit</a><li><a href="#t-staff">3. staff — Staff — Staff</a><li><a href="#t-board">4. board — Board — Board</a><li><a href="#t-board_member">5. board_member — Board: члены — списки «expertIds», «headIds»</a><li><a href="#t-board_role">6. board_role — Board: роли членов</a><li><a href="#t-kno_case--review">7. kno_case — Review — Review</a><li><a href="#t-task">8. task — Task — Task</a><li><a href="#t-kno_case">9. kno_case — Заявка — Case</a><li><a href="#t-case_unit_ids">10. case_unit_ids — Заявка: список «unitIds» — Case.unitIds</a><li><a href="#t-work_calendar">11. work_calendar — WorkCalendar — WorkCalendar</a><li><a href="#t-link">12. link — Link — Link</a><li><a href="#t-region">13. region — Region — Region</a><li><a href="#t-period">14. period — Period — Period</a><li><a href="#t-probe">15. probe — Probe — Probe</a><li><a href="#t-label">16. label — Label — Label</a><li><a href="#t-pool">17. pool — Pool — Pool</a><li><a href="#t-deal_extra">18. deal_extra — DealExtra — DealExtra</a><li><a href="#t-deal">19. deal — Deal — Deal</a><li><a href="#t-ticket">20. ticket — Обращение — Ticket</a><li><a href="#t-lot">21. lot — Lot — Lot</a><li><a href="#t-meter">22. meter — Meter — Meter</a><li><a href="#t-meter_marks">23. meter_marks — Meter: список «отметки» — Meter.marks</a><li><a href="#t-dict_case_kind">24. dict_case_kind — DictCaseKind — DictCaseKind</a><li><a href="#t-dict_channel">25. dict_channel — Канал связи — DictChannel</a><li><a href="#t-outbox">26. outbox — служебная</a><li><a href="#t-journal">journal — служебная</a><li><a href="#t-notifications">27. notifications — служебная</a></li></ol></details>
 </aside>
 <main>
 <!-- Сгенерировано из модели (tsp/) и profile.yaml командой specscript render / gen. Не редактировать. --><h1 id="реляционная-схема-postgresql">Реляционная схема (PostgreSQL)</h1>
@@ -133,14 +133,16 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><a href="#t-deal">19. deal</a> — Deal — <code>Deal</code></li>
 <li><a href="#t-ticket">20. ticket</a> — Обращение — <code>Ticket</code></li>
 <li><a href="#t-lot">21. lot</a> — Lot — <code>Lot</code></li>
-<li><a href="#t-dict_case_kind">22. dict_case_kind</a> — DictCaseKind — <code>DictCaseKind</code></li>
-<li><a href="#t-dict_channel">23. dict_channel</a> — Канал связи — <code>DictChannel</code></li>
-<li><a href="#t-outbox">24. outbox</a> — служебная: события до отправки</li>
+<li><a href="#t-meter">22. meter</a> — Meter — <code>Meter</code></li>
+<li><a href="#t-meter_marks">23. meter_marks</a> — Meter: список «отметки» — <code>Meter.marks</code></li>
+<li><a href="#t-dict_case_kind">24. dict_case_kind</a> — DictCaseKind — <code>DictCaseKind</code></li>
+<li><a href="#t-dict_channel">25. dict_channel</a> — Канал связи — <code>DictChannel</code></li>
+<li><a href="#t-outbox">26. outbox</a> — служебная: события до отправки</li>
 <li><a href="#t-journal">journal</a> — служебная: журнал действий</li>
-<li><a href="#t-notifications">25. notifications</a> — служебная: уведомления участникам</li>
+<li><a href="#t-notifications">27. notifications</a> — служебная: уведомления участникам</li>
 </ul>
 <p><strong>Связи:</strong></p>
-<section class="relations"><h3>Карта связей</h3><p>Слева — таблица, справа — кто на неё ссылается и по какому полю.</p><div class="map-scroll"><div class="map-lines"><div class="family"><a href="#er-board">board</a><ul><li><a href="#er-board_member">board_member<span>члены</span></a></li><li><a href="#er-kno_case">kno_case<span>board_id · необяз.</span></a></li></ul></div><div class="family"><a href="#er-staff">staff</a><ul><li><a href="#er-board_member">board_member<span>staff_id</span></a></li><li><a href="#er-kno_case">kno_case<span>review_reviewer_id · необяз.</span></a></li><li><a href="#er-kno_case">kno_case<span>owner_id · необяз.</span></a></li><li><a href="#er-probe">probe<span>owner_id · необяз.</span></a></li></ul></div><div class="family"><a href="#er-board_member">board_member</a><ul><li><a href="#er-board_role">board_role<span>роли</span></a></li></ul></div><div class="family"><a href="#er-kno_case">kno_case</a><ul><li><a href="#er-task">task<span>case_id</span></a></li><li><a href="#er-task">task<span>review_id · необяз.</span></a></li><li><a href="#er-kno_case">kno_case<span>previous_id · необяз.</span></a></li><li><a href="#er-case_unit_ids">case_unit_ids<span>unitIds</span></a></li><li><a href="#er-link">link<span>child_case_id</span></a></li><li><a href="#er-link">link<span>parent_case_id</span></a></li><li><a href="#er-probe">probe<span>case_id · необяз.</span></a></li></ul></div><div class="family"><a href="#er-dict_case_type">dict_case_type</a><ul><li><a href="#er-task">task<span>case_type_code · необяз.</span></a></li></ul></div><div class="family"><a href="#er-task">task</a><ul><li><a href="#er-task">task<span>parent_task_id · необяз.</span></a></li><li><a href="#er-kno_case">kno_case<span>last_task_id · необяз.</span></a></li></ul></div><div class="family"><a href="#er-unit">unit</a><ul><li><a href="#er-kno_case">kno_case<span>unit_id · необяз.</span></a></li><li><a href="#er-case_unit_ids">case_unit_ids<span>value</span></a></li></ul></div><div class="family"><a href="#er-dict_case_kind">dict_case_kind</a><ul><li><a href="#er-kno_case">kno_case<span>kind</span></a></li><li><a href="#er-probe">probe<span>kind</span></a></li><li><a href="#er-pool">pool<span>kind</span></a></li></ul></div><div class="family"><a href="#er-dict_channel">dict_channel</a><ul><li><a href="#er-kno_case">kno_case<span>in_channel</span></a></li></ul></div><div class="family"><a href="#er-region">region</a><ul><li><a href="#er-period">period<span>region_id · необяз.</span></a></li></ul></div><div class="family"><a href="#er-period">period</a><ul><li><a href="#er-period">period<span>previous_id · необяз.</span></a></li></ul></div><div class="family"><a href="#er-probe">probe</a><ul><li><a href="#er-probe">probe<span>parent_id · необяз.</span></a></li></ul></div><div class="family"><a href="#er-deal">deal</a><ul><li><a href="#er-deal_extra">deal_extra<span>deal_id</span></a></li></ul></div><div class="family"><a href="#er-pool">pool</a><ul><li><a href="#er-deal">deal<span>a_id</span></a></li><li><a href="#er-deal">deal<span>b_id</span></a></li></ul></div></div></div></section><div class="er"><section class="er-t" id="er-dict_case_type"><h5><a href="#t-dict_case_type"><code>dict_case_type</code></a></h5><ul><li><code>code</code> <span class="note">text</span> <b>PK</b></li><li class="note">ещё колонок: 7</li></ul><p class="note">На неё ссылаются: <a href="#er-task">task</a></p></section>
+<section class="relations"><h3>Карта связей</h3><p>Слева — таблица, справа — кто на неё ссылается и по какому полю.</p><div class="map-scroll"><div class="map-lines"><div class="family"><a href="#er-board">board</a><ul><li><a href="#er-board_member">board_member<span>члены</span></a></li><li><a href="#er-kno_case">kno_case<span>board_id · необяз.</span></a></li></ul></div><div class="family"><a href="#er-staff">staff</a><ul><li><a href="#er-board_member">board_member<span>staff_id</span></a></li><li><a href="#er-kno_case">kno_case<span>review_reviewer_id · необяз.</span></a></li><li><a href="#er-kno_case">kno_case<span>owner_id · необяз.</span></a></li><li><a href="#er-probe">probe<span>owner_id · необяз.</span></a></li></ul></div><div class="family"><a href="#er-board_member">board_member</a><ul><li><a href="#er-board_role">board_role<span>роли</span></a></li></ul></div><div class="family"><a href="#er-kno_case">kno_case</a><ul><li><a href="#er-task">task<span>case_id</span></a></li><li><a href="#er-task">task<span>review_id · необяз.</span></a></li><li><a href="#er-kno_case">kno_case<span>previous_id · необяз.</span></a></li><li><a href="#er-case_unit_ids">case_unit_ids<span>unitIds</span></a></li><li><a href="#er-link">link<span>child_case_id</span></a></li><li><a href="#er-link">link<span>parent_case_id</span></a></li><li><a href="#er-probe">probe<span>case_id · необяз.</span></a></li></ul></div><div class="family"><a href="#er-dict_case_type">dict_case_type</a><ul><li><a href="#er-task">task<span>case_type_code · необяз.</span></a></li></ul></div><div class="family"><a href="#er-task">task</a><ul><li><a href="#er-task">task<span>parent_task_id · необяз.</span></a></li><li><a href="#er-kno_case">kno_case<span>last_task_id · необяз.</span></a></li></ul></div><div class="family"><a href="#er-unit">unit</a><ul><li><a href="#er-kno_case">kno_case<span>unit_id · необяз.</span></a></li><li><a href="#er-case_unit_ids">case_unit_ids<span>value</span></a></li></ul></div><div class="family"><a href="#er-dict_case_kind">dict_case_kind</a><ul><li><a href="#er-kno_case">kno_case<span>kind</span></a></li><li><a href="#er-probe">probe<span>kind</span></a></li><li><a href="#er-pool">pool<span>kind</span></a></li></ul></div><div class="family"><a href="#er-dict_channel">dict_channel</a><ul><li><a href="#er-kno_case">kno_case<span>in_channel</span></a></li></ul></div><div class="family"><a href="#er-region">region</a><ul><li><a href="#er-period">period<span>region_id · необяз.</span></a></li></ul></div><div class="family"><a href="#er-period">period</a><ul><li><a href="#er-period">period<span>previous_id · необяз.</span></a></li></ul></div><div class="family"><a href="#er-probe">probe</a><ul><li><a href="#er-probe">probe<span>parent_id · необяз.</span></a></li></ul></div><div class="family"><a href="#er-deal">deal</a><ul><li><a href="#er-deal_extra">deal_extra<span>deal_id</span></a></li></ul></div><div class="family"><a href="#er-pool">pool</a><ul><li><a href="#er-deal">deal<span>a_id</span></a></li><li><a href="#er-deal">deal<span>b_id</span></a></li></ul></div><div class="family"><a href="#er-meter">meter</a><ul><li><a href="#er-meter_marks">meter_marks<span>отметки</span></a></li></ul></div></div></div></section><div class="er"><section class="er-t" id="er-dict_case_type"><h5><a href="#t-dict_case_type"><code>dict_case_type</code></a></h5><ul><li><code>code</code> <span class="note">text</span> <b>PK</b></li><li class="note">ещё колонок: 7</li></ul><p class="note">На неё ссылаются: <a href="#er-task">task</a></p></section>
 <section class="er-t" id="er-unit"><h5><a href="#t-unit"><code>unit</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li class="note">ещё колонок: 2</li></ul><p class="note">На неё ссылаются: <a href="#er-kno_case">kno_case</a>, <a href="#er-case_unit_ids">case_unit_ids</a></p></section>
 <section class="er-t" id="er-staff"><h5><a href="#t-staff"><code>staff</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li class="note">ещё колонок: 3</li></ul><p class="note">На неё ссылаются: <a href="#er-board_member">board_member</a>, <a href="#er-kno_case">kno_case</a>, <a href="#er-probe">probe</a></p></section>
 <section class="er-t" id="er-board"><h5><a href="#t-board"><code>board</code></a></h5><ul><li><code>id</code> <span class="note">uuid</span> <b>PK</b></li><li class="note">ещё колонок: 2</li></ul><p class="note">На неё ссылаются: <a href="#er-board_member">board_member</a>, <a href="#er-kno_case">kno_case</a></p></section>
@@ -160,6 +162,8 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <section class="er-t" id="er-deal"><h5><a href="#t-deal"><code>deal</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li><code>a_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-pool">pool</a></li><li><code>b_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-pool">pool</a></li><li class="note">ещё колонок: 4</li></ul><p class="note">На неё ссылаются: <a href="#er-deal_extra">deal_extra</a></p></section>
 <section class="er-t" id="er-ticket"><h5><a href="#t-ticket"><code>ticket</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li class="note">ещё колонок: 7</li></ul></section>
 <section class="er-t" id="er-lot"><h5><a href="#t-lot"><code>lot</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li class="note">ещё колонок: 6</li></ul></section>
+<section class="er-t" id="er-meter"><h5><a href="#t-meter"><code>meter</code></a></h5><ul><li><code>id</code> <span class="note">bigint</span> <b>PK</b></li><li class="note">ещё колонок: 5</li></ul><p class="note">На неё ссылаются: <a href="#er-meter_marks">meter_marks</a></p></section>
+<section class="er-t" id="er-meter_marks"><h5><a href="#t-meter_marks"><code>meter_marks</code></a></h5><ul><li><code>meter_id</code> <span class="note">bigint</span> <b>FK</b> → <a href="#er-meter">meter</a></li><li class="note">ещё колонок: 2</li></ul></section>
 <section class="er-t" id="er-dict_case_kind"><h5><a href="#t-dict_case_kind"><code>dict_case_kind</code></a></h5><ul><li><code>code</code> <span class="note">text</span> <b>PK</b></li><li class="note">ещё колонок: 8</li></ul><p class="note">На неё ссылаются: <a href="#er-kno_case">kno_case</a>, <a href="#er-probe">probe</a>, <a href="#er-pool">pool</a></p></section>
 <section class="er-t" id="er-dict_channel"><h5><a href="#t-dict_channel"><code>dict_channel</code></a></h5><ul><li><code>code</code> <span class="note">text</span> <b>PK</b></li><li class="note">ещё колонок: 6</li></ul><p class="note">На неё ссылаются: <a href="#er-kno_case">kno_case</a></p></section></div>
 <h2 id="t-dict_case_type"><a id="1-dict-case-type-casetype-casetype"></a>1. <code>dict_case_type</code> — CaseType — <code>CaseType</code></h2>
@@ -1541,7 +1545,107 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<h2 id="t-dict_case_kind"><a id="22-dict-case-kind-dictcasekind-dictcasekind"></a>22. <code>dict_case_kind</code> — DictCaseKind — <code>DictCaseKind</code></h2>
+<h2 id="t-meter"><a id="22-meter-meter-meter"></a>22. <code>meter</code> — Meter — <code>Meter</code></h2>
+<p>Строка — один агрегат «Meter» (<a href="model.html#meter">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Колонка</th>
+<th>Тип</th>
+<th>Пусто</th>
+<th>Поле модели</th>
+<th>Ограничения</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>id</code></td>
+<td>bigint</td>
+<td>нет</td>
+<td>id <code>id</code></td>
+<td><strong>первичный ключ</strong></td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>text</td>
+<td>нет</td>
+<td>status <code>status</code></td>
+<td>одно из: «Active» <code>Active</code>, «Sealed» <code>Sealed</code> — <code>meter_status_check</code></td>
+</tr>
+<tr>
+<td><code>serial</code></td>
+<td>bigint</td>
+<td>нет</td>
+<td>номер прибора <code>serial</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>reading</code></td>
+<td>bigint</td>
+<td>нет</td>
+<td>показание <code>reading</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>tariff</code></td>
+<td>bigint</td>
+<td>нет</td>
+<td>тариф (с сотыми) <code>tariff</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>step</code></td>
+<td>bigint</td>
+<td>нет</td>
+<td>шаг <code>step</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>row_version</code></td>
+<td>bigint</td>
+<td>нет</td>
+<td>—</td>
+<td>версия записи, <code>DEFAULT 0</code></td>
+</tr>
+</tbody></table>
+</div>
+<p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
+<h2 id="t-meter_marks"><a id="23-meter-marks-meter-список-отметки-meter-marks"></a>23. <code>meter_marks</code> — Meter: список «отметки» — <code>Meter.marks</code></h2>
+<p>Строка — элемент списка, по порядку <code>pos</code>; удаляется вместе с агрегатом (<a href="#t-meter">meter</a>).</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Колонка</th>
+<th>Тип</th>
+<th>Пусто</th>
+<th>Поле модели</th>
+<th>Ограничения</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>value</code></td>
+<td>bigint</td>
+<td>нет</td>
+<td>отметки (значение)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>meter_id</code></td>
+<td>bigint</td>
+<td>нет</td>
+<td>—</td>
+<td>ссылка → <a href="#t-meter">meter</a>, удаление каскадом; первичный ключ вместе с <code>pos</code></td>
+</tr>
+<tr>
+<td><code>pos</code></td>
+<td>integer</td>
+<td>нет</td>
+<td>—</td>
+<td>порядок в списке</td>
+</tr>
+</tbody></table>
+</div>
+<p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
+<h2 id="t-dict_case_kind"><a id="24-dict-case-kind-dictcasekind-dictcasekind"></a>24. <code>dict_case_kind</code> — DictCaseKind — <code>DictCaseKind</code></h2>
 <p>Строка — один агрегат «DictCaseKind» (<a href="model.html#dictcasekind">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
@@ -1631,7 +1735,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <p><strong>Строки не удаляются</strong> (<code>@noDelete</code>): триггеры <code>specscript_no_delete</code> и <code>specscript_no_truncate</code> запрещают DELETE и TRUNCATE.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<h2 id="t-dict_channel"><a id="23-dict-channel-канал-связи-dictchannel"></a>23. <code>dict_channel</code> — Канал связи — <code>DictChannel</code></h2>
+<h2 id="t-dict_channel"><a id="25-dict-channel-канал-связи-dictchannel"></a>25. <code>dict_channel</code> — Канал связи — <code>DictChannel</code></h2>
 <p>Строка — один агрегат «Канал связи» (<a href="model.html#dictchannel">в модели</a>). <code>row_version</code> — версия для оптимистической блокировки (ETag в API).</p>
 <div class="table"><table>
 <thead>
@@ -1707,13 +1811,13 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <p><strong>Строки не удаляются</strong> (<code>@noDelete</code>): триггеры <code>specscript_no_delete</code> и <code>specscript_no_truncate</code> запрещают DELETE и TRUNCATE.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<h2 id="t-outbox"><a id="24-outbox-служебная"></a>24. <code>outbox</code> — служебная</h2>
+<h2 id="t-outbox"><a id="26-outbox-служебная"></a>26. <code>outbox</code> — служебная</h2>
 <p>События команд записываются в той же транзакции, что и агрегат, и потом отправляются (outbox). Колонки: <code>id</code> bigserial, <code>name</code> — имя события, <code>aggregate</code>, <code>aggregate_id</code>, <code>data</code> jsonb, <code>created_at</code>. Ещё одна служебная — <code>schema_migrations</code> (применённые миграции). Таблицы <code>impl/</code> — в миграциях с <code>-- impl:</code>, модель их не описывает.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <h2 id="t-journal"><a id="journal-служебная"></a><code>journal</code> — служебная</h2>
 <p>Журнал действий (<code>profile.yaml: journal: true</code>): каждая команда в своей транзакции пишет, кто (<code>actor_id</code>, <code>actor_role</code>), какой командой (<code>command</code>), над каким объектом (<code>aggregate</code>, <code>aggregate_id</code>), с каким итогом (<code>outcome</code>: <code>ok</code> или код отказа), что изменилось (<code>changes</code>: поле → было и стало), какие события (<code>events</code>) и что создано (<code>created</code>). Отказ по правилу — отдельной записью. Триггеры запрещают UPDATE, DELETE и TRUNCATE.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<h2 id="t-notifications"><a id="25-notifications-служебная"></a>25. <code>notifications</code> — служебная</h2>
+<h2 id="t-notifications"><a id="27-notifications-служебная"></a>27. <code>notifications</code> — служебная</h2>
 <p>Уведомления участникам (<a href="model.html#%D1%83%D0%B2%D0%B5%D0%B4%D0%BE%D0%BC%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F">правила</a>) записываются в той же транзакции, что и изменения команды. Колонки: <code>id</code> bigserial — постоянный номер, <code>seq</code> — курсор (растёт при записи и при снятии), <code>recipient</code> — id участника, <code>event</code> — имя события, <code>text</code>, <code>link</code>, <code>key</code> — ключ для снятия, <code>withdrawn</code> — снято, <code>created_at</code>. Индексы: (<code>recipient</code>, <code>seq</code>) — «мои после курсора», (<code>key</code>) — снятие.</p>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 

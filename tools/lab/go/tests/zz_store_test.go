@@ -4,7 +4,6 @@ package tests
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"os"
 	"slices"
@@ -55,6 +54,8 @@ type store interface {
 	Ticket(id string) *domain.Ticket
 	PutLot(*domain.Lot)
 	Lot(id string) *domain.Lot
+	PutMeter(*domain.Meter)
+	Meter(id string) *domain.Meter
 	PutDictCaseKind(*domain.DictCaseKind)
 	DictCaseKind(id string) *domain.DictCaseKind
 	PutDictChannel(*domain.DictChannel)
@@ -124,6 +125,9 @@ func (h *harness) snapshot() snapshot {
 	for _, id := range h.st.IDs("Lot") {
 		w.put("Lot", id, h.st.Lot(id))
 	}
+	for _, id := range h.st.IDs("Meter") {
+		w.put("Meter", id, h.st.Meter(id))
+	}
 	for _, id := range h.st.IDs("DictCaseKind") {
 		w.put("DictCaseKind", id, h.st.DictCaseKind(id))
 	}
@@ -147,7 +151,7 @@ func (h *harness) journaled(command, outcome, actorID, role string) {
 	}
 }
 
-var testIDs = specrt.NewScenarioIDs(map[string]string{"Unit": specrt.IDNumber, "Board": specrt.IDUUID, "Review": specrt.IDNumber, "Task": specrt.IDNumber, "Case": specrt.IDUUID, "Link": specrt.IDNumber, "Period": specrt.IDNumber, "Probe": specrt.IDNumber, "Label": specrt.IDNumber, "Pool": specrt.IDNumber, "DealExtra": specrt.IDNumber, "Deal": specrt.IDNumber, "Ticket": specrt.IDNumber, "Lot": specrt.IDNumber})
+var testIDs = specrt.NewScenarioIDs(map[string]string{"Unit": specrt.IDNumber, "Board": specrt.IDUUID, "Review": specrt.IDNumber, "Task": specrt.IDNumber, "Case": specrt.IDUUID, "Link": specrt.IDNumber, "Period": specrt.IDNumber, "Probe": specrt.IDNumber, "Label": specrt.IDNumber, "Pool": specrt.IDNumber, "DealExtra": specrt.IDNumber, "Deal": specrt.IDNumber, "Ticket": specrt.IDNumber, "Lot": specrt.IDNumber, "Meter": specrt.IDNumber})
 
 // testRules — заглушка внешних правил: результат из сценария (given.rules), по умолчанию выполнено.
 type testRules map[string]bool
@@ -202,7 +206,7 @@ func newAPI(svc *domain.Service) http.Handler {
 func (h *harness) notified(want string) {
 	h.t.Helper()
 	var w []map[string]any
-	_ = json.Unmarshal([]byte(want), &w)
+	_ = jsonDecode([]byte(want), &w)
 	var got []specrt.Notification
 	for _, n := range h.st.Notifications()[h.notesFrom:] {
 		if !n.Withdrawn {

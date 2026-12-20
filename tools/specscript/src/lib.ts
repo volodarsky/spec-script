@@ -12,6 +12,7 @@ import { loadProfile, type Profile } from './rel.ts';
 import { snake } from './storage-ir.ts';
 import { idWalker, plain } from './scenario-ids.ts';
 import { scaledValue } from './scale.ts';
+import { bigOn, canonInt, inInt64, irHasBig, outOfInt64, setBig } from './bigint.ts';
 import { MOMENT_RE } from './moment.ts';
 import { IR_VERSION, normalizeCommand, type Branch, type Command, type CommandSource, type Creates, type Invocation, type SourcePoint } from './command-ir.ts';
 export type { Branch, Command, Creates, Invocation } from './command-ir.ts';
@@ -461,6 +462,7 @@ export function parseIR(text: string, path: string): IR {
     }
   }
   ir.irVersion = IR_VERSION;
+  setBig(irHasBig(ir));   // @bigint: точные целые в сценариях и CEL (src/bigint.ts)
   return ir;
 }
 
@@ -625,7 +627,8 @@ export const DEFAULT_AT = momentOf('2026-01-01T09:00:00+03:00') as string;
 export function momentsOf(ir: IR, fields: Record<string, Field> | undefined, data: unknown, errors: string[] = [], where = ''): unknown {
   if (!fields || !data || typeof data !== 'object' || Array.isArray(data)) return data;
   const conv = (f: any, v: any, at: string): any => f?.type === 'utcDateTime' ? momentOf(v)
-    : f?.type === 'int' && f.scale ? (r => ('error' in r ? (errors.push(`${at}: ${r.error}`), v) : r.value))(scaledValue(f.scale, v))
+    : f?.type === 'int' && typeof v === 'bigint' && !f.big ? (errors.push(`${at}: «${v}» — число вне точного диапазона целых сценария (у поля нет @bigint)`), v)
+    : f?.type === 'int' && f.scale ? (r => ('error' in r ? (errors.push(`${at}: ${r.error}`), v) : r.value))(scaledValue(f.scale, v, f.big))
     : f?.type === 'list' && Array.isArray(v) ? v.map(x => conv(f.of, x, at))
     : f?.type === 'model' ? momentsOf(ir, (ir as any).types?.[f.model], v, errors, at) : v;
   return Object.fromEntries(Object.entries(data).map(([k, v]) => [k, conv(fields[k], v, where ? `${where}.${k}` : k)]));
@@ -793,8 +796,12 @@ const toCel = (v: unknown): unknown =>
   : Array.isArray(v) ? v.map(toCel)
   : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, toCel(x)]))
   : v;
+// модель с @bigint: целое вне точного диапазона number — bigint (поле без отметки проверит запись), вне int64 — ошибка
+const bigFromCel = (v: bigint) => { if (!inInt64(v)) throw new RangeError(`${outOfInt64(v)}: переполнение`); return canonInt(v); };
+// целое результата (итоги сводок, вычисления): без @bigint в модели — точно до 2^53, с ним — до int64
+export const resultInteger = (v: bigint | number): number | bigint => (bigOn() ? bigFromCel(BigInt(v)) : scenarioInteger(v));
 const fromCel = (v: unknown): unknown =>
-  typeof v === 'bigint' ? scenarioInteger(v)
+  typeof v === 'bigint' ? (bigOn() ? bigFromCel(v) : scenarioInteger(v))
   : Array.isArray(v) ? v.map(fromCel)
   : v instanceof Map ? Object.fromEntries([...v].map(([k, x]) => [k, fromCel(x)]))
   : v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fromCel(x)]))

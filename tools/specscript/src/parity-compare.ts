@@ -1,5 +1,6 @@
 // Наблюдение шага команды в общем виде — для сравнения симулятора с Go (parity, explore --go).
 import type { Dict, IR } from './lib.ts';
+import { wireOf } from './bigint.ts';
 
 // Симулятор хранит объекты модели, Go возвращает структуры с Version,
 // вычисляемыми методами и nil вместо пустого обязательного списка.
@@ -29,7 +30,8 @@ export function comparable(ir: IR, step: Dict, go: boolean) {
     const schema = (ir as any).events?.[e.name] ?? {};
     const data = e.data && typeof e.data === 'object' ? Object.fromEntries(Object.entries<unknown>(e.data)
       .filter(([k, v]) => !(v == null && (schema[k]?.optional || v === undefined)))) : e.data;
-    return { ...e, data };
+    // данные события — в форме контракта: целое с @bigint у Go — строкой (тег ,string), у симулятора — числом
+    return { ...e, data: go ? data : wireOf(schema, data, (ir as any).types) };
   });
   return { error: step.error ?? null, ensures: step.ensures ?? null, states, created, events, notified: step.notified,
     withdrawn: [...new Set(step.withdrawn)].sort(), stray: go ? step.stray ?? [] : [] };

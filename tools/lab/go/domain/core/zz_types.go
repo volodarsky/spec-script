@@ -151,6 +151,13 @@ const (
 	LotStatusShipped LotStatus = "Shipped"
 )
 
+type MeterStatus string
+
+const (
+	MeterStatusActive MeterStatus = "Active"
+	MeterStatusSealed MeterStatus = "Sealed"
+)
+
 type DictCaseKindStatus string
 
 const (
@@ -260,6 +267,11 @@ type LotTotalsRow struct {
 	AvgTons   *int64    `json:"avgTons,omitempty"`
 	AvgWagons *int64    `json:"avgWagons,omitempty"`
 	AvgTonsW  *int64    `json:"avgTonsW,omitempty"`
+}
+
+type MeterReading struct {
+	Serial  int64 `json:"serial"`
+	Reading int64 `json:"reading"`
 }
 
 // CaseType — агрегат. Version — номер изменения (хранилище проверяет его при записи; ETag в HTTP).
@@ -650,6 +662,24 @@ type Lot struct {
 
 // JournalRefs — ссылки Lot на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
 func (x *Lot) JournalRefs() []specrt.Ref {
+	var out []specrt.Ref
+	return out
+}
+
+// Meter — агрегат. Version — номер изменения (хранилище проверяет его при записи; ETag в HTTP).
+type Meter struct {
+	ID      string      `json:"id"`
+	Status  MeterStatus `json:"status"`
+	Serial  int64       `json:"serial"`
+	Reading int64       `json:"reading"`
+	Tariff  int64       `json:"tariff"`
+	Marks   []int64     `json:"marks"`
+	Step    int64       `json:"step"`
+	Version int64       `json:"version"`
+}
+
+// JournalRefs — ссылки Meter на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
+func (x *Meter) JournalRefs() []specrt.Ref {
 	var out []specrt.Ref
 	return out
 }

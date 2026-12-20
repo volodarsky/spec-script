@@ -7,6 +7,7 @@ import { loadProfile, projectOf } from './rel.ts';
 import { sitesAt, expressionIndex } from './expr-scope.ts';
 import { httpRoutes, allowedEnabled } from './http.ts';
 import { usesNow } from './go-names.ts';
+import { bigList, bigOne } from './bigint.ts';
 
 export const MOD = projectOf().module;
 
@@ -88,8 +89,10 @@ export function goType(f: Dict): string {
   }
 }
 
-export const structFields = (fields: Dict) => Object.entries(fields)
-  .map(([n, f]: [string, any]) => `\t${pascal(n)} ${goType(f)} \`json:"${n}${f.optional ? ',omitempty' : ''}"\``)
+// wire — структура внешнего контракта (данные события): целое с @bigint — десятичной строкой (тег ,string; список —
+// specrt.BigInts), как в HTTP
+export const structFields = (fields: Dict, wire = false) => Object.entries(fields)
+  .map(([n, f]: [string, any]) => `\t${pascal(n)} ${wire && bigList(f) ? 'specrt.BigInts' : goType(f)} \`json:"${n}${f.optional ? ',omitempty' : ''}${wire && bigOne(f) ? ',string' : ''}"\``)
   .join('\n');
 
 // Функция, выражения которой читают хранилище по ходу вычисления (связь как поле значения: t.unit.headIds; рабочие дни):

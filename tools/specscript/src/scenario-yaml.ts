@@ -3,6 +3,7 @@
 import { LineCounter, isNode, parseDocument, visit } from 'yaml';
 import type { Dict } from './lib.ts';
 import { InputError } from './diagnostics.ts';
+import { bigOn, inInt64, outOfInt64 } from './bigint.ts';
 import type { SourcePoint } from './command-ir.ts';
 import { expandScenarios } from './scenario-examples.ts';
 import { scenarioNames } from './scenario-names.ts';
@@ -246,7 +247,10 @@ export function scenarioDocument(text: string, file?: string, points?: SourcePoi
     if (node.type !== 'PLAIN' || typeof node.value !== 'number') return;
     if (/^[+-]?\d+\.\d+$/.test(node.source ?? '')) node.value = node.source;
     else if (!Number.isSafeInteger(node.value)) {
-      const location = pos(node.range![0]), message = `«${node.source}» — число вне точного диапазона целых сценария`;
+      // модель с @bigint: целое по цифрам записи (тип поля проверит загрузка сценария), вне int64 — ошибка
+      const exact = bigOn() && /^[+-]?\d+$/.test(node.source ?? '') ? BigInt((node.source as string).replace(/^\+/, '')) : undefined;
+      if (exact !== undefined && inInt64(exact)) { node.value = exact; return; }
+      const location = pos(node.range![0]), message = exact !== undefined ? outOfInt64(node.source as string) : `«${node.source}» — число вне точного диапазона целых сценария`;
       throw new InputError({ source: 'scenario', code: 'scenario.integer', severity: 'error', location, message },
         `${location.file}:${location.line}: ${message}`);
     }

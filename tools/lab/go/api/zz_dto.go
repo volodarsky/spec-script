@@ -46,6 +46,8 @@ func View(x any) any {
 		return ticketView(v)
 	case *domain.Lot:
 		return lotView(v)
+	case *domain.Meter:
+		return meterView(v)
 	case *domain.DictCaseKind:
 		return dictCaseKindView(v)
 	case *domain.DictChannel:
@@ -76,6 +78,8 @@ func View(x any) any {
 		return lotWeightView(v)
 	case domain.LotTotalsRow:
 		return lotTotalsRowView(v)
+	case domain.MeterReading:
+		return meterReadingView(v)
 	}
 	return x
 }

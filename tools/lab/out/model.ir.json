@@ -4184,6 +4184,231 @@
         }
       }
     },
+    "Meter": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "enum",
+          "enum": "MeterStatus",
+          "values": [
+            "Active",
+            "Sealed"
+          ]
+        },
+        "serial": {
+          "type": "int",
+          "big": true
+        },
+        "reading": {
+          "type": "int",
+          "big": true
+        },
+        "tariff": {
+          "type": "int",
+          "scale": 2,
+          "big": true
+        },
+        "marks": {
+          "type": "list",
+          "of": {
+            "type": "int",
+            "big": true
+          }
+        },
+        "step": {
+          "type": "int"
+        }
+      },
+      "stateField": "status",
+      "initial": "Active",
+      "terminal": [
+        "Sealed"
+      ],
+      "terminalError": "MeterIsSealed",
+      "examples": {
+        "base": {
+          "id": "1",
+          "serial": 1,
+          "reading": 0,
+          "tariff": 0,
+          "marks": [],
+          "step": 1
+        }
+      },
+      "invariants": [
+        {
+          "id": "reading-not-negative",
+          "expr": "self.reading >= 0"
+        }
+      ],
+      "commands": {
+        "InstallMeter": {
+          "actors": [
+            "Clerk"
+          ],
+          "from": [],
+          "params": {
+            "serial": {
+              "type": "int",
+              "big": true
+            },
+            "reading": {
+              "type": "int",
+              "big": true,
+              "checks": [
+                {
+                  "kind": "atLeast",
+                  "value": 0,
+                  "error": "TooMuch"
+                }
+              ]
+            },
+            "tariff": {
+              "type": "int",
+              "scale": 2,
+              "big": true
+            }
+          },
+          "factory": {},
+          "guards": [
+            {
+              "expr": "input.reading >= 0",
+              "error": "TooMuch",
+              "param": "reading"
+            }
+          ],
+          "branches": [
+            {
+              "to": "Active",
+              "set": {
+                "serial": "input.serial",
+                "reading": "input.reading",
+                "tariff": "input.tariff",
+                "marks": "[]",
+                "step": "1"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "Read": {
+          "actors": [
+            "Clerk"
+          ],
+          "from": [
+            "Active"
+          ],
+          "params": {
+            "delta": {
+              "type": "int",
+              "big": true,
+              "checks": [
+                {
+                  "kind": "atLeast",
+                  "value": 0,
+                  "error": "TooMuch"
+                }
+              ]
+            }
+          },
+          "guards": [
+            {
+              "expr": "input.delta >= 0",
+              "error": "TooMuch",
+              "param": "delta"
+            },
+            {
+              "expr": "input.delta <= (9223372036854775807 - self.reading)",
+              "error": "TooMuch"
+            }
+          ],
+          "eventSet": {
+            "MeterRead": {
+              "reading": "self.reading + input.delta"
+            }
+          },
+          "lets": {
+            "room": {
+              "expr": "9223372036854775807 - self.reading",
+              "label": "запас до предела"
+            },
+            "next": {
+              "expr": "self.reading + input.delta",
+              "label": "новое показание"
+            }
+          },
+          "branches": [
+            {
+              "set": {
+                "reading": "self.reading + input.delta",
+                "marks": "self.marks + [(self.reading + input.delta)]",
+                "step": "self.step + 1"
+              },
+              "emits": [
+                "MeterRead"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ],
+          "letSrc": {
+            "input.delta <= (9223372036854775807 - self.reading)": "input.delta <= room",
+            "self.reading + input.delta": "next",
+            "self.marks + [(self.reading + input.delta)]": "self.marks + [next]"
+          }
+        },
+        "Seal": {
+          "actors": [
+            "Clerk"
+          ],
+          "from": [
+            "Active"
+          ],
+          "params": {},
+          "branches": [
+            {
+              "to": "Sealed",
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        }
+      },
+      "views": {
+        "MetersFrom": {
+          "actors": [
+            "Clerk"
+          ],
+          "params": {
+            "from": {
+              "type": "int",
+              "big": true
+            }
+          },
+          "filter": "self.reading >= input.from",
+          "order": [
+            {
+              "field": "reading"
+            }
+          ],
+          "projection": {
+            "model": "MeterReading",
+            "fields": {
+              "serial": "self.serial",
+              "reading": "self.reading"
+            }
+          }
+        }
+      }
+    },
     "DictCaseKind": {
       "fields": {
         "id": {
@@ -4818,6 +5043,16 @@
         "scale": 2,
         "optional": true
       }
+    },
+    "MeterReading": {
+      "serial": {
+        "type": "int",
+        "big": true
+      },
+      "reading": {
+        "type": "int",
+        "big": true
+      }
     }
   },
   "enums": {
@@ -4888,6 +5123,10 @@
     "LotStatus": [
       "Open",
       "Shipped"
+    ],
+    "MeterStatus": [
+      "Active",
+      "Sealed"
     ],
     "DictCaseKindStatus": [
       "Active",
@@ -4965,6 +5204,22 @@
         "type": "int",
         "unit": "kopeck"
       }
+    },
+    "MeterRead": {
+      "meterId": {
+        "type": "string"
+      },
+      "serial": {
+        "type": "int",
+        "big": true
+      },
+      "reading": {
+        "type": "int",
+        "big": true
+      },
+      "step": {
+        "type": "int"
+      }
     }
   },
   "errors": [
@@ -4989,6 +5244,8 @@
     "NotAllocated",
     "LotIsShipped",
     "TooLight",
+    "MeterIsSealed",
+    "TooMuch",
     "DictionaryPeriodInvalid",
     "DictionaryCodeInvalid"
   ],
@@ -4998,14 +5255,14 @@
     "Review.FinishReview": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 160,
+        "line": 161,
         "column": 3
       },
       "branches": [],
       "effects": {
         "note": {
           "file": "tsp/main.tsp",
-          "line": 159,
+          "line": 160,
           "column": 3
         }
       }
@@ -5013,14 +5270,14 @@
     "Review.Rescore": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 166,
+        "line": 167,
         "column": 3
       },
       "branches": [],
       "effects": {
         "score": {
           "file": "tsp/main.tsp",
-          "line": 165,
+          "line": 166,
           "column": 3
         }
       }
@@ -5028,13 +5285,13 @@
     "WorkCalendar.PublishYear": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 205,
+        "line": 206,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 204,
+          "line": 205,
           "column": 3
         }
       ]
@@ -5042,13 +5299,13 @@
     "Staff.CreateStaff": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 246,
+        "line": 247,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 245,
+          "line": 246,
           "column": 3
         }
       ]
@@ -5056,13 +5313,13 @@
     "Board.CreateBoard": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 254,
+        "line": 255,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 253,
+          "line": 254,
           "column": 3
         }
       ]
@@ -5070,13 +5327,13 @@
     "Board.AddExpert": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 259,
+        "line": 260,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 258,
+          "line": 259,
           "column": 3
         }
       ]
@@ -5084,13 +5341,13 @@
     "Case.Open": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 306,
+        "line": 307,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 304,
+          "line": 305,
           "column": 3
         }
       ]
@@ -5098,14 +5355,14 @@
     "Case.AddTask": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 312,
+        "line": 313,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/main.tsp",
-          "line": 311,
+          "line": 312,
           "column": 3
         }
       ]
@@ -5113,14 +5370,14 @@
     "Case.AddTaskTaken": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 319,
+        "line": 320,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/main.tsp",
-          "line": 318,
+          "line": 319,
           "column": 3
         }
       ]
@@ -5128,18 +5385,18 @@
     "Case.Remark": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 325,
+        "line": 326,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 323,
+          "line": 324,
           "column": 3
         },
         {
           "file": "tsp/main.tsp",
-          "line": 324,
+          "line": 325,
           "column": 3
         }
       ]
@@ -5147,13 +5404,13 @@
     "Case.Close": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 331,
+        "line": 332,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 330,
+          "line": 331,
           "column": 3
         }
       ]
@@ -5161,13 +5418,13 @@
     "Case.Plan": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 340,
+        "line": 341,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 336,
+          "line": 337,
           "column": 3
         }
       ]
@@ -5175,19 +5432,19 @@
     "Case.Fork": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 348,
+        "line": 349,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/main.tsp",
-          "line": 346,
+          "line": 347,
           "column": 3
         },
         {
           "file": "tsp/main.tsp",
-          "line": 347,
+          "line": 348,
           "column": 3
         }
       ]
@@ -5195,14 +5452,14 @@
     "Case.StartReview": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 355,
+        "line": 356,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/main.tsp",
-          "line": 354,
+          "line": 355,
           "column": 3
         }
       ]
@@ -5210,13 +5467,13 @@
     "Case.RequestExtension": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 362,
+        "line": 363,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 361,
+          "line": 362,
           "column": 3
         }
       ]
@@ -5224,14 +5481,14 @@
     "Case.SetKind": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 370,
+        "line": 371,
         "column": 3
       },
       "branches": [],
       "effects": {
         "kind": {
           "file": "tsp/main.tsp",
-          "line": 369,
+          "line": 370,
           "column": 3
         }
       }
@@ -5239,14 +5496,14 @@
     "Case.SetChannels": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 378,
+        "line": 379,
         "column": 3
       },
       "branches": [],
       "effects": {
         "outChannels": {
           "file": "tsp/main.tsp",
-          "line": 377,
+          "line": 378,
           "column": 3
         }
       }
@@ -5254,25 +5511,25 @@
     "Case.Escalate": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 386,
+        "line": 387,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 384,
+          "line": 385,
           "column": 3
         },
         {
           "file": "tsp/main.tsp",
-          "line": 385,
+          "line": 386,
           "column": 3
         }
       ],
       "creates": [
         {
           "file": "tsp/main.tsp",
-          "line": 383,
+          "line": 384,
           "column": 3
         }
       ]
@@ -5280,13 +5537,13 @@
     "Case.Split": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 395,
+        "line": 396,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 391,
+          "line": 392,
           "column": 3
         }
       ]
@@ -5294,19 +5551,19 @@
     "Case.Archive": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 405,
+        "line": 406,
         "column": 3
       },
       "branches": [],
       "effects": {
         "archivedAt": {
           "file": "tsp/main.tsp",
-          "line": 403,
+          "line": 404,
           "column": 3
         },
         "closedMinutes": {
           "file": "tsp/main.tsp",
-          "line": 404,
+          "line": 405,
           "column": 3
         }
       }
@@ -5314,14 +5571,14 @@
     "Case.SetDeadline": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 411,
+        "line": 412,
         "column": 3
       },
       "branches": [],
       "effects": {
         "deadlineAt": {
           "file": "tsp/main.tsp",
-          "line": 410,
+          "line": 411,
           "column": 3
         }
       }
@@ -5329,14 +5586,14 @@
     "Case.UpdateExtra": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 418,
+        "line": 419,
         "column": 3
       },
       "branches": [],
       "effects": {
         "extra": {
           "file": "tsp/main.tsp",
-          "line": 417,
+          "line": 418,
           "column": 3
         }
       }
@@ -5344,13 +5601,13 @@
     "Case.Retitle": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 424,
+        "line": 425,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 423,
+          "line": 424,
           "column": 3
         }
       ]
@@ -5358,14 +5615,14 @@
     "Case.TakeCase": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 430,
+        "line": 431,
         "column": 3
       },
       "branches": [],
       "effects": {
         "ownerId": {
           "file": "tsp/main.tsp",
-          "line": 429,
+          "line": 430,
           "column": 3
         }
       }
@@ -5373,13 +5630,13 @@
     "Case.AttachUnit": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 439,
+        "line": 440,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 438,
+          "line": 439,
           "column": 3
         }
       ]
@@ -5387,14 +5644,14 @@
     "Case.GiveCase": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 445,
+        "line": 446,
         "column": 3
       },
       "branches": [],
       "effects": {
         "ownerId": {
           "file": "tsp/main.tsp",
-          "line": 444,
+          "line": 445,
           "column": 3
         }
       }
@@ -5402,14 +5659,14 @@
     "Task.Annotate": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 456,
+        "line": 457,
         "column": 3
       },
       "branches": [],
       "effects": {
         "note": {
           "file": "tsp/main.tsp",
-          "line": 455,
+          "line": 456,
           "column": 3
         }
       }
@@ -5417,7 +5674,7 @@
     "Task.Finish": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 462,
+        "line": 463,
         "column": 3
       },
       "branches": []
@@ -5425,26 +5682,26 @@
     "Task.Cancel": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 468,
+        "line": 469,
         "column": 3
       },
       "branches": [],
       "emits": {
         "file": "tsp/main.tsp",
-        "line": 467,
+        "line": 468,
         "column": 3
       }
     },
     "Region.CreateRegion": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 502,
+        "line": 503,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 501,
+          "line": 502,
           "column": 3
         }
       ]
@@ -5452,13 +5709,13 @@
     "Period.OpenPeriod": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 510,
+        "line": 511,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 509,
+          "line": 510,
           "column": 3
         }
       ]
@@ -5466,13 +5723,13 @@
     "Period.RenamePeriod": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 516,
+        "line": 517,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 515,
+          "line": 516,
           "column": 3
         }
       ]
@@ -5480,13 +5737,13 @@
     "Unit.CreateUnit": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 533,
+        "line": 534,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 531,
+          "line": 532,
           "column": 3
         }
       ]
@@ -5762,52 +6019,107 @@
           "column": 3
         }
       }
+    },
+    "Meter.InstallMeter": {
+      "declaration": {
+        "file": "tsp/meter.tsp",
+        "line": 45,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/meter.tsp",
+          "line": 44,
+          "column": 3
+        }
+      ]
+    },
+    "Meter.Read": {
+      "declaration": {
+        "file": "tsp/meter.tsp",
+        "line": 54,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/meter.tsp",
+          "line": 52,
+          "column": 3
+        }
+      ],
+      "lets": {
+        "room": {
+          "file": "tsp/meter.tsp",
+          "line": 49,
+          "column": 3
+        },
+        "next": {
+          "file": "tsp/meter.tsp",
+          "line": 51,
+          "column": 3
+        }
+      },
+      "eventFields": {
+        "MeterRead.reading": {
+          "file": "tsp/meter.tsp",
+          "line": 53,
+          "column": 3
+        }
+      }
+    },
+    "Meter.Seal": {
+      "declaration": {
+        "file": "tsp/meter.tsp",
+        "line": 59,
+        "column": 3
+      },
+      "branches": []
     }
   },
   "checkSources": {
     "Case.Close.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 329,
+      "line": 330,
       "column": 3
     },
     "Case.RequestExtension.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 360,
+      "line": 361,
       "column": 3
     },
     "Case.SetKind.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 368,
+      "line": 369,
       "column": 3
     },
     "Case.SetChannels.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 376,
+      "line": 377,
       "column": 3
     },
     "Case.Archive.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 402,
+      "line": 403,
       "column": 3
     },
     "Case.UpdateExtra.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 416,
+      "line": 417,
       "column": 3
     },
     "Case.AttachUnit.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 437,
+      "line": 438,
       "column": 3
     },
     "Task.Finish.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 460,
+      "line": 461,
       "column": 3
     },
     "Period.RenamePeriod.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 514,
+      "line": 515,
       "column": 3
     },
     "Label.CreateLabel.@guard#0": {
@@ -5849,6 +6161,21 @@
       "file": "tsp/lot.tsp",
       "line": 62,
       "column": 3
+    },
+    "Meter.InstallMeter.@guard#0": {
+      "file": "tsp/meter.tsp",
+      "line": 45,
+      "column": 42
+    },
+    "Meter.Read.@guard#0": {
+      "file": "tsp/meter.tsp",
+      "line": 54,
+      "column": 16
+    },
+    "Meter.Read.@guard#1": {
+      "file": "tsp/meter.tsp",
+      "line": 50,
+      "column": 3
     }
   },
   "checkWritten": {
@@ -5868,7 +6195,10 @@
     "Pool.Take.@guard#1": "input.n <= self.free",
     "Ticket.Remind.@guard#0": "has(self.remindedAt) && workHoursBetween(self.remindedAt, now) >= 4",
     "Lot.CreateLot.@guard#0": "input.norm >= 100",
-    "Lot.Ship.@guard#0": "enough"
+    "Lot.Ship.@guard#0": "enough",
+    "Meter.InstallMeter.@guard#0": "input.reading >= 0",
+    "Meter.Read.@guard#0": "input.delta >= 0",
+    "Meter.Read.@guard#1": "input.delta <= room"
   },
   "rules": {
     "extraValid": {
@@ -5959,6 +6289,7 @@
     "DealExtra": "Доп. расход сделки — обратная связь (",
     "TicketStatus": "Рабочие часы по производственному календарю (addWorkHours, workHoursBetween) и замена по выражению (replace): срок обращения в рабочих часах, сигнал «сутки работы без движения», напоминание раз в 4 рабочих часа.",
     "Lot": "Партия груза: числа с фиксированной точкой — вес в сотых тонны (6000 = 60,00 т), влажность в десятых процента. Хранятся и считаются целыми: вес партии — вагоны × норма вагона (норма уже в сотых).",
+    "Meter": "Счётчик (",
     "DictCaseKind": "Виды заявок — системный справочник.",
     "DictChannel": "Каналы связи с заявителем.",
     "Pool.Load": "Привезли вагоны — свободного больше; поле wagons параметр не трогает.",
@@ -5976,6 +6307,7 @@
     "DealYearRow": "Сводка по правилу и цепочке связей (0.16): как «маржа по покупателям» potok.",
     "LotWeight": "Вес и влажность партии.",
     "LotTotalsRow": "Сводка партий по статусу: количество, общий и средний вес, среднее вагонов (avg — с точностью поля строки).",
+    "MeterReading": "Номер и показание.",
     "rule.extraValid": "Значения настраиваемых полей соответствуют профилю: поля, виды, обязательность на этом этапе.",
     "rule.fieldsFilled": "L-55: обязательные по профилю поля заполнены — правилу нужна вся заявка и список полей.",
     "DictionaryPeriodInvalid": "У значения справочника «действует по» раньше, чем «действует с».",
@@ -5991,6 +6323,7 @@
     "DictChannel.SetDictChannelActive": "Включить или отключить значение справочника (active: да — действует).",
     "DictChannel.DictChannelList": "Все значения справочника — по порядку, затем по коду.",
     "LotShipped": "Партия отгружена: вес — как у партии, в сотых тонны; стоимость — вес × цена за тонну, в копейках.",
+    "MeterRead": "Показание снято: номер прибора и новое показание — строкой в событии.",
     "RecordClosed": "Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab).",
     "ExtraInvalid": "Настраиваемые поля не соответствуют профилю своей версии."
   },
@@ -6041,6 +6374,11 @@
     "Lot.tons": "вес (т)",
     "Lot.moisture": "влажность (%)",
     "Lot.price": "цена за тонну (коп.)",
+    "Meter.serial": "номер прибора",
+    "Meter.reading": "показание",
+    "Meter.tariff": "тариф (с сотыми)",
+    "Meter.marks": "отметки",
+    "Meter.step": "шаг",
     "DictCaseKind.isExternal": "внешний контроль",
     "DictCaseKind.id": "код",
     "DictCaseKind.status": "действует",

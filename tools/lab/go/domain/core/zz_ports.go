@@ -426,6 +426,20 @@ type LotRepo interface {
 	LotTotalsSummary(ctx context.Context, q LotTotalsQuery) ([]LotTotalsRow, bool, error)
 }
 
+type MeterRepo interface {
+	// Get — для команды, которая агрегат меняет: строка блокируется до конца транзакции (Postgres: FOR UPDATE)
+	Get(ctx context.Context, id string) (*Meter, error)
+	// Peek — как Get, но без блокировки: чтение (API, представления, правила по связанным агрегатам)
+	Peek(ctx context.Context, id string) (*Meter, error)
+	// PeekMany — несколько по id без блокировки (связанные для представлений); каких нет — пропущены.
+	PeekMany(ctx context.Context, ids []string) ([]*Meter, error)
+	Save(ctx context.Context, x *Meter) error
+	Create(ctx context.Context, x *Meter) error
+	// MetersFrom — кандидаты для представления MetersFrom: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
+	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
+	MetersFrom(ctx context.Context, q MetersFromQuery) ([]*Meter, bool, error)
+}
+
 type DictCaseKindRepo interface {
 	// Get — для команды, которая агрегат меняет: строка блокируется до конца транзакции (Postgres: FOR UPDATE)
 	Get(ctx context.Context, id string) (*DictCaseKind, error)
@@ -509,6 +523,7 @@ type Store interface {
 	Deals() DealRepo
 	Tickets() TicketRepo
 	Lots() LotRepo
+	Meters() MeterRepo
 	DictCaseKinds() DictCaseKindRepo
 	DictChannels() DictChannelRepo
 	Outbox() Outbox
@@ -772,6 +787,17 @@ func (s *Base) GetLot(ctx context.Context, id string) (*Lot, error) {
 	err := s.UOW.Do(ctx, func(st Store) error {
 		var err error
 		x, err = st.Lots().Peek(ctx, id)
+		return err
+	})
+	return x, err
+}
+
+// GetMeter читает агрегат (для API).
+func (s *Base) GetMeter(ctx context.Context, id string) (*Meter, error) {
+	var x *Meter
+	err := s.UOW.Do(ctx, func(st Store) error {
+		var err error
+		x, err = st.Meters().Peek(ctx, id)
 		return err
 	})
 	return x, err

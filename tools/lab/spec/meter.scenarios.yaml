@@ -1,0 +1,140 @@
+title: Целые во весь int64 (@bigint)
+intro: >
+  Номер прибора, показание, тариф и отметки счётчика — целые во весь диапазон int64: в сценарии — без кавычек любой
+  длины, в HTTP и событиях — десятичной строкой. Соседние значения около 2^53 (9007199254740992 и 9007199254740993)
+  различаются на каждой границе.
+sections:
+  meter: { title: Счётчик }
+
+scenarios:
+
+  - id: meter/install
+    section: meter
+    title: Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела
+    given: {}
+    when:
+      InstallMeter: { serial: 9223372036854775807, reading: 9007199254740993, tariff: "92233720368547758,07" }
+      by: Clerk
+    then:
+      created:
+        Meter: { status: Active, serial: 9223372036854775807, reading: 9007199254740993, tariff: 9223372036854775807, marks: [], step: 1 }
+
+  - id: meter/install-min
+    section: meter
+    title: Номер у нижнего предела int64
+    given: {}
+    when:
+      InstallMeter: { serial: -9223372036854775808, reading: 0, tariff: -9223372036854775808 }
+      by: Clerk
+    then:
+      created:
+        Meter: { status: Active, serial: -9223372036854775808, reading: 0, tariff: "-92233720368547758,08" }
+
+  - id: meter/install-negative
+    section: meter
+    title: Отрицательное показание при установке — отказ
+    given: {}
+    when:
+      InstallMeter: { serial: 1, reading: -1, tariff: 0 }
+      by: Clerk
+    then: { error: TooMuch }
+
+  - id: meter/read
+    section: meter
+    title: Снять показание — прирост на единицу за 2^53, отметка и событие
+    given:
+      Meter: { id: meter_1, status: Active, serial: 9007199254740993, reading: 9007199254740992, marks: [9007199254740992], step: 1 }
+    when:
+      Read: { delta: 1 }
+      by: Clerk
+    then:
+      Meter: { reading: 9007199254740993, marks: [9007199254740992, 9007199254740993], step: 2 }
+      events: [{ MeterRead: { meterId: meter_1, serial: 9007199254740993, reading: 9007199254740993, step: 2 } }]
+
+  - id: meter/read-zero
+    section: meter
+    title: Нулевой прирост — можно, отметка с тем же показанием
+    given:
+      Meter: { id: meter_1, status: Active, reading: 9007199254740993, marks: [] }
+    when:
+      Read: { delta: 0 }
+      by: Clerk
+    then:
+      Meter: { reading: 9007199254740993, marks: [9007199254740993] }
+      events: [MeterRead]
+
+  - id: meter/read-to-limit
+    section: meter
+    title: Показание до верхнего предела — можно
+    given:
+      Meter: { id: meter_1, status: Active, reading: 9223372036854775806 }
+    when:
+      Read: { delta: 1 }
+      by: Clerk
+    then:
+      Meter: { reading: 9223372036854775807, marks: [9223372036854775807] }
+      events: [MeterRead]
+
+  - id: meter/read-over-limit
+    section: meter
+    title: Прирост больше запаса до предела — отказ
+    given:
+      Meter: { id: meter_1, status: Active, reading: 9223372036854775807 }
+    when:
+      Read: { delta: 1 }
+      by: Clerk
+    then: { error: TooMuch }
+
+  - id: meter/read-negative
+    section: meter
+    title: Отрицательный прирост — отказ
+    given:
+      Meter: { id: meter_1, status: Active, reading: 5 }
+    when:
+      Read: { delta: -9223372036854775808 }
+      by: Clerk
+    then: { error: TooMuch }
+
+  - id: meter/seal
+    section: meter
+    title: Опломбировать счётчик
+    given:
+      Meter: { id: meter_1, status: Active }
+    when:
+      Seal: {}
+      by: Clerk
+    then:
+      Meter: { status: Sealed }
+
+  - id: meter/sealed
+    section: meter
+    title: Опломбированный счётчик не снимают
+    given:
+      Meter: { id: meter_1, status: Sealed }
+    when:
+      Read: { delta: 1 }
+      by: Clerk
+    then: { error: MeterIsSealed }
+
+  - id: meter/by-id
+    section: meter
+    title: Счётчик по id — все целые точно
+    given:
+      Meter: { id: meter_1, status: Active, serial: -9223372036854775808, reading: 9007199254740993, tariff: 9007199254740993, marks: [9007199254740992, 9223372036854775807] }
+    read: { Meter: meter_1, by: Clerk }
+    then:
+      Meter: { serial: -9223372036854775808, reading: 9007199254740993, tariff: "90071992547409,93", marks: [9007199254740992, 9223372036854775807] }
+
+  - id: meter/from
+    section: meter
+    title: Счётчики от показания — граница за 2^53 различает соседей
+    given:
+      Meter:
+        - { id: meter_1, status: Active, serial: 1, reading: 9007199254740992 }
+        - { id: meter_2, status: Active, serial: 2, reading: 9223372036854775807 }
+        - { id: meter_3, status: Sealed, serial: 3, reading: 9007199254740993 }
+    query:
+      MetersFrom: { from: 9007199254740993 }
+      by: Clerk
+    then:
+      items: [{ serial: 3, reading: 9007199254740993 }, { serial: 2, reading: 9223372036854775807 }]

@@ -18,6 +18,7 @@ import { relatedCommands } from './impact.ts';
 import { difference, shrink, variations, type Difference } from './parity-cases.ts';
 import { comparable, stateOf } from './parity-compare.ts';
 import type { Fixture, FlowFixture, ReadFixture, Run } from './parity-go.ts';
+import { parseJsonExact } from './bigint.ts';
 
 const argv = process.argv.slice(3);
 const report = reportFor('parity', argv.includes('--json'));
@@ -95,7 +96,7 @@ async function parity(dir: string) {
   } catch (e) { return invalid('cli.option', (e as Error).message); }
   if (opt.replay && (opt.scenario || opt.cases || opt.seed)) invalid('cli.option', '--replay задаёт сценарий, входы и seed');
   let replay;
-  try { replay = opt.replay ? JSON.parse(readFileSync(opt.replay, 'utf8')) : undefined; }
+  try { replay = opt.replay ? parseJsonExact(readFileSync(opt.replay, 'utf8')) : undefined; }
   catch (e) { return invalid('parity.replay', `файл повтора ${opt.replay}: ${(e as Error).message}`); }
   // версия 1 — команда (как в 1.9), версия 2 — запрос или чтение (P01): вход — сам сценарий, без args
   if (opt.replay && !(replay?.version === 1 && typeof replay.scenario === 'string' && Array.isArray(replay.args) &&

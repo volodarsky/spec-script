@@ -29,11 +29,13 @@
 - [19. deal](#t-deal) — Deal — `Deal`
 - [20. ticket](#t-ticket) — Обращение — `Ticket`
 - [21. lot](#t-lot) — Lot — `Lot`
-- [22. dict_case_kind](#t-dict_case_kind) — DictCaseKind — `DictCaseKind`
-- [23. dict_channel](#t-dict_channel) — Канал связи — `DictChannel`
-- [24. outbox](#t-outbox) — служебная: события до отправки
+- [22. meter](#t-meter) — Meter — `Meter`
+- [23. meter_marks](#t-meter_marks) — Meter: список «отметки» — `Meter.marks`
+- [24. dict_case_kind](#t-dict_case_kind) — DictCaseKind — `DictCaseKind`
+- [25. dict_channel](#t-dict_channel) — Канал связи — `DictChannel`
+- [26. outbox](#t-outbox) — служебная: события до отправки
 - [journal](#t-journal) — служебная: журнал действий
-- [25. notifications](#t-notifications) — служебная: уведомления участникам
+- [27. notifications](#t-notifications) — служебная: уведомления участникам
 
 **Связи:**
 
@@ -69,6 +71,7 @@ erDiagram
   deal ||--o{ deal_extra : "deal_id"
   pool ||--o{ deal : "a_id"
   pool ||--o{ deal : "b_id"
+  meter ||--o{ meter_marks : "отметки"
   dict_case_type {
     text code PK
     boolean is_active
@@ -233,6 +236,19 @@ erDiagram
     bigint tons
     integer moisture
     bigint price
+  }
+  meter {
+    bigint id PK
+    text status
+    bigint serial
+    bigint reading
+    bigint tariff
+    bigint step
+  }
+  meter_marks {
+    bigint meter_id FK
+    integer pos
+    bigint value
   }
   dict_case_kind {
     text code PK
@@ -682,9 +698,41 @@ erDiagram
 
 [↑ к содержанию](#содержание)
 
+<a id="t-meter"></a>
+
+## 22. `meter` — Meter — `Meter`
+
+Строка — один агрегат «Meter» ([в модели](model.md#meter)). `row_version` — версия для оптимистической блокировки (ETag в API).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `id` | bigint | нет | id `id` | **первичный ключ** |
+| `status` | text | нет | status `status` | одно из: «Active» `Active`, «Sealed» `Sealed` — `meter_status_check` |
+| `serial` | bigint | нет | номер прибора `serial` |  |
+| `reading` | bigint | нет | показание `reading` |  |
+| `tariff` | bigint | нет | тариф (с сотыми) `tariff` |  |
+| `step` | bigint | нет | шаг `step` |  |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+
+[↑ к содержанию](#содержание)
+
+<a id="t-meter_marks"></a>
+
+## 23. `meter_marks` — Meter: список «отметки» — `Meter.marks`
+
+Строка — элемент списка, по порядку `pos`; удаляется вместе с агрегатом ([meter](#t-meter)).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `value` | bigint | нет | отметки (значение) |  |
+| `meter_id` | bigint | нет | — | ссылка → [meter](#t-meter), удаление каскадом; первичный ключ вместе с `pos` |
+| `pos` | integer | нет | — | порядок в списке |
+
+[↑ к содержанию](#содержание)
+
 <a id="t-dict_case_kind"></a>
 
-## 22. `dict_case_kind` — DictCaseKind — `DictCaseKind`
+## 24. `dict_case_kind` — DictCaseKind — `DictCaseKind`
 
 Строка — один агрегат «DictCaseKind» ([в модели](model.md#dictcasekind)). `row_version` — версия для оптимистической блокировки (ETag в API).
 
@@ -713,7 +761,7 @@ ON CONFLICT (code) DO UPDATE SET is_external = EXCLUDED.is_external`
 
 <a id="t-dict_channel"></a>
 
-## 23. `dict_channel` — Канал связи — `DictChannel`
+## 25. `dict_channel` — Канал связи — `DictChannel`
 
 Строка — один агрегат «Канал связи» ([в модели](model.md#dictchannel)). `row_version` — версия для оптимистической блокировки (ETag в API).
 
@@ -741,7 +789,7 @@ ON CONFLICT (code) DO NOTHING`
 
 <a id="t-outbox"></a>
 
-## 24. `outbox` — служебная
+## 26. `outbox` — служебная
 
 События команд записываются в той же транзакции, что и агрегат, и потом отправляются (outbox). Колонки: `id` bigserial, `name` — имя события, `aggregate`, `aggregate_id`, `data` jsonb, `created_at`. Ещё одна служебная — `schema_migrations` (применённые миграции). Таблицы `impl/` — в миграциях с `-- impl:`, модель их не описывает.
 
@@ -757,7 +805,7 @@ ON CONFLICT (code) DO NOTHING`
 
 <a id="t-notifications"></a>
 
-## 25. `notifications` — служебная
+## 27. `notifications` — служебная
 
 Уведомления участникам ([правила](model.md#уведомления)) записываются в той же транзакции, что и изменения команды. Колонки: `id` bigserial — постоянный номер, `seq` — курсор (растёт при записи и при снятии), `recipient` — id участника, `event` — имя события, `text`, `link`, `key` — ключ для снятия, `withdrawn` — снято, `created_at`. Индексы: (`recipient`, `seq`) — «мои после курсора», (`key`) — снятие.
 

@@ -1784,6 +1784,101 @@
       "indexes": []
     },
     {
+      "name": "meter",
+      "comment": "Счётчик (",
+      "aggregate": "Meter",
+      "role": "root",
+      "id": {
+        "sql": "bigint",
+        "column": "id",
+        "issued": "db"
+      },
+      "columns": [
+        {
+          "name": "id",
+          "path": [
+            "id"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "idOf": "Meter",
+          "comment": "id"
+        },
+        {
+          "name": "status",
+          "path": [
+            "status"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "check": [
+            "Active",
+            "Sealed"
+          ],
+          "enum": "MeterStatus",
+          "comment": "status"
+        },
+        {
+          "name": "serial",
+          "path": [
+            "serial"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "comment": "номер прибора"
+        },
+        {
+          "name": "reading",
+          "path": [
+            "reading"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "comment": "показание"
+        },
+        {
+          "name": "tariff",
+          "path": [
+            "tariff"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "comment": "тариф (с сотыми); хранится целым: значение × 100"
+        },
+        {
+          "name": "step",
+          "path": [
+            "step"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "comment": "шаг"
+        }
+      ],
+      "indexes": []
+    },
+    {
+      "name": "meter_marks",
+      "aggregate": "Meter",
+      "role": "list",
+      "field": "marks",
+      "elem": {
+        "scalar": "bigint"
+      },
+      "parentColumn": "meter_id",
+      "columns": [
+        {
+          "name": "value",
+          "path": [],
+          "nullable": false,
+          "kind": "bigint",
+          "comment": "отметки"
+        }
+      ],
+      "indexes": [],
+      "comment": "Meter: отметки"
+    },
+    {
       "name": "dict_case_kind",
       "comment": "Виды заявок — системный справочник.",
       "aggregate": "DictCaseKind",

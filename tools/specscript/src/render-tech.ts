@@ -155,7 +155,7 @@ if (httpEnabled(profile) && existsSync(OPENAPI)) {
     const nul = types.includes('null');
     const t = types.filter(x => x && x !== 'null')[0];
     const base = t === 'array' ? `список: ${typeText(s.items)}` : t === 'integer' ? (s['x-scale'] ? `целое: значение × ${10 ** s['x-scale']}` : 'целое') : t === 'boolean' ? 'да/нет' : t === 'object' ? 'объект'
-      : t === 'string' ? (s.format === 'date' ? 'дата' : 'строка') : t ?? '—';
+      : t === 'string' ? (s.format === 'date' ? 'дата' : s.format === 'int64-decimal' ? `целое int64 десятичной строкой${s['x-scale'] ? `: значение × ${10 ** s['x-scale']}` : ''}` : 'строка') : t ?? '—';
     return base + (s.enum ? ` (${s.enum.filter((v: any) => v !== null).map(code).join(', ')})` : '') + (nul ? ', может быть null' : '');
   };
   const props = (s: any) => {

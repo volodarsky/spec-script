@@ -4,6 +4,7 @@ import "./label.tsp";
 import "./sim.tsp";
 import "./hours.tsp";
 import "./lot.tsp";
+import "./meter.tsp";
 
 using SpecScript;
 

@@ -27,6 +27,7 @@ import { agentParams, parseIR } from './lib.ts';
 import type { Step } from './simulator/simulator.ts';
 import type { ExploreRun, ExploreStep, Fixture } from './parity-go.ts';
 import { execFileSync } from 'node:child_process';
+import { parseJsonExact } from './bigint.ts';
 
 export type Kind = 'invariant' | 'ensures' | 'undecided' | 'evaluation' | 'go' | 'mutant';
 export type Guarantee = { kind: Kind; id: string; text: string };
@@ -590,7 +591,7 @@ async function main(report: Report, argv: string[], dir: string) {
 
   if (o.replay) {
     let rp: any;
-    try { rp = JSON.parse(readFileSync(o.replay, 'utf8')); } catch (e) { return replayError(`файл повтора ${o.replay}: ${(e as Error).message}`); }
+    try { rp = parseJsonExact(readFileSync(o.replay, 'utf8')); } catch (e) { return replayError(`файл повтора ${o.replay}: ${(e as Error).message}`); }
     if (rp?.version !== 4 || rp.kind !== 'explore' || typeof rp.scenario !== 'string' || !Array.isArray(rp.sequence) || !rp.sequence.length || !rp.guarantee?.id)
       return replayError('неверный файл повтора explore');
     if (rp.model !== hash) return replayError('модель изменилась после сохранения находки: повтор — на модели, где она найдена (сравните находку заново: explore --scenario)');

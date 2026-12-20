@@ -5,6 +5,7 @@ package tests
 // Помощники для сгенерированных тестов. Пишутся руками один раз, от модели не зависят.
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -65,7 +66,7 @@ func (h *harness) call(actor domain.Actor, path, body string, direct func() erro
 		return nil
 	}
 	var b specrt.ErrorBody
-	if err := json.Unmarshal(rec.Body.Bytes(), &b); err != nil || b.Error == "" {
+	if err := jsonDecode(rec.Body.Bytes(), &b); err != nil || b.Error == "" {
 		h.t.Fatalf("POST %s: %d, тело не ошибка: %s", path, rec.Code, rec.Body)
 	}
 	err := &specrt.DomainError{Code: b.Error}
@@ -94,7 +95,7 @@ func (h *harness) page(actor domain.Actor, path string, direct func() ([]string,
 	rec := h.http(actor, http.MethodGet, path, "")
 	if rec.Code != http.StatusOK {
 		var b specrt.ErrorBody
-		if err := json.Unmarshal(rec.Body.Bytes(), &b); err != nil || b.Error == "" {
+		if err := jsonDecode(rec.Body.Bytes(), &b); err != nil || b.Error == "" {
 			h.t.Fatalf("GET %s: %d, тело не ошибка: %s", path, rec.Code, rec.Body)
 		}
 		err := &specrt.DomainError{Code: b.Error}
@@ -109,7 +110,7 @@ func (h *harness) page(actor domain.Actor, path string, direct func() ([]string,
 		} `json:"items"`
 		Cursor string `json:"cursor"`
 	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || body.Items == nil {
+	if err := jsonDecode(rec.Body.Bytes(), &body); err != nil || body.Items == nil {
 		h.t.Fatalf("GET %s: ожидалось { items: [...] }, получено %s", path, rec.Body)
 	}
 	ids := []string{}
@@ -128,13 +129,13 @@ func (h *harness) count(actor domain.Actor, path string, direct func() (int, err
 	rec := h.http(actor, http.MethodGet, path, "")
 	if rec.Code != http.StatusOK {
 		var b specrt.ErrorBody
-		if err := json.Unmarshal(rec.Body.Bytes(), &b); err != nil || b.Error == "" {
+		if err := jsonDecode(rec.Body.Bytes(), &b); err != nil || b.Error == "" {
 			h.t.Fatalf("GET %s: %d, тело не ошибка: %s", path, rec.Code, rec.Body)
 		}
 		return 0, &specrt.DomainError{Code: b.Error}
 	}
 	var body specrt.Count
-	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+	if err := jsonDecode(rec.Body.Bytes(), &body); err != nil {
 		h.t.Fatalf("GET %s: ожидалось { count }, получено %s", path, rec.Body)
 	}
 	return body.Count, nil
@@ -195,7 +196,7 @@ func (h *harness) view(x any, want string) {
 func asMap(x any) map[string]any {
 	var g map[string]any
 	b, _ := json.Marshal(x)
-	_ = json.Unmarshal(b, &g)
+	_ = jsonDecode(b, &g)
 	return g
 }
 
@@ -214,7 +215,7 @@ func (h *harness) read(actor domain.Actor, path string, direct func() (any, erro
 		return nil, err
 	}
 	var g map[string]any
-	_ = json.Unmarshal(rec.Body.Bytes(), &g)
+	_ = jsonDecode(rec.Body.Bytes(), &g)
 	return g, nil
 }
 
@@ -238,7 +239,7 @@ func (h *harness) items(actor domain.Actor, path string, direct func() (any, err
 	var body struct {
 		Items []map[string]any `json:"items"`
 	}
-	if err := json.Unmarshal(raw, &body); err != nil || body.Items == nil {
+	if err := jsonDecode(raw, &body); err != nil || body.Items == nil {
 		h.t.Fatalf("ожидалось { items: [...] }, получено %s", raw)
 	}
 	return body.Items, nil
@@ -248,7 +249,7 @@ func (h *harness) items(actor domain.Actor, path string, direct func() (any, err
 func (h *harness) itemsAre(got []map[string]any, want string) {
 	h.t.Helper()
 	var w []map[string]any
-	_ = json.Unmarshal([]byte(want), &w)
+	_ = jsonDecode([]byte(want), &w)
 	if len(got) != len(w) {
 		h.t.Fatalf("представление: %d элемент(ов), ожидалось %d: %v", len(got), len(w), got)
 	}
@@ -289,13 +290,24 @@ func partial(g, w any) bool {
 		}
 		return true
 	}
-	return reflect.DeepEqual(g, w)
+	return reflect.DeepEqual(noNulls(g), noNulls(w))
 }
 
 // noNulls — значение без полей со значением null (во вложенных объектах тоже): необязательное поле без значения
 // в API — null, в домене и в сценарии — его нет; это одно и то же.
+// jsonDecode — JSON с точными целыми: число в any — json.Number (не float64: 2^53 + 1 не равно 2^53).
+func jsonDecode(b []byte, v any) error {
+	d := json.NewDecoder(bytes.NewReader(b))
+	d.UseNumber()
+	return d.Decode(v)
+}
+
+// noNulls — без null-полей; число — его десятичной записью: целое с @bigint в API и событиях — строкой (src/bigint.ts),
+// в домене — числом, в сценарии — числом; сравниваются цифры.
 func noNulls(x any) any {
 	switch v := x.(type) {
+	case json.Number:
+		return v.String()
 	case map[string]any:
 		out := map[string]any{}
 		for k, e := range v {
@@ -321,7 +333,7 @@ func (h *harness) httpErr(what string, rec *httptest.ResponseRecorder) error {
 		return nil
 	}
 	var b specrt.ErrorBody
-	if err := json.Unmarshal(rec.Body.Bytes(), &b); err != nil || b.Error == "" {
+	if err := jsonDecode(rec.Body.Bytes(), &b); err != nil || b.Error == "" {
 		h.t.Fatalf("%s: %d, тело не ошибка: %s", what, rec.Code, rec.Body)
 	}
 	err := &specrt.DomainError{Code: b.Error}
@@ -356,7 +368,7 @@ func (h *harness) allowedAgrees(cmd string, allowed []string, err error, deny bo
 // patch накладывает JSON поверх структуры (null обнуляет поле).
 func (h *harness) patch(x any, s string) {
 	h.t.Helper()
-	if err := json.Unmarshal([]byte(s), x); err != nil {
+	if err := jsonDecode([]byte(s), x); err != nil {
 		h.t.Fatalf("patch %s: %v", s, err)
 	}
 }
@@ -389,7 +401,7 @@ type snapshot struct {
 
 func (w snapshot) put(aggregate, id string, x any) {
 	var m map[string]any
-	_ = json.Unmarshal([]byte(jsonText(x)), &m)
+	_ = jsonDecode([]byte(jsonText(x)), &m)
 	delete(m, "version")
 	if w.recs[aggregate] == nil {
 		w.recs[aggregate] = map[string]map[string]any{}
@@ -518,7 +530,7 @@ func (h *harness) expect(got any, want string) {
 	}
 	var g map[string]any
 	b, _ := json.Marshal(got)
-	_ = json.Unmarshal(b, &g)
+	_ = jsonDecode(b, &g)
 	h.fields("", g, want)
 }
 
@@ -527,8 +539,8 @@ func (h *harness) derived(name string, got any, want string) {
 	h.t.Helper()
 	var g, w any
 	b, _ := json.Marshal(got)
-	_ = json.Unmarshal(b, &g)
-	_ = json.Unmarshal([]byte(want), &w)
+	_ = jsonDecode(b, &g)
+	_ = jsonDecode([]byte(want), &w)
 	if !reflect.DeepEqual(noNulls(g), noNulls(w)) {
 		h.t.Errorf("%s = %v, ожидалось %v", name, g, w)
 	}
@@ -537,7 +549,7 @@ func (h *harness) derived(name string, got any, want string) {
 func (h *harness) fields(where string, g map[string]any, want string) {
 	h.t.Helper()
 	var w map[string]any
-	_ = json.Unmarshal([]byte(want), &w)
+	_ = jsonDecode([]byte(want), &w)
 	for k, v := range w {
 		if !reflect.DeepEqual(noNulls(g[k]), noNulls(v)) {
 			h.t.Errorf("%s%s = %v, ожидалось %v", where+" ", k, g[k], v)
@@ -572,12 +584,12 @@ func (h *harness) event(name string, nth int, want string) {
 		}
 		var g, w map[string]any
 		b, _ := json.Marshal(e.Data)
-		_ = json.Unmarshal(b, &g)
-		_ = json.Unmarshal([]byte(want), &w)
+		_ = jsonDecode(b, &g)
+		_ = jsonDecode([]byte(want), &w)
 		for k, v := range w {
 			if gv, ok := g[k]; !ok {
 				h.t.Errorf("%s: нет поля %s", name, k)
-			} else if !reflect.DeepEqual(gv, v) {
+			} else if !reflect.DeepEqual(noNulls(gv), noNulls(v)) {
 				h.t.Errorf("%s.%s = %v, ожидалось %v", name, k, gv, v)
 			}
 		}

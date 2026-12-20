@@ -114,22 +114,29 @@
    - [18.3. Команды](#lot-commands): [CreateLot](#createlot) · [SetMoisture](#setmoisture) · [Ship](#ship)
    - [18.4. Представления](#lot-views): [HeavyLots](#heavylots) · [LotTotals](#lottotals)
    - [18.5. Поля](#lot-fields)
-- [19. DictCaseKind](#dictcasekind) — Виды заявок — системный справочник.
-   - [19.1. Статусы](#dictcasekind-states)
-   - [19.2. Что можно в каждом статусе](#dictcasekind-matrix)
-   - [19.3. Команды](#dictcasekind-commands): [Исправить значение](#updatedictcasekind) · [Действует / не действует](#setdictcasekindactive)
-   - [19.4. Представления](#dictcasekind-views): [DictCaseKindList](#dictcasekindlist)
-   - [19.5. Поля](#dictcasekind-fields)
-- [20. Канал связи](#dictchannel) — Каналы связи с заявителем.
-   - [20.1. Статусы](#dictchannel-states)
-   - [20.2. Что можно в каждом статусе](#dictchannel-matrix)
-   - [20.3. Команды](#dictchannel-commands): [Исправить значение](#updatedictchannel) · [Используется / не используется](#setdictchannelactive)
-   - [20.4. Представления](#dictchannel-views): [DictChannelList](#dictchannellist)
-   - [20.5. Поля](#dictchannel-fields)
-- [21. События](#события): [CaseOpened](#caseopened) · [TaskAdded](#taskadded) · [TaskCancelled](#taskcancelled) · [TaskTaken](#tasktaken) · [CaseClosed](#caseclosed) · [UnitCreated](#unitcreated) · [UnitAttached](#unitattached) · [LotShipped](#lotshipped)
-- [22. Уведомления](#уведомления)
-- [23. Ошибки](#ошибки)
-- [24. Перечисления](#перечисления): [CaseTypeStatus](#casetypestatus) · [UnitStatus](#unitstatus) · [StaffStatus](#staffstatus) · [BoardStatus](#boardstatus) · [ReviewStatus](#reviewstatus) · [TaskStatus](#taskstatus) · [CaseStatus](#casestatus) · [OutChannel](#outchannel) · [CaseKind](#casekind) · [InChannel](#inchannel) · [CalendarStatus](#calendarstatus) · [LinkStatus](#linkstatus) · [ProbeStatus](#probestatus) · [LabelStatus](#labelstatus) · [PoolStatus](#poolstatus) · [ExtraStatus](#extrastatus) · [DealStatus](#dealstatus) · [TicketStatus](#ticketstatus) · [LotStatus](#lotstatus) · [DictCaseKindStatus](#dictcasekindstatus) · [DictChannelStatus](#dictchannelstatus)
+- [19. Meter](#meter) — Счётчик (
+   - [19.1. Статусы](#meter-states)
+   - [19.2. Что можно в каждом статусе](#meter-matrix)
+   - [19.3. Команды](#meter-commands): [InstallMeter](#installmeter) · [Read](#read) · [Seal](#seal)
+   - [19.4. Представления](#meter-views): [MetersFrom](#metersfrom)
+   - [19.5. Инварианты](#meter-invariants)
+   - [19.6. Поля](#meter-fields)
+- [20. DictCaseKind](#dictcasekind) — Виды заявок — системный справочник.
+   - [20.1. Статусы](#dictcasekind-states)
+   - [20.2. Что можно в каждом статусе](#dictcasekind-matrix)
+   - [20.3. Команды](#dictcasekind-commands): [Исправить значение](#updatedictcasekind) · [Действует / не действует](#setdictcasekindactive)
+   - [20.4. Представления](#dictcasekind-views): [DictCaseKindList](#dictcasekindlist)
+   - [20.5. Поля](#dictcasekind-fields)
+- [21. Канал связи](#dictchannel) — Каналы связи с заявителем.
+   - [21.1. Статусы](#dictchannel-states)
+   - [21.2. Что можно в каждом статусе](#dictchannel-matrix)
+   - [21.3. Команды](#dictchannel-commands): [Исправить значение](#updatedictchannel) · [Используется / не используется](#setdictchannelactive)
+   - [21.4. Представления](#dictchannel-views): [DictChannelList](#dictchannellist)
+   - [21.5. Поля](#dictchannel-fields)
+- [22. События](#события): [CaseOpened](#caseopened) · [TaskAdded](#taskadded) · [TaskCancelled](#taskcancelled) · [TaskTaken](#tasktaken) · [CaseClosed](#caseclosed) · [UnitCreated](#unitcreated) · [UnitAttached](#unitattached) · [LotShipped](#lotshipped) · [MeterRead](#meterread)
+- [23. Уведомления](#уведомления)
+- [24. Ошибки](#ошибки)
+- [25. Перечисления](#перечисления): [CaseTypeStatus](#casetypestatus) · [UnitStatus](#unitstatus) · [StaffStatus](#staffstatus) · [BoardStatus](#boardstatus) · [ReviewStatus](#reviewstatus) · [TaskStatus](#taskstatus) · [CaseStatus](#casestatus) · [OutChannel](#outchannel) · [CaseKind](#casekind) · [InChannel](#inchannel) · [CalendarStatus](#calendarstatus) · [LinkStatus](#linkstatus) · [ProbeStatus](#probestatus) · [LabelStatus](#labelstatus) · [PoolStatus](#poolstatus) · [ExtraStatus](#extrastatus) · [DealStatus](#dealstatus) · [TicketStatus](#ticketstatus) · [LotStatus](#lotstatus) · [MeterStatus](#meterstatus) · [DictCaseKindStatus](#dictcasekindstatus) · [DictChannelStatus](#dictchannelstatus)
 
 <a id="casetype"></a>
 
@@ -2546,9 +2553,146 @@ stateDiagram-v2
 
 [↑ к содержанию](#содержание)
 
+<a id="meter"></a>
+
+## 19. Meter
+
+Счётчик (
+
+Статус — `status`: начальный «Active», конечные «Sealed».
+
+<a id="read-meter"></a>
+
+**Кто видит по id:** Clerk (правила чтения нет). **Примеры:** [Счётчик по id — все целые точно](scenarios.md#sc-meter-by-id)
+
+<a id="meter-states"></a>
+
+### 19.1. Статусы
+
+**Создание:** [InstallMeter](#installmeter) → «Active». Объявленный начальный статус (`@initial`) — «Active».
+
+```mermaid
+stateDiagram-v2
+  %% specscript:status Meter
+  state "Active" as Active
+  state "Sealed" as Sealed
+  [*] --> Active: InstallMeter
+  Active --> Sealed: Seal
+  Sealed --> [*]
+```
+
+<details><summary>Переходы списком</summary>
+
+| Из статуса | Действие | Условие ветки | В статус |
+| --- | --- | --- | --- |
+| Active | [Seal](#seal) | — | Sealed |
+
+</details>
+
+<a id="meter-matrix"></a>
+
+### 19.2. Что можно в каждом статусе
+
+| Статус | [Read](#read) | [Seal](#seal) |
+| --- | --- | --- |
+| Active | ✓ | → Sealed |
+| Sealed | ✗ MeterIsSealed (конечный) | ✗ MeterIsSealed (конечный) |
+
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
+
+<a id="meter-commands"></a>
+
+### 19.3. Команды
+
+<a id="installmeter"></a>
+
+#### InstallMeter
+
+- **Кто:** Clerk.
+- **Параметры:**
+   - *serial* (целое, во весь int64)
+   - *reading* (целое, во весь int64): не меньше 0 — иначе [TooMuch](#toomuch)
+   - *tariff* (число, 2 знака после запятой; хранится целым × 100, во весь int64)
+- **Создаёт:** «Meter» в статусе «Active»; id — новый.
+- **Отказ по статусу:** «Sealed» — [MeterIsSealed](#meterissealed) (конечные).
+- **Меняет:** `номер прибора` ← *serial*; `показание` ← *reading*; `тариф (с сотыми)` ← *tariff*; `отметки` ← пусто; `шаг` ← 1.
+- **Примеры:** [Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела](scenarios.md#sc-meter-install) · [Номер у нижнего предела int64](scenarios.md#sc-meter-install-min)
+- **Отказы:** [Отрицательное показание при установке — отказ](scenarios.md#sc-meter-install-negative) (TooMuch)
+
+<a id="read"></a>
+
+#### Read
+
+- **Кто:** Clerk.
+- **Параметры:**
+   - *delta* (целое, во весь int64): не меньше 0 — иначе [TooMuch](#toomuch)
+- **Когда:** «Active» — статус не меняется.
+- **Отказ по статусу:** «Sealed» — [MeterIsSealed](#meterissealed) (конечные).
+- **Расчёт** (по состоянию до команды)**:**
+   - <a id="let-meter-read-room"></a>запас до предела = 9223372036854775807 − `показание`
+   - <a id="let-meter-read-next"></a>новое показание = `показание` + *delta*
+- **Проверки:**
+   1. *delta* ≤ [запас до предела](#let-meter-read-room) — иначе [TooMuch](#toomuch) *(только при вызове: кнопка может показаться, а команда — отказать)*
+- **Меняет:** `показание` ← [новое показание](#let-meter-read-next); `отметки` ← `отметки` + {[новое показание](#let-meter-read-next)}; `шаг` ← `шаг` + 1.
+- **События:** [MeterRead](#meterread).
+- **В событии:** [MeterRead](#meterread): показание = [новое показание](#let-meter-read-next).
+- **Примеры:** [Снять показание — прирост на единицу за 2^53, отметка и событие](scenarios.md#sc-meter-read) · [Нулевой прирост — можно, отметка с тем же показанием](scenarios.md#sc-meter-read-zero) · [Показание до верхнего предела — можно](scenarios.md#sc-meter-read-to-limit)
+- **Отказы:** [Прирост больше запаса до предела — отказ](scenarios.md#sc-meter-read-over-limit) (TooMuch) · [Отрицательный прирост — отказ](scenarios.md#sc-meter-read-negative) (TooMuch) · [Опломбированный счётчик не снимают](scenarios.md#sc-meter-sealed) (MeterIsSealed)
+
+<a id="seal"></a>
+
+#### Seal
+
+- **Кто:** Clerk.
+- **Когда:** «Active» → «Sealed».
+- **Отказ по статусу:** «Sealed» — [MeterIsSealed](#meterissealed) (конечные).
+- **Примеры:** [Опломбировать счётчик](scenarios.md#sc-meter-seal)
+
+<a id="meter-views"></a>
+
+### 19.4. Представления
+
+Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
+
+<a id="metersfrom"></a>
+
+#### MetersFrom
+
+- **Кто:** Clerk.
+- **Параметры:** *from* (целое, во весь int64).
+- **Показывает:** по одному на каждый «Meter», где `показание` ≥ *from*.
+- **Состав** (MeterReading):
+   - serial `serial` ← `номер прибора`
+   - reading `reading` ← `показание`
+- **Порядок:** `показание`, `id`.
+- **Примеры:** [Счётчики от показания — граница за 2^53 различает соседей](scenarios.md#sc-meter-from)
+
+<a id="meter-invariants"></a>
+
+### 19.5. Инварианты
+
+| Всегда верно | В коде |
+| --- | --- |
+| `показание` ≥ 0 | `reading-not-negative` |
+
+<a id="meter-fields"></a>
+
+### 19.6. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| номер прибора | `serial` | целое, во весь int64 |  |
+| показание | `reading` | целое, во весь int64 |  |
+| тариф (с сотыми) | `tariff` | число, 2 знака после запятой; хранится целым × 100, во весь int64 |  |
+| отметки | `marks` | список: целое, во весь int64 |  |
+| шаг | `step` | целое |  |
+
+[↑ к содержанию](#содержание)
+
 <a id="dictcasekind"></a>
 
-## 19. DictCaseKind
+## 20. DictCaseKind
 
 Виды заявок — системный справочник.
 
@@ -2564,7 +2708,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-states"></a>
 
-### 19.1. Статусы
+### 20.1. Статусы
 
 **Создание:** команд создания нет. Объявленный начальный статус (`@initial`) — «действует».
 
@@ -2595,7 +2739,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-matrix"></a>
 
-### 19.2. Что можно в каждом статусе
+### 20.2. Что можно в каждом статусе
 
 | Статус | [Исправить значение](#updatedictcasekind) | [Действует / не действует](#setdictcasekindactive) |
 | --- | --- | --- |
@@ -2606,7 +2750,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-commands"></a>
 
-### 19.3. Команды
+### 20.3. Команды
 
 <a id="updatedictcasekind"></a>
 
@@ -2639,7 +2783,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-views"></a>
 
-### 19.4. Представления
+### 20.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -2656,7 +2800,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-fields"></a>
 
-### 19.5. Поля
+### 20.5. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -2673,7 +2817,7 @@ stateDiagram-v2
 
 <a id="dictchannel"></a>
 
-## 20. Канал связи · `DictChannel`
+## 21. Канал связи · `DictChannel`
 
 Каналы связи с заявителем.
 
@@ -2689,7 +2833,7 @@ stateDiagram-v2
 
 <a id="dictchannel-states"></a>
 
-### 20.1. Статусы
+### 21.1. Статусы
 
 **Создание:** команд создания нет. Объявленный начальный статус (`@initial`) — «действует».
 
@@ -2720,7 +2864,7 @@ stateDiagram-v2
 
 <a id="dictchannel-matrix"></a>
 
-### 20.2. Что можно в каждом статусе
+### 21.2. Что можно в каждом статусе
 
 | Статус | [Исправить значение](#updatedictchannel) | [Используется / не используется](#setdictchannelactive) |
 | --- | --- | --- |
@@ -2731,7 +2875,7 @@ stateDiagram-v2
 
 <a id="dictchannel-commands"></a>
 
-### 20.3. Команды
+### 21.3. Команды
 
 <a id="updatedictchannel"></a>
 
@@ -2763,7 +2907,7 @@ stateDiagram-v2
 
 <a id="dictchannel-views"></a>
 
-### 20.4. Представления
+### 21.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -2780,7 +2924,7 @@ stateDiagram-v2
 
 <a id="dictchannel-fields"></a>
 
-### 20.5. Поля
+### 21.5. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -2795,7 +2939,7 @@ stateDiagram-v2
 
 <a id="события"></a>
 
-## 21. События
+## 22. События
 
 <a id="caseopened"></a>
 
@@ -2855,9 +2999,18 @@ stateDiagram-v2
 - **Поля:** lot — `lotId` (строка), вес (т) — `tons` (число, 2 знака после запятой; хранится целым × 100, единица t), cost — `cost` (целое, единица kopeck).
 - **Публикуют:** [Ship](#ship).
 
+<a id="meterread"></a>
+
+### MeterRead
+
+Показание снято: номер прибора и новое показание — строкой в событии.
+
+- **Поля:** meter — `meterId` (строка), номер прибора — `serial` (целое, во весь int64), показание — `reading` (целое, во весь int64), шаг — `step` (целое).
+- **Публикуют:** [Read](#read).
+
 <a id="уведомления"></a>
 
-## 22. Уведомления
+## 23. Уведомления
 
 Кому и о чём сообщить, когда произошло событие. Уведомление записывается вместе с изменениями команды (та же транзакция); значения — по состоянию после команды. Участник получает свои уведомления запросом `GET /notifications?after=<курсор>`.
 
@@ -2873,7 +3026,7 @@ stateDiagram-v2
 
 <a id="ошибки"></a>
 
-## 23. Ошибки
+## 24. Ошибки
 
 | Ошибка | В коде | Описание | Где |
 | --- | --- | --- | --- |
@@ -2898,12 +3051,14 @@ stateDiagram-v2
 | <a id="notallocated"></a>NotAllocated | `NotAllocated` | *пример:* [Нераспределённой заявке не напоминают](scenarios.md#sc-hours-remind-new) | [Remind](#remind), [CloseTicket](#closeticket) |
 | <a id="lotisshipped"></a>LotIsShipped | `LotIsShipped` | *пример:* [Отгруженную партию не меняют](scenarios.md#sc-lot-shipped) | [CreateLot](#createlot), [SetMoisture](#setmoisture), [Ship](#ship) |
 | <a id="toolight"></a>TooLight | `TooLight` | *пример:* [Норма вагона меньше 1,00 т — отказ (ограничение ввода в сотых)](scenarios.md#sc-lot-create-too-light) | [CreateLot](#createlot), [Ship](#ship) |
+| <a id="meterissealed"></a>MeterIsSealed | `MeterIsSealed` | *пример:* [Опломбированный счётчик не снимают](scenarios.md#sc-meter-sealed) | [InstallMeter](#installmeter), [Read](#read), [Seal](#seal) |
+| <a id="toomuch"></a>TooMuch | `TooMuch` | *пример:* [Отрицательное показание при установке — отказ](scenarios.md#sc-meter-install-negative) | [InstallMeter](#installmeter), [Read](#read) |
 | <a id="dictionaryperiodinvalid"></a>DictionaryPeriodInvalid | `DictionaryPeriodInvalid` | У значения справочника «действует по» раньше, чем «действует с». | [Добавить значение](#createcasetype), [Исправить значение](#updatecasetype), [Исправить значение](#updatedictcasekind), [Исправить значение](#updatedictchannel) |
 | <a id="dictionarycodeinvalid"></a>DictionaryCodeInvalid | `DictionaryCodeInvalid` | Код значения справочника не подходит под формат. | [Добавить значение](#createcasetype) |
 
 <a id="перечисления"></a>
 
-## 24. Перечисления
+## 25. Перечисления
 
 <a id="casetypestatus"></a>
 
@@ -3041,6 +3196,13 @@ stateDiagram-v2
 
 - «Open» — `Open`
 - «Shipped» — `Shipped`
+
+<a id="meterstatus"></a>
+
+### MeterStatus
+
+- «Active» — `Active`
+- «Sealed» — `Sealed`
 
 <a id="dictcasekindstatus"></a>
 
