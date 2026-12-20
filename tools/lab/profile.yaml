@@ -47,3 +47,4 @@ api:
   allowed: true
 journal: true
 render: { html: true }   # читаемый вид ещё и в HTML (out/html/)
+adopt: [moment-strict, inputs-strict]   # реестр несовместимых решений (docs/breaking.md): проверочный проект — со строгими формами

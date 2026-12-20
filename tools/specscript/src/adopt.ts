@@ -194,6 +194,27 @@ function fixInput(d: Diagnostic) {
   for (const k of add) changes.push({ file, line: lineAt(file, (args as any).range[0]), scenario: d.scenario, field: `when.${m[1]}.${k}`, before: '—', after: zeroOf(paramOf(m[1], k))! });
 }
 
+// adopt в тексте профиля: только добавленный id (остальной профиль — как был, с комментариями и выравниванием)
+function withAdopt(text: string, add: string): string {
+  const doc = parseDocument(text);
+  const seq = doc.get('adopt', true) as any;
+  if (seq === undefined) return `${text.endsWith('\n') || !text ? text : `${text}\n`}adopt: [${add}]\n`;
+  if (isSeq(seq) && seq.flow && seq.range) {
+    const close = text.lastIndexOf(']', seq.range[1]);
+    const inner = text.slice(seq.range[0] + 1, close).trim();
+    const head = text.slice(0, close).trimEnd(), pad = text.slice(head.length, close);   // пробел перед «]» — как был
+    return head + (inner ? `, ${add}` : add) + pad + text.slice(close);
+  }
+  if (isSeq(seq) && seq.items.length && seq.range) {
+    const last = seq.items[seq.items.length - 1] as any, first = seq.items[0] as any;
+    const dash = text.lastIndexOf('-', first.range[0]), col = dash - text.lastIndexOf('\n', dash - 1) - 1;
+    const end = text.indexOf('\n', last.range[1]);
+    const at = end === -1 ? text.length : end;
+    return `${text.slice(0, at)}\n${' '.repeat(col)}- ${add}${text.slice(at)}`;
+  }
+  throw new Error('profile.yaml: adopt — ожидался список');
+}
+
 // ---------- переход ----------
 const before = check(false);
 let current = before;
@@ -220,13 +241,7 @@ const files = [...new Set(changes.map(c => c.file))];
 const writable = !!transition?.ok && !questions.length;
 if (WRITE && writable) {
   for (const f of files) writeFileSync(join(root, f), readFileSync(join(work, f), 'utf8'));
-  if (!already) {
-    const doc = parseDocument(profileText);
-    const list = ((doc.get('adopt') as any)?.toJSON?.() ?? []) as string[];
-    const t = profileText.endsWith('\n') || !profileText ? profileText : `${profileText}\n`;
-    writeFileSync(join(root, 'profile.yaml'), doc.get('adopt') === undefined ? `${t}adopt: [${decision.id}]\n`
-      : (doc.set('adopt', doc.createNode([...list, decision.id], { flow: true })), doc.toString()));
-  }
+  if (!already) writeFileSync(join(root, 'profile.yaml'), withAdopt(profileText, decision.id));
 }
 cleanup();
 
@@ -248,5 +263,5 @@ const written = WRITE && writable;
 if (WRITE && written) out(`Записано: ${[...files, ...(already ? [] : ['profile.yaml (adopt)'])].join(', ') || 'нечего'}`);
 if (WRITE && !written) report.add({ code: 'adopt.write', source: 'adopt', severity: 'error', message: 'ничего не записано: есть вопросы или проверка перехода не пройдена' },
   '✖ ничего не записано: есть вопросы или проверка перехода не пройдена');
-else if (writable) out(`Записать: npx specscript adopt ${decision.id} --write`);
+if (!WRITE && writable && (changes.length || !already)) out(`Записать: npx specscript adopt ${decision.id} --write`);
 report.finish({ result: { decision: decision.id, already, changes, questions: questions.length, ...(transition && { transition }), written } });

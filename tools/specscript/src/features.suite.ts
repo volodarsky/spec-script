@@ -9968,3 +9968,16 @@ interface Cases {
   assert.deepEqual([again.result.already, again.result.changes, again.result.written], [true, [], true]);
   assert.doesNotMatch(readFileSync(join(dir, 'profile.yaml'), 'utf8'), /adopt/);
 });
+
+test('реестр (F05, M5): adopt --write дописывает id в существующий список профиля — блочный и строчный, остальное как было', () => {
+  const block = project(F05_MOMENT_MODEL, F05_MOMENT_SCEN);
+  setProfile(block, p => p + 'adopt:\n  - inputs-strict   # первым\n# хвост профиля\n');
+  const before = readFileSync(join(block, 'profile.yaml'), 'utf8');
+  assert.ok(jsonCLI(block, 'adopt', 'moment-strict', '--write').result.written);
+  assert.equal(readFileSync(join(block, 'profile.yaml'), 'utf8'), before.replace('# первым\n', '# первым\n  - moment-strict\n'));
+  const flow = project(F05_MOMENT_MODEL, F05_MOMENT_SCEN);
+  setProfile(flow, p => p.replace('api: { kind: http }', 'api: {   kind: http }   # выравнивание') + 'adopt: [ inputs-strict ]   # список\n');
+  const was = readFileSync(join(flow, 'profile.yaml'), 'utf8');
+  assert.ok(jsonCLI(flow, 'adopt', 'moment-strict', '--write').result.written);
+  assert.equal(readFileSync(join(flow, 'profile.yaml'), 'utf8'), was.replace('[ inputs-strict ]', '[ inputs-strict, moment-strict ]'));
+});
