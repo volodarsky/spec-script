@@ -9727,3 +9727,18 @@ test('diff (F04, M5): сценарий с шагами — различие ша
   assert.match(html, /Сценарий inv\/pay-flow \(шаг 2\)/);
   assert.match(html, new RegExp(`Соседний вход от inv/pay-flow \\(шаг ${d.flowStep}\\)`));
 });
+
+test('1.15.1: analyze — пустая клетка в частично разобранной команде: замечание с допущением о неизвестных условиях', () => {
+  const dir = vetCopy(), tsp = join(dir, 'tsp/invoice.tsp');
+  const noBranch = () => jsonCLI(dir, 'analyze').diagnostics.filter((d: any) => d.code === 'analysis.no-branch');
+  assert.deepEqual(noBranch(), []);
+  // частичная оплата — только картой: наличными при неполной сумме нет ветки; clinicDesk (списки филиала) analyze не
+  // вычисляет — раньше замечания не было вовсе
+  edit(tsp, '@branch(#{ to: InvoiceStatus.PartiallyPaid })\n  Pay(', `@branch(#{ when: "input.method == 'Card'", to: InvoiceStatus.PartiallyPaid })\n  Pay(`);
+  const [d, ...rest] = noBranch();
+  assert.equal(rest.length, 0);
+  assert.equal(d.command, 'Invoice.Pay');
+  assert.equal(d.evidence.example['input.method'], 'Cash');
+  assert.deepEqual(d.evidence.assumed, [{ expr: 'actor.id in clinic.receptionistIds || actor.id in clinic.managerIds', value: true }]);
+  assert.match(d.message, /, если actor\.id in clinic\.receptionistIds \|\| actor\.id in clinic\.managerIds выполнено$/);
+});

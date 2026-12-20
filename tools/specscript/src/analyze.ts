@@ -91,6 +91,12 @@ function analyze({ ir, targets }: CompiledModel) {
         }
         if (check.missing) warn(type, 'no-branch', `${command}: ни одна ветка не подходит при ${JSON.stringify(check.missing)}`,
           { command, evidence: { example: check.missing } });
+        // частичная команда (1.15.1): пустая клетка при допущении о неизвестных условиях — тоже замечание, с допущением
+        else if (check.missingIf) {
+          const cond = check.missingIf.assumed.map(a => `${a.expr} ${a.value ? 'выполнено' : 'не выполнено'}`).join('; ');
+          warn(type, 'no-branch', `${command}: ни одна ветка не подходит при ${JSON.stringify(check.missingIf.witness)}, если ${cond}`,
+            { command, evidence: { example: check.missingIf.witness, assumed: check.missingIf.assumed } });
+        }
       }
 
       for (const [branch, b] of cmd.branches.entries()) {

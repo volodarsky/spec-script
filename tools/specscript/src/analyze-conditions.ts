@@ -321,6 +321,21 @@ export function analyzeConditions(agg: Aggregate, cmd: Command, trees0?: Conditi
   function evaluated(ctx: Dict, expr: string) {
     try { return cel(expr, ctx); } catch { return undefined; }
   }
+  // Пустая клетка в команде с условиями вне подмножества (1.15.1): пример подтверждён исходными выражениями, кроме
+  // неизвестных — их значение в переборе становится допущением («если … выполнено / не выполнено»).
+  function assuming(expect: (boolean | undefined)[]): { witness: Witness; assumed: { expr: string; value: boolean }[] } | undefined {
+    const found = concrete();
+    if (!found) return;
+    const assumed: { expr: string; value: boolean }[] = [];
+    const check = (expr: string, want: boolean) => {
+      if (!unsupported.has(expr)) return evaluated(found.ctx, expr) === want;
+      if (!assumed.some(a => a.expr === expr)) assumed.push({ expr, value: want });
+      return true;
+    };
+    if (!guards.every(g => check(g, true))) return;
+    for (const [j, x] of expect.entries()) if (x !== undefined && !check(conditions[j], x)) return;
+    return assumed.length ? { witness: found.witness, assumed } : undefined;
+  }
   // Пример подтверждён, если исходные выражения дают то же, что перебор.
   function verified(expect: (boolean | undefined)[]): Witness | undefined {
     const found = concrete();
@@ -333,7 +348,7 @@ export function analyzeConditions(agg: Aggregate, cmd: Command, trees0?: Conditi
   const choices = conditions.map(() => ({
     selected: false, matched: false, blockers: new Set<number>(), example: undefined as Witness | undefined,
   }));
-  let allowed = false, missing: Witness | undefined;
+  let allowed = false, missing: Witness | undefined, missingIf: ReturnType<typeof assuming>;
   function visit(i: number) {
     if (i < axes.length) {
       for (const x of axes[i].values) { env[i] = x; visit(i + 1); }
@@ -351,8 +366,11 @@ export function analyzeConditions(agg: Aggregate, cmd: Command, trees0?: Conditi
       choice.blockers.add(first);
       choice.example ??= verified(truth.map((t, k) => (k <= first || k === j ? t : undefined)));
     }
-    if (first === -1) missing ??= verified(truth);
+    if (first === -1) {
+      missing ??= verified(truth);
+      if (!missing && unsupported.size) missingIf ??= assuming(truth);
+    }
   }
   visit(0);
-  return { allowed, guards, choices, missing, count, unsupported: [...unsupported] };
+  return { allowed, guards, choices, missing, missingIf: missing ? undefined : missingIf, count, unsupported: [...unsupported] };
 }

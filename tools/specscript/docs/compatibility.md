@@ -127,7 +127,7 @@
 | `explore.execution` | explore | ошибка | Сбой поиска. |  |
 | `analysis.forbidden` | analysis | предупреждение | Состояние одновременно в `@from` и `@forbidden`. | `aggregate`, `evidence` |
 | `analysis.guards` | analysis | предупреждение | Проверки команды несовместимы. | `aggregate`, `evidence` |
-| `analysis.no-branch` | analysis | предупреждение | Ни одна ветка не подходит при допустимых входах. | `aggregate`, `evidence` |
+| `analysis.no-branch` | analysis | предупреждение | Ни одна ветка не подходит при допустимых входах. С 1.15.1 — и в частично разобранной команде, при допущении о неизвестных условиях: `evidence.assumed` (`expr`, `value`), текст «…, если … выполнено». | `aggregate`, `evidence` |
 | `analysis.shadowed` | analysis | предупреждение | Ветка всегда перекрыта предыдущими. | `aggregate`, `evidence` |
 | `analysis.branch` | analysis | предупреждение | Ветка невозможна с учётом проверок. | `aggregate`, `evidence` |
 | `analysis.unreachable` | analysis | предупреждение | Состояние недостижимо из состояний создания. | `aggregate`, `evidence` |
