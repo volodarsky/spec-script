@@ -111,8 +111,8 @@ node -e '
   assert.deepEqual(result("formatted").observations.changed, []);
   assert.deepEqual(result("pay").common.emits, ["PaymentReceived"]);
   const reads = result("paid").affected.filter(e => e.kind === "command" && e.via.includes("reads"));
-  // Pay читает paid и напрямую, и через вычисляемое remaining (принятая сумма — @let); примеры — 14 сценариев и 3 шага inv/pay-flow (1.12)
-  assert.deepEqual(reads.map(e => [e.target, e.path.length, e.scenarios.length]), [["Invoice.Pay", 2, 17], ["Invoice.PayByInsurance", 2, 6], ["Invoice.Pay", 3, 17]]);
+  // Pay читает paid и напрямую, и через вычисляемое remaining (принятая сумма — @let); примеры — 14 сценариев и 3 шага inv/pay-flow (1.12); у страховой — 10 (после 1.15.1: + 4 сценария ветклиники)
+  assert.deepEqual(reads.map(e => [e.target, e.path.length, e.scenarios.length]), [["Invoice.Pay", 2, 17], ["Invoice.PayByInsurance", 2, 10], ["Invoice.Pay", 3, 17]]);
   const { changes, migrations, observations } = result("changed");
   assert.deepEqual(changes.map(c => c.command ?? c.path), ["Invoice.Pay", "aggregates.Invoice.rules.withinChange.expr"]);
   assert.deepEqual(migrations, []);
