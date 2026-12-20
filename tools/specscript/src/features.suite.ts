@@ -9771,7 +9771,11 @@ interface MeterCommands {
   @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("step", "self.step + input.n") Step(n: int64): void;
 }
 @views(Meter)
-interface MeterViews { @by(Actor.Clerk) @filter("self.reading >= input.from") @orderBy("reading") From(@bigint from: int64): Meter[]; }
+interface MeterViews {
+  @by(Actor.Clerk) @filter("self.reading >= input.from") @orderBy("reading") From(@bigint from: int64): Meter[];
+  @by(Actor.Clerk) @filter("self.reading >= input.from") @orderBy("reading") @project(#{ reading: "self.reading" }) Readings(@bigint from: int64): Reading[];
+}
+model Reading { @bigint reading: int64; }
 `;
 const BIG_SCEN = SCEN(`
   - id: m/add
@@ -9800,6 +9804,12 @@ const BIG_SCEN = SCEN(`
     given: { Meter: [{ id: m-1, status: Active, reading: 9007199254740992 }, { id: m-2, status: Active, reading: 9223372036854775807 }, { id: m-3, status: Active, reading: 9007199254740993 }] }
     query: { From: { from: 9007199254740993 }, by: Clerk }
     then: { ids: [m-3, m-2] }
+  - id: m/readings
+    section: s
+    title: проекция — соседи 2^53
+    given: { Meter: [{ id: m-1, status: Active, reading: 9007199254740992 }, { id: m-3, status: Active, reading: 9007199254740993 }] }
+    query: { Readings: { from: 9007199254740993 }, by: Clerk }
+    then: { items: [{ reading: 9007199254740993 }] }
   - id: m/read
     section: s
     title: по id
@@ -9834,7 +9844,7 @@ test('@bigint: сценарии и симулятор — точно во вес
   const dir = project(BIG_MODEL, BIG_SCEN);
   const c = specscript(dir, 'check');
   assert.ok(c.ok, c.out);
-  assert.match(c.out, /Сценариев пройдено: 5\/5/);
+  assert.match(c.out, /Сценариев пройдено: 6\/6/);
   // соседи 2^53 различаются: ожидание на единицу меньше — расхождение
   writeFileSync(join(dir, 'spec/main.scenarios.yaml'), BIG_SCEN.replace('then:\n      Meter: { reading: 9007199254740993', 'then:\n      Meter: { reading: 9007199254740992'));
   assert.match(specscript(dir, 'check').out, /m\/bump: then.*reading = 9007199254740992, модель даёт 9007199254740993/);
@@ -9871,7 +9881,7 @@ test('@bigint: Go — int64 в домене, строка в HTTP и событ�
     const r = spawnSync('go', ['test', './...'], { cwd: join(dir, 'go'), encoding: 'utf8', env: { ...process.env, SPEC_VIA: via } });
     assert.equal(r.status, 0, `${via}: ${r.stdout}${r.stderr}`);
   }
-  const same = jsonCLI(dir, 'parity');
+  const same = jsonCLI(dir, 'parity', '--include-reads');   // запросы и чтения — тоже точно (json.Number в Go)
   assert.ok(same.ok, JSON.stringify(same.diagnostics));
   // OpenAPI: десятичная строка; обычное целое — как было
   const oa = JSON.parse(readFileSync(join(dir, 'go/api/zz_openapi.json'), 'utf8'));

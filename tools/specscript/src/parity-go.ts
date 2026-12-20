@@ -70,7 +70,7 @@ function readCall(sc: QueryScenario | ReadScenario) {
         return map[string]any{"count": n}` : `${after}${list}
         ${rows ? `items := []any{}
         raw, _ := json.Marshal(xs)
-        _ = json.Unmarshal(raw, &items)
+        _ = jsonDecode(raw, &items)   // json.Number: целые за 2^53 — без округления
         return map[string]any{"items": items${moreOut}}` : `ids, states := []string{}, []any{}
         for _, x := range xs { ids = append(ids, x.ID); states = append(states, parityView${T}(x)) }
         return map[string]any{"ids": ids, "rows": states${moreOut}}`}`}`;
