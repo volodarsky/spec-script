@@ -1,6 +1,7 @@
 // Проверка модели и сценариев + матрица «состояние × команда».
 // Запуск: node src/check.ts [--strict] [--json] [файлы сценариев...]
 
+import { adopted, adoptHint } from './breaking.ts';
 import { loadProfile, buildRel, stubPlan } from './rel.ts';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -273,9 +274,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   };
   // HTTP проекта (R56, R63): внешние участники — разрешённые хоть где-то, кроме System (как api.External)
   const HTTP = httpEnabled(loadProfile());
-  const HTTP_STRICT = loadProfile().api?.scenarioInputs === 'strict';   // выбор проекта (R56d)
-  const badStrict = loadProfile().api?.scenarioInputs;
-  if (badStrict !== undefined && badStrict !== 'strict') throw new Error(`profile.yaml: api.scenarioInputs — только strict, а не «${badStrict}»`);
+  const HTTP_STRICT = adopted(loadProfile()).has('inputs-strict');   // выбор проекта (R56d; реестр F05: adopt или api.scenarioInputs)
   let routesMemo: ReturnType<typeof httpRoutes> | undefined;
   const ROUTES_HTTP = () => (routesMemo ??= httpRoutes(ir));
   const viaHttp = (role: string) => role !== SYSTEM && (ir.actors as string[]).includes(role);
@@ -634,10 +633,11 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         const fix = expects === 'ActorNotAllowed' ? 'запрет по роли через HTTP проверяется после разбора тела — передайте корректное тело'
           : `передайте значение явно (${k}: ${zeroOf(p)})`;
         const d = { source: 'scenario' as const, scenario: sc.id,
-          ...(HTTP_STRICT ? { severity: 'error' as const, code: 'scenario.http-input-strict' as const } : { severity: 'warning' as const, code: 'scenario.http-input' as const }),
+          ...(HTTP_STRICT ? { severity: 'error' as const, code: 'scenario.http-input-strict' as const } : { severity: 'warning' as const, code: 'scenario.http-input' as const, breaking: 'inputs-strict' }),
           field: `when.${sc.when.command}.${k}`,
           message: `через HTTP (POST ${route!.path}) поле «${k}» обязательно${sc.when.args[k] === null ? ' (null — как отсутствие)' : ''}: ответ 400 InvalidInput до сервиса, ` +
-            `а сценарий ждёт ${expects ? `ошибку ${expects}` : 'успех'} (прямой вызов берёт нулевое значение)${missing.length > 1 ? `; так же — ${missing.slice(1).join(', ')}` : ''}: ${fix}` };
+            `а сценарий ждёт ${expects ? `ошибку ${expects}` : 'успех'} (прямой вызов берёт нулевое значение)${missing.length > 1 ? `; так же — ${missing.slice(1).join(', ')}` : ''}: ${fix}` +
+            (HTTP_STRICT ? '' : `; ${adoptHint('inputs-strict')}`) };
         report.add(d, `${HTTP_STRICT ? '✖' : '⚠'} ${d.scenario}: ${d.field} — ${d.message}`);
       }
     }

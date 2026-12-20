@@ -50,6 +50,7 @@
         "aggregate": { "type": "string" }, "evidence": { "type": "object" },
         "from": { "type": "string" }, "to": { "type": "string" }, "action": { "type": "string" },
         "path": { "$ref": "#/definitions/strings" },
+        "breaking": { "type": "string" },
         "location": {
           "type": "object", "required": ["file"],
           "properties": {
@@ -296,6 +297,24 @@
               "known": { "type": "boolean" }, "equivalent": { "type": "string" }, "reason": { "type": "string" }
             }
           } }
+        }
+      } } }
+    },
+    {
+      "if": { "properties": { "command": { "const": "adopt" } } },
+      "then": { "properties": { "result": {
+        "type": "object", "required": ["decision", "already", "changes", "questions", "written"],
+        "properties": {
+          "decision": { "type": "string" }, "already": { "type": "boolean" }, "written": { "type": "boolean" },
+          "questions": { "$ref": "#/definitions/count" },
+          "changes": { "type": "array", "items": {
+            "type": "object", "required": ["file", "line", "field", "before", "after"],
+            "properties": { "file": { "type": "string" }, "line": { "$ref": "#/definitions/count" }, "scenario": { "type": "string" },
+              "field": { "type": "string" }, "before": { "type": "string" }, "after": { "type": "string" } }
+          } },
+          "transition": { "type": "object", "required": ["ok", "total", "passed", "before", "errors"],
+            "properties": { "ok": { "type": "boolean" }, "total": { "$ref": "#/definitions/count" }, "passed": { "$ref": "#/definitions/count" },
+              "before": { "type": "object" }, "errors": { "$ref": "#/definitions/strings" } } }
         }
       } } }
     }

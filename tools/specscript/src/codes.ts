@@ -2,7 +2,7 @@
 // Тест сверяет его с таблицей документации в обе стороны. Новый код — только сюда,
 // с описанием в той же таблице; код не меняет смысл в пределах мажорной версии.
 
-export type Source = 'cli' | 'profile' | 'model' | 'scenario' | 'coverage' | 'lint' | 'format' | 'review' | 'parity' | 'analysis' | 'mutate' | 'explore';
+export type Source = 'cli' | 'profile' | 'model' | 'scenario' | 'coverage' | 'lint' | 'format' | 'review' | 'parity' | 'analysis' | 'mutate' | 'explore' | 'adopt';
 export type Severity = 'error' | 'warning';
 // fields — поля диагностики сверх общих (code, source, severity, message, location, scenario, command, state, branch, field).
 type Entry = { source: Source; severity: Severity; meaning: string; fields?: readonly string[] };
@@ -30,9 +30,10 @@ export const CODES = {
   'scenario.yaml': error('scenario', 'синтаксическая ошибка YAML'),
   'scenario.structure': error('scenario', 'неизвестный ключ, неверная форма или противоречивые ожидания'),
   'scenario.integer': error('scenario', 'целое вне точного диапазона сценария'),
-  'scenario.moment': warning('scenario', 'момент `at` не в форме RFC 3339 с поясом, а операция сценария часы не читает: момент ни на что не влияет'),
-  'scenario.http-input': warning('scenario', 'вход сценария HTTP примет иначе, чем прямой вызов: нет обязательного поля тела — 400 InvalidInput до сервиса'),
-  'scenario.http-input-strict': error('scenario', 'то же, что `scenario.http-input`, при `api.scenarioInputs: strict` в `profile.yaml` — ошибка'),
+  'scenario.moment': { ...warning('scenario', 'момент `at` не в форме RFC 3339 с поясом, а операция сценария часы не читает: момент ни на что не влияет'), fields: ['breaking'] },
+  'scenario.moment-strict': error('scenario', 'момент `at` не в форме RFC 3339 с поясом при `adopt: [moment-strict]` в `profile.yaml` — ошибка, даже если операция часы не читает'),
+  'scenario.http-input': { ...warning('scenario', 'вход сценария HTTP примет иначе, чем прямой вызов: нет обязательного поля тела — 400 InvalidInput до сервиса'), fields: ['breaking'] },
+  'scenario.http-input-strict': error('scenario', 'то же, что `scenario.http-input`, при `adopt: [inputs-strict]` (или `api.scenarioInputs: strict`) в `profile.yaml` — ошибка'),
   'scenario.http-role': warning('scenario', 'роль сценария не принимается по HTTP (ни одна операция её не разрешает): в режиме HTTP сценарий проверяется прямым вызовом'),
   'scenario.fixture': error('scenario', 'ошибка в `fixtures` или `given.use`'),
   'scenario.example': error('scenario', 'ошибка в таблице `examples`'),
@@ -91,6 +92,10 @@ export const CODES = {
   'explore.replay': error('explore', 'файл повтора не читается или не подходит к модели'),
   'explore.snapshot': error('explore', 'сгенерированный Go (zz_generation.json) не соответствует модели: для `--go` нужна генерация'),
   'explore.execution': error('explore', 'сбой поиска'),
+
+  'adopt.question': warning('adopt', 'значение старой формы не переводится автоматически: вопрос человеку (`--write` ничего не пишет)'),
+  'adopt.write': error('adopt', '`--write`: ничего не записано — есть вопросы или проверка перехода не пройдена'),
+  'adopt.transition': error('adopt', 'проверка перехода не пройдена: с решением `check` не проходит или проходит другой набор сценариев'),
 
   'analysis.forbidden': warning('analysis', 'состояние одновременно в `@from` и `@forbidden`', ANALYSIS),
   'analysis.guards': warning('analysis', 'проверки команды несовместимы', ANALYSIS),

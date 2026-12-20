@@ -1,3 +1,4 @@
+import { adopted } from './breaking.ts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { compile, formatDiagnostic, getSourceLocation, NodeHost, NoTarget, type Diagnostic, type DiagnosticTarget } from '@typespec/compiler';
@@ -34,7 +35,7 @@ function compilerMessage(d: Diagnostic, report: Report) {
 // к проверке сценариев по оставшемуся от предыдущего запуска снимку.
 export async function compileModel(report: Report, main?: string, out?: string, host = NodeHost) {
   let profile;
-  try { profile = loadProfile(); main ??= projectOf(profile).main; }
+  try { profile = loadProfile(); adopted(profile); main ??= projectOf(profile).main; }
   catch (e) { report.error(e, 'profile', 'profile.invalid', 'profile.yaml'); return; }
   try {
     const program = await compile(host, resolve(main), { noEmit: true });

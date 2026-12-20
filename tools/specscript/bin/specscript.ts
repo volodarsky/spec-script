@@ -16,6 +16,7 @@
 //   specscript evolve    разница схемы и API с последней миграцией; specscript evolve --write <имя>
 //   specscript seed <файл.yaml|.csv> [--write <имя>]   начальные строки справочников миграцией
 //   specscript vendor-runtime [--off]   рантайм Go — копией в проект (сборка без node_modules)
+//   specscript adopt <id> [--write] [--json]   переход на решение реестра несовместимых (docs/breaking.md): без --write — отчёт и проверка
 //   specscript migrate <переход> [--write]   разовые переходы проекта (не каждодневные команды): без --write — отчёт
 //       ids — на числовые ключи: переписать id в сценариях и образцах
 //   specscript verify [--strict|--ci]  модель, сценарии, генерация, go test, Postgres, Kafka, детерминизм
@@ -51,6 +52,7 @@ switch (cmd) {
   case 'analyze': node('analyze.ts', args); break;
   case 'mutate': node('mutate.ts', args); break;   // контрольные изменения модели (и Go с --go): полезны ли сценарии
   case 'explore': node('explore.ts', ['out/model.ir.json', ...args]); break;   // поиск контрпримеров: входы, на которых нарушена гарантия модели
+  case 'adopt': node('adopt.ts', args); break;   // переход на решение реестра (docs/breaking.md): отчёт и проверка, --write — запись
   case 'diff': case 'explain': case 'impact': case 'contexts': node('review.ts', [cmd, ...args]); break;
   case 'lint': node('lint.ts', args); break;
   case 'fmt': node('fmt.ts', args); break;
@@ -78,6 +80,6 @@ switch (cmd) {
     break;
   }
   default:
-    console.log('specscript <ir|check|diff|explain|impact|parity|analyze|explore|mutate|contexts|lint|fmt|render|gen|evolve|seed|vendor-runtime|verify|init|version> — каждый день; specscript migrate — разовые переходы — см. tools/specscript/README.md');
+    console.log('specscript <ir|check|diff|explain|impact|parity|analyze|explore|mutate|contexts|lint|fmt|render|gen|evolve|seed|vendor-runtime|verify|init|version> — каждый день; specscript adopt, migrate — разовые переходы — см. tools/specscript/README.md');
     process.exit(cmd ? 1 : 0);
 }

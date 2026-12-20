@@ -189,6 +189,7 @@ export type Profile = {
     source?: string;                    // источник в конверте события и префикс тем
     topics?: Record<string, string>;    // тема агрегата вместо <source>.<агрегат в snake_case>
   };
+  adopt?: string[];                    // включённые несовместимые решения реестра (src/breaking.ts, docs/breaking.md): в 1.x — только по выбору проекта
   journal?: boolean;                    // журнал действий: каждая команда пишет запись (кто, чем, над чем, было → стало) в своей транзакции
   clients?: string[];                   // клиенты API: web, android, ios… Устанавливаемые (не web) обновляются не сразу — evolve отмечает это у несовместимых изменений
   api?: {

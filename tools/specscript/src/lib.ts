@@ -1,9 +1,10 @@
+import { adopted, adoptHint } from './breaking.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { stringify as stringifyYaml } from 'yaml';
 import { parseScenarioYaml, scenarioDocument } from './scenario-yaml.ts';
 import type { MomentIssue } from './scenario-yaml.ts';
-import type { Diagnostic } from './diagnostics.ts';
+import { InputError, type Diagnostic } from './diagnostics.ts';
 import { operationUsesNow } from './go-names.ts';
 import type { scenarioNames } from './scenario-names.ts';
 export { parseScenarioYaml };
@@ -558,8 +559,14 @@ export function scenarioMoments(path: string, moments: MomentIssue[], ir?: IR): 
   const clocks = moments.length ? clocksOf(path, ir) : () => false;
   const fatal = moments.find(m => clocks(m));
   if (fatal) throw fatal;
-  return moments.map((e): Diagnostic => ({ ...e.diagnostic, code: 'scenario.moment', severity: 'warning',
-    message: `${e.diagnostic.message} — ${e.operation ?? 'операция'} не читает часы (now), момент ни на что не влияет` }));
+  // реестр F05: moment-strict — форма момента обязательна и без часов; ошибка, как у операции с часами (gen, render — тоже)
+  if (moments.length && adopted(loadProfile(join(dirname(dirname(path)), 'profile.yaml'))).has('moment-strict')) {
+    const [first] = moments, more = moments.length - 1;
+    throw new InputError({ ...first.diagnostic, code: 'scenario.moment-strict', severity: 'error',
+      message: `${first.diagnostic.message} — adopt: [moment-strict] в profile.yaml${more ? `; так же ещё ${more} в этом файле` : ''}` });
+  }
+  return moments.map((e): Diagnostic => ({ ...e.diagnostic, code: 'scenario.moment', severity: 'warning', breaking: 'moment-strict',
+    message: `${e.diagnostic.message} — ${e.operation ?? 'операция'} не читает часы (now), момент ни на что не влияет; ${adoptHint('moment-strict')}` }));
 }
 export function loadScenarios(path: string, points?: SourcePoint[], register?: ReturnType<typeof scenarioNames>, ir?: IR): ScenarioFile {
   const moments: MomentIssue[] = [];
