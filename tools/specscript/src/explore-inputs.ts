@@ -1,6 +1,6 @@
 // Входы поиска контрпримеров (F03, D3): от действия сценария — варианты, в каждом изменено одно измерение:
 // целый параметр (точки форм analyze, их соседи, 0, 1, границы типа), перечисление и строка (значения, литералы,
-// пустая, длина у границы), роль (из @by и одна вне его), участник (из списка связи и посторонний), время (у границ
+// пустая, длина у границы, не по формату @matches), роль (из @by и одна вне его), участник (из списка связи и посторонний), время (у границ
 // minutesBetween и ± минута), даты и моменты (у границ сравнений: равно, ± день или секунда; отсутствующий параметр
 // подставляется), необязательный параметр из has() — с ним и без него. Сначала — детерминированные границы, затем случайные значения по seed.
 import { conditionAxes, type ConditionTrees } from './analyze-conditions.ts';
@@ -89,6 +89,17 @@ export function stepVariations(ir: IR, type: string, name: string, ctx: StepCont
     if (f.type === 'enum') for (const v of f.values ?? []) withArg(key, v, 'значение перечисления');
     if (f.type !== 'string') continue;
     for (const x of axes) if (x.kind === 'choice' && x.base === 'input' && x.key === key) for (const v of x.literals) withArg(key, v, 'литерал условия');
+    // формат (план 1.17 D5): шаблоны @matches параметра и input.<ключ>.matches('…') в условиях — по два значения не по
+    // шаблону: рядом с заданным и короткое (шаблоны языка — общее подмножество RE2 и JS)
+    const patterns = new Set<string>(((f as any).checks ?? []).filter((c: any) => c.kind === 'matches' && typeof c.value === 'string').map((c: any) => c.value));
+    for (const m of conditionsOf(cmd).join('\n').matchAll(new RegExp(`input\\.${key}\\.matches\\((["'])((?:\\\\.|(?!\\1).)*)\\1\\)`, 'g')))
+      patterns.add(m[2]!.replace(/\\(.)/g, '$1'));
+    for (const pattern of patterns) {
+      let re: RegExp | undefined;
+      try { re = new RegExp(pattern, 'u'); } catch { continue; }
+      const bad = [typeof cur === 'string' ? `${cur}~` : undefined, 'x', '~', ' '].filter((v): v is string => v !== undefined && !re!.test(v));
+      for (const v of bad.slice(0, 2)) withArg(key, v, `не по формату ${pattern}`);
+    }
     for (const c of (f as any).checks ?? []) {
       if (c.kind === 'nonEmpty') { withArg(key, '', 'пустая строка'); withArg(key, '   ', 'только пробелы'); }
       if (c.kind === 'atMost' && Number.isSafeInteger(c.value)) { withArg(key, 'я'.repeat(c.value), `длина ${c.value}`); withArg(key, 'я'.repeat(c.value + 1), `длина ${c.value + 1}`); }

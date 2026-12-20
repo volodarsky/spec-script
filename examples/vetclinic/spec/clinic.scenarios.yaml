@@ -467,3 +467,31 @@ scenarios:
       by: Admin
       on: Cat
     then: { error: DictionaryPeriodInvalid }
+
+  - id: dict/service-price-code-invalid
+    section: dict
+    title: Код услуги — строчные латинские буквы, цифры и подчёркивание
+    given: {}
+    when:
+      CreatePriceItem: { code: "exam~", title: Осмотр, sortOrder: 1, price: 150000 }
+      by: Admin
+    then: { error: DictionaryCodeInvalid }
+
+  - id: clinic/open-code-invalid
+    section: clinic
+    title: Код филиала — строчные латинские буквы, цифры и подчёркивание
+    given: {}
+    when:
+      OpenClinic: { code: "spb_nevsky~", name: Невский, address: "СПб, Невский пр., 10", phone: "+78120000002" }
+      by: Admin
+    then: { error: ClinicCodeInvalid }
+
+  - id: clinic/update-phone-invalid
+    section: clinic
+    title: Телефон филиала при смене сведений — тоже в формате +7XXXXXXXXXX
+    given:
+      Clinic: { status: Open }
+    when:
+      UpdateInfo: { name: Центральный-2, address: "Москва, ул. Лесная, 3", phone: "+74950000003~" }
+      by: Manager
+    then: { error: PhoneInvalid }

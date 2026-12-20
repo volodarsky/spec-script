@@ -1033,3 +1033,75 @@ func TestScenario_dict_species_period_reversed(t *testing.T) {
 	h.untouched(before)
 	h.journaled("UpdateDictSpecies", "DictionaryPeriodInvalid", "", "Admin")
 }
+
+// Код услуги — строчные латинские буквы, цифры и подчёркивание
+func TestScenario_dict_service_price_code_invalid(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	h.ensure("Breed", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(nil)
+	var in domain.CreatePriceItemInput
+	h.patch(&in, `{"code":"exam~","title":"Осмотр","sortOrder":1,"price":150000}`)
+	before := h.snapshot()
+	err := h.call(domain.ActorAdmin, "/price-items", `{"code":"exam~","title":"Осмотр","sortOrder":1,"price":150000}`, func() error {
+		_, err := h.svc.CreatePriceItem(h.ctx, domain.ActorAdmin, in)
+		return err
+	})
+	h.isErr(err, domain.ErrDictionaryCodeInvalid)
+	h.untouched(before)
+	h.journaled("CreatePriceItem", "DictionaryCodeInvalid", "", "Admin")
+}
+
+// Код филиала — строчные латинские буквы, цифры и подчёркивание
+func TestScenario_clinic_open_code_invalid(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(nil)
+	var in domain.OpenClinicInput
+	h.patch(&in, `{"code":"spb_nevsky~","name":"Невский","address":"СПб, Невский пр., 10","phone":"+78120000002"}`)
+	before := h.snapshot()
+	err := h.call(domain.ActorAdmin, "/clinics", `{"code":"spb_nevsky~","name":"Невский","address":"СПб, Невский пр., 10","phone":"+78120000002"}`, func() error {
+		_, err := h.svc.OpenClinic(h.ctx, domain.ActorAdmin, in)
+		return err
+	})
+	h.isErr(err, domain.ErrClinicCodeInvalid)
+	h.untouched(before)
+	h.journaled("OpenClinic", "ClinicCodeInvalid", "", "Admin")
+}
+
+// Телефон филиала при смене сведений — тоже в формате +7XXXXXXXXXX
+func TestScenario_clinic_update_phone_invalid(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.st.PutClinic(clinic)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(nil)
+	var in domain.UpdateInfoInput
+	h.patch(&in, `{"name":"Центральный-2","address":"Москва, ул. Лесная, 3","phone":"+74950000003~"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedClinic(h.ctx, domain.ActorManager, clinic) })
+	before := h.snapshot()
+	err := h.call(domain.ActorManager, "/clinics/"+clinic.ID+"/update-info", `{"name":"Центральный-2","address":"Москва, ул. Лесная, 3","phone":"+74950000003~"}`, func() error {
+		_, err := h.svc.UpdateInfo(h.ctx, domain.ActorManager, clinic.ID, in)
+		return err
+	})
+	h.allowedAgrees("UpdateInfo", allowed, err, false)
+	h.isErr(err, domain.ErrPhoneInvalid)
+	h.untouched(before)
+	h.journaled("UpdateInfo", "PhoneInvalid", "", "Manager")
+}

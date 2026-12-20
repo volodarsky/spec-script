@@ -520,7 +520,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>цена, коп.</code> ← <em>price</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-service-price">Услуга прейскуранта — с ценой в копейках</a> · <a href="scenarios.html#sc-dict-service-price-one-day">Услуга прейскуранта может действовать ровно один день</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-service-price-period-reversed">Услуга прейскуранта — «действует по» не раньше «действует с»</a> (DictionaryPeriodInvalid)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-service-price-period-reversed">Услуга прейскуранта — «действует по» не раньше «действует с»</a> (DictionaryPeriodInvalid) · <a href="scenarios.html#sc-dict-service-price-code-invalid">Код услуги — строчные латинские буквы, цифры и подчёркивание</a> (DictionaryCodeInvalid)</li>
 </ul>
 <h4 id="updatepriceitem"><a id="исправить-значение-updatepriceitem"></a>Исправить значение · <code>UpdatePriceItem</code></h4>
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
@@ -1244,7 +1244,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Меняет:</strong> <code>ФИО</code> ← <em>name</em>; <code>телефон</code> ← <em>phone</em>; <code>email</code> ← <em>email</em>.</li>
 <li><strong>События:</strong> <a href="#ownerregistered">Владелец зарегистрирован</a>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a> · <a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-register-empty-name">Регистрация владельца без имени — отказ</a> (NameEmpty) · <a href="scenarios.html#sc-owner-register-phone-taken">Телефон уже у другого владельца</a> (PhoneTaken) · <a href="scenarios.html#sc-owner-register-email">Email — с @ и доменом</a> (EmailInvalid)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-register-empty-name">Регистрация владельца без имени — отказ</a> (NameEmpty) · <a href="scenarios.html#sc-owner-register-phone-taken">Телефон уже у другого владельца</a> (PhoneTaken) · <a href="scenarios.html#sc-owner-register-email">Email — с @ и доменом</a> (EmailInvalid) · <a href="scenarios.html#sc-owner-register-phone-invalid">Телефон владельца — в формате +7XXXXXXXXXX</a> (PhoneInvalid)</li>
 </ul>
 <h4 id="updatecontacts"><a id="изменить-контакты-updatecontacts"></a>Изменить контакты · <code>UpdateContacts</code></h4>
 <ul>
@@ -1262,7 +1262,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>ФИО</code> ← <em>name</em>; <code>телефон</code> ← <em>phone</em>; <code>email</code> ← <em>email</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-contacts-self">Владелец меняет свои контакты</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-contacts-other">Чужие контакты владелец не меняет</a> (NotYourRecord) · <a href="scenarios.html#sc-owner-contacts-name-empty">Имя владельца не стирают</a> (NameEmpty) · <a href="scenarios.html#sc-owner-contacts-email-invalid">Email без «@» владелец не сохраняет</a> (EmailInvalid)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-contacts-other">Чужие контакты владелец не меняет</a> (NotYourRecord) · <a href="scenarios.html#sc-owner-contacts-name-empty">Имя владельца не стирают</a> (NameEmpty) · <a href="scenarios.html#sc-owner-contacts-email-invalid">Email без «@» владелец не сохраняет</a> (EmailInvalid) · <a href="scenarios.html#sc-owner-contacts-phone-invalid">Новый телефон владельца — тоже в формате +7XXXXXXXXXX</a> (PhoneInvalid)</li>
 </ul>
 <h4 id="addpet"><a id="завести-питомца-addpet"></a>Завести питомца · <code>AddPet</code></h4>
 <p>Завести питомца: порода — того же вида.</p>
@@ -3604,7 +3604,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Создаёт:</strong> «Филиал» в статусе «работает»; id — <em>code</em>.</li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>name</em>; <code>адрес</code> ← <em>address</em>; <code>телефон</code> ← <em>phone</em>; <code>врачи</code> ← пусто; <code>медсёстры</code> ← пусто; <code>администраторы регистратуры</code> ← пусто; <code>управляющие</code> ← пусто.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-open">Открыть филиал</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-open-phone">Телефон — в формате +7XXXXXXXXXX</a> (PhoneInvalid) · <a href="scenarios.html#sc-clinic-open-name-empty">Филиал без названия не открывают</a> (NameEmpty)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-open-phone">Телефон — в формате +7XXXXXXXXXX</a> (PhoneInvalid) · <a href="scenarios.html#sc-clinic-open-name-empty">Филиал без названия не открывают</a> (NameEmpty) · <a href="scenarios.html#sc-clinic-open-code-invalid">Код филиала — строчные латинские буквы, цифры и подчёркивание</a> (ClinicCodeInvalid)</li>
 </ul>
 <h4 id="updateinfo"><a id="изменить-сведения-updateinfo"></a>Изменить сведения · <code>UpdateInfo</code></h4>
 <ul>
@@ -3618,7 +3618,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «работает», «временно закрыт» — статус не меняется.</li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>name</em>; <code>адрес</code> ← <em>address</em>; <code>телефон</code> ← <em>phone</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-update">Управляющий меняет сведения филиала</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-update-name-empty">Название филиала не стирают</a> (NameEmpty)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-update-name-empty">Название филиала не стирают</a> (NameEmpty) · <a href="scenarios.html#sc-clinic-update-phone-invalid">Телефон филиала при смене сведений — тоже в формате +7XXXXXXXXXX</a> (PhoneInvalid)</li>
 </ul>
 <h4 id="assignstaff"><a id="включить-в-персонал-assignstaff"></a>Включить в персонал · <code>AssignStaff</code></h4>
 <p>Включить сотрудника в персонал: список — по его должности.</p>
@@ -4224,7 +4224,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <tr>
 <td><a id="cliniccodeinvalid"></a>ClinicCodeInvalid</td>
 <td><code>ClinicCodeInvalid</code></td>
-<td></td>
+<td><em>пример:</em> <a href="scenarios.html#sc-clinic-open-code-invalid">Код филиала — строчные латинские буквы, цифры и подчёркивание</a></td>
 <td><a href="#openclinic">Открыть филиал</a></td>
 </tr>
 <tr>

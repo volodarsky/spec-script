@@ -321,7 +321,7 @@ stateDiagram-v2
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `цена, коп.` ← *price*.
 - **Примеры:** [Услуга прейскуранта — с ценой в копейках](scenarios.md#sc-dict-service-price) · [Услуга прейскуранта может действовать ровно один день](scenarios.md#sc-dict-service-price-one-day)
-- **Отказы:** [Услуга прейскуранта — «действует по» не раньше «действует с»](scenarios.md#sc-dict-service-price-period-reversed) (DictionaryPeriodInvalid)
+- **Отказы:** [Услуга прейскуранта — «действует по» не раньше «действует с»](scenarios.md#sc-dict-service-price-period-reversed) (DictionaryPeriodInvalid) · [Код услуги — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-dict-service-price-code-invalid) (DictionaryCodeInvalid)
 
 <a id="updatepriceitem"></a>
 
@@ -879,7 +879,7 @@ stateDiagram-v2
 - **Меняет:** `ФИО` ← *name*; `телефон` ← *phone*; `email` ← *email*.
 - **События:** [Владелец зарегистрирован](#ownerregistered).
 - **Примеры:** [Зарегистрировать владельца](scenarios.md#sc-owner-register) · [Email — по желанию](scenarios.md#sc-owner-register-no-email)
-- **Отказы:** [Регистрация владельца без имени — отказ](scenarios.md#sc-owner-register-empty-name) (NameEmpty) · [Телефон уже у другого владельца](scenarios.md#sc-owner-register-phone-taken) (PhoneTaken) · [Email — с @ и доменом](scenarios.md#sc-owner-register-email) (EmailInvalid)
+- **Отказы:** [Регистрация владельца без имени — отказ](scenarios.md#sc-owner-register-empty-name) (NameEmpty) · [Телефон уже у другого владельца](scenarios.md#sc-owner-register-phone-taken) (PhoneTaken) · [Email — с @ и доменом](scenarios.md#sc-owner-register-email) (EmailInvalid) · [Телефон владельца — в формате +7XXXXXXXXXX](scenarios.md#sc-owner-register-phone-invalid) (PhoneInvalid)
 
 <a id="updatecontacts"></a>
 
@@ -895,7 +895,7 @@ stateDiagram-v2
    1. [своя запись владельца](#rule-owner-ownrecord) — иначе [NotYourRecord](#notyourrecord)
 - **Меняет:** `ФИО` ← *name*; `телефон` ← *phone*; `email` ← *email*.
 - **Примеры:** [Владелец меняет свои контакты](scenarios.md#sc-owner-contacts-self)
-- **Отказы:** [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other) (NotYourRecord) · [Имя владельца не стирают](scenarios.md#sc-owner-contacts-name-empty) (NameEmpty) · [Email без «@» владелец не сохраняет](scenarios.md#sc-owner-contacts-email-invalid) (EmailInvalid)
+- **Отказы:** [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other) (NotYourRecord) · [Имя владельца не стирают](scenarios.md#sc-owner-contacts-name-empty) (NameEmpty) · [Email без «@» владелец не сохраняет](scenarios.md#sc-owner-contacts-email-invalid) (EmailInvalid) · [Новый телефон владельца — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-owner-contacts-phone-invalid) (PhoneInvalid)
 
 <a id="addpet"></a>
 
@@ -2465,7 +2465,7 @@ stateDiagram-v2
 - **Создаёт:** «Филиал» в статусе «работает»; id — *code*.
 - **Меняет:** `название` ← *name*; `адрес` ← *address*; `телефон` ← *phone*; `врачи` ← пусто; `медсёстры` ← пусто; `администраторы регистратуры` ← пусто; `управляющие` ← пусто.
 - **Примеры:** [Открыть филиал](scenarios.md#sc-clinic-open)
-- **Отказы:** [Телефон — в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-open-phone) (PhoneInvalid) · [Филиал без названия не открывают](scenarios.md#sc-clinic-open-name-empty) (NameEmpty)
+- **Отказы:** [Телефон — в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-open-phone) (PhoneInvalid) · [Филиал без названия не открывают](scenarios.md#sc-clinic-open-name-empty) (NameEmpty) · [Код филиала — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-clinic-open-code-invalid) (ClinicCodeInvalid)
 
 <a id="updateinfo"></a>
 
@@ -2479,7 +2479,7 @@ stateDiagram-v2
 - **Когда:** «работает», «временно закрыт» — статус не меняется.
 - **Меняет:** `название` ← *name*; `адрес` ← *address*; `телефон` ← *phone*.
 - **Примеры:** [Управляющий меняет сведения филиала](scenarios.md#sc-clinic-update)
-- **Отказы:** [Название филиала не стирают](scenarios.md#sc-clinic-update-name-empty) (NameEmpty)
+- **Отказы:** [Название филиала не стирают](scenarios.md#sc-clinic-update-name-empty) (NameEmpty) · [Телефон филиала при смене сведений — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-update-phone-invalid) (PhoneInvalid)
 
 <a id="assignstaff"></a>
 
@@ -2921,7 +2921,7 @@ stateDiagram-v2
 | <a id="vaccinationrenewed"></a>VaccinationRenewed | `VaccinationRenewed` | Прививку заменила новая — она больше не меняется. | [Напомнить за неделю](#remindsoon), [Напомнить в срок](#reminddue), [Отметить просрочку](#markoverdue), [Заменить новой](#renew) |
 | <a id="appointmentclosed"></a>AppointmentClosed | `AppointmentClosed` | Запись завершена, отменена или питомец не пришёл — она больше не меняется. | [Записаться](#request), [Записать](#book), [Принять без записи](#walkin), [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), [Напомнить](#remind), [Отметить неявку](#marknoshow), [Отменить неподтверждённую](#expirerequest), [Начать приём](#startvisit), [Завершить: приём окончен](#completevisit), [Отменить: питомец умер](#cancelfordeceased) |
 | <a id="slottaken"></a>SlotTaken | `SlotTaken` | У врача на это время уже есть запись. |  |
-| <a id="cliniccodeinvalid"></a>ClinicCodeInvalid | `ClinicCodeInvalid` |  | [Открыть филиал](#openclinic) |
+| <a id="cliniccodeinvalid"></a>ClinicCodeInvalid | `ClinicCodeInvalid` | *пример:* [Код филиала — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-clinic-open-code-invalid) | [Открыть филиал](#openclinic) |
 | <a id="staffnotactive"></a>StaffNotActive | `StaffNotActive` | *пример:* [Уволенного в персонал не включить](scenarios.md#sc-clinic-assign-dismissed) | [Включить в персонал](#assignstaff) |
 | <a id="alreadyonstaff"></a>AlreadyOnStaff | `AlreadyOnStaff` | *пример:* [Сотрудник уже в персонале](scenarios.md#sc-clinic-assign-twice) | [Включить в персонал](#assignstaff) |
 | <a id="notonstaff"></a>NotOnStaff | `NotOnStaff` | *пример:* [Исключить можно только того, кто в персонале](scenarios.md#sc-clinic-unassign-absent) | [Исключить из персонала](#unassignstaff) |

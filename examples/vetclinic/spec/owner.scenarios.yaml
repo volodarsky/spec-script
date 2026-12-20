@@ -528,3 +528,24 @@ scenarios:
       by: Owner
       as: owner_1
     then: { error: EmailInvalid }
+
+  - id: owner/register-phone-invalid
+    section: owner
+    title: Телефон владельца — в формате +7XXXXXXXXXX
+    given: {}
+    when:
+      Register: { name: Петров Иван, phone: "+79160000001~" }
+      by: Receptionist
+      as: "1003"
+    then: { error: PhoneInvalid }
+
+  - id: owner/contacts-phone-invalid
+    section: owner
+    title: Новый телефон владельца — тоже в формате +7XXXXXXXXXX
+    given:
+      Owner: { id: owner_1, status: Active }
+    when:
+      UpdateContacts: { name: Петров Иван Сергеевич, phone: "+79160000009~" }
+      by: Owner
+      as: owner_1
+    then: { error: PhoneInvalid }

@@ -88,3 +88,13 @@ test('explore, входы (план 1.17, S2.1): даты — граница п�
   assert.deepEqual(given.filter(v => v.changed[0].why.startsWith('граница')).map(v => [v.action.args.validFrom, v.action.args.validTo]),
     [['2026-03-05', '2026-03-05'], ['2026-03-04', '2026-03-05'], ['2026-03-06', '2026-03-05']]);
 });
+
+test('explore, входы (план 1.17, S2.2): строка не по формату — шаблон @matches и input.x.matches(…) в условии', () => {
+  const reg = { args: { name: 'Петров', phone: '+79160000001' }, actor: 'Receptionist' };
+  const vs = stepVariations(vet, 'Owner', 'Register', { world: {} as any, action: reg });
+  assert.deepEqual(vs.filter(v => v.changed[0].key === 'phone' && v.changed[0].why.startsWith('не по формату')).map(v => v.changed[0].to), ['+79160000001~', 'x']);
+  // код справочника — условие, а не @matches параметра
+  const price = { args: { code: 'exam', title: 'Осмотр', sortOrder: 1, price: 150000 }, actor: 'Admin' };
+  const ps = stepVariations(vet, 'PriceItem', 'CreatePriceItem', { world: {} as any, action: price });
+  assert.deepEqual(ps.filter(v => v.changed[0].why === 'не по формату ^[a-z][a-z0-9_]*$').map(v => v.changed[0].to), ['exam~', '~']);
+});
