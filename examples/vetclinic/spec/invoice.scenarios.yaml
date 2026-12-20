@@ -46,9 +46,14 @@ scenarios:
       as: "1003"
       at: 2026-11-10T10:45:00+03:00
     then:
-      Invoice: { status: PartiallyPaid, paid: 100000, remaining: 130000, payments: [{ method: Card, amount: 100000, paidAt: 2026-11-10T07:45:00Z }] }
+      Invoice:
+        {
+          status: PartiallyPaid,
+          paid: 100000,
+          remaining: 130000,
+          payments: [{ method: Card, amount: 100000, paidAt: 2026-11-10T07:45:00Z }],
+        }
       events: [PaymentReceived]
-
 
   - id: inv/pay-min
     section: pay
@@ -62,7 +67,13 @@ scenarios:
       as: "1003"
       at: 2026-11-10T10:45:00+03:00
     then:
-      Invoice: { status: PartiallyPaid, paid: 1, remaining: 229999, payments: [{ method: Card, amount: 1, paidAt: 2026-11-10T07:45:00Z }] }
+      Invoice:
+        {
+          status: PartiallyPaid,
+          paid: 1,
+          remaining: 229999,
+          payments: [{ method: Card, amount: 1, paidAt: 2026-11-10T07:45:00Z }],
+        }
       events: [{ PaymentReceived: { amount: 1 } }]
 
   - id: inv/pay-rest
@@ -192,7 +203,13 @@ scenarios:
           as: "1003"
           at: 2026-11-10T10:45:00+03:00
         then:
-          Invoice: { status: PartiallyPaid, paid: 100000, remaining: 130000, payments: [{ method: Card, amount: 100000, paidAt: 2026-11-10T07:45:00Z }] }
+          Invoice:
+            {
+              status: PartiallyPaid,
+              paid: 100000,
+              remaining: 130000,
+              payments: [{ method: Card, amount: 100000, paidAt: 2026-11-10T07:45:00Z }],
+            }
           events: [PaymentReceived]
       - title: Больше остатка — отказ
         when:
@@ -245,8 +262,13 @@ scenarios:
       as: "1003"
       at: 2026-11-10T10:45:00+03:00
     then:
-      Invoice: { status: PartiallyPaid, paid: 150000, insurancePolicy: VET-123456,
-        payments: [{ method: Insurance, amount: 150000, paidAt: 2026-11-10T07:45:00Z }] }
+      Invoice:
+        {
+          status: PartiallyPaid,
+          paid: 150000,
+          insurancePolicy: VET-123456,
+          payments: [{ method: Insurance, amount: 150000, paidAt: 2026-11-10T07:45:00Z }],
+        }
       events: [InsurancePaymentReceived]
 
   - id: inv/insurance-full
@@ -280,8 +302,13 @@ scenarios:
     section: insurance
     title: Страховку по счёту применяют один раз
     given:
-      Invoice: { status: PartiallyPaid, paid: 100000, insurancePolicy: VET-123456,
-        payments: [{ method: Insurance, amount: 100000, paidAt: 2026-11-10T07:45:00Z }] }
+      Invoice:
+        {
+          status: PartiallyPaid,
+          paid: 100000,
+          insurancePolicy: VET-123456,
+          payments: [{ method: Insurance, amount: 100000, paidAt: 2026-11-10T07:45:00Z }],
+        }
       Clinic: { status: Open, receptionistIds: ["1003"] }
     when:
       PayByInsurance: { policyNumber: VET-654321, amount: 50000 }
@@ -380,7 +407,6 @@ scenarios:
       events: [InvoiceRefunded]
       notified: [{ to: owner_1, text: "Оплата по счёту СЧ-2026-00001 возвращена" }]
 
-
   - id: inv/refund-empty-reason
     section: cancel
     title: Возврат без причины — отказ
@@ -462,10 +488,32 @@ scenarios:
     title: Счета можно упорядочить по сумме — крупные первыми
     given:
       Invoice:
-        - { id: invoice_1, status: Paid, ownerId: owner_1, total: 230000, paid: 230000,
-            lines: [{ serviceCode: exam, title: Осмотр, price: 150000 }, { serviceCode: ear_cleaning, title: Чистка ушей, price: 80000 }] }
-        - { id: invoice_2, status: Issued, ownerId: owner_1, total: 150000, lines: [{ serviceCode: exam, title: Осмотр, price: 150000 }] }
-        - { id: invoice_3, status: Issued, ownerId: owner_1, total: 300000, lines: [{ serviceCode: surgery, title: Операция, price: 300000 }] }
+        - {
+            id: invoice_1,
+            status: Paid,
+            ownerId: owner_1,
+            total: 230000,
+            paid: 230000,
+            lines:
+              [
+                { serviceCode: exam, title: Осмотр, price: 150000 },
+                { serviceCode: ear_cleaning, title: Чистка ушей, price: 80000 },
+              ],
+          }
+        - {
+            id: invoice_2,
+            status: Issued,
+            ownerId: owner_1,
+            total: 150000,
+            lines: [{ serviceCode: exam, title: Осмотр, price: 150000 }],
+          }
+        - {
+            id: invoice_3,
+            status: Issued,
+            ownerId: owner_1,
+            total: 300000,
+            lines: [{ serviceCode: surgery, title: Операция, price: 300000 }],
+          }
     query:
       InvoicesOfOwner: { ownerId: owner_1 }
       by: Owner

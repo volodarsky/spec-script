@@ -46,13 +46,29 @@ scenarios:
       Pet: { id: pet_1, ownerId: owner_1, status: Alive }
       Staff: { id: "1001", status: Active }
     when:
-      Request: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", startsAt: 2026-11-10T10:00:00+03:00, reason: хромает }
+      Request:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-10T10:00:00+03:00,
+          reason: хромает,
+        }
       by: Owner
       as: owner_1
       at: 2026-11-05T12:00:00+03:00
     then:
       created:
-        Appointment: { status: Requested, number: ПР-2026-00001, petId: pet_1, vetId: "1001", startsAt: 2026-11-10T07:00:00Z, reason: хромает }
+        Appointment:
+          {
+            status: Requested,
+            number: ПР-2026-00001,
+            petId: pet_1,
+            vetId: "1001",
+            startsAt: 2026-11-10T07:00:00Z,
+            reason: хромает,
+          }
       events: [AppointmentRequested]
       notified: []
 
@@ -67,7 +83,15 @@ scenarios:
       Pet: { id: pet_1, ownerId: owner_2, status: Alive }
       Staff: { id: "1001", status: Active }
     when:
-      Request: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", startsAt: 2026-11-10T10:00:00+03:00, reason: хромает }
+      Request:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-10T10:00:00+03:00,
+          reason: хромает,
+        }
       by: Owner
       as: owner_1
       at: 2026-11-05T12:00:00+03:00
@@ -82,7 +106,15 @@ scenarios:
       Pet: { id: pet_1, ownerId: owner_1, status: Alive }
       Staff: { id: "1001", status: Active }
     when:
-      Request: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", startsAt: 2026-11-10T10:00:00+03:00, reason: хромает }
+      Request:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-10T10:00:00+03:00,
+          reason: хромает,
+        }
       by: Owner
       as: owner_2
       at: 2026-11-05T12:00:00+03:00
@@ -97,7 +129,15 @@ scenarios:
       Pet: { id: pet_1, ownerId: owner_1, status: Alive }
       Staff: { id: "1001", status: Active }
     when:
-      Request: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", startsAt: 2026-11-10T10:00:00+03:00, reason: хромает }
+      Request:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-10T10:00:00+03:00,
+          reason: хромает,
+        }
       by: Owner
       as: owner_1
       at: 2026-11-05T12:00:00+03:00
@@ -112,7 +152,15 @@ scenarios:
       Pet: { id: pet_1, ownerId: owner_1, status: Deceased }
       Staff: { id: "1001", status: Active }
     when:
-      Request: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", startsAt: 2026-11-10T10:00:00+03:00, reason: хромает }
+      Request:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-10T10:00:00+03:00,
+          reason: хромает,
+        }
       by: Owner
       as: owner_1
       at: 2026-11-05T12:00:00+03:00
@@ -127,7 +175,15 @@ scenarios:
       Pet: { id: pet_1, ownerId: owner_1, status: Alive }
       Staff: { id: "1001", status: Active }
     when:
-      Request: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", startsAt: 2026-11-10T10:00:00+03:00, reason: хромает }
+      Request:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-10T10:00:00+03:00,
+          reason: хромает,
+        }
       by: Owner
       as: owner_1
       at: 2026-11-05T12:00:00+03:00
@@ -142,7 +198,15 @@ scenarios:
       Pet: { id: pet_1, ownerId: owner_1, status: Alive }
       Staff: { id: "1002", status: Active }
     when:
-      Request: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1002", startsAt: 2026-11-10T10:00:00+03:00, reason: хромает }
+      Request:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1002",
+          startsAt: 2026-11-10T10:00:00+03:00,
+          reason: хромает,
+        }
       by: Owner
       as: owner_1
       at: 2026-11-05T12:00:00+03:00
@@ -157,12 +221,19 @@ scenarios:
       Pet: { id: pet_1, ownerId: owner_1, status: Alive }
       Staff: { id: "1001", status: Active }
     when:
-      Request: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", startsAt: 2026-11-05T10:00:00+03:00, reason: хромает }
+      Request:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-05T10:00:00+03:00,
+          reason: хромает,
+        }
       by: Owner
       as: owner_1
       at: 2026-11-05T12:00:00+03:00
     then: { error: StartsInPast }
-
 
   - id: appt/request-now
     section: request
@@ -173,7 +244,15 @@ scenarios:
       Pet: { id: pet_1, ownerId: owner_1, status: Alive }
       Staff: { id: "1001", status: Active }
     when:
-      Request: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", startsAt: 2026-11-05T12:00:00+03:00, reason: хромает }
+      Request:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-05T12:00:00+03:00,
+          reason: хромает,
+        }
       by: Owner
       as: owner_1
       at: 2026-11-05T12:00:00+03:00
@@ -189,7 +268,15 @@ scenarios:
       Staff: { id: "1001", status: Active }
       Appointment: { id: appointment_1, status: Confirmed, vetId: "1001", startsAt: 2026-11-10T10:00:00+03:00 }
     when:
-      Request: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", startsAt: 2026-11-10T10:00:00+03:00, reason: хромает }
+      Request:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-10T10:00:00+03:00,
+          reason: хромает,
+        }
       by: Owner
       as: owner_1
       at: 2026-11-05T12:00:00+03:00
@@ -205,7 +292,15 @@ scenarios:
       Staff: { id: "1001", status: Active }
       Appointment: { id: appointment_1, status: Cancelled, vetId: "1001", startsAt: 2026-11-10T10:00:00+03:00 }
     when:
-      Request: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", startsAt: 2026-11-10T10:00:00+03:00, reason: хромает }
+      Request:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-10T10:00:00+03:00,
+          reason: хромает,
+        }
       by: Owner
       as: owner_1
       at: 2026-11-05T12:00:00+03:00
@@ -223,7 +318,15 @@ scenarios:
       Pet: { id: pet_1, ownerId: owner_1, status: Alive, name: Рекс }
       Staff: { id: "1001", status: Active }
     when:
-      Book: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", startsAt: 2026-11-10T10:00:00+03:00, reason: прививка }
+      Book:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-10T10:00:00+03:00,
+          reason: прививка,
+        }
       by: Receptionist
       as: "1003"
       at: 2026-11-05T12:00:00+03:00
@@ -231,8 +334,8 @@ scenarios:
       created:
         Appointment: { status: Confirmed, number: ПР-2026-00001 }
       events: [AppointmentConfirmed]
-      notified: [{ to: owner_1, text: "Запись ПР-2026-00001 подтверждена: Центральный, Рекс", key: "appt:appointment_1" }]
-
+      notified:
+        [{ to: owner_1, text: "Запись ПР-2026-00001 подтверждена: Центральный, Рекс", key: "appt:appointment_1" }]
 
   - id: appt/book-now
     section: request
@@ -243,7 +346,15 @@ scenarios:
       Pet: { id: pet_1, ownerId: owner_1, status: Alive }
       Staff: { id: "1001", status: Active }
     when:
-      Book: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", startsAt: 2026-11-05T12:00:00+03:00, reason: прививка }
+      Book:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-05T12:00:00+03:00,
+          reason: прививка,
+        }
       by: Receptionist
       as: "1003"
       at: 2026-11-05T12:00:00+03:00
@@ -258,7 +369,15 @@ scenarios:
       Pet: { id: pet_1, ownerId: owner_1, status: Alive }
       Staff: { id: "1001", status: Active }
     when:
-      Book: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", startsAt: 2026-11-10T10:00:00+03:00, reason: прививка }
+      Book:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-10T10:00:00+03:00,
+          reason: прививка,
+        }
       by: Receptionist
       as: "1099"
       at: 2026-11-05T12:00:00+03:00
@@ -297,7 +416,14 @@ scenarios:
     then:
       Appointment: { status: Confirmed }
       events: [AppointmentConfirmed]
-      notified: [{ to: owner_1, text: "Запись ПР-2026-00001 подтверждена: Центральный, Рекс", link: /appointments/appointment_1 }]
+      notified:
+        [
+          {
+            to: owner_1,
+            text: "Запись ПР-2026-00001 подтверждена: Центральный, Рекс",
+            link: /appointments/appointment_1,
+          },
+        ]
 
   - id: appt/confirm-twice
     section: confirm
@@ -380,7 +506,6 @@ scenarios:
       events: [AppointmentCancelled]
       withdrawn: ["appt:appointment_1"]
       notified: [{ to: owner_1, text: "Запись ПР-2026-00001 отменена: уезжаем" }]
-
 
   - id: appt/cancel-2h
     section: cancel
@@ -519,8 +644,14 @@ scenarios:
     then:
       Appointment: { remindedAt: 2026-11-09T08:00:00Z }
       events: [AppointmentReminder]
-      notified: [{ to: owner_1, text: "Напоминание: приём по записи ПР-2026-00001 — в течение суток, Центральный", key: "appt:appointment_1" }]
-
+      notified:
+        [
+          {
+            to: owner_1,
+            text: "Напоминание: приём по записи ПР-2026-00001 — в течение суток, Центральный",
+            key: "appt:appointment_1",
+          },
+        ]
 
   - id: appt/remind-24h
     section: timers
@@ -535,7 +666,14 @@ scenarios:
     then:
       Appointment: { remindedAt: 2026-11-09T07:00:00Z }
       events: [AppointmentReminder]
-      notified: [{ to: owner_1, text: "Напоминание: приём по записи ПР-2026-00001 — в течение суток, Центральный", key: "appt:appointment_1" }]
+      notified:
+        [
+          {
+            to: owner_1,
+            text: "Напоминание: приём по записи ПР-2026-00001 — в течение суток, Центральный",
+            key: "appt:appointment_1",
+          },
+        ]
 
   - id: appt/remind-early
     section: timers
@@ -667,7 +805,6 @@ scenarios:
       at: 2026-11-10T10:30:00+03:00
     then: { ids: [appointment_1] }
 
-
   - id: appt/expired-requests-at-start
     section: timers
     title: Заявка в момент начала приёма — уже просрочена
@@ -687,14 +824,19 @@ scenarios:
       Appointment:
         - { id: appointment_1, status: Confirmed, vetId: "1001", startsAt: 2026-11-10T10:00:00+03:00 }
         - { id: appointment_2, status: Confirmed, vetId: "1001", startsAt: 2026-11-12T10:00:00+03:00 }
-        - { id: appointment_3, status: Confirmed, vetId: "1002", startsAt: 2026-11-10T11:00:00+03:00, remindedAt: 2026-11-09T08:00:00Z }
+        - {
+            id: appointment_3,
+            status: Confirmed,
+            vetId: "1002",
+            startsAt: 2026-11-10T11:00:00+03:00,
+            remindedAt: 2026-11-09T08:00:00Z,
+          }
         - { id: appointment_4, status: Requested, vetId: "1003", startsAt: 2026-11-10T12:00:00+03:00 }
     query:
       DueReminders: {}
       by: System
       at: 2026-11-09T12:00:00+03:00
     then: { ids: [appointment_1] }
-
 
   - id: appt/due-reminders-24h
     section: timers
@@ -789,7 +931,17 @@ scenarios:
       ClinicDay: { clinicId: msk_center, day: 2026-11-10 }
       by: Receptionist
     then:
-      items: [{ number: ПР-2026-00001, startsAt: 2026-11-10T08:00:00Z, status: Confirmed, petName: Рекс, vetName: Иванова Анна, ownerPhone: "+79160000001" }]
+      items:
+        [
+          {
+            number: ПР-2026-00001,
+            startsAt: 2026-11-10T08:00:00Z,
+            status: Confirmed,
+            petName: Рекс,
+            vetName: Иванова Анна,
+            ownerPhone: "+79160000001",
+          },
+        ]
 
   - id: appt/clinic-day-by-vet
     section: access
@@ -802,9 +954,27 @@ scenarios:
         - { id: "1001", name: Петров Олег, status: Active }
         - { id: "1002", name: Иванова Анна, status: Active }
       Appointment:
-        - { id: appointment_1, status: Confirmed, vetId: "1001", startsAt: 2026-11-10T09:00:00+03:00, number: ПР-2026-00001 }
-        - { id: appointment_2, status: Confirmed, vetId: "1002", startsAt: 2026-11-10T12:00:00+03:00, number: ПР-2026-00002 }
-        - { id: appointment_3, status: Requested, vetId: "1002", startsAt: 2026-11-10T10:00:00+03:00, number: ПР-2026-00003 }
+        - {
+            id: appointment_1,
+            status: Confirmed,
+            vetId: "1001",
+            startsAt: 2026-11-10T09:00:00+03:00,
+            number: ПР-2026-00001,
+          }
+        - {
+            id: appointment_2,
+            status: Confirmed,
+            vetId: "1002",
+            startsAt: 2026-11-10T12:00:00+03:00,
+            number: ПР-2026-00002,
+          }
+        - {
+            id: appointment_3,
+            status: Requested,
+            vetId: "1002",
+            startsAt: 2026-11-10T10:00:00+03:00,
+            number: ПР-2026-00003,
+          }
     query:
       ClinicDay: { clinicId: msk_center, day: 2026-11-10 }
       by: Receptionist
@@ -956,7 +1126,15 @@ scenarios:
       Pet: { id: pet_1, ownerId: owner_1, status: Alive }
       Staff: { id: "1001", status: Active }
     when:
-      Request: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", startsAt: 2026-11-10T10:00:00+03:00, reason: "" }
+      Request:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-10T10:00:00+03:00,
+          reason: "",
+        }
       by: Owner
       as: owner_1
       at: 2026-11-05T12:00:00+03:00
@@ -971,7 +1149,15 @@ scenarios:
       Pet: { id: pet_1, ownerId: owner_1, status: Alive, name: Рекс }
       Staff: { id: "1001", status: Active }
     when:
-      Book: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", startsAt: 2026-11-10T10:00:00+03:00, reason: "" }
+      Book:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-10T10:00:00+03:00,
+          reason: "",
+        }
       by: Receptionist
       as: "1003"
       at: 2026-11-05T12:00:00+03:00

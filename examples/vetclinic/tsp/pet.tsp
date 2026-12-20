@@ -8,10 +8,17 @@ namespace VetClinic;
 
 /** Питомец жив или умер; умерший остаётся в истории клиники. */
 @label("Статус питомца")
-enum PetStatus { @label("жив") Alive, @label("умер") Deceased }
+enum PetStatus {
+  @label("жив") Alive,
+  @label("умер") Deceased,
+}
 
 @label("Пол")
-enum PetSex { @label("самец") Male, @label("самка") Female, @label("не указан") Unknown }
+enum PetSex {
+  @label("самец") Male,
+  @label("самка") Female,
+  @label("не указан") Unknown,
+}
 
 /** Питомец владельца: вид, порода, чип, аллергии. Владелец видит только своих питомцев. */
 @label("Питомец")
@@ -25,7 +32,15 @@ enum PetSex { @label("самец") Male, @label("самка") Female, @label("н
 @rule("ownPet", "actor.role != 'Owner' || self.ownerId == actor.id", "свой питомец")
 @readBy(Actor.Owner, Actor.Receptionist, Actor.Vet, Actor.Nurse, Actor.Manager)
 @readGuard("ownPet")
-@sample(#{ id: "pet_1", ownerId: "owner_1", name: "Рекс", species: Species.Dog, sex: PetSex.Male, allergies: #[], extra: #{} })
+@sample(#{
+  id: "pet_1",
+  ownerId: "owner_1",
+  name: "Рекс",
+  species: Species.Dog,
+  sex: PetSex.Male,
+  allergies: #[],
+  extra: #{},
+})
 @sampleFor(PetStatus.Deceased, #{ diedOn: "2026-10-01" })
 @invariant("pet-died-date", "(self.status == 'Deceased') == has(self.diedOn)")
 model Pet {
@@ -33,30 +48,43 @@ model Pet {
   @label("статус") @status status: PetStatus;
   @label("владелец") @ref(Owner, "owner") ownerId: string;
   @label("кличка") name: string;
+
   /** Вид животного: от него зависит интервал прививок. */
   @label("вид") @ref(Species, "speciesRow") species: Species;
+
   @label("порода") @ref(Breed, "breed") breedCode?: string;
   @label("дата рождения") birthDate?: plainDate;
   @label("пол") sex: PetSex;
+
   /** Номер чипа (15 цифр): у двух питомцев одного номера не бывает. */
   @label("номер чипа") @unique(ChipTaken) chipNumber?: string;
+
   /** Аллергии со слов владельца и по результатам приёмов: на что — свободным текстом. */
   @label("аллергии") allergies: string[];
+
   @label("окрас") color?: string;
   @label("особые приметы") specialMarks?: string;
+
   /** Поля, которые клиника добавляет сама (настраиваемые): прививочный паспорт, кличка на выставках и т. п. */
   @label("дополнительные сведения") extra: Record<unknown>;
+
   @label("дата смерти") diedOn?: plainDate;
 }
 
-@error model ChipTaken {}
-@error model ChipInvalid {}
+@error
+model ChipTaken {}
+@error
+model ChipInvalid {}
 /** Это питомец другого владельца. */
-@error model NotYourPet {}
-@error model AllergyKnown {}
-@error model AllergyUnknown {}
+@error
+model NotYourPet {}
+@error
+model AllergyKnown {}
+@error
+model AllergyUnknown {}
 /** Питомец умер — записать на приём нельзя. */
-@error model PetDeceased {}
+@error
+model PetDeceased {}
 
 @commands(Pet)
 interface PetCommands {
@@ -69,7 +97,12 @@ interface PetCommands {
   @effect("birthDate", "input.birthDate")
   @effect("color", "input.color")
   @effect("specialMarks", "input.specialMarks")
-  UpdatePet(@trim @nonEmpty(NameEmpty) name: string, birthDate?: plainDate, @trim color?: string, @trim specialMarks?: string): void;
+  UpdatePet(
+    @trim @nonEmpty(NameEmpty) name: string,
+    birthDate?: plainDate,
+    @trim color?: string,
+    @trim specialMarks?: string,
+  ): void;
 
   /** Записать номер чипа после чипирования. */
   @label("Записать чип")
@@ -108,10 +141,27 @@ interface PetCommands {
   @by(Actor.System)
   @internalCommand
   @from(PetStatus.Alive)
-  @branch(#{ to: PetStatus.Alive, invokesEach: #{ command: "vaccinations.Renew", when: "item.vaccineCode == input.vaccineCode && item.status in ['Active', 'Overdue']" },
-    creates: #{ aggregate: "Vaccination", status: VaccinationStatus.Active, emits: #["VaccinationGiven"],
-      set: #{ petId: "self.id", ownerId: "self.ownerId", clinicId: "input.clinicId", visitId: "input.visitId", vaccineCode: "input.vaccineCode",
-        givenOn: "date(now)", dueOn: "addDays(date(now), speciesRow.vaccinationIntervalDays)" } } })
+  @branch(#{
+    to: PetStatus.Alive,
+    invokesEach: #{
+      command: "vaccinations.Renew",
+      when: "item.vaccineCode == input.vaccineCode && item.status in ['Active', 'Overdue']",
+    },
+    creates: #{
+      aggregate: "Vaccination",
+      status: VaccinationStatus.Active,
+      emits: #["VaccinationGiven"],
+      set: #{
+        petId: "self.id",
+        ownerId: "self.ownerId",
+        clinicId: "input.clinicId",
+        visitId: "input.visitId",
+        vaccineCode: "input.vaccineCode",
+        givenOn: "date(now)",
+        dueOn: "addDays(date(now), speciesRow.vaccinationIntervalDays)",
+      },
+    },
+  })
   RecordVaccination(vaccineCode: string, visitId: string, clinicId: string): void;
 
   /** Отметить смерть: будущие записи питомца отменяются в той же транзакции. */
@@ -119,8 +169,12 @@ interface PetCommands {
   @by(Actor.Vet, Actor.Receptionist)
   @from(PetStatus.Alive)
   @transactional
-  @branch(#{ to: PetStatus.Deceased, set: #{ diedOn: "date(now)" }, emits: #["PetDied"],
-    invokesEach: #{ command: "appointments.CancelForDeceased", when: "item.status in ['Requested', 'Confirmed']" } })
+  @branch(#{
+    to: PetStatus.Deceased,
+    set: #{ diedOn: "date(now)" },
+    emits: #["PetDied"],
+    invokesEach: #{ command: "appointments.CancelForDeceased", when: "item.status in ['Requested', 'Confirmed']" },
+  })
   MarkDeceased(): void;
 }
 
@@ -143,8 +197,16 @@ interface PetViews {
 
 @event
 @label("Питомец заведён")
-model PetRegistered { petId: string; ownerId: string; name: string; species: Species; }
+model PetRegistered {
+  petId: string;
+  ownerId: string;
+  name: string;
+  species: Species;
+}
 
 @event
 @label("Питомец умер")
-model PetDied { petId: string; ownerId: string; }
+model PetDied {
+  petId: string;
+  ownerId: string;
+}

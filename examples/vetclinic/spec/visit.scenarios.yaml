@@ -52,8 +52,16 @@ scenarios:
     then:
       Appointment: { status: CheckedIn, visitId: visit_1 }
       created:
-        Visit: { id: visit_1, status: InProgress, appointmentId: appointment_1, petId: pet_1, ownerId: owner_1, vetId: "1002",
-          startedAt: 2026-11-10T07:05:00Z }
+        Visit:
+          {
+            id: visit_1,
+            status: InProgress,
+            appointmentId: appointment_1,
+            petId: pet_1,
+            ownerId: owner_1,
+            vetId: "1002",
+            startedAt: 2026-11-10T07:05:00Z,
+          }
       events: [VisitStarted]
 
   - id: visit/start-not-checked-in
@@ -169,7 +177,6 @@ scenarios:
         prescriptions:
           - { drug: Отипакс, dosage: "по 2 капли 2 раза в день", days: 7 }
           - { drug: Суролан, dosage: "по 3 капли утром", days: 10 }
-
 
   - id: visit/prescribe-one-day
     section: exam
@@ -296,8 +303,17 @@ scenarios:
       Visit: { vaccineCodes: [rabies] }
       Vaccination: { id: vaccination_1, status: Renewed }
       created:
-        Vaccination: { id: vaccination_2, status: Active, petId: pet_1, ownerId: owner_1, visitId: visit_1, vaccineCode: rabies,
-          givenOn: 2026-11-10, dueOn: 2027-11-10 }
+        Vaccination:
+          {
+            id: vaccination_2,
+            status: Active,
+            petId: pet_1,
+            ownerId: owner_1,
+            visitId: visit_1,
+            vaccineCode: rabies,
+            givenOn: 2026-11-10,
+            dueOn: 2027-11-10,
+          }
       events: [VaccinationReplaced, VaccinationGiven]
       withdrawn: ["vacc:vaccination_1"]
 
@@ -371,9 +387,22 @@ scenarios:
       Visit: { status: Completed, completedAt: 2026-11-10T07:40:00Z, invoiceId: invoice_1 }
       Appointment: { status: Completed }
       created:
-        Invoice: { id: invoice_1, status: Issued, number: СЧ-2026-00001, visitId: visit_1, ownerId: owner_1, total: 230000, paid: 0,
-          lines: [{ serviceCode: exam, title: Осмотр, price: 150000 }, { serviceCode: ear_cleaning, title: Чистка ушей, price: 80000 }],
-          issuedAt: 2026-11-10T07:40:00Z }
+        Invoice:
+          {
+            id: invoice_1,
+            status: Issued,
+            number: СЧ-2026-00001,
+            visitId: visit_1,
+            ownerId: owner_1,
+            total: 230000,
+            paid: 0,
+            lines:
+              [
+                { serviceCode: exam, title: Осмотр, price: 150000 },
+                { serviceCode: ear_cleaning, title: Чистка ушей, price: 80000 },
+              ],
+            issuedAt: 2026-11-10T07:40:00Z,
+          }
       events: [VisitCompleted, InvoiceIssued]
       notified: [{ to: owner_1, text: "Выставлен счёт СЧ-2026-00001 за приём питомца Рекс", key: "inv:invoice_1" }]
 
@@ -486,7 +515,8 @@ scenarios:
     then:
       Vaccination: { remindedSoonAt: 2027-11-03T06:00:00Z }
       events: [VaccinationDueSoon]
-      notified: [{ to: owner_1, text: "Через неделю срок прививки «Бешенство» у питомца Рекс", key: "vacc:vaccination_1" }]
+      notified:
+        [{ to: owner_1, text: "Через неделю срок прививки «Бешенство» у питомца Рекс", key: "vacc:vaccination_1" }]
 
   - id: vacc/remind-soon-early
     section: reminders
@@ -524,7 +554,14 @@ scenarios:
     then:
       Vaccination: { remindedDueAt: 2027-11-10T06:00:00Z }
       events: [VaccinationDue]
-      notified: [{ to: owner_1, text: "Сегодня срок прививки «Бешенство» у питомца Рекс — запишитесь на приём", key: "vacc:vaccination_1" }]
+      notified:
+        [
+          {
+            to: owner_1,
+            text: "Сегодня срок прививки «Бешенство» у питомца Рекс — запишитесь на приём",
+            key: "vacc:vaccination_1",
+          },
+        ]
 
   - id: vacc/remind-due-early
     section: reminders
@@ -707,7 +744,14 @@ scenarios:
       Vaccination:
         - { id: vaccination_1, status: Active, petId: pet_1, vaccineCode: rabies, dueOn: 2027-11-10 }
         - { id: vaccination_2, status: Active, petId: pet_1, vaccineCode: dhpp, dueOn: 2027-05-10 }
-        - { id: vaccination_3, petId: pet_1, status: Renewed, vaccineCode: dhpp, givenOn: 2025-05-10, dueOn: 2026-05-10 }
+        - {
+            id: vaccination_3,
+            petId: pet_1,
+            status: Renewed,
+            vaccineCode: dhpp,
+            givenOn: 2025-05-10,
+            dueOn: 2026-05-10,
+          }
     query:
       VaccinationsOfPet: { petId: pet_1 }
       by: Owner
@@ -849,7 +893,11 @@ scenarios:
       Pet: { id: pet_1, status: Alive }
       Visit: { id: visit_1, status: InProgress, examination: здоров, serviceCodes: [exam, ear_cleaning] }
       Appointment: { id: appointment_1, status: CheckedIn, visitId: visit_1 }
-      PriceItem: [{ id: exam, status: Active, title: Осмотр, price: 150000 }, { id: ear_cleaning, status: Active, title: Чистка ушей, price: 80000 }]
+      PriceItem:
+        [
+          { id: exam, status: Active, title: Осмотр, price: 150000 },
+          { id: ear_cleaning, status: Active, title: Чистка ушей, price: 80000 },
+        ]
     when:
       Complete: {}
       by: Vet

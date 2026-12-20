@@ -8,7 +8,11 @@ namespace VetClinic;
 
 /** Прививка действует до срока следующей; на следующий день после срока — просрочена; новая той же вакциной её заменяет. */
 @label("Статус прививки")
-enum VaccinationStatus { @label("действует") Active, @label("просрочена") Overdue, @label("заменена новой") Renewed }
+enum VaccinationStatus {
+  @label("действует") Active,
+  @label("просрочена") Overdue,
+  @label("заменена новой") Renewed,
+}
 
 /**
  * Прививка питомца, сделанная на приёме. Срок следующей — дата прививки плюс интервал по виду животного (календарные дни).
@@ -23,8 +27,16 @@ enum VaccinationStatus { @label("действует") Active, @label("проср
 @rule("canSee", "actor.role != 'Owner' || self.ownerId == actor.id", "свой питомец")
 @readBy(Actor.Owner, Actor.Receptionist, Actor.Vet, Actor.Nurse, Actor.Manager, Actor.Admin)
 @readGuard("canSee")
-@sample(#{ id: "vaccination_1", petId: "pet_1", ownerId: "owner_1", clinicId: "msk_center", visitId: "visit_1", vaccineCode: "rabies",
-  givenOn: "2026-11-10", dueOn: "2027-11-10" })
+@sample(#{
+  id: "vaccination_1",
+  petId: "pet_1",
+  ownerId: "owner_1",
+  clinicId: "msk_center",
+  visitId: "visit_1",
+  vaccineCode: "rabies",
+  givenOn: "2026-11-10",
+  dueOn: "2027-11-10",
+})
 @invariant("vacc-due-after-given", "self.dueOn > self.givenOn")
 model Vaccination {
   @label("прививка") id: string;
@@ -41,13 +53,20 @@ model Vaccination {
 }
 
 /** Прививку заменила новая — она больше не меняется. */
-@error model VaccinationRenewed {}
-@error model NotDueSoon {}
-@error model NotDueYet {}
-@error model NotOverdueYet {}
-@error model AlreadyRemindedSoon {}
-@error model AlreadyRemindedDue {}
-@error model AlreadyOverdue {}
+@error
+model VaccinationRenewed {}
+@error
+model NotDueSoon {}
+@error
+model NotDueYet {}
+@error
+model NotOverdueYet {}
+@error
+model AlreadyRemindedSoon {}
+@error
+model AlreadyRemindedDue {}
+@error
+model AlreadyOverdue {}
 
 @commands(Vaccination)
 interface VaccinationCommands {
@@ -132,25 +151,59 @@ interface VaccinationViews {
 
 @event
 @label("Прививка сделана")
-model VaccinationGiven { vaccinationId: string; petId: string; ownerId: string; vaccineCode: string; dueOn: plainDate; }
+model VaccinationGiven {
+  vaccinationId: string;
+  petId: string;
+  ownerId: string;
+  vaccineCode: string;
+  dueOn: plainDate;
+}
 
 @event
 @label("Скоро срок прививки")
-@notify(#{ to: "event.ownerId", key: "'vacc:' + event.vaccinationId", link: "'/pets/' + event.petId",
-  text: "'Через неделю срок прививки «' + vaccine.title + '» у питомца ' + pet.name" })
-model VaccinationDueSoon { vaccinationId: string; @ref(Pet, "pet") petId: string; ownerId: string; @ref(Vaccine, "vaccine") vaccineCode: string; dueOn: plainDate; }
+@notify(#{
+  to: "event.ownerId",
+  key: "'vacc:' + event.vaccinationId",
+  link: "'/pets/' + event.petId",
+  text: "'Через неделю срок прививки «' + vaccine.title + '» у питомца ' + pet.name",
+})
+model VaccinationDueSoon {
+  vaccinationId: string;
+  @ref(Pet, "pet") petId: string;
+  ownerId: string;
+  @ref(Vaccine, "vaccine") vaccineCode: string;
+  dueOn: plainDate;
+}
 
 @event
 @label("Срок прививки")
-@notify(#{ to: "event.ownerId", key: "'vacc:' + event.vaccinationId", link: "'/pets/' + event.petId",
-  text: "'Сегодня срок прививки «' + vaccine.title + '» у питомца ' + pet.name + ' — запишитесь на приём'" })
-model VaccinationDue { vaccinationId: string; @ref(Pet, "pet") petId: string; ownerId: string; @ref(Vaccine, "vaccine") vaccineCode: string; dueOn: plainDate; }
+@notify(#{
+  to: "event.ownerId",
+  key: "'vacc:' + event.vaccinationId",
+  link: "'/pets/' + event.petId",
+  text: "'Сегодня срок прививки «' + vaccine.title + '» у питомца ' + pet.name + ' — запишитесь на приём'",
+})
+model VaccinationDue {
+  vaccinationId: string;
+  @ref(Pet, "pet") petId: string;
+  ownerId: string;
+  @ref(Vaccine, "vaccine") vaccineCode: string;
+  dueOn: plainDate;
+}
 
 @event
 @label("Прививка просрочена")
-model VaccinationOverdue { vaccinationId: string; petId: string; ownerId: string; vaccineCode: string; }
+model VaccinationOverdue {
+  vaccinationId: string;
+  petId: string;
+  ownerId: string;
+  vaccineCode: string;
+}
 
 @event
 @label("Прививка заменена новой")
 @unnotify(#{ key: "'vacc:' + event.vaccinationId" })
-model VaccinationReplaced { vaccinationId: string; petId: string; }
+model VaccinationReplaced {
+  vaccinationId: string;
+  petId: string;
+}

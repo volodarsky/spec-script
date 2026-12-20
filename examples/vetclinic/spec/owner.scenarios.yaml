@@ -40,7 +40,6 @@ scenarios:
         Owner: { status: Active, name: Петров Иван, phone: "+79160000001", email: petrov@example.com }
       events: [{ OwnerRegistered: { name: Петров Иван } }]
 
-
   - id: owner/register-empty-name
     section: owner
     title: Регистрация владельца без имени — отказ
@@ -210,7 +209,16 @@ scenarios:
     then:
       Owner: { id: owner_1, status: Active }
       created:
-        Pet: { status: Alive, ownerId: owner_1, name: Рекс, species: Dog, breedCode: labrador, birthDate: 2024-03-01, allergies: [] }
+        Pet:
+          {
+            status: Alive,
+            ownerId: owner_1,
+            name: Рекс,
+            species: Dog,
+            breedCode: labrador,
+            birthDate: 2024-03-01,
+            allergies: [],
+          }
       events: [{ PetRegistered: { ownerId: owner_1, name: Рекс, species: Dog } }]
 
   - id: pet/add-breed-species

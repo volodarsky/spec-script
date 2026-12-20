@@ -8,7 +8,10 @@ namespace VetClinic;
 
 /** Приём идёт, пока врач его не завершит; завершённый приём не меняется. */
 @label("Статус приёма")
-enum VisitStatus { @label("идёт") InProgress, @label("завершён") Completed }
+enum VisitStatus {
+  @label("идёт") InProgress,
+  @label("завершён") Completed,
+}
 
 /** Назначение врача: препарат, как принимать, сколько дней. */
 @label("Назначение")
@@ -30,11 +33,25 @@ model Prescription {
 @noDelete
 @rule("clinicVet", "actor.id in clinic.vetIds", "врач филиала")
 @rule("clinicMedic", "actor.id in clinic.vetIds || actor.id in clinic.nurseIds", "врач или медсестра филиала")
-@rule("canSee", "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || clinicMedic || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds", "свой питомец или персонал филиала")
+@rule(
+  "canSee",
+  "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || clinicMedic || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds",
+  "свой питомец или персонал филиала"
+)
 @readBy(Actor.Owner, Actor.Receptionist, Actor.Vet, Actor.Nurse, Actor.Manager, Actor.Admin)
 @readGuard("canSee")
-@sample(#{ id: "visit_1", appointmentId: "appointment_1", clinicId: "msk_center", petId: "pet_1", ownerId: "owner_1", vetId: "1001",
-  startedAt: "2026-11-10T07:05:00Z", prescriptions: #[], serviceCodes: #[], vaccineCodes: #[] })
+@sample(#{
+  id: "visit_1",
+  appointmentId: "appointment_1",
+  clinicId: "msk_center",
+  petId: "pet_1",
+  ownerId: "owner_1",
+  vetId: "1001",
+  startedAt: "2026-11-10T07:05:00Z",
+  prescriptions: #[],
+  serviceCodes: #[],
+  vaccineCodes: #[],
+})
 @sampleFor(VisitStatus.Completed, #{ examination: "состояние удовлетворительное", completedAt: "2026-11-10T07:40:00Z" })
 @invariant("visit-completed", "(self.status == 'Completed') == has(self.completedAt)")
 @invariant("visit-completed-exam", "self.status != 'Completed' || has(self.examination)")
@@ -47,34 +64,52 @@ model Visit {
   @label("владелец") @ref(Owner, "owner") ownerId: string;
   @label("врач") @ref(Staff, "vet") vetId: string;
   @label("начат") startedAt: utcDateTime;
+
   /** Что врач увидел на осмотре — свободным текстом. */
   @label("осмотр") examination?: string;
+
   @label("диагноз") @ref(Diagnosis, "diagnosis") diagnosisCode?: string;
   @label("назначения") prescriptions: Prescription[];
+
   /** Услуги прейскуранта, оказанные на приёме: по ним выставляется счёт. */
   @label("услуги") @refs(PriceItem, "services") serviceCodes: string[];
+
   @label("прививки") vaccineCodes: string[];
   @label("завершён") completedAt?: utcDateTime;
   @label("счёт") @ref(Invoice, "invoice") invoiceId?: string;
 }
 
 /** Приём завершён — он больше не меняется. */
-@error model VisitClosed {}
-@error model VisitAlreadyStarted {}
-@error model NotCheckedIn {}
-@error model ExamEmpty {}
+@error
+model VisitClosed {}
+@error
+model VisitAlreadyStarted {}
+@error
+model NotCheckedIn {}
+@error
+model ExamEmpty {}
 /** Завершить приём можно только после осмотра. */
-@error model ExamMissing {}
-@error model DiagnosisInactive {}
-@error model DrugEmpty {}
-@error model DosageEmpty {}
-@error model DaysInvalid {}
-@error model ServiceInactive {}
-@error model ServiceAlreadyAdded {}
-@error model ServiceNotAdded {}
-@error model VaccineInactive {}
+@error
+model ExamMissing {}
+@error
+model DiagnosisInactive {}
+@error
+model DrugEmpty {}
+@error
+model DosageEmpty {}
+@error
+model DaysInvalid {}
+@error
+model ServiceInactive {}
+@error
+model ServiceAlreadyAdded {}
+@error
+model ServiceNotAdded {}
+@error
+model VaccineInactive {}
 /** Эту прививку на приёме уже сделали. */
-@error model AlreadyVaccinated {}
+@error
+model AlreadyVaccinated {}
 
 @commands(Visit)
 interface VisitCommands {
@@ -88,8 +123,12 @@ interface VisitCommands {
   @effect("examination", "input.examination")
   @effect("diagnosisCode", "input.diagnosisCode")
   RecordExam(
-    @label("осмотр") @trim @nonEmpty(ExamEmpty) examination: string,
-    @label("диагноз") @ref(Diagnosis, "diagnosis") diagnosisCode?: string
+    @label("осмотр")
+    @trim
+    @nonEmpty(ExamEmpty)
+    examination: string,
+
+    @label("диагноз") @ref(Diagnosis, "diagnosis") diagnosisCode?: string,
   ): void;
 
   @label("Назначить лечение")
@@ -99,9 +138,17 @@ interface VisitCommands {
   @guard("clinicVet", NotClinicVet)
   @effect("prescriptions", "self.prescriptions + [{'drug': input.drug, 'dosage': input.dosage, 'days': input.days}]")
   Prescribe(
-    @label("препарат") @trim @nonEmpty(DrugEmpty) drug: string,
-    @label("как принимать") @trim @nonEmpty(DosageEmpty) dosage: string,
-    @label("дней") @atLeast(1, DaysInvalid) days: int32
+    @label("препарат")
+    @trim
+    @nonEmpty(DrugEmpty)
+    drug: string,
+
+    @label("как принимать")
+    @trim
+    @nonEmpty(DosageEmpty)
+    dosage: string,
+
+    @label("дней") @atLeast(1, DaysInvalid) days: int32,
   ): void;
 
   /** Отметить оказанную услугу прейскуранта — она попадёт в счёт. */
@@ -135,8 +182,15 @@ interface VisitCommands {
   @guard("vaccine.status == 'Active'", VaccineInactive)
   @guard("!(input.vaccineCode in self.vaccineCodes)", AlreadyVaccinated)
   @effect("vaccineCodes", "self.vaccineCodes + [input.vaccineCode]")
-  @branch(#{ to: VisitStatus.InProgress, invokes: #[#{ command: "pet.RecordVaccination",
-    args: #{ vaccineCode: "input.vaccineCode", visitId: "self.id", clinicId: "self.clinicId" } }] })
+  @branch(#{
+    to: VisitStatus.InProgress,
+    invokes: #[
+      #{
+        command: "pet.RecordVaccination",
+        args: #{ vaccineCode: "input.vaccineCode", visitId: "self.id", clinicId: "self.clinicId" },
+      }
+    ],
+  })
   Vaccinate(@label("вакцина") @ref(Vaccine, "vaccine") vaccineCode: string): void;
 
   /** Завершить приём после осмотра: запись на приём завершается, по оказанным услугам выставляется счёт. */
@@ -146,11 +200,29 @@ interface VisitCommands {
   @guard("clinicVet", NotClinicVet)
   @guard("has(self.examination)", ExamMissing)
   @effect("completedAt", "now")
-  @branch(#{ to: VisitStatus.Completed, invokes: #[#{ command: "appointment.CompleteVisit" }], emits: #["VisitCompleted"],
-    creates: #{ aggregate: "Invoice", status: InvoiceStatus.Issued, when: "size(self.serviceCodes) > 0", backlink: "invoiceId", emits: #["InvoiceIssued"],
-      set: #{ visitId: "self.id", clinicId: "self.clinicId", petId: "self.petId", ownerId: "self.ownerId",
+  @branch(#{
+    to: VisitStatus.Completed,
+    invokes: #[#{ command: "appointment.CompleteVisit" }],
+    emits: #["VisitCompleted"],
+    creates: #{
+      aggregate: "Invoice",
+      status: InvoiceStatus.Issued,
+      when: "size(self.serviceCodes) > 0",
+      backlink: "invoiceId",
+      emits: #["InvoiceIssued"],
+      set: #{
+        visitId: "self.id",
+        clinicId: "self.clinicId",
+        petId: "self.petId",
+        ownerId: "self.ownerId",
         lines: "services.map(s, {'serviceCode': s.id, 'title': s.title, 'price': s.price})",
-        total: "sum(services.map(s, s.price))", paid: "0", payments: "[]", issuedAt: "now" } } })
+        total: "sum(services.map(s, s.price))",
+        paid: "0",
+        payments: "[]",
+        issuedAt: "now",
+      },
+    },
+  })
   Complete(): void;
 }
 
@@ -167,8 +239,21 @@ interface VisitViews {
 
 @event
 @label("Приём начат")
-model VisitStarted { visitId: string; appointmentId: string; clinicId: string; petId: string; vetId: string; }
+model VisitStarted {
+  visitId: string;
+  appointmentId: string;
+  clinicId: string;
+  petId: string;
+  vetId: string;
+}
 
 @event
 @label("Приём завершён")
-model VisitCompleted { visitId: string; appointmentId: string; clinicId: string; petId: string; ownerId: string; serviceCodes: string[]; }
+model VisitCompleted {
+  visitId: string;
+  appointmentId: string;
+  clinicId: string;
+  petId: string;
+  ownerId: string;
+  serviceCodes: string[];
+}

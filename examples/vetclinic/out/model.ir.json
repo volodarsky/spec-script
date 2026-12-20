@@ -5894,572 +5894,572 @@
   "checkSources": {
     "Owner.@readGuard#0": {
       "file": "tsp/owner.tsp",
-      "line": 22,
+      "line": 25,
       "column": 1
     },
     "Invoice.@readGuard#0": {
       "file": "tsp/invoice.tsp",
-      "line": 63,
+      "line": 79,
       "column": 1
     },
     "Visit.@readGuard#0": {
       "file": "tsp/visit.tsp",
-      "line": 35,
+      "line": 42,
       "column": 1
     },
     "Vaccination.@readGuard#0": {
       "file": "tsp/vaccination.tsp",
-      "line": 25,
+      "line": 29,
       "column": 1
     },
     "Pet.@readGuard#0": {
       "file": "tsp/pet.tsp",
-      "line": 27,
+      "line": 34,
       "column": 1
     },
     "Appointment.@readGuard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 36,
+      "line": 48,
       "column": 1
     },
     "Staff.Hire.@guard#0": {
       "file": "tsp/staff.tsp",
-      "line": 51,
-      "column": 8
+      "line": 64,
+      "column": 5
     },
     "Staff.Hire.@guard#1": {
       "file": "tsp/staff.tsp",
-      "line": 51,
-      "column": 78
+      "line": 65,
+      "column": 11
     },
     "Clinic.OpenClinic.@guard#0": {
       "file": "tsp/clinic.tsp",
-      "line": 52,
+      "line": 86,
       "column": 5
     },
     "Clinic.OpenClinic.@guard#1": {
       "file": "tsp/clinic.tsp",
-      "line": 53,
+      "line": 87,
       "column": 11
     },
     "Clinic.OpenClinic.@guard#2": {
       "file": "tsp/clinic.tsp",
-      "line": 55,
+      "line": 89,
       "column": 5
     },
     "Clinic.UpdateInfo.@guard#0": {
       "file": "tsp/clinic.tsp",
-      "line": 65,
-      "column": 20
+      "line": 100,
+      "column": 11
     },
     "Clinic.UpdateInfo.@guard#1": {
       "file": "tsp/clinic.tsp",
-      "line": 65,
-      "column": 78
+      "line": 102,
+      "column": 5
     },
     "Clinic.AssignStaff.@guard#0": {
       "file": "tsp/clinic.tsp",
-      "line": 72,
+      "line": 110,
       "column": 3
     },
     "Clinic.AssignStaff.@guard#1": {
       "file": "tsp/clinic.tsp",
-      "line": 73,
+      "line": 111,
       "column": 3
     },
     "Clinic.UnassignStaff.@guard#0": {
       "file": "tsp/clinic.tsp",
-      "line": 84,
+      "line": 125,
       "column": 3
     },
     "Clinic.Suspend.@guard#0": {
       "file": "tsp/clinic.tsp",
-      "line": 96,
+      "line": 137,
       "column": 3
     },
     "Owner.Register.@guard#0": {
       "file": "tsp/owner.tsp",
-      "line": 56,
+      "line": 67,
       "column": 11
     },
     "Owner.Register.@guard#1": {
       "file": "tsp/owner.tsp",
-      "line": 57,
+      "line": 68,
       "column": 5
     },
     "Owner.Register.@guard#2": {
       "file": "tsp/owner.tsp",
-      "line": 58,
-      "column": 23
+      "line": 72,
+      "column": 5
     },
     "Owner.UpdateContacts.@guard#0": {
       "file": "tsp/owner.tsp",
-      "line": 70,
+      "line": 85,
       "column": 11
     },
     "Owner.UpdateContacts.@guard#1": {
       "file": "tsp/owner.tsp",
-      "line": 71,
+      "line": 86,
       "column": 5
     },
     "Owner.UpdateContacts.@guard#2": {
       "file": "tsp/owner.tsp",
-      "line": 72,
-      "column": 23
+      "line": 90,
+      "column": 5
     },
     "Owner.UpdateContacts.@guard#3": {
       "file": "tsp/owner.tsp",
-      "line": 65,
+      "line": 80,
       "column": 3
     },
     "Owner.AddPet.@guard#0": {
       "file": "tsp/owner.tsp",
-      "line": 87,
+      "line": 118,
       "column": 11
     },
     "Owner.AddPet.@guard#1": {
       "file": "tsp/owner.tsp",
-      "line": 81,
+      "line": 100,
       "column": 3
     },
     "Owner.AddPet.@guard#2": {
       "file": "tsp/owner.tsp",
-      "line": 82,
+      "line": 101,
       "column": 3
     },
     "Owner.Block.@guard#0": {
       "file": "tsp/owner.tsp",
-      "line": 100,
+      "line": 131,
       "column": 15
     },
     "Pet.UpdatePet.@guard#0": {
       "file": "tsp/pet.tsp",
-      "line": 72,
-      "column": 19
+      "line": 101,
+      "column": 11
     },
     "Pet.UpdatePet.@guard#1": {
       "file": "tsp/pet.tsp",
-      "line": 67,
+      "line": 95,
       "column": 3
     },
     "Pet.SetChip.@guard#0": {
       "file": "tsp/pet.tsp",
-      "line": 80,
+      "line": 113,
       "column": 11
     },
     "Pet.AddAllergy.@guard#0": {
       "file": "tsp/pet.tsp",
-      "line": 88,
+      "line": 121,
       "column": 20
     },
     "Pet.AddAllergy.@guard#1": {
       "file": "tsp/pet.tsp",
-      "line": 86,
+      "line": 119,
       "column": 3
     },
     "Pet.RemoveAllergy.@guard#0": {
       "file": "tsp/pet.tsp",
-      "line": 94,
+      "line": 127,
       "column": 3
     },
     "Appointment.Request.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 116,
-      "column": 68
+      "line": 171,
+      "column": 11
     },
     "Appointment.Request.@guard#1": {
       "file": "tsp/appointment.tsp",
-      "line": 105,
+      "line": 146,
       "column": 3
     },
     "Appointment.Request.@guard#2": {
       "file": "tsp/appointment.tsp",
-      "line": 106,
+      "line": 147,
       "column": 3
     },
     "Appointment.Request.@guard#3": {
       "file": "tsp/appointment.tsp",
-      "line": 107,
+      "line": 148,
       "column": 3
     },
     "Appointment.Request.@guard#4": {
       "file": "tsp/appointment.tsp",
-      "line": 108,
+      "line": 149,
       "column": 3
     },
     "Appointment.Request.@guard#5": {
       "file": "tsp/appointment.tsp",
-      "line": 109,
+      "line": 150,
       "column": 3
     },
     "Appointment.Request.@guard#6": {
       "file": "tsp/appointment.tsp",
-      "line": 110,
+      "line": 151,
       "column": 3
     },
     "Appointment.Request.@guard#7": {
       "file": "tsp/appointment.tsp",
-      "line": 111,
+      "line": 152,
       "column": 3
     },
     "Appointment.Book.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 134,
-      "column": 68
+      "line": 203,
+      "column": 11
     },
     "Appointment.Book.@guard#1": {
       "file": "tsp/appointment.tsp",
-      "line": 123,
+      "line": 178,
       "column": 3
     },
     "Appointment.Book.@guard#2": {
       "file": "tsp/appointment.tsp",
-      "line": 124,
+      "line": 179,
       "column": 3
     },
     "Appointment.Book.@guard#3": {
       "file": "tsp/appointment.tsp",
-      "line": 125,
+      "line": 180,
       "column": 3
     },
     "Appointment.Book.@guard#4": {
       "file": "tsp/appointment.tsp",
-      "line": 126,
+      "line": 181,
       "column": 3
     },
     "Appointment.Book.@guard#5": {
       "file": "tsp/appointment.tsp",
-      "line": 127,
+      "line": 182,
       "column": 3
     },
     "Appointment.Book.@guard#6": {
       "file": "tsp/appointment.tsp",
-      "line": 128,
+      "line": 183,
       "column": 3
     },
     "Appointment.Book.@guard#7": {
       "file": "tsp/appointment.tsp",
-      "line": 129,
+      "line": 184,
       "column": 3
     },
     "Appointment.WalkIn.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 151,
-      "column": 45
+      "line": 234,
+      "column": 11
     },
     "Appointment.WalkIn.@guard#1": {
-      "file": "tsp/appointment.tsp",
-      "line": 141,
-      "column": 3
-    },
-    "Appointment.WalkIn.@guard#2": {
-      "file": "tsp/appointment.tsp",
-      "line": 142,
-      "column": 3
-    },
-    "Appointment.WalkIn.@guard#3": {
-      "file": "tsp/appointment.tsp",
-      "line": 143,
-      "column": 3
-    },
-    "Appointment.WalkIn.@guard#4": {
-      "file": "tsp/appointment.tsp",
-      "line": 144,
-      "column": 3
-    },
-    "Appointment.WalkIn.@guard#5": {
-      "file": "tsp/appointment.tsp",
-      "line": 145,
-      "column": 3
-    },
-    "Appointment.WalkIn.@guard#6": {
-      "file": "tsp/appointment.tsp",
-      "line": 146,
-      "column": 3
-    },
-    "Appointment.Confirm.@guard#0": {
-      "file": "tsp/appointment.tsp",
-      "line": 159,
-      "column": 3
-    },
-    "Appointment.Cancel.@guard#0": {
-      "file": "tsp/appointment.tsp",
-      "line": 175,
-      "column": 16
-    },
-    "Appointment.Cancel.@guard#1": {
-      "file": "tsp/appointment.tsp",
-      "line": 169,
-      "column": 3
-    },
-    "Appointment.Cancel.@guard#2": {
-      "file": "tsp/appointment.tsp",
-      "line": 170,
-      "column": 3
-    },
-    "Appointment.Cancel.@guard#3": {
-      "file": "tsp/appointment.tsp",
-      "line": 171,
-      "column": 3
-    },
-    "Appointment.CheckIn.@guard#0": {
-      "file": "tsp/appointment.tsp",
-      "line": 182,
-      "column": 3
-    },
-    "Appointment.Reschedule.@guard#0": {
-      "file": "tsp/appointment.tsp",
-      "line": 194,
-      "column": 3
-    },
-    "Appointment.Reschedule.@guard#1": {
-      "file": "tsp/appointment.tsp",
-      "line": 195,
-      "column": 3
-    },
-    "Appointment.Reschedule.@guard#2": {
-      "file": "tsp/appointment.tsp",
-      "line": 196,
-      "column": 3
-    },
-    "Appointment.Remind.@guard#0": {
       "file": "tsp/appointment.tsp",
       "line": 210,
       "column": 3
     },
-    "Appointment.Remind.@guard#1": {
+    "Appointment.WalkIn.@guard#2": {
       "file": "tsp/appointment.tsp",
       "line": 211,
       "column": 3
     },
+    "Appointment.WalkIn.@guard#3": {
+      "file": "tsp/appointment.tsp",
+      "line": 212,
+      "column": 3
+    },
+    "Appointment.WalkIn.@guard#4": {
+      "file": "tsp/appointment.tsp",
+      "line": 213,
+      "column": 3
+    },
+    "Appointment.WalkIn.@guard#5": {
+      "file": "tsp/appointment.tsp",
+      "line": 214,
+      "column": 3
+    },
+    "Appointment.WalkIn.@guard#6": {
+      "file": "tsp/appointment.tsp",
+      "line": 215,
+      "column": 3
+    },
+    "Appointment.Confirm.@guard#0": {
+      "file": "tsp/appointment.tsp",
+      "line": 242,
+      "column": 3
+    },
+    "Appointment.Cancel.@guard#0": {
+      "file": "tsp/appointment.tsp",
+      "line": 258,
+      "column": 16
+    },
+    "Appointment.Cancel.@guard#1": {
+      "file": "tsp/appointment.tsp",
+      "line": 252,
+      "column": 3
+    },
+    "Appointment.Cancel.@guard#2": {
+      "file": "tsp/appointment.tsp",
+      "line": 253,
+      "column": 3
+    },
+    "Appointment.Cancel.@guard#3": {
+      "file": "tsp/appointment.tsp",
+      "line": 254,
+      "column": 3
+    },
+    "Appointment.CheckIn.@guard#0": {
+      "file": "tsp/appointment.tsp",
+      "line": 265,
+      "column": 3
+    },
+    "Appointment.Reschedule.@guard#0": {
+      "file": "tsp/appointment.tsp",
+      "line": 277,
+      "column": 3
+    },
+    "Appointment.Reschedule.@guard#1": {
+      "file": "tsp/appointment.tsp",
+      "line": 278,
+      "column": 3
+    },
+    "Appointment.Reschedule.@guard#2": {
+      "file": "tsp/appointment.tsp",
+      "line": 279,
+      "column": 3
+    },
+    "Appointment.Remind.@guard#0": {
+      "file": "tsp/appointment.tsp",
+      "line": 293,
+      "column": 3
+    },
+    "Appointment.Remind.@guard#1": {
+      "file": "tsp/appointment.tsp",
+      "line": 294,
+      "column": 3
+    },
     "Appointment.MarkNoShow.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 222,
+      "line": 305,
       "column": 3
     },
     "Appointment.ExpireRequest.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 234,
+      "line": 317,
       "column": 3
     },
     "Appointment.StartVisit.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 247,
+      "line": 330,
       "column": 3
     },
     "Appointment.StartVisit.@guard#1": {
       "file": "tsp/appointment.tsp",
-      "line": 248,
+      "line": 331,
       "column": 3
     },
     "Visit.RecordExam.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 91,
-      "column": 28
+      "line": 128,
+      "column": 5
     },
     "Visit.RecordExam.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 86,
+      "line": 121,
       "column": 3
     },
     "Visit.RecordExam.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 87,
+      "line": 122,
       "column": 3
     },
     "Visit.Prescribe.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 102,
-      "column": 30
+      "line": 143,
+      "column": 5
     },
     "Visit.Prescribe.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 103,
-      "column": 35
+      "line": 148,
+      "column": 5
     },
     "Visit.Prescribe.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 104,
+      "line": 151,
       "column": 20
     },
     "Visit.Prescribe.@guard#3": {
       "file": "tsp/visit.tsp",
-      "line": 99,
+      "line": 138,
       "column": 3
     },
     "Visit.AddService.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 112,
+      "line": 159,
       "column": 3
     },
     "Visit.AddService.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 113,
+      "line": 160,
       "column": 3
     },
     "Visit.AddService.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 114,
+      "line": 161,
       "column": 3
     },
     "Visit.RemoveService.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 122,
+      "line": 169,
       "column": 3
     },
     "Visit.RemoveService.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 123,
+      "line": 170,
       "column": 3
     },
     "Visit.Vaccinate.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 134,
+      "line": 181,
       "column": 3
     },
     "Visit.Vaccinate.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 135,
+      "line": 182,
       "column": 3
     },
     "Visit.Vaccinate.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 136,
+      "line": 183,
       "column": 3
     },
     "Visit.Complete.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 146,
+      "line": 200,
       "column": 3
     },
     "Visit.Complete.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 147,
+      "line": 201,
       "column": 3
     },
     "Vaccination.RemindSoon.@guard#0": {
       "file": "tsp/vaccination.tsp",
-      "line": 61,
+      "line": 80,
       "column": 3
     },
     "Vaccination.RemindSoon.@guard#1": {
       "file": "tsp/vaccination.tsp",
-      "line": 62,
+      "line": 81,
       "column": 3
     },
     "Vaccination.RemindDue.@guard#0": {
       "file": "tsp/vaccination.tsp",
-      "line": 74,
+      "line": 93,
       "column": 3
     },
     "Vaccination.RemindDue.@guard#1": {
       "file": "tsp/vaccination.tsp",
-      "line": 75,
+      "line": 94,
       "column": 3
     },
     "Vaccination.MarkOverdue.@guard#0": {
       "file": "tsp/vaccination.tsp",
-      "line": 86,
+      "line": 105,
       "column": 3
     },
     "Invoice.Pay.@guard#0": {
       "file": "tsp/invoice.tsp",
-      "line": 139,
+      "line": 196,
       "column": 69
     },
     "Invoice.Pay.@guard#1": {
       "file": "tsp/invoice.tsp",
-      "line": 127,
+      "line": 184,
       "column": 3
     },
     "Invoice.Pay.@guard#2": {
       "file": "tsp/invoice.tsp",
-      "line": 128,
+      "line": 185,
       "column": 3
     },
     "Invoice.Pay.@guard#3": {
       "file": "tsp/invoice.tsp",
-      "line": 129,
+      "line": 186,
       "column": 3
     },
     "Invoice.PayByInsurance.@guard#0": {
       "file": "tsp/invoice.tsp",
-      "line": 157,
-      "column": 34
+      "line": 216,
+      "column": 5
     },
     "Invoice.PayByInsurance.@guard#1": {
       "file": "tsp/invoice.tsp",
-      "line": 158,
+      "line": 219,
       "column": 36
     },
     "Invoice.PayByInsurance.@guard#2": {
       "file": "tsp/invoice.tsp",
-      "line": 146,
+      "line": 203,
       "column": 3
     },
     "Invoice.PayByInsurance.@guard#3": {
       "file": "tsp/invoice.tsp",
-      "line": 147,
+      "line": 204,
       "column": 3
     },
     "Invoice.PayByInsurance.@guard#4": {
       "file": "tsp/invoice.tsp",
-      "line": 148,
+      "line": 205,
       "column": 3
     },
     "Invoice.PayByInsurance.@guard#5": {
       "file": "tsp/invoice.tsp",
-      "line": 149,
+      "line": 206,
       "column": 3
     },
     "Invoice.CancelInvoice.@guard#0": {
       "file": "tsp/invoice.tsp",
-      "line": 171,
-      "column": 41
+      "line": 235,
+      "column": 5
     },
     "Invoice.CancelInvoice.@guard#1": {
       "file": "tsp/invoice.tsp",
-      "line": 167,
+      "line": 228,
       "column": 3
     },
     "Invoice.Refund.@guard#0": {
       "file": "tsp/invoice.tsp",
-      "line": 182,
-      "column": 34
+      "line": 251,
+      "column": 5
     },
     "Invoice.Refund.@guard#1": {
       "file": "tsp/invoice.tsp",
-      "line": 178,
+      "line": 244,
       "column": 3
     },
     "Owner.FindOwners.@guard#0": {
       "file": "tsp/owner.tsp",
-      "line": 129,
-      "column": 37
+      "line": 165,
+      "column": 5
     },
     "Pet.PetsOfOwner.@guard#0": {
       "file": "tsp/pet.tsp",
-      "line": 132,
+      "line": 186,
       "column": 3
     },
     "Appointment.AppointmentsOfOwner.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 280,
+      "line": 377,
       "column": 3
     },
     "Visit.VisitsOfPet.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 162,
+      "line": 234,
       "column": 3
     },
     "Vaccination.VaccinationsOfPet.@guard#0": {
       "file": "tsp/vaccination.tsp",
-      "line": 106,
+      "line": 125,
       "column": 3
     },
     "Invoice.InvoicesOfOwner.@guard#0": {
       "file": "tsp/invoice.tsp",
-      "line": 199,
+      "line": 270,
       "column": 3
     }
   },
@@ -6584,13 +6584,13 @@
     "Staff.Hire": {
       "declaration": {
         "file": "tsp/staff.tsp",
-        "line": 51,
+        "line": 63,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/staff.tsp",
-          "line": 50,
+          "line": 62,
           "column": 3
         }
       ]
@@ -6598,14 +6598,14 @@
     "Staff.ChangePosition": {
       "declaration": {
         "file": "tsp/staff.tsp",
-        "line": 59,
+        "line": 75,
         "column": 3
       },
       "branches": [],
       "effects": {
         "position": {
           "file": "tsp/staff.tsp",
-          "line": 58,
+          "line": 74,
           "column": 3
         }
       }
@@ -6613,33 +6613,33 @@
     "Staff.Dismiss": {
       "declaration": {
         "file": "tsp/staff.tsp",
-        "line": 68,
+        "line": 84,
         "column": 3
       },
       "branches": [],
       "effects": {
         "dismissedOn": {
           "file": "tsp/staff.tsp",
-          "line": 66,
+          "line": 82,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/staff.tsp",
-        "line": 67,
+        "line": 83,
         "column": 3
       }
     },
     "Clinic.OpenClinic": {
       "declaration": {
         "file": "tsp/clinic.tsp",
-        "line": 51,
+        "line": 85,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/clinic.tsp",
-          "line": 50,
+          "line": 73,
           "column": 3
         }
       ]
@@ -6647,24 +6647,24 @@
     "Clinic.UpdateInfo": {
       "declaration": {
         "file": "tsp/clinic.tsp",
-        "line": 65,
+        "line": 99,
         "column": 3
       },
       "branches": [],
       "effects": {
         "name": {
           "file": "tsp/clinic.tsp",
-          "line": 62,
+          "line": 96,
           "column": 3
         },
         "address": {
           "file": "tsp/clinic.tsp",
-          "line": 63,
+          "line": 97,
           "column": 3
         },
         "phone": {
           "file": "tsp/clinic.tsp",
-          "line": 64,
+          "line": 98,
           "column": 3
         }
       }
@@ -6672,29 +6672,29 @@
     "Clinic.AssignStaff": {
       "declaration": {
         "file": "tsp/clinic.tsp",
-        "line": 78,
+        "line": 119,
         "column": 3
       },
       "branches": [],
       "effects": {
         "vetIds": {
           "file": "tsp/clinic.tsp",
-          "line": 74,
+          "line": 112,
           "column": 3
         },
         "nurseIds": {
           "file": "tsp/clinic.tsp",
-          "line": 75,
+          "line": 113,
           "column": 3
         },
         "receptionistIds": {
           "file": "tsp/clinic.tsp",
-          "line": 76,
+          "line": 114,
           "column": 3
         },
         "managerIds": {
           "file": "tsp/clinic.tsp",
-          "line": 77,
+          "line": 118,
           "column": 3
         }
       }
@@ -6702,29 +6702,29 @@
     "Clinic.UnassignStaff": {
       "declaration": {
         "file": "tsp/clinic.tsp",
-        "line": 89,
+        "line": 130,
         "column": 3
       },
       "branches": [],
       "effects": {
         "vetIds": {
           "file": "tsp/clinic.tsp",
-          "line": 85,
+          "line": 126,
           "column": 3
         },
         "nurseIds": {
           "file": "tsp/clinic.tsp",
-          "line": 86,
+          "line": 127,
           "column": 3
         },
         "receptionistIds": {
           "file": "tsp/clinic.tsp",
-          "line": 87,
+          "line": 128,
           "column": 3
         },
         "managerIds": {
           "file": "tsp/clinic.tsp",
-          "line": 88,
+          "line": 129,
           "column": 3
         }
       }
@@ -6732,7 +6732,7 @@
     "Clinic.Suspend": {
       "declaration": {
         "file": "tsp/clinic.tsp",
-        "line": 98,
+        "line": 139,
         "column": 3
       },
       "branches": []
@@ -6740,7 +6740,7 @@
     "Clinic.Resume": {
       "declaration": {
         "file": "tsp/clinic.tsp",
-        "line": 105,
+        "line": 146,
         "column": 3
       },
       "branches": []
@@ -6748,13 +6748,13 @@
     "Owner.Register": {
       "declaration": {
         "file": "tsp/owner.tsp",
-        "line": 55,
+        "line": 66,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/owner.tsp",
-          "line": 54,
+          "line": 65,
           "column": 3
         }
       ]
@@ -6762,24 +6762,24 @@
     "Owner.UpdateContacts": {
       "declaration": {
         "file": "tsp/owner.tsp",
-        "line": 69,
+        "line": 84,
         "column": 3
       },
       "branches": [],
       "effects": {
         "name": {
           "file": "tsp/owner.tsp",
-          "line": 66,
+          "line": 81,
           "column": 3
         },
         "phone": {
           "file": "tsp/owner.tsp",
-          "line": 67,
+          "line": 82,
           "column": 3
         },
         "email": {
           "file": "tsp/owner.tsp",
-          "line": 68,
+          "line": 83,
           "column": 3
         }
       }
@@ -6787,14 +6787,14 @@
     "Owner.AddPet": {
       "declaration": {
         "file": "tsp/owner.tsp",
-        "line": 86,
+        "line": 117,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/owner.tsp",
-          "line": 83,
+          "line": 102,
           "column": 3
         }
       ]
@@ -6802,14 +6802,14 @@
     "Owner.Block": {
       "declaration": {
         "file": "tsp/owner.tsp",
-        "line": 100,
+        "line": 131,
         "column": 3
       },
       "branches": [],
       "effects": {
         "blockReason": {
           "file": "tsp/owner.tsp",
-          "line": 99,
+          "line": 130,
           "column": 3
         }
       }
@@ -6817,14 +6817,14 @@
     "Owner.Unblock": {
       "declaration": {
         "file": "tsp/owner.tsp",
-        "line": 108,
+        "line": 139,
         "column": 3
       },
       "branches": [],
       "effects": {
         "blockReason": {
           "file": "tsp/owner.tsp",
-          "line": 107,
+          "line": 138,
           "column": 3
         }
       }
@@ -6832,29 +6832,29 @@
     "Pet.UpdatePet": {
       "declaration": {
         "file": "tsp/pet.tsp",
-        "line": 72,
+        "line": 100,
         "column": 3
       },
       "branches": [],
       "effects": {
         "name": {
           "file": "tsp/pet.tsp",
-          "line": 68,
+          "line": 96,
           "column": 3
         },
         "birthDate": {
           "file": "tsp/pet.tsp",
-          "line": 69,
+          "line": 97,
           "column": 3
         },
         "color": {
           "file": "tsp/pet.tsp",
-          "line": 70,
+          "line": 98,
           "column": 3
         },
         "specialMarks": {
           "file": "tsp/pet.tsp",
-          "line": 71,
+          "line": 99,
           "column": 3
         }
       }
@@ -6862,14 +6862,14 @@
     "Pet.SetChip": {
       "declaration": {
         "file": "tsp/pet.tsp",
-        "line": 80,
+        "line": 113,
         "column": 3
       },
       "branches": [],
       "effects": {
         "chipNumber": {
           "file": "tsp/pet.tsp",
-          "line": 79,
+          "line": 112,
           "column": 3
         }
       }
@@ -6877,14 +6877,14 @@
     "Pet.AddAllergy": {
       "declaration": {
         "file": "tsp/pet.tsp",
-        "line": 88,
+        "line": 121,
         "column": 3
       },
       "branches": [],
       "effects": {
         "allergies": {
           "file": "tsp/pet.tsp",
-          "line": 87,
+          "line": 120,
           "column": 3
         }
       }
@@ -6892,14 +6892,14 @@
     "Pet.RemoveAllergy": {
       "declaration": {
         "file": "tsp/pet.tsp",
-        "line": 96,
+        "line": 129,
         "column": 3
       },
       "branches": [],
       "effects": {
         "allergies": {
           "file": "tsp/pet.tsp",
-          "line": 95,
+          "line": 128,
           "column": 3
         }
       }
@@ -6907,14 +6907,14 @@
     "Pet.UpdateExtra": {
       "declaration": {
         "file": "tsp/pet.tsp",
-        "line": 104,
+        "line": 137,
         "column": 3
       },
       "branches": [],
       "effects": {
         "extra": {
           "file": "tsp/pet.tsp",
-          "line": 103,
+          "line": 136,
           "column": 3
         }
       }
@@ -6922,13 +6922,13 @@
     "Pet.RecordVaccination": {
       "declaration": {
         "file": "tsp/pet.tsp",
-        "line": 115,
+        "line": 165,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/pet.tsp",
-          "line": 111,
+          "line": 144,
           "column": 3
         }
       ]
@@ -6936,13 +6936,13 @@
     "Pet.MarkDeceased": {
       "declaration": {
         "file": "tsp/pet.tsp",
-        "line": 124,
+        "line": 178,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/pet.tsp",
-          "line": 122,
+          "line": 172,
           "column": 3
         }
       ]
@@ -6950,13 +6950,13 @@
     "Appointment.Request": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 114,
+        "line": 165,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/appointment.tsp",
-          "line": 112,
+          "line": 153,
           "column": 3
         }
       ]
@@ -6964,13 +6964,13 @@
     "Appointment.Book": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 132,
+        "line": 197,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/appointment.tsp",
-          "line": 130,
+          "line": 185,
           "column": 3
         }
       ]
@@ -6978,13 +6978,13 @@
     "Appointment.WalkIn": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 149,
+        "line": 229,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/appointment.tsp",
-          "line": 147,
+          "line": 216,
           "column": 3
         }
       ]
@@ -6992,77 +6992,77 @@
     "Appointment.Confirm": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 162,
+        "line": 245,
         "column": 3
       },
       "branches": [],
       "emits": {
         "file": "tsp/appointment.tsp",
-        "line": 161,
+        "line": 244,
         "column": 3
       }
     },
     "Appointment.Cancel": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 175,
+        "line": 258,
         "column": 3
       },
       "branches": [],
       "effects": {
         "cancelReason": {
           "file": "tsp/appointment.tsp",
-          "line": 173,
+          "line": 256,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/appointment.tsp",
-        "line": 174,
+        "line": 257,
         "column": 3
       }
     },
     "Appointment.CheckIn": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 186,
+        "line": 269,
         "column": 3
       },
       "branches": [],
       "effects": {
         "checkedInAt": {
           "file": "tsp/appointment.tsp",
-          "line": 184,
+          "line": 267,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/appointment.tsp",
-        "line": 185,
+        "line": 268,
         "column": 3
       }
     },
     "Appointment.Reschedule": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 200,
+        "line": 283,
         "column": 3
       },
       "branches": [],
       "effects": {
         "startsAt": {
           "file": "tsp/appointment.tsp",
-          "line": 197,
+          "line": 280,
           "column": 3
         },
         "vetId": {
           "file": "tsp/appointment.tsp",
-          "line": 198,
+          "line": 281,
           "column": 3
         },
         "remindedAt": {
           "file": "tsp/appointment.tsp",
-          "line": 199,
+          "line": 282,
           "column": 3
         }
       }
@@ -7070,67 +7070,67 @@
     "Appointment.Remind": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 214,
+        "line": 297,
         "column": 3
       },
       "branches": [],
       "effects": {
         "remindedAt": {
           "file": "tsp/appointment.tsp",
-          "line": 212,
+          "line": 295,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/appointment.tsp",
-        "line": 213,
+        "line": 296,
         "column": 3
       }
     },
     "Appointment.MarkNoShow": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 225,
+        "line": 308,
         "column": 3
       },
       "branches": [],
       "emits": {
         "file": "tsp/appointment.tsp",
-        "line": 224,
+        "line": 307,
         "column": 3
       }
     },
     "Appointment.ExpireRequest": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 238,
+        "line": 321,
         "column": 3
       },
       "branches": [],
       "effects": {
         "cancelReason": {
           "file": "tsp/appointment.tsp",
-          "line": 236,
+          "line": 319,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/appointment.tsp",
-        "line": 237,
+        "line": 320,
         "column": 3
       }
     },
     "Appointment.StartVisit": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 251,
+        "line": 348,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/appointment.tsp",
-          "line": 249,
+          "line": 332,
           "column": 3
         }
       ]
@@ -7138,7 +7138,7 @@
     "Appointment.CompleteVisit": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 261,
+        "line": 358,
         "column": 3
       },
       "branches": []
@@ -7146,74 +7146,24 @@
     "Appointment.CancelForDeceased": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 272,
+        "line": 369,
         "column": 3
       },
       "branches": [],
       "effects": {
         "cancelReason": {
           "file": "tsp/appointment.tsp",
-          "line": 270,
+          "line": 367,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/appointment.tsp",
-        "line": 271,
+        "line": 368,
         "column": 3
       }
     },
     "Visit.RecordExam": {
-      "declaration": {
-        "file": "tsp/visit.tsp",
-        "line": 90,
-        "column": 3
-      },
-      "branches": [],
-      "effects": {
-        "examination": {
-          "file": "tsp/visit.tsp",
-          "line": 88,
-          "column": 3
-        },
-        "diagnosisCode": {
-          "file": "tsp/visit.tsp",
-          "line": 89,
-          "column": 3
-        }
-      }
-    },
-    "Visit.Prescribe": {
-      "declaration": {
-        "file": "tsp/visit.tsp",
-        "line": 101,
-        "column": 3
-      },
-      "branches": [],
-      "effects": {
-        "prescriptions": {
-          "file": "tsp/visit.tsp",
-          "line": 100,
-          "column": 3
-        }
-      }
-    },
-    "Visit.AddService": {
-      "declaration": {
-        "file": "tsp/visit.tsp",
-        "line": 116,
-        "column": 3
-      },
-      "branches": [],
-      "effects": {
-        "serviceCodes": {
-          "file": "tsp/visit.tsp",
-          "line": 115,
-          "column": 3
-        }
-      }
-    },
-    "Visit.RemoveService": {
       "declaration": {
         "file": "tsp/visit.tsp",
         "line": 125,
@@ -7221,9 +7171,59 @@
       },
       "branches": [],
       "effects": {
-        "serviceCodes": {
+        "examination": {
+          "file": "tsp/visit.tsp",
+          "line": 123,
+          "column": 3
+        },
+        "diagnosisCode": {
           "file": "tsp/visit.tsp",
           "line": 124,
+          "column": 3
+        }
+      }
+    },
+    "Visit.Prescribe": {
+      "declaration": {
+        "file": "tsp/visit.tsp",
+        "line": 140,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "prescriptions": {
+          "file": "tsp/visit.tsp",
+          "line": 139,
+          "column": 3
+        }
+      }
+    },
+    "Visit.AddService": {
+      "declaration": {
+        "file": "tsp/visit.tsp",
+        "line": 163,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "serviceCodes": {
+          "file": "tsp/visit.tsp",
+          "line": 162,
+          "column": 3
+        }
+      }
+    },
+    "Visit.RemoveService": {
+      "declaration": {
+        "file": "tsp/visit.tsp",
+        "line": 172,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "serviceCodes": {
+          "file": "tsp/visit.tsp",
+          "line": 171,
           "column": 3
         }
       }
@@ -7231,20 +7231,20 @@
     "Visit.Vaccinate": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 140,
+        "line": 194,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/visit.tsp",
-          "line": 138,
+          "line": 185,
           "column": 3
         }
       ],
       "effects": {
         "vaccineCodes": {
           "file": "tsp/visit.tsp",
-          "line": 137,
+          "line": 184,
           "column": 3
         }
       }
@@ -7252,20 +7252,20 @@
     "Visit.Complete": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 154,
+        "line": 226,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/visit.tsp",
-          "line": 149,
+          "line": 203,
           "column": 3
         }
       ],
       "effects": {
         "completedAt": {
           "file": "tsp/visit.tsp",
-          "line": 148,
+          "line": 202,
           "column": 3
         }
       }
@@ -7273,127 +7273,127 @@
     "Vaccination.RemindSoon": {
       "declaration": {
         "file": "tsp/vaccination.tsp",
-        "line": 65,
+        "line": 84,
         "column": 3
       },
       "branches": [],
       "effects": {
         "remindedSoonAt": {
           "file": "tsp/vaccination.tsp",
-          "line": 63,
+          "line": 82,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/vaccination.tsp",
-        "line": 64,
+        "line": 83,
         "column": 3
       }
     },
     "Vaccination.RemindDue": {
       "declaration": {
         "file": "tsp/vaccination.tsp",
-        "line": 78,
+        "line": 97,
         "column": 3
       },
       "branches": [],
       "effects": {
         "remindedDueAt": {
           "file": "tsp/vaccination.tsp",
-          "line": 76,
+          "line": 95,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/vaccination.tsp",
-        "line": 77,
+        "line": 96,
         "column": 3
       }
     },
     "Vaccination.MarkOverdue": {
       "declaration": {
         "file": "tsp/vaccination.tsp",
-        "line": 89,
+        "line": 108,
         "column": 3
       },
       "branches": [],
       "emits": {
         "file": "tsp/vaccination.tsp",
-        "line": 88,
+        "line": 107,
         "column": 3
       }
     },
     "Vaccination.Renew": {
       "declaration": {
         "file": "tsp/vaccination.tsp",
-        "line": 98,
+        "line": 117,
         "column": 3
       },
       "branches": [],
       "emits": {
         "file": "tsp/vaccination.tsp",
-        "line": 97,
+        "line": 116,
         "column": 3
       }
     },
     "Invoice.Pay": {
       "declaration": {
         "file": "tsp/invoice.tsp",
-        "line": 139,
+        "line": 196,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/invoice.tsp",
-          "line": 137,
+          "line": 194,
           "column": 3
         },
         {
           "file": "tsp/invoice.tsp",
-          "line": 138,
+          "line": 195,
           "column": 3
         }
       ],
       "lets": {
         "accepted": {
           "file": "tsp/invoice.tsp",
-          "line": 130,
+          "line": 187,
           "column": 3
         }
       },
       "ensures": {
         "payment-recorded": {
           "file": "tsp/invoice.tsp",
-          "line": 131,
+          "line": 188,
           "column": 3
         },
         "one-payment-added": {
           "file": "tsp/invoice.tsp",
-          "line": 132,
+          "line": 189,
           "column": 3
         }
       },
       "effects": {
         "paid": {
           "file": "tsp/invoice.tsp",
-          "line": 133,
+          "line": 190,
           "column": 3
         },
         "payments": {
           "file": "tsp/invoice.tsp",
-          "line": 134,
+          "line": 191,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/invoice.tsp",
-        "line": 135,
+        "line": 192,
         "column": 3
       },
       "eventFields": {
         "PaymentReceived.amount": {
           "file": "tsp/invoice.tsp",
-          "line": 136,
+          "line": 193,
           "column": 3
         }
       }
@@ -7401,81 +7401,81 @@
     "Invoice.PayByInsurance": {
       "declaration": {
         "file": "tsp/invoice.tsp",
-        "line": 156,
+        "line": 213,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/invoice.tsp",
-          "line": 154,
+          "line": 211,
           "column": 3
         },
         {
           "file": "tsp/invoice.tsp",
-          "line": 155,
+          "line": 212,
           "column": 3
         }
       ],
       "effects": {
         "paid": {
           "file": "tsp/invoice.tsp",
-          "line": 150,
+          "line": 207,
           "column": 3
         },
         "payments": {
           "file": "tsp/invoice.tsp",
-          "line": 151,
+          "line": 208,
           "column": 3
         },
         "insurancePolicy": {
           "file": "tsp/invoice.tsp",
-          "line": 152,
+          "line": 209,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/invoice.tsp",
-        "line": 153,
+        "line": 210,
         "column": 3
       }
     },
     "Invoice.CancelInvoice": {
       "declaration": {
         "file": "tsp/invoice.tsp",
-        "line": 171,
+        "line": 232,
         "column": 3
       },
       "branches": [],
       "effects": {
         "cancelReason": {
           "file": "tsp/invoice.tsp",
-          "line": 169,
+          "line": 230,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/invoice.tsp",
-        "line": 170,
+        "line": 231,
         "column": 3
       }
     },
     "Invoice.Refund": {
       "declaration": {
         "file": "tsp/invoice.tsp",
-        "line": 182,
+        "line": 248,
         "column": 3
       },
       "branches": [],
       "effects": {
         "refundReason": {
           "file": "tsp/invoice.tsp",
-          "line": 180,
+          "line": 246,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/invoice.tsp",
-        "line": 181,
+        "line": 247,
         "column": 3
       }
     }

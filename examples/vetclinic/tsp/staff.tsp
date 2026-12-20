@@ -8,11 +8,19 @@ namespace VetClinic;
 
 /** Сотрудник работает или уволен; уволенного не вернуть — принимают заново с новым табельным номером. */
 @label("Статус сотрудника")
-enum StaffStatus { @label("работает") Active, @label("уволен") Dismissed }
+enum StaffStatus {
+  @label("работает") Active,
+  @label("уволен") Dismissed,
+}
 
 /** Должность сотрудника: от неё зависит, в какой список персонала филиала он попадает. */
 @label("Должность")
-enum Position { @label("врач") Vet, @label("медсестра") Nurse, @label("администратор регистратуры") Receptionist, @label("управляющий") Manager }
+enum Position {
+  @label("врач") Vet,
+  @label("медсестра") Nurse,
+  @label("администратор регистратуры") Receptionist,
+  @label("управляющий") Manager,
+}
 
 /** Сотрудник сети. В системе — табельный номер; он же участник, который выполняет команды персонала (actor.id). */
 @label("Сотрудник")
@@ -29,17 +37,21 @@ enum Position { @label("врач") Vet, @label("медсестра") Nurse, @lab
 model Staff {
   /** Табельный номер. */
   @label("табельный номер") id: string;
+
   @label("статус") @status status: StaffStatus;
   @label("ФИО") name: string;
   @label("должность") position: Position;
   @label("дата увольнения") dismissedOn?: plainDate;
 }
 
-@error model EmployeeIdInvalid {}
+@error
+model EmployeeIdInvalid {}
 /** Имя не указано. */
-@error model NameEmpty {}
+@error
+model NameEmpty {}
 /** Уволенного не меняют: если человек вернулся — его принимают заново. */
-@error model StaffIsDismissed {}
+@error
+model StaffIsDismissed {}
 
 @commands(Staff)
 interface StaffCommands {
@@ -48,7 +60,11 @@ interface StaffCommands {
   @by(Actor.Admin)
   @factory(#{ id: "input.employeeId" })
   @branch(#{ set: #{ name: "input.name", position: "input.position" }, emits: #["StaffHired"] })
-  Hire(@matches("^[0-9]{4,8}$", EmployeeIdInvalid) employeeId: string, @trim @nonEmpty(NameEmpty) name: string, position: Position): void;
+  Hire(
+    @matches("^[0-9]{4,8}$", EmployeeIdInvalid) employeeId: string,
+    @trim @nonEmpty(NameEmpty) name: string,
+    position: Position,
+  ): void;
 
   /** Перевести на другую должность. В списках персонала филиала сотрудник остаётся прежним — его переназначает управляющий. */
   @label("Сменить должность")
@@ -80,8 +96,14 @@ interface StaffViews {
 
 @event
 @label("Сотрудник принят")
-model StaffHired { staffId: string; name: string; position: Position; }
+model StaffHired {
+  staffId: string;
+  name: string;
+  position: Position;
+}
 
 @event
 @label("Сотрудник уволен")
-model StaffDismissed { staffId: string; }
+model StaffDismissed {
+  staffId: string;
+}

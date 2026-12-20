@@ -8,13 +8,16 @@ namespace VetClinic;
 
 /** Владелец активен или заблокирован управляющим (например, за неоплаченные счета): заблокированный не записывается и не заводит питомцев. */
 @label("Статус владельца")
-enum OwnerStatus { @label("активен") Active, @label("заблокирован") Blocked }
+enum OwnerStatus {
+  @label("активен") Active,
+  @label("заблокирован") Blocked,
+}
 
 /** Владелец питомцев: контакты для записи и напоминаний. Владелец видит и меняет только свою запись. */
 @label("Владелец")
 @aggregate
 @initial(OwnerStatus.Active)
-@terminal()
+@terminal
 @noDelete
 @hasMany("pets", Pet, "ownerId")
 @rule("ownRecord", "actor.role != 'Owner' || self.id == actor.id", "своя запись владельца")
@@ -27,23 +30,31 @@ model Owner {
   @label("номер владельца") id: string;
   @label("статус") @status status: OwnerStatus;
   @label("ФИО") name: string;
+
   /** Телефон — по нему владельца находят в регистратуре; у двух владельцев одного номера не бывает. */
   @label("телефон") @unique(PhoneTaken) phone: string;
+
   @label("email") email?: string;
   @label("причина блокировки") blockReason?: string;
 }
 
 /** Владелец с таким телефоном уже зарегистрирован. */
-@error model PhoneTaken {}
+@error
+model PhoneTaken {}
 /** Некорректный e-mail. */
-@error model EmailInvalid {}
-@error model NotYourRecord {}
+@error
+model EmailInvalid {}
+@error
+model NotYourRecord {}
 /** Причина не указана. */
-@error model ReasonEmpty {}
+@error
+model ReasonEmpty {}
 /** Пустой запрос поиска: ищут хотя бы по одному слову. */
-@error model QueryEmpty {}
+@error
+model QueryEmpty {}
 /** Порода относится к другому виду животного. */
-@error model BreedOfOtherSpecies {}
+@error
+model BreedOfOtherSpecies {}
 
 @commands(Owner)
 interface OwnerCommands {
@@ -55,7 +66,11 @@ interface OwnerCommands {
   Register(
     @trim @nonEmpty(NameEmpty) name: string,
     @matches("^\\+7[0-9]{10}$", PhoneInvalid) phone: string,
-    @trim @lowerAscii @matches("^[^@ ]+@[^@ .]+[.][^@ ]+$", EmailInvalid) email?: string
+
+    @trim
+    @lowerAscii
+    @matches("^[^@ ]+@[^@ .]+[.][^@ ]+$", EmailInvalid)
+    email?: string,
   ): void;
 
   @label("Изменить контакты")
@@ -69,7 +84,11 @@ interface OwnerCommands {
   UpdateContacts(
     @trim @nonEmpty(NameEmpty) name: string,
     @matches("^\\+7[0-9]{10}$", PhoneInvalid) phone: string,
-    @trim @lowerAscii @matches("^[^@ ]+@[^@ .]+[.][^@ ]+$", EmailInvalid) email?: string
+
+    @trim
+    @lowerAscii
+    @matches("^[^@ ]+@[^@ .]+[.][^@ ]+$", EmailInvalid)
+    email?: string,
   ): void;
 
   /** Завести питомца: порода — того же вида. */
@@ -80,15 +99,27 @@ interface OwnerCommands {
   @keepStatus
   @guard("ownRecord", NotYourRecord)
   @guard("!has(input.breedCode) || breed.species == input.species", BreedOfOtherSpecies)
-  @creates(Pet, PetStatus.Alive, #{ link: "ownerId",
-    set: #{ name: "input.name", species: "input.species", breedCode: "input.breedCode", birthDate: "input.birthDate", sex: "input.sex" },
-    emits: #["PetRegistered"] })
+  @creates(
+    Pet,
+    PetStatus.Alive,
+    #{
+      link: "ownerId",
+      set: #{
+        name: "input.name",
+        species: "input.species",
+        breedCode: "input.breedCode",
+        birthDate: "input.birthDate",
+        sex: "input.sex",
+      },
+      emits: #["PetRegistered"],
+    }
+  )
   AddPet(
     @trim @nonEmpty(NameEmpty) name: string,
     species: Species,
     @ref(Breed, "breed") breedCode?: string,
     birthDate?: plainDate,
-    sex: PetSex
+    sex: PetSex,
   ): void;
 
   @label("Заблокировать")
@@ -109,8 +140,10 @@ interface OwnerCommands {
 }
 
 /** Владелец заблокирован — записать на приём нельзя. */
-@error model OwnerBlocked {}
-@error model OwnerNotBlocked {}
+@error
+model OwnerBlocked {}
+@error
+model OwnerNotBlocked {}
 
 @views(Owner)
 interface OwnerViews {
@@ -126,9 +159,17 @@ interface OwnerViews {
   @filter("words(input.q).all(w, (self.name + ' ' + self.phone).lower().contains(w))")
   @orderBy("name")
   @page(20, 100)
-  FindOwners(@label("запрос") @trim @nonEmpty(QueryEmpty) q: string): Owner[];
+  FindOwners(
+    @label("запрос")
+    @trim
+    @nonEmpty(QueryEmpty)
+    q: string,
+  ): Owner[];
 }
 
 @event
 @label("Владелец зарегистрирован")
-model OwnerRegistered { ownerId: string; name: string; }
+model OwnerRegistered {
+  ownerId: string;
+  name: string;
+}

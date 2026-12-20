@@ -29,13 +29,33 @@ enum AppointmentStatus {
 @noDelete
 @uniqueBy(#["vetId", "startsAt"], SlotTaken, "self.status in ['Requested', 'Confirmed', 'CheckedIn']")
 @indexBy(#["clinicId", "startsAt"])
-@rule("clinicStaff", "actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds", "сотрудник филиала")
-@rule("clinicDesk", "actor.id in clinic.receptionistIds || actor.id in clinic.managerIds", "регистратура или управляющий филиала")
-@rule("canSee", "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || clinicStaff", "своя запись или персонал филиала")
+@rule(
+  "clinicStaff",
+  "actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds",
+  "сотрудник филиала"
+)
+@rule(
+  "clinicDesk",
+  "actor.id in clinic.receptionistIds || actor.id in clinic.managerIds",
+  "регистратура или управляющий филиала"
+)
+@rule(
+  "canSee",
+  "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || clinicStaff",
+  "своя запись или персонал филиала"
+)
 @readBy(Actor.Owner, Actor.Receptionist, Actor.Vet, Actor.Nurse, Actor.Manager, Actor.Admin)
 @readGuard("canSee")
-@sample(#{ id: "appointment_1", number: "ПР-2026-00001", clinicId: "msk_center", petId: "pet_1", ownerId: "owner_1", vetId: "1001",
-  startsAt: "2026-11-10T07:00:00Z", reason: "плановый осмотр" })
+@sample(#{
+  id: "appointment_1",
+  number: "ПР-2026-00001",
+  clinicId: "msk_center",
+  petId: "pet_1",
+  ownerId: "owner_1",
+  vetId: "1001",
+  startsAt: "2026-11-10T07:00:00Z",
+  reason: "плановый осмотр",
+})
 @sampleFor(AppointmentStatus.CheckedIn, #{ checkedInAt: "2026-11-10T06:55:00Z" })
 @sampleFor(AppointmentStatus.Completed, #{ checkedInAt: "2026-11-10T06:55:00Z" })
 @sampleFor(AppointmentStatus.Cancelled, #{ cancelReason: "владелец передумал" })
@@ -44,7 +64,12 @@ enum AppointmentStatus {
 model Appointment {
   @label("запись") id: string;
   @label("статус") @status status: AppointmentStatus;
-  @label("номер") @number("ПР-{yyyy}-{seq:5}") @unique(AppointmentNumberTaken) number: string;
+
+  @label("номер")
+  @number("ПР-{yyyy}-{seq:5}")
+  @unique(AppointmentNumberTaken)
+  number: string;
+
   @label("филиал") @ref(Clinic, "clinic") clinicId: string;
   @label("питомец") @ref(Pet, "pet") petId: string;
   @label("владелец") @ref(Owner, "owner") ownerId: string;
@@ -60,7 +85,7 @@ model Appointment {
 /** Строка расписания филиала на день. */
 @label("Строка расписания")
 model AppointmentSlot {
-  @label("запись") id: string;   // переход из расписания в карточку записи
+  @label("запись") id: string; // переход из расписания в карточку записи
   @label("номер") number: string;
   @label("начало") startsAt: utcDateTime;
   @label("статус") status: AppointmentStatus;
@@ -70,31 +95,47 @@ model AppointmentSlot {
 }
 
 /** Запись завершена, отменена или питомец не пришёл — она больше не меняется. */
-@error model AppointmentClosed {}
+@error
+model AppointmentClosed {}
 /** У врача на это время уже есть запись. */
-@error model SlotTaken {}
-@error model AppointmentNumberTaken {}
+@error
+model SlotTaken {}
+@error
+model AppointmentNumberTaken {}
 /** Время приёма уже прошло — выберите будущее время. */
-@error model StartsInPast {}
+@error
+model StartsInPast {}
 /** Врач не работает в этом филиале. */
-@error model NotClinicVet {}
+@error
+model NotClinicVet {}
 /** Сотрудник не в персонале этого филиала. */
-@error model NotClinicStaff {}
-@error model NotYourAppointment {}
+@error
+model NotClinicStaff {}
+@error
+model NotYourAppointment {}
 /** Запись уже подтверждена. */
-@error model AlreadyConfirmed {}
+@error
+model AlreadyConfirmed {}
 /** Запись ещё не подтверждена. */
-@error model NotConfirmed {}
+@error
+model NotConfirmed {}
 /** Питомец уже пришёл на приём. */
-@error model AlreadyCheckedIn {}
+@error
+model AlreadyCheckedIn {}
 /** Владелец отменяет запись не позже чем за 2 часа до начала; позже — только регистратура. */
-@error model CancelTooLate {}
-@error model AlreadyReminded {}
-@error model TooEarlyToRemind {}
-@error model TooEarlyForNoShow {}
-@error model HasFutureAppointments {}
+@error
+model CancelTooLate {}
+@error
+model AlreadyReminded {}
+@error
+model TooEarlyToRemind {}
+@error
+model TooEarlyForNoShow {}
+@error
+model HasFutureAppointments {}
 /** Время приёма ещё не наступило — заявку можно подтвердить. */
-@error model TooEarlyToExpire {}
+@error
+model TooEarlyToExpire {}
 
 @commands(Appointment)
 interface AppointmentCommands {
@@ -109,11 +150,25 @@ interface AppointmentCommands {
   @guard("clinic.status == 'Open'", ClinicSuspended)
   @guard("input.vetId in clinic.vetIds", NotClinicVet)
   @guard("input.startsAt > now", StartsInPast)
-  @branch(#{ to: AppointmentStatus.Requested, set: #{ clinicId: "input.clinicId", petId: "input.petId", ownerId: "input.ownerId", vetId: "input.vetId",
-    startsAt: "input.startsAt", reason: "input.reason" }, emits: #["AppointmentRequested"] })
+  @branch(#{
+    to: AppointmentStatus.Requested,
+    set: #{
+      clinicId: "input.clinicId",
+      petId: "input.petId",
+      ownerId: "input.ownerId",
+      vetId: "input.vetId",
+      startsAt: "input.startsAt",
+      reason: "input.reason",
+    },
+    emits: #["AppointmentRequested"],
+  })
   Request(
-    @ref(Clinic, "clinic") clinicId: string, @ref(Pet, "pet") petId: string, @ref(Owner, "owner") ownerId: string,
-    @ref(Staff, "vet") vetId: string, startsAt: utcDateTime, @trim @nonEmpty(ReasonEmpty) reason: string
+    @ref(Clinic, "clinic") clinicId: string,
+    @ref(Pet, "pet") petId: string,
+    @ref(Owner, "owner") ownerId: string,
+    @ref(Staff, "vet") vetId: string,
+    startsAt: utcDateTime,
+    @trim @nonEmpty(ReasonEmpty) reason: string,
   ): void;
 
   /** Регистратура записывает по телефону: запись сразу подтверждена. */
@@ -127,11 +182,25 @@ interface AppointmentCommands {
   @guard("clinic.status == 'Open'", ClinicSuspended)
   @guard("input.vetId in clinic.vetIds", NotClinicVet)
   @guard("input.startsAt > now", StartsInPast)
-  @branch(#{ to: AppointmentStatus.Confirmed, set: #{ clinicId: "input.clinicId", petId: "input.petId", ownerId: "input.ownerId", vetId: "input.vetId",
-    startsAt: "input.startsAt", reason: "input.reason" }, emits: #["AppointmentConfirmed"] })
+  @branch(#{
+    to: AppointmentStatus.Confirmed,
+    set: #{
+      clinicId: "input.clinicId",
+      petId: "input.petId",
+      ownerId: "input.ownerId",
+      vetId: "input.vetId",
+      startsAt: "input.startsAt",
+      reason: "input.reason",
+    },
+    emits: #["AppointmentConfirmed"],
+  })
   Book(
-    @ref(Clinic, "clinic") clinicId: string, @ref(Pet, "pet") petId: string, @ref(Owner, "owner") ownerId: string,
-    @ref(Staff, "vet") vetId: string, startsAt: utcDateTime, @trim @nonEmpty(ReasonEmpty) reason: string
+    @ref(Clinic, "clinic") clinicId: string,
+    @ref(Pet, "pet") petId: string,
+    @ref(Owner, "owner") ownerId: string,
+    @ref(Staff, "vet") vetId: string,
+    startsAt: utcDateTime,
+    @trim @nonEmpty(ReasonEmpty) reason: string,
   ): void;
 
   /** Пришли без записи: регистратура оформляет запись на сейчас — питомец уже пришёл. */
@@ -144,11 +213,25 @@ interface AppointmentCommands {
   @guard("pet.status == 'Alive'", PetDeceased)
   @guard("clinic.status == 'Open'", ClinicSuspended)
   @guard("input.vetId in clinic.vetIds", NotClinicVet)
-  @branch(#{ to: AppointmentStatus.CheckedIn, set: #{ clinicId: "input.clinicId", petId: "input.petId", ownerId: "input.ownerId", vetId: "input.vetId",
-    startsAt: "now", checkedInAt: "now", reason: "input.reason" }, emits: #["AppointmentCheckedIn"] })
+  @branch(#{
+    to: AppointmentStatus.CheckedIn,
+    set: #{
+      clinicId: "input.clinicId",
+      petId: "input.petId",
+      ownerId: "input.ownerId",
+      vetId: "input.vetId",
+      startsAt: "now",
+      checkedInAt: "now",
+      reason: "input.reason",
+    },
+    emits: #["AppointmentCheckedIn"],
+  })
   WalkIn(
-    @ref(Clinic, "clinic") clinicId: string, @ref(Pet, "pet") petId: string, @ref(Owner, "owner") ownerId: string,
-    @ref(Staff, "vet") vetId: string, @trim @nonEmpty(ReasonEmpty) reason: string
+    @ref(Clinic, "clinic") clinicId: string,
+    @ref(Pet, "pet") petId: string,
+    @ref(Owner, "owner") ownerId: string,
+    @ref(Staff, "vet") vetId: string,
+    @trim @nonEmpty(ReasonEmpty) reason: string,
   ): void;
 
   @label("Подтвердить")
@@ -246,8 +329,22 @@ interface AppointmentCommands {
   @keepStatus
   @guard("actor.id in clinic.vetIds", NotClinicVet)
   @guard("!has(self.visitId)", VisitAlreadyStarted)
-  @creates(Visit, VisitStatus.InProgress, #{ backlink: "visitId", emits: #["VisitStarted"],
-    set: #{ appointmentId: "self.id", clinicId: "self.clinicId", petId: "self.petId", ownerId: "self.ownerId", vetId: "actor.id", startedAt: "now" } })
+  @creates(
+    Visit,
+    VisitStatus.InProgress,
+    #{
+      backlink: "visitId",
+      emits: #["VisitStarted"],
+      set: #{
+        appointmentId: "self.id",
+        clinicId: "self.clinicId",
+        petId: "self.petId",
+        ownerId: "self.ownerId",
+        vetId: "actor.id",
+        startedAt: "now",
+      },
+    }
+  )
   StartVisit(): void;
 
   /** Приём завершён — запись завершается (вызывает «Завершить приём»). */
@@ -287,7 +384,15 @@ interface AppointmentViews {
   @by(Actor.Receptionist, Actor.Vet, Actor.Nurse, Actor.Manager)
   @filter("self.clinicId == input.clinicId && date(self.startsAt) == input.day && self.status != 'Cancelled'")
   @orderBy("vet.name", "startsAt")
-  @project(#{ id: "self.id", number: "self.number", startsAt: "self.startsAt", status: "self.status", petName: "pet.name", vetName: "vet.name", ownerPhone: "owner.phone" })
+  @project(#{
+    id: "self.id",
+    number: "self.number",
+    startsAt: "self.startsAt",
+    status: "self.status",
+    petName: "pet.name",
+    vetName: "vet.name",
+    ownerPhone: "owner.phone",
+  })
   ClinicDay(clinicId: string, day: plainDate): AppointmentSlot[];
 
   /** Кому пора напомнить: подтверждённые записи, до начала которых меньше суток. */
@@ -315,32 +420,82 @@ interface AppointmentViews {
 
 @event
 @label("Заявка на приём")
-model AppointmentRequested { appointmentId: string; number: string; clinicId: string; petId: string; ownerId: string; startsAt: utcDateTime; }
+model AppointmentRequested {
+  appointmentId: string;
+  number: string;
+  clinicId: string;
+  petId: string;
+  ownerId: string;
+  startsAt: utcDateTime;
+}
 
 @event
 @label("Запись подтверждена")
-@notify(#{ to: "event.ownerId", key: "'appt:' + event.appointmentId", link: "'/appointments/' + event.appointmentId",
-  text: "'Запись ' + event.number + ' подтверждена: ' + clinic.name + ', ' + pet.name" })
-model AppointmentConfirmed { appointmentId: string; number: string; @ref(Clinic, "clinic") clinicId: string; @ref(Pet, "pet") petId: string; ownerId: string; startsAt: utcDateTime; }
+@notify(#{
+  to: "event.ownerId",
+  key: "'appt:' + event.appointmentId",
+  link: "'/appointments/' + event.appointmentId",
+  text: "'Запись ' + event.number + ' подтверждена: ' + clinic.name + ', ' + pet.name",
+})
+model AppointmentConfirmed {
+  appointmentId: string;
+  number: string;
+  @ref(Clinic, "clinic") clinicId: string;
+  @ref(Pet, "pet") petId: string;
+  ownerId: string;
+  startsAt: utcDateTime;
+}
 
 @event
 @label("Напоминание о приёме")
-@notify(#{ to: "event.ownerId", key: "'appt:' + event.appointmentId", link: "'/appointments/' + event.appointmentId",
-  text: "'Напоминание: приём по записи ' + event.number + ' — в течение суток, ' + clinic.name" })
-model AppointmentReminder { appointmentId: string; number: string; @ref(Clinic, "clinic") clinicId: string; ownerId: string; startsAt: utcDateTime; }
+@notify(#{
+  to: "event.ownerId",
+  key: "'appt:' + event.appointmentId",
+  link: "'/appointments/' + event.appointmentId",
+  text: "'Напоминание: приём по записи ' + event.number + ' — в течение суток, ' + clinic.name",
+})
+model AppointmentReminder {
+  appointmentId: string;
+  number: string;
+  @ref(Clinic, "clinic") clinicId: string;
+  ownerId: string;
+  startsAt: utcDateTime;
+}
 
 @event
 @label("Запись отменена")
 @unnotify(#{ key: "'appt:' + event.appointmentId" })
-@notify(#{ to: "event.ownerId", link: "'/appointments/' + event.appointmentId", text: "'Запись ' + event.number + ' отменена: ' + event.cancelReason" })
-model AppointmentCancelled { appointmentId: string; number: string; ownerId: string; cancelReason: string; }
+@notify(#{
+  to: "event.ownerId",
+  link: "'/appointments/' + event.appointmentId",
+  text: "'Запись ' + event.number + ' отменена: ' + event.cancelReason",
+})
+model AppointmentCancelled {
+  appointmentId: string;
+  number: string;
+  ownerId: string;
+  cancelReason: string;
+}
 
 @event
 @label("Питомец пришёл")
 @unnotify(#{ key: "'appt:' + event.appointmentId" })
-model AppointmentCheckedIn { appointmentId: string; number: string; clinicId: string; petId: string; vetId: string; }
+model AppointmentCheckedIn {
+  appointmentId: string;
+  number: string;
+  clinicId: string;
+  petId: string;
+  vetId: string;
+}
 
 @event
 @label("Питомец не пришёл")
-@notify(#{ to: "event.ownerId", text: "'Вы пропустили приём по записи ' + event.number + ' — запишитесь снова в приложении'" })
-model AppointmentMissed { appointmentId: string; number: string; ownerId: string; }
+@notify(#{
+  to: "event.ownerId",
+  text: "'Вы пропустили приём по записи ' + event.number + ' — запишитесь снова в приложении'",
+})
+model AppointmentMissed {
+  appointmentId: string;
+  number: string;
+  ownerId: string;
+}

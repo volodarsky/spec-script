@@ -8,18 +8,34 @@ namespace VetClinic;
 
 /** Филиал работает или временно закрыт (ремонт, санитарный день): в закрытый не записывают. */
 @label("Статус филиала")
-enum ClinicStatus { @label("работает") Open, @label("временно закрыт") Suspended }
+enum ClinicStatus {
+  @label("работает") Open,
+  @label("временно закрыт") Suspended,
+}
 
 /** Филиал сети: адрес, телефон и персонал по ролям. Код филиала задаёт администратор сети: msk_center. */
 @label("Филиал")
 @aggregate
 @ownKey("code")
 @initial(ClinicStatus.Open)
-@terminal()
+@terminal
 @noDelete
 @hasMany("appointments", Appointment, "clinicId")
-@rule("onStaff", "input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds", "сотрудник в персонале филиала")
-@sample(#{ id: "msk_center", name: "Центральный", address: "Москва, ул. Лесная, 1", phone: "+74950000001", vetIds: #["1001"], nurseIds: #[], receptionistIds: #[], managerIds: #[] })
+@rule(
+  "onStaff",
+  "input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds",
+  "сотрудник в персонале филиала"
+)
+@sample(#{
+  id: "msk_center",
+  name: "Центральный",
+  address: "Москва, ул. Лесная, 1",
+  phone: "+74950000001",
+  vetIds: #["1001"],
+  nurseIds: #[],
+  receptionistIds: #[],
+  managerIds: #[],
+})
 model Clinic {
   @label("код филиала") id: string;
   @label("статус") @status status: ClinicStatus;
@@ -32,27 +48,45 @@ model Clinic {
   @label("управляющие") @refs(Staff, "managers") managerIds: string[];
 }
 
-@error model ClinicCodeInvalid {}
-@error model StaffNotActive {}
-@error model AlreadyOnStaff {}
-@error model NotOnStaff {}
+@error
+model ClinicCodeInvalid {}
+@error
+model StaffNotActive {}
+@error
+model AlreadyOnStaff {}
+@error
+model NotOnStaff {}
 /** Телефон — в формате +7 и 10 цифр. */
-@error model PhoneInvalid {}
+@error
+model PhoneInvalid {}
 /** Филиал временно закрыт — записи не принимаются. */
-@error model ClinicSuspended {}
-@error model ClinicNotSuspended {}
+@error
+model ClinicSuspended {}
+@error
+model ClinicNotSuspended {}
 
 @commands(Clinic)
 interface ClinicCommands {
   @label("Открыть филиал")
   @by(Actor.Admin)
   @factory(#{ id: "input.code" })
-  @branch(#{ set: #{ name: "input.name", address: "input.address", phone: "input.phone", vetIds: "[]", nurseIds: "[]", receptionistIds: "[]", managerIds: "[]" }, emits: #[] })
+  @branch(#{
+    set: #{
+      name: "input.name",
+      address: "input.address",
+      phone: "input.phone",
+      vetIds: "[]",
+      nurseIds: "[]",
+      receptionistIds: "[]",
+      managerIds: "[]",
+    },
+    emits: #[],
+  })
   OpenClinic(
     @matches("^[a-z][a-z0-9_]*$", ClinicCodeInvalid) code: string,
     @trim @nonEmpty(NameEmpty) name: string,
     @trim address: string,
-    @matches("^\\+7[0-9]{10}$", PhoneInvalid) phone: string
+    @matches("^\\+7[0-9]{10}$", PhoneInvalid) phone: string,
   ): void;
 
   @label("Изменить сведения")
@@ -62,7 +96,11 @@ interface ClinicCommands {
   @effect("name", "input.name")
   @effect("address", "input.address")
   @effect("phone", "input.phone")
-  UpdateInfo(@trim @nonEmpty(NameEmpty) name: string, @trim address: string, @matches("^\\+7[0-9]{10}$", PhoneInvalid) phone: string): void;
+  UpdateInfo(
+    @trim @nonEmpty(NameEmpty) name: string,
+    @trim address: string,
+    @matches("^\\+7[0-9]{10}$", PhoneInvalid) phone: string,
+  ): void;
 
   /** Включить сотрудника в персонал: список — по его должности. */
   @label("Включить в персонал")
@@ -73,7 +111,10 @@ interface ClinicCommands {
   @guard("!onStaff", AlreadyOnStaff)
   @effect("vetIds", "staff.position == 'Vet' ? self.vetIds + [input.staffId] : self.vetIds")
   @effect("nurseIds", "staff.position == 'Nurse' ? self.nurseIds + [input.staffId] : self.nurseIds")
-  @effect("receptionistIds", "staff.position == 'Receptionist' ? self.receptionistIds + [input.staffId] : self.receptionistIds")
+  @effect(
+    "receptionistIds",
+    "staff.position == 'Receptionist' ? self.receptionistIds + [input.staffId] : self.receptionistIds"
+  )
   @effect("managerIds", "staff.position == 'Manager' ? self.managerIds + [input.staffId] : self.managerIds")
   AssignStaff(@ref(Staff, "staff") staffId: string): void;
 
