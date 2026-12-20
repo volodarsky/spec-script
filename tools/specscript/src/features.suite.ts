@@ -9902,3 +9902,69 @@ test('реестр (F05, M3): adopt moment-strict — отчёт без запи
   assert.deepEqual(jsonCLI(dir, 'adopt', 'int64-string').diagnostics.map((d: any) => d.code), ['cli.option']);
   assert.deepEqual(jsonCLI(dir, 'adopt').diagnostics.map((d: any) => d.code), ['cli.option']);
 });
+
+test('реестр (F05, M4): adopt inputs-strict — явные нулевые значения пропущенных полей; прямой вызов и HTTP согласны; ссылка — вопрос, InvalidInput — без правки', () => {
+  const model = `
+enum Actor { Clerk, Vet, System }
+enum S { Active }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "r-1" })
+model Reason { id: string; @status status: S; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "c-1", reasonId: "r-1" })
+model Case { id: string; @status status: S; reasonId: string; }
+@commands(Case)
+interface Cases {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("reasonId", "input.tag")
+  Mix(n: int64, tag: string, ids: string[], flag: boolean, meta: Record<unknown>): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("reasonId", "input.reasonId")
+  Cancel(@ref(Reason, "reason") reasonId: string): void;
+  @by(Actor.Vet) @from(S.Active) @keepStatus Look(): void;
+}`;
+  const G = 'given: {Case: {id: c-1, status: Active}}';
+  const IMPL = 'package impl\n\nimport "specdev/t/domain"\n\nfunc Effects() domain.Effects { return domain.Effects{Case: mix{}} }\n\ntype mix struct{}\n\nfunc (mix) Mix(x *domain.Case, in domain.MixInput) error { return nil }\n';
+  const scen = SCEN([
+    F05_SC('list', 'when: {Mix: {n: 0, tag: ""}, by: Clerk}', '{Case: {id: c-1}}', G),
+    F05_SC('number', 'when: {Mix: {tag: "", ids: []}, by: Clerk}', '{Case: {id: c-1}}', G),
+    F05_SC('nilnumber', 'when: {Mix: {n: null, tag: "", ids: []}, by: Clerk}', '{Case: {id: c-1}}', G),
+    F05_SC('empty', 'when: {Mix: {}, by: Clerk}', '{Case: {id: c-1, reasonId: ""}}', G),
+    F05_SC('block', `when:
+     Mix:
+       n: 1   # число попыток
+     by: Clerk`, '{Case: {id: c-1}}', G),
+    F05_SC('link', 'when: {Cancel: {}, by: Clerk}', '{error: InvalidInput}', G),
+  ].join(''));
+  const dir = project(model, scen);
+  writeFileSync(join(dir, 'go/impl/effects.go'), IMPL);
+  const spec = join(dir, 'spec/main.scenarios.yaml'), was = readFileSync(spec, 'utf8');
+  const r = jsonCLI(dir, 'adopt', 'inputs-strict');
+  assert.ok(r.ok, JSON.stringify(r.diagnostics));
+  assert.deepEqual(r.result.changes.map((c: any) => [c.scenario, c.field, c.before, c.after]), [
+    ['list', 'when.Mix.ids', '—', '[]'], ['number', 'when.Mix.n', '—', '0'], ['nilnumber', 'when.Mix.n', 'null', '0'],
+    ['empty', 'when.Mix.n', '—', '0'], ['empty', 'when.Mix.tag', '—', '""'], ['empty', 'when.Mix.ids', '—', '[]'],
+    ['block', 'when.Mix.tag', '—', '""'], ['block', 'when.Mix.ids', '—', '[]']]);
+  assert.ok(r.result.transition.ok);
+  const w = jsonCLI(dir, 'adopt', 'inputs-strict', '--write');
+  assert.ok(w.ok && w.result.written, JSON.stringify(w.diagnostics));
+  assert.equal(readFileSync(spec, 'utf8'), was.replace('{Mix: {n: 0, tag: ""}', '{Mix: {n: 0, tag: "", ids: []}').replace('{Mix: {tag: "", ids: []}', '{Mix: {tag: "", ids: [], n: 0}')
+    .replace('{Mix: {n: null,', '{Mix: {n: 0,').replace('{Mix: {}', '{Mix: {n: 0, tag: "", ids: []}').replace('n: 1   # число попыток', 'n: 1   # число попыток\n       tag: ""\n       ids: []'));
+  assert.match(readFileSync(join(dir, 'profile.yaml'), 'utf8'), /\nadopt: \[inputs-strict\]\n$/);
+  const c = jsonCLI(dir, 'check');
+  assert.ok(c.ok && !c.diagnostics.some((d: any) => /http-input/.test(d.code)), JSON.stringify(c.diagnostics));
+  // после перехода — прямой вызов и HTTP дают одно (400 у link — и там, и там)
+  assert.ok(specscript(dir, 'gen').ok);
+  goTest(dir);
+  const via = process.env.SPEC_VIA;
+  process.env.SPEC_VIA = 'http';
+  try { goTest(dir); } finally { if (via === undefined) delete process.env.SPEC_VIA; else process.env.SPEC_VIA = via; }
+  // ссылка: нулевого значения нет — вопрос, ничего не пишется; прежний ключ api.scenarioInputs — уже включено
+  const ref = project(model, SCEN(F05_SC('forbidden', 'when: {Cancel: {}, by: Vet}', '{error: ActorNotAllowed}', G)));
+  const q = jsonCLI(ref, 'adopt', 'inputs-strict', '--write');
+  assert.deepEqual([q.ok, q.result.written, q.result.questions], [false, false, 1]);
+  assert.deepEqual(q.diagnostics.map((d: any) => [d.code, d.scenario, d.field]), [['adopt.question', 'forbidden', 'when.Cancel.reasonId'], ['adopt.write', undefined, undefined]]);
+  assert.match(q.diagnostics[0].message, /нулевое значение поля «reasonId» \(ref:Reason\)/);
+  setProfile(dir, p => p.replace('\nadopt: [inputs-strict]\n', '\n').replace(/api:\s*\{/, 'api: { scenarioInputs: strict,'));
+  const again = jsonCLI(dir, 'adopt', 'inputs-strict', '--write');
+  assert.deepEqual([again.result.already, again.result.changes, again.result.written], [true, [], true]);
+  assert.doesNotMatch(readFileSync(join(dir, 'profile.yaml'), 'utf8'), /adopt/);
+});
