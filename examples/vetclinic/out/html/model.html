@@ -1049,7 +1049,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Меняет:</strong> <code>ФИО</code> ← <em>name</em>; <code>должность</code> ← <em>position</em>.</li>
 <li><strong>События:</strong> <a href="#staffhired">Сотрудник принят</a>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-staff-hire">Принять врача на работу</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-staff-hire-id">Табельный номер — 4–8 цифр</a> (EmployeeIdInvalid) · <a href="scenarios.html#sc-staff-hire-twice">Табельный номер занят</a> (AlreadyExists)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-staff-hire-id">Табельный номер — 4–8 цифр</a> (EmployeeIdInvalid) · <a href="scenarios.html#sc-staff-hire-twice">Табельный номер занят</a> (AlreadyExists) · <a href="scenarios.html#sc-staff-hire-name-empty">Без имени сотрудника на работу не принимают</a> (NameEmpty)</li>
 </ul>
 <h4 id="changeposition"><a id="сменить-должность-changeposition"></a>Сменить должность · <code>ChangePosition</code></h4>
 <p>Перевести на другую должность. В списках персонала филиала сотрудник остаётся прежним — его переназначает управляющий.</p>
@@ -1261,7 +1261,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>ФИО</code> ← <em>name</em>; <code>телефон</code> ← <em>phone</em>; <code>email</code> ← <em>email</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-contacts-self">Владелец меняет свои контакты</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-contacts-other">Чужие контакты владелец не меняет</a> (NotYourRecord)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-contacts-other">Чужие контакты владелец не меняет</a> (NotYourRecord) · <a href="scenarios.html#sc-owner-contacts-name-empty">Имя владельца не стирают</a> (NameEmpty)</li>
 </ul>
 <h4 id="addpet"><a id="завести-питомца-addpet"></a>Завести питомца · <code>AddPet</code></h4>
 <p>Завести питомца: порода — того же вида.</p>
@@ -1285,7 +1285,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Меняет:</strong> создаёт: питомец в статусе «жив» (ссылка <code>владелец</code>; <code>кличка</code> ← <em>name</em>, <code>вид</code> ← <em>species</em>, <code>порода</code> ← <em>breedCode</em>, <code>дата рождения</code> ← <em>birthDate</em>, <code>пол</code> ← <em>sex</em>).</li>
 <li><strong>События:</strong> <a href="#petregistered">Питомец заведён</a> (о созданном).</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-add">Владелец заводит питомца</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-add-breed-species">Порода — того же вида</a> (BreedOfOtherSpecies) · <a href="scenarios.html#sc-pet-add-blocked">Заблокированный владелец питомцев не заводит</a> (OwnerBlocked) · <a href="scenarios.html#sc-pet-add-other">Владелец не заводит питомца другому</a> (NotYourRecord)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-add-breed-species">Порода — того же вида</a> (BreedOfOtherSpecies) · <a href="scenarios.html#sc-pet-add-blocked">Заблокированный владелец питомцев не заводит</a> (OwnerBlocked) · <a href="scenarios.html#sc-pet-add-other">Владелец не заводит питомца другому</a> (NotYourRecord) · <a href="scenarios.html#sc-pet-add-name-empty">Питомца без клички не добавляют</a> (NameEmpty)</li>
 </ul>
 <h4 id="block"><a id="заблокировать-block"></a>Заблокировать · <code>Block</code></h4>
 <ul>
@@ -1298,7 +1298,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Отказ по статусу:</strong> «заблокирован» — <a href="#ownerblocked">OwnerBlocked</a>.</li>
 <li><strong>Меняет:</strong> <code>причина блокировки</code> ← <em>reason</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-block">Управляющий блокирует владельца</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-block-twice">Заблокированного не заблокировать снова</a> (OwnerBlocked)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-block-twice">Заблокированного не заблокировать снова</a> (OwnerBlocked) · <a href="scenarios.html#sc-owner-block-reason-empty">Владельца блокируют только с причиной</a> (ReasonEmpty)</li>
 </ul>
 <h4 id="unblock"><a id="разблокировать-unblock"></a>Разблокировать · <code>Unblock</code></h4>
 <ul>
@@ -1653,8 +1653,8 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li>иначе → «частично оплачен»: <code>оплачено, коп.</code> ← <code>оплачено, коп.</code> + <em>сумма покрытия, коп.</em>; <code>платежи</code> ← <code>платежи</code> + {{method: «Insurance», amount: <em>сумма покрытия, коп.</em>, paidAt: now}}; <code>страховой полис</code> ← <em>номер полиса</em>; события: <a href="#insurancepaymentreceived">Оплата страховкой</a></li>
 </ol>
 </li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a> · <a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-insurance-denied">Страховая не подтвердила сумму — платежа нет</a> (InsuranceDenied) · <a href="scenarios.html#sc-inv-insurance-twice">Страховку по счёту применяют один раз</a> (InsuranceAlreadyUsed) · <a href="scenarios.html#sc-inv-insurance-overpay">Страховкой — не больше остатка</a> (Overpayment) · <a href="scenarios.html#sc-inv-insurance-paid">Оплаченный счёт страховкой не оплачивают</a> (AlreadyPaid)</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a> · <a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a> · <a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-insurance-denied">Страховая не подтвердила сумму — платежа нет</a> (InsuranceDenied) · <a href="scenarios.html#sc-inv-insurance-twice">Страховку по счёту применяют один раз</a> (InsuranceAlreadyUsed) · <a href="scenarios.html#sc-inv-insurance-overpay">Страховкой — не больше остатка</a> (Overpayment) · <a href="scenarios.html#sc-inv-insurance-paid">Оплаченный счёт страховкой не оплачивают</a> (AlreadyPaid) · <a href="scenarios.html#sc-inv-insurance-policy-empty">Страховая оплата — только с номером полиса</a> (PolicyEmpty) · <a href="scenarios.html#sc-inv-insurance-zero">Страховую оплату на 0 ₽ не принимают</a> (AmountInvalid) · <a href="scenarios.html#sc-inv-insurance-other-clinic">Страховую оплату проводит регистратура своего филиала</a> (NotClinicStaff)</li>
 </ul>
 <h4 id="cancelinvoice"><a id="отменить-счёт-cancelinvoice"></a>Отменить счёт · <code>CancelInvoice</code></h4>
 <p>Отменить неоплаченный счёт — управляющий филиала.</p>
@@ -1673,7 +1673,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Меняет:</strong> <code>причина отмены</code> ← <em>причина</em>.</li>
 <li><strong>События:</strong> <a href="#invoicecancelled">Счёт отменён</a>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-cancel-partly-paid">Счёт с платежами не отменяют</a> (HasPayments) · <a href="scenarios.html#sc-inv-cancel-paid">Оплаченный счёт не отменяют — только возврат</a> (HasPayments) · <a href="scenarios.html#sc-inv-cancel-other-clinic">Управляющий другого филиала счёт не отменит</a> (NotClinicStaff)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-cancel-partly-paid">Счёт с платежами не отменяют</a> (HasPayments) · <a href="scenarios.html#sc-inv-cancel-paid">Оплаченный счёт не отменяют — только возврат</a> (HasPayments) · <a href="scenarios.html#sc-inv-cancel-other-clinic">Управляющий другого филиала счёт не отменит</a> (NotClinicStaff) · <a href="scenarios.html#sc-inv-cancel-reason-empty">Счёт отменяют только с причиной</a> (ReasonEmpty)</li>
 </ul>
 <h4 id="refund"><a id="вернуть-оплату-refund"></a>Вернуть оплату · <code>Refund</code></h4>
 <p>Вернуть всё оплаченное (только целиком) — управляющий филиала.</p>
@@ -2028,7 +2028,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>осмотр</code> ← <em>осмотр</em>; <code>диагноз</code> ← <em>диагноз</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-exam">Врач записывает осмотр и диагноз</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-exam-inactive-diagnosis">Недействующий диагноз не поставить</a> (DiagnosisInactive) · <a href="scenarios.html#sc-visit-exam-nurse">Осмотр записывает только врач филиала</a> (NotClinicVet)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-exam-inactive-diagnosis">Недействующий диагноз не поставить</a> (DiagnosisInactive) · <a href="scenarios.html#sc-visit-exam-nurse">Осмотр записывает только врач филиала</a> (NotClinicVet) · <a href="scenarios.html#sc-visit-exam-empty">Осмотр без описания не записывают</a> (ExamEmpty)</li>
 </ul>
 <h4 id="prescribe"><a id="назначить-лечение-prescribe"></a>Назначить лечение · <code>Prescribe</code></h4>
 <ul>
@@ -2047,7 +2047,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>назначения</code> ← <code>назначения</code> + {{drug: <em>препарат</em>, dosage: <em>как принимать</em>, days: <em>дней</em>}}.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-prescribe">Врач назначает лечение</a> · <a href="scenarios.html#sc-visit-prescribe-one-day">Назначение на 1 день принимается</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-prescribe-days">Срок лечения — хотя бы день</a> (DaysInvalid)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-prescribe-days">Срок лечения — хотя бы день</a> (DaysInvalid) · <a href="scenarios.html#sc-visit-prescribe-drug-empty">Назначение без препарата не принимают</a> (DrugEmpty) · <a href="scenarios.html#sc-visit-prescribe-dosage-empty">Назначение без дозировки не принимают</a> (DosageEmpty) · <a href="scenarios.html#sc-visit-prescribe-other-clinic">Назначает врач своего филиала</a> (NotClinicVet)</li>
 </ul>
 <h4 id="addservice"><a id="добавить-услугу-addservice"></a>Добавить услугу · <code>AddService</code></h4>
 <p>Отметить оказанную услугу прейскуранта — она попадёт в счёт.</p>
@@ -2079,7 +2079,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>услуги</code> ← <code>услуги</code> без <em>услуга</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-remove-service">Ошибочно отмеченную услугу убирают</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-remove-service-absent">Неотмеченную услугу не убрать</a> (ServiceNotAdded)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-remove-service-absent">Неотмеченную услугу не убрать</a> (ServiceNotAdded) · <a href="scenarios.html#sc-visit-remove-service-other-clinic">Услугу убирает персонал своего филиала</a> (NotClinicStaff)</li>
 </ul>
 <h4 id="vaccinate"><a id="сделать-прививку-vaccinate"></a>Сделать прививку · <code>Vaccinate</code></h4>
 <p>Сделать прививку: у питомца появляется прививка со сроком следующей (интервал — по виду животного), прежняя прививка той же вакциной заменяется новой.</p>
@@ -2096,7 +2096,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>прививки</code> ← <code>прививки</code> + {<em>вакцина</em>}; вызывает: <a href="#recordvaccination">Записать прививку</a>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-vaccinate">Прививка — срок следующей через год, прежняя заменена</a> · <a href="scenarios.html#sc-visit-vaccinate-interval">Интервал прививок — по виду животного, как его задал администратор</a> · <a href="scenarios.html#sc-visit-vaccinate-active">Прививку сделали до срока — действующая прежняя тоже заменяется</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-vaccinate-twice">Одной вакциной на приёме — один раз</a> (AlreadyVaccinated) · <a href="scenarios.html#sc-visit-vaccinate-inactive">Недействующей вакциной не привить</a> (VaccineInactive)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-vaccinate-twice">Одной вакциной на приёме — один раз</a> (AlreadyVaccinated) · <a href="scenarios.html#sc-visit-vaccinate-inactive">Недействующей вакциной не привить</a> (VaccineInactive) · <a href="scenarios.html#sc-visit-vaccinate-other-clinic">Прививку делает персонал своего филиала</a> (NotClinicStaff)</li>
 </ul>
 <h4 id="complete"><a id="завершить-приём-complete"></a>Завершить приём · <code>Complete</code></h4>
 <p>Завершить приём после осмотра: запись на приём завершается, по оказанным услугам выставляется счёт.</p>
@@ -2112,7 +2112,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Меняет:</strong> <code>завершён</code> ← now; создаёт: счёт в статусе «выставлен» (<code>приём</code> ← <code>приём</code>, <code>филиал</code> ← <code>филиал</code>, <code>питомец</code> ← <code>питомец</code>, <code>владелец</code> ← <code>владелец</code>, <code>строки</code> ← {serviceCode: <code>код</code>, title: <code>название</code>, price: <code>цена, коп.</code>} по <code>услуги</code>, <code>сумма, коп.</code> ← сумма <code>цена, коп.</code> по <code>услуги</code>, <code>оплачено, коп.</code> ← 0, <code>платежи</code> ← пусто, <code>выставлен</code> ← now) — если <code>услуги</code> не пусто; вызывает: <a href="#completevisit">Завершить: приём окончен</a>.</li>
 <li><strong>События:</strong> <a href="#visitcompleted">Приём завершён</a>, <a href="#invoiceissued">Счёт выставлен</a> (о созданном).</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a> · <a href="scenarios.html#sc-visit-complete-no-services">Без оказанных услуг счёт не выставляется</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-complete-no-exam">Без осмотра приём не завершить</a> (ExamMissing) · <a href="scenarios.html#sc-visit-complete-not-checked-in">Запись без отметки о приходе приёмом не завершить</a> (NotCheckedIn) · <a href="scenarios.html#sc-visit-complete-requested">По заявке приём не завершить</a> (NotCheckedIn)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-complete-no-exam">Без осмотра приём не завершить</a> (ExamMissing) · <a href="scenarios.html#sc-visit-complete-not-checked-in">Запись без отметки о приходе приёмом не завершить</a> (NotCheckedIn) · <a href="scenarios.html#sc-visit-complete-requested">По заявке приём не завершить</a> (NotCheckedIn) · <a href="scenarios.html#sc-visit-complete-other-clinic">Приём завершает врач своего филиала</a> (NotClinicVet)</li>
 </ul>
 <h3 id="visit-views"><a id="8-5-представления"></a>8.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
@@ -2655,7 +2655,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>кличка</code> ← <em>name</em>; <code>дата рождения</code> ← <em>birthDate</em>; <code>окрас</code> ← <em>color</em>; <code>особые приметы</code> ← <em>specialMarks</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-update">Владелец уточняет сведения о питомце</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-update-other">Чужого питомца владелец не меняет</a> (NotYourPet)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-update-other">Чужого питомца владелец не меняет</a> (NotYourPet) · <a href="scenarios.html#sc-pet-update-name-empty">Кличку питомца не стирают</a> (NameEmpty)</li>
 </ul>
 <h4 id="setchip"><a id="записать-чип-setchip"></a>Записать чип · <code>SetChip</code></h4>
 <p>Записать номер чипа после чипирования.</p>
@@ -2686,7 +2686,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>аллергии</code> ← <code>аллергии</code> + {<em>allergy</em>}.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-allergy">Медсестра добавляет аллергию</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-allergy-known">Аллергия уже записана</a> (AllergyKnown) · <a href="scenarios.html#sc-pet-deceased-update">Сведения умершего питомца не меняются</a> (PetDeceased)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-allergy-known">Аллергия уже записана</a> (AllergyKnown) · <a href="scenarios.html#sc-pet-deceased-update">Сведения умершего питомца не меняются</a> (PetDeceased) · <a href="scenarios.html#sc-pet-allergy-empty">Пустую аллергию не записывают</a> (NameEmpty)</li>
 </ul>
 <h4 id="removeallergy"><a id="убрать-аллергию-removeallergy"></a>Убрать аллергию · <code>RemoveAllergy</code></h4>
 <ul>
@@ -3082,7 +3082,13 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a id="rule-appointment-clinicstaff"></a>сотрудник филиала</td>
 <td><code>clinicStaff</code></td>
 <td>((<strong>тот, кто выполняет</strong> ∈ <code>филиал.врачи</code> <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.медсёстры</code>) <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.администраторы регистратуры</code>) <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.управляющие</code></td>
-<td><a href="#confirm">Подтвердить</a>, <a href="#cancel">Отменить</a>, <a href="#checkin">Отметить приход</a>, <a href="#reschedule">Перенести</a>, правило <a href="#rule-appointment-cansee">своя запись или персонал филиала</a></td>
+<td>правило <a href="#rule-appointment-cansee">своя запись или персонал филиала</a></td>
+</tr>
+<tr>
+<td><a id="rule-appointment-clinicdesk"></a>регистратура или управляющий филиала</td>
+<td><code>clinicDesk</code></td>
+<td><strong>тот, кто выполняет</strong> ∈ <code>филиал.администраторы регистратуры</code> <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.управляющие</code></td>
+<td><a href="#confirm">Подтвердить</a>, <a href="#cancel">Отменить</a>, <a href="#checkin">Отметить приход</a>, <a href="#reschedule">Перенести</a></td>
 </tr>
 <tr>
 <td><a id="rule-appointment-cansee"></a>своя запись или персонал филиала</td>
@@ -3121,7 +3127,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Меняет:</strong> <code>филиал</code> ← <em>clinicId</em>; <code>питомец</code> ← <em>petId</em>; <code>владелец</code> ← <em>ownerId</em>; <code>врач</code> ← <em>vetId</em>; <code>начало</code> ← <em>startsAt</em>; <code>причина обращения</code> ← <em>reason</em>.</li>
 <li><strong>События:</strong> <a href="#appointmentrequested">Заявка на приём</a>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a> · <a href="scenarios.html#sc-appt-request-slot-freed">Время отменённой записи снова свободно</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-request-other-pet">Чужого питомца не записать</a> (NotYourPet) · <a href="scenarios.html#sc-appt-request-as-other">Владелец записывает только от своего имени</a> (NotYourRecord) · <a href="scenarios.html#sc-appt-request-blocked">Заблокированный владелец не записывается</a> (OwnerBlocked) · <a href="scenarios.html#sc-appt-request-deceased">Умершего питомца не записать</a> (PetDeceased) · <a href="scenarios.html#sc-appt-request-suspended">В закрытый филиал не записать</a> (ClinicSuspended) · <a href="scenarios.html#sc-appt-request-not-clinic-vet">Врач — из этого филиала</a> (NotClinicVet) · <a href="scenarios.html#sc-appt-request-past">На прошедшее время не записать</a> (StartsInPast) · <a href="scenarios.html#sc-appt-request-now">На текущий момент не записать — время уже наступило</a> (StartsInPast) · <a href="scenarios.html#sc-appt-request-slot-taken">У врача на это время уже есть запись</a> (SlotTaken)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-request-other-pet">Чужого питомца не записать</a> (NotYourPet) · <a href="scenarios.html#sc-appt-request-as-other">Владелец записывает только от своего имени</a> (NotYourRecord) · <a href="scenarios.html#sc-appt-request-blocked">Заблокированный владелец не записывается</a> (OwnerBlocked) · <a href="scenarios.html#sc-appt-request-deceased">Умершего питомца не записать</a> (PetDeceased) · <a href="scenarios.html#sc-appt-request-suspended">В закрытый филиал не записать</a> (ClinicSuspended) · <a href="scenarios.html#sc-appt-request-not-clinic-vet">Врач — из этого филиала</a> (NotClinicVet) · <a href="scenarios.html#sc-appt-request-past">На прошедшее время не записать</a> (StartsInPast) · <a href="scenarios.html#sc-appt-request-now">На текущий момент не записать — время уже наступило</a> (StartsInPast) · <a href="scenarios.html#sc-appt-request-slot-taken">У врача на это время уже есть запись</a> (SlotTaken) · <a href="scenarios.html#sc-appt-request-reason-empty">Заявка — только с причиной обращения</a> (ReasonEmpty)</li>
 </ul>
 <h4 id="book"><a id="записать-book"></a>Записать · <code>Book</code></h4>
 <p>Регистратура записывает по телефону: запись сразу подтверждена.</p>
@@ -3151,7 +3157,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Меняет:</strong> <code>филиал</code> ← <em>clinicId</em>; <code>питомец</code> ← <em>petId</em>; <code>владелец</code> ← <em>ownerId</em>; <code>врач</code> ← <em>vetId</em>; <code>начало</code> ← <em>startsAt</em>; <code>причина обращения</code> ← <em>reason</em>.</li>
 <li><strong>События:</strong> <a href="#appointmentconfirmed">Запись подтверждена</a>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-book-now">Запись на текущий момент — отказ, время уже наступило</a> (StartsInPast) · <a href="scenarios.html#sc-appt-book-other-clinic">Регистратура записывает только в свой филиал</a> (NotClinicStaff)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-book-now">Запись на текущий момент — отказ, время уже наступило</a> (StartsInPast) · <a href="scenarios.html#sc-appt-book-other-clinic">Регистратура записывает только в свой филиал</a> (NotClinicStaff) · <a href="scenarios.html#sc-appt-book-reason-empty">Запись — только с причиной обращения</a> (ReasonEmpty)</li>
 </ul>
 <h4 id="walkin"><a id="принять-без-записи-walkin"></a>Принять без записи · <code>WalkIn</code></h4>
 <p>Пришли без записи: регистратура оформляет запись на сейчас — питомец уже пришёл.</p>
@@ -3179,24 +3185,25 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Меняет:</strong> <code>филиал</code> ← <em>clinicId</em>; <code>питомец</code> ← <em>petId</em>; <code>владелец</code> ← <em>ownerId</em>; <code>врач</code> ← <em>vetId</em>; <code>начало</code> ← now; <code>пришёл в</code> ← now; <code>причина обращения</code> ← <em>reason</em>.</li>
 <li><strong>События:</strong> <a href="#appointmentcheckedin">Питомец пришёл</a>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-walk-in">Пришли без записи — сразу «пришёл»</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-walk-in-reason-empty">Без записи — тоже с причиной обращения</a> (ReasonEmpty) · <a href="scenarios.html#sc-appt-walk-in-other-clinic">Без записи оформляет регистратура своего филиала</a> (NotClinicStaff)</li>
 </ul>
 <h4 id="confirm"><a id="подтвердить-confirm"></a>Подтвердить · <code>Confirm</code></h4>
 <ul>
-<li><strong>Кто:</strong> администратор регистратуры.</li>
+<li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
 <li><strong>Когда:</strong> «заявка» → «подтверждена».</li>
 <li><strong>Отказ по статусу:</strong> «подтверждена» — <a href="#alreadyconfirmed">AlreadyConfirmed</a>; «пришёл» — <a href="#alreadycheckedin">AlreadyCheckedIn</a>; «завершена», «отменена», «не пришёл» — <a href="#appointmentclosed">AppointmentClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
-<li><a href="#rule-appointment-clinicstaff">сотрудник филиала</a> — иначе <a href="#notclinicstaff">NotClinicStaff</a></li>
+<li><a href="#rule-appointment-clinicdesk">регистратура или управляющий филиала</a> — иначе <a href="#notclinicstaff">NotClinicStaff</a></li>
 </ol>
 </li>
 <li><strong>События:</strong> <a href="#appointmentconfirmed">Запись подтверждена</a>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-confirm">Регистратура подтверждает заявку — владельцу уведомление</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-confirm-twice">Подтверждённую не подтверждают снова</a> (AlreadyConfirmed) · <a href="scenarios.html#sc-appt-confirm-other-clinic">Подтверждает регистратура своего филиала</a> (NotClinicStaff) · <a href="scenarios.html#sc-appt-confirm-checked-in">Пришедшего не подтверждают</a> (AlreadyCheckedIn)</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-confirm">Регистратура подтверждает заявку — владельцу уведомление</a> · <a href="scenarios.html#sc-appt-confirm-manager">Управляющий филиала подтверждает заявку</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-confirm-twice">Подтверждённую не подтверждают снова</a> (AlreadyConfirmed) · <a href="scenarios.html#sc-appt-confirm-other-clinic">Подтверждает регистратура своего филиала</a> (NotClinicStaff) · <a href="scenarios.html#sc-appt-confirm-checked-in">Пришедшего не подтверждают</a> (AlreadyCheckedIn) · <a href="scenarios.html#sc-appt-confirm-vet">Врач филиала заявку не подтверждает — только регистратура или управляющий</a> (NotClinicStaff)</li>
 </ul>
 <h4 id="cancel"><a id="отменить-cancel"></a>Отменить · <code>Cancel</code></h4>
-<p>Отменить: владелец — свою и не позже чем за 2 часа до начала; регистратура — в любое время до прихода.</p>
+<p>Отменить: владелец — свою и не позже чем за 2 часа до начала; регистратура или управляющий филиала — в любое время до прихода.</p>
 <ul>
-<li><strong>Кто:</strong> владелец питомца, администратор регистратуры.</li>
+<li><strong>Кто:</strong> владелец питомца, администратор регистратуры, управляющий филиалом.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>reason</em> (строка; без пробелов по краям): не пусто — иначе <a href="#reasonempty">ReasonEmpty</a></li>
 </ul>
@@ -3206,44 +3213,44 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Проверки:</strong><ol>
 <li><strong>роль того, кто выполняет</strong> ≠ «владелец питомца» <strong>или</strong> <code>владелец</code> = <strong>тот, кто выполняет</strong> — иначе <a href="#notyourappointment">NotYourAppointment</a></li>
 <li><strong>роль того, кто выполняет</strong> ≠ «владелец питомца» <strong>или</strong> полных минут от now до <code>начало</code> ≥ 120 — иначе <a href="#canceltoolate">CancelTooLate</a></li>
-<li><strong>роль того, кто выполняет</strong> = «владелец питомца» <strong>или</strong> <a href="#rule-appointment-clinicstaff">сотрудник филиала</a> — иначе <a href="#notclinicstaff">NotClinicStaff</a></li>
+<li><strong>роль того, кто выполняет</strong> = «владелец питомца» <strong>или</strong> <a href="#rule-appointment-clinicdesk">регистратура или управляющий филиала</a> — иначе <a href="#notclinicstaff">NotClinicStaff</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>причина отмены</code> ← <em>reason</em>.</li>
 <li><strong>События:</strong> <a href="#appointmentcancelled">Запись отменена</a>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-cancel-owner">Владелец отменяет за сутки — уведомление о записи снимается</a> · <a href="scenarios.html#sc-appt-cancel-2h">Владелец отменяет ровно за 2 часа до начала — можно</a> · <a href="scenarios.html#sc-appt-cancel-reception-late">Регистратура отменяет и в последний момент</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-cancel-owner-late">Позже чем за 2 часа владелец не отменяет</a> (CancelTooLate) · <a href="scenarios.html#sc-appt-cancel-owner-other">Чужую запись владелец не отменяет</a> (NotYourAppointment) · <a href="scenarios.html#sc-appt-cancel-checked-in">После прихода запись не отменить</a> (AlreadyCheckedIn) · <a href="scenarios.html#sc-appt-cancel-closed">Закрытая запись не меняется</a> (AppointmentClosed)</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-cancel-owner">Владелец отменяет за сутки — уведомление о записи снимается</a> · <a href="scenarios.html#sc-appt-cancel-2h">Владелец отменяет ровно за 2 часа до начала — можно</a> · <a href="scenarios.html#sc-appt-cancel-reception-late">Регистратура отменяет и в последний момент</a> · <a href="scenarios.html#sc-appt-cancel-manager">Управляющий филиала отменяет запись и в последний момент</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-cancel-owner-late">Позже чем за 2 часа владелец не отменяет</a> (CancelTooLate) · <a href="scenarios.html#sc-appt-cancel-owner-other">Чужую запись владелец не отменяет</a> (NotYourAppointment) · <a href="scenarios.html#sc-appt-cancel-checked-in">После прихода запись не отменить</a> (AlreadyCheckedIn) · <a href="scenarios.html#sc-appt-cancel-closed">Закрытая запись не меняется</a> (AppointmentClosed) · <a href="scenarios.html#sc-appt-cancel-reason-empty">Запись отменяют только с причиной</a> (ReasonEmpty) · <a href="scenarios.html#sc-appt-cancel-vet">Врач филиала запись не отменяет — только регистратура или управляющий</a> (NotClinicStaff)</li>
 </ul>
 <h4 id="checkin"><a id="отметить-приход-checkin"></a>Отметить приход · <code>CheckIn</code></h4>
 <ul>
-<li><strong>Кто:</strong> администратор регистратуры.</li>
+<li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
 <li><strong>Когда:</strong> «подтверждена» → «пришёл».</li>
 <li><strong>Отказ по статусу:</strong> «заявка» — <a href="#notconfirmed">NotConfirmed</a>; «пришёл» — <a href="#alreadycheckedin">AlreadyCheckedIn</a>; «завершена», «отменена», «не пришёл» — <a href="#appointmentclosed">AppointmentClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
-<li><a href="#rule-appointment-clinicstaff">сотрудник филиала</a> — иначе <a href="#notclinicstaff">NotClinicStaff</a></li>
+<li><a href="#rule-appointment-clinicdesk">регистратура или управляющий филиала</a> — иначе <a href="#notclinicstaff">NotClinicStaff</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>пришёл в</code> ← now.</li>
 <li><strong>События:</strong> <a href="#appointmentcheckedin">Питомец пришёл</a>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-check-in">Регистратура отмечает приход — напоминание снимается</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-check-in-unconfirmed">Неподтверждённая заявка — сначала подтвердить</a> (NotConfirmed) · <a href="scenarios.html#sc-appt-check-in-twice">Приход отмечают один раз</a> (AlreadyCheckedIn)</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-check-in">Регистратура отмечает приход — напоминание снимается</a> · <a href="scenarios.html#sc-appt-check-in-manager">Управляющий филиала отмечает приход</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-check-in-unconfirmed">Неподтверждённая заявка — сначала подтвердить</a> (NotConfirmed) · <a href="scenarios.html#sc-appt-check-in-twice">Приход отмечают один раз</a> (AlreadyCheckedIn) · <a href="scenarios.html#sc-appt-check-in-vet">Врач филиала приход не отмечает — только регистратура или управляющий</a> (NotClinicStaff)</li>
 </ul>
 <h4 id="reschedule"><a id="перенести-reschedule"></a>Перенести · <code>Reschedule</code></h4>
 <p>Перенести на другое время или к другому врачу того же филиала.</p>
 <ul>
-<li><strong>Кто:</strong> администратор регистратуры.</li>
+<li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
 <li><strong>Параметры:</strong> <em>startsAt</em> (момент (дата и время)), <em>vetId</em> (строка).</li>
 <li><strong>Когда:</strong> «заявка», «подтверждена» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «пришёл» — <a href="#alreadycheckedin">AlreadyCheckedIn</a>; «завершена», «отменена», «не пришёл» — <a href="#appointmentclosed">AppointmentClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
-<li><a href="#rule-appointment-clinicstaff">сотрудник филиала</a> — иначе <a href="#notclinicstaff">NotClinicStaff</a></li>
+<li><a href="#rule-appointment-clinicdesk">регистратура или управляющий филиала</a> — иначе <a href="#notclinicstaff">NotClinicStaff</a></li>
 <li><em>vetId</em> ∈ <code>филиал.врачи</code> — иначе <a href="#notclinicvet">NotClinicVet</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em></li>
 <li><em>startsAt</em> &gt; now — иначе <a href="#startsinpast">StartsInPast</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>начало</code> ← <em>startsAt</em>; <code>врач</code> ← <em>vetId</em>; <code>напоминание отправлено</code> ← нет значения.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-reschedule">Перенос к другому врачу — напоминание придёт заново</a> · <a href="scenarios.html#sc-appt-reschedule-request">Заявку тоже можно перенести — она остаётся заявкой</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-reschedule-other-vet">Перенести можно только к врачу этого филиала</a> (NotClinicVet) · <a href="scenarios.html#sc-appt-reschedule-now">Перенос на текущий момент — отказ, время уже наступило</a> (StartsInPast) · <a href="scenarios.html#sc-appt-reschedule-checked-in">После прихода не переносят</a> (AlreadyCheckedIn)</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-reschedule">Перенос к другому врачу — напоминание придёт заново</a> · <a href="scenarios.html#sc-appt-reschedule-request">Заявку тоже можно перенести — она остаётся заявкой</a> · <a href="scenarios.html#sc-appt-reschedule-manager">Управляющий филиала переносит запись</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-reschedule-other-vet">Перенести можно только к врачу этого филиала</a> (NotClinicVet) · <a href="scenarios.html#sc-appt-reschedule-now">Перенос на текущий момент — отказ, время уже наступило</a> (StartsInPast) · <a href="scenarios.html#sc-appt-reschedule-checked-in">После прихода не переносят</a> (AlreadyCheckedIn) · <a href="scenarios.html#sc-appt-reschedule-vet">Врач филиала запись не переносит — только регистратура или управляющий</a> (NotClinicStaff)</li>
 </ul>
 <h4 id="remind"><a id="напомнить-remind"></a>Напомнить · <code>Remind</code></h4>
 <p>Напоминание владельцу — за сутки до начала, один раз. Запускает таймер.</p>
@@ -3596,7 +3603,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Создаёт:</strong> «Филиал» в статусе «работает»; id — <em>code</em>.</li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>name</em>; <code>адрес</code> ← <em>address</em>; <code>телефон</code> ← <em>phone</em>; <code>врачи</code> ← пусто; <code>медсёстры</code> ← пусто; <code>администраторы регистратуры</code> ← пусто; <code>управляющие</code> ← пусто.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-open">Открыть филиал</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-open-phone">Телефон — в формате +7XXXXXXXXXX</a> (PhoneInvalid)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-open-phone">Телефон — в формате +7XXXXXXXXXX</a> (PhoneInvalid) · <a href="scenarios.html#sc-clinic-open-name-empty">Филиал без названия не открывают</a> (NameEmpty)</li>
 </ul>
 <h4 id="updateinfo"><a id="изменить-сведения-updateinfo"></a>Изменить сведения · <code>UpdateInfo</code></h4>
 <ul>
@@ -3610,6 +3617,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «работает», «временно закрыт» — статус не меняется.</li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>name</em>; <code>адрес</code> ← <em>address</em>; <code>телефон</code> ← <em>phone</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-update">Управляющий меняет сведения филиала</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-update-name-empty">Название филиала не стирают</a> (NameEmpty)</li>
 </ul>
 <h4 id="assignstaff"><a id="включить-в-персонал-assignstaff"></a>Включить в персонал · <code>AssignStaff</code></h4>
 <p>Включить сотрудника в персонал: список — по его должности.</p>
@@ -4413,7 +4421,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <tr>
 <td><a id="examempty"></a>ExamEmpty</td>
 <td><code>ExamEmpty</code></td>
-<td></td>
+<td><em>пример:</em> <a href="scenarios.html#sc-visit-exam-empty">Осмотр без описания не записывают</a></td>
 <td><a href="#recordexam">Записать осмотр</a></td>
 </tr>
 <tr>
@@ -4431,13 +4439,13 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <tr>
 <td><a id="drugempty"></a>DrugEmpty</td>
 <td><code>DrugEmpty</code></td>
-<td></td>
+<td><em>пример:</em> <a href="scenarios.html#sc-visit-prescribe-drug-empty">Назначение без препарата не принимают</a></td>
 <td><a href="#prescribe">Назначить лечение</a></td>
 </tr>
 <tr>
 <td><a id="dosageempty"></a>DosageEmpty</td>
 <td><code>DosageEmpty</code></td>
-<td></td>
+<td><em>пример:</em> <a href="scenarios.html#sc-visit-prescribe-dosage-empty">Назначение без дозировки не принимают</a></td>
 <td><a href="#prescribe">Назначить лечение</a></td>
 </tr>
 <tr>
@@ -4533,7 +4541,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <tr>
 <td><a id="policyempty"></a>PolicyEmpty</td>
 <td><code>PolicyEmpty</code></td>
-<td></td>
+<td><em>пример:</em> <a href="scenarios.html#sc-inv-insurance-policy-empty">Страховая оплата — только с номером полиса</a></td>
 <td><a href="#paybyinsurance">Оплатить страховкой</a></td>
 </tr>
 <tr>

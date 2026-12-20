@@ -215,7 +215,7 @@ scenarios:
       AssignStaff: { staffId: "1001" }
       by: Manager
     then:
-      Clinic: { vetIds: ["1001"], nurseIds: [] }
+      Clinic: { vetIds: ["1001"], nurseIds: [], receptionistIds: [], managerIds: [] }
       events: []
 
   - id: clinic/assign-manager
@@ -366,3 +366,32 @@ scenarios:
       ClinicsOfStaff: { staffId: "1001" }
       by: Admin
     then: { ids: [msk_center, msk_south] }
+
+  # ---------- закрепление подтверждённых правил (контрольные изменения, explore --mutants) ----------
+  - id: staff/hire-name-empty
+    section: staff
+    title: Без имени сотрудника на работу не принимают
+    given: {}
+    when:
+      Hire: { employeeId: "2001", name: "", position: Vet }
+      by: Admin
+    then: { error: NameEmpty }
+
+  - id: clinic/open-name-empty
+    section: clinic
+    title: Филиал без названия не открывают
+    given: {}
+    when:
+      OpenClinic: { code: spb_nevsky, name: "", address: "СПб, Невский пр., 10", phone: "+78120000002" }
+      by: Admin
+    then: { error: NameEmpty }
+
+  - id: clinic/update-name-empty
+    section: clinic
+    title: Название филиала не стирают
+    given:
+      Clinic: { status: Open }
+    when:
+      UpdateInfo: { name: "", address: "Москва, ул. Лесная, 3", phone: "+74950000003" }
+      by: Manager
+    then: { error: NameEmpty }

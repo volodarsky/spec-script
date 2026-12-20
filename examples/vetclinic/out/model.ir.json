@@ -3733,6 +3733,9 @@
         "clinicStaff": {
           "expr": "actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds"
         },
+        "clinicDesk": {
+          "expr": "actor.id in clinic.receptionistIds || actor.id in clinic.managerIds"
+        },
         "canSee": {
           "expr": "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || clinicStaff"
         }
@@ -4089,7 +4092,8 @@
         },
         "Confirm": {
           "actors": [
-            "Receptionist"
+            "Receptionist",
+            "Manager"
           ],
           "from": [
             "Requested"
@@ -4101,7 +4105,7 @@
           },
           "guards": [
             {
-              "expr": "actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds",
+              "expr": "actor.id in clinic.receptionistIds || actor.id in clinic.managerIds",
               "error": "NotClinicStaff"
             }
           ],
@@ -4120,7 +4124,8 @@
         "Cancel": {
           "actors": [
             "Owner",
-            "Receptionist"
+            "Receptionist",
+            "Manager"
           ],
           "from": [
             "Requested",
@@ -4158,7 +4163,7 @@
               "error": "CancelTooLate"
             },
             {
-              "expr": "actor.role == 'Owner' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)",
+              "expr": "actor.role == 'Owner' || (actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)",
               "error": "NotClinicStaff"
             }
           ],
@@ -4179,7 +4184,8 @@
         },
         "CheckIn": {
           "actors": [
-            "Receptionist"
+            "Receptionist",
+            "Manager"
           ],
           "from": [
             "Confirmed"
@@ -4191,7 +4197,7 @@
           },
           "guards": [
             {
-              "expr": "actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds",
+              "expr": "actor.id in clinic.receptionistIds || actor.id in clinic.managerIds",
               "error": "NotClinicStaff"
             }
           ],
@@ -4212,7 +4218,8 @@
         },
         "Reschedule": {
           "actors": [
-            "Receptionist"
+            "Receptionist",
+            "Manager"
           ],
           "from": [
             "Requested",
@@ -4232,7 +4239,7 @@
           },
           "guards": [
             {
-              "expr": "actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds",
+              "expr": "actor.id in clinic.receptionistIds || actor.id in clinic.managerIds",
               "error": "NotClinicStaff"
             },
             {
@@ -5912,7 +5919,7 @@
     },
     "Appointment.@readGuard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 35,
+      "line": 36,
       "column": 1
     },
     "Staff.Hire.@guard#0": {
@@ -6057,192 +6064,192 @@
     },
     "Appointment.Request.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 115,
+      "line": 116,
       "column": 68
     },
     "Appointment.Request.@guard#1": {
       "file": "tsp/appointment.tsp",
-      "line": 104,
+      "line": 105,
       "column": 3
     },
     "Appointment.Request.@guard#2": {
       "file": "tsp/appointment.tsp",
-      "line": 105,
+      "line": 106,
       "column": 3
     },
     "Appointment.Request.@guard#3": {
       "file": "tsp/appointment.tsp",
-      "line": 106,
+      "line": 107,
       "column": 3
     },
     "Appointment.Request.@guard#4": {
       "file": "tsp/appointment.tsp",
-      "line": 107,
+      "line": 108,
       "column": 3
     },
     "Appointment.Request.@guard#5": {
       "file": "tsp/appointment.tsp",
-      "line": 108,
+      "line": 109,
       "column": 3
     },
     "Appointment.Request.@guard#6": {
       "file": "tsp/appointment.tsp",
-      "line": 109,
+      "line": 110,
       "column": 3
     },
     "Appointment.Request.@guard#7": {
       "file": "tsp/appointment.tsp",
-      "line": 110,
+      "line": 111,
       "column": 3
     },
     "Appointment.Book.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 133,
+      "line": 134,
       "column": 68
     },
     "Appointment.Book.@guard#1": {
       "file": "tsp/appointment.tsp",
-      "line": 122,
+      "line": 123,
       "column": 3
     },
     "Appointment.Book.@guard#2": {
       "file": "tsp/appointment.tsp",
-      "line": 123,
+      "line": 124,
       "column": 3
     },
     "Appointment.Book.@guard#3": {
       "file": "tsp/appointment.tsp",
-      "line": 124,
+      "line": 125,
       "column": 3
     },
     "Appointment.Book.@guard#4": {
       "file": "tsp/appointment.tsp",
-      "line": 125,
+      "line": 126,
       "column": 3
     },
     "Appointment.Book.@guard#5": {
       "file": "tsp/appointment.tsp",
-      "line": 126,
+      "line": 127,
       "column": 3
     },
     "Appointment.Book.@guard#6": {
       "file": "tsp/appointment.tsp",
-      "line": 127,
+      "line": 128,
       "column": 3
     },
     "Appointment.Book.@guard#7": {
       "file": "tsp/appointment.tsp",
-      "line": 128,
+      "line": 129,
       "column": 3
     },
     "Appointment.WalkIn.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 150,
+      "line": 151,
       "column": 45
     },
     "Appointment.WalkIn.@guard#1": {
       "file": "tsp/appointment.tsp",
-      "line": 140,
+      "line": 141,
       "column": 3
     },
     "Appointment.WalkIn.@guard#2": {
       "file": "tsp/appointment.tsp",
-      "line": 141,
+      "line": 142,
       "column": 3
     },
     "Appointment.WalkIn.@guard#3": {
       "file": "tsp/appointment.tsp",
-      "line": 142,
+      "line": 143,
       "column": 3
     },
     "Appointment.WalkIn.@guard#4": {
       "file": "tsp/appointment.tsp",
-      "line": 143,
+      "line": 144,
       "column": 3
     },
     "Appointment.WalkIn.@guard#5": {
       "file": "tsp/appointment.tsp",
-      "line": 144,
+      "line": 145,
       "column": 3
     },
     "Appointment.WalkIn.@guard#6": {
       "file": "tsp/appointment.tsp",
-      "line": 145,
+      "line": 146,
       "column": 3
     },
     "Appointment.Confirm.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 158,
+      "line": 159,
       "column": 3
     },
     "Appointment.Cancel.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 174,
+      "line": 175,
       "column": 16
     },
     "Appointment.Cancel.@guard#1": {
       "file": "tsp/appointment.tsp",
-      "line": 168,
+      "line": 169,
       "column": 3
     },
     "Appointment.Cancel.@guard#2": {
       "file": "tsp/appointment.tsp",
-      "line": 169,
+      "line": 170,
       "column": 3
     },
     "Appointment.Cancel.@guard#3": {
       "file": "tsp/appointment.tsp",
-      "line": 170,
+      "line": 171,
       "column": 3
     },
     "Appointment.CheckIn.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 181,
+      "line": 182,
       "column": 3
     },
     "Appointment.Reschedule.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 193,
+      "line": 194,
       "column": 3
     },
     "Appointment.Reschedule.@guard#1": {
       "file": "tsp/appointment.tsp",
-      "line": 194,
+      "line": 195,
       "column": 3
     },
     "Appointment.Reschedule.@guard#2": {
       "file": "tsp/appointment.tsp",
-      "line": 195,
+      "line": 196,
       "column": 3
     },
     "Appointment.Remind.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 209,
+      "line": 210,
       "column": 3
     },
     "Appointment.Remind.@guard#1": {
       "file": "tsp/appointment.tsp",
-      "line": 210,
+      "line": 211,
       "column": 3
     },
     "Appointment.MarkNoShow.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 221,
+      "line": 222,
       "column": 3
     },
     "Appointment.ExpireRequest.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 233,
+      "line": 234,
       "column": 3
     },
     "Appointment.StartVisit.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 246,
+      "line": 247,
       "column": 3
     },
     "Appointment.StartVisit.@guard#1": {
       "file": "tsp/appointment.tsp",
-      "line": 247,
+      "line": 248,
       "column": 3
     },
     "Visit.RecordExam.@guard#0": {
@@ -6437,7 +6444,7 @@
     },
     "Appointment.AppointmentsOfOwner.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 279,
+      "line": 280,
       "column": 3
     },
     "Visit.VisitsOfPet.@guard#0": {
@@ -6514,13 +6521,13 @@
     "Appointment.WalkIn.@guard#4": "pet.status == 'Alive'",
     "Appointment.WalkIn.@guard#5": "clinic.status == 'Open'",
     "Appointment.WalkIn.@guard#6": "input.vetId in clinic.vetIds",
-    "Appointment.Confirm.@guard#0": "clinicStaff",
+    "Appointment.Confirm.@guard#0": "clinicDesk",
     "Appointment.Cancel.@guard#0": "size(input.reason) > 0",
     "Appointment.Cancel.@guard#1": "actor.role != 'Owner' || self.ownerId == actor.id",
     "Appointment.Cancel.@guard#2": "actor.role != 'Owner' || minutesBetween(now, self.startsAt) >= 120",
-    "Appointment.Cancel.@guard#3": "actor.role == 'Owner' || clinicStaff",
-    "Appointment.CheckIn.@guard#0": "clinicStaff",
-    "Appointment.Reschedule.@guard#0": "clinicStaff",
+    "Appointment.Cancel.@guard#3": "actor.role == 'Owner' || clinicDesk",
+    "Appointment.CheckIn.@guard#0": "clinicDesk",
+    "Appointment.Reschedule.@guard#0": "clinicDesk",
     "Appointment.Reschedule.@guard#1": "input.vetId in clinic.vetIds",
     "Appointment.Reschedule.@guard#2": "input.startsAt > now",
     "Appointment.Remind.@guard#0": "!has(self.remindedAt)",
@@ -6943,13 +6950,13 @@
     "Appointment.Request": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 113,
+        "line": 114,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/appointment.tsp",
-          "line": 111,
+          "line": 112,
           "column": 3
         }
       ]
@@ -6957,13 +6964,13 @@
     "Appointment.Book": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 131,
+        "line": 132,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/appointment.tsp",
-          "line": 129,
+          "line": 130,
           "column": 3
         }
       ]
@@ -6971,13 +6978,13 @@
     "Appointment.WalkIn": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 148,
+        "line": 149,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/appointment.tsp",
-          "line": 146,
+          "line": 147,
           "column": 3
         }
       ]
@@ -6985,77 +6992,77 @@
     "Appointment.Confirm": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 161,
+        "line": 162,
         "column": 3
       },
       "branches": [],
       "emits": {
         "file": "tsp/appointment.tsp",
-        "line": 160,
+        "line": 161,
         "column": 3
       }
     },
     "Appointment.Cancel": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 174,
+        "line": 175,
         "column": 3
       },
       "branches": [],
       "effects": {
         "cancelReason": {
           "file": "tsp/appointment.tsp",
-          "line": 172,
+          "line": 173,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/appointment.tsp",
-        "line": 173,
+        "line": 174,
         "column": 3
       }
     },
     "Appointment.CheckIn": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 185,
+        "line": 186,
         "column": 3
       },
       "branches": [],
       "effects": {
         "checkedInAt": {
           "file": "tsp/appointment.tsp",
-          "line": 183,
+          "line": 184,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/appointment.tsp",
-        "line": 184,
+        "line": 185,
         "column": 3
       }
     },
     "Appointment.Reschedule": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 199,
+        "line": 200,
         "column": 3
       },
       "branches": [],
       "effects": {
         "startsAt": {
           "file": "tsp/appointment.tsp",
-          "line": 196,
+          "line": 197,
           "column": 3
         },
         "vetId": {
           "file": "tsp/appointment.tsp",
-          "line": 197,
+          "line": 198,
           "column": 3
         },
         "remindedAt": {
           "file": "tsp/appointment.tsp",
-          "line": 198,
+          "line": 199,
           "column": 3
         }
       }
@@ -7063,67 +7070,67 @@
     "Appointment.Remind": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 213,
+        "line": 214,
         "column": 3
       },
       "branches": [],
       "effects": {
         "remindedAt": {
           "file": "tsp/appointment.tsp",
-          "line": 211,
+          "line": 212,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/appointment.tsp",
-        "line": 212,
+        "line": 213,
         "column": 3
       }
     },
     "Appointment.MarkNoShow": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 224,
+        "line": 225,
         "column": 3
       },
       "branches": [],
       "emits": {
         "file": "tsp/appointment.tsp",
-        "line": 223,
+        "line": 224,
         "column": 3
       }
     },
     "Appointment.ExpireRequest": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 237,
+        "line": 238,
         "column": 3
       },
       "branches": [],
       "effects": {
         "cancelReason": {
           "file": "tsp/appointment.tsp",
-          "line": 235,
+          "line": 236,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/appointment.tsp",
-        "line": 236,
+        "line": 237,
         "column": 3
       }
     },
     "Appointment.StartVisit": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 250,
+        "line": 251,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/appointment.tsp",
-          "line": 248,
+          "line": 249,
           "column": 3
         }
       ]
@@ -7131,7 +7138,7 @@
     "Appointment.CompleteVisit": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 260,
+        "line": 261,
         "column": 3
       },
       "branches": []
@@ -7139,20 +7146,20 @@
     "Appointment.CancelForDeceased": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 271,
+        "line": 272,
         "column": 3
       },
       "branches": [],
       "effects": {
         "cancelReason": {
           "file": "tsp/appointment.tsp",
-          "line": 269,
+          "line": 270,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/appointment.tsp",
-        "line": 270,
+        "line": 271,
         "column": 3
       }
     },
@@ -7652,8 +7659,8 @@
     },
     "Appointment": {
       "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)": "canSee",
-      "actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds": "clinicStaff",
-      "actor.role == 'Owner' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)": "actor.role == 'Owner' || clinicStaff"
+      "actor.id in clinic.receptionistIds || actor.id in clinic.managerIds": "clinicDesk",
+      "actor.role == 'Owner' || (actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)": "actor.role == 'Owner' || clinicDesk"
     },
     "Clinic": {
       "!(input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds)": "!onStaff",
@@ -7711,7 +7718,7 @@
     "Appointment.Request": "Владелец оставляет заявку в приложении: её подтверждает регистратура.",
     "Appointment.Book": "Регистратура записывает по телефону: запись сразу подтверждена.",
     "Appointment.WalkIn": "Пришли без записи: регистратура оформляет запись на сейчас — питомец уже пришёл.",
-    "Appointment.Cancel": "Отменить: владелец — свою и не позже чем за 2 часа до начала; регистратура — в любое время до прихода.",
+    "Appointment.Cancel": "Отменить: владелец — свою и не позже чем за 2 часа до начала; регистратура или управляющий филиала — в любое время до прихода.",
     "Appointment.Reschedule": "Перенести на другое время или к другому врачу того же филиала.",
     "Appointment.Remind": "Напоминание владельцу — за сутки до начала, один раз. Запускает таймер.",
     "Appointment.MarkNoShow": "Не пришёл: через 30 минут после начала подтверждённой записи. Запускает таймер.",
@@ -8018,6 +8025,7 @@
     "AppointmentStatus.Cancelled": "отменена",
     "AppointmentStatus.NoShow": "не пришёл",
     "Appointment.clinicStaff": "сотрудник филиала",
+    "Appointment.clinicDesk": "регистратура или управляющий филиала",
     "Appointment.canSee": "своя запись или персонал филиала",
     "Clinic": "Филиал",
     "Clinic.id": "код филиала",

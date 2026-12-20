@@ -1591,3 +1591,257 @@ func TestScenario_vacc_read_other_owner(t *testing.T) {
 	})
 	h.isErr(err, specrt.ErrNotFound)
 }
+
+// Осмотр без описания не записывают
+func TestScenario_visit_exam_empty(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.st.PutVisit(visit)
+	diagnosis := domain.SampleDiagnosis(domain.DiagnosisStatusActive)
+	h.patch(diagnosis, `{"id":"otitis","title":"Отит"}`)
+	h.st.PutDiagnosis(diagnosis)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.RecordExamInput
+	h.patch(&in, `{"examination":"","diagnosisCode":"otitis"}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	before := h.snapshot()
+	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/record-exam", `{"examination":"","diagnosisCode":"otitis"}`, func() error {
+		_, err := h.svc.RecordExam(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+		return err
+	})
+	h.allowedAgrees("RecordExam", allowed, err, false)
+	h.isErr(err, domain.ErrExamEmpty)
+	h.untouched(before)
+	h.journaled("RecordExam", "ExamEmpty", "1001", "Vet")
+}
+
+// Назначение без препарата не принимают
+func TestScenario_visit_prescribe_drug_empty(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"prescriptions":[{"drug":"Отипакс","dosage":"по 2 капли 2 раза в день","days":7}]}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.PrescribeInput
+	h.patch(&in, `{"drug":"","dosage":"по 3 капли утром","days":10}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	before := h.snapshot()
+	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/prescribe", `{"drug":"","dosage":"по 3 капли утром","days":10}`, func() error {
+		_, err := h.svc.Prescribe(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+		return err
+	})
+	h.allowedAgrees("Prescribe", allowed, err, false)
+	h.isErr(err, domain.ErrDrugEmpty)
+	h.untouched(before)
+	h.journaled("Prescribe", "DrugEmpty", "1001", "Vet")
+}
+
+// Назначение без дозировки не принимают
+func TestScenario_visit_prescribe_dosage_empty(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"prescriptions":[{"drug":"Отипакс","dosage":"по 2 капли 2 раза в день","days":7}]}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.PrescribeInput
+	h.patch(&in, `{"drug":"Суролан","dosage":"","days":10}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	before := h.snapshot()
+	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/prescribe", `{"drug":"Суролан","dosage":"","days":10}`, func() error {
+		_, err := h.svc.Prescribe(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+		return err
+	})
+	h.allowedAgrees("Prescribe", allowed, err, false)
+	h.isErr(err, domain.ErrDosageEmpty)
+	h.untouched(before)
+	h.journaled("Prescribe", "DosageEmpty", "1001", "Vet")
+}
+
+// Назначает врач своего филиала
+func TestScenario_visit_prescribe_other_clinic(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"prescriptions":[{"drug":"Отипакс","dosage":"по 2 капли 2 раза в день","days":7}]}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1099")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.PrescribeInput
+	h.patch(&in, `{"drug":"Суролан","dosage":"по 3 капли утром","days":10}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1099"}, visit)
+	})
+	before := h.snapshot()
+	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1099"}, "/visits/"+visit.ID+"/prescribe", `{"drug":"Суролан","dosage":"по 3 капли утром","days":10}`, func() error {
+		_, err := h.svc.Prescribe(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1099"}, visit.ID, in)
+		return err
+	})
+	h.allowedAgrees("Prescribe", allowed, err, false)
+	h.isErr(err, domain.ErrNotClinicVet)
+	h.untouched(before)
+	h.journaled("Prescribe", "NotClinicVet", "1099", "Vet")
+}
+
+// Услугу убирает персонал своего филиала
+func TestScenario_visit_remove_service_other_clinic(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"serviceCodes":["exam","ear_cleaning"]}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1099")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.RemoveServiceInput
+	h.patch(&in, `{"serviceCode":"ear_cleaning"}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1099"}, visit)
+	})
+	before := h.snapshot()
+	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1099"}, "/visits/"+visit.ID+"/remove-service", `{"serviceCode":"ear_cleaning"}`, func() error {
+		_, err := h.svc.RemoveService(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1099"}, visit.ID, in)
+		return err
+	})
+	h.allowedAgrees("RemoveService", allowed, err, false)
+	h.isErr(err, domain.ErrNotClinicStaff)
+	h.untouched(before)
+	h.journaled("RemoveService", "NotClinicStaff", "1099", "Vet")
+}
+
+// Прививку делает персонал своего филиала
+func TestScenario_visit_vaccinate_other_clinic(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:20:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1"}`)
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","species":"Dog"}`)
+	vaccine := domain.SampleVaccine(domain.VaccineStatusActive)
+	h.patch(vaccine, `{"id":"rabies","title":"Бешенство"}`)
+	vaccination := domain.SampleVaccination(domain.VaccinationStatusOverdue)
+	h.patch(vaccination, `{"id":"1","vaccineCode":"rabies","givenOn":"2025-11-01","dueOn":"2026-11-01"}`)
+	h.st.PutClinic(clinic)
+	h.st.PutOwner(owner)
+	h.st.PutPet(pet)
+	h.st.PutVisit(visit)
+	h.st.PutVaccine(vaccine)
+	h.st.PutVaccination(vaccination)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1099")
+	testIDs.Start(map[string]int64{"Visit": 1, "Owner": 1, "Pet": 1, "Vaccination": 1})
+	var in domain.VaccinateInput
+	h.patch(&in, `{"vaccineCode":"rabies"}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1099"}, visit)
+	})
+	before := h.snapshot()
+	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1099"}, "/visits/"+visit.ID+"/vaccinate", `{"vaccineCode":"rabies"}`, func() error {
+		_, err := h.svc.Vaccinate(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1099"}, visit.ID, in)
+		return err
+	})
+	h.allowedAgrees("Vaccinate", allowed, err, false)
+	h.isErr(err, domain.ErrNotClinicStaff)
+	h.untouched(before)
+	h.journaled("Vaccinate", "NotClinicStaff", "1099", "Vet")
+}
+
+// Приём завершает врач своего филиала
+func TestScenario_visit_complete_other_clinic(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:40:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1"}`)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1","examination":"здоров","serviceCodes":["exam","ear_cleaning"]}`)
+	appointment := domain.SampleAppointment(domain.AppointmentStatusCheckedIn)
+	h.patch(appointment, `{"id":"1","visitId":"1"}`)
+	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	priceItem := domain.SamplePriceItem(domain.PriceItemStatusActive)
+	h.patch(priceItem, `{"id":"exam","title":"Осмотр","price":150000}`)
+	priceItem2 := domain.SamplePriceItem(domain.PriceItemStatusActive)
+	h.patch(priceItem2, `{"id":"ear_cleaning","title":"Чистка ушей","price":80000}`)
+	h.st.PutClinic(clinic)
+	h.st.PutOwner(owner)
+	h.st.PutPet(pet)
+	h.st.PutAppointment(appointment)
+	h.st.PutPriceItem(priceItem)
+	h.st.PutPriceItem(priceItem2)
+	h.st.PutVisit(visit)
+	h.st.SeedNumber("Appointment.number", 1)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1099")
+	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1, "Visit": 1, "Appointment": 1})
+	var in domain.CompleteInput
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1099"}, visit)
+	})
+	before := h.snapshot()
+	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1099"}, "/visits/"+visit.ID+"/complete", `{}`, func() error {
+		_, err := h.svc.Complete(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1099"}, visit.ID, in)
+		return err
+	})
+	h.allowedAgrees("Complete", allowed, err, false)
+	h.isErr(err, domain.ErrNotClinicVet)
+	h.untouched(before)
+	h.journaled("Complete", "NotClinicVet", "1099", "Vet")
+}

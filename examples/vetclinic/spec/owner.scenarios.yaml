@@ -454,3 +454,58 @@ scenarios:
       Pet: { id: pet_1, ownerId: owner_1, status: Alive }
     read: { Pet: pet_1, by: Owner, as: owner_2 }
     then: { error: NotFound }
+
+  # ---------- закрепление подтверждённых правил (контрольные изменения, explore --mutants) ----------
+  - id: owner/contacts-name-empty
+    section: owner
+    title: Имя владельца не стирают
+    given:
+      Owner: { id: owner_1, status: Active }
+    when:
+      UpdateContacts: { name: "", phone: "+79160000009" }
+      by: Owner
+      as: owner_1
+    then: { error: NameEmpty }
+
+  - id: pet/add-name-empty
+    section: pet
+    title: Питомца без клички не добавляют
+    given:
+      Owner: { id: owner_1, status: Active }
+      Breed: { id: labrador, status: Active, title: Лабрадор, species: Dog }
+    when:
+      AddPet: { name: "", species: Dog, breedCode: labrador, birthDate: 2024-03-01, sex: Male }
+      by: Owner
+      as: owner_1
+    then: { error: NameEmpty }
+
+  - id: owner/block-reason-empty
+    section: owner
+    title: Владельца блокируют только с причиной
+    given:
+      Owner: { status: Active }
+    when:
+      Block: { reason: "" }
+      by: Manager
+    then: { error: ReasonEmpty }
+
+  - id: pet/update-name-empty
+    section: pet
+    title: Кличку питомца не стирают
+    given:
+      Pet: { id: pet_1, ownerId: owner_1, status: Alive }
+    when:
+      UpdatePet: { name: "", birthDate: 2024-02-20, color: палевый, specialMarks: белое пятно на груди }
+      by: Owner
+      as: owner_1
+    then: { error: NameEmpty }
+
+  - id: pet/allergy-empty
+    section: pet
+    title: Пустую аллергию не записывают
+    given:
+      Pet: { status: Alive, allergies: [пенициллин] }
+    when:
+      AddAllergy: { allergy: "" }
+      by: Nurse
+    then: { error: NameEmpty }

@@ -544,3 +544,69 @@ scenarios:
     read: { Invoice: invoice_1, by: Receptionist, as: "1099" }
     then: { error: NotFound }
 
+  # ---------- закрепление подтверждённых правил (контрольные изменения, explore --mutants) ----------
+  - id: inv/insurance-policy-empty
+    section: insurance
+    title: Страховая оплата — только с номером полиса
+    given:
+      Invoice: { status: Issued }
+      Clinic: { status: Open, receptionistIds: ["1003"] }
+    when:
+      PayByInsurance: { policyNumber: "", amount: 150000 }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-10T10:45:00+03:00
+    then: { error: PolicyEmpty }
+
+  - id: inv/insurance-one-kopeck
+    section: insurance
+    title: Страховая может покрыть и одну копейку
+    given:
+      Invoice: { status: Issued }
+      Clinic: { status: Open, receptionistIds: ["1003"] }
+    when:
+      PayByInsurance: { policyNumber: VET-123456, amount: 1 }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-10T10:45:00+03:00
+    then:
+      Invoice: { status: PartiallyPaid, paid: 1 }
+      events: [InsurancePaymentReceived]
+
+  - id: inv/insurance-zero
+    section: insurance
+    title: Страховую оплату на 0 ₽ не принимают
+    given:
+      Invoice: { status: Issued }
+      Clinic: { status: Open, receptionistIds: ["1003"] }
+    when:
+      PayByInsurance: { policyNumber: VET-123456, amount: 0 }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-10T10:45:00+03:00
+    then: { error: AmountInvalid }
+
+  - id: inv/insurance-other-clinic
+    section: insurance
+    title: Страховую оплату проводит регистратура своего филиала
+    given:
+      Invoice: { status: Issued }
+      Clinic: { status: Open, receptionistIds: ["1003"] }
+    when:
+      PayByInsurance: { policyNumber: VET-123456, amount: 150000 }
+      by: Receptionist
+      as: "1099"
+      at: 2026-11-10T10:45:00+03:00
+    then: { error: NotClinicStaff }
+
+  - id: inv/cancel-reason-empty
+    section: cancel
+    title: Счёт отменяют только с причиной
+    given:
+      Invoice: { id: invoice_1, status: Issued }
+      Clinic: { status: Open, managerIds: ["1004"] }
+    when:
+      CancelInvoice: { reason: "" }
+      by: Manager
+      as: "1004"
+    then: { error: ReasonEmpty }

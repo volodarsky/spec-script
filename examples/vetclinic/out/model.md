@@ -726,7 +726,7 @@ stateDiagram-v2
 - **Меняет:** `ФИО` ← *name*; `должность` ← *position*.
 - **События:** [Сотрудник принят](#staffhired).
 - **Примеры:** [Принять врача на работу](scenarios.md#sc-staff-hire)
-- **Отказы:** [Табельный номер — 4–8 цифр](scenarios.md#sc-staff-hire-id) (EmployeeIdInvalid) · [Табельный номер занят](scenarios.md#sc-staff-hire-twice) (AlreadyExists)
+- **Отказы:** [Табельный номер — 4–8 цифр](scenarios.md#sc-staff-hire-id) (EmployeeIdInvalid) · [Табельный номер занят](scenarios.md#sc-staff-hire-twice) (AlreadyExists) · [Без имени сотрудника на работу не принимают](scenarios.md#sc-staff-hire-name-empty) (NameEmpty)
 
 <a id="changeposition"></a>
 
@@ -894,7 +894,7 @@ stateDiagram-v2
    1. [своя запись владельца](#rule-owner-ownrecord) — иначе [NotYourRecord](#notyourrecord)
 - **Меняет:** `ФИО` ← *name*; `телефон` ← *phone*; `email` ← *email*.
 - **Примеры:** [Владелец меняет свои контакты](scenarios.md#sc-owner-contacts-self)
-- **Отказы:** [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other) (NotYourRecord)
+- **Отказы:** [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other) (NotYourRecord) · [Имя владельца не стирают](scenarios.md#sc-owner-contacts-name-empty) (NameEmpty)
 
 <a id="addpet"></a>
 
@@ -917,7 +917,7 @@ stateDiagram-v2
 - **Меняет:** создаёт: питомец в статусе «жив» (ссылка `владелец`; `кличка` ← *name*, `вид` ← *species*, `порода` ← *breedCode*, `дата рождения` ← *birthDate*, `пол` ← *sex*).
 - **События:** [Питомец заведён](#petregistered) (о созданном).
 - **Примеры:** [Владелец заводит питомца](scenarios.md#sc-pet-add)
-- **Отказы:** [Порода — того же вида](scenarios.md#sc-pet-add-breed-species) (BreedOfOtherSpecies) · [Заблокированный владелец питомцев не заводит](scenarios.md#sc-pet-add-blocked) (OwnerBlocked) · [Владелец не заводит питомца другому](scenarios.md#sc-pet-add-other) (NotYourRecord)
+- **Отказы:** [Порода — того же вида](scenarios.md#sc-pet-add-breed-species) (BreedOfOtherSpecies) · [Заблокированный владелец питомцев не заводит](scenarios.md#sc-pet-add-blocked) (OwnerBlocked) · [Владелец не заводит питомца другому](scenarios.md#sc-pet-add-other) (NotYourRecord) · [Питомца без клички не добавляют](scenarios.md#sc-pet-add-name-empty) (NameEmpty)
 
 <a id="block"></a>
 
@@ -930,7 +930,7 @@ stateDiagram-v2
 - **Отказ по статусу:** «заблокирован» — [OwnerBlocked](#ownerblocked).
 - **Меняет:** `причина блокировки` ← *reason*.
 - **Примеры:** [Управляющий блокирует владельца](scenarios.md#sc-owner-block)
-- **Отказы:** [Заблокированного не заблокировать снова](scenarios.md#sc-owner-block-twice) (OwnerBlocked)
+- **Отказы:** [Заблокированного не заблокировать снова](scenarios.md#sc-owner-block-twice) (OwnerBlocked) · [Владельца блокируют только с причиной](scenarios.md#sc-owner-block-reason-empty) (ReasonEmpty)
 
 <a id="unblock"></a>
 
@@ -1136,8 +1136,8 @@ stateDiagram-v2
 - **Варианты** (первый подходящий):
    1. если `оплачено, коп.` + *сумма покрытия, коп.* = `сумма, коп.` → «оплачен»: `оплачено, коп.` ← `оплачено, коп.` + *сумма покрытия, коп.*; `платежи` ← `платежи` + {{method: «Insurance», amount: *сумма покрытия, коп.*, paidAt: now}}; `страховой полис` ← *номер полиса*; события: [Оплата страховкой](#insurancepaymentreceived), [Счёт оплачен](#invoicepaid)
    2. иначе → «частично оплачен»: `оплачено, коп.` ← `оплачено, коп.` + *сумма покрытия, коп.*; `платежи` ← `платежи` + {{method: «Insurance», amount: *сумма покрытия, коп.*, paidAt: now}}; `страховой полис` ← *номер полиса*; события: [Оплата страховкой](#insurancepaymentreceived)
-- **Примеры:** [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance) · [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full)
-- **Отказы:** [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied) (InsuranceDenied) · [Страховку по счёту применяют один раз](scenarios.md#sc-inv-insurance-twice) (InsuranceAlreadyUsed) · [Страховкой — не больше остатка](scenarios.md#sc-inv-insurance-overpay) (Overpayment) · [Оплаченный счёт страховкой не оплачивают](scenarios.md#sc-inv-insurance-paid) (AlreadyPaid)
+- **Примеры:** [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance) · [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full) · [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck)
+- **Отказы:** [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied) (InsuranceDenied) · [Страховку по счёту применяют один раз](scenarios.md#sc-inv-insurance-twice) (InsuranceAlreadyUsed) · [Страховкой — не больше остатка](scenarios.md#sc-inv-insurance-overpay) (Overpayment) · [Оплаченный счёт страховкой не оплачивают](scenarios.md#sc-inv-insurance-paid) (AlreadyPaid) · [Страховая оплата — только с номером полиса](scenarios.md#sc-inv-insurance-policy-empty) (PolicyEmpty) · [Страховую оплату на 0 ₽ не принимают](scenarios.md#sc-inv-insurance-zero) (AmountInvalid) · [Страховую оплату проводит регистратура своего филиала](scenarios.md#sc-inv-insurance-other-clinic) (NotClinicStaff)
 
 <a id="cancelinvoice"></a>
 
@@ -1155,7 +1155,7 @@ stateDiagram-v2
 - **Меняет:** `причина отмены` ← *причина*.
 - **События:** [Счёт отменён](#invoicecancelled).
 - **Примеры:** [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel)
-- **Отказы:** [Счёт с платежами не отменяют](scenarios.md#sc-inv-cancel-partly-paid) (HasPayments) · [Оплаченный счёт не отменяют — только возврат](scenarios.md#sc-inv-cancel-paid) (HasPayments) · [Управляющий другого филиала счёт не отменит](scenarios.md#sc-inv-cancel-other-clinic) (NotClinicStaff)
+- **Отказы:** [Счёт с платежами не отменяют](scenarios.md#sc-inv-cancel-partly-paid) (HasPayments) · [Оплаченный счёт не отменяют — только возврат](scenarios.md#sc-inv-cancel-paid) (HasPayments) · [Управляющий другого филиала счёт не отменит](scenarios.md#sc-inv-cancel-other-clinic) (NotClinicStaff) · [Счёт отменяют только с причиной](scenarios.md#sc-inv-cancel-reason-empty) (ReasonEmpty)
 
 <a id="refund"></a>
 
@@ -1359,7 +1359,7 @@ stateDiagram-v2
    2. *диагноз* не указан **или** `диагноз.действует` = «действует» — иначе [DiagnosisInactive](#diagnosisinactive) *(только при вызове: кнопка может показаться, а команда — отказать)*
 - **Меняет:** `осмотр` ← *осмотр*; `диагноз` ← *диагноз*.
 - **Примеры:** [Врач записывает осмотр и диагноз](scenarios.md#sc-visit-exam)
-- **Отказы:** [Недействующий диагноз не поставить](scenarios.md#sc-visit-exam-inactive-diagnosis) (DiagnosisInactive) · [Осмотр записывает только врач филиала](scenarios.md#sc-visit-exam-nurse) (NotClinicVet)
+- **Отказы:** [Недействующий диагноз не поставить](scenarios.md#sc-visit-exam-inactive-diagnosis) (DiagnosisInactive) · [Осмотр записывает только врач филиала](scenarios.md#sc-visit-exam-nurse) (NotClinicVet) · [Осмотр без описания не записывают](scenarios.md#sc-visit-exam-empty) (ExamEmpty)
 
 <a id="prescribe"></a>
 
@@ -1376,7 +1376,7 @@ stateDiagram-v2
    1. [врач филиала](#rule-visit-clinicvet) — иначе [NotClinicVet](#notclinicvet)
 - **Меняет:** `назначения` ← `назначения` + {{drug: *препарат*, dosage: *как принимать*, days: *дней*}}.
 - **Примеры:** [Врач назначает лечение](scenarios.md#sc-visit-prescribe) · [Назначение на 1 день принимается](scenarios.md#sc-visit-prescribe-one-day)
-- **Отказы:** [Срок лечения — хотя бы день](scenarios.md#sc-visit-prescribe-days) (DaysInvalid)
+- **Отказы:** [Срок лечения — хотя бы день](scenarios.md#sc-visit-prescribe-days) (DaysInvalid) · [Назначение без препарата не принимают](scenarios.md#sc-visit-prescribe-drug-empty) (DrugEmpty) · [Назначение без дозировки не принимают](scenarios.md#sc-visit-prescribe-dosage-empty) (DosageEmpty) · [Назначает врач своего филиала](scenarios.md#sc-visit-prescribe-other-clinic) (NotClinicVet)
 
 <a id="addservice"></a>
 
@@ -1409,7 +1409,7 @@ stateDiagram-v2
    2. *услуга* ∈ `услуги` — иначе [ServiceNotAdded](#servicenotadded) *(только при вызове: кнопка может показаться, а команда — отказать)*
 - **Меняет:** `услуги` ← `услуги` без *услуга*.
 - **Примеры:** [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service)
-- **Отказы:** [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent) (ServiceNotAdded)
+- **Отказы:** [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent) (ServiceNotAdded) · [Услугу убирает персонал своего филиала](scenarios.md#sc-visit-remove-service-other-clinic) (NotClinicStaff)
 
 <a id="vaccinate"></a>
 
@@ -1427,7 +1427,7 @@ stateDiagram-v2
    3. не (*вакцина* ∈ `прививки`) — иначе [AlreadyVaccinated](#alreadyvaccinated) *(только при вызове: кнопка может показаться, а команда — отказать)*
 - **Меняет:** `прививки` ← `прививки` + {*вакцина*}; вызывает: [Записать прививку](#recordvaccination).
 - **Примеры:** [Прививка — срок следующей через год, прежняя заменена](scenarios.md#sc-visit-vaccinate) · [Интервал прививок — по виду животного, как его задал администратор](scenarios.md#sc-visit-vaccinate-interval) · [Прививку сделали до срока — действующая прежняя тоже заменяется](scenarios.md#sc-visit-vaccinate-active)
-- **Отказы:** [Одной вакциной на приёме — один раз](scenarios.md#sc-visit-vaccinate-twice) (AlreadyVaccinated) · [Недействующей вакциной не привить](scenarios.md#sc-visit-vaccinate-inactive) (VaccineInactive)
+- **Отказы:** [Одной вакциной на приёме — один раз](scenarios.md#sc-visit-vaccinate-twice) (AlreadyVaccinated) · [Недействующей вакциной не привить](scenarios.md#sc-visit-vaccinate-inactive) (VaccineInactive) · [Прививку делает персонал своего филиала](scenarios.md#sc-visit-vaccinate-other-clinic) (NotClinicStaff)
 
 <a id="complete"></a>
 
@@ -1444,7 +1444,7 @@ stateDiagram-v2
 - **Меняет:** `завершён` ← now; создаёт: счёт в статусе «выставлен» (`приём` ← `приём`, `филиал` ← `филиал`, `питомец` ← `питомец`, `владелец` ← `владелец`, `строки` ← {serviceCode: `код`, title: `название`, price: `цена, коп.`} по `услуги`, `сумма, коп.` ← сумма `цена, коп.` по `услуги`, `оплачено, коп.` ← 0, `платежи` ← пусто, `выставлен` ← now) — если `услуги` не пусто; вызывает: [Завершить: приём окончен](#completevisit).
 - **События:** [Приём завершён](#visitcompleted), [Счёт выставлен](#invoiceissued) (о созданном).
 - **Примеры:** [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete) · [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services)
-- **Отказы:** [Без осмотра приём не завершить](scenarios.md#sc-visit-complete-no-exam) (ExamMissing) · [Запись без отметки о приходе приёмом не завершить](scenarios.md#sc-visit-complete-not-checked-in) (NotCheckedIn) · [По заявке приём не завершить](scenarios.md#sc-visit-complete-requested) (NotCheckedIn)
+- **Отказы:** [Без осмотра приём не завершить](scenarios.md#sc-visit-complete-no-exam) (ExamMissing) · [Запись без отметки о приходе приёмом не завершить](scenarios.md#sc-visit-complete-not-checked-in) (NotCheckedIn) · [По заявке приём не завершить](scenarios.md#sc-visit-complete-requested) (NotCheckedIn) · [Приём завершает врач своего филиала](scenarios.md#sc-visit-complete-other-clinic) (NotClinicVet)
 
 <a id="visit-views"></a>
 
@@ -1797,7 +1797,7 @@ stateDiagram-v2
    1. [свой питомец](#rule-pet-ownpet) — иначе [NotYourPet](#notyourpet)
 - **Меняет:** `кличка` ← *name*; `дата рождения` ← *birthDate*; `окрас` ← *color*; `особые приметы` ← *specialMarks*.
 - **Примеры:** [Владелец уточняет сведения о питомце](scenarios.md#sc-pet-update)
-- **Отказы:** [Чужого питомца владелец не меняет](scenarios.md#sc-pet-update-other) (NotYourPet)
+- **Отказы:** [Чужого питомца владелец не меняет](scenarios.md#sc-pet-update-other) (NotYourPet) · [Кличку питомца не стирают](scenarios.md#sc-pet-update-name-empty) (NameEmpty)
 
 <a id="setchip"></a>
 
@@ -1827,7 +1827,7 @@ stateDiagram-v2
    1. не (*allergy* ∈ `аллергии`) — иначе [AllergyKnown](#allergyknown) *(только при вызове: кнопка может показаться, а команда — отказать)*
 - **Меняет:** `аллергии` ← `аллергии` + {*allergy*}.
 - **Примеры:** [Медсестра добавляет аллергию](scenarios.md#sc-pet-allergy)
-- **Отказы:** [Аллергия уже записана](scenarios.md#sc-pet-allergy-known) (AllergyKnown) · [Сведения умершего питомца не меняются](scenarios.md#sc-pet-deceased-update) (PetDeceased)
+- **Отказы:** [Аллергия уже записана](scenarios.md#sc-pet-allergy-known) (AllergyKnown) · [Сведения умершего питомца не меняются](scenarios.md#sc-pet-deceased-update) (PetDeceased) · [Пустую аллергию не записывают](scenarios.md#sc-pet-allergy-empty) (NameEmpty)
 
 <a id="removeallergy"></a>
 
@@ -2032,7 +2032,8 @@ stateDiagram-v2
 
 | Правило | В коде | Условие | Где применяется |
 | --- | --- | --- | --- |
-| <a id="rule-appointment-clinicstaff"></a>сотрудник филиала | `clinicStaff` | ((**тот, кто выполняет** ∈ `филиал.врачи` **или** **тот, кто выполняет** ∈ `филиал.медсёстры`) **или** **тот, кто выполняет** ∈ `филиал.администраторы регистратуры`) **или** **тот, кто выполняет** ∈ `филиал.управляющие` | [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), правило [своя запись или персонал филиала](#rule-appointment-cansee) |
+| <a id="rule-appointment-clinicstaff"></a>сотрудник филиала | `clinicStaff` | ((**тот, кто выполняет** ∈ `филиал.врачи` **или** **тот, кто выполняет** ∈ `филиал.медсёстры`) **или** **тот, кто выполняет** ∈ `филиал.администраторы регистратуры`) **или** **тот, кто выполняет** ∈ `филиал.управляющие` | правило [своя запись или персонал филиала](#rule-appointment-cansee) |
+| <a id="rule-appointment-clinicdesk"></a>регистратура или управляющий филиала | `clinicDesk` | **тот, кто выполняет** ∈ `филиал.администраторы регистратуры` **или** **тот, кто выполняет** ∈ `филиал.управляющие` | [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule) |
 | <a id="rule-appointment-cansee"></a>своя запись или персонал филиала | `canSee` | если **роль того, кто выполняет** = «владелец питомца», то `владелец` = **тот, кто выполняет**, иначе **роль того, кто выполняет** = «администратор сети» **или** [сотрудник филиала](#rule-appointment-clinicstaff) | [кто видит по id](#read-appointment) |
 
 <a id="appointment-commands"></a>
@@ -2066,7 +2067,7 @@ stateDiagram-v2
 - **Меняет:** `филиал` ← *clinicId*; `питомец` ← *petId*; `владелец` ← *ownerId*; `врач` ← *vetId*; `начало` ← *startsAt*; `причина обращения` ← *reason*.
 - **События:** [Заявка на приём](#appointmentrequested).
 - **Примеры:** [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request) · [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
-- **Отказы:** [Чужого питомца не записать](scenarios.md#sc-appt-request-other-pet) (NotYourPet) · [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other) (NotYourRecord) · [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked) (OwnerBlocked) · [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased) (PetDeceased) · [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended) (ClinicSuspended) · [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet) (NotClinicVet) · [На прошедшее время не записать](scenarios.md#sc-appt-request-past) (StartsInPast) · [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now) (StartsInPast) · [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken) (SlotTaken)
+- **Отказы:** [Чужого питомца не записать](scenarios.md#sc-appt-request-other-pet) (NotYourPet) · [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other) (NotYourRecord) · [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked) (OwnerBlocked) · [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased) (PetDeceased) · [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended) (ClinicSuspended) · [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet) (NotClinicVet) · [На прошедшее время не записать](scenarios.md#sc-appt-request-past) (StartsInPast) · [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now) (StartsInPast) · [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken) (SlotTaken) · [Заявка — только с причиной обращения](scenarios.md#sc-appt-request-reason-empty) (ReasonEmpty)
 
 <a id="book"></a>
 
@@ -2095,7 +2096,7 @@ stateDiagram-v2
 - **Меняет:** `филиал` ← *clinicId*; `питомец` ← *petId*; `владелец` ← *ownerId*; `врач` ← *vetId*; `начало` ← *startsAt*; `причина обращения` ← *reason*.
 - **События:** [Запись подтверждена](#appointmentconfirmed).
 - **Примеры:** [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
-- **Отказы:** [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now) (StartsInPast) · [Регистратура записывает только в свой филиал](scenarios.md#sc-appt-book-other-clinic) (NotClinicStaff)
+- **Отказы:** [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now) (StartsInPast) · [Регистратура записывает только в свой филиал](scenarios.md#sc-appt-book-other-clinic) (NotClinicStaff) · [Запись — только с причиной обращения](scenarios.md#sc-appt-book-reason-empty) (ReasonEmpty)
 
 <a id="walkin"></a>
 
@@ -2122,27 +2123,28 @@ stateDiagram-v2
 - **Меняет:** `филиал` ← *clinicId*; `питомец` ← *petId*; `владелец` ← *ownerId*; `врач` ← *vetId*; `начало` ← now; `пришёл в` ← now; `причина обращения` ← *reason*.
 - **События:** [Питомец пришёл](#appointmentcheckedin).
 - **Примеры:** [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in)
+- **Отказы:** [Без записи — тоже с причиной обращения](scenarios.md#sc-appt-walk-in-reason-empty) (ReasonEmpty) · [Без записи оформляет регистратура своего филиала](scenarios.md#sc-appt-walk-in-other-clinic) (NotClinicStaff)
 
 <a id="confirm"></a>
 
 #### Подтвердить · `Confirm`
 
-- **Кто:** администратор регистратуры.
+- **Кто:** администратор регистратуры, управляющий филиалом.
 - **Когда:** «заявка» → «подтверждена».
 - **Отказ по статусу:** «подтверждена» — [AlreadyConfirmed](#alreadyconfirmed); «пришёл» — [AlreadyCheckedIn](#alreadycheckedin); «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Проверки:**
-   1. [сотрудник филиала](#rule-appointment-clinicstaff) — иначе [NotClinicStaff](#notclinicstaff)
+   1. [регистратура или управляющий филиала](#rule-appointment-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff)
 - **События:** [Запись подтверждена](#appointmentconfirmed).
-- **Примеры:** [Регистратура подтверждает заявку — владельцу уведомление](scenarios.md#sc-appt-confirm)
-- **Отказы:** [Подтверждённую не подтверждают снова](scenarios.md#sc-appt-confirm-twice) (AlreadyConfirmed) · [Подтверждает регистратура своего филиала](scenarios.md#sc-appt-confirm-other-clinic) (NotClinicStaff) · [Пришедшего не подтверждают](scenarios.md#sc-appt-confirm-checked-in) (AlreadyCheckedIn)
+- **Примеры:** [Регистратура подтверждает заявку — владельцу уведомление](scenarios.md#sc-appt-confirm) · [Управляющий филиала подтверждает заявку](scenarios.md#sc-appt-confirm-manager)
+- **Отказы:** [Подтверждённую не подтверждают снова](scenarios.md#sc-appt-confirm-twice) (AlreadyConfirmed) · [Подтверждает регистратура своего филиала](scenarios.md#sc-appt-confirm-other-clinic) (NotClinicStaff) · [Пришедшего не подтверждают](scenarios.md#sc-appt-confirm-checked-in) (AlreadyCheckedIn) · [Врач филиала заявку не подтверждает — только регистратура или управляющий](scenarios.md#sc-appt-confirm-vet) (NotClinicStaff)
 
 <a id="cancel"></a>
 
 #### Отменить · `Cancel`
 
-Отменить: владелец — свою и не позже чем за 2 часа до начала; регистратура — в любое время до прихода.
+Отменить: владелец — свою и не позже чем за 2 часа до начала; регистратура или управляющий филиала — в любое время до прихода.
 
-- **Кто:** владелец питомца, администратор регистратуры.
+- **Кто:** владелец питомца, администратор регистратуры, управляющий филиалом.
 - **Параметры:**
    - *reason* (строка; без пробелов по краям): не пусто — иначе [ReasonEmpty](#reasonempty)
 - **Когда:** «заявка», «подтверждена» → «отменена».
@@ -2150,25 +2152,25 @@ stateDiagram-v2
 - **Проверки:**
    1. **роль того, кто выполняет** ≠ «владелец питомца» **или** `владелец` = **тот, кто выполняет** — иначе [NotYourAppointment](#notyourappointment)
    2. **роль того, кто выполняет** ≠ «владелец питомца» **или** полных минут от now до `начало` ≥ 120 — иначе [CancelTooLate](#canceltoolate)
-   3. **роль того, кто выполняет** = «владелец питомца» **или** [сотрудник филиала](#rule-appointment-clinicstaff) — иначе [NotClinicStaff](#notclinicstaff)
+   3. **роль того, кто выполняет** = «владелец питомца» **или** [регистратура или управляющий филиала](#rule-appointment-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff)
 - **Меняет:** `причина отмены` ← *reason*.
 - **События:** [Запись отменена](#appointmentcancelled).
-- **Примеры:** [Владелец отменяет за сутки — уведомление о записи снимается](scenarios.md#sc-appt-cancel-owner) · [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h) · [Регистратура отменяет и в последний момент](scenarios.md#sc-appt-cancel-reception-late)
-- **Отказы:** [Позже чем за 2 часа владелец не отменяет](scenarios.md#sc-appt-cancel-owner-late) (CancelTooLate) · [Чужую запись владелец не отменяет](scenarios.md#sc-appt-cancel-owner-other) (NotYourAppointment) · [После прихода запись не отменить](scenarios.md#sc-appt-cancel-checked-in) (AlreadyCheckedIn) · [Закрытая запись не меняется](scenarios.md#sc-appt-cancel-closed) (AppointmentClosed)
+- **Примеры:** [Владелец отменяет за сутки — уведомление о записи снимается](scenarios.md#sc-appt-cancel-owner) · [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h) · [Регистратура отменяет и в последний момент](scenarios.md#sc-appt-cancel-reception-late) · [Управляющий филиала отменяет запись и в последний момент](scenarios.md#sc-appt-cancel-manager)
+- **Отказы:** [Позже чем за 2 часа владелец не отменяет](scenarios.md#sc-appt-cancel-owner-late) (CancelTooLate) · [Чужую запись владелец не отменяет](scenarios.md#sc-appt-cancel-owner-other) (NotYourAppointment) · [После прихода запись не отменить](scenarios.md#sc-appt-cancel-checked-in) (AlreadyCheckedIn) · [Закрытая запись не меняется](scenarios.md#sc-appt-cancel-closed) (AppointmentClosed) · [Запись отменяют только с причиной](scenarios.md#sc-appt-cancel-reason-empty) (ReasonEmpty) · [Врач филиала запись не отменяет — только регистратура или управляющий](scenarios.md#sc-appt-cancel-vet) (NotClinicStaff)
 
 <a id="checkin"></a>
 
 #### Отметить приход · `CheckIn`
 
-- **Кто:** администратор регистратуры.
+- **Кто:** администратор регистратуры, управляющий филиалом.
 - **Когда:** «подтверждена» → «пришёл».
 - **Отказ по статусу:** «заявка» — [NotConfirmed](#notconfirmed); «пришёл» — [AlreadyCheckedIn](#alreadycheckedin); «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Проверки:**
-   1. [сотрудник филиала](#rule-appointment-clinicstaff) — иначе [NotClinicStaff](#notclinicstaff)
+   1. [регистратура или управляющий филиала](#rule-appointment-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff)
 - **Меняет:** `пришёл в` ← now.
 - **События:** [Питомец пришёл](#appointmentcheckedin).
-- **Примеры:** [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in)
-- **Отказы:** [Неподтверждённая заявка — сначала подтвердить](scenarios.md#sc-appt-check-in-unconfirmed) (NotConfirmed) · [Приход отмечают один раз](scenarios.md#sc-appt-check-in-twice) (AlreadyCheckedIn)
+- **Примеры:** [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in) · [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager)
+- **Отказы:** [Неподтверждённая заявка — сначала подтвердить](scenarios.md#sc-appt-check-in-unconfirmed) (NotConfirmed) · [Приход отмечают один раз](scenarios.md#sc-appt-check-in-twice) (AlreadyCheckedIn) · [Врач филиала приход не отмечает — только регистратура или управляющий](scenarios.md#sc-appt-check-in-vet) (NotClinicStaff)
 
 <a id="reschedule"></a>
 
@@ -2176,17 +2178,17 @@ stateDiagram-v2
 
 Перенести на другое время или к другому врачу того же филиала.
 
-- **Кто:** администратор регистратуры.
+- **Кто:** администратор регистратуры, управляющий филиалом.
 - **Параметры:** *startsAt* (момент (дата и время)), *vetId* (строка).
 - **Когда:** «заявка», «подтверждена» — статус не меняется.
 - **Отказ по статусу:** «пришёл» — [AlreadyCheckedIn](#alreadycheckedin); «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Проверки:**
-   1. [сотрудник филиала](#rule-appointment-clinicstaff) — иначе [NotClinicStaff](#notclinicstaff)
+   1. [регистратура или управляющий филиала](#rule-appointment-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff)
    2. *vetId* ∈ `филиал.врачи` — иначе [NotClinicVet](#notclinicvet) *(только при вызове: кнопка может показаться, а команда — отказать)*
    3. *startsAt* > now — иначе [StartsInPast](#startsinpast)
 - **Меняет:** `начало` ← *startsAt*; `врач` ← *vetId*; `напоминание отправлено` ← нет значения.
-- **Примеры:** [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule) · [Заявку тоже можно перенести — она остаётся заявкой](scenarios.md#sc-appt-reschedule-request)
-- **Отказы:** [Перенести можно только к врачу этого филиала](scenarios.md#sc-appt-reschedule-other-vet) (NotClinicVet) · [Перенос на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-reschedule-now) (StartsInPast) · [После прихода не переносят](scenarios.md#sc-appt-reschedule-checked-in) (AlreadyCheckedIn)
+- **Примеры:** [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule) · [Заявку тоже можно перенести — она остаётся заявкой](scenarios.md#sc-appt-reschedule-request) · [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager)
+- **Отказы:** [Перенести можно только к врачу этого филиала](scenarios.md#sc-appt-reschedule-other-vet) (NotClinicVet) · [Перенос на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-reschedule-now) (StartsInPast) · [После прихода не переносят](scenarios.md#sc-appt-reschedule-checked-in) (AlreadyCheckedIn) · [Врач филиала запись не переносит — только регистратура или управляющий](scenarios.md#sc-appt-reschedule-vet) (NotClinicStaff)
 
 <a id="remind"></a>
 
@@ -2462,7 +2464,7 @@ stateDiagram-v2
 - **Создаёт:** «Филиал» в статусе «работает»; id — *code*.
 - **Меняет:** `название` ← *name*; `адрес` ← *address*; `телефон` ← *phone*; `врачи` ← пусто; `медсёстры` ← пусто; `администраторы регистратуры` ← пусто; `управляющие` ← пусто.
 - **Примеры:** [Открыть филиал](scenarios.md#sc-clinic-open)
-- **Отказы:** [Телефон — в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-open-phone) (PhoneInvalid)
+- **Отказы:** [Телефон — в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-open-phone) (PhoneInvalid) · [Филиал без названия не открывают](scenarios.md#sc-clinic-open-name-empty) (NameEmpty)
 
 <a id="updateinfo"></a>
 
@@ -2476,6 +2478,7 @@ stateDiagram-v2
 - **Когда:** «работает», «временно закрыт» — статус не меняется.
 - **Меняет:** `название` ← *name*; `адрес` ← *address*; `телефон` ← *phone*.
 - **Примеры:** [Управляющий меняет сведения филиала](scenarios.md#sc-clinic-update)
+- **Отказы:** [Название филиала не стирают](scenarios.md#sc-clinic-update-name-empty) (NameEmpty)
 
 <a id="assignstaff"></a>
 
@@ -2950,11 +2953,11 @@ stateDiagram-v2
 | <a id="tooearlytoexpire"></a>TooEarlyToExpire | `TooEarlyToExpire` | Время приёма ещё не наступило — заявку можно подтвердить. | [Отменить неподтверждённую](#expirerequest) |
 | <a id="notcheckedin"></a>NotCheckedIn | `NotCheckedIn` | *пример:* [Пока питомец не пришёл, приём не начать](scenarios.md#sc-visit-start-not-checked-in) | [Начать приём](#startvisit), [Завершить: приём окончен](#completevisit) |
 | <a id="visitalreadystarted"></a>VisitAlreadyStarted | `VisitAlreadyStarted` | *пример:* [На одну запись — один приём](scenarios.md#sc-visit-start-twice) | [Начать приём](#startvisit) |
-| <a id="examempty"></a>ExamEmpty | `ExamEmpty` |  | [Записать осмотр](#recordexam) |
+| <a id="examempty"></a>ExamEmpty | `ExamEmpty` | *пример:* [Осмотр без описания не записывают](scenarios.md#sc-visit-exam-empty) | [Записать осмотр](#recordexam) |
 | <a id="exammissing"></a>ExamMissing | `ExamMissing` | Завершить приём можно только после осмотра. | [Завершить приём](#complete) |
 | <a id="diagnosisinactive"></a>DiagnosisInactive | `DiagnosisInactive` | *пример:* [Недействующий диагноз не поставить](scenarios.md#sc-visit-exam-inactive-diagnosis) | [Записать осмотр](#recordexam) |
-| <a id="drugempty"></a>DrugEmpty | `DrugEmpty` |  | [Назначить лечение](#prescribe) |
-| <a id="dosageempty"></a>DosageEmpty | `DosageEmpty` |  | [Назначить лечение](#prescribe) |
+| <a id="drugempty"></a>DrugEmpty | `DrugEmpty` | *пример:* [Назначение без препарата не принимают](scenarios.md#sc-visit-prescribe-drug-empty) | [Назначить лечение](#prescribe) |
+| <a id="dosageempty"></a>DosageEmpty | `DosageEmpty` | *пример:* [Назначение без дозировки не принимают](scenarios.md#sc-visit-prescribe-dosage-empty) | [Назначить лечение](#prescribe) |
 | <a id="daysinvalid"></a>DaysInvalid | `DaysInvalid` | *пример:* [Срок лечения — хотя бы день](scenarios.md#sc-visit-prescribe-days) | [Назначить лечение](#prescribe) |
 | <a id="serviceinactive"></a>ServiceInactive | `ServiceInactive` | *пример:* [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive) | [Добавить услугу](#addservice) |
 | <a id="servicealreadyadded"></a>ServiceAlreadyAdded | `ServiceAlreadyAdded` | *пример:* [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) | [Добавить услугу](#addservice) |
@@ -2970,7 +2973,7 @@ stateDiagram-v2
 | <a id="amountinvalid"></a>AmountInvalid | `AmountInvalid` | Сумма оплаты — больше нуля. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance) |
 | <a id="overpayment"></a>Overpayment | `Overpayment` | Сумма больше остатка по счёту: наличными и картой допустима переплата до 100 ₽ (сдача), страховкой — не больше остатка. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance) |
 | <a id="useinsurancepayment"></a>UseInsurancePayment | `UseInsurancePayment` | Страховкой платят отдельной командой — с номером полиса. | [Принять оплату](#pay) |
-| <a id="policyempty"></a>PolicyEmpty | `PolicyEmpty` |  | [Оплатить страховкой](#paybyinsurance) |
+| <a id="policyempty"></a>PolicyEmpty | `PolicyEmpty` | *пример:* [Страховая оплата — только с номером полиса](scenarios.md#sc-inv-insurance-policy-empty) | [Оплатить страховкой](#paybyinsurance) |
 | <a id="insurancealreadyused"></a>InsuranceAlreadyUsed | `InsuranceAlreadyUsed` | Страховку по счёту применяют один раз. | [Оплатить страховкой](#paybyinsurance) |
 | <a id="insurancedenied"></a>InsuranceDenied | `InsuranceDenied` | Страховая не подтвердила покрытие этой суммы. | [Оплатить страховкой](#paybyinsurance) |
 | <a id="alreadypaid"></a>AlreadyPaid | `AlreadyPaid` | Счёт уже оплачен полностью. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance) |

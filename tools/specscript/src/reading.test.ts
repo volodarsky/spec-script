@@ -44,8 +44,9 @@ test('опись страниц: id, явные якоря, заголовки, 
 });
 
 test('книга: главы, разделы и страницы в авторском порядке, три вида действий, индекс операций; якоря 1.8 (D02)', () => {
-  // 1.12: + сценарий с шагами в каждом проекте; 1.13: + два сценария гарантий в lab (один из них с шагами)
-  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 223, 14], ['tools/lab', 'lab', 191, 1]] as const) {
+  // 1.12: + сценарий с шагами в каждом проекте; 1.13: + два сценария гарантий в lab (один из них с шагами);
+  // после 1.15.1: + 33 сценария ветклиники, закрывшие пробелы контрольных изменений
+  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 256, 14], ['tools/lab', 'lab', 191, 1]] as const) {
     const b = bookOf(project);
     assert.equal(b.pages.length, n);
     assert.equal(b.pages.filter(p => p.kind === 'read').length, reads);
@@ -54,7 +55,41 @@ test('книга: главы, разделы и страницы в авторс
     // адреса глав, разделов и сценариев — те же, что в 1.8 (scenarios.html)
     const old = baseline(name)['scenarios.html'].explicit as string[];
     // сценарии с шагами — с 1.12, проверочные сценарии гарантий lab — с 1.13 (их якорей в 1.8 не было)
-    const later = new Set(['sc-l113-close-guarantees']);
+    // и сценарии ветклиники после 1.15.1, закрывшие пробелы контрольных изменений
+    const later = new Set(['sc-l113-close-guarantees',
+      'sc-staff-hire-name-empty',
+      'sc-owner-contacts-name-empty',
+      'sc-pet-add-name-empty',
+      'sc-owner-block-reason-empty',
+      'sc-inv-insurance-policy-empty',
+      'sc-inv-insurance-one-kopeck',
+      'sc-inv-insurance-zero',
+      'sc-inv-insurance-other-clinic',
+      'sc-inv-cancel-reason-empty',
+      'sc-visit-exam-empty',
+      'sc-visit-prescribe-drug-empty',
+      'sc-visit-prescribe-dosage-empty',
+      'sc-visit-prescribe-other-clinic',
+      'sc-visit-remove-service-other-clinic',
+      'sc-visit-vaccinate-other-clinic',
+      'sc-visit-complete-other-clinic',
+      'sc-pet-update-name-empty',
+      'sc-pet-allergy-empty',
+      'sc-appt-request-reason-empty',
+      'sc-appt-book-reason-empty',
+      'sc-appt-walk-in-reason-empty',
+      'sc-appt-walk-in-other-clinic',
+      'sc-appt-cancel-reason-empty',
+      'sc-clinic-open-name-empty',
+      'sc-clinic-update-name-empty',
+      'sc-appt-confirm-vet',
+      'sc-appt-cancel-vet',
+      'sc-appt-check-in-vet',
+      'sc-appt-reschedule-vet',
+      'sc-appt-confirm-manager',
+      'sc-appt-cancel-manager',
+      'sc-appt-check-in-manager',
+      'sc-appt-reschedule-manager']);
     const now = [...b.chapters.flatMap(c => [c.anchor, ...c.sections.filter(s => s.pages.length).map(s => s.anchor)]), ...b.pages.filter(p => !p.steps && !later.has(p.anchor)).map(p => p.anchor)];
     assert.deepEqual([...new Set(now)].sort(), old.filter(a => a !== 'содержание').sort());
     // главы — по имени файла (код символов), внутри — порядок файла; индекс — все страницы по разу

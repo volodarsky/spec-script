@@ -760,3 +760,99 @@ scenarios:
       Vaccination: { id: vaccination_1, status: Active, ownerId: owner_1 }
     read: { Vaccination: vaccination_1, by: Owner, as: owner_2 }
     then: { error: NotFound }
+
+  # ---------- закрепление подтверждённых правил (контрольные изменения, explore --mutants) ----------
+  - id: visit/exam-empty
+    section: exam
+    title: Осмотр без описания не записывают
+    given:
+      Clinic: { status: Open }
+      Visit: { status: InProgress }
+      Diagnosis: { id: otitis, status: Active, title: Отит }
+    when:
+      RecordExam: { examination: "", diagnosisCode: otitis }
+      by: Vet
+      as: "1001"
+    then: { error: ExamEmpty }
+
+  - id: visit/prescribe-drug-empty
+    section: exam
+    title: Назначение без препарата не принимают
+    given:
+      Clinic: { status: Open }
+      Visit: { status: InProgress, prescriptions: [{ drug: Отипакс, dosage: по 2 капли 2 раза в день, days: 7 }] }
+    when:
+      Prescribe: { drug: "", dosage: по 3 капли утром, days: 10 }
+      by: Vet
+      as: "1001"
+    then: { error: DrugEmpty }
+
+  - id: visit/prescribe-dosage-empty
+    section: exam
+    title: Назначение без дозировки не принимают
+    given:
+      Clinic: { status: Open }
+      Visit: { status: InProgress, prescriptions: [{ drug: Отипакс, dosage: по 2 капли 2 раза в день, days: 7 }] }
+    when:
+      Prescribe: { drug: Суролан, dosage: "", days: 10 }
+      by: Vet
+      as: "1001"
+    then: { error: DosageEmpty }
+
+  - id: visit/prescribe-other-clinic
+    section: exam
+    title: Назначает врач своего филиала
+    given:
+      Clinic: { status: Open }
+      Visit: { status: InProgress, prescriptions: [{ drug: Отипакс, dosage: по 2 капли 2 раза в день, days: 7 }] }
+    when:
+      Prescribe: { drug: Суролан, dosage: по 3 капли утром, days: 10 }
+      by: Vet
+      as: "1099"
+    then: { error: NotClinicVet }
+
+  - id: visit/remove-service-other-clinic
+    section: exam
+    title: Услугу убирает персонал своего филиала
+    given:
+      Clinic: { status: Open }
+      Visit: { status: InProgress, serviceCodes: [exam, ear_cleaning] }
+    when:
+      RemoveService: { serviceCode: ear_cleaning }
+      by: Vet
+      as: "1099"
+    then: { error: NotClinicStaff }
+
+  - id: visit/vaccinate-other-clinic
+    section: vaccinate
+    title: Прививку делает персонал своего филиала
+    given:
+      Clinic: { status: Open }
+      Visit: { id: visit_1, status: InProgress }
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, status: Alive, species: Dog }
+      Vaccine: { id: rabies, status: Active, title: Бешенство }
+      Vaccination: { id: vaccination_1, status: Overdue, vaccineCode: rabies, givenOn: 2025-11-01, dueOn: 2026-11-01 }
+    when:
+      Vaccinate: { vaccineCode: rabies }
+      by: Vet
+      as: "1099"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: NotClinicStaff }
+
+  - id: visit/complete-other-clinic
+    section: complete
+    title: Приём завершает врач своего филиала
+    given:
+      Clinic: { status: Open }
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, status: Alive }
+      Visit: { id: visit_1, status: InProgress, examination: здоров, serviceCodes: [exam, ear_cleaning] }
+      Appointment: { id: appointment_1, status: CheckedIn, visitId: visit_1 }
+      PriceItem: [{ id: exam, status: Active, title: Осмотр, price: 150000 }, { id: ear_cleaning, status: Active, title: Чистка ушей, price: 80000 }]
+    when:
+      Complete: {}
+      by: Vet
+      as: "1099"
+      at: 2026-11-10T10:40:00+03:00
+    then: { error: NotClinicVet }

@@ -621,7 +621,7 @@ func cmdWalkIn(svc *domain.Service, c config) http.HandlerFunc {
 // cmdConfirm: POST /appointments/{id}/confirm -> Confirm.
 func cmdConfirm(svc *domain.Service, c config) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		actor, err := c.who(r, domain.RoleReceptionist)
+		actor, err := c.who(r, domain.RoleReceptionist, domain.RoleManager)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
@@ -659,7 +659,7 @@ func cmdConfirm(svc *domain.Service, c config) http.HandlerFunc {
 // cmdCancel: POST /appointments/{id}/cancel -> Cancel.
 func cmdCancel(svc *domain.Service, c config) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		actor, err := c.who(r, domain.RoleOwner, domain.RoleReceptionist)
+		actor, err := c.who(r, domain.RoleOwner, domain.RoleReceptionist, domain.RoleManager)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
@@ -697,7 +697,7 @@ func cmdCancel(svc *domain.Service, c config) http.HandlerFunc {
 // cmdCheckIn: POST /appointments/{id}/check-in -> CheckIn.
 func cmdCheckIn(svc *domain.Service, c config) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		actor, err := c.who(r, domain.RoleReceptionist)
+		actor, err := c.who(r, domain.RoleReceptionist, domain.RoleManager)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
@@ -735,7 +735,7 @@ func cmdCheckIn(svc *domain.Service, c config) http.HandlerFunc {
 // cmdReschedule: POST /appointments/{id}/reschedule -> Reschedule.
 func cmdReschedule(svc *domain.Service, c config) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		actor, err := c.who(r, domain.RoleReceptionist)
+		actor, err := c.who(r, domain.RoleReceptionist, domain.RoleManager)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return

@@ -974,3 +974,151 @@ func TestScenario_pet_read_other(t *testing.T) {
 	})
 	h.isErr(err, specrt.ErrNotFound)
 }
+
+// Имя владельца не стирают
+func TestScenario_owner_contacts_name_empty(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	h.st.PutOwner(owner)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1", "1001")
+	testIDs.Start(map[string]int64{"Owner": 1})
+	var in domain.UpdateContactsInput
+	h.patch(&in, `{"name":"","phone":"+79160000009"}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedOwner(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, owner)
+	})
+	before := h.snapshot()
+	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/owners/"+owner.ID+"/update-contacts", `{"name":"","phone":"+79160000009"}`, func() error {
+		_, err := h.svc.UpdateContacts(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, owner.ID, in)
+		return err
+	})
+	h.allowedAgrees("UpdateContacts", allowed, err, false)
+	h.isErr(err, domain.ErrNameEmpty)
+	h.untouched(before)
+	h.journaled("UpdateContacts", "NameEmpty", "1", "Owner")
+}
+
+// Питомца без клички не добавляют
+func TestScenario_pet_add_name_empty(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	h.st.PutOwner(owner)
+	breed := domain.SampleBreed(domain.BreedStatusActive)
+	h.patch(breed, `{"id":"labrador","title":"Лабрадор","species":"Dog"}`)
+	h.st.PutBreed(breed)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1", "1001")
+	testIDs.Start(map[string]int64{"Owner": 1})
+	var in domain.AddPetInput
+	h.patch(&in, `{"name":"","species":"Dog","breedCode":"labrador","birthDate":"2024-03-01","sex":"Male"}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedOwner(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, owner)
+	})
+	before := h.snapshot()
+	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/owners/"+owner.ID+"/add-pet", `{"name":"","species":"Dog","breedCode":"labrador","birthDate":"2024-03-01","sex":"Male"}`, func() error {
+		_, err := h.svc.AddPet(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, owner.ID, in)
+		return err
+	})
+	h.allowedAgrees("AddPet", allowed, err, false)
+	h.isErr(err, domain.ErrNameEmpty)
+	h.untouched(before)
+	h.journaled("AddPet", "NameEmpty", "1", "Owner")
+}
+
+// Владельца блокируют только с причиной
+func TestScenario_owner_block_reason_empty(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.st.PutOwner(owner)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Owner": 1})
+	var in domain.BlockInput
+	h.patch(&in, `{"reason":""}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedOwner(h.ctx, domain.ActorManager, owner) })
+	before := h.snapshot()
+	err := h.call(domain.ActorManager, "/owners/"+owner.ID+"/block", `{"reason":""}`, func() error {
+		_, err := h.svc.Block(h.ctx, domain.ActorManager, owner.ID, in)
+		return err
+	})
+	h.allowedAgrees("Block", allowed, err, false)
+	h.isErr(err, domain.ErrReasonEmpty)
+	h.untouched(before)
+	h.journaled("Block", "ReasonEmpty", "", "Manager")
+}
+
+// Кличку питомца не стирают
+func TestScenario_pet_update_name_empty(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	h.st.PutPet(pet)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1", "1001")
+	testIDs.Start(map[string]int64{"Pet": 1})
+	var in domain.UpdatePetInput
+	h.patch(&in, `{"name":"","birthDate":"2024-02-20","color":"палевый","specialMarks":"белое пятно на груди"}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedPet(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, pet)
+	})
+	before := h.snapshot()
+	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/pets/"+pet.ID+"/update", `{"name":"","birthDate":"2024-02-20","color":"палевый","specialMarks":"белое пятно на груди"}`, func() error {
+		_, err := h.svc.UpdatePet(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, pet.ID, in)
+		return err
+	})
+	h.allowedAgrees("UpdatePet", allowed, err, false)
+	h.isErr(err, domain.ErrNameEmpty)
+	h.untouched(before)
+	h.journaled("UpdatePet", "NameEmpty", "1", "Owner")
+}
+
+// Пустую аллергию не записывают
+func TestScenario_pet_allergy_empty(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"allergies":["пенициллин"]}`)
+	h.st.PutPet(pet)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Pet": 1})
+	var in domain.AddAllergyInput
+	h.patch(&in, `{"allergy":""}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedPet(h.ctx, domain.ActorNurse, pet) })
+	before := h.snapshot()
+	err := h.call(domain.ActorNurse, "/pets/"+pet.ID+"/add-allergy", `{"allergy":""}`, func() error {
+		_, err := h.svc.AddAllergy(h.ctx, domain.ActorNurse, pet.ID, in)
+		return err
+	})
+	h.allowedAgrees("AddAllergy", allowed, err, false)
+	h.isErr(err, domain.ErrNameEmpty)
+	h.untouched(before)
+	h.journaled("AddAllergy", "NameEmpty", "", "Nurse")
+}

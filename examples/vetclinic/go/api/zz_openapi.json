@@ -10131,7 +10131,7 @@
       "post": {
         "operationId": "confirm",
         "summary": "Confirm: Requested → Confirmed",
-        "description": "Кто может: Receptionist.",
+        "description": "Кто может: Receptionist, Manager.",
         "parameters": [
           {
             "name": "id",
@@ -10304,7 +10304,7 @@
       "post": {
         "operationId": "cancel",
         "summary": "Cancel: Requested, Confirmed → Cancelled",
-        "description": "Кто может: Owner, Receptionist.",
+        "description": "Кто может: Owner, Receptionist, Manager.",
         "parameters": [
           {
             "name": "id",
@@ -10485,7 +10485,7 @@
       "post": {
         "operationId": "checkIn",
         "summary": "CheckIn: Confirmed → CheckedIn",
-        "description": "Кто может: Receptionist.",
+        "description": "Кто может: Receptionist, Manager.",
         "parameters": [
           {
             "name": "id",
@@ -10658,7 +10658,7 @@
       "post": {
         "operationId": "reschedule",
         "summary": "Reschedule: Requested, Confirmed → статус не меняется",
-        "description": "Кто может: Receptionist.",
+        "description": "Кто может: Receptionist, Manager.",
         "parameters": [
           {
             "name": "id",

@@ -61,15 +61,15 @@ func (s *AppointmentService) AllowedAppointment(ctx context.Context, actor Actor
 			func(ids []string) ([]*Clinic, error) { return st.Clinics().PeekMany(ctx, ids) }, func(x *Clinic) string { return x.ID })
 		for i, x := range xs {
 			ok := []string{}
-			// Confirm: actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
-			if specrt.OneOf(actor.Role, RoleReceptionist) && specrt.OneOf(x.Status, AppointmentStatusRequested) {
+			// Confirm: actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+			if specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) && specrt.OneOf(x.Status, AppointmentStatusRequested) {
 				yes, err := func() (bool, error) {
 					clinic, err := clinicOf.Get(x.ClinicID)
 					if err != nil {
 						return false, err
 					}
 					_ = clinic
-					return (((slices.Contains(clinic.VetIds, actor.ID) || slices.Contains(clinic.NurseIds, actor.ID)) || slices.Contains(clinic.ReceptionistIds, actor.ID)) || slices.Contains(clinic.ManagerIds, actor.ID)), nil
+					return (slices.Contains(clinic.ReceptionistIds, actor.ID) || slices.Contains(clinic.ManagerIds, actor.ID)), nil
 				}()
 				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
 					return err
@@ -80,15 +80,15 @@ func (s *AppointmentService) AllowedAppointment(ctx context.Context, actor Actor
 			}
 			// Cancel: actor.role != 'Owner' || self.ownerId == actor.id
 			// Cancel: actor.role != 'Owner' || minutesBetween(now, self.startsAt) >= 120
-			// Cancel: actor.role == 'Owner' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)
-			if specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist) && specrt.OneOf(x.Status, AppointmentStatusRequested, AppointmentStatusConfirmed) {
+			// Cancel: actor.role == 'Owner' || (actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)
+			if specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist, RoleManager) && specrt.OneOf(x.Status, AppointmentStatusRequested, AppointmentStatusConfirmed) {
 				yes, err := func() (bool, error) {
 					clinic, err := clinicOf.Get(x.ClinicID)
 					if err != nil {
 						return false, err
 					}
 					_ = clinic
-					return ((actor.Role != RoleOwner) || (x.OwnerID == actor.ID)) && ((actor.Role != RoleOwner) || (specrt.MinutesBetween(now, x.StartsAt) >= 120)) && ((actor.Role == RoleOwner) || (((slices.Contains(clinic.VetIds, actor.ID) || slices.Contains(clinic.NurseIds, actor.ID)) || slices.Contains(clinic.ReceptionistIds, actor.ID)) || slices.Contains(clinic.ManagerIds, actor.ID))), nil
+					return ((actor.Role != RoleOwner) || (x.OwnerID == actor.ID)) && ((actor.Role != RoleOwner) || (specrt.MinutesBetween(now, x.StartsAt) >= 120)) && ((actor.Role == RoleOwner) || (slices.Contains(clinic.ReceptionistIds, actor.ID) || slices.Contains(clinic.ManagerIds, actor.ID))), nil
 				}()
 				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
 					return err
@@ -97,15 +97,15 @@ func (s *AppointmentService) AllowedAppointment(ctx context.Context, actor Actor
 					ok = append(ok, "Cancel")
 				}
 			}
-			// CheckIn: actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
-			if specrt.OneOf(actor.Role, RoleReceptionist) && specrt.OneOf(x.Status, AppointmentStatusConfirmed) {
+			// CheckIn: actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+			if specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) && specrt.OneOf(x.Status, AppointmentStatusConfirmed) {
 				yes, err := func() (bool, error) {
 					clinic, err := clinicOf.Get(x.ClinicID)
 					if err != nil {
 						return false, err
 					}
 					_ = clinic
-					return (((slices.Contains(clinic.VetIds, actor.ID) || slices.Contains(clinic.NurseIds, actor.ID)) || slices.Contains(clinic.ReceptionistIds, actor.ID)) || slices.Contains(clinic.ManagerIds, actor.ID)), nil
+					return (slices.Contains(clinic.ReceptionistIds, actor.ID) || slices.Contains(clinic.ManagerIds, actor.ID)), nil
 				}()
 				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
 					return err
@@ -114,15 +114,15 @@ func (s *AppointmentService) AllowedAppointment(ctx context.Context, actor Actor
 					ok = append(ok, "CheckIn")
 				}
 			}
-			// Reschedule: actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
-			if specrt.OneOf(actor.Role, RoleReceptionist) && specrt.OneOf(x.Status, AppointmentStatusRequested, AppointmentStatusConfirmed) {
+			// Reschedule: actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+			if specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) && specrt.OneOf(x.Status, AppointmentStatusRequested, AppointmentStatusConfirmed) {
 				yes, err := func() (bool, error) {
 					clinic, err := clinicOf.Get(x.ClinicID)
 					if err != nil {
 						return false, err
 					}
 					_ = clinic
-					return (((slices.Contains(clinic.VetIds, actor.ID) || slices.Contains(clinic.NurseIds, actor.ID)) || slices.Contains(clinic.ReceptionistIds, actor.ID)) || slices.Contains(clinic.ManagerIds, actor.ID)), nil
+					return (slices.Contains(clinic.ReceptionistIds, actor.ID) || slices.Contains(clinic.ManagerIds, actor.ID)), nil
 				}()
 				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
 					return err

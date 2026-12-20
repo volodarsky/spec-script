@@ -448,8 +448,8 @@ func TestScenario_clinic_assign_vet(t *testing.T) {
 	h.allowedAgrees("AssignStaff", allowed, err, false)
 	h.ok(err)
 	h.journaled("AssignStaff", "ok", "", "Manager")
-	h.expect(h.st.Clinic(clinic.ID), `{"vetIds":["1001"],"nurseIds":[]}`)
-	h.view(h.st.Clinic(clinic.ID), `{"vetIds":["1001"],"nurseIds":[]}`)
+	h.expect(h.st.Clinic(clinic.ID), `{"vetIds":["1001"],"nurseIds":[],"receptionistIds":[],"managerIds":[]}`)
+	h.view(h.st.Clinic(clinic.ID), `{"vetIds":["1001"],"nurseIds":[],"receptionistIds":[],"managerIds":[]}`)
 	h.events()
 }
 
@@ -811,4 +811,76 @@ func TestScenario_clinic_of_staff(t *testing.T) {
 	})
 	h.ok(err)
 	h.ids(ids, "msk_center", "msk_south")
+}
+
+// Без имени сотрудника на работу не принимают
+func TestScenario_staff_hire_name_empty(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	testIDs.Start(nil)
+	var in domain.HireInput
+	h.patch(&in, `{"employeeId":"2001","name":"","position":"Vet"}`)
+	before := h.snapshot()
+	err := h.call(domain.ActorAdmin, "/staffs", `{"employeeId":"2001","name":"","position":"Vet"}`, func() error {
+		_, err := h.svc.Hire(h.ctx, domain.ActorAdmin, in)
+		return err
+	})
+	h.isErr(err, domain.ErrNameEmpty)
+	h.untouched(before)
+	h.journaled("Hire", "NameEmpty", "", "Admin")
+}
+
+// Филиал без названия не открывают
+func TestScenario_clinic_open_name_empty(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(nil)
+	var in domain.OpenClinicInput
+	h.patch(&in, `{"code":"spb_nevsky","name":"","address":"СПб, Невский пр., 10","phone":"+78120000002"}`)
+	before := h.snapshot()
+	err := h.call(domain.ActorAdmin, "/clinics", `{"code":"spb_nevsky","name":"","address":"СПб, Невский пр., 10","phone":"+78120000002"}`, func() error {
+		_, err := h.svc.OpenClinic(h.ctx, domain.ActorAdmin, in)
+		return err
+	})
+	h.isErr(err, domain.ErrNameEmpty)
+	h.untouched(before)
+	h.journaled("OpenClinic", "NameEmpty", "", "Admin")
+}
+
+// Название филиала не стирают
+func TestScenario_clinic_update_name_empty(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.st.PutClinic(clinic)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(nil)
+	var in domain.UpdateInfoInput
+	h.patch(&in, `{"name":"","address":"Москва, ул. Лесная, 3","phone":"+74950000003"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedClinic(h.ctx, domain.ActorManager, clinic) })
+	before := h.snapshot()
+	err := h.call(domain.ActorManager, "/clinics/"+clinic.ID+"/update-info", `{"name":"","address":"Москва, ул. Лесная, 3","phone":"+74950000003"}`, func() error {
+		_, err := h.svc.UpdateInfo(h.ctx, domain.ActorManager, clinic.ID, in)
+		return err
+	})
+	h.allowedAgrees("UpdateInfo", allowed, err, false)
+	h.isErr(err, domain.ErrNameEmpty)
+	h.untouched(before)
+	h.journaled("UpdateInfo", "NameEmpty", "", "Manager")
 }

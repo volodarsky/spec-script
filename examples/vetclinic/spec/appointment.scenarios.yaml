@@ -13,13 +13,13 @@ sections:
   confirm:
     title: Подтверждение и приход
     text: >
-      Заявку подтверждает регистратура филиала — владельцу приходит уведомление. В день приёма регистратура отмечает
-      приход; пришедших без записи оформляют сразу как пришедших.
+      Заявку подтверждает регистратура или управляющий филиала — владельцу приходит уведомление. В день приёма они же
+      отмечают приход; врач и медсестра этого не делают. Пришедших без записи регистратура оформляет сразу как пришедших.
   cancel:
     title: Отмена и перенос
     text: >
-      Владелец отменяет свою запись не позже чем за 2 часа до начала; позже — только регистратура. Перенести на другое
-      время или к другому врачу филиала может регистратура; напоминание тогда придёт заново.
+      Владелец отменяет свою запись не позже чем за 2 часа до начала; позже — только регистратура или управляющий
+      филиала. Перенести на другое время или к другому врачу филиала могут они же; напоминание тогда придёт заново.
   timers:
     title: Напоминание и неявка
     text: >
@@ -945,3 +945,188 @@ scenarios:
       CancelForDeceased: {}
       by: System
     then: { error: AlreadyCheckedIn }
+
+  # ---------- закрепление подтверждённых правил (контрольные изменения, explore --mutants) ----------
+  - id: appt/request-reason-empty
+    section: request
+    title: Заявка — только с причиной обращения
+    given:
+      Clinic: { status: Open, vetIds: ["1001"] }
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, ownerId: owner_1, status: Alive }
+      Staff: { id: "1001", status: Active }
+    when:
+      Request: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", startsAt: 2026-11-10T10:00:00+03:00, reason: "" }
+      by: Owner
+      as: owner_1
+      at: 2026-11-05T12:00:00+03:00
+    then: { error: ReasonEmpty }
+
+  - id: appt/book-reason-empty
+    section: request
+    title: Запись — только с причиной обращения
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], receptionistIds: ["1003"] }
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, ownerId: owner_1, status: Alive, name: Рекс }
+      Staff: { id: "1001", status: Active }
+    when:
+      Book: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", startsAt: 2026-11-10T10:00:00+03:00, reason: "" }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-05T12:00:00+03:00
+    then: { error: ReasonEmpty }
+
+  - id: appt/walk-in-reason-empty
+    section: confirm
+    title: Без записи — тоже с причиной обращения
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], receptionistIds: ["1003"] }
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, ownerId: owner_1, status: Alive }
+      Staff: { id: "1001", status: Active }
+    when:
+      WalkIn: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", reason: "" }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-05T12:00:00+03:00
+    then: { error: ReasonEmpty }
+
+  - id: appt/walk-in-other-clinic
+    section: confirm
+    title: Без записи оформляет регистратура своего филиала
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], receptionistIds: ["1003"] }
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, ownerId: owner_1, status: Alive }
+      Staff: { id: "1001", status: Active }
+    when:
+      WalkIn: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", reason: порезал лапу }
+      by: Receptionist
+      as: "1099"
+      at: 2026-11-05T12:00:00+03:00
+    then: { error: NotClinicStaff }
+
+  - id: appt/cancel-reason-empty
+    section: cancel
+    title: Запись отменяют только с причиной
+    given:
+      Clinic: { status: Open }
+      Appointment: { id: appointment_1, status: Confirmed, ownerId: owner_1 }
+    when:
+      Cancel: { reason: "" }
+      by: Owner
+      as: owner_1
+      at: 2026-11-09T10:00:00+03:00
+    then: { error: ReasonEmpty }
+
+  - id: appt/confirm-vet
+    section: confirm
+    title: Врач филиала заявку не подтверждает — только регистратура или управляющий
+    given:
+      Appointment: { id: appointment_1, status: Requested }
+      Clinic: { status: Open, receptionistIds: ["1003"], vetIds: ["1001"] }
+      Pet: { id: pet_1, name: Рекс, status: Alive }
+    when:
+      Confirm: {}
+      by: Receptionist
+      as: "1001"
+    then: { error: NotClinicStaff }
+
+  - id: appt/cancel-vet
+    section: cancel
+    title: Врач филиала запись не отменяет — только регистратура или управляющий
+    given:
+      Appointment: { status: Requested }
+      Clinic: { status: Open, receptionistIds: ["1003"], vetIds: ["1001"] }
+    when:
+      Cancel: { reason: врач заболел }
+      by: Receptionist
+      as: "1001"
+      at: 2026-11-10T09:30:00+03:00
+    then: { error: NotClinicStaff }
+
+  - id: appt/check-in-vet
+    section: confirm
+    title: Врач филиала приход не отмечает — только регистратура или управляющий
+    given:
+      Appointment: { id: appointment_1, status: Confirmed }
+      Clinic: { status: Open, receptionistIds: ["1003"], vetIds: ["1001"] }
+    when:
+      CheckIn: {}
+      by: Receptionist
+      as: "1001"
+      at: 2026-11-10T09:55:00+03:00
+    then: { error: NotClinicStaff }
+
+  - id: appt/reschedule-vet
+    section: cancel
+    title: Врач филиала запись не переносит — только регистратура или управляющий
+    given:
+      Appointment: { status: Confirmed, remindedAt: 2026-11-09T08:00:00Z }
+      Clinic: { status: Open, vetIds: ["1001", "1002"], receptionistIds: ["1003"] }
+    when:
+      Reschedule: { startsAt: 2026-11-12T15:00:00+03:00, vetId: "1002" }
+      by: Receptionist
+      as: "1001"
+      at: 2026-11-09T12:00:00+03:00
+    then: { error: NotClinicStaff }
+
+  - id: appt/confirm-manager
+    section: confirm
+    title: Управляющий филиала подтверждает заявку
+    given:
+      Appointment: { id: appointment_1, status: Requested }
+      Clinic: { status: Open, receptionistIds: ["1003"], managerIds: ["1004"] }
+      Pet: { id: pet_1, name: Рекс, status: Alive }
+    when:
+      Confirm: {}
+      by: Manager
+      as: "1004"
+    then:
+      Appointment: { status: Confirmed }
+      events: [AppointmentConfirmed]
+
+  - id: appt/cancel-manager
+    section: cancel
+    title: Управляющий филиала отменяет запись и в последний момент
+    given:
+      Appointment: { status: Requested }
+      Clinic: { status: Open, receptionistIds: ["1003"], managerIds: ["1004"] }
+    when:
+      Cancel: { reason: врач заболел }
+      by: Manager
+      as: "1004"
+      at: 2026-11-10T09:30:00+03:00
+    then:
+      Appointment: { status: Cancelled, cancelReason: врач заболел }
+      events: [AppointmentCancelled]
+
+  - id: appt/check-in-manager
+    section: confirm
+    title: Управляющий филиала отмечает приход
+    given:
+      Appointment: { id: appointment_1, status: Confirmed }
+      Clinic: { status: Open, receptionistIds: ["1003"], managerIds: ["1004"] }
+    when:
+      CheckIn: {}
+      by: Manager
+      as: "1004"
+      at: 2026-11-10T09:55:00+03:00
+    then:
+      Appointment: { status: CheckedIn }
+      events: [AppointmentCheckedIn]
+
+  - id: appt/reschedule-manager
+    section: cancel
+    title: Управляющий филиала переносит запись
+    given:
+      Appointment: { status: Confirmed, remindedAt: 2026-11-09T08:00:00Z }
+      Clinic: { status: Open, vetIds: ["1001", "1002"], receptionistIds: ["1003"], managerIds: ["1004"] }
+    when:
+      Reschedule: { startsAt: 2026-11-12T15:00:00+03:00, vetId: "1002" }
+      by: Manager
+      as: "1004"
+      at: 2026-11-09T12:00:00+03:00
+    then:
+      Appointment: { vetId: "1002" }

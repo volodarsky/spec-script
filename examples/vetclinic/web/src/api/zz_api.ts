@@ -1007,16 +1007,16 @@ export function createApi(o: ApiOptions = {}) {
     /** POST /appointments/walk-in — WalkIn: создаёт Appointment → CheckedIn. Кто может: Receptionist. */
     walkIn: (body: WalkInRequest, x?: CallOptions): Promise<AppointmentView> =>
       call<AppointmentView>(o, "POST", `/appointments/walk-in`, undefined, body, x),
-    /** POST /appointments/{id}/confirm — Confirm: Requested → Confirmed. Кто может: Receptionist. */
+    /** POST /appointments/{id}/confirm — Confirm: Requested → Confirmed. Кто может: Receptionist, Manager. */
     confirm: (id: string, body?: ConfirmRequest, x?: CallOptions): Promise<AppointmentView> =>
       call<AppointmentView>(o, "POST", `/appointments/${enc(id)}/confirm`, undefined, body ?? {}, x),
-    /** POST /appointments/{id}/cancel — Cancel: Requested, Confirmed → Cancelled. Кто может: Owner, Receptionist. */
+    /** POST /appointments/{id}/cancel — Cancel: Requested, Confirmed → Cancelled. Кто может: Owner, Receptionist, Manager. */
     cancel: (id: string, body: CancelRequest, x?: CallOptions): Promise<AppointmentView> =>
       call<AppointmentView>(o, "POST", `/appointments/${enc(id)}/cancel`, undefined, body, x),
-    /** POST /appointments/{id}/check-in — CheckIn: Confirmed → CheckedIn. Кто может: Receptionist. */
+    /** POST /appointments/{id}/check-in — CheckIn: Confirmed → CheckedIn. Кто может: Receptionist, Manager. */
     checkIn: (id: string, body?: CheckInRequest, x?: CallOptions): Promise<AppointmentView> =>
       call<AppointmentView>(o, "POST", `/appointments/${enc(id)}/check-in`, undefined, body ?? {}, x),
-    /** POST /appointments/{id}/reschedule — Reschedule: Requested, Confirmed → статус не меняется. Кто может: Receptionist. */
+    /** POST /appointments/{id}/reschedule — Reschedule: Requested, Confirmed → статус не меняется. Кто может: Receptionist, Manager. */
     reschedule: (id: string, body: RescheduleRequest, x?: CallOptions): Promise<AppointmentView> =>
       call<AppointmentView>(o, "POST", `/appointments/${enc(id)}/reschedule`, undefined, body, x),
     /** POST /appointments/{id}/start-visit — StartVisit: CheckedIn → статус не меняется. Кто может: Vet. */

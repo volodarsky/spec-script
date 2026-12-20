@@ -30,6 +30,7 @@ enum AppointmentStatus {
 @uniqueBy(#["vetId", "startsAt"], SlotTaken, "self.status in ['Requested', 'Confirmed', 'CheckedIn']")
 @indexBy(#["clinicId", "startsAt"])
 @rule("clinicStaff", "actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds", "сотрудник филиала")
+@rule("clinicDesk", "actor.id in clinic.receptionistIds || actor.id in clinic.managerIds", "регистратура или управляющий филиала")
 @rule("canSee", "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || clinicStaff", "своя запись или персонал филиала")
 @readBy(Actor.Owner, Actor.Receptionist, Actor.Vet, Actor.Nurse, Actor.Manager, Actor.Admin)
 @readGuard("canSee")
@@ -151,34 +152,34 @@ interface AppointmentCommands {
   ): void;
 
   @label("Подтвердить")
-  @by(Actor.Receptionist)
+  @by(Actor.Receptionist, Actor.Manager)
   @from(AppointmentStatus.Requested)
   @forbidden(AppointmentStatus.Confirmed, AlreadyConfirmed)
   @forbidden(AppointmentStatus.CheckedIn, AlreadyCheckedIn)
-  @guard("clinicStaff", NotClinicStaff)
+  @guard("clinicDesk", NotClinicStaff)
   @to(AppointmentStatus.Confirmed)
   @emits(AppointmentConfirmed)
   Confirm(): void;
 
-  /** Отменить: владелец — свою и не позже чем за 2 часа до начала; регистратура — в любое время до прихода. */
+  /** Отменить: владелец — свою и не позже чем за 2 часа до начала; регистратура или управляющий филиала — в любое время до прихода. */
   @label("Отменить")
-  @by(Actor.Owner, Actor.Receptionist)
+  @by(Actor.Owner, Actor.Receptionist, Actor.Manager)
   @from(AppointmentStatus.Requested, AppointmentStatus.Confirmed)
   @forbidden(AppointmentStatus.CheckedIn, AlreadyCheckedIn)
   @guard("actor.role != 'Owner' || self.ownerId == actor.id", NotYourAppointment)
   @guard("actor.role != 'Owner' || minutesBetween(now, self.startsAt) >= 120", CancelTooLate)
-  @guard("actor.role == 'Owner' || clinicStaff", NotClinicStaff)
+  @guard("actor.role == 'Owner' || clinicDesk", NotClinicStaff)
   @to(AppointmentStatus.Cancelled)
   @effect("cancelReason", "input.reason")
   @emits(AppointmentCancelled)
   Cancel(@trim @nonEmpty(ReasonEmpty) reason: string): void;
 
   @label("Отметить приход")
-  @by(Actor.Receptionist)
+  @by(Actor.Receptionist, Actor.Manager)
   @from(AppointmentStatus.Confirmed)
   @forbidden(AppointmentStatus.Requested, NotConfirmed)
   @forbidden(AppointmentStatus.CheckedIn, AlreadyCheckedIn)
-  @guard("clinicStaff", NotClinicStaff)
+  @guard("clinicDesk", NotClinicStaff)
   @to(AppointmentStatus.CheckedIn)
   @effect("checkedInAt", "now")
   @emits(AppointmentCheckedIn)
@@ -186,11 +187,11 @@ interface AppointmentCommands {
 
   /** Перенести на другое время или к другому врачу того же филиала. */
   @label("Перенести")
-  @by(Actor.Receptionist)
+  @by(Actor.Receptionist, Actor.Manager)
   @from(AppointmentStatus.Requested, AppointmentStatus.Confirmed)
   @forbidden(AppointmentStatus.CheckedIn, AlreadyCheckedIn)
   @keepStatus
-  @guard("clinicStaff", NotClinicStaff)
+  @guard("clinicDesk", NotClinicStaff)
   @guard("input.vetId in clinic.vetIds", NotClinicVet)
   @guard("input.startsAt > now", StartsInPast)
   @effect("startsAt", "input.startsAt")

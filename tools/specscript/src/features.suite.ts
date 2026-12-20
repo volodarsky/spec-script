@@ -9512,8 +9512,13 @@ test('1.13.1: наблюдения (diff, parity) — then.unchanged с имен
 
 test('explore (F03, M5): --mutants — выжившие мутации модели: отличающий вход, черновик, повтор; эквивалентная не отличена', () => {
   const dir = vetCopy();
-  cpSync(join(TOOLS, '../../examples/vetclinic/mutations.yaml'), join(dir, 'mutations.yaml'));
   const ids = ['cmp:Invoice.PayByInsurance.@guard#1:0', 'true:Invoice.PayByInsurance.@guard#2', 'true:Invoice.CancelInvoice.@guard#0', 'cmp:Invoice.Pay.@effect.paid:0'];
+  // в примере эти пробелы закрыты сценариями (после 1.15.1, решение человека): в копии — снова открыты и известны (known)
+  const inv = join(dir, 'spec/invoice.scenarios.yaml');
+  writeFileSync(inv, readFileSync(inv, 'utf8').split(/\n(?= {2}- id: )/)
+    .filter(b => !/^ {2}- id: inv\/(insurance-one-kopeck|insurance-other-clinic|cancel-reason-empty)\n/.test(b)).join('\n'));
+  writeFileSync(join(dir, 'mutations.yaml'), readFileSync(join(TOOLS, '../../examples/vetclinic/mutations.yaml'), 'utf8')
+    .replace('\nknown:\n', `\nknown:\n${ids.slice(0, 3).map(id => `  - ${id}\n`).join('')}`));
   const doc = jsonCLI(dir, 'explore', '--mutants', '--only', ids.join(','), '--save', 'mut.json');
   const st = Object.fromEntries(doc.result.mutants.map((m: any) => [m.id, m.status]));
   assert.deepEqual(st, { [ids[0]]: 'distinguished', [ids[1]]: 'distinguished', [ids[2]]: 'distinguished', [ids[3]]: 'not-distinguished' });

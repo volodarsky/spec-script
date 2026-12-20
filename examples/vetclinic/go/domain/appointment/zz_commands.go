@@ -457,7 +457,7 @@ func (s *AppointmentService) Confirm(ctx context.Context, actor Actor, id string
 
 func (s *AppointmentService) confirm(ctx context.Context, st Store, actor Actor, x *Appointment, in ConfirmInput) (res_ *specrt.Outcome, err_ error) {
 	defer specrt.Recover(&err_)
-	if !specrt.OneOf(actor.Role, RoleReceptionist) {
+	if !specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) {
 		return nil, specrt.ErrActorNotAllowed
 	}
 	switch x.Status {
@@ -473,8 +473,8 @@ func (s *AppointmentService) confirm(ctx context.Context, st Store, actor Actor,
 	}
 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
-	// actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
-	if !(((slices.Contains(clinic().VetIds, actor.ID) || slices.Contains(clinic().NurseIds, actor.ID)) || slices.Contains(clinic().ReceptionistIds, actor.ID)) || slices.Contains(clinic().ManagerIds, actor.ID)) {
+	// actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+	if !(slices.Contains(clinic().ReceptionistIds, actor.ID) || slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
 	out := &specrt.Outcome{}
@@ -540,7 +540,7 @@ func (s *AppointmentService) Cancel(ctx context.Context, actor Actor, id string,
 func (s *AppointmentService) cancel(ctx context.Context, st Store, actor Actor, x *Appointment, in CancelInput) (res_ *specrt.Outcome, err_ error) {
 	defer specrt.Recover(&err_)
 	now := s.NowMoment() // время команды
-	if !specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist) {
+	if !specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist, RoleManager) {
 		return nil, specrt.ErrActorNotAllowed
 	}
 	in.Reason = strings.TrimSpace(in.Reason)
@@ -567,8 +567,8 @@ func (s *AppointmentService) cancel(ctx context.Context, st Store, actor Actor, 
 	if !((actor.Role != RoleOwner) || (specrt.MinutesBetween(now, x.StartsAt) >= 120)) {
 		return nil, ErrCancelTooLate
 	}
-	// actor.role == 'Owner' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)
-	if !((actor.Role == RoleOwner) || (((slices.Contains(clinic().VetIds, actor.ID) || slices.Contains(clinic().NurseIds, actor.ID)) || slices.Contains(clinic().ReceptionistIds, actor.ID)) || slices.Contains(clinic().ManagerIds, actor.ID))) {
+	// actor.role == 'Owner' || (actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)
+	if !((actor.Role == RoleOwner) || (slices.Contains(clinic().ReceptionistIds, actor.ID) || slices.Contains(clinic().ManagerIds, actor.ID))) {
 		return nil, ErrNotClinicStaff
 	}
 	out := &specrt.Outcome{}
@@ -636,7 +636,7 @@ func (s *AppointmentService) CheckIn(ctx context.Context, actor Actor, id string
 func (s *AppointmentService) checkIn(ctx context.Context, st Store, actor Actor, x *Appointment, in CheckInInput) (res_ *specrt.Outcome, err_ error) {
 	defer specrt.Recover(&err_)
 	now := s.NowMoment() // время команды
-	if !specrt.OneOf(actor.Role, RoleReceptionist) {
+	if !specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) {
 		return nil, specrt.ErrActorNotAllowed
 	}
 	switch x.Status {
@@ -652,8 +652,8 @@ func (s *AppointmentService) checkIn(ctx context.Context, st Store, actor Actor,
 	}
 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
-	// actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
-	if !(((slices.Contains(clinic().VetIds, actor.ID) || slices.Contains(clinic().NurseIds, actor.ID)) || slices.Contains(clinic().ReceptionistIds, actor.ID)) || slices.Contains(clinic().ManagerIds, actor.ID)) {
+	// actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+	if !(slices.Contains(clinic().ReceptionistIds, actor.ID) || slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
 	out := &specrt.Outcome{}
@@ -721,7 +721,7 @@ func (s *AppointmentService) Reschedule(ctx context.Context, actor Actor, id str
 func (s *AppointmentService) reschedule(ctx context.Context, st Store, actor Actor, x *Appointment, in RescheduleInput) (res_ *specrt.Outcome, err_ error) {
 	defer specrt.Recover(&err_)
 	now := s.NowMoment() // время команды
-	if !specrt.OneOf(actor.Role, RoleReceptionist) {
+	if !specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) {
 		return nil, specrt.ErrActorNotAllowed
 	}
 	switch x.Status {
@@ -735,8 +735,8 @@ func (s *AppointmentService) reschedule(ctx context.Context, st Store, actor Act
 	}
 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
-	// actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
-	if !(((slices.Contains(clinic().VetIds, actor.ID) || slices.Contains(clinic().NurseIds, actor.ID)) || slices.Contains(clinic().ReceptionistIds, actor.ID)) || slices.Contains(clinic().ManagerIds, actor.ID)) {
+	// actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+	if !(slices.Contains(clinic().ReceptionistIds, actor.ID) || slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
 	// input.vetId in clinic.vetIds
