@@ -67,6 +67,8 @@ Go-код — в каталоге `go/`; другой — `project.goDir: vet-se
 | `api.auth` | схемы входа: OIDC (токен и вход через сервис), OAuth2 (introspection), заголовки для разработки | [вход](docs/service.md#вход-apiauth-oidc-oauth2) |
 | `api.allowed` | поле `allowed` в представлениях | [allowed](docs/reading.md#какие-команды-доступны-allowed) |
 | `api.basePath` | `/api/v1` — префикс всех маршрутов API и входа; в OpenAPI — `servers[0].url` | [префикс](docs/service.md#префикс-api-экраны-и-обёртка) |
+| `api.scenarioInputs` | `strict` — то же, что `adopt: [inputs-strict]` (прежний ключ, R56) | [решения реестра](#решения-реестра-adopt) |
+| `adopt` | `[moment-strict, inputs-strict]` — включённые несовместимые решения реестра: более строгие проверки сценариев только для этого проекта (по умолчанию — ни одного, поведение 1.x) | [решения реестра](#решения-реестра-adopt) |
 | `api.ts` | `{ dir: web/src/api, reactQuery: true }` — клиент TypeScript по OpenAPI: типы, функции операций, ошибки с подписью, подписи модели; хуки TanStack Query | [клиент](docs/service.md#клиент-typescript-apits) |
 
 Хранение в Postgres — ключи, имена, таблицы, блокировки — описано отдельно: [docs/storage.md](docs/storage.md).
@@ -104,6 +106,7 @@ specscript evolve --impl <имя>   # пустая миграция для св�
 specscript seed <файл> --write <имя>  # начальные строки справочников (YAML или CSV) — миграцией INSERT … ON CONFLICT DO NOTHING
 specscript vendor-runtime        # рантайм Go — копией в go/third_party/specscript: сборка сервиса без node_modules (--off — обратно)
 specscript render                # читаемый вид: out/README.md → model.md, scenarios.md, schema.md, api.md; при render.html — и out/html/
+specscript adopt <id> [--write] [--json] # переход на решение реестра (docs/breaking.md): без --write — отчёт и проверка перехода
 specscript migrate ids [--write] # разовый переход проекта на числовые ключи: без --write — отчёт
 specscript init <каталог> <имя> <go-модуль>   # новый проект; specscript version — версия инструментов
 specscript verify [--strict|--ci] # всё: сценарии напрямую, через HTTP, на Postgres и Kafka в Docker; детерминизм
@@ -335,6 +338,24 @@ contexts:
 - `fmt` показывает, какие файлы изменятся. `fmt --check` подходит для CI: отличия возвращают 1. `fmt --write` записывает результат. Можно указать файлы, например `npx specscript fmt --write tsp/invoice.tsp spec/invoice.scenarios.yaml`. По умолчанию выбраны подключённые файлы TypeSpec внутри проекта и `spec/*.scenarios.yaml`.
 - До записи проверяется весь выбранный набор. Форматтер повторно собирает изменённую модель в памяти и сравнивает IR без координат. У сценариев сравнивает данные с учётом порядка ключей и десятичной записи (`60.00`). Второй проход должен дать тот же текст. После записи выполните `npm run verify`, чтобы обновить координаты в `out/model.ir.json`.
 - У `lint --json` и `fmt --json` тот же формат диагностик. В `summary` — `errors` и `warnings`, у `fmt` также есть список файлов `changed` на верхнем уровне.
+
+### Решения реестра (adopt)
+
+Мажорной версии не будет: несовместимое в 1.x — только по выбору проекта. [Реестр](docs/breaking.md) перечисляет
+решения; проект включает их разделом `adopt` в `profile.yaml`, без него поведение 1.x не меняется. Старая форма
+получает предупреждение с id решения (`breaking` в JSON) и подсказкой «переход: specscript adopt <id>».
+
+- `moment-strict` — момент `at` в сценарии всегда RFC 3339 с поясом (`2026-03-05T09:00:00+03:00`), даже если операция
+  часы не читает; иначе — ошибка `scenario.moment-strict` (`check`, `gen` и `render` отказывают).
+- `inputs-strict` — вход, который HTTP отклонит (400 `InvalidInput`), а прямой вызов примет нулевым значением, —
+  ошибка `scenario.http-input-strict` (то же, что прежний `api.scenarioInputs: strict`).
+
+`npx specscript adopt <id>` — переход: какие значения сценариев изменятся (было → стало), что автоматически перевести
+нельзя (`adopt.question` — вопрос человеку), и проверка перехода: на копии проекта `check` с решением проходит те же
+сценарии, что до перехода. `--write` — та же проверка, затем запись: меняются только нужные значения (дата → полночь в
+поясе проекта, время → тот же час с поясом; пропущенное поле → явное нулевое `0`, `""`, `[]`), форматирование и
+комментарии файлов сохраняются, в профиль дописывается id. Есть вопрос или проверка не прошла — ничего не пишется
+(`adopt.write`). Новые проекты (скилл `specscript:new`) включают все реализованные решения сразу.
 
 ### Полнота и строгий режим
 
