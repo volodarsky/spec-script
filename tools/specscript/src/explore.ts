@@ -503,11 +503,14 @@ export async function exploreMutants(report: Report, ir: IR, files: LoadedScenar
     ms.find(m => m.id === res.id)!.apply(mut);
     const mutant: Mutant = { id: res.id, description: res.description, ir: mut, n: mutants.length + 1 };
     let r = explore(ir, structuredClone(files), { ...opt, command: `${where.type}.${where.command}`, mutant }, tz);
+    const own = r.scenarios > 0;
     if (!r.scenarios && opt.scenario === undefined) r = explore(ir, structuredClone(files), { ...opt, command: undefined, type: where.type, mutant }, tz);
     tried += r.tried; scenarios += r.scenarios;
     for (const s of r.skipped) if (!skipped.some(x => x.scenario === s.scenario)) skipped.push(s);
     findings.push(...r.findings);
-    mutants.push({ ...base, status: r.findings.length ? 'distinguished' : 'not-distinguished', tried: r.tried });
+    mutants.push({ ...base, status: r.findings.length ? 'distinguished' : 'not-distinguished', tried: r.tried,
+      // у команды нет своего сценария: поиск — только цепочками из сценариев агрегата, а для них нужен пример команды
+      ...(!r.findings.length && !own && opt.scenario === undefined ? { reason: `у ${where.type}.${where.command} нет сценария: напишите хотя бы один — поиск начнёт с него` } : {}) });
   }
   return { findings, skipped, tried, scenarios, pending: [] as Pending[], seen: new Map<string, Finding>(), mutants, text: (f: Finding) => findingText(ir, f, tz) };
 }
@@ -645,7 +648,7 @@ async function main(report: Report, argv: string[], dir: string) {
   for (const s of r.skipped) report.log(`Пропуск ${s.scenario}: ${s.reason}`);
   if (mutants) {
     for (const m of mutants) if (m.status === 'not-distinguished')
-      report.log(`Не отличена на ${m.tried} входах: ${m.id} — ${m.description}${m.equivalent ? ` (в mutations.yaml — эквивалентная: ${m.equivalent})` : '; кандидат в equivalent — причину пишет человек'}`);
+      report.log(`Не отличена на ${m.tried} входах: ${m.id} — ${m.description}${m.equivalent ? ` (в mutations.yaml — эквивалентная: ${m.equivalent})` : m.reason ? `; ${m.reason}` : '; кандидат в equivalent — причину пишет человек'}`);
     else if (m.status !== 'distinguished') report.log(`Не искали: ${m.id} — ${m.reason}`);
     const n = (s: string) => mutants!.filter(m => m.status === s).length;
     report.log(`Мутаций: ${mutants.length}; отличено: ${n('distinguished')}; не отличено: ${n('not-distinguished')}; последовательностей: ${r.tried}; seed ${opt.seed}`);

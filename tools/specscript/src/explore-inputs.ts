@@ -1,7 +1,8 @@
 // Входы поиска контрпримеров (F03, D3): от действия сценария — варианты, в каждом изменено одно измерение:
 // целый параметр (точки форм analyze, их соседи, 0, 1, границы типа), перечисление и строка (значения, литералы,
 // пустая, длина у границы), роль (из @by и одна вне его), участник (из списка связи и посторонний), время (у границ
-// minutesBetween и ± минута). Сначала — детерминированные границы, затем случайные значения по seed.
+// minutesBetween и ± минута), даты и моменты (у границ сравнений: равно, ± день или секунда; отсутствующий параметр
+// подставляется), необязательный параметр из has() — с ним и без него. Сначала — детерминированные границы, затем случайные значения по seed.
 import { conditionAxes, type ConditionTrees } from './analyze-conditions.ts';
 import { expressionIndex } from './expr-scope.ts';
 import { intRange, type Command, type Dict, type IR } from './lib.ts';
@@ -36,11 +37,11 @@ const conditionsOf = (cmd: Command) => [...(cmd.guards ?? []).map(g => g.expr), 
 export function stepVariations(ir: IR, type: string, name: string, ctx: StepContext, opt: { seed?: number; random?: number } = {}): Variation[] {
   const agg = ir.aggregates[type], cmd = agg.commands[name];
   const out: Variation[] = [], seen = new Set<string>([JSON.stringify(ctx.action)]);
-  const push = (action: Action, change: Change) => {
+  const push = (action: Action, ...changed: Change[]) => {
     const k = JSON.stringify(action);
     if (seen.has(k)) return;
     seen.add(k);
-    out.push({ action, changed: [change] });
+    out.push({ action, changed });
   };
   const withArg = (key: string, to: unknown, why: string) =>
     push({ ...ctx.action, args: { ...ctx.action.args, [key]: to } }, { dim: 'param', key, from: ctx.action.args[key], to, why });
@@ -127,6 +128,53 @@ export function stepVariations(ir: IR, type: string, name: string, ctx: StepCont
       for (const d of [-1, 0, 1]) moved(point + d * MIN, `граница ${m[0]}`);
     }
     if (Number.isFinite(at)) { moved(at - MIN, 'на минуту раньше'); moved(at + MIN, 'на минуту позже'); }
+  }
+
+  // 5. даты и моменты — у границ сравнений с другим входом или полем записи (равно, на день / секунду раньше и позже);
+  // необязательный параметр, которого нет в сценарии, подставляется (план 1.17, D4): иначе условие о нём не проверить
+  const base = (key: string) => {
+    const t = cmd.params?.[key]?.type, v = ctx.action.args[key];
+    if (typeof v === 'string') return v;
+    const day = (ctx.action.at ?? '2026-01-01').slice(0, 10);
+    return t === 'plainDate' ? day : t === 'utcDateTime' ? `${day}T00:00:00Z` : undefined;
+  };
+  const shift = (key: string, v: string, d: number) => {
+    const t = cmd.params?.[key]?.type;
+    if (t === 'plainDate') { const ms = Date.parse(`${v}T00:00:00Z`); return Number.isFinite(ms) ? new Date(ms + d * 86400000).toISOString().slice(0, 10) : undefined; }
+    if (t === 'utcDateTime') { const ms = Date.parse(v); return Number.isFinite(ms) ? new Date(ms + d * 1000).toISOString().replace('.000Z', 'Z') : undefined; }
+  };
+  const temporal = (key: string) => ['plainDate', 'utcDateTime'].includes(cmd.params?.[key]?.type ?? '');
+  // несколько параметров за раз (граница пары отсутствующих входов): по изменению на параметр
+  const withArgs = (set: Dict, why: string) =>
+    push({ ...ctx.action, args: { ...ctx.action.args, ...set } }, ...Object.entries(set).map(([key, to]): Change => ({ dim: 'param', key, from: ctx.action.args[key], to, why })));
+  const COMPARE = /\b(input|self)\.(\w+)\s*(<=|>=|<|>|==|!=)\s*(input|self)\.(\w+)/g;
+  for (const m of text.matchAll(COMPARE)) {
+    const [, b1, k1, , b2, k2] = m;
+    const sides = [[b1, k1], [b2, k2]].filter(([b, k]) => b === 'input' && temporal(k!)) as [string, string][];
+    if (!sides.length) continue;
+    const [, key] = sides[0], other = sides[1]?.[1] ?? (b1 === 'input' && k1 === key ? k2 : k1);
+    const otherIsInput = sides.length === 2;
+    const ref = otherIsInput ? base(other!) : self[other!];
+    if (typeof ref !== 'string') continue;
+    for (const [d, why] of [[0, 'равно'], [-1, 'раньше'], [1, 'позже']] as const) {
+      const v = shift(key, ref, d);
+      if (v === undefined) continue;
+      const set: Dict = { [key]: v };
+      if (otherIsInput && ctx.action.args[other!] === undefined) set[other!] = ref;
+      withArgs(set, `граница ${m[0]}: ${why}`);
+    }
+  }
+  // has(input.x): необязательный параметр — с ним и без него
+  for (const m of text.matchAll(/has\(input\.(\w+)\)/g)) {
+    const key = m[1]!, f = cmd.params?.[key];
+    if (!f?.optional) continue;
+    if (ctx.action.args[key] === undefined) {
+      const v = temporal(key) ? base(key) : f.type === 'int' ? 0 : f.type === 'string' ? 'x' : f.type === 'boolean' ? true : f.type === 'enum' ? f.values?.[0] : undefined;
+      if (v !== undefined) withArg(key, v, `has(input.${key}): параметр задан`);
+    } else {
+      const { [key]: _, ...args } = ctx.action.args;
+      push({ ...ctx.action, args }, { dim: 'param', key, from: ctx.action.args[key], to: undefined, why: `has(input.${key}): параметра нет` });
+    }
   }
 
   for (let i = 0; i < (opt.random ?? 0) && extras.length; i++) extras[next() % extras.length]();

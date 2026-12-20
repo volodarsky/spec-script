@@ -70,3 +70,21 @@ test('explore, входы (F03, M1): цепочка — команды, разр
   assert.deepEqual(next.filter(x => !x.allowed).map(x => x.name), ['CancelInvoice']);
   assert.deepEqual(nextCommands(vet, 'Invoice', 'Refunded').map(x => [x.name, x.allowed]), [['Pay', false]]);
 });
+
+test('explore, входы (план 1.17, S2.1): даты — граница пары необязательных параметров, которых нет в сценарии; has() — с параметром и без', () => {
+  const create = { args: { code: 'beagle', title: 'Бигль', sortOrder: 1, species: 'Dog' }, actor: 'Admin', at: '2026-03-05T09:00:00+03:00' };
+  const vs = stepVariations(vet, 'Breed', 'CreateBreed', { world: {} as any, action: create });
+  const pairs = vs.filter(v => v.changed.some(c => c.key === 'validFrom') && v.changed.some(c => c.key === 'validTo'))
+    .map(v => [v.action.args.validFrom, v.action.args.validTo]);
+  // validFrom <= validTo: равно, на день раньше, на день позже (оба входа подставлены от даты сценария)
+  assert.deepEqual(pairs, [['2026-03-05', '2026-03-05'], ['2026-03-04', '2026-03-05'], ['2026-03-06', '2026-03-05']]);
+  assert.ok(vs.every(v => v.changed.length === 1 || v.changed.every(c => /^граница input\.validFrom <= input\.validTo/.test(c.why))));
+  // has(input.description) не в условии — description не подставляется; заданный параметр has() — убирается
+  assert.ok(!vs.some(v => v.changed.some(c => c.key === 'description')));
+  const given = stepVariations(vet, 'Breed', 'CreateBreed', { world: {} as any, action: { ...create, args: { ...create.args, validFrom: '2026-01-01' } } });
+  const without = given.find(v => v.changed[0].why === 'has(input.validFrom): параметра нет');
+  assert.ok(without && !('validFrom' in without.action.args));
+  // validTo нет — подставляется от даты сценария, validFrom — у её границы
+  assert.deepEqual(given.filter(v => v.changed[0].why.startsWith('граница')).map(v => [v.action.args.validFrom, v.action.args.validTo]),
+    [['2026-03-05', '2026-03-05'], ['2026-03-04', '2026-03-05'], ['2026-03-06', '2026-03-05']]);
+});
