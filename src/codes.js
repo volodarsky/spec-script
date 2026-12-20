@@ -1,0 +1,114 @@
+// Каталог кодов диагностик — контракт 1.x (docs/compatibility.md, «Коды диагностик»).
+// Тест сверяет его с таблицей документации в обе стороны. Новый код — только сюда,
+// с описанием в той же таблице; код не меняет смысл в пределах мажорной версии.
+
+                                                                                                                                                                     
+                                           
+// fields — поля диагностики сверх общих (code, source, severity, message, location, scenario, command, state, branch, field).
+                                                                                                 
+
+const error = (source        , meaning        )        => ({ source, severity: 'error', meaning });
+const warning = (source        , meaning        , fields                    )        => ({ source, severity: 'warning', meaning, ...(fields && { fields }) });
+const ANALYSIS = ['aggregate', 'evidence']         ;
+
+// Коды *.execution, *.analysis и model.compile означают сбой самого инструмента:
+// входные данные получают собственные коды.
+export const CODES = {
+  'cli.option': error('cli', 'неизвестная опция, лишний или недостающий аргумент, несовместимые флаги'),
+
+  'profile.invalid': error('profile', '`profile.yaml` не прочитан или не прошёл проверку'),
+  'contexts.invalid': error('profile', 'неверный раздел `contexts` в `profile.yaml`'),
+
+  'model.compile': error('model', 'сбой сборки модели вне проверок TypeSpec и SpecScript'),
+  'model.sample-id': error('model', 'значение в образце модели неверно: id не того вида, момент или сумма с `@scale`'),
+  'model.sample': error('model', 'образец статуса нарушает инвариант'),
+  'model.remark': warning('model', 'замечание о модели: справочники, ключи наборов значений'),
+  'contexts.denied': { ...error('model', 'зависимость между бизнес-контекстами не разрешена картой `contexts`'), fields: ['from', 'to', 'action', 'path'] },
+
+  'scenario.directory': error('scenario', 'не прочитан каталог `spec`'),
+  'scenario.load': error('scenario', 'не прочитан файл сценариев'),
+  'scenario.yaml': error('scenario', 'синтаксическая ошибка YAML'),
+  'scenario.structure': error('scenario', 'неизвестный ключ, неверная форма или противоречивые ожидания'),
+  'scenario.integer': error('scenario', 'целое вне точного диапазона сценария'),
+  'scenario.moment': error('scenario', 'момент `at` (или строка `examples`, шаг) не в форме RFC 3339 с поясом: ошибка всегда (1.17; до 1.17 у операции без часов — предупреждение); перевод — `specscript migrate strict`'),
+  'scenario.http-input': error('scenario', 'вход сценария HTTP примет иначе, чем прямой вызов: нет обязательного поля тела — 400 InvalidInput до сервиса'),
+  'scenario.http-role': warning('scenario', 'роль сценария не принимается по HTTP (ни одна операция её не разрешает): в режиме HTTP сценарий проверяется прямым вызовом'),
+  'scenario.fixture': error('scenario', 'ошибка в `fixtures` или `given.use`'),
+  'scenario.example': error('scenario', 'ошибка в таблице `examples`'),
+  'scenario.duplicate': error('scenario', 'id сценария повторяется'),
+  'scenario.anchor': error('scenario', 'якорь в читаемом виде совпадает с другим сценарием'),
+  'scenario.test-name': error('scenario', 'имя Go-теста совпадает с другим сценарием'),
+  'scenario.section': error('scenario', 'нет раздела, указанного в `section`'),
+  'scenario.command': error('scenario', 'нет команды из `when`'),
+  'scenario.view': error('scenario', 'нет представления из `query`'),
+  'scenario.read': error('scenario', 'нет агрегата из `read`'),
+  'scenario.evaluation': error('scenario', 'ошибка вычисления выражения при исполнении сценария'),
+  'scenario.check': error('scenario', 'результат сценария не совпал с `then` или нарушил правило модели'),
+  'check.execution': error('scenario', 'сбой проверки сценариев'),
+  'check.generator': error('cli', 'сбой генератора Go при сухом прогоне check — ошибка инструментов'),
+  'scenario.generator': error('scenario', 'генерация тестов Go из сценариев отказала, а проверка сценариев — нет'),
+
+  'coverage.undecided': warning('coverage', 'ячейка «состояние × команда» не решена'),
+  'coverage.cell': warning('coverage', 'решённая ячейка без сценария'),
+  'coverage.branch': warning('coverage', 'ветка команды без сценария'),
+  'coverage.factory': warning('coverage', 'создание без сценария'),
+  'coverage.view': warning('coverage', 'представление или его отказ без сценария'),
+  'coverage.read': warning('coverage', 'чтение агрегата или его отказ без сценария'),
+  'coverage.notification': warning('coverage', 'уведомление или его снятие без сценария'),
+  'coverage.effect': warning('coverage', 'эффект агента (`impl/`) не проверен сценариями: вопрос человеку'),
+  'coverage.strict': error('coverage', '`--strict`: остались вопросы или пробелы покрытия'),
+
+  'lint.label': warning('lint', 'нет подписи `@label`'),
+  'lint.repeated-condition': warning('lint', 'условие повторяется в нескольких местах'),
+
+  'format.input': error('format', 'файл нельзя форматировать: вне модели проекта или данные изменились бы'),
+  'format.model': error('format', 'после форматирования изменился IR модели'),
+  'format.required': error('format', '`--check`: файл требует форматирования'),
+  'format.failed': error('format', 'сбой форматирования'),
+
+  'diff.base': error('review', 'нет ревизии, снимка модели или снимок не читается'),
+  'explain.target': error('review', 'нет команды `Агрегат.Команда`'),
+  'impact.target': error('review', 'нет поля `Агрегат.поле`'),
+  'diff.analysis': error('review', 'сбой `diff`'),
+  'explain.analysis': error('review', 'сбой `explain`'),
+  'impact.analysis': error('review', 'сбой `impact`'),
+  'contexts.analysis': error('review', 'сбой `contexts`'),
+
+  'parity.mismatch': error('parity', 'симулятор и Go разошлись'),
+  'parity.replay': error('parity', 'файл повтора не читается или не подходит к модели и стенду'),
+  'parity.snapshot': error('parity', '`out/model.ir.json` или сгенерированный Go (zz_generation.json) не соответствует модели: нужна генерация'),
+  'parity.execution': error('parity', 'сбой сравнения'),
+
+  'mutate.survived': warning('mutate', 'мутация не обнаружена ни сценарием, ни тестом и не записана эквивалентной в `mutations.yaml`'),
+  'mutate.exception': warning('mutate', 'исключение в `mutations.yaml` больше не нужно: мутация обнаруживается или её нет'),
+  'mutate.exceptions': error('mutate', '`mutations.yaml` не читается: нужен список `equivalent` из `{ id, why }`'),
+  'mutate.baseline': error('mutate', 'без мутаций не проходят сценарии или `go test`'),
+  'mutate.environment': error('mutate', 'сбой при проверке мутации'),
+  'mutate.strict': error('mutate', '`--strict`: выжили мутации, которых нет в `mutations.yaml`'),
+
+  'explore.finding': error('explore', 'найден вход, на котором нарушена гарантия модели (инвариант, постусловие, «не решено», ошибка вычисления)'),
+  'explore.replay': error('explore', 'файл повтора не читается или не подходит к модели'),
+  'explore.snapshot': error('explore', 'сгенерированный Go (zz_generation.json) не соответствует модели: для `--go` нужна генерация'),
+  'explore.execution': error('explore', 'сбой поиска'),
+
+  'migrate.question': warning('migrate', 'значение старой формы не переводится автоматически: вопрос человеку (`--write` ничего не пишет)'),
+  'migrate.write': error('migrate', '`--write`: ничего не записано — есть вопросы или проверка перехода не пройдена'),
+  'migrate.transition': error('migrate', 'проверка перехода не пройдена: после правки `check` не проходит'),
+
+  'analysis.forbidden': warning('analysis', 'состояние одновременно в `@from` и `@forbidden`', ANALYSIS),
+  'analysis.guards': warning('analysis', 'проверки команды несовместимы', ANALYSIS),
+  'analysis.no-branch': warning('analysis', 'ни одна ветка не подходит при допустимых входах', ANALYSIS),
+  'analysis.shadowed': warning('analysis', 'ветка всегда перекрыта предыдущими', ANALYSIS),
+  'analysis.branch': warning('analysis', 'ветка невозможна с учётом проверок', ANALYSIS),
+  'analysis.unreachable': warning('analysis', 'состояние недостижимо из состояний создания', ANALYSIS),
+  'analysis.dead-end': warning('analysis', 'из неконечного состояния нет перехода', ANALYSIS),
+  'analysis.closed-cycle': warning('analysis', 'из группы состояний нет выхода в конечное', ANALYSIS),
+  'analysis.execution': error('analysis', 'сбой анализа'),
+}                                         ;
+
+                                      
+
+// Коды компилятора TypeSpec, в том числе `specscript/model`, передаются как есть.
+                                      
+                                                                  
+export const compilerCode = (code        ) => code                ;
