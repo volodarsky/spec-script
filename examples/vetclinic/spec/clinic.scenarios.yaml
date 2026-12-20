@@ -495,3 +495,65 @@ scenarios:
       UpdateInfo: { name: Центральный-2, address: "Москва, ул. Лесная, 3", phone: "+74950000003~" }
       by: Manager
     then: { error: PhoneInvalid }
+
+  - id: clinic/assign-nurse
+    section: clinic
+    title: Медсестра — в список медсестёр
+    given:
+      Clinic: { status: Open, vetIds: [] }
+      Staff: { id: "1001", status: Active, position: Nurse }
+    when:
+      AssignStaff: { staffId: "1001" }
+      by: Manager
+    then:
+      Clinic: { vetIds: [], nurseIds: ["1001"], receptionistIds: [], managerIds: [] }
+      events: []
+
+  - id: clinic/assign-receptionist
+    section: clinic
+    title: Регистратор — в регистратуру
+    given:
+      Clinic: { status: Open, vetIds: [] }
+      Staff: { id: "1001", status: Active, position: Receptionist }
+    when:
+      AssignStaff: { staffId: "1001" }
+      by: Manager
+    then:
+      Clinic: { vetIds: [], nurseIds: [], receptionistIds: ["1001"], managerIds: [] }
+      events: []
+
+  - id: clinic/unassign-nurse
+    section: clinic
+    title: Исключить медсестру — из его списка
+    given:
+      Clinic: { status: Open, vetIds: ["1002"], nurseIds: ["1001"] }
+    when:
+      UnassignStaff: { staffId: "1001" }
+      by: Manager
+    then:
+      Clinic: { vetIds: ["1002"], nurseIds: [] }
+      events: []
+
+  - id: clinic/unassign-receptionist
+    section: clinic
+    title: Исключить регистратора — из его списка
+    given:
+      Clinic: { status: Open, vetIds: ["1002"], receptionistIds: ["1001"] }
+    when:
+      UnassignStaff: { staffId: "1001" }
+      by: Manager
+    then:
+      Clinic: { vetIds: ["1002"], receptionistIds: [] }
+      events: []
+
+  - id: clinic/unassign-manager
+    section: clinic
+    title: Исключить управляющего — из его списка
+    given:
+      Clinic: { status: Open, vetIds: ["1002"], managerIds: ["1001"] }
+    when:
+      UnassignStaff: { staffId: "1001" }
+      by: Manager
+    then:
+      Clinic: { vetIds: ["1002"], managerIds: [] }
+      events: []

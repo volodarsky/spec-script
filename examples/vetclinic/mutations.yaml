@@ -13,23 +13,16 @@ equivalent:
       внесённое): граница ≥ / > не меняет поведение"
 known:
   - cmp:Breed.UpdateBreed.@guard#0:0
-  - cmp:Clinic.UnassignStaff.@effect.managerIds:0
-  - cmp:Clinic.UnassignStaff.@effect.nurseIds:0
-  - cmp:Clinic.UnassignStaff.@effect.receptionistIds:0
   - cmp:Diagnosis.CreateDiagnosis.@guard#1:0
   - cmp:Diagnosis.UpdateDiagnosis.@guard#0:0
   - cmp:PriceItem.UpdatePriceItem.@guard#0:0
   - cmp:Vaccine.CreateVaccine.@guard#1:0
   - cmp:Vaccine.UpdateVaccine.@guard#0:0
-  - else:Clinic.AssignStaff.@effect.nurseIds:0
-  - else:Clinic.AssignStaff.@effect.receptionistIds:0
   - logic:Appointment.@readGuard#0:0
   - logic:Appointment.@readGuard#0:1
   - logic:Appointment.@readGuard#0:2
   - logic:Appointment.@readGuard#0:3
   - logic:Clinic.ClinicsOfStaff.@filter:1
-  - logic:Clinic.UnassignStaff.@guard#0:0
-  - logic:Clinic.UnassignStaff.@guard#0:1
   - logic:Visit.@readGuard#0:0
   - logic:Visit.@readGuard#0:1
   - logic:Visit.@readGuard#0:2
@@ -37,15 +30,7 @@ known:
   - then:Appointment.@readGuard#0:0
   - then:Visit.@readGuard#0:0
   - true:Appointment.Book.@guard#2
-  - true:Appointment.Book.@guard#3
-  - true:Appointment.Book.@guard#4
-  - true:Appointment.Book.@guard#5
-  - true:Appointment.Book.@guard#6
   - true:Appointment.WalkIn.@guard#2
-  - true:Appointment.WalkIn.@guard#3
-  - true:Appointment.WalkIn.@guard#4
-  - true:Appointment.WalkIn.@guard#5
-  - true:Appointment.WalkIn.@guard#6
   - true:Breed.UpdateBreed.@guard#0
   - true:Diagnosis.CreateDiagnosis.@guard#0
   - true:Diagnosis.CreateDiagnosis.@guard#1

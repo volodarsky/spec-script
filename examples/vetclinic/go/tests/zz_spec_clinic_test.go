@@ -1105,3 +1105,154 @@ func TestScenario_clinic_update_phone_invalid(t *testing.T) {
 	h.untouched(before)
 	h.journaled("UpdateInfo", "PhoneInvalid", "", "Manager")
 }
+
+// Медсестра — в список медсестёр
+func TestScenario_clinic_assign_nurse(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":[]}`)
+	h.st.PutClinic(clinic)
+	staff := domain.SampleStaff(domain.StaffStatusActive)
+	h.patch(staff, `{"id":"1001","position":"Nurse"}`)
+	h.st.PutStaff(staff)
+	h.ensure("Staff", "1001")
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	testIDs.Start(nil)
+	var in domain.AssignStaffInput
+	h.patch(&in, `{"staffId":"1001"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedClinic(h.ctx, domain.ActorManager, clinic) })
+	err := h.call(domain.ActorManager, "/clinics/"+clinic.ID+"/assign-staff", `{"staffId":"1001"}`, func() error {
+		_, err := h.svc.AssignStaff(h.ctx, domain.ActorManager, clinic.ID, in)
+		return err
+	})
+	h.allowedAgrees("AssignStaff", allowed, err, false)
+	h.ok(err)
+	h.journaled("AssignStaff", "ok", "", "Manager")
+	h.expect(h.st.Clinic(clinic.ID), `{"vetIds":[],"nurseIds":["1001"],"receptionistIds":[],"managerIds":[]}`)
+	h.view(h.st.Clinic(clinic.ID), `{"vetIds":[],"nurseIds":["1001"],"receptionistIds":[],"managerIds":[]}`)
+	h.events()
+}
+
+// Регистратор — в регистратуру
+func TestScenario_clinic_assign_receptionist(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":[]}`)
+	h.st.PutClinic(clinic)
+	staff := domain.SampleStaff(domain.StaffStatusActive)
+	h.patch(staff, `{"id":"1001","position":"Receptionist"}`)
+	h.st.PutStaff(staff)
+	h.ensure("Staff", "1001")
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	testIDs.Start(nil)
+	var in domain.AssignStaffInput
+	h.patch(&in, `{"staffId":"1001"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedClinic(h.ctx, domain.ActorManager, clinic) })
+	err := h.call(domain.ActorManager, "/clinics/"+clinic.ID+"/assign-staff", `{"staffId":"1001"}`, func() error {
+		_, err := h.svc.AssignStaff(h.ctx, domain.ActorManager, clinic.ID, in)
+		return err
+	})
+	h.allowedAgrees("AssignStaff", allowed, err, false)
+	h.ok(err)
+	h.journaled("AssignStaff", "ok", "", "Manager")
+	h.expect(h.st.Clinic(clinic.ID), `{"vetIds":[],"nurseIds":[],"receptionistIds":["1001"],"managerIds":[]}`)
+	h.view(h.st.Clinic(clinic.ID), `{"vetIds":[],"nurseIds":[],"receptionistIds":["1001"],"managerIds":[]}`)
+	h.events()
+}
+
+// Исключить медсестру — из его списка
+func TestScenario_clinic_unassign_nurse(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1002"],"nurseIds":["1001"]}`)
+	h.st.PutClinic(clinic)
+	h.ensure("Staff", "1001", "1002")
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	testIDs.Start(nil)
+	var in domain.UnassignStaffInput
+	h.patch(&in, `{"staffId":"1001"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedClinic(h.ctx, domain.ActorManager, clinic) })
+	err := h.call(domain.ActorManager, "/clinics/"+clinic.ID+"/unassign-staff", `{"staffId":"1001"}`, func() error {
+		_, err := h.svc.UnassignStaff(h.ctx, domain.ActorManager, clinic.ID, in)
+		return err
+	})
+	h.allowedAgrees("UnassignStaff", allowed, err, false)
+	h.ok(err)
+	h.journaled("UnassignStaff", "ok", "", "Manager")
+	h.expect(h.st.Clinic(clinic.ID), `{"vetIds":["1002"],"nurseIds":[]}`)
+	h.view(h.st.Clinic(clinic.ID), `{"vetIds":["1002"],"nurseIds":[]}`)
+	h.events()
+}
+
+// Исключить регистратора — из его списка
+func TestScenario_clinic_unassign_receptionist(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1002"],"receptionistIds":["1001"]}`)
+	h.st.PutClinic(clinic)
+	h.ensure("Staff", "1001", "1002")
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	testIDs.Start(nil)
+	var in domain.UnassignStaffInput
+	h.patch(&in, `{"staffId":"1001"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedClinic(h.ctx, domain.ActorManager, clinic) })
+	err := h.call(domain.ActorManager, "/clinics/"+clinic.ID+"/unassign-staff", `{"staffId":"1001"}`, func() error {
+		_, err := h.svc.UnassignStaff(h.ctx, domain.ActorManager, clinic.ID, in)
+		return err
+	})
+	h.allowedAgrees("UnassignStaff", allowed, err, false)
+	h.ok(err)
+	h.journaled("UnassignStaff", "ok", "", "Manager")
+	h.expect(h.st.Clinic(clinic.ID), `{"vetIds":["1002"],"receptionistIds":[]}`)
+	h.view(h.st.Clinic(clinic.ID), `{"vetIds":["1002"],"receptionistIds":[]}`)
+	h.events()
+}
+
+// Исключить управляющего — из его списка
+func TestScenario_clinic_unassign_manager(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1002"],"managerIds":["1001"]}`)
+	h.st.PutClinic(clinic)
+	h.ensure("Staff", "1001", "1002")
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	testIDs.Start(nil)
+	var in domain.UnassignStaffInput
+	h.patch(&in, `{"staffId":"1001"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedClinic(h.ctx, domain.ActorManager, clinic) })
+	err := h.call(domain.ActorManager, "/clinics/"+clinic.ID+"/unassign-staff", `{"staffId":"1001"}`, func() error {
+		_, err := h.svc.UnassignStaff(h.ctx, domain.ActorManager, clinic.ID, in)
+		return err
+	})
+	h.allowedAgrees("UnassignStaff", allowed, err, false)
+	h.ok(err)
+	h.journaled("UnassignStaff", "ok", "", "Manager")
+	h.expect(h.st.Clinic(clinic.ID), `{"vetIds":["1002"],"managerIds":[]}`)
+	h.view(h.st.Clinic(clinic.ID), `{"vetIds":["1002"],"managerIds":[]}`)
+	h.events()
+}

@@ -3158,7 +3158,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Меняет:</strong> <code>филиал</code> ← <em>clinicId</em>; <code>питомец</code> ← <em>petId</em>; <code>владелец</code> ← <em>ownerId</em>; <code>врач</code> ← <em>vetId</em>; <code>начало</code> ← <em>startsAt</em>; <code>причина обращения</code> ← <em>reason</em>.</li>
 <li><strong>События:</strong> <a href="#appointmentconfirmed">Запись подтверждена</a>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-book-now">Запись на текущий момент — отказ, время уже наступило</a> (StartsInPast) · <a href="scenarios.html#sc-appt-book-other-clinic">Регистратура записывает только в свой филиал</a> (NotClinicStaff) · <a href="scenarios.html#sc-appt-book-reason-empty">Запись — только с причиной обращения</a> (ReasonEmpty)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-book-now">Запись на текущий момент — отказ, время уже наступило</a> (StartsInPast) · <a href="scenarios.html#sc-appt-book-other-clinic">Регистратура записывает только в свой филиал</a> (NotClinicStaff) · <a href="scenarios.html#sc-appt-book-reason-empty">Запись — только с причиной обращения</a> (ReasonEmpty) · <a href="scenarios.html#sc-appt-book-owner-blocked">Записать нельзя — владелец заблокирован</a> (OwnerBlocked) · <a href="scenarios.html#sc-appt-book-pet-deceased">Записать нельзя — питомец умер</a> (PetDeceased) · <a href="scenarios.html#sc-appt-book-clinic-suspended">Записать нельзя — филиал временно закрыт</a> (ClinicSuspended) · <a href="scenarios.html#sc-appt-book-vet-other-clinic">Записать нельзя — врач не работает в этом филиале</a> (NotClinicVet)</li>
 </ul>
 <h4 id="walkin"><a id="принять-без-записи-walkin"></a>Принять без записи · <code>WalkIn</code></h4>
 <p>Пришли без записи: регистратура оформляет запись на сейчас — питомец уже пришёл.</p>
@@ -3186,7 +3186,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Меняет:</strong> <code>филиал</code> ← <em>clinicId</em>; <code>питомец</code> ← <em>petId</em>; <code>владелец</code> ← <em>ownerId</em>; <code>врач</code> ← <em>vetId</em>; <code>начало</code> ← now; <code>пришёл в</code> ← now; <code>причина обращения</code> ← <em>reason</em>.</li>
 <li><strong>События:</strong> <a href="#appointmentcheckedin">Питомец пришёл</a>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-walk-in">Пришли без записи — сразу «пришёл»</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-walk-in-reason-empty">Без записи — тоже с причиной обращения</a> (ReasonEmpty) · <a href="scenarios.html#sc-appt-walk-in-other-clinic">Без записи оформляет регистратура своего филиала</a> (NotClinicStaff)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-walk-in-reason-empty">Без записи — тоже с причиной обращения</a> (ReasonEmpty) · <a href="scenarios.html#sc-appt-walk-in-other-clinic">Без записи оформляет регистратура своего филиала</a> (NotClinicStaff) · <a href="scenarios.html#sc-appt-walk-in-owner-blocked">Без записи не принять — владелец заблокирован</a> (OwnerBlocked) · <a href="scenarios.html#sc-appt-walk-in-pet-deceased">Без записи не принять — питомец умер</a> (PetDeceased) · <a href="scenarios.html#sc-appt-walk-in-clinic-suspended">Без записи не принять — филиал временно закрыт</a> (ClinicSuspended) · <a href="scenarios.html#sc-appt-walk-in-vet-other-clinic">Без записи не принять — врач не работает в этом филиале</a> (NotClinicVet)</li>
 </ul>
 <h4 id="confirm"><a id="подтвердить-confirm"></a>Подтвердить · <code>Confirm</code></h4>
 <ul>
@@ -3632,7 +3632,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>врачи</code> ← если <code>staffId.должность</code> = «врач», то <code>врачи</code> + {<em>staffId</em>}, иначе <code>врачи</code>; <code>медсёстры</code> ← если <code>staffId.должность</code> = «медсестра», то <code>медсёстры</code> + {<em>staffId</em>}, иначе <code>медсёстры</code>; <code>администраторы регистратуры</code> ← если <code>staffId.должность</code> = «администратор регистратуры», то <code>администраторы регистратуры</code> + {<em>staffId</em>}, иначе <code>администраторы регистратуры</code>; <code>управляющие</code> ← если <code>staffId.должность</code> = «управляющий», то <code>управляющие</code> + {<em>staffId</em>}, иначе <code>управляющие</code>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-assign-vet">Врач попадает в список врачей филиала</a> · <a href="scenarios.html#sc-clinic-assign-manager">Управляющий — в список управляющих</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-assign-vet">Врач попадает в список врачей филиала</a> · <a href="scenarios.html#sc-clinic-assign-manager">Управляющий — в список управляющих</a> · <a href="scenarios.html#sc-clinic-assign-nurse">Медсестра — в список медсестёр</a> · <a href="scenarios.html#sc-clinic-assign-receptionist">Регистратор — в регистратуру</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-assign-dismissed">Уволенного в персонал не включить</a> (StaffNotActive) · <a href="scenarios.html#sc-clinic-assign-twice">Сотрудник уже в персонале</a> (AlreadyOnStaff) · <a href="scenarios.html#sc-clinic-assign-unknown">Нет такого сотрудника</a> (NotFound) · <a href="scenarios.html#sc-clinic-receptionist-cannot">Регистратура персонал не меняет</a> (ActorNotAllowed)</li>
 </ul>
 <h4 id="unassignstaff"><a id="исключить-из-персонала-unassignstaff"></a>Исключить из персонала · <code>UnassignStaff</code></h4>
@@ -3645,7 +3645,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>врачи</code> ← <code>врачи</code> без <em>staffId</em>; <code>медсёстры</code> ← <code>медсёстры</code> без <em>staffId</em>; <code>администраторы регистратуры</code> ← <code>администраторы регистратуры</code> без <em>staffId</em>; <code>управляющие</code> ← <code>управляющие</code> без <em>staffId</em>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-unassign">Исключить из персонала</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-unassign">Исключить из персонала</a> · <a href="scenarios.html#sc-clinic-unassign-nurse">Исключить медсестру — из его списка</a> · <a href="scenarios.html#sc-clinic-unassign-receptionist">Исключить регистратора — из его списка</a> · <a href="scenarios.html#sc-clinic-unassign-manager">Исключить управляющего — из его списка</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-unassign-absent">Исключить можно только того, кто в персонале</a> (NotOnStaff)</li>
 </ul>
 <h4 id="suspend"><a id="временно-закрыть-suspend"></a>Временно закрыть · <code>Suspend</code></h4>

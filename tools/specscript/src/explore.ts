@@ -14,7 +14,7 @@ import { loadScenarioSet, traceCommand, traceFlow, type LoadedScenarios } from '
 import { compileModel } from './compile-model.ts';
 import { CODES } from './codes.ts';
 import { InputError, reportFor, type Report } from './diagnostics.ts';
-import { nextCommands, OUTSIDER, stepVariations, type Action, type Change } from './explore-inputs.ts';
+import { givenVariations, nextCommands, OUTSIDER, stepVariations, type Action, type Change } from './explore-inputs.ts';
 import { labelOf, momentText, moneyLabel, shownValue } from './labels.ts';
 import { DEFAULT_AT, givenIds, loadIR, ownerOf, resolveScenarioIds, type CommandScenario, type Dict, type IR, type StepsScenario } from './lib.ts';
 import { loadProfile } from './rel.ts';
@@ -41,6 +41,7 @@ export type Finding = {
   mutant?: string[];   // --mutants: исход мутанта на той же последовательности
   differ?: string;     // --mutants: первое различие модели и мутанта
   kind?: string;       // мутант с key (diff): вид различия — ключ находки
+  given?: Dict;        // связанные записи (план 1.17, D6): given сценария с изменённым полем — как в файле
 };
 
 // ожидание шага цепочки: в наблюдении шагов (traceFlow) then не сверяется — пустой успех для формы
@@ -139,6 +140,12 @@ function changeText(ir: IR, type: string, command: string, c: Change, tz: string
   const who = (v: unknown) => (v === OUTSIDER ? 'посторонний' : v === undefined ? '—' : String(v));
   if (c.dim === 'role') return `роль: ${labelOf(ir, `${ir.roleEnum ?? 'Role'}.${c.to}`, String(c.to))} вместо ${labelOf(ir, `${ir.roleEnum ?? 'Role'}.${c.from}`, String(c.from))}`;
   if (c.dim === 'as') return `участник: ${who(c.to)} вместо ${who(c.from)}`;
+  if (c.dim === 'given') {
+    const [t, id, field] = c.key!.split('.');
+    const f = ir.aggregates[t]?.fields?.[field];
+    const show = (v: unknown) => (v === OUTSIDER ? 'посторонний' : Array.isArray(v) && !v.length ? 'пусто' : f ? shownValue(ir, f, v, { timezone: tz }) : String(v));
+    return `${labelOf(ir, t, t)} ${id}: ${labelOf(ir, `${t}.${field}`, field)} — ${show(c.to)} вместо ${show(c.from)}`;
+  }
   return `время: ${momentText(String(c.to), tz)} вместо ${momentText(String(c.from), tz)}`;
 }
 
@@ -280,7 +287,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
   let tried = 0, scenarios = 0;
   const seen = new Map<string, Finding>();
   // поиск от одного действия: sc — сценарий (у сценария с шагами — его шаг-команда), prefix — шаги до него
-  const search = (sc: CommandScenario, raw: Dict | undefined, point: SourcePoint | undefined, prefix: Move[], flowStep?: number) => {
+  const search = (sc: CommandScenario, raw: Dict | undefined, point: SourcePoint | undefined, prefix: Move[], flowStep?: number, legend?: Map<string, Set<string>>) => {
     const type = ownerOf(ir, sc.when.command)!, t0 = ir.aggregates[type];
     let initial: Dict | undefined, world: Dict = {}, base: Run;
     try {
@@ -340,6 +347,39 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
       if (prior) findings[findings.indexOf(prior)] = f; else findings.push(f);
       seen.set(key, f);
     }
+    // связанные записи (план 1.17, D6): то же действие при изменённом поле записи по ссылке в given; черновик — с этим given
+    if (prefix.length) return;
+    const action: Move = { command: sc.when.command, args: sc.when.args, actor: sc.when.actor, as: sc.when.as, at: sc.when.at ?? DEFAULT_AT };
+    for (const v of givenVariations(ir, type, sc.when.command, sc.given as Dict, { self: initial, world: world as any, action }, legend)) {
+      const given = v.patch(sc.given as Dict), rawGiven = raw?.given ? v.patch(raw.given, true) : given;
+      if (!given || !rawGiven) continue;
+      tried++;
+      const sc2 = { ...sc, given } as CommandScenario, raw2 = { ...(raw ?? {}), given: rawGiven }, seq = [action];
+      const r = runSequence(ir, sc2, point, seq);
+      if (r.skipped) continue;
+      if (opt.mutant) {
+        const m = opt.mutant, d = mutantDiff(ir, m, sc2, point, seq, r);
+        if (!d) continue;
+        const kind = m.key?.(d, seq) ?? '';
+        const key = `mutant\u0000${m.id}\u0000${kind}`, prior = seen.get(key);
+        if (prior) { prior.also++; continue; }
+        const f: Finding = { scenario: sc.id, command: `${type}.${sc.when.command}`, guarantee: { kind: 'mutant', id: m.id, text: `мутант отличим: ${m.description} (${m.id})` },
+          step: d.step, changed: v.changed, sequence: seq, outcome: r.outcome, mutant: d.mutant, differ: d.text, also: 0, draft: '', given: rawGiven, ...(m.key ? { kind } : {}) };
+        f.draft = draftOf(ir, raw2, sc2, seq, f, m.n ?? 1, target);
+        findings.push(f); seen.set(key, f);
+        continue;
+      }
+      if (!r.guarantee) {
+        if (opt.go && r.steps) pending.push({ sc: sc2, raw: raw2, point, sequence: seq, changed: v.changed, steps: r.steps, target, draftAt: 0 });
+        continue;
+      }
+      const command = `${type}.${sc.when.command}`, key = `${r.guarantee.kind}\u0000${r.guarantee.id}\u0000${command}`;
+      const prior = seen.get(key);
+      if (prior) { prior.also++; continue; }
+      const f: Finding = { scenario: sc.id, command, guarantee: r.guarantee, step: r.step!, changed: v.changed, sequence: seq, outcome: r.outcome, also: 0, draft: '', given: rawGiven };
+      f.draft = draftOf(ir, raw2, sc2, seq, f, findings.length + 1, target);
+      findings.push(f); seen.set(key, f);
+    }
   };
   for (const file of files) {
     const ids = resolveScenarioIds(ir, file);
@@ -353,7 +393,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
       if (opt.command !== undefined && `${type}.${sc.when.command}` !== opt.command) continue;
       if (opt.type !== undefined && type !== opt.type) continue;
       if (ids.get(sc.id)?.errors.length) { skipped.push({ scenario: sc.id, reason: ids.get(sc.id)!.errors[0] }); continue; }
-      search(sc, file.rawScenarios?.[i] as Dict | undefined, file.points[i], []);
+      search(sc, file.rawScenarios?.[i] as Dict | undefined, file.points[i], [], undefined, ids.get(sc.id)?.legend);
     }
     for (const [k, f] of (file.flows ?? []).entries()) {
       if (opt.scenario !== undefined && f.id !== opt.scenario) continue;
@@ -626,10 +666,11 @@ async function main(report: Report, argv: string[], dir: string) {
   if (opt.scenario !== undefined && !r.scenarios && !r.skipped.length && !o.mutants) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: `нет сценария команды ${opt.scenario}` });
   let compared = 0;
   if (opt.go && r.pending.length) {
-    const fixtures: Fixture[] = [], index = new Map<string, number>();
-    for (const p of r.pending) if (!index.has(p.sc.id)) index.set(p.sc.id, fixtures.push({ sc: p.sc, raw: p.raw, point: p.point }) - 1);
+    // фикстура — на объект сценария: вариант связанных записей (D6) — тот же id, свой given
+    const fixtures: Fixture[] = [], index = new Map<CommandScenario, number>();
+    for (const p of r.pending) if (!index.has(p.sc)) index.set(p.sc, fixtures.push({ sc: p.sc, raw: p.raw, point: p.point }) - 1);
     const probe = await probeOf(fixtures);
-    compared = compareGo(ir, r.pending, probe, sc => index.get(sc.id)!, backends, r);
+    compared = compareGo(ir, r.pending, probe, sc => index.get(sc)!, backends, r);
   }
   for (const f of r.findings) {
     const eq = mutants?.find(m => m.id === f.guarantee.id)?.equivalent;
@@ -642,7 +683,7 @@ async function main(report: Report, argv: string[], dir: string) {
     const i = file.scenarios.findIndex(s => s.id === f.scenario), k = (file.flows ?? []).findIndex(s => s.id === f.scenario);
     const target = r.pending.find(p => p.sc.id === f.scenario)?.target;
     writeFileSync(o.save, JSON.stringify({ version: 4, kind: 'explore', model: hash, irVersion: ir.irVersion, seed: opt.seed,
-      raw: f.flowStep ? file.rawFlows?.[k] : file.rawScenarios?.[i], ...(target ? { target } : {}), ...f }, null, 2) + '\n', { flag: 'wx' });
+      raw: f.flowStep ? file.rawFlows?.[k] : f.given ? { ...(file.rawScenarios?.[i] as Dict), given: f.given } : file.rawScenarios?.[i], ...(target ? { target } : {}), ...f }, null, 2) + '\n', { flag: 'wx' });
     report.log(`Повтор: specscript explore --replay ${o.save}`);
   }
   for (const s of r.skipped) report.log(`Пропуск ${s.scenario}: ${s.reason}`);

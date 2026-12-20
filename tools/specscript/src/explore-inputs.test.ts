@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { loadIR, type IR } from './lib.ts';
-import { nextCommands, OUTSIDER, stepVariations, type Variation } from './explore-inputs.ts';
+import { givenVariations, nextCommands, OUTSIDER, stepVariations, type Variation } from './explore-inputs.ts';
 
 const ROOT = (p: string) => fileURLToPath(new URL(`../../../${p}`, import.meta.url));
 const vet = loadIR(ROOT('examples/vetclinic/out/model.ir.json')) as IR;
@@ -97,4 +97,40 @@ test('explore, входы (план 1.17, S2.2): строка не по форм
   const price = { args: { code: 'exam', title: 'Осмотр', sortOrder: 1, price: 150000 }, actor: 'Admin' };
   const ps = stepVariations(vet, 'PriceItem', 'CreatePriceItem', { world: {} as any, action: price });
   assert.deepEqual(ps.filter(v => v.changed[0].why === 'не по формату ^[a-z][a-z0-9_]*$').map(v => v.changed[0].to), ['exam~', '~']);
+});
+
+test('explore, входы (план 1.17, S2.3): связанные записи в given — статус, список, поле из эффекта; значение входа — в другом списке своей записи', () => {
+  // запись на приём: условия читают clinic.receptionistIds, owner.status, pet.status, clinic.status, clinic.vetIds (id домена — числа, в файле — owner_1)
+  const world: any = { Owner: { 1: { id: '1', status: 'Active' } }, Pet: { 1: { id: '1', ownerId: '1', status: 'Alive' } },
+    Clinic: { msk_center: { id: 'msk_center', status: 'Open', vetIds: ['1001'], receptionistIds: ['1003'] } } };
+  const given = { Owner: [{ id: '1', status: 'Active' }], Pet: [{ id: '1', ownerId: '1', status: 'Alive' }], Clinic: [{ status: 'Open', vetIds: ['1001'] }] };
+  const raw = { Owner: { id: 'owner_1', status: 'Active' }, Pet: { id: 'pet_1', ownerId: 'owner_1', status: 'Alive' }, Clinic: { status: 'Open', vetIds: ['1001'] } };
+  const legend = new Map([['1', new Set(['owner_1', 'pet_1'])]]);
+  const action = { args: { clinicId: 'msk_center', petId: '1', ownerId: '1', vetId: '1001', reason: 'x', startsAt: '2026-11-10T07:00:00Z' }, actor: 'Receptionist', as: '1003' };
+  const vs = givenVariations(vet, 'Appointment', 'Book', given, { world, action }, legend);
+  assert.deepEqual(vs.map(v => [v.changed[0].key, v.changed[0].to]), [['Clinic.msk_center.receptionistIds', []],
+    ['Owner.owner_1.status', 'Blocked'], ['Pet.pet_1.status', 'Deceased'], ['Clinic.msk_center.status', 'Suspended'], ['Clinic.msk_center.vetIds', []]]);
+  // правка: разобранный given — по id домена, файл — по id сценария; запись без id — образец вида
+  const owner = vs[1];
+  assert.deepEqual(owner.patch(given)!.Owner, [{ id: '1', status: 'Blocked' }]);
+  assert.deepEqual(owner.patch(raw, true)!.Owner, { id: 'owner_1', status: 'Blocked' });
+  assert.deepEqual(vs[4].patch(raw, true)!.Clinic, { status: 'Open', vetIds: [] });
+  // ссылка pet.ownerId — на другую запись, только если она есть в мире сценария
+  assert.ok(!vs.some(v => v.changed[0].key === 'Pet.pet_1.ownerId'));
+  world.Owner[2] = { id: '2', status: 'Active' };
+  const two = givenVariations(vet, 'Appointment', 'Book', given, { world, action }, new Map([['1', new Set(['owner_1', 'pet_1'])], ['2', new Set(['owner_2'])]]));
+  const ref = two.find(v => v.changed[0].key === 'Pet.pet_1.ownerId')!;
+  assert.deepEqual([ref.changed[0].from, ref.changed[0].to, ref.patch(given)!.Pet[0].ownerId], ['owner_1', 'owner_2', '2']);
+  // AssignStaff: staff.position читают эффекты; UnassignStaff: сотрудник — только в другом списке филиала
+  const clinic = { id: 'msk_center', status: 'Open', vetIds: ['1001'], nurseIds: [], receptionistIds: [], managerIds: [] };
+  const staffWorld: any = { Clinic: { msk_center: clinic }, Staff: { 1001: { id: '1001', status: 'Active', position: 'Vet' } } };
+  const assign = givenVariations(vet, 'Clinic', 'AssignStaff', { Clinic: [{ vetIds: [] }], Staff: [{ id: '1001', position: 'Vet' }] },
+    { self: { ...clinic, vetIds: [] }, world: staffWorld, action: { args: { staffId: '1001' }, actor: 'Admin' } });
+  assert.deepEqual(assign.filter(v => v.changed[0].key === 'Staff.1001.position').map(v => v.changed[0].to), ['Nurse', 'Receptionist', 'Manager']);
+  const un = givenVariations(vet, 'Clinic', 'UnassignStaff', { Clinic: [{ vetIds: ['1001'] }] },
+    { self: clinic, world: staffWorld, action: { args: { staffId: '1001' }, actor: 'Admin' } });
+  assert.deepEqual(un.map(v => v.changed.map(c => [c.key, c.to])), [
+    [['Clinic.msk_center.vetIds', []], ['Clinic.msk_center.nurseIds', ['1001']]],
+    [['Clinic.msk_center.vetIds', []], ['Clinic.msk_center.receptionistIds', ['1001']]],
+    [['Clinic.msk_center.vetIds', []], ['Clinic.msk_center.managerIds', ['1001']]]]);
 });

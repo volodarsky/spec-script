@@ -1316,3 +1316,155 @@ scenarios:
       at: 2026-11-09T12:00:00+03:00
     then:
       Appointment: { vetId: "1002" }
+
+  - id: appt/book-owner-blocked
+    section: request
+    title: Записать нельзя — владелец заблокирован
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], receptionistIds: ["1003"] }
+      Owner: { id: owner_1, status: Blocked }
+      Pet: { id: pet_1, ownerId: owner_1, status: Alive }
+      Staff: { id: "1001", status: Active }
+    when:
+      Book:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-10T10:00:00+03:00,
+          reason: прививка,
+        }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-05T12:00:00+03:00
+    then: { error: OwnerBlocked }
+
+  - id: appt/book-pet-deceased
+    section: request
+    title: Записать нельзя — питомец умер
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], receptionistIds: ["1003"] }
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, ownerId: owner_1, status: Deceased }
+      Staff: { id: "1001", status: Active }
+    when:
+      Book:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-10T10:00:00+03:00,
+          reason: прививка,
+        }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-05T12:00:00+03:00
+    then: { error: PetDeceased }
+
+  - id: appt/book-clinic-suspended
+    section: request
+    title: Записать нельзя — филиал временно закрыт
+    given:
+      Clinic: { status: Suspended, vetIds: ["1001"], receptionistIds: ["1003"] }
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, ownerId: owner_1, status: Alive }
+      Staff: { id: "1001", status: Active }
+    when:
+      Book:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-10T10:00:00+03:00,
+          reason: прививка,
+        }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-05T12:00:00+03:00
+    then: { error: ClinicSuspended }
+
+  - id: appt/book-vet-other-clinic
+    section: request
+    title: Записать нельзя — врач не работает в этом филиале
+    given:
+      Clinic: { status: Open, vetIds: [], receptionistIds: ["1003"] }
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, ownerId: owner_1, status: Alive }
+      Staff: { id: "1001", status: Active }
+    when:
+      Book:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-10T10:00:00+03:00,
+          reason: прививка,
+        }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-05T12:00:00+03:00
+    then: { error: NotClinicVet }
+
+  - id: appt/walk-in-owner-blocked
+    section: confirm
+    title: Без записи не принять — владелец заблокирован
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], receptionistIds: ["1003"] }
+      Owner: { id: owner_1, status: Blocked }
+      Pet: { id: pet_1, ownerId: owner_1, status: Alive }
+      Staff: { id: "1001", status: Active }
+    when:
+      WalkIn: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", reason: порезал лапу }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-05T12:00:00+03:00
+    then: { error: OwnerBlocked }
+
+  - id: appt/walk-in-pet-deceased
+    section: confirm
+    title: Без записи не принять — питомец умер
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], receptionistIds: ["1003"] }
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, ownerId: owner_1, status: Deceased }
+      Staff: { id: "1001", status: Active }
+    when:
+      WalkIn: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", reason: порезал лапу }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-05T12:00:00+03:00
+    then: { error: PetDeceased }
+
+  - id: appt/walk-in-clinic-suspended
+    section: confirm
+    title: Без записи не принять — филиал временно закрыт
+    given:
+      Clinic: { status: Suspended, vetIds: ["1001"], receptionistIds: ["1003"] }
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, ownerId: owner_1, status: Alive }
+      Staff: { id: "1001", status: Active }
+    when:
+      WalkIn: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", reason: порезал лапу }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-05T12:00:00+03:00
+    then: { error: ClinicSuspended }
+
+  - id: appt/walk-in-vet-other-clinic
+    section: confirm
+    title: Без записи не принять — врач не работает в этом филиале
+    given:
+      Clinic: { status: Open, vetIds: [], receptionistIds: ["1003"] }
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, ownerId: owner_1, status: Alive }
+      Staff: { id: "1001", status: Active }
+    when:
+      WalkIn: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", reason: порезал лапу }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-05T12:00:00+03:00
+    then: { error: NotClinicVet }

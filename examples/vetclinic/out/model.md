@@ -2097,7 +2097,7 @@ stateDiagram-v2
 - **Меняет:** `филиал` ← *clinicId*; `питомец` ← *petId*; `владелец` ← *ownerId*; `врач` ← *vetId*; `начало` ← *startsAt*; `причина обращения` ← *reason*.
 - **События:** [Запись подтверждена](#appointmentconfirmed).
 - **Примеры:** [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
-- **Отказы:** [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now) (StartsInPast) · [Регистратура записывает только в свой филиал](scenarios.md#sc-appt-book-other-clinic) (NotClinicStaff) · [Запись — только с причиной обращения](scenarios.md#sc-appt-book-reason-empty) (ReasonEmpty)
+- **Отказы:** [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now) (StartsInPast) · [Регистратура записывает только в свой филиал](scenarios.md#sc-appt-book-other-clinic) (NotClinicStaff) · [Запись — только с причиной обращения](scenarios.md#sc-appt-book-reason-empty) (ReasonEmpty) · [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked) (OwnerBlocked) · [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased) (PetDeceased) · [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended) (ClinicSuspended) · [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic) (NotClinicVet)
 
 <a id="walkin"></a>
 
@@ -2124,7 +2124,7 @@ stateDiagram-v2
 - **Меняет:** `филиал` ← *clinicId*; `питомец` ← *petId*; `владелец` ← *ownerId*; `врач` ← *vetId*; `начало` ← now; `пришёл в` ← now; `причина обращения` ← *reason*.
 - **События:** [Питомец пришёл](#appointmentcheckedin).
 - **Примеры:** [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in)
-- **Отказы:** [Без записи — тоже с причиной обращения](scenarios.md#sc-appt-walk-in-reason-empty) (ReasonEmpty) · [Без записи оформляет регистратура своего филиала](scenarios.md#sc-appt-walk-in-other-clinic) (NotClinicStaff)
+- **Отказы:** [Без записи — тоже с причиной обращения](scenarios.md#sc-appt-walk-in-reason-empty) (ReasonEmpty) · [Без записи оформляет регистратура своего филиала](scenarios.md#sc-appt-walk-in-other-clinic) (NotClinicStaff) · [Без записи не принять — владелец заблокирован](scenarios.md#sc-appt-walk-in-owner-blocked) (OwnerBlocked) · [Без записи не принять — питомец умер](scenarios.md#sc-appt-walk-in-pet-deceased) (PetDeceased) · [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended) (ClinicSuspended) · [Без записи не принять — врач не работает в этом филиале](scenarios.md#sc-appt-walk-in-vet-other-clinic) (NotClinicVet)
 
 <a id="confirm"></a>
 
@@ -2494,7 +2494,7 @@ stateDiagram-v2
    1. `staffId.статус` = «работает» — иначе [StaffNotActive](#staffnotactive) *(только при вызове: кнопка может показаться, а команда — отказать)*
    2. не [сотрудник в персонале филиала](#rule-clinic-onstaff) — иначе [AlreadyOnStaff](#alreadyonstaff) *(только при вызове: кнопка может показаться, а команда — отказать)*
 - **Меняет:** `врачи` ← если `staffId.должность` = «врач», то `врачи` + {*staffId*}, иначе `врачи`; `медсёстры` ← если `staffId.должность` = «медсестра», то `медсёстры` + {*staffId*}, иначе `медсёстры`; `администраторы регистратуры` ← если `staffId.должность` = «администратор регистратуры», то `администраторы регистратуры` + {*staffId*}, иначе `администраторы регистратуры`; `управляющие` ← если `staffId.должность` = «управляющий», то `управляющие` + {*staffId*}, иначе `управляющие`.
-- **Примеры:** [Врач попадает в список врачей филиала](scenarios.md#sc-clinic-assign-vet) · [Управляющий — в список управляющих](scenarios.md#sc-clinic-assign-manager)
+- **Примеры:** [Врач попадает в список врачей филиала](scenarios.md#sc-clinic-assign-vet) · [Управляющий — в список управляющих](scenarios.md#sc-clinic-assign-manager) · [Медсестра — в список медсестёр](scenarios.md#sc-clinic-assign-nurse) · [Регистратор — в регистратуру](scenarios.md#sc-clinic-assign-receptionist)
 - **Отказы:** [Уволенного в персонал не включить](scenarios.md#sc-clinic-assign-dismissed) (StaffNotActive) · [Сотрудник уже в персонале](scenarios.md#sc-clinic-assign-twice) (AlreadyOnStaff) · [Нет такого сотрудника](scenarios.md#sc-clinic-assign-unknown) (NotFound) · [Регистратура персонал не меняет](scenarios.md#sc-clinic-receptionist-cannot) (ActorNotAllowed)
 
 <a id="unassignstaff"></a>
@@ -2507,7 +2507,7 @@ stateDiagram-v2
 - **Проверки:**
    1. [сотрудник в персонале филиала](#rule-clinic-onstaff) — иначе [NotOnStaff](#notonstaff) *(только при вызове: кнопка может показаться, а команда — отказать)*
 - **Меняет:** `врачи` ← `врачи` без *staffId*; `медсёстры` ← `медсёстры` без *staffId*; `администраторы регистратуры` ← `администраторы регистратуры` без *staffId*; `управляющие` ← `управляющие` без *staffId*.
-- **Примеры:** [Исключить из персонала](scenarios.md#sc-clinic-unassign)
+- **Примеры:** [Исключить из персонала](scenarios.md#sc-clinic-unassign) · [Исключить медсестру — из его списка](scenarios.md#sc-clinic-unassign-nurse) · [Исключить регистратора — из его списка](scenarios.md#sc-clinic-unassign-receptionist) · [Исключить управляющего — из его списка](scenarios.md#sc-clinic-unassign-manager)
 - **Отказы:** [Исключить можно только того, кто в персонале](scenarios.md#sc-clinic-unassign-absent) (NotOnStaff)
 
 <a id="suspend"></a>

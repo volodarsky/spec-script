@@ -2446,3 +2446,283 @@ func TestScenario_appt_reschedule_manager(t *testing.T) {
 	h.view(h.st.Appointment(appointment.ID), `{"vetId":"1002"}`)
 	h.events()
 }
+
+// Записать нельзя — владелец заблокирован
+func TestScenario_appt_book_owner_blocked(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-05T09:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"receptionistIds":["1003"]}`)
+	owner := domain.SampleOwner(domain.OwnerStatusBlocked)
+	h.patch(owner, `{"id":"1"}`)
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	staff := domain.SampleStaff(domain.StaffStatusActive)
+	h.patch(staff, `{"id":"1001"}`)
+	h.st.PutStaff(staff)
+	h.st.PutClinic(clinic)
+	h.st.PutOwner(owner)
+	h.st.PutPet(pet)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1003")
+	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
+	var in domain.BookInput
+	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"прививка"}`)
+	before := h.snapshot()
+	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/book", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"прививка"}`, func() error {
+		_, err := h.svc.Book(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
+		return err
+	})
+	h.isErr(err, domain.ErrOwnerBlocked)
+	h.untouched(before)
+	h.journaled("Book", "OwnerBlocked", "1003", "Receptionist")
+}
+
+// Записать нельзя — питомец умер
+func TestScenario_appt_book_pet_deceased(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-05T09:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"receptionistIds":["1003"]}`)
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	pet := domain.SamplePet(domain.PetStatusDeceased)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	staff := domain.SampleStaff(domain.StaffStatusActive)
+	h.patch(staff, `{"id":"1001"}`)
+	h.st.PutStaff(staff)
+	h.st.PutClinic(clinic)
+	h.st.PutOwner(owner)
+	h.st.PutPet(pet)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1003")
+	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
+	var in domain.BookInput
+	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"прививка"}`)
+	before := h.snapshot()
+	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/book", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"прививка"}`, func() error {
+		_, err := h.svc.Book(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
+		return err
+	})
+	h.isErr(err, domain.ErrPetDeceased)
+	h.untouched(before)
+	h.journaled("Book", "PetDeceased", "1003", "Receptionist")
+}
+
+// Записать нельзя — филиал временно закрыт
+func TestScenario_appt_book_clinic_suspended(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-05T09:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusSuspended)
+	h.patch(clinic, `{"vetIds":["1001"],"receptionistIds":["1003"]}`)
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	staff := domain.SampleStaff(domain.StaffStatusActive)
+	h.patch(staff, `{"id":"1001"}`)
+	h.st.PutStaff(staff)
+	h.st.PutClinic(clinic)
+	h.st.PutOwner(owner)
+	h.st.PutPet(pet)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1003")
+	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
+	var in domain.BookInput
+	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"прививка"}`)
+	before := h.snapshot()
+	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/book", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"прививка"}`, func() error {
+		_, err := h.svc.Book(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
+		return err
+	})
+	h.isErr(err, domain.ErrClinicSuspended)
+	h.untouched(before)
+	h.journaled("Book", "ClinicSuspended", "1003", "Receptionist")
+}
+
+// Записать нельзя — врач не работает в этом филиале
+func TestScenario_appt_book_vet_other_clinic(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-05T09:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":[],"receptionistIds":["1003"]}`)
+	h.st.PutClinic(clinic)
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	h.st.PutOwner(owner)
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	h.st.PutPet(pet)
+	staff := domain.SampleStaff(domain.StaffStatusActive)
+	h.patch(staff, `{"id":"1001"}`)
+	h.st.PutStaff(staff)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1003")
+	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
+	var in domain.BookInput
+	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"прививка"}`)
+	before := h.snapshot()
+	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/book", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"прививка"}`, func() error {
+		_, err := h.svc.Book(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
+		return err
+	})
+	h.isErr(err, domain.ErrNotClinicVet)
+	h.untouched(before)
+	h.journaled("Book", "NotClinicVet", "1003", "Receptionist")
+}
+
+// Без записи не принять — владелец заблокирован
+func TestScenario_appt_walk_in_owner_blocked(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-05T09:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"receptionistIds":["1003"]}`)
+	owner := domain.SampleOwner(domain.OwnerStatusBlocked)
+	h.patch(owner, `{"id":"1"}`)
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	staff := domain.SampleStaff(domain.StaffStatusActive)
+	h.patch(staff, `{"id":"1001"}`)
+	h.st.PutStaff(staff)
+	h.st.PutClinic(clinic)
+	h.st.PutOwner(owner)
+	h.st.PutPet(pet)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1003")
+	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
+	var in domain.WalkInInput
+	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","reason":"порезал лапу"}`)
+	before := h.snapshot()
+	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/walk-in", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","reason":"порезал лапу"}`, func() error {
+		_, err := h.svc.WalkIn(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
+		return err
+	})
+	h.isErr(err, domain.ErrOwnerBlocked)
+	h.untouched(before)
+	h.journaled("WalkIn", "OwnerBlocked", "1003", "Receptionist")
+}
+
+// Без записи не принять — питомец умер
+func TestScenario_appt_walk_in_pet_deceased(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-05T09:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"receptionistIds":["1003"]}`)
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	pet := domain.SamplePet(domain.PetStatusDeceased)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	staff := domain.SampleStaff(domain.StaffStatusActive)
+	h.patch(staff, `{"id":"1001"}`)
+	h.st.PutStaff(staff)
+	h.st.PutClinic(clinic)
+	h.st.PutOwner(owner)
+	h.st.PutPet(pet)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1003")
+	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
+	var in domain.WalkInInput
+	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","reason":"порезал лапу"}`)
+	before := h.snapshot()
+	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/walk-in", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","reason":"порезал лапу"}`, func() error {
+		_, err := h.svc.WalkIn(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
+		return err
+	})
+	h.isErr(err, domain.ErrPetDeceased)
+	h.untouched(before)
+	h.journaled("WalkIn", "PetDeceased", "1003", "Receptionist")
+}
+
+// Без записи не принять — филиал временно закрыт
+func TestScenario_appt_walk_in_clinic_suspended(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-05T09:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusSuspended)
+	h.patch(clinic, `{"vetIds":["1001"],"receptionistIds":["1003"]}`)
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	staff := domain.SampleStaff(domain.StaffStatusActive)
+	h.patch(staff, `{"id":"1001"}`)
+	h.st.PutStaff(staff)
+	h.st.PutClinic(clinic)
+	h.st.PutOwner(owner)
+	h.st.PutPet(pet)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1003")
+	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
+	var in domain.WalkInInput
+	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","reason":"порезал лапу"}`)
+	before := h.snapshot()
+	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/walk-in", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","reason":"порезал лапу"}`, func() error {
+		_, err := h.svc.WalkIn(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
+		return err
+	})
+	h.isErr(err, domain.ErrClinicSuspended)
+	h.untouched(before)
+	h.journaled("WalkIn", "ClinicSuspended", "1003", "Receptionist")
+}
+
+// Без записи не принять — врач не работает в этом филиале
+func TestScenario_appt_walk_in_vet_other_clinic(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-05T09:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":[],"receptionistIds":["1003"]}`)
+	h.st.PutClinic(clinic)
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	h.st.PutOwner(owner)
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	h.st.PutPet(pet)
+	staff := domain.SampleStaff(domain.StaffStatusActive)
+	h.patch(staff, `{"id":"1001"}`)
+	h.st.PutStaff(staff)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1003")
+	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
+	var in domain.WalkInInput
+	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","reason":"порезал лапу"}`)
+	before := h.snapshot()
+	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/walk-in", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","reason":"порезал лапу"}`, func() error {
+		_, err := h.svc.WalkIn(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
+		return err
+	})
+	h.isErr(err, domain.ErrNotClinicVet)
+	h.untouched(before)
+	h.journaled("WalkIn", "NotClinicVet", "1003", "Receptionist")
+}
