@@ -55,6 +55,12 @@ func (s *LotService) createLot(ctx context.Context, st Store, actor Actor, in Cr
 	if !specrt.OneOf(actor.Role, RoleClerk) {
 		return nil, specrt.ErrActorNotAllowed
 	}
+	if !specrt.SafeInteger(in.Norm) {
+		return nil, specrt.Invalid("norm", "integerRange")
+	}
+	if !specrt.SafeInteger(in.Price) {
+		return nil, specrt.Invalid("price", "integerRange")
+	}
 	if in.Wagons < -2147483648 || in.Wagons > 2147483647 {
 		return nil, specrt.ErrInvalidInput.With("wagons: вне диапазона int32")
 	}
@@ -218,6 +224,9 @@ func (s *LotService) ship(ctx context.Context, st Store, actor Actor, x *Lot, in
 	if !specrt.OneOf(actor.Role, RoleClerk) {
 		return nil, specrt.ErrActorNotAllowed
 	}
+	if !specrt.SafeInteger(in.MinTons) {
+		return nil, specrt.Invalid("minTons", "integerRange")
+	}
 	switch x.Status {
 	case LotStatusOpen:
 	case LotStatusShipped:
@@ -236,7 +245,13 @@ func (s *LotService) ship(ctx context.Context, st Store, actor Actor, x *Lot, in
 	prev := specrt.Clone(x)                                // до команды: self в @ensures
 	var evLotShipped_cost int64 = (x.Tons * x.Price) / 100 // LotShipped.cost = self.tons * self.price / 100
 	x.Status = LotStatusShipped
-	out.Events = append(out.Events, specrt.Event{Name: "LotShipped", Aggregate: "Lot", ID: x.ID, Data: LotShipped{LotID: x.ID, Tons: x.Tons, Cost: evLotShipped_cost}})
+	{
+		payload := LotShipped{LotID: x.ID, Tons: x.Tons, Cost: evLotShipped_cost}
+		if err := CheckLotShippedIntegers(payload); err != nil {
+			return nil, err
+		}
+		out.Events = append(out.Events, specrt.Event{Name: "LotShipped", Aggregate: "Lot", ID: x.ID, Data: payload})
+	}
 
 	if err := CheckLot(x); err != nil {
 		return nil, err

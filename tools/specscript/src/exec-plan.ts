@@ -29,7 +29,8 @@
 // Закреплено: exec-plan.test.ts (Invoice.Pay, полнота на контрольных проектах), features «(A01)» (фабрика, снимок,
 // условные вызовы и создание), сценарные тесты R01, R03, R16, R18 — на обоих исполнителях.
 import type { IR, Command, Aggregate } from './lib.ts';
-import { branchesOf, createsOf, eachesOf, agentParams, transitionSources, intRange, refParams } from './lib.ts';
+import { branchesOf, createsOf, eachesOf, agentParams, transitionSources, refParams } from './lib.ts';
+import { jsonInteger } from './bigint.ts';
 import type { Branch, SourcePoint } from './command-ir.ts';
 import { relsOf, relOrMany, earlyReads, ruleCall, type EarlyRead } from './cel-go.ts';
 import { dependencies, invocationExpressions, accessChains, chainText, type AccessChain } from './dependencies.ts';
@@ -132,7 +133,7 @@ export function commandPlan(ir: IR, aggregate: string, command: string, index: I
   const params = Object.entries(c.params);
   const refs = new Set(refParams(c).map(r => r.name));   // пустой код ссылки — InvalidInput (#3)
   const checked = params.filter(([n, p]: [string, any]) => p.type === 'enum' || (p.type === 'list' && p.of?.type === 'enum')
-    || (p.type === 'int' && intRange(p.bits)) || p.type === 'json' || refs.has(n));
+    || jsonInteger(p) || p.type === 'json' || refs.has(n));
   if (checked.length) prologue.push(mk('input', { at: src?.declaration, name: checked.map(([n]) => n).join(', '), fails: ['InvalidInput'] }));
   if (!F) {
     const errs = [...new Set([...Object.values(c.forbidden ?? {}), ...(a.terminalError && a.terminal.some(t => !c.from.includes(t) && !c.forbidden?.[t]) ? [a.terminalError] : [])])];
@@ -438,7 +439,7 @@ export function structureProblems(ir: IR, p: CommandPlan): string[] {
   const pro = p.prologue;
   for (const o of pro) if (!PROLOGUE.includes(o.kind)) out.push(`пролог: операция ${tag(o)} не на месте`);
   const checked = Object.values<any>(c.params).some(pd => pd.type === 'enum' || (pd.type === 'list' && pd.of?.type === 'enum')
-    || (pd.type === 'int' && intRange(pd.bits)) || pd.type === 'json') || refParams(c).length > 0;
+    || jsonInteger(pd) || pd.type === 'json') || refParams(c).length > 0;
   exactly('пролог', pro, 'load', F ? [] : ['load']);
   exactly('пролог', pro, 'actor', ['actor']);
   exactly('пролог', pro, 'input', checked ? ['input'] : []);

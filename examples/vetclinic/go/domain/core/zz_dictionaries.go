@@ -9,6 +9,9 @@ import (
 )
 
 func CheckBreed(x *Breed) error {
+	if err := CheckBreedIntegers(x); err != nil {
+		return err
+	}
 	if x.SortOrder < -2147483648 || x.SortOrder > 2147483647 {
 		return &specrt.InvariantError{Aggregate: "Breed", ID: "range-sortOrder"}
 	}
@@ -76,6 +79,9 @@ func mustJSON(x any, s string) {
 }
 
 func CheckPriceItem(x *PriceItem) error {
+	if err := CheckPriceItemIntegers(x); err != nil {
+		return err
+	}
 	if x.SortOrder < -2147483648 || x.SortOrder > 2147483647 {
 		return &specrt.InvariantError{Aggregate: "PriceItem", ID: "range-sortOrder"}
 	}
@@ -134,6 +140,9 @@ type PriceItemListQuery struct {
 }
 
 func CheckDiagnosis(x *Diagnosis) error {
+	if err := CheckDiagnosisIntegers(x); err != nil {
+		return err
+	}
 	if x.SortOrder < -2147483648 || x.SortOrder > 2147483647 {
 		return &specrt.InvariantError{Aggregate: "Diagnosis", ID: "range-sortOrder"}
 	}
@@ -190,6 +199,9 @@ type DiagnosisListQuery struct {
 }
 
 func CheckVaccine(x *Vaccine) error {
+	if err := CheckVaccineIntegers(x); err != nil {
+		return err
+	}
 	if x.SortOrder < -2147483648 || x.SortOrder > 2147483647 {
 		return &specrt.InvariantError{Aggregate: "Vaccine", ID: "range-sortOrder"}
 	}
@@ -246,6 +258,9 @@ type VaccineListQuery struct {
 }
 
 func CheckDictSpecies(x *DictSpecies) error {
+	if err := CheckDictSpeciesIntegers(x); err != nil {
+		return err
+	}
 	if x.SortOrder < -2147483648 || x.SortOrder > 2147483647 {
 		return &specrt.InvariantError{Aggregate: "DictSpecies", ID: "range-sortOrder"}
 	}

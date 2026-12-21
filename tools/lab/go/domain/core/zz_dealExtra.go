@@ -7,6 +7,9 @@ import (
 )
 
 func checkDealExtra(x *DealExtra) error {
+	if err := CheckDealExtraIntegers(x); err != nil {
+		return err
+	}
 	if !(specrt.OneOf(x.Status, ExtraStatusActive)) {
 		return &specrt.InvariantError{Aggregate: "DealExtra", ID: "enum-status"}
 	}

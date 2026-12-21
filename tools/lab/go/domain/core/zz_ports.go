@@ -602,6 +602,11 @@ func (s *Base) GetCaseType(ctx context.Context, id string) (*CaseType, error) {
 		x, err = st.CaseTypes().Peek(ctx, id)
 		return err
 	})
+	if err == nil {
+		if err := CheckCaseTypeIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }
 
@@ -646,6 +651,11 @@ func (s *Base) GetReview(ctx context.Context, id string) (*Review, error) {
 		x, err = st.Reviews().Peek(ctx, id)
 		return err
 	})
+	if err == nil {
+		if err := CheckReviewIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }
 
@@ -657,6 +667,11 @@ func (s *Base) GetTask(ctx context.Context, id string) (*Task, error) {
 		x, err = st.Tasks().Peek(ctx, id)
 		return err
 	})
+	if err == nil {
+		if err := CheckTaskIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }
 
@@ -668,6 +683,11 @@ func (s *Base) GetCase(ctx context.Context, id string) (*Case, error) {
 		x, err = st.Cases().Peek(ctx, id)
 		return err
 	})
+	if err == nil {
+		if err := CheckCaseIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }
 
@@ -679,6 +699,11 @@ func (s *Base) GetWorkCalendar(ctx context.Context, id string) (*WorkCalendar, e
 		x, err = st.WorkCalendars().Peek(ctx, id)
 		return err
 	})
+	if err == nil {
+		if err := CheckWorkCalendarIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }
 
@@ -723,6 +748,11 @@ func (s *Base) GetProbe(ctx context.Context, id string) (*Probe, error) {
 		x, err = st.Probes().Peek(ctx, id)
 		return err
 	})
+	if err == nil {
+		if err := CheckProbeIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }
 
@@ -745,6 +775,11 @@ func (s *Base) GetPool(ctx context.Context, id string) (*Pool, error) {
 		x, err = st.Pools().Peek(ctx, id)
 		return err
 	})
+	if err == nil {
+		if err := CheckPoolIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }
 
@@ -756,6 +791,11 @@ func (s *Base) GetDealExtra(ctx context.Context, id string) (*DealExtra, error) 
 		x, err = st.DealExtras().Peek(ctx, id)
 		return err
 	})
+	if err == nil {
+		if err := CheckDealExtraIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }
 
@@ -767,6 +807,11 @@ func (s *Base) GetDeal(ctx context.Context, id string) (*Deal, error) {
 		x, err = st.Deals().Peek(ctx, id)
 		return err
 	})
+	if err == nil {
+		if err := CheckDealIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }
 
@@ -778,6 +823,11 @@ func (s *Base) GetTicket(ctx context.Context, id string) (*Ticket, error) {
 		x, err = st.Tickets().Peek(ctx, id)
 		return err
 	})
+	if err == nil {
+		if err := CheckTicketIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }
 
@@ -789,6 +839,11 @@ func (s *Base) GetLot(ctx context.Context, id string) (*Lot, error) {
 		x, err = st.Lots().Peek(ctx, id)
 		return err
 	})
+	if err == nil {
+		if err := CheckLotIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }
 
@@ -800,6 +855,11 @@ func (s *Base) GetMeter(ctx context.Context, id string) (*Meter, error) {
 		x, err = st.Meters().Peek(ctx, id)
 		return err
 	})
+	if err == nil {
+		if err := CheckMeterIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }
 
@@ -811,6 +871,11 @@ func (s *Base) GetDictCaseKind(ctx context.Context, id string) (*DictCaseKind, e
 		x, err = st.DictCaseKinds().Peek(ctx, id)
 		return err
 	})
+	if err == nil {
+		if err := CheckDictCaseKindIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }
 
@@ -822,5 +887,10 @@ func (s *Base) GetDictChannel(ctx context.Context, id string) (*DictChannel, err
 		x, err = st.DictChannels().Peek(ctx, id)
 		return err
 	})
+	if err == nil {
+		if err := CheckDictChannelIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }

@@ -7,6 +7,9 @@ import (
 )
 
 func CheckVisit(x *Visit) error {
+	if err := CheckVisitIntegers(x); err != nil {
+		return err
+	}
 	if !(specrt.OneOf(x.Status, VisitStatusInProgress, VisitStatusCompleted)) {
 		return &specrt.InvariantError{Aggregate: "Visit", ID: "enum-status"}
 	}

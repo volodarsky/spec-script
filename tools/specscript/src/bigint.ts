@@ -18,6 +18,11 @@ export const outOfInt64 = (v: bigint | string) => `«${v}» — вне int64 (о
 // тип поля IR: целое с @bigint; список таких целых
 export const bigOne = (f: any): boolean => f?.type === 'int' && f.big === true;
 export const bigList = (f: any): boolean => f?.type === 'list' && bigOne(f.of);
+// Внешнее представление — обычное JSON-число, у списка проверяется каждый элемент.
+export const jsonInteger = (f: any): boolean => {
+  const item = f?.type === 'list' ? f.of : f;
+  return item?.type === 'int' && !item.big;
+};
 
 // значение во внешнем контракте (тело HTTP, данные события): целое с @bigint — десятичной строкой; types — модели IR
 export function wireOf(fields: Record<string, any> | undefined, v: unknown, types: Record<string, any> = {}): unknown {

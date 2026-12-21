@@ -88,10 +88,7 @@ func (s *ReviewService) ReviewStats(ctx context.Context, actor Actor, in ReviewS
 		}
 		return nil
 	})
-	if res == nil {
-		res = []ReviewStatsRow{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckReviewStatsRowIntegers)
 }
 
 // ReviewsDone — представление: self.status == 'Done'; порядок: startedOn.
@@ -131,8 +128,5 @@ func (s *ReviewService) ReviewsDone(ctx context.Context, actor Actor, in Reviews
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Review{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckReviewIntegers)
 }

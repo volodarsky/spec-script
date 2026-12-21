@@ -156,8 +156,9 @@ func (s *InvoiceService) InvoicesOfOwner(ctx context.Context, actor Actor, in In
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Invoice{}
+	res, err = specrt.CheckedRows(res, err, CheckInvoiceIntegers)
+	if err != nil {
+		return specrt.PageOf[*Invoice]{}, err
 	}
 	return specrt.PageOf[*Invoice]{Items: res, Cursor: next}, err
 }
@@ -196,10 +197,7 @@ func (s *InvoiceService) InvoicesOfOwnerAll(ctx context.Context, actor Actor, in
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Invoice{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckInvoiceIntegers)
 }
 
 // UnpaidInvoices — представление: self.clinicId == input.clinicId && self.status in ['Issued', 'PartiallyPaid']; порядок: issuedAt.
@@ -240,10 +238,7 @@ func (s *InvoiceService) UnpaidInvoices(ctx context.Context, actor Actor, in Unp
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Invoice{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckInvoiceIntegers)
 }
 
 // UnpaidInvoicesCount — сколько записей в UnpaidInvoices (@count), без страниц.
@@ -352,8 +347,5 @@ func (s *InvoiceService) ClinicRevenue(ctx context.Context, actor Actor, in Clin
 		}
 		return nil
 	})
-	if res == nil {
-		res = []RevenueRow{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckRevenueRowIntegers)
 }

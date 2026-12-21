@@ -22,7 +22,7 @@ func (s *MeterService) ReadMeter(ctx context.Context, actor Actor, id string) (*
 		if x, err = st.Meters().Peek(ctx, id); err != nil {
 			return err
 		}
-		return nil
+		return CheckMeterIntegers(x)
 	})
 	if err != nil {
 		return nil, err

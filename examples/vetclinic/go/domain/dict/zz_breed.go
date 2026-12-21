@@ -291,7 +291,7 @@ func (s *DictService) ReadBreed(ctx context.Context, actor Actor, id string) (*B
 		if x, err = st.Breeds().Peek(ctx, id); err != nil {
 			return err
 		}
-		return nil
+		return CheckBreedIntegers(x)
 	})
 	if err != nil {
 		return nil, err
@@ -357,8 +357,5 @@ func (s *DictService) BreedList(ctx context.Context, actor Actor, in BreedListIn
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Breed{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckBreedIntegers)
 }

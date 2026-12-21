@@ -51,10 +51,7 @@ func (s *TaskService) TasksOfCase(ctx context.Context, actor Actor, in TasksOfCa
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Task{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckTaskIntegers)
 }
 
 // TaskDues — представление: self.caseId == input.caseId; порядок: note; проекция TaskDue.
@@ -166,10 +163,7 @@ func (s *TaskService) FindTasks(ctx context.Context, actor Actor, in FindTasksIn
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Task{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckTaskIntegers)
 }
 
 // FindTasksCount — сколько записей в FindTasks (@count), без страниц.

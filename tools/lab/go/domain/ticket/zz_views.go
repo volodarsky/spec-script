@@ -54,10 +54,7 @@ func (s *TicketService) StaleTickets(ctx context.Context, actor Actor, in StaleT
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Ticket{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckTicketIntegers)
 }
 
 // DueWithin — представление: has(self.deadlineAt) && self.deadlineAt <= addWorkHours(now, input.hours).
@@ -80,6 +77,9 @@ func (s *TicketService) DueWithin(ctx context.Context, actor Actor, in DueWithin
 		})
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
+		}
+		if !specrt.SafeInteger(in.Hours) {
+			return specrt.Invalid("hours", "integerRange")
 		}
 		// значения условий для SQL (Postgres): addWorkHours(now, input.hours)
 		q := DueWithinQuery{In: in, Args: []any{specrt.SQLArg(wcal.AddWorkHours(now, in.Hours, TimeZone))}, Exact: true}
@@ -104,8 +104,5 @@ func (s *TicketService) DueWithin(ctx context.Context, actor Actor, in DueWithin
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Ticket{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckTicketIntegers)
 }

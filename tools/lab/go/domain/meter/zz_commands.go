@@ -167,7 +167,13 @@ func (s *MeterService) read(ctx context.Context, st Store, actor Actor, x *Meter
 		x.Reading = setReading
 		x.Marks = setMarks
 		x.Step = setStep
-		out.Events = append(out.Events, specrt.Event{Name: "MeterRead", Aggregate: "Meter", ID: x.ID, Data: MeterRead{MeterID: x.ID, Serial: x.Serial, Reading: evMeterRead_reading, Step: x.Step}})
+		{
+			payload := MeterRead{MeterID: x.ID, Serial: x.Serial, Reading: evMeterRead_reading, Step: x.Step}
+			if err := CheckMeterReadIntegers(payload); err != nil {
+				return nil, err
+			}
+			out.Events = append(out.Events, specrt.Event{Name: "MeterRead", Aggregate: "Meter", ID: x.ID, Data: payload})
+		}
 	}
 
 	if err := CheckMeter(x); err != nil {

@@ -7,6 +7,9 @@ import (
 )
 
 func CheckReview(x *Review) error {
+	if err := CheckReviewIntegers(x); err != nil {
+		return err
+	}
 	if x.Score < -2147483648 || x.Score > 2147483647 {
 		return &specrt.InvariantError{Aggregate: "Review", ID: "range-score"}
 	}

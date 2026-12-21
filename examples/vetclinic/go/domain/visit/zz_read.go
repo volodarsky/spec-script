@@ -40,7 +40,7 @@ func (s *VisitService) ReadVisit(ctx context.Context, actor Actor, id string) (*
 		}()) {
 			return specrt.ErrNotFound
 		}
-		return nil
+		return CheckVisitIntegers(x)
 	})
 	if err != nil {
 		return nil, err

@@ -193,7 +193,7 @@ func (s *DictService) ReadDictCaseKind(ctx context.Context, actor Actor, id stri
 		if x, err = st.DictCaseKinds().Peek(ctx, id); err != nil {
 			return err
 		}
-		return nil
+		return CheckDictCaseKindIntegers(x)
 	})
 	if err != nil {
 		return nil, err
@@ -259,8 +259,5 @@ func (s *DictService) DictCaseKindList(ctx context.Context, actor Actor, in Dict
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*DictCaseKind{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckDictCaseKindIntegers)
 }

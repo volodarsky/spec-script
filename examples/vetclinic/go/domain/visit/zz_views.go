@@ -61,8 +61,5 @@ func (s *VisitService) VisitsOfPet(ctx context.Context, actor Actor, in VisitsOf
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Visit{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckVisitIntegers)
 }

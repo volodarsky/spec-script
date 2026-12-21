@@ -7,6 +7,9 @@ import (
 )
 
 func CheckDeal(x *Deal) error {
+	if err := CheckDealIntegers(x); err != nil {
+		return err
+	}
 	if x.Qty < -2147483648 || x.Qty > 2147483647 {
 		return &specrt.InvariantError{Aggregate: "Deal", ID: "range-qty"}
 	}

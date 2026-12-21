@@ -285,7 +285,7 @@ func (s *DictService) ReadCaseType(ctx context.Context, actor Actor, id string) 
 		if x, err = st.CaseTypes().Peek(ctx, id); err != nil {
 			return err
 		}
-		return nil
+		return CheckCaseTypeIntegers(x)
 	})
 	if err != nil {
 		return nil, err
@@ -351,8 +351,5 @@ func (s *DictService) CaseTypeList(ctx context.Context, actor Actor, in CaseType
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*CaseType{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckCaseTypeIntegers)
 }

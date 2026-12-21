@@ -9,19 +9,58 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const lab = fileURLToPath(new URL('../../lab/go/', import.meta.url));
+const vet = fileURLToPath(new URL('../../../examples/vetclinic/go/', import.meta.url));
 
-function probe(pkg: string, src: string) {
+function probe(pkg: string, src: string, root = lab) {
   const dir = mkdtempSync(join(tmpdir(), 'specscript-go-'));
   try {
     const file = join(dir, 'probe_test.go'), overlay = join(dir, 'overlay.json');
     writeFileSync(file, 'package ' + pkg + '\n' + src);
-    writeFileSync(overlay, JSON.stringify({ Replace: { [join(lab, pkg, 'probe_test.go')]: file } }));
+    writeFileSync(overlay, JSON.stringify({ Replace: { [join(root, pkg, 'probe_test.go')]: file } }));
     const r = spawnSync('go', ['test', '-overlay', overlay, '-count=1', '-v', '-run', '^TestProbe$', './' + pkg],
-      { cwd: lab, encoding: 'utf8' });
+      { cwd: root, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stdout, /--- PASS: TestProbe/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
+
+test('диапазон JSON в Go: элементы списков, вложенные модели и исключение @bigint', () => {
+  probe('domain', `
+import (
+	"errors"
+	"testing"
+
+	"specdev/specscript/specrt"
+)
+
+func TestProbe(t *testing.T) {
+	m := SampleMeter(MeterStatusActive)
+	m.Serial, m.Marks = 1<<63-1, []int64{-1 << 63, 1<<63-1}
+	if err := CheckMeter(m); err != nil { t.Fatal(err) }
+	var bad *specrt.InvariantError
+	c := &WorkCalendar{ShortHours: []int64{8, -9007199254740992}}
+	if err := CheckWorkCalendar(c); !errors.As(err, &bad) || bad.ID != "range-shortHours" {
+		t.Fatalf("list: %v", err)
+	}
+}
+`);
+  probe('domain', `
+import (
+	"errors"
+	"testing"
+
+	"specdev/specscript/specrt"
+)
+
+func TestProbe(t *testing.T) {
+	var bad *specrt.InvariantError
+	x := &Invoice{Lines: []InvoiceLine{{Price: 1}, {Price: 9007199254740993}}}
+	if err := CheckInvoice(x); !errors.As(err, &bad) || bad.Aggregate != "InvoiceLine" || bad.ID != "range-price" {
+		t.Fatalf("nested field: %v", err)
+	}
+}
+`, vet);
+});
 
 test('MemStore: одна запись в транзакции, независимые копии, приоритет отказов и откат', () => {
   probe('domain', `

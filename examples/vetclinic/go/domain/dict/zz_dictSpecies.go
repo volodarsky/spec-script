@@ -193,7 +193,7 @@ func (s *DictService) ReadDictSpecies(ctx context.Context, actor Actor, id strin
 		if x, err = st.DictSpeciess().Peek(ctx, id); err != nil {
 			return err
 		}
-		return nil
+		return CheckDictSpeciesIntegers(x)
 	})
 	if err != nil {
 		return nil, err
@@ -259,8 +259,5 @@ func (s *DictService) DictSpeciesList(ctx context.Context, actor Actor, in DictS
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*DictSpecies{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckDictSpeciesIntegers)
 }

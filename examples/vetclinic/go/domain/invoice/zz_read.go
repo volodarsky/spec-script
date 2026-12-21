@@ -40,7 +40,7 @@ func (s *InvoiceService) ReadInvoice(ctx context.Context, actor Actor, id string
 		}()) {
 			return specrt.ErrNotFound
 		}
-		return nil
+		return CheckInvoiceIntegers(x)
 	})
 	if err != nil {
 		return nil, err

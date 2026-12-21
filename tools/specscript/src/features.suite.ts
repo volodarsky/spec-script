@@ -8947,11 +8947,10 @@ test('гарантии (F02, M3): Go-тест — после ожидаемог�
     assert.notEqual(r.status, 0, `${r.stdout}${r.stderr}`);
     return `${r.stdout}${r.stderr}`;
   };
-  const paid1 = '\t\tout.Events = append(out.Events, specrt.Event{Name: "Paid1", Aggregate: "Account", ID: x.ID, Data: Paid1{AccountID: x.ID, Amount: in.Amount}})\n';
-  const closed = '\t\tout.Events = append(out.Events, specrt.Event{Name: "Closed", Aggregate: "Account", ID: x.ID, Data: Closed{AccountID: x.ID}})\n';
-  assert.ok(src.includes(paid1 + closed));
-  // события местами — падает только сценарий с eventsInOrder
-  const order = run(src.replace(paid1 + closed, closed + paid1));
+  // Меняем уже собранные события местами независимо от способа подготовки данных Paid1.
+  const closed = /^.*out\.Events = append\(out\.Events, .*Name: "Closed".*$/m;
+  assert.match(src, closed);
+  const order = run(src.replace(closed, '$&\n\t\tout.Events[0], out.Events[1] = out.Events[1], out.Events[0]'));
   assert.match(order, /--- FAIL: TestScenario_order[^]*события в порядке \[Closed Paid1\], ожидался \[Paid1 Closed\] \(eventsInOrder\)/);
   assert.doesNotMatch(order, /--- FAIL: TestScenario_(kept|refused)/);
   // поле, которое не должно меняться
@@ -10048,7 +10047,7 @@ test('контракт int64: во вложенной модели провер�
   const ir = JSON.parse(readFileSync(join(TOOLS, '../../examples/vetclinic/out/model.ir.json'), 'utf8'));
   const invoice = ir.aggregates.Invoice;
   invoice.invariants = [];
-  const data = { lines: [{ price: 7 }, { price: 9007199254740993n }] };
+  const data = { total: 7, paid: 0, lines: [{ price: 7 }, { price: 9007199254740993n }] };
   assert.throws(() => createSimulator(ir).violated(invoice, data), /9007199254740993.*Invoice\.lines\[1\]\.price.*@bigint/);
   ir.types.InvoiceLine.price.big = true;
   assert.deepEqual(createSimulator(ir).violated(invoice, data), []);
@@ -10179,4 +10178,152 @@ test('контракт int64: показание связанного счётч
     assert.equal(bad.ok, false, bad.out);
     assert.match(bad.out, expected);
   }
+});
+
+test('Go: диапазон JSON при записи, в событиях, проекции и сводке на обоих хранилищах', { skip: !HAS_GO }, () => {
+  const dir = project(COMMON + `
+@event model Added { amount: int64; }
+model Row { amount: int64; }
+model Total { status: S; amount: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{id:"a", amount:1, serial:0})
+@derived("bonus", "self.amount == 11 ? self.amount + 9007199254740991 : 0")
+model Wallet {
+  id: string; @status status: S; amount: int64; @bigint serial: int64;
+}
+@commands(Wallet)
+interface Commands {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ set: #{ amount: "self.amount + input.delta" }, emits: #["Added"] })
+  @eventField(Added, "amount", "self.amount + input.extra")
+  Add(delta: int64, extra: int64): void;
+  @by(Actor.System) @internalCommand @from(S.Active)
+  @branch(#{ set: #{ amount: "self.amount + 1" }, emits: #["Added"] })
+  Credit(): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ set: #{ amount: "self.amount + input.delta" }, invokes: #[#{command:"target.Credit"}] })
+  Pair(@ref(Wallet, "target") targetId: string, delta: int64): void;
+}
+@views(Wallet)
+interface Views {
+  @by(Actor.Clerk) @orderBy("amount") @project(#{ amount: "self.amount + 2" }) Plus(): Row[];
+  @by(Actor.Clerk) @filter("self.amount >= input.min") WalletsFrom(min: int64): Wallet[];
+  @by(Actor.Clerk) @groupBy("status") @totals(#{amount:"sum(self.amount)"}) Totals(): Total[];
+}
+`, SCEN(`
+  - id: w/add
+    section: s
+    title: Обычное пополнение
+    given: { Wallet: { id: a, status: Active, amount: 1 } }
+    when: { Add: { delta: 2, extra: 3 }, by: Clerk }
+    then:
+      Wallet: { amount: 3 }
+      events: [{ Added: { amount: 4 } }]
+`));
+  if (process.env.SPEC_PG_URL) writeFileSync(join(dir, 'profile.yaml'),
+    'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  writeFileSync(join(dir, 'go/tests/precision_test.go'), `package tests
+import (
+  "testing"
+  "errors"
+  "os"
+  "specdev/t/domain"
+  "specdev/specscript/specrt"
+)
+func TestPrecision(t *testing.T) {
+  const max = 9007199254740991
+  actor := domain.ActorClerk
+  t.Run("http",func(t *testing.T) {
+    h := newHarness(t)
+    h.st.PutWallet(&domain.Wallet{ID:"a", Status:domain.SActive, Amount:10, Serial:9223372036854775807})
+    before := h.st.Wallet("a")
+    post := func(delta int64, status int) {
+      t.Helper()
+      body := jsonText(map[string]int64{"delta":delta, "extra":0})
+      r := h.http(actor,"POST","/wallets/a/add",body)
+      if r.Code != status { t.Fatalf("%d: %s",r.Code,r.Body) }
+    }
+    post(max+1, 400)
+    post(1, 500) // сумма 11 допустима, вычисляемый bonus — нет
+    if after := h.st.Wallet("a"); *after != *before || len(h.st.Events()) != 0 { t.Fatal("commit after rejected POST") }
+    if r := h.http(actor,"GET","/wallets/views/wallets-from?min=-9007199254740992",""); r.Code != 400 {
+      t.Fatalf("query: %d %s", r.Code, r.Body)
+    }
+    post(-1,200)
+    h.st.PutWallet(&domain.Wallet{ID:"b", Status:domain.SActive, Amount:11})
+    if x,err := h.svc.GetWallet(h.ctx,"b"); err == nil || x != nil { t.Fatalf("Get: %+v %v",x,err) }
+    if r := h.http(actor,"GET","/wallets/b",""); r.Code != 500 { t.Fatalf("GET: %d %s",r.Code,r.Body) }
+  })
+  for _, tc := range []struct{ name string; delta, extra int64; model string }{
+    {"state", 2, 0, "Wallet"}, {"event", -1, 2, "Added"},
+  } {
+    t.Run(tc.name, func(t *testing.T) {
+      h := newHarness(t)
+      h.st.PutWallet(&domain.Wallet{ID:"a", Status:domain.SActive, Amount:max, Serial:9223372036854775807})
+      before := h.st.Wallet("a")
+      out, err := h.svc.Add(h.ctx,actor,"a",domain.AddInput{Delta:tc.delta, Extra:tc.extra})
+      var bad *specrt.InvariantError
+      if !errors.As(err,&bad) || bad.Aggregate != tc.model || bad.ID != "range-amount" {
+        t.Errorf("wrong error: %v", err)
+      }
+      if after := h.st.Wallet("a"); *after != *before || len(h.st.Events()) != 0 || len(out.Events) != 0 {
+        t.Fatalf("leaked effects: %+v %+v", after, out)
+      }
+      _, err = h.svc.Add(h.ctx,actor,"a",domain.AddInput{Delta:-1})
+      if err != nil || len(h.st.Events()) != 1 { t.Fatalf("safe retry: %v",err) }
+    })
+  }
+  t.Run("rollback",func(t *testing.T) {
+    h := newHarness(t)
+    h.st.PutWallet(&domain.Wallet{ID:"a", Status:domain.SActive, Amount:max})
+    h.st.PutWallet(&domain.Wallet{ID:"b", Status:domain.SActive, Amount:2})
+    a,b := *h.st.Wallet("a"), *h.st.Wallet("b")
+    pair := func(delta int64) error {
+      _,err := h.svc.Pair(h.ctx,actor,"a",domain.PairInput{TargetID:"b",Delta:delta})
+      return err
+    }
+    var bad *specrt.InvariantError
+    if err := pair(2); !errors.As(err,&bad) { t.Fatalf("Pair: %v",err) }
+    if *h.st.Wallet("a") != a || *h.st.Wallet("b") != b || len(h.st.Events()) != 0 {
+      t.Fatal("nested change or event survived rollback")
+    }
+    if err := pair(-1); err != nil || h.st.Wallet("b").Amount != 3 || len(h.st.Events()) != 1 {
+      t.Fatalf("nested retry: %v",err)
+    }
+  })
+  t.Run("rows",func(t *testing.T) {
+    h := newHarness(t)
+    h.st.PutWallet(&domain.Wallet{ID:"a", Status:domain.SActive, Amount:2})
+    h.st.PutWallet(&domain.Wallet{ID:"b", Status:domain.SActive, Amount:max})
+    // Убедиться, что сравниваем два пути расчёта, а не дважды запасной путь в Go.
+    h.ok(h.st.Do(h.ctx,func(st domain.Store) error {
+      totals,sql,err := st.Wallets().TotalsSummary(h.ctx,domain.TotalsQuery{Exact:true})
+      if err != nil { return err }
+      if sql != (os.Getenv("SPEC_PG_URL") != "") || (sql && (len(totals) != 1 || totals[0].Amount != max+2)) {
+        t.Errorf("summary backend: sql=%v rows=%+v",sql,totals)
+      }
+      return nil
+    }))
+    rows,err := h.svc.Plus(h.ctx,actor,domain.PlusInput{})
+    var bad *specrt.InvariantError
+    if !errors.As(err,&bad) || bad.Aggregate != "Row" || len(rows) != 0 { t.Errorf("projection: %+v %v",rows,err) }
+    totals,err := h.svc.Totals(h.ctx,actor,domain.TotalsInput{})
+    if !errors.As(err,&bad) || bad.Aggregate != "Total" || len(totals) != 0 { t.Errorf("summary: %+v %v",totals,err) }
+  })
+}
+`);
+  for (const url of new Set(['', process.env.SPEC_PG_URL ?? ''])) {
+    const run = spawnSync('go', ['test', '-mod=mod', '-count=1', '-v', '-run', '^TestPrecision$', './tests'],
+      { cwd: join(dir, 'go'), encoding: 'utf8', env: { ...process.env, SPEC_PG_URL: url, SPEC_VIA: 'http' } });
+    assert.equal(run.status, 0, (url ? 'PostgreSQL' : 'memory') + '\n' + run.stdout + run.stderr);
+    assert.match(run.stdout, /--- PASS: TestPrecision\/rows/);
+    assert.match(run.stdout, /--- PASS: TestPrecision\/rollback/);
+  }
+  const file = join(dir, 'spec/main.scenarios.yaml');
+  writeFileSync(file, readFileSync(file, 'utf8').replace('delta: 2', 'delta: 10'));
+  const invalid = specscript(dir, 'check');
+  assert.equal(invalid.ok, false, invalid.out);
+  assert.match(invalid.out, /Wallet\.bonus.*@bigint/);
 });

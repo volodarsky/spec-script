@@ -19,6 +19,7 @@ import { domainPlan } from './go-plan.ts';
 import { checkedPlan, type Target } from './exec-plan.ts';
 import { domainFiles, baseStruct } from './go-domain.ts';
 import { emitViews } from './emit-go-views.ts';
+import { checkInputIntegers, emitIntegerChecks, integerCheck } from './go-integers.ts';
 import { writeGo } from './go-write.ts';
 import { writeFileSync, readdirSync, mkdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -44,6 +45,7 @@ export const ruleParamGo = (pd: any) => (pd.type === 'model' && ir.aggregates[pd
 const plan = domainPlan(ir);
 const domain = domainFiles(plan, MOD);
 const { define } = domain;
+domain.add('domain/core/zz_integers.go', emitIntegerChecks());
 
 // ---------- zz_types.go ----------
 {
@@ -143,9 +145,15 @@ function eventValue(event: string, about: string, cmd: any, v: string, field: st
   const from = src.kind === 'field' ? a.fields[src.name] : cmd.params[src.name];
   return to(`${src.kind === 'field' ? v : 'in'}.${pascal(src.name)}`, cg.fromField(from));
 }
-const eventLit = (event: string, about: string, cmd: any, v: string, own = false) =>
-  `${RT}.Event{Name: ${q(event)}, Aggregate: ${q(about)}, ID: ${v}.ID, Data: ${event}{` +
-  Object.keys(ir.events[event]).map(f => `${pascal(f)}: ${eventValue(event, about, cmd, v, f, own)}`).join(', ') + `}}`;
+function appendEvent(indent: string, list: string, event: string, about: string, cmd: any, v: string, own = false) {
+  const data = `${event}{` + Object.keys(ir.events[event])
+    .map(f => `${pascal(f)}: ${eventValue(event, about, cmd, v, f, own)}`).join(', ') + '}';
+  const check = integerCheck(event);
+  const item = `${RT}.Event{Name: ${q(event)}, Aggregate: ${q(about)}, ID: ${v}.ID, Data: ${check ? 'payload' : data}}`;
+  const append = `${indent}${list} = append(${list}, ${item})\n`;
+  if (!check) return append;
+  return `${indent}{\n${indent}\tpayload := ${data}\n${indent}\tif err := ${check}(payload); err != nil {\n${indent}\t\treturn nil, err\n${indent}\t}\n\t${append}${indent}}\n`;
+}
 
 // ---------- zz_errors.go ----------
 domain.add('domain/core/zz_errors.go', `var (\n` +
@@ -258,6 +266,7 @@ domain.add('domain/core/zz_errors.go', `var (\n` +
       `\t\tx, err = st.${plural(n)}().Peek(ctx, id)\n` +
       `\t\treturn err\n` +
       `\t})\n` +
+      (integerCheck(n) ? `\tif err == nil {\n\t\tif err := ${integerCheck(n)}(x); err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t}\n` : '') +
       `\treturn x, err\n` +
       `}\n`;
   domain.add('domain/core/zz_ports.go', s);
@@ -330,6 +339,8 @@ for (const [name, a] of aggs) {
 
   // инварианты
   s += `func ${define('var', plan.check(name))}(x *${name}) error {\n`;
+  const numbers = integerCheck(name);
+  if (numbers) s += `\tif err := ${numbers}(x); err != nil {\n\t\treturn err\n\t}\n`;
   // целые int32, int16 — в диапазоне колонки (вычисленное значение вне его — нарушение модели)
   for (const [f, fd] of Object.entries<any>(a.fields)) {
     const r = fd.type === 'int' ? intRange(fd.bits) : undefined;
@@ -477,6 +488,7 @@ for (const [name, a] of aggs) {
         break;
       case 'input':
         s += emptyRefsGo(c, '\t', e => `nil, ${e}`);
+        s += checkInputIntegers(c.params, '\t', true);
         // настраиваемые поля: ключ, занятый полем модели (storage.tables.<А>.extra), — отказ, а не тихая потеря в базе
         if (EXTRA_RES[name]) for (const [pn, pd] of params) if (pd.type === 'json')
           s += `\tfor _, k := range ${name}ExtraKeys {\n\t\tif _, ok := in.${pascal(pn)}[k]; ok {\n` +
@@ -706,7 +718,7 @@ for (const [name, a] of aggs) {
           o += `${indent}created = append(created, func() error { return ${repo(T)}.Create(ctx, ${n}) })\n`;
           o += `${indent}out.Created = append(out.Created, ${RT}.Ref{Aggregate: ${q(T)}, ID: ${n}.ID})\n`;
           // события о созданном — только если создан; копятся по порядку создания (после — события самого агрегата, как в симуляторе)
-          if (buffered) for (const e of cr.emits ?? []) o += `${indent}createdEvents = append(createdEvents, ${eventLit(e, T, c, n)})\n`;
+          if (buffered) for (const e of cr.emits ?? []) o += appendEvent(indent, 'createdEvents', e, T, c, n);
           if (cr.when) {
             // не создан — эффект агента всё равно вызывается, с nil
             indent = outerOf[k]; o += `${indent}}${needsHook(c) ? ` else if err := s.Fx.${name}.${cn}(x, nil, in); err != nil {\n${indent}\treturn nil, err\n${indent}}` : ''}\n`;
@@ -804,9 +816,9 @@ for (const [name, a] of aggs) {
         {
           // порядок событий (и уведомлений по ним): вызванных команд (invokes, invokesEach), самого агрегата, созданного
           const t = p.writes as Extract<Target, { to: 'events' }>;
-          for (const e of t.own) o += `${indent}out.Events = append(out.Events, ${eventLit(e, name, c, 'x', true)})\n`;
+          for (const e of t.own) o += appendEvent(indent, 'out.Events', e, name, c, 'x', true);
           if (buffered) o += `${indent}out.Events = append(out.Events, createdEvents...)\n`;
-          else for (const x of t.about) o += `${indent}out.Events = append(out.Events, ${eventLit(x.event, x.aggregate, c, nv(x.index))})\n`;
+          else for (const x of t.about) o += appendEvent(indent, 'out.Events', x.event, x.aggregate, c, nv(x.index));
           break;
         }
         default: throw new Error(`план ${op}: ${p.kind} в ветке`);
@@ -939,7 +951,7 @@ for (const [name, a] of aggs) {
         s += L.pre + L.per;
         for (const [gi, g] of rd.guards.entries()) s += `\t\t// ${g}\n\t\tif ${negatedBoolExpr(g, scopeAt(`${name}.@readGuard#${gi}`, g))} {\n\t\t\treturn ${RT}.ErrNotFound\n\t\t}\n`;
       }
-      s += `\t\treturn nil\n\t})\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\treturn x, nil\n}\n\n`;
+      s += `\t\treturn ${numbers ? `${numbers}(x)` : 'nil'}\n\t})\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\treturn x, nil\n}\n\n`;
       s = s.slice(0, readStart) + guarded(s.slice(readStart), { t: '\t\t', named: '(err_ error)', plain: 'error', err: 'err_', calendar: calR ? calendarDecl('\t\t') : undefined });
     }
   }

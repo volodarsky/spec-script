@@ -22,7 +22,7 @@ func (s *DealService) ReadDeal(ctx context.Context, actor Actor, id string) (*De
 		if x, err = st.Deals().Peek(ctx, id); err != nil {
 			return err
 		}
-		return nil
+		return CheckDealIntegers(x)
 	})
 	if err != nil {
 		return nil, err

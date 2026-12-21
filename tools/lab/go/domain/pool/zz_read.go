@@ -22,7 +22,7 @@ func (s *PoolService) ReadPool(ctx context.Context, actor Actor, id string) (*Po
 		if x, err = st.Pools().Peek(ctx, id); err != nil {
 			return err
 		}
-		return nil
+		return CheckPoolIntegers(x)
 	})
 	if err != nil {
 		return nil, err

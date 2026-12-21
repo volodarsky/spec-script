@@ -7,6 +7,9 @@ import (
 )
 
 func CheckTask(x *Task) error {
+	if err := CheckTaskIntegers(x); err != nil {
+		return err
+	}
 	if x.VersionNo != nil && (*x.VersionNo < -2147483648 || *x.VersionNo > 2147483647) {
 		return &specrt.InvariantError{Aggregate: "Task", ID: "range-versionNo"}
 	}

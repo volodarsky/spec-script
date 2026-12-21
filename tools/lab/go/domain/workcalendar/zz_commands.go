@@ -55,6 +55,9 @@ func (s *WorkCalendarService) publishYear(ctx context.Context, st Store, actor A
 	if !specrt.OneOf(actor.Role, RoleClerk) {
 		return nil, specrt.ErrActorNotAllowed
 	}
+	if !specrt.SafeIntegers(in.ShortHours) {
+		return nil, specrt.Invalid("shortHours", "integerRange")
+	}
 	out := &specrt.Outcome{}
 	var created []func() error
 	x := &WorkCalendar{}

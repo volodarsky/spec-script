@@ -9,6 +9,9 @@ import (
 )
 
 func CheckCaseType(x *CaseType) error {
+	if err := CheckCaseTypeIntegers(x); err != nil {
+		return err
+	}
 	if x.SortOrder < -2147483648 || x.SortOrder > 2147483647 {
 		return &specrt.InvariantError{Aggregate: "CaseType", ID: "range-sortOrder"}
 	}
@@ -73,6 +76,9 @@ func mustJSON(x any, s string) {
 }
 
 func CheckDictCaseKind(x *DictCaseKind) error {
+	if err := CheckDictCaseKindIntegers(x); err != nil {
+		return err
+	}
 	if x.SortOrder < -2147483648 || x.SortOrder > 2147483647 {
 		return &specrt.InvariantError{Aggregate: "DictCaseKind", ID: "range-sortOrder"}
 	}
@@ -124,6 +130,9 @@ type DictCaseKindListQuery struct {
 }
 
 func CheckDictChannel(x *DictChannel) error {
+	if err := CheckDictChannelIntegers(x); err != nil {
+		return err
+	}
 	if x.SortOrder < -2147483648 || x.SortOrder > 2147483647 {
 		return &specrt.InvariantError{Aggregate: "DictChannel", ID: "range-sortOrder"}
 	}

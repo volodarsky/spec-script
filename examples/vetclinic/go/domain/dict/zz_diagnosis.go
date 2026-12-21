@@ -276,7 +276,7 @@ func (s *DictService) ReadDiagnosis(ctx context.Context, actor Actor, id string)
 		if x, err = st.Diagnosiss().Peek(ctx, id); err != nil {
 			return err
 		}
-		return nil
+		return CheckDiagnosisIntegers(x)
 	})
 	if err != nil {
 		return nil, err
@@ -342,8 +342,5 @@ func (s *DictService) DiagnosisList(ctx context.Context, actor Actor, in Diagnos
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Diagnosis{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckDiagnosisIntegers)
 }

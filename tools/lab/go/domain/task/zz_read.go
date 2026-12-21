@@ -23,7 +23,7 @@ func (s *TaskService) ReadTask(ctx context.Context, actor Actor, id string) (*Ta
 		if x, err = st.Tasks().Peek(ctx, id); err != nil {
 			return err
 		}
-		return nil
+		return CheckTaskIntegers(x)
 	})
 	if err != nil {
 		return nil, err

@@ -87,10 +87,7 @@ func (s *CaseService) CaseFlow(ctx context.Context, actor Actor, in CaseFlowInpu
 		}
 		return nil
 	})
-	if res == nil {
-		res = []CaseFlowRow{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckCaseFlowRowIntegers)
 }
 
 // Overdue — представление: has(self.deadlineAt) && self.deadlineAt < now.
@@ -128,10 +125,7 @@ func (s *CaseService) Overdue(ctx context.Context, actor Actor, in OverdueInput)
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Case{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckCaseIntegers)
 }
 
 // HighPriority — представление: has(self.extra.priority) && self.extra.priority == 'high'.
@@ -168,10 +162,7 @@ func (s *CaseService) HighPriority(ctx context.Context, actor Actor, in HighPrio
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Case{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckCaseIntegers)
 }
 
 // ClosedSince — представление: has(self.closedAt) && self.closedAt >= input.since.
@@ -208,10 +199,7 @@ func (s *CaseService) ClosedSince(ctx context.Context, actor Actor, in ClosedSin
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Case{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckCaseIntegers)
 }
 
 // CasesOfUnit — представление: has(self.unitId) && self.unitId == input.unitId && unit.name != ”.
@@ -271,10 +259,7 @@ func (s *CaseService) CasesOfUnit(ctx context.Context, actor Actor, in CasesOfUn
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Case{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckCaseIntegers)
 }
 
 // CasesOfUnitCount — сколько записей в CasesOfUnit (@count), без страниц.
@@ -562,10 +547,7 @@ func (s *CaseService) ByOwnerName(ctx context.Context, actor Actor, in ByOwnerNa
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Case{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckCaseIntegers)
 }
 
 // Registry — представление: (!has(input.status) || self.status == input.status) && (!has(input.q) || self.title.contains(input.q)); порядок: -title.
@@ -733,8 +715,9 @@ func (s *CaseService) Registry(ctx context.Context, actor Actor, in RegistryInpu
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Case{}
+	res, err = specrt.CheckedRows(res, err, CheckCaseIntegers)
+	if err != nil {
+		return specrt.PageOf[*Case]{}, err
 	}
 	return specrt.PageOf[*Case]{Items: res, Cursor: next}, err
 }
@@ -782,10 +765,7 @@ func (s *CaseService) RegistryAll(ctx context.Context, actor Actor, in RegistryI
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Case{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckCaseIntegers)
 }
 
 // RegistryCount — сколько записей в Registry (@count), без страниц.
@@ -920,8 +900,9 @@ func (s *CaseService) ByArchived(ctx context.Context, actor Actor, in ByArchived
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Case{}
+	res, err = specrt.CheckedRows(res, err, CheckCaseIntegers)
+	if err != nil {
+		return specrt.PageOf[*Case]{}, err
 	}
 	return specrt.PageOf[*Case]{Items: res, Cursor: next}, err
 }
@@ -952,10 +933,7 @@ func (s *CaseService) ByArchivedAll(ctx context.Context, actor Actor, in ByArchi
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Case{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckCaseIntegers)
 }
 
 // Search — представление: (!has(input.q) || self.title.lower().contains(input.q.lower())) && (!has(input.key) || (input.key in self.extra && (!has(input.value) || self.extra[input.key] == input.value))) && (!has(input.owner) || (has(self.ownerId) && owner.name.lower().startsWith(input.owner.lower()))) && (!has(input.dueBefore) || (has(self.deadlineAt) && self.deadlineAt < input.dueBefore)); порядок: title.
@@ -1094,8 +1072,9 @@ func (s *CaseService) Search(ctx context.Context, actor Actor, in SearchInput, p
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Case{}
+	res, err = specrt.CheckedRows(res, err, CheckCaseIntegers)
+	if err != nil {
+		return specrt.PageOf[*Case]{}, err
 	}
 	return specrt.PageOf[*Case]{Items: res, Cursor: next}, err
 }
@@ -1183,10 +1162,7 @@ func (s *CaseService) SearchAll(ctx context.Context, actor Actor, in SearchInput
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Case{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckCaseIntegers)
 }
 
 // SearchCount — сколько записей в Search (@count), без страниц.
@@ -1315,10 +1291,7 @@ func (s *CaseService) NotOwnedBy(ctx context.Context, actor Actor, in NotOwnedBy
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Case{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckCaseIntegers)
 }
 
 // ByDeadline — представление: self.status == 'Open'; порядок: deadlineAt.
@@ -1403,8 +1376,9 @@ func (s *CaseService) ByDeadline(ctx context.Context, actor Actor, in ByDeadline
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Case{}
+	res, err = specrt.CheckedRows(res, err, CheckCaseIntegers)
+	if err != nil {
+		return specrt.PageOf[*Case]{}, err
 	}
 	return specrt.PageOf[*Case]{Items: res, Cursor: next}, err
 }
@@ -1438,8 +1412,5 @@ func (s *CaseService) ByDeadlineAll(ctx context.Context, actor Actor, in ByDeadl
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Case{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckCaseIntegers)
 }

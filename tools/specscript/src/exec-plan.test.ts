@@ -14,7 +14,7 @@ test('Invoice.Pay: проверки, ветки, постусловия и за�
   assert.equal(renderPlan(commandPlan(irOf('examples/vetclinic'), 'Invoice', 'Pay')), `Invoice.Pay
   load — → self; отказ NotFound
   actor — отказ ActorNotAllowed
-  input method — отказ InvalidInput
+  input method, amount — отказ InvalidInput
   status Issued, PartiallyPaid — отказ AlreadyPaid | InvoiceClosed | NotDecided
   guard#0 — видит before; отказ AmountInvalid
   guard#1 — видит before; читает clinic; отказ NotFound | NotClinicStaff

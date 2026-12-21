@@ -48,10 +48,7 @@ func (s *ProbeService) P01NoteNot(ctx context.Context, actor Actor, in P01NoteNo
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // P02NotNoteEq — представление: !(has(self.note) && self.note == input.s).
@@ -89,10 +86,7 @@ func (s *ProbeService) P02NotNoteEq(ctx context.Context, actor Actor, in P02NotN
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // P03NoMOrLe — представление: !has(self.m) || self.m <= input.k.
@@ -106,6 +100,9 @@ func (s *ProbeService) P03NoMOrLe(ctx context.Context, actor Actor, in P03NoMOrL
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
+		}
+		if !specrt.SafeInteger(in.K) {
+			return specrt.Invalid("k", "integerRange")
 		}
 		// значения условий для SQL (Postgres): input.k
 		q := P03NoMOrLeQuery{In: in, Args: []any{specrt.SQLArg(in.K)}, Exact: true}
@@ -130,10 +127,7 @@ func (s *ProbeService) P03NoMOrLe(ctx context.Context, actor Actor, in P03NoMOrL
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // P04KindIn — представление: self.kind in input.kinds.
@@ -171,10 +165,7 @@ func (s *ProbeService) P04KindIn(ctx context.Context, actor Actor, in P04KindInI
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // P05KindNotIn — представление: !(self.kind in ['Request']).
@@ -211,10 +202,7 @@ func (s *ProbeService) P05KindNotIn(ctx context.Context, actor Actor, in P05Kind
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // P06Search — представление: self.code.lower().contains(input.s.lower()).
@@ -252,10 +240,7 @@ func (s *ProbeService) P06Search(ctx context.Context, actor Actor, in P06SearchI
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // P07ExtraHas — представление: input.s in self.extra.
@@ -293,10 +278,7 @@ func (s *ProbeService) P07ExtraHas(ctx context.Context, actor Actor, in P07Extra
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // P08ExtraNot — представление: !(self.extra.x == '1').
@@ -333,10 +315,7 @@ func (s *ProbeService) P08ExtraNot(ctx context.Context, actor Actor, in P08Extra
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // P09OwnerNot — представление: !has(self.ownerId) || self.ownerId != input.s.
@@ -374,10 +353,7 @@ func (s *ProbeService) P09OwnerNot(ctx context.Context, actor Actor, in P09Owner
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // P10NotOpenCase — представление: !(has(self.caseId) && kase.status == 'Open').
@@ -436,10 +412,7 @@ func (s *ProbeService) P10NotOpenCase(ctx context.Context, actor Actor, in P10No
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // P11OptParam — представление: (!has(input.s) || self.code == input.s) && self.n >= input.k.
@@ -453,6 +426,9 @@ func (s *ProbeService) P11OptParam(ctx context.Context, actor Actor, in P11OptPa
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
+		}
+		if !specrt.SafeInteger(in.K) {
+			return specrt.Invalid("k", "integerRange")
 		}
 		// значения условий для SQL (Postgres): !has(input.s); input.s; input.k
 		q := P11OptParamQuery{In: in, Args: []any{specrt.SQLArg(in.S == nil), specrt.SQLArg(func() any {
@@ -482,10 +458,7 @@ func (s *ProbeService) P11OptParam(ctx context.Context, actor Actor, in P11OptPa
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // P12DayFlag — представление: self.day >= input.d && !(self.flag == input.b).
@@ -523,10 +496,7 @@ func (s *ProbeService) P12DayFlag(ctx context.Context, actor Actor, in P12DayFla
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // P13Past — представление: has(self.at) && self.at < now.
@@ -565,10 +535,7 @@ func (s *ProbeService) P13Past(ctx context.Context, actor Actor, in P13PastInput
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // P14NotPrefix — представление: !(self.code.startsWith(input.s)) || self.n > 3.
@@ -606,10 +573,7 @@ func (s *ProbeService) P14NotPrefix(ctx context.Context, actor Actor, in P14NotP
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // P17NotMine — представление: !has(self.ownerId) || actor.id != self.ownerId.
@@ -647,10 +611,7 @@ func (s *ProbeService) P17NotMine(ctx context.Context, actor Actor, in P17NotMin
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // P18Mine — представление: has(self.ownerId) && actor.id == self.ownerId.
@@ -688,10 +649,7 @@ func (s *ProbeService) P18Mine(ctx context.Context, actor Actor, in P18MineInput
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // P19Suffix — представление: self.code.endsWith(input.s).
@@ -729,10 +687,7 @@ func (s *ProbeService) P19Suffix(ctx context.Context, actor Actor, in P19SuffixI
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // P20LowerStart — представление: self.code.matches('^[a-zа-я]').
@@ -769,10 +724,7 @@ func (s *ProbeService) P20LowerStart(ctx context.Context, actor Actor, in P20Low
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // P21Ascii — представление: self.code.lowerAscii() == input.s.
@@ -809,10 +761,7 @@ func (s *ProbeService) P21Ascii(ctx context.Context, actor Actor, in P21AsciiInp
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // P22WorkDays — представление: workDaysBetween(self.day, date(now)) >= input.k.
@@ -836,6 +785,9 @@ func (s *ProbeService) P22WorkDays(ctx context.Context, actor Actor, in P22WorkD
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
+		if !specrt.SafeInteger(in.K) {
+			return specrt.Invalid("k", "integerRange")
+		}
 		q := P22WorkDaysQuery{In: in}
 		var picked []*Probe
 		for {
@@ -858,10 +810,7 @@ func (s *ProbeService) P22WorkDays(ctx context.Context, actor Actor, in P22WorkD
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // P23AllChildrenFlagged — представление: size(children) > 0 && children.all(c, c.flag).
@@ -922,10 +871,7 @@ func (s *ProbeService) P23AllChildrenFlagged(ctx context.Context, actor Actor, i
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // S01Stats — представление: self.n >= input.minN && self.code.lowerAscii() != 'zzz'; проекция ProbeStats.
@@ -940,6 +886,9 @@ func (s *ProbeService) S01Stats(ctx context.Context, actor Actor, in S01StatsInp
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
+		}
+		if !specrt.SafeInteger(in.MinN) {
+			return specrt.Invalid("minN", "integerRange")
 		}
 		// значения условий для SQL (Postgres): input.minN
 		q := S01StatsQuery{In: in, Args: []any{specrt.SQLArg(in.MinN)}}
@@ -1054,10 +1003,7 @@ func (s *ProbeService) S01Stats(ctx context.Context, actor Actor, in S01StatsInp
 		}
 		return nil
 	})
-	if res == nil {
-		res = []ProbeStats{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeStatsIntegers)
 }
 
 // S02Weeks — представление: все; проекция ProbeWeeks.
@@ -1124,10 +1070,7 @@ func (s *ProbeService) S02Weeks(ctx context.Context, actor Actor, in S02WeeksInp
 		}
 		return nil
 	})
-	if res == nil {
-		res = []ProbeWeeks{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeWeeksIntegers)
 }
 
 // S03Days — представление: все; проекция ProbeDays.
@@ -1195,10 +1138,7 @@ func (s *ProbeService) S03Days(ctx context.Context, actor Actor, in S03DaysInput
 		}
 		return nil
 	})
-	if res == nil {
-		res = []ProbeDays{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeDaysIntegers)
 }
 
 // S04Notes — представление: все; проекция ProbeNotes.
@@ -1269,10 +1209,7 @@ func (s *ProbeService) S04Notes(ctx context.Context, actor Actor, in S04NotesInp
 		}
 		return nil
 	})
-	if res == nil {
-		res = []ProbeNotes{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeNotesIntegers)
 }
 
 // S05Owners — представление: все; проекция ProbeOwners.
@@ -1338,10 +1275,7 @@ func (s *ProbeService) S05Owners(ctx context.Context, actor Actor, in S05OwnersI
 		}
 		return nil
 	})
-	if res == nil {
-		res = []ProbeOwners{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeOwnersIntegers)
 }
 
 // P15OptFlag — представление: !has(input.b) || self.flag == input.b.
@@ -1384,10 +1318,7 @@ func (s *ProbeService) P15OptFlag(ctx context.Context, actor Actor, in P15OptFla
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }
 
 // P16FlaggedChild — представление: children.exists(c, c.flag).
@@ -1448,8 +1379,5 @@ func (s *ProbeService) P16FlaggedChild(ctx context.Context, actor Actor, in P16F
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Probe{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckProbeIntegers)
 }

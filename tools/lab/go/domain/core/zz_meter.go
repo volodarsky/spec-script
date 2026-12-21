@@ -7,6 +7,9 @@ import (
 )
 
 func CheckMeter(x *Meter) error {
+	if err := CheckMeterIntegers(x); err != nil {
+		return err
+	}
 	if !(specrt.OneOf(x.Status, MeterStatusActive, MeterStatusSealed)) {
 		return &specrt.InvariantError{Aggregate: "Meter", ID: "enum-status"}
 	}

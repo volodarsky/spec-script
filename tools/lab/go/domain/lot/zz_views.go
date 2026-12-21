@@ -28,6 +28,9 @@ func (s *LotService) HeavyLots(ctx context.Context, actor Actor, in HeavyLotsInp
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
+		if !specrt.SafeInteger(in.MinTons) {
+			return specrt.Invalid("minTons", "integerRange")
+		}
 		// значения условий для SQL (Postgres): input.minTons
 		q := HeavyLotsQuery{In: in, Args: []any{specrt.SQLArg(in.MinTons)}, Exact: true}
 		var picked []*Lot
@@ -56,10 +59,7 @@ func (s *LotService) HeavyLots(ctx context.Context, actor Actor, in HeavyLotsInp
 		}
 		return nil
 	})
-	if res == nil {
-		res = []LotWeight{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckLotWeightIntegers)
 }
 
 // LotTotals — представление: все; проекция LotTotalsRow.
@@ -150,8 +150,5 @@ func (s *LotService) LotTotals(ctx context.Context, actor Actor, in LotTotalsInp
 		}
 		return nil
 	})
-	if res == nil {
-		res = []LotTotalsRow{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckLotTotalsRowIntegers)
 }

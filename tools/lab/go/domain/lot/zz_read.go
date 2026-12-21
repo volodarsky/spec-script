@@ -22,7 +22,7 @@ func (s *LotService) ReadLot(ctx context.Context, actor Actor, id string) (*Lot,
 		if x, err = st.Lots().Peek(ctx, id); err != nil {
 			return err
 		}
-		return nil
+		return CheckLotIntegers(x)
 	})
 	if err != nil {
 		return nil, err

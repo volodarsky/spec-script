@@ -27,7 +27,7 @@ func (s *ProbeService) ReadProbe(ctx context.Context, actor Actor, id string) (*
 		if x, err = st.Probes().Peek(ctx, id); err != nil {
 			return err
 		}
-		return nil
+		return CheckProbeIntegers(x)
 	})
 	if err != nil {
 		return nil, err

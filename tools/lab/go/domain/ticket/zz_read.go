@@ -22,7 +22,7 @@ func (s *TicketService) ReadTicket(ctx context.Context, actor Actor, id string) 
 		if x, err = st.Tickets().Peek(ctx, id); err != nil {
 			return err
 		}
-		return nil
+		return CheckTicketIntegers(x)
 	})
 	if err != nil {
 		return nil, err

@@ -7,6 +7,9 @@ import (
 )
 
 func CheckTicket(x *Ticket) error {
+	if err := CheckTicketIntegers(x); err != nil {
+		return err
+	}
 	if x.HoursSpent != nil && (*x.HoursSpent < -2147483648 || *x.HoursSpent > 2147483647) {
 		return &specrt.InvariantError{Aggregate: "Ticket", ID: "range-hoursSpent"}
 	}

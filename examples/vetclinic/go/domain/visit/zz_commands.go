@@ -591,7 +591,13 @@ func (s *VisitService) complete(ctx context.Context, st Store, actor Actor, x *V
 			}
 			created = append(created, func() error { return st.Invoices().Create(ctx, n) })
 			out.Created = append(out.Created, specrt.Ref{Aggregate: "Invoice", ID: n.ID})
-			createdEvents = append(createdEvents, specrt.Event{Name: "InvoiceIssued", Aggregate: "Invoice", ID: n.ID, Data: InvoiceIssued{InvoiceID: n.ID, Number: n.Number, ClinicID: n.ClinicID, PetID: n.PetID, OwnerID: n.OwnerID, Total: n.Total}})
+			{
+				payload := InvoiceIssued{InvoiceID: n.ID, Number: n.Number, ClinicID: n.ClinicID, PetID: n.PetID, OwnerID: n.OwnerID, Total: n.Total}
+				if err := CheckInvoiceIssuedIntegers(payload); err != nil {
+					return nil, err
+				}
+				createdEvents = append(createdEvents, specrt.Event{Name: "InvoiceIssued", Aggregate: "Invoice", ID: n.ID, Data: payload})
+			}
 		}
 		sub, err := s.In.CompleteVisitTx(ctx, st, ActorSystem, appointment(), CompleteVisitInput{})
 		if err != nil {

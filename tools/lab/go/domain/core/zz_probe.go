@@ -7,6 +7,9 @@ import (
 )
 
 func checkProbe(x *Probe) error {
+	if err := CheckProbeIntegers(x); err != nil {
+		return err
+	}
 	if x.N < -2147483648 || x.N > 2147483647 {
 		return &specrt.InvariantError{Aggregate: "Probe", ID: "range-n"}
 	}

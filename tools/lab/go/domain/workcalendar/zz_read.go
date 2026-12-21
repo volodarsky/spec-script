@@ -22,7 +22,7 @@ func (s *WorkCalendarService) ReadWorkCalendar(ctx context.Context, actor Actor,
 		if x, err = st.WorkCalendars().Peek(ctx, id); err != nil {
 			return err
 		}
-		return nil
+		return CheckWorkCalendarIntegers(x)
 	})
 	if err != nil {
 		return nil, err

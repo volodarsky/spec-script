@@ -9,6 +9,8 @@ import {
   type Aggregate, type Command, type Dict, type Field, type IR, type Read, type Scenario, type View,
 } from '../lib.ts';
 import { eventSource } from '../events.ts';
+import { jsonInteger, isInt } from '../bigint.ts';
+import { createCelTyped } from '../cel-typed.ts';
 import { notifyRules, relsOf, relOrMany, ruleCall, earlySteps } from '../cel-go.ts';
 import { expressionIndex, type Reads } from '../expr-scope.ts';
 import { checkedPlan, type CommandPlan, type Op, type Target } from '../exec-plan.ts';
@@ -121,7 +123,16 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   const violated = (agg: Aggregate, state: Dict, skip: ReadonlySet<string> = new Set()) => {
     const out: { id: string; expr: string }[] = [];
     const fields = Object.entries<any>(agg.fields).filter(([f]) => !skip.has(f));
-    noBigLeak(fields, state, nameOf.get(agg) ?? '');
+    const name = nameOf.get(agg) ?? '';
+    noBigLeak(fields, state, name);
+    if (agg.derived && !skip.size) {
+      const whole = withDerived(agg, state);
+      for (const k of Object.keys(agg.derived)) {
+        if (typeof whole[k] !== 'bigint') continue;
+        const t = types.derivedType(name, k);
+        if (t.k === 'int' && !t.big) noBigLeak([[k, { type: 'int' }]], whole, name);
+      }
+    }
     const outside = (v: unknown, r: [number, number]) => typeof v === 'number' || typeof v === 'bigint' ? Number(v) < r[0] || Number(v) > r[1] : false;
     for (const [f, fd] of fields) { const r = fd.type === 'int' ? intRange(fd.bits) : undefined; if (r && state[f] != null && outside(state[f], r)) out.push({ id: `range-${f}`, expr: '' }); }
     for (const [f, fd] of fields) { const r = fd.type === 'list' && fd.of?.type === 'int' ? intRange(fd.of.bits) : undefined; if (r && Array.isArray(state[f]) && state[f].some((v: unknown) => outside(v, r))) out.push({ id: `range-${f}`, expr: '' }); }
@@ -163,6 +174,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   // сами связанные агрегаты (на два шага от агрегата контекста: как загрузчики в Go).
   // Вложенная команда получает свой загрузчик, не меняя окружение родительской команды.
   const nameOf = new Map<Aggregate, string>(Object.entries(ir.aggregates).map(([n, a]) => [a, n]));
+  const types = createCelTyped(ir);
   // relations — имена связей, к которым выражения обращаются как к полю связанного агрегата
   // missing — команда (R10): связь по полю без записи — метка Missing (NotFound при обращении, как загрузчик в Go);
   // представления и уведомления — как раньше (связи нет — поля нет)
@@ -469,6 +481,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
         break;
       case 'input':
         if (emptyRef(cmd, args)) return { error: 'InvalidInput' };   // пустой код ссылки — до поиска значения (#3)
+        if (unsafeInput(cmd, args)) return { error: 'InvalidInput' };
         for (const [p, pd] of Object.entries(cmd.params)) if (pd.type === 'json' && reservedIn(type, args[p]).length) return { error: 'InvalidInput' };
         for (const [p, pd] of Object.entries(cmd.params)) {
           const r = pd.type === 'int' ? intRange(pd.bits) : undefined, v = args[p];
@@ -915,10 +928,15 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   const emptyRef = (o: Command | View, args: Dict) => refParams(o).some(r => r.many ? (args[r.name] ?? []).some((x: unknown) => x === '')
     : r.optional ? args[r.name] === '' : (args[r.name] ?? '') === '');
 
+  function unsafeInput(o: Command | View, args: Dict) {
+    const unsafe = (v: unknown) => isInt(v) && !Number.isSafeInteger(Number(v));
+    return Object.entries(o.params).some(([k, f]) => jsonInteger(f) && (Array.isArray(args[k]) ? args[k].some(unsafe) : unsafe(args[k])));
+  }
+
   function runQuery0(world: World, type: string, view: string, args: Dict, actor: Dict, page: Page): { error: string } | { ids: string[]; items?: Dict[]; more?: boolean; rows?: Dict[] } {
     const agg = ir.aggregates[type], v = agg.views![view];
     const input = { ...zeroParams(v.params), ...normalized(v.params, args) };
-    if (emptyRef(v, input)) return { error: 'InvalidInput' };   // пустой код ссылки — до поиска значения (#3)
+    if (emptyRef(v, input) || unsafeInput(v, input)) return { error: 'InvalidInput' };
     const base: Dict = { input, actor, now: NOW };
     // связи параметров — только те, на которые ссылаются проверки (как в Go: загружаются только тогда)
     const { roots, relations: fields } = idx.where(x => x.owner.kind === 'view' && x.owner.aggregate === type && x.owner.name === view && x.owner.part === 'guard');

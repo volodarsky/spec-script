@@ -88,6 +88,8 @@ export function checkAsyncapi(api: Data, issue: Issue) {
 export type Block = { text: string; line?: number };
 export function checkExamples(api: Data, cards: Map<string, Block[]>, issue: Issue) {
   const ajv = new Ajv2020({ strict: false, inlineRefs: false, ownProperties: true, formats: fullFormats });
+  // В сгенерированном API формат int64 — число клиента JS, int64-decimal — строка.
+  ajv.addFormat('int64', { type: 'number', validate: Number.isSafeInteger });
   ajv.addFormat('int64-decimal', (s: string) => /^(0|-?[1-9][0-9]{0,18})$/.test(s) && inInt64(BigInt(s)));
   const root = 'urn:specscript:api';
   ajv.addSchema(api, root);

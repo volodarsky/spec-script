@@ -22,7 +22,7 @@ func (s *ReviewService) ReadReview(ctx context.Context, actor Actor, id string) 
 		if x, err = st.Reviews().Peek(ctx, id); err != nil {
 			return err
 		}
-		return nil
+		return CheckReviewIntegers(x)
 	})
 	if err != nil {
 		return nil, err

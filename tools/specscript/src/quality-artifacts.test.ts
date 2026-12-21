@@ -94,3 +94,21 @@ test('quality HTTP: сверка готовых карточек с OpenAPI, в�
   checkExamples(doc, blocks, add);
   assert.deepEqual(next.map(x => x[0]), ['parameter', 'example']);
 });
+
+test('quality HTTP: обычный int64 не теряет точность в URL и JSON', () => {
+  const integer = { type: 'integer', format: 'int64' };
+  const schema = { type: 'array', items: integer };
+  const doc = { paths: { '/items': { get: { operationId: 'items',
+    parameters: [{ in: 'query', name: 'min', required: true, schema: integer }],
+    responses: { '200': { content: { 'application/json': { schema } } } },
+  } } } };
+  const check = (min: string, rows: string) => {
+    const { issue, issues } = collect();
+    checkExamples(doc, new Map([['op-items', [
+      { text: 'GET /items?min=' + min }, { text: rows }, { text: 'OpenAPI' },
+    ]]]), issue);
+    return issues.map(x => x[0]);
+  };
+  assert.deepEqual(check('-9007199254740991', '[0,9007199254740991]'), []);
+  assert.deepEqual(check('9007199254740993', '[0,-9007199254740992]'), ['parameter', 'example']);
+});

@@ -26,3 +26,33 @@ func TestBigInts(t *testing.T) {
 		t.Fatalf("тег ,string: %v %v", s, err)
 	}
 }
+
+func TestSafeInteger(t *testing.T) {
+	const max = 9007199254740991
+	if !SafeIntegers(nil) || !SafeIntegers([]int64{-max, 0, max}) {
+		t.Fatal("safe boundary rejected")
+	}
+	for _, n := range []int64{-1 << 63, -max - 1, max + 1, 1<<63 - 1} {
+		if SafeInteger(n) || SafeIntegers([]int64{0, n, 1}) {
+			t.Fatalf("unsafe integer accepted: %d", n)
+		}
+	}
+}
+
+func TestCheckedRows(t *testing.T) {
+	check := func(n int) error {
+		if n == 2 {
+			return ErrInvalidInput
+		}
+		return nil
+	}
+	if rows, err := CheckedRows([]int{1, 2}, nil, check); rows != nil || err != ErrInvalidInput {
+		t.Fatalf("partial result: %v, %v", rows, err)
+	}
+	if rows, err := CheckedRows([]int{2}, ErrConflict, check); rows != nil || err != ErrConflict {
+		t.Fatalf("lost original error: %v, %v", rows, err)
+	}
+	if rows, err := CheckedRows(nil, nil, check); rows == nil || len(rows) != 0 || err != nil {
+		t.Fatalf("expected empty array: %v, %v", rows, err)
+	}
+}

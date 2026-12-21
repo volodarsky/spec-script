@@ -88,3 +88,36 @@ func ParseBigDecimal(s string) (int64, error) {
 	}
 	return v, nil
 }
+
+// SafeInteger сообщает, передаётся ли обычное целое без потери точности в JSON-клиенте.
+func SafeInteger(n int64) bool {
+	const max = 1<<53 - 1
+	return n >= -max && n <= max
+}
+
+// SafeIntegers проверяет каждый элемент списка обычных целых.
+func SafeIntegers(ns []int64) bool {
+	for _, n := range ns {
+		if !SafeInteger(n) {
+			return false
+		}
+	}
+	return true
+}
+
+// CheckedRows проверяет итог выборки целиком, в том числе готовую сводку из SQL.
+// При ошибке не возвращает ни одной строки.
+func CheckedRows[T any](rows []T, err error, check func(T) error) ([]T, error) {
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		if err := check(row); err != nil {
+			return nil, err
+		}
+	}
+	if rows == nil {
+		rows = []T{}
+	}
+	return rows, nil
+}

@@ -8,6 +8,7 @@ import { summaryExpressions, type Expressions } from './dependencies.ts';
 import type { DomainFiles } from './go-domain.ts';
 import type { Placement } from './go-plan.ts';
 import type { Dict } from './lib.ts';
+import { checkInputIntegers, integerCheck } from './go-integers.ts';
 
 type Loads = { pre: string; per: string; scope: Scope; prime: (xs: string) => string };
 export type ViewCtx = {
@@ -244,6 +245,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
       s += `\t\tif !${RT}.OneOf(actor.Role, ${v.actors.map((x: string) => `Role${x}`).join(', ')}) {\n\t\t\treturn ${RT}.ErrActorNotAllowed\n\t\t}\n`;
       s += normalizeParams(v.params, '\t\t');
       s += emptyRefsGo(v, '\t\t', e => e);
+      s += checkInputIntegers(v.params, '\t\t', false);
       for (const [pn, pd] of Object.entries<any>(v.params)) {
         if (pd.type !== 'enum') continue;
         const val = pd.optional ? `*in.${pascal(pn)}` : `in.${pascal(pn)}`;
@@ -348,8 +350,15 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
         const reads = /\bx\b/.test(body.replace(/"(?:[^"\\]|\\.)*"|`[^`]*`/g, '""').replace(/\/\/[^\n]*/g, ''));
         s += `\t\tfor ${reads ? '_, x :=' : ''} range picked {\n`.replace('for  range', 'for range') + body + `\t\t}\n`;
       } else s += `\t\tres = picked\n`;
-      s += `\t\treturn nil\n\t})\n\tif res == nil {\n\t\tres = []${R}{}\n\t}\n` +
-        (PG ? `\treturn ${OUT}{Items: res, Cursor: next}, err\n}\n\n` : `\treturn res, err\n}\n\n`);
+      // Общая граница для проекции, сводки в памяти и готовых строк из SQL.
+      const check = integerCheck(P ?? name);
+      s += `\t\treturn nil\n\t})\n`;
+      if (check && !PG) s += `\treturn ${RT}.CheckedRows(res, err, ${check})\n}\n\n`;
+      else {
+        if (check) s += `\tres, err = ${RT}.CheckedRows(res, err, ${check})\n\tif err != nil {\n\t\treturn ${OUT}{}, err\n\t}\n`;
+        else s += `\tif res == nil {\n\t\tres = []${R}{}\n\t}\n`;
+        s += PG ? `\treturn ${OUT}{Items: res, Cursor: next}, err\n}\n\n` : `\treturn res, err\n}\n\n`;
+      }
       const needs = cg.takeNeeds(), lazyView = Object.keys(lazyRels).length > 0;
       s = s.slice(0, viewStart) + guarded(s.slice(viewStart), { t: '\t\t', named: '(err_ error)', plain: 'error', err: 'err_', calendar: calUse ? calendarDecl('\t\t') : undefined, needs, lazy: lazyView });
       return { pre, loop, lazy: lazyView };

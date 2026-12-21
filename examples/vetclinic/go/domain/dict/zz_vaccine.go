@@ -276,7 +276,7 @@ func (s *DictService) ReadVaccine(ctx context.Context, actor Actor, id string) (
 		if x, err = st.Vaccines().Peek(ctx, id); err != nil {
 			return err
 		}
-		return nil
+		return CheckVaccineIntegers(x)
 	})
 	if err != nil {
 		return nil, err
@@ -342,8 +342,5 @@ func (s *DictService) VaccineList(ctx context.Context, actor Actor, in VaccineLi
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Vaccine{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckVaccineIntegers)
 }

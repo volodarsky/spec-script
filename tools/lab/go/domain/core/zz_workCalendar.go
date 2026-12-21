@@ -7,6 +7,9 @@ import (
 )
 
 func CheckWorkCalendar(x *WorkCalendar) error {
+	if err := CheckWorkCalendarIntegers(x); err != nil {
+		return err
+	}
 	for _, v := range x.ShortHours {
 		if v < -2147483648 || v > 2147483647 {
 			return &specrt.InvariantError{Aggregate: "WorkCalendar", ID: "range-shortHours"}

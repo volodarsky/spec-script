@@ -27,6 +27,9 @@ func (s *DealService) DealStatsByLevel(ctx context.Context, actor Actor, in Deal
 		if !specrt.OneOf(actor.Role, RoleClerk, RoleSystem) {
 			return specrt.ErrActorNotAllowed
 		}
+		if !specrt.SafeInteger(in.MinQty) {
+			return specrt.Invalid("minQty", "integerRange")
+		}
 		// значения условий для SQL (Postgres): input.minQty; actor.role == 'System'
 		q := DealStatsByLevelQuery{In: in, Args: []any{specrt.SQLArg(in.MinQty), specrt.SQLArg(actor.Role == RoleSystem)}, Exact: true}
 		if rows, ok, err := st.Deals().DealStatsByLevelSummary(ctx, q); err != nil {
@@ -127,10 +130,7 @@ func (s *DealService) DealStatsByLevel(ctx context.Context, actor Actor, in Deal
 		}
 		return nil
 	})
-	if res == nil {
-		res = []DealStats{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckDealStatsIntegers)
 }
 
 // DealYear — представление: has(self.day) && self.day >= input.from && self.day <= input.to && (actor.role == 'System' || a.free >= 0); проекция DealYearRow.
@@ -276,8 +276,5 @@ func (s *DealService) DealYear(ctx context.Context, actor Actor, in DealYearInpu
 		}
 		return nil
 	})
-	if res == nil {
-		res = []DealYearRow{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckDealYearRowIntegers)
 }

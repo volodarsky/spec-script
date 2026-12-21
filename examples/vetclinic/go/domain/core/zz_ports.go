@@ -363,6 +363,11 @@ func (s *Base) GetBreed(ctx context.Context, id string) (*Breed, error) {
 		x, err = st.Breeds().Peek(ctx, id)
 		return err
 	})
+	if err == nil {
+		if err := CheckBreedIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }
 
@@ -374,6 +379,11 @@ func (s *Base) GetPriceItem(ctx context.Context, id string) (*PriceItem, error) 
 		x, err = st.PriceItems().Peek(ctx, id)
 		return err
 	})
+	if err == nil {
+		if err := CheckPriceItemIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }
 
@@ -385,6 +395,11 @@ func (s *Base) GetDiagnosis(ctx context.Context, id string) (*Diagnosis, error) 
 		x, err = st.Diagnosiss().Peek(ctx, id)
 		return err
 	})
+	if err == nil {
+		if err := CheckDiagnosisIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }
 
@@ -396,6 +411,11 @@ func (s *Base) GetVaccine(ctx context.Context, id string) (*Vaccine, error) {
 		x, err = st.Vaccines().Peek(ctx, id)
 		return err
 	})
+	if err == nil {
+		if err := CheckVaccineIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }
 
@@ -429,6 +449,11 @@ func (s *Base) GetInvoice(ctx context.Context, id string) (*Invoice, error) {
 		x, err = st.Invoices().Peek(ctx, id)
 		return err
 	})
+	if err == nil {
+		if err := CheckInvoiceIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }
 
@@ -440,6 +465,11 @@ func (s *Base) GetVisit(ctx context.Context, id string) (*Visit, error) {
 		x, err = st.Visits().Peek(ctx, id)
 		return err
 	})
+	if err == nil {
+		if err := CheckVisitIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }
 
@@ -495,5 +525,10 @@ func (s *Base) GetDictSpecies(ctx context.Context, id string) (*DictSpecies, err
 		x, err = st.DictSpeciess().Peek(ctx, id)
 		return err
 	})
+	if err == nil {
+		if err := CheckDictSpeciesIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }

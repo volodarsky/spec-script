@@ -54,6 +54,9 @@ func (s *DictService) createPriceItem(ctx context.Context, st Store, actor Actor
 		return nil, specrt.ErrActorNotAllowed
 	}
 	in.Code = strings.TrimSpace(in.Code)
+	if !specrt.SafeInteger(in.Price) {
+		return nil, specrt.Invalid("price", "integerRange")
+	}
 	if in.SortOrder < -2147483648 || in.SortOrder > 2147483647 {
 		return nil, specrt.ErrInvalidInput.With("sortOrder: вне диапазона int32")
 	}
@@ -145,6 +148,9 @@ func (s *DictService) UpdatePriceItem(ctx context.Context, actor Actor, id strin
 func (s *DictService) updatePriceItem(ctx context.Context, st Store, actor Actor, x *PriceItem, in UpdatePriceItemInput) (*specrt.Outcome, error) {
 	if !specrt.OneOf(actor.Role, RoleAdmin) {
 		return nil, specrt.ErrActorNotAllowed
+	}
+	if !specrt.SafeInteger(in.Price) {
+		return nil, specrt.Invalid("price", "integerRange")
 	}
 	if in.SortOrder < -2147483648 || in.SortOrder > 2147483647 {
 		return nil, specrt.ErrInvalidInput.With("sortOrder: вне диапазона int32")
@@ -280,7 +286,7 @@ func (s *DictService) ReadPriceItem(ctx context.Context, actor Actor, id string)
 		if x, err = st.PriceItems().Peek(ctx, id); err != nil {
 			return err
 		}
-		return nil
+		return CheckPriceItemIntegers(x)
 	})
 	if err != nil {
 		return nil, err
@@ -346,8 +352,5 @@ func (s *DictService) PriceItemList(ctx context.Context, actor Actor, in PriceIt
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*PriceItem{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckPriceItemIntegers)
 }

@@ -64,6 +64,9 @@ func (s *InvoiceService) pay(ctx context.Context, st Store, actor Actor, x *Invo
 	if !specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) {
 		return nil, specrt.ErrActorNotAllowed
 	}
+	if !specrt.SafeInteger(in.Amount) {
+		return nil, specrt.Invalid("amount", "integerRange")
+	}
 	if !(specrt.OneOf(in.Method, PaymentMethodCash, PaymentMethodCard, PaymentMethodInsurance)) {
 		return nil, specrt.ErrInvalidInput
 	}
@@ -121,8 +124,20 @@ func (s *InvoiceService) pay(ctx context.Context, st Store, actor Actor, x *Invo
 		x.Paid = setPaid
 		x.Payments = setPayments
 		x.Status = InvoiceStatusPaid
-		out.Events = append(out.Events, specrt.Event{Name: "PaymentReceived", Aggregate: "Invoice", ID: x.ID, Data: PaymentReceived{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, Method: in.Method, Amount: evPaymentReceived_amount}})
-		out.Events = append(out.Events, specrt.Event{Name: "InvoicePaid", Aggregate: "Invoice", ID: x.ID, Data: InvoicePaid{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, Total: x.Total}})
+		{
+			payload := PaymentReceived{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, Method: in.Method, Amount: evPaymentReceived_amount}
+			if err := CheckPaymentReceivedIntegers(payload); err != nil {
+				return nil, err
+			}
+			out.Events = append(out.Events, specrt.Event{Name: "PaymentReceived", Aggregate: "Invoice", ID: x.ID, Data: payload})
+		}
+		{
+			payload := InvoicePaid{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, Total: x.Total}
+			if err := CheckInvoicePaidIntegers(payload); err != nil {
+				return nil, err
+			}
+			out.Events = append(out.Events, specrt.Event{Name: "InvoicePaid", Aggregate: "Invoice", ID: x.ID, Data: payload})
+		}
 	default:
 		var setPaid int64 = x.Paid + func() int64 {
 			if (x.Paid + in.Amount) >= x.Total {
@@ -145,7 +160,13 @@ func (s *InvoiceService) pay(ctx context.Context, st Store, actor Actor, x *Invo
 		x.Paid = setPaid
 		x.Payments = setPayments
 		x.Status = InvoiceStatusPartiallyPaid
-		out.Events = append(out.Events, specrt.Event{Name: "PaymentReceived", Aggregate: "Invoice", ID: x.ID, Data: PaymentReceived{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, Method: in.Method, Amount: evPaymentReceived_amount}})
+		{
+			payload := PaymentReceived{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, Method: in.Method, Amount: evPaymentReceived_amount}
+			if err := CheckPaymentReceivedIntegers(payload); err != nil {
+				return nil, err
+			}
+			out.Events = append(out.Events, specrt.Event{Name: "PaymentReceived", Aggregate: "Invoice", ID: x.ID, Data: payload})
+		}
 	}
 
 	if err := CheckInvoice(x); err != nil {
@@ -222,6 +243,9 @@ func (s *InvoiceService) payByInsurance(ctx context.Context, st Store, actor Act
 		return nil, specrt.ErrActorNotAllowed
 	}
 	in.PolicyNumber = strings.TrimSpace(in.PolicyNumber)
+	if !specrt.SafeInteger(in.Amount) {
+		return nil, specrt.Invalid("amount", "integerRange")
+	}
 	switch x.Status {
 	case InvoiceStatusIssued, InvoiceStatusPartiallyPaid:
 	case InvoiceStatusPaid:
@@ -274,8 +298,20 @@ func (s *InvoiceService) payByInsurance(ctx context.Context, st Store, actor Act
 		x.Payments = setPayments
 		x.InsurancePolicy = specrt.Ptr[string](setInsurancePolicy)
 		x.Status = InvoiceStatusPaid
-		out.Events = append(out.Events, specrt.Event{Name: "InsurancePaymentReceived", Aggregate: "Invoice", ID: x.ID, Data: InsurancePaymentReceived{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, PolicyNumber: in.PolicyNumber, Amount: in.Amount}})
-		out.Events = append(out.Events, specrt.Event{Name: "InvoicePaid", Aggregate: "Invoice", ID: x.ID, Data: InvoicePaid{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, Total: x.Total}})
+		{
+			payload := InsurancePaymentReceived{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, PolicyNumber: in.PolicyNumber, Amount: in.Amount}
+			if err := CheckInsurancePaymentReceivedIntegers(payload); err != nil {
+				return nil, err
+			}
+			out.Events = append(out.Events, specrt.Event{Name: "InsurancePaymentReceived", Aggregate: "Invoice", ID: x.ID, Data: payload})
+		}
+		{
+			payload := InvoicePaid{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, Total: x.Total}
+			if err := CheckInvoicePaidIntegers(payload); err != nil {
+				return nil, err
+			}
+			out.Events = append(out.Events, specrt.Event{Name: "InvoicePaid", Aggregate: "Invoice", ID: x.ID, Data: payload})
+		}
 	default:
 		var setPaid int64 = x.Paid + in.Amount                                                                                                    // paid = self.paid + input.amount
 		var setPayments []Payment = specrt.Concat(x.Payments, []Payment{Payment{Method: PaymentMethodInsurance, Amount: in.Amount, PaidAt: now}}) // payments = self.payments + [{'method': 'Insurance', 'amount': input.amount, 'paidAt': now}]
@@ -284,7 +320,13 @@ func (s *InvoiceService) payByInsurance(ctx context.Context, st Store, actor Act
 		x.Payments = setPayments
 		x.InsurancePolicy = specrt.Ptr[string](setInsurancePolicy)
 		x.Status = InvoiceStatusPartiallyPaid
-		out.Events = append(out.Events, specrt.Event{Name: "InsurancePaymentReceived", Aggregate: "Invoice", ID: x.ID, Data: InsurancePaymentReceived{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, PolicyNumber: in.PolicyNumber, Amount: in.Amount}})
+		{
+			payload := InsurancePaymentReceived{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, PolicyNumber: in.PolicyNumber, Amount: in.Amount}
+			if err := CheckInsurancePaymentReceivedIntegers(payload); err != nil {
+				return nil, err
+			}
+			out.Events = append(out.Events, specrt.Event{Name: "InsurancePaymentReceived", Aggregate: "Invoice", ID: x.ID, Data: payload})
+		}
 	}
 
 	if err := CheckInvoice(x); err != nil {
@@ -459,7 +501,13 @@ func (s *InvoiceService) refund(ctx context.Context, st Store, actor Actor, x *I
 	var setRefundReason string = in.Reason // refundReason = input.reason
 	x.RefundReason = specrt.Ptr[string](setRefundReason)
 	x.Status = InvoiceStatusRefunded
-	out.Events = append(out.Events, specrt.Event{Name: "InvoiceRefunded", Aggregate: "Invoice", ID: x.ID, Data: InvoiceRefunded{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, OwnerID: x.OwnerID, Paid: x.Paid, RefundReason: specrt.Deref(x.RefundReason)}})
+	{
+		payload := InvoiceRefunded{InvoiceID: x.ID, Number: x.Number, ClinicID: x.ClinicID, OwnerID: x.OwnerID, Paid: x.Paid, RefundReason: specrt.Deref(x.RefundReason)}
+		if err := CheckInvoiceRefundedIntegers(payload); err != nil {
+			return nil, err
+		}
+		out.Events = append(out.Events, specrt.Event{Name: "InvoiceRefunded", Aggregate: "Invoice", ID: x.ID, Data: payload})
+	}
 
 	if err := CheckInvoice(x); err != nil {
 		return nil, err

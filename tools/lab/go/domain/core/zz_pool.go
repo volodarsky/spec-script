@@ -7,6 +7,9 @@ import (
 )
 
 func CheckPool(x *Pool) error {
+	if err := CheckPoolIntegers(x); err != nil {
+		return err
+	}
 	if x.Free < -2147483648 || x.Free > 2147483647 {
 		return &specrt.InvariantError{Aggregate: "Pool", ID: "range-free"}
 	}

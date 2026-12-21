@@ -7,6 +7,9 @@ import (
 )
 
 func CheckLot(x *Lot) error {
+	if err := CheckLotIntegers(x); err != nil {
+		return err
+	}
 	if x.Wagons < -2147483648 || x.Wagons > 2147483647 {
 		return &specrt.InvariantError{Aggregate: "Lot", ID: "range-wagons"}
 	}

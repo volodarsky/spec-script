@@ -7,6 +7,9 @@ import (
 )
 
 func CheckCase(x *Case) error {
+	if err := CheckCaseIntegers(x); err != nil {
+		return err
+	}
 	if x.ClosedMinutes != nil && (*x.ClosedMinutes < -2147483648 || *x.ClosedMinutes > 2147483647) {
 		return &specrt.InvariantError{Aggregate: "Case", ID: "range-closedMinutes"}
 	}

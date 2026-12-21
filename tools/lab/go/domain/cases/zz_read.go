@@ -23,7 +23,7 @@ func (s *CaseService) ReadCase(ctx context.Context, actor Actor, id string) (*Ca
 		if x, err = st.Cases().Peek(ctx, id); err != nil {
 			return err
 		}
-		return nil
+		return CheckCaseIntegers(x)
 	})
 	if err != nil {
 		return nil, err

@@ -12,6 +12,9 @@ func (x *Invoice) Remaining() int64 {
 }
 
 func CheckInvoice(x *Invoice) error {
+	if err := CheckInvoiceIntegers(x); err != nil {
+		return err
+	}
 	if !(specrt.OneOf(x.Status, InvoiceStatusIssued, InvoiceStatusPartiallyPaid, InvoiceStatusPaid, InvoiceStatusCancelled, InvoiceStatusRefunded)) {
 		return &specrt.InvariantError{Aggregate: "Invoice", ID: "enum-status"}
 	}

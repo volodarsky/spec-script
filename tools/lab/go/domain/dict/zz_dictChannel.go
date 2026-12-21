@@ -188,7 +188,7 @@ func (s *DictService) ReadDictChannel(ctx context.Context, actor Actor, id strin
 		if x, err = st.DictChannels().Peek(ctx, id); err != nil {
 			return err
 		}
-		return nil
+		return CheckDictChannelIntegers(x)
 	})
 	if err != nil {
 		return nil, err
@@ -254,8 +254,5 @@ func (s *DictService) DictChannelList(ctx context.Context, actor Actor, in DictC
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*DictChannel{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckDictChannelIntegers)
 }

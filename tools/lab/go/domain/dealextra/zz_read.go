@@ -27,7 +27,7 @@ func (s *DealExtraService) ReadDealExtra(ctx context.Context, actor Actor, id st
 		if x, err = st.DealExtras().Peek(ctx, id); err != nil {
 			return err
 		}
-		return nil
+		return CheckDealExtraIntegers(x)
 	})
 	if err != nil {
 		return nil, err
