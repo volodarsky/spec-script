@@ -49,6 +49,31 @@ func Date(field, s string) error {
 	return nil
 }
 
+// InputList читает списки простых значений в теле команды. Стандартный
+// декодер Go молча подставляет 0 или пустую строку вместо элемента null.
+type InputList[T string | int64] []T
+
+// UnmarshalJSON сохраняет различие между пустым списком и отсутствующим полем.
+func (xs *InputList[T]) UnmarshalJSON(data []byte) error {
+	var values []*T
+	if err := json.Unmarshal(data, &values); err != nil {
+		return err
+	}
+	if values == nil {
+		*xs = nil
+		return nil
+	}
+	out := make(InputList[T], len(values))
+	for i, value := range values {
+		if value == nil {
+			return fmt.Errorf("элемент списка [%d]: null недопустим", i)
+		}
+		out[i] = *value
+	}
+	*xs = out
+	return nil
+}
+
 // DecodeJSON читает тело в dst; пустое тело — пустой объект, неизвестные поля — ошибка.
 func DecodeJSON(r *http.Request, dst any) error {
 	d := json.NewDecoder(io.LimitReader(r.Body, 1<<20))

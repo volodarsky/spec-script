@@ -5,6 +5,11 @@ import { scaleNote } from './scale.ts';
 
 export const ref = (n: string) => ({ $ref: `#/components/schemas/${n}` });
 
+// В JSON Schema type и enum действуют одновременно. При nullable-типе
+// перечисление тоже должно разрешать JSON null (включая ограничение @oneOf).
+export const enumValues = (schema: { type: string | string[] }, values: unknown[]) =>
+  Array.isArray(schema.type) && schema.type.includes('null') ? [...values, null] : values;
+
 // @scale(n): целое с фиксированной точкой — x-scale: n и пояснение (клиент показывает значение / 10^n);
 // @unit на типе поля — x-unit: имя единицы (то же целое, пояснение не меняется)
 export const scaleSchema = (f: any) => ({
@@ -29,7 +34,10 @@ export function schemaOf(f: any, name: (model: string) => string): any {
     case 'json': return nul({ type: 'object', additionalProperties: true });
     case 'int': return nul(intSchema(f));
     case 'boolean': return nul({ type: 'boolean' });
-    case 'enum': return nul({ type: 'string', enum: f.values });
+    case 'enum': {
+      const schema = nul({ type: 'string' });
+      return { ...schema, enum: enumValues(schema, f.values) };
+    }
     case 'list': return { type: 'array', items: schemaOf({ ...f.of, optional: false }, name) };
     case 'model': return nul(ref(name(f.model)));
     default:

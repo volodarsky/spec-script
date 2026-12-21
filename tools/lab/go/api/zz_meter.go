@@ -55,7 +55,7 @@ type InstallMeterRequest struct {
 	Tariff  *int64 `json:"tariff,string"`
 }
 
-// UnmarshalJSON проверяет десятичную запись целых во всём диапазоне int64.
+// UnmarshalJSON проверяет поля со строгим форматом JSON.
 func (r *InstallMeterRequest) UnmarshalJSON(data []byte) error {
 	type plain InstallMeterRequest
 	wire := struct {
@@ -63,7 +63,12 @@ func (r *InstallMeterRequest) UnmarshalJSON(data []byte) error {
 		Serial  *specrt.BigInt `json:"serial"`
 		Reading *specrt.BigInt `json:"reading"`
 		Tariff  *specrt.BigInt `json:"tariff"`
-	}{plain: (*plain)(r), Serial: (*specrt.BigInt)(r.Serial), Reading: (*specrt.BigInt)(r.Reading), Tariff: (*specrt.BigInt)(r.Tariff)}
+	}{
+		plain:   (*plain)(r),
+		Serial:  (*specrt.BigInt)(r.Serial),
+		Reading: (*specrt.BigInt)(r.Reading),
+		Tariff:  (*specrt.BigInt)(r.Tariff),
+	}
 	d := json.NewDecoder(bytes.NewReader(data))
 	d.DisallowUnknownFields()
 	if err := d.Decode(&wire); err != nil {
@@ -93,13 +98,16 @@ type ReadRequest struct {
 	Delta *int64 `json:"delta,string"`
 }
 
-// UnmarshalJSON проверяет десятичную запись целых во всём диапазоне int64.
+// UnmarshalJSON проверяет поля со строгим форматом JSON.
 func (r *ReadRequest) UnmarshalJSON(data []byte) error {
 	type plain ReadRequest
 	wire := struct {
 		*plain
 		Delta *specrt.BigInt `json:"delta"`
-	}{plain: (*plain)(r), Delta: (*specrt.BigInt)(r.Delta)}
+	}{
+		plain: (*plain)(r),
+		Delta: (*specrt.BigInt)(r.Delta),
+	}
 	d := json.NewDecoder(bytes.NewReader(data))
 	d.DisallowUnknownFields()
 	if err := d.Decode(&wire); err != nil {

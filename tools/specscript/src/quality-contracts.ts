@@ -21,6 +21,10 @@ function checkRefs(doc: Data, issue: Issue) {
   function visit(node: Data, path: string) {
     if (!node || typeof node !== 'object') return;
     if ('$ref' in node && !resolve(doc, node.$ref)) issue('reference', `${path}: не найдена ссылка ${node.$ref}`);
+    if (Array.isArray(node.enum) && node.type) {
+      const nullable = Array.isArray(node.type) && node.type.includes('null');
+      if (nullable !== node.enum.includes(null)) issue('enum-null', `${path}: type и enum расходятся в допустимости null`);
+    }
     for (const [k, value] of Object.entries(node)) visit(value, `${path}/${k}`);
   }
   visit(doc, '#');

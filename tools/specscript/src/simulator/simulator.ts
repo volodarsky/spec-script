@@ -133,9 +133,17 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   const noBigLeak = (fields: [string, any][], state: Dict, where: string) => {
     for (const [f, fd] of fields) {
       const v = state[f], el = fd.type === 'list' ? fd.of : fd;
-      if (el?.type !== 'int' || el.big) continue;
-      const bad = (Array.isArray(v) ? v : [v]).find(x => typeof x === 'bigint');
-      if (bad !== undefined) throw new RangeError(`«${bad}» — число вне точного диапазона целых сценария: у ${where}.${f} нет @bigint`);
+      if (v == null || !el) continue;
+      if (el.type === 'model') {
+        const nested = Object.entries(ir.types[el.model] ?? {});
+        if (Array.isArray(v)) v.forEach((item, i) => {
+          if (item != null) noBigLeak(nested, item, `${where}.${f}[${i}]`);
+        });
+        else noBigLeak(nested, v, `${where}.${f}`);
+      } else if (el.type === 'int' && !el.big) {
+        const bad = (Array.isArray(v) ? v : [v]).find(x => typeof x === 'bigint');
+        if (bad !== undefined) throw new RangeError(`«${bad}» — число вне точного диапазона целых сценария: у ${where}.${f} нет @bigint`);
+      }
     }
   };
 
@@ -303,11 +311,14 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   // явные поля своего события (@eventField) — значения, посчитанные операциями event-field плана по записи до команды
   function eventData(event: string, about: string, cmd: Command, state: Dict, input: Dict, fixed?: Dict): Dict {
     const whole = withDerived(ir.aggregates[about], state);
-    return Object.fromEntries(Object.keys((ir as any).events[event] ?? {}).map(f => {
+    const fields = (ir as any).events[event] ?? {};
+    const data = Object.fromEntries(Object.keys(fields).map(f => {
       const src = eventSource(ir, about, cmd, f, fixed && { event });
       return [f, !src ? undefined : src.kind === 'expr' ? fixed![f]
         : src.kind === 'id' ? state.id : src.kind === 'input' ? input[src.name] : whole[src.name]];
     }));
+    noBigLeak(Object.entries(fields), data, event);
+    return data;
   }
 
   const ZERO: Record<string, unknown> = { int: 0, boolean: false, string: '', plainDate: '', utcDateTime: '', json: {} };

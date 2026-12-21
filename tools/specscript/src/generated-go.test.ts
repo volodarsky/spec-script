@@ -87,6 +87,7 @@ test('HTTP: список enum, дата, момент, параметры стр
   probe('api', `
 import (
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"specdev/specscript/specrt"
@@ -101,10 +102,18 @@ func TestProbe(t *testing.T) {
 	}
 	_, err := (SetChannelsRequest{}).input()
 	check(err, "outChannels", "required")
+	for _, body := range []string{
+		\`{"outChannels":["Sms",null]}\`,
+		\`{"outChannels":[],"other":0}\`,
+	} {
+		var req SetChannelsRequest
+		err := specrt.DecodeJSON(httptest.NewRequest("POST", "/", strings.NewReader(body)), &req)
+		check(err, "", "json")
+	}
 	channels := []string{}
 	empty, err := (SetChannelsRequest{OutChannels: &channels}).input()
 	if err != nil || empty.OutChannels == nil { t.Fatal("empty list", err) }
-	channels = []string{"Email", "Sms"}
+	channels = []string{"Mail", "Sms"}
 	input, err := (SetChannelsRequest{OutChannels: &channels}).input()
 	if err != nil || len(input.OutChannels) != 2 || input.OutChannels[1] != "Sms" { t.Fatal(input, err) }
 	note, date := "test", "2026-02-29"

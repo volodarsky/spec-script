@@ -35,7 +35,8 @@ export function tsClient(oa: any, ir: any, reactQuery = false): Record<string, s
     const types: string[] = Array.isArray(s.type) ? s.type : s.type ? [s.type] : [];
     const one = (t: string): string => {
       if (t === 'null') return 'null';
-      if (s.enum && (t === 'string' || t === 'integer')) return s.enum.map((v: any) => (typeof v === 'string' ? q(v) : String(v))).join(' | ');
+      if (s.enum && (t === 'string' || t === 'integer')) return s.enum.filter((v: any) => v !== null)
+        .map((v: any) => s.format === 'int64-decimal' ? `${v}n` : q(v)).join(' | ');
       if (t === 'string') return s.format === 'int64-decimal' ? 'bigint' : 'string';   // @bigint: строка в JSON, bigint в коде
       if (t === 'integer' || t === 'number') return 'number';
       if (t === 'boolean') return 'boolean';

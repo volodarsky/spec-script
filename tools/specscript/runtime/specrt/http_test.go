@@ -1,10 +1,36 @@
 package specrt
 
 import (
+	"encoding/json"
 	"net/http/httptest"
 	"slices"
 	"testing"
 )
+
+func TestInputList(t *testing.T) {
+	var numbers InputList[int64]
+	for _, raw := range []string{`[null]`, `[1,null]`, `["1"]`, `[9223372036854775808]`} {
+		if err := json.Unmarshal([]byte(raw), &numbers); err == nil {
+			t.Errorf("принят %s", raw)
+		}
+	}
+	if err := json.Unmarshal([]byte(`[0,-1]`), &numbers); err != nil || !slices.Equal(numbers, []int64{0, -1}) {
+		t.Fatal(numbers, err)
+	}
+	var texts InputList[string]
+	if err := json.Unmarshal([]byte(`["",null]`), &texts); err == nil {
+		t.Fatal("принят null вместо строки")
+	}
+	if err := json.Unmarshal([]byte(`[""]`), &texts); err != nil || !slices.Equal(texts, []string{""}) {
+		t.Fatal(texts, err)
+	}
+	if err := json.Unmarshal([]byte(`[]`), &texts); err != nil || texts == nil || len(texts) != 0 {
+		t.Fatal(texts, err)
+	}
+	if err := json.Unmarshal([]byte(`null`), &texts); err != nil || texts != nil {
+		t.Fatal(texts, err)
+	}
+}
 
 func TestQueryStrings(t *testing.T) {
 	for _, tt := range []struct {

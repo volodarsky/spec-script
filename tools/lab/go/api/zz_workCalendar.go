@@ -3,6 +3,8 @@
 package api
 
 import (
+	"bytes"
+	"encoding/json"
 	"net/http"
 
 	"specdev/lab/domain"
@@ -36,6 +38,31 @@ type PublishYearRequest struct {
 	Holidays   *[]string `json:"holidays"`
 	Workdays   *[]string `json:"workdays"`
 	ShortHours *[]int64  `json:"shortHours"`
+}
+
+// UnmarshalJSON проверяет поля со строгим форматом JSON.
+func (r *PublishYearRequest) UnmarshalJSON(data []byte) error {
+	type plain PublishYearRequest
+	wire := struct {
+		*plain
+		Holidays   *specrt.InputList[string] `json:"holidays"`
+		Workdays   *specrt.InputList[string] `json:"workdays"`
+		ShortHours *specrt.InputList[int64]  `json:"shortHours"`
+	}{
+		plain:      (*plain)(r),
+		Holidays:   (*specrt.InputList[string])(r.Holidays),
+		Workdays:   (*specrt.InputList[string])(r.Workdays),
+		ShortHours: (*specrt.InputList[int64])(r.ShortHours),
+	}
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.DisallowUnknownFields()
+	if err := d.Decode(&wire); err != nil {
+		return err
+	}
+	r.Holidays = (*[]string)(wire.Holidays)
+	r.Workdays = (*[]string)(wire.Workdays)
+	r.ShortHours = (*[]int64)(wire.ShortHours)
+	return nil
 }
 
 func (r PublishYearRequest) input() (in domain.PublishYearInput, err error) {

@@ -689,6 +689,16 @@ const noScale = (sc: any): any => (!sc || typeof sc !== 'object' || Array.isArra
   : { ...sc, 'x-scale': undefined, 'x-unit': undefined, ...(sc['x-scale'] !== undefined ? { description: undefined } : {}),
     ...(sc.items ? { items: noScale(sc.items) } : {}) });
 
+// В снимках до 1.20 включительно сервер и SDK принимали null для необязательного
+// enum, а в схеме он был только в type. Уточняем старое перечисление лишь при
+// переходе на исправленный формат. Остальные отличия сравниваем как обычно.
+function previousValues(old: any, current: any) {
+  const values = old?.enum;
+  return Array.isArray(values) && !values.includes(null) && Array.isArray(old.type) && old.type.includes('null') &&
+    Array.isArray(current?.type) && current.type.includes('null') && Array.isArray(current.enum) && current.enum.includes(null)
+    ? [...values, null] : values;
+}
+
 // Поля схем: в запросе (isReq) клиент пишет — опасно новое обязательное; в ответе и событии клиент читает —
 // опасны удаление, смена типа и новые значения enum.
 function compareSchemas(olds: any, curs: any, isReq: (name: string) => boolean, prefix: string, breaking: string[], compatible: string[]) {
@@ -718,12 +728,13 @@ function compareSchemas(olds: any, curs: any, isReq: (name: string) => boolean, 
       }
       // allowed — какие команды можно вызвать сейчас: клиент ищет в списке знакомые; новая команда его не ломает
       const allowedList = prop === 'allowed' && np.readOnly && np.type === 'array';
-      const ov = op.enum ?? op.items?.enum ?? [], nv = np.enum ?? np.items?.enum ?? [];
-      const removed = ov.filter((v: string) => !nv.includes(v)), added = nv.filter((v: string) => !ov.includes(v));
+      const ov = previousValues(op, np) ?? op.items?.enum ?? [], nv = np.enum ?? np.items?.enum ?? [];
+      const removed = ov.filter((v: unknown) => !nv.includes(v));
+      const added = nv.filter((v: unknown) => !ov.includes(v));
       // @oneOf сузил значения параметра: сервер их и так отклонял — ограничение ввода, а не смена типа
       if (removed.length && req && np['x-one-of']) compatible.push(`${k}: ограничения ввода изменились (допустимы ${nv.join(', ')})`);
-      else if (removed.length) breaking.push(`${k}: удалены значения ${removed.join(', ')}`);
-      if (added.length) (req || allowedList ? compatible : breaking).push(`${k}: новые значения ${added.join(', ')}`);   // в ответе: клиент может их не знать
+      else if (removed.length) breaking.push(`${k}: удалены значения ${removed.map(String).join(', ')}`);
+      if (added.length) (req || allowedList ? compatible : breaking).push(`${k}: новые значения ${added.map(String).join(', ')}`);   // в ответе: клиент может их не знать
       if (req && !os.required?.includes(prop) && ns.required?.includes(prop)) breaking.push(`${k}: стало обязательным`);
       if (req && os.required?.includes(prop) && !ns.required?.includes(prop)) compatible.push(`${k}: стало необязательным`);
     }
@@ -793,6 +804,14 @@ export function plan(): Plan & { first: boolean; same: boolean; decisions: Decis
   const noDoc = (v: any): any => Array.isArray(v) ? v.map(noDoc) : !v || typeof v !== 'object' ? v
     : Object.fromEntries(Object.entries(v).filter(([k, x]) => !((k === 'description' || k === 'summary') && typeof x === 'string'))
       .map(([k, x]) => [k, k === 'requestBody' && x && typeof x === 'object' ? noDoc({ ...(x as any), required: undefined }) : noDoc(x)]));
+  for (const k of ['openapi', 'events'] as const) {
+    for (const [name, schema] of Object.entries<any>(snap[k]?.components?.schemas ?? {})) {
+      const next = cur[k]?.components?.schemas?.[name];
+      for (const [field, old] of Object.entries<any>(schema.properties ?? {})) {
+        if (Array.isArray(old?.enum)) old.enum = previousValues(old, next?.properties?.[field]);
+      }
+    }
+  }
   const same = (['rel', 'openapi', 'events'] as const).every(k => JSON.stringify(canon(noDoc(snap[k]))) === JSON.stringify(canon(noDoc(cur[k]))));
   const schema = snap.rel && cur.rel ? planSchema(snap.rel, cur.rel, decisions) : { sql: [], problems: [] };
   const http = planApi(snap.openapi, cur.openapi), events = planEvents(snap.events, cur.events);

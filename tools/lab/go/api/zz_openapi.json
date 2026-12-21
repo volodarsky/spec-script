@@ -16422,7 +16422,8 @@
             ],
             "enum": [
               "Mail",
-              "Sms"
+              "Sms",
+              null
             ]
           },
           "allowed": {
@@ -17572,7 +17573,8 @@
             ],
             "enum": [
               "Mail",
-              "Sms"
+              "Sms",
+              null
             ]
           }
         }

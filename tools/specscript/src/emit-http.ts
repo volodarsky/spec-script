@@ -15,7 +15,7 @@ import { bigList, bigOne } from './bigint.ts';
 import { branchesOf, loadIR } from './lib.ts';
 import { loadProfile, projectOf, RUNTIME, goPath } from './rel.ts';
 const PROJECT = projectOf();
-import { ref, objectOf as objectOfSchema, intSchema } from './schema.ts';
+import { ref, objectOf as objectOfSchema, intSchema, enumValues } from './schema.ts';
 import { httpRoutes, httpEnabled, actorAuth, authSchemes, commandErrors, allowedEnabled, allowedPlan, SYSTEM, bodyRequired, queryRequired, type AuthScheme, type CmdRoute, type Setting } from './http.ts';
 
 process.on('uncaughtException', e => { console.error(`✖ ${e.message}`); process.exit(1); });
@@ -92,11 +92,11 @@ const tViewType = (t: T): string => {
 };
 
 // целое с @bigint — десятичной строкой (тег ,string; список — specrt.BigInts): src/bigint.ts, specrt/bigint.go
-const tag = (n: string, f?: any) => `\`json:"${n}${bigOne(f) ? ',string' : ''}"\``;
+const tag = (n: string, decimal = false) => `\`json:"${n}${decimal ? ',string' : ''}"\``;
 let dto = `package api\n\n`;
 
 for (const [name, fields] of Object.entries<any>(ir.types)) {
-  dto += `type ${view(name)} struct {\n${Object.entries<any>(fields).map(([n, f]) => `\t${pascal(n)} ${viewType(f)} ${tag(n, f)}`).join('\n')}\n}\n\n`;
+  dto += `type ${view(name)} struct {\n${Object.entries<any>(fields).map(([n, f]) => `\t${pascal(n)} ${viewType(f)} ${tag(n, bigOne(f))}`).join('\n')}\n}\n\n`;
   dto += `func ${viewFn(name)}(x domain.${name}) ${view(name)} {\n` +
     `\treturn ${view(name)}{\n` +
     `${Object.entries<any>(fields).map(([n, f]) => `\t\t${pascal(n)}: ${toView(f, `x.${pascal(n)}`)},`).join('\n')}\n` +
@@ -112,8 +112,8 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
   const clash = derived.find(({ d }) => a.fields[d]);
   if (clash) throw new Error(`HTTP: ${name}.${clash.d} — и поле, и вычисляемое`);
   dto += `// ${view(name)} — ответ GET ${routes.bases[name]}/{id}: поля и вычисляемые значения.\ntype ${view(name)} struct {\n` +
-    Object.entries<any>(a.fields).map(([n, f]) => `\t${pascal(n)} ${viewType(f)} ${tag(n, f)}`).join('\n') + '\n' +
-    derived.map(({ d, t }) => `\t${pascal(d)} ${tViewType(t)} ${tag(d)} // вычисляемое`).join('\n') +
+    Object.entries<any>(a.fields).map(([n, f]) => `\t${pascal(n)} ${viewType(f)} ${tag(n, bigOne(f))}`).join('\n') + '\n' +
+    derived.map(({ d, t }) => `\t${pascal(d)} ${tViewType(t)} ${tag(d, t.k === 'int' && t.big)} // вычисляемое`).join('\n') +
     (ALLOWED ? `\n\tAllowed []string ${tag('allowed')} // команды, которые участник может вызвать сейчас (Service.Allowed${name}); заполняет обработчик` : '') + `\n}\n\n`;
   dto += `func ${viewFn(name)}(x *domain.${name}) ${view(name)} {\n\treturn ${view(name)}{\n` +
     Object.entries<any>(a.fields).map(([n, f]) => `\t\t${pascal(n)}: ${toView(f, `x.${pascal(n)}`)},`).join('\n') + '\n' +
@@ -158,23 +158,31 @@ for (const r of routes.commands) {
   const c = ir.aggregates[r.agg].commands[r.cmd];
   const params = Object.entries<any>(c.params);
   const R = `${r.cmd}Request`;
-  dto += `// ${R} — тело POST ${r.path}.\ntype ${R} struct {\n${params.map(([n, f]) => `\t${pascal(n)} ${reqType(f)} ${tag(n, f)}`).join('\n')}\n}\n\n`;
-  // Сохраняем публичный *int64 и тег ,string для записи. При чтении подменяем только поля @bigint.
-  const decimals = params.filter(([, f]) => bigOne(f)).map(([n]) => n);
-  if (decimals.length) {
-    dto += `// UnmarshalJSON проверяет десятичную запись целых во всём диапазоне int64.
+  dto += `// ${R} — тело POST ${r.path}.\ntype ${R} struct {\n${params.map(([n, f]) => `\t${pascal(n)} ${reqType(f)} ${tag(n, bigOne(f))}`).join('\n')}\n}\n\n`;
+  // Строгий разбор при чтении без изменения публичных типов DTO и тегов записи.
+  // Список @bigint уже разбирается через specrt.BigInts.
+  const strict = params.flatMap(([n, f]) => {
+    const decoder = bigOne(f) ? 'specrt.BigInt' : f.type === 'list' && !bigList(f)
+      ? `specrt.InputList[${f.of.type === 'int' ? 'int64' : 'string'}]` : undefined;
+    return decoder ? [{ field: pascal(n), key: tag(n), decoder, target: reqType(f) }] : [];
+  });
+  if (strict.length) {
+    dto += `// UnmarshalJSON проверяет поля со строгим форматом JSON.
 func (r *${R}) UnmarshalJSON(data []byte) error {
   type plain ${R}
   wire := struct {
     *plain
-${decimals.map(n => `    ${pascal(n)} *specrt.BigInt ${tag(n)}`).join('\n')}
-  }{plain: (*plain)(r)${decimals.map(n => `, ${pascal(n)}: (*specrt.BigInt)(r.${pascal(n)})`).join('')}}
+${strict.map(p => `    ${p.field} *${p.decoder} ${p.key}`).join('\n')}
+  }{
+    plain: (*plain)(r),
+${strict.map(p => `    ${p.field}: (*${p.decoder})(r.${p.field}),`).join('\n')}
+  }
   d := json.NewDecoder(bytes.NewReader(data))
   d.DisallowUnknownFields()
   if err := d.Decode(&wire); err != nil {
     return err
   }
-${decimals.map(n => `  r.${pascal(n)} = (*int64)(wire.${pascal(n)})`).join('\n')}
+${strict.map(p => `  r.${p.field} = (${p.target})(wire.${p.field})`).join('\n')}
   return nil
 }
 
@@ -436,7 +444,7 @@ for (const r of routes.commands.filter(r => !r.factory)) {
 }
 
 // ---------- OpenAPI ----------
-const tSchema = (t: T) => (t.k === 'int' ? { type: 'integer', format: 'int64' } : t.k === 'bool' ? { type: 'boolean' } : { type: 'string' });
+const tSchema = (t: T) => (t.k === 'int' ? intSchema({ big: t.big }) : t.k === 'bool' ? { type: 'boolean' } : { type: 'string' });
 const objectOf = (fields: Record<string, any>, required: string[]) => objectOfSchema(fields, required, view);
 const schemas: Record<string, any> = {};
 for (const [name, fields] of Object.entries<any>(ir.types)) schemas[view(name)] = objectOf(fields, Object.keys(fields));
@@ -463,7 +471,11 @@ function limitsInto(sp: any, f: any) {
     else if (ch.kind === 'atMost') sp[list ? 'maxItems' : str ? 'maxLength' : 'maximum'] = ch.value;
     else if (ch.kind === 'atLeast') sp[list ? 'minItems' : str ? 'minLength' : 'minimum'] = ch.value;
     else if (ch.kind === 'matches') (list && sp.items ? sp.items : sp).pattern = ch.value;
-    else if (ch.kind === 'oneOf') { sp.enum = ch.value; sp['x-one-of'] = true; }   // x-one-of: значения сужены ограничением ввода (@oneOf)
+    else if (ch.kind === 'oneOf') {
+      const values = bigOne(f) ? ch.value.map(String) : ch.value;
+      sp.enum = enumValues(sp, values);
+      sp['x-one-of'] = true;
+    }
   }
   if (f.normalize) sp.description = `сервер нормализует: ${f.normalize.map((x: string) => (x === 'trim' ? 'убирает пробелы по краям' : 'латиницу — в строчные')).join(', ')}`;
   return sp;

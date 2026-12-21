@@ -3,6 +3,8 @@
 package api
 
 import (
+	"bytes"
+	"encoding/json"
 	"net/http"
 
 	"specdev/lab/domain"
@@ -107,6 +109,28 @@ type OpenRequest struct {
 	Kind         *string   `json:"kind"`
 	InChannel    *string   `json:"inChannel"`
 	OutChannel   *string   `json:"outChannel"`
+}
+
+// UnmarshalJSON проверяет поля со строгим форматом JSON.
+func (r *OpenRequest) UnmarshalJSON(data []byte) error {
+	type plain OpenRequest
+	wire := struct {
+		*plain
+		UnitIds *specrt.InputList[string] `json:"unitIds"`
+		Tags    *specrt.InputList[string] `json:"tags"`
+	}{
+		plain:   (*plain)(r),
+		UnitIds: (*specrt.InputList[string])(r.UnitIds),
+		Tags:    (*specrt.InputList[string])(r.Tags),
+	}
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.DisallowUnknownFields()
+	if err := d.Decode(&wire); err != nil {
+		return err
+	}
+	r.UnitIds = (*[]string)(wire.UnitIds)
+	r.Tags = (*[]string)(wire.Tags)
+	return nil
 }
 
 func (r OpenRequest) input() (in domain.OpenInput, err error) {
@@ -246,6 +270,25 @@ func (r SetKindRequest) input() (in domain.SetKindInput, err error) {
 // SetChannelsRequest — тело POST /cases/{id}/set-channels.
 type SetChannelsRequest struct {
 	OutChannels *[]string `json:"outChannels"`
+}
+
+// UnmarshalJSON проверяет поля со строгим форматом JSON.
+func (r *SetChannelsRequest) UnmarshalJSON(data []byte) error {
+	type plain SetChannelsRequest
+	wire := struct {
+		*plain
+		OutChannels *specrt.InputList[string] `json:"outChannels"`
+	}{
+		plain:       (*plain)(r),
+		OutChannels: (*specrt.InputList[string])(r.OutChannels),
+	}
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.DisallowUnknownFields()
+	if err := d.Decode(&wire); err != nil {
+		return err
+	}
+	r.OutChannels = (*[]string)(wire.OutChannels)
+	return nil
 }
 
 func (r SetChannelsRequest) input() (in domain.SetChannelsInput, err error) {

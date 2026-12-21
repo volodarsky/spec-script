@@ -10037,8 +10037,89 @@ test('@bigint: evolve — отметка у существующего поля 
   assert.ok(specscript(dir, 'gen').ok);
   const w = specscript(dir, 'evolve', '--write', 'init');
   assert.ok(w.ok, w.out);
-  writeFileSync(join(dir, 'tsp/main.tsp'), readFileSync(join(dir, 'tsp/main.tsp'), 'utf8').replace('@bigint @scale(2) price: int64; step: int64; }', '@bigint @scale(2) price: int64; @bigint step: int64; }'));
+  // Поле Meter.step автоматически переносится в Bumped.step. Меняем оба,
+  // чтобы модель была корректной и сравнение дошло до снимка HTTP.
+  const file = join(dir, 'tsp/main.tsp');
+  writeFileSync(file, readFileSync(file, 'utf8').replaceAll('step: int64;', '@bigint step: int64;'));
   const e = specscript(dir, 'evolve');
   assert.ok(!e.ok);
   assert.match(e.out, /API несовместимо: [^\n]*step/);
+});
+
+test('контракт int64: во вложенной модели проверяется каждый элемент списка', async () => {
+  const { createSimulator } = await import('./simulator/simulator.ts');
+  const ir = JSON.parse(readFileSync(join(TOOLS, '../../examples/vetclinic/out/model.ir.json'), 'utf8'));
+  const invoice = ir.aggregates.Invoice;
+  invoice.invariants = [];
+  const data = { lines: [{ price: 7 }, { price: 9007199254740993n }] };
+  assert.throws(() => createSimulator(ir).violated(invoice, data), /9007199254740993.*Invoice\.lines\[1\]\.price.*@bigint/);
+  ir.types.InvoiceLine.price.big = true;
+  assert.deepEqual(createSimulator(ir).violated(invoice, data), []);
+});
+
+test('контракт int64: автоматическое событие, список и @eventField не сужают диапазон', () => {
+  const narrow = BIG_MODEL.replace('Bumped { serial: Serial; @bigint reading', 'Bumped { serial: Serial; reading');
+  const errs = (model: string) => {
+    const r = specscript(project(model, BIG_SCEN), 'ir');
+    assert.equal(r.ok, false, r.out);
+    return r.out;
+  };
+  assert.match(errs(narrow), /Bumped\.reading.*Meter\.reading.*@bigint/);
+  assert.match(errs(narrow.replace('  Bump(', '  @eventField(Bumped, "reading", "input.delta")\n  Bump(')), /Bumped\.reading.*input\.delta.*@bigint/);
+  assert.match(errs(BIG_MODEL.replace('Bumped {', 'Bumped { marks: int64[];')), /Bumped\.marks.*@bigint/);
+  assert.match(errs(BIG_MODEL.replace('Bumped {', 'Bumped { delta: int64;')), /Bumped\.delta.*Bump\.delta.*@bigint/);
+  const calc = narrow.replace('  Bump(', '  @eventField(Bumped, "reading", "self.reading + input.delta")\n  Bump(');
+  const partial = BIG_SCEN.replace('events: [{ Bumped: { serial: 9223372036854775807, reading: 9007199254740993, step: 1 } }]', 'events: [Bumped]');
+  const r = specscript(project(calc, partial), 'check');
+  assert.equal(r.ok, false, r.out);
+  assert.match(r.out, /9007199254740993.*Bumped\.reading.*@bigint/);
+});
+
+test('контракт int64: вычисляемое поле, nullable enum и @oneOf из модели в Go, OpenAPI и SDK', { skip: !HAS_GO }, () => {
+  const model = BIG_MODEL.replace('model Meter {', '@derived("mirror", "self.reading")\nmodel Meter {')
+    .replace('interface MeterCommands {', `interface MeterCommands {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  Choose(channel?: Channel, @oneOf(#[1, 2], HasUsers) @bigint size?: int64): void;`) +
+    'enum Channel { Mail, Sms }\n';
+  const dir = project(model, BIG_SCEN);
+  writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: memory }\napi: { kind: http, ts: { dir: web/api } }\n');
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  const api = JSON.parse(readFileSync(join(dir, 'go/api/zz_openapi.json'), 'utf8'));
+  const { ChooseRequest, MeterView } = api.components.schemas;
+  const validate = new Ajv({ strict: false, formats: { 'int64-decimal': /^(0|-?[1-9][0-9]*)$/ } }).compile(ChooseRequest);
+  for (const body of [{}, { channel: null, size: null }, { channel: 'Mail', size: '2' }])
+    assert.equal(validate(body), true, JSON.stringify(validate.errors));
+  for (const body of [{ channel: 'Other' }, { size: 2 }, { size: '3' }]) assert.equal(validate(body), false);
+  assert.equal(MeterView.properties.mirror.format, 'int64-decimal');
+  const sdk = readFileSync(join(dir, 'web/api/zz_api.ts'), 'utf8');
+  assert.match(sdk, /mirror: bigint/);
+  assert.match(sdk, /channel\?: "Mail" \| "Sms" \| null\n/);
+  assert.match(sdk, /size\?: 1n \| 2n \| null\n/);
+  const ts = join(dir, 'web/api');
+  writeFileSync(join(ts, 'contract.ts'), `import type { ChooseRequest, MeterView } from './zz_api'
+const ok: ChooseRequest[] = [{}, {channel: null, size: null}, {channel: 'Mail', size: 2n}]
+// @ts-expect-error число int64 в SDK должно быть bigint
+const bad: ChooseRequest = {size: 2}
+// @ts-expect-error значение вне @oneOf
+const other: ChooseRequest = {size: 3n}
+const mirror: MeterView['mirror'] = 9007199254740993n
+`);
+  const client = sh(ts, join(TOOLS, 'node_modules/.bin/tsc'), ['--strict', '--noEmit', '--target', 'es2022', '--module', 'esnext', '--moduleResolution', 'bundler', 'contract.ts']);
+  assert.ok(client.ok, client.out);
+  writeFileSync(join(dir, 'go/api/contract_test.go'), `package api
+import ("encoding/json"; "testing"; "specdev/t/domain")
+func TestContract(t *testing.T) {
+  data, err := json.Marshal(meterView(&domain.Meter{Reading: 9007199254740993}))
+  if err != nil { t.Fatal(err) }
+  var fields map[string]any
+  if err := json.Unmarshal(data, &fields); err != nil || fields["mirror"] != "9007199254740993" { t.Fatal(string(data), err) }
+  var req ChooseRequest
+  if err := json.Unmarshal([]byte(\`{"channel":null,"size":"2"}\`), &req); err != nil { t.Fatal(err) }
+  in, err := req.input()
+  if err != nil || in.Channel != nil || in.Size == nil || *in.Size != 2 { t.Fatal(in, err) }
+}
+`);
+  const test = sh(join(dir, 'go'), 'go', ['test', '-mod=mod', './api']);
+  assert.ok(test.ok, test.out);
 });

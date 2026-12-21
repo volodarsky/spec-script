@@ -13,7 +13,7 @@ import { dependencies, freeIdentifiers, visitCommand } from './dependencies.ts';
 import { sitesAt, eventFieldType, type ScopedExpr } from './expr-scope.ts';
 import { KindMismatch, refOf, writeConflict } from './cel-typed.ts';
 
-// Тип Go одинаков у обоих диапазонов. В API проекция без @bigint потеряла бы точность.
+// Тип Go одинаков у обоих диапазонов. В API и событиях поле без @bigint может потерять точность.
 const fullInt = (t: T): boolean => t.k === 'ptr' || t.k === 'list' ? fullInt(t.of) : t.k === 'int' && !!t.big;
 
 // встроенные скаляры TypeSpec, которые знает модель: свой скаляр сводится к ним
@@ -1122,7 +1122,11 @@ export function buildIR(program: Program, source = 'tsp') {
       return path ? `назначение ${path}` : 'назначение';
     };
     const celAt = (s: ScopedExpr, node: any, want?: string) => {
-      try { cg.translate(s.expr, s.scope, s.want, s.assume); }
+      try {
+        const { type } = cg.translate(s.expr, s.scope, s.want, s.assume);
+        if (s.want && s.site.includes('.@eventField.') && fullInt(type) && !fullInt(s.want))
+          report(`${s.site}: «${s.expr}» передаёт весь диапазон int64, добавьте @bigint на поле события`, node);
+      }
       catch (e: any) {
         if (e instanceof KindMismatch) {
           const op = s.owner.kind === 'command' ? `${s.owner.aggregate}.${s.owner.name}: ` : '';
@@ -1304,6 +1308,8 @@ export function buildIR(program: Program, source = 'tsp') {
               // одна проверка записи с явным @eventField (cel-typed.ts: writeConflict): нетипизированная ветвь (open) не
               // разрешает известную чужую ссылку (R04)
               const bad = writeConflict(srcT, wantT);
+              if (fullInt(srcT) && !fullInt(wantT))
+                report(`${aName}.${cName}: поле ${event}.${f} заполняется автоматически из ${what} во всём диапазоне int64, добавьте @bigint`, node);
               if (bad?.unit) report(`${aName}.${cName}: поле ${event}.${f} заполняется автоматически из ${what} — в ${bad.unit[0]}, а поле события — в ${bad.unit[1]}`, node);
               if (bad?.kind) report(`${aName}.${cName}: поле ${event}.${f} заполняется автоматически из ${what} — ссылка на ${bad.kind}, а поле события ссылается на ${refOf(wantT)}`, node);
             }

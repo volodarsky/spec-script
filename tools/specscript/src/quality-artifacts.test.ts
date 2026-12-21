@@ -34,6 +34,22 @@ test('quality OpenAPI: ссылки, параметры пути, ответы �
   assert.deepEqual(issues.map(i => i[0]), ['reference', 'operation-id', 'responses', 'path']);
 });
 
+test('quality: type и enum согласованы для null в OpenAPI и AsyncAPI', () => {
+  for (const [file, check] of [['go/api/zz_openapi.json', checkOpenapi], ['go/kafka/zz_asyncapi.json', checkAsyncapi]] as const) {
+    const { issue, issues } = collect();
+    const api = JSON.parse(vet(file));
+    const schema = { type: ['string', 'null'], enum: ['Mail', 'Sms', null] };
+    api.components.schemas.Test = { type: 'object', properties: { channel: schema } };
+    check(api, issue);
+    assert.deepEqual(issues, []);
+    schema.enum.pop();
+    check(api, issue);
+    assert.equal(issues.length, 1);
+    assert.equal(issues[0][0], 'enum-null');
+    assert.match(issues[0][1], /Test\/properties\/channel/);
+  }
+});
+
 test('quality AsyncAPI: сообщение другого канала и неверное содержимое конверта', () => {
   const { issues, issue } = collect();
   const api = JSON.parse(vet('go/kafka/zz_asyncapi.json'));

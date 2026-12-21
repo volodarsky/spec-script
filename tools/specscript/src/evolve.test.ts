@@ -21,6 +21,17 @@ test('без изменений — пусто', () => {
   assert.deepEqual(planSchema(base, base, {}), { sql: [], problems: [] });
 });
 
+test('nullable enum: исправление старого снимка не скрывает новых значений или смены типа', () => {
+  const api = (values: (string | null)[], type: string | string[] = ['string', 'null']) => ({
+    components: { schemas: { CaseView: { properties: { channel: { type, enum: values } } } } },
+  });
+  const old = api(['Mail']), fixed = api(['Mail', null]);
+  assert.deepEqual(planApi(old, fixed), { breaking: [], compatible: [] });
+  assert.deepEqual(planApi(old, api(['Mail', 'Sms', null])).breaking, ['CaseView.channel: новые значения Sms']);
+  assert.ok(planApi(old, api(['Mail'], 'string')).breaking.some(s => s.includes('тип изменился')));
+  assert.deepEqual(planApi(fixed, old).breaking, ['CaseView.channel: удалены значения null']);
+});
+
 test('новое необязательное поле — ADD COLUMN', () => {
   const r = change(r => table(r, 'invoices').columns.push({ name: 'note', path: ['note'], kind: 'text', nullable: true }));
   assert.deepEqual(planSchema(base, r, {}), { sql: ['ALTER TABLE invoices ADD COLUMN note text;'], problems: [] });

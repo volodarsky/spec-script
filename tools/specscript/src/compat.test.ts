@@ -101,7 +101,16 @@ test('снимок миграций без номера формата: evolve �
     const noDoc = (v: any): any => Array.isArray(v) ? v.map(noDoc) : !v || typeof v !== 'object' ? v
       : Object.fromEntries(Object.entries(v).filter(([k, x]) => !((k === 'description' || k === 'summary') && typeof x === 'string'))
         .map(([k, x]) => [k, k === 'requestBody' && x && typeof x === 'object' ? noDoc({ ...(x as any), required: undefined }) : noDoc(x)]));
-    for (const key of ['rel', 'openapi', 'events']) assert.deepEqual(noDoc(written[key]), noDoc(old[key]), key);
+    // В 0.20 null уже входил в type, но отсутствовал в enum. У нового
+    // снимка допускаем только это уточнение двух известных полей.
+    const expected = structuredClone(old);
+    for (const name of ['CaseView', 'OpenRequest']) {
+      const field = expected.openapi.components.schemas[name].properties.outChannel;
+      assert.deepEqual(field.type, ['string', 'null']);
+      assert.deepEqual(field.enum, ['Mail', 'Sms']);
+      field.enum.push(null);
+    }
+    for (const key of ['rel', 'openapi', 'events']) assert.deepEqual(noDoc(written[key]), noDoc(expected[key]), key);
     assert.deepEqual(evolve(), { status: 0, out: 'изменений нет' });
     assert.ok(existsSync(join(dir, 'migrations', '0001_init.sql')));
   } finally {
