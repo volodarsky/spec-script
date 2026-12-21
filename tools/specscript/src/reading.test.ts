@@ -446,15 +446,15 @@ test('схема сценария: команда, фабрика, отказ б
 test('ER-схема — как DDL: тип служебной колонки списка — тип ключа корня, PK справочника и суррогатный id, гость — колонками хозяина (R58)', () => {
   for (const project of ['examples/vetclinic', 'tools/lab']) {
     const ir: any = loadIR(ROOT(`${project}/out/model.ir.json`)), rel = buildRel(ir, loadProfile(ROOT(`${project}/profile.yaml`)));
-    // CREATE TABLE из zz_schema.sql (gen): колонка -> тип, первичный ключ из одной колонки
+    // CREATE TABLE из zz_schema.sql (gen): колонка -> тип, все колонки первичного ключа
     const sql = readFileSync(ROOT(`${project}/go/pg/zz_schema.sql`), 'utf8');
-    const tables = new Map<string, { cols: Map<string, string>; pk?: string }>();
+    const tables = new Map<string, { cols: Map<string, string>; pk: string[] }>();
     for (const m of sql.matchAll(/CREATE TABLE (\w+) \(\n([\s\S]*?)\n\);/g)) {
-      const cols = new Map<string, string>(); let pk: string | undefined;
+      const cols = new Map<string, string>(); let pk: string[] = [];
       for (const line of m[2].split('\n').map(l => l.trim().replace(/,$/, ''))) {
         const c = /^"?(\w+)"? ([a-z]+(?:\[\])?)/.exec(line);
-        if (/^CONSTRAINT|^PRIMARY KEY|^UNIQUE/.test(line)) { const k = /PRIMARY KEY \((\w+)\)/.exec(line); if (k) pk = k[1]; continue; }
-        if (c) { cols.set(c[1], c[2]); if (/PRIMARY KEY/.test(line)) pk = c[1]; }
+        if (/^CONSTRAINT|^PRIMARY KEY|^UNIQUE/.test(line)) { const k = /PRIMARY KEY \(([^)]+)\)/.exec(line); if (k) pk = k[1].split(',').map(s => s.trim().replaceAll('"','')); continue; }
+        if (c) { cols.set(c[1], c[2]); if (/PRIMARY KEY/.test(line)) pk = [c[1]]; }
       }
       tables.set(m[1], { cols, pk });
     }
@@ -466,13 +466,13 @@ test('ER-схема — как DDL: тип служебной колонки с�
       assert.ok(t, `${project}: ${table.name} нет в DDL`);
       for (const c of columns) {
         assert.equal(c.type, t!.cols.get(c.name), `${project}: ${table.name}.${c.name}`);
-        assert.equal(c.key === 'PK', t!.pk === c.name, `${project}: PK ${table.name}.${c.name}`);
+        assert.equal(c.primary, t!.pk.includes(c.name), `${project}: PK ${table.name}.${c.name}`);
       }
       // таблица раздела schema.md: тип и первичный ключ каждой колонки — как в DDL (у гостя — раздел о колонках хозяина)
       for (const sec of md.split(/(?=<a id="t-)/).filter(x => x.startsWith(`<a id="t-${table.name}"`) || x.startsWith(`<a id="t-${table.name}--`)))
         for (const r of sec.matchAll(/^\| `(\w+)` \| ([a-z]+(?:\[\])?) \| [^|]* \| [^|]* \| ([^\n]*)\|$/gm)) {
           assert.equal(r[2], t!.cols.get(r[1]), `${project}: schema.md ${table.name}.${r[1]}`);
-          assert.equal(/\*\*первичный ключ\*\*/.test(r[3]), t!.pk === r[1], `${project}: schema.md PK ${table.name}.${r[1]}`);
+          assert.equal(/\*\*первичный ключ\*\*/.test(r[3]), t!.pk.includes(r[1]), `${project}: schema.md PK ${table.name}.${r[1]}`);
         }
       // Mermaid в schema.md — из тех же колонок
       assert.ok(md.includes(`  ${table.name} {\n${columns.map(c => `    ${c.type} ${c.name}${c.key ? ' ' + c.key : ''}`).join('\n')}\n  }`), `${project}: ${table.name} в schema.md`);
@@ -501,7 +501,7 @@ test('схемы без сети: статусы и ER из модели, Mermai
   const er = erHtml(rel, L);
   for (const t of rel.tables) assert.ok(er.includes(`id="er-${t.name}"`) && er.includes(`href="#t-${t.name}"`), t.name);
   const md = readFileSync(ROOT('examples/vetclinic/out/schema.md'), 'utf8');
-  for (const e of erEdges(rel, L)) assert.ok(md.includes(`${e.parent} ${e.optional ? '|o' : '||'}--o{ ${e.child} : "${e.label}"`), `${e.parent}->${e.child}`);
+  for (const e of erEdges(rel, L)) assert.ok(md.includes(`${e.parent} ${e.optional ? '|o' : '||'}--${e.unique ? 'o|' : 'o{'} ${e.child} : "${e.label}"`), `${e.parent}->${e.child}`);
   // страницы HTML: ни CDN, ни скрипта Mermaid, ни внешних адресов в схемах
   for (const project of ['examples/vetclinic', 'tools/lab']) for (const f of ['model.html', 'schema.html', 'scenarios.html']) {
     const html = readFileSync(ROOT(`${project}/out/html/${f}`), 'utf8');

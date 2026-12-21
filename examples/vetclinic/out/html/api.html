@@ -53,18 +53,6 @@ main li+li{margin-top:.45em}h2{margin-top:2.4em}h3{margin-top:2em}h4{font-size:1
 .map-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0}
 .map-tools button,.map-tools input{background:var(--bg);color:var(--fg);font:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;max-width:100%}
 .map-tools button{cursor:pointer;min-width:38px}.map-tools button:hover{background:var(--cur)}
-.map-scroll{overflow:auto;max-height:62vh;border:1px solid var(--line);padding:16px;border-radius:12px}
-.map-lines{min-width:34em;font-size:15px}.family{display:grid;grid-template-columns:34% 1fr;align-items:center;margin:0 0 1.4em}
-.family a{background:var(--cur);padding:.6em 1em;font-weight:600;border-radius:8px}
-.family ul{list-style:none;padding:0 0 0 1.5em;margin:0;position:relative}
-.family li{display:flex;flex-direction:column;position:relative;padding:.4em 0 .4em 1.5em;margin:0}
-.family ul:before,.family li:before,.family li:after{content:'';position:absolute;left:0;top:50%;width:1.5em;border-top:1px solid var(--muted)}
-.family li:after{width:0;top:0;bottom:0;border-left:1px solid var(--muted);border-top:0}
-.family li:first-child:after{top:50%}.family li:last-child:after{bottom:50%}
-.family li a{background:var(--soft);border:1px solid var(--line)}
-.family li span{display:block;font-size:.88em;color:var(--muted);font-weight:400}
-[data-zoom=large] .map-lines{font-size:20px}[data-zoom=small] .map-lines{font-size:12px}
-[data-zoom=large] .flow svg{width:135%}[data-zoom=small] .flow svg{width:75%;min-width:390px}
 .table{margin:18px 0 28px}table{width:100%;font-size:14px}td,th{padding:10px 12px;overflow-wrap:normal}th{font-weight:600}
 td{font-variant-numeric:tabular-nums}.expect td{white-space:nowrap}code{font-size:.875em}
 summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -90,7 +78,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 .operation[hidden]+.operation{border-top:0;padding:0;margin:0}
 .operation:focus-visible{outline:0}.operation:focus-visible h2{color:var(--link)}
 @media(max-width:860px){main{padding:22px 16px 64px}.card{padding:20px 14px}.api .routes{height:34vh}.operation h2{font-size:1.5em}.endpoint code{font-size:13px}}
-@media print{.api aside,.map-tools{display:none}.operation[hidden],.reference[hidden]{display:block!important}.flow svg{min-width:0}.table,.map-scroll{overflow:visible;max-height:none}.operation table{min-width:0}}
+@media print{.api aside,.map-tools{display:none}.operation[hidden],.reference[hidden]{display:block!important}.flow svg{min-width:0}.table{overflow:visible;max-height:none}.operation table{min-width:0}}
 </style>
 </head>
 <body class="api">
@@ -3165,12 +3153,20 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
       &quot;petId&quot;: &quot;string&quot;,
       &quot;ownerId&quot;: &quot;string&quot;,
       &quot;lines&quot;: [
-        &quot;…&quot;
+        {
+          &quot;serviceCode&quot;: &quot;string&quot;,
+          &quot;title&quot;: &quot;string&quot;,
+          &quot;price&quot;: 0
+        }
       ],
       &quot;total&quot;: 0,
       &quot;paid&quot;: 0,
       &quot;payments&quot;: [
-        &quot;…&quot;
+        {
+          &quot;method&quot;: &quot;Cash&quot;,
+          &quot;amount&quot;: 0,
+          &quot;paidAt&quot;: &quot;2026-01-01T00:00:00Z&quot;
+        }
       ],
       &quot;issuedAt&quot;: &quot;2026-01-01T00:00:00Z&quot;,
       &quot;insurancePolicy&quot;: &quot;string&quot;,
@@ -3392,12 +3388,20 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
       &quot;petId&quot;: &quot;string&quot;,
       &quot;ownerId&quot;: &quot;string&quot;,
       &quot;lines&quot;: [
-        &quot;…&quot;
+        {
+          &quot;serviceCode&quot;: &quot;string&quot;,
+          &quot;title&quot;: &quot;string&quot;,
+          &quot;price&quot;: 0
+        }
       ],
       &quot;total&quot;: 0,
       &quot;paid&quot;: 0,
       &quot;payments&quot;: [
-        &quot;…&quot;
+        {
+          &quot;method&quot;: &quot;Cash&quot;,
+          &quot;amount&quot;: 0,
+          &quot;paidAt&quot;: &quot;2026-01-01T00:00:00Z&quot;
+        }
       ],
       &quot;issuedAt&quot;: &quot;2026-01-01T00:00:00Z&quot;,
       &quot;insurancePolicy&quot;: &quot;string&quot;,
@@ -3827,7 +3831,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
       &quot;examination&quot;: &quot;string&quot;,
       &quot;diagnosisCode&quot;: &quot;string&quot;,
       &quot;prescriptions&quot;: [
-        &quot;…&quot;
+        {
+          &quot;drug&quot;: &quot;string&quot;,
+          &quot;dosage&quot;: &quot;string&quot;,
+          &quot;days&quot;: 0
+        }
       ],
       &quot;serviceCodes&quot;: [
         &quot;string&quot;
@@ -7841,7 +7849,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <h3>Шаблон запроса</h3><pre>POST /api/v1/staffs</pre>
 <h3>Параметры</h3><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>X-Actor-Role</code><small>Необязательно</small></td><td>string<small>header</small></td><td>от какой роли действует участник с несколькими ролями<br><code>Admin</code> · <code>Owner</code> · <code>Receptionist</code> · <code>Vet</code> · <code>Nurse</code> · <code>Manager</code></td></tr></tbody></table></div>
 <h3>Тело запроса</h3><p>Тело обязательно.</p><p><code>application/json</code> <a href="#s-hirerequest">HireRequest</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>employeeId</code><small>Обязательно</small></td><td>string<small></small></td><td>pattern: <code>^[0-9]{4,8}$</code></td></tr><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>сервер нормализует: убирает пробелы по краям<br>minLength: <code>1</code></td></tr><tr><td><code>position</code><small>Обязательно</small></td><td>string<small></small></td><td><code>Vet</code> · <code>Nurse</code> · <code>Receptionist</code> · <code>Manager</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
-  &quot;employeeId&quot;: &quot;string&quot;,
+  &quot;employeeId&quot;: &quot;0000&quot;,
   &quot;name&quot;: &quot;string&quot;,
   &quot;position&quot;: &quot;Vet&quot;
 }</pre></details>
@@ -8489,7 +8497,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <h3>Параметры</h3><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>X-Actor-Role</code><small>Необязательно</small></td><td>string<small>header</small></td><td>от какой роли действует участник с несколькими ролями<br><code>Admin</code> · <code>Owner</code> · <code>Receptionist</code> · <code>Vet</code> · <code>Nurse</code> · <code>Manager</code></td></tr></tbody></table></div>
 <h3>Тело запроса</h3><p>Тело обязательно.</p><p><code>application/json</code> <a href="#s-registerrequest">RegisterRequest</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>сервер нормализует: убирает пробелы по краям<br>minLength: <code>1</code></td></tr><tr><td><code>phone</code><small>Обязательно</small></td><td>string<small></small></td><td>pattern: <code>^\+7[0-9]{10}$</code></td></tr><tr><td><code>email</code><small>Необязательно</small></td><td>string | null<small></small></td><td>сервер нормализует: убирает пробелы по краям, латиницу — в строчные</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;name&quot;: &quot;string&quot;,
-  &quot;phone&quot;: &quot;string&quot;,
+  &quot;phone&quot;: &quot;+70000000000&quot;,
   &quot;email&quot;: &quot;string&quot;
 }</pre></details>
 <h3>Ответы</h3><details open><summary><b>201</b> &nbsp; создан Owner</summary><p>Заголовки: <code>ETag</code>, <code>Location</code></p><p><code>application/json</code> <a href="#s-ownerview">OwnerView</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>status</code><small>Обязательно</small></td><td>string<small></small></td><td><code>Active</code> · <code>Blocked</code></td></tr><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>phone</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>email</code><small>Обязательно</small></td><td>string | null<small></small></td><td>—</td></tr><tr><td><code>blockReason</code><small>Обязательно</small></td><td>string | null<small></small></td><td>—</td></tr><tr><td><code>allowed</code><small>Обязательно</small></td><td>string[]<small></small></td><td>команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)<br>Только чтение<br><code>UpdateContacts</code> · <code>AddPet</code> · <code>Block</code> · <code>Unblock</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
@@ -8692,7 +8700,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <h3>Параметры</h3><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small>path</small></td><td>—</td></tr><tr><td><code>X-Actor-Role</code><small>Необязательно</small></td><td>string<small>header</small></td><td>от какой роли действует участник с несколькими ролями<br><code>Admin</code> · <code>Owner</code> · <code>Receptionist</code> · <code>Vet</code> · <code>Nurse</code> · <code>Manager</code></td></tr><tr><td><code>If-Match</code><small>Необязательно</small></td><td>string<small>header</small></td><td>ETag из GET: выполнить, только если агрегат не менялся</td></tr></tbody></table></div>
 <h3>Тело запроса</h3><p>Тело обязательно.</p><p><code>application/json</code> <a href="#s-updatecontactsrequest">UpdateContactsRequest</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>сервер нормализует: убирает пробелы по краям<br>minLength: <code>1</code></td></tr><tr><td><code>phone</code><small>Обязательно</small></td><td>string<small></small></td><td>pattern: <code>^\+7[0-9]{10}$</code></td></tr><tr><td><code>email</code><small>Необязательно</small></td><td>string | null<small></small></td><td>сервер нормализует: убирает пробелы по краям, латиницу — в строчные</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;name&quot;: &quot;string&quot;,
-  &quot;phone&quot;: &quot;string&quot;,
+  &quot;phone&quot;: &quot;+70000000000&quot;,
   &quot;email&quot;: &quot;string&quot;
 }</pre></details>
 <h3>Ответы</h3><details open><summary><b>200</b> &nbsp; Owner после команды</summary><p>Заголовки: <code>ETag</code></p><p><code>application/json</code> <a href="#s-ownerview">OwnerView</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>status</code><small>Обязательно</small></td><td>string<small></small></td><td><code>Active</code> · <code>Blocked</code></td></tr><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>phone</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>email</code><small>Обязательно</small></td><td>string | null<small></small></td><td>—</td></tr><tr><td><code>blockReason</code><small>Обязательно</small></td><td>string | null<small></small></td><td>—</td></tr><tr><td><code>allowed</code><small>Обязательно</small></td><td>string[]<small></small></td><td>команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)<br>Только чтение<br><code>UpdateContacts</code> · <code>AddPet</code> · <code>Block</code> · <code>Unblock</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
@@ -12502,7 +12510,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <h3>Шаблон запроса</h3><pre>POST /api/v1/pets/{id}/set-chip</pre>
 <h3>Параметры</h3><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small>path</small></td><td>—</td></tr><tr><td><code>X-Actor-Role</code><small>Необязательно</small></td><td>string<small>header</small></td><td>от какой роли действует участник с несколькими ролями<br><code>Admin</code> · <code>Owner</code> · <code>Receptionist</code> · <code>Vet</code> · <code>Nurse</code> · <code>Manager</code></td></tr><tr><td><code>If-Match</code><small>Необязательно</small></td><td>string<small>header</small></td><td>ETag из GET: выполнить, только если агрегат не менялся</td></tr></tbody></table></div>
 <h3>Тело запроса</h3><p>Тело обязательно.</p><p><code>application/json</code> <a href="#s-setchiprequest">SetChipRequest</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>chipNumber</code><small>Обязательно</small></td><td>string<small></small></td><td>pattern: <code>^[0-9]{15}$</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
-  &quot;chipNumber&quot;: &quot;string&quot;
+  &quot;chipNumber&quot;: &quot;000000000000000&quot;
 }</pre></details>
 <h3>Ответы</h3><details open><summary><b>200</b> &nbsp; Pet после команды</summary><p>Заголовки: <code>ETag</code></p><p><code>application/json</code> <a href="#s-petview">PetView</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>status</code><small>Обязательно</small></td><td>string<small></small></td><td><code>Alive</code> · <code>Deceased</code></td></tr><tr><td><code>ownerId</code><small>Обязательно</small></td><td>string<small></small></td><td>ID: Owner</td></tr><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>species</code><small>Обязательно</small></td><td>string<small></small></td><td><code>Dog</code> · <code>Cat</code> · <code>Bird</code> · <code>Rodent</code></td></tr><tr><td><code>breedCode</code><small>Обязательно</small></td><td>string | null<small></small></td><td>ID: Breed</td></tr><tr><td><code>birthDate</code><small>Обязательно</small></td><td>string | null · date<small></small></td><td>—</td></tr><tr><td><code>sex</code><small>Обязательно</small></td><td>string<small></small></td><td><code>Male</code> · <code>Female</code> · <code>Unknown</code></td></tr><tr><td><code>chipNumber</code><small>Обязательно</small></td><td>string | null<small></small></td><td>—</td></tr><tr><td><code>allergies</code><small>Обязательно</small></td><td>string[]<small></small></td><td>—</td></tr><tr><td><code>color</code><small>Обязательно</small></td><td>string | null<small></small></td><td>—</td></tr><tr><td><code>specialMarks</code><small>Обязательно</small></td><td>string | null<small></small></td><td>—</td></tr><tr><td><code>extra</code><small>Обязательно</small></td><td>object<small></small></td><td>—</td></tr><tr><td><code>diedOn</code><small>Обязательно</small></td><td>string | null · date<small></small></td><td>—</td></tr><tr><td><code>allowed</code><small>Обязательно</small></td><td>string[]<small></small></td><td>команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)<br>Только чтение<br><code>UpdatePet</code> · <code>SetChip</code> · <code>AddAllergy</code> · <code>RemoveAllergy</code> · <code>UpdateExtra</code> · <code>MarkDeceased</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;id&quot;: &quot;string&quot;,
@@ -15587,10 +15595,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <h3>Шаблон запроса</h3><pre>POST /api/v1/clinics</pre>
 <h3>Параметры</h3><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>X-Actor-Role</code><small>Необязательно</small></td><td>string<small>header</small></td><td>от какой роли действует участник с несколькими ролями<br><code>Admin</code> · <code>Owner</code> · <code>Receptionist</code> · <code>Vet</code> · <code>Nurse</code> · <code>Manager</code></td></tr></tbody></table></div>
 <h3>Тело запроса</h3><p>Тело обязательно.</p><p><code>application/json</code> <a href="#s-openclinicrequest">OpenClinicRequest</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>code</code><small>Обязательно</small></td><td>string<small></small></td><td>pattern: <code>^[a-z][a-z0-9_]*$</code></td></tr><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>сервер нормализует: убирает пробелы по краям<br>minLength: <code>1</code></td></tr><tr><td><code>address</code><small>Обязательно</small></td><td>string<small></small></td><td>сервер нормализует: убирает пробелы по краям</td></tr><tr><td><code>phone</code><small>Обязательно</small></td><td>string<small></small></td><td>pattern: <code>^\+7[0-9]{10}$</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
-  &quot;code&quot;: &quot;string&quot;,
+  &quot;code&quot;: &quot;aa&quot;,
   &quot;name&quot;: &quot;string&quot;,
   &quot;address&quot;: &quot;string&quot;,
-  &quot;phone&quot;: &quot;string&quot;
+  &quot;phone&quot;: &quot;+70000000000&quot;
 }</pre></details>
 <h3>Ответы</h3><details open><summary><b>201</b> &nbsp; создан Clinic</summary><p>Заголовки: <code>ETag</code>, <code>Location</code></p><p><code>application/json</code> <a href="#s-clinicview">ClinicView</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>status</code><small>Обязательно</small></td><td>string<small></small></td><td><code>Open</code> · <code>Suspended</code></td></tr><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>address</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>phone</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>vetIds</code><small>Обязательно</small></td><td>string[]<small></small></td><td>—</td></tr><tr><td><code>nurseIds</code><small>Обязательно</small></td><td>string[]<small></small></td><td>—</td></tr><tr><td><code>receptionistIds</code><small>Обязательно</small></td><td>string[]<small></small></td><td>—</td></tr><tr><td><code>managerIds</code><small>Обязательно</small></td><td>string[]<small></small></td><td>—</td></tr><tr><td><code>allowed</code><small>Обязательно</small></td><td>string[]<small></small></td><td>команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)<br>Только чтение<br><code>UpdateInfo</code> · <code>AssignStaff</code> · <code>UnassignStaff</code> · <code>Suspend</code> · <code>Resume</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;id&quot;: &quot;string&quot;,
@@ -15803,7 +15811,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <h3>Тело запроса</h3><p>Тело обязательно.</p><p><code>application/json</code> <a href="#s-updateinforequest">UpdateInfoRequest</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>сервер нормализует: убирает пробелы по краям<br>minLength: <code>1</code></td></tr><tr><td><code>address</code><small>Обязательно</small></td><td>string<small></small></td><td>сервер нормализует: убирает пробелы по краям</td></tr><tr><td><code>phone</code><small>Обязательно</small></td><td>string<small></small></td><td>pattern: <code>^\+7[0-9]{10}$</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;name&quot;: &quot;string&quot;,
   &quot;address&quot;: &quot;string&quot;,
-  &quot;phone&quot;: &quot;string&quot;
+  &quot;phone&quot;: &quot;+70000000000&quot;
 }</pre></details>
 <h3>Ответы</h3><details open><summary><b>200</b> &nbsp; Clinic после команды</summary><p>Заголовки: <code>ETag</code></p><p><code>application/json</code> <a href="#s-clinicview">ClinicView</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>status</code><small>Обязательно</small></td><td>string<small></small></td><td><code>Open</code> · <code>Suspended</code></td></tr><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>address</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>phone</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>vetIds</code><small>Обязательно</small></td><td>string[]<small></small></td><td>—</td></tr><tr><td><code>nurseIds</code><small>Обязательно</small></td><td>string[]<small></small></td><td>—</td></tr><tr><td><code>receptionistIds</code><small>Обязательно</small></td><td>string[]<small></small></td><td>—</td></tr><tr><td><code>managerIds</code><small>Обязательно</small></td><td>string[]<small></small></td><td>—</td></tr><tr><td><code>allowed</code><small>Обязательно</small></td><td>string[]<small></small></td><td>команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)<br>Только чтение<br><code>UpdateInfo</code> · <code>AssignStaff</code> · <code>UnassignStaff</code> · <code>Suspend</code> · <code>Resume</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;id&quot;: &quot;string&quot;,

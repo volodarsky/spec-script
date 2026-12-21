@@ -26,6 +26,7 @@ const docs: { file: string; title: string; about: string; toc?: string[] }[] = [
 // ---------- schema.md ----------
 if (profile.storage?.kind === 'postgres') {
   const rel = buildRel(ir, profile);
+  const physicalTables = erTables(rel);
   const VERSION_COL = rel.versionColumn ?? 'version';   // storage.versionColumn — как в DDL (R58)
   const aggL = (t: Table) => L(t.aggregate, t.aggregate);
   // поле модели, которое хранит колонка: у корня — поле агрегата, у списка — поле элемента
@@ -39,7 +40,7 @@ if (profile.storage?.kind === 'postgres') {
   };
   const typeOf = (c: Column) => sqlType(c);
   const rules = (t: Table, c: Column) => [
-    t.role === 'root' && !t.hosted && !keyOf(t).surrogate && c.name === keyOf(t).column ? '**первичный ключ**' : '',   // как DDL (R58)
+    !t.hosted && physicalTables.find(x => x.table.name === t.name)?.primary.includes(c.name) ? '**первичный ключ**' : '',   // как DDL (R58)
     c.check ? `одно из: ${c.check.map(v => `«${c.enum ? L(`${c.enum}.${v}`, v) : v}» ${code(v)}`).join(', ')} — ${code(checkName(t.name, c.name))}` : '',
     c.references ? `ссылка → [${c.references}](#t-${c.references}) — ${code(fkName(t.name, c.name))}` : '',
     c.default !== undefined ? `по умолчанию ${code(c.default)}` : '',
@@ -49,8 +50,8 @@ if (profile.storage?.kind === 'postgres') {
   const toc: string[] = [], body: string[] = [];
   // диаграмма связей: таблицы и внешние ключи (списки — к своему агрегату)
   const er = ['```mermaid', 'erDiagram', `  ${MARK_ER}`];   // метка: в HTML — карточки таблиц (reading/model-views.ts)
-  for (const e of erEdges(rel, L)) er.push(`  ${e.parent} ${e.optional ? '|o' : '||'}--o{ ${e.child} : "${e.label}"`);
-  for (const { table: t, columns } of erTables(rel)) er.push(`  ${t.name} {`, ...columns.map(c => `    ${c.type} ${c.name}${c.key ? ' ' + c.key : ''}`), '  }');
+  for (const e of erEdges(rel, L)) er.push(`  ${e.parent} ${e.optional ? '|o' : '||'}--${e.unique ? 'o|' : 'o{'} ${e.child} : "${e.label}"`);
+  for (const { table: t, columns } of physicalTables) er.push(`  ${t.name} {`, ...columns.map(c => `    ${c.type} ${c.name}${c.key ? ' ' + c.key : ''}`), '  }');
   er.push('```');
   function memberName(t: Table) { return rel.tables.find(r => r.role === 'member' && r.aggregate === t.aggregate)!.name; }
   function rootOf(t: Table) { return rel.tables.find(r => r.role === 'root' && r.aggregate === t.aggregate)!; }
@@ -81,7 +82,7 @@ if (profile.storage?.kind === 'postgres') {
         : `Строка — роль члена ([${memberName(t)}](#t-${memberName(t)})); роль у члена — один раз${m.members!.pos ? ', `pos` — порядок в списке' : ''}. Список модели — члены с этой ролью: ${fields.map(([f, c]) => `${code(c)} — «${L(`${t.aggregate}.${f}`, f)}»`).join(', ')}.`);
       body.push(['| Колонка | Тип | Пусто | Поле модели | Ограничения |', '| --- | --- | --- | --- | --- |',
         ...(t.role === 'member' ? ['| `id` | bigint | нет | — | **первичный ключ** |', `| ${code(t.parentColumn!)} | ${refSqlType(rootOf(t))} | нет | — | ссылка → [${rootName(t)}](#t-${rootName(t)}), удаление каскадом |`]
-          : [`| ${code(t.parentColumn!)} | bigint | нет | — | ссылка → [${memberName(t)}](#t-${memberName(t)}), удаление каскадом |`]),
+          : [`| ${code(t.parentColumn!)} | bigint | нет | — | **первичный ключ**, ссылка → [${memberName(t)}](#t-${memberName(t)}), удаление каскадом |`]),
         ...t.columns.map(c => `| ${code(c.name)} | ${typeOf(c)} | нет | ${t.role === 'member' ? 'элемент списков' : 'какой список'} | ${cell(rules(t, c))} |`)].join('\n'));
       return;
     }
@@ -92,8 +93,8 @@ if (profile.storage?.kind === 'postgres') {
       : `Строка — элемент списка, по порядку \`pos\`; удаляется вместе с агрегатом ([${rootName(t)}](#t-${rootName(t)})).`);
     const sys: string[] = t.role === 'root'
       ? [`| \`${t.hosted?.version ?? VERSION_COL}\` | bigint | нет | — | версия записи, \`DEFAULT 0\` |`]
-      : [`| \`${t.parentColumn}\` | ${refSqlType(rootOf(t))} | нет | — | ссылка → [${rootName(t)}](#t-${rootName(t)}), удаление каскадом; первичный ключ вместе с \`pos\` |`,
-         `| \`pos\` | integer | нет | — | порядок в списке |`];
+      : [`| \`${t.parentColumn}\` | ${refSqlType(rootOf(t))} | нет | — | ссылка → [${rootName(t)}](#t-${rootName(t)}), удаление каскадом, **первичный ключ** вместе с \`pos\` |`,
+         `| \`pos\` | integer | нет | — | порядок в списке, **первичный ключ** |`];
     body.push(['| Колонка | Тип | Пусто | Поле модели | Ограничения |', '| --- | --- | --- | --- | --- |',
       ...(t.role === 'root' && !t.hosted && keyOf(t).surrogate ? ['| `id` | bigint | нет | — | **первичный ключ** (суррогатный, выдаёт база) |'] : []),
       ...t.columns.filter(c => !(t.hosted && c.hostKey)).map(c => `| ${code(c.name)} | ${typeOf(c)} | ${c.nullable || t.hosted ? 'да' : 'нет'} | ${cell(fieldOf(t, c))} | ${cell(rules(t, c))} |`), ...sys].join('\n'));
@@ -127,17 +128,22 @@ if (profile.storage?.kind === 'postgres') {
   }
   if (rel.notifications) {
     toc.push(`- [${outbox + 1}. notifications](#t-notifications) — служебная: уведомления участникам`);
-    body.push(`<a id="t-notifications"></a>\n\n## ${outbox + 1}. ${code('notifications')} — служебная`,
+    body.push(`<a id="t-notifications"></a>\n\n## ${outbox + 1}. ${code(rel.notificationsTable ?? 'notifications')} — служебная`,
       'Уведомления участникам ([правила](model.md#уведомления)) записываются в той же транзакции, что и изменения команды. ' +
       'Колонки: `id` bigserial — постоянный номер, `seq` — курсор (растёт при записи и при снятии), `recipient` — id участника, `event` — имя события, ' +
       '`text`, `link`, `key` — ключ для снятия, `withdrawn` — снято, `created_at`. Индексы: (`recipient`, `seq`) — «мои после курсора», (`key`) — снятие.', toTop);
+  }
+  if (rel.authSessions) {
+    toc.push('- [auth_session](#t-auth_session) — служебная таблица сессий');
+    body.push('<a id="t-auth_session"></a>\n\n## `auth_session` — служебная таблица сессий',
+      'Ключ сессии, данные и срок действия.', toTop);
   }
   writeFileSync('out/schema.md', [HEAD('модели (tsp/) и profile.yaml'), '# Реляционная схема (PostgreSQL)',
     'Как модель хранится в базе: таблица на агрегат и таблица на каждое поле-список. Та же схема — в `' + goPath('pg/zz_schema.sql') + '`; ' +
     (rel.schema ? `все таблицы — в схеме БД \`${rel.schema}\` (подключение — \`pg.Open\`); ` : '') +
     'изменения схемы — миграции `migrations/` (`specscript evolve`). Описание полей и правил — [model.md](model.md).',
     '<a id="содержание"></a>\n\n## Содержание', toc.join('\n'), '**Связи:**', er.join('\n'), ...body].join('\n\n') + '\n');
-  docs.push({ file: 'schema.md', title: 'Реляционная схема', about: `таблицы PostgreSQL: ${rel.tables.length} + служебная outbox`, toc });
+  docs.push({ file: 'schema.md', title: 'Реляционная схема', about: `таблицы PostgreSQL, включая служебные — ${physicalTables.length}`, toc });
 } else if (existsSync('out/schema.md')) rmSync('out/schema.md');
 
 // ---------- api.md ----------

@@ -53,18 +53,6 @@ main li+li{margin-top:.45em}h2{margin-top:2.4em}h3{margin-top:2em}h4{font-size:1
 .map-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0}
 .map-tools button,.map-tools input{background:var(--bg);color:var(--fg);font:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;max-width:100%}
 .map-tools button{cursor:pointer;min-width:38px}.map-tools button:hover{background:var(--cur)}
-.map-scroll{overflow:auto;max-height:62vh;border:1px solid var(--line);padding:16px;border-radius:12px}
-.map-lines{min-width:34em;font-size:15px}.family{display:grid;grid-template-columns:34% 1fr;align-items:center;margin:0 0 1.4em}
-.family a{background:var(--cur);padding:.6em 1em;font-weight:600;border-radius:8px}
-.family ul{list-style:none;padding:0 0 0 1.5em;margin:0;position:relative}
-.family li{display:flex;flex-direction:column;position:relative;padding:.4em 0 .4em 1.5em;margin:0}
-.family ul:before,.family li:before,.family li:after{content:'';position:absolute;left:0;top:50%;width:1.5em;border-top:1px solid var(--muted)}
-.family li:after{width:0;top:0;bottom:0;border-left:1px solid var(--muted);border-top:0}
-.family li:first-child:after{top:50%}.family li:last-child:after{bottom:50%}
-.family li a{background:var(--soft);border:1px solid var(--line)}
-.family li span{display:block;font-size:.88em;color:var(--muted);font-weight:400}
-[data-zoom=large] .map-lines{font-size:20px}[data-zoom=small] .map-lines{font-size:12px}
-[data-zoom=large] .flow svg{width:135%}[data-zoom=small] .flow svg{width:75%;min-width:390px}
 .table{margin:18px 0 28px}table{width:100%;font-size:14px}td,th{padding:10px 12px;overflow-wrap:normal}th{font-weight:600}
 td{font-variant-numeric:tabular-nums}.expect td{white-space:nowrap}code{font-size:.875em}
 summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -90,7 +78,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 .operation[hidden]+.operation{border-top:0;padding:0;margin:0}
 .operation:focus-visible{outline:0}.operation:focus-visible h2{color:var(--link)}
 @media(max-width:860px){main{padding:22px 16px 64px}.card{padding:20px 14px}.api .routes{height:34vh}.operation h2{font-size:1.5em}.endpoint code{font-size:13px}}
-@media print{.api aside,.map-tools{display:none}.operation[hidden],.reference[hidden]{display:block!important}.flow svg{min-width:0}.table,.map-scroll{overflow:visible;max-height:none}.operation table{min-width:0}}
+@media print{.api aside,.map-tools{display:none}.operation[hidden],.reference[hidden]{display:block!important}.flow svg{min-width:0}.table{overflow:visible;max-height:none}.operation table{min-width:0}}
 </style>
 </head>
 <body>
@@ -119,7 +107,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </tr>
 <tr>
 <td><a href="schema.html">Реляционная схема</a></td>
-<td>таблицы PostgreSQL: 20 + служебная outbox</td>
+<td>таблицы PostgreSQL, включая служебные — 24</td>
 </tr>
 <tr>
 <td><a href="api.html">HTTP API</a></td>

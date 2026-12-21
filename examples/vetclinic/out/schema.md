@@ -31,6 +31,7 @@
 - [21. outbox](#t-outbox) — служебная: события до отправки
 - [journal](#t-journal) — служебная: журнал действий
 - [22. notifications](#t-notifications) — служебная: уведомления участникам
+- [auth_session](#t-auth_session) — служебная таблица сессий
 
 **Связи:**
 
@@ -79,6 +80,9 @@ erDiagram
     date valid_from
     date valid_to
     text species FK
+    bigint version
+    timestamptz created_at
+    timestamptz updated_at
   }
   dict_service {
     text code PK
@@ -89,6 +93,9 @@ erDiagram
     date valid_from
     date valid_to
     bigint price
+    bigint version
+    timestamptz created_at
+    timestamptz updated_at
   }
   dict_diagnosis {
     text code PK
@@ -98,6 +105,9 @@ erDiagram
     text description
     date valid_from
     date valid_to
+    bigint version
+    timestamptz created_at
+    timestamptz updated_at
   }
   dict_vaccine {
     text code PK
@@ -107,28 +117,37 @@ erDiagram
     text description
     date valid_from
     date valid_to
+    bigint version
+    timestamptz created_at
+    timestamptz updated_at
   }
   staff {
     bigint id PK
-    text employee_id
+    text employee_id UK
     text status
     text name
     text position
     date dismissed_on
+    bigint version
+    timestamptz created_at
+    timestamptz updated_at
   }
   owner {
     bigint id PK
     text status
     text name
-    text phone
+    text phone UK
     text email
     text block_reason
+    bigint version
+    timestamptz created_at
+    timestamptz updated_at
   }
   invoice {
     bigint id PK
-    uuid external_uuid
+    uuid external_uuid UK
     text status
-    text number
+    text number UK
     bigint visit_id FK
     text clinic_id FK
     bigint pet_id FK
@@ -139,20 +158,27 @@ erDiagram
     text insurance_policy
     text cancel_reason
     text refund_reason
+    bigint version
+    timestamptz created_at
+    timestamptz updated_at
   }
   invoice_lines {
-    bigint invoice_id FK
-    integer pos
+    bigint invoice_id PK, FK
+    integer pos PK
     text service_code
     text title
     bigint price
+    timestamptz created_at
+    timestamptz updated_at
   }
   invoice_payments {
-    bigint invoice_id FK
-    integer pos
+    bigint invoice_id PK, FK
+    integer pos PK
     text method
     bigint amount
     timestamptz paid_at
+    timestamptz created_at
+    timestamptz updated_at
   }
   visit {
     bigint id PK
@@ -167,23 +193,32 @@ erDiagram
     text diagnosis_code FK
     timestamptz completed_at
     bigint invoice_id FK
+    bigint version
+    timestamptz created_at
+    timestamptz updated_at
   }
   visit_prescriptions {
-    bigint visit_id FK
-    integer pos
+    bigint visit_id PK, FK
+    integer pos PK
     text drug
     text dosage
     integer days
+    timestamptz created_at
+    timestamptz updated_at
   }
   visit_service_codes {
-    bigint visit_id FK
-    integer pos
+    bigint visit_id PK, FK
+    integer pos PK
     text value
+    timestamptz created_at
+    timestamptz updated_at
   }
   visit_vaccine_codes {
-    bigint visit_id FK
-    integer pos
+    bigint visit_id PK, FK
+    integer pos PK
     text value
+    timestamptz created_at
+    timestamptz updated_at
   }
   vaccination {
     bigint id PK
@@ -197,6 +232,9 @@ erDiagram
     date due_on
     timestamptz reminded_soon_at
     timestamptz reminded_due_at
+    bigint version
+    timestamptz created_at
+    timestamptz updated_at
   }
   pet {
     bigint id PK
@@ -207,15 +245,18 @@ erDiagram
     text breed_code FK
     date birth_date
     text sex
-    text chip_number
+    text chip_number UK
     jsonb extra
     date died_on
     text[] allergies
+    bigint version
+    timestamptz created_at
+    timestamptz updated_at
   }
   appointment {
     bigint id PK
     text status
-    text number
+    text number UK
     text clinic_id FK
     bigint pet_id FK
     bigint owner_id FK
@@ -226,6 +267,9 @@ erDiagram
     timestamptz reminded_at
     text cancel_reason
     bigint visit_id FK
+    bigint version
+    timestamptz created_at
+    timestamptz updated_at
   }
   clinic {
     text code PK
@@ -233,15 +277,22 @@ erDiagram
     text name
     text address
     text phone
+    bigint version
+    timestamptz created_at
+    timestamptz updated_at
   }
   clinic_staff {
     bigint id PK
     text clinic_id FK
     bigint staff_id FK
+    timestamptz created_at
+    timestamptz updated_at
   }
   clinic_staff_role {
-    bigint clinic_staff_id FK
-    text role_code
+    bigint clinic_staff_id PK, FK
+    text role_code PK
+    timestamptz created_at
+    timestamptz updated_at
   }
   dict_species {
     text code PK
@@ -252,6 +303,48 @@ erDiagram
     date valid_from
     date valid_to
     integer vaccination_interval_days
+    bigint version
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  journal {
+    bigserial id PK
+    timestamptz at
+    text actor_id
+    text actor_role
+    text command
+    text aggregate
+    text aggregate_id
+    text outcome
+    jsonb changes
+    jsonb events
+    jsonb created
+    text request_key
+    jsonb refs
+  }
+  outbox {
+    bigserial id PK
+    text name
+    text aggregate
+    text aggregate_id
+    jsonb data
+    timestamptz created_at
+  }
+  notification {
+    bigserial id PK
+    bigserial seq
+    text recipient
+    text event
+    text text
+    text link
+    text key
+    boolean withdrawn
+    timestamptz created_at
+  }
+  auth_session {
+    text key PK
+    jsonb data
+    timestamptz until
   }
 ```
 
@@ -434,8 +527,8 @@ erDiagram
 | `service_code` | text | нет | услуга `serviceCode` |  |
 | `title` | text | нет | название `title` |  |
 | `price` | bigint | нет | цена, коп. `price` |  |
-| `invoice_id` | bigint | нет | — | ссылка → [invoice](#t-invoice), удаление каскадом; первичный ключ вместе с `pos` |
-| `pos` | integer | нет | — | порядок в списке |
+| `invoice_id` | bigint | нет | — | ссылка → [invoice](#t-invoice), удаление каскадом, **первичный ключ** вместе с `pos` |
+| `pos` | integer | нет | — | порядок в списке, **первичный ключ** |
 
 [↑ к содержанию](#содержание)
 
@@ -450,8 +543,8 @@ erDiagram
 | `method` | text | нет | способ `method` | одно из: «наличные» `Cash`, «карта» `Card`, «страховка» `Insurance` — `invoice_payments_method_check` |
 | `amount` | bigint | нет | сумма, коп. `amount` |  |
 | `paid_at` | timestamptz | нет | когда `paidAt` |  |
-| `invoice_id` | bigint | нет | — | ссылка → [invoice](#t-invoice), удаление каскадом; первичный ключ вместе с `pos` |
-| `pos` | integer | нет | — | порядок в списке |
+| `invoice_id` | bigint | нет | — | ссылка → [invoice](#t-invoice), удаление каскадом, **первичный ключ** вместе с `pos` |
+| `pos` | integer | нет | — | порядок в списке, **первичный ключ** |
 
 [↑ к содержанию](#содержание)
 
@@ -501,8 +594,8 @@ erDiagram
 | `drug` | text | нет | препарат `drug` |  |
 | `dosage` | text | нет | как принимать `dosage` |  |
 | `days` | integer | нет | дней `days` |  |
-| `visit_id` | bigint | нет | — | ссылка → [visit](#t-visit), удаление каскадом; первичный ключ вместе с `pos` |
-| `pos` | integer | нет | — | порядок в списке |
+| `visit_id` | bigint | нет | — | ссылка → [visit](#t-visit), удаление каскадом, **первичный ключ** вместе с `pos` |
+| `pos` | integer | нет | — | порядок в списке, **первичный ключ** |
 
 [↑ к содержанию](#содержание)
 
@@ -515,8 +608,8 @@ erDiagram
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
 | `value` | text | нет | услуги (значение) |  |
-| `visit_id` | bigint | нет | — | ссылка → [visit](#t-visit), удаление каскадом; первичный ключ вместе с `pos` |
-| `pos` | integer | нет | — | порядок в списке |
+| `visit_id` | bigint | нет | — | ссылка → [visit](#t-visit), удаление каскадом, **первичный ключ** вместе с `pos` |
+| `pos` | integer | нет | — | порядок в списке, **первичный ключ** |
 
 [↑ к содержанию](#содержание)
 
@@ -529,8 +622,8 @@ erDiagram
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
 | `value` | text | нет | прививки (значение) |  |
-| `visit_id` | bigint | нет | — | ссылка → [visit](#t-visit), удаление каскадом; первичный ключ вместе с `pos` |
-| `pos` | integer | нет | — | порядок в списке |
+| `visit_id` | bigint | нет | — | ссылка → [visit](#t-visit), удаление каскадом, **первичный ключ** вместе с `pos` |
+| `pos` | integer | нет | — | порядок в списке, **первичный ключ** |
 
 [↑ к содержанию](#содержание)
 
@@ -674,8 +767,8 @@ erDiagram
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
-| `clinic_staff_id` | bigint | нет | — | ссылка → [clinic_staff](#t-clinic_staff), удаление каскадом |
-| `role_code` | text | нет | какой список |  |
+| `clinic_staff_id` | bigint | нет | — | **первичный ключ**, ссылка → [clinic_staff](#t-clinic_staff), удаление каскадом |
+| `role_code` | text | нет | какой список | **первичный ключ** |
 
 <a id="t-dict_species"></a>
 
@@ -725,8 +818,16 @@ ON CONFLICT (code) DO NOTHING`
 
 <a id="t-notifications"></a>
 
-## 22. `notifications` — служебная
+## 22. `notification` — служебная
 
 Уведомления участникам ([правила](model.md#уведомления)) записываются в той же транзакции, что и изменения команды. Колонки: `id` bigserial — постоянный номер, `seq` — курсор (растёт при записи и при снятии), `recipient` — id участника, `event` — имя события, `text`, `link`, `key` — ключ для снятия, `withdrawn` — снято, `created_at`. Индексы: (`recipient`, `seq`) — «мои после курсора», (`key`) — снятие.
+
+[↑ к содержанию](#содержание)
+
+<a id="t-auth_session"></a>
+
+## `auth_session` — служебная таблица сессий
+
+Ключ сессии, данные и срок действия.
 
 [↑ к содержанию](#содержание)

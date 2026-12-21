@@ -50,15 +50,41 @@ function fields(params: Data[]) {
 }
 
 // Иллюстрация структуры на уровне транспорта, не результат прогона и не обещание прохождения правил.
-function sample(s: Data, schemas: Data, depth = 0): unknown {
-  if (depth > 6) return '…';
-  if (s.$ref) return sample(schemas[s.$ref.split('/').pop()] ?? {}, schemas, depth + 1);
-  if (s.allOf) return Object.assign({}, ...s.allOf.map((part: Data) => sample(part, schemas, depth + 1)));
-  if (s.properties) return Object.fromEntries(Object.entries<Data>(s.properties).map(([k, v]) => [k, sample(v, schemas, depth + 1)]));
-  if (s.items) return s.maxItems === 0 ? [] : [sample(s.items, schemas, depth + 1)];
+// Распространённые маски ввода — литералы, классы символов и повторы.
+// Не исполняем произвольные выражения и ограничиваем размер иллюстрации.
+function stringSample(s: Data): string {
+  const size = Math.min(256, s.maxLength ?? Infinity, Math.max(6, s.minLength ?? 0));
+  const fallback = 'string'.padEnd(size, 'x').slice(0, size);
+  if (!s.pattern) return fallback;
+  const pattern = String(s.pattern).replace(/^\^/, '').replace(/\$$/, '');
+  const token = /(\\[dws.+()\-]|\[[^\]]+\]|[\w :/@-])(?:\{(\d+)(?:,\d*)?\}|[+*?])?/y;
+  let out = '', i = 0;
+  while (i < pattern.length) {
+    const m = token.exec(pattern);
+    if (!m || out.length + Number(m[2] ?? 1) > 256) return fallback;
+    const ch = m[1];
+    if (ch.startsWith('[^')) return fallback;
+    const first = ch.startsWith('[') ? ch.slice(1, -1) : ch;
+    const c = first.startsWith('\\d') ? '0' : first.startsWith('\\w') ? 'a' :
+      first.startsWith('\\s') ? ' ' : first.startsWith('\\') ? first[1] : first[0];
+    out += c.repeat(Number(m[2] ?? 1));
+    i = token.lastIndex;
+  }
+  return out;
+}
+
+function sample(s: Data, schemas: Data, refs: string[] = []): unknown {
+  if (s.$ref) {
+    if (refs.includes(s.$ref)) return null;
+    return sample(schemas[s.$ref.split('/').pop()] ?? {}, schemas, [...refs, s.$ref]);
+  }
+  if (s.oneOf) return sample(s.oneOf[0], schemas, refs);
+  if (s.allOf) return Object.assign({}, ...s.allOf.map((part: Data) => sample(part, schemas, refs)));
+  if (s.properties) return Object.fromEntries(Object.entries<Data>(s.properties).map(([k, v]) => [k, sample(v, schemas, refs)]));
+  if (s.items) return s.maxItems === 0 ? [] : Array(Math.min(32, Math.max(1, s.minItems ?? 1))).fill(sample(s.items, schemas, refs));
   const t = Array.isArray(s.type) ? s.type[0] : s.type;
-  return s.example ?? s.default ?? s.enum?.[0] ?? (t === 'integer' ? s.minimum ?? 0 : t === 'boolean' ? false :
-    t === 'object' ? {} : s.format === 'int64-decimal' ? '0' : s.format === 'date' ? '2026-01-01' : s.format === 'date-time' ? '2026-01-01T00:00:00Z' : 'string');
+  return s.example ?? s.default ?? s.const ?? s.enum?.[0] ?? (t === 'integer' ? s.minimum ?? Math.min(0, s.maximum ?? 0) : t === 'boolean' ? false :
+    t === 'object' ? {} : t === 'null' ? null : s.format === 'int64-decimal' ? '0' : s.format === 'date' ? '2026-01-01' : s.format === 'date-time' ? '2026-01-01T00:00:00Z' : stringSample(s));
 }
 
 function payload(msg: Data, schemas: Data) {
@@ -175,56 +201,33 @@ export const API_JS = `
   addEventListener('hashchange',display);display();
 }`;
 
-// Статический обзор связей: одна дорожка на родителя, рядом входящие ключи.
-// Одинаковые имена колонок разных таблиц не объединяются.
-export function erOverview(edges: { parent: string; child: string; label: string; optional: boolean }[]) {
-  const groups = new Map<string, string[]>();
-  const table = (name: string) => `<a href="#er-${esc(name)}">${esc(name)}</a>`;
-  for (const { parent, child, label, optional } of edges) {
-    if (!groups.has(parent)) groups.set(parent, []);
-    groups.get(parent)!.push(`<li><a href="#er-${esc(child)}">${esc(child)}<span>${esc(label)}${optional ? ' · необяз.' : ''}</span></a></li>`);
-  }
-  if (!groups.size) return '';
-  return `<section class="relations"><h3>Карта связей</h3><p>Слева — таблица, справа — кто на неё ссылается и по какому полю.</p>` +
-    `<div class="map-scroll"><div class="map-lines">${[...groups].map(([key, rows]) =>
-      `<div class="family">${table(key)}<ul>${rows.join('')}</ul></div>`).join('')}</div></div></section>`;
-}
-
 export const MAP_JS = `
-for(const box of document.querySelectorAll('.states,.relations')){
+for(const box of document.querySelectorAll('.states')){
   const panel=document.createElement('div');
   panel.className='map-tools';
   const add=(name,act)=>{
     const b=document.createElement('button');b.type='button';b.textContent=name;
     b.addEventListener('click',()=>act(b));panel.append(b);
   };
+  for(const a of box.querySelectorAll('.fsm a'))a.addEventListener('click',()=>{
+    for(const node of box.querySelectorAll('.selected'))node.classList.remove('selected');
+    a.classList.add('selected');
+    for(const id of (a.dataset.branches||a.getAttribute('href').slice(1)).split(' ')){
+      const target=document.getElementById(id);
+      target.closest('details').open=true;target.classList.add('selected');
+    }
+  });
   const rows=[...box.querySelectorAll('details.from')];
   if(rows.length)add('Все переходы',b=>{
     const show=rows.some(d=>!d.open);
     for(const d of rows)d.open=show;
     b.textContent=show?'Свернуть переходы':'Все переходы';
   });
-  const lines=box.querySelector('.map-lines');
-  if(lines){
-    const search=document.createElement('input');search.type='search';search.placeholder='Таблица или ключ';
-    search.setAttribute('aria-label','Поиск связей по таблице или ключу');
-    const none=document.createElement('span');none.hidden=true;none.textContent='Связей не найдено';none.setAttribute('role','status');
-    search.addEventListener('input',()=>{
-      const term=search.value.toLowerCase().trim();
-      for(const row of lines.children){
-        const all=row.firstElementChild.textContent.toLowerCase().includes(term);
-        for(const li of row.querySelectorAll('li'))li.hidden=!all&&!li.textContent.toLowerCase().includes(term);
-        row.hidden=!row.querySelector('li:not([hidden])');
-      }
-      none.hidden=!!lines.querySelector('.family:not([hidden])');
-    });
-    panel.append(search,none);
-  }
-  if(lines||box.querySelector('svg')){
+  if(box.querySelector('svg')){
     add('−',()=>box.dataset.zoom='small');
     add('100%',()=>delete box.dataset.zoom);
     add('+',()=>box.dataset.zoom='large');
-    box.insertBefore(panel,lines?lines.parentNode:box.firstChild);
+    box.prepend(panel);
   }
 }`;
 
@@ -251,18 +254,6 @@ main li+li{margin-top:.45em}h2{margin-top:2.4em}h3{margin-top:2em}h4{font-size:1
 .map-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0}
 .map-tools button,.map-tools input{background:var(--bg);color:var(--fg);font:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;max-width:100%}
 .map-tools button{cursor:pointer;min-width:38px}.map-tools button:hover{background:var(--cur)}
-.map-scroll{overflow:auto;max-height:62vh;border:1px solid var(--line);padding:16px;border-radius:12px}
-.map-lines{min-width:34em;font-size:15px}.family{display:grid;grid-template-columns:34% 1fr;align-items:center;margin:0 0 1.4em}
-.family a{background:var(--cur);padding:.6em 1em;font-weight:600;border-radius:8px}
-.family ul{list-style:none;padding:0 0 0 1.5em;margin:0;position:relative}
-.family li{display:flex;flex-direction:column;position:relative;padding:.4em 0 .4em 1.5em;margin:0}
-.family ul:before,.family li:before,.family li:after{content:'';position:absolute;left:0;top:50%;width:1.5em;border-top:1px solid var(--muted)}
-.family li:after{width:0;top:0;bottom:0;border-left:1px solid var(--muted);border-top:0}
-.family li:first-child:after{top:50%}.family li:last-child:after{bottom:50%}
-.family li a{background:var(--soft);border:1px solid var(--line)}
-.family li span{display:block;font-size:.88em;color:var(--muted);font-weight:400}
-[data-zoom=large] .map-lines{font-size:20px}[data-zoom=small] .map-lines{font-size:12px}
-[data-zoom=large] .flow svg{width:135%}[data-zoom=small] .flow svg{width:75%;min-width:390px}
 .table{margin:18px 0 28px}table{width:100%;font-size:14px}td,th{padding:10px 12px;overflow-wrap:normal}th{font-weight:600}
 td{font-variant-numeric:tabular-nums}.expect td{white-space:nowrap}code{font-size:.875em}
 summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -288,5 +279,5 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 .operation[hidden]+.operation{border-top:0;padding:0;margin:0}
 .operation:focus-visible{outline:0}.operation:focus-visible h2{color:var(--link)}
 @media(max-width:860px){main{padding:22px 16px 64px}.card{padding:20px 14px}.api .routes{height:34vh}.operation h2{font-size:1.5em}.endpoint code{font-size:13px}}
-@media print{.api aside,.map-tools{display:none}.operation[hidden],.reference[hidden]{display:block!important}.flow svg{min-width:0}.table,.map-scroll{overflow:visible;max-height:none}.operation table{min-width:0}}
+@media print{.api aside,.map-tools{display:none}.operation[hidden],.reference[hidden]{display:block!important}.flow svg{min-width:0}.table{overflow:visible;max-height:none}.operation table{min-width:0}}
 `;

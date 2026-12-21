@@ -45,7 +45,6 @@ erDiagram
   board ||--o{ board_member : "члены"
   staff ||--o{ board_member : "staff_id"
   board_member ||--o{ board_role : "роли"
-  staff |o--o{ kno_case : "review_reviewer_id"
   kno_case ||--o{ task : "case_id"
   dict_case_type |o--o{ task : "case_type_code"
   task |o--o{ task : "parent_task_id"
@@ -57,6 +56,7 @@ erDiagram
   task |o--o{ kno_case : "last_task_id"
   dict_case_kind ||--o{ kno_case : "kind"
   dict_channel ||--o{ kno_case : "in_channel"
+  staff |o--o{ kno_case : "review_reviewer_id"
   kno_case ||--o{ case_unit_ids : "unitIds"
   unit ||--o{ case_unit_ids : "value"
   kno_case ||--o{ link : "child_case_id"
@@ -81,31 +81,47 @@ erDiagram
     date valid_from
     date valid_to
     text region
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
   }
   unit {
     bigint id PK
     text status
     text name
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
   }
   staff {
     bigint id PK
-    text employee_id
+    text employee_id UK
     text status
     text name
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
   }
   board {
     uuid id PK
     text status
     text name
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
   }
   board_member {
     bigint id PK
     uuid board_id FK
     bigint staff_id FK
+    timestamptz created_at
+    timestamptz updated_at
   }
   board_role {
-    bigint board_member_id FK
-    text role_code
+    bigint board_member_id PK, FK
+    text role_code PK
+    timestamptz created_at
+    timestamptz updated_at
   }
   task {
     bigint id PK
@@ -116,13 +132,16 @@ erDiagram
     bigint parent_task_id FK
     bigint review_id FK
     jsonb attrs
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
   }
   kno_case {
     bigint id PK
-    uuid external_uuid
+    uuid external_uuid UK
     text status
     text title
-    text number
+    text number UK
     bigint unit_id FK
     bigint previous_id FK
     uuid board_id FK
@@ -134,17 +153,23 @@ erDiagram
     text in_channel FK
     text[] tags
     text[] out_channels
-    bigint review_id
+    bigint row_version
+    bigint review_id UK
     text review_status
     integer review_score
     date review_started_on
     text review_note
     bigint review_reviewer_id FK
+    bigint review_version
+    timestamptz created_at
+    timestamptz updated_at
   }
   case_unit_ids {
-    bigint case_id FK
-    integer pos
+    bigint case_id PK, FK
+    integer pos PK
     bigint value FK
+    timestamptz created_at
+    timestamptz updated_at
   }
   work_calendar {
     text year PK
@@ -152,17 +177,26 @@ erDiagram
     date[] holidays
     date[] workdays
     integer[] short_hours
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
   }
   link {
     bigint id PK
     text status
     bigint child_case_id FK
     bigint parent_case_id FK
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
   }
   region {
     text code PK
     text status
     text name
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
   }
   period {
     bigint year PK
@@ -170,6 +204,9 @@ erDiagram
     text note
     text region_id FK
     bigint previous_id FK
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
   }
   probe {
     bigint id PK
@@ -186,12 +223,18 @@ erDiagram
     bigint owner_id FK
     bigint case_id FK
     bigint parent_id FK
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
   }
   label {
     bigint id PK
     text status
     text name
     text color
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
   }
   pool {
     bigint id PK
@@ -202,12 +245,18 @@ erDiagram
     text note
     text last_deal_id
     text kind FK
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
   }
   deal_extra {
     bigint id PK
     text status
     bigint deal_id FK
     bigint amount
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
   }
   deal {
     bigint id PK
@@ -217,6 +266,9 @@ erDiagram
     integer qty
     integer level
     date day
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
   }
   ticket {
     bigint id PK
@@ -227,6 +279,9 @@ erDiagram
     timestamptz allocated_at
     timestamptz reminded_at
     integer hours_spent
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
   }
   lot {
     bigint id PK
@@ -236,6 +291,9 @@ erDiagram
     bigint tons
     integer moisture
     bigint price
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
   }
   meter {
     bigint id PK
@@ -244,11 +302,16 @@ erDiagram
     bigint reading
     bigint tariff
     bigint step
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
   }
   meter_marks {
-    bigint meter_id FK
-    integer pos
+    bigint meter_id PK, FK
+    integer pos PK
     bigint value
+    timestamptz created_at
+    timestamptz updated_at
   }
   dict_case_kind {
     text code PK
@@ -260,6 +323,9 @@ erDiagram
     date valid_to
     boolean is_external
     smallint level
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
   }
   dict_channel {
     text code PK
@@ -269,6 +335,43 @@ erDiagram
     text description
     date valid_from
     date valid_to
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  journal {
+    bigserial id PK
+    timestamptz at
+    text actor_id
+    text actor_role
+    text command
+    text aggregate
+    text aggregate_id
+    text outcome
+    jsonb changes
+    jsonb events
+    jsonb created
+    text request_key
+    jsonb refs
+  }
+  outbox {
+    bigserial id PK
+    text name
+    text aggregate
+    text aggregate_id
+    jsonb data
+    timestamptz created_at
+  }
+  notification {
+    bigserial id PK
+    bigserial seq
+    text recipient
+    text event
+    text text
+    text link
+    text key
+    boolean withdrawn
+    timestamptz created_at
   }
 ```
 
@@ -360,8 +463,8 @@ erDiagram
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
-| `board_member_id` | bigint | нет | — | ссылка → [board_member](#t-board_member), удаление каскадом |
-| `role_code` | text | нет | какой список |  |
+| `board_member_id` | bigint | нет | — | **первичный ключ**, ссылка → [board_member](#t-board_member), удаление каскадом |
+| `role_code` | text | нет | какой список | **первичный ключ** |
 
 <a id="t-kno_case--review"></a>
 
@@ -464,8 +567,8 @@ erDiagram
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
 | `value` | bigint | нет | unitIds (значение) | ссылка → [unit](#t-unit) — `case_unit_ids_value_fkey` |
-| `case_id` | bigint | нет | — | ссылка → [kno_case](#t-kno_case), удаление каскадом; первичный ключ вместе с `pos` |
-| `pos` | integer | нет | — | порядок в списке |
+| `case_id` | bigint | нет | — | ссылка → [kno_case](#t-kno_case), удаление каскадом, **первичный ключ** вместе с `pos` |
+| `pos` | integer | нет | — | порядок в списке, **первичный ключ** |
 
 **Индексы:**
 - `idx_case_unit_ids_value` — поиск по `value`
@@ -725,8 +828,8 @@ erDiagram
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
 | `value` | bigint | нет | отметки (значение) |  |
-| `meter_id` | bigint | нет | — | ссылка → [meter](#t-meter), удаление каскадом; первичный ключ вместе с `pos` |
-| `pos` | integer | нет | — | порядок в списке |
+| `meter_id` | bigint | нет | — | ссылка → [meter](#t-meter), удаление каскадом, **первичный ключ** вместе с `pos` |
+| `pos` | integer | нет | — | порядок в списке, **первичный ключ** |
 
 [↑ к содержанию](#содержание)
 
@@ -805,7 +908,7 @@ ON CONFLICT (code) DO NOTHING`
 
 <a id="t-notifications"></a>
 
-## 27. `notifications` — служебная
+## 27. `notification` — служебная
 
 Уведомления участникам ([правила](model.md#уведомления)) записываются в той же транзакции, что и изменения команды. Колонки: `id` bigserial — постоянный номер, `seq` — курсор (растёт при записи и при снятии), `recipient` — id участника, `event` — имя события, `text`, `link`, `key` — ключ для снятия, `withdrawn` — снято, `created_at`. Индексы: (`recipient`, `seq`) — «мои после курсора», (`key`) — снятие.
 

@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { reportFor, type Diagnostic } from './diagnostics.ts';
 import { goChecksums } from './generation.ts';
 import { loadProfile, projectOf, type Profile } from './rel.ts';
+import { checkArtifacts } from './quality-artifacts.ts';
 import { compareQuality, readBaseline, type Check } from './quality-diff.ts';
 
 const args = process.argv.slice(2);
@@ -182,6 +183,10 @@ async function main() {
   try {
     goChecks(dir);
     await sdkChecks(profile.api?.ts);
+    await checkArtifacts(profile, (name, version, scope) => {
+      const c = check(name, version, scope);
+      return file => (rule, reason, line, column) => fail(c, reason, { file, line, column }, rule);
+    });
     if (base) comparison = compareQuality(base, { checks, diagnostics: report.diagnostics });
   } catch (e) { report.error(e, 'quality', 'quality.failed'); }
 }

@@ -11,6 +11,7 @@ import { apiReader, API_JS, MAP_JS, READER_CSS, type Example } from './reading/r
 import { loadBook } from './reading/book.ts';
 import { scenariosHtml, BOOK_CSS, BOOK_JS } from './reading/html.ts';
 import { statusHtml, erHtml, MARK_STATUS, MARK_ER, MODEL_CSS } from './reading/model-views.ts';
+import { ER_JS } from './reading/er-map.ts';
 import { FLOW_CSS } from './reading/diagrams.ts';
 import { loadIR } from './lib.ts';
 import { buildRel } from './rel.ts';
@@ -18,6 +19,8 @@ import { buildRel } from './rel.ts';
 const profile = loadProfile();
 let IR: any;
 const ir = () => (IR ??= loadIR('out/model.ir.json'));
+let scenarios: ReturnType<typeof loadBook> | undefined;
+const book = () => scenarios ??= loadBook();
 const OUT = 'out', HTML = 'out/html';
 // язык страницы (project.lang): атрибут lang и подписи меню
 const LANG = profile?.project?.lang ?? 'ru';
@@ -44,7 +47,7 @@ type Head = { depth: number; id: string; text: string };
 
 // сценарии — из книги (src/reading), не из scenarios.md: смысл не извлекается обратно из Markdown
 function bookPage(md: string): string {
-  const { body, heads } = scenariosHtml(loadBook());
+  const { body, heads } = scenariosHtml(book());
   return shell(md, body, heads, 0, BOOK_CSS, BOOK_JS);
 }
 
@@ -80,7 +83,7 @@ function page(md: string): string {
         if (t.lang === 'mermaid') {
           // схема по метке — из модели; без метки (чужой блок) — исходный текст, без загрузки скрипта
           const mark = t.text.split('\n').map(l => l.trim()).find(l => l.startsWith('%% specscript:'));
-          if (mark?.startsWith(MARK_STATUS)) { diagrams++; return statusHtml(ir(), mark.slice(MARK_STATUS.length).trim()) + '\n'; }
+          if (mark?.startsWith(MARK_STATUS)) { diagrams++; return statusHtml(ir(), mark.slice(MARK_STATUS.length).trim(), book().pages.flatMap(p => p.steps ?? [p])) + '\n'; }
           if (mark === MARK_ER) { diagrams++; return erHtml(buildRel(ir(), profile), (k, f) => ir().labels?.[k] ?? f) + '\n'; }
           return `<pre><code class="language-mermaid">${esc(t.text)}</code></pre>\n`;
         }
@@ -94,7 +97,7 @@ function page(md: string): string {
   const body = (marked.parse(src) as string).replace(/href="([\w.-]+\.md(?:#[^"]*)?)"/g, (_, h) => `href="${esc(href(h.replace(/&amp;/g, '&')))}"`);
   if (md === 'api.md' && existsSync(goPath('api/zz_openapi.json'))) {
     const examples = new Map<string, Example[]>();
-    for (const p of loadBook().pages.flatMap(x => x.steps ?? [x])) {   // многошаговый — пример каждой операции шага
+    for (const p of book().pages.flatMap(x => x.steps ?? [x])) {   // многошаговый — пример каждой операции шага
       const key = p.kind === 'read' ? `read-${p.aggregate?.toLowerCase()}` : p.operation.toLowerCase();
       if (!examples.has(key)) examples.set(key, []);
       examples.get(key)!.push({ anchor: p.anchor, title: p.title, count: p.scenario.query?.count });
@@ -104,7 +107,7 @@ function page(md: string): string {
     const reference = body.replace(/<h3 id="op-/g, '<h3 id="ref-op-');
     return shell(md, api.body + `<div class="reference">${reference}</div>`, [], 0, '', API_JS, api.menu);
   }
-  return shell(md, body, heads, diagrams, diagrams ? FLOW_CSS + MODEL_CSS : '', diagrams ? MAP_JS : '');
+  return shell(md, body, heads, diagrams, diagrams ? FLOW_CSS + MODEL_CSS : '', md === 'schema.md' ? ER_JS : diagrams ? MAP_JS : '');
 }
 
 function shell(md: string, body: string, heads: Head[], diagrams: number, css = '', js = '', menu = ''): string {
