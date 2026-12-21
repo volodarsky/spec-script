@@ -55,13 +55,13 @@ try {
   assert.deepEqual(await groups.locator('strong').allTextContents(), ['Booking', 'Visits', 'Billing', 'Registry']);
   await groups.locator('a[href="#invoice"]').click();
   assert.ok(page.url().endsWith('#invoice'));
-  await page.locator('main a[href="schema.html#erd-invoice_payments"]').click();
+  await page.locator('main > p a[href="schema.html#erd-invoice_payments"]').click();
   assert.equal(await page.locator('#erd-invoice_payments a').getAttribute('aria-expanded'), 'true');
   await page.locator('.erd output a[href="model.html#invoice"]').click();
   assert.ok(page.url().endsWith('#invoice'));
   await page.goto(file(lab, 'model') + '#review');
   assert.equal(await page.locator('#model-contexts').count(), 0);
-  const shared = page.locator('main a[href="schema.html#erd-kno_case"]');
+  const shared = page.locator('main > p a[href="schema.html#erd-kno_case"]');
   assert.equal(await shared.count(), 2);
   await shared.first().focus();
   await page.keyboard.press('Enter');
@@ -71,6 +71,13 @@ try {
   assert.ok(page.url().endsWith('#case'));
   for (const project of [vet, lab]) {
     await page.goto(file(project, 'model'));
+    assert.deepEqual(await collisions(page, '.concept-map'), []);
+    const arrow = page.locator(project === vet ? '.concept-edge[data-from=Clinic][data-to=Staff]' :
+      '.concept-edge[data-from=Case][data-to=Case]');
+    await arrow.focus();
+    assert.equal(await page.locator('.concept-map polyline.active').count(), 1);
+    await page.keyboard.press('Enter');
+    assert.ok(await page.locator('.concept-list[open] a:target').count());
     assert.deepEqual(await collisions(page, '.fsm'), []);
     const agg = project === vet ? 'Invoice' : 'Case';
     const action = page.locator(`.fsm[aria-label="Все статусы ${agg}"] a[data-branches]`).last();
@@ -96,6 +103,16 @@ try {
   assert.ok(xml.includes('<svg') && xml.includes('invoice_lines') && !xml.includes('<script'));
   assert.equal(await page.evaluate(text => new DOMParser().parseFromString(text, 'image/svg+xml').querySelectorAll('parsererror').length, xml), 0);
   const mobile = await pageAt(390);
+  await mobile.goto(file(vet, 'model') + '#model-relations');
+  const graph = mobile.locator('.concept-map svg');
+  const initialWidth = (await graph.boundingBox()).width;
+  await mobile.getByRole('button', { name: 'Увеличить схему' }).click();
+  assert.ok((await graph.boundingBox()).width > initialWidth);
+  await mobile.getByRole('button', { name: 'Вписать схему' }).click();
+  assert.equal((await graph.boundingBox()).width, initialWidth);
+  await mobile.locator('.concept-node[data-model=Invoice]').click();
+  assert.ok(mobile.url().endsWith('#invoice'));
+  assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   for (const project of [vet, lab]) {
     await checkTableLinks(page, project);
     await checkTableLinks(mobile, project);
@@ -120,7 +137,8 @@ try {
   const plain = await pageAt(390, false);
   await plain.goto(file(vet, 'model'));
   await plain.locator('#model-contexts + ul a[href="#clinic"]').click();
-  await plain.locator('main a[href="schema.html#t-clinic_staff_role"]').click();
+  await plain.locator('.concept-edge[data-from=Clinic][data-to=Staff]').click();
+  await plain.locator('.concept-list a[href="schema.html#t-clinic_staff_role"]').click();
   assert.ok(await plain.locator('#t-clinic_staff_role:target').isVisible());
   await plain.locator('#t-clinic_staff_role + p a[href="model.html#clinic"]').click();
   assert.ok(await plain.locator('#clinic:target').isVisible());

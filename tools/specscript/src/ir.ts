@@ -3,6 +3,7 @@
 
 import { getSourceLocation, isErrorModel, getDoc, type DiagnosticTarget, type Program, type Model, type Type, type Operation } from '@typespec/compiler';
 import { relative } from 'node:path';
+import { getNamespaceFullName } from '@typespec/compiler';
 import { IR_VERSION, normalizeCommand, type CommandInput, type CommandSource, type SourcePoint } from './command-ir.ts';
 import { createCelGo, pascal, withInputs, relsOf, relOrMany, guaranteedHas, type Scope, type T, ruleCall } from './cel-go.ts';
 import { eventSource, branchEmissions } from './events.ts';
@@ -1472,6 +1473,9 @@ export function buildIR(program: Program, source = 'tsp') {
   if (storage.length) ir.storage = { tables: storage };
   if (Object.keys(docs).length) ir.docs = docs;
   if (Object.keys(labels).length) ir.labels = labels;
+  // Группировка книги без contexts. Единственное пространство имён не делит модель на группы.
+  const namespaces = [...aggModels].map(([key, m]) => [key, m.namespace ? getNamespaceFullName(m.namespace) : ''] as const);
+  if (new Set(namespaces.map(([, ns]) => ns)).size > 1) ir.namespaces = Object.fromEntries(namespaces);
 
   // Узлы TypeSpec нужны для диагностик CLI, но не входят в сериализованный IR.
   // одно сообщение об одном месте — одна диагностика (18b): проверка по ветке повторяет ошибку общего выражения

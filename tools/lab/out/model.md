@@ -6,6 +6,121 @@
 
 **Журнал действий.** Каждая команда записывает в журнал: кто и в какой роли её выполнил, над каким объектом, с каким итогом, какие поля изменились (было → стало), какие события произошли и что создано. Запись делается вместе с изменениями — без записи команда не выполняется. Отказ по правилу тоже записывается. Записи журнала не меняются и не удаляются.
 
+<a id="model-relations"></a>
+
+## Связи агрегатов
+
+Стрелка ведёт от поля к связанному агрегату. Метка `1` означает обязательную ссылку, `0..1` — необязательную, `0..*` — список. Знак × показывает число разных ссылок между двумя агрегатами.
+
+```mermaid
+flowchart LR
+  %% specscript:concepts
+  a0["CaseType"]
+  a1["Unit"]
+  a2["Staff"]
+  a3["Board"]
+  a4["Review"]
+  a5["Task"]
+  a6["Case"]
+  a7["WorkCalendar"]
+  a8["Link"]
+  a9["Region"]
+  a10["Period"]
+  a11["Probe"]
+  a12["Label"]
+  a13["Pool"]
+  a14["DealExtra"]
+  a15["Deal"]
+  a16["Ticket"]
+  a17["Lot"]
+  a18["Meter"]
+  a19["DictCaseKind"]
+  a20["DictChannel"]
+  a3 -->|"×2"| a2
+  a4 -->|"1"| a6
+  a4 -->|"0..1"| a2
+  a5 -->|"1"| a6
+  a5 -->|"0..1"| a0
+  a5 -->|"0..1"| a5
+  a5 -->|"0..1"| a4
+  a6 -->|"×2"| a1
+  a6 -->|"0..1"| a6
+  a6 -->|"0..1"| a3
+  a6 -->|"0..1"| a2
+  a6 -->|"0..1"| a0
+  a6 -->|"0..1"| a5
+  a6 -->|"1"| a19
+  a8 -->|"×2"| a6
+  a10 -->|"0..1"| a9
+  a10 -->|"0..1"| a10
+  a11 -->|"0..1"| a2
+  a11 -->|"0..1"| a6
+  a11 -->|"0..1"| a11
+  a13 -->|"1"| a19
+  a14 -->|"1"| a15
+  a15 -->|"×2"| a13
+```
+
+<details class="concept-list"><summary>Поля связей, статусы и хранение</summary>
+
+- <a id="links-casetype"></a>**[CaseType](#casetype)** · [Статусы](#casetype-states) · [`dict_case_type`](schema.md#t-dict_case_type)
+  - Нет исходящих ссылок
+- <a id="links-unit"></a>**[Unit](#unit)** · [Статусы](#unit-states) · [`unit`](schema.md#t-unit)
+  - Нет исходящих ссылок
+- <a id="links-staff"></a>**[Staff](#staff)** · [Статусы](#staff-states) · [`staff`](schema.md#t-staff)
+  - Нет исходящих ссылок
+- <a id="links-board"></a>**[Board](#board)** · [Статусы](#board-states) · [`board`](schema.md#t-board) · [`board_member`](schema.md#t-board_member) (члены) · [`board_role`](schema.md#t-board_role) (роли членов)
+  - [Staff](#staff) — experts · expertIds (0..\*), heads · headIds (0..\*)
+- <a id="links-review"></a>**[Review](#review)** · [Статусы](#review-states) · [`kno_case`](schema.md#t-kno_case) (поля с префиксом `review_`)
+  - [Заявка](#case) — kase · caseId (1)
+  - [Staff](#staff) — reviewer · reviewerId (0..1)
+- <a id="links-task"></a>**[Task](#task)** · [Статусы](#task-states) · [`task`](schema.md#t-task)
+  - [Заявка](#case) — kase · caseId (1)
+  - [CaseType](#casetype) — caseType · caseTypeCode (0..1)
+  - [Task](#task) — parentTask · parentTaskId (0..1)
+  - [Review](#review) — review · reviewId (0..1)
+- <a id="links-case"></a>**[Заявка](#case)** · [Статусы](#case-states) · [`kno_case`](schema.md#t-kno_case) (общая таблица) · [`case_unit_ids`](schema.md#t-case_unit_ids) (unitIds)
+  - [Unit](#unit) — unit · unitId (0..1), units · unitIds (0..\*)
+  - [Заявка](#case) — previous · previousId (0..1)
+  - [Board](#board) — board · boardId (0..1)
+  - [Staff](#staff) — owner · ownerId (0..1)
+  - [CaseType](#casetype) — caseType · caseTypeCode (0..1)
+  - [Task](#task) — lastTask · lastTaskId (0..1)
+  - [DictCaseKind](#dictcasekind) — kindRow · kind (1)
+- <a id="links-workcalendar"></a>**[WorkCalendar](#workcalendar)** · [Статусы](#workcalendar-states) · [`work_calendar`](schema.md#t-work_calendar)
+  - Нет исходящих ссылок
+- <a id="links-link"></a>**[Link](#link)** · [Статусы](#link-states) · [`link`](schema.md#t-link)
+  - [Заявка](#case) — child · childCaseId (1), parent · parentCaseId (1)
+- <a id="links-region"></a>**[Region](#region)** · [Статусы](#region-states) · [`region`](schema.md#t-region)
+  - Нет исходящих ссылок
+- <a id="links-period"></a>**[Period](#period)** · [Статусы](#period-states) · [`period`](schema.md#t-period)
+  - [Region](#region) — region · regionId (0..1)
+  - [Period](#period) — previous · previousId (0..1)
+- <a id="links-probe"></a>**[Probe](#probe)** · [Статусы](#probe-states) · [`probe`](schema.md#t-probe)
+  - [Staff](#staff) — owner · ownerId (0..1)
+  - [Заявка](#case) — kase · caseId (0..1)
+  - [Probe](#probe) — parent · parentId (0..1)
+- <a id="links-label"></a>**[Label](#label)** · [Статусы](#label-states) · [`label`](schema.md#t-label)
+  - Нет исходящих ссылок
+- <a id="links-pool"></a>**[Pool](#pool)** · [Статусы](#pool-states) · [`pool`](schema.md#t-pool)
+  - [DictCaseKind](#dictcasekind) — kindRow · kind (1)
+- <a id="links-dealextra"></a>**[DealExtra](#dealextra)** · [Статусы](#dealextra-states) · [`deal_extra`](schema.md#t-deal_extra)
+  - [Deal](#deal) — deal · dealId (1)
+- <a id="links-deal"></a>**[Deal](#deal)** · [Статусы](#deal-states) · [`deal`](schema.md#t-deal)
+  - [Pool](#pool) — a · aId (1), b · bId (1)
+- <a id="links-ticket"></a>**[Обращение](#ticket)** · [Статусы](#ticket-states) · [`ticket`](schema.md#t-ticket)
+  - Нет исходящих ссылок
+- <a id="links-lot"></a>**[Lot](#lot)** · [Статусы](#lot-states) · [`lot`](schema.md#t-lot)
+  - Нет исходящих ссылок
+- <a id="links-meter"></a>**[Meter](#meter)** · [Статусы](#meter-states) · [`meter`](schema.md#t-meter) · [`meter_marks`](schema.md#t-meter_marks) (отметки)
+  - Нет исходящих ссылок
+- <a id="links-dictcasekind"></a>**[DictCaseKind](#dictcasekind)** · [Статусы](#dictcasekind-states) · [`dict_case_kind`](schema.md#t-dict_case_kind)
+  - Нет исходящих ссылок
+- <a id="links-dictchannel"></a>**[Канал связи](#dictchannel)** · [Статусы](#dictchannel-states) · [`dict_channel`](schema.md#t-dict_channel)
+  - Нет исходящих ссылок
+
+</details>
+
 <a id="содержание"></a>
 
 ## Содержание

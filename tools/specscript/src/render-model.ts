@@ -16,6 +16,7 @@ import { scAnchor } from './scenario-names.ts';
 import { formatScaled, scaleNote } from './scale.ts';
 import { buildRel, loadProfile, type Profile } from './rel.ts';
 import { contextOverview, storageNavigation } from './reading/navigation.ts';
+import { conceptMarkdown, concepts } from './reading/concepts.ts';
 import { httpRoutes, allowedEnabled, allowedPlan } from './http.ts';
 import { hasNotify } from './cel-go.ts';
 import { commandExpressions, viewExpressions, freeIdentifiers } from './dependencies.ts';
@@ -120,8 +121,21 @@ if (profile.journal) out.push('**Журнал действий.** Каждая �
   'с каким итогом, какие поля изменились (было → стало), какие события произошли и что создано. Запись делается вместе с изменениями — ' +
   'без записи команда не выполняется. Отказ по правилу тоже записывается. Записи журнала не меняются и не удаляются.');
 const label = (key: string, fallback: string) => labels[key] ?? fallback;
-if (navigation?.contexts) out.push(contextOverview(navigation.contexts, label));
 const storage = navigation?.storage?.kind === 'postgres' ? storageNavigation(buildRel(ir, navigation), label) : undefined;
+if (navigation) {
+  const graph = concepts(ir, navigation.contexts);
+  if (navigation.contexts) out.push(contextOverview(navigation.contexts, label));
+  else if (ir.namespaces) {
+    const groups = new Map<string, { aggregates: string[] }>();
+    for (const { key, group } of graph.nodes) if (group) {
+      if (!groups.has(group)) groups.set(group, { aggregates: [] });
+      groups.get(group)!.aggregates.push(key);
+    }
+    out.push(contextOverview(Object.fromEntries(groups), label, true));
+  }
+  const diagram = conceptMarkdown(graph, storage);
+  if (diagram) out.push(diagram);
+}
 // содержание: агрегаты и их разделы (номера — как в заголовках), команды и представления — строкой
 const toc: string[] = [];
 const TOC_AT = out.length;

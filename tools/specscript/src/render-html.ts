@@ -12,6 +12,7 @@ import { loadBook } from './reading/book.ts';
 import { scenariosHtml, BOOK_CSS, BOOK_JS } from './reading/html.ts';
 import { statusHtml, erHtml, MARK_STATUS, MARK_ER, MODEL_CSS } from './reading/model-views.ts';
 import { ER_JS } from './reading/er-map.ts';
+import { concepts, conceptHtml, MARK_CONCEPTS, CONCEPT_CSS } from './reading/concepts.ts';
 import { FLOW_CSS } from './reading/diagrams.ts';
 import { loadIR } from './lib.ts';
 import { buildRel } from './rel.ts';
@@ -84,6 +85,7 @@ function page(md: string): string {
           // схема по метке — из модели; без метки (чужой блок) — исходный текст, без загрузки скрипта
           const mark = t.text.split('\n').map(l => l.trim()).find(l => l.startsWith('%% specscript:'));
           if (mark?.startsWith(MARK_STATUS)) { diagrams++; return statusHtml(ir(), mark.slice(MARK_STATUS.length).trim(), book().pages.flatMap(p => p.steps ?? [p])) + '\n'; }
+          if (mark === MARK_CONCEPTS) { diagrams++; return conceptHtml(concepts(ir(), profile.contexts)) + '\n'; }
           if (mark === MARK_ER) { diagrams++; return erHtml(buildRel(ir(), profile), (k, f) => ir().labels?.[k] ?? f) + '\n'; }
           return `<pre><code class="language-mermaid">${esc(t.text)}</code></pre>\n`;
         }
@@ -109,7 +111,8 @@ function page(md: string): string {
   }
   const js = md === 'schema.md' ? ER_JS : diagrams ? MAP_JS : '';
   const storageLinks = md === 'model.md' && profile.storage?.kind === 'postgres';
-  return shell(md, body, heads, diagrams, diagrams ? FLOW_CSS + MODEL_CSS : '', js + (storageLinks ? TABLE_LINKS : ''));
+  const css = diagrams ? FLOW_CSS + MODEL_CSS + (md === 'model.md' ? CONCEPT_CSS : '') : '';
+  return shell(md, body, heads, diagrams, css, js + (storageLinks ? TABLE_LINKS : ''));
 }
 
 // Без JS сохраняем прямую ссылку на описание таблицы. С JS сразу раскрываем её на карте.

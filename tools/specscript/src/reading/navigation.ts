@@ -6,12 +6,14 @@ import { mdText as text } from './markdown.ts';
 
 type Label = (key: string, fallback: string) => string;
 
-export function contextOverview(contexts: Contexts, label: Label) {
+export function contextOverview(contexts: Contexts, label: Label, namespaces = false) {
   const rows = Object.entries(contexts).map(([name, group]) => {
     const links = group.aggregates.map(a => `[${text(label(a, a))}](#${a.toLowerCase()})`);
     return `- **${text(name)}**\n${links.map(link => '  - ' + link).join('\n')}`;
   });
-  return '<a id="model-contexts"></a>\n\n## Агрегаты по контекстам\n\n' + rows.join('\n');
+  const heading = namespaces ? '<a id="model-namespaces"></a>\n\n## Агрегаты по пространствам имён' :
+    '<a id="model-contexts"></a>\n\n## Агрегаты по контекстам';
+  return heading + '\n\n' + rows.join('\n');
 }
 
 export const sectionOf = (t: Table) => `t-${t.name}` + (t.hosted ? `--${t.aggregate.toLowerCase()}` : '');

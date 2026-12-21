@@ -79,15 +79,32 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 .erd ul{padding-left:20px;margin:6px 0}.erd li{margin:0}
 @media print{.erd-canvas{overflow:visible;max-height:none}.erd-canvas svg{width:100%!important}.erd-canvas .dim{opacity:1}}
 
-#model-contexts+ul{list-style:none;padding:0;display:grid;gap:8px;max-width:none}
-#model-contexts+ul li{margin:0}
-#model-contexts+ul>li{display:grid;grid-template-columns:minmax(7em,18%) 1fr;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
-#model-contexts+ul ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px}
-@media(max-width:600px){#model-contexts+ul>li{grid-template-columns:1fr;gap:4px}}
+:is(#model-contexts,#model-namespaces)+ul{list-style:none;padding:0;display:grid;gap:8px;max-width:none}
+:is(#model-contexts,#model-namespaces)+ul li{margin:0}
+:is(#model-contexts,#model-namespaces)+ul>li{display:grid;grid-template-columns:minmax(7em,18%) 1fr;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
+:is(#model-contexts,#model-namespaces)+ul ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px}
+@media(max-width:600px){:is(#model-contexts,#model-namespaces)+ul>li{grid-template-columns:1fr;gap:4px}}
 .states h5,.er-t h5{margin:14px 0 6px;font-size:14px}.states details.from{margin:6px 0;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 .states summary{cursor:pointer}.lane{margin:8px 0}.lane figcaption a{color:inherit}
 .er{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px;margin:12px 0}.er-t{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .er-t h5{margin:0 0 6px}.er-t ul{margin:0;padding-left:16px;font-size:13px}.er-t p{margin:6px 0 0;font-size:13px}.er-t:target{outline:2px solid var(--accent, #3b82f6)}
+
+.concept-map{overflow:auto;max-height:76vh;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.concept-map svg{display:block;width:100%;min-width:760px;height:auto}
+@media screen{.concept-map.actual svg{width:auto;min-width:125%}}
+.concept-map text{text-anchor:middle;fill:var(--fg);font:bold 14px system-ui}
+.concept-map .sub{font:13px system-ui;fill:var(--muted)}
+.concept-map rect{fill:var(--bg);stroke:var(--muted)}
+.concept-node path{stroke-width:4}
+.concept-map polyline{fill:none;stroke:var(--muted);stroke-width:1.6}
+.concept-edge text{font:bold 15px monospace;fill:var(--link)}
+.concept-edge rect{stroke:var(--line)}
+.concept-map a:hover rect,.concept-map a:focus rect{fill:var(--cur);stroke:var(--link)}
+.concept-map polyline.active{stroke:var(--link);stroke-width:3}
+.concept-map .dim{opacity:.2}
+.concept-list summary{cursor:pointer;padding:12px 0;color:var(--link)}
+.concept-list li:has(>a:target){background:var(--cur)}
+@media print{.concept-map{max-height:none;overflow:visible}.concept-map svg{min-width:0}}
 
 :root{color-scheme:light dark;--fg:#192b42;--soft:#f5f8fc;--line:#dbe3eb;--cur:#dfedff;--link:#155fbd;--muted:#52647c}
 @media(prefers-color-scheme:dark){:root{--bg:#0e151f;--fg:#ebf2fa;--soft:#141d29;--line:#303e4e;--cur:#203c5a;--link:#88bcff;--muted:#a6b6cc}}
@@ -143,13 +160,179 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <aside>
 <nav class="docs"><a class="doc" href="index.html">lab: документация</a><a class="doc" href="api.html">HTTP API</a><a class="doc cur" href="model.html">Модель системы</a><a class="doc" href="scenarios.html">Сценарии</a><a class="doc" href="schema.html">Реляционная схема (PostgreSQL)</a></nav>
 
-<details class="toc" open><summary>Разделы</summary><ol><li><a href="#содержание">Содержание</a><li><a href="#casetype">1. CaseType</a><ol><li><a href="#casetype-states">1.1. Статусы</a></li><li><a href="#casetype-matrix">1.2. Что можно в каждом статусе</a></li><li><a href="#casetype-commands">1.3. Команды</a></li><li><a href="#casetype-views">1.4. Представления</a></li><li><a href="#casetype-fields">1.5. Поля</a></li></ol></li><li><a href="#unit">2. Unit</a><ol><li><a href="#unit-states">2.1. Статусы</a></li><li><a href="#unit-matrix">2.2. Что можно в каждом статусе</a></li><li><a href="#unit-commands">2.3. Команды</a></li><li><a href="#unit-fields">2.4. Поля</a></li></ol></li><li><a href="#staff">3. Staff</a><ol><li><a href="#staff-states">3.1. Статусы</a></li><li><a href="#staff-matrix">3.2. Что можно в каждом статусе</a></li><li><a href="#staff-commands">3.3. Команды</a></li><li><a href="#staff-fields">3.4. Поля</a></li></ol></li><li><a href="#board">4. Board</a><ol><li><a href="#board-states">4.1. Статусы</a></li><li><a href="#board-matrix">4.2. Что можно в каждом статусе</a></li><li><a href="#board-commands">4.3. Команды</a></li><li><a href="#board-views">4.4. Представления</a></li><li><a href="#board-fields">4.5. Поля</a></li></ol></li><li><a href="#review">5. Review</a><ol><li><a href="#review-states">5.1. Статусы</a></li><li><a href="#review-matrix">5.2. Что можно в каждом статусе</a></li><li><a href="#review-commands">5.3. Команды</a></li><li><a href="#review-views">5.4. Представления</a></li><li><a href="#review-fields">5.5. Поля</a></li></ol></li><li><a href="#task">6. Task</a><ol><li><a href="#task-states">6.1. Статусы</a></li><li><a href="#task-matrix">6.2. Что можно в каждом статусе</a></li><li><a href="#task-commands">6.3. Команды</a></li><li><a href="#task-views">6.4. Представления</a></li><li><a href="#task-fields">6.5. Поля</a></li></ol></li><li><a href="#case">7. Заявка · Case</a><ol><li><a href="#case-states">7.1. Статусы</a></li><li><a href="#case-matrix">7.2. Что можно в каждом статусе</a></li><li><a href="#case-commands">7.3. Команды</a></li><li><a href="#case-views">7.4. Представления</a></li><li><a href="#case-fields">7.5. Поля</a></li></ol></li><li><a href="#workcalendar">8. WorkCalendar</a><ol><li><a href="#workcalendar-states">8.1. Статусы</a></li><li><a href="#workcalendar-matrix">8.2. Что можно в каждом статусе</a></li><li><a href="#workcalendar-commands">8.3. Команды</a></li><li><a href="#workcalendar-fields">8.4. Поля</a></li></ol></li><li><a href="#link">9. Link</a><ol><li><a href="#link-states">9.1. Статусы</a></li><li><a href="#link-matrix">9.2. Что можно в каждом статусе</a></li><li><a href="#link-commands">9.3. Команды</a></li><li><a href="#link-invariants">9.4. Инварианты</a></li><li><a href="#link-fields">9.5. Поля</a></li></ol></li><li><a href="#region">10. Region</a><ol><li><a href="#region-states">10.1. Статусы</a></li><li><a href="#region-matrix">10.2. Что можно в каждом статусе</a></li><li><a href="#region-commands">10.3. Команды</a></li><li><a href="#region-fields">10.4. Поля</a></li></ol></li><li><a href="#period">11. Period</a><ol><li><a href="#period-states">11.1. Статусы</a></li><li><a href="#period-matrix">11.2. Что можно в каждом статусе</a></li><li><a href="#period-commands">11.3. Команды</a></li><li><a href="#period-views">11.4. Представления</a></li><li><a href="#period-fields">11.5. Поля</a></li></ol></li><li><a href="#probe">12. Probe</a><ol><li><a href="#probe-states">12.1. Статусы</a></li><li><a href="#probe-matrix">12.2. Что можно в каждом статусе</a></li><li><a href="#probe-commands">12.3. Команды</a></li><li><a href="#probe-views">12.4. Представления</a></li><li><a href="#probe-fields">12.5. Поля</a></li></ol></li><li><a href="#label">13. Label</a><ol><li><a href="#label-states">13.1. Статусы</a></li><li><a href="#label-matrix">13.2. Что можно в каждом статусе</a></li><li><a href="#label-commands">13.3. Команды</a></li><li><a href="#label-views">13.4. Представления</a></li><li><a href="#label-fields">13.5. Поля</a></li><li><a href="#label-derived">13.6. Вычисляемые поля</a></li></ol></li><li><a href="#pool">14. Pool</a><ol><li><a href="#pool-states">14.1. Статусы</a></li><li><a href="#pool-matrix">14.2. Что можно в каждом статусе</a></li><li><a href="#pool-commands">14.3. Команды</a></li><li><a href="#pool-fields">14.4. Поля</a></li></ol></li><li><a href="#dealextra">15. DealExtra</a><ol><li><a href="#dealextra-states">15.1. Статусы</a></li><li><a href="#dealextra-matrix">15.2. Что можно в каждом статусе</a></li><li><a href="#dealextra-commands">15.3. Команды</a></li><li><a href="#dealextra-fields">15.4. Поля</a></li></ol></li><li><a href="#deal">16. Deal</a><ol><li><a href="#deal-states">16.1. Статусы</a></li><li><a href="#deal-matrix">16.2. Что можно в каждом статусе</a></li><li><a href="#deal-rules">16.3. Правила</a></li><li><a href="#deal-commands">16.4. Команды</a></li><li><a href="#deal-views">16.5. Представления</a></li><li><a href="#deal-fields">16.6. Поля</a></li></ol></li><li><a href="#ticket">17. Обращение · Ticket</a><ol><li><a href="#ticket-states">17.1. Статусы</a></li><li><a href="#ticket-matrix">17.2. Что можно в каждом статусе</a></li><li><a href="#ticket-commands">17.3. Команды</a></li><li><a href="#ticket-views">17.4. Представления</a></li><li><a href="#ticket-fields">17.5. Поля</a></li></ol></li><li><a href="#lot">18. Lot</a><ol><li><a href="#lot-states">18.1. Статусы</a></li><li><a href="#lot-matrix">18.2. Что можно в каждом статусе</a></li><li><a href="#lot-commands">18.3. Команды</a></li><li><a href="#lot-views">18.4. Представления</a></li><li><a href="#lot-fields">18.5. Поля</a></li></ol></li><li><a href="#meter">19. Meter</a><ol><li><a href="#meter-states">19.1. Статусы</a></li><li><a href="#meter-matrix">19.2. Что можно в каждом статусе</a></li><li><a href="#meter-commands">19.3. Команды</a></li><li><a href="#meter-views">19.4. Представления</a></li><li><a href="#meter-invariants">19.5. Инварианты</a></li><li><a href="#meter-fields">19.6. Поля</a></li></ol></li><li><a href="#dictcasekind">20. DictCaseKind</a><ol><li><a href="#dictcasekind-states">20.1. Статусы</a></li><li><a href="#dictcasekind-matrix">20.2. Что можно в каждом статусе</a></li><li><a href="#dictcasekind-commands">20.3. Команды</a></li><li><a href="#dictcasekind-views">20.4. Представления</a></li><li><a href="#dictcasekind-fields">20.5. Поля</a></li></ol></li><li><a href="#dictchannel">21. Канал связи · DictChannel</a><ol><li><a href="#dictchannel-states">21.1. Статусы</a></li><li><a href="#dictchannel-matrix">21.2. Что можно в каждом статусе</a></li><li><a href="#dictchannel-commands">21.3. Команды</a></li><li><a href="#dictchannel-views">21.4. Представления</a></li><li><a href="#dictchannel-fields">21.5. Поля</a></li></ol></li><li><a href="#события">22. События</a><ol><li><a href="#caseopened">CaseOpened</a></li><li><a href="#taskadded">TaskAdded</a></li><li><a href="#taskcancelled">TaskCancelled</a></li><li><a href="#tasktaken">TaskTaken</a></li><li><a href="#caseclosed">CaseClosed</a></li><li><a href="#unitcreated">UnitCreated</a></li><li><a href="#unitattached">UnitAttached</a></li><li><a href="#lotshipped">LotShipped</a></li><li><a href="#meterread">MeterRead</a></li></ol></li><li><a href="#уведомления">23. Уведомления</a><li><a href="#ошибки">24. Ошибки</a><li><a href="#перечисления">25. Перечисления</a><ol><li><a href="#casetypestatus">CaseTypeStatus</a></li><li><a href="#unitstatus">UnitStatus</a></li><li><a href="#staffstatus">StaffStatus</a></li><li><a href="#boardstatus">BoardStatus</a></li><li><a href="#reviewstatus">ReviewStatus</a></li><li><a href="#taskstatus">TaskStatus</a></li><li><a href="#casestatus">CaseStatus</a></li><li><a href="#outchannel">OutChannel</a></li><li><a href="#casekind">CaseKind</a></li><li><a href="#inchannel">InChannel</a></li><li><a href="#calendarstatus">CalendarStatus</a></li><li><a href="#linkstatus">LinkStatus</a></li><li><a href="#probestatus">ProbeStatus</a></li><li><a href="#labelstatus">LabelStatus</a></li><li><a href="#poolstatus">PoolStatus</a></li><li><a href="#extrastatus">ExtraStatus</a></li><li><a href="#dealstatus">DealStatus</a></li><li><a href="#ticketstatus">TicketStatus</a></li><li><a href="#lotstatus">LotStatus</a></li><li><a href="#meterstatus">MeterStatus</a></li><li><a href="#dictcasekindstatus">DictCaseKindStatus</a></li><li><a href="#dictchannelstatus">DictChannelStatus</a></li></ol></li></ol></details>
+<details class="toc" open><summary>Разделы</summary><ol><li><a href="#model-relations">Связи агрегатов</a><li><a href="#содержание">Содержание</a><li><a href="#casetype">1. CaseType</a><ol><li><a href="#casetype-states">1.1. Статусы</a></li><li><a href="#casetype-matrix">1.2. Что можно в каждом статусе</a></li><li><a href="#casetype-commands">1.3. Команды</a></li><li><a href="#casetype-views">1.4. Представления</a></li><li><a href="#casetype-fields">1.5. Поля</a></li></ol></li><li><a href="#unit">2. Unit</a><ol><li><a href="#unit-states">2.1. Статусы</a></li><li><a href="#unit-matrix">2.2. Что можно в каждом статусе</a></li><li><a href="#unit-commands">2.3. Команды</a></li><li><a href="#unit-fields">2.4. Поля</a></li></ol></li><li><a href="#staff">3. Staff</a><ol><li><a href="#staff-states">3.1. Статусы</a></li><li><a href="#staff-matrix">3.2. Что можно в каждом статусе</a></li><li><a href="#staff-commands">3.3. Команды</a></li><li><a href="#staff-fields">3.4. Поля</a></li></ol></li><li><a href="#board">4. Board</a><ol><li><a href="#board-states">4.1. Статусы</a></li><li><a href="#board-matrix">4.2. Что можно в каждом статусе</a></li><li><a href="#board-commands">4.3. Команды</a></li><li><a href="#board-views">4.4. Представления</a></li><li><a href="#board-fields">4.5. Поля</a></li></ol></li><li><a href="#review">5. Review</a><ol><li><a href="#review-states">5.1. Статусы</a></li><li><a href="#review-matrix">5.2. Что можно в каждом статусе</a></li><li><a href="#review-commands">5.3. Команды</a></li><li><a href="#review-views">5.4. Представления</a></li><li><a href="#review-fields">5.5. Поля</a></li></ol></li><li><a href="#task">6. Task</a><ol><li><a href="#task-states">6.1. Статусы</a></li><li><a href="#task-matrix">6.2. Что можно в каждом статусе</a></li><li><a href="#task-commands">6.3. Команды</a></li><li><a href="#task-views">6.4. Представления</a></li><li><a href="#task-fields">6.5. Поля</a></li></ol></li><li><a href="#case">7. Заявка · Case</a><ol><li><a href="#case-states">7.1. Статусы</a></li><li><a href="#case-matrix">7.2. Что можно в каждом статусе</a></li><li><a href="#case-commands">7.3. Команды</a></li><li><a href="#case-views">7.4. Представления</a></li><li><a href="#case-fields">7.5. Поля</a></li></ol></li><li><a href="#workcalendar">8. WorkCalendar</a><ol><li><a href="#workcalendar-states">8.1. Статусы</a></li><li><a href="#workcalendar-matrix">8.2. Что можно в каждом статусе</a></li><li><a href="#workcalendar-commands">8.3. Команды</a></li><li><a href="#workcalendar-fields">8.4. Поля</a></li></ol></li><li><a href="#link">9. Link</a><ol><li><a href="#link-states">9.1. Статусы</a></li><li><a href="#link-matrix">9.2. Что можно в каждом статусе</a></li><li><a href="#link-commands">9.3. Команды</a></li><li><a href="#link-invariants">9.4. Инварианты</a></li><li><a href="#link-fields">9.5. Поля</a></li></ol></li><li><a href="#region">10. Region</a><ol><li><a href="#region-states">10.1. Статусы</a></li><li><a href="#region-matrix">10.2. Что можно в каждом статусе</a></li><li><a href="#region-commands">10.3. Команды</a></li><li><a href="#region-fields">10.4. Поля</a></li></ol></li><li><a href="#period">11. Period</a><ol><li><a href="#period-states">11.1. Статусы</a></li><li><a href="#period-matrix">11.2. Что можно в каждом статусе</a></li><li><a href="#period-commands">11.3. Команды</a></li><li><a href="#period-views">11.4. Представления</a></li><li><a href="#period-fields">11.5. Поля</a></li></ol></li><li><a href="#probe">12. Probe</a><ol><li><a href="#probe-states">12.1. Статусы</a></li><li><a href="#probe-matrix">12.2. Что можно в каждом статусе</a></li><li><a href="#probe-commands">12.3. Команды</a></li><li><a href="#probe-views">12.4. Представления</a></li><li><a href="#probe-fields">12.5. Поля</a></li></ol></li><li><a href="#label">13. Label</a><ol><li><a href="#label-states">13.1. Статусы</a></li><li><a href="#label-matrix">13.2. Что можно в каждом статусе</a></li><li><a href="#label-commands">13.3. Команды</a></li><li><a href="#label-views">13.4. Представления</a></li><li><a href="#label-fields">13.5. Поля</a></li><li><a href="#label-derived">13.6. Вычисляемые поля</a></li></ol></li><li><a href="#pool">14. Pool</a><ol><li><a href="#pool-states">14.1. Статусы</a></li><li><a href="#pool-matrix">14.2. Что можно в каждом статусе</a></li><li><a href="#pool-commands">14.3. Команды</a></li><li><a href="#pool-fields">14.4. Поля</a></li></ol></li><li><a href="#dealextra">15. DealExtra</a><ol><li><a href="#dealextra-states">15.1. Статусы</a></li><li><a href="#dealextra-matrix">15.2. Что можно в каждом статусе</a></li><li><a href="#dealextra-commands">15.3. Команды</a></li><li><a href="#dealextra-fields">15.4. Поля</a></li></ol></li><li><a href="#deal">16. Deal</a><ol><li><a href="#deal-states">16.1. Статусы</a></li><li><a href="#deal-matrix">16.2. Что можно в каждом статусе</a></li><li><a href="#deal-rules">16.3. Правила</a></li><li><a href="#deal-commands">16.4. Команды</a></li><li><a href="#deal-views">16.5. Представления</a></li><li><a href="#deal-fields">16.6. Поля</a></li></ol></li><li><a href="#ticket">17. Обращение · Ticket</a><ol><li><a href="#ticket-states">17.1. Статусы</a></li><li><a href="#ticket-matrix">17.2. Что можно в каждом статусе</a></li><li><a href="#ticket-commands">17.3. Команды</a></li><li><a href="#ticket-views">17.4. Представления</a></li><li><a href="#ticket-fields">17.5. Поля</a></li></ol></li><li><a href="#lot">18. Lot</a><ol><li><a href="#lot-states">18.1. Статусы</a></li><li><a href="#lot-matrix">18.2. Что можно в каждом статусе</a></li><li><a href="#lot-commands">18.3. Команды</a></li><li><a href="#lot-views">18.4. Представления</a></li><li><a href="#lot-fields">18.5. Поля</a></li></ol></li><li><a href="#meter">19. Meter</a><ol><li><a href="#meter-states">19.1. Статусы</a></li><li><a href="#meter-matrix">19.2. Что можно в каждом статусе</a></li><li><a href="#meter-commands">19.3. Команды</a></li><li><a href="#meter-views">19.4. Представления</a></li><li><a href="#meter-invariants">19.5. Инварианты</a></li><li><a href="#meter-fields">19.6. Поля</a></li></ol></li><li><a href="#dictcasekind">20. DictCaseKind</a><ol><li><a href="#dictcasekind-states">20.1. Статусы</a></li><li><a href="#dictcasekind-matrix">20.2. Что можно в каждом статусе</a></li><li><a href="#dictcasekind-commands">20.3. Команды</a></li><li><a href="#dictcasekind-views">20.4. Представления</a></li><li><a href="#dictcasekind-fields">20.5. Поля</a></li></ol></li><li><a href="#dictchannel">21. Канал связи · DictChannel</a><ol><li><a href="#dictchannel-states">21.1. Статусы</a></li><li><a href="#dictchannel-matrix">21.2. Что можно в каждом статусе</a></li><li><a href="#dictchannel-commands">21.3. Команды</a></li><li><a href="#dictchannel-views">21.4. Представления</a></li><li><a href="#dictchannel-fields">21.5. Поля</a></li></ol></li><li><a href="#события">22. События</a><ol><li><a href="#caseopened">CaseOpened</a></li><li><a href="#taskadded">TaskAdded</a></li><li><a href="#taskcancelled">TaskCancelled</a></li><li><a href="#tasktaken">TaskTaken</a></li><li><a href="#caseclosed">CaseClosed</a></li><li><a href="#unitcreated">UnitCreated</a></li><li><a href="#unitattached">UnitAttached</a></li><li><a href="#lotshipped">LotShipped</a></li><li><a href="#meterread">MeterRead</a></li></ol></li><li><a href="#уведомления">23. Уведомления</a><li><a href="#ошибки">24. Ошибки</a><li><a href="#перечисления">25. Перечисления</a><ol><li><a href="#casetypestatus">CaseTypeStatus</a></li><li><a href="#unitstatus">UnitStatus</a></li><li><a href="#staffstatus">StaffStatus</a></li><li><a href="#boardstatus">BoardStatus</a></li><li><a href="#reviewstatus">ReviewStatus</a></li><li><a href="#taskstatus">TaskStatus</a></li><li><a href="#casestatus">CaseStatus</a></li><li><a href="#outchannel">OutChannel</a></li><li><a href="#casekind">CaseKind</a></li><li><a href="#inchannel">InChannel</a></li><li><a href="#calendarstatus">CalendarStatus</a></li><li><a href="#linkstatus">LinkStatus</a></li><li><a href="#probestatus">ProbeStatus</a></li><li><a href="#labelstatus">LabelStatus</a></li><li><a href="#poolstatus">PoolStatus</a></li><li><a href="#extrastatus">ExtraStatus</a></li><li><a href="#dealstatus">DealStatus</a></li><li><a href="#ticketstatus">TicketStatus</a></li><li><a href="#lotstatus">LotStatus</a></li><li><a href="#meterstatus">MeterStatus</a></li><li><a href="#dictcasekindstatus">DictCaseKindStatus</a></li><li><a href="#dictchannelstatus">DictChannelStatus</a></li></ol></li></ol></details>
 </aside>
 <main>
 <!-- Сгенерировано из модели (tsp/) и сценариев (spec/) командой node src/render-model.ts. Не редактировать. --><h1 id="модель-системы">Модель системы</h1>
 <p>Как читать: поля — <code>так</code>, параметры команды — <em>так</em>, значения — «так». Рядом с названием — имя в коде. Проверки команды — условия, которые должны выполняться; если нет — команда отклоняется с указанной ошибкой. Инварианты — то, что верно всегда. Примеры к каждой команде — сценарии.</p>
 <p><strong>Журнал действий.</strong> Каждая команда записывает в журнал: кто и в какой роли её выполнил, над каким объектом, с каким итогом, какие поля изменились (было → стало), какие события произошли и что создано. Запись делается вместе с изменениями — без записи команда не выполняется. Отказ по правилу тоже записывается. Записи журнала не меняются и не удаляются.</p>
-<h2 id="содержание">Содержание</h2>
+<h2 id="model-relations"><a id="связи-агрегатов"></a>Связи агрегатов</h2>
+<p>Стрелка ведёт от поля к связанному агрегату. Метка <code>1</code> означает обязательную ссылку, <code>0..1</code> — необязательную, <code>0..*</code> — список. Знак × показывает число разных ссылок между двумя агрегатами.</p>
+<p>Выберите агрегат, чтобы открыть его описание, или метку на стрелке, чтобы увидеть поля связи.</p><div class="concept-map" tabindex="0" role="region" aria-label="Связи агрегатов"><svg viewBox="0 0 1503 713" width="1503" height="713" role="group" aria-label="Ссылки полей модели"><defs><marker id="concept-tip" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="var(--muted)"/></marker></defs><polyline points="1226,383.5 1273.5,383.5 1321,387.6858237547893" marker-end="url(#concept-tip)"><title>Board → Staff · experts · expertIds (0..*), heads · headIds (0..*)</title></polyline>
+<polyline points="1060,103.36781609195403 1012.5,99 882,99 751.5,99 637.394472361809,273" marker-end="url(#concept-tip)"><title>Review → Case · kase · caseId (1)</title></polyline>
+<polyline points="1226,111 1273.5,111 1392.512323943662,370" marker-end="url(#concept-tip)"><title>Review → Staff · reviewer · reviewerId (0..1)</title></polyline>
+<polyline points="818.0294117647059,196.5 751.5,170.5 646.5882352941177,273" marker-end="url(#concept-tip)"><title>Task → Case · kase · caseId (1)</title></polyline>
+<polyline points="965,243.12452107279694 1012.5,255.5 1066.235294117647,273" marker-end="url(#concept-tip)"><title>Task → CaseType · caseType · caseTypeCode (0..1)</title></polyline>
+<polyline points="842,246.5 842,273.5 922,273.5 922,246.5" marker-end="url(#concept-tip)"><title>Task → Task · parentTask · parentTaskId (0..1)</title></polyline>
+<polyline points="945.9705882352941,196.5 1012.5,170.5 1088.1680672268908,136" marker-end="url(#concept-tip)"><title>Task → Review · review · reviewId (0..1)</title></polyline>
+<polyline points="644.9010989010989,323 751.5,434.5 799,434.5" marker-end="url(#concept-tip)"><title>Case → Unit · unit · unitId (0..1), units · unitIds (0..*)</title></polyline>
+<polyline points="581,323 581,350 661,350 661,323" marker-end="url(#concept-tip)"><title>Case → Case · previous · previousId (0..1)</title></polyline>
+<polyline points="659.1578947368421,323 751.5,383.5 882,383.5 1012.5,383.5 1060,383.5" marker-end="url(#concept-tip)"><title>Case → Board · board · boardId (0..1)</title></polyline>
+<polyline points="694.314606741573,323 751.5,342.5 882,342.5 1012.5,342.5 1143,342.5 1273.5,342.5 1341.857142857143,370" marker-end="url(#concept-tip)"><title>Case → Staff · owner · ownerId (0..1)</title></polyline>
+<polyline points="704,305.632183908046 751.5,310 882,310 1012.5,310 1060,305.632183908046" marker-end="url(#concept-tip)"><title>Case → CaseType · caseType · caseTypeCode (0..1)</title></polyline>
+<polyline points="697.7647058823529,273 751.5,255.5 799,243.12452107279694" marker-end="url(#concept-tip)"><title>Case → Task · lastTask · lastTaskId (0..1)</title></polyline>
+<polyline points="655.8930481283422,273 751.5,204.5 818.0294117647059,178.5" marker-end="url(#concept-tip)"><title>Case → DictCaseKind · kindRow · kind (1)</title></polyline>
+<polyline points="443,41 490.5,41 608.3054474708172,273" marker-end="url(#concept-tip)"><title>Link → Case · child · childCaseId (1), parent · parentCaseId (1)</title></polyline>
+<polyline points="182,560 229.5,560 277,560" marker-end="url(#concept-tip)"><title>Period → Region · region · regionId (0..1)</title></polyline>
+<polyline points="59,585 59,612 139,612 139,585" marker-end="url(#concept-tip)"><title>Period → Period · previous · previousId (0..1)</title></polyline>
+<polyline points="443,475.4904214559387 490.5,485.5 621,485.5 751.5,485.5 882,485.5 1012.5,485.5 1143,485.5 1273.5,485.5 1367.9502762430939,420" marker-end="url(#concept-tip)"><title>Probe → Staff · owner · ownerId (0..1)</title></polyline>
+<polyline points="385.19305019305017,433 490.5,328.5 538,317.3984674329502" marker-end="url(#concept-tip)"><title>Probe → Case · kase · caseId (0..1)</title></polyline>
+<polyline points="320,483 320,510 400,510 400,483" marker-end="url(#concept-tip)"><title>Probe → Probe · parent · parentId (0..1)</title></polyline>
+<polyline points="704,75 751.5,75 840.4394904458599,128.5" marker-end="url(#concept-tip)"><title>Pool → DictCaseKind · kindRow · kind (1)</title></polyline>
+<polyline points="182,109 229.5,109 277,109" marker-end="url(#concept-tip)"><title>DealExtra → Deal · deal · dealId (1)</title></polyline>
+<polyline points="443,109 490.5,109 538,96.62452107279694" marker-end="url(#concept-tip)"><title>Deal → Pool · a · aId (1), b · bId (1)</title></polyline><a class="concept-edge" data-from="Board" data-to="Staff" href="#links-board"><title>Board → Staff · experts · expertIds (0..*), heads · headIds (0..*)</title><rect x="1252.5" y="372.5" rx="9" width="42" height="22"/><text x="1273.5" y="388.5">×2</text></a>
+<a class="concept-edge" data-from="Review" data-to="Case" href="#links-review"><title>Review → Case · kase · caseId (1)</title><rect x="861" y="88" rx="9" width="42" height="22"/><text x="882" y="104">1</text></a>
+<a class="concept-edge" data-from="Review" data-to="Staff" href="#links-review"><title>Review → Staff · reviewer · reviewerId (0..1)</title><rect x="1252.5" y="100" rx="9" width="42" height="22"/><text x="1273.5" y="116">0..1</text></a>
+<a class="concept-edge" data-from="Task" data-to="Case" href="#links-task"><title>Task → Case · kase · caseId (1)</title><rect x="730.5" y="159.5" rx="9" width="42" height="22"/><text x="751.5" y="175.5">1</text></a>
+<a class="concept-edge" data-from="Task" data-to="CaseType" href="#links-task"><title>Task → CaseType · caseType · caseTypeCode (0..1)</title><rect x="991.5" y="244.5" rx="9" width="42" height="22"/><text x="1012.5" y="260.5">0..1</text></a>
+<a class="concept-edge" data-from="Task" data-to="Task" href="#links-task"><title>Task → Task · parentTask · parentTaskId (0..1)</title><rect x="861" y="262.5" rx="9" width="42" height="22"/><text x="882" y="278.5">0..1</text></a>
+<a class="concept-edge" data-from="Task" data-to="Review" href="#links-task"><title>Task → Review · review · reviewId (0..1)</title><rect x="991.5" y="159.5" rx="9" width="42" height="22"/><text x="1012.5" y="175.5">0..1</text></a>
+<a class="concept-edge" data-from="Case" data-to="Unit" href="#links-case"><title>Case → Unit · unit · unitId (0..1), units · unitIds (0..*)</title><rect x="730.5" y="423.5" rx="9" width="42" height="22"/><text x="751.5" y="439.5">×2</text></a>
+<a class="concept-edge" data-from="Case" data-to="Case" href="#links-case"><title>Case → Case · previous · previousId (0..1)</title><rect x="600" y="339" rx="9" width="42" height="22"/><text x="621" y="355">0..1</text></a>
+<a class="concept-edge" data-from="Case" data-to="Board" href="#links-case"><title>Case → Board · board · boardId (0..1)</title><rect x="861" y="372.5" rx="9" width="42" height="22"/><text x="882" y="388.5">0..1</text></a>
+<a class="concept-edge" data-from="Case" data-to="Staff" href="#links-case"><title>Case → Staff · owner · ownerId (0..1)</title><rect x="991.5" y="331.5" rx="9" width="42" height="22"/><text x="1012.5" y="347.5">0..1</text></a>
+<a class="concept-edge" data-from="Case" data-to="CaseType" href="#links-case"><title>Case → CaseType · caseType · caseTypeCode (0..1)</title><rect x="861" y="299" rx="9" width="42" height="22"/><text x="882" y="315">0..1</text></a>
+<a class="concept-edge" data-from="Case" data-to="Task" href="#links-case"><title>Case → Task · lastTask · lastTaskId (0..1)</title><rect x="730.5" y="244.5" rx="9" width="42" height="22"/><text x="751.5" y="260.5">0..1</text></a>
+<a class="concept-edge" data-from="Case" data-to="DictCaseKind" href="#links-case"><title>Case → DictCaseKind · kindRow · kind (1)</title><rect x="730.5" y="193.5" rx="9" width="42" height="22"/><text x="751.5" y="209.5">1</text></a>
+<a class="concept-edge" data-from="Link" data-to="Case" href="#links-link"><title>Link → Case · child · childCaseId (1), parent · parentCaseId (1)</title><rect x="469.5" y="30" rx="9" width="42" height="22"/><text x="490.5" y="46">×2</text></a>
+<a class="concept-edge" data-from="Period" data-to="Region" href="#links-period"><title>Period → Region · region · regionId (0..1)</title><rect x="208.5" y="549" rx="9" width="42" height="22"/><text x="229.5" y="565">0..1</text></a>
+<a class="concept-edge" data-from="Period" data-to="Period" href="#links-period"><title>Period → Period · previous · previousId (0..1)</title><rect x="78" y="601" rx="9" width="42" height="22"/><text x="99" y="617">0..1</text></a>
+<a class="concept-edge" data-from="Probe" data-to="Staff" href="#links-probe"><title>Probe → Staff · owner · ownerId (0..1)</title><rect x="861" y="474.5" rx="9" width="42" height="22"/><text x="882" y="490.5">0..1</text></a>
+<a class="concept-edge" data-from="Probe" data-to="Case" href="#links-probe"><title>Probe → Case · kase · caseId (0..1)</title><rect x="469.5" y="317.5" rx="9" width="42" height="22"/><text x="490.5" y="333.5">0..1</text></a>
+<a class="concept-edge" data-from="Probe" data-to="Probe" href="#links-probe"><title>Probe → Probe · parent · parentId (0..1)</title><rect x="339" y="499" rx="9" width="42" height="22"/><text x="360" y="515">0..1</text></a>
+<a class="concept-edge" data-from="Pool" data-to="DictCaseKind" href="#links-pool"><title>Pool → DictCaseKind · kindRow · kind (1)</title><rect x="730.5" y="64" rx="9" width="42" height="22"/><text x="751.5" y="80">1</text></a>
+<a class="concept-edge" data-from="DealExtra" data-to="Deal" href="#links-dealextra"><title>DealExtra → Deal · deal · dealId (1)</title><rect x="208.5" y="98" rx="9" width="42" height="22"/><text x="229.5" y="114">1</text></a>
+<a class="concept-edge" data-from="Deal" data-to="Pool" href="#links-deal"><title>Deal → Pool · a · aId (1), b · bId (1)</title><rect x="469.5" y="98" rx="9" width="42" height="22"/><text x="490.5" y="114">×2</text></a><a class="concept-node" data-model="CaseType" href="#casetype" transform="translate(1060 273)"><title>CaseType · CaseType</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">CaseType</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Unit" href="#unit" transform="translate(799 409.5)"><title>Unit · Unit</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Unit</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Staff" href="#staff" transform="translate(1321 370)"><title>Staff · Staff</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Staff</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Board" href="#board" transform="translate(1060 358.5)"><title>Board · Board</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Board</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Review" href="#review" transform="translate(1060 86)"><title>Review · Review</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Review</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Task" href="#task" transform="translate(799 196.5)"><title>Task · Task</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Task</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Case" href="#case" transform="translate(538 273)"><title>Заявка · Case</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Заявка</text><text x="83" y="39" class="sub">Case</text></a>
+<a class="concept-node" data-model="WorkCalendar" href="#workcalendar" transform="translate(16 647)"><title>WorkCalendar · WorkCalendar</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">WorkCalendar</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Link" href="#link" transform="translate(277 16)"><title>Link · Link</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Link</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Region" href="#region" transform="translate(277 535)"><title>Region · Region</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Region</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Period" href="#period" transform="translate(16 535)"><title>Period · Period</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Period</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Probe" href="#probe" transform="translate(277 433)"><title>Probe · Probe</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Probe</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Label" href="#label" transform="translate(198 647)"><title>Label · Label</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Label</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Pool" href="#pool" transform="translate(538 50)"><title>Pool · Pool</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Pool</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="DealExtra" href="#dealextra" transform="translate(16 84)"><title>DealExtra · DealExtra</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">DealExtra</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Deal" href="#deal" transform="translate(277 84)"><title>Deal · Deal</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Deal</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Ticket" href="#ticket" transform="translate(380 647)"><title>Обращение · Ticket</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Обращение</text><text x="83" y="39" class="sub">Ticket</text></a>
+<a class="concept-node" data-model="Lot" href="#lot" transform="translate(562 647)"><title>Lot · Lot</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Lot</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Meter" href="#meter" transform="translate(744 647)"><title>Meter · Meter</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Meter</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="DictCaseKind" href="#dictcasekind" transform="translate(799 128.5)"><title>DictCaseKind · DictCaseKind</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">DictCaseKind</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="DictChannel" href="#dictchannel" transform="translate(926 647)"><title>Канал связи · DictChannel</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Канал связи</text><text x="83" y="39" class="sub">DictChannel</text></a></svg></div>
+<details class="concept-list"><summary>Поля связей, статусы и хранение</summary><ul>
+<li><a id="links-casetype"></a><strong><a href="#casetype">CaseType</a></strong> · <a href="#casetype-states">Статусы</a> · <a href="schema.html#t-dict_case_type"><code>dict_case_type</code></a><ul>
+<li>Нет исходящих ссылок</li>
+</ul>
+</li>
+<li><a id="links-unit"></a><strong><a href="#unit">Unit</a></strong> · <a href="#unit-states">Статусы</a> · <a href="schema.html#t-unit"><code>unit</code></a><ul>
+<li>Нет исходящих ссылок</li>
+</ul>
+</li>
+<li><a id="links-staff"></a><strong><a href="#staff">Staff</a></strong> · <a href="#staff-states">Статусы</a> · <a href="schema.html#t-staff"><code>staff</code></a><ul>
+<li>Нет исходящих ссылок</li>
+</ul>
+</li>
+<li><a id="links-board"></a><strong><a href="#board">Board</a></strong> · <a href="#board-states">Статусы</a> · <a href="schema.html#t-board"><code>board</code></a> · <a href="schema.html#t-board_member"><code>board_member</code></a> (члены) · <a href="schema.html#t-board_role"><code>board_role</code></a> (роли членов)<ul>
+<li><a href="#staff">Staff</a> — experts · expertIds (0..*), heads · headIds (0..*)</li>
+</ul>
+</li>
+<li><a id="links-review"></a><strong><a href="#review">Review</a></strong> · <a href="#review-states">Статусы</a> · <a href="schema.html#t-kno_case"><code>kno_case</code></a> (поля с префиксом <code>review_</code>)<ul>
+<li><a href="#case">Заявка</a> — kase · caseId (1)</li>
+<li><a href="#staff">Staff</a> — reviewer · reviewerId (0..1)</li>
+</ul>
+</li>
+<li><a id="links-task"></a><strong><a href="#task">Task</a></strong> · <a href="#task-states">Статусы</a> · <a href="schema.html#t-task"><code>task</code></a><ul>
+<li><a href="#case">Заявка</a> — kase · caseId (1)</li>
+<li><a href="#casetype">CaseType</a> — caseType · caseTypeCode (0..1)</li>
+<li><a href="#task">Task</a> — parentTask · parentTaskId (0..1)</li>
+<li><a href="#review">Review</a> — review · reviewId (0..1)</li>
+</ul>
+</li>
+<li><a id="links-case"></a><strong><a href="#case">Заявка</a></strong> · <a href="#case-states">Статусы</a> · <a href="schema.html#t-kno_case"><code>kno_case</code></a> (общая таблица) · <a href="schema.html#t-case_unit_ids"><code>case_unit_ids</code></a> (unitIds)<ul>
+<li><a href="#unit">Unit</a> — unit · unitId (0..1), units · unitIds (0..*)</li>
+<li><a href="#case">Заявка</a> — previous · previousId (0..1)</li>
+<li><a href="#board">Board</a> — board · boardId (0..1)</li>
+<li><a href="#staff">Staff</a> — owner · ownerId (0..1)</li>
+<li><a href="#casetype">CaseType</a> — caseType · caseTypeCode (0..1)</li>
+<li><a href="#task">Task</a> — lastTask · lastTaskId (0..1)</li>
+<li><a href="#dictcasekind">DictCaseKind</a> — kindRow · kind (1)</li>
+</ul>
+</li>
+<li><a id="links-workcalendar"></a><strong><a href="#workcalendar">WorkCalendar</a></strong> · <a href="#workcalendar-states">Статусы</a> · <a href="schema.html#t-work_calendar"><code>work_calendar</code></a><ul>
+<li>Нет исходящих ссылок</li>
+</ul>
+</li>
+<li><a id="links-link"></a><strong><a href="#link">Link</a></strong> · <a href="#link-states">Статусы</a> · <a href="schema.html#t-link"><code>link</code></a><ul>
+<li><a href="#case">Заявка</a> — child · childCaseId (1), parent · parentCaseId (1)</li>
+</ul>
+</li>
+<li><a id="links-region"></a><strong><a href="#region">Region</a></strong> · <a href="#region-states">Статусы</a> · <a href="schema.html#t-region"><code>region</code></a><ul>
+<li>Нет исходящих ссылок</li>
+</ul>
+</li>
+<li><a id="links-period"></a><strong><a href="#period">Period</a></strong> · <a href="#period-states">Статусы</a> · <a href="schema.html#t-period"><code>period</code></a><ul>
+<li><a href="#region">Region</a> — region · regionId (0..1)</li>
+<li><a href="#period">Period</a> — previous · previousId (0..1)</li>
+</ul>
+</li>
+<li><a id="links-probe"></a><strong><a href="#probe">Probe</a></strong> · <a href="#probe-states">Статусы</a> · <a href="schema.html#t-probe"><code>probe</code></a><ul>
+<li><a href="#staff">Staff</a> — owner · ownerId (0..1)</li>
+<li><a href="#case">Заявка</a> — kase · caseId (0..1)</li>
+<li><a href="#probe">Probe</a> — parent · parentId (0..1)</li>
+</ul>
+</li>
+<li><a id="links-label"></a><strong><a href="#label">Label</a></strong> · <a href="#label-states">Статусы</a> · <a href="schema.html#t-label"><code>label</code></a><ul>
+<li>Нет исходящих ссылок</li>
+</ul>
+</li>
+<li><a id="links-pool"></a><strong><a href="#pool">Pool</a></strong> · <a href="#pool-states">Статусы</a> · <a href="schema.html#t-pool"><code>pool</code></a><ul>
+<li><a href="#dictcasekind">DictCaseKind</a> — kindRow · kind (1)</li>
+</ul>
+</li>
+<li><a id="links-dealextra"></a><strong><a href="#dealextra">DealExtra</a></strong> · <a href="#dealextra-states">Статусы</a> · <a href="schema.html#t-deal_extra"><code>deal_extra</code></a><ul>
+<li><a href="#deal">Deal</a> — deal · dealId (1)</li>
+</ul>
+</li>
+<li><a id="links-deal"></a><strong><a href="#deal">Deal</a></strong> · <a href="#deal-states">Статусы</a> · <a href="schema.html#t-deal"><code>deal</code></a><ul>
+<li><a href="#pool">Pool</a> — a · aId (1), b · bId (1)</li>
+</ul>
+</li>
+<li><a id="links-ticket"></a><strong><a href="#ticket">Обращение</a></strong> · <a href="#ticket-states">Статусы</a> · <a href="schema.html#t-ticket"><code>ticket</code></a><ul>
+<li>Нет исходящих ссылок</li>
+</ul>
+</li>
+<li><a id="links-lot"></a><strong><a href="#lot">Lot</a></strong> · <a href="#lot-states">Статусы</a> · <a href="schema.html#t-lot"><code>lot</code></a><ul>
+<li>Нет исходящих ссылок</li>
+</ul>
+</li>
+<li><a id="links-meter"></a><strong><a href="#meter">Meter</a></strong> · <a href="#meter-states">Статусы</a> · <a href="schema.html#t-meter"><code>meter</code></a> · <a href="schema.html#t-meter_marks"><code>meter_marks</code></a> (отметки)<ul>
+<li>Нет исходящих ссылок</li>
+</ul>
+</li>
+<li><a id="links-dictcasekind"></a><strong><a href="#dictcasekind">DictCaseKind</a></strong> · <a href="#dictcasekind-states">Статусы</a> · <a href="schema.html#t-dict_case_kind"><code>dict_case_kind</code></a><ul>
+<li>Нет исходящих ссылок</li>
+</ul>
+</li>
+<li><a id="links-dictchannel"></a><strong><a href="#dictchannel">Канал связи</a></strong> · <a href="#dictchannel-states">Статусы</a> · <a href="schema.html#t-dict_channel"><code>dict_channel</code></a><ul>
+<li>Нет исходящих ссылок</li>
+</ul>
+</li>
+</ul>
+</details><h2 id="содержание">Содержание</h2>
 <ul>
 <li><a href="#casetype">1. CaseType</a> — Типы заявок — ведёт сотрудник.<ul>
 <li><a href="#casetype-states">1.1. Статусы</a></li>
@@ -4188,6 +4371,34 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 addEventListener('beforeprint',()=>document.querySelectorAll('main details:not([open])').forEach(d=>{d.open=true;d.dataset.print='1'}));
 addEventListener('afterprint',()=>document.querySelectorAll('main details[data-print]').forEach(d=>{d.open=false;delete d.dataset.print}))</script>
 <script>
+for(const map of document.querySelectorAll('.concept-map')){
+  const bar=document.createElement('div'),zoom=document.createElement('button');
+  bar.className='map-tools';zoom.type='button';zoom.textContent='Увеличить схему';
+  zoom.addEventListener('click',()=>{
+    zoom.textContent=map.classList.toggle('actual')?'Вписать схему':'Увеличить схему';
+  });
+  bar.append(zoom);map.before(bar);
+  const edges=[...map.querySelectorAll('.concept-edge')],lines=map.querySelectorAll('polyline');
+  const nodes=map.querySelectorAll('.concept-node');
+  function highlight(item){
+    const near=new Set([item?.dataset.model]);
+    edges.forEach((edge,i)=>{
+      const {from,to}=edge.dataset;
+      const on=edge===item||from===item?.dataset.model||to===item?.dataset.model;
+      if(on){near.add(from);near.add(to)}
+      lines[i].classList.toggle('active',on);
+      lines[i].classList.toggle('dim',!!item&&!on);
+      edge.classList.toggle('dim',!!item&&!on);
+    });
+    for(const node of nodes)node.classList.toggle('dim',!!item&&!near.has(node.dataset.model));
+  }
+  for(const a of map.querySelectorAll('a')){
+    a.addEventListener('mouseenter',()=>highlight(a));
+    a.addEventListener('mouseleave',()=>highlight(null));
+    a.addEventListener('focus',()=>highlight(a));
+    a.addEventListener('blur',()=>highlight(null));
+  }
+}
 for(const box of document.querySelectorAll('.states')){
   const panel=document.createElement('div');
   panel.className='map-tools';

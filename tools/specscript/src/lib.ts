@@ -49,7 +49,7 @@ export type Aggregate = {
   terminalError?: string;
   derived?: Record<string, string>;  // вычисляемые поля (CEL), например total
   rules?: import('./rules.ts').Rules;
-  relations?: Record<string, { aggregate: string; field?: string; param?: string; many?: boolean }>;
+  relations?: Record<string, { aggregate: string; field?: string; param?: string; many?: boolean; optional?: boolean }>;
   examples?: Record<string, Dict>;
   invariants: { id: string; expr: string }[];
   checks?: { id: string; expr: string }[];
@@ -66,6 +66,7 @@ export type NotifyRule = { event: string; when?: string; to: string; text: strin
 export type IR = { irVersion: typeof IR_VERSION; aggregates: Record<string, Aggregate>; events: Record<string, Dict>; participant?: string;
   types: Record<string, Record<string, Field>>; enums: Record<string, string[]>; errors: string[];
   labels?: Record<string, string>; docs?: Record<string, string>; actors: string[]; roles?: string[]; roleEnum?: string;
+  namespaces?: Record<string, string>;
   workCalendar?: string;
   commandSources?: Record<string, CommandSource>;
   // где записана проверка: «Агрегат.Команда.@guard#i» (с ограничениями параметров), «Агрегат.Представление.@guard#i», «Агрегат.@readGuard#i»

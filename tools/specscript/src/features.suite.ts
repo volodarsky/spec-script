@@ -10348,3 +10348,28 @@ contexts:
   assert.doesNotMatch(html, /schema\.html|Хранение/);
   assert.doesNotMatch(readFileSync(join(dir, 'out/model.md'), 'utf8'), /schema\.md/);
 });
+
+test('схема агрегатов без PostgreSQL группирует по полным именам TypeSpec и учитывает необязательную ссылку', () => {
+  const dir = project(`
+enum Actor { Clerk, System }
+enum S { Active }
+namespace Registry {
+  @aggregate @initial(S.Active) @terminal() @sample(#{id: "p-1"})
+  model Person { id: string; @status status: S; }
+  @commands(Person) interface People { @by(Actor.Clerk) @from(S.Active) @keepStatus EditPerson(): void; }
+}
+namespace Archive {
+  @aggregate @initial(S.Active) @terminal() @sample(#{id: "n-1"})
+  model Note { id: string; @status status: S; @ref(Registry.Person, "author") authorId?: string; }
+  @commands(Note) interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus EditNote(): void; }
+}`, SCEN(''));
+  writeFileSync(join(dir, 'profile.yaml'), 'render: { html: true }\n', { flag: 'a' });
+  const run = specscript(dir, 'render');
+  assert.ok(run.ok, run.out || specscript(dir, 'ir').out);
+  const html = readFileSync(join(dir, 'out/html/model.html'), 'utf8');
+  assert.match(html, /id="model-namespaces"/);
+  assert.match(html, /T\.Registry/);
+  assert.match(html, /T\.Archive/);
+  assert.match(html, /Note → Person · author · authorId \(0\.\.1\)/);
+  assert.doesNotMatch(html, /schema\.html|id="model-contexts"/);
+});

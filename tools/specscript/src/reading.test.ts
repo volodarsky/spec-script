@@ -20,6 +20,7 @@ import { flowSvg, wrap } from './reading/diagrams.ts';
 import { apiReader } from './reading/reader.ts';
 import { statusHtml, erHtml, erEdges, erTables } from './reading/model-views.ts';
 import { buildRel } from './rel.ts';
+import { concepts } from './reading/concepts.ts';
 
 const ROOT = (p: string) => fileURLToPath(new URL(`../../../${p}`, import.meta.url));
 // книга проекта: IR из out/ (его свежесть проверяет verify), сценарии — из spec/ заново
@@ -508,6 +509,33 @@ test('схемы без сети: статусы и ER из модели, Mermai
     assert.ok(!/cdn\.jsdelivr|mermaid\.esm|<pre class="mermaid">|https?:\/\//.test(html), `${project}/${f}`);
   }
   assert.match(readFileSync(ROOT('examples/vetclinic/out/model.md'), 'utf8'), /```mermaid\nstateDiagram-v2\n  %% specscript:status Appointment\n/);
+});
+
+test('концептуальная схема сохраняет все роли, самоссылки и агрегаты без связей', () => {
+  for (const project of ['examples/vetclinic', 'tools/lab']) {
+    const ir = loadIR(ROOT(project + '/out/model.ir.json'));
+    const { nodes, arcs } = concepts(ir, loadProfile(ROOT(project + '/profile.yaml')).contexts);
+    const html = readFileSync(ROOT(project + '/out/html/model.html'), 'utf8');
+    const md = readFileSync(ROOT(project + '/out/model.md'), 'utf8');
+    assert.deepEqual([...html.matchAll(/class="concept-node" data-model="(\w+)"/g)].map(m => m[1]), Object.keys(ir.aggregates));
+    const refs = Object.values(ir.aggregates).flatMap(a => Object.values(a.relations ?? {}));
+    assert.equal(arcs.flatMap(a => a.roles).length, refs.length);
+    assert.equal((html.match(/class="concept-edge"/g) ?? []).length, arcs.length);
+    assert.equal((md.match(/^  a\d+ -->/gm) ?? []).length, arcs.length);
+    for (const node of nodes) {
+      assert.ok(html.includes('id="links-' + node.key.toLowerCase() + '"'));
+      assert.ok(html.includes('href="#' + node.key.toLowerCase() + '-states"'));
+    }
+    if (project === 'examples/vetclinic') {
+      const clinic = arcs.find(a => a.from === 'Clinic' && a.to === 'Staff')!;
+      assert.deepEqual(clinic.counts, Array(4).fill('0..*'));
+      for (const f of ['vetIds', 'nurseIds', 'receptionistIds', 'managerIds']) assert.ok(clinic.roles.some(r => r.includes(f)));
+      assert.equal(nodes.find(n => n.key === 'Invoice')?.group, 'Billing');
+    } else {
+      assert.equal(arcs.filter(a => a.from === a.to).length, 4);
+      assert.ok(arcs.some(a => a.from === 'Review' && a.to === 'Case'));
+    }
+  }
 });
 
 test('модель и ER: все таблицы агрегата, обратные ссылки, совместное хранение и контексты', () => {

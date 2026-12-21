@@ -202,6 +202,34 @@ export const API_JS = `
 }`;
 
 export const MAP_JS = `
+for(const map of document.querySelectorAll('.concept-map')){
+  const bar=document.createElement('div'),zoom=document.createElement('button');
+  bar.className='map-tools';zoom.type='button';zoom.textContent='Увеличить схему';
+  zoom.addEventListener('click',()=>{
+    zoom.textContent=map.classList.toggle('actual')?'Вписать схему':'Увеличить схему';
+  });
+  bar.append(zoom);map.before(bar);
+  const edges=[...map.querySelectorAll('.concept-edge')],lines=map.querySelectorAll('polyline');
+  const nodes=map.querySelectorAll('.concept-node');
+  function highlight(item){
+    const near=new Set([item?.dataset.model]);
+    edges.forEach((edge,i)=>{
+      const {from,to}=edge.dataset;
+      const on=edge===item||from===item?.dataset.model||to===item?.dataset.model;
+      if(on){near.add(from);near.add(to)}
+      lines[i].classList.toggle('active',on);
+      lines[i].classList.toggle('dim',!!item&&!on);
+      edge.classList.toggle('dim',!!item&&!on);
+    });
+    for(const node of nodes)node.classList.toggle('dim',!!item&&!near.has(node.dataset.model));
+  }
+  for(const a of map.querySelectorAll('a')){
+    a.addEventListener('mouseenter',()=>highlight(a));
+    a.addEventListener('mouseleave',()=>highlight(null));
+    a.addEventListener('focus',()=>highlight(a));
+    a.addEventListener('blur',()=>highlight(null));
+  }
+}
 for(const box of document.querySelectorAll('.states')){
   const panel=document.createElement('div');
   panel.className='map-tools';

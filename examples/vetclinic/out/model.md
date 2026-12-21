@@ -28,6 +28,107 @@
   - [Диагноз](#diagnosis)
   - [Вакцина](#vaccine)
 
+<a id="model-relations"></a>
+
+## Связи агрегатов
+
+Стрелка ведёт от поля к связанному агрегату. Метка `1` означает обязательную ссылку, `0..1` — необязательную, `0..*` — список. Знак × показывает число разных ссылок между двумя агрегатами.
+
+```mermaid
+flowchart LR
+  %% specscript:concepts
+  a0["Breed"]
+  a1["PriceItem"]
+  a2["Diagnosis"]
+  a3["Vaccine"]
+  a4["Staff"]
+  a5["Owner"]
+  a6["Invoice"]
+  a7["Visit"]
+  a8["Vaccination"]
+  a9["Pet"]
+  a10["Appointment"]
+  a11["Clinic"]
+  a12["DictSpecies"]
+  a6 -->|"1"| a7
+  a6 -->|"1"| a11
+  a6 -->|"1"| a9
+  a6 -->|"1"| a5
+  a7 -->|"1"| a10
+  a7 -->|"1"| a11
+  a7 -->|"1"| a9
+  a7 -->|"1"| a5
+  a7 -->|"1"| a4
+  a7 -->|"0..1"| a2
+  a7 -->|"0..*"| a1
+  a7 -->|"0..1"| a6
+  a8 -->|"1"| a9
+  a8 -->|"1"| a5
+  a8 -->|"1"| a11
+  a8 -->|"1"| a7
+  a8 -->|"1"| a3
+  a9 -->|"1"| a5
+  a9 -->|"1"| a12
+  a9 -->|"0..1"| a0
+  a10 -->|"1"| a11
+  a10 -->|"1"| a9
+  a10 -->|"1"| a5
+  a10 -->|"1"| a4
+  a10 -->|"0..1"| a7
+  a11 -->|"×4"| a4
+```
+
+<details class="concept-list"><summary>Поля связей, статусы и хранение</summary>
+
+- <a id="links-breed"></a>**[Порода](#breed)** · [Статусы](#breed-states) · [`dict_breed`](schema.md#t-dict_breed)
+  - Нет исходящих ссылок
+- <a id="links-priceitem"></a>**[Услуга](#priceitem)** · [Статусы](#priceitem-states) · [`dict_service`](schema.md#t-dict_service)
+  - Нет исходящих ссылок
+- <a id="links-diagnosis"></a>**[Диагноз](#diagnosis)** · [Статусы](#diagnosis-states) · [`dict_diagnosis`](schema.md#t-dict_diagnosis)
+  - Нет исходящих ссылок
+- <a id="links-vaccine"></a>**[Вакцина](#vaccine)** · [Статусы](#vaccine-states) · [`dict_vaccine`](schema.md#t-dict_vaccine)
+  - Нет исходящих ссылок
+- <a id="links-staff"></a>**[Сотрудник](#staff)** · [Статусы](#staff-states) · [`staff`](schema.md#t-staff)
+  - Нет исходящих ссылок
+- <a id="links-owner"></a>**[Владелец](#owner)** · [Статусы](#owner-states) · [`owner`](schema.md#t-owner)
+  - Нет исходящих ссылок
+- <a id="links-invoice"></a>**[Счёт](#invoice)** · [Статусы](#invoice-states) · [`invoice`](schema.md#t-invoice) · [`invoice_lines`](schema.md#t-invoice_lines) (строки) · [`invoice_payments`](schema.md#t-invoice_payments) (платежи)
+  - [Приём](#visit) — приём · visitId (1)
+  - [Филиал](#clinic) — филиал · clinicId (1)
+  - [Питомец](#pet) — питомец · petId (1)
+  - [Владелец](#owner) — владелец · ownerId (1)
+- <a id="links-visit"></a>**[Приём](#visit)** · [Статусы](#visit-states) · [`visit`](schema.md#t-visit) · [`visit_prescriptions`](schema.md#t-visit_prescriptions) (назначения) · [`visit_service_codes`](schema.md#t-visit_service_codes) (услуги) · [`visit_vaccine_codes`](schema.md#t-visit_vaccine_codes) (прививки)
+  - [Запись на приём](#appointment) — запись · appointmentId (1)
+  - [Филиал](#clinic) — филиал · clinicId (1)
+  - [Питомец](#pet) — питомец · petId (1)
+  - [Владелец](#owner) — владелец · ownerId (1)
+  - [Сотрудник](#staff) — врач · vetId (1)
+  - [Диагноз](#diagnosis) — диагноз · diagnosisCode (0..1)
+  - [Услуга](#priceitem) — услуги · serviceCodes (0..\*)
+  - [Счёт](#invoice) — счёт · invoiceId (0..1)
+- <a id="links-vaccination"></a>**[Прививка](#vaccination)** · [Статусы](#vaccination-states) · [`vaccination`](schema.md#t-vaccination)
+  - [Питомец](#pet) — питомец · petId (1)
+  - [Владелец](#owner) — владелец · ownerId (1)
+  - [Филиал](#clinic) — филиал · clinicId (1)
+  - [Приём](#visit) — приём · visitId (1)
+  - [Вакцина](#vaccine) — вакцина · vaccineCode (1)
+- <a id="links-pet"></a>**[Питомец](#pet)** · [Статусы](#pet-states) · [`pet`](schema.md#t-pet)
+  - [Владелец](#owner) — владелец · ownerId (1)
+  - [Вид животного](#dictspecies) — вид · species (1)
+  - [Порода](#breed) — порода · breedCode (0..1)
+- <a id="links-appointment"></a>**[Запись на приём](#appointment)** · [Статусы](#appointment-states) · [`appointment`](schema.md#t-appointment)
+  - [Филиал](#clinic) — филиал · clinicId (1)
+  - [Питомец](#pet) — питомец · petId (1)
+  - [Владелец](#owner) — владелец · ownerId (1)
+  - [Сотрудник](#staff) — врач · vetId (1)
+  - [Приём](#visit) — приём · visitId (0..1)
+- <a id="links-clinic"></a>**[Филиал](#clinic)** · [Статусы](#clinic-states) · [`clinic`](schema.md#t-clinic) · [`clinic_staff`](schema.md#t-clinic_staff) (члены) · [`clinic_staff_role`](schema.md#t-clinic_staff_role) (роли членов)
+  - [Сотрудник](#staff) — врачи · vetIds (0..\*), медсёстры · nurseIds (0..\*), администраторы регистратуры · receptionistIds (0..\*), управляющие · managerIds (0..\*)
+- <a id="links-dictspecies"></a>**[Вид животного](#dictspecies)** · [Статусы](#dictspecies-states) · [`dict_species`](schema.md#t-dict_species)
+  - Нет исходящих ссылок
+
+</details>
+
 <a id="содержание"></a>
 
 ## Содержание
