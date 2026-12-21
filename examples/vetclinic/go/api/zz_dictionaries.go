@@ -152,21 +152,15 @@ type CreateBreedRequest struct {
 }
 
 func (r CreateBreedRequest) input() (in domain.CreateBreedInput, err error) {
-	code, err := specrt.Required("code", r.Code)
-	if err != nil {
+	if in.Code, err = specrt.Required("code", r.Code); err != nil {
 		return in, err
 	}
-	in.Code = code
-	title, err := specrt.Required("title", r.Title)
-	if err != nil {
+	if in.Title, err = specrt.Required("title", r.Title); err != nil {
 		return in, err
 	}
-	in.Title = title
-	sortOrder, err := specrt.Required("sortOrder", r.SortOrder)
-	if err != nil {
+	if in.SortOrder, err = specrt.Required("sortOrder", r.SortOrder); err != nil {
 		return in, err
 	}
-	in.SortOrder = sortOrder
 	in.Description = r.Description
 	in.ValidFrom = r.ValidFrom
 	if in.ValidFrom != nil {
@@ -180,11 +174,9 @@ func (r CreateBreedRequest) input() (in domain.CreateBreedInput, err error) {
 			return in, err
 		}
 	}
-	species, err := specrt.Required("species", r.Species)
-	if err != nil {
+	if in.Species, err = specrt.Required("species", (*domain.Species)(r.Species)); err != nil {
 		return in, err
 	}
-	in.Species = domain.Species(species)
 	return in, nil
 }
 
@@ -199,16 +191,12 @@ type UpdateBreedRequest struct {
 }
 
 func (r UpdateBreedRequest) input() (in domain.UpdateBreedInput, err error) {
-	title, err := specrt.Required("title", r.Title)
-	if err != nil {
+	if in.Title, err = specrt.Required("title", r.Title); err != nil {
 		return in, err
 	}
-	in.Title = title
-	sortOrder, err := specrt.Required("sortOrder", r.SortOrder)
-	if err != nil {
+	if in.SortOrder, err = specrt.Required("sortOrder", r.SortOrder); err != nil {
 		return in, err
 	}
-	in.SortOrder = sortOrder
 	in.Description = r.Description
 	in.ValidFrom = r.ValidFrom
 	if in.ValidFrom != nil {
@@ -222,11 +210,9 @@ func (r UpdateBreedRequest) input() (in domain.UpdateBreedInput, err error) {
 			return in, err
 		}
 	}
-	species, err := specrt.Required("species", r.Species)
-	if err != nil {
+	if in.Species, err = specrt.Required("species", (*domain.Species)(r.Species)); err != nil {
 		return in, err
 	}
-	in.Species = domain.Species(species)
 	return in, nil
 }
 
@@ -252,21 +238,15 @@ type CreatePriceItemRequest struct {
 }
 
 func (r CreatePriceItemRequest) input() (in domain.CreatePriceItemInput, err error) {
-	code, err := specrt.Required("code", r.Code)
-	if err != nil {
+	if in.Code, err = specrt.Required("code", r.Code); err != nil {
 		return in, err
 	}
-	in.Code = code
-	title, err := specrt.Required("title", r.Title)
-	if err != nil {
+	if in.Title, err = specrt.Required("title", r.Title); err != nil {
 		return in, err
 	}
-	in.Title = title
-	sortOrder, err := specrt.Required("sortOrder", r.SortOrder)
-	if err != nil {
+	if in.SortOrder, err = specrt.Required("sortOrder", r.SortOrder); err != nil {
 		return in, err
 	}
-	in.SortOrder = sortOrder
 	in.Description = r.Description
 	in.ValidFrom = r.ValidFrom
 	if in.ValidFrom != nil {
@@ -280,11 +260,9 @@ func (r CreatePriceItemRequest) input() (in domain.CreatePriceItemInput, err err
 			return in, err
 		}
 	}
-	price, err := specrt.Required("price", r.Price)
-	if err != nil {
+	if in.Price, err = specrt.Required("price", r.Price); err != nil {
 		return in, err
 	}
-	in.Price = price
 	return in, nil
 }
 
@@ -299,16 +277,12 @@ type UpdatePriceItemRequest struct {
 }
 
 func (r UpdatePriceItemRequest) input() (in domain.UpdatePriceItemInput, err error) {
-	title, err := specrt.Required("title", r.Title)
-	if err != nil {
+	if in.Title, err = specrt.Required("title", r.Title); err != nil {
 		return in, err
 	}
-	in.Title = title
-	sortOrder, err := specrt.Required("sortOrder", r.SortOrder)
-	if err != nil {
+	if in.SortOrder, err = specrt.Required("sortOrder", r.SortOrder); err != nil {
 		return in, err
 	}
-	in.SortOrder = sortOrder
 	in.Description = r.Description
 	in.ValidFrom = r.ValidFrom
 	if in.ValidFrom != nil {
@@ -322,11 +296,9 @@ func (r UpdatePriceItemRequest) input() (in domain.UpdatePriceItemInput, err err
 			return in, err
 		}
 	}
-	price, err := specrt.Required("price", r.Price)
-	if err != nil {
+	if in.Price, err = specrt.Required("price", r.Price); err != nil {
 		return in, err
 	}
-	in.Price = price
 	return in, nil
 }
 
@@ -351,21 +323,15 @@ type CreateDiagnosisRequest struct {
 }
 
 func (r CreateDiagnosisRequest) input() (in domain.CreateDiagnosisInput, err error) {
-	code, err := specrt.Required("code", r.Code)
-	if err != nil {
+	if in.Code, err = specrt.Required("code", r.Code); err != nil {
 		return in, err
 	}
-	in.Code = code
-	title, err := specrt.Required("title", r.Title)
-	if err != nil {
+	if in.Title, err = specrt.Required("title", r.Title); err != nil {
 		return in, err
 	}
-	in.Title = title
-	sortOrder, err := specrt.Required("sortOrder", r.SortOrder)
-	if err != nil {
+	if in.SortOrder, err = specrt.Required("sortOrder", r.SortOrder); err != nil {
 		return in, err
 	}
-	in.SortOrder = sortOrder
 	in.Description = r.Description
 	in.ValidFrom = r.ValidFrom
 	if in.ValidFrom != nil {
@@ -392,16 +358,12 @@ type UpdateDiagnosisRequest struct {
 }
 
 func (r UpdateDiagnosisRequest) input() (in domain.UpdateDiagnosisInput, err error) {
-	title, err := specrt.Required("title", r.Title)
-	if err != nil {
+	if in.Title, err = specrt.Required("title", r.Title); err != nil {
 		return in, err
 	}
-	in.Title = title
-	sortOrder, err := specrt.Required("sortOrder", r.SortOrder)
-	if err != nil {
+	if in.SortOrder, err = specrt.Required("sortOrder", r.SortOrder); err != nil {
 		return in, err
 	}
-	in.SortOrder = sortOrder
 	in.Description = r.Description
 	in.ValidFrom = r.ValidFrom
 	if in.ValidFrom != nil {
@@ -439,21 +401,15 @@ type CreateVaccineRequest struct {
 }
 
 func (r CreateVaccineRequest) input() (in domain.CreateVaccineInput, err error) {
-	code, err := specrt.Required("code", r.Code)
-	if err != nil {
+	if in.Code, err = specrt.Required("code", r.Code); err != nil {
 		return in, err
 	}
-	in.Code = code
-	title, err := specrt.Required("title", r.Title)
-	if err != nil {
+	if in.Title, err = specrt.Required("title", r.Title); err != nil {
 		return in, err
 	}
-	in.Title = title
-	sortOrder, err := specrt.Required("sortOrder", r.SortOrder)
-	if err != nil {
+	if in.SortOrder, err = specrt.Required("sortOrder", r.SortOrder); err != nil {
 		return in, err
 	}
-	in.SortOrder = sortOrder
 	in.Description = r.Description
 	in.ValidFrom = r.ValidFrom
 	if in.ValidFrom != nil {
@@ -480,16 +436,12 @@ type UpdateVaccineRequest struct {
 }
 
 func (r UpdateVaccineRequest) input() (in domain.UpdateVaccineInput, err error) {
-	title, err := specrt.Required("title", r.Title)
-	if err != nil {
+	if in.Title, err = specrt.Required("title", r.Title); err != nil {
 		return in, err
 	}
-	in.Title = title
-	sortOrder, err := specrt.Required("sortOrder", r.SortOrder)
-	if err != nil {
+	if in.SortOrder, err = specrt.Required("sortOrder", r.SortOrder); err != nil {
 		return in, err
 	}
-	in.SortOrder = sortOrder
 	in.Description = r.Description
 	in.ValidFrom = r.ValidFrom
 	if in.ValidFrom != nil {
@@ -527,16 +479,12 @@ type UpdateDictSpeciesRequest struct {
 }
 
 func (r UpdateDictSpeciesRequest) input() (in domain.UpdateDictSpeciesInput, err error) {
-	title, err := specrt.Required("title", r.Title)
-	if err != nil {
+	if in.Title, err = specrt.Required("title", r.Title); err != nil {
 		return in, err
 	}
-	in.Title = title
-	sortOrder, err := specrt.Required("sortOrder", r.SortOrder)
-	if err != nil {
+	if in.SortOrder, err = specrt.Required("sortOrder", r.SortOrder); err != nil {
 		return in, err
 	}
-	in.SortOrder = sortOrder
 	in.Description = r.Description
 	in.ValidFrom = r.ValidFrom
 	if in.ValidFrom != nil {
@@ -550,11 +498,9 @@ func (r UpdateDictSpeciesRequest) input() (in domain.UpdateDictSpeciesInput, err
 			return in, err
 		}
 	}
-	vaccinationIntervalDays, err := specrt.Required("vaccinationIntervalDays", r.VaccinationIntervalDays)
-	if err != nil {
+	if in.VaccinationIntervalDays, err = specrt.Required("vaccinationIntervalDays", r.VaccinationIntervalDays); err != nil {
 		return in, err
 	}
-	in.VaccinationIntervalDays = vaccinationIntervalDays
 	return in, nil
 }
 

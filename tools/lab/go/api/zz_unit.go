@@ -33,11 +33,9 @@ type CreateUnitRequest struct {
 }
 
 func (r CreateUnitRequest) input() (in domain.CreateUnitInput, err error) {
-	name, err := specrt.Required("name", r.Name)
-	if err != nil {
+	if in.Name, err = specrt.Required("name", r.Name); err != nil {
 		return in, err
 	}
-	in.Name = name
 	in.CaseID = r.CaseID
 	return in, nil
 }

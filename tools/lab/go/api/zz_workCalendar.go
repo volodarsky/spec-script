@@ -39,36 +39,28 @@ type PublishYearRequest struct {
 }
 
 func (r PublishYearRequest) input() (in domain.PublishYearInput, err error) {
-	year, err := specrt.Required("year", r.Year)
-	if err != nil {
+	if in.Year, err = specrt.Required("year", r.Year); err != nil {
 		return in, err
 	}
-	in.Year = year
-	holidays, err := specrt.Required("holidays", r.Holidays)
-	if err != nil {
+	if in.Holidays, err = specrt.Required("holidays", r.Holidays); err != nil {
 		return in, err
 	}
-	in.Holidays = holidays
 	for _, d := range in.Holidays {
 		if err = specrt.Date("holidays", d); err != nil {
 			return in, err
 		}
 	}
-	workdays, err := specrt.Required("workdays", r.Workdays)
-	if err != nil {
+	if in.Workdays, err = specrt.Required("workdays", r.Workdays); err != nil {
 		return in, err
 	}
-	in.Workdays = workdays
 	for _, d := range in.Workdays {
 		if err = specrt.Date("workdays", d); err != nil {
 			return in, err
 		}
 	}
-	shortHours, err := specrt.Required("shortHours", r.ShortHours)
-	if err != nil {
+	if in.ShortHours, err = specrt.Required("shortHours", r.ShortHours); err != nil {
 		return in, err
 	}
-	in.ShortHours = shortHours
 	return in, nil
 }
 

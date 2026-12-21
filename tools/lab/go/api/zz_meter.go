@@ -76,21 +76,15 @@ func (r *InstallMeterRequest) UnmarshalJSON(data []byte) error {
 }
 
 func (r InstallMeterRequest) input() (in domain.InstallMeterInput, err error) {
-	serial, err := specrt.Required("serial", r.Serial)
-	if err != nil {
+	if in.Serial, err = specrt.Required("serial", r.Serial); err != nil {
 		return in, err
 	}
-	in.Serial = serial
-	reading, err := specrt.Required("reading", r.Reading)
-	if err != nil {
+	if in.Reading, err = specrt.Required("reading", r.Reading); err != nil {
 		return in, err
 	}
-	in.Reading = reading
-	tariff, err := specrt.Required("tariff", r.Tariff)
-	if err != nil {
+	if in.Tariff, err = specrt.Required("tariff", r.Tariff); err != nil {
 		return in, err
 	}
-	in.Tariff = tariff
 	return in, nil
 }
 
@@ -116,11 +110,9 @@ func (r *ReadRequest) UnmarshalJSON(data []byte) error {
 }
 
 func (r ReadRequest) input() (in domain.ReadInput, err error) {
-	delta, err := specrt.Required("delta", r.Delta)
-	if err != nil {
+	if in.Delta, err = specrt.Required("delta", r.Delta); err != nil {
 		return in, err
 	}
-	in.Delta = delta
 	return in, nil
 }
 
@@ -139,14 +131,9 @@ type MeterReadingList struct {
 
 // viewMetersFromInput — параметры GET /meters/views/meters-from.
 func viewMetersFromInput(q *specrt.QueryParams) (in domain.MetersFromInput, err error) {
-	from, err := q.BigInt("from")
-	if err != nil {
+	if in.From, err = specrt.RequiredParam("from", q.BigInt); err != nil {
 		return in, err
 	}
-	if from == nil {
-		return in, specrt.Invalid("from", "required")
-	}
-	in.From = *from
 	return in, q.Done()
 }
 

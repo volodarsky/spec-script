@@ -72,16 +72,12 @@ type PayByInsuranceRequest struct {
 }
 
 func (r PayByInsuranceRequest) input() (in domain.PayByInsuranceInput, err error) {
-	policyNumber, err := specrt.Required("policyNumber", r.PolicyNumber)
-	if err != nil {
+	if in.PolicyNumber, err = specrt.Required("policyNumber", r.PolicyNumber); err != nil {
 		return in, err
 	}
-	in.PolicyNumber = policyNumber
-	amount, err := specrt.Required("amount", r.Amount)
-	if err != nil {
+	if in.Amount, err = specrt.Required("amount", r.Amount); err != nil {
 		return in, err
 	}
-	in.Amount = amount
 	return in, nil
 }
 
@@ -91,11 +87,9 @@ type CancelInvoiceRequest struct {
 }
 
 func (r CancelInvoiceRequest) input() (in domain.CancelInvoiceInput, err error) {
-	reason, err := specrt.Required("reason", r.Reason)
-	if err != nil {
+	if in.Reason, err = specrt.Required("reason", r.Reason); err != nil {
 		return in, err
 	}
-	in.Reason = reason
 	return in, nil
 }
 
@@ -107,64 +101,28 @@ type InvoiceList struct {
 
 // viewInvoicesOfOwnerInput — параметры GET /invoices/views/invoices-of-owner; страница — after и limit.
 func viewInvoicesOfOwnerInput(q *specrt.QueryParams) (in domain.InvoicesOfOwnerInput, page specrt.Page, err error) {
-	after, err := q.String("after")
-	if err != nil {
+	if page, err = q.Page(100, true); err != nil {
 		return in, page, err
 	}
-	if after != nil {
-		page.After = *after
-	}
-	limit, err := q.Int("limit")
-	if err != nil {
+	if in.OwnerID, err = specrt.RequiredParam("ownerId", q.String); err != nil {
 		return in, page, err
 	}
-	if limit != nil {
-		if *limit < 1 {
-			return in, page, specrt.Invalid("limit", "limitMin")
-		}
-		page.Limit = int(min(*limit, 100))
-	}
-	sort, err := q.String("sort")
-	if err != nil {
-		return in, page, err
-	}
-	if sort != nil {
-		page.Sort = *sort
-	}
-	ownerID, err := q.String("ownerId")
-	if err != nil {
-		return in, page, err
-	}
-	if ownerID == nil {
-		return in, page, specrt.Invalid("ownerId", "required")
-	}
-	in.OwnerID = *ownerID
 	return in, page, q.Done()
 }
 
 // viewUnpaidInvoicesInput — параметры GET /invoices/views/unpaid-invoices.
 func viewUnpaidInvoicesInput(q *specrt.QueryParams) (in domain.UnpaidInvoicesInput, err error) {
-	clinicID, err := q.String("clinicId")
-	if err != nil {
+	if in.ClinicID, err = specrt.RequiredParam("clinicId", q.String); err != nil {
 		return in, err
 	}
-	if clinicID == nil {
-		return in, specrt.Invalid("clinicId", "required")
-	}
-	in.ClinicID = *clinicID
 	return in, q.Done()
 }
 
 // viewClinicRevenueInput — параметры GET /invoices/views/clinic-revenue.
 func viewClinicRevenueInput(q *specrt.QueryParams) (in domain.ClinicRevenueInput, err error) {
-	clinicID, err := q.String("clinicId")
-	if err != nil {
+	if in.ClinicID, err = specrt.RequiredParam("clinicId", q.String); err != nil {
 		return in, err
 	}
-	if clinicID == nil {
-		return in, specrt.Invalid("clinicId", "required")
-	}
-	in.ClinicID = *clinicID
 	return in, q.Done()
 }
 

@@ -33,16 +33,12 @@ type CreateRegionRequest struct {
 }
 
 func (r CreateRegionRequest) input() (in domain.CreateRegionInput, err error) {
-	code, err := specrt.Required("code", r.Code)
-	if err != nil {
+	if in.Code, err = specrt.Required("code", r.Code); err != nil {
 		return in, err
 	}
-	in.Code = code
-	name, err := specrt.Required("name", r.Name)
-	if err != nil {
+	if in.Name, err = specrt.Required("name", r.Name); err != nil {
 		return in, err
 	}
-	in.Name = name
 	return in, nil
 }
 

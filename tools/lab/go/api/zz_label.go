@@ -36,16 +36,12 @@ type CreateLabelRequest struct {
 }
 
 func (r CreateLabelRequest) input() (in domain.CreateLabelInput, err error) {
-	name, err := specrt.Required("name", r.Name)
-	if err != nil {
+	if in.Name, err = specrt.Required("name", r.Name); err != nil {
 		return in, err
 	}
-	in.Name = name
-	color, err := specrt.Required("color", r.Color)
-	if err != nil {
+	if in.Color, err = specrt.Required("color", r.Color); err != nil {
 		return in, err
 	}
-	in.Color = color
 	return in, nil
 }
 
@@ -56,14 +52,9 @@ type LabelList struct {
 
 // viewLabelByNameInput — параметры GET /labels/views/label-by-name.
 func viewLabelByNameInput(q *specrt.QueryParams) (in domain.LabelByNameInput, err error) {
-	name, err := q.String("name")
-	if err != nil {
+	if in.Name, err = specrt.RequiredParam("name", q.String); err != nil {
 		return in, err
 	}
-	if name == nil {
-		return in, specrt.Invalid("name", "required")
-	}
-	in.Name = *name
 	return in, q.Done()
 }
 

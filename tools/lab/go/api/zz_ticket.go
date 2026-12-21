@@ -43,16 +43,12 @@ type OpenTicketRequest struct {
 }
 
 func (r OpenTicketRequest) input() (in domain.OpenTicketInput, err error) {
-	name, err := specrt.Required("name", r.Name)
-	if err != nil {
+	if in.Name, err = specrt.Required("name", r.Name); err != nil {
 		return in, err
 	}
-	in.Name = name
-	hours, err := specrt.Required("hours", r.Hours)
-	if err != nil {
+	if in.Hours, err = specrt.Required("hours", r.Hours); err != nil {
 		return in, err
 	}
-	in.Hours = hours
 	return in, nil
 }
 
@@ -70,11 +66,9 @@ type ShiftDeadlineRequest struct {
 }
 
 func (r ShiftDeadlineRequest) input() (in domain.ShiftDeadlineInput, err error) {
-	hours, err := specrt.Required("hours", r.Hours)
-	if err != nil {
+	if in.Hours, err = specrt.Required("hours", r.Hours); err != nil {
 		return in, err
 	}
-	in.Hours = hours
 	return in, nil
 }
 
@@ -98,14 +92,9 @@ func viewStaleTicketsInput(q *specrt.QueryParams) (in domain.StaleTicketsInput, 
 
 // viewDueWithinInput — параметры GET /tickets/views/due-within.
 func viewDueWithinInput(q *specrt.QueryParams) (in domain.DueWithinInput, err error) {
-	hours, err := q.Int("hours")
-	if err != nil {
+	if in.Hours, err = specrt.RequiredParam("hours", q.Int); err != nil {
 		return in, err
 	}
-	if hours == nil {
-		return in, specrt.Invalid("hours", "required")
-	}
-	in.Hours = *hours
 	return in, q.Done()
 }
 

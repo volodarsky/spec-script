@@ -40,16 +40,12 @@ type RegisterRequest struct {
 }
 
 func (r RegisterRequest) input() (in domain.RegisterInput, err error) {
-	name, err := specrt.Required("name", r.Name)
-	if err != nil {
+	if in.Name, err = specrt.Required("name", r.Name); err != nil {
 		return in, err
 	}
-	in.Name = name
-	phone, err := specrt.Required("phone", r.Phone)
-	if err != nil {
+	if in.Phone, err = specrt.Required("phone", r.Phone); err != nil {
 		return in, err
 	}
-	in.Phone = phone
 	in.Email = r.Email
 	return in, nil
 }
@@ -62,16 +58,12 @@ type UpdateContactsRequest struct {
 }
 
 func (r UpdateContactsRequest) input() (in domain.UpdateContactsInput, err error) {
-	name, err := specrt.Required("name", r.Name)
-	if err != nil {
+	if in.Name, err = specrt.Required("name", r.Name); err != nil {
 		return in, err
 	}
-	in.Name = name
-	phone, err := specrt.Required("phone", r.Phone)
-	if err != nil {
+	if in.Phone, err = specrt.Required("phone", r.Phone); err != nil {
 		return in, err
 	}
-	in.Phone = phone
 	in.Email = r.Email
 	return in, nil
 }
@@ -92,44 +84,20 @@ type OwnerList struct {
 
 // viewOwnerByPhoneInput — параметры GET /owners/views/owner-by-phone.
 func viewOwnerByPhoneInput(q *specrt.QueryParams) (in domain.OwnerByPhoneInput, err error) {
-	phone, err := q.String("phone")
-	if err != nil {
+	if in.Phone, err = specrt.RequiredParam("phone", q.String); err != nil {
 		return in, err
 	}
-	if phone == nil {
-		return in, specrt.Invalid("phone", "required")
-	}
-	in.Phone = *phone
 	return in, q.Done()
 }
 
 // viewFindOwnersInput — параметры GET /owners/views/find-owners; страница — after и limit.
 func viewFindOwnersInput(q *specrt.QueryParams) (in domain.FindOwnersInput, page specrt.Page, err error) {
-	after, err := q.String("after")
-	if err != nil {
+	if page, err = q.Page(100, false); err != nil {
 		return in, page, err
 	}
-	if after != nil {
-		page.After = *after
-	}
-	limit, err := q.Int("limit")
-	if err != nil {
+	if in.Q, err = specrt.RequiredParam("q", q.String); err != nil {
 		return in, page, err
 	}
-	if limit != nil {
-		if *limit < 1 {
-			return in, page, specrt.Invalid("limit", "limitMin")
-		}
-		page.Limit = int(min(*limit, 100))
-	}
-	qV, err := q.String("q")
-	if err != nil {
-		return in, page, err
-	}
-	if qV == nil {
-		return in, page, specrt.Invalid("q", "required")
-	}
-	in.Q = *qV
 	return in, page, q.Done()
 }
 

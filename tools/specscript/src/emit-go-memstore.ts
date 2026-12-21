@@ -13,9 +13,10 @@ export function emitMemstore(): void {
   // системные справочники (@dictionary на enum): значения есть сразу — как строки, которые создаёт схема базы
   const seeds = aggs.filter(([, a]) => a.dictionary?.enum).flatMap(([n, a]) => a.dictionary.values.map((v: any) =>
     `\tm.d.${plural(n)}[${JSON.stringify(v.id)}] = &${n}{ID: ${JSON.stringify(v.id)}, Status: ${n}StatusActive, Title: ${JSON.stringify(v.title)}, SortOrder: ${v.sortOrder}${[...(a.dictionary.system ?? []), ...(a.dictionary.editable ?? [])].map((f: string) => `, ${pascal(f)}: ${JSON.stringify(v[f])}`).join('')}}\n`));
+  s += `// NewMemStore создаёт хранилище в памяти для тестов и прототипов.\n`;
   s += seeds.length ? `func NewMemStore() *MemStore {\n\tm := &MemStore{d: memData{${aggs.map(([n]) => `${plural(n)}: map[string]*${n}{}`).join(', ')}}}\n${seeds.join('')}\treturn m\n}\n\n`
     : `func NewMemStore() *MemStore {\n\treturn &MemStore{d: memData{${aggs.map(([n]) => `${plural(n)}: map[string]*${n}{}`).join(', ')}}}\n}\n\n`;
-  s += `func (m *MemStore) Do(_ context.Context, fn func(Store) error) error {\n` +
+  s += `// Do фиксирует изменения только при успешном завершении fn.\nfunc (m *MemStore) Do(_ context.Context, fn func(Store) error) error {\n` +
     `\ttx := *${RT}.Clone(&m.d)\n` +
     `\tif err := fn(&memTx{d: &tx, seen: map[string]any{}}); err != nil {\n` +
     `\t\treturn err\n` +
@@ -118,40 +119,114 @@ export function emitMemstore(): void {
       `\treturn out, nil\n` +
       `}\n\n` +
     `// Journal — журнал действий в порядке записи (только зафиксированные транзакции).\nfunc (m *MemStore) Journal() []${RT}.JournalEntry { return m.d.Journal_ }\n\n`;
+  // Все агрегаты используют одинаковые правила чтения, версий и копирования.
+  // Доступ к ID и Version типизирован при создании репозитория.
+  if (aggs.length) s += `// memRows хранит записи одного вида в текущей транзакции.
+type memRows[T any] struct {
+	rows map[string]*T
+	seen map[string]any
+	prefix string
+	identity func(*T) (string, *int64)
+	unique func(map[string]*T, *T) error
+}
+
+// Peek возвращает независимую копию последней сохранённой записи.
+func (r memRows[T]) Peek(_ context.Context, id string) (*T, error) {
+	x, ok := r.rows[id]
+	if !ok {
+		return nil, ${RT}.ErrNotFound
+	}
+	return ${RT}.Clone(x), nil
+}
+
+// PeekMany сохраняет порядок запрошенных id и пропускает отсутствующие записи.
+func (r memRows[T]) PeekMany(_ context.Context, ids []string) ([]*T, error) {
+	out := make([]*T, 0, len(ids))
+	for _, id := range ids {
+		if x, ok := r.rows[id]; ok {
+			out = append(out, ${RT}.Clone(x))
+		}
+	}
+	return out, nil
+}
+
+// Get возвращает один и тот же объект для изменения по всем ссылкам в транзакции.
+func (r memRows[T]) Get(ctx context.Context, id string) (*T, error) {
+	key := r.prefix + id
+	if x, ok := r.seen[key].(*T); ok {
+		return x, nil
+	}
+	x, err := r.Peek(ctx, id)
+	if err == nil {
+		r.seen[key] = x
+	}
+	return x, err
+}
+
+// Save увеличивает версию только после проверки конфликта и уникальности.
+func (r memRows[T]) Save(_ context.Context, x *T) error {
+	id, version := r.identity(x)
+	current, ok := r.rows[id]
+	if !ok {
+		return ${RT}.ErrNotFound
+	}
+	_, stored := r.identity(current)
+	if *stored != *version {
+		return ${RT}.ErrConflict
+	}
+	if r.unique != nil {
+		if err := r.unique(r.rows, x); err != nil {
+			return err
+		}
+	}
+	(*version)++
+	r.rows[id] = ${RT}.Clone(x)
+	return nil
+}
+
+// Create сохраняет начальную версию записи.
+func (r memRows[T]) Create(_ context.Context, x *T) error {
+	id, _ := r.identity(x)
+	if _, ok := r.rows[id]; ok {
+		return ${RT}.ErrAlreadyExists
+	}
+	if r.unique != nil {
+		if err := r.unique(r.rows, x); err != nil {
+			return err
+		}
+	}
+	r.rows[id] = ${RT}.Clone(x)
+	return nil
+}
+
+`;
+  if (aggs.some(([n, a]) => Object.keys(a.views).length || backFields(n).length))
+    s += `func (r memRows[T]) all() []*T {
+	out := make([]*T, 0, len(r.rows))
+	for _, id := range slices.Sorted(maps.Keys(r.rows)) {
+		out = append(out, ${RT}.Clone(r.rows[id]))
+	}
+	return out
+}
+
+`;
   for (const [n] of aggs) {
-    s += `func (t *memTx) ${plural(n)}() ${n}Repo { return mem${n}Repo{t.d.${plural(n)}, t.seen} }\n\n`;
-    s += `type mem${n}Repo struct {\n\tm    map[string]*${n}\n\tseen map[string]any\n}\n\n`;
-    s += `func (r mem${n}Repo) Peek(_ context.Context, id string) (*${n}, error) {\n\tx, ok := r.m[id]\n\tif !ok {\n\t\treturn nil, ${RT}.ErrNotFound\n\t}\n\treturn ${RT}.Clone(x), nil\n}\n\n`;
-    s += `func (r mem${n}Repo) PeekMany(ctx context.Context, ids []string) ([]*${n}, error) {\n\tout := []*${n}{}\n\tfor _, id := range ids {\n` +
-      `\t\tif x, err := r.Peek(ctx, id); err == nil {\n\t\t\tout = append(out, x)\n\t\t}\n\t}\n\treturn out, nil\n}\n\n`;
-    s += `// Get — для изменения: в транзакции одна запись — один объект (вторая связь на ту же запись видит изменения первой).\n` +
-      `func (r mem${n}Repo) Get(ctx context.Context, id string) (*${n}, error) {\n\tif x, ok := r.seen[${q(n + ':')}+id].(*${n}); ok {\n\t\treturn x, nil\n\t}\n` +
-      `\tx, err := r.Peek(ctx, id)\n\tif err == nil {\n\t\tr.seen[${q(n + ':')}+id] = x\n\t}\n\treturn x, err\n}\n\n`;
     const uq = ir.aggregates[n].unique ?? [], ub = ir.aggregates[n].uniqueBy ?? [];
-    const uqCheck = uq.length || ub.length ? `\tif err := r.unique(x); err != nil {\n\t\treturn err\n\t}\n` : '';
-    s += `// Save записывает, только если версия не менялась с чтения, и увеличивает её.\n` +
-      `func (r mem${n}Repo) Save(_ context.Context, x *${n}) error {\n` +
-      `\tcur, ok := r.m[x.ID]\n` +
-      `\tif !ok {\n` +
-      `\t\treturn ${RT}.ErrNotFound\n` +
-      `\t}\n` +
-      `\tif cur.Version != x.Version {\n` +
-      `\t\treturn ${RT}.ErrConflict\n` +
-      `\t}\n` +
-      `${uqCheck}\tx.Version++\n` +
-      `\tr.m[x.ID] = ${RT}.Clone(x)\n` +
-      `\treturn nil\n` +
-      `}\n\n`;
-    s += `func (r mem${n}Repo) Create(_ context.Context, x *${n}) error {\n` +
-      `\tif _, ok := r.m[x.ID]; ok {\n` +
-      `\t\treturn ${RT}.ErrAlreadyExists\n` +
-      `\t}\n` +
-      `${uqCheck}\tr.m[x.ID] = ${RT}.Clone(x)\n` +
-      `\treturn nil\n` +
-      `}\n\n`;
+    s += `type mem${n}Repo struct { memRows[${n}] }
+
+func (t *memTx) ${plural(n)}() ${n}Repo {
+	return mem${n}Repo{memRows[${n}]{
+		rows: t.d.${plural(n)},
+		seen: t.seen,
+		prefix: ${q(n + ':')},
+		identity: func(x *${n}) (string, *int64) { return x.ID, &x.Version },
+${uq.length || ub.length ? `\t\tunique: unique${n},\n` : ''}	}}
+}
+
+`;
     if (uq.length || ub.length) {
       // @unique, @uniqueBy — как уникальный индекс в Postgres: среди остальных агрегатов вида значение не повторяется
-      s += `func (r mem${n}Repo) unique(x *${n}) error {\n\tfor id, o := range r.m {\n\t\tif id == x.ID {\n\t\t\tcontinue\n\t\t}\n`;
+      s += `func unique${n}(rows map[string]*${n}, x *${n}) error {\n\tfor id, o := range rows {\n\t\tif id == x.ID {\n\t\t\tcontinue\n\t\t}\n`;
       for (const u of uq) {
         const F = pascal(u.field), opt = ir.aggregates[n].fields[u.field].optional;
         s += `\t\tif ${opt ? `x.${F} != nil && o.${F} != nil && *x.${F} == *o.${F}` : `x.${F} == o.${F}`} {\n\t\t\treturn Err${u.error}\n\t\t}\n`;
@@ -185,16 +260,8 @@ export function emitMemstore(): void {
         `\treturn out, nil\n` +
         `}\n\n`;
     }
-    if (Object.keys(ir.aggregates[n].views).length || backFields(n).length)
-      s += `func (r mem${n}Repo) all() []*${n} {\n` +
-        `\tout := make([]*${n}, 0, len(r.m))\n` +
-        `\tfor _, id := range slices.Sorted(maps.Keys(r.m)) {\n` +
-        `\t\tout = append(out, ${RT}.Clone(r.m[id]))\n` +
-        `\t}\n` +
-        `\treturn out\n` +
-        `}\n\n`;
-    s += `// Put${n} кладёт агрегат напрямую (для тестов). ${n} читает его обратно.\nfunc (m *MemStore) Put${n}(x *${n}) { m.d.${plural(n)}[x.ID] = ${RT}.Clone(x) }\n\n`;
-    s += `func (m *MemStore) ${n}(id string) *${n} { return m.d.${plural(n)}[id] }\n\n`;
+    s += `// Put${n} кладёт агрегат напрямую для тестов.\nfunc (m *MemStore) Put${n}(x *${n}) { m.d.${plural(n)}[x.ID] = ${RT}.Clone(x) }\n\n`;
+    s += `// ${n} возвращает запись по id для проверки результата в тестах.\nfunc (m *MemStore) ${n}(id string) *${n} { return m.d.${plural(n)}[id] }\n\n`;
   }
   // IDs — id всех записей вида по возрастанию: снимок хранилища в тестах (гарантии F02)
   s += `// IDs — id всех записей вида по возрастанию (тесты: снимок хранилища до и после действия).\nfunc (m *MemStore) IDs(aggregate string) []string {\n\tswitch aggregate {\n` +

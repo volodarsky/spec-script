@@ -191,8 +191,48 @@ type QueryParams struct {
 	used map[string]bool
 }
 
+// Query начинает разбор параметров запроса. После чтения вызовите Done.
 func Query(r *http.Request) *QueryParams {
 	return &QueryParams{v: r.URL.Query(), used: map[string]bool{}}
+}
+
+// RequiredParam читает обязательный параметр и сохраняет ошибку формата или повтора.
+func RequiredParam[T any](name string, read func(string) (*T, error)) (T, error) {
+	value, err := read(name)
+	if err != nil {
+		var zero T
+		return zero, err
+	}
+	return Required(name, value)
+}
+
+// Page читает курсор и размер страницы. Сортировку принимает только для @sortable.
+// Отсутствующий limit оставляет выбор размера сервису, явный ноль недопустим.
+func (q *QueryParams) Page(maxSize int64, sortable bool) (Page, error) {
+	var page Page
+	after, err := q.String("after")
+	if err != nil {
+		return page, err
+	}
+	page.After = Deref(after)
+	limit, err := q.Int("limit")
+	if err != nil {
+		return page, err
+	}
+	if limit != nil {
+		if *limit < 1 {
+			return page, Invalid("limit", "limitMin")
+		}
+		page.Limit = int(min(*limit, maxSize))
+	}
+	if sortable {
+		order, err := q.String("sort")
+		if err != nil {
+			return page, err
+		}
+		page.Sort = Deref(order)
+	}
+	return page, nil
 }
 
 // String — значение параметра; nil — его нет.
@@ -229,6 +269,7 @@ func (q *QueryParams) Strings(name string) []string {
 	return out
 }
 
+// Int читает одно целое число, при отсутствии параметра возвращает nil.
 func (q *QueryParams) Int(name string) (*int64, error) {
 	s, err := q.String(name)
 	if s == nil || err != nil {

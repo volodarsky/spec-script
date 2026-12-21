@@ -102,21 +102,15 @@ type CreateCaseTypeRequest struct {
 }
 
 func (r CreateCaseTypeRequest) input() (in domain.CreateCaseTypeInput, err error) {
-	code, err := specrt.Required("code", r.Code)
-	if err != nil {
+	if in.Code, err = specrt.Required("code", r.Code); err != nil {
 		return in, err
 	}
-	in.Code = code
-	title, err := specrt.Required("title", r.Title)
-	if err != nil {
+	if in.Title, err = specrt.Required("title", r.Title); err != nil {
 		return in, err
 	}
-	in.Title = title
-	sortOrder, err := specrt.Required("sortOrder", r.SortOrder)
-	if err != nil {
+	if in.SortOrder, err = specrt.Required("sortOrder", r.SortOrder); err != nil {
 		return in, err
 	}
-	in.SortOrder = sortOrder
 	in.Description = r.Description
 	in.ValidFrom = r.ValidFrom
 	if in.ValidFrom != nil {
@@ -145,16 +139,12 @@ type UpdateCaseTypeRequest struct {
 }
 
 func (r UpdateCaseTypeRequest) input() (in domain.UpdateCaseTypeInput, err error) {
-	title, err := specrt.Required("title", r.Title)
-	if err != nil {
+	if in.Title, err = specrt.Required("title", r.Title); err != nil {
 		return in, err
 	}
-	in.Title = title
-	sortOrder, err := specrt.Required("sortOrder", r.SortOrder)
-	if err != nil {
+	if in.SortOrder, err = specrt.Required("sortOrder", r.SortOrder); err != nil {
 		return in, err
 	}
-	in.SortOrder = sortOrder
 	in.Description = r.Description
 	in.ValidFrom = r.ValidFrom
 	if in.ValidFrom != nil {
@@ -193,16 +183,12 @@ type UpdateDictCaseKindRequest struct {
 }
 
 func (r UpdateDictCaseKindRequest) input() (in domain.UpdateDictCaseKindInput, err error) {
-	title, err := specrt.Required("title", r.Title)
-	if err != nil {
+	if in.Title, err = specrt.Required("title", r.Title); err != nil {
 		return in, err
 	}
-	in.Title = title
-	sortOrder, err := specrt.Required("sortOrder", r.SortOrder)
-	if err != nil {
+	if in.SortOrder, err = specrt.Required("sortOrder", r.SortOrder); err != nil {
 		return in, err
 	}
-	in.SortOrder = sortOrder
 	in.Description = r.Description
 	in.ValidFrom = r.ValidFrom
 	if in.ValidFrom != nil {
@@ -216,11 +202,9 @@ func (r UpdateDictCaseKindRequest) input() (in domain.UpdateDictCaseKindInput, e
 			return in, err
 		}
 	}
-	level, err := specrt.Required("level", r.Level)
-	if err != nil {
+	if in.Level, err = specrt.Required("level", r.Level); err != nil {
 		return in, err
 	}
-	in.Level = level
 	return in, nil
 }
 
@@ -244,16 +228,12 @@ type UpdateDictChannelRequest struct {
 }
 
 func (r UpdateDictChannelRequest) input() (in domain.UpdateDictChannelInput, err error) {
-	title, err := specrt.Required("title", r.Title)
-	if err != nil {
+	if in.Title, err = specrt.Required("title", r.Title); err != nil {
 		return in, err
 	}
-	in.Title = title
-	sortOrder, err := specrt.Required("sortOrder", r.SortOrder)
-	if err != nil {
+	if in.SortOrder, err = specrt.Required("sortOrder", r.SortOrder); err != nil {
 		return in, err
 	}
-	in.SortOrder = sortOrder
 	in.Description = r.Description
 	in.ValidFrom = r.ValidFrom
 	if in.ValidFrom != nil {

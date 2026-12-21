@@ -49,14 +49,9 @@ type VaccinationList struct {
 
 // viewVaccinationsOfPetInput — параметры GET /vaccinations/views/vaccinations-of-pet.
 func viewVaccinationsOfPetInput(q *specrt.QueryParams) (in domain.VaccinationsOfPetInput, err error) {
-	petID, err := q.String("petId")
-	if err != nil {
+	if in.PetID, err = specrt.RequiredParam("petId", q.String); err != nil {
 		return in, err
 	}
-	if petID == nil {
-		return in, specrt.Invalid("petId", "required")
-	}
-	in.PetID = *petID
 	return in, q.Done()
 }
 

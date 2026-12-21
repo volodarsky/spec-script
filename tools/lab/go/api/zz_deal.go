@@ -90,21 +90,15 @@ type CreateDealRequest struct {
 }
 
 func (r CreateDealRequest) input() (in domain.CreateDealInput, err error) {
-	aID, err := specrt.Required("aId", r.AID)
-	if err != nil {
+	if in.AID, err = specrt.Required("aId", r.AID); err != nil {
 		return in, err
 	}
-	in.AID = aID
-	bID, err := specrt.Required("bId", r.BID)
-	if err != nil {
+	if in.BID, err = specrt.Required("bId", r.BID); err != nil {
 		return in, err
 	}
-	in.BID = bID
-	tag, err := specrt.Required("tag", r.Tag)
-	if err != nil {
+	if in.Tag, err = specrt.Required("tag", r.Tag); err != nil {
 		return in, err
 	}
-	in.Tag = tag
 	return in, nil
 }
 
@@ -128,38 +122,23 @@ type DealYearRowList struct {
 
 // viewDealStatsByLevelInput — параметры GET /deals/views/deal-stats-by-level.
 func viewDealStatsByLevelInput(q *specrt.QueryParams) (in domain.DealStatsByLevelInput, err error) {
-	minQty, err := q.Int("minQty")
-	if err != nil {
+	if in.MinQty, err = specrt.RequiredParam("minQty", q.Int); err != nil {
 		return in, err
 	}
-	if minQty == nil {
-		return in, specrt.Invalid("minQty", "required")
-	}
-	in.MinQty = *minQty
 	return in, q.Done()
 }
 
 // viewDealYearInput — параметры GET /deals/views/deal-year.
 func viewDealYearInput(q *specrt.QueryParams) (in domain.DealYearInput, err error) {
-	from, err := q.String("from")
-	if err != nil {
+	if in.From, err = specrt.RequiredParam("from", q.String); err != nil {
 		return in, err
 	}
-	if from == nil {
-		return in, specrt.Invalid("from", "required")
-	}
-	in.From = *from
 	if err = specrt.Date("from", in.From); err != nil {
 		return in, err
 	}
-	to, err := q.String("to")
-	if err != nil {
+	if in.To, err = specrt.RequiredParam("to", q.String); err != nil {
 		return in, err
 	}
-	if to == nil {
-		return in, specrt.Invalid("to", "required")
-	}
-	in.To = *to
 	if err = specrt.Date("to", in.To); err != nil {
 		return in, err
 	}

@@ -74,21 +74,15 @@ type CreateLotRequest struct {
 }
 
 func (r CreateLotRequest) input() (in domain.CreateLotInput, err error) {
-	wagons, err := specrt.Required("wagons", r.Wagons)
-	if err != nil {
+	if in.Wagons, err = specrt.Required("wagons", r.Wagons); err != nil {
 		return in, err
 	}
-	in.Wagons = wagons
-	norm, err := specrt.Required("norm", r.Norm)
-	if err != nil {
+	if in.Norm, err = specrt.Required("norm", r.Norm); err != nil {
 		return in, err
 	}
-	in.Norm = norm
-	price, err := specrt.Required("price", r.Price)
-	if err != nil {
+	if in.Price, err = specrt.Required("price", r.Price); err != nil {
 		return in, err
 	}
-	in.Price = price
 	return in, nil
 }
 
@@ -98,11 +92,9 @@ type SetMoistureRequest struct {
 }
 
 func (r SetMoistureRequest) input() (in domain.SetMoistureInput, err error) {
-	moisture, err := specrt.Required("moisture", r.Moisture)
-	if err != nil {
+	if in.Moisture, err = specrt.Required("moisture", r.Moisture); err != nil {
 		return in, err
 	}
-	in.Moisture = moisture
 	return in, nil
 }
 
@@ -112,11 +104,9 @@ type ShipRequest struct {
 }
 
 func (r ShipRequest) input() (in domain.ShipInput, err error) {
-	minTons, err := specrt.Required("minTons", r.MinTons)
-	if err != nil {
+	if in.MinTons, err = specrt.Required("minTons", r.MinTons); err != nil {
 		return in, err
 	}
-	in.MinTons = minTons
 	return in, nil
 }
 
@@ -132,14 +122,9 @@ type LotTotalsRowList struct {
 
 // viewHeavyLotsInput — параметры GET /lots/views/heavy-lots.
 func viewHeavyLotsInput(q *specrt.QueryParams) (in domain.HeavyLotsInput, err error) {
-	minTons, err := q.Int("minTons")
-	if err != nil {
+	if in.MinTons, err = specrt.RequiredParam("minTons", q.Int); err != nil {
 		return in, err
 	}
-	if minTons == nil {
-		return in, specrt.Invalid("minTons", "required")
-	}
-	in.MinTons = *minTons
 	return in, q.Done()
 }
 

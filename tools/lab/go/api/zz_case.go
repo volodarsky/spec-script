@@ -110,34 +110,24 @@ type OpenRequest struct {
 }
 
 func (r OpenRequest) input() (in domain.OpenInput, err error) {
-	title, err := specrt.Required("title", r.Title)
-	if err != nil {
+	if in.Title, err = specrt.Required("title", r.Title); err != nil {
 		return in, err
 	}
-	in.Title = title
 	in.UnitID = r.UnitID
-	unitIds, err := specrt.Required("unitIds", r.UnitIds)
-	if err != nil {
+	if in.UnitIds, err = specrt.Required("unitIds", r.UnitIds); err != nil {
 		return in, err
 	}
-	in.UnitIds = unitIds
-	tags, err := specrt.Required("tags", r.Tags)
-	if err != nil {
+	if in.Tags, err = specrt.Required("tags", r.Tags); err != nil {
 		return in, err
 	}
-	in.Tags = tags
 	in.PreviousID = r.PreviousID
 	in.CaseTypeCode = r.CaseTypeCode
-	kind, err := specrt.Required("kind", r.Kind)
-	if err != nil {
+	if in.Kind, err = specrt.Required("kind", (*domain.CaseKind)(r.Kind)); err != nil {
 		return in, err
 	}
-	in.Kind = domain.CaseKind(kind)
-	inChannel, err := specrt.Required("inChannel", r.InChannel)
-	if err != nil {
+	if in.InChannel, err = specrt.Required("inChannel", (*domain.InChannel)(r.InChannel)); err != nil {
 		return in, err
 	}
-	in.InChannel = domain.InChannel(inChannel)
 	if r.OutChannel != nil {
 		v := domain.OutChannel(*r.OutChannel)
 		in.OutChannel = &v
@@ -152,16 +142,12 @@ type AddTaskRequest struct {
 }
 
 func (r AddTaskRequest) input() (in domain.AddTaskInput, err error) {
-	note, err := specrt.Required("note", r.Note)
-	if err != nil {
+	if in.Note, err = specrt.Required("note", r.Note); err != nil {
 		return in, err
 	}
-	in.Note = note
-	dueOn, err := specrt.Required("dueOn", r.DueOn)
-	if err != nil {
+	if in.DueOn, err = specrt.Required("dueOn", r.DueOn); err != nil {
 		return in, err
 	}
-	in.DueOn = dueOn
 	if err = specrt.Date("dueOn", in.DueOn); err != nil {
 		return in, err
 	}
@@ -175,16 +161,12 @@ type AddTaskTakenRequest struct {
 }
 
 func (r AddTaskTakenRequest) input() (in domain.AddTaskTakenInput, err error) {
-	note, err := specrt.Required("note", r.Note)
-	if err != nil {
+	if in.Note, err = specrt.Required("note", r.Note); err != nil {
 		return in, err
 	}
-	in.Note = note
-	dueOn, err := specrt.Required("dueOn", r.DueOn)
-	if err != nil {
+	if in.DueOn, err = specrt.Required("dueOn", r.DueOn); err != nil {
 		return in, err
 	}
-	in.DueOn = dueOn
 	if err = specrt.Date("dueOn", in.DueOn); err != nil {
 		return in, err
 	}
@@ -199,11 +181,9 @@ type RemarkRequest struct {
 
 func (r RemarkRequest) input() (in domain.RemarkInput, err error) {
 	in.Urgent = specrt.Deref(r.Urgent) // нет поля — false
-	remark, err := specrt.Required("remark", r.Remark)
-	if err != nil {
+	if in.Remark, err = specrt.Required("remark", r.Remark); err != nil {
 		return in, err
 	}
-	in.Remark = remark
 	return in, nil
 }
 
@@ -237,11 +217,9 @@ type StartReviewRequest struct {
 }
 
 func (r StartReviewRequest) input() (in domain.StartReviewInput, err error) {
-	score, err := specrt.Required("score", r.Score)
-	if err != nil {
+	if in.Score, err = specrt.Required("score", r.Score); err != nil {
 		return in, err
 	}
-	in.Score = score
 	return in, nil
 }
 
@@ -259,11 +237,9 @@ type SetKindRequest struct {
 }
 
 func (r SetKindRequest) input() (in domain.SetKindInput, err error) {
-	kind, err := specrt.Required("kind", r.Kind)
-	if err != nil {
+	if in.Kind, err = specrt.Required("kind", (*domain.CaseKind)(r.Kind)); err != nil {
 		return in, err
 	}
-	in.Kind = domain.CaseKind(kind)
 	return in, nil
 }
 
@@ -273,11 +249,10 @@ type SetChannelsRequest struct {
 }
 
 func (r SetChannelsRequest) input() (in domain.SetChannelsInput, err error) {
-	outChannels, err := specrt.Required("outChannels", r.OutChannels)
-	if err != nil {
-		return in, err
+	if r.OutChannels == nil {
+		return in, specrt.Invalid("outChannels", "required")
 	}
-	in.OutChannels = specrt.Map(outChannels, func(s string) domain.OutChannel { return domain.OutChannel(s) })
+	in.OutChannels = specrt.FromStrings[domain.OutChannel](*r.OutChannels)
 	return in, nil
 }
 
@@ -311,11 +286,9 @@ type SetDeadlineRequest struct {
 }
 
 func (r SetDeadlineRequest) input() (in domain.SetDeadlineInput, err error) {
-	days, err := specrt.Required("days", r.Days)
-	if err != nil {
+	if in.Days, err = specrt.Required("days", r.Days); err != nil {
 		return in, err
 	}
-	in.Days = days
 	return in, nil
 }
 
@@ -338,11 +311,9 @@ type RetitleRequest struct {
 }
 
 func (r RetitleRequest) input() (in domain.RetitleInput, err error) {
-	title, err := specrt.Required("title", r.Title)
-	if err != nil {
+	if in.Title, err = specrt.Required("title", r.Title); err != nil {
 		return in, err
 	}
-	in.Title = title
 	return in, nil
 }
 
@@ -360,11 +331,9 @@ type GiveCaseRequest struct {
 }
 
 func (r GiveCaseRequest) input() (in domain.GiveCaseInput, err error) {
-	ownerID, err := specrt.Required("ownerId", r.OwnerID)
-	if err != nil {
+	if in.OwnerID, err = specrt.Required("ownerId", r.OwnerID); err != nil {
 		return in, err
 	}
-	in.OwnerID = ownerID
 	return in, nil
 }
 
@@ -401,14 +370,9 @@ func viewHighPriorityInput(q *specrt.QueryParams) (in domain.HighPriorityInput, 
 
 // viewClosedSinceInput — параметры GET /cases/views/closed-since.
 func viewClosedSinceInput(q *specrt.QueryParams) (in domain.ClosedSinceInput, err error) {
-	since, err := q.String("since")
-	if err != nil {
+	if in.Since, err = specrt.RequiredParam("since", q.String); err != nil {
 		return in, err
 	}
-	if since == nil {
-		return in, specrt.Invalid("since", "required")
-	}
-	in.Since = *since
 	if in.Since, err = specrt.ParseMoment("since", in.Since); err != nil {
 		return in, err
 	}
@@ -417,27 +381,17 @@ func viewClosedSinceInput(q *specrt.QueryParams) (in domain.ClosedSinceInput, er
 
 // viewCasesOfUnitInput — параметры GET /cases/views/cases-of-unit.
 func viewCasesOfUnitInput(q *specrt.QueryParams) (in domain.CasesOfUnitInput, err error) {
-	unitID, err := q.String("unitId")
-	if err != nil {
+	if in.UnitID, err = specrt.RequiredParam("unitId", q.String); err != nil {
 		return in, err
 	}
-	if unitID == nil {
-		return in, specrt.Invalid("unitId", "required")
-	}
-	in.UnitID = *unitID
 	return in, q.Done()
 }
 
 // viewOwnersOfUnitInput — параметры GET /cases/views/owners-of-unit.
 func viewOwnersOfUnitInput(q *specrt.QueryParams) (in domain.OwnersOfUnitInput, err error) {
-	unitID, err := q.String("unitId")
-	if err != nil {
+	if in.UnitID, err = specrt.RequiredParam("unitId", q.String); err != nil {
 		return in, err
 	}
-	if unitID == nil {
-		return in, specrt.Invalid("unitId", "required")
-	}
-	in.UnitID = *unitID
 	return in, q.Done()
 }
 
@@ -448,112 +402,49 @@ func viewByOwnerNameInput(q *specrt.QueryParams) (in domain.ByOwnerNameInput, er
 
 // viewRegistryInput — параметры GET /cases/views/registry; страница — after и limit.
 func viewRegistryInput(q *specrt.QueryParams) (in domain.RegistryInput, page specrt.Page, err error) {
-	after, err := q.String("after")
-	if err != nil {
+	if page, err = q.Page(3, true); err != nil {
 		return in, page, err
 	}
-	if after != nil {
-		page.After = *after
-	}
-	limit, err := q.Int("limit")
-	if err != nil {
+	if value, err := q.String("status"); err != nil {
 		return in, page, err
-	}
-	if limit != nil {
-		if *limit < 1 {
-			return in, page, specrt.Invalid("limit", "limitMin")
-		}
-		page.Limit = int(min(*limit, 3))
-	}
-	sort, err := q.String("sort")
-	if err != nil {
-		return in, page, err
-	}
-	if sort != nil {
-		page.Sort = *sort
-	}
-	status, err := q.String("status")
-	if err != nil {
-		return in, page, err
-	}
-	if status != nil {
-		v := domain.CaseStatus(*status)
+	} else if value != nil {
+		v := domain.CaseStatus(*value)
 		in.Status = &v
 	}
-	qV, err := q.String("q")
-	if err != nil {
+	if in.Q, err = q.String("q"); err != nil {
 		return in, page, err
 	}
-	in.Q = qV
 	return in, page, q.Done()
 }
 
 // viewByArchivedInput — параметры GET /cases/views/by-archived; страница — after и limit.
 func viewByArchivedInput(q *specrt.QueryParams) (in domain.ByArchivedInput, page specrt.Page, err error) {
-	after, err := q.String("after")
-	if err != nil {
+	if page, err = q.Page(500, false); err != nil {
 		return in, page, err
-	}
-	if after != nil {
-		page.After = *after
-	}
-	limit, err := q.Int("limit")
-	if err != nil {
-		return in, page, err
-	}
-	if limit != nil {
-		if *limit < 1 {
-			return in, page, specrt.Invalid("limit", "limitMin")
-		}
-		page.Limit = int(min(*limit, 500))
 	}
 	return in, page, q.Done()
 }
 
 // viewSearchInput — параметры GET /cases/views/search; страница — after и limit.
 func viewSearchInput(q *specrt.QueryParams) (in domain.SearchInput, page specrt.Page, err error) {
-	after, err := q.String("after")
-	if err != nil {
+	if page, err = q.Page(500, false); err != nil {
 		return in, page, err
 	}
-	if after != nil {
-		page.After = *after
-	}
-	limit, err := q.Int("limit")
-	if err != nil {
+	if in.Q, err = q.String("q"); err != nil {
 		return in, page, err
 	}
-	if limit != nil {
-		if *limit < 1 {
-			return in, page, specrt.Invalid("limit", "limitMin")
-		}
-		page.Limit = int(min(*limit, 500))
-	}
-	qV, err := q.String("q")
-	if err != nil {
+	if in.Key, err = q.String("key"); err != nil {
 		return in, page, err
 	}
-	in.Q = qV
-	key, err := q.String("key")
-	if err != nil {
+	if in.Value, err = q.String("value"); err != nil {
 		return in, page, err
 	}
-	in.Key = key
-	value, err := q.String("value")
-	if err != nil {
+	if in.Owner, err = q.String("owner"); err != nil {
 		return in, page, err
 	}
-	in.Value = value
-	owner, err := q.String("owner")
-	if err != nil {
+	if in.DueBefore, err = q.String("dueBefore"); err != nil {
 		return in, page, err
 	}
-	in.Owner = owner
-	dueBefore, err := q.String("dueBefore")
-	if err != nil {
-		return in, page, err
-	}
-	in.DueBefore = dueBefore
 	if in.DueBefore != nil {
 		m, err := specrt.ParseMoment("dueBefore", *in.DueBefore)
 		if err != nil {
@@ -566,35 +457,16 @@ func viewSearchInput(q *specrt.QueryParams) (in domain.SearchInput, page specrt.
 
 // viewNotOwnedByInput — параметры GET /cases/views/not-owned-by.
 func viewNotOwnedByInput(q *specrt.QueryParams) (in domain.NotOwnedByInput, err error) {
-	who, err := q.String("who")
-	if err != nil {
+	if in.Who, err = specrt.RequiredParam("who", q.String); err != nil {
 		return in, err
 	}
-	if who == nil {
-		return in, specrt.Invalid("who", "required")
-	}
-	in.Who = *who
 	return in, q.Done()
 }
 
 // viewByDeadlineInput — параметры GET /cases/views/by-deadline; страница — after и limit.
 func viewByDeadlineInput(q *specrt.QueryParams) (in domain.ByDeadlineInput, page specrt.Page, err error) {
-	after, err := q.String("after")
-	if err != nil {
+	if page, err = q.Page(500, false); err != nil {
 		return in, page, err
-	}
-	if after != nil {
-		page.After = *after
-	}
-	limit, err := q.Int("limit")
-	if err != nil {
-		return in, page, err
-	}
-	if limit != nil {
-		if *limit < 1 {
-			return in, page, specrt.Invalid("limit", "limitMin")
-		}
-		page.Limit = int(min(*limit, 500))
 	}
 	return in, page, q.Done()
 }

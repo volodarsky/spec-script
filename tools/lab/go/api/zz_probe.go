@@ -160,40 +160,25 @@ type ProbeOwnersList struct {
 
 // viewP01NoteNotInput — параметры GET /probes/views/p01-note-not.
 func viewP01NoteNotInput(q *specrt.QueryParams) (in domain.P01NoteNotInput, err error) {
-	s_, err := q.String("s")
-	if err != nil {
+	if in.S, err = specrt.RequiredParam("s", q.String); err != nil {
 		return in, err
 	}
-	if s_ == nil {
-		return in, specrt.Invalid("s", "required")
-	}
-	in.S = *s_
 	return in, q.Done()
 }
 
 // viewP02NotNoteEqInput — параметры GET /probes/views/p02-not-note-eq.
 func viewP02NotNoteEqInput(q *specrt.QueryParams) (in domain.P02NotNoteEqInput, err error) {
-	s_, err := q.String("s")
-	if err != nil {
+	if in.S, err = specrt.RequiredParam("s", q.String); err != nil {
 		return in, err
 	}
-	if s_ == nil {
-		return in, specrt.Invalid("s", "required")
-	}
-	in.S = *s_
 	return in, q.Done()
 }
 
 // viewP03NoMOrLeInput — параметры GET /probes/views/p03-no-mor-le.
 func viewP03NoMOrLeInput(q *specrt.QueryParams) (in domain.P03NoMOrLeInput, err error) {
-	k, err := q.Int("k")
-	if err != nil {
+	if in.K, err = specrt.RequiredParam("k", q.Int); err != nil {
 		return in, err
 	}
-	if k == nil {
-		return in, specrt.Invalid("k", "required")
-	}
-	in.K = *k
 	return in, q.Done()
 }
 
@@ -210,27 +195,17 @@ func viewP05KindNotInInput(q *specrt.QueryParams) (in domain.P05KindNotInInput, 
 
 // viewP06SearchInput — параметры GET /probes/views/p06-search.
 func viewP06SearchInput(q *specrt.QueryParams) (in domain.P06SearchInput, err error) {
-	s_, err := q.String("s")
-	if err != nil {
+	if in.S, err = specrt.RequiredParam("s", q.String); err != nil {
 		return in, err
 	}
-	if s_ == nil {
-		return in, specrt.Invalid("s", "required")
-	}
-	in.S = *s_
 	return in, q.Done()
 }
 
 // viewP07ExtraHasInput — параметры GET /probes/views/p07-extra-has.
 func viewP07ExtraHasInput(q *specrt.QueryParams) (in domain.P07ExtraHasInput, err error) {
-	s_, err := q.String("s")
-	if err != nil {
+	if in.S, err = specrt.RequiredParam("s", q.String); err != nil {
 		return in, err
 	}
-	if s_ == nil {
-		return in, specrt.Invalid("s", "required")
-	}
-	in.S = *s_
 	return in, q.Done()
 }
 
@@ -241,14 +216,9 @@ func viewP08ExtraNotInput(q *specrt.QueryParams) (in domain.P08ExtraNotInput, er
 
 // viewP09OwnerNotInput — параметры GET /probes/views/p09-owner-not.
 func viewP09OwnerNotInput(q *specrt.QueryParams) (in domain.P09OwnerNotInput, err error) {
-	s_, err := q.String("s")
-	if err != nil {
+	if in.S, err = specrt.RequiredParam("s", q.String); err != nil {
 		return in, err
 	}
-	if s_ == nil {
-		return in, specrt.Invalid("s", "required")
-	}
-	in.S = *s_
 	return in, q.Done()
 }
 
@@ -259,32 +229,20 @@ func viewP10NotOpenCaseInput(q *specrt.QueryParams) (in domain.P10NotOpenCaseInp
 
 // viewP11OptParamInput — параметры GET /probes/views/p11-opt-param.
 func viewP11OptParamInput(q *specrt.QueryParams) (in domain.P11OptParamInput, err error) {
-	s_, err := q.String("s")
-	if err != nil {
+	if in.S, err = q.String("s"); err != nil {
 		return in, err
 	}
-	in.S = s_
-	k, err := q.Int("k")
-	if err != nil {
+	if in.K, err = specrt.RequiredParam("k", q.Int); err != nil {
 		return in, err
 	}
-	if k == nil {
-		return in, specrt.Invalid("k", "required")
-	}
-	in.K = *k
 	return in, q.Done()
 }
 
 // viewP12DayFlagInput — параметры GET /probes/views/p12-day-flag.
 func viewP12DayFlagInput(q *specrt.QueryParams) (in domain.P12DayFlagInput, err error) {
-	d, err := q.String("d")
-	if err != nil {
+	if in.D, err = specrt.RequiredParam("d", q.String); err != nil {
 		return in, err
 	}
-	if d == nil {
-		return in, specrt.Invalid("d", "required")
-	}
-	in.D = *d
 	if err = specrt.Date("d", in.D); err != nil {
 		return in, err
 	}
@@ -301,14 +259,9 @@ func viewP13PastInput(q *specrt.QueryParams) (in domain.P13PastInput, err error)
 
 // viewP14NotPrefixInput — параметры GET /probes/views/p14-not-prefix.
 func viewP14NotPrefixInput(q *specrt.QueryParams) (in domain.P14NotPrefixInput, err error) {
-	s_, err := q.String("s")
-	if err != nil {
+	if in.S, err = specrt.RequiredParam("s", q.String); err != nil {
 		return in, err
 	}
-	if s_ == nil {
-		return in, specrt.Invalid("s", "required")
-	}
-	in.S = *s_
 	return in, q.Done()
 }
 
@@ -324,14 +277,9 @@ func viewP18MineInput(q *specrt.QueryParams) (in domain.P18MineInput, err error)
 
 // viewP19SuffixInput — параметры GET /probes/views/p19-suffix.
 func viewP19SuffixInput(q *specrt.QueryParams) (in domain.P19SuffixInput, err error) {
-	s_, err := q.String("s")
-	if err != nil {
+	if in.S, err = specrt.RequiredParam("s", q.String); err != nil {
 		return in, err
 	}
-	if s_ == nil {
-		return in, specrt.Invalid("s", "required")
-	}
-	in.S = *s_
 	return in, q.Done()
 }
 
@@ -342,27 +290,17 @@ func viewP20LowerStartInput(q *specrt.QueryParams) (in domain.P20LowerStartInput
 
 // viewP21AsciiInput — параметры GET /probes/views/p21-ascii.
 func viewP21AsciiInput(q *specrt.QueryParams) (in domain.P21AsciiInput, err error) {
-	s_, err := q.String("s")
-	if err != nil {
+	if in.S, err = specrt.RequiredParam("s", q.String); err != nil {
 		return in, err
 	}
-	if s_ == nil {
-		return in, specrt.Invalid("s", "required")
-	}
-	in.S = *s_
 	return in, q.Done()
 }
 
 // viewP22WorkDaysInput — параметры GET /probes/views/p22-work-days.
 func viewP22WorkDaysInput(q *specrt.QueryParams) (in domain.P22WorkDaysInput, err error) {
-	k, err := q.Int("k")
-	if err != nil {
+	if in.K, err = specrt.RequiredParam("k", q.Int); err != nil {
 		return in, err
 	}
-	if k == nil {
-		return in, specrt.Invalid("k", "required")
-	}
-	in.K = *k
 	return in, q.Done()
 }
 
@@ -373,14 +311,9 @@ func viewP23AllChildrenFlaggedInput(q *specrt.QueryParams) (in domain.P23AllChil
 
 // viewS01StatsInput — параметры GET /probes/views/s01-stats.
 func viewS01StatsInput(q *specrt.QueryParams) (in domain.S01StatsInput, err error) {
-	minN, err := q.Int("minN")
-	if err != nil {
+	if in.MinN, err = specrt.RequiredParam("minN", q.Int); err != nil {
 		return in, err
 	}
-	if minN == nil {
-		return in, specrt.Invalid("minN", "required")
-	}
-	in.MinN = *minN
 	return in, q.Done()
 }
 

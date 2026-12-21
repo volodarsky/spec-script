@@ -10,7 +10,7 @@ import { writeFileSync, readdirSync, mkdirSync, rmSync, existsSync } from 'node:
 import { splitByAggregate } from './go-split.ts';
 import { writeGo } from './go-write.ts';
 import { execFileSync } from 'node:child_process';
-import { createCelGo, pascal, goName, withInputs, goEnum, hasNotify, type T } from './cel-go.ts';
+import { createCelGo, pascal, withInputs, goEnum, hasNotify, type T } from './cel-go.ts';
 import { bigList, bigOne } from './bigint.ts';
 import { branchesOf, loadIR } from './lib.ts';
 import { loadProfile, projectOf, RUNTIME, goPath } from './rel.ts';
@@ -142,6 +142,18 @@ function reqType(f: any): string {
   }
 }
 
+// Одинаковая проверка даты и приведение момента к UTC для тела POST и параметров GET.
+function timeInput(n: string, f: { type: string; optional?: boolean }, result: string) {
+  const field = 'in.' + pascal(n);
+  if (f.type === 'plainDate') return f.optional
+    ? `\tif ${field} != nil {\n\t\tif err = specrt.Date(${q(n)}, *${field}); err != nil {\n\t\t\treturn ${result}, err\n\t\t}\n\t}\n`
+    : `\tif err = specrt.Date(${q(n)}, ${field}); err != nil {\n\t\treturn ${result}, err\n\t}\n`;
+  if (f.type === 'utcDateTime') return f.optional
+    ? `\tif ${field} != nil {\n\t\tm, err := specrt.ParseMoment(${q(n)}, *${field})\n\t\tif err != nil {\n\t\t\treturn ${result}, err\n\t\t}\n\t\t${field} = &m\n\t}\n`
+    : `\tif ${field}, err = specrt.ParseMoment(${q(n)}, ${field}); err != nil {\n\t\treturn ${result}, err\n\t}\n`;
+  return '';
+}
+
 for (const r of routes.commands) {
   const c = ir.aggregates[r.agg].commands[r.cmd];
   const params = Object.entries<any>(c.params);
@@ -170,25 +182,24 @@ ${decimals.map(n => `  r.${pascal(n)} = (*int64)(wire.${pascal(n)})`).join('\n')
   }
   dto += `func (r ${R}) input() (in domain.${r.cmd}Input, err error) {\n`;
   for (const [n, f] of params) {
-    const P = pascal(n), conv = (v: string) => (f.type === 'enum' ? `domain.${goEnum(ir, f.enum)}(${v})`
-      : f.type === 'list' && f.of.type === 'enum' ? `specrt.Map(${v}, func(s string) domain.${goEnum(ir, f.of.enum)} { return domain.${goEnum(ir, f.of.enum)}(s) })` : v);
+    const P = pascal(n);
     if (f.optional) {
       if (f.type === 'enum') dto += `\tif r.${P} != nil {\n\t\tv := domain.${goEnum(ir, f.enum)}(*r.${P})\n\t\tin.${P} = &v\n\t}\n`;
       else dto += `\tin.${P} = r.${P}\n`;
-      if (f.type === 'plainDate') dto += `\tif in.${P} != nil {\n\t\tif err = specrt.Date(${q(n)}, *in.${P}); err != nil {\n\t\t\treturn in, err\n\t\t}\n\t}\n`;
-      // момент: любой пояс на входе -> строка домена (UTC, до секунды)
-      if (f.type === 'utcDateTime') dto += `\tif in.${P} != nil {\n\t\tm, err := specrt.ParseMoment(${q(n)}, *in.${P})\n\t\tif err != nil {\n\t\t\treturn in, err\n\t\t}\n\t\tin.${P} = &m\n\t}\n`;
     } else if (!bodyRequired(f) && f.type === 'boolean') {
       dto += `\tin.${P} = specrt.Deref(r.${P}) // нет поля — false\n`;
     } else if (!bodyRequired(f)) {   // Record<unknown>
       dto += `\tin.${P} = r.${P}\n\tif in.${P} == nil { // нет поля — пустой набор\n\t\tin.${P} = map[string]any{}\n\t}\n`;
+    } else if (f.type === 'list' && f.of.type === 'enum') {
+      dto += `\tif r.${P} == nil {\n\t\treturn in, specrt.Invalid(${q(n)}, "required")\n\t}\n` +
+        `\tin.${P} = specrt.FromStrings[domain.${goEnum(ir, f.of.enum)}](*r.${P})\n`;
     } else {
-      dto += `\t${goName(lower(P))}, err := specrt.Required(${q(n)}, r.${P})\n\tif err != nil {\n\t\treturn in, err\n\t}\n\tin.${P} = ${conv(goName(lower(P)))}\n`;
-      if (f.type === 'plainDate') dto += `\tif err = specrt.Date(${q(n)}, in.${P}); err != nil {\n\t\treturn in, err\n\t}\n`;
-      if (f.type === 'utcDateTime') dto += `\tif in.${P}, err = specrt.ParseMoment(${q(n)}, in.${P}); err != nil {\n\t\treturn in, err\n\t}\n`;
+      const field = f.type === 'enum' ? `(*domain.${goEnum(ir, f.enum)})(r.${P})` : `r.${P}`;
+      dto += `\tif in.${P}, err = specrt.Required(${q(n)}, ${field}); err != nil {\n\t\treturn in, err\n\t}\n`;
       // список дат (производственный календарь): каждая — ГГГГ-ММ-ДД
       if (f.type === 'list' && f.of.type === 'plainDate') dto += `\tfor _, d := range in.${P} {\n\t\tif err = specrt.Date(${q(n)}, d); err != nil {\n\t\t\treturn in, err\n\t\t}\n\t}\n`;
     }
+    dto += timeInput(n, f, 'in');
   }
   dto += `\treturn in, nil\n}\n\n`;
 }
@@ -217,12 +228,8 @@ for (const r of routes.views) {
   const PG = v.page;
   dto += `// view${r.view}Input — параметры GET ${r.path}${PG ? '; страница — after и limit' : ''}.\n` +
     `func view${r.view}Input(q *specrt.QueryParams) (in domain.${r.view}Input, ${PG ? 'page specrt.Page, ' : ''}err error) {\n`;
-  if (PG) dto += `\tafter, err := q.String("after")\n\tif err != nil {\n\t\treturn in, page, err\n\t}\n\tif after != nil {\n\t\tpage.After = *after\n\t}\n` +
-    `\tlimit, err := q.Int("limit")\n\tif err != nil {\n\t\treturn in, page, err\n\t}\n` +
-    `\tif limit != nil {\n\t\tif *limit < 1 {\n\t\t\treturn in, page, specrt.Invalid("limit", "limitMin")\n\t\t}\n\t\tpage.Limit = int(min(*limit, ${PG.max}))\n\t}\n` +
-    (v.sortable ? `\tsort, err := q.String("sort")\n\tif err != nil {\n\t\treturn in, page, err\n\t}\n\tif sort != nil {\n\t\tpage.Sort = *sort\n\t}\n` : '');
+  if (PG) dto += `\tif page, err = q.Page(${PG.max}, ${!!v.sortable}); err != nil {\n\t\treturn in, page, err\n\t}\n`;
   const RET_IN = PG ? 'in, page' : 'in';
-  const taken = new Set(['q', 'in', 'err', 'page', 'after', 'limit', 'sort', 'specrt', 'string', 'nil']);
   for (const [n, f] of Object.entries<any>(v.params)) {
     const P = pascal(n);
     // boolean: обязательный — нет параметра = false; необязательный — нет параметра = nil (has(input.x) ложно)
@@ -234,22 +241,14 @@ for (const r of routes.views) {
     }
     const getter = bigOne(f) ? 'BigInt' : f.type === 'int' ? 'Int' : ['string', 'plainDate', 'utcDateTime', 'enum'].includes(f.type) || String(f.type).startsWith('ref:') ? 'String' : undefined;
     if (!getter) throw new Error(`HTTP: параметр ${r.view}.${n} типа ${f.type} не поддержан в строке запроса`);
-    let tmp = goName(lower(P));
-    while (taken.has(tmp)) tmp += 'V';
-    taken.add(tmp);
-    dto += `\t${tmp}, err := q.${getter}(${q(n)})\n\tif err != nil {\n\t\treturn ${RET_IN}, err\n\t}\n`;
-    if (f.optional && f.type === 'enum') dto += `\tif ${tmp} != nil {\n\t\tv := domain.${goEnum(ir, f.enum)}(*${tmp})\n\t\tin.${P} = &v\n\t}\n`;
-    else if (f.optional) dto += `\tin.${P} = ${tmp}\n`;
-    else dto += `\tif ${tmp} == nil {\n` +
-      `\t\treturn ${RET_IN}, specrt.Invalid(${q(n)}, "required")\n` +
-      `\t}\n` +
-      `\tin.${P} = ${f.type === 'enum' ? `domain.${goEnum(ir, f.enum)}(*${tmp})` : `*${tmp}`}\n`;
-    if (f.type === 'utcDateTime') dto += f.optional
-      ? `\tif in.${P} != nil {\n\t\tm, err := specrt.ParseMoment(${q(n)}, *in.${P})\n\t\tif err != nil {\n\t\t\treturn ${RET_IN}, err\n\t\t}\n\t\tin.${P} = &m\n\t}\n`
-      : `\tif in.${P}, err = specrt.ParseMoment(${q(n)}, in.${P}); err != nil {\n\t\treturn ${RET_IN}, err\n\t}\n`;
-    if (f.type === 'plainDate') dto += f.optional
-      ? `\tif in.${P} != nil {\n\t\tif err = specrt.Date(${q(n)}, *in.${P}); err != nil {\n\t\t\treturn ${RET_IN}, err\n\t\t}\n\t}\n`
-      : `\tif err = specrt.Date(${q(n)}, in.${P}); err != nil {\n\t\treturn ${RET_IN}, err\n\t}\n`;
+    const read = f.optional ? `q.${getter}(${q(n)})` : `specrt.RequiredParam(${q(n)}, q.${getter})`;
+    if (f.type === 'enum') {
+      const type = 'domain.' + goEnum(ir, f.enum);
+      dto += `\tif value, err := ${read}; err != nil {\n\t\treturn ${RET_IN}, err\n` +
+        (f.optional ? `\t} else if value != nil {\n\t\tv := ${type}(*value)\n\t\tin.${P} = &v\n\t}\n`
+          : `\t} else {\n\t\tin.${P} = ${type}(value)\n\t}\n`);
+    } else dto += `\tif in.${P}, err = ${read}; err != nil {\n\t\treturn ${RET_IN}, err\n\t}\n`;
+    dto += timeInput(n, f, RET_IN);
   }
   dto += `\treturn ${RET_IN}, q.Done()\n}\n\n`;
 }

@@ -39,16 +39,12 @@ type OpenPeriodRequest struct {
 }
 
 func (r OpenPeriodRequest) input() (in domain.OpenPeriodInput, err error) {
-	year, err := specrt.Required("year", r.Year)
-	if err != nil {
+	if in.Year, err = specrt.Required("year", r.Year); err != nil {
 		return in, err
 	}
-	in.Year = year
-	note, err := specrt.Required("note", r.Note)
-	if err != nil {
+	if in.Note, err = specrt.Required("note", r.Note); err != nil {
 		return in, err
 	}
-	in.Note = note
 	in.RegionID = r.RegionID
 	in.PreviousID = r.PreviousID
 	return in, nil
@@ -60,11 +56,9 @@ type RenamePeriodRequest struct {
 }
 
 func (r RenamePeriodRequest) input() (in domain.RenamePeriodInput, err error) {
-	note, err := specrt.Required("note", r.Note)
-	if err != nil {
+	if in.Note, err = specrt.Required("note", r.Note); err != nil {
 		return in, err
 	}
-	in.Note = note
 	return in, nil
 }
 
@@ -75,14 +69,9 @@ type PeriodList struct {
 
 // viewPeriodsOfRegionInput — параметры GET /periods/views/periods-of-region.
 func viewPeriodsOfRegionInput(q *specrt.QueryParams) (in domain.PeriodsOfRegionInput, err error) {
-	regionID, err := q.String("regionId")
-	if err != nil {
+	if in.RegionID, err = specrt.RequiredParam("regionId", q.String); err != nil {
 		return in, err
 	}
-	if regionID == nil {
-		return in, specrt.Invalid("regionId", "required")
-	}
-	in.RegionID = *regionID
 	return in, q.Done()
 }
 

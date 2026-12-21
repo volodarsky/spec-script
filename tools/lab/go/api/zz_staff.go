@@ -33,16 +33,12 @@ type CreateStaffRequest struct {
 }
 
 func (r CreateStaffRequest) input() (in domain.CreateStaffInput, err error) {
-	code, err := specrt.Required("code", r.Code)
-	if err != nil {
+	if in.Code, err = specrt.Required("code", r.Code); err != nil {
 		return in, err
 	}
-	in.Code = code
-	name, err := specrt.Required("name", r.Name)
-	if err != nil {
+	if in.Name, err = specrt.Required("name", r.Name); err != nil {
 		return in, err
 	}
-	in.Name = name
 	return in, nil
 }
 

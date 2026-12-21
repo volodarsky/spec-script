@@ -36,11 +36,9 @@ type CreateBoardRequest struct {
 }
 
 func (r CreateBoardRequest) input() (in domain.CreateBoardInput, err error) {
-	name, err := specrt.Required("name", r.Name)
-	if err != nil {
+	if in.Name, err = specrt.Required("name", r.Name); err != nil {
 		return in, err
 	}
-	in.Name = name
 	return in, nil
 }
 
@@ -50,11 +48,9 @@ type AddExpertRequest struct {
 }
 
 func (r AddExpertRequest) input() (in domain.AddExpertInput, err error) {
-	staffID, err := specrt.Required("staffId", r.StaffID)
-	if err != nil {
+	if in.StaffID, err = specrt.Required("staffId", r.StaffID); err != nil {
 		return in, err
 	}
-	in.StaffID = staffID
 	return in, nil
 }
 
@@ -65,14 +61,9 @@ type BoardList struct {
 
 // viewBoardsOfExpertInput — параметры GET /boards/views/boards-of-expert.
 func viewBoardsOfExpertInput(q *specrt.QueryParams) (in domain.BoardsOfExpertInput, err error) {
-	staffID, err := q.String("staffId")
-	if err != nil {
+	if in.StaffID, err = specrt.RequiredParam("staffId", q.String); err != nil {
 		return in, err
 	}
-	if staffID == nil {
-		return in, specrt.Invalid("staffId", "required")
-	}
-	in.StaffID = *staffID
 	return in, q.Done()
 }
 

@@ -36,11 +36,9 @@ type ChangePositionRequest struct {
 }
 
 func (r ChangePositionRequest) input() (in domain.ChangePositionInput, err error) {
-	position, err := specrt.Required("position", r.Position)
-	if err != nil {
+	if in.Position, err = specrt.Required("position", (*domain.Position)(r.Position)); err != nil {
 		return in, err
 	}
-	in.Position = domain.Position(position)
 	return in, nil
 }
 
@@ -59,14 +57,11 @@ type StaffList struct {
 
 // viewStaffByPositionInput — параметры GET /staffs/views/staff-by-position.
 func viewStaffByPositionInput(q *specrt.QueryParams) (in domain.StaffByPositionInput, err error) {
-	position, err := q.String("position")
-	if err != nil {
+	if value, err := specrt.RequiredParam("position", q.String); err != nil {
 		return in, err
+	} else {
+		in.Position = domain.Position(value)
 	}
-	if position == nil {
-		return in, specrt.Invalid("position", "required")
-	}
-	in.Position = domain.Position(*position)
 	return in, q.Done()
 }
 

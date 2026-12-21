@@ -57,11 +57,9 @@ type RecordExamRequest struct {
 }
 
 func (r RecordExamRequest) input() (in domain.RecordExamInput, err error) {
-	examination, err := specrt.Required("examination", r.Examination)
-	if err != nil {
+	if in.Examination, err = specrt.Required("examination", r.Examination); err != nil {
 		return in, err
 	}
-	in.Examination = examination
 	in.DiagnosisCode = r.DiagnosisCode
 	return in, nil
 }
@@ -74,21 +72,15 @@ type PrescribeRequest struct {
 }
 
 func (r PrescribeRequest) input() (in domain.PrescribeInput, err error) {
-	drug, err := specrt.Required("drug", r.Drug)
-	if err != nil {
+	if in.Drug, err = specrt.Required("drug", r.Drug); err != nil {
 		return in, err
 	}
-	in.Drug = drug
-	dosage, err := specrt.Required("dosage", r.Dosage)
-	if err != nil {
+	if in.Dosage, err = specrt.Required("dosage", r.Dosage); err != nil {
 		return in, err
 	}
-	in.Dosage = dosage
-	days, err := specrt.Required("days", r.Days)
-	if err != nil {
+	if in.Days, err = specrt.Required("days", r.Days); err != nil {
 		return in, err
 	}
-	in.Days = days
 	return in, nil
 }
 
@@ -98,11 +90,9 @@ type AddServiceRequest struct {
 }
 
 func (r AddServiceRequest) input() (in domain.AddServiceInput, err error) {
-	serviceCode, err := specrt.Required("serviceCode", r.ServiceCode)
-	if err != nil {
+	if in.ServiceCode, err = specrt.Required("serviceCode", r.ServiceCode); err != nil {
 		return in, err
 	}
-	in.ServiceCode = serviceCode
 	return in, nil
 }
 
@@ -112,11 +102,9 @@ type RemoveServiceRequest struct {
 }
 
 func (r RemoveServiceRequest) input() (in domain.RemoveServiceInput, err error) {
-	serviceCode, err := specrt.Required("serviceCode", r.ServiceCode)
-	if err != nil {
+	if in.ServiceCode, err = specrt.Required("serviceCode", r.ServiceCode); err != nil {
 		return in, err
 	}
-	in.ServiceCode = serviceCode
 	return in, nil
 }
 
@@ -126,11 +114,9 @@ type VaccinateRequest struct {
 }
 
 func (r VaccinateRequest) input() (in domain.VaccinateInput, err error) {
-	vaccineCode, err := specrt.Required("vaccineCode", r.VaccineCode)
-	if err != nil {
+	if in.VaccineCode, err = specrt.Required("vaccineCode", r.VaccineCode); err != nil {
 		return in, err
 	}
-	in.VaccineCode = vaccineCode
 	return in, nil
 }
 
@@ -149,14 +135,9 @@ type VisitList struct {
 
 // viewVisitsOfPetInput — параметры GET /visits/views/visits-of-pet.
 func viewVisitsOfPetInput(q *specrt.QueryParams) (in domain.VisitsOfPetInput, err error) {
-	petID, err := q.String("petId")
-	if err != nil {
+	if in.PetID, err = specrt.RequiredParam("petId", q.String); err != nil {
 		return in, err
 	}
-	if petID == nil {
-		return in, specrt.Invalid("petId", "required")
-	}
-	in.PetID = *petID
 	return in, q.Done()
 }
 

@@ -42,11 +42,9 @@ type LoadRequest struct {
 }
 
 func (r LoadRequest) input() (in domain.LoadInput, err error) {
-	wagons, err := specrt.Required("wagons", r.Wagons)
-	if err != nil {
+	if in.Wagons, err = specrt.Required("wagons", r.Wagons); err != nil {
 		return in, err
 	}
-	in.Wagons = wagons
 	return in, nil
 }
 

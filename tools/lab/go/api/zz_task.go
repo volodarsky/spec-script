@@ -70,37 +70,25 @@ type TaskDueList struct {
 
 // viewTasksOfCaseInput — параметры GET /tasks/views/tasks-of-case.
 func viewTasksOfCaseInput(q *specrt.QueryParams) (in domain.TasksOfCaseInput, err error) {
-	caseID, err := q.String("caseId")
-	if err != nil {
+	if in.CaseID, err = specrt.RequiredParam("caseId", q.String); err != nil {
 		return in, err
 	}
-	if caseID == nil {
-		return in, specrt.Invalid("caseId", "required")
-	}
-	in.CaseID = *caseID
 	return in, q.Done()
 }
 
 // viewTaskDuesInput — параметры GET /tasks/views/task-dues.
 func viewTaskDuesInput(q *specrt.QueryParams) (in domain.TaskDuesInput, err error) {
-	caseID, err := q.String("caseId")
-	if err != nil {
+	if in.CaseID, err = specrt.RequiredParam("caseId", q.String); err != nil {
 		return in, err
 	}
-	if caseID == nil {
-		return in, specrt.Invalid("caseId", "required")
-	}
-	in.CaseID = *caseID
 	return in, q.Done()
 }
 
 // viewFindTasksInput — параметры GET /tasks/views/find-tasks.
 func viewFindTasksInput(q *specrt.QueryParams) (in domain.FindTasksInput, err error) {
-	qV, err := q.String("q")
-	if err != nil {
+	if in.Q, err = q.String("q"); err != nil {
 		return in, err
 	}
-	in.Q = qV
 	return in, q.Done()
 }
 

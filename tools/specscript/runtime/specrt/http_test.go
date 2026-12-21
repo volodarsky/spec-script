@@ -43,3 +43,62 @@ func TestQueryOptBool(t *testing.T) {
 		t.Fatal("b=да: ожидалась ошибка")
 	}
 }
+
+func TestRequiredParam(t *testing.T) {
+	for _, tt := range []struct{ query, reason string }{
+		{"", "required"}, {"n=1&n=2", "single"}, {"n=01", "int"}, {"n=9223372036854775808", "int"},
+	} {
+		q := Query(httptest.NewRequest("GET", "/?"+tt.query, nil))
+		_, err := RequiredParam("n", q.BigInt)
+		if input, ok := err.(*InputError); !ok || input.Field != "n" || input.Reason != tt.reason {
+			t.Errorf("%s: %v", tt.query, err)
+		}
+	}
+	q := Query(httptest.NewRequest("GET", "/?n=01&text=&big=9223372036854775807", nil))
+	n, err := RequiredParam("n", q.Int)
+	if err != nil || n != 1 {
+		t.Fatal(n, err)
+	}
+	s, err := RequiredParam("text", q.String)
+	if err != nil || s != "" {
+		t.Fatal(s, err)
+	}
+	big, err := RequiredParam("big", q.BigInt)
+	if err != nil || big != 9223372036854775807 || q.Done() != nil {
+		t.Fatal(big, err)
+	}
+}
+
+func TestQueryPage(t *testing.T) {
+	for _, tt := range []struct {
+		query    string
+		sortable bool
+		want     Page
+		field    string
+		reason   string
+	}{
+		{"", false, Page{}, "", ""},
+		{"limit=2", false, Page{Limit: 2}, "", ""},
+		{"after=abc&limit=999&sort=-id", true, Page{After: "abc", Limit: 5, Sort: "-id"}, "", ""},
+		{"limit=0", false, Page{}, "limit", "limitMin"},
+		{"limit=-1&sort=id", false, Page{}, "limit", "limitMin"},
+		{"limit=x", false, Page{}, "limit", "int"},
+		{"after=a&after=b&limit=x", true, Page{}, "after", "single"},
+		{"limit=2&limit=3", false, Page{}, "limit", "single"},
+		{"sort=a&sort=b", true, Page{}, "sort", "single"},
+		{"sort=id", false, Page{}, "sort", "unknownParam"},
+	} {
+		q := Query(httptest.NewRequest("GET", "/?"+tt.query, nil))
+		got, err := q.Page(5, tt.sortable)
+		if err == nil {
+			err = q.Done()
+		}
+		if tt.reason == "" {
+			if err != nil || got != tt.want {
+				t.Errorf("%s: %+v, %v", tt.query, got, err)
+			}
+		} else if input, ok := err.(*InputError); !ok || input.Field != tt.field || input.Reason != tt.reason {
+			t.Errorf("%s: %v", tt.query, err)
+		}
+	}
+}

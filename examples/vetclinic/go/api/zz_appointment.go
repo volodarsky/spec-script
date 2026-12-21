@@ -76,21 +76,15 @@ type HireRequest struct {
 }
 
 func (r HireRequest) input() (in domain.HireInput, err error) {
-	employeeID, err := specrt.Required("employeeId", r.EmployeeID)
-	if err != nil {
+	if in.EmployeeID, err = specrt.Required("employeeId", r.EmployeeID); err != nil {
 		return in, err
 	}
-	in.EmployeeID = employeeID
-	name, err := specrt.Required("name", r.Name)
-	if err != nil {
+	if in.Name, err = specrt.Required("name", r.Name); err != nil {
 		return in, err
 	}
-	in.Name = name
-	position, err := specrt.Required("position", r.Position)
-	if err != nil {
+	if in.Position, err = specrt.Required("position", (*domain.Position)(r.Position)); err != nil {
 		return in, err
 	}
-	in.Position = domain.Position(position)
 	return in, nil
 }
 
@@ -104,16 +98,12 @@ type AddPetRequest struct {
 }
 
 func (r AddPetRequest) input() (in domain.AddPetInput, err error) {
-	name, err := specrt.Required("name", r.Name)
-	if err != nil {
+	if in.Name, err = specrt.Required("name", r.Name); err != nil {
 		return in, err
 	}
-	in.Name = name
-	species, err := specrt.Required("species", r.Species)
-	if err != nil {
+	if in.Species, err = specrt.Required("species", (*domain.Species)(r.Species)); err != nil {
 		return in, err
 	}
-	in.Species = domain.Species(species)
 	in.BreedCode = r.BreedCode
 	in.BirthDate = r.BirthDate
 	if in.BirthDate != nil {
@@ -121,11 +111,9 @@ func (r AddPetRequest) input() (in domain.AddPetInput, err error) {
 			return in, err
 		}
 	}
-	sex, err := specrt.Required("sex", r.Sex)
-	if err != nil {
+	if in.Sex, err = specrt.Required("sex", (*domain.PetSex)(r.Sex)); err != nil {
 		return in, err
 	}
-	in.Sex = domain.PetSex(sex)
 	return in, nil
 }
 
@@ -135,11 +123,9 @@ type BlockRequest struct {
 }
 
 func (r BlockRequest) input() (in domain.BlockInput, err error) {
-	reason, err := specrt.Required("reason", r.Reason)
-	if err != nil {
+	if in.Reason, err = specrt.Required("reason", r.Reason); err != nil {
 		return in, err
 	}
-	in.Reason = reason
 	return in, nil
 }
 
@@ -150,16 +136,12 @@ type PayRequest struct {
 }
 
 func (r PayRequest) input() (in domain.PayInput, err error) {
-	method, err := specrt.Required("method", r.Method)
-	if err != nil {
+	if in.Method, err = specrt.Required("method", (*domain.PaymentMethod)(r.Method)); err != nil {
 		return in, err
 	}
-	in.Method = domain.PaymentMethod(method)
-	amount, err := specrt.Required("amount", r.Amount)
-	if err != nil {
+	if in.Amount, err = specrt.Required("amount", r.Amount); err != nil {
 		return in, err
 	}
-	in.Amount = amount
 	return in, nil
 }
 
@@ -169,11 +151,9 @@ type RefundRequest struct {
 }
 
 func (r RefundRequest) input() (in domain.RefundInput, err error) {
-	reason, err := specrt.Required("reason", r.Reason)
-	if err != nil {
+	if in.Reason, err = specrt.Required("reason", r.Reason); err != nil {
 		return in, err
 	}
-	in.Reason = reason
 	return in, nil
 }
 
@@ -188,39 +168,27 @@ type RequestRequest struct {
 }
 
 func (r RequestRequest) input() (in domain.RequestInput, err error) {
-	clinicID, err := specrt.Required("clinicId", r.ClinicID)
-	if err != nil {
+	if in.ClinicID, err = specrt.Required("clinicId", r.ClinicID); err != nil {
 		return in, err
 	}
-	in.ClinicID = clinicID
-	petID, err := specrt.Required("petId", r.PetID)
-	if err != nil {
+	if in.PetID, err = specrt.Required("petId", r.PetID); err != nil {
 		return in, err
 	}
-	in.PetID = petID
-	ownerID, err := specrt.Required("ownerId", r.OwnerID)
-	if err != nil {
+	if in.OwnerID, err = specrt.Required("ownerId", r.OwnerID); err != nil {
 		return in, err
 	}
-	in.OwnerID = ownerID
-	vetID, err := specrt.Required("vetId", r.VetID)
-	if err != nil {
+	if in.VetID, err = specrt.Required("vetId", r.VetID); err != nil {
 		return in, err
 	}
-	in.VetID = vetID
-	startsAt, err := specrt.Required("startsAt", r.StartsAt)
-	if err != nil {
+	if in.StartsAt, err = specrt.Required("startsAt", r.StartsAt); err != nil {
 		return in, err
 	}
-	in.StartsAt = startsAt
 	if in.StartsAt, err = specrt.ParseMoment("startsAt", in.StartsAt); err != nil {
 		return in, err
 	}
-	reason, err := specrt.Required("reason", r.Reason)
-	if err != nil {
+	if in.Reason, err = specrt.Required("reason", r.Reason); err != nil {
 		return in, err
 	}
-	in.Reason = reason
 	return in, nil
 }
 
@@ -235,39 +203,27 @@ type BookRequest struct {
 }
 
 func (r BookRequest) input() (in domain.BookInput, err error) {
-	clinicID, err := specrt.Required("clinicId", r.ClinicID)
-	if err != nil {
+	if in.ClinicID, err = specrt.Required("clinicId", r.ClinicID); err != nil {
 		return in, err
 	}
-	in.ClinicID = clinicID
-	petID, err := specrt.Required("petId", r.PetID)
-	if err != nil {
+	if in.PetID, err = specrt.Required("petId", r.PetID); err != nil {
 		return in, err
 	}
-	in.PetID = petID
-	ownerID, err := specrt.Required("ownerId", r.OwnerID)
-	if err != nil {
+	if in.OwnerID, err = specrt.Required("ownerId", r.OwnerID); err != nil {
 		return in, err
 	}
-	in.OwnerID = ownerID
-	vetID, err := specrt.Required("vetId", r.VetID)
-	if err != nil {
+	if in.VetID, err = specrt.Required("vetId", r.VetID); err != nil {
 		return in, err
 	}
-	in.VetID = vetID
-	startsAt, err := specrt.Required("startsAt", r.StartsAt)
-	if err != nil {
+	if in.StartsAt, err = specrt.Required("startsAt", r.StartsAt); err != nil {
 		return in, err
 	}
-	in.StartsAt = startsAt
 	if in.StartsAt, err = specrt.ParseMoment("startsAt", in.StartsAt); err != nil {
 		return in, err
 	}
-	reason, err := specrt.Required("reason", r.Reason)
-	if err != nil {
+	if in.Reason, err = specrt.Required("reason", r.Reason); err != nil {
 		return in, err
 	}
-	in.Reason = reason
 	return in, nil
 }
 
@@ -281,31 +237,21 @@ type WalkInRequest struct {
 }
 
 func (r WalkInRequest) input() (in domain.WalkInInput, err error) {
-	clinicID, err := specrt.Required("clinicId", r.ClinicID)
-	if err != nil {
+	if in.ClinicID, err = specrt.Required("clinicId", r.ClinicID); err != nil {
 		return in, err
 	}
-	in.ClinicID = clinicID
-	petID, err := specrt.Required("petId", r.PetID)
-	if err != nil {
+	if in.PetID, err = specrt.Required("petId", r.PetID); err != nil {
 		return in, err
 	}
-	in.PetID = petID
-	ownerID, err := specrt.Required("ownerId", r.OwnerID)
-	if err != nil {
+	if in.OwnerID, err = specrt.Required("ownerId", r.OwnerID); err != nil {
 		return in, err
 	}
-	in.OwnerID = ownerID
-	vetID, err := specrt.Required("vetId", r.VetID)
-	if err != nil {
+	if in.VetID, err = specrt.Required("vetId", r.VetID); err != nil {
 		return in, err
 	}
-	in.VetID = vetID
-	reason, err := specrt.Required("reason", r.Reason)
-	if err != nil {
+	if in.Reason, err = specrt.Required("reason", r.Reason); err != nil {
 		return in, err
 	}
-	in.Reason = reason
 	return in, nil
 }
 
@@ -323,11 +269,9 @@ type CancelRequest struct {
 }
 
 func (r CancelRequest) input() (in domain.CancelInput, err error) {
-	reason, err := specrt.Required("reason", r.Reason)
-	if err != nil {
+	if in.Reason, err = specrt.Required("reason", r.Reason); err != nil {
 		return in, err
 	}
-	in.Reason = reason
 	return in, nil
 }
 
@@ -346,19 +290,15 @@ type RescheduleRequest struct {
 }
 
 func (r RescheduleRequest) input() (in domain.RescheduleInput, err error) {
-	startsAt, err := specrt.Required("startsAt", r.StartsAt)
-	if err != nil {
+	if in.StartsAt, err = specrt.Required("startsAt", r.StartsAt); err != nil {
 		return in, err
 	}
-	in.StartsAt = startsAt
 	if in.StartsAt, err = specrt.ParseMoment("startsAt", in.StartsAt); err != nil {
 		return in, err
 	}
-	vetID, err := specrt.Required("vetId", r.VetID)
-	if err != nil {
+	if in.VetID, err = specrt.Required("vetId", r.VetID); err != nil {
 		return in, err
 	}
-	in.VetID = vetID
 	return in, nil
 }
 
@@ -398,35 +338,20 @@ type AppointmentSlotList struct {
 
 // viewAppointmentsOfOwnerInput — параметры GET /appointments/views/appointments-of-owner.
 func viewAppointmentsOfOwnerInput(q *specrt.QueryParams) (in domain.AppointmentsOfOwnerInput, err error) {
-	ownerID, err := q.String("ownerId")
-	if err != nil {
+	if in.OwnerID, err = specrt.RequiredParam("ownerId", q.String); err != nil {
 		return in, err
 	}
-	if ownerID == nil {
-		return in, specrt.Invalid("ownerId", "required")
-	}
-	in.OwnerID = *ownerID
 	return in, q.Done()
 }
 
 // viewClinicDayInput — параметры GET /appointments/views/clinic-day.
 func viewClinicDayInput(q *specrt.QueryParams) (in domain.ClinicDayInput, err error) {
-	clinicID, err := q.String("clinicId")
-	if err != nil {
+	if in.ClinicID, err = specrt.RequiredParam("clinicId", q.String); err != nil {
 		return in, err
 	}
-	if clinicID == nil {
-		return in, specrt.Invalid("clinicId", "required")
-	}
-	in.ClinicID = *clinicID
-	day, err := q.String("day")
-	if err != nil {
+	if in.Day, err = specrt.RequiredParam("day", q.String); err != nil {
 		return in, err
 	}
-	if day == nil {
-		return in, specrt.Invalid("day", "required")
-	}
-	in.Day = *day
 	if err = specrt.Date("day", in.Day); err != nil {
 		return in, err
 	}

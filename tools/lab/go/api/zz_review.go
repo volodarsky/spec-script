@@ -60,11 +60,9 @@ type FinishReviewRequest struct {
 }
 
 func (r FinishReviewRequest) input() (in domain.FinishReviewInput, err error) {
-	note, err := specrt.Required("note", r.Note)
-	if err != nil {
+	if in.Note, err = specrt.Required("note", r.Note); err != nil {
 		return in, err
 	}
-	in.Note = note
 	return in, nil
 }
 
@@ -74,11 +72,9 @@ type RescoreRequest struct {
 }
 
 func (r RescoreRequest) input() (in domain.RescoreInput, err error) {
-	score, err := specrt.Required("score", r.Score)
-	if err != nil {
+	if in.Score, err = specrt.Required("score", r.Score); err != nil {
 		return in, err
 	}
-	in.Score = score
 	return in, nil
 }
 

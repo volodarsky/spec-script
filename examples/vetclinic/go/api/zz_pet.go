@@ -57,11 +57,9 @@ type UpdatePetRequest struct {
 }
 
 func (r UpdatePetRequest) input() (in domain.UpdatePetInput, err error) {
-	name, err := specrt.Required("name", r.Name)
-	if err != nil {
+	if in.Name, err = specrt.Required("name", r.Name); err != nil {
 		return in, err
 	}
-	in.Name = name
 	in.BirthDate = r.BirthDate
 	if in.BirthDate != nil {
 		if err = specrt.Date("birthDate", *in.BirthDate); err != nil {
@@ -79,11 +77,9 @@ type SetChipRequest struct {
 }
 
 func (r SetChipRequest) input() (in domain.SetChipInput, err error) {
-	chipNumber, err := specrt.Required("chipNumber", r.ChipNumber)
-	if err != nil {
+	if in.ChipNumber, err = specrt.Required("chipNumber", r.ChipNumber); err != nil {
 		return in, err
 	}
-	in.ChipNumber = chipNumber
 	return in, nil
 }
 
@@ -93,11 +89,9 @@ type AddAllergyRequest struct {
 }
 
 func (r AddAllergyRequest) input() (in domain.AddAllergyInput, err error) {
-	allergy, err := specrt.Required("allergy", r.Allergy)
-	if err != nil {
+	if in.Allergy, err = specrt.Required("allergy", r.Allergy); err != nil {
 		return in, err
 	}
-	in.Allergy = allergy
 	return in, nil
 }
 
@@ -107,11 +101,9 @@ type RemoveAllergyRequest struct {
 }
 
 func (r RemoveAllergyRequest) input() (in domain.RemoveAllergyInput, err error) {
-	allergy, err := specrt.Required("allergy", r.Allergy)
-	if err != nil {
+	if in.Allergy, err = specrt.Required("allergy", r.Allergy); err != nil {
 		return in, err
 	}
-	in.Allergy = allergy
 	return in, nil
 }
 
@@ -143,27 +135,17 @@ type PetList struct {
 
 // viewPetsOfOwnerInput — параметры GET /pets/views/pets-of-owner.
 func viewPetsOfOwnerInput(q *specrt.QueryParams) (in domain.PetsOfOwnerInput, err error) {
-	ownerID, err := q.String("ownerId")
-	if err != nil {
+	if in.OwnerID, err = specrt.RequiredParam("ownerId", q.String); err != nil {
 		return in, err
 	}
-	if ownerID == nil {
-		return in, specrt.Invalid("ownerId", "required")
-	}
-	in.OwnerID = *ownerID
 	return in, q.Done()
 }
 
 // viewPetByChipInput — параметры GET /pets/views/pet-by-chip.
 func viewPetByChipInput(q *specrt.QueryParams) (in domain.PetByChipInput, err error) {
-	chipNumber, err := q.String("chipNumber")
-	if err != nil {
+	if in.ChipNumber, err = specrt.RequiredParam("chipNumber", q.String); err != nil {
 		return in, err
 	}
-	if chipNumber == nil {
-		return in, specrt.Invalid("chipNumber", "required")
-	}
-	in.ChipNumber = *chipNumber
 	return in, q.Done()
 }
 

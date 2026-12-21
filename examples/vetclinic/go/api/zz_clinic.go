@@ -47,26 +47,18 @@ type OpenClinicRequest struct {
 }
 
 func (r OpenClinicRequest) input() (in domain.OpenClinicInput, err error) {
-	code, err := specrt.Required("code", r.Code)
-	if err != nil {
+	if in.Code, err = specrt.Required("code", r.Code); err != nil {
 		return in, err
 	}
-	in.Code = code
-	name, err := specrt.Required("name", r.Name)
-	if err != nil {
+	if in.Name, err = specrt.Required("name", r.Name); err != nil {
 		return in, err
 	}
-	in.Name = name
-	address, err := specrt.Required("address", r.Address)
-	if err != nil {
+	if in.Address, err = specrt.Required("address", r.Address); err != nil {
 		return in, err
 	}
-	in.Address = address
-	phone, err := specrt.Required("phone", r.Phone)
-	if err != nil {
+	if in.Phone, err = specrt.Required("phone", r.Phone); err != nil {
 		return in, err
 	}
-	in.Phone = phone
 	return in, nil
 }
 
@@ -78,21 +70,15 @@ type UpdateInfoRequest struct {
 }
 
 func (r UpdateInfoRequest) input() (in domain.UpdateInfoInput, err error) {
-	name, err := specrt.Required("name", r.Name)
-	if err != nil {
+	if in.Name, err = specrt.Required("name", r.Name); err != nil {
 		return in, err
 	}
-	in.Name = name
-	address, err := specrt.Required("address", r.Address)
-	if err != nil {
+	if in.Address, err = specrt.Required("address", r.Address); err != nil {
 		return in, err
 	}
-	in.Address = address
-	phone, err := specrt.Required("phone", r.Phone)
-	if err != nil {
+	if in.Phone, err = specrt.Required("phone", r.Phone); err != nil {
 		return in, err
 	}
-	in.Phone = phone
 	return in, nil
 }
 
@@ -102,11 +88,9 @@ type AssignStaffRequest struct {
 }
 
 func (r AssignStaffRequest) input() (in domain.AssignStaffInput, err error) {
-	staffID, err := specrt.Required("staffId", r.StaffID)
-	if err != nil {
+	if in.StaffID, err = specrt.Required("staffId", r.StaffID); err != nil {
 		return in, err
 	}
-	in.StaffID = staffID
 	return in, nil
 }
 
@@ -116,11 +100,9 @@ type UnassignStaffRequest struct {
 }
 
 func (r UnassignStaffRequest) input() (in domain.UnassignStaffInput, err error) {
-	staffID, err := specrt.Required("staffId", r.StaffID)
-	if err != nil {
+	if in.StaffID, err = specrt.Required("staffId", r.StaffID); err != nil {
 		return in, err
 	}
-	in.StaffID = staffID
 	return in, nil
 }
 
@@ -136,14 +118,9 @@ func viewOpenClinicsInput(q *specrt.QueryParams) (in domain.OpenClinicsInput, er
 
 // viewClinicsOfStaffInput — параметры GET /clinics/views/clinics-of-staff.
 func viewClinicsOfStaffInput(q *specrt.QueryParams) (in domain.ClinicsOfStaffInput, err error) {
-	staffID, err := q.String("staffId")
-	if err != nil {
+	if in.StaffID, err = specrt.RequiredParam("staffId", q.String); err != nil {
 		return in, err
 	}
-	if staffID == nil {
-		return in, specrt.Invalid("staffId", "required")
-	}
-	in.StaffID = *staffID
 	return in, q.Done()
 }
 
