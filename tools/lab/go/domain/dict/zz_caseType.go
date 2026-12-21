@@ -302,10 +302,7 @@ func (s *DictService) AllowedCaseType(ctx context.Context, actor Actor, xs ...*C
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseTypeStatusActive, CaseTypeStatusInactive) {
-				ok = append(ok, "UpdateCaseType")
-			}
-			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseTypeStatusActive, CaseTypeStatusInactive) {
-				ok = append(ok, "SetCaseTypeActive")
+				ok = append(ok, "UpdateCaseType", "SetCaseTypeActive")
 			}
 			res[i] = ok
 		}

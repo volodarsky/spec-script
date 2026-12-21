@@ -39,10 +39,7 @@ func (s *StaffService) AllowedStaff(ctx context.Context, actor Actor, xs ...*Sta
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleAdmin) && specrt.OneOf(x.Status, StaffStatusActive) {
-				ok = append(ok, "ChangePosition")
-			}
-			if specrt.OneOf(actor.Role, RoleAdmin) && specrt.OneOf(x.Status, StaffStatusActive) {
-				ok = append(ok, "Dismiss")
+				ok = append(ok, "ChangePosition", "Dismiss")
 			}
 			res[i] = ok
 		}

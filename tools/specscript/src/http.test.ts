@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { httpRoutes, allowedPlan } from './http.ts';
+import { httpRoutes, allowedGroups, allowedPlan, type AllowedCmd } from './http.ts';
 
 const cmd = (x: any) => ({ actors: ['Parent'], from: ['Open'], params: {}, branches: [{ emits: [], creates: [], invokes: [], invokesEach: [] }], ...x });
 const ir = {
@@ -36,4 +36,23 @@ test('allowed: команды и проверки', () => {
   assert.deepEqual(close.skipped.map(g => [g.error, g.state]), [['NoNote', false], ['NotWatcher', true]]);
   assert.deepEqual(plan[1].guards, []);
   assert.deepEqual(plan[1].skipped.map(g => [g.error, g.state]), [['Closed', true]]);
+});
+
+test('allowed: объединяются только соседние команды с одинаковым доступом, порядок кнопок сохраняется', () => {
+  const button = (cmd: string, extra: Partial<AllowedCmd> = {}): AllowedCmd =>
+    ({ cmd, actors: ['Parent'], from: ['Open'], guards: [], skipped: [], ...extra });
+  const guard = { expr: 'self.ready', error: 'NotReady' };
+  const plan = [
+    button('Add'), button('Edit', { skipped: [{ expr: 'input.n > 0', error: 'Invalid', state: false }] }),
+    button('Close', { guards: [guard] }), button('Publish', { guards: [guard] }),
+    button('Comment'), button('Assign', { actors: ['Parent', 'Admin'] }),
+    button('Delete', { actors: ['Parent', 'Admin'], from: ['Open', 'Draft'] }),
+    button('Pin'), button('Unpin'),
+  ];
+  const groups = allowedGroups(plan);
+  assert.deepEqual(groups.map(g => g.map(p => p.cmd)), [
+    ['Add', 'Edit'], ['Close'], ['Publish'], ['Comment'], ['Assign'], ['Delete'], ['Pin', 'Unpin'],
+  ]);
+  assert.deepEqual(groups.flat(), plan);
+  assert.deepEqual(allowedGroups([]), []);
 });

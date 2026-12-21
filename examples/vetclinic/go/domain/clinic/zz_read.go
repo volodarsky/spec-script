@@ -48,13 +48,7 @@ func (s *ClinicService) AllowedClinic(ctx context.Context, actor Actor, xs ...*C
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleAdmin, RoleManager) && specrt.OneOf(x.Status, ClinicStatusOpen, ClinicStatusSuspended) {
-				ok = append(ok, "UpdateInfo")
-			}
-			if specrt.OneOf(actor.Role, RoleAdmin, RoleManager) && specrt.OneOf(x.Status, ClinicStatusOpen, ClinicStatusSuspended) {
-				ok = append(ok, "AssignStaff")
-			}
-			if specrt.OneOf(actor.Role, RoleAdmin, RoleManager) && specrt.OneOf(x.Status, ClinicStatusOpen, ClinicStatusSuspended) {
-				ok = append(ok, "UnassignStaff")
+				ok = append(ok, "UpdateInfo", "AssignStaff", "UnassignStaff")
 			}
 			// Suspend: !appointments.exists(a, a.status in ['Requested', 'Confirmed'] && a.startsAt > now)
 			if specrt.OneOf(actor.Role, RoleAdmin, RoleManager) && specrt.OneOf(x.Status, ClinicStatusOpen) {

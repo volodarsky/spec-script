@@ -50,10 +50,7 @@ func (s *PetService) AllowedPet(ctx context.Context, actor Actor, xs ...*Pet) ([
 				ok = append(ok, "UpdatePet")
 			}
 			if specrt.OneOf(actor.Role, RoleVet, RoleNurse) && specrt.OneOf(x.Status, PetStatusAlive) {
-				ok = append(ok, "SetChip")
-			}
-			if specrt.OneOf(actor.Role, RoleVet, RoleNurse) && specrt.OneOf(x.Status, PetStatusAlive) {
-				ok = append(ok, "AddAllergy")
+				ok = append(ok, "SetChip", "AddAllergy")
 			}
 			if specrt.OneOf(actor.Role, RoleVet) && specrt.OneOf(x.Status, PetStatusAlive) {
 				ok = append(ok, "RemoveAllergy")

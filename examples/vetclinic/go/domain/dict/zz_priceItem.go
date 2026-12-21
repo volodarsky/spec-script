@@ -297,10 +297,7 @@ func (s *DictService) AllowedPriceItem(ctx context.Context, actor Actor, xs ...*
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleAdmin) && specrt.OneOf(x.Status, PriceItemStatusActive, PriceItemStatusInactive) {
-				ok = append(ok, "UpdatePriceItem")
-			}
-			if specrt.OneOf(actor.Role, RoleAdmin) && specrt.OneOf(x.Status, PriceItemStatusActive, PriceItemStatusInactive) {
-				ok = append(ok, "SetPriceItemActive")
+				ok = append(ok, "UpdatePriceItem", "SetPriceItemActive")
 			}
 			res[i] = ok
 		}

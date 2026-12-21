@@ -205,10 +205,7 @@ func (s *DictService) AllowedDictChannel(ctx context.Context, actor Actor, xs ..
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, DictChannelStatusActive, DictChannelStatusInactive) {
-				ok = append(ok, "UpdateDictChannel")
-			}
-			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, DictChannelStatusActive, DictChannelStatusInactive) {
-				ok = append(ok, "SetDictChannelActive")
+				ok = append(ok, "UpdateDictChannel", "SetDictChannelActive")
 			}
 			res[i] = ok
 		}

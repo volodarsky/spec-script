@@ -308,10 +308,7 @@ func (s *DictService) AllowedBreed(ctx context.Context, actor Actor, xs ...*Bree
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleAdmin) && specrt.OneOf(x.Status, BreedStatusActive, BreedStatusInactive) {
-				ok = append(ok, "UpdateBreed")
-			}
-			if specrt.OneOf(actor.Role, RoleAdmin) && specrt.OneOf(x.Status, BreedStatusActive, BreedStatusInactive) {
-				ok = append(ok, "SetBreedActive")
+				ok = append(ok, "UpdateBreed", "SetBreedActive")
 			}
 			res[i] = ok
 		}

@@ -293,10 +293,7 @@ func (s *DictService) AllowedVaccine(ctx context.Context, actor Actor, xs ...*Va
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleAdmin) && specrt.OneOf(x.Status, VaccineStatusActive, VaccineStatusInactive) {
-				ok = append(ok, "UpdateVaccine")
-			}
-			if specrt.OneOf(actor.Role, RoleAdmin) && specrt.OneOf(x.Status, VaccineStatusActive, VaccineStatusInactive) {
-				ok = append(ok, "SetVaccineActive")
+				ok = append(ok, "UpdateVaccine", "SetVaccineActive")
 			}
 			res[i] = ok
 		}

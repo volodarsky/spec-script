@@ -41,10 +41,7 @@ func (s *MeterService) AllowedMeter(ctx context.Context, actor Actor, xs ...*Met
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, MeterStatusActive) {
-				ok = append(ok, "Read")
-			}
-			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, MeterStatusActive) {
-				ok = append(ok, "Seal")
+				ok = append(ok, "Read", "Seal")
 			}
 			res[i] = ok
 		}

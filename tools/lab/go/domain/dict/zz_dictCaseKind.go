@@ -210,10 +210,7 @@ func (s *DictService) AllowedDictCaseKind(ctx context.Context, actor Actor, xs .
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, DictCaseKindStatusActive, DictCaseKindStatusInactive) {
-				ok = append(ok, "UpdateDictCaseKind")
-			}
-			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, DictCaseKindStatusActive, DictCaseKindStatusInactive) {
-				ok = append(ok, "SetDictCaseKindActive")
+				ok = append(ok, "UpdateDictCaseKind", "SetDictCaseKindActive")
 			}
 			res[i] = ok
 		}

@@ -265,6 +265,20 @@ export function commandErrors(ir: any, agg: string, cmd: string, seen = new Set<
 // skipped.state — проверка смотрит и на состояние (self, actor, связи), а не только на ввод: такую стоит отметить
 export type AllowedCmd = { cmd: string; actors: string[]; from: string[]; guards: { expr: string; error: string }[]; skipped: { expr: string; error: string; state: boolean }[] };
 
+// Одной проверки роли и статуса достаточно для соседних команд без дополнительных
+// условий. Не переставляем кнопки и не переносим проверки через чтение связей.
+export function allowedGroups(plan: AllowedCmd[]): AllowedCmd[][] {
+  const groups: AllowedCmd[][] = [];
+  const same = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
+  for (const p of plan) {
+    const group = groups.at(-1), first = group?.[0];
+    if (group && first && !first.guards.length && !p.guards.length &&
+        same(first.actors, p.actors) && same(first.from, p.from)) group.push(p);
+    else groups.push([p]);
+  }
+  return groups;
+}
+
 export function allowedEnabled(p: Profile): boolean {
   const v = p.api?.allowed;
   if (v !== undefined && typeof v !== 'boolean') throw new Error('profile.yaml: api.allowed — true или false');

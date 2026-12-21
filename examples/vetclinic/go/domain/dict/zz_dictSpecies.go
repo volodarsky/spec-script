@@ -210,10 +210,7 @@ func (s *DictService) AllowedDictSpecies(ctx context.Context, actor Actor, xs ..
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleAdmin) && specrt.OneOf(x.Status, DictSpeciesStatusActive, DictSpeciesStatusInactive) {
-				ok = append(ok, "UpdateDictSpecies")
-			}
-			if specrt.OneOf(actor.Role, RoleAdmin) && specrt.OneOf(x.Status, DictSpeciesStatusActive, DictSpeciesStatusInactive) {
-				ok = append(ok, "SetDictSpeciesActive")
+				ok = append(ok, "UpdateDictSpecies", "SetDictSpeciesActive")
 			}
 			res[i] = ok
 		}

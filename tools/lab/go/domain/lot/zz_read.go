@@ -41,10 +41,7 @@ func (s *LotService) AllowedLot(ctx context.Context, actor Actor, xs ...*Lot) ([
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, LotStatusOpen) {
-				ok = append(ok, "SetMoisture")
-			}
-			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, LotStatusOpen) {
-				ok = append(ok, "Ship")
+				ok = append(ok, "SetMoisture", "Ship")
 			}
 			res[i] = ok
 		}

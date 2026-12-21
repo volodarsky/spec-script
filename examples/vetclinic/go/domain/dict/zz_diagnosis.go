@@ -293,10 +293,7 @@ func (s *DictService) AllowedDiagnosis(ctx context.Context, actor Actor, xs ...*
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleAdmin) && specrt.OneOf(x.Status, DiagnosisStatusActive, DiagnosisStatusInactive) {
-				ok = append(ok, "UpdateDiagnosis")
-			}
-			if specrt.OneOf(actor.Role, RoleAdmin) && specrt.OneOf(x.Status, DiagnosisStatusActive, DiagnosisStatusInactive) {
-				ok = append(ok, "SetDiagnosisActive")
+				ok = append(ok, "UpdateDiagnosis", "SetDiagnosisActive")
 			}
 			res[i] = ok
 		}

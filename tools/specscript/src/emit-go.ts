@@ -12,7 +12,7 @@ import { branchesOf, createsOf, eachesOf, intRange, idKinds, transitionSources, 
 import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, chainHops, earlySteps, type Scope, type T, ruleCall } from './cel-go.ts';
 import { eventSource, branchEmissions } from './events.ts';
 import { RUNTIME, goPath, projectOf, buildRel, loadProfile, extraReserved } from './rel.ts';
-import { allowedPlan, SYSTEM } from './http.ts';
+import { allowedGroups, allowedPlan, SYSTEM } from './http.ts';
 import { writeTemplates } from './templates.ts';
 import { sqlFilter } from './sql-filter.ts';
 import { domainPlan } from './go-plan.ts';
@@ -968,14 +968,15 @@ for (const [name, a] of aggs) {
       if (usesNow) s += `\tnow := s.NowMoment() // время запроса\n`;
       s += `\terr := s.UOW.Do(ctx, func(st Store) error {\n${LOAD}` + L.pre.replace(/^\t/gm, '') + `\t\tfor i, x := range xs {\n\t\t\tok := []string{}\n`;
       // связи — только для команды, которой подходят роль и статус (как в самой команде; связанный читается один раз)
-      for (const p of plan) {
+      for (const group of allowedGroups(plan)) {
+        const p = group[0];
         const head = `${RT}.OneOf(actor.Role, ${p.actors.map(x => `Role${x}`).join(', ')}) && ${RT}.OneOf(x.${S}, ${p.from.map(v => enumConst(enumName, v)).join(', ')})`;
         const gs = p.guards.map(g => `(${boolExpr(g.expr, sc)})`);
         const nested = cg.takeNeeds();   // связи, прочитанные как поля значений: чтение может прервать вычисление — в своей функции
         allNeeds.push(...nested);
         const exprs = p.guards.map(g => g.expr);
         const per = readLoads(exprs, '\t\t\t\t').per;
-        const add = `ok = append(ok, ${q(p.cmd)})`;
+        const add = `ok = append(ok, ${group.map(x => q(x.cmd)).join(', ')})`;
         s += p.guards.map(g => `\t\t\t// ${p.cmd}: ${g.expr}\n`).join('');
         // правило с календарём может прервать вычисление (нет календаря на год) — тоже в своей функции
         const calP = dependencies(exprs).usesCalendar;

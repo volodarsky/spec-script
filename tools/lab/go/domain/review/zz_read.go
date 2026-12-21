@@ -39,10 +39,7 @@ func (s *ReviewService) AllowedReview(ctx context.Context, actor Actor, xs ...*R
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, ReviewStatusOpen) {
-				ok = append(ok, "FinishReview")
-			}
-			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, ReviewStatusOpen) {
-				ok = append(ok, "Rescore")
+				ok = append(ok, "FinishReview", "Rescore")
 			}
 			res[i] = ok
 		}

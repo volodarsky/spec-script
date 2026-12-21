@@ -54,13 +54,7 @@ func (s *CaseService) AllowedCase(ctx context.Context, actor Actor, xs ...*Case)
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
-				ok = append(ok, "AddTask")
-			}
-			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
-				ok = append(ok, "AddTaskTaken")
-			}
-			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
-				ok = append(ok, "Remark")
+				ok = append(ok, "AddTask", "AddTaskTaken", "Remark")
 			}
 			// Close: !has(self.previousId) || previous.status == 'Closed'
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
@@ -84,13 +78,7 @@ func (s *CaseService) AllowedCase(ctx context.Context, actor Actor, xs ...*Case)
 				}
 			}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
-				ok = append(ok, "Plan")
-			}
-			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
-				ok = append(ok, "Fork")
-			}
-			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
-				ok = append(ok, "StartReview")
+				ok = append(ok, "Plan", "Fork", "StartReview")
 			}
 			// RequestExtension: has(self.deadlineAt) && date(now) <= addWorkDays(date(self.deadlineAt), -1)
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
@@ -106,35 +94,14 @@ func (s *CaseService) AllowedCase(ctx context.Context, actor Actor, xs ...*Case)
 				}
 			}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
-				ok = append(ok, "SetKind")
-			}
-			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
-				ok = append(ok, "SetChannels")
-			}
-			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
-				ok = append(ok, "Escalate")
-			}
-			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
-				ok = append(ok, "Split")
+				ok = append(ok, "SetKind", "SetChannels", "Escalate", "Split")
 			}
 			// Archive: has(self.closedAt) && addDays(date(self.closedAt), 30) <= date(now)
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusClosed) && ((x.ClosedAt != nil) && (specrt.AddDays(specrt.DateOf((*x.ClosedAt), TimeZone), 30) <= specrt.DateOf(now, TimeZone))) {
 				ok = append(ok, "Archive")
 			}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
-				ok = append(ok, "SetDeadline")
-			}
-			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
-				ok = append(ok, "UpdateExtra")
-			}
-			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
-				ok = append(ok, "Retitle")
-			}
-			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
-				ok = append(ok, "TakeCase")
-			}
-			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
-				ok = append(ok, "GiveCase")
+				ok = append(ok, "SetDeadline", "UpdateExtra", "Retitle", "TakeCase", "GiveCase")
 			}
 			res[i] = ok
 		}
