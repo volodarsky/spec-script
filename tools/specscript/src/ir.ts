@@ -1297,7 +1297,7 @@ export function buildIR(program: Program, source = 'tsp') {
               // автоматический источник — тот, что выберет eventSource (без поиска запасного): его доменный тип
               const srcT: T | undefined = src.kind === 'id' ? { k: 'string', ref: about }
                 : src.kind === 'field' ? cg.fromField(ab.fields[src.name])
-                : src.kind === 'derived' ? (() => { try { return cg.translate(ab.derived[src.name], { self: { go: 'x', type: { k: 'model', name: about } } }).type; } catch { return undefined; } })()
+                : src.kind === 'derived' ? (() => { try { return cg.derivedType(about, src.name); } catch { return undefined; } })()
                 : cg.fromField(c.params[src.name]);
               if (srcT === undefined) continue;   // ошибка в самом @derived уже показана на нём
               const st = cg.goOf(srcT), want = cg.goOf(cg.fromField(ef));

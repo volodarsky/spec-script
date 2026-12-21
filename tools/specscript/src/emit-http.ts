@@ -105,10 +105,7 @@ for (const [name, fields] of Object.entries<any>(ir.types)) {
 }
 
 for (const [name, a] of Object.entries<any>(ir.aggregates)) {
-  const derived = Object.entries<string>(a.derived ?? {}).map(([d, e]) => {
-    const t = cg.translate(e, { self: { go: 'x', type: { k: 'model', name } } }).type;
-    return { d, t };
-  });
+  const derived = Object.keys(a.derived ?? {}).map(d => ({ d, t: cg.derivedType(name, d) }));
   const clash = derived.find(({ d }) => a.fields[d]);
   if (clash) throw new Error(`HTTP: ${name}.${clash.d} — и поле, и вычисляемое`);
   dto += `// ${view(name)} — ответ GET ${routes.bases[name]}/{id}: поля и вычисляемые значения.\ntype ${view(name)} struct {\n` +
@@ -451,7 +448,7 @@ for (const [name, fields] of Object.entries<any>(ir.types)) schemas[view(name)] 
 for (const [name, a] of Object.entries<any>(ir.aggregates)) {
   const o: any = objectOf(a.fields, [...Object.keys(a.fields), ...Object.keys(a.derived ?? {})]);
   for (const [d, e] of Object.entries<string>(a.derived ?? {}))
-    o.properties[d] = { ...tSchema(cg.translate(e, { self: { go: 'x', type: { k: 'model', name } } }).type), readOnly: true, description: `вычисляемое: ${e}` };
+    o.properties[d] = { ...tSchema(cg.derivedType(name, d)), readOnly: true, description: `вычисляемое: ${e}` };
   if (ALLOWED) {
     const cmds = allowedPlan(ir, routes, name).map(p => p.cmd);
     o.properties.allowed = { type: 'array', readOnly: true, uniqueItems: true,

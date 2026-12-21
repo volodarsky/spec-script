@@ -10065,6 +10065,8 @@ test('контракт int64: автоматическое событие, сп�
   assert.match(errs(narrow.replace('  Bump(', '  @eventField(Bumped, "reading", "input.delta")\n  Bump(')), /Bumped\.reading.*input\.delta.*@bigint/);
   assert.match(errs(BIG_MODEL.replace('Bumped {', 'Bumped { marks: int64[];')), /Bumped\.marks.*@bigint/);
   assert.match(errs(BIG_MODEL.replace('Bumped {', 'Bumped { delta: int64;')), /Bumped\.delta.*Bump\.delta.*@bigint/);
+  const derived = BIG_MODEL.replace('model Meter {', '@derived("next", "self.reading + 1")\nmodel Meter {');
+  assert.match(errs(derived.replace('Bumped {', 'Bumped { next: int64;')), /Bumped\.next.*@derived Meter\.next.*@bigint/);
   const calc = narrow.replace('  Bump(', '  @eventField(Bumped, "reading", "self.reading + input.delta")\n  Bump(');
   const partial = BIG_SCEN.replace('events: [{ Bumped: { serial: 9223372036854775807, reading: 9007199254740993, step: 1 } }]', 'events: [Bumped]');
   const r = specscript(project(calc, partial), 'check');
@@ -10073,7 +10075,11 @@ test('контракт int64: автоматическое событие, сп�
 });
 
 test('контракт int64: вычисляемое поле, nullable enum и @oneOf из модели в Go, OpenAPI и SDK', { skip: !HAS_GO }, () => {
-  const model = BIG_MODEL.replace('model Meter {', '@derived("mirror", "self.reading")\nmodel Meter {')
+  const model = BIG_MODEL.replace('model Meter {', `@derived("mirror", "self.reading")
+@derived("next", "self.reading < 9223372036854775807 ? 1 + self.reading : 0")
+@derived("chosen", "self.step == 0 ? self.reading - 2 : self.step")
+@derived("count", "self.reading > 0 ? size(self.marks) : self.step + 1")
+model Meter {`)
     .replace('interface MeterCommands {', `interface MeterCommands {
   @by(Actor.Clerk) @from(S.Active) @keepStatus
   Choose(channel?: Channel, @oneOf(#[1, 2], HasUsers) @bigint size?: int64): void;`) +
@@ -10089,6 +10095,8 @@ test('контракт int64: вычисляемое поле, nullable enum и 
     assert.equal(validate(body), true, JSON.stringify(validate.errors));
   for (const body of [{ channel: 'Other' }, { size: 2 }, { size: '3' }]) assert.equal(validate(body), false);
   assert.equal(MeterView.properties.mirror.format, 'int64-decimal');
+  for (const key of ['next', 'chosen']) assert.equal(MeterView.properties[key].format, 'int64-decimal', key);
+  assert.equal(MeterView.properties.count.type, 'integer');
   const sdk = readFileSync(join(dir, 'web/api/zz_api.ts'), 'utf8');
   assert.match(sdk, /mirror: bigint/);
   assert.match(sdk, /channel\?: "Mail" \| "Sms" \| null\n/);
@@ -10101,6 +10109,9 @@ const bad: ChooseRequest = {size: 2}
 // @ts-expect-error значение вне @oneOf
 const other: ChooseRequest = {size: 3n}
 const mirror: MeterView['mirror'] = 9007199254740993n
+const next: MeterView['next'] = 9007199254740994n
+const chosen: MeterView['chosen'] = 9007199254740991n
+const count: MeterView['count'] = 0
 `);
   const client = sh(ts, join(TOOLS, 'node_modules/.bin/tsc'), ['--strict', '--noEmit', '--target', 'es2022', '--module', 'esnext', '--moduleResolution', 'bundler', 'contract.ts']);
   assert.ok(client.ok, client.out);
@@ -10111,6 +10122,7 @@ func TestContract(t *testing.T) {
   if err != nil { t.Fatal(err) }
   var fields map[string]any
   if err := json.Unmarshal(data, &fields); err != nil || fields["mirror"] != "9007199254740993" { t.Fatal(string(data), err) }
+  if fields["next"] != "9007199254740994" || fields["chosen"] != "9007199254740991" || fields["count"] != float64(0) { t.Fatal(string(data)) }
   var req ChooseRequest
   if err := json.Unmarshal([]byte(\`{"channel":null,"size":"2"}\`), &req); err != nil { t.Fatal(err) }
   in, err := req.input()
@@ -10119,4 +10131,52 @@ func TestContract(t *testing.T) {
 `);
   const test = sh(join(dir, 'go'), 'go', ['test', '-mod=mod', './api']);
   assert.ok(test.ok, test.out);
+});
+
+test('контракт int64: показание связанного счётчика в проекции и событии', () => {
+  const expr = 'has(self.parentId) ? self.parent.reading : 0';
+  const model = BIG_MODEL.replace('model Meter {', 'model Meter { @ref(Meter, "parent") parentId?: string;')
+    .replace('reading: "self.reading"', `reading: "${expr}"`)
+    .replace('  Bump(', `  @eventField(Bumped, "reading", "${expr}")\n  Bump(`);
+  const scenarios = SCEN(`
+  - id: m/parent
+    section: s
+    title: Показание родителя и ноль для счётчика без родителя
+    given: { Meter: [{ id: m-1, status: Active, reading: 9007199254740993 }, { id: m-2, status: Active, parentId: m-1, reading: 1 }] }
+    query: { Readings: { from: 0 }, by: Clerk }
+    then: { items: [{ reading: 9007199254740993 }, { reading: 0 }] }
+  - id: m/event
+    section: s
+    title: Событие со значением из связанной записи
+    given: { Meter: [{ id: m-1, status: Active, reading: 9007199254740993 }, { id: m-2, status: Active, parentId: m-1, reading: 1 }] }
+    when: { Bump: { delta: 1 }, on: m-2, by: Clerk }
+    then:
+      Meter: { id: m-2, reading: 2 }
+      events: [{ Bumped: { reading: 9007199254740993 } }]
+  - id: m/root
+    section: s
+    title: Событие без родителя
+    given: { Meter: { id: m-1, status: Active, reading: 4 } }
+    when: { Bump: { delta: 1 }, by: Clerk }
+    then:
+      Meter: { reading: 5 }
+      events: [{ Bumped: { reading: 0 } }]
+`);
+  const dir = project(model, scenarios);
+  const checked = specscript(dir, 'check');
+  assert.ok(checked.ok, checked.out);
+  const generated = specscript(dir, 'gen');
+  assert.ok(generated.ok, generated.out);
+  if (HAS_GO) {
+    const run = sh(join(dir, 'go'), 'go', ['test', '-mod=mod', './tests']);
+    assert.ok(run.ok, run.out);
+  }
+  for (const [source, expected] of [
+    [model.replace('model Reading { @bigint', 'model Reading {'), /Reading\.reading.*@bigint/],
+    [model.replace('Bumped { serial: Serial; @bigint', 'Bumped { serial: Serial;'), /Bumped\.reading.*@bigint/],
+  ] as const) {
+    const bad = specscript(project(source, scenarios), 'ir');
+    assert.equal(bad.ok, false, bad.out);
+    assert.match(bad.out, expected);
+  }
 });

@@ -71,7 +71,7 @@ function joinRef(a: T, b: T, clash: (ua: string, ub: string) => never): T {
   if (a.k === 'int' && b.k === 'int') {
     if (a.unit && b.unit && a.unit !== b.unit) clash(a.unit, b.unit);
     const unit = a.unit ?? b.unit;
-    return unit ? { k: 'int', unit } : { k: 'int' };
+    return { k: 'int', ...(unit ? { unit } : {}), ...(a.big || b.big ? { big: true } : {}) };
   }
   if (a.k !== 'string' || b.k !== 'string') return a;
   const { ref, actor, open, ...rest } = a;
@@ -115,7 +115,7 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
   function derivedType(agg: string, name: string): T {
     const key = `${agg}.${name}`;
     if (!derivedTypes.has(key))
-      derivedTypes.set(key, resolve(ir.aggregates[agg].derived[name], { self: { go: 'x', type: { k: 'model', name: agg } } }).type);
+      derivedTypes.set(key, resolveAs('derived', ir.aggregates[agg].derived[name], { self: { go: 'x', type: { k: 'model', name: agg } } }).type);
     return derivedTypes.get(key)!;
   }
 
@@ -123,6 +123,10 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
   type R = TNode & { key?: string; jsonKey?: [string, string] };
 
   function resolve(expr: string, scope: Scope, want?: T, assume?: string): Resolved {
+    return resolveAs('expression', expr, scope, want, assume);
+  }
+
+  function resolveAs(mode: 'expression' | 'derived', expr: string, scope: Scope, want?: T, assume?: string): Resolved {
     const pure = Object.keys(scope).every(k => k === 'self');
     // Постусловие (@ensures): в его области есть result — запись после команды. Связанные записи не загружаются:
     // переход по связи запрещён на любом шаге пути (self, result, переменная макроса, раскрытые @let и @rule),
@@ -251,12 +255,15 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
     // ± — одной единицы (результат — она); × на число без единицы сохраняет её; составное (× двух величин, /, %) — без единицы
     function arith(op: string, a: R, b: R): T {
       const ua = unitOf(a.type), ub = unitOf(b.type);
+      // У @derived нет объявленного типа назначения. Формат HTTP выводим из операндов.
+      // У записи по выражению в поле с явным типом диапазон результата проверяет симулятор.
+      const wide = mode === 'derived' && [a, b].some(x => x.type.k === 'int' && x.type.big);
+      let unit: string | undefined;
       if (op === '+' || op === '-') {
         if (ua && ub && ua !== ub) fail(`${op}: разные единицы — ${text(a)} в ${ua}, ${text(b)} в ${ub}`);
-        return ua ?? ub ? { k: 'int', unit: (ua ?? ub)! } : INT;
-      }
-      if (op === '*' && !(ua && ub) && (ua ?? ub)) return { k: 'int', unit: (ua ?? ub)! };
-      return INT;
+        unit = ua ?? ub;
+      } else if (op === '*' && !(ua && ub)) unit = ua ?? ub;
+      return { k: 'int', ...(unit ? { unit } : {}), ...(wide ? { big: true } : {}) };
     }
     // ссылки разных известных видов равны не бывают; actor.id — id того, кто выполняет: вид зависит от роли
     function sameKind(x: R, y: R) {
@@ -605,5 +612,5 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
     return done(typed(ast, want?.k === 'ptr' ? want.of : want));
   }
 
-  return { resolve, fromField, show };
+  return { resolve, derivedType, fromField, show };
 }

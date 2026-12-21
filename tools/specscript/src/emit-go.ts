@@ -131,9 +131,6 @@ function argGo(e: string, scope: Scope, param: any, when?: string): string {
 // own — событие о самом агрегате: значение @eventField посчитано в ветке заранее (ev<Событие><Поле>, по состоянию до команды).
 // Разделитель «_»: иначе Edited.byName и EditedBy.name дали бы одно имя evEditedByName.
 const evVar = (event: string, field: string) => `ev${event}_${field}`;
-// тип Go вычисляемого поля (метод x.<Имя>()): как у его выражения
-const derivedType = (agg: string, name: string): T =>
-  cg.translate(ir.aggregates[agg].derived![name], { self: { go: 'x', type: { k: 'model', name: agg } } } as any).type;
 function eventValue(event: string, about: string, cmd: any, v: string, field: string, own: boolean): string {
   const src = eventSource(ir, about, cmd, field, own ? { event } : undefined)!;
   const want = ir.events[event][field], a = ir.aggregates[about];
@@ -142,7 +139,7 @@ function eventValue(event: string, about: string, cmd: any, v: string, field: st
   // необязательное в обязательное — значение (нет значения — нулевое, как Deref)
   const to = (code: string, type: T) => type.k === 'ptr' && !want.optional ? `${RT}.Deref(${code})` : cg.toWant({ code, type }, cg.fromField(want));
   if (src.kind === 'id') return to(`${v}.ID`, { k: 'string' } as T);
-  if (src.kind === 'derived') return to(`${v}.${pascal(src.name)}()`, derivedType(about, src.name));
+  if (src.kind === 'derived') return to(`${v}.${pascal(src.name)}()`, cg.derivedType(about, src.name));
   const from = src.kind === 'field' ? a.fields[src.name] : cmd.params[src.name];
   return to(`${src.kind === 'field' ? v : 'in'}.${pascal(src.name)}`, cg.fromField(from));
 }

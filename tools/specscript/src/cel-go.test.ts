@@ -15,6 +15,23 @@ const scope: Scope = { self: { go: 'x', type: { k: 'model', name: 'A' } }, input
 const go = (e: string) => cg.translate(e, scope).code;
 const fails = (e: string, msg: string) => assert.throws(() => go(e), (err: Error) => err.message.includes(msg));
 
+test('@derived сохраняет диапазон и единицы в цепочке вычислений', () => {
+  const fields = { ...ir.aggregates.A.fields, reading: { type: 'int', unit: 'Wh', big: true } };
+  const derived = {
+    delta: 'self.reading - 1', twice: '2 * self.delta', half: 'self.twice / 2',
+    remainder: 'self.reading % 10', fallback: 'self.n > 0 ? 0 : self.delta',
+    count: 'self.reading > 0 ? 1 : self.n', plain: 'self.n + 1',
+  };
+  const gen = createCelGo({ ...ir, aggregates: { A: { fields, derived } } }, pascal);
+  for (const key of ['twice', 'fallback', 'delta'])
+    assert.deepEqual(gen.derivedType('A', key), { k: 'int', unit: 'Wh', big: true }, key);
+  for (const key of ['half', 'remainder'])
+    assert.deepEqual(gen.derivedType('A', key), { k: 'int', big: true }, key);
+  for (const key of ['count', 'plain'])
+    assert.deepEqual(gen.derivedType('A', key), { k: 'int' }, key);
+  assert.deepEqual(gen.translate('self.twice', scope).type, gen.derivedType('A', 'twice'));
+});
+
 test('ветка отказа снимает отрицание только в корне CEL', () => {
   assert.equal(cg.translate('!has(self.due)', scope).inverted, 'x.Due != nil');
   assert.equal(cg.translate('!(self.n > 0)', scope).inverted, 'x.N > 0');

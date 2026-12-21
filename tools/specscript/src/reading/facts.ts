@@ -40,7 +40,7 @@ export function derivedType(ir: IR, agg: string, name: string): any {
   let t = typers.get(ir);
   if (!t) typers.set(ir, t = createCelTyped(ir));
   try {
-    const r = t.resolve((ir.aggregates[agg] as any).derived[name], { self: { go: 'x', type: { k: 'model', name: agg } } } as any).type as any;
+    const r = t.derivedType(agg, name);
     const x = r.k === 'ptr' ? r.of : r;
     return x.k === 'int' ? { type: 'int', ...(x.unit ? { unit: x.unit } : {}), ...(x.big ? { big: true } : {}) } : x.k === 'bool' ? { type: 'boolean' } : x.k === 'string' ? { type: 'string' } : undefined;
   } catch { return undefined; }

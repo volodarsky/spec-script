@@ -446,7 +446,7 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
 
   // связи, прочитанные из выражений как поля («Агрегат.связь») — с прошлого вызова takeNeeds: им нужны загрузчики (loaderName)
   const takeNeeds = (): string[] => { const out = [...needs].sort(); needs.clear(); return out; };
-  return { translate, fromField, goOf, toWant, takeNeeds };
+  return { translate, fromField, derivedType: typedCel.derivedType, goOf, toWant, takeNeeds };
 }
 
 // Имя хранилища агрегата в Go: Invoices, DictCurrencies (согласная + y -> ies); остальное — просто s (как было: имена — часть кода impl/).
