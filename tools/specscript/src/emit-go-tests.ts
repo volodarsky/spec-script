@@ -171,7 +171,7 @@ export function emitTests(): void {
   const register = scenarioNames();
 
   for (const f of readdirSync('spec').filter(f => f.endsWith('.scenarios.yaml')).sort()) {
-    const file = loadScenarios(`spec/${f}`, undefined, register);
+    const file = loadScenarios(`spec/${f}`, undefined, register, ir);
     for (const [id, x] of resolveScenarioIds(ir, file)) if (x.errors.length) throw new Error(`${id}: ${x.errors[0]}`);   // запись id «агрегат_число» -> id домена
     s += `// ---------- spec/${f} ----------\n\n`;
     const fileStart = s.length;

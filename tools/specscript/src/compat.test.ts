@@ -33,7 +33,7 @@ test('снимки IR 0.20.0 и 1.0.0: план совпадает с текущ
     const model = await compileModel(report);
     assert.ok(model, JSON.stringify(report.summary));
     const current = parseIR(JSON.stringify(model.ir), 'текущая модель');
-    const files = loadScenarioSet(report);
+    const files = loadScenarioSet(report, [], current);
     assert.equal(report.summary.errors, 0);
     const ids = observationKeys(files);   // многошаговые — по наблюдению на шаг
     assert.ok(ids.length > 150, `сценариев: ${ids.length}`);

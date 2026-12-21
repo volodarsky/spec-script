@@ -12,7 +12,7 @@ import { loadProfile, type Profile } from './rel.ts';
 import { snake } from './storage-ir.ts';
 import { idWalker, plain } from './scenario-ids.ts';
 import { scaledValue } from './scale.ts';
-import { INT64_MIN, INT64_MAX, bigOn, canonInt, inInt64, irHasBig, outOfInt64, setBig } from './bigint.ts';
+import { INT64_MIN, INT64_MAX, canonInt, inInt64, irHasBig, outOfInt64 } from './bigint.ts';
 import { MOMENT_RE } from './moment.ts';
 import { IR_VERSION, normalizeCommand, type Branch, type Command, type CommandSource, type Creates, type Invocation, type SourcePoint } from './command-ir.ts';
 export type { Branch, Command, Creates, Invocation } from './command-ir.ts';
@@ -368,6 +368,7 @@ export function stepWorlds(ir: IR, f: StepsScenario): Record<string, Record<stri
 // self — агрегат команды из given (с вычисляемыми полями); связи в выражении id — не вычислить: id нужен в then.created.
 // world — мир перед шагом многошагового сценария (F01): занятые id и запись команды — из него, а не из given
 export function createdIdOf(ir: IR, sc: CommandScenario, type: string, crType: string, nth = 0, world?: Record<string, Record<string, Dict>>): string {
+  const { celValue, withDerived } = modelValues(ir);
   const cmd: any = ir.aggregates[type].commands[sc.when.command], F = !!cmd.factory;
   const ctx: Dict = { input: sc.when.args, actor: { id: sc.when.as ?? '' } };
   const agg = ir.aggregates[type];
@@ -469,7 +470,6 @@ export function parseIR(text: string, path: string): IR {
     }
   }
   ir.irVersion = IR_VERSION;
-  setBig(irHasBig(ir));   // @bigint: точные целые в сценариях и CEL (src/bigint.ts)
   return ir;
 }
 
@@ -558,7 +558,7 @@ export function scenarioMoments(_path: string, moments: MomentIssue[], _ir?: IR)
 }
 export function loadScenarios(path: string, points?: SourcePoint[], register?: ReturnType<typeof scenarioNames>, ir?: IR): ScenarioFile {
   const moments: MomentIssue[] = [];
-  const doc = scenarioDocument(readFileSync(path, 'utf8'), path, points, register, moments).doc;
+  const doc = scenarioDocument(readFileSync(path, 'utf8'), path, { points, register, moments, ir }).doc;
   doc.momentWarnings = scenarioMoments(path, moments, ir);
   delete doc.fixtures;
   // сценарии как записаны — для обхода по типам модели (src/scenario-ids.ts): вид id проверяется до упрощения записи
@@ -806,12 +806,12 @@ const toCel = (v: unknown): unknown =>
 // модель с @bigint: целое вне точного диапазона number — bigint (поле без отметки проверит запись), вне int64 — ошибка
 const bigFromCel = (v: bigint) => { if (!inInt64(v)) throw new RangeError(`${outOfInt64(v)}: переполнение`); return canonInt(v); };
 // целое результата (итоги сводок, вычисления): без @bigint в модели — точно до 2^53, с ним — до int64
-export const resultInteger = (v: bigint | number): number | bigint => (bigOn() ? bigFromCel(BigInt(v)) : scenarioInteger(v));
-const fromCel = (v: unknown): unknown =>
-  typeof v === 'bigint' ? (bigOn() ? bigFromCel(v) : scenarioInteger(v))
-  : Array.isArray(v) ? v.map(fromCel)
-  : v instanceof Map ? Object.fromEntries([...v].map(([k, x]) => [k, fromCel(x)]))
-  : v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fromCel(x)]))
+export type IntegerResult = (v: bigint | number) => bigint | number;
+const fromCel = (v: unknown, integer: IntegerResult): unknown =>
+  typeof v === 'bigint' ? integer(v)
+  : Array.isArray(v) ? v.map(x => fromCel(x, integer))
+  : v instanceof Map ? Object.fromEntries([...v].map(([k, x]) => [k, fromCel(x, integer)]))
+  : v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fromCel(x, integer)]))
   : v;
 
 // Отложенное чтение связи команды (10): записи по id из параметра нет — в контексте метка Missing. Выражение, которое
@@ -824,7 +824,7 @@ export class MissingRecord extends Error {
   readonly relation: string; readonly given?: string;
   constructor(relation: string, given?: string) { super(given ?? `нет записи по связи «${relation}»`); this.relation = relation; this.given = given; }
 }
-export const celValue = (expr: string, ctx: Dict): unknown => {
+export const celValue = (expr: string, ctx: Dict, integer: IntegerResult = scenarioInteger): unknown => {
   let touched: Missing | undefined;
   // метка — и в контексте, и внутри значения (self.team по полю, R10): обращение к ней — MissingRecord
   const object = (v: Dict): Dict => {
@@ -842,7 +842,7 @@ export const celValue = (expr: string, ctx: Dict): unknown => {
   try { out = { v: env.evaluate(rewrite(jsonRewrite(expr)), top) }; } catch (e) { out = { e }; }
   if (touched) throw new MissingRecord(touched.relation, touched.given);
   if ('e' in out) throw out.e;
-  return fromCel(out.v);
+  return fromCel(out.v, integer);
 };
 
 // Набор значений (Record<unknown>): значение по ключу — строкой, как в Go (specrt.JSONString) и SQL (->>): self.extra.k,
@@ -877,18 +877,24 @@ function jsonRewrite(expr: string): string {
 }
 const jsonGet = (m: any, k: string) => (m instanceof Map ? m.get(k) : m?.[k]);
 const jsonStr = (v: unknown): string => v === null || v === undefined ? '' : typeof v === 'string' ? v
-  : typeof v === 'boolean' || typeof v === 'bigint' || typeof v === 'number' ? String(v) : JSON.stringify(fromCel(v));
+  : typeof v === 'boolean' || typeof v === 'bigint' || typeof v === 'number' ? String(v) : JSON.stringify(fromCel(v, BigInt));
 env.registerFunction('specJsonStr(dyn, string): string', (m: any, k: string) => jsonStr(jsonGet(m, k)))
   .registerFunction('specJsonHas(dyn, string): bool', (m: any, k: string) => { const v = jsonGet(m, k); return v !== null && v !== undefined; });
 export const cel = (expr: string, ctx: Dict): boolean => celValue(expr, ctx) === true;
 
-// Состояние + вычисляемые поля
-// (по порядку объявления: следующее поле может ссылаться на предыдущее, например remaining на total)
-export const withDerived = (agg: Aggregate, s: Dict): Dict => {
-  const out = { ...s };
-  for (const [k, e] of Object.entries(agg.derived ?? {})) out[k] = celValue(e, { self: out });
-  return out;
-};
+// Режим вычислений принадлежит конкретной модели. Загрузка другого снимка
+// (например, в diff) не влияет на уже созданный симулятор.
+export function modelValues(ir: IR) {
+  const resultInteger: IntegerResult = irHasBig(ir) ? v => bigFromCel(BigInt(v)) : scenarioInteger;
+  const evaluate = (expr: string, ctx: Dict) => celValue(expr, ctx, resultInteger);
+  function withDerived(agg: Aggregate, state: Dict): Dict {
+    // Следующее поле может ссылаться на предыдущее, например remaining на total.
+    const out = { ...state };
+    for (const [k, e] of Object.entries(agg.derived ?? {})) out[k] = evaluate(e, { self: out });
+    return out;
+  }
+  return { celValue: evaluate, resultInteger, withDerived };
+}
 
 // Параметры-ссылки (@ref, @refs) на агрегат: пустой код — InvalidInput «<параметр>: поле обязательно» до поиска значения
 // и до @guard (#3), у необязательной ссылки и у элемента списка тоже; справочник по enum проверяется как enum.

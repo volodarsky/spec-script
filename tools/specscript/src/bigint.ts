@@ -9,11 +9,6 @@ export const INT64_MIN = -(2n ** 63n), INT64_MAX = 2n ** 63n - 1n;
 const edge = 2n ** 53n;
 export const precisionEdges = [edge - 1n, edge, edge + 1n, -edge + 1n, -edge, -edge - 1n] as const;
 
-// модель с @bigint: включает точную форму в разборе сценариев и в CEL (выставляют compileModel и parseIR)
-let BIG = false;
-export const setBig = (on: boolean) => { BIG = on; };
-export const bigOn = () => BIG;
-
 export const inInt64 = (v: bigint) => v >= INT64_MIN && v <= INT64_MAX;
 // одна форма целого: number, если точно представимо, иначе bigint
 export const canonInt = (v: bigint): number | bigint => (v >= -BigInt(Number.MAX_SAFE_INTEGER) && v <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(v) : v);
@@ -35,7 +30,7 @@ export function wireOf(fields: Record<string, any> | undefined, v: unknown, type
 
 // IR с отметкой @bigint: в типе поля или параметра (и элемента списка) — big: true
 export const irHasBig = (ir: unknown): boolean => {
-  const walk = (x: any): boolean => !!x && typeof x === 'object' && (x.big === true || Object.values(x).some(walk));
+  const walk = (x: any): boolean => !!x && typeof x === 'object' && (bigOne(x) || Object.values(x).some(walk));
   return walk(ir);
 };
 

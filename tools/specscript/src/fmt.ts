@@ -6,7 +6,7 @@ import { createSourceFile, formatTypeSpec, NodeHost } from '@typespec/compiler';
 import { format } from 'prettier';
 import { compileModel } from './compile-model.ts';
 import { reportFor } from './diagnostics.ts';
-import { parseScenarioYaml, scenarioDocument, type MomentIssue } from './scenario-yaml.ts';
+import { scenarioDocument, type MomentIssue } from './scenario-yaml.ts';
 import { scenarioMoments, type IR } from './lib.ts';
 
 const args = process.argv.slice(2);
@@ -32,16 +32,17 @@ async function formatted(file: string, text: string, ir: IR, warn = false) {
   if (file.endsWith('.tsp')) return formatTypeSpec(text, opts);
   const parse = (input: string, show = false) => {
     const moments: MomentIssue[] = [];
-    const { doc } = scenarioDocument(input, file, undefined, undefined, moments);
+    const { doc } = scenarioDocument(input, file, { moments, ir });
     const warnings = scenarioMoments(file, moments, ir);
     if (show) for (const d of warnings) report.add(d);
     return doc;
   };
+  const raw = (input: string) => scenarioDocument(input, undefined, { ir }).doc;
   const before = parse(text, warn);
   const result = await format(text, { ...opts, parser: 'yaml', proseWrap: 'preserve' });
   // Сравнение включает порядок ключей и десятичную запись @scale, например 60.00.
   if (JSON.stringify(before) !== JSON.stringify(parse(result)) ||
-      JSON.stringify(parseScenarioYaml(text)) !== JSON.stringify(parseScenarioYaml(result)))
+      JSON.stringify(raw(text)) !== JSON.stringify(raw(result)))
     throw new Error('после форматирования изменились данные или порядок ключей YAML');
   return result;
 }

@@ -64,7 +64,7 @@ const addExample = (sc: Scenario, step?: number) => {
   byCommand.set(key, list);
 };
 for (const f of files) {
-  const file = loadScenarios(`spec/${f}`);
+  const file = loadScenarios(`spec/${f}`, undefined, undefined, ir);
   for (const sc of file.scenarios) addExample(sc);
   // шаги многошаговых (F01): пример операции шага — ссылка на шаг
   for (const fl of file.flows ?? []) fl.steps.forEach((st, n) => addExample({ id: fl.id, section: fl.section, title: `${fl.title} — шаг ${n + 1}`, given: fl.given,

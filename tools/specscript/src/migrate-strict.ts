@@ -209,7 +209,7 @@ function withoutRetired(text: string): string {
 const momentFiles = existsSync(join(work, 'spec')) ? readdirSync(join(work, 'spec')).filter(x => x.endsWith('.scenarios.yaml')).sort() : [];
 for (const f of momentFiles) {
   const file = `spec/${f}`, moments: MomentIssue[] = [];
-  try { scenarioDocument(textOf(file), file, undefined, undefined, moments); } catch { /* прочие ошибки файла покажет check */ }
+  try { scenarioDocument(textOf(file), file, { moments }); } catch { /* прочие ошибки файла покажет check */ }
   for (const m of moments) fixMoment({ ...m.diagnostic, field: m.diagnostic.field ?? 'at' });
 }
 applyEdits();

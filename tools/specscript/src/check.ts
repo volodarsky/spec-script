@@ -8,7 +8,7 @@ import { generatorRefusal } from './go-names.ts';
 import { compilerCode } from './codes.ts';
 import { readdirSync } from 'node:fs';
 import {
-  loadIR, loadScenarios, withDerived, instantiate, givenIds, thenIds, branchesOf, createsOf, intRange, ownerOf, viewOwnerOf, agentParams, BUILTIN_ERRORS,
+  loadIR, loadScenarios, instantiate, givenIds, thenIds, branchesOf, createsOf, intRange, ownerOf, viewOwnerOf, agentParams, BUILTIN_ERRORS,
   createdIdOf, resolveScenarioIds, showIds, stepWorlds,
   type Aggregate, type Command, type Field, type CommandScenario, type Dict, type IR, type Scenario, type ScenarioFile, type QueryScenario, type ReadScenario, type ScenarioIds, type StepsScenario, type Step as ScenarioStep,
 } from './lib.ts';
@@ -212,7 +212,7 @@ function same(a: unknown, b: unknown) { return !difference(noNulls(b) ?? null, n
 // then.unchanged (F02): после действия — как до него; у записи — поля модели и вычисляемые; others — все записи,
 // которых нет в then. Как и у then.<Вид>: неизменное поле симулятор проверяет и у команды с кодом агента (impl/);
 // что код агента его не трогает — проверяет Go-тест
-function unchangedBroken(ir: IR, sc: CommandScenario, world: World, after: World): string[] {
+function unchangedBroken(ir: IR, sc: CommandScenario, world: World, after: World, withDerived: ReturnType<typeof createSimulator>['withDerived']): string[] {
   if ('error' in sc.then || !sc.then.unchanged) return [];
   const out: string[] = [];
   const listed = new Set(Object.entries<Dict[]>(sc.then.states).flatMap(([t, l]) => (thenIds(ir, sc.given, t, l) as string[]).map(id => `${t}|${id}`)));
@@ -254,6 +254,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   const PG = loadProfile().storage?.kind === 'postgres';
   const STUB_TARGETS = loadProfile().storage?.kind === 'postgres' ? stubPlan(ir, buildRel(ir, loadProfile())).targets : new Set<string>();
   const sim = createSimulator(ir, STUB_TARGETS);
+  const { withDerived } = sim;
   const { kinds: KINDS, prefix: PREFIX, refType, reservedIn, reservedText, violated } = sim;   // вид id агрегата: строка, число из базы (storage.keys: bigint), UUID (@externalId)
   let current: { scenario: string; location: SourcePoint; command?: string } | undefined;
   const earlyRemarks: string[] = [];   // замечания, найденные при прогоне сценариев
@@ -741,7 +742,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
           // гарантии (F02) — к наблюдению: diff отличает изменение, нарушающее then.unchanged или eventsInOrder
           if (!('error' in sc.then)) {
             const order = orderBroken(sc, out.events);
-            const broken = [...unchangedBroken(ir, sc, world, out.world), ...(order ? [order] : [])];
+            const broken = [...unchangedBroken(ir, sc, world, out.world, withDerived), ...(order ? [order] : [])];
             if (broken.length) { const g = guarantees.get(results) ?? new Map<string, string[]>(); guarantees.set(results, g); g.set(rkey(sc), broken.map(m => STEP.prefix + m)); }
           }
         }
@@ -788,7 +789,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
               fail(sc.id, `then: ${name}.${k} = ${JSON.stringify(v)}, модель даёт ${JSON.stringify(got[k])}${where(got[k], v)}`);
         });
         // then.unchanged (F02) — unchangedBroken
-        for (const m of unchangedBroken(ir, sc, world, out.world)) fail(sc.id, m);
+        for (const m of unchangedBroken(ir, sc, world, out.world, withDerived)) fail(sc.id, m);
         // созданные одного вида — по порядку: then.created: Вид: [ … ]
         const nthOf = (t: string, n: number) => out.created.filter(y => y.type === t)[n];
         for (const t of new Set(out.created.map(m => m.type))) {

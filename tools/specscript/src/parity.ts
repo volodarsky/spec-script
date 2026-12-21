@@ -10,7 +10,7 @@ import { loadScenarioSet, observeRead, traceCommand, traceFlow, type FlowObserva
 import { compileModel } from './compile-model.ts';
 import { InputError, reportFor } from './diagnostics.ts';
 import { CODES } from './codes.ts';
-import { agentParams, DEFAULT_AT, loadIR, ownerOf, parseIR, resolveScenarioIds, viewOwnerOf, withDerived, type Dict, type IR, type QueryScenario, type ReadScenario, type StepsScenario } from './lib.ts';
+import { agentParams, DEFAULT_AT, loadIR, ownerOf, parseIR, resolveScenarioIds, viewOwnerOf, modelValues, type Dict, type IR, type QueryScenario, type ReadScenario, type StepsScenario } from './lib.ts';
 import { loadProfile } from './rel.ts';
 import { markProblem } from './generation.ts';
 import { planDiff } from './plan-diff.ts';
@@ -49,6 +49,7 @@ function readComparable(ir: IR, f: ReadFixture, out: Dict, go: boolean, world?: 
     const clean = (r: Dict) => Object.fromEntries(Object.entries(r).filter(([k, x]) => !(x == null && (x === undefined || optional.has(k) || !go))));
     return { items: rows.map(clean), ...more, ...base };
   }
+  const { withDerived } = modelValues(ir);
   return { ids: out.ids, rows: go ? out.rows.map((x: Dict) => stateOf(ir, T, x, true))
     : out.ids.map((id: string) => stateOf(ir, T, withDerived(ir.aggregates[T], world![T][id]), false)), ...more, ...base };
 }

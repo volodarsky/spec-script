@@ -3,7 +3,7 @@
 // умолчания -> пустой набор json -> базовый образец -> образец статуса -> given -> статус; null удаляет значение.
 // Входные объекты не меняются: слои копируются, исходная запись сценария хранится отдельно.
 
-import { instantiate, givenIds, withDerived, momentOf, idNumber, type IdNotation, type Dict, type IR, type Aggregate } from '../lib.ts';
+import { instantiate, givenIds, modelValues, momentOf, idNumber, type IdNotation, type Dict, type IR, type Aggregate } from '../lib.ts';
 import { scaledValue } from '../scale.ts';
 import { labelOf, moneyLabel, shownValue, words, type ShowOptions } from '../labels.ts';
 import { createCelTyped } from '../cel-typed.ts';
@@ -42,7 +42,7 @@ export function derivedType(ir: IR, agg: string, name: string): any {
   try {
     const r = t.resolve((ir.aggregates[agg] as any).derived[name], { self: { go: 'x', type: { k: 'model', name: agg } } } as any).type as any;
     const x = r.k === 'ptr' ? r.of : r;
-    return x.k === 'int' ? { type: 'int', ...(x.unit ? { unit: x.unit } : {}) } : x.k === 'bool' ? { type: 'boolean' } : x.k === 'string' ? { type: 'string' } : undefined;
+    return x.k === 'int' ? { type: 'int', ...(x.unit ? { unit: x.unit } : {}), ...(x.big ? { big: true } : {}) } : x.k === 'bool' ? { type: 'boolean' } : x.k === 'string' ? { type: 'string' } : undefined;
   } catch { return undefined; }
 }
 
@@ -92,7 +92,7 @@ export function recordFacts(ir: IR, aggName: string, given: Dict): { state: Dict
   const facts = [...by.values()];
   const derived = (agg as any).derived ?? {};
   if (Object.keys(derived).length) {
-    const full = withDerived(agg, normalizeState(agg, state));
+    const full = modelValues(ir).withDerived(agg, normalizeState(agg, state));
     for (const [k, expr] of Object.entries<string>(derived)) {
       const operands = [...new Set([...expr.matchAll(/\bself\.(\w+)/g)].map(m => m[1]))];
       if (!operands.every(o => by.has(o) && !by.get(o)!.absent)) continue;   // нет операнда — не вычисляем

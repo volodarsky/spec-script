@@ -1,9 +1,9 @@
 // Проверяем служебные ключи до нормализации: иначе опечатка в ожидании может исчезнуть
 // и из симулятора, и из Go-теста. Поля конкретных агрегатов проверяет check по IR.
 import { LineCounter, isNode, parseDocument, visit } from 'yaml';
-import type { Dict } from './lib.ts';
+import type { Dict, IR } from './lib.ts';
 import { InputError } from './diagnostics.ts';
-import { bigOn, inInt64, outOfInt64 } from './bigint.ts';
+import { irHasBig, inInt64, outOfInt64 } from './bigint.ts';
 import type { SourcePoint } from './command-ir.ts';
 import { expandScenarios } from './scenario-examples.ts';
 import { scenarioNames } from './scenario-names.ts';
@@ -231,7 +231,13 @@ function validate(doc: Dict, location: (path: (string | number)[]) => SourcePoin
 // Дробные числа без кавычек сохраняем строками для @scale: 60.00 и 60 — разные записи.
 // moments — куда сложить моменты сценария не в форме RFC 3339 (строки); без него такой момент — ошибка
 export type MomentIssue = InputError & { op?: 'when' | 'query' | 'read'; operation?: string };
-export function scenarioDocument(text: string, file?: string, points?: SourcePoint[], register?: ReturnType<typeof scenarioNames>, moments?: MomentIssue[]) {
+type ScenarioOptions = {
+  points?: SourcePoint[];
+  register?: ReturnType<typeof scenarioNames>;
+  moments?: MomentIssue[];
+  ir?: IR;
+};
+export function scenarioDocument(text: string, file?: string, { points, register, moments, ir }: ScenarioOptions = {}) {
   const lines = new LineCounter();
   const d = parseDocument(text, { lineCounter: lines });
   const pos = (offset: number) => {
@@ -243,12 +249,13 @@ export function scenarioDocument(text: string, file?: string, points?: SourcePoi
     throw new InputError({ source: 'scenario', code: 'scenario.yaml', severity: 'error', location: pos(e.pos[0]), message: e.message },
       `${file ? `${file}: ` : ''}${e.message}`);
   }
+  let allowBig: boolean | undefined;
   visit(d, { Scalar(_key, node) {
     if (node.type !== 'PLAIN' || typeof node.value !== 'number') return;
     if (/^[+-]?\d+\.\d+$/.test(node.source ?? '')) node.value = node.source;
     else if (!Number.isSafeInteger(node.value)) {
       // модель с @bigint: целое по цифрам записи (тип поля проверит загрузка сценария), вне int64 — ошибка
-      const exact = bigOn() && /^[+-]?\d+$/.test(node.source ?? '') ? BigInt((node.source as string).replace(/^\+/, '')) : undefined;
+      const exact = (allowBig ??= irHasBig(ir)) && /^[+-]?\d+$/.test(node.source ?? '') ? BigInt((node.source as string).replace(/^\+/, '')) : undefined;
       if (exact !== undefined && inInt64(exact)) { node.value = exact; return; }
       const location = pos(node.range![0]), message = exact !== undefined ? outOfInt64(node.source as string) : `«${node.source}» — число вне точного диапазона целых сценария`;
       throw new InputError({ source: 'scenario', code: 'scenario.integer', severity: 'error', location, message },
@@ -269,5 +276,5 @@ export function scenarioDocument(text: string, file?: string, points?: SourcePoi
 }
 
 export function parseScenarioYaml(text: string, file?: string, points?: SourcePoint[], register?: ReturnType<typeof scenarioNames>): any {
-  return scenarioDocument(text, file, points, register).doc;
+  return scenarioDocument(text, file, { points, register }).doc;
 }

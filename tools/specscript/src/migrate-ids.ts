@@ -91,7 +91,7 @@ for (const file of files) {
   const text = readFileSync(file, 'utf8');
   texts.set(file, text);
   FILE = file;
-  const list = scenarioDocument(text, file).tree.get('scenarios', true) as Node;
+  const list = scenarioDocument(text, file, { ir }).tree.get('scenarios', true) as Node;
   for (const sc of yamlNodes.seq(list) ?? []) walk.scenario(sc);
 }
 

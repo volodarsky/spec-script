@@ -50,10 +50,10 @@ export type Book = {
 export const byName = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 // root — каталог проекта; путь в книге — относительно него (spec/<файл>), без абсолютных путей машины
-export function readSpecFiles(root = '.'): SpecFile[] {
+export function readSpecFiles(root = '.', ir = loadIR(join(root, 'out/model.ir.json'))): SpecFile[] {
   const register = scenarioNames();   // id уникальны во всех файлах: на них ссылаются якоря
   return readdirSync(join(root, 'spec')).filter(f => f.endsWith('.scenarios.yaml')).sort(byName)
-    .map(f => ({ path: `spec/${f}`, file: loadScenarios(join(root, 'spec', f), undefined, register) }));
+    .map(f => ({ path: `spec/${f}`, file: loadScenarios(join(root, 'spec', f), undefined, register, ir) }));
 }
 
 const anchorPart = (s: string) => s.replace(/[^a-zA-Z0-9-]+/g, '-');
@@ -144,5 +144,6 @@ const opt = (o: any, keys: string[]) => Object.fromEntries(keys.filter(k => o[k]
 
 // из каталога проекта: IR из out/, сценарии из spec/, профиль
 export function loadBook(): Book {
-  return buildBook(loadIR('out/model.ir.json'), readSpecFiles(), loadProfile());
+  const ir = loadIR('out/model.ir.json');
+  return buildBook(ir, readSpecFiles('.', ir), loadProfile());
 }

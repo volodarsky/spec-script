@@ -3,7 +3,7 @@
 // Проверку сценариев (then, покрытие) делает check.ts.
 import { loadProfile, buildRel, extraReserved } from '../rel.ts';
 import {
-  cel, celValue, resultInteger, transitionSources, givenProblems, withDerived, instantiate, decide, branchesOf, createsOf, intRange, NORMALIZE, setJsonFields, dateOf,
+  cel, modelValues, transitionSources, givenProblems, instantiate, decide, branchesOf, createsOf, intRange, NORMALIZE, setJsonFields, dateOf,
   eachesOf, idKinds, idLooksLike, derivedId, nextId, idPrefixes, idNumber, formatNumber, DEFAULT_AT, givenNumberSeq, NoWorkCalendarError,
   setWorkCalendar, agentParams, Missing, MissingRecord, refParams,
   type Aggregate, type Command, type Dict, type Field, type IR, type Read, type Scenario, type View,
@@ -78,6 +78,7 @@ export function stored(agg: Aggregate, state: Dict): Dict {
   return out;
 }
 export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new Set()) {
+  const { celValue, resultInteger, withDerived } = modelValues(ir);
   // что читают выражения модели — по общим областям имён (expr-scope.ts): какие связи загрузить, как в Go
   const idx = expressionIndex(ir);
   // @number: номера по порядку в пределах сценария — как в Go-тестах (хранилище пустое, последовательность с 1); год — текущий
@@ -886,7 +887,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     // среднее: сумма × 10^shift / количество (вес), половина — от нуля (как round() в Postgres и specrt)
     for (const [row, a] of acc) for (const [n, { sum, n: cnt }] of Object.entries(a)) {
       const t = S.totals.find(x => x.name === n)!;
-      row[n] = cnt ? weightedRound(sum, cnt, t.shift ?? 0) : null;
+      row[n] = cnt ? weightedRound(sum, cnt, t.shift ?? 0, resultInteger) : null;
     }
     // медиана: чётное число значений — среднее двух средних; точность поля строки, половина — от нуля (как specrt.Median)
     for (const [row, m] of med) for (const [n, vs] of Object.entries(m)) {
@@ -894,7 +895,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       vs.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
       const mid = vs.length % 2 ? [vs[(vs.length - 1) / 2]] : [vs[vs.length / 2 - 1], vs[vs.length / 2]];
       const t = S.totals.find(x => x.name === n)!;
-      row[n] = weightedRound(mid.reduce((s, v) => s + v, 0n), BigInt(mid.length), t.shift ?? 0);
+      row[n] = weightedRound(mid.reduce((s, v) => s + v, 0n), BigInt(mid.length), t.shift ?? 0, resultInteger);
     }
     // пустой ключ ("" и нет значения) — в конце (как Go: specrt.CompareGroupKey, и SQL: NULLIF(…, '') NULLS LAST)
     const empty = (x: unknown) => x == null || x === '';
@@ -1019,7 +1020,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   }
 
   return {
-    kinds: KINDS, prefix: PREFIX, asWritten, refType, reservedIn, reservedText, violated, reachable, zeroState,
+    kinds: KINDS, prefix: PREFIX, asWritten, refType, reservedIn, reservedText, violated, reachable, zeroState, withDerived,
     buildWorld, run, notesOf, runQuery, read, begin, at, issueMark, burn, burned: (t: string) => BURNED[t] ?? [], rules: () => RULES, takeChecks,
   };
 }

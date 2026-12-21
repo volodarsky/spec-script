@@ -12,7 +12,6 @@ import { Ajv } from 'ajv';
 import { parse as parseYaml } from 'yaml';
 import { writeMark } from './generation.ts';
 import { celValue, DEFAULT_AT, loadIR, loadScenarios } from './lib.ts';
-import { setBig } from './bigint.ts';
 import { commandPlan, planProblems, type CommandPlan } from './exec-plan.ts';
 import { checkCoverage } from './coverage/checks.ts';
 
@@ -9938,7 +9937,7 @@ test('@bigint: сценарии и симулятор — точно во вес
     then: { Meter: { step: 1 } }
 `));
   assert.match(specscript(dir, 'check').out, /ошибка вычисления: «9007199254740993» — число вне точного диапазона целых сценария: у Meter\.step нет @bigint/);
-  assert.throws(() => { setBig(true); try { celValue('input.a + 1', { input: { a: 9223372036854775807n } }); } finally { setBig(false); } }, /integer overflow: 9223372036854775808/);   // CEL проверяет int64 сам
+  assert.throws(() => celValue('input.a + 1', { input: { a: 9223372036854775807n } }), /integer overflow: 9223372036854775808/);   // CEL проверяет int64 сам
 });
 
 test('@bigint: Go — int64 в домене, строка в HTTP и событиях; OpenAPI; клиент TypeScript — bigint', { skip: !HAS_GO }, () => {
@@ -9983,9 +9982,7 @@ func TestDecimal(t *testing.T) {
   assert.ok(same.ok, JSON.stringify(same.diagnostics));
   // Вариант аргумента, которого не было в исходном YAML, тоже должен допускать полный int64 при повторе.
   const source = loadIR(join(dir, 'out/model.ir.json'));
-  let file;
-  try { file = loadScenarios(join(dir, 'spec/main.scenarios.yaml'), undefined, undefined, source); }
-  finally { setBig(false); }
+  const file = loadScenarios(join(dir, 'spec/main.scenarios.yaml'), undefined, undefined, source);
   const i = file.scenarios.findIndex(s => s.id === 'm/bump-limit');
   const sc = file.scenarios[i];
   const replay = (delta: bigint) => {
