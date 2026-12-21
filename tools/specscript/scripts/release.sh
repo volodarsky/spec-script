@@ -80,11 +80,11 @@ step_tests() {
   (cd "$T" && SPEC_PG_URL="$pgurl" SPEC_KEYCLOAK_URL="$kcurl" npm test >"$log" 2>&1) || { tail -40 "$log"; echo "✖ npm test"; exit 1; }
 }
 step_verify_example() {
-  (cd "$R/examples/vetclinic" && npm run verify -- --ci >"$log" 2>&1) || { tail -40 "$log"; echo "✖ examples/vetclinic: npm run verify -- --ci"; exit 1; }
+  (cd "$R/examples/vetclinic" && SPEC_QUALITY_STRICT=1 npm run verify -- --ci >"$log" 2>&1) || { tail -40 "$log"; echo "✖ examples/vetclinic: npm run verify -- --ci"; exit 1; }
 }
 # проверочный проект: все конструкции языка — ключи, время, json, членство, часть, участник, заготовки — на Postgres
 step_verify_lab() {
-  (cd "$R/tools/lab" && npm run verify -- --ci >"$log" 2>&1) || { tail -40 "$log"; echo "✖ tools/lab: npm run verify -- --ci"; exit 1; }
+  (cd "$R/tools/lab" && SPEC_QUALITY_STRICT=1 npm run verify -- --ci >"$log" 2>&1) || { tail -40 "$log"; echo "✖ tools/lab: npm run verify -- --ci"; exit 1; }
 }
 # Пропуски и расхождения сверяет scripts/parity-check.mjs — тот же список, что у compat.sh.
 step_parity() {
@@ -133,6 +133,8 @@ step_compat() {
   if [[ "$V" == 1.* ]]; then bash "$T/scripts/compat.sh"; fi
 }
 
+# В node_modules/.bin нет линтеров Go после npm ci, даже при повторе на том же коммите.
+(cd "$T" && npm run quality:tools)
 step tests "Тесты инструментов"
 step verify_example "verify примера (рабочая копия)"
 step verify_lab "verify проверочного проекта (tools/lab)"

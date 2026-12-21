@@ -2298,11 +2298,11 @@ X-Actor: Clerk</pre>
 <h3>Ответы</h3><details open><summary><b>200</b> &nbsp; Meter</summary><p>Заголовки: <code>ETag</code></p><p><code>application/json</code> <a href="#s-meterview">MeterView</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>status</code><small>Обязательно</small></td><td>string<small></small></td><td><code>Active</code> · <code>Sealed</code></td></tr><tr><td><code>serial</code><small>Обязательно</small></td><td>string · int64-decimal<small></small></td><td>pattern: <code>^(0|-?[1-9][0-9]*)$</code></td></tr><tr><td><code>reading</code><small>Обязательно</small></td><td>string · int64-decimal<small></small></td><td>pattern: <code>^(0|-?[1-9][0-9]*)$</code></td></tr><tr><td><code>tariff</code><small>Обязательно</small></td><td>string · int64-decimal<small></small></td><td>число с фиксированной точкой, 2 знака после запятой: передаётся целым (десятичной строкой) — значение × 100 (6000 — это 60,00)<br>pattern: <code>^(0|-?[1-9][0-9]*)$</code><br>x-scale: <code>2</code></td></tr><tr><td><code>marks</code><small>Обязательно</small></td><td>string · int64-decimal[]<small></small></td><td>—</td></tr><tr><td><code>step</code><small>Обязательно</small></td><td>integer · int64<small></small></td><td>—</td></tr><tr><td><code>allowed</code><small>Обязательно</small></td><td>string[]<small></small></td><td>команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)<br>Только чтение<br><code>Read</code> · <code>Seal</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;id&quot;: &quot;string&quot;,
   &quot;status&quot;: &quot;Active&quot;,
-  &quot;serial&quot;: &quot;string&quot;,
-  &quot;reading&quot;: &quot;string&quot;,
-  &quot;tariff&quot;: &quot;string&quot;,
+  &quot;serial&quot;: &quot;0&quot;,
+  &quot;reading&quot;: &quot;0&quot;,
+  &quot;tariff&quot;: &quot;0&quot;,
   &quot;marks&quot;: [
-    &quot;string&quot;
+    &quot;0&quot;
   ],
   &quot;step&quot;: 0,
   &quot;allowed&quot;: [
@@ -11058,15 +11058,15 @@ X-Actor: Clerk</pre>
 <nav class="jump"><a href="model.html#metersfrom">В модели ↗</a><a href="#ref-op-metersfrom">Полное описание</a><a href="#op-metersfrom">Ссылка на операцию</a></nav>
 <details><summary>Сценарии · 1</summary><div class="case-links"><a href="scenarios.html#sc-meter-from">Счётчики от показания — граница за 2^53 различает соседей</a></div></details>
 
-<h3>Шаблон запроса</h3><pre>GET /meters/views/meters-from?from=string
+<h3>Шаблон запроса</h3><pre>GET /meters/views/meters-from?from=0
 X-Actor: Clerk</pre>
 <h3>Параметры</h3><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>from</code><small>Обязательно</small></td><td>string · int64-decimal<small>query</small></td><td>pattern: <code>^(0|-?[1-9][0-9]*)$</code></td></tr><tr><td><code>X-Actor</code><small>Обязательно</small></td><td>string<small>header</small></td><td><code>Clerk</code></td></tr><tr><td><code>X-Actor-Id</code><small>Необязательно</small></td><td>string<small>header</small></td><td>кто именно выполняет команду (actor.id в модели)</td></tr></tbody></table></div>
 
 <h3>Ответы</h3><details open><summary><b>200</b> &nbsp; MeterReading по порядку</summary><p><code>application/json</code> <a href="#s-meterreadinglist">MeterReadingList</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>items</code><small>Обязательно</small></td><td><a href="#s-meterreadingview">MeterReadingView</a>[]<small></small></td><td>—</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;items&quot;: [
     {
-      &quot;serial&quot;: &quot;string&quot;,
-      &quot;reading&quot;: &quot;string&quot;
+      &quot;serial&quot;: &quot;0&quot;,
+      &quot;reading&quot;: &quot;0&quot;
     }
   ]
 }</pre></details></details><details><summary><b>400</b> &nbsp; параметр не соответствует типу или неизвестен</summary><p><code>application/json</code> <a href="#s-error">Error</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>error</code><small>Обязательно</small></td><td>string<small></small></td><td>код ошибки</td></tr><tr><td><code>field</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>reason</code><small>Необязательно</small></td><td>string<small></small></td><td>причина неверного запроса (400): по ней клиент показывает свой текст (specrt.Messages)</td></tr><tr><td><code>detail</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
@@ -21062,18 +21062,18 @@ X-Actor: Clerk</pre>
 X-Actor: Clerk</pre>
 <h3>Параметры</h3><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>X-Actor</code><small>Обязательно</small></td><td>string<small>header</small></td><td><code>Clerk</code></td></tr><tr><td><code>X-Actor-Id</code><small>Необязательно</small></td><td>string<small>header</small></td><td>кто именно выполняет команду (actor.id в модели)</td></tr></tbody></table></div>
 <h3>Тело запроса</h3><p>Тело обязательно.</p><p><code>application/json</code> <a href="#s-installmeterrequest">InstallMeterRequest</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>serial</code><small>Обязательно</small></td><td>string · int64-decimal<small></small></td><td>pattern: <code>^(0|-?[1-9][0-9]*)$</code></td></tr><tr><td><code>reading</code><small>Обязательно</small></td><td>string · int64-decimal<small></small></td><td>minimum: <code>0</code><br>pattern: <code>^(0|-?[1-9][0-9]*)$</code></td></tr><tr><td><code>tariff</code><small>Обязательно</small></td><td>string · int64-decimal<small></small></td><td>число с фиксированной точкой, 2 знака после запятой: передаётся целым (десятичной строкой) — значение × 100 (6000 — это 60,00)<br>pattern: <code>^(0|-?[1-9][0-9]*)$</code><br>x-scale: <code>2</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
-  &quot;serial&quot;: &quot;string&quot;,
-  &quot;reading&quot;: &quot;string&quot;,
-  &quot;tariff&quot;: &quot;string&quot;
+  &quot;serial&quot;: &quot;0&quot;,
+  &quot;reading&quot;: &quot;0&quot;,
+  &quot;tariff&quot;: &quot;0&quot;
 }</pre></details>
 <h3>Ответы</h3><details open><summary><b>201</b> &nbsp; создан Meter</summary><p>Заголовки: <code>ETag</code>, <code>Location</code></p><p><code>application/json</code> <a href="#s-meterview">MeterView</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>status</code><small>Обязательно</small></td><td>string<small></small></td><td><code>Active</code> · <code>Sealed</code></td></tr><tr><td><code>serial</code><small>Обязательно</small></td><td>string · int64-decimal<small></small></td><td>pattern: <code>^(0|-?[1-9][0-9]*)$</code></td></tr><tr><td><code>reading</code><small>Обязательно</small></td><td>string · int64-decimal<small></small></td><td>pattern: <code>^(0|-?[1-9][0-9]*)$</code></td></tr><tr><td><code>tariff</code><small>Обязательно</small></td><td>string · int64-decimal<small></small></td><td>число с фиксированной точкой, 2 знака после запятой: передаётся целым (десятичной строкой) — значение × 100 (6000 — это 60,00)<br>pattern: <code>^(0|-?[1-9][0-9]*)$</code><br>x-scale: <code>2</code></td></tr><tr><td><code>marks</code><small>Обязательно</small></td><td>string · int64-decimal[]<small></small></td><td>—</td></tr><tr><td><code>step</code><small>Обязательно</small></td><td>integer · int64<small></small></td><td>—</td></tr><tr><td><code>allowed</code><small>Обязательно</small></td><td>string[]<small></small></td><td>команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)<br>Только чтение<br><code>Read</code> · <code>Seal</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;id&quot;: &quot;string&quot;,
   &quot;status&quot;: &quot;Active&quot;,
-  &quot;serial&quot;: &quot;string&quot;,
-  &quot;reading&quot;: &quot;string&quot;,
-  &quot;tariff&quot;: &quot;string&quot;,
+  &quot;serial&quot;: &quot;0&quot;,
+  &quot;reading&quot;: &quot;0&quot;,
+  &quot;tariff&quot;: &quot;0&quot;,
   &quot;marks&quot;: [
-    &quot;string&quot;
+    &quot;0&quot;
   ],
   &quot;step&quot;: 0,
   &quot;allowed&quot;: [
@@ -21258,16 +21258,16 @@ X-Actor: Clerk</pre>
 X-Actor: Clerk</pre>
 <h3>Параметры</h3><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small>path</small></td><td>—</td></tr><tr><td><code>X-Actor</code><small>Обязательно</small></td><td>string<small>header</small></td><td><code>Clerk</code></td></tr><tr><td><code>X-Actor-Id</code><small>Необязательно</small></td><td>string<small>header</small></td><td>кто именно выполняет команду (actor.id в модели)</td></tr><tr><td><code>If-Match</code><small>Необязательно</small></td><td>string<small>header</small></td><td>ETag из GET: выполнить, только если агрегат не менялся</td></tr></tbody></table></div>
 <h3>Тело запроса</h3><p>Тело обязательно.</p><p><code>application/json</code> <a href="#s-readrequest">ReadRequest</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>delta</code><small>Обязательно</small></td><td>string · int64-decimal<small></small></td><td>minimum: <code>0</code><br>pattern: <code>^(0|-?[1-9][0-9]*)$</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
-  &quot;delta&quot;: &quot;string&quot;
+  &quot;delta&quot;: &quot;0&quot;
 }</pre></details>
 <h3>Ответы</h3><details open><summary><b>200</b> &nbsp; Meter после команды</summary><p>Заголовки: <code>ETag</code></p><p><code>application/json</code> <a href="#s-meterview">MeterView</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>status</code><small>Обязательно</small></td><td>string<small></small></td><td><code>Active</code> · <code>Sealed</code></td></tr><tr><td><code>serial</code><small>Обязательно</small></td><td>string · int64-decimal<small></small></td><td>pattern: <code>^(0|-?[1-9][0-9]*)$</code></td></tr><tr><td><code>reading</code><small>Обязательно</small></td><td>string · int64-decimal<small></small></td><td>pattern: <code>^(0|-?[1-9][0-9]*)$</code></td></tr><tr><td><code>tariff</code><small>Обязательно</small></td><td>string · int64-decimal<small></small></td><td>число с фиксированной точкой, 2 знака после запятой: передаётся целым (десятичной строкой) — значение × 100 (6000 — это 60,00)<br>pattern: <code>^(0|-?[1-9][0-9]*)$</code><br>x-scale: <code>2</code></td></tr><tr><td><code>marks</code><small>Обязательно</small></td><td>string · int64-decimal[]<small></small></td><td>—</td></tr><tr><td><code>step</code><small>Обязательно</small></td><td>integer · int64<small></small></td><td>—</td></tr><tr><td><code>allowed</code><small>Обязательно</small></td><td>string[]<small></small></td><td>команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)<br>Только чтение<br><code>Read</code> · <code>Seal</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;id&quot;: &quot;string&quot;,
   &quot;status&quot;: &quot;Active&quot;,
-  &quot;serial&quot;: &quot;string&quot;,
-  &quot;reading&quot;: &quot;string&quot;,
-  &quot;tariff&quot;: &quot;string&quot;,
+  &quot;serial&quot;: &quot;0&quot;,
+  &quot;reading&quot;: &quot;0&quot;,
+  &quot;tariff&quot;: &quot;0&quot;,
   &quot;marks&quot;: [
-    &quot;string&quot;
+    &quot;0&quot;
   ],
   &quot;step&quot;: 0,
   &quot;allowed&quot;: [
@@ -21482,11 +21482,11 @@ X-Actor: Clerk</pre>
 <h3>Ответы</h3><details open><summary><b>200</b> &nbsp; Meter после команды</summary><p>Заголовки: <code>ETag</code></p><p><code>application/json</code> <a href="#s-meterview">MeterView</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>status</code><small>Обязательно</small></td><td>string<small></small></td><td><code>Active</code> · <code>Sealed</code></td></tr><tr><td><code>serial</code><small>Обязательно</small></td><td>string · int64-decimal<small></small></td><td>pattern: <code>^(0|-?[1-9][0-9]*)$</code></td></tr><tr><td><code>reading</code><small>Обязательно</small></td><td>string · int64-decimal<small></small></td><td>pattern: <code>^(0|-?[1-9][0-9]*)$</code></td></tr><tr><td><code>tariff</code><small>Обязательно</small></td><td>string · int64-decimal<small></small></td><td>число с фиксированной точкой, 2 знака после запятой: передаётся целым (десятичной строкой) — значение × 100 (6000 — это 60,00)<br>pattern: <code>^(0|-?[1-9][0-9]*)$</code><br>x-scale: <code>2</code></td></tr><tr><td><code>marks</code><small>Обязательно</small></td><td>string · int64-decimal[]<small></small></td><td>—</td></tr><tr><td><code>step</code><small>Обязательно</small></td><td>integer · int64<small></small></td><td>—</td></tr><tr><td><code>allowed</code><small>Обязательно</small></td><td>string[]<small></small></td><td>команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)<br>Только чтение<br><code>Read</code> · <code>Seal</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;id&quot;: &quot;string&quot;,
   &quot;status&quot;: &quot;Active&quot;,
-  &quot;serial&quot;: &quot;string&quot;,
-  &quot;reading&quot;: &quot;string&quot;,
-  &quot;tariff&quot;: &quot;string&quot;,
+  &quot;serial&quot;: &quot;0&quot;,
+  &quot;reading&quot;: &quot;0&quot;,
+  &quot;tariff&quot;: &quot;0&quot;,
   &quot;marks&quot;: [
-    &quot;string&quot;
+    &quot;0&quot;
   ],
   &quot;step&quot;: 0,
   &quot;allowed&quot;: [

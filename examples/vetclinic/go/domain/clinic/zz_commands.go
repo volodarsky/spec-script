@@ -259,7 +259,7 @@ func (s *ClinicService) assignStaff(ctx context.Context, st Store, actor Actor, 
 		return nil, ErrStaffNotActive
 	}
 	// !(input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds)
-	if !(!(((slices.Contains(x.VetIds, in.StaffID) || slices.Contains(x.NurseIds, in.StaffID)) || slices.Contains(x.ReceptionistIds, in.StaffID)) || slices.Contains(x.ManagerIds, in.StaffID))) {
+	if ((slices.Contains(x.VetIds, in.StaffID) || slices.Contains(x.NurseIds, in.StaffID)) || slices.Contains(x.ReceptionistIds, in.StaffID)) || slices.Contains(x.ManagerIds, in.StaffID) {
 		return nil, ErrAlreadyOnStaff
 	}
 	out := &specrt.Outcome{}
@@ -444,9 +444,9 @@ func (s *ClinicService) suspend(ctx context.Context, st Store, actor Actor, x *C
 
 	appointments := specrt.Lazy(func() ([]Appointment, error) { return st.Appointments().ByClinicID(ctx, x.ID) }) // @hasMany: Appointment.clinicId
 	// !appointments.exists(a, a.status in ['Requested', 'Confirmed'] && a.startsAt > now)
-	if !(!specrt.Exists(appointments(), func(a Appointment) bool {
+	if specrt.Exists(appointments(), func(a Appointment) bool {
 		return (a.Status == AppointmentStatusRequested || a.Status == AppointmentStatusConfirmed) && (a.StartsAt > now)
-	})) {
+	}) {
 		return nil, ErrHasFutureAppointments
 	}
 	out := &specrt.Outcome{}

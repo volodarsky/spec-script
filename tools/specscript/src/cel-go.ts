@@ -261,7 +261,7 @@ export function readScope(agg: any, aggName: string): Scope {
 }
 
 export type T =
-  | { k: 'int'; unit?: string } | { k: 'string'; date?: true; ts?: true; ref?: string; actor?: true; open?: true } | { k: 'bool' }   // date — дата ГГГГ-ММ-ДД, ts — момент (UTC до секунды)
+  | { k: 'int'; unit?: string; big?: true } | { k: 'string'; date?: true; ts?: true; ref?: string; actor?: true; open?: true } | { k: 'bool' }   // date — дата ГГГГ-ММ-ДД, ts — момент (UTC до секунды)
   // unit — единица целого (@unit на скаляре), в имя типа тоже не входит.
   // ref — строка известного вида: id агрегата ref (поле @ref, id записи, параметр @ref); вид не входит в имя типа
   // (строка с видом и без — один тип Go), проверяется отдельно. actor — actor.id: участник (@participant) при записи,
@@ -276,7 +276,7 @@ export type T =
 // kind — что за имя (для разбора cel-typed.ts: связь, созданный в ветке, item…); на Go не влияет
 export type Scope = Record<string, { go: string; type: T; when?: string; hint?: string; kind?: SymbolKind }>;
 export type SymbolKind = 'self' | 'result' | 'input' | 'actor' | 'item' | 'now' | 'event' | 'relation' | 'created' | 'local' | 'name';
-type Out = { code: string; type: T; binary?: boolean; cat?: boolean; nil?: boolean }; // cat — склейка строк: слева скобки не нужны; nil — литерал null
+type Out = { code: string; inverted?: string; type: T; binary?: boolean; cat?: boolean; nil?: boolean }; // cat — склейка строк: слева скобки не нужны; nil — литерал null
 
 
 // Go-имя enum: enum ролей (@by) — domain.Role (Actor — структура «кто выполняет»)
@@ -353,9 +353,10 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
         return out(c[0].type.k === 'json' ? `specrt.JSONString(${xs.code}, ${i.code})` : `specrt.At(${xs.code}, ${i.code})`);
       }
       case '!_': {
+        // Отказ в проверке !x означает x. У бинарного выражения !x || y такой замены нет.
         const x = p(c[0]);
-        if (/^[\w.]+ != nil$/.test(x.code)) return out(x.code.replace(' != nil', ' == nil'), { binary: true });   // !has(x)
-        return out(`!${wrap(x)}`);
+        if (/^[\w.]+ != nil$/.test(x.code)) return out(x.code.replace(' != nil', ' == nil'), { binary: true, inverted: x.code });
+        return out(`!${wrap(x)}`, { inverted: x.code });
       }
       case '-_': return out(`-${wrap(p(c[0]))}`);
       case '&&': case '||': case '==': case '!=': case '<': case '<=': case '>': case '>=': case '-': case '*': case '/': case '%': {

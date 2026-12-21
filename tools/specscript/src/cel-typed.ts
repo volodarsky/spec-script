@@ -97,7 +97,9 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
       case 'plainDate': t = { k: 'string', date: true }; break;
       case 'json': t = { k: 'json' }; break;
       case 'utcDateTime': t = { k: 'string', ts: true }; break;
-      case 'int': t = f.unit ? { k: 'int', unit: f.unit } : INT; break;
+      case 'int':
+        t = { k: 'int', ...(f.unit ? { unit: f.unit } : {}), ...(f.big ? { big: true } : {}) };
+        break;
       case 'boolean': t = BOOL; break;
       case 'enum': t = { k: 'enum', name: f.enum }; break;
       case 'list': return { k: 'list', of: fromField(f.of) };

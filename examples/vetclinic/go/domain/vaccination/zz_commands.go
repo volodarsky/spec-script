@@ -75,7 +75,7 @@ func (s *VaccinationService) remindSoon(ctx context.Context, st Store, actor Act
 		return nil, ErrNotDueSoon
 	}
 	// !has(self.remindedSoonAt)
-	if !(x.RemindedSoonAt == nil) {
+	if x.RemindedSoonAt != nil {
 		return nil, ErrAlreadyRemindedSoon
 	}
 	out := &specrt.Outcome{}
@@ -159,7 +159,7 @@ func (s *VaccinationService) remindDue(ctx context.Context, st Store, actor Acto
 		return nil, ErrNotDueYet
 	}
 	// !has(self.remindedDueAt)
-	if !(x.RemindedDueAt == nil) {
+	if x.RemindedDueAt != nil {
 		return nil, ErrAlreadyRemindedDue
 	}
 	out := &specrt.Outcome{}

@@ -107,9 +107,12 @@ specscript render                # читаемый вид: out/README.md → mo
 specscript migrate ids [--write] # разовый переход проекта на числовые ключи: без --write — отчёт
 specscript migrate strict [--write] [--json] # сценарии 1.16 и раньше — в строгие формы 1.17: без --write — отчёт и проверка
 specscript init <каталог> <имя> <go-модуль>   # новый проект; specscript version — версия инструментов
+specscript quality [--strict] [--json] [--against <отчёт.json>]  # статический анализ Go и клиента TypeScript
 specscript verify [--strict|--ci] # всё: сценарии напрямую, через HTTP, на Postgres и Kafka в Docker; детерминизм
-                                 #   и Go: gofmt (impl/ — отформатирован), go vet, staticcheck — если установлен
+                                 #   включает quality, дополнительные линтеры — при наличии
 ```
+
+[Как установить линтеры и сравнить отчёты](docs/quality.md). В рабочей копии после `npm ci` выполните `npm run quality:tools` в этом каталоге. Для замера сложности и повторов Go на обоих образцах выполните `npm run quality:metrics`.
 
 ### Диагностики для редактора и CI
 

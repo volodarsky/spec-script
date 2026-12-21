@@ -44,33 +44,21 @@ gen
 step "Эволюция: модель совпадает со снимком последней миграции"
 node "$T/src/evolve.ts" --check
 
-step "Go: форматирование (gofmt), vet, статический анализ (staticcheck — если установлен)"
-# руками пишется impl/ — его форматирование проверяется; сгенерированное gofmt форматирует сам
-unformatted="$(gofmt -l "$GO")"
-[ -z "$unformatted" ] || { echo "✖ не отформатировано — gofmt -w:"; echo "$unformatted"; exit 1; }
-(cd "$GO" && go vet ./...)
-if command -v staticcheck >/dev/null; then (cd "$GO" && staticcheck ./...)
-else echo "  staticcheck не установлен — пропущено (go install honnef.co/go/tools/cmd/staticcheck@latest)"; fi
+step "Качество Go и клиента TypeScript"
+# Полный набор нужен для выпуска. Для проектов сохраняем обязательность gofmt, vet и (с --strict) tsc.
+mode=normal
+if [ "$strict" = 1 ]; then mode=strict; fi
+if [ "${SPEC_QUALITY_STRICT:-}" = 1 ]; then
+  node "$T/src/quality.ts" --strict
+else
+  SPEC_VERIFY_QUALITY="$mode" node "$T/src/quality.ts" || {
+    status=$?
+    if [ "$status" = 2 ]; then partial=1; else exit "$status"; fi
+  }
+fi
 
 step "Go: тесты из сценариев"
 (cd "$GO" && go test -p 1 -count=1 ./...)
-
-if [ -n "$TS" ]; then
-  step "Клиент TypeScript ($TS): строгая проверка типов"
-  # Клиент может жить в отдельном npm-проекте, например web/src/api.
-  tsc="$(node -e 'try { console.log(require.resolve("typescript/bin/tsc", {paths: process.argv.slice(1)})) } catch {}' "$TS" "$T")"
-  if [ -z "$tsc" ]; then skip "нет typescript (npm i -D typescript)"
-  else
-    files=("$TS/zz_api.ts" "$TS/zz_labels.ts")
-    # хуки — если в проекте есть @tanstack/react-query
-    if [ -f "$TS/zz_hooks.ts" ]; then
-      if node -e 'require.resolve("@tanstack/react-query", { paths: [process.argv[1]] })' "$TS" 2>/dev/null; then files+=("$TS/zz_hooks.ts")
-      else skip "zz_hooks.ts — @tanstack/react-query не установлен рядом с клиентом"; fi
-    fi
-    node "$tsc" --noEmit --strict --target es2022 --module esnext --moduleResolution bundler --lib es2022,dom --skipLibCheck "${files[@]}"
-    echo "  ${#files[@]} файл(а): типы верны"
-  fi
-fi
 
 step "Сценарии через HTTP (DTO, коды ответов, представления)"
 (cd "$GO" && SPEC_VIA=http go test -count=1 ./tests/)

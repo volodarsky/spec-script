@@ -58,7 +58,7 @@ function sample(s: Data, schemas: Data, depth = 0): unknown {
   if (s.items) return s.maxItems === 0 ? [] : [sample(s.items, schemas, depth + 1)];
   const t = Array.isArray(s.type) ? s.type[0] : s.type;
   return s.example ?? s.default ?? s.enum?.[0] ?? (t === 'integer' ? s.minimum ?? 0 : t === 'boolean' ? false :
-    t === 'object' ? {} : s.format === 'date' ? '2026-01-01' : s.format === 'date-time' ? '2026-01-01T00:00:00Z' : 'string');
+    t === 'object' ? {} : s.format === 'int64-decimal' ? '0' : s.format === 'date' ? '2026-01-01' : s.format === 'date-time' ? '2026-01-01T00:00:00Z' : 'string');
 }
 
 function payload(msg: Data, schemas: Data) {

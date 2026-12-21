@@ -36,6 +36,8 @@ for (const dir of ['bin', 'src', 'opencode']) {
 writeFileSync(join(DIST, 'server.js'), toJs(stripTypeScriptTypes(readFileSync(join(ROOT, 'server.ts'), 'utf8'))));
 for (const dir of ['tsp', 'templates', 'runtime', 'skills']) cpSync(join(ROOT, dir), join(DIST, dir), { recursive: true });
 writeFileSync(join(DIST, 'tsp', 'specscript.js'), toJs(readFileSync(join(ROOT, 'tsp', 'specscript.js'), 'utf8')));
+// Закреплённые версии линтеров доступны проекту без установки devDependencies инструментов.
+for (const f of ['go.mod', 'go.sum']) cpSync(join(ROOT, 'quality', f), join(DIST, 'quality', f));
 mkdirSync(join(DIST, 'scripts'));
 cpSync(join(ROOT, 'scripts', 'go-ast.go'), join(DIST, 'scripts', 'go-ast.go'));
 for (const f of ['verify.sh', 'pg.sh', 'kafka.sh']) {

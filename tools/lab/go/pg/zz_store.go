@@ -107,15 +107,9 @@ func (s *Store) Do(ctx context.Context, fn func(domain.Store) error) error {
 
 func (s *Store) do(ctx context.Context, fn func(domain.Store) error) (err error) {
 	defer specrt.Recover(&err) // сбой выдачи id
-	tx, err := s.db.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-	if err := fn(&txStore{tx: tx, seen: map[string]any{}}); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
+	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		return fn(&txStore{tx: tx, seen: map[string]any{}})
+	})
 }
 
 // txStore — репозитории внутри транзакции. seen — агрегаты, взятые для изменения (Get): одна запись — один объект,

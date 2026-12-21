@@ -37,6 +37,7 @@
 |---|---|
 | `ir` | Только отчёт. При успешной компиляции записывается файл снимка. |
 | `check` | В `summary`: `total`, `passed`, `gaps`. С `--checks` (с 1.5.0) — `result.checks`: покрытие проверок, по элементу на `@guard` команды и представления, ограничение параметра и `@readGuard` в порядке модели: `id` (место: `Агрегат.Команда.@guard#i`, `Агрегат.Представление.@guard#i`, `Агрегат.@readGuard#i`), `kind` (`guard`, `param`, `readGuard`), `aggregate`, `command` или `view`, у ограничения — `param` и `constraint`, `error`, `expr`, `written` (как написано), `rules` (правила, на которые ссылается проверка), `location`, `passed` и `refused` — id успешных сценариев, где проверка пройдена и где отказ дала именно она. Не достигнутая проверка (раньше отказала роль, статус или другая проверка) не учитывается; откат команды позже — проход. `summary.gaps` и `--strict` флаг не меняет. |
+| `quality` | `result.checks` — охват, версии и статусы проверок Go и SDK. С `--against` поле `result.comparison` содержит `added`, `removed` и `skipped`. [Режимы](quality.md). |
 | `lint` | Только отчёт. |
 | `fmt` | `changed` — массив путей в корне отчёта. `--check` даёт ошибку при отличиях, `--write` записывает исправления. |
 | `diff` | `result`: `base`, `commit`, `changes`, `commands`, `migrations`, `observations` (`compared`, `changed`, `skipped`). Найденные изменения сами по себе не являются ошибкой. Результат команды в `observations.changed` (`before`, `after`) — состояния и события, `error` (код отказа) или, с 1.7.0, `ensures` — нарушенное постусловие «Агрегат.Команда:id» (попытка откатывается). С 1.12.0 сценарий с шагами сравнивается по шагам: у его элементов `changed` и `skipped` — `step` (номер шага с 1), `compared` считает шаги; у одиночных `step` нет. С 1.13.0 у элемента `changed` — необязательное `guarantees`: сообщения о нарушенных гарантиях сценария (`then.unchanged`, `eventsInOrder`) в текущей модели; без них ключа нет. С 1.15.0 добавлены `described` (изменения словами модели по командам: `commands` — `command`, `label`, `words`, `plan`, `single`, `descriptionOnly`, `scenarios`, `differences`; `other`; `error`, если текст старой версии не построен) и `limits` (`notCompared`, `undecided` — `appeared`, `disappeared`, `both`, `neighbours`; `impl`, `sample`, `outside`), по умолчанию — `behavior` (соседние входы: `inputs`, `seed`, `budget`, `depth`, `tried`, `commands`, `differences`, `skipped`). Прежние поля и их значения — как в 1.14: «не определено» остаётся и в `observations.skipped`. Поиск соседних входов делает `diff` медленнее (ветклиника — до 30 с); `--inputs scenarios` — прежний объём работы, без `behavior`. В тексте — новые разделы «Соседние входы», «По командам», «Ограничения анализа». `--page` пишет страницу для человека. |
@@ -98,6 +99,10 @@
 | `coverage.notification` | coverage | предупреждение | Уведомление или его снятие без сценария. |  |
 | `coverage.effect` | coverage | предупреждение | Эффект агента (`impl/`) не проверен сценариями: вопрос человеку. |  |
 | `coverage.strict` | coverage | ошибка | `--strict`: остались вопросы или пробелы покрытия. |  |
+| `quality.baseline` | quality | ошибка | Не удалось прочитать отчёт для сравнения. |  |
+| `quality.failed` | quality | ошибка | Проверка кода не пройдена. | `tool`, `rule` |
+| `quality.missing` | quality | предупреждение | Не хватает инструмента или зависимости. | `tool` |
+| `quality.required` | quality | ошибка | Обязательная проверка недоступна. | `tool` |
 | `lint.label` | lint | предупреждение | Нет подписи `@label`. |  |
 | `lint.repeated-condition` | lint | предупреждение | Условие повторяется в нескольких местах. |  |
 | `format.input` | format | ошибка | Файл нельзя форматировать: вне модели проекта или данные изменились бы. |  |

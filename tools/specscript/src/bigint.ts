@@ -5,7 +5,11 @@
 
 export const INT64_MIN = -(2n ** 63n), INT64_MAX = 2n ** 63n - 1n;
 
-// модель с @bigint: включает точную форму в разборе сценариев и в CEL (выставляет parseIR)
+// Первые соседние int64, для которых приведение к number теряет различие.
+const edge = 2n ** 53n;
+export const precisionEdges = [edge - 1n, edge, edge + 1n, -edge + 1n, -edge, -edge - 1n] as const;
+
+// модель с @bigint: включает точную форму в разборе сценариев и в CEL (выставляют compileModel и parseIR)
 let BIG = false;
 export const setBig = (on: boolean) => { BIG = on; };
 export const bigOn = () => BIG;

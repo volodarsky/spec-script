@@ -11,7 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { Ajv } from 'ajv';
 import { parse as parseYaml } from 'yaml';
 import { writeMark } from './generation.ts';
-import { celValue, loadIR } from './lib.ts';
+import { celValue, DEFAULT_AT, loadIR, loadScenarios } from './lib.ts';
 import { setBig } from './bigint.ts';
 import { commandPlan, planProblems, type CommandPlan } from './exec-plan.ts';
 import { checkCoverage } from './coverage/checks.ts';
@@ -9818,6 +9818,81 @@ const BIG_SCEN = SCEN(`
     then: { Meter: { reading: 9007199254740993, marks: [9007199254740992, -9223372036854775808] } }
 `);
 
+test('@bigint: fmt сохраняет точные числа и отклоняет переполнение', () => {
+  const dir = project(BIG_MODEL, BIG_SCEN);
+  const file = 'spec/main.scenarios.yaml';
+  for (const opt of ['--write', '--check']) {
+    const r = specscript(dir, 'fmt', opt, file);
+    assert.ok(r.ok, r.out);
+  }
+  const checked = specscript(dir, 'check');
+  assert.ok(checked.ok, checked.out);
+  const text = readFileSync(join(dir, file), 'utf8');
+  assert.match(text, /-9223372036854775808/);
+  assert.match(text, /9223372036854775807/);
+  const invalid = text.replace('-9223372036854775808', '-9223372036854775809');
+  writeFileSync(join(dir, file), invalid);
+  const bad = specscript(dir, 'fmt', '--write', file);
+  assert.ok(!bad.ok);
+  assert.match(bad.out, /вне int64/);
+  assert.equal(readFileSync(join(dir, file), 'utf8'), invalid);
+});
+
+test('@bigint: сужение в проекции — прямая ссылка при компиляции и результат вычисления в сценарии', () => {
+  const model = BIG_MODEL.replace('model Reading { @bigint', 'model Reading {');
+  const sc = BIG_SCEN.replace('items: [{ reading: 9007199254740993 }]', 'items: [{}]');
+  const direct = specscript(project(model, sc), 'ir');
+  assert.ok(!direct.ok, direct.out);
+  assert.match(direct.out, /Reading\.reading.*@bigint/);
+  const calc = specscript(project(model.replace('reading: "self.reading"', 'reading: "self.reading + 0"'), sc), 'check');
+  assert.ok(!calc.ok, calc.out);
+  assert.match(calc.out, /9007199254740993.*Reading\.reading.*@bigint/);
+});
+
+test('@bigint: итог сводки проверяется даже при неполном ожидании строки', () => {
+  const model = BIG_MODEL.replace('interface MeterViews {', `interface MeterViews {
+  @by(Actor.Clerk) @groupBy("status") @totals(#{ total: "sum(self.reading)" }) Totals(): TotalRow[];`) +
+    'model TotalRow { status: S; total: int64; }';
+  const sc = SCEN(`
+  - id: m/total
+    title: Сумма за границей точности
+    section: s
+    given: { Meter: [{ id: m-1, status: Active, reading: 9007199254740991 }, { id: m-2, status: Active, reading: 2 }] }
+    query: { Totals: {}, by: Clerk }
+    then: { rows: [{ status: Active }] }
+`);
+  const bad = specscript(project(model, sc), 'check');
+  assert.ok(!bad.ok, bad.out);
+  assert.match(bad.out, /9007199254740993.*TotalRow\.total.*@bigint/);
+  const good = specscript(project(model.replace('total: int64;', '@bigint total: int64;'), sc), 'check');
+  assert.ok(good.ok, good.out);
+});
+
+test('@bigint: explore сокращает и повторяет контрпример за 2^53 без округления', () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{id:"m-1", reading:0})
+@invariant("ceiling", "self.reading <= 9007199254741006")
+model Meter { id: string; @status status: S; @bigint reading: int64; }
+@commands(Meter)
+interface MeterCommands {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("reading", "input.n")
+  SetReading(@bigint n: int64): void;
+}`, SCEN(`
+  - id: m/set
+    section: s
+    title: Показание до предела
+    given: { Meter: { id: m-1, status: Active, reading: 0 } }
+    when: { SetReading: { n: 1 }, by: Clerk }
+    then: { Meter: { reading: 1 } }
+`));
+  const result = jsonCLI(dir, 'explore', '--depth', '1', '--save', 'case.json');
+  assert.match(result.result.findings[0].draft, /n: 9007199254741007/);
+  const replay = jsonCLI(dir, 'explore', '--replay', 'case.json');
+  assert.equal(replay.result.findings[0].guarantee.kind, 'invariant');
+  assert.match(readFileSync(join(dir, 'case.json'), 'utf8'), /"n":\s*9007199254741007/);
+});
+
 test('@bigint: IR и проверки — скаляр, поле, параметр, событие, список; не int64 — ошибка', () => {
   const dir = project(BIG_MODEL, BIG_SCEN);
   const r = specscript(dir, 'ir');
@@ -9877,12 +9952,51 @@ test('@bigint: Go — int64 в домене, строка в HTTP и событ�
   assert.match(go, /Delta \*int64 `json:"delta,string"`/);
   assert.match(go, /type Bumped struct \{\n\tSerial +int64 `json:"serial,string"`\n\tReading int64 `json:"reading,string"`\n\tStep +int64 `json:"step"`/);
   assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  writeFileSync(join(dir, 'go/api/decimal_test.go'), `package api
+import ("encoding/json"; "net/http/httptest"; "net/url"; "testing"; "specdev/specscript/specrt")
+
+func TestDecimal(t *testing.T) {
+  for _, s := range []string{"0", "-1", "9223372036854775807", "-9223372036854775808", "01", "-0", "+1", " 1", "9223372036854775808"} {
+    _, want := specrt.ParseBigDecimal(s)
+    b, _ := json.Marshal(map[string]string{"delta": s})
+    var req BumpRequest
+    body := json.Unmarshal(b, &req)
+    q := specrt.Query(httptest.NewRequest("GET", "/?from="+url.QueryEscape(s), nil))
+    _, query := viewReadingsInput(q)
+    if (body == nil) != (want == nil) || (query == nil) != (want == nil) {
+      t.Errorf("%q: body=%v query=%v want=%v", s, body, query, want)
+    }
+  }
+  for _, s := range []string{\`{"delta":1}\`, \`{"delta":"1","extra":0}\`, \`{"delta":null}\`} {
+    var req BumpRequest
+    if json.Unmarshal([]byte(s), &req) == nil {
+      if _, err := req.input(); err == nil { t.Errorf("accepted %s", s) }
+    }
+  }
+}
+`);
   for (const via of ['', 'http']) {
     const r = spawnSync('go', ['test', './...'], { cwd: join(dir, 'go'), encoding: 'utf8', env: { ...process.env, SPEC_VIA: via } });
     assert.equal(r.status, 0, `${via}: ${r.stdout}${r.stderr}`);
   }
   const same = jsonCLI(dir, 'parity', '--include-reads');   // запросы и чтения — тоже точно (json.Number в Go)
   assert.ok(same.ok, JSON.stringify(same.diagnostics));
+  // Вариант аргумента, которого не было в исходном YAML, тоже должен допускать полный int64 при повторе.
+  const source = loadIR(join(dir, 'out/model.ir.json'));
+  let file;
+  try { file = loadScenarios(join(dir, 'spec/main.scenarios.yaml'), undefined, undefined, source); }
+  finally { setBig(false); }
+  const i = file.scenarios.findIndex(s => s.id === 'm/bump-limit');
+  const sc = file.scenarios[i];
+  const replay = (delta: bigint) => {
+    writeFileSync(join(dir, 'case.json'), JSON.stringify({ version: 1, model: same.result.model, scenario: sc.id,
+      raw: file.rawScenarios![i], backend: 'memory', seed: 7, args: [{ delta }],
+      input: { given: sc.given, when: { at: DEFAULT_AT, ...sc.when }, rules: {} } }));
+    return jsonCLI(dir, 'parity', '--replay', 'case.json');
+  };
+  const again = replay(9223372036854775807n);
+  assert.ok(again.ok, JSON.stringify(again.diagnostics));
+  assert.equal(replay(9223372036854775808n).diagnostics[0].code, 'parity.replay');
   // OpenAPI: десятичная строка; обычное целое — как было
   const oa = JSON.parse(readFileSync(join(dir, 'go/api/zz_openapi.json'), 'utf8'));
   const mv = oa.components.schemas.MeterView.properties;

@@ -5,7 +5,8 @@
 // подставляется), необязательный параметр из has() — с ним и без него. Сначала — детерминированные границы, затем случайные значения по seed.
 import { conditionAxes, type ConditionTrees } from './analyze-conditions.ts';
 import { expressionIndex } from './expr-scope.ts';
-import { intRange, type Command, type Dict, type IR } from './lib.ts';
+import { canonInt, precisionEdges } from './bigint.ts';
+import { scenarioRange, type Command, type Dict, type IR } from './lib.ts';
 import type { World } from './simulator/simulator.ts';
 
 export type Action = { args: Dict; actor: string; as?: string; at?: string };
@@ -16,7 +17,7 @@ export type StepContext = { self?: Dict; world: World; action: Action };
 
 // стенд вне списков связи: такого id нет ни в одном списке участников
 export const OUTSIDER = 'explore-outsider';
-const SAFE = [Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER] as const;
+const compareInts = (a: bigint, b: bigint) => a < b ? -1 : a > b ? 1 : 0;
 
 // деревья условий из IR — как у analyze (общий разбор, области имён мест)
 const indexes = new WeakMap<IR, Map<string, any>>();
@@ -54,33 +55,38 @@ export function stepVariations(ir: IR, type: string, name: string, ctx: StepCont
   // 1. целые параметры: точки форм — решаем форму относительно параметра при прочих значениях сценария
   for (const [key, f] of Object.entries(cmd.params ?? {})) {
     if (f.type !== 'int' || f.optional && ctx.action.args[key] === undefined) continue;
-    const [min, max] = intRange(f.bits) ?? SAFE;
-    const ok = (n: number) => Number.isSafeInteger(n) && n >= min && n <= max;
-    const points: { n: number; why: string }[] = [];
+    const [min, max] = scenarioRange(f);
+    const ok = (n: bigint) => n >= min && n <= max;
+    const points: { n: bigint; why: string }[] = [];
     for (const x of axes) if (x.kind === 'form') {
       const t = x.terms.find(t => t.base === 'input' && t.key === key);
       if (!t) continue;
       let rest = 0n, known = true;
       for (const o of x.terms) if (o !== t) {
         const v = (o.base === 'input' ? ctx.action.args : self)[o.key];
-        if (!Number.isSafeInteger(v)) { known = false; break; }
+        if (typeof v !== 'bigint' && !Number.isSafeInteger(v)) { known = false; break; }
         rest += o.coef * BigInt(v);
       }
       if (!known) continue;
       for (const p of x.points) {
         const d = p - rest;
-        if (d % t.coef === 0n) points.push({ n: Number(d / t.coef), why: `граница ${x.name} = ${p}` });
+        if (d % t.coef === 0n) points.push({ n: d / t.coef, why: `граница ${x.name} = ${p}` });
       }
     }
-    points.sort((a, b) => a.n - b.n);
-    for (const p of points) if (ok(p.n)) withArg(key, p.n, p.why);
-    for (const n of [0, 1]) if (ok(n)) withArg(key, n, String(n));
-    for (const n of [min, max]) withArg(key, n, n === min ? 'наименьшее значение типа' : 'наибольшее значение типа');
+    points.sort((a, b) => compareInts(a.n, b.n));
+    for (const p of points) if (ok(p.n)) withArg(key, canonInt(p.n), p.why);
+    for (const n of [0n, 1n]) if (ok(n)) withArg(key, canonInt(n), String(n));
+    for (const n of [min, max]) withArg(key, canonInt(n), n === min ? 'наименьшее значение типа' : 'наибольшее значение типа');
+    if (f.big) for (const n of precisionEdges) withArg(key, canonInt(n), 'граница точности JavaScript');
     // случайное значение внутри каждого промежутка между границами — после детерминированных
-    const cuts = [...new Set([min, ...points.map(p => p.n).filter(ok), max])].sort((a, b) => a - b);
+    const cuts = [...new Set([min, ...points.map(p => p.n).filter(ok), ...(f.big ? precisionEdges : []), max])].sort(compareInts);
     for (let i = 0; i + 1 < cuts.length; i++) {
       const lo = cuts[i], hi = cuts[i + 1];
-      if (hi - lo > 1) extras.push(() => withArg(key, lo + 1 + (next() % Math.min(hi - lo - 1, 0xffffffff)), `случайное между ${lo} и ${hi}`));
+      if (hi - lo > 1n) extras.push(() => {
+        const width = hi - lo - 1n;
+        const offset = f.big ? ((BigInt(next()) << 32n) | BigInt(next())) % width : BigInt(next() % Math.min(Number(width), 0xffffffff));
+        withArg(key, canonInt(lo + 1n + offset), `случайное между ${lo} и ${hi}`);
+      });
     }
   }
 

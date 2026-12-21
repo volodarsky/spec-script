@@ -23,6 +23,12 @@ npm install --silent
 npx specscript version
 npm ci --prefix web --no-audit --no-fund
 npx specscript verify --strict
+npx specscript quality --json > "$W/quality.json"
+node -e '
+  const r = require(process.argv[1]);
+  const ts = r.result.checks.find(c => c.name === "tsc");
+  if (!r.ok || ts?.status !== "passed" || ts.scope.length !== 3 || !ts.scope.every(f => f.endsWith(".ts"))) process.exit(1);
+' "$W/quality.json"
 # то же, что в git у примера (кроме ссылок на инструменты в package.json и go.mod)
 diff -r -x node_modules -x package.json -x package-lock.json -x go.mod "$EX" "$W/p" \
   || { echo "✖ собранный пакет генерирует не то же, что рабочая копия"; exit 1; }
@@ -129,13 +135,13 @@ node -e '
   const { Ajv } = require("node:module").createRequire(process.argv[1])("ajv");
   const validate = new Ajv().compile(require("./node_modules/@specdev/specscript/docs/cli-report-v1.schema.json"));
   const commands = new Set();
-  for (const name of ["ir", "check", "lint", "analyze", "clean", "pay", "paid", "changed", "narrowed", "contexts", "denied", "parity"]) {
+  for (const name of ["ir", "check", "lint", "quality", "analyze", "clean", "pay", "paid", "changed", "narrowed", "contexts", "denied", "parity"]) {
     const doc = require(`${process.argv[2]}/${name}.json`);
     if (!validate(doc)) throw new Error(`${name}: ${JSON.stringify(validate.errors)}`);
     commands.add(doc.command);
   }
   require("node:assert/strict").deepEqual(commands,
-    new Set(["ir", "check", "lint", "analyze", "fmt", "explain", "impact", "diff", "contexts", "parity"]));
+    new Set(["ir", "check", "lint", "quality", "analyze", "fmt", "explain", "impact", "diff", "contexts", "parity"]));
 ' "$T/package.json" "$W"
 
 # новый проект из собранного пакета ссылается на эту же версию

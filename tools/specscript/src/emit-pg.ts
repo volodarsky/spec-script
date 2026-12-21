@@ -520,15 +520,9 @@ st += `// Do — транзакция; взаимная блокировка и�
   `func (s *Store) Do(ctx context.Context, fn func(domain.Store) error) error {\n\tfor attempt := 1; ; attempt++ {\n\t\terr := s.do(ctx, fn)\n` +
   `\t\tif attempt >= specrt.RetryAttempts || !specrt.Retryable(err) {\n\t\t\treturn err\n\t\t}\n\t\tif err := specrt.RetryPause(ctx); err != nil {\n\t\t\treturn err\n\t\t}\n\t}\n}\n\n`;
 st += `func (s *Store) do(ctx context.Context, fn func(domain.Store) error) ${KEYS ? '(err error)' : 'error'} {\n` +
-  `${KEYS ? '\tdefer specrt.Recover(&err) // сбой выдачи id\n' : ''}\ttx, err := s.db.Begin(ctx)\n` +
-  `\tif err != nil {\n` +
-  `\t\treturn err\n` +
-  `\t}\n` +
-  `\tdefer tx.Rollback(ctx)\n` +
-  `\tif err := fn(&txStore{tx: tx, seen: map[string]any{}}); err != nil {\n` +
-  `\t\treturn err\n` +
-  `\t}\n` +
-  `\treturn tx.Commit(ctx)\n` +
+  `${KEYS ? '\tdefer specrt.Recover(&err) // сбой выдачи id\n' : ''}\treturn pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {\n` +
+  `\t\treturn fn(&txStore{tx: tx, seen: map[string]any{}})\n` +
+  `\t})\n` +
   `}\n\n`;
 st += `// txStore — репозитории внутри транзакции. seen — агрегаты, взятые для изменения (Get): одна запись — один объект,\n// даже если команда берёт её по двум связям (иначе второй Save — по старой версии, Conflict).\ntype txStore struct {\n\ttx   pgx.Tx\n\tseen map[string]any\n}\n\n`;
 st += `func (t *txStore) Outbox() domain.Outbox { return outbox{t.tx} }\n\n`;

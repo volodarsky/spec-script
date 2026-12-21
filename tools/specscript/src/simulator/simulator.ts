@@ -941,7 +941,10 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     // сводка (@groupBy, @totals): группы по ключам, итоги; строки — по ключам (пустые — в конце)
     if (v.summary) {
       const rows = summarize(type, view, v.summary, picked, base, world);
-      return 'error' in rows ? rows : { ids: [], rows };
+      if ('error' in rows) return rows;
+      const fields = Object.entries(ir.types[v.summary.model]);
+      for (const row of rows) noBigLeak(fields, row, v.summary.model);
+      return { ids: [], rows };
     }
     let sorted = order(type, picked, keys, world), more: boolean | undefined;
     // страница (@page): после записи after (по порядку представления), не больше limit (по умолчанию size, не больше max)
@@ -958,12 +961,15 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     }
     if (!v.projection) return { ids: sorted.map(x => x.id), ...(more !== undefined ? { more } : {}) };
     // проекция: поля считаются по агрегату после фильтра и порядка
+    const projectionFields = Object.entries(ir.types[v.projection.model]);
     const pexprs = idx.site(`${type}.${view}.@project`);
     const items: Dict[] = [];
     for (const self of sorted) {
       const rc = readCtx(type, self, world, pexprs);
       if ('error' in rc) return rc;
-      items.push(Object.fromEntries(Object.entries(v.projection.fields).map(([f, e]) => [f, celValue(e, { ...rc.ctx, ...base })])));
+      const item = Object.fromEntries(Object.entries(v.projection.fields).map(([f, e]) => [f, celValue(e, { ...rc.ctx, ...base })]));
+      noBigLeak(projectionFields, item, v.projection.model);
+      items.push(item);
     }
     return { ids: sorted.map(x => x.id), items, ...(more !== undefined ? { more } : {}) };
   }

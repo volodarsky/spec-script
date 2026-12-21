@@ -12,7 +12,7 @@ import { loadProfile, type Profile } from './rel.ts';
 import { snake } from './storage-ir.ts';
 import { idWalker, plain } from './scenario-ids.ts';
 import { scaledValue } from './scale.ts';
-import { bigOn, canonInt, inInt64, irHasBig, outOfInt64, setBig } from './bigint.ts';
+import { INT64_MIN, INT64_MAX, bigOn, canonInt, inInt64, irHasBig, outOfInt64, setBig } from './bigint.ts';
 import { MOMENT_RE } from './moment.ts';
 import { IR_VERSION, normalizeCommand, type Branch, type Command, type CommandSource, type Creates, type Invocation, type SourcePoint } from './command-ir.ts';
 export type { Branch, Command, Creates, Invocation } from './command-ir.ts';
@@ -23,7 +23,7 @@ export type Dict = Record<string, any>;
 
 export type Field = {
   type: string; values?: string[]; default?: unknown; optional?: boolean;
-  enum?: string; model?: string; of?: Field; bits?: 16 | 32; scale?: number; unit?: string; normalize?: string[];
+  enum?: string; model?: string; of?: Field; bits?: 16 | 32; big?: true; scale?: number; unit?: string; normalize?: string[];
 };
 
 // Представление: именованная выборка агрегатов только для чтения.
@@ -158,6 +158,13 @@ export function decide(agg: Aggregate, status: string, cmdName: string): Decisio
 // Ошибки инструментов (specrt), а не модели: в сценарии then.error они пишутся так же, в Go — specrt.Err<Имя>.
 // диапазон целого по ширине (int32, int16): вне — InvalidInput у параметра, нарушение модели у вычисленного
 export const intRange = (bits?: number): [number, number] | undefined => (bits === 32 ? [-2147483648, 2147483647] : bits === 16 ? [-32768, 32767] : undefined);
+// Диапазон входов explore и parity. В отличие от ширины колонки учитывает формат сценария.
+export function scenarioRange(f: Field): [bigint, bigint] {
+  if (f.big) return [INT64_MIN, INT64_MAX];
+  const [min, max] = intRange(f.bits) ?? [Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER];
+  return [BigInt(min), BigInt(max)];
+}
+
 export const BUILTIN_ERRORS = ['NoWorkCalendar', 'NotFound', 'AlreadyExists', 'ActorNotAllowed', 'InvalidInput', 'Conflict', 'PreconditionFailed', 'Unauthenticated'];
 export const errGo = (e: string) => (BUILTIN_ERRORS.includes(e) ? `specrt.Err${e}` : `domain.Err${e}`);
 

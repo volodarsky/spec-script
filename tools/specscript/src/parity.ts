@@ -18,7 +18,7 @@ import { relatedCommands } from './impact.ts';
 import { difference, shrink, variations, type Difference } from './parity-cases.ts';
 import { comparable, stateOf } from './parity-compare.ts';
 import type { Fixture, FlowFixture, ReadFixture, Run } from './parity-go.ts';
-import { parseJsonExact } from './bigint.ts';
+import { inInt64, parseJsonExact } from './bigint.ts';
 
 const argv = process.argv.slice(3);
 const report = reportFor('parity', argv.includes('--json'));
@@ -188,7 +188,8 @@ async function parity(dir: string) {
           if (!args || typeof args !== 'object' || Array.isArray(args) ||
               !isDeepStrictEqual(Object.keys(args).sort(), Object.keys(sc.when.args).sort()) ||
               Object.keys(args).some(k => !isDeepStrictEqual(args[k], sc.when.args[k]) &&
-                (cmd.params[k]?.type !== 'int' || !Number.isSafeInteger(args[k]))))
+                (cmd.params[k]?.type !== 'int' || !(Number.isSafeInteger(args[k]) ||
+                  (cmd.params[k].big && typeof args[k] === 'bigint' && inInt64(args[k]))))))
             invalid('parity.replay', `${sc.id}: неверные параметры повтора`, sc.id);
         }
       }

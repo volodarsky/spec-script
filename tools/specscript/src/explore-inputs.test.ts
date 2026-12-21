@@ -134,3 +134,10 @@ test('explore, входы (план 1.17, S2.3): связанные записи
     [['Clinic.msk_center.vetIds', []], ['Clinic.msk_center.receptionistIds', ['1001']]],
     [['Clinic.msk_center.vetIds', []], ['Clinic.msk_center.managerIds', ['1001']]]]);
 });
+
+test('explore: для @bigint доступны оба предела и соседи 2^53', () => {
+  const vs = stepVariations(lab, 'Meter', 'Read', { self: { reading: 0 }, world: {}, action: { actor: 'Clerk', args: { delta: 1 } } });
+  const values = to(vs, 'param', 'delta');
+  for (const n of [-9223372036854775808n, 9223372036854775807n, 9007199254740992n, 9007199254740993n, -9007199254740993n])
+    assert.ok(values.includes(n), String(n));
+});

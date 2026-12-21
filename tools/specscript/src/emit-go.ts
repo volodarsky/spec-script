@@ -6,7 +6,7 @@
 //   go/tests/zz_*_test.go     — тесты из сценариев
 // Запуск: node src/emit-go.ts   (после npm run ir)
 
-import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, setLazy, loadersGo, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
+import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, setLazy, loadersGo, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
 import { dependencies, type Expressions } from './dependencies.ts';
 import { branchesOf, createsOf, eachesOf, intRange, idKinds, transitionSources, type Dict, type Branch } from './lib.ts';
 import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, chainHops, earlySteps, type Scope, type T, ruleCall } from './cel-go.ts';
@@ -353,7 +353,7 @@ for (const [name, a] of aggs) {
     s += `\tif !(${fd.optional ? `x.${pascal(f)} == nil || ` : ''}${cond}) {\n\t\treturn &${RT}.InvariantError{Aggregate: ${q(name)}, ID: ${q(`enum-${f}`)}}\n\t}\n`;
   }
   for (const inv of a.invariants)
-    s += `\t// ${inv.expr}\n\tif !(${boolExpr(inv.expr, scopeAt(`${name}.@invariant.${inv.id}`, inv.expr))}) {\n\t\treturn &${RT}.InvariantError{Aggregate: ${q(name)}, ID: ${q(inv.id)}}\n\t}\n`;
+    s += `\t// ${inv.expr}\n\tif ${negatedBoolExpr(inv.expr, scopeAt(`${name}.@invariant.${inv.id}`, inv.expr))} {\n\t\treturn &${RT}.InvariantError{Aggregate: ${q(name)}, ID: ${q(inv.id)}}\n\t}\n`;
   s += `\treturn nil\n}\n\n`;
 
   // образцы
@@ -534,7 +534,7 @@ for (const [name, a] of aggs) {
         relVars();
         const gi = p.index!, g = c.guards![gi];
           const rc = ruleCall(ir, g.expr);
-          if (!rc) { s += `\t// ${g.expr}\n\tif !(${boolExpr(g.expr, scopeAt(`${op}.@guard#${gi}`, g.expr))}) {\n\t\treturn nil, Err${g.error}\n\t}\n`; continue; }
+          if (!rc) { s += `\t// ${g.expr}\n\tif ${negatedBoolExpr(g.expr, scopeAt(`${op}.@guard#${gi}`, g.expr))} {\n\t\treturn nil, Err${g.error}\n\t}\n`; continue; }
           // внешнее правило: реализация impl/, отказ — с её пояснением
           const rp = Object.values<any>((ir as any).rules[rc.name].params);
           const args = rc.args.map((e, i) => cg.translate(e, scopeAt(`${op}.@guard#${gi}`, e), cg.fromField(rp[i])).code);
@@ -792,7 +792,7 @@ for (const [name, a] of aggs) {
           const tp = ir.aggregates[T].commands[ie.command].params;
           const argList = Object.entries<string>(ie.args ?? {}).map(([p, e]) => `${pascal(p)}: ${argGo(e, scopeAt(`${es}.args.${p}`, e, before), tp[p], allOf(b.when, ie.when))}`).join(', ');
           // каждый связанный агрегат — его собственной командой, в той же транзакции
-          const skip = ie.when ? `${indent}\t// ${ie.when}\n${indent}\tif !(${boolExpr(ie.when, scopeAt(`${es}.when`, ie.when, before), b.when)}) {\n${indent}\t\tcontinue\n${indent}\t}\n` : '';
+          const skip = ie.when ? `${indent}\t// ${ie.when}\n${indent}\tif ${negatedBoolExpr(ie.when, scopeAt(`${es}.when`, ie.when, before), b.when)} {\n${indent}\t\tcontinue\n${indent}\t}\n` : '';
           o += `${indent}for _, rid := range ${src} {\n${indent}\titem, err := ${repo(T)}.Get(ctx, rid)\n${indent}\tif err != nil {\n${indent}\t\treturn nil, err\n${indent}\t}\n` + skip +
             `${indent}\tsub, err := ${plan.call(name, T, ie.command)}(ctx, st, ActorSystem, item, ${ie.command}Input{${argList}})\n` +
               `${indent}\tif err != nil {\n` +
@@ -837,7 +837,7 @@ for (const [name, a] of aggs) {
       case 'ensures': {
         // постусловия — после всей команды (эффекты, impl/, статус, вызовы), до записи: нарушение откатывает транзакцию
         const e = ens.find(x => x.id === p.name)!;
-        s += `\t// @ensures ${e.id}: ${e.expr}\n\tif !(${boolExpr(e.expr, scopeAt(`${op}.@ensures.${e.id}`, e.expr, F ? {} : { self: 'prev' }))}) {\n` +
+        s += `\t// @ensures ${e.id}: ${e.expr}\n\tif ${negatedBoolExpr(e.expr, scopeAt(`${op}.@ensures.${e.id}`, e.expr, F ? {} : { self: 'prev' }))} {\n` +
           `\t\treturn nil, &${RT}.EnsuresError{Aggregate: ${q(name)}, Command: ${q(cn)}, ID: ${q(e.id)}}\n\t}\n`;
         break;
       }
@@ -940,7 +940,7 @@ for (const [name, a] of aggs) {
       if (rd.guards) {
         const L = readLoads(rd.guards, '\t\t');
         s += L.pre + L.per;
-        for (const [gi, g] of rd.guards.entries()) s += `\t\t// ${g}\n\t\tif !(${boolExpr(g, scopeAt(`${name}.@readGuard#${gi}`, g))}) {\n\t\t\treturn ${RT}.ErrNotFound\n\t\t}\n`;
+        for (const [gi, g] of rd.guards.entries()) s += `\t\t// ${g}\n\t\tif ${negatedBoolExpr(g, scopeAt(`${name}.@readGuard#${gi}`, g))} {\n\t\t\treturn ${RT}.ErrNotFound\n\t\t}\n`;
       }
       s += `\t\treturn nil\n\t})\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\treturn x, nil\n}\n\n`;
       s = s.slice(0, readStart) + guarded(s.slice(readStart), { t: '\t\t', named: '(err_ error)', plain: 'error', err: 'err_', calendar: calR ? calendarDecl('\t\t') : undefined });

@@ -15,6 +15,12 @@ const scope: Scope = { self: { go: 'x', type: { k: 'model', name: 'A' } }, input
 const go = (e: string) => cg.translate(e, scope).code;
 const fails = (e: string, msg: string) => assert.throws(() => go(e), (err: Error) => err.message.includes(msg));
 
+test('ветка отказа снимает отрицание только в корне CEL', () => {
+  assert.equal(cg.translate('!has(self.due)', scope).inverted, 'x.Due != nil');
+  assert.equal(cg.translate('!(self.n > 0)', scope).inverted, 'x.N > 0');
+  assert.equal(cg.translate('!has(self.due) || self.n > 0', scope).inverted, undefined);
+});
+
 test('без has() сравнивать необязательное нельзя', () => {
   fails('input.day > self.due', 'сначала has()');
   fails('has(self.last) && input.day > self.due', 'сначала has()');   // has() другого поля не помогает

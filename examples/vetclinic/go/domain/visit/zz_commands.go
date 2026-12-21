@@ -278,7 +278,7 @@ func (s *VisitService) addService(ctx context.Context, st Store, actor Actor, x 
 		return nil, ErrServiceInactive
 	}
 	// !(input.serviceCode in self.serviceCodes)
-	if !(!slices.Contains(x.ServiceCodes, in.ServiceCode)) {
+	if slices.Contains(x.ServiceCodes, in.ServiceCode) {
 		return nil, ErrServiceAlreadyAdded
 	}
 	out := &specrt.Outcome{}
@@ -451,7 +451,7 @@ func (s *VisitService) vaccinate(ctx context.Context, st Store, actor Actor, x *
 		return nil, ErrVaccineInactive
 	}
 	// !(input.vaccineCode in self.vaccineCodes)
-	if !(!slices.Contains(x.VaccineCodes, in.VaccineCode)) {
+	if slices.Contains(x.VaccineCodes, in.VaccineCode) {
 		return nil, ErrAlreadyVaccinated
 	}
 	out := &specrt.Outcome{}

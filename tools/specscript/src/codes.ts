@@ -2,7 +2,7 @@
 // Тест сверяет его с таблицей документации в обе стороны. Новый код — только сюда,
 // с описанием в той же таблице; код не меняет смысл в пределах мажорной версии.
 
-export type Source = 'cli' | 'profile' | 'model' | 'scenario' | 'coverage' | 'lint' | 'format' | 'review' | 'parity' | 'analysis' | 'mutate' | 'explore' | 'migrate';
+export type Source = 'cli' | 'profile' | 'model' | 'scenario' | 'coverage' | 'lint' | 'quality' | 'format' | 'review' | 'parity' | 'analysis' | 'mutate' | 'explore' | 'migrate';
 export type Severity = 'error' | 'warning';
 // fields — поля диагностики сверх общих (code, source, severity, message, location, scenario, command, state, branch, field).
 type Entry = { source: Source; severity: Severity; meaning: string; fields?: readonly string[] };
@@ -58,6 +58,10 @@ export const CODES = {
   'coverage.effect': warning('coverage', 'эффект агента (`impl/`) не проверен сценариями: вопрос человеку'),
   'coverage.strict': error('coverage', '`--strict`: остались вопросы или пробелы покрытия'),
 
+  'quality.baseline': error('quality', 'не удалось прочитать отчёт для сравнения'),
+  'quality.failed': { ...error('quality', 'проверка кода не пройдена'), fields: ['tool', 'rule'] },
+  'quality.missing': warning('quality', 'для проверки не хватает инструмента или зависимости', ['tool']),
+  'quality.required': { ...error('quality', 'обязательная проверка недоступна'), fields: ['tool'] },
   'lint.label': warning('lint', 'нет подписи `@label`'),
   'lint.repeated-condition': warning('lint', 'условие повторяется в нескольких местах'),
 

@@ -3,6 +3,8 @@
 package api
 
 import (
+	"bytes"
+	"encoding/json"
 	"net/http"
 
 	"specdev/lab/domain"
@@ -53,6 +55,26 @@ type InstallMeterRequest struct {
 	Tariff  *int64 `json:"tariff,string"`
 }
 
+// UnmarshalJSON проверяет десятичную запись целых во всём диапазоне int64.
+func (r *InstallMeterRequest) UnmarshalJSON(data []byte) error {
+	type plain InstallMeterRequest
+	wire := struct {
+		*plain
+		Serial  *specrt.BigInt `json:"serial"`
+		Reading *specrt.BigInt `json:"reading"`
+		Tariff  *specrt.BigInt `json:"tariff"`
+	}{plain: (*plain)(r), Serial: (*specrt.BigInt)(r.Serial), Reading: (*specrt.BigInt)(r.Reading), Tariff: (*specrt.BigInt)(r.Tariff)}
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.DisallowUnknownFields()
+	if err := d.Decode(&wire); err != nil {
+		return err
+	}
+	r.Serial = (*int64)(wire.Serial)
+	r.Reading = (*int64)(wire.Reading)
+	r.Tariff = (*int64)(wire.Tariff)
+	return nil
+}
+
 func (r InstallMeterRequest) input() (in domain.InstallMeterInput, err error) {
 	serial, err := specrt.Required("serial", r.Serial)
 	if err != nil {
@@ -75,6 +97,22 @@ func (r InstallMeterRequest) input() (in domain.InstallMeterInput, err error) {
 // ReadRequest — тело POST /meters/{id}/read.
 type ReadRequest struct {
 	Delta *int64 `json:"delta,string"`
+}
+
+// UnmarshalJSON проверяет десятичную запись целых во всём диапазоне int64.
+func (r *ReadRequest) UnmarshalJSON(data []byte) error {
+	type plain ReadRequest
+	wire := struct {
+		*plain
+		Delta *specrt.BigInt `json:"delta"`
+	}{plain: (*plain)(r), Delta: (*specrt.BigInt)(r.Delta)}
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.DisallowUnknownFields()
+	if err := d.Decode(&wire); err != nil {
+		return err
+	}
+	r.Delta = (*int64)(wire.Delta)
+	return nil
 }
 
 func (r ReadRequest) input() (in domain.ReadInput, err error) {
@@ -101,7 +139,7 @@ type MeterReadingList struct {
 
 // viewMetersFromInput — параметры GET /meters/views/meters-from.
 func viewMetersFromInput(q *specrt.QueryParams) (in domain.MetersFromInput, err error) {
-	from, err := q.Int("from")
+	from, err := q.BigInt("from")
 	if err != nil {
 		return in, err
 	}

@@ -9,6 +9,7 @@
 //   specscript analyze [--json]  достижимость состояний и противоречия
 //   specscript explore [--scenario id] [--command Агрегат.Команда] [--seed S] [--budget N] [--depth N] [--go | --postgres] [--mutants [--only id,…]] [--save файл] [--replay файл] [--json]  поиск контрпримеров
 //   specscript contexts [--json]  зависимости и разрешения бизнес-контекстов
+//   specscript quality [--strict] [--json] [--against <отчёт.json>]   статический анализ Go и клиента TypeScript
 //   specscript lint [--json]   подписи и повторяющиеся условия
 //   specscript fmt [--check|--write] [--json] [файлы...]   форматирование TypeSpec и сценариев
 //   specscript render    читаемый вид: out/README.md (содержание), model.md, scenarios.md, schema.md, api.md
@@ -54,6 +55,7 @@ switch (cmd) {
   case 'explore': node('explore.ts', ['out/model.ir.json', ...args]); break;   // поиск контрпримеров: входы, на которых нарушена гарантия модели
   case 'diff': case 'explain': case 'impact': case 'contexts': node('review.ts', [cmd, ...args]); break;
   case 'lint': node('lint.ts', args); break;
+  case 'quality': node('quality.ts', args); break;
   case 'fmt': node('fmt.ts', args); break;
   case 'render': node('tsp-to-ir.ts', [], true); RENDER.forEach(f => node(f)); break;
   case 'steps': gen(); break;   // все шаги генерации (verify; модель уже собрана)
@@ -81,6 +83,6 @@ switch (cmd) {
     break;
   }
   default:
-    console.log('specscript <ir|check|diff|explain|impact|parity|analyze|explore|mutate|contexts|lint|fmt|render|gen|evolve|seed|vendor-runtime|verify|init|version> — каждый день; specscript migrate — разовые переходы — см. tools/specscript/README.md');
+    console.log('specscript <ir|check|diff|explain|impact|parity|analyze|explore|mutate|contexts|lint|quality|fmt|render|gen|evolve|seed|vendor-runtime|verify|init|version> — каждый день; specscript migrate — разовые переходы — см. tools/specscript/README.md');
     process.exit(cmd ? 1 : 0);
 }

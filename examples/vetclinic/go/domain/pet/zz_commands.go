@@ -247,7 +247,7 @@ func (s *PetService) addAllergy(ctx context.Context, st Store, actor Actor, x *P
 		return nil, ErrNameEmpty
 	}
 	// !(input.allergy in self.allergies)
-	if !(!slices.Contains(x.Allergies, in.Allergy)) {
+	if slices.Contains(x.Allergies, in.Allergy) {
 		return nil, ErrAllergyKnown
 	}
 	out := &specrt.Outcome{}

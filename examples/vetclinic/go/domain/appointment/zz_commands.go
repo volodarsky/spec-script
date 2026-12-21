@@ -829,7 +829,7 @@ func (s *AppointmentService) remind(ctx context.Context, st Store, actor Actor, 
 	}
 
 	// !has(self.remindedAt)
-	if !(x.RemindedAt == nil) {
+	if x.RemindedAt != nil {
 		return nil, ErrAlreadyReminded
 	}
 	// minutesBetween(now, self.startsAt) <= 1440
@@ -1081,7 +1081,7 @@ func (s *AppointmentService) startVisit(ctx context.Context, st Store, actor Act
 		return nil, ErrNotClinicVet
 	}
 	// !has(self.visitId)
-	if !(x.VisitID == nil) {
+	if x.VisitID != nil {
 		return nil, ErrVisitAlreadyStarted
 	}
 	out := &specrt.Outcome{}

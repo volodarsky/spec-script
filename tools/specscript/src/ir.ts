@@ -13,6 +13,9 @@ import { dependencies, freeIdentifiers, visitCommand } from './dependencies.ts';
 import { sitesAt, eventFieldType, type ScopedExpr } from './expr-scope.ts';
 import { KindMismatch, refOf, writeConflict } from './cel-typed.ts';
 
+// Тип Go одинаков у обоих диапазонов. В API проекция без @bigint потеряла бы точность.
+const fullInt = (t: T): boolean => t.k === 'ptr' || t.k === 'list' ? fullInt(t.of) : t.k === 'int' && !!t.big;
+
 // встроенные скаляры TypeSpec, которые знает модель: свой скаляр сводится к ним
 const BUILTIN_SCALARS = new Set(['string', 'int64', 'int32', 'int16', 'boolean', 'plainDate', 'utcDateTime']);
 
@@ -1434,6 +1437,8 @@ export function buildIR(program: Program, source = 'tsp') {
             if (typeof e !== 'string') { report(`${aName}.${vName}: @project ${f} — CEL строкой`, decNode(op, 'project')); continue; }
             try {
               const t = cg.translate(e, at(`${vs}.@project.${f}`, e).scope, cg.fromField(pm[f]));
+              if (fullInt(t.type) && !fullInt(cg.fromField(pm[f])))
+                report(`${vs}: @project — ${v.projection.model}.${f} получает «${e}» во всём диапазоне int64, добавьте @bigint`, decNode(op, 'project'));
               if (cg.goOf(t.type) !== cg.goOf(cg.fromField(pm[f])) && '*' + cg.goOf(t.type) !== cg.goOf(cg.fromField(pm[f])))
                 report(`CEL «${e}»: ожидался ${cg.goOf(cg.fromField(pm[f]))} (${v.projection.model}.${f}), получено ${cg.goOf(t.type)}`, decNode(op, 'project'));
             } catch (x: any) { report(paramRel(x.message), decNode(op, 'project')); }

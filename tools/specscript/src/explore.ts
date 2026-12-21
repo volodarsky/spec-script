@@ -27,7 +27,7 @@ import { agentParams, parseIR } from './lib.ts';
 import type { Step } from './simulator/simulator.ts';
 import type { ExploreRun, ExploreStep, Fixture } from './parity-go.ts';
 import { execFileSync } from 'node:child_process';
-import { parseJsonExact } from './bigint.ts';
+import { canonInt, parseJsonExact } from './bigint.ts';
 
 export type Kind = 'invariant' | 'ensures' | 'undecided' | 'evaluation' | 'go' | 'mutant';
 export type Guarantee = { kind: Kind; id: string; text: string };
@@ -117,16 +117,18 @@ export function runSequence(ir: IR, sc: CommandScenario, point: SourcePoint | un
 function minimize(seq: Move[], changed: Change[], same: (s: Move[]) => boolean) {
   let xs = shrink(seq, s => s.length > 0 && same(s));
   const out = changed.map(c => ({ ...c }));
+  const exact = (v: unknown): v is number | bigint => typeof v === 'bigint' || Number.isSafeInteger(v);
   for (const c of out) {
-    if (c.dim !== 'param' || typeof c.from !== 'number' || typeof c.to !== 'number' || !Number.isSafeInteger(c.from)) continue;
-    let near = c.from, far = c.to as number;
-    const at = (n: number) => xs.map(m => (isDeepStrictEqual(m.args[c.key!], far) ? { ...m, args: { ...m.args, [c.key!]: n } } : m));
+    if (c.dim !== 'param' || !exact(c.from) || !exact(c.to)) continue;
+    let near = BigInt(c.from), far = BigInt(c.to);
+    const at = (n: bigint) => xs.map(m => (m.args[c.key!] === canonInt(far) ? { ...m, args: { ...m.args, [c.key!]: canonInt(n) } } : m));
     if (same(at(near))) continue;
-    while (Math.abs(far - near) > 1) {
-      const mid = near + Math.trunc((far - near) / 2);
-      if (same(at(mid))) { xs = at(mid); far = mid; } else near = mid;
+    while (far - near > 1n || near - far > 1n) {
+      const mid = near + (far - near) / 2n;
+      const candidate = at(mid);
+      if (same(candidate)) { xs = candidate; far = mid; } else near = mid;
     }
-    if (c.to !== far) { c.why = `${c.why}; сокращено до ближайшего к сценарию`; c.to = far; }
+    if (c.to !== canonInt(far)) { c.why = `${c.why}; сокращено до ближайшего к сценарию`; c.to = canonInt(far); }
   }
   return { sequence: xs, changed: out };
 }

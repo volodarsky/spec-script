@@ -2,7 +2,7 @@
 // страница, порядок), условие @filter в Go, порядок, страница и курсор, проекция или сводка; <Вид>All, <Вид>Count.
 // Вызывается из emit-go.ts для каждого агрегата: c — агрегат и помощники генератора.
 
-import { ir, RT, NOW_SCOPE, RET, LOAD, guarded, q, enumConst, emptyRefsGo, cg, boolExpr, scopeAt, EXPRS, viewReads, structFields, plural } from './go-ctx.ts';
+import { ir, RT, NOW_SCOPE, RET, LOAD, guarded, q, enumConst, emptyRefsGo, cg, boolExpr, negatedBoolExpr, scopeAt, EXPRS, viewReads, structFields, plural } from './go-ctx.ts';
 import { pascal, goName, calScope, type Scope } from './cel-go.ts';
 import { summaryExpressions, type Expressions } from './dependencies.ts';
 import type { DomainFiles } from './go-domain.ts';
@@ -276,7 +276,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
         } else
           s += `\t\t${goName(rn)}, err := ${repo(r.aggregate)}.Peek(ctx, ${idArg(r, src)})\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n`;
       }
-      for (const [gi, g] of (v.guards ?? []).entries()) s += `\t\t// ${g.expr}\n\t\tif !(${boolExpr(g.expr, scopeAt(`${name}.${vn}.@guard#${gi}`, g.expr, lazyRels))}) {\n\t\t\treturn Err${g.error}\n\t\t}\n`;
+      for (const [gi, g] of (v.guards ?? []).entries()) s += `\t\t// ${g.expr}\n\t\tif ${negatedBoolExpr(g.expr, scopeAt(`${name}.${vn}.@guard#${gi}`, g.expr, lazyRels))} {\n\t\t\treturn Err${g.error}\n\t\t}\n`;
       const sqlArgs = viewSqlArgs(name, v);
       s += sqlArgs.length ? `\t\t// значения условий для SQL (Postgres): ${sqlArgs.map(a => a.cel).join('; ')}\n` : '';
       const vf = viewSql(name, v);

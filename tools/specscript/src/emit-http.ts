@@ -147,6 +147,27 @@ for (const r of routes.commands) {
   const params = Object.entries<any>(c.params);
   const R = `${r.cmd}Request`;
   dto += `// ${R} — тело POST ${r.path}.\ntype ${R} struct {\n${params.map(([n, f]) => `\t${pascal(n)} ${reqType(f)} ${tag(n, f)}`).join('\n')}\n}\n\n`;
+  // Сохраняем публичный *int64 и тег ,string для записи. При чтении подменяем только поля @bigint.
+  const decimals = params.filter(([, f]) => bigOne(f)).map(([n]) => n);
+  if (decimals.length) {
+    dto += `// UnmarshalJSON проверяет десятичную запись целых во всём диапазоне int64.
+func (r *${R}) UnmarshalJSON(data []byte) error {
+  type plain ${R}
+  wire := struct {
+    *plain
+${decimals.map(n => `    ${pascal(n)} *specrt.BigInt ${tag(n)}`).join('\n')}
+  }{plain: (*plain)(r)${decimals.map(n => `, ${pascal(n)}: (*specrt.BigInt)(r.${pascal(n)})`).join('')}}
+  d := json.NewDecoder(bytes.NewReader(data))
+  d.DisallowUnknownFields()
+  if err := d.Decode(&wire); err != nil {
+    return err
+  }
+${decimals.map(n => `  r.${pascal(n)} = (*int64)(wire.${pascal(n)})`).join('\n')}
+  return nil
+}
+
+`;
+  }
   dto += `func (r ${R}) input() (in domain.${r.cmd}Input, err error) {\n`;
   for (const [n, f] of params) {
     const P = pascal(n), conv = (v: string) => (f.type === 'enum' ? `domain.${goEnum(ir, f.enum)}(${v})`
@@ -211,7 +232,7 @@ for (const r of routes.views) {
       dto += f.of.type === 'enum' ? `\tin.${P} = specrt.FromStrings[domain.${goEnum(ir, f.of.enum)}](q.Strings(${q(n)}))\n` : `\tin.${P} = specrt.FromStrings[string](q.Strings(${q(n)}))\n`;
       continue;
     }
-    const getter = f.type === 'int' ? 'Int' : ['string', 'plainDate', 'utcDateTime', 'enum'].includes(f.type) || String(f.type).startsWith('ref:') ? 'String' : undefined;
+    const getter = bigOne(f) ? 'BigInt' : f.type === 'int' ? 'Int' : ['string', 'plainDate', 'utcDateTime', 'enum'].includes(f.type) || String(f.type).startsWith('ref:') ? 'String' : undefined;
     if (!getter) throw new Error(`HTTP: параметр ${r.view}.${n} типа ${f.type} не поддержан в строке запроса`);
     let tmp = goName(lower(P));
     while (taken.has(tmp)) tmp += 'V';
@@ -741,6 +762,6 @@ mkdirSync(DIR, { recursive: true });
 for (const f of readdirSync(DIR)) if (f.startsWith('zz_')) rmSync(`${DIR}/${f}`);
 const written = writeGo(Object.fromEntries(Object.entries(files).map(([f, b]) => [`${DIR}/${f}`, b])), HEADER, {
   split: splitByAggregate(ir, ['zz_dto.go', 'zz_http.go']),
-  known: { errors: 'errors', fmt: 'fmt', http: 'net/http', context: 'context', strings: 'strings', time: 'time', slices: 'slices', domain: `${PROJECT.module}/domain`, specrt: `${RUNTIME}/specrt`, authrt: `${RUNTIME}/authrt` }, own: [PROJECT.module, RUNTIME] });
+  known: { bytes: 'bytes', json: 'encoding/json', errors: 'errors', fmt: 'fmt', http: 'net/http', context: 'context', strings: 'strings', time: 'time', slices: 'slices', domain: `${PROJECT.module}/domain`, specrt: `${RUNTIME}/specrt`, authrt: `${RUNTIME}/authrt` }, own: [PROJECT.module, RUNTIME] });
 writeFileSync(`${DIR}/zz_openapi.json`, openapi);
 console.log(`Записано: ${[...written, `${DIR}/zz_openapi.json`].join(', ')}`);

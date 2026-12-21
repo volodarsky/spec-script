@@ -547,6 +547,11 @@ test('справочник HTTP: все операции OpenAPI, точные �
       assert.ok(card.includes(`>${method.toUpperCase()}</b><code>${api.servers?.[0]?.url ?? ''}${path}</code>`), path);
       for (const status of Object.keys(op.responses)) assert.ok(card.includes(`<b>${status}</b>`), path);
     }
+    if (project === 'tools/lab') {
+      assert.match(sections.get('metersfrom')!, /meters-from\?from=0/);
+      assert.match(sections.get('installmeter')!, /&quot;serial&quot;: &quot;0&quot;/);
+      assert.match(sections.get('getmeter')!, /&quot;reading&quot;: &quot;0&quot;/);
+    }
     if (project === 'examples/vetclinic') {
       assert.match(sections.get('pay')!, /scenarios.html#sc-inv-pay-change"/);
       assert.match(sections.get('getappointment')!, /model.html#read-appointment"/);

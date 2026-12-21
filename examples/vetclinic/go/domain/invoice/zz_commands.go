@@ -246,7 +246,7 @@ func (s *InvoiceService) payByInsurance(ctx context.Context, st Store, actor Act
 		return nil, ErrNotClinicStaff
 	}
 	// !has(self.insurancePolicy)
-	if !(x.InsurancePolicy == nil) {
+	if x.InsurancePolicy != nil {
 		return nil, ErrInsuranceAlreadyUsed
 	}
 	// self.paid + input.amount <= self.total

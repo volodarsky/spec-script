@@ -109,3 +109,15 @@ test('выпуск: parity-check запускается из пути с про�
     stops(run(report(), 'x' as unknown as number), /нет кода выхода/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('parity: точные пределы @bigint, соседи большого порога и разбиения', () => {
+  const cmd = normalizeCommand({ actors: ['Clerk'], from: ['Open'], params: { n: { type: 'int', big: true } },
+    guards: [{ expr: 'input.n <= self.limit', error: 'Invalid' }] });
+  const limit = 9007199254741007n;
+  const cases = (budget: number) => variations(cmd, { limit }, { n: limit + 5n }, 5, budget);
+  const xs = cases(50);
+  assert.deepEqual(cases(6), xs.slice(0, 6));
+  for (const n of [limit - 1n, limit, limit + 1n, 9007199254740993n, -9223372036854775808n, 9223372036854775807n])
+    assert.ok(xs.some(x => x.length === 1 && x[0].n === n), String(n));
+  assert.ok(xs.some(x => x.length === 2 && BigInt(x[0].n) + BigInt(x[1].n) === limit));
+});

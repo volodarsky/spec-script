@@ -13,6 +13,35 @@ import (
 
 var bigDecimal = regexp.MustCompile(`^(0|-?[1-9][0-9]*)$`)
 
+// BigInt служит для строгого чтения поля запроса. Стандартный тег ,string допускает "01" и "-0".
+type BigInt int64
+
+func (b *BigInt) UnmarshalJSON(data []byte) error {
+	var s string
+	if err := json.Unmarshal(data, &s); err != nil {
+		return err
+	}
+	v, err := ParseBigDecimal(s)
+	if err != nil {
+		return err
+	}
+	*b = BigInt(v)
+	return nil
+}
+
+// BigInt читает параметр представления с тем же форматом, что и в теле команды.
+func (q *QueryParams) BigInt(name string) (*int64, error) {
+	s, err := q.String(name)
+	if s == nil || err != nil {
+		return nil, err
+	}
+	v, err := ParseBigDecimal(*s)
+	if err != nil {
+		return nil, Invalid(name, "int")
+	}
+	return &v, nil
+}
+
 // BigInts — список целых int64, в JSON — список десятичных строк.
 type BigInts []int64
 

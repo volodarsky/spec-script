@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { compile, formatDiagnostic, getSourceLocation, NodeHost, NoTarget, type Diagnostic, type DiagnosticTarget } from '@typespec/compiler';
+import { irHasBig, setBig } from './bigint.ts';
 import { buildIR } from './ir.ts';
 import { loadProfile, projectOf, retiredKeys } from './rel.ts';
 import { checkContexts } from './contexts.ts';
@@ -41,6 +42,7 @@ export async function compileModel(report: Report, main?: string, out?: string, 
     for (const d of program.diagnostics) compilerMessage(d, report);
     if (program.hasError()) return;
     const { ir, targets } = buildIR(program, main);
+    setBig(irHasBig(ir));   // модель в памяти (в частности fmt) использует тот же режим, что и parseIR
     for (const message of resolveSampleIds(ir)) {
       report.add({ source: 'model', code: 'model.sample-id', severity: 'error', message }, `✖ ${message}`);
     }

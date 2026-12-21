@@ -68,10 +68,15 @@ export const scopeAt = (site: string, expr: string, bind: Record<string, string>
   for (const [k, go] of Object.entries({ ...LAZY, ...bind })) if (sc[k]) sc[k] = { ...sc[k], go };
   return sc;
 };
-export const boolExpr = (e: string, scope: Scope, assume?: string) => {
+const boolean = (e: string, scope: Scope, assume?: string) => {
   const t = cg.translate(e, scope, undefined, assume);
   if (t.type.k !== 'bool') throw new Error(`CEL «${e}»: ожидался bool, получено ${t.type.k}`);
-  return t.code;
+  return t;
+};
+export const boolExpr = (e: string, scope: Scope, assume?: string) => boolean(e, scope, assume).code;
+export const negatedBoolExpr = (e: string, scope: Scope, assume?: string) => {
+  const t = boolean(e, scope, assume);
+  return t.inverted ?? `!(${t.code})`;
 };
 
 export function goType(f: Dict): string {

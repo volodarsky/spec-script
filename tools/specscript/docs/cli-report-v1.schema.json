@@ -21,6 +21,14 @@
     "result": { "type": "object" }
   },
   "definitions": {
+    "qualityCheck": {
+      "type": "object", "required": ["name", "version", "scope", "status"],
+      "properties": {
+        "name": { "type": "string" }, "version": { "type": ["string", "null"] },
+        "scope": { "$ref": "#/definitions/strings" },
+        "status": { "enum": ["passed", "failed", "missing", "not-applicable", "partial"] }
+      }
+    },
     "wordsChange": {
       "type": "object", "required": ["part", "before", "after"],
       "properties": { "part": { "type": "string" }, "before": { "type": "array", "items": { "type": "string" } }, "after": { "type": "array", "items": { "type": "string" } },
@@ -44,6 +52,7 @@
       "properties": {
         "code": { "type": "string" }, "source": { "type": "string" },
         "severity": { "enum": ["error", "warning"] }, "message": { "type": "string" },
+        "tool": { "type": "string" }, "rule": { "type": "string" },
         "scenario": { "type": "string" }, "field": { "type": "string" },
         "command": { "type": "string" }, "state": { "type": "string" },
         "branch": { "$ref": "#/definitions/count" },
@@ -61,6 +70,23 @@
     }
   },
   "allOf": [
+    {
+      "if": { "properties": { "command": { "const": "quality" } } },
+      "then": { "required": ["result"], "properties": { "result": {
+        "type": "object", "required": ["checks"],
+        "properties": {
+          "checks": { "type": "array", "items": { "$ref": "#/definitions/qualityCheck" } },
+          "comparison": {
+            "type": "object", "required": ["added", "removed", "skipped"],
+            "properties": {
+              "added": { "type": "array", "items": { "$ref": "#/definitions/diagnostic" } },
+              "removed": { "type": "array", "items": { "$ref": "#/definitions/diagnostic" } },
+              "skipped": { "$ref": "#/definitions/strings" }
+            }
+          }
+        }
+      } } }
+    },
     {
       "if": { "properties": { "ok": { "const": true } } },
       "then": { "properties": { "summary": { "type": "object", "properties": { "errors": { "const": 0 } } } } },
