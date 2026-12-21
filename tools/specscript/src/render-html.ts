@@ -107,8 +107,18 @@ function page(md: string): string {
     const reference = body.replace(/<h3 id="op-/g, '<h3 id="ref-op-');
     return shell(md, api.body + `<div class="reference">${reference}</div>`, [], 0, '', API_JS, api.menu);
   }
-  return shell(md, body, heads, diagrams, diagrams ? FLOW_CSS + MODEL_CSS : '', md === 'schema.md' ? ER_JS : diagrams ? MAP_JS : '');
+  const js = md === 'schema.md' ? ER_JS : diagrams ? MAP_JS : '';
+  const storageLinks = md === 'model.md' && profile.storage?.kind === 'postgres';
+  return shell(md, body, heads, diagrams, diagrams ? FLOW_CSS + MODEL_CSS : '', js + (storageLinks ? TABLE_LINKS : ''));
 }
+
+// Без JS сохраняем прямую ссылку на описание таблицы. С JS сразу раскрываем её на карте.
+const TABLE_LINKS = `
+for(const a of document.querySelectorAll('main a[href^="schema.html#t-"]')){
+  const name=a.querySelector('code')?.textContent;
+  if(name&&a.hash==='#t-'+name)a.setAttribute('href','schema.html#erd-'+name);
+}
+`;
 
 function shell(md: string, body: string, heads: Head[], diagrams: number, css = '', js = '', menu = ''): string {
   const title = docTitle(md);

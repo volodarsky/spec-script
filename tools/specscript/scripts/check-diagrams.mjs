@@ -26,8 +26,49 @@ async function collisions(page, selector) {
   }));
 }
 
+// Вход по постоянному адресу. Сверяем список соседей со стрелками даже у служебных
+// таблиц, самоссылок и нескольких FK между одной парой таблиц.
+async function checkTableLinks(page, project) {
+  const url = file(project, 'schema');
+  await page.goto(url);
+  const names = await page.locator('.erd-node').evaluateAll(nodes => nodes.map(n => n.dataset.table));
+  const edges = await page.locator('.erd polyline').evaluateAll(lines => lines.map(l => [l.dataset.child, l.dataset.parent]));
+  for (const name of names) {
+    await page.goto(url + '#erd-' + name);
+    await page.waitForFunction(t => {
+      const info = document.querySelector('.erd output').getBoundingClientRect();
+      const header = document.querySelector('#erd-' + t + '.chosen a[aria-expanded=true]')?.getBoundingClientRect();
+      return header && info.top >= 0 && info.bottom <= header.top && header.bottom <= innerHeight &&
+        header.left >= 0 && header.right <= innerWidth;
+    }, name);
+    const links = await page.locator('.erd details a').evaluateAll(nodes => nodes.map(a => a.hash).sort());
+    const adjacent = edges.filter(pair => pair.includes(name)).map(([a, b]) => '#erd-' + (a === name ? b : a));
+    assert.deepEqual(links, adjacent.sort(), name);
+  }
+}
+
 try {
   const page = await pageAt(1360);
+  await page.goto(file(vet, 'index'));
+  await page.locator('a[href="model.html#model-contexts"]').click();
+  const groups = page.locator('#model-contexts + ul');
+  assert.deepEqual(await groups.locator('strong').allTextContents(), ['Booking', 'Visits', 'Billing', 'Registry']);
+  await groups.locator('a[href="#invoice"]').click();
+  assert.ok(page.url().endsWith('#invoice'));
+  await page.locator('main a[href="schema.html#erd-invoice_payments"]').click();
+  assert.equal(await page.locator('#erd-invoice_payments a').getAttribute('aria-expanded'), 'true');
+  await page.locator('.erd output a[href="model.html#invoice"]').click();
+  assert.ok(page.url().endsWith('#invoice'));
+  await page.goto(file(lab, 'model') + '#review');
+  assert.equal(await page.locator('#model-contexts').count(), 0);
+  const shared = page.locator('main a[href="schema.html#erd-kno_case"]');
+  assert.equal(await shared.count(), 2);
+  await shared.first().focus();
+  await page.keyboard.press('Enter');
+  const owners = page.locator('.erd output .er-owners');
+  assert.match(await owners.innerText(), /Case.*Review.*review_/);
+  await owners.locator('a[href="model.html#case"]').click();
+  assert.ok(page.url().endsWith('#case'));
   for (const project of [vet, lab]) {
     await page.goto(file(project, 'model'));
     assert.deepEqual(await collisions(page, '.fsm'), []);
@@ -55,6 +96,22 @@ try {
   assert.ok(xml.includes('<svg') && xml.includes('invoice_lines') && !xml.includes('<script'));
   assert.equal(await page.evaluate(text => new DOMParser().parseFromString(text, 'image/svg+xml').querySelectorAll('parsererror').length, xml), 0);
   const mobile = await pageAt(390);
+  for (const project of [vet, lab]) {
+    await checkTableLinks(page, project);
+    await checkTableLinks(mobile, project);
+  }
+  await mobile.goto(file(lab, 'model'));
+  await mobile.goto(file(lab, 'schema') + '#erd-kno_case');
+  await mobile.waitForFunction(() => {
+    const owner = document.querySelector('.erd output .er-owners')?.getBoundingClientRect();
+    const header = document.querySelector('#erd-kno_case a').getBoundingClientRect();
+    return owner && owner.top >= 0 && owner.bottom <= header.top && header.bottom <= innerHeight;
+  });
+  assert.equal(await mobile.locator('.erd details[open]').count(), 0);
+  await mobile.locator('.erd summary').click();
+  await mobile.locator('.erd details a[href="#erd-task"]').first().click();
+  await mobile.locator('#erd-task a[aria-expanded=true]').waitFor();
+  assert.equal(await mobile.locator('.erd output a[href="model.html#task"]').count(), 1);
   await mobile.goto(file(vet, 'schema'));
   await mobile.locator('.erd input').fill('clinic_staff_role');
   await mobile.keyboard.press('Enter');
@@ -62,12 +119,23 @@ try {
   assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   const plain = await pageAt(390, false);
   await plain.goto(file(vet, 'model'));
+  await plain.locator('#model-contexts + ul a[href="#clinic"]').click();
+  await plain.locator('main a[href="schema.html#t-clinic_staff_role"]').click();
+  assert.ok(await plain.locator('#t-clinic_staff_role:target').isVisible());
+  await plain.locator('#t-clinic_staff_role + p a[href="model.html#clinic"]').click();
+  assert.ok(await plain.locator('#clinic:target').isVisible());
   assert.ok(await plain.locator('.fsm-path').count() > 0);
   await plain.locator('.fsm[aria-label="Все статусы Invoice"] a[data-branches]').first().click();
   assert.ok(await plain.locator('figure:target').isVisible());
   await plain.goto(file(vet, 'schema'));
   await plain.locator('#erd-invoice_lines a').click();
   assert.ok(await plain.locator('#er-invoice_lines').isVisible());
+  await plain.goto(file(lab, 'model') + '#case');
+  await plain.locator('main a[href="schema.html#t-kno_case"]').last().click();
+  await plain.locator('#t-kno_case + p a[href="#t-kno_case--review"]').click();
+  assert.ok(await plain.locator('#t-kno_case--review:target').isVisible());
+  await plain.locator('#t-kno_case--review + p a[href="model.html#review"]').click();
+  assert.ok(await plain.locator('#review:target').isVisible());
   assert.deepEqual(errors, []);
-  console.log('✔ Автоматы и ER в Chrome, клавиатура, телефон, экспорт SVG и работа без JavaScript');
+  console.log('✔ Контексты, агрегаты, автоматы и ER в Chrome, клавиатура, телефон, экспорт SVG и работа без JavaScript');
 } finally { await browser.close(); }

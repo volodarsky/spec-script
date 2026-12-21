@@ -15,6 +15,7 @@ import type { ScenarioPage } from './book.ts';
 import type { Rel } from '../rel.ts';
 import { physical } from './catalog.ts';
 import { erMap, ER_CSS } from './er-map.ts';
+import { storageNavigation } from './navigation.ts';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const safe = (s: string) => s.replace(/[^a-zA-Z0-9_-]+/g, '-');
@@ -92,6 +93,7 @@ export function erEdges(rel: Rel, L: Label) {
 
 export function erHtml(rel: Rel, L: Label): string {
   const { tables, edges } = physical(rel);
+  const { ownersOf } = storageNavigation(rel, L);
   const title = (name: string) => {
     const t = rel.tables.find(t => !t.hosted && t.name === name);
     if (!t) return 'Служебная';
@@ -101,8 +103,10 @@ export function erHtml(rel: Rel, L: Label): string {
   };
   const cards = tables.map(({ table: t, columns, primary, unique }) => {
     const from = edges.filter(e => e.parent === t.name);
+    const owners = ownersOf(t.name, 'model.html');
     const target = t.name === rel.notificationsTable ? 'notifications' : t.name;
     return `<section class="er-t" id="er-${esc(t.name)}"><h5><a href="#t-${esc(target)}"><code>${esc(t.name)}</code></a></h5>` +
+      (owners ? `<p class="er-owners">${inline.parseInline(owners)}</p>` : '') +
       `<p>PK · ${esc(primary.join(', '))}</p>` +
       unique.map(u => `<p>UNIQUE · ${esc(u.join(', '))}</p>`).join('') +
       `<ul>${columns.map(c => `<li><code>${esc(c.name)}</code> <span class="note">${esc(c.type)}${c.optional ? ' NULL' : ''}</span>` +
@@ -116,6 +120,11 @@ export function erHtml(rel: Rel, L: Label): string {
 }
 
 export const MODEL_CSS = MACHINE_CSS + ER_CSS + `
+#model-contexts+ul{list-style:none;padding:0;display:grid;gap:8px;max-width:none}
+#model-contexts+ul li{margin:0}
+#model-contexts+ul>li{display:grid;grid-template-columns:minmax(7em,18%) 1fr;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
+#model-contexts+ul ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px}
+@media(max-width:600px){#model-contexts+ul>li{grid-template-columns:1fr;gap:4px}}
 .states h5,.er-t h5{margin:14px 0 6px;font-size:14px}.states details.from{margin:6px 0;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 .states summary{cursor:pointer}.lane{margin:8px 0}.lane figcaption a{color:inherit}
 .er{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px;margin:12px 0}.er-t{border:1px solid var(--line);border-radius:8px;padding:8px 10px}

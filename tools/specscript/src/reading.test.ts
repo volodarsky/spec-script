@@ -510,6 +510,40 @@ test('схемы без сети: статусы и ER из модели, Mermai
   assert.match(readFileSync(ROOT('examples/vetclinic/out/model.md'), 'utf8'), /```mermaid\nstateDiagram-v2\n  %% specscript:status Appointment\n/);
 });
 
+test('модель и ER: все таблицы агрегата, обратные ссылки, совместное хранение и контексты', () => {
+  for (const project of ['examples/vetclinic', 'tools/lab']) {
+    const profile = loadProfile(ROOT(project + '/profile.yaml'));
+    const rel = buildRel(loadIR(ROOT(project + '/out/model.ir.json')), profile);
+    const read = (file: string) => readFileSync(ROOT(project + '/out/' + file), 'utf8');
+    const model = read('model.md'), schema = read('schema.md'), html = read('html/schema.html');
+    const section = (doc: string, id: string) => doc.split(`<a id="${id}"></a>`)[1].split('<a id="')[0];
+    for (const agg of new Set(rel.tables.map(t => t.aggregate))) {
+      const links = section(model, agg.toLowerCase()).matchAll(/\(schema\.md#t-(\w+)\)/g);
+      assert.deepEqual([...links].map(m => m[1]), rel.tables.filter(t => t.aggregate === agg).map(t => t.name), agg);
+    }
+    for (const { table: { name } } of erTables(rel)) {
+      const expected = rel.tables.filter(t => t.name === name).map(t => t.aggregate.toLowerCase()).sort();
+      const cards = html.split(`id="er-${name}"`);
+      assert.equal(cards.length, 2, name);
+      const card = cards[1].split('</section>')[0];
+      assert.deepEqual([...card.matchAll(/href="model\.html#(\w+)"/g)].map(m => m[1]).sort(), expected, name);
+      if (expected.length) {
+        const links = section(schema, 't-' + name).matchAll(/\(model\.md#(\w+)\)/g);
+        assert.deepEqual([...links].map(m => m[1]).sort(), expected, name);
+      }
+    }
+    if (profile.contexts) {
+      const overview = section(model, 'model-contexts');
+      assert.deepEqual([...overview.matchAll(/^- \*\*(\w+)\*\*/gm)].map(m => m[1]), Object.keys(profile.contexts));
+      assert.deepEqual([...overview.matchAll(/\(#(\w+)\)/g)].map(m => m[1]),
+        Object.values(profile.contexts).flatMap(c => c.aggregates.map(a => a.toLowerCase())));
+    } else {
+      assert.ok(!model.includes('model-contexts'));
+      assert.match(section(schema, 't-kno_case'), /Case.*Review.*review_.*#t-kno_case--review/);
+    }
+  }
+});
+
 test('адреса и переходы: id без повторов, ссылки целы, адреса 1.8 на месте, id на заголовке, оглавление без разметки, правило → где применяется (D09)', () => {
   for (const [project, name] of [['examples/vetclinic', 'vetclinic'], ['tools/lab', 'lab']] as const) {
     const inv = inventory(ROOT(`${project}/out/html`));

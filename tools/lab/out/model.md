@@ -144,6 +144,8 @@
 
 Типы заявок — ведёт сотрудник.
 
+**Хранение** — [`dict_case_type`](schema.md#t-dict_case_type)
+
 Статус — `действует`: начальный «действует».
 
 <a id="read-casetype"></a>
@@ -281,6 +283,8 @@ stateDiagram-v2
 
 ## 2. Unit
 
+**Хранение** — [`unit`](schema.md#t-unit)
+
 Статус — `status`: начальный «Active».
 
 <a id="read-unit"></a>
@@ -341,6 +345,8 @@ stateDiagram-v2
 
 Сотрудник: в домене — табельный номер, в базе — суррогатный ключ.
 
+**Хранение** — [`staff`](schema.md#t-staff)
+
 Статус — `status`: начальный «Active».
 
 <a id="read-staff"></a>
@@ -398,6 +404,8 @@ stateDiagram-v2
 ## 4. Board
 
 Совет: ключ — UUID первичным ключом.
+
+**Хранение** — [`board`](schema.md#t-board) · [`board_member`](schema.md#t-board_member) (члены) · [`board_role`](schema.md#t-board_role) (роли членов)
 
 Статус — `status`: начальный «Open».
 
@@ -486,6 +494,8 @@ stateDiagram-v2
 ## 5. Review
 
 L-66: проверка заявки — одна на заявку; хранится колонками в строке заявки (storage.tables.Review.hostedIn).
+
+**Хранение** — [`kno_case`](schema.md#t-kno_case) (поля с префиксом `review_`)
 
 Статус — `status`: начальный «Open», конечные «Done».
 
@@ -607,6 +617,8 @@ stateDiagram-v2
 <a id="task"></a>
 
 ## 6. Task
+
+**Хранение** — [`task`](schema.md#t-task)
 
 Статус — `status`: начальный «New», конечные «Done», «Cancelled».
 
@@ -755,6 +767,8 @@ stateDiagram-v2
 ## 7. Заявка · `Case`
 
 Заявка: её id получают другие системы.
+
+**Хранение** — [`kno_case`](schema.md#t-kno_case) (общая таблица) · [`case_unit_ids`](schema.md#t-case_unit_ids) (unitIds)
 
 Статус — `status`: начальный «Open», конечные «Closed».
 
@@ -1228,6 +1242,8 @@ stateDiagram-v2
 
 Производственный календарь года: id — год. L-61: правило с рабочими днями — и в allowed.
 
+**Хранение** — [`work_calendar`](schema.md#t-work_calendar)
+
 Статус — `status`: начальный «Active».
 
 <a id="read-workcalendar"></a>
@@ -1285,6 +1301,8 @@ stateDiagram-v2
 ## 9. Link
 
 Связь «повтор»: новая заявка — повтор прежней.
+
+**Хранение** — [`link`](schema.md#t-link)
 
 Статус — `status`: начальный «Active».
 
@@ -1345,6 +1363,8 @@ stateDiagram-v2
 
 Регион: ключ — код, его задаёт сотрудник.
 
+**Хранение** — [`region`](schema.md#t-region)
+
 Статус — `status`: начальный «Active».
 
 <a id="read-region"></a>
@@ -1400,6 +1420,8 @@ stateDiagram-v2
 ## 11. Period
 
 Отчётный период: ключ — год (колонка `year`).
+
+**Хранение** — [`period`](schema.md#t-period)
 
 Статус — `status`: начальный «Active».
 
@@ -1489,6 +1511,8 @@ stateDiagram-v2
 <a id="probe"></a>
 
 ## 12. Probe
+
+**Хранение** — [`probe`](schema.md#t-probe)
 
 Статус — `status`: начальный «Active».
 
@@ -1857,6 +1881,8 @@ stateDiagram-v2
 
 ## 13. Label
 
+**Хранение** — [`label`](schema.md#t-label)
+
 Статус — `status`: начальный «Active».
 
 <a id="read-label"></a>
@@ -1957,6 +1983,8 @@ stateDiagram-v2
 
 ## 14. Pool
 
+**Хранение** — [`pool`](schema.md#t-pool)
+
 Статус — `status`: начальный «Open».
 
 <a id="read-pool"></a>
@@ -2049,6 +2077,8 @@ stateDiagram-v2
 
 Доп. расход сделки — обратная связь (
 
+**Хранение** — [`deal_extra`](schema.md#t-deal_extra)
+
 Статус — `status`: начальный «Active».
 
 <a id="read-dealextra"></a>
@@ -2095,6 +2125,8 @@ stateDiagram-v2
 <a id="deal"></a>
 
 ## 16. Deal
+
+**Хранение** — [`deal`](schema.md#t-deal)
 
 Статус — `status`: начальный «Open».
 
@@ -2243,6 +2275,8 @@ stateDiagram-v2
 <a id="ticket"></a>
 
 ## 17. Обращение · `Ticket`
+
+**Хранение** — [`ticket`](schema.md#t-ticket)
 
 Статус — `status`: начальный «New», конечные «Closed».
 
@@ -2403,6 +2437,8 @@ stateDiagram-v2
 
 Партия груза: числа с фиксированной точкой — вес в сотых тонны (6000 = 60,00 т), влажность в десятых процента. Хранятся и считаются целыми: вес партии — вагоны × норма вагона (норма уже в сотых).
 
+**Хранение** — [`lot`](schema.md#t-lot)
+
 Статус — `status`: начальный «Open», конечные «Shipped».
 
 <a id="read-lot"></a>
@@ -2559,6 +2595,8 @@ stateDiagram-v2
 
 Счётчик (
 
+**Хранение** — [`meter`](schema.md#t-meter) · [`meter_marks`](schema.md#t-meter_marks) (отметки)
+
 Статус — `status`: начальный «Active», конечные «Sealed».
 
 <a id="read-meter"></a>
@@ -2696,6 +2734,8 @@ stateDiagram-v2
 
 Виды заявок — системный справочник.
 
+**Хранение** — [`dict_case_kind`](schema.md#t-dict_case_kind)
+
 Статус — `действует`: начальный «действует».
 
 <a id="read-dictcasekind"></a>
@@ -2820,6 +2860,8 @@ stateDiagram-v2
 ## 21. Канал связи · `DictChannel`
 
 Каналы связи с заявителем.
+
+**Хранение** — [`dict_channel`](schema.md#t-dict_channel)
 
 Статус — `действует`: начальный «действует».
 

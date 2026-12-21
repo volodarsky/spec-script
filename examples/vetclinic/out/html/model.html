@@ -73,9 +73,17 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 .erd-node a:hover rect,.erd-node a:focus-visible rect,.erd-node.chosen .erd-hit{fill:var(--cur);stroke:var(--link);stroke-width:2}
 .erd-canvas polyline.active{stroke:var(--link);stroke-width:2.5}
 .erd-canvas .dim{opacity:.23}.erd-node.dim:hover,.erd-node.dim:focus-within{opacity:1}
-.erd-node a:hover{text-decoration:none}.erd output{display:block;font-size:14px;margin:8px 0}.erd output a{margin-right:12px}
+.erd-node a:hover{text-decoration:none}.erd output{display:block;font-size:14px;margin:8px 0;scroll-margin-top:12px}.erd output>a{margin-right:12px}
+.erd output .er-owners{margin:0 0 4px;max-width:none}
+.erd details{font-size:14px;margin:6px 0 10px}.erd summary{cursor:pointer}
+.erd ul{padding-left:20px;margin:6px 0}.erd li{margin:0}
 @media print{.erd-canvas{overflow:visible;max-height:none}.erd-canvas svg{width:100%!important}.erd-canvas .dim{opacity:1}}
 
+#model-contexts+ul{list-style:none;padding:0;display:grid;gap:8px;max-width:none}
+#model-contexts+ul li{margin:0}
+#model-contexts+ul>li{display:grid;grid-template-columns:minmax(7em,18%) 1fr;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
+#model-contexts+ul ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px}
+@media(max-width:600px){#model-contexts+ul>li{grid-template-columns:1fr;gap:4px}}
 .states h5,.er-t h5{margin:14px 0 6px;font-size:14px}.states details.from{margin:6px 0;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 .states summary{cursor:pointer}.lane{margin:8px 0}.lane figcaption a{color:inherit}
 .er{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px;margin:12px 0}.er-t{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
@@ -135,12 +143,40 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <aside>
 <nav class="docs"><a class="doc" href="index.html">vetclinic: документация</a><a class="doc" href="api.html">HTTP API</a><a class="doc cur" href="model.html">Модель системы</a><a class="doc" href="scenarios.html">Сценарии</a><a class="doc" href="schema.html">Реляционная схема (PostgreSQL)</a></nav>
 
-<details class="toc" open><summary>Разделы</summary><ol><li><a href="#содержание">Содержание</a><li><a href="#breed">1. Порода · Breed</a><ol><li><a href="#breed-states">1.1. Статусы</a></li><li><a href="#breed-matrix">1.2. Что можно в каждом статусе</a></li><li><a href="#breed-commands">1.3. Команды</a></li><li><a href="#breed-views">1.4. Представления</a></li><li><a href="#breed-fields">1.5. Поля</a></li></ol></li><li><a href="#priceitem">2. Услуга · PriceItem</a><ol><li><a href="#priceitem-states">2.1. Статусы</a></li><li><a href="#priceitem-matrix">2.2. Что можно в каждом статусе</a></li><li><a href="#priceitem-commands">2.3. Команды</a></li><li><a href="#priceitem-views">2.4. Представления</a></li><li><a href="#priceitem-fields">2.5. Поля</a></li></ol></li><li><a href="#diagnosis">3. Диагноз · Diagnosis</a><ol><li><a href="#diagnosis-states">3.1. Статусы</a></li><li><a href="#diagnosis-matrix">3.2. Что можно в каждом статусе</a></li><li><a href="#diagnosis-commands">3.3. Команды</a></li><li><a href="#diagnosis-views">3.4. Представления</a></li><li><a href="#diagnosis-fields">3.5. Поля</a></li></ol></li><li><a href="#vaccine">4. Вакцина · Vaccine</a><ol><li><a href="#vaccine-states">4.1. Статусы</a></li><li><a href="#vaccine-matrix">4.2. Что можно в каждом статусе</a></li><li><a href="#vaccine-commands">4.3. Команды</a></li><li><a href="#vaccine-views">4.4. Представления</a></li><li><a href="#vaccine-fields">4.5. Поля</a></li></ol></li><li><a href="#staff">5. Сотрудник · Staff</a><ol><li><a href="#staff-states">5.1. Статусы</a></li><li><a href="#staff-matrix">5.2. Что можно в каждом статусе</a></li><li><a href="#staff-commands">5.3. Команды</a></li><li><a href="#staff-views">5.4. Представления</a></li><li><a href="#staff-invariants">5.5. Инварианты</a></li><li><a href="#staff-fields">5.6. Поля</a></li></ol></li><li><a href="#owner">6. Владелец · Owner</a><ol><li><a href="#owner-states">6.1. Статусы</a></li><li><a href="#owner-matrix">6.2. Что можно в каждом статусе</a></li><li><a href="#owner-rules">6.3. Правила</a></li><li><a href="#owner-commands">6.4. Команды</a></li><li><a href="#owner-views">6.5. Представления</a></li><li><a href="#owner-invariants">6.6. Инварианты</a></li><li><a href="#owner-fields">6.7. Поля</a></li></ol></li><li><a href="#invoice">7. Счёт · Invoice</a><ol><li><a href="#invoice-states">7.1. Статусы</a></li><li><a href="#invoice-matrix">7.2. Что можно в каждом статусе</a></li><li><a href="#invoice-rules">7.3. Правила</a></li><li><a href="#invoice-commands">7.4. Команды</a></li><li><a href="#invoice-views">7.5. Представления</a></li><li><a href="#invoice-invariants">7.6. Инварианты</a></li><li><a href="#invoice-fields">7.7. Поля</a></li><li><a href="#invoice-derived">7.8. Вычисляемые поля</a></li></ol></li><li><a href="#visit">8. Приём · Visit</a><ol><li><a href="#visit-states">8.1. Статусы</a></li><li><a href="#visit-matrix">8.2. Что можно в каждом статусе</a></li><li><a href="#visit-rules">8.3. Правила</a></li><li><a href="#visit-commands">8.4. Команды</a></li><li><a href="#visit-views">8.5. Представления</a></li><li><a href="#visit-invariants">8.6. Инварианты</a></li><li><a href="#visit-fields">8.7. Поля</a></li></ol></li><li><a href="#vaccination">9. Прививка · Vaccination</a><ol><li><a href="#vaccination-states">9.1. Статусы</a></li><li><a href="#vaccination-matrix">9.2. Что можно в каждом статусе</a></li><li><a href="#vaccination-rules">9.3. Правила</a></li><li><a href="#vaccination-commands">9.4. Команды</a></li><li><a href="#vaccination-views">9.5. Представления</a></li><li><a href="#vaccination-invariants">9.6. Инварианты</a></li><li><a href="#vaccination-fields">9.7. Поля</a></li></ol></li><li><a href="#pet">10. Питомец · Pet</a><ol><li><a href="#pet-states">10.1. Статусы</a></li><li><a href="#pet-matrix">10.2. Что можно в каждом статусе</a></li><li><a href="#pet-rules">10.3. Правила</a></li><li><a href="#pet-commands">10.4. Команды</a></li><li><a href="#pet-views">10.5. Представления</a></li><li><a href="#pet-invariants">10.6. Инварианты</a></li><li><a href="#pet-fields">10.7. Поля</a></li></ol></li><li><a href="#appointment">11. Запись на приём · Appointment</a><ol><li><a href="#appointment-states">11.1. Статусы</a></li><li><a href="#appointment-matrix">11.2. Что можно в каждом статусе</a></li><li><a href="#appointment-rules">11.3. Правила</a></li><li><a href="#appointment-commands">11.4. Команды</a></li><li><a href="#appointment-views">11.5. Представления</a></li><li><a href="#appointment-invariants">11.6. Инварианты</a></li><li><a href="#appointment-fields">11.7. Поля</a></li></ol></li><li><a href="#clinic">12. Филиал · Clinic</a><ol><li><a href="#clinic-states">12.1. Статусы</a></li><li><a href="#clinic-matrix">12.2. Что можно в каждом статусе</a></li><li><a href="#clinic-rules">12.3. Правила</a></li><li><a href="#clinic-commands">12.4. Команды</a></li><li><a href="#clinic-views">12.5. Представления</a></li><li><a href="#clinic-fields">12.6. Поля</a></li></ol></li><li><a href="#dictspecies">13. Вид животного · DictSpecies</a><ol><li><a href="#dictspecies-states">13.1. Статусы</a></li><li><a href="#dictspecies-matrix">13.2. Что можно в каждом статусе</a></li><li><a href="#dictspecies-commands">13.3. Команды</a></li><li><a href="#dictspecies-views">13.4. Представления</a></li><li><a href="#dictspecies-fields">13.5. Поля</a></li></ol></li><li><a href="#события">14. События</a><ol><li><a href="#staffdismissed">Сотрудник уволен · StaffDismissed</a></li><li><a href="#staffhired">Сотрудник принят · StaffHired</a></li><li><a href="#ownerregistered">Владелец зарегистрирован · OwnerRegistered</a></li><li><a href="#petregistered">Питомец заведён · PetRegistered</a></li><li><a href="#petdied">Питомец умер · PetDied</a></li><li><a href="#appointmentconfirmed">Запись подтверждена · AppointmentConfirmed</a></li><li><a href="#appointmentcancelled">Запись отменена · AppointmentCancelled</a></li><li><a href="#appointmentcheckedin">Питомец пришёл · AppointmentCheckedIn</a></li><li><a href="#appointmentreminder">Напоминание о приёме · AppointmentReminder</a></li><li><a href="#appointmentmissed">Питомец не пришёл · AppointmentMissed</a></li><li><a href="#appointmentrequested">Заявка на приём · AppointmentRequested</a></li><li><a href="#visitstarted">Приём начат · VisitStarted</a></li><li><a href="#visitcompleted">Приём завершён · VisitCompleted</a></li><li><a href="#vaccinationduesoon">Скоро срок прививки · VaccinationDueSoon</a></li><li><a href="#vaccinationdue">Срок прививки · VaccinationDue</a></li><li><a href="#vaccinationoverdue">Прививка просрочена · VaccinationOverdue</a></li><li><a href="#vaccinationreplaced">Прививка заменена новой · VaccinationReplaced</a></li><li><a href="#vaccinationgiven">Прививка сделана · VaccinationGiven</a></li><li><a href="#paymentreceived">Платёж принят · PaymentReceived</a></li><li><a href="#insurancepaymentreceived">Оплата страховкой · InsurancePaymentReceived</a></li><li><a href="#invoicecancelled">Счёт отменён · InvoiceCancelled</a></li><li><a href="#invoicerefunded">Оплата возвращена · InvoiceRefunded</a></li><li><a href="#invoiceissued">Счёт выставлен · InvoiceIssued</a></li><li><a href="#invoicepaid">Счёт оплачен · InvoicePaid</a></li></ol></li><li><a href="#уведомления">15. Уведомления</a><li><a href="#ошибки">16. Ошибки</a><li><a href="#перечисления">17. Перечисления</a><ol><li><a href="#breedstatus">BreedStatus</a></li><li><a href="#species">Вид животного · Species</a></li><li><a href="#priceitemstatus">PriceItemStatus</a></li><li><a href="#diagnosisstatus">DiagnosisStatus</a></li><li><a href="#vaccinestatus">VaccineStatus</a></li><li><a href="#staffstatus">Статус сотрудника · StaffStatus</a></li><li><a href="#position">Должность · Position</a></li><li><a href="#ownerstatus">Статус владельца · OwnerStatus</a></li><li><a href="#invoicestatus">Статус счёта · InvoiceStatus</a></li><li><a href="#paymentmethod">Способ оплаты · PaymentMethod</a></li><li><a href="#visitstatus">Статус приёма · VisitStatus</a></li><li><a href="#vaccinationstatus">Статус прививки · VaccinationStatus</a></li><li><a href="#petstatus">Статус питомца · PetStatus</a></li><li><a href="#petsex">Пол · PetSex</a></li><li><a href="#appointmentstatus">Статус записи · AppointmentStatus</a></li><li><a href="#clinicstatus">Статус филиала · ClinicStatus</a></li><li><a href="#dictspeciesstatus">DictSpeciesStatus</a></li></ol></li></ol></details>
+<details class="toc" open><summary>Разделы</summary><ol><li><a href="#model-contexts">Агрегаты по контекстам</a><li><a href="#содержание">Содержание</a><li><a href="#breed">1. Порода · Breed</a><ol><li><a href="#breed-states">1.1. Статусы</a></li><li><a href="#breed-matrix">1.2. Что можно в каждом статусе</a></li><li><a href="#breed-commands">1.3. Команды</a></li><li><a href="#breed-views">1.4. Представления</a></li><li><a href="#breed-fields">1.5. Поля</a></li></ol></li><li><a href="#priceitem">2. Услуга · PriceItem</a><ol><li><a href="#priceitem-states">2.1. Статусы</a></li><li><a href="#priceitem-matrix">2.2. Что можно в каждом статусе</a></li><li><a href="#priceitem-commands">2.3. Команды</a></li><li><a href="#priceitem-views">2.4. Представления</a></li><li><a href="#priceitem-fields">2.5. Поля</a></li></ol></li><li><a href="#diagnosis">3. Диагноз · Diagnosis</a><ol><li><a href="#diagnosis-states">3.1. Статусы</a></li><li><a href="#diagnosis-matrix">3.2. Что можно в каждом статусе</a></li><li><a href="#diagnosis-commands">3.3. Команды</a></li><li><a href="#diagnosis-views">3.4. Представления</a></li><li><a href="#diagnosis-fields">3.5. Поля</a></li></ol></li><li><a href="#vaccine">4. Вакцина · Vaccine</a><ol><li><a href="#vaccine-states">4.1. Статусы</a></li><li><a href="#vaccine-matrix">4.2. Что можно в каждом статусе</a></li><li><a href="#vaccine-commands">4.3. Команды</a></li><li><a href="#vaccine-views">4.4. Представления</a></li><li><a href="#vaccine-fields">4.5. Поля</a></li></ol></li><li><a href="#staff">5. Сотрудник · Staff</a><ol><li><a href="#staff-states">5.1. Статусы</a></li><li><a href="#staff-matrix">5.2. Что можно в каждом статусе</a></li><li><a href="#staff-commands">5.3. Команды</a></li><li><a href="#staff-views">5.4. Представления</a></li><li><a href="#staff-invariants">5.5. Инварианты</a></li><li><a href="#staff-fields">5.6. Поля</a></li></ol></li><li><a href="#owner">6. Владелец · Owner</a><ol><li><a href="#owner-states">6.1. Статусы</a></li><li><a href="#owner-matrix">6.2. Что можно в каждом статусе</a></li><li><a href="#owner-rules">6.3. Правила</a></li><li><a href="#owner-commands">6.4. Команды</a></li><li><a href="#owner-views">6.5. Представления</a></li><li><a href="#owner-invariants">6.6. Инварианты</a></li><li><a href="#owner-fields">6.7. Поля</a></li></ol></li><li><a href="#invoice">7. Счёт · Invoice</a><ol><li><a href="#invoice-states">7.1. Статусы</a></li><li><a href="#invoice-matrix">7.2. Что можно в каждом статусе</a></li><li><a href="#invoice-rules">7.3. Правила</a></li><li><a href="#invoice-commands">7.4. Команды</a></li><li><a href="#invoice-views">7.5. Представления</a></li><li><a href="#invoice-invariants">7.6. Инварианты</a></li><li><a href="#invoice-fields">7.7. Поля</a></li><li><a href="#invoice-derived">7.8. Вычисляемые поля</a></li></ol></li><li><a href="#visit">8. Приём · Visit</a><ol><li><a href="#visit-states">8.1. Статусы</a></li><li><a href="#visit-matrix">8.2. Что можно в каждом статусе</a></li><li><a href="#visit-rules">8.3. Правила</a></li><li><a href="#visit-commands">8.4. Команды</a></li><li><a href="#visit-views">8.5. Представления</a></li><li><a href="#visit-invariants">8.6. Инварианты</a></li><li><a href="#visit-fields">8.7. Поля</a></li></ol></li><li><a href="#vaccination">9. Прививка · Vaccination</a><ol><li><a href="#vaccination-states">9.1. Статусы</a></li><li><a href="#vaccination-matrix">9.2. Что можно в каждом статусе</a></li><li><a href="#vaccination-rules">9.3. Правила</a></li><li><a href="#vaccination-commands">9.4. Команды</a></li><li><a href="#vaccination-views">9.5. Представления</a></li><li><a href="#vaccination-invariants">9.6. Инварианты</a></li><li><a href="#vaccination-fields">9.7. Поля</a></li></ol></li><li><a href="#pet">10. Питомец · Pet</a><ol><li><a href="#pet-states">10.1. Статусы</a></li><li><a href="#pet-matrix">10.2. Что можно в каждом статусе</a></li><li><a href="#pet-rules">10.3. Правила</a></li><li><a href="#pet-commands">10.4. Команды</a></li><li><a href="#pet-views">10.5. Представления</a></li><li><a href="#pet-invariants">10.6. Инварианты</a></li><li><a href="#pet-fields">10.7. Поля</a></li></ol></li><li><a href="#appointment">11. Запись на приём · Appointment</a><ol><li><a href="#appointment-states">11.1. Статусы</a></li><li><a href="#appointment-matrix">11.2. Что можно в каждом статусе</a></li><li><a href="#appointment-rules">11.3. Правила</a></li><li><a href="#appointment-commands">11.4. Команды</a></li><li><a href="#appointment-views">11.5. Представления</a></li><li><a href="#appointment-invariants">11.6. Инварианты</a></li><li><a href="#appointment-fields">11.7. Поля</a></li></ol></li><li><a href="#clinic">12. Филиал · Clinic</a><ol><li><a href="#clinic-states">12.1. Статусы</a></li><li><a href="#clinic-matrix">12.2. Что можно в каждом статусе</a></li><li><a href="#clinic-rules">12.3. Правила</a></li><li><a href="#clinic-commands">12.4. Команды</a></li><li><a href="#clinic-views">12.5. Представления</a></li><li><a href="#clinic-fields">12.6. Поля</a></li></ol></li><li><a href="#dictspecies">13. Вид животного · DictSpecies</a><ol><li><a href="#dictspecies-states">13.1. Статусы</a></li><li><a href="#dictspecies-matrix">13.2. Что можно в каждом статусе</a></li><li><a href="#dictspecies-commands">13.3. Команды</a></li><li><a href="#dictspecies-views">13.4. Представления</a></li><li><a href="#dictspecies-fields">13.5. Поля</a></li></ol></li><li><a href="#события">14. События</a><ol><li><a href="#staffdismissed">Сотрудник уволен · StaffDismissed</a></li><li><a href="#staffhired">Сотрудник принят · StaffHired</a></li><li><a href="#ownerregistered">Владелец зарегистрирован · OwnerRegistered</a></li><li><a href="#petregistered">Питомец заведён · PetRegistered</a></li><li><a href="#petdied">Питомец умер · PetDied</a></li><li><a href="#appointmentconfirmed">Запись подтверждена · AppointmentConfirmed</a></li><li><a href="#appointmentcancelled">Запись отменена · AppointmentCancelled</a></li><li><a href="#appointmentcheckedin">Питомец пришёл · AppointmentCheckedIn</a></li><li><a href="#appointmentreminder">Напоминание о приёме · AppointmentReminder</a></li><li><a href="#appointmentmissed">Питомец не пришёл · AppointmentMissed</a></li><li><a href="#appointmentrequested">Заявка на приём · AppointmentRequested</a></li><li><a href="#visitstarted">Приём начат · VisitStarted</a></li><li><a href="#visitcompleted">Приём завершён · VisitCompleted</a></li><li><a href="#vaccinationduesoon">Скоро срок прививки · VaccinationDueSoon</a></li><li><a href="#vaccinationdue">Срок прививки · VaccinationDue</a></li><li><a href="#vaccinationoverdue">Прививка просрочена · VaccinationOverdue</a></li><li><a href="#vaccinationreplaced">Прививка заменена новой · VaccinationReplaced</a></li><li><a href="#vaccinationgiven">Прививка сделана · VaccinationGiven</a></li><li><a href="#paymentreceived">Платёж принят · PaymentReceived</a></li><li><a href="#insurancepaymentreceived">Оплата страховкой · InsurancePaymentReceived</a></li><li><a href="#invoicecancelled">Счёт отменён · InvoiceCancelled</a></li><li><a href="#invoicerefunded">Оплата возвращена · InvoiceRefunded</a></li><li><a href="#invoiceissued">Счёт выставлен · InvoiceIssued</a></li><li><a href="#invoicepaid">Счёт оплачен · InvoicePaid</a></li></ol></li><li><a href="#уведомления">15. Уведомления</a><li><a href="#ошибки">16. Ошибки</a><li><a href="#перечисления">17. Перечисления</a><ol><li><a href="#breedstatus">BreedStatus</a></li><li><a href="#species">Вид животного · Species</a></li><li><a href="#priceitemstatus">PriceItemStatus</a></li><li><a href="#diagnosisstatus">DiagnosisStatus</a></li><li><a href="#vaccinestatus">VaccineStatus</a></li><li><a href="#staffstatus">Статус сотрудника · StaffStatus</a></li><li><a href="#position">Должность · Position</a></li><li><a href="#ownerstatus">Статус владельца · OwnerStatus</a></li><li><a href="#invoicestatus">Статус счёта · InvoiceStatus</a></li><li><a href="#paymentmethod">Способ оплаты · PaymentMethod</a></li><li><a href="#visitstatus">Статус приёма · VisitStatus</a></li><li><a href="#vaccinationstatus">Статус прививки · VaccinationStatus</a></li><li><a href="#petstatus">Статус питомца · PetStatus</a></li><li><a href="#petsex">Пол · PetSex</a></li><li><a href="#appointmentstatus">Статус записи · AppointmentStatus</a></li><li><a href="#clinicstatus">Статус филиала · ClinicStatus</a></li><li><a href="#dictspeciesstatus">DictSpeciesStatus</a></li></ol></li></ol></details>
 </aside>
 <main>
 <!-- Сгенерировано из модели (tsp/) и сценариев (spec/) командой node src/render-model.ts. Не редактировать. --><h1 id="модель-системы">Модель системы</h1>
 <p>Как читать: поля — <code>так</code>, параметры команды — <em>так</em>, значения — «так». Рядом с названием — имя в коде. Проверки команды — условия, которые должны выполняться; если нет — команда отклоняется с указанной ошибкой. Инварианты — то, что верно всегда. Примеры к каждой команде — сценарии.</p>
 <p><strong>Журнал действий.</strong> Каждая команда записывает в журнал: кто и в какой роли её выполнил, над каким объектом, с каким итогом, какие поля изменились (было → стало), какие события произошли и что создано. Запись делается вместе с изменениями — без записи команда не выполняется. Отказ по правилу тоже записывается. Записи журнала не меняются и не удаляются.</p>
+<h2 id="model-contexts"><a id="агрегаты-по-контекстам"></a>Агрегаты по контекстам</h2>
+<ul>
+<li><strong>Booking</strong><ul>
+<li><a href="#appointment">Запись на приём</a></li>
+</ul>
+</li>
+<li><strong>Visits</strong><ul>
+<li><a href="#visit">Приём</a></li>
+<li><a href="#vaccination">Прививка</a></li>
+</ul>
+</li>
+<li><strong>Billing</strong><ul>
+<li><a href="#invoice">Счёт</a></li>
+</ul>
+</li>
+<li><strong>Registry</strong><ul>
+<li><a href="#clinic">Филиал</a></li>
+<li><a href="#staff">Сотрудник</a></li>
+<li><a href="#owner">Владелец</a></li>
+<li><a href="#pet">Питомец</a></li>
+<li><a href="#breed">Порода</a></li>
+<li><a href="#dictspecies">Вид животного</a></li>
+<li><a href="#priceitem">Услуга</a></li>
+<li><a href="#diagnosis">Диагноз</a></li>
+<li><a href="#vaccine">Вакцина</a></li>
+</ul>
+</li>
+</ul>
 <h2 id="содержание">Содержание</h2>
 <ul>
 <li><a href="#breed">1. Порода</a> — Порода: значения добавляет администратор сети. Код — латиницей: labrador, maine_coon.<ul>
@@ -269,6 +305,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <h2 id="breed"><a id="1-порода-breed"></a>1. Порода · <code>Breed</code></h2>
 <p>Порода: значения добавляет администратор сети. Код — латиницей: labrador, maine_coon.</p>
+<p><strong>Хранение</strong> — <a href="schema.html#t-dict_breed"><code>dict_breed</code></a></p>
 <p>Статус — <code>действует</code>: начальный «действует».</p>
 <p><a id="read-breed"></a></p>
 <p><strong>Кто видит по id:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом (правила чтения нет).</p>
@@ -459,6 +496,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <h2 id="priceitem"><a id="2-услуга-priceitem"></a>2. Услуга · <code>PriceItem</code></h2>
 <p>Позиция прейскуранта — услуга клиники: осмотр, прививка, анализ. Цена — в копейках.</p>
+<p><strong>Хранение</strong> — <a href="schema.html#t-dict_service"><code>dict_service</code></a></p>
 <p>Статус — <code>действует</code>: начальный «действует».</p>
 <p><a id="read-priceitem"></a></p>
 <p><strong>Кто видит по id:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом (правила чтения нет).</p>
@@ -649,6 +687,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <h2 id="diagnosis"><a id="3-диагноз-diagnosis"></a>3. Диагноз · <code>Diagnosis</code></h2>
 <p>Диагноз — значения добавляет администратор сети. Код — латиницей: otitis, dermatitis.</p>
+<p><strong>Хранение</strong> — <a href="schema.html#t-dict_diagnosis"><code>dict_diagnosis</code></a></p>
 <p>Статус — <code>действует</code>: начальный «действует».</p>
 <p><a id="read-diagnosis"></a></p>
 <p><strong>Кто видит по id:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом (правила чтения нет).</p>
@@ -832,6 +871,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <h2 id="vaccine"><a id="4-вакцина-vaccine"></a>4. Вакцина · <code>Vaccine</code></h2>
 <p>Вакцина — значения добавляет администратор сети. Код — латиницей: rabies, dhpp.</p>
+<p><strong>Хранение</strong> — <a href="schema.html#t-dict_vaccine"><code>dict_vaccine</code></a></p>
 <p>Статус — <code>действует</code>: начальный «действует».</p>
 <p><a id="read-vaccine"></a></p>
 <p><strong>Кто видит по id:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом (правила чтения нет).</p>
@@ -1015,6 +1055,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <h2 id="staff"><a id="5-сотрудник-staff"></a>5. Сотрудник · <code>Staff</code></h2>
 <p>Сотрудник сети. В системе — табельный номер; он же участник, который выполняет команды персонала (actor.id).</p>
+<p><strong>Хранение</strong> — <a href="schema.html#t-staff"><code>staff</code></a></p>
 <p>Статус — <code>статус</code>: начальный «работает», конечные «уволен».</p>
 <p><a id="read-staff"></a></p>
 <p><strong>Кто видит по id:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом (правила чтения нет).</p>
@@ -1178,6 +1219,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <h2 id="owner"><a id="6-владелец-owner"></a>6. Владелец · <code>Owner</code></h2>
 <p>Владелец питомцев: контакты для записи и напоминаний. Владелец видит и меняет только свою запись.</p>
+<p><strong>Хранение</strong> — <a href="schema.html#t-owner"><code>owner</code></a></p>
 <p>Статус — <code>статус</code>: начальный «активен».</p>
 <p><a id="read-owner"></a></p>
 <p><strong>Кто видит по id:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом; условие: <a href="#rule-owner-ownrecord">своя запись владельца</a>. Если условие не выполнено — агрегат как будто не существует (404). <strong>Примеры:</strong> <a href="scenarios.html#sc-owner-read-self">Владелец открывает свою запись</a> · <a href="scenarios.html#sc-owner-read-other">Чужая запись владельца для него не существует</a> (NotFound)</p>
@@ -1436,6 +1478,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <h2 id="invoice"><a id="7-счёт-invoice"></a>7. Счёт · <code>Invoice</code></h2>
 <p>Счёт владельцу за приём — по услугам прейскуранта, отмеченным на приёме, без скидок. Оплачивают частями: наличными, картой, страховкой (один раз на счёт). Наличными и картой можно внести до 100 ₽ сверх остатка — в счёт идёт только остаток; страховка — не больше остатка. Номер — «СЧ-год-номер», наружу — UUID.</p>
+<p><strong>Хранение</strong> — <a href="schema.html#t-invoice"><code>invoice</code></a> · <a href="schema.html#t-invoice_lines"><code>invoice_lines</code></a> (строки) · <a href="schema.html#t-invoice_payments"><code>invoice_payments</code></a> (платежи)</p>
 <p>Статус — <code>статус</code>: начальный «выставлен», конечные «отменён», «возвращён».</p>
 <p><a id="read-invoice"></a></p>
 <p><strong>Кто видит по id:</strong> владелец питомца, администратор регистратуры, управляющий филиалом, администратор сети; условие: <a href="#rule-invoice-cansee">свой счёт или регистратура и управляющий филиала</a>. Если условие не выполнено — агрегат как будто не существует (404). <strong>Примеры:</strong> <a href="scenarios.html#sc-inv-read-owner">Владелец открывает свой счёт</a> · <a href="scenarios.html#sc-inv-read-other-owner">Чужой счёт для владельца не существует</a> (NotFound) · <a href="scenarios.html#sc-inv-read-other-clinic">Регистратор другого филиала не видит счёт</a> (NotFound) · <a href="scenarios.html#sc-inv-pay-flow.4">Оплата по частям с отказом посередине — счёт оплачен — шаг 4</a></p>
@@ -1947,6 +1990,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <h2 id="visit"><a id="8-приём-visit"></a>8. Приём · <code>Visit</code></h2>
 <p>Приём пришедшего питомца: осмотр, диагноз, назначения, оказанные услуги и прививки. Начинает его врач филиала из записи; завершает — тоже врач филиала, после осмотра: запись на приём тогда завершается.</p>
+<p><strong>Хранение</strong> — <a href="schema.html#t-visit"><code>visit</code></a> · <a href="schema.html#t-visit_prescriptions"><code>visit_prescriptions</code></a> (назначения) · <a href="schema.html#t-visit_service_codes"><code>visit_service_codes</code></a> (услуги) · <a href="schema.html#t-visit_vaccine_codes"><code>visit_vaccine_codes</code></a> (прививки)</p>
 <p>Статус — <code>статус</code>: начальный «идёт», конечные «завершён».</p>
 <p><a id="read-visit"></a></p>
 <p><strong>Кто видит по id:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети; условие: <a href="#rule-visit-cansee">свой питомец или персонал филиала</a>. Если условие не выполнено — агрегат как будто не существует (404). <strong>Примеры:</strong> <a href="scenarios.html#sc-visit-read-owner">Владелец открывает приём своего питомца</a> · <a href="scenarios.html#sc-visit-read-other-clinic">Персонал другого филиала приём не видит</a> (NotFound)</p>
@@ -2294,6 +2338,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <h2 id="vaccination"><a id="9-прививка-vaccination"></a>9. Прививка · <code>Vaccination</code></h2>
 <p>Прививка питомца, сделанная на приёме. Срок следующей — дата прививки плюс интервал по виду животного (календарные дни). Владельцу напоминают за 7 дней до срока и в день срока.</p>
+<p><strong>Хранение</strong> — <a href="schema.html#t-vaccination"><code>vaccination</code></a></p>
 <p>Статус — <code>статус</code>: начальный «действует», конечные «заменена новой».</p>
 <p><a id="read-vaccination"></a></p>
 <p><strong>Кто видит по id:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети; условие: <a href="#rule-vaccination-cansee">свой питомец</a>. Если условие не выполнено — агрегат как будто не существует (404). <strong>Примеры:</strong> <a href="scenarios.html#sc-vacc-read-owner">Владелец открывает прививку своего питомца</a> · <a href="scenarios.html#sc-vacc-read-other-owner">Чужая прививка для владельца не существует</a> (NotFound)</p>
@@ -2586,6 +2631,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <h2 id="pet"><a id="10-питомец-pet"></a>10. Питомец · <code>Pet</code></h2>
 <p>Питомец владельца: вид, порода, чип, аллергии. Владелец видит только своих питомцев.</p>
+<p><strong>Хранение</strong> — <a href="schema.html#t-pet"><code>pet</code></a></p>
 <p>Статус — <code>статус</code>: начальный «жив», конечные «умер».</p>
 <p><a id="read-pet"></a></p>
 <p><strong>Кто видит по id:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом; условие: <a href="#rule-pet-ownpet">свой питомец</a>. Если условие не выполнено — агрегат как будто не существует (404). <strong>Примеры:</strong> <a href="scenarios.html#sc-pet-read-own">Владелец открывает своего питомца</a> · <a href="scenarios.html#sc-pet-read-other">Чужой питомец для владельца не существует</a> (NotFound)</p>
@@ -2916,6 +2962,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <h2 id="appointment"><a id="11-запись-на-приём-appointment"></a>11. Запись на приём · <code>Appointment</code></h2>
 <p>Запись питомца на приём к врачу филиала. Номер — «ПР-год-номер». У врача на одно время — одна действующая запись. Владелец видит свои записи, персонал — записи своего филиала.</p>
+<p><strong>Хранение</strong> — <a href="schema.html#t-appointment"><code>appointment</code></a></p>
 <p>Статус — <code>статус</code>: начальный «заявка», конечные «завершена», «отменена», «не пришёл».</p>
 <p><a id="read-appointment"></a></p>
 <p><strong>Кто видит по id:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети; условие: <a href="#rule-appointment-cansee">своя запись или персонал филиала</a>. Если условие не выполнено — агрегат как будто не существует (404). <strong>Примеры:</strong> <a href="scenarios.html#sc-appt-read-owner">Владелец открывает свою запись</a> · <a href="scenarios.html#sc-appt-read-other-owner">Чужая запись для владельца не существует</a> (NotFound) · <a href="scenarios.html#sc-appt-read-staff-other-clinic">Персонал другого филиала запись не видит</a> (NotFound)</p>
@@ -3548,6 +3595,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <h2 id="clinic"><a id="12-филиал-clinic"></a>12. Филиал · <code>Clinic</code></h2>
 <p>Филиал сети: адрес, телефон и персонал по ролям. Код филиала задаёт администратор сети: msk_center.</p>
+<p><strong>Хранение</strong> — <a href="schema.html#t-clinic"><code>clinic</code></a> · <a href="schema.html#t-clinic_staff"><code>clinic_staff</code></a> (члены) · <a href="schema.html#t-clinic_staff_role"><code>clinic_staff_role</code></a> (роли членов)</p>
 <p>Статус — <code>статус</code>: начальный «работает».</p>
 <p><a id="read-clinic"></a></p>
 <p><strong>Кто видит по id:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом (правила чтения нет).</p>
@@ -3805,6 +3853,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <h2 id="dictspecies"><a id="13-вид-животного-dictspecies"></a>13. Вид животного · <code>DictSpecies</code></h2>
 <p>Свойства вида животного.</p>
+<p><strong>Хранение</strong> — <a href="schema.html#t-dict_species"><code>dict_species</code></a></p>
 <p>Статус — <code>действует</code>: начальный «действует».</p>
 <p><a id="read-dictspecies"></a></p>
 <p><strong>Кто видит по id:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом (правила чтения нет).</p>
@@ -4789,6 +4838,11 @@ for(const box of document.querySelectorAll('.states')){
     add('+',()=>box.dataset.zoom='large');
     box.prepend(panel);
   }
-}</script>
+}
+for(const a of document.querySelectorAll('main a[href^="schema.html#t-"]')){
+  const name=a.querySelector('code')?.textContent;
+  if(name&&a.hash==='#t-'+name)a.setAttribute('href','schema.html#erd-'+name);
+}
+</script>
 </body>
 </html>

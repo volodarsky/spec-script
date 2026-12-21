@@ -10,6 +10,7 @@ import { buildRel, loadProfile, sqlDirOf, keyOf, refSqlType, type Column, type T
 import { httpEnabled, httpRoutes } from './http.ts';
 import { checkName, fkName, indexName, sqlType, uniqueName } from './ddl.ts';
 import { erEdges, erTables, MARK_ER } from './reading/model-views.ts';
+import { sectionOf, storageNavigation } from './reading/navigation.ts';
 import { readdirSync } from 'node:fs';
 
 const ir: any = loadIR('out/model.ir.json');
@@ -26,6 +27,7 @@ const docs: { file: string; title: string; about: string; toc?: string[] }[] = [
 // ---------- schema.md ----------
 if (profile.storage?.kind === 'postgres') {
   const rel = buildRel(ir, profile);
+  const { ownersOf } = storageNavigation(rel, L);
   const physicalTables = erTables(rel);
   const VERSION_COL = rel.versionColumn ?? 'version';   // storage.versionColumn — как в DDL (R58)
   const aggL = (t: Table) => L(t.aggregate, t.aggregate);
@@ -65,9 +67,10 @@ if (profile.storage?.kind === 'postgres') {
       : t.role === 'member' ? `${aggL(t)}: члены — списки ${mf(t).map(([f]) => `«${L(`${t.aggregate}.${f}`, f)}»`).join(', ')}`
       : t.role === 'memberRole' ? `${aggL(t)}: роли членов` : `${aggL(t)}: список «${L(`${t.aggregate}.${t.field}`, t.field!)}» — ${code(`${t.aggregate}.${t.field}`)}`;
     // гость (hostedIn) — раздел о его колонках в таблице хозяина: свой якорь, у хозяина прежний t-<таблица> (R58)
-    const anchor = t.hosted ? `t-${t.name}--${t.aggregate.toLowerCase()}` : `t-${t.name}`;
+    const anchor = sectionOf(t);
     toc.push(`- [${n}. ${t.name}](#${anchor}) — ${what}`);
     body.push(`<a id="${anchor}"></a>\n\n## ${n}. ${code(t.name)} — ${what}`);
+    if (!t.hosted) body.push(ownersOf(t.name, 'model.md'));
     if (t.role === 'part') {
       const ref = rel.tables.find(r => r.role === 'root' && r.aggregate === t.aggregate)!.columns.find(c => c.partRef === t.name)!;
       body.push(`Строка — часть агрегата «${aggL(t)}» один к одному: на неё ссылается [${rootName(t)}](#t-${rootName(t)}).${code(ref.name)}.`);
@@ -89,7 +92,7 @@ if (profile.storage?.kind === 'postgres') {
     body.push(t.hosted
       ? `Гость (\`hostedIn\`): «${aggL(t)}» ([в модели](model.md#${t.aggregate.toLowerCase()})) — колонки в строке [${t.name}](#t-${t.name}) агрегата «${L(t.hosted.host, t.hosted.host)}», ключ строки — ключ хозяина.`
       : t.role === 'root'
-      ? `Строка — один агрегат «${aggL(t)}» ([в модели](model.md#${t.aggregate.toLowerCase()})). \`${VERSION_COL}\` — версия для оптимистической блокировки (ETag в API).`
+      ? `\`${VERSION_COL}\` — версия для оптимистической блокировки (ETag в API).`
       : `Строка — элемент списка, по порядку \`pos\`; удаляется вместе с агрегатом ([${rootName(t)}](#t-${rootName(t)})).`);
     const sys: string[] = t.role === 'root'
       ? [`| \`${t.hosted?.version ?? VERSION_COL}\` | bigint | нет | — | версия записи, \`DEFAULT 0\` |`]
@@ -139,9 +142,10 @@ if (profile.storage?.kind === 'postgres') {
       'Ключ сессии, данные и срок действия.', toTop);
   }
   writeFileSync('out/schema.md', [HEAD('модели (tsp/) и profile.yaml'), '# Реляционная схема (PostgreSQL)',
-    'Как модель хранится в базе: таблица на агрегат и таблица на каждое поле-список. Та же схема — в `' + goPath('pg/zz_schema.sql') + '`; ' +
-    (rel.schema ? `все таблицы — в схеме БД \`${rel.schema}\` (подключение — \`pg.Open\`); ` : '') +
-    'изменения схемы — миграции `migrations/` (`specscript evolve`). Описание полей и правил — [model.md](model.md).',
+    'В описании каждой таблицы модели есть ссылки на её агрегаты. Один агрегат может занимать несколько таблиц, а несколько агрегатов могут делить одну строку. ' +
+    'SQL хранится в `' + goPath('pg/zz_schema.sql') + '`. ' +
+    (rel.schema ? `Все таблицы находятся в схеме БД \`${rel.schema}\` (подключение через \`pg.Open\`). ` : '') +
+    'Изменения схемы — в миграциях `migrations/` (`specscript evolve`). Описание полей и правил — в [модели](model.md).',
     '<a id="содержание"></a>\n\n## Содержание', toc.join('\n'), '**Связи:**', er.join('\n'), ...body].join('\n\n') + '\n');
   docs.push({ file: 'schema.md', title: 'Реляционная схема', about: `таблицы PostgreSQL, включая служебные — ${physicalTables.length}`, toc });
 } else if (existsSync('out/schema.md')) rmSync('out/schema.md');
@@ -258,7 +262,8 @@ if (httpEnabled(profile) && existsSync(OPENAPI)) {
   const scen = readdirSync('spec').filter(f => f.endsWith('.scenarios.yaml')).sort().map(f => loadScenarios(`spec/${f}`, undefined, undefined, ir));
   const all = scen.flatMap(f => [...f.scenarios, ...(f.flows ?? [])]);   // многошаговый — один сценарий
   const head = [
-    { file: 'model.md', title: 'Модель системы', about: `агрегаты: ${Object.keys(ir.aggregates).map(a => L(a, a)).join(', ')}; поля, статусы, команды, проверки, события, ошибки` },
+    { file: 'model.md', title: 'Модель системы', about: (profile.contexts ? '[Агрегаты по контекстам](model.md#model-contexts)' :
+      `Агрегаты — ${Object.keys(ir.aggregates).map(a => L(a, a)).join(', ')}`) + '. Поля, статусы, команды, проверки, события, ошибки' },
     { file: 'scenarios.md', title: 'Сценарии', about: `${all.length} бизнес-сценариев в ${scen.length} главах: ${scen.map(f => f.title).join('; ')}` },
   ];
   const list = [...head, ...docs];

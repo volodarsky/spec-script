@@ -74,7 +74,10 @@ export const ER_CSS = `
 .erd-node a:hover rect,.erd-node a:focus-visible rect,.erd-node.chosen .erd-hit{fill:var(--cur);stroke:var(--link);stroke-width:2}
 .erd-canvas polyline.active{stroke:var(--link);stroke-width:2.5}
 .erd-canvas .dim{opacity:.23}.erd-node.dim:hover,.erd-node.dim:focus-within{opacity:1}
-.erd-node a:hover{text-decoration:none}.erd output{display:block;font-size:14px;margin:8px 0}.erd output a{margin-right:12px}
+.erd-node a:hover{text-decoration:none}.erd output{display:block;font-size:14px;margin:8px 0;scroll-margin-top:12px}.erd output>a{margin-right:12px}
+.erd output .er-owners{margin:0 0 4px;max-width:none}
+.erd details{font-size:14px;margin:6px 0 10px}.erd summary{cursor:pointer}
+.erd ul{padding-left:20px;margin:6px 0}.erd li{margin:0}
 @media print{.erd-canvas{overflow:visible;max-height:none}.erd-canvas svg{width:100%!important}.erd-canvas .dim{opacity:1}}
 `;
 
@@ -90,8 +93,8 @@ for(const box of document.querySelectorAll('.erd')){
     node,start:cards.find(c=>c.name===node.dataset.parent),end:cards.find(c=>c.name===node.dataset.child),
     points:Array.from(node.points,p=>[p.x,p.y])
   }));
-  const bar=document.createElement('div'),info=document.createElement('output');
-  bar.className='map-tools';box.insertBefore(bar,pane);box.insertBefore(info,pane);
+  const bar=document.createElement('div'),info=document.createElement('output'),refs=document.createElement('details');
+  bar.className='map-tools';refs.hidden=true;pane.before(bar,info,refs);
   const search=document.createElement('input');search.type='search';search.placeholder='Таблица или поле';
   search.setAttribute('aria-label','Поиск таблицы или поля');bar.append(search);
   let keys=false,zoom=0,selected;
@@ -135,7 +138,7 @@ for(const box of document.querySelectorAll('.erd')){
   }
   function focus(matches){
     const related=new Set(matches);
-    info.replaceChildren();
+    info.replaceChildren();refs.hidden=true;refs.open=false;refs.replaceChildren();
     for(const l of links){
       const on=matches.includes(l.start)||matches.includes(l.end);
       if(on){related.add(l.start);related.add(l.end)}
@@ -147,8 +150,19 @@ for(const box of document.querySelectorAll('.erd')){
     }
     if(matches.length===1){
       const c=matches[0],a=document.createElement('a');
+      const owners=document.getElementById('er-'+c.name)?.querySelector('.er-owners');
+      if(owners)info.append(owners.cloneNode(true));
       a.href='#er-'+c.name;a.textContent=c.name+' · ключи и связи';info.append(a);
-      info.append(links.filter(l=>l.start===c||l.end===c).map(l=>l.node.textContent).join('  ·  ')||'Нет внешних ключей');
+      const adjacent=links.filter(l=>l.start===c||l.end===c);
+      if(!adjacent.length){info.append('Нет внешних ключей');return}
+      const summary=document.createElement('summary'),list=document.createElement('ul');
+      summary.textContent='Внешние ключи · '+adjacent.length;
+      for(const l of adjacent){
+        const row=document.createElement('li'),link=document.createElement('a');
+        link.href='#erd-'+(l.start===c?l.end:l.start).name;
+        link.textContent=l.node.textContent;row.append(link);list.append(row);
+      }
+      refs.append(summary,list);refs.hidden=false;refs.open=adjacent.length<=2;
     }else if(search.value.trim())info.textContent=matches.length?'Найдено таблиц — '+matches.length:'Таблиц не найдено';
   }
   function toggle(c,open){
@@ -204,8 +218,15 @@ for(const box of document.querySelectorAll('.erd')){
   pane.addEventListener('lostpointercapture',()=>drag=undefined);
   function openLink(){
     const node=cards.find(c=>'#erd-'+c.name===location.hash);
-    if(node)toggle(node,true);
+    if(!node)return;
+    toggle(node,true);
+    // После перехода по якорю браузер прижимает узел к краю окна, скрывая обратные ссылки.
+    requestAnimationFrame(()=>{
+      if(selected!==node)return;
+      pane.scrollTop+=node.link.getBoundingClientRect().top-pane.getBoundingClientRect().top-14;
+      info.scrollIntoView({block:'start'});
+    });
   }
-  draw();openLink();addEventListener('hashchange',openLink);
+  draw();addEventListener('load',openLink);addEventListener('hashchange',openLink);
 }
 `;

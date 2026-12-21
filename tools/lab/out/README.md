@@ -6,7 +6,7 @@
 
 | Документ | Что внутри |
 | --- | --- |
-| [Модель системы](model.md) | агрегаты: CaseType, Unit, Staff, Board, Review, Task, Заявка, WorkCalendar, Link, Region, Period, Probe, Label, Pool, DealExtra, Deal, Обращение, Lot, Meter, DictCaseKind, Канал связи; поля, статусы, команды, проверки, события, ошибки |
+| [Модель системы](model.md) | Агрегаты — CaseType, Unit, Staff, Board, Review, Task, Заявка, WorkCalendar, Link, Region, Period, Probe, Label, Pool, DealExtra, Deal, Обращение, Lot, Meter, DictCaseKind, Канал связи. Поля, статусы, команды, проверки, события, ошибки |
 | [Сценарии](scenarios.md) | 203 бизнес-сценариев в 7 главах: Заявки с числовыми ключами; Рабочие часы и замена по выражению; Метки — проверки параметров, @noRead, @httpImpl, @derived; Числа с фиксированной точкой (@scale); Целые во весь int64 (@bigint); Сверка условий — симулятор, Go в памяти, Postgres; Сверка симулятора и Go — вызовы и параметры |
 | [Реляционная схема](schema.md) | таблицы PostgreSQL, включая служебные — 27 |
 | [HTTP API](api.md) | операций: 136, схем: 114 |

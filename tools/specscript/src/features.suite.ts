@@ -10327,3 +10327,24 @@ func TestPrecision(t *testing.T) {
   assert.equal(invalid.ok, false, invalid.out);
   assert.match(invalid.out, /Wallet\.bonus.*@bigint/);
 });
+
+test('книга без PostgreSQL: переход от контекста к агрегату, имя контекста — текст, ссылок на таблицы нет', () => {
+  const dir = project(`
+enum Actor { Clerk, System }
+enum S { Active }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{id: "n-1"})
+model Note { id: string; @status status: S; }
+@commands(Note) interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus Touch(): void; }
+`, SCEN(''));
+  writeFileSync(join(dir, 'profile.yaml'), `render: { html: true }
+contexts:
+  "Notes <b>v2</b>": { aggregates: [Note] }
+`, { flag: 'a' });
+  const run = specscript(dir, 'render');
+  assert.ok(run.ok, run.out);
+  const html = readFileSync(join(dir, 'out/html/model.html'), 'utf8');
+  assert.match(html, /Notes &lt;b&gt;v2&lt;\/b&gt;[\s\S]*?href="#note"/);
+  assert.doesNotMatch(html, /schema\.html|Хранение/);
+  assert.doesNotMatch(readFileSync(join(dir, 'out/model.md'), 'utf8'), /schema\.md/);
+});

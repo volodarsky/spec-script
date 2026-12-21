@@ -14,7 +14,8 @@ import { commandLets, commandEnsures, letAnchor } from './lets.ts';
 import { eventFieldLabel } from './labels.ts';
 import { scAnchor } from './scenario-names.ts';
 import { formatScaled, scaleNote } from './scale.ts';
-import { loadProfile } from './rel.ts';
+import { buildRel, loadProfile, type Profile } from './rel.ts';
+import { contextOverview, storageNavigation } from './reading/navigation.ts';
 import { httpRoutes, allowedEnabled, allowedPlan } from './http.ts';
 import { hasNotify } from './cel-go.ts';
 import { commandExpressions, viewExpressions, freeIdentifiers } from './dependencies.ts';
@@ -23,10 +24,12 @@ import { MARK_STATUS, creationConditions } from './reading/model-views.ts';
 
 // Текст out/model.md для любой версии модели (diff F04 сравнивает две версии словами книги); сценарии и профиль —
 // текущего проекта.
-export function modelMarkdown(ir: any) {
+// Для diff исторических снимков не применяем к старой модели сегодняшнюю раскладку таблиц и контекстов.
+export function modelMarkdown(ir: any, navigation?: Profile) {
+const profile = navigation ?? loadProfile();
 // api.allowed: проверки с параметрами команды кнопка не учитывает — отметить у команды
 const ALLOWED_SKIP = new Set<string>();
-if (allowedEnabled(loadProfile())) { const rt = httpRoutes(ir); for (const an of Object.keys(ir.aggregates)) for (const p of allowedPlan(ir, rt, an)) for (const g of p.skipped) if (g.state) ALLOWED_SKIP.add(`${an}.${p.cmd}:${g.expr}`); }
+if (allowedEnabled(profile)) { const rt = httpRoutes(ir); for (const an of Object.keys(ir.aggregates)) for (const p of allowedPlan(ir, rt, an)) for (const g of p.skipped) if (g.state) ALLOWED_SKIP.add(`${an}.${p.cmd}:${g.expr}`); }
 const docs: Record<string, string> = ir.docs ?? {};
 const labels: Record<string, string> = ir.labels ?? {};
 const SYSTEM = 'System';
@@ -113,9 +116,12 @@ const out: string[] = [
   'Инварианты — то, что верно всегда. Примеры к каждой команде — сценарии.',
 ];
 // журнал действий (profile: journal) — что журналируется
-if (loadProfile().journal) out.push('**Журнал действий.** Каждая команда записывает в журнал: кто и в какой роли её выполнил, над каким объектом, ' +
+if (profile.journal) out.push('**Журнал действий.** Каждая команда записывает в журнал: кто и в какой роли её выполнил, над каким объектом, ' +
   'с каким итогом, какие поля изменились (было → стало), какие события произошли и что создано. Запись делается вместе с изменениями — ' +
   'без записи команда не выполняется. Отказ по правилу тоже записывается. Записи журнала не меняются и не удаляются.');
+const label = (key: string, fallback: string) => labels[key] ?? fallback;
+if (navigation?.contexts) out.push(contextOverview(navigation.contexts, label));
+const storage = navigation?.storage?.kind === 'postgres' ? storageNavigation(buildRel(ir, navigation), label) : undefined;
 // содержание: агрегаты и их разделы (номера — как в заголовках), команды и представления — строкой
 const toc: string[] = [];
 const TOC_AT = out.length;
@@ -192,6 +198,8 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
   toc.push(`- [${aggN}. ${L(name, name)}](#${id(name)})${docs[name] ? ' — ' + docs[name] : ''}`);
   out.push(numbered(2, `${aggN}.`, L(name, name), name));
   if (describe(name)) out.push(docs[name]);
+  const tables = storage?.tablesFor(name);
+  if (tables) out.push(`**Хранение** — ${tables}`);
   const statuses: string[] = a.fields[a.stateField].values;
   out.push(`Статус — \`${fieldL(name, a.stateField)}\`: начальный «${stateL(a, a.initial)}»` +
     (a.terminal.length ? `, конечные ${states(a, a.terminal)}` : '') + '.');
@@ -479,7 +487,7 @@ return { text: out.join('\n\n') + '\n', missing, noLabel };
 }
 
 if (import.meta.main) {
-const { text, missing, noLabel } = modelMarkdown(loadIR('out/model.ir.json'));
+const { text, missing, noLabel } = modelMarkdown(loadIR('out/model.ir.json'), loadProfile());
 writeFileSync('out/model.md', text);
 const noDoc = missing.filter(k => !k.includes('.') || /^[A-Z]\w*\.[A-Z]/.test(k));   // агрегаты, команды, события, ошибки, enum
 console.log('Записано: out/model.md' +
