@@ -1,0 +1,335 @@
+// Структурное сравнение двух версий (diff, 1.28): переходы автоматов, таблицы PostgreSQL, HTTP API и события.
+// Обе версии проходят через один и тот же генератор: граф статусов — statusGraph, таблицы — DDL, контракты — emit-http и
+// emit-events во временном каталоге. Файлы проекта не меняются. У базы — её профиль из Git: префикс API, вход и имена
+// таблиц заданы там. Ветки сопоставляются по смыслу (команда, исходный статус, условие, результат), а не по номерам.
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+import { stringify } from 'yaml';
+import { celText } from './cel-text.ts';
+import { scenarioEvidence, type LoadedScenarios } from './check.ts';
+import { planApi, planEvents } from './evolve.ts';
+import { labelOf } from './labels.ts';
+import type { IR } from './lib.ts';
+import { canonicalExpr } from './plan-diff.ts';
+import { physical, type Column } from './reading/catalog.ts';
+import { creationConditions } from './reading/model-views.ts';
+import { statusGraph } from './reading/status.ts';
+import { transitionIndex, type TransitionIndex, type Witness } from './reading/transitions.ts';
+import { buildRel, type Profile } from './rel.ts';
+import type { Example, Examples } from './review-model.ts';
+
+export type Kind = 'added' | 'removed' | 'changed';
+// переход или создание: from нет — создание записи; to нет — статус не меняется. Числовые номера веток — только для справки
+export type Way = { branch: number; when: string; to?: string; toLabel?: string };
+export type TransitionChange = {
+  kind: Kind; aggregate: string; source: string; command: string; label: string; from?: string; fromLabel?: string;
+  before?: Way; after?: Way;
+  // примеры текущего набора сценариев, прошедшие по этой ветке: в базе и в текущей версии; нет ключа — данных нет
+  examples: { before?: Witness[]; after?: Witness[] };
+};
+export type StatusChange = { kind: 'added' | 'removed'; aggregate: string; status?: string; label: string };   // status нет — агрегат целиком
+export type Transitions = { statuses: StatusChange[]; changes: TransitionChange[]; reordered: { command: string; from: string }[]; notes: string[] };
+
+export type TableChange = { kind: Kind; table: string; aggregate?: string; fields: FieldChange[] };
+export type FieldChange = { kind: Kind; field: string; before?: string; after?: string };
+export type Schema = { tables: TableChange[] };
+
+export type OperationChange = { kind: 'added' | 'removed'; operation: string; route: string; examples: Example[] };
+export type ContractFields = { owner: string; fields: FieldChange[]; usedBy: string[]; examples: Example[] };
+export type Contract = { operations: OperationChange[]; fields: ContractFields[]; breaking: string[]; compatible: string[] };
+// причина вместо результата — часть не сравнивалась
+export type Part<T> = T | { skipped: string };
+export type Structure = { transitions: Transitions; schema: Part<Schema>; http: Part<Contract>; events: Part<Contract> };
+
+const message = (e: unknown) => String((e as Error)?.message ?? e).split('\n')[0];
+
+// ---------- переходы ----------
+type RawWay = Way & { key: string; index: number };
+type Group = { aggregate: string; source: string; command: string; from?: string; ways: RawWay[] };
+
+function groups(ir: IR, aggregate: string): Map<string, Group> {
+  const g = statusGraph(ir, aggregate), a: any = ir.aggregates[aggregate], out = new Map<string, Group>();
+  const status = (s: string) => labelOf(ir, `${a.fields[a.stateField].enum}.${s}`, s);
+  const put = (source: string, command: string, from: string | undefined, way: Omit<RawWay, 'index'>) => {
+    const k = JSON.stringify([source, command, from ?? null]);
+    if (!out.has(k)) out.set(k, { aggregate, source, command, ...(from === undefined ? {} : { from }), ways: [] });
+    const ways = out.get(k)!.ways;
+    ways.push({ ...way, index: ways.length });
+  };
+  const target = (to?: string) => (to === undefined ? {} : { to, toLabel: status(to) });
+  for (const c of g.creation)
+    put(c.aggregate, c.command, undefined, { branch: c.branch, key: [c.when, c.createWhen].map(w => (w ? canonicalExpr(w) : '')).join('\u0000'),
+      when: plain(creationConditions(ir, c).join('; ')), ...target(c.to) });
+  // клетки, а не рёбра: команда, которая стала доступна в статусе без его смены, — тоже изменение
+  for (const s of g.statuses) for (const c of g.commands) {
+    const cell = g.cells[s][c];
+    if (cell.kind !== 'transition') continue;
+    const many = (a.commands[c].branches as unknown[]).length > 1;
+    for (const w of cell.ways) put(aggregate, c, s, { branch: w.branch, key: w.when ? canonicalExpr(w.when) : '',
+      when: w.when ? plain(celText(w.when, { ir, agg: aggregate, cmd: c })) : many ? 'иначе' : '', ...target(w.to) });
+  }
+  return out;
+}
+// условие словами книги, без разметки Markdown: ссылки книги на странице сравнения никуда не ведут
+const plain = (md: string) => md.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[`*]/g, '');
+
+// Сопоставление веток одной команды в одном статусе. Сначала совпавшие целиком, затем то же условие с другим результатом,
+// затем тот же результат с другим условием — только если такая пара одна. Неоднозначное остаётся удалением и добавлением.
+function matchWays(before: RawWay[], after: RawWay[]) {
+  const a = [...before], b = [...after], pairs: [RawWay, RawWay][] = [], same: [RawWay, RawWay][] = [];
+  const take = (into: [RawWay, RawWay][], eq: (x: RawWay, y: RawWay) => boolean, unique = false) => {
+    for (const x of [...a]) {
+      const found = b.filter(y => eq(x, y));
+      if (!found.length || (unique && (found.length > 1 || a.filter(z => eq(z, found[0])).length > 1))) continue;
+      a.splice(a.indexOf(x), 1); b.splice(b.indexOf(found[0]), 1);
+      into.push([x, found[0]]);
+    }
+  };
+  take(same, (x, y) => x.key === y.key && x.to === y.to);
+  take(pairs, (x, y) => x.key === y.key, true);
+  take(pairs, (x, y) => x.to === y.to, true);
+  // порядок важен: выполняется первая подходящая ветка
+  const order = same.sort((x, y) => x[0].index - y[0].index).map(p => p[1].index);
+  return { pairs, removed: a, added: b, reordered: order.some((x, i) => i > 0 && x < order[i - 1]) };
+}
+
+export function transitionDiff(base: IR, ir: IR, was?: TransitionIndex, now?: TransitionIndex): Transitions {
+  const out: Transitions = { statuses: [], changes: [], reordered: [], notes: [] };
+  const show = ({ branch, when, to, toLabel }: RawWay): Way => ({ branch, when, ...(to === undefined ? {} : { to, toLabel }) });
+  const witnesses = (index: TransitionIndex | undefined, model: IR, g: Group, w: RawWay) => {
+    if (!index) return;
+    if (g.from !== undefined) return index.edge(g.aggregate, { command: g.command, from: g.from, branch: w.branch, to: w.to } as any);
+    // создание: у creates — своё место в ветке; одинаковые создания одной ветки различает номер
+    const c = statusGraph(model, g.aggregate).creation.filter(c => c.aggregate === g.source && c.command === g.command)[w.index];
+    return index.creation(g.aggregate, c);
+  };
+  for (const aggregate of new Set([...Object.keys(base.aggregates), ...Object.keys(ir.aggregates)])) {
+    const x: any = base.aggregates[aggregate], y: any = ir.aggregates[aggregate], model = y ? ir : base;
+    if (!x || !y) out.statuses.push({ kind: y ? 'added' : 'removed', aggregate, label: labelOf(model, aggregate, aggregate) });
+    else {
+      const a: string[] = x.fields[x.stateField].values, b: string[] = y.fields[y.stateField].values;
+      const label = (m: IR, g: any, s: string) => labelOf(m, `${g.fields[g.stateField].enum}.${s}`, s);
+      for (const s of a) if (!b.includes(s)) out.statuses.push({ kind: 'removed', aggregate, status: s, label: label(base, x, s) });
+      for (const s of b) if (!a.includes(s)) out.statuses.push({ kind: 'added', aggregate, status: s, label: label(ir, y, s) });
+    }
+    const old = x ? groups(base, aggregate) : new Map<string, Group>(), cur = y ? groups(ir, aggregate) : new Map<string, Group>();
+    for (const k of new Set([...old.keys(), ...cur.keys()])) {
+      const p = old.get(k), q = cur.get(k), g = (q ?? p)!, m = q ? ir : base;
+      const { pairs, removed, added, reordered } = matchWays(p?.ways ?? [], q?.ways ?? []);
+      const ga: any = m.aggregates[aggregate];
+      const head = { aggregate, source: g.source, command: g.command,
+        label: (g.source === aggregate ? '' : labelOf(m, g.source, g.source) + ': ') + labelOf(m, `${g.source}.${g.command}`, g.command),
+        ...(g.from === undefined ? {} : { from: g.from, fromLabel: labelOf(m, `${ga.fields[ga.stateField].enum}.${g.from}`, g.from) }) };
+      const ex = (a?: RawWay, b?: RawWay) => {
+        const before = a && witnesses(was, base, p!, a), after = b && witnesses(now, ir, q!, b);
+        return { ...(before ? { before } : {}), ...(after ? { after } : {}) };
+      };
+      const rows = [...pairs.map(([a, b]) => ({ at: b.index, c: { kind: 'changed' as const, ...head, before: show(a), after: show(b), examples: ex(a, b) } })),
+        ...removed.map(a => ({ at: a.index, c: { kind: 'removed' as const, ...head, before: show(a), examples: ex(a) } })),
+        ...added.map(b => ({ at: b.index, c: { kind: 'added' as const, ...head, after: show(b), examples: ex(undefined, b) } }))];
+      out.changes.push(...rows.sort((a, b) => a.at - b.at).map(r => r.c));
+      if (reordered) out.reordered.push({ command: `${g.source}.${g.command}`, from: g.from ?? '' });
+    }
+  }
+  return out;
+}
+
+// ---------- таблицы ----------
+const columnText = (c: Column) => [c.type, c.optional ? 'NULL' : 'NOT NULL', c.ref && `→ ${c.ref}.${c.target}`].filter(Boolean).join(' ');
+
+export function schemaDiff(base: IR, ir: IR, was: Profile, now: Profile): Part<Schema> {
+  const pg = (p: Profile) => p.storage?.kind === 'postgres';
+  if (!pg(was) && !pg(now)) return { skipped: 'в профиле нет PostgreSQL' };
+  const load = (m: IR, p: Profile) => {
+    if (!pg(p)) return { tables: new Map(), owner: new Map<string, string>() };
+    const rel = buildRel(m, p);
+    return { tables: new Map(physical(rel).tables.map(t => [t.table.name, t])), owner: new Map(rel.tables.filter(t => !t.hosted).map(t => [t.name, t.aggregate])) };
+  };
+  let a: ReturnType<typeof load>, b: ReturnType<typeof load>;
+  try { a = load(base, was); } catch (e) { return { skipped: `таблицы базы не построены: ${message(e)}` }; }
+  try { b = load(ir, now); } catch (e) { return { skipped: `таблицы текущей версии не построены: ${message(e)}` }; }
+  const tables: TableChange[] = [];
+  const keys = (t: any): [string, string][] => [['PRIMARY KEY', t.primary.join(', ')], ...[...new Set<string>(t.unique.map((u: string[]) => u.join(', ')))].map((u): [string, string] => [`UNIQUE (${u})`, 'да'])];
+  for (const name of new Set<string>([...a.tables.keys(), ...b.tables.keys()])) {
+    const x = a.tables.get(name), y = b.tables.get(name);
+    const fields = compareMaps(
+      new Map(x ? [...x.columns.map((c: Column): [string, string] => [c.name, columnText(c)]), ...keys(x)] : []),
+      new Map(y ? [...y.columns.map((c: Column): [string, string] => [c.name, columnText(c)]), ...keys(y)] : []));
+    const aggregate = b.owner.get(name) ?? a.owner.get(name);
+    if (fields.length) tables.push({ kind: !x ? 'added' : !y ? 'removed' : 'changed', table: name, ...(aggregate ? { aggregate } : {}), fields });
+  }
+  return { tables };
+}
+
+function compareMaps(a: Map<string, string>, b: Map<string, string>): FieldChange[] {
+  const out: FieldChange[] = [];
+  for (const [field, before] of a) {
+    const after = b.get(field);
+    if (after === undefined) out.push({ kind: 'removed', field, before });
+    else if (after !== before) out.push({ kind: 'changed', field, before, after });
+  }
+  for (const [field, after] of b) if (!a.has(field)) out.push({ kind: 'added', field, after });
+  return out;
+}
+
+// ---------- контракты ----------
+type Doc = Record<string, any>;
+const LIMITS: [string, string][] = [['minLength', 'длина от'], ['maxLength', 'длина до'], ['minimum', 'от'], ['maximum', 'до'],
+  ['minItems', 'элементов от'], ['maxItems', 'элементов до'], ['pattern', 'образец'], ['format', 'формат'], ['const', 'значение']];
+// тип поля словами; всё, что не описано словами, остаётся записью JSON — изменение не теряется
+export function schemaText(s: any): string {
+  if (!s || typeof s !== 'object') return JSON.stringify(s) ?? '—';
+  const { description, readOnly, type, $ref, items, enum: values, anyOf, oneOf, allOf, ...rest } = s;
+  const parts: string[] = [];
+  if ($ref) parts.push(String($ref).split('/').pop()!);
+  const types = [type].flat().filter(Boolean);
+  if (types.length) parts.push(types.map(t => (t === 'array' && items ? `список: ${schemaText(items)}` : t === 'null' ? 'null' : t)).join(' | '));
+  for (const [list, sep] of [[anyOf, ' | '], [oneOf, ' | '], [allOf, ' + ']] as const) if (list) parts.push(list.map(schemaText).join(sep));
+  if (values) parts.push(`{${values.map(String).join(', ')}}`);
+  for (const [k, t] of LIMITS) if (rest[k] !== undefined) { parts.push(`${t} ${rest[k]}`); delete rest[k]; }
+  if (Object.keys(rest).length) parts.push(JSON.stringify(rest));
+  return parts.join(', ') || 'любое значение';
+}
+const objectFields = (s: any): [string, string][] => Object.entries<any>(s?.properties ?? {})
+  .map(([k, v]) => [k, `${schemaText(v)}${s.required?.includes(k) ? ', обязательное' : ''}`]);
+const refsIn = (x: unknown, out = new Set<string>()): Set<string> => {
+  if (Array.isArray(x)) x.forEach(v => refsIn(v, out));
+  else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) if (k === '$ref' && typeof v === 'string') out.add(v); else refsIn(v, out);
+  return out;
+};
+const named = (refs: Set<string>, kind: string) => [...refs].filter(r => r.startsWith(`#/components/${kind}/`)).map(r => r.split('/').pop()!);
+// все схемы, до которых доходит узел, вместе с вложенными
+function schemasOf(node: unknown, doc: Doc) {
+  const seen = new Set<string>(named(refsIn(node), 'schemas'));
+  for (const n of seen) for (const r of named(refsIn(doc.components?.schemas?.[n]), 'schemas')) seen.add(r);
+  return seen;
+}
+
+function contract(ops: { before: Map<string, Op>; after: Map<string, Op> }, docs: { before?: Doc; after?: Doc }, compat: { breaking: string[]; compatible: string[] },
+  examples: (op: string) => Example[]): Contract {
+  const { before, after } = ops, operations: OperationChange[] = [], fields: ContractFields[] = [];
+  const merge = (names: string[]) => { const seen = new Set<string>(); return names.flatMap(examples).filter(e => { const k = `${e.id}.${e.step ?? ''}`; return !seen.has(k) && seen.add(k); }); };
+  for (const [k, o] of before) if (!after.has(k)) operations.push({ kind: 'removed', operation: o.name, route: k, examples: merge([o.name]) });
+  for (const [k, o] of after) if (!before.has(k)) operations.push({ kind: 'added', operation: o.name, route: k, examples: merge([o.name]) });
+  for (const [k, o] of after) {
+    const p = before.get(k), diff = p ? compareMaps(p.fields, o.fields) : [];
+    if (diff.length) fields.push({ owner: k, fields: diff, usedBy: [k], examples: merge([o.name]) });
+  }
+  const a = docs.before?.components?.schemas ?? {}, b = docs.after?.components?.schemas ?? {};
+  for (const name of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    if (isDeepStrictEqual(a[name], b[name])) continue;
+    const diff = compareMaps(new Map(objectFields(a[name])), new Map(objectFields(b[name])));
+    if (!diff.length) continue;
+    const users = [...(b[name] ? after : before)].filter(([, o]) => o.schemas.has(name));
+    fields.push({ owner: name, fields: diff, usedBy: users.map(([k]) => k), examples: merge(users.map(([, o]) => o.name)) });
+  }
+  return { operations, fields, ...compat };
+}
+type Op = { name: string; fields: Map<string, string>; schemas: Set<string> };
+
+const httpOps = (doc?: Doc) => {
+  const out = new Map<string, Op>();
+  for (const [path, methods] of Object.entries<any>(doc?.paths ?? {})) for (const [m, o] of Object.entries<any>(methods)) {
+    const fields = new Map<string, string>();
+    for (const p of o.parameters ?? []) fields.set(`${p.in === 'query' ? '?' : `${p.in} `}${p.name}`, `${schemaText(p.schema)}${p.required ? ', обязательный' : ''}`);
+    const body = o.requestBody?.content?.['application/json']?.schema;
+    if (body) fields.set('тело запроса', schemaText(body));
+    for (const [code, r] of Object.entries<any>(o.responses ?? {})) {
+      const s = r.content?.['application/json']?.schema;
+      if (/^2/.test(code)) fields.set(`ответ ${code}`, s ? schemaText(s) : 'без тела');
+    }
+    out.set(`${m.toUpperCase()} ${path}`, { name: o.operationId, fields, schemas: schemasOf([o.requestBody, Object.entries<any>(o.responses ?? {}).filter(([c]) => /^2/.test(c))], doc!) });
+  }
+  return out;
+};
+const eventOps = (doc?: Doc) => {
+  const out = new Map<string, Op>();
+  for (const ch of Object.values<any>(doc?.channels ?? {})) for (const e of Object.keys(ch.messages ?? {}))
+    out.set(`${e} → ${ch.address}`, { name: e, fields: new Map(), schemas: new Set([e, ...schemasOf(doc!.components?.schemas?.[e], doc!)]) });
+  return out;
+};
+
+type Docs = { http?: Doc; events?: Doc; httpError?: string; eventsError?: string };
+// контракты версии: генераторы проекта во временном каталоге; каталог Go из профиля не берётся — только внутри него
+function contractsOf(ir: IR, profile: Profile): Docs {
+  const dir = mkdtempSync(join(tmpdir(), 'specscript-diff-')), out: Docs = {};
+  try {
+    const own: any = structuredClone(profile);
+    if (own.project) delete own.project.goDir;
+    mkdirSync(join(dir, 'out')); mkdirSync(join(dir, 'go'));
+    writeFileSync(join(dir, 'profile.yaml'), stringify(own));
+    writeFileSync(join(dir, 'out/model.ir.json'), JSON.stringify(ir));
+    for (const [key, script, file] of [['http', 'emit-http', 'api/zz_openapi.json'], ['events', 'emit-events', 'kafka/zz_asyncapi.json']] as const) {
+      const r = spawnSync(process.execPath, [join(import.meta.dirname, `${script}${import.meta.filename.endsWith('.ts') ? '.ts' : '.js'}`)], { cwd: dir, encoding: 'utf8' });
+      const path = join(dir, 'go', file);
+      if (r.status !== 0) out[`${key}Error`] = (r.stderr || r.error?.message || 'генератор завершился с ошибкой').trim().split('\n')[0].replace(/^✖ /, '');
+      else if (existsSync(path)) out[key] = JSON.parse(readFileSync(path, 'utf8'));
+    }
+    return out;
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+export type StructureInput = { base: IR; ir: IR; files: LoadedScenarios[]; examples: Examples; baseProfile?: Profile; profile: Profile };
+export function structureDiff({ base, ir, files, examples, baseProfile, profile }: StructureInput): Structure {
+  const was = baseProfile ?? profile, notes: string[] = [];
+  const evidence = (m: IR, side: string) => {
+    try { return transitionIndex(scenarioEvidence(m, files).facts, files); }
+    catch (e) { notes.push(`${side}: примеры переходов не собраны — ${message(e)}`); }
+  };
+  const transitions = transitionDiff(base, ir, evidence(base, 'база'), evidence(ir, 'текущая версия'));
+  transitions.notes = notes;
+  const a = contractsOf(base, was), b = contractsOf(ir, profile);
+  // operationId — имя команды или представления с маленькой буквы, get<Агрегат> — чтение, <представление>Count — счётчик
+  const byOp = new Map<string, Example[]>();
+  for (const [k, list] of examples) {
+    const [agg, op] = k.split('.');
+    byOp.set(op === 'read' ? `get${agg}` : op[0].toLowerCase() + op.slice(1), list);
+    if (op !== 'read' && !byOp.has(`${op[0].toLowerCase()}${op.slice(1)}Count`)) byOp.set(`${op[0].toLowerCase()}${op.slice(1)}Count`, list);
+  }
+  const byEvent = new Map<string, Example[]>();
+  const all = [...new Map([...examples.values()].flat().map(e => [`${e.id}.${e.step ?? ''}`, e])).values()];
+  const emitted = (then: any): string[] => (then?.events ?? []).map((e: any) => e.name);
+  for (const f of files) {
+    const add = (id: string, step: number | undefined, then: any) => {
+      const e = all.find(e => e.id === id && e.step === step);
+      if (e) for (const name of new Set(emitted(then))) byEvent.set(name, [...(byEvent.get(name) ?? []), e]);
+    };
+    for (const sc of f.scenarios) add(sc.id, undefined, sc.then);
+    for (const fl of f.flows ?? []) fl.steps.forEach((st, n) => add(fl.id, n + 1, st.then));
+  }
+  const part = (key: 'http' | 'events', none: string, build: () => Contract): Part<Contract> => {
+    const error = a[`${key}Error`] ? `база: ${a[`${key}Error`]}` : b[`${key}Error`] ? `текущая версия: ${b[`${key}Error`]}` : undefined;
+    return error ? { skipped: `контракт не построен — ${error}` } : !a[key] && !b[key] ? { skipped: none } : build();
+  };
+  return { transitions, schema: schemaDiff(base, ir, was, profile),
+    http: part('http', 'в профиле нет HTTP API', () => contract({ before: httpOps(a.http), after: httpOps(b.http) }, { before: a.http, after: b.http }, planApi(a.http, b.http), op => byOp.get(op) ?? [])),
+    events: part('events', 'в профиле нет Kafka', () => contract({ before: eventOps(a.events), after: eventOps(b.events) }, { before: a.events, after: b.events }, planEvents(a.events, b.events), op => byEvent.get(op) ?? [])) };
+}
+
+// ---------- текст ----------
+export const KIND: Record<Kind, string> = { added: 'добавлено', removed: 'удалено', changed: 'изменено' };
+export const wayText = (w: Way) => `${w.toLabel ?? 'статус не меняется'}${w.when ? `, если ${w.when}`.replace(', если иначе', ', иначе') : ''}`;
+const fieldText = (f: FieldChange) => `${f.field}: ${[f.before, f.after].map(x => x ?? '—').join(' → ')}`;
+export function structureText(s: Structure): string[] {
+  const out: string[] = [], t = s.transitions;
+  out.push(`Переходы: ${t.changes.length}, статусы и агрегаты: ${t.statuses.length}`);
+  for (const x of t.statuses) out.push(`  ${KIND[x.kind]} ${x.status ? `статус ${x.aggregate}.${x.status}` : `агрегат ${x.aggregate}`} (${x.label})`);
+  for (const c of t.changes) out.push(`  ${KIND[c.kind]} ${c.aggregate}: ${c.fromLabel ?? 'создание'} → ${c.label} → ${[c.before, c.after].filter(Boolean).map(w => wayText(w!)).join('  ⇒  ')}`);
+  for (const r of t.reordered) out.push(`  изменился порядок веток ${r.command}${r.from ? ` в статусе ${r.from}` : ''}`);
+  for (const n of t.notes) out.push(`  ${n}`);
+  if ('skipped' in s.schema) out.push(`Таблицы: не сравнивались — ${s.schema.skipped}`);
+  else {
+    out.push(`Таблицы: ${s.schema.tables.length}`);
+    for (const x of s.schema.tables) { out.push(`  ${KIND[x.kind]} ${x.table}`); if (x.kind === 'changed') for (const f of x.fields) out.push(`    ${KIND[f.kind]} ${fieldText(f)}`); }
+  }
+  for (const [title, c] of [['HTTP API', s.http], ['События', s.events]] as const) {
+    if ('skipped' in c) { out.push(`${title}: не сравнивались — ${c.skipped}`); continue; }
+    out.push(`${title}: операций ${c.operations.length}, полей ${c.fields.reduce((n, f) => n + f.fields.length, 0)}; несовместимо ${c.breaking.length}, совместимо ${c.compatible.length}`);
+    for (const o of c.operations) out.push(`  ${KIND[o.kind]} ${o.route}`);
+    for (const b of c.breaking) out.push(`  несовместимо: ${b}`);
+  }
+  return out;
+}

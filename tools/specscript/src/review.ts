@@ -5,15 +5,16 @@ import { brokenGuarantees, checksOf, loadScenarioSet, observationKeys, simulate 
 import { parseIR } from './lib.ts';
 import { exampleName, examplesByOperation, explain, explainText, where } from './review-model.ts';
 import { impact, relatedCommands } from './impact.ts';
-import { baseSnapshot, changedCommands, commitInfo, compareRuns, headInfo, migrationFiles, planDiff, resultText } from './plan-diff.ts';
+import { baseProfile, baseSnapshot, changedCommands, commitInfo, compareRuns, headInfo, migrationFiles, planDiff, resultText } from './plan-diff.ts';
 import { diffPage } from './diff-page.ts';
 import { existsSync, writeFileSync } from 'node:fs';
 import { basename, dirname, relative, resolve } from 'node:path';
 import { behaviorCommands, behaviorDiff, behaviorText, type Behavior } from './diff-behavior.ts';
 import { commandWords, wordsDiff, wordsText } from './diff-words.ts';
 import { limitsOf, limitsText } from './diff-limits.ts';
+import { structureDiff, structureText, type Structure } from './diff-structure.ts';
 import { ownerOf } from './lib.ts';
-import { loadProfile } from './rel.ts';
+import { loadProfile, type Profile } from './rel.ts';
 
 const command = process.argv[2] as 'diff' | 'explain' | 'impact' | 'contexts';
 const args = process.argv.slice(3);
@@ -132,6 +133,17 @@ async function review() {
   const described = { commands: byCommand, other: words.other, ...(wordsError ? { error: wordsError } : {}) };
   const limits = limitsOf(snapshot.ir, ir, ids, was, now, observations.skipped, byCommand.map(c => c.command), changes, behavior);
   limitsText(limits).forEach(l => log(l));
+  // переходы, таблицы и контракты обеих версий (1.28); сбой здесь не отменяет остальной diff
+  let structure: Structure | { error: string };
+  try {
+    let old: Profile | undefined;
+    try { old = baseProfile(snapshot.commit); } catch (e) { throw new Error(`profile.yaml базы: ${(e as Error).message}`); }
+    structure = structureDiff({ base: snapshot.ir, ir, files, examples, baseProfile: old, profile: loadProfile() });
+    structureText(structure).forEach(l => log(l));
+  } catch (e) {
+    structure = { error: (e as Error).message.split('\n')[0] };
+    log(`Переходы, таблицы и контракты: не сравнивались — ${structure.error}`);
+  }
   if (opts['--page']) {
     const page = resolve(opts['--page']);
     const scenarios = new Map<string, { title: string; why?: string }>();
@@ -141,10 +153,10 @@ async function review() {
     const book = existsSync('out/html/scenarios.html') ? relative(dirname(page), resolve('out/html/scenarios.html')) : undefined;
     writeFileSync(page, diffPage({ project, base: { label: 'база', rev: base, commit: snapshot.commit, ...commitInfo(snapshot.commit) },
       current: { label: 'текущая', rev: 'рабочая копия (TypeSpec)', ...headInfo() }, ...(book ? { book } : {}), changes, described,
-      related: commands, scenarios, ...(behavior ? { behavior: { inputs, ...behavior } } : {}), limits, migrations }));
+      related: commands, scenarios, ...(behavior ? { behavior: { inputs, ...behavior } } : {}), limits, migrations, structure }));
     log(`Страница: ${opts['--page']}`);
   }
-  return { base, commit: snapshot.commit, changes, commands, migrations, observations, described, limits, ...(behavior ? { behavior: { inputs, ...behavior } } : {}) };
+  return { base, commit: snapshot.commit, changes, commands, migrations, observations, described, limits, structure, ...(behavior ? { behavior: { inputs, ...behavior } } : {}) };
 }
 
 try { report.finish({ result: await review() }); }

@@ -7,6 +7,8 @@ import type { Behavior } from './diff-behavior.ts';
 import type { CommandWords, WordsChange } from './diff-words.ts';
 import type { Limits } from './diff-limits.ts';
 import type { Example } from './review-model.ts';
+import { KIND, wayText, type Contract, type FieldChange, type Kind, type Structure } from './diff-structure.ts';
+import type { Witness } from './reading/transitions.ts';
 
 export type Version = { label: string; rev: string; commit?: string; date?: string; dirty?: boolean; tree?: string };
 export type PageData = {
@@ -16,6 +18,7 @@ export type PageData = {
   related: { command: string; path: string[]; scenarios: Example[] }[];
   scenarios: Map<string, { title: string; why?: string }>;
   behavior?: Behavior & { inputs: string }; limits: Limits; migrations: string[];
+  structure: Structure | { error: string };
 };
 
 const esc = (s: unknown) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -34,6 +37,8 @@ td,th{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-ali
 .note{border-left:3px solid var(--line);padding:4px 12px;color:var(--muted);font-size:14px;margin:10px 0}
 .why{border-left:3px solid var(--link);padding:4px 12px;margin:8px 0;font-size:14px}.why b{font-weight:600}
 summary{cursor:pointer;color:var(--link);font-size:14px}pre,code{font-size:13px}pre{white-space:pre-wrap;background:var(--soft);padding:10px;border-radius:8px}
+nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin:14px 0}.scroll{overflow-x:auto;overflow-wrap:break-word}
+.tag{display:inline-block;padding:1px 8px;border-radius:6px;white-space:nowrap;border:1px solid var(--line)}
 ul{padding-left:1.3em}li+li{margin-top:.3em}`;
 
 function versionRow(v: Version) {
@@ -45,6 +50,55 @@ function words(w: WordsChange) {
   const rows = [...w.before.map(s => `<span>было</span><span class="was">${esc(s)}</span>`), ...w.after.map(s => `<span>стало</span><span class="now">${esc(s)}</span>`)];
   return `<h3>${esc(w.part)}${w.order ? ' — изменился порядок' : ''}${w.money ? ` <span class="muted">(в рублях: ${esc(w.money)})</span>` : ''}</h3>` +
     (rows.length ? `<div class="pair">${rows.join('')}</div>` : '');
+}
+
+const tag = (k: Kind) => `<span class="tag ${k === 'added' ? 'now' : k === 'removed' ? 'was' : ''}">${KIND[k]}</span>`;
+const table = (head: string[], rows: string[][]) => `<div class="scroll"><table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
+const cell = (x: string | undefined, side: 'was' | 'now') => (x === undefined ? '—' : `<span class="${side}">${esc(x)}</span>`);
+const fieldRows = (fields: FieldChange[]) => table(['', 'Поле', 'Было', 'Стало'], fields.map(f => [tag(f.kind), `<code>${esc(f.field)}</code>`, cell(f.before, 'was'), cell(f.after, 'now')]));
+
+// Переходы, таблицы, HTTP и события: готовые различия diff-structure.ts, ссылки — на примеры книги и «Ограничения анализа»
+function structureHtml(s: Structure, scLink: (id: string, step?: number) => string): string[] {
+  const out: string[] = [];
+  const list = (xs: { id: string; step?: number }[]) => {
+    const items = xs.map(e => `<li>${scLink(e.id, e.step)}</li>`);
+    return items.length > 3 ? `<details><summary>Примеры (${items.length})</summary><ul>${items.join('')}</ul></details>` : `<ul>${items.join('')}</ul>`;
+  };
+  // один сценарий прошёл ветку в разных ролях — один пример
+  const unique = (xs: Witness[]) => [...new Map(xs.map(w => [`${w.scenario}.${w.step ?? ''}`, { id: w.scenario, step: w.step }])).values()];
+  const none = '<a href="#limits-structure">нет примера</a>';
+  const skipped = (reason: string) => out.push(`<p class="note">Не сравнивалось: ${esc(reason)}. <a href="#limits-structure">Ограничения</a>.</p>`);
+  const t = s.transitions;
+  out.push('<h2 id="transitions">Переходы</h2>');
+  if (!t.changes.length && !t.statuses.length && !t.reordered.length) out.push('<p class="muted">Переходы и статусы не изменились.</p>');
+  if (t.statuses.length) out.push(`<ul>${t.statuses.map(x => `<li>${tag(x.kind)} ${x.status ? 'статус' : 'агрегат'} ${esc(x.label)} <code>${esc(x.status ? `${x.aggregate}.${x.status}` : x.aggregate)}</code></li>`).join('')}</ul>`);
+  if (t.changes.length) {
+    const side = (label: string, xs?: Witness[]) => (xs === undefined ? `<p class="muted">${label}: данных нет</p>` : `<p class="muted">${label}:</p>${xs.length ? list(unique(xs)) : none}`);
+    out.push(table(['', 'Агрегат', 'Из статуса', 'Команда', 'Было', 'Стало', 'Примеры'], t.changes.map(c => [tag(c.kind), esc(c.aggregate), esc(c.fromLabel ?? 'создание записи'),
+      `${esc(c.label)}<br><code>${esc(`${c.source}.${c.command}`)}</code>`, cell(c.before && wayText(c.before), 'was'), cell(c.after && wayText(c.after), 'now'),
+      (c.before ? side('в базе', c.examples.before) : '') + (c.after ? side('сейчас', c.examples.after) : '')])));
+  }
+  if (t.reordered.length) out.push(`<p>Изменился порядок веток (выполняется первая подходящая): ${t.reordered.map(r => `<code>${esc(r.command)}</code>${r.from ? ` в статусе <code>${esc(r.from)}</code>` : ''}`).join(', ')}.</p>`);
+
+  out.push('<h2 id="schema">Таблицы</h2>');
+  if ('skipped' in s.schema) skipped(s.schema.skipped);
+  else if (!s.schema.tables.length) out.push('<p class="muted">Таблицы и колонки не изменились.</p>');
+  else for (const x of s.schema.tables) out.push(`<section class="card"><h3>${tag(x.kind)} <code>${esc(x.table)}</code>${x.aggregate ? ` <span class="muted">${esc(x.aggregate)}</span>` : ''}</h3>${fieldRows(x.fields)}</section>`);
+
+  const contract = (id: string, title: string, c: Contract | { skipped: string }) => {
+    out.push(`<h2 id="${id}">${title}</h2>`);
+    if ('skipped' in c) { skipped(c.skipped); return; }
+    if (!c.operations.length && !c.fields.length && !c.breaking.length && !c.compatible.length) { out.push('<p class="muted">Контракт не изменился.</p>'); return; }
+    if (c.breaking.length) out.push(`<h3>Несовместимо</h3><ul>${c.breaking.map(b => `<li>${esc(b)}</li>`).join('')}</ul>`);
+    if (c.compatible.length) out.push(`<details><summary>Совместимо (${c.compatible.length})</summary><ul>${c.compatible.map(b => `<li>${esc(b)}</li>`).join('')}</ul></details>`);
+    if (c.operations.length) out.push('<h3>Операции</h3>' + table(['', 'Операция', 'Примеры'], c.operations.map(o => [tag(o.kind), `<code>${esc(o.route)}</code>`, o.examples.length ? list(o.examples) : none])));
+    for (const f of c.fields) out.push(`<section class="card"><h3>${esc(f.owner)}</h3>${fieldRows(f.fields)}` +
+      (f.usedBy.length && f.usedBy[0] !== f.owner ? `<details><summary>Где используется (${f.usedBy.length})</summary><ul>${f.usedBy.map(u => `<li><code>${esc(u)}</code></li>`).join('')}</ul></details>` : '') +
+      (f.examples.length ? list(f.examples) : `<p>${none}</p>`) + '</section>');
+  };
+  contract('http', 'HTTP API', s.http);
+  contract('events', 'События', s.events);
+  return out;
 }
 
 export function diffPage(d: PageData) {
@@ -71,6 +125,17 @@ export function diffPage(d: PageData) {
     + 'пояснение «Почему так» — слова автора сценария, а не результат сравнения.</p>');
   if (d.described.error) out.push(`<p class="note">Словами модели: не удалось построить текст модели (${esc(d.described.error)}).</p>`);
 
+  const st = d.structure;
+  if ('error' in st) out.push(`<p class="note">Переходы, таблицы и контракты не сравнивались: ${esc(st.error)}.</p>`);
+  else {
+    const count = (x: Contract | { skipped: string }) => ('skipped' in x ? '—' : x.operations.length + x.fields.reduce((n, f) => n + f.fields.length, 0));
+    out.push('<nav aria-label="Разделы">' + [['transitions', 'Переходы', st.transitions.changes.length + st.transitions.statuses.length + st.transitions.reordered.length], ['schema', 'Таблицы', 'skipped' in st.schema ? '—' : st.schema.tables.length],
+      ['http', 'HTTP API', count(st.http)], ['events', 'События', count(st.events)], ['commands', 'Команды', behaviorCmds.length]]
+      .map(([id, t, n]) => `<a href="#${id}">${t}: ${n}</a>`).join('') + '<a href="#limits">Ограничения анализа</a></nav>');
+    out.push(...structureHtml(st, scLink));
+  }
+  out.push('<h2 id="commands">Команды</h2>');
+  if (!behaviorCmds.length) out.push('<p class="muted">Команд с изменённым планом нет.</p>');
   for (const c of behaviorCmds) {
     out.push(`<section class="card" id="cmd-${esc(c.command)}"><h2>${esc(c.label)} <span class="muted">${esc(c.command)}</span></h2>`);
     out.push('<h3>Что изменилось</h3>');
@@ -127,6 +192,11 @@ export function diffPage(d: PageData) {
     : '<li>Соседние входы не искали (--inputs scenarios): сравнение только на входах сценариев.</li>');
   if (l.outside.length) li.push(`<li>Изменения вне команд соседними входами не проверялись: ${l.outside.map(p => `<code>${esc(p)}</code>`).join(', ')}</li>`);
   li.push('<li>Сравнивается модель (симулятор), не Go: сверка кода с моделью — specscript parity и explore --go.</li>');
+  li.push('<li id="limits-structure">Переходы, таблицы и контракты: сравнивается то, что описано моделью и профилем. '
+    + '«Нет примера» — ни один сценарий текущего набора не прошёл по этой ветке или не вызывает операцию; это не доказывает, что она недостижима. '
+    + 'Примеры базы — те же текущие сценарии на прежней модели. Ветка с одновременно другим условием и другим результатом показана как удалённая и добавленная. '
+    + 'Переименование — тоже удаление и добавление. SQL-дополнения проекта, индексы без UNIQUE, проверки CHECK в сравнение таблиц не входят; у маршрута impl/ (@httpImpl) без описанного тела известны только путь, роли и ошибки.</li>');
+  if (!('error' in st)) for (const n of st.transitions.notes) li.push(`<li>Примеры переходов: ${esc(n)}</li>`);
   out.push(`<h2 id="limits">Ограничения анализа</h2><ul>${li.join('')}</ul>`);
   return `<!DOCTYPE html>\n<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
     `<title>Что изменилось — ${esc(d.project)}</title><style>${CSS}</style></head><body><main>\n${out.join('\n')}\n</main></body></html>\n`;

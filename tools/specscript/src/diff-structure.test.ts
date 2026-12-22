@@ -1,0 +1,174 @@
+// Структурное сравнение версий (этап 1.28): переходы, таблицы, HTTP и события на паре версий с известным изменением.
+// node --test src/diff-structure.test.ts
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { schemaText } from './diff-structure.ts';
+
+const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..');
+const dirs: string[] = [];
+after(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
+
+const MODEL = `enum Actor { Clerk }
+enum DocStatus { @label("черновик") Draft, @label("в работе") Open, @label("закрыт") Closed }
+@error model DocClosed {}
+@event model DocOpened { docId: string; title: string }
+
+@label("Документ")
+@aggregate @initial(DocStatus.Draft) @terminal(DocStatus.Closed)
+@sample(#{ id: "d-1", title: "t", size: 5 })
+model Doc {
+  id: string;
+  title: string;
+  size: int32;
+  note?: string;
+  @status status: DocStatus;
+}
+
+@commands(Doc)
+interface DocCommands {
+  @label("Создать") @by(Actor.Clerk) @factory @to(DocStatus.Draft)
+  CreateDoc(title: string, size: int32): void;
+
+  @label("Открыть") @by(Actor.Clerk) @from(DocStatus.Draft) @forbidden(DocStatus.Open, DocClosed) @forbidden(DocStatus.Closed, DocClosed)
+  @emits(DocOpened)
+  @branch(#{ when: "self.size > 10", to: DocStatus.Closed })
+  @branch(#{ to: DocStatus.Open })
+  OpenDoc(): void;
+
+  @label("Закрыть") @by(Actor.Clerk) @from(DocStatus.Open) @forbidden(DocStatus.Draft, DocClosed) @forbidden(DocStatus.Closed, DocClosed) @to(DocStatus.Closed)
+  CloseDoc(): void;
+}
+`;
+const SCENARIOS = `
+  - id: doc/open
+    section: s
+    title: Открыть
+    given: { Doc: { id: d-1, size: 5, status: Draft } }
+    when: { OpenDoc: {}, by: Clerk }
+    then: { Doc: { status: Open }, events: [DocOpened] }
+  - id: doc/open-big
+    section: s
+    title: Большой закрывается сразу
+    given: { Doc: { id: d-1, size: 50, status: Draft } }
+    when: { OpenDoc: {}, by: Clerk }
+    then: { Doc: { status: Closed }, events: [DocOpened] }
+`;
+const PROFILE = `project: { name: t, module: specdev/t, model: tsp/main.tsp }
+storage: { kind: postgres }
+events: { delivery: outbox, broker: kafka, source: t }
+api: { kind: http }
+`;
+
+const run = (dir: string, cmd: string, ...args: string[]) => spawnSync(cmd, args, { cwd: dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const cli = (dir: string, ...args: string[]) => run(dir, process.execPath, join(TOOLS, 'bin/specscript.ts'), ...args);
+function write(dir: string, model: string, profile = PROFILE) {
+  writeFileSync(join(dir, 'profile.yaml'), profile);
+  writeFileSync(join(dir, 'tsp/main.tsp'), `import "@specdev/specscript";\nusing SpecScript;\nnamespace T;\n\n${model}`);
+}
+function base(profile = PROFILE, model = MODEL) {
+  const dir = mkdtempSync(join(tmpdir(), 'specscript-structure-'));
+  dirs.push(dir);
+  for (const d of ['tsp', 'spec', 'node_modules/@specdev']) mkdirSync(join(dir, d), { recursive: true });
+  symlinkSync(TOOLS, join(dir, 'node_modules/@specdev/specscript'), 'dir');
+  write(dir, model, profile);
+  writeFileSync(join(dir, 'spec/main.scenarios.yaml'), `title: t\nsections: { s: { title: Раздел } }\nscenarios:${SCENARIOS}`);
+  const ir = cli(dir, 'ir');
+  assert.equal(ir.status, 0, ir.stdout + ir.stderr);
+  for (const a of [['init', '-q'], ['add', '-f', 'tsp', 'spec', 'profile.yaml', 'out/model.ir.json'], ['commit', '-qm', 'база']]) {
+    const r = run(dir, 'git', '-c', 'user.name=Test', '-c', 'user.email=test@invalid', ...a);
+    assert.equal(r.status, 0, r.stderr);
+  }
+  return dir;
+}
+function diff(dir: string) {
+  const r = cli(dir, 'diff', '--base', 'HEAD', '--inputs', 'scenarios', '--page', 'diff.html', '--json');
+  assert.equal(r.status, 0, r.stdout.slice(0, 3000) + r.stderr);
+  return { s: JSON.parse(r.stdout).result.structure, html: readFileSync(join(dir, 'diff.html'), 'utf8') };
+}
+const replace = (s: string, ...pairs: [string, string][]) => pairs.reduce((x, [a, b]) => { assert.equal(x.split(a).length, 2, a); return x.replace(a, b); }, s);
+const ways = (s: any) => s.transitions.changes.map((c: any) => [c.kind, c.from ?? null, c.command, c.before?.to ?? null, c.after?.to ?? null]);
+
+test('одинаковые версии: различий нет ни в одной части, страница это говорит', () => {
+  const { s, html } = diff(base());
+  assert.deepEqual(s.transitions, { statuses: [], changes: [], reordered: [], notes: [] });
+  assert.deepEqual(s.schema, { tables: [] });
+  for (const c of [s.http, s.events]) assert.deepEqual(c, { operations: [], fields: [], breaking: [], compatible: [] });
+  assert.match(html, /Переходы и статусы не изменились/);
+});
+
+test('пара версий: добавленные и удалённые переходы, колонки, операции и поля; ссылки — на примеры и ограничения', () => {
+  const dir = base();
+  write(dir, replace(MODEL,
+    ['  note?: string;\n', '  comment?: string;\n'],
+    ['  @branch(#{ when: "self.size > 10", to: DocStatus.Closed })\n', ''],
+    ['  @branch(#{ to: DocStatus.Open })\n', '  @to(DocStatus.Open)\n'],
+    ['  @label("Закрыть") @by(Actor.Clerk) @from(DocStatus.Open) @forbidden(DocStatus.Draft, DocClosed) @forbidden(DocStatus.Closed, DocClosed) @to(DocStatus.Closed)\n  CloseDoc(): void;',
+      '  @label("Вернуть") @by(Actor.Clerk) @from(DocStatus.Open) @forbidden(DocStatus.Draft, DocClosed) @forbidden(DocStatus.Closed, DocClosed) @to(DocStatus.Draft)\n  ReturnDoc(): void;'],
+    ['title: string }', 'title: string; size: int32 }']));
+  const { s, html } = diff(dir);
+  assert.deepEqual(ways(s).sort(), [
+    ['added', 'Open', 'ReturnDoc', null, 'Draft'],
+    ['removed', 'Draft', 'OpenDoc', 'Closed', null],
+    ['removed', 'Open', 'CloseDoc', 'Closed', null]].sort());
+  // пример удалённой ветки — из прогона тех же сценариев на базе
+  const gone = s.transitions.changes.find((c: any) => c.command === 'OpenDoc');
+  assert.deepEqual(gone.examples.before.map((w: any) => w.scenario), ['doc/open-big']);
+  const [table] = s.schema.tables;
+  assert.deepEqual([table.kind, table.aggregate, table.fields.map((f: any) => [f.kind, f.field])], ['changed', 'Doc', [['removed', 'note'], ['added', 'comment']]]);
+  assert.deepEqual(s.http.operations.map((o: any) => [o.kind, o.operation]), [['removed', 'closeDoc'], ['added', 'returnDoc']]);
+  const view = s.http.fields.find((f: any) => f.owner === 'DocView');
+  assert.deepEqual(view.fields.map((f: any) => [f.kind, f.field]).sort(), [['added', 'comment'], ['removed', 'note']]);
+  assert.ok(s.http.breaking.some((b: string) => /\/close: маршрут удалён/.test(b)), JSON.stringify(s.http.breaking));
+  const event = s.events.fields.find((f: any) => f.owner === 'DocOpened');
+  assert.deepEqual(event.fields.map((f: any) => [f.kind, f.field]), [['added', 'size']]);
+  assert.deepEqual(event.examples.map((e: any) => e.id), ['doc/open', 'doc/open-big']);
+  // страница: примеры, «нет примера» → ограничения; все внутренние ссылки ведут на существующие места
+  assert.match(html, /doc\/open-big — Большой закрывается сразу/);
+  assert.match(html, /<a href="#limits-structure">нет примера<\/a>/);
+  const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const [, to] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(to), to);
+  // файлы проекта сравнение не создаёт
+  assert.deepEqual(readdirSync(dir).filter(f => !f.startsWith('.')).sort(), ['diff.html', 'node_modules', 'out', 'profile.yaml', 'spec', 'tsp']);
+});
+
+test('ветки сопоставляются по смыслу: сдвиг номеров — не изменение, условие и результат — изменение, порядок — отдельно', () => {
+  const branches = (...b: string[]) => replace(MODEL,
+    ['  @branch(#{ when: "self.size > 10", to: DocStatus.Closed })\n  @branch(#{ to: DocStatus.Open })\n', b.map(x => `  @branch(#{ ${x} })\n`).join('')]);
+  const big = 'when: "self.size > 10", to: DocStatus.Closed', rest = 'to: DocStatus.Open', zero = 'when: "self.size == 0", to: DocStatus.Draft';
+  const dir = base();
+  const changes = (...b: string[]) => { write(dir, branches(...b)); return diff(dir).s; };
+  assert.deepEqual(ways(changes(zero, big, rest)), [['added', 'Draft', 'OpenDoc', null, 'Draft']]);
+  assert.deepEqual(ways(changes('when: "self.size  >  10", to: DocStatus.Closed', rest)), [], 'пробелы в выражении');
+  assert.deepEqual(ways(changes('when: "self.size > 20", to: DocStatus.Closed', rest)), [['changed', 'Draft', 'OpenDoc', 'Closed', 'Closed']]);
+  assert.deepEqual(ways(changes('when: "self.size > 10", to: DocStatus.Draft', rest)), [['changed', 'Draft', 'OpenDoc', 'Closed', 'Draft']]);
+  // условие и результат другие сразу — не выдаём за одну ветку
+  assert.deepEqual(ways(changes('when: "self.size > 20", to: DocStatus.Draft', rest)).map((w: any) => w[0]).sort(), ['added', 'removed']);
+  const ordered = base(PROFILE, branches(zero, big, rest));
+  write(ordered, branches(big, zero, rest));
+  const { transitions } = diff(ordered).s;
+  assert.deepEqual([transitions.changes, transitions.reordered], [[], [{ command: 'Doc.OpenDoc', from: 'Draft' }]]);
+});
+
+test('профиль базы: включённые позже таблицы, API и события — добавлены; без них — причина, а не «не изменилось»', () => {
+  const dir = base(PROFILE.replace(/storage:[\s\S]*/, 'storage: { kind: memory }\n'));
+  const off = diff(dir);
+  assert.deepEqual([off.s.schema, off.s.http, off.s.events], [{ skipped: 'в профиле нет PostgreSQL' }, { skipped: 'в профиле нет HTTP API' }, { skipped: 'в профиле нет Kafka' }]);
+  assert.match(off.html, /Не сравнивалось: в профиле нет HTTP API/);
+  write(dir, MODEL);
+  const { s } = diff(dir);
+  assert.ok(s.schema.tables.length && s.schema.tables.every((t: any) => t.kind === 'added'));
+  assert.ok(s.http.operations.length && s.http.operations.every((o: any) => o.kind === 'added'));
+  assert.deepEqual(s.events.operations.map((o: any) => [o.kind, o.operation]), [['added', 'DocOpened']]);
+});
+
+test('schemaText: неизвестные ключи схемы не теряются', () => {
+  assert.equal(schemaText({ type: ['string', 'null'], maxLength: 5 }), 'string | null, длина до 5');
+  assert.equal(schemaText({ type: 'array', items: { $ref: '#/components/schemas/Line' } }), 'список: Line');
+  assert.notEqual(schemaText({ type: 'integer', 'x-scale': 2 }), schemaText({ type: 'integer', 'x-scale': 3 }));
+});

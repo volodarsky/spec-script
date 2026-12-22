@@ -4,7 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
 import { parse } from '@marcbachmann/cel-js';
 import { parseIR, type IR } from './lib.ts';
-import { migrationsOf } from './rel.ts';
+import { migrationsOf, type Profile } from './rel.ts';
+import { parse as parseYaml } from 'yaml';
 import { visitAggregate } from './dependencies.ts';
 import type { SourcePoint } from './command-ir.ts';
 import type { Observation } from './check.ts';
@@ -39,30 +40,38 @@ export function baseSnapshot(base: string) {
   catch (e) { throw new Error(`не удалось прочитать базовый снимок ${base}:${path}: ${(e as Error).message}`); }
 }
 
+// профиль базы: таблицы, вход и префикс API той версии; нет файла — undefined, повреждён — ошибка с причиной
+export function baseProfile(commit: string): Profile | undefined {
+  let text: string;
+  try { text = git('cat-file', 'blob', `${commit}:./profile.yaml`); } catch { return; }
+  return parseYaml(text) ?? {};
+}
+
 type Category = 'plan' | 'description' | 'sample';
 type Change = {
   category: Category; path: string; kind: 'added' | 'removed' | 'changed';
   before?: unknown; after?: unknown; command?: string; location?: SourcePoint;
 };
 
+// выражение без позиций и пробелов: одинаковый смысл записи — одинаковая строка
+export const canonicalExpr = (expr: string) => JSON.stringify(parse(expr).ast, (k, v) =>
+  ['pos', 'start', 'end'].includes(k) ? undefined : typeof v === 'bigint' ? { int: String(v) } : v);
 // Сравнение по структуре CEL без позиций. В отчёте остаётся читаемая
 // запись выражения. Числа разных типов и порядок операций существенны.
 export const comparablePlan = (ir: IR) => comparable(ir);
 function comparable(ir: IR) {
   const { commandSources, checkSources, checkWritten, ...model } = structuredClone(ir);
-  const canonical = (expr: string) => JSON.stringify(parse(expr).ast, (k, v) =>
-    ['pos', 'start', 'end'].includes(k) ? undefined : typeof v === 'bigint' ? { int: String(v) } : v);
   for (const a of Object.values(model.aggregates)) {
-    visitAggregate(a, canonical);
-    for (const rule of Object.values(a.rules ?? {})) rule.expr = canonical(rule.expr);
+    visitAggregate(a, canonicalExpr);
+    for (const rule of Object.values(a.rules ?? {})) rule.expr = canonicalExpr(rule.expr);
   }
   for (const rule of [...(model.notify ?? []), ...(model.unnotify ?? [])]) {
-    if (rule.when) rule.when = canonical(rule.when);
-    if (rule.key) rule.key = canonical(rule.key);
+    if (rule.when) rule.when = canonicalExpr(rule.when);
+    if (rule.key) rule.key = canonicalExpr(rule.key);
     if ('to' in rule) {
-      rule.to = canonical(rule.to);
-      rule.text = canonical(rule.text);
-      if (rule.link) rule.link = canonical(rule.link);
+      rule.to = canonicalExpr(rule.to);
+      rule.text = canonicalExpr(rule.text);
+      if (rule.link) rule.link = canonicalExpr(rule.link);
     }
   }
   return model;
