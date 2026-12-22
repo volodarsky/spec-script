@@ -21,6 +21,7 @@ import { apiReader } from './reading/reader.ts';
 import { statusHtml, erHtml, erEdges, erTables } from './reading/model-views.ts';
 import { buildRel } from './rel.ts';
 import { concepts } from './reading/concepts.ts';
+import { modelSearch } from './reading/model-search.ts';
 
 const ROOT = (p: string) => fileURLToPath(new URL(`../../../${p}`, import.meta.url));
 // книга проекта: IR из out/ (его свежесть проверяет verify), сценарии — из spec/ заново
@@ -570,6 +571,33 @@ test('модель и ER: все таблицы агрегата, обратны
       assert.match(section(schema, 't-kno_case'), /Case.*Review.*review_.*#t-kno_case--review/);
     }
   }
+});
+
+test('поиск модели индексирует все агрегаты, команды, представления и правила, экранирует подписи', () => {
+  for (const project of ['examples/vetclinic', 'tools/lab']) {
+    const ir = loadIR(ROOT(project + '/out/model.ir.json'));
+    const search = modelSearch(ir);
+    const html = readFileSync(ROOT(project + '/out/html/model.html'), 'utf8');
+    assert.ok(html.includes(search));
+    const keys = Object.entries(ir.aggregates).flatMap(([name, a]) => [name,
+      ...[a.commands, a.views, a.rules].flatMap(items => Object.keys(items ?? {}).map(item => name + '.' + item))]);
+    assert.deepEqual([...search.matchAll(/data-key="([^"]+)"/g)].map(m => m[1]), keys);
+    const ids = new Set(pageInventory(html).ids);
+    for (const link of pageInventory(search).links) assert.ok(ids.has(link.slice(1)), link);
+    ir.labels = { [keys[0]]: '</b><script>alert(1)</script>' };
+    assert.doesNotMatch(modelSearch(ir), /<script>/);
+  }
+});
+
+test('книга связывает проверку с конкретными шагами, сохраняя ссылку на весь сценарий', () => {
+  const md = readFileSync(ROOT('examples/vetclinic/out/model.md'), 'utf8');
+  const block = md.split('id="evidence-invoice-pay-guard-3"')[1].split('</details>')[0];
+  const parts = block.split('Отказ на этом условии');
+  assert.equal(parts.length, 2);
+  for (const part of parts) assert.ok(part.includes('(scenarios.md#sc-inv-pay-flow)'));
+  const steps = parts.map(part => [...part.matchAll(/sc-inv-pay-flow\.(\d+)/g)].map(m => Number(m[1])));
+  assert.deepEqual(steps, [[1, 3], [2]]);
+  assert.doesNotMatch(block, /sc-inv-pay-zero/);
 });
 
 test('адреса и переходы: id без повторов, ссылки целы, адреса 1.8 на месте, id на заголовке, оглавление без разметки, правило → где применяется (D09)', () => {

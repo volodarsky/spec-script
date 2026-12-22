@@ -55,6 +55,39 @@ try {
   assert.deepEqual(await groups.locator('strong').allTextContents(), ['Booking', 'Visits', 'Billing', 'Registry']);
   await groups.locator('a[href="#invoice"]').click();
   assert.ok(page.url().endsWith('#invoice'));
+  const search = page.locator('#model-query');
+  await search.fill('счет оплату');
+  const results = page.locator('#model-results a:visible');
+  assert.equal(await results.first().getAttribute('href'), '#pay');
+  await search.fill('Invoice.Pay');
+  assert.match(await results.first().locator('span').innerText(), /наличными или картой/);
+  await search.press('ArrowDown');
+  assert.equal(await page.locator(':focus').getAttribute('href'), '#pay');
+  await page.keyboard.press('Enter');
+  assert.ok(page.url().endsWith('#pay'));
+  await search.fill('withinChange');
+  await search.press('Enter');
+  const rule = page.locator('tr:has(#rule-invoice-withinchange:target)');
+  await rule.locator('a[href="#pay"]').click();
+  await page.locator('a[href="#evidence-invoice-pay-guard-3"]').click();
+  const proof = page.locator('.check-examples[open] li:has(> #evidence-invoice-pay-guard-3:target)');
+  assert.ok(await proof.locator('a[href="scenarios.html#sc-inv-pay-change"]').isVisible());
+  assert.ok(await proof.locator('a[href="scenarios.html#sc-inv-overpay-limit"]').isVisible());
+  assert.equal(await proof.locator('a[href="scenarios.html#sc-inv-pay-zero"]').count(), 0);
+  await search.fill('несуществующее слово');
+  assert.equal(await results.count(), 0);
+  assert.match(await page.locator('.model-search output').innerText(), /Совпадений нет/);
+  await search.press('Escape');
+  assert.ok(await page.locator('aside .toc').isVisible());
+  const invoice = page.locator('.toc li:has(> a[href="#invoice"])');
+  assert.ok(await invoice.locator('ol').isHidden());
+  await invoice.locator('.sub-toggle').click();
+  assert.ok(await invoice.locator('a[href="#invoice-states"]').isVisible());
+  for (const id of ['sc-inv-pay-change', 'sc-inv-overpay-limit', 'sc-inv-pay-flow.2']) {
+    await proof.locator('a[href="scenarios.html#' + id + '"]').click();
+    assert.ok(await page.locator('article[id="' + id + '"]:target').isVisible());
+    await page.goto(file(vet, 'model') + '#evidence-invoice-pay-guard-3');
+  }
   await page.locator('main > p a[href="schema.html#erd-invoice_payments"]').click();
   assert.equal(await page.locator('#erd-invoice_payments a').getAttribute('aria-expanded'), 'true');
   await page.locator('.erd output a[href="model.html#invoice"]').click();
@@ -104,6 +137,11 @@ try {
   assert.equal(await page.evaluate(text => new DOMParser().parseFromString(text, 'image/svg+xml').querySelectorAll('parsererror').length, xml), 0);
   const mobile = await pageAt(390);
   await mobile.goto(file(vet, 'model') + '#model-relations');
+  await mobile.locator('#model-query').fill('принять оплату');
+  await mobile.locator('#model-results a:visible').first().click();
+  assert.ok(mobile.url().endsWith('#pay'));
+  await mobile.getByRole('button', { name: 'Сбросить поиск' }).click();
+  assert.equal(await mobile.locator('#model-query').inputValue(), '');
   const graph = mobile.locator('.concept-map svg');
   const initialWidth = (await graph.boundingBox()).width;
   await mobile.getByRole('button', { name: 'Увеличить схему' }).click();
@@ -136,6 +174,10 @@ try {
   assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   const plain = await pageAt(390, false);
   await plain.goto(file(vet, 'model'));
+  assert.ok(await plain.locator('aside .toc').isVisible());
+  assert.ok(await plain.locator('#model-query').isHidden());
+  await plain.locator('a[href="#evidence-invoice-pay-guard-3"]').click();
+  assert.ok(await plain.locator('.check-examples[open] #evidence-invoice-pay-guard-3:target').count());
   await plain.locator('#model-contexts + ul a[href="#clinic"]').click();
   await plain.locator('.concept-edge[data-from=Clinic][data-to=Staff]').click();
   await plain.locator('.concept-list a[href="schema.html#t-clinic_staff_role"]').click();
@@ -155,5 +197,5 @@ try {
   await plain.locator('#t-kno_case--review + p a[href="model.html#review"]').click();
   assert.ok(await plain.locator('#review:target').isVisible());
   assert.deepEqual(errors, []);
-  console.log('✔ Контексты, агрегаты, автоматы и ER в Chrome, клавиатура, телефон, экспорт SVG и работа без JavaScript');
+  console.log('✔ Поиск, сценарии проверок, контексты, агрегаты, автоматы и ER в Chrome, клавиатура, телефон, экспорт SVG и работа без JavaScript');
 } finally { await browser.close(); }

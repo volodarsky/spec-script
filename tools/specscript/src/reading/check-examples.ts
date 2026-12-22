@@ -1,0 +1,54 @@
+// Сведения о прохождении проверок берём из того же прогона, что check --checks.
+// Многошаговый сценарий может достичь проверки несколько раз, в том числе во вложенной команде.
+import { checksOf, type LoadedScenarios } from '../check.ts';
+import type { IR } from '../lib.ts';
+import type { CheckCoverage } from '../coverage/checks.ts';
+import { scAnchor } from '../scenario-names.ts';
+import { mdText } from './markdown.ts';
+
+export const checkAnchor = (id: string) => 'evidence-' + id.toLowerCase().replace(/[.@#]+/g, '-');
+
+export function checkExamples(ir: IR, files: LoadedScenarios[]) {
+  const titles = new Map<string, string>();
+  for (const file of files) for (const sc of [...file.scenarios, ...(file.flows ?? [])]) titles.set(sc.id, sc.title);
+  const steps = new Map<string, Set<number>>();
+  const checks = checksOf(ir, files, (id, step, hit) => {
+    const key = [hit.id, hit.ok, id].join('|');
+    if (!steps.has(key)) steps.set(key, new Set());
+    steps.get(key)!.add(step);
+  });
+  const groups = new Map<string, CheckCoverage[]>();
+  for (const check of checks) {
+    const key = check.aggregate + '.' + (check.command ?? check.view ?? '');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(check);
+  }
+  const examples = (c: CheckCoverage, ok: boolean) => {
+    const ids = ok ? c.passed : c.refused;
+    const label = ok ? 'Условие выполнено' : 'Отказ на этом условии';
+    const rows = ids.map(id => {
+      const url = 'scenarios.md#' + scAnchor(id);
+      const numbers = steps.get([c.id, ok, id].join('|'));
+      const links = numbers ? [...numbers].map(n => ` · [шаг ${n}](${url}.${n})`).join('') : '';
+      return `\n    - [${mdText(titles.get(id) ?? id)}](${url})${links}`;
+    });
+    return `  - **${label} · ${ids.length}**` + (rows.join('') || ' — нет примера');
+  };
+
+  return (aggregate: string, operation = '') => {
+    const items = groups.get(aggregate + '.' + operation);
+    if (!items) return [];
+    const rows = items.map(c => {
+      const condition = c.param ? c.param + ' · ' + (c.constraint ?? c.written) : c.written;
+      const title = `${mdText(condition)} → ${mdText(c.error)}`;
+      const repeated = c.refused.some(id => c.passed.includes(id));
+      return [`- <a id="${checkAnchor(c.id)}"></a>**${title}**`,
+        ...(repeated ? ['  В одном сценарии проверка могла выполниться несколько раз с разными результатами.'] : []),
+        examples(c, true), examples(c, false)].join('\n');
+    });
+    const kind = operation ? 'Сценарии по проверкам' : 'Проверки чтения по id';
+    return [`<details class="check-examples"><summary>${kind} · ${items.length}</summary>\n\n` +
+      'Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.\n\n' +
+      rows.join('\n') + '\n\n</details>'];
+  };
+}

@@ -13,6 +13,8 @@ import { branchEmissions, eventFieldSources } from './events.ts';
 import { commandLets, commandEnsures, letAnchor } from './lets.ts';
 import { eventFieldLabel } from './labels.ts';
 import { scAnchor } from './scenario-names.ts';
+import type { LoadedScenarios } from './check.ts';
+import { checkAnchor, checkExamples } from './reading/check-examples.ts';
 import { formatScaled, scaleNote } from './scale.ts';
 import { buildRel, loadProfile, type Profile } from './rel.ts';
 import { contextOverview, storageNavigation } from './reading/navigation.ts';
@@ -60,6 +62,7 @@ const evLink = (e: string) => `[${evL(e)}](#${id(e)})`;
 
 // сценарии: команда -> [{ сценарий, файл }]
 const files = readdirSync('spec').filter(f => f.endsWith('.scenarios.yaml')).sort();
+const loaded: LoadedScenarios[] = [];
 const byCommand = new Map<string, { sc: Scenario; md: string; step?: number }[]>();
 const addExample = (sc: Scenario, step?: number) => {
   const key = sc.read ? `read:${sc.read.type}` : sc.query ? sc.query.view : sc.when.command;   // команды и представления: имена не совпадают (проверяет модель)
@@ -68,7 +71,9 @@ const addExample = (sc: Scenario, step?: number) => {
   byCommand.set(key, list);
 };
 for (const f of files) {
-  const file = loadScenarios(`spec/${f}`, undefined, undefined, ir);
+  const path = `spec/${f}`, points: LoadedScenarios['points'] = [];
+  const file = loadScenarios(path, points, undefined, ir);
+  loaded.push({ path, points, ...file });
   for (const sc of file.scenarios) addExample(sc);
   // шаги многошаговых (F01): пример операции шага — ссылка на шаг
   for (const fl of file.flows ?? []) fl.steps.forEach((st, n) => addExample({ id: fl.id, section: fl.section, title: `${fl.title} — шаг ${n + 1}`, given: fl.given,
@@ -77,6 +82,11 @@ for (const f of files) {
 // тот же якорь ставит render.ts перед сценарием (у шага — sc-<id>.<N>)
 const scLink = ({ sc, md, step }: { sc: Scenario; md: string; step?: number }) => `[${sc.title}](${md}#${scAnchor(sc.id)}${step ? `.${step}` : ''})`;
 
+// diff сравнивает тексты модели независимо от фактического покрытия сегодняшними сценариями.
+const examplesFor = navigation ? checkExamples(ir, loaded) : () => [];
+// Сохраняем индекс из плана, включая ограничения параметров перед @guard.
+const evidence = (agg: string, operation: string, index: number) => navigation
+  ? ` · [Сценарии](#${checkAnchor(`${agg}.${operation}.@guard#${index}`)})` : '';
 const typeText = (f: any): string => {
   const t = f.type === 'string' ? 'строка' : f.type === 'int' ? (f.scale ? `число, ${scaleNote(f.scale)}; хранится целым × ${10 ** f.scale}` : 'целое') + (f.unit ? `, единица ${f.unit}` : '') + (f.big ? ', во весь int64' : '') : f.type === 'boolean' ? 'да/нет' : f.type === 'plainDate' ? 'дата' : f.type === 'utcDateTime' ? 'момент (дата и время)' : f.type === 'json' ? 'набор значений (json)'
     : f.type === 'enum' ? `[${L(f.enum, f.enum)}](#${id(f.enum)})` : f.type === 'list' ? `список: ${typeText({ ...f.of, optional: false })}`
@@ -228,6 +238,7 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
       : `**Кто видит по id:** ${roles}${rd?.guards ? `; условие: ${rd.guards.map((g: string) => celText(g, ctx)).join(' **и** ')}` : ''}` +
         `${rd ? '' : ' (правила чтения нет)'}.${rd?.guards ? ' Если условие не выполнено — агрегат как будто не существует (404).' : ''}`) + ex);
   }
+  out.push(...examplesFor(name));
   if (a.dictionary) out.push(a.dictionary.enum
     ? `**Системный справочник** (таблица \`${a.dictionary.table}\`): коды — значения ${(a.dictionary.enums ?? [a.dictionary.enum]).join(", ")} (${a.dictionary.values.map((v: any) => `\`${v.id}\` — ${v.title}`).join(', ')}); добавить код из приложения нельзя, меняются название, порядок, описание, даты и «действует».`
     : `**Справочник** (таблица \`${a.dictionary.table}\`): значения добавляет и ведёт участник; код значения — id, после создания не меняется.`);
@@ -287,7 +298,7 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
     if (lets.length) li.push('**Расчёт** (по состоянию до команды)**:**\n' + lets.map(l =>
       `   - <a id="${letAnchor(name, cn, l.name)}"></a>${l.label} = ${celText(l.written, { ...cctx, def: true })}`).join('\n'));
     const guards = (c.guards ?? []).filter((g: any) => !g.param);
-    if (guards.length) li.push('**Проверки:**\n' + guards.map((g: any, i: number) => `   ${i + 1}. ${celText(g.expr, cctx)} — иначе ${errLink(g.error)}${ALLOWED_SKIP.has(`${name}.${cn}:${g.expr}`) ? ' *(только при вызове: кнопка может показаться, а команда — отказать)*' : ''}`).join('\n'));
+    if (guards.length) li.push('**Проверки:**\n' + guards.map((g: any, i: number) => `   ${i + 1}. ${celText(g.expr, cctx)} — иначе ${errLink(g.error)}${ALLOWED_SKIP.has(`${name}.${cn}:${g.expr}`) ? ' *(только при вызове: кнопка может показаться, а команда — отказать)*' : ''}${evidence(name, cn, c.guards.indexOf(g))}`).join('\n'));
 
     const assign = (agg: string, f: string, e: string, ectx: CelCtx) =>
       `\`${fieldL(agg, f)}\` ← ${celText(e, ectx, ir.aggregates[agg]?.fields[f])}`;
@@ -342,7 +353,7 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
     if (ok.length) li.push('**Примеры:** ' + ok.map(scLink).join(' · '));
     if (bad.length) li.push('**Отказы:** ' + bad.map(x => `${scLink(x)} (${errL((x.sc.then as any).error)})`).join(' · '));
     if (!scs.length) li.push('**Примеров нет.**');
-    out.push(li.map(l => `- ${l}`).join('\n'));
+    out.push(li.map(l => `- ${l}`).join('\n'), ...examplesFor(name, cn));
   }
 
   // представления
@@ -359,7 +370,7 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
       { const pt = paramsText(`${name}.${vn}`, params); if (pt) li.push(pt); }
       const vguards = (v.guards ?? []).filter((g: any) => !g.param);
       if (vguards.length) li.push('**Проверки:**\n' + vguards.map((g: any, i: number) =>
-        `   ${i + 1}. ${celText(g.expr, { ir, agg: name, cmd: vn, view: true, guard: true })} — иначе ${errLink(g.error)}`).join('\n'));
+        `   ${i + 1}. ${celText(g.expr, { ir, agg: name, cmd: vn, view: true, guard: true })} — иначе ${errLink(g.error)}${evidence(name, vn, v.guards.indexOf(g))}`).join('\n'));
       const vctx: CelCtx = { ir, agg: name, cmd: vn, view: true };
       li.push(`**Показывает:** ${v.projection ? `по одному на каждый «${L(name, name)}»` : L(name, name).toLowerCase()}${v.filter ? `, где ${celText(v.filter, vctx)}` : ' — все'}.`);
       if (v.projection) {
@@ -388,7 +399,7 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
       if (ok.length) li.push('**Примеры:** ' + ok.map(scLink).join(' · '));
       if (bad.length) li.push('**Отказы:** ' + bad.map(x => `${scLink(x)} (${errL((x.sc.then as any).error)})`).join(' · '));
       if (!scs.length) li.push('**Примеров нет.**');
-      out.push(li.map(l => `- ${l}`).join('\n'));
+      out.push(li.map(l => `- ${l}`).join('\n'), ...examplesFor(name, vn));
     }
   }
 

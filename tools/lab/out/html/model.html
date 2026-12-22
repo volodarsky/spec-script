@@ -106,6 +106,38 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 .concept-list li:has(>a:target){background:var(--cur)}
 @media print{.concept-map{max-height:none;overflow:visible}.concept-map svg{min-width:0}}
 
+.model-search{margin:18px 0}
+.model-search label{font-weight:650}
+.model-search>div{display:flex;gap:4px;margin:6px 0}
+.model-search input,.model-search button{font:inherit;background:var(--bg);color:var(--fg);padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.model-search input{min-width:0;flex:1;font-size:16px}
+.model-search input::-webkit-search-cancel-button{display:none}
+.model-search button{cursor:pointer;min-width:38px;font-size:20px}
+.model-search output,.model-search small{color:var(--muted)}
+.model-search nav{margin-top:8px}
+.model-search nav a{display:grid;gap:2px;border-top:1px solid var(--line);padding:8px 6px}
+.model-search a:hover,.model-search a:focus-visible{background:var(--cur);text-decoration:none}
+.model-search code{padding:0;background:none;color:var(--fg)}
+.model-search a span{color:var(--muted);font-size:13px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.model-search a:focus-visible span,.model-search a:hover span{display:block}
+main tr:has(a:target),main h4:target{background:var(--cur)}
+.check-examples{border-left:3px solid var(--line);padding:6px 12px;margin:12px 0}
+.check-examples summary{color:var(--link);cursor:pointer;font-weight:600}
+.check-examples>p{color:var(--muted);font-size:14px}
+.check-examples ul{padding-left:18px}
+.check-examples>ul>li{padding:8px;list-style:none;border-top:1px solid var(--line)}
+.check-examples>ul{padding:0}
+.check-examples>ul>li:has(>a:target){background:var(--cur);border-radius:8px}
+.check-examples li li{font-size:14px}
+.check-examples>ul>li>ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;padding:0;list-style:none;margin:8px 0}
+.check-examples>ul>li>ul>li{margin:0}
+.check-examples li li ul{list-style:disc}
+.check-examples li li li{line-height:1.4;margin-top:6px}
+.toc .sub-toggle{float:right;border:0;border-radius:4px;padding:3px 8px;background:var(--cur);color:var(--link);cursor:pointer}
+.toc .sub-toggle[aria-expanded=true]{transform:rotate(90deg)}
+@media(max-width:860px){.model-search nav{max-height:42vh;overflow:auto}}
+@media print{.model-search{display:none}}
+
 :root{color-scheme:light dark;--fg:#192b42;--soft:#f5f8fc;--line:#dbe3eb;--cur:#dfedff;--link:#155fbd;--muted:#52647c}
 @media(prefers-color-scheme:dark){:root{--bg:#0e151f;--fg:#ebf2fa;--soft:#141d29;--line:#303e4e;--cur:#203c5a;--link:#88bcff;--muted:#a6b6cc}}
 [hidden]{display:none!important}
@@ -158,7 +190,150 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </head>
 <body>
 <aside>
-<nav class="docs"><a class="doc" href="index.html">lab: документация</a><a class="doc" href="api.html">HTTP API</a><a class="doc cur" href="model.html">Модель системы</a><a class="doc" href="scenarios.html">Сценарии</a><a class="doc" href="schema.html">Реляционная схема (PostgreSQL)</a></nav>
+<nav class="docs"><a class="doc" href="index.html">lab: документация</a><a class="doc" href="api.html">HTTP API</a><a class="doc cur" href="model.html">Модель системы</a><a class="doc" href="scenarios.html">Сценарии</a><a class="doc" href="schema.html">Реляционная схема (PostgreSQL)</a></nav><section class="model-search" role="search" aria-label="Поиск по модели" hidden>
+<label for="model-query">Поиск по модели</label>
+<div><input type="search" id="model-query" placeholder="Название или код" aria-controls="model-results" autocomplete="off">
+<button type="button" aria-label="Сбросить поиск" hidden>×</button></div>
+<output for="model-query" aria-live="polite"></output>
+<nav id="model-results" aria-label="Результаты поиска" hidden><a href="#casetype" data-key="CaseType" data-name="CaseType"><small>Агрегат</small><b>CaseType</b><span>Типы заявок — ведёт сотрудник.</span></a>
+<a href="#createcasetype" data-key="CaseType.CreateCaseType" data-name="CreateCaseType"><small>Команда · CaseType</small><b>Добавить значение</b><code>CaseType.CreateCaseType</code><span>Добавить значение справочника: код задаётся один раз и не меняется.</span></a>
+<a href="#updatecasetype" data-key="CaseType.UpdateCaseType" data-name="UpdateCaseType"><small>Команда · CaseType</small><b>Исправить значение</b><code>CaseType.UpdateCaseType</code><span>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</span></a>
+<a href="#setcasetypeactive" data-key="CaseType.SetCaseTypeActive" data-name="SetCaseTypeActive"><small>Команда · CaseType</small><b>Действует / не действует</b><code>CaseType.SetCaseTypeActive</code><span>Включить или отключить значение справочника (active: да — действует).</span></a>
+<a href="#casetypelist" data-key="CaseType.CaseTypeList" data-name="CaseTypeList"><small>Представление · CaseType</small><b>CaseTypeList</b><code>CaseType.CaseTypeList</code><span>Все значения справочника — по порядку, затем по коду.</span></a>
+<a href="#unit" data-key="Unit" data-name="Unit"><small>Агрегат</small><b>Unit</b></a>
+<a href="#createunit" data-key="Unit.CreateUnit" data-name="CreateUnit"><small>Команда · Unit</small><b>CreateUnit</b><code>Unit.CreateUnit</code></a>
+<a href="#staff" data-key="Staff" data-name="Staff"><small>Агрегат</small><b>Staff</b><span>Сотрудник: в домене — табельный номер, в базе — суррогатный ключ.</span></a>
+<a href="#createstaff" data-key="Staff.CreateStaff" data-name="CreateStaff"><small>Команда · Staff</small><b>CreateStaff</b><code>Staff.CreateStaff</code></a>
+<a href="#board" data-key="Board" data-name="Board"><small>Агрегат</small><b>Board</b><span>Совет: ключ — UUID первичным ключом.</span></a>
+<a href="#createboard" data-key="Board.CreateBoard" data-name="CreateBoard"><small>Команда · Board</small><b>CreateBoard</b><code>Board.CreateBoard</code></a>
+<a href="#addexpert" data-key="Board.AddExpert" data-name="AddExpert"><small>Команда · Board</small><b>AddExpert</b><code>Board.AddExpert</code></a>
+<a href="#boardsofexpert" data-key="Board.BoardsOfExpert" data-name="BoardsOfExpert"><small>Представление · Board</small><b>BoardsOfExpert</b><code>Board.BoardsOfExpert</code></a>
+<a href="#review" data-key="Review" data-name="Review"><small>Агрегат</small><b>Review</b><span>L-66: проверка заявки — одна на заявку; хранится колонками в строке заявки (storage.tables.Review.hostedIn).</span></a>
+<a href="#finishreview" data-key="Review.FinishReview" data-name="FinishReview"><small>Команда · Review</small><b>FinishReview</b><code>Review.FinishReview</code></a>
+<a href="#rescore" data-key="Review.Rescore" data-name="Rescore"><small>Команда · Review</small><b>Rescore</b><code>Review.Rescore</code></a>
+<a href="#reviewstats" data-key="Review.ReviewStats" data-name="ReviewStats"><small>Представление · Review</small><b>ReviewStats</b><code>Review.ReviewStats</code></a>
+<a href="#reviewsdone" data-key="Review.ReviewsDone" data-name="ReviewsDone"><small>Представление · Review</small><b>ReviewsDone</b><code>Review.ReviewsDone</code></a>
+<a href="#task" data-key="Task" data-name="Task"><small>Агрегат</small><b>Task</b></a>
+<a href="#annotate" data-key="Task.Annotate" data-name="Annotate"><small>Команда · Task</small><b>Annotate</b><code>Task.Annotate</code></a>
+<a href="#finish" data-key="Task.Finish" data-name="Finish"><small>Команда · Task</small><b>Finish</b><code>Task.Finish</code></a>
+<a href="#cancel" data-key="Task.Cancel" data-name="Cancel"><small>Команда · Task</small><b>Cancel</b><code>Task.Cancel</code></a>
+<a href="#tasksofcase" data-key="Task.TasksOfCase" data-name="TasksOfCase"><small>Представление · Task</small><b>TasksOfCase</b><code>Task.TasksOfCase</code></a>
+<a href="#taskdues" data-key="Task.TaskDues" data-name="TaskDues"><small>Представление · Task</small><b>TaskDues</b><code>Task.TaskDues</code></a>
+<a href="#findtasks" data-key="Task.FindTasks" data-name="FindTasks"><small>Представление · Task</small><b>FindTasks</b><code>Task.FindTasks</code></a>
+<a href="#case" data-key="Case" data-name="Case"><small>Агрегат</small><b>Заявка</b><code>Case</code><span>Заявка: её id получают другие системы.</span></a>
+<a href="#open" data-key="Case.Open" data-name="Open"><small>Команда · Заявка</small><b>Open</b><code>Case.Open</code></a>
+<a href="#addtask" data-key="Case.AddTask" data-name="AddTask"><small>Команда · Заявка</small><b>AddTask</b><code>Case.AddTask</code></a>
+<a href="#addtasktaken" data-key="Case.AddTaskTaken" data-name="AddTaskTaken"><small>Команда · Заявка</small><b>AddTaskTaken</b><code>Case.AddTaskTaken</code></a>
+<a href="#remark" data-key="Case.Remark" data-name="Remark"><small>Команда · Заявка</small><b>Remark</b><code>Case.Remark</code></a>
+<a href="#close" data-key="Case.Close" data-name="Close"><small>Команда · Заявка</small><b>Close</b><code>Case.Close</code></a>
+<a href="#plan" data-key="Case.Plan" data-name="Plan"><small>Команда · Заявка</small><b>Plan</b><code>Case.Plan</code></a>
+<a href="#fork" data-key="Case.Fork" data-name="Fork"><small>Команда · Заявка</small><b>Fork</b><code>Case.Fork</code></a>
+<a href="#startreview" data-key="Case.StartReview" data-name="StartReview"><small>Команда · Заявка</small><b>StartReview</b><code>Case.StartReview</code></a>
+<a href="#requestextension" data-key="Case.RequestExtension" data-name="RequestExtension"><small>Команда · Заявка</small><b>RequestExtension</b><code>Case.RequestExtension</code></a>
+<a href="#setkind" data-key="Case.SetKind" data-name="SetKind"><small>Команда · Заявка</small><b>SetKind</b><code>Case.SetKind</code></a>
+<a href="#setchannels" data-key="Case.SetChannels" data-name="SetChannels"><small>Команда · Заявка</small><b>SetChannels</b><code>Case.SetChannels</code></a>
+<a href="#escalate" data-key="Case.Escalate" data-name="Escalate"><small>Команда · Заявка</small><b>Escalate</b><code>Case.Escalate</code></a>
+<a href="#split" data-key="Case.Split" data-name="Split"><small>Команда · Заявка</small><b>Split</b><code>Case.Split</code></a>
+<a href="#archive" data-key="Case.Archive" data-name="Archive"><small>Команда · Заявка</small><b>Archive</b><code>Case.Archive</code></a>
+<a href="#setdeadline" data-key="Case.SetDeadline" data-name="SetDeadline"><small>Команда · Заявка</small><b>SetDeadline</b><code>Case.SetDeadline</code></a>
+<a href="#updateextra" data-key="Case.UpdateExtra" data-name="UpdateExtra"><small>Команда · Заявка</small><b>UpdateExtra</b><code>Case.UpdateExtra</code></a>
+<a href="#retitle" data-key="Case.Retitle" data-name="Retitle"><small>Команда · Заявка</small><b>Retitle</b><code>Case.Retitle</code></a>
+<a href="#takecase" data-key="Case.TakeCase" data-name="TakeCase"><small>Команда · Заявка</small><b>TakeCase</b><code>Case.TakeCase</code></a>
+<a href="#attachunit" data-key="Case.AttachUnit" data-name="AttachUnit"><small>Команда · Заявка</small><b>AttachUnit</b><code>Case.AttachUnit</code></a>
+<a href="#givecase" data-key="Case.GiveCase" data-name="GiveCase"><small>Команда · Заявка</small><b>GiveCase</b><code>Case.GiveCase</code></a>
+<a href="#caseflow" data-key="Case.CaseFlow" data-name="CaseFlow"><small>Представление · Заявка</small><b>CaseFlow</b><code>Case.CaseFlow</code></a>
+<a href="#overdue" data-key="Case.Overdue" data-name="Overdue"><small>Представление · Заявка</small><b>Overdue</b><code>Case.Overdue</code></a>
+<a href="#highpriority" data-key="Case.HighPriority" data-name="HighPriority"><small>Представление · Заявка</small><b>HighPriority</b><code>Case.HighPriority</code></a>
+<a href="#closedsince" data-key="Case.ClosedSince" data-name="ClosedSince"><small>Представление · Заявка</small><b>ClosedSince</b><code>Case.ClosedSince</code></a>
+<a href="#casesofunit" data-key="Case.CasesOfUnit" data-name="CasesOfUnit"><small>Представление · Заявка</small><b>CasesOfUnit</b><code>Case.CasesOfUnit</code></a>
+<a href="#ownersofunit" data-key="Case.OwnersOfUnit" data-name="OwnersOfUnit"><small>Представление · Заявка</small><b>OwnersOfUnit</b><code>Case.OwnersOfUnit</code></a>
+<a href="#byownername" data-key="Case.ByOwnerName" data-name="ByOwnerName"><small>Представление · Заявка</small><b>ByOwnerName</b><code>Case.ByOwnerName</code></a>
+<a href="#registry" data-key="Case.Registry" data-name="Registry"><small>Представление · Заявка</small><b>Registry</b><code>Case.Registry</code></a>
+<a href="#byarchived" data-key="Case.ByArchived" data-name="ByArchived"><small>Представление · Заявка</small><b>ByArchived</b><code>Case.ByArchived</code></a>
+<a href="#search" data-key="Case.Search" data-name="Search"><small>Представление · Заявка</small><b>Search</b><code>Case.Search</code></a>
+<a href="#notownedby" data-key="Case.NotOwnedBy" data-name="NotOwnedBy"><small>Представление · Заявка</small><b>NotOwnedBy</b><code>Case.NotOwnedBy</code></a>
+<a href="#bydeadline" data-key="Case.ByDeadline" data-name="ByDeadline"><small>Представление · Заявка</small><b>ByDeadline</b><code>Case.ByDeadline</code></a>
+<a href="#workcalendar" data-key="WorkCalendar" data-name="WorkCalendar"><small>Агрегат</small><b>WorkCalendar</b><span>Производственный календарь года: id — год. L-61: правило с рабочими днями — и в allowed.</span></a>
+<a href="#publishyear" data-key="WorkCalendar.PublishYear" data-name="PublishYear"><small>Команда · WorkCalendar</small><b>PublishYear</b><code>WorkCalendar.PublishYear</code></a>
+<a href="#link" data-key="Link" data-name="Link"><small>Агрегат</small><b>Link</b><span>Связь «повтор»: новая заявка — повтор прежней.</span></a>
+<a href="#region" data-key="Region" data-name="Region"><small>Агрегат</small><b>Region</b><span>Регион: ключ — код, его задаёт сотрудник.</span></a>
+<a href="#createregion" data-key="Region.CreateRegion" data-name="CreateRegion"><small>Команда · Region</small><b>CreateRegion</b><code>Region.CreateRegion</code></a>
+<a href="#period" data-key="Period" data-name="Period"><small>Агрегат</small><b>Period</b><span>Отчётный период: ключ — год (колонка `year`).</span></a>
+<a href="#openperiod" data-key="Period.OpenPeriod" data-name="OpenPeriod"><small>Команда · Period</small><b>OpenPeriod</b><code>Period.OpenPeriod</code></a>
+<a href="#renameperiod" data-key="Period.RenamePeriod" data-name="RenamePeriod"><small>Команда · Period</small><b>RenamePeriod</b><code>Period.RenamePeriod</code></a>
+<a href="#periodsofregion" data-key="Period.PeriodsOfRegion" data-name="PeriodsOfRegion"><small>Представление · Period</small><b>PeriodsOfRegion</b><code>Period.PeriodsOfRegion</code></a>
+<a href="#probe" data-key="Probe" data-name="Probe"><small>Агрегат</small><b>Probe</b></a>
+<a href="#p01notenot" data-key="Probe.P01NoteNot" data-name="P01NoteNot"><small>Представление · Probe</small><b>P01NoteNot</b><code>Probe.P01NoteNot</code></a>
+<a href="#p02notnoteeq" data-key="Probe.P02NotNoteEq" data-name="P02NotNoteEq"><small>Представление · Probe</small><b>P02NotNoteEq</b><code>Probe.P02NotNoteEq</code></a>
+<a href="#p03nomorle" data-key="Probe.P03NoMOrLe" data-name="P03NoMOrLe"><small>Представление · Probe</small><b>P03NoMOrLe</b><code>Probe.P03NoMOrLe</code></a>
+<a href="#p04kindin" data-key="Probe.P04KindIn" data-name="P04KindIn"><small>Представление · Probe</small><b>P04KindIn</b><code>Probe.P04KindIn</code></a>
+<a href="#p05kindnotin" data-key="Probe.P05KindNotIn" data-name="P05KindNotIn"><small>Представление · Probe</small><b>P05KindNotIn</b><code>Probe.P05KindNotIn</code></a>
+<a href="#p06search" data-key="Probe.P06Search" data-name="P06Search"><small>Представление · Probe</small><b>P06Search</b><code>Probe.P06Search</code></a>
+<a href="#p07extrahas" data-key="Probe.P07ExtraHas" data-name="P07ExtraHas"><small>Представление · Probe</small><b>P07ExtraHas</b><code>Probe.P07ExtraHas</code></a>
+<a href="#p08extranot" data-key="Probe.P08ExtraNot" data-name="P08ExtraNot"><small>Представление · Probe</small><b>P08ExtraNot</b><code>Probe.P08ExtraNot</code></a>
+<a href="#p09ownernot" data-key="Probe.P09OwnerNot" data-name="P09OwnerNot"><small>Представление · Probe</small><b>P09OwnerNot</b><code>Probe.P09OwnerNot</code></a>
+<a href="#p10notopencase" data-key="Probe.P10NotOpenCase" data-name="P10NotOpenCase"><small>Представление · Probe</small><b>P10NotOpenCase</b><code>Probe.P10NotOpenCase</code></a>
+<a href="#p11optparam" data-key="Probe.P11OptParam" data-name="P11OptParam"><small>Представление · Probe</small><b>P11OptParam</b><code>Probe.P11OptParam</code></a>
+<a href="#p12dayflag" data-key="Probe.P12DayFlag" data-name="P12DayFlag"><small>Представление · Probe</small><b>P12DayFlag</b><code>Probe.P12DayFlag</code></a>
+<a href="#p13past" data-key="Probe.P13Past" data-name="P13Past"><small>Представление · Probe</small><b>P13Past</b><code>Probe.P13Past</code></a>
+<a href="#p14notprefix" data-key="Probe.P14NotPrefix" data-name="P14NotPrefix"><small>Представление · Probe</small><b>P14NotPrefix</b><code>Probe.P14NotPrefix</code></a>
+<a href="#p17notmine" data-key="Probe.P17NotMine" data-name="P17NotMine"><small>Представление · Probe</small><b>P17NotMine</b><code>Probe.P17NotMine</code></a>
+<a href="#p18mine" data-key="Probe.P18Mine" data-name="P18Mine"><small>Представление · Probe</small><b>P18Mine</b><code>Probe.P18Mine</code></a>
+<a href="#p19suffix" data-key="Probe.P19Suffix" data-name="P19Suffix"><small>Представление · Probe</small><b>P19Suffix</b><code>Probe.P19Suffix</code></a>
+<a href="#p20lowerstart" data-key="Probe.P20LowerStart" data-name="P20LowerStart"><small>Представление · Probe</small><b>P20LowerStart</b><code>Probe.P20LowerStart</code></a>
+<a href="#p21ascii" data-key="Probe.P21Ascii" data-name="P21Ascii"><small>Представление · Probe</small><b>P21Ascii</b><code>Probe.P21Ascii</code></a>
+<a href="#p22workdays" data-key="Probe.P22WorkDays" data-name="P22WorkDays"><small>Представление · Probe</small><b>P22WorkDays</b><code>Probe.P22WorkDays</code></a>
+<a href="#p23allchildrenflagged" data-key="Probe.P23AllChildrenFlagged" data-name="P23AllChildrenFlagged"><small>Представление · Probe</small><b>P23AllChildrenFlagged</b><code>Probe.P23AllChildrenFlagged</code></a>
+<a href="#s01stats" data-key="Probe.S01Stats" data-name="S01Stats"><small>Представление · Probe</small><b>S01Stats</b><code>Probe.S01Stats</code></a>
+<a href="#s02weeks" data-key="Probe.S02Weeks" data-name="S02Weeks"><small>Представление · Probe</small><b>S02Weeks</b><code>Probe.S02Weeks</code></a>
+<a href="#s03days" data-key="Probe.S03Days" data-name="S03Days"><small>Представление · Probe</small><b>S03Days</b><code>Probe.S03Days</code></a>
+<a href="#s04notes" data-key="Probe.S04Notes" data-name="S04Notes"><small>Представление · Probe</small><b>S04Notes</b><code>Probe.S04Notes</code></a>
+<a href="#s05owners" data-key="Probe.S05Owners" data-name="S05Owners"><small>Представление · Probe</small><b>S05Owners</b><code>Probe.S05Owners</code></a>
+<a href="#p15optflag" data-key="Probe.P15OptFlag" data-name="P15OptFlag"><small>Представление · Probe</small><b>P15OptFlag</b><code>Probe.P15OptFlag</code></a>
+<a href="#p16flaggedchild" data-key="Probe.P16FlaggedChild" data-name="P16FlaggedChild"><small>Представление · Probe</small><b>P16FlaggedChild</b><code>Probe.P16FlaggedChild</code></a>
+<a href="#label" data-key="Label" data-name="Label"><small>Агрегат</small><b>Label</b></a>
+<a href="#createlabel" data-key="Label.CreateLabel" data-name="CreateLabel"><small>Команда · Label</small><b>CreateLabel</b><code>Label.CreateLabel</code></a>
+<a href="#recolor" data-key="Label.Recolor" data-name="Recolor"><small>Команда · Label</small><b>Recolor</b><code>Label.Recolor</code></a>
+<a href="#labelbyname" data-key="Label.LabelByName" data-name="LabelByName"><small>Представление · Label</small><b>LabelByName</b><code>Label.LabelByName</code></a>
+<a href="#pool" data-key="Pool" data-name="Pool"><small>Агрегат</small><b>Pool</b></a>
+<a href="#load" data-key="Pool.Load" data-name="Load"><small>Команда · Pool</small><b>Load</b><code>Pool.Load</code><span>Привезли вагоны — свободного больше; поле wagons параметр не трогает.</span></a>
+<a href="#take" data-key="Pool.Take" data-name="Take"><small>Команда · Pool</small><b>Take</b><code>Pool.Take</code></a>
+<a href="#mark" data-key="Pool.Mark" data-name="Mark"><small>Команда · Pool</small><b>Mark</b><code>Pool.Mark</code></a>
+<a href="#dealextra" data-key="DealExtra" data-name="DealExtra"><small>Агрегат</small><b>DealExtra</b><span>Доп. расход сделки — обратная связь (</span></a>
+<a href="#deal" data-key="Deal" data-name="Deal"><small>Агрегат</small><b>Deal</b></a>
+<a href="#createdeal" data-key="Deal.CreateDeal" data-name="CreateDeal"><small>Команда · Deal</small><b>CreateDeal</b><code>Deal.CreateDeal</code><span>Сделка берёт из обоих складов меньшее из свободного — по состоянию до сделки.</span></a>
+<a href="#touch" data-key="Deal.Touch" data-name="Touch"><small>Команда · Deal</small><b>Touch</b><code>Deal.Touch</code><span>Обычная команда: id сделки — в необязательный параметр вызванной.</span></a>
+<a href="#dealstatsbylevel" data-key="Deal.DealStatsByLevel" data-name="DealStatsByLevel"><small>Представление · Deal</small><b>DealStatsByLevel</b><code>Deal.DealStatsByLevel</code></a>
+<a href="#dealyear" data-key="Deal.DealYear" data-name="DealYear"><small>Представление · Deal</small><b>DealYear</b><code>Deal.DealYear</code><span>Год сделок — для замера скорости (impl/load_test.go, SPEC_LOAD=1): отбор по дате в SQL, правило и связи — в Go.</span></a>
+<a href="#rule-deal-spare" data-key="Deal.spare" data-name="spare"><small>Правило · Deal</small><b>сколько останется на складе «a» после сделки</b><code>Deal.spare</code></a>
+<a href="#rule-deal-extrastotal" data-key="Deal.extrasTotal" data-name="extrasTotal"><small>Правило · Deal</small><b>доп. расходы сделки</b><code>Deal.extrasTotal</code></a>
+<a href="#ticket" data-key="Ticket" data-name="Ticket"><small>Агрегат</small><b>Обращение</b><code>Ticket</code></a>
+<a href="#openticket" data-key="Ticket.OpenTicket" data-name="OpenTicket"><small>Команда · Обращение</small><b>OpenTicket</b><code>Ticket.OpenTicket</code></a>
+<a href="#allocate" data-key="Ticket.Allocate" data-name="Allocate"><small>Команда · Обращение</small><b>Allocate</b><code>Ticket.Allocate</code></a>
+<a href="#remind" data-key="Ticket.Remind" data-name="Remind"><small>Команда · Обращение</small><b>Remind</b><code>Ticket.Remind</code></a>
+<a href="#shiftdeadline" data-key="Ticket.ShiftDeadline" data-name="ShiftDeadline"><small>Команда · Обращение</small><b>ShiftDeadline</b><code>Ticket.ShiftDeadline</code></a>
+<a href="#closeticket" data-key="Ticket.CloseTicket" data-name="CloseTicket"><small>Команда · Обращение</small><b>CloseTicket</b><code>Ticket.CloseTicket</code></a>
+<a href="#staletickets" data-key="Ticket.StaleTickets" data-name="StaleTickets"><small>Представление · Обращение</small><b>StaleTickets</b><code>Ticket.StaleTickets</code></a>
+<a href="#duewithin" data-key="Ticket.DueWithin" data-name="DueWithin"><small>Представление · Обращение</small><b>DueWithin</b><code>Ticket.DueWithin</code></a>
+<a href="#lot" data-key="Lot" data-name="Lot"><small>Агрегат</small><b>Lot</b><span>Партия груза: числа с фиксированной точкой — вес в сотых тонны (6000 = 60,00 т), влажность в десятых процента. Хранятся и считаются целыми: вес партии — вагоны × норма вагона (норма уже в сотых).</span></a>
+<a href="#createlot" data-key="Lot.CreateLot" data-name="CreateLot"><small>Команда · Lot</small><b>CreateLot</b><code>Lot.CreateLot</code></a>
+<a href="#setmoisture" data-key="Lot.SetMoisture" data-name="SetMoisture"><small>Команда · Lot</small><b>SetMoisture</b><code>Lot.SetMoisture</code></a>
+<a href="#ship" data-key="Lot.Ship" data-name="Ship"><small>Команда · Lot</small><b>Ship</b><code>Lot.Ship</code></a>
+<a href="#heavylots" data-key="Lot.HeavyLots" data-name="HeavyLots"><small>Представление · Lot</small><b>HeavyLots</b><code>Lot.HeavyLots</code></a>
+<a href="#lottotals" data-key="Lot.LotTotals" data-name="LotTotals"><small>Представление · Lot</small><b>LotTotals</b><code>Lot.LotTotals</code></a>
+<a href="#meter" data-key="Meter" data-name="Meter"><small>Агрегат</small><b>Meter</b><span>Счётчик (</span></a>
+<a href="#installmeter" data-key="Meter.InstallMeter" data-name="InstallMeter"><small>Команда · Meter</small><b>InstallMeter</b><code>Meter.InstallMeter</code></a>
+<a href="#read" data-key="Meter.Read" data-name="Read"><small>Команда · Meter</small><b>Read</b><code>Meter.Read</code></a>
+<a href="#seal" data-key="Meter.Seal" data-name="Seal"><small>Команда · Meter</small><b>Seal</b><code>Meter.Seal</code></a>
+<a href="#metersfrom" data-key="Meter.MetersFrom" data-name="MetersFrom"><small>Представление · Meter</small><b>MetersFrom</b><code>Meter.MetersFrom</code></a>
+<a href="#dictcasekind" data-key="DictCaseKind" data-name="DictCaseKind"><small>Агрегат</small><b>DictCaseKind</b><span>Виды заявок — системный справочник.</span></a>
+<a href="#updatedictcasekind" data-key="DictCaseKind.UpdateDictCaseKind" data-name="UpdateDictCaseKind"><small>Команда · DictCaseKind</small><b>Исправить значение</b><code>DictCaseKind.UpdateDictCaseKind</code><span>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</span></a>
+<a href="#setdictcasekindactive" data-key="DictCaseKind.SetDictCaseKindActive" data-name="SetDictCaseKindActive"><small>Команда · DictCaseKind</small><b>Действует / не действует</b><code>DictCaseKind.SetDictCaseKindActive</code><span>Включить или отключить значение справочника (active: да — действует).</span></a>
+<a href="#dictcasekindlist" data-key="DictCaseKind.DictCaseKindList" data-name="DictCaseKindList"><small>Представление · DictCaseKind</small><b>DictCaseKindList</b><code>DictCaseKind.DictCaseKindList</code><span>Все значения справочника — по порядку, затем по коду.</span></a>
+<a href="#dictchannel" data-key="DictChannel" data-name="DictChannel"><small>Агрегат</small><b>Канал связи</b><code>DictChannel</code><span>Каналы связи с заявителем.</span></a>
+<a href="#updatedictchannel" data-key="DictChannel.UpdateDictChannel" data-name="UpdateDictChannel"><small>Команда · Канал связи</small><b>Исправить значение</b><code>DictChannel.UpdateDictChannel</code><span>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</span></a>
+<a href="#setdictchannelactive" data-key="DictChannel.SetDictChannelActive" data-name="SetDictChannelActive"><small>Команда · Канал связи</small><b>Используется / не используется</b><code>DictChannel.SetDictChannelActive</code><span>Включить или отключить значение справочника (active: да — действует).</span></a>
+<a href="#dictchannellist" data-key="DictChannel.DictChannelList" data-name="DictChannelList"><small>Представление · Канал связи</small><b>DictChannelList</b><code>DictChannel.DictChannelList</code><span>Все значения справочника — по порядку, затем по коду.</span></a></nav></section>
 
 <details class="toc" open><summary>Разделы</summary><ol><li><a href="#model-relations">Связи агрегатов</a><li><a href="#содержание">Содержание</a><li><a href="#casetype">1. CaseType</a><ol><li><a href="#casetype-states">1.1. Статусы</a></li><li><a href="#casetype-matrix">1.2. Что можно в каждом статусе</a></li><li><a href="#casetype-commands">1.3. Команды</a></li><li><a href="#casetype-views">1.4. Представления</a></li><li><a href="#casetype-fields">1.5. Поля</a></li></ol></li><li><a href="#unit">2. Unit</a><ol><li><a href="#unit-states">2.1. Статусы</a></li><li><a href="#unit-matrix">2.2. Что можно в каждом статусе</a></li><li><a href="#unit-commands">2.3. Команды</a></li><li><a href="#unit-fields">2.4. Поля</a></li></ol></li><li><a href="#staff">3. Staff</a><ol><li><a href="#staff-states">3.1. Статусы</a></li><li><a href="#staff-matrix">3.2. Что можно в каждом статусе</a></li><li><a href="#staff-commands">3.3. Команды</a></li><li><a href="#staff-fields">3.4. Поля</a></li></ol></li><li><a href="#board">4. Board</a><ol><li><a href="#board-states">4.1. Статусы</a></li><li><a href="#board-matrix">4.2. Что можно в каждом статусе</a></li><li><a href="#board-commands">4.3. Команды</a></li><li><a href="#board-views">4.4. Представления</a></li><li><a href="#board-fields">4.5. Поля</a></li></ol></li><li><a href="#review">5. Review</a><ol><li><a href="#review-states">5.1. Статусы</a></li><li><a href="#review-matrix">5.2. Что можно в каждом статусе</a></li><li><a href="#review-commands">5.3. Команды</a></li><li><a href="#review-views">5.4. Представления</a></li><li><a href="#review-fields">5.5. Поля</a></li></ol></li><li><a href="#task">6. Task</a><ol><li><a href="#task-states">6.1. Статусы</a></li><li><a href="#task-matrix">6.2. Что можно в каждом статусе</a></li><li><a href="#task-commands">6.3. Команды</a></li><li><a href="#task-views">6.4. Представления</a></li><li><a href="#task-fields">6.5. Поля</a></li></ol></li><li><a href="#case">7. Заявка · Case</a><ol><li><a href="#case-states">7.1. Статусы</a></li><li><a href="#case-matrix">7.2. Что можно в каждом статусе</a></li><li><a href="#case-commands">7.3. Команды</a></li><li><a href="#case-views">7.4. Представления</a></li><li><a href="#case-fields">7.5. Поля</a></li></ol></li><li><a href="#workcalendar">8. WorkCalendar</a><ol><li><a href="#workcalendar-states">8.1. Статусы</a></li><li><a href="#workcalendar-matrix">8.2. Что можно в каждом статусе</a></li><li><a href="#workcalendar-commands">8.3. Команды</a></li><li><a href="#workcalendar-fields">8.4. Поля</a></li></ol></li><li><a href="#link">9. Link</a><ol><li><a href="#link-states">9.1. Статусы</a></li><li><a href="#link-matrix">9.2. Что можно в каждом статусе</a></li><li><a href="#link-commands">9.3. Команды</a></li><li><a href="#link-invariants">9.4. Инварианты</a></li><li><a href="#link-fields">9.5. Поля</a></li></ol></li><li><a href="#region">10. Region</a><ol><li><a href="#region-states">10.1. Статусы</a></li><li><a href="#region-matrix">10.2. Что можно в каждом статусе</a></li><li><a href="#region-commands">10.3. Команды</a></li><li><a href="#region-fields">10.4. Поля</a></li></ol></li><li><a href="#period">11. Period</a><ol><li><a href="#period-states">11.1. Статусы</a></li><li><a href="#period-matrix">11.2. Что можно в каждом статусе</a></li><li><a href="#period-commands">11.3. Команды</a></li><li><a href="#period-views">11.4. Представления</a></li><li><a href="#period-fields">11.5. Поля</a></li></ol></li><li><a href="#probe">12. Probe</a><ol><li><a href="#probe-states">12.1. Статусы</a></li><li><a href="#probe-matrix">12.2. Что можно в каждом статусе</a></li><li><a href="#probe-commands">12.3. Команды</a></li><li><a href="#probe-views">12.4. Представления</a></li><li><a href="#probe-fields">12.5. Поля</a></li></ol></li><li><a href="#label">13. Label</a><ol><li><a href="#label-states">13.1. Статусы</a></li><li><a href="#label-matrix">13.2. Что можно в каждом статусе</a></li><li><a href="#label-commands">13.3. Команды</a></li><li><a href="#label-views">13.4. Представления</a></li><li><a href="#label-fields">13.5. Поля</a></li><li><a href="#label-derived">13.6. Вычисляемые поля</a></li></ol></li><li><a href="#pool">14. Pool</a><ol><li><a href="#pool-states">14.1. Статусы</a></li><li><a href="#pool-matrix">14.2. Что можно в каждом статусе</a></li><li><a href="#pool-commands">14.3. Команды</a></li><li><a href="#pool-fields">14.4. Поля</a></li></ol></li><li><a href="#dealextra">15. DealExtra</a><ol><li><a href="#dealextra-states">15.1. Статусы</a></li><li><a href="#dealextra-matrix">15.2. Что можно в каждом статусе</a></li><li><a href="#dealextra-commands">15.3. Команды</a></li><li><a href="#dealextra-fields">15.4. Поля</a></li></ol></li><li><a href="#deal">16. Deal</a><ol><li><a href="#deal-states">16.1. Статусы</a></li><li><a href="#deal-matrix">16.2. Что можно в каждом статусе</a></li><li><a href="#deal-rules">16.3. Правила</a></li><li><a href="#deal-commands">16.4. Команды</a></li><li><a href="#deal-views">16.5. Представления</a></li><li><a href="#deal-fields">16.6. Поля</a></li></ol></li><li><a href="#ticket">17. Обращение · Ticket</a><ol><li><a href="#ticket-states">17.1. Статусы</a></li><li><a href="#ticket-matrix">17.2. Что можно в каждом статусе</a></li><li><a href="#ticket-commands">17.3. Команды</a></li><li><a href="#ticket-views">17.4. Представления</a></li><li><a href="#ticket-fields">17.5. Поля</a></li></ol></li><li><a href="#lot">18. Lot</a><ol><li><a href="#lot-states">18.1. Статусы</a></li><li><a href="#lot-matrix">18.2. Что можно в каждом статусе</a></li><li><a href="#lot-commands">18.3. Команды</a></li><li><a href="#lot-views">18.4. Представления</a></li><li><a href="#lot-fields">18.5. Поля</a></li></ol></li><li><a href="#meter">19. Meter</a><ol><li><a href="#meter-states">19.1. Статусы</a></li><li><a href="#meter-matrix">19.2. Что можно в каждом статусе</a></li><li><a href="#meter-commands">19.3. Команды</a></li><li><a href="#meter-views">19.4. Представления</a></li><li><a href="#meter-invariants">19.5. Инварианты</a></li><li><a href="#meter-fields">19.6. Поля</a></li></ol></li><li><a href="#dictcasekind">20. DictCaseKind</a><ol><li><a href="#dictcasekind-states">20.1. Статусы</a></li><li><a href="#dictcasekind-matrix">20.2. Что можно в каждом статусе</a></li><li><a href="#dictcasekind-commands">20.3. Команды</a></li><li><a href="#dictcasekind-views">20.4. Представления</a></li><li><a href="#dictcasekind-fields">20.5. Поля</a></li></ol></li><li><a href="#dictchannel">21. Канал связи · DictChannel</a><ol><li><a href="#dictchannel-states">21.1. Статусы</a></li><li><a href="#dictchannel-matrix">21.2. Что можно в каждом статусе</a></li><li><a href="#dictchannel-commands">21.3. Команды</a></li><li><a href="#dictchannel-views">21.4. Представления</a></li><li><a href="#dictchannel-fields">21.5. Поля</a></li></ol></li><li><a href="#события">22. События</a><ol><li><a href="#caseopened">CaseOpened</a></li><li><a href="#taskadded">TaskAdded</a></li><li><a href="#taskcancelled">TaskCancelled</a></li><li><a href="#tasktaken">TaskTaken</a></li><li><a href="#caseclosed">CaseClosed</a></li><li><a href="#unitcreated">UnitCreated</a></li><li><a href="#unitattached">UnitAttached</a></li><li><a href="#lotshipped">LotShipped</a></li><li><a href="#meterread">MeterRead</a></li></ol></li><li><a href="#уведомления">23. Уведомления</a><li><a href="#ошибки">24. Ошибки</a><li><a href="#перечисления">25. Перечисления</a><ol><li><a href="#casetypestatus">CaseTypeStatus</a></li><li><a href="#unitstatus">UnitStatus</a></li><li><a href="#staffstatus">StaffStatus</a></li><li><a href="#boardstatus">BoardStatus</a></li><li><a href="#reviewstatus">ReviewStatus</a></li><li><a href="#taskstatus">TaskStatus</a></li><li><a href="#casestatus">CaseStatus</a></li><li><a href="#outchannel">OutChannel</a></li><li><a href="#casekind">CaseKind</a></li><li><a href="#inchannel">InChannel</a></li><li><a href="#calendarstatus">CalendarStatus</a></li><li><a href="#linkstatus">LinkStatus</a></li><li><a href="#probestatus">ProbeStatus</a></li><li><a href="#labelstatus">LabelStatus</a></li><li><a href="#poolstatus">PoolStatus</a></li><li><a href="#extrastatus">ExtraStatus</a></li><li><a href="#dealstatus">DealStatus</a></li><li><a href="#ticketstatus">TicketStatus</a></li><li><a href="#lotstatus">LotStatus</a></li><li><a href="#meterstatus">MeterStatus</a></li><li><a href="#dictcasekindstatus">DictCaseKindStatus</a></li><li><a href="#dictchannelstatus">DictChannelStatus</a></li></ol></li></ol></details>
 </aside>
@@ -597,28 +772,66 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Параметры:</strong> <em>code</em> (строка; без пробелов по краям), <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>region</em> (строка, необязательное).</li>
 <li><strong>Создаёт:</strong> «CaseType» в статусе «действует»; id — <em>code</em>.</li>
 <li><strong>Проверки:</strong><ol>
-<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a></li>
+<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> · <a href="#evidence-casetype-createcasetype-guard-1">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>регион</code> ← <em>region</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-create">Добавить значение справочника — код задаёт сотрудник</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-create-dup">Такой код уже есть — отказ</a> (AlreadyExists) · <a href="scenarios.html#sc-dict-bad-code">Код не по формату — отказ</a> (DictionaryCodeInvalid)</li>
 </ul>
-<h4 id="updatecasetype"><a id="исправить-значение-updatecasetype"></a>Исправить значение · <code>UpdateCaseType</code></h4>
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-casetype-createcasetype-guard-0"></a><strong>input.code.matches(&#39;^[a-z][a-z0-9_]*$&#39;) → DictionaryCodeInvalid</strong><ul>
+<li><strong>Условие выполнено · 2</strong><ul>
+<li><a href="scenarios.html#sc-dict-create">Добавить значение справочника — код задаёт сотрудник</a></li>
+<li><a href="scenarios.html#sc-dict-create-dup">Такой код уже есть — отказ</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-dict-bad-code">Код не по формату — отказ</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-casetype-createcasetype-guard-1"></a><strong>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid</strong><ul>
+<li><strong>Условие выполнено · 2</strong><ul>
+<li><a href="scenarios.html#sc-dict-create">Добавить значение справочника — код задаёт сотрудник</a></li>
+<li><a href="scenarios.html#sc-dict-create-dup">Такой код уже есть — отказ</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 0</strong> — нет примера</li>
+</ul>
+</li>
+</ul>
+</details><h4 id="updatecasetype"><a id="исправить-значение-updatecasetype"></a>Исправить значение · <code>UpdateCaseType</code></h4>
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>region</em> (строка, необязательное).</li>
 <li><strong>Когда:</strong> «действует», «не действует» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
-<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a></li>
+<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> · <a href="#evidence-casetype-updatecasetype-guard-0">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>регион</code> ← <em>region</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-update">Изменить значение (и неактивное тоже)</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-bad-period">«Действует по» раньше «действует с» — отказ</a> (DictionaryPeriodInvalid)</li>
 </ul>
-<h4 id="setcasetypeactive"><a id="действует-не-действует-setcasetypeactive"></a>Действует / не действует · <code>SetCaseTypeActive</code></h4>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-casetype-updatecasetype-guard-0"></a><strong>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid</strong><ul>
+<li><strong>Условие выполнено · 1</strong><ul>
+<li><a href="scenarios.html#sc-dict-update">Изменить значение (и неактивное тоже)</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-dict-bad-period">«Действует по» раньше «действует с» — отказ</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><h4 id="setcasetypeactive"><a id="действует-не-действует-setcasetypeactive"></a>Действует / не действует · <code>SetCaseTypeActive</code></h4>
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -1165,13 +1378,33 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «New» → «Done».</li>
 <li><strong>Отказ по статусу:</strong> «Done», «Cancelled» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
-<li><code>kase.status</code> = «Open» — иначе <a href="#casenotopen">CaseNotOpen</a></li>
+<li><code>kase.status</code> = «Open» — иначе <a href="#casenotopen">CaseNotOpen</a> · <a href="#evidence-task-finish-guard-0">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-finish-ok">Завершить подзадачу открытой заявки</a> · <a href="scenarios.html#sc-given-bad-id">(проверка инструмента) нечисловой id отклоняется</a> · <a href="scenarios.html#sc-l34-cycle">Заявка ссылается на подзадачу, подзадача — на заявку</a> · <a href="scenarios.html#sc-l34-dangling-then-given">Две подзадачи одной заявки, сама заявка — после них</a> · <a href="scenarios.html#sc-key-case-refs">Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a> · <a href="scenarios.html#sc-l112-case-flow.3">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a> · <a href="scenarios.html#sc-l113-flow-guarantees.1">(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 1</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-finish-closed">Заявка закрыта — отказ</a> (CaseNotOpen)</li>
 </ul>
-<h4 id="cancel">Cancel</h4>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-task-finish-guard-0"></a><strong>kase.status == &#39;Open&#39; → CaseNotOpen</strong><ul>
+<li><strong>Условие выполнено · 7</strong><ul>
+<li><a href="scenarios.html#sc-finish-ok">Завершить подзадачу открытой заявки</a></li>
+<li><a href="scenarios.html#sc-given-bad-id">(проверка инструмента) нечисловой id отклоняется</a></li>
+<li><a href="scenarios.html#sc-key-case-refs">Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a></li>
+<li><a href="scenarios.html#sc-l112-case-flow">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие</a> · <a href="scenarios.html#sc-l112-case-flow.3">шаг 3</a></li>
+<li><a href="scenarios.html#sc-l113-flow-guarantees">(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged</a> · <a href="scenarios.html#sc-l113-flow-guarantees.1">шаг 1</a></li>
+<li><a href="scenarios.html#sc-l34-cycle">Заявка ссылается на подзадачу, подзадача — на заявку</a></li>
+<li><a href="scenarios.html#sc-l34-dangling-then-given">Две подзадачи одной заявки, сама заявка — после них</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-finish-closed">Заявка закрыта — отказ</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><h4 id="cancel">Cancel</h4>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
 <li><strong>Когда:</strong> «New» → «Cancelled».</li>
@@ -1439,7 +1672,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «Open» → «Closed».</li>
 <li><strong>Отказ по статусу:</strong> «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
-<li><code>previousId</code> не указан <strong>или</strong> <code>previous.status</code> = «Closed» — иначе <a href="#casenotopen">CaseNotOpen</a></li>
+<li><code>previousId</code> не указан <strong>или</strong> <code>previous.status</code> = «Closed» — иначе <a href="#casenotopen">CaseNotOpen</a> · <a href="#evidence-case-close-guard-0">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>закрыта</code> ← now; для каждого из <code>tasks</code>, где <code>task.status</code> = «New»: <a href="#cancel">Cancel</a>.</li>
@@ -1447,7 +1680,25 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-close-ok">Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a> · <a href="scenarios.html#sc-time-close-at">Момент закрытия — время команды (в поясе сценария)</a> · <a href="scenarios.html#sc-l113-close-guarantees">(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи</a> · <a href="scenarios.html#sc-l112-case-flow.5">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5</a> · <a href="scenarios.html#sc-l113-flow-guarantees.2">(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 2</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-close-previous-open">Предыдущая заявка открыта — отказ</a> (CaseNotOpen) · <a href="scenarios.html#sc-l113-flow-guarantees.3">(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 3</a> (RecordClosed)</li>
 </ul>
-<h4 id="plan">Plan</h4>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-case-close-guard-0"></a><strong>!has(self.previousId) || previous.status == &#39;Closed&#39; → CaseNotOpen</strong><ul>
+<li><strong>Условие выполнено · 5</strong><ul>
+<li><a href="scenarios.html#sc-close-ok">Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a></li>
+<li><a href="scenarios.html#sc-l112-case-flow">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие</a> · <a href="scenarios.html#sc-l112-case-flow.5">шаг 5</a></li>
+<li><a href="scenarios.html#sc-l113-close-guarantees">(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи</a></li>
+<li><a href="scenarios.html#sc-l113-flow-guarantees">(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged</a> · <a href="scenarios.html#sc-l113-flow-guarantees.2">шаг 2</a></li>
+<li><a href="scenarios.html#sc-time-close-at">Момент закрытия — время команды (в поясе сценария)</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-close-previous-open">Предыдущая заявка открыта — отказ</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><h4 id="plan">Plan</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Когда:</strong> «Open» — статус не меняется.</li>
@@ -1480,7 +1731,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «Open».</li>
 <li><strong>Отказ по статусу:</strong> «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
-<li><code>срок ответа</code> указан <strong>и</strong> date(now) ≤ date(<code>срок ответа</code>) − 1 рабочих дней — иначе <a href="#extensiontoolate">ExtensionTooLate</a></li>
+<li><code>срок ответа</code> указан <strong>и</strong> date(now) ≤ date(<code>срок ответа</code>) − 1 рабочих дней — иначе <a href="#extensiontoolate">ExtensionTooLate</a> · <a href="#evidence-case-requestextension-guard-0">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Варианты</strong> (первый подходящий):<ol>
@@ -1490,35 +1741,78 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l61-extension">Продление — за рабочий день до срока; срок +10 рабочих дней</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-l61-extension-late">В последний рабочий день продлить нельзя</a> (ExtensionTooLate)</li>
 </ul>
-<h4 id="setkind">SetKind</h4>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-case-requestextension-guard-0"></a><strong>has(self.deadlineAt) &amp;&amp; date(now) &lt;= addWorkDays(date(self.deadlineAt), -1) → ExtensionTooLate</strong><ul>
+<li><strong>Условие выполнено · 1</strong><ul>
+<li><a href="scenarios.html#sc-l61-extension">Продление — за рабочий день до срока; срок +10 рабочих дней</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-l61-extension-late">В последний рабочий день продлить нельзя</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><h4 id="setkind">SetKind</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>kind</em> (<a href="#casekind">CaseKind</a>).</li>
 <li><strong>Когда:</strong> «Open» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
-<li><code>kind.level</code> ≥ <code>kindRow.level</code> — иначе <a href="#kindleveldown">KindLevelDown</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em></li>
+<li><code>kind.level</code> ≥ <code>kindRow.level</code> — иначе <a href="#kindleveldown">KindLevelDown</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em> · <a href="#evidence-case-setkind-guard-0">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>kind</code> ← <em>kind</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l50-kind-up">Вид заявки — только на уровень не ниже (уровни из справочника)</a> · <a href="scenarios.html#sc-l50-kind-edited-level">Уровень, изменённый администратором, действует в правилах</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-l50-kind-down">Ниже по уровню — нельзя</a> (KindLevelDown)</li>
 </ul>
-<h4 id="setchannels">SetChannels</h4>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-case-setkind-guard-0"></a><strong>target.level &gt;= kindRow.level → KindLevelDown</strong><ul>
+<li><strong>Условие выполнено · 2</strong><ul>
+<li><a href="scenarios.html#sc-l50-kind-edited-level">Уровень, изменённый администратором, действует в правилах</a></li>
+<li><a href="scenarios.html#sc-l50-kind-up">Вид заявки — только на уровень не ниже (уровни из справочника)</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-l50-kind-down">Ниже по уровню — нельзя</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><h4 id="setchannels">SetChannels</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>outChannels</em> (список: <a href="#outchannel">OutChannel</a>).</li>
 <li><strong>Когда:</strong> «Open» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
-<li>fieldsFilled(self, (если <code>unitId</code> указан, то {«unitId»}, иначе пусто) + {«title»}) — иначе <a href="#fieldsmissing">FieldsMissing</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em></li>
+<li>fieldsFilled(self, (если <code>unitId</code> указан, то {«unitId»}, иначе пусто) + {«title»}) — иначе <a href="#fieldsmissing">FieldsMissing</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em> · <a href="#evidence-case-setchannels-guard-0">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>каналы ответа</code> ← <em>outChannels</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l48-channels">Каналы ответа — список значений, по порядку</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-l55-fields-missing">Внешнее правило по всей заявке не выполнено — отказ</a> (FieldsMissing)</li>
 </ul>
-<h4 id="escalate">Escalate</h4>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-case-setchannels-guard-0"></a><strong>fieldsFilled(self, (has(self.unitId) ? [&#39;unitId&#39;] : []) + [&#39;title&#39;]) → FieldsMissing</strong><ul>
+<li><strong>Условие выполнено · 1</strong><ul>
+<li><a href="scenarios.html#sc-l48-channels">Каналы ответа — список значений, по порядку</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-l55-fields-missing">Внешнее правило по всей заявке не выполнено — отказ</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><h4 id="escalate">Escalate</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Когда:</strong> «Open».</li>
@@ -1545,14 +1839,28 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «Closed» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «Open» — <a href="#casenotclosed">CaseNotClosed</a>.</li>
 <li><strong>Проверки:</strong><ol>
-<li><code>закрыта</code> указан <strong>и</strong> date(<code>закрыта</code>) + 30 дн. ≤ date(now) — иначе <a href="#tooearlytoarchive">TooEarlyToArchive</a></li>
+<li><code>закрыта</code> указан <strong>и</strong> date(<code>закрыта</code>) + 30 дн. ≤ date(now) — иначе <a href="#tooearlytoarchive">TooEarlyToArchive</a> · <a href="#evidence-case-archive-guard-0">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>в архиве</code> ← now; <code>минут от закрытия до архива</code> ← если <code>закрыта</code> указан, то полных минут от <code>закрыта</code> до now, иначе 0.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l47-archive">Закрытую больше 30 дней назад заявку можно перенести в архив</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-l47-archive-open">Открытую заявку в архив не перенести</a> (CaseNotClosed) · <a href="scenarios.html#sc-l47-too-early">Раньше 30 дней после закрытия — в архив нельзя</a> (TooEarlyToArchive)</li>
 </ul>
-<h4 id="setdeadline">SetDeadline</h4>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-case-archive-guard-0"></a><strong>has(self.closedAt) &amp;&amp; addDays(date(self.closedAt), 30) &lt;= date(now) → TooEarlyToArchive</strong><ul>
+<li><strong>Условие выполнено · 1</strong><ul>
+<li><a href="scenarios.html#sc-l47-archive">Закрытую больше 30 дней назад заявку можно перенести в архив</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-l47-too-early">Раньше 30 дней после закрытия — в архив нельзя</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><h4 id="setdeadline">SetDeadline</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>days</em> (целое).</li>
@@ -1568,14 +1876,28 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «Open» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
-<li>extraValid(<code>status</code>, <em>extra</em>) — иначе <a href="#extrainvalid">ExtraInvalid</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em></li>
+<li>extraValid(<code>status</code>, <em>extra</em>) — иначе <a href="#extrainvalid">ExtraInvalid</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em> · <a href="#evidence-case-updateextra-guard-0">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>настраиваемые поля</code> ← merge(<code>настраиваемые поля</code>, <em>extra</em>).</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-extra-update">Настраиваемые поля — слияние, null удаляет ключ</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-extra-invalid">Профиль полей не выполнен — отказ (заглушка внешнего правила)</a> (ExtraInvalid) · <a href="scenarios.html#sc-l56-extra-reserved">Настраиваемое поле с ключом, занятым полем модели, — отказ</a> (InvalidInput)</li>
 </ul>
-<h4 id="retitle">Retitle</h4>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-case-updateextra-guard-0"></a><strong>extraValid(self.status, input.extra) → ExtraInvalid</strong><ul>
+<li><strong>Условие выполнено · 1</strong><ul>
+<li><a href="scenarios.html#sc-extra-update">Настраиваемые поля — слияние, null удаляет ключ</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-extra-invalid">Профиль полей не выполнен — отказ (заглушка внешнего правила)</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><h4 id="retitle">Retitle</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>title</em> (строка).</li>
@@ -1599,14 +1921,25 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «Open» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «Closed» — <a href="#casenotopen">CaseNotOpen</a>.</li>
 <li><strong>Проверки:</strong><ol>
-<li><code>newUnitId.status</code> = «Active» — иначе <a href="#unitnotactive">UnitNotActive</a></li>
+<li><code>newUnitId.status</code> = «Active» — иначе <a href="#unitnotactive">UnitNotActive</a> · <a href="#evidence-case-attachunit-guard-0">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>unitIds</code> ← <code>unitIds</code> + {<em>newUnitId</em>}.</li>
 <li><strong>События:</strong> <a href="#unitattached">UnitAttached</a>.</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<h4 id="givecase">GiveCase</h4>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-case-attachunit-guard-0"></a><strong>added.status == &#39;Active&#39; → UnitNotActive</strong><ul>
+<li><strong>Условие выполнено · 1</strong><ul>
+<li><a href="scenarios.html#sc-unit-create-attach">Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 0</strong> — нет примера</li>
+</ul>
+</li>
+</ul>
+</details><h4 id="givecase">GiveCase</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>ownerId</em> (строка).</li>
@@ -2104,13 +2437,24 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Параметры:</strong> <em>note</em> (строка).</li>
 <li><strong>Когда:</strong> «Active» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
-<li><code>previousId</code> не указан <strong>или</strong> <code>previous.note</code> ≠ пусто — иначе <a href="#casenotopen">CaseNotOpen</a></li>
+<li><code>previousId</code> не указан <strong>или</strong> <code>previous.note</code> ≠ пусто — иначе <a href="#casenotopen">CaseNotOpen</a> · <a href="#evidence-period-renameperiod-guard-0">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>note</code> ← <em>note</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-own-period-rename">Команда по своему ключу и связь на агрегат того же вида</a></li>
 </ul>
-<h3 id="period-views"><a id="11-4-представления"></a>11.4. Представления</h3>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-period-renameperiod-guard-0"></a><strong>!has(self.previousId) || previous.note != &#39;&#39; → CaseNotOpen</strong><ul>
+<li><strong>Условие выполнено · 1</strong><ul>
+<li><a href="scenarios.html#sc-own-period-rename">Команда по своему ключу и связь на агрегат того же вида</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 0</strong> — нет примера</li>
+</ul>
+</li>
+</ul>
+</details><h3 id="period-views"><a id="11-4-представления"></a>11.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="periodsofregion">PeriodsOfRegion</h4>
 <ul>
@@ -2605,7 +2949,33 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-label-create">Название — без пробелов по краям и в нижнем регистре</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-label-create-long">Название — не длиннее 20 символов</a> (LabelNameTooLong) · <a href="scenarios.html#sc-label-create-color">Цвет — из списка</a> (LabelColorInvalid)</li>
 </ul>
-<h4 id="recolor">Recolor</h4>
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-label-createlabel-guard-0"></a><strong>name · atMost → LabelNameTooLong</strong><ul>
+<li><strong>Условие выполнено · 2</strong><ul>
+<li><a href="scenarios.html#sc-label-create">Название — без пробелов по краям и в нижнем регистре</a></li>
+<li><a href="scenarios.html#sc-label-create-color">Цвет — из списка</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-label-create-long">Название — не длиннее 20 символов</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-label-createlabel-guard-1"></a><strong>color · oneOf → LabelColorInvalid</strong><ul>
+<li><strong>Условие выполнено · 1</strong><ul>
+<li><a href="scenarios.html#sc-label-create">Название — без пробелов по краям и в нижнем регистре</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-label-create-color">Цвет — из списка</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><h4 id="recolor">Recolor</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk (HTTP — обработчик в impl/).</li>
 <li><strong>Параметры:</strong><ul>
@@ -2617,7 +2987,21 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-label-recolor">Сменить цвет (маршрут HTTP — в impl/)</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-label-recolor-color">Цвет — из списка и при смене</a> (LabelColorInvalid)</li>
 </ul>
-<h3 id="label-views"><a id="13-4-представления"></a>13.4. Представления</h3>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-label-recolor-guard-0"></a><strong>color · oneOf → LabelColorInvalid</strong><ul>
+<li><strong>Условие выполнено · 1</strong><ul>
+<li><a href="scenarios.html#sc-label-recolor">Сменить цвет (маршрут HTTP — в impl/)</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-label-recolor-color">Цвет — из списка и при смене</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><h3 id="label-views"><a id="13-4-представления"></a>13.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="labelbyname">LabelByName</h4>
 <ul>
@@ -2728,14 +3112,42 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Параметры:</strong> <em>n</em> (целое).</li>
 <li><strong>Когда:</strong> «Open» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
-<li><em>n</em> &gt; 0 — иначе <a href="#nothingfree">NothingFree</a></li>
-<li><em>n</em> ≤ <code>free</code> — иначе <a href="#notenough">NotEnough</a></li>
+<li><em>n</em> &gt; 0 — иначе <a href="#nothingfree">NothingFree</a> · <a href="#evidence-pool-take-guard-0">Сценарии</a></li>
+<li><em>n</em> ≤ <code>free</code> — иначе <a href="#notenough">NotEnough</a> · <a href="#evidence-pool-take-guard-1">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>free</code> ← <code>free</code> − <em>n</em>.</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<h4 id="mark">Mark</h4>
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-pool-take-guard-0"></a><strong>input.n &gt; 0 → NothingFree</strong><ul>
+<li><strong>Условие выполнено · 2</strong><ul>
+<li><a href="scenarios.html#sc-sim-factory-same-pool">Один склад в обеих ролях — второй вызов видит изменения первого и отказывает</a></li>
+<li><a href="scenarios.html#sc-sim-factory-two-invokes">Фабрика вызывает две команды — args второй по состоянию до команды</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-sim-factory-invoke-refused">Вызванная отказала — сделки нет, склады не тронуты</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-pool-take-guard-1"></a><strong>input.n &lt;= self.free → NotEnough</strong>
+В одном сценарии проверка могла выполниться несколько раз с разными результатами.<ul>
+<li><strong>Условие выполнено · 2</strong><ul>
+<li><a href="scenarios.html#sc-sim-factory-same-pool">Один склад в обеих ролях — второй вызов видит изменения первого и отказывает</a></li>
+<li><a href="scenarios.html#sc-sim-factory-two-invokes">Фабрика вызывает две команды — args второй по состоянию до команды</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-sim-factory-same-pool">Один склад в обеих ролях — второй вызов видит изменения первого и отказывает</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><h4 id="mark">Mark</h4>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
 <li><strong>Параметры:</strong> <em>note</em> (строка, необязательное), <em>dealId</em> (строка, необязательное).</li>
@@ -3160,14 +3572,28 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «Allocated» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «New» — <a href="#notallocated">NotAllocated</a>; «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
-<li><code>напомнено</code> указан <strong>и</strong> рабочих часов с <code>напомнено</code> по now ≥ 4 — иначе <a href="#tooearlytoremind">TooEarlyToRemind</a></li>
+<li><code>напомнено</code> указан <strong>и</strong> рабочих часов с <code>напомнено</code> по now ≥ 4 — иначе <a href="#tooearlytoremind">TooEarlyToRemind</a> · <a href="#evidence-ticket-remind-guard-0">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>напомнено</code> ← now.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-hours-remind">Напоминание — прошло 4 рабочих часа и больше (пятница 9 + понедельник 2)</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-hours-remind-early">Рано напоминать — выходные не в счёт (пятница 2 + понедельник 1)</a> (TooEarlyToRemind) · <a href="scenarios.html#sc-hours-remind-new">Нераспределённой заявке не напоминают</a> (NotAllocated)</li>
 </ul>
-<h4 id="shiftdeadline">ShiftDeadline</h4>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-ticket-remind-guard-0"></a><strong>has(self.remindedAt) &amp;&amp; workHoursBetween(self.remindedAt, now) &gt;= 4 → TooEarlyToRemind</strong><ul>
+<li><strong>Условие выполнено · 1</strong><ul>
+<li><a href="scenarios.html#sc-hours-remind">Напоминание — прошло 4 рабочих часа и больше (пятница 9 + понедельник 2)</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-hours-remind-early">Рано напоминать — выходные не в счёт (пятница 2 + понедельник 1)</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><h4 id="shiftdeadline">ShiftDeadline</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>hours</em> (целое).</li>
@@ -3347,7 +3773,21 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-lot-create">Создать партию — вес считается целыми (вагоны × норма в сотых тонны)</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-lot-create-too-light">Норма вагона меньше 1,00 т — отказ (ограничение ввода в сотых)</a> (TooLight)</li>
 </ul>
-<h4 id="setmoisture">SetMoisture</h4>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-lot-createlot-guard-0"></a><strong>norm · atLeast → TooLight</strong><ul>
+<li><strong>Условие выполнено · 1</strong><ul>
+<li><a href="scenarios.html#sc-lot-create">Создать партию — вес считается целыми (вагоны × норма в сотых тонны)</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-lot-create-too-light">Норма вагона меньше 1,00 т — отказ (ограничение ввода в сотых)</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><h4 id="setmoisture">SetMoisture</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>moisture</em> (число, 1 знак после запятой; хранится целым × 10).</li>
@@ -3369,7 +3809,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 </li>
 <li><strong>Проверки:</strong><ol>
-<li><a href="#let-lot-ship-enough">партия не легче заданного</a> — иначе <a href="#toolight">TooLight</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em></li>
+<li><a href="#let-lot-ship-enough">партия не легче заданного</a> — иначе <a href="#toolight">TooLight</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em> · <a href="#evidence-lot-ship-guard-0">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>События:</strong> <a href="#lotshipped">LotShipped</a>.</li>
@@ -3381,7 +3821,21 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-lot-ship">Отгрузить партию не легче заданного веса — событие с весом</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-lot-ship-too-light">Партия легче заданного веса — отказ</a> (TooLight)</li>
 </ul>
-<h3 id="lot-views"><a id="18-4-представления"></a>18.4. Представления</h3>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-lot-ship-guard-0"></a><strong>enough → TooLight</strong><ul>
+<li><strong>Условие выполнено · 1</strong><ul>
+<li><a href="scenarios.html#sc-lot-ship">Отгрузить партию не легче заданного веса — событие с весом</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-lot-ship-too-light">Партия легче заданного веса — отказ</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><h3 id="lot-views"><a id="18-4-представления"></a>18.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="heavylots">HeavyLots</h4>
 <ul>
@@ -3545,7 +3999,22 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-meter-install">Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела</a> · <a href="scenarios.html#sc-meter-install-min">Номер у нижнего предела int64</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-meter-install-negative">Отрицательное показание при установке — отказ</a> (TooMuch)</li>
 </ul>
-<h4 id="read">Read</h4>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-meter-installmeter-guard-0"></a><strong>reading · atLeast → TooMuch</strong><ul>
+<li><strong>Условие выполнено · 2</strong><ul>
+<li><a href="scenarios.html#sc-meter-install">Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела</a></li>
+<li><a href="scenarios.html#sc-meter-install-min">Номер у нижнего предела int64</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-meter-install-negative">Отрицательное показание при установке — отказ</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><h4 id="read">Read</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong><ul>
@@ -3560,7 +4029,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 </li>
 <li><strong>Проверки:</strong><ol>
-<li><em>delta</em> ≤ <a href="#let-meter-read-room">запас до предела</a> — иначе <a href="#toomuch">TooMuch</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em></li>
+<li><em>delta</em> ≤ <a href="#let-meter-read-room">запас до предела</a> — иначе <a href="#toomuch">TooMuch</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em> · <a href="#evidence-meter-read-guard-1">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>показание</code> ← <a href="#let-meter-read-next">новое показание</a>; <code>отметки</code> ← <code>отметки</code> + {<a href="#let-meter-read-next">новое показание</a>}; <code>шаг</code> ← <code>шаг</code> + 1.</li>
@@ -3569,7 +4038,37 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-meter-read">Снять показание — прирост на единицу за 2^53, отметка и событие</a> · <a href="scenarios.html#sc-meter-read-zero">Нулевой прирост — можно, отметка с тем же показанием</a> · <a href="scenarios.html#sc-meter-read-to-limit">Показание до верхнего предела — можно</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-meter-read-over-limit">Прирост больше запаса до предела — отказ</a> (TooMuch) · <a href="scenarios.html#sc-meter-read-negative">Отрицательный прирост — отказ</a> (TooMuch) · <a href="scenarios.html#sc-meter-sealed">Опломбированный счётчик не снимают</a> (MeterIsSealed)</li>
 </ul>
-<h4 id="seal">Seal</h4>
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-meter-read-guard-0"></a><strong>delta · atLeast → TooMuch</strong><ul>
+<li><strong>Условие выполнено · 4</strong><ul>
+<li><a href="scenarios.html#sc-meter-read">Снять показание — прирост на единицу за 2^53, отметка и событие</a></li>
+<li><a href="scenarios.html#sc-meter-read-over-limit">Прирост больше запаса до предела — отказ</a></li>
+<li><a href="scenarios.html#sc-meter-read-to-limit">Показание до верхнего предела — можно</a></li>
+<li><a href="scenarios.html#sc-meter-read-zero">Нулевой прирост — можно, отметка с тем же показанием</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-meter-read-negative">Отрицательный прирост — отказ</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-meter-read-guard-1"></a><strong>input.delta &lt;= room → TooMuch</strong><ul>
+<li><strong>Условие выполнено · 3</strong><ul>
+<li><a href="scenarios.html#sc-meter-read">Снять показание — прирост на единицу за 2^53, отметка и событие</a></li>
+<li><a href="scenarios.html#sc-meter-read-to-limit">Показание до верхнего предела — можно</a></li>
+<li><a href="scenarios.html#sc-meter-read-zero">Нулевой прирост — можно, отметка с тем же показанием</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-meter-read-over-limit">Прирост больше запаса до предела — отказ</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><h4 id="seal">Seal</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Когда:</strong> «Active» → «Sealed».</li>
@@ -3747,14 +4246,25 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>level</em> (целое).</li>
 <li><strong>Когда:</strong> «действует», «не действует» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
-<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a></li>
+<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> · <a href="#evidence-dictcasekind-updatedictcasekind-guard-0">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>level</code> ← <em>level</em>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-sysdict-update">У системного значения меняется название и порядок</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-l54-level-range">Уровень вне диапазона smallint — отказ ввода</a> (InvalidInput)</li>
 </ul>
-<h4 id="setdictcasekindactive"><a id="действует-не-действует-setdictcasekindactive"></a>Действует / не действует · <code>SetDictCaseKindActive</code></h4>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-dictcasekind-updatedictcasekind-guard-0"></a><strong>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid</strong><ul>
+<li><strong>Условие выполнено · 1</strong><ul>
+<li><a href="scenarios.html#sc-sysdict-update">У системного значения меняется название и порядок</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 0</strong> — нет примера</li>
+</ul>
+</li>
+</ul>
+</details><h4 id="setdictcasekindactive"><a id="действует-не-действует-setdictcasekindactive"></a>Действует / не действует · <code>SetDictCaseKindActive</code></h4>
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -3931,13 +4441,21 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное).</li>
 <li><strong>Когда:</strong> «действует», «не действует» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
-<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a></li>
+<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> · <a href="#evidence-dictchannel-updatedictchannel-guard-0">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>.</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<h4 id="setdictchannelactive"><a id="используется-не-используется-setdictchannelactive"></a>Используется / не используется · <code>SetDictChannelActive</code></h4>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-dictchannel-updatedictchannel-guard-0"></a><strong>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid</strong><ul>
+<li><strong>Условие выполнено · 0</strong> — нет примера</li>
+<li><strong>Отказ на этом условии · 0</strong> — нет примера</li>
+</ul>
+</li>
+</ul>
+</details><h4 id="setdictchannelactive"><a id="используется-не-используется-setdictchannelactive"></a>Используется / не используется · <code>SetDictChannelActive</code></h4>
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -4430,6 +4948,55 @@ for(const box of document.querySelectorAll('.states')){
 for(const a of document.querySelectorAll('main a[href^="schema.html#t-"]')){
   const name=a.querySelector('code')?.textContent;
   if(name&&a.hash==='#t-'+name)a.setAttribute('href','schema.html#erd-'+name);
+}
+
+{
+  const box=document.querySelector('.model-search'),toc=document.querySelector('aside .toc');
+  for(const group of toc?.querySelectorAll(':scope>ol>li')||[]){
+    const sub=group.querySelector('ol');
+    if(!sub)continue;
+    const toggle=document.createElement('button');
+    toggle.type='button';toggle.className='sub-toggle';toggle.textContent='❯';
+    toggle.setAttribute('aria-label','Подразделы · '+group.querySelector('a').textContent);
+    const expand=open=>{sub.hidden=!open;toggle.setAttribute('aria-expanded',String(open))};
+    toggle.addEventListener('click',()=>expand(sub.hidden));
+    group.prepend(toggle);expand(false);
+  }
+  const input=box.querySelector('input'),clear=box.querySelector('button'),list=box.querySelector('nav');
+  const norm=s=>s.toLowerCase().replaceAll('ё','е').trim();
+  const entries=[...list.children].map(a=>({
+    a,key:norm(a.dataset.key),name:norm(a.dataset.name),title:norm(a.querySelector('b').textContent),
+    words:norm([...a.querySelectorAll('small,b,code')].map(x=>x.textContent).join(' '))
+  }));
+  function filter(){
+    const q=norm(input.value),parts=q.split(/\s+/);
+    if(toc)toc.hidden=!!q;
+    list.hidden=clear.hidden=!q;
+    const matches=[];
+    if(q)for(const e of entries){
+      e.a.hidden=!parts.every(p=>e.words.includes(p));
+      if(!e.a.hidden){
+        e.rank=[e.key,e.name,e.title].includes(q)?0:e.name.startsWith(q)||e.title.startsWith(q)?1:2;
+        matches.push(e);
+      }
+    }
+    matches.sort((a,b)=>a.rank-b.rank);
+    for(const entry of matches)list.append(entry.a);
+    box.querySelector('output').textContent=!q?'':matches.length?'Найдено — '+matches.length:'Совпадений нет. Попробуйте часть названия.';
+  }
+  function reset(){input.value='';filter();input.focus()}
+  input.addEventListener('input',filter);
+  clear.addEventListener('click',reset);
+  box.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){e.preventDefault();reset();return}
+    const items=[...list.querySelectorAll('a:not([hidden])')];
+    if(list.hidden||!items.length)return;
+    const index=items.indexOf(e.target);
+    if(e.key==='Enter'&&e.target===input){e.preventDefault();items[0].click()}
+    if(e.key==='ArrowDown'){e.preventDefault();items[Math.min(index+1,items.length-1)].focus()}
+    if(e.key==='ArrowUp'&&index>=0){e.preventDefault();(items[index-1]||input).focus()}
+  });
+  box.hidden=false;filter();
 }
 </script>
 </body>

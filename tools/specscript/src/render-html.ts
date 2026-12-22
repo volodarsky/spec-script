@@ -12,6 +12,7 @@ import { loadBook } from './reading/book.ts';
 import { scenariosHtml, BOOK_CSS, BOOK_JS } from './reading/html.ts';
 import { statusHtml, erHtml, MARK_STATUS, MARK_ER, MODEL_CSS } from './reading/model-views.ts';
 import { ER_JS } from './reading/er-map.ts';
+import { modelSearch, SEARCH_CSS, SEARCH_JS } from './reading/model-search.ts';
 import { concepts, conceptHtml, MARK_CONCEPTS, CONCEPT_CSS } from './reading/concepts.ts';
 import { FLOW_CSS } from './reading/diagrams.ts';
 import { loadIR } from './lib.ts';
@@ -112,7 +113,8 @@ function page(md: string): string {
   const js = md === 'schema.md' ? ER_JS : diagrams ? MAP_JS : '';
   const storageLinks = md === 'model.md' && profile.storage?.kind === 'postgres';
   const css = diagrams ? FLOW_CSS + MODEL_CSS + (md === 'model.md' ? CONCEPT_CSS : '') : '';
-  return shell(md, body, heads, diagrams, css, js + (storageLinks ? TABLE_LINKS : ''));
+  const model = md === 'model.md';
+  return shell(md, body, heads, diagrams, css + (model ? SEARCH_CSS : ''), js + (storageLinks ? TABLE_LINKS : '') + (model ? SEARCH_JS : ''));
 }
 
 // Без JS сохраняем прямую ссылку на описание таблицы. С JS сразу раскрываем её на карте.
@@ -137,7 +139,7 @@ function shell(md: string, body: string, heads: Head[], diagrams: number, css = 
 </head>
 <body${menu ? ' class="api"' : ''}>
 <aside>
-<nav class="docs">${nav}</nav>
+<nav class="docs">${nav}</nav>${md === 'model.md' ? modelSearch(ir()) : ''}
 ${menu ? `<a href="#http-api">Справочник и схемы</a>${menu}` : ''}
 ${toc ? `<details class="toc" open><summary>${UI.sections}</summary>${toc}</details>` : ''}
 </aside>

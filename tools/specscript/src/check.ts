@@ -170,8 +170,9 @@ export function scenarioFailures(ir: IR, files: LoadedScenarios[]): string[] {
 }
 
 // покрытие проверок без вывода (explain --checks): прогон сценариев, как в check
-export function checksOf(ir: IR, files: LoadedScenarios[]): CheckCoverage[] {
-  return check(reportFor('check', true), structuredClone(files), undefined, ir, undefined, undefined, true) ?? [];
+type StepHit = (scenario: string, step: number, hit: CheckHit) => void;
+export function checksOf(ir: IR, files: LoadedScenarios[], onStep?: StepHit): CheckCoverage[] {
+  return check(reportFor('check', true), structuredClone(files), undefined, ir, undefined, undefined, onStep ?? true) ?? [];
 }
 
 // Ключи наблюдений (diff): одиночный — id; многошаговый — по ключу на шаг (D13), в порядке файла.
@@ -241,7 +242,7 @@ function orderBroken(sc: CommandScenario, events: { name: string }[]): string | 
 }
 
 function check(report: Report, files: LoadedScenarios[], targets: CompiledModel['targets'] | undefined, ir: IR,
-  results?: Map<string, Observation>, traceOf?: Trace, withChecks = false, seen?: Partial<ReadObservation>, flowObs?: FlowObservation[]): CheckCoverage[] | undefined {
+  results?: Map<string, Observation>, traceOf?: Trace, withChecks: boolean | StepHit = false, seen?: Partial<ReadObservation>, flowObs?: FlowObservation[]): CheckCoverage[] | undefined {
   const { log, strict, summary } = report;
   if (summary.errors) return;
   summary.total = files.reduce((n, f) => n + f.scenarios.length + (f.flows?.length ?? 0), 0);
@@ -443,7 +444,8 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   const passed = new Set<string>();
   // покрытие проверок: что достигнуто выполнением сценария (when, query, read), зачёт — как у остального, после всех ожиданий
   const checkHits: CheckHits = new Map();
-  let pendingHits: CheckHit[] = [];
+  type LocatedHit = CheckHit & { step?: number };
+  let pendingHits: LocatedHit[] = [];
   // Поля, которые в сценарии меняются, но модель их не меняет: это делает код агента, проверяют Go-тесты.
   // Поле, которое по сценарию не меняется, симулятор проверяет и у команды с кодом агента.
   // поля, которые пишет код агента: симулятор их не знает, проверяют Go-тесты. Агрегат.Команда -> поле -> сценарии
@@ -489,9 +491,11 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         : `ошибка вычисления: ${String((e as Error)?.message ?? e).split('\n')[0]}`, 'scenario.evaluation');
     }
   };
-  const commit = (id: string, hits: CheckHit[]) => {
+  const commit = (id: string, hits: LocatedHit[]) => {
     for (const [set, key] of observations) set.add(key);
     for (const h of hits) {
+      // Номера шагов нужны книге только после успешной проверки всего сценария.
+      if (typeof withChecks === 'function' && h.step) withChecks(id, h.step, h);
       const e = checkHits.get(h.id) ?? { passed: new Set<string>(), refused: new Set<string>() };
       (h.ok ? e.passed : e.refused).add(id);
       checkHits.set(h.id, e);
@@ -505,7 +509,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     try { return flowSteps(f, file); } finally { STEP.refs = undefined; STEP.numbered = undefined; }   // записи для parity — на весь сценарий
   };
   const flowSteps = (f: StepsScenario, file: LoadedScenarios) => {
-    const hits: CheckHit[] = [];
+    const hits: LocatedHit[] = [];
     const scs = f.steps.map(st => stepScenario(f, st)), worlds = stepWorlds(ir, f);
     sim.begin(scs[0]);
     let world = sim.buildWorld(scs[0], m => fail(f.id, m));
@@ -521,6 +525,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         if (sc.when) STEP.trace = { args: [sc.when.args], steps: [] }; else STEP.seen = {};
       }
       if (results) STEP.key = stepKey(f.id, n + 1);
+      pendingHits = [];
       try { attempt(sc, file); } finally { STEP.world = undefined; STEP.prefix = ''; STEP.key = undefined; STEP.ids = undefined; }   // следующий сценарий — без данных шага
       if (flowObs) {
         const tr = STEP.trace, sn = STEP.seen;
@@ -529,6 +534,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         else if (sn?.out) flowObs.push({ kind: sc.query ? 'query' : 'read', world: sn.world!, out: sn.out });
         else return false;
       }
+      if (typeof withChecks === 'function') for (const hit of pendingHits) hit.step = n + 1;
       hits.push(...pendingHits);
       if (summary.errors !== before) return false;
       world = STEP.after;

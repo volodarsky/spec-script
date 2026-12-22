@@ -305,10 +305,30 @@ stateDiagram-v2
 - **Параметры:** *code* (строка; без пробелов по краям), *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *species* ([Вид животного](#species)).
 - **Создаёт:** «Порода» в статусе «действует»; id — *code*.
 - **Проверки:**
-   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
+   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-breed-createbreed-guard-1)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `вид животного` ← *species*.
 - **Примеры:** [Администратор добавляет породу](scenarios.md#sc-dict-breed-create) · [Порода может действовать ровно один день](scenarios.md#sc-dict-breed-one-day)
 - **Отказы:** [Код породы — латиницей](scenarios.md#sc-dict-breed-code) (DictionaryCodeInvalid) · [Порода — «действует по» не раньше «действует с»](scenarios.md#sc-dict-breed-period-reversed) (DictionaryPeriodInvalid)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-breed-createbreed-guard-0"></a>**input.code.matches('^\[a-z\]\[a-z0-9\_\]\*$') → DictionaryCodeInvalid**
+  - **Условие выполнено · 3**
+    - [Администратор добавляет породу](scenarios.md#sc-dict-breed-create)
+    - [Порода может действовать ровно один день](scenarios.md#sc-dict-breed-one-day)
+    - [Порода — «действует по» не раньше «действует с»](scenarios.md#sc-dict-breed-period-reversed)
+  - **Отказ на этом условии · 1**
+    - [Код породы — латиницей](scenarios.md#sc-dict-breed-code)
+- <a id="evidence-breed-createbreed-guard-1"></a>**\!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid**
+  - **Условие выполнено · 2**
+    - [Администратор добавляет породу](scenarios.md#sc-dict-breed-create)
+    - [Порода может действовать ровно один день](scenarios.md#sc-dict-breed-one-day)
+  - **Отказ на этом условии · 1**
+    - [Порода — «действует по» не раньше «действует с»](scenarios.md#sc-dict-breed-period-reversed)
+
+</details>
 
 <a id="updatebreed"></a>
 
@@ -320,9 +340,19 @@ stateDiagram-v2
 - **Параметры:** *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *species* ([Вид животного](#species)).
 - **Когда:** «действует», «не действует» — статус не меняется.
 - **Проверки:**
-   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
+   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-breed-updatebreed-guard-0)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `вид животного` ← *species*.
 - **Примеров нет.**
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-breed-updatebreed-guard-0"></a>**\!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid**
+  - **Условие выполнено · 0** — нет примера
+  - **Отказ на этом условии · 0** — нет примера
+
+</details>
 
 <a id="setbreedactive"></a>
 
@@ -445,10 +475,30 @@ stateDiagram-v2
 - **Параметры:** *code* (строка; без пробелов по краям), *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *price* (целое, единица kopeck).
 - **Создаёт:** «Услуга» в статусе «действует»; id — *code*.
 - **Проверки:**
-   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
+   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-priceitem-createpriceitem-guard-1)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `цена, коп.` ← *price*.
 - **Примеры:** [Услуга прейскуранта — с ценой в копейках](scenarios.md#sc-dict-service-price) · [Услуга прейскуранта может действовать ровно один день](scenarios.md#sc-dict-service-price-one-day)
 - **Отказы:** [Услуга прейскуранта — «действует по» не раньше «действует с»](scenarios.md#sc-dict-service-price-period-reversed) (DictionaryPeriodInvalid) · [Код услуги — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-dict-service-price-code-invalid) (DictionaryCodeInvalid)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-priceitem-createpriceitem-guard-0"></a>**input.code.matches('^\[a-z\]\[a-z0-9\_\]\*$') → DictionaryCodeInvalid**
+  - **Условие выполнено · 3**
+    - [Услуга прейскуранта — с ценой в копейках](scenarios.md#sc-dict-service-price)
+    - [Услуга прейскуранта может действовать ровно один день](scenarios.md#sc-dict-service-price-one-day)
+    - [Услуга прейскуранта — «действует по» не раньше «действует с»](scenarios.md#sc-dict-service-price-period-reversed)
+  - **Отказ на этом условии · 1**
+    - [Код услуги — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-dict-service-price-code-invalid)
+- <a id="evidence-priceitem-createpriceitem-guard-1"></a>**\!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid**
+  - **Условие выполнено · 2**
+    - [Услуга прейскуранта — с ценой в копейках](scenarios.md#sc-dict-service-price)
+    - [Услуга прейскуранта может действовать ровно один день](scenarios.md#sc-dict-service-price-one-day)
+  - **Отказ на этом условии · 1**
+    - [Услуга прейскуранта — «действует по» не раньше «действует с»](scenarios.md#sc-dict-service-price-period-reversed)
+
+</details>
 
 <a id="updatepriceitem"></a>
 
@@ -460,9 +510,19 @@ stateDiagram-v2
 - **Параметры:** *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *price* (целое, единица kopeck).
 - **Когда:** «действует», «не действует» — статус не меняется.
 - **Проверки:**
-   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
+   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-priceitem-updatepriceitem-guard-0)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `цена, коп.` ← *price*.
 - **Примеров нет.**
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-priceitem-updatepriceitem-guard-0"></a>**\!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid**
+  - **Условие выполнено · 0** — нет примера
+  - **Отказ на этом условии · 0** — нет примера
+
+</details>
 
 <a id="setpriceitemactive"></a>
 
@@ -585,9 +645,22 @@ stateDiagram-v2
 - **Параметры:** *code* (строка; без пробелов по краям), *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное).
 - **Создаёт:** «Диагноз» в статусе «действует»; id — *code*.
 - **Проверки:**
-   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
+   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-diagnosis-creatediagnosis-guard-1)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*.
 - **Примеров нет.**
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-diagnosis-creatediagnosis-guard-0"></a>**input.code.matches('^\[a-z\]\[a-z0-9\_\]\*$') → DictionaryCodeInvalid**
+  - **Условие выполнено · 0** — нет примера
+  - **Отказ на этом условии · 0** — нет примера
+- <a id="evidence-diagnosis-creatediagnosis-guard-1"></a>**\!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid**
+  - **Условие выполнено · 0** — нет примера
+  - **Отказ на этом условии · 0** — нет примера
+
+</details>
 
 <a id="updatediagnosis"></a>
 
@@ -599,9 +672,19 @@ stateDiagram-v2
 - **Параметры:** *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное).
 - **Когда:** «действует», «не действует» — статус не меняется.
 - **Проверки:**
-   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
+   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-diagnosis-updatediagnosis-guard-0)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*.
 - **Примеров нет.**
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-diagnosis-updatediagnosis-guard-0"></a>**\!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid**
+  - **Условие выполнено · 0** — нет примера
+  - **Отказ на этом условии · 0** — нет примера
+
+</details>
 
 <a id="setdiagnosisactive"></a>
 
@@ -723,9 +806,22 @@ stateDiagram-v2
 - **Параметры:** *code* (строка; без пробелов по краям), *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное).
 - **Создаёт:** «Вакцина» в статусе «действует»; id — *code*.
 - **Проверки:**
-   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
+   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-vaccine-createvaccine-guard-1)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*.
 - **Примеров нет.**
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-vaccine-createvaccine-guard-0"></a>**input.code.matches('^\[a-z\]\[a-z0-9\_\]\*$') → DictionaryCodeInvalid**
+  - **Условие выполнено · 0** — нет примера
+  - **Отказ на этом условии · 0** — нет примера
+- <a id="evidence-vaccine-createvaccine-guard-1"></a>**\!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid**
+  - **Условие выполнено · 0** — нет примера
+  - **Отказ на этом условии · 0** — нет примера
+
+</details>
 
 <a id="updatevaccine"></a>
 
@@ -737,9 +833,19 @@ stateDiagram-v2
 - **Параметры:** *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное).
 - **Когда:** «действует», «не действует» — статус не меняется.
 - **Проверки:**
-   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
+   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-vaccine-updatevaccine-guard-0)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*.
 - **Примеров нет.**
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-vaccine-updatevaccine-guard-0"></a>**\!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid**
+  - **Условие выполнено · 0** — нет примера
+  - **Отказ на этом условии · 0** — нет примера
+
+</details>
 
 <a id="setvaccineactive"></a>
 
@@ -862,6 +968,26 @@ stateDiagram-v2
 - **Примеры:** [Принять врача на работу](scenarios.md#sc-staff-hire)
 - **Отказы:** [Табельный номер — 4–8 цифр](scenarios.md#sc-staff-hire-id) (EmployeeIdInvalid) · [Табельный номер занят](scenarios.md#sc-staff-hire-twice) (AlreadyExists) · [Без имени сотрудника на работу не принимают](scenarios.md#sc-staff-hire-name-empty) (NameEmpty)
 
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-staff-hire-guard-0"></a>**employeeId · matches → EmployeeIdInvalid**
+  - **Условие выполнено · 3**
+    - [Принять врача на работу](scenarios.md#sc-staff-hire)
+    - [Без имени сотрудника на работу не принимают](scenarios.md#sc-staff-hire-name-empty)
+    - [Табельный номер занят](scenarios.md#sc-staff-hire-twice)
+  - **Отказ на этом условии · 1**
+    - [Табельный номер — 4–8 цифр](scenarios.md#sc-staff-hire-id)
+- <a id="evidence-staff-hire-guard-1"></a>**name · nonEmpty → NameEmpty**
+  - **Условие выполнено · 2**
+    - [Принять врача на работу](scenarios.md#sc-staff-hire)
+    - [Табельный номер занят](scenarios.md#sc-staff-hire-twice)
+  - **Отказ на этом условии · 1**
+    - [Без имени сотрудника на работу не принимают](scenarios.md#sc-staff-hire-name-empty)
+
+</details>
+
 <a id="changeposition"></a>
 
 #### Сменить должность · `ChangePosition`
@@ -943,6 +1069,18 @@ stateDiagram-v2
 
 **Кто видит по id:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом; условие: [своя запись владельца](#rule-owner-ownrecord). Если условие не выполнено — агрегат как будто не существует (404). **Примеры:** [Владелец открывает свою запись](scenarios.md#sc-owner-read-self) · [Чужая запись владельца для него не существует](scenarios.md#sc-owner-read-other) (NotFound)
 
+<details class="check-examples"><summary>Проверки чтения по id · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-owner-readguard-0"></a>**ownRecord → NotFound**
+  - **Условие выполнено · 1**
+    - [Владелец открывает свою запись](scenarios.md#sc-owner-read-self)
+  - **Отказ на этом условии · 1**
+    - [Чужая запись владельца для него не существует](scenarios.md#sc-owner-read-other)
+
+</details>
+
 **Записи не удаляются** (@noDelete): удаление запрещено и в базе.
 
 **Связанные (только чтение):** `pets` — питомец, у которых `владелец` = id.
@@ -1016,6 +1154,37 @@ stateDiagram-v2
 - **Примеры:** [Зарегистрировать владельца](scenarios.md#sc-owner-register) · [Email — по желанию](scenarios.md#sc-owner-register-no-email)
 - **Отказы:** [Регистрация владельца без имени — отказ](scenarios.md#sc-owner-register-empty-name) (NameEmpty) · [Телефон уже у другого владельца](scenarios.md#sc-owner-register-phone-taken) (PhoneTaken) · [Email — с @ и доменом](scenarios.md#sc-owner-register-email) (EmailInvalid) · [Телефон владельца — в формате +7XXXXXXXXXX](scenarios.md#sc-owner-register-phone-invalid) (PhoneInvalid)
 
+<details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-owner-register-guard-0"></a>**name · nonEmpty → NameEmpty**
+  - **Условие выполнено · 5**
+    - [Зарегистрировать владельца](scenarios.md#sc-owner-register)
+    - [Email — с @ и доменом](scenarios.md#sc-owner-register-email)
+    - [Email — по желанию](scenarios.md#sc-owner-register-no-email)
+    - [Телефон владельца — в формате +7XXXXXXXXXX](scenarios.md#sc-owner-register-phone-invalid)
+    - [Телефон уже у другого владельца](scenarios.md#sc-owner-register-phone-taken)
+  - **Отказ на этом условии · 1**
+    - [Регистрация владельца без имени — отказ](scenarios.md#sc-owner-register-empty-name)
+- <a id="evidence-owner-register-guard-1"></a>**phone · matches → PhoneInvalid**
+  - **Условие выполнено · 4**
+    - [Зарегистрировать владельца](scenarios.md#sc-owner-register)
+    - [Email — с @ и доменом](scenarios.md#sc-owner-register-email)
+    - [Email — по желанию](scenarios.md#sc-owner-register-no-email)
+    - [Телефон уже у другого владельца](scenarios.md#sc-owner-register-phone-taken)
+  - **Отказ на этом условии · 1**
+    - [Телефон владельца — в формате +7XXXXXXXXXX](scenarios.md#sc-owner-register-phone-invalid)
+- <a id="evidence-owner-register-guard-2"></a>**email · matches → EmailInvalid**
+  - **Условие выполнено · 3**
+    - [Зарегистрировать владельца](scenarios.md#sc-owner-register)
+    - [Email — по желанию](scenarios.md#sc-owner-register-no-email)
+    - [Телефон уже у другого владельца](scenarios.md#sc-owner-register-phone-taken)
+  - **Отказ на этом условии · 1**
+    - [Email — с @ и доменом](scenarios.md#sc-owner-register-email)
+
+</details>
+
 <a id="updatecontacts"></a>
 
 #### Изменить контакты · `UpdateContacts`
@@ -1027,10 +1196,43 @@ stateDiagram-v2
    - *email* (строка, необязательное; без пробелов по краям, латиница — строчными): по образцу `^[^@ ]+@[^@ .]+[.][^@ ]+$` — иначе [EmailInvalid](#emailinvalid)
 - **Когда:** «активен», «заблокирован» — статус не меняется.
 - **Проверки:**
-   1. [своя запись владельца](#rule-owner-ownrecord) — иначе [NotYourRecord](#notyourrecord)
+   1. [своя запись владельца](#rule-owner-ownrecord) — иначе [NotYourRecord](#notyourrecord) · [Сценарии](#evidence-owner-updatecontacts-guard-3)
 - **Меняет:** `ФИО` ← *name*; `телефон` ← *phone*; `email` ← *email*.
 - **Примеры:** [Владелец меняет свои контакты](scenarios.md#sc-owner-contacts-self)
 - **Отказы:** [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other) (NotYourRecord) · [Имя владельца не стирают](scenarios.md#sc-owner-contacts-name-empty) (NameEmpty) · [Email без «@» владелец не сохраняет](scenarios.md#sc-owner-contacts-email-invalid) (EmailInvalid) · [Новый телефон владельца — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-owner-contacts-phone-invalid) (PhoneInvalid)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 4</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-owner-updatecontacts-guard-0"></a>**name · nonEmpty → NameEmpty**
+  - **Условие выполнено · 4**
+    - [Email без «@» владелец не сохраняет](scenarios.md#sc-owner-contacts-email-invalid)
+    - [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other)
+    - [Новый телефон владельца — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-owner-contacts-phone-invalid)
+    - [Владелец меняет свои контакты](scenarios.md#sc-owner-contacts-self)
+  - **Отказ на этом условии · 1**
+    - [Имя владельца не стирают](scenarios.md#sc-owner-contacts-name-empty)
+- <a id="evidence-owner-updatecontacts-guard-1"></a>**phone · matches → PhoneInvalid**
+  - **Условие выполнено · 3**
+    - [Email без «@» владелец не сохраняет](scenarios.md#sc-owner-contacts-email-invalid)
+    - [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other)
+    - [Владелец меняет свои контакты](scenarios.md#sc-owner-contacts-self)
+  - **Отказ на этом условии · 1**
+    - [Новый телефон владельца — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-owner-contacts-phone-invalid)
+- <a id="evidence-owner-updatecontacts-guard-2"></a>**email · matches → EmailInvalid**
+  - **Условие выполнено · 2**
+    - [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other)
+    - [Владелец меняет свои контакты](scenarios.md#sc-owner-contacts-self)
+  - **Отказ на этом условии · 1**
+    - [Email без «@» владелец не сохраняет](scenarios.md#sc-owner-contacts-email-invalid)
+- <a id="evidence-owner-updatecontacts-guard-3"></a>**ownRecord → NotYourRecord**
+  - **Условие выполнено · 1**
+    - [Владелец меняет свои контакты](scenarios.md#sc-owner-contacts-self)
+  - **Отказ на этом условии · 1**
+    - [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other)
+
+</details>
 
 <a id="addpet"></a>
 
@@ -1048,12 +1250,37 @@ stateDiagram-v2
 - **Когда:** «активен» — статус не меняется.
 - **Отказ по статусу:** «заблокирован» — [OwnerBlocked](#ownerblocked).
 - **Проверки:**
-   1. [своя запись владельца](#rule-owner-ownrecord) — иначе [NotYourRecord](#notyourrecord)
-   2. *breedCode* не указан **или** `breedCode.вид животного` = *species* — иначе [BreedOfOtherSpecies](#breedofotherspecies) *(только при вызове: кнопка может показаться, а команда — отказать)*
+   1. [своя запись владельца](#rule-owner-ownrecord) — иначе [NotYourRecord](#notyourrecord) · [Сценарии](#evidence-owner-addpet-guard-1)
+   2. *breedCode* не указан **или** `breedCode.вид животного` = *species* — иначе [BreedOfOtherSpecies](#breedofotherspecies) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-owner-addpet-guard-2)
 - **Меняет:** создаёт: питомец в статусе «жив» (ссылка `владелец`; `кличка` ← *name*, `вид` ← *species*, `порода` ← *breedCode*, `дата рождения` ← *birthDate*, `пол` ← *sex*).
 - **События:** [Питомец заведён](#petregistered) (о созданном).
 - **Примеры:** [Владелец заводит питомца](scenarios.md#sc-pet-add)
 - **Отказы:** [Порода — того же вида](scenarios.md#sc-pet-add-breed-species) (BreedOfOtherSpecies) · [Заблокированный владелец питомцев не заводит](scenarios.md#sc-pet-add-blocked) (OwnerBlocked) · [Владелец не заводит питомца другому](scenarios.md#sc-pet-add-other) (NotYourRecord) · [Питомца без клички не добавляют](scenarios.md#sc-pet-add-name-empty) (NameEmpty)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-owner-addpet-guard-0"></a>**name · nonEmpty → NameEmpty**
+  - **Условие выполнено · 3**
+    - [Владелец заводит питомца](scenarios.md#sc-pet-add)
+    - [Порода — того же вида](scenarios.md#sc-pet-add-breed-species)
+    - [Владелец не заводит питомца другому](scenarios.md#sc-pet-add-other)
+  - **Отказ на этом условии · 1**
+    - [Питомца без клички не добавляют](scenarios.md#sc-pet-add-name-empty)
+- <a id="evidence-owner-addpet-guard-1"></a>**ownRecord → NotYourRecord**
+  - **Условие выполнено · 2**
+    - [Владелец заводит питомца](scenarios.md#sc-pet-add)
+    - [Порода — того же вида](scenarios.md#sc-pet-add-breed-species)
+  - **Отказ на этом условии · 1**
+    - [Владелец не заводит питомца другому](scenarios.md#sc-pet-add-other)
+- <a id="evidence-owner-addpet-guard-2"></a>**\!has(input.breedCode) \|\| breed.species == input.species → BreedOfOtherSpecies**
+  - **Условие выполнено · 1**
+    - [Владелец заводит питомца](scenarios.md#sc-pet-add)
+  - **Отказ на этом условии · 1**
+    - [Порода — того же вида](scenarios.md#sc-pet-add-breed-species)
+
+</details>
 
 <a id="block"></a>
 
@@ -1067,6 +1294,18 @@ stateDiagram-v2
 - **Меняет:** `причина блокировки` ← *reason*.
 - **Примеры:** [Управляющий блокирует владельца](scenarios.md#sc-owner-block)
 - **Отказы:** [Заблокированного не заблокировать снова](scenarios.md#sc-owner-block-twice) (OwnerBlocked) · [Владельца блокируют только с причиной](scenarios.md#sc-owner-block-reason-empty) (ReasonEmpty)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-owner-block-guard-0"></a>**reason · nonEmpty → ReasonEmpty**
+  - **Условие выполнено · 1**
+    - [Управляющий блокирует владельца](scenarios.md#sc-owner-block)
+  - **Отказ на этом условии · 1**
+    - [Владельца блокируют только с причиной](scenarios.md#sc-owner-block-reason-empty)
+
+</details>
 
 <a id="unblock"></a>
 
@@ -1112,6 +1351,19 @@ stateDiagram-v2
 - **Примеры:** [Регистратура находит владельца по части ФИО и телефона — в любом порядке и регистре](scenarios.md#sc-owner-find-words) · [Поиск по фамилии — все подходящие, по ФИО](scenarios.md#sc-owner-find-words-many)
 - **Отказы:** [Пустой запрос — ошибка](scenarios.md#sc-owner-find-empty) (QueryEmpty)
 
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-owner-findowners-guard-0"></a>**q · nonEmpty → QueryEmpty**
+  - **Условие выполнено · 2**
+    - [Регистратура находит владельца по части ФИО и телефона — в любом порядке и регистре](scenarios.md#sc-owner-find-words)
+    - [Поиск по фамилии — все подходящие, по ФИО](scenarios.md#sc-owner-find-words-many)
+  - **Отказ на этом условии · 1**
+    - [Пустой запрос — ошибка](scenarios.md#sc-owner-find-empty)
+
+</details>
+
 <a id="owner-invariants"></a>
 
 ### 6.6. Инварианты
@@ -1147,6 +1399,20 @@ stateDiagram-v2
 <a id="read-invoice"></a>
 
 **Кто видит по id:** владелец питомца, администратор регистратуры, управляющий филиалом, администратор сети; условие: [свой счёт или регистратура и управляющий филиала](#rule-invoice-cansee). Если условие не выполнено — агрегат как будто не существует (404). **Примеры:** [Владелец открывает свой счёт](scenarios.md#sc-inv-read-owner) · [Чужой счёт для владельца не существует](scenarios.md#sc-inv-read-other-owner) (NotFound) · [Регистратор другого филиала не видит счёт](scenarios.md#sc-inv-read-other-clinic) (NotFound) · [Оплата по частям с отказом посередине — счёт оплачен — шаг 4](scenarios.md#sc-inv-pay-flow.4)
+
+<details class="check-examples"><summary>Проверки чтения по id · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-invoice-readguard-0"></a>**canSee → NotFound**
+  - **Условие выполнено · 2**
+    - [Оплата по частям с отказом посередине — счёт оплачен](scenarios.md#sc-inv-pay-flow) · [шаг 4](scenarios.md#sc-inv-pay-flow.4)
+    - [Владелец открывает свой счёт](scenarios.md#sc-inv-read-owner)
+  - **Отказ на этом условии · 2**
+    - [Регистратор другого филиала не видит счёт](scenarios.md#sc-inv-read-other-clinic)
+    - [Чужой счёт для владельца не существует](scenarios.md#sc-inv-read-other-owner)
+
+</details>
 
 **Записи не удаляются** (@noDelete): удаление запрещено и в базе.
 
@@ -1241,9 +1507,9 @@ stateDiagram-v2
 - **Расчёт** (по состоянию до команды)**:**
    - <a id="let-invoice-pay-accepted"></a>принятая сумма, коп. = если [платёж закрывает остаток](#rule-invoice-coversrest), то `к оплате, коп.`, иначе *сумма, коп.*
 - **Проверки:**
-   1. [регистратура или управляющий филиала](#rule-invoice-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff)
-   2. *способ* ≠ «страховка» — иначе [UseInsurancePayment](#useinsurancepayment)
-   3. [переплата не больше 100 ₽ — излишек отдают сдачей](#rule-invoice-withinchange) — иначе [Overpayment](#overpayment) *(только при вызове: кнопка может показаться, а команда — отказать)*
+   1. [регистратура или управляющий филиала](#rule-invoice-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-invoice-pay-guard-1)
+   2. *способ* ≠ «страховка» — иначе [UseInsurancePayment](#useinsurancepayment) · [Сценарии](#evidence-invoice-pay-guard-2)
+   3. [переплата не больше 100 ₽ — излишек отдают сдачей](#rule-invoice-withinchange) — иначе [Overpayment](#overpayment) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-invoice-pay-guard-3)
 - **Варианты** (первый подходящий):
    1. если [платёж закрывает остаток](#rule-invoice-coversrest) → «оплачен»: `оплачено, коп.` ← `оплачено, коп.` + [принятая сумма, коп.](#let-invoice-pay-accepted); `платежи` ← `платежи` + {{method: *способ*, amount: [принятая сумма, коп.](#let-invoice-pay-accepted), paidAt: now}}; события: [Платёж принят](#paymentreceived), [Счёт оплачен](#invoicepaid)
    2. иначе → «частично оплачен»: `оплачено, коп.` ← `оплачено, коп.` + [принятая сумма, коп.](#let-invoice-pay-accepted); `платежи` ← `платежи` + {{method: *способ*, amount: [принятая сумма, коп.](#let-invoice-pay-accepted), paidAt: now}}; события: [Платёж принят](#paymentreceived)
@@ -1253,6 +1519,73 @@ stateDiagram-v2
    - one-payment-added: размер `платежи` после = размер `платежи` до + 1
 - **Примеры:** [Часть суммы картой — счёт частично оплачен](scenarios.md#sc-inv-pay-part) · [Оплата в 1 копейку принимается — счёт частично оплачен](scenarios.md#sc-inv-pay-min) · [Остаток наличными — счёт оплачен](scenarios.md#sc-inv-pay-rest) · [Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change) · [Переплата до 100 ₽ картой — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change-card) · [Вся сумма сразу — счёт оплачен](scenarios.md#sc-inv-pay-full) · [Оплата по частям с отказом посередине — счёт оплачен — шаг 1](scenarios.md#sc-inv-pay-flow.1) · [Оплата по частям с отказом посередине — счёт оплачен — шаг 3](scenarios.md#sc-inv-pay-flow.3)
 - **Отказы:** [Больше остатка заплатить нельзя](scenarios.md#sc-inv-overpay) (Overpayment) · [Переплата наличными больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit) (Overpayment) · [Переплата картой больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit-card) (Overpayment) · [Сумма платежа — больше нуля](scenarios.md#sc-inv-pay-zero) (AmountInvalid) · [Страховкой — отдельной командой, с полисом](scenarios.md#sc-inv-pay-insurance-method) (UseInsurancePayment) · [Оплаченный счёт больше не оплачивают](scenarios.md#sc-inv-pay-paid) (AlreadyPaid) · [Регистратура другого филиала оплату не принимает](scenarios.md#sc-inv-pay-other-clinic) (NotClinicStaff) · [Отменённый счёт не оплачивают](scenarios.md#sc-inv-closed) (InvoiceClosed) · [Оплата по частям с отказом посередине — счёт оплачен — шаг 2](scenarios.md#sc-inv-pay-flow.2) (Overpayment)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 4</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-invoice-pay-guard-0"></a>**amount · atLeast → AmountInvalid**
+  - **Условие выполнено · 12**
+    - [Больше остатка заплатить нельзя](scenarios.md#sc-inv-overpay)
+    - [Переплата наличными больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit)
+    - [Переплата картой больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit-card)
+    - [Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change)
+    - [Переплата до 100 ₽ картой — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change-card)
+    - [Оплата по частям с отказом посередине — счёт оплачен](scenarios.md#sc-inv-pay-flow) · [шаг 1](scenarios.md#sc-inv-pay-flow.1) · [шаг 2](scenarios.md#sc-inv-pay-flow.2) · [шаг 3](scenarios.md#sc-inv-pay-flow.3)
+    - [Вся сумма сразу — счёт оплачен](scenarios.md#sc-inv-pay-full)
+    - [Страховкой — отдельной командой, с полисом](scenarios.md#sc-inv-pay-insurance-method)
+    - [Оплата в 1 копейку принимается — счёт частично оплачен](scenarios.md#sc-inv-pay-min)
+    - [Регистратура другого филиала оплату не принимает](scenarios.md#sc-inv-pay-other-clinic)
+    - [Часть суммы картой — счёт частично оплачен](scenarios.md#sc-inv-pay-part)
+    - [Остаток наличными — счёт оплачен](scenarios.md#sc-inv-pay-rest)
+  - **Отказ на этом условии · 1**
+    - [Сумма платежа — больше нуля](scenarios.md#sc-inv-pay-zero)
+- <a id="evidence-invoice-pay-guard-1"></a>**clinicDesk → NotClinicStaff**
+  - **Условие выполнено · 11**
+    - [Больше остатка заплатить нельзя](scenarios.md#sc-inv-overpay)
+    - [Переплата наличными больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit)
+    - [Переплата картой больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit-card)
+    - [Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change)
+    - [Переплата до 100 ₽ картой — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change-card)
+    - [Оплата по частям с отказом посередине — счёт оплачен](scenarios.md#sc-inv-pay-flow) · [шаг 1](scenarios.md#sc-inv-pay-flow.1) · [шаг 2](scenarios.md#sc-inv-pay-flow.2) · [шаг 3](scenarios.md#sc-inv-pay-flow.3)
+    - [Вся сумма сразу — счёт оплачен](scenarios.md#sc-inv-pay-full)
+    - [Страховкой — отдельной командой, с полисом](scenarios.md#sc-inv-pay-insurance-method)
+    - [Оплата в 1 копейку принимается — счёт частично оплачен](scenarios.md#sc-inv-pay-min)
+    - [Часть суммы картой — счёт частично оплачен](scenarios.md#sc-inv-pay-part)
+    - [Остаток наличными — счёт оплачен](scenarios.md#sc-inv-pay-rest)
+  - **Отказ на этом условии · 1**
+    - [Регистратура другого филиала оплату не принимает](scenarios.md#sc-inv-pay-other-clinic)
+- <a id="evidence-invoice-pay-guard-2"></a>**input.method \!= 'Insurance' → UseInsurancePayment**
+  - **Условие выполнено · 10**
+    - [Больше остатка заплатить нельзя](scenarios.md#sc-inv-overpay)
+    - [Переплата наличными больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit)
+    - [Переплата картой больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit-card)
+    - [Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change)
+    - [Переплата до 100 ₽ картой — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change-card)
+    - [Оплата по частям с отказом посередине — счёт оплачен](scenarios.md#sc-inv-pay-flow) · [шаг 1](scenarios.md#sc-inv-pay-flow.1) · [шаг 2](scenarios.md#sc-inv-pay-flow.2) · [шаг 3](scenarios.md#sc-inv-pay-flow.3)
+    - [Вся сумма сразу — счёт оплачен](scenarios.md#sc-inv-pay-full)
+    - [Оплата в 1 копейку принимается — счёт частично оплачен](scenarios.md#sc-inv-pay-min)
+    - [Часть суммы картой — счёт частично оплачен](scenarios.md#sc-inv-pay-part)
+    - [Остаток наличными — счёт оплачен](scenarios.md#sc-inv-pay-rest)
+  - **Отказ на этом условии · 1**
+    - [Страховкой — отдельной командой, с полисом](scenarios.md#sc-inv-pay-insurance-method)
+- <a id="evidence-invoice-pay-guard-3"></a>**withinChange → Overpayment**
+  В одном сценарии проверка могла выполниться несколько раз с разными результатами.
+  - **Условие выполнено · 7**
+    - [Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change)
+    - [Переплата до 100 ₽ картой — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change-card)
+    - [Оплата по частям с отказом посередине — счёт оплачен](scenarios.md#sc-inv-pay-flow) · [шаг 1](scenarios.md#sc-inv-pay-flow.1) · [шаг 3](scenarios.md#sc-inv-pay-flow.3)
+    - [Вся сумма сразу — счёт оплачен](scenarios.md#sc-inv-pay-full)
+    - [Оплата в 1 копейку принимается — счёт частично оплачен](scenarios.md#sc-inv-pay-min)
+    - [Часть суммы картой — счёт частично оплачен](scenarios.md#sc-inv-pay-part)
+    - [Остаток наличными — счёт оплачен](scenarios.md#sc-inv-pay-rest)
+  - **Отказ на этом условии · 4**
+    - [Больше остатка заплатить нельзя](scenarios.md#sc-inv-overpay)
+    - [Переплата наличными больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit)
+    - [Переплата картой больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit-card)
+    - [Оплата по частям с отказом посередине — счёт оплачен](scenarios.md#sc-inv-pay-flow) · [шаг 2](scenarios.md#sc-inv-pay-flow.2)
+
+</details>
 
 <a id="paybyinsurance"></a>
 
@@ -1267,15 +1600,79 @@ stateDiagram-v2
 - **Когда:** «выставлен», «частично оплачен».
 - **Отказ по статусу:** «оплачен» — [AlreadyPaid](#alreadypaid); «отменён», «возвращён» — [InvoiceClosed](#invoiceclosed) (конечные).
 - **Проверки:**
-   1. [регистратура или управляющий филиала](#rule-invoice-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff)
-   2. `страховой полис` не указан — иначе [InsuranceAlreadyUsed](#insurancealreadyused)
-   3. `оплачено, коп.` + *сумма покрытия, коп.* ≤ `сумма, коп.` — иначе [Overpayment](#overpayment) *(только при вызове: кнопка может показаться, а команда — отказать)*
-   4. insuranceCovers(self, *номер полиса*, *сумма покрытия, коп.*) — иначе [InsuranceDenied](#insurancedenied) *(только при вызове: кнопка может показаться, а команда — отказать)*
+   1. [регистратура или управляющий филиала](#rule-invoice-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-invoice-paybyinsurance-guard-2)
+   2. `страховой полис` не указан — иначе [InsuranceAlreadyUsed](#insurancealreadyused) · [Сценарии](#evidence-invoice-paybyinsurance-guard-3)
+   3. `оплачено, коп.` + *сумма покрытия, коп.* ≤ `сумма, коп.` — иначе [Overpayment](#overpayment) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-invoice-paybyinsurance-guard-4)
+   4. insuranceCovers(self, *номер полиса*, *сумма покрытия, коп.*) — иначе [InsuranceDenied](#insurancedenied) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-invoice-paybyinsurance-guard-5)
 - **Варианты** (первый подходящий):
    1. если `оплачено, коп.` + *сумма покрытия, коп.* = `сумма, коп.` → «оплачен»: `оплачено, коп.` ← `оплачено, коп.` + *сумма покрытия, коп.*; `платежи` ← `платежи` + {{method: «Insurance», amount: *сумма покрытия, коп.*, paidAt: now}}; `страховой полис` ← *номер полиса*; события: [Оплата страховкой](#insurancepaymentreceived), [Счёт оплачен](#invoicepaid)
    2. иначе → «частично оплачен»: `оплачено, коп.` ← `оплачено, коп.` + *сумма покрытия, коп.*; `платежи` ← `платежи` + {{method: «Insurance», amount: *сумма покрытия, коп.*, paidAt: now}}; `страховой полис` ← *номер полиса*; события: [Оплата страховкой](#insurancepaymentreceived)
 - **Примеры:** [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance) · [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full) · [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck)
 - **Отказы:** [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied) (InsuranceDenied) · [Страховку по счёту применяют один раз](scenarios.md#sc-inv-insurance-twice) (InsuranceAlreadyUsed) · [Страховкой — не больше остатка](scenarios.md#sc-inv-insurance-overpay) (Overpayment) · [Оплаченный счёт страховкой не оплачивают](scenarios.md#sc-inv-insurance-paid) (AlreadyPaid) · [Страховая оплата — только с номером полиса](scenarios.md#sc-inv-insurance-policy-empty) (PolicyEmpty) · [Страховую оплату на 0 ₽ не принимают](scenarios.md#sc-inv-insurance-zero) (AmountInvalid) · [Страховую оплату проводит регистратура своего филиала](scenarios.md#sc-inv-insurance-other-clinic) (NotClinicStaff)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 6</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-invoice-paybyinsurance-guard-0"></a>**policyNumber · nonEmpty → PolicyEmpty**
+  - **Условие выполнено · 8**
+    - [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance)
+    - [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied)
+    - [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full)
+    - [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck)
+    - [Страховую оплату проводит регистратура своего филиала](scenarios.md#sc-inv-insurance-other-clinic)
+    - [Страховкой — не больше остатка](scenarios.md#sc-inv-insurance-overpay)
+    - [Страховку по счёту применяют один раз](scenarios.md#sc-inv-insurance-twice)
+    - [Страховую оплату на 0 ₽ не принимают](scenarios.md#sc-inv-insurance-zero)
+  - **Отказ на этом условии · 1**
+    - [Страховая оплата — только с номером полиса](scenarios.md#sc-inv-insurance-policy-empty)
+- <a id="evidence-invoice-paybyinsurance-guard-1"></a>**amount · atLeast → AmountInvalid**
+  - **Условие выполнено · 7**
+    - [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance)
+    - [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied)
+    - [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full)
+    - [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck)
+    - [Страховую оплату проводит регистратура своего филиала](scenarios.md#sc-inv-insurance-other-clinic)
+    - [Страховкой — не больше остатка](scenarios.md#sc-inv-insurance-overpay)
+    - [Страховку по счёту применяют один раз](scenarios.md#sc-inv-insurance-twice)
+  - **Отказ на этом условии · 1**
+    - [Страховую оплату на 0 ₽ не принимают](scenarios.md#sc-inv-insurance-zero)
+- <a id="evidence-invoice-paybyinsurance-guard-2"></a>**clinicDesk → NotClinicStaff**
+  - **Условие выполнено · 6**
+    - [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance)
+    - [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied)
+    - [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full)
+    - [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck)
+    - [Страховкой — не больше остатка](scenarios.md#sc-inv-insurance-overpay)
+    - [Страховку по счёту применяют один раз](scenarios.md#sc-inv-insurance-twice)
+  - **Отказ на этом условии · 1**
+    - [Страховую оплату проводит регистратура своего филиала](scenarios.md#sc-inv-insurance-other-clinic)
+- <a id="evidence-invoice-paybyinsurance-guard-3"></a>**\!has(self.insurancePolicy) → InsuranceAlreadyUsed**
+  - **Условие выполнено · 5**
+    - [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance)
+    - [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied)
+    - [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full)
+    - [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck)
+    - [Страховкой — не больше остатка](scenarios.md#sc-inv-insurance-overpay)
+  - **Отказ на этом условии · 1**
+    - [Страховку по счёту применяют один раз](scenarios.md#sc-inv-insurance-twice)
+- <a id="evidence-invoice-paybyinsurance-guard-4"></a>**self.paid + input.amount &lt;= self.total → Overpayment**
+  - **Условие выполнено · 4**
+    - [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance)
+    - [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied)
+    - [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full)
+    - [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck)
+  - **Отказ на этом условии · 1**
+    - [Страховкой — не больше остатка](scenarios.md#sc-inv-insurance-overpay)
+- <a id="evidence-invoice-paybyinsurance-guard-5"></a>**insuranceCovers(self, input.policyNumber, input.amount) → InsuranceDenied**
+  - **Условие выполнено · 3**
+    - [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance)
+    - [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full)
+    - [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck)
+  - **Отказ на этом условии · 1**
+    - [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied)
+
+</details>
 
 <a id="cancelinvoice"></a>
 
@@ -1289,11 +1686,29 @@ stateDiagram-v2
 - **Когда:** «выставлен» → «отменён».
 - **Отказ по статусу:** «частично оплачен» — [HasPayments](#haspayments); «оплачен» — [HasPayments](#haspayments); «отменён», «возвращён» — [InvoiceClosed](#invoiceclosed) (конечные).
 - **Проверки:**
-   1. [управляющий филиала](#rule-invoice-clinicmanager) — иначе [NotClinicStaff](#notclinicstaff)
+   1. [управляющий филиала](#rule-invoice-clinicmanager) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-invoice-cancelinvoice-guard-1)
 - **Меняет:** `причина отмены` ← *причина*.
 - **События:** [Счёт отменён](#invoicecancelled).
 - **Примеры:** [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel)
 - **Отказы:** [Счёт с платежами не отменяют](scenarios.md#sc-inv-cancel-partly-paid) (HasPayments) · [Оплаченный счёт не отменяют — только возврат](scenarios.md#sc-inv-cancel-paid) (HasPayments) · [Управляющий другого филиала счёт не отменит](scenarios.md#sc-inv-cancel-other-clinic) (NotClinicStaff) · [Счёт отменяют только с причиной](scenarios.md#sc-inv-cancel-reason-empty) (ReasonEmpty)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-invoice-cancelinvoice-guard-0"></a>**reason · nonEmpty → ReasonEmpty**
+  - **Условие выполнено · 2**
+    - [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel)
+    - [Управляющий другого филиала счёт не отменит](scenarios.md#sc-inv-cancel-other-clinic)
+  - **Отказ на этом условии · 1**
+    - [Счёт отменяют только с причиной](scenarios.md#sc-inv-cancel-reason-empty)
+- <a id="evidence-invoice-cancelinvoice-guard-1"></a>**clinicManager → NotClinicStaff**
+  - **Условие выполнено · 1**
+    - [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel)
+  - **Отказ на этом условии · 1**
+    - [Управляющий другого филиала счёт не отменит](scenarios.md#sc-inv-cancel-other-clinic)
+
+</details>
 
 <a id="refund"></a>
 
@@ -1307,11 +1722,31 @@ stateDiagram-v2
 - **Когда:** «оплачен», «частично оплачен» → «возвращён».
 - **Отказ по статусу:** «выставлен» — [NothingToRefund](#nothingtorefund); «отменён», «возвращён» — [InvoiceClosed](#invoiceclosed) (конечные).
 - **Проверки:**
-   1. [управляющий филиала](#rule-invoice-clinicmanager) — иначе [NotClinicStaff](#notclinicstaff)
+   1. [управляющий филиала](#rule-invoice-clinicmanager) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-invoice-refund-guard-1)
 - **Меняет:** `причина возврата` ← *причина*.
 - **События:** [Оплата возвращена](#invoicerefunded).
 - **Примеры:** [Возврат оплаченного счёта — целиком](scenarios.md#sc-inv-refund) · [Частично оплаченный — возвращается всё оплаченное](scenarios.md#sc-inv-refund-partly-paid)
 - **Отказы:** [Возврат без причины — отказ](scenarios.md#sc-inv-refund-empty-reason) (ReasonEmpty) · [Без платежей возвращать нечего](scenarios.md#sc-inv-refund-unpaid) (NothingToRefund) · [Управляющий другого филиала возврат не делает](scenarios.md#sc-inv-refund-other-clinic) (NotClinicStaff)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-invoice-refund-guard-0"></a>**reason · nonEmpty → ReasonEmpty**
+  - **Условие выполнено · 3**
+    - [Возврат оплаченного счёта — целиком](scenarios.md#sc-inv-refund)
+    - [Управляющий другого филиала возврат не делает](scenarios.md#sc-inv-refund-other-clinic)
+    - [Частично оплаченный — возвращается всё оплаченное](scenarios.md#sc-inv-refund-partly-paid)
+  - **Отказ на этом условии · 1**
+    - [Возврат без причины — отказ](scenarios.md#sc-inv-refund-empty-reason)
+- <a id="evidence-invoice-refund-guard-1"></a>**clinicManager → NotClinicStaff**
+  - **Условие выполнено · 2**
+    - [Возврат оплаченного счёта — целиком](scenarios.md#sc-inv-refund)
+    - [Частично оплаченный — возвращается всё оплаченное](scenarios.md#sc-inv-refund-partly-paid)
+  - **Отказ на этом условии · 1**
+    - [Управляющий другого филиала возврат не делает](scenarios.md#sc-inv-refund-other-clinic)
+
+</details>
 
 <a id="invoice-views"></a>
 
@@ -1328,12 +1763,25 @@ stateDiagram-v2
 - **Кто:** владелец питомца, администратор регистратуры, управляющий филиалом.
 - **Параметры:** *ownerId* (строка).
 - **Проверки:**
-   1. **роль того, кто выполняет** ≠ «владелец питомца» **или** *ownerId* = **тот, кто выполняет** — иначе [NotYourRecord](#notyourrecord)
+   1. **роль того, кто выполняет** ≠ «владелец питомца» **или** *ownerId* = **тот, кто выполняет** — иначе [NotYourRecord](#notyourrecord) · [Сценарии](#evidence-invoice-invoicesofowner-guard-0)
 - **Показывает:** счёт, где `владелец` = *ownerId*.
 - **Порядок:** `выставлен` по убыванию, `счёт`.
 - **Страницами:** по 20 (не больше 100), следующая — после последней записи.
 - **Примеры:** [Владелец видит свои счета — последние первыми](scenarios.md#sc-inv-of-owner) · [Счета можно упорядочить по сумме — крупные первыми](scenarios.md#sc-inv-of-owner-by-sum)
 - **Отказы:** [Чужие счета владелец не видит](scenarios.md#sc-inv-of-owner-other) (NotYourRecord)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-invoice-invoicesofowner-guard-0"></a>**actor.role \!= 'Owner' \|\| input.ownerId == actor.id → NotYourRecord**
+  - **Условие выполнено · 2**
+    - [Владелец видит свои счета — последние первыми](scenarios.md#sc-inv-of-owner)
+    - [Счета можно упорядочить по сумме — крупные первыми](scenarios.md#sc-inv-of-owner-by-sum)
+  - **Отказ на этом условии · 1**
+    - [Чужие счета владелец не видит](scenarios.md#sc-inv-of-owner-other)
+
+</details>
 
 <a id="unpaidinvoices"></a>
 
@@ -1425,6 +1873,18 @@ stateDiagram-v2
 
 **Кто видит по id:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети; условие: [свой питомец или персонал филиала](#rule-visit-cansee). Если условие не выполнено — агрегат как будто не существует (404). **Примеры:** [Владелец открывает приём своего питомца](scenarios.md#sc-visit-read-owner) · [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) (NotFound)
 
+<details class="check-examples"><summary>Проверки чтения по id · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-visit-readguard-0"></a>**canSee → NotFound**
+  - **Условие выполнено · 1**
+    - [Владелец открывает приём своего питомца](scenarios.md#sc-visit-read-owner)
+  - **Отказ на этом условии · 1**
+    - [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic)
+
+</details>
+
 **Записи не удаляются** (@noDelete): удаление запрещено и в базе.
 
 <a id="visit-states"></a>
@@ -1495,11 +1955,36 @@ stateDiagram-v2
 - **Когда:** «идёт» — статус не меняется.
 - **Отказ по статусу:** «завершён» — [VisitClosed](#visitclosed) (конечные).
 - **Проверки:**
-   1. [врач филиала](#rule-visit-clinicvet) — иначе [NotClinicVet](#notclinicvet)
-   2. *диагноз* не указан **или** `диагноз.действует` = «действует» — иначе [DiagnosisInactive](#diagnosisinactive) *(только при вызове: кнопка может показаться, а команда — отказать)*
+   1. [врач филиала](#rule-visit-clinicvet) — иначе [NotClinicVet](#notclinicvet) · [Сценарии](#evidence-visit-recordexam-guard-1)
+   2. *диагноз* не указан **или** `диагноз.действует` = «действует» — иначе [DiagnosisInactive](#diagnosisinactive) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-recordexam-guard-2)
 - **Меняет:** `осмотр` ← *осмотр*; `диагноз` ← *диагноз*.
 - **Примеры:** [Врач записывает осмотр и диагноз](scenarios.md#sc-visit-exam)
 - **Отказы:** [Недействующий диагноз не поставить](scenarios.md#sc-visit-exam-inactive-diagnosis) (DiagnosisInactive) · [Осмотр записывает только врач филиала](scenarios.md#sc-visit-exam-nurse) (NotClinicVet) · [Осмотр без описания не записывают](scenarios.md#sc-visit-exam-empty) (ExamEmpty)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-visit-recordexam-guard-0"></a>**examination · nonEmpty → ExamEmpty**
+  - **Условие выполнено · 3**
+    - [Врач записывает осмотр и диагноз](scenarios.md#sc-visit-exam)
+    - [Недействующий диагноз не поставить](scenarios.md#sc-visit-exam-inactive-diagnosis)
+    - [Осмотр записывает только врач филиала](scenarios.md#sc-visit-exam-nurse)
+  - **Отказ на этом условии · 1**
+    - [Осмотр без описания не записывают](scenarios.md#sc-visit-exam-empty)
+- <a id="evidence-visit-recordexam-guard-1"></a>**clinicVet → NotClinicVet**
+  - **Условие выполнено · 2**
+    - [Врач записывает осмотр и диагноз](scenarios.md#sc-visit-exam)
+    - [Недействующий диагноз не поставить](scenarios.md#sc-visit-exam-inactive-diagnosis)
+  - **Отказ на этом условии · 1**
+    - [Осмотр записывает только врач филиала](scenarios.md#sc-visit-exam-nurse)
+- <a id="evidence-visit-recordexam-guard-2"></a>**\!has(input.diagnosisCode) \|\| diagnosis.status == 'Active' → DiagnosisInactive**
+  - **Условие выполнено · 1**
+    - [Врач записывает осмотр и диагноз](scenarios.md#sc-visit-exam)
+  - **Отказ на этом условии · 1**
+    - [Недействующий диагноз не поставить](scenarios.md#sc-visit-exam-inactive-diagnosis)
+
+</details>
 
 <a id="prescribe"></a>
 
@@ -1513,10 +1998,47 @@ stateDiagram-v2
 - **Когда:** «идёт» — статус не меняется.
 - **Отказ по статусу:** «завершён» — [VisitClosed](#visitclosed) (конечные).
 - **Проверки:**
-   1. [врач филиала](#rule-visit-clinicvet) — иначе [NotClinicVet](#notclinicvet)
+   1. [врач филиала](#rule-visit-clinicvet) — иначе [NotClinicVet](#notclinicvet) · [Сценарии](#evidence-visit-prescribe-guard-3)
 - **Меняет:** `назначения` ← `назначения` + {{drug: *препарат*, dosage: *как принимать*, days: *дней*}}.
 - **Примеры:** [Врач назначает лечение](scenarios.md#sc-visit-prescribe) · [Назначение на 1 день принимается](scenarios.md#sc-visit-prescribe-one-day)
 - **Отказы:** [Срок лечения — хотя бы день](scenarios.md#sc-visit-prescribe-days) (DaysInvalid) · [Назначение без препарата не принимают](scenarios.md#sc-visit-prescribe-drug-empty) (DrugEmpty) · [Назначение без дозировки не принимают](scenarios.md#sc-visit-prescribe-dosage-empty) (DosageEmpty) · [Назначает врач своего филиала](scenarios.md#sc-visit-prescribe-other-clinic) (NotClinicVet)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 4</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-visit-prescribe-guard-0"></a>**drug · nonEmpty → DrugEmpty**
+  - **Условие выполнено · 5**
+    - [Врач назначает лечение](scenarios.md#sc-visit-prescribe)
+    - [Срок лечения — хотя бы день](scenarios.md#sc-visit-prescribe-days)
+    - [Назначение без дозировки не принимают](scenarios.md#sc-visit-prescribe-dosage-empty)
+    - [Назначение на 1 день принимается](scenarios.md#sc-visit-prescribe-one-day)
+    - [Назначает врач своего филиала](scenarios.md#sc-visit-prescribe-other-clinic)
+  - **Отказ на этом условии · 1**
+    - [Назначение без препарата не принимают](scenarios.md#sc-visit-prescribe-drug-empty)
+- <a id="evidence-visit-prescribe-guard-1"></a>**dosage · nonEmpty → DosageEmpty**
+  - **Условие выполнено · 4**
+    - [Врач назначает лечение](scenarios.md#sc-visit-prescribe)
+    - [Срок лечения — хотя бы день](scenarios.md#sc-visit-prescribe-days)
+    - [Назначение на 1 день принимается](scenarios.md#sc-visit-prescribe-one-day)
+    - [Назначает врач своего филиала](scenarios.md#sc-visit-prescribe-other-clinic)
+  - **Отказ на этом условии · 1**
+    - [Назначение без дозировки не принимают](scenarios.md#sc-visit-prescribe-dosage-empty)
+- <a id="evidence-visit-prescribe-guard-2"></a>**days · atLeast → DaysInvalid**
+  - **Условие выполнено · 3**
+    - [Врач назначает лечение](scenarios.md#sc-visit-prescribe)
+    - [Назначение на 1 день принимается](scenarios.md#sc-visit-prescribe-one-day)
+    - [Назначает врач своего филиала](scenarios.md#sc-visit-prescribe-other-clinic)
+  - **Отказ на этом условии · 1**
+    - [Срок лечения — хотя бы день](scenarios.md#sc-visit-prescribe-days)
+- <a id="evidence-visit-prescribe-guard-3"></a>**clinicVet → NotClinicVet**
+  - **Условие выполнено · 2**
+    - [Врач назначает лечение](scenarios.md#sc-visit-prescribe)
+    - [Назначение на 1 день принимается](scenarios.md#sc-visit-prescribe-one-day)
+  - **Отказ на этом условии · 1**
+    - [Назначает врач своего филиала](scenarios.md#sc-visit-prescribe-other-clinic)
+
+</details>
 
 <a id="addservice"></a>
 
@@ -1529,12 +2051,37 @@ stateDiagram-v2
 - **Когда:** «идёт» — статус не меняется.
 - **Отказ по статусу:** «завершён» — [VisitClosed](#visitclosed) (конечные).
 - **Проверки:**
-   1. [врач или медсестра филиала](#rule-visit-clinicmedic) — иначе [NotClinicStaff](#notclinicstaff)
-   2. `услуга.действует` = «действует» — иначе [ServiceInactive](#serviceinactive) *(только при вызове: кнопка может показаться, а команда — отказать)*
-   3. не (*услуга* ∈ `услуги`) — иначе [ServiceAlreadyAdded](#servicealreadyadded) *(только при вызове: кнопка может показаться, а команда — отказать)*
+   1. [врач или медсестра филиала](#rule-visit-clinicmedic) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-visit-addservice-guard-0)
+   2. `услуга.действует` = «действует» — иначе [ServiceInactive](#serviceinactive) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-addservice-guard-1)
+   3. не (*услуга* ∈ `услуги`) — иначе [ServiceAlreadyAdded](#servicealreadyadded) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-addservice-guard-2)
 - **Меняет:** `услуги` ← `услуги` + {*услуга*}.
 - **Примеры:** [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service)
 - **Отказы:** [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) (ServiceAlreadyAdded) · [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive) (ServiceInactive) · [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic) (NotClinicStaff) · [Завершённый приём не меняется](scenarios.md#sc-visit-closed) (VisitClosed)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-visit-addservice-guard-0"></a>**clinicMedic → NotClinicStaff**
+  - **Условие выполнено · 3**
+    - [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service)
+    - [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive)
+    - [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice)
+  - **Отказ на этом условии · 1**
+    - [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic)
+- <a id="evidence-visit-addservice-guard-1"></a>**service.status == 'Active' → ServiceInactive**
+  - **Условие выполнено · 2**
+    - [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service)
+    - [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice)
+  - **Отказ на этом условии · 1**
+    - [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive)
+- <a id="evidence-visit-addservice-guard-2"></a>**\!(input.serviceCode in self.serviceCodes) → ServiceAlreadyAdded**
+  - **Условие выполнено · 1**
+    - [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service)
+  - **Отказ на этом условии · 1**
+    - [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice)
+
+</details>
 
 <a id="removeservice"></a>
 
@@ -1545,11 +2092,29 @@ stateDiagram-v2
 - **Когда:** «идёт» — статус не меняется.
 - **Отказ по статусу:** «завершён» — [VisitClosed](#visitclosed) (конечные).
 - **Проверки:**
-   1. [врач или медсестра филиала](#rule-visit-clinicmedic) — иначе [NotClinicStaff](#notclinicstaff)
-   2. *услуга* ∈ `услуги` — иначе [ServiceNotAdded](#servicenotadded) *(только при вызове: кнопка может показаться, а команда — отказать)*
+   1. [врач или медсестра филиала](#rule-visit-clinicmedic) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-visit-removeservice-guard-0)
+   2. *услуга* ∈ `услуги` — иначе [ServiceNotAdded](#servicenotadded) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-removeservice-guard-1)
 - **Меняет:** `услуги` ← `услуги` без *услуга*.
 - **Примеры:** [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service)
 - **Отказы:** [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent) (ServiceNotAdded) · [Услугу убирает персонал своего филиала](scenarios.md#sc-visit-remove-service-other-clinic) (NotClinicStaff)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-visit-removeservice-guard-0"></a>**clinicMedic → NotClinicStaff**
+  - **Условие выполнено · 2**
+    - [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service)
+    - [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent)
+  - **Отказ на этом условии · 1**
+    - [Услугу убирает персонал своего филиала](scenarios.md#sc-visit-remove-service-other-clinic)
+- <a id="evidence-visit-removeservice-guard-1"></a>**input.serviceCode in self.serviceCodes → ServiceNotAdded**
+  - **Условие выполнено · 1**
+    - [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service)
+  - **Отказ на этом условии · 1**
+    - [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent)
+
+</details>
 
 <a id="vaccinate"></a>
 
@@ -1562,12 +2127,43 @@ stateDiagram-v2
 - **Когда:** «идёт» → «идёт».
 - **Отказ по статусу:** «завершён» — [VisitClosed](#visitclosed) (конечные).
 - **Проверки:**
-   1. [врач или медсестра филиала](#rule-visit-clinicmedic) — иначе [NotClinicStaff](#notclinicstaff)
-   2. `вакцина.действует` = «действует» — иначе [VaccineInactive](#vaccineinactive) *(только при вызове: кнопка может показаться, а команда — отказать)*
-   3. не (*вакцина* ∈ `прививки`) — иначе [AlreadyVaccinated](#alreadyvaccinated) *(только при вызове: кнопка может показаться, а команда — отказать)*
+   1. [врач или медсестра филиала](#rule-visit-clinicmedic) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-visit-vaccinate-guard-0)
+   2. `вакцина.действует` = «действует» — иначе [VaccineInactive](#vaccineinactive) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-vaccinate-guard-1)
+   3. не (*вакцина* ∈ `прививки`) — иначе [AlreadyVaccinated](#alreadyvaccinated) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-vaccinate-guard-2)
 - **Меняет:** `прививки` ← `прививки` + {*вакцина*}; вызывает: [Записать прививку](#recordvaccination).
 - **Примеры:** [Прививка — срок следующей через год, прежняя заменена](scenarios.md#sc-visit-vaccinate) · [Интервал прививок — по виду животного, как его задал администратор](scenarios.md#sc-visit-vaccinate-interval) · [Прививку сделали до срока — действующая прежняя тоже заменяется](scenarios.md#sc-visit-vaccinate-active)
 - **Отказы:** [Одной вакциной на приёме — один раз](scenarios.md#sc-visit-vaccinate-twice) (AlreadyVaccinated) · [Недействующей вакциной не привить](scenarios.md#sc-visit-vaccinate-inactive) (VaccineInactive) · [Прививку делает персонал своего филиала](scenarios.md#sc-visit-vaccinate-other-clinic) (NotClinicStaff)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-visit-vaccinate-guard-0"></a>**clinicMedic → NotClinicStaff**
+  - **Условие выполнено · 5**
+    - [Прививка — срок следующей через год, прежняя заменена](scenarios.md#sc-visit-vaccinate)
+    - [Прививку сделали до срока — действующая прежняя тоже заменяется](scenarios.md#sc-visit-vaccinate-active)
+    - [Недействующей вакциной не привить](scenarios.md#sc-visit-vaccinate-inactive)
+    - [Интервал прививок — по виду животного, как его задал администратор](scenarios.md#sc-visit-vaccinate-interval)
+    - [Одной вакциной на приёме — один раз](scenarios.md#sc-visit-vaccinate-twice)
+  - **Отказ на этом условии · 1**
+    - [Прививку делает персонал своего филиала](scenarios.md#sc-visit-vaccinate-other-clinic)
+- <a id="evidence-visit-vaccinate-guard-1"></a>**vaccine.status == 'Active' → VaccineInactive**
+  - **Условие выполнено · 4**
+    - [Прививка — срок следующей через год, прежняя заменена](scenarios.md#sc-visit-vaccinate)
+    - [Прививку сделали до срока — действующая прежняя тоже заменяется](scenarios.md#sc-visit-vaccinate-active)
+    - [Интервал прививок — по виду животного, как его задал администратор](scenarios.md#sc-visit-vaccinate-interval)
+    - [Одной вакциной на приёме — один раз](scenarios.md#sc-visit-vaccinate-twice)
+  - **Отказ на этом условии · 1**
+    - [Недействующей вакциной не привить](scenarios.md#sc-visit-vaccinate-inactive)
+- <a id="evidence-visit-vaccinate-guard-2"></a>**\!(input.vaccineCode in self.vaccineCodes) → AlreadyVaccinated**
+  - **Условие выполнено · 3**
+    - [Прививка — срок следующей через год, прежняя заменена](scenarios.md#sc-visit-vaccinate)
+    - [Прививку сделали до срока — действующая прежняя тоже заменяется](scenarios.md#sc-visit-vaccinate-active)
+    - [Интервал прививок — по виду животного, как его задал администратор](scenarios.md#sc-visit-vaccinate-interval)
+  - **Отказ на этом условии · 1**
+    - [Одной вакциной на приёме — один раз](scenarios.md#sc-visit-vaccinate-twice)
+
+</details>
 
 <a id="complete"></a>
 
@@ -1579,12 +2175,36 @@ stateDiagram-v2
 - **Когда:** «идёт» → «завершён».
 - **Отказ по статусу:** «завершён» — [VisitClosed](#visitclosed) (конечные).
 - **Проверки:**
-   1. [врач филиала](#rule-visit-clinicvet) — иначе [NotClinicVet](#notclinicvet)
-   2. `осмотр` указан — иначе [ExamMissing](#exammissing)
+   1. [врач филиала](#rule-visit-clinicvet) — иначе [NotClinicVet](#notclinicvet) · [Сценарии](#evidence-visit-complete-guard-0)
+   2. `осмотр` указан — иначе [ExamMissing](#exammissing) · [Сценарии](#evidence-visit-complete-guard-1)
 - **Меняет:** `завершён` ← now; создаёт: счёт в статусе «выставлен» (`приём` ← `приём`, `филиал` ← `филиал`, `питомец` ← `питомец`, `владелец` ← `владелец`, `строки` ← {serviceCode: `код`, title: `название`, price: `цена, коп.`} по `услуги`, `сумма, коп.` ← сумма `цена, коп.` по `услуги`, `оплачено, коп.` ← 0, `платежи` ← пусто, `выставлен` ← now) — если `услуги` не пусто; вызывает: [Завершить: приём окончен](#completevisit).
 - **События:** [Приём завершён](#visitcompleted), [Счёт выставлен](#invoiceissued) (о созданном).
 - **Примеры:** [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete) · [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services)
 - **Отказы:** [Без осмотра приём не завершить](scenarios.md#sc-visit-complete-no-exam) (ExamMissing) · [Запись без отметки о приходе приёмом не завершить](scenarios.md#sc-visit-complete-not-checked-in) (NotCheckedIn) · [По заявке приём не завершить](scenarios.md#sc-visit-complete-requested) (NotCheckedIn) · [Приём завершает врач своего филиала](scenarios.md#sc-visit-complete-other-clinic) (NotClinicVet)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-visit-complete-guard-0"></a>**clinicVet → NotClinicVet**
+  - **Условие выполнено · 5**
+    - [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete)
+    - [Без осмотра приём не завершить](scenarios.md#sc-visit-complete-no-exam)
+    - [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services)
+    - [Запись без отметки о приходе приёмом не завершить](scenarios.md#sc-visit-complete-not-checked-in)
+    - [По заявке приём не завершить](scenarios.md#sc-visit-complete-requested)
+  - **Отказ на этом условии · 1**
+    - [Приём завершает врач своего филиала](scenarios.md#sc-visit-complete-other-clinic)
+- <a id="evidence-visit-complete-guard-1"></a>**has(self.examination) → ExamMissing**
+  - **Условие выполнено · 4**
+    - [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete)
+    - [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services)
+    - [Запись без отметки о приходе приёмом не завершить](scenarios.md#sc-visit-complete-not-checked-in)
+    - [По заявке приём не завершить](scenarios.md#sc-visit-complete-requested)
+  - **Отказ на этом условии · 1**
+    - [Без осмотра приём не завершить](scenarios.md#sc-visit-complete-no-exam)
+
+</details>
 
 <a id="visit-views"></a>
 
@@ -1601,11 +2221,23 @@ stateDiagram-v2
 - **Кто:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.
 - **Параметры:** *petId* (ссылка: питомец).
 - **Проверки:**
-   1. **роль того, кто выполняет** ≠ «владелец питомца» **или** `petId.владелец` = **тот, кто выполняет** — иначе [NotYourPet](#notyourpet)
+   1. **роль того, кто выполняет** ≠ «владелец питомца» **или** `petId.владелец` = **тот, кто выполняет** — иначе [NotYourPet](#notyourpet) · [Сценарии](#evidence-visit-visitsofpet-guard-0)
 - **Показывает:** приём, где `питомец` = *petId*.
 - **Порядок:** `начат` по убыванию, `приём`.
 - **Примеры:** [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history)
 - **Отказы:** [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other) (NotYourPet) · [Питомец не указан — ошибка ввода, а не «не найдено»](scenarios.md#sc-visit-pet-history-empty) (InvalidInput)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-visit-visitsofpet-guard-0"></a>**actor.role \!= 'Owner' \|\| pet.ownerId == actor.id → NotYourPet**
+  - **Условие выполнено · 1**
+    - [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history)
+  - **Отказ на этом условии · 1**
+    - [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other)
+
+</details>
 
 <a id="visit-invariants"></a>
 
@@ -1652,6 +2284,18 @@ stateDiagram-v2
 <a id="read-vaccination"></a>
 
 **Кто видит по id:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети; условие: [свой питомец](#rule-vaccination-cansee). Если условие не выполнено — агрегат как будто не существует (404). **Примеры:** [Владелец открывает прививку своего питомца](scenarios.md#sc-vacc-read-owner) · [Чужая прививка для владельца не существует](scenarios.md#sc-vacc-read-other-owner) (NotFound)
+
+<details class="check-examples"><summary>Проверки чтения по id · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-vaccination-readguard-0"></a>**canSee → NotFound**
+  - **Условие выполнено · 1**
+    - [Владелец открывает прививку своего питомца](scenarios.md#sc-vacc-read-owner)
+  - **Отказ на этом условии · 1**
+    - [Чужая прививка для владельца не существует](scenarios.md#sc-vacc-read-other-owner)
+
+</details>
 
 **Записи не удаляются** (@noDelete): удаление запрещено и в базе.
 
@@ -1722,12 +2366,30 @@ stateDiagram-v2
 - **Когда:** «действует» — статус не меняется.
 - **Отказ по статусу:** «просрочена» — [AlreadyOverdue](#alreadyoverdue); «заменена новой» — [VaccinationRenewed](#vaccinationrenewed) (конечные).
 - **Проверки:**
-   1. date(now) ≥ `срок следующей` − 7 дн. — иначе [NotDueSoon](#notduesoon)
-   2. `напомнили за неделю` не указан — иначе [AlreadyRemindedSoon](#alreadyremindedsoon)
+   1. date(now) ≥ `срок следующей` − 7 дн. — иначе [NotDueSoon](#notduesoon) · [Сценарии](#evidence-vaccination-remindsoon-guard-0)
+   2. `напомнили за неделю` не указан — иначе [AlreadyRemindedSoon](#alreadyremindedsoon) · [Сценарии](#evidence-vaccination-remindsoon-guard-1)
 - **Меняет:** `напомнили за неделю` ← now.
 - **События:** [Скоро срок прививки](#vaccinationduesoon).
 - **Примеры:** [За неделю до срока — напоминание](scenarios.md#sc-vacc-remind-soon)
 - **Отказы:** [Раньше чем за неделю не напоминают](scenarios.md#sc-vacc-remind-soon-early) (NotDueSoon) · [За неделю напоминают один раз](scenarios.md#sc-vacc-remind-soon-twice) (AlreadyRemindedSoon) · [Просроченной не напоминают за неделю](scenarios.md#sc-vacc-overdue-no-remind) (AlreadyOverdue)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-vaccination-remindsoon-guard-0"></a>**date(now) &gt;= addDays(self.dueOn, -7) → NotDueSoon**
+  - **Условие выполнено · 2**
+    - [За неделю до срока — напоминание](scenarios.md#sc-vacc-remind-soon)
+    - [За неделю напоминают один раз](scenarios.md#sc-vacc-remind-soon-twice)
+  - **Отказ на этом условии · 1**
+    - [Раньше чем за неделю не напоминают](scenarios.md#sc-vacc-remind-soon-early)
+- <a id="evidence-vaccination-remindsoon-guard-1"></a>**\!has(self.remindedSoonAt) → AlreadyRemindedSoon**
+  - **Условие выполнено · 1**
+    - [За неделю до срока — напоминание](scenarios.md#sc-vacc-remind-soon)
+  - **Отказ на этом условии · 1**
+    - [За неделю напоминают один раз](scenarios.md#sc-vacc-remind-soon-twice)
+
+</details>
 
 <a id="reminddue"></a>
 
@@ -1739,12 +2401,30 @@ stateDiagram-v2
 - **Когда:** «действует» — статус не меняется.
 - **Отказ по статусу:** «просрочена» — [AlreadyOverdue](#alreadyoverdue); «заменена новой» — [VaccinationRenewed](#vaccinationrenewed) (конечные).
 - **Проверки:**
-   1. date(now) ≥ `срок следующей` — иначе [NotDueYet](#notdueyet)
-   2. `напомнили в срок` не указан — иначе [AlreadyRemindedDue](#alreadyremindeddue)
+   1. date(now) ≥ `срок следующей` — иначе [NotDueYet](#notdueyet) · [Сценарии](#evidence-vaccination-reminddue-guard-0)
+   2. `напомнили в срок` не указан — иначе [AlreadyRemindedDue](#alreadyremindeddue) · [Сценарии](#evidence-vaccination-reminddue-guard-1)
 - **Меняет:** `напомнили в срок` ← now.
 - **События:** [Срок прививки](#vaccinationdue).
 - **Примеры:** [В день срока — напоминание записаться](scenarios.md#sc-vacc-remind-due)
 - **Отказы:** [До срока «в срок» не напоминают](scenarios.md#sc-vacc-remind-due-early) (NotDueYet) · [В срок напоминают один раз](scenarios.md#sc-vacc-remind-due-twice) (AlreadyRemindedDue) · [Просроченной не напоминают в срок](scenarios.md#sc-vacc-overdue-no-remind-due) (AlreadyOverdue) · [О заменённой прививке не напоминают](scenarios.md#sc-vacc-renewed) (VaccinationRenewed)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-vaccination-reminddue-guard-0"></a>**date(now) &gt;= self.dueOn → NotDueYet**
+  - **Условие выполнено · 2**
+    - [В день срока — напоминание записаться](scenarios.md#sc-vacc-remind-due)
+    - [В срок напоминают один раз](scenarios.md#sc-vacc-remind-due-twice)
+  - **Отказ на этом условии · 1**
+    - [До срока «в срок» не напоминают](scenarios.md#sc-vacc-remind-due-early)
+- <a id="evidence-vaccination-reminddue-guard-1"></a>**\!has(self.remindedDueAt) → AlreadyRemindedDue**
+  - **Условие выполнено · 1**
+    - [В день срока — напоминание записаться](scenarios.md#sc-vacc-remind-due)
+  - **Отказ на этом условии · 1**
+    - [В срок напоминают один раз](scenarios.md#sc-vacc-remind-due-twice)
+
+</details>
 
 <a id="markoverdue"></a>
 
@@ -1756,10 +2436,22 @@ stateDiagram-v2
 - **Когда:** «действует» → «просрочена».
 - **Отказ по статусу:** «просрочена» — [AlreadyOverdue](#alreadyoverdue); «заменена новой» — [VaccinationRenewed](#vaccinationrenewed) (конечные).
 - **Проверки:**
-   1. date(now) > `срок следующей` — иначе [NotOverdueYet](#notoverdueyet)
+   1. date(now) > `срок следующей` — иначе [NotOverdueYet](#notoverdueyet) · [Сценарии](#evidence-vaccination-markoverdue-guard-0)
 - **События:** [Прививка просрочена](#vaccinationoverdue).
 - **Примеры:** [На следующий день после срока — просрочена](scenarios.md#sc-vacc-overdue)
 - **Отказы:** [В день срока ещё не просрочена](scenarios.md#sc-vacc-overdue-due-day) (NotOverdueYet) · [Просрочку отмечают один раз](scenarios.md#sc-vacc-overdue-twice) (AlreadyOverdue)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-vaccination-markoverdue-guard-0"></a>**date(now) &gt; self.dueOn → NotOverdueYet**
+  - **Условие выполнено · 1**
+    - [На следующий день после срока — просрочена](scenarios.md#sc-vacc-overdue)
+  - **Отказ на этом условии · 1**
+    - [В день срока ещё не просрочена](scenarios.md#sc-vacc-overdue-due-day)
+
+</details>
 
 <a id="renew"></a>
 
@@ -1788,11 +2480,23 @@ stateDiagram-v2
 - **Кто:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.
 - **Параметры:** *petId* (ссылка: питомец).
 - **Проверки:**
-   1. **роль того, кто выполняет** ≠ «владелец питомца» **или** `petId.владелец` = **тот, кто выполняет** — иначе [NotYourPet](#notyourpet)
+   1. **роль того, кто выполняет** ≠ «владелец питомца» **или** `petId.владелец` = **тот, кто выполняет** — иначе [NotYourPet](#notyourpet) · [Сценарии](#evidence-vaccination-vaccinationsofpet-guard-0)
 - **Показывает:** прививка, где `питомец` = *petId* **и** `статус` ≠ «заменена новой».
 - **Порядок:** `срок следующей`, `прививка`.
 - **Примеры:** [Прививки питомца — ближайший срок первым, заменённые не видны](scenarios.md#sc-vacc-pet-list)
 - **Отказы:** [Прививки чужого питомца владелец не видит](scenarios.md#sc-vacc-pet-list-other) (NotYourPet)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-vaccination-vaccinationsofpet-guard-0"></a>**actor.role \!= 'Owner' \|\| pet.ownerId == actor.id → NotYourPet**
+  - **Условие выполнено · 1**
+    - [Прививки питомца — ближайший срок первым, заменённые не видны](scenarios.md#sc-vacc-pet-list)
+  - **Отказ на этом условии · 1**
+    - [Прививки чужого питомца владелец не видит](scenarios.md#sc-vacc-pet-list-other)
+
+</details>
 
 <a id="duesoonvaccinations"></a>
 
@@ -1868,6 +2572,18 @@ stateDiagram-v2
 
 **Кто видит по id:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом; условие: [свой питомец](#rule-pet-ownpet). Если условие не выполнено — агрегат как будто не существует (404). **Примеры:** [Владелец открывает своего питомца](scenarios.md#sc-pet-read-own) · [Чужой питомец для владельца не существует](scenarios.md#sc-pet-read-other) (NotFound)
 
+<details class="check-examples"><summary>Проверки чтения по id · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-pet-readguard-0"></a>**ownPet → NotFound**
+  - **Условие выполнено · 1**
+    - [Владелец открывает своего питомца](scenarios.md#sc-pet-read-own)
+  - **Отказ на этом условии · 1**
+    - [Чужой питомец для владельца не существует](scenarios.md#sc-pet-read-other)
+
+</details>
+
 **Записи не удаляются** (@noDelete): удаление запрещено и в базе.
 
 **Связанные (только чтение):** `appointments` — запись на приём, у которых `питомец` = id; `vaccinations` — прививка, у которых `питомец` = id.
@@ -1938,10 +2654,28 @@ stateDiagram-v2
 - **Когда:** «жив» — статус не меняется.
 - **Отказ по статусу:** «умер» — [PetDeceased](#petdeceased) (конечные).
 - **Проверки:**
-   1. [свой питомец](#rule-pet-ownpet) — иначе [NotYourPet](#notyourpet)
+   1. [свой питомец](#rule-pet-ownpet) — иначе [NotYourPet](#notyourpet) · [Сценарии](#evidence-pet-updatepet-guard-1)
 - **Меняет:** `кличка` ← *name*; `дата рождения` ← *birthDate*; `окрас` ← *color*; `особые приметы` ← *specialMarks*.
 - **Примеры:** [Владелец уточняет сведения о питомце](scenarios.md#sc-pet-update)
 - **Отказы:** [Чужого питомца владелец не меняет](scenarios.md#sc-pet-update-other) (NotYourPet) · [Кличку питомца не стирают](scenarios.md#sc-pet-update-name-empty) (NameEmpty)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-pet-updatepet-guard-0"></a>**name · nonEmpty → NameEmpty**
+  - **Условие выполнено · 2**
+    - [Владелец уточняет сведения о питомце](scenarios.md#sc-pet-update)
+    - [Чужого питомца владелец не меняет](scenarios.md#sc-pet-update-other)
+  - **Отказ на этом условии · 1**
+    - [Кличку питомца не стирают](scenarios.md#sc-pet-update-name-empty)
+- <a id="evidence-pet-updatepet-guard-1"></a>**ownPet → NotYourPet**
+  - **Условие выполнено · 1**
+    - [Владелец уточняет сведения о питомце](scenarios.md#sc-pet-update)
+  - **Отказ на этом условии · 1**
+    - [Чужого питомца владелец не меняет](scenarios.md#sc-pet-update-other)
+
+</details>
 
 <a id="setchip"></a>
 
@@ -1958,6 +2692,19 @@ stateDiagram-v2
 - **Примеры:** [Врач записывает номер чипа](scenarios.md#sc-pet-chip)
 - **Отказы:** [Номер чипа уже у другого питомца](scenarios.md#sc-pet-chip-taken) (ChipTaken) · [Номер чипа — 15 цифр](scenarios.md#sc-pet-chip-invalid) (ChipInvalid)
 
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-pet-setchip-guard-0"></a>**chipNumber · matches → ChipInvalid**
+  - **Условие выполнено · 2**
+    - [Врач записывает номер чипа](scenarios.md#sc-pet-chip)
+    - [Номер чипа уже у другого питомца](scenarios.md#sc-pet-chip-taken)
+  - **Отказ на этом условии · 1**
+    - [Номер чипа — 15 цифр](scenarios.md#sc-pet-chip-invalid)
+
+</details>
+
 <a id="addallergy"></a>
 
 #### Добавить аллергию · `AddAllergy`
@@ -1968,10 +2715,28 @@ stateDiagram-v2
 - **Когда:** «жив» — статус не меняется.
 - **Отказ по статусу:** «умер» — [PetDeceased](#petdeceased) (конечные).
 - **Проверки:**
-   1. не (*allergy* ∈ `аллергии`) — иначе [AllergyKnown](#allergyknown) *(только при вызове: кнопка может показаться, а команда — отказать)*
+   1. не (*allergy* ∈ `аллергии`) — иначе [AllergyKnown](#allergyknown) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-pet-addallergy-guard-1)
 - **Меняет:** `аллергии` ← `аллергии` + {*allergy*}.
 - **Примеры:** [Медсестра добавляет аллергию](scenarios.md#sc-pet-allergy)
 - **Отказы:** [Аллергия уже записана](scenarios.md#sc-pet-allergy-known) (AllergyKnown) · [Сведения умершего питомца не меняются](scenarios.md#sc-pet-deceased-update) (PetDeceased) · [Пустую аллергию не записывают](scenarios.md#sc-pet-allergy-empty) (NameEmpty)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-pet-addallergy-guard-0"></a>**allergy · nonEmpty → NameEmpty**
+  - **Условие выполнено · 2**
+    - [Медсестра добавляет аллергию](scenarios.md#sc-pet-allergy)
+    - [Аллергия уже записана](scenarios.md#sc-pet-allergy-known)
+  - **Отказ на этом условии · 1**
+    - [Пустую аллергию не записывают](scenarios.md#sc-pet-allergy-empty)
+- <a id="evidence-pet-addallergy-guard-1"></a>**\!(input.allergy in self.allergies) → AllergyKnown**
+  - **Условие выполнено · 1**
+    - [Медсестра добавляет аллергию](scenarios.md#sc-pet-allergy)
+  - **Отказ на этом условии · 1**
+    - [Аллергия уже записана](scenarios.md#sc-pet-allergy-known)
+
+</details>
 
 <a id="removeallergy"></a>
 
@@ -1982,10 +2747,22 @@ stateDiagram-v2
 - **Когда:** «жив» — статус не меняется.
 - **Отказ по статусу:** «умер» — [PetDeceased](#petdeceased) (конечные).
 - **Проверки:**
-   1. *allergy* ∈ `аллергии` — иначе [AllergyUnknown](#allergyunknown) *(только при вызове: кнопка может показаться, а команда — отказать)*
+   1. *allergy* ∈ `аллергии` — иначе [AllergyUnknown](#allergyunknown) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-pet-removeallergy-guard-0)
 - **Меняет:** `аллергии` ← `аллергии` без *allergy*.
 - **Примеры:** [Врач убирает аллергию](scenarios.md#sc-pet-allergy-remove)
 - **Отказы:** [Убрать можно только записанную аллергию](scenarios.md#sc-pet-allergy-remove-unknown) (AllergyUnknown)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-pet-removeallergy-guard-0"></a>**input.allergy in self.allergies → AllergyUnknown**
+  - **Условие выполнено · 1**
+    - [Врач убирает аллергию](scenarios.md#sc-pet-allergy-remove)
+  - **Отказ на этом условии · 1**
+    - [Убрать можно только записанную аллергию](scenarios.md#sc-pet-allergy-remove-unknown)
+
+</details>
 
 <a id="updateextra"></a>
 
@@ -2042,11 +2819,23 @@ stateDiagram-v2
 - **Кто:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.
 - **Параметры:** *ownerId* (строка).
 - **Проверки:**
-   1. **роль того, кто выполняет** ≠ «владелец питомца» **или** *ownerId* = **тот, кто выполняет** — иначе [NotYourRecord](#notyourrecord)
+   1. **роль того, кто выполняет** ≠ «владелец питомца» **или** *ownerId* = **тот, кто выполняет** — иначе [NotYourRecord](#notyourrecord) · [Сценарии](#evidence-pet-petsofowner-guard-0)
 - **Показывает:** питомец, где `владелец` = *ownerId*.
 - **Порядок:** `кличка`, `номер питомца`.
 - **Примеры:** [Владелец видит своих питомцев](scenarios.md#sc-pet-of-owner)
 - **Отказы:** [Чужих питомцев владелец не видит](scenarios.md#sc-pet-of-other-owner) (NotYourRecord)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-pet-petsofowner-guard-0"></a>**actor.role \!= 'Owner' \|\| input.ownerId == actor.id → NotYourRecord**
+  - **Условие выполнено · 1**
+    - [Владелец видит своих питомцев](scenarios.md#sc-pet-of-owner)
+  - **Отказ на этом условии · 1**
+    - [Чужих питомцев владелец не видит](scenarios.md#sc-pet-of-other-owner)
+
+</details>
 
 <a id="petbychip"></a>
 
@@ -2103,6 +2892,19 @@ stateDiagram-v2
 <a id="read-appointment"></a>
 
 **Кто видит по id:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети; условие: [своя запись или персонал филиала](#rule-appointment-cansee). Если условие не выполнено — агрегат как будто не существует (404). **Примеры:** [Владелец открывает свою запись](scenarios.md#sc-appt-read-owner) · [Чужая запись для владельца не существует](scenarios.md#sc-appt-read-other-owner) (NotFound) · [Персонал другого филиала запись не видит](scenarios.md#sc-appt-read-staff-other-clinic) (NotFound)
+
+<details class="check-examples"><summary>Проверки чтения по id · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-appointment-readguard-0"></a>**canSee → NotFound**
+  - **Условие выполнено · 1**
+    - [Владелец открывает свою запись](scenarios.md#sc-appt-read-owner)
+  - **Отказ на этом условии · 2**
+    - [Чужая запись для владельца не существует](scenarios.md#sc-appt-read-other-owner)
+    - [Персонал другого филиала запись не видит](scenarios.md#sc-appt-read-staff-other-clinic)
+
+</details>
 
 **Записи не удаляются** (@noDelete): удаление запрещено и в базе.
 
@@ -2203,17 +3005,116 @@ stateDiagram-v2
 - **Создаёт:** «Запись на приём» в статусе «заявка»; id — новый.
 - **Отказ по статусу:** «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Проверки:**
-   1. *ownerId* = **тот, кто выполняет** — иначе [NotYourRecord](#notyourrecord)
-   2. `petId.владелец` = *ownerId* — иначе [NotYourPet](#notyourpet)
-   3. `ownerId.статус` = «активен» — иначе [OwnerBlocked](#ownerblocked)
-   4. `petId.статус` = «жив» — иначе [PetDeceased](#petdeceased)
-   5. `clinicId.статус` = «работает» — иначе [ClinicSuspended](#clinicsuspended)
-   6. *vetId* ∈ `clinicId.врачи` — иначе [NotClinicVet](#notclinicvet)
-   7. *startsAt* > now — иначе [StartsInPast](#startsinpast)
+   1. *ownerId* = **тот, кто выполняет** — иначе [NotYourRecord](#notyourrecord) · [Сценарии](#evidence-appointment-request-guard-1)
+   2. `petId.владелец` = *ownerId* — иначе [NotYourPet](#notyourpet) · [Сценарии](#evidence-appointment-request-guard-2)
+   3. `ownerId.статус` = «активен» — иначе [OwnerBlocked](#ownerblocked) · [Сценарии](#evidence-appointment-request-guard-3)
+   4. `petId.статус` = «жив» — иначе [PetDeceased](#petdeceased) · [Сценарии](#evidence-appointment-request-guard-4)
+   5. `clinicId.статус` = «работает» — иначе [ClinicSuspended](#clinicsuspended) · [Сценарии](#evidence-appointment-request-guard-5)
+   6. *vetId* ∈ `clinicId.врачи` — иначе [NotClinicVet](#notclinicvet) · [Сценарии](#evidence-appointment-request-guard-6)
+   7. *startsAt* > now — иначе [StartsInPast](#startsinpast) · [Сценарии](#evidence-appointment-request-guard-7)
 - **Меняет:** `филиал` ← *clinicId*; `питомец` ← *petId*; `владелец` ← *ownerId*; `врач` ← *vetId*; `начало` ← *startsAt*; `причина обращения` ← *reason*.
 - **События:** [Заявка на приём](#appointmentrequested).
 - **Примеры:** [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request) · [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
 - **Отказы:** [Чужого питомца не записать](scenarios.md#sc-appt-request-other-pet) (NotYourPet) · [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other) (NotYourRecord) · [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked) (OwnerBlocked) · [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased) (PetDeceased) · [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended) (ClinicSuspended) · [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet) (NotClinicVet) · [На прошедшее время не записать](scenarios.md#sc-appt-request-past) (StartsInPast) · [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now) (StartsInPast) · [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken) (SlotTaken) · [Заявка — только с причиной обращения](scenarios.md#sc-appt-request-reason-empty) (ReasonEmpty)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 8</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-appointment-request-guard-0"></a>**reason · nonEmpty → ReasonEmpty**
+  - **Условие выполнено · 11**
+    - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
+    - [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other)
+    - [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked)
+    - [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased)
+    - [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet)
+    - [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now)
+    - [Чужого питомца не записать](scenarios.md#sc-appt-request-other-pet)
+    - [На прошедшее время не записать](scenarios.md#sc-appt-request-past)
+    - [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
+    - [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken)
+    - [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended)
+  - **Отказ на этом условии · 1**
+    - [Заявка — только с причиной обращения](scenarios.md#sc-appt-request-reason-empty)
+- <a id="evidence-appointment-request-guard-1"></a>**input.ownerId == actor.id → NotYourRecord**
+  - **Условие выполнено · 10**
+    - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
+    - [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked)
+    - [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased)
+    - [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet)
+    - [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now)
+    - [Чужого питомца не записать](scenarios.md#sc-appt-request-other-pet)
+    - [На прошедшее время не записать](scenarios.md#sc-appt-request-past)
+    - [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
+    - [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken)
+    - [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended)
+  - **Отказ на этом условии · 1**
+    - [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other)
+- <a id="evidence-appointment-request-guard-2"></a>**pet.ownerId == input.ownerId → NotYourPet**
+  - **Условие выполнено · 9**
+    - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
+    - [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked)
+    - [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased)
+    - [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet)
+    - [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now)
+    - [На прошедшее время не записать](scenarios.md#sc-appt-request-past)
+    - [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
+    - [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken)
+    - [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended)
+  - **Отказ на этом условии · 1**
+    - [Чужого питомца не записать](scenarios.md#sc-appt-request-other-pet)
+- <a id="evidence-appointment-request-guard-3"></a>**owner.status == 'Active' → OwnerBlocked**
+  - **Условие выполнено · 8**
+    - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
+    - [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased)
+    - [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet)
+    - [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now)
+    - [На прошедшее время не записать](scenarios.md#sc-appt-request-past)
+    - [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
+    - [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken)
+    - [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended)
+  - **Отказ на этом условии · 1**
+    - [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked)
+- <a id="evidence-appointment-request-guard-4"></a>**pet.status == 'Alive' → PetDeceased**
+  - **Условие выполнено · 7**
+    - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
+    - [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet)
+    - [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now)
+    - [На прошедшее время не записать](scenarios.md#sc-appt-request-past)
+    - [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
+    - [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken)
+    - [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended)
+  - **Отказ на этом условии · 1**
+    - [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased)
+- <a id="evidence-appointment-request-guard-5"></a>**clinic.status == 'Open' → ClinicSuspended**
+  - **Условие выполнено · 6**
+    - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
+    - [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet)
+    - [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now)
+    - [На прошедшее время не записать](scenarios.md#sc-appt-request-past)
+    - [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
+    - [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken)
+  - **Отказ на этом условии · 1**
+    - [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended)
+- <a id="evidence-appointment-request-guard-6"></a>**input.vetId in clinic.vetIds → NotClinicVet**
+  - **Условие выполнено · 5**
+    - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
+    - [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now)
+    - [На прошедшее время не записать](scenarios.md#sc-appt-request-past)
+    - [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
+    - [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken)
+  - **Отказ на этом условии · 1**
+    - [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet)
+- <a id="evidence-appointment-request-guard-7"></a>**input.startsAt &gt; now → StartsInPast**
+  - **Условие выполнено · 3**
+    - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
+    - [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
+    - [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken)
+  - **Отказ на этом условии · 2**
+    - [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now)
+    - [На прошедшее время не записать](scenarios.md#sc-appt-request-past)
+
+</details>
 
 <a id="book"></a>
 
@@ -2232,17 +3133,89 @@ stateDiagram-v2
 - **Создаёт:** «Запись на приём» в статусе «подтверждена»; id — новый.
 - **Отказ по статусу:** «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Проверки:**
-   1. **тот, кто выполняет** ∈ `clinicId.администраторы регистратуры` — иначе [NotClinicStaff](#notclinicstaff)
-   2. `petId.владелец` = *ownerId* — иначе [NotYourPet](#notyourpet)
-   3. `ownerId.статус` = «активен» — иначе [OwnerBlocked](#ownerblocked)
-   4. `petId.статус` = «жив» — иначе [PetDeceased](#petdeceased)
-   5. `clinicId.статус` = «работает» — иначе [ClinicSuspended](#clinicsuspended)
-   6. *vetId* ∈ `clinicId.врачи` — иначе [NotClinicVet](#notclinicvet)
-   7. *startsAt* > now — иначе [StartsInPast](#startsinpast)
+   1. **тот, кто выполняет** ∈ `clinicId.администраторы регистратуры` — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-appointment-book-guard-1)
+   2. `petId.владелец` = *ownerId* — иначе [NotYourPet](#notyourpet) · [Сценарии](#evidence-appointment-book-guard-2)
+   3. `ownerId.статус` = «активен» — иначе [OwnerBlocked](#ownerblocked) · [Сценарии](#evidence-appointment-book-guard-3)
+   4. `petId.статус` = «жив» — иначе [PetDeceased](#petdeceased) · [Сценарии](#evidence-appointment-book-guard-4)
+   5. `clinicId.статус` = «работает» — иначе [ClinicSuspended](#clinicsuspended) · [Сценарии](#evidence-appointment-book-guard-5)
+   6. *vetId* ∈ `clinicId.врачи` — иначе [NotClinicVet](#notclinicvet) · [Сценарии](#evidence-appointment-book-guard-6)
+   7. *startsAt* > now — иначе [StartsInPast](#startsinpast) · [Сценарии](#evidence-appointment-book-guard-7)
 - **Меняет:** `филиал` ← *clinicId*; `питомец` ← *petId*; `владелец` ← *ownerId*; `врач` ← *vetId*; `начало` ← *startsAt*; `причина обращения` ← *reason*.
 - **События:** [Запись подтверждена](#appointmentconfirmed).
 - **Примеры:** [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
 - **Отказы:** [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now) (StartsInPast) · [Регистратура записывает только в свой филиал](scenarios.md#sc-appt-book-other-clinic) (NotClinicStaff) · [Запись — только с причиной обращения](scenarios.md#sc-appt-book-reason-empty) (ReasonEmpty) · [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked) (OwnerBlocked) · [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased) (PetDeceased) · [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended) (ClinicSuspended) · [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic) (NotClinicVet)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 8</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-appointment-book-guard-0"></a>**reason · nonEmpty → ReasonEmpty**
+  - **Условие выполнено · 7**
+    - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
+    - [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended)
+    - [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now)
+    - [Регистратура записывает только в свой филиал](scenarios.md#sc-appt-book-other-clinic)
+    - [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked)
+    - [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased)
+    - [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic)
+  - **Отказ на этом условии · 1**
+    - [Запись — только с причиной обращения](scenarios.md#sc-appt-book-reason-empty)
+- <a id="evidence-appointment-book-guard-1"></a>**actor.id in clinic.receptionistIds → NotClinicStaff**
+  - **Условие выполнено · 6**
+    - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
+    - [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended)
+    - [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now)
+    - [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked)
+    - [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased)
+    - [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic)
+  - **Отказ на этом условии · 1**
+    - [Регистратура записывает только в свой филиал](scenarios.md#sc-appt-book-other-clinic)
+- <a id="evidence-appointment-book-guard-2"></a>**pet.ownerId == input.ownerId → NotYourPet**
+  - **Условие выполнено · 6**
+    - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
+    - [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended)
+    - [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now)
+    - [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked)
+    - [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased)
+    - [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic)
+  - **Отказ на этом условии · 0** — нет примера
+- <a id="evidence-appointment-book-guard-3"></a>**owner.status == 'Active' → OwnerBlocked**
+  - **Условие выполнено · 5**
+    - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
+    - [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended)
+    - [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now)
+    - [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased)
+    - [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic)
+  - **Отказ на этом условии · 1**
+    - [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked)
+- <a id="evidence-appointment-book-guard-4"></a>**pet.status == 'Alive' → PetDeceased**
+  - **Условие выполнено · 4**
+    - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
+    - [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended)
+    - [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now)
+    - [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic)
+  - **Отказ на этом условии · 1**
+    - [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased)
+- <a id="evidence-appointment-book-guard-5"></a>**clinic.status == 'Open' → ClinicSuspended**
+  - **Условие выполнено · 3**
+    - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
+    - [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now)
+    - [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic)
+  - **Отказ на этом условии · 1**
+    - [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended)
+- <a id="evidence-appointment-book-guard-6"></a>**input.vetId in clinic.vetIds → NotClinicVet**
+  - **Условие выполнено · 2**
+    - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
+    - [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now)
+  - **Отказ на этом условии · 1**
+    - [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic)
+- <a id="evidence-appointment-book-guard-7"></a>**input.startsAt &gt; now → StartsInPast**
+  - **Условие выполнено · 1**
+    - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
+  - **Отказ на этом условии · 1**
+    - [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now)
+
+</details>
 
 <a id="walkin"></a>
 
@@ -2260,16 +3233,76 @@ stateDiagram-v2
 - **Создаёт:** «Запись на приём» в статусе «пришёл»; id — новый.
 - **Отказ по статусу:** «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Проверки:**
-   1. **тот, кто выполняет** ∈ `clinicId.администраторы регистратуры` — иначе [NotClinicStaff](#notclinicstaff)
-   2. `petId.владелец` = *ownerId* — иначе [NotYourPet](#notyourpet)
-   3. `ownerId.статус` = «активен» — иначе [OwnerBlocked](#ownerblocked)
-   4. `petId.статус` = «жив» — иначе [PetDeceased](#petdeceased)
-   5. `clinicId.статус` = «работает» — иначе [ClinicSuspended](#clinicsuspended)
-   6. *vetId* ∈ `clinicId.врачи` — иначе [NotClinicVet](#notclinicvet)
+   1. **тот, кто выполняет** ∈ `clinicId.администраторы регистратуры` — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-appointment-walkin-guard-1)
+   2. `petId.владелец` = *ownerId* — иначе [NotYourPet](#notyourpet) · [Сценарии](#evidence-appointment-walkin-guard-2)
+   3. `ownerId.статус` = «активен» — иначе [OwnerBlocked](#ownerblocked) · [Сценарии](#evidence-appointment-walkin-guard-3)
+   4. `petId.статус` = «жив» — иначе [PetDeceased](#petdeceased) · [Сценарии](#evidence-appointment-walkin-guard-4)
+   5. `clinicId.статус` = «работает» — иначе [ClinicSuspended](#clinicsuspended) · [Сценарии](#evidence-appointment-walkin-guard-5)
+   6. *vetId* ∈ `clinicId.врачи` — иначе [NotClinicVet](#notclinicvet) · [Сценарии](#evidence-appointment-walkin-guard-6)
 - **Меняет:** `филиал` ← *clinicId*; `питомец` ← *petId*; `владелец` ← *ownerId*; `врач` ← *vetId*; `начало` ← now; `пришёл в` ← now; `причина обращения` ← *reason*.
 - **События:** [Питомец пришёл](#appointmentcheckedin).
 - **Примеры:** [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in)
 - **Отказы:** [Без записи — тоже с причиной обращения](scenarios.md#sc-appt-walk-in-reason-empty) (ReasonEmpty) · [Без записи оформляет регистратура своего филиала](scenarios.md#sc-appt-walk-in-other-clinic) (NotClinicStaff) · [Без записи не принять — владелец заблокирован](scenarios.md#sc-appt-walk-in-owner-blocked) (OwnerBlocked) · [Без записи не принять — питомец умер](scenarios.md#sc-appt-walk-in-pet-deceased) (PetDeceased) · [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended) (ClinicSuspended) · [Без записи не принять — врач не работает в этом филиале](scenarios.md#sc-appt-walk-in-vet-other-clinic) (NotClinicVet)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 7</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-appointment-walkin-guard-0"></a>**reason · nonEmpty → ReasonEmpty**
+  - **Условие выполнено · 6**
+    - [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in)
+    - [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended)
+    - [Без записи оформляет регистратура своего филиала](scenarios.md#sc-appt-walk-in-other-clinic)
+    - [Без записи не принять — владелец заблокирован](scenarios.md#sc-appt-walk-in-owner-blocked)
+    - [Без записи не принять — питомец умер](scenarios.md#sc-appt-walk-in-pet-deceased)
+    - [Без записи не принять — врач не работает в этом филиале](scenarios.md#sc-appt-walk-in-vet-other-clinic)
+  - **Отказ на этом условии · 1**
+    - [Без записи — тоже с причиной обращения](scenarios.md#sc-appt-walk-in-reason-empty)
+- <a id="evidence-appointment-walkin-guard-1"></a>**actor.id in clinic.receptionistIds → NotClinicStaff**
+  - **Условие выполнено · 5**
+    - [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in)
+    - [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended)
+    - [Без записи не принять — владелец заблокирован](scenarios.md#sc-appt-walk-in-owner-blocked)
+    - [Без записи не принять — питомец умер](scenarios.md#sc-appt-walk-in-pet-deceased)
+    - [Без записи не принять — врач не работает в этом филиале](scenarios.md#sc-appt-walk-in-vet-other-clinic)
+  - **Отказ на этом условии · 1**
+    - [Без записи оформляет регистратура своего филиала](scenarios.md#sc-appt-walk-in-other-clinic)
+- <a id="evidence-appointment-walkin-guard-2"></a>**pet.ownerId == input.ownerId → NotYourPet**
+  - **Условие выполнено · 5**
+    - [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in)
+    - [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended)
+    - [Без записи не принять — владелец заблокирован](scenarios.md#sc-appt-walk-in-owner-blocked)
+    - [Без записи не принять — питомец умер](scenarios.md#sc-appt-walk-in-pet-deceased)
+    - [Без записи не принять — врач не работает в этом филиале](scenarios.md#sc-appt-walk-in-vet-other-clinic)
+  - **Отказ на этом условии · 0** — нет примера
+- <a id="evidence-appointment-walkin-guard-3"></a>**owner.status == 'Active' → OwnerBlocked**
+  - **Условие выполнено · 4**
+    - [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in)
+    - [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended)
+    - [Без записи не принять — питомец умер](scenarios.md#sc-appt-walk-in-pet-deceased)
+    - [Без записи не принять — врач не работает в этом филиале](scenarios.md#sc-appt-walk-in-vet-other-clinic)
+  - **Отказ на этом условии · 1**
+    - [Без записи не принять — владелец заблокирован](scenarios.md#sc-appt-walk-in-owner-blocked)
+- <a id="evidence-appointment-walkin-guard-4"></a>**pet.status == 'Alive' → PetDeceased**
+  - **Условие выполнено · 3**
+    - [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in)
+    - [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended)
+    - [Без записи не принять — врач не работает в этом филиале](scenarios.md#sc-appt-walk-in-vet-other-clinic)
+  - **Отказ на этом условии · 1**
+    - [Без записи не принять — питомец умер](scenarios.md#sc-appt-walk-in-pet-deceased)
+- <a id="evidence-appointment-walkin-guard-5"></a>**clinic.status == 'Open' → ClinicSuspended**
+  - **Условие выполнено · 2**
+    - [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in)
+    - [Без записи не принять — врач не работает в этом филиале](scenarios.md#sc-appt-walk-in-vet-other-clinic)
+  - **Отказ на этом условии · 1**
+    - [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended)
+- <a id="evidence-appointment-walkin-guard-6"></a>**input.vetId in clinic.vetIds → NotClinicVet**
+  - **Условие выполнено · 1**
+    - [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in)
+  - **Отказ на этом условии · 1**
+    - [Без записи не принять — врач не работает в этом филиале](scenarios.md#sc-appt-walk-in-vet-other-clinic)
+
+</details>
 
 <a id="confirm"></a>
 
@@ -2279,10 +3312,24 @@ stateDiagram-v2
 - **Когда:** «заявка» → «подтверждена».
 - **Отказ по статусу:** «подтверждена» — [AlreadyConfirmed](#alreadyconfirmed); «пришёл» — [AlreadyCheckedIn](#alreadycheckedin); «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Проверки:**
-   1. [регистратура или управляющий филиала](#rule-appointment-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff)
+   1. [регистратура или управляющий филиала](#rule-appointment-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-appointment-confirm-guard-0)
 - **События:** [Запись подтверждена](#appointmentconfirmed).
 - **Примеры:** [Регистратура подтверждает заявку — владельцу уведомление](scenarios.md#sc-appt-confirm) · [Управляющий филиала подтверждает заявку](scenarios.md#sc-appt-confirm-manager)
 - **Отказы:** [Подтверждённую не подтверждают снова](scenarios.md#sc-appt-confirm-twice) (AlreadyConfirmed) · [Подтверждает регистратура своего филиала](scenarios.md#sc-appt-confirm-other-clinic) (NotClinicStaff) · [Пришедшего не подтверждают](scenarios.md#sc-appt-confirm-checked-in) (AlreadyCheckedIn) · [Врач филиала заявку не подтверждает — только регистратура или управляющий](scenarios.md#sc-appt-confirm-vet) (NotClinicStaff)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-appointment-confirm-guard-0"></a>**clinicDesk → NotClinicStaff**
+  - **Условие выполнено · 2**
+    - [Регистратура подтверждает заявку — владельцу уведомление](scenarios.md#sc-appt-confirm)
+    - [Управляющий филиала подтверждает заявку](scenarios.md#sc-appt-confirm-manager)
+  - **Отказ на этом условии · 2**
+    - [Подтверждает регистратура своего филиала](scenarios.md#sc-appt-confirm-other-clinic)
+    - [Врач филиала заявку не подтверждает — только регистратура или управляющий](scenarios.md#sc-appt-confirm-vet)
+
+</details>
 
 <a id="cancel"></a>
 
@@ -2296,13 +3343,58 @@ stateDiagram-v2
 - **Когда:** «заявка», «подтверждена» → «отменена».
 - **Отказ по статусу:** «пришёл» — [AlreadyCheckedIn](#alreadycheckedin); «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Проверки:**
-   1. **роль того, кто выполняет** ≠ «владелец питомца» **или** `владелец` = **тот, кто выполняет** — иначе [NotYourAppointment](#notyourappointment)
-   2. **роль того, кто выполняет** ≠ «владелец питомца» **или** полных минут от now до `начало` ≥ 120 — иначе [CancelTooLate](#canceltoolate)
-   3. **роль того, кто выполняет** = «владелец питомца» **или** [регистратура или управляющий филиала](#rule-appointment-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff)
+   1. **роль того, кто выполняет** ≠ «владелец питомца» **или** `владелец` = **тот, кто выполняет** — иначе [NotYourAppointment](#notyourappointment) · [Сценарии](#evidence-appointment-cancel-guard-1)
+   2. **роль того, кто выполняет** ≠ «владелец питомца» **или** полных минут от now до `начало` ≥ 120 — иначе [CancelTooLate](#canceltoolate) · [Сценарии](#evidence-appointment-cancel-guard-2)
+   3. **роль того, кто выполняет** = «владелец питомца» **или** [регистратура или управляющий филиала](#rule-appointment-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-appointment-cancel-guard-3)
 - **Меняет:** `причина отмены` ← *reason*.
 - **События:** [Запись отменена](#appointmentcancelled).
 - **Примеры:** [Владелец отменяет за сутки — уведомление о записи снимается](scenarios.md#sc-appt-cancel-owner) · [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h) · [Регистратура отменяет и в последний момент](scenarios.md#sc-appt-cancel-reception-late) · [Управляющий филиала отменяет запись и в последний момент](scenarios.md#sc-appt-cancel-manager)
 - **Отказы:** [Позже чем за 2 часа владелец не отменяет](scenarios.md#sc-appt-cancel-owner-late) (CancelTooLate) · [Чужую запись владелец не отменяет](scenarios.md#sc-appt-cancel-owner-other) (NotYourAppointment) · [После прихода запись не отменить](scenarios.md#sc-appt-cancel-checked-in) (AlreadyCheckedIn) · [Закрытая запись не меняется](scenarios.md#sc-appt-cancel-closed) (AppointmentClosed) · [Запись отменяют только с причиной](scenarios.md#sc-appt-cancel-reason-empty) (ReasonEmpty) · [Врач филиала запись не отменяет — только регистратура или управляющий](scenarios.md#sc-appt-cancel-vet) (NotClinicStaff)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 4</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-appointment-cancel-guard-0"></a>**reason · nonEmpty → ReasonEmpty**
+  - **Условие выполнено · 7**
+    - [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h)
+    - [Управляющий филиала отменяет запись и в последний момент](scenarios.md#sc-appt-cancel-manager)
+    - [Владелец отменяет за сутки — уведомление о записи снимается](scenarios.md#sc-appt-cancel-owner)
+    - [Позже чем за 2 часа владелец не отменяет](scenarios.md#sc-appt-cancel-owner-late)
+    - [Чужую запись владелец не отменяет](scenarios.md#sc-appt-cancel-owner-other)
+    - [Регистратура отменяет и в последний момент](scenarios.md#sc-appt-cancel-reception-late)
+    - [Врач филиала запись не отменяет — только регистратура или управляющий](scenarios.md#sc-appt-cancel-vet)
+  - **Отказ на этом условии · 1**
+    - [Запись отменяют только с причиной](scenarios.md#sc-appt-cancel-reason-empty)
+- <a id="evidence-appointment-cancel-guard-1"></a>**actor.role \!= 'Owner' \|\| self.ownerId == actor.id → NotYourAppointment**
+  - **Условие выполнено · 6**
+    - [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h)
+    - [Управляющий филиала отменяет запись и в последний момент](scenarios.md#sc-appt-cancel-manager)
+    - [Владелец отменяет за сутки — уведомление о записи снимается](scenarios.md#sc-appt-cancel-owner)
+    - [Позже чем за 2 часа владелец не отменяет](scenarios.md#sc-appt-cancel-owner-late)
+    - [Регистратура отменяет и в последний момент](scenarios.md#sc-appt-cancel-reception-late)
+    - [Врач филиала запись не отменяет — только регистратура или управляющий](scenarios.md#sc-appt-cancel-vet)
+  - **Отказ на этом условии · 1**
+    - [Чужую запись владелец не отменяет](scenarios.md#sc-appt-cancel-owner-other)
+- <a id="evidence-appointment-cancel-guard-2"></a>**actor.role \!= 'Owner' \|\| minutesBetween(now, self.startsAt) &gt;= 120 → CancelTooLate**
+  - **Условие выполнено · 5**
+    - [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h)
+    - [Управляющий филиала отменяет запись и в последний момент](scenarios.md#sc-appt-cancel-manager)
+    - [Владелец отменяет за сутки — уведомление о записи снимается](scenarios.md#sc-appt-cancel-owner)
+    - [Регистратура отменяет и в последний момент](scenarios.md#sc-appt-cancel-reception-late)
+    - [Врач филиала запись не отменяет — только регистратура или управляющий](scenarios.md#sc-appt-cancel-vet)
+  - **Отказ на этом условии · 1**
+    - [Позже чем за 2 часа владелец не отменяет](scenarios.md#sc-appt-cancel-owner-late)
+- <a id="evidence-appointment-cancel-guard-3"></a>**actor.role == 'Owner' \|\| clinicDesk → NotClinicStaff**
+  - **Условие выполнено · 4**
+    - [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h)
+    - [Управляющий филиала отменяет запись и в последний момент](scenarios.md#sc-appt-cancel-manager)
+    - [Владелец отменяет за сутки — уведомление о записи снимается](scenarios.md#sc-appt-cancel-owner)
+    - [Регистратура отменяет и в последний момент](scenarios.md#sc-appt-cancel-reception-late)
+  - **Отказ на этом условии · 1**
+    - [Врач филиала запись не отменяет — только регистратура или управляющий](scenarios.md#sc-appt-cancel-vet)
+
+</details>
 
 <a id="checkin"></a>
 
@@ -2312,11 +3404,24 @@ stateDiagram-v2
 - **Когда:** «подтверждена» → «пришёл».
 - **Отказ по статусу:** «заявка» — [NotConfirmed](#notconfirmed); «пришёл» — [AlreadyCheckedIn](#alreadycheckedin); «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Проверки:**
-   1. [регистратура или управляющий филиала](#rule-appointment-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff)
+   1. [регистратура или управляющий филиала](#rule-appointment-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-appointment-checkin-guard-0)
 - **Меняет:** `пришёл в` ← now.
 - **События:** [Питомец пришёл](#appointmentcheckedin).
 - **Примеры:** [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in) · [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager)
 - **Отказы:** [Неподтверждённая заявка — сначала подтвердить](scenarios.md#sc-appt-check-in-unconfirmed) (NotConfirmed) · [Приход отмечают один раз](scenarios.md#sc-appt-check-in-twice) (AlreadyCheckedIn) · [Врач филиала приход не отмечает — только регистратура или управляющий](scenarios.md#sc-appt-check-in-vet) (NotClinicStaff)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-appointment-checkin-guard-0"></a>**clinicDesk → NotClinicStaff**
+  - **Условие выполнено · 2**
+    - [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in)
+    - [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager)
+  - **Отказ на этом условии · 1**
+    - [Врач филиала приход не отмечает — только регистратура или управляющий](scenarios.md#sc-appt-check-in-vet)
+
+</details>
 
 <a id="reschedule"></a>
 
@@ -2329,12 +3434,43 @@ stateDiagram-v2
 - **Когда:** «заявка», «подтверждена» — статус не меняется.
 - **Отказ по статусу:** «пришёл» — [AlreadyCheckedIn](#alreadycheckedin); «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Проверки:**
-   1. [регистратура или управляющий филиала](#rule-appointment-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff)
-   2. *vetId* ∈ `филиал.врачи` — иначе [NotClinicVet](#notclinicvet) *(только при вызове: кнопка может показаться, а команда — отказать)*
-   3. *startsAt* > now — иначе [StartsInPast](#startsinpast)
+   1. [регистратура или управляющий филиала](#rule-appointment-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-appointment-reschedule-guard-0)
+   2. *vetId* ∈ `филиал.врачи` — иначе [NotClinicVet](#notclinicvet) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-appointment-reschedule-guard-1)
+   3. *startsAt* > now — иначе [StartsInPast](#startsinpast) · [Сценарии](#evidence-appointment-reschedule-guard-2)
 - **Меняет:** `начало` ← *startsAt*; `врач` ← *vetId*; `напоминание отправлено` ← нет значения.
 - **Примеры:** [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule) · [Заявку тоже можно перенести — она остаётся заявкой](scenarios.md#sc-appt-reschedule-request) · [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager)
 - **Отказы:** [Перенести можно только к врачу этого филиала](scenarios.md#sc-appt-reschedule-other-vet) (NotClinicVet) · [Перенос на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-reschedule-now) (StartsInPast) · [После прихода не переносят](scenarios.md#sc-appt-reschedule-checked-in) (AlreadyCheckedIn) · [Врач филиала запись не переносит — только регистратура или управляющий](scenarios.md#sc-appt-reschedule-vet) (NotClinicStaff)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-appointment-reschedule-guard-0"></a>**clinicDesk → NotClinicStaff**
+  - **Условие выполнено · 5**
+    - [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule)
+    - [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager)
+    - [Перенос на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-reschedule-now)
+    - [Перенести можно только к врачу этого филиала](scenarios.md#sc-appt-reschedule-other-vet)
+    - [Заявку тоже можно перенести — она остаётся заявкой](scenarios.md#sc-appt-reschedule-request)
+  - **Отказ на этом условии · 1**
+    - [Врач филиала запись не переносит — только регистратура или управляющий](scenarios.md#sc-appt-reschedule-vet)
+- <a id="evidence-appointment-reschedule-guard-1"></a>**input.vetId in clinic.vetIds → NotClinicVet**
+  - **Условие выполнено · 4**
+    - [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule)
+    - [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager)
+    - [Перенос на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-reschedule-now)
+    - [Заявку тоже можно перенести — она остаётся заявкой](scenarios.md#sc-appt-reschedule-request)
+  - **Отказ на этом условии · 1**
+    - [Перенести можно только к врачу этого филиала](scenarios.md#sc-appt-reschedule-other-vet)
+- <a id="evidence-appointment-reschedule-guard-2"></a>**input.startsAt &gt; now → StartsInPast**
+  - **Условие выполнено · 3**
+    - [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule)
+    - [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager)
+    - [Заявку тоже можно перенести — она остаётся заявкой](scenarios.md#sc-appt-reschedule-request)
+  - **Отказ на этом условии · 1**
+    - [Перенос на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-reschedule-now)
+
+</details>
 
 <a id="remind"></a>
 
@@ -2346,12 +3482,32 @@ stateDiagram-v2
 - **Когда:** «подтверждена» — статус не меняется.
 - **Отказ по статусу:** «заявка» — [NotConfirmed](#notconfirmed); «пришёл» — [AlreadyCheckedIn](#alreadycheckedin); «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Проверки:**
-   1. `напоминание отправлено` не указан — иначе [AlreadyReminded](#alreadyreminded)
-   2. полных минут от now до `начало` ≤ 1440 — иначе [TooEarlyToRemind](#tooearlytoremind)
+   1. `напоминание отправлено` не указан — иначе [AlreadyReminded](#alreadyreminded) · [Сценарии](#evidence-appointment-remind-guard-0)
+   2. полных минут от now до `начало` ≤ 1440 — иначе [TooEarlyToRemind](#tooearlytoremind) · [Сценарии](#evidence-appointment-remind-guard-1)
 - **Меняет:** `напоминание отправлено` ← now.
 - **События:** [Напоминание о приёме](#appointmentreminder).
 - **Примеры:** [Напоминание — за сутки до начала](scenarios.md#sc-appt-remind) · [Напоминание ровно за сутки до начала — отправляется](scenarios.md#sc-appt-remind-24h)
 - **Отказы:** [Раньше чем за сутки не напоминают](scenarios.md#sc-appt-remind-early) (TooEarlyToRemind) · [Напоминают один раз](scenarios.md#sc-appt-remind-twice) (AlreadyReminded) · [Неподтверждённой заявке не напоминают](scenarios.md#sc-appt-remind-requested) (NotConfirmed)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-appointment-remind-guard-0"></a>**\!has(self.remindedAt) → AlreadyReminded**
+  - **Условие выполнено · 3**
+    - [Напоминание — за сутки до начала](scenarios.md#sc-appt-remind)
+    - [Напоминание ровно за сутки до начала — отправляется](scenarios.md#sc-appt-remind-24h)
+    - [Раньше чем за сутки не напоминают](scenarios.md#sc-appt-remind-early)
+  - **Отказ на этом условии · 1**
+    - [Напоминают один раз](scenarios.md#sc-appt-remind-twice)
+- <a id="evidence-appointment-remind-guard-1"></a>**minutesBetween(now, self.startsAt) &lt;= 1440 → TooEarlyToRemind**
+  - **Условие выполнено · 2**
+    - [Напоминание — за сутки до начала](scenarios.md#sc-appt-remind)
+    - [Напоминание ровно за сутки до начала — отправляется](scenarios.md#sc-appt-remind-24h)
+  - **Отказ на этом условии · 1**
+    - [Раньше чем за сутки не напоминают](scenarios.md#sc-appt-remind-early)
+
+</details>
 
 <a id="marknoshow"></a>
 
@@ -2363,10 +3519,22 @@ stateDiagram-v2
 - **Когда:** «подтверждена» → «не пришёл».
 - **Отказ по статусу:** «пришёл» — [AlreadyCheckedIn](#alreadycheckedin); «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Проверки:**
-   1. полных минут от `начало` до now ≥ 30 — иначе [TooEarlyForNoShow](#tooearlyfornoshow)
+   1. полных минут от `начало` до now ≥ 30 — иначе [TooEarlyForNoShow](#tooearlyfornoshow) · [Сценарии](#evidence-appointment-marknoshow-guard-0)
 - **События:** [Питомец не пришёл](#appointmentmissed).
 - **Примеры:** [Не пришёл за 30 минут — неявка](scenarios.md#sc-appt-no-show)
 - **Отказы:** [Через 20 минут — ещё ждём](scenarios.md#sc-appt-no-show-early) (TooEarlyForNoShow) · [Пришедшего неявкой не отметить](scenarios.md#sc-appt-no-show-checked-in) (AlreadyCheckedIn)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-appointment-marknoshow-guard-0"></a>**minutesBetween(self.startsAt, now) &gt;= 30 → TooEarlyForNoShow**
+  - **Условие выполнено · 1**
+    - [Не пришёл за 30 минут — неявка](scenarios.md#sc-appt-no-show)
+  - **Отказ на этом условии · 1**
+    - [Через 20 минут — ещё ждём](scenarios.md#sc-appt-no-show-early)
+
+</details>
 
 <a id="expirerequest"></a>
 
@@ -2378,11 +3546,23 @@ stateDiagram-v2
 - **Когда:** «заявка» → «отменена».
 - **Отказ по статусу:** «подтверждена» — [AlreadyConfirmed](#alreadyconfirmed); «пришёл» — [AlreadyCheckedIn](#alreadycheckedin); «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Проверки:**
-   1. полных минут от `начало` до now ≥ 0 — иначе [TooEarlyToExpire](#tooearlytoexpire)
+   1. полных минут от `начало` до now ≥ 0 — иначе [TooEarlyToExpire](#tooearlytoexpire) · [Сценарии](#evidence-appointment-expirerequest-guard-0)
 - **Меняет:** `причина отмены` ← «не подтверждена».
 - **События:** [Запись отменена](#appointmentcancelled).
 - **Примеры:** [Заявку не подтвердили до начала — она отменяется](scenarios.md#sc-appt-expire-request)
 - **Отказы:** [До начала приёма заявку ещё можно подтвердить](scenarios.md#sc-appt-expire-request-early) (TooEarlyToExpire) · [Подтверждённая запись не отменяется как неподтверждённая](scenarios.md#sc-appt-expire-confirmed) (AlreadyConfirmed) · [Пришедшего не отменить](scenarios.md#sc-appt-expire-checked-in) (AlreadyCheckedIn)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-appointment-expirerequest-guard-0"></a>**minutesBetween(self.startsAt, now) &gt;= 0 → TooEarlyToExpire**
+  - **Условие выполнено · 1**
+    - [Заявку не подтвердили до начала — она отменяется](scenarios.md#sc-appt-expire-request)
+  - **Отказ на этом условии · 1**
+    - [До начала приёма заявку ещё можно подтвердить](scenarios.md#sc-appt-expire-request-early)
+
+</details>
 
 <a id="startvisit"></a>
 
@@ -2394,12 +3574,30 @@ stateDiagram-v2
 - **Когда:** «пришёл» — статус не меняется.
 - **Отказ по статусу:** «заявка» — [NotCheckedIn](#notcheckedin); «подтверждена» — [NotCheckedIn](#notcheckedin); «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Проверки:**
-   1. **тот, кто выполняет** ∈ `филиал.врачи` — иначе [NotClinicVet](#notclinicvet)
-   2. `приём` не указан — иначе [VisitAlreadyStarted](#visitalreadystarted)
+   1. **тот, кто выполняет** ∈ `филиал.врачи` — иначе [NotClinicVet](#notclinicvet) · [Сценарии](#evidence-appointment-startvisit-guard-0)
+   2. `приём` не указан — иначе [VisitAlreadyStarted](#visitalreadystarted) · [Сценарии](#evidence-appointment-startvisit-guard-1)
 - **Меняет:** создаёт: приём в статусе «идёт» (`запись` ← `запись`, `филиал` ← `филиал`, `питомец` ← `питомец`, `владелец` ← `владелец`, `врач` ← **тот, кто выполняет**, `начат` ← now).
 - **События:** [Приём начат](#visitstarted) (о созданном).
 - **Примеры:** [Врач начинает приём пришедшего питомца](scenarios.md#sc-visit-start)
 - **Отказы:** [Пока питомец не пришёл, приём не начать](scenarios.md#sc-visit-start-not-checked-in) (NotCheckedIn) · [По заявке приём не начать](scenarios.md#sc-visit-start-requested) (NotCheckedIn) · [На одну запись — один приём](scenarios.md#sc-visit-start-twice) (VisitAlreadyStarted) · [Врач другого филиала приём не начнёт](scenarios.md#sc-visit-start-other-clinic) (NotClinicVet) · [По завершённой записи приём не начать](scenarios.md#sc-visit-start-closed) (AppointmentClosed)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-appointment-startvisit-guard-0"></a>**actor.id in clinic.vetIds → NotClinicVet**
+  - **Условие выполнено · 2**
+    - [Врач начинает приём пришедшего питомца](scenarios.md#sc-visit-start)
+    - [На одну запись — один приём](scenarios.md#sc-visit-start-twice)
+  - **Отказ на этом условии · 1**
+    - [Врач другого филиала приём не начнёт](scenarios.md#sc-visit-start-other-clinic)
+- <a id="evidence-appointment-startvisit-guard-1"></a>**\!has(self.visitId) → VisitAlreadyStarted**
+  - **Условие выполнено · 1**
+    - [Врач начинает приём пришедшего питомца](scenarios.md#sc-visit-start)
+  - **Отказ на этом условии · 1**
+    - [На одну запись — один приём](scenarios.md#sc-visit-start-twice)
+
+</details>
 
 <a id="completevisit"></a>
 
@@ -2440,11 +3638,23 @@ stateDiagram-v2
 - **Кто:** владелец питомца, администратор регистратуры.
 - **Параметры:** *ownerId* (строка).
 - **Проверки:**
-   1. **роль того, кто выполняет** ≠ «владелец питомца» **или** *ownerId* = **тот, кто выполняет** — иначе [NotYourRecord](#notyourrecord)
+   1. **роль того, кто выполняет** ≠ «владелец питомца» **или** *ownerId* = **тот, кто выполняет** — иначе [NotYourRecord](#notyourrecord) · [Сценарии](#evidence-appointment-appointmentsofowner-guard-0)
 - **Показывает:** запись на приём, где `владелец` = *ownerId*.
 - **Порядок:** `начало`, `запись`.
 - **Примеры:** [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner)
 - **Отказы:** [Чужие записи владелец не видит](scenarios.md#sc-appt-of-other-owner) (NotYourRecord)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-appointment-appointmentsofowner-guard-0"></a>**actor.role \!= 'Owner' \|\| input.ownerId == actor.id → NotYourRecord**
+  - **Условие выполнено · 1**
+    - [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner)
+  - **Отказ на этом условии · 1**
+    - [Чужие записи владелец не видит](scenarios.md#sc-appt-of-other-owner)
+
+</details>
 
 <a id="clinicday"></a>
 
@@ -2614,6 +3824,31 @@ stateDiagram-v2
 - **Примеры:** [Открыть филиал](scenarios.md#sc-clinic-open)
 - **Отказы:** [Телефон — в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-open-phone) (PhoneInvalid) · [Филиал без названия не открывают](scenarios.md#sc-clinic-open-name-empty) (NameEmpty) · [Код филиала — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-clinic-open-code-invalid) (ClinicCodeInvalid)
 
+<details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-clinic-openclinic-guard-0"></a>**code · matches → ClinicCodeInvalid**
+  - **Условие выполнено · 3**
+    - [Открыть филиал](scenarios.md#sc-clinic-open)
+    - [Филиал без названия не открывают](scenarios.md#sc-clinic-open-name-empty)
+    - [Телефон — в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-open-phone)
+  - **Отказ на этом условии · 1**
+    - [Код филиала — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-clinic-open-code-invalid)
+- <a id="evidence-clinic-openclinic-guard-1"></a>**name · nonEmpty → NameEmpty**
+  - **Условие выполнено · 2**
+    - [Открыть филиал](scenarios.md#sc-clinic-open)
+    - [Телефон — в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-open-phone)
+  - **Отказ на этом условии · 1**
+    - [Филиал без названия не открывают](scenarios.md#sc-clinic-open-name-empty)
+- <a id="evidence-clinic-openclinic-guard-2"></a>**phone · matches → PhoneInvalid**
+  - **Условие выполнено · 1**
+    - [Открыть филиал](scenarios.md#sc-clinic-open)
+  - **Отказ на этом условии · 1**
+    - [Телефон — в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-open-phone)
+
+</details>
+
 <a id="updateinfo"></a>
 
 #### Изменить сведения · `UpdateInfo`
@@ -2628,6 +3863,24 @@ stateDiagram-v2
 - **Примеры:** [Управляющий меняет сведения филиала](scenarios.md#sc-clinic-update)
 - **Отказы:** [Название филиала не стирают](scenarios.md#sc-clinic-update-name-empty) (NameEmpty) · [Телефон филиала при смене сведений — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-update-phone-invalid) (PhoneInvalid)
 
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-clinic-updateinfo-guard-0"></a>**name · nonEmpty → NameEmpty**
+  - **Условие выполнено · 2**
+    - [Управляющий меняет сведения филиала](scenarios.md#sc-clinic-update)
+    - [Телефон филиала при смене сведений — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-update-phone-invalid)
+  - **Отказ на этом условии · 1**
+    - [Название филиала не стирают](scenarios.md#sc-clinic-update-name-empty)
+- <a id="evidence-clinic-updateinfo-guard-1"></a>**phone · matches → PhoneInvalid**
+  - **Условие выполнено · 1**
+    - [Управляющий меняет сведения филиала](scenarios.md#sc-clinic-update)
+  - **Отказ на этом условии · 1**
+    - [Телефон филиала при смене сведений — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-update-phone-invalid)
+
+</details>
+
 <a id="assignstaff"></a>
 
 #### Включить в персонал · `AssignStaff`
@@ -2638,11 +3891,35 @@ stateDiagram-v2
 - **Параметры:** *staffId* (ссылка: сотрудник).
 - **Когда:** «работает», «временно закрыт» — статус не меняется.
 - **Проверки:**
-   1. `staffId.статус` = «работает» — иначе [StaffNotActive](#staffnotactive) *(только при вызове: кнопка может показаться, а команда — отказать)*
-   2. не [сотрудник в персонале филиала](#rule-clinic-onstaff) — иначе [AlreadyOnStaff](#alreadyonstaff) *(только при вызове: кнопка может показаться, а команда — отказать)*
+   1. `staffId.статус` = «работает» — иначе [StaffNotActive](#staffnotactive) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-clinic-assignstaff-guard-0)
+   2. не [сотрудник в персонале филиала](#rule-clinic-onstaff) — иначе [AlreadyOnStaff](#alreadyonstaff) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-clinic-assignstaff-guard-1)
 - **Меняет:** `врачи` ← если `staffId.должность` = «врач», то `врачи` + {*staffId*}, иначе `врачи`; `медсёстры` ← если `staffId.должность` = «медсестра», то `медсёстры` + {*staffId*}, иначе `медсёстры`; `администраторы регистратуры` ← если `staffId.должность` = «администратор регистратуры», то `администраторы регистратуры` + {*staffId*}, иначе `администраторы регистратуры`; `управляющие` ← если `staffId.должность` = «управляющий», то `управляющие` + {*staffId*}, иначе `управляющие`.
 - **Примеры:** [Врач попадает в список врачей филиала](scenarios.md#sc-clinic-assign-vet) · [Управляющий — в список управляющих](scenarios.md#sc-clinic-assign-manager) · [Медсестра — в список медсестёр](scenarios.md#sc-clinic-assign-nurse) · [Регистратор — в регистратуру](scenarios.md#sc-clinic-assign-receptionist)
 - **Отказы:** [Уволенного в персонал не включить](scenarios.md#sc-clinic-assign-dismissed) (StaffNotActive) · [Сотрудник уже в персонале](scenarios.md#sc-clinic-assign-twice) (AlreadyOnStaff) · [Нет такого сотрудника](scenarios.md#sc-clinic-assign-unknown) (NotFound) · [Регистратура персонал не меняет](scenarios.md#sc-clinic-receptionist-cannot) (ActorNotAllowed)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-clinic-assignstaff-guard-0"></a>**staff.status == 'Active' → StaffNotActive**
+  - **Условие выполнено · 5**
+    - [Управляющий — в список управляющих](scenarios.md#sc-clinic-assign-manager)
+    - [Медсестра — в список медсестёр](scenarios.md#sc-clinic-assign-nurse)
+    - [Регистратор — в регистратуру](scenarios.md#sc-clinic-assign-receptionist)
+    - [Сотрудник уже в персонале](scenarios.md#sc-clinic-assign-twice)
+    - [Врач попадает в список врачей филиала](scenarios.md#sc-clinic-assign-vet)
+  - **Отказ на этом условии · 1**
+    - [Уволенного в персонал не включить](scenarios.md#sc-clinic-assign-dismissed)
+- <a id="evidence-clinic-assignstaff-guard-1"></a>**\!onStaff → AlreadyOnStaff**
+  - **Условие выполнено · 4**
+    - [Управляющий — в список управляющих](scenarios.md#sc-clinic-assign-manager)
+    - [Медсестра — в список медсестёр](scenarios.md#sc-clinic-assign-nurse)
+    - [Регистратор — в регистратуру](scenarios.md#sc-clinic-assign-receptionist)
+    - [Врач попадает в список врачей филиала](scenarios.md#sc-clinic-assign-vet)
+  - **Отказ на этом условии · 1**
+    - [Сотрудник уже в персонале](scenarios.md#sc-clinic-assign-twice)
+
+</details>
 
 <a id="unassignstaff"></a>
 
@@ -2652,10 +3929,25 @@ stateDiagram-v2
 - **Параметры:** *staffId* (строка).
 - **Когда:** «работает», «временно закрыт» — статус не меняется.
 - **Проверки:**
-   1. [сотрудник в персонале филиала](#rule-clinic-onstaff) — иначе [NotOnStaff](#notonstaff) *(только при вызове: кнопка может показаться, а команда — отказать)*
+   1. [сотрудник в персонале филиала](#rule-clinic-onstaff) — иначе [NotOnStaff](#notonstaff) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-clinic-unassignstaff-guard-0)
 - **Меняет:** `врачи` ← `врачи` без *staffId*; `медсёстры` ← `медсёстры` без *staffId*; `администраторы регистратуры` ← `администраторы регистратуры` без *staffId*; `управляющие` ← `управляющие` без *staffId*.
 - **Примеры:** [Исключить из персонала](scenarios.md#sc-clinic-unassign) · [Исключить медсестру — из его списка](scenarios.md#sc-clinic-unassign-nurse) · [Исключить регистратора — из его списка](scenarios.md#sc-clinic-unassign-receptionist) · [Исключить управляющего — из его списка](scenarios.md#sc-clinic-unassign-manager)
 - **Отказы:** [Исключить можно только того, кто в персонале](scenarios.md#sc-clinic-unassign-absent) (NotOnStaff)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-clinic-unassignstaff-guard-0"></a>**onStaff → NotOnStaff**
+  - **Условие выполнено · 4**
+    - [Исключить из персонала](scenarios.md#sc-clinic-unassign)
+    - [Исключить управляющего — из его списка](scenarios.md#sc-clinic-unassign-manager)
+    - [Исключить медсестру — из его списка](scenarios.md#sc-clinic-unassign-nurse)
+    - [Исключить регистратора — из его списка](scenarios.md#sc-clinic-unassign-receptionist)
+  - **Отказ на этом условии · 1**
+    - [Исключить можно только того, кто в персонале](scenarios.md#sc-clinic-unassign-absent)
+
+</details>
 
 <a id="suspend"></a>
 
@@ -2667,9 +3959,22 @@ stateDiagram-v2
 - **Когда:** «работает» → «временно закрыт».
 - **Отказ по статусу:** «временно закрыт» — [ClinicSuspended](#clinicsuspended).
 - **Проверки:**
-   1. не хотя бы для одного из `appointments`: `статус` ∈ {«заявка», «подтверждена»} **и** `начало` > now — иначе [HasFutureAppointments](#hasfutureappointments)
+   1. не хотя бы для одного из `appointments`: `статус` ∈ {«заявка», «подтверждена»} **и** `начало` > now — иначе [HasFutureAppointments](#hasfutureappointments) · [Сценарии](#evidence-clinic-suspend-guard-0)
 - **Примеры:** [Прошедшие записи закрыть филиал не мешают](scenarios.md#sc-appt-suspend-past-only) · [Временно закрыть филиал](scenarios.md#sc-clinic-suspend)
 - **Отказы:** [Филиал с будущими записями не закрыть](scenarios.md#sc-appt-suspend-with-future) (HasFutureAppointments) · [Закрытый не закрыть снова](scenarios.md#sc-clinic-suspend-twice) (ClinicSuspended)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-clinic-suspend-guard-0"></a>**\!appointments.exists(a, a.status in \['Requested', 'Confirmed'\] && a.startsAt &gt; now) → HasFutureAppointments**
+  - **Условие выполнено · 2**
+    - [Прошедшие записи закрыть филиал не мешают](scenarios.md#sc-appt-suspend-past-only)
+    - [Временно закрыть филиал](scenarios.md#sc-clinic-suspend)
+  - **Отказ на этом условии · 1**
+    - [Филиал с будущими записями не закрыть](scenarios.md#sc-appt-suspend-with-future)
+
+</details>
 
 <a id="resume"></a>
 
@@ -2801,10 +4106,23 @@ stateDiagram-v2
 - **Параметры:** *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *vaccinationIntervalDays* (целое).
 - **Когда:** «действует», «не действует» — статус не меняется.
 - **Проверки:**
-   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
+   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-dictspecies-updatedictspecies-guard-0)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `интервал прививок, дней` ← *vaccinationIntervalDays*.
 - **Примеры:** [Администратор сети меняет интервал прививок для кошек](scenarios.md#sc-dict-species-interval) · [Вид животного может действовать ровно один день](scenarios.md#sc-dict-species-one-day)
 - **Отказы:** [Интервал прививок — целое в своём диапазоне](scenarios.md#sc-dict-species-interval-range) (InvalidInput) · [Вид животного — «действует по» не раньше «действует с»](scenarios.md#sc-dict-species-period-reversed) (DictionaryPeriodInvalid)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-dictspecies-updatedictspecies-guard-0"></a>**\!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid**
+  - **Условие выполнено · 2**
+    - [Администратор сети меняет интервал прививок для кошек](scenarios.md#sc-dict-species-interval)
+    - [Вид животного может действовать ровно один день](scenarios.md#sc-dict-species-one-day)
+  - **Отказ на этом условии · 1**
+    - [Вид животного — «действует по» не раньше «действует с»](scenarios.md#sc-dict-species-period-reversed)
+
+</details>
 
 <a id="setdictspeciesactive"></a>
 

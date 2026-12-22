@@ -327,10 +327,28 @@ stateDiagram-v2
 - **Параметры:** *code* (строка; без пробелов по краям), *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *region* (строка, необязательное).
 - **Создаёт:** «CaseType» в статусе «действует»; id — *code*.
 - **Проверки:**
-   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
+   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-casetype-createcasetype-guard-1)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `регион` ← *region*.
 - **Примеры:** [Добавить значение справочника — код задаёт сотрудник](scenarios.md#sc-dict-create)
 - **Отказы:** [Такой код уже есть — отказ](scenarios.md#sc-dict-create-dup) (AlreadyExists) · [Код не по формату — отказ](scenarios.md#sc-dict-bad-code) (DictionaryCodeInvalid)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-casetype-createcasetype-guard-0"></a>**input.code.matches('^\[a-z\]\[a-z0-9\_\]\*$') → DictionaryCodeInvalid**
+  - **Условие выполнено · 2**
+    - [Добавить значение справочника — код задаёт сотрудник](scenarios.md#sc-dict-create)
+    - [Такой код уже есть — отказ](scenarios.md#sc-dict-create-dup)
+  - **Отказ на этом условии · 1**
+    - [Код не по формату — отказ](scenarios.md#sc-dict-bad-code)
+- <a id="evidence-casetype-createcasetype-guard-1"></a>**\!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid**
+  - **Условие выполнено · 2**
+    - [Добавить значение справочника — код задаёт сотрудник](scenarios.md#sc-dict-create)
+    - [Такой код уже есть — отказ](scenarios.md#sc-dict-create-dup)
+  - **Отказ на этом условии · 0** — нет примера
+
+</details>
 
 <a id="updatecasetype"></a>
 
@@ -342,10 +360,22 @@ stateDiagram-v2
 - **Параметры:** *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *region* (строка, необязательное).
 - **Когда:** «действует», «не действует» — статус не меняется.
 - **Проверки:**
-   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
+   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-casetype-updatecasetype-guard-0)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `регион` ← *region*.
 - **Примеры:** [Изменить значение (и неактивное тоже)](scenarios.md#sc-dict-update)
 - **Отказы:** [«Действует по» раньше «действует с» — отказ](scenarios.md#sc-dict-bad-period) (DictionaryPeriodInvalid)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-casetype-updatecasetype-guard-0"></a>**\!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid**
+  - **Условие выполнено · 1**
+    - [Изменить значение (и неактивное тоже)](scenarios.md#sc-dict-update)
+  - **Отказ на этом условии · 1**
+    - [«Действует по» раньше «действует с» — отказ](scenarios.md#sc-dict-bad-period)
+
+</details>
 
 <a id="setcasetypeactive"></a>
 
@@ -806,9 +836,27 @@ stateDiagram-v2
 - **Когда:** «New» → «Done».
 - **Отказ по статусу:** «Done», «Cancelled» — [RecordClosed](#recordclosed) (конечные).
 - **Проверки:**
-   1. `kase.status` = «Open» — иначе [CaseNotOpen](#casenotopen)
+   1. `kase.status` = «Open» — иначе [CaseNotOpen](#casenotopen) · [Сценарии](#evidence-task-finish-guard-0)
 - **Примеры:** [Завершить подзадачу открытой заявки](scenarios.md#sc-finish-ok) · [(проверка инструмента) нечисловой id отклоняется](scenarios.md#sc-given-bad-id) · [Заявка ссылается на подзадачу, подзадача — на заявку](scenarios.md#sc-l34-cycle) · [Две подзадачи одной заявки, сама заявка — после них](scenarios.md#sc-l34-dangling-then-given) · [Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)](scenarios.md#sc-key-case-refs) · [(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3](scenarios.md#sc-l112-case-flow.3) · [(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 1](scenarios.md#sc-l113-flow-guarantees.1)
 - **Отказы:** [Заявка закрыта — отказ](scenarios.md#sc-finish-closed) (CaseNotOpen)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-task-finish-guard-0"></a>**kase.status == 'Open' → CaseNotOpen**
+  - **Условие выполнено · 7**
+    - [Завершить подзадачу открытой заявки](scenarios.md#sc-finish-ok)
+    - [(проверка инструмента) нечисловой id отклоняется](scenarios.md#sc-given-bad-id)
+    - [Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)](scenarios.md#sc-key-case-refs)
+    - [(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие](scenarios.md#sc-l112-case-flow) · [шаг 3](scenarios.md#sc-l112-case-flow.3)
+    - [(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged](scenarios.md#sc-l113-flow-guarantees) · [шаг 1](scenarios.md#sc-l113-flow-guarantees.1)
+    - [Заявка ссылается на подзадачу, подзадача — на заявку](scenarios.md#sc-l34-cycle)
+    - [Две подзадачи одной заявки, сама заявка — после них](scenarios.md#sc-l34-dangling-then-given)
+  - **Отказ на этом условии · 1**
+    - [Заявка закрыта — отказ](scenarios.md#sc-finish-closed)
+
+</details>
 
 <a id="cancel"></a>
 
@@ -995,11 +1043,27 @@ stateDiagram-v2
 - **Когда:** «Open» → «Closed».
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Проверки:**
-   1. `previousId` не указан **или** `previous.status` = «Closed» — иначе [CaseNotOpen](#casenotopen)
+   1. `previousId` не указан **или** `previous.status` = «Closed» — иначе [CaseNotOpen](#casenotopen) · [Сценарии](#evidence-case-close-guard-0)
 - **Меняет:** `закрыта` ← now; для каждого из `tasks`, где `task.status` = «New»: [Cancel](#cancel).
 - **События:** [CaseClosed](#caseclosed).
 - **Примеры:** [Закрыть — новые подзадачи отменяются; момент закрытия — время команды](scenarios.md#sc-close-ok) · [Момент закрытия — время команды (в поясе сценария)](scenarios.md#sc-time-close-at) · [(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи](scenarios.md#sc-l113-close-guarantees) · [(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5](scenarios.md#sc-l112-case-flow.5) · [(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 2](scenarios.md#sc-l113-flow-guarantees.2)
 - **Отказы:** [Предыдущая заявка открыта — отказ](scenarios.md#sc-close-previous-open) (CaseNotOpen) · [(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 3](scenarios.md#sc-l113-flow-guarantees.3) (RecordClosed)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-case-close-guard-0"></a>**\!has(self.previousId) \|\| previous.status == 'Closed' → CaseNotOpen**
+  - **Условие выполнено · 5**
+    - [Закрыть — новые подзадачи отменяются; момент закрытия — время команды](scenarios.md#sc-close-ok)
+    - [(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие](scenarios.md#sc-l112-case-flow) · [шаг 5](scenarios.md#sc-l112-case-flow.5)
+    - [(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи](scenarios.md#sc-l113-close-guarantees)
+    - [(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged](scenarios.md#sc-l113-flow-guarantees) · [шаг 2](scenarios.md#sc-l113-flow-guarantees.2)
+    - [Момент закрытия — время команды (в поясе сценария)](scenarios.md#sc-time-close-at)
+  - **Отказ на этом условии · 1**
+    - [Предыдущая заявка открыта — отказ](scenarios.md#sc-close-previous-open)
+
+</details>
 
 <a id="plan"></a>
 
@@ -1042,11 +1106,23 @@ stateDiagram-v2
 - **Когда:** «Open».
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Проверки:**
-   1. `срок ответа` указан **и** date(now) ≤ date(`срок ответа`) − 1 рабочих дней — иначе [ExtensionTooLate](#extensiontoolate)
+   1. `срок ответа` указан **и** date(now) ≤ date(`срок ответа`) − 1 рабочих дней — иначе [ExtensionTooLate](#extensiontoolate) · [Сценарии](#evidence-case-requestextension-guard-0)
 - **Варианты** (первый подходящий):
    1. если `срок ответа` указан → статус не меняется: `срок ответа` ← endOfDay(date(`срок ответа`) + 10 рабочих дней)
 - **Примеры:** [Продление — за рабочий день до срока; срок +10 рабочих дней](scenarios.md#sc-l61-extension)
 - **Отказы:** [В последний рабочий день продлить нельзя](scenarios.md#sc-l61-extension-late) (ExtensionTooLate)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-case-requestextension-guard-0"></a>**has(self.deadlineAt) && date(now) &lt;= addWorkDays(date(self.deadlineAt), -1) → ExtensionTooLate**
+  - **Условие выполнено · 1**
+    - [Продление — за рабочий день до срока; срок +10 рабочих дней](scenarios.md#sc-l61-extension)
+  - **Отказ на этом условии · 1**
+    - [В последний рабочий день продлить нельзя](scenarios.md#sc-l61-extension-late)
+
+</details>
 
 <a id="setkind"></a>
 
@@ -1057,10 +1133,23 @@ stateDiagram-v2
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Проверки:**
-   1. `kind.level` ≥ `kindRow.level` — иначе [KindLevelDown](#kindleveldown) *(только при вызове: кнопка может показаться, а команда — отказать)*
+   1. `kind.level` ≥ `kindRow.level` — иначе [KindLevelDown](#kindleveldown) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-case-setkind-guard-0)
 - **Меняет:** `kind` ← *kind*.
 - **Примеры:** [Вид заявки — только на уровень не ниже (уровни из справочника)](scenarios.md#sc-l50-kind-up) · [Уровень, изменённый администратором, действует в правилах](scenarios.md#sc-l50-kind-edited-level)
 - **Отказы:** [Ниже по уровню — нельзя](scenarios.md#sc-l50-kind-down) (KindLevelDown)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-case-setkind-guard-0"></a>**target.level &gt;= kindRow.level → KindLevelDown**
+  - **Условие выполнено · 2**
+    - [Уровень, изменённый администратором, действует в правилах](scenarios.md#sc-l50-kind-edited-level)
+    - [Вид заявки — только на уровень не ниже (уровни из справочника)](scenarios.md#sc-l50-kind-up)
+  - **Отказ на этом условии · 1**
+    - [Ниже по уровню — нельзя](scenarios.md#sc-l50-kind-down)
+
+</details>
 
 <a id="setchannels"></a>
 
@@ -1071,10 +1160,22 @@ stateDiagram-v2
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Проверки:**
-   1. fieldsFilled(self, (если `unitId` указан, то {«unitId»}, иначе пусто) + {«title»}) — иначе [FieldsMissing](#fieldsmissing) *(только при вызове: кнопка может показаться, а команда — отказать)*
+   1. fieldsFilled(self, (если `unitId` указан, то {«unitId»}, иначе пусто) + {«title»}) — иначе [FieldsMissing](#fieldsmissing) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-case-setchannels-guard-0)
 - **Меняет:** `каналы ответа` ← *outChannels*.
 - **Примеры:** [Каналы ответа — список значений, по порядку](scenarios.md#sc-l48-channels)
 - **Отказы:** [Внешнее правило по всей заявке не выполнено — отказ](scenarios.md#sc-l55-fields-missing) (FieldsMissing)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-case-setchannels-guard-0"></a>**fieldsFilled(self, (has(self.unitId) ? \['unitId'\] : \[\]) + \['title'\]) → FieldsMissing**
+  - **Условие выполнено · 1**
+    - [Каналы ответа — список значений, по порядку](scenarios.md#sc-l48-channels)
+  - **Отказ на этом условии · 1**
+    - [Внешнее правило по всей заявке не выполнено — отказ](scenarios.md#sc-l55-fields-missing)
+
+</details>
 
 <a id="escalate"></a>
 
@@ -1107,10 +1208,22 @@ stateDiagram-v2
 - **Когда:** «Closed» — статус не меняется.
 - **Отказ по статусу:** «Open» — [CaseNotClosed](#casenotclosed).
 - **Проверки:**
-   1. `закрыта` указан **и** date(`закрыта`) + 30 дн. ≤ date(now) — иначе [TooEarlyToArchive](#tooearlytoarchive)
+   1. `закрыта` указан **и** date(`закрыта`) + 30 дн. ≤ date(now) — иначе [TooEarlyToArchive](#tooearlytoarchive) · [Сценарии](#evidence-case-archive-guard-0)
 - **Меняет:** `в архиве` ← now; `минут от закрытия до архива` ← если `закрыта` указан, то полных минут от `закрыта` до now, иначе 0.
 - **Примеры:** [Закрытую больше 30 дней назад заявку можно перенести в архив](scenarios.md#sc-l47-archive)
 - **Отказы:** [Открытую заявку в архив не перенести](scenarios.md#sc-l47-archive-open) (CaseNotClosed) · [Раньше 30 дней после закрытия — в архив нельзя](scenarios.md#sc-l47-too-early) (TooEarlyToArchive)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-case-archive-guard-0"></a>**has(self.closedAt) && addDays(date(self.closedAt), 30) &lt;= date(now) → TooEarlyToArchive**
+  - **Условие выполнено · 1**
+    - [Закрытую больше 30 дней назад заявку можно перенести в архив](scenarios.md#sc-l47-archive)
+  - **Отказ на этом условии · 1**
+    - [Раньше 30 дней после закрытия — в архив нельзя](scenarios.md#sc-l47-too-early)
+
+</details>
 
 <a id="setdeadline"></a>
 
@@ -1132,10 +1245,22 @@ stateDiagram-v2
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Проверки:**
-   1. extraValid(`status`, *extra*) — иначе [ExtraInvalid](#extrainvalid) *(только при вызове: кнопка может показаться, а команда — отказать)*
+   1. extraValid(`status`, *extra*) — иначе [ExtraInvalid](#extrainvalid) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-case-updateextra-guard-0)
 - **Меняет:** `настраиваемые поля` ← merge(`настраиваемые поля`, *extra*).
 - **Примеры:** [Настраиваемые поля — слияние, null удаляет ключ](scenarios.md#sc-extra-update)
 - **Отказы:** [Профиль полей не выполнен — отказ (заглушка внешнего правила)](scenarios.md#sc-extra-invalid) (ExtraInvalid) · [Настраиваемое поле с ключом, занятым полем модели, — отказ](scenarios.md#sc-l56-extra-reserved) (InvalidInput)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-case-updateextra-guard-0"></a>**extraValid(self.status, input.extra) → ExtraInvalid**
+  - **Условие выполнено · 1**
+    - [Настраиваемые поля — слияние, null удаляет ключ](scenarios.md#sc-extra-update)
+  - **Отказ на этом условии · 1**
+    - [Профиль полей не выполнен — отказ (заглушка внешнего правила)](scenarios.md#sc-extra-invalid)
+
+</details>
 
 <a id="retitle"></a>
 
@@ -1167,10 +1292,21 @@ stateDiagram-v2
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [CaseNotOpen](#casenotopen).
 - **Проверки:**
-   1. `newUnitId.status` = «Active» — иначе [UnitNotActive](#unitnotactive)
+   1. `newUnitId.status` = «Active» — иначе [UnitNotActive](#unitnotactive) · [Сценарии](#evidence-case-attachunit-guard-0)
 - **Меняет:** `unitIds` ← `unitIds` + {*newUnitId*}.
 - **События:** [UnitAttached](#unitattached).
 - **Примеров нет.**
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-case-attachunit-guard-0"></a>**added.status == 'Active' → UnitNotActive**
+  - **Условие выполнено · 1**
+    - [Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)](scenarios.md#sc-unit-create-attach)
+  - **Отказ на этом условии · 0** — нет примера
+
+</details>
 
 <a id="givecase"></a>
 
@@ -1590,9 +1726,20 @@ stateDiagram-v2
 - **Параметры:** *note* (строка).
 - **Когда:** «Active» — статус не меняется.
 - **Проверки:**
-   1. `previousId` не указан **или** `previous.note` ≠ пусто — иначе [CaseNotOpen](#casenotopen)
+   1. `previousId` не указан **или** `previous.note` ≠ пусто — иначе [CaseNotOpen](#casenotopen) · [Сценарии](#evidence-period-renameperiod-guard-0)
 - **Меняет:** `note` ← *note*.
 - **Примеры:** [Команда по своему ключу и связь на агрегат того же вида](scenarios.md#sc-own-period-rename)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-period-renameperiod-guard-0"></a>**\!has(self.previousId) \|\| previous.note \!= '' → CaseNotOpen**
+  - **Условие выполнено · 1**
+    - [Команда по своему ключу и связь на агрегат того же вида](scenarios.md#sc-own-period-rename)
+  - **Отказ на этом условии · 0** — нет примера
+
+</details>
 
 <a id="period-views"></a>
 
@@ -2046,6 +2193,24 @@ stateDiagram-v2
 - **Примеры:** [Название — без пробелов по краям и в нижнем регистре](scenarios.md#sc-label-create)
 - **Отказы:** [Название — не длиннее 20 символов](scenarios.md#sc-label-create-long) (LabelNameTooLong) · [Цвет — из списка](scenarios.md#sc-label-create-color) (LabelColorInvalid)
 
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-label-createlabel-guard-0"></a>**name · atMost → LabelNameTooLong**
+  - **Условие выполнено · 2**
+    - [Название — без пробелов по краям и в нижнем регистре](scenarios.md#sc-label-create)
+    - [Цвет — из списка](scenarios.md#sc-label-create-color)
+  - **Отказ на этом условии · 1**
+    - [Название — не длиннее 20 символов](scenarios.md#sc-label-create-long)
+- <a id="evidence-label-createlabel-guard-1"></a>**color · oneOf → LabelColorInvalid**
+  - **Условие выполнено · 1**
+    - [Название — без пробелов по краям и в нижнем регистре](scenarios.md#sc-label-create)
+  - **Отказ на этом условии · 1**
+    - [Цвет — из списка](scenarios.md#sc-label-create-color)
+
+</details>
+
 <a id="recolor"></a>
 
 #### Recolor
@@ -2057,6 +2222,18 @@ stateDiagram-v2
 - **Меняет:** `color` ← *color*.
 - **Примеры:** [Сменить цвет (маршрут HTTP — в impl/)](scenarios.md#sc-label-recolor)
 - **Отказы:** [Цвет — из списка и при смене](scenarios.md#sc-label-recolor-color) (LabelColorInvalid)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-label-recolor-guard-0"></a>**color · oneOf → LabelColorInvalid**
+  - **Условие выполнено · 1**
+    - [Сменить цвет (маршрут HTTP — в impl/)](scenarios.md#sc-label-recolor)
+  - **Отказ на этом условии · 1**
+    - [Цвет — из списка и при смене](scenarios.md#sc-label-recolor-color)
+
+</details>
 
 <a id="label-views"></a>
 
@@ -2155,10 +2332,30 @@ stateDiagram-v2
 - **Параметры:** *n* (целое).
 - **Когда:** «Open» — статус не меняется.
 - **Проверки:**
-   1. *n* > 0 — иначе [NothingFree](#nothingfree)
-   2. *n* ≤ `free` — иначе [NotEnough](#notenough)
+   1. *n* > 0 — иначе [NothingFree](#nothingfree) · [Сценарии](#evidence-pool-take-guard-0)
+   2. *n* ≤ `free` — иначе [NotEnough](#notenough) · [Сценарии](#evidence-pool-take-guard-1)
 - **Меняет:** `free` ← `free` − *n*.
 - **Примеров нет.**
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-pool-take-guard-0"></a>**input.n &gt; 0 → NothingFree**
+  - **Условие выполнено · 2**
+    - [Один склад в обеих ролях — второй вызов видит изменения первого и отказывает](scenarios.md#sc-sim-factory-same-pool)
+    - [Фабрика вызывает две команды — args второй по состоянию до команды](scenarios.md#sc-sim-factory-two-invokes)
+  - **Отказ на этом условии · 1**
+    - [Вызванная отказала — сделки нет, склады не тронуты](scenarios.md#sc-sim-factory-invoke-refused)
+- <a id="evidence-pool-take-guard-1"></a>**input.n &lt;= self.free → NotEnough**
+  В одном сценарии проверка могла выполниться несколько раз с разными результатами.
+  - **Условие выполнено · 2**
+    - [Один склад в обеих ролях — второй вызов видит изменения первого и отказывает](scenarios.md#sc-sim-factory-same-pool)
+    - [Фабрика вызывает две команды — args второй по состоянию до команды](scenarios.md#sc-sim-factory-two-invokes)
+  - **Отказ на этом условии · 1**
+    - [Один склад в обеих ролях — второй вызов видит изменения первого и отказывает](scenarios.md#sc-sim-factory-same-pool)
+
+</details>
 
 <a id="mark"></a>
 
@@ -2475,10 +2672,22 @@ stateDiagram-v2
 - **Когда:** «Allocated» — статус не меняется.
 - **Отказ по статусу:** «New» — [NotAllocated](#notallocated); «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Проверки:**
-   1. `напомнено` указан **и** рабочих часов с `напомнено` по now ≥ 4 — иначе [TooEarlyToRemind](#tooearlytoremind)
+   1. `напомнено` указан **и** рабочих часов с `напомнено` по now ≥ 4 — иначе [TooEarlyToRemind](#tooearlytoremind) · [Сценарии](#evidence-ticket-remind-guard-0)
 - **Меняет:** `напомнено` ← now.
 - **Примеры:** [Напоминание — прошло 4 рабочих часа и больше (пятница 9 + понедельник 2)](scenarios.md#sc-hours-remind)
 - **Отказы:** [Рано напоминать — выходные не в счёт (пятница 2 + понедельник 1)](scenarios.md#sc-hours-remind-early) (TooEarlyToRemind) · [Нераспределённой заявке не напоминают](scenarios.md#sc-hours-remind-new) (NotAllocated)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-ticket-remind-guard-0"></a>**has(self.remindedAt) && workHoursBetween(self.remindedAt, now) &gt;= 4 → TooEarlyToRemind**
+  - **Условие выполнено · 1**
+    - [Напоминание — прошло 4 рабочих часа и больше (пятница 9 + понедельник 2)](scenarios.md#sc-hours-remind)
+  - **Отказ на этом условии · 1**
+    - [Рано напоминать — выходные не в счёт (пятница 2 + понедельник 1)](scenarios.md#sc-hours-remind-early)
+
+</details>
 
 <a id="shiftdeadline"></a>
 
@@ -2620,6 +2829,18 @@ stateDiagram-v2
 - **Примеры:** [Создать партию — вес считается целыми (вагоны × норма в сотых тонны)](scenarios.md#sc-lot-create)
 - **Отказы:** [Норма вагона меньше 1,00 т — отказ (ограничение ввода в сотых)](scenarios.md#sc-lot-create-too-light) (TooLight)
 
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-lot-createlot-guard-0"></a>**norm · atLeast → TooLight**
+  - **Условие выполнено · 1**
+    - [Создать партию — вес считается целыми (вагоны × норма в сотых тонны)](scenarios.md#sc-lot-create)
+  - **Отказ на этом условии · 1**
+    - [Норма вагона меньше 1,00 т — отказ (ограничение ввода в сотых)](scenarios.md#sc-lot-create-too-light)
+
+</details>
+
 <a id="setmoisture"></a>
 
 #### SetMoisture
@@ -2644,13 +2865,25 @@ stateDiagram-v2
    - <a id="let-lot-ship-enough"></a>партия не легче заданного = `вес (т)` ≥ *minTons*
    - <a id="let-lot-ship-cost"></a>стоимость (коп.) = `вес (т)` × `цена за тонну (коп.)` ÷ 100
 - **Проверки:**
-   1. [партия не легче заданного](#let-lot-ship-enough) — иначе [TooLight](#toolight) *(только при вызове: кнопка может показаться, а команда — отказать)*
+   1. [партия не легче заданного](#let-lot-ship-enough) — иначе [TooLight](#toolight) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-lot-ship-guard-0)
 - **События:** [LotShipped](#lotshipped).
 - **В событии:** [LotShipped](#lotshipped): cost = [стоимость (коп.)](#let-lot-ship-cost).
 - **Гарантирует** (после команды; нарушение — ошибка реализации, всё откатывается)**:**
    - weight-kept: `вес (т)` после = `вес (т)` до **и** `цена за тонну (коп.)` после = `цена за тонну (коп.)` до
 - **Примеры:** [Отгрузить партию не легче заданного веса — событие с весом](scenarios.md#sc-lot-ship)
 - **Отказы:** [Партия легче заданного веса — отказ](scenarios.md#sc-lot-ship-too-light) (TooLight)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-lot-ship-guard-0"></a>**enough → TooLight**
+  - **Условие выполнено · 1**
+    - [Отгрузить партию не легче заданного веса — событие с весом](scenarios.md#sc-lot-ship)
+  - **Отказ на этом условии · 1**
+    - [Партия легче заданного веса — отказ](scenarios.md#sc-lot-ship-too-light)
+
+</details>
 
 <a id="lot-views"></a>
 
@@ -2772,6 +3005,19 @@ stateDiagram-v2
 - **Примеры:** [Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела](scenarios.md#sc-meter-install) · [Номер у нижнего предела int64](scenarios.md#sc-meter-install-min)
 - **Отказы:** [Отрицательное показание при установке — отказ](scenarios.md#sc-meter-install-negative) (TooMuch)
 
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-meter-installmeter-guard-0"></a>**reading · atLeast → TooMuch**
+  - **Условие выполнено · 2**
+    - [Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела](scenarios.md#sc-meter-install)
+    - [Номер у нижнего предела int64](scenarios.md#sc-meter-install-min)
+  - **Отказ на этом условии · 1**
+    - [Отрицательное показание при установке — отказ](scenarios.md#sc-meter-install-negative)
+
+</details>
+
 <a id="read"></a>
 
 #### Read
@@ -2785,12 +3031,34 @@ stateDiagram-v2
    - <a id="let-meter-read-room"></a>запас до предела = 9223372036854775807 − `показание`
    - <a id="let-meter-read-next"></a>новое показание = `показание` + *delta*
 - **Проверки:**
-   1. *delta* ≤ [запас до предела](#let-meter-read-room) — иначе [TooMuch](#toomuch) *(только при вызове: кнопка может показаться, а команда — отказать)*
+   1. *delta* ≤ [запас до предела](#let-meter-read-room) — иначе [TooMuch](#toomuch) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-meter-read-guard-1)
 - **Меняет:** `показание` ← [новое показание](#let-meter-read-next); `отметки` ← `отметки` + {[новое показание](#let-meter-read-next)}; `шаг` ← `шаг` + 1.
 - **События:** [MeterRead](#meterread).
 - **В событии:** [MeterRead](#meterread): показание = [новое показание](#let-meter-read-next).
 - **Примеры:** [Снять показание — прирост на единицу за 2^53, отметка и событие](scenarios.md#sc-meter-read) · [Нулевой прирост — можно, отметка с тем же показанием](scenarios.md#sc-meter-read-zero) · [Показание до верхнего предела — можно](scenarios.md#sc-meter-read-to-limit)
 - **Отказы:** [Прирост больше запаса до предела — отказ](scenarios.md#sc-meter-read-over-limit) (TooMuch) · [Отрицательный прирост — отказ](scenarios.md#sc-meter-read-negative) (TooMuch) · [Опломбированный счётчик не снимают](scenarios.md#sc-meter-sealed) (MeterIsSealed)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-meter-read-guard-0"></a>**delta · atLeast → TooMuch**
+  - **Условие выполнено · 4**
+    - [Снять показание — прирост на единицу за 2^53, отметка и событие](scenarios.md#sc-meter-read)
+    - [Прирост больше запаса до предела — отказ](scenarios.md#sc-meter-read-over-limit)
+    - [Показание до верхнего предела — можно](scenarios.md#sc-meter-read-to-limit)
+    - [Нулевой прирост — можно, отметка с тем же показанием](scenarios.md#sc-meter-read-zero)
+  - **Отказ на этом условии · 1**
+    - [Отрицательный прирост — отказ](scenarios.md#sc-meter-read-negative)
+- <a id="evidence-meter-read-guard-1"></a>**input.delta &lt;= room → TooMuch**
+  - **Условие выполнено · 3**
+    - [Снять показание — прирост на единицу за 2^53, отметка и событие](scenarios.md#sc-meter-read)
+    - [Показание до верхнего предела — можно](scenarios.md#sc-meter-read-to-limit)
+    - [Нулевой прирост — можно, отметка с тем же показанием](scenarios.md#sc-meter-read-zero)
+  - **Отказ на этом условии · 1**
+    - [Прирост больше запаса до предела — отказ](scenarios.md#sc-meter-read-over-limit)
+
+</details>
 
 <a id="seal"></a>
 
@@ -2917,10 +3185,21 @@ stateDiagram-v2
 - **Параметры:** *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *level* (целое).
 - **Когда:** «действует», «не действует» — статус не меняется.
 - **Проверки:**
-   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
+   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-dictcasekind-updatedictcasekind-guard-0)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `level` ← *level*.
 - **Примеры:** [У системного значения меняется название и порядок](scenarios.md#sc-sysdict-update)
 - **Отказы:** [Уровень вне диапазона smallint — отказ ввода](scenarios.md#sc-l54-level-range) (InvalidInput)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-dictcasekind-updatedictcasekind-guard-0"></a>**\!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid**
+  - **Условие выполнено · 1**
+    - [У системного значения меняется название и порядок](scenarios.md#sc-sysdict-update)
+  - **Отказ на этом условии · 0** — нет примера
+
+</details>
 
 <a id="setdictcasekindactive"></a>
 
@@ -3044,9 +3323,19 @@ stateDiagram-v2
 - **Параметры:** *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное).
 - **Когда:** «действует», «не действует» — статус не меняется.
 - **Проверки:**
-   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid)
+   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-dictchannel-updatedictchannel-guard-0)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*.
 - **Примеров нет.**
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-dictchannel-updatedictchannel-guard-0"></a>**\!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid**
+  - **Условие выполнено · 0** — нет примера
+  - **Отказ на этом условии · 0** — нет примера
+
+</details>
 
 <a id="setdictchannelactive"></a>
 

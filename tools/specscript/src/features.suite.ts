@@ -4749,6 +4749,16 @@ ${body}`;
   assert.deepEqual([by['Note.Touch.@guard#1'].written, by['Note.Touch.@guard#1'].rules], ['isOpen', ['isOpen']]);
   assert.deepEqual(p('Note.Touch.@guard#2'), [['ok'], []], 'отказ первой проверки не покрывает вторую с тем же кодом');
   assert.deepEqual(p('Note.@readGuard#0'), [['read-own'], []], 'запрос отсутствующей записи не покрывает отказ @readGuard');
+  const rendered = specscript(dir, 'render');
+  assert.ok(rendered.ok, rendered.out);
+  const md = readFileSync(join(dir, 'out/model.md'), 'utf8');
+  const evidence = (key: string) => md.split(`id="evidence-note-${key}"`)[1].split(/<\/details>|<a id=/)[0];
+  assert.match(evidence('touch-guard-1'), /scenarios.md#sc-closed/);
+  assert.doesNotMatch(evidence('touch-guard-1'), /sc-too-much/);
+  assert.match(evidence('touch-guard-2'), /sc-ok[\s\S]*Отказ на этом условии · 0/);
+  assert.doesNotMatch(evidence('touch-guard-2'), /sc-closed/);
+  assert.match(evidence('readguard-0'), /sc-read-own/);
+  assert.doesNotMatch(evidence('readguard-0'), /sc-read-missing/);
   // место — декоратор: ограничение — на параметре, @guard — на команде
   assert.ok(by['Note.Touch.@guard#0'].location.line > by['Note.Touch.@guard#2'].location.line);
   assert.equal(by['Note.@readGuard#0'].location.file, 'tsp/main.tsp');
