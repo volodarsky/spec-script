@@ -163,7 +163,12 @@ upgrade() {
   for configured in $maps; do
     if [ "$configured" = true ] && ! grep -q '^contexts:' profile.yaml; then
       git show "npm-v$base:docs/contexts.vetclinic.yaml" >> profile.yaml
-      git_ commit -qam "Карта контекстов"
+      # С 1.21 карта меняет оглавление и книгу модели. Обновляем только эти
+      # документы вместе с профилем. Другие изменения по-прежнему остановят CI.
+      "$cli" render > "$log" 2>&1 || { tail -40 "$log"; exit 1; }
+      git_ add -- profile.yaml out/README.md out/model.md out/html/index.html out/html/model.html
+      git_ diff --exit-code --stat -- .
+      git_ commit -qm "Карта контекстов и обновлённая книга модели"
     fi
     report contexts contexts
     node -e 'require("node:assert/strict").equal(require(process.argv[1]).result.configured, JSON.parse(process.argv[2]))' \
