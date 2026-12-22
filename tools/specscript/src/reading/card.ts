@@ -304,12 +304,12 @@ function checksFor(ir: any, page: ScenarioPage, op: any, code: string): Conditio
 }
 
 // строка шага в оглавлении многошагового (D14): действие (и заголовок шага), кто, когда, ожидание
-export function stepSummary(book: Book, x: ScenarioPage): { what: string; tail: string } {
-  const c = buildCard(book, x);
+export function stepSummary(book: Book, c: Card) {
+  const x = c.page;
   const when = c.context.find(t => t.startsWith('Время действия: '))?.replace(/^Время действия: /, '').replace(/ \(.*$/, '');
   const what = x.stepTitle ? `${x.stepTitle} (${c.operation.label})` : c.operation.label;
   const expect = x.error ? `отказ «${errorText(book.ir, x.error).label}»` : c.flow.after.join(': ');
-  return { what, tail: `${[c.actor, when].filter(Boolean).join(', ')} — ${expect}` };
+  return { what, who: [c.actor, when].filter(Boolean).join(', '), expect };
 }
 
 // Соседний пример с противоположным исходом той же операции: та же роль, участник, исходный статус цели, внешние

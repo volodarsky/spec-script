@@ -67,19 +67,35 @@ export function cardHtml(card: Card, num: string): string {
   return o.join('\n');
 }
 
+function timeline(book: Book, cards: Card[]): string {
+  const rows = cards.map(c => {
+    const { page: p, operation } = c;
+    const { who, expect } = stepSummary(book, c);
+    const model = href(operation.ref, 'html', 'scenarios');
+    const fields = p.kind === 'read' && c.success ? c.expect[0]?.rows : undefined;
+    const outcome = fields?.length ? fields.slice(0, 3).map(r => `${esc(r.label)} — ${esc(r.value)}`).join('<br>') +
+      (fields.length > 3 ? `<br>Ещё полей — ${fields.length - 3}` : '') : esc(expect);
+    return `<li><div><span class="note">${esc(who)}</span>` +
+      `<a class="step-link" href="#${esc(p.anchor)}"><b>${p.step}</b>${esc(p.stepTitle || 'Подробности шага')}</a>` +
+      `<a class="operation" href="${esc(model)}">${esc(c.aggregate.label)} · ${esc(operation.label)}</a></div>` +
+      `<div class="outcome ${c.success ? 'ok' : 'warn'}">${outcome}</div></li>`;
+  });
+  return `<ol class="timeline" aria-label="Ход сценария">${rows.join('')}</ol>`;
+}
+
 // многошаговый (D14): сценарий, исходные условия один раз, шаги по порядку — каждый своей карточкой
 export function flowHtml(book: Book, page: ScenarioPage, num: string): string {
-  const steps = page.steps!, first = buildCard(book, steps[0]), o: string[] = [];
+  const steps = page.steps!, cards = steps.map(x => buildCard(book, x)), first = cards[0], o: string[] = [];
   const bad = steps.filter(x => x.error).length;
   const search = [page.id, page.title, ...steps.map(x => x.operation)].join(' ').toLowerCase();
   o.push(`<article class="card flow" id="${esc(page.anchor)}" data-search="${esc(search)}">`);
   o.push(`<h4><span class="num">${esc(num)}</span> ${esc(page.title)}</h4>`);
   o.push(`<p class="meta"><span class="tag ok">Шагов: ${steps.length}</span>${bad ? ` <span class="tag warn">ожидаемых отказов: ${bad}</span>` : ''} <code>${esc(page.id)}</code></p>`);
-  o.push(`<p class="lead">Шаги идут по порядку на одних данных: каждый — с тем, что оставил прошлый; ожидаемый отказ данных не меняет.</p>`);
+  o.push(`<p class="lead">Схема показывает ожидаемый ход этого сценария. Следующий шаг использует данные предыдущего. При отказе данные сохраняются без изменений.</p>`);
   if (page.why) o.push(`<blockquote><small>Почему так</small> ${esc(page.why)}</blockquote>`);
-  o.push(`<ol class="toc-steps">${steps.map(x => `<li><a href="#${esc(x.anchor)}">${esc(((t) => `${t.what} — ${t.tail}`)(stepSummary(book, x)))}</a></li>`).join('')}</ol>`);
+  o.push(timeline(book, cards));
   if (first.given.length) o.push(`<details class="given"><summary>Исходные условия</summary>${first.given.map(g => partHtml(g, 6)).join('')}</details>`);
-  o.push(`<ol class="steps">${steps.map(x => `<li>${cardHtml(buildCard(book, x), '')}</li>`).join('\n')}</ol>`);
+  o.push(`<ol class="steps">${cards.map(c => `<li>${cardHtml(c, '')}</li>`).join('\n')}</ol>`);
   o.push(`<details class="exact"><summary>Точные данные · ${esc(page.id)}</summary><p class="note">${esc(page.path)}</p><pre>${esc(JSON.stringify(canonical(page.scenario), null, 2))}</pre></details>`);
   o.push('</article>');
   return o.join('\n');
@@ -123,6 +139,16 @@ export const BOOK_CSS = `
 .tag.ok{background:var(--ok-bg);color:var(--ok)}.tag.warn{background:var(--bad-bg);color:var(--bad)}
 .lead{font-size:16px;margin:8px 0 12px}
 ${FLOW_CSS}
+.card.flow{max-width:none}
+.timeline{list-style:none;padding:0;margin:16px 0;font-size:14px;overflow-wrap:anywhere}
+.timeline li{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16em),1fr));align-items:center;gap:8px 16px;padding:0 0 16px 3em;margin:0;break-inside:avoid}
+.timeline li:not(:last-child)::before{content:"";position:absolute;top:1em;bottom:-1em;left:1em;border-left:2px solid var(--line)}
+.timeline .step-link{display:block;font-weight:600;font-size:16px}
+.timeline b{position:absolute;top:0;left:0;width:2em;line-height:2em;font-size:14px;text-align:center;border-radius:50%;background:var(--cur);color:var(--fg)}
+.timeline .operation{font-size:13px}
+.timeline .outcome{padding:8px 12px;border-radius:6px}
+.timeline .ok{background:var(--ok-bg);color:var(--ok)}
+.timeline .warn{background:var(--bad-bg);color:var(--bad)}
 blockquote small{display:block;font-weight:600;color:var(--fg)}
 .context{font-size:13px;color:var(--muted);padding-left:18px}
 .kv{margin:4px 0;display:grid;gap:0}.kv div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;padding:5px 0;border-bottom:1px solid var(--line)}

@@ -8730,7 +8730,13 @@ test('многошаговый сценарий (F01, M5): книга — сце
   assert.equal(html.match(/<article class="card step" id="sc-flow\.\d">/g)?.length, 7);
   assert.equal(html.match(/<article class="card[^"]*" id="[^"]*" data-search=/g)?.length, 1);   // поиск — по сценариям, не по шагам
   assert.match(html, /querySelectorAll\('\.card\[data-search\]'\)/);
-  assert.match(html, /<li><a href="#sc-flow\.2">Pay — Boss, 05\.03\.2026 09:10 — отказ «Overpay»<\/a><\/li>/);
+  const timeline = html.split('<ol class="timeline"')[1].split('</ol>')[0];
+  assert.deepEqual([...timeline.matchAll(/href="#sc-flow\.(\d+)"/g)].map(m => m[1]), ['1', '2', '3', '4', '5', '6', '7']);
+  assert.equal(timeline.match(/class="operation" href="model.html#/g)?.length, 7);
+  const refusal = timeline.split('<li>')[2];
+  assert.ok(refusal.includes('Boss, 05.03.2026 09:10'));
+  assert.ok(refusal.includes('class="outcome warn">отказ «Overpay»'));
+  assert.equal(timeline.match(/class="outcome ok"/g)?.length, 6);
 });
 
 test('многошаговый сценарий (F01): следующий одиночный сценарий предсказывает id созданного по своим данным, а не по данным шагов', () => {

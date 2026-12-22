@@ -173,6 +173,20 @@ try {
   assert.ok(mobile.url().endsWith('#erd-clinic_staff_role'));
   assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   const plain = await pageAt(390, false);
+  for (const reader of [page, plain]) {
+    await reader.goto(file(vet, 'scenarios') + '#sc-inv-pay-flow');
+    const flow = reader.locator('#sc-inv-pay-flow .timeline');
+    assert.deepEqual(await flow.locator('.outcome').evaluateAll(nodes => nodes.map(n => n.className)),
+      ['outcome ok', 'outcome warn', 'outcome ok', 'outcome ok']);
+    assert.ok(await flow.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth));
+    assert.match(await flow.locator('.outcome').last().innerText(), /К оплате — 0\s₽/);
+    await flow.locator('a[href="#sc-inv-pay-flow.2"]').click();
+    assert.ok(await reader.locator('.step:target').isVisible());
+    await flow.locator('.operation').nth(1).click();
+    assert.ok(await reader.locator('#pay:target').isVisible());
+    await reader.locator('a[href="#evidence-invoice-pay-guard-3"]').click();
+    assert.ok(await reader.locator('.check-examples[open] li:has(> #evidence-invoice-pay-guard-3:target)').isVisible());
+  }
   await plain.goto(file(vet, 'model'));
   assert.ok(await plain.locator('aside .toc').isVisible());
   assert.ok(await plain.locator('#model-query').isHidden());

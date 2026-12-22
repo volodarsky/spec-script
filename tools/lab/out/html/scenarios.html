@@ -42,6 +42,16 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 .flow .node{fill:var(--soft);stroke:var(--line)}.flow .act{fill:var(--fg)}.flow .act+text,.flow text.on-act{fill:var(--bg)}
 .flow .good{fill:var(--ok-bg);stroke:var(--ok)}.flow .bad{fill:var(--bad-bg);stroke:var(--bad)}.flow text{fill:var(--fg);font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 .flow text.small{fill:var(--muted);font-size:10px;letter-spacing:.06em;text-transform:uppercase}.flow .arrow{stroke:var(--muted);fill:none;stroke-width:1.6}
+.card.flow{max-width:none}
+.timeline{list-style:none;padding:0;margin:16px 0;font-size:14px;overflow-wrap:anywhere}
+.timeline li{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16em),1fr));align-items:center;gap:8px 16px;padding:0 0 16px 3em;margin:0;break-inside:avoid}
+.timeline li:not(:last-child)::before{content:"";position:absolute;top:1em;bottom:-1em;left:1em;border-left:2px solid var(--line)}
+.timeline .step-link{display:block;font-weight:600;font-size:16px}
+.timeline b{position:absolute;top:0;left:0;width:2em;line-height:2em;font-size:14px;text-align:center;border-radius:50%;background:var(--cur);color:var(--fg)}
+.timeline .operation{font-size:13px}
+.timeline .outcome{padding:8px 12px;border-radius:6px}
+.timeline .ok{background:var(--ok-bg);color:var(--ok)}
+.timeline .warn{background:var(--bad-bg);color:var(--bad)}
 blockquote small{display:block;font-weight:600;color:var(--fg)}
 .context{font-size:13px;color:var(--muted);padding-left:18px}
 .kv{margin:4px 0;display:grid;gap:0}.kv div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;padding:5px 0;border-bottom:1px solid var(--line)}
@@ -5840,8 +5850,8 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <article class="card flow" id="sc-l112-case-flow" data-search="l112/case-flow (проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие addtask tasksofcase finish read close">
 <h4><span class="num">1.1.115.</span> (проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие</h4>
 <p class="meta"><span class="tag ok">Шагов: 5</span> <code>l112/case-flow</code></p>
-<p class="lead">Шаги идут по порядку на одних данных: каждый — с тем, что оставил прошлый; ожидаемый отказ данных не меняет.</p>
-<ol class="toc-steps"><li><a href="#sc-l112-case-flow.1">Подзадача (AddTask) — Clerk exp-1, 10.11.2026 09:00 — Ожидается: создано записей: 1</a></li><li><a href="#sc-l112-case-flow.2">TasksOfCase — Clerk, 10.11.2026 09:00 — Ожидается: строк: 1</a></li><li><a href="#sc-l112-case-flow.3">Другой сотрудник завершает подзадачу позже (Finish) — Clerk exp-2, 10.11.2026 10:00 — Ожидается: Done</a></li><li><a href="#sc-l112-case-flow.4">Открыть по id — Clerk, 10.11.2026 10:00 — Доступно: поля: status</a></li><li><a href="#sc-l112-case-flow.5">Закрыть — момент закрытия — время шага (Close) — Clerk exp-1, 11.11.2026 09:00 — Ожидается: Closed</a></li></ol>
+<p class="lead">Схема показывает ожидаемый ход этого сценария. Следующий шаг использует данные предыдущего. При отказе данные сохраняются без изменений.</p>
+<ol class="timeline" aria-label="Ход сценария"><li><div><span class="note">Clerk exp-1, 10.11.2026 09:00</span><a class="step-link" href="#sc-l112-case-flow.1"><b>1</b>Подзадача</a><a class="operation" href="model.html#addtask">Заявка · AddTask</a></div><div class="outcome ok">Ожидается: создано записей: 1</div></li><li><div><span class="note">Clerk, 10.11.2026 09:00</span><a class="step-link" href="#sc-l112-case-flow.2"><b>2</b>Подробности шага</a><a class="operation" href="model.html#tasksofcase">Task · TasksOfCase</a></div><div class="outcome ok">Ожидается: строк: 1</div></li><li><div><span class="note">Clerk exp-2, 10.11.2026 10:00</span><a class="step-link" href="#sc-l112-case-flow.3"><b>3</b>Другой сотрудник завершает подзадачу позже</a><a class="operation" href="model.html#finish">Task · Finish</a></div><div class="outcome ok">Ожидается: Done</div></li><li><div><span class="note">Clerk, 10.11.2026 10:00</span><a class="step-link" href="#sc-l112-case-flow.4"><b>4</b>Подробности шага</a><a class="operation" href="model.html#read-task">Task · Открыть по id</a></div><div class="outcome ok">Status — Done</div></li><li><div><span class="note">Clerk exp-1, 11.11.2026 09:00</span><a class="step-link" href="#sc-l112-case-flow.5"><b>5</b>Закрыть — момент закрытия — время шага</a><a class="operation" href="model.html#close">Заявка · Close</a></div><div class="outcome ok">Ожидается: Closed</div></li></ol>
 <details class="given"><summary>Исходные условия</summary><section class="part"><h6>Заявка case_1 — цель действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Open</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
 <ol class="steps"><li><article class="card step" id="sc-l112-case-flow.1">
 <h5>Шаг 1. Подзадача</h5>
@@ -6111,8 +6121,8 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <article class="card flow" id="sc-l113-flow-guarantees" data-search="l113/flow-guarantees (проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged finish close close">
 <h4><span class="num">1.1.117.</span> (проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged</h4>
 <p class="meta"><span class="tag ok">Шагов: 3</span> <span class="tag warn">ожидаемых отказов: 1</span> <code>l113/flow-guarantees</code></p>
-<p class="lead">Шаги идут по порядку на одних данных: каждый — с тем, что оставил прошлый; ожидаемый отказ данных не меняет.</p>
-<ol class="toc-steps"><li><a href="#sc-l113-flow-guarantees.1">Finish — Clerk — Ожидается: Done</a></li><li><a href="#sc-l113-flow-guarantees.2">Close — Clerk — Ожидается: Closed</a></li><li><a href="#sc-l113-flow-guarantees.3">Close — Clerk — отказ «Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab).»</a></li></ol>
+<p class="lead">Схема показывает ожидаемый ход этого сценария. Следующий шаг использует данные предыдущего. При отказе данные сохраняются без изменений.</p>
+<ol class="timeline" aria-label="Ход сценария"><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-l113-flow-guarantees.1"><b>1</b>Подробности шага</a><a class="operation" href="model.html#finish">Task · Finish</a></div><div class="outcome ok">Ожидается: Done</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-l113-flow-guarantees.2"><b>2</b>Подробности шага</a><a class="operation" href="model.html#close">Заявка · Close</a></div><div class="outcome ok">Ожидается: Closed</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-l113-flow-guarantees.3"><b>3</b>Подробности шага</a><a class="operation" href="model.html#close">Заявка · Close</a></div><div class="outcome warn">отказ «Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab).»</div></li></ol>
 <details class="given"><summary>Исходные условия</summary><section class="part"><h6>Заявка case_1</h6><dl class="kv"><div><dt>Status</dt><dd><b>Open</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Task task_11 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>task_11</b></dd></div><div><dt>Status</dt><dd><b>New</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
 <ol class="steps"><li><article class="card step" id="sc-l113-flow-guarantees.1">
 <h5>Шаг 1</h5>

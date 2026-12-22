@@ -42,6 +42,16 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 .flow .node{fill:var(--soft);stroke:var(--line)}.flow .act{fill:var(--fg)}.flow .act+text,.flow text.on-act{fill:var(--bg)}
 .flow .good{fill:var(--ok-bg);stroke:var(--ok)}.flow .bad{fill:var(--bad-bg);stroke:var(--bad)}.flow text{fill:var(--fg);font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 .flow text.small{fill:var(--muted);font-size:10px;letter-spacing:.06em;text-transform:uppercase}.flow .arrow{stroke:var(--muted);fill:none;stroke-width:1.6}
+.card.flow{max-width:none}
+.timeline{list-style:none;padding:0;margin:16px 0;font-size:14px;overflow-wrap:anywhere}
+.timeline li{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16em),1fr));align-items:center;gap:8px 16px;padding:0 0 16px 3em;margin:0;break-inside:avoid}
+.timeline li:not(:last-child)::before{content:"";position:absolute;top:1em;bottom:-1em;left:1em;border-left:2px solid var(--line)}
+.timeline .step-link{display:block;font-weight:600;font-size:16px}
+.timeline b{position:absolute;top:0;left:0;width:2em;line-height:2em;font-size:14px;text-align:center;border-radius:50%;background:var(--cur);color:var(--fg)}
+.timeline .operation{font-size:13px}
+.timeline .outcome{padding:8px 12px;border-radius:6px}
+.timeline .ok{background:var(--ok-bg);color:var(--ok)}
+.timeline .warn{background:var(--bad-bg);color:var(--bad)}
 blockquote small{display:block;font-weight:600;color:var(--fg)}
 .context{font-size:13px;color:var(--muted);padding-left:18px}
 .kv{margin:4px 0;display:grid;gap:0}.kv div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;padding:5px 0;border-bottom:1px solid var(--line)}
@@ -7330,9 +7340,9 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <article class="card flow" id="sc-inv-pay-flow" data-search="inv/pay-flow оплата по частям с отказом посередине — счёт оплачен pay pay pay read">
 <h4><span class="num">3.1.13.</span> Оплата по частям с отказом посередине — счёт оплачен</h4>
 <p class="meta"><span class="tag ok">Шагов: 4</span> <span class="tag warn">ожидаемых отказов: 1</span> <code>inv/pay-flow</code></p>
-<p class="lead">Шаги идут по порядку на одних данных: каждый — с тем, что оставил прошлый; ожидаемый отказ данных не меняет.</p>
+<p class="lead">Схема показывает ожидаемый ход этого сценария. Следующий шаг использует данные предыдущего. При отказе данные сохраняются без изменений.</p>
 <blockquote><small>Почему так</small> Регистратура принимает оплату частями; лишнее сверх допуска не принимают, и это не мешает оплатить остаток.</blockquote>
-<ol class="toc-steps"><li><a href="#sc-inv-pay-flow.1">Часть картой (Принять оплату) — администратор регистратуры 1003, 10.11.2026 10:45 — Ожидается: частично оплачен</a></li><li><a href="#sc-inv-pay-flow.2">Больше остатка — отказ (Принять оплату) — администратор регистратуры 1003, 10.11.2026 10:45 — отказ «Сумма больше остатка по счёту: наличными и картой допустима переплата до 100 ₽ (сдача), страховкой — не больше остатка.»</a></li><li><a href="#sc-inv-pay-flow.3">Остаток наличными (Принять оплату) — администратор регистратуры 1003, 10.11.2026 10:50 — Ожидается: оплачен</a></li><li><a href="#sc-inv-pay-flow.4">Регистратура видит оплаченный счёт (Открыть по id) — администратор регистратуры 1003, 10.11.2026 10:50 — Доступно: поля: статус, оплачено, коп., к оплате, коп.</a></li></ol>
+<ol class="timeline" aria-label="Ход сценария"><li><div><span class="note">администратор регистратуры 1003, 10.11.2026 10:45</span><a class="step-link" href="#sc-inv-pay-flow.1"><b>1</b>Часть картой</a><a class="operation" href="model.html#pay">Счёт · Принять оплату</a></div><div class="outcome ok">Ожидается: частично оплачен</div></li><li><div><span class="note">администратор регистратуры 1003, 10.11.2026 10:45</span><a class="step-link" href="#sc-inv-pay-flow.2"><b>2</b>Больше остатка — отказ</a><a class="operation" href="model.html#pay">Счёт · Принять оплату</a></div><div class="outcome warn">отказ «Сумма больше остатка по счёту: наличными и картой допустима переплата до 100 ₽ (сдача), страховкой — не больше остатка.»</div></li><li><div><span class="note">администратор регистратуры 1003, 10.11.2026 10:50</span><a class="step-link" href="#sc-inv-pay-flow.3"><b>3</b>Остаток наличными</a><a class="operation" href="model.html#pay">Счёт · Принять оплату</a></div><div class="outcome ok">Ожидается: оплачен</div></li><li><div><span class="note">администратор регистратуры 1003, 10.11.2026 10:50</span><a class="step-link" href="#sc-inv-pay-flow.4"><b>4</b>Регистратура видит оплаченный счёт</a><a class="operation" href="model.html#read-invoice">Счёт · Открыть по id</a></div><div class="outcome ok">Статус — оплачен<br>Оплачено — 2 300 ₽<br>К оплате — 0 ₽</div></li></ol>
 <details class="given"><summary>Исходные условия</summary><section class="part"><h6>Счёт invoice_1 — цель действия</h6><dl class="kv"><div><dt>Счёт</dt><dd><b>invoice_1</b></dd></div><div><dt>Статус</dt><dd><b>выставлен</b></dd></div></dl><p>Остальные поля — из образца модели; значения, которые читает действие, — выше.</p></section><section class="part"><h6>Филиал msk_center</h6><dl class="kv"><div><dt>Администраторы регистратуры</dt><dd><b>1003</b></dd></div><div><dt>Статус</dt><dd><b>работает</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
 <ol class="steps"><li><article class="card step" id="sc-inv-pay-flow.1">
 <h5>Шаг 1. Часть картой</h5>

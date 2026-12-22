@@ -56,15 +56,15 @@ export function cardMd(card: Card, num: string): string {
 
 // многошаговый (D14): сценарий, исходные условия один раз, шаги по порядку — действие, кто, когда, ожидание
 export function flowMd(book: Book, page: ScenarioPage, num: string): string {
-  const steps = page.steps!, first = buildCard(book, steps[0]), out: string[] = [];
+  const steps = page.steps!, cards = steps.map(x => buildCard(book, x)), first = cards[0], out: string[] = [];
   const bad = steps.filter(x => x.error).length;
   out.push(`<a id="${page.anchor}"></a>\n\n#### ${num} ${mdText(page.title)} · шагов: ${steps.length}`);
   out.push(`*Сценарий из ${steps.length} шагов${bad ? `, из них ожидаемых отказов ${bad}` : ''}* · \`${page.id}\``);
   out.push(`Шаги идут по порядку на одних данных: каждый — с тем, что оставил прошлый; ожидаемый отказ данных не меняет.`);
   if (page.why) out.push(`> *Почему так:* ${mdText(page.why)}`);
-  out.push(steps.map((x, i) => { const t = stepSummary(book, x); return `${i + 1}. [${mdText(t.what)}](#${x.anchor}) — ${mdText(t.tail)}`; }).join('\n'));
+  out.push(cards.map((c, i) => { const t = stepSummary(book, c); return `${i + 1}. [${mdText(t.what)}](#${c.page.anchor}) — ${mdText(t.who)} — ${mdText(t.expect)}`; }).join('\n'));
   if (first.given.length) out.push('<details><summary>Исходные условия</summary>\n\n' + first.given.map(g => [`*${mdText(g.title)}*`, g.rows?.length ? rowsMd(g.rows) : '', g.text ? mdText(g.text) : ''].filter(Boolean).join('\n\n')).join('\n\n') + '\n\n</details>');
-  for (const x of steps) out.push(cardMd(buildCard(book, x), ''));
+  for (const c of cards) out.push(cardMd(c, ''));
   return out.join('\n\n');
 }
 
