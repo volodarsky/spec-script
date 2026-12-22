@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { schemaText } from './diff-structure.ts';
+import { matchWays, schemaText, structureText } from './diff-structure.ts';
 
 const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dirs: string[] = [];
@@ -95,7 +95,7 @@ const ways = (s: any) => s.transitions.changes.map((c: any) => [c.kind, c.from ?
 
 test('одинаковые версии: различий нет ни в одной части, страница это говорит', () => {
   const { s, html } = diff(base());
-  assert.deepEqual(s.transitions, { statuses: [], changes: [], reordered: [], notes: [] });
+  assert.deepEqual(s.transitions, { statuses: [], changes: [], reordered: [], reach: [], notes: [] });
   assert.deepEqual(s.schema, { tables: [] });
   for (const c of [s.http, s.events]) assert.deepEqual(c, { operations: [], fields: [], breaking: [], compatible: [] });
   assert.match(html, /Переходы и статусы не изменились/);
@@ -153,6 +153,63 @@ test('ветки сопоставляются по смыслу: сдвиг но
   write(ordered, branches(big, zero, rest));
   const { transitions } = diff(ordered).s;
   assert.deepEqual([transitions.changes, transitions.reordered], [[], [{ command: 'Doc.OpenDoc', from: 'Draft' }]]);
+});
+
+const way = (index: number, key: string, to: string) => ({ index, key, to, branch: index, when: key });
+const orderOf = (a: [string, string][], b: [string, string][]) => matchWays(a.map(([k, t], i) => way(i, k, t)), b.map(([k, t], i) => way(i, k, t))).reordered;
+test('порядок веток: перестановка видна и при новом условии, вставка и удаление — не перестановка', () => {
+  const paid: [string, string] = ['amount > 100', 'Paid'], part: [string, string] = ['amount > 50', 'Part'], rest: [string, string] = ['', 'Open'];
+  assert.equal(orderOf([paid, part], [part, ['amount > 120', 'Paid']]), true);
+  assert.equal(orderOf([paid, part], [part, ['amount > 100', 'Closed']]), true, 'новый результат');
+  assert.equal(orderOf([paid, part], [['amount > 120', 'Paid'], part]), false);
+  assert.equal(orderOf([paid, part, rest], [['amount == 0', 'Draft'], paid, part, rest]), false, 'вставка в начало');
+  assert.equal(orderOf([['amount == 0', 'Draft'], paid, part], [paid, part]), false, 'удаление первой');
+  assert.equal(orderOf([paid, part, paid], [part, paid]), false, 'одинаковые ветки: какая осталась, неизвестно');
+});
+
+test('перестановка вместе с новой границей: два изменения, запись CEL, перекрытие — в JSON, тексте и на странице', () => {
+  const branches = (...b: string[]) => replace(MODEL,
+    ['  @branch(#{ when: "self.size > 10", to: DocStatus.Closed })\n  @branch(#{ to: DocStatus.Open })\n', b.map(x => `  @branch(#{ ${x} })\n`).join('')]);
+  const big = (n: number) => `when: "self.size > ${n}", to: DocStatus.Closed`, mid = 'when: "self.size > 50", to: DocStatus.Open', rest = 'to: DocStatus.Draft';
+  const dir = base(PROFILE, branches(big(100), mid, rest));
+  write(dir, branches(mid, big(120), rest));
+  const { s, html } = diff(dir), t = s.transitions;
+  assert.deepEqual(t.changes.map((c: any) => [c.before.cel, c.after.cel]), [['self.size > 100', 'self.size > 120']]);
+  assert.deepEqual(t.reordered, [{ command: 'Doc.OpenDoc', from: 'Draft' }]);
+  // «> 120» после «> 50» не выполнится никогда
+  assert.deepEqual(t.changes[0].after.excluded, { kind: 'shadowed', blockers: [0] });
+  assert.deepEqual(t.reach.map((r: any) => [r.kind, r.command, r.way.branch, r.excluded.blockers]), [['lost', 'Doc.OpenDoc', 1, [0]]]);
+  const text = structureText(s).join('\n');
+  for (const out of [text, html.replace(/&gt;/g, '>')]) {
+    assert.match(out, /self\.size > 100[\s\S]*self\.size > 120/);
+    assert.match(out, /порядок веток/);
+    assert.match(out, /ветка 2 \(.*\) больше не выполняется: всегда перекрыта веткой 1/);
+  }
+  // неизменная ветка, которую перекрыла соседняя, — тоже последствие; обратная правка — «снова может»
+  write(dir, branches('when: "self.size > 40", to: DocStatus.Closed', mid, rest));
+  const lost = diff(dir).s.transitions;
+  assert.deepEqual([lost.changes.length, lost.reordered.length, lost.reach.map((r: any) => [r.kind, r.way.cel])], [1, 0, [['lost', 'self.size > 50']]]);
+});
+
+test('условия с одинаковыми словами различимы: поле и параметр, символы разметки в литералах, тело @rule', () => {
+  const open = (when: string, rule = '') => replace(MODEL, ['size: int32;\n  note', '@label("размер") size: int32;\n  note'], ['OpenDoc(): void', 'OpenDoc(@label("размер") size: int32): void'],
+    ['when: "self.size > 10"', `when: "${when}"`], ['@label("Документ")', `${rule}@label("Документ")`]);
+  const pair = (a: string, b: string, ra = '', rb = '') => {
+    const dir = base(PROFILE, open(a, ra)); write(dir, open(b, rb));
+    const { s, html } = diff(dir); assert.equal(s.transitions.changes.length, 1);
+    return { c: s.transitions.changes[0], text: structureText(s).join('\n'), html };
+  };
+  const mixed = pair('input.size > self.size', 'self.size > input.size');
+  assert.equal(mixed.c.before.when, mixed.c.after.when);
+  assert.match(mixed.text, /\[input\.size > self\.size\].*\[self\.size > input\.size\]/);
+  assert.match(mixed.html, /<code>input\.size &gt; self\.size<\/code>[\s\S]*<code>self\.size &gt; input\.size<\/code>/);
+  const stars = pair("self.id == '*'", "self.id == '**'");
+  assert.deepEqual([stars.c.before.when, stars.c.after.when], ['id = «*»', 'id = «**»']);
+  assert.match(pair("self.id == '[a](b)`'", "self.id == '_x_'").c.before.when, /«\[a\]\(b\)`»/);
+  const rule = (n: number) => `@rule("large", "self.size > ${n}", "большой")\n`;
+  const ruled = pair('large', 'large', rule(10), rule(20));
+  assert.deepEqual([ruled.c.before.when, ruled.c.before.cel, ruled.c.after.expanded], ['большой', 'large', 'self.size > 20']);
+  assert.match(ruled.text, /\[self\.size > 10\].*\[self\.size > 20\]/);
 });
 
 test('профиль базы: включённые позже таблицы, API и события — добавлены; без них — причина, а не «не изменилось»', () => {

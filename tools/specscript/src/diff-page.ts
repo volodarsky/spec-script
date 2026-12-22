@@ -7,7 +7,7 @@ import type { Behavior } from './diff-behavior.ts';
 import type { CommandWords, WordsChange } from './diff-words.ts';
 import type { Limits } from './diff-limits.ts';
 import type { Example } from './review-model.ts';
-import { KIND, wayText, type Contract, type FieldChange, type Kind, type Structure } from './diff-structure.ts';
+import { KIND, celOf, excludedText, reachText, wayText, type Way, type Contract, type FieldChange, type Kind, type Structure } from './diff-structure.ts';
 import type { Witness } from './reading/transitions.ts';
 
 export type Version = { label: string; rev: string; commit?: string; date?: string; dirty?: boolean; tree?: string };
@@ -70,15 +70,19 @@ function structureHtml(s: Structure, scLink: (id: string, step?: number) => stri
   const skipped = (reason: string) => out.push(`<p class="note">Не сравнивалось: ${esc(reason)}. <a href="#limits-structure">Ограничения</a>.</p>`);
   const t = s.transitions;
   out.push('<h2 id="transitions">Переходы</h2>');
-  if (!t.changes.length && !t.statuses.length && !t.reordered.length) out.push('<p class="muted">Переходы и статусы не изменились.</p>');
+  if (!t.changes.length && !t.statuses.length && !t.reordered.length && !t.reach.length) out.push('<p class="muted">Переходы и статусы не изменились.</p>');
   if (t.statuses.length) out.push(`<ul>${t.statuses.map(x => `<li>${tag(x.kind)} ${x.status ? 'статус' : 'агрегат'} ${esc(x.label)} <code>${esc(x.status ? `${x.aggregate}.${x.status}` : x.aggregate)}</code></li>`).join('')}</ul>`);
   if (t.changes.length) {
+    const way = (w: Way | undefined, other: Way | undefined, side: 'was' | 'now') => cell(w && wayText(w), side) + (w?.cel ? `<br><code>${esc(celOf(w, other))}</code>` : '') +
+      (w?.excluded ? `<p class="muted">Анализ: ветка ${esc(excludedText(w.excluded))}</p>` : '');
     const side = (label: string, xs?: Witness[]) => (xs === undefined ? `<p class="muted">${label}: данных нет</p>` : `<p class="muted">${label}:</p>${xs.length ? list(unique(xs)) : none}`);
     out.push(table(['', 'Агрегат', 'Из статуса', 'Команда', 'Было', 'Стало', 'Примеры'], t.changes.map(c => [tag(c.kind), esc(c.aggregate), esc(c.fromLabel ?? 'создание записи'),
-      `${esc(c.label)}<br><code>${esc(`${c.source}.${c.command}`)}</code>`, cell(c.before && wayText(c.before), 'was'), cell(c.after && wayText(c.after), 'now'),
+      `${esc(c.label)}<br><code>${esc(`${c.source}.${c.command}`)}</code>`, way(c.before, c.after, 'was'), way(c.after, c.before, 'now'),
       (c.before ? side('в базе', c.examples.before) : '') + (c.after ? side('сейчас', c.examples.after) : '')])));
   }
   if (t.reordered.length) out.push(`<p>Изменился порядок веток (выполняется первая подходящая): ${t.reordered.map(r => `<code>${esc(r.command)}</code>${r.from ? ` в статусе <code>${esc(r.from)}</code>` : ''}`).join(', ')}.</p>`);
+
+  if (t.reach.length) out.push(`<h3>Какие ветки выполняются</h3><ul>${t.reach.map(r => `<li>${esc(reachText(r))}</li>`).join('')}</ul>`);
 
   out.push('<h2 id="schema">Таблицы</h2>');
   if ('skipped' in s.schema) skipped(s.schema.skipped);
@@ -129,7 +133,7 @@ export function diffPage(d: PageData) {
   if ('error' in st) out.push(`<p class="note">Переходы, таблицы и контракты не сравнивались: ${esc(st.error)}.</p>`);
   else {
     const count = (x: Contract | { skipped: string }) => ('skipped' in x ? '—' : x.operations.length + x.fields.reduce((n, f) => n + f.fields.length, 0));
-    out.push('<nav aria-label="Разделы">' + [['transitions', 'Переходы', st.transitions.changes.length + st.transitions.statuses.length + st.transitions.reordered.length], ['schema', 'Таблицы', 'skipped' in st.schema ? '—' : st.schema.tables.length],
+    out.push('<nav aria-label="Разделы">' + [['transitions', 'Переходы', st.transitions.changes.length + st.transitions.statuses.length + st.transitions.reordered.length + st.transitions.reach.length], ['schema', 'Таблицы', 'skipped' in st.schema ? '—' : st.schema.tables.length],
       ['http', 'HTTP API', count(st.http)], ['events', 'События', count(st.events)], ['commands', 'Команды', behaviorCmds.length]]
       .map(([id, t, n]) => `<a href="#${id}">${t}: ${n}</a>`).join('') + '<a href="#limits">Ограничения анализа</a></nav>');
     out.push(...structureHtml(st, scLink));

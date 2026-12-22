@@ -8,7 +8,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { stringify } from 'yaml';
-import { celText } from './cel-text.ts';
+import { analyzeModel } from './analyze-model.ts';
+import { celPlain } from './cel-text.ts';
 import { scenarioEvidence, type LoadedScenarios } from './check.ts';
 import { planApi, planEvents } from './evolve.ts';
 import { labelOf } from './labels.ts';
@@ -23,15 +24,21 @@ import type { Example, Examples } from './review-model.ts';
 
 export type Kind = 'added' | 'removed' | 'changed';
 // переход или создание: from нет — создание записи; to нет — статус не меняется. Числовые номера веток — только для справки
-export type Way = { branch: number; when: string; to?: string; toLabel?: string };
+// when — условие словами, cel — как написано в модели; expanded — с раскрытыми @rule и @let, если запись отличается.
+// excluded — анализ базы или текущей версии установил, что ветка не выполнится: перекрыта ветками blockers или невозможна
+export type Excluded = { kind: 'shadowed' | 'branch'; blockers: number[] };
+export type Way = { branch: number; when: string; cel?: string; expanded?: string; to?: string; toLabel?: string; excluded?: Excluded };
 export type TransitionChange = {
   kind: Kind; aggregate: string; source: string; command: string; label: string; from?: string; fromLabel?: string;
   before?: Way; after?: Way;
   // примеры текущего набора сценариев, прошедшие по этой ветке: в базе и в текущей версии; нет ключа — данных нет
   examples: { before?: Witness[]; after?: Witness[] };
 };
+// Последствие изменения: ветка, которая перестала выполняться или снова может — по выводам анализа обеих версий.
+// Сама ветка могла не меняться: её перекрыла соседняя
+export type ReachChange = { kind: 'lost' | 'restored'; aggregate: string; command: string; label: string; way: Way; excluded: Excluded };
 export type StatusChange = { kind: 'added' | 'removed'; aggregate: string; status?: string; label: string };   // status нет — агрегат целиком
-export type Transitions = { statuses: StatusChange[]; changes: TransitionChange[]; reordered: { command: string; from: string }[]; notes: string[] };
+export type Transitions = { statuses: StatusChange[]; changes: TransitionChange[]; reordered: { command: string; from: string }[]; reach: ReachChange[]; notes: string[] };
 
 export type TableChange = { kind: Kind; table: string; aggregate?: string; fields: FieldChange[] };
 export type FieldChange = { kind: Kind; field: string; before?: string; after?: string };
@@ -47,7 +54,7 @@ export type Structure = { transitions: Transitions; schema: Part<Schema>; http: 
 const message = (e: unknown) => String((e as Error)?.message ?? e).split('\n')[0];
 
 // ---------- переходы ----------
-type RawWay = Way & { key: string; index: number };
+export type RawWay = Way & { key: string; index: number };
 type Group = { aggregate: string; source: string; command: string; from?: string; ways: RawWay[] };
 
 function groups(ir: IR, aggregate: string): Map<string, Group> {
@@ -59,26 +66,29 @@ function groups(ir: IR, aggregate: string): Map<string, Group> {
     const ways = out.get(k)!.ways;
     ways.push({ ...way, index: ways.length });
   };
+  const cel = (command: string, source: string, ...exprs: (string | undefined)[]) => {
+    const own = exprs.filter((e): e is string => !!e), c: any = ir.aggregates[source].commands[command];
+    const written = own.map(e => c.letSrc?.[e] ?? (ir as any).exprSrc?.[source]?.[e] ?? e).join('; '), expanded = own.join('; ');
+    return own.length ? { cel: written, ...(written === expanded ? {} : { expanded }) } : {};
+  };
   const target = (to?: string) => (to === undefined ? {} : { to, toLabel: status(to) });
   for (const c of g.creation)
     put(c.aggregate, c.command, undefined, { branch: c.branch, key: [c.when, c.createWhen].map(w => (w ? canonicalExpr(w) : '')).join('\u0000'),
-      when: plain(creationConditions(ir, c).join('; ')), ...target(c.to) });
+      when: creationConditions(ir, c, celPlain).join('; '), ...cel(c.command, c.aggregate, c.when, c.createWhen), ...target(c.to) });
   // клетки, а не рёбра: команда, которая стала доступна в статусе без его смены, — тоже изменение
   for (const s of g.statuses) for (const c of g.commands) {
     const cell = g.cells[s][c];
     if (cell.kind !== 'transition') continue;
     const many = (a.commands[c].branches as unknown[]).length > 1;
     for (const w of cell.ways) put(aggregate, c, s, { branch: w.branch, key: w.when ? canonicalExpr(w.when) : '',
-      when: w.when ? plain(celText(w.when, { ir, agg: aggregate, cmd: c })) : many ? 'иначе' : '', ...target(w.to) });
+      when: w.when ? celPlain(w.when, { ir, agg: aggregate, cmd: c }) : many ? 'иначе' : '', ...cel(c, aggregate, w.when), ...target(w.to) });
   }
   return out;
 }
-// условие словами книги, без разметки Markdown: ссылки книги на странице сравнения никуда не ведут
-const plain = (md: string) => md.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[`*]/g, '');
 
 // Сопоставление веток одной команды в одном статусе. Сначала совпавшие целиком, затем то же условие с другим результатом,
 // затем тот же результат с другим условием — только если такая пара одна. Неоднозначное остаётся удалением и добавлением.
-function matchWays(before: RawWay[], after: RawWay[]) {
+export function matchWays(before: RawWay[], after: RawWay[]) {
   const a = [...before], b = [...after], pairs: [RawWay, RawWay][] = [], same: [RawWay, RawWay][] = [];
   const take = (into: [RawWay, RawWay][], eq: (x: RawWay, y: RawWay) => boolean, unique = false) => {
     for (const x of [...a]) {
@@ -91,14 +101,25 @@ function matchWays(before: RawWay[], after: RawWay[]) {
   take(same, (x, y) => x.key === y.key && x.to === y.to);
   take(pairs, (x, y) => x.key === y.key, true);
   take(pairs, (x, y) => x.to === y.to, true);
-  // порядок важен: выполняется первая подходящая ветка
-  const order = same.sort((x, y) => x[0].index - y[0].index).map(p => p[1].index);
-  return { pairs, removed: a, added: b, reordered: order.some((x, i) => i > 0 && x < order[i - 1]) };
+  // Порядок важен: выполняется первая подходящая ветка. Сравниваем все сопоставленные пары, и с новым условием тоже;
+  // одинаковые ветки (то же условие и результат) неразличимы — по ним о порядке судить нельзя.
+  const single = (ws: RawWay[], w: RawWay) => ws.filter(x => x.key === w.key && x.to === w.to).length === 1;
+  const order = [...same.filter(([x, y]) => single(before, x) && single(after, y)), ...pairs].sort((x, y) => x[0].index - y[0].index).map(p => p[1].index);
+  return { same, pairs, removed: a, added: b, reordered: order.some((x, i) => i > 0 && x < order[i - 1]) };
 }
 
-export function transitionDiff(base: IR, ir: IR, was?: TransitionIndex, now?: TransitionIndex): Transitions {
-  const out: Transitions = { statuses: [], changes: [], reordered: [], notes: [] };
-  const show = ({ branch, when, to, toLabel }: RawWay): Way => ({ branch, when, ...(to === undefined ? {} : { to, toLabel }) });
+// ветки, которые по анализу не выполнятся: «Агрегат.Команда#ветка»
+type Dead = Map<string, Excluded>;
+const deadBranches = (ir: IR): Dead => new Map(analyzeModel(ir).events.flatMap(e => e.kind === 'finding' && (e.finding.code === 'shadowed' || e.finding.code === 'branch')
+  ? [[`${e.finding.command}#${e.finding.branch}`, { kind: e.finding.code, blockers: e.finding.code === 'shadowed' ? e.finding.blockers : [] }] as const] : []));
+
+export function transitionDiff(base: IR, ir: IR, was?: TransitionIndex, now?: TransitionIndex, deadWas: Dead = new Map(), deadNow: Dead = new Map()): Transitions {
+  const out: Transitions = { statuses: [], changes: [], reordered: [], reach: [], notes: [] };
+  const show = ({ key: _, index: __, ...way }: RawWay, g: Group, dead: Dead): Way => {
+    const excluded = dead.get(`${g.source}.${g.command}#${way.branch}`);
+    return { ...way, ...(excluded ? { excluded } : {}) };
+  };
+  const reached = new Set<string>();
   const witnesses = (index: TransitionIndex | undefined, model: IR, g: Group, w: RawWay) => {
     if (!index) return;
     if (g.from !== undefined) return index.edge(g.aggregate, { command: g.command, from: g.from, branch: w.branch, to: w.to } as any);
@@ -118,7 +139,7 @@ export function transitionDiff(base: IR, ir: IR, was?: TransitionIndex, now?: Tr
     const old = x ? groups(base, aggregate) : new Map<string, Group>(), cur = y ? groups(ir, aggregate) : new Map<string, Group>();
     for (const k of new Set([...old.keys(), ...cur.keys()])) {
       const p = old.get(k), q = cur.get(k), g = (q ?? p)!, m = q ? ir : base;
-      const { pairs, removed, added, reordered } = matchWays(p?.ways ?? [], q?.ways ?? []);
+      const { same, pairs, removed, added, reordered } = matchWays(p?.ways ?? [], q?.ways ?? []);
       const ga: any = m.aggregates[aggregate];
       const head = { aggregate, source: g.source, command: g.command,
         label: (g.source === aggregate ? '' : labelOf(m, g.source, g.source) + ': ') + labelOf(m, `${g.source}.${g.command}`, g.command),
@@ -127,10 +148,17 @@ export function transitionDiff(base: IR, ir: IR, was?: TransitionIndex, now?: Tr
         const before = a && witnesses(was, base, p!, a), after = b && witnesses(now, ir, q!, b);
         return { ...(before ? { before } : {}), ...(after ? { after } : {}) };
       };
-      const rows = [...pairs.map(([a, b]) => ({ at: b.index, c: { kind: 'changed' as const, ...head, before: show(a), after: show(b), examples: ex(a, b) } })),
-        ...removed.map(a => ({ at: a.index, c: { kind: 'removed' as const, ...head, before: show(a), examples: ex(a) } })),
-        ...added.map(b => ({ at: b.index, c: { kind: 'added' as const, ...head, after: show(b), examples: ex(undefined, b) } }))];
+      const rows = [...pairs.map(([a, b]) => ({ at: b.index, c: { kind: 'changed' as const, ...head, before: show(a, p!, deadWas), after: show(b, q!, deadNow), examples: ex(a, b) } })),
+        ...removed.map(a => ({ at: a.index, c: { kind: 'removed' as const, ...head, before: show(a, p!, deadWas), examples: ex(a) } })),
+        ...added.map(b => ({ at: b.index, c: { kind: 'added' as const, ...head, after: show(b, q!, deadNow), examples: ex(undefined, b) } }))];
       out.changes.push(...rows.sort((a, b) => a.at - b.at).map(r => r.c));
+      // вывод анализа — о ветке команды целиком: у нескольких исходных статусов он один
+      for (const [a, b] of [...same, ...pairs]) {
+        const x = show(a, p!, deadWas), y = show(b, q!, deadNow), id = `${g.source}.${g.command}#${b.branch}`;
+        if (!x.excluded === !y.excluded || reached.has(id)) continue;
+        reached.add(id);
+        out.reach.push({ kind: y.excluded ? 'lost' : 'restored', aggregate, command: `${g.source}.${g.command}`, label: head.label, way: y, excluded: (y.excluded ?? x.excluded)! });
+      }
       if (reordered) out.reordered.push({ command: `${g.source}.${g.command}`, from: g.from ?? '' });
     }
   }
@@ -279,7 +307,13 @@ export function structureDiff({ base, ir, files, examples, baseProfile, profile 
     try { return transitionIndex(scenarioEvidence(m, files).facts, files); }
     catch (e) { notes.push(`${side}: примеры переходов не собраны — ${message(e)}`); }
   };
-  const transitions = transitionDiff(base, ir, evidence(base, 'база'), evidence(ir, 'текущая версия'));
+  const dead = (m: IR, side: string) => {
+    try { return deadBranches(m); }
+    catch (e) { notes.push(`${side}: анализ веток не выполнен — ${message(e)}`); }
+  };
+  const x = dead(base, 'база'), y = dead(ir, 'текущая версия');
+  // без одной из сторон сравнивать выводы нельзя: отсутствие вывода выглядело бы изменением
+  const transitions = transitionDiff(base, ir, evidence(base, 'база'), evidence(ir, 'текущая версия'), ...(x && y ? [x, y] as const : []));
   transitions.notes = notes;
   const a = contractsOf(base, was), b = contractsOf(ir, profile);
   // operationId — имя команды или представления с маленькой буквы, get<Агрегат> — чтение, <представление>Count — счётчик
@@ -312,13 +346,22 @@ export function structureDiff({ base, ir, files, examples, baseProfile, profile 
 // ---------- текст ----------
 export const KIND: Record<Kind, string> = { added: 'добавлено', removed: 'удалено', changed: 'изменено' };
 export const wayText = (w: Way) => `${w.toLabel ?? 'статус не меняется'}${w.when ? `, если ${w.when}`.replace(', если иначе', ', иначе') : ''}`;
+// запись условия рядом со словами: у разных выражений слова бывают одинаковы («сумма > сумма» — поле и параметр).
+// Если и запись одна (изменилось тело @rule или @let) — раскрытое выражение
+export function celOf(w: Way, other?: Way): string | undefined {
+  return other && w.cel === other.cel ? w.expanded ?? w.cel : w.cel;
+}
+export const excludedText = (e: Excluded) => e.kind === 'shadowed' ? `всегда перекрыта ${e.blockers.length > 1 ? 'ветками' : 'веткой'} ${e.blockers.map(j => j + 1).join(', ')}` : 'невозможна с учётом проверок';
 const fieldText = (f: FieldChange) => `${f.field}: ${[f.before, f.after].map(x => x ?? '—').join(' → ')}`;
+export const reachText = (r: ReachChange) => `${r.command}: ветка ${r.way.branch + 1} (${wayText(r.way)}) ${r.kind === 'lost' ? `больше не выполняется: ${excludedText(r.excluded)}` : `снова может выполниться: раньше была ${excludedText(r.excluded)}`}`;
 export function structureText(s: Structure): string[] {
   const out: string[] = [], t = s.transitions;
   out.push(`Переходы: ${t.changes.length}, статусы и агрегаты: ${t.statuses.length}`);
   for (const x of t.statuses) out.push(`  ${KIND[x.kind]} ${x.status ? `статус ${x.aggregate}.${x.status}` : `агрегат ${x.aggregate}`} (${x.label})`);
-  for (const c of t.changes) out.push(`  ${KIND[c.kind]} ${c.aggregate}: ${c.fromLabel ?? 'создание'} → ${c.label} → ${[c.before, c.after].filter(Boolean).map(w => wayText(w!)).join('  ⇒  ')}`);
+  for (const c of t.changes) out.push(`  ${KIND[c.kind]} ${c.aggregate}: ${c.fromLabel ?? 'создание'} → ${c.label} → ${[[c.before, c.after], [c.after, c.before]].filter(([w]) => w)
+    .map(([w, o]) => wayText(w!) + (w!.cel ? ` [${celOf(w!, o)}]` : '') + (w!.excluded ? ` (анализ: ${excludedText(w!.excluded)})` : '')).join('  ⇒  ')}`);
   for (const r of t.reordered) out.push(`  изменился порядок веток ${r.command}${r.from ? ` в статусе ${r.from}` : ''}`);
+  for (const r of t.reach) out.push(`  ${reachText(r)}`);
   for (const n of t.notes) out.push(`  ${n}`);
   if ('skipped' in s.schema) out.push(`Таблицы: не сравнивались — ${s.schema.skipped}`);
   else {

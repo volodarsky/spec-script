@@ -31,10 +31,10 @@ export const MARK_STATUS = '%% specscript:status ';
 // Условия появления записи (R65): условие ветки и creates.when — в контексте ИСТОЧНИКА (агрегат и команда, которые
 // создают запись), иначе подписи полей и ссылки на правила брались бы у создаваемого агрегата. Ветка без условия
 // после других — «иначе». Один текст для model.md (render-model.ts) и схемы статусов.
-export function creationConditions(ir: IR, c: { aggregate: string; command: string; when?: string; createWhen?: string }): string[] {
+export function creationConditions(ir: IR, c: { aggregate: string; command: string; when?: string; createWhen?: string }, text = celText): string[] {
   const ctx = { ir, agg: c.aggregate, cmd: c.command };
-  return [c.when ? celText(c.when, ctx) : ir.aggregates[c.aggregate].commands[c.command].branches.length > 1 ? 'иначе' : '',
-    c.createWhen ? celText(c.createWhen, ctx) : ''].filter(Boolean);
+  return [c.when ? text(c.when, ctx) : ir.aggregates[c.aggregate].commands[c.command].branches.length > 1 ? 'иначе' : '',
+    c.createWhen ? text(c.createWhen, ctx) : ''].filter(Boolean);
 }
 export const MARK_ER = '%% specscript:er';
 

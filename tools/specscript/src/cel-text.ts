@@ -13,7 +13,7 @@ import { letAnchor } from './lets.ts';
 
 // view — cmd это представление; guard — проверка представления (связи — по параметрам, self нет)
 import { eventFieldLabel } from './labels.ts';
-export type CelCtx = { ir: any; agg: string; cmd?: string; view?: boolean; guard?: boolean; raw?: boolean; def?: boolean; ensures?: boolean; event?: string; item?: string };   // ensures — постусловие: поля записи «до» (self) и «после» (result)   // item — агрегат элемента invokesEach (eachWhen, args)   // event — выражение уведомления (@notify): event.<поле> и связи события   // raw — само определение @rule: не сворачивать в название
+export type CelCtx = { ir: any; agg: string; cmd?: string; view?: boolean; guard?: boolean; raw?: boolean; def?: boolean; ensures?: boolean; event?: string; item?: string; hideMarks?: boolean };   // ensures — постусловие: поля записи «до» (self) и «после» (result)   // item — агрегат элемента invokesEach (eachWhen, args)   // event — выражение уведомления (@notify): event.<поле> и связи события   // raw — само определение @rule: не сворачивать в название
 type Ty = { type?: string; enum?: string; of?: Ty; model?: string } | undefined;
 
 const OPS: Record<string, string> = { '==': '=', '!=': '≠', '<': '<', '<=': '≤', '>': '>', '>=': '≥', '+': '+', '-': '−', '*': '×', '/': '÷', '%': 'mod' };
@@ -22,6 +22,27 @@ const PREC: Record<string, number> = { '?:': 1, '||': 2, '&&': 3, '==': 4, '!=':
 
 // название для людей: @label из IR, иначе имя из кода
 export const labelOf = (ir: any, key: string, fallback = key.split('.').pop()!) => ir?.labels?.[key] ?? fallback;
+
+// Тот же текст без разметки Markdown (diff: страница и терминал). Знаки разметки из самих литералов и названий на время
+// вывода подменяются служебными символами: `self.id == '*'` и `self.id == '**'` должны остаться разными условиями.
+const MARKS = '`*[]()', HIDDEN = 0xE000;
+const hide = (s: string) => s.replace(/[`*[\]()]/g, c => String.fromCharCode(HIDDEN + MARKS.indexOf(c)));
+const show = (s: string) => s.replace(/[\uE000-\uE005]/g, c => MARKS[c.charCodeAt(0) - HIDDEN]);
+const hiddenLabels = new WeakMap<object, Record<string, string>>();
+export function celPlain(expr: string, ctx?: CelCtx): string {
+  const labels = ctx?.ir?.labels ?? {};
+  if (!hiddenLabels.has(labels)) hiddenLabels.set(labels, Object.fromEntries(Object.entries<string>(labels).map(([k, v]) => [k, hide(v)])));
+  const md = celText(expr, { ...ctx, agg: ctx?.agg ?? '', ir: ctx?.ir && { ...ctx.ir, labels: hiddenLabels.get(labels) }, hideMarks: true });
+  return show(md.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[`*]/g, ''));
+}
+// литералы выражения — с подменёнными знаками разметки
+function hideLiterals(n: any): void {
+  if (Array.isArray(n)) n.forEach(hideLiterals);
+  else if (n && typeof n === 'object') {
+    if (n.op === 'value' && typeof n.args === 'string') n.args = hide(n.args);
+    else hideLiterals(n.args);
+  }
+}
 
 /** want — тип результата (например, enum поля, в которое пишется значение): строковые литералы показываются как значения enum. */
 export function celText(expr: string, ctx?: CelCtx, want?: Ty): string {
@@ -41,11 +62,12 @@ export function celText(expr: string, ctx?: CelCtx, want?: Ty): string {
   const ruleOf = (n: string) => (ctx?.ir?.aggregates?.[ctx.agg]?.rules?.[n]
     ? `[${ctx.ir.labels?.[`${ctx.agg}.${n}`] ?? n}](#rule-${ctx.agg.toLowerCase()}-${n.toLowerCase()})` : undefined);
   let ast: any;
-  try { ast = parse(expr).ast; } catch { return '`' + expr + '`'; }
+  try { ast = parse(expr).ast; } catch { return '`' + (ctx?.hideMarks ? hide(expr) : expr) + '`'; }
   const ir = ctx?.ir;
   const lambdaVars = new Map<string, string | undefined>();   // переменная -> модель элемента списка
   // вложенные лямбды: переменные видны по имени (*s*.`номер` ≥ *t*.`номер`), иначе не различить
   const named = (expr.match(/\.(all|exists|map|filter)\(/g) ?? []).length > 1;
+  if (ctx?.hideMarks) { hideLiterals(ast); expr = hide(expr); }
 
   const cmdOf = () => ctx?.cmd ? (ctx.view ? ir?.aggregates[ctx.agg]?.views?.[ctx.cmd] : ir?.aggregates[ctx.agg]?.commands[ctx.cmd]) : undefined;
   // поле модели: тип и название
