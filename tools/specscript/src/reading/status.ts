@@ -16,7 +16,8 @@ export type Cell =
   | { kind: 'transition'; ways: Way[] }
   | { kind: 'forbidden' | 'terminal'; error: string }
   | { kind: 'undecided' };
-export type Creation = { aggregate: string; command: string; factory: boolean; branch: number; when?: string; createWhen?: string; to: string };
+// index — место в creates ветки (только создание другим агрегатом): одинаковых созданий в ветке может быть несколько
+export type Creation = { aggregate: string; command: string; factory: boolean; branch: number; index?: number; when?: string; createWhen?: string; to: string };
 export type Edge = { from: string; to: string; command: string; branch: number; when?: string; always: boolean };
 export type StatusGraph = {
   aggregate: string;
@@ -90,8 +91,8 @@ export function statusGraph(ir: IR, aggregate: string, trees = conditionTrees(ir
   for (const [cn, c] of Object.entries<any>(a.commands)) if (c.factory)
     for (const [i, b] of (c.branches as any[]).entries()) if (b.to) creation.push({ aggregate, command: cn, factory: true, branch: i, ...(b.when ? { when: b.when } : {}), to: b.to });
   for (const [an, oa] of Object.entries<any>(ir.aggregates)) for (const [cn, c] of Object.entries<any>(oa.commands))
-    for (const [i, b] of (c.branches as any[]).entries()) for (const cr of b.creates ?? []) if (cr.aggregate === aggregate)
-      creation.push({ aggregate: an, command: cn, factory: false, branch: i, ...(b.when ? { when: b.when } : {}), ...(cr.when ? { createWhen: cr.when } : {}), to: cr.status });
+    for (const [i, b] of (c.branches as any[]).entries()) for (const [k, cr] of (b.creates ?? []).entries()) if (cr.aggregate === aggregate)
+      creation.push({ aggregate: an, command: cn, factory: false, branch: i, index: k, ...(b.when ? { when: b.when } : {}), ...(cr.when ? { createWhen: cr.when } : {}), to: cr.status });
   return { aggregate, stateField: a.stateField, statuses, initial: a.initial, terminal: a.terminal, commands, keep, cells, creation, edges };
 }
 

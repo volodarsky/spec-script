@@ -15,7 +15,7 @@ import {
 import { expressionIndex } from './expr-scope.ts';
 import { difference } from './parity-cases.ts';
 import { unknownExpectationKeys, unchangedProblems } from './expectations.ts';
-import { createSimulator, settle, violationText, violationGo, type CheckHit, type Outcome, type Step, type Trace, type World } from './simulator/simulator.ts';
+import { createSimulator, settle, violationText, violationGo, type CheckHit, type Fact, type Outcome, type Step, type Trace, type World } from './simulator/simulator.ts';
 import { coverage } from './coverage/coverage.ts';
 import { remarks } from './coverage/remarks.ts';
 import { checkCoverage, checksText, type CheckCoverage, type CheckHits } from './coverage/checks.ts';
@@ -175,6 +175,21 @@ export function checksOf(ir: IR, files: LoadedScenarios[], onStep?: StepHit): Ch
   return check(reportFor('check', true), structuredClone(files), undefined, ir, undefined, undefined, onStep ?? true) ?? [];
 }
 
+// Исполненные ветки и создания из сценариев, чьи ожидания подтверждены (книга, 1.27): тот же прогон, что check --checks.
+// role — роль сценария (у вложенного вызова её нет: initiator — роль команды сценария, вызвавшей его).
+export type Witnessed = Fact & { scenario: string; step?: number; role?: string; initiator?: string };
+export type ScenarioEvidence = { checks: CheckCoverage[]; checkSteps: Map<string, Set<number>>; facts: Witnessed[] };
+export const checkStepKey = (check: string, ok: boolean, scenario: string) => [check, ok, scenario].join('|');
+export function scenarioEvidence(ir: IR, files: LoadedScenarios[]): ScenarioEvidence {
+  const checkSteps = new Map<string, Set<number>>(), facts: Witnessed[] = [];
+  const checks = check(reportFor('check', true), structuredClone(files), undefined, ir, undefined, undefined, (id, step, hit) => {
+    const key = checkStepKey(hit.id, hit.ok, id);
+    if (!checkSteps.has(key)) checkSteps.set(key, new Set());
+    checkSteps.get(key)!.add(step);
+  }, undefined, undefined, f => facts.push(f)) ?? [];
+  return { checks, checkSteps, facts };
+}
+
 // Ключи наблюдений (diff): одиночный — id; многошаговый — по ключу на шаг (D13), в порядке файла.
 export type ObservationKey = { key: string; scenario: string; step?: number };
 export const stepKey = (id: string, step: number) => `${id}#шаг${step}`;
@@ -242,7 +257,8 @@ function orderBroken(sc: CommandScenario, events: { name: string }[]): string | 
 }
 
 function check(report: Report, files: LoadedScenarios[], targets: CompiledModel['targets'] | undefined, ir: IR,
-  results?: Map<string, Observation>, traceOf?: Trace, withChecks: boolean | StepHit = false, seen?: Partial<ReadObservation>, flowObs?: FlowObservation[]): CheckCoverage[] | undefined {
+  results?: Map<string, Observation>, traceOf?: Trace, withChecks: boolean | StepHit = false, seen?: Partial<ReadObservation>, flowObs?: FlowObservation[],
+  onFact?: (fact: Witnessed) => void): CheckCoverage[] | undefined {
   const { log, strict, summary } = report;
   if (summary.errors) return;
   summary.total = files.reduce((n, f) => n + f.scenarios.length + (f.flows?.length ?? 0), 0);
@@ -446,6 +462,9 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   const checkHits: CheckHits = new Map();
   type LocatedHit = CheckHit & { step?: number };
   let pendingHits: LocatedHit[] = [];
+  // исполненные ветки (onFact): как проверки — у шага свой номер, публикация — после всех ожиданий сценария
+  type LocatedFact = Fact & { step?: number; role?: string; initiator?: string };
+  let pendingFacts: LocatedFact[] = [];
   // Поля, которые в сценарии меняются, но модель их не меняет: это делает код агента, проверяют Go-тесты.
   // Поле, которое по сценарию не меняется, симулятор проверяет и у команды с кодом агента.
   // поля, которые пишет код агента: симулятор их не знает, проверяют Go-тесты. Агрегат.Команда -> поле -> сценарии
@@ -493,6 +512,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   };
   const commit = (id: string, hits: LocatedHit[]) => {
     for (const [set, key] of observations) set.add(key);
+    for (const f of pendingFacts) onFact?.({ ...f, scenario: id });
     for (const h of hits) {
       // Номера шагов нужны книге только после успешной проверки всего сценария.
       if (typeof withChecks === 'function' && h.step) withChecks(id, h.step, h);
@@ -509,7 +529,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     try { return flowSteps(f, file); } finally { STEP.refs = undefined; STEP.numbered = undefined; }   // записи для parity — на весь сценарий
   };
   const flowSteps = (f: StepsScenario, file: LoadedScenarios) => {
-    const hits: LocatedHit[] = [];
+    const hits: LocatedHit[] = [], facts: LocatedFact[] = [];
     const scs = f.steps.map(st => stepScenario(f, st)), worlds = stepWorlds(ir, f);
     sim.begin(scs[0]);
     let world = sim.buildWorld(scs[0], m => fail(f.id, m));
@@ -525,7 +545,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         if (sc.when) STEP.trace = { args: [sc.when.args], steps: [] }; else STEP.seen = {};
       }
       if (results) STEP.key = stepKey(f.id, n + 1);
-      pendingHits = [];
+      pendingHits = []; pendingFacts = [];
       try { attempt(sc, file); } finally { STEP.world = undefined; STEP.prefix = ''; STEP.key = undefined; STEP.ids = undefined; }   // следующий сценарий — без данных шага
       if (flowObs) {
         const tr = STEP.trace, sn = STEP.seen;
@@ -536,10 +556,11 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       }
       if (typeof withChecks === 'function') for (const hit of pendingHits) hit.step = n + 1;
       hits.push(...pendingHits);
+      facts.push(...pendingFacts.map(x => ({ ...x, step: n + 1 })));
       if (summary.errors !== before) return false;
       world = STEP.after;
     }
-    pendingHits = hits;
+    pendingHits = hits; pendingFacts = facts;
     return true;
   };
 
@@ -556,7 +577,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       current = { scenario: id, location: x.point, command: 'sc' in x ? x.sc.when?.command : undefined };
       const before = summary.errors;
       observations.length = 0;
-      pendingHits = [];
+      pendingHits = []; pendingFacts = [];
       if ('f' in x) { if (flowObs || (!traceOf && !seen)) checkFlow(x.f, file); }
       else attempt(x.sc, file);
       if (summary.errors === before && ('sc' in x || (!results && !traceOf && !seen && !flowObs))) commit(id, pendingHits);
@@ -891,6 +912,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         }
         out.branches.forEach(b => cover(coveredBranches, b));
         out.cells.forEach(c => cover(coveredCells, c));
+        if (onFact) pendingFacts = out.facts.map(f => f.depth ? { ...f, initiator: sc.when.actor } : { ...f, role: sc.when.actor });
       }
     }
   }

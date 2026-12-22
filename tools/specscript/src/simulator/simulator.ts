@@ -29,7 +29,14 @@ export type Outcome =
   // broken — нарушенные постусловия (@ensures): «Агрегат.Команда:id», в том числе у вызванных команд
   // invalid — запись нарушила инвариант (созданная — при построении, R16; своя — при завершении, R19), в том числе
   // у вызванной команды на любой глубине (R26): команда остановлена, как в Go
-  | { world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[]; broken?: string[]; invalid?: Violation };
+  | { world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[]; facts: Fact[]; broken?: string[]; invalid?: Violation };
+// Что исполнено (книга, 1.27): выбранная ветка команды — с исходным статусом своей записи; создание — фабрикой или
+// creates (index — место в creates ветки). depth — глубина вложенного вызова (0 — команда сценария). Факты приходят
+// только с успешным итогом: отказ или откат на любой глубине отменяет итог вместе с фактами вложенных вызовов.
+export type Fact =
+  | { kind: 'transition'; aggregate: string; command: string; from: string; branch: number; to?: string; depth: number }
+  | { kind: 'factory'; aggregate: string; command: string; branch: number; to?: string; depth: number }
+  | { kind: 'creates'; aggregate: string; command: string; branch: number; index: number; target: string; status: string; depth: number };
 // Нарушенный инвариант: агрегат, id инварианта; своя запись — с id, созданная — created
 export type Violation = { aggregate: string; invariant: string; id?: string; created?: boolean };
 export const violationText = (v: Violation) => v.created ? `созданный ${v.aggregate} нарушает ${v.invariant}` : `${v.aggregate} ${v.id} нарушает ${v.invariant}`;
@@ -43,7 +50,7 @@ export type Settled =
   | { kind: 'refused'; error: string; refusedCell?: string }
   | { kind: 'ensures'; ensures: string; skipped: string[] }
   | { kind: 'invariant'; violation: Violation; skipped: string[] }
-  | { kind: 'done'; world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[]; skipped: string[] };
+  | { kind: 'done'; world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[]; facts: Fact[]; skipped: string[] };
 export function settle(ir: IR, out: Outcome): Settled {
   if ('undecided' in out) return { kind: 'undecided', reason: `модель не определяет ${out.undecided}` };
   if ('error' in out) return { kind: 'refused', error: out.error, ...(out.refusedCell ? { refusedCell: out.refusedCell } : {}) };
@@ -52,7 +59,7 @@ export function settle(ir: IR, out: Outcome): Settled {
   if (formal.length) return { kind: 'ensures', ensures: formal[0], skipped };
   // нарушенный инвариант — не успех: попытка откатывается, как в Go (R26)
   if (out.invalid) return { kind: 'invariant', violation: out.invalid, skipped };
-  return { kind: 'done', world: out.world, created: out.created, events: out.events, branches: out.branches, cells: out.cells, skipped };
+  return { kind: 'done', world: out.world, created: out.created, events: out.events, branches: out.branches, cells: out.cells, facts: out.facts, skipped };
 }
 export type CheckHit = { id: string; ok: boolean };   // проверка достигнута: ok — пройдена, иначе — отказ ею
 export type Page = { limit?: number; after?: string; all?: boolean; sort?: string };   // all — без страниц (счётчик); sort — @sortable
@@ -538,6 +545,9 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     };
     const branches = [`${op}#${bi}`];
     const cells = [`${type}|${factory ? '*' : state[agg.stateField]}×${cmdName}`]; // в том числе ячейки вызванных команд
+    const to = cmd.keepStatus ? undefined : branch.to;
+    const facts: Fact[] = [factory ? { kind: 'factory', aggregate: type, command: cmdName, branch: bi, ...(to ? { to } : {}), depth: 0 }
+      : { kind: 'transition', aggregate: type, command: cmdName, from: state[agg.stateField], branch: bi, ...(to ? { to } : {}), depth: 0 }];
     const agentArgs = new Set(agentParams(cmd));
     // поля созданной записи, которые может заполнить хук (impl/ получает вход и созданную запись): одноимённые
     // параметрам команды, у которой есть хук (R24) — их неявные проверки — в Go-тестах
@@ -552,7 +562,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       next[type][id!] = me;
       if (factory) { delete next[type][id!]; created.unshift({ type, state: me }); }
       created.push(...made.filter(m => m).map(m => ({ type: m!.type, state: m!.state })));
-      return { world: next, created, events, branches, cells, ...extra };
+      return { world: next, created, events, branches, cells, facts, ...extra };
     };
     const call = (sub: Outcome, into: Ev[]): Outcome | undefined => {
       if (!('world' in sub)) return sub;
@@ -568,9 +578,10 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       created.push(...sub.created);
       branches.push(...sub.branches);
       cells.push(...sub.cells);
+      facts.push(...sub.facts.map(f => ({ ...f, depth: f.depth + 1 })));
       broken.push(...(sub.broken ?? []));
       // остановленный вызов останавливает и эту команду — с той же причиной на каждом уровне (R26)
-      if (stopped(sub)) return { world: next, created, events: [...callEvents, ...events], branches, cells, broken, ...(sub.invalid ? { invalid: sub.invalid } : {}) };
+      if (stopped(sub)) return { world: next, created, events: [...callEvents, ...events], branches, cells, facts, broken, ...(sub.invalid ? { invalid: sub.invalid } : {}) };
     };
     // id элементов цикла invokesEach — по записи до команды
     const eachIds = (j: number): string[] => {
@@ -639,6 +650,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           // одноимённый параметр — только параметр эффекта агента, если поле не задано в creates.set (R17)
           if (!factory) for (const [f, v] of Object.entries(args)) if (target.fields[f] && !(f in (cr.set ?? {})) && agentArgs.has(f)) s[f] = v;
           made[k] = { type: cr.aggregate, state: numbered(cr.aggregate, s), emits: cr.emits ?? [] };
+          facts.push({ kind: 'creates', aggregate: type, command: cmdName, branch: bi, index: k, target: cr.aggregate, status: cr.status, depth: 0 });
           PENDING.push({ type: cr.aggregate, id: nid });
           if (cr.as) named[cr.as] = s;
           break;
@@ -764,7 +776,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     }
     // фабрика: новый агрегат — первым в списке созданных, а не в мире; события вызванных — перед своими
     if (factory) { delete next[type][id!]; created.unshift({ type, state: me }); }
-    return { world: next, created, events: [...callEvents, ...events], branches, cells, ...(broken.length ? { broken } : {}) };
+    return { world: next, created, events: [...callEvents, ...events], branches, cells, facts, ...(broken.length ? { broken } : {}) };
   }
 
   // ---------- уведомления (@notify, @unnotify) ----------
