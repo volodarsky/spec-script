@@ -9,6 +9,7 @@ import { createCelGo, pascal, withInputs, relsOf, relOrMany, guaranteedHas, type
 import { eventSource, branchEmissions } from './events.ts';
 import { eachesOf, branchesOf, createsOf, agentParams } from './lib.ts';
 import { storageIR } from './storage-ir.ts';
+import { decoratorProblems } from './decorator-rules.ts';
 import { expandRules, mapExprs, type Rules } from './rules.ts';
 import { dependencies, freeIdentifiers, visitCommand } from './dependencies.ts';
 import { sitesAt, eventFieldType, type ScopedExpr } from './expr-scope.ts';
@@ -233,6 +234,7 @@ export function buildIR(program: Program, source = 'tsp') {
     const sample = (v: any, dec: string) => {
       for (const [k, x] of Object.entries<any>(v ?? {})) {
         const f = fields[k];
+        if (!f) report(`${m.name}: @${dec} — нет поля «${k}» (есть: ${Object.keys(fields).join(', ')})`, decNode(m, dec, a => Object.hasOwn(a.at(-1) ?? {}, k)));
         if (!f || f.type !== 'enum' || x === null) continue;
         const from = x?.valueKind === 'EnumValue' ? x.value.enum.name : f.enum;
         if (from !== f.enum || !f.values.includes(plain(x)))
@@ -697,7 +699,7 @@ export function buildIR(program: Program, source = 'tsp') {
       }
       for (const p of ['after', 'limit', 'sort']) if (v.params[p] && (pg || v.count)) report(`${where}: параметр «${p}» занят постраничной выдачей (@page) — назовите иначе`, op);
       if (!v.actors.length) report(`${where}: нет @by`, op);
-      for (const k of ['from', 'to', 'branch', 'effect', 'emits', 'eventField', 'let', 'ensures', 'keepStatus', 'forbidden', 'creates', 'timer', 'internalCommand', 'transactional'])
+      for (const k of ['from', 'to', 'branch', 'effect', 'emits', 'eventField', 'let', 'ensures', 'keepStatus', 'forbidden', 'creates', 'timer', 'internalCommand', 'transactional', 'factory', 'httpImpl'])
         if (has(k, op)) report(`${where}: @${k} — у представления нет (оно только читает)`, decNode(op, k));
       // результат — список агрегатов этого вида или проекций (@project)
       const rt: any = op.returnType;
@@ -1467,6 +1469,9 @@ export function buildIR(program: Program, source = 'tsp') {
         } catch (e: any) { report(e.message, decNode(aggModels.get(aName)!, 'readGuard', ([x]) => x === orig(g))); }
       }
   }
+
+  // место, повторы и ключи опций — одни правила для всех декораторов
+  decoratorProblems(program, report);
 
   // явные таблицы (SpecScript.Storage) — только если подключён tsp/storage.tsp
   const storage = storageIR(program, ir, report);
