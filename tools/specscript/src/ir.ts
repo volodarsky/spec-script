@@ -9,7 +9,7 @@ import { createCelGo, pascal, withInputs, relsOf, relOrMany, guaranteedHas, type
 import { eventSource, branchEmissions } from './events.ts';
 import { eachesOf, branchesOf, createsOf, agentParams } from './lib.ts';
 import { storageIR } from './storage-ir.ts';
-import { decoratorProblems } from './decorator-rules.ts';
+import { decoratorProblems, entriesOf, itemsOf } from './decorator-rules.ts';
 import { expandRules, mapExprs, type Rules } from './rules.ts';
 import { dependencies, freeIdentifiers, visitCommand } from './dependencies.ts';
 import { sitesAt, eventFieldType, type ScopedExpr } from './expr-scope.ts';
@@ -231,23 +231,30 @@ export function buildIR(program: Program, source = 'tsp') {
       : Array.isArray(v) ? v.map(plain)
       : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)]))
       : v;
-    const sample = (v: any, dec: string) => {
-      for (const [k, x] of Object.entries<any>(v ?? {})) {
-        const f = fields[k];
-        if (!f) report(`${m.name}: @${dec} — нет поля «${k}» (есть: ${Object.keys(fields).join(', ')})`, decNode(m, dec, a => Object.hasOwn(a.at(-1) ?? {}, k)));
-        if (!f || f.type !== 'enum' || x === null) continue;
-        const from = x?.valueKind === 'EnumValue' ? x.value.enum.name : f.enum;
-        if (from !== f.enum || !f.values.includes(plain(x)))
-          report(`${m.name}.${k}: в образце «${plain(x)}» — не значение ${f.enum} (${f.values.join(', ')})`, decNode(m, dec));
+    // поля образца — вглубь: вложенные модели и списки; ошибка — на самом поле
+    const sampleFields = (v: any, shape: Record<string, any>, dec: string, path: string, at: any) => {
+      for (const { key, value, node } of entriesOf(v) ?? []) {
+        if (Object.hasOwn(shape, key)) sampleValue(value, shape[key], dec, path + key, node ?? at);
+        else report(`${m.name}: @${dec} — нет поля «${path}${key}» (есть: ${Object.keys(shape).join(', ')})`, node ?? at);
       }
-      return plain(v);
     };
+    const sampleValue = (v: any, f: any, dec: string, path: string, at: any): void => {
+      if (f.type === 'list') itemsOf(v)?.forEach((x, i) => sampleValue(x, f.of, dec, `${path}[${i}]`, x.node ?? at));
+      else if (f.type === 'model') sampleFields(v, ir.types[f.model] ?? {}, dec, `${path}.`, at);
+      else if (f.type === 'enum' && v.valueKind !== 'NullValue') {
+        const member = v.valueKind === 'EnumValue', given = member ? v.value.name : v.value;
+        if ((member && v.value.enum.name !== f.enum) || !f.values.includes(given))
+          report(`${m.name}.${path}: в образце «${given}» — не значение ${f.enum} (${f.values.join(', ')})`, at);
+      }
+    };
+    for (const d of m.decorators) if (['sample', 'sampleFor'].includes(d.decorator.name))
+      sampleFields(d.args.at(-1)?.value, fields, d.decorator.name, '', d.node ?? m);
     const examples: any = {};
-    if (get('sample', m)) examples.base = sample(get('sample', m), 'sample');
+    if (get('sample', m)) examples.base = plain(get('sample', m));
     // образец справочника по умолчанию: обязательное поле-enum — первое значение (нулевое "" не пройдёт CHECK в базе)
     const enumDefaults = dict ? Object.fromEntries(Object.entries<any>(fields).filter(([n, f]) => f.type === 'enum' && !f.optional && n !== 'status').map(([n, f]) => [n, f.values[0]])) : {};
     if (dict) examples.base = { id: 'code-1', title: 'Значение', sortOrder: 0, ...enumDefaults, ...(examples.base ?? {}) };
-    for (const s of get('sampleFor', m) ?? []) examples[s.state.name] = sample(s.value, 'sampleFor');
+    for (const s of get('sampleFor', m) ?? []) examples[s.state.name] = plain(s.value);
 
     ir.aggregates[m.name] = {
       fields, stateField,
@@ -611,8 +618,6 @@ export function buildIR(program: Program, source = 'tsp') {
         const raw = branches?.[index];
         if (raw && b.to) check(b.to, branchNode(b));
         if (cmd.factory && b.invokesEach.length) report(`${where}: invokesEach в фабрике не поддержан (invokes — по связи параметра)`, branchNode(b));
-        if (raw?.invokes && typeof raw.invokes !== 'string' && raw.args) report(`${where}: invokes списком — args у каждого вызова: [{ command, args }]`, branchNode(b));
-        if (raw?.eachArgs || raw?.eachWhen) report(`${where}: eachArgs и eachWhen убраны (0.15) — invokesEach: #{ command: "связь.Команда", when: "…", args: #{ … } }`, branchNode(b));
         if (eachesOf(b).some(e => !e.relation || !e.command)) report(`${where}: invokesEach — "связь.Команда" (или #{ command: "связь.Команда", when?, args? })`, branchNode(b));
         if (b.invokes.length) {
           for (const inv of b.invokes) {

@@ -65,10 +65,16 @@ const WHERE: Record<Where, string> = {
   view: 'у представления (интерфейс с @views)', operation: 'у команды или представления (интерфейс с @commands или @views)',
 };
 
-// убранные ключи — своё сообщение с заменой в ir.ts
-const REMOVED = ['eachArgs', 'eachWhen'];
+// убранные ключи: прежде действовали только в самой ветке; в других местах это просто неизвестные ключи
+const REMOVED: Record<string, string> = Object.fromEntries(['eachArgs', 'eachWhen'].map(k =>
+  [k, 'eachArgs и eachWhen убраны (0.15) — invokesEach: #{ command: "связь.Команда", when: "…", args: #{ … } }']));
 
-const isObject = (v: any) => !!v && typeof v === 'object' && !Array.isArray(v) && !v.valueKind;
+// Значения разбираем в представлении компилятора, а не в jsValue: там объект автора с полем valueKind неотличим от
+// служебного значения. node — место самого поля в записи.
+export type Entry = { key: string; value: any; node: any };
+export const entriesOf = (v: any): Entry[] | undefined =>
+  v?.valueKind === 'ObjectValue' ? [...v.properties.values()].map((p: any) => ({ key: p.name, value: p.value, node: p.node })) : undefined;
+export const itemsOf = (v: any): any[] | undefined => (v?.valueKind === 'ArrayValue' ? v.values : undefined);
 
 export function decoratorProblems(program: Program, report: Report) {
   const map = (n: string) => program.stateMap(Symbol.for(`specscript.${n}`));
@@ -129,17 +135,21 @@ export function decoratorProblems(program: Program, report: Report) {
   }
 
   function options(title: string, n: string, d: any) {
-    const opts = d.args[OPTIONS_AT[n]]?.jsValue;
-    const check = (v: any, keys: string[], at: string) => {
-      if (!isObject(v)) return;
-      const bad = Object.keys(v).filter(k => !keys.includes(k) && !REMOVED.includes(k));
-      if (bad.length) report(`${title}: ${at} — неизвестные ключи: ${bad.join(', ')} (есть: ${keys.join(', ')})`, d.node);
+    const opts = d.args[OPTIONS_AT[n]]?.value;
+    if (!opts) return;
+    const check = (v: any, keys: string[], at: string, removed: Record<string, string> = {}) => {
+      for (const { key, node } of entriesOf(v) ?? []) if (!keys.includes(key))
+        report(Object.hasOwn(removed, key) ? `${title}: ${removed[key]}` : `${title}: ${at} — неизвестный ключ «${key}» (есть: ${keys.join(', ')})`, node ?? d.node);
     };
-    check(opts, KEYS[n], `@${n}`);
-    if (n !== 'branch' || !isObject(opts)) return;
-    for (const c of [opts.creates].flat()) check(c, ['aggregate', 'status', ...CREATES], '@branch, creates');
-    for (const k of ['invokes', 'invokesEach']) for (const c of [opts[k]].flat()) check(c, CALL, `@branch, ${k}`);
-    if (opts.args !== undefined && typeof opts.invokes !== 'string')
-      report(`${title}: @branch — args ветки действует только вместе с invokes строкой: у вызова из списка свои args`, d.node);
+    const top = entriesOf(opts);
+    if (!top) { report(`${title}: @${n} — опции задаются объектом #{ … } (есть: ${KEYS[n].join(', ')})`, d.node); return; }
+    check(opts, KEYS[n], `@${n}`, n === 'branch' ? REMOVED : {});
+    if (n !== 'branch') return;
+    const at = (key: string) => top.find(e => e.key === key);
+    const each = (key: string, keys: string[]) => { const v = at(key)?.value; for (const c of itemsOf(v) ?? [v]) check(c, keys, `@branch, ${key}`); };
+    each('creates', ['aggregate', 'status', ...CREATES]);
+    each('invokes', CALL); each('invokesEach', CALL);
+    if (at('args') && at('invokes')?.value.valueKind !== 'StringValue')
+      report(`${title}: @branch — args ветки действует только вместе с invokes строкой; у вызова из списка свои args: [{ command, args }]`, at('args')!.node ?? d.node);
   }
 }

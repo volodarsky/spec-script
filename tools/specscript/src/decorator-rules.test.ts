@@ -62,16 +62,51 @@ test('исходная модель и таблица правил: ошибок
 });
 
 test('неизвестный ключ в опциях — ошибка, в том числе во вложенных creates и invokes', async () => {
-  await one(/^Doc\.OpenIt: @branch — неизвестные ключи: wen \(есть: when, to,/, /^@branch/, branch('#{ to: St.Open, wen: "input.n > 0" }'));
-  await one(/@branch, creates — неизвестные ключи: whn/, /^@branch/,
+  await one(/^Doc\.OpenIt: @branch — неизвестный ключ «wen» \(есть: when, to,/, /^wen/, branch('#{ to: St.Open, wen: "input.n > 0" }'));
+  await one(/@branch, creates — неизвестный ключ «whn»/, /^whn/,
     branch('#{ to: St.Open, creates: #{ aggregate: "Doc", status: St.Draft, whn: "input.n > 0", set: #{ title: "self.title", size: "1" } } }'));
-  await one(/@branch, invokes — неизвестные ключи: wen/, /^@branch/, ['OpenIt(n: int32)', 'OpenIt(@ref(Doc, "o") oId: string, n: int32)'],
+  await one(/@branch, invokes — неизвестный ключ «wen»/, /^wen/, ['OpenIt(n: int32)', 'OpenIt(@ref(Doc, "o") oId: string, n: int32)'],
     branch('#{ to: St.Open, invokes: #[#{ command: "o.CloseIt", wen: "input.n > 0" }] }'));
-  await one(/args ветки действует только вместе с invokes строкой/, /^@branch/, branch('#{ to: St.Open, args: #{ n: "1" } }'));
-  await one(/@creates — неизвестные ключи: wen/, /^@creates/, onOpen('@creates(Doc, St.Draft, #{ set: #{ title: "self.title", size: "1" }, wen: "true" })'));
-  await one(/^Doc\.Create: @factory — неизвестные ключи: idd \(есть: id\)/, /^@factory/, ['@factory', '@factory(#{ idd: "input.title" })']);
-  await one(/^Doc: @sample — нет поля «foo»/, /^@sample/, ['size: 5 })', 'size: 5, foo: 1 })']);
-  await one(/^Doc: @sampleFor — нет поля «foo»/, /^@sampleFor/, ['@sample(', '@sampleFor(St.Open, #{ foo: 1 }) @sample(']);
+  await one(/args ветки действует только вместе с invokes строкой/, /^args/, branch('#{ to: St.Open, args: #{ n: "1" } }'));
+  await one(/@creates — неизвестный ключ «wen»/, /^wen/, onOpen('@creates(Doc, St.Draft, #{ set: #{ title: "self.title", size: "1" }, wen: "true" })'));
+  await one(/^Doc\.Create: @factory — неизвестный ключ «idd» \(есть: id\)/, /^idd/, ['@factory', '@factory(#{ idd: "input.title" })']);
+  await one(/^Doc: @sample — нет поля «foo»/, /^foo/, ['size: 5 })', 'size: 5, foo: 1 })']);
+  await one(/^Doc: @sampleFor — нет поля «foo»/, /^foo/, ['@sample(', '@sampleFor(St.Open, #{ foo: 1 }) @sample(']);
+});
+
+test('поле автора valueKind не отключает проверку соседних ключей', async () => {
+  const got = await problems(branch('#{ to: St.Open, valueKind: "x", wen: "input.n > 0" }'));
+  assert.deepEqual(got.map(g => g.source.split(':')[0]).sort(), ['valueKind', 'wen']);
+  assert.equal((await problems(branch('#{ to: St.Open, creates: #{ aggregate: "Doc", status: St.Draft, valueKind: "EnumValue", whn: "true", set: #{ title: "self.title", size: "1" } } }'))).length, 2);
+});
+
+test('eachArgs и eachWhen: подсказка замены — у ветки при любом значении, в других местах — неизвестный ключ', async () => {
+  await one(/^Doc\.OpenIt: eachArgs и eachWhen убраны/, /^eachWhen: false/, branch('#{ to: St.Open, eachWhen: false }'));
+  await one(/@branch, creates — неизвестный ключ «eachWhen»/, /^eachWhen/,
+    branch('#{ to: St.Open, creates: #{ aggregate: "Doc", status: St.Draft, eachWhen: "false", set: #{ title: "self.title", size: "1" } } }'));
+  await one(/@factory — неизвестный ключ «eachArgs»/, /^eachArgs/, ['@factory', '@factory(#{ eachArgs: "x" })']);
+});
+
+test('образец проверяется вглубь: вложенная модель, список, перечисление; верный образец и const — без ошибок', async () => {
+  const nested = (v: string): [string, string][] => [
+    ['@aggregate @initial', 'enum Pay { Card, Cash }\nmodel Line { how: Pay; sum: int32; tags?: string[]; }\nmodel Box { lines: Line[]; }\n@aggregate @initial'],
+    ['model Doc { id: string;', 'model Doc { id: string; first?: Line; lines?: Line[]; box?: Box; extra?: Record<unknown>;'], ['size: 5 })', `size: 5, ${v} })`]];
+  await one(/^Doc: @sample — нет поля «first\.summ» \(есть: how, sum, tags\)/, /^summ/, ...nested('first: #{ how: Pay.Card, summ: 1 }'));
+  await one(/нет поля «lines\[1\]\.summ»/, /^summ/, ...nested('lines: #[#{ how: Pay.Card, sum: 1 }, #{ how: Pay.Cash, summ: 1 }]'));
+  await one(/нет поля «box\.lines\[0\]\.valueKind»/, /^valueKind/, ...nested('box: #{ lines: #[#{ valueKind: "x", how: Pay.Card, sum: 1 }] }'));
+  await one(/^Doc\.lines\[0\]\.how: в образце «Draft» — не значение Pay/, /^how/, ...nested('lines: #[#{ how: St.Draft, sum: 1 }]'));
+  const [types, field] = nested('');
+  await one(/^Doc: @sampleFor — нет поля «lines\[0\]\.summ»/, /^summ/, types, field, ['@sample(', '@sampleFor(St.Open, #{ lines: #[#{ how: Pay.Card, summ: 1 }] }) @sample(']);
+  // Record<unknown> — любые ключи; const — та же запись, вынесенная отдельно
+  assert.deepEqual(await problems(...nested('lines: #[#{ how: Pay.Card, sum: 1, tags: #["a"] }], extra: #{ any: #{ thing: 1 } }')), []);
+  await one(/@branch — неизвестный ключ «wen»/, /^wen/, ['@commands(Doc)', 'const Opts = #{ to: St.Open, wen: "true" };\n@commands(Doc)'], branch('Opts'));
+});
+
+test('краткие и полные формы вызовов принимаются; не объект в опциях — ошибка', async () => {
+  const ref: [string, string] = ['OpenIt(n: int32)', 'OpenIt(@ref(Doc, "o") oId: string, @refs(Doc, "os") ids: string[], n: int32)'];
+  for (const v of ['invokes: "o.CloseIt"', 'invokes: #[#{ command: "o.CloseIt", when: "input.n > 0", args: #{} }]', 'invokesEach: "os.CloseIt"',
+    'invokesEach: #{ command: "os.CloseIt", when: "item.size > 0" }', 'invokesEach: #["os.CloseIt"]']) assert.deepEqual(await problems(ref, branch(`#{ to: St.Open, ${v} }`)), [], v);
+  await one(/@factory — опции задаются объектом/, /^@factory/, ['@factory', '@factory("input.title")']);
 });
 
 test('повтор одиночного декоратора — ошибка на втором; накапливаемые — можно, но не с одним ключом', async () => {
