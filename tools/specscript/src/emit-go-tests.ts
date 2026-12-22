@@ -292,7 +292,8 @@ export function emitTests(): void {
       const goIdOf = (t: string, id: string) => { const v = vars[t]?.find(x => x.id === id); return v ? `${v.v}.ID` : q(id); };
       const idsBefore = (t: string): string[] => st ? Object.keys(st.world[t] ?? {}) : (vars[t] ?? []).map(x => x.id);
       const derivedCaptures: { name: string; get: string; v: string }[] = [];
-      if ('error' in sc.then || U) s += `\tbefore := h.snapshot()\n`;
+      if ('error' in sc.then) s += `\tbefore := h.frozen()\n`;
+      else if (U) s += `\tbefore := h.snapshot()\n`;
       for (const r of U?.records ?? []) if (r.fields !== 'all') for (const f of r.fields) if (f in (ir.aggregates[r.type].derived ?? {})) {
         const get = `h.st.${r.type}(${goIdOf(r.type, r.id ?? idsBefore(r.type)[0])}).${pascal(f)}()`, v = `derived${derivedCaptures.length}`;
         derivedCaptures.push({ name: `${r.type}.${f}`, get, v });
@@ -390,6 +391,11 @@ export function emitTests(): void {
     `func (h *harness) snapshot() snapshot {\n\th.t.Helper()\n\tw := snapshot{recs: map[string]map[string]map[string]any{}}\n` +
     aggs.map(([n]) => `\tfor _, id := range h.st.IDs(${q(n)}) {\n\t\tw.put(${q(n)}, id, h.st.${n}(id))\n\t}\n`).join('') +
     (NOTIFY ? `\tw.notes = jsonText(h.st.Notifications())\n` : '') + `\treturn w\n}\n\n`;
+  // отказ сравнивает хранилище целиком: Postgres отдаёт все строки одним запросом, память — тем же снимком
+  st += `// frozen — содержимое хранилища для проверки «отказ ничего не изменил».\nfunc (h *harness) frozen() snapshot {\n\th.t.Helper()\n` +
+    (pg ? `\tf, ok := h.st.(*pg.Fixtures)\n\tif !ok {\n\t\treturn h.snapshot()\n\t}\n\tw := snapshot{recs: map[string]map[string]map[string]any{}}\n` +
+      `\tfor _, r := range f.Rows() {\n\t\tw.putJSON(r.Kind, r.ID, r.Data)\n\t}\n${NOTIFY ? `\tw.notes = jsonText(f.Notifications())\n` : ''}\treturn w\n}\n\n`
+      : `\treturn h.snapshot()\n}\n\n`);
   if (JOURNAL) st += `// journaled: последняя запись журнала — эта команда этого участника с этим итогом ("ok" или код отказа).
 func (h *harness) journaled(command, outcome, actorID, role string) {
 	h.t.Helper()

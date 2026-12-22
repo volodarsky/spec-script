@@ -42,7 +42,7 @@ func TestScenario_label_create_long(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.CreateLabelInput
 	h.patch(&in, `{"name":"очень-очень-длинная-метка","color":"red"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorClerk, "/labels", `{"name":"очень-очень-длинная-метка","color":"red"}`, func() error {
 		_, err := h.svc.CreateLabel(h.ctx, domain.ActorClerk, in)
 		return err
@@ -62,7 +62,7 @@ func TestScenario_label_create_color(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.CreateLabelInput
 	h.patch(&in, `{"name":"срочно","color":"blue"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorClerk, "/labels", `{"name":"срочно","color":"blue"}`, func() error {
 		_, err := h.svc.CreateLabel(h.ctx, domain.ActorClerk, in)
 		return err
@@ -108,7 +108,7 @@ func TestScenario_label_recolor_color(t *testing.T) {
 	var in domain.RecolorInput
 	h.patch(&in, `{"color":"blue"}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedLabel(h.ctx, domain.ActorClerk, label) })
-	before := h.snapshot()
+	before := h.frozen()
 	_, err := h.svc.Recolor(h.ctx, domain.ActorClerk, label.ID, in)
 	h.allowedAgrees("Recolor", allowed, err, false)
 	h.isErr(err, domain.ErrLabelColorInvalid)

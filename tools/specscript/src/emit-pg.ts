@@ -1040,6 +1040,15 @@ fx += `\n// IDs — id всех записей вида по возрастан�
   roots.map(t => `\tcase ${q(t.aggregate)}:\n\t\tsql = ${q(`SELECT ${idRd(t)} FROM ${t.name}${t.hosted ? ` WHERE ${qid(keyOf(t).column)} IS NOT NULL` : ''} ORDER BY 1`)}\n`).join('') +
   `\tdefault:\n\t\treturn nil\n\t}\n\trows, err := f.db.Query(context.Background(), sql)\n\tif err != nil {\n\t\tf.t.Fatal(err)\n\t}\n` +
   `\tout, err := pgx.CollectRows(rows, pgx.RowTo[string])\n\tif err != nil {\n\t\tf.t.Fatal(err)\n\t}\n\treturn out\n}\n`;
+// строки всех таблиц модели одним запросом: проверка «отказ ничего не изменил» стоит два запроса, а не чтение по записи.
+// Содержимое целиком, а не отпечаток по updated_at: иначе запись, изменённая мимо этой колонки, осталась бы незамеченной
+const rowId = (t: (typeof rel.tables)[number]) => t.role === 'root' ? idRd(t) : t.role === 'list' ? `concat(${t.parentColumn}, '/', pos)` : 'to_jsonb(row_)::text';
+fx += `\n// Row — строка таблицы: вид записи (у частей — таблица), id и все колонки.\ntype Row struct{ Kind, ID, Data string }\n\n` +
+  `// Rows — строки всех таблиц модели одним запросом (тесты: отказ ничего не изменил).\nfunc (f *Fixtures) Rows() []Row {\n\tf.t.Helper()\n` +
+  `\trows, err := f.db.Query(context.Background(), allRows)\n\tif err != nil {\n\t\tf.t.Fatal(err)\n\t}\n` +
+  `\tout, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Row])\n\tif err != nil {\n\t\tf.t.Fatal(err)\n\t}\n\treturn out\n}\n\n` +
+  `const allRows = ${goRaw(rel.tables.map(t => `SELECT '${t.role === 'root' ? t.aggregate : t.name.replace(/"/g, '')}', ${rowId(t)}, to_jsonb(row_)::text FROM ${t.name} AS row_` +
+    (t.role === 'root' && t.hosted ? ` WHERE ${qid(keyOf(t).column)} IS NOT NULL` : '')).join('\nUNION ALL '))}\n`;
 if (rel.journal) fx += `\n// Journal — журнал действий в порядке записи.\nfunc (f *Fixtures) Journal() []specrt.JournalEntry {\n\tf.t.Helper()\n\tvar out []specrt.JournalEntry\n` +
   `\terr := f.Do(context.Background(), func(st domain.Store) (err error) {\n` +
     `\t\tout, err = st.Journal().After(context.Background(), 0, 0)\n` +

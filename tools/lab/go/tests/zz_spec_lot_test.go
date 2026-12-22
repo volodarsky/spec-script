@@ -41,7 +41,7 @@ func TestScenario_lot_create_too_light(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.CreateLotInput
 	h.patch(&in, `{"wagons":3,"norm":99,"price":150000}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorClerk, "/lots", `{"wagons":3,"norm":99,"price":150000}`, func() error {
 		_, err := h.svc.CreateLot(h.ctx, domain.ActorClerk, in)
 		return err
@@ -118,7 +118,7 @@ func TestScenario_lot_ship_too_light(t *testing.T) {
 	var in domain.ShipInput
 	h.patch(&in, `{"minTons":6000}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedLot(h.ctx, domain.ActorClerk, lot) })
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorClerk, "/lots/"+lot.ID+"/ship", `{"minTons":6000}`, func() error {
 		_, err := h.svc.Ship(h.ctx, domain.ActorClerk, lot.ID, in)
 		return err
@@ -143,7 +143,7 @@ func TestScenario_lot_shipped(t *testing.T) {
 	var in domain.SetMoistureInput
 	h.patch(&in, `{"moisture":125}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedLot(h.ctx, domain.ActorClerk, lot) })
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorClerk, "/lots/"+lot.ID+"/set-moisture", `{"moisture":125}`, func() error {
 		_, err := h.svc.SetMoisture(h.ctx, domain.ActorClerk, lot.ID, in)
 		return err

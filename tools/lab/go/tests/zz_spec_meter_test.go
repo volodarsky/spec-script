@@ -63,7 +63,7 @@ func TestScenario_meter_install_negative(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.InstallMeterInput
 	h.patch(&in, `{"serial":1,"reading":-1,"tariff":0}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorClerk, "/meters", `{"serial":"1","reading":"-1","tariff":"0"}`, func() error {
 		_, err := h.svc.InstallMeter(h.ctx, domain.ActorClerk, in)
 		return err
@@ -166,7 +166,7 @@ func TestScenario_meter_read_over_limit(t *testing.T) {
 	var in domain.ReadInput
 	h.patch(&in, `{"delta":1}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedMeter(h.ctx, domain.ActorClerk, meter) })
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorClerk, "/meters/"+meter.ID+"/read", `{"delta":"1"}`, func() error {
 		_, err := h.svc.Read(h.ctx, domain.ActorClerk, meter.ID, in)
 		return err
@@ -191,7 +191,7 @@ func TestScenario_meter_read_negative(t *testing.T) {
 	var in domain.ReadInput
 	h.patch(&in, `{"delta":-9223372036854775808}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedMeter(h.ctx, domain.ActorClerk, meter) })
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorClerk, "/meters/"+meter.ID+"/read", `{"delta":"-9223372036854775808"}`, func() error {
 		_, err := h.svc.Read(h.ctx, domain.ActorClerk, meter.ID, in)
 		return err
@@ -241,7 +241,7 @@ func TestScenario_meter_sealed(t *testing.T) {
 	var in domain.ReadInput
 	h.patch(&in, `{"delta":1}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedMeter(h.ctx, domain.ActorClerk, meter) })
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorClerk, "/meters/"+meter.ID+"/read", `{"delta":"1"}`, func() error {
 		_, err := h.svc.Read(h.ctx, domain.ActorClerk, meter.ID, in)
 		return err

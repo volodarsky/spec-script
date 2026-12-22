@@ -126,19 +126,19 @@
     "pg/zz_staff.go": "66de2135be3ace358c5f9eff6ac57398c5fc17dbae4f98051337bc651ff33ab7",
     "pg/zz_store.go": "75cf390609b5ad0e3b00e411758bf3404dfb05201ec1c38c9e43e4a10af60bfe",
     "pg/zz_task.go": "87597c718c33d4155d68f4fa8a6e7313d65bea7ea9d7a2bece678feefe8969ec",
-    "pg/zz_testing.go": "755a658e60d9a136f86540078e78cbe6b98e7f57698d49ecf5d69cf7556ee987",
+    "pg/zz_testing.go": "1b38007d3319d45bd8dea9b7b0e85ffcc6e894ecb058dbce169cefa300b7d107",
     "pg/zz_ticket.go": "4d01d5f6eedbcc773a4792878de14852025848e7b0c6087ef3f3f52c5ff93878",
     "pg/zz_unique_test.go": "2a363b33a12c6470df720cb240158002872bf389152e59f6a67b21ff07af0be5",
     "pg/zz_unit.go": "c44cd05dcdfff3b756da6a147e7211dfca40357a6203a3c577cd06c6f0f1a59b",
     "pg/zz_workCalendar.go": "988d3040306185cbe8eb9192b8de38c80062c8e91229ae928db977a2ae24d521",
-    "tests/zz_harness_test.go": "d25bca7b3d3ba7b7ed5eb832344e22563b495339704a3451fa35470c803f1a33",
-    "tests/zz_spec_case_test.go": "e4360d3bb46b6ad50013ed1994d7bb125d7c2ccd639fd773db296513f9184be5",
-    "tests/zz_spec_hours_test.go": "a86701db356140f75db875f3629d33d7cdb8820e551068fbcf832e503cffcaeb",
-    "tests/zz_spec_label_test.go": "b1ff4a5acaff2d3a93e4ad4d9aa90400ee0fbac7768108da10c9c49620631756",
-    "tests/zz_spec_lot_test.go": "17be63c07b88602d20beba0e6882fc6bd2c1cf8bb4a6a6eea51ab9de65c25b88",
-    "tests/zz_spec_meter_test.go": "bc7ae748ad77554b8849698c729e503ce1635fb8e96f5105be605bbb3657b95a",
+    "tests/zz_harness_test.go": "c6fde46bbe70d02f7ab4b1eb59848bcf96e8a262612e89450cfdc7b5151daf1f",
+    "tests/zz_spec_case_test.go": "bdf5ae94667a18efc965c51b787d672f5ae768eb94c6d6a45e2ca506e3f4f54f",
+    "tests/zz_spec_hours_test.go": "91524add632d387dd09417e4949ecd86e117d3b64c5145a07e4dd892d76a4893",
+    "tests/zz_spec_label_test.go": "f5157b39dc0c5d3cd6041dffd33ed3b459fc12a4cc221f31e78d021836a21254",
+    "tests/zz_spec_lot_test.go": "90430b9aa4a5c219ddbb69d44d891d7570e27acac4eb09ae52df3e55effc412f",
+    "tests/zz_spec_meter_test.go": "e211bebb93d750f5c9c1bb661448a92fddfd79e530da152c9ba853ad1e736ffc",
     "tests/zz_spec_probe_test.go": "2fc633ec84a2f220f45b775d97e4a0a32b5ea62bccbf667d55ee4df632ed9857",
-    "tests/zz_spec_sim_test.go": "1fbe5a6ac7ec95844b5eb21202f9ff07309815863763369e5b0f480f7bb289b6",
-    "tests/zz_store_test.go": "200575747f055e607cc28342397302f09cfb61acbda7f1f60feeb15d5a4cd34f"
+    "tests/zz_spec_sim_test.go": "9d0a34c4e2c0acf2dbaea036e48e57333501802e115beb29f489299d4576a361",
+    "tests/zz_store_test.go": "cf18120d3376861dcabc8aedf21b6f62866796903a804815e770385a32226947"
   }
 }

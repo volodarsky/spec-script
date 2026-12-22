@@ -72,7 +72,7 @@ func TestScenario_visit_start_not_checked_in(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/appointments/"+appointment.ID+"/start-visit", `{}`, func() error {
 		_, err := h.svc.StartVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, appointment.ID, in)
 		return err
@@ -102,7 +102,7 @@ func TestScenario_visit_start_requested(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/appointments/"+appointment.ID+"/start-visit", `{}`, func() error {
 		_, err := h.svc.StartVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, appointment.ID, in)
 		return err
@@ -138,7 +138,7 @@ func TestScenario_visit_start_twice(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/appointments/"+appointment.ID+"/start-visit", `{}`, func() error {
 		_, err := h.svc.StartVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, appointment.ID, in)
 		return err
@@ -171,7 +171,7 @@ func TestScenario_visit_start_other_clinic(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1002"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1002"}, "/appointments/"+appointment.ID+"/start-visit", `{}`, func() error {
 		_, err := h.svc.StartVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1002"}, appointment.ID, in)
 		return err
@@ -201,7 +201,7 @@ func TestScenario_visit_start_closed(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/appointments/"+appointment.ID+"/start-visit", `{}`, func() error {
 		_, err := h.svc.StartVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, appointment.ID, in)
 		return err
@@ -270,7 +270,7 @@ func TestScenario_visit_exam_inactive_diagnosis(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/record-exam", `{"examination":"осмотрен","diagnosisCode":"otitis"}`, func() error {
 		_, err := h.svc.RecordExam(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
 		return err
@@ -302,7 +302,7 @@ func TestScenario_visit_exam_nurse(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "2001"}, visit)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "2001"}, "/visits/"+visit.ID+"/record-exam", `{"examination":"осмотрен"}`, func() error {
 		_, err := h.svc.RecordExam(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "2001"}, visit.ID, in)
 		return err
@@ -399,7 +399,7 @@ func TestScenario_visit_prescribe_days(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/prescribe", `{"drug":"Суролан","dosage":"по 3 капли утром","days":0}`, func() error {
 		_, err := h.svc.Prescribe(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
 		return err
@@ -471,7 +471,7 @@ func TestScenario_visit_add_service_twice(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/add-service", `{"serviceCode":"exam"}`, func() error {
 		_, err := h.svc.AddService(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
 		return err
@@ -505,7 +505,7 @@ func TestScenario_visit_add_service_inactive(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/add-service", `{"serviceCode":"exam"}`, func() error {
 		_, err := h.svc.AddService(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
 		return err
@@ -540,7 +540,7 @@ func TestScenario_visit_add_service_other_clinic(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleNurse, ID: "2001"}, visit)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleNurse, ID: "2001"}, "/visits/"+visit.ID+"/add-service", `{"serviceCode":"exam"}`, func() error {
 		_, err := h.svc.AddService(h.ctx, domain.Actor{Role: domain.RoleNurse, ID: "2001"}, visit.ID, in)
 		return err
@@ -605,7 +605,7 @@ func TestScenario_visit_remove_service_absent(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/remove-service", `{"serviceCode":"ear_cleaning"}`, func() error {
 		_, err := h.svc.RemoveService(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
 		return err
@@ -741,7 +741,7 @@ func TestScenario_visit_vaccinate_twice(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/vaccinate", `{"vaccineCode":"rabies"}`, func() error {
 		_, err := h.svc.Vaccinate(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
 		return err
@@ -778,7 +778,7 @@ func TestScenario_visit_vaccinate_inactive(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/vaccinate", `{"vaccineCode":"rabies"}`, func() error {
 		_, err := h.svc.Vaccinate(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
 		return err
@@ -905,7 +905,7 @@ func TestScenario_visit_complete_no_exam(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/complete", `{}`, func() error {
 		_, err := h.svc.Complete(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
 		return err
@@ -937,7 +937,7 @@ func TestScenario_visit_closed(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/add-service", `{"serviceCode":"exam"}`, func() error {
 		_, err := h.svc.AddService(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
 		return err
@@ -1029,7 +1029,7 @@ func TestScenario_visit_complete_not_checked_in(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/complete", `{}`, func() error {
 		_, err := h.svc.Complete(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
 		return err
@@ -1065,7 +1065,7 @@ func TestScenario_visit_complete_requested(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/complete", `{}`, func() error {
 		_, err := h.svc.Complete(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
 		return err
@@ -1120,7 +1120,7 @@ func TestScenario_vacc_remind_soon_early(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Vaccination": 1})
 	var in domain.RemindSoonInput
-	before := h.snapshot()
+	before := h.frozen()
 	_, err := h.svc.RemindSoon(h.ctx, domain.ActorSystem, vaccination.ID, in)
 	h.isErr(err, domain.ErrNotDueSoon)
 	h.untouched(before)
@@ -1142,7 +1142,7 @@ func TestScenario_vacc_remind_soon_twice(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Vaccination": 1})
 	var in domain.RemindSoonInput
-	before := h.snapshot()
+	before := h.frozen()
 	_, err := h.svc.RemindSoon(h.ctx, domain.ActorSystem, vaccination.ID, in)
 	h.isErr(err, domain.ErrAlreadyRemindedSoon)
 	h.untouched(before)
@@ -1193,7 +1193,7 @@ func TestScenario_vacc_remind_due_early(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Vaccination": 1})
 	var in domain.RemindDueInput
-	before := h.snapshot()
+	before := h.frozen()
 	_, err := h.svc.RemindDue(h.ctx, domain.ActorSystem, vaccination.ID, in)
 	h.isErr(err, domain.ErrNotDueYet)
 	h.untouched(before)
@@ -1215,7 +1215,7 @@ func TestScenario_vacc_remind_due_twice(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Vaccination": 1})
 	var in domain.RemindDueInput
-	before := h.snapshot()
+	before := h.frozen()
 	_, err := h.svc.RemindDue(h.ctx, domain.ActorSystem, vaccination.ID, in)
 	h.isErr(err, domain.ErrAlreadyRemindedDue)
 	h.untouched(before)
@@ -1258,7 +1258,7 @@ func TestScenario_vacc_overdue_due_day(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Vaccination": 1})
 	var in domain.MarkOverdueInput
-	before := h.snapshot()
+	before := h.frozen()
 	_, err := h.svc.MarkOverdue(h.ctx, domain.ActorSystem, vaccination.ID, in)
 	h.isErr(err, domain.ErrNotOverdueYet)
 	h.untouched(before)
@@ -1279,7 +1279,7 @@ func TestScenario_vacc_overdue_no_remind(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Vaccination": 1})
 	var in domain.RemindSoonInput
-	before := h.snapshot()
+	before := h.frozen()
 	_, err := h.svc.RemindSoon(h.ctx, domain.ActorSystem, vaccination.ID, in)
 	h.isErr(err, domain.ErrAlreadyOverdue)
 	h.untouched(before)
@@ -1300,7 +1300,7 @@ func TestScenario_vacc_overdue_no_remind_due(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Vaccination": 1})
 	var in domain.RemindDueInput
-	before := h.snapshot()
+	before := h.frozen()
 	_, err := h.svc.RemindDue(h.ctx, domain.ActorSystem, vaccination.ID, in)
 	h.isErr(err, domain.ErrAlreadyOverdue)
 	h.untouched(before)
@@ -1321,7 +1321,7 @@ func TestScenario_vacc_overdue_twice(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Vaccination": 1})
 	var in domain.MarkOverdueInput
-	before := h.snapshot()
+	before := h.frozen()
 	_, err := h.svc.MarkOverdue(h.ctx, domain.ActorSystem, vaccination.ID, in)
 	h.isErr(err, domain.ErrAlreadyOverdue)
 	h.untouched(before)
@@ -1342,7 +1342,7 @@ func TestScenario_vacc_renewed(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Vaccination": 1})
 	var in domain.RemindDueInput
-	before := h.snapshot()
+	before := h.frozen()
 	_, err := h.svc.RemindDue(h.ctx, domain.ActorSystem, vaccination.ID, in)
 	h.isErr(err, domain.ErrVaccinationRenewed)
 	h.untouched(before)
@@ -1615,7 +1615,7 @@ func TestScenario_visit_exam_empty(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/record-exam", `{"examination":"","diagnosisCode":"otitis"}`, func() error {
 		_, err := h.svc.RecordExam(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
 		return err
@@ -1647,7 +1647,7 @@ func TestScenario_visit_prescribe_drug_empty(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/prescribe", `{"drug":"","dosage":"по 3 капли утром","days":10}`, func() error {
 		_, err := h.svc.Prescribe(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
 		return err
@@ -1679,7 +1679,7 @@ func TestScenario_visit_prescribe_dosage_empty(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/prescribe", `{"drug":"Суролан","dosage":"","days":10}`, func() error {
 		_, err := h.svc.Prescribe(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
 		return err
@@ -1711,7 +1711,7 @@ func TestScenario_visit_prescribe_other_clinic(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1099"}, visit)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1099"}, "/visits/"+visit.ID+"/prescribe", `{"drug":"Суролан","dosage":"по 3 капли утром","days":10}`, func() error {
 		_, err := h.svc.Prescribe(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1099"}, visit.ID, in)
 		return err
@@ -1743,7 +1743,7 @@ func TestScenario_visit_remove_service_other_clinic(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1099"}, visit)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1099"}, "/visits/"+visit.ID+"/remove-service", `{"serviceCode":"ear_cleaning"}`, func() error {
 		_, err := h.svc.RemoveService(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1099"}, visit.ID, in)
 		return err
@@ -1787,7 +1787,7 @@ func TestScenario_visit_vaccinate_other_clinic(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1099"}, visit)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1099"}, "/visits/"+visit.ID+"/vaccinate", `{"vaccineCode":"rabies"}`, func() error {
 		_, err := h.svc.Vaccinate(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1099"}, visit.ID, in)
 		return err
@@ -1835,7 +1835,7 @@ func TestScenario_visit_complete_other_clinic(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1099"}, visit)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1099"}, "/visits/"+visit.ID+"/complete", `{}`, func() error {
 		_, err := h.svc.Complete(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1099"}, visit.ID, in)
 		return err

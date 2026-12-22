@@ -48,7 +48,7 @@ func TestScenario_owner_register_empty_name(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.RegisterInput
 	h.patch(&in, `{"name":"  ","phone":"+79160000001"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/owners", `{"name":"  ","phone":"+79160000001"}`, func() error {
 		_, err := h.svc.Register(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
 		return err
@@ -95,7 +95,7 @@ func TestScenario_owner_register_phone_taken(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1})
 	var in domain.RegisterInput
 	h.patch(&in, `{"name":"Петрова Мария","phone":"+79160000001"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorReceptionist, "/owners", `{"name":"Петрова Мария","phone":"+79160000001"}`, func() error {
 		_, err := h.svc.Register(h.ctx, domain.ActorReceptionist, in)
 		return err
@@ -118,7 +118,7 @@ func TestScenario_owner_register_email(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.RegisterInput
 	h.patch(&in, `{"name":"Петров Иван","phone":"+79160000001","email":"petrov"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorReceptionist, "/owners", `{"name":"Петров Иван","phone":"+79160000001","email":"petrov"}`, func() error {
 		_, err := h.svc.Register(h.ctx, domain.ActorReceptionist, in)
 		return err
@@ -178,7 +178,7 @@ func TestScenario_owner_contacts_other(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedOwner(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "2"}, owner)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "2"}, "/owners/"+owner.ID+"/update-contacts", `{"name":"Сидоров","phone":"+79160000009"}`, func() error {
 		_, err := h.svc.UpdateContacts(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "2"}, owner.ID, in)
 		return err
@@ -233,7 +233,7 @@ func TestScenario_owner_block_twice(t *testing.T) {
 	var in domain.BlockInput
 	h.patch(&in, `{"reason":"ещё долг"}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedOwner(h.ctx, domain.ActorManager, owner) })
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorManager, "/owners/"+owner.ID+"/block", `{"reason":"ещё долг"}`, func() error {
 		_, err := h.svc.Block(h.ctx, domain.ActorManager, owner.ID, in)
 		return err
@@ -286,7 +286,7 @@ func TestScenario_owner_unblock_active(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1})
 	var in domain.UnblockInput
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedOwner(h.ctx, domain.ActorManager, owner) })
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorManager, "/owners/"+owner.ID+"/unblock", `{}`, func() error {
 		_, err := h.svc.Unblock(h.ctx, domain.ActorManager, owner.ID, in)
 		return err
@@ -438,7 +438,7 @@ func TestScenario_pet_add_breed_species(t *testing.T) {
 	var in domain.AddPetInput
 	h.patch(&in, `{"name":"Рекс","species":"Dog","breedCode":"maine_coon","sex":"Male"}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedOwner(h.ctx, domain.ActorReceptionist, owner) })
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorReceptionist, "/owners/"+owner.ID+"/add-pet", `{"name":"Рекс","species":"Dog","breedCode":"maine_coon","sex":"Male"}`, func() error {
 		_, err := h.svc.AddPet(h.ctx, domain.ActorReceptionist, owner.ID, in)
 		return err
@@ -466,7 +466,7 @@ func TestScenario_pet_add_blocked(t *testing.T) {
 	var in domain.AddPetInput
 	h.patch(&in, `{"name":"Мурка","species":"Cat","sex":"Female"}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedOwner(h.ctx, domain.ActorReceptionist, owner) })
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorReceptionist, "/owners/"+owner.ID+"/add-pet", `{"name":"Мурка","species":"Cat","sex":"Female"}`, func() error {
 		_, err := h.svc.AddPet(h.ctx, domain.ActorReceptionist, owner.ID, in)
 		return err
@@ -496,7 +496,7 @@ func TestScenario_pet_add_other(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedOwner(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "2"}, owner)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "2"}, "/owners/"+owner.ID+"/add-pet", `{"name":"Мурка","species":"Cat","sex":"Female"}`, func() error {
 		_, err := h.svc.AddPet(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "2"}, owner.ID, in)
 		return err
@@ -557,7 +557,7 @@ func TestScenario_pet_update_other(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedPet(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "2"}, pet)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "2"}, "/pets/"+pet.ID+"/update", `{"name":"Барсик"}`, func() error {
 		_, err := h.svc.UpdatePet(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "2"}, pet.ID, in)
 		return err
@@ -618,7 +618,7 @@ func TestScenario_pet_chip_taken(t *testing.T) {
 	var in domain.SetChipInput
 	h.patch(&in, `{"chipNumber":"643094100123456"}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedPet(h.ctx, domain.ActorVet, pet) })
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorVet, "/pets/"+pet.ID+"/set-chip", `{"chipNumber":"643094100123456"}`, func() error {
 		_, err := h.svc.SetChip(h.ctx, domain.ActorVet, pet.ID, in)
 		return err
@@ -645,7 +645,7 @@ func TestScenario_pet_chip_invalid(t *testing.T) {
 	var in domain.SetChipInput
 	h.patch(&in, `{"chipNumber":"12345"}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedPet(h.ctx, domain.ActorNurse, pet) })
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorNurse, "/pets/"+pet.ID+"/set-chip", `{"chipNumber":"12345"}`, func() error {
 		_, err := h.svc.SetChip(h.ctx, domain.ActorNurse, pet.ID, in)
 		return err
@@ -702,7 +702,7 @@ func TestScenario_pet_allergy_known(t *testing.T) {
 	var in domain.AddAllergyInput
 	h.patch(&in, `{"allergy":"курица"}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedPet(h.ctx, domain.ActorVet, pet) })
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorVet, "/pets/"+pet.ID+"/add-allergy", `{"allergy":"курица"}`, func() error {
 		_, err := h.svc.AddAllergy(h.ctx, domain.ActorVet, pet.ID, in)
 		return err
@@ -759,7 +759,7 @@ func TestScenario_pet_allergy_remove_unknown(t *testing.T) {
 	var in domain.RemoveAllergyInput
 	h.patch(&in, `{"allergy":"курица"}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedPet(h.ctx, domain.ActorVet, pet) })
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorVet, "/pets/"+pet.ID+"/remove-allergy", `{"allergy":"курица"}`, func() error {
 		_, err := h.svc.RemoveAllergy(h.ctx, domain.ActorVet, pet.ID, in)
 		return err
@@ -844,7 +844,7 @@ func TestScenario_pet_deceased_update(t *testing.T) {
 	var in domain.AddAllergyInput
 	h.patch(&in, `{"allergy":"курица"}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedPet(h.ctx, domain.ActorVet, pet) })
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorVet, "/pets/"+pet.ID+"/add-allergy", `{"allergy":"курица"}`, func() error {
 		_, err := h.svc.AddAllergy(h.ctx, domain.ActorVet, pet.ID, in)
 		return err
@@ -994,7 +994,7 @@ func TestScenario_owner_contacts_name_empty(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedOwner(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, owner)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/owners/"+owner.ID+"/update-contacts", `{"name":"","phone":"+79160000009"}`, func() error {
 		_, err := h.svc.UpdateContacts(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, owner.ID, in)
 		return err
@@ -1027,7 +1027,7 @@ func TestScenario_pet_add_name_empty(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedOwner(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, owner)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/owners/"+owner.ID+"/add-pet", `{"name":"","species":"Dog","breedCode":"labrador","birthDate":"2024-03-01","sex":"Male"}`, func() error {
 		_, err := h.svc.AddPet(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, owner.ID, in)
 		return err
@@ -1054,7 +1054,7 @@ func TestScenario_owner_block_reason_empty(t *testing.T) {
 	var in domain.BlockInput
 	h.patch(&in, `{"reason":""}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedOwner(h.ctx, domain.ActorManager, owner) })
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorManager, "/owners/"+owner.ID+"/block", `{"reason":""}`, func() error {
 		_, err := h.svc.Block(h.ctx, domain.ActorManager, owner.ID, in)
 		return err
@@ -1084,7 +1084,7 @@ func TestScenario_pet_update_name_empty(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedPet(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, pet)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/pets/"+pet.ID+"/update", `{"name":"","birthDate":"2024-02-20","color":"палевый","specialMarks":"белое пятно на груди"}`, func() error {
 		_, err := h.svc.UpdatePet(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, pet.ID, in)
 		return err
@@ -1112,7 +1112,7 @@ func TestScenario_pet_allergy_empty(t *testing.T) {
 	var in domain.AddAllergyInput
 	h.patch(&in, `{"allergy":""}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedPet(h.ctx, domain.ActorNurse, pet) })
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorNurse, "/pets/"+pet.ID+"/add-allergy", `{"allergy":""}`, func() error {
 		_, err := h.svc.AddAllergy(h.ctx, domain.ActorNurse, pet.ID, in)
 		return err
@@ -1142,7 +1142,7 @@ func TestScenario_owner_contacts_email_invalid(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedOwner(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, owner)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/owners/"+owner.ID+"/update-contacts", `{"name":"Петров Иван Сергеевич","phone":"+79160000009","email":"x"}`, func() error {
 		_, err := h.svc.UpdateContacts(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, owner.ID, in)
 		return err
@@ -1166,7 +1166,7 @@ func TestScenario_owner_register_phone_invalid(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.RegisterInput
 	h.patch(&in, `{"name":"Петров Иван","phone":"+79160000001~"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/owners", `{"name":"Петров Иван","phone":"+79160000001~"}`, func() error {
 		_, err := h.svc.Register(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
 		return err
@@ -1195,7 +1195,7 @@ func TestScenario_owner_contacts_phone_invalid(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedOwner(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, owner)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/owners/"+owner.ID+"/update-contacts", `{"name":"Петров Иван Сергеевич","phone":"+79160000009~"}`, func() error {
 		_, err := h.svc.UpdateContacts(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, owner.ID, in)
 		return err

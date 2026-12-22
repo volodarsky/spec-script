@@ -83,7 +83,7 @@ func TestScenario_sim_factory_invoke_refused(t *testing.T) {
 	testIDs.Start(map[string]int64{"Pool": 2})
 	var in domain.CreateDealInput
 	h.patch(&in, `{"aId":"1","bId":"2","tag":"срочно"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorClerk, "/deals", `{"aId":"1","bId":"2","tag":"срочно"}`, func() error {
 		_, err := h.svc.CreateDeal(h.ctx, domain.ActorClerk, in)
 		return err
@@ -137,7 +137,7 @@ func TestScenario_sim_factory_same_pool(t *testing.T) {
 	testIDs.Start(map[string]int64{"Pool": 1})
 	var in domain.CreateDealInput
 	h.patch(&in, `{"aId":"1","bId":"1","tag":"срочно"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorClerk, "/deals", `{"aId":"1","bId":"1","tag":"срочно"}`, func() error {
 		_, err := h.svc.CreateDeal(h.ctx, domain.ActorClerk, in)
 		return err

@@ -839,6 +839,49 @@ func (f *Fixtures) IDs(aggregate string) []string {
 	return out
 }
 
+// Row — строка таблицы: вид записи (у частей — таблица), id и все колонки.
+type Row struct{ Kind, ID, Data string }
+
+// Rows — строки всех таблиц модели одним запросом (тесты: отказ ничего не изменил).
+func (f *Fixtures) Rows() []Row {
+	f.t.Helper()
+	rows, err := f.db.Query(context.Background(), allRows)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	out, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Row])
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return out
+}
+
+const allRows = `SELECT 'CaseType', code, to_jsonb(row_)::text FROM dict_case_type AS row_
+UNION ALL SELECT 'Unit', id::text, to_jsonb(row_)::text FROM unit AS row_
+UNION ALL SELECT 'Staff', employee_id, to_jsonb(row_)::text FROM staff AS row_
+UNION ALL SELECT 'Board', id::text, to_jsonb(row_)::text FROM board AS row_
+UNION ALL SELECT 'board_member', to_jsonb(row_)::text, to_jsonb(row_)::text FROM board_member AS row_
+UNION ALL SELECT 'board_role', to_jsonb(row_)::text, to_jsonb(row_)::text FROM board_role AS row_
+UNION ALL SELECT 'Review', review_id::text, to_jsonb(row_)::text FROM kno_case AS row_ WHERE review_id IS NOT NULL
+UNION ALL SELECT 'Task', id::text, to_jsonb(row_)::text FROM task AS row_
+UNION ALL SELECT 'Case', external_uuid::text, to_jsonb(row_)::text FROM kno_case AS row_
+UNION ALL SELECT 'case_unit_ids', concat(case_id, '/', pos), to_jsonb(row_)::text FROM case_unit_ids AS row_
+UNION ALL SELECT 'WorkCalendar', year, to_jsonb(row_)::text FROM work_calendar AS row_
+UNION ALL SELECT 'Link', id::text, to_jsonb(row_)::text FROM link AS row_
+UNION ALL SELECT 'Region', code, to_jsonb(row_)::text FROM region AS row_
+UNION ALL SELECT 'Period', year::text, to_jsonb(row_)::text FROM period AS row_
+UNION ALL SELECT 'Probe', id::text, to_jsonb(row_)::text FROM probe AS row_
+UNION ALL SELECT 'Label', id::text, to_jsonb(row_)::text FROM label AS row_
+UNION ALL SELECT 'Pool', id::text, to_jsonb(row_)::text FROM pool AS row_
+UNION ALL SELECT 'DealExtra', id::text, to_jsonb(row_)::text FROM deal_extra AS row_
+UNION ALL SELECT 'Deal', id::text, to_jsonb(row_)::text FROM deal AS row_
+UNION ALL SELECT 'Ticket', id::text, to_jsonb(row_)::text FROM ticket AS row_
+UNION ALL SELECT 'Lot', id::text, to_jsonb(row_)::text FROM lot AS row_
+UNION ALL SELECT 'Meter', id::text, to_jsonb(row_)::text FROM meter AS row_
+UNION ALL SELECT 'meter_marks', concat(meter_id, '/', pos), to_jsonb(row_)::text FROM meter_marks AS row_
+UNION ALL SELECT 'DictCaseKind', code, to_jsonb(row_)::text FROM dict_case_kind AS row_
+UNION ALL SELECT 'DictChannel', code, to_jsonb(row_)::text FROM dict_channel AS row_`
+
 // Journal — журнал действий в порядке записи.
 func (f *Fixtures) Journal() []specrt.JournalEntry {
 	f.t.Helper()

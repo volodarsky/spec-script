@@ -692,6 +692,44 @@ func (f *Fixtures) IDs(aggregate string) []string {
 	return out
 }
 
+// Row — строка таблицы: вид записи (у частей — таблица), id и все колонки.
+type Row struct{ Kind, ID, Data string }
+
+// Rows — строки всех таблиц модели одним запросом (тесты: отказ ничего не изменил).
+func (f *Fixtures) Rows() []Row {
+	f.t.Helper()
+	rows, err := f.db.Query(context.Background(), allRows)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	out, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Row])
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return out
+}
+
+const allRows = `SELECT 'Breed', code, to_jsonb(row_)::text FROM dict_breed AS row_
+UNION ALL SELECT 'PriceItem', code, to_jsonb(row_)::text FROM dict_service AS row_
+UNION ALL SELECT 'Diagnosis', code, to_jsonb(row_)::text FROM dict_diagnosis AS row_
+UNION ALL SELECT 'Vaccine', code, to_jsonb(row_)::text FROM dict_vaccine AS row_
+UNION ALL SELECT 'Staff', employee_id, to_jsonb(row_)::text FROM staff AS row_
+UNION ALL SELECT 'Owner', id::text, to_jsonb(row_)::text FROM owner AS row_
+UNION ALL SELECT 'Invoice', external_uuid::text, to_jsonb(row_)::text FROM invoice AS row_
+UNION ALL SELECT 'invoice_lines', concat(invoice_id, '/', pos), to_jsonb(row_)::text FROM invoice_lines AS row_
+UNION ALL SELECT 'invoice_payments', concat(invoice_id, '/', pos), to_jsonb(row_)::text FROM invoice_payments AS row_
+UNION ALL SELECT 'Visit', id::text, to_jsonb(row_)::text FROM visit AS row_
+UNION ALL SELECT 'visit_prescriptions', concat(visit_id, '/', pos), to_jsonb(row_)::text FROM visit_prescriptions AS row_
+UNION ALL SELECT 'visit_service_codes', concat(visit_id, '/', pos), to_jsonb(row_)::text FROM visit_service_codes AS row_
+UNION ALL SELECT 'visit_vaccine_codes', concat(visit_id, '/', pos), to_jsonb(row_)::text FROM visit_vaccine_codes AS row_
+UNION ALL SELECT 'Vaccination', id::text, to_jsonb(row_)::text FROM vaccination AS row_
+UNION ALL SELECT 'Pet', id::text, to_jsonb(row_)::text FROM pet AS row_
+UNION ALL SELECT 'Appointment', id::text, to_jsonb(row_)::text FROM appointment AS row_
+UNION ALL SELECT 'Clinic', code, to_jsonb(row_)::text FROM clinic AS row_
+UNION ALL SELECT 'clinic_staff', to_jsonb(row_)::text, to_jsonb(row_)::text FROM clinic_staff AS row_
+UNION ALL SELECT 'clinic_staff_role', to_jsonb(row_)::text, to_jsonb(row_)::text FROM clinic_staff_role AS row_
+UNION ALL SELECT 'DictSpecies', code, to_jsonb(row_)::text FROM dict_species AS row_`
+
 // Journal — журнал действий в порядке записи.
 func (f *Fixtures) Journal() []specrt.JournalEntry {
 	f.t.Helper()

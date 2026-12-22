@@ -8605,7 +8605,7 @@ test('многошаговый сценарий (F01, M3): Go-тест — ша�
   assert.match(test, /t\.Run\("шаг 3: чтение Account"/);
   assert.match(test, /h\.svc\.Pay\(h\.ctx, domain\.ActorClerk, "a-2", in\)/);   // запись, созданная прошлым шагом, — по id
   assert.match(test, /statusBefore := string\(h\.st\.Account\(account\.ID\)\.Status\)/);   // allowed — по статусу перед шагом
-  assert.match(test, /before := h\.snapshot\(\)[^]*h\.isErr\(err, domain\.ErrOverpay\)\n\s*h\.untouched\(before\)/);   // отказ: хранилище как до шага (F02, D4)
+  assert.match(test, /before := h\.frozen\(\)[^]*h\.isErr\(err, domain\.ErrOverpay\)\n\s*h\.untouched\(before\)/);   // отказ: хранилище как до шага (F02, D4)
   if (!HAS_GO) return;
   goTest(dir);   // память или Postgres (SPEC_PG_URL)
   const via = process.env.SPEC_VIA;
@@ -8949,7 +8949,7 @@ test('гарантии (F02, M3): Go-тест — после ожидаемог�
   const test = readFileSync(join(dir, 'go/tests/zz_spec_main_test.go'), 'utf8');
   assert.match(test, /h\.eventsInOrder\("Paid1", "Closed"\)/);
   assert.match(test, /before := h\.snapshot\(\)[^]*h\.same\(before, "Account", account\.ID, "total"\)\n\s*h\.sameExcept\(before, "Account\|"\+account\.ID, "Account\|"\+account\.ID\)/);
-  assert.match(test, /before := h\.snapshot\(\)[^]*h\.isErr\(err, domain\.ErrOverpay\)\n\s*h\.untouched\(before\)/);
+  assert.match(test, /before := h\.frozen\(\)[^]*h\.isErr\(err, domain\.ErrOverpay\)\n\s*h\.untouched\(before\)/);
   goTest(dir);
   const via = process.env.SPEC_VIA;
   process.env.SPEC_VIA = 'http';
@@ -8978,6 +8978,65 @@ test('гарантии (F02, M3): Go-тест — после ожидаемог�
     .replace('\t\tout, err := s.pay(ctx, st, actor, x, in)\n', '\t\tout, err := s.pay(ctx, st, actor, x, in)\n\t\tif err == ErrOverpay {\n\t\t\tx.Paid += 7\n\t\t\tif e := st.Accounts().Save(ctx, x); e != nil {\n\t\t\t\treturn e\n\t\t\t}\n\t\t\tleak = err\n\t\t\treturn nil\n\t\t}\n')
     .replace('\treturn res, err\n}', '\tif err == nil && leak != nil {\n\t\terr = leak\n\t}\n\treturn res, err\n}');
   assert.match(run(src.slice(0, at) + pay + src.slice(end)), /--- FAIL: TestScenario_refused[^]*после отказа изменилась запись Account a-1: paid = 7, было 0/);
+});
+
+// Снимок у отказа на Postgres — одним запросом строк всех таблиц: не только быстрее, но и строже чтения записей
+test('гарантии (F02), Postgres: запись, изменённая при отказе, находится — поле, строка списка, удаление, служебная колонка', { skip: !HAS_GO || !process.env.SPEC_PG_URL }, () => {
+  const dir = project(FLOW_MODEL.replace('model Account {', 'model Account { lines: Line[];').replace('paid: 0 })', 'paid: 0, lines: #[] })') + '\nmodel Line { sum: int32; }\n', SCEN(` - id: refused
+   section: s
+   title: Отказ
+   given: {Account: [{id: a-1, status: Open, lines: [{sum: 5}]}, {id: a-2, status: Open}]}
+   when: {Pay: {amount: 400}, by: Clerk, on: a-1}
+   then: {error: Overpay}
+`));
+  writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const gen = specscript(dir, 'gen');
+  assert.ok(gen.ok, gen.out);
+  const m = specscript(dir, 'evolve', '--write', 'init');
+  assert.ok(m.ok, m.out);
+  goTest(dir);
+  const [, table, line] = readFileSync(join(dir, 'go/pg/zz_testing.go'), 'utf8').match(/'Account'.* FROM (\w+) AS row_\nUNION ALL SELECT '(\w+)'/)!;
+  const sql = { field: `UPDATE ${table} SET paid = paid + 7 WHERE id = 'a-1'`, line: `UPDATE ${line} SET sum = 6`, gone: `DELETE FROM ${table} WHERE id = 'a-2'`,
+    version: `UPDATE ${table} SET version = version + 1 WHERE id = 'a-2'` };
+  writeFileSync(join(dir, 'go/tests/leak_test.go'), `package tests
+
+import (
+	"context"
+	"testing"
+
+	"specdev/t/domain"
+	"specdev/t/pg"
+)
+
+func TestLeak(t *testing.T) {
+	for name, sql := range map[string]string{${Object.entries(sql).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(', ')}} {
+		t.Run(name, func(t *testing.T) {
+			h := newHarness(t)
+			for _, id := range []string{"a-1", "a-2"} {
+				x := domain.SampleAccount(domain.SOpen)
+				x.ID, x.Lines = id, nil
+				if id == "a-1" {
+					x.Lines = []domain.Line{{Sum: 5}}
+				}
+				h.st.PutAccount(x)
+			}
+			before := h.frozen()
+			h.untouched(before)
+			if tag, err := h.st.(*pg.Fixtures).DB().Exec(context.Background(), sql); err != nil || tag.RowsAffected() != 1 {
+				t.Fatalf("порча не удалась: %v %v", tag, err)
+			}
+			h.untouched(before)
+		})
+	}
+}
+`);
+  const r = spawnSync('go', ['test', '-count=1', '-run', 'TestLeak', './tests'], { cwd: join(dir, 'go'), encoding: 'utf8', env: { ...process.env, GOPROXY: 'off', GOFLAGS: '-mod=mod' } });
+  const out = r.stdout + r.stderr;
+  assert.doesNotMatch(out, /порча не удалась|panic|build failed/, out);
+  assert.match(out, /изменилась запись Account a-1: paid = 7, было 0/);
+  assert.match(out, new RegExp(`изменилась запись ${line} a-1/\\d+: sum = 6, было 5`));
+  assert.match(out, /пропала запись Account a-2/);
+  assert.match(out, /изменилась запись Account a-2: version = /);
 });
 
 // F02 (1.13), M4: parity при отказе сверяет outbox и уведомления (уже с 1.12) и новые записи, не возвращённые созданными

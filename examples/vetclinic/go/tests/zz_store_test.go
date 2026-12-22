@@ -98,6 +98,21 @@ func (h *harness) snapshot() snapshot {
 	return w
 }
 
+// frozen — содержимое хранилища для проверки «отказ ничего не изменил».
+func (h *harness) frozen() snapshot {
+	h.t.Helper()
+	f, ok := h.st.(*pg.Fixtures)
+	if !ok {
+		return h.snapshot()
+	}
+	w := snapshot{recs: map[string]map[string]map[string]any{}}
+	for _, r := range f.Rows() {
+		w.putJSON(r.Kind, r.ID, r.Data)
+	}
+	w.notes = jsonText(f.Notifications())
+	return w
+}
+
 // journaled: последняя запись журнала — эта команда этого участника с этим итогом ("ok" или код отказа).
 func (h *harness) journaled(command, outcome, actorID, role string) {
 	h.t.Helper()

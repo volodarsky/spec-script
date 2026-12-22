@@ -262,7 +262,7 @@ func TestScenario_inv_overpay(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/"+invoice.ID+"/pay", `{"method":"Cash","amount":200000}`, func() error {
 		_, err := h.svc.Pay(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice.ID, in)
 		return err
@@ -296,7 +296,7 @@ func TestScenario_inv_overpay_limit(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/"+invoice.ID+"/pay", `{"method":"Cash","amount":140001}`, func() error {
 		_, err := h.svc.Pay(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice.ID, in)
 		return err
@@ -330,7 +330,7 @@ func TestScenario_inv_overpay_limit_card(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/"+invoice.ID+"/pay", `{"method":"Card","amount":140001}`, func() error {
 		_, err := h.svc.Pay(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice.ID, in)
 		return err
@@ -364,7 +364,7 @@ func TestScenario_inv_pay_zero(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/"+invoice.ID+"/pay", `{"method":"Cash","amount":0}`, func() error {
 		_, err := h.svc.Pay(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice.ID, in)
 		return err
@@ -398,7 +398,7 @@ func TestScenario_inv_pay_insurance_method(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/"+invoice.ID+"/pay", `{"method":"Insurance","amount":100000}`, func() error {
 		_, err := h.svc.Pay(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice.ID, in)
 		return err
@@ -432,7 +432,7 @@ func TestScenario_inv_pay_paid(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/"+invoice.ID+"/pay", `{"method":"Cash","amount":100}`, func() error {
 		_, err := h.svc.Pay(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice.ID, in)
 		return err
@@ -497,7 +497,7 @@ func TestScenario_inv_pay_flow(t *testing.T) {
 			return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, h.st.Invoice(invoice.ID))
 		})
 		statusBefore := string(h.st.Invoice(invoice.ID).Status)
-		before := h.snapshot()
+		before := h.frozen()
 		err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/"+invoice.ID+"/pay", `{"method":"Cash","amount":200000}`, func() error {
 			_, err := h.svc.Pay(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice.ID, in)
 			return err
@@ -574,7 +574,7 @@ func TestScenario_inv_pay_other_clinic(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1099"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1099"}, "/invoices/"+invoice.ID+"/pay", `{"method":"Cash","amount":100000}`, func() error {
 		_, err := h.svc.Pay(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1099"}, invoice.ID, in)
 		return err
@@ -678,7 +678,7 @@ func TestScenario_inv_insurance_denied(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/"+invoice.ID+"/pay-by-insurance", `{"policyNumber":"VET-123456","amount":230000}`, func() error {
 		_, err := h.svc.PayByInsurance(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice.ID, in)
 		return err
@@ -713,7 +713,7 @@ func TestScenario_inv_insurance_twice(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/"+invoice.ID+"/pay-by-insurance", `{"policyNumber":"VET-654321","amount":50000}`, func() error {
 		_, err := h.svc.PayByInsurance(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice.ID, in)
 		return err
@@ -747,7 +747,7 @@ func TestScenario_inv_insurance_overpay(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/"+invoice.ID+"/pay-by-insurance", `{"policyNumber":"VET-123456","amount":300000}`, func() error {
 		_, err := h.svc.PayByInsurance(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice.ID, in)
 		return err
@@ -781,7 +781,7 @@ func TestScenario_inv_insurance_paid(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/"+invoice.ID+"/pay-by-insurance", `{"policyNumber":"VET-123456","amount":100}`, func() error {
 		_, err := h.svc.PayByInsurance(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice.ID, in)
 		return err
@@ -853,7 +853,7 @@ func TestScenario_inv_cancel_partly_paid(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "1004"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleManager, ID: "1004"}, "/invoices/"+invoice.ID+"/cancel", `{"reason":"ошибка"}`, func() error {
 		_, err := h.svc.CancelInvoice(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "1004"}, invoice.ID, in)
 		return err
@@ -887,7 +887,7 @@ func TestScenario_inv_cancel_paid(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "1004"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleManager, ID: "1004"}, "/invoices/"+invoice.ID+"/cancel", `{"reason":"ошибка"}`, func() error {
 		_, err := h.svc.CancelInvoice(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "1004"}, invoice.ID, in)
 		return err
@@ -921,7 +921,7 @@ func TestScenario_inv_cancel_other_clinic(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "1099"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleManager, ID: "1099"}, "/invoices/"+invoice.ID+"/cancel", `{"reason":"ошибка"}`, func() error {
 		_, err := h.svc.CancelInvoice(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "1099"}, invoice.ID, in)
 		return err
@@ -991,7 +991,7 @@ func TestScenario_inv_refund_empty_reason(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "1004"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleManager, ID: "1004"}, "/invoices/"+invoice.ID+"/refund", `{"reason":"  "}`, func() error {
 		_, err := h.svc.Refund(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "1004"}, invoice.ID, in)
 		return err
@@ -1060,7 +1060,7 @@ func TestScenario_inv_refund_unpaid(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "1004"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleManager, ID: "1004"}, "/invoices/"+invoice.ID+"/refund", `{"reason":"ошибка"}`, func() error {
 		_, err := h.svc.Refund(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "1004"}, invoice.ID, in)
 		return err
@@ -1094,7 +1094,7 @@ func TestScenario_inv_refund_other_clinic(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "1099"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleManager, ID: "1099"}, "/invoices/"+invoice.ID+"/refund", `{"reason":"ошибка"}`, func() error {
 		_, err := h.svc.Refund(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "1099"}, invoice.ID, in)
 		return err
@@ -1125,7 +1125,7 @@ func TestScenario_inv_closed(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/"+invoice.ID+"/pay", `{"method":"Cash","amount":100000}`, func() error {
 		_, err := h.svc.Pay(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice.ID, in)
 		return err
@@ -1352,7 +1352,7 @@ func TestScenario_inv_insurance_policy_empty(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/"+invoice.ID+"/pay-by-insurance", `{"policyNumber":"","amount":150000}`, func() error {
 		_, err := h.svc.PayByInsurance(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice.ID, in)
 		return err
@@ -1421,7 +1421,7 @@ func TestScenario_inv_insurance_zero(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/"+invoice.ID+"/pay-by-insurance", `{"policyNumber":"VET-123456","amount":0}`, func() error {
 		_, err := h.svc.PayByInsurance(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice.ID, in)
 		return err
@@ -1455,7 +1455,7 @@ func TestScenario_inv_insurance_other_clinic(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1099"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1099"}, "/invoices/"+invoice.ID+"/pay-by-insurance", `{"policyNumber":"VET-123456","amount":150000}`, func() error {
 		_, err := h.svc.PayByInsurance(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1099"}, invoice.ID, in)
 		return err
@@ -1490,7 +1490,7 @@ func TestScenario_inv_cancel_reason_empty(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "1004"}, invoice)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleManager, ID: "1004"}, "/invoices/"+invoice.ID+"/cancel", `{"reason":""}`, func() error {
 		_, err := h.svc.CancelInvoice(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "1004"}, invoice.ID, in)
 		return err

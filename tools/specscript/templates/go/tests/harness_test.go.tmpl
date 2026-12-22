@@ -407,6 +407,16 @@ func (w snapshot) put(aggregate, id string, x any) {
 	w.recs[aggregate][id] = m
 }
 
+// putJSON — строка таблицы как есть, вместе с номером версии и служебными колонками: отказ не меняет ничего.
+func (w snapshot) putJSON(kind, id, data string) {
+	var m map[string]any
+	_ = jsonDecode([]byte(data), &m)
+	if w.recs[kind] == nil {
+		w.recs[kind] = map[string]map[string]any{}
+	}
+	w.recs[kind][id] = m
+}
+
 func jsonText(x any) string {
 	b, _ := json.Marshal(x)
 	return string(b)
@@ -438,7 +448,7 @@ func differences(was, now map[string]any, fields []string) []string {
 // (события проверяет isErr; номера и id из последовательностей и журнал — не входят).
 func (h *harness) untouched(before snapshot) {
 	h.t.Helper()
-	after := h.snapshot()
+	after := h.frozen()
 	for _, t := range slices.Sorted(maps.Keys(mergeKeys(before.recs, after.recs))) {
 		for _, id := range slices.Sorted(maps.Keys(mergeKeys(before.recs[t], after.recs[t]))) {
 			was, okWas := before.recs[t][id]

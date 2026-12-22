@@ -74,7 +74,7 @@ func TestScenario_appt_request_other_pet(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 2, "Pet": 1})
 	var in domain.RequestInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"хромает"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/appointments/request", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"хромает"}`, func() error {
 		_, err := h.svc.Request(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, in)
 		return err
@@ -108,7 +108,7 @@ func TestScenario_appt_request_as_other(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
 	var in domain.RequestInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"хромает"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "2"}, "/appointments/request", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"хромает"}`, func() error {
 		_, err := h.svc.Request(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "2"}, in)
 		return err
@@ -142,7 +142,7 @@ func TestScenario_appt_request_blocked(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
 	var in domain.RequestInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"хромает"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/appointments/request", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"хромает"}`, func() error {
 		_, err := h.svc.Request(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, in)
 		return err
@@ -176,7 +176,7 @@ func TestScenario_appt_request_deceased(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
 	var in domain.RequestInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"хромает"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/appointments/request", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"хромает"}`, func() error {
 		_, err := h.svc.Request(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, in)
 		return err
@@ -210,7 +210,7 @@ func TestScenario_appt_request_suspended(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
 	var in domain.RequestInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"хромает"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/appointments/request", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"хромает"}`, func() error {
 		_, err := h.svc.Request(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, in)
 		return err
@@ -245,7 +245,7 @@ func TestScenario_appt_request_not_clinic_vet(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
 	var in domain.RequestInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1002","startsAt":"2026-11-10T07:00:00Z","reason":"хромает"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/appointments/request", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1002","startsAt":"2026-11-10T07:00:00Z","reason":"хромает"}`, func() error {
 		_, err := h.svc.Request(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, in)
 		return err
@@ -280,7 +280,7 @@ func TestScenario_appt_request_past(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
 	var in domain.RequestInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-05T07:00:00Z","reason":"хромает"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/appointments/request", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-05T07:00:00Z","reason":"хромает"}`, func() error {
 		_, err := h.svc.Request(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, in)
 		return err
@@ -315,7 +315,7 @@ func TestScenario_appt_request_now(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
 	var in domain.RequestInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-05T09:00:00Z","reason":"хромает"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/appointments/request", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-05T09:00:00Z","reason":"хромает"}`, func() error {
 		_, err := h.svc.Request(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, in)
 		return err
@@ -355,7 +355,7 @@ func TestScenario_appt_request_slot_taken(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1, "Appointment": 1})
 	var in domain.RequestInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"хромает"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/appointments/request", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"хромает"}`, func() error {
 		_, err := h.svc.Request(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, in)
 		return err
@@ -470,7 +470,7 @@ func TestScenario_appt_book_now(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
 	var in domain.BookInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-05T09:00:00Z","reason":"прививка"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/book", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-05T09:00:00Z","reason":"прививка"}`, func() error {
 		_, err := h.svc.Book(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
 		return err
@@ -505,7 +505,7 @@ func TestScenario_appt_book_other_clinic(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
 	var in domain.BookInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"прививка"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1099"}, "/appointments/book", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"прививка"}`, func() error {
 		_, err := h.svc.Book(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1099"}, in)
 		return err
@@ -613,7 +613,7 @@ func TestScenario_appt_confirm_twice(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/"+appointment.ID+"/confirm", `{}`, func() error {
 		_, err := h.svc.Confirm(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, appointment.ID, in)
 		return err
@@ -646,7 +646,7 @@ func TestScenario_appt_confirm_other_clinic(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1099"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1099"}, "/appointments/"+appointment.ID+"/confirm", `{}`, func() error {
 		_, err := h.svc.Confirm(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1099"}, appointment.ID, in)
 		return err
@@ -716,7 +716,7 @@ func TestScenario_appt_check_in_unconfirmed(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/"+appointment.ID+"/check-in", `{}`, func() error {
 		_, err := h.svc.CheckIn(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, appointment.ID, in)
 		return err
@@ -749,7 +749,7 @@ func TestScenario_appt_check_in_twice(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/"+appointment.ID+"/check-in", `{}`, func() error {
 		_, err := h.svc.CheckIn(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, appointment.ID, in)
 		return err
@@ -859,7 +859,7 @@ func TestScenario_appt_cancel_owner_late(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/appointments/"+appointment.ID+"/cancel", `{"reason":"уезжаем"}`, func() error {
 		_, err := h.svc.Cancel(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, appointment.ID, in)
 		return err
@@ -893,7 +893,7 @@ func TestScenario_appt_cancel_owner_other(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "2"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "2"}, "/appointments/"+appointment.ID+"/cancel", `{"reason":"уезжаем"}`, func() error {
 		_, err := h.svc.Cancel(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "2"}, appointment.ID, in)
 		return err
@@ -962,7 +962,7 @@ func TestScenario_appt_cancel_checked_in(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/"+appointment.ID+"/cancel", `{"reason":"передумали"}`, func() error {
 		_, err := h.svc.Cancel(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, appointment.ID, in)
 		return err
@@ -993,7 +993,7 @@ func TestScenario_appt_cancel_closed(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/appointments/"+appointment.ID+"/cancel", `{"reason":"передумали"}`, func() error {
 		_, err := h.svc.Cancel(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, appointment.ID, in)
 		return err
@@ -1063,7 +1063,7 @@ func TestScenario_appt_reschedule_other_vet(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/"+appointment.ID+"/reschedule", `{"startsAt":"2026-11-12T12:00:00Z","vetId":"1002"}`, func() error {
 		_, err := h.svc.Reschedule(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, appointment.ID, in)
 		return err
@@ -1097,7 +1097,7 @@ func TestScenario_appt_reschedule_now(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/"+appointment.ID+"/reschedule", `{"startsAt":"2026-11-09T09:00:00Z","vetId":"1002"}`, func() error {
 		_, err := h.svc.Reschedule(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, appointment.ID, in)
 		return err
@@ -1180,7 +1180,7 @@ func TestScenario_appt_remind_early(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Appointment": 1})
 	var in domain.RemindInput
-	before := h.snapshot()
+	before := h.frozen()
 	_, err := h.svc.Remind(h.ctx, domain.ActorSystem, appointment.ID, in)
 	h.isErr(err, domain.ErrTooEarlyToRemind)
 	h.untouched(before)
@@ -1204,7 +1204,7 @@ func TestScenario_appt_remind_twice(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Appointment": 1})
 	var in domain.RemindInput
-	before := h.snapshot()
+	before := h.frozen()
 	_, err := h.svc.Remind(h.ctx, domain.ActorSystem, appointment.ID, in)
 	h.isErr(err, domain.ErrAlreadyReminded)
 	h.untouched(before)
@@ -1227,7 +1227,7 @@ func TestScenario_appt_remind_requested(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Appointment": 1})
 	var in domain.RemindInput
-	before := h.snapshot()
+	before := h.frozen()
 	_, err := h.svc.Remind(h.ctx, domain.ActorSystem, appointment.ID, in)
 	h.isErr(err, domain.ErrNotConfirmed)
 	h.untouched(before)
@@ -1275,7 +1275,7 @@ func TestScenario_appt_no_show_early(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Appointment": 1})
 	var in domain.MarkNoShowInput
-	before := h.snapshot()
+	before := h.frozen()
 	_, err := h.svc.MarkNoShow(h.ctx, domain.ActorSystem, appointment.ID, in)
 	h.isErr(err, domain.ErrTooEarlyForNoShow)
 	h.untouched(before)
@@ -1298,7 +1298,7 @@ func TestScenario_appt_no_show_checked_in(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Appointment": 1})
 	var in domain.MarkNoShowInput
-	before := h.snapshot()
+	before := h.frozen()
 	_, err := h.svc.MarkNoShow(h.ctx, domain.ActorSystem, appointment.ID, in)
 	h.isErr(err, domain.ErrAlreadyCheckedIn)
 	h.untouched(before)
@@ -1346,7 +1346,7 @@ func TestScenario_appt_expire_request_early(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Appointment": 1})
 	var in domain.ExpireRequestInput
-	before := h.snapshot()
+	before := h.frozen()
 	_, err := h.svc.ExpireRequest(h.ctx, domain.ActorSystem, appointment.ID, in)
 	h.isErr(err, domain.ErrTooEarlyToExpire)
 	h.untouched(before)
@@ -1369,7 +1369,7 @@ func TestScenario_appt_expire_confirmed(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Appointment": 1})
 	var in domain.ExpireRequestInput
-	before := h.snapshot()
+	before := h.frozen()
 	_, err := h.svc.ExpireRequest(h.ctx, domain.ActorSystem, appointment.ID, in)
 	h.isErr(err, domain.ErrAlreadyConfirmed)
 	h.untouched(before)
@@ -1392,7 +1392,7 @@ func TestScenario_appt_expire_checked_in(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Appointment": 1})
 	var in domain.ExpireRequestInput
-	before := h.snapshot()
+	before := h.frozen()
 	_, err := h.svc.ExpireRequest(h.ctx, domain.ActorSystem, appointment.ID, in)
 	h.isErr(err, domain.ErrAlreadyCheckedIn)
 	h.untouched(before)
@@ -1710,7 +1710,7 @@ func TestScenario_appt_suspend_with_future(t *testing.T) {
 	testIDs.Start(map[string]int64{"Appointment": 1})
 	var in domain.SuspendInput
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedClinic(h.ctx, domain.ActorManager, clinic) })
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.ActorManager, "/clinics/"+clinic.ID+"/suspend", `{}`, func() error {
 		_, err := h.svc.Suspend(h.ctx, domain.ActorManager, clinic.ID, in)
 		return err
@@ -1811,7 +1811,7 @@ func TestScenario_appt_confirm_checked_in(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/"+appointment.ID+"/confirm", `{}`, func() error {
 		_, err := h.svc.Confirm(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, appointment.ID, in)
 		return err
@@ -1845,7 +1845,7 @@ func TestScenario_appt_reschedule_checked_in(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/"+appointment.ID+"/reschedule", `{"startsAt":"2026-11-12T12:00:00Z","vetId":"1001"}`, func() error {
 		_, err := h.svc.Reschedule(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, appointment.ID, in)
 		return err
@@ -1982,7 +1982,7 @@ func TestScenario_appt_cancel_deceased_checked_in(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Appointment": 1})
 	var in domain.CancelForDeceasedInput
-	before := h.snapshot()
+	before := h.frozen()
 	_, err := h.svc.CancelForDeceased(h.ctx, domain.ActorSystem, appointment.ID, in)
 	h.isErr(err, domain.ErrAlreadyCheckedIn)
 	h.untouched(before)
@@ -2014,7 +2014,7 @@ func TestScenario_appt_request_reason_empty(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
 	var in domain.RequestInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":""}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/appointments/request", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":""}`, func() error {
 		_, err := h.svc.Request(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, in)
 		return err
@@ -2049,7 +2049,7 @@ func TestScenario_appt_book_reason_empty(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
 	var in domain.BookInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":""}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/book", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":""}`, func() error {
 		_, err := h.svc.Book(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
 		return err
@@ -2084,7 +2084,7 @@ func TestScenario_appt_walk_in_reason_empty(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
 	var in domain.WalkInInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","reason":""}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/walk-in", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","reason":""}`, func() error {
 		_, err := h.svc.WalkIn(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
 		return err
@@ -2119,7 +2119,7 @@ func TestScenario_appt_walk_in_other_clinic(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
 	var in domain.WalkInInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","reason":"порезал лапу"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1099"}, "/appointments/walk-in", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","reason":"порезал лапу"}`, func() error {
 		_, err := h.svc.WalkIn(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1099"}, in)
 		return err
@@ -2152,7 +2152,7 @@ func TestScenario_appt_cancel_reason_empty(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/appointments/"+appointment.ID+"/cancel", `{"reason":""}`, func() error {
 		_, err := h.svc.Cancel(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, appointment.ID, in)
 		return err
@@ -2189,7 +2189,7 @@ func TestScenario_appt_confirm_vet(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1001"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1001"}, "/appointments/"+appointment.ID+"/confirm", `{}`, func() error {
 		_, err := h.svc.Confirm(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1001"}, appointment.ID, in)
 		return err
@@ -2223,7 +2223,7 @@ func TestScenario_appt_cancel_vet(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1001"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1001"}, "/appointments/"+appointment.ID+"/cancel", `{"reason":"врач заболел"}`, func() error {
 		_, err := h.svc.Cancel(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1001"}, appointment.ID, in)
 		return err
@@ -2257,7 +2257,7 @@ func TestScenario_appt_check_in_vet(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1001"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1001"}, "/appointments/"+appointment.ID+"/check-in", `{}`, func() error {
 		_, err := h.svc.CheckIn(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1001"}, appointment.ID, in)
 		return err
@@ -2292,7 +2292,7 @@ func TestScenario_appt_reschedule_vet(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedAppointment(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1001"}, appointment)
 	})
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1001"}, "/appointments/"+appointment.ID+"/reschedule", `{"startsAt":"2026-11-12T12:00:00Z","vetId":"1002"}`, func() error {
 		_, err := h.svc.Reschedule(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1001"}, appointment.ID, in)
 		return err
@@ -2472,7 +2472,7 @@ func TestScenario_appt_book_owner_blocked(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
 	var in domain.BookInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"прививка"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/book", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"прививка"}`, func() error {
 		_, err := h.svc.Book(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
 		return err
@@ -2507,7 +2507,7 @@ func TestScenario_appt_book_pet_deceased(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
 	var in domain.BookInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"прививка"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/book", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"прививка"}`, func() error {
 		_, err := h.svc.Book(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
 		return err
@@ -2542,7 +2542,7 @@ func TestScenario_appt_book_clinic_suspended(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
 	var in domain.BookInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"прививка"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/book", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"прививка"}`, func() error {
 		_, err := h.svc.Book(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
 		return err
@@ -2577,7 +2577,7 @@ func TestScenario_appt_book_vet_other_clinic(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
 	var in domain.BookInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"прививка"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/book", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"прививка"}`, func() error {
 		_, err := h.svc.Book(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
 		return err
@@ -2612,7 +2612,7 @@ func TestScenario_appt_walk_in_owner_blocked(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
 	var in domain.WalkInInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","reason":"порезал лапу"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/walk-in", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","reason":"порезал лапу"}`, func() error {
 		_, err := h.svc.WalkIn(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
 		return err
@@ -2647,7 +2647,7 @@ func TestScenario_appt_walk_in_pet_deceased(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
 	var in domain.WalkInInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","reason":"порезал лапу"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/walk-in", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","reason":"порезал лапу"}`, func() error {
 		_, err := h.svc.WalkIn(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
 		return err
@@ -2682,7 +2682,7 @@ func TestScenario_appt_walk_in_clinic_suspended(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
 	var in domain.WalkInInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","reason":"порезал лапу"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/walk-in", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","reason":"порезал лапу"}`, func() error {
 		_, err := h.svc.WalkIn(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
 		return err
@@ -2717,7 +2717,7 @@ func TestScenario_appt_walk_in_vet_other_clinic(t *testing.T) {
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
 	var in domain.WalkInInput
 	h.patch(&in, `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","reason":"порезал лапу"}`)
-	before := h.snapshot()
+	before := h.frozen()
 	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/appointments/walk-in", `{"clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","reason":"порезал лапу"}`, func() error {
 		_, err := h.svc.WalkIn(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
 		return err
