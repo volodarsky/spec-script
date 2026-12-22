@@ -48,6 +48,14 @@ func AvgRound(vs []int64, shift int) int64 {
 	if neg {
 		q.Neg(q)
 	}
+	return rounded(q)
+}
+
+// rounded — итог округления; за пределами int64 (сдвиг shift) — прерывание вычисления (см. Recover).
+func rounded(q *big.Int) int64 {
+	if !q.IsInt64() {
+		broken(Overflow)
+	}
 	return q.Int64()
 }
 
@@ -93,7 +101,7 @@ func (w *Weighted) Round(shift int) (int64, bool) {
 	if neg {
 		q.Neg(q)
 	}
-	return q.Int64(), true
+	return rounded(q), true
 }
 
 // CompareGroupKey — порядок строк сводки по строковому ключу: пустой ("" и нет значения) — в конце, остальные — побайтно.

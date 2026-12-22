@@ -21,7 +21,7 @@ func cmpDealStatsByLevel(a, b *Deal) int {
 func (s *DealService) DealStatsByLevel(ctx context.Context, actor Actor, in DealStatsByLevelInput) ([]DealStats, error) {
 	var res []DealStats
 	err := s.UOW.Do(ctx, func(st Store) (err_ error) {
-		defer specrt.Recover(&err_)
+		defer specrt.Recover(&err_, "DealStats")
 		loadPoolKindRow := specrt.Loader(func(id string) (*DictCaseKind, error) { return st.DictCaseKinds().Peek(ctx, id) }) // @ref Pool.kindRow
 		res = nil                                                                                                            // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk, RoleSystem) {
@@ -75,6 +75,8 @@ func (s *DealService) DealStatsByLevel(ctx context.Context, actor Actor, in Deal
 		groups := map[string]*DealStats{}
 		var rows []*DealStats
 		avgAvgSpare := map[*DealStats]*specrt.Weighted{} // Σ(значение × вес), Σ вес по группе
+		sumQty := map[*DealStats]*specrt.Total{}         // сумма по группе: int64 проверяется у итога
+		sumSpareTotal := map[*DealStats]*specrt.Total{}  // сумма по группе: int64 проверяется у итога
 		for _, x := range picked {
 			a, err := aOf.Get(x.AID)
 			if err != nil {
@@ -94,12 +96,14 @@ func (s *DealService) DealStatsByLevel(ctx context.Context, actor Actor, in Deal
 				r = &DealStats{Lvl: k0, Band: k1}
 				groups[gk] = r
 				rows = append(rows, r)
+				sumQty[r] = &specrt.Total{}
+				sumSpareTotal[r] = &specrt.Total{}
 			}
 			r.Deals++
 			tQty := x.Qty
-			r.Qty += int64(tQty)
+			sumQty[r].Add(int64(tQty))
 			tSpareTotal := x.Qty * (a.Free - x.Qty) // self.qty * (a.free - self.qty)
-			r.SpareTotal += int64(tSpareTotal)
+			sumSpareTotal[r].Add(int64(tSpareTotal))
 			if (a.Free - x.Qty) < 3 { // (a.free - self.qty) < 3
 				r.Low++
 			}
@@ -109,6 +113,12 @@ func (s *DealService) DealStatsByLevel(ctx context.Context, actor Actor, in Deal
 				avgAvgSpare[r] = &specrt.Weighted{}
 			}
 			avgAvgSpare[r].Add(int64(int64(tAvgSpare)), int64(w))
+		}
+		for r, sum := range sumQty {
+			r.Qty = sum.Int64()
+		}
+		for r, sum := range sumSpareTotal {
+			r.SpareTotal = sum.Int64()
 		}
 		for r, w := range avgAvgSpare { // avgSpare: среднее, взвешенное; половина — от нуля
 			if v, ok := w.Round(0); ok {
@@ -142,7 +152,7 @@ func cmpDealYear(a, b *Deal) int {
 func (s *DealService) DealYear(ctx context.Context, actor Actor, in DealYearInput) ([]DealYearRow, error) {
 	var res []DealYearRow
 	err := s.UOW.Do(ctx, func(st Store) (err_ error) {
-		defer specrt.Recover(&err_)
+		defer specrt.Recover(&err_, "DealYearRow")
 		loadPoolKindRow := specrt.Loader(func(id string) (*DictCaseKind, error) { return st.DictCaseKinds().Peek(ctx, id) }) // @ref Pool.kindRow
 		res = nil                                                                                                            // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk, RoleSystem) {
@@ -205,6 +215,9 @@ func (s *DealService) DealYear(ctx context.Context, actor Actor, in DealYearInpu
 		groups := map[string]*DealYearRow{}
 		var rows []*DealYearRow
 		avgAvgSpare := map[*DealYearRow]*specrt.Weighted{} // Σ(значение × вес), Σ вес по группе
+		sumQty := map[*DealYearRow]*specrt.Total{}         // сумма по группе: int64 проверяется у итога
+		sumSpareTotal := map[*DealYearRow]*specrt.Total{}  // сумма по группе: int64 проверяется у итога
+		sumExtras := map[*DealYearRow]*specrt.Total{}      // сумма по группе: int64 проверяется у итога
 		for _, x := range picked {
 			a, err := aOf.Get(x.AID)
 			if err != nil {
@@ -235,12 +248,15 @@ func (s *DealService) DealYear(ctx context.Context, actor Actor, in DealYearInpu
 				r = &DealYearRow{Lvl: k0, Band: k1, Q: k2}
 				groups[gk] = r
 				rows = append(rows, r)
+				sumQty[r] = &specrt.Total{}
+				sumSpareTotal[r] = &specrt.Total{}
+				sumExtras[r] = &specrt.Total{}
 			}
 			r.Deals++
 			tQty := x.Qty
-			r.Qty += int64(tQty)
+			sumQty[r].Add(int64(tQty))
 			tSpareTotal := x.Qty * (a.Free - x.Qty) // self.qty * (a.free - self.qty)
-			r.SpareTotal += int64(tSpareTotal)
+			sumSpareTotal[r].Add(int64(tSpareTotal))
 			if (a.Free - x.Qty) < 3 { // (a.free - self.qty) < 3
 				r.Low++
 			}
@@ -251,7 +267,16 @@ func (s *DealService) DealYear(ctx context.Context, actor Actor, in DealYearInpu
 			}
 			avgAvgSpare[r].Add(int64(int64(tAvgSpare)), int64(w))
 			tExtras := specrt.Sum(specrt.Map(extras, func(e DealExtra) int64 { return e.Amount })) // sum(extras.map(e, e.amount))
-			r.Extras += int64(tExtras)
+			sumExtras[r].Add(int64(tExtras))
+		}
+		for r, sum := range sumQty {
+			r.Qty = sum.Int64()
+		}
+		for r, sum := range sumSpareTotal {
+			r.SpareTotal = sum.Int64()
+		}
+		for r, sum := range sumExtras {
+			r.Extras = sum.Int64()
 		}
 		for r, w := range avgAvgSpare { // avgSpare: среднее, взвешенное; половина — от нуля
 			if v, ok := w.Round(0); ok {

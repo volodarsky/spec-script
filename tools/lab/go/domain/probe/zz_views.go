@@ -882,7 +882,8 @@ func cmpS01Stats(a, b *Probe) int {
 
 func (s *ProbeService) S01Stats(ctx context.Context, actor Actor, in S01StatsInput) ([]ProbeStats, error) {
 	var res []ProbeStats
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.UOW.Do(ctx, func(st Store) (err_ error) {
+		defer specrt.Recover(&err_, "ProbeStats")
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
@@ -933,6 +934,7 @@ func (s *ProbeService) S01Stats(ctx context.Context, actor Actor, in S01StatsInp
 		var rows []*ProbeStats
 		avgAvgN := map[*ProbeStats]*specrt.Weighted{} // Σ(значение × вес), Σ вес по группе
 		medMedianM := map[*ProbeStats][]int64{}       // значения для медианы по группе
+		sumNn := map[*ProbeStats]*specrt.Total{}      // сумма по группе: int64 проверяется у итога
 		for _, x := range picked {
 			var kase *Case
 			if x.CaseID != nil {
@@ -952,10 +954,11 @@ func (s *ProbeService) S01Stats(ctx context.Context, actor Actor, in S01StatsInp
 				r = &ProbeStats{Kind: k0, Q: k1}
 				groups[gk] = r
 				rows = append(rows, r)
+				sumNn[r] = &specrt.Total{}
 			}
 			r.Probes++
 			tNn := x.N * 2 // self.n * 2
-			r.Nn += int64(tNn)
+			sumNn[r].Add(int64(tNn))
 			if (x.M != nil) && ((*x.M) > 0) { // has(self.m) && self.m > 0
 				r.WithM++
 			}
@@ -978,6 +981,9 @@ func (s *ProbeService) S01Stats(ctx context.Context, actor Actor, in S01StatsInp
 			if (x.CaseID != nil) && (kase.Status == CaseStatusOpen) { // has(self.caseId) && kase.status == 'Open'
 				r.OpenCases++
 			}
+		}
+		for r, sum := range sumNn {
+			r.Nn = sum.Int64()
 		}
 		for r, w := range avgAvgN { // avgN: среднее, взвешенное; половина — от нуля
 			if v, ok := w.Round(0); ok {

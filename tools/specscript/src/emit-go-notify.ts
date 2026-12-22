@@ -56,7 +56,7 @@ export function emitNotify(): void {
   }
   s += `\t\t}\n\t}\n\treturn nil\n}\n\n`;
   // связи, прочитанные как поля (kase.subTasks): связанного нет — уведомления пропускаются, команда не отменяется
-  s = guarded(s, { t: '\t', named: '(err_ error)', plain: 'error', err: 'err_', recover: 'RecoverSkipNotFound' });
+  s = guarded(s, { t: '\t', named: '(err_ error)', plain: 'error', err: 'err_', recover: 'RecoverSkipNotFound', aggregate: '@notify' });
   s += `// Notifications — уведомления участника (только свои: получатель — actor.ID) с курсором больше after, по возрастанию курсора.\n` +
     `// limit — не больше ${RT}.NotificationsMax (0 — ${RT}.NotificationsDefault). Снятые (@unnotify) приходят снова — с Withdrawn и новым курсором.\n` +
     `func (s *Base) Notifications(ctx context.Context, actor Actor, after int64, limit int) ([]${RT}.Notification, error) {\n` +

@@ -17,8 +17,8 @@ export type ViewCtx = {
   idArg: (r: any, e: string) => string;
   normalizeParams: (params: Dict, t: string) => string;
   calendarDecl: (t: string) => string;
-  viewSql: (A: string, v: any) => { args: { cel: string; when?: string }[]; exact: boolean; exactIf?: string } | undefined;
-  viewSqlArgs: (A: string, v: any) => { cel: string; when?: string }[];
+  viewSql: (A: string, vn: string) => { args: { cel: string; when?: string }[]; exact: boolean; exactIf?: string } | undefined;
+  viewSqlArgs: (A: string, vn: string) => { cel: string; when?: string }[];
   ID_KINDS: Record<string, string>;
 };
 
@@ -36,9 +36,11 @@ export function emitViews(c: ViewCtx): void {
     const pm = ir.types[S.model], RowT = S.model, gt = (f: string) => cg.goOf(cg.fromField(pm[f])), baseT = (f: string) => gt(f).replace(/^\*/, '');
     const acc = S.totals.filter((t: any) => t.fn === 'avg' || t.fn === 'avgWeighted');
     const med = S.totals.filter((t: any) => t.fn === 'median');
+    const sums = S.totals.filter((t: any) => t.fn === 'sum');
     let o = `\t\t// сводка: ${S.keys.map((k: any) => `${k.name}=${k.fn ? `${k.fn}(${k.expr ?? k.field})` : k.expr ?? k.field}`).join(', ') || 'одна группа'}\n\t\tgroups := map[string]*${RowT}{}\n\t\tvar rows []*${RowT}\n` +
       acc.map((t: any) => t.fn === 'avg' ? `\t\tavg${pascal(t.name)} := map[*${RowT}][]int64{} // значения для среднего по группе\n` : `\t\tavg${pascal(t.name)} := map[*${RowT}]*${RT}.Weighted{} // Σ(значение × вес), Σ вес по группе\n`).join('') +
       med.map((t: any) => `\t\tmed${pascal(t.name)} := map[*${RowT}][]int64{} // значения для медианы по группе\n`).join('') +
+      sums.map((t: any) => `\t\tsum${pascal(t.name)} := map[*${RowT}]*${RT}.Total{} // сумма по группе: int64 проверяется у итога\n`).join('') +
       `\t\tfor _, x := range picked {\n` + L.per;
     // значение: поле или выражение; опт — может не быть (указатель)
     const value = (field: string | undefined, expr: string | undefined, site: string): { code: string; opt: boolean; ts?: boolean } => {
@@ -58,7 +60,7 @@ export function emitViews(c: ViewCtx): void {
       else o += `\t\t\tk${i} := ${cut(date(deref))}\n`;
     });
     o += `\t\t\tgk := ${RT}.GroupKey(${S.keys.map((_: any, i: number) => `k${i}`).join(', ')})\n\t\t\tr := groups[gk]\n\t\t\tif r == nil {\n` +
-      `\t\t\t\tr = &${RowT}{${S.keys.map((k: any, i: number) => `${pascal(k.name)}: ${gt(k.name).startsWith('*') && !kOpt[i] ? `${RT}.Ptr(k${i})` : `k${i}`}`).join(', ')}}\n\t\t\t\tgroups[gk] = r\n\t\t\t\trows = append(rows, r)\n\t\t\t}\n`;
+      `\t\t\t\tr = &${RowT}{${S.keys.map((k: any, i: number) => `${pascal(k.name)}: ${gt(k.name).startsWith('*') && !kOpt[i] ? `${RT}.Ptr(k${i})` : `k${i}`}`).join(', ')}}\n\t\t\t\tgroups[gk] = r\n\t\t\t\trows = append(rows, r)\n${sums.map((t: any) => `\t\t\t\tsum${pascal(t.name)}[r] = &${RT}.Total{}\n`).join('')}\t\t\t}\n`;
     for (const [ti, t] of S.totals.entries()) {
       const N = pascal(t.name), ts = `${vs}.total#${ti}`;
       if (t.fn === 'count') { o += t.cond ? `\t\t\tif ${boolExpr(t.cond, scopeAt(`${ts}.cond`, t.cond))} { // ${t.cond}\n\t\t\t\tr.${N}++\n\t\t\t}\n` : `\t\t\tr.${N}++\n`; continue; }
@@ -72,12 +74,13 @@ export function emitViews(c: ViewCtx): void {
         body = `w := ${w.code} // вес: ${t.weight}\n` + (wopt ? `if w != nil {\n` : '') +
           `if avg${N}[r] == nil {\n\tavg${N}[r] = &${RT}.Weighted{}\n}\navg${N}[r].Add(int64(${v}), int64(${wopt ? '*w' : 'w'}))\n` + (wopt ? `}\n` : '');
       }
-      else if (t.fn === 'sum') body = `r.${N} += ${v}\n`;
+      else if (t.fn === 'sum') body = `sum${N}[r].Add(${v})\n`;
       else body = `if v := ${v}; r.${N} == nil || v ${t.fn === 'min' ? '<' : '>'} *r.${N} {\n\tr.${N} = &v\n}\n`;
       o += `\t\t\t${tv} := ${x.code}${t.expr ? ` // ${t.expr}` : ''}\n` +
         (x.opt ? `\t\t\tif ${tv} != nil {\n${body.replace(/^(?=.)/gm, '\t\t\t\t')}\t\t\t}\n` : body.replace(/^(?=.)/gm, '\t\t\t'));
     }
     o += `\t\t}\n`;
+    for (const t of sums) o += `\t\tfor r, sum := range sum${pascal(t.name)} {\n\t\t\tr.${pascal(t.name)} = sum.Int64()\n\t\t}\n`;
     for (const t of acc) {
       const N = pascal(t.name), B = baseT(t.name);
       o += t.fn === 'avg'
@@ -279,9 +282,9 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
           s += `\t\t${goName(rn)}, err := ${repo(r.aggregate)}.Peek(ctx, ${idArg(r, src)})\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n`;
       }
       for (const [gi, g] of (v.guards ?? []).entries()) s += `\t\t// ${g.expr}\n\t\tif ${negatedBoolExpr(g.expr, scopeAt(`${name}.${vn}.@guard#${gi}`, g.expr, lazyRels))} {\n\t\t\treturn Err${g.error}\n\t\t}\n`;
-      const sqlArgs = viewSqlArgs(name, v);
+      const sqlArgs = viewSqlArgs(name, vn);
       s += sqlArgs.length ? `\t\t// значения условий для SQL (Postgres): ${sqlArgs.map(a => a.cel).join('; ')}\n` : '';
-      const vf = viewSql(name, v);
+      const vf = viewSql(name, vn);
     // точность SQL для этого запроса: всегда, никогда или при условии на параметры (необязательные части только для Go)
     const exactGo = !vf ? '' : vf.exact ? ', Exact: true' : vf.exactIf ? `, Exact: ${boolExpr(vf.exactIf, base)}` : '';
     s += vf?.exactIf ? `\t\t// SQL точен, когда ${vf.exactIf}\n` : '';
@@ -360,7 +363,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
         s += PG ? `\treturn ${OUT}{Items: res, Cursor: next}, err\n}\n\n` : `\treturn res, err\n}\n\n`;
       }
       const needs = cg.takeNeeds(), lazyView = Object.keys(lazyRels).length > 0;
-      s = s.slice(0, viewStart) + guarded(s.slice(viewStart), { t: '\t\t', named: '(err_ error)', plain: 'error', err: 'err_', calendar: calUse ? calendarDecl('\t\t') : undefined, needs, lazy: lazyView });
+      s = s.slice(0, viewStart) + guarded(s.slice(viewStart), { t: '\t\t', named: '(err_ error)', plain: 'error', err: 'err_', calendar: calUse ? calendarDecl('\t\t') : undefined, needs, lazy: lazyView, aggregate: P ?? name });
       return { pre, loop, lazy: lazyView };
     };
     const { pre, loop, lazy: lazyPre } = emitView(PG, vn);
@@ -381,7 +384,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
         `\t\t\txs, more, err := ${repo(name)}.${vn}(ctx, q)\n\t\t\tif err != nil {\n\t\t\t\treturn err\n\t\t\t}\n` +
         LC.prime('xs') + loop(false) +
         `\t\tn = len(picked)\n\t\treturn nil\n\t})\n\treturn n, err\n}\n\n`;
-      s += guarded(c, { t: '\t\t', named: '(err_ error)', plain: 'error', err: 'err_', calendar: calC ? calendarDecl('\t\t') : undefined, needs: cg.takeNeeds(), lazy: lazyPre });
+      s += guarded(c, { t: '\t\t', named: '(err_ error)', plain: 'error', err: 'err_', calendar: calC ? calendarDecl('\t\t') : undefined, needs: cg.takeNeeds(), lazy: lazyPre, aggregate: P ?? name });
     }
   }
   domain.add(place.core, core);

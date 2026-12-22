@@ -56,7 +56,8 @@ func NewMemStore() *MemStore {
 }
 
 // Do фиксирует изменения только при успешном завершении fn.
-func (m *MemStore) Do(_ context.Context, fn func(Store) error) error {
+func (m *MemStore) Do(_ context.Context, fn func(Store) error) (err error) {
+	defer specrt.Recover(&err) // прерванное вычисление в коде impl/
 	tx := *specrt.Clone(&m.d)
 	if err := fn(&memTx{d: &tx, seen: map[string]any{}}); err != nil {
 		return err

@@ -163,14 +163,6 @@ func (DerivedIDs) New(aggregate, source string) string {
 
 // ---------- функции для оттранслированного CEL ----------
 
-func Sum(xs []int64) int64 {
-	var t int64
-	for _, x := range xs {
-		t += x
-	}
-	return t
-}
-
 func Map[T, R any](xs []T, f func(T) R) []R {
 	out := make([]R, 0, len(xs))
 	for _, x := range xs {

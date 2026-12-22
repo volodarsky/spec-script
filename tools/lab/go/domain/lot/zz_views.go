@@ -70,7 +70,8 @@ func cmpLotTotals(a, b *Lot) int {
 
 func (s *LotService) LotTotals(ctx context.Context, actor Actor, in LotTotalsInput) ([]LotTotalsRow, error) {
 	var res []LotTotalsRow
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.UOW.Do(ctx, func(st Store) (err_ error) {
+		defer specrt.Recover(&err_, "LotTotalsRow")
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
@@ -102,6 +103,7 @@ func (s *LotService) LotTotals(ctx context.Context, actor Actor, in LotTotalsInp
 		avgAvgTons := map[*LotTotalsRow][]int64{}           // значения для среднего по группе
 		avgAvgWagons := map[*LotTotalsRow][]int64{}         // значения для среднего по группе
 		avgAvgTonsW := map[*LotTotalsRow]*specrt.Weighted{} // Σ(значение × вес), Σ вес по группе
+		sumTons := map[*LotTotalsRow]*specrt.Total{}        // сумма по группе: int64 проверяется у итога
 		for _, x := range picked {
 			k0 := x.Status
 			gk := specrt.GroupKey(k0)
@@ -110,10 +112,11 @@ func (s *LotService) LotTotals(ctx context.Context, actor Actor, in LotTotalsInp
 				r = &LotTotalsRow{Status: k0}
 				groups[gk] = r
 				rows = append(rows, r)
+				sumTons[r] = &specrt.Total{}
 			}
 			r.Lots++
 			tTons := x.Tons
-			r.Tons += int64(tTons)
+			sumTons[r].Add(int64(tTons))
 			tAvgTons := x.Tons
 			avgAvgTons[r] = append(avgAvgTons[r], int64(int64(tAvgTons)))
 			tAvgWagons := x.Wagons
@@ -124,6 +127,9 @@ func (s *LotService) LotTotals(ctx context.Context, actor Actor, in LotTotalsInp
 				avgAvgTonsW[r] = &specrt.Weighted{}
 			}
 			avgAvgTonsW[r].Add(int64(int64(tAvgTonsW)), int64(w))
+		}
+		for r, sum := range sumTons {
+			r.Tons = sum.Int64()
 		}
 		for r, vs := range avgAvgTons { // avgTons: среднее, половина — от нуля
 			v := int64(specrt.AvgRound(vs, 0))

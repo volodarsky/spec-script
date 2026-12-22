@@ -5,6 +5,7 @@ import { parse } from '@marcbachmann/cel-js';
 import { dependencies, notificationExpressions, invocationExpressions, accessChains, chainText, type AccessChain, type AccessStep } from './dependencies.ts';
 import { dualParse } from './cel-dual.ts';
 import { createCelTyped, type TNode } from './cel-typed.ts';
+import { createRanges, intArith, type Range } from './cel-range.ts';
 
 // Go-имя поля: dueDate -> DueDate, invoiceId -> InvoiceID, id -> ID
 export const pascal = (s: string) => {
@@ -230,6 +231,8 @@ export function guaranteedHas(when: string | undefined): Set<string> {
 
 // Методы строк: число аргументов, тип результата, функция Go. Семантика — как в симуляторе (lib.ts).
 const RTP = 'specrt';
+// Проверяемая арифметика (runtime/specrt/int64.go): прерывает вычисление, поэтому функции с ней нужен Recover.
+const CHECKED: Record<string, string> = { '+': 'AddInt', '-': 'SubInt', '*': 'MulInt', '/': 'DivInt', '%': 'ModInt', '-_': 'NegInt' };
 export const STRING_METHODS: Record<string, [number, T, string]> = {
   trim: [0, { k: 'string' }, 'strings.TrimSpace'],
   lowerAscii: [0, { k: 'string' }, `${RTP}.LowerASCII`],
@@ -286,6 +289,15 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
   // правила типов — в общем разборе (cel-typed.ts); здесь — тип поля IR и вид кода Go
   const typedCel = createCelTyped(ir, pascal);
   const { fromField } = typedCel;
+  // параметры представления проверяются как точное число JSON: int32 и int16 у них — не гарантия (go-integers.ts)
+  const viewInputs = new Set(Object.values<any>(ir.aggregates ?? {}).flatMap(a => Object.keys(a.views ?? {}).map(v => `${v}Input`)));
+  const ranges = createRanges({
+    field: (model, name) => {
+      const f = ir.aggregates?.[model]?.fields[name] ?? ir.types?.[model]?.[name];
+      return f && viewInputs.has(model) && f.bits ? { ...f, bits: undefined } : f;
+    },
+    derived: (agg, name) => typedCel.resolve(ir.aggregates[agg].derived[name], { self: { go: 'x', type: { k: 'model', name: agg } } }).node,
+  });
 
   // Go-тип для параметров замыканий
   const goOf = (t: T): string =>
@@ -315,8 +327,9 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
   }
 
   // Печать узла: binary — нужен в скобках как операнд; cat — склейка строк (слева скобки не нужны)
-  function printGo(n: TNode, scope: Scope): Out {
-    const p = (x: TNode) => printGo(x, scope);
+  // locals — границы целых переменных макросов (cel-range.ts)
+  function printGo(n: TNode, scope: Scope, locals: ReadonlyMap<string, Range> = new Map()): Out {
+    const p = (x: TNode) => printGo(x, scope, locals);
     const wrap = (o: Out) => (o.binary ? `(${o.code})` : o.code);
     const out = (code: string, extra: Partial<Out> = {}): Out => ({ code, type: n.type, ...extra });
     const c = n.children;
@@ -327,7 +340,9 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
     // self — *T и в команде, и в снимке selfBefore/prev. Переменная лямбды уже T.
     const pointer = (x: TNode) => x.type.k === 'model' && ((x.op === '.' && x.member === 'one') ||
       (x.op === 'id' && (x.symbol === 'relation' || x.symbol === 'self')));
-    const value = (x: TNode): Out => { const o = p(x); return pointer(x) ? { ...o, code: `*${o.code}` } : o; };
+    const value = (x: TNode, at = locals): Out => { const o = printGo(x, scope, at); return pointer(x) ? { ...o, code: `*${o.code}` } : o; };
+    if (intArith(n) && ranges.checked(n, locals))
+      return out(`${RTP}.${CHECKED[n.op]}(${c.map(x => p(x).code).join(', ')})`);
     switch (n.op) {
       case 'value':
         if (n.value === null) return out('nil', { nil: true });
@@ -431,7 +446,7 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
       }
       case 'rcall': {
         if (n.local) {
-          const list = p(c[0]), body = value(c[1]), fn = { all: 'All', exists: 'Exists', map: 'Map', filter: 'Filter' }[n.name!];
+          const list = p(c[0]), body = value(c[1], ranges.within(n, locals)), fn = { all: 'All', exists: 'Exists', map: 'Map', filter: 'Filter' }[n.name!];
           return out(`specrt.${fn}(${list.code}, func(${lambdaName(n.local.name)} ${goOf(n.local.elem)}) ${goOf(c[1].type)} { return ${body.code} })`);
         }
         const a = c.map(p);
@@ -446,7 +461,10 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
 
   // связи, прочитанные из выражений как поля («Агрегат.связь») — с прошлого вызова takeNeeds: им нужны загрузчики (loaderName)
   const takeNeeds = (): string[] => { const out = [...needs].sort(); needs.clear(); return out; };
-  return { translate, fromField, derivedType: typedCel.derivedType, goOf, toWant, takeNeeds };
+  // может ли вычисление отказать из-за арифметики: по частям условия, соединённым && (порядок — как в тексте)
+  const conjuncts = (n: TNode): TNode[] => (n.op === '&&' ? n.children.flatMap(conjuncts) : [n]);
+  const failing = (expr: string, scope: Scope): boolean[] => conjuncts(typedCel.resolve(expr, scope).node).map(n => ranges.fails(n));
+  return { translate, failing, derivedFails: ranges.derivedFails, fromField, derivedType: typedCel.derivedType, goOf, toWant, takeNeeds };
 }
 
 // Имя хранилища агрегата в Go: Invoices, DictCurrencies (согласная + y -> ies); остальное — просто s (как было: имена — часть кода impl/).

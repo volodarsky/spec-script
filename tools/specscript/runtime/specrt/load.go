@@ -11,25 +11,29 @@ import (
 
 type abort struct{ err error }
 
-func recovered(r any, err *error) {
+func recovered(r any, err *error, aggregate []string) {
 	a, ok := r.(abort)
 	if !ok {
 		panic(r)
 	}
+	// арифметика (int64.go) не знает, чьё выражение считает: агрегат называет функция
+	if bad, ok := a.err.(*InvariantError); ok && bad.Aggregate == "" && len(aggregate) > 0 {
+		a.err = &InvariantError{Aggregate: aggregate[0], ID: bad.ID}
+	}
 	*err = a.err
 }
 
-// Recover — в defer: прерванное вычисление выражения — ошибкой функции.
-func Recover(err *error) {
+// Recover — в defer: прерванное вычисление выражения — ошибкой функции. aggregate — чьи выражения она считает (для ошибки арифметики).
+func Recover(err *error, aggregate ...string) {
 	if r := recover(); r != nil {
-		recovered(r, err)
+		recovered(r, err, aggregate)
 	}
 }
 
 // RecoverSkipNotFound — как Recover, но нет связанного агрегата (NotFound) — не ошибка: уведомление не отменяет команду.
-func RecoverSkipNotFound(err *error) {
+func RecoverSkipNotFound(err *error, aggregate ...string) {
 	if r := recover(); r != nil {
-		recovered(r, err)
+		recovered(r, err, aggregate)
 		if errors.Is(*err, ErrNotFound) {
 			*err = nil
 		}

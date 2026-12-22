@@ -52,7 +52,7 @@ const SQL_TYPE: Record<string, string> = { text: 'text', bigint: 'bigint', int: 
 // нижний регистр как strings.ToLower в Go: по Unicode (ICU), а не по правилам базы (с локалью C кириллица не меняется)
 const LOWER = (e: string) => `lower(${e} COLLATE "und-x-icu")`;
 
-export function sqlFilter(expr: string | undefined, aggName: string, ir: any, table: Table, view: any, inline = false, keys?: SqlKeys): SqlFilter {
+export function sqlFilter(expr: string | undefined, aggName: string, ir: any, table: Table, view: any, inline = false, keys?: SqlKeys, failing: boolean[] = []): SqlFilter {
   const out: SqlFilter = { where: [], args: [], exact: true };
   if (!expr) return out;
   const root = parse(expr).ast;
@@ -312,7 +312,10 @@ export function sqlFilter(expr: string | undefined, aggName: string, ir: any, ta
   const conj = (n: any): any[] => (n.op === '&&' ? [...conj(n.args[0]), ...conj(n.args[1])] : [n]);
   const top: Ctx = { agg: aggName, t: table, me: 'self', q: '', outer: table.name };
   let ex = 'true';
-  for (const part of conj(root)) {
+  for (const [i, part] of conj(root).entries()) {
+    // вычисление может отказать (переполнение, деление на ноль): отказ — на той же записи, что и в памяти, поэтому ни
+    // эта часть, ни следующие выборку не сужают
+    if (failing[i]) { ex = 'false'; break; }
     const r = cond(part, top, 1);
     // часть без self, которая ложна, — ничего не подходит ни в SQL, ни в Go
     ex = r.cl ? cOr(cAnd(ex, r.ex), `!(${r.cl})`) : cAnd(ex, r.ex);

@@ -16,7 +16,8 @@ export function emitMemstore(): void {
   s += `// NewMemStore создаёт хранилище в памяти для тестов и прототипов.\n`;
   s += seeds.length ? `func NewMemStore() *MemStore {\n\tm := &MemStore{d: memData{${aggs.map(([n]) => `${plural(n)}: map[string]*${n}{}`).join(', ')}}}\n${seeds.join('')}\treturn m\n}\n\n`
     : `func NewMemStore() *MemStore {\n\treturn &MemStore{d: memData{${aggs.map(([n]) => `${plural(n)}: map[string]*${n}{}`).join(', ')}}}\n}\n\n`;
-  s += `// Do фиксирует изменения только при успешном завершении fn.\nfunc (m *MemStore) Do(_ context.Context, fn func(Store) error) error {\n` +
+  s += `// Do фиксирует изменения только при успешном завершении fn.\nfunc (m *MemStore) Do(_ context.Context, fn func(Store) error) (err error) {\n` +
+    `\tdefer ${RT}.Recover(&err) // прерванное вычисление в коде impl/\n` +
     `\ttx := *${RT}.Clone(&m.d)\n` +
     `\tif err := fn(&memTx{d: &tx, seen: map[string]any{}}); err != nil {\n` +
     `\t\treturn err\n` +

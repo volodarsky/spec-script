@@ -51,7 +51,8 @@ func (s *LotService) CreateLot(ctx context.Context, actor Actor, in CreateLotInp
 	return res, err
 }
 
-func (s *LotService) createLot(ctx context.Context, st Store, actor Actor, in CreateLotInput) (*specrt.Outcome, error) {
+func (s *LotService) createLot(ctx context.Context, st Store, actor Actor, in CreateLotInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_, "Lot")
 	if !specrt.OneOf(actor.Role, RoleClerk) {
 		return nil, specrt.ErrActorNotAllowed
 	}
@@ -76,10 +77,10 @@ func (s *LotService) createLot(ctx context.Context, st Store, actor Actor, in Cr
 
 	switch {
 	default:
-		var setWagons int64 = in.Wagons         // wagons = input.wagons
-		var setNorm int64 = in.Norm             // norm = input.norm
-		var setTons int64 = in.Wagons * in.Norm // tons = input.wagons * input.norm
-		var setPrice int64 = in.Price           // price = input.price
+		var setWagons int64 = in.Wagons                       // wagons = input.wagons
+		var setNorm int64 = in.Norm                           // norm = input.norm
+		var setTons int64 = specrt.MulInt(in.Wagons, in.Norm) // tons = input.wagons * input.norm
+		var setPrice int64 = in.Price                         // price = input.price
 		x.Wagons = setWagons
 		x.Norm = setNorm
 		x.Tons = setTons
@@ -91,7 +92,7 @@ func (s *LotService) createLot(ctx context.Context, st Store, actor Actor, in Cr
 		return nil, err
 	}
 	// @ensures tons-from-input: result.tons == (input.wagons * input.norm) && result.status == 'Open'
-	if !((x.Tons == (in.Wagons * in.Norm)) && (x.Status == LotStatusOpen)) {
+	if !((x.Tons == specrt.MulInt(in.Wagons, in.Norm)) && (x.Status == LotStatusOpen)) {
 		return nil, &specrt.EnsuresError{Aggregate: "Lot", Command: "CreateLot", ID: "tons-from-input"}
 	}
 	if err := st.Lots().Create(ctx, x); err != nil {
@@ -220,7 +221,8 @@ func (s *LotService) Ship(ctx context.Context, actor Actor, id string, in ShipIn
 	return res, err
 }
 
-func (s *LotService) ship(ctx context.Context, st Store, actor Actor, x *Lot, in ShipInput) (*specrt.Outcome, error) {
+func (s *LotService) ship(ctx context.Context, st Store, actor Actor, x *Lot, in ShipInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_, "Lot")
 	if !specrt.OneOf(actor.Role, RoleClerk) {
 		return nil, specrt.ErrActorNotAllowed
 	}
@@ -242,8 +244,8 @@ func (s *LotService) ship(ctx context.Context, st Store, actor Actor, x *Lot, in
 	out := &specrt.Outcome{}
 	var created []func() error
 
-	prev := specrt.Clone(x)                                // до команды: self в @ensures
-	var evLotShipped_cost int64 = (x.Tons * x.Price) / 100 // LotShipped.cost = self.tons * self.price / 100
+	prev := specrt.Clone(x)                                            // до команды: self в @ensures
+	var evLotShipped_cost int64 = specrt.MulInt(x.Tons, x.Price) / 100 // LotShipped.cost = self.tons * self.price / 100
 	x.Status = LotStatusShipped
 	{
 		payload := LotShipped{LotID: x.ID, Tons: x.Tons, Cost: evLotShipped_cost}

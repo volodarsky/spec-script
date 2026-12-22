@@ -41,7 +41,7 @@ func NewWorkCalendar(load func(year int) (*CalendarYear, error)) *WorkCalendar {
 // RecoverCalendar — прежнее имя Recover.
 func RecoverCalendar(err *error) {
 	if r := recover(); r != nil {
-		recovered(r, err)
+		recovered(r, err, nil)
 	}
 }
 

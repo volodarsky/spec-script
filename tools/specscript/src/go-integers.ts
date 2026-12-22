@@ -1,6 +1,6 @@
 // Проверки диапазона JSON по типам IR. Для @bigint формат строковый.
 // Числа и вложенные строки проверяются до записи или выдачи результата.
-import { cg, ir, q, RT } from './go-ctx.ts';
+import { cg, ir, q, RT, RET, LOAD, guarded } from './go-ctx.ts';
 import { pascal } from './cel-go.ts';
 import { jsonInteger } from './bigint.ts';
 import type { Field } from './lib.ts';
@@ -33,6 +33,8 @@ const records = new Map<string, Fields>([
 const checked = new Set<string>();
 const nested = (f: Field) => (f.type === 'list' ? f.of : f)?.model;
 const derived = new Map<string, string[]>();
+// остальные вычисляемые поля, у которых может отказать арифметика (@bigint, логические): отказ — до записи и выдачи
+const failing = new Map<string, string[]>();
 for (const [name, a] of Object.entries(ir.aggregates)) {
   const keys = Object.keys(a.derived ?? {}).filter(k => {
     const t = cg.derivedType(name, k);
@@ -40,6 +42,11 @@ for (const [name, a] of Object.entries(ir.aggregates)) {
   });
   if (keys.length) {
     derived.set(name, keys);
+    checked.add(name);
+  }
+  const rest = Object.keys(a.derived ?? {}).filter(k => !keys.includes(k) && cg.derivedFails(name, k));
+  if (rest.length) {
+    failing.set(name, rest);
     checked.add(name);
   }
 }
@@ -69,7 +76,8 @@ export function emitIntegerChecks() {
   for (const [name, fields] of records) {
     const agg = ir.aggregates[name], check = integerCheck(name);
     if (check) {
-      out += `// ${check} проверяет точность целых в ${name}.\nfunc ${check}(x ${agg ? '*' : ''}${name}) error {\n`;
+      const start = out.length;
+      out += `// ${check} проверяет точность целых в ${name}.\nfunc ${check}(x ${agg ? '*' : ''}${name}) ${RET} {\n${LOAD}`;
       for (const [k, f] of Object.entries(fields)) {
         const expr = `x.${pascal(k)}`, ok = safe(f, expr);
         if (ok) out += invariant(name, k, ok);
@@ -84,7 +92,9 @@ export function emitIntegerChecks() {
       // Ответ команды содержит @derived. Отказ после фиксации уже не откатит команду.
       for (const k of derived.get(name) ?? [])
         out += invariant(name, k, `${RT}.SafeInteger(x.${pascal(k)}())`);
+      for (const k of failing.get(name) ?? []) out += `\t_ = x.${pascal(k)}() // арифметика — без переполнения\n`;
       out += '\treturn nil\n}\n\n';
+      out = out.slice(0, start) + guarded(out.slice(start), { t: '\t', named: '(err_ error)', plain: 'error', err: 'err_', needs: [], aggregate: name });
     }
   }
   return out;

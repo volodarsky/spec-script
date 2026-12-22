@@ -106,7 +106,7 @@ func (s *Store) Do(ctx context.Context, fn func(domain.Store) error) error {
 }
 
 func (s *Store) do(ctx context.Context, fn func(domain.Store) error) (err error) {
-	defer specrt.Recover(&err) // сбой выдачи id
+	defer specrt.Recover(&err) // сбой выдачи id, прерванное вычисление в коде impl/
 	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		return fn(&txStore{tx: tx, seen: map[string]any{}})
 	})

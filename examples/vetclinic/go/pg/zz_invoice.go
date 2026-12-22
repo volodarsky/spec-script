@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"specdev/specscript/pgrt"
 	"specdev/specscript/specrt"
 	"specdev/vetclinic/domain"
 )
@@ -183,7 +184,7 @@ func (r invoiceRepo) UnpaidInvoices(ctx context.Context, q domain.UnpaidInvoices
 func (r invoiceRepo) ClinicRevenueSummary(ctx context.Context, q domain.ClinicRevenueQuery) ([]domain.RevenueRow, bool, error) {
 	rows, err := r.t.tx.Query(ctx, "SELECT to_char((issued_at AT TIME ZONE 'Europe/Moscow'), 'YYYY-MM'), count(*), COALESCE(sum(total), 0)::bigint, COALESCE(sum(paid), 0)::bigint FROM invoice WHERE clinic_id = $1::text AND status IN ('Issued', 'PartiallyPaid', 'Paid') GROUP BY 1 ORDER BY to_char((issued_at AT TIME ZONE 'Europe/Moscow'), 'YYYY-MM') NULLS LAST", q.Args...)
 	if err != nil {
-		return nil, false, err
+		return nil, false, pgrt.Overflow(err, "RevenueRow")
 	}
 	defer rows.Close()
 	out := []domain.RevenueRow{}
@@ -193,7 +194,7 @@ func (r invoiceRepo) ClinicRevenueSummary(ctx context.Context, q domain.ClinicRe
 		var t1 int64
 		var t2 int64
 		if err := rows.Scan(&k0, &t0, &t1, &t2); err != nil {
-			return nil, false, err
+			return nil, false, pgrt.Overflow(err, "RevenueRow")
 		}
 		var r domain.RevenueRow
 		r.Month = k0
@@ -202,7 +203,10 @@ func (r invoiceRepo) ClinicRevenueSummary(ctx context.Context, q domain.ClinicRe
 		r.Collected = t2
 		out = append(out, r)
 	}
-	return out, true, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, false, pgrt.Overflow(err, "RevenueRow")
+	}
+	return out, true, nil
 }
 
 func (r invoiceRepo) ClinicRevenue(ctx context.Context, q domain.ClinicRevenueQuery) ([]*domain.Invoice, bool, error) {

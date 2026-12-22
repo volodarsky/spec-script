@@ -287,7 +287,8 @@ func cmpClinicRevenue(a, b *Invoice) int {
 
 func (s *InvoiceService) ClinicRevenue(ctx context.Context, actor Actor, in ClinicRevenueInput) ([]RevenueRow, error) {
 	var res []RevenueRow
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.UOW.Do(ctx, func(st Store) (err_ error) {
+		defer specrt.Recover(&err_, "RevenueRow")
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleManager, RoleAdmin) {
 			return specrt.ErrActorNotAllowed
@@ -320,6 +321,8 @@ func (s *InvoiceService) ClinicRevenue(ctx context.Context, actor Actor, in Clin
 		// сводка: month=month(issuedAt)
 		groups := map[string]*RevenueRow{}
 		var rows []*RevenueRow
+		sumBilled := map[*RevenueRow]*specrt.Total{}    // сумма по группе: int64 проверяется у итога
+		sumCollected := map[*RevenueRow]*specrt.Total{} // сумма по группе: int64 проверяется у итога
 		for _, x := range picked {
 			k0v := x.IssuedAt
 			k0 := specrt.DateOf(k0v, TimeZone)[:7]
@@ -329,12 +332,20 @@ func (s *InvoiceService) ClinicRevenue(ctx context.Context, actor Actor, in Clin
 				r = &RevenueRow{Month: k0}
 				groups[gk] = r
 				rows = append(rows, r)
+				sumBilled[r] = &specrt.Total{}
+				sumCollected[r] = &specrt.Total{}
 			}
 			r.Invoices++
 			tBilled := x.Total
-			r.Billed += int64(tBilled)
+			sumBilled[r].Add(int64(tBilled))
 			tCollected := x.Paid
-			r.Collected += int64(tCollected)
+			sumCollected[r].Add(int64(tCollected))
+		}
+		for r, sum := range sumBilled {
+			r.Billed = sum.Int64()
+		}
+		for r, sum := range sumCollected {
+			r.Collected = sum.Int64()
 		}
 		slices.SortFunc(rows, func(a, b *RevenueRow) int {
 			if c := specrt.CompareGroupKey(&a.Month, &b.Month); c != 0 {

@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { Ajv } from 'ajv';
 import { parse as parseYaml } from 'yaml';
 import { writeMark } from './generation.ts';
+import { canonInt } from './bigint.ts';
 import { celValue, DEFAULT_AT, loadIR, loadScenarios } from './lib.ts';
 import { commandPlan, planProblems, type CommandPlan } from './exec-plan.ts';
 import { checkCoverage } from './coverage/checks.ts';
@@ -9183,8 +9184,8 @@ interface Notes {
   assert.match(submit.draft, /id: submit~explore-1\n[\s\S]*Submit:\n\s+amount: 99\n/);
   // повтор: после первой заявки запись в Review, а правила Review × Submit в матрице нет — пустая ячейка
   assert.deepEqual([cell.guarantee.kind, cell.guarantee.id, cell.step, cell.sequence.length], ['undecided', 'Note.Review × Submit', 2, 2]);
-  assert.deepEqual([split.scenario, split.guarantee.kind, split.changed.map((c: any) => c.to)], ['split', 'evaluation', [0]]);
-  assert.match(split.guarantee.id, /division by zero/);
+  assert.deepEqual([split.scenario, split.guarantee.kind, split.changed.map((c: any) => c.to)], ['split', 'invariant', [0]]);
+  assert.match(`${split.guarantee.id}: ${split.guarantee.text}`, /^Note\.division-by-zero: у Note деление на ноль$/);
   assert.deepEqual(doc.diagnostics.map((d: any) => [d.code, d.scenario, d.command]),
     [['explore.finding', 'submit', 'Note.Submit'], ['explore.finding', 'submit', 'Note.Submit'], ['explore.finding', 'split', 'Note.Split']]);
   assert.ok(!existsSync(join(dir, 'spec/submit~explore-1')) && readdirSync(join(dir, 'spec')).length === 1, 'в spec/ ничего не пишется');
@@ -10011,7 +10012,7 @@ test('@bigint: сценарии и симулятор — точно во вес
     then: { Meter: { step: 1 } }
 `));
   assert.match(specscript(dir, 'check').out, /ошибка вычисления: «9007199254740993» — число вне точного диапазона целых сценария: у Meter\.step нет @bigint/);
-  assert.throws(() => celValue('input.a + 1', { input: { a: 9223372036854775807n } }), /integer overflow: 9223372036854775808/);   // CEL проверяет int64 сам
+  assert.throws(() => celValue('input.a + 1', { input: { a: 9223372036854775807n } }), /«9223372036854775808» — вне int64 .*: переполнение/);
 });
 
 test('@bigint: Go — int64 в домене, строка в HTTP и событиях; OpenAPI; клиент TypeScript — bigint', { skip: !HAS_GO }, () => {
@@ -10401,6 +10402,253 @@ func TestPrecision(t *testing.T) {
   const invalid = specscript(dir, 'check');
   assert.equal(invalid.ok, false, invalid.out);
   assert.match(invalid.out, /Wallet\.bonus.*@bigint/);
+});
+
+test('арифметика за пределами int64: одинаковый отказ в симуляторе, Go в памяти и Postgres', { skip: !HAS_GO }, async () => {
+  const { createSimulator, settle } = await import('./simulator/simulator.ts');
+  const model = COMMON + `
+@error model Refused {}
+@event model Moved { @bigint amount: int64; }
+model Sums { status: S; @bigint total: int64; @bigint middle?: int64; }
+model Doubled { @bigint twice: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{id:"a", amount:1, rate:1, parts:#[]})
+@derived("twice", "self.rate * 2")
+@invariant("sane", "self.amount - self.rate != 7")
+model Wallet { id: string; @status status: S; @bigint amount: int64; @bigint rate: int64; @bigint parts: int64[]; }
+@commands(Wallet)
+interface Commands {
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ set: #{ amount: "input.kind == 'add' ? self.amount + input.by : input.kind == 'sub' ? self.amount - input.by : input.kind == 'mul' ? self.amount * input.by : input.kind == 'div' ? self.amount / input.by : input.kind == 'mod' ? self.amount % input.by : input.kind == 'neg' ? -self.amount : input.kind == 'sum' ? sum(self.parts) : input.kind == 'cost' ? (self.amount * input.by + 500) / 1000 : input.kind == 'price' ? (self.amount * 2 + input.by) / (2 * input.by) : input.kind == 'margin' ? (self.amount * 2 + (self.amount < 0 ? -input.by : input.by)) / (2 * input.by) : self.amount + input.by - input.by" }, emits: #["Moved"] })
+  @eventField(Moved, "amount", "self.rate")
+  Calc(kind: string, @bigint by: int64): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ set: #{ rate: "input.by" }, emits: #["Moved"] })
+  @eventField(Moved, "amount", "self.rate")
+  Rate(@bigint by: int64): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @guard("input.first ? self.amount + 1 > 0 || true : true || self.amount + 1 > 0", Refused)
+  @guard("[1, 2].exists(k, k == 2 || !input.first || self.amount + k > 0)", Refused)
+  @branch(#{ set: #{ rate: "2" }, emits: #["Moved"] })
+  @eventField(Moved, "amount", "self.rate")
+  Guarded(first: boolean): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @guard("self.amount + 1 > 0", Refused)
+  @branch(#{ set: #{ rate: "3" }, emits: #["Moved"] })
+  @eventField(Moved, "amount", "self.rate + input.by")
+  Emit(@bigint by: int64): void;
+  @by(Actor.System) @internalCommand @from(S.Active)
+  @branch(#{ set: #{ amount: "self.amount + 1" }, emits: #["Moved"] })
+  @eventField(Moved, "amount", "self.rate")
+  Credit(): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ set: #{ rate: "4" }, emits: #["Moved"], invokes: #[#{command:"target.Credit"}] })
+  @eventField(Moved, "amount", "self.rate")
+  Pair(@ref(Wallet, "target") targetId: string): void;
+}
+@views(Wallet)
+interface Views {
+  @by(Actor.Clerk) @filter("self.amount * self.rate > 0 && self.id == input.id") Positive(id: string): Wallet[];
+  @by(Actor.Clerk) @filter("self.id == input.id && self.amount * self.rate > 0") @count One(id: string): Wallet[];
+  @by(Actor.Clerk) @filter("self.id == input.id") @project(#{ twice: "self.rate * 2" }) Twice(id: string): Doubled[];
+  @by(Actor.Clerk) @groupBy("status") @totals(#{ total: "sum(self.rate)", middle: "median(self.rate)" }) Totals(): Sums[];
+}
+`;
+  const MAX = 9223372036854775807n, MIN = -9223372036854775808n;
+  // исход: число — новое amount; строка — отказ
+  const calc: [string, bigint, bigint, bigint | string][] = [
+    ['add', MAX / 2n, 0n, MAX / 2n], ['add', MAX, 1n, 'int64-overflow'], ['add', MIN / 2n, MIN / 2n - 1n, 'int64-overflow'],
+    ['sub', MIN, 1n, 'int64-overflow'], ['sub', 5n, MIN, 'int64-overflow'], ['sub', -1n, MAX, 'sane'],
+    ['mul', 4294967296n, 4294967296n, 'int64-overflow'], ['mul', MIN, -1n, 'int64-overflow'], ['mul', 3037000499n, -1000000000n, -3037000499000000000n],
+    ['div', MIN, -1n, 'int64-overflow'], ['div', 7n, 0n, 'division-by-zero'], ['div', -7n, 2n, -3n],
+    ['mod', MIN, -1n, 0n], ['mod', 7n, 0n, 'division-by-zero'], ['mod', -7n, 2n, -1n],
+    ['neg', MIN, 0n, 'int64-overflow'], ['neg', 9n, 0n, -9n],
+    ['round', MAX, 1n, 'int64-overflow'], ['round', 4n, 1n, 4n],   // промежуточный результат за краем при допустимом итоге
+    // деньги: стоимость объёма в тысячных, цена за единицу, маржа с округлением половины от нуля — и отрицательная
+    ['cost', 4550n, 1235n, 5619n], ['cost', 9007199254740991n, 1500n, 'int64-overflow'], ['cost', 9007199254740991n, 1000n, 9007199254740991n],
+    ['price', 1000n, 3n, 333n], ['price', 1001n, 2n, 501n], ['price', 5n, 0n, 'division-by-zero'], ['price', MAX, 2n, 'int64-overflow'],
+    ['margin', -1001n, 2n, -501n], ['margin', -1000n, 3n, -333n], ['margin', 1001n, 2n, 501n], ['margin', -1n, 3n, 0n],
+  ];
+  // amount = min int64 сам допустим, а в инварианте sane (amount - rate) — уже нет
+  const id = (w: bigint | string) => (w === 'sane' ? 'int64-overflow' : w as string);
+  const dir = project(model, SCEN(`
+  - id: w/calc
+    section: s
+    title: Обычное сложение
+    given: { Wallet: { id: a, status: Active, amount: 1, rate: 1, parts: [] } }
+    when: { Calc: { kind: add, by: 2 }, by: Clerk }
+    then:
+      Wallet: { amount: 3, twice: 2 }
+      events: [{ Moved: { amount: 1 } }]
+`));
+  writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\n' +
+    `storage: { kind: ${process.env.SPEC_PG_URL ? 'postgres' : 'memory'} }\napi: { kind: http, allowed: true }\n`);
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+
+  // симулятор
+  const ir = JSON.parse(readFileSync(join(dir, 'out/model.ir.json'), 'utf8')), sim = createSimulator(ir);
+  const wallet = (id: string, amount: bigint | number, rest: Record<string, unknown> = {}) => ({ id, status: 'Active', amount: canonInt(BigInt(amount)), rate: 1, parts: [], ...rest });
+  const run = (command: string, args: Record<string, unknown>, w: { id: string }, more: { id: string }[] = []) => {
+    const world = { Wallet: Object.fromEntries([w, ...more].map(x => [x.id, x])) }, before = structuredClone(world);
+    const out = settle(ir, sim.run(world, 'Wallet', w.id, command, args, { id: 'u', role: 'Clerk' }));
+    if (out.kind !== 'done') assert.deepEqual(world, before, 'отказ не меняет данные');
+    return out.kind === 'invariant' ? out.violation.invariant : out.kind === 'done' ? out.world.Wallet[w.id] : out;
+  };
+  for (const [op, a, by, want] of calc) {
+    const got: any = run('Calc', { kind: op, by: canonInt(by) }, wallet('a', a));
+    assert.equal(typeof want === 'string' ? got : BigInt(got.amount), typeof want === 'string' ? id(want) : want, `${op} ${a} ${by}`);
+  }
+
+  // Go: те же случаи
+  writeFileSync(join(dir, 'go/tests/overflow_test.go'), `package tests
+import (
+  "encoding/json"
+  "errors"
+  "slices"
+  "testing"
+  "specdev/t/domain"
+  "specdev/specscript/specrt"
+)
+func TestOverflow(t *testing.T) {
+  const max, min = 9223372036854775807, -9223372036854775808
+  actor := domain.ActorClerk
+  wallet := func(id string, amount, rate int64, parts ...int64) *domain.Wallet {
+    return &domain.Wallet{ID:id, Status:domain.SActive, Amount:amount, Rate:rate, Parts:parts}
+  }
+  text := func(x any) string { b, _ := json.Marshal(x); return string(b) }
+  // отказ: InvariantError, запись прежняя, событий нет
+  refused := func(t *testing.T, h *harness, err error, aggregate, id string, before string) {
+    t.Helper()
+    var bad *specrt.InvariantError
+    if !errors.As(err, &bad) || bad.Aggregate != aggregate || bad.ID != id { t.Errorf("ошибка %v, ждали %s %s", err, aggregate, id) }
+    if after := text(h.st.Wallet("a")); after != before { t.Errorf("запись изменилась: %s -> %s", before, after) }
+    if n := len(h.st.Events()); n != 0 { t.Errorf("событий: %d", n) }
+  }
+  for _, tc := range []struct{ op string; a, by, want int64; bad string }{
+${calc.map(([op, a, by, w]) => `    {"${op}", ${a}, ${by}, ${typeof w === 'string' ? 0 : w}, "${typeof w === 'string' ? id(w) : ''}"},`).join('\n')}
+  } {
+    t.Run("calc/"+tc.op, func(t *testing.T) {
+      h := newHarness(t)
+      h.st.PutWallet(wallet("a", tc.a, 1))
+      before := text(h.st.Wallet("a"))
+      _, err := h.svc.Calc(h.ctx, actor, "a", domain.CalcInput{Kind:tc.op, By:tc.by})
+      if tc.bad != "" { refused(t, h, err, "Wallet", tc.bad, before); return }
+      if err != nil || h.st.Wallet("a").Amount != tc.want || len(h.st.Events()) != 1 { t.Errorf("%d %s %d: %v %d", tc.a, tc.op, tc.by, err, h.st.Wallet("a").Amount) }
+    })
+  }
+  t.Run("sum", func(t *testing.T) {
+    h := newHarness(t)
+    h.st.PutWallet(wallet("a", 1, 1, max, 1, min))
+    if _, err := h.svc.Calc(h.ctx, actor, "a", domain.CalcInput{Kind:"sum"}); err != nil || h.st.Wallet("a").Amount != 0 { t.Errorf("sum: %v", err) }
+    h = newHarness(t)
+    h.st.PutWallet(wallet("a", 1, 1, max, 1))
+    before := text(h.st.Wallet("a"))
+    _, err := h.svc.Calc(h.ctx, actor, "a", domain.CalcInput{Kind:"sum"})
+    refused(t, h, err, "Wallet", specrt.Overflow, before)
+  })
+  t.Run("short circuit", func(t *testing.T) {
+    h := newHarness(t)
+    h.st.PutWallet(wallet("a", max, 1))
+    before := text(h.st.Wallet("a"))
+    _, err := h.svc.Guarded(h.ctx, actor, "a", domain.GuardedInput{First:true})
+    refused(t, h, err, "Wallet", specrt.Overflow, before)
+    // невычисленный операнд не отказывает
+    h = newHarness(t)
+    h.st.PutWallet(wallet("a", 5, 1))
+    if _, err := h.svc.Guarded(h.ctx, actor, "a", domain.GuardedInput{First:false}); err != nil { t.Errorf("guard: %v", err) }
+  })
+  t.Run("event", func(t *testing.T) {
+    h := newHarness(t)
+    h.st.PutWallet(wallet("a", 1, 1))
+    before := text(h.st.Wallet("a"))
+    _, err := h.svc.Emit(h.ctx, actor, "a", domain.EmitInput{By:max})
+    refused(t, h, err, "Wallet", specrt.Overflow, before)
+  })
+  t.Run("derived", func(t *testing.T) {
+    h := newHarness(t)
+    h.st.PutWallet(wallet("a", 1, 1))
+    before := text(h.st.Wallet("a"))
+    _, err := h.svc.Rate(h.ctx, actor, "a", domain.RateInput{By:max})
+    refused(t, h, err, "Wallet", specrt.Overflow, before)
+  })
+  t.Run("nested", func(t *testing.T) {
+    h := newHarness(t)
+    h.st.PutWallet(wallet("a", 1, 1))
+    h.st.PutWallet(wallet("b", max, 1))
+    before := text(h.st.Wallet("a"))
+    _, err := h.svc.Pair(h.ctx, actor, "a", domain.PairInput{TargetID:"b"})
+    refused(t, h, err, "Wallet", specrt.Overflow, before)
+    if h.st.Wallet("b").Amount != max { t.Error("связанная запись изменилась") }
+  })
+  t.Run("http", func(t *testing.T) {
+    h := newHarness(t)
+    h.st.PutWallet(wallet("a", 4294967296, 1))
+    before := text(h.st.Wallet("a"))
+    r := h.http(actor, "POST", "/wallets/a/calc", \`{"kind":"mul","by":"4294967296"}\`)
+    if r.Code != 500 { t.Errorf("POST: %d %s", r.Code, r.Body) }
+    if text(h.st.Wallet("a")) != before || len(h.st.Events()) != 0 { t.Error("частичная запись") }
+    h = newHarness(t)
+    h.st.PutWallet(wallet("a", 1, max))
+    if r := h.http(actor, "GET", "/wallets/a", ""); r.Code != 500 { t.Errorf("GET: %d %s", r.Code, r.Body) }
+  })
+  t.Run("allowed", func(t *testing.T) { // команда отказала бы — её нет в списке, остальные есть
+    h := newHarness(t)
+    for amount, want := range map[int64]bool{5: true, max: false} {
+      list, err := h.svc.AllowedWallet(h.ctx, actor, wallet("a", amount, 1))
+      if err != nil || slices.Contains(list[0], "Emit") != want || !slices.Contains(list[0], "Calc") { t.Errorf("%d: %v %v", amount, list, err) }
+    }
+  })
+  t.Run("impl", func(t *testing.T) { // specrt.Sum в коде impl/ внутри транзакции: ошибка, а не паника
+    h := newHarness(t)
+    var bad *specrt.InvariantError
+    if err := h.st.Do(h.ctx, func(domain.Store) error { specrt.Sum([]int64{max, 1}); return nil }); !errors.As(err, &bad) { t.Errorf("impl: %v", err) }
+  })
+  t.Run("views", func(t *testing.T) {
+    h := newHarness(t)
+    h.st.PutWallet(wallet("a", max/2, max/2+2))
+    h.st.PutWallet(wallet("b", 1, 1))
+    var bad *specrt.InvariantError
+    // отказ — до проверки id: SQL не вправе отбросить запись a раньше
+    if xs, err := h.svc.Positive(h.ctx, actor, domain.PositiveInput{ID:"b"}); !errors.As(err, &bad) || len(xs) != 0 { t.Errorf("filter: %v %v", xs, err) }
+    if xs, err := h.svc.One(h.ctx, actor, domain.OneInput{ID:"b"}); err != nil || len(xs) != 1 { t.Errorf("filter after id: %v %v", xs, err) }
+    if n, err := h.svc.OneCount(h.ctx, actor, domain.OneInput{ID:"b"}); err != nil || n != 1 { t.Errorf("count: %v %v", n, err) }
+    if _, err := h.svc.OneCount(h.ctx, actor, domain.OneInput{ID:"a"}); !errors.As(err, &bad) { t.Errorf("count overflow: %v", err) }
+    if xs, err := h.svc.Twice(h.ctx, actor, domain.TwiceInput{ID:"a"}); !errors.As(err, &bad) || bad.Aggregate != "Doubled" || len(xs) != 0 { t.Errorf("projection: %v %v", xs, err) }
+    totals := func(want int64, middle int64, fails bool) {
+      t.Helper()
+      xs, err := h.svc.Totals(h.ctx, actor, domain.TotalsInput{})
+      if fails {
+        if !errors.As(err, &bad) || *bad != (specrt.InvariantError{Aggregate:"Sums", ID:specrt.Overflow}) || len(xs) != 0 { t.Errorf("totals: %v %v", xs, err) }
+      } else if err != nil || len(xs) != 1 || xs[0].Total != want || *xs[0].Middle != middle { t.Errorf("totals: %+v %v", xs, err) }
+    }
+    totals(max/2+3, max/4+2, false) // медиана (1 + max/2+2)/2 точна за пределами double
+    h.st.PutWallet(wallet("c", 1, max))
+    totals(0, 0, true)
+    h.st.PutWallet(wallet("d", 1, min)) // сумма снова в int64, хотя по пути выходила за край
+    totals(max/2+2, max/4+2, false)
+  })
+}
+`);
+  for (const url of new Set(['', process.env.SPEC_PG_URL ?? ''])) {
+    const r = spawnSync('go', ['test', '-mod=mod', '-count=1', '-run', '^TestOverflow$', './tests'],
+      { cwd: join(dir, 'go'), encoding: 'utf8', env: { ...process.env, SPEC_PG_URL: url, SPEC_VIA: 'http' } });
+    assert.equal(r.status, 0, (url ? 'PostgreSQL' : 'memory') + '\n' + r.stdout + r.stderr);
+  }
+
+  // остальное в симуляторе: короткое замыкание — слева направо, событие, вызов
+  assert.equal(run('Guarded', { first: true }, wallet('a', MAX)), 'int64-overflow');
+  assert.equal((run('Guarded', { first: false }, wallet('a', 5)) as any).rate, 2);
+  assert.equal(run('Emit', { by: MAX }, wallet('a', 1)), 'int64-overflow');
+  assert.equal(run('Rate', { by: MAX }, wallet('a', 1)), 'int64-overflow');
+  assert.equal(run('Pair', { targetId: 'b' }, wallet('a', 1), [wallet('b', MAX)]), 'int64-overflow');
+  assert.equal(run('Calc', { kind: 'sum', by: 0 }, wallet('a', 1, { parts: [MAX, 1] })), 'int64-overflow');
+  assert.equal((run('Calc', { kind: 'sum', by: 0 }, wallet('a', 1, { parts: [MAX, 1, MIN] })) as any).amount, 0);
+
+  // сценарий с переполнением — ошибка модели с понятным текстом
+  const file = join(dir, 'spec/main.scenarios.yaml');
+  writeFileSync(file, readFileSync(file, 'utf8').replace('kind: add, by: 2', 'kind: add, by: 9223372036854775807'));
+  assert.match(specscript(dir, 'check').out, /у Wallet a результат вычисления вне int64 \(int64-overflow\)/);
 });
 
 test('книга без PostgreSQL: переход от контекста к агрегату, имя контекста — текст, ссылок на таблицы нет', () => {

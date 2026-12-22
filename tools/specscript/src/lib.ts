@@ -6,7 +6,7 @@ import type { MomentIssue } from './scenario-yaml.ts';
 import { InputError, type Diagnostic } from './diagnostics.ts';
 import type { scenarioNames } from './scenario-names.ts';
 export { parseScenarioYaml };
-import { Environment, parse as parseCel } from '@marcbachmann/cel-js';
+import { Environment, parse as parseCel, serialize as serializeCel } from '@marcbachmann/cel-js';
 import { commandDependencies } from './dependencies.ts';
 import { loadProfile, type Profile } from './rel.ts';
 import { snake } from './storage-ir.ts';
@@ -642,6 +642,21 @@ export function momentsOf(ir: IR, fields: Record<string, Field> | undefined, dat
   return Object.fromEntries(Object.entries(data).map(([k, v]) => [k, conv(fields[k], v, where ? `${where}.${k}` : k)]));
 }
 
+// Отказ целой арифметики — как specrt (int64.go): результат вне int64, деление на ноль. aggregate — чьё выражение считалось.
+export const INT_OVERFLOW = 'int64-overflow', INT_DIV_ZERO = 'division-by-zero';
+export class ArithmeticError extends RangeError {
+  readonly id: string; aggregate?: string;
+  constructor(id: string, message: string) { super(message); this.id = id; }
+}
+// Первый отказ текущего вычисления (celValue): CEL поглощает ошибку в `x || true`, а Go вычисляет слева направо и
+// прерывается на первой — как и чтение записи, которой нет (Missing).
+let arithmetic: ArithmeticError | undefined;
+const stop = (id: string, message: string): never => { throw arithmetic ??= new ArithmeticError(id, message); };
+const int64 = (v: bigint): bigint => (inInt64(v) ? v : stop(INT_OVERFLOW, `${outOfInt64(v)}: переполнение`));
+const divisor = (b: bigint): bigint => (b === 0n ? stop(INT_DIV_ZERO, 'деление на ноль') : b);
+const noOverload = (op: string, a: unknown, b: unknown): never => { throw new Error(`no such overload: ${typeof a} ${op} ${typeof b}`); };
+const ints = (op: string, a: unknown, b: unknown): true => (typeof a === 'bigint' && typeof b === 'bigint' ? true : noOverload(op, a, b));
+
 // литералы словаря — структуры проекций (поля разных типов): без требования однородности
 const env = new Environment({ unlistedVariablesAreDyn: true, homogeneousAggregateLiterals: false })
   .registerFunction('addDays(string, int): string', (d: string, n: bigint) => {
@@ -650,7 +665,15 @@ const env = new Environment({ unlistedVariablesAreDyn: true, homogeneousAggregat
     t.setUTCDate(t.getUTCDate() + Number(n));
     return t.toISOString().slice(0, 10);
   })
-  .registerFunction('sum(list<dyn>): int', (l: bigint[]) => l.reduce((a, b) => a + b, 0n))
+  .registerFunction('sum(list<dyn>): int', (l: bigint[]) => int64(l.reduce((a, b) => a + b, 0n)))
+  // арифметика выражений (arithRewrite): + — ещё и склейка строк и списков
+  .registerFunction('specAdd(dyn, dyn): dyn', (a: any, b: any) => typeof a === 'bigint' && typeof b === 'bigint' ? int64(a + b)
+    : Array.isArray(a) && Array.isArray(b) ? [...a, ...b] : typeof a === 'string' && typeof b === 'string' ? a + b : noOverload('+', a, b))
+  .registerFunction('specSub(dyn, dyn): int', (a: bigint, b: bigint) => int64(ints('-', a, b) && a - b))
+  .registerFunction('specMul(dyn, dyn): int', (a: bigint, b: bigint) => int64(ints('*', a, b) && a * b))
+  .registerFunction('specDiv(dyn, dyn): int', (a: bigint, b: bigint) => int64(ints('/', a, b) && a / divisor(b)))
+  .registerFunction('specMod(dyn, dyn): int', (a: bigint, b: bigint) => int64(ints('%', a, b) && a % divisor(b)))
+  .registerFunction('specNeg(dyn): int', (a: bigint) => int64(ints('-', a, 0n) && -a))
   .registerFunction('date(string): string', (m: string) => dateOf(m))
   .registerFunction('merge(map, map): map', (a: any, b: any) => {
     // набор значений b поверх a, null удаляет ключ — как specrt.JSONMerge
@@ -827,11 +850,12 @@ export class MissingRecord extends Error {
 }
 export const celValue = (expr: string, ctx: Dict, integer: IntegerResult = scenarioInteger): unknown => {
   let touched: Missing | undefined;
+  arithmetic = undefined;
   // метка — и в контексте, и внутри значения (self.team по полю, R10): обращение к ней — MissingRecord
   const object = (v: Dict): Dict => {
     const out: Dict = {};
     for (const [k, x] of Object.entries(v)) {
-      if (x instanceof Missing) Object.defineProperty(out, k, { enumerable: true, get() { touched ??= x; throw new MissingRecord(x.relation, x.given); } });
+      if (x instanceof Missing) Object.defineProperty(out, k, { enumerable: true, get() { if (!arithmetic) touched ??= x; throw new MissingRecord(x.relation, x.given); } });
       else out[k] = conv(x);
     }
     return out;
@@ -840,11 +864,42 @@ export const celValue = (expr: string, ctx: Dict, integer: IntegerResult = scena
     ? object(v as Dict) : Array.isArray(v) ? v.map(conv) : toCel(v);
   const top = object(ctx);
   let out: { v: unknown } | { e: unknown };
-  try { out = { v: env.evaluate(rewrite(jsonRewrite(expr)), top) }; } catch (e) { out = { e }; }
-  if (touched) throw new MissingRecord(touched.relation, touched.given);
+  try { out = { v: env.evaluate(rewrite(arithRewrite(jsonRewrite(expr))), top) }; } catch (e) { out = { e }; }
+  if (touched) throw new MissingRecord(touched.relation, touched.given);   // прочитано раньше отказа арифметики
+  if (arithmetic) throw arithmetic;
   if ('e' in out) throw out.e;
   return fromCel(out.v, integer);
 };
+
+// Операции над целыми — вызовами specAdd, specSub…: своя проверка int64 (унарный минус и min / -1 cel-js не проверяет) и
+// своя ошибка. Литерал с минусом остаётся литералом.
+const ARITH: Record<string, string> = { '+': 'specAdd', '-': 'specSub', '*': 'specMul', '/': 'specDiv', '%': 'specMod', '-_': 'specNeg' };
+const arithRw = new Map<string, string>();
+const astKids = (x: any, acc: any[] = []): any[] => {
+  if (Array.isArray(x)) for (const y of x) astKids(y, acc);
+  else if (x && typeof x === 'object' && x.op) acc.push(x);
+  return acc;
+};
+function arithRewrite(expr: string): string {
+  if (!/[-+*/%]/.test(expr)) return expr;
+  const known = arithRw.get(expr);
+  if (known !== undefined) return known;
+  let ast: any;
+  try { ast = parseCel(expr).ast; } catch { return expr; }
+  // дерево целиком: границы узлов не включают скобки операндов, вырезать операцию из текста нельзя
+  let found = false;
+  const rw = (n: any): any => {
+    if (Array.isArray(n)) return n.map(rw);
+    if (!n || typeof n !== 'object' || !n.op || n.op === 'value') return n;
+    const args = rw(n.args);
+    if (!ARITH[n.op] || (n.op === '-_' && n.args.op === 'value')) return { op: n.op, args };
+    found = true;
+    return { op: 'call', args: [ARITH[n.op], n.op === '-_' ? [args] : args] };
+  };
+  const tree = rw(ast), out = found ? serializeCel(tree) : expr;
+  arithRw.set(expr, out);
+  return out;
+}
 
 // Набор значений (Record<unknown>): значение по ключу — строкой, как в Go (specrt.JSONString) и SQL (->>): self.extra.k,
 // self.extra[k] -> specJsonStr; k in self.extra -> specJsonHas (ключ есть и не null). Сам набор (merge, has) — как есть.
@@ -857,18 +912,13 @@ function jsonRewrite(expr: string): string {
   let ast: any;
   try { ast = parseCel(expr).ast; } catch { return expr; }
   const isJson = (n: any) => n?.op === '.' && JSON_FIELDS.has(n.args[1]) && n.args[0]?.op === 'id';
-  const kids = (x: any, acc: any[] = []): any[] => {
-    if (Array.isArray(x)) for (const y of x) kids(y, acc);
-    else if (x && typeof x === 'object' && x.op) acc.push(x);
-    return acc;
-  };
   const rw = (n: any): string => {
     if (n.op === 'call' && n.args[0] === 'has') return expr.slice(n.start, n.end);
     if (n.op === '.' && isJson(n.args[0])) return `specJsonStr(${rw(n.args[0])}, ${JSON.stringify(n.args[1])})`;
     if (n.op === '[]' && isJson(n.args[0])) return `specJsonStr(${rw(n.args[0])}, ${rw(n.args[1])})`;
     if (n.op === 'in' && isJson(n.args[1])) return `specJsonHas(${rw(n.args[1])}, ${rw(n.args[0])})`;
     let text = expr.slice(n.start, n.end);
-    for (const c of kids(n.args).filter(c => c.start >= n.start && c.end <= n.end).sort((a, b) => b.start - a.start))
+    for (const c of astKids(n.args).filter(c => c.start >= n.start && c.end <= n.end).sort((a, b) => b.start - a.start))
       text = text.slice(0, c.start - n.start) + rw(c) + text.slice(c.end - n.start);
     return text;
   };

@@ -18,7 +18,7 @@ const MOD = projectOf().module;
 import { goPlural } from './cel-go.ts';
 import { schemaSQL, grantsSQL, uniqueName, pkName, versionColumn, useRel, keyFnName, flagRd, notesTable, sqlName, qid } from './ddl.ts';
 import { sqlFilter, sqlCondition, type SqlKeys } from './sql-filter.ts';
-import { goType } from './go-ctx.ts';
+import { goType, failingParts } from './go-ctx.ts';
 import { splitByAggregate } from './go-split.ts';
 import { writeGo } from './go-write.ts';
 import { IMPL_MARK, implTables } from './evolve.ts';
@@ -203,6 +203,11 @@ function summarySql(t: Table, vn: string, v: any, where: string[], f: { exact: b
     if (!c) throw new Error(`${A}.${vn}: поле «${field}» хранится не колонкой ${t.name} (jsonb, список)`);
     return c;
   };
+  // медиана @bigint: percentile_cont считает в double precision — середина двух средних точно, в numeric
+  const median = (tt: any) => {
+    const c = qid(col(tt.field).name), mid = (dir: string) => `(percentile_disc(0.5) WITHIN GROUP (ORDER BY ${c}${dir}))::numeric`;
+    return a.fields[tt.field].big ? `(${mid('')} + ${mid(' DESC')}) / 2` : `(percentile_cont(0.5) WITHIN GROUP (ORDER BY ${c}))::numeric`;
+  };
   const sel: string[] = [], scan: { decl: string; v: string; set: string }[] = [];
   S.keys.forEach((k: any, i: number) => {
     const c = col(k.field), fd = a.fields[k.field], K = pascal(k.name), opt = !!pm[k.name].optional, v = `k${i}`;
@@ -227,11 +232,13 @@ function summarySql(t: Table, vn: string, v: any, where: string[], f: { exact: b
     sel.push(tt.fn === 'count' ? (tt.cond ? `count(*) FILTER (WHERE ${sqlCondition(tt.cond, A, ir, t, '@totals')})` : 'count(*)')
       : tt.fn === 'sum' ? `COALESCE(sum(${qid(col(tt.field).name)}), 0)::bigint`
       : tt.fn === 'avg' ? `round(avg(${qid(col(tt.field).name)})${tt.shift ? ` * ${10 ** tt.shift}` : ''})::bigint`   // round(numeric) — половина от нуля
-      : tt.fn === 'median' ? `round((percentile_cont(0.5) WITHIN GROUP (ORDER BY ${qid(col(tt.field).name)}))::numeric${tt.shift ? ` * ${10 ** tt.shift}` : ''})::bigint`
+      : tt.fn === 'median' ? `round(${median(tt)}${tt.shift ? ` * ${10 ** tt.shift}` : ''})::bigint`
       : `${tt.fn}(${qid(col(tt.field).name)})::bigint`);
     scan.push({ decl: `\t\tvar ${v} ${opt ? '*' : ''}int64\n`, v,
       set: opt ? `\t\tif ${v} != nil {\n\t\t\tx := ${T}(*${v})\n\t\t\tr.${N} = &x\n\t\t}\n` : `\t\tr.${N} = ${T === 'int64' ? v : `${T}(${v})`}\n` });
   });
+  // итог вне int64 (::bigint) — тот же отказ, что и при подсчёте в Go
+  const bad = S.totals.some((tt: any) => tt.fn !== 'count') ? `pgrt.Overflow(err, ${q(S.model)})` : 'err';
   const nk = S.keys.length, by = Array.from({ length: nk }, (_, i) => String(i + 1));
   // порядок — выражениями ключей (номер колонки с COLLATE Postgres понял бы как число); строки — побайтно, как в Go
   // строки — побайтно; пустая строка, как и NULL, — в конце (как в Go и симуляторе)
@@ -239,10 +246,11 @@ function summarySql(t: Table, vn: string, v: any, where: string[], f: { exact: b
   const sql = `SELECT ${sel.join(', ')} FROM ${t.name}${where.length ? ' WHERE ' + where.join(' AND ') : ''}${nk ? ` GROUP BY ${by.join(', ')} ORDER BY ${order.join(', ')}` : ''}`;
   return `// ${vn}Summary: сводка — GROUP BY в базе${f.exact ? '' : ` (когда ${f.exactIf}; иначе — Go)`}.\nfunc (r ${R}) ${vn}Summary(ctx context.Context, q domain.${vn}Query) ([]domain.${S.model}, bool, error) {\n` +
     (f.exact ? '' : `\tif !q.Exact {\n\t\treturn nil, false, nil\n\t}\n`) +
-    `\trows, err := r.t.tx.Query(ctx, ${q(sql)}, q.Args...)\n\tif err != nil {\n\t\treturn nil, false, err\n\t}\n\tdefer rows.Close()\n` +
+    `\trows, err := r.t.tx.Query(ctx, ${q(sql)}, q.Args...)\n\tif err != nil {\n\t\treturn nil, false, ${bad}\n\t}\n\tdefer rows.Close()\n` +
     `\tout := []domain.${S.model}{}\n\tfor rows.Next() {\n` + scan.map(x => x.decl).join('') +
-    `\t\tif err := rows.Scan(${scan.map(x => '&' + x.v).join(', ')}); err != nil {\n\t\t\treturn nil, false, err\n\t\t}\n\t\tvar r domain.${S.model}\n` +
-    scan.map(x => x.set).join('') + `\t\tout = append(out, r)\n\t}\n\treturn out, true, rows.Err()\n}\n\n`;
+    `\t\tif err := rows.Scan(${scan.map(x => '&' + x.v).join(', ')}); err != nil {\n\t\t\treturn nil, false, ${bad}\n\t\t}\n\t\tvar r domain.${S.model}\n` +
+    scan.map(x => x.set).join('') + `\t\tout = append(out, r)\n\t}\n` +
+    (bad === 'err' ? '\treturn out, true, rows.Err()\n}\n\n' : `\tif err := rows.Err(); err != nil {\n\t\treturn nil, false, ${bad}\n\t}\n\treturn out, true, nil\n}\n\n`);
 }
 
 // @page: ORDER BY и условие «после курсора» собирает specrt.Keyset по колонкам ключей порядка — @orderBy или выбранного
@@ -474,6 +482,7 @@ let st = `package pg\n\n` +
   `\t"github.com/jackc/pgx/v5/pgconn"\n` +
   `\t"github.com/jackc/pgx/v5/pgxpool"\n\n` +
   `\t"${MOD}/domain"\n` +
+  `\t"${RUNTIME}/pgrt"\n` +
   `\t"${RUNTIME}/specrt"\n` +
   `)\n\n`;
 st += `// Имена служебных таблиц — для SQL в impl/: имя зависит от профиля (storage.naming), в тексте запроса его не пишут.\n` +
@@ -519,8 +528,8 @@ if (HAS_KEYS) st += `// badKey — id не того вида, что ключ (�
 st += `// Do — транзакция; взаимная блокировка или конфликт сериализации — повтор целиком (specrt.RetryAttempts раз).\n` +
   `func (s *Store) Do(ctx context.Context, fn func(domain.Store) error) error {\n\tfor attempt := 1; ; attempt++ {\n\t\terr := s.do(ctx, fn)\n` +
   `\t\tif attempt >= specrt.RetryAttempts || !specrt.Retryable(err) {\n\t\t\treturn err\n\t\t}\n\t\tif err := specrt.RetryPause(ctx); err != nil {\n\t\t\treturn err\n\t\t}\n\t}\n}\n\n`;
-st += `func (s *Store) do(ctx context.Context, fn func(domain.Store) error) ${KEYS ? '(err error)' : 'error'} {\n` +
-  `${KEYS ? '\tdefer specrt.Recover(&err) // сбой выдачи id\n' : ''}\treturn pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {\n` +
+st += `func (s *Store) do(ctx context.Context, fn func(domain.Store) error) (err error) {\n` +
+  `\tdefer specrt.Recover(&err) // ${KEYS ? 'сбой выдачи id, ' : ''}прерванное вычисление в коде impl/\n\treturn pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {\n` +
   `\t\treturn fn(&txStore{tx: tx, seen: map[string]any{}})\n` +
   `\t})\n` +
   `}\n\n`;
@@ -576,7 +585,7 @@ for (const t of roots) {
   st += `func (r ${R}) PeekMany(ctx context.Context, ids []string) ([]*domain.${A}, error) {\n\treturn r.loadMany(ctx, specrt.OnlyKeys(ids, ${q(keyOf(t).sql)}))\n}\n\n`;
   // представления: кандидаты по @filter (src/sql-filter.ts; значения условий — q.Args, их считает Service), точный фильтр — в Service
   for (const [vn, v] of views) {
-    const f = sqlFilter(v.filter, A, ir, t, v, false, SQL_KEYS);
+    const f = sqlFilter(v.filter, A, ir, t, v, false, SQL_KEYS, failingParts(A, vn));
     const where = [...(t.hosted ? [`${qid(keyOf(t).column)} IS NOT NULL`] : []), ...f.where];   // гость: строки хозяина, где он есть
     const sql = `SELECT ${idRd(t)} FROM ${t.name}${where.length ? ' WHERE ' + where.join(' AND ') : ''} ORDER BY ${pkOf(t)}`;
     st += `// ${vn}: ${f.where.length ? `в SQL — ${f.exact ? 'всё условие' : f.exactIf ? `всё условие, когда ${f.exactIf}` : 'часть условия'}` : 'все строки'}; условие целиком — в Service.\n`;

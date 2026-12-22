@@ -24,7 +24,7 @@ import { comparable } from './parity-compare.ts';
 import { markProblem } from './generation.ts';
 import { relatedCommands } from './impact.ts';
 import { agentParams, parseIR } from './lib.ts';
-import type { Step } from './simulator/simulator.ts';
+import { ARITHMETIC, type Step } from './simulator/simulator.ts';
 import type { ExploreRun, ExploreStep, Fixture } from './parity-go.ts';
 import { execFileSync } from 'node:child_process';
 import { canonInt, parseJsonExact } from './bigint.ts';
@@ -53,6 +53,7 @@ const KIND_TEXT: Record<Kind, string> = { invariant: 'инвариант', ensur
 function guaranteeOf(ir: IR, kind: Kind, id: string): Guarantee {
   if (kind === 'invariant') {
     const [t, inv] = [id.slice(0, id.indexOf('.')), id.slice(id.indexOf('.') + 1)];
+    if (ARITHMETIC[inv]) return { kind, id, text: `у ${t} ${ARITHMETIC[inv]}` };
     const x = ir.aggregates[t]?.invariants?.find(i => i.id === inv);
     return { kind, id, text: `инвариант ${id}${x ? `: ${labelOf(ir, `${t}.${inv}`, x.expr)}` : ''}` };
   }

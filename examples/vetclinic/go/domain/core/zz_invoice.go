@@ -11,7 +11,8 @@ func (x *Invoice) Remaining() int64 {
 	return x.Total - x.Paid
 }
 
-func CheckInvoice(x *Invoice) error {
+func CheckInvoice(x *Invoice) (err_ error) {
+	defer specrt.Recover(&err_, "Invoice")
 	if err := CheckInvoiceIntegers(x); err != nil {
 		return err
 	}

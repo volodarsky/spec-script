@@ -5,7 +5,7 @@ import { loadProfile, buildRel, extraReserved } from '../rel.ts';
 import {
   cel, modelValues, transitionSources, givenProblems, instantiate, decide, branchesOf, createsOf, intRange, NORMALIZE, setJsonFields, dateOf,
   eachesOf, idKinds, idLooksLike, derivedId, nextId, idPrefixes, idNumber, formatNumber, DEFAULT_AT, givenNumberSeq, NoWorkCalendarError,
-  setWorkCalendar, agentParams, Missing, MissingRecord, refParams,
+  setWorkCalendar, agentParams, Missing, MissingRecord, ArithmeticError, INT_OVERFLOW, INT_DIV_ZERO, refParams,
   type Aggregate, type Command, type Dict, type Field, type IR, type Read, type Scenario, type View,
 } from '../lib.ts';
 import { eventSource } from '../events.ts';
@@ -39,7 +39,9 @@ export type Fact =
   | { kind: 'creates'; aggregate: string; command: string; branch: number; index: number; target: string; status: string; depth: number };
 // Нарушенный инвариант: агрегат, id инварианта; своя запись — с id, созданная — created
 export type Violation = { aggregate: string; invariant: string; id?: string; created?: boolean };
-export const violationText = (v: Violation) => v.created ? `созданный ${v.aggregate} нарушает ${v.invariant}` : `${v.aggregate} ${v.id} нарушает ${v.invariant}`;
+export const ARITHMETIC: Record<string, string> = { [INT_OVERFLOW]: 'результат вычисления вне int64', [INT_DIV_ZERO]: 'деление на ноль' };
+export const violationText = (v: Violation) => ARITHMETIC[v.invariant] ? `у ${v.aggregate}${v.id ? ` ${v.id}` : ''} ${ARITHMETIC[v.invariant]} (${v.invariant})`
+  : v.created ? `созданный ${v.aggregate} нарушает ${v.invariant}` : `${v.aggregate} ${v.id} нарушает ${v.invariant}`;
 // так сообщает Go (specrt.InvariantError)
 export const violationGo = (v: Violation) => `${v.aggregate}: нарушен инвариант ${v.invariant}`;
 // Итог попытки команды — один разбор для check, трассы parity и наблюдения diff (02b). Постусловие команды с кодом
@@ -127,7 +129,15 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   // Нарушения записи — как Check<Агрегат> в Go и в том же порядке (R33): целые int32/int16 — в диапазоне колонки
   // (range-<поле>), элементы списка таких целых, значение enum — из списка (enum-<поле>), затем явные инварианты.
   // skip — поля, которые может заполнить код агента (impl/): их значения симулятор не знает
+  // отказ арифметики в выражениях записи — нарушение её агрегата, как Recover в Check<Агрегат>
   const violated = (agg: Aggregate, state: Dict, skip: ReadonlySet<string> = new Set()) => {
+    try { return violated0(agg, state, skip); }
+    catch (e) {
+      if (!(e instanceof ArithmeticError)) throw e;
+      return [{ id: e.id, expr: '' }];
+    }
+  };
+  const violated0 = (agg: Aggregate, state: Dict, skip: ReadonlySet<string> = new Set()) => {
     const out: { id: string; expr: string }[] = [];
     const fields = Object.entries<any>(agg.fields).filter(([f]) => !skip.has(f));
     const name = nameOf.get(agg) ?? '';
@@ -435,6 +445,9 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     catch (e) {
       if (e instanceof NoWorkCalendarError) return { error: 'NoWorkCalendar' };
       if (e instanceof MissingRecord) return { error: e.given ?? 'NotFound' };   // выражение прочитало связь, записи которой нет (10)
+      // переполнение int64, деление на ноль: в Go — InvariantError команды, чьё это выражение; откат целиком
+      if (e instanceof ArithmeticError)
+        return { world, created: [], events: [], branches: [], cells: [], facts: [], invalid: { aggregate: type, invariant: e.id, ...(id === undefined ? { created: true } : { id }) } };
       throw e;
     } finally { PENDING.length = mark; }
   }

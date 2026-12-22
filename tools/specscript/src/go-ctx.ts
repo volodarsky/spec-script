@@ -103,11 +103,20 @@ export const structFields = (fields: Dict, wire = false) => Object.entries(field
 // Функция, выражения которой читают хранилище по ходу вычисления (связь как поле значения: t.unit.headIds; рабочие дни):
 // в её тексте RET — место результата, LOAD — место объявлений в начале тела. guarded() подставляет их, когда текст готов:
 // нужны загрузчики (cg.takeNeeds) или календарь — именованный результат, defer Recover и объявления; иначе — как обычно.
+// Прервать вычисление может и арифметика (specrt/int64.go) — своя или в методе @derived.
+const failingDerived = Object.entries(ir.aggregates).flatMap(([n, a]) => Object.keys(a.derived ?? {}).filter(d => cg.derivedFails(n, d)).map(pascal));
+const FAILS = new RegExp(`\\b${RT}\\.(?:(?:Add|Sub|Mul|Div|Mod|Neg)Int|Sum|Total|AvgRound|Median|Weighted)\\b${failingDerived.length ? `|\\.(?:${[...new Set(failingDerived)].join('|')})\\(\\)` : ''}`);
+export const arithmeticFails = (text: string) => FAILS.test(text);
+// части @filter (по &&), вычисление которых может отказать: SQL не сужает выборку ими и тем, что после них
+export const failingParts = (A: string, vn: string): boolean[] => {
+  const filter = ir.aggregates[A].views![vn].filter;
+  return filter ? cg.failing(filter, scopeAt(`${A}.${vn}.@filter`, filter)) : [];
+};
 export const RET = '@@RET@@', LOAD = '@@LOAD@@';
-export function guarded(text: string, o: { t: string; named: string; plain: string; err: string; calendar?: string; needs?: string[]; recover?: string; lazy?: boolean }): string {
-  const needs = o.needs ?? cg.takeNeeds();
-  if (!needs.length && !o.calendar && !o.lazy) return text.replace(RET, o.plain).replace(LOAD, '');
-  return text.replace(RET, o.named).replace(LOAD, `${o.t}defer ${RT}.${o.recover ?? 'Recover'}(&${o.err})\n${o.calendar ?? ''}${loadersGo(o.t, needs)}`);
+export function guarded(text: string, o: { t: string; named: string; plain: string; err: string; calendar?: string; needs?: string[]; recover?: string; lazy?: boolean; aggregate?: string }): string {
+  const needs = o.needs ?? cg.takeNeeds(), fails = arithmeticFails(text);
+  if (!needs.length && !o.calendar && !o.lazy && !fails) return text.replace(RET, o.plain).replace(LOAD, '');
+  return text.replace(RET, o.named).replace(LOAD, `${o.t}defer ${RT}.${o.recover ?? 'Recover'}(&${o.err}${fails && o.aggregate ? `, ${q(o.aggregate)}` : ''})\n${o.calendar ?? ''}${loadersGo(o.t, needs)}`);
 }
 // загрузчики связей «Агрегат.связь»: ссылка (@ref) — агрегат по id, @refs — список по id, @hasMany — те, кто ссылается
 export const loadersGo = (t: string, needs: string[]) => needs.map(n => {

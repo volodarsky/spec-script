@@ -6,7 +6,7 @@
 //   go/tests/zz_*_test.go     — тесты из сценариев
 // Запуск: node src/emit-go.ts   (после npm run ir)
 
-import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, setLazy, loadersGo, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
+import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, arithmeticFails, failingParts, setLazy, loadersGo, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
 import { dependencies, type Expressions } from './dependencies.ts';
 import { branchesOf, createsOf, eachesOf, intRange, idKinds, transitionSources, type Dict, type Branch } from './lib.ts';
 import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, chainHops, earlySteps, type Scope, type T, ruleCall } from './cel-go.ts';
@@ -33,11 +33,12 @@ const PG_REL = loadProfile().storage?.kind === 'postgres' ? buildRel(ir, loadPro
 const ID_KINDS = idKinds(ir, loadProfile());   // числовые id сравниваются как числа (порядок представлений)
 const EXTRA_RES = PG_REL ? extraReserved(PG_REL) : {};
 // значения условий представления для SQL (Postgres): выражения без self — их считает Service, по порядку $1, $2, … (src/sql-filter.ts)
-const viewSql = (A: string, v: any) => {
+const viewSql = (A: string, vn: string) => {
+  const v = ir.aggregates[A].views![vn];
   const t = PG_REL?.tables.find(x => x.role === 'root' && x.aggregate === A);
-  return t ? sqlFilter(v.filter, A, ir, t, v, false, { rel: PG_REL!, pk: () => 'id', key: (_t, _c, e) => e }) : undefined;
+  return t ? sqlFilter(v.filter, A, ir, t, v, false, { rel: PG_REL!, pk: () => 'id', key: (_t, _c, e) => e }, failingParts(A, vn)) : undefined;
 };
-const viewSqlArgs = (A: string, v: any) => viewSql(A, v)?.args ?? [];
+const viewSqlArgs = (A: string, vn: string) => viewSql(A, vn)?.args ?? [];
 
 // параметр внешнего правила: агрегат — указателем (self и связанные в Go — указатели), остальное — по типу поля
 export const ruleParamGo = (pd: any) => (pd.type === 'model' && ir.aggregates[pd.model] ? `*${goType(pd)}` : goType(pd));
@@ -338,7 +339,8 @@ for (const [name, a] of aggs) {
   }
 
   // инварианты
-  s += `func ${define('var', plan.check(name))}(x *${name}) error {\n`;
+  const checkStart = s.length;
+  s += `func ${define('var', plan.check(name))}(x *${name}) ${RET} {\n${LOAD}`;
   const numbers = integerCheck(name);
   if (numbers) s += `\tif err := ${numbers}(x); err != nil {\n\t\treturn err\n\t}\n`;
   // целые int32, int16 — в диапазоне колонки (вычисленное значение вне его — нарушение модели)
@@ -363,6 +365,7 @@ for (const [name, a] of aggs) {
   for (const inv of a.invariants)
     s += `\t// ${inv.expr}\n\tif ${negatedBoolExpr(inv.expr, scopeAt(`${name}.@invariant.${inv.id}`, inv.expr))} {\n\t\treturn &${RT}.InvariantError{Aggregate: ${q(name)}, ID: ${q(inv.id)}}\n\t}\n`;
   s += `\treturn nil\n}\n\n`;
+  s = s.slice(0, checkStart) + guarded(s.slice(checkStart), { t: '\t', named: '(err_ error)', plain: 'error', err: 'err_', needs: [], aggregate: name });
 
   // образцы
   const ex = a.examples ?? {};
@@ -864,7 +867,7 @@ for (const [name, a] of aggs) {
       default: throw new Error(`план ${op}: ${p.kind} в завершении`);
     }
     s += `\treturn out, nil\n}\n\n`;
-    s = s.slice(0, cmdStart) + guarded(s.slice(cmdStart), { t: '\t', named: `res_ *${RT}.Outcome, err_ error`, plain: `*${RT}.Outcome, error`, err: 'err_', calendar: calUse ? calendarDecl('\t') : undefined, lazy: Object.keys(lazy).length > 0 });
+    s = s.slice(0, cmdStart) + guarded(s.slice(cmdStart), { t: '\t', named: `res_ *${RT}.Outcome, err_ error`, plain: `*${RT}.Outcome, error`, err: 'err_', calendar: calUse ? calendarDecl('\t') : undefined, lazy: Object.keys(lazy).length > 0, aggregate: name });
     setLazy({});
   }
   domain.add(place.commands, s);
@@ -952,7 +955,7 @@ for (const [name, a] of aggs) {
         for (const [gi, g] of rd.guards.entries()) s += `\t\t// ${g}\n\t\tif ${negatedBoolExpr(g, scopeAt(`${name}.@readGuard#${gi}`, g))} {\n\t\t\treturn ${RT}.ErrNotFound\n\t\t}\n`;
       }
       s += `\t\treturn ${numbers ? `${numbers}(x)` : 'nil'}\n\t})\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\treturn x, nil\n}\n\n`;
-      s = s.slice(0, readStart) + guarded(s.slice(readStart), { t: '\t\t', named: '(err_ error)', plain: 'error', err: 'err_', calendar: calR ? calendarDecl('\t\t') : undefined });
+      s = s.slice(0, readStart) + guarded(s.slice(readStart), { t: '\t\t', named: '(err_ error)', plain: 'error', err: 'err_', calendar: calR ? calendarDecl('\t\t') : undefined, aggregate: name });
     }
   }
 
@@ -988,15 +991,15 @@ for (const [name, a] of aggs) {
         const add = `ok = append(ok, ${group.map(x => q(x.cmd)).join(', ')})`;
         s += p.guards.map(g => `\t\t\t// ${p.cmd}: ${g.expr}\n`).join('');
         // правило с календарём может прервать вычисление (нет календаря на год) — тоже в своей функции
-        const calP = dependencies(exprs).usesCalendar;
-        if (!per && !nested.length && !calP) s += `\t\t\tif ${[head, ...gs].join(' && ')} {\n\t\t\t\t${add}\n\t\t\t}\n`;
+        const calP = dependencies(exprs).usesCalendar, fails = arithmeticFails(gs.join()), stops = !!nested.length || calP || fails;
+        if (!per && !stops) s += `\t\t\tif ${[head, ...gs].join(' && ')} {\n\t\t\t\t${add}\n\t\t\t}\n`;
         // связанного нет (NotFound) — команда тоже отказала бы: не в списке
         else s += `\t\t\tif ${head} {\n` +
-          `\t\t\t\tyes, err := func() (${nested.length || calP ? '_ bool, err_ error' : 'bool, error'}) {\n` +
-          `${nested.length || calP ? `\t\t\t\t\tdefer ${RT}.Recover(&err_)\n` : ''}${per.replace(/^/gm, '\t').replace(/return err\n/g, 'return false, err\n')}` +
+          `\t\t\t\tyes, err := func() (${stops ? '_ bool, err_ error' : 'bool, error'}) {\n` +
+          `${stops ? `\t\t\t\t\tdefer ${RT}.Recover(&err_${fails ? `, ${q(name)}` : ''})\n` : ''}${per.replace(/^/gm, '\t').replace(/return err\n/g, 'return false, err\n')}` +
           `\t\t\t\t\treturn ${gs.join(' && ')}, nil\n\t\t\t\t}()\n` +
-          // нет календаря на год — команда тоже отказала бы: не в списке, а не ошибка всего ответа
-          `\t\t\t\tif err != nil && !errors.Is(err, ${RT}.ErrNotFound)${calP ? ` && !errors.Is(err, ${RT}.ErrNoWorkCalendar)` : ''} {\n\t\t\t\t\treturn err\n\t\t\t\t}\n\t\t\t\tif yes {\n\t\t\t\t\t${add}\n\t\t\t\t}\n\t\t\t}\n`;
+          // нет календаря на год, переполнение — команда тоже отказала бы: не в списке, а не ошибка всего ответа
+          `\t\t\t\tif err != nil && !errors.Is(err, ${RT}.ErrNotFound)${calP ? ` && !errors.Is(err, ${RT}.ErrNoWorkCalendar)` : ''}${fails ? ` && !${RT}.ArithmeticFailed(err)` : ''} {\n\t\t\t\t\treturn err\n\t\t\t\t}\n\t\t\t\tif yes {\n\t\t\t\t\t${add}\n\t\t\t\t}\n\t\t\t}\n`;
       }
       s += `\t\t\tres[i] = ok\n\t\t}\n\t\treturn nil\n\t})\n\treturn res, err\n}\n\n`;
       s = s.slice(0, allowedStart) + s.slice(allowedStart).replace(LOAD, (calA ? calendarDecl('\t\t') : '') + loadersGo('\t\t', [...new Set(allNeeds)].sort()));

@@ -20,7 +20,8 @@ func cmpReviewStats(a, b *Review) int {
 
 func (s *ReviewService) ReviewStats(ctx context.Context, actor Actor, in ReviewStatsInput) ([]ReviewStatsRow, error) {
 	var res []ReviewStatsRow
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.UOW.Do(ctx, func(st Store) (err_ error) {
+		defer specrt.Recover(&err_, "ReviewStatsRow")
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
@@ -50,6 +51,7 @@ func (s *ReviewService) ReviewStats(ctx context.Context, actor Actor, in ReviewS
 		groups := map[string]*ReviewStatsRow{}
 		var rows []*ReviewStatsRow
 		medMedianScore := map[*ReviewStatsRow][]int64{} // значения для медианы по группе
+		sumTotal := map[*ReviewStatsRow]*specrt.Total{} // сумма по группе: int64 проверяется у итога
 		for _, x := range picked {
 			k0 := x.Status
 			gk := specrt.GroupKey(k0)
@@ -58,10 +60,11 @@ func (s *ReviewService) ReviewStats(ctx context.Context, actor Actor, in ReviewS
 				r = &ReviewStatsRow{Status: k0}
 				groups[gk] = r
 				rows = append(rows, r)
+				sumTotal[r] = &specrt.Total{}
 			}
 			r.Reviews++
 			tTotal := x.Score
-			r.Total += int64(tTotal)
+			sumTotal[r].Add(int64(tTotal))
 			tBest := x.Score
 			if v := int64(tBest); r.Best == nil || v > *r.Best {
 				r.Best = &v
@@ -72,6 +75,9 @@ func (s *ReviewService) ReviewStats(ctx context.Context, actor Actor, in ReviewS
 			}
 			tMedianScore := x.Score
 			medMedianScore[r] = append(medMedianScore[r], int64(int64(tMedianScore)))
+		}
+		for r, sum := range sumTotal {
+			r.Total = sum.Int64()
 		}
 		for r, vs := range medMedianScore { // medianScore: медиана, половина — от нуля
 			v := int64(specrt.Median(vs, 0))
