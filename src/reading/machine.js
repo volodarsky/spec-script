@@ -1,0 +1,129 @@
+// Один граф на агрегат. Dagre работает только при генерации, все ссылки и подписи входят в SVG.
+import { Graph, layout,            } from '@dagrejs/dagre';
+                                               
+import { wrap } from './diagrams.js';
+
+const esc = (x        ) => x.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const START = '@start';
+                                                                             
+
+export function keptAt(g             , s        ) {
+  return g.commands.filter(c => {
+    const cell = g.cells[s][c];
+    return cell.kind === 'transition' && cell.ways.length && cell.ways.every(w => !w.to);
+  });
+}
+
+// covered — есть ли подтверждённый пример у карточки (адрес цели); нет функции — данных о сценариях нет, доля не пишется
+export function machine(g             , prefix        , state                       , command                                  ,
+  covered                              ) {
+  const edges = new Map             ();
+  const add = (from        , to        , label        , target        ) => {
+    const key = from + '>' + to;
+    if (!edges.has(key)) edges.set(key, { from, to, labels: [], targets: [] });
+    const arc = edges.get(key) ;
+    if (!arc.labels.includes(label)) arc.labels.push(label);
+    arc.targets.push(target);
+  };
+  g.creation.forEach((c, i) => add(START, c.to, command(c.aggregate, c.command), `${prefix}-create-${i}`));
+  g.edges.forEach((e, i) => add(e.from, e.to, command(g.aggregate, e.command), `${prefix}-edge-${i}`));
+  const arcs = [...edges.values()];
+  const nodes = [...(g.creation.length ? [START] : []), ...g.statuses].map((s, i) => {
+    const start = s === START, terminal = g.terminal.includes(s);
+    const title = start ? 'Создание' : state(s);
+    const kept = start ? [] : keptAt(g, s);
+    const note = [s === g.initial ? 'начальный' : '', terminal ? 'конечный' : ''].filter(Boolean).join(' · ');
+    const lines = wrap(title, 19);
+    const width = Math.max(start ? 100 : 138, ...lines.map(l => l.length * 9 + 32));
+    const height = 22 + 18 * lines.length + (note ? 17 : 0) + (kept.length ? 18 : 0);
+    return { s, key: 'n' + i, start, terminal, title, kept, note, lines, width, height };
+  });
+  const key = new Map(nodes.map(n => [n.s, n.key]));
+  const labels = arcs.map(a => {
+    const full = a.labels.join(' · ');
+    const words = wrap((a.from === a.to ? '↺ ' : '') + full, 18);
+    const lines = words.length > 3 ? [...wrap(a.labels[0], 18).slice(0, 2), a.labels.length > 1 ? 'ещё ' + (a.labels.length - 1) : '…'] : words;
+    // доля подтверждённых вариантов стрелки: числитель — карточки с примером, знаменатель — все карточки стрелки
+    const done = covered ? a.targets.filter(covered).length : undefined;
+    const share = done === undefined ? undefined : `подтверждено ${done} из ${a.targets.length}`;
+    const all = share ? [...lines, share] : lines;
+    return { full, lines, share, none: done === 0, width: Math.max(...all.map(l => l.length)) * 8 + 22, height: 10 + 16 * all.length };
+  });
+  function arrange(rankdir             ) {
+    const graph = new Graph();
+    graph.setGraph({ rankdir, nodesep: 32, ranksep: 42, edgesep: 20, marginx: 18, marginy: 18 });
+    for (const n of nodes) graph.setNode(n.key, { width: n.width, height: n.height });
+    arcs.forEach((a, i) => graph.setEdge(key.get(a.from) , key.get(a.to) , {
+      width: labels[i].width, height: labels[i].height, labelpos: 'c', labeloffset: 0,
+    }));
+    layout(graph);
+    const { width, height } = graph.graph();
+    return { graph, width, height, rankdir, scale: Math.min(850 / width, 560 / height) };
+  }
+  const vertical = arrange('TB'), horizontal = arrange('LR');
+  const { graph, width, height, rankdir } = vertical.scale >= horizontal.scale ? vertical : horizontal;
+  const marker = `${prefix}-arrow`;
+  const paths           = [], badges           = [];
+  arcs.forEach((arc, i) => {
+    const { x, y, points } = graph.edge(key.get(arc.from) , key.get(arc.to) );
+    const label = labels[i];
+    let d = (points           ).map((p, j) => `${j ? 'L' : 'M'}${p.x} ${p.y}`).join(' ');
+    // Петля идёт от узла за подпись и возвращается к другой точке на той же грани.
+    if (arc.from === arc.to) {
+      const n = graph.node(key.get(arc.from) );
+      const vertical = rankdir === 'TB';
+      const edge = vertical ? n.x + n.width / 2 : n.y + n.height / 2;
+      const far = vertical ? x + label.width / 2 + 7 : y + label.height / 2 + 7;
+      const half = (vertical ? label.height : label.width) / 2 + 5;
+      const pt = (u        , v        ) => vertical ? `${u} ${n.y + v}` : `${n.x + v} ${u}`;
+      d = `M${pt(edge,-9)} Q${pt(edge+9,-half)} ${pt(edge+19,-half)} L${pt(far-6,-half)} Q${pt(far,-half)} ${pt(far,-half+6)} ` +
+        `L${pt(far,half-6)} Q${pt(far,half)} ${pt(far-6,half)} L${pt(edge+19,half)} Q${pt(edge+9,half)} ${pt(edge,9)}`;
+    }
+    const description = `${arc.from === START ? 'Создание' : state(arc.from)} → ${label.full} → ${state(arc.to)}${label.share ? ' · ' + label.share : ''}`;
+    paths.push(`<path class="fsm-path" d="${d}" marker-end="url(#${marker})"/>`);
+    const lines = label.share ? [...label.lines, label.share] : label.lines;
+    badges.push(`<a href="#${arc.targets[0]}" data-branches="${arc.targets.join(' ')}"${label.none ? ' class="unconfirmed"' : ''} aria-label="${esc(description)}">` +
+      `<title>${esc(description)}</title><rect x="${x - label.width / 2}" y="${y - label.height / 2}" width="${label.width}" height="${label.height}" rx="7"/>` +
+      lines.map((l, j) => `<text${label.share && j === lines.length - 1 ? ' class="share"' : ''} x="${x}" y="${y + 4 + 16 * (j - (lines.length - 1) / 2)}">${esc(l)}</text>`).join('') + '</a>');
+  });
+  const boxes = nodes.map(n => {
+    const { x, y } = graph.node(n.key);
+    const keep = n.kept.map(c => command(g.aggregate, c)).join(', ');
+    return `<g transform="translate(${x} ${y})" class="fsm-node${n.start ? ' start' : n.terminal ? ' final' : ''}" data-state="${esc(n.s)}">` +
+      `<title>${esc(n.title + (keep ? ' · Статус не меняют — ' + keep : ''))}</title>` +
+      `<rect x="${-n.width / 2}" y="${-n.height / 2}" width="${n.width}" height="${n.height}" rx="${n.start ? 20 : 10}"/>` +
+      n.lines.map((l, j) => `<text y="${-n.height / 2 + 25 + j * 18}">${esc(l)}</text>`).join('') +
+      (n.note ? `<text class="minor" y="${-n.height / 2 + 24 + n.lines.length * 18}">${n.note}</text>` : '') +
+      (keep ? `<a href="#${prefix}-keep-${g.statuses.indexOf(n.s)}"><text class="minor" y="${n.height / 2 - 9}">Без смены · ${n.kept.length}</text></a>` : '') + '</g>';
+  });
+  return `<div class="fsm" tabindex="0" role="region" aria-label="Все статусы ${esc(g.aggregate)}">` +
+    `<svg style="--fsm-width:${width}px" data-direction="${rankdir}" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="group" aria-labelledby="${prefix}-title">` +
+    `<title id="${prefix}-title">${esc(g.aggregate)} · все переходы</title><defs><marker id="${marker}" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs>` +
+    paths.join('') + boxes.join('') + badges.join('') + '</svg></div>';
+}
+
+export const MACHINE_CSS = `
+.fsm{border:1px solid var(--line);border-radius:14px;overflow:auto;background:var(--soft);margin:8px 0}
+.fsm svg{display:block;margin:auto;max-width:100%;height:auto;min-width:min(630px, var(--fsm-width,630px))}
+.fsm text{text-anchor:middle;fill:var(--fg);font:600 14px system-ui,sans-serif}
+.fsm rect{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+.fsm .fsm-path{stroke:var(--muted);stroke-width:1.7;fill:none;stroke-linejoin:round}
+.fsm marker path{fill:var(--muted)}
+.fsm .fsm-node rect{fill:var(--cur);stroke:var(--link)}
+.fsm .fsm-node.start rect{fill:var(--bg);stroke:var(--muted);stroke-dasharray:4 3}
+.fsm .fsm-node.final rect{fill:var(--ok-bg);stroke:var(--ok)}
+.fsm text.minor{font:12px system-ui;fill:var(--muted)}
+.fsm a text{fill:var(--link);font-size:12.5px}
+.fsm a:hover rect,.fsm a:focus-visible rect,.fsm a.selected rect{fill:var(--cur);stroke:var(--link)}
+.fsm a:hover text,.fsm a:focus-visible text{text-decoration:underline}
+.fsm a text.share{fill:var(--muted);font-size:11.5px;font-weight:400}
+.fsm a.unconfirmed rect{stroke-dasharray:4 3}
+.states .witness{margin:6px 0;padding:4px 0 0;border-top:1px dashed var(--line)}
+.states .witness ul{margin:4px 0;padding-left:18px;font-size:14px}.states .witness .none{color:var(--muted);font-style:italic}
+.states .lane{padding:10px 12px;border-left:3px solid var(--line);margin:10px 0}
+.states .lane:target,.states .lane.selected,.states p:target{background:var(--cur);border-color:var(--link)}
+.states .lane p{margin:4px 0;font-size:14px}.states .lane figcaption{font-weight:600}
+.states[data-zoom=large] .fsm svg{max-width:none;min-width:120%}
+.states[data-zoom=small] .fsm svg{max-width:75%;min-width:0}
+@media print{.fsm svg{max-width:100%;min-width:0}.fsm{break-inside:avoid}}
+`;
