@@ -14,7 +14,9 @@ export function keptAt(g: StatusGraph, s: string) {
   });
 }
 
-export function machine(g: StatusGraph, prefix: string, state: (s: string) => string, command: (a: string, c: string) => string) {
+// covered — есть ли подтверждённый пример у карточки (адрес цели); нет функции — данных о сценариях нет, доля не пишется
+export function machine(g: StatusGraph, prefix: string, state: (s: string) => string, command: (a: string, c: string) => string,
+  covered?: (target: string) => boolean) {
   const edges = new Map<string, Arc>();
   const add = (from: string, to: string, label: string, target: string) => {
     const key = from + '>' + to;
@@ -41,7 +43,11 @@ export function machine(g: StatusGraph, prefix: string, state: (s: string) => st
     const full = a.labels.join(' · ');
     const words = wrap((a.from === a.to ? '↺ ' : '') + full, 18);
     const lines = words.length > 3 ? [...wrap(a.labels[0], 18).slice(0, 2), a.labels.length > 1 ? 'ещё ' + (a.labels.length - 1) : '…'] : words;
-    return { full, lines, width: Math.max(...lines.map(l => l.length)) * 8 + 22, height: 10 + 16 * lines.length };
+    // доля подтверждённых вариантов стрелки: числитель — карточки с примером, знаменатель — все карточки стрелки
+    const done = covered ? a.targets.filter(covered).length : undefined;
+    const share = done === undefined ? undefined : `подтверждено ${done} из ${a.targets.length}`;
+    const all = share ? [...lines, share] : lines;
+    return { full, lines, share, none: done === 0, width: Math.max(...all.map(l => l.length)) * 8 + 22, height: 10 + 16 * all.length };
   });
   function arrange(rankdir: 'TB' | 'LR') {
     const graph = new Graph();
@@ -73,11 +79,12 @@ export function machine(g: StatusGraph, prefix: string, state: (s: string) => st
       d = `M${pt(edge,-9)} Q${pt(edge+9,-half)} ${pt(edge+19,-half)} L${pt(far-6,-half)} Q${pt(far,-half)} ${pt(far,-half+6)} ` +
         `L${pt(far,half-6)} Q${pt(far,half)} ${pt(far-6,half)} L${pt(edge+19,half)} Q${pt(edge+9,half)} ${pt(edge,9)}`;
     }
-    const description = `${arc.from === START ? 'Создание' : state(arc.from)} → ${label.full} → ${state(arc.to)}`;
+    const description = `${arc.from === START ? 'Создание' : state(arc.from)} → ${label.full} → ${state(arc.to)}${label.share ? ' · ' + label.share : ''}`;
     paths.push(`<path class="fsm-path" d="${d}" marker-end="url(#${marker})"/>`);
-    badges.push(`<a href="#${arc.targets[0]}" data-branches="${arc.targets.join(' ')}" aria-label="${esc(description)}">` +
+    const lines = label.share ? [...label.lines, label.share] : label.lines;
+    badges.push(`<a href="#${arc.targets[0]}" data-branches="${arc.targets.join(' ')}"${label.none ? ' class="unconfirmed"' : ''} aria-label="${esc(description)}">` +
       `<title>${esc(description)}</title><rect x="${x - label.width / 2}" y="${y - label.height / 2}" width="${label.width}" height="${label.height}" rx="7"/>` +
-      label.lines.map((l, j) => `<text x="${x}" y="${y + 4 + 16 * (j - (label.lines.length - 1) / 2)}">${esc(l)}</text>`).join('') + '</a>');
+      lines.map((l, j) => `<text${label.share && j === lines.length - 1 ? ' class="share"' : ''} x="${x}" y="${y + 4 + 16 * (j - (lines.length - 1) / 2)}">${esc(l)}</text>`).join('') + '</a>');
   });
   const boxes = nodes.map(n => {
     const { x, y } = graph.node(n.key);
@@ -109,6 +116,10 @@ export const MACHINE_CSS = `
 .fsm a text{fill:var(--link);font-size:12.5px}
 .fsm a:hover rect,.fsm a:focus-visible rect,.fsm a.selected rect{fill:var(--cur);stroke:var(--link)}
 .fsm a:hover text,.fsm a:focus-visible text{text-decoration:underline}
+.fsm a text.share{fill:var(--muted);font-size:11.5px;font-weight:400}
+.fsm a.unconfirmed rect{stroke-dasharray:4 3}
+.states .witness{margin:6px 0;padding:4px 0 0;border-top:1px dashed var(--line)}
+.states .witness ul{margin:4px 0;padding-left:18px;font-size:14px}.states .witness .none{color:var(--muted);font-style:italic}
 .states .lane{padding:10px 12px;border-left:3px solid var(--line);margin:10px 0}
 .states .lane:target,.states .lane.selected,.states p:target{background:var(--cur);border-color:var(--link)}
 .states .lane p{margin:4px 0;font-size:14px}.states .lane figcaption{font-weight:600}

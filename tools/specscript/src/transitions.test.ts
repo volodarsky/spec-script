@@ -4,7 +4,7 @@
 
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,8 +14,13 @@ import { reportFor } from './diagnostics.ts';
 import { loadScenarioSet, scenarioEvidence } from './check.ts';
 import { statusGraph } from './reading/status.ts';
 import { transitionIndex, type Witness } from './reading/transitions.ts';
+import { statusHtml } from './reading/model-views.ts';
+import { buildBook, readSpecFiles } from './reading/book.ts';
+import { analyzeModel } from './analyze-model.ts';
+import { reachability } from './reading/reachability.ts';
 
 const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = (p: string) => join(TOOLS, '../..', p);
 const dirs: string[] = [];
 after(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
 
@@ -201,4 +206,142 @@ test('сценарии не утекают в следующий прогон, �
   assert.deepEqual(b.facts, a.facts);
   const finish = a.checks.find(c => c.id === 'Note.Finish.@guard#0')!;
   assert.deepEqual([finish.passed, finish.refused], [['finish'], ['flow/refused-then-close']]);
+});
+
+test('книга: у ветки — свои примеры и роли, у стрелки — доля подтверждённых веток', () => {
+  const { ir, facts, files, dir } = run();
+  const ix = transitionIndex(facts, files);
+  const book = buildBook(ir as IR, readSpecFiles(dir, ir as IR), undefined);
+  const html = statusHtml(ir as IR, 'Note', book.pages.flatMap(p => p.steps ?? [p]), ix);
+  const lane = (n: number) => html.split(`id="fsm-Note-edge-${n}"`)[1].split('</figure>')[0].split('<div class="witness">')[1].split('</div>')[0];
+  const g = statusGraph(ir as IR, 'Note');
+  const idx = (command: string, from: string, branch: number) => g.edges.findIndex(x => x.command === command && x.from === from && x.branch === branch);
+  const slow = lane(idx('Close', 'Draft', 1));
+  assert.match(slow, /href="scenarios.html#sc-flow-refused-then-close\.2"/);
+  assert.doesNotMatch(slow, /sc-close-fast/);
+  assert.match(lane(idx('Close', 'Open', 0)), /вложенный вызов/);
+  // стрелка Draft → Done: Close#0, Close#1, Finish#0 — все три подтверждены; Open → Done — обе
+  const arrow = /<a href="#fsm-Note-edge-\d+" data-branches="([^"]+)"[^>]*>(?:(?!<\/a>).)*<\/a>/g;
+  const covered = [...html.matchAll(arrow)].map(m => [m[1].split(' ').length, /подтверждено (\d+) из (\d+)/.exec(m[0])?.slice(1).join('/')]);
+  assert.ok(covered.some(([n, c]) => n === 3 && c === '3/3'), JSON.stringify(covered));
+  // без данных о сценариях (старый снимок) — ни доли, ни «нет примера»
+  const plain = statusHtml(ir as IR, 'Note', []);
+  assert.doesNotMatch(plain, /подтверждено|Нет подтверждённого примера/);
+});
+
+test('inv/pay-flow: шаги 1 и 3 — у своих переходов, отказ шага 2 — только у проверки, чтение шага 4 — не команда', () => {
+  const dir = ROOT('examples/vetclinic');
+  const ev = evidence(dir);
+  const ix = transitionIndex(ev.facts, ev.files);
+  const g = statusGraph(ev.ir as IR, 'Invoice');
+  const pay = (from: string, to: string) => g.edges.filter(e => e.command === 'Pay' && e.from === from && e.to === to)
+    .flatMap(e => ix.edge('Invoice', e)).filter(w => w.scenario === 'inv/pay-flow').map(w => `${w.step}:${w.role}`);
+  assert.deepEqual(pay('Issued', 'PartiallyPaid'), ['1:Receptionist']);
+  assert.deepEqual(pay('PartiallyPaid', 'Paid'), ['3:Receptionist']);
+  assert.deepEqual(pay('Issued', 'Paid'), []);
+  assert.deepEqual(pay('PartiallyPaid', 'PartiallyPaid'), []);
+  assert.ok(!ev.facts.some(f => f.scenario === 'inv/pay-flow' && (f.step === 2 || f.step === 4)));
+  const guard = ev.checks.find(c => c.id === 'Invoice.Pay.@guard#3')!;
+  assert.ok(guard.passed.includes('inv/pay-flow') && guard.refused.includes('inv/pay-flow'));
+  // HTML книги: карточка перехода Issued → Paid не ссылается на шаги оплаты по частям
+  const html = readFileSync(join(dir, 'out/html/model.html'), 'utf8');
+  const card = (from: string, to: string, branch: number) => {
+    const i = g.edges.findIndex(e => e.command === 'Pay' && e.from === from && e.to === to && e.branch === branch);
+    return html.split(`id="fsm-Invoice-edge-${i}"`)[1].split('</figure>')[0].split('<div class="witness">')[1].split('</div>')[0];
+  };
+  assert.doesNotMatch(card('Issued', 'Paid', 0), /sc-inv-pay-flow/);
+  assert.match(card('Issued', 'PartiallyPaid', 1), /href="scenarios.html#sc-inv-pay-flow\.1"/);
+  assert.match(card('PartiallyPaid', 'Paid', 0), /href="scenarios.html#sc-inv-pay-flow\.3"/);
+  assert.doesNotMatch(card('PartiallyPaid', 'Paid', 0), /sc-inv-pay-flow\.1"/);
+  // model.md: те же факты — строка ветки и список под таблицей
+  const md = readFileSync(join(dir, 'out/model.md'), 'utf8');
+  const item = (from: string, to: string, branch: number) => {
+    const i = g.edges.findIndex(e => e.command === 'Pay' && e.from === from && e.to === to && e.branch === branch);
+    return md.split(`<a id="transition-invoice-${i}"></a>`)[1].split('\n')[0];
+  };
+  assert.doesNotMatch(item('Issued', 'Paid', 0), /sc-inv-pay-flow/);
+  assert.match(item('Issued', 'PartiallyPaid', 1), /\[шаг 1\]\(scenarios\.md#sc-inv-pay-flow\.1\) — администратор регистратуры/);
+  assert.match(item('PartiallyPaid', 'Paid', 0), /\[шаг 3\]\(scenarios\.md#sc-inv-pay-flow\.3\)/);
+  assert.doesNotMatch(item('PartiallyPaid', 'Paid', 0), /pay-flow\.1/);
+});
+
+const REACH = `
+enum Actor { Clerk, System }
+enum F { Start, Mid, Hidden, Stuck, Loop1, Loop2, End }
+enum D { New, Done }
+@error model Nope {}
+@aggregate @initial(F.Start) @terminal(F.End)
+@sample(#{ id: "j-1", n: 0, tag: "a" })
+model Job { id: string; @status status: F; n: int64; tag: string; }
+@commands(Job)
+interface Jobs {
+  @by(Actor.Clerk) @from(F.Start)
+  @branch(#{ when: "self.n >= 0", to: F.Mid })
+  @branch(#{ when: "self.n > 5", to: F.Hidden })
+  @branch(#{ to: F.Stuck })
+  Go(): void;
+  @by(Actor.Clerk) @from(F.Mid) @to(F.Start) Undo(): void;
+  @by(Actor.Clerk) @from(F.Mid) @guard("self.tag.matches('^a')", Nope) @to(F.End) Finish(): void;
+  @by(Actor.Clerk) @from(F.Mid) @to(F.Loop1) Spin(): void;
+  @by(Actor.Clerk) @from(F.Loop1) @to(F.Loop2) Turn(): void;
+  @by(Actor.Clerk) @from(F.Loop2) @to(F.Loop1) Back(): void;
+  @by(Actor.Clerk) @from(F.Hidden) @to(F.End) Leave(): void;
+}
+@aggregate @initial(D.New) @terminal(D.Done)
+@sample(#{ id: "d-1" })
+model Doc { id: string; @status status: D; }
+@commands(Doc)
+interface Docs {
+  @by(Actor.Clerk) @factory @to(D.New) Make(): void;
+  @by(Actor.Clerk) @from(D.New)
+  @branch(#{ creates: #[#{ aggregate: "Job", status: F.Start }] })
+  Spawn(): void;
+}
+`;
+
+test('достижимость: нет пути, тупик, конечный, цикл с выходом и без, неизвестное условие, создание другим агрегатом, пример из given', () => {
+  const dir = project(REACH, `
+  - id: leave/hidden
+    section: s
+    title: из статуса без пути от создания
+    given: { Job: { id: j-1, status: Hidden, n: 9, tag: a } }
+    when: { Leave: {}, by: Clerk }
+    then: { Job: { status: End }, events: [] }
+`);
+  const ev = evidence(dir), a = analyzeModel(ev.ir as IR);
+  // CLI: те же коды по порядку (JSON и тексты сверены с прежним analyze.ts на этой модели)
+  assert.deepEqual(a.events.filter(e => e.kind === 'finding').map(e => e.kind === 'finding' && `${e.finding.code}:${e.finding.aggregate}`),
+    ['shadowed:Job', 'unreachable:Job', 'dead-end:Job', 'closed-cycle:Job', 'closed-cycle:Doc', 'unreachable:Doc']);
+  const job = reachability(ev.ir as IR, a, 'Job');
+  assert.deepEqual(job.roots, ['Start']);
+  assert.deepEqual(job.creators, ['Doc.Spawn']);
+  assert.deepEqual(job.unreachable, ['Hidden']);
+  assert.deepEqual(job.deadEnds, [{ state: 'Stuck', path: ['Job.Start', 'Job.Stuck'] }]);
+  // цикл Start ↔ Mid с выходом в End — не замкнутая группа; Loop1 ↔ Loop2 — замкнутая; End — конечный
+  assert.deepEqual(job.closed.map(c => c.group), [['Loop1', 'Loop2']]);
+  assert.deepEqual(job.excluded, [{ command: 'Go', branch: 1, kind: 'shadowed', blockers: [0] }]);
+  assert.deepEqual(job.limited.map(l => [l.command, l.partial]), [['Job.Finish', true]]);
+  // создание другого агрегата не даёт выхода из статуса источника: Doc.New — замкнутая группа, Done недостижим
+  const doc = reachability(ev.ir as IR, a, 'Doc');
+  assert.deepEqual([doc.unreachable, doc.closed.map(c => c.group)], [['Done'], [['New']]]);
+  // пример из given в статусе без пути: свидетельство перехода есть, вывод анализа остаётся
+  const g = statusGraph(ev.ir as IR, 'Job'), ix = transitionIndex(ev.facts, ev.files);
+  assert.deepEqual(show(ix.edge('Job', g.edges.find(e => e.command === 'Leave')!)), ['leave/hidden:Clerk']);
+  const r = spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'render'], { cwd: dir, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const md = readFileSync(join(dir, 'out/model.md'), 'utf8');
+  const sec = md.split('<a id="job-reach"></a>')[1].split('<a id="job-matrix">')[0];
+  assert.match(sec, /«Hidden» — нет пути от точек анализа; достижимы: «Start», «Mid», «Stuck», «Loop1», «Loop2», «End»\. Переходы из этого статуса всё же проверены сценариями с записью в given \(\[из статуса без пути от создания\]\(scenarios\.md#sc-leave-hidden\)\): это подтверждает сами переходы, но не путь от создания\./);
+  assert.match(sec, /«Stuck» — тупик: статус не конечный, переходов из него нет; путь: «Start» → «Stuck»\./);
+  assert.match(sec, /Замкнутая группа «Loop1», «Loop2» — из неё нет выхода в конечный статус/);
+  assert.match(sec, /\[Go\]\(#go\), ветка 2: ветка всегда перекрыта веткой 1 — в графе анализа её нет\./);
+  assert.match(sec, /разобраны не полностью у \[Finish\]\(#finish\)/);
+  assert.match(sec, /\[Doc: Spawn\]\(#spawn\) \(создаёт другой агрегат/);
+  assert.doesNotMatch(sec, /«End» — |«Mid» — /);
+  // ветка, исключённая анализом, в строке перехода: «нет примера» и вывод анализа — рядом, не вместо
+  assert.match(md, /\| Start \| \[Go\]\(#go\) \(ветка 2\) \|[^\n]*\| нет подтверждённого примера; анализ: ветка всегда перекрыта веткой 1 \|/);
+  const html = statusHtml(ev.ir as IR, 'Job', [], ix, job);
+  const lane = html.split(`id="fsm-Job-edge-${g.edges.findIndex(e => e.command === 'Go' && e.branch === 1)}"`)[1].split('</figure>')[0];
+  assert.match(lane, /Анализ: ветка всегда перекрыта веткой 1/);
+  assert.match(lane, /Нет подтверждённого примера/);
 });

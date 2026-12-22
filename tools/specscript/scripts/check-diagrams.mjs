@@ -210,6 +210,39 @@ try {
   assert.ok(await plain.locator('#t-kno_case--review:target').isVisible());
   await plain.locator('#t-kno_case--review + p a[href="model.html#review"]').click();
   assert.ok(await plain.locator('#review:target').isVisible());
+  // Покрытие автомата (1.27): стрелка «выставлен → оплачен» — две ветки разных команд, пример есть у одной;
+  // из ветки «частично оплачен → оплачен» — к шагу 3 оплаты по частям и назад. С JavaScript и без, широкий экран и телефон.
+  for (const reader of [page, mobile, plain]) {
+    await reader.goto(file(vet, 'model') + '#invoice-states');
+    assert.deepEqual(await collisions(reader, '.fsm'), []);
+    const fsm = reader.locator('.fsm[aria-label="Все статусы Invoice"]');
+    const both = fsm.locator('a[data-branches="fsm-Invoice-edge-0 fsm-Invoice-edge-2"]');
+    assert.match(await both.locator('text.share').textContent(), /^подтверждено 1 из 2$/);
+    assert.match(await both.getAttribute('aria-label'), /подтверждено 1 из 2/);
+    await both.click();
+    assert.ok(await reader.locator('#fsm-Invoice-edge-0').isVisible());
+    assert.ok(await reader.locator('#fsm-Invoice-edge-2').isVisible());
+    assert.match(await reader.locator('#fsm-Invoice-edge-0 .witness').innerText(), /Вся сумма сразу/);
+    assert.match(await reader.locator('#fsm-Invoice-edge-2 .witness').innerText(), /Нет подтверждённого примера/);
+    if (reader !== plain) assert.equal(await reader.locator('.lane.selected').count(), 2);
+    await fsm.locator('a[data-branches="fsm-Invoice-edge-5 fsm-Invoice-edge-7"]').click();
+    const lane = reader.locator('#fsm-Invoice-edge-5');
+    assert.equal(await lane.locator('.witness a[href^="scenarios.html#sc-inv-pay-flow."]').evaluateAll(xs => xs.map(a => a.getAttribute('href')).join()),
+      'scenarios.html#sc-inv-pay-flow.3');
+    await lane.locator('.witness a[href="scenarios.html#sc-inv-pay-flow.3"]').click();
+    assert.ok(reader.url().endsWith('scenarios.html#sc-inv-pay-flow.3'));
+    assert.ok(await reader.locator('.step:target').isVisible());
+    await reader.goBack();
+    assert.ok(reader.url().endsWith('model.html#fsm-Invoice-edge-5'));
+    assert.ok(await reader.locator('#fsm-Invoice-edge-5').isVisible());
+    assert.ok(await reader.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+  await page.goto(file(lab, 'model'));
+  for (const width of [1360, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.deepEqual(await collisions(page, '.fsm'), []);
+  }
   assert.deepEqual(errors, []);
+  console.log('✔ Покрытие автоматов: доля веток на стрелке, примеры ветки, переход к шагу и назад');
   console.log('✔ Поиск, сценарии проверок, контексты, агрегаты, автоматы и ER в Chrome, клавиатура, телефон, экспорт SVG и работа без JavaScript');
 } finally { await browser.close(); }

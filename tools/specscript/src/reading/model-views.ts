@@ -16,6 +16,9 @@ import type { Rel } from '../rel.ts';
 import { physical } from './catalog.ts';
 import { erMap, ER_CSS } from './er-map.ts';
 import { storageNavigation } from './navigation.ts';
+import { scenarioCount, type TransitionIndex, type Witness } from './transitions.ts';
+import { scAnchor } from '../scenario-names.ts';
+import type { Reach } from './reachability.ts';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const safe = (s: string) => s.replace(/[^a-zA-Z0-9_-]+/g, '-');
@@ -35,8 +38,29 @@ export function creationConditions(ir: IR, c: { aggregate: string; command: stri
 }
 export const MARK_ER = '%% specscript:er';
 
-// граф статусов агрегата: как появляется запись, затем переходы по исходному статусу (раскрываются по одному)
-export function statusHtml(ir: IR, agg: string, pages: ScenarioPage[] = []): string {
+// Подтверждённые примеры ветки (1.27): сценарии и шаги, в которых симулятор прошёл именно по ней; роль — та, что
+// участвовала в примере (у вложенного вызова — «вложенный вызов» и роль команды сценария отдельно).
+export function witnessesHtml(ir: IR, ix: TransitionIndex, ws: Witness[]): string {
+  if (!ws.length) return '<div class="witness"><p class="none">Нет подтверждённого примера</p></div>';
+  const role = (w: Witness) => w.role ? labelOf(ir, 'Actor.' + w.role, w.role)
+    : `вложенный вызов${w.initiator ? ` (инициатор — ${labelOf(ir, 'Actor.' + w.initiator, w.initiator)})` : ''}`;
+  const roles = [...new Set(ws.map(role))];
+  const scenarios = [...new Set(ws.map(w => w.scenario))];
+  const items = scenarios.map(id => {
+    const own = ws.filter(w => w.scenario === id), url = 'scenarios.html#' + scAnchor(id);
+    const steps = own.filter(w => w.step).map(w => `<a href="${esc(url)}.${w.step}">шаг ${w.step}</a> — ${esc(role(w))}`);
+    const whole = own.filter(w => !w.step).map(w => esc(role(w)));
+    return `<li><a href="${esc(url)}">${esc(ix.title(id))}</a>${[...whole, ...steps].length ? ': ' + [...whole, ...steps].join('; ') : ''}</li>`;
+  });
+  const n = scenarioCount(ws);
+  return `<div class="witness"><p>Подтверждено сценариями · ${n}${ws.length > n ? `, шагов и вызовов — ${ws.length}` : ''}</p>` +
+    `<p>Роли в примерах — ${esc(roles.join(', '))}</p><ul>${items.join('')}</ul></div>`;
+}
+
+// граф статусов агрегата: как появляется запись, затем переходы по исходному статусу (раскрываются по одному).
+// index — свидетельства из прогона сценариев текущего проекта; нет — данных нет (старый снимок), а не «0 подтверждено».
+// reach — выводы анализа (analyze-model.ts): ветка, исключённая как невозможная, отмечается в своей карточке
+export function statusHtml(ir: IR, agg: string, pages: ScenarioPage[] = [], index?: TransitionIndex, reach?: Reach): string {
   const g = statusGraph(ir, agg), a: any = ir.aggregates[agg];
   const st = (s: string) => labelOf(ir, `${a.fields[a.stateField].enum}.${s}`, s);
   const cmd = (owner: string, c: string) => (owner === agg ? labelOf(ir, `${owner}.${c}`, c) : `${labelOf(ir, owner, owner)}: ${labelOf(ir, `${owner}.${c}`, c)}`);
@@ -45,20 +69,32 @@ export function statusHtml(ir: IR, agg: string, pages: ScenarioPage[] = []): str
     return parts.length ? `<p class="note">${parts.map(x => (x === 'иначе' ? 'Иначе' : `Если ${cond(x)}`)).join('; ')}</p>` : '';
   };
   const prefix = 'fsm-' + safe(agg);
+  // свидетельства по адресу карточки: fsm-…-edge-N и fsm-…-create-N
+  const witnessed = new Map<string, Witness[]>();
+  if (index) {
+    g.creation.forEach((c, i) => witnessed.set(`${prefix}-create-${i}`, index.creation(agg, c)));
+    g.edges.forEach((e, i) => witnessed.set(`${prefix}-edge-${i}`, index.edge(agg, e)));
+  }
   const lane = (id: string, from: string, owner: string, c: string, to: string, branch: number, note: string) => {
     const label = `${from} → ${cmd(owner, c)} → ${to}`;
     const op = ir.aggregates[owner].commands[c];
     const roles = (op.actors ?? []).map((r: string) => labelOf(ir, 'Actor.' + r, r));
     const events = branchEmissions(owner, op.branches[branch]).map(e => labelOf(ir, e.event, e.event));
     const examples = pages.filter(p => p.key === owner + '.' + c && !p.error);
-    return `<figure class="lane" id="${id}" tabindex="-1"><figcaption><a href="#${c.toLowerCase()}">${esc(label)}</a></figcaption>${note}` +
-      (roles.length ? `<p>Кто выполняет — ${esc(roles.join(', '))}</p>` : '') +
+    const variant = op.branches.length > 1 ? `<p class="note variant">Ветка ${branch + 1} из ${op.branches.length}</p>` : '';
+    const ex = owner === agg ? reach?.excluded.find(x => x.command === c && x.branch === branch) : undefined;
+    const proof = ex ? `<p class="note">Анализ: ${ex.kind === 'shadowed' ? `ветка всегда перекрыта ${ex.blockers.length > 1 ? 'ветками' : 'веткой'} ${ex.blockers.map(j => j + 1).join(', ')}` : 'ветка невозможна с учётом проверок'} — в графе анализа её нет.</p>` : '';
+    return `<figure class="lane" id="${id}" tabindex="-1"><figcaption><a href="#${c.toLowerCase()}">${esc(label)}</a></figcaption>${note}${variant}${proof}` +
+      (roles.length ? `<p>${index ? 'Кто может выполнить' : 'Кто выполняет'} — ${esc(roles.join(', '))}</p>` : '') +
       (events.length ? `<p>События — ${esc(events.join(', '))}</p>` : '') +
-      (examples.length ? `<details><summary>Примеры команды · ${examples.length}</summary><ul>${examples.map(p => `<li><a href="scenarios.html#${esc(p.anchor)}">${esc(p.title)}</a></li>`).join('')}</ul></details>` : '') +
+      (index ? witnessesHtml(ir, index, witnessed.get(id) ?? []) : '') +
+      (examples.length ? `<details><summary>${index ? 'Все примеры команды, любые ветки и статусы' : 'Примеры команды'} · ${examples.length}</summary><ul>${examples.map(p => `<li><a href="scenarios.html#${esc(p.anchor)}">${esc(p.title)}</a></li>`).join('')}</ul></details>` : '') +
       '</figure>';
   };
-  const o: string[] = ['<div class="states">', machine(g, prefix, st, cmd),
-    '<p class="note">Выберите действие на схеме, чтобы увидеть условия перехода.</p>',
+  const covered = index ? (target: string) => !!witnessed.get(target)?.length : undefined;
+  const o: string[] = ['<div class="states">', machine(g, prefix, st, cmd, covered),
+    '<p class="note">Выберите действие на схеме, чтобы увидеть условия перехода.' +
+      (index ? ' Под действием — сколько вариантов этой стрелки (веток и команд) подтверждено сценариями: «подтверждено 1 из 3» — пример есть у одного из трёх; стрелка без примеров обведена пунктиром.' : '') + '</p>',
     '<details class="from"><summary>Как появляется запись</summary>'];
   if (!g.creation.length) o.push(`<p class="note">Команд создания нет; объявленный начальный статус — «${esc(st(g.initial))}».</p>`);
   for (const [i, c] of g.creation.entries()) o.push(lane(`${prefix}-create-${i}`, 'Новая запись', c.aggregate, c.command, st(c.to), c.branch, when(c.aggregate, c.command, c.when, c.createWhen)));

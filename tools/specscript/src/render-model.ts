@@ -13,7 +13,11 @@ import { branchEmissions, eventFieldSources } from './events.ts';
 import { commandLets, commandEnsures, letAnchor } from './lets.ts';
 import { eventFieldLabel } from './labels.ts';
 import { scAnchor } from './scenario-names.ts';
-import type { LoadedScenarios } from './check.ts';
+import { scenarioEvidence, type LoadedScenarios } from './check.ts';
+import { transitionIndex, scenarioCount, type Witness } from './reading/transitions.ts';
+import { mdText } from './reading/markdown.ts';
+import { analyzeModel } from './analyze-model.ts';
+import { reachability, type Reach } from './reading/reachability.ts';
 import { checkAnchor, checkExamples } from './reading/check-examples.ts';
 import { formatScaled, scaleNote } from './scale.ts';
 import { buildRel, loadProfile, type Profile } from './rel.ts';
@@ -83,7 +87,12 @@ for (const f of files) {
 const scLink = ({ sc, md, step }: { sc: Scenario; md: string; step?: number }) => `[${sc.title}](${md}#${scAnchor(sc.id)}${step ? `.${step}` : ''})`;
 
 // diff сравнивает тексты модели независимо от фактического покрытия сегодняшними сценариями.
-const examplesFor = navigation ? checkExamples(ir, loaded) : () => [];
+// Один прогон сценариев: проверки и исполненные ветки (свидетельства переходов, 1.27).
+const run = navigation ? scenarioEvidence(ir, loaded) : undefined;
+const examplesFor = run ? checkExamples(ir, loaded, run) : () => [];
+const witnesses = run ? transitionIndex(run.facts, loaded) : undefined;
+// достижимость — выводы specscript analyze; в книге — вместе со свидетельствами текущего проекта
+const ANALYSIS = navigation ? analyzeModel(ir) : undefined;
 // Сохраняем индекс из плана, включая ограничения параметров перед @guard.
 const evidence = (agg: string, operation: string, index: number) => navigation
   ? ` · [Сценарии](#${checkAnchor(`${agg}.${operation}.@guard#${index}`)})` : '';
@@ -152,6 +161,54 @@ const TOC_AT = out.length;
 let aggN = 0, secN = 0;
 const numbered = (level: number, num: string, label: string, name: string) =>
   `<a id="${id(name)}"></a>\n\n${'#'.repeat(level)} ${num} ${withCode(label, name)}`;
+// подтверждённые примеры ветки: сценарий целиком или его шаги; роль — участвовавшая в примере
+const roleText = (w: Witness) => w.role ? L(`Actor.${w.role}`, w.role)
+  : `вложенный вызов${w.initiator ? ` (инициатор — ${L(`Actor.${w.initiator}`, w.initiator)})` : ''}`;
+function witnessesMd(ws: Witness[]): string {
+  return [...new Set(ws.map(w => w.scenario))].map(sid => {
+    const own = ws.filter(w => w.scenario === sid), url = `scenarios.md#${scAnchor(sid)}`;
+    const parts = [...own.filter(w => !w.step).map(w => mdText(roleText(w))), ...own.filter(w => w.step).map(w => `[шаг ${w.step}](${url}.${w.step}) — ${mdText(roleText(w))}`)];
+    return `[${mdText(witnesses!.title(sid))}](${url})${parts.length ? ': ' + parts.join(', ') : ''}`;
+  }).join('; ');
+}
+
+// статус по ключу графа анализа «Агрегат.Статус»: другого агрегата — с его названием
+const keyL = (own: string, key: string) => {
+  const [t, s] = [key.slice(0, key.indexOf('.')), key.slice(key.indexOf('.') + 1)];
+  return t === own ? `«${stateL(ir.aggregates[t], s)}»` : `«${L(t, t)}: ${stateL(ir.aggregates[t], s)}»`;
+};
+const excludedText = (x: Reach['excluded'][number]) => x.kind === 'shadowed'
+  ? `ветка всегда перекрыта ${x.blockers.length > 1 ? 'ветками' : 'веткой'} ${x.blockers.map(j => j + 1).join(', ')}` : 'ветка невозможна с учётом проверок';
+// Достижимость: структурный вывод анализа (без сценариев) и, отдельно, примеры из given в статусах без пути от создания.
+function reachText(name: string, a: any, g: ReturnType<typeof statusGraph>, r: Reach): string {
+  const sts = (xs: string[]) => xs.map(s => `«${stateL(a, s)}»`).join(', ');
+  const path = (p: string[]) => p.map(k => keyL(name, k)).join(' → ');
+  const cmdRef = (key: string) => { const [t, c] = key.split('.'); return `[${t === name ? cmdL(t, c) : `${L(t, t)}: ${cmdL(t, c)}`}](#${id(c)})`; };
+  const li: string[] = [];
+  const from = [`объявленный начальный «${stateL(a, g.initial)}»`,
+    ...g.creation.filter(c => c.factory).map(c => `${cmdRef(`${c.aggregate}.${c.command}`)} → «${stateL(a, c.to)}»`),
+    ...r.creators.map(c => `${cmdRef(c)} (создаёт другой агрегат — если достижим его исходный статус)`)];
+  li.push(`Точки анализа: ${[...new Set(from)].join('; ')}.`);
+  if (!r.unreachable.length) li.push(`От создания достижимы все статусы: ${sts(r.reached)}.`);
+  for (const s of r.unreachable) {
+    const tried = g.edges.filter(e => e.from === s).flatMap(e => witnesses?.edge(name, e) ?? []);
+    const ids = [...new Set(tried.map(w => w.scenario))];
+    li.push(`«${stateL(a, s)}» — нет пути от точек анализа; достижимы: ${r.reached.length ? sts(r.reached) : 'ни один статус'}.` +
+      (ids.length ? ` Переходы из этого статуса всё же проверены сценариями с записью в given (${ids.map(x => `[${mdText(witnesses!.title(x))}](scenarios.md#${scAnchor(x)})`).join(', ')}): ` +
+        'это подтверждает сами переходы, но не путь от создания.' : ''));
+  }
+  for (const d of r.deadEnds) li.push(`«${stateL(a, d.state)}» — тупик: статус не конечный, переходов из него нет; путь: ${path(d.path)}.`);
+  for (const c of r.closed) li.push(`Замкнутая группа ${sts(c.group)} — из неё нет выхода в конечный статус; путь до неё: ${path(c.path)}.`);
+  if (!r.deadEnds.length && !r.closed.length) li.push(a.terminal.length ? 'Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.'
+    : 'Тупиков нет; конечных статусов не объявлено, поэтому замкнутые группы не проверяются.');
+  for (const x of r.excluded) li.push(`${cmdRef(`${name}.${x.command}`)}, ветка ${x.branch + 1}: ${excludedText(x)} — в графе анализа её нет.`);
+  const partial = r.limited.filter(l => l.partial), graphOnly = r.limited.filter(l => !l.partial);
+  if (partial.length) li.push(`Условия зависят от данных и разобраны не полностью у ${partial.map(l => cmdRef(l.command)).join(', ')}: их ветки остаются в графе, переход возможен, но не доказан.`);
+  if (graphOnly.length) li.push(`Только по графу, без условий: ${graphOnly.map(l => `${cmdRef(l.command)} (${mdText(l.reason)})`).join(', ')}.`);
+  li.push('Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.');
+  return `<a id="${id(name)}-reach"></a>**Достижимость** — по модели, как \`specscript analyze\`; сценарии здесь не учитываются:\n\n` + li.map(x => `- ${x}`).join('\n');
+}
+
 // раздел агрегата: «### 1.2. Статусы» с якорем <агрегат>-<ключ>
 const section = (agg: string, key: string, title: string, extra = '') => {
   secN++;
@@ -189,10 +246,40 @@ function statusSections(name: string, a: any) {
   out.push('```mermaid\n' + mm.join('\n') + '\n```');
   if (g.keep.length) out.push(`Не меняют статус: ${g.keep.map(c => `[${cmdL(name, c)}](#${id(c)})`).join(', ')}.`);
   // те же рёбра списком: по исходному статусу, ветки в порядке модели; «зависит от данных» — условие видно
-  if (g.edges.length) out.push('<details><summary>Переходы списком</summary>\n\n' +
+  if (g.edges.length && !witnesses) out.push('<details><summary>Переходы списком</summary>\n\n' +
     ['| Из статуса | Действие | Условие ветки | В статус |', '| --- | --- | --- | --- |',
       ...g.edges.map(e => `| ${stateL(a, e.from)} | ${cmdLink(name, e.command)} | ${cell(whenText(name, e.command, e.branch, e.when) || '—')} | ${e.to === e.from ? `${stateL(a, e.to)} (тот же)` : stateL(a, e.to)} |`)].join('\n') +
     '\n\n</details>');
+  // с прогоном сценариев текущего проекта (1.27): у каждой ветки — подтверждённые примеры; длинные списки — под таблицей
+  const reach = ANALYSIS && reachability(ir, ANALYSIS, name);
+  if (witnesses && (g.edges.length || g.creation.length)) {
+    const variant = (owner: string, cn: string, branch: number) => ir.aggregates[owner].commands[cn].branches.length > 1 ? ` (ветка ${branch + 1})` : '';
+    const lists: string[] = [];
+    const summary = (anchor: string, title: string, ws: Witness[]) => {
+      if (!ws.length) return 'нет подтверждённого примера';
+      lists.push(`- <a id="${anchor}"></a>${title}: ${witnessesMd(ws)}`);
+      return `сценариев: ${scenarioCount(ws)} · [примеры](#${anchor})`;
+    };
+    const rows: string[] = [];
+    if (g.creation.length) rows.push('**Создание**', ['| Действие | Условие | В статус | Подтверждено |', '| --- | --- | --- | --- |',
+      ...g.creation.map((c, i) => {
+        const title = `Создание → ${cmdLink(c.aggregate, c.command)}${variant(c.aggregate, c.command, c.branch)} → «${stateL(a, c.to)}»`;
+        return `| ${cmdLink(c.aggregate, c.command)}${c.factory ? '' : ' (создаёт другой агрегат)'}${variant(c.aggregate, c.command, c.branch)} | ${cell(creationConditions(ir, c).join('; ') || '—')} | ${stateL(a, c.to)} | ` +
+          `${summary(`transition-${id(name)}-create-${i}`, title, witnesses.creation(name, c))} |`;
+      })].join('\n'));
+    if (g.edges.length) rows.push('**Переходы**', ['| Из статуса | Действие | Условие ветки | В статус | Подтверждено |', '| --- | --- | --- | --- | --- |',
+      ...g.edges.map((e, i) => {
+        const to = e.to === e.from ? `${stateL(a, e.to)} (тот же)` : stateL(a, e.to!);
+        const title = `«${stateL(a, e.from)}» → ${cmdLink(name, e.command)}${variant(name, e.command, e.branch)} → «${to}»`;
+        const ex = reach?.excluded.find(x => x.command === e.command && x.branch === e.branch);
+        return `| ${stateL(a, e.from)} | ${cmdLink(name, e.command)}${variant(name, e.command, e.branch)} | ${cell(whenText(name, e.command, e.branch, e.when) || '—')} | ${to} | ` +
+          `${summary(`transition-${id(name)}-${i}`, title, witnesses.edge(name, e))}${ex ? `; анализ: ${excludedText(ex)}` : ''} |`;
+      })].join('\n'));
+    out.push('<details><summary>Переходы списком</summary>\n\n' + rows.join('\n\n') +
+      '\n\nПодтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. ' +
+      'Отказ и другая ветка той же команды переход не подтверждают.' + (lists.length ? '\n\n' + lists.join('\n') : '') + '\n\n</details>');
+  }
+  if (reach) out.push(reachText(name, a, g, reach));
 
   // кто что может: статус × команда — те же решения
   section(name, 'matrix', 'Что можно в каждом статусе');

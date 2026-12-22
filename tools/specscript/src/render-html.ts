@@ -17,12 +17,25 @@ import { concepts, conceptHtml, MARK_CONCEPTS, CONCEPT_CSS } from './reading/con
 import { FLOW_CSS } from './reading/diagrams.ts';
 import { loadIR } from './lib.ts';
 import { buildRel } from './rel.ts';
+import { loadScenarioSet, scenarioEvidence } from './check.ts';
+import { reportFor } from './diagnostics.ts';
+import { transitionIndex, type TransitionIndex } from './reading/transitions.ts';
+import { analyzeModel, type Analysis } from './analyze-model.ts';
+import { reachability } from './reading/reachability.ts';
 
 const profile = loadProfile();
 let IR: any;
 const ir = () => (IR ??= loadIR('out/model.ir.json'));
 let scenarios: ReturnType<typeof loadBook> | undefined;
 const book = () => scenarios ??= loadBook();
+// свидетельства переходов — один прогон сценариев на процесс (как у render-model.ts для model.md)
+let transitions: TransitionIndex | undefined;
+let analysis: Analysis | undefined;
+const analyzed = () => analysis ??= analyzeModel(ir());
+const witnesses = () => transitions ??= (() => {
+  const files = loadScenarioSet(reportFor('check', true), [], ir());
+  return transitionIndex(scenarioEvidence(ir(), files).facts, files);
+})();
 const OUT = 'out', HTML = 'out/html';
 // язык страницы (project.lang): атрибут lang и подписи меню
 const LANG = profile?.project?.lang ?? 'ru';
@@ -85,7 +98,7 @@ function page(md: string): string {
         if (t.lang === 'mermaid') {
           // схема по метке — из модели; без метки (чужой блок) — исходный текст, без загрузки скрипта
           const mark = t.text.split('\n').map(l => l.trim()).find(l => l.startsWith('%% specscript:'));
-          if (mark?.startsWith(MARK_STATUS)) { diagrams++; return statusHtml(ir(), mark.slice(MARK_STATUS.length).trim(), book().pages.flatMap(p => p.steps ?? [p])) + '\n'; }
+          if (mark?.startsWith(MARK_STATUS)) { diagrams++; return statusHtml(ir(), mark.slice(MARK_STATUS.length).trim(), book().pages.flatMap(p => p.steps ?? [p]), witnesses(), reachability(ir(), analyzed(), mark.slice(MARK_STATUS.length).trim())) + '\n'; }
           if (mark === MARK_CONCEPTS) { diagrams++; return conceptHtml(concepts(ir(), profile.contexts)) + '\n'; }
           if (mark === MARK_ER) { diagrams++; return erHtml(buildRel(ir(), profile), (k, f) => ir().labels?.[k] ?? f) + '\n'; }
           return `<pre><code class="language-mermaid">${esc(t.text)}</code></pre>\n`;

@@ -1,6 +1,6 @@
 // Сведения о прохождении проверок берём из того же прогона, что check --checks.
 // Многошаговый сценарий может достичь проверки несколько раз, в том числе во вложенной команде.
-import { checksOf, type LoadedScenarios } from '../check.ts';
+import { checkStepKey, scenarioEvidence, type LoadedScenarios, type ScenarioEvidence } from '../check.ts';
 import type { IR } from '../lib.ts';
 import type { CheckCoverage } from '../coverage/checks.ts';
 import { scAnchor } from '../scenario-names.ts';
@@ -8,15 +8,11 @@ import { mdText } from './markdown.ts';
 
 export const checkAnchor = (id: string) => 'evidence-' + id.toLowerCase().replace(/[.@#]+/g, '-');
 
-export function checkExamples(ir: IR, files: LoadedScenarios[]) {
+// evidence — прогон сценариев, общий с переходами книги (render-model.ts); нет — свой прогон
+export function checkExamples(ir: IR, files: LoadedScenarios[], evidence: ScenarioEvidence = scenarioEvidence(ir, files)) {
   const titles = new Map<string, string>();
   for (const file of files) for (const sc of [...file.scenarios, ...(file.flows ?? [])]) titles.set(sc.id, sc.title);
-  const steps = new Map<string, Set<number>>();
-  const checks = checksOf(ir, files, (id, step, hit) => {
-    const key = [hit.id, hit.ok, id].join('|');
-    if (!steps.has(key)) steps.set(key, new Set());
-    steps.get(key)!.add(step);
-  });
+  const { checks, checkSteps: steps } = evidence;
   const groups = new Map<string, CheckCoverage[]>();
   for (const check of checks) {
     const key = check.aggregate + '.' + (check.command ?? check.view ?? '');
@@ -28,7 +24,7 @@ export function checkExamples(ir: IR, files: LoadedScenarios[]) {
     const label = ok ? 'Условие выполнено' : 'Отказ на этом условии';
     const rows = ids.map(id => {
       const url = 'scenarios.md#' + scAnchor(id);
-      const numbers = steps.get([c.id, ok, id].join('|'));
+      const numbers = steps.get(checkStepKey(c.id, ok, id));
       const links = numbers ? [...numbers].map(n => ` · [шаг ${n}](${url}.${n})`).join('') : '';
       return `\n    - [${mdText(titles.get(id) ?? id)}](${url})${links}`;
     });
