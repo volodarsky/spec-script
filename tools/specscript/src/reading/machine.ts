@@ -7,6 +7,31 @@ const esc = (x: string) => x.replaceAll('&', '&amp;').replaceAll('<', '&lt;').re
 const START = '@start';
 type Arc = { from: string; to: string; labels: string[]; targets: string[] };
 
+// Dagre раскладывает по порядку узлов и стрелок: другой порядок — другой рисунок. Перестановка по номеру попытки
+// (линейный генератор): повторная генерация даёт те же байты. Попытка 0 — исходный порядок.
+const ATTEMPTS = 48;
+function shuffled<T>(list: T[], attempt: number): T[] {
+  const out = [...list];
+  let seed = attempt;
+  if (attempt) for (let i = out.length - 1; i > 0; i--) {
+    seed = (seed * 48271 + 11) % 2147483647;
+    const j = seed % (i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+// сколько раз ломаные разных стрелок пересекают друг друга; общая точка у узла — не пересечение
+export function crossings(lines: Point[][]) {
+  const side = (a: Point, b: Point, c: Point) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+  const cross = (a: Point, b: Point, c: Point, d: Point) => side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+  let n = 0;
+  for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++)
+    for (let p = 1; p < lines[i].length; p++) for (let q = 1; q < lines[j].length; q++)
+      if (cross(lines[i][p - 1], lines[i][p], lines[j][q - 1], lines[j][q])) n++;
+  return n;
+}
+
 export function keptAt(g: StatusGraph, s: string) {
   return g.commands.filter(c => {
     const cell = g.cells[s][c];
@@ -49,19 +74,28 @@ export function machine(g: StatusGraph, prefix: string, state: (s: string) => st
     const all = share ? [...lines, share] : lines;
     return { full, lines, share, none: done === 0, width: Math.max(...all.map(l => l.length)) * 8 + 22, height: 10 + 16 * all.length };
   });
-  function arrange(rankdir: 'TB' | 'LR') {
+  function arrange(rankdir: 'TB' | 'LR', attempt = 0) {
     const graph = new Graph();
     graph.setGraph({ rankdir, nodesep: 32, ranksep: 42, edgesep: 20, marginx: 18, marginy: 18 });
-    for (const n of nodes) graph.setNode(n.key, { width: n.width, height: n.height });
-    arcs.forEach((a, i) => graph.setEdge(key.get(a.from)!, key.get(a.to)!, {
+    for (const n of shuffled(nodes, attempt)) graph.setNode(n.key, { width: n.width, height: n.height });
+    shuffled([...arcs.entries()], attempt).forEach(([i, a]) => graph.setEdge(key.get(a.from)!, key.get(a.to)!, {
       width: labels[i].width, height: labels[i].height, labelpos: 'c', labeloffset: 0,
     }));
     layout(graph);
     const { width, height } = graph.graph();
-    return { graph, width, height, rankdir, scale: Math.min(850 / width, 560 / height) };
+    const lines = arcs.filter(a => a.from !== a.to).map(a => graph.edge(key.get(a.from)!, key.get(a.to)!).points as Point[]);
+    return { graph, width, height, rankdir, scale: Math.min(850 / width, 560 / height), crossings: crossings(lines) };
   }
   const vertical = arrange('TB'), horizontal = arrange('LR');
-  const { graph, width, height, rankdir } = vertical.scale >= horizontal.scale ? vertical : horizontal;
+  const usual = vertical.scale >= horizontal.scale ? vertical : horizontal;
+  // Линии пересеклись — ищем раскладку, где пересечений меньше, а подписи не мельче 0,8 прежних. При равенстве остаётся прежняя.
+  let best = usual;
+  if (usual.crossings) for (let attempt = 1; attempt <= ATTEMPTS; attempt++) for (const dir of ['TB', 'LR'] as const) {
+    const next = arrange(dir, attempt);
+    if (next.scale < usual.scale * 0.8) continue;
+    if (next.crossings < best.crossings || (next.crossings === best.crossings && best !== usual && next.scale > best.scale)) best = next;
+  }
+  const { graph, width, height, rankdir } = best;
   const marker = `${prefix}-arrow`;
   const paths: string[] = [], badges: string[] = [];
   arcs.forEach((arc, i) => {
