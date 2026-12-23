@@ -304,6 +304,45 @@ if(location.hash){
   if(closed)target.scrollIntoView();
 }`;
 
+// Возврат «назад» с другой страницы: раскрытые разделы, масштаб, фильтры, фокус и место — как были. Вид записывается в
+// запись истории при уходе по ссылке; схема таблиц (er-map.ts) хранит свою часть сама.
+export const VIEW_JS = `
+{
+  const all=s=>[...document.querySelectorAll(s)].filter(x=>!x.closest('.erd'));
+  const places='a,button,summary,input,select';
+  addEventListener('click',e=>{
+    const a=e.target.closest?.('a[href]');
+    if(!a||typeof a.href!=='string'||a.href.split('#')[0]===location.href.split('#')[0])return;
+    const view={y:scrollY,open:all('details').map(d=>+d.open).join(''),zoom:all('.states').map(b=>b.dataset.zoom||''),
+      map:all('.concept-map').map(m=>m.classList.contains('actual')),
+      form:all('input,select').map(x=>x.type==='checkbox'?x.checked:x.value),
+      focus:[...document.querySelectorAll(places)].indexOf(a)};
+    dispatchEvent(new CustomEvent('book-save',{detail:view}));
+    history.replaceState({view},'');
+  },true);
+  addEventListener('load',()=>{
+    const view=history.state?.view;
+    if(!view)return;
+    all('details').forEach((d,i)=>{d.open=view.open[i]==='1'});
+    all('.states').forEach((b,i)=>{if(view.zoom[i])b.dataset.zoom=view.zoom[i];else delete b.dataset.zoom});
+    all('.concept-map').forEach((m,i)=>{if(view.map[i]!==m.classList.contains('actual'))m.previousElementSibling.querySelector('button').click()});
+    const touched=new Set();
+    all('input,select').forEach((x,i)=>{
+      const v=view.form[i],key=x.type==='checkbox'?'checked':'value';
+      if(v===undefined||x[key]===v)return;
+      x[key]=v;touched.add(x);
+    });
+    for(const x of touched)x.dispatchEvent(new Event(x.type==='search'?'input':'change',{bubbles:true}));
+    dispatchEvent(new CustomEvent('book-restore',{detail:view}));
+    // после переходов по якорю, которые страница откладывает на кадр
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      document.querySelectorAll(places)[view.focus]?.focus({preventScroll:true});
+      scrollTo(0,view.y);
+      dispatchEvent(new CustomEvent('book-place',{detail:view}));
+    }));
+  });
+}`;
+
 export const READER_CSS = `
 :root{color-scheme:light dark;--fg:#192b42;--soft:#f5f8fc;--line:#dbe3eb;--cur:#dfedff;--link:#155fbd;--muted:#52647c}
 @media(prefers-color-scheme:dark){:root{--bg:#0e151f;--fg:#ebf2fa;--soft:#141d29;--line:#303e4e;--cur:#203c5a;--link:#88bcff;--muted:#a6b6cc}}

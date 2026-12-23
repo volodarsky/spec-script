@@ -240,7 +240,7 @@ func (s *TicketService) remind(ctx context.Context, st Store, actor Actor, x *Ti
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// has(self.remindedAt) && workHoursBetween(self.remindedAt, now) >= 4
+	// Ticket.Remind.@guard.TooEarlyToRemind: has(self.remindedAt) && workHoursBetween(self.remindedAt, now) >= 4
 	if !((x.RemindedAt != nil) && (wcal.WorkHoursBetween((*x.RemindedAt), now, TimeZone) >= 4)) {
 		return nil, ErrTooEarlyToRemind
 	}

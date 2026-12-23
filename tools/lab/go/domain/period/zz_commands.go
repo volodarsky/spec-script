@@ -153,7 +153,7 @@ func (s *PeriodService) renamePeriod(ctx context.Context, st Store, actor Actor,
 		}
 		return st.Periods().Peek(ctx, *x.PreviousID)
 	})
-	// !has(self.previousId) || previous.note != ''
+	// Period.RenamePeriod.@guard.CaseNotOpen: !has(self.previousId) || previous.note != ''
 	if !((x.PreviousID == nil) || (previous().Note != "")) {
 		return nil, ErrCaseNotOpen
 	}

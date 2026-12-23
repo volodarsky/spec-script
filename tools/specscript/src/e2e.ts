@@ -8,6 +8,7 @@
 //   --events               с брокером: доставка событий из outbox в темы Kafka и аварии
 //   --strict               обязательные сценарии — проверены полностью; частичный или пропущенный — ошибка
 //   --report-dir каталог   отчёт файлами: e2e.json и страница e2e.html
+//   --replay отчёт         повторить сценарии отчёта, которые не прошли, в тех же условиях
 //   --merge отчёт          собрать готовые отчёты в одну матрицу (флаг повторяется), без запуска
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -22,7 +23,7 @@ import { authSchemes, httpEnabled } from './http.ts';
 import { loadIR, parseIR, resolveScenarioIds, type IR } from './lib.ts';
 import { goPath, loadProfile, projectOf } from './rel.ts';
 import { planDiff } from './plan-diff.ts';
-import { NAMES, planE2E, redact, summarize, type E2EScenario, type ScenarioResult } from './e2e-plan.ts';
+import { constructsOf, NAMES, planE2E, redact, summarize, type E2EScenario, type ScenarioResult } from './e2e-plan.ts';
 import type { Cleanup } from './e2e-env.ts';
 import { columnName, e2ePage, layerOf, type Column } from './e2e-page.ts';
 import type { Ui } from './e2e-ui.ts';
@@ -38,9 +39,18 @@ async function main() {
   let opt;
   try {
     ({ values: opt } = parseArgs({ args: argv, options: { json: { type: 'boolean' }, strict: { type: 'boolean' }, list: { type: 'boolean' }, http: { type: 'boolean' },
-      scenario: { type: 'string', multiple: true }, 'report-dir': { type: 'string' }, main: { type: 'string' }, auth: { type: 'string' }, events: { type: 'boolean' }, ui: { type: 'string' }, merge: { type: 'string', multiple: true } } }));
+      scenario: { type: 'string', multiple: true }, 'report-dir': { type: 'string' }, main: { type: 'string' }, auth: { type: 'string' }, events: { type: 'boolean' }, ui: { type: 'string' }, merge: { type: 'string', multiple: true }, replay: { type: 'string' } } }));
   } catch (e) { return invalid((e as Error).message); }
   if (opt.list && (opt.http || opt.strict || opt['report-dir'] || opt.main || opt.auth || opt.events || opt.ui)) invalid('--list показывает план и не запускает прогон: с --http, --main, --auth, --events, --ui, --strict и --report-dir не сочетается');
+  let replay: { path: string; report: any } | undefined;
+  if (opt.replay !== undefined) {
+    const other = ['list', 'http', 'main', 'auth', 'events', 'ui', 'scenario', 'merge'].filter(k => (opt as any)[k] !== undefined);
+    if (other.length) invalid(`--replay берёт сценарии и условия из отчёта: с --${other.join(', --')} не сочетается`);
+    replay = { path: opt.replay, report: readReport('--replay', opt.replay).report };
+    const { args } = replay.report.run, bad = `--replay ${opt.replay}: в отчёте нет условий прогона (run.args): он снят до 1.30.0`;
+    if (!Array.isArray(args)) return invalid(bad);
+    try { Object.assign(opt, parseArgs({ args, options: { main: { type: 'string' }, auth: { type: 'string' }, events: { type: 'boolean' }, ui: { type: 'string' } } }).values); } catch { return invalid(bad); }
+  }
   if (opt.merge) {
     const other = ['list', 'http', 'main', 'auth', 'events', 'ui', 'scenario'].filter(k => (opt as any)[k] !== undefined);
     if (other.length) invalid(`--merge собирает готовые отчёты: с --${other.join(', --')} не сочетается`);
@@ -69,10 +79,18 @@ async function main() {
   const { stepScenarios } = await import('./emit-go-tests.ts');
   const catalog = planE2E(ir, files, stepScenarios);
   for (const id of opt.scenario ?? []) if (!catalog.some(x => x.id === id)) invalid(`нет сценария ${id}`);
+  const scenariosHash = hashScenarios(files.map(f => f.path));
+  if (replay) {
+    const r = replay.report, why = r.model !== fingerprint(ir) ? 'отчёт снят с другой модели' : r.scenariosHash !== scenariosHash ? 'с тех пор изменились сценарии'
+      : r.tools !== toolsVersion() ? `отчёт записан инструментами ${r.tools}, сейчас ${toolsVersion()}` : undefined;
+    if (why) throw new InputError({ code: 'e2e.snapshot', source: 'e2e', severity: 'error', message: `--replay ${replay.path}: ${why}; повторите прогон без --replay` });
+    opt.scenario = r.scenarios.filter((x: ScenarioResult) => x.status === 'failed' || x.status === 'error').map((x: ScenarioResult) => x.id);
+    if (!opt.scenario!.length) { report.log('Повторять нечего: в отчёте все сценарии прошли или пропущены'); return { schemaVersion: 1, replayed: 0 }; }
+  }
   const selected = opt.scenario ? catalog.filter(x => opt.scenario!.includes(x.id)) : catalog;
   if (!selected.length) invalid('в проекте нет сценариев');
-  if (opt.merge) return merge(opt.merge, opt['report-dir']!, ir, hashScenarios(files.map(f => f.path)), catalog);
-  if (opt.list) return list(catalog, selected);
+  if (opt.merge) return merge(opt.merge, opt['report-dir']!, ir, scenariosHash, catalog);
+  if (opt.list) return list(ir, catalog, selected);
 
   if (opt.events && profile.events?.broker !== 'kafka') invalid('--events: в профиле нет events.broker: kafka');
   const main = opt.main === undefined ? undefined : mainOf(opt.main, ir, oidc);
@@ -86,7 +104,8 @@ async function main() {
   process.on('SIGINT', stop); process.on('SIGTERM', stop);
   const environment: Record<string, unknown> = { transport: opt.ui ? 'browser' : 'tcp', storage: 'postgres', auth: oidc ? 'oidc' : 'headers', ...(oidc && { provider: 'keycloak' }), events: opt.events ? 'kafka' : 'outbox',
     ...(main ? { server: 'project', main: main.pkg, clock: 'system', ids: 'database', background: opt.events ? 'timers, relay' : 'timers' } : { server: 'test', clock: 'controlled', ids: 'scenario', background: opt.events ? 'relay' : 'off' }) };
-  const repeat = (id: string) => `npx specscript e2e ${opt.ui ? `--ui ${opt.ui}` : '--http'}${main ? ` --main ${main.pkg}` : ''}${oidc ? ' --auth oidc' : ''}${opt.events ? ' --events' : ''} --scenario ${id}`;
+  const args = [...(opt.ui ? ['--ui', opt.ui] : []), ...(main ? ['--main', main.pkg] : []), ...(oidc ? ['--auth', 'oidc'] : []), ...(opt.events ? ['--events'] : [])];
+  const repeat = (id: string) => `npx specscript e2e ${[...(opt.ui ? [] : ['--http']), ...args].join(' ')} --scenario ${id}`;
   const runnable = selected.filter(x => x.applicable);
   let checks: AccessCheck[] | undefined, delivery: Check[] | undefined, ui: Ui | undefined;
   try {
@@ -124,8 +143,8 @@ async function main() {
   const summary = summarize(catalog.length, results);
   const result = {
     schemaVersion: 1,
-    run: { id, startedAt: started.toISOString(), durationMs: Math.round(performance.now() - began), interrupted, cleanup, ...revision() },
-    model: fingerprint(ir), scenariosHash: hashScenarios(files.map(f => f.path)), tools: toolsVersion(), environment,
+    run: { id, startedAt: started.toISOString(), durationMs: Math.round(performance.now() - began), interrupted, cleanup, args, ...revision() },
+    model: fingerprint(ir), scenariosHash, tools: toolsVersion(), environment,
     layers: { [opt.ui ? 'ui' : 'http']: summary, ...(checks && { access: checkSummary(checks) }), ...(delivery && { delivery: checkSummary(delivery) }) },
     ...(checks && { access: checks }), ...(delivery && { delivery }), scenarios: results,
   };
@@ -216,13 +235,17 @@ function writePage(dir: string, columns: Column[]) {
   const book = existsSync('out/html/scenarios.html') ? to('out/html/scenarios.html') : undefined;
   writeFileSync(join(dir, 'e2e.html'), e2ePage(`${projectOf(loadProfile()).name}: сценарии через сервер`, columns, { ...(book && { book }), source: to('.') ? to('.') + '/' : '' }));
 }
+function readReport(flag: string, p: string): { file: string; report: any } {
+  const file = p.endsWith('.json') ? p : join(p, 'e2e.json');
+  let r: any;
+  try { r = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { return invalid(`${flag} ${p}: ${(e as Error).message}`); }
+  if (r?.schemaVersion !== 1 || !r.run || !Array.isArray(r.scenarios) || !(r.layers?.http ?? r.layers?.ui)) return invalid(`${flag} ${p}: не отчёт e2e (нужен e2e.json, schemaVersion 1)`);
+  return { file, report: r };
+}
 // Матрица: отчёты этой же модели и этих же сценариев. Другой отчёт остаётся в списке с причиной, но ячеек не заполняет.
 function merge(paths: string[], dir: string, ir: IR, scenarios: string, catalog: E2EScenario[]) {
   const model = fingerprint(ir), columns = paths.map((p): Column => {
-    const file = p.endsWith('.json') ? p : join(p, 'e2e.json');
-    let r: any;
-    try { r = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { return invalid(`--merge ${p}: ${(e as Error).message}`); }
-    if (r?.schemaVersion !== 1 || !Array.isArray(r.scenarios) || !(r.layers?.http ?? r.layers?.ui)) return invalid(`--merge ${p}: не отчёт e2e (нужен e2e.json, schemaVersion 1)`);
+    const { file, report: r } = readReport('--merge', p);
     const stale = r.model !== model ? 'отчёт снят с другой модели' : r.scenariosHash !== scenarios ? 'с тех пор изменились сценарии' : undefined;
     const from = relative(resolve(dir), resolve(dirname(file)));
     return { report: r, dir: from ? url(from) + '/' : '', ...(stale && { stale }) };
@@ -246,13 +269,16 @@ function merge(paths: string[], dir: string, ir: IR, scenarios: string, catalog:
 }
 const SOURCE = { response: 'ответ сервера', api: 'чтение через API', database: 'база', outbox: 'outbox', broker: 'брокер', timer: 'таймер', ui: 'экран', model: 'сверка с моделью' };
 
-function list(catalog: E2EScenario[], selected: E2EScenario[]) {
+function list(ir: IR, catalog: E2EScenario[], selected: E2EScenario[]) {
   const scenarios = selected.map(x => ({ id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, applicable: x.applicable,
     required: x.required, ...(x.reason && { reason: x.reason }),
     steps: x.steps.map(s => ({ operation: s.operation, kind: s.kind, transport: s.net ? 'network' : s.timer ? 'timer' : 'direct', ...((s.reason ?? s.gap) && { reason: s.reason ?? s.gap }) })) }));
   for (const s of scenarios) report.log(`${s.applicable ? s.required ? '●' : '◐' : '○'} ${s.id}${s.reason ? ` — ${s.reason}` : s.required ? '' : ` — ${s.steps.find(y => y.reason)?.reason}`}`);
   report.log(`\nСценариев: ${selected.length} из ${catalog.length}; ● полностью: ${scenarios.filter(s => s.required).length}; ◐ часть шагов: ${scenarios.filter(s => s.applicable && !s.required).length}; ○ не через сервер: ${scenarios.filter(s => !s.applicable).length}`);
-  return { schemaVersion: 1, catalog: catalog.length, selected: selected.length, scenarios };
+  const constructs = constructsOf(ir, selected);
+  report.log('\nЧто есть в сценариях (всего · через сервер · полностью):');
+  for (const c of constructs) report.log(`  ${c.name}: ${c.scenarios} · ${c.applicable} · ${c.required}`);
+  return { schemaVersion: 1, catalog: catalog.length, selected: selected.length, constructs, scenarios };
 }
 
 const hashScenarios = (paths: string[]) => { const h = createHash('sha256'); for (const p of paths) h.update(p).update('\0').update(readFileSync(p)); return h.digest('hex'); };

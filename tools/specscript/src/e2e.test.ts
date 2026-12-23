@@ -58,7 +58,7 @@ test('e2e --list: порядок постоянный, у команд тайм�
   assert.ok(a.result.scenarios.some((s: any) => s.id === 'inv/pay-part' && s.required && s.source.line > 0));
   const timer = a.result.scenarios.find((s: any) => !s.applicable);
   assert.match(timer.reason, /System/);
-  for (const args of [['--нет-такого'], ['--list', '--strict'], ['--scenario', 'нет/такого'], ['--main', './cmd/нет'], ['--main', '../other'], ['--auth', 'basic'], ['--list', '--auth', 'oidc'], ['--list', '--events'], ['--ui', 'x.ts', '--http'], ['--merge', 'нет'], ['--merge', 'нет', '--report-dir', 'x'], ['--merge', 'x', '--http', '--report-dir', 'x'], ['--ui', 'x.ts', '--auth', 'oidc'], ['лишнее']])
+  for (const args of [['--нет-такого'], ['--list', '--strict'], ['--scenario', 'нет/такого'], ['--main', './cmd/нет'], ['--main', '../other'], ['--auth', 'basic'], ['--list', '--auth', 'oidc'], ['--list', '--events'], ['--ui', 'x.ts', '--http'], ['--merge', 'нет'], ['--replay', 'нет'], ['--replay', 'x', '--http'], ['--merge', 'нет', '--report-dir', 'x'], ['--merge', 'x', '--http', '--report-dir', 'x'], ['--ui', 'x.ts', '--auth', 'oidc'], ['лишнее']])
     assert.deepEqual(doc(...args).diagnostics.map((d: any) => d.code), ['cli.option'], args.join(' '));
 });
 
@@ -223,6 +223,12 @@ test('e2e --merge: матрица отчётов — числа из JSON, ус�
     assert.deepEqual(d.result.failed, base.scenarios.slice(1, 3).map((s: any) => s.id));
     assert.deepEqual(d.result.scenarios[1].statuses, ['failed', 'failed']);
     assert.equal(d.result.passed, base.scenarios.length - 6);
+    // повтор: те же сценарии и условия; другой набор сценариев и отчёт без условий — отказ до запуска
+    const replay = (dir: string) => { const r = spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', '--replay', dir, '--json'], { cwd: VET, encoding: 'utf8', env: { ...env, SPEC_PG_URL: 'postgres://u:p@127.0.0.1:1/x' } }); return JSON.parse(r.stdout); };
+    assert.deepEqual(replay(join(dir, 'a')).result.scenarios.map((s: any) => s.id), base.scenarios.slice(1, 3).map((s: any) => s.id));
+    assert.deepEqual([replay(join(dir, 'old'))].map(x => [x.diagnostics[0].code, /изменились сценарии/.test(x.diagnostics[0].message)]), [['e2e.snapshot', true]]);
+    save('early', { ...base, run: { ...base.run, args: undefined } });
+    assert.match(replay(join(dir, 'early')).diagnostics[0].message, /нет условий прогона/);
     const page = JSON.parse(/<script type="application\/json" id="data">(.*?)<\/script>/s.exec(html)![1]);
     assert.deepEqual(page.columns.map((c: any) => c.name), ['сеть', 'сеть + Keycloak', 'сеть']);
     assert.deepEqual(page.columns[0].layer, base.layers.http);

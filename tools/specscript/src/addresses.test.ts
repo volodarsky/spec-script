@@ -135,7 +135,7 @@ test('mutate: номер — ошибка с командой перехода; 
   assert.equal(readFileSync(yaml, 'utf8'), stray);
 });
 
-test('имена: в diff — описание; Go, OpenAPI и схема те же; в книге — новый якорь и прежний номер', () => {
+test('имена: в diff — описание; код Go, OpenAPI и схема те же; в книге — новый якорь и прежний номер', () => {
   const named: Parts = { guards: ['@guard("input.n > 0", Bad, "positive")', GUARDS[1]], read: ['@readGuard("self.size > 0", "own")'],
     branches: ['@branch(#{ name: "big", when: "input.n > 5", to: St.Closed })', BRANCHES[1]] };
   const a = project(), b = project(named);
@@ -148,7 +148,10 @@ test('имена: в diff — описание; Go, OpenAPI и схема те �
   assert.deepEqual(files(join(a, 'go')), files(join(b, 'go')));
   // отметка генерации хранит отпечаток модели — он меняется с любой правкой; отпечатки файлов в ней сравниваются
   const text = (d: string, f: string) => readFileSync(join(d, 'go', f), 'utf8').replace(/^  "model": .*$/m, '');
-  for (const f of files(join(a, 'go'))) assert.equal(text(a, f), text(b, f), f);
+  // в комментарии проверки — её адрес: он следует имени; код под ним тот же
+  const code = (d: string, f: string) => (f.endsWith('zz_generation.json') ? '' : text(d, f).replace(/^(\t\/\/ \S+\.@guard)\.\S+: /gm, '$1: '));
+  for (const f of files(join(a, 'go'))) assert.equal(code(a, f), code(b, f), f);
+  assert.ok(files(join(b, 'go')).some(f => text(b, f).includes('// Doc.Move.@guard.positive: input.n > 0')));
   const md = readFileSync(join(b, 'out/model.md'), 'utf8');
   for (const anchor of ['evidence-doc-move-guard-positive', 'evidence-doc-move-guard-1', 'transition-doc-draft-move-big', 'transition-doc-draft-move-else', 'transition-doc-0'])
     assert.equal(md.split(`<a id="${anchor}"></a>`).length, 2, anchor);

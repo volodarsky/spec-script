@@ -57,11 +57,11 @@ func (s *DictService) createDiagnosis(ctx context.Context, st Store, actor Actor
 	if in.SortOrder < -2147483648 || in.SortOrder > 2147483647 {
 		return nil, specrt.ErrInvalidInput.With("sortOrder: вне диапазона int32")
 	}
-	// input.code.matches('^[a-z][a-z0-9_]*$')
+	// Diagnosis.CreateDiagnosis.@guard.code.DictionaryCodeInvalid: input.code.matches('^[a-z][a-z0-9_]*$')
 	if !(specrt.Matches(in.Code, "^[a-z][a-z0-9_]*$")) {
 		return nil, ErrDictionaryCodeInvalid
 	}
-	// !has(input.validFrom) || !has(input.validTo) || input.validFrom <= input.validTo
+	// Diagnosis.CreateDiagnosis.@guard.DictionaryPeriodInvalid: !has(input.validFrom) || !has(input.validTo) || input.validFrom <= input.validTo
 	if !(((in.ValidFrom == nil) || (in.ValidTo == nil)) || ((*in.ValidFrom) <= (*in.ValidTo))) {
 		return nil, ErrDictionaryPeriodInvalid
 	}
@@ -153,7 +153,7 @@ func (s *DictService) updateDiagnosis(ctx context.Context, st Store, actor Actor
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// !has(input.validFrom) || !has(input.validTo) || input.validFrom <= input.validTo
+	// Diagnosis.UpdateDiagnosis.@guard.DictionaryPeriodInvalid: !has(input.validFrom) || !has(input.validTo) || input.validFrom <= input.validTo
 	if !(((in.ValidFrom == nil) || (in.ValidTo == nil)) || ((*in.ValidFrom) <= (*in.ValidTo))) {
 		return nil, ErrDictionaryPeriodInvalid
 	}

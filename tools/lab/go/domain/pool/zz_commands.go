@@ -141,11 +141,11 @@ func (s *PoolService) TakeTx(ctx context.Context, st Store, actor Actor, x *Pool
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// input.n > 0
+	// Pool.Take.@guard.NothingFree: input.n > 0
 	if !(in.N > 0) {
 		return nil, ErrNothingFree
 	}
-	// input.n <= self.free
+	// Pool.Take.@guard.NotEnough: input.n <= self.free
 	if !(in.N <= x.Free) {
 		return nil, ErrNotEnough
 	}

@@ -82,15 +82,15 @@ func (s *VisitService) recordExam(ctx context.Context, st Store, actor Actor, x 
 		}
 		return st.Diagnosiss().Peek(ctx, *in.DiagnosisCode)
 	})
-	// size(input.examination) > 0
+	// Visit.RecordExam.@guard.examination.ExamEmpty: size(input.examination) > 0
 	if !(int64(utf8.RuneCountInString(in.Examination)) > 0) {
 		return nil, ErrExamEmpty
 	}
-	// actor.id in clinic.vetIds
+	// Visit.RecordExam.@guard.NotClinicVet: actor.id in clinic.vetIds
 	if !(slices.Contains(clinic().VetIds, actor.ID)) {
 		return nil, ErrNotClinicVet
 	}
-	// !has(input.diagnosisCode) || diagnosis.status == 'Active'
+	// Visit.RecordExam.@guard.DiagnosisInactive: !has(input.diagnosisCode) || diagnosis.status == 'Active'
 	if !((in.DiagnosisCode == nil) || (diagnosis().Status == DiagnosisStatusActive)) {
 		return nil, ErrDiagnosisInactive
 	}
@@ -175,19 +175,19 @@ func (s *VisitService) prescribe(ctx context.Context, st Store, actor Actor, x *
 	}
 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
-	// size(input.drug) > 0
+	// Visit.Prescribe.@guard.drug.DrugEmpty: size(input.drug) > 0
 	if !(int64(utf8.RuneCountInString(in.Drug)) > 0) {
 		return nil, ErrDrugEmpty
 	}
-	// size(input.dosage) > 0
+	// Visit.Prescribe.@guard.dosage.DosageEmpty: size(input.dosage) > 0
 	if !(int64(utf8.RuneCountInString(in.Dosage)) > 0) {
 		return nil, ErrDosageEmpty
 	}
-	// input.days >= 1
+	// Visit.Prescribe.@guard.days.DaysInvalid: input.days >= 1
 	if !(in.Days >= 1) {
 		return nil, ErrDaysInvalid
 	}
-	// actor.id in clinic.vetIds
+	// Visit.Prescribe.@guard.NotClinicVet: actor.id in clinic.vetIds
 	if !(slices.Contains(clinic().VetIds, actor.ID)) {
 		return nil, ErrNotClinicVet
 	}
@@ -269,15 +269,15 @@ func (s *VisitService) addService(ctx context.Context, st Store, actor Actor, x 
 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) })            // @ref clinic
 	service := specrt.Lazy(func() (*PriceItem, error) { return st.PriceItems().Peek(ctx, in.ServiceCode) }) // @ref service
-	// actor.id in clinic.vetIds || actor.id in clinic.nurseIds
+	// Visit.AddService.@guard.NotClinicStaff: actor.id in clinic.vetIds || actor.id in clinic.nurseIds
 	if !(slices.Contains(clinic().VetIds, actor.ID) || slices.Contains(clinic().NurseIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
-	// service.status == 'Active'
+	// Visit.AddService.@guard.ServiceInactive: service.status == 'Active'
 	if !(service().Status == PriceItemStatusActive) {
 		return nil, ErrServiceInactive
 	}
-	// !(input.serviceCode in self.serviceCodes)
+	// Visit.AddService.@guard.ServiceAlreadyAdded: !(input.serviceCode in self.serviceCodes)
 	if slices.Contains(x.ServiceCodes, in.ServiceCode) {
 		return nil, ErrServiceAlreadyAdded
 	}
@@ -355,11 +355,11 @@ func (s *VisitService) removeService(ctx context.Context, st Store, actor Actor,
 	}
 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
-	// actor.id in clinic.vetIds || actor.id in clinic.nurseIds
+	// Visit.RemoveService.@guard.NotClinicStaff: actor.id in clinic.vetIds || actor.id in clinic.nurseIds
 	if !(slices.Contains(clinic().VetIds, actor.ID) || slices.Contains(clinic().NurseIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
-	// input.serviceCode in self.serviceCodes
+	// Visit.RemoveService.@guard.ServiceNotAdded: input.serviceCode in self.serviceCodes
 	if !(slices.Contains(x.ServiceCodes, in.ServiceCode)) {
 		return nil, ErrServiceNotAdded
 	}
@@ -442,15 +442,15 @@ func (s *VisitService) vaccinate(ctx context.Context, st Store, actor Actor, x *
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) })        // @ref clinic
 	pet := specrt.Lazy(func() (*Pet, error) { return st.Pets().Get(ctx, x.PetID) })                     // @ref pet
 	vaccine := specrt.Lazy(func() (*Vaccine, error) { return st.Vaccines().Peek(ctx, in.VaccineCode) }) // @ref vaccine
-	// actor.id in clinic.vetIds || actor.id in clinic.nurseIds
+	// Visit.Vaccinate.@guard.NotClinicStaff: actor.id in clinic.vetIds || actor.id in clinic.nurseIds
 	if !(slices.Contains(clinic().VetIds, actor.ID) || slices.Contains(clinic().NurseIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
-	// vaccine.status == 'Active'
+	// Visit.Vaccinate.@guard.VaccineInactive: vaccine.status == 'Active'
 	if !(vaccine().Status == VaccineStatusActive) {
 		return nil, ErrVaccineInactive
 	}
-	// !(input.vaccineCode in self.vaccineCodes)
+	// Visit.Vaccinate.@guard.AlreadyVaccinated: !(input.vaccineCode in self.vaccineCodes)
 	if slices.Contains(x.VaccineCodes, in.VaccineCode) {
 		return nil, ErrAlreadyVaccinated
 	}
@@ -550,11 +550,11 @@ func (s *VisitService) complete(ctx context.Context, st Store, actor Actor, x *V
 		}
 		return list, nil
 	})
-	// actor.id in clinic.vetIds
+	// Visit.Complete.@guard.NotClinicVet: actor.id in clinic.vetIds
 	if !(slices.Contains(clinic().VetIds, actor.ID)) {
 		return nil, ErrNotClinicVet
 	}
-	// has(self.examination)
+	// Visit.Complete.@guard.ExamMissing: has(self.examination)
 	if !(x.Examination != nil) {
 		return nil, ErrExamMissing
 	}

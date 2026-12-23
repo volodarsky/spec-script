@@ -22,6 +22,7 @@ import { siteAddresses } from './addresses.ts';
 import { checkAnchor, checkExamples } from './reading/check-examples.ts';
 import { formatScaled, scaleNote } from './scale.ts';
 import { buildRel, loadProfile, type Profile } from './rel.ts';
+import { fieldColumns } from './impact-effects.ts';
 import { contextOverview, storageNavigation } from './reading/navigation.ts';
 import { conceptMarkdown, concepts } from './reading/concepts.ts';
 import { httpRoutes, allowedEnabled, allowedPlan } from './http.ts';
@@ -143,7 +144,25 @@ if (profile.journal) out.push('**Журнал действий.** Каждая �
   'с каким итогом, какие поля изменились (было → стало), какие события произошли и что создано. Запись делается вместе с изменениями — ' +
   'без записи команда не выполняется. Отказ по правилу тоже записывается. Записи журнала не меняются и не удаляются.');
 const label = (key: string, fallback: string) => labels[key] ?? fallback;
-const storage = navigation?.storage?.kind === 'postgres' ? storageNavigation(buildRel(ir, navigation), label) : undefined;
+const rel = navigation?.storage?.kind === 'postgres' ? buildRel(ir, navigation) : undefined;
+const storage = rel && storageNavigation(rel, label);
+// Связи команды: переходы, колонки изменяемых полей, ручной код. Точный адрес страницы (fsm-…, erc-…) — в title ссылки:
+// в Markdown такого места нет, там ссылка ведёт к разделу; в HTML её переводит html-book.ts.
+const columnsOf = rel && fieldColumns(rel), handlers = navigation?.handlers ?? [];
+const safe = (s: string) => s.replace(/[^a-zA-Z0-9_-]+/g, '-');
+const handledBy = (on: string) => handlers.filter(h => h.on === on).map(h => `${code(h.file)}${h.note ? ` — ${mdText(h.note)}` : ''}`);
+const linksOf = (name: string, cn: string, c: any): string[] => {
+  const out: string[] = [], g = statusGraph(ir, name), at = `fsm-${safe(name)}`, a = ir.aggregates[name];
+  const ways = [...g.creation.flatMap((x, i) => x.command === cn && x.aggregate === name ? [`[создание → ${stateL(a, x.to)}](#${id(name)}-states "${at}-create-${i}")`] : []),
+    ...g.edges.flatMap((e, i) => e.command === cn && e.to !== e.from ? [`[${stateL(a, e.from)} → ${stateL(a, e.to)}](#${id(name)}-states "${at}-edge-${i}")`] : [])];
+  if (ways.length) out.push(`переходы: ${ways.join(', ')}`);
+  const fields = [...new Set(branchesOf(c).flatMap((b: any) => [...Object.keys(b.set ?? {}), ...(b.to ? [a.stateField] : [])]))] as string[];
+  const cols = fields.flatMap(f => (columnsOf?.get(`${name}.${f}`) ?? []).map(x => { const [t, col] = x.split('.'); return `[${code(x)}](schema.md#t-${t} "erc-${t}-${col}")`; }));
+  if (cols.length) out.push(`колонки: ${cols.join(', ')}`);
+  const own = handledBy(`${name}.${cn}`);
+  if (own.length) out.push(`код вне модели (указан в \`profile.yaml\`): ${own.join('; ')}`);
+  return out;
+};
 if (navigation) {
   const graph = concepts(ir, navigation.contexts);
   if (navigation.contexts) out.push(contextOverview(navigation.contexts, label));
@@ -444,6 +463,9 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
     const agent = agentParams(c);
     if (agent.length) li.push(`**Пишет код агента** (impl): что команда делает с ${agent.map(p => `*${L(`${name}.${cn}.${p}`, p)}*`).join(', ')} — модель не описывает.`);
 
+    const links = navigation ? linksOf(name, cn, c) : [];
+    if (links.length) li.push('**Где это видно:**\n' + links.map(l => `   - ${l}`).join('\n'));
+
     const scs = byCommand.get(cn) ?? [];
     const ok = scs.filter(x => !('error' in x.sc.then)), bad = scs.filter(x => 'error' in x.sc.then);
     if (ok.length) li.push('**Примеры:** ' + ok.map(scLink).join(' · '));
@@ -542,7 +564,8 @@ for (const [an, a] of Object.entries<any>(ir.aggregates))
 for (const [e, fields] of Object.entries<any>(ir.events)) {
   out.push(heading(3, evL(e), e) + (describe(e) ? `\n\n${docs[e]}` : ''));
   out.push(`- **Поля:** ${Object.entries<any>(fields).map(([f, fd]) => `${eventFieldL(f)} — ${code(f)} (${typeText(fd)})`).join(', ')}.\n` +
-    `- **Публикуют:** ${(emitters.get(e) ?? []).map(x => { const [an, cn] = x.split('.'); return `[${cmdL(an, cn)}](#${id(cn)})`; }).join(', ') || '—'}.`);
+    `- **Публикуют:** ${(emitters.get(e) ?? []).map(x => { const [an, cn] = x.split('.'); return `[${cmdL(an, cn)}](#${id(cn)})`; }).join(', ') || '—'}.` +
+    (handlers.length ? `\n- **Обрабатывает:** ${handledBy(e).join('; ') || 'не указано'} (по списку \`handlers\` в \`profile.yaml\`; код инструменты не проверяют).` : ''));
 }
 
 // уведомления: кому и о чём сообщить (@notify), что снять (@unnotify)

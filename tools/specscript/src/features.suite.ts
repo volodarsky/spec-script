@@ -5813,8 +5813,7 @@ interface Notes {
   assert.ok(ens.some(m => /^put \(memory, шаг 1\)/.test(m)), JSON.stringify(ens));
   // 3. два отказа — в другом порядке (a = 50 нарушает оба)
   const swap = spoiled('порядок отказов', go => go.replace(
-    '\t// input.a < 10\n\tif !(in.A < 10) {\n\t\treturn nil, ErrBig\n\t}\n\t// input.a != 50\n\tif !(in.A != 50) {\n\t\treturn nil, ErrFifty\n\t}\n',
-    '\t// input.a != 50\n\tif !(in.A != 50) {\n\t\treturn nil, ErrFifty\n\t}\n\t// input.a < 10\n\tif !(in.A < 10) {\n\t\treturn nil, ErrBig\n\t}\n'));
+    /(\t\/\/ [^\n]*input\.a < 10\n\tif !\(in\.A < 10\) \{\n\t\treturn nil, ErrBig\n\t\}\n)(\t\/\/ [^\n]*input\.a != 50\n\tif !\(in\.A != 50\) \{\n\t\treturn nil, ErrFifty\n\t\}\n)/, '$2$1'));
   assert.ok(swap.some(m => /^pick \(memory, шаг 1\)/.test(m) && /Big/.test(m) && /Fifty/.test(m)), JSON.stringify(swap));
 });
 

@@ -61,11 +61,11 @@ func (s *StaffService) hire(ctx context.Context, st Store, actor Actor, in HireI
 	if !(specrt.OneOf(in.Position, PositionVet, PositionNurse, PositionReceptionist, PositionManager)) {
 		return nil, specrt.ErrInvalidInput
 	}
-	// input.employeeId.matches("^[0-9]{4,8}$")
+	// Staff.Hire.@guard.employeeId.EmployeeIdInvalid: input.employeeId.matches("^[0-9]{4,8}$")
 	if !(specrt.Matches(in.EmployeeID, "^[0-9]{4,8}$")) {
 		return nil, ErrEmployeeIdInvalid
 	}
-	// size(input.name) > 0
+	// Staff.Hire.@guard.name.NameEmpty: size(input.name) > 0
 	if !(int64(utf8.RuneCountInString(in.Name)) > 0) {
 		return nil, ErrNameEmpty
 	}

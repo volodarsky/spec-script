@@ -62,15 +62,15 @@ func (s *OwnerService) register(ctx context.Context, st Store, actor Actor, in R
 		v := specrt.LowerASCII(strings.TrimSpace(*in.Email))
 		in.Email = &v
 	}
-	// size(input.name) > 0
+	// Owner.Register.@guard.name.NameEmpty: size(input.name) > 0
 	if !(int64(utf8.RuneCountInString(in.Name)) > 0) {
 		return nil, ErrNameEmpty
 	}
-	// input.phone.matches("^\\+7[0-9]{10}$")
+	// Owner.Register.@guard.phone.PhoneInvalid: input.phone.matches("^\\+7[0-9]{10}$")
 	if !(specrt.Matches(in.Phone, "^\\+7[0-9]{10}$")) {
 		return nil, ErrPhoneInvalid
 	}
-	// !has(input.email) || input.email.matches("^[^@ ]+@[^@ .]+[.][^@ ]+$")
+	// Owner.Register.@guard.email.EmailInvalid: !has(input.email) || input.email.matches("^[^@ ]+@[^@ .]+[.][^@ ]+$")
 	if !((in.Email == nil) || specrt.Matches((*in.Email), "^[^@ ]+@[^@ .]+[.][^@ ]+$")) {
 		return nil, ErrEmailInvalid
 	}
@@ -161,19 +161,19 @@ func (s *OwnerService) updateContacts(ctx context.Context, st Store, actor Actor
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// size(input.name) > 0
+	// Owner.UpdateContacts.@guard.name.NameEmpty: size(input.name) > 0
 	if !(int64(utf8.RuneCountInString(in.Name)) > 0) {
 		return nil, ErrNameEmpty
 	}
-	// input.phone.matches("^\\+7[0-9]{10}$")
+	// Owner.UpdateContacts.@guard.phone.PhoneInvalid: input.phone.matches("^\\+7[0-9]{10}$")
 	if !(specrt.Matches(in.Phone, "^\\+7[0-9]{10}$")) {
 		return nil, ErrPhoneInvalid
 	}
-	// !has(input.email) || input.email.matches("^[^@ ]+@[^@ .]+[.][^@ ]+$")
+	// Owner.UpdateContacts.@guard.email.EmailInvalid: !has(input.email) || input.email.matches("^[^@ ]+@[^@ .]+[.][^@ ]+$")
 	if !((in.Email == nil) || specrt.Matches((*in.Email), "^[^@ ]+@[^@ .]+[.][^@ ]+$")) {
 		return nil, ErrEmailInvalid
 	}
-	// actor.role != 'Owner' || self.id == actor.id
+	// Owner.UpdateContacts.@guard.NotYourRecord: actor.role != 'Owner' || self.id == actor.id
 	if !((actor.Role != RoleOwner) || (x.ID == actor.ID)) {
 		return nil, ErrNotYourRecord
 	}
@@ -270,15 +270,15 @@ func (s *OwnerService) addPet(ctx context.Context, st Store, actor Actor, x *Own
 		}
 		return st.Breeds().Peek(ctx, *in.BreedCode)
 	})
-	// size(input.name) > 0
+	// Owner.AddPet.@guard.name.NameEmpty: size(input.name) > 0
 	if !(int64(utf8.RuneCountInString(in.Name)) > 0) {
 		return nil, ErrNameEmpty
 	}
-	// actor.role != 'Owner' || self.id == actor.id
+	// Owner.AddPet.@guard.NotYourRecord: actor.role != 'Owner' || self.id == actor.id
 	if !((actor.Role != RoleOwner) || (x.ID == actor.ID)) {
 		return nil, ErrNotYourRecord
 	}
-	// !has(input.breedCode) || breed.species == input.species
+	// Owner.AddPet.@guard.BreedOfOtherSpecies: !has(input.breedCode) || breed.species == input.species
 	if !((in.BreedCode == nil) || (breed().Species == in.Species)) {
 		return nil, ErrBreedOfOtherSpecies
 	}
@@ -369,7 +369,7 @@ func (s *OwnerService) block(ctx context.Context, st Store, actor Actor, x *Owne
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// size(input.reason) > 0
+	// Owner.Block.@guard.reason.ReasonEmpty: size(input.reason) > 0
 	if !(int64(utf8.RuneCountInString(in.Reason)) > 0) {
 		return nil, ErrReasonEmpty
 	}

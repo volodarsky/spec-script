@@ -65,7 +65,7 @@ func (s *LotService) createLot(ctx context.Context, st Store, actor Actor, in Cr
 	if in.Wagons < -2147483648 || in.Wagons > 2147483647 {
 		return nil, specrt.ErrInvalidInput.With("wagons: вне диапазона int32")
 	}
-	// input.norm >= 100
+	// Lot.CreateLot.@guard.norm.TooLight: input.norm >= 100
 	if !(in.Norm >= 100) {
 		return nil, ErrTooLight
 	}
@@ -75,12 +75,14 @@ func (s *LotService) createLot(ctx context.Context, st Store, actor Actor, in Cr
 	x.ID = s.IDs.New("Lot", "")
 	out.Created = append(out.Created, specrt.Ref{Aggregate: "Lot", ID: x.ID})
 
+	// @let weight — вес партии (т): input.wagons * input.norm
+	letWeight := func() int64 { return specrt.MulInt(in.Wagons, in.Norm) }
 	switch {
 	default:
-		var setWagons int64 = in.Wagons                       // wagons = input.wagons
-		var setNorm int64 = in.Norm                           // norm = input.norm
-		var setTons int64 = specrt.MulInt(in.Wagons, in.Norm) // tons = input.wagons * input.norm
-		var setPrice int64 = in.Price                         // price = input.price
+		var setWagons int64 = in.Wagons // wagons = input.wagons
+		var setNorm int64 = in.Norm     // norm = input.norm
+		var setTons int64 = letWeight() // tons = weight
+		var setPrice int64 = in.Price   // price = input.price
 		x.Wagons = setWagons
 		x.Norm = setNorm
 		x.Tons = setTons
@@ -237,15 +239,17 @@ func (s *LotService) ship(ctx context.Context, st Store, actor Actor, x *Lot, in
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// self.tons >= input.minTons
+	// Lot.Ship.@guard.TooLight: self.tons >= input.minTons
 	if !(x.Tons >= in.MinTons) {
 		return nil, ErrTooLight
 	}
 	out := &specrt.Outcome{}
 	var created []func() error
 
-	prev := specrt.Clone(x)                                            // до команды: self в @ensures
-	var evLotShipped_cost int64 = specrt.MulInt(x.Tons, x.Price) / 100 // LotShipped.cost = self.tons * self.price / 100
+	prev := specrt.Clone(x) // до команды: self в @ensures
+	// @let cost — стоимость (коп.): self.tons * self.price / 100
+	letCost := func() int64 { return specrt.MulInt(x.Tons, x.Price) / 100 }
+	var evLotShipped_cost int64 = letCost() // LotShipped.cost = cost
 	x.Status = LotStatusShipped
 	{
 		payload := LotShipped{LotID: x.ID, Tons: x.Tons, Cost: evLotShipped_cost}

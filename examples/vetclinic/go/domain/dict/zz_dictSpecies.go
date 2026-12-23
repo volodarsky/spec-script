@@ -68,7 +68,7 @@ func (s *DictService) updateDictSpecies(ctx context.Context, st Store, actor Act
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// !has(input.validFrom) || !has(input.validTo) || input.validFrom <= input.validTo
+	// DictSpecies.UpdateDictSpecies.@guard.DictionaryPeriodInvalid: !has(input.validFrom) || !has(input.validTo) || input.validFrom <= input.validTo
 	if !(((in.ValidFrom == nil) || (in.ValidTo == nil)) || ((*in.ValidFrom) <= (*in.ValidTo))) {
 		return nil, ErrDictionaryPeriodInvalid
 	}

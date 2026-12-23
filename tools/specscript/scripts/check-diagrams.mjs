@@ -303,9 +303,79 @@ try {
     await page.setViewportSize({ width, height: 900 });
     assert.deepEqual(await collisions(page, '.fsm'), []);
   }
+  // Сквозной маршрут (S3): правило → команда → переход → назад → колонка → команда → событие → обработчик и команда → сценарий
+  const ids = new Map();
+  for (const project of [vet, lab]) for (const name of ['model', 'schema']) {
+    await page.goto(file(project, name));
+    ids.set(file(project, name), new Set(await page.locator('[id]').evaluateAll(xs => xs.map(x => x.id))));
+  }
+  for (const project of [vet, lab]) {
+    await page.goto(file(project, 'model'));
+    const links = await page.locator('main a[href*="#fsm-"], main a[href*="#erc-"]').evaluateAll(xs => xs.map(a => new URL(a.getAttribute('href'), location.href).href));
+    assert.ok(links.some(h => h.includes('#erc-')) && links.some(h => h.includes('#fsm-')));
+    assert.deepEqual([...new Set(links)].filter(h => !ids.get(h.split('#')[0])?.has(decodeURIComponent(h.split('#')[1]))), []);
+  }
+  for (const reader of [page, mobile, plain]) {
+    await reader.goto(file(vet, 'model') + '#rule-invoice-withinchange');
+    await reader.locator('tr:has(#rule-invoice-withinchange) a[href="#pay"]').click();
+    const where = reader.locator('main li:has(> strong:text-is("Где это видно:"))').filter({ has: reader.locator('a[href="schema.html#erc-invoice-paid"]') }).first();
+    await where.locator('a[href="#fsm-Invoice-edge-0"]').click();
+    await visible(reader.locator('#fsm-Invoice-edge-0:target'));
+    await reader.goBack();
+    assert.ok(reader.url().endsWith('#pay'));
+    await where.locator('a[href="schema.html#erc-invoice-paid"]').focus();
+    await reader.keyboard.press('Enter');
+    const column = reader.locator('#erc-invoice-paid:target');
+    await visible(column);
+    await column.locator('a[href="model.html#pay"]').first().evaluate(a => { for (let d = a.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; });
+    await column.locator('a[href="model.html#pay"]').first().click();
+    await visible(reader.locator('#pay:target'));
+    await reader.locator('main li a[href="#paymentreceived"]').first().click();
+    const event = reader.locator('#paymentreceived + ul');
+    assert.match(await event.innerText(), /Обрабатывает:.*не указано/);
+    await event.locator('a[href="#pay"]').click();
+    await reader.locator('main li a[href="scenarios.html#sc-inv-pay-part"]:visible').first().click();
+    await visible(reader.locator('article[id="sc-inv-pay-part"]:target'));
+    await reader.goBack();
+    assert.ok(reader.url().endsWith('model.html#pay'));
+    assert.ok(await reader.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+  assert.match(await page.locator('#paybyinsurance ~ ul').first().innerText(), /указан в profile.yaml.*effects\.go/);
+  // «Назад» с другой страницы: фильтр, раскрытые ветки, масштаб, место и фокус прежние
+  for (const reader of [page, mobile]) {
+    await reader.goto(file(vet, 'model') + '#invoice-states');
+    const box = reader.locator('.states').filter({ has: reader.locator('.fsm[aria-label="Все статусы Invoice"]') });
+    await box.locator('[data-filter=status]').selectOption('Paid');
+    await box.getByRole('button', { name: '+', exact: true }).click();
+    await box.getByRole('button', { name: 'Все переходы' }).click();
+    const away = box.locator('#fsm-Invoice-edge-5 .witness a').first(), href = await away.getAttribute('href');
+    await away.scrollIntoViewIfNeeded();
+    const look = () => reader.evaluate(() => ({ y: Math.round(scrollY), open: [...document.querySelectorAll('details')].map(d => +d.open).join(''), dim: document.querySelectorAll('.lane.off').length,
+      zoom: [...document.querySelectorAll('.states')].map(b => b.dataset.zoom ?? '').join() }));
+    const was = await look();
+    assert.ok(was.dim && was.zoom.includes('large'));
+    await away.click();
+    await visible(reader.locator('.step:target, article:target').first());
+    await reader.goBack();
+    await reader.waitForFunction(h => document.activeElement?.getAttribute('href') === h, href);
+    assert.deepEqual(await look(), was);
+    await reader.goto(file(vet, 'schema') + '#erd-invoice');
+    await reader.locator('#erd-invoice .erd-col[href="#erc-invoice-paid"]').click();
+    await reader.getByRole('button', { name: 'Увеличить' }).click();
+    const view = () => reader.evaluate(() => { const p = document.querySelector('.erd-canvas'); return { x: p.scrollLeft, y: p.scrollTop, width: p.firstElementChild.style.width, info: document.querySelector('.erd output').textContent, page: Math.round(scrollY) }; });
+    const use = reader.locator('.erd output .erd-uses a[href="model.html#pay"]').first();
+    await use.scrollIntoViewIfNeeded();
+    const before = await view();
+    await use.click();
+    await visible(reader.locator('#pay:target'));
+    await reader.goBack();
+    await reader.waitForFunction(() => document.activeElement?.getAttribute('href') === 'model.html#pay');
+    assert.deepEqual(await view(), before);
+  }
   assert.deepEqual(errors, []);
   console.log('✔ Покрытие автоматов: доля веток на стрелке, примеры ветки, переход к шагу и назад');
   console.log('✔ ER: кто использует колонку, общая таблица, индексы и проверки');
   console.log('✔ Фильтры автомата и путь сценария с отказом');
+  console.log('✔ Маршрут от правила до сценария и обратно; «назад» возвращает фильтры, масштаб, место и фокус');
   console.log('✔ Поиск, сценарии проверок, контексты, агрегаты, автоматы и ER в Chrome, клавиатура, телефон, экспорт SVG и работа без JavaScript');
 } finally { await browser.close(); }

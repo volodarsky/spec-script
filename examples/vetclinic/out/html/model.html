@@ -755,6 +755,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>вид животного</code> ← <em>species</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Breed-create-0">создание → действует</a></li>
+<li>колонки: <a href="schema.html#erc-dict_breed-title"><code>dict_breed.title</code></a>, <a href="schema.html#erc-dict_breed-sort_order"><code>dict_breed.sort_order</code></a>, <a href="schema.html#erc-dict_breed-description"><code>dict_breed.description</code></a>, <a href="schema.html#erc-dict_breed-valid_from"><code>dict_breed.valid_from</code></a>, <a href="schema.html#erc-dict_breed-valid_to"><code>dict_breed.valid_to</code></a>, <a href="schema.html#erc-dict_breed-species"><code>dict_breed.species</code></a>, <a href="schema.html#erc-dict_breed-is_active"><code>dict_breed.is_active</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-breed-create">Администратор добавляет породу</a> · <a href="scenarios.html#sc-dict-breed-one-day">Порода может действовать ровно один день</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-breed-code">Код породы — латиницей</a> (DictionaryCodeInvalid) · <a href="scenarios.html#sc-dict-breed-period-reversed">Порода — «действует по» не раньше «действует с»</a> (DictionaryPeriodInvalid)</li>
 </ul>
@@ -797,6 +802,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>вид животного</code> ← <em>species</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-dict_breed-title"><code>dict_breed.title</code></a>, <a href="schema.html#erc-dict_breed-sort_order"><code>dict_breed.sort_order</code></a>, <a href="schema.html#erc-dict_breed-description"><code>dict_breed.description</code></a>, <a href="schema.html#erc-dict_breed-valid_from"><code>dict_breed.valid_from</code></a>, <a href="schema.html#erc-dict_breed-valid_to"><code>dict_breed.valid_to</code></a>, <a href="schema.html#erc-dict_breed-species"><code>dict_breed.species</code></a></li>
+</ul>
+</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
@@ -817,6 +826,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li>если <em>active</em> → «действует»</li>
 <li>если не <em>active</em> → «не действует»</li>
 </ol>
+</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Breed-edge-1">действует → не действует</a>, <a href="#fsm-Breed-edge-2">не действует → действует</a></li>
+<li>колонки: <a href="schema.html#erc-dict_breed-is_active"><code>dict_breed.is_active</code></a></li>
+</ul>
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
@@ -1019,6 +1033,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>цена, коп.</code> ← <em>price</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-PriceItem-create-0">создание → действует</a></li>
+<li>колонки: <a href="schema.html#erc-dict_service-title"><code>dict_service.title</code></a>, <a href="schema.html#erc-dict_service-sort_order"><code>dict_service.sort_order</code></a>, <a href="schema.html#erc-dict_service-description"><code>dict_service.description</code></a>, <a href="schema.html#erc-dict_service-valid_from"><code>dict_service.valid_from</code></a>, <a href="schema.html#erc-dict_service-valid_to"><code>dict_service.valid_to</code></a>, <a href="schema.html#erc-dict_service-price"><code>dict_service.price</code></a>, <a href="schema.html#erc-dict_service-is_active"><code>dict_service.is_active</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-service-price">Услуга прейскуранта — с ценой в копейках</a> · <a href="scenarios.html#sc-dict-service-price-one-day">Услуга прейскуранта может действовать ровно один день</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-service-price-period-reversed">Услуга прейскуранта — «действует по» не раньше «действует с»</a> (DictionaryPeriodInvalid) · <a href="scenarios.html#sc-dict-service-price-code-invalid">Код услуги — строчные латинские буквы, цифры и подчёркивание</a> (DictionaryCodeInvalid)</li>
 </ul>
@@ -1061,6 +1080,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>цена, коп.</code> ← <em>price</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-dict_service-title"><code>dict_service.title</code></a>, <a href="schema.html#erc-dict_service-sort_order"><code>dict_service.sort_order</code></a>, <a href="schema.html#erc-dict_service-description"><code>dict_service.description</code></a>, <a href="schema.html#erc-dict_service-valid_from"><code>dict_service.valid_from</code></a>, <a href="schema.html#erc-dict_service-valid_to"><code>dict_service.valid_to</code></a>, <a href="schema.html#erc-dict_service-price"><code>dict_service.price</code></a></li>
+</ul>
+</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
@@ -1081,6 +1104,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li>если <em>active</em> → «действует»</li>
 <li>если не <em>active</em> → «не действует»</li>
 </ol>
+</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-PriceItem-edge-1">действует → не действует</a>, <a href="#fsm-PriceItem-edge-2">не действует → действует</a></li>
+<li>колонки: <a href="schema.html#erc-dict_service-is_active"><code>dict_service.is_active</code></a></li>
+</ul>
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
@@ -1280,6 +1308,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Diagnosis-create-0">создание → действует</a></li>
+<li>колонки: <a href="schema.html#erc-dict_diagnosis-title"><code>dict_diagnosis.title</code></a>, <a href="schema.html#erc-dict_diagnosis-sort_order"><code>dict_diagnosis.sort_order</code></a>, <a href="schema.html#erc-dict_diagnosis-description"><code>dict_diagnosis.description</code></a>, <a href="schema.html#erc-dict_diagnosis-valid_from"><code>dict_diagnosis.valid_from</code></a>, <a href="schema.html#erc-dict_diagnosis-valid_to"><code>dict_diagnosis.valid_to</code></a>, <a href="schema.html#erc-dict_diagnosis-is_active"><code>dict_diagnosis.is_active</code></a></li>
+</ul>
+</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
@@ -1306,6 +1339,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-dict_diagnosis-title"><code>dict_diagnosis.title</code></a>, <a href="schema.html#erc-dict_diagnosis-sort_order"><code>dict_diagnosis.sort_order</code></a>, <a href="schema.html#erc-dict_diagnosis-description"><code>dict_diagnosis.description</code></a>, <a href="schema.html#erc-dict_diagnosis-valid_from"><code>dict_diagnosis.valid_from</code></a>, <a href="schema.html#erc-dict_diagnosis-valid_to"><code>dict_diagnosis.valid_to</code></a></li>
+</ul>
+</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
@@ -1326,6 +1363,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li>если <em>active</em> → «действует»</li>
 <li>если не <em>active</em> → «не действует»</li>
 </ol>
+</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Diagnosis-edge-1">действует → не действует</a>, <a href="#fsm-Diagnosis-edge-2">не действует → действует</a></li>
+<li>колонки: <a href="schema.html#erc-dict_diagnosis-is_active"><code>dict_diagnosis.is_active</code></a></li>
+</ul>
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
@@ -1519,6 +1561,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Vaccine-create-0">создание → действует</a></li>
+<li>колонки: <a href="schema.html#erc-dict_vaccine-title"><code>dict_vaccine.title</code></a>, <a href="schema.html#erc-dict_vaccine-sort_order"><code>dict_vaccine.sort_order</code></a>, <a href="schema.html#erc-dict_vaccine-description"><code>dict_vaccine.description</code></a>, <a href="schema.html#erc-dict_vaccine-valid_from"><code>dict_vaccine.valid_from</code></a>, <a href="schema.html#erc-dict_vaccine-valid_to"><code>dict_vaccine.valid_to</code></a>, <a href="schema.html#erc-dict_vaccine-is_active"><code>dict_vaccine.is_active</code></a></li>
+</ul>
+</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
@@ -1545,6 +1592,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-dict_vaccine-title"><code>dict_vaccine.title</code></a>, <a href="schema.html#erc-dict_vaccine-sort_order"><code>dict_vaccine.sort_order</code></a>, <a href="schema.html#erc-dict_vaccine-description"><code>dict_vaccine.description</code></a>, <a href="schema.html#erc-dict_vaccine-valid_from"><code>dict_vaccine.valid_from</code></a>, <a href="schema.html#erc-dict_vaccine-valid_to"><code>dict_vaccine.valid_to</code></a></li>
+</ul>
+</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
@@ -1565,6 +1616,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li>если <em>active</em> → «действует»</li>
 <li>если не <em>active</em> → «не действует»</li>
 </ol>
+</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Vaccine-edge-1">действует → не действует</a>, <a href="#fsm-Vaccine-edge-2">не действует → действует</a></li>
+<li>колонки: <a href="schema.html#erc-dict_vaccine-is_active"><code>dict_vaccine.is_active</code></a></li>
+</ul>
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
@@ -1739,6 +1795,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Отказ по статусу:</strong> «уволен» — <a href="#staffisdismissed">StaffIsDismissed</a> (конечные).</li>
 <li><strong>Меняет:</strong> <code>ФИО</code> ← <em>name</em>; <code>должность</code> ← <em>position</em>.</li>
 <li><strong>События:</strong> <a href="#staffhired">Сотрудник принят</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Staff-create-0">создание → работает</a></li>
+<li>колонки: <a href="schema.html#erc-staff-name"><code>staff.name</code></a>, <a href="schema.html#erc-staff-position"><code>staff.position</code></a>, <a href="schema.html#erc-staff-status"><code>staff.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-staff-hire">Принять врача на работу</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-staff-hire-id">Табельный номер — 4–8 цифр</a> (EmployeeIdInvalid) · <a href="scenarios.html#sc-staff-hire-twice">Табельный номер занят</a> (AlreadyExists) · <a href="scenarios.html#sc-staff-hire-name-empty">Без имени сотрудника на работу не принимают</a> (NameEmpty)</li>
 </ul>
@@ -1778,6 +1839,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «работает» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «уволен» — <a href="#staffisdismissed">StaffIsDismissed</a> (конечные).</li>
 <li><strong>Меняет:</strong> <code>должность</code> ← <em>position</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-staff-position"><code>staff.position</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-staff-position">Сменить должность</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-staff-dismissed-position">Уволенному должность не меняют</a> (StaffIsDismissed)</li>
 </ul>
@@ -1789,6 +1854,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Отказ по статусу:</strong> «уволен» — <a href="#staffisdismissed">StaffIsDismissed</a> (конечные).</li>
 <li><strong>Меняет:</strong> <code>дата увольнения</code> ← date(now).</li>
 <li><strong>События:</strong> <a href="#staffdismissed">Сотрудник уволен</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Staff-edge-0">работает → уволен</a></li>
+<li>колонки: <a href="schema.html#erc-staff-dismissed_on"><code>staff.dismissed_on</code></a>, <a href="schema.html#erc-staff-status"><code>staff.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-staff-dismiss">Уволить — дата увольнения сегодня</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-staff-dismissed-again">Уволенного не уволить снова</a> (StaffIsDismissed)</li>
 </ul>
@@ -2015,6 +2085,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Создаёт:</strong> «Владелец» в статусе «активен»; id — новый.</li>
 <li><strong>Меняет:</strong> <code>ФИО</code> ← <em>name</em>; <code>телефон</code> ← <em>phone</em>; <code>email</code> ← <em>email</em>.</li>
 <li><strong>События:</strong> <a href="#ownerregistered">Владелец зарегистрирован</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Owner-create-0">создание → активен</a></li>
+<li>колонки: <a href="schema.html#erc-owner-name"><code>owner.name</code></a>, <a href="schema.html#erc-owner-phone"><code>owner.phone</code></a>, <a href="schema.html#erc-owner-email"><code>owner.email</code></a>, <a href="schema.html#erc-owner-status"><code>owner.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a> · <a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-register-empty-name">Регистрация владельца без имени — отказ</a> (NameEmpty) · <a href="scenarios.html#sc-owner-register-phone-taken">Телефон уже у другого владельца</a> (PhoneTaken) · <a href="scenarios.html#sc-owner-register-email">Email — с @ и доменом</a> (EmailInvalid) · <a href="scenarios.html#sc-owner-register-phone-invalid">Телефон владельца — в формате +7XXXXXXXXXX</a> (PhoneInvalid)</li>
 </ul>
@@ -2078,6 +2153,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>ФИО</code> ← <em>name</em>; <code>телефон</code> ← <em>phone</em>; <code>email</code> ← <em>email</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-owner-name"><code>owner.name</code></a>, <a href="schema.html#erc-owner-phone"><code>owner.phone</code></a>, <a href="schema.html#erc-owner-email"><code>owner.email</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-contacts-blocked">Заблокированный владелец меняет свои контакты</a> · <a href="scenarios.html#sc-owner-contacts-self">Владелец меняет свои контакты</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-contacts-other">Чужие контакты владелец не меняет</a> (NotYourRecord) · <a href="scenarios.html#sc-owner-contacts-name-empty">Имя владельца не стирают</a> (NameEmpty) · <a href="scenarios.html#sc-owner-contacts-email-invalid">Email без «@» владелец не сохраняет</a> (EmailInvalid) · <a href="scenarios.html#sc-owner-contacts-phone-invalid">Новый телефон владельца — тоже в формате +7XXXXXXXXXX</a> (PhoneInvalid)</li>
 </ul>
@@ -2211,6 +2290,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «активен» → «заблокирован».</li>
 <li><strong>Отказ по статусу:</strong> «заблокирован» — <a href="#ownerblocked">OwnerBlocked</a>.</li>
 <li><strong>Меняет:</strong> <code>причина блокировки</code> ← <em>reason</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Owner-edge-0">активен → заблокирован</a></li>
+<li>колонки: <a href="schema.html#erc-owner-block_reason"><code>owner.block_reason</code></a>, <a href="schema.html#erc-owner-status"><code>owner.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-block">Управляющий блокирует владельца</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-block-twice">Заблокированного не заблокировать снова</a> (OwnerBlocked) · <a href="scenarios.html#sc-owner-block-reason-empty">Владельца блокируют только с причиной</a> (ReasonEmpty)</li>
 </ul>
@@ -2234,6 +2318,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «заблокирован» → «активен».</li>
 <li><strong>Отказ по статусу:</strong> «активен» — <a href="#ownernotblocked">OwnerNotBlocked</a>.</li>
 <li><strong>Меняет:</strong> <code>причина блокировки</code> ← нет значения.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Owner-edge-1">заблокирован → активен</a></li>
+<li>колонки: <a href="schema.html#erc-owner-block_reason"><code>owner.block_reason</code></a>, <a href="schema.html#erc-owner-status"><code>owner.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-unblock">Разблокировать — причина снимается</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-unblock-active">Активного не разблокировать</a> (OwnerNotBlocked)</li>
 </ul>
@@ -2645,6 +2734,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li>one-payment-added: размер <code>платежи</code> после = размер <code>платежи</code> до + 1</li>
 </ul>
 </li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Invoice-edge-0">выставлен → оплачен</a>, <a href="#fsm-Invoice-edge-1">выставлен → частично оплачен</a>, <a href="#fsm-Invoice-edge-5">частично оплачен → оплачен</a></li>
+<li>колонки: <a href="schema.html#erc-invoice-paid"><code>invoice.paid</code></a>, <a href="schema.html#erc-invoice_payments-method"><code>invoice_payments.method</code></a>, <a href="schema.html#erc-invoice_payments-amount"><code>invoice_payments.amount</code></a>, <a href="schema.html#erc-invoice_payments-paid_at"><code>invoice_payments.paid_at</code></a>, <a href="schema.html#erc-invoice-status"><code>invoice.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a> · <a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a> · <a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a> · <a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток</a> · <a href="scenarios.html#sc-inv-pay-change-card">Переплата до 100 ₽ картой — сдача, в учёт идёт остаток</a> · <a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a> · <a href="scenarios.html#sc-inv-pay-second-part">Ещё одна часть суммы — счёт остаётся частично оплаченным</a> · <a href="scenarios.html#sc-inv-pay-flow.1">Оплата по частям с отказом посередине — счёт оплачен — шаг 1</a> · <a href="scenarios.html#sc-inv-pay-flow.3">Оплата по частям с отказом посередине — счёт оплачен — шаг 3</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-overpay">Больше остатка заплатить нельзя</a> (Overpayment) · <a href="scenarios.html#sc-inv-overpay-limit">Переплата наличными больше 100 ₽ — отказ</a> (Overpayment) · <a href="scenarios.html#sc-inv-overpay-limit-card">Переплата картой больше 100 ₽ — отказ</a> (Overpayment) · <a href="scenarios.html#sc-inv-pay-zero">Сумма платежа — больше нуля</a> (AmountInvalid) · <a href="scenarios.html#sc-inv-pay-insurance-method">Страховкой — отдельной командой, с полисом</a> (UseInsurancePayment) · <a href="scenarios.html#sc-inv-pay-paid">Оплаченный счёт больше не оплачивают</a> (AlreadyPaid) · <a href="scenarios.html#sc-inv-pay-other-clinic">Регистратура другого филиала оплату не принимает</a> (NotClinicStaff) · <a href="scenarios.html#sc-inv-closed">Отменённый счёт не оплачивают</a> (InvoiceClosed) · <a href="scenarios.html#sc-inv-pay-flow.2">Оплата по частям с отказом посередине — счёт оплачен — шаг 2</a> (Overpayment)</li>
 </ul>
@@ -2761,6 +2855,12 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li>если <code>оплачено, коп.</code> + <em>сумма покрытия, коп.</em> = <code>сумма, коп.</code> → «оплачен»: <code>оплачено, коп.</code> ← <code>оплачено, коп.</code> + <em>сумма покрытия, коп.</em>; <code>платежи</code> ← <code>платежи</code> + {{method: «Insurance», amount: <em>сумма покрытия, коп.</em>, paidAt: now}}; <code>страховой полис</code> ← <em>номер полиса</em>; события: <a href="#insurancepaymentreceived">Оплата страховкой</a>, <a href="#invoicepaid">Счёт оплачен</a></li>
 <li>иначе → «частично оплачен»: <code>оплачено, коп.</code> ← <code>оплачено, коп.</code> + <em>сумма покрытия, коп.</em>; <code>платежи</code> ← <code>платежи</code> + {{method: «Insurance», amount: <em>сумма покрытия, коп.</em>, paidAt: now}}; <code>страховой полис</code> ← <em>номер полиса</em>; события: <a href="#insurancepaymentreceived">Оплата страховкой</a></li>
 </ol>
+</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Invoice-edge-2">выставлен → оплачен</a>, <a href="#fsm-Invoice-edge-3">выставлен → частично оплачен</a>, <a href="#fsm-Invoice-edge-7">частично оплачен → оплачен</a></li>
+<li>колонки: <a href="schema.html#erc-invoice-paid"><code>invoice.paid</code></a>, <a href="schema.html#erc-invoice_payments-method"><code>invoice_payments.method</code></a>, <a href="schema.html#erc-invoice_payments-amount"><code>invoice_payments.amount</code></a>, <a href="schema.html#erc-invoice_payments-paid_at"><code>invoice_payments.paid_at</code></a>, <a href="schema.html#erc-invoice-insurance_policy"><code>invoice.insurance_policy</code></a>, <a href="schema.html#erc-invoice-status"><code>invoice.status</code></a></li>
+<li>код вне модели (указан в <code>profile.yaml</code>): <code>go/impl/effects.go</code> — спрашивает страховую, покрывает ли полис сумму; данные не меняет</li>
+</ul>
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a> · <a href="scenarios.html#sc-inv-insurance-whole">Страховая покрывает весь счёт — он сразу оплачен</a> · <a href="scenarios.html#sc-inv-insurance-second-part">После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным</a> · <a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a> · <a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-insurance-denied">Страховая не подтвердила сумму — платежа нет</a> (InsuranceDenied) · <a href="scenarios.html#sc-inv-insurance-twice">Страховку по счёту применяют один раз</a> (InsuranceAlreadyUsed) · <a href="scenarios.html#sc-inv-insurance-overpay">Страховкой — не больше остатка</a> (Overpayment) · <a href="scenarios.html#sc-inv-insurance-paid">Оплаченный счёт страховкой не оплачивают</a> (AlreadyPaid) · <a href="scenarios.html#sc-inv-insurance-policy-empty">Страховая оплата — только с номером полиса</a> (PolicyEmpty) · <a href="scenarios.html#sc-inv-insurance-zero">Страховую оплату на 0 ₽ не принимают</a> (AmountInvalid) · <a href="scenarios.html#sc-inv-insurance-other-clinic">Страховую оплату проводит регистратура своего филиала</a> (NotClinicStaff)</li>
@@ -2889,6 +2989,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>причина отмены</code> ← <em>причина</em>.</li>
 <li><strong>События:</strong> <a href="#invoicecancelled">Счёт отменён</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Invoice-edge-4">выставлен → отменён</a></li>
+<li>колонки: <a href="schema.html#erc-invoice-cancel_reason"><code>invoice.cancel_reason</code></a>, <a href="schema.html#erc-invoice-status"><code>invoice.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-cancel-partly-paid">Счёт с платежами не отменяют</a> (HasPayments) · <a href="scenarios.html#sc-inv-cancel-paid">Оплаченный счёт не отменяют — только возврат</a> (HasPayments) · <a href="scenarios.html#sc-inv-cancel-other-clinic">Управляющий другого филиала счёт не отменит</a> (NotClinicStaff) · <a href="scenarios.html#sc-inv-cancel-reason-empty">Счёт отменяют только с причиной</a> (ReasonEmpty)</li>
 </ul>
@@ -2934,6 +3039,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>причина возврата</code> ← <em>причина</em>.</li>
 <li><strong>События:</strong> <a href="#invoicerefunded">Оплата возвращена</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Invoice-edge-9">частично оплачен → возвращён</a>, <a href="#fsm-Invoice-edge-10">оплачен → возвращён</a></li>
+<li>колонки: <a href="schema.html#erc-invoice-refund_reason"><code>invoice.refund_reason</code></a>, <a href="schema.html#erc-invoice-status"><code>invoice.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-refund">Возврат оплаченного счёта — целиком</a> · <a href="scenarios.html#sc-inv-refund-partly-paid">Частично оплаченный — возвращается всё оплаченное</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-refund-empty-reason">Возврат без причины — отказ</a> (ReasonEmpty) · <a href="scenarios.html#sc-inv-refund-unpaid">Без платежей возвращать нечего</a> (NothingToRefund) · <a href="scenarios.html#sc-inv-refund-other-clinic">Управляющий другого филиала возврат не делает</a> (NotClinicStaff)</li>
 </ul>
@@ -3367,6 +3477,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>осмотр</code> ← <em>осмотр</em>; <code>диагноз</code> ← <em>диагноз</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-visit-examination"><code>visit.examination</code></a>, <a href="schema.html#erc-visit-diagnosis_code"><code>visit.diagnosis_code</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-exam">Врач записывает осмотр и диагноз</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-exam-inactive-diagnosis">Недействующий диагноз не поставить</a> (DiagnosisInactive) · <a href="scenarios.html#sc-visit-exam-nurse">Осмотр записывает только врач филиала</a> (NotClinicVet) · <a href="scenarios.html#sc-visit-exam-empty">Осмотр без описания не записывают</a> (ExamEmpty)</li>
 </ul>
@@ -3425,6 +3539,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>назначения</code> ← <code>назначения</code> + {{drug: <em>препарат</em>, dosage: <em>как принимать</em>, days: <em>дней</em>}}.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-visit_prescriptions-drug"><code>visit_prescriptions.drug</code></a>, <a href="schema.html#erc-visit_prescriptions-dosage"><code>visit_prescriptions.dosage</code></a>, <a href="schema.html#erc-visit_prescriptions-days"><code>visit_prescriptions.days</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-prescribe">Врач назначает лечение</a> · <a href="scenarios.html#sc-visit-prescribe-one-day">Назначение на 1 день принимается</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-prescribe-days">Срок лечения — хотя бы день</a> (DaysInvalid) · <a href="scenarios.html#sc-visit-prescribe-drug-empty">Назначение без препарата не принимают</a> (DrugEmpty) · <a href="scenarios.html#sc-visit-prescribe-dosage-empty">Назначение без дозировки не принимают</a> (DosageEmpty) · <a href="scenarios.html#sc-visit-prescribe-other-clinic">Назначает врач своего филиала</a> (NotClinicVet)</li>
 </ul>
@@ -3499,6 +3617,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>услуги</code> ← <code>услуги</code> + {<em>услуга</em>}.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-visit_service_codes-value"><code>visit_service_codes.value</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-add-service-twice">Одну услугу — один раз</a> (ServiceAlreadyAdded) · <a href="scenarios.html#sc-visit-add-service-inactive">Недействующую услугу не отметить</a> (ServiceInactive) · <a href="scenarios.html#sc-visit-add-service-other-clinic">Медсестра другого филиала услугу не отметит</a> (NotClinicStaff) · <a href="scenarios.html#sc-visit-closed">Завершённый приём не меняется</a> (VisitClosed)</li>
 </ul>
@@ -3553,6 +3675,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>услуги</code> ← <code>услуги</code> без <em>услуга</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-visit_service_codes-value"><code>visit_service_codes.value</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-remove-service">Ошибочно отмеченную услугу убирают</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-remove-service-absent">Неотмеченную услугу не убрать</a> (ServiceNotAdded) · <a href="scenarios.html#sc-visit-remove-service-other-clinic">Услугу убирает персонал своего филиала</a> (NotClinicStaff)</li>
 </ul>
@@ -3596,6 +3722,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>прививки</code> ← <code>прививки</code> + {<em>вакцина</em>}; вызывает: <a href="#recordvaccination">Записать прививку</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-visit_vaccine_codes-value"><code>visit_vaccine_codes.value</code></a>, <a href="schema.html#erc-visit-status"><code>visit.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-vaccinate">Прививка — срок следующей через год, прежняя заменена</a> · <a href="scenarios.html#sc-visit-vaccinate-interval">Интервал прививок — по виду животного, как его задал администратор</a> · <a href="scenarios.html#sc-visit-vaccinate-active">Прививку сделали до срока — действующая прежняя тоже заменяется</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-vaccinate-twice">Одной вакциной на приёме — один раз</a> (AlreadyVaccinated) · <a href="scenarios.html#sc-visit-vaccinate-inactive">Недействующей вакциной не привить</a> (VaccineInactive) · <a href="scenarios.html#sc-visit-vaccinate-other-clinic">Прививку делает персонал своего филиала</a> (NotClinicStaff)</li>
 </ul>
@@ -3657,6 +3787,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>завершён</code> ← now; создаёт: счёт в статусе «выставлен» (<code>приём</code> ← <code>приём</code>, <code>филиал</code> ← <code>филиал</code>, <code>питомец</code> ← <code>питомец</code>, <code>владелец</code> ← <code>владелец</code>, <code>строки</code> ← {serviceCode: <code>код</code>, title: <code>название</code>, price: <code>цена, коп.</code>} по <code>услуги</code>, <code>сумма, коп.</code> ← сумма <code>цена, коп.</code> по <code>услуги</code>, <code>оплачено, коп.</code> ← 0, <code>платежи</code> ← пусто, <code>выставлен</code> ← now) — если <code>услуги</code> не пусто; вызывает: <a href="#completevisit">Завершить: приём окончен</a>.</li>
 <li><strong>События:</strong> <a href="#visitcompleted">Приём завершён</a>, <a href="#invoiceissued">Счёт выставлен</a> (о созданном).</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Visit-edge-1">идёт → завершён</a></li>
+<li>колонки: <a href="schema.html#erc-visit-completed_at"><code>visit.completed_at</code></a>, <a href="schema.html#erc-visit-status"><code>visit.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a> · <a href="scenarios.html#sc-visit-complete-no-services">Без оказанных услуг счёт не выставляется</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-complete-no-exam">Без осмотра приём не завершить</a> (ExamMissing) · <a href="scenarios.html#sc-visit-complete-not-checked-in">Запись без отметки о приходе приёмом не завершить</a> (NotCheckedIn) · <a href="scenarios.html#sc-visit-complete-requested">По заявке приём не завершить</a> (NotCheckedIn) · <a href="scenarios.html#sc-visit-complete-other-clinic">Приём завершает врач своего филиала</a> (NotClinicVet)</li>
 </ul>
@@ -4014,6 +4149,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>напомнили за неделю</code> ← now.</li>
 <li><strong>События:</strong> <a href="#vaccinationduesoon">Скоро срок прививки</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-vaccination-reminded_soon_at"><code>vaccination.reminded_soon_at</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-vacc-remind-soon">За неделю до срока — напоминание</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-vacc-remind-soon-early">Раньше чем за неделю не напоминают</a> (NotDueSoon) · <a href="scenarios.html#sc-vacc-remind-soon-twice">За неделю напоминают один раз</a> (AlreadyRemindedSoon) · <a href="scenarios.html#sc-vacc-overdue-no-remind">Просроченной не напоминают за неделю</a> (AlreadyOverdue)</li>
 </ul>
@@ -4056,6 +4195,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>напомнили в срок</code> ← now.</li>
 <li><strong>События:</strong> <a href="#vaccinationdue">Срок прививки</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-vaccination-reminded_due_at"><code>vaccination.reminded_due_at</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-vacc-remind-due">В день срока — напоминание записаться</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-vacc-remind-due-early">До срока «в срок» не напоминают</a> (NotDueYet) · <a href="scenarios.html#sc-vacc-remind-due-twice">В срок напоминают один раз</a> (AlreadyRemindedDue) · <a href="scenarios.html#sc-vacc-overdue-no-remind-due">Просроченной не напоминают в срок</a> (AlreadyOverdue) · <a href="scenarios.html#sc-vacc-renewed">О заменённой прививке не напоминают</a> (VaccinationRenewed)</li>
 </ul>
@@ -4096,6 +4239,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>События:</strong> <a href="#vaccinationoverdue">Прививка просрочена</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Vaccination-edge-0">действует → просрочена</a></li>
+<li>колонки: <a href="schema.html#erc-vaccination-status"><code>vaccination.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-vacc-overdue">На следующий день после срока — просрочена</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-vacc-overdue-due-day">В день срока ещё не просрочена</a> (NotOverdueYet) · <a href="scenarios.html#sc-vacc-overdue-twice">Просрочку отмечают один раз</a> (AlreadyOverdue)</li>
 </ul>
@@ -4120,6 +4268,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «действует», «просрочена» → «заменена новой».</li>
 <li><strong>Отказ по статусу:</strong> «заменена новой» — <a href="#vaccinationrenewed">VaccinationRenewed</a> (конечные).</li>
 <li><strong>События:</strong> <a href="#vaccinationreplaced">Прививка заменена новой</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Vaccination-edge-1">действует → заменена новой</a>, <a href="#fsm-Vaccination-edge-2">просрочена → заменена новой</a></li>
+<li>колонки: <a href="schema.html#erc-vaccination-status"><code>vaccination.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
 <h3 id="vaccination-views"><a id="9-5-представления"></a>9.5. Представления</h3>
@@ -4436,6 +4589,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>кличка</code> ← <em>name</em>; <code>дата рождения</code> ← <em>birthDate</em>; <code>окрас</code> ← <em>color</em>; <code>особые приметы</code> ← <em>specialMarks</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-pet-name"><code>pet.name</code></a>, <a href="schema.html#erc-pet-birth_date"><code>pet.birth_date</code></a>, <a href="schema.html#erc-pet-extra"><code>pet.extra</code></a>, <a href="schema.html#erc-pet-extra"><code>pet.extra</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-update">Владелец уточняет сведения о питомце</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-update-other">Чужого питомца владелец не меняет</a> (NotYourPet) · <a href="scenarios.html#sc-pet-update-name-empty">Кличку питомца не стирают</a> (NameEmpty)</li>
 </ul>
@@ -4476,6 +4633,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «жив» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «умер» — <a href="#petdeceased">PetDeceased</a> (конечные).</li>
 <li><strong>Меняет:</strong> <code>номер чипа</code> ← <em>chipNumber</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-pet-chip_number"><code>pet.chip_number</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-chip">Врач записывает номер чипа</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-chip-taken">Номер чипа уже у другого питомца</a> (ChipTaken) · <a href="scenarios.html#sc-pet-chip-invalid">Номер чипа — 15 цифр</a> (ChipInvalid)</li>
 </ul>
@@ -4508,6 +4669,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>аллергии</code> ← <code>аллергии</code> + {<em>allergy</em>}.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-pet-allergies"><code>pet.allergies</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-allergy">Медсестра добавляет аллергию</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-allergy-known">Аллергия уже записана</a> (AllergyKnown) · <a href="scenarios.html#sc-pet-deceased-update">Сведения умершего питомца не меняются</a> (PetDeceased) · <a href="scenarios.html#sc-pet-allergy-empty">Пустую аллергию не записывают</a> (NameEmpty)</li>
 </ul>
@@ -4548,6 +4713,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>аллергии</code> ← <code>аллергии</code> без <em>allergy</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-pet-allergies"><code>pet.allergies</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-allergy-remove">Врач убирает аллергию</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-allergy-remove-unknown">Убрать можно только записанную аллергию</a> (AllergyUnknown)</li>
 </ul>
@@ -4573,6 +4742,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «жив» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «умер» — <a href="#petdeceased">PetDeceased</a> (конечные).</li>
 <li><strong>Меняет:</strong> <code>дополнительные сведения</code> ← merge(<code>дополнительные сведения</code>, <em>extra</em>).</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-pet-extra"><code>pet.extra</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-extra">Дополнительные сведения — поверх прежних, пустое удаляет</a></li>
 </ul>
 <h4 id="recordvaccination"><a id="записать-прививку-recordvaccination"></a>Записать прививку · <code>RecordVaccination</code></h4>
@@ -4584,6 +4757,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Отказ по статусу:</strong> «умер» — <a href="#petdeceased">PetDeceased</a> (конечные).</li>
 <li><strong>Меняет:</strong> создаёт: прививка в статусе «действует» (<code>питомец</code> ← <code>номер питомца</code>, <code>владелец</code> ← <code>владелец</code>, <code>филиал</code> ← <em>clinicId</em>, <code>приём</code> ← <em>visitId</em>, <code>вакцина</code> ← <em>vaccineCode</em>, <code>сделана</code> ← date(now), <code>срок следующей</code> ← date(now) + <code>вид.интервал прививок, дней</code> дн.); для каждого из <code>vaccinations</code>, где <code>прививка.вакцина</code> = <em>vaccineCode</em> <strong>и</strong> <code>прививка.статус</code> ∈ {«действует», «просрочена»}: <a href="#renew">Заменить новой</a>.</li>
 <li><strong>События:</strong> <a href="#vaccinationgiven">Прививка сделана</a> (о созданном).</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-pet-status"><code>pet.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
 <h4 id="markdeceased"><a id="отметить-смерть-markdeceased"></a>Отметить смерть · <code>MarkDeceased</code></h4>
@@ -4594,6 +4771,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Отказ по статусу:</strong> «умер» — <a href="#petdeceased">PetDeceased</a> (конечные).</li>
 <li><strong>Меняет:</strong> <code>дата смерти</code> ← date(now); для каждого из <code>appointments</code>, где <code>запись на приём.статус</code> ∈ {«заявка», «подтверждена»}: <a href="#cancelfordeceased">Отменить: питомец умер</a>.</li>
 <li><strong>События:</strong> <a href="#petdied">Питомец умер</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Pet-edge-1">жив → умер</a></li>
+<li>колонки: <a href="schema.html#erc-pet-died_on"><code>pet.died_on</code></a>, <a href="schema.html#erc-pet-status"><code>pet.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-pet-died">Смерть питомца отменяет его будущие записи</a> · <a href="scenarios.html#sc-appt-pet-died-in-visit">Запись, по которой питомец уже пришёл, при его смерти не отменяется</a> · <a href="scenarios.html#sc-pet-died">Врач отмечает смерть питомца</a></li>
 </ul>
 <h3 id="pet-views"><a id="10-5-представления"></a>10.5. Представления</h3>
@@ -5086,6 +5268,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>филиал</code> ← <em>clinicId</em>; <code>питомец</code> ← <em>petId</em>; <code>владелец</code> ← <em>ownerId</em>; <code>врач</code> ← <em>vetId</em>; <code>начало</code> ← <em>startsAt</em>; <code>причина обращения</code> ← <em>reason</em>.</li>
 <li><strong>События:</strong> <a href="#appointmentrequested">Заявка на приём</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Appointment-create-0">создание → заявка</a></li>
+<li>колонки: <a href="schema.html#erc-appointment-clinic_id"><code>appointment.clinic_id</code></a>, <a href="schema.html#erc-appointment-pet_id"><code>appointment.pet_id</code></a>, <a href="schema.html#erc-appointment-owner_id"><code>appointment.owner_id</code></a>, <a href="schema.html#erc-appointment-vet_id"><code>appointment.vet_id</code></a>, <a href="schema.html#erc-appointment-starts_at"><code>appointment.starts_at</code></a>, <a href="schema.html#erc-appointment-reason"><code>appointment.reason</code></a>, <a href="schema.html#erc-appointment-status"><code>appointment.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a> · <a href="scenarios.html#sc-appt-request-slot-freed">Время отменённой записи снова свободно</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-request-other-pet">Чужого питомца не записать</a> (NotYourPet) · <a href="scenarios.html#sc-appt-request-as-other">Владелец записывает только от своего имени</a> (NotYourRecord) · <a href="scenarios.html#sc-appt-request-blocked">Заблокированный владелец не записывается</a> (OwnerBlocked) · <a href="scenarios.html#sc-appt-request-deceased">Умершего питомца не записать</a> (PetDeceased) · <a href="scenarios.html#sc-appt-request-suspended">В закрытый филиал не записать</a> (ClinicSuspended) · <a href="scenarios.html#sc-appt-request-not-clinic-vet">Врач — из этого филиала</a> (NotClinicVet) · <a href="scenarios.html#sc-appt-request-past">На прошедшее время не записать</a> (StartsInPast) · <a href="scenarios.html#sc-appt-request-now">На текущий момент не записать — время уже наступило</a> (StartsInPast) · <a href="scenarios.html#sc-appt-request-slot-taken">У врача на это время уже есть запись</a> (SlotTaken) · <a href="scenarios.html#sc-appt-request-reason-empty">Заявка — только с причиной обращения</a> (ReasonEmpty)</li>
 </ul>
@@ -5259,6 +5446,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>филиал</code> ← <em>clinicId</em>; <code>питомец</code> ← <em>petId</em>; <code>владелец</code> ← <em>ownerId</em>; <code>врач</code> ← <em>vetId</em>; <code>начало</code> ← <em>startsAt</em>; <code>причина обращения</code> ← <em>reason</em>.</li>
 <li><strong>События:</strong> <a href="#appointmentconfirmed">Запись подтверждена</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Appointment-create-1">создание → подтверждена</a></li>
+<li>колонки: <a href="schema.html#erc-appointment-clinic_id"><code>appointment.clinic_id</code></a>, <a href="schema.html#erc-appointment-pet_id"><code>appointment.pet_id</code></a>, <a href="schema.html#erc-appointment-owner_id"><code>appointment.owner_id</code></a>, <a href="schema.html#erc-appointment-vet_id"><code>appointment.vet_id</code></a>, <a href="schema.html#erc-appointment-starts_at"><code>appointment.starts_at</code></a>, <a href="schema.html#erc-appointment-reason"><code>appointment.reason</code></a>, <a href="schema.html#erc-appointment-status"><code>appointment.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-book-now">Запись на текущий момент — отказ, время уже наступило</a> (StartsInPast) · <a href="scenarios.html#sc-appt-book-other-clinic">Регистратура записывает только в свой филиал</a> (NotClinicStaff) · <a href="scenarios.html#sc-appt-book-reason-empty">Запись — только с причиной обращения</a> (ReasonEmpty) · <a href="scenarios.html#sc-appt-book-owner-blocked">Записать нельзя — владелец заблокирован</a> (OwnerBlocked) · <a href="scenarios.html#sc-appt-book-pet-deceased">Записать нельзя — питомец умер</a> (PetDeceased) · <a href="scenarios.html#sc-appt-book-clinic-suspended">Записать нельзя — филиал временно закрыт</a> (ClinicSuspended) · <a href="scenarios.html#sc-appt-book-vet-other-clinic">Записать нельзя — врач не работает в этом филиале</a> (NotClinicVet)</li>
 </ul>
@@ -5401,6 +5593,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>филиал</code> ← <em>clinicId</em>; <code>питомец</code> ← <em>petId</em>; <code>владелец</code> ← <em>ownerId</em>; <code>врач</code> ← <em>vetId</em>; <code>начало</code> ← now; <code>пришёл в</code> ← now; <code>причина обращения</code> ← <em>reason</em>.</li>
 <li><strong>События:</strong> <a href="#appointmentcheckedin">Питомец пришёл</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Appointment-create-2">создание → пришёл</a></li>
+<li>колонки: <a href="schema.html#erc-appointment-clinic_id"><code>appointment.clinic_id</code></a>, <a href="schema.html#erc-appointment-pet_id"><code>appointment.pet_id</code></a>, <a href="schema.html#erc-appointment-owner_id"><code>appointment.owner_id</code></a>, <a href="schema.html#erc-appointment-vet_id"><code>appointment.vet_id</code></a>, <a href="schema.html#erc-appointment-starts_at"><code>appointment.starts_at</code></a>, <a href="schema.html#erc-appointment-checked_in_at"><code>appointment.checked_in_at</code></a>, <a href="schema.html#erc-appointment-reason"><code>appointment.reason</code></a>, <a href="schema.html#erc-appointment-status"><code>appointment.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-walk-in">Пришли без записи — сразу «пришёл»</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-walk-in-reason-empty">Без записи — тоже с причиной обращения</a> (ReasonEmpty) · <a href="scenarios.html#sc-appt-walk-in-other-clinic">Без записи оформляет регистратура своего филиала</a> (NotClinicStaff) · <a href="scenarios.html#sc-appt-walk-in-owner-blocked">Без записи не принять — владелец заблокирован</a> (OwnerBlocked) · <a href="scenarios.html#sc-appt-walk-in-pet-deceased">Без записи не принять — питомец умер</a> (PetDeceased) · <a href="scenarios.html#sc-appt-walk-in-clinic-suspended">Без записи не принять — филиал временно закрыт</a> (ClinicSuspended) · <a href="scenarios.html#sc-appt-walk-in-vet-other-clinic">Без записи не принять — врач не работает в этом филиале</a> (NotClinicVet)</li>
 </ul>
@@ -5510,6 +5707,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>События:</strong> <a href="#appointmentconfirmed">Запись подтверждена</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Appointment-edge-0">заявка → подтверждена</a></li>
+<li>колонки: <a href="schema.html#erc-appointment-status"><code>appointment.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-confirm">Регистратура подтверждает заявку — владельцу уведомление</a> · <a href="scenarios.html#sc-appt-confirm-manager">Управляющий филиала подтверждает заявку</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-confirm-twice">Подтверждённую не подтверждают снова</a> (AlreadyConfirmed) · <a href="scenarios.html#sc-appt-confirm-other-clinic">Подтверждает регистратура своего филиала</a> (NotClinicStaff) · <a href="scenarios.html#sc-appt-confirm-checked-in">Пришедшего не подтверждают</a> (AlreadyCheckedIn) · <a href="scenarios.html#sc-appt-confirm-vet">Врач филиала заявку не подтверждает — только регистратура или управляющий</a> (NotClinicStaff)</li>
 </ul>
@@ -5547,6 +5749,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>причина отмены</code> ← <em>reason</em>.</li>
 <li><strong>События:</strong> <a href="#appointmentcancelled">Запись отменена</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Appointment-edge-1">заявка → отменена</a>, <a href="#fsm-Appointment-edge-4">подтверждена → отменена</a></li>
+<li>колонки: <a href="schema.html#erc-appointment-cancel_reason"><code>appointment.cancel_reason</code></a>, <a href="schema.html#erc-appointment-status"><code>appointment.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-cancel-owner">Владелец отменяет за сутки — уведомление о записи снимается</a> · <a href="scenarios.html#sc-appt-cancel-2h">Владелец отменяет ровно за 2 часа до начала — можно</a> · <a href="scenarios.html#sc-appt-cancel-reception-late">Регистратура отменяет и в последний момент</a> · <a href="scenarios.html#sc-appt-cancel-manager">Управляющий филиала отменяет запись и в последний момент</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-cancel-owner-late">Позже чем за 2 часа владелец не отменяет</a> (CancelTooLate) · <a href="scenarios.html#sc-appt-cancel-owner-other">Чужую запись владелец не отменяет</a> (NotYourAppointment) · <a href="scenarios.html#sc-appt-cancel-checked-in">После прихода запись не отменить</a> (AlreadyCheckedIn) · <a href="scenarios.html#sc-appt-cancel-closed">Закрытая запись не меняется</a> (AppointmentClosed) · <a href="scenarios.html#sc-appt-cancel-reason-empty">Запись отменяют только с причиной</a> (ReasonEmpty) · <a href="scenarios.html#sc-appt-cancel-vet">Врач филиала запись не отменяет — только регистратура или управляющий</a> (NotClinicStaff)</li>
 </ul>
@@ -5626,6 +5833,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>пришёл в</code> ← now.</li>
 <li><strong>События:</strong> <a href="#appointmentcheckedin">Питомец пришёл</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Appointment-edge-5">подтверждена → пришёл</a></li>
+<li>колонки: <a href="schema.html#erc-appointment-checked_in_at"><code>appointment.checked_in_at</code></a>, <a href="schema.html#erc-appointment-status"><code>appointment.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-check-in">Регистратура отмечает приход — напоминание снимается</a> · <a href="scenarios.html#sc-appt-check-in-manager">Управляющий филиала отмечает приход</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-check-in-unconfirmed">Неподтверждённая заявка — сначала подтвердить</a> (NotConfirmed) · <a href="scenarios.html#sc-appt-check-in-twice">Приход отмечают один раз</a> (AlreadyCheckedIn) · <a href="scenarios.html#sc-appt-check-in-vet">Врач филиала приход не отмечает — только регистратура или управляющий</a> (NotClinicStaff)</li>
 </ul>
@@ -5658,6 +5870,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>начало</code> ← <em>startsAt</em>; <code>врач</code> ← <em>vetId</em>; <code>напоминание отправлено</code> ← нет значения.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-appointment-starts_at"><code>appointment.starts_at</code></a>, <a href="schema.html#erc-appointment-vet_id"><code>appointment.vet_id</code></a>, <a href="schema.html#erc-appointment-reminded_at"><code>appointment.reminded_at</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-reschedule">Перенос к другому врачу — напоминание придёт заново</a> · <a href="scenarios.html#sc-appt-reschedule-request">Заявку тоже можно перенести — она остаётся заявкой</a> · <a href="scenarios.html#sc-appt-reschedule-manager">Управляющий филиала переносит запись</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-reschedule-other-vet">Перенести можно только к врачу этого филиала</a> (NotClinicVet) · <a href="scenarios.html#sc-appt-reschedule-now">Перенос на текущий момент — отказ, время уже наступило</a> (StartsInPast) · <a href="scenarios.html#sc-appt-reschedule-checked-in">После прихода не переносят</a> (AlreadyCheckedIn) · <a href="scenarios.html#sc-appt-reschedule-vet">Врач филиала запись не переносит — только регистратура или управляющий</a> (NotClinicStaff)</li>
 </ul>
@@ -5719,6 +5935,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>напоминание отправлено</code> ← now.</li>
 <li><strong>События:</strong> <a href="#appointmentreminder">Напоминание о приёме</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-appointment-reminded_at"><code>appointment.reminded_at</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-remind">Напоминание — за сутки до начала</a> · <a href="scenarios.html#sc-appt-remind-24h">Напоминание ровно за сутки до начала — отправляется</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-remind-early">Раньше чем за сутки не напоминают</a> (TooEarlyToRemind) · <a href="scenarios.html#sc-appt-remind-twice">Напоминают один раз</a> (AlreadyReminded) · <a href="scenarios.html#sc-appt-remind-requested">Неподтверждённой заявке не напоминают</a> (NotConfirmed)</li>
 </ul>
@@ -5761,6 +5981,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>События:</strong> <a href="#appointmentmissed">Питомец не пришёл</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Appointment-edge-6">подтверждена → не пришёл</a></li>
+<li>колонки: <a href="schema.html#erc-appointment-status"><code>appointment.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-no-show">Не пришёл за 30 минут — неявка</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-no-show-early">Через 20 минут — ещё ждём</a> (TooEarlyForNoShow) · <a href="scenarios.html#sc-appt-no-show-checked-in">Пришедшего неявкой не отметить</a> (AlreadyCheckedIn)</li>
 </ul>
@@ -5790,6 +6015,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Меняет:</strong> <code>причина отмены</code> ← «не подтверждена».</li>
 <li><strong>События:</strong> <a href="#appointmentcancelled">Запись отменена</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Appointment-edge-2">заявка → отменена</a></li>
+<li>колонки: <a href="schema.html#erc-appointment-cancel_reason"><code>appointment.cancel_reason</code></a>, <a href="schema.html#erc-appointment-status"><code>appointment.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-expire-request">Заявку не подтвердили до начала — она отменяется</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-expire-request-early">До начала приёма заявку ещё можно подтвердить</a> (TooEarlyToExpire) · <a href="scenarios.html#sc-appt-expire-confirmed">Подтверждённая запись не отменяется как неподтверждённая</a> (AlreadyConfirmed) · <a href="scenarios.html#sc-appt-expire-checked-in">Пришедшего не отменить</a> (AlreadyCheckedIn)</li>
 </ul>
@@ -5855,6 +6085,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Кто:</strong> система (только из других команд).</li>
 <li><strong>Когда:</strong> «пришёл» → «завершена».</li>
 <li><strong>Отказ по статусу:</strong> «заявка» — <a href="#notcheckedin">NotCheckedIn</a>; «подтверждена» — <a href="#notcheckedin">NotCheckedIn</a>; «завершена», «отменена», «не пришёл» — <a href="#appointmentclosed">AppointmentClosed</a> (конечные).</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Appointment-edge-8">пришёл → завершена</a></li>
+<li>колонки: <a href="schema.html#erc-appointment-status"><code>appointment.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
 <h4 id="cancelfordeceased"><a id="отменить-питомец-умер-cancelfordeceased"></a>Отменить: питомец умер · <code>CancelForDeceased</code></h4>
@@ -5865,6 +6100,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Отказ по статусу:</strong> «пришёл» — <a href="#alreadycheckedin">AlreadyCheckedIn</a>; «завершена», «отменена», «не пришёл» — <a href="#appointmentclosed">AppointmentClosed</a> (конечные).</li>
 <li><strong>Меняет:</strong> <code>причина отмены</code> ← «питомец умер».</li>
 <li><strong>События:</strong> <a href="#appointmentcancelled">Запись отменена</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Appointment-edge-3">заявка → отменена</a>, <a href="#fsm-Appointment-edge-7">подтверждена → отменена</a></li>
+<li>колонки: <a href="schema.html#erc-appointment-cancel_reason"><code>appointment.cancel_reason</code></a>, <a href="schema.html#erc-appointment-status"><code>appointment.status</code></a></li>
+</ul>
+</li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-cancel-deceased-checked-in">Отмена из-за смерти не трогает запись, по которой питомец уже пришёл</a> (AlreadyCheckedIn)</li>
 </ul>
 <h3 id="appointment-views"><a id="11-5-представления"></a>11.5. Представления</h3>
@@ -6192,6 +6432,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Создаёт:</strong> «Филиал» в статусе «работает»; id — <em>code</em>.</li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>name</em>; <code>адрес</code> ← <em>address</em>; <code>телефон</code> ← <em>phone</em>; <code>врачи</code> ← пусто; <code>медсёстры</code> ← пусто; <code>администраторы регистратуры</code> ← пусто; <code>управляющие</code> ← пусто.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Clinic-create-0">создание → работает</a></li>
+<li>колонки: <a href="schema.html#erc-clinic-name"><code>clinic.name</code></a>, <a href="schema.html#erc-clinic-address"><code>clinic.address</code></a>, <a href="schema.html#erc-clinic-phone"><code>clinic.phone</code></a>, <a href="schema.html#erc-clinic_staff-staff_id"><code>clinic_staff.staff_id</code></a>, <a href="schema.html#erc-clinic_staff-staff_id"><code>clinic_staff.staff_id</code></a>, <a href="schema.html#erc-clinic_staff-staff_id"><code>clinic_staff.staff_id</code></a>, <a href="schema.html#erc-clinic_staff-staff_id"><code>clinic_staff.staff_id</code></a>, <a href="schema.html#erc-clinic-status"><code>clinic.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-open">Открыть филиал</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-open-phone">Телефон — в формате +7XXXXXXXXXX</a> (PhoneInvalid) · <a href="scenarios.html#sc-clinic-open-name-empty">Филиал без названия не открывают</a> (NameEmpty) · <a href="scenarios.html#sc-clinic-open-code-invalid">Код филиала — строчные латинские буквы, цифры и подчёркивание</a> (ClinicCodeInvalid)</li>
 </ul>
@@ -6245,6 +6490,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Когда:</strong> «работает», «временно закрыт» — статус не меняется.</li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>name</em>; <code>адрес</code> ← <em>address</em>; <code>телефон</code> ← <em>phone</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-clinic-name"><code>clinic.name</code></a>, <a href="schema.html#erc-clinic-address"><code>clinic.address</code></a>, <a href="schema.html#erc-clinic-phone"><code>clinic.phone</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-update-suspended">Управляющий меняет сведения временно закрытого филиала</a> · <a href="scenarios.html#sc-clinic-update">Управляющий меняет сведения филиала</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-update-name-empty">Название филиала не стирают</a> (NameEmpty) · <a href="scenarios.html#sc-clinic-update-phone-invalid">Телефон филиала при смене сведений — тоже в формате +7XXXXXXXXXX</a> (PhoneInvalid)</li>
 </ul>
@@ -6288,6 +6537,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>врачи</code> ← если <code>staffId.должность</code> = «врач», то <code>врачи</code> + {<em>staffId</em>}, иначе <code>врачи</code>; <code>медсёстры</code> ← если <code>staffId.должность</code> = «медсестра», то <code>медсёстры</code> + {<em>staffId</em>}, иначе <code>медсёстры</code>; <code>администраторы регистратуры</code> ← если <code>staffId.должность</code> = «администратор регистратуры», то <code>администраторы регистратуры</code> + {<em>staffId</em>}, иначе <code>администраторы регистратуры</code>; <code>управляющие</code> ← если <code>staffId.должность</code> = «управляющий», то <code>управляющие</code> + {<em>staffId</em>}, иначе <code>управляющие</code>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-clinic_staff-staff_id"><code>clinic_staff.staff_id</code></a>, <a href="schema.html#erc-clinic_staff-staff_id"><code>clinic_staff.staff_id</code></a>, <a href="schema.html#erc-clinic_staff-staff_id"><code>clinic_staff.staff_id</code></a>, <a href="schema.html#erc-clinic_staff-staff_id"><code>clinic_staff.staff_id</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-assign-vet">Врач попадает в список врачей филиала</a> · <a href="scenarios.html#sc-clinic-assign-manager">Управляющий — в список управляющих</a> · <a href="scenarios.html#sc-clinic-assign-nurse">Медсестра — в список медсестёр</a> · <a href="scenarios.html#sc-clinic-assign-receptionist">Регистратор — в регистратуру</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-assign-dismissed">Уволенного в персонал не включить</a> (StaffNotActive) · <a href="scenarios.html#sc-clinic-assign-twice">Сотрудник уже в персонале</a> (AlreadyOnStaff) · <a href="scenarios.html#sc-clinic-assign-unknown">Нет такого сотрудника</a> (NotFound) · <a href="scenarios.html#sc-clinic-receptionist-cannot">Регистратура персонал не меняет</a> (ActorNotAllowed)</li>
 </ul>
@@ -6333,6 +6586,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>врачи</code> ← <code>врачи</code> без <em>staffId</em>; <code>медсёстры</code> ← <code>медсёстры</code> без <em>staffId</em>; <code>администраторы регистратуры</code> ← <code>администраторы регистратуры</code> без <em>staffId</em>; <code>управляющие</code> ← <code>управляющие</code> без <em>staffId</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-clinic_staff-staff_id"><code>clinic_staff.staff_id</code></a>, <a href="schema.html#erc-clinic_staff-staff_id"><code>clinic_staff.staff_id</code></a>, <a href="schema.html#erc-clinic_staff-staff_id"><code>clinic_staff.staff_id</code></a>, <a href="schema.html#erc-clinic_staff-staff_id"><code>clinic_staff.staff_id</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-unassign-suspended">Исключить из персонала временно закрытого филиала</a> · <a href="scenarios.html#sc-clinic-unassign">Исключить из персонала</a> · <a href="scenarios.html#sc-clinic-unassign-nurse">Исключить медсестру — из его списка</a> · <a href="scenarios.html#sc-clinic-unassign-receptionist">Исключить регистратора — из его списка</a> · <a href="scenarios.html#sc-clinic-unassign-manager">Исключить управляющего — из его списка</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-unassign-absent">Исключить можно только того, кто в персонале</a> (NotOnStaff)</li>
 </ul>
@@ -6364,6 +6621,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li>не хотя бы для одного из <code>appointments</code>: <code>статус</code> ∈ {«заявка», «подтверждена»} <strong>и</strong> <code>начало</code> &gt; now — иначе <a href="#hasfutureappointments">HasFutureAppointments</a> · <a href="#evidence-clinic-suspend-guard-hasfutureappointments">Сценарии</a></li>
 </ol>
 </li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Clinic-edge-0">работает → временно закрыт</a></li>
+<li>колонки: <a href="schema.html#erc-clinic-status"><code>clinic.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-suspend-past-only">Прошедшие записи закрыть филиал не мешают</a> · <a href="scenarios.html#sc-clinic-suspend">Временно закрыть филиал</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-suspend-with-future">Филиал с будущими записями не закрыть</a> (HasFutureAppointments) · <a href="scenarios.html#sc-clinic-suspend-twice">Закрытый не закрыть снова</a> (ClinicSuspended)</li>
 </ul>
@@ -6387,6 +6649,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
 <li><strong>Когда:</strong> «временно закрыт» → «работает».</li>
 <li><strong>Отказ по статусу:</strong> «работает» — <a href="#clinicnotsuspended">ClinicNotSuspended</a>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Clinic-edge-1">временно закрыт → работает</a></li>
+<li>колонки: <a href="schema.html#erc-clinic-status"><code>clinic.status</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-resume">Открыть снова</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-resume-open">Работающий не открыть снова</a> (ClinicNotSuspended)</li>
 </ul>
@@ -6583,6 +6850,10 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>интервал прививок, дней</code> ← <em>vaccinationIntervalDays</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-dict_species-title"><code>dict_species.title</code></a>, <a href="schema.html#erc-dict_species-sort_order"><code>dict_species.sort_order</code></a>, <a href="schema.html#erc-dict_species-description"><code>dict_species.description</code></a>, <a href="schema.html#erc-dict_species-valid_from"><code>dict_species.valid_from</code></a>, <a href="schema.html#erc-dict_species-valid_to"><code>dict_species.valid_to</code></a>, <a href="schema.html#erc-dict_species-vaccination_interval_days"><code>dict_species.vaccination_interval_days</code></a></li>
+</ul>
+</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-species-interval">Администратор сети меняет интервал прививок для кошек</a> · <a href="scenarios.html#sc-dict-species-one-day">Вид животного может действовать ровно один день</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-species-interval-range">Интервал прививок — целое в своём диапазоне</a> (InvalidInput) · <a href="scenarios.html#sc-dict-species-period-reversed">Вид животного — «действует по» не раньше «действует с»</a> (DictionaryPeriodInvalid)</li>
 </ul>
@@ -6611,6 +6882,11 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li>если <em>active</em> → «действует»</li>
 <li>если не <em>active</em> → «не действует»</li>
 </ol>
+</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-DictSpecies-edge-1">действует → не действует</a>, <a href="#fsm-DictSpecies-edge-2">не действует → действует</a></li>
+<li>колонки: <a href="schema.html#erc-dict_species-is_active"><code>dict_species.is_active</code></a></li>
+</ul>
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
@@ -6684,121 +6960,145 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <ul>
 <li><strong>Поля:</strong> сотрудник — <code>staffId</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#dismiss">Уволить</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="staffhired"><a id="сотрудник-принят-staffhired"></a>Сотрудник принят · <code>StaffHired</code></h3>
 <ul>
 <li><strong>Поля:</strong> сотрудник — <code>staffId</code> (строка), ФИО — <code>name</code> (строка), должность — <code>position</code> (<a href="#position">Должность</a>).</li>
 <li><strong>Публикуют:</strong> <a href="#hire">Принять на работу</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="ownerregistered"><a id="владелец-зарегистрирован-ownerregistered"></a>Владелец зарегистрирован · <code>OwnerRegistered</code></h3>
 <ul>
 <li><strong>Поля:</strong> владелец — <code>ownerId</code> (строка), ФИО — <code>name</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#register">Зарегистрировать владельца</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="petregistered"><a id="питомец-заведён-petregistered"></a>Питомец заведён · <code>PetRegistered</code></h3>
 <ul>
 <li><strong>Поля:</strong> питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), ФИО — <code>name</code> (строка), вид животного — <code>species</code> (<a href="#species">Вид животного</a>).</li>
 <li><strong>Публикуют:</strong> <a href="#addpet">Завести питомца</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="petdied"><a id="питомец-умер-petdied"></a>Питомец умер · <code>PetDied</code></h3>
 <ul>
 <li><strong>Поля:</strong> питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#markdeceased">Отметить смерть</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="appointmentconfirmed"><a id="запись-подтверждена-appointmentconfirmed"></a>Запись подтверждена · <code>AppointmentConfirmed</code></h3>
 <ul>
 <li><strong>Поля:</strong> запись — <code>appointmentId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), начало — <code>startsAt</code> (момент (дата и время)).</li>
 <li><strong>Публикуют:</strong> <a href="#book">Записать</a>, <a href="#confirm">Подтвердить</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="appointmentcancelled"><a id="запись-отменена-appointmentcancelled"></a>Запись отменена · <code>AppointmentCancelled</code></h3>
 <ul>
 <li><strong>Поля:</strong> запись — <code>appointmentId</code> (строка), номер — <code>number</code> (строка), владелец — <code>ownerId</code> (строка), причина отмены — <code>cancelReason</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#cancel">Отменить</a>, <a href="#expirerequest">Отменить неподтверждённую</a>, <a href="#cancelfordeceased">Отменить: питомец умер</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="appointmentcheckedin"><a id="питомец-пришёл-appointmentcheckedin"></a>Питомец пришёл · <code>AppointmentCheckedIn</code></h3>
 <ul>
 <li><strong>Поля:</strong> запись — <code>appointmentId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), питомец — <code>petId</code> (строка), врач — <code>vetId</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#walkin">Принять без записи</a>, <a href="#checkin">Отметить приход</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="appointmentreminder"><a id="напоминание-о-приёме-appointmentreminder"></a>Напоминание о приёме · <code>AppointmentReminder</code></h3>
 <ul>
 <li><strong>Поля:</strong> запись — <code>appointmentId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), владелец — <code>ownerId</code> (строка), начало — <code>startsAt</code> (момент (дата и время)).</li>
 <li><strong>Публикуют:</strong> <a href="#remind">Напомнить</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="appointmentmissed"><a id="питомец-не-пришёл-appointmentmissed"></a>Питомец не пришёл · <code>AppointmentMissed</code></h3>
 <ul>
 <li><strong>Поля:</strong> запись — <code>appointmentId</code> (строка), номер — <code>number</code> (строка), владелец — <code>ownerId</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#marknoshow">Отметить неявку</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="appointmentrequested"><a id="заявка-на-приём-appointmentrequested"></a>Заявка на приём · <code>AppointmentRequested</code></h3>
 <ul>
 <li><strong>Поля:</strong> запись — <code>appointmentId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), начало — <code>startsAt</code> (момент (дата и время)).</li>
 <li><strong>Публикуют:</strong> <a href="#request">Записаться</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="visitstarted"><a id="приём-начат-visitstarted"></a>Приём начат · <code>VisitStarted</code></h3>
 <ul>
 <li><strong>Поля:</strong> приём — <code>visitId</code> (строка), запись — <code>appointmentId</code> (строка), филиал — <code>clinicId</code> (строка), питомец — <code>petId</code> (строка), врач — <code>vetId</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#startvisit">Начать приём</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="visitcompleted"><a id="приём-завершён-visitcompleted"></a>Приём завершён · <code>VisitCompleted</code></h3>
 <ul>
 <li><strong>Поля:</strong> приём — <code>visitId</code> (строка), запись — <code>appointmentId</code> (строка), филиал — <code>clinicId</code> (строка), питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), услуги — <code>serviceCodes</code> (список: строка).</li>
 <li><strong>Публикуют:</strong> <a href="#complete">Завершить приём</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="vaccinationduesoon"><a id="скоро-срок-прививки-vaccinationduesoon"></a>Скоро срок прививки · <code>VaccinationDueSoon</code></h3>
 <ul>
 <li><strong>Поля:</strong> прививка — <code>vaccinationId</code> (строка), питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), вакцина — <code>vaccineCode</code> (строка), срок следующей — <code>dueOn</code> (дата).</li>
 <li><strong>Публикуют:</strong> <a href="#remindsoon">Напомнить за неделю</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="vaccinationdue"><a id="срок-прививки-vaccinationdue"></a>Срок прививки · <code>VaccinationDue</code></h3>
 <ul>
 <li><strong>Поля:</strong> прививка — <code>vaccinationId</code> (строка), питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), вакцина — <code>vaccineCode</code> (строка), срок следующей — <code>dueOn</code> (дата).</li>
 <li><strong>Публикуют:</strong> <a href="#reminddue">Напомнить в срок</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="vaccinationoverdue"><a id="прививка-просрочена-vaccinationoverdue"></a>Прививка просрочена · <code>VaccinationOverdue</code></h3>
 <ul>
 <li><strong>Поля:</strong> прививка — <code>vaccinationId</code> (строка), питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), вакцина — <code>vaccineCode</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#markoverdue">Отметить просрочку</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="vaccinationreplaced"><a id="прививка-заменена-новой-vaccinationreplaced"></a>Прививка заменена новой · <code>VaccinationReplaced</code></h3>
 <ul>
 <li><strong>Поля:</strong> прививка — <code>vaccinationId</code> (строка), питомец — <code>petId</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#renew">Заменить новой</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="vaccinationgiven"><a id="прививка-сделана-vaccinationgiven"></a>Прививка сделана · <code>VaccinationGiven</code></h3>
 <ul>
 <li><strong>Поля:</strong> прививка — <code>vaccinationId</code> (строка), питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), вакцина — <code>vaccineCode</code> (строка), срок следующей — <code>dueOn</code> (дата).</li>
 <li><strong>Публикуют:</strong> <a href="#recordvaccination">Записать прививку</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="paymentreceived"><a id="платёж-принят-paymentreceived"></a>Платёж принят · <code>PaymentReceived</code></h3>
 <ul>
 <li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), способ — <code>method</code> (<a href="#paymentmethod">Способ оплаты</a>), сумма, коп. — <code>amount</code> (целое, единица kopeck).</li>
 <li><strong>Публикуют:</strong> <a href="#pay">Принять оплату</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="insurancepaymentreceived"><a id="оплата-страховкой-insurancepaymentreceived"></a>Оплата страховкой · <code>InsurancePaymentReceived</code></h3>
 <ul>
 <li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), номер полиса — <code>policyNumber</code> (строка), сумма, коп. — <code>amount</code> (целое, единица kopeck).</li>
 <li><strong>Публикуют:</strong> <a href="#paybyinsurance">Оплатить страховкой</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="invoicecancelled"><a id="счёт-отменён-invoicecancelled"></a>Счёт отменён · <code>InvoiceCancelled</code></h3>
 <ul>
 <li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), причина отмены — <code>cancelReason</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#cancelinvoice">Отменить счёт</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="invoicerefunded"><a id="оплата-возвращена-invoicerefunded"></a>Оплата возвращена · <code>InvoiceRefunded</code></h3>
 <ul>
 <li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), владелец — <code>ownerId</code> (строка), оплачено, коп. — <code>paid</code> (целое, единица kopeck), причина возврата — <code>refundReason</code> (строка).</li>
 <li><strong>Публикуют:</strong> <a href="#refund">Вернуть оплату</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="invoiceissued"><a id="счёт-выставлен-invoiceissued"></a>Счёт выставлен · <code>InvoiceIssued</code></h3>
 <ul>
 <li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), сумма, коп. — <code>total</code> (целое, единица kopeck).</li>
 <li><strong>Публикуют:</strong> <a href="#complete">Завершить приём</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h3 id="invoicepaid"><a id="счёт-оплачен-invoicepaid"></a>Счёт оплачен · <code>InvoicePaid</code></h3>
 <ul>
 <li><strong>Поля:</strong> счёт — <code>invoiceId</code> (строка), номер — <code>number</code> (строка), филиал — <code>clinicId</code> (строка), сумма, коп. — <code>total</code> (целое, единица kopeck).</li>
 <li><strong>Публикуют:</strong> <a href="#pay">Принять оплату</a>, <a href="#paybyinsurance">Оплатить страховкой</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h2 id="уведомления"><a id="15-уведомления"></a>15. Уведомления</h2>
 <p>Кому и о чём сообщить, когда произошло событие. Уведомление записывается вместе с изменениями команды (та же транзакция); значения — по состоянию после команды. Участник получает свои уведомления запросом <code>GET /notifications?after=&lt;курсор&gt;</code>.</p>
@@ -7621,5 +7921,41 @@ for(const a of document.querySelectorAll('main a[href^="schema.html#t-"]')){
   box.hidden=false;filter();
 }
 </script>
+<script>
+{
+  const all=s=>[...document.querySelectorAll(s)].filter(x=>!x.closest('.erd'));
+  const places='a,button,summary,input,select';
+  addEventListener('click',e=>{
+    const a=e.target.closest?.('a[href]');
+    if(!a||typeof a.href!=='string'||a.href.split('#')[0]===location.href.split('#')[0])return;
+    const view={y:scrollY,open:all('details').map(d=>+d.open).join(''),zoom:all('.states').map(b=>b.dataset.zoom||''),
+      map:all('.concept-map').map(m=>m.classList.contains('actual')),
+      form:all('input,select').map(x=>x.type==='checkbox'?x.checked:x.value),
+      focus:[...document.querySelectorAll(places)].indexOf(a)};
+    dispatchEvent(new CustomEvent('book-save',{detail:view}));
+    history.replaceState({view},'');
+  },true);
+  addEventListener('load',()=>{
+    const view=history.state?.view;
+    if(!view)return;
+    all('details').forEach((d,i)=>{d.open=view.open[i]==='1'});
+    all('.states').forEach((b,i)=>{if(view.zoom[i])b.dataset.zoom=view.zoom[i];else delete b.dataset.zoom});
+    all('.concept-map').forEach((m,i)=>{if(view.map[i]!==m.classList.contains('actual'))m.previousElementSibling.querySelector('button').click()});
+    const touched=new Set();
+    all('input,select').forEach((x,i)=>{
+      const v=view.form[i],key=x.type==='checkbox'?'checked':'value';
+      if(v===undefined||x[key]===v)return;
+      x[key]=v;touched.add(x);
+    });
+    for(const x of touched)x.dispatchEvent(new Event(x.type==='search'?'input':'change',{bubbles:true}));
+    dispatchEvent(new CustomEvent('book-restore',{detail:view}));
+    // после переходов по якорю, которые страница откладывает на кадр
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      document.querySelectorAll(places)[view.focus]?.focus({preventScroll:true});
+      scrollTo(0,view.y);
+      dispatchEvent(new CustomEvent('book-place',{detail:view}));
+    }));
+  });
+}</script>
 </body>
 </html>

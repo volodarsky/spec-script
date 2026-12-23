@@ -141,7 +141,7 @@ func (s *TaskService) finish(ctx context.Context, st Store, actor Actor, x *Task
 	}
 
 	kase := specrt.Lazy(func() (*Case, error) { return st.Cases().Peek(ctx, x.CaseID) }) // @ref kase
-	// kase.status == 'Open'
+	// Task.Finish.@guard.CaseNotOpen: kase.status == 'Open'
 	if !(kase().Status == CaseStatusOpen) {
 		return nil, ErrCaseNotOpen
 	}

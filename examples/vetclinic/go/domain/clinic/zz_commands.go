@@ -60,15 +60,15 @@ func (s *ClinicService) openClinic(ctx context.Context, st Store, actor Actor, i
 	}
 	in.Name = strings.TrimSpace(in.Name)
 	in.Address = strings.TrimSpace(in.Address)
-	// input.code.matches("^[a-z][a-z0-9_]*$")
+	// Clinic.OpenClinic.@guard.code.ClinicCodeInvalid: input.code.matches("^[a-z][a-z0-9_]*$")
 	if !(specrt.Matches(in.Code, "^[a-z][a-z0-9_]*$")) {
 		return nil, ErrClinicCodeInvalid
 	}
-	// size(input.name) > 0
+	// Clinic.OpenClinic.@guard.name.NameEmpty: size(input.name) > 0
 	if !(int64(utf8.RuneCountInString(in.Name)) > 0) {
 		return nil, ErrNameEmpty
 	}
-	// input.phone.matches("^\\+7[0-9]{10}$")
+	// Clinic.OpenClinic.@guard.phone.PhoneInvalid: input.phone.matches("^\\+7[0-9]{10}$")
 	if !(specrt.Matches(in.Phone, "^\\+7[0-9]{10}$")) {
 		return nil, ErrPhoneInvalid
 	}
@@ -167,11 +167,11 @@ func (s *ClinicService) updateInfo(ctx context.Context, st Store, actor Actor, x
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// size(input.name) > 0
+	// Clinic.UpdateInfo.@guard.name.NameEmpty: size(input.name) > 0
 	if !(int64(utf8.RuneCountInString(in.Name)) > 0) {
 		return nil, ErrNameEmpty
 	}
-	// input.phone.matches("^\\+7[0-9]{10}$")
+	// Clinic.UpdateInfo.@guard.phone.PhoneInvalid: input.phone.matches("^\\+7[0-9]{10}$")
 	if !(specrt.Matches(in.Phone, "^\\+7[0-9]{10}$")) {
 		return nil, ErrPhoneInvalid
 	}
@@ -254,11 +254,11 @@ func (s *ClinicService) assignStaff(ctx context.Context, st Store, actor Actor, 
 	}
 
 	staff := specrt.Lazy(func() (*Staff, error) { return st.Staffs().Peek(ctx, in.StaffID) }) // @ref staff
-	// staff.status == 'Active'
+	// Clinic.AssignStaff.@guard.StaffNotActive: staff.status == 'Active'
 	if !(staff().Status == StaffStatusActive) {
 		return nil, ErrStaffNotActive
 	}
-	// !(input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds)
+	// Clinic.AssignStaff.@guard.AlreadyOnStaff: !(input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds)
 	if ((slices.Contains(x.VetIds, in.StaffID) || slices.Contains(x.NurseIds, in.StaffID)) || slices.Contains(x.ReceptionistIds, in.StaffID)) || slices.Contains(x.ManagerIds, in.StaffID) {
 		return nil, ErrAlreadyOnStaff
 	}
@@ -358,7 +358,7 @@ func (s *ClinicService) unassignStaff(ctx context.Context, st Store, actor Actor
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds
+	// Clinic.UnassignStaff.@guard.NotOnStaff: input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds
 	if !(((slices.Contains(x.VetIds, in.StaffID) || slices.Contains(x.NurseIds, in.StaffID)) || slices.Contains(x.ReceptionistIds, in.StaffID)) || slices.Contains(x.ManagerIds, in.StaffID)) {
 		return nil, ErrNotOnStaff
 	}
@@ -443,7 +443,7 @@ func (s *ClinicService) suspend(ctx context.Context, st Store, actor Actor, x *C
 	}
 
 	appointments := specrt.Lazy(func() ([]Appointment, error) { return st.Appointments().ByClinicID(ctx, x.ID) }) // @hasMany: Appointment.clinicId
-	// !appointments.exists(a, a.status in ['Requested', 'Confirmed'] && a.startsAt > now)
+	// Clinic.Suspend.@guard.HasFutureAppointments: !appointments.exists(a, a.status in ['Requested', 'Confirmed'] && a.startsAt > now)
 	if specrt.Exists(appointments(), func(a Appointment) bool {
 		return (a.Status == AppointmentStatusRequested || a.Status == AppointmentStatusConfirmed) && (a.StartsAt > now)
 	}) {

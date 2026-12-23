@@ -65,11 +65,11 @@ func (s *DictService) createBreed(ctx context.Context, st Store, actor Actor, in
 	if !(specrt.OneOf(in.Species, SpeciesDog, SpeciesCat, SpeciesBird, SpeciesRodent)) {
 		return nil, specrt.ErrInvalidInput
 	}
-	// input.code.matches('^[a-z][a-z0-9_]*$')
+	// Breed.CreateBreed.@guard.code.DictionaryCodeInvalid: input.code.matches('^[a-z][a-z0-9_]*$')
 	if !(specrt.Matches(in.Code, "^[a-z][a-z0-9_]*$")) {
 		return nil, ErrDictionaryCodeInvalid
 	}
-	// !has(input.validFrom) || !has(input.validTo) || input.validFrom <= input.validTo
+	// Breed.CreateBreed.@guard.DictionaryPeriodInvalid: !has(input.validFrom) || !has(input.validTo) || input.validFrom <= input.validTo
 	if !(((in.ValidFrom == nil) || (in.ValidTo == nil)) || ((*in.ValidFrom) <= (*in.ValidTo))) {
 		return nil, ErrDictionaryPeriodInvalid
 	}
@@ -166,7 +166,7 @@ func (s *DictService) updateBreed(ctx context.Context, st Store, actor Actor, x 
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// !has(input.validFrom) || !has(input.validTo) || input.validFrom <= input.validTo
+	// Breed.UpdateBreed.@guard.DictionaryPeriodInvalid: !has(input.validFrom) || !has(input.validTo) || input.validFrom <= input.validTo
 	if !(((in.ValidFrom == nil) || (in.ValidTo == nil)) || ((*in.ValidFrom) <= (*in.ValidTo))) {
 		return nil, ErrDictionaryPeriodInvalid
 	}

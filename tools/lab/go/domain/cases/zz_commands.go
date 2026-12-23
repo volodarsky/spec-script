@@ -450,7 +450,7 @@ func (s *CaseService) close_(ctx context.Context, st Store, actor Actor, x *Case
 		}
 		return st.Cases().Peek(ctx, *x.PreviousID)
 	})
-	// !has(self.previousId) || previous.status == 'Closed'
+	// Case.Close.@guard.CaseNotOpen: !has(self.previousId) || previous.status == 'Closed'
 	if !((x.PreviousID == nil) || (previous().Status == CaseStatusClosed)) {
 		return nil, ErrCaseNotOpen
 	}
@@ -833,7 +833,7 @@ func (s *CaseService) requestExtension(ctx context.Context, st Store, actor Acto
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// has(self.deadlineAt) && date(now) <= addWorkDays(date(self.deadlineAt), -1)
+	// Case.RequestExtension.@guard.ExtensionTooLate: has(self.deadlineAt) && date(now) <= addWorkDays(date(self.deadlineAt), -1)
 	if !((x.DeadlineAt != nil) && (specrt.DateOf(now, TimeZone) <= wcal.AddWorkDays(specrt.DateOf((*x.DeadlineAt), TimeZone), -1))) {
 		return nil, ErrExtensionTooLate
 	}
@@ -920,7 +920,7 @@ func (s *CaseService) setKind(ctx context.Context, st Store, actor Actor, x *Cas
 
 	kindRow := specrt.Lazy(func() (*DictCaseKind, error) { return st.DictCaseKinds().Peek(ctx, string(x.Kind)) }) // @ref kindRow
 	target := specrt.Lazy(func() (*DictCaseKind, error) { return st.DictCaseKinds().Peek(ctx, string(in.Kind)) }) // @ref target
-	// target.level >= kindRow.level
+	// Case.SetKind.@guard.KindLevelDown: target.level >= kindRow.level
 	if !(target().Level >= kindRow().Level) {
 		return nil, ErrKindLevelDown
 	}
@@ -1001,7 +1001,7 @@ func (s *CaseService) setChannels(ctx context.Context, st Store, actor Actor, x 
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// fieldsFilled(self, (has(self.unitId) ? ['unitId'] : []) + ['title'])
+	// Case.SetChannels.@guard.FieldsMissing: fieldsFilled(self, (has(self.unitId) ? ['unitId'] : []) + ['title'])
 	if s.Fx.Rules == nil {
 		return nil, specrt.ErrRulesMissing
 	}
@@ -1291,7 +1291,7 @@ func (s *CaseService) archive(ctx context.Context, st Store, actor Actor, x *Cas
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// has(self.closedAt) && addDays(date(self.closedAt), 30) <= date(now)
+	// Case.Archive.@guard.TooEarlyToArchive: has(self.closedAt) && addDays(date(self.closedAt), 30) <= date(now)
 	if !((x.ClosedAt != nil) && (specrt.AddDays(specrt.DateOf((*x.ClosedAt), TimeZone), 30) <= specrt.DateOf(now, TimeZone))) {
 		return nil, ErrTooEarlyToArchive
 	}
@@ -1455,7 +1455,7 @@ func (s *CaseService) updateExtra(ctx context.Context, st Store, actor Actor, x 
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// extraValid(self.status, input.extra)
+	// Case.UpdateExtra.@guard.ExtraInvalid: extraValid(self.status, input.extra)
 	if s.Fx.Rules == nil {
 		return nil, specrt.ErrRulesMissing
 	}
@@ -1709,7 +1709,7 @@ func (s *CaseService) AttachUnitTx(ctx context.Context, st Store, actor Actor, x
 	}
 
 	added := specrt.Lazy(func() (*Unit, error) { return st.Units().Peek(ctx, in.NewUnitID) }) // @ref added
-	// added.status == 'Active'
+	// Case.AttachUnit.@guard.UnitNotActive: added.status == 'Active'
 	if !(added().Status == UnitStatusActive) {
 		return nil, ErrUnitNotActive
 	}

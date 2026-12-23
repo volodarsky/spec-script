@@ -68,7 +68,7 @@ func (s *DictService) updateDictCaseKind(ctx context.Context, st Store, actor Ac
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// !has(input.validFrom) || !has(input.validTo) || input.validFrom <= input.validTo
+	// DictCaseKind.UpdateDictCaseKind.@guard.DictionaryPeriodInvalid: !has(input.validFrom) || !has(input.validTo) || input.validFrom <= input.validTo
 	if !(((in.ValidFrom == nil) || (in.ValidTo == nil)) || ((*in.ValidFrom) <= (*in.ValidTo))) {
 		return nil, ErrDictionaryPeriodInvalid
 	}

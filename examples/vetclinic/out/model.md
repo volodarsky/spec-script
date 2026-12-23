@@ -327,6 +327,9 @@ stateDiagram-v2
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-breed-createbreed-guard-dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `вид животного` ← *species*.
+- **Где это видно:**
+   - переходы: [создание → действует](#breed-states "fsm-Breed-create-0")
+   - колонки: [`dict_breed.title`](schema.md#t-dict_breed "erc-dict_breed-title"), [`dict_breed.sort_order`](schema.md#t-dict_breed "erc-dict_breed-sort_order"), [`dict_breed.description`](schema.md#t-dict_breed "erc-dict_breed-description"), [`dict_breed.valid_from`](schema.md#t-dict_breed "erc-dict_breed-valid_from"), [`dict_breed.valid_to`](schema.md#t-dict_breed "erc-dict_breed-valid_to"), [`dict_breed.species`](schema.md#t-dict_breed "erc-dict_breed-species"), [`dict_breed.is_active`](schema.md#t-dict_breed "erc-dict_breed-is_active")
 - **Примеры:** [Администратор добавляет породу](scenarios.md#sc-dict-breed-create) · [Порода может действовать ровно один день](scenarios.md#sc-dict-breed-one-day)
 - **Отказы:** [Код породы — латиницей](scenarios.md#sc-dict-breed-code) (DictionaryCodeInvalid) · [Порода — «действует по» не раньше «действует с»](scenarios.md#sc-dict-breed-period-reversed) (DictionaryPeriodInvalid)
 
@@ -362,6 +365,8 @@ stateDiagram-v2
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-breed-updatebreed-guard-dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `вид животного` ← *species*.
+- **Где это видно:**
+   - колонки: [`dict_breed.title`](schema.md#t-dict_breed "erc-dict_breed-title"), [`dict_breed.sort_order`](schema.md#t-dict_breed "erc-dict_breed-sort_order"), [`dict_breed.description`](schema.md#t-dict_breed "erc-dict_breed-description"), [`dict_breed.valid_from`](schema.md#t-dict_breed "erc-dict_breed-valid_from"), [`dict_breed.valid_to`](schema.md#t-dict_breed "erc-dict_breed-valid_to"), [`dict_breed.species`](schema.md#t-dict_breed "erc-dict_breed-species")
 - **Примеров нет.**
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
@@ -386,6 +391,9 @@ stateDiagram-v2
 - **Варианты** (первый подходящий):
    1. если *active* → «действует»
    2. если не *active* → «не действует»
+- **Где это видно:**
+   - переходы: [действует → не действует](#breed-states "fsm-Breed-edge-1"), [не действует → действует](#breed-states "fsm-Breed-edge-2")
+   - колонки: [`dict_breed.is_active`](schema.md#t-dict_breed "erc-dict_breed-is_active")
 - **Примеров нет.**
 
 <a id="breed-views"></a>
@@ -517,6 +525,9 @@ stateDiagram-v2
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-priceitem-createpriceitem-guard-dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `цена, коп.` ← *price*.
+- **Где это видно:**
+   - переходы: [создание → действует](#priceitem-states "fsm-PriceItem-create-0")
+   - колонки: [`dict_service.title`](schema.md#t-dict_service "erc-dict_service-title"), [`dict_service.sort_order`](schema.md#t-dict_service "erc-dict_service-sort_order"), [`dict_service.description`](schema.md#t-dict_service "erc-dict_service-description"), [`dict_service.valid_from`](schema.md#t-dict_service "erc-dict_service-valid_from"), [`dict_service.valid_to`](schema.md#t-dict_service "erc-dict_service-valid_to"), [`dict_service.price`](schema.md#t-dict_service "erc-dict_service-price"), [`dict_service.is_active`](schema.md#t-dict_service "erc-dict_service-is_active")
 - **Примеры:** [Услуга прейскуранта — с ценой в копейках](scenarios.md#sc-dict-service-price) · [Услуга прейскуранта может действовать ровно один день](scenarios.md#sc-dict-service-price-one-day)
 - **Отказы:** [Услуга прейскуранта — «действует по» не раньше «действует с»](scenarios.md#sc-dict-service-price-period-reversed) (DictionaryPeriodInvalid) · [Код услуги — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-dict-service-price-code-invalid) (DictionaryCodeInvalid)
 
@@ -552,6 +563,8 @@ stateDiagram-v2
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-priceitem-updatepriceitem-guard-dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `цена, коп.` ← *price*.
+- **Где это видно:**
+   - колонки: [`dict_service.title`](schema.md#t-dict_service "erc-dict_service-title"), [`dict_service.sort_order`](schema.md#t-dict_service "erc-dict_service-sort_order"), [`dict_service.description`](schema.md#t-dict_service "erc-dict_service-description"), [`dict_service.valid_from`](schema.md#t-dict_service "erc-dict_service-valid_from"), [`dict_service.valid_to`](schema.md#t-dict_service "erc-dict_service-valid_to"), [`dict_service.price`](schema.md#t-dict_service "erc-dict_service-price")
 - **Примеров нет.**
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
@@ -576,6 +589,9 @@ stateDiagram-v2
 - **Варианты** (первый подходящий):
    1. если *active* → «действует»
    2. если не *active* → «не действует»
+- **Где это видно:**
+   - переходы: [действует → не действует](#priceitem-states "fsm-PriceItem-edge-1"), [не действует → действует](#priceitem-states "fsm-PriceItem-edge-2")
+   - колонки: [`dict_service.is_active`](schema.md#t-dict_service "erc-dict_service-is_active")
 - **Примеров нет.**
 
 <a id="priceitem-views"></a>
@@ -705,6 +721,9 @@ stateDiagram-v2
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-diagnosis-creatediagnosis-guard-dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*.
+- **Где это видно:**
+   - переходы: [создание → действует](#diagnosis-states "fsm-Diagnosis-create-0")
+   - колонки: [`dict_diagnosis.title`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-title"), [`dict_diagnosis.sort_order`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-sort_order"), [`dict_diagnosis.description`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-description"), [`dict_diagnosis.valid_from`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-valid_from"), [`dict_diagnosis.valid_to`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-valid_to"), [`dict_diagnosis.is_active`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-is_active")
 - **Примеров нет.**
 
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
@@ -732,6 +751,8 @@ stateDiagram-v2
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-diagnosis-updatediagnosis-guard-dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*.
+- **Где это видно:**
+   - колонки: [`dict_diagnosis.title`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-title"), [`dict_diagnosis.sort_order`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-sort_order"), [`dict_diagnosis.description`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-description"), [`dict_diagnosis.valid_from`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-valid_from"), [`dict_diagnosis.valid_to`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-valid_to")
 - **Примеров нет.**
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
@@ -756,6 +777,9 @@ stateDiagram-v2
 - **Варианты** (первый подходящий):
    1. если *active* → «действует»
    2. если не *active* → «не действует»
+- **Где это видно:**
+   - переходы: [действует → не действует](#diagnosis-states "fsm-Diagnosis-edge-1"), [не действует → действует](#diagnosis-states "fsm-Diagnosis-edge-2")
+   - колонки: [`dict_diagnosis.is_active`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-is_active")
 - **Примеров нет.**
 
 <a id="diagnosis-views"></a>
@@ -884,6 +908,9 @@ stateDiagram-v2
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-vaccine-createvaccine-guard-dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*.
+- **Где это видно:**
+   - переходы: [создание → действует](#vaccine-states "fsm-Vaccine-create-0")
+   - колонки: [`dict_vaccine.title`](schema.md#t-dict_vaccine "erc-dict_vaccine-title"), [`dict_vaccine.sort_order`](schema.md#t-dict_vaccine "erc-dict_vaccine-sort_order"), [`dict_vaccine.description`](schema.md#t-dict_vaccine "erc-dict_vaccine-description"), [`dict_vaccine.valid_from`](schema.md#t-dict_vaccine "erc-dict_vaccine-valid_from"), [`dict_vaccine.valid_to`](schema.md#t-dict_vaccine "erc-dict_vaccine-valid_to"), [`dict_vaccine.is_active`](schema.md#t-dict_vaccine "erc-dict_vaccine-is_active")
 - **Примеров нет.**
 
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
@@ -911,6 +938,8 @@ stateDiagram-v2
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-vaccine-updatevaccine-guard-dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*.
+- **Где это видно:**
+   - колонки: [`dict_vaccine.title`](schema.md#t-dict_vaccine "erc-dict_vaccine-title"), [`dict_vaccine.sort_order`](schema.md#t-dict_vaccine "erc-dict_vaccine-sort_order"), [`dict_vaccine.description`](schema.md#t-dict_vaccine "erc-dict_vaccine-description"), [`dict_vaccine.valid_from`](schema.md#t-dict_vaccine "erc-dict_vaccine-valid_from"), [`dict_vaccine.valid_to`](schema.md#t-dict_vaccine "erc-dict_vaccine-valid_to")
 - **Примеров нет.**
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
@@ -935,6 +964,9 @@ stateDiagram-v2
 - **Варианты** (первый подходящий):
    1. если *active* → «действует»
    2. если не *active* → «не действует»
+- **Где это видно:**
+   - переходы: [действует → не действует](#vaccine-states "fsm-Vaccine-edge-1"), [не действует → действует](#vaccine-states "fsm-Vaccine-edge-2")
+   - колонки: [`dict_vaccine.is_active`](schema.md#t-dict_vaccine "erc-dict_vaccine-is_active")
 - **Примеров нет.**
 
 <a id="vaccine-views"></a>
@@ -1062,6 +1094,9 @@ stateDiagram-v2
 - **Отказ по статусу:** «уволен» — [StaffIsDismissed](#staffisdismissed) (конечные).
 - **Меняет:** `ФИО` ← *name*; `должность` ← *position*.
 - **События:** [Сотрудник принят](#staffhired).
+- **Где это видно:**
+   - переходы: [создание → работает](#staff-states "fsm-Staff-create-0")
+   - колонки: [`staff.name`](schema.md#t-staff "erc-staff-name"), [`staff.position`](schema.md#t-staff "erc-staff-position"), [`staff.status`](schema.md#t-staff "erc-staff-status")
 - **Примеры:** [Принять врача на работу](scenarios.md#sc-staff-hire)
 - **Отказы:** [Табельный номер — 4–8 цифр](scenarios.md#sc-staff-hire-id) (EmployeeIdInvalid) · [Табельный номер занят](scenarios.md#sc-staff-hire-twice) (AlreadyExists) · [Без имени сотрудника на работу не принимают](scenarios.md#sc-staff-hire-name-empty) (NameEmpty)
 
@@ -1096,6 +1131,8 @@ stateDiagram-v2
 - **Когда:** «работает» — статус не меняется.
 - **Отказ по статусу:** «уволен» — [StaffIsDismissed](#staffisdismissed) (конечные).
 - **Меняет:** `должность` ← *position*.
+- **Где это видно:**
+   - колонки: [`staff.position`](schema.md#t-staff "erc-staff-position")
 - **Примеры:** [Сменить должность](scenarios.md#sc-staff-position)
 - **Отказы:** [Уволенному должность не меняют](scenarios.md#sc-staff-dismissed-position) (StaffIsDismissed)
 
@@ -1110,6 +1147,9 @@ stateDiagram-v2
 - **Отказ по статусу:** «уволен» — [StaffIsDismissed](#staffisdismissed) (конечные).
 - **Меняет:** `дата увольнения` ← date(now).
 - **События:** [Сотрудник уволен](#staffdismissed).
+- **Где это видно:**
+   - переходы: [работает → уволен](#staff-states "fsm-Staff-edge-0")
+   - колонки: [`staff.dismissed_on`](schema.md#t-staff "erc-staff-dismissed_on"), [`staff.status`](schema.md#t-staff "erc-staff-status")
 - **Примеры:** [Уволить — дата увольнения сегодня](scenarios.md#sc-staff-dismiss)
 - **Отказы:** [Уволенного не уволить снова](scenarios.md#sc-staff-dismissed-again) (StaffIsDismissed)
 
@@ -1270,6 +1310,9 @@ stateDiagram-v2
 - **Создаёт:** «Владелец» в статусе «активен»; id — новый.
 - **Меняет:** `ФИО` ← *name*; `телефон` ← *phone*; `email` ← *email*.
 - **События:** [Владелец зарегистрирован](#ownerregistered).
+- **Где это видно:**
+   - переходы: [создание → активен](#owner-states "fsm-Owner-create-0")
+   - колонки: [`owner.name`](schema.md#t-owner "erc-owner-name"), [`owner.phone`](schema.md#t-owner "erc-owner-phone"), [`owner.email`](schema.md#t-owner "erc-owner-email"), [`owner.status`](schema.md#t-owner "erc-owner-status")
 - **Примеры:** [Зарегистрировать владельца](scenarios.md#sc-owner-register) · [Email — по желанию](scenarios.md#sc-owner-register-no-email)
 - **Отказы:** [Регистрация владельца без имени — отказ](scenarios.md#sc-owner-register-empty-name) (NameEmpty) · [Телефон уже у другого владельца](scenarios.md#sc-owner-register-phone-taken) (PhoneTaken) · [Email — с @ и доменом](scenarios.md#sc-owner-register-email) (EmailInvalid) · [Телефон владельца — в формате +7XXXXXXXXXX](scenarios.md#sc-owner-register-phone-invalid) (PhoneInvalid)
 
@@ -1317,6 +1360,8 @@ stateDiagram-v2
 - **Проверки:**
    1. [своя запись владельца](#rule-owner-ownrecord) — иначе [NotYourRecord](#notyourrecord) · [Сценарии](#evidence-owner-updatecontacts-guard-notyourrecord)
 - **Меняет:** `ФИО` ← *name*; `телефон` ← *phone*; `email` ← *email*.
+- **Где это видно:**
+   - колонки: [`owner.name`](schema.md#t-owner "erc-owner-name"), [`owner.phone`](schema.md#t-owner "erc-owner-phone"), [`owner.email`](schema.md#t-owner "erc-owner-email")
 - **Примеры:** [Заблокированный владелец меняет свои контакты](scenarios.md#sc-owner-contacts-blocked) · [Владелец меняет свои контакты](scenarios.md#sc-owner-contacts-self)
 - **Отказы:** [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other) (NotYourRecord) · [Имя владельца не стирают](scenarios.md#sc-owner-contacts-name-empty) (NameEmpty) · [Email без «@» владелец не сохраняет](scenarios.md#sc-owner-contacts-email-invalid) (EmailInvalid) · [Новый телефон владельца — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-owner-contacts-phone-invalid) (PhoneInvalid)
 
@@ -1415,6 +1460,9 @@ stateDiagram-v2
 - **Когда:** «активен» → «заблокирован».
 - **Отказ по статусу:** «заблокирован» — [OwnerBlocked](#ownerblocked).
 - **Меняет:** `причина блокировки` ← *reason*.
+- **Где это видно:**
+   - переходы: [активен → заблокирован](#owner-states "fsm-Owner-edge-0")
+   - колонки: [`owner.block_reason`](schema.md#t-owner "erc-owner-block_reason"), [`owner.status`](schema.md#t-owner "erc-owner-status")
 - **Примеры:** [Управляющий блокирует владельца](scenarios.md#sc-owner-block)
 - **Отказы:** [Заблокированного не заблокировать снова](scenarios.md#sc-owner-block-twice) (OwnerBlocked) · [Владельца блокируют только с причиной](scenarios.md#sc-owner-block-reason-empty) (ReasonEmpty)
 
@@ -1438,6 +1486,9 @@ stateDiagram-v2
 - **Когда:** «заблокирован» → «активен».
 - **Отказ по статусу:** «активен» — [OwnerNotBlocked](#ownernotblocked).
 - **Меняет:** `причина блокировки` ← нет значения.
+- **Где это видно:**
+   - переходы: [заблокирован → активен](#owner-states "fsm-Owner-edge-1")
+   - колонки: [`owner.block_reason`](schema.md#t-owner "erc-owner-block_reason"), [`owner.status`](schema.md#t-owner "erc-owner-status")
 - **Примеры:** [Разблокировать — причина снимается](scenarios.md#sc-owner-unblock)
 - **Отказы:** [Активного не разблокировать](scenarios.md#sc-owner-unblock-active) (OwnerNotBlocked)
 
@@ -1671,6 +1722,9 @@ stateDiagram-v2
 - **Гарантирует** (после команды; нарушение — ошибка реализации, всё откатывается)**:**
    - payment-recorded: `оплачено, коп.` после = `оплачено, коп.` до + [принятая сумма, коп.](#let-invoice-pay-accepted)
    - one-payment-added: размер `платежи` после = размер `платежи` до + 1
+- **Где это видно:**
+   - переходы: [выставлен → оплачен](#invoice-states "fsm-Invoice-edge-0"), [выставлен → частично оплачен](#invoice-states "fsm-Invoice-edge-1"), [частично оплачен → оплачен](#invoice-states "fsm-Invoice-edge-5")
+   - колонки: [`invoice.paid`](schema.md#t-invoice "erc-invoice-paid"), [`invoice_payments.method`](schema.md#t-invoice_payments "erc-invoice_payments-method"), [`invoice_payments.amount`](schema.md#t-invoice_payments "erc-invoice_payments-amount"), [`invoice_payments.paid_at`](schema.md#t-invoice_payments "erc-invoice_payments-paid_at"), [`invoice.status`](schema.md#t-invoice "erc-invoice-status")
 - **Примеры:** [Часть суммы картой — счёт частично оплачен](scenarios.md#sc-inv-pay-part) · [Оплата в 1 копейку принимается — счёт частично оплачен](scenarios.md#sc-inv-pay-min) · [Остаток наличными — счёт оплачен](scenarios.md#sc-inv-pay-rest) · [Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change) · [Переплата до 100 ₽ картой — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change-card) · [Вся сумма сразу — счёт оплачен](scenarios.md#sc-inv-pay-full) · [Ещё одна часть суммы — счёт остаётся частично оплаченным](scenarios.md#sc-inv-pay-second-part) · [Оплата по частям с отказом посередине — счёт оплачен — шаг 1](scenarios.md#sc-inv-pay-flow.1) · [Оплата по частям с отказом посередине — счёт оплачен — шаг 3](scenarios.md#sc-inv-pay-flow.3)
 - **Отказы:** [Больше остатка заплатить нельзя](scenarios.md#sc-inv-overpay) (Overpayment) · [Переплата наличными больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit) (Overpayment) · [Переплата картой больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit-card) (Overpayment) · [Сумма платежа — больше нуля](scenarios.md#sc-inv-pay-zero) (AmountInvalid) · [Страховкой — отдельной командой, с полисом](scenarios.md#sc-inv-pay-insurance-method) (UseInsurancePayment) · [Оплаченный счёт больше не оплачивают](scenarios.md#sc-inv-pay-paid) (AlreadyPaid) · [Регистратура другого филиала оплату не принимает](scenarios.md#sc-inv-pay-other-clinic) (NotClinicStaff) · [Отменённый счёт не оплачивают](scenarios.md#sc-inv-closed) (InvoiceClosed) · [Оплата по частям с отказом посередине — счёт оплачен — шаг 2](scenarios.md#sc-inv-pay-flow.2) (Overpayment)
 
@@ -1765,6 +1819,10 @@ stateDiagram-v2
 - **Варианты** (первый подходящий):
    1. если `оплачено, коп.` + *сумма покрытия, коп.* = `сумма, коп.` → «оплачен»: `оплачено, коп.` ← `оплачено, коп.` + *сумма покрытия, коп.*; `платежи` ← `платежи` + {{method: «Insurance», amount: *сумма покрытия, коп.*, paidAt: now}}; `страховой полис` ← *номер полиса*; события: [Оплата страховкой](#insurancepaymentreceived), [Счёт оплачен](#invoicepaid)
    2. иначе → «частично оплачен»: `оплачено, коп.` ← `оплачено, коп.` + *сумма покрытия, коп.*; `платежи` ← `платежи` + {{method: «Insurance», amount: *сумма покрытия, коп.*, paidAt: now}}; `страховой полис` ← *номер полиса*; события: [Оплата страховкой](#insurancepaymentreceived)
+- **Где это видно:**
+   - переходы: [выставлен → оплачен](#invoice-states "fsm-Invoice-edge-2"), [выставлен → частично оплачен](#invoice-states "fsm-Invoice-edge-3"), [частично оплачен → оплачен](#invoice-states "fsm-Invoice-edge-7")
+   - колонки: [`invoice.paid`](schema.md#t-invoice "erc-invoice-paid"), [`invoice_payments.method`](schema.md#t-invoice_payments "erc-invoice_payments-method"), [`invoice_payments.amount`](schema.md#t-invoice_payments "erc-invoice_payments-amount"), [`invoice_payments.paid_at`](schema.md#t-invoice_payments "erc-invoice_payments-paid_at"), [`invoice.insurance_policy`](schema.md#t-invoice "erc-invoice-insurance_policy"), [`invoice.status`](schema.md#t-invoice "erc-invoice-status")
+   - код вне модели (указан в `profile.yaml`): `go/impl/effects.go` — спрашивает страховую, покрывает ли полис сумму; данные не меняет
 - **Примеры:** [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance) · [Страховая покрывает весь счёт — он сразу оплачен](scenarios.md#sc-inv-insurance-whole) · [После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным](scenarios.md#sc-inv-insurance-second-part) · [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full) · [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck)
 - **Отказы:** [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied) (InsuranceDenied) · [Страховку по счёту применяют один раз](scenarios.md#sc-inv-insurance-twice) (InsuranceAlreadyUsed) · [Страховкой — не больше остатка](scenarios.md#sc-inv-insurance-overpay) (Overpayment) · [Оплаченный счёт страховкой не оплачивают](scenarios.md#sc-inv-insurance-paid) (AlreadyPaid) · [Страховая оплата — только с номером полиса](scenarios.md#sc-inv-insurance-policy-empty) (PolicyEmpty) · [Страховую оплату на 0 ₽ не принимают](scenarios.md#sc-inv-insurance-zero) (AmountInvalid) · [Страховую оплату проводит регистратура своего филиала](scenarios.md#sc-inv-insurance-other-clinic) (NotClinicStaff)
 
@@ -1859,6 +1917,9 @@ stateDiagram-v2
    1. [управляющий филиала](#rule-invoice-clinicmanager) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-invoice-cancelinvoice-guard-notclinicstaff)
 - **Меняет:** `причина отмены` ← *причина*.
 - **События:** [Счёт отменён](#invoicecancelled).
+- **Где это видно:**
+   - переходы: [выставлен → отменён](#invoice-states "fsm-Invoice-edge-4")
+   - колонки: [`invoice.cancel_reason`](schema.md#t-invoice "erc-invoice-cancel_reason"), [`invoice.status`](schema.md#t-invoice "erc-invoice-status")
 - **Примеры:** [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel)
 - **Отказы:** [Счёт с платежами не отменяют](scenarios.md#sc-inv-cancel-partly-paid) (HasPayments) · [Оплаченный счёт не отменяют — только возврат](scenarios.md#sc-inv-cancel-paid) (HasPayments) · [Управляющий другого филиала счёт не отменит](scenarios.md#sc-inv-cancel-other-clinic) (NotClinicStaff) · [Счёт отменяют только с причиной](scenarios.md#sc-inv-cancel-reason-empty) (ReasonEmpty)
 
@@ -1895,6 +1956,9 @@ stateDiagram-v2
    1. [управляющий филиала](#rule-invoice-clinicmanager) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-invoice-refund-guard-notclinicstaff)
 - **Меняет:** `причина возврата` ← *причина*.
 - **События:** [Оплата возвращена](#invoicerefunded).
+- **Где это видно:**
+   - переходы: [частично оплачен → возвращён](#invoice-states "fsm-Invoice-edge-9"), [оплачен → возвращён](#invoice-states "fsm-Invoice-edge-10")
+   - колонки: [`invoice.refund_reason`](schema.md#t-invoice "erc-invoice-refund_reason"), [`invoice.status`](schema.md#t-invoice "erc-invoice-status")
 - **Примеры:** [Возврат оплаченного счёта — целиком](scenarios.md#sc-inv-refund) · [Частично оплаченный — возвращается всё оплаченное](scenarios.md#sc-inv-refund-partly-paid)
 - **Отказы:** [Возврат без причины — отказ](scenarios.md#sc-inv-refund-empty-reason) (ReasonEmpty) · [Без платежей возвращать нечего](scenarios.md#sc-inv-refund-unpaid) (NothingToRefund) · [Управляющий другого филиала возврат не делает](scenarios.md#sc-inv-refund-other-clinic) (NotClinicStaff)
 
@@ -2150,6 +2214,8 @@ stateDiagram-v2
    1. [врач филиала](#rule-visit-clinicvet) — иначе [NotClinicVet](#notclinicvet) · [Сценарии](#evidence-visit-recordexam-guard-notclinicvet)
    2. *диагноз* не указан **или** `диагноз.действует` = «действует» — иначе [DiagnosisInactive](#diagnosisinactive) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-recordexam-guard-diagnosisinactive)
 - **Меняет:** `осмотр` ← *осмотр*; `диагноз` ← *диагноз*.
+- **Где это видно:**
+   - колонки: [`visit.examination`](schema.md#t-visit "erc-visit-examination"), [`visit.diagnosis_code`](schema.md#t-visit "erc-visit-diagnosis_code")
 - **Примеры:** [Врач записывает осмотр и диагноз](scenarios.md#sc-visit-exam)
 - **Отказы:** [Недействующий диагноз не поставить](scenarios.md#sc-visit-exam-inactive-diagnosis) (DiagnosisInactive) · [Осмотр записывает только врач филиала](scenarios.md#sc-visit-exam-nurse) (NotClinicVet) · [Осмотр без описания не записывают](scenarios.md#sc-visit-exam-empty) (ExamEmpty)
 
@@ -2192,6 +2258,8 @@ stateDiagram-v2
 - **Проверки:**
    1. [врач филиала](#rule-visit-clinicvet) — иначе [NotClinicVet](#notclinicvet) · [Сценарии](#evidence-visit-prescribe-guard-notclinicvet)
 - **Меняет:** `назначения` ← `назначения` + {{drug: *препарат*, dosage: *как принимать*, days: *дней*}}.
+- **Где это видно:**
+   - колонки: [`visit_prescriptions.drug`](schema.md#t-visit_prescriptions "erc-visit_prescriptions-drug"), [`visit_prescriptions.dosage`](schema.md#t-visit_prescriptions "erc-visit_prescriptions-dosage"), [`visit_prescriptions.days`](schema.md#t-visit_prescriptions "erc-visit_prescriptions-days")
 - **Примеры:** [Врач назначает лечение](scenarios.md#sc-visit-prescribe) · [Назначение на 1 день принимается](scenarios.md#sc-visit-prescribe-one-day)
 - **Отказы:** [Срок лечения — хотя бы день](scenarios.md#sc-visit-prescribe-days) (DaysInvalid) · [Назначение без препарата не принимают](scenarios.md#sc-visit-prescribe-drug-empty) (DrugEmpty) · [Назначение без дозировки не принимают](scenarios.md#sc-visit-prescribe-dosage-empty) (DosageEmpty) · [Назначает врач своего филиала](scenarios.md#sc-visit-prescribe-other-clinic) (NotClinicVet)
 
@@ -2247,6 +2315,8 @@ stateDiagram-v2
    2. `услуга.действует` = «действует» — иначе [ServiceInactive](#serviceinactive) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-addservice-guard-serviceinactive)
    3. не (*услуга* ∈ `услуги`) — иначе [ServiceAlreadyAdded](#servicealreadyadded) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-addservice-guard-servicealreadyadded)
 - **Меняет:** `услуги` ← `услуги` + {*услуга*}.
+- **Где это видно:**
+   - колонки: [`visit_service_codes.value`](schema.md#t-visit_service_codes "erc-visit_service_codes-value")
 - **Примеры:** [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service)
 - **Отказы:** [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) (ServiceAlreadyAdded) · [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive) (ServiceInactive) · [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic) (NotClinicStaff) · [Завершённый приём не меняется](scenarios.md#sc-visit-closed) (VisitClosed)
 
@@ -2287,6 +2357,8 @@ stateDiagram-v2
    1. [врач или медсестра филиала](#rule-visit-clinicmedic) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-visit-removeservice-guard-notclinicstaff)
    2. *услуга* ∈ `услуги` — иначе [ServiceNotAdded](#servicenotadded) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-removeservice-guard-servicenotadded)
 - **Меняет:** `услуги` ← `услуги` без *услуга*.
+- **Где это видно:**
+   - колонки: [`visit_service_codes.value`](schema.md#t-visit_service_codes "erc-visit_service_codes-value")
 - **Примеры:** [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service)
 - **Отказы:** [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent) (ServiceNotAdded) · [Услугу убирает персонал своего филиала](scenarios.md#sc-visit-remove-service-other-clinic) (NotClinicStaff)
 
@@ -2323,6 +2395,8 @@ stateDiagram-v2
    2. `вакцина.действует` = «действует» — иначе [VaccineInactive](#vaccineinactive) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-vaccinate-guard-vaccineinactive)
    3. не (*вакцина* ∈ `прививки`) — иначе [AlreadyVaccinated](#alreadyvaccinated) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-vaccinate-guard-alreadyvaccinated)
 - **Меняет:** `прививки` ← `прививки` + {*вакцина*}; вызывает: [Записать прививку](#recordvaccination).
+- **Где это видно:**
+   - колонки: [`visit_vaccine_codes.value`](schema.md#t-visit_vaccine_codes "erc-visit_vaccine_codes-value"), [`visit.status`](schema.md#t-visit "erc-visit-status")
 - **Примеры:** [Прививка — срок следующей через год, прежняя заменена](scenarios.md#sc-visit-vaccinate) · [Интервал прививок — по виду животного, как его задал администратор](scenarios.md#sc-visit-vaccinate-interval) · [Прививку сделали до срока — действующая прежняя тоже заменяется](scenarios.md#sc-visit-vaccinate-active)
 - **Отказы:** [Одной вакциной на приёме — один раз](scenarios.md#sc-visit-vaccinate-twice) (AlreadyVaccinated) · [Недействующей вакциной не привить](scenarios.md#sc-visit-vaccinate-inactive) (VaccineInactive) · [Прививку делает персонал своего филиала](scenarios.md#sc-visit-vaccinate-other-clinic) (NotClinicStaff)
 
@@ -2371,6 +2445,9 @@ stateDiagram-v2
    2. `осмотр` указан — иначе [ExamMissing](#exammissing) · [Сценарии](#evidence-visit-complete-guard-exammissing)
 - **Меняет:** `завершён` ← now; создаёт: счёт в статусе «выставлен» (`приём` ← `приём`, `филиал` ← `филиал`, `питомец` ← `питомец`, `владелец` ← `владелец`, `строки` ← {serviceCode: `код`, title: `название`, price: `цена, коп.`} по `услуги`, `сумма, коп.` ← сумма `цена, коп.` по `услуги`, `оплачено, коп.` ← 0, `платежи` ← пусто, `выставлен` ← now) — если `услуги` не пусто; вызывает: [Завершить: приём окончен](#completevisit).
 - **События:** [Приём завершён](#visitcompleted), [Счёт выставлен](#invoiceissued) (о созданном).
+- **Где это видно:**
+   - переходы: [идёт → завершён](#visit-states "fsm-Visit-edge-1")
+   - колонки: [`visit.completed_at`](schema.md#t-visit "erc-visit-completed_at"), [`visit.status`](schema.md#t-visit "erc-visit-status")
 - **Примеры:** [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete) · [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services)
 - **Отказы:** [Без осмотра приём не завершить](scenarios.md#sc-visit-complete-no-exam) (ExamMissing) · [Запись без отметки о приходе приёмом не завершить](scenarios.md#sc-visit-complete-not-checked-in) (NotCheckedIn) · [По заявке приём не завершить](scenarios.md#sc-visit-complete-requested) (NotCheckedIn) · [Приём завершает врач своего филиала](scenarios.md#sc-visit-complete-other-clinic) (NotClinicVet)
 
@@ -2585,6 +2662,8 @@ stateDiagram-v2
    2. `напомнили за неделю` не указан — иначе [AlreadyRemindedSoon](#alreadyremindedsoon) · [Сценарии](#evidence-vaccination-remindsoon-guard-alreadyremindedsoon)
 - **Меняет:** `напомнили за неделю` ← now.
 - **События:** [Скоро срок прививки](#vaccinationduesoon).
+- **Где это видно:**
+   - колонки: [`vaccination.reminded_soon_at`](schema.md#t-vaccination "erc-vaccination-reminded_soon_at")
 - **Примеры:** [За неделю до срока — напоминание](scenarios.md#sc-vacc-remind-soon)
 - **Отказы:** [Раньше чем за неделю не напоминают](scenarios.md#sc-vacc-remind-soon-early) (NotDueSoon) · [За неделю напоминают один раз](scenarios.md#sc-vacc-remind-soon-twice) (AlreadyRemindedSoon) · [Просроченной не напоминают за неделю](scenarios.md#sc-vacc-overdue-no-remind) (AlreadyOverdue)
 
@@ -2620,6 +2699,8 @@ stateDiagram-v2
    2. `напомнили в срок` не указан — иначе [AlreadyRemindedDue](#alreadyremindeddue) · [Сценарии](#evidence-vaccination-reminddue-guard-alreadyremindeddue)
 - **Меняет:** `напомнили в срок` ← now.
 - **События:** [Срок прививки](#vaccinationdue).
+- **Где это видно:**
+   - колонки: [`vaccination.reminded_due_at`](schema.md#t-vaccination "erc-vaccination-reminded_due_at")
 - **Примеры:** [В день срока — напоминание записаться](scenarios.md#sc-vacc-remind-due)
 - **Отказы:** [До срока «в срок» не напоминают](scenarios.md#sc-vacc-remind-due-early) (NotDueYet) · [В срок напоминают один раз](scenarios.md#sc-vacc-remind-due-twice) (AlreadyRemindedDue) · [Просроченной не напоминают в срок](scenarios.md#sc-vacc-overdue-no-remind-due) (AlreadyOverdue) · [О заменённой прививке не напоминают](scenarios.md#sc-vacc-renewed) (VaccinationRenewed)
 
@@ -2653,6 +2734,9 @@ stateDiagram-v2
 - **Проверки:**
    1. date(now) > `срок следующей` — иначе [NotOverdueYet](#notoverdueyet) · [Сценарии](#evidence-vaccination-markoverdue-guard-notoverdueyet)
 - **События:** [Прививка просрочена](#vaccinationoverdue).
+- **Где это видно:**
+   - переходы: [действует → просрочена](#vaccination-states "fsm-Vaccination-edge-0")
+   - колонки: [`vaccination.status`](schema.md#t-vaccination "erc-vaccination-status")
 - **Примеры:** [На следующий день после срока — просрочена](scenarios.md#sc-vacc-overdue)
 - **Отказы:** [В день срока ещё не просрочена](scenarios.md#sc-vacc-overdue-due-day) (NotOverdueYet) · [Просрочку отмечают один раз](scenarios.md#sc-vacc-overdue-twice) (AlreadyOverdue)
 
@@ -2678,6 +2762,9 @@ stateDiagram-v2
 - **Когда:** «действует», «просрочена» → «заменена новой».
 - **Отказ по статусу:** «заменена новой» — [VaccinationRenewed](#vaccinationrenewed) (конечные).
 - **События:** [Прививка заменена новой](#vaccinationreplaced).
+- **Где это видно:**
+   - переходы: [действует → заменена новой](#vaccination-states "fsm-Vaccination-edge-1"), [просрочена → заменена новой](#vaccination-states "fsm-Vaccination-edge-2")
+   - колонки: [`vaccination.status`](schema.md#t-vaccination "erc-vaccination-status")
 - **Примеров нет.**
 
 <a id="vaccination-views"></a>
@@ -2893,6 +2980,8 @@ stateDiagram-v2
 - **Проверки:**
    1. [свой питомец](#rule-pet-ownpet) — иначе [NotYourPet](#notyourpet) · [Сценарии](#evidence-pet-updatepet-guard-notyourpet)
 - **Меняет:** `кличка` ← *name*; `дата рождения` ← *birthDate*; `окрас` ← *color*; `особые приметы` ← *specialMarks*.
+- **Где это видно:**
+   - колонки: [`pet.name`](schema.md#t-pet "erc-pet-name"), [`pet.birth_date`](schema.md#t-pet "erc-pet-birth_date"), [`pet.extra`](schema.md#t-pet "erc-pet-extra"), [`pet.extra`](schema.md#t-pet "erc-pet-extra")
 - **Примеры:** [Владелец уточняет сведения о питомце](scenarios.md#sc-pet-update)
 - **Отказы:** [Чужого питомца владелец не меняет](scenarios.md#sc-pet-update-other) (NotYourPet) · [Кличку питомца не стирают](scenarios.md#sc-pet-update-name-empty) (NameEmpty)
 
@@ -2926,6 +3015,8 @@ stateDiagram-v2
 - **Когда:** «жив» — статус не меняется.
 - **Отказ по статусу:** «умер» — [PetDeceased](#petdeceased) (конечные).
 - **Меняет:** `номер чипа` ← *chipNumber*.
+- **Где это видно:**
+   - колонки: [`pet.chip_number`](schema.md#t-pet "erc-pet-chip_number")
 - **Примеры:** [Врач записывает номер чипа](scenarios.md#sc-pet-chip)
 - **Отказы:** [Номер чипа уже у другого питомца](scenarios.md#sc-pet-chip-taken) (ChipTaken) · [Номер чипа — 15 цифр](scenarios.md#sc-pet-chip-invalid) (ChipInvalid)
 
@@ -2954,6 +3045,8 @@ stateDiagram-v2
 - **Проверки:**
    1. не (*allergy* ∈ `аллергии`) — иначе [AllergyKnown](#allergyknown) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-pet-addallergy-guard-allergyknown)
 - **Меняет:** `аллергии` ← `аллергии` + {*allergy*}.
+- **Где это видно:**
+   - колонки: [`pet.allergies`](schema.md#t-pet "erc-pet-allergies")
 - **Примеры:** [Медсестра добавляет аллергию](scenarios.md#sc-pet-allergy)
 - **Отказы:** [Аллергия уже записана](scenarios.md#sc-pet-allergy-known) (AllergyKnown) · [Сведения умершего питомца не меняются](scenarios.md#sc-pet-deceased-update) (PetDeceased) · [Пустую аллергию не записывают](scenarios.md#sc-pet-allergy-empty) (NameEmpty)
 
@@ -2986,6 +3079,8 @@ stateDiagram-v2
 - **Проверки:**
    1. *allergy* ∈ `аллергии` — иначе [AllergyUnknown](#allergyunknown) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-pet-removeallergy-guard-allergyunknown)
 - **Меняет:** `аллергии` ← `аллергии` без *allergy*.
+- **Где это видно:**
+   - колонки: [`pet.allergies`](schema.md#t-pet "erc-pet-allergies")
 - **Примеры:** [Врач убирает аллергию](scenarios.md#sc-pet-allergy-remove)
 - **Отказы:** [Убрать можно только записанную аллергию](scenarios.md#sc-pet-allergy-remove-unknown) (AllergyUnknown)
 
@@ -3012,6 +3107,8 @@ stateDiagram-v2
 - **Когда:** «жив» — статус не меняется.
 - **Отказ по статусу:** «умер» — [PetDeceased](#petdeceased) (конечные).
 - **Меняет:** `дополнительные сведения` ← merge(`дополнительные сведения`, *extra*).
+- **Где это видно:**
+   - колонки: [`pet.extra`](schema.md#t-pet "erc-pet-extra")
 - **Примеры:** [Дополнительные сведения — поверх прежних, пустое удаляет](scenarios.md#sc-pet-extra)
 
 <a id="recordvaccination"></a>
@@ -3026,6 +3123,8 @@ stateDiagram-v2
 - **Отказ по статусу:** «умер» — [PetDeceased](#petdeceased) (конечные).
 - **Меняет:** создаёт: прививка в статусе «действует» (`питомец` ← `номер питомца`, `владелец` ← `владелец`, `филиал` ← *clinicId*, `приём` ← *visitId*, `вакцина` ← *vaccineCode*, `сделана` ← date(now), `срок следующей` ← date(now) + `вид.интервал прививок, дней` дн.); для каждого из `vaccinations`, где `прививка.вакцина` = *vaccineCode* **и** `прививка.статус` ∈ {«действует», «просрочена»}: [Заменить новой](#renew).
 - **События:** [Прививка сделана](#vaccinationgiven) (о созданном).
+- **Где это видно:**
+   - колонки: [`pet.status`](schema.md#t-pet "erc-pet-status")
 - **Примеров нет.**
 
 <a id="markdeceased"></a>
@@ -3039,6 +3138,9 @@ stateDiagram-v2
 - **Отказ по статусу:** «умер» — [PetDeceased](#petdeceased) (конечные).
 - **Меняет:** `дата смерти` ← date(now); для каждого из `appointments`, где `запись на приём.статус` ∈ {«заявка», «подтверждена»}: [Отменить: питомец умер](#cancelfordeceased).
 - **События:** [Питомец умер](#petdied).
+- **Где это видно:**
+   - переходы: [жив → умер](#pet-states "fsm-Pet-edge-1")
+   - колонки: [`pet.died_on`](schema.md#t-pet "erc-pet-died_on"), [`pet.status`](schema.md#t-pet "erc-pet-status")
 - **Примеры:** [Смерть питомца отменяет его будущие записи](scenarios.md#sc-appt-pet-died) · [Запись, по которой питомец уже пришёл, при его смерти не отменяется](scenarios.md#sc-appt-pet-died-in-visit) · [Врач отмечает смерть питомца](scenarios.md#sc-pet-died)
 
 <a id="pet-views"></a>
@@ -3284,6 +3386,9 @@ stateDiagram-v2
    7. *startsAt* > now — иначе [StartsInPast](#startsinpast) · [Сценарии](#evidence-appointment-request-guard-startsinpast)
 - **Меняет:** `филиал` ← *clinicId*; `питомец` ← *petId*; `владелец` ← *ownerId*; `врач` ← *vetId*; `начало` ← *startsAt*; `причина обращения` ← *reason*.
 - **События:** [Заявка на приём](#appointmentrequested).
+- **Где это видно:**
+   - переходы: [создание → заявка](#appointment-states "fsm-Appointment-create-0")
+   - колонки: [`appointment.clinic_id`](schema.md#t-appointment "erc-appointment-clinic_id"), [`appointment.pet_id`](schema.md#t-appointment "erc-appointment-pet_id"), [`appointment.owner_id`](schema.md#t-appointment "erc-appointment-owner_id"), [`appointment.vet_id`](schema.md#t-appointment "erc-appointment-vet_id"), [`appointment.starts_at`](schema.md#t-appointment "erc-appointment-starts_at"), [`appointment.reason`](schema.md#t-appointment "erc-appointment-reason"), [`appointment.status`](schema.md#t-appointment "erc-appointment-status")
 - **Примеры:** [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request) · [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
 - **Отказы:** [Чужого питомца не записать](scenarios.md#sc-appt-request-other-pet) (NotYourPet) · [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other) (NotYourRecord) · [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked) (OwnerBlocked) · [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased) (PetDeceased) · [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended) (ClinicSuspended) · [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet) (NotClinicVet) · [На прошедшее время не записать](scenarios.md#sc-appt-request-past) (StartsInPast) · [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now) (StartsInPast) · [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken) (SlotTaken) · [Заявка — только с причиной обращения](scenarios.md#sc-appt-request-reason-empty) (ReasonEmpty)
 
@@ -3412,6 +3517,9 @@ stateDiagram-v2
    7. *startsAt* > now — иначе [StartsInPast](#startsinpast) · [Сценарии](#evidence-appointment-book-guard-startsinpast)
 - **Меняет:** `филиал` ← *clinicId*; `питомец` ← *petId*; `владелец` ← *ownerId*; `врач` ← *vetId*; `начало` ← *startsAt*; `причина обращения` ← *reason*.
 - **События:** [Запись подтверждена](#appointmentconfirmed).
+- **Где это видно:**
+   - переходы: [создание → подтверждена](#appointment-states "fsm-Appointment-create-1")
+   - колонки: [`appointment.clinic_id`](schema.md#t-appointment "erc-appointment-clinic_id"), [`appointment.pet_id`](schema.md#t-appointment "erc-appointment-pet_id"), [`appointment.owner_id`](schema.md#t-appointment "erc-appointment-owner_id"), [`appointment.vet_id`](schema.md#t-appointment "erc-appointment-vet_id"), [`appointment.starts_at`](schema.md#t-appointment "erc-appointment-starts_at"), [`appointment.reason`](schema.md#t-appointment "erc-appointment-reason"), [`appointment.status`](schema.md#t-appointment "erc-appointment-status")
 - **Примеры:** [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
 - **Отказы:** [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now) (StartsInPast) · [Регистратура записывает только в свой филиал](scenarios.md#sc-appt-book-other-clinic) (NotClinicStaff) · [Запись — только с причиной обращения](scenarios.md#sc-appt-book-reason-empty) (ReasonEmpty) · [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked) (OwnerBlocked) · [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased) (PetDeceased) · [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended) (ClinicSuspended) · [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic) (NotClinicVet)
 
@@ -3511,6 +3619,9 @@ stateDiagram-v2
    6. *vetId* ∈ `clinicId.врачи` — иначе [NotClinicVet](#notclinicvet) · [Сценарии](#evidence-appointment-walkin-guard-notclinicvet)
 - **Меняет:** `филиал` ← *clinicId*; `питомец` ← *petId*; `владелец` ← *ownerId*; `врач` ← *vetId*; `начало` ← now; `пришёл в` ← now; `причина обращения` ← *reason*.
 - **События:** [Питомец пришёл](#appointmentcheckedin).
+- **Где это видно:**
+   - переходы: [создание → пришёл](#appointment-states "fsm-Appointment-create-2")
+   - колонки: [`appointment.clinic_id`](schema.md#t-appointment "erc-appointment-clinic_id"), [`appointment.pet_id`](schema.md#t-appointment "erc-appointment-pet_id"), [`appointment.owner_id`](schema.md#t-appointment "erc-appointment-owner_id"), [`appointment.vet_id`](schema.md#t-appointment "erc-appointment-vet_id"), [`appointment.starts_at`](schema.md#t-appointment "erc-appointment-starts_at"), [`appointment.checked_in_at`](schema.md#t-appointment "erc-appointment-checked_in_at"), [`appointment.reason`](schema.md#t-appointment "erc-appointment-reason"), [`appointment.status`](schema.md#t-appointment "erc-appointment-status")
 - **Примеры:** [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in)
 - **Отказы:** [Без записи — тоже с причиной обращения](scenarios.md#sc-appt-walk-in-reason-empty) (ReasonEmpty) · [Без записи оформляет регистратура своего филиала](scenarios.md#sc-appt-walk-in-other-clinic) (NotClinicStaff) · [Без записи не принять — владелец заблокирован](scenarios.md#sc-appt-walk-in-owner-blocked) (OwnerBlocked) · [Без записи не принять — питомец умер](scenarios.md#sc-appt-walk-in-pet-deceased) (PetDeceased) · [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended) (ClinicSuspended) · [Без записи не принять — врач не работает в этом филиале](scenarios.md#sc-appt-walk-in-vet-other-clinic) (NotClinicVet)
 
@@ -3584,6 +3695,9 @@ stateDiagram-v2
 - **Проверки:**
    1. [регистратура или управляющий филиала](#rule-appointment-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-appointment-confirm-guard-notclinicstaff)
 - **События:** [Запись подтверждена](#appointmentconfirmed).
+- **Где это видно:**
+   - переходы: [заявка → подтверждена](#appointment-states "fsm-Appointment-edge-0")
+   - колонки: [`appointment.status`](schema.md#t-appointment "erc-appointment-status")
 - **Примеры:** [Регистратура подтверждает заявку — владельцу уведомление](scenarios.md#sc-appt-confirm) · [Управляющий филиала подтверждает заявку](scenarios.md#sc-appt-confirm-manager)
 - **Отказы:** [Подтверждённую не подтверждают снова](scenarios.md#sc-appt-confirm-twice) (AlreadyConfirmed) · [Подтверждает регистратура своего филиала](scenarios.md#sc-appt-confirm-other-clinic) (NotClinicStaff) · [Пришедшего не подтверждают](scenarios.md#sc-appt-confirm-checked-in) (AlreadyCheckedIn) · [Врач филиала заявку не подтверждает — только регистратура или управляющий](scenarios.md#sc-appt-confirm-vet) (NotClinicStaff)
 
@@ -3618,6 +3732,9 @@ stateDiagram-v2
    3. **роль того, кто выполняет** = «владелец питомца» **или** [регистратура или управляющий филиала](#rule-appointment-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-appointment-cancel-guard-notclinicstaff)
 - **Меняет:** `причина отмены` ← *reason*.
 - **События:** [Запись отменена](#appointmentcancelled).
+- **Где это видно:**
+   - переходы: [заявка → отменена](#appointment-states "fsm-Appointment-edge-1"), [подтверждена → отменена](#appointment-states "fsm-Appointment-edge-4")
+   - колонки: [`appointment.cancel_reason`](schema.md#t-appointment "erc-appointment-cancel_reason"), [`appointment.status`](schema.md#t-appointment "erc-appointment-status")
 - **Примеры:** [Владелец отменяет за сутки — уведомление о записи снимается](scenarios.md#sc-appt-cancel-owner) · [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h) · [Регистратура отменяет и в последний момент](scenarios.md#sc-appt-cancel-reception-late) · [Управляющий филиала отменяет запись и в последний момент](scenarios.md#sc-appt-cancel-manager)
 - **Отказы:** [Позже чем за 2 часа владелец не отменяет](scenarios.md#sc-appt-cancel-owner-late) (CancelTooLate) · [Чужую запись владелец не отменяет](scenarios.md#sc-appt-cancel-owner-other) (NotYourAppointment) · [После прихода запись не отменить](scenarios.md#sc-appt-cancel-checked-in) (AlreadyCheckedIn) · [Закрытая запись не меняется](scenarios.md#sc-appt-cancel-closed) (AppointmentClosed) · [Запись отменяют только с причиной](scenarios.md#sc-appt-cancel-reason-empty) (ReasonEmpty) · [Врач филиала запись не отменяет — только регистратура или управляющий](scenarios.md#sc-appt-cancel-vet) (NotClinicStaff)
 
@@ -3677,6 +3794,9 @@ stateDiagram-v2
    1. [регистратура или управляющий филиала](#rule-appointment-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-appointment-checkin-guard-notclinicstaff)
 - **Меняет:** `пришёл в` ← now.
 - **События:** [Питомец пришёл](#appointmentcheckedin).
+- **Где это видно:**
+   - переходы: [подтверждена → пришёл](#appointment-states "fsm-Appointment-edge-5")
+   - колонки: [`appointment.checked_in_at`](schema.md#t-appointment "erc-appointment-checked_in_at"), [`appointment.status`](schema.md#t-appointment "erc-appointment-status")
 - **Примеры:** [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in) · [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager)
 - **Отказы:** [Неподтверждённая заявка — сначала подтвердить](scenarios.md#sc-appt-check-in-unconfirmed) (NotConfirmed) · [Приход отмечают один раз](scenarios.md#sc-appt-check-in-twice) (AlreadyCheckedIn) · [Врач филиала приход не отмечает — только регистратура или управляющий](scenarios.md#sc-appt-check-in-vet) (NotClinicStaff)
 
@@ -3708,6 +3828,8 @@ stateDiagram-v2
    2. *vetId* ∈ `филиал.врачи` — иначе [NotClinicVet](#notclinicvet) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-appointment-reschedule-guard-notclinicvet)
    3. *startsAt* > now — иначе [StartsInPast](#startsinpast) · [Сценарии](#evidence-appointment-reschedule-guard-startsinpast)
 - **Меняет:** `начало` ← *startsAt*; `врач` ← *vetId*; `напоминание отправлено` ← нет значения.
+- **Где это видно:**
+   - колонки: [`appointment.starts_at`](schema.md#t-appointment "erc-appointment-starts_at"), [`appointment.vet_id`](schema.md#t-appointment "erc-appointment-vet_id"), [`appointment.reminded_at`](schema.md#t-appointment "erc-appointment-reminded_at")
 - **Примеры:** [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule) · [Заявку тоже можно перенести — она остаётся заявкой](scenarios.md#sc-appt-reschedule-request) · [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager)
 - **Отказы:** [Перенести можно только к врачу этого филиала](scenarios.md#sc-appt-reschedule-other-vet) (NotClinicVet) · [Перенос на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-reschedule-now) (StartsInPast) · [После прихода не переносят](scenarios.md#sc-appt-reschedule-checked-in) (AlreadyCheckedIn) · [Врач филиала запись не переносит — только регистратура или управляющий](scenarios.md#sc-appt-reschedule-vet) (NotClinicStaff)
 
@@ -3756,6 +3878,8 @@ stateDiagram-v2
    2. полных минут от now до `начало` ≤ 1440 — иначе [TooEarlyToRemind](#tooearlytoremind) · [Сценарии](#evidence-appointment-remind-guard-tooearlytoremind)
 - **Меняет:** `напоминание отправлено` ← now.
 - **События:** [Напоминание о приёме](#appointmentreminder).
+- **Где это видно:**
+   - колонки: [`appointment.reminded_at`](schema.md#t-appointment "erc-appointment-reminded_at")
 - **Примеры:** [Напоминание — за сутки до начала](scenarios.md#sc-appt-remind) · [Напоминание ровно за сутки до начала — отправляется](scenarios.md#sc-appt-remind-24h)
 - **Отказы:** [Раньше чем за сутки не напоминают](scenarios.md#sc-appt-remind-early) (TooEarlyToRemind) · [Напоминают один раз](scenarios.md#sc-appt-remind-twice) (AlreadyReminded) · [Неподтверждённой заявке не напоминают](scenarios.md#sc-appt-remind-requested) (NotConfirmed)
 
@@ -3791,6 +3915,9 @@ stateDiagram-v2
 - **Проверки:**
    1. полных минут от `начало` до now ≥ 30 — иначе [TooEarlyForNoShow](#tooearlyfornoshow) · [Сценарии](#evidence-appointment-marknoshow-guard-tooearlyfornoshow)
 - **События:** [Питомец не пришёл](#appointmentmissed).
+- **Где это видно:**
+   - переходы: [подтверждена → не пришёл](#appointment-states "fsm-Appointment-edge-6")
+   - колонки: [`appointment.status`](schema.md#t-appointment "erc-appointment-status")
 - **Примеры:** [Не пришёл за 30 минут — неявка](scenarios.md#sc-appt-no-show)
 - **Отказы:** [Через 20 минут — ещё ждём](scenarios.md#sc-appt-no-show-early) (TooEarlyForNoShow) · [Пришедшего неявкой не отметить](scenarios.md#sc-appt-no-show-checked-in) (AlreadyCheckedIn)
 
@@ -3819,6 +3946,9 @@ stateDiagram-v2
    1. полных минут от `начало` до now ≥ 0 — иначе [TooEarlyToExpire](#tooearlytoexpire) · [Сценарии](#evidence-appointment-expirerequest-guard-tooearlytoexpire)
 - **Меняет:** `причина отмены` ← «не подтверждена».
 - **События:** [Запись отменена](#appointmentcancelled).
+- **Где это видно:**
+   - переходы: [заявка → отменена](#appointment-states "fsm-Appointment-edge-2")
+   - колонки: [`appointment.cancel_reason`](schema.md#t-appointment "erc-appointment-cancel_reason"), [`appointment.status`](schema.md#t-appointment "erc-appointment-status")
 - **Примеры:** [Заявку не подтвердили до начала — она отменяется](scenarios.md#sc-appt-expire-request)
 - **Отказы:** [До начала приёма заявку ещё можно подтвердить](scenarios.md#sc-appt-expire-request-early) (TooEarlyToExpire) · [Подтверждённая запись не отменяется как неподтверждённая](scenarios.md#sc-appt-expire-confirmed) (AlreadyConfirmed) · [Пришедшего не отменить](scenarios.md#sc-appt-expire-checked-in) (AlreadyCheckedIn)
 
@@ -3878,6 +4008,9 @@ stateDiagram-v2
 - **Кто:** система (только из других команд).
 - **Когда:** «пришёл» → «завершена».
 - **Отказ по статусу:** «заявка» — [NotCheckedIn](#notcheckedin); «подтверждена» — [NotCheckedIn](#notcheckedin); «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
+- **Где это видно:**
+   - переходы: [пришёл → завершена](#appointment-states "fsm-Appointment-edge-8")
+   - колонки: [`appointment.status`](schema.md#t-appointment "erc-appointment-status")
 - **Примеров нет.**
 
 <a id="cancelfordeceased"></a>
@@ -3891,6 +4024,9 @@ stateDiagram-v2
 - **Отказ по статусу:** «пришёл» — [AlreadyCheckedIn](#alreadycheckedin); «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Меняет:** `причина отмены` ← «питомец умер».
 - **События:** [Запись отменена](#appointmentcancelled).
+- **Где это видно:**
+   - переходы: [заявка → отменена](#appointment-states "fsm-Appointment-edge-3"), [подтверждена → отменена](#appointment-states "fsm-Appointment-edge-7")
+   - колонки: [`appointment.cancel_reason`](schema.md#t-appointment "erc-appointment-cancel_reason"), [`appointment.status`](schema.md#t-appointment "erc-appointment-status")
 - **Отказы:** [Отмена из-за смерти не трогает запись, по которой питомец уже пришёл](scenarios.md#sc-appt-cancel-deceased-checked-in) (AlreadyCheckedIn)
 
 <a id="appointment-views"></a>
@@ -4113,6 +4249,9 @@ stateDiagram-v2
    - *phone* (строка): по образцу `^\+7[0-9]{10}$` — иначе [PhoneInvalid](#phoneinvalid)
 - **Создаёт:** «Филиал» в статусе «работает»; id — *code*.
 - **Меняет:** `название` ← *name*; `адрес` ← *address*; `телефон` ← *phone*; `врачи` ← пусто; `медсёстры` ← пусто; `администраторы регистратуры` ← пусто; `управляющие` ← пусто.
+- **Где это видно:**
+   - переходы: [создание → работает](#clinic-states "fsm-Clinic-create-0")
+   - колонки: [`clinic.name`](schema.md#t-clinic "erc-clinic-name"), [`clinic.address`](schema.md#t-clinic "erc-clinic-address"), [`clinic.phone`](schema.md#t-clinic "erc-clinic-phone"), [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id"), [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id"), [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id"), [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id"), [`clinic.status`](schema.md#t-clinic "erc-clinic-status")
 - **Примеры:** [Открыть филиал](scenarios.md#sc-clinic-open)
 - **Отказы:** [Телефон — в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-open-phone) (PhoneInvalid) · [Филиал без названия не открывают](scenarios.md#sc-clinic-open-name-empty) (NameEmpty) · [Код филиала — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-clinic-open-code-invalid) (ClinicCodeInvalid)
 
@@ -4152,6 +4291,8 @@ stateDiagram-v2
    - *phone* (строка): по образцу `^\+7[0-9]{10}$` — иначе [PhoneInvalid](#phoneinvalid)
 - **Когда:** «работает», «временно закрыт» — статус не меняется.
 - **Меняет:** `название` ← *name*; `адрес` ← *address*; `телефон` ← *phone*.
+- **Где это видно:**
+   - колонки: [`clinic.name`](schema.md#t-clinic "erc-clinic-name"), [`clinic.address`](schema.md#t-clinic "erc-clinic-address"), [`clinic.phone`](schema.md#t-clinic "erc-clinic-phone")
 - **Примеры:** [Управляющий меняет сведения временно закрытого филиала](scenarios.md#sc-clinic-update-suspended) · [Управляющий меняет сведения филиала](scenarios.md#sc-clinic-update)
 - **Отказы:** [Название филиала не стирают](scenarios.md#sc-clinic-update-name-empty) (NameEmpty) · [Телефон филиала при смене сведений — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-update-phone-invalid) (PhoneInvalid)
 
@@ -4188,6 +4329,8 @@ stateDiagram-v2
    1. `staffId.статус` = «работает» — иначе [StaffNotActive](#staffnotactive) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-clinic-assignstaff-guard-staffnotactive)
    2. не [сотрудник в персонале филиала](#rule-clinic-onstaff) — иначе [AlreadyOnStaff](#alreadyonstaff) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-clinic-assignstaff-guard-alreadyonstaff)
 - **Меняет:** `врачи` ← если `staffId.должность` = «врач», то `врачи` + {*staffId*}, иначе `врачи`; `медсёстры` ← если `staffId.должность` = «медсестра», то `медсёстры` + {*staffId*}, иначе `медсёстры`; `администраторы регистратуры` ← если `staffId.должность` = «администратор регистратуры», то `администраторы регистратуры` + {*staffId*}, иначе `администраторы регистратуры`; `управляющие` ← если `staffId.должность` = «управляющий», то `управляющие` + {*staffId*}, иначе `управляющие`.
+- **Где это видно:**
+   - колонки: [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id"), [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id"), [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id"), [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
 - **Примеры:** [Врач попадает в список врачей филиала](scenarios.md#sc-clinic-assign-vet) · [Управляющий — в список управляющих](scenarios.md#sc-clinic-assign-manager) · [Медсестра — в список медсестёр](scenarios.md#sc-clinic-assign-nurse) · [Регистратор — в регистратуру](scenarios.md#sc-clinic-assign-receptionist)
 - **Отказы:** [Уволенного в персонал не включить](scenarios.md#sc-clinic-assign-dismissed) (StaffNotActive) · [Сотрудник уже в персонале](scenarios.md#sc-clinic-assign-twice) (AlreadyOnStaff) · [Нет такого сотрудника](scenarios.md#sc-clinic-assign-unknown) (NotFound) · [Регистратура персонал не меняет](scenarios.md#sc-clinic-receptionist-cannot) (ActorNotAllowed)
 
@@ -4225,6 +4368,8 @@ stateDiagram-v2
 - **Проверки:**
    1. [сотрудник в персонале филиала](#rule-clinic-onstaff) — иначе [NotOnStaff](#notonstaff) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-clinic-unassignstaff-guard-notonstaff)
 - **Меняет:** `врачи` ← `врачи` без *staffId*; `медсёстры` ← `медсёстры` без *staffId*; `администраторы регистратуры` ← `администраторы регистратуры` без *staffId*; `управляющие` ← `управляющие` без *staffId*.
+- **Где это видно:**
+   - колонки: [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id"), [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id"), [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id"), [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
 - **Примеры:** [Исключить из персонала временно закрытого филиала](scenarios.md#sc-clinic-unassign-suspended) · [Исключить из персонала](scenarios.md#sc-clinic-unassign) · [Исключить медсестру — из его списка](scenarios.md#sc-clinic-unassign-nurse) · [Исключить регистратора — из его списка](scenarios.md#sc-clinic-unassign-receptionist) · [Исключить управляющего — из его списка](scenarios.md#sc-clinic-unassign-manager)
 - **Отказы:** [Исключить можно только того, кто в персонале](scenarios.md#sc-clinic-unassign-absent) (NotOnStaff)
 
@@ -4255,6 +4400,9 @@ stateDiagram-v2
 - **Отказ по статусу:** «временно закрыт» — [ClinicSuspended](#clinicsuspended).
 - **Проверки:**
    1. не хотя бы для одного из `appointments`: `статус` ∈ {«заявка», «подтверждена»} **и** `начало` > now — иначе [HasFutureAppointments](#hasfutureappointments) · [Сценарии](#evidence-clinic-suspend-guard-hasfutureappointments)
+- **Где это видно:**
+   - переходы: [работает → временно закрыт](#clinic-states "fsm-Clinic-edge-0")
+   - колонки: [`clinic.status`](schema.md#t-clinic "erc-clinic-status")
 - **Примеры:** [Прошедшие записи закрыть филиал не мешают](scenarios.md#sc-appt-suspend-past-only) · [Временно закрыть филиал](scenarios.md#sc-clinic-suspend)
 - **Отказы:** [Филиал с будущими записями не закрыть](scenarios.md#sc-appt-suspend-with-future) (HasFutureAppointments) · [Закрытый не закрыть снова](scenarios.md#sc-clinic-suspend-twice) (ClinicSuspended)
 
@@ -4278,6 +4426,9 @@ stateDiagram-v2
 - **Кто:** администратор сети, управляющий филиалом.
 - **Когда:** «временно закрыт» → «работает».
 - **Отказ по статусу:** «работает» — [ClinicNotSuspended](#clinicnotsuspended).
+- **Где это видно:**
+   - переходы: [временно закрыт → работает](#clinic-states "fsm-Clinic-edge-1")
+   - колонки: [`clinic.status`](schema.md#t-clinic "erc-clinic-status")
 - **Примеры:** [Открыть снова](scenarios.md#sc-clinic-resume)
 - **Отказы:** [Работающий не открыть снова](scenarios.md#sc-clinic-resume-open) (ClinicNotSuspended)
 
@@ -4415,6 +4566,8 @@ stateDiagram-v2
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-dictspecies-updatedictspecies-guard-dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `интервал прививок, дней` ← *vaccinationIntervalDays*.
+- **Где это видно:**
+   - колонки: [`dict_species.title`](schema.md#t-dict_species "erc-dict_species-title"), [`dict_species.sort_order`](schema.md#t-dict_species "erc-dict_species-sort_order"), [`dict_species.description`](schema.md#t-dict_species "erc-dict_species-description"), [`dict_species.valid_from`](schema.md#t-dict_species "erc-dict_species-valid_from"), [`dict_species.valid_to`](schema.md#t-dict_species "erc-dict_species-valid_to"), [`dict_species.vaccination_interval_days`](schema.md#t-dict_species "erc-dict_species-vaccination_interval_days")
 - **Примеры:** [Администратор сети меняет интервал прививок для кошек](scenarios.md#sc-dict-species-interval) · [Вид животного может действовать ровно один день](scenarios.md#sc-dict-species-one-day)
 - **Отказы:** [Интервал прививок — целое в своём диапазоне](scenarios.md#sc-dict-species-interval-range) (InvalidInput) · [Вид животного — «действует по» не раньше «действует с»](scenarios.md#sc-dict-species-period-reversed) (DictionaryPeriodInvalid)
 
@@ -4443,6 +4596,9 @@ stateDiagram-v2
 - **Варианты** (первый подходящий):
    1. если *active* → «действует»
    2. если не *active* → «не действует»
+- **Где это видно:**
+   - переходы: [действует → не действует](#dictspecies-states "fsm-DictSpecies-edge-1"), [не действует → действует](#dictspecies-states "fsm-DictSpecies-edge-2")
+   - колонки: [`dict_species.is_active`](schema.md#t-dict_species "erc-dict_species-is_active")
 - **Примеров нет.**
 
 <a id="dictspecies-views"></a>
@@ -4488,6 +4644,7 @@ stateDiagram-v2
 
 - **Поля:** сотрудник — `staffId` (строка).
 - **Публикуют:** [Уволить](#dismiss).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="staffhired"></a>
 
@@ -4495,6 +4652,7 @@ stateDiagram-v2
 
 - **Поля:** сотрудник — `staffId` (строка), ФИО — `name` (строка), должность — `position` ([Должность](#position)).
 - **Публикуют:** [Принять на работу](#hire).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="ownerregistered"></a>
 
@@ -4502,6 +4660,7 @@ stateDiagram-v2
 
 - **Поля:** владелец — `ownerId` (строка), ФИО — `name` (строка).
 - **Публикуют:** [Зарегистрировать владельца](#register).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="petregistered"></a>
 
@@ -4509,6 +4668,7 @@ stateDiagram-v2
 
 - **Поля:** питомец — `petId` (строка), владелец — `ownerId` (строка), ФИО — `name` (строка), вид животного — `species` ([Вид животного](#species)).
 - **Публикуют:** [Завести питомца](#addpet).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="petdied"></a>
 
@@ -4516,6 +4676,7 @@ stateDiagram-v2
 
 - **Поля:** питомец — `petId` (строка), владелец — `ownerId` (строка).
 - **Публикуют:** [Отметить смерть](#markdeceased).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="appointmentconfirmed"></a>
 
@@ -4523,6 +4684,7 @@ stateDiagram-v2
 
 - **Поля:** запись — `appointmentId` (строка), номер — `number` (строка), филиал — `clinicId` (строка), питомец — `petId` (строка), владелец — `ownerId` (строка), начало — `startsAt` (момент (дата и время)).
 - **Публикуют:** [Записать](#book), [Подтвердить](#confirm).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="appointmentcancelled"></a>
 
@@ -4530,6 +4692,7 @@ stateDiagram-v2
 
 - **Поля:** запись — `appointmentId` (строка), номер — `number` (строка), владелец — `ownerId` (строка), причина отмены — `cancelReason` (строка).
 - **Публикуют:** [Отменить](#cancel), [Отменить неподтверждённую](#expirerequest), [Отменить: питомец умер](#cancelfordeceased).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="appointmentcheckedin"></a>
 
@@ -4537,6 +4700,7 @@ stateDiagram-v2
 
 - **Поля:** запись — `appointmentId` (строка), номер — `number` (строка), филиал — `clinicId` (строка), питомец — `petId` (строка), врач — `vetId` (строка).
 - **Публикуют:** [Принять без записи](#walkin), [Отметить приход](#checkin).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="appointmentreminder"></a>
 
@@ -4544,6 +4708,7 @@ stateDiagram-v2
 
 - **Поля:** запись — `appointmentId` (строка), номер — `number` (строка), филиал — `clinicId` (строка), владелец — `ownerId` (строка), начало — `startsAt` (момент (дата и время)).
 - **Публикуют:** [Напомнить](#remind).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="appointmentmissed"></a>
 
@@ -4551,6 +4716,7 @@ stateDiagram-v2
 
 - **Поля:** запись — `appointmentId` (строка), номер — `number` (строка), владелец — `ownerId` (строка).
 - **Публикуют:** [Отметить неявку](#marknoshow).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="appointmentrequested"></a>
 
@@ -4558,6 +4724,7 @@ stateDiagram-v2
 
 - **Поля:** запись — `appointmentId` (строка), номер — `number` (строка), филиал — `clinicId` (строка), питомец — `petId` (строка), владелец — `ownerId` (строка), начало — `startsAt` (момент (дата и время)).
 - **Публикуют:** [Записаться](#request).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="visitstarted"></a>
 
@@ -4565,6 +4732,7 @@ stateDiagram-v2
 
 - **Поля:** приём — `visitId` (строка), запись — `appointmentId` (строка), филиал — `clinicId` (строка), питомец — `petId` (строка), врач — `vetId` (строка).
 - **Публикуют:** [Начать приём](#startvisit).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="visitcompleted"></a>
 
@@ -4572,6 +4740,7 @@ stateDiagram-v2
 
 - **Поля:** приём — `visitId` (строка), запись — `appointmentId` (строка), филиал — `clinicId` (строка), питомец — `petId` (строка), владелец — `ownerId` (строка), услуги — `serviceCodes` (список: строка).
 - **Публикуют:** [Завершить приём](#complete).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="vaccinationduesoon"></a>
 
@@ -4579,6 +4748,7 @@ stateDiagram-v2
 
 - **Поля:** прививка — `vaccinationId` (строка), питомец — `petId` (строка), владелец — `ownerId` (строка), вакцина — `vaccineCode` (строка), срок следующей — `dueOn` (дата).
 - **Публикуют:** [Напомнить за неделю](#remindsoon).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="vaccinationdue"></a>
 
@@ -4586,6 +4756,7 @@ stateDiagram-v2
 
 - **Поля:** прививка — `vaccinationId` (строка), питомец — `petId` (строка), владелец — `ownerId` (строка), вакцина — `vaccineCode` (строка), срок следующей — `dueOn` (дата).
 - **Публикуют:** [Напомнить в срок](#reminddue).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="vaccinationoverdue"></a>
 
@@ -4593,6 +4764,7 @@ stateDiagram-v2
 
 - **Поля:** прививка — `vaccinationId` (строка), питомец — `petId` (строка), владелец — `ownerId` (строка), вакцина — `vaccineCode` (строка).
 - **Публикуют:** [Отметить просрочку](#markoverdue).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="vaccinationreplaced"></a>
 
@@ -4600,6 +4772,7 @@ stateDiagram-v2
 
 - **Поля:** прививка — `vaccinationId` (строка), питомец — `petId` (строка).
 - **Публикуют:** [Заменить новой](#renew).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="vaccinationgiven"></a>
 
@@ -4607,6 +4780,7 @@ stateDiagram-v2
 
 - **Поля:** прививка — `vaccinationId` (строка), питомец — `petId` (строка), владелец — `ownerId` (строка), вакцина — `vaccineCode` (строка), срок следующей — `dueOn` (дата).
 - **Публикуют:** [Записать прививку](#recordvaccination).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="paymentreceived"></a>
 
@@ -4614,6 +4788,7 @@ stateDiagram-v2
 
 - **Поля:** счёт — `invoiceId` (строка), номер — `number` (строка), филиал — `clinicId` (строка), способ — `method` ([Способ оплаты](#paymentmethod)), сумма, коп. — `amount` (целое, единица kopeck).
 - **Публикуют:** [Принять оплату](#pay).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="insurancepaymentreceived"></a>
 
@@ -4621,6 +4796,7 @@ stateDiagram-v2
 
 - **Поля:** счёт — `invoiceId` (строка), номер — `number` (строка), филиал — `clinicId` (строка), номер полиса — `policyNumber` (строка), сумма, коп. — `amount` (целое, единица kopeck).
 - **Публикуют:** [Оплатить страховкой](#paybyinsurance).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="invoicecancelled"></a>
 
@@ -4628,6 +4804,7 @@ stateDiagram-v2
 
 - **Поля:** счёт — `invoiceId` (строка), номер — `number` (строка), филиал — `clinicId` (строка), причина отмены — `cancelReason` (строка).
 - **Публикуют:** [Отменить счёт](#cancelinvoice).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="invoicerefunded"></a>
 
@@ -4635,6 +4812,7 @@ stateDiagram-v2
 
 - **Поля:** счёт — `invoiceId` (строка), номер — `number` (строка), филиал — `clinicId` (строка), владелец — `ownerId` (строка), оплачено, коп. — `paid` (целое, единица kopeck), причина возврата — `refundReason` (строка).
 - **Публикуют:** [Вернуть оплату](#refund).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="invoiceissued"></a>
 
@@ -4642,6 +4820,7 @@ stateDiagram-v2
 
 - **Поля:** счёт — `invoiceId` (строка), номер — `number` (строка), филиал — `clinicId` (строка), питомец — `petId` (строка), владелец — `ownerId` (строка), сумма, коп. — `total` (целое, единица kopeck).
 - **Публикуют:** [Завершить приём](#complete).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="invoicepaid"></a>
 
@@ -4649,6 +4828,7 @@ stateDiagram-v2
 
 - **Поля:** счёт — `invoiceId` (строка), номер — `number` (строка), филиал — `clinicId` (строка), сумма, коп. — `total` (целое, единица kopeck).
 - **Публикуют:** [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="уведомления"></a>
 

@@ -312,6 +312,30 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
     want?.k === 'ptr' && want.of.k !== 'json' && o.type.k !== 'ptr' && !o.nil ? `${RTP}.Ptr[${goOf(want.of)}](${o.code})` : o.code;
 
   const needs = new Set<string>();
+  // Значения команды (@let), у которых в Go есть имя: подвыражение, чей код совпал с кодом значения, печатается вызовом
+  // функции. Совпадение — по готовому коду Go: другая запись (prev вместо x) или другое сужение has() имени не получает.
+  type Named = { go: string; type: string; code: string; used: boolean };
+  let named = new Map<string, Named>(), naming = false;
+  // letsFor — значения команды; letsOn — печатать ли сейчас по именам; takeLets — кто понадобился (по порядку зависимости)
+  const letsOn = (on: boolean) => { naming = on; };
+  function letsFor(lets: { go: string; expr: string; scope: Scope }[]) {
+    named = new Map();
+    letsOn(true);
+    // значение, записанное через другое, раскрыто: короткие — раньше, чтобы длинное печаталось уже с их именами
+    for (const l of [...lets].sort((a, b) => a.expr.length - b.expr.length)) {
+      const { node } = typedCel.resolve(l.expr, l.scope), o = printGo(node, l.scope);
+      if (node.children.length && !['.', 'map'].includes(node.op) && o.type.k !== 'model' && !named.has(o.code)) named.set(o.code, { go: l.go, type: goOf(o.type), code: o.code, used: false });
+    }
+    for (const l of named.values()) l.used = false;
+    letsOn(false);
+  }
+  function takeLets(): Named[] {
+    const all = [...named.values()];
+    // значение нужно и тогда, когда на него ссылается только другое нужное значение
+    for (const l of [...all].reverse()) if (l.used) for (const x of all) if (x !== l && l.code.includes(`${x.go}()`)) x.used = true;
+    named = new Map();
+    return all.filter(l => l.used);
+  }
   // Код Go печатается по типизированному дереву общего разбора (cel-typed.ts): типы, имена, сужение has()
   // и ошибки — оттуда, здесь — только как это выглядит в Go. want — тип места (строковый литерал поля-enum —
   // значение enum), assume — условие, уже проверенное снаружи (when у @notify): has() в нём сужает значения в expr.
@@ -329,6 +353,12 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
   // Печать узла: binary — нужен в скобках как операнд; cat — склейка строк (слева скобки не нужны)
   // locals — границы целых переменных макросов (cel-range.ts)
   function printGo(n: TNode, scope: Scope, locals: ReadonlyMap<string, Range> = new Map()): Out {
+    const o = printNode(n, scope, locals), l = naming && n.children.length ? named.get(o.code) : undefined;
+    if (!l || goOf(o.type) !== l.type) return o;
+    l.used = true;
+    return { code: `${l.go}()`, type: o.type };
+  }
+  function printNode(n: TNode, scope: Scope, locals: ReadonlyMap<string, Range>): Out {
     const p = (x: TNode) => printGo(x, scope, locals);
     const wrap = (o: Out) => (o.binary ? `(${o.code})` : o.code);
     const out = (code: string, extra: Partial<Out> = {}): Out => ({ code, type: n.type, ...extra });
@@ -464,7 +494,7 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
   // может ли вычисление отказать из-за арифметики: по частям условия, соединённым && (порядок — как в тексте)
   const conjuncts = (n: TNode): TNode[] => (n.op === '&&' ? n.children.flatMap(conjuncts) : [n]);
   const failing = (expr: string, scope: Scope): boolean[] => conjuncts(typedCel.resolve(expr, scope).node).map(n => ranges.fails(n));
-  return { translate, failing, derivedFails: ranges.derivedFails, fromField, derivedType: typedCel.derivedType, goOf, toWant, takeNeeds };
+  return { translate, failing, derivedFails: ranges.derivedFails, fromField, derivedType: typedCel.derivedType, goOf, toWant, takeNeeds, letsFor, letsOn, takeLets };
 }
 
 // Имя хранилища агрегата в Go: Invoices, DictCurrencies (согласная + y -> ies); остальное — просто s (как было: имена — часть кода impl/).

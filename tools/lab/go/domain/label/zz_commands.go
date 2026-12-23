@@ -58,11 +58,11 @@ func (s *LabelService) createLabel(ctx context.Context, st Store, actor Actor, i
 		return nil, specrt.ErrActorNotAllowed
 	}
 	in.Name = strings.ToLower(strings.TrimSpace(in.Name))
-	// size(input.name) <= 20
+	// Label.CreateLabel.@guard.name.LabelNameTooLong: size(input.name) <= 20
 	if !(int64(utf8.RuneCountInString(in.Name)) <= 20) {
 		return nil, ErrLabelNameTooLong
 	}
-	// input.color in ['red', 'green']
+	// Label.CreateLabel.@guard.color.LabelColorInvalid: input.color in ['red', 'green']
 	if !(in.Color == "red" || in.Color == "green") {
 		return nil, ErrLabelColorInvalid
 	}
@@ -145,7 +145,7 @@ func (s *LabelService) recolor(ctx context.Context, st Store, actor Actor, x *La
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// input.color in ['red', 'green']
+	// Label.Recolor.@guard.color.LabelColorInvalid: input.color in ['red', 'green']
 	if !(in.Color == "red" || in.Color == "green") {
 		return nil, ErrLabelColorInvalid
 	}

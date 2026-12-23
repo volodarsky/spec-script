@@ -76,35 +76,35 @@ func (s *AppointmentService) request(ctx context.Context, st Store, actor Actor,
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, in.ClinicID) }) // @ref clinic
 	pet := specrt.Lazy(func() (*Pet, error) { return st.Pets().Peek(ctx, in.PetID) })             // @ref pet
 	owner := specrt.Lazy(func() (*Owner, error) { return st.Owners().Peek(ctx, in.OwnerID) })     // @ref owner
-	// size(input.reason) > 0
+	// Appointment.Request.@guard.reason.ReasonEmpty: size(input.reason) > 0
 	if !(int64(utf8.RuneCountInString(in.Reason)) > 0) {
 		return nil, ErrReasonEmpty
 	}
-	// input.ownerId == actor.id
+	// Appointment.Request.@guard.NotYourRecord: input.ownerId == actor.id
 	if !(in.OwnerID == actor.ID) {
 		return nil, ErrNotYourRecord
 	}
-	// pet.ownerId == input.ownerId
+	// Appointment.Request.@guard.NotYourPet: pet.ownerId == input.ownerId
 	if !(pet().OwnerID == in.OwnerID) {
 		return nil, ErrNotYourPet
 	}
-	// owner.status == 'Active'
+	// Appointment.Request.@guard.OwnerBlocked: owner.status == 'Active'
 	if !(owner().Status == OwnerStatusActive) {
 		return nil, ErrOwnerBlocked
 	}
-	// pet.status == 'Alive'
+	// Appointment.Request.@guard.PetDeceased: pet.status == 'Alive'
 	if !(pet().Status == PetStatusAlive) {
 		return nil, ErrPetDeceased
 	}
-	// clinic.status == 'Open'
+	// Appointment.Request.@guard.ClinicSuspended: clinic.status == 'Open'
 	if !(clinic().Status == ClinicStatusOpen) {
 		return nil, ErrClinicSuspended
 	}
-	// input.vetId in clinic.vetIds
+	// Appointment.Request.@guard.NotClinicVet: input.vetId in clinic.vetIds
 	if !(slices.Contains(clinic().VetIds, in.VetID)) {
 		return nil, ErrNotClinicVet
 	}
-	// input.startsAt > now
+	// Appointment.Request.@guard.StartsInPast: input.startsAt > now
 	if !(in.StartsAt > now) {
 		return nil, ErrStartsInPast
 	}
@@ -209,35 +209,35 @@ func (s *AppointmentService) book(ctx context.Context, st Store, actor Actor, in
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, in.ClinicID) }) // @ref clinic
 	pet := specrt.Lazy(func() (*Pet, error) { return st.Pets().Peek(ctx, in.PetID) })             // @ref pet
 	owner := specrt.Lazy(func() (*Owner, error) { return st.Owners().Peek(ctx, in.OwnerID) })     // @ref owner
-	// size(input.reason) > 0
+	// Appointment.Book.@guard.reason.ReasonEmpty: size(input.reason) > 0
 	if !(int64(utf8.RuneCountInString(in.Reason)) > 0) {
 		return nil, ErrReasonEmpty
 	}
-	// actor.id in clinic.receptionistIds
+	// Appointment.Book.@guard.NotClinicStaff: actor.id in clinic.receptionistIds
 	if !(slices.Contains(clinic().ReceptionistIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
-	// pet.ownerId == input.ownerId
+	// Appointment.Book.@guard.NotYourPet: pet.ownerId == input.ownerId
 	if !(pet().OwnerID == in.OwnerID) {
 		return nil, ErrNotYourPet
 	}
-	// owner.status == 'Active'
+	// Appointment.Book.@guard.OwnerBlocked: owner.status == 'Active'
 	if !(owner().Status == OwnerStatusActive) {
 		return nil, ErrOwnerBlocked
 	}
-	// pet.status == 'Alive'
+	// Appointment.Book.@guard.PetDeceased: pet.status == 'Alive'
 	if !(pet().Status == PetStatusAlive) {
 		return nil, ErrPetDeceased
 	}
-	// clinic.status == 'Open'
+	// Appointment.Book.@guard.ClinicSuspended: clinic.status == 'Open'
 	if !(clinic().Status == ClinicStatusOpen) {
 		return nil, ErrClinicSuspended
 	}
-	// input.vetId in clinic.vetIds
+	// Appointment.Book.@guard.NotClinicVet: input.vetId in clinic.vetIds
 	if !(slices.Contains(clinic().VetIds, in.VetID)) {
 		return nil, ErrNotClinicVet
 	}
-	// input.startsAt > now
+	// Appointment.Book.@guard.StartsInPast: input.startsAt > now
 	if !(in.StartsAt > now) {
 		return nil, ErrStartsInPast
 	}
@@ -342,31 +342,31 @@ func (s *AppointmentService) walkIn(ctx context.Context, st Store, actor Actor, 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, in.ClinicID) }) // @ref clinic
 	pet := specrt.Lazy(func() (*Pet, error) { return st.Pets().Peek(ctx, in.PetID) })             // @ref pet
 	owner := specrt.Lazy(func() (*Owner, error) { return st.Owners().Peek(ctx, in.OwnerID) })     // @ref owner
-	// size(input.reason) > 0
+	// Appointment.WalkIn.@guard.reason.ReasonEmpty: size(input.reason) > 0
 	if !(int64(utf8.RuneCountInString(in.Reason)) > 0) {
 		return nil, ErrReasonEmpty
 	}
-	// actor.id in clinic.receptionistIds
+	// Appointment.WalkIn.@guard.NotClinicStaff: actor.id in clinic.receptionistIds
 	if !(slices.Contains(clinic().ReceptionistIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
-	// pet.ownerId == input.ownerId
+	// Appointment.WalkIn.@guard.NotYourPet: pet.ownerId == input.ownerId
 	if !(pet().OwnerID == in.OwnerID) {
 		return nil, ErrNotYourPet
 	}
-	// owner.status == 'Active'
+	// Appointment.WalkIn.@guard.OwnerBlocked: owner.status == 'Active'
 	if !(owner().Status == OwnerStatusActive) {
 		return nil, ErrOwnerBlocked
 	}
-	// pet.status == 'Alive'
+	// Appointment.WalkIn.@guard.PetDeceased: pet.status == 'Alive'
 	if !(pet().Status == PetStatusAlive) {
 		return nil, ErrPetDeceased
 	}
-	// clinic.status == 'Open'
+	// Appointment.WalkIn.@guard.ClinicSuspended: clinic.status == 'Open'
 	if !(clinic().Status == ClinicStatusOpen) {
 		return nil, ErrClinicSuspended
 	}
-	// input.vetId in clinic.vetIds
+	// Appointment.WalkIn.@guard.NotClinicVet: input.vetId in clinic.vetIds
 	if !(slices.Contains(clinic().VetIds, in.VetID)) {
 		return nil, ErrNotClinicVet
 	}
@@ -473,7 +473,7 @@ func (s *AppointmentService) confirm(ctx context.Context, st Store, actor Actor,
 	}
 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
-	// actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+	// Appointment.Confirm.@guard.NotClinicStaff: actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
 	if !(slices.Contains(clinic().ReceptionistIds, actor.ID) || slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
@@ -555,19 +555,19 @@ func (s *AppointmentService) cancel(ctx context.Context, st Store, actor Actor, 
 	}
 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
-	// size(input.reason) > 0
+	// Appointment.Cancel.@guard.reason.ReasonEmpty: size(input.reason) > 0
 	if !(int64(utf8.RuneCountInString(in.Reason)) > 0) {
 		return nil, ErrReasonEmpty
 	}
-	// actor.role != 'Owner' || self.ownerId == actor.id
+	// Appointment.Cancel.@guard.NotYourAppointment: actor.role != 'Owner' || self.ownerId == actor.id
 	if !((actor.Role != RoleOwner) || (x.OwnerID == actor.ID)) {
 		return nil, ErrNotYourAppointment
 	}
-	// actor.role != 'Owner' || minutesBetween(now, self.startsAt) >= 120
+	// Appointment.Cancel.@guard.CancelTooLate: actor.role != 'Owner' || minutesBetween(now, self.startsAt) >= 120
 	if !((actor.Role != RoleOwner) || (specrt.MinutesBetween(now, x.StartsAt) >= 120)) {
 		return nil, ErrCancelTooLate
 	}
-	// actor.role == 'Owner' || (actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)
+	// Appointment.Cancel.@guard.NotClinicStaff: actor.role == 'Owner' || (actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)
 	if !((actor.Role == RoleOwner) || (slices.Contains(clinic().ReceptionistIds, actor.ID) || slices.Contains(clinic().ManagerIds, actor.ID))) {
 		return nil, ErrNotClinicStaff
 	}
@@ -652,7 +652,7 @@ func (s *AppointmentService) checkIn(ctx context.Context, st Store, actor Actor,
 	}
 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
-	// actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+	// Appointment.CheckIn.@guard.NotClinicStaff: actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
 	if !(slices.Contains(clinic().ReceptionistIds, actor.ID) || slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
@@ -735,15 +735,15 @@ func (s *AppointmentService) reschedule(ctx context.Context, st Store, actor Act
 	}
 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
-	// actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+	// Appointment.Reschedule.@guard.NotClinicStaff: actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
 	if !(slices.Contains(clinic().ReceptionistIds, actor.ID) || slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
-	// input.vetId in clinic.vetIds
+	// Appointment.Reschedule.@guard.NotClinicVet: input.vetId in clinic.vetIds
 	if !(slices.Contains(clinic().VetIds, in.VetID)) {
 		return nil, ErrNotClinicVet
 	}
-	// input.startsAt > now
+	// Appointment.Reschedule.@guard.StartsInPast: input.startsAt > now
 	if !(in.StartsAt > now) {
 		return nil, ErrStartsInPast
 	}
@@ -828,11 +828,11 @@ func (s *AppointmentService) remind(ctx context.Context, st Store, actor Actor, 
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// !has(self.remindedAt)
+	// Appointment.Remind.@guard.AlreadyReminded: !has(self.remindedAt)
 	if x.RemindedAt != nil {
 		return nil, ErrAlreadyReminded
 	}
-	// minutesBetween(now, self.startsAt) <= 1440
+	// Appointment.Remind.@guard.TooEarlyToRemind: minutesBetween(now, self.startsAt) <= 1440
 	if !(specrt.MinutesBetween(now, x.StartsAt) <= 1440) {
 		return nil, ErrTooEarlyToRemind
 	}
@@ -912,7 +912,7 @@ func (s *AppointmentService) markNoShow(ctx context.Context, st Store, actor Act
 		return nil, specrt.ErrNotDecided
 	}
 
-	// minutesBetween(self.startsAt, now) >= 30
+	// Appointment.MarkNoShow.@guard.TooEarlyForNoShow: minutesBetween(self.startsAt, now) >= 30
 	if !(specrt.MinutesBetween(x.StartsAt, now) >= 30) {
 		return nil, ErrTooEarlyForNoShow
 	}
@@ -993,7 +993,7 @@ func (s *AppointmentService) expireRequest(ctx context.Context, st Store, actor 
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// minutesBetween(self.startsAt, now) >= 0
+	// Appointment.ExpireRequest.@guard.TooEarlyToExpire: minutesBetween(self.startsAt, now) >= 0
 	if !(specrt.MinutesBetween(x.StartsAt, now) >= 0) {
 		return nil, ErrTooEarlyToExpire
 	}
@@ -1076,11 +1076,11 @@ func (s *AppointmentService) startVisit(ctx context.Context, st Store, actor Act
 	}
 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
-	// actor.id in clinic.vetIds
+	// Appointment.StartVisit.@guard.NotClinicVet: actor.id in clinic.vetIds
 	if !(slices.Contains(clinic().VetIds, actor.ID)) {
 		return nil, ErrNotClinicVet
 	}
-	// !has(self.visitId)
+	// Appointment.StartVisit.@guard.VisitAlreadyStarted: !has(self.visitId)
 	if x.VisitID != nil {
 		return nil, ErrVisitAlreadyStarted
 	}

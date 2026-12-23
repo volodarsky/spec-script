@@ -6,6 +6,7 @@
 //   go/tests/zz_*_test.go     — тесты из сценариев
 // Запуск: node src/emit-go.ts   (после npm run ir)
 
+import { siteAddresses } from './addresses.ts';
 import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, arithmeticFails, failingParts, setLazy, loadersGo, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
 import { dependencies, type Expressions } from './dependencies.ts';
 import { branchesOf, createsOf, eachesOf, intRange, idKinds, transitionSources, type Dict, type Branch } from './lib.ts';
@@ -133,6 +134,8 @@ function argGo(e: string, scope: Scope, param: any, when?: string): string {
 // Значение поля события: правило из events.ts. v — агрегат, о котором событие (x или созданный n).
 // own — событие о самом агрегате: значение @eventField посчитано в ветке заранее (ev<Событие><Поле>, по состоянию до команды).
 // Разделитель «_»: иначе Edited.byName и EditedBy.name дали бы одно имя evEditedByName.
+// устойчивый адрес проверки: из Go — к правилу модели (addresses.ts)
+const ADDRESS = siteAddresses(ir as any);
 const evVar = (event: string, field: string) => `ev${event}_${field}`;
 function eventValue(event: string, about: string, cmd: any, v: string, field: string, own: boolean): string {
   const src = eventSource(ir, about, cmd, field, own ? { event } : undefined)!;
@@ -549,11 +552,11 @@ for (const [name, a] of aggs) {
         relVars();
         const gi = p.index!, g = c.guards![gi];
           const rc = ruleCall(ir, g.expr);
-          if (!rc) { s += `\t// ${g.expr}\n\tif ${negatedBoolExpr(g.expr, scopeAt(`${op}.@guard#${gi}`, g.expr))} {\n\t\treturn nil, Err${g.error}\n\t}\n`; continue; }
+          if (!rc) { s += `\t// ${ADDRESS.get(`${op}.@guard#${gi}`)}: ${g.expr}\n\tif ${negatedBoolExpr(g.expr, scopeAt(`${op}.@guard#${gi}`, g.expr))} {\n\t\treturn nil, Err${g.error}\n\t}\n`; continue; }
           // внешнее правило: реализация impl/, отказ — с её пояснением
           const rp = Object.values<any>((ir as any).rules[rc.name].params);
           const args = rc.args.map((e, i) => cg.translate(e, scopeAt(`${op}.@guard#${gi}`, e), cg.fromField(rp[i])).code);
-          s += `\t// ${g.expr}\n\tif s.Fx.Rules == nil {\n\t\treturn nil, ${RT}.ErrRulesMissing\n\t}\n` +
+          s += `\t// ${ADDRESS.get(`${op}.@guard#${gi}`)}: ${g.expr}\n\tif s.Fx.Rules == nil {\n\t\treturn nil, ${RT}.ErrRulesMissing\n\t}\n` +
             `\tif ok, why, err := s.Fx.Rules.${pascal(rc.name)}(ctx${args.map(a => ', ' + a).join('')}); err != nil {\n` +
               `\t\treturn nil, err\n` +
               `\t} else if ${rc.negated ? 'ok' : '!ok'} {\n` +
@@ -634,7 +637,8 @@ for (const [name, a] of aggs) {
           o += `${indent}invoked = append(invoked, func() error { // ${inv.relation}.${inv.command}\n${(body + 'return nil\n').split('\n').filter(Boolean).map(l => `${indent}\t${l}`).join('\n')}\n${indent}})\n`;
         }
       };
-      for (const p of cplan.branches[bi].ops) switch (p.kind) {
+      // имена @let — только там, где выражение считается по состоянию до команды: дальше x уже изменён
+      for (const p of cplan.branches[bi].ops) switch (cg.letsOn(['set', 'event-field', 'invoke-when', 'create-when'].includes(p.kind)), p.kind) {
         case 'each-ids': {
           // invokesEach — по списку ДО команды (эффекты ниже могут его изменить), как и всё остальное в ветке
           const t = p.writes as Extract<Target, { to: 'each-ids' }>, N = t.index ? String(t.index + 1) : '';
@@ -650,7 +654,7 @@ for (const [name, a] of aggs) {
           const t = cg.translate(e, scopeAt(`${br}.set.${f}`, e), cg.fromField(a.fields[f]), b.when);   // в ветке when уже истинно
           setT.set(f, t.type);
           // явный тип: литерал (0, "") иначе получит тип Go по умолчанию (int), а не тип поля
-          o += `${indent}var set${pascal(f)} ${cg.goOf(t.type)} = ${t.code} // ${f} = ${e}\n`;
+          o += `${indent}var set${pascal(f)} ${cg.goOf(t.type)} = ${t.code} // ${f} = ${written(e)}\n`;
           break;
         }
         case 'event-field': {
@@ -659,7 +663,7 @@ for (const [name, a] of aggs) {
           const [e, f] = p.name!.split('.'), expr = c.eventSet[e][f];
           const want = cg.fromField(ir.events[e][f]), t = cg.translate(expr, scopeAt(`${op}.@eventField.${e}.${f}`, expr, {}, bi), want, b.when);
           const opt = want.k === 'ptr' && t.type.k !== 'ptr';
-          o += `${indent}var ${evVar(e, f)} ${cg.goOf(opt ? want : t.type)} = ${cg.toWant(t, want)} // ${e}.${f} = ${expr}\n`;
+          o += `${indent}var ${evVar(e, f)} ${cg.goOf(opt ? want : t.type)} = ${cg.toWant(t, want)} // ${e}.${f} = ${written(expr)}\n`;
           break;
         }
         case 'invoke-when': {
@@ -829,13 +833,18 @@ for (const [name, a] of aggs) {
         }
         default: throw new Error(`план ${op}: ${p.kind} в ветке`);
       }
+      cg.letsOn(false);
       registerCalls();
       return o;
     };
 
     const bs = branchesOf(c);
+    // значения команды (@let) — функциями с именем из модели, если они нужны эффектам; вычисляются там, где вызваны
+    const written = (e: string) => c.letSrc?.[e] ?? e, lets = Object.entries<any>(c.lets ?? {}), letGo = (n: string) => `let${pascal(n)}`;
+    cg.letsFor(lets.map(([n, l]) => ({ go: letGo(n), expr: l.expr, scope: scopeAt(`${op}.@let.${n}`, l.expr) })));
     // запись до команды — если постусловие читает self; глубокая копия: эффекты и impl/ меняют x и его списки
     if (ensPrev) s += `\tprev := ${RT}.Clone(x) // до команды: self в @ensures\n`;
+    const bodyAt = s.length;
     // У явно записанной @branch сохраняем оформление switch даже с одним default.
     if (bs.length > 1 || bs[0].when || ir.commandSources?.[`${name}.${cn}`]?.branches.length || c.standard) {
       s += `\tswitch {\n`;
@@ -843,6 +852,10 @@ for (const [name, a] of aggs) {
       if (bs.every((b: any) => b.when)) s += `\tdefault:\n\t\treturn nil, ${RT}.ErrNoBranch\n`;
       s += `\t}\n`;
     } else s += emitBranch(bs[0], 0, '\t');
+    s = s.slice(0, bodyAt) + cg.takeLets().map(l => {
+      const [n, x] = lets.find(([n]) => letGo(n) === l.go)!, body = /^(func\(\) \S+ \{.*\})\(\)$/s.exec(l.code)?.[1];
+      return `\t// @let ${n} — ${x.label}: ${x.src ?? x.expr}\n\t${l.go} := ${body ?? `func() ${l.type} { return ${l.code} }`}\n`;
+    }).join('') + s.slice(bodyAt);
 
     // завершение — по плану: инвариант, постусловия, запись своей, отложенные вызовы фабрики, запись созданных
     const saveSelf = `\tif err := ${repo(name)}.${F ? 'Create' : 'Save'}(ctx, x); err != nil {\n\t\treturn nil, err\n\t}\n`;

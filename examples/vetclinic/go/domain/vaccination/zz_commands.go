@@ -70,11 +70,11 @@ func (s *VaccinationService) remindSoon(ctx context.Context, st Store, actor Act
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// date(now) >= addDays(self.dueOn, -7)
+	// Vaccination.RemindSoon.@guard.NotDueSoon: date(now) >= addDays(self.dueOn, -7)
 	if !(specrt.DateOf(now, TimeZone) >= specrt.AddDays(x.DueOn, -7)) {
 		return nil, ErrNotDueSoon
 	}
-	// !has(self.remindedSoonAt)
+	// Vaccination.RemindSoon.@guard.AlreadyRemindedSoon: !has(self.remindedSoonAt)
 	if x.RemindedSoonAt != nil {
 		return nil, ErrAlreadyRemindedSoon
 	}
@@ -154,11 +154,11 @@ func (s *VaccinationService) remindDue(ctx context.Context, st Store, actor Acto
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// date(now) >= self.dueOn
+	// Vaccination.RemindDue.@guard.NotDueYet: date(now) >= self.dueOn
 	if !(specrt.DateOf(now, TimeZone) >= x.DueOn) {
 		return nil, ErrNotDueYet
 	}
-	// !has(self.remindedDueAt)
+	// Vaccination.RemindDue.@guard.AlreadyRemindedDue: !has(self.remindedDueAt)
 	if x.RemindedDueAt != nil {
 		return nil, ErrAlreadyRemindedDue
 	}
@@ -238,7 +238,7 @@ func (s *VaccinationService) markOverdue(ctx context.Context, st Store, actor Ac
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// date(now) > self.dueOn
+	// Vaccination.MarkOverdue.@guard.NotOverdueYet: date(now) > self.dueOn
 	if !(specrt.DateOf(now, TimeZone) > x.DueOn) {
 		return nil, ErrNotOverdueYet
 	}

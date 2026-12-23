@@ -199,7 +199,7 @@ for(const box of document.querySelectorAll('.erd')){
   const matches=()=>cards.filter(c=>c.node.textContent.toLowerCase().includes(search.value.trim().toLowerCase()));
   search.addEventListener('input',()=>focus(search.value.trim()?matches():[]));
   search.addEventListener('keydown',e=>{if(e.key==='Enter'&&matches().length)toggle(matches()[0],true)});
-  button('Только ключи',b=>{keys=!keys;b.textContent=keys?'Все поля':'Только ключи';draw()});
+  const keysOnly=button('Только ключи',b=>{keys=!keys;b.textContent=keys?'Все поля':'Только ключи';draw()});
   button('Свернуть всё',()=>{for(const c of cards)c.open=false;selected=undefined;search.value='';zoom=0;focus([]);draw();pane.scrollTo(0,0);history.replaceState(null,'','#er-map')});
   function scale(f){
     zoom=Math.max(.35,Math.min(3,svg.clientWidth/width*f));draw();
@@ -243,6 +243,20 @@ for(const box of document.querySelectorAll('.erd')){
       info.scrollIntoView({block:'start'});
     });
   }
+  addEventListener('book-save',e=>{
+    e.detail.er={open:cards.filter(c=>c.open).map(c=>c.name),keys,zoom,selected:selected?.name,query:search.value,
+      picked:svg.querySelector('.erd-col.picked')?.getAttribute('href'),x:pane.scrollLeft,y:pane.scrollTop};
+  });
+  addEventListener('book-restore',e=>{
+    const s=e.detail.er;
+    if(!s)return;
+    for(const c of cards)c.open=s.open.includes(c.name);
+    if(keys!==s.keys)keysOnly.click();
+    zoom=s.zoom;search.value=s.query;selected=cards.find(c=>c.name===s.selected);
+    draw();focus(selected?[selected]:s.query?matches():[]);
+    if(s.picked)[...svg.querySelectorAll('.erd-col')].find(a=>a.getAttribute('href')===s.picked)?.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+  });
+  addEventListener('book-place',e=>{if(e.detail.er)pane.scrollTo(e.detail.er.x,e.detail.er.y)});
   draw();addEventListener('load',openLink);addEventListener('hashchange',openLink);
 }
 `;

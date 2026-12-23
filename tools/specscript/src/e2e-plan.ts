@@ -85,6 +85,29 @@ export function planE2E(ir: IR, files: LoadedScenarios[], stepsOf: (f: StepsScen
   return out;
 }
 
+// Что встречается в сценариях: по модели и записи шага. Сценарий считается один раз на конструкцию.
+export function constructsOf(ir: IR, list: E2EScenario[]) {
+  const names = (s: E2EStep): string[] => {
+    const sc: any = s.sc, out = [(sc.when ?? sc.query ?? sc.read).actor === SYSTEM ? 'участник System' : '', s.timer ? 'проход таймера' : '',
+      sc.then && 'error' in sc.then ? 'ожидаемый отказ' : '', sc.when?.at ?? sc.query?.at ?? sc.read?.at ? 'время сценария' : '', sc.rules ? 'ответ внешнего правила' : ''];
+    if (sc.read) out.push('чтение по id');
+    if (sc.query) out.push(Object.values<any>(ir.aggregates).find(a => a.views?.[sc.query.view])?.views[sc.query.view].summary ? 'сводка' : sc.query.count ? 'количество записей' : 'список');
+    if (sc.when) {
+      const a = ir.aggregates[ownerOf(ir, sc.when.command)!], c: any = a.commands[sc.when.command], b: any[] = c.branches;
+      out.push(c.factory ? 'создание' : 'изменение', b.some(x => x.invokes?.length) ? 'вызов другой команды' : '', b.some(x => x.invokesEach?.length) ? 'вызов по списку' : '',
+        b.some(x => x.creates?.length) ? 'создание вместе с другим' : '', b.some(x => x.emits?.length) ? 'события' : '',
+        b.some(x => Object.keys(x.set ?? {}).some(f => a.fields[f]?.type === 'list')) ? 'изменение списка' : '');
+    }
+    return out.filter(Boolean);
+  };
+  const res = new Map<string, { name: string; scenarios: number; applicable: number; required: number }>();
+  for (const x of list) for (const name of new Set([...x.steps.flatMap(names), ...(x.steps.length > 1 ? ['несколько шагов'] : [])])) {
+    const r = res.get(name) ?? { name, scenarios: 0, applicable: 0, required: 0 };
+    r.scenarios++; r.applicable += +x.applicable; r.required += +x.required; res.set(name, r);
+  }
+  return [...res.values()].sort((a, b) => b.scenarios - a.scenarios || a.name.localeCompare(b.name));
+}
+
 // Итог шага: расхождение важнее непроверенного; пусто — ничего не проверено, это не успех.
 export function stepStatus(s: Pick<StepResult, 'observations' | 'transport'>): Status {
   if (s.observations.some(o => o.status === 'failed')) return 'failed';

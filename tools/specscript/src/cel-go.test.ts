@@ -314,3 +314,18 @@ test('рабочие часы: моменты, только с календар�
   bad('addWorkHours(now, self.at)', 'целое число рабочих часов');
   bad('addWorkHours(now, 1)', 'только в командах и представлениях', base);
 });
+
+test('@let в Go: совпавшее подвыражение — вызовом по имени, длинное — через короткое; ненужное, другое состояние и выключенные имена — без вызова (S2)', () => {
+  const m = { ...ir, aggregates: { A: { fields: { a: { type: 'int' }, b: { type: 'int' }, note: { type: 'string', optional: true } } } } };
+  const g = createCelGo(m, pascal), sc = (go = 'x'): Scope => ({ self: { go, type: { k: 'model', name: 'A' } } });
+  const lets = [{ go: 'letBig', expr: 'self.a > self.b ? self.a / 2 : 0' }, { go: 'letHalf', expr: 'self.a / 2' }, { go: 'letField', expr: 'self.a' }, { go: 'letIdle', expr: 'self.b / 3' }].map(l => ({ ...l, scope: sc() }));
+  g.letsFor(lets);
+  const off = g.translate('1 + self.a / 2', sc()).code;
+  g.letsOn(true);
+  assert.equal(off, '1 + (x.A / 2)');
+  assert.equal(g.translate('1 + (self.a > self.b ? self.a / 2 : 0)', sc()).code, '1 + letBig()');
+  assert.equal(g.translate('self.a', sc()).code, 'x.A');
+  assert.match(g.translate('self.a / 2', sc('prev')).code, /^prev\.A \/ 2$/);
+  assert.deepEqual(g.takeLets().map(l => [l.go, l.type]), [['letHalf', 'int64'], ['letBig', 'int64']]);
+  assert.deepEqual(g.takeLets(), []);
+});

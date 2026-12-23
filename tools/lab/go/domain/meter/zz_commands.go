@@ -55,7 +55,7 @@ func (s *MeterService) installMeter(ctx context.Context, st Store, actor Actor, 
 	if !specrt.OneOf(actor.Role, RoleClerk) {
 		return nil, specrt.ErrActorNotAllowed
 	}
-	// input.reading >= 0
+	// Meter.InstallMeter.@guard.reading.TooMuch: input.reading >= 0
 	if !(in.Reading >= 0) {
 		return nil, ErrTooMuch
 	}
@@ -148,23 +148,25 @@ func (s *MeterService) read(ctx context.Context, st Store, actor Actor, x *Meter
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// input.delta >= 0
+	// Meter.Read.@guard.delta.TooMuch: input.delta >= 0
 	if !(in.Delta >= 0) {
 		return nil, ErrTooMuch
 	}
-	// input.delta <= (9223372036854775807 - self.reading)
+	// Meter.Read.@guard.TooMuch: input.delta <= (9223372036854775807 - self.reading)
 	if !(in.Delta <= specrt.SubInt(9223372036854775807, x.Reading)) {
 		return nil, ErrTooMuch
 	}
 	out := &specrt.Outcome{}
 	var created []func() error
 
+	// @let next — новое показание: self.reading + input.delta
+	letNext := func() int64 { return specrt.AddInt(x.Reading, in.Delta) }
 	switch {
 	default:
-		var setReading int64 = specrt.AddInt(x.Reading, in.Delta)                                  // reading = self.reading + input.delta
-		var setMarks []int64 = specrt.Concat(x.Marks, []int64{specrt.AddInt(x.Reading, in.Delta)}) // marks = self.marks + [(self.reading + input.delta)]
-		var setStep int64 = x.Step + 1                                                             // step = self.step + 1
-		var evMeterRead_reading int64 = specrt.AddInt(x.Reading, in.Delta)                         // MeterRead.reading = self.reading + input.delta
+		var setReading int64 = letNext()                                  // reading = next
+		var setMarks []int64 = specrt.Concat(x.Marks, []int64{letNext()}) // marks = self.marks + [next]
+		var setStep int64 = x.Step + 1                                    // step = self.step + 1
+		var evMeterRead_reading int64 = letNext()                         // MeterRead.reading = next
 		x.Reading = setReading
 		x.Marks = setMarks
 		x.Step = setStep

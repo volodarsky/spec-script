@@ -81,19 +81,19 @@ func (s *InvoiceService) pay(ctx context.Context, st Store, actor Actor, x *Invo
 	}
 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
-	// input.amount >= 1
+	// Invoice.Pay.@guard.amount.AmountInvalid: input.amount >= 1
 	if !(in.Amount >= 1) {
 		return nil, ErrAmountInvalid
 	}
-	// actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+	// Invoice.Pay.@guard.NotClinicStaff: actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
 	if !(slices.Contains(clinic().ReceptionistIds, actor.ID) || slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
-	// input.method != 'Insurance'
+	// Invoice.Pay.@guard.UseInsurancePayment: input.method != 'Insurance'
 	if !(in.Method != PaymentMethodInsurance) {
 		return nil, ErrUseInsurancePayment
 	}
-	// self.paid + input.amount <= self.total + 10000
+	// Invoice.Pay.@guard.Overpayment: self.paid + input.amount <= self.total + 10000
 	if !((x.Paid + in.Amount) <= (x.Total + 10000)) {
 		return nil, ErrOverpayment
 	}
@@ -101,26 +101,18 @@ func (s *InvoiceService) pay(ctx context.Context, st Store, actor Actor, x *Invo
 	var created []func() error
 
 	prev := specrt.Clone(x) // до команды: self в @ensures
+	// @let accepted — принятая сумма, коп.: coversRest ? self.remaining : input.amount
+	letAccepted := func() int64 {
+		if (x.Paid + in.Amount) >= x.Total {
+			return x.Remaining()
+		}
+		return in.Amount
+	}
 	switch {
 	case (x.Paid + in.Amount) >= x.Total: // self.paid + input.amount >= self.total
-		var setPaid int64 = x.Paid + func() int64 {
-			if (x.Paid + in.Amount) >= x.Total {
-				return x.Remaining()
-			}
-			return in.Amount
-		}() // paid = self.paid + ((self.paid + input.amount >= self.total) ? self.remaining : input.amount)
-		var setPayments []Payment = specrt.Concat(x.Payments, []Payment{Payment{Method: in.Method, Amount: func() int64 {
-			if (x.Paid + in.Amount) >= x.Total {
-				return x.Remaining()
-			}
-			return in.Amount
-		}(), PaidAt: now}}) // payments = self.payments + [{'method': input.method, 'amount': ((self.paid + input.amount >= self.total) ? self.remaining : input.amount), 'paidAt': now}]
-		var evPaymentReceived_amount int64 = func() int64 {
-			if (x.Paid + in.Amount) >= x.Total {
-				return x.Remaining()
-			}
-			return in.Amount
-		}() // PaymentReceived.amount = (self.paid + input.amount >= self.total) ? self.remaining : input.amount
+		var setPaid int64 = x.Paid + letAccepted()                                                                                       // paid = self.paid + accepted
+		var setPayments []Payment = specrt.Concat(x.Payments, []Payment{Payment{Method: in.Method, Amount: letAccepted(), PaidAt: now}}) // payments = self.payments + [{'method': input.method, 'amount': accepted, 'paidAt': now}]
+		var evPaymentReceived_amount int64 = letAccepted()                                                                               // PaymentReceived.amount = accepted
 		x.Paid = setPaid
 		x.Payments = setPayments
 		x.Status = InvoiceStatusPaid
@@ -139,24 +131,9 @@ func (s *InvoiceService) pay(ctx context.Context, st Store, actor Actor, x *Invo
 			out.Events = append(out.Events, specrt.Event{Name: "InvoicePaid", Aggregate: "Invoice", ID: x.ID, Data: payload})
 		}
 	default:
-		var setPaid int64 = x.Paid + func() int64 {
-			if (x.Paid + in.Amount) >= x.Total {
-				return x.Remaining()
-			}
-			return in.Amount
-		}() // paid = self.paid + ((self.paid + input.amount >= self.total) ? self.remaining : input.amount)
-		var setPayments []Payment = specrt.Concat(x.Payments, []Payment{Payment{Method: in.Method, Amount: func() int64 {
-			if (x.Paid + in.Amount) >= x.Total {
-				return x.Remaining()
-			}
-			return in.Amount
-		}(), PaidAt: now}}) // payments = self.payments + [{'method': input.method, 'amount': ((self.paid + input.amount >= self.total) ? self.remaining : input.amount), 'paidAt': now}]
-		var evPaymentReceived_amount int64 = func() int64 {
-			if (x.Paid + in.Amount) >= x.Total {
-				return x.Remaining()
-			}
-			return in.Amount
-		}() // PaymentReceived.amount = (self.paid + input.amount >= self.total) ? self.remaining : input.amount
+		var setPaid int64 = x.Paid + letAccepted()                                                                                       // paid = self.paid + accepted
+		var setPayments []Payment = specrt.Concat(x.Payments, []Payment{Payment{Method: in.Method, Amount: letAccepted(), PaidAt: now}}) // payments = self.payments + [{'method': input.method, 'amount': accepted, 'paidAt': now}]
+		var evPaymentReceived_amount int64 = letAccepted()                                                                               // PaymentReceived.amount = accepted
 		x.Paid = setPaid
 		x.Payments = setPayments
 		x.Status = InvoiceStatusPartiallyPaid
@@ -257,27 +234,27 @@ func (s *InvoiceService) payByInsurance(ctx context.Context, st Store, actor Act
 	}
 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
-	// size(input.policyNumber) > 0
+	// Invoice.PayByInsurance.@guard.policyNumber.PolicyEmpty: size(input.policyNumber) > 0
 	if !(int64(utf8.RuneCountInString(in.PolicyNumber)) > 0) {
 		return nil, ErrPolicyEmpty
 	}
-	// input.amount >= 1
+	// Invoice.PayByInsurance.@guard.amount.AmountInvalid: input.amount >= 1
 	if !(in.Amount >= 1) {
 		return nil, ErrAmountInvalid
 	}
-	// actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+	// Invoice.PayByInsurance.@guard.NotClinicStaff: actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
 	if !(slices.Contains(clinic().ReceptionistIds, actor.ID) || slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
-	// !has(self.insurancePolicy)
+	// Invoice.PayByInsurance.@guard.InsuranceAlreadyUsed: !has(self.insurancePolicy)
 	if x.InsurancePolicy != nil {
 		return nil, ErrInsuranceAlreadyUsed
 	}
-	// self.paid + input.amount <= self.total
+	// Invoice.PayByInsurance.@guard.Overpayment: self.paid + input.amount <= self.total
 	if !((x.Paid + in.Amount) <= x.Total) {
 		return nil, ErrOverpayment
 	}
-	// insuranceCovers(self, input.policyNumber, input.amount)
+	// Invoice.PayByInsurance.@guard.InsuranceDenied: insuranceCovers(self, input.policyNumber, input.amount)
 	if s.Fx.Rules == nil {
 		return nil, specrt.ErrRulesMissing
 	}
@@ -400,11 +377,11 @@ func (s *InvoiceService) cancelInvoice(ctx context.Context, st Store, actor Acto
 	}
 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
-	// size(input.reason) > 0
+	// Invoice.CancelInvoice.@guard.reason.ReasonEmpty: size(input.reason) > 0
 	if !(int64(utf8.RuneCountInString(in.Reason)) > 0) {
 		return nil, ErrReasonEmpty
 	}
-	// actor.id in clinic.managerIds
+	// Invoice.CancelInvoice.@guard.NotClinicStaff: actor.id in clinic.managerIds
 	if !(slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
@@ -487,11 +464,11 @@ func (s *InvoiceService) refund(ctx context.Context, st Store, actor Actor, x *I
 	}
 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
-	// size(input.reason) > 0
+	// Invoice.Refund.@guard.reason.ReasonEmpty: size(input.reason) > 0
 	if !(int64(utf8.RuneCountInString(in.Reason)) > 0) {
 		return nil, ErrReasonEmpty
 	}
-	// actor.id in clinic.managerIds
+	// Invoice.Refund.@guard.NotClinicStaff: actor.id in clinic.managerIds
 	if !(slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}

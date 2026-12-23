@@ -350,6 +350,9 @@ stateDiagram-v2
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-casetype-createcasetype-guard-dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `регион` ← *region*.
+- **Где это видно:**
+   - переходы: [создание → действует](#casetype-states "fsm-CaseType-create-0")
+   - колонки: [`dict_case_type.title`](schema.md#t-dict_case_type "erc-dict_case_type-title"), [`dict_case_type.sort_order`](schema.md#t-dict_case_type "erc-dict_case_type-sort_order"), [`dict_case_type.description`](schema.md#t-dict_case_type "erc-dict_case_type-description"), [`dict_case_type.valid_from`](schema.md#t-dict_case_type "erc-dict_case_type-valid_from"), [`dict_case_type.valid_to`](schema.md#t-dict_case_type "erc-dict_case_type-valid_to"), [`dict_case_type.region`](schema.md#t-dict_case_type "erc-dict_case_type-region"), [`dict_case_type.is_active`](schema.md#t-dict_case_type "erc-dict_case_type-is_active")
 - **Примеры:** [Добавить значение справочника — код задаёт сотрудник](scenarios.md#sc-dict-create)
 - **Отказы:** [Такой код уже есть — отказ](scenarios.md#sc-dict-create-dup) (AlreadyExists) · [Код не по формату — отказ](scenarios.md#sc-dict-bad-code) (DictionaryCodeInvalid)
 
@@ -383,6 +386,8 @@ stateDiagram-v2
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-casetype-updatecasetype-guard-dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `регион` ← *region*.
+- **Где это видно:**
+   - колонки: [`dict_case_type.title`](schema.md#t-dict_case_type "erc-dict_case_type-title"), [`dict_case_type.sort_order`](schema.md#t-dict_case_type "erc-dict_case_type-sort_order"), [`dict_case_type.description`](schema.md#t-dict_case_type "erc-dict_case_type-description"), [`dict_case_type.valid_from`](schema.md#t-dict_case_type "erc-dict_case_type-valid_from"), [`dict_case_type.valid_to`](schema.md#t-dict_case_type "erc-dict_case_type-valid_to"), [`dict_case_type.region`](schema.md#t-dict_case_type "erc-dict_case_type-region")
 - **Примеры:** [Изменить значение (и неактивное тоже)](scenarios.md#sc-dict-update)
 - **Отказы:** [«Действует по» раньше «действует с» — отказ](scenarios.md#sc-dict-bad-period) (DictionaryPeriodInvalid)
 
@@ -410,6 +415,9 @@ stateDiagram-v2
 - **Варианты** (первый подходящий):
    1. если *active* → «действует»
    2. если не *active* → «не действует»
+- **Где это видно:**
+   - переходы: [действует → не действует](#casetype-states "fsm-CaseType-edge-1"), [не действует → действует](#casetype-states "fsm-CaseType-edge-2")
+   - колонки: [`dict_case_type.is_active`](schema.md#t-dict_case_type "erc-dict_case_type-is_active")
 - **Примеры:** [Сделать неактивным](scenarios.md#sc-dict-deactivate)
 
 <a id="casetype-views"></a>
@@ -512,6 +520,9 @@ stateDiagram-v2
 - **Создаёт:** «Unit» в статусе «Active»; id — новый.
 - **Меняет:** `name` ← *name*; вызывает: [AttachUnit](#attachunit) (caseId) — если *caseId* указан.
 - **События:** [UnitCreated](#unitcreated).
+- **Где это видно:**
+   - переходы: [создание → Active](#unit-states "fsm-Unit-create-0")
+   - колонки: [`unit.name`](schema.md#t-unit "erc-unit-name"), [`unit.status`](schema.md#t-unit "erc-unit-status")
 - **Примеры:** [Создать подразделение](scenarios.md#sc-unit-create) · [Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)](scenarios.md#sc-unit-create-attach)
 - **Отказы:** [Заявки нет — отдел не создаётся](scenarios.md#sc-unit-create-no-case) (NotFound) · [Пустой код заявки — ошибка ввода, а не «не найдено» (необязательная ссылка, 1.8.0)](scenarios.md#sc-unit-create-empty-case) (InvalidInput) · [Заявка закрыта — вызванная команда отказывает, отдел не создаётся](scenarios.md#sc-unit-create-closed-case) (CaseNotOpen)
 
@@ -594,6 +605,9 @@ stateDiagram-v2
 - **Параметры:** *code* (строка), *name* (строка).
 - **Создаёт:** «Staff» в статусе «Active»; id — *code*.
 - **Меняет:** `name` ← *name*.
+- **Где это видно:**
+   - переходы: [создание → Active](#staff-states "fsm-Staff-create-0")
+   - колонки: [`staff.name`](schema.md#t-staff "erc-staff-name"), [`staff.status`](schema.md#t-staff "erc-staff-status")
 - **Примеры:** [Сотрудник — ключ задаёт фабрика (табельный номер)](scenarios.md#sc-key-staff-create)
 
 <a id="staff-fields"></a>
@@ -677,6 +691,9 @@ stateDiagram-v2
 - **Параметры:** *name* (строка).
 - **Создаёт:** «Board» в статусе «Open»; id — новый.
 - **Меняет:** `name` ← *name*; `expertIds` ← пусто; `headIds` ← пусто.
+- **Где это видно:**
+   - переходы: [создание → Open](#board-states "fsm-Board-create-0")
+   - колонки: [`board.name`](schema.md#t-board "erc-board-name"), [`board_member.staff_id`](schema.md#t-board_member "erc-board_member-staff_id"), [`board_member.staff_id`](schema.md#t-board_member "erc-board_member-staff_id"), [`board.status`](schema.md#t-board "erc-board-status")
 - **Примеры:** [Совет — UUID выдаёт код](scenarios.md#sc-key-board-create)
 
 <a id="addexpert"></a>
@@ -687,6 +704,8 @@ stateDiagram-v2
 - **Параметры:** *staffId* (ссылка: staff).
 - **Когда:** «Open» — статус не меняется.
 - **Меняет:** `expertIds` ← `expertIds` + {*staffId*}.
+- **Где это видно:**
+   - колонки: [`board_member.staff_id`](schema.md#t-board_member "erc-board_member-staff_id")
 - **Примеры:** [Эксперт совета — ссылка на сотрудника в членстве; сотрудника из образца нет в given](scenarios.md#sc-key-board-add-expert)
 
 <a id="board-views"></a>
@@ -802,6 +821,9 @@ stateDiagram-v2
 - **Когда:** «Open» → «Done».
 - **Отказ по статусу:** «Done» — [RecordClosed](#recordclosed) (конечные).
 - **Меняет:** `вывод` ← *note*.
+- **Где это видно:**
+   - переходы: [Open → Done](#review-states "fsm-Review-edge-0")
+   - колонки: [`kno_case.review_note`](schema.md#t-kno_case "erc-kno_case-review_note"), [`kno_case.review_status`](schema.md#t-kno_case "erc-kno_case-review_status")
 - **Примеры:** [Завершить проверку](scenarios.md#sc-l66-finish-review)
 
 <a id="rescore"></a>
@@ -813,6 +835,8 @@ stateDiagram-v2
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Done» — [RecordClosed](#recordclosed) (конечные).
 - **Меняет:** `оценка` ← *score*.
+- **Где это видно:**
+   - колонки: [`kno_case.review_score`](schema.md#t-kno_case "erc-kno_case-review_score")
 - **Примеры:** [Переоценить проверку](scenarios.md#sc-l66-rescore)
 
 <a id="review-views"></a>
@@ -968,6 +992,8 @@ stateDiagram-v2
 - **Когда:** «New» — статус не меняется.
 - **Отказ по статусу:** «Done», «Cancelled» — [RecordClosed](#recordclosed) (конечные).
 - **Меняет:** `note` ← *note*.
+- **Где это видно:**
+   - колонки: [`task.attrs`](schema.md#t-task "erc-task-attrs")
 - **Примеров нет.**
 
 <a id="finish"></a>
@@ -979,6 +1005,9 @@ stateDiagram-v2
 - **Отказ по статусу:** «Done», «Cancelled» — [RecordClosed](#recordclosed) (конечные).
 - **Проверки:**
    1. `kase.status` = «Open» — иначе [CaseNotOpen](#casenotopen) · [Сценарии](#evidence-task-finish-guard-casenotopen)
+- **Где это видно:**
+   - переходы: [New → Done](#task-states "fsm-Task-edge-0")
+   - колонки: [`task.status`](schema.md#t-task "erc-task-status")
 - **Примеры:** [Завершить подзадачу открытой заявки](scenarios.md#sc-finish-ok) · [(проверка инструмента) нечисловой id отклоняется](scenarios.md#sc-given-bad-id) · [Заявка ссылается на подзадачу, подзадача — на заявку](scenarios.md#sc-l34-cycle) · [Две подзадачи одной заявки, сама заявка — после них](scenarios.md#sc-l34-dangling-then-given) · [Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)](scenarios.md#sc-key-case-refs) · [(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3](scenarios.md#sc-l112-case-flow.3) · [(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 1](scenarios.md#sc-l113-flow-guarantees.1)
 - **Отказы:** [Заявка закрыта — отказ](scenarios.md#sc-finish-closed) (CaseNotOpen)
 
@@ -1008,6 +1037,9 @@ stateDiagram-v2
 - **Когда:** «New» → «Cancelled».
 - **Отказ по статусу:** «Done», «Cancelled» — [RecordClosed](#recordclosed) (конечные).
 - **События:** [TaskCancelled](#taskcancelled).
+- **Где это видно:**
+   - переходы: [New → Cancelled](#task-states "fsm-Task-edge-1")
+   - колонки: [`task.status`](schema.md#t-task "erc-task-status")
 - **Примеры:** [Подзадача ссылается на заявку, которой нет в given](scenarios.md#sc-l34-dangling)
 
 <a id="task-views"></a>
@@ -1157,6 +1189,9 @@ stateDiagram-v2
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Меняет:** `название` ← *title*; `unitId` ← *unitId*; `unitIds` ← *unitIds*; `tags` ← *tags*; `previousId` ← *previousId*; `caseTypeCode` ← *caseTypeCode*; `kind` ← *kind*; `inChannel` ← *inChannel*; `outChannel` ← *outChannel*; создаёт: link в статусе «Active» (`childCaseId` ← `id`, `parentCaseId` ← `previousId`) — если `previousId` указан.
 - **События:** [CaseOpened](#caseopened).
+- **Где это видно:**
+   - переходы: [создание → Open](#case-states "fsm-Case-create-0")
+   - колонки: [`kno_case.title`](schema.md#t-kno_case "erc-kno_case-title"), [`kno_case.unit_id`](schema.md#t-kno_case "erc-kno_case-unit_id"), [`case_unit_ids.value`](schema.md#t-case_unit_ids "erc-case_unit_ids-value"), [`kno_case.tags`](schema.md#t-kno_case "erc-kno_case-tags"), [`kno_case.previous_id`](schema.md#t-kno_case "erc-kno_case-previous_id"), [`kno_case.extra`](schema.md#t-kno_case "erc-kno_case-extra"), [`kno_case.kind`](schema.md#t-kno_case "erc-kno_case-kind"), [`kno_case.in_channel`](schema.md#t-kno_case "erc-kno_case-in_channel"), [`kno_case.extra`](schema.md#t-kno_case "erc-kno_case-extra"), [`kno_case.status`](schema.md#t-kno_case "erc-kno_case-status")
 - **Примеры:** [Открыть заявку — id выдаёт код (UUID)](scenarios.md#sc-open-ok) · [Номера заявок из given заняты — новая получает следующий](scenarios.md#sc-l34-number-next) · [Повтор — фабрика создаёт связь, если указано предыдущее обращение](scenarios.md#sc-l36-repeat) · [Без предыдущего обращения связи нет](scenarios.md#sc-l36-no-repeat)
 - **Отказы:** [Такая заявка подразделения уже есть — отказ (длинное имя индекса)](scenarios.md#sc-l34-duplicate) (DuplicateCase)
 
@@ -1196,6 +1231,8 @@ stateDiagram-v2
    1. если *urgent* → статус не меняется: создаёт: task в статусе «New» (ссылка `caseId`; `note` ← «срочно», `срок` ← endOfDay(date(now)))
    2. иначе → статус не меняется
 - **Пишет код агента** (impl): что команда делает с *remark* — модель не описывает.
+- **Где это видно:**
+   - код вне модели (указан в `profile.yaml`): `go/impl/effects.go` — порт вызывается, данные не меняются
 - **Примеры:** [Срочное замечание создаёт подзадачу](scenarios.md#sc-l46-remark-urgent) · [Обычное замечание — без подзадачи](scenarios.md#sc-l46-remark-plain)
 
 <a id="close"></a>
@@ -1209,6 +1246,9 @@ stateDiagram-v2
    1. `previousId` не указан **или** `previous.status` = «Closed» — иначе [CaseNotOpen](#casenotopen) · [Сценарии](#evidence-case-close-guard-casenotopen)
 - **Меняет:** `закрыта` ← now; для каждого из `tasks`, где `task.status` = «New»: [Cancel](#cancel).
 - **События:** [CaseClosed](#caseclosed).
+- **Где это видно:**
+   - переходы: [Open → Closed](#case-states "fsm-Case-edge-0")
+   - колонки: [`kno_case.extra`](schema.md#t-kno_case "erc-kno_case-extra"), [`kno_case.status`](schema.md#t-kno_case "erc-kno_case-status")
 - **Примеры:** [Закрыть — новые подзадачи отменяются; момент закрытия — время команды](scenarios.md#sc-close-ok) · [Момент закрытия — время команды (в поясе сценария)](scenarios.md#sc-time-close-at) · [(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи](scenarios.md#sc-l113-close-guarantees) · [(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5](scenarios.md#sc-l112-case-flow.5) · [(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 2](scenarios.md#sc-l113-flow-guarantees.2)
 - **Отказы:** [Предыдущая заявка открыта — отказ](scenarios.md#sc-close-previous-open) (CaseNotOpen) · [(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 3](scenarios.md#sc-l113-flow-guarantees.3) (RecordClosed)
 
@@ -1272,6 +1312,8 @@ stateDiagram-v2
    1. `срок ответа` указан **и** date(now) ≤ date(`срок ответа`) − 1 рабочих дней — иначе [ExtensionTooLate](#extensiontoolate) · [Сценарии](#evidence-case-requestextension-guard-extensiontoolate)
 - **Варианты** (первый подходящий):
    1. если `срок ответа` указан → статус не меняется: `срок ответа` ← endOfDay(date(`срок ответа`) + 10 рабочих дней)
+- **Где это видно:**
+   - колонки: [`kno_case.extra`](schema.md#t-kno_case "erc-kno_case-extra")
 - **Примеры:** [Продление — за рабочий день до срока; срок +10 рабочих дней](scenarios.md#sc-l61-extension)
 - **Отказы:** [В последний рабочий день продлить нельзя](scenarios.md#sc-l61-extension-late) (ExtensionTooLate)
 
@@ -1298,6 +1340,8 @@ stateDiagram-v2
 - **Проверки:**
    1. `kind.level` ≥ `kindRow.level` — иначе [KindLevelDown](#kindleveldown) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-case-setkind-guard-kindleveldown)
 - **Меняет:** `kind` ← *kind*.
+- **Где это видно:**
+   - колонки: [`kno_case.kind`](schema.md#t-kno_case "erc-kno_case-kind")
 - **Примеры:** [Вид заявки — только на уровень не ниже (уровни из справочника)](scenarios.md#sc-l50-kind-up) · [Уровень, изменённый администратором, действует в правилах](scenarios.md#sc-l50-kind-edited-level)
 - **Отказы:** [Ниже по уровню — нельзя](scenarios.md#sc-l50-kind-down) (KindLevelDown)
 
@@ -1325,6 +1369,8 @@ stateDiagram-v2
 - **Проверки:**
    1. fieldsFilled(self, (если `unitId` указан, то {«unitId»}, иначе пусто) + {«title»}) — иначе [FieldsMissing](#fieldsmissing) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-case-setchannels-guard-fieldsmissing)
 - **Меняет:** `каналы ответа` ← *outChannels*.
+- **Где это видно:**
+   - колонки: [`kno_case.out_channels`](schema.md#t-kno_case "erc-kno_case-out_channels")
 - **Примеры:** [Каналы ответа — список значений, по порядку](scenarios.md#sc-l48-channels)
 - **Отказы:** [Внешнее правило по всей заявке не выполнено — отказ](scenarios.md#sc-l55-fields-missing) (FieldsMissing)
 
@@ -1373,6 +1419,8 @@ stateDiagram-v2
 - **Проверки:**
    1. `закрыта` указан **и** date(`закрыта`) + 30 дн. ≤ date(now) — иначе [TooEarlyToArchive](#tooearlytoarchive) · [Сценарии](#evidence-case-archive-guard-tooearlytoarchive)
 - **Меняет:** `в архиве` ← now; `минут от закрытия до архива` ← если `закрыта` указан, то полных минут от `закрыта` до now, иначе 0.
+- **Где это видно:**
+   - колонки: [`kno_case.archived_at`](schema.md#t-kno_case "erc-kno_case-archived_at"), [`kno_case.extra`](schema.md#t-kno_case "erc-kno_case-extra")
 - **Примеры:** [Закрытую больше 30 дней назад заявку можно перенести в архив](scenarios.md#sc-l47-archive)
 - **Отказы:** [Открытую заявку в архив не перенести](scenarios.md#sc-l47-archive-open) (CaseNotClosed) · [Раньше 30 дней после закрытия — в архив нельзя](scenarios.md#sc-l47-too-early) (TooEarlyToArchive)
 
@@ -1397,6 +1445,8 @@ stateDiagram-v2
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Меняет:** `срок ответа` ← endOfDay(date(now) + *days* дн.).
+- **Где это видно:**
+   - колонки: [`kno_case.extra`](schema.md#t-kno_case "erc-kno_case-extra")
 - **Примеры:** [Срок — конец дня через 15 дней по Москве](scenarios.md#sc-time-deadline)
 
 <a id="updateextra"></a>
@@ -1410,6 +1460,8 @@ stateDiagram-v2
 - **Проверки:**
    1. extraValid(`status`, *extra*) — иначе [ExtraInvalid](#extrainvalid) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-case-updateextra-guard-extrainvalid)
 - **Меняет:** `настраиваемые поля` ← merge(`настраиваемые поля`, *extra*).
+- **Где это видно:**
+   - колонки: [`kno_case.extra`](schema.md#t-kno_case "erc-kno_case-extra")
 - **Примеры:** [Настраиваемые поля — слияние, null удаляет ключ](scenarios.md#sc-extra-update)
 - **Отказы:** [Профиль полей не выполнен — отказ (заглушка внешнего правила)](scenarios.md#sc-extra-invalid) (ExtraInvalid) · [Настраиваемое поле с ключом, занятым полем модели, — отказ](scenarios.md#sc-l56-extra-reserved) (InvalidInput)
 
@@ -1434,6 +1486,8 @@ stateDiagram-v2
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Меняет:** `название` ← *title*; для каждого из `tasks`, где `task.status` = «New»: [Annotate](#annotate).
+- **Где это видно:**
+   - колонки: [`kno_case.title`](schema.md#t-kno_case "erc-kno_case-title")
 - **Примеры:** [Новое название — в заявку, прежнее — в заметки подзадач (всё по состоянию до команды)](scenarios.md#sc-l57-retitle)
 
 <a id="takecase"></a>
@@ -1444,6 +1498,8 @@ stateDiagram-v2
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Меняет:** `ownerId` ← **тот, кто выполняет**.
+- **Где это видно:**
+   - колонки: [`kno_case.owner_id`](schema.md#t-kno_case "erc-kno_case-owner_id")
 - **Примеры:** [Участник берёт заявку себе — сотрудника нет в given](scenarios.md#sc-l44-take)
 
 <a id="attachunit"></a>
@@ -1458,6 +1514,8 @@ stateDiagram-v2
    1. `newUnitId.status` = «Active» — иначе [UnitNotActive](#unitnotactive) · [Сценарии](#evidence-case-attachunit-guard-unitnotactive)
 - **Меняет:** `unitIds` ← `unitIds` + {*newUnitId*}.
 - **События:** [UnitAttached](#unitattached).
+- **Где это видно:**
+   - колонки: [`case_unit_ids.value`](schema.md#t-case_unit_ids "erc-case_unit_ids-value")
 - **Примеров нет.**
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
@@ -1480,6 +1538,8 @@ stateDiagram-v2
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Меняет:** `ownerId` ← *ownerId*.
+- **Где это видно:**
+   - колонки: [`kno_case.owner_id`](schema.md#t-kno_case "erc-kno_case-owner_id")
 - **Примеры:** [Отдать заявку сотруднику из параметра — его нет в given](scenarios.md#sc-l44-give)
 
 <a id="case-views"></a>
@@ -1716,6 +1776,9 @@ stateDiagram-v2
 - **Параметры:** *year* (строка), *holidays* (список: дата), *workdays* (список: дата), *shortHours* (список: целое).
 - **Создаёт:** «WorkCalendar» в статусе «Active»; id — *year*.
 - **Меняет:** `holidays` ← *holidays*; `workdays` ← *workdays*; `часы сокращённых дней` ← *shortHours*.
+- **Где это видно:**
+   - переходы: [создание → Active](#workcalendar-states "fsm-WorkCalendar-create-0")
+   - колонки: [`work_calendar.holidays`](schema.md#t-work_calendar "erc-work_calendar-holidays"), [`work_calendar.workdays`](schema.md#t-work_calendar "erc-work_calendar-workdays"), [`work_calendar.short_hours`](schema.md#t-work_calendar "erc-work_calendar-short_hours"), [`work_calendar.status`](schema.md#t-work_calendar "erc-work_calendar-status")
 - **Примеры:** [Календарь года — даты и целые колонками-массивами, по порядку](scenarios.md#sc-l65-publish-year)
 
 <a id="workcalendar-fields"></a>
@@ -1885,6 +1948,9 @@ stateDiagram-v2
 - **Параметры:** *code* (строка), *name* (строка).
 - **Создаёт:** «Region» в статусе «Active»; id — *code*.
 - **Меняет:** `name` ← *name*.
+- **Где это видно:**
+   - переходы: [создание → Active](#region-states "fsm-Region-create-0")
+   - колонки: [`region.name`](schema.md#t-region "erc-region-name"), [`region.status`](schema.md#t-region "erc-region-status")
 - **Примеры:** [Свой ключ-строка — код задаёт сотрудник](scenarios.md#sc-own-region)
 
 <a id="region-fields"></a>
@@ -1969,6 +2035,9 @@ stateDiagram-v2
 - **Параметры:** *year* (целое), *note* (строка), *regionId* (ссылка: region, необязательное), *previousId* (ссылка: period, необязательное).
 - **Создаёт:** «Period» в статусе «Active»; id — *year*.
 - **Меняет:** `note` ← *note*; `regionId` ← *regionId*; `previousId` ← *previousId*.
+- **Где это видно:**
+   - переходы: [создание → Active](#period-states "fsm-Period-create-0")
+   - колонки: [`period.note`](schema.md#t-period "erc-period-note"), [`period.region_id`](schema.md#t-period "erc-period-region_id"), [`period.previous_id`](schema.md#t-period "erc-period-previous_id"), [`period.status`](schema.md#t-period "erc-period-status")
 - **Примеры:** [Свой ключ-число — год; ссылки на регион и прошлый период](scenarios.md#sc-own-period)
 - **Отказы:** [Период этого года уже есть — отказ](scenarios.md#sc-own-period-dup) (AlreadyExists)
 
@@ -1982,6 +2051,8 @@ stateDiagram-v2
 - **Проверки:**
    1. `previousId` не указан **или** `previous.note` ≠ пусто — иначе [CaseNotOpen](#casenotopen) · [Сценарии](#evidence-period-renameperiod-guard-casenotopen)
 - **Меняет:** `note` ← *note*.
+- **Где это видно:**
+   - колонки: [`period.note`](schema.md#t-period "erc-period-note")
 - **Примеры:** [Команда по своему ключу и связь на агрегат того же вида](scenarios.md#sc-own-period-rename)
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
@@ -2473,6 +2544,9 @@ stateDiagram-v2
    - *color* (строка): одно из: `red`, `green` — иначе [LabelColorInvalid](#labelcolorinvalid)
 - **Создаёт:** «Label» в статусе «Active»; id — новый.
 - **Меняет:** `name` ← *name*; `color` ← *color*.
+- **Где это видно:**
+   - переходы: [создание → Active](#label-states "fsm-Label-create-0")
+   - колонки: [`label.name`](schema.md#t-label "erc-label-name"), [`label.color`](schema.md#t-label "erc-label-color"), [`label.status`](schema.md#t-label "erc-label-status")
 - **Примеры:** [Название — без пробелов по краям и в нижнем регистре](scenarios.md#sc-label-create)
 - **Отказы:** [Название — не длиннее 20 символов](scenarios.md#sc-label-create-long) (LabelNameTooLong) · [Цвет — из списка](scenarios.md#sc-label-create-color) (LabelColorInvalid)
 
@@ -2503,6 +2577,8 @@ stateDiagram-v2
    - *color* (строка): одно из: `red`, `green` — иначе [LabelColorInvalid](#labelcolorinvalid)
 - **Когда:** «Active» — статус не меняется.
 - **Меняет:** `color` ← *color*.
+- **Где это видно:**
+   - колонки: [`label.color`](schema.md#t-label "erc-label-color")
 - **Примеры:** [Сменить цвет (маршрут HTTP — в impl/)](scenarios.md#sc-label-recolor)
 - **Отказы:** [Цвет — из списка и при смене](scenarios.md#sc-label-recolor-color) (LabelColorInvalid)
 
@@ -2612,6 +2688,8 @@ stateDiagram-v2
 - **Параметры:** *wagons* (целое).
 - **Когда:** «Open» — статус не меняется.
 - **Меняет:** `free` ← `free` + *wagons*.
+- **Где это видно:**
+   - колонки: [`pool.free`](schema.md#t-pool "erc-pool-free")
 - **Примеры:** [Параметр wagons, который читает эффект, не перезаписывает поле wagons](scenarios.md#sc-sim-param-read)
 
 <a id="take"></a>
@@ -2625,6 +2703,8 @@ stateDiagram-v2
    1. *n* > 0 — иначе [NothingFree](#nothingfree) · [Сценарии](#evidence-pool-take-guard-nothingfree)
    2. *n* ≤ `free` — иначе [NotEnough](#notenough) · [Сценарии](#evidence-pool-take-guard-notenough)
 - **Меняет:** `free` ← `free` − *n*.
+- **Где это видно:**
+   - колонки: [`pool.free`](schema.md#t-pool "erc-pool-free")
 - **Примеров нет.**
 
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
@@ -2655,6 +2735,8 @@ stateDiagram-v2
 - **Параметры:** *note* (строка, необязательное), *dealId* (строка, необязательное).
 - **Когда:** «Open» — статус не меняется.
 - **Меняет:** `note` ← *note*; `lastDealId` ← *dealId*.
+- **Где это видно:**
+   - колонки: [`pool.note`](schema.md#t-pool "erc-pool-note"), [`pool.last_deal_id`](schema.md#t-pool "erc-pool-last_deal_id")
 - **Примеров нет.**
 
 <a id="pool-fields"></a>
@@ -2822,6 +2904,9 @@ stateDiagram-v2
 - **Параметры:** *aId* (ссылка: pool), *bId* (ссылка: pool), *tag* (строка).
 - **Создаёт:** «Deal» в статусе «Open»; id — новый.
 - **Меняет:** `aId` ← *aId*; `bId` ← *bId*; `qty` ← если `aId.free` < `bId.free`, то `aId.free`, иначе `bId.free`; `level` ← `aId.kindRow`.`level`; вызывает: [Take](#take) (aId); вызывает: [Take](#take) (bId); вызывает: [Mark](#mark) (aId).
+- **Где это видно:**
+   - переходы: [создание → Open](#deal-states "fsm-Deal-create-0")
+   - колонки: [`deal.a_id`](schema.md#t-deal "erc-deal-a_id"), [`deal.b_id`](schema.md#t-deal "erc-deal-b_id"), [`deal.qty`](schema.md#t-deal "erc-deal-qty"), [`deal.level`](schema.md#t-deal "erc-deal-level"), [`deal.status`](schema.md#t-deal "erc-deal-status")
 - **Примеры:** [Фабрика вызывает две команды — args второй по состоянию до команды](scenarios.md#sc-sim-factory-two-invokes)
 - **Отказы:** [Вызванная отказала — сделки нет, склады не тронуты](scenarios.md#sc-sim-factory-invoke-refused) (NothingFree) · [Один склад в обеих ролях — второй вызов видит изменения первого и отказывает](scenarios.md#sc-sim-factory-same-pool) (NotEnough)
 
@@ -2834,6 +2919,8 @@ stateDiagram-v2
 - **Кто:** Clerk.
 - **Когда:** «Open» → «Open».
 - **Меняет:** вызывает: [Mark](#mark).
+- **Где это видно:**
+   - колонки: [`deal.status`](schema.md#t-deal "erc-deal-status")
 - **Примеры:** [Обычная команда передаёт id сделки в необязательный параметр вызванной](scenarios.md#sc-sim-invoke-optional-param)
 
 <a id="deal-views"></a>
@@ -2989,6 +3076,9 @@ stateDiagram-v2
 - **Создаёт:** «Обращение» в статусе «New»; id — новый.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Меняет:** `наименование` ← *name*; `краткое наименование` ← *name* без `^(ООО|АО|ПАО|ОАО)[ ]*` без `[«»"]` без пробелов по краям; `срок` ← now + *hours* рабочих часов.
+- **Где это видно:**
+   - переходы: [создание → New](#ticket-states "fsm-Ticket-create-0")
+   - колонки: [`ticket.name`](schema.md#t-ticket "erc-ticket-name"), [`ticket.short_name`](schema.md#t-ticket "erc-ticket-short_name"), [`ticket.deadline_at`](schema.md#t-ticket "erc-ticket-deadline_at"), [`ticket.status`](schema.md#t-ticket "erc-ticket-status")
 - **Примеры:** [Срок — 36 рабочих часов с пятницы 15:00 — вторник 03:00; краткое наименование без формы собственности и кавычек](scenarios.md#sc-hours-open) · [Срок ровно на конце рабочего дня — 24:00 пятницы, а не понедельник; кавычки "…" тоже убираются](scenarios.md#sc-hours-open-end-of-day) · [Открыто в субботу — отсчёт с 00:00 понедельника](scenarios.md#sc-hours-open-weekend) · [Праздник (04.11) — ноль часов](scenarios.md#sc-hours-open-holiday) · [Рабочая суббота — сутки рабочих часов](scenarios.md#sc-hours-open-workday-saturday) · [Через Новый год — календари двух лет](scenarios.md#sc-hours-open-new-year)
 - **Отказы:** [Срок уходит в год без календаря — отказ](scenarios.md#sc-hours-open-no-calendar) (NoWorkCalendar)
 
@@ -3000,6 +3090,9 @@ stateDiagram-v2
 - **Когда:** «New» → «Allocated».
 - **Отказ по статусу:** «Allocated» — [AlreadyAllocated](#alreadyallocated); «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Меняет:** `выделено` ← now; `напомнено` ← now.
+- **Где это видно:**
+   - переходы: [New → Allocated](#ticket-states "fsm-Ticket-edge-0")
+   - колонки: [`ticket.allocated_at`](schema.md#t-ticket "erc-ticket-allocated_at"), [`ticket.reminded_at`](schema.md#t-ticket "erc-ticket-reminded_at"), [`ticket.status`](schema.md#t-ticket "erc-ticket-status")
 - **Примеры:** [Выделено — время команды](scenarios.md#sc-hours-allocate)
 - **Отказы:** [Распределённую заявку не распределить снова](scenarios.md#sc-hours-allocate-twice) (AlreadyAllocated)
 
@@ -3013,6 +3106,8 @@ stateDiagram-v2
 - **Проверки:**
    1. `напомнено` указан **и** рабочих часов с `напомнено` по now ≥ 4 — иначе [TooEarlyToRemind](#tooearlytoremind) · [Сценарии](#evidence-ticket-remind-guard-tooearlytoremind)
 - **Меняет:** `напомнено` ← now.
+- **Где это видно:**
+   - колонки: [`ticket.reminded_at`](schema.md#t-ticket "erc-ticket-reminded_at")
 - **Примеры:** [Напоминание — прошло 4 рабочих часа и больше (пятница 9 + понедельник 2)](scenarios.md#sc-hours-remind)
 - **Отказы:** [Рано напоминать — выходные не в счёт (пятница 2 + понедельник 1)](scenarios.md#sc-hours-remind-early) (TooEarlyToRemind) · [Нераспределённой заявке не напоминают](scenarios.md#sc-hours-remind-new) (NotAllocated)
 
@@ -3039,6 +3134,8 @@ stateDiagram-v2
 - **Варианты** (первый подходящий):
    1. если `срок` указан → статус не меняется: `срок` ← `срок` + *hours* рабочих часов
    2. иначе → статус не меняется
+- **Где это видно:**
+   - колонки: [`ticket.deadline_at`](schema.md#t-ticket "erc-ticket-deadline_at")
 - **Примеры:** [Срок раньше на 36 рабочих часов — через выходные назад](scenarios.md#sc-hours-shift-back) · [Без срока — переносить нечего](scenarios.md#sc-hours-shift-none)
 
 <a id="closeticket"></a>
@@ -3049,6 +3146,9 @@ stateDiagram-v2
 - **Когда:** «Allocated» → «Closed».
 - **Отказ по статусу:** «New» — [NotAllocated](#notallocated); «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Меняет:** `рабочих часов в работе` ← если `выделено` указан, то рабочих часов с `выделено` по now, иначе 0.
+- **Где это видно:**
+   - переходы: [Allocated → Closed](#ticket-states "fsm-Ticket-edge-1")
+   - колонки: [`ticket.hours_spent`](schema.md#t-ticket "erc-ticket-hours_spent"), [`ticket.status`](schema.md#t-ticket "erc-ticket-status")
 - **Примеры:** [Закрыто — рабочих часов в работе (пятница 9 + понедельник 24 + вторник 3, неполный час не в счёт)](scenarios.md#sc-hours-close)
 - **Отказы:** [Нераспределённую заявку не закрыть](scenarios.md#sc-hours-close-new) (NotAllocated)
 
@@ -3185,6 +3285,9 @@ stateDiagram-v2
 - **Меняет:** `вагонов` ← *wagons*; `норма вагона (т)` ← *norm*; `вес (т)` ← [вес партии (т)](#let-lot-createlot-weight); `цена за тонну (коп.)` ← *price*.
 - **Гарантирует** (после команды; нарушение — ошибка реализации, всё откатывается)**:**
    - tons-from-input: `вес (т)` после = [вес партии (т)](#let-lot-createlot-weight) **и** `status` после = «Open»
+- **Где это видно:**
+   - переходы: [создание → Open](#lot-states "fsm-Lot-create-0")
+   - колонки: [`lot.wagons`](schema.md#t-lot "erc-lot-wagons"), [`lot.norm`](schema.md#t-lot "erc-lot-norm"), [`lot.tons`](schema.md#t-lot "erc-lot-tons"), [`lot.price`](schema.md#t-lot "erc-lot-price"), [`lot.status`](schema.md#t-lot "erc-lot-status")
 - **Примеры:** [Создать партию — вес считается целыми (вагоны × норма в сотых тонны)](scenarios.md#sc-lot-create)
 - **Отказы:** [Норма вагона меньше 1,00 т — отказ (ограничение ввода в сотых)](scenarios.md#sc-lot-create-too-light) (TooLight)
 
@@ -3209,6 +3312,8 @@ stateDiagram-v2
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Shipped» — [LotIsShipped](#lotisshipped) (конечные).
 - **Меняет:** `влажность (%)` ← *moisture*.
+- **Где это видно:**
+   - колонки: [`lot.moisture`](schema.md#t-lot "erc-lot-moisture")
 - **Примеры:** [Влажность — один знак после запятой](scenarios.md#sc-lot-moisture)
 - **Отказы:** [Отгруженную партию не меняют](scenarios.md#sc-lot-shipped) (LotIsShipped)
 
@@ -3229,6 +3334,9 @@ stateDiagram-v2
 - **В событии:** [LotShipped](#lotshipped): cost = [стоимость (коп.)](#let-lot-ship-cost).
 - **Гарантирует** (после команды; нарушение — ошибка реализации, всё откатывается)**:**
    - weight-kept: `вес (т)` после = `вес (т)` до **и** `цена за тонну (коп.)` после = `цена за тонну (коп.)` до
+- **Где это видно:**
+   - переходы: [Open → Shipped](#lot-states "fsm-Lot-edge-0")
+   - колонки: [`lot.status`](schema.md#t-lot "erc-lot-status")
 - **Примеры:** [Отгрузить партию не легче заданного веса — событие с весом](scenarios.md#sc-lot-ship)
 - **Отказы:** [Партия легче заданного веса — отказ](scenarios.md#sc-lot-ship-too-light) (TooLight)
 
@@ -3381,6 +3489,9 @@ stateDiagram-v2
 - **Создаёт:** «Meter» в статусе «Active»; id — новый.
 - **Отказ по статусу:** «Sealed» — [MeterIsSealed](#meterissealed) (конечные).
 - **Меняет:** `номер прибора` ← *serial*; `показание` ← *reading*; `тариф (с сотыми)` ← *tariff*; `отметки` ← пусто; `шаг` ← 1.
+- **Где это видно:**
+   - переходы: [создание → Active](#meter-states "fsm-Meter-create-0")
+   - колонки: [`meter.serial`](schema.md#t-meter "erc-meter-serial"), [`meter.reading`](schema.md#t-meter "erc-meter-reading"), [`meter.tariff`](schema.md#t-meter "erc-meter-tariff"), [`meter_marks.value`](schema.md#t-meter_marks "erc-meter_marks-value"), [`meter.step`](schema.md#t-meter "erc-meter-step"), [`meter.status`](schema.md#t-meter "erc-meter-status")
 - **Примеры:** [Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела](scenarios.md#sc-meter-install) · [Номер у нижнего предела int64](scenarios.md#sc-meter-install-min)
 - **Отказы:** [Отрицательное показание при установке — отказ](scenarios.md#sc-meter-install-negative) (TooMuch)
 
@@ -3414,6 +3525,8 @@ stateDiagram-v2
 - **Меняет:** `показание` ← [новое показание](#let-meter-read-next); `отметки` ← `отметки` + {[новое показание](#let-meter-read-next)}; `шаг` ← `шаг` + 1.
 - **События:** [MeterRead](#meterread).
 - **В событии:** [MeterRead](#meterread): показание = [новое показание](#let-meter-read-next).
+- **Где это видно:**
+   - колонки: [`meter.reading`](schema.md#t-meter "erc-meter-reading"), [`meter_marks.value`](schema.md#t-meter_marks "erc-meter_marks-value"), [`meter.step`](schema.md#t-meter "erc-meter-step")
 - **Примеры:** [Снять показание — прирост на единицу за 2^53, отметка и событие](scenarios.md#sc-meter-read) · [Нулевой прирост — можно, отметка с тем же показанием](scenarios.md#sc-meter-read-zero) · [Показание до верхнего предела — можно](scenarios.md#sc-meter-read-to-limit)
 - **Отказы:** [Прирост больше запаса до предела — отказ](scenarios.md#sc-meter-read-over-limit) (TooMuch) · [Отрицательный прирост — отказ](scenarios.md#sc-meter-read-negative) (TooMuch) · [Опломбированный счётчик не снимают](scenarios.md#sc-meter-sealed) (MeterIsSealed)
 
@@ -3446,6 +3559,9 @@ stateDiagram-v2
 - **Кто:** Clerk.
 - **Когда:** «Active» → «Sealed».
 - **Отказ по статусу:** «Sealed» — [MeterIsSealed](#meterissealed) (конечные).
+- **Где это видно:**
+   - переходы: [Active → Sealed](#meter-states "fsm-Meter-edge-0")
+   - колонки: [`meter.status`](schema.md#t-meter "erc-meter-status")
 - **Примеры:** [Опломбировать счётчик](scenarios.md#sc-meter-seal)
 
 <a id="meter-views"></a>
@@ -3580,6 +3696,8 @@ stateDiagram-v2
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-dictcasekind-updatedictcasekind-guard-dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `level` ← *level*.
+- **Где это видно:**
+   - колонки: [`dict_case_kind.title`](schema.md#t-dict_case_kind "erc-dict_case_kind-title"), [`dict_case_kind.sort_order`](schema.md#t-dict_case_kind "erc-dict_case_kind-sort_order"), [`dict_case_kind.description`](schema.md#t-dict_case_kind "erc-dict_case_kind-description"), [`dict_case_kind.valid_from`](schema.md#t-dict_case_kind "erc-dict_case_kind-valid_from"), [`dict_case_kind.valid_to`](schema.md#t-dict_case_kind "erc-dict_case_kind-valid_to"), [`dict_case_kind.level`](schema.md#t-dict_case_kind "erc-dict_case_kind-level")
 - **Примеры:** [У системного значения меняется название и порядок](scenarios.md#sc-sysdict-update)
 - **Отказы:** [Уровень вне диапазона smallint — отказ ввода](scenarios.md#sc-l54-level-range) (InvalidInput)
 
@@ -3606,6 +3724,9 @@ stateDiagram-v2
 - **Варианты** (первый подходящий):
    1. если *active* → «действует»
    2. если не *active* → «не действует»
+- **Где это видно:**
+   - переходы: [действует → не действует](#dictcasekind-states "fsm-DictCaseKind-edge-1"), [не действует → действует](#dictcasekind-states "fsm-DictCaseKind-edge-2")
+   - колонки: [`dict_case_kind.is_active`](schema.md#t-dict_case_kind "erc-dict_case_kind-is_active")
 - **Примеры:** [Системное значение отключается и включается](scenarios.md#sc-sysdict-deactivate)
 
 <a id="dictcasekind-views"></a>
@@ -3730,6 +3851,8 @@ stateDiagram-v2
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-dictchannel-updatedictchannel-guard-dictionaryperiodinvalid)
 - **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*.
+- **Где это видно:**
+   - колонки: [`dict_channel.title`](schema.md#t-dict_channel "erc-dict_channel-title"), [`dict_channel.sort_order`](schema.md#t-dict_channel "erc-dict_channel-sort_order"), [`dict_channel.description`](schema.md#t-dict_channel "erc-dict_channel-description"), [`dict_channel.valid_from`](schema.md#t-dict_channel "erc-dict_channel-valid_from"), [`dict_channel.valid_to`](schema.md#t-dict_channel "erc-dict_channel-valid_to")
 - **Примеров нет.**
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
@@ -3754,6 +3877,9 @@ stateDiagram-v2
 - **Варианты** (первый подходящий):
    1. если *active* → «действует»
    2. если не *active* → «не действует»
+- **Где это видно:**
+   - переходы: [действует → не действует](#dictchannel-states "fsm-DictChannel-edge-1"), [не действует → действует](#dictchannel-states "fsm-DictChannel-edge-2")
+   - колонки: [`dict_channel.is_active`](schema.md#t-dict_channel "erc-dict_channel-is_active")
 - **Примеров нет.**
 
 <a id="dictchannel-views"></a>
@@ -3798,6 +3924,7 @@ stateDiagram-v2
 
 - **Поля:** заявка — `caseId` (строка), название — `title` (строка).
 - **Публикуют:** [Open](#open).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="taskadded"></a>
 
@@ -3805,6 +3932,7 @@ stateDiagram-v2
 
 - **Поля:** task — `taskId` (строка), заявка — `caseId` (строка), вывод — `note` (строка), срок — `dueOn` (момент (дата и время)).
 - **Публикуют:** [AddTask](#addtask), [AddTaskTaken](#addtasktaken), [Plan](#plan), [Escalate](#escalate), [Split](#split).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="taskcancelled"></a>
 
@@ -3812,6 +3940,7 @@ stateDiagram-v2
 
 - **Поля:** task — `taskId` (строка).
 - **Публикуют:** [Cancel](#cancel).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="tasktaken"></a>
 
@@ -3819,6 +3948,7 @@ stateDiagram-v2
 
 - **Поля:** task — `taskId` (строка).
 - **Публикуют:** [AddTaskTaken](#addtasktaken).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="caseclosed"></a>
 
@@ -3826,6 +3956,7 @@ stateDiagram-v2
 
 - **Поля:** заявка — `caseId` (строка).
 - **Публикуют:** [Close](#close).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="unitcreated"></a>
 
@@ -3833,6 +3964,7 @@ stateDiagram-v2
 
 - **Поля:** unit — `unitId` (строка), наименование — `name` (строка).
 - **Публикуют:** [CreateUnit](#createunit).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="unitattached"></a>
 
@@ -3840,6 +3972,7 @@ stateDiagram-v2
 
 - **Поля:** заявка — `caseId` (строка), newUnitId — `newUnitId` (строка).
 - **Публикуют:** [AttachUnit](#attachunit).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="lotshipped"></a>
 
@@ -3849,6 +3982,7 @@ stateDiagram-v2
 
 - **Поля:** lot — `lotId` (строка), вес (т) — `tons` (число, 2 знака после запятой; хранится целым × 100, единица t), cost — `cost` (целое, единица kopeck).
 - **Публикуют:** [Ship](#ship).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="meterread"></a>
 
@@ -3858,6 +3992,7 @@ stateDiagram-v2
 
 - **Поля:** meter — `meterId` (строка), номер прибора — `serial` (целое, во весь int64), показание — `reading` (целое, во весь int64), шаг — `step` (целое).
 - **Публикуют:** [Read](#read).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="уведомления"></a>
 

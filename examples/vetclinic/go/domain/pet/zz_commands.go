@@ -79,11 +79,11 @@ func (s *PetService) updatePet(ctx context.Context, st Store, actor Actor, x *Pe
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// size(input.name) > 0
+	// Pet.UpdatePet.@guard.name.NameEmpty: size(input.name) > 0
 	if !(int64(utf8.RuneCountInString(in.Name)) > 0) {
 		return nil, ErrNameEmpty
 	}
-	// actor.role != 'Owner' || self.ownerId == actor.id
+	// Pet.UpdatePet.@guard.NotYourPet: actor.role != 'Owner' || self.ownerId == actor.id
 	if !((actor.Role != RoleOwner) || (x.OwnerID == actor.ID)) {
 		return nil, ErrNotYourPet
 	}
@@ -165,7 +165,7 @@ func (s *PetService) setChip(ctx context.Context, st Store, actor Actor, x *Pet,
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// input.chipNumber.matches("^[0-9]{15}$")
+	// Pet.SetChip.@guard.chipNumber.ChipInvalid: input.chipNumber.matches("^[0-9]{15}$")
 	if !(specrt.Matches(in.ChipNumber, "^[0-9]{15}$")) {
 		return nil, ErrChipInvalid
 	}
@@ -242,11 +242,11 @@ func (s *PetService) addAllergy(ctx context.Context, st Store, actor Actor, x *P
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// size(input.allergy) > 0
+	// Pet.AddAllergy.@guard.allergy.NameEmpty: size(input.allergy) > 0
 	if !(int64(utf8.RuneCountInString(in.Allergy)) > 0) {
 		return nil, ErrNameEmpty
 	}
-	// !(input.allergy in self.allergies)
+	// Pet.AddAllergy.@guard.AllergyKnown: !(input.allergy in self.allergies)
 	if slices.Contains(x.Allergies, in.Allergy) {
 		return nil, ErrAllergyKnown
 	}
@@ -323,7 +323,7 @@ func (s *PetService) removeAllergy(ctx context.Context, st Store, actor Actor, x
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// input.allergy in self.allergies
+	// Pet.RemoveAllergy.@guard.AllergyUnknown: input.allergy in self.allergies
 	if !(slices.Contains(x.Allergies, in.Allergy)) {
 		return nil, ErrAllergyUnknown
 	}
