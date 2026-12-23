@@ -51,7 +51,7 @@ const NO_THEN = { states: {}, created: [], events: [] } as any;
 const KIND_TEXT: Record<Kind, string> = { invariant: 'инвариант', ensures: 'постусловие', undecided: 'не решено', evaluation: 'ошибка вычисления', go: 'Go ≠ модель', mutant: 'мутант отличим' };
 
 // текст гарантии по модели (D9): подпись, иначе код и выражение
-function guaranteeOf(ir: IR, kind: Kind, id: string): Guarantee {
+export function guaranteeOf(ir: IR, kind: Kind, id: string): Guarantee {
   if (kind === 'invariant') {
     const [t, inv] = [id.slice(0, id.indexOf('.')), id.slice(id.indexOf('.') + 1)];
     if (ARITHMETIC[inv]) return { kind, id, text: `у ${t} ${ARITHMETIC[inv]}` };
@@ -68,7 +68,7 @@ function guaranteeOf(ir: IR, kind: Kind, id: string): Guarantee {
 }
 
 // ошибка исполнения варианта: «не решено» и ошибка вычисления — находки; остальное — пропуск с причиной
-function classify(e: unknown): { kind: Kind; id: string } | { skipped: string } {
+export function classify(e: unknown): { kind: Kind; id: string } | { skipped: string } {
   const text = String((e as Error)?.message ?? e).replace(/^[^:]*: /, '');
   const undecided = /модель не определяет (\S+ × \S+)/.exec(text) ?? /(ни одна ветка \S+ не подошла)/.exec(text);
   if (undecided) return { kind: 'undecided', id: undecided[1] };
@@ -89,12 +89,15 @@ const flowOf = (ir: IR, sc: CommandScenario, seq: Move[]) => ({ id: sc.id, secti
 
 // исполнение последовательности в симуляторе: один шаг и повтор той же команды — трассой команды, цепочка — как
 // сценарий с шагами (мир шага — после прошлого)
-export function runSequence(ir: IR, sc: CommandScenario, point: SourcePoint | undefined, seq: Move[]): Run {
+export function sequenceSteps(ir: IR, sc: CommandScenario, point: SourcePoint | undefined, seq: Move[]): Step[] {
   const same = seq.every(m => isDeepStrictEqual({ ...m, args: undefined }, { ...seq[0], args: undefined }) && m.command === sc.when.command);
+  return same
+    ? traceCommand(ir, { ...sc, when: whenOf(sc, seq[0]) }, seq.map(m => m.args), point).steps
+    : traceFlow(ir, flowOf(ir, sc, seq), point).map(o => (o as any).step);
+}
+export function runSequence(ir: IR, sc: CommandScenario, point: SourcePoint | undefined, seq: Move[]): Run {
   try {
-    const steps = same
-      ? traceCommand(ir, { ...sc, when: whenOf(sc, seq[0]) }, seq.map(m => m.args), point).steps
-      : traceFlow(ir, flowOf(ir, sc, seq), point).map(o => (o as any).step);
+    const steps = sequenceSteps(ir, sc, point, seq);
     const outcome: string[] = [];
     for (const [i, st] of steps.entries()) {
       if (st.violation) return { guarantee: guaranteeOf(ir, 'invariant', st.violation), step: i + 1, outcome: [...outcome, `нарушен ${st.violation}`] };
@@ -113,6 +116,14 @@ export function runSequence(ir: IR, sc: CommandScenario, point: SourcePoint | un
     const done = partial.filter(Boolean).slice(0, seq.length - 1);
     return { guarantee: guaranteeOf(ir, c.kind, c.id), step: done.length + 1, outcome: [...done.map(st => (st!.error ? `отказ ${st!.error}` : 'выполнена')), KIND_TEXT[c.kind]] };
   }
+}
+
+// шаг-команда сценария с шагами как отдельное действие: шаги-команды до него повторяются как есть
+export function stepAction(f: StepsScenario, n: number): { sc: CommandScenario; prefix: Move[] } {
+  const st = f.steps[n];
+  return { sc: { id: f.id, section: f.section, title: f.title, given: f.given, rules: f.rules, when: st.when, then: st.then } as CommandScenario,
+    prefix: f.steps.slice(0, n).flatMap((x, i) => (x.when ? [{ command: x.when.command, args: x.when.args, actor: x.when.actor,
+      as: x.when.as, at: x.when.at ?? DEFAULT_AT, ...(x.when.on !== undefined ? { on: x.when.on } : {}), step: i }] : [])) };
 }
 
 // D4: шаги — меньше (как shrink parity), целое — ближе к значению сценария (двоичный поиск до границы)
@@ -411,9 +422,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
         if (!st.when) continue;
         const type = ownerOf(ir, st.when.command);
         if (!type || (opt.command !== undefined && `${type}.${st.when.command}` !== opt.command) || (opt.type !== undefined && type !== opt.type)) continue;
-        const sc = { id: f.id, section: f.section, title: f.title, given: f.given, rules: f.rules, when: st.when, then: st.then } as CommandScenario;
-        const prefix: Move[] = f.steps.slice(0, n).flatMap((x, i) => (x.when ? [{ command: x.when.command, args: x.when.args, actor: x.when.actor,
-          as: x.when.as, at: x.when.at ?? DEFAULT_AT, ...(x.when.on !== undefined ? { on: x.when.on } : {}), step: i }] : []));
+        const { sc, prefix } = stepAction(f, n);
         search(sc, file.rawFlows?.[k] as Dict | undefined, file.flowPoints?.[k], prefix, n + 1);
       }
     }

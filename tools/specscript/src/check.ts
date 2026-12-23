@@ -99,6 +99,11 @@ export function loadScenarioSet(report: Report, paths: string[] = [], ir?: IR) {
   return files;
 }
 
+// Как получен шаг трассы (play): записи до него, достигнутые проверки, выбранные ветки. Отдельно от Step — его сравнивают
+// parity и diff; before — вычисляется по запросу: поиску и сверке он не нужен.
+export type StepDetail = { before: () => World; checks: CheckHit[]; facts: Fact[]; nested: boolean };
+export const stepDetail = new WeakMap<Step, StepDetail>();
+
 export type Observation = { input: unknown; result: unknown } | { reason: string };
 export type { Trace } from './simulator/simulator.ts';
 
@@ -699,8 +704,10 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         }));
         if (targetId) trace.initial = withDerived(agg, world[type][targetId]);
         for (const args of trace.args) {
-          const mark = sim.issueMark();
+          const mark = sim.issueMark(), was = current, known = [...refs];
+          sim.takeChecks();
           const out = settle(ir, execute(current, args));
+          const checks = sim.takeChecks();
           if (out.kind !== 'done') sim.burn(mark);   // откат: выданные id в Go не возвращаются
           if (out.kind === 'undecided') throw new Error(out.reason);
           const step: Step = { states: {}, created: [], events: [], notified: [], withdrawn: [] };
@@ -734,6 +741,11 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
               if (bad.length) step.violation = `${t}.${bad[0].id}`;
             }
           }
+          stepDetail.set(step, { checks, facts: out.kind === 'done' ? out.facts : [], nested: out.kind === 'refused' && !!out.nested, before: () => {
+            const w: World = {};
+            for (const { t, id } of known) (w[t] ??= {})[id] = withDerived(ir.aggregates[t], was[t][id]);
+            return w;
+          } });
           trace.steps.push(step);
         }
         if (STEP.world) STEP.after = current;   // шаг: следующий — на мире после этого (отказ — прежний)

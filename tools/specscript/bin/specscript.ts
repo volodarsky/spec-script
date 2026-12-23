@@ -8,6 +8,7 @@
 //   specscript parity [--postgres] [--json]  сверка симулятора с Go
 //   specscript analyze [--json]  достижимость состояний и противоречия
 //   specscript explore [--scenario id] [--command Агрегат.Команда] [--seed S] [--budget N] [--depth N] [--go | --postgres] [--mutants [--only id,…]] [--save файл] [--replay файл] [--json]  поиск контрпримеров
+//   specscript play [--port N] [--no-open]   исследование в браузере: изменить вход действия и увидеть проверки, ветку, итог
 //   specscript contexts [--json]  зависимости и разрешения бизнес-контекстов
 //   specscript quality [--strict] [--json] [--metrics] [--against <отчёт.json>]   статический анализ Go и клиента TypeScript
 //   specscript lint [--json]   подписи и повторяющиеся условия
@@ -54,6 +55,7 @@ switch (cmd) {
   case 'coverage': node('coverage-cli.ts', args); break;   // каких примеров нет: переходы, исходы проверок, создание
   case 'mutate': node('mutate.ts', args); break;   // контрольные изменения модели (и Go с --go): полезны ли сценарии
   case 'explore': node('explore.ts', ['out/model.ir.json', ...args]); break;   // поиск контрпримеров: входы, на которых нарушена гарантия модели
+  case 'play': node('play.ts', args); break;   // исследование модели на копии состояния: страница на 127.0.0.1
   case 'diff': case 'explain': case 'impact': case 'contexts': node('review.ts', [cmd, ...args]); break;
   case 'lint': node('lint.ts', args); break;
   case 'quality': node('quality.ts', args); break;
@@ -84,6 +86,6 @@ switch (cmd) {
     break;
   }
   default:
-    console.log('specscript <ir|check|diff|explain|impact|parity|analyze|coverage|explore|mutate|contexts|lint|quality|fmt|render|gen|evolve|seed|vendor-runtime|verify|init|version> — каждый день; specscript migrate — разовые переходы — см. tools/specscript/README.md');
+    console.log('specscript <ir|check|diff|explain|impact|parity|analyze|coverage|explore|play|mutate|contexts|lint|quality|fmt|render|gen|evolve|seed|vendor-runtime|verify|init|version> — каждый день; specscript migrate — разовые переходы — см. tools/specscript/README.md');
     process.exit(cmd ? 1 : 0);
 }

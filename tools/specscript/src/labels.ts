@@ -24,7 +24,7 @@ export function valueText(ir: any, ty: any, v: unknown): string {
   if (v === null || v === undefined) return '—';
   if (ty?.type === 'enum' && typeof v === 'string') return labelOf(ir, `${ty.enum}.${v}`, v);
   if (typeof v === 'boolean') return v ? 'да' : 'нет';
-  if (ty?.type === 'int' && ty.scale && (typeof v === 'number' || typeof v === 'string')) return scaledText(ty.scale, v);   // @scale: 6000 -> 60,00
+  if (ty?.type === 'int' && ty.scale && ['number', 'bigint', 'string'].includes(typeof v)) return scaledText(ty.scale, v);   // @scale: 6000 -> 60,00
   if (Array.isArray(v)) return v.length ? `[${v.map(x => valueText(ir, ty?.type === 'list' ? ty.of : undefined, x)).join('; ')}]` : '[]';
   if (typeof v === 'object') {
     const fields = ty?.type === 'model' ? ir.types[ty.model] ?? ir.aggregates[ty.model]?.fields : undefined;
@@ -74,7 +74,7 @@ export function shownValue(ir: any, ty: any, v: unknown, o: ShowOptions = {}): s
   if (typeof v === 'boolean') return v ? w.yes : w.no;
   if (ty?.type === 'enum' && typeof v === 'string') return labelOf(ir, `${ty.enum}.${v}`, v);
   // единица, кроме копеек, — код модели (t, kg): в тексте её не пишем, подпись поля её уже называет («вес (т)»)
-  if (ty?.type === 'int' && ty.scale && (typeof v === 'number' || typeof v === 'string')) return scaledText(ty.scale, v);
+  if (ty?.type === 'int' && ty.scale && ['number', 'bigint', 'string'].includes(typeof v)) return scaledText(ty.scale, v);
   if (isMoney(ty) && typeof v === 'number' && Number.isSafeInteger(v)) return moneyText(v);
   if (ty?.type === 'utcDateTime' && typeof v === 'string') return momentText(v, o.timezone);
   if (ty?.type === 'plainDate' && typeof v === 'string') return dateText(v);
