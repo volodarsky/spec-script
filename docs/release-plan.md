@@ -1,6 +1,6 @@
 # План выпусков SpecScript
 
-Обновлено 22 декабря 2026 года. Выпущена [1.23.0](https://github.com/volodarsky/spec-script/tree/v1.23.0). [Выполненные этапы и проверка обновлений](implementation-plan-1.20.md) · [Новая очередь работ после 1.23.0](implementation-plan-1.23.md) · [Этапы 1.17–1.19](implementation-plan-1.17.md).
+Обновлено 22 декабря 2026 года. Выпущена [1.24.0](https://github.com/volodarsky/spec-script/tree/v1.24.0): строгий разбор декораторов, точное сравнение веток, проверяемая арифметика, замечания из issues #4–#7. [Выполненные этапы и проверка обновлений](implementation-plan-1.20.md) · [Новая очередь работ после 1.23.0](implementation-plan-1.23.md) · [Этапы 1.17–1.19](implementation-plan-1.17.md).
 
 ## История планирования
 
