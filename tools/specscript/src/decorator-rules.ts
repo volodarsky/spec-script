@@ -18,12 +18,11 @@ const quoted = (k: string) => `«${k}»`;
 export const RULES: Record<string, Rule> = {
   label: {}, aggregate: {}, status: { where: 'field' }, event: {}, participant: {}, workCalendar: {},
   initial: { where: 'aggregate' }, terminal: { where: 'aggregate' }, terminalError: { where: 'aggregate' }, sample: { where: 'aggregate' },
-  // id — общие у @invariant и @check: проверка ниже
-  invariant: { where: 'aggregate', many: true }, check: { where: 'aggregate', many: true },
+  invariant: { where: 'aggregate', by: first, what: quoted },
   derived: { where: 'aggregate', by: first, what: quoted }, rule: { where: 'aggregate', by: first, what: quoted },
   hasMany: { where: 'aggregate', by: first, what: quoted }, sampleFor: { where: 'aggregate', by: first, what: k => `для ${k}` },
   uniqueBy: { where: 'aggregate', many: true }, indexBy: { where: 'aggregate', many: true }, noDelete: { where: 'aggregate' },
-  idKey: { where: 'aggregate' }, ownKey: { where: 'aggregate' }, externalId: { where: 'aggregate' },
+  idKey: { where: 'aggregate' },
   readBy: { where: 'aggregate' }, readGuard: { where: 'aggregate', many: true }, noRead: { where: 'aggregate' },
   // @ref на поле события — несколько (разные агрегаты с одним id): проверка ниже
   ref: { many: true }, refs: {}, unique: { where: 'field' }, number: { where: 'field' },
@@ -56,9 +55,9 @@ const CREATES = ['link', 'backlink', 'copy', 'set', 'id', 'when', 'as', 'emits']
 const CALL = ['command', 'when', 'args'];
 const KEYS: Record<string, string[]> = {
   branch: ['name', 'when', 'to', 'emits', 'set', 'invokes', 'args', 'invokesEach', 'creates'],
-  creates: CREATES, factory: ['id'], timer: ['view', 'every', 'at'], dictionaryLabels: ['title', 'create', 'update', 'active'],
+  creates: CREATES, invariant: ['database'], factory: ['id'], timer: ['view', 'every', 'at'], dictionaryLabels: ['title', 'create', 'update', 'active'],
 };
-const OPTIONS_AT: Record<string, number> = { branch: 0, creates: 2, factory: 0, timer: 0, dictionaryLabels: 0 };
+const OPTIONS_AT: Record<string, number> = { branch: 0, creates: 2, invariant: 2, factory: 0, timer: 0, dictionaryLabels: 0 };
 
 const WHERE: Record<Where, string> = {
   aggregate: 'у агрегата (@aggregate, @dictionary)', field: 'у поля агрегата', command: 'у команды (интерфейс с @commands)',
@@ -126,13 +125,6 @@ export function decoratorProblems(program: Program, report: Report) {
       if (n in KEYS) for (const d of fresh) options(title, n, d);
     }
     names(title, by);
-    // @check — тот же инвариант, только и в базе: id общие
-    const ids = new Set<string>();
-    for (const d of [...(by.get('invariant') ?? []), ...(by.get('check') ?? [])].sort((a, b) => a.node.pos - b.node.pos)) {
-      const id = first(d.args);
-      if (ids.has(id)) report(`${title}: @${d.definition.name.slice(1)} «${id}» — id уже есть у другого инварианта`, d.node);
-      ids.add(id);
-    }
   }
 
   // имена проверок и веток — часть адреса: повтор или совпадение с соседним адресом сделали бы его неоднозначным
@@ -169,6 +161,7 @@ export function decoratorProblems(program: Program, report: Report) {
     const top = entriesOf(opts);
     if (!top) { report(`${title}: @${n} — опции задаются объектом #{ … } (есть: ${KEYS[n].join(', ')})`, d.node); return; }
     check(opts, KEYS[n], `@${n}`, n === 'branch' ? REMOVED : {});
+    for (const e of top) if (n === 'invariant' && e.key === 'database' && typeof e.value?.value !== 'boolean') report(`${title}: @invariant — database: true или false`, e.node ?? d.node);
     if (n !== 'branch') return;
     const at = (key: string) => top.find(e => e.key === key);
     const each = (key: string, keys: string[]) => { const v = at(key)?.value; for (const c of itemsOf(v) ?? [v]) check(c, keys, `@branch, ${key}`); };

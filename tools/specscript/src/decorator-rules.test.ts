@@ -118,7 +118,9 @@ test('повтор одиночного декоратора — ошибка н
   await one(/@effect «size» — задано дважды/, /"2"/, onOpen('@effect("size", "1") @effect("size", "2")'));
   await one(/@forbidden для Open — задано дважды/, /Bad\)/, onOpen('@forbidden(St.Open, Bad2)'));
   await one(/^Doc\.OpenIt\.oId: @ref — задано дважды/, /"b"/, ['OpenIt(n: int32)', 'OpenIt(@ref(Doc, "a") @ref(Doc, "b") oId: string, n: int32)']);
-  await one(/@check «a» — id уже есть у другого инварианта/, /^@check/, ['model Doc {', '@invariant("a", "self.size > 0") @check("a", "self.size > 1") model Doc {']);
+  await one(/@invariant «a» — задано дважды/, /^@invariant\("a", "self.size > 1"/, ['model Doc {', '@invariant("a", "self.size > 0") @invariant("a", "self.size > 1", #{ database: true }) model Doc {']);
+  await one(/^Doc: @invariant — неизвестный ключ «databse» \(есть: database\)/, /^databse/, ['model Doc {', '@invariant("a", "self.size > 0", #{ databse: true }) model Doc {']);
+  await one(/^Doc: @invariant — database: true или false/, /^database/, ['model Doc {', '@invariant("a", "self.size > 0", #{ database: "yes" }) model Doc {']);
   assert.deepEqual(await problems(onOpen('@guard("input.n > 0", Bad) @guard("input.n > 1", Bad2) @effect("size", "1") @effect("title", "self.title")'),
     ['model Doc {', '@readGuard("self.size > 0") @readGuard("self.size > 1") model Doc {'],
     ['OpenIt(n: int32)', 'OpenIt(@atLeast(1, Bad) @atMost(9, Bad2) n: int32, @trim @lower s: string)']), []);

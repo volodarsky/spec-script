@@ -5000,8 +5000,8 @@
       },
       "noDelete": true,
       "key": {
-        "column": "code",
-        "kind": "text"
+        "kind": "text",
+        "column": "code"
       },
       "hasMany": {
         "appointments": {

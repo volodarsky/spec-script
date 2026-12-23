@@ -252,7 +252,7 @@ func (f *Fixtures) PutBoard(x *domain.Board) {
 	f.put(func(ctx context.Context, st domain.Store) error { return st.Boards().Create(ctx, x) })
 }
 
-// refsBoard: заготовки для ссылок на агрегаты с @externalId и на значения справочников, которых ещё нет.
+// refsBoard: заготовки для ссылок на агрегаты с внешним UUID и на значения справочников, которых ещё нет.
 func (f *Fixtures) refsBoard(x *domain.Board) {
 	for _, id := range x.ExpertIds {
 		f.stubStaff(id)
@@ -285,7 +285,7 @@ func (f *Fixtures) PutReview(x *domain.Review) {
 	f.put(func(ctx context.Context, st domain.Store) error { return st.Reviews().Create(ctx, x) })
 }
 
-// refsReview: заготовки для ссылок на агрегаты с @externalId и на значения справочников, которых ещё нет.
+// refsReview: заготовки для ссылок на агрегаты с внешним UUID и на значения справочников, которых ещё нет.
 func (f *Fixtures) refsReview(x *domain.Review) {
 	f.stubCase(x.CaseID)
 	if x.ReviewerID != nil {
@@ -316,7 +316,7 @@ func (f *Fixtures) PutTask(x *domain.Task) {
 	f.put(func(ctx context.Context, st domain.Store) error { return st.Tasks().Create(ctx, x) })
 }
 
-// refsTask: заготовки для ссылок на агрегаты с @externalId и на значения справочников, которых ещё нет.
+// refsTask: заготовки для ссылок на агрегаты с внешним UUID и на значения справочников, которых ещё нет.
 func (f *Fixtures) refsTask(x *domain.Task) {
 	f.stubCase(x.CaseID)
 	if x.CaseTypeCode != nil {
@@ -363,7 +363,7 @@ func (f *Fixtures) PutCase(x *domain.Case) {
 	f.put(func(ctx context.Context, st domain.Store) error { return st.Cases().Create(ctx, x) })
 }
 
-// refsCase: заготовки для ссылок на агрегаты с @externalId и на значения справочников, которых ещё нет.
+// refsCase: заготовки для ссылок на агрегаты с внешним UUID и на значения справочников, которых ещё нет.
 func (f *Fixtures) refsCase(x *domain.Case) {
 	if x.UnitID != nil {
 		f.stubUnit(*x.UnitID)
@@ -449,7 +449,7 @@ func (f *Fixtures) PutLink(x *domain.Link) {
 	f.put(func(ctx context.Context, st domain.Store) error { return st.Links().Create(ctx, x) })
 }
 
-// refsLink: заготовки для ссылок на агрегаты с @externalId и на значения справочников, которых ещё нет.
+// refsLink: заготовки для ссылок на агрегаты с внешним UUID и на значения справочников, которых ещё нет.
 func (f *Fixtures) refsLink(x *domain.Link) {
 	f.stubCase(x.ChildCaseID)
 	f.stubCase(x.ParentCaseID)
@@ -522,7 +522,7 @@ func (f *Fixtures) PutProbe(x *domain.Probe) {
 	f.put(func(ctx context.Context, st domain.Store) error { return st.Probes().Create(ctx, x) })
 }
 
-// refsProbe: заготовки для ссылок на агрегаты с @externalId и на значения справочников, которых ещё нет.
+// refsProbe: заготовки для ссылок на агрегаты с внешним UUID и на значения справочников, которых ещё нет.
 func (f *Fixtures) refsProbe(x *domain.Probe) {
 	if x.OwnerID != nil {
 		f.stubStaff(*x.OwnerID)

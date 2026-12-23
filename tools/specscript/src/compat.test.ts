@@ -21,6 +21,12 @@ const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LAB = join(TOOLS, 'src', 'testdata', 'compat', 'lab');
 const SNAPSHOTS = ['ir-v0.20.0.json', 'ir-v1.0.0.json'];
 
+// модель выпуска 1.0.0 — с декораторами, убранными в 1.25: сначала переход, как у проекта при обновлении
+function decorators(dir: string) {
+  const r = spawnSync(process.execPath, [join(TOOLS, 'bin', 'specscript.ts'), 'migrate', 'decorators', '--write'], { cwd: dir, encoding: 'utf8' });
+  assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
+}
+
 test('снимки IR 0.20.0 и 1.0.0: план совпадает с текущей сборкой, сценарии дают те же результаты', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'specscript-compat-'));
   const cwd = process.cwd();
@@ -28,6 +34,7 @@ test('снимки IR 0.20.0 и 1.0.0: план совпадает с текущ
     for (const part of ['tsp', 'spec', 'profile.yaml']) cpSync(join(LAB, part), join(dir, part), { recursive: true });
     mkdirSync(join(dir, 'node_modules', '@specdev'), { recursive: true });
     symlinkSync(TOOLS, join(dir, 'node_modules', '@specdev', 'specscript'), 'dir');
+    decorators(dir);
     process.chdir(dir);
     const report = reportFor('check', true);
     const model = await compileModel(report);
@@ -64,6 +71,7 @@ test('снимок миграций без номера формата: evolve �
       const r = spawnSync(process.execPath, [join(TOOLS, 'bin', 'specscript.ts'), 'evolve', ...args], { cwd: dir, encoding: 'utf8' });
       return { status: r.status, out: `${r.stdout}${r.stderr}`.trim() };
     };
+    decorators(dir);
     cpSync(join(LAB, 'migrations-v0.20.0.json'), snapshot);
     assert.deepEqual(evolve(), { status: 0, out: 'изменений нет' });
 

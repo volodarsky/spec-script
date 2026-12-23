@@ -322,7 +322,7 @@ test('SQL-дополнения (storage/*.sql): новый файл — текс
   assert.deepEqual(planSchema(a, base, { drop: ['storage/10_views.sql'], sql: ['DROP VIEW v;'] }), { sql: ['DROP VIEW v;'], problems: [] });
 });
 
-test('@uniqueBy, @check, @indexBy и ON DELETE: создать, заменить при изменении, снять', () => {
+test('@uniqueBy, @invariant в базе, @indexBy и ON DELETE: создать, заменить при изменении, снять', () => {
   const x = (def: string) => ({ kind: 'unique' as const, name: 'uidx_invoices_a_b_partial', def, error: 'Dup',
     create: `CREATE UNIQUE INDEX uidx_invoices_a_b_partial ON invoices (a, b) WHERE ${def};`, drop: 'DROP INDEX IF EXISTS uidx_invoices_a_b_partial;' });
   const a = change(r => { table(r, 'invoices').extras = [x("status = 'Draft'")]; });

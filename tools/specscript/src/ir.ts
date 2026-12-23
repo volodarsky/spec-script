@@ -10,6 +10,7 @@ import { eventSource, branchEmissions } from './events.ts';
 import { eachesOf, branchesOf, createsOf, agentParams } from './lib.ts';
 import { storageIR } from './storage-ir.ts';
 import { decoratorProblems, entriesOf, itemsOf } from './decorator-rules.ts';
+import { retiredDecorators } from './retired-decorators.ts';
 import { DICTIONARY_TEXTS } from './dictionary-texts.ts';
 import { expandRules, mapExprs, type Rules } from './rules.ts';
 import { dependencies, freeIdentifiers, visitCommand } from './dependencies.ts';
@@ -251,6 +252,7 @@ export function buildIR(program: Program, source = 'tsp') {
     };
     for (const d of m.decorators) if (['sample', 'sampleFor'].includes(d.decorator.name))
       sampleFields(d.args.at(-1)?.value, fields, d.decorator.name, '', d.node ?? m);
+    const invs: any[] = get('invariant', m) ?? [];
     const examples: any = {};
     if (get('sample', m)) examples.base = plain(get('sample', m));
     // образец справочника по умолчанию: обязательное поле-enum — первое значение (нулевое "" не пройдёт CHECK в базе)
@@ -269,8 +271,9 @@ export function buildIR(program: Program, source = 'tsp') {
       ...(get('rule', m) ? { rules: Object.fromEntries(get('rule', m).map((r: any) => { if (r.label) labels[`${m.name}.${r.name}`] = r.label; return [r.name, { expr: r.expr }]; })) } : {}),
       examples,
       // $onValidate и запись IR используют один Program. Раскрытие правил и
-      // добавление @check не должны менять данные декораторов между проходами.
-      invariants: (get('invariant', m) ?? []).map((i: any) => ({ ...i })),
+      // замены данных не должны менять данные декораторов между проходами.
+      // инварианты базы — после остальных: от порядка зависит, о каком нарушении сообщается первым
+      invariants: [...invs.filter((i: any) => !i.database), ...invs.filter((i: any) => i.database)].map((i: any) => ({ id: i.id, expr: i.expr })),
       commands: {},
     };
     const agg = ir.aggregates[m.name];
@@ -287,14 +290,12 @@ export function buildIR(program: Program, source = 'tsp') {
     });
     if (has('noDelete', m) || dict) agg.noDelete = true;
     if (dict) agg.dictionary = { table: dict.table };
-    if (has('externalId', m)) agg.externalId = true;
-    // ключ: @idKey (общий вид) или @ownKey / @externalId (его частные случаи)
+    // ключ агрегата
     const keyDec = get('idKey', m), keyNode = decNode(m, 'idKey');
     if (keyDec) {
       const extra = Object.keys(keyDec).filter(k => !['kind', 'column', 'surrogate'].includes(k));
       if (extra.length) report(`${m.name}: @idKey — нет настроек ${extra.join(', ')} (есть column, surrogate)`, keyNode);
       else if (dict) report(`${m.name}: @idKey у справочника не нужен — его ключ — code`, keyNode);
-      else if (get('ownKey', m) || has('externalId', m)) report(`${m.name}: @idKey вместе с @ownKey / @externalId — ключ задаётся одним из них`, keyNode);
       else if (keyDec.column !== undefined && (typeof keyDec.column !== 'string' || !/^[a-z][a-z0-9_]*$/.test(keyDec.column))) report(`${m.name}: @idKey — column: имя колонки, латиница в нижнем регистре, цифры и _`, keyNode);
       else if (keyDec.surrogate !== undefined && typeof keyDec.surrogate !== 'boolean') report(`${m.name}: @idKey — surrogate: true или false`, keyNode);
       else if (keyDec.surrogate && keyDec.kind === 'number') report(`${m.name}: @idKey("number", surrogate) — число и так ключ; суррогат нужен строке или UUID`, keyNode);
@@ -302,14 +303,8 @@ export function buildIR(program: Program, source = 'tsp') {
       else if (keyDec.surrogate && (!keyDec.column || keyDec.column === 'id')) report(`${m.name}: @idKey("text", surrogate) — column: колонка id домена (например employee_id): id — суррогатный ключ`, keyNode);
       else agg.key = { kind: keyDec.kind, column: keyDec.column ?? 'id', ...(keyDec.surrogate ? { surrogate: true } : {}) };
     }
-    // свой ключ: id задаёт модель (@ownKey; у справочника — code)
-    const ownKey = get('ownKey', m);
-    if (ownKey && dict) report(`${m.name}: @ownKey у справочника не нужен — его ключ — code`, decNode(m, 'ownKey'));
-    else if (ownKey && has('externalId', m)) report(`${m.name}: @ownKey вместе с @externalId — id либо задаёт модель, либо это UUID`, decNode(m, 'ownKey'));
-    else if (ownKey && !/^[a-z][a-z0-9_]*$/.test(ownKey.column)) report(`${m.name}: @ownKey — имя колонки: латиница в нижнем регистре, цифры и _`, decNode(m, 'ownKey'));
-    else if (ownKey) agg.key = { column: ownKey.column, kind: ownKey.kind };
     if (dict) agg.key = { column: 'code', kind: 'text' };
-    // ограничения и индексы уровня базы: @uniqueBy, @check (он же инвариант модели), @indexBy
+    // ограничения и индексы уровня базы: @uniqueBy, @invariant с database: true, @indexBy
     const simple = (f: string, dec: string) => {
       const fd = fields[f];
       if (!fd) report(`${m.name}: @${dec} — нет поля «${f}»`, decNode(m, dec));
@@ -321,10 +316,7 @@ export function buildIR(program: Program, source = 'tsp') {
       if (!Array.isArray(u.fields) || !u.fields.length) { report(`${m.name}: @uniqueBy — список полей: #["поле", …]`, decNode(m, 'uniqueBy')); continue; }
       if (u.fields.every((f: string) => simple(f, 'uniqueBy'))) (agg.uniqueBy ??= []).push({ fields: u.fields, error: u.error.name, ...(u.when ? { when: u.when } : {}) });
     }
-    for (const c of get('check', m) ?? []) {
-      (agg.checks ??= []).push({ id: c.id, expr: c.expr });
-      agg.invariants.push({ id: c.id, expr: c.expr });
-    }
+    for (const c of invs) if (c.database) (agg.checks ??= []).push({ id: c.id, expr: c.expr });
     for (const x of get('indexBy', m) ?? []) {
       if (!Array.isArray(x.fields) || !x.fields.length) { report(`${m.name}: @indexBy — список полей: #["поле", "-поле"]`, decNode(m, 'indexBy')); continue; }
       const fs = x.fields.map((f: string) => (f.startsWith('-') ? { field: f.slice(1), desc: true } : { field: f }));
@@ -1162,7 +1154,7 @@ export function buildIR(program: Program, source = 'tsp') {
         return v && (a.relations?.[v] || a.hasMany?.[v]) ? `${aName}: «${v}» — связь: в @derived и @invariant связи недоступны (вычисляются без хранилища); правило по связям — @rule или выражение в команде, представлении, @notify` : e;
       };
       hint = noRels;
-      for (const inv of a.invariants) celAt(at(`${aName}.@invariant.${inv.id}`, inv.expr), decNode(m, a.checks?.some((c: any) => c.id === inv.id) ? 'check' : 'invariant', ([id]) => id === inv.id));
+      for (const inv of a.invariants) celAt(at(`${aName}.@invariant.${inv.id}`, inv.expr), decNode(m, 'invariant', ([id]) => id === inv.id));
       (a.uniqueBy ?? []).forEach((u: any, i: number) => { if (u.when) celAt(at(`${aName}.@uniqueBy#${i}.when`, u.when), decNode(m, 'uniqueBy')); });
       (a.indexes ?? []).forEach((x: any, i: number) => { if (x.when) celAt(at(`${aName}.@indexBy#${i}.when`, x.when), decNode(m, 'indexBy')); });
       for (const [d, e] of Object.entries<string>(a.derived ?? {})) celAt(at(`${aName}.@derived.${d}`, e), decNode(m, 'derived', ([n]) => n === d));
@@ -1414,7 +1406,7 @@ export function buildIR(program: Program, source = 'tsp') {
             if (!fd) { report(`${aName}.${vName}: @groupBy — у ${aName} нет поля «${k.field}»`, decNode(op, 'groupBy')); continue; }
             if (k.fn && !['plainDate', 'utcDateTime'].includes(fd.type)) report(`${aName}.${vName}: @groupBy ${k.fn}(self.${k.field}) — от даты или момента`, decNode(op, 'groupBy'));
             if (!k.fn && (['list', 'model', 'json', 'utcDateTime'].includes(fd.type))) report(`${aName}.${vName}: @groupBy «${k.field}» — по простому полю (момент — через day/month/year)`, decNode(op, 'groupBy'));
-            // ссылка (@ref) — в строке сводки обычной строкой: id агрегата, как в API (при числовых ключах — внешний, UUID у @externalId)
+            // ссылка (@ref) — в строке сводки обычной строкой: id агрегата, как в API (при числовых ключах — внешний, UUID у @idKey("uuid"))
             const want = k.fn === 'year' ? 'int' : k.fn ? 'string' : String(fd.type).startsWith('ref:') ? 'string' : fd.type, rf = pm[k.name];
             if (!rf) report(`${aName}.${vName}: у ${S.model} нет поля «${k.name}» (ключ сводки)`, op);
             else if (rf.type !== want || (rf.enum ?? null) !== (k.fn ? null : fd.enum ?? null) || (!!fd.optional && !rf.optional))
@@ -1481,6 +1473,8 @@ export function buildIR(program: Program, source = 'tsp') {
 
   // место, повторы и ключи опций — одни правила для всех декораторов
   decoratorProblems(program, report);
+  const retired = retiredDecorators(program);
+  for (const r of retired) report(`${r.before.split(/[(\s]/)[0]} убран (1.25): ${r.after}; вся модель — npx specscript migrate decorators --write`, r.node);
 
   // явные таблицы (SpecScript.Storage) — только если подключён tsp/storage.tsp
   const storage = storageIR(program, ir, report);
@@ -1500,5 +1494,5 @@ export function buildIR(program: Program, source = 'tsp') {
     at.add(p.target);
     return true;
   });
-  return { ir, problems: unique, targets: { aggregates: aggModels, commands: ops, views: viewOps, notifications } };
+  return { ir, problems: unique, retired, targets: { aggregates: aggModels, commands: ops, views: viewOps, notifications } };
 }

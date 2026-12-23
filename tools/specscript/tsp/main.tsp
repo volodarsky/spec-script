@@ -2,3 +2,4 @@
 // В проекте: import "@specdev/specscript";
 import "./specscript.tsp";
 import "./storage.tsp";
+import "./retired.tsp";

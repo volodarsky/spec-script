@@ -272,7 +272,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   const STUB_TARGETS = loadProfile().storage?.kind === 'postgres' ? stubPlan(ir, buildRel(ir, loadProfile())).targets : new Set<string>();
   const sim = createSimulator(ir, STUB_TARGETS);
   const { withDerived } = sim;
-  const { kinds: KINDS, prefix: PREFIX, refType, reservedIn, reservedText, violated } = sim;   // вид id агрегата: строка, число из базы (storage.keys: bigint), UUID (@externalId)
+  const { kinds: KINDS, prefix: PREFIX, refType, reservedIn, reservedText, violated } = sim;   // вид id агрегата: строка, число из базы (storage.keys: bigint), UUID (@idKey("uuid"))
   let current: { scenario: string; location: SourcePoint; command?: string } | undefined;
   const earlyRemarks: string[] = [];   // замечания, найденные при прогоне сценариев
   // что читают выражения — по общему разбору (expr-scope.ts); строится, только когда нужен
@@ -377,7 +377,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       if (queryRequired(p) && !(k in sc.query.args)) fail(sc.id, `не передан параметр «${k}» представления ${sc.query.view}`);
     const world = worldOf(sc);
     if (!world) return;
-    // ссылка из given на агрегат с @externalId или на значение справочника, которых в given нет: в Postgres создаётся запись-заготовка,
+    // ссылка из given на агрегат с @idKey("uuid") или на значение справочника, которых в given нет: в Postgres создаётся запись-заготовка,
     // и представление по этому агрегату её увидит (в памяти и в симуляторе её нет)
     for (const [t, byId] of Object.entries(world)) for (const state of Object.values(byId)) for (const r of Object.values<any>((ir.aggregates[t] as any).relations ?? {}))
       if (r.aggregate === type && STUB_TARGETS.has(type)) for (const rid of [state[r.field]].flat().filter(Boolean))

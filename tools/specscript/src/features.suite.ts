@@ -2158,7 +2158,7 @@ test('связь по полю читается при обращении: не�
   for (const keys of ['text', 'bigint', 'external']) {
     // id в сценарии: текстовый ключ — n-1, ключ из базы — note_1
     const id = (a: string, n: number) => keys !== 'text' ? `${a}_${n}` : `${a[0]}-${n}`;
-    const model = (keys === 'external' ? (m: string) => m.replace('@sample(#{ id: "team_1"', '@externalId\n@sample(#{ id: "team_1"') : (m: string) => m)(COMMON + `
+    const model = (keys === 'external' ? (m: string) => m.replace('@sample(#{ id: "team_1"', '@idKey("uuid", #{ surrogate: true })\n@sample(#{ id: "team_1"') : (m: string) => m)(COMMON + `
 @error model Invalid {}
 @aggregate @initial(S.Active) @terminal()
 @sample(#{ id: "${id('team', 1)}", hits: 0 })
@@ -2233,7 +2233,7 @@ interface Notes {
     if (keys !== 'text' && !pg) continue;
     const profile = (d: string) => writeFileSync(join(d, 'profile.yaml'), `project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: ${pg ? 'postgres' : 'memory'}${keys !== 'text' ? ', keys: bigint' : ''} }\napi: { kind: http }\n`);
     if (keys === 'external') {
-      // цель с заготовкой в Postgres (@externalId): чтение записи, которой нет в given, — ошибка сценария, а не NotFound;
+      // цель с заготовкой в Postgres (@idKey("uuid")): чтение записи, которой нет в given, — ошибка сценария, а не NotFound;
       // не прочитанная (невыбранная ветка, ||) — не мешает
       const all = project(model, SCEN(scen));
       profile(all);
@@ -3695,7 +3695,7 @@ interface BillViews { @by(Actor.Clerk) @filter("${filter}") @orderBy("id") Due()
 test('errors.builtinLabels: подпись встроенной ошибки — в книге, api.md, Go и TypeScript; без раздела — как раньше; неверный раздел — ошибка (#6)', () => {
   const dir = project(COMMON + `
 @error @label("Роль закрыта") model GradeClosed {}
-@aggregate @initial(S.Active) @terminal() @ownKey("grade_no", "number")
+@aggregate @initial(S.Active) @terminal() @idKey("number", #{ column: "grade_no" })
 @sample(#{ id: "1", open: true })
 @readBy(Actor.Clerk) @readGuard("self.open")
 model Grade { id: string; @status status: S; open: boolean; }
@@ -5889,7 +5889,7 @@ test('вызов по связи-полю на цель заготовки Postg
   const model = `
 enum Actor { Clerk, System }
 enum S { Active }
-@aggregate @initial(S.Active) @terminal() @externalId
+@aggregate @initial(S.Active) @terminal() @idKey("uuid", #{ surrogate: true })
 @sample(#{ id: "team_1", hits: 0 })
 model Team { id: string; @status status: S; hits: int64; }
 @aggregate @initial(S.Active) @terminal()

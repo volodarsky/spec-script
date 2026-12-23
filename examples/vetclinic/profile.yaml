@@ -9,7 +9,7 @@ project:
 
 storage:
   kind: postgres
-  keys: bigint                   # id — числа из базы; наружу — UUID у счёта (@externalId)
+  keys: bigint                   # id — числа из базы; наружу — UUID у счёта (@idKey("uuid"))
   audit: true                    # created_at, updated_at
   comments: true                 # COMMENT ON из @label и описаний
   naming:

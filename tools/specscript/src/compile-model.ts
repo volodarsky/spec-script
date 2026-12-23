@@ -3,7 +3,7 @@ import { relative, resolve } from 'node:path';
 import { compile, formatDiagnostic, getSourceLocation, NodeHost, NoTarget, type Diagnostic, type DiagnosticTarget } from '@typespec/compiler';
 import { buildIR } from './ir.ts';
 import { builtinErrorLabels } from './builtin-errors.ts';
-import { loadProfile, projectOf, retiredKeys } from './rel.ts';
+import { buildRel, loadProfile, projectOf, retiredKeys, type Profile } from './rel.ts';
 import { checkContexts } from './contexts.ts';
 import { serviceNameProblems, storeNameProblems } from './go-names.ts';
 import { dualReads } from './cel-dual.ts';
@@ -31,6 +31,16 @@ function compilerMessage(d: Diagnostic, report: Report) {
   report.add({ code: compilerCode(d.code), source: 'model', severity: d.severity, message: d.message, location }, text);
 }
 
+// @invariant с database: true, который не переводится в SQL: место — декоратор, а не общая ошибка gen.
+// Остальные ошибки таблиц, как и прежде, сообщает gen
+function databaseProblems(ir: IR, profile: Profile) {
+  const checks = Object.entries<any>(ir.aggregates).flatMap(([aggregate, a]) => (a.checks ?? []).map((c: any) => ({ aggregate, id: c.id as string, expr: c.expr as string })));
+  if (!checks.length || profile.storage?.kind !== 'postgres') return [];
+  let lines: string[] = [];
+  try { buildRel(ir, profile); } catch (e) { lines = String((e as Error).message).split('\n'); }
+  return checks.flatMap(c => lines.filter(l => l.startsWith(`${c.aggregate}: @invariant (database) «${c.expr}»`)).map(message => ({ ...c, message })));
+}
+
 // ir, check и lint используют одну компиляцию. Неудачная сборка не даёт перейти
 // к проверке сценариев по оставшемуся от предыдущего запуска снимку.
 export async function compileModel(report: Report, main?: string, out?: string, host = NodeHost) {
@@ -55,6 +65,13 @@ export async function compileModel(report: Report, main?: string, out?: string, 
     }
     for (const p of storeNameProblems(ir as IR, profile)) {
       const node = targets.aggregates.get(p.aggregate);
+      const location = node ? position(node) : undefined;
+      report.add({ code: compilerCode('specscript/model'), source: 'model', severity: 'error', message: p.message, location },
+        `✖ ${location ? `${location.file}:${location.line}:${location.column}: ` : ''}${p.message}`);
+    }
+    if (!report.summary.errors) for (const p of databaseProblems(ir as IR, profile)) {
+      const m = targets.aggregates.get(p.aggregate) as any;
+      const node = m?.decorators.find((d: any) => d.decorator.name === 'invariant' && d.args[0]?.jsValue === p.id)?.node ?? m;
       const location = node ? position(node) : undefined;
       report.add({ code: compilerCode('specscript/model'), source: 'model', severity: 'error', message: p.message, location },
         `✖ ${location ? `${location.file}:${location.line}:${location.column}: ` : ''}${p.message}`);

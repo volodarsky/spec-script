@@ -279,7 +279,7 @@ export function planSchema(old0: Rel, cur0: Rel, d: Decisions): { sql: string[];
     }
   }
 
-  // @uniqueBy, @check, @indexBy: объект с тем же именем и определением остаётся; иначе — снять старый, создать новый
+  // @uniqueBy, @invariant (database), @indexBy: объект с тем же именем и определением остаётся; иначе — снять старый, создать новый
   {
     const all = (r: Rel) => new Map(r.tables.flatMap(t => (t.extras ?? []).map(x => [x.name, x] as const)));
     const ox = all(o), nx = all(cur);

@@ -63,10 +63,10 @@ test('L-68: != — разные, включая пустое; под отриц�
     { where: ['(child_id <> key($1::text)) IS NOT FALSE', 'NOT ((n > $2::bigint) IS TRUE)', 'NOT (done_on IS NOT NULL)'], args: ['input.childId', 'input.min'], exact: true });
 });
 
-test('условие базы (@check, @uniqueBy): без параметров, целиком', () => {
+test('условие базы (@invariant, @uniqueBy): без параметров, целиком', () => {
   assert.equal(sqlCondition("self.status == 'Open' && has(self.doneOn) && self.title == \"o'k\"", 'Hw', ir, table, '@uniqueBy'),
     "status = 'Open' AND done_on IS NOT NULL AND title = 'o''k'");
-  assert.throws(() => sqlCondition('self.n > input.min', 'Hw', ir, table, '@check'), /не переводится/);
+  assert.throws(() => sqlCondition('self.n > input.min', 'Hw', ir, table, '@invariant (database)'), /не переводится/);
 });
 
 test('справочник: статус хранится как is_active', () => {

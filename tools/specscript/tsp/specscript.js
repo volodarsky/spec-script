@@ -34,8 +34,15 @@ const push = (ctx, name, target, value) => {
 
 const num = n => Number(n?.asNumber?.() ?? n);
 
+// убранный декоратор (retired.tsp): данные — как у замены, и отметка, по которой сборка сообщает о замене
+const retired = (ctx, t) => ctx.program.stateMap(key('retired')).set(t, true);
+
 export const $decorators = {
   SpecScript: {
+    ownKey: (ctx, t, column, kind) => { retired(ctx, t); ctx.program.stateMap(key('idKey')).set(t, { kind: kind ?? 'text', column }); },
+    externalId: (ctx, t) => { retired(ctx, t); ctx.program.stateMap(key('idKey')).set(t, { kind: 'uuid', surrogate: true }); },
+    check: (ctx, t, id, expr) => { retired(ctx, t); push(ctx, 'invariant', t, { id, expr, database: true }); },
+
     aggregate: set('aggregate'),
     status: set('status'),
     event: set('event'),
@@ -49,7 +56,7 @@ export const $decorators = {
     initial: (ctx, t, state) => ctx.program.stateMap(key('initial')).set(t, state),
     terminal: (ctx, t, ...states) => ctx.program.stateMap(key('terminal')).set(t, states),
     terminalError: (ctx, t, error) => ctx.program.stateMap(key('terminalError')).set(t, error),
-    invariant: (ctx, t, id, expr) => push(ctx, 'invariant', t, { id, expr }),
+    invariant: (ctx, t, id, expr, options) => push(ctx, 'invariant', t, { id, expr, database: options?.database }),
     derived: (ctx, t, name, expr, label) => push(ctx, 'derived', t, { name, expr, label }),
     trim: (ctx, t) => push(ctx, 'normalize', t, 'trim'),
     lowerAscii: (ctx, t) => push(ctx, 'normalize', t, 'lowerAscii'),
@@ -92,9 +99,7 @@ export const $decorators = {
     unit: (ctx, t, name) => ctx.program.stateMap(key('unit')).set(t, name),
     bigint: set('bigint'),
     noDelete: set('noDelete'),
-    externalId: set('externalId'),
     externalRule: set('externalRule'),
-    ownKey: (ctx, t, column, kind) => ctx.program.stateMap(key('ownKey')).set(t, { column, kind: kind ?? 'text' }),
     idKey: (ctx, t, kind, options) => ctx.program.stateMap(key('idKey')).set(t, { kind, ...(options ?? {}) }),
     dictionaryValue: (ctx, t, values) => ctx.program.stateMap(key('dictionaryValue')).set(t, values),
     codePattern: (ctx, t, pattern) => ctx.program.stateMap(key('codePattern')).set(t, pattern),
@@ -105,7 +110,6 @@ export const $decorators = {
     dictionaryLabels: (ctx, t, labels) => ctx.program.stateMap(key('dictionaryLabels')).set(t, labels),
     number: (ctx, t, template) => ctx.program.stateMap(key('number')).set(t, template),
     uniqueBy: (ctx, t, fields, error, when) => push(ctx, 'uniqueBy', t, { fields, error, when }),
-    check: (ctx, t, id, expr) => push(ctx, 'check', t, { id, expr }),
     indexBy: (ctx, t, fields, when) => push(ctx, 'indexBy', t, { fields, when }),
     hasMany: (ctx, t, name, aggregate, field) => push(ctx, 'hasMany', t, { name, aggregate, field }),
     readBy: (ctx, t, ...actors) => ctx.program.stateMap(key('readBy')).set(t, actors),

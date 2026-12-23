@@ -45,7 +45,7 @@ enum OutChannel { @label("Электронная почта") Mail, @label("СМ
 
 /** Заявка: её id получают другие системы. */
 @aggregate
-@externalId
+@idKey("uuid", #{ surrogate: true })
 @initial(CaseStatus.Open)
 @terminal(CaseStatus.Closed)
 @terminalError(RecordClosed)
@@ -189,7 +189,7 @@ enum CalendarStatus { Active }
 @initial(CalendarStatus.Active)
 @terminal()
 @sample(#{ id: "2026", holidays: #[], workdays: #[] })
-@ownKey("year")
+@idKey("text", #{ column: "year" })
 model WorkCalendar {
   id: string;
   @status status: CalendarStatus;
@@ -273,7 +273,7 @@ enum LinkStatus { Active }
 @aggregate
 @initial(LinkStatus.Active)
 @terminal()
-@check("notSelf", "self.childCaseId != self.parentCaseId")
+@invariant("notSelf", "self.childCaseId != self.parentCaseId", #{ database: true })
 @uniqueBy(#["childCaseId", "parentCaseId"], LinkExists)
 @sample(#{ id: "link_1", childCaseId: "case_2", parentCaseId: "case_1" })
 model Link {
@@ -471,7 +471,7 @@ interface TaskCommands {
 
 /** Регион: ключ — код, его задаёт сотрудник. */
 @aggregate
-@ownKey("code")
+@idKey("text", #{ column: "code" })
 @initial(UnitStatus.Active)
 @terminal()
 @sample(#{ id: "msk", name: "Москва" })
@@ -483,7 +483,7 @@ model Region {
 
 /** Отчётный период: ключ — год (колонка `year`). */
 @aggregate
-@ownKey("year", "number")
+@idKey("number", #{ column: "year" })
 @initial(UnitStatus.Active)
 @terminal()
 @sample(#{ id: "period_2026", note: "год", regionId: "msk" })

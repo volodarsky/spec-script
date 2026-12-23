@@ -219,7 +219,7 @@ function summarySql(t: Table, vn: string, v: any, where: string[], f: { exact: b
         : `to_char(${d}, '${k.fn === 'day' ? 'YYYY-MM-DD' : k.fn === 'month' ? 'YYYY-MM' : k.fn === 'week' ? 'IYYY-"W"IW' : 'YYYY-"Q"Q'}')`;
     } else e = c.kind === 'date' ? `to_char(${qid(c.name)}, 'YYYY-MM-DD')` : rd(t, c);
     sel.push(e);
-    // ссылка — id домена строкой (rd: число ключа, табельный номер или UUID @externalId), а не ключ таблицы
+    // ссылка — id домена строкой (rd: число ключа, табельный номер или UUID @idKey("uuid")), а не ключ таблицы
     const isRef = String(fd.type).startsWith('ref:');
     const go = !isRef && (k.fn === 'year' || ['int', 'bigint', 'smallint'].includes(c.kind) && !k.fn) ? 'int64' : !isRef && c.kind === 'boolean' && !k.fn ? 'bool' : 'string';
     const T = goType(pm[k.name]).replace(/^\*/, '');
@@ -374,7 +374,7 @@ function membersGo(root: Table, mt: Table): string {
   sql.forEach((s, i) => { o += `\tif _, err := r.t.tx.Exec(ctx, ${q(s)}, ${args[i]}); err != nil {\n\t\treturn ${T ? 'pgErr(err)' : 'err'}\n\t}\n`; });
   return o + `\treturn nil\n}\n\n`;
 }
-// storage.keys: bigint — в базе ключи числовые (у агрегата с @externalId id — external_uuid), в домене id — строка:
+// storage.keys: bigint — в базе ключи числовые (у агрегата с @idKey("uuid") id — external_uuid), в домене id — строка:
 // rd — выражение чтения колонки (ключ -> id домена), wr — значение для записи ($n -> ключ), keyWhere — строка по id домена.
 // текст SQL в Go: сырая строка, а обратная кавычка (в описании модели, в SQL-дополнении) — вставкой "`"
 const goRaw = (s: string) => '`' + s.replaceAll('`', '` + "`" + `') + '`';
@@ -505,7 +505,7 @@ if (rel.schema) st += `// SchemaName — схема БД (profile: storage.schem
 if (KEYS) {
   const num = roots.filter(t => keyOf(t).issued === 'db'), uu = roots.filter(t => keyOf(t).issued === 'code');
   st += `// IDs — id новых агрегатов (storage.keys: bigint): число — из последовательности таблицы (оно же первичный ключ),\n` +
-    `// UUIDv7 (@externalId) — в коде. Сбой базы прерывает команду (Store.Do вернёт ошибку).\n` +
+    `// UUIDv7 внешнего идентификатора — в коде. Сбой базы прерывает команду (Store.Do вернёт ошибку).\n` +
     `type IDs struct{ db *pgxpool.Pool }\n\n` +
     `func NewIDs(db *pgxpool.Pool) IDs { return IDs{db} }\n\nfunc (i IDs) New(aggregate, source string) string {\n\tswitch aggregate {\n` +
     num.map(t => `\tcase ${q(t.aggregate)}:\n\t\treturn ${t.hosted?.seq ? `i.nextSeq(${q(t.hosted.seq)})` : `i.next(${q(t.name)})`}\n`).join('') +
@@ -909,7 +909,7 @@ let fx = `package pg\n\n` +
 fx += `//go:embed zz_schema.sql\nvar Schema string\n\n`;
 fx += `var (\n\tpools   = map[string]*pgxpool.Pool{}\n\tpoolsMu sync.Mutex\n)\n\n`;
 // Заготовки нужны двум видам ссылок из given.
-// 1. Ссылка на агрегат с @externalId хранится его числовым ключом, поэтому строка-цель должна существовать уже при вставке.
+// 1. Ссылка на агрегат с @idKey("uuid") хранится его числовым ключом, поэтому строка-цель должна существовать уже при вставке.
 // В given цель может стоять позже (заявка ссылается на материал, материал — на заявку) или её может не быть вовсе
 // (с текстовыми ключами такой given загружался). Для этого — заготовка: запись по образцу начального статуса с нужным id;
 // когда настоящая запись приходит, заготовка получает её значения (строка и ключ остаются: на них уже ссылаются).
@@ -985,7 +985,7 @@ for (const t of roots) {
     `\tf.t.Helper()\n` +
     `${refsCall}${replace}\tf.put(func(ctx context.Context, st domain.Store) error {${seeded}return st.${plural(A)}().Create(ctx, x)${seeded === ' ' ? ' ' : '\n\t'}})\n` +
     `}\n\n`;
-  if (refs.length) fx += `// refs${A}: заготовки для ссылок на агрегаты с @externalId и на значения справочников, которых ещё нет.\nfunc (f *Fixtures) refs${A}(x *domain.${A}) {\n` +
+  if (refs.length) fx += `// refs${A}: заготовки для ссылок на агрегаты с внешним UUID и на значения справочников, которых ещё нет.\nfunc (f *Fixtures) refs${A}(x *domain.${A}) {\n` +
     refs.map(r => { const F = pascal(r.field), T = r.aggregate; return r.many ? `\tfor _, id := range x.${F} {\n` +
       `\t\tf.stub${T}(id)\n` +
       `\t}\n` : ir.aggregates[A].fields[r.field].optional ? `\tif x.${F} != nil {\n` +

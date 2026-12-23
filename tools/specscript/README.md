@@ -108,6 +108,7 @@ specscript render                # читаемый вид: out/README.md → mo
 specscript migrate ids [--write] # разовый переход проекта на числовые ключи: без --write — отчёт
 specscript migrate strict [--write] [--json] # сценарии 1.16 и раньше — в строгие формы 1.17: без --write — отчёт и проверка
 specscript migrate addresses [--write] [--json] # номера проверок и веток в mutations.yaml (1.24 и раньше) — в адреса
+specscript migrate decorators [--write] [--json] # убранные декораторы модели (@ownKey, @externalId, @check) — в их замены
 specscript init <каталог> <имя> <go-модуль>   # новый проект; specscript version — версия инструментов
 specscript quality [--strict] [--json] [--against <отчёт.json>]  # проверка кода, контрактов и документации
 specscript verify [--strict|--ci] # всё: сценарии напрямую, через HTTP, на Postgres и Kafka в Docker; детерминизм
@@ -392,6 +393,17 @@ contexts:
 проекта, время → тот же час с поясом; пропущенное поле → явное `0`, `""`, `[]`), форма и комментарии файлов
 сохраняются; из профиля убираются `adopt` и `api.scenarioInputs`. Есть вопрос или проверка не прошла — ничего не
 пишется (`migrate.write`).
+
+### Убранные декораторы
+
+| Было | Стало |
+|---|---|
+| `@ownKey("code")` | `@idKey("text", #{ column: "code" })` |
+| `@ownKey("year", "number")` | `@idKey("number", #{ column: "year" })` |
+| `@externalId` | `@idKey("uuid", #{ surrogate: true })` |
+| `@check("id", "условие")` | `@invariant("id", "условие", #{ database: true })` |
+
+Прежняя запись — ошибка модели с готовой заменой. `npx specscript migrate decorators` показывает все записи проекта, `--write` заменяет. Перед записью команда собирает модель с заменами в памяти: IR должен совпасть, иначе ничего не пишется (`migrate.transition`). Комментарий внутри самой записи — `migrate.question`: такую замените вручную. Если переводите ещё и `mutations.yaml`, начните с декораторов: без них модель не соберётся.
 
 ### Адреса вместо номеров в mutations.yaml
 

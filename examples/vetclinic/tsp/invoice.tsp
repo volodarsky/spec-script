@@ -53,7 +53,7 @@ op insuranceCovers(invoice: Invoice, policyNumber: string, amount: Money): boole
  */
 @label("Счёт")
 @aggregate
-@externalId
+@idKey("uuid", #{ surrogate: true })
 @initial(InvoiceStatus.Issued)
 @terminal(InvoiceStatus.Cancelled, InvoiceStatus.Refunded)
 @terminalError(InvoiceClosed)

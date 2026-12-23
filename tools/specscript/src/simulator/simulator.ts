@@ -285,7 +285,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
         s[f] = formatNumber(String(fd.number), n);
         NUMSEQ.set(`${type}.${f}`, Math.max(NUMSEQ.get(`${type}.${f}`) ?? 0, n));
       }
-      if (!idLooksLike(KINDS[type], String(s.id))) { problem(`given: ${type}.id = «${s.id}» — ${KINDS[type] === 'number' ? 'id этого агрегата — число из базы (profile: storage.keys: bigint): в сценарии и образце — число' : 'id этого агрегата — UUID (@externalId): в сценарии и образце — UUID'}`); ok = false; }
+      if (!idLooksLike(KINDS[type], String(s.id))) { problem(`given: ${type}.id = «${s.id}» — ${KINDS[type] === 'number' ? 'id этого агрегата — число из базы (profile: storage.keys: bigint): в сценарии и образце — число' : 'id этого агрегата — UUID (@idKey("uuid")): в сценарии и образце — UUID'}`); ok = false; }
       if (world[type]?.[s.id]) { problem(`given: два ${type} с id ${s.id} — укажите id`); ok = false; continue; }
       (world[type] ??= {})[s.id] = stored(agg, s);   // как стенд Go: записал и прочитал (R42)
       for (const inv of violated(agg, s)) { problem(`given: ${type} ${s.id} нарушает ${inv.id}`); ok = false; }

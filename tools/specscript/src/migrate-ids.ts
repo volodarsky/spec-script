@@ -1,8 +1,8 @@
-// specscript migrate ids [--write] — разовый переход готового проекта на числовые ключи (profile: storage.keys: bigint) и @externalId:
+// specscript migrate ids [--write] — разовый переход готового проекта на числовые ключи (profile: storage.keys: bigint) и @idKey("uuid"):
 // переписывает id агрегатов в сценариях (given, when, then, query, read) и образцах модели (@sample, @sampleFor).
 //   Что такое id, определяется по модели: поле id, @ref, @refs, параметры-ссылки, when.on, then.ids — а не по совпадению текста.
 //   Новая запись — «агрегат_число»: kno_case_1, sub_task_3 (префикс — имя агрегата или profile: storage.idPrefix); так же
-//   и у @externalId. Каждому прежнему id — одна запись во всех файлах, числа — по порядку. Справочники не трогаются.
+//   и у @idKey("uuid"). Каждому прежнему id — одна запись во всех файлах, числа — по порядку. Справочники не трогаются.
 //   id созданного командой (в then) — следующий по порядку после id этого вида в given: тот же выдадут симулятор и Go-тесты.
 //   Строка без типа в модели (поле события, получатель уведомления), равная известному id, заменяется «по значению»;
 //   id внутри текста (ссылка, составной ключ) — тоже. Все такие замены выводятся списком на проверку.
@@ -24,7 +24,7 @@ const noteNumber = (type: string, id: string): number | undefined => {
 };
 const WRITE = process.argv.includes('--write');
 if (!Object.values(KINDS).some(k => k !== 'text')) {
-  console.log('✖ переписывать нечего: id всех агрегатов — строки. Сначала включите profile.yaml: storage.keys: bigint (или @externalId в модели).');
+  console.log('✖ переписывать нечего: id всех агрегатов — строки. Сначала включите profile.yaml: storage.keys: bigint (или @idKey("uuid") в модели).');
   process.exit(1);
 }
 

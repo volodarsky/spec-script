@@ -176,23 +176,23 @@ export const ownerOf = (ir: IR, cmdName: string): string | undefined =>
 export const viewOwnerOf = (ir: IR, view: string): string | undefined =>
   Object.entries(ir.aggregates).find(([, a]) => a.views?.[view])?.[0];
 
-// Вид id агрегата: text — строка (по умолчанию); number — число из базы (profile: storage.keys: bigint); uuid — UUIDv7 (@externalId).
+// Вид id агрегата: text — строка (по умолчанию); number — число из базы (profile: storage.keys: bigint); uuid — UUIDv7 (@idKey("uuid")).
 export type IdKind = 'text' | 'number' | 'uuid';
 export const idKind = (ir: IR, type: string, profile: Profile | undefined = loadProfile()): IdKind =>
-  (ir.aggregates[type] as any)?.key ? (ir.aggregates[type] as any).key.kind   // свой ключ (@ownKey, справочник): строка или число, как задано
+  (ir.aggregates[type] as any)?.key ? (ir.aggregates[type] as any).key.kind   // свой ключ (@idKey, справочник): строка или число, как задано
   : (ir.aggregates[type] as any)?.externalId ? 'uuid' : profile?.storage?.keys === 'bigint' ? 'number' : 'text';
 export const idKinds = (ir: IR, profile: Profile | undefined = loadProfile()): Record<string, IdKind> =>
   Object.fromEntries(Object.keys(ir.aggregates).map(t => [t, idKind(ir, t, profile)]));
 export const idLooksLike = (kind: IdKind, id: string) => kind === 'number' ? /^[1-9]\d{0,17}$/.test(id)
   : kind === 'uuid' ? /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id) : true;
 // ---------- id в сценариях и образцах при числовых ключах: «агрегат_число» ----------
-// В сценарии и образце id агрегата с числовым ключом (и с @externalId) пишется как kno_case_1: префикс — имя агрегата
+// В сценарии и образце id агрегата с числовым ключом (и с @idKey("uuid")) пишется как kno_case_1: префикс — имя агрегата
 // в snake_case (или profile: storage.idPrefix), число — ключ. В домене, базе, API и событиях это "1"
-// (у @externalId — UUID, выведенный из числа). Перевод — здесь, один для симулятора и Go-тестов.
+// (у @idKey("uuid") — UUID, выведенный из числа). Перевод — здесь, один для симулятора и Go-тестов.
 export const idPrefixes = (ir: IR, profile: Profile | undefined = loadProfile()): Record<string, string> =>
   Object.fromEntries(Object.entries(idKinds(ir, profile)).filter(([, k]) => k !== 'text')
     .map(([a]) => [a, String(profile?.storage?.idPrefix?.[a] ?? snake(a))]));
-// UUID агрегата с @externalId в сценариях и тестах — из числа: то же считает specrt.ScenarioUUID в Go
+// UUID агрегата с @idKey("uuid") в сценариях и тестах — из числа: то же считает specrt.ScenarioUUID в Go
 export const scenarioUuid = (n: number) => `00000000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 export const domainId = (kind: IdKind, n: number) => (kind === 'uuid' ? scenarioUuid(n) : String(n));
 // число за id домена (для «следующего по порядку»); не число и не UUID из сценария — нет
@@ -330,7 +330,7 @@ export const formatNumber = (template: string, n: number): string => template.re
 export const givenNumberSeq = (kind: IdKind, id: string, index: number): number => idNumber(kind, id) ?? index + 1;
 
 // Предсказуемый id созданного в сценарии и тестах. Строковый id: «<источник>-r», у фабрики — «<агрегат>-new» (specrt.DerivedIDs).
-// Числовой ключ и @externalId: следующий по порядку после id этого вида, которые уже есть (specrt.ScenarioIDs):
+// Числовой ключ и @idKey("uuid"): следующий по порядку после id этого вида, которые уже есть (specrt.ScenarioIDs):
 // в given kno_case_1 и kno_case_2 — созданная будет kno_case_3; UUID — из того же числа.
 export const derivedId = (type: string, source: string): string => (source ? `${source}-r` : `${type.toLowerCase()}-new`);
 export function nextId(kind: IdKind, existing: Iterable<string>, made = 0): string {

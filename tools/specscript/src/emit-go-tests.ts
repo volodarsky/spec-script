@@ -27,7 +27,7 @@ function actorGo(role: string, as?: string): string {
 }
 
 // given сценария -> Go: агрегат из образца статуса, отличия, запись в хранилище. Запись — так, чтобы тот, на кого ссылаются,
-// уже был (при числовых ключах ссылка на агрегат с @externalId ищет его в базе); порядок given сохраняется, когда это и так верно.
+// уже был (при числовых ключах ссылка на агрегат с @idKey("uuid") ищет его в базе); порядок given сохраняется, когда это и так верно.
 export function givenGo(sc: { given: Record<string, any[]> }, quote = bq): { code: string; vars: Record<string, { v: string; id: string }[]> } {
   const enumOf = (t: string) => ir.aggregates[t].fields[ir.aggregates[t].stateField].enum!;
   const statusOf = (t: string) => ir.aggregates[t].stateField;

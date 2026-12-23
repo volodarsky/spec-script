@@ -2238,8 +2238,8 @@
         }
       },
       "key": {
-        "column": "year",
-        "kind": "text"
+        "kind": "text",
+        "column": "year"
       }
     },
     "Link": {
@@ -2362,8 +2362,8 @@
         }
       },
       "key": {
-        "column": "code",
-        "kind": "text"
+        "kind": "text",
+        "column": "code"
       }
     },
     "Period": {
@@ -2498,8 +2498,8 @@
         }
       },
       "key": {
-        "column": "year",
-        "kind": "number"
+        "kind": "number",
+        "column": "year"
       },
       "views": {
         "PeriodsOfRegion": {

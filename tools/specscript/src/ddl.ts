@@ -63,7 +63,7 @@ export const colDDL = (t: string, c: Column, pk = false) =>
 
 export const rootOf = (rel: Rel, t: Table) => rel.tables.find(r => r.role === 'root' && r.aggregate === t.aggregate)!;
 
-// ключ строки по внешнему идентификатору: ссылки на агрегат с @externalId хранятся числом. Нет такого агрегата — ошибка
+// ключ строки по внешнему идентификатору: ссылки на агрегат с @idKey("uuid") хранятся числом. Нет такого агрегата — ошибка
 // (как нарушение внешнего ключа), а не пустая ссылка.
 export const keyFnName = (t: string) => sqlName(`${t}_key`);
 export const keyFnOff = (t: Table) => `DROP FUNCTION IF EXISTS ${keyFnName(t.name)}(${keyOf(t).sql});`;

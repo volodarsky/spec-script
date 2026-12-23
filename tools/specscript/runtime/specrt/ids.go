@@ -10,11 +10,11 @@ import (
 	"time"
 )
 
-// Виды идентификатора агрегата (профиль storage.keys и @externalId в модели).
+// Виды идентификатора агрегата (профиль storage.keys и @idKey("uuid") в модели).
 const (
 	IDText   = "text"   // строка, которую выдаёт IDs (по умолчанию)
 	IDNumber = "number" // число из базы (storage.keys: bigint): тот же bigint — первичный ключ
-	IDUUID   = "uuid"   // UUIDv7 (@externalId): его видят другие системы; в базе — рядом с числовым ключом
+	IDUUID   = "uuid"   // UUIDv7 (@idKey("uuid")): его видят другие системы; в базе — рядом с числовым ключом
 )
 
 // UUIDv7 — идентификатор, упорядоченный по времени (RFC 9562): 48 бит времени в миллисекундах и случайные биты.
@@ -36,7 +36,7 @@ func formatUUID(b [16]byte) string {
 }
 
 // ScenarioIDs — id созданных в тестах из сценариев при числовых ключах: число по порядку — следующее после id
-// этого вида из given (в given kno_case_1 и kno_case_2 — созданная будет 3); у @externalId — UUID из того же числа.
+// этого вида из given (в given kno_case_1 и kno_case_2 — созданная будет 3); у @idKey("uuid") — UUID из того же числа.
 // То же правило — в симуляторе (src/lib.ts: nextId). Строковые id — как у DerivedIDs.
 type ScenarioIDs struct {
 	kinds map[string]string
@@ -73,7 +73,7 @@ func (s *ScenarioIDs) New(aggregate, source string) string {
 	return strconv.FormatInt(s.last[aggregate], 10)
 }
 
-// ScenarioUUID — UUID агрегата с @externalId в сценариях и тестах: запись kno_case_7 — это ScenarioUUID(7).
+// ScenarioUUID — UUID агрегата с @idKey("uuid") в сценариях и тестах: запись kno_case_7 — это ScenarioUUID(7).
 func ScenarioUUID(n int64) string { return fmt.Sprintf("00000000-0000-7000-8000-%012d", n) }
 
 // UUIDs — id новых агрегатов при строковых ключах (без storage.keys: bigint): UUIDv7, упорядоченный по времени.

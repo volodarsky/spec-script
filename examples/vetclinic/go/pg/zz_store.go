@@ -33,7 +33,7 @@ func New(db *pgxpool.Pool) *Store { return &Store{db: db} }
 func (s *Store) DB() *pgxpool.Pool { return s.db }
 
 // IDs — id новых агрегатов (storage.keys: bigint): число — из последовательности таблицы (оно же первичный ключ),
-// UUIDv7 (@externalId) — в коде. Сбой базы прерывает команду (Store.Do вернёт ошибку).
+// UUIDv7 внешнего идентификатора — в коде. Сбой базы прерывает команду (Store.Do вернёт ошибку).
 type IDs struct{ db *pgxpool.Pool }
 
 func NewIDs(db *pgxpool.Pool) IDs { return IDs{db} }

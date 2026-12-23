@@ -29,7 +29,7 @@ export type SqlKeys = {
   pk: (t: Table) => string;                           // первичный ключ таблицы (на него ссылаются списки и членство)
 };
 
-// Условие целиком в SQL — для ограничений и частичных индексов базы (@uniqueBy, @check, @indexBy): литералы — в тексте,
+// Условие целиком в SQL — для ограничений и частичных индексов базы (@uniqueBy, @invariant (database), @indexBy): литералы — в тексте,
 // параметров нет; что не переводится — ошибка (в отличие от @filter, где SQL — лишь сужение).
 export function sqlCondition(expr: string, aggName: string, ir: any, table: Table, what: string): string {
   const f = sqlFilter(expr, aggName, ir, table, { params: {} }, true);

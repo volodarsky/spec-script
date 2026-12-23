@@ -89,7 +89,7 @@ project:
 
 storage:
   kind: postgres
-  keys: bigint                   # id — числа из базы; наружу — UUID у счёта (@externalId)
+  keys: bigint                   # id — числа из базы; наружу — UUID у счёта (@idKey("uuid"))
 
 events: { delivery: outbox, broker: kafka, source: vetclinic }
 api: { kind: http, allowed: true }   # allowed — какие кнопки показать

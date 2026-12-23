@@ -66,9 +66,9 @@ switch (cmd) {
   case 'seed': node('tsp-to-ir.ts', [], true); gen(true); node('seed.ts', args); if (args.includes('--write')) regen('emit-pg.ts'); break;
   // разовые переходы проекта: отдельно от команд языка
   case 'migrate': {
-    const MIGRATIONS: Record<string, string> = { ids: 'migrate-ids.ts', strict: 'migrate-strict.ts', addresses: 'migrate-addresses.ts' };
+    const MIGRATIONS: Record<string, string> = { ids: 'migrate-ids.ts', strict: 'migrate-strict.ts', addresses: 'migrate-addresses.ts', decorators: 'migrate-decorators.ts' };
     if (!MIGRATIONS[args[0]]) { console.log(`specscript migrate <${Object.keys(MIGRATIONS).join('|')}> [--write] — разовые переходы проекта, см. README: «Переходы проекта»`); process.exit(args[0] ? 1 : 0); }
-    // strict и addresses собирают модель сами; strict — на копии: профиль с прежним adopt здесь не собрался бы
+    // strict, addresses и decorators собирают модель сами; strict — на копии: профиль с прежним adopt здесь не собрался бы
     if (args[0] === 'ids') node('tsp-to-ir.ts', [], true);
     node(MIGRATIONS[args[0]], args.slice(1));
     break;

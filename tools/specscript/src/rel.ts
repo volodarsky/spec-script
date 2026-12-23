@@ -35,9 +35,9 @@ export type Column = {
 // Ключ агрегата в базе. sql — тип колонки с id домена; column — эта колонка; surrogate — первичный ключ отдельный
 // (id bigint identity), а колонка домена уникальна рядом; issued — кто выдаёт id: IDs проекта, база (identity),
 // код (UUIDv7) или модель (фабрика: @factory id).
-//   обычный при storage.keys: bigint     { bigint, id, db }          @externalId при keys    { uuid, external_uuid, surrogate, code }
+//   обычный при storage.keys: bigint     { bigint, id, db }          @idKey("uuid", surrogate) при keys    { uuid, external_uuid, surrogate, code }
 //   @idKey("uuid")                         { uuid, id, code }          @idKey("text", surrogate) { text, employee_id, surrogate, model }
-//   справочник, @ownKey("code")          { text, code, model }       календарь при keys      { bigint, year, model }
+//   справочник, @idKey("text")          { text, code, model }       календарь при keys      { bigint, year, model }
 export type KeySpec = { sql: 'text' | 'bigint' | 'uuid'; column: string; surrogate?: true; issued: 'ids' | 'db' | 'code' | 'model' };
 export const DEFAULT_KEY: KeySpec = { sql: 'text', column: 'id', issued: 'ids' };
 export const keyOf = (t: Table): KeySpec => t.id ?? DEFAULT_KEY;
@@ -113,7 +113,7 @@ export type Table = {
   seed?: string;                // системный справочник: SQL со строками значений (повторяемый) — в схеме и после очистки в тестах
   // ключ корня (нет — строка id, которую выдаёт IDs проекта); старые снимки (key, manualKey, pk) приводит upgradeRel
   id?: KeySpec;
-  // @uniqueBy, @check, @indexBy: объект базы с именем по шаблону; def — что сравнивать при миграции; error — ошибка модели при нарушении
+  // @uniqueBy, @invariant (database), @indexBy: объект базы с именем по шаблону; def — что сравнивать при миграции; error — ошибка модели при нарушении
   // member: поля-списки агрегата -> код роли; memberColumn — кто член; roleTable, roleColumn — таблица ролей; pos — порядок в списке
   members?: { fields: Record<string, string>; memberColumn: string; roleTable: string; roleColumn: string; pos?: true };
   extras?: { kind: 'unique' | 'check' | 'index' | 'sequence' | 'seed'; name: string; def: string; create: string; drop: string; error?: string }[];
@@ -174,7 +174,7 @@ export type Profile = {
     appRole?: string;           // убрано (0.15): storage.testRole — ошибка с подсказкой
     idPrefix?: Record<string, string>;   // префикс id агрегата в сценариях и образцах: { KnoCase: case } -> case_1 (по умолчанию — kno_case_1)
     keys?: 'bigint';            // числовые ключи: id bigint GENERATED ALWAYS AS IDENTITY, внешние ключи — bigint; id агрегата — это число
-                                // (у агрегата с @externalId — UUIDv7 в колонке external_uuid)
+                                // (у агрегата с @idKey("uuid", surrogate) — UUIDv7 в колонке external_uuid)
     naming?: Naming;            // имена по регламенту: tables: singular | plural; шаблоны primaryKey, foreignKey, unique, check, index ({table}, {column}, {columns})
     models?: string;            // явные таблицы (SpecScript.Storage), например tsp/storage.tsp
     // comment — свой текст COMMENT ON TABLE (storage.comments) вместо названия и описания из модели: у агрегата, списка, части, членства
@@ -258,7 +258,7 @@ export function buildRel(ir: any, profile: Profile): Rel {
     }
   }
   const KEYS = st.keys === 'bigint';
-  // ключ агрегата (KeySpec): @idKey / @ownKey / справочник — из модели; календарь при числовых ключах — год; иначе — по storage.keys
+  // ключ агрегата (KeySpec): @idKey / справочник — из модели; календарь при числовых ключах — год; иначе — по storage.keys
   const keySpec = (agg: string): KeySpec => {
     const a = ir.aggregates[agg], k = a?.key, col = over[agg]?.columns?.id;
     if (k) {
@@ -275,19 +275,19 @@ export function buildRel(ir: any, profile: Profile): Rel {
   const ownKey = (agg: string) => keySpec(agg).issued === 'model';
   // системные справочники: enum -> агрегат-справочник
   const dictOfEnum: Record<string, string> = Object.fromEntries(Object.entries<any>(ir.aggregates).filter(([, a]) => a.dictionary?.enum).flatMap(([n, a]) => (a.dictionary.enums ?? [a.dictionary.enum]).map((e: string) => [e, n])));
-  for (const [an, a] of Object.entries<any>(ir.aggregates)) if (a.dictionary && a.externalId) problems.push(`${an}: @externalId у справочника не нужен — его ключ — код`);
-  for (const [an, a] of Object.entries<any>(ir.aggregates)) if (a.key && !a.dictionary && ir.storage?.tables.some((t: StorageTable) => t.aggregate === an)) problems.push(`${an}: @idKey / @ownKey с явной таблицей (storage.tsp) не поддержан`);
+  for (const [an, a] of Object.entries<any>(ir.aggregates)) if (a.dictionary && a.externalId) problems.push(`${an}: @idKey("uuid", surrogate) у справочника не нужен — его ключ — код`);
+  for (const [an, a] of Object.entries<any>(ir.aggregates)) if (a.key && !a.dictionary && ir.storage?.tables.some((t: StorageTable) => t.aggregate === an)) problems.push(`${an}: @idKey с явной таблицей (storage.tsp) не поддержан`);
   // свой ключ задаёт фабрика: без id в @factory его выдал бы IDs
   for (const [an, a] of Object.entries<any>(ir.aggregates)) if (a.key && !a.dictionary && ownKey(an)) for (const [cn, c] of Object.entries<any>(a.commands))
-    if (c.factory && !c.factory.id) problems.push(`${an}.${cn}: у агрегата свой ключ (@idKey / @ownKey) — его задаёт фабрика: @factory(#{ id: "input.…" })`);
+    if (c.factory && !c.factory.id) problems.push(`${an}.${cn}: у агрегата свой ключ (@idKey) — его задаёт фабрика: @factory(#{ id: "input.…" })`);
   // id выдаёт база или код: вычисляемый id в модели — ошибка (и без storage.keys — у @idKey("uuid"))
   for (const [an, a] of Object.entries<any>(ir.aggregates)) if (!KEYS && ['db', 'code'].includes(keySpec(an).issued)) for (const [cn, c] of Object.entries<any>(a.commands))
     if (c.factory?.id) problems.push(`${an}.${cn}: @factory id — id этого агрегата выдаёт код (UUIDv7): уберите id`);
   for (const [an, a] of Object.entries<any>(ir.aggregates)) if (a.dictionary && ir.storage?.tables.some((t: StorageTable) => t.aggregate === an)) problems.push(`${an}: справочник (@dictionary) с явной таблицей (storage.tsp) не поддержан`);
   if (KEYS && ir.storage?.tables.length) problems.push('профиль: storage.keys: bigint вместе с явными таблицами (storage.tsp) пока не поддержан');
   if (KEYS) for (const [an, a] of Object.entries<any>(ir.aggregates)) if (!ownKey(an)) for (const [cn, c] of Object.entries<any>(a.commands)) {
-    if (c.factory?.id) problems.push(`${an}.${cn}: @factory id — при storage.keys: bigint id задаёт база (или код — @externalId): уберите id (если вычисляемый id не давал создать второй такой же агрегат — замените его на @uniqueBy)`);
-    for (const cr of branchesOf(c).flatMap(createsOf)) if (cr.id && !ownKey(cr.aggregate)) problems.push(`${an}.${cn}: creates.id — при storage.keys: bigint id задаёт база (или код — @externalId): уберите id (если вычисляемый id не давал создать второй такой же агрегат — замените его на @uniqueBy)`);
+    if (c.factory?.id) problems.push(`${an}.${cn}: @factory id — при storage.keys: bigint id задаёт база (или код — UUID): уберите id (если вычисляемый id не давал создать второй такой же агрегат — замените его на @uniqueBy)`);
+    for (const cr of branchesOf(c).flatMap(createsOf)) if (cr.id && !ownKey(cr.aggregate)) problems.push(`${an}.${cn}: creates.id — при storage.keys: bigint id задаёт база (или код — UUID): уберите id (если вычисляемый id не давал создать второй такой же агрегат — замените его на @uniqueBy)`);
   }
   // строковые id (тесты выводят id созданного из id агрегата команды): один вид несколько раз в ветке — с явным id
   if (!KEYS) for (const [an, a] of Object.entries<any>(ir.aggregates)) for (const [cn, c] of Object.entries<any>(a.commands)) for (const b of branchesOf(c)) {
@@ -591,7 +591,7 @@ export function buildRel(ir: any, profile: Profile): Rel {
     // ссылки других агрегатов на гостя — внешний ключ на таблицу хозяина (уникальная колонка id гостя)
     for (const t of tables) for (const c of t.columns) if (c.references === oldName) { c.references = h.name; c.referencesColumn = idCol; }
   }
-  // @uniqueBy, @check, @indexBy -> объекты базы (имена — по шаблонам профиля)
+  // @uniqueBy, @invariant (database), @indexBy -> объекты базы (имена — по шаблонам профиля)
   useRel({ tables: [], ...(Object.keys(Object.fromEntries(Object.entries(naming).filter(([k]) => k !== 'tables'))).length ? { naming: Object.fromEntries(Object.entries(naming).filter(([k]) => k !== 'tables')) } : {}) } as Rel);
   for (const root of tables.filter(x => x.role === 'root')) for (const t of [root, ...tables.filter(x => x.role === 'part' && x.aggregate === root.aggregate)]) {
     const a = ir.aggregates[t.aggregate], extras: NonNullable<Table['extras']> = [];
@@ -618,7 +618,7 @@ export function buildRel(ir: any, profile: Profile): Rel {
       extras.push({ kind: 'index', name, def: `unique:${c.name}`, create: `CREATE UNIQUE INDEX ${name} ON ${t.name} (${qid(c.name)});`, drop: `DROP INDEX IF EXISTS ${name};` }); }
     const colOf = (f: string) => {
       const c = t.columns.find(c => c.path.length === 1 && c.path[0] === f && !c.json);
-      if (!c && t.jsonKeys?.keys.some(k => k.path[0] === f)) problems.push(`${t.aggregate}: поле «${f}» хранится ключом в ${t.jsonKeys.column} (storage.tables.${t.aggregate}.extra) — для ограничения базы (@unique, @uniqueBy, @check, @indexBy) нужна колонка`);
+      if (!c && t.jsonKeys?.keys.some(k => k.path[0] === f)) problems.push(`${t.aggregate}: поле «${f}» хранится ключом в ${t.jsonKeys.column} (storage.tables.${t.aggregate}.extra) — для ограничения базы (@unique, @uniqueBy, @invariant (database), @indexBy) нужна колонка`);
       else if (!c) problems.push(`${t.aggregate}: поле «${f}» хранится не колонкой таблицы ${t.name} — в ограничении или индексе базы его нет`);
       return c?.name ?? f;
     };
@@ -631,8 +631,8 @@ export function buildRel(ir: any, profile: Profile): Rel {
         create: `CREATE UNIQUE INDEX ${name} ON ${t.name} (${cols.map(qid).join(', ')})${where ? ` WHERE ${where}` : ''};`, drop: `DROP INDEX IF EXISTS ${name};` });
     }
     for (const c of a.checks ?? []) {
-      if (!here(fieldsOf(c.expr), '@check')) continue;
-      const sql = cond(c.expr, '@check'), name = checkName(t.name, snake(c.id).replace(/[^a-z0-9_]+/g, '_'));
+      if (!here(fieldsOf(c.expr), '@invariant (database)')) continue;
+      const sql = cond(c.expr, '@invariant (database)'), name = checkName(t.name, snake(c.id).replace(/[^a-z0-9_]+/g, '_'));
       if (sql) extras.push({ kind: 'check', name, def: sql, create: `ALTER TABLE ${t.name} ADD CONSTRAINT ${name} CHECK (${sql});`, drop: `ALTER TABLE ${t.name} DROP CONSTRAINT ${name};` });
     }
     for (const x of a.indexes ?? []) {

@@ -2,7 +2,7 @@
 // Реализация декораторов — specscript.js; сборка IR — src/tsp-to-ir.ts.
 //
 // Общие правила (src/decorator-rules.ts), нарушение — ошибка модели:
-//   - декоратор пишется один раз; складываются @guard, @readGuard, @branch, @creates, @invariant, @check, @notify и другие,
+//   - декоратор пишется один раз; складываются @guard, @readGuard, @branch, @creates, @invariant, @notify и другие,
 //     где об этом сказано «можно несколько», — но не дважды для одного поля, статуса, имени или id;
 //   - декоратор команды на представлении, представления — на команде, агрегата — на простой модели не действует;
 //   - незнакомый ключ в опциях #{ … } не пропускается: опечатка в when сделала бы ветку безусловной.
@@ -39,8 +39,13 @@ extern dec terminal(target: Model, ...states: EnumMember[]);
 /** Ошибка для любой команды в конечном состоянии, у которой его нет в @from и @forbidden. */
 extern dec terminalError(target: Model, error: Model);
 
-/** Инвариант на CEL: должен выполняться всегда. */
-extern dec invariant(target: Model, id: valueof string, expr: valueof string);
+/**
+ * Инвариант на CEL: должен выполняться всегда.
+ * options: #{ database: true } — его проверяет и база: @invariant("paid-within-total", "self.paid <= self.total", #{ database: true })
+ * добавляет CHECK в Postgres. Тогда выражение — CEL по обязательным простым полям (сравнения, in, &&, ||, !); что в SQL
+ * не переводится — ошибка.
+ */
+extern dec invariant(target: Model, id: valueof string, expr: valueof string, options?: valueof unknown);
 
 /** Вычисляемое поле на CEL; label — название для людей. */
 extern dec derived(target: Model, name: valueof string, expr: valueof string, label?: valueof string);
@@ -109,23 +114,18 @@ extern dec hasMany(target: Model, name: valueof string, aggregate: Model, field:
 /**
  * Ключ агрегата (@idKey; имя @key занято TypeSpec): какой id видит домен и что лежит первичным ключом в базе. В домене, API и событиях id — всегда строка.
  *   @idKey("uuid")                                        — id uuid первичным ключом, UUIDv7 выдаёт код; ссылки на агрегат — uuid
- *   @idKey("text", #{ column: "code" })                   — свой ключ-строка в колонке code, задаёт фабрика (= @ownKey("code"))
- *   @idKey("number", #{ column: "year" })                 — свой ключ-число (= @ownKey("year", "number"))
+ *   @idKey("text", #{ column: "code" })                   — свой ключ-строка в колонке code, задаёт фабрика
+ *   @idKey("number", #{ column: "year" })                 — свой ключ-число
  *   @idKey("text", #{ column: "employee_id", surrogate: true }) — в базе id bigint identity и employee_id text UNIQUE;
  *       id домена — employee_id (задаёт фабрика), ссылки на агрегат — *_id bigint с внешним ключом, перевод делает хранилище
- *   @idKey("uuid", #{ surrogate: true })                  — UUIDv7 в external_uuid рядом с числовым ключом (= @externalId)
+ *   @idKey("uuid", #{ surrogate: true })                  — UUIDv7 в external_uuid рядом с числовым ключом
  * Без @idKey — по storage.keys: строка от IDs проекта или число из базы.
+ * Свой ключ (text, number) задаёт модель — фабрика: @factory(#{ id: "input.code" }), а не база и не IDs; автонумерации у него
+ * нет. У справочника (@dictionary — ключ code) и производственного календаря при числовых ключах (@workCalendar — ключ year)
+ * он такой и так: @idKey им не нужен.
+ * UUID получают другие системы. В сценарии и образце такой id пишется как у остальных — invoice_1; UUID выводится из числа.
  */
 extern dec idKey(target: Model, kind: valueof "text" | "number" | "uuid", options?: valueof unknown);
-
-/**
- * Свой ключ: id агрегата задаёт модель (фабрика: @factory(#{ id: "input.code" })), а не база и не IDs.
- * @ownKey("code") — ключ-строка в колонке code; @ownKey("year", "number") — целое число в колонке year.
- * В домене, API и событиях id остаётся строкой. При storage.keys: bigint у такого агрегата нет автонумерации,
- * а @factory id и creates.id разрешены. Так устроены справочник (@dictionary — ключ code) и производственный
- * календарь при числовых ключах (@workCalendar — ключ year): им @ownKey писать не нужно.
- */
-extern dec ownKey(target: Model, column: valueof string, kind?: valueof "text" | "number");
 
 /**
  * Справочник: @dictionary("dict_breed", Actor.Admin) — таблица и кто ведёт.
@@ -184,24 +184,11 @@ extern dec externalRule(target: Operation);
 extern dec number(target: ModelProperty, template: valueof string);
 
 /**
- * Внешний идентификатор: id агрегата — UUIDv7 (генерируется в коде при создании), его получают другие системы.
- * При storage.keys: bigint в базе рядом с числовым ключом — колонка external_uuid; у агрегата без @externalId id — само число.
- * В сценарии и образце id пишется как у остальных — invoice_1; UUID для симулятора и тестов выводится из числа.
- */
-extern dec externalId(target: Model);
-
-/**
  * Уникальность по нескольким полям и по условию: @uniqueBy(#["vetId", "startsAt"], SlotTaken, "self.status != 'Cancelled'") —
  * «у врача на одно время — одна действующая запись». Условие — CEL по обязательным простым полям (переводится в SQL):
  * в Postgres — уникальный индекс (с WHERE — частичный), нарушение — эта ошибка модели; так же проверяют симулятор и хранилище в памяти.
  */
 extern dec uniqueBy(target: Model, fields: valueof string[], error: Model, when?: valueof string);
-
-/**
- * Инвариант, который проверяет и база: @check("paid-within-total", "self.paid <= self.total") — как @invariant в модели
- * и CHECK в Postgres. Выражение — CEL по обязательным простым полям (сравнения, in, &&, ||, !): иначе — @invariant.
- */
-extern dec check(target: Model, id: valueof string, expr: valueof string);
 
 /**
  * Индекс для поиска: @indexBy(#["clinicId", "-startsAt"]) — поля агрегата, "-поле" — по убыванию;

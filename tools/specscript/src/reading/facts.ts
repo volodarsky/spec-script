@@ -48,7 +48,7 @@ export function derivedType(ir: IR, agg: string, name: string): any {
 
 // поля записи агрегата по слоям instantiate — с источником каждого значения
 // ---------- id: как в сценарии ----------
-// Образцы модели в IR — в записи домена (UUID у @externalId, число при storage.keys: bigint); в книге id показываются
+// Образцы модели в IR — в записи домена (UUID у @idKey("uuid"), число при storage.keys: bigint); в книге id показываются
 // и сопоставляются так, как их пишет сценарий (invoice_1). Нотация — та же, что у симулятора (idNotation), задаётся книгой.
 const NOTATION = new WeakMap<object, IdNotation>();
 export const useIdNotation = (ir: IR, n: IdNotation) => { NOTATION.set(ir, n); };

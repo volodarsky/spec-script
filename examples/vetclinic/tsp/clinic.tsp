@@ -16,7 +16,7 @@ enum ClinicStatus {
 /** Филиал сети: адрес, телефон и персонал по ролям. Код филиала задаёт администратор сети: msk_center. */
 @label("Филиал")
 @aggregate
-@ownKey("code")
+@idKey("text", #{ column: "code" })
 @initial(ClinicStatus.Open)
 @terminal
 @noDelete

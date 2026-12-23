@@ -443,7 +443,7 @@ func (f *Fixtures) PutVisit(x *domain.Visit) {
 	f.put(func(ctx context.Context, st domain.Store) error { return st.Visits().Create(ctx, x) })
 }
 
-// refsVisit: заготовки для ссылок на агрегаты с @externalId и на значения справочников, которых ещё нет.
+// refsVisit: заготовки для ссылок на агрегаты с внешним UUID и на значения справочников, которых ещё нет.
 func (f *Fixtures) refsVisit(x *domain.Visit) {
 	f.stubStaff(x.VetID)
 	if x.DiagnosisCode != nil {
@@ -480,7 +480,7 @@ func (f *Fixtures) PutVaccination(x *domain.Vaccination) {
 	f.put(func(ctx context.Context, st domain.Store) error { return st.Vaccinations().Create(ctx, x) })
 }
 
-// refsVaccination: заготовки для ссылок на агрегаты с @externalId и на значения справочников, которых ещё нет.
+// refsVaccination: заготовки для ссылок на агрегаты с внешним UUID и на значения справочников, которых ещё нет.
 func (f *Fixtures) refsVaccination(x *domain.Vaccination) {
 	f.stubVaccine(x.VaccineCode)
 }
@@ -508,7 +508,7 @@ func (f *Fixtures) PutPet(x *domain.Pet) {
 	f.put(func(ctx context.Context, st domain.Store) error { return st.Pets().Create(ctx, x) })
 }
 
-// refsPet: заготовки для ссылок на агрегаты с @externalId и на значения справочников, которых ещё нет.
+// refsPet: заготовки для ссылок на агрегаты с внешним UUID и на значения справочников, которых ещё нет.
 func (f *Fixtures) refsPet(x *domain.Pet) {
 	if x.BreedCode != nil {
 		f.stubBreed(*x.BreedCode)
@@ -538,7 +538,7 @@ func (f *Fixtures) PutAppointment(x *domain.Appointment) {
 	f.put(func(ctx context.Context, st domain.Store) error { return st.Appointments().Create(ctx, x) })
 }
 
-// refsAppointment: заготовки для ссылок на агрегаты с @externalId и на значения справочников, которых ещё нет.
+// refsAppointment: заготовки для ссылок на агрегаты с внешним UUID и на значения справочников, которых ещё нет.
 func (f *Fixtures) refsAppointment(x *domain.Appointment) {
 	f.stubStaff(x.VetID)
 }
@@ -566,7 +566,7 @@ func (f *Fixtures) PutClinic(x *domain.Clinic) {
 	f.put(func(ctx context.Context, st domain.Store) error { return st.Clinics().Create(ctx, x) })
 }
 
-// refsClinic: заготовки для ссылок на агрегаты с @externalId и на значения справочников, которых ещё нет.
+// refsClinic: заготовки для ссылок на агрегаты с внешним UUID и на значения справочников, которых ещё нет.
 func (f *Fixtures) refsClinic(x *domain.Clinic) {
 	for _, id := range x.VetIds {
 		f.stubStaff(id)

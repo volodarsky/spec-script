@@ -71,9 +71,9 @@ storage:
 | без настроек | строка | `id text` | ваш `IDs` или `@factory(#{ id })` |
 | при `storage.keys: bigint` | число (`"17"`) | `id bigint GENERATED ALWAYS AS IDENTITY` | база (`pg.NewIDs`) |
 | `@idKey("uuid")` | UUIDv7 | `id uuid` первичным ключом | код (`specrt.UUIDv7`) |
-| `@idKey("uuid", #{ surrogate: true })` = `@externalId` | UUIDv7 | `external_uuid uuid` рядом с числовым `id` | код |
-| `@idKey("text", #{ column: "code" })` = `@ownKey("code")` | своя строка | `code text` первичным ключом | модель: `@factory(#{ id: "input.code" })` |
-| `@idKey("number", #{ column: "year" })` = `@ownKey("year", "number")` | своё число | `year bigint` первичным ключом | модель |
+| `@idKey("uuid", #{ surrogate: true })` | UUIDv7 | `external_uuid uuid` рядом с числовым `id` | код |
+| `@idKey("text", #{ column: "code" })` | своя строка | `code text` первичным ключом | модель: `@factory(#{ id: "input.code" })` |
+| `@idKey("number", #{ column: "year" })` | своё число | `year bigint` первичным ключом | модель |
 | `@idKey("text", #{ column: "employee_id", surrogate: true })` | своя строка (табельный номер) | `id bigint identity` + `employee_id text UNIQUE` | модель |
 
 ```tsp
@@ -93,7 +93,7 @@ model Staff { id: string; }                                        // ссылк
   ошибка `gen` и замечание `check`. Ссылку на созданного записывает `creates.backlink`.
 - **Свой ключ уже есть** у справочника (`@dictionary` — `code`) и, при числовых ключах, у производственного календаря
   (`@workCalendar` — `year`).
-- **`@idKey("uuid")` без `storage.keys`** — UUIDv7 выдаёт ваш `IDs` (`specrt.UUIDv7()`); `@externalId` без `storage.keys` —
+- **`@idKey("uuid")` без `storage.keys`** — UUIDv7 выдаёт ваш `IDs` (`specrt.UUIDv7()`); `@idKey("uuid", #{ surrogate: true })` без `storage.keys` —
   UUID в текстовой колонке `id`.
 - Чужой формат id в запросе к сервису (не число, не UUID) — `NotFound`.
 - **`given` в Postgres-тестах.** Ссылка на агрегат с суррогатным ключом хранится его числовым ключом, поэтому строка-цель нужна
@@ -117,7 +117,7 @@ model Staff { id: string; }                                        // ссылк
 
 ### `migrate ids` — на числовые ключи
 
-1. Включить `storage.keys: bigint` (и `@externalId`, `@ownKey`, где нужно); убрать вычисляемые `id` из `@factory` и `creates`
+1. Включить `storage.keys: bigint` (и `@idKey`, где нужно); убрать вычисляемые `id` из `@factory` и `creates`
    (ссылка на созданного — `backlink`).
 2. `npx specscript migrate ids` — отчёт; `npx specscript migrate ids --write` — запись.
 3. `npx specscript check`, затем миграция с `recreate: true` (пока данных нет).
@@ -173,7 +173,7 @@ storage:
 - Настраиваемые поля (`Record<unknown>`) живут в той же колонке: при чтении ключи полей модели из набора убираются (`self.extra`
   их не видит). Занятые ключи — `domain.<Агрегат>ExtraKeys`: конфигуратор не даёт так назвать настраиваемое поле.
 - Колонки нет — нет и ограничений базы: у `@ref` нет внешнего ключа (ссылку проверяет модель), у enum — `CHECK`;
-  `@unique`, `@uniqueBy`, `@check`, `@indexBy` и `@number` по такому полю — ошибка профиля (нужна колонка).
+  `@unique`, `@uniqueBy`, `@invariant` с `database: true`, `@indexBy` и `@number` по такому полю — ошибка профиля (нужна колонка).
 - `@filter` по такому полю считается в Go (в `WHERE` не уходит) — результат тот же; поиск по полю для `@hasMany` — `extra->>'ключ'`.
 - Служебная колонка (поля `Record<unknown>` с таким именем нет) — `jsonb NOT NULL`, у существующих строк — `'{}'`.
 - Миграции: колонка ⇄ ключ — с переносом значений (моменты — в UTC в виде домена); ключ переименован — переносится;
@@ -230,7 +230,7 @@ storage:
 - **Чтение** — корень, затем часть по ссылке; **запись** — `UPDATE` корня и части; **создание** — сначала часть, потом корень.
 - В части — простые поля: строка, число, дата, момент, перечисление, ссылка (её внешний ключ — у таблицы части). Списки,
   вложенные структуры, `json`, `id` и статус остаются у агрегата.
-- `@unique`, `@uniqueBy`, `@indexBy`, `@check`, `@number` по полям части — на таблице части; поля из агрегата и части вместе —
+- `@unique`, `@uniqueBy`, `@indexBy`, `@invariant` с `database: true`, `@number` по полям части — на таблице части; поля из агрегата и части вместе —
   ошибка `gen` (индекс на две таблицы Postgres не строит). Фильтр представления по полю части считается в коде, не в SQL.
 - **Миграция переносит данные сама:** таблица части, ссылка у корня, строка части на каждую строку корня (`DO $$ … $$`),
   `SET NOT NULL`, удаление прежних колонок; последовательность `@number` переходит вместе с колонкой (счёт продолжается).
@@ -267,7 +267,7 @@ storage:
 
 ```tsp
 @uniqueBy(#["vetId", "startsAt"], SlotTaken, "self.status != 'Cancelled'")   // у врача на одно время — одна действующая запись
-@check("no-self-link", "self.vetId != self.assistantId")                       // инвариант модели и CHECK в базе
+@invariant("no-self-link", "self.vetId != self.assistantId", #{ database: true })   // инвариант модели и CHECK в базе
 @indexBy(#["clinicId", "-startsAt"], "self.status == 'Confirmed'")             // частичный индекс с порядком
 model Appointment { … }
 ```
@@ -275,14 +275,14 @@ model Appointment { … }
 - **`@uniqueBy`** — уникальность по нескольким полям, с условием — частичная. Нарушение — ошибка модели: одинаково в симуляторе,
   Повтор набора среди агрегатов `given` — ошибка `check` (как у `@unique`), с учётом условия.
   в хранилище в памяти и в Postgres (уникальный индекс; с условием — имя по `naming.uniqueIndex`, иначе с `_partial`). Пустое значение ни с чем не совпадает.
-- **`@check`** — то же, что `@invariant`, и ещё `CHECK` в базе.
+- **`@invariant` с `database: true`** — инвариант модели и ещё `CHECK` в базе. Что в SQL не переводится — ошибка на декораторе.
 - **`@indexBy`** — индекс по полям агрегата, `-поле` — по убыванию, с условием — частичный. Индекс, который генератор
   и так строит (по ссылке, из профиля), второй раз не создаётся; два разных объекта с одним именем — ошибка `gen`.
-- **Условие** (`@uniqueBy`, `@check`, `@indexBy`) — по обязательным простым полям; для необязательного — `has(self.поле)`
+- **Условие** (`@uniqueBy`, `@invariant` в базе, `@indexBy`) — по обязательным простым полям; для необязательного — `has(self.поле)`
   (`IS NOT NULL`): `@indexBy(#["startsAt"], "has(self.visitId)")`. Две ссылки на один вид агрегата сравниваются и при
-  числовых ключах: `@check("notSelf", "self.donorPetId != self.recipientPetId")`.
+  числовых ключах: `@invariant("notSelf", "self.donorPetId != self.recipientPetId", #{ database: true })`.
 - **Условие** — CEL по обязательным простым полям: сравнения, `in`, `&&`, `||`, `!`. Что не переводится в SQL — ошибка; такое —
-  `@invariant` (только модель) или SQL-дополнение. Индекс по выражению и GIN — тоже SQL-дополнением.
+  `@invariant` без `database` (только модель) или SQL-дополнение. Индекс по выражению и GIN — тоже SQL-дополнением.
 - Имена — по шаблонам `storage.naming`; изменение — миграция (`specscript evolve`): прежний объект снимается, новый создаётся.
   Имя длиннее 63 символов (предел Postgres) укорачивается: начало и хеш полного имени — одинаково в схеме и в коде.
 
