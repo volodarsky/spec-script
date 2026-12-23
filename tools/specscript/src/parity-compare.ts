@@ -1,10 +1,18 @@
 // Наблюдение шага команды в общем виде — для сравнения симулятора с Go (parity, explore --go).
 import type { Dict, IR } from './lib.ts';
 import { wireOf } from './bigint.ts';
+import { buildRel, type Profile } from './rel.ts';
+
+// Списки членства без pos хранятся множеством: Postgres отдаёт их по id члена, а не в порядке записи (#4).
+// Без порядка сравнивается только само поле записи: то, что модель вычислила из порядка (self.vetIds[0]),
+// по-прежнему расходится — это настоящая разница хранения.
+export type Unordered = Record<string, Set<string>>;
+export const unorderedLists = (ir: IR, profile: Profile): Unordered => profile.storage?.kind !== 'postgres' ? {}
+  : Object.fromEntries(buildRel(ir, profile).tables.filter(t => t.members && !t.members.pos).map(t => [t.aggregate, new Set(Object.keys(t.members!.fields))]));
 
 // Симулятор хранит объекты модели, Go возвращает структуры с Version,
 // вычисляемыми методами и nil вместо пустого обязательного списка.
-export function stateOf(ir: IR, type: string, value: Dict | null | undefined, go: boolean) {
+export function stateOf(ir: IR, type: string, value: Dict | null | undefined, go: boolean, unordered: Unordered = {}) {
   if (!value) return null;
   const a = ir.aggregates[type];
   const data = go ? { ...value.fields, ...value.derived } : value;
@@ -14,12 +22,13 @@ export function stateOf(ir: IR, type: string, value: Dict | null | undefined, go
     else if (!f.optional && f.type === 'list') out[k] = [];
     else if (!f.optional && f.type === 'json') out[k] = {};
   }
+  for (const k of unordered[type] ?? []) if (Array.isArray(out[k])) out[k] = [...out[k]].sort();
   for (const k of Object.keys(a.derived ?? {})) if (data[k] != null) out[k] = data[k];
   return out;
 }
 
-export function comparable(ir: IR, step: Dict, go: boolean) {
-  const state = (type: string, value: Dict) => stateOf(ir, type, value, go);
+export function comparable(ir: IR, step: Dict, go: boolean, unordered: Unordered = {}) {
+  const state = (type: string, value: Dict) => stateOf(ir, type, value, go, unordered);
   const states: Dict = {};
   for (const [type, records] of Object.entries<Dict>(step.states))
     states[type] = Object.fromEntries(Object.entries(records).map(([id, value]) => [id, state(type, value)]));

@@ -16,7 +16,7 @@ import { markProblem } from './generation.ts';
 import { planDiff } from './plan-diff.ts';
 import { relatedCommands } from './impact.ts';
 import { difference, shrink, variations, type Difference } from './parity-cases.ts';
-import { comparable, stateOf } from './parity-compare.ts';
+import { comparable, stateOf, unorderedLists, type Unordered } from './parity-compare.ts';
 import type { Fixture, FlowFixture, ReadFixture, Run } from './parity-go.ts';
 import { inInt64, parseJsonExact } from './bigint.ts';
 
@@ -34,12 +34,12 @@ const integer = (s: string, max: number, code: InputCode = 'cli.option') =>
 // проекция и сводка — строки по порядку; счётчик — число; страница — more. Курсор не сравнивается (непрозрачен).
 // Документированное различие представлений одно: необязательное поле строки без значения — без ключа
 // (Go пишет null, симулятор — нет ключа); null внутри значения JSON не трогается.
-function readComparable(ir: IR, f: ReadFixture, out: Dict, go: boolean, world?: Record<string, Record<string, Dict>>) {
+function readComparable(ir: IR, f: ReadFixture, out: Dict, go: boolean, world?: Record<string, Record<string, Dict>>, unordered: Unordered = {}) {
   const base = { changed: go ? out.changed : [], events: go ? out.events : [] };
   if (out.setup) return { setup: out.setup, ...base };
   if (out.error) return { error: out.error, ...base };
   const sc = f.sc;
-  if (sc.read) return { state: stateOf(ir, sc.read.type, go ? out.state : out.state, go), ...base };
+  if (sc.read) return { state: stateOf(ir, sc.read.type, out.state, go, unordered), ...base };
   const qv = sc.query!, T = viewOwnerOf(ir, qv.view)!, v = ir.aggregates[T].views![qv.view] as any;
   const more = v.page && !qv.count ? { more: !!out.more } : {};
   if (qv.count) return { count: go ? out.count : out.ids.length, ...base };
@@ -50,17 +50,17 @@ function readComparable(ir: IR, f: ReadFixture, out: Dict, go: boolean, world?: 
     return { items: rows.map(clean), ...more, ...base };
   }
   const { withDerived } = modelValues(ir);
-  return { ids: out.ids, rows: go ? out.rows.map((x: Dict) => stateOf(ir, T, x, true))
-    : out.ids.map((id: string) => stateOf(ir, T, withDerived(ir.aggregates[T], world![T][id]), false)), ...more, ...base };
+  return { ids: out.ids, rows: go ? out.rows.map((x: Dict) => stateOf(ir, T, x, true, unordered))
+    : out.ids.map((id: string) => stateOf(ir, T, withDerived(ir.aggregates[T], world![T][id]), false, unordered)), ...more, ...base };
 }
 
 // Сначала — разные результаты исполнителей (в том числе нарушение постусловия только у одного и неполный откат);
 // затем — нарушенный контракт модели: инвариант после успеха или постусловие, даже если Go нарушил его так же.
-function mismatch(ir: IR, trace: Trace, actual: Dict[]) {
+function mismatch(ir: IR, trace: Trace, actual: Dict[], unordered: Unordered) {
   for (const [i, step] of trace.steps.entries()) {
     // инвариант после успеха — сразу; остановка на инварианте (step.error, R26) — сначала отказ и откат, затем нарушение
     const d = step.violation && !step.error ? { path: 'invariant', expected: 'выполнен', actual: step.violation }
-      : difference(comparable(ir, step, false), comparable(ir, actual[i], true))
+      : difference(comparable(ir, step, false, unordered), comparable(ir, actual[i], true, unordered))
         ?? (step.ensures ? { path: 'ensures', expected: 'выполнено', actual: step.ensures }
           : step.violation ? { path: 'invariant', expected: 'выполнен', actual: step.violation } : undefined);
     if (d) return { step: i + 1, ...d };
@@ -77,11 +77,11 @@ const flowInput = ({ f }: FlowFixture) => ({ given: f.given, steps: f.steps.map(
   : st.query ? { query: { at: DEFAULT_AT, ...st.query } } : { read: { at: DEFAULT_AT, ...st.read } }), rules: f.rules ?? {} });
 const stepOp = (f: StepsScenario, n: number) => { const st = f.steps[n]; return st.when?.command ?? st.query?.view ?? `чтение ${st.read!.type}`; };
 // наблюдение шага в общем виде: команда — как у одиночного шага, запрос и чтение — как у --include-reads
-function flowComparable(ir: IR, f: StepsScenario, n: number, o: Dict, go: boolean, sim?: FlowObservation) {
+function flowComparable(ir: IR, f: StepsScenario, n: number, o: Dict, go: boolean, sim: FlowObservation | undefined, unordered: Unordered) {
   const st = f.steps[n];
-  if (st.when) return comparable(ir, go ? o : (sim as any).step, go);
+  if (st.when) return comparable(ir, go ? o : (sim as any).step, go, unordered);
   const rf = { sc: { ...st, given: f.given } as any, raw: undefined, kind: st.query ? 'query' : 'read' } as ReadFixture;
-  return readComparable(ir, rf, go ? o : (sim as any).out, go, (sim as any)?.world);
+  return readComparable(ir, rf, go ? o : (sim as any).out, go, (sim as any)?.world, unordered);
 }
 const asRun = ({ fixture, trace }: Trial): Run => ({ fixture,
   steps: trace.steps.map((s, i) => ({ args: trace.args[i], withdraw: s.withdrawn })) });
@@ -220,15 +220,17 @@ async function parity(dir: string) {
     const url = backend === 'memory' ? '' : process.env.SPEC_PG_URL ||
       execFileSync(join(process.env.SPEC_TOOLS!, 'scripts/pg.sh'), { encoding: 'utf8' }).trim();
     if (backend === 'postgres' && !url) throw new Error('нет адреса тестовой базы');
+    // в памяти порядок списка — как записан: там он сравнивается всегда
+    const unordered = backend === 'postgres' ? unorderedLists(ir, loadProfile()) : {};
     const observed = run(runs, url);
     for (const [i, { fixture, trace }] of trials.entries()) {
       const sc = fixtures[fixture].sc;
-      const d = mismatch(ir, trace, observed[i]);
+      const d = mismatch(ir, trace, observed[i], unordered);
       if (!d) continue;
       let detail = d;
       const args = shrink(trace.args.slice(0, d.step), xs => {
         const shorter = traceCommand(ir, sc, xs, fixtures[fixture].point);
-        const diff = mismatch(ir, shorter, run([asRun({ fixture, trace: shorter })], url)[0]);
+        const diff = mismatch(ir, shorter, run([asRun({ fixture, trace: shorter })], url)[0], unordered);
         if (!diff || diff.path !== d.path || !isDeepStrictEqual(diff.expected, d.expected) || !isDeepStrictEqual(diff.actual, d.actual)) return false;
         detail = diff;
         return true;
@@ -253,7 +255,7 @@ async function parity(dir: string) {
       for (const [n, sim] of flowSims[i].entries()) {
         const d = sim.kind === 'command' && sim.step.violation && !sim.step.error
           ? { path: 'invariant', expected: 'выполнен', actual: sim.step.violation }
-          : difference(flowComparable(ir, f, n, {}, false, sim), flowComparable(ir, f, n, flowGot[i][n], true))
+          : difference(flowComparable(ir, f, n, {}, false, sim, unordered), flowComparable(ir, f, n, flowGot[i][n], true, undefined, unordered))
             ?? (sim.kind === 'command' && sim.step.ensures ? { path: 'ensures', expected: 'выполнено', actual: sim.step.ensures }
               : sim.kind === 'command' && sim.step.violation ? { path: 'invariant', expected: 'выполнен', actual: sim.step.violation } : undefined);
         if (!d) continue;
@@ -274,7 +276,7 @@ async function parity(dir: string) {
     // запросы и чтения: один шаг; расхождение — первый путь, где ответы различаются
     const got = run.reads(readFixtures.map((_, i) => i), url);
     for (const [i, f] of readFixtures.entries()) {
-      const d = difference(readComparable(ir, f, readSims[i].out, false, readSims[i].world), readComparable(ir, f, got[i], true));
+      const d = difference(readComparable(ir, f, readSims[i].out, false, readSims[i].world, unordered), readComparable(ir, f, got[i], true, undefined, unordered));
       if (!d) continue;
       const failure: Failure = { scenario: f.sc.id, backend, step: 1, kind: f.kind, ...d };
       if (opt.save && !failures.length) writeFileSync(opt.save, JSON.stringify({

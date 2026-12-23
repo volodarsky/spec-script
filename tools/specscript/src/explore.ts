@@ -20,7 +20,7 @@ import { DEFAULT_AT, givenIds, loadIR, ownerOf, resolveScenarioIds, type Command
 import { loadProfile } from './rel.ts';
 import type { SourcePoint } from './command-ir.ts';
 import { difference, shrink } from './parity-cases.ts';
-import { comparable } from './parity-compare.ts';
+import { comparable, unorderedLists, type Unordered } from './parity-compare.ts';
 import { markProblem } from './generation.ts';
 import { relatedCommands } from './impact.ts';
 import { agentParams, parseIR } from './lib.ts';
@@ -440,9 +440,9 @@ export const goStep = (ir: IR, sc: CommandScenario, target: string | undefined, 
   return { command: m.command, role: m.actor, as: m.as ?? '', at: m.at ?? DEFAULT_AT, on: String(on ?? ''), args: m.args, withdraw: st?.withdrawn ?? [] };
 };
 // первое различие по шагам — как у parity: результат, записи, созданные, события, уведомления, stray
-function goDiff(ir: IR, sim: Step[], go: Dict[]) {
+function goDiff(ir: IR, sim: Step[], go: Dict[], unordered: Unordered) {
   for (const [i, st] of sim.entries()) {
-    const d = difference(comparable(ir, st as unknown as Dict, false), comparable(ir, go[i], true));
+    const d = difference(comparable(ir, st as unknown as Dict, false, unordered), comparable(ir, go[i], true, unordered));
     if (d) return { step: i + 1, ...d };
   }
 }
@@ -470,10 +470,11 @@ export function compareGo(ir: IR, pending: Pending[], probe: Probe, fixtureOf: (
   const runOf = (p: Pending, seq: Move[], steps: Step[]): ExploreRun => ({ fixture: fixtureOf(p.sc), steps: seq.map((m, n) => goStep(ir, p.sc, p.target, m, steps[n])) });
   let compared = 0;
   for (const [backend, url] of backends) {
+    const unordered = backend === 'postgres' ? unorderedLists(ir, loadProfile()) : {};
     const observed = probe.explore(items.map(p => runOf(p, p.sequence, p.steps)), url);
     compared += items.length;
     for (const [k, p] of items.entries()) {
-      const d = goDiff(ir, p.steps, observed[k]);
+      const d = goDiff(ir, p.steps, observed[k], unordered);
       if (!d) continue;
       const id = `${backend}: ${placeOf(d.path)}`;
       const m0 = p.sequence[d.step - 1], command = `${ownerOf(ir, m0.command)}.${m0.command}`;
@@ -484,7 +485,7 @@ export function compareGo(ir: IR, pending: Pending[], probe: Probe, fixtureOf: (
         const r = runSequence(ir, p.sc, p.point, s);
         if (r.guarantee || r.skipped || !r.steps) return;
         const o = probe.explore([runOf(p, s, r.steps)], url)[0];
-        const x = goDiff(ir, r.steps, o);
+        const x = goDiff(ir, r.steps, o, unordered);
         return x && `${backend}: ${placeOf(x.path)}` === id ? { r, o, x } : undefined;
       };
       const min = minimize(p.sequence, p.changed, s => !!check(s));

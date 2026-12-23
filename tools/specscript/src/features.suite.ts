@@ -5824,6 +5824,57 @@ interface Notes {
   assert.ok(p.ok, JSON.stringify(p.diagnostics));
 });
 
+test('parity и explore: список членства без pos хранится множеством — в Postgres сравнивается без порядка, с pos — по порядку (#4)', () => {
+  const model = COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "clinic-1", vetIds: #[], nurseIds: #[], note: "" })
+model Clinic { id: string; @status status: S; vetIds: string[]; nurseIds: string[]; note: string; }
+@commands(Clinic)
+interface Clinics {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("!(input.staffId in self.vetIds)", HasUsers) @effect("vetIds", "self.vetIds + [input.staffId]") AddVet(staffId: string): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("note", "self.nurseIds[0]") First(): void;
+}
+@views(Clinic)
+interface ClinicViews { @by(Actor.Clerk) @filter("true") @orderBy("id") Clinics(): Clinic[]; }
+`;
+  // строки членов появляются по спискам: vet-2, vet-1, vet-3 — у медсестёр в Postgres порядок другой, чем в given
+  const given = 'Clinic: {id: clinic-1, status: Active, vetIds: [vet-2, vet-1], nurseIds: [vet-3, vet-1], note: ""}';
+  const head = (id: string) => ` - id: ${id}\n   section: s\n   title: ${id}\n   given: {${given}}\n`;
+  const same = `${head('add')}   when: {AddVet: {staffId: vet-0}, by: Clerk}\n   then: {}\n${head('list')}   query: {Clinics: {}, by: Clerk}\n   then: {ids: [clinic-1]}\n` +
+    `${head('open')}   read: {Clinic: clinic-1, by: Clerk}\n   then: {Clinic: {status: Active}}\n` +
+    `${head('steps')}   steps:\n    - {when: {AddVet: {staffId: vet-0}, by: Clerk}, then: {}}\n    - {query: {Clinics: {}, by: Clerk}, then: {ids: [clinic-1]}}\n`;
+  const first = `${head('first')}   when: {First: {}, by: Clerk}\n   then: {}\n`;
+  const make = (body: string, pos: boolean) => {
+    const dir = project(model, SCEN(body));
+    writeFileSync(join(dir, 'profile.yaml'), `project: { name: t, module: specdev/t, model: tsp/main.tsp }
+storage:
+  kind: postgres
+  tables:
+    Clinic: { members: { table: clinic_staff, column: staff_id, roles: { table: clinic_staff_role, pos: ${pos} }, fields: { vetIds: Vet, nurseIds: Nurse } } }
+api: { kind: http }
+`);
+    const ck = jsonCLI(dir, 'check');
+    assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+    return dir;
+  };
+  const dir = make(same + first, false), exact = make(same + first, true);
+  if (!process.env.SPEC_PG_URL || !HAS_GO) return;
+  const build = (d: string) => {
+    assert.ok(specscript(d, 'gen').ok);
+    assert.ok(specscript(d, 'evolve', '--write', 'init').ok);
+    assert.ok(sh(join(d, 'go'), 'go', ['mod', 'tidy']).ok);
+  };
+  build(dir);
+  const p = jsonCLI(dir, 'parity', '--postgres', '--include-reads');
+  // остаётся только настоящая разница: модель взяла первого из списка, а порядок не хранится; в памяти расхождений нет
+  assert.deepEqual(p.result.failures.map((f: any) => [f.scenario, f.backend, f.path]), [['first', 'postgres', 'states.Clinic.clinic-1.note']], JSON.stringify(p.diagnostics));
+  const e = jsonCLI(dir, 'explore', '--postgres', '--scenario', 'add', '--depth', '1');
+  assert.deepEqual(e.result.findings.filter((f: any) => /vetIds|nurseIds/.test(f.guarantee.id)), [], JSON.stringify(e.result.findings));
+  build(exact);
+  const q = jsonCLI(exact, 'parity', '--postgres', '--include-reads');
+  assert.ok(q.ok, JSON.stringify(q.diagnostics));
+});
+
 test('copy и set в необязательный список и Record<unknown> — допустимы и собираются; строка в string? — только set (R23)', () => {
   const model = (copyTitle: boolean) => COMMON + `
 @aggregate @initial(S.Active) @terminal()
