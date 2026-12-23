@@ -524,7 +524,7 @@ func (s *VisitService) Complete(ctx context.Context, actor Actor, id string, in 
 }
 
 func (s *VisitService) complete(ctx context.Context, st Store, actor Actor, x *Visit, in CompleteInput) (res_ *specrt.Outcome, err_ error) {
-	defer specrt.Recover(&err_, "Visit")
+	defer specrt.RecoverIn(&err_, "Visit")
 	now := s.NowMoment() // время команды
 	if !specrt.OneOf(actor.Role, RoleVet) {
 		return nil, specrt.ErrActorNotAllowed

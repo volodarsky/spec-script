@@ -365,7 +365,10 @@ for (const [name, a] of aggs) {
   for (const inv of a.invariants)
     s += `\t// ${inv.expr}\n\tif ${negatedBoolExpr(inv.expr, scopeAt(`${name}.@invariant.${inv.id}`, inv.expr))} {\n\t\treturn &${RT}.InvariantError{Aggregate: ${q(name)}, ID: ${q(inv.id)}}\n\t}\n`;
   s += `\treturn nil\n}\n\n`;
-  s = s.slice(0, checkStart) + guarded(s.slice(checkStart), { t: '\t', named: '(err_ error)', plain: 'error', err: 'err_', needs: [], aggregate: name });
+  // имя результата — часть объявления: у Check<Агрегат> оно прежнее, defer — во внутренней функции
+  const check = guarded(s.slice(checkStart), { t: '\t', named: '(err_ error)', plain: 'error', err: 'err_', needs: [], aggregate: name });
+  s = s.slice(0, checkStart) + (check.includes(`func Check${name}(x *${name}) (err_ error)`)
+    ? `func Check${name}(x *${name}) error { return check${name}(x) }\n\n` + check.replace(`func Check${name}(`, `func check${name}(`) : check);
 
   // образцы
   const ex = a.examples ?? {};
@@ -996,7 +999,7 @@ for (const [name, a] of aggs) {
         // связанного нет (NotFound) — команда тоже отказала бы: не в списке
         else s += `\t\t\tif ${head} {\n` +
           `\t\t\t\tyes, err := func() (${stops ? '_ bool, err_ error' : 'bool, error'}) {\n` +
-          `${stops ? `\t\t\t\t\tdefer ${RT}.Recover(&err_${fails ? `, ${q(name)}` : ''})\n` : ''}${per.replace(/^/gm, '\t').replace(/return err\n/g, 'return false, err\n')}` +
+          `${stops ? `\t\t\t\t\tdefer ${RT}.Recover${fails ? 'In' : ''}(&err_${fails ? `, ${q(name)}` : ''})\n` : ''}${per.replace(/^/gm, '\t').replace(/return err\n/g, 'return false, err\n')}` +
           `\t\t\t\t\treturn ${gs.join(' && ')}, nil\n\t\t\t\t}()\n` +
           // нет календаря на год, переполнение — команда тоже отказала бы: не в списке, а не ошибка всего ответа
           `\t\t\t\tif err != nil && !errors.Is(err, ${RT}.ErrNotFound)${calP ? ` && !errors.Is(err, ${RT}.ErrNoWorkCalendar)` : ''}${fails ? ` && !${RT}.ArithmeticFailed(err)` : ''} {\n\t\t\t\t\treturn err\n\t\t\t\t}\n\t\t\t\tif yes {\n\t\t\t\t\t${add}\n\t\t\t\t}\n\t\t\t}\n`;

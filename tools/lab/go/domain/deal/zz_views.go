@@ -21,7 +21,7 @@ func cmpDealStatsByLevel(a, b *Deal) int {
 func (s *DealService) DealStatsByLevel(ctx context.Context, actor Actor, in DealStatsByLevelInput) ([]DealStats, error) {
 	var res []DealStats
 	err := s.UOW.Do(ctx, func(st Store) (err_ error) {
-		defer specrt.Recover(&err_, "DealStats")
+		defer specrt.RecoverIn(&err_, "DealStats")
 		loadPoolKindRow := specrt.Loader(func(id string) (*DictCaseKind, error) { return st.DictCaseKinds().Peek(ctx, id) }) // @ref Pool.kindRow
 		res = nil                                                                                                            // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk, RoleSystem) {
@@ -152,7 +152,7 @@ func cmpDealYear(a, b *Deal) int {
 func (s *DealService) DealYear(ctx context.Context, actor Actor, in DealYearInput) ([]DealYearRow, error) {
 	var res []DealYearRow
 	err := s.UOW.Do(ctx, func(st Store) (err_ error) {
-		defer specrt.Recover(&err_, "DealYearRow")
+		defer specrt.RecoverIn(&err_, "DealYearRow")
 		loadPoolKindRow := specrt.Loader(func(id string) (*DictCaseKind, error) { return st.DictCaseKinds().Peek(ctx, id) }) // @ref Pool.kindRow
 		res = nil                                                                                                            // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk, RoleSystem) {

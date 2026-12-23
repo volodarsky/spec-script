@@ -136,7 +136,7 @@ func (s *MeterService) Read(ctx context.Context, actor Actor, id string, in Read
 }
 
 func (s *MeterService) read(ctx context.Context, st Store, actor Actor, x *Meter, in ReadInput) (res_ *specrt.Outcome, err_ error) {
-	defer specrt.Recover(&err_, "Meter")
+	defer specrt.RecoverIn(&err_, "Meter")
 	if !specrt.OneOf(actor.Role, RoleClerk) {
 		return nil, specrt.ErrActorNotAllowed
 	}

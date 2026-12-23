@@ -883,7 +883,7 @@ func cmpS01Stats(a, b *Probe) int {
 func (s *ProbeService) S01Stats(ctx context.Context, actor Actor, in S01StatsInput) ([]ProbeStats, error) {
 	var res []ProbeStats
 	err := s.UOW.Do(ctx, func(st Store) (err_ error) {
-		defer specrt.Recover(&err_, "ProbeStats")
+		defer specrt.RecoverIn(&err_, "ProbeStats")
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed

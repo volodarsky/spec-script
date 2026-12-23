@@ -71,7 +71,7 @@ func cmpLotTotals(a, b *Lot) int {
 func (s *LotService) LotTotals(ctx context.Context, actor Actor, in LotTotalsInput) ([]LotTotalsRow, error) {
 	var res []LotTotalsRow
 	err := s.UOW.Do(ctx, func(st Store) (err_ error) {
-		defer specrt.Recover(&err_, "LotTotalsRow")
+		defer specrt.RecoverIn(&err_, "LotTotalsRow")
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed

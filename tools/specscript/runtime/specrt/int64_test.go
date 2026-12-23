@@ -16,7 +16,7 @@ func TestIntOps(t *testing.T) {
 		}
 	}
 	calc := func(f func() int64) (v int64, err error) {
-		defer Recover(&err, "Deal")
+		defer RecoverIn(&err, "Deal")
 		return f(), nil
 	}
 	check := func(op string, a, b int64, want *big.Int, id string, f func(a, b int64) int64) {
@@ -69,7 +69,7 @@ func TestSum(t *testing.T) {
 	} {
 		var err error
 		got := func() int64 {
-			defer Recover(&err, "Deal")
+			defer RecoverIn(&err, "Deal")
 			return Sum(tc.xs)
 		}()
 		if (err != nil) != tc.bad || got != tc.want {
@@ -81,12 +81,12 @@ func TestSum(t *testing.T) {
 // Имя агрегата даёт ближайшая функция; чужие ошибки и чужие паники не меняются.
 func TestRecoverAggregate(t *testing.T) {
 	inner := func() (err error) {
-		defer Recover(&err, "Lot")
+		defer RecoverIn(&err, "Lot")
 		AddInt(math.MaxInt64, 1)
 		return nil
 	}
 	outer := func() (err error) {
-		defer Recover(&err, "Deal")
+		defer RecoverIn(&err, "Deal")
 		Must(0, inner())
 		return nil
 	}

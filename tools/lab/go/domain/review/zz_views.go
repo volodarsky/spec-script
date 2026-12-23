@@ -21,7 +21,7 @@ func cmpReviewStats(a, b *Review) int {
 func (s *ReviewService) ReviewStats(ctx context.Context, actor Actor, in ReviewStatsInput) ([]ReviewStatsRow, error) {
 	var res []ReviewStatsRow
 	err := s.UOW.Do(ctx, func(st Store) (err_ error) {
-		defer specrt.Recover(&err_, "ReviewStatsRow")
+		defer specrt.RecoverIn(&err_, "ReviewStatsRow")
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed

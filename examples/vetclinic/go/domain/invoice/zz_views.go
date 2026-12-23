@@ -288,7 +288,7 @@ func cmpClinicRevenue(a, b *Invoice) int {
 func (s *InvoiceService) ClinicRevenue(ctx context.Context, actor Actor, in ClinicRevenueInput) ([]RevenueRow, error) {
 	var res []RevenueRow
 	err := s.UOW.Do(ctx, func(st Store) (err_ error) {
-		defer specrt.Recover(&err_, "RevenueRow")
+		defer specrt.RecoverIn(&err_, "RevenueRow")
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleManager, RoleAdmin) {
 			return specrt.ErrActorNotAllowed

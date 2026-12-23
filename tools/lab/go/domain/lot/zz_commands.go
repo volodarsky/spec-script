@@ -52,7 +52,7 @@ func (s *LotService) CreateLot(ctx context.Context, actor Actor, in CreateLotInp
 }
 
 func (s *LotService) createLot(ctx context.Context, st Store, actor Actor, in CreateLotInput) (res_ *specrt.Outcome, err_ error) {
-	defer specrt.Recover(&err_, "Lot")
+	defer specrt.RecoverIn(&err_, "Lot")
 	if !specrt.OneOf(actor.Role, RoleClerk) {
 		return nil, specrt.ErrActorNotAllowed
 	}
@@ -222,7 +222,7 @@ func (s *LotService) Ship(ctx context.Context, actor Actor, id string, in ShipIn
 }
 
 func (s *LotService) ship(ctx context.Context, st Store, actor Actor, x *Lot, in ShipInput) (res_ *specrt.Outcome, err_ error) {
-	defer specrt.Recover(&err_, "Lot")
+	defer specrt.RecoverIn(&err_, "Lot")
 	if !specrt.OneOf(actor.Role, RoleClerk) {
 		return nil, specrt.ErrActorNotAllowed
 	}

@@ -116,7 +116,7 @@ export const RET = '@@RET@@', LOAD = '@@LOAD@@';
 export function guarded(text: string, o: { t: string; named: string; plain: string; err: string; calendar?: string; needs?: string[]; recover?: string; lazy?: boolean; aggregate?: string }): string {
   const needs = o.needs ?? cg.takeNeeds(), fails = arithmeticFails(text);
   if (!needs.length && !o.calendar && !o.lazy && !fails) return text.replace(RET, o.plain).replace(LOAD, '');
-  return text.replace(RET, o.named).replace(LOAD, `${o.t}defer ${RT}.${o.recover ?? 'Recover'}(&${o.err}${fails && o.aggregate ? `, ${q(o.aggregate)}` : ''})\n${o.calendar ?? ''}${loadersGo(o.t, needs)}`);
+  return text.replace(RET, o.named).replace(LOAD, `${o.t}defer ${RT}.${o.recover ?? 'Recover'}${fails && o.aggregate ? 'In' : ''}(&${o.err}${fails && o.aggregate ? `, ${q(o.aggregate)}` : ''})\n${o.calendar ?? ''}${loadersGo(o.t, needs)}`);
 }
 // загрузчики связей «Агрегат.связь»: ссылка (@ref) — агрегат по id, @refs — список по id, @hasMany — те, кто ссылается
 export const loadersGo = (t: string, needs: string[]) => needs.map(n => {
