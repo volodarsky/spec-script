@@ -7,6 +7,7 @@ import type { Behavior } from './diff-behavior.ts';
 import type { CommandWords, WordsChange } from './diff-words.ts';
 import type { Limits } from './diff-limits.ts';
 import type { Example } from './review-model.ts';
+import { meaningRows, type Meaning } from './diff-meaning.ts';
 import { KIND, celOf, excludedText, reachText, wayText, type Way, type Contract, type FieldChange, type Kind, type Structure } from './diff-structure.ts';
 import type { Witness } from './reading/transitions.ts';
 
@@ -18,6 +19,7 @@ export type PageData = {
   related: { command: string; path: string[]; scenarios: Example[] }[];
   scenarios: Map<string, { title: string; why?: string }>;
   behavior?: Behavior & { inputs: string }; limits: Limits; migrations: string[];
+  meaning: Meaning | { error: string };
   structure: Structure | { error: string };
 };
 
@@ -129,11 +131,20 @@ export function diffPage(d: PageData) {
     + 'пояснение «Почему так» — слова автора сценария, а не результат сравнения.</p>');
   if (d.described.error) out.push(`<p class="note">Словами модели: не удалось построить текст модели (${esc(d.described.error)}).</p>`);
 
+  const mean = d.meaning;
+  out.push('<h2 id="meaning">Права, смысл полей и события</h2>');
+  if ('error' in mean) out.push(`<p class="note">Не сравнивалось: ${esc(mean.error)}.</p>`);
+  else {
+    const parts = meaningRows(mean).filter(s => s.rows.length);
+    if (!parts.length) out.push('<p class="muted">Роли и условия доступа, вычисление полей и моменты публикации не изменились.</p>');
+    for (const s of parts) out.push(`<h3>${esc(s.title)}</h3>` + table(['Что', 'Было', 'Стало', 'Подтверждение'], s.rows.map(r =>
+      [`${esc(r.head)}${r.note ? `<p class="muted">${esc(r.note)}</p>` : ''}`, cell(r.before, 'was'), cell(r.after, 'now'), esc(r.seen)])));
+  }
   const st = d.structure;
   if ('error' in st) out.push(`<p class="note">Переходы, таблицы и контракты не сравнивались: ${esc(st.error)}.</p>`);
   else {
     const count = (x: Contract | { skipped: string }) => ('skipped' in x ? '—' : x.operations.length + x.fields.reduce((n, f) => n + f.fields.length, 0));
-    out.push('<nav aria-label="Разделы">' + [['transitions', 'Переходы', st.transitions.changes.length + st.transitions.statuses.length + st.transitions.reordered.length + st.transitions.reach.length], ['schema', 'Таблицы', 'skipped' in st.schema ? '—' : st.schema.tables.length],
+    out.push('<nav aria-label="Разделы"><a href="#meaning">Права и смысл</a>' + [['transitions', 'Переходы', st.transitions.changes.length + st.transitions.statuses.length + st.transitions.reordered.length + st.transitions.reach.length], ['schema', 'Таблицы', 'skipped' in st.schema ? '—' : st.schema.tables.length],
       ['http', 'HTTP API', count(st.http)], ['events', 'События', count(st.events)], ['commands', 'Команды', behaviorCmds.length]]
       .map(([id, t, n]) => `<a href="#${id}">${t}: ${n}</a>`).join('') + '<a href="#limits">Ограничения анализа</a></nav>');
     out.push(...structureHtml(st, scLink));

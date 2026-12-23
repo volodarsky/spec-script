@@ -7,9 +7,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { Ajv } from 'ajv';
 import { matchWays, schemaText, structureText } from './diff-structure.ts';
 
 const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..');
+const validate = new Ajv().compile(JSON.parse(readFileSync(join(TOOLS, 'docs/cli-report-v1.schema.json'), 'utf8')));
 const dirs: string[] = [];
 after(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
 
@@ -70,13 +72,13 @@ function write(dir: string, model: string, profile = PROFILE) {
   writeFileSync(join(dir, 'profile.yaml'), profile);
   writeFileSync(join(dir, 'tsp/main.tsp'), `import "@specdev/specscript";\nusing SpecScript;\nnamespace T;\n\n${model}`);
 }
-function base(profile = PROFILE, model = MODEL) {
+function base(profile = PROFILE, model = MODEL, scenarios = SCENARIOS) {
   const dir = mkdtempSync(join(tmpdir(), 'specscript-structure-'));
   dirs.push(dir);
   for (const d of ['tsp', 'spec', 'node_modules/@specdev']) mkdirSync(join(dir, d), { recursive: true });
   symlinkSync(TOOLS, join(dir, 'node_modules/@specdev/specscript'), 'dir');
   write(dir, model, profile);
-  writeFileSync(join(dir, 'spec/main.scenarios.yaml'), `title: t\nsections: { s: { title: Раздел } }\nscenarios:${SCENARIOS}`);
+  writeFileSync(join(dir, 'spec/main.scenarios.yaml'), `title: t\nsections: { s: { title: Раздел } }\nscenarios:${scenarios}`);
   const ir = cli(dir, 'ir');
   assert.equal(ir.status, 0, ir.stdout + ir.stderr);
   for (const a of [['init', '-q'], ['add', '-f', 'tsp', 'spec', 'profile.yaml', 'out/model.ir.json'], ['commit', '-qm', 'база']]) {
@@ -228,4 +230,65 @@ test('schemaText: неизвестные ключи схемы не теряют
   assert.equal(schemaText({ type: ['string', 'null'], maxLength: 5 }), 'string | null, длина до 5');
   assert.equal(schemaText({ type: 'array', items: { $ref: '#/components/schemas/Line' } }), 'список: Line');
   assert.notEqual(schemaText({ type: 'integer', 'x-scale': 2 }), schemaText({ type: 'integer', 'x-scale': 3 }));
+});
+
+// ---------- права, смысл полей, моменты публикации (этап E) ----------
+const BILL = `enum Actor { Clerk, Boss }
+enum BillStatus { Draft, Sent, Paid }
+@error model NotYours {}
+@error model Closed {}
+@event model BillSent { billId: string; total: int32 }
+@rule("mine", "actor.role == 'Boss' || self.ownerId == actor.id")
+@derived("left", "self.total - self.paid")
+@aggregate @initial(BillStatus.Draft) @terminal(BillStatus.Paid)
+@sample(#{ id: "b-1", ownerId: "u-1", base: 100, fine: 7, total: 0, paid: 0 })
+model Bill { id: string; ownerId: string; base: int32; fine: int32; total: int32; paid: int32; @status status: BillStatus; }
+@commands(Bill)
+interface BillCommands {
+  @by(Actor.Clerk, Actor.Boss) @from(BillStatus.Draft) @forbidden(BillStatus.Sent, Closed) @forbidden(BillStatus.Paid, Closed)
+  @guard("mine", NotYours) @effect("total", "self.base") @emits(BillSent) @to(BillStatus.Sent)
+  Send(): void;
+  @by(Actor.Boss) @from(BillStatus.Sent) @forbidden(BillStatus.Draft, Closed) @forbidden(BillStatus.Paid, Closed)
+  @effect("paid", "self.total") @to(BillStatus.Paid)
+  Settle(): void;
+}
+`;
+const bill = (id: string, status: string, cmd: string, by: string, as: string, then: string) => `
+  - { id: ${id}, section: s, title: ${id}, given: { Bill: { id: b-1, status: ${status}, ownerId: u-1, base: 100, fine: 7, total: 100 } }, when: { ${cmd}: {}, by: ${by}, as: ${as} }, then: ${then} }`;
+const BILLS = bill('send', 'Draft', 'Send', 'Clerk', 'u-1', '{ Bill: { status: Sent, total: 100 }, events: [BillSent] }') + bill('settle', 'Sent', 'Settle', 'Boss', 'u-9', '{ Bill: { status: Paid }, events: [] }');
+function billDiff(model: string) {
+  const dir = base(PROFILE, BILL, BILLS);
+  write(dir, model);
+  const r = cli(dir, 'diff', '--base', 'HEAD', '--inputs', 'scenarios', '--page', 'diff.html', '--json');
+  assert.equal(r.status, 0, r.stdout.slice(0, 3000) + r.stderr);
+  const doc: any = JSON.parse(r.stdout), valid: boolean = validate(doc);
+  assert.ok(valid, JSON.stringify(validate.errors));
+  return { m: doc.result.meaning, codes: doc.diagnostics.map((d: any) => [d.code, d.severity, d.field]), html: readFileSync(join(dir, 'diff.html'), 'utf8') };
+}
+
+test('смысл поля: сумма теперь включает пени, тип прежний — предупреждение, кого это касается, видно в сценарии', () => {
+  const { m, codes, html } = billDiff(replace(BILL, ['"self.base"', '"self.base + self.fine"']));
+  assert.deepEqual([m.rights, m.moments, m.eventFields], [[], [], []]);
+  const [f, ...rest] = m.fields;
+  assert.deepEqual([rest.length, f.field, f.operation, f.kind, f.sameType, f.removed, f.added], [0, 'Bill.total', 'Bill.Send', 'changed', true, ['self.base'], ['self.base + self.fine']]);
+  assert.deepEqual([f.affects.derived, f.affects.operations, f.affects.events], [['Bill.left'], ['Bill.Settle'], ['BillSent.total']]);
+  assert.deepEqual(f.seen, { level: 'scenarios', scenarios: [{ scenario: 'send' }], neighbours: 0 });
+  assert.deepEqual(codes, [['diff.meaning', 'warning', 'Bill.total']]);
+  assert.match(html, /Bill\.total — записывает Bill\.Send/);
+});
+
+test('права: роль и условие участника; без подтверждающего входа — возможное влияние; изменение тела правила видно', () => {
+  const { m, codes } = billDiff(replace(BILL, ['@by(Actor.Boss) @from', '@by(Actor.Boss, Actor.Clerk) @from'], ["actor.role == 'Boss' || self.ownerId == actor.id", "self.ownerId == actor.id"]));
+  assert.deepEqual(m.rights.map((r: any) => [r.operation, r.kind, r.removed, r.added, r.seen.level]), [
+    ['Bill.Send', 'condition', ["actor.role == 'Boss' || self.ownerId == actor.id"], ['self.ownerId == actor.id'], 'possible'],
+    ['Bill.Settle', 'roles', [], ['Clerk'], 'possible']]);
+  assert.deepEqual([m.fields, codes], [[], []]);
+});
+
+test('событие: публикуется при другом условии и берёт поле из другого места; перестановка скобок — не изменение', () => {
+  const { m } = billDiff(replace(BILL, ['@emits(BillSent) @to(BillStatus.Sent)', '@eventField(BillSent, "total", "self.fine") @branch(#{ when: "self.base > 500", to: BillStatus.Sent, emits: #["BillSent"] }) @branch(#{ to: BillStatus.Sent, emits: #[] })'],
+    ['"self.total - self.paid"', '"(self.total) - (self.paid)"']));
+  assert.deepEqual(m.moments.map((e: any) => [e.event, e.operation, e.removed, e.added, e.seen.level]), [['BillSent', 'Bill.Send', ['Draft → Sent'], ['Draft → Sent, если self.base > 500'], 'scenarios']]);
+  assert.deepEqual(m.eventFields.map((e: any) => [e.event, e.field, e.removed, e.added, e.seen.level]), [['BillSent', 'total', ['Bill.total'], ['self.fine'], 'possible']]);
+  assert.deepEqual([m.fields, m.rights], [[], []]);
 });

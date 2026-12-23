@@ -73,7 +73,8 @@ export const CODES = {
 
   'diff.base': error('review', 'нет ревизии, снимка модели или снимок не читается'),
   'explain.target': error('review', 'нет команды `Агрегат.Команда`'),
-  'impact.target': error('review', 'нет поля `Агрегат.поле`'),
+  'impact.target': error('review', 'нет такого поля, правила, команды или колонки'),
+  'diff.meaning': warning('review', 'значение поля вычисляется иначе, а его тип прежний: по таблице и API изменения не видно'),
   'diff.analysis': error('review', 'сбой `diff`'),
   'explain.analysis': error('review', 'сбой `explain`'),
   'impact.analysis': error('review', 'сбой `impact`'),

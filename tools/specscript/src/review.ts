@@ -13,6 +13,7 @@ import { behaviorCommands, behaviorDiff, behaviorText, type Behavior } from './d
 import { commandWords, wordsDiff, wordsText } from './diff-words.ts';
 import { limitsOf, limitsText } from './diff-limits.ts';
 import { structureDiff, structureText, type Structure } from './diff-structure.ts';
+import { meaningDiff, meaningText, type Meaning } from './diff-meaning.ts';
 import { ownerOf } from './lib.ts';
 import { buildRel, loadProfile, type Profile } from './rel.ts';
 import { consequenceText } from './impact-effects.ts';
@@ -141,6 +142,17 @@ async function review() {
   const described = { commands: byCommand, other: words.other, ...(wordsError ? { error: wordsError } : {}) };
   const limits = limitsOf(snapshot.ir, ir, ids, was, now, observations.skipped, byCommand.map(c => c.command), changes, behavior);
   limitsText(limits).forEach(l => log(l));
+  // права, смысл полей и моменты публикации (этап E); сбой здесь не отменяет остальной diff
+  let meaning: Meaning | { error: string };
+  try {
+    const m = meaning = meaningDiff(snapshot.ir, ir, files, observations.changed, behavior);
+    meaningText(m).forEach(l => log(l));
+    for (const f of m.fields) if (f.kind === 'changed' && f.sameType) report.add({ code: 'diff.meaning', source: 'review', severity: 'warning', field: f.field, ...(f.operation ? { command: f.operation } : {}),
+      message: `${f.field}: значение вычисляется иначе (${f.removed.join('; ')} ⇒ ${f.added.join('; ')}), а тип прежний — потребители API и событий этого не увидят` });
+  } catch (e) {
+    meaning = { error: (e as Error).message.split('\n')[0] };
+    log(`Права и смысл полей: не сравнивались — ${meaning.error}`);
+  }
   // переходы, таблицы и контракты обеих версий (1.28); сбой здесь не отменяет остальной diff
   let structure: Structure | { error: string };
   try {
@@ -161,10 +173,10 @@ async function review() {
     const book = existsSync('out/html/scenarios.html') ? relative(dirname(page), resolve('out/html/scenarios.html')) : undefined;
     writeFileSync(page, diffPage({ project, base: { label: 'база', rev: base, commit: snapshot.commit, ...commitInfo(snapshot.commit) },
       current: { label: 'текущая', rev: 'рабочая копия (TypeSpec)', ...headInfo() }, ...(book ? { book } : {}), changes, described,
-      related: commands, scenarios, ...(behavior ? { behavior: { inputs, ...behavior } } : {}), limits, migrations, structure }));
+      related: commands, scenarios, ...(behavior ? { behavior: { inputs, ...behavior } } : {}), limits, migrations, meaning, structure }));
     log(`Страница: ${opts['--page']}`);
   }
-  return { base, commit: snapshot.commit, changes, commands, migrations, observations, described, limits, structure, ...(behavior ? { behavior: { inputs, ...behavior } } : {}) };
+  return { base, commit: snapshot.commit, changes, commands, migrations, observations, described, limits, meaning, structure, ...(behavior ? { behavior: { inputs, ...behavior } } : {}) };
 }
 
 try { report.finish({ result: await review() }); }

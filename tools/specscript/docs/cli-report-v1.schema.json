@@ -21,6 +21,7 @@
     "result": { "type": "object" }
   },
   "definitions": {
+    "seen": { "type": "object", "required": ["level", "scenarios", "neighbours"], "properties": { "level": { "enum": ["scenarios", "neighbours", "possible"] }, "scenarios": { "type": "array" }, "neighbours": { "type": "integer", "minimum": 0 } } },
     "qualityCheck": {
       "type": "object", "required": ["name", "version", "scope", "status"],
       "properties": {
@@ -139,6 +140,13 @@
               "other": { "type": "array", "items": { "$ref": "#/definitions/wordsChange" } }, "error": { "type": "string" }
             }
           },
+          "meaning": { "type": "object", "properties": {
+            "error": { "type": "string" },
+            "rights": { "type": "array", "items": { "type": "object", "required": ["operation", "kind", "removed", "added", "seen"], "properties": { "operation": { "type": "string" }, "kind": { "enum": ["roles", "condition"] }, "removed": { "$ref": "#/definitions/strings" }, "added": { "$ref": "#/definitions/strings" }, "seen": { "$ref": "#/definitions/seen" } } } },
+            "fields": { "type": "array", "items": { "type": "object", "required": ["field", "operation", "kind", "sameType", "affects", "removed", "added", "seen"], "properties": { "field": { "type": "string" }, "operation": { "type": "string" }, "kind": { "enum": ["added", "removed", "changed"] }, "sameType": { "type": "boolean" }, "affects": { "type": "object", "required": ["derived", "invariants", "operations", "events"], "additionalProperties": { "$ref": "#/definitions/strings" } }, "removed": { "$ref": "#/definitions/strings" }, "added": { "$ref": "#/definitions/strings" }, "seen": { "$ref": "#/definitions/seen" } } } },
+            "moments": { "type": "array", "items": { "type": "object", "required": ["event", "operation", "kind", "removed", "added", "seen"], "properties": { "event": { "type": "string" }, "operation": { "type": "string" }, "kind": { "enum": ["added", "removed", "changed"] }, "removed": { "$ref": "#/definitions/strings" }, "added": { "$ref": "#/definitions/strings" }, "seen": { "$ref": "#/definitions/seen" } } } },
+            "eventFields": { "type": "array", "items": { "type": "object", "required": ["event", "field", "operation", "removed", "added", "seen"], "properties": { "event": { "type": "string" }, "field": { "type": "string" }, "operation": { "type": "string" }, "removed": { "$ref": "#/definitions/strings" }, "added": { "$ref": "#/definitions/strings" }, "seen": { "$ref": "#/definitions/seen" } } } }
+          } },
           "limits": {
             "type": "object", "required": ["notCompared", "undecided", "impl", "outside"],
             "properties": {
