@@ -1,6 +1,6 @@
 // Статический анализ уже построенного проекта. Без генерации и исправлений на месте.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, relative, resolve } from 'node:path';
@@ -13,7 +13,7 @@ import { compareQuality, readBaseline, type Check } from './quality-diff.ts';
 
 const args = process.argv.slice(2);
 const report = reportFor('quality', args.includes('--json'), args.includes('--strict'));
-const checks: Check[] = [];
+const checks: Check[] = [], gaps: string[] = [];   // gaps — чего проверка не охватила: в итог verify
 const verify = process.env.SPEC_VERIFY_QUALITY;
 const tools = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(import.meta.url);
@@ -29,6 +29,7 @@ function missing(c: Check, why: string, partial = false) {
   const required = report.strict || (verify === 'strict' && c.name === 'tsc');
   c.status = partial ? 'partial' : 'missing';
   const message = `${c.name}: ${why}`;
+  gaps.push(`${c.name} — ${partial ? 'проверено частично' : 'не проверялось'}: ${why}`);
   report.add({ tool: c.name, source: 'quality', message, code: required ? 'quality.required' : 'quality.missing',
     severity: required ? 'error' : 'warning' }, `${required ? '✖' : '⚠'} ${message}`);
 }
@@ -200,6 +201,7 @@ if (comparison) {
     for (const d of issues) report.log(`${prefix} ${d.location?.file} ${d.rule ?? d.message}`);
   if (skipped.length) report.log(`Без сравнения — ${skipped.join(', ')}`);
 }
+if (process.env.SPEC_VERIFY_GAPS && gaps.length) appendFileSync(process.env.SPEC_VERIFY_GAPS, gaps.join('\n') + '\n');
 report.finish({ result: { checks, comparison } });
 if (verify && !report.summary.errors && checks.some(c => c.name === 'tsc' && ['partial', 'missing'].includes(c.status)))
   process.exitCode = 2;

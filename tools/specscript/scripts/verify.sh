@@ -15,9 +15,13 @@ for arg in "$@"; do
     *) echo "✖ неизвестная опция: $arg (есть --strict и --ci)"; exit 1 ;;
   esac
 done
+# что не проверено или проверено частично — одним списком в итоге (сюда же пишет quality.ts)
+GAPS="$(mktemp)"
+trap 'rm -f "$GAPS"' EXIT
 skip() {
   if [ "$strict" = 1 ]; then echo "✖ обязательная проверка: $1"; exit 1; fi
   echo "пропущено: $1"
+  echo "$1" >> "$GAPS"
   partial=1
 }
 # каталог Go-кода проекта (profile.yaml: project.goDir, по умолчанию go)
@@ -48,6 +52,7 @@ step "Качество Go и клиента TypeScript"
 # Полный набор нужен для выпуска. Для проектов сохраняем обязательность gofmt, vet и (с --strict) tsc.
 mode=normal
 if [ "$strict" = 1 ]; then mode=strict; fi
+export SPEC_VERIFY_GAPS="$GAPS"
 if [ "${SPEC_QUALITY_STRICT:-}" = 1 ]; then
   node "$T/src/quality.ts" --strict
 else
@@ -107,5 +112,11 @@ if [ "$ci" = 1 ]; then
   [ -z "$changes" ] || { echo "$changes"; echo "✖ сгенерированные файлы устарели: запустите specscript verify и закоммитьте"; exit 1; }
 fi
 
+if [ -s "$GAPS" ]; then
+  printf '\nНе проверено или проверено частично:\n'
+  sed 's/^/  - /' "$GAPS"
+  if [ "${SPEC_QUALITY_STRICT:-}" != 1 ]; then echo '  Требовать все инструменты качества: SPEC_QUALITY_STRICT=1'; fi
+fi
 if [ "$partial" = 1 ]; then printf '\n⚠ verify пройден частично: есть пропущенные проверки\n'
+elif [ -s "$GAPS" ]; then printf '\n✔ verify пройден: обязательные проверки (необязательные инструменты — в списке выше)\n'
 else printf '\n✔ verify пройден\n'; fi
