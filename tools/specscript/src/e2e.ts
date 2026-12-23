@@ -7,11 +7,12 @@
 //   --ui файл              действия — на экранах проекта в браузере; файл — адаптер экранов (e2e-ui.d.ts)
 //   --events               с брокером: доставка событий из outbox в темы Kafka и аварии
 //   --strict               обязательные сценарии — проверены полностью; частичный или пропущенный — ошибка
-//   --report-dir каталог   отчёт JSON файлом
+//   --report-dir каталог   отчёт файлами: e2e.json и страница e2e.html
+//   --merge отчёт          собрать готовые отчёты в одну матрицу (флаг повторяется), без запуска
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import { loadScenarioSet } from './check.ts';
 import { compileModel } from './compile-model.ts';
@@ -23,6 +24,7 @@ import { goPath, loadProfile, projectOf } from './rel.ts';
 import { planDiff } from './plan-diff.ts';
 import { NAMES, planE2E, redact, summarize, type E2EScenario, type ScenarioResult } from './e2e-plan.ts';
 import type { Cleanup } from './e2e-env.ts';
+import { columnName, e2ePage, layerOf, type Column } from './e2e-page.ts';
 import type { Ui } from './e2e-ui.ts';
 import type { AccessCheck, Check } from './e2e-run.ts';
 
@@ -36,9 +38,14 @@ async function main() {
   let opt;
   try {
     ({ values: opt } = parseArgs({ args: argv, options: { json: { type: 'boolean' }, strict: { type: 'boolean' }, list: { type: 'boolean' }, http: { type: 'boolean' },
-      scenario: { type: 'string', multiple: true }, 'report-dir': { type: 'string' }, main: { type: 'string' }, auth: { type: 'string' }, events: { type: 'boolean' }, ui: { type: 'string' } } }));
+      scenario: { type: 'string', multiple: true }, 'report-dir': { type: 'string' }, main: { type: 'string' }, auth: { type: 'string' }, events: { type: 'boolean' }, ui: { type: 'string' }, merge: { type: 'string', multiple: true } } }));
   } catch (e) { return invalid((e as Error).message); }
   if (opt.list && (opt.http || opt.strict || opt['report-dir'] || opt.main || opt.auth || opt.events || opt.ui)) invalid('--list показывает план и не запускает прогон: с --http, --main, --auth, --events, --ui, --strict и --report-dir не сочетается');
+  if (opt.merge) {
+    const other = ['list', 'http', 'main', 'auth', 'events', 'ui', 'scenario'].filter(k => (opt as any)[k] !== undefined);
+    if (other.length) invalid(`--merge собирает готовые отчёты: с --${other.join(', --')} не сочетается`);
+    if (!opt['report-dir']) invalid('--merge: укажите --report-dir — куда записать матрицу');
+  }
   if (opt.auth !== undefined && opt.auth !== 'headers' && opt.auth !== 'oidc') invalid(`--auth ${opt.auth}: headers (по умолчанию) или oidc`);
   const oidc = opt.auth === 'oidc';
   if (opt.ui && oidc) invalid('--ui с --auth oidc пока не сочетается: на экранах участника задают заголовки');
@@ -64,6 +71,7 @@ async function main() {
   for (const id of opt.scenario ?? []) if (!catalog.some(x => x.id === id)) invalid(`нет сценария ${id}`);
   const selected = opt.scenario ? catalog.filter(x => opt.scenario!.includes(x.id)) : catalog;
   if (!selected.length) invalid('в проекте нет сценариев');
+  if (opt.merge) return merge(opt.merge, opt['report-dir']!, ir, hashScenarios(files.map(f => f.path)), catalog);
   if (opt.list) return list(catalog, selected);
 
   if (opt.events && profile.events?.broker !== 'kafka') invalid('--events: в профиле нет events.broker: kafka');
@@ -111,6 +119,8 @@ async function main() {
     ...(x.applicable ? { status: 'skipped', reason: interrupted ? 'прогон прерван' : 'окружение не запустилось' } : { status: 'not_applicable', reason: x.reason }) });
   process.off('SIGINT', stop); process.off('SIGTERM', stop);
 
+  const operations = new Map(catalog.map(x => [x.id, operationsOf(x)]));
+  for (const r of results) r.operations = operations.get(r.id);
   const summary = summarize(catalog.length, results);
   const result = {
     schemaVersion: 1,
@@ -132,7 +142,8 @@ async function main() {
     mkdirSync(opt['report-dir'], { recursive: true });
     const path = join(opt['report-dir'], 'e2e.json');
     writeFileSync(path, JSON.stringify(result, big, 2) + '\n');
-    report.log(`Отчёт: ${path}`);
+    writePage(opt['report-dir'], [{ report: JSON.parse(JSON.stringify(result, big)), dir: '' }]);
+    report.log(`Отчёт: ${path}, ${join(opt['report-dir'], 'e2e.html')}`);
   }
   if (interrupted) setImmediate(() => { process.exitCode = 130; });
   return JSON.parse(JSON.stringify(result, big));
@@ -197,6 +208,41 @@ function kafkaBrokers(): string {
   if (process.env.SPEC_KAFKA_BROKERS) return process.env.SPEC_KAFKA_BROKERS;
   try { return execFileSync(join(process.env.SPEC_TOOLS!, 'scripts/kafka.sh'), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(); }
   catch (e) { throw new Error(`Kafka не запущена: нужен Docker или SPEC_KAFKA_BROKERS (${String((e as any).stderr ?? (e as Error).message).trim()})`); }
+}
+const operationsOf = (x: E2EScenario) => x.steps.map(s => { const sc: any = s.sc; return { name: s.operation, role: (sc.when ?? sc.query ?? sc.read).actor as string }; });
+const url = (p: string) => p.split(sep).map(encodeURIComponent).join('/').replaceAll('%2E%2E', '..');
+function writePage(dir: string, columns: Column[]) {
+  const to = (p: string) => url(relative(resolve(dir), resolve(p)));
+  const book = existsSync('out/html/scenarios.html') ? to('out/html/scenarios.html') : undefined;
+  writeFileSync(join(dir, 'e2e.html'), e2ePage(`${projectOf(loadProfile()).name}: сценарии через сервер`, columns, { ...(book && { book }), source: to('.') ? to('.') + '/' : '' }));
+}
+// Матрица: отчёты этой же модели и этих же сценариев. Другой отчёт остаётся в списке с причиной, но ячеек не заполняет.
+function merge(paths: string[], dir: string, ir: IR, scenarios: string, catalog: E2EScenario[]) {
+  const model = fingerprint(ir), columns = paths.map((p): Column => {
+    const file = p.endsWith('.json') ? p : join(p, 'e2e.json');
+    let r: any;
+    try { r = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { return invalid(`--merge ${p}: ${(e as Error).message}`); }
+    if (r?.schemaVersion !== 1 || !Array.isArray(r.scenarios) || !(r.layers?.http ?? r.layers?.ui)) return invalid(`--merge ${p}: не отчёт e2e (нужен e2e.json, schemaVersion 1)`);
+    const stale = r.model !== model ? 'отчёт снят с другой модели' : r.scenariosHash !== scenarios ? 'с тех пор изменились сценарии' : undefined;
+    const from = relative(resolve(dir), resolve(dirname(file)));
+    return { report: r, dir: from ? url(from) + '/' : '', ...(stale && { stale }) };
+  });
+  for (const [i, c] of columns.entries()) if (c.stale) { const message = `${paths[i]}: ${c.stale}, в матрице не учтён`; report.add({ code: 'e2e.incomplete', source: 'e2e', severity: 'warning', message }, `⚠ ${message}`); }
+  const live = columns.filter(c => !c.stale), bad: string[] = [];
+  const rows = catalog.map(x => {
+    const statuses = live.flatMap(c => c.report.scenarios.filter(s => s.id === x.id).map(s => s.status));
+    if (statuses.some(s => s === 'failed' || s === 'error')) bad.push(x.id);
+    return { id: x.id, statuses, passed: statuses.includes('passed') };
+  });
+  mkdirSync(dir, { recursive: true });
+  writePage(dir, columns);
+  for (const c of live) { const s = layerOf(c.report); report.log(`${columnName(c.report)}: полностью прошли ${s.statuses.passed} из ${s.applicable}`); }
+  const passed = rows.filter(r => r.passed).length;
+  report.log(`Прошли полностью хотя бы в одном прогоне: ${passed} из ${rows.length}`);
+  report.log(`Матрица: ${join(dir, 'e2e.html')}`);
+  if (bad.length) { const message = `не прошли: ${bad.join(', ')}`; report.add({ code: 'e2e.failed', source: 'e2e', severity: 'error', message }, `✖ ${message}`); }
+  if (report.strict && live.length < columns.length) { const message = 'есть устаревшие отчёты'; report.add({ code: 'e2e.strict', source: 'e2e', severity: 'error', message }, `✖ --strict: ${message}`); }
+  return { schemaVersion: 1, runs: columns.map((c, i) => ({ path: paths[i], name: columnName(c.report), ...(c.stale && { stale: c.stale }), layers: c.report.layers })), catalog: rows.length, passed, failed: bad, scenarios: rows };
 }
 const SOURCE = { response: 'ответ сервера', api: 'чтение через API', database: 'база', outbox: 'outbox', broker: 'брокер', timer: 'таймер', ui: 'экран', model: 'сверка с моделью' };
 

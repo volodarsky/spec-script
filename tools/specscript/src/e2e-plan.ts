@@ -26,6 +26,7 @@ export type StepResult = { step: number; operation: string; title?: string; tran
   requests: Request[]; observations: Observation[] };
 export type ScenarioResult = { id: string; title: string; source: { file: string; line?: number }; status: Status; reason?: string; repeat: string;
   required: boolean;   // каждый шаг можно полностью проверить в этих условиях: --strict требует успеха
+  operations?: { name: string; role: string }[];   // что и от чьего имени делает сценарий
    durationMs: number; steps: StepResult[] };
 
 const operationOf = (sc: Scenario) => sc.when?.command ?? sc.query?.view ?? `чтение ${sc.read!.type}`;

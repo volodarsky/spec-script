@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
@@ -58,7 +58,7 @@ test('e2e --list: порядок постоянный, у команд тайм�
   assert.ok(a.result.scenarios.some((s: any) => s.id === 'inv/pay-part' && s.required && s.source.line > 0));
   const timer = a.result.scenarios.find((s: any) => !s.applicable);
   assert.match(timer.reason, /System/);
-  for (const args of [['--нет-такого'], ['--list', '--strict'], ['--scenario', 'нет/такого'], ['--main', './cmd/нет'], ['--main', '../other'], ['--auth', 'basic'], ['--list', '--auth', 'oidc'], ['--list', '--events'], ['--ui', 'x.ts', '--http'], ['--ui', 'x.ts', '--auth', 'oidc'], ['лишнее']])
+  for (const args of [['--нет-такого'], ['--list', '--strict'], ['--scenario', 'нет/такого'], ['--main', './cmd/нет'], ['--main', '../other'], ['--auth', 'basic'], ['--list', '--auth', 'oidc'], ['--list', '--events'], ['--ui', 'x.ts', '--http'], ['--merge', 'нет'], ['--merge', 'нет', '--report-dir', 'x'], ['--merge', 'x', '--http', '--report-dir', 'x'], ['--ui', 'x.ts', '--auth', 'oidc'], ['лишнее']])
     assert.deepEqual(doc(...args).diagnostics.map((d: any) => d.code), ['cli.option'], args.join(' '));
 });
 
@@ -200,4 +200,35 @@ test('e2e --ui: действие и видимый итог на экране, �
   const seen = by['inv/pay-part'].steps[0].observations.filter((o: any) => o.source === 'ui').map((o: any) => o.expectation);
   assert.ok(seen.includes('остаток') && seen.includes('после обновления страницы: остаток'));
   assert.equal(got.layers.ui.statuses.passed, 3);
+});
+
+test('e2e --merge: матрица отчётов — числа из JSON, устаревший отчёт не учтён, разметка в данных остаётся текстом', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'specscript-e2e-merge-'));
+  try {
+    // отчёт без окружения: база недоступна, сценарии пропущены — форма та же
+    spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', '--report-dir', join(dir, 'a')], { cwd: VET, env: { ...env, SPEC_PG_URL: 'postgres://u:p@127.0.0.1:1/x' } });
+    const base = JSON.parse(readFileSync(join(dir, 'a/e2e.json'), 'utf8'));
+    const all = ['passed', 'failed', 'error', 'partial', 'skipped', 'blocked', 'not_applicable'] as const;
+    base.scenarios.forEach((s: any, i: number) => { s.status = i < 7 ? all[i] : 'passed'; });
+    base.scenarios[0].title = '</script><b>x</b>';
+    base.layers.http = summarize(base.scenarios.length, base.scenarios);
+    const save = (name: string, r: any) => { mkdirSync(join(dir, name), { recursive: true }); writeFileSync(join(dir, name, 'e2e.json'), JSON.stringify(r)); };
+    save('a', base);
+    save('oidc', { ...base, environment: { ...base.environment, auth: 'oidc' }, scenarios: base.scenarios.slice(1, 3), layers: { http: summarize(base.scenarios.length, base.scenarios.slice(1, 3)) } });
+    save('old', { ...base, scenariosHash: 'другой' });
+    const r = spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', '--strict', '--json', ...['a', 'oidc', 'old'].flatMap(x => ['--merge', join(dir, x)]), '--report-dir', join(dir, 'm')], { cwd: VET, encoding: 'utf8', env });
+    const d = JSON.parse(r.stdout), html = readFileSync(join(dir, 'm/e2e.html'), 'utf8');
+    assert.equal(r.status, 1);
+    assert.deepEqual(d.diagnostics.map((x: any) => x.code), ['e2e.incomplete', 'e2e.failed', 'e2e.strict']);
+    assert.deepEqual(d.result.failed, base.scenarios.slice(1, 3).map((s: any) => s.id));
+    assert.deepEqual(d.result.scenarios[1].statuses, ['failed', 'failed']);
+    assert.equal(d.result.passed, base.scenarios.length - 6);
+    const page = JSON.parse(/<script type="application\/json" id="data">(.*?)<\/script>/s.exec(html)![1]);
+    assert.deepEqual(page.columns.map((c: any) => c.name), ['сеть', 'сеть + Keycloak', 'сеть']);
+    assert.deepEqual(page.columns[0].layer, base.layers.http);
+    assert.deepEqual(page.columns[2].scenarios, []);
+    assert.match(page.columns[2].stale, /сценарии/);
+    assert.ok(!html.includes('</script><b>'));
+    assert.equal(page.columns[0].scenarios[0].title, '</script><b>x</b>');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
