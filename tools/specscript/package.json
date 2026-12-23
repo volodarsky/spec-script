@@ -24,6 +24,8 @@
     "marked": "18.2.1",
     "parse5": "8.1.1",
     "prettier": "3.10.1",
+    "vscode-languageserver": "10.1.2",
+    "vscode-languageserver-textdocument": "1.0.16",
     "yaml": "2.9.1"
   },
   "devDependencies": {

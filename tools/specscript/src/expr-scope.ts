@@ -38,6 +38,30 @@ export function eventFieldType(ir: any, fromField: (f: any) => T, event: string,
   return t.k === 'ptr' && t.of.k === 'string' ? { k: 'ptr', of: { ...t.of, ref } } : t.k === 'string' ? { ...t, ref } : t;
 }
 
+// Области по владельцу выражения — для проверки модели и для редактора (editor-cel.ts), которому область нужна и там, где
+// выражение ещё не дописано. ir — с параметрами команд (withInputs).
+const selfOf = (an: string): Scope => ({ self: { go: 'x', type: { k: 'model', name: an }, kind: 'self' } });
+const callScope = (ir: any, name: string): Scope => ({ input: { go: 'in', type: { k: 'model', name: `${name}Input` }, kind: 'input' }, ...ACTOR, ...calScope(ir), ...NOW });
+export const recordScope = (ir: any, an: string): Scope => ({ ...selfOf(an), ...readScope(ir.aggregates[an], an), ...ACTOR, ...calScope(ir), ...NOW });   // now — время запроса (#2)
+export function commandScopes(ir: any, an: string, cn: string): { command: Scope; created: Scope; ensures: Scope } {
+  const a = ir.aggregates[an], c = a.commands[cn], self = selfOf(an), base = callScope(ir, cn);
+  const hm: Scope = c.factory ? {} : Object.fromEntries(Object.entries<any>(a.hasMany ?? {})
+    .map(([hn, h]) => [hn, { go: hn, type: { k: 'list', of: { k: 'model', name: h.aggregate } }, kind: 'relation' }]));
+  const command: Scope = c.factory ? { ...relScope({}, '', c), ...base } : { ...self, ...relScope(a, an, c), ...hm, ...base };
+  return {
+    command,
+    created: c.factory ? { ...command, ...self } : command,
+    // @ensures: self — до команды (в фабрике нет), result — после; связей нет (постусловие — о самой записи)
+    ensures: { ...base, ...(c.factory ? {} : self), result: { go: 'x', type: { k: 'model', name: an }, kind: 'result' } },
+  };
+}
+export function viewScopes(ir: any, an: string, vn: string): { guard: Scope; record: Scope } {
+  const a = ir.aggregates[an], base = callScope(ir, vn);
+  return { guard: { ...base, ...relScope({}, '', a.views[vn]) }, record: { ...base, ...selfOf(an), ...readScope(a, an) } };
+}
+export const itemScope = (aggregate: string): Scope => ({ item: { go: 'item', type: { k: 'model', name: aggregate }, kind: 'item' } });
+export const notifyScope = (ir: any, event: string): Scope => ({ ...eventScope(ir, event), ...NOW });
+
 export function scopedExpressions(ir0: IR): ScopedExpr[] {
   const ir: any = withInputs(ir0);
   const { fromField } = createCelTyped(ir);
@@ -49,23 +73,19 @@ export function scopedExpressions(ir0: IR): ScopedExpr[] {
   const eventT = (event: string, f: string) => eventFieldType(ir, fromField, event, f);
 
   for (const [an, a] of Object.entries<any>(ir.aggregates)) {
-    const self: Scope = { self: { go: 'x', type: { k: 'model', name: an }, kind: 'self' } };
+    const self = selfOf(an);
     for (const i of a.invariants ?? []) add(`${an}.@invariant.${i.id}`, i.expr, self, { aggregate: an, kind: 'invariant', name: i.id }, { k: 'bool' });
     for (const i of a.checks ?? []) add(`${an}.@check.${i.id}`, i.expr, self, { aggregate: an, kind: 'check', name: i.id }, { k: 'bool' });
     (a.uniqueBy ?? []).forEach((u: any, i: number) => add(`${an}.@uniqueBy#${i}.when`, u.when, self, { aggregate: an, kind: 'uniqueBy' }, { k: 'bool' }));
     (a.indexes ?? []).forEach((u: any, i: number) => add(`${an}.@indexBy#${i}.when`, u.when, self, { aggregate: an, kind: 'indexBy' }, { k: 'bool' }));
     for (const [d, e] of Object.entries(a.derived ?? {})) add(`${an}.@derived.${d}`, e, self, { aggregate: an, kind: 'derived', name: d });
-    const readSc: Scope = { ...self, ...readScope(a, an), ...ACTOR, ...calScope(ir), ...NOW };   // now — время запроса (#2)
+    const readSc = recordScope(ir, an);
     (a.read?.guards ?? []).forEach((g: string, i: number) => add(`${an}.@readGuard#${i}`, g, readSc, { aggregate: an, kind: 'read' }, { k: 'bool' }));
 
     for (const [cn, c] of Object.entries<any>(a.commands ?? {})) {
       const op = `${an}.${cn}`;
       const owner = (extra: Partial<Owner> = {}): Owner => ({ aggregate: an, kind: 'command', name: cn, ...extra });
-      const base: Scope = { input: { go: 'in', type: { k: 'model', name: `${cn}Input` }, kind: 'input' }, ...ACTOR, ...calScope(ir), ...NOW };
-      const hm: Scope = c.factory ? {} : Object.fromEntries(Object.entries<any>(a.hasMany ?? {})
-        .map(([hn, h]) => [hn, { go: hn, type: { k: 'list', of: { k: 'model', name: h.aggregate } }, kind: 'relation' }]));
-      const sc: Scope = c.factory ? { ...relScope({}, '', c), ...base } : { ...self, ...relScope(a, an, c), ...hm, ...base };
-      const csc: Scope = c.factory ? { ...sc, ...self } : sc;
+      const { command: sc, created: csc, ensures: ensSc } = commandScopes(ir, an, cn);
       (c.guards ?? []).forEach((g: any, i: number) => {
         const rc = ruleCall(ir, g.expr);
         if (!rc) return add(`${op}.@guard#${i}`, g.expr, sc, owner(), { k: 'bool' });
@@ -76,8 +96,6 @@ export function scopedExpressions(ir0: IR): ScopedExpr[] {
       add(`${op}.@factory.id`, c.factory?.id, sc, owner(), { k: 'string' });
       // @let — само выражение, без сужения места использования (там имя уже раскрыто); не часть чтений команды
       for (const [ln, l] of Object.entries<any>(c.lets ?? {})) add(`${op}.@let.${ln}`, l.expr, sc, { aggregate: an, kind: 'let', name: `${cn}.${ln}` });
-      // @ensures: self — до команды (в фабрике нет), result — после; связей нет (постусловие — о самой записи)
-      const ensSc: Scope = { ...base, ...(c.factory ? {} : self), result: { go: 'x', type: { k: 'model', name: an }, kind: 'result' } };
       for (const e of c.ensures ?? []) add(`${op}.@ensures.${e.id}`, e.expr, ensSc, { aggregate: an, kind: 'ensures', name: `${cn}.${e.id}` }, { k: 'bool' });
       (c.branches ?? []).forEach((b: any, bi: number) => {
         const br = `${op}#${bi}`, bw = b.when;
@@ -89,7 +107,7 @@ export function scopedExpressions(ir0: IR): ScopedExpr[] {
             const each = key === 'invokesEach';
             const rel = relOrMany(a, c, inv.relation);
             if (!rel) return;
-            const isc: Scope = each ? { ...sc, item: { go: 'item', type: { k: 'model', name: rel.aggregate }, kind: 'item' } } : csc;
+            const isc: Scope = each ? { ...sc, ...itemScope(rel.aggregate) } : csc;
             const o = owner({ branch: bi, ...(each ? { invoke: inv.relation } : {}) });
             const target = ir.aggregates[rel.aggregate]?.commands[inv.command];
             add(`${br}.${key}#${ii}.when`, inv.when, isc, o, { k: 'bool' }, bw);
@@ -115,9 +133,7 @@ export function scopedExpressions(ir0: IR): ScopedExpr[] {
     for (const [vn, v] of Object.entries<any>(a.views ?? {})) {
       const op = `${an}.${vn}`;
       const owner = (part: 'guard' | 'record'): Owner => ({ aggregate: an, kind: 'view', name: vn, part });
-      const base: Scope = { input: { go: 'in', type: { k: 'model', name: `${vn}Input` }, kind: 'input' }, ...ACTOR, ...calScope(ir), ...NOW };
-      const guardSc: Scope = { ...base, ...relScope({}, '', v) };
-      const itemSc: Scope = { ...base, ...self, ...readScope(a, an) };
+      const { guard: guardSc, record: itemSc } = viewScopes(ir, an, vn);
       (v.guards ?? []).forEach((g: any, i: number) => add(`${op}.@guard#${i}`, g.expr, guardSc, owner('guard'), { k: 'bool' }));
       add(`${op}.@filter`, v.filter, itemSc, owner('record'), { k: 'bool' });
       const pm = v.projection && ir.types[v.projection.model];
@@ -132,7 +148,7 @@ export function scopedExpressions(ir0: IR): ScopedExpr[] {
   }
   for (const key of ['notify', 'unnotify'] as const)
     (ir[key] ?? []).forEach((n: any, i: number) => {
-      const sc: Scope = { ...eventScope(ir, n.event), ...NOW };
+      const sc = notifyScope(ir, n.event);
       const owner: Owner = { aggregate: '', kind: 'notify', event: n.event, notify: key, name: String(i) };
       for (const f of ['when', 'to', 'text', 'link', 'key'])
         add(`@${key}#${i}(${n.event}).${f}`, n[f], sc, owner, f === 'when' ? { k: 'bool' } : undefined, f === 'when' ? undefined : n.when);

@@ -34,6 +34,15 @@ node -e '
 diff -r -x node_modules -x package.json -x package-lock.json -x go.mod "$EX" "$W/p" \
   || { echo "✖ собранный пакет генерирует не то же, что рабочая копия"; exit 1; }
 
+# lsp из пакета: сервер отвечает на initialize и завершается по exit
+node -e '
+  const p = require("node:child_process").spawn(process.execPath, ["node_modules/@specdev/specscript/bin/specscript.js", "lsp", "--stdio"], { stdio: ["pipe", "pipe", "inherit"] });
+  const send = m => { const b = JSON.stringify({ jsonrpc: "2.0", ...m }); p.stdin.write(`Content-Length: ${Buffer.byteLength(b)}\r\n\r\n${b}`); };
+  let out = "", asked = false;
+  const timer = setTimeout(() => { p.kill(); console.error("✖ lsp не ответил: " + out); process.exit(1); }, 30000);
+  p.stdout.on("data", d => { out += d; if (!asked && out.includes("definitionProvider")) { asked = true; send({ id: 2, method: "shutdown" }); send({ method: "exit" }); } });
+  p.on("exit", () => { clearTimeout(timer); if (!asked) { console.error("✖ lsp завершился без ответа: " + out); process.exit(1); } console.log("✔ lsp"); });
+  send({ id: 1, method: "initialize", params: { processId: process.pid, rootUri: null, capabilities: {} } });'
 # play из пакета: страница и итог команды; сервер — свой, останавливается сразу
 node -e '
   const assert = require("node:assert/strict");

@@ -85,6 +85,7 @@ specscript impact <цель> [--json]              # что зависит от 
 specscript parity [--include-reads] [--postgres] [--json]   # симулятор и исполняемый Go на одинаковых входах
     [--scenario <id>] [--cases <0–100>] [--seed <n>]   #   один сценарий; дополнительные граничные входы и их seed
     [--save <файл>] [--replay <файл>]          #   сохранить первое расхождение; повторить сохранённое
+specscript lsp                          # языковой сервер для редактора (docs/editor.md)
 specscript play [--port N] [--no-open]   # исследование в браузере: изменить вход и увидеть проверки, ветку, итог
 specscript explore [--command А.К | --scenario id] [--seed S] [--budget N] [--depth N] [--json]  # поиск контрпримеров
     [--go | --postgres] [--mutants [--only id,…]] [--save <файл>] [--replay <файл>]   #   с Go; для выживших мутаций
@@ -142,6 +143,10 @@ specscript verify [--strict|--ci] # всё: сценарии напрямую, �
 - В схему входят таблицы и ограничения из DDL генератора. SQL-дополнения проекта и миграции `impl/` рассматриваются отдельно. Без JavaScript остаются статические схемы и ссылки на описания.
 
 В репозитории после установки зависимостей `examples/vetclinic/web` команда `node tools/specscript/scripts/check-diagrams.mjs` проверяет оба примера в Chrome.
+
+### Редактор
+
+Подсказки, переход и поиск использований в условиях CEL и сценариях — [расширение VS Code и `specscript lsp`](docs/editor.md).
 
 ### Диагностики для редактора и CI
 

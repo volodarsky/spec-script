@@ -1,0 +1,72 @@
+{
+  "name": "specscript-vscode",
+  "displayName": "SpecScript",
+  "description": "Подсказки, переход к определению и поиск использований в условиях CEL и сценариях SpecScript",
+  "version": "0.1.0",
+  "publisher": "specdev",
+  "private": true,
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/volodarsky/spec-script.git",
+    "directory": "tools/specscript/editors/vscode"
+  },
+  "engines": {
+    "vscode": "^1.91.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "workspaceContains:**/profile.yaml"
+  ],
+  "extensionDependencies": [
+    "typespec.typespec-vscode"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Сервер — команда specscript, установленная в самом проекте."
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "specscript.restart",
+        "title": "Перезапустить языковой сервер",
+        "category": "SpecScript"
+      }
+    ],
+    "configuration": {
+      "title": "SpecScript",
+      "properties": {
+        "specscript.nodePath": {
+          "type": "string",
+          "default": "node",
+          "scope": "machine",
+          "description": "Node.js, которым запускается сервер: имя команды или полный путь."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "[typespec]": {
+        "editor.quickSuggestions": {
+          "other": "on",
+          "comments": "off",
+          "strings": "on"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "esbuild extension.js --bundle --platform=node --format=cjs --target=node20 --external:vscode --outfile=dist/extension.js",
+    "package": "npm run build && vsce package --no-dependencies --allow-missing-repository --out specscript.vsix"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
+    "vscode-languageclient": "10.1.2"
+  }
+}
