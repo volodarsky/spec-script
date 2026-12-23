@@ -3,12 +3,14 @@
 // отказ первой не покрывает вторую; две проверки с одним кодом отказа считаются порознь (id — место, а не код).
 import type { IR } from '../lib.ts';
 import type { SourcePoint } from '../command-ir.ts';
+import { siteAddresses } from '../addresses.ts';
 import { ruleCall } from '../cel-go.ts';
 import { freeIdentifiers } from '../dependencies.ts';
 
 export type CheckKind = 'guard' | 'param' | 'readGuard';
 export type CheckCoverage = {
   id: string;                 // место: «Агрегат.Команда.@guard#i», «Агрегат.Представление.@guard#i», «Агрегат.@readGuard#i»
+  address: string;            // устойчивый адрес (addresses.ts): не меняется от вставки соседних проверок
   kind: CheckKind;
   aggregate: string;
   command?: string; view?: string;
@@ -24,8 +26,8 @@ export type CheckCoverage = {
 export type CheckHits = Map<string, { passed: Set<string>; refused: Set<string> }>;
 
 export function checkCoverage(ir: IR, hits: CheckHits): CheckCoverage[] {
-  const out: CheckCoverage[] = [];
-  const add = (c: Omit<CheckCoverage, 'passed' | 'refused' | 'written' | 'rules' | 'location'>) => {
+  const out: CheckCoverage[] = [], addresses = siteAddresses(ir);
+  const add = (c: Omit<CheckCoverage, 'address' | 'passed' | 'refused' | 'written' | 'rules' | 'location'>) => {
     // как написано — по месту (13); старый снимок без checkWritten — выражение как в IR, имя правила не угадывается
     const own = ir.checkWritten?.[c.id];
     const written = own ?? c.expr;
@@ -37,7 +39,7 @@ export function checkCoverage(ir: IR, hits: CheckHits): CheckCoverage[] {
     const h = hits.get(c.id);
     // команды справочника (@dictionary) — без своих декораторов: место — объявление команды
     const location = ir.checkSources?.[c.id] ?? ir.commandSources?.[`${c.aggregate}.${c.command ?? c.view}`]?.declaration;
-    out.push({ ...c, written, rules, ...(location ? { location } : {}), passed: [...h?.passed ?? []].sort(), refused: [...h?.refused ?? []].sort() });
+    out.push({ ...c, address: addresses.get(c.id)!, written, rules, ...(location ? { location } : {}), passed: [...h?.passed ?? []].sort(), refused: [...h?.refused ?? []].sort() });
   };
   // ограничения параметра — в порядке параметров, у параметра — в порядке записи (как в ir.ts)
   const guards = (aggregate: string, owner: 'command' | 'view', name: string, t: any) => {

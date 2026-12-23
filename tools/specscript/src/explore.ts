@@ -20,6 +20,7 @@ import { DEFAULT_AT, givenIds, loadIR, ownerOf, resolveScenarioIds, type Command
 import { loadProfile } from './rel.ts';
 import type { SourcePoint } from './command-ir.ts';
 import { difference, shrink } from './parity-cases.ts';
+import { addressId, isNumbered } from './addresses.ts';
 import { comparable, unorderedLists, type Unordered } from './parity-compare.ts';
 import { markProblem } from './generation.ts';
 import { relatedCommands } from './impact.ts';
@@ -528,7 +529,7 @@ export async function exploreMutants(report: Report, ir: IR, files: LoadedScenar
   const want = only?.split(',').map(x => x.trim()).filter(Boolean);
   if (want) {
     const unknown = want.filter(id => !ms.some(m => m.id === id));
-    if (unknown.length) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: `нет мутации ${unknown.join(', ')} (список — specscript mutate --json)` });
+    if (unknown.length) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: `нет мутации ${unknown.map(id => { const to = isNumbered(id) && addressId(ir, id); return id + (to ? ` — теперь ${to}` : ''); }).join(', ')} (список — specscript mutate --json)` });
     ms = ms.filter(m => want.includes(m.id));
   }
   if (opt.command) ms = ms.filter(m => { const c = mutantCommand(ir, m.id); return c && `${c.type}.${c.command}` === opt.command; });
@@ -618,7 +619,8 @@ async function main(report: Report, argv: string[], dir: string) {
     if (rp.guarantee.kind === 'mutant') {
       // находка мутанта: та же мутация модели (по id), та же последовательность — модель и мутант снова расходятся
       const { modelMutations } = await import('./mutate.ts');
-      const mm = modelMutations(ir).find(x => x.id === rp.guarantee.id);
+      // повтор 1.24 и раньше — с номером: модель та же, поэтому перевод точный
+      const mm = modelMutations(ir).find(x => x.id === addressId(ir, String(rp.guarantee.id)));
       if (!mm) return replayError(`в модели нет мутации ${rp.guarantee.id}`);
       const mut = structuredClone(ir);
       mm.apply(mut);

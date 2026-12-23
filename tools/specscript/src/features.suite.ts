@@ -4846,6 +4846,13 @@ ${body}`;
   assert.equal(doc.ok, true, JSON.stringify(doc.diagnostics));
   const by = Object.fromEntries(doc.result.checks.map((c: any) => [c.id, c]));
   assert.deepEqual(Object.keys(by), ['Note.@readGuard#0', 'Note.Touch.@guard#0', 'Note.Touch.@guard#1', 'Note.Touch.@guard#2']);
+  const adr = (id: string) => by[id].address as string;
+  assert.deepEqual([adr('Note.@readGuard#0'), adr('Note.Touch.@guard#0')], ['Note.@readGuard', 'Note.Touch.@guard.amount.HasUsers']);
+  // две проверки с одним кодом: адреса разные, check просит имена
+  assert.match(adr('Note.Touch.@guard#1'), /^Note\.Touch\.@guard\.Closed~[0-9a-f]{6}$/);
+  assert.match(adr('Note.Touch.@guard#2'), /^Note\.Touch\.@guard\.Closed~[0-9a-f]{6}$/);
+  assert.notEqual(adr('Note.Touch.@guard#1'), adr('Note.Touch.@guard#2'));
+  assert.ok(doc.diagnostics.some((d: any) => d.code === 'model.remark' && /^Note\.Touch\.@guard\.Closed: один адрес у нескольких проверок/.test(d.message)), JSON.stringify(doc.diagnostics));
   const p = (id: string) => [by[id].passed, by[id].refused];
   assert.deepEqual(p('Note.Touch.@guard#0'), [['closed', 'ok'], ['too-much']]);
   assert.deepEqual([by['Note.Touch.@guard#0'].kind, by['Note.Touch.@guard#0'].param, by['Note.Touch.@guard#0'].constraint], ['param', 'amount', 'atMost']);
@@ -4981,27 +4988,27 @@ interface Bills {
   assert.equal(doc.ok, true, JSON.stringify(doc.diagnostics.filter((d: any) => d.severity === 'error')));
   const by = Object.fromEntries(doc.result.mutations.map((m: any) => [m.id, m]));
   // граница не проверена: amount = 1 нет в сценариях — «>= 1» → «> 1» выживает
-  assert.equal(by['cmp:Bill.Pay.@guard#0:0'].status, 'survived');
-  assert.equal(by['cmp:Bill.Pay.@guard#0:0'].location.file, 'tsp/main.tsp');
-  assert.deepEqual(by['true:Bill.Pay.@guard#0'].scenarios, ['zero']);
+  assert.equal(by['cmp:Bill.Pay.@guard.TooSmall:0'].status, 'survived');
+  assert.equal(by['cmp:Bill.Pay.@guard.TooSmall:0'].location.file, 'tsp/main.tsp');
+  assert.deepEqual(by['true:Bill.Pay.@guard.TooSmall'].scenarios, ['zero']);
   // сумма события — внесённая вместо принятой: обнаруживается по данным события (paid не меняется)
   assert.deepEqual(by['event-input:Bill.Pay.@eventField.Paid.amount'].scenarios, ['over']);
-  assert.deepEqual(by['drop-event:Bill.Pay#0.Paid'].scenarios, ['over', 'part']);
+  assert.deepEqual(by['drop-event:Bill.Pay.@branch.else.Paid'].scenarios, ['over', 'part']);
   assert.equal(by['else:Bill.Pay.@effect.paid:0'].status, 'killed');
-  assert.ok(doc.diagnostics.some((d: any) => d.code === 'mutate.survived' && /cmp:Bill\.Pay\.@guard#0:0/.test(d.message)));
+  assert.ok(doc.diagnostics.some((d: any) => d.code === 'mutate.survived' && /cmp:Bill\.Pay\.@guard\.TooSmall:0/.test(d.message)));
   assert.equal(doc.result.summary.new, doc.result.summary.survived);
   // --strict: новые выжившие — ошибка; --record — известные; эквивалентная — с причиной
   assert.equal(jsonCLI(dir, 'mutate', '--strict').ok, false);
   assert.ok(specscript(dir, 'mutate', '--record').ok);
   const yaml = readFileSync(join(dir, 'mutations.yaml'), 'utf8');
-  assert.match(yaml, /known:\n(\s+- .+\n)*\s+- cmp:Bill\.Pay\.@guard#0:0/);
+  assert.match(yaml, /known:\n(\s+- .+\n)*\s+- cmp:Bill\.Pay\.@guard\.TooSmall:0/);
   const strict = jsonCLI(dir, 'mutate', '--strict');
   assert.equal(strict.ok, true, JSON.stringify(strict.diagnostics.filter((d: any) => d.severity === 'error')));
   assert.equal(strict.result.summary.new, 0);
-  writeFileSync(join(dir, 'mutations.yaml'), yaml.replace(/equivalent: \[\]/, 'equivalent:\n  - id: true:Bill.Pay.@guard#0\n    why: проверка\n  - id: cmp:Bill.Pay.@guard#0:0\n    why: граница не важна'));
-  const eq = jsonCLI(dir, 'mutate', '--only', 'cmp:Bill.Pay.@guard#0:0,true:Bill.Pay.@guard#0');
-  assert.deepEqual(eq.result.mutations.map((m: any) => [m.id, m.status]), [['cmp:Bill.Pay.@guard#0:0', 'equivalent'], ['true:Bill.Pay.@guard#0', 'killed']]);
-  assert.ok(eq.diagnostics.some((d: any) => d.code === 'mutate.exception' && /true:Bill\.Pay\.@guard#0 — теперь обнаруживается/.test(d.message)));
+  writeFileSync(join(dir, 'mutations.yaml'), yaml.replace(/equivalent: \[\]/, 'equivalent:\n  - id: true:Bill.Pay.@guard.TooSmall\n    why: проверка\n  - id: cmp:Bill.Pay.@guard.TooSmall:0\n    why: граница не важна'));
+  const eq = jsonCLI(dir, 'mutate', '--only', 'cmp:Bill.Pay.@guard.TooSmall:0,true:Bill.Pay.@guard.TooSmall');
+  assert.deepEqual(eq.result.mutations.map((m: any) => [m.id, m.status]), [['cmp:Bill.Pay.@guard.TooSmall:0', 'equivalent'], ['true:Bill.Pay.@guard.TooSmall', 'killed']]);
+  assert.ok(eq.diagnostics.some((d: any) => d.code === 'mutate.exception' && /true:Bill\.Pay\.@guard\.TooSmall — теперь обнаруживается/.test(d.message)));
   assert.match(eq.result.replay, /^npx specscript mutate --only /);
   // без причины — ошибка файла; неизвестный id в --only — ошибка опции
   writeFileSync(join(dir, 'mutations.yaml'), 'equivalent:\n  - id: x\n');
@@ -5046,9 +5053,9 @@ interface Notes {
 `));
   const doc = jsonCLI(dir, 'mutate');
   const drops = doc.result.mutations.filter((m: any) => m.operator === 'drop-event');
-  assert.deepEqual(drops.map((m: any) => [m.id, m.status]), [['drop-event:Note.Edit#0.Edited', 'killed']]);
+  assert.deepEqual(drops.map((m: any) => [m.id, m.status]), [['drop-event:Note.Edit.@branch.else.Edited', 'killed']]);
   assert.equal(new Set(doc.result.mutations.map((m: any) => m.id)).size, doc.result.mutations.length);
-  assert.equal(jsonCLI(dir, 'mutate', '--only', 'drop-event:Note.Edit#0.Edited').result.mutations.length, 1);
+  assert.equal(jsonCLI(dir, 'mutate', '--only', 'drop-event:Note.Edit.@branch.else.Edited').result.mutations.length, 1);
   if (!HAS_GO) return;
   assert.ok(specscript(dir, 'gen').ok);
   // обёртка go: первый go test (исходный прогон) — настоящий, следующие — код 2 без вывода
@@ -9552,7 +9559,7 @@ test('1.13.1: наблюдения (diff, parity) — then.unchanged с имен
 
 test('explore (F03, M5): --mutants — выжившие мутации модели: отличающий вход, черновик, повтор; эквивалентная не отличена', () => {
   const dir = vetCopy();
-  const ids = ['cmp:Invoice.PayByInsurance.@guard#1:0', 'true:Invoice.PayByInsurance.@guard#2', 'true:Invoice.CancelInvoice.@guard#0', 'cmp:Invoice.Pay.@effect.paid:0'];
+  const ids = ['cmp:Invoice.PayByInsurance.@guard.amount.AmountInvalid:0', 'true:Invoice.PayByInsurance.@guard.NotClinicStaff', 'true:Invoice.CancelInvoice.@guard.reason.ReasonEmpty', 'cmp:Invoice.Pay.@effect.paid:0'];
   // в примере эти пробелы закрыты сценариями (после 1.15.1, решение человека): в копии — снова открыты и известны (known)
   const inv = join(dir, 'spec/invoice.scenarios.yaml');
   writeFileSync(inv, readFileSync(inv, 'utf8').split(/\n(?= {2}- id: )/)

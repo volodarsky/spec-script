@@ -247,8 +247,9 @@ extern dec readBy(target: Model, ...actors: EnumMember[]);
  * Условие чтения по id на CEL: self, его связи (@ref, @refs, @hasMany), actor (actor.id, actor.role). Можно несколько — все должны выполняться.
  * Ложно — NotFound (404): чужой агрегат неотличим от несуществующего.
  * now — время запроса, как в @filter (date(now) — сегодня); в сценарии чтения — read.at.
+ * name — имя условия, если их несколько: адрес для ссылок и mutations.yaml (docs/model.md, «Адреса проверок и веток»).
  */
-extern dec readGuard(target: Model, expr: valueof string);
+extern dec readGuard(target: Model, expr: valueof string, name?: valueof string);
 
 /** Агрегат по id не читается снаружи: только представления. Service.Get<Агрегат> (без участника) — для impl. */
 extern dec noRead(target: Model);
@@ -298,8 +299,10 @@ extern dec forbidden(target: Operation, state: EnumMember, error: Model);
  * и actor.id — кто именно выполняет команду (в сценарии — `as:` рядом с `by:`), actor.role — его роль.
  * Необязательное поле — только после has() в том же выражении: has(self.f) && …, !has(self.f) || …, has(self.f) ? … : ….
  * Строки: trim(), lowerAscii(), lower() (Unicode), matches('литерал RE2'), startsWith/endsWith/contains, size() — в символах (README инструментов).
+ * name — имя проверки, нужно, только если та же ошибка есть у другой проверки операции: @guard("…", NotYourPet, "ownPet").
+ * Это адрес для ссылок и mutations.yaml, а не текст для читателя; без имени адрес — код ошибки.
  */
-extern dec guard(target: Operation, expr: valueof string, error: Model);
+extern dec guard(target: Operation, expr: valueof string, error: Model, name?: valueof string);
 
 /**
  * Формальный эффект команды: поле self <- CEL (по состоянию до команды). Вместе с @branch — общий эффект всех веток
@@ -399,10 +402,11 @@ extern dec creates(target: Operation, aggregate: Model, state: EnumMember, opts:
 
 /**
  * Ветка команды. Ветки проверяются сверху вниз, срабатывает первая подходящая.
- * opts: { when?, to, emits, set?: { поле: CEL }, invokes?: "связь.Команда" | [{ command: "связь.Команда", args? }], args?: { параметр: CEL },
+ * opts: { name?, when?, to, emits, set?: { поле: CEL }, invokes?: "связь.Команда" | [{ command: "связь.Команда", args? }], args?: { параметр: CEL },
  *         invokesEach?: { command: "связь.Команда", when?, args? } (или список таких) — команда каждого из связи @refs или @hasMany; в when
  *           (каким из них) и args — item, текущий агрегат. Короче: invokesEach: "связь.Команда" (без условия и параметров),
  *         creates?: { aggregate, status, link?, backlink?, copy?, set?, id?, emits? } }
+ * name — имя ветки: адрес для ссылок и mutations.yaml; без имени — статус to, same (статус прежний) или else (без условия).
  * emits — события о самом агрегате, creates.emits — о созданном. Поля события заполняются по имени:
  * <агрегат>Id — ID, иначе поле агрегата после команды (в том числе вычисляемое), иначе параметр команды;
  * у события о самом агрегате @eventField команды — важнее имени.

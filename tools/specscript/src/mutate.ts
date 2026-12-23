@@ -15,20 +15,22 @@ import { reportFor } from './diagnostics.ts';
 import { loadScenarioSet, scenarioFailures, type LoadedScenarios } from './check.ts';
 import { branchesOf, parseIR, type IR } from './lib.ts';
 import { goPath } from './rel.ts';
+import { addressId, isNumbered, siteAddresses } from './addresses.ts';
 import { expressionIndex } from './expr-scope.ts';
 import type { SourcePoint } from './command-ir.ts';
 
 export type Mutation = {
-  id: string;                 // устойчивый: вид:место[:номер] — для повтора (--only) и исключений (mutations.yaml)
+  id: string;                 // устойчивый: вид:адрес[:номер в выражении] (addresses.ts) — для повтора (--only) и исключений (mutations.yaml)
   operator: string;
   by: 'check' | 'go test';    // кто должен обнаружить
   description: string;
+  expr?: string;              // изменяемое выражение
   location?: SourcePoint;
   apply: (ir: IR) => void;    // мутации модели: меняет копию IR
   file?: string; edit?: (text: string) => string;   // мутации Go: файл в go/ и правка текста
 };
 export type Status = 'killed' | 'survived' | 'equivalent' | 'invalid' | 'error';
-export type MutationResult = Omit<Mutation, 'apply' | 'edit'> & { status: Status; known?: boolean; scenarios?: string[]; tests?: string[]; why?: string; message?: string };
+export type MutationResult = Omit<Mutation, 'apply' | 'edit' | 'expr'> & { status: Status; known?: boolean; scenarios?: string[]; tests?: string[]; why?: string; message?: string };
 
 // ---------- мутации модели ----------
 const FLIP: Record<string, string> = { '<=': '<', '<': '<=', '>=': '>', '>': '>=', '==': '!=', '!=': '==' };
@@ -93,26 +95,26 @@ function exprVariants(expr: string): { op: string; k: number; text: string; what
 }
 
 export function modelMutations(ir: IR): Mutation[] {
-  const out: Mutation[] = [];
+  const out: Mutation[] = [], adr = siteAddresses(ir), at = (s: string) => adr.get(s)!;
   const cs = (op: string) => ir.commandSources?.[op];
   // выражение по месту: get/set на копии IR (по тем же ключам)
   const site = (id: string, label: string, expr: string, set: (ir: IR, e: string) => void, location?: SourcePoint, guard = false) => {
     for (const v of exprVariants(expr))
-      out.push({ id: `${v.op}:${id}:${v.k}`, operator: v.op, by: 'check', description: `${label}: ${v.what}`, location, apply: x => set(x, v.text) });
+      out.push({ id: `${v.op}:${id}:${v.k}`, operator: v.op, by: 'check', description: `${label}: ${v.what}`, expr, location, apply: x => set(x, v.text) });
     if (guard && expr !== 'true')
-      out.push({ id: `true:${id}`, operator: 'true', by: 'check', description: `${label}: условие всегда выполнено`, location, apply: x => set(x, 'true') });
+      out.push({ id: `true:${id}`, operator: 'true', by: 'check', description: `${label}: условие всегда выполнено`, expr, location, apply: x => set(x, 'true') });
   };
   for (const [an, a] of Object.entries<any>(ir.aggregates)) {
-    (a.read?.guards ?? []).forEach((g: string, i: number) => site(`${an}.@readGuard#${i}`, `${an} @readGuard`, g,
+    (a.read?.guards ?? []).forEach((g: string, i: number) => site(at(`${an}.@readGuard#${i}`), `${an} @readGuard`, g,
       (x, e) => { (x.aggregates[an] as any).read.guards[i] = e; }, ir.checkSources?.[`${an}.@readGuard#${i}`], true));
     for (const [vn, v] of Object.entries<any>(a.views ?? {})) {
-      (v.guards ?? []).forEach((g: any, i: number) => site(`${an}.${vn}.@guard#${i}`, `${an}.${vn} @guard → ${g.error}`, g.expr,
+      (v.guards ?? []).forEach((g: any, i: number) => site(at(`${an}.${vn}.@guard#${i}`), `${an}.${vn} @guard → ${g.error}`, g.expr,
         (x, e) => { (x.aggregates[an] as any).views[vn].guards[i].expr = e; }, ir.checkSources?.[`${an}.${vn}.@guard#${i}`], true));
       if (v.filter) site(`${an}.${vn}.@filter`, `${an}.${vn} @filter`, v.filter, (x, e) => { (x.aggregates[an] as any).views[vn].filter = e; });
     }
     for (const [cn, c] of Object.entries<any>(a.commands)) {
       const op = `${an}.${cn}`, src = cs(op);
-      (c.guards ?? []).forEach((g: any, i: number) => site(`${op}.@guard#${i}`, `${op} ${g.param ? `${g.param}: ограничение` : '@guard'} → ${g.error}`, g.expr,
+      (c.guards ?? []).forEach((g: any, i: number) => site(at(`${op}.@guard#${i}`), `${op} ${g.param ? `${g.param}: ограничение` : '@guard'} → ${g.error}`, g.expr,
         (x, e) => { (x.aggregates[an] as any).commands[cn].guards[i].expr = e; }, ir.checkSources?.[`${op}.@guard#${i}`] ?? src?.declaration, true));
       const bs: any[] = branchesOf(c);
       // эффект, одинаковый во всех ветках (@effect), — одно место; свой у ветки — по ветке
@@ -121,19 +123,19 @@ export function modelMutations(ir: IR): Mutation[] {
         const exprs = bs.map(b => b.set?.[f]);
         if (exprs.every(e => e === exprs[0]))
           site(`${op}.@effect.${f}`, `${op} эффект ${f}`, exprs[0], (x, e) => { for (const b of (x.aggregates[an] as any).commands[cn].branches) b.set[f] = e; }, src?.effects?.[f] ?? src?.declaration);
-        else bs.forEach((b, bi) => b.set?.[f] !== undefined && site(`${op}#${bi}.set.${f}`, `${op} ветка ${bi + 1}, эффект ${f}`, b.set[f],
+        else bs.forEach((b, bi) => b.set?.[f] !== undefined && site(`${at(`${op}#${bi}`)}.set.${f}`, `${op} ветка ${bi + 1}, эффект ${f}`, b.set[f],
           (x, e) => { (x.aggregates[an] as any).commands[cn].branches[bi].set[f] = e; }, src?.effects?.[f] ?? src?.branches[bi] ?? src?.declaration));
       }
       bs.forEach((b, bi) => {
-        if (b.when) site(`${op}#${bi}.when`, `${op} условие ветки ${bi + 1}`, b.when, (x, e) => { (x.aggregates[an] as any).commands[cn].branches[bi].when = e; }, src?.branches[bi]);
+        if (b.when) site(`${at(`${op}#${bi}`)}.when`, `${op} условие ветки ${bi + 1}`, b.when, (x, e) => { (x.aggregates[an] as any).commands[cn].branches[bi].when = e; }, src?.branches[bi]);
         // порядок веток: первая подходящая выигрывает. Меняем местами условную и ветку «иначе»: две условные с
         // непересекающимися условиями (active / !active) от порядка не зависят — такая мутация была бы эквивалентной
         if (bi + 1 < bs.length && !b.when !== !bs[bi + 1].when)
-          out.push({ id: `swap:${op}#${bi}`, operator: 'swap', by: 'check', description: `${op}: ветки ${bi + 1} и ${bi + 2} местами`, location: src?.branches[bi] ?? src?.declaration,
+          out.push({ id: `swap:${at(`${op}#${bi}`)}`, operator: 'swap', by: 'check', description: `${op}: ветки ${bi + 1} и ${bi + 2} местами`, location: src?.branches[bi] ?? src?.declaration,
             apply: x => { const br = (x.aggregates[an] as any).commands[cn].branches; [br[bi], br[bi + 1]] = [br[bi + 1], br[bi]]; } });
         // один id на пару «ветка, вид события»: мутация убирает все публикации этого вида (повтор в emits — одна мутация)
         for (const ev of new Set(b.emits ?? []))
-          out.push({ id: `drop-event:${op}#${bi}.${ev}`, operator: 'drop-event', by: 'check', description: `${op} ветка ${bi + 1}: событие ${ev} не публикуется`, location: src?.emits ?? src?.branches[bi] ?? src?.declaration,
+          out.push({ id: `drop-event:${at(`${op}#${bi}`)}.${ev}`, operator: 'drop-event', by: 'check', description: `${op} ветка ${bi + 1}: событие ${ev} не публикуется`, location: src?.emits ?? src?.branches[bi] ?? src?.declaration,
             apply: x => { const br = (x.aggregates[an] as any).commands[cn].branches[bi]; br.emits = br.emits.filter((e: string) => e !== ev); } });
       });
       // поле события: своё выражение и подмена одноимённым параметром (сумма события — внесённая, а не принятая)
@@ -238,7 +240,7 @@ function pick<T>(xs: T[], limit: number, seed: number): T[] {
 // сценариев, принятые на сейчас (--record записывает текущие): --strict падает только на новых выживших.
 export type Exceptions = { equivalent: Map<string, string>; known: Set<string> };
 export const EXCEPTIONS = 'mutations.yaml';
-export function loadExceptions(path = EXCEPTIONS): Exceptions {
+export function loadExceptions(path = EXCEPTIONS, numbered = false): Exceptions {
   if (!existsSync(path)) return { equivalent: new Map(), known: new Set() };
   const doc = parseYaml(readFileSync(path, 'utf8')) ?? {};
   const eq = doc.equivalent ?? [], known = doc.known ?? [];
@@ -246,13 +248,16 @@ export function loadExceptions(path = EXCEPTIONS): Exceptions {
     throw new Error(`${path}: equivalent — список { id, why } (причина обязательна)`);
   if (!Array.isArray(known) || known.some((e: any) => typeof e !== 'string'))
     throw new Error(`${path}: known — список id мутаций`);
+  // номер молча достался бы соседней проверке после вставки: только адрес
+  const old = [...eq.map((e: any) => e.id), ...known].filter(isNumbered);
+  if (old.length && !numbered) throw new Error(`${path}: номера проверок и веток (${old[0]}${old.length > 1 ? ` и ещё ${old.length - 1}` : ''}) заменены адресами — переведите до правки модели: npx specscript migrate addresses`);
   return { equivalent: new Map(eq.map((e: any) => [e.id, e.why])), known: new Set(known) };
 }
 const survived = (m: Omit<MutationResult, 'status'>, ex: Exceptions): MutationResult =>
   ex.equivalent.has(m.id) ? { ...m, status: 'equivalent', why: ex.equivalent.get(m.id) } : { ...m, status: 'survived', ...(ex.known.has(m.id) ? { known: true } : {}) };
 
 export function runModel(ir: IR, files: LoadedScenarios[], ms: Mutation[], exceptions: Exceptions): MutationResult[] {
-  return ms.map(({ apply, edit, ...m }) => {
+  return ms.map(({ apply, edit, expr, ...m }) => {
     const x = structuredClone(ir);
     try { apply(x); }
     catch (e) { return { ...m, status: 'error', message: (e as Error).message }; }
@@ -440,7 +445,7 @@ if (import.meta.main) {
       return;
     }
     for (const id of only ?? []) if (!all.some(m => m.id === id))
-      report.error(`--only: нет мутации ${id}${id.startsWith('go-') !== !!opt.go ? (opt.go ? ' (мутации модели — без --go)' : ' (мутации Go — с --go)') : ''}`, 'cli', 'cli.option');
+      report.error(`--only: нет мутации ${id}${id.startsWith('go-') !== !!opt.go ? (opt.go ? ' (мутации модели — без --go)' : ' (мутации Go — с --go)') : isNumbered(id) && addressId(ir, id) ? ` — теперь ${addressId(ir, id)}` : ''}`, 'cli', 'cli.option');
     if (report.summary.errors) return;
     const chosen = only ? all.filter(m => only.has(m.id)) : pick(all, limit, seed);
     let results: MutationResult[];

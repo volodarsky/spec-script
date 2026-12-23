@@ -25,6 +25,7 @@ export type Creates = {
 };
 export type Invocation = { relation: string; command: string; args?: Record<string, string>; when?: string };
 export type Branch = {
+  name?: string; // адрес ветки (src/addresses.ts), на поведение не влияет
   when?: string;
   to?: string; // нет — оставить текущий статус
   emits: string[];
@@ -38,7 +39,7 @@ export type Command = {
   timer?: boolean; timerRun?: { view: string; every: 'minute' | 'hour' | 'day'; at?: string };
   internal?: boolean; standard?: boolean; httpImpl?: boolean; httpBody?: string;
   keepStatus?: boolean;
-  guards?: { expr: string; error: string; param?: string }[];
+  guards?: { expr: string; error: string; param?: string; name?: string }[];
   forbidden?: Record<string, string>;
   consistency?: 'transaction' | 'saga';
   relations?: Record<string, { aggregate: string; param: string; many?: true; optional?: true; enum?: string }>;
@@ -71,6 +72,7 @@ export function normalizeCommand(input: CommandInput): Command {
     const shared = branches && creates ? structuredClone(list(creates)) : [];
     const writes = branches && set ? { ...set, ...b.set } : b.set;
     return {
+      ...(b.name !== undefined && { name: b.name }),
       ...(b.when !== undefined && { when: b.when }),
       ...(b.to !== undefined && { to: b.to }),
       ...(writes && { set: writes }),

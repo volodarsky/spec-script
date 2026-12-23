@@ -18,6 +18,7 @@ import { transitionIndex, scenarioCount, type Witness } from './reading/transiti
 import { mdText } from './reading/markdown.ts';
 import { analyzeModel } from './analyze-model.ts';
 import { reachability, type Reach } from './reading/reachability.ts';
+import { siteAddresses } from './addresses.ts';
 import { checkAnchor, checkExamples } from './reading/check-examples.ts';
 import { formatScaled, scaleNote } from './scale.ts';
 import { buildRel, loadProfile, type Profile } from './rel.ts';
@@ -95,8 +96,9 @@ const witnesses = run ? transitionIndex(run.facts, loaded) : undefined;
 // достижимость — выводы specscript analyze; в книге — вместе со свидетельствами текущего проекта
 const ANALYSIS = navigation ? analyzeModel(ir) : undefined;
 // Сохраняем индекс из плана, включая ограничения параметров перед @guard.
+const ADDRESS = siteAddresses(ir);
 const evidence = (agg: string, operation: string, index: number) => navigation
-  ? ` · [Сценарии](#${checkAnchor(`${agg}.${operation}.@guard#${index}`)})` : '';
+  ? ` · [Сценарии](#${checkAnchor(ADDRESS.get(`${agg}.${operation}.@guard#${index}`)!)})` : '';
 const typeText = (f: any): string => {
   const t = f.type === 'string' ? 'строка' : f.type === 'int' ? (f.scale ? `число, ${scaleNote(f.scale)}; хранится целым × ${10 ** f.scale}` : 'целое') + (f.unit ? `, единица ${f.unit}` : '') + (f.big ? ', во весь int64' : '') : f.type === 'boolean' ? 'да/нет' : f.type === 'plainDate' ? 'дата' : f.type === 'utcDateTime' ? 'момент (дата и время)' : f.type === 'json' ? 'набор значений (json)'
     : f.type === 'enum' ? `[${L(f.enum, f.enum)}](#${id(f.enum)})` : f.type === 'list' ? `список: ${typeText({ ...f.of, optional: false })}`
@@ -256,9 +258,15 @@ function statusSections(name: string, a: any) {
   if (witnesses && (g.edges.length || g.creation.length)) {
     const variant = (owner: string, cn: string, branch: number) => ir.aggregates[owner].commands[cn].branches.length > 1 ? ` (ветка ${branch + 1})` : '';
     const lists: string[] = [];
-    const summary = (anchor: string, title: string, ws: Witness[]) => {
+    // anchor — устойчивый (откуда, команда, ветка), old — номер строки: ссылки до 1.25
+    const taken = new Set<string>();
+    const branchPart = (owner: string, cn: string, b: number) => `${cn}-${ADDRESS.get(`${owner}.${cn}#${b}`)!.split('.@branch.')[1]}`.replace(/[.~]/g, '-');
+    const summary = (old: string, stable: string, title: string, ws: Witness[]) => {
+      let anchor = `transition-${id(name)}-${stable}`.toLowerCase();
+      for (let n = 2, base = anchor; taken.has(anchor); n++) anchor = `${base}-${n}`;
+      taken.add(anchor);
       if (!ws.length) return 'нет подтверждённого примера';
-      lists.push(`- <a id="${anchor}"></a>${title}: ${witnessesMd(ws)}`);
+      lists.push(`- <a id="${anchor}"></a><a id="${old}"></a>${title}: ${witnessesMd(ws)}`);
       return `сценариев: ${scenarioCount(ws)} · [примеры](#${anchor})`;
     };
     const rows: string[] = [];
@@ -266,7 +274,7 @@ function statusSections(name: string, a: any) {
       ...g.creation.map((c, i) => {
         const title = `Создание → ${cmdLink(c.aggregate, c.command)}${variant(c.aggregate, c.command, c.branch)} → «${stateL(a, c.to)}»`;
         return `| ${cmdLink(c.aggregate, c.command)}${c.factory ? '' : ' (создаёт другой агрегат)'}${variant(c.aggregate, c.command, c.branch)} | ${cell(creationConditions(ir, c).join('; ') || '—')} | ${stateL(a, c.to)} | ` +
-          `${summary(`transition-${id(name)}-create-${i}`, title, witnesses.creation(name, c))} |`;
+          `${summary(`transition-${id(name)}-create-${i}`, `create-${c.aggregate}-${branchPart(c.aggregate, c.command, c.branch)}`, title, witnesses.creation(name, c))} |`;
       })].join('\n'));
     if (g.edges.length) rows.push('**Переходы**', ['| Из статуса | Действие | Условие ветки | В статус | Подтверждено |', '| --- | --- | --- | --- | --- |',
       ...g.edges.map((e, i) => {
@@ -274,7 +282,7 @@ function statusSections(name: string, a: any) {
         const title = `«${stateL(a, e.from)}» → ${cmdLink(name, e.command)}${variant(name, e.command, e.branch)} → «${to}»`;
         const ex = reach?.excluded.find(x => x.command === e.command && x.branch === e.branch);
         return `| ${stateL(a, e.from)} | ${cmdLink(name, e.command)}${variant(name, e.command, e.branch)} | ${cell(whenText(name, e.command, e.branch, e.when) || '—')} | ${to} | ` +
-          `${summary(`transition-${id(name)}-${i}`, title, witnesses.edge(name, e))}${ex ? `; анализ: ${excludedText(ex)}` : ''} |`;
+          `${summary(`transition-${id(name)}-${i}`, `${e.from}-${branchPart(name, e.command, e.branch)}`, title, witnesses.edge(name, e))}${ex ? `; анализ: ${excludedText(ex)}` : ''} |`;
       })].join('\n'));
     out.push('<details><summary>Переходы списком</summary>\n\n' + rows.join('\n\n') +
       '\n\nПодтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. ' +

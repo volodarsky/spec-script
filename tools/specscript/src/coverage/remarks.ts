@@ -5,6 +5,7 @@ import { scopedExpressions } from '../expr-scope.ts';
 import { withInputs } from '../cel-go.ts';
 import { createCelTyped } from '../cel-typed.ts';
 import { expandRules } from '../rules.ts';
+import { ambiguousAddresses } from '../addresses.ts';
 
 // early — замечания, найденные при прогоне сценариев.
 export function remarks(ir: IR, kinds: Record<string, IdKind>, early: string[]): string[] {
@@ -61,6 +62,11 @@ export function remarks(ir: IR, kinds: Record<string, IdKind>, early: string[]):
       try { t = typed.resolve(expandRules(r.expr, a.rules), use.scope).type; } catch { continue; }
       if (t.k !== 'bool') remarks.push(`${an}: @rule «${rn}» — значение (${typed.show(t)}), а не условие: вычисление в команде записывают @let (имя, тип и подпись — в «Расчёте» команды)`);
     }
+  }
+  // адрес занят двумя: держится на отпечатке выражения и меняется вместе с ним
+  for (const address of ambiguousAddresses(ir)) {
+    const how = address.includes('.@branch.') ? '@branch(#{ name: "…", … })' : address.includes('@readGuard') ? '@readGuard("…", "имя")' : '@guard("…", Ошибка, "имя")';
+    remarks.push(`${address}: один адрес у нескольких ${address.includes('.@branch.') ? 'веток' : 'проверок'} — дайте им имена: ${how}; без имени ссылки и исключения mutations.yaml меняются вместе с выражением`);
   }
   return remarks;
 }

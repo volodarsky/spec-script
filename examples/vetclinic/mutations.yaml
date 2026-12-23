@@ -12,30 +12,30 @@ equivalent:
     why: "при оплате ровно остатка обе ветви дают одно значение (остаток =
       внесённое): граница ≥ / > не меняет поведение"
 known:
-  - cmp:Breed.UpdateBreed.@guard#0:0
-  - cmp:Diagnosis.CreateDiagnosis.@guard#1:0
-  - cmp:Diagnosis.UpdateDiagnosis.@guard#0:0
-  - cmp:PriceItem.UpdatePriceItem.@guard#0:0
-  - cmp:Vaccine.CreateVaccine.@guard#1:0
-  - cmp:Vaccine.UpdateVaccine.@guard#0:0
-  - logic:Appointment.@readGuard#0:0
-  - logic:Appointment.@readGuard#0:1
-  - logic:Appointment.@readGuard#0:2
-  - logic:Appointment.@readGuard#0:3
+  - cmp:Breed.UpdateBreed.@guard.DictionaryPeriodInvalid:0
+  - cmp:Diagnosis.CreateDiagnosis.@guard.DictionaryPeriodInvalid:0
+  - cmp:Diagnosis.UpdateDiagnosis.@guard.DictionaryPeriodInvalid:0
+  - cmp:PriceItem.UpdatePriceItem.@guard.DictionaryPeriodInvalid:0
+  - cmp:Vaccine.CreateVaccine.@guard.DictionaryPeriodInvalid:0
+  - cmp:Vaccine.UpdateVaccine.@guard.DictionaryPeriodInvalid:0
+  - logic:Appointment.@readGuard:0
+  - logic:Appointment.@readGuard:1
+  - logic:Appointment.@readGuard:2
+  - logic:Appointment.@readGuard:3
   - logic:Clinic.ClinicsOfStaff.@filter:1
-  - logic:Visit.@readGuard#0:0
-  - logic:Visit.@readGuard#0:1
-  - logic:Visit.@readGuard#0:2
-  - logic:Visit.@readGuard#0:3
-  - then:Appointment.@readGuard#0:0
-  - then:Visit.@readGuard#0:0
-  - true:Appointment.Book.@guard#2
-  - true:Appointment.WalkIn.@guard#2
-  - true:Breed.UpdateBreed.@guard#0
-  - true:Diagnosis.CreateDiagnosis.@guard#0
-  - true:Diagnosis.CreateDiagnosis.@guard#1
-  - true:Diagnosis.UpdateDiagnosis.@guard#0
-  - true:PriceItem.UpdatePriceItem.@guard#0
-  - true:Vaccine.CreateVaccine.@guard#0
-  - true:Vaccine.CreateVaccine.@guard#1
-  - true:Vaccine.UpdateVaccine.@guard#0
+  - logic:Visit.@readGuard:0
+  - logic:Visit.@readGuard:1
+  - logic:Visit.@readGuard:2
+  - logic:Visit.@readGuard:3
+  - then:Appointment.@readGuard:0
+  - then:Visit.@readGuard:0
+  - true:Appointment.Book.@guard.NotYourPet
+  - true:Appointment.WalkIn.@guard.NotYourPet
+  - true:Breed.UpdateBreed.@guard.DictionaryPeriodInvalid
+  - true:Diagnosis.CreateDiagnosis.@guard.code.DictionaryCodeInvalid
+  - true:Diagnosis.CreateDiagnosis.@guard.DictionaryPeriodInvalid
+  - true:Diagnosis.UpdateDiagnosis.@guard.DictionaryPeriodInvalid
+  - true:PriceItem.UpdatePriceItem.@guard.DictionaryPeriodInvalid
+  - true:Vaccine.CreateVaccine.@guard.code.DictionaryCodeInvalid
+  - true:Vaccine.CreateVaccine.@guard.DictionaryPeriodInvalid
+  - true:Vaccine.UpdateVaccine.@guard.DictionaryPeriodInvalid

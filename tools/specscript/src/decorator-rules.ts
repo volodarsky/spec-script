@@ -55,7 +55,7 @@ const INSTEAD: Record<string, string> = {
 const CREATES = ['link', 'backlink', 'copy', 'set', 'id', 'when', 'as', 'emits'];
 const CALL = ['command', 'when', 'args'];
 const KEYS: Record<string, string[]> = {
-  branch: ['when', 'to', 'emits', 'set', 'invokes', 'args', 'invokesEach', 'creates'],
+  branch: ['name', 'when', 'to', 'emits', 'set', 'invokes', 'args', 'invokesEach', 'creates'],
   creates: CREATES, factory: ['id'], timer: ['view', 'every', 'at'], dictionaryLabels: ['title', 'create', 'update', 'active'],
 };
 const OPTIONS_AT: Record<string, number> = { branch: 0, creates: 2, factory: 0, timer: 0, dictionaryLabels: 0 };
@@ -125,6 +125,7 @@ export function decoratorProblems(program: Program, report: Report) {
       } else if (n === 'ref' ? !eventFields.has(t.node) : !rule.many) for (const d of fresh.slice(1)) again(d);
       if (n in KEYS) for (const d of fresh) options(title, n, d);
     }
+    names(title, by);
     // @check — тот же инвариант, только и в базе: id общие
     const ids = new Set<string>();
     for (const d of [...(by.get('invariant') ?? []), ...(by.get('check') ?? [])].sort((a, b) => a.node.pos - b.node.pos)) {
@@ -132,6 +133,30 @@ export function decoratorProblems(program: Program, report: Report) {
       if (ids.has(id)) report(`${title}: @${d.definition.name.slice(1)} «${id}» — id уже есть у другого инварианта`, d.node);
       ids.add(id);
     }
+  }
+
+  // имена проверок и веток — часть адреса: повтор или совпадение с соседним адресом сделали бы его неоднозначным
+  function names(title: string, by: Map<string, any[]>) {
+    const text = (a: any) => a?.jsValue as unknown;
+    const check = (dec: string, items: { name: unknown; node: any; taken: string[] }[], reserved: string[] = []) => {
+      const used = new Set<string>();
+      for (const { name, node, taken } of items) {
+        if (name === undefined) continue;
+        if (typeof name !== 'string' || !/^[A-Za-z_]\w*$/.test(name)) { report(`${title}: @${dec} — имя: латиница, цифры и _ (сейчас «${typeof name === 'string' ? name : ''}»)`, node); continue; }
+        if (used.has(name)) report(`${title}: @${dec} «${name}» — имя уже есть у другой ${dec === 'branch' ? 'ветки' : 'проверки'}`, node);
+        else if (reserved.includes(name) || taken.includes(name)) report(`${title}: @${dec} «${name}» — это адрес соседней ${dec === 'branch' ? 'ветки без имени' : 'проверки: код её ошибки'}, назовите иначе`, node);
+        used.add(name);
+      }
+    };
+    const sorted = (n: string) => [...(by.get(n) ?? [])].sort((a, b) => a.node.pos - b.node.pos);
+    const guards = sorted('guard');
+    check('guard', guards.map(d => ({ name: text(d.args[2]), node: d.node, taken: guards.map(x => nameOf(x.args[1])) })));
+    check('readGuard', sorted('readGuard').map(d => ({ name: text(d.args[1]), node: d.node, taken: [] })));
+    const branches = sorted('branch').map(d => ({ d, opts: entriesOf(d.args[0]?.value) ?? [] }));
+    const value = (o: Entry[], k: string) => o.find(e => e.key === k)?.value;
+    const to = (o: Entry[]) => { const v = value(o, 'to'); return v?.value?.name as string | undefined; };
+    check('branch', branches.map(({ d, opts }) => ({ name: value(opts, 'name') === undefined ? undefined : value(opts, 'name').value ?? null, node: opts.find(e => e.key === 'name')?.node ?? d.node,
+      taken: branches.flatMap(b => to(b.opts) ?? []) })), ['else', 'same']);
   }
 
   function options(title: string, n: string, d: any) {

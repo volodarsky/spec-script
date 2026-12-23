@@ -278,9 +278,10 @@ export function buildIR(program: Program, source = 'tsp') {
     if (has('noRead', m)) agg.read = { none: true };
     else if (get('readBy', m) || get('readGuard', m)) agg.read = {
       ...(get('readBy', m) ? { actors: get('readBy', m).map(name) } : {}),
-      ...(get('readGuard', m) ? { guards: [...get('readGuard', m)] } : {}),
+      ...(get('readGuard', m) ? { guards: get('readGuard', m).map((g: any) => g.expr) } : {}),
+      ...(get('readGuard', m)?.some((g: any) => g.name) ? { guardNames: get('readGuard', m).map((g: any) => g.name ?? null) } : {}),
     };
-    (get('readGuard', m) ?? []).forEach((g: string, i: number) => {
+    (get('readGuard', m) ?? []).forEach(({ expr: g }: { expr: string }, i: number) => {
       (ir.checkSources ??= {})[`${m.name}.@readGuard#${i}`] = point(decNode(m, 'readGuard', ([e]) => e === g));
       (ir.checkWritten ??= {})[`${m.name}.@readGuard#${i}`] = g;
     });
@@ -515,8 +516,8 @@ export function buildIR(program: Program, source = 'tsp') {
       if (has('transactional', op)) cmd.consistency = 'transaction';
       if (get('forbidden', op)) cmd.forbidden = Object.fromEntries(get('forbidden', op).map((f: any) => [f.state.name, f.error.name]));
       if (get('guard', op)) cmd.guards = get('guard', op).map((g: any) => {
-        const x = { expr: g.expr, error: g.error.name };
-        guardNodes.set(x, decNode(op, 'guard', ([e]) => e === g.expr));
+        const x = { expr: g.expr, error: g.error.name, ...(g.name !== undefined ? { name: g.name } : {}) };
+        guardNodes.set(x, decNode(op, 'guard', ([e, , n]) => e === g.expr && n === g.name));
         return x;
       });
       if (get('emits', op)) cmd.emits = get('emits', op).map(name);
@@ -567,6 +568,7 @@ export function buildIR(program: Program, source = 'tsp') {
         ...(cr.opts?.set && { set: { ...cr.opts.set } }) }));
       const branches = get('branch', op);
       if (branches) cmd.branches = branches.map((b: any) => ({
+        ...(b.name !== undefined ? { name: b.name } : {}),
         ...(b.when ? { when: b.when } : {}),
         to: enumVal(b.to),
         emits: b.emits ?? [],
@@ -678,8 +680,8 @@ export function buildIR(program: Program, source = 'tsp') {
       }
       for (const a of get('by', op) ?? []) { doc(a.enum.name, a.enum); doc(`${a.enum.name}.${a.name}`, a); }
       if (get('guard', op)) v.guards = get('guard', op).map((g: any) => {
-        const x = { expr: g.expr, error: g.error.name };
-        guardNodes.set(x, decNode(op, 'guard', ([e]) => e === g.expr));
+        const x = { expr: g.expr, error: g.error.name, ...(g.name !== undefined ? { name: g.name } : {}) };
+        guardNodes.set(x, decNode(op, 'guard', ([e, , n]) => e === g.expr && n === g.name));
         return x;
       });
       paramRules(where, op, v);

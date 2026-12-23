@@ -725,7 +725,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#createcasetype">Добавить значение</a></td>
 <td>—</td>
 <td>действует</td>
-<td>сценариев: 1 · <a href="#transition-casetype-create-0">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-casetype-create-casetype-createcasetype-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
@@ -752,7 +752,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#setcasetypeactive">Действует / не действует</a> (ветка 2)</td>
 <td>не <em>active</em></td>
 <td>не действует</td>
-<td>сценариев: 1 · <a href="#transition-casetype-1">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-casetype-active-setcasetypeactive-inactive">примеры</a></td>
 </tr>
 <tr>
 <td>не действует</td>
@@ -772,8 +772,8 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </div>
 <p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
 <ul>
-<li><a id="transition-casetype-create-0"></a>Создание → <a href="#createcasetype">Добавить значение</a> → «действует»: <a href="scenarios.html#sc-dict-create">Добавить значение справочника — код задаёт сотрудник</a>: Clerk</li>
-<li><a id="transition-casetype-1"></a>«действует» → <a href="#setcasetypeactive">Действует / не действует</a> (ветка 2) → «не действует»: <a href="scenarios.html#sc-dict-deactivate">Сделать неактивным</a>: Clerk</li>
+<li><a id="transition-casetype-create-casetype-createcasetype-else"></a><a id="transition-casetype-create-0"></a>Создание → <a href="#createcasetype">Добавить значение</a> → «действует»: <a href="scenarios.html#sc-dict-create">Добавить значение справочника — код задаёт сотрудник</a>: Clerk</li>
+<li><a id="transition-casetype-active-setcasetypeactive-inactive"></a><a id="transition-casetype-1"></a>«действует» → <a href="#setcasetypeactive">Действует / не действует</a> (ветка 2) → «не действует»: <a href="scenarios.html#sc-dict-deactivate">Сделать неактивным</a>: Clerk</li>
 </ul>
 </details><p><a id="casetype-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
 <ul>
@@ -813,7 +813,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Параметры:</strong> <em>code</em> (строка; без пробелов по краям), <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>region</em> (строка, необязательное).</li>
 <li><strong>Создаёт:</strong> «CaseType» в статусе «действует»; id — <em>code</em>.</li>
 <li><strong>Проверки:</strong><ol>
-<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> · <a href="#evidence-casetype-createcasetype-guard-1">Сценарии</a></li>
+<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> · <a href="#evidence-casetype-createcasetype-guard-dictionaryperiodinvalid">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>регион</code> ← <em>region</em>.</li>
@@ -822,7 +822,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-casetype-createcasetype-guard-0"></a><strong>input.code.matches(&#39;^[a-z][a-z0-9_]*$&#39;) → DictionaryCodeInvalid</strong><ul>
+<li><a id="evidence-casetype-createcasetype-guard-code-dictionarycodeinvalid"></a><a id="evidence-casetype-createcasetype-guard-0"></a><strong>input.code.matches(&#39;^[a-z][a-z0-9_]*$&#39;) → DictionaryCodeInvalid</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
 <li><a href="scenarios.html#sc-dict-create">Добавить значение справочника — код задаёт сотрудник</a></li>
 <li><a href="scenarios.html#sc-dict-create-dup">Такой код уже есть — отказ</a></li>
@@ -834,7 +834,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 </ul>
 </li>
-<li><a id="evidence-casetype-createcasetype-guard-1"></a><strong>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid</strong><ul>
+<li><a id="evidence-casetype-createcasetype-guard-dictionaryperiodinvalid"></a><a id="evidence-casetype-createcasetype-guard-1"></a><strong>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
 <li><a href="scenarios.html#sc-dict-create">Добавить значение справочника — код задаёт сотрудник</a></li>
 <li><a href="scenarios.html#sc-dict-create-dup">Такой код уже есть — отказ</a></li>
@@ -851,7 +851,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>region</em> (строка, необязательное).</li>
 <li><strong>Когда:</strong> «действует», «не действует» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
-<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> · <a href="#evidence-casetype-updatecasetype-guard-0">Сценарии</a></li>
+<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> · <a href="#evidence-casetype-updatecasetype-guard-dictionaryperiodinvalid">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>регион</code> ← <em>region</em>.</li>
@@ -860,7 +860,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-casetype-updatecasetype-guard-0"></a><strong>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid</strong><ul>
+<li><a id="evidence-casetype-updatecasetype-guard-dictionaryperiodinvalid"></a><a id="evidence-casetype-updatecasetype-guard-0"></a><strong>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
 <li><a href="scenarios.html#sc-dict-update">Изменить значение (и неактивное тоже)</a></li>
 </ul>
@@ -980,13 +980,13 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#createunit">CreateUnit</a></td>
 <td>—</td>
 <td>Active</td>
-<td>сценариев: 2 · <a href="#transition-unit-create-0">примеры</a></td>
+<td>сценариев: 2 · <a href="#transition-unit-create-unit-createunit-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
 <p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
 <ul>
-<li><a id="transition-unit-create-0"></a>Создание → <a href="#createunit">CreateUnit</a> → «Active»: <a href="scenarios.html#sc-unit-create">Создать подразделение</a>: Clerk; <a href="scenarios.html#sc-unit-create-attach">Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)</a>: Clerk</li>
+<li><a id="transition-unit-create-unit-createunit-else"></a><a id="transition-unit-create-0"></a>Создание → <a href="#createunit">CreateUnit</a> → «Active»: <a href="scenarios.html#sc-unit-create">Создать подразделение</a>: Clerk; <a href="scenarios.html#sc-unit-create-attach">Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)</a>: Clerk</li>
 </ul>
 </details><p><a id="unit-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
 <ul>
@@ -1064,13 +1064,13 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#createstaff">CreateStaff</a></td>
 <td>—</td>
 <td>Active</td>
-<td>сценариев: 1 · <a href="#transition-staff-create-0">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-staff-create-staff-createstaff-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
 <p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
 <ul>
-<li><a id="transition-staff-create-0"></a>Создание → <a href="#createstaff">CreateStaff</a> → «Active»: <a href="scenarios.html#sc-key-staff-create">Сотрудник — ключ задаёт фабрика (табельный номер)</a>: Clerk</li>
+<li><a id="transition-staff-create-staff-createstaff-else"></a><a id="transition-staff-create-0"></a>Создание → <a href="#createstaff">CreateStaff</a> → «Active»: <a href="scenarios.html#sc-key-staff-create">Сотрудник — ключ задаёт фабрика (табельный номер)</a>: Clerk</li>
 </ul>
 </details><p><a id="staff-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
 <ul>
@@ -1148,13 +1148,13 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#createboard">CreateBoard</a></td>
 <td>—</td>
 <td>Open</td>
-<td>сценариев: 1 · <a href="#transition-board-create-0">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-board-create-board-createboard-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
 <p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
 <ul>
-<li><a id="transition-board-create-0"></a>Создание → <a href="#createboard">CreateBoard</a> → «Open»: <a href="scenarios.html#sc-key-board-create">Совет — UUID выдаёт код</a>: Clerk</li>
+<li><a id="transition-board-create-board-createboard-else"></a><a id="transition-board-create-0"></a>Создание → <a href="#createboard">CreateBoard</a> → «Open»: <a href="scenarios.html#sc-key-board-create">Совет — UUID выдаёт код</a>: Clerk</li>
 </ul>
 </details><p><a id="board-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
 <ul>
@@ -1278,7 +1278,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#startreview">Заявка: StartReview</a> (создаёт другой агрегат)</td>
 <td>—</td>
 <td>Open</td>
-<td>сценариев: 1 · <a href="#transition-review-create-0">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-review-create-case-startreview-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
@@ -1298,14 +1298,14 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#finishreview">FinishReview</a></td>
 <td>—</td>
 <td>Done</td>
-<td>сценариев: 1 · <a href="#transition-review-0">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-review-open-finishreview-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
 <p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
 <ul>
-<li><a id="transition-review-create-0"></a>Создание → <a href="#startreview">Заявка: StartReview</a> → «Open»: <a href="scenarios.html#sc-l66-start-review">Проверка заявки — одна на заявку</a>: Clerk</li>
-<li><a id="transition-review-0"></a>«Open» → <a href="#finishreview">FinishReview</a> → «Done»: <a href="scenarios.html#sc-l66-finish-review">Завершить проверку</a>: Clerk</li>
+<li><a id="transition-review-create-case-startreview-else"></a><a id="transition-review-create-0"></a>Создание → <a href="#startreview">Заявка: StartReview</a> → «Open»: <a href="scenarios.html#sc-l66-start-review">Проверка заявки — одна на заявку</a>: Clerk</li>
+<li><a id="transition-review-open-finishreview-else"></a><a id="transition-review-0"></a>«Open» → <a href="#finishreview">FinishReview</a> → «Done»: <a href="scenarios.html#sc-l66-finish-review">Завершить проверку</a>: Clerk</li>
 </ul>
 </details><p><a id="review-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
 <ul>
@@ -1483,55 +1483,55 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#addtask">Заявка: AddTask</a> (создаёт другой агрегат)</td>
 <td>—</td>
 <td>New</td>
-<td>сценариев: 5 · <a href="#transition-task-create-0">примеры</a></td>
+<td>сценариев: 5 · <a href="#transition-task-create-case-addtask-else">примеры</a></td>
 </tr>
 <tr>
 <td><a href="#addtasktaken">Заявка: AddTaskTaken</a> (создаёт другой агрегат)</td>
 <td>—</td>
 <td>New</td>
-<td>сценариев: 1 · <a href="#transition-task-create-1">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-task-create-case-addtasktaken-else">примеры</a></td>
 </tr>
 <tr>
 <td><a href="#remark">Заявка: Remark</a> (создаёт другой агрегат) (ветка 1)</td>
 <td><em>urgent</em></td>
 <td>New</td>
-<td>сценариев: 1 · <a href="#transition-task-create-2">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-task-create-case-remark-same">примеры</a></td>
 </tr>
 <tr>
 <td><a href="#plan">Заявка: Plan</a> (создаёт другой агрегат)</td>
 <td>—</td>
 <td>New</td>
-<td>сценариев: 1 · <a href="#transition-task-create-3">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-task-create-case-plan-else">примеры</a></td>
 </tr>
 <tr>
 <td><a href="#plan">Заявка: Plan</a> (создаёт другой агрегат)</td>
 <td>—</td>
 <td>New</td>
-<td>сценариев: 1 · <a href="#transition-task-create-4">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-task-create-case-plan-else-2">примеры</a></td>
 </tr>
 <tr>
 <td><a href="#fork">Заявка: Fork</a> (создаёт другой агрегат)</td>
 <td>—</td>
 <td>New</td>
-<td>сценариев: 1 · <a href="#transition-task-create-5">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-task-create-case-fork-else">примеры</a></td>
 </tr>
 <tr>
 <td><a href="#escalate">Заявка: Escalate</a> (создаёт другой агрегат) (ветка 1)</td>
 <td><code>previousId</code> указан</td>
 <td>New</td>
-<td>сценариев: 1 · <a href="#transition-task-create-6">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-task-create-case-escalate-same">примеры</a></td>
 </tr>
 <tr>
 <td><a href="#escalate">Заявка: Escalate</a> (создаёт другой агрегат) (ветка 2)</td>
 <td>иначе</td>
 <td>New</td>
-<td>сценариев: 1 · <a href="#transition-task-create-7">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-task-create-case-escalate-else">примеры</a></td>
 </tr>
 <tr>
 <td><a href="#split">Заявка: Split</a> (создаёт другой агрегат)</td>
 <td>—</td>
 <td>New</td>
-<td>сценариев: 2 · <a href="#transition-task-create-8">примеры</a></td>
+<td>сценариев: 2 · <a href="#transition-task-create-case-split-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
@@ -1551,30 +1551,30 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#finish">Finish</a></td>
 <td>—</td>
 <td>Done</td>
-<td>сценариев: 7 · <a href="#transition-task-0">примеры</a></td>
+<td>сценариев: 7 · <a href="#transition-task-new-finish-else">примеры</a></td>
 </tr>
 <tr>
 <td>New</td>
 <td><a href="#cancel">Cancel</a></td>
 <td>—</td>
 <td>Cancelled</td>
-<td>сценариев: 3 · <a href="#transition-task-1">примеры</a></td>
+<td>сценариев: 3 · <a href="#transition-task-new-cancel-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
 <p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
 <ul>
-<li><a id="transition-task-create-0"></a>Создание → <a href="#addtask">Заявка: AddTask</a> → «New»: <a href="scenarios.html#sc-add-task-ok">Подзадача — id выдаёт база (число), ссылка на заявку — по её UUID</a>: Clerk; <a href="scenarios.html#sc-l77-add-task-urgent">(проверка инструмента) срок подзадачи — меньше суток от времени команды — второе уведомление «срочно» (now в @notify)</a>: Clerk; <a href="scenarios.html#sc-l35-dict-copy">Подзадача получает тип заявки — значения справочника в given нет</a>: Clerk; <a href="scenarios.html#sc-l46-create-set">Срок подзадачи — конец дня по Москве, а не дата из параметра</a>: Clerk; <a href="scenarios.html#sc-l112-case-flow">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие</a>: <a href="scenarios.html#sc-l112-case-flow.1">шаг 1</a> — Clerk</li>
-<li><a id="transition-task-create-1"></a>Создание → <a href="#addtasktaken">Заявка: AddTaskTaken</a> → «New»: <a href="scenarios.html#sc-l72-add-task-taken">Подзадачу сразу взяли — уведомление о ней не отправляется</a>: Clerk</li>
-<li><a id="transition-task-create-2"></a>Создание → <a href="#remark">Заявка: Remark</a> (ветка 1) → «New»: <a href="scenarios.html#sc-l46-remark-urgent">Срочное замечание создаёт подзадачу</a>: Clerk</li>
-<li><a id="transition-task-create-3"></a>Создание → <a href="#plan">Заявка: Plan</a> → «New»: <a href="scenarios.html#sc-l51-plan">Работа и её проверка — проверка ссылается на работу, созданную в той же ветке</a>: Clerk</li>
-<li><a id="transition-task-create-4"></a>Создание → <a href="#plan">Заявка: Plan</a> → «New»: <a href="scenarios.html#sc-l51-plan">Работа и её проверка — проверка ссылается на работу, созданную в той же ветке</a>: Clerk</li>
-<li><a id="transition-task-create-5"></a>Создание → <a href="#fork">Заявка: Fork</a> → «New»: <a href="scenarios.html#sc-l59-fork">Два @creates — создаются оба, по порядку</a>: Clerk</li>
-<li><a id="transition-task-create-6"></a>Создание → <a href="#escalate">Заявка: Escalate</a> (ветка 1) → «New»: <a href="scenarios.html#sc-l49-escalate-linked">Эскалация связанной заявки — подзадача и связь с прежней</a>: Clerk</li>
-<li><a id="transition-task-create-7"></a>Создание → <a href="#escalate">Заявка: Escalate</a> (ветка 2) → «New»: <a href="scenarios.html#sc-l49-escalate">Эскалация без прежней заявки — только подзадача (общий @creates — в каждой ветке)</a>: Clerk</li>
-<li><a id="transition-task-create-8"></a>Создание → <a href="#split">Заявка: Split</a> → «New»: <a href="scenarios.html#sc-l49-split-linked">Список созданных — подзадача и связь, по порядку</a>: Clerk; <a href="scenarios.html#sc-l49-split">Список созданных — связь по условию не создаётся</a>: Clerk</li>
-<li><a id="transition-task-0"></a>«New» → <a href="#finish">Finish</a> → «Done»: <a href="scenarios.html#sc-finish-ok">Завершить подзадачу открытой заявки</a>: Clerk; <a href="scenarios.html#sc-given-bad-id">(проверка инструмента) нечисловой id отклоняется</a>: Clerk; <a href="scenarios.html#sc-l34-cycle">Заявка ссылается на подзадачу, подзадача — на заявку</a>: Clerk; <a href="scenarios.html#sc-l34-dangling-then-given">Две подзадачи одной заявки, сама заявка — после них</a>: Clerk; <a href="scenarios.html#sc-key-case-refs">Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a>: Clerk; <a href="scenarios.html#sc-l112-case-flow">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие</a>: <a href="scenarios.html#sc-l112-case-flow.3">шаг 3</a> — Clerk; <a href="scenarios.html#sc-l113-flow-guarantees">(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged</a>: <a href="scenarios.html#sc-l113-flow-guarantees.1">шаг 1</a> — Clerk</li>
-<li><a id="transition-task-1"></a>«New» → <a href="#cancel">Cancel</a> → «Cancelled»: <a href="scenarios.html#sc-close-ok">Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a>: вложенный вызов (инициатор — Clerk); <a href="scenarios.html#sc-l34-dangling">Подзадача ссылается на заявку, которой нет в given</a>: System; <a href="scenarios.html#sc-l113-close-guarantees">(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи</a>: вложенный вызов (инициатор — Clerk)</li>
+<li><a id="transition-task-create-case-addtask-else"></a><a id="transition-task-create-0"></a>Создание → <a href="#addtask">Заявка: AddTask</a> → «New»: <a href="scenarios.html#sc-add-task-ok">Подзадача — id выдаёт база (число), ссылка на заявку — по её UUID</a>: Clerk; <a href="scenarios.html#sc-l77-add-task-urgent">(проверка инструмента) срок подзадачи — меньше суток от времени команды — второе уведомление «срочно» (now в @notify)</a>: Clerk; <a href="scenarios.html#sc-l35-dict-copy">Подзадача получает тип заявки — значения справочника в given нет</a>: Clerk; <a href="scenarios.html#sc-l46-create-set">Срок подзадачи — конец дня по Москве, а не дата из параметра</a>: Clerk; <a href="scenarios.html#sc-l112-case-flow">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие</a>: <a href="scenarios.html#sc-l112-case-flow.1">шаг 1</a> — Clerk</li>
+<li><a id="transition-task-create-case-addtasktaken-else"></a><a id="transition-task-create-1"></a>Создание → <a href="#addtasktaken">Заявка: AddTaskTaken</a> → «New»: <a href="scenarios.html#sc-l72-add-task-taken">Подзадачу сразу взяли — уведомление о ней не отправляется</a>: Clerk</li>
+<li><a id="transition-task-create-case-remark-same"></a><a id="transition-task-create-2"></a>Создание → <a href="#remark">Заявка: Remark</a> (ветка 1) → «New»: <a href="scenarios.html#sc-l46-remark-urgent">Срочное замечание создаёт подзадачу</a>: Clerk</li>
+<li><a id="transition-task-create-case-plan-else"></a><a id="transition-task-create-3"></a>Создание → <a href="#plan">Заявка: Plan</a> → «New»: <a href="scenarios.html#sc-l51-plan">Работа и её проверка — проверка ссылается на работу, созданную в той же ветке</a>: Clerk</li>
+<li><a id="transition-task-create-case-plan-else-2"></a><a id="transition-task-create-4"></a>Создание → <a href="#plan">Заявка: Plan</a> → «New»: <a href="scenarios.html#sc-l51-plan">Работа и её проверка — проверка ссылается на работу, созданную в той же ветке</a>: Clerk</li>
+<li><a id="transition-task-create-case-fork-else"></a><a id="transition-task-create-5"></a>Создание → <a href="#fork">Заявка: Fork</a> → «New»: <a href="scenarios.html#sc-l59-fork">Два @creates — создаются оба, по порядку</a>: Clerk</li>
+<li><a id="transition-task-create-case-escalate-same"></a><a id="transition-task-create-6"></a>Создание → <a href="#escalate">Заявка: Escalate</a> (ветка 1) → «New»: <a href="scenarios.html#sc-l49-escalate-linked">Эскалация связанной заявки — подзадача и связь с прежней</a>: Clerk</li>
+<li><a id="transition-task-create-case-escalate-else"></a><a id="transition-task-create-7"></a>Создание → <a href="#escalate">Заявка: Escalate</a> (ветка 2) → «New»: <a href="scenarios.html#sc-l49-escalate">Эскалация без прежней заявки — только подзадача (общий @creates — в каждой ветке)</a>: Clerk</li>
+<li><a id="transition-task-create-case-split-else"></a><a id="transition-task-create-8"></a>Создание → <a href="#split">Заявка: Split</a> → «New»: <a href="scenarios.html#sc-l49-split-linked">Список созданных — подзадача и связь, по порядку</a>: Clerk; <a href="scenarios.html#sc-l49-split">Список созданных — связь по условию не создаётся</a>: Clerk</li>
+<li><a id="transition-task-new-finish-else"></a><a id="transition-task-0"></a>«New» → <a href="#finish">Finish</a> → «Done»: <a href="scenarios.html#sc-finish-ok">Завершить подзадачу открытой заявки</a>: Clerk; <a href="scenarios.html#sc-given-bad-id">(проверка инструмента) нечисловой id отклоняется</a>: Clerk; <a href="scenarios.html#sc-l34-cycle">Заявка ссылается на подзадачу, подзадача — на заявку</a>: Clerk; <a href="scenarios.html#sc-l34-dangling-then-given">Две подзадачи одной заявки, сама заявка — после них</a>: Clerk; <a href="scenarios.html#sc-key-case-refs">Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a>: Clerk; <a href="scenarios.html#sc-l112-case-flow">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие</a>: <a href="scenarios.html#sc-l112-case-flow.3">шаг 3</a> — Clerk; <a href="scenarios.html#sc-l113-flow-guarantees">(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged</a>: <a href="scenarios.html#sc-l113-flow-guarantees.1">шаг 1</a> — Clerk</li>
+<li><a id="transition-task-new-cancel-else"></a><a id="transition-task-1"></a>«New» → <a href="#cancel">Cancel</a> → «Cancelled»: <a href="scenarios.html#sc-close-ok">Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a>: вложенный вызов (инициатор — Clerk); <a href="scenarios.html#sc-l34-dangling">Подзадача ссылается на заявку, которой нет в given</a>: System; <a href="scenarios.html#sc-l113-close-guarantees">(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи</a>: вложенный вызов (инициатор — Clerk)</li>
 </ul>
 </details><p><a id="task-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
 <ul>
@@ -1631,7 +1631,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «New» → «Done».</li>
 <li><strong>Отказ по статусу:</strong> «Done», «Cancelled» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
-<li><code>kase.status</code> = «Open» — иначе <a href="#casenotopen">CaseNotOpen</a> · <a href="#evidence-task-finish-guard-0">Сценарии</a></li>
+<li><code>kase.status</code> = «Open» — иначе <a href="#casenotopen">CaseNotOpen</a> · <a href="#evidence-task-finish-guard-casenotopen">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-finish-ok">Завершить подзадачу открытой заявки</a> · <a href="scenarios.html#sc-given-bad-id">(проверка инструмента) нечисловой id отклоняется</a> · <a href="scenarios.html#sc-l34-cycle">Заявка ссылается на подзадачу, подзадача — на заявку</a> · <a href="scenarios.html#sc-l34-dangling-then-given">Две подзадачи одной заявки, сама заявка — после них</a> · <a href="scenarios.html#sc-key-case-refs">Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a> · <a href="scenarios.html#sc-l112-case-flow.3">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a> · <a href="scenarios.html#sc-l113-flow-guarantees.1">(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 1</a></li>
@@ -1639,7 +1639,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-task-finish-guard-0"></a><strong>kase.status == &#39;Open&#39; → CaseNotOpen</strong><ul>
+<li><a id="evidence-task-finish-guard-casenotopen"></a><a id="evidence-task-finish-guard-0"></a><strong>kase.status == &#39;Open&#39; → CaseNotOpen</strong><ul>
 <li><strong>Условие выполнено · 7</strong><ul>
 <li><a href="scenarios.html#sc-finish-ok">Завершить подзадачу открытой заявки</a></li>
 <li><a href="scenarios.html#sc-given-bad-id">(проверка инструмента) нечисловой id отклоняется</a></li>
@@ -1797,7 +1797,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#open">Open</a></td>
 <td>—</td>
 <td>Open</td>
-<td>сценариев: 4 · <a href="#transition-case-create-0">примеры</a></td>
+<td>сценариев: 4 · <a href="#transition-case-create-case-open-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
@@ -1817,14 +1817,14 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#close">Close</a></td>
 <td>—</td>
 <td>Closed</td>
-<td>сценариев: 5 · <a href="#transition-case-0">примеры</a></td>
+<td>сценариев: 5 · <a href="#transition-case-open-close-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
 <p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
 <ul>
-<li><a id="transition-case-create-0"></a>Создание → <a href="#open">Open</a> → «Open»: <a href="scenarios.html#sc-open-ok">Открыть заявку — id выдаёт код (UUID)</a>: Clerk; <a href="scenarios.html#sc-l34-number-next">Номера заявок из given заняты — новая получает следующий</a>: Clerk; <a href="scenarios.html#sc-l36-repeat">Повтор — фабрика создаёт связь, если указано предыдущее обращение</a>: Clerk; <a href="scenarios.html#sc-l36-no-repeat">Без предыдущего обращения связи нет</a>: Clerk</li>
-<li><a id="transition-case-0"></a>«Open» → <a href="#close">Close</a> → «Closed»: <a href="scenarios.html#sc-close-ok">Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a>: Clerk; <a href="scenarios.html#sc-time-close-at">Момент закрытия — время команды (в поясе сценария)</a>: Clerk; <a href="scenarios.html#sc-l112-case-flow">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие</a>: <a href="scenarios.html#sc-l112-case-flow.5">шаг 5</a> — Clerk; <a href="scenarios.html#sc-l113-close-guarantees">(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи</a>: Clerk; <a href="scenarios.html#sc-l113-flow-guarantees">(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged</a>: <a href="scenarios.html#sc-l113-flow-guarantees.2">шаг 2</a> — Clerk</li>
+<li><a id="transition-case-create-case-open-else"></a><a id="transition-case-create-0"></a>Создание → <a href="#open">Open</a> → «Open»: <a href="scenarios.html#sc-open-ok">Открыть заявку — id выдаёт код (UUID)</a>: Clerk; <a href="scenarios.html#sc-l34-number-next">Номера заявок из given заняты — новая получает следующий</a>: Clerk; <a href="scenarios.html#sc-l36-repeat">Повтор — фабрика создаёт связь, если указано предыдущее обращение</a>: Clerk; <a href="scenarios.html#sc-l36-no-repeat">Без предыдущего обращения связи нет</a>: Clerk</li>
+<li><a id="transition-case-open-close-else"></a><a id="transition-case-0"></a>«Open» → <a href="#close">Close</a> → «Closed»: <a href="scenarios.html#sc-close-ok">Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a>: Clerk; <a href="scenarios.html#sc-time-close-at">Момент закрытия — время команды (в поясе сценария)</a>: Clerk; <a href="scenarios.html#sc-l112-case-flow">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие</a>: <a href="scenarios.html#sc-l112-case-flow.5">шаг 5</a> — Clerk; <a href="scenarios.html#sc-l113-close-guarantees">(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи</a>: Clerk; <a href="scenarios.html#sc-l113-flow-guarantees">(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged</a>: <a href="scenarios.html#sc-l113-flow-guarantees.2">шаг 2</a> — Clerk</li>
 </ul>
 </details><p><a id="case-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
 <ul>
@@ -1959,7 +1959,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «Open» → «Closed».</li>
 <li><strong>Отказ по статусу:</strong> «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
-<li><code>previousId</code> не указан <strong>или</strong> <code>previous.status</code> = «Closed» — иначе <a href="#casenotopen">CaseNotOpen</a> · <a href="#evidence-case-close-guard-0">Сценарии</a></li>
+<li><code>previousId</code> не указан <strong>или</strong> <code>previous.status</code> = «Closed» — иначе <a href="#casenotopen">CaseNotOpen</a> · <a href="#evidence-case-close-guard-casenotopen">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>закрыта</code> ← now; для каждого из <code>tasks</code>, где <code>task.status</code> = «New»: <a href="#cancel">Cancel</a>.</li>
@@ -1969,7 +1969,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-case-close-guard-0"></a><strong>!has(self.previousId) || previous.status == &#39;Closed&#39; → CaseNotOpen</strong><ul>
+<li><a id="evidence-case-close-guard-casenotopen"></a><a id="evidence-case-close-guard-0"></a><strong>!has(self.previousId) || previous.status == &#39;Closed&#39; → CaseNotOpen</strong><ul>
 <li><strong>Условие выполнено · 5</strong><ul>
 <li><a href="scenarios.html#sc-close-ok">Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a></li>
 <li><a href="scenarios.html#sc-l112-case-flow">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие</a> · <a href="scenarios.html#sc-l112-case-flow.5">шаг 5</a></li>
@@ -2018,7 +2018,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «Open».</li>
 <li><strong>Отказ по статусу:</strong> «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
-<li><code>срок ответа</code> указан <strong>и</strong> date(now) ≤ date(<code>срок ответа</code>) − 1 рабочих дней — иначе <a href="#extensiontoolate">ExtensionTooLate</a> · <a href="#evidence-case-requestextension-guard-0">Сценарии</a></li>
+<li><code>срок ответа</code> указан <strong>и</strong> date(now) ≤ date(<code>срок ответа</code>) − 1 рабочих дней — иначе <a href="#extensiontoolate">ExtensionTooLate</a> · <a href="#evidence-case-requestextension-guard-extensiontoolate">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Варианты</strong> (первый подходящий):<ol>
@@ -2030,7 +2030,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-case-requestextension-guard-0"></a><strong>has(self.deadlineAt) &amp;&amp; date(now) &lt;= addWorkDays(date(self.deadlineAt), -1) → ExtensionTooLate</strong><ul>
+<li><a id="evidence-case-requestextension-guard-extensiontoolate"></a><a id="evidence-case-requestextension-guard-0"></a><strong>has(self.deadlineAt) &amp;&amp; date(now) &lt;= addWorkDays(date(self.deadlineAt), -1) → ExtensionTooLate</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
 <li><a href="scenarios.html#sc-l61-extension">Продление — за рабочий день до срока; срок +10 рабочих дней</a></li>
 </ul>
@@ -2049,7 +2049,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «Open» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
-<li><code>kind.level</code> ≥ <code>kindRow.level</code> — иначе <a href="#kindleveldown">KindLevelDown</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em> · <a href="#evidence-case-setkind-guard-0">Сценарии</a></li>
+<li><code>kind.level</code> ≥ <code>kindRow.level</code> — иначе <a href="#kindleveldown">KindLevelDown</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em> · <a href="#evidence-case-setkind-guard-kindleveldown">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>kind</code> ← <em>kind</em>.</li>
@@ -2058,7 +2058,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-case-setkind-guard-0"></a><strong>target.level &gt;= kindRow.level → KindLevelDown</strong><ul>
+<li><a id="evidence-case-setkind-guard-kindleveldown"></a><a id="evidence-case-setkind-guard-0"></a><strong>target.level &gt;= kindRow.level → KindLevelDown</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
 <li><a href="scenarios.html#sc-l50-kind-edited-level">Уровень, изменённый администратором, действует в правилах</a></li>
 <li><a href="scenarios.html#sc-l50-kind-up">Вид заявки — только на уровень не ниже (уровни из справочника)</a></li>
@@ -2078,7 +2078,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «Open» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
-<li>fieldsFilled(self, (если <code>unitId</code> указан, то {«unitId»}, иначе пусто) + {«title»}) — иначе <a href="#fieldsmissing">FieldsMissing</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em> · <a href="#evidence-case-setchannels-guard-0">Сценарии</a></li>
+<li>fieldsFilled(self, (если <code>unitId</code> указан, то {«unitId»}, иначе пусто) + {«title»}) — иначе <a href="#fieldsmissing">FieldsMissing</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em> · <a href="#evidence-case-setchannels-guard-fieldsmissing">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>каналы ответа</code> ← <em>outChannels</em>.</li>
@@ -2087,7 +2087,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-case-setchannels-guard-0"></a><strong>fieldsFilled(self, (has(self.unitId) ? [&#39;unitId&#39;] : []) + [&#39;title&#39;]) → FieldsMissing</strong><ul>
+<li><a id="evidence-case-setchannels-guard-fieldsmissing"></a><a id="evidence-case-setchannels-guard-0"></a><strong>fieldsFilled(self, (has(self.unitId) ? [&#39;unitId&#39;] : []) + [&#39;title&#39;]) → FieldsMissing</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
 <li><a href="scenarios.html#sc-l48-channels">Каналы ответа — список значений, по порядку</a></li>
 </ul>
@@ -2126,7 +2126,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «Closed» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «Open» — <a href="#casenotclosed">CaseNotClosed</a>.</li>
 <li><strong>Проверки:</strong><ol>
-<li><code>закрыта</code> указан <strong>и</strong> date(<code>закрыта</code>) + 30 дн. ≤ date(now) — иначе <a href="#tooearlytoarchive">TooEarlyToArchive</a> · <a href="#evidence-case-archive-guard-0">Сценарии</a></li>
+<li><code>закрыта</code> указан <strong>и</strong> date(<code>закрыта</code>) + 30 дн. ≤ date(now) — иначе <a href="#tooearlytoarchive">TooEarlyToArchive</a> · <a href="#evidence-case-archive-guard-tooearlytoarchive">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>в архиве</code> ← now; <code>минут от закрытия до архива</code> ← если <code>закрыта</code> указан, то полных минут от <code>закрыта</code> до now, иначе 0.</li>
@@ -2135,7 +2135,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-case-archive-guard-0"></a><strong>has(self.closedAt) &amp;&amp; addDays(date(self.closedAt), 30) &lt;= date(now) → TooEarlyToArchive</strong><ul>
+<li><a id="evidence-case-archive-guard-tooearlytoarchive"></a><a id="evidence-case-archive-guard-0"></a><strong>has(self.closedAt) &amp;&amp; addDays(date(self.closedAt), 30) &lt;= date(now) → TooEarlyToArchive</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
 <li><a href="scenarios.html#sc-l47-archive">Закрытую больше 30 дней назад заявку можно перенести в архив</a></li>
 </ul>
@@ -2163,7 +2163,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «Open» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
-<li>extraValid(<code>status</code>, <em>extra</em>) — иначе <a href="#extrainvalid">ExtraInvalid</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em> · <a href="#evidence-case-updateextra-guard-0">Сценарии</a></li>
+<li>extraValid(<code>status</code>, <em>extra</em>) — иначе <a href="#extrainvalid">ExtraInvalid</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em> · <a href="#evidence-case-updateextra-guard-extrainvalid">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>настраиваемые поля</code> ← merge(<code>настраиваемые поля</code>, <em>extra</em>).</li>
@@ -2172,7 +2172,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-case-updateextra-guard-0"></a><strong>extraValid(self.status, input.extra) → ExtraInvalid</strong><ul>
+<li><a id="evidence-case-updateextra-guard-extrainvalid"></a><a id="evidence-case-updateextra-guard-0"></a><strong>extraValid(self.status, input.extra) → ExtraInvalid</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
 <li><a href="scenarios.html#sc-extra-update">Настраиваемые поля — слияние, null удаляет ключ</a></li>
 </ul>
@@ -2208,7 +2208,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «Open» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «Closed» — <a href="#casenotopen">CaseNotOpen</a>.</li>
 <li><strong>Проверки:</strong><ol>
-<li><code>newUnitId.status</code> = «Active» — иначе <a href="#unitnotactive">UnitNotActive</a> · <a href="#evidence-case-attachunit-guard-0">Сценарии</a></li>
+<li><code>newUnitId.status</code> = «Active» — иначе <a href="#unitnotactive">UnitNotActive</a> · <a href="#evidence-case-attachunit-guard-unitnotactive">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>unitIds</code> ← <code>unitIds</code> + {<em>newUnitId</em>}.</li>
@@ -2217,7 +2217,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-case-attachunit-guard-0"></a><strong>added.status == &#39;Active&#39; → UnitNotActive</strong><ul>
+<li><a id="evidence-case-attachunit-guard-unitnotactive"></a><a id="evidence-case-attachunit-guard-0"></a><strong>added.status == &#39;Active&#39; → UnitNotActive</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
 <li><a href="scenarios.html#sc-unit-create-attach">Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)</a></li>
 </ul>
@@ -2519,13 +2519,13 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#publishyear">PublishYear</a></td>
 <td>—</td>
 <td>Active</td>
-<td>сценариев: 1 · <a href="#transition-workcalendar-create-0">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-workcalendar-create-workcalendar-publishyear-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
 <p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
 <ul>
-<li><a id="transition-workcalendar-create-0"></a>Создание → <a href="#publishyear">PublishYear</a> → «Active»: <a href="scenarios.html#sc-l65-publish-year">Календарь года — даты и целые колонками-массивами, по порядку</a>: Clerk</li>
+<li><a id="transition-workcalendar-create-workcalendar-publishyear-else"></a><a id="transition-workcalendar-create-0"></a>Создание → <a href="#publishyear">PublishYear</a> → «Active»: <a href="scenarios.html#sc-l65-publish-year">Календарь года — даты и целые колонками-массивами, по порядку</a>: Clerk</li>
 </ul>
 </details><p><a id="workcalendar-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
 <ul>
@@ -2616,34 +2616,34 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#open">Заявка: Open</a> (создаёт другой агрегат)</td>
 <td><code>previousId</code> указан</td>
 <td>Active</td>
-<td>сценариев: 1 · <a href="#transition-link-create-0">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-link-create-case-open-else">примеры</a></td>
 </tr>
 <tr>
 <td><a href="#fork">Заявка: Fork</a> (создаёт другой агрегат)</td>
 <td><code>previousId</code> указан</td>
 <td>Active</td>
-<td>сценариев: 1 · <a href="#transition-link-create-1">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-link-create-case-fork-else">примеры</a></td>
 </tr>
 <tr>
 <td><a href="#escalate">Заявка: Escalate</a> (создаёт другой агрегат) (ветка 1)</td>
 <td><code>previousId</code> указан</td>
 <td>Active</td>
-<td>сценариев: 1 · <a href="#transition-link-create-2">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-link-create-case-escalate-same">примеры</a></td>
 </tr>
 <tr>
 <td><a href="#split">Заявка: Split</a> (создаёт другой агрегат)</td>
 <td><code>previousId</code> указан</td>
 <td>Active</td>
-<td>сценариев: 1 · <a href="#transition-link-create-3">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-link-create-case-split-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
 <p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
 <ul>
-<li><a id="transition-link-create-0"></a>Создание → <a href="#open">Заявка: Open</a> → «Active»: <a href="scenarios.html#sc-l36-repeat">Повтор — фабрика создаёт связь, если указано предыдущее обращение</a>: Clerk</li>
-<li><a id="transition-link-create-1"></a>Создание → <a href="#fork">Заявка: Fork</a> → «Active»: <a href="scenarios.html#sc-l59-fork">Два @creates — создаются оба, по порядку</a>: Clerk</li>
-<li><a id="transition-link-create-2"></a>Создание → <a href="#escalate">Заявка: Escalate</a> (ветка 1) → «Active»: <a href="scenarios.html#sc-l49-escalate-linked">Эскалация связанной заявки — подзадача и связь с прежней</a>: Clerk</li>
-<li><a id="transition-link-create-3"></a>Создание → <a href="#split">Заявка: Split</a> → «Active»: <a href="scenarios.html#sc-l49-split-linked">Список созданных — подзадача и связь, по порядку</a>: Clerk</li>
+<li><a id="transition-link-create-case-open-else"></a><a id="transition-link-create-0"></a>Создание → <a href="#open">Заявка: Open</a> → «Active»: <a href="scenarios.html#sc-l36-repeat">Повтор — фабрика создаёт связь, если указано предыдущее обращение</a>: Clerk</li>
+<li><a id="transition-link-create-case-fork-else"></a><a id="transition-link-create-1"></a>Создание → <a href="#fork">Заявка: Fork</a> → «Active»: <a href="scenarios.html#sc-l59-fork">Два @creates — создаются оба, по порядку</a>: Clerk</li>
+<li><a id="transition-link-create-case-escalate-same"></a><a id="transition-link-create-2"></a>Создание → <a href="#escalate">Заявка: Escalate</a> (ветка 1) → «Active»: <a href="scenarios.html#sc-l49-escalate-linked">Эскалация связанной заявки — подзадача и связь с прежней</a>: Clerk</li>
+<li><a id="transition-link-create-case-split-else"></a><a id="transition-link-create-3"></a>Создание → <a href="#split">Заявка: Split</a> → «Active»: <a href="scenarios.html#sc-l49-split-linked">Список созданных — подзадача и связь, по порядку</a>: Clerk</li>
 </ul>
 </details><p><a id="link-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
 <ul>
@@ -2731,13 +2731,13 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#createregion">CreateRegion</a></td>
 <td>—</td>
 <td>Active</td>
-<td>сценариев: 1 · <a href="#transition-region-create-0">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-region-create-region-createregion-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
 <p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
 <ul>
-<li><a id="transition-region-create-0"></a>Создание → <a href="#createregion">CreateRegion</a> → «Active»: <a href="scenarios.html#sc-own-region">Свой ключ-строка — код задаёт сотрудник</a>: Clerk</li>
+<li><a id="transition-region-create-region-createregion-else"></a><a id="transition-region-create-0"></a>Создание → <a href="#createregion">CreateRegion</a> → «Active»: <a href="scenarios.html#sc-own-region">Свой ключ-строка — код задаёт сотрудник</a>: Clerk</li>
 </ul>
 </details><p><a id="region-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
 <ul>
@@ -2815,13 +2815,13 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#openperiod">OpenPeriod</a></td>
 <td>—</td>
 <td>Active</td>
-<td>сценариев: 1 · <a href="#transition-period-create-0">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-period-create-period-openperiod-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
 <p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
 <ul>
-<li><a id="transition-period-create-0"></a>Создание → <a href="#openperiod">OpenPeriod</a> → «Active»: <a href="scenarios.html#sc-own-period">Свой ключ-число — год; ссылки на регион и прошлый период</a>: Clerk</li>
+<li><a id="transition-period-create-period-openperiod-else"></a><a id="transition-period-create-0"></a>Создание → <a href="#openperiod">OpenPeriod</a> → «Active»: <a href="scenarios.html#sc-own-period">Свой ключ-число — год; ссылки на регион и прошлый период</a>: Clerk</li>
 </ul>
 </details><p><a id="period-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
 <ul>
@@ -2862,7 +2862,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Параметры:</strong> <em>note</em> (строка).</li>
 <li><strong>Когда:</strong> «Active» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
-<li><code>previousId</code> не указан <strong>или</strong> <code>previous.note</code> ≠ пусто — иначе <a href="#casenotopen">CaseNotOpen</a> · <a href="#evidence-period-renameperiod-guard-0">Сценарии</a></li>
+<li><code>previousId</code> не указан <strong>или</strong> <code>previous.note</code> ≠ пусто — иначе <a href="#casenotopen">CaseNotOpen</a> · <a href="#evidence-period-renameperiod-guard-casenotopen">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>note</code> ← <em>note</em>.</li>
@@ -2870,7 +2870,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-period-renameperiod-guard-0"></a><strong>!has(self.previousId) || previous.note != &#39;&#39; → CaseNotOpen</strong><ul>
+<li><a id="evidence-period-renameperiod-guard-casenotopen"></a><a id="evidence-period-renameperiod-guard-0"></a><strong>!has(self.previousId) || previous.note != &#39;&#39; → CaseNotOpen</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
 <li><a href="scenarios.html#sc-own-period-rename">Команда по своему ключу и связь на агрегат того же вида</a></li>
 </ul>
@@ -3366,13 +3366,13 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#createlabel">CreateLabel</a></td>
 <td>—</td>
 <td>Active</td>
-<td>сценариев: 1 · <a href="#transition-label-create-0">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-label-create-label-createlabel-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
 <p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
 <ul>
-<li><a id="transition-label-create-0"></a>Создание → <a href="#createlabel">CreateLabel</a> → «Active»: <a href="scenarios.html#sc-label-create">Название — без пробелов по краям и в нижнем регистре</a>: Clerk</li>
+<li><a id="transition-label-create-label-createlabel-else"></a><a id="transition-label-create-0"></a>Создание → <a href="#createlabel">CreateLabel</a> → «Active»: <a href="scenarios.html#sc-label-create">Название — без пробелов по краям и в нижнем регистре</a>: Clerk</li>
 </ul>
 </details><p><a id="label-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
 <ul>
@@ -3413,7 +3413,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-label-createlabel-guard-0"></a><strong>name · atMost → LabelNameTooLong</strong><ul>
+<li><a id="evidence-label-createlabel-guard-name-labelnametoolong"></a><a id="evidence-label-createlabel-guard-0"></a><strong>name · atMost → LabelNameTooLong</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
 <li><a href="scenarios.html#sc-label-create">Название — без пробелов по краям и в нижнем регистре</a></li>
 <li><a href="scenarios.html#sc-label-create-color">Цвет — из списка</a></li>
@@ -3425,7 +3425,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 </ul>
 </li>
-<li><a id="evidence-label-createlabel-guard-1"></a><strong>color · oneOf → LabelColorInvalid</strong><ul>
+<li><a id="evidence-label-createlabel-guard-color-labelcolorinvalid"></a><a id="evidence-label-createlabel-guard-1"></a><strong>color · oneOf → LabelColorInvalid</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
 <li><a href="scenarios.html#sc-label-create">Название — без пробелов по краям и в нижнем регистре</a></li>
 </ul>
@@ -3451,7 +3451,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-label-recolor-guard-0"></a><strong>color · oneOf → LabelColorInvalid</strong><ul>
+<li><a id="evidence-label-recolor-guard-color-labelcolorinvalid"></a><a id="evidence-label-recolor-guard-0"></a><strong>color · oneOf → LabelColorInvalid</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
 <li><a href="scenarios.html#sc-label-recolor">Сменить цвет (маршрут HTTP — в impl/)</a></li>
 </ul>
@@ -3581,8 +3581,8 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Параметры:</strong> <em>n</em> (целое).</li>
 <li><strong>Когда:</strong> «Open» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
-<li><em>n</em> &gt; 0 — иначе <a href="#nothingfree">NothingFree</a> · <a href="#evidence-pool-take-guard-0">Сценарии</a></li>
-<li><em>n</em> ≤ <code>free</code> — иначе <a href="#notenough">NotEnough</a> · <a href="#evidence-pool-take-guard-1">Сценарии</a></li>
+<li><em>n</em> &gt; 0 — иначе <a href="#nothingfree">NothingFree</a> · <a href="#evidence-pool-take-guard-nothingfree">Сценарии</a></li>
+<li><em>n</em> ≤ <code>free</code> — иначе <a href="#notenough">NotEnough</a> · <a href="#evidence-pool-take-guard-notenough">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>free</code> ← <code>free</code> − <em>n</em>.</li>
@@ -3590,7 +3590,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-pool-take-guard-0"></a><strong>input.n &gt; 0 → NothingFree</strong><ul>
+<li><a id="evidence-pool-take-guard-nothingfree"></a><a id="evidence-pool-take-guard-0"></a><strong>input.n &gt; 0 → NothingFree</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
 <li><a href="scenarios.html#sc-sim-factory-same-pool">Один склад в обеих ролях — второй вызов видит изменения первого и отказывает</a></li>
 <li><a href="scenarios.html#sc-sim-factory-two-invokes">Фабрика вызывает две команды — args второй по состоянию до команды</a></li>
@@ -3602,7 +3602,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 </ul>
 </li>
-<li><a id="evidence-pool-take-guard-1"></a><strong>input.n &lt;= self.free → NotEnough</strong>
+<li><a id="evidence-pool-take-guard-notenough"></a><a id="evidence-pool-take-guard-1"></a><strong>input.n &lt;= self.free → NotEnough</strong>
 В одном сценарии проверка могла выполниться несколько раз с разными результатами.<ul>
 <li><strong>Условие выполнено · 2</strong><ul>
 <li><a href="scenarios.html#sc-sim-factory-same-pool">Один склад в обеих ролях — второй вызов видит изменения первого и отказывает</a></li>
@@ -3769,7 +3769,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#createdeal">CreateDeal</a></td>
 <td>—</td>
 <td>Open</td>
-<td>сценариев: 1 · <a href="#transition-deal-create-0">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-deal-create-deal-createdeal-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
@@ -3789,14 +3789,14 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#touch">Touch</a></td>
 <td>—</td>
 <td>Open (тот же)</td>
-<td>сценариев: 1 · <a href="#transition-deal-0">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-deal-open-touch-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
 <p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
 <ul>
-<li><a id="transition-deal-create-0"></a>Создание → <a href="#createdeal">CreateDeal</a> → «Open»: <a href="scenarios.html#sc-sim-factory-two-invokes">Фабрика вызывает две команды — args второй по состоянию до команды</a>: Clerk</li>
-<li><a id="transition-deal-0"></a>«Open» → <a href="#touch">Touch</a> → «Open (тот же)»: <a href="scenarios.html#sc-sim-invoke-optional-param">Обычная команда передаёт id сделки в необязательный параметр вызванной</a>: Clerk</li>
+<li><a id="transition-deal-create-deal-createdeal-else"></a><a id="transition-deal-create-0"></a>Создание → <a href="#createdeal">CreateDeal</a> → «Open»: <a href="scenarios.html#sc-sim-factory-two-invokes">Фабрика вызывает две команды — args второй по состоянию до команды</a>: Clerk</li>
+<li><a id="transition-deal-open-touch-else"></a><a id="transition-deal-0"></a>«Open» → <a href="#touch">Touch</a> → «Open (тот же)»: <a href="scenarios.html#sc-sim-invoke-optional-param">Обычная команда передаёт id сделки в необязательный параметр вызванной</a>: Clerk</li>
 </ul>
 </details><p><a id="deal-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
 <ul>
@@ -4011,7 +4011,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#openticket">OpenTicket</a></td>
 <td>—</td>
 <td>New</td>
-<td>сценариев: 6 · <a href="#transition-ticket-create-0">примеры</a></td>
+<td>сценариев: 6 · <a href="#transition-ticket-create-ticket-openticket-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
@@ -4031,22 +4031,22 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#allocate">Allocate</a></td>
 <td>—</td>
 <td>Allocated</td>
-<td>сценариев: 1 · <a href="#transition-ticket-0">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-ticket-new-allocate-else">примеры</a></td>
 </tr>
 <tr>
 <td>Allocated</td>
 <td><a href="#closeticket">CloseTicket</a></td>
 <td>—</td>
 <td>Closed</td>
-<td>сценариев: 1 · <a href="#transition-ticket-1">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-ticket-allocated-closeticket-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
 <p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
 <ul>
-<li><a id="transition-ticket-create-0"></a>Создание → <a href="#openticket">OpenTicket</a> → «New»: <a href="scenarios.html#sc-hours-open">Срок — 36 рабочих часов с пятницы 15:00 — вторник 03:00; краткое наименование без формы собственности и кавычек</a>: Clerk; <a href="scenarios.html#sc-hours-open-end-of-day">Срок ровно на конце рабочего дня — 24:00 пятницы, а не понедельник; кавычки &quot;…&quot; тоже убираются</a>: Clerk; <a href="scenarios.html#sc-hours-open-weekend">Открыто в субботу — отсчёт с 00:00 понедельника</a>: Clerk; <a href="scenarios.html#sc-hours-open-holiday">Праздник (04.11) — ноль часов</a>: Clerk; <a href="scenarios.html#sc-hours-open-workday-saturday">Рабочая суббота — сутки рабочих часов</a>: Clerk; <a href="scenarios.html#sc-hours-open-new-year">Через Новый год — календари двух лет</a>: Clerk</li>
-<li><a id="transition-ticket-0"></a>«New» → <a href="#allocate">Allocate</a> → «Allocated»: <a href="scenarios.html#sc-hours-allocate">Выделено — время команды</a>: Clerk</li>
-<li><a id="transition-ticket-1"></a>«Allocated» → <a href="#closeticket">CloseTicket</a> → «Closed»: <a href="scenarios.html#sc-hours-close">Закрыто — рабочих часов в работе (пятница 9 + понедельник 24 + вторник 3, неполный час не в счёт)</a>: Clerk</li>
+<li><a id="transition-ticket-create-ticket-openticket-else"></a><a id="transition-ticket-create-0"></a>Создание → <a href="#openticket">OpenTicket</a> → «New»: <a href="scenarios.html#sc-hours-open">Срок — 36 рабочих часов с пятницы 15:00 — вторник 03:00; краткое наименование без формы собственности и кавычек</a>: Clerk; <a href="scenarios.html#sc-hours-open-end-of-day">Срок ровно на конце рабочего дня — 24:00 пятницы, а не понедельник; кавычки &quot;…&quot; тоже убираются</a>: Clerk; <a href="scenarios.html#sc-hours-open-weekend">Открыто в субботу — отсчёт с 00:00 понедельника</a>: Clerk; <a href="scenarios.html#sc-hours-open-holiday">Праздник (04.11) — ноль часов</a>: Clerk; <a href="scenarios.html#sc-hours-open-workday-saturday">Рабочая суббота — сутки рабочих часов</a>: Clerk; <a href="scenarios.html#sc-hours-open-new-year">Через Новый год — календари двух лет</a>: Clerk</li>
+<li><a id="transition-ticket-new-allocate-else"></a><a id="transition-ticket-0"></a>«New» → <a href="#allocate">Allocate</a> → «Allocated»: <a href="scenarios.html#sc-hours-allocate">Выделено — время команды</a>: Clerk</li>
+<li><a id="transition-ticket-allocated-closeticket-else"></a><a id="transition-ticket-1"></a>«Allocated» → <a href="#closeticket">CloseTicket</a> → «Closed»: <a href="scenarios.html#sc-hours-close">Закрыто — рабочих часов в работе (пятница 9 + понедельник 24 + вторник 3, неполный час не в счёт)</a>: Clerk</li>
 </ul>
 </details><p><a id="ticket-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
 <ul>
@@ -4117,7 +4117,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Когда:</strong> «Allocated» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «New» — <a href="#notallocated">NotAllocated</a>; «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
-<li><code>напомнено</code> указан <strong>и</strong> рабочих часов с <code>напомнено</code> по now ≥ 4 — иначе <a href="#tooearlytoremind">TooEarlyToRemind</a> · <a href="#evidence-ticket-remind-guard-0">Сценарии</a></li>
+<li><code>напомнено</code> указан <strong>и</strong> рабочих часов с <code>напомнено</code> по now ≥ 4 — иначе <a href="#tooearlytoremind">TooEarlyToRemind</a> · <a href="#evidence-ticket-remind-guard-tooearlytoremind">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>напомнено</code> ← now.</li>
@@ -4126,7 +4126,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-ticket-remind-guard-0"></a><strong>has(self.remindedAt) &amp;&amp; workHoursBetween(self.remindedAt, now) &gt;= 4 → TooEarlyToRemind</strong><ul>
+<li><a id="evidence-ticket-remind-guard-tooearlytoremind"></a><a id="evidence-ticket-remind-guard-0"></a><strong>has(self.remindedAt) &amp;&amp; workHoursBetween(self.remindedAt, now) &gt;= 4 → TooEarlyToRemind</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
 <li><a href="scenarios.html#sc-hours-remind">Напоминание — прошло 4 рабочих часа и больше (пятница 9 + понедельник 2)</a></li>
 </ul>
@@ -4269,7 +4269,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#createlot">CreateLot</a></td>
 <td>—</td>
 <td>Open</td>
-<td>сценариев: 1 · <a href="#transition-lot-create-0">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-lot-create-lot-createlot-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
@@ -4289,14 +4289,14 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#ship">Ship</a></td>
 <td>—</td>
 <td>Shipped</td>
-<td>сценариев: 1 · <a href="#transition-lot-0">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-lot-open-ship-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
 <p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
 <ul>
-<li><a id="transition-lot-create-0"></a>Создание → <a href="#createlot">CreateLot</a> → «Open»: <a href="scenarios.html#sc-lot-create">Создать партию — вес считается целыми (вагоны × норма в сотых тонны)</a>: Clerk</li>
-<li><a id="transition-lot-0"></a>«Open» → <a href="#ship">Ship</a> → «Shipped»: <a href="scenarios.html#sc-lot-ship">Отгрузить партию не легче заданного веса — событие с весом</a>: Clerk</li>
+<li><a id="transition-lot-create-lot-createlot-else"></a><a id="transition-lot-create-0"></a>Создание → <a href="#createlot">CreateLot</a> → «Open»: <a href="scenarios.html#sc-lot-create">Создать партию — вес считается целыми (вагоны × норма в сотых тонны)</a>: Clerk</li>
+<li><a id="transition-lot-open-ship-else"></a><a id="transition-lot-0"></a>«Open» → <a href="#ship">Ship</a> → «Shipped»: <a href="scenarios.html#sc-lot-ship">Отгрузить партию не легче заданного веса — событие с весом</a>: Clerk</li>
 </ul>
 </details><p><a id="lot-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
 <ul>
@@ -4353,7 +4353,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-lot-createlot-guard-0"></a><strong>norm · atLeast → TooLight</strong><ul>
+<li><a id="evidence-lot-createlot-guard-norm-toolight"></a><a id="evidence-lot-createlot-guard-0"></a><strong>norm · atLeast → TooLight</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
 <li><a href="scenarios.html#sc-lot-create">Создать партию — вес считается целыми (вагоны × норма в сотых тонны)</a></li>
 </ul>
@@ -4387,7 +4387,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 </li>
 <li><strong>Проверки:</strong><ol>
-<li><a href="#let-lot-ship-enough">партия не легче заданного</a> — иначе <a href="#toolight">TooLight</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em> · <a href="#evidence-lot-ship-guard-0">Сценарии</a></li>
+<li><a href="#let-lot-ship-enough">партия не легче заданного</a> — иначе <a href="#toolight">TooLight</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em> · <a href="#evidence-lot-ship-guard-toolight">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>События:</strong> <a href="#lotshipped">LotShipped</a>.</li>
@@ -4401,7 +4401,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-lot-ship-guard-0"></a><strong>enough → TooLight</strong><ul>
+<li><a id="evidence-lot-ship-guard-toolight"></a><a id="evidence-lot-ship-guard-0"></a><strong>enough → TooLight</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
 <li><a href="scenarios.html#sc-lot-ship">Отгрузить партию не легче заданного веса — событие с весом</a></li>
 </ul>
@@ -4536,7 +4536,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#installmeter">InstallMeter</a></td>
 <td>—</td>
 <td>Active</td>
-<td>сценариев: 2 · <a href="#transition-meter-create-0">примеры</a></td>
+<td>сценариев: 2 · <a href="#transition-meter-create-meter-installmeter-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
@@ -4556,14 +4556,14 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#seal">Seal</a></td>
 <td>—</td>
 <td>Sealed</td>
-<td>сценариев: 1 · <a href="#transition-meter-0">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-meter-active-seal-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
 <p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
 <ul>
-<li><a id="transition-meter-create-0"></a>Создание → <a href="#installmeter">InstallMeter</a> → «Active»: <a href="scenarios.html#sc-meter-install">Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела</a>: Clerk; <a href="scenarios.html#sc-meter-install-min">Номер у нижнего предела int64</a>: Clerk</li>
-<li><a id="transition-meter-0"></a>«Active» → <a href="#seal">Seal</a> → «Sealed»: <a href="scenarios.html#sc-meter-seal">Опломбировать счётчик</a>: Clerk</li>
+<li><a id="transition-meter-create-meter-installmeter-else"></a><a id="transition-meter-create-0"></a>Создание → <a href="#installmeter">InstallMeter</a> → «Active»: <a href="scenarios.html#sc-meter-install">Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела</a>: Clerk; <a href="scenarios.html#sc-meter-install-min">Номер у нижнего предела int64</a>: Clerk</li>
+<li><a id="transition-meter-active-seal-else"></a><a id="transition-meter-0"></a>«Active» → <a href="#seal">Seal</a> → «Sealed»: <a href="scenarios.html#sc-meter-seal">Опломбировать счётчик</a>: Clerk</li>
 </ul>
 </details><p><a id="meter-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
 <ul>
@@ -4612,7 +4612,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-meter-installmeter-guard-0"></a><strong>reading · atLeast → TooMuch</strong><ul>
+<li><a id="evidence-meter-installmeter-guard-reading-toomuch"></a><a id="evidence-meter-installmeter-guard-0"></a><strong>reading · atLeast → TooMuch</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
 <li><a href="scenarios.html#sc-meter-install">Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела</a></li>
 <li><a href="scenarios.html#sc-meter-install-min">Номер у нижнего предела int64</a></li>
@@ -4640,7 +4640,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 </li>
 <li><strong>Проверки:</strong><ol>
-<li><em>delta</em> ≤ <a href="#let-meter-read-room">запас до предела</a> — иначе <a href="#toomuch">TooMuch</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em> · <a href="#evidence-meter-read-guard-1">Сценарии</a></li>
+<li><em>delta</em> ≤ <a href="#let-meter-read-room">запас до предела</a> — иначе <a href="#toomuch">TooMuch</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em> · <a href="#evidence-meter-read-guard-toomuch">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>показание</code> ← <a href="#let-meter-read-next">новое показание</a>; <code>отметки</code> ← <code>отметки</code> + {<a href="#let-meter-read-next">новое показание</a>}; <code>шаг</code> ← <code>шаг</code> + 1.</li>
@@ -4651,7 +4651,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-meter-read-guard-0"></a><strong>delta · atLeast → TooMuch</strong><ul>
+<li><a id="evidence-meter-read-guard-delta-toomuch"></a><a id="evidence-meter-read-guard-0"></a><strong>delta · atLeast → TooMuch</strong><ul>
 <li><strong>Условие выполнено · 4</strong><ul>
 <li><a href="scenarios.html#sc-meter-read">Снять показание — прирост на единицу за 2^53, отметка и событие</a></li>
 <li><a href="scenarios.html#sc-meter-read-over-limit">Прирост больше запаса до предела — отказ</a></li>
@@ -4665,7 +4665,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 </ul>
 </li>
-<li><a id="evidence-meter-read-guard-1"></a><strong>input.delta &lt;= room → TooMuch</strong><ul>
+<li><a id="evidence-meter-read-guard-toomuch"></a><a id="evidence-meter-read-guard-1"></a><strong>input.delta &lt;= room → TooMuch</strong><ul>
 <li><strong>Условие выполнено · 3</strong><ul>
 <li><a href="scenarios.html#sc-meter-read">Снять показание — прирост на единицу за 2^53, отметка и событие</a></li>
 <li><a href="scenarios.html#sc-meter-read-to-limit">Показание до верхнего предела — можно</a></li>
@@ -4822,7 +4822,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#setdictcasekindactive">Действует / не действует</a> (ветка 1)</td>
 <td><em>active</em></td>
 <td>действует</td>
-<td>сценариев: 1 · <a href="#transition-dictcasekind-2">примеры</a></td>
+<td>сценариев: 1 · <a href="#transition-dictcasekind-inactive-setdictcasekindactive-active">примеры</a></td>
 </tr>
 <tr>
 <td>не действует</td>
@@ -4835,7 +4835,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </div>
 <p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
 <ul>
-<li><a id="transition-dictcasekind-2"></a>«не действует» → <a href="#setdictcasekindactive">Действует / не действует</a> (ветка 1) → «действует»: <a href="scenarios.html#sc-sysdict-deactivate">Системное значение отключается и включается</a>: Clerk</li>
+<li><a id="transition-dictcasekind-inactive-setdictcasekindactive-active"></a><a id="transition-dictcasekind-2"></a>«не действует» → <a href="#setdictcasekindactive">Действует / не действует</a> (ветка 1) → «действует»: <a href="scenarios.html#sc-sysdict-deactivate">Системное значение отключается и включается</a>: Clerk</li>
 </ul>
 </details><p><a id="dictcasekind-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
 <ul>
@@ -4875,7 +4875,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>level</em> (целое).</li>
 <li><strong>Когда:</strong> «действует», «не действует» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
-<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> · <a href="#evidence-dictcasekind-updatedictcasekind-guard-0">Сценарии</a></li>
+<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> · <a href="#evidence-dictcasekind-updatedictcasekind-guard-dictionaryperiodinvalid">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>level</code> ← <em>level</em>.</li>
@@ -4884,7 +4884,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-dictcasekind-updatedictcasekind-guard-0"></a><strong>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid</strong><ul>
+<li><a id="evidence-dictcasekind-updatedictcasekind-guard-dictionaryperiodinvalid"></a><a id="evidence-dictcasekind-updatedictcasekind-guard-0"></a><strong>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
 <li><a href="scenarios.html#sc-sysdict-update">У системного значения меняется название и порядок</a></li>
 </ul>
@@ -5085,7 +5085,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное).</li>
 <li><strong>Когда:</strong> «действует», «не действует» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
-<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> · <a href="#evidence-dictchannel-updatedictchannel-guard-0">Сценарии</a></li>
+<li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> · <a href="#evidence-dictchannel-updatedictchannel-guard-dictionaryperiodinvalid">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>.</li>
@@ -5093,7 +5093,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-dictchannel-updatedictchannel-guard-0"></a><strong>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid</strong><ul>
+<li><a id="evidence-dictchannel-updatedictchannel-guard-dictionaryperiodinvalid"></a><a id="evidence-dictchannel-updatedictchannel-guard-0"></a><strong>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid</strong><ul>
 <li><strong>Условие выполнено · 0</strong> — нет примера</li>
 <li><strong>Отказ на этом условии · 0</strong> — нет примера</li>
 </ul>

@@ -62,7 +62,7 @@ test('исходная модель и таблица правил: ошибок
 });
 
 test('неизвестный ключ в опциях — ошибка, в том числе во вложенных creates и invokes', async () => {
-  await one(/^Doc\.OpenIt: @branch — неизвестный ключ «wen» \(есть: when, to,/, /^wen/, branch('#{ to: St.Open, wen: "input.n > 0" }'));
+  await one(/^Doc\.OpenIt: @branch — неизвестный ключ «wen» \(есть: name, when, to,/, /^wen/, branch('#{ to: St.Open, wen: "input.n > 0" }'));
   await one(/@branch, creates — неизвестный ключ «whn»/, /^whn/,
     branch('#{ to: St.Open, creates: #{ aggregate: "Doc", status: St.Draft, whn: "input.n > 0", set: #{ title: "self.title", size: "1" } } }'));
   await one(/@branch, invokes — неизвестный ключ «wen»/, /^wen/, ['OpenIt(n: int32)', 'OpenIt(@ref(Doc, "o") oId: string, n: int32)'],
@@ -151,4 +151,20 @@ test('повторная сборка IR той же программы даёт
   const program = await compile(NodeHost, file, { noEmit: true });
   const list = () => buildIR(program).problems.map(p => p.message);
   assert.deepEqual(list(), list());
+});
+
+test('имена проверок и веток: повтор, пустое, чужой адрес — ошибка на декораторе', async () => {
+  const guards = (...ds: string[]) => onOpen(ds.join(' '));
+  assert.deepEqual(await problems(guards('@guard("input.n > 0", Bad, "positive")', '@guard("input.n < 9", Bad)')), []);
+  await one(/^Doc\.OpenIt: @guard «a» — имя уже есть у другой проверки/, /^@guard\("input\.n < 9"/, guards('@guard("input.n > 0", Bad, "a")', '@guard("input.n < 9", Bad, "a")'));
+  await one(/^Doc\.OpenIt: @guard — имя: латиница/, /^@guard/, guards('@guard("input.n > 0", Bad, "")'));
+  await one(/^Doc\.OpenIt: @guard «Bad2» — это адрес соседней проверки/, /^@guard\("input\.n > 0"/, guards('@guard("input.n > 0", Bad, "Bad2")', '@guard("input.n < 9", Bad2)'));
+  const model = (d: string): [string, string] => ['@aggregate @initial', `${d} @aggregate @initial`];
+  await one(/^Doc: @readGuard «own» — имя уже есть/, /^@readGuard/, model('@readGuard("self.size > 0", "own") @readGuard("self.size > 1", "own")'));
+  const two = (a: string, b: string): [string, string] => ['@to(St.Open) @emits(Opened) @forbidden', `@branch(#{ ${a}when: "input.n > 0", to: St.Open }) @branch(#{ ${b}to: St.Closed }) @forbidden`];
+  assert.deepEqual(await problems(two('name: "big", ', 'name: "rest", ')), []);
+  await one(/@branch «big» — имя уже есть у другой ветки/, /^name: "big"/, two('name: "big", ', 'name: "big", '));
+  await one(/@branch «Closed» — это адрес соседней ветки/, /^name: "Closed"/, two('name: "Closed", ', ''));
+  await one(/@branch «else» — это адрес соседней ветки/, /^name: "else"/, two('name: "else", ', ''));
+  await one(/@branch — имя: латиница/, /^name: ""/, two('name: "", ', ''));
 });

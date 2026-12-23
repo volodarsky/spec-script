@@ -32,7 +32,7 @@ export type View = {
   actors: string[];
   params: Record<string, any>;
   relations?: Record<string, { aggregate: string; param: string; many?: boolean }>; // @ref/@refs на параметрах — в guards
-  guards?: { expr: string; error: string }[];   // до выборки: input, actor, связи параметров
+  guards?: { expr: string; error: string; name?: string }[];   // до выборки: input, actor, связи параметров
   filter?: string;                              // на каждый агрегат: self, его связи, input, actor
   order: { field: string; desc?: boolean; rel?: { field: string; aggregate: string; target: string } }[];   // последний ключ — всегда id
   projection?: { model: string; fields: Record<string, string> };  // результат — модель-проекция, поля — CEL
@@ -61,7 +61,7 @@ export type Aggregate = {
   uniqueBy?: { fields: string[]; error: string; when?: string }[];
   dictionary?: { table: string; enum?: string; enums?: string[]; system?: string[] };
   hasMany?: Record<string, { aggregate: string; field: string; list?: true }>;   // обратные связи (только чтение)
-  read?: { none?: true; actors?: string[]; guards?: string[] };                 // чтение по id
+  read?: { none?: true; actors?: string[]; guards?: string[]; guardNames?: (string | null)[] };                 // чтение по id
 };
 export type NotifyRule = { event: string; when?: string; to: string; text: string; link?: string; key?: string; many?: boolean; opt?: boolean; class?: string; classEnum?: string };
 export type IR = { irVersion: typeof IR_VERSION; aggregates: Record<string, Aggregate>; events: Record<string, Dict>; participant?: string;

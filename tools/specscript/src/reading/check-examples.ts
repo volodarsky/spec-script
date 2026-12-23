@@ -6,7 +6,7 @@ import type { CheckCoverage } from '../coverage/checks.ts';
 import { scAnchor } from '../scenario-names.ts';
 import { mdText } from './markdown.ts';
 
-export const checkAnchor = (id: string) => 'evidence-' + id.toLowerCase().replace(/[.@#]+/g, '-');
+export const checkAnchor = (id: string) => 'evidence-' + id.toLowerCase().replace(/[.@#~]+/g, '-');
 
 // evidence — прогон сценариев, общий с переходами книги (render-model.ts); нет — свой прогон
 export function checkExamples(ir: IR, files: LoadedScenarios[], evidence: ScenarioEvidence = scenarioEvidence(ir, files)) {
@@ -38,7 +38,8 @@ export function checkExamples(ir: IR, files: LoadedScenarios[], evidence: Scenar
       const condition = c.param ? c.param + ' · ' + (c.constraint ?? c.written) : c.written;
       const title = `${mdText(condition)} → ${mdText(c.error)}`;
       const repeated = c.refused.some(id => c.passed.includes(id));
-      return [`- <a id="${checkAnchor(c.id)}"></a>**${title}**`,
+      return [// номер — адрес ссылок до 1.25: ведёт на проверку, которая стоит на этом месте сейчас
+        `- <a id="${checkAnchor(c.address)}"></a><a id="${checkAnchor(c.id)}"></a>**${title}**`,
         ...(repeated ? ['  В одном сценарии проверка могла выполниться несколько раз с разными результатами.'] : []),
         examples(c, true), examples(c, false)].join('\n');
     });
