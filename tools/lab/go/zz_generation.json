@@ -36,7 +36,7 @@
     "domain/core/zz_dealExtra.go": "cb50535341e9c0ce210b9bb691e360004af42911b240cc7dab717e4a5d815d56",
     "domain/core/zz_dictionaries.go": "73aeef6bb95a8a5e40ee41b08e535568befef5ce39f6546012094fa99f9cab6e",
     "domain/core/zz_errors.go": "453ad920fc9e8c224f62e958ddf8bf309b1d68ac77a485881f66efbbfa761120",
-    "domain/core/zz_events.go": "e2253a8ac05ad2590cee9b3caafe47ad9deb42a64afb37cd91b89412a3988871",
+    "domain/core/zz_events.go": "5255bb0a43dbc2abc279720b18f3dcd1ecc2de3712f7884c3b7e1db1c7fba0bb",
     "domain/core/zz_integers.go": "9192d22f6e62880a627553d8d73f6ca233e23ed7a7977b7a1d289ec141daa0d8",
     "domain/core/zz_internal.go": "46416c02c5a6eb07299545ea67ddfbddb6fa6fc2fe942a2a37e961d53357bf63",
     "domain/core/zz_journal.go": "fce5b6f0f462cf608e5f9f88b5b7e6e38f0ca2d418bc0a51db48fd79f4f88797",

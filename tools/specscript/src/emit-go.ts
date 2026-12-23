@@ -114,11 +114,11 @@ domain.add('domain/core/zz_integers.go', emitIntegerChecks());
       `// Publish — ${RT}.Publisher для Relay (outbox): доставка «хотя бы один раз», обработчик идемпотентен,\n` +
       `// ошибку возвращает, только если повтор может помочь (подробнее — ${RT}.Deliver).\n` +
       `type ${define('type', 'Subscribers')} struct {\n${evs.map(e => `\t${e} []func(context.Context, ${e}) error`).join('\n')}\n` +
-      `\t// Bad — данные события не разобрать (повтор не поможет): событие пропускается. По умолчанию — молча.\n\tBad func(e ${RT}.Envelope, err error)\n}\n\n`;
+      `\t// Bad — данные события не разобрать (повтор не поможет) или событие этой версии неизвестно (${RT}.ErrUnknownEvent): оно пропускается. По умолчанию — молча.\n\tBad func(e ${RT}.Envelope, err error)\n}\n\n`;
     s += `// Publish вызывает обработчики по порядку событий. События без обработчиков пропускаются.\n` +
       `func (s *Subscribers) Publish(ctx context.Context, events []${RT}.Envelope) error {\n\tfor _, e := range events {\n\t\tvar err error\n\t\tswitch e.Type {\n` +
       evs.map(e => `\t\tcase ${q(e)}:\n\t\t\terr = ${RT}.Deliver(ctx, e, s.${e}, s.Bad)\n`).join('') +
-      `\t\t}\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\t}\n\treturn nil\n}\n`;
+      `\t\tdefault:\n\t\t\tif s.Bad != nil {\n\t\t\t\ts.Bad(e, ${RT}.ErrUnknownEvent)\n\t\t\t}\n\t\t}\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\t}\n\treturn nil\n}\n`;
   }
   domain.add('domain/core/zz_events.go', s);
 }

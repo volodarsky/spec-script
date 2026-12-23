@@ -3063,6 +3063,192 @@ func main() {
   goTest(dir);
 });
 
+// Две версии сервиса у одной очереди: при обновлении рядом работают прежний и новый экземпляр, а в outbox лежат события
+// обоих. Каждая версия — своя модель и свой Go; события записывает одна, читает другая.
+test('события: чтение соседней версии и повтор доставки в обработчике с командой', () => {
+  const model = (v2: boolean) => COMMON + `
+enum Tone { Plain${v2 ? ', Loud' : ''} }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", text: "a", size: 3, tone: Tone.Plain, edits: 0 })
+model Note { id: string; @status status: S; text: string; size: int32; tone: Tone; edits: int32; ${v2 ? 'author?: string;' : ''} }
+@event model NoteEdited { noteId: string; text: string; tone: Tone; ${v2 ? 'size: int32; author?: string;' : ''} }
+@event model NoteMarked { noteId: string; ${v2 ? 'mark: int32' : 'mark: string'}; }
+${v2 ? '@event model NoteLoud { noteId: string; }' : ''}
+@commands(Note)
+interface NoteCommands {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("text", "input.text") ${v2 ? '@effect("tone", "\'Loud\'")' : ''} @emits(NoteEdited) Edit(text: string): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect(${v2 ? '"size"' : '"text"'}, "input.mark") @emits(NoteMarked) Mark(mark: ${v2 ? 'int32' : 'string'}): void;
+  @by(Actor.System) @from(S.Active) @keepStatus @effect("edits", "self.edits + 1") Count(): void;
+  ${v2 ? '@by(Actor.Clerk) @from(S.Active) @keepStatus @effect("text", "\'loud\'") @emits(NoteLoud) Shout(): void;' : ''}
+}
+`;
+  const scen = (v2: boolean) => `title: t\nsections: { s: { title: Р } }\nscenarios:\n  - { id: e/1, section: s, title: x, given: { Note: { status: Active } }, when: { Edit: { text: b }, by: Clerk }, then: { Note: { text: b }, events: [NoteEdited] } }\n` +
+    `  - { id: e/2, section: s, title: x, given: { Note: { status: Active } }, when: { Mark: { mark: ${v2 ? 5 : 'five'} }, by: Clerk }, then: { events: [NoteMarked] } }\n` +
+    `  - { id: e/3, section: s, title: x, given: { Note: { status: Active } }, when: { Count: {}, by: System }, then: { Note: { edits: 1 } } }\n` +
+    (v2 ? '  - { id: e/4, section: s, title: x, given: { Note: { status: Active } }, when: { Shout: {}, by: Clerk }, then: { events: [NoteLoud] } }\n' : '');
+  const common = `package impl
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"testing"
+	"time"
+
+	"specdev/specscript/specrt"
+	"specdev/t/domain"
+)
+
+var clerk = domain.Actor{Role: domain.RoleClerk, ID: "u"}
+
+func service(t *testing.T) (*domain.Service, *domain.MemStore) {
+	st := domain.NewMemStore()
+	if err := st.Do(t.Context(), func(u domain.Store) error { return u.Notes().Create(t.Context(), &domain.Note{ID: "n-1", Status: domain.SActive, Text: "a", Size: 3, Tone: domain.TonePlain}) }); err != nil {
+		t.Fatal(err)
+	}
+	return domain.NewService(st, specrt.UUIDs{}, Effects()), st
+}
+
+func write(t *testing.T, file string, outs ...specrt.Outcome) {
+	var envs []specrt.Envelope
+	for _, o := range outs {
+		for _, e := range o.Events {
+			data, err := json.Marshal(e.Data)
+			if err != nil {
+				t.Fatal(err)
+			}
+			envs = append(envs, specrt.Envelope{ID: e.Name, Type: e.Name, Source: "t", Aggregate: e.Aggregate, AggregateID: e.ID, Time: time.Now(), Data: data})
+		}
+	}
+	b, err := json.Marshal(envs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func read(t *testing.T, file string) (envs []specrt.Envelope) {
+	b, err := os.ReadFile(file)
+	if err != nil {
+		t.Skip("событий другой версии ещё нет")
+	}
+	if err := json.Unmarshal(b, &envs); err != nil {
+		t.Fatal(err)
+	}
+	return envs
+}
+
+func must(o specrt.Outcome, err error) specrt.Outcome {
+	if err != nil {
+		panic(err)
+	}
+	return o
+}
+
+// deliver — события другой версии обработчикам этой: разобранное NoteEdited и пропущенные (Bad)
+func deliver(t *testing.T, envs []specrt.Envelope) (edited []domain.NoteEdited, bad map[string]error) {
+	bad = map[string]error{}
+	subs := &domain.Subscribers{
+		NoteEdited: []func(context.Context, domain.NoteEdited) error{func(_ context.Context, e domain.NoteEdited) error { edited = append(edited, e); return nil }},
+		NoteMarked: []func(context.Context, domain.NoteMarked) error{func(context.Context, domain.NoteMarked) error { t.Error("поле другого типа не читается"); return nil }},
+		Bad:        func(e specrt.Envelope, err error) { bad[e.Type] = err },
+	}
+	if err := subs.Publish(t.Context(), envs); err != nil {
+		t.Fatal(err)
+	}
+	return edited, bad
+}
+`;
+  const v1Test = common + `
+func TestWrite(t *testing.T) {
+	svc, _ := service(t)
+	write(t, "V1", must(svc.Edit(t.Context(), clerk, "n-1", domain.EditInput{Text: "b"})), must(svc.Mark(t.Context(), clerk, "n-1", domain.MarkInput{Mark: "five"})))
+}
+
+// прежняя версия читает новую: лишние поля не мешают, неизвестное значение приходит как есть, новое событие — в Bad
+func TestReadNewer(t *testing.T) {
+	edited, bad := deliver(t, read(t, "V2"))
+	if len(edited) != 1 || edited[0].Text != "c" || edited[0].Tone != "Loud" {
+		t.Fatalf("NoteEdited: %+v", edited)
+	}
+	if len(bad) != 2 || !errors.Is(bad["NoteLoud"], specrt.ErrUnknownEvent) || bad["NoteMarked"] == nil || errors.Is(bad["NoteMarked"], specrt.ErrUnknownEvent) {
+		t.Fatalf("пропущены: %v", bad)
+	}
+}
+
+// Обработчик выполняет команду. Ключ запроса из ID события: повтор доставки команду не повторяет, новое событие — повторяет.
+func TestCommandOncePerEvent(t *testing.T) {
+	svc, st := service(t)
+	lost := true
+	subs := &domain.Subscribers{NoteEdited: []func(context.Context, domain.NoteEdited) error{func(ctx context.Context, d domain.NoteEdited) error {
+		e, _ := specrt.EventOf(ctx)
+		_, err := svc.Count(specrt.WithRequestKey(ctx, "event:"+e.ID+":count"), domain.ActorSystem, d.NoteID, domain.CountInput{})
+		if err == nil && lost {
+			lost = false
+			return errors.New("процесс остановлен после команды, до подтверждения доставки")
+		}
+		return err
+	}}}
+	env := func(id string) []specrt.Envelope {
+		return []specrt.Envelope{{ID: id, Type: "NoteEdited", Data: json.RawMessage(\`{"noteId":"n-1","text":"b","tone":"Plain"}\`)}}
+	}
+	if subs.Publish(t.Context(), env("1")) == nil {
+		t.Fatal("ждали сбой")
+	}
+	for _, x := range []struct {
+		id    string
+		edits int64
+	}{{"1", 1}, {"2", 2}, {"2", 2}} {
+		if err := subs.Publish(t.Context(), env(x.id)); err != nil {
+			t.Fatal(err)
+		}
+		var edits int64
+		if err := st.Do(t.Context(), func(u domain.Store) error {
+			n, err := u.Notes().Get(t.Context(), "n-1")
+			if err == nil {
+				edits = n.Edits
+			}
+			return err
+		}); err != nil || edits != x.edits {
+			t.Fatalf("событие %s: %d, %v; ждали %d", x.id, edits, err, x.edits)
+		}
+	}
+}
+`;
+  const v2Test = common.replace('\t"errors"\n', '') + `
+func TestWrite(t *testing.T) {
+	svc, _ := service(t)
+	write(t, "V2", must(svc.Edit(t.Context(), clerk, "n-1", domain.EditInput{Text: "c"})), must(svc.Mark(t.Context(), clerk, "n-1", domain.MarkInput{Mark: 5})), must(svc.Shout(t.Context(), clerk, "n-1", domain.ShoutInput{})))
+}
+
+// новая версия читает прежнюю: необязательного поля нет (nil), а обязательное молча равно нулю — отличить нельзя
+func TestReadOlder(t *testing.T) {
+	edited, bad := deliver(t, read(t, "V1"))
+	if len(edited) != 1 || edited[0].Text != "b" || edited[0].Author != nil || edited[0].Size != 0 {
+		t.Fatalf("NoteEdited: %+v", edited)
+	}
+	if len(bad) != 1 || bad["NoteMarked"] == nil {
+		t.Fatalf("пропущены: %v", bad)
+	}
+}
+`;
+  const [one, two] = [false, true].map(v2 => {
+    const dir = project(model(v2), scen(v2));
+    writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: memory }\napi: { kind: http }\njournal: true\n');
+    const g = specscript(dir, 'gen');
+    assert.ok(g.ok, g.out);
+    return dir;
+  });
+  const place = (text: string) => text.replaceAll('"V1"', JSON.stringify(join(one, 'events.json'))).replaceAll('"V2"', JSON.stringify(join(two, 'events.json')));
+  writeFileSync(join(one, 'go/impl/versions_test.go'), place(v1Test));
+  writeFileSync(join(two, 'go/impl/versions_test.go'), place(v2Test));
+  goTest(one); goTest(two); goTest(one);   // первый — ещё раз: события второй версии уже записаны
+  if (HAS_GO) assert.ok(existsSync(join(two, 'events.json')), 'обе версии записали и прочитали события');
+});
+
 test('отметка генерации — после последнего шага записи; verify --ci проверяет её в git (R11)', () => {
   const model = COMMON + `
 @aggregate @initial(S.Active) @terminal()

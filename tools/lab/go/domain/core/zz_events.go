@@ -77,7 +77,7 @@ type Subscribers struct {
 	UnitAttached  []func(context.Context, UnitAttached) error
 	LotShipped    []func(context.Context, LotShipped) error
 	MeterRead     []func(context.Context, MeterRead) error
-	// Bad — данные события не разобрать (повтор не поможет): событие пропускается. По умолчанию — молча.
+	// Bad — данные события не разобрать (повтор не поможет) или событие этой версии неизвестно (specrt.ErrUnknownEvent): оно пропускается. По умолчанию — молча.
 	Bad func(e specrt.Envelope, err error)
 }
 
@@ -104,6 +104,10 @@ func (s *Subscribers) Publish(ctx context.Context, events []specrt.Envelope) err
 			err = specrt.Deliver(ctx, e, s.LotShipped, s.Bad)
 		case "MeterRead":
 			err = specrt.Deliver(ctx, e, s.MeterRead, s.Bad)
+		default:
+			if s.Bad != nil {
+				s.Bad(e, specrt.ErrUnknownEvent)
+			}
 		}
 		if err != nil {
 			return err

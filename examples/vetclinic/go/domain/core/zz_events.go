@@ -235,7 +235,7 @@ type Subscribers struct {
 	InvoiceRefunded          []func(context.Context, InvoiceRefunded) error
 	InvoiceIssued            []func(context.Context, InvoiceIssued) error
 	InvoicePaid              []func(context.Context, InvoicePaid) error
-	// Bad — данные события не разобрать (повтор не поможет): событие пропускается. По умолчанию — молча.
+	// Bad — данные события не разобрать (повтор не поможет) или событие этой версии неизвестно (specrt.ErrUnknownEvent): оно пропускается. По умолчанию — молча.
 	Bad func(e specrt.Envelope, err error)
 }
 
@@ -292,6 +292,10 @@ func (s *Subscribers) Publish(ctx context.Context, events []specrt.Envelope) err
 			err = specrt.Deliver(ctx, e, s.InvoiceIssued, s.Bad)
 		case "InvoicePaid":
 			err = specrt.Deliver(ctx, e, s.InvoicePaid, s.Bad)
+		default:
+			if s.Bad != nil {
+				s.Bad(e, specrt.ErrUnknownEvent)
+			}
 		}
 		if err != nil {
 			return err

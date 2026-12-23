@@ -25,7 +25,7 @@
     "domain/core/zz_clinic.go": "0a9532a015930d94c3470c8e4d8aab0a0e34073b9202f757735a0e81a923d709",
     "domain/core/zz_dictionaries.go": "69f95de7b8afb4f5f491243ee97ee8a77070787f6e6f0f7537f761fc108dba6d",
     "domain/core/zz_errors.go": "5a71ac6bca90d565b39bd6337544eac96b0ac079df79d799d00f66ced1d6b836",
-    "domain/core/zz_events.go": "83e12cca01f0d3a19c4eea44af8e24eacd4961e393870de660bf96f577030dfc",
+    "domain/core/zz_events.go": "db0bf8203a23dfa8b7792757be8c35dba270475607f9119a970359f454979373",
     "domain/core/zz_integers.go": "67aa814a45eb813fc800a008ae9181888a6cd5995a9fe7ba71144d240ba11891",
     "domain/core/zz_internal.go": "9d33cd099f53b1e982143114c78c557ca2f8fd55b8cace81fe4f97f950db7388",
     "domain/core/zz_invoice.go": "409589f25d548b02c99e9ce2cbcf346971f72fed0185ff2512ae70f19cbcc3d8",
