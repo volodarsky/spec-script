@@ -1,0 +1,140 @@
+// Межагрегатные свойства в explore (--property, план после 1.23, этап I): условие на CEL о записи и её связях, которое
+// должно выполняться после каждой успешной команды — «у оплаченного счёта приём завершён». Инвариант языка видит только
+// свою запись; свойство задаётся для одного поиска, в модель и в Go не попадает. Имена — как в @readGuard, без actor:
+// self, связи (поле и @hasMany), now.
+import { InputError } from './diagnostics.ts';
+import { createCelTyped } from './cel-typed.ts';
+import { withInputs } from './cel-go.ts';
+import { stepDetail } from './check.ts';
+import { nextCommands, type Action } from './explore-inputs.ts';
+import { propertyScope } from './expr-scope.ts';
+import { createsOf, DEFAULT_AT, eachesOf, ownerOf, refParams, type CommandScenario, type Dict, type IR } from './lib.ts';
+import type { LoadedScenarios } from './check.ts';
+import { expandRules } from './rules.ts';
+import { createSimulator, type Step, type World } from './simulator/simulator.ts';
+
+export type Property = { id: string; aggregate: string; expr: string };
+export type PropertyResult = { property: string; checked: number; unverified: number; reasons: string[]; given: string[] };
+export type Broken = { property: Property; record: string; before: Dict; after: Dict };
+export type PropertyCheck = ReturnType<typeof propertyCheck>;
+
+const bad = (message: string): never => { throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: `--property: ${message}` }); };
+
+// мир после шага: записи до него и созданные им (step.states — без созданных)
+export function worldAfter(step: Step): World {
+  const w: World = Object.fromEntries(Object.entries(step.states).map(([t, r]) => [t, { ...r }]));
+  for (const { type, state } of step.created) (w[type] ??= {})[state.id] = state;
+  return w;
+}
+
+export function propertyCheck(ir: IR, texts: string[]) {
+  const typed = createCelTyped(withInputs(ir)), kinds = new Set<string>(), shown = new Map<string, Set<string>>();
+  const show = (type: string, field: string) => { if (ir.aggregates[type]?.fields[field]) (shown.get(type) ?? shown.set(type, new Set()).get(type)!).add(field); };
+  const properties = [...new Set(texts)].map((text): Property => {
+    const m = /^\s*([A-Za-z_]\w*)\s*:\s*([\s\S]*\S)\s*$/.exec(text);
+    if (!m) return bad(`нужно «Агрегат: условие», получено «${text}»`);
+    const [, aggregate, written] = m as unknown as [string, string, string], agg = ir.aggregates[aggregate];
+    if (!agg) return bad(`нет агрегата ${aggregate}`);
+    let expr = written;
+    try {
+      expr = expandRules(written, (agg as any).rules ?? {});
+      const scope = propertyScope(withInputs(ir), aggregate), r = typed.resolve(expr, scope, { k: 'bool' });
+      if (r.type.k !== 'bool') return bad(`«${written}» — не условие (нужно да или нет)`);
+      kinds.add(aggregate);
+      const target = (name: string) => agg.relations?.[name]?.aggregate ?? agg.hasMany?.[name]?.aggregate;
+      for (const name of r.roots.keys()) if (target(name)) kinds.add(target(name)!);
+      for (const s of r.steps) { if (s.target) kinds.add(s.target); show(s.owner, s.member); }
+      for (const rel of Object.values(agg.relations ?? {})) if (rel.field && kinds.has(rel.aggregate)) show(aggregate, rel.field);
+    } catch (e) { if (e instanceof InputError) throw e; return bad(`«${written}»: ${(e as Error).message}`); }
+    return { id: `${aggregate}: ${written}`, aggregate, expr };
+  });
+  // команда может нарушить свойство, если сама, вызовами или созданием меняет записи его видов
+  const reach = new Map<string, boolean>();
+  const affects = (command: string): boolean => {
+    if (reach.has(command)) return reach.get(command)!;
+    reach.set(command, false);   // цикл вызовов
+    const type = ownerOf(ir, command), branches = (type && ir.aggregates[type]!.commands[command]?.branches) || [];
+    const hit = kinds.has(type ?? '') || branches.some(b => createsOf(b).some(c => kinds.has(c.aggregate))
+      || [...(b.invokes ?? []), ...eachesOf(b)].some(i => affects(i.command)));
+    reach.set(command, hit);
+    return hit;
+  };
+  const sim = createSimulator({ ...ir, properties } as IR);
+  const results: PropertyResult[] = properties.map(p => ({ property: p.id, checked: 0, unverified: 0, reasons: [], given: [] }));
+  const test = (world: World, p: Property, id: string, at: string): boolean | string => {
+    try { return sim.holds(world, p.aggregate, id, p.id, at); }
+    catch (e) { return (e as Error).message.replace(/^[^:]*CEL[^:]*: /, ''); }
+  };
+  return {
+    kinds, properties, results, affects,
+    // свойство, которое шаг нарушил: до него оно выполнялось или записи не было. Нарушено уже до шага — не его вина
+    broken(step: Step, at = DEFAULT_AT): Broken | undefined {
+      if (step.error) return;
+      const after = worldAfter(step), before = stepDetail.get(step)?.before() ?? {};
+      let found: Broken | undefined;
+      for (const [i, p] of properties.entries()) for (const id of Object.keys(after[p.aggregate] ?? {})) {
+        const r = results[i]!, v = test(after, p, id, at);
+        if (typeof v === 'string') { r.unverified++; if (!r.reasons.includes(v) && r.reasons.length < 5) r.reasons.push(v); continue; }
+        r.checked++;
+        if (v || found || (before[p.aggregate]?.[id] && test(before, p, id, at) === false)) continue;
+        found = { property: p, record: id, before, after };
+      }
+      return found;
+    },
+    // нарушено уже в исходных данных сценария: сами данные противоречат свойству
+    given(world: World, scenario: string, at = DEFAULT_AT) {
+      for (const [i, p] of properties.entries())
+        if (!results[i]!.given.includes(scenario) && Object.keys(world[p.aggregate] ?? {}).some(id => test(world, p, id, at) === false)) results[i]!.given.push(scenario);
+    },
+    // поля, которые читает свойство, и статусы — для показа исходных данных
+    fields: (type: string) => [...new Set([ir.aggregates[type]!.stateField, ...(shown.get(type) ?? [])])],
+  };
+}
+
+// Цепочки через связанные виды: свойство счёта и приёма ломает и команда приёма. Команды видов свойства — над записями
+// мира по их статусу (и создание — фабрикой), параметры — из сценариев; ссылка на запись, которой в мире нет, — на
+// имеющуюся того же вида. Вширь: сначала короткие; limit — сколько цепочек проверить.
+export type CrossMove = Action & { command: string; on?: string };
+export function crossSequences(ir: IR, files: LoadedScenarios[], sc: CommandScenario, action: CrossMove, start: World, kinds: ReadonlySet<string>,
+  opt: { depth: number; limit: number }, run: (seq: CrossMove[]) => { world?: World }): { sequences: CrossMove[][]; truncated: boolean } {
+  const out: CrossMove[][] = [], own = ownerOf(ir, sc.when.command)!;
+  const examples = new Map<string, CommandScenario>();
+  for (const s of files.flatMap(f => f.scenarios) as CommandScenario[]) if (s.when) {
+    const type = ownerOf(ir, s.when.command), prior = examples.get(s.when.command);
+    const good = (x: CommandScenario) => !('error' in x.then) && ir.aggregates[type!]!.commands[x.when.command]!.actors.includes(x.when.actor);
+    if (type && (!prior || (!good(prior) && good(s)))) examples.set(s.when.command, s);
+  }
+  const move = (world: World, type: string, name: string, on?: string): CrossMove | undefined => {
+    const ex = examples.get(name), cmd = ir.aggregates[type]!.commands[name]!;
+    if (!ex) return;
+    const args = { ...ex.when.args };
+    for (const r of refParams(cmd as any)) {
+      const target = Object.values(cmd.relations ?? {}).find(x => x.param === r.name)?.aggregate, ids = Object.keys(world[target ?? ''] ?? {});
+      if (!ids.length || args[r.name] === undefined) continue;
+      args[r.name] = r.many ? (args[r.name] as unknown[]).map(x => (ids.includes(String(x)) ? x : ids[0])) : ids.includes(String(args[r.name])) ? args[r.name] : ids[0];
+    }
+    return { command: name, ...(on !== undefined ? { on } : {}), args, actor: ex.when.actor, as: ex.when.as, at: action.at };
+  };
+  const moves = (world: World) => [...kinds].sort().flatMap(type => {
+    const agg = ir.aggregates[type]!;
+    const made = Object.entries(agg.commands).filter(([, c]) => c.factory).map(([name]) => move(world, type, name));
+    const over = Object.entries(world[type] ?? {}).flatMap(([id, r]) => nextCommands(ir, type, String(r[agg.stateField]))
+      .filter(c => c.allowed).map(c => move(world, type, c.name, id)));
+    return [...over, ...made].filter(m => !!m);
+  });
+  // команда другого вида раньше действия сценария; затем — после него, до depth шагов
+  let level: CrossMove[][] = [];
+  for (const m of moves(start)) if (opt.depth > 1 && !(ownerOf(ir, m.command) === own && !ir.aggregates[own]!.commands[m.command]!.factory)) level.push([m, action]);
+  let queue: CrossMove[][] = [[action]];
+  for (let depth = 1; depth < opt.depth && queue.length; depth++) {
+    const next: CrossMove[][] = [];
+    for (const seq of queue) {
+      if (out.length + level.length >= opt.limit) return { sequences: [...out, ...level].slice(0, opt.limit), truncated: true };
+      const world = run(seq).world;
+      if (world) for (const m of moves(world)) { level.push([...seq, m]); next.push([...seq, m]); }
+    }
+    out.push(...level); level = []; queue = next;
+  }
+  out.push(...level);
+  return { sequences: out.slice(0, opt.limit), truncated: out.length > opt.limit };
+}

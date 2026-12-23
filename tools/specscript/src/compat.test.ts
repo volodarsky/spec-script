@@ -72,8 +72,10 @@ test('снимок миграций без номера формата: evolve �
       return { status: r.status, out: `${r.stdout}${r.stderr}`.trim() };
     };
     decorators(dir);
+    // событий без Kafka в снимках до 1.26 нет: подсказка, а не изменение
+    const unchanged = { status: 0, out: 'изменений нет\nсобытия в migrations/snapshot.json ещё не записаны, их изменения не проверяются: specscript evolve --write events (SQL не будет)' };
     cpSync(join(LAB, 'migrations-v0.20.0.json'), snapshot);
-    assert.deepEqual(evolve(), { status: 0, out: 'изменений нет' });
+    assert.deepEqual(evolve(), unchanged);
 
     const old = JSON.parse(readFileSync(snapshot, 'utf8'));
     // Неизвестный формат и повреждённый снимок: каждый режим отказывает, каталог миграций побайтно прежний.
@@ -96,9 +98,9 @@ test('снимок миграций без номера формата: evolve �
       assert.deepEqual(migrations(), before);
     }
     writeFileSync(snapshot, JSON.stringify(old));
-    assert.deepEqual(evolve(), { status: 0, out: 'изменений нет' });
+    assert.deepEqual(evolve(), unchanged);
     writeFileSync(snapshot, JSON.stringify({ ...old, format: 1 }));
-    assert.deepEqual(evolve(), { status: 0, out: 'изменений нет' });
+    assert.deepEqual(evolve(), unchanged);
 
     rmSync(snapshot);
     assert.equal(evolve('--write', 'init').status, 0);
@@ -118,7 +120,8 @@ test('снимок миграций без номера формата: evolve �
       assert.deepEqual(field.enum, ['Mail', 'Sms']);
       field.enum.push(null);
     }
-    for (const key of ['rel', 'openapi', 'events']) assert.deepEqual(noDoc(written[key]), noDoc(expected[key]), key);
+    for (const key of ['rel', 'openapi']) assert.deepEqual(noDoc(written[key]), noDoc(expected[key]), key);
+    assert.deepEqual([old.events, written.events.delivery], [undefined, 'outbox']);
     assert.deepEqual(evolve(), { status: 0, out: 'изменений нет' });
     assert.ok(existsSync(join(dir, 'migrations', '0001_init.sql')));
   } finally {

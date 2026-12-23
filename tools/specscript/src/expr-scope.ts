@@ -14,7 +14,7 @@ import type { IR } from './lib.ts';
 
 export type Owner = {
   aggregate: string;
-  kind: 'invariant' | 'check' | 'uniqueBy' | 'indexBy' | 'derived' | 'read' | 'command' | 'let' | 'ensures' | 'view' | 'notify';
+  kind: 'invariant' | 'check' | 'uniqueBy' | 'indexBy' | 'derived' | 'read' | 'command' | 'let' | 'ensures' | 'view' | 'notify' | 'property';
   name?: string;              // команда, представление, @derived, id правила
   branch?: number;
   create?: number;            // creates ветки: номер
@@ -43,6 +43,8 @@ export function eventFieldType(ir: any, fromField: (f: any) => T, event: string,
 const selfOf = (an: string): Scope => ({ self: { go: 'x', type: { k: 'model', name: an }, kind: 'self' } });
 const callScope = (ir: any, name: string): Scope => ({ input: { go: 'in', type: { k: 'model', name: `${name}Input` }, kind: 'input' }, ...ACTOR, ...calScope(ir), ...NOW });
 export const recordScope = (ir: any, an: string): Scope => ({ ...selfOf(an), ...readScope(ir.aggregates[an], an), ...ACTOR, ...calScope(ir), ...NOW });   // now — время запроса (#2)
+// межагрегатное свойство поиска (explore --property): запись, её связи и время, без участника
+export const propertyScope = (ir: any, an: string): Scope => ({ ...selfOf(an), ...readScope(ir.aggregates[an], an), ...calScope(ir), ...NOW });
 export function commandScopes(ir: any, an: string, cn: string): { command: Scope; created: Scope; ensures: Scope } {
   const a = ir.aggregates[an], c = a.commands[cn], self = selfOf(an), base = callScope(ir, cn);
   const hm: Scope = c.factory ? {} : Object.fromEntries(Object.entries<any>(a.hasMany ?? {})
@@ -81,6 +83,8 @@ export function scopedExpressions(ir0: IR): ScopedExpr[] {
     for (const [d, e] of Object.entries(a.derived ?? {})) add(`${an}.@derived.${d}`, e, self, { aggregate: an, kind: 'derived', name: d });
     const readSc = recordScope(ir, an);
     (a.read?.guards ?? []).forEach((g: string, i: number) => add(`${an}.@readGuard#${i}`, g, readSc, { aggregate: an, kind: 'read' }, { k: 'bool' }));
+
+    for (const p of ir.properties ?? []) if (p.aggregate === an) add(`@property.${p.id}`, p.expr, propertyScope(ir, an), { aggregate: an, kind: 'property', name: p.id }, { k: 'bool' });
 
     for (const [cn, c] of Object.entries<any>(a.commands ?? {})) {
       const op = `${an}.${cn}`;

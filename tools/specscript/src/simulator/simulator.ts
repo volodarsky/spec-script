@@ -1044,6 +1044,16 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     return { state: withDerived(agg, self) };
   }
 
+  const PROPERTY = new Map<string, Reads>();
+  // межагрегатное свойство поиска (explore --property): условие о записи и её связях в этом мире; связи нет — MissingRecord
+  function holds(world: World, type: string, id: string, property: string, moment: string): boolean {
+    if (!PROPERTY.has(property)) PROPERTY.set(property, idx.where(x => x.owner.kind === 'property' && x.owner.name === property));
+    const agg = ir.aggregates[type], { roots, relations } = PROPERTY.get(property)!;
+    const p = ((ir as any).properties as { id: string; expr: string }[]).find(x => x.id === property)!;
+    calendarFrom(world);
+    return celValue(p.expr, { ...ctx(agg, world[type][id], world, roots, loader(world, relations, true)), now: moment }) === true;
+  }
+
   function begin(sc: Scenario) {
     NUMSEQ = new Map();
     ISSUED = []; BURNED = {}; NUMBERED = [];
@@ -1064,6 +1074,6 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
 
   return {
     kinds: KINDS, prefix: PREFIX, asWritten, refType, reservedIn, reservedText, violated, reachable, zeroState, withDerived,
-    buildWorld, run, notesOf, runQuery, read, begin, at, issueMark, burn, burned: (t: string) => BURNED[t] ?? [], rules: () => RULES, takeChecks,
+    buildWorld, run, notesOf, runQuery, read, holds, begin, at, issueMark, burn, burned: (t: string) => BURNED[t] ?? [], rules: () => RULES, takeChecks,
   };
 }

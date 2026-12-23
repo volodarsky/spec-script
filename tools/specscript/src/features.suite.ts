@@ -9640,6 +9640,88 @@ test('explore (F03, M2): посеянные ошибки модели веткл
   assert.deepEqual(jsonCLI(dir, 'explore', '--replay', 'b.json').diagnostics.map((x: any) => x.code), ['explore.replay']);
 });
 
+test('explore --property: свойство двух видов — своя команда, команда связанной записи и цепочка; исходные данные, предел, повтор', () => {
+  const dir = project(COMMON.replace('enum S { Active }', 'enum S { Open, Closed }\nenum B { Draft, Sent }') + `
+@aggregate @initial(S.Open) @terminal() @hasMany("bills", Bill, "workId")
+@sample(#{ id: "w-1", limit: 10 })
+model Work { id: string; @status status: S; limit: int32; }
+@commands(Work)
+interface Works {
+  @by(Actor.Clerk) @from(S.Open) @forbidden(S.Closed, WorkState) @to(S.Closed) CloseWork(): void;
+  @by(Actor.Clerk) @from(S.Closed) @forbidden(S.Open, WorkState) @to(S.Open) ReopenWork(): void;
+}
+@aggregate @initial(B.Draft) @terminal(B.Sent)
+@sample(#{ id: "b-1", workId: "w-1", hours: 1 })
+model Bill { id: string; @status status: B; @ref(Work, "work") workId: string; hours: int32; }
+@commands(Bill)
+interface Bills {
+  @by(Actor.Clerk) @from(B.Draft) @forbidden(B.Sent, WorkState) @guard("work.status == 'Closed'", WorkOpen) @to(B.Sent) SendBill(): void;
+}
+@error model WorkOpen {}
+@error model WorkState {}
+`, SCEN(` - id: close
+   section: s
+   title: Работа закончена
+   given: {Work: {id: w-1, status: Open}, Bill: {id: b-1, workId: w-1, status: Draft}}
+   when: {CloseWork: {}, by: Clerk}
+   then: {Work: {status: Closed}}
+ - id: reopen
+   section: s
+   title: Работу вернули
+   given: {Work: {id: w-1, status: Closed}}
+   when: {ReopenWork: {}, by: Clerk}
+   then: {Work: {status: Open}}
+ - id: send
+   section: s
+   title: Счёт отправлен
+   given: {Work: {id: w-1, status: Closed}, Bill: {id: b-1, workId: w-1, status: Draft}}
+   when: {SendBill: {}, by: Clerk}
+   then: {Bill: {status: Sent}}
+ - id: odd
+   section: s
+   title: Данные против свойства
+   given: {Work: {id: w-1, status: Open}, Bill: {id: b-1, workId: w-1, status: Sent}}
+   when: {CloseWork: {}, by: Clerk}
+   then: {Work: {status: Closed}}
+`));
+  assert.ok(jsonCLI(dir, 'check').ok, JSON.stringify(jsonCLI(dir, 'check').diagnostics));
+  assert.deepEqual(jsonCLI(dir, 'explore').result.findings, [], 'гарантии модели не нарушены');
+  const property = "Bill: self.status != 'Sent' || work.status == 'Closed'";
+  // от сценария счёта: отправлен, затем командой другого вида работа возвращена
+  const doc = jsonCLI(dir, 'explore', '--property', property, '--scenario', 'send', '--save', 'p.json');
+  assert.equal(doc.ok, false, JSON.stringify(doc.diagnostics));
+  const [f] = doc.result.findings;
+  assert.deepEqual([doc.result.findings.length, f.guarantee.kind, f.guarantee.id, f.command, f.step], [1, 'property', property, 'Work.ReopenWork', 2]);
+  assert.deepEqual(f.sequence.map((m: any) => [m.command, m.on]), [['SendBill', 'b-1'], ['ReopenWork', 'w-1']]);
+  assert.deepEqual(f.data.before, { Bill: { 'b-1': { status: 'Draft', workId: 'w-1' } }, Work: { 'w-1': { status: 'Closed' } } });
+  assert.deepEqual(f.data.after, { Bill: { 'b-1': { status: 'Sent', workId: 'w-1' } }, Work: { 'w-1': { status: 'Open' } } });
+  assert.match(doc.diagnostics[0].message, /исходные данные:\n[\s\S]*последовательность:\n[\s\S]*после шага 2:\n[\s\S]*нарушено свойство у Bill b-1/);
+  // черновик — исполнимый сценарий: then дописывает человек
+  const steps = f.draft.replace(/^#.*\n/gm, '').replace(/^/gm, ' ').replace(/then: \{\}/, 'then: { Bill: { status: Sent } }').replace(/then: \{\}/, 'then: { Work: { status: Open } }');
+  writeFileSync(join(dir, 'spec/draft.scenarios.yaml'), `title: d\nsections: { s: { title: Р } }\nscenarios:\n${steps}`);
+  assert.ok(jsonCLI(dir, 'check').ok, JSON.stringify(jsonCLI(dir, 'check').diagnostics));
+  rmSync(join(dir, 'spec/draft.scenarios.yaml'));
+  const again = jsonCLI(dir, 'explore', '--replay', 'p.json');
+  assert.deepEqual([again.ok, again.result.findings[0]?.guarantee.id, again.result.findings[0]?.data], [false, property, f.data]);
+  // обратная связь; то же свойство со стороны работы; данные сценария odd сами против свойства — не находка, а замечание
+  const back = jsonCLI(dir, 'explore', '--property', "Work: self.status == 'Closed' || !bills.exists(b, b.status == 'Sent')");
+  assert.deepEqual(back.result.findings.map((x: any) => x.command), ['Work.ReopenWork']);
+  assert.deepEqual([back.result.properties[0].given, back.result.properties[0].unverified], [['odd'], 0]);
+  assert.ok(back.result.properties[0].checked > 0);
+  assert.deepEqual(jsonCLI(dir, 'explore', '--property', property).result, jsonCLI(dir, 'explore', '--property', property).result, 'детерминизм');
+  // предел: один шаг — цепочки нет; маленький бюджет назван
+  assert.deepEqual(jsonCLI(dir, 'explore', '--property', property, '--scenario', 'send', '--depth', '1').result.findings, []);
+  assert.deepEqual(jsonCLI(dir, 'explore', '--property', property, '--scenario', 'close', '--budget', '1').result.truncated, ['close']);
+  assert.match(specscript(dir, 'explore', '--property', property, '--depth', '1').out, /Предел поиска: цепочки до 1 шаг/);
+  // связанной записи в given нет — «не проверено», а не «выполняется»
+  for (const [p, re] of [['Nope: true', /нет агрегата Nope/], ['Bill: self.hours', /не условие/], ['Bill: self.nope == 1', /нет поля «nope»/], ['Bill', /Агрегат: условие/]] as const) {
+    const d = jsonCLI(dir, 'explore', '--property', p).diagnostics;
+    assert.equal(d[0].code, 'cli.option');
+    assert.match(d[0].message, re);
+  }
+  assert.deepEqual(jsonCLI(dir, 'explore', '--property', property, '--mutants').diagnostics.map((d: any) => d.code), ['cli.option']);
+});
+
 // копия ветклиники с Go: runtime — по абсолютному пути (каталог копии — вне репозитория)
 function vetCopyGo(): string {
   const dir = vetCopy(), vet = join(TOOLS, '../../examples/vetclinic');

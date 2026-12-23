@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { stringify as stringifyYaml } from 'yaml';
-import { loadScenarioSet, traceCommand, traceFlow, type LoadedScenarios } from './check.ts';
+import { loadScenarioSet, traceCommand, stepDetail, traceFlow, type LoadedScenarios } from './check.ts';
 import { compileModel } from './compile-model.ts';
 import { CODES } from './codes.ts';
 import { InputError, reportFor, type Report } from './diagnostics.ts';
@@ -25,17 +25,20 @@ import { comparable, unorderedLists, type Unordered } from './parity-compare.ts'
 import { markProblem } from './generation.ts';
 import { relatedCommands } from './impact.ts';
 import { agentParams, parseIR } from './lib.ts';
-import { ARITHMETIC, type Step } from './simulator/simulator.ts';
+import { crossSequences, propertyCheck, worldAfter, type PropertyCheck, type PropertyResult } from './explore-properties.ts';
+import { ARITHMETIC, type Step, type World } from './simulator/simulator.ts';
 import type { ExploreRun, ExploreStep, Fixture } from './parity-go.ts';
 import { execFileSync } from 'node:child_process';
 import { canonInt, parseJsonExact } from './bigint.ts';
 
-export type Kind = 'invariant' | 'ensures' | 'undecided' | 'evaluation' | 'go' | 'mutant';
+export type Kind = 'invariant' | 'ensures' | 'undecided' | 'evaluation' | 'go' | 'mutant' | 'property';
 export type Guarantee = { kind: Kind; id: string; text: string };
 // шаг последовательности: команда над записью сценария (on — id записи, у первого шага — как в сценарии)
 // step — номер шага сценария с шагами, который повторяется как есть (шаги до изменённого)
 export type Move = Action & { command: string; on?: string; step?: number };
-type Run = { guarantee?: Guarantee; step?: number; outcome: string[]; skipped?: string; status?: string; steps?: Step[] };
+type Run = { guarantee?: Guarantee; step?: number; outcome: string[]; skipped?: string; status?: string; steps?: Step[]; data?: PropertyData };
+// записи нарушенного свойства (поля, которые оно читает, и статус): исходные данные сценария и после шага нарушения
+export type PropertyData = { record: string; before: Record<string, Record<string, Dict>>; after: Record<string, Record<string, Dict>> };
 export type Finding = {
   scenario: string; command: string; guarantee: Guarantee; step: number; changed: Change[]; sequence: Move[];
   outcome: string[]; also: number; draft: string; backend?: string; go?: string[];
@@ -43,12 +46,13 @@ export type Finding = {
   mutant?: string[];   // --mutants: исход мутанта на той же последовательности
   differ?: string;     // --mutants: первое различие модели и мутанта
   kind?: string;       // мутант с key (diff): вид различия — ключ находки
+  data?: PropertyData; // --property: записи до цепочки и после нарушения
   given?: Dict;        // связанные записи (план 1.17, D6): given сценария с изменённым полем — как в файле
 };
 
 // ожидание шага цепочки: в наблюдении шагов (traceFlow) then не сверяется — пустой успех для формы
 const NO_THEN = { states: {}, created: [], events: [] } as any;
-const KIND_TEXT: Record<Kind, string> = { invariant: 'инвариант', ensures: 'постусловие', undecided: 'не решено', evaluation: 'ошибка вычисления', go: 'Go ≠ модель', mutant: 'мутант отличим' };
+const KIND_TEXT: Record<Kind, string> = { invariant: 'инвариант', ensures: 'постусловие', undecided: 'не решено', evaluation: 'ошибка вычисления', go: 'Go ≠ модель', mutant: 'мутант отличим', property: 'свойство' };
 
 // текст гарантии по модели (D9): подпись, иначе код и выражение
 export function guaranteeOf(ir: IR, kind: Kind, id: string): Guarantee {
@@ -95,7 +99,9 @@ export function sequenceSteps(ir: IR, sc: CommandScenario, point: SourcePoint | 
     ? traceCommand(ir, { ...sc, when: whenOf(sc, seq[0]) }, seq.map(m => m.args), point).steps
     : traceFlow(ir, flowOf(ir, sc, seq), point).map(o => (o as any).step);
 }
-export function runSequence(ir: IR, sc: CommandScenario, point: SourcePoint | undefined, seq: Move[]): Run {
+const facts = (ir: IR, props: PropertyCheck, w: World) => Object.fromEntries([...props.kinds].filter(t => Object.keys(w[t] ?? {}).length).map(t => [t,
+  Object.fromEntries(Object.entries(w[t]!).map(([id, r]) => [id, Object.fromEntries(props.fields(t).filter(k => r[k] !== undefined).map(k => [k, r[k]]))]))]));
+export function runSequence(ir: IR, sc: CommandScenario, point: SourcePoint | undefined, seq: Move[], props?: PropertyCheck): Run {
   try {
     const steps = sequenceSteps(ir, sc, point, seq);
     const outcome: string[] = [];
@@ -103,6 +109,10 @@ export function runSequence(ir: IR, sc: CommandScenario, point: SourcePoint | un
       if (st.violation) return { guarantee: guaranteeOf(ir, 'invariant', st.violation), step: i + 1, outcome: [...outcome, `нарушен ${st.violation}`] };
       if (st.ensures) return { guarantee: guaranteeOf(ir, 'ensures', st.ensures), step: i + 1, outcome: [...outcome, `нарушено ${st.ensures}`] };
       outcome.push(st.error ? `отказ ${st.error}` : 'выполнена');
+      const b = props?.broken(st, seq[i].at);
+      if (b) return { guarantee: { kind: 'property', id: b.property.id, text: `свойство ${b.property.id}` }, step: i + 1,
+        outcome: [...outcome.slice(0, i), `выполнена; нарушено свойство у ${b.property.aggregate} ${b.record}`],
+        data: { record: b.record, before: facts(ir, props!, stepDetail.get(steps[0])!.before()), after: facts(ir, props!, b.after) } };
     }
     const t = ownerOf(ir, seq.at(-1)!.command)!, last = steps.at(-1)!;
     const id = Object.keys(last.states[t] ?? {})[0];
@@ -206,6 +216,7 @@ function draftOf(ir: IR, raw: Dict | undefined, sc: CommandScenario, seq: Move[]
 export type Mutant = { id: string; description: string; ir: IR; n?: number; names?: [string, string]; flip?: boolean; key?: (d: MutantDifference, seq: Move[]) => string };
 export type MutantDifference = { step: number; text: string; mutant: string[]; model: string[]; path?: string };
 export type Options = { seed: number; budget: number; depth: number; command?: string; scenario?: string; go?: boolean; mutant?: Mutant; type?: string;
+  properties?: PropertyCheck;   // --property: межагрегатные свойства
   first?: boolean };   // хватит первой находки (coverage --find)
 
 // первое различие модели и мутанта на последовательности: исход шага, затем записи, события, уведомления (как parity)
@@ -302,10 +313,12 @@ export type Pending = { sc: CommandScenario; raw: unknown; point?: SourcePoint; 
 export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UTC') {
   const findings: Finding[] = [], skipped: { scenario: string; reason: string }[] = [], pending: Pending[] = [];
   let tried = 0, scenarios = 0;
-  const seen = new Map<string, Finding>();
+  const truncated: string[] = [];   // --property: цепочек больше бюджета — проверены первые
+  const seen = new Map<string, Finding>(), props = opt.properties;
   // поиск от одного действия: sc — сценарий (у сценария с шагами — его шаг-команда), prefix — шаги до него
   const search = (sc: CommandScenario, raw: Dict | undefined, point: SourcePoint | undefined, prefix: Move[], flowStep?: number, legend?: Map<string, Set<string>>) => {
     if (opt.first && findings.length) return;
+    if (props && !props.affects(sc.when.command)) return;   // команда не меняет записей свойства
     const type = ownerOf(ir, sc.when.command)!, t0 = ir.aggregates[type];
     let initial: Dict | undefined, world: Dict = {}, base: Run;
     try {
@@ -327,10 +340,26 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
     } catch (e) { skipped.push({ scenario: sc.id, reason: String((e as Error).message) }); return; }
     scenarios++;
     const target = initial?.id as string | undefined;
-    for (const { sequence, changed } of sequencesOf(ir, files, sc, base, initial, world, opt, prefix)) {
+    const sequences = sequencesOf(ir, files, sc, base, initial, world, opt, prefix);
+    if (props) {
+      const action = { command: sc.when.command, args: sc.when.args, actor: sc.when.actor, as: sc.when.as, at: sc.when.at ?? DEFAULT_AT, ...(target ? { on: target } : {}) };
+      const as = (xs: Move[]) => [...prefix, ...xs];
+      const first = runSequence(ir, sc, point, as([action])).steps, before = first && stepDetail.get(first[prefix.length])?.before();
+      if (before) {
+        props.given(before, sc.id, action.at);
+        const cross = crossSequences(ir, files, sc, action, before, props.kinds, { depth: opt.depth, limit: opt.budget }, xs => {
+          const r = runSequence(ir, sc, point, as(xs)), last = r.steps?.at(-1);
+          return last && !last.error ? { world: worldAfter(last) } : {};
+        });
+        if (cross.truncated && !truncated.includes(sc.id)) truncated.push(sc.id);
+        // действие сценария само по себе и короткие цепочки — раньше вариаций
+        sequences.unshift({ sequence: as([action]), changed: [] }, ...cross.sequences.map(x => ({ sequence: as(x), changed: [] })));
+      }
+    }
+    for (const { sequence, changed } of sequences) {
       if (opt.first && findings.length) return;
       tried++;
-      const r = runSequence(ir, sc, point, sequence);
+      const r = runSequence(ir, sc, point, sequence, props);
       if (r.skipped) { if (!skipped.some(s => s.scenario === sc.id)) skipped.push({ scenario: sc.id, reason: r.skipped }); continue; }
       if (opt.mutant) {
         const m = opt.mutant, d = mutantDiff(ir, m, sc, point, sequence, r);
@@ -358,10 +387,10 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
       const prior = seen.get(key);
       if (prior && prior.sequence.length <= sequence.length) { prior.also++; continue; }
       const g = r.guarantee;
-      const min = minimize(sequence, changed, x => runSequence(ir, sc, point, x).guarantee?.id === g.id);
-      const again = runSequence(ir, sc, point, min.sequence);
+      const min = minimize(sequence, changed, x => runSequence(ir, sc, point, x, props).guarantee?.id === g.id);
+      const again = runSequence(ir, sc, point, min.sequence, props);
       const f: Finding = { scenario: sc.id, command, guarantee: r.guarantee, step: again.step ?? r.step!, changed: min.changed,
-        sequence: min.sequence, outcome: again.outcome, also: prior ? prior.also + 1 : 0, draft: '', ...(flowStep ? { flowStep } : {}) };
+        sequence: min.sequence, outcome: again.outcome, also: prior ? prior.also + 1 : 0, draft: '', ...(flowStep ? { flowStep } : {}), ...(again.data ? { data: again.data } : {}) };
       f.draft = draftOf(ir, raw, sc, f.sequence, f, prior ? findings.indexOf(prior) + 1 : findings.length + 1, target, flowStep);
       if (prior) findings[findings.indexOf(prior)] = f; else findings.push(f);
       seen.set(key, f);
@@ -375,7 +404,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
       if (!given || !rawGiven) continue;
       tried++;
       const sc2 = { ...sc, given } as CommandScenario, raw2 = { ...(raw ?? {}), given: rawGiven }, seq = [action];
-      const r = runSequence(ir, sc2, point, seq);
+      const r = runSequence(ir, sc2, point, seq, props);
       if (r.skipped) continue;
       if (opt.mutant) {
         const m = opt.mutant, d = mutantDiff(ir, m, sc2, point, seq, r);
@@ -396,7 +425,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
       const command = `${type}.${sc.when.command}`, key = `${r.guarantee.kind}\u0000${r.guarantee.id}\u0000${command}`;
       const prior = seen.get(key);
       if (prior) { prior.also++; continue; }
-      const f: Finding = { scenario: sc.id, command, guarantee: r.guarantee, step: r.step!, changed: v.changed, sequence: seq, outcome: r.outcome, also: 0, draft: '', given: rawGiven };
+      const f: Finding = { scenario: sc.id, command, guarantee: r.guarantee, step: r.step!, changed: v.changed, sequence: seq, outcome: r.outcome, also: 0, draft: '', given: rawGiven, ...(r.data ? { data: r.data } : {}) };
       f.draft = draftOf(ir, raw2, sc2, seq, f, findings.length + 1, target);
       findings.push(f); seen.set(key, f);
     }
@@ -427,7 +456,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
       }
     }
   }
-  return { findings, skipped, tried, scenarios, pending, seen, text: (f: Finding) => findingText(ir, f, tz) };
+  return { findings, skipped, tried, scenarios, pending, seen, truncated, text: (f: Finding) => findingText(ir, f, tz) };
 }
 
 // вход находки для людей: отличия от сценария и действие (или последовательность)
@@ -439,7 +468,11 @@ export function inputLines(ir: IR, f: Pick<Finding, 'command' | 'sequence' | 'ch
     ...(f.sequence.length > 1 ? [`последовательность:`, ...steps.map(s => `  ${s}`)] : [`действие: ${steps[0].slice(3)}`])];
 }
 function findingText(ir: IR, f: Finding, tz: string) {
-  return [`${f.scenario}${f.flowStep ? `, шаг ${f.flowStep}` : ''}: ${f.guarantee.text}`, ...inputLines(ir, f, tz).map(s => `  ${s}`),
+  // --property: записи свойства — до цепочки и после нарушения
+  const data = (title: string, w: PropertyData['before']) => [`  ${title}:`, ...Object.entries(w).flatMap(([t, rs]) => Object.entries(rs).map(([id, r]) =>
+    `    ${labelOf(ir, t, t)} ${id}: ${Object.entries(r).map(([k, v]) => `${moneyLabel(labelOf(ir, `${t}.${k}`, k), ir.aggregates[t].fields[k])} — ${shownValue(ir, ir.aggregates[t].fields[k], v, { timezone: tz })}`).join(', ')}`))];
+  return [`${f.scenario}${f.flowStep ? `, шаг ${f.flowStep}` : ''}: ${f.guarantee.text}`,
+    ...(f.data ? data('исходные данные', f.data.before) : []), ...inputLines(ir, f, tz).map(s => `  ${s}`), ...(f.data ? data(`после шага ${f.step}`, f.data.after) : []),
     `  модель: ${f.outcome.join(' → ')}`, ...(f.mutant ? [`  мутант: ${f.mutant.join(' → ')}`, `  различие: ${f.differ}`] : []), ...(f.go ? [`  Go (${f.backend === 'postgres' ? 'Postgres' : 'память'}): ${f.go.join(' → ')}`] : []), ...(f.also ? [`  ещё входов ${f.mutant ? 'отличают мутанта' : 'с той же гарантией'}: ${f.also}`] : [])].join('\n');
 }
 
@@ -571,7 +604,7 @@ export async function exploreMutants(report: Report, ir: IR, files: LoadedScenar
       // у команды нет своего сценария: поиск — только цепочками из сценариев агрегата, а для них нужен пример команды
       ...(!r.findings.length && !own && opt.scenario === undefined ? { reason: `у ${where.type}.${where.command} нет сценария: напишите хотя бы один — поиск начнёт с него` } : {}) });
   }
-  return { findings, skipped, tried, scenarios, pending: [] as Pending[], seen: new Map<string, Finding>(), mutants, text: (f: Finding) => findingText(ir, f, tz) };
+  return { findings, skipped, tried, scenarios, pending: [] as Pending[], seen: new Map<string, Finding>(), truncated: [] as string[], mutants, text: (f: Finding) => findingText(ir, f, tz) };
 }
 
 async function main(report: Report, argv: string[], dir: string) {
@@ -580,10 +613,12 @@ async function main(report: Report, argv: string[], dir: string) {
     ({ values: o } = parseArgs({ args: argv, options: {
       json: { type: 'boolean' }, scenario: { type: 'string' }, command: { type: 'string' }, seed: { type: 'string' },
       budget: { type: 'string' }, depth: { type: 'string' }, save: { type: 'string' }, replay: { type: 'string' },
-      go: { type: 'boolean' }, postgres: { type: 'boolean' }, mutants: { type: 'boolean' }, only: { type: 'string' } } }));
+      go: { type: 'boolean' }, postgres: { type: 'boolean' }, mutants: { type: 'boolean' }, only: { type: 'string' },
+      property: { type: 'string', multiple: true } } }));
   } catch (e) { throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: (e as Error).message }); }
   if (o.only !== undefined && !o.mutants) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--only — вместе с --mutants' });
   if (o.mutants && (o.go || o.postgres || o.replay)) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--mutants — только модель (мутации Go — specscript mutate --go); повтор находки мутанта — explore --replay без --mutants' });
+  if (o.property && (o.go || o.postgres || o.mutants || o.replay)) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--property — поиск по модели: без --go, --postgres, --mutants и --replay' });
   if (o.replay && (o.scenario || o.command || o.seed || o.budget || o.depth)) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--replay задаёт сценарий, последовательность и seed' });
   const opt: Options = { seed: integer(o.seed ?? '1', 0xffffffff, '--seed'), budget: integer(o.budget ?? '60', 10000, '--budget'),
     depth: Math.max(1, integer(o.depth ?? '3', 5, '--depth')), command: o.command, scenario: o.scenario, go: !!(o.go || o.postgres) };
@@ -591,6 +626,7 @@ async function main(report: Report, argv: string[], dir: string) {
   if (!model || report.summary.errors) return;
   const ir = loadIR('out/model.ir.json');
   const hash = modelHash(ir);
+  if (o.property) opt.properties = propertyCheck(ir, o.property);
   // Go — полной генерацией из этой же модели (как parity): иначе сверка шла бы с кодом прошлой модели
   if (opt.go) {
     const stale = markProblem(parseIR(JSON.stringify(model.ir), 'текущая модель'));
@@ -626,9 +662,9 @@ async function main(report: Report, argv: string[], dir: string) {
     if (isFlow && !st?.when) return replayError('нет исходного шага в файле повтора');
     const sc = (isFlow ? { id: flow!.id, section: flow!.section, title: flow!.title, given: flow!.given, rules: flow!.rules, when: st!.when, then: st!.then }
       : file.scenarios[0]) as CommandScenario;
-    const r = runSequence(ir, sc, undefined, rp.sequence);
+    const r = runSequence(ir, sc, undefined, rp.sequence, rp.guarantee.kind === 'property' ? propertyCheck(ir, [String(rp.guarantee.id)]) : undefined);
     const f: Finding = { scenario: rp.scenario, command: rp.command, guarantee: rp.guarantee, step: rp.step, changed: rp.changed ?? [], sequence: rp.sequence,
-      outcome: r.outcome, also: 0, draft: rp.draft ?? '', ...(isFlow ? { flowStep: rp.flowStep } : {}) };
+      outcome: r.outcome, also: 0, draft: rp.draft ?? '', ...(r.data ? { data: r.data } : {}), ...(isFlow ? { flowStep: rp.flowStep } : {}) };
     if (rp.guarantee.kind === 'mutant') {
       // находка мутанта: та же мутация модели (по id), та же последовательность — модель и мутант снова расходятся
       const { modelMutations } = await import('./mutate.ts');
@@ -715,9 +751,16 @@ async function main(report: Report, argv: string[], dir: string) {
     report.log(`Мутаций: ${mutants.length}; отличено: ${n('distinguished')}; не отличено: ${n('not-distinguished')}; последовательностей: ${r.tried}; seed ${opt.seed}`);
     return { seed: opt.seed, budget: opt.budget, depth: opt.depth, model: hash, scenarios: r.scenarios, tried: r.tried, findings: r.findings, skipped: r.skipped, mutants };
   }
+  const properties: PropertyResult[] | undefined = opt.properties?.results;
+  for (const p of properties ?? []) {
+    report.log(`Свойство ${p.property}: проверок ${p.checked}${p.unverified ? `; не проверено ${p.unverified}: ${p.reasons.join('; ')}` : ''}`);
+    if (!p.checked) report.log('  ни одной проверки: в сценариях нет таких записей или их связей');
+    if (p.given.length) report.log(`  не выполняется уже в исходных данных: ${p.given.join(', ')} — проверьте given или само свойство`);
+  }
+  if (properties) report.log(`Предел поиска: цепочки до ${opt.depth} ${opt.depth === 1 ? 'шага' : 'шагов'}, на сценарий — до ${opt.budget} вариаций и до ${opt.budget} цепочек через связанные записи${r.truncated.length ? ` (предел достигнут у ${r.truncated.length} сценариев: увеличьте --budget)` : ''}. «Находок нет» — только в этих пределах`);
   report.log(`Сценариев команд: ${r.scenarios}; последовательностей: ${r.tried}${opt.go ? `; сверено с Go: ${compared} (${backends.map(([b]) => BACKEND(b)).join(', ')})` : ''}; seed ${opt.seed}; находок: ${r.findings.length}`);
   return { seed: opt.seed, budget: opt.budget, depth: opt.depth, model: hash, scenarios: r.scenarios, tried: r.tried,
-    ...(opt.go ? { backends: backends.map(([b]) => b), compared } : {}), findings: r.findings, skipped: r.skipped };
+    ...(opt.go ? { backends: backends.map(([b]) => b), compared } : {}), ...(properties ? { properties, truncated: r.truncated } : {}), findings: r.findings, skipped: r.skipped };
 }
 
 if (import.meta.main) {
