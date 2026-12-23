@@ -345,6 +345,7 @@ npx specscript explore --replay pay.json                 # повтор нахо
 npx specscript explore --command Invoice.Pay --postgres  # и сверка с Go: память и Postgres
 npx specscript explore --mutants                         # входы, отличающие выжившие мутации модели
 npx specscript explore --property "Bill: self.status != 'Sent' || work.status == 'Closed'"   # свойство нескольких видов
+npx specscript explore --properties                      # согласованные свойства из spec/properties.yaml (их же проверяет verify)
 ```
 
 - **Входы.** От каждого сценария команды и каждого шага-команды сценария с шагами (шаги до него — как в сценарии)
@@ -383,6 +384,21 @@ npx specscript explore --property "Bill: self.status != 'Sent' || work.status ==
   числом и причиной. В конце — предел: шагов в цепочке, вариаций и цепочек на сценарий, у скольких сценариев предел
   достигнут. Свойство, которое восстанавливает обработчик события позже, здесь будет найдено как нарушенное. В модель и Go
   свойство не попадает. Вместе с `--go`, `--postgres` и `--mutants` не работает.
+- **Согласованные свойства (`spec/properties.yaml`, `--properties`).** Свойство, которое подтвердил человек, хранится
+  рядом со сценариями:
+
+  ```yaml
+  - id: sent-bill-closed-work
+    title: Отправленный счёт — только по законченной работе
+    property: "Bill: self.status != 'Sent' || work.status == 'Closed'"
+  ```
+
+  Все три ключа обязательны, `property` — тот же текст, что у `--property`. `check` проверяет файл: форму, повторы, имена
+  и типы (`properties.invalid`). `verify` при наличии файла ищет нарушения по модели (`explore --properties`: seed 1,
+  бюджет 60, глубина 3 — результат повторяем) и останавливается, если нашёл, если свойство ни разу не проверено
+  (`properties.unchecked`) или нарушено уже в `given` (`properties.given`). Находки других гарантий здесь не ошибка: их
+  только считает, показывает обычный `explore`. Время — от числа команд, которые меняют записи этих видов: от секунды до
+  полутора минут на свойство ветклиники и lab. Как и весь поиск, это не доказательство.
 - **Повтор.** `--save` записывает первую находку (файл повтора `version: 4`, `kind: explore`: исходный сценарий,
   последовательность, seed, отпечаток модели); `--replay` повторяет её без YAML проекта, на той же модели. Находка Go —
   с `--go` (`--postgres` для Postgres), мутанта — та же мутация по id.
@@ -392,7 +408,7 @@ npx specscript explore --property "Bill: self.status != 'Sent' || work.status ==
   `model`, `scenarios`, `tried`, `findings` (`scenario`, `command`, `guarantee` — `kind`, `id`, `text`; `step`,
   `flowStep`, `changed`, `sequence`, `outcome`, `go`, `mutant`, `differ`, `data`, `also`, `draft`), `skipped`; с `--go` —
   `backends`, `compared`; с `--mutants` — `mutants`; с `--property` — `properties`, `truncated`. Поиск — по выбранным входам: «находок нет» не доказывает, что их
-  нет вообще. Не входит в `verify`; `release.sh` гоняет его на ветклинике и lab с фиксированным seed.
+  нет вообще. В `verify` входят только согласованные свойства; `release.sh` гоняет его на ветклинике и lab с фиксированным seed.
 - **Время.** Ветклиника: ~45 с (`--go` — ~50 с), `--mutants` — ~3 мин; lab — ~2 мин. `--command`, `--scenario` —
   быстрее.
 

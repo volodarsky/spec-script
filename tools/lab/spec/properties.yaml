@@ -1,0 +1,4 @@
+# Согласованные свойства нескольких видов: проверяет specscript verify (поиск нарушений по модели)
+- id: board-experts-active
+  title: Эксперты совета — действующие сотрудники
+  property: "Board: experts.all(e, e.status == 'Active')"

@@ -42,6 +42,11 @@ gen() { node "$T/bin/specscript.ts" steps; }   # шаги — src/steps.ts
 step "Модель (TypeSpec + проверки SpecScript) -> IR и сценарии по модели"
 if [ "$strict" = 1 ]; then node "$T/src/check.ts" --strict; else node "$T/src/check.ts"; fi | grep -vE '^  ✔|^$'
 
+if [ -f spec/properties.yaml ]; then
+  step "Согласованные свойства (spec/properties.yaml): поиск нарушений по модели"
+  node "$T/src/explore.ts" out/model.ir.json --properties
+fi
+
 step "Генерация (Markdown: сценарии и модель, Go)"
 gen
 

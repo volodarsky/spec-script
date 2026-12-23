@@ -7,7 +7,7 @@
 //   specscript impact Агрегат.поле [--json]  зависимости и связанные сценарии
 //   specscript parity [--postgres] [--json]  сверка симулятора с Go
 //   specscript analyze [--json]  достижимость состояний и противоречия
-//   specscript explore [--scenario id] [--command Агрегат.Команда] [--seed S] [--budget N] [--depth N] [--go | --postgres] [--mutants [--only id,…]] [--property "Агрегат: условие"]… [--save файл] [--replay файл] [--json]  поиск контрпримеров
+//   specscript explore [--scenario id] [--command Агрегат.Команда] [--seed S] [--budget N] [--depth N] [--go | --postgres] [--mutants [--only id,…]] [--property "Агрегат: условие"… | --properties] [--save файл] [--replay файл] [--json]  поиск контрпримеров
 //   specscript play [--port N] [--no-open]   исследование в браузере: изменить вход действия и увидеть проверки, ветку, итог
 //   specscript lsp   языковой сервер: подсказки, переход и использования в условиях и сценариях (docs/editor.md)
 //   specscript contexts [--json]  зависимости и разрешения бизнес-контекстов

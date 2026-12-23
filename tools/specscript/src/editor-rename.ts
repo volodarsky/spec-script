@@ -14,6 +14,7 @@ import { eventFieldSources } from './events.ts';
 import { copyHandlerFiles } from './handlers.ts';
 import { agentParams, idPrefixes, type IR } from './lib.ts';
 import { EXCEPTIONS, modelMutations } from './mutate.ts';
+import { PROPERTIES } from './properties.ts';
 import { buildRel, snake } from './rel.ts';
 
 export type Edit = { file: string; start: number; end: number; text: string };
@@ -140,6 +141,7 @@ function mentionsOf(symbol: string, profile: string): string[] {
     }
   };
   for (const d of ['go/impl', 'storage', 'seed', 'web/src']) walk(d);
+  if (existsSync(PROPERTIES) && re.test(readFileSync(PROPERTIES, 'utf8'))) out.unshift(PROPERTIES);
   if (re.test(profile)) out.unshift(PROFILE);
   return out;
 }

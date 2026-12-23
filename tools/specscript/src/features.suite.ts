@@ -9720,6 +9720,49 @@ interface Bills {
     assert.match(d[0].message, re);
   }
   assert.deepEqual(jsonCLI(dir, 'explore', '--property', property, '--mutants').diagnostics.map((d: any) => d.code), ['cli.option']);
+
+  // согласованные свойства — spec/properties.yaml: check проверяет файл, explore --properties — модель (его зовёт verify)
+  const agreed = (text: string) => writeFileSync(join(dir, 'spec/properties.yaml'), text);
+  const item = (id: string, p: string) => `- id: ${id}\n  title: Свойство ${id}\n  property: ${JSON.stringify(p)}\n`;
+  const codes = (...args: string[]) => jsonCLI(dir, ...args).diagnostics.map((d: any) => d.code);
+  assert.deepEqual(codes('explore', '--properties'), ['cli.option'], 'файла нет');
+  agreed('# согласовано\n' + item('hours', 'Bill: self.hours > 0') + item('sent', property));
+  assert.ok(jsonCLI(dir, 'check').ok, JSON.stringify(jsonCLI(dir, 'check').diagnostics));
+  const own = jsonCLI(dir, 'explore', '--properties');
+  assert.deepEqual([own.ok, own.result.properties.map((p: any) => p.checked > 0)], [false, [true, true]]);
+  assert.deepEqual([...new Set(own.diagnostics.map((d: any) => d.code))].sort(), ['explore.finding', 'properties.given']);
+  assert.match(own.diagnostics.find((d: any) => d.code === 'explore.finding').message, /^sent — Свойство sent\n/);
+  assert.match(own.diagnostics.find((d: any) => d.code === 'properties.given').message, /^sent — .*odd/);
+  agreed(item('hours', 'Bill: self.hours > 0'));
+  assert.deepEqual([codes('explore', '--properties'), codes('explore', '--properties', '--property', property)], [[], ['cli.option']]);
+  for (const [text, line, re] of [
+    [item('a', 'Bill: self.hours > 0') + item('b', 'Bill: self.nope == 1'), 4, /b: .*нет поля «nope»/], [item('a', 'Nope: true'), 1, /нет агрегата Nope/],
+    [item('a', 'Bill: true') + item('a', 'Work: true'), 4, /id a повторяется \(строка 1\)/], [item('a', 'Bill: true') + item('b', 'Bill:  true'), 4, /свойство «Bill: true» повторяется/],
+    ['- { id: a, property: "Bill: true" }', 1, /нет title/], ['- { id: a, title: b, property: "Bill: true", why: c }', 1, /неизвестный ключ «why»/],
+    ['a: 1', 1, /непустой список/], ['- { id: a', 1, /properties\.yaml:1/]] as const) {
+    agreed(text);
+    const d = jsonCLI(dir, 'check').diagnostics.find((x: any) => x.severity === 'error');
+    assert.deepEqual([d?.code, d?.location?.line], ['properties.invalid', line], JSON.stringify(d));
+    assert.match(d.message, re);
+  }
+});
+test('explore --properties: свойство ни разу не проверено — ошибка; на выбранных сценариях — нет', () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal() @sample(#{ id: "a-1" })
+model A { id: string; @status status: S; n: int32; }
+@aggregate @initial(S.Active) @terminal() @sample(#{ id: "b-1" })
+model B { id: string; @status status: S; }
+@commands(A) interface As { @by(Actor.Clerk) @from(S.Active) @branch(#{ set: #{ n: "1" } }) Touch(): void; }
+`, SCEN(` - id: touch
+   section: s
+   title: Правка
+   given: {A: {id: a-1, status: Active, n: 0}}
+   when: {Touch: {}, by: Clerk}
+   then: {A: {n: 1}}
+`));
+  writeFileSync(join(dir, 'spec/properties.yaml'), '- { id: b, title: О втором виде, property: "B: self.id != \'\'" }\n');
+  assert.deepEqual(jsonCLI(dir, 'explore', '--properties').diagnostics.map((d: any) => d.code), ['properties.unchecked']);
+  assert.ok(jsonCLI(dir, 'explore', '--properties', '--command', 'A.Touch').ok);
 });
 
 // копия ветклиники с Go: runtime — по абсолютному пути (каталог копии — вне репозитория)

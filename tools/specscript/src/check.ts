@@ -19,6 +19,7 @@ import { createSimulator, settle, violationText, violationGo, type CheckHit, typ
 import { coverage } from './coverage/coverage.ts';
 import { remarks } from './coverage/remarks.ts';
 import { checkCoverage, checksText, type CheckCoverage, type CheckHits } from './coverage/checks.ts';
+import { loadProperties } from './properties.ts';
 import { InputError, reportFor, type Diagnostic, type Report } from './diagnostics.ts';
 import { CODES } from './codes.ts';
 import { compileModel, position, type CompiledModel } from './compile-model.ts';
@@ -71,6 +72,7 @@ if (import.meta.main) {
       const before = report.summary.errors;
       try { const ir = loadIR(irPath); checks = check(report, loadScenarioSet(report, paths, ir), model.targets, ir, undefined, undefined, withChecks); }
       catch (e) { report.error(e, 'scenario', 'check.execution'); }
+      if (!paths.length) try { loadProperties(loadIR(irPath)); } catch (e) { report.error(e, 'scenario', 'check.execution'); }
       if (probe && !probe.ok && probe.kind === 'scenario' && !paths.length && report.summary.errors === before) {
         const message = `генерация тестов Go из сценариев отказала: ${probe.message}`;
         report.add({ code: 'scenario.generator', source: 'scenario', severity: 'error', message }, `✖ ${message}`);

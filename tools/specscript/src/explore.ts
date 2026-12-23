@@ -25,6 +25,7 @@ import { comparable, unorderedLists, type Unordered } from './parity-compare.ts'
 import { markProblem } from './generation.ts';
 import { relatedCommands } from './impact.ts';
 import { agentParams, parseIR } from './lib.ts';
+import { loadProperties, PROPERTIES } from './properties.ts';
 import { crossSequences, propertyCheck, worldAfter, type PropertyCheck, type PropertyResult } from './explore-properties.ts';
 import { ARITHMETIC, type Step, type World } from './simulator/simulator.ts';
 import type { ExploreRun, ExploreStep, Fixture } from './parity-go.ts';
@@ -614,11 +615,12 @@ async function main(report: Report, argv: string[], dir: string) {
       json: { type: 'boolean' }, scenario: { type: 'string' }, command: { type: 'string' }, seed: { type: 'string' },
       budget: { type: 'string' }, depth: { type: 'string' }, save: { type: 'string' }, replay: { type: 'string' },
       go: { type: 'boolean' }, postgres: { type: 'boolean' }, mutants: { type: 'boolean' }, only: { type: 'string' },
-      property: { type: 'string', multiple: true } } }));
+      property: { type: 'string', multiple: true }, properties: { type: 'boolean' } } }));
   } catch (e) { throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: (e as Error).message }); }
   if (o.only !== undefined && !o.mutants) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--only — вместе с --mutants' });
   if (o.mutants && (o.go || o.postgres || o.replay)) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--mutants — только модель (мутации Go — specscript mutate --go); повтор находки мутанта — explore --replay без --mutants' });
   if (o.property && (o.go || o.postgres || o.mutants || o.replay)) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--property — поиск по модели: без --go, --postgres, --mutants и --replay' });
+  if (o.properties && (o.property || o.go || o.postgres || o.mutants || o.replay)) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: `--properties — согласованные свойства из ${PROPERTIES}: без --property, --go, --postgres, --mutants и --replay` });
   if (o.replay && (o.scenario || o.command || o.seed || o.budget || o.depth)) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--replay задаёт сценарий, последовательность и seed' });
   const opt: Options = { seed: integer(o.seed ?? '1', 0xffffffff, '--seed'), budget: integer(o.budget ?? '60', 10000, '--budget'),
     depth: Math.max(1, integer(o.depth ?? '3', 5, '--depth')), command: o.command, scenario: o.scenario, go: !!(o.go || o.postgres) };
@@ -627,6 +629,10 @@ async function main(report: Report, argv: string[], dir: string) {
   const ir = loadIR('out/model.ir.json');
   const hash = modelHash(ir);
   if (o.property) opt.properties = propertyCheck(ir, o.property);
+  const agreed = o.properties ? loadProperties(ir) : undefined;
+  if (o.properties && !agreed) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: `--properties: нет файла ${PROPERTIES}` });
+  if (agreed) opt.properties = agreed.check;
+  const nameOf = (id: string) => { const a = agreed?.agreed[agreed.check.properties.findIndex(p => p.id === id)]; return a && `${a.id} — ${a.title}`; };
   // Go — полной генерацией из этой же модели (как parity): иначе сверка шла бы с кодом прошлой модели
   if (opt.go) {
     const stale = markProblem(parseIR(JSON.stringify(model.ir), 'текущая модель'));
@@ -720,6 +726,12 @@ async function main(report: Report, argv: string[], dir: string) {
   let mutants: MutantResult[] | undefined;
   const r = o.mutants ? await exploreMutants(report, ir, files, opt, o.only, tz).then(x => ((mutants = x.mutants), x)) : explore(ir, files, opt, tz);
   if (opt.scenario !== undefined && !r.scenarios && !r.skipped.length && !o.mutants) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: `нет сценария команды ${opt.scenario}` });
+  // согласованные свойства — только их находки: остальные гарантии ищет обычный explore, часть его находок уже принята
+  if (agreed) {
+    const other = r.findings.filter(f => f.guarantee.kind !== 'property').length;
+    r.findings = r.findings.filter(f => f.guarantee.kind === 'property');
+    if (other) report.log(`Находки других гарантий (${other}) здесь не показаны: specscript explore`);
+  }
   let compared = 0;
   if (opt.go && r.pending.length) {
     // фикстура — на объект сценария: вариант связанных записей (D6) — тот же id, свой given
@@ -730,7 +742,8 @@ async function main(report: Report, argv: string[], dir: string) {
   }
   for (const f of r.findings) {
     const eq = mutants?.find(m => m.id === f.guarantee.id)?.equivalent;
-    const message = r.text(f) + (eq ? `\n  в mutations.yaml мутация отмечена эквивалентной («${eq}»): этот вход показывает обратное` : '');
+    const agreedName = nameOf(f.guarantee.id);
+    const message = (agreedName ? `${agreedName}\n  ` : '') + r.text(f) + (eq ? `\n  в mutations.yaml мутация отмечена эквивалентной («${eq}»): этот вход показывает обратное` : '');
     report.add({ code: 'explore.finding', source: 'explore', severity: 'error', scenario: f.scenario, command: f.command, message }, `✖ ${message}\n${f.draft.replace(/^/gm, '    ')}`);
   }
   if (o.save && r.findings.length) {
@@ -753,7 +766,19 @@ async function main(report: Report, argv: string[], dir: string) {
   }
   const properties: PropertyResult[] | undefined = opt.properties?.results;
   for (const p of properties ?? []) {
-    report.log(`Свойство ${p.property}: проверок ${p.checked}${p.unverified ? `; не проверено ${p.unverified}: ${p.reasons.join('; ')}` : ''}`);
+    const agreedName = nameOf(p.property);
+    report.log(`Свойство ${agreedName ? `${agreedName}\n  ` : ''}${p.property}: проверок ${p.checked}${p.unverified ? `; не проверено ${p.unverified}: ${p.reasons.join('; ')}` : ''}`);
+    // согласованное: ни разу не проверено или спорит с данными сценариев — ошибка, а не замечание (на части сценариев
+    // отсутствие проверок ни о чём не говорит)
+    const fault = (code: 'properties.unchecked' | 'properties.given', text: string) => {
+      const message = `${agreedName}: ${text}`;
+      report.add({ code, source: 'explore', severity: 'error', message }, `✖ ${message}`);
+    };
+    if (agreedName) {
+      if (!p.checked && opt.command === undefined && opt.scenario === undefined) fault('properties.unchecked', 'ни одной проверки — нужен сценарий с такими записями и связями');
+      if (p.given.length) fault('properties.given', `не выполняется уже в исходных данных: ${p.given.join(', ')} — неверны given или само свойство`);
+      continue;
+    }
     if (!p.checked) report.log('  ни одной проверки: в сценариях нет таких записей или их связей');
     if (p.given.length) report.log(`  не выполняется уже в исходных данных: ${p.given.join(', ')} — проверьте given или само свойство`);
   }

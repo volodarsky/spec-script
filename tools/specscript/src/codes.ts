@@ -45,6 +45,7 @@ export const CODES = {
   'scenario.read': error('scenario', 'нет агрегата из `read`'),
   'scenario.evaluation': error('scenario', 'ошибка вычисления выражения при исполнении сценария'),
   'scenario.check': error('scenario', 'результат сценария не совпал с `then` или нарушил правило модели'),
+  'properties.invalid': error('scenario', '`spec/properties.yaml` не читается: форма записи, повтор, имя или тип в условии свойства'),
   'check.execution': error('scenario', 'сбой проверки сценариев'),
   'check.generator': error('cli', 'сбой генератора Go при сухом прогоне check — ошибка инструментов'),
   'scenario.generator': error('scenario', 'генерация тестов Go из сценариев отказала, а проверка сценариев — нет'),
@@ -94,6 +95,8 @@ export const CODES = {
   'mutate.strict': error('mutate', '`--strict`: выжили мутации, которых нет в `mutations.yaml`'),
 
   'explore.finding': error('explore', 'найден вход, на котором нарушена гарантия модели (инвариант, постусловие, «не решено», ошибка вычисления)'),
+  'properties.given': error('explore', 'согласованное свойство (`spec/properties.yaml`) нарушено уже в исходных данных сценария'),
+  'properties.unchecked': error('explore', 'согласованное свойство ни разу не проверено: нет сценария с такими записями и связями'),
   'explore.replay': error('explore', 'файл повтора не читается или не подходит к модели'),
   'explore.snapshot': error('explore', 'сгенерированный Go (zz_generation.json) не соответствует модели: для `--go` нужна генерация'),
   'explore.execution': error('explore', 'сбой поиска'),
