@@ -14,11 +14,11 @@ export type E2EStep = { sc: Scenario; operation: string; kind: 'command' | 'quer
 export type E2EScenario = { id: string; title: string; file: string; point?: SourcePoint; raw: any; flow?: StepsScenario; steps: E2EStep[];
   applicable: boolean; reason?: string };
 
-// источник наблюдения: ответ на действие, повторное чтение через API, база, outbox, сверка с моделью целиком
-export type Source = 'response' | 'api' | 'database' | 'outbox' | 'model';
+// источник наблюдения: ответ на действие, повторное чтение через API, база, outbox, брокер, сверка с моделью целиком
+export type Source = 'response' | 'api' | 'database' | 'outbox' | 'broker' | 'model';
 export type Observation = { expectation: string; source: Source; status: 'passed' | 'failed' | 'skipped'; expected?: unknown; actual?: unknown; reason?: string };
 export type Request = { method: string; path: string; status?: number };
-export type StepResult = { step: number; operation: string; title?: string; transport: 'network' | 'direct'; status: Status; reason?: string;
+export type StepResult = { step: number; operation: string; title?: string; transport: 'network' | 'direct' | 'broker'; status: Status; reason?: string;
   requests: Request[]; observations: Observation[] };
 export type ScenarioResult = { id: string; title: string; source: { file: string; line?: number }; status: Status; reason?: string; repeat: string;
   required: boolean;   // каждый шаг можно полностью проверить в этих условиях: --strict требует успеха

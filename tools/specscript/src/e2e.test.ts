@@ -58,7 +58,7 @@ test('e2e --list: порядок постоянный, у команд тайм�
   assert.ok(a.result.scenarios.some((s: any) => s.id === 'inv/pay-part' && s.required && s.source.line > 0));
   const timer = a.result.scenarios.find((s: any) => !s.applicable);
   assert.match(timer.reason, /System/);
-  for (const args of [['--events'], ['--list', '--strict'], ['--scenario', 'нет/такого'], ['--main', './cmd/нет'], ['--main', '../other'], ['--auth', 'basic'], ['--list', '--auth', 'oidc'], ['лишнее']])
+  for (const args of [['--нет-такого'], ['--list', '--strict'], ['--scenario', 'нет/такого'], ['--main', './cmd/нет'], ['--main', '../other'], ['--auth', 'basic'], ['--list', '--auth', 'oidc'], ['--list', '--events'], ['лишнее']])
     assert.deepEqual(doc(...args).diagnostics.map((d: any) => d.code), ['cli.option'], args.join(' '));
 });
 
@@ -151,4 +151,28 @@ test('e2e --auth oidc: сценарии с токенами Keycloak, сесси
   assert.ok(got.access.some((x: any) => x.check.startsWith('недействующий участник')));
   assert.ok(got.access.every((x: any) => x.status === 'passed'));
   assert.doesNotMatch(r.stdout + r.stderr, /eyJ|_session=/);
+});
+
+// Доставку выполняет Relay сервиса: тестовый сервер включает его после проверки outbox, у штатного до этого закрыта дверь к брокеру
+test('e2e --events: события доходят до тем Kafka, авария не теряет и не повторяет их; недоступный брокер — сбой окружения', { skip: (!docker || !process.env.SPEC_KAFKA_BROKERS) && 'нет SPEC_KAFKA_BROKERS (scripts/kafka.sh)' }, async () => {
+  const run = (extra: string[], vars = {}) => new Promise<{ code: number | null; d: any }>(res => {
+    const p = spawn(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', '--events', '--strict', '--json', ...extra], { cwd: VET, env: { ...env, ...vars } }); let out = '';
+    p.stdout.on('data', d => { out += d; }); p.stderr.resume(); p.on('close', code => res({ code, d: JSON.parse(out) }));
+  });
+  const pick = (...xs: string[]) => xs.flatMap(x => ['--scenario', x]);
+  const [own, main, down] = await Promise.all([run(pick('inv/pay-flow', 'inv/pay-part', 'inv/pay-zero')), run(['--main', './cmd/vetclinic', ...pick('owner/register')]),
+    run(pick('owner/register'), { SPEC_KAFKA_BROKERS: '127.0.0.1:1' })]);
+  for (const { code, d } of [own, main]) {
+    assert.equal(code, 0, JSON.stringify(d.diagnostics));
+    assert.ok(d.result.scenarios.every((s: any) => s.status === 'passed'));
+    assert.deepEqual(d.result.delivery.map((c: any) => c.status), ['passed', 'passed']);
+  }
+  const step = (d: any, id: string) => d.result.scenarios.find((s: any) => s.id === id).steps.find((s: any) => s.transport === 'broker');
+  assert.ok(step(own.d, 'inv/pay-part').observations.some((o: any) => o.expectation === 'доставка PaymentReceived: конверт' && o.source === 'broker'));
+  assert.ok(step(own.d, 'inv/pay-flow').observations.some((o: any) => o.expectation === 'порядок событий одной записи'));
+  assert.equal(step(own.d, 'inv/pay-zero'), undefined);   // отказ событий не пишет — доставлять нечего
+  assert.ok(step(main.d, 'owner/register'));
+  assert.equal(down.code, 1);
+  assert.equal(down.d.diagnostics[0].code, 'e2e.environment');
+  assert.match(down.d.diagnostics[0].message, /брокер/);
 });

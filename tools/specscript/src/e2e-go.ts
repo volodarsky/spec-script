@@ -5,6 +5,7 @@
 import { join, resolve } from 'node:path';
 import { writeFileSync } from 'node:fs';
 import { commandSetup, flowSetup, givenGo, idsStub, lastIds, rulesStub, stepScenarios } from './emit-go-tests.ts';
+import { BROKER } from './e2e-go-kafka.ts';
 import { goEnum } from './cel-go.ts';
 import { bq, ir, MOD, q } from './go-ctx.ts';
 import { goPath, loadProfile, RUNTIME } from './rel.ts';
@@ -15,6 +16,7 @@ import type { E2EScenario } from './e2e-plan.ts';
 
 const RULES = Object.keys((ir as any).rules ?? {}).length > 0;
 const schema = !!loadProfile().storage?.schema;
+const KAFKA = loadProfile().events?.broker === 'kafka';
 const AUTH = !!authSchemes(loadProfile(), ir);
 const open = schema ? 'pg.Open' : 'pgxpool.New';
 
@@ -79,8 +81,11 @@ import (
   "errors"
   "os"
   "slices"
+  ${KAFKA ? '"fmt"\n  "strings"' : ''}
   "testing"
+  "time"
 
+  ${KAFKA ? `"github.com/twmb/franz-go/pkg/kerr"\n  "github.com/twmb/franz-go/pkg/kgo"\n  "github.com/twmb/franz-go/pkg/kmsg"\n  "${MOD}/kafka"` : ''}
   "github.com/jackc/pgx/v5"
   "github.com/jackc/pgx/v5/pgxpool"
   "${MOD}/domain"
@@ -104,9 +109,35 @@ type e2eMsg struct {
   Created []specrt.Ref
   Migrations []pgrt.Migration
   Extras []struct { Type, ID, Status string; Patch json.RawMessage }
+  Brokers string
+  Events []e2eEvent
+  WaitMs int
   Sequences []struct { Table, Name string; Last int64 }
 }
 
+// e2eEvent — строка outbox: событие, принятое на отправку
+type e2eEvent struct {
+  ID string \`json:"id"\`
+  Type string \`json:"type"\`
+  Aggregate string \`json:"aggregate"\`
+  AggregateID string \`json:"aggregateId"\`
+  Data json.RawMessage \`json:"data"\`
+  Time time.Time \`json:"time"\`
+}
+
+func e2eOutbox(ctx context.Context, db *pgxpool.Pool) ([]e2eEvent, error) {
+  rows, err := db.Query(ctx, "SELECT id::text, name, aggregate, aggregate_id, data, created_at FROM outbox ORDER BY id")
+  if err != nil { return nil, err }
+  out := []e2eEvent{}
+  for rows.Next() {
+    var e e2eEvent
+    if err := rows.Scan(&e.ID, &e.Type, &e.Aggregate, &e.AggregateID, &e.Data, &e.Time); err != nil { return nil, err }
+    e.Time = e.Time.UTC()
+    out = append(out, e)
+  }
+  return out, rows.Err()
+}
+${KAFKA ? BROKER : ''}
 func e2eGiven(h *harness, index int) []specrt.Ref {
   switch index {
     ${xs.map(standCase).join('\n    ')}
@@ -198,6 +229,7 @@ func TestSpecScriptE2E(t *testing.T) {
 
   var seqs *pgxpool.Pool   // соединение прогона к своей базе
   defer func() { if seqs != nil { seqs.Close() } }()
+  ${KAFKA ? 'var broker *e2eBroker' : ''}
   var pending *e2eMsg
   recv := func() (e2eMsg, bool) {
     if pending != nil { m := *pending; pending = nil; return m, true }
@@ -229,11 +261,20 @@ func TestSpecScriptE2E(t *testing.T) {
       }
       seqs = db
       emit(map[string]any{"ok": true})
+    ${KAFKA ? `case "watch":
+      b, err := e2eWatch(m.Brokers)
+      if err != nil { emit(map[string]any{"failed": "брокер: " + err.Error()}); continue }
+      broker = b
+      defer b.cl.Close()
+      emit(map[string]any{"ok": true})` : ''}
     case "given":
       t.Run("сценарий", func(t *testing.T) {
         h := newHarness(t)
         if _, memory := h.st.(*domain.MemStore); memory { t.Fatal("стенд без Postgres, выполните specscript gen") }
         refs := e2eGiven(h, m.Index)
+        ${KAFKA ? `if broker != nil { // номера событий — не как номера записей: перепутанные ключ и id были бы не видны
+          if _, err := seqs.Exec(ctx, "SELECT setval(pg_get_serial_sequence('outbox', 'id'), 700000)"); err != nil { t.Fatal(err) }
+        }` : ''}
         for _, x := range m.Extras { e2ePut(h, x.Type, x.ID, x.Status, string(x.Patch)) }
         // записи given — со своими id: последовательности базы продолжают их, как после обычных вставок
         for _, s := range m.Sequences {
@@ -243,6 +284,14 @@ func TestSpecScriptE2E(t *testing.T) {
         for {
           m, _ := recv()
           switch m.Op {
+          case "outbox":
+            rows, err := e2eOutbox(ctx, seqs)
+            if err != nil { emit(map[string]any{"failed": err.Error()}); continue }
+            emit(map[string]any{"events": rows})
+          ${KAFKA ? `case "messages":
+            got, err := broker.find(m.Events, time.Duration(m.WaitMs)*time.Millisecond)
+            if err != nil { emit(map[string]any{"failed": err.Error()}); continue }
+            emit(map[string]any{"messages": got, "topics": kafka.Topics, "source": kafka.Source})` : ''}
           case "cursor":
             c, err := e2eCursor(h, m.Step)
             if err != nil { emit(map[string]any{"failed": err.Error()}); continue }
@@ -308,6 +357,7 @@ import (
   "time"
 
   ${schema ? '' : '"github.com/jackc/pgx/v5/pgxpool"'}
+  ${KAFKA ? `"strings"\n  "github.com/twmb/franz-go/pkg/kgo"\n  "${MOD}/kafka"` : ''}
   "${MOD}/api"
   "${MOD}/domain"
   "${MOD}/impl"
@@ -348,12 +398,29 @@ func run() error {
   } else {
     api.Routes(mux, svc)
   }` : 'api.Routes(mux, svc)'}
+  // доставка — тем же Relay, что у сервиса; включает прогон, когда запись в outbox уже проверена
+  relay := func(on bool) {}
+  ${KAFKA ? `if b := os.Getenv("SPEC_E2E_BROKERS"); b != "" {
+    cl, err := kgo.NewClient(kgo.SeedBrokers(strings.Split(b, ",")...))
+    if err != nil { return fmt.Errorf("kafka: %w", err) }
+    defer cl.Close()
+    r := &pg.Relay{DB: db, Pub: kafka.New(cl), Source: kafka.Source, OnErr: func(err error) { fmt.Fprintln(os.Stderr, "события не доставлены:", err) }}
+    var stop func()
+    relay = func(on bool) {
+      if stop != nil { stop(); stop = nil }
+      if !on { return }
+      rctx, cancel := context.WithCancel(ctx)
+      done := make(chan struct{})
+      go func() { defer close(done); _ = r.Run(rctx, 100*time.Millisecond) }()
+      stop = func() { cancel(); <-done }
+    }
+  }` : ''}
   srv := &http.Server{Addr: os.Getenv("SPEC_E2E_ADDR"), Handler: mux, ReadHeaderTimeout: 10 * time.Second}
   go func() {
     dec := json.NewDecoder(bufio.NewReader(os.Stdin))
     enc := json.NewEncoder(os.NewFile(3, "ответы"))
     for {
-      var m struct { At *time.Time; Rules map[string]bool; Last map[string]int64; Start bool }
+      var m struct { At *time.Time; Rules map[string]bool; Last map[string]int64; Start bool; Relay *bool }
       if err := dec.Decode(&m); err != nil {
         sctx, cancel := context.WithTimeout(ctx, 5*time.Second)
         defer cancel()
@@ -365,6 +432,7 @@ func run() error {
         ${idsStub().includes('NewScenarioIDs') ? 'testIDs.Start(m.Last)' : ''}
         ${RULES ? 'svc.SetRules(testRules(m.Rules))' : ''}
       }
+      if m.Relay != nil { relay(*m.Relay) }
       _ = enc.Encode(map[string]bool{"ok": true})
     }
   }()

@@ -121,16 +121,17 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 		},
 		func(ctx context.Context) error { return domain.RunTimers(ctx, svc, cfg.Loc, log) },
 	}
+	undelivered := func(err error) { log.Error("события не доставлены, повторю", "err", err) }
 	if len(cfg.KafkaBrokers) > 0 {
 		cl, err := kgo.NewClient(kgo.SeedBrokers(cfg.KafkaBrokers...))
 		if err != nil {
 			return fmt.Errorf("kafka: %w", err)
 		}
 		defer cl.Close()
-		relay := &pg.Relay{DB: db, Pub: kafka.New(cl), Source: "vetclinic"}
+		relay := &pg.Relay{DB: db, Pub: kafka.New(cl), Source: "vetclinic", OnErr: undelivered}
 		parts = append(parts, func(ctx context.Context) error { return relay.Run(ctx, time.Second) })
 	} else if opt.Subscribers != nil {
-		relay := &pg.Relay{DB: db, Pub: opt.Subscribers, Source: "vetclinic"}
+		relay := &pg.Relay{DB: db, Pub: opt.Subscribers, Source: "vetclinic", OnErr: undelivered}
 		parts = append(parts, func(ctx context.Context) error { return relay.Run(ctx, time.Second) })
 	} else {
 		log.Warn("VET_KAFKA_BROKERS не задан: события копятся в outbox и уйдут после подключения Kafka")

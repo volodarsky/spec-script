@@ -113,8 +113,9 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 			return srv.Shutdown(sctx)
 		},
 	}
+	undelivered := func(err error) { log.Error("события не доставлены, повторю", "err", err) }
 	if opt.Subscribers != nil {
-		relay := &pg.Relay{DB: db, Pub: opt.Subscribers, Source: "lab"}
+		relay := &pg.Relay{DB: db, Pub: opt.Subscribers, Source: "lab", OnErr: undelivered}
 		parts = append(parts, func(ctx context.Context) error { return relay.Run(ctx, time.Second) })
 	} else {
 		log.Warn("события копятся в outbox: обработчиков нет (Options.Subscribers), брокер не задан (events.broker)")

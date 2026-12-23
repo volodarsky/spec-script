@@ -168,15 +168,16 @@ g += `	if opt.Routes != nil {
 if (timers) g += `		func(ctx context.Context) error { return domain.RunTimers(ctx, svc, cfg.Loc, log) },\n`;
 g += `	}\n`;
 // доставка событий из outbox: в Kafka (events.broker и брокеры заданы), иначе — обработчикам impl/ (Subscribers); один Relay
-const subsRelay = `relay := &pg.Relay{DB: db, Pub: opt.Subscribers, Source: ${q(P.events?.source ?? PROJECT.name)}}
+const subsRelay = `relay := &pg.Relay{DB: db, Pub: opt.Subscribers, Source: ${q(P.events?.source ?? PROJECT.name)}, OnErr: undelivered}
 		parts = append(parts, func(ctx context.Context) error { return relay.Run(ctx, time.Second) })`;
+if (kafka || events) g += `	undelivered := func(err error) { log.Error("события не доставлены, повторю", "err", err) }\n`;
 if (kafka) g += `	if len(cfg.KafkaBrokers) > 0 {
 		cl, err := kgo.NewClient(kgo.SeedBrokers(cfg.KafkaBrokers...))
 		if err != nil {
 			return fmt.Errorf("kafka: %w", err)
 		}
 		defer cl.Close()
-		relay := &pg.Relay{DB: db, Pub: kafka.New(cl), Source: ${q(P.events?.source ?? PROJECT.name)}}
+		relay := &pg.Relay{DB: db, Pub: kafka.New(cl), Source: ${q(P.events?.source ?? PROJECT.name)}, OnErr: undelivered}
 		parts = append(parts, func(ctx context.Context) error { return relay.Run(ctx, time.Second) })
 	}${events ? ` else if opt.Subscribers != nil {
 		${subsRelay}

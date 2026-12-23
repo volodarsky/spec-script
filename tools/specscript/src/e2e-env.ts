@@ -2,7 +2,7 @@
 import { execFile, execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { createServer } from 'node:net';
+import { connect, createServer, type Server, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Duplex } from 'node:stream';
@@ -58,6 +58,8 @@ class Peer {
       return got;
     } finally { clearTimeout(timer); }
   }
+  // как при аварии: всей группе процессов сразу, без завершения работы
+  async kill() { if (!this.exited) { try { process.kill(-this.child.pid!, 'SIGKILL'); } catch { /* уже нет */ } await this.done; } }
   // мягко — закрытым stdin, затем SIGTERM и SIGKILL; возвращает, понадобилась ли сила
   async stop(ms = 8000): Promise<boolean> {
     if (this.exited) return false;
@@ -84,10 +86,45 @@ function migrations(): Dict[] {
     .map(f => ({ Version: Number(f.slice(0, 4)), Name: f.slice(5, -4), SQL: readFileSync(join(dir, f), 'utf8') }));
 }
 
+// Дверь к брокеру: сервис знает только её адрес. Закрыта — соединения нет, как при недоступном брокере; общий брокер при этом работает.
+export class Gate {
+  private server: Server | undefined;
+  private readonly sockets = new Set<Socket>();
+  addr = '';
+  private readonly target: { host: string; port: number };
+  constructor(brokers: string) {
+    const m = /^(.+):(\d+)$/.exec(brokers.split(',')[0].trim());
+    if (!m) throw new EnvironmentError('SPEC_KAFKA_BROKERS — не адрес вида узел:порт');
+    this.target = { host: m[1], port: Number(m[2]) };
+  }
+  async reserve() { this.addr = `127.0.0.1:${await freePort()}`; }
+  async open() {
+    if (this.server) return;
+    const s = createServer(c => {
+      const up = connect(this.target);
+      for (const x of [c, up]) { this.sockets.add(x); x.on('error', () => { c.destroy(); up.destroy(); }); x.on('close', () => this.sockets.delete(x)); }
+      c.pipe(up).pipe(c);
+    });
+    await new Promise<void>((ok, no) => { s.once('error', e => no(new EnvironmentError(`адрес брокера: ${e.message}`))); s.listen(Number(this.addr.split(':')[1]), '127.0.0.1', ok); });
+    this.server = s;
+  }
+  async close() {
+    const s = this.server;
+    if (!s) return;
+    this.server = undefined;
+    const closed = new Promise<void>(r => s.close(() => r()));
+    for (const x of this.sockets) x.destroy();
+    await closed;
+  }
+}
+
 export type Cleanup = { status: 'done' | 'failed'; reason?: string };
 // server — тестовый сервер: им управляет прогон (часы, id, правила); нет — работает main проекта
 export type Env = { base: string; stand: Peer; server?: Peer; schema: string; restart: () => Promise<void>;   // запустить сервер заново
-  close: () => Promise<Cleanup> };
+  halt: (crash?: boolean) => Promise<void>;   // остановить; crash — как при аварии
+  log: () => string;
+  events: boolean; gate?: Gate;   // проверяется доставка в брокер; дверь к нему — у штатного сервера
+   close: () => Promise<Cleanup> };
 
 // Штатный main не следит за stdin, поэтому рядом — сторож: закрытый stdin (прогон закончился или убит) — SIGTERM всей группе.
 const GUARD = '"$0" </dev/null & p=$!; { cat >/dev/null; kill -TERM $p; } <&0 & wait $p; s=$?; trap "" TERM; kill -TERM 0; exit $s';
@@ -95,10 +132,11 @@ const GUARD = '"$0" </dev/null & p=$!; { cat >/dev/null; kill -TERM $p; } <&0 & 
 // вход через провайдера: его адреса — в окружении сервера, клиент с адресом возврата — когда адрес сервера известен
 export type AuthEnv = { env: (addr: string) => Record<string, string>; ready: (addr: string) => Promise<void>; close: () => Promise<void> };
 // main — пакет Go с точкой запуска проекта (./cmd/vetclinic) и его переменные; нет — тестовый сервер
-export type Main = { pkg: string; env: (url: string, addr: string) => Record<string, string> };
-export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) => void, started: (close: () => Promise<Cleanup>) => void, main?: Main, auth?: AuthEnv): Promise<Env> {
+export type Main = { pkg: string; env: (url: string, addr: string, brokers: string) => Record<string, string> };
+export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) => void, started: (close: () => Promise<Cleanup>) => void, main?: Main, auth?: AuthEnv, brokers?: string): Promise<Env> {
   const dir = mkdtempSync(join(tmpdir(), 'specscript-e2e-'));
   const peers: Peer[] = [];
+  const gate = main && brokers ? new Gate(brokers) : undefined;
   let closing: Promise<Cleanup> | undefined, stand: Peer | undefined, created = false;
   // уборка один раз, в обратном порядке: сервер (держит соединения), стенд (удаляет базу), временные файлы
   const close = () => closing ??= (async () => {
@@ -109,6 +147,7 @@ export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) =
       else try { await stand.ask({ Op: 'stop' }); } catch (e) { problems.push((e as Error).message); }
       await stand.stop();
     }
+    await gate?.close();
     if (auth) try { await auth.close(); } catch (e) { problems.push((e as Error).message); }
     rmSync(dir, { recursive: true, force: true });
     return problems.length ? { status: 'failed', reason: problems.join('; ') } : { status: 'done' };
@@ -139,16 +178,25 @@ export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) =
     const chain = migrations();
     await stand.ask({ Op: 'init', Migrations: chain }, 60_000);
     created = true;
+    await gate?.reserve();
+    if (brokers) await stand.ask({ Op: 'watch', Brokers: brokers }, 45_000);
     const result = { base: '', stand, schema: chain.length ? `миграции: ${chain.length}` : 'схема модели, миграций нет', close } as Env;
     let running: Peer | undefined;
+    result.gate = gate; result.events = !!brokers;
+    result.log = () => running?.log() ?? '';
+    result.halt = async crash => {
+      if (!running) return;
+      if (crash) await running.kill(); else await running.stop(12_000);
+      peers.splice(peers.indexOf(running), 1); running = undefined;
+    };
     result.restart = async () => {
-      if (running) { await running.stop(12_000); peers.splice(peers.indexOf(running), 1); running = undefined; }
+      await result.halt();
       // порт мог занять другой процесс между выбором и запуском: тогда — другой порт
       for (let attempt = 1; ; attempt++) {
         const addr = `127.0.0.1:${await freePort()}`;
         const login = auth?.env(addr) ?? {};
-        const server = main ? new Peer('сервер', '/bin/sh', ['-c', GUARD, bin.server], cwd, { ...env, ...main.env(String(own), addr), ...login })
-          : new Peer('сервер', bin.server, [], cwd, { ...env, SPEC_E2E_URL: String(own), SPEC_E2E_ADDR: addr, ...(auth ? { SPEC_E2E_AUTH: 'oidc' } : {}), ...login });
+        const server = main ? new Peer('сервер', '/bin/sh', ['-c', GUARD, bin.server], cwd, { ...env, ...main.env(String(own), addr, gate?.addr ?? ''), ...login })
+          : new Peer('сервер', bin.server, [], cwd, { ...env, SPEC_E2E_URL: String(own), SPEC_E2E_ADDR: addr, SPEC_E2E_BROKERS: brokers ?? '', ...(auth ? { SPEC_E2E_AUTH: 'oidc' } : {}), ...login });
         peers.push(server);
         try { await ready(server, `http://${addr}`); } catch (e) {
           await server.stop();

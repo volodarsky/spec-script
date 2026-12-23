@@ -39,7 +39,8 @@ export async function send(base: string, method: string, path: string, headers: 
 }
 
 // проверка границы входа (--auth oidc): схема, что сделали, что ожидалось; токенов и cookie здесь нет
-export type AccessCheck = { scheme: string; check: string; status: 'passed' | 'failed' | 'skipped'; expected?: string; actual?: string; scenario?: string; reason?: string };
+export type AccessCheck = Check & { scheme: string };
+export type Check = { check: string; status: 'passed' | 'failed' | 'skipped'; expected?: string; actual?: string; scenario?: string; reason?: string };
 
 export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscript e2e --http --scenario ${id}`, login?: Login) {
   const profile = loadProfile(), routes: Routes = httpRoutes(ir), prefix: string = profile.api?.basePath ?? '';
@@ -233,9 +234,89 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
 
   const bearer = (token: string, role?: string): Headers => ({ Authorization: `Bearer ${token}`, ...(role && { 'X-Actor-Role': role }) });
   async function prepare(x: E2EScenario, index: number, extras: Extra[] = []) {
+    // штатный сервер прошлого сценария мешал бы подготовке: он держит outbox и проходит таймеры. Брокер пока недоступен:
+    // запись в outbox и доставка — два разных наблюдения
+    if (!env.server) { await env.halt(); await env.gate?.close(); }
     await env.stand.ask({ Op: 'given', Index: index, Sequences: sequences(x), Extras: extras });
     if (!env.server) await env.restart();   // после исходных данных: фоновые проходы штатного сервера стартуют вместе с ним
     await env.server?.ask({ Start: true, Last: countersOf(x), Rules: (x.flow ?? x.steps[0].sc as any).rules ?? {} });
+  }
+
+  const DELIVERY_MS = 20_000;
+  // брокер становится доступен: у штатного сервера открывается дверь, тестовый включает Relay
+  const deliver = async (on = true) => { if (env.server) await env.server.ask({ Relay: on }); else if (on) await env.gate!.open(); };
+  const outbox = async () => (await env.stand.ask({ Op: 'outbox' })).events as Dict[];
+  const inTopics = async (events: Dict[], ms = DELIVERY_MS) => env.stand.ask({ Op: 'messages', Events: events, WaitMs: ms }, ms + 45_000);
+  // outbox пустеет после подтверждения брокера, отдельной фиксацией
+  async function drained() {
+    for (const until = Date.now() + 10_000; ;) {
+      const left = await outbox();
+      if (!left.length || Date.now() > until) return left;
+      await new Promise(r => setTimeout(r, 50));
+    }
+  }
+
+  // Доставка: события сценария уже в outbox, теперь брокер доступен. Дальше работает фоновый процесс сервиса.
+  async function delivery(step: number): Promise<StepResult | undefined> {
+    const events = await outbox();
+    if (!events.length) return;
+    const out: Observation[] = [];
+    const add = (expectation: string, source: Source, expected: unknown, actual: unknown, ok = same(actual, expected)) =>
+      out.push({ expectation, source, status: ok ? 'passed' : 'failed', ...(ok ? {} : { expected, actual: actual ?? null }) });
+    await deliver();
+    const { messages, topics, source } = await inTopics(events) as { messages: Dict[]; topics: Record<string, string>; source: string };
+    for (const e of events) {
+      const got = messages.filter(m => m.value.id === e.id), m = got[0], name = `доставка ${e.type}`;
+      if (!m) { add(name, 'broker', 'сообщение в теме ' + topics[e.aggregate], `записано в outbox, за ${DELIVERY_MS / 1000} с не доставлено`); continue; }
+      add(`${name}: тема`, 'broker', topics[e.aggregate], m.topic);
+      add(`${name}: ключ`, 'broker', e.aggregateId, m.key);
+      add(`${name}: конверт`, 'broker', { ...e, source }, m.value);
+      add(`${name}: заголовки`, 'broker', { type: e.type, id: e.id }, { type: m.type, id: m.id });
+      add(`${name}: сообщений`, 'broker', 1, got.length);
+    }
+    const order = (xs: Dict[]) => { const by: Dict = {}; for (const x of xs) (by[`${x.aggregate}|${x.aggregateId}`] ??= []).push(x.id); return by; };
+    if (messages.length === events.length) add('порядок событий одной записи', 'broker', order(events), order(messages.map(m => m.value)));
+    add('outbox пуст после доставки', 'outbox', [], (await drained()).map(e => e.type));
+    if (env.server) await deliver(false);
+    const head = { step, operation: 'доставка событий', transport: 'broker' as const, requests: [], observations: out };
+    const failed = out.some(o => o.status === 'failed');
+    return { ...head, status: stepStatus(head), ...(failed && env.log() && { reason: `журнал сервера:${env.log()}` }) };
+  }
+
+  // Аварии на первом подходящем сценарии: сервис убит до доставки и перезапущен после неё.
+  async function crashes(xs: E2EScenario[]): Promise<Check[]> {
+    const names = ['сервер убит до доставки, затем перезапущен', 'перезапуск после доставки'];
+    for (const [index, x] of xs.entries()) {
+      const sc: any = x.steps[0].sc;
+      if (x.flow || !sc.when || 'error' in sc.then || !sc.then.events.length || !x.steps[0].net || !env.server && unsuitable(x)) continue;
+      let who = actorHeaders(sc.when.actor, sc.when.as), extras: Extra[] = [];
+      if (login) {
+        const named = withIds(x), cast = typeof named === 'string' ? named : castOf(ir, login.schemes, named);
+        if (typeof cast === 'string') continue;
+        const p = [...cast.people.values()][0];
+        who = bearer(await login.token(p), p.role); extras = cast.extras;
+      }
+      const type = ownerOf(ir, sc.when.command)!, target = ir.aggregates[type].commands[sc.when.command].factory ? undefined : String(sc.when.on ?? thenIds(ir, sc.given, type, [{}])[0]);
+      await prepare(x, index, extras);
+      await env.server?.ask({ At: sc.when.at ?? DEFAULT_AT });
+      const a = await act(x.steps[0], undefined, target, [], who), events = await outbox();
+      const once = `доставлено событий: ${events.length}, повторов нет`;
+      const state = async (ms?: number) => {
+        const { messages } = await inTopics(events, ms), found = new Set(messages.map((m: Dict) => m.value.id)).size, again = messages.length - found, left = await drained();
+        return `доставлено событий: ${found}, ${again ? `повторов: ${again}` : 'повторов нет'}${left.length ? `, в outbox осталось: ${left.length}` : ''}`;
+      };
+      const check = (name: string, expected: string, actual: string): Check => ({ check: name, status: expected === actual ? 'passed' : 'failed', expected, actual, scenario: x.id });
+      if (a.status >= 400 || !events.length) return [check(names[0], 'команда выполнена, события в outbox', `${a.status} ${a.body?.error ?? ''}, событий: ${events.length}`)];
+      await env.halt(true);
+      const kept = (await outbox()).length;
+      if (kept !== events.length) return [check(names[0], `в outbox событий: ${events.length}`, `в outbox событий: ${kept}`)];
+      const again = async () => { if (!env.server) await deliver(); await env.restart(); if (env.server) await deliver(); };
+      await again();
+      const first = check(names[0], once, await state());
+      await again();
+      return [first, check(names[1], once, await state())];
+    }
+    return names.map(n => ({ check: n, status: 'skipped' as const, reason: 'в выборке нет подходящего сценария с событием' }));
   }
 
   // Граница входа: кого сервис обязан не пустить и как живёт сессия. Действие — команда из сценария, которая участнику
@@ -379,7 +460,8 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       const step = { ...head, requests, observations, ...(reason && { reason }) };
       steps.push({ ...step, status: stepStatus(step) });
     }
+    if (env.events && steps.every(s => ['passed', 'partial'].includes(s.status))) { const d = await delivery(steps.length + 1); if (d) steps.push(d); }
     return result(expected.note ? { reason: expected.note } : {});
   }
-  return { run, access };
+  return { run, access, crashes };
 }

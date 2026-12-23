@@ -23,7 +23,7 @@
     "api/zz_ticket.go": "b90250516f44cd6fcea6ae9bc16b6e9ca50e53bf893f9b3a4a9619ad56b310b4",
     "api/zz_unit.go": "697ca626e3a27e247a8bf7966dc9fba744d2d54627fa48b583c1a5a4850aa139",
     "api/zz_workCalendar.go": "3812961ff02779611cb82a4fecdcae9c6908b2c985cd9561699d3d8106afa089",
-    "app/zz_app.go": "31eaad5a8e3efdd3036f01bb30d16b5f643548e5490b3f09252623260c3038bc",
+    "app/zz_app.go": "42faad6f9d617736b5deef8a2b21ba240393e8dcf1395107db0c4498ecc0f67a",
     "domain/board/zz_commands.go": "4b3194ad0efb56c3be2120eb35a81e22a3fbc871aabf4f28ab87c7281d85a277",
     "domain/board/zz_read.go": "0eaa6dd2168848278ac53ccb556940e5541700326274133bdeb154de5b34f92e",
     "domain/board/zz_views.go": "80edbbb7dffdcce8938b955fd901e3d363d2b56800c4ab6c0c8131c11cea771f",

@@ -14,7 +14,7 @@
     "api/zz_staff.go": "6cc627ce738da68e0ac098a675eaf7cd6873aebf99f338e59a16c4ecf3c72de5",
     "api/zz_vaccination.go": "01a85403d257a70b044f86314a9f1cc6ed280111dbf8a64a3ae8da7e35100c45",
     "api/zz_visit.go": "c4d3e8b668d1668cd6e07630a4219d0e68980d81d3cd33c36f50d156a31b2e18",
-    "app/zz_app.go": "b5539e1e52a341c6a9716d2f9c5b01e34cd40c36daee4fc7aaebd2e23e7330df",
+    "app/zz_app.go": "8c6074487a771ac341ae8e01b7e437c526dff24784e2fdbfcabdfbd0a14c055b",
     "domain/appointment/zz_commands.go": "3b47599191c9ce2a5cebb0254e7acd8f93bf9c6fec3f3da29075fd0d04d54e9a",
     "domain/appointment/zz_read.go": "f72017442c09671e51e4aa4ed0e981ed4a0fa883855f846e8c65ad8f13ad84eb",
     "domain/appointment/zz_views.go": "0c96f3a1071a6b1e2a30212eb13d744c6951f3bbfa3a07a88a4e2eb44333ffe0",
