@@ -12,7 +12,7 @@ import { createIndexer } from './editor-index.ts';
 const VET = fileURLToPath(new URL('../../../examples/vetclinic/', import.meta.url)), LAB = fileURLToPath(new URL('../../lab/', import.meta.url));
 const root = realpathSync(mkdtempSync(join(tmpdir(), 'specscript-lsp-'))), real = join(root, 'vet'), dir = join(root, 'link');   // проект открыт по символической ссылке
 let server: ChildProcess, client: MessageConnection;
-const versions = new Map<string, number>(), diagnostics = new Map<string, any[]>(), waiting = new Map<string, () => void>();
+const versions = new Map<string, number>(), diagnostics = new Map<string, { version?: number; diagnostics: any[] }>(), waiting = new Map<string, () => void>();
 const uri = (f: string) => pathToFileURL(join(dir, f)).href, original = (f: string) => readFileSync(join(dir, f), 'utf8');
 const position = (text: string, offset: number) => { const before = text.slice(0, offset).split('\n'); return { line: before.length - 1, character: before.at(-1)!.length }; };
 
@@ -42,7 +42,7 @@ before(async () => {
   server = spawn(process.execPath, [fileURLToPath(new URL('../bin/specscript.ts', import.meta.url)), 'lsp', '--stdio'], { cwd: dir, stdio: ['pipe', 'pipe', 'inherit'] });
   server.on('exit', code => { if (code) { console.error(`сервер завершился: ${code}`); client.dispose(); process.exit(1); } });   // иначе ответа ждали бы вечно
   client = createMessageConnection(new StreamMessageReader(server.stdout!), new StreamMessageWriter(server.stdin!));
-  client.onNotification('textDocument/publishDiagnostics', (p: any) => { diagnostics.set(p.uri, p.diagnostics); waiting.get(p.uri)?.(); });
+  client.onNotification('textDocument/publishDiagnostics', (p: any) => { diagnostics.set(p.uri, p); waiting.get(p.uri)?.(); });
   client.listen();
   const { capabilities } = await client.sendRequest('initialize', { processId: process.pid, rootUri: pathToFileURL(dir).href, capabilities: {} }) as any;
   assert.ok(capabilities.completionProvider && capabilities.definitionProvider && capabilities.referencesProvider);
@@ -101,15 +101,12 @@ test('переход и использования — одно имя в мод
 
 test('ошибка сценария — в редакторе; файлы проекта не меняются', async () => {
   const before = files(), u = uri(SPEC);
-  const next = () => new Promise<void>(ok => waiting.set(u, ok));
-  const wrong = next();
+  // сообщений о прежнем тексте может быть несколько: ждём о текущей версии
+  const shown = async () => { while (diagnostics.get(u)?.version !== versions.get(SPEC)) await new Promise<void>(ok => waiting.set(u, ok)); return diagnostics.get(u)!.diagnostics; };
   await open(SPEC, original(SPEC).replace('    why: ', '    whyy: '));
-  await wrong;
-  assert.match(diagnostics.get(u)![0].message, /неизвестный ключ «whyy»/);
-  const fixed = next();
+  assert.match((await shown())[0].message, /неизвестный ключ «whyy»/);
   await open(SPEC);
-  await fixed;
-  assert.deepEqual(diagnostics.get(u), []);
+  assert.deepEqual(await shown(), []);
   assert.deepEqual(files(), before);
 });
 
