@@ -1,0 +1,361 @@
+// Go-программы сетевого прогона (e2e). Обе собираются через -overlay: в каталоге проекта временных файлов нет.
+//   стенд  — тестовый пакет проекта: своя база, исходные данные сценария, наблюдение записей и outbox до и после действия;
+//   сервер — отдельный процесс с тем же API, сервисом и хранилищем: часы, id и внешние правила задаёт прогон.
+// Команды обоим — строками JSON в stdin. Закрытый stdin — конец работы: так процессы не переживают прогон, даже убитый.
+import { join, resolve } from 'node:path';
+import { writeFileSync } from 'node:fs';
+import { commandSetup, flowSetup, givenGo, idsStub, lastIds, rulesStub, stepScenarios } from './emit-go-tests.js';
+import { bq, ir, MOD, q } from './go-ctx.js';
+import { goPath, loadProfile, RUNTIME } from './rel.js';
+import { commandCall, readCall, standSource } from './parity-go.js';
+import { DEFAULT_AT, ownerOf, viewOwnerOf,           } from './lib.js';
+                                                 
+
+const RULES = Object.keys((ir       ).rules ?? {}).length > 0;
+const schema = !!loadProfile().storage?.schema;
+const open = schema ? 'pg.Open' : 'pgxpool.New';
+
+export const STAND = 'zz_specscript_e2e_test.go', SERVER = 'zz_specscript_e2e';
+
+function setupOf(x             ) {
+  if (x.flow) return flowSetup(x.flow, x.raw, q);
+  const sc      = x.steps[0].sc;
+  return sc.when ? commandSetup(sc, x.raw, ownerOf(ir, sc.when.command) , q) : givenGo(sc, q);
+}
+// счётчики id тестового сервера: те же, что у стенда
+export const countersOf = (x             ) => lastIds(setupOf(x).vars);
+
+function standCase(x             , i        ) {
+  const { code, vars } = setupOf(x);
+  const refs = Object.entries(vars).flatMap(([t, xs]) => xs.map(v => `{Aggregate:${q(t)}, ID:${v.v}.ID}`));
+  const rules = Object.entries((x.flow ?? x.steps[0].sc       ).rules ?? {}).map(([k, v]) => `${q(k)}:${v}`).join(',');
+  return `case ${i}:
+      ${RULES ? `h.svc.SetRules(testRules{${rules}})` : ''}
+      ${code}
+      return []specrt.Ref{${refs.join(',')}}`;
+}
+
+// шаги многошагового, которые по сети не вызвать (таймер, внутренняя команда): выполняет стенд тем же сервисом
+function directCases(xs               ) {
+  const commands           = [], reads           = [];
+  xs.forEach((x, i) => {
+    if (!x.flow) return;
+    const { vars } = setupOf(x), scs = stepScenarios(x.flow);
+    x.steps.forEach((s, n) => {
+      if (s.net) return;
+      const op = scs[n].when ?? scs[n].query ?? scs[n].read;
+      const clock = `h.svc.SetClock(specrt.FixedClock(${q(op.at ?? DEFAULT_AT)}))`;
+      if (scs[n].when) commands.push(`case "${i}.${n}":\n      ${clock}\n      ${commandCall(scs[n], vars, bq(JSON.stringify(scs[n].when.args)))}`);
+      else reads.push(`case "${i}.${n}":\n      ${clock}\n      ${readCall(scs[n])}`);
+    });
+  });
+  return { commands, reads };
+}
+
+// курсор страницы «после записи» знает только сервис
+function cursorCases(xs               ) {
+  return xs.flatMap((x, i) => x.steps.flatMap((s, n) => {
+    const qv = (s.sc       ).query;
+    if (!qv || qv.after === undefined || qv.count) return [];
+    const T = viewOwnerOf(ir, qv.view) ;
+    return [`case "${i}.${n}":
+      x, err := h.svc.Get${T}(h.ctx, ${q(qv.after)})
+      if err != nil { return "", err }
+      return domain.${qv.view}Cursor(x${(ir.aggregates[T].views [qv.view]       ).sortable ? `, ${q(qv.sort ?? '')}` : ''}), nil`];
+  }));
+}
+
+function standFile(xs               )         {
+  const direct = directCases(xs), cursors = cursorCases(xs);
+  return `package tests
+
+import (
+  "bufio"
+  "context"
+  "encoding/json"
+  "errors"
+  "os"
+  "slices"
+  "testing"
+
+  "github.com/jackc/pgx/v5"
+  "github.com/jackc/pgx/v5/pgxpool"
+  "${MOD}/domain"
+  "${MOD}/pg"
+  "${RUNTIME}/pgrt"
+  "${RUNTIME}/specrt"
+)
+
+${standSource()}
+
+var _ = pg.New
+var _ = pgxpool.New
+
+type e2eMsg struct {
+  Op string
+  Index int
+  Step string
+  Withdraw []string
+  All, Read, Direct bool
+  Error string
+  Created []specrt.Ref
+  Migrations []pgrt.Migration
+  Sequences []struct { Table, Name string; Last int64 }
+}
+
+func e2eGiven(h *harness, index int) []specrt.Ref {
+  switch index {
+    ${xs.map(standCase).join('\n    ')}
+  }
+  panic("нет сценария")
+}
+
+func e2eCommand(h *harness, step string) (specrt.Outcome, error) {
+  switch step {
+    ${direct.commands.join('\n    ')}
+  }
+  panic("нет шага " + step)
+}
+
+func e2eRead(h *harness, step string) map[string]any {
+  switch step {
+    ${direct.reads.join('\n    ')}
+  }
+  panic("нет шага " + step)
+}
+
+func e2eCursor(h *harness, step string) (string, error) {
+  switch step {
+    ${cursors.join('\n    ')}
+  }
+  return "", errors.New("нет курсора шага " + step)
+}
+
+// e2eChanges — чем записи отличаются от того, что было до шага: появилась, пропала, какие поля изменились
+func e2eChanges(before, after snapshot) []any {
+  out := []any{}
+  for t := range mergeKeys(before.recs, after.recs) {
+    for id := range mergeKeys(before.recs[t], after.recs[t]) {
+      was, okWas := before.recs[t][id]
+      now, okNow := after.recs[t][id]
+      c := map[string]any{"type": t, "id": id}
+      switch {
+      case !okWas:
+        c["kind"] = "added"
+      case !okNow:
+        c["kind"] = "removed"
+      default:
+        fields := []string{}
+        for k := range mergeKeys(was, now) {
+          if jsonText(was[k]) != jsonText(now[k]) { fields = append(fields, k) }
+        }
+        if len(fields) == 0 { continue }
+        slices.Sort(fields)
+        c["kind"], c["fields"] = "changed", fields
+      }
+      out = append(out, c)
+    }
+  }
+  return out
+}
+
+func TestSpecScriptE2E(t *testing.T) {
+  ctx := context.Background()
+  dec := json.NewDecoder(bufio.NewReader(os.Stdin))
+  pipe := os.NewFile(3, "ответы")
+  enc := json.NewEncoder(pipe)
+  emit := func(v any) { if err := enc.Encode(v); err != nil { t.Fatal(err) } }
+  admin, err := pgxpool.New(ctx, os.Getenv("SPEC_E2E_ADMIN"))
+  if err != nil { t.Fatal(err) }
+  defer admin.Close()
+  name := pgx.Identifier{os.Getenv("SPEC_E2E_DB")}.Sanitize()
+  if _, err := admin.Exec(ctx, "CREATE DATABASE "+name); err != nil { t.Fatal(err) }
+  // база — своя у прогона: удаляется и когда прогон убит (закрытый stdin)
+  dropped := false
+  drop := func() error {
+    if dropped { return nil }
+    dropped = true
+    _, err := admin.Exec(ctx, "DROP DATABASE IF EXISTS "+name+" WITH (FORCE)")
+    return err
+  }
+  // прогон убит — убрать и временный каталог: больше некому
+  defer func() { if !dropped { _ = drop(); _ = os.RemoveAll(os.Getenv("SPEC_E2E_DIR")) } }()
+
+  var seqs *pgxpool.Pool   // соединение прогона к своей базе
+  defer func() { if seqs != nil { seqs.Close() } }()
+  var pending *e2eMsg
+  recv := func() (e2eMsg, bool) {
+    if pending != nil { m := *pending; pending = nil; return m, true }
+    var m e2eMsg
+    if err := dec.Decode(&m); err != nil { return e2eMsg{Op: "stop"}, false }
+    return m, true
+  }
+  for {
+    m, ok := recv()
+    if !ok { return }
+    switch m.Op {
+    case "stop":
+      if err := drop(); err != nil { emit(map[string]any{"failed": err.Error()}); return }
+      emit(map[string]any{"ok": true})
+      return
+    case "init":
+      // схема — миграциями проекта; стенд тестов создаёт свою при первом подключении, её заменяет цепочка
+      newHarness(t)
+      db, err := ${open}(ctx, os.Getenv("SPEC_PG_URL"))
+      if err != nil { t.Fatal(err) }
+      if len(m.Migrations) > 0 {
+        ${schema ? `if _, err := db.Exec(ctx, "DROP SCHEMA ${loadProfile().storage .schema} CASCADE; CREATE SCHEMA ${loadProfile().storage .schema}"); err != nil { t.Fatal(err) }`
+          : `if _, err := db.Exec(ctx, "DROP SCHEMA public CASCADE; CREATE SCHEMA public"); err != nil { t.Fatal(err) }`}
+        if err := pgrt.Migrate(ctx, db, m.Migrations); err != nil {
+          db.Close()
+          emit(map[string]any{"failed": "миграции: " + err.Error()})
+          continue
+        }
+      }
+      seqs = db
+      emit(map[string]any{"ok": true})
+    case "given":
+      t.Run("сценарий", func(t *testing.T) {
+        h := newHarness(t)
+        if _, memory := h.st.(*domain.MemStore); memory { t.Fatal("стенд без Postgres, выполните specscript gen") }
+        refs := e2eGiven(h, m.Index)
+        // записи given — со своими id: последовательности базы продолжают их, как после обычных вставок
+        for _, s := range m.Sequences {
+          if _, err := seqs.Exec(ctx, "SELECT setval(coalesce(nullif($2, '')::regclass, pg_get_serial_sequence($1, 'id')::regclass), $3, true)", s.Table, s.Name, s.Last); err != nil { t.Fatal(err) }
+        }
+        emit(map[string]any{"ok": true})
+        for {
+          m, _ := recv()
+          switch m.Op {
+          case "cursor":
+            c, err := e2eCursor(h, m.Step)
+            if err != nil { emit(map[string]any{"failed": err.Error()}); continue }
+            emit(map[string]any{"cursor": c})
+          case "step":
+            before := h.snapshot()
+            was := map[string]map[string]any{}
+            for _, ref := range refs {
+              if was[ref.Aggregate] == nil { was[ref.Aggregate] = map[string]any{} }
+              was[ref.Aggregate][ref.ID] = parityRead(h, ref)
+            }
+            raw, _ := json.Marshal(was)
+            // действие выполняет прогон по сети: стенд ждёт его итог и смотрит, что изменилось
+            var done e2eMsg
+            wait := func() { emit(map[string]any{"ready": true}); done, _ = recv() }
+            var r map[string]any
+            if m.Read {
+              r = parityReadStep(h, refs, func() map[string]any {
+                if m.Direct { return e2eRead(h, m.Step) }
+                wait()
+                return map[string]any{}
+              })
+            } else {
+              r, refs = parityStep(h, refs, m.Withdraw, m.All, func() (specrt.Outcome, error) {
+                if m.Direct { return e2eCommand(h, m.Step) }
+                wait()
+                if done.Error != "" { return specrt.Outcome{}, &specrt.DomainError{Code: done.Error} }
+                return specrt.Outcome{Created: done.Created}, nil
+              })
+            }
+            r["before"], r["changes"] = json.RawMessage(raw), e2eChanges(before, h.snapshot())
+            if m.Error != "" { r["wantStatus"], _ = specrt.Status(&specrt.DomainError{Code: m.Error}) }
+            emit(r)
+          default:
+            pending = &m
+            return
+          }
+        }
+      })
+      // подтест оборвался (t.Fatal): прогон ждёт ответа
+      if pending == nil { emit(map[string]any{"failed": "подготовка или наблюдение оборвались"}) }
+    default:
+      t.Fatal("неизвестная команда " + m.Op)
+    }
+  }
+}
+`;
+}
+
+function serverFile()         {
+  return `// Тестовый сервер сетевого прогона specscript e2e: участник — заголовки, фоновых задач нет.
+package main
+
+import (
+  "bufio"
+  "context"
+  "encoding/json"
+  "errors"
+  "fmt"
+  "net/http"
+  "os"
+  "sync"
+  "time"
+
+  ${schema ? '' : '"github.com/jackc/pgx/v5/pgxpool"'}
+  "${MOD}/api"
+  "${MOD}/domain"
+  "${MOD}/impl"
+  "${MOD}/pg"
+  "${RUNTIME}/specrt"
+)
+
+var _ context.Context
+var _ domain.Role
+
+${idsStub()}
+${rulesStub()}
+
+func main() {
+  if err := run(); err != nil {
+    fmt.Fprintln(os.Stderr, err)
+    os.Exit(1)
+  }
+}
+
+func run() error {
+  ctx := context.Background()
+  db, err := ${open}(ctx, os.Getenv("SPEC_E2E_URL"))
+  if err != nil { return fmt.Errorf("база: %w", err) }
+  defer db.Close()
+  if err := db.Ping(ctx); err != nil { return fmt.Errorf("база: %w", err) }
+  svc := domain.NewService(pg.New(db), testIDs, impl.Effects())
+  var mu sync.Mutex
+  now := time.Now()
+  svc.SetClock(func() time.Time { mu.Lock(); defer mu.Unlock(); return now })
+  srv := &http.Server{Addr: os.Getenv("SPEC_E2E_ADDR"), Handler: api.New(svc), ReadHeaderTimeout: 10 * time.Second}
+  go func() {
+    dec := json.NewDecoder(bufio.NewReader(os.Stdin))
+    enc := json.NewEncoder(os.NewFile(3, "ответы"))
+    for {
+      var m struct { At *time.Time; Rules map[string]bool; Last map[string]int64; Start bool }
+      if err := dec.Decode(&m); err != nil {
+        sctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+        defer cancel()
+        _ = srv.Shutdown(sctx)
+        return
+      }
+      if m.At != nil { mu.Lock(); now = *m.At; mu.Unlock() }
+      if m.Start {
+        ${idsStub().includes('NewScenarioIDs') ? 'testIDs.Start(m.Last)' : ''}
+        ${RULES ? 'svc.SetRules(testRules(m.Rules))' : ''}
+      }
+      _ = enc.Encode(map[string]bool{"ok": true})
+    }
+  }()
+  if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) { return err }
+  return nil
+}
+
+var _ specrt.Event
+`;
+}
+
+// Файлы и overlay прогона; сборка — в e2e-env.ts
+export function writeSources(dir        , xs               )       {
+  const cwd = resolve(goPath()), overlay = join(dir, 'overlay.json');
+  const stand = join(dir, 'stand_test.go'), server = join(dir, 'server.go');
+  writeFileSync(stand, standFile(xs));
+  writeFileSync(server, serverFile());
+  writeFileSync(overlay, JSON.stringify({ Replace: { [join(cwd, 'tests', STAND)]: stand, [join(cwd, 'cmd', SERVER, 'main.go')]: server } }));
+  return { cwd, overlay };
+}
