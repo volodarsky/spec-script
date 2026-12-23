@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { Ajv } from 'ajv';
+import { parse, stringify } from 'yaml';
 
 const TOOLS = join(import.meta.dirname, '..');
 const validate = new Ajv().compile(JSON.parse(readFileSync(join(TOOLS, 'docs/cli-report-v1.schema.json'), 'utf8')));
@@ -79,6 +80,27 @@ test('текст, пример закрывает пробел, непрошед
   assert.equal(json(dir, 'coverage', '--aggregate', 'Nope').diagnostics[0].code, 'cli.option');
   const failing = json(project(sc('wrong', 'New', 1, '{ Note: { status: Done } }')), 'coverage');
   assert.deepEqual([failing.ok, failing.result, /wrong/.test(failing.diagnostics[0].message)], [false, undefined, true]);
+});
+
+test('--find: вход подобран поиском; черновик с ожиданием человека закрывает пробел; черновики — отдельно от сценариев', () => {
+  const dir = project(OK), drafts = join(dir, 'drafts.yaml');
+  const doc = json(dir, 'coverage', '--find', '--drafts', 'drafts.yaml'), missing = doc.result.aggregates[0].missing;
+  const open = missing.find((m: any) => m.kind === 'transition' && m.from === 'Open' && m.branch === 0);
+  assert.equal(open.found.outcome.at(-1), 'выполнена', JSON.stringify(open));
+  const refused = missing.find((m: any) => m.kind === 'refused');
+  assert.deepEqual([refused.found.outcome, refused.found.sequence[0].args], [['отказ Bad'], { n: 0 }], JSON.stringify(refused));
+  // невозможное и недостижимое не ищется
+  assert.ok(missing.filter((m: any) => ['impossible', 'unreachable'].includes(m.reason)).every((m: any) => !m.found));
+  const yaml = readFileSync(drafts, 'utf8');
+  assert.match(yaml, /^# черновик coverage: /);
+  assert.ok(!/мутант|mutant/.test(yaml), yaml);
+  // человек решил: на нуле — отказ
+  const own = parse(yaml).find((x: any) => 'when' in x && x.when.Move.n === 0);
+  writeFileSync(join(dir, 'spec/more.scenarios.yaml'), stringify({ title: 'ещё', sections: { s: { title: 'Раздел' } }, scenarios: [{ ...own, id: 'zero', title: 'Ноль', then: { error: 'Bad' } }] }));
+  assert.equal(json(dir, 'coverage').result.aggregates[0].checks.refused, 1);
+  // существующий файл не перезаписывается, набор сценариев черновиками не засоряется
+  for (const f of ['drafts.yaml', 'spec/x.scenarios.yaml']) assert.equal(json(dir, 'coverage', '--find', '--drafts', f).diagnostics[0].code, 'cli.option', f);
+  assert.equal(readFileSync(drafts, 'utf8'), yaml);
 });
 
 test('контрольная база: ветклиника 41/66, lab 38/48; ячейки — как у check --strict', () => {

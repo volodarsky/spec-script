@@ -11,6 +11,7 @@ import { decide } from '../lib.ts';
 import type { ScenarioEvidence, LoadedScenarios } from '../check.ts';
 import type { Analysis } from '../analyze-model.ts';
 import type { SourcePoint } from '../command-ir.ts';
+import type { Found } from './find.ts';
 import { siteAddresses } from '../addresses.ts';
 import { conditionTrees, statusGraph } from '../reading/status.ts';
 import { transitionIndex, type Witness } from '../reading/transitions.ts';
@@ -28,6 +29,7 @@ export type Missing = {
   reason: Reason;
   near?: { scenario: string; step?: number; why: string };   // пример, с которого проще начать
   location?: SourcePoint;
+  found?: Found;                     // --find: вход, на котором пробел закрывается
 };
 export type AggregateCoverage = {
   aggregate: string;
@@ -119,7 +121,9 @@ export function coverageText(list: AggregateCoverage[]): string[] {
         : m.kind === 'transition' || m.kind === 'keep' ? `${m.from} → ${m.to}: ${m.address}${m.when ? ` (${m.when})` : ''}`
         : `${m.kind === 'refused' ? 'отказ' : 'проход'}: ${m.address} (${m.expr})`;
       out.push(`  - ${what} — ${REASON[m.reason]}${m.location ? `  ${m.location.file}:${m.location.line}` : ''}`);
-      if (m.near && (m.reason === 'none' || m.reason === 'unknown')) out.push(`      начать с ${m.near.scenario}${m.near.step ? `, шаг ${m.near.step}` : ''}: ${m.near.why}`);
+      if (m.found?.scenario) out.push(`      найден вход от сценария ${m.found.scenario}${m.found.flowStep ? `, шаг ${m.found.flowStep}` : ''}`, ...m.found.input!.map(l => `        ${l}`), `      модель: ${m.found.outcome!.join(' → ')}${m.found.outcome!.length > 1 ? `; пробел — на шаге ${m.found.step}` : ''}`);
+      else if (m.found) out.push(`      поиск не нашёл вход: проверено ${m.found.tried}`);
+      if (!m.found?.scenario && m.near && (m.reason === 'none' || m.reason === 'unknown')) out.push(`      начать с ${m.near.scenario}${m.near.step ? `, шаг ${m.near.step}` : ''}: ${m.near.why}`);
     }
   }
   return out;

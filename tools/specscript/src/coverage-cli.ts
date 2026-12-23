@@ -1,18 +1,26 @@
-// specscript coverage [--aggregate Агрегат] [--json] — каких примеров нет в сценариях (coverage/report.ts).
+// specscript coverage [--aggregate Агрегат] [--find [--drafts файл]] [--json] — каких примеров нет в сценариях (coverage/report.ts).
 // Отсутствие примера — не ошибка: код выхода 0. Обязательные пробелы по-прежнему останавливает check --strict.
+import { existsSync, writeFileSync } from 'node:fs';
 import { compileModel } from './compile-model.ts';
 import { reportFor } from './diagnostics.ts';
 import { loadScenarioSet, scenarioEvidence } from './check.ts';
 import { parseIR } from './lib.ts';
 import { analyzeModel } from './analyze-model.ts';
+import { findExample } from './coverage/find.ts';
+import { loadProfile } from './rel.ts';
 import { coverageReport, coverageText, type Share } from './coverage/report.ts';
 
-const args = process.argv.slice(2).filter(a => a !== '--json');
 const report = reportFor('coverage', process.argv.includes('--json'));
+const args = process.argv.slice(2).filter(a => a !== '--json');
+const usage = 'specscript coverage [--aggregate <Агрегат>] [--find [--drafts <файл.yaml>]] [--json]';
 
 async function main() {
-  const only = args[0] === '--aggregate' ? args[1] : undefined;
-  if (args.length && (args.length !== 2 || !only || only.startsWith('-'))) return report.error('specscript coverage [--aggregate <Агрегат>] [--json]', 'cli', 'cli.option');
+  const find = args.includes('--find'), rest = args.filter(a => a !== '--find'), opts: Record<string, string> = {};
+  for (let i = 0; i < rest.length; i += 2) opts[rest[i]] = rest[i + 1];
+  const only = opts['--aggregate'], drafts = opts['--drafts'];
+  if (Object.entries(opts).some(([k, v]) => !['--aggregate', '--drafts'].includes(k) || !v || v.startsWith('-')) || Object.keys(opts).length * 2 !== rest.length || (drafts && !find)) return report.error(usage, 'cli', 'cli.option');
+  // черновик без ожидания не должен попасть в набор сценариев, а чужой файл — потеряться
+  if (drafts && (drafts.endsWith('.scenarios.yaml') || existsSync(drafts))) return report.error(`--drafts ${drafts}: ${existsSync(drafts) ? 'файл уже есть' : 'черновики хранятся отдельно от сценариев — другое имя, не *.scenarios.yaml'}`, 'cli', 'cli.option');
   const model = await compileModel(report);
   if (!model) return;
   const ir = parseIR(JSON.stringify(model.ir), 'текущая модель');
@@ -23,6 +31,16 @@ async function main() {
     const ev = scenarioEvidence(ir, files, model.targets);
     if (ev.failed.length) return report.error(`сценарии не проходят (${ev.failed.slice(0, 3).join(', ')}${ev.failed.length > 3 ? ` и ещё ${ev.failed.length - 3}` : ''}): сначала specscript check`, 'scenario', 'check.execution');
     const aggregates = coverageReport(ir, ev, files, analyzeModel(ir), only);
+    if (find) {
+      const tz = loadProfile().project?.timezone ?? 'UTC', texts: string[] = [];
+      for (const m of aggregates.flatMap(x => x.missing)) {
+        const found = findExample(ir, files, m, texts.length + 1, { seed: 1, budget: 60 }, tz);
+        if (found) m.found = found;
+        if (found?.draft) texts.push(found.draft);
+      }
+      if (drafts && texts.length) writeFileSync(drafts, texts.join('\n'));
+      if (drafts) report.log(texts.length ? `Черновики: ${drafts} (${texts.length}) — ожидания пишет человек` : 'Черновиков нет');
+    }
     const sum = (f: (a: (typeof aggregates)[number]) => Share): Share => aggregates.reduce((s, a) => ({ covered: s.covered + f(a).covered, total: s.total + f(a).total }), { covered: 0, total: 0 });
     const total = { cells: sum(a => a.cells), transitions: sum(a => a.transitions), creation: sum(a => a.creation), keep: sum(a => a.keep),
       passed: sum(a => ({ covered: a.checks.passed, total: a.checks.total })), refused: sum(a => ({ covered: a.checks.refused, total: a.checks.total })), standard: sum(a => a.standard) };

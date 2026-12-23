@@ -194,7 +194,8 @@ function draftOf(ir: IR, raw: Dict | undefined, sc: CommandScenario, seq: Move[]
 // находками (diff: команда, исходы шага и место записи), без key — одна находка на мутанта
 export type Mutant = { id: string; description: string; ir: IR; n?: number; names?: [string, string]; flip?: boolean; key?: (d: MutantDifference, seq: Move[]) => string };
 export type MutantDifference = { step: number; text: string; mutant: string[]; model: string[]; path?: string };
-export type Options = { seed: number; budget: number; depth: number; command?: string; scenario?: string; go?: boolean; mutant?: Mutant; type?: string };
+export type Options = { seed: number; budget: number; depth: number; command?: string; scenario?: string; go?: boolean; mutant?: Mutant; type?: string;
+  first?: boolean };   // хватит первой находки (coverage --find)
 
 // первое различие модели и мутанта на последовательности: исход шага, затем записи, события, уведомления (как parity)
 export function mutantDiff(ir: IR, m: Mutant, sc: CommandScenario, point: SourcePoint | undefined, seq: Move[], r = runSequence(ir, sc, point, seq)): MutantDifference | undefined {
@@ -293,6 +294,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
   const seen = new Map<string, Finding>();
   // поиск от одного действия: sc — сценарий (у сценария с шагами — его шаг-команда), prefix — шаги до него
   const search = (sc: CommandScenario, raw: Dict | undefined, point: SourcePoint | undefined, prefix: Move[], flowStep?: number, legend?: Map<string, Set<string>>) => {
+    if (opt.first && findings.length) return;
     const type = ownerOf(ir, sc.when.command)!, t0 = ir.aggregates[type];
     let initial: Dict | undefined, world: Dict = {}, base: Run;
     try {
@@ -315,6 +317,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
     scenarios++;
     const target = initial?.id as string | undefined;
     for (const { sequence, changed } of sequencesOf(ir, files, sc, base, initial, world, opt, prefix)) {
+      if (opt.first && findings.length) return;
       tried++;
       const r = runSequence(ir, sc, point, sequence);
       if (r.skipped) { if (!skipped.some(s => s.scenario === sc.id)) skipped.push({ scenario: sc.id, reason: r.skipped }); continue; }
@@ -356,6 +359,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
     if (prefix.length) return;
     const action: Move = { command: sc.when.command, args: sc.when.args, actor: sc.when.actor, as: sc.when.as, at: sc.when.at ?? DEFAULT_AT };
     for (const v of givenVariations(ir, type, sc.when.command, sc.given as Dict, { self: initial, world: world as any, action }, legend)) {
+      if (opt.first && findings.length) return;
       const given = v.patch(sc.given as Dict), rawGiven = raw?.given ? v.patch(raw.given, true) : given;
       if (!given || !rawGiven) continue;
       tried++;
