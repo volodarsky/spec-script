@@ -18,12 +18,15 @@ export const plain: Access<unknown> = {
 };
 
 // id, созданный командой сценария: вид, фабрика ли, и чей это потомок (id агрегата команды в given)
-export type Created = { crType: string; factory: boolean; mainType: string; mainId?: string };
+export type Created = { crType: string; factory: boolean; mainType: string; mainId?: string; count: number };   // count — сколько записей вида создаёт одна ветка
 export type Ctx = {
   scenario: string;                        // id сценария ('' — образец)
   where: string;                           // «given: Task.caseId», «then.events: TaskAdded.caseId»
   given?: Record<string, Set<string>>;     // id агрегатов из given по видам (заданные и из образца статуса)
   created?: Map<string, Created>;          // в then: что создаёт команда сценария
+  inputs?: Record<string, Set<string>>;    // в then: id из given и параметров команды (и ссылки) — такие записи команда не создавала
+  seen?: Record<string, Set<string>>;      // в given и when: сюда собираются inputs
+  nth?: number;                            // в then.created: какая по счёту запись этого вида
 };
 export type Visit<N> = (n: N, value: string | number, type: string | undefined, c: Ctx) => void;
 
@@ -54,6 +57,7 @@ export function idWalker<N>(ir: any, A: Access<N>, visit: Visit<N>) {
   const scalar = (n: N | undefined, c: Ctx, type?: string) => {
     const v = A.scalar(n);
     if (v === undefined || (!type && typeof v !== 'string')) return;
+    if (type && c.seen) (c.seen[type] ??= new Set()).add(String(v));
     visit(n as N, v, type, c);
   };
   const untyped = (n: N | undefined, c: Ctx): void => {
@@ -86,13 +90,14 @@ export function idWalker<N>(ir: any, A: Access<N>, visit: Visit<N>) {
   // сценарий в том виде, как он записан в YAML: { id, given, when | query | read, then }
   function scenario(sc: N) {
     const sid = String(A.scalar(get(sc, 'id')) ?? '?');
+    const seen: Record<string, Set<string>> = {}, before = { seen };
     const c = (where: string, extra: Partial<Ctx> = {}): Ctx => ({ scenario: sid, where, ...extra });
     const given: Record<string, Set<string>> = {}, firstId: Record<string, string> = {};
     for (const [t, list] of typed(get(sc, 'given'))) {
       const a = agg(t);
       if (!a) continue;
       each(list, x => {
-        fields(x, a.fields, c(`given: ${t}`), t);
+        fields(x, a.fields, c(`given: ${t}`, before), t);
         const st = A.scalar(get(x, a.stateField)), id = A.scalar(get(x, 'id')) ?? a.examples?.[st as string]?.id ?? a.examples?.base?.id;
         if (id !== undefined) { (given[t] ??= new Set()).add(String(id)); firstId[t] ??= String(id); }
       });
@@ -103,16 +108,17 @@ export function idWalker<N>(ir: any, A: Access<N>, visit: Visit<N>) {
       const [cn, args] = typed(when)[0] ?? [], owner = cn && ownerOf('commands', cn);
       if (owner) {
         const cmd = agg(owner).commands[cn];
-        for (const [p, v] of A.map(args) ?? []) value(v, paramField(ir, owner, cmd, p), c(`${cn}.${p}`));
+        for (const [p, v] of A.map(args) ?? []) value(v, paramField(ir, owner, cmd, p), c(`${cn}.${p}`, before));
         const on = get(when, 'on');
         scalar(on, c('when.on'), owner);
         // созданные командой: id в then, которого нет в given. id, который модель вычисляет сама (id: CEL), к ним не относится
         const created = new Map<string, Created>();
         const mainId = cmd.factory ? undefined : (A.scalar(on) !== undefined ? String(A.scalar(on)) : firstId[owner]);
-        if (cmd.factory && !cmd.factory.id) created.set(owner, { crType: owner, factory: true, mainType: owner });
-        for (const cr of branchesOf(cmd).flatMap(createsOf))
-          if (!cr.id) created.set(cr.aggregate, { crType: cr.aggregate, factory: false, mainType: owner, mainId });
-        thenCtx = { given, created };
+        if (cmd.factory && !cmd.factory.id) created.set(owner, { crType: owner, factory: true, mainType: owner, count: 1 });
+        for (const list of branchesOf(cmd).map(createsOf)) for (const cr of list)
+          if (!cr.id) created.set(cr.aggregate, { crType: cr.aggregate, factory: false, mainType: owner, mainId,
+            count: Math.max(created.get(cr.aggregate)?.count ?? 0, list.filter(x => x.aggregate === cr.aggregate).length) });
+        thenCtx = { given, created, inputs: seen };
       }
       untyped(get(when, 'as'), c('when.as'));
     }
@@ -131,7 +137,10 @@ export function idWalker<N>(ir: any, A: Access<N>, visit: Visit<N>) {
       untyped(get(read, 'as'), c('read.as'));
     }
     for (const [t, list] of typed(then)) if (agg(t)) each(list, x => fields(x, agg(t).fields, c(`then: ${t}`, thenCtx), t));
-    for (const [t, data] of typed(get(then, 'created'))) if (agg(t)) fields(data, agg(t).fields, c(`then.created: ${t}`, thenCtx), t);
+    for (const [t, data] of typed(get(then, 'created'))) if (agg(t)) {
+      let nth = 0;
+      each(data, x => fields(x, agg(t).fields, c(`then.created: ${t}`, { ...thenCtx, nth: nth++ }), t));
+    }
     each(get(then, 'events'), e => { for (const [en, data] of A.map(e) ?? []) fields(data, ir.events?.[en] ?? {}, c(`then.events: ${en}`, thenCtx)); });
     for (const k of ['notified', 'withdrawn']) untyped(get(then, k), c(`then.${k}`, thenCtx));
   }

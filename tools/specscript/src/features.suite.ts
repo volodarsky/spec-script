@@ -10317,6 +10317,68 @@ test('migrate strict (1.17, S1): --write убирает из профиля пр
   assert.match(readFileSync(join(hand, 'profile.yaml'), 'utf8'), /handlers:/);
 });
 
+test('migrate ids: переведённый проект не меняется — безымянная запись, ссылка на свой вид, вторая созданная, пустая строка (#8)', () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal() @sample(#{ id: "case_1", title: "a" })
+model Case { id: string; @status status: S; title: string; @ref(Case, "previous") previousId?: string; }
+@error model Empty {}
+@event model Linked { caseId: string; }
+@commands(Case)
+interface Cases {
+  @by(Actor.Clerk) @factory(#{}) @branch(#{ set: #{ title: "input.title", previousId: "input.previousId" } })
+  Open(@trim @nonEmpty(Empty) title: string, @ref(Case, "previous") previousId?: string): void;
+  @by(Actor.Clerk) @from(S.Active)
+  @branch(#{ when: "self.title != 'Acme'", creates: #[
+    #{ aggregate: "Case", status: S.Active, as: "first", set: #{ title: "'первая'", previousId: "self.id" } },
+    #{ aggregate: "Case", status: S.Active, as: "second", set: #{ title: "'вторая'", previousId: "self.id" } }] })
+  @branch(#{ set: #{ title: "'x'" } })
+  Split(): void;
+}
+`, SCEN(` - id: unnamed
+   section: s
+   title: Предыдущая — безымянная
+   given: {Case: {status: Active}}
+   when: {Open: {title: b, previousId: case_1}, by: Clerk}
+   then: {created: {Case: {id: case_2, title: b, previousId: case_1}}}
+ - id: named
+   section: s
+   title: Предыдущая — не первая
+   given: {Case: [{id: case_5, status: Active}, {id: case_7, status: Active}]}
+   when: {Open: {title: b, previousId: case_5}, by: Clerk}
+   then: {created: {Case: {id: case_8, title: b, previousId: case_5}}}
+ - id: empty
+   section: s
+   title: Пустое название
+   given: {Case: {status: Active}}
+   when: {Open: {title: ""}, by: Clerk}
+   then: {error: Empty}
+ - id: split
+   section: s
+   title: Две созданные
+   given: {Case: {id: case_3, status: Active}}
+   when: {Split: {}, by: Clerk}
+   then: {created: {Case: [{id: case_4, title: первая, previousId: case_3}, {id: case_5, title: вторая, previousId: case_3}]}}
+ - id: acme
+   section: s
+   title: Название равно прежнему id
+   given: {Case: {status: Active, title: Acme}}
+   when: {Split: {}, by: Clerk}
+   then: {Case: {title: x}}
+`));
+  setProfile(dir, p => p.replace(/^storage: .*\n/m, '') + 'storage: { kind: postgres, keys: bigint }\n');
+  const file = join(dir, 'spec/t.scenarios.yaml'), spec = existsSync(file) ? file : join(dir, 'spec', readdirSync(join(dir, 'spec'))[0]), was = readFileSync(spec, 'utf8');
+  const before = jsonCLI(dir, 'check');
+  assert.ok(before.ok, JSON.stringify(before.diagnostics));
+  let r = specscript(dir, 'migrate', 'ids', '--write');
+  assert.ok(r.ok && /Всего замен: 0/.test(r.out), r.out);
+  assert.equal(readFileSync(spec, 'utf8'), was);
+  // прежний id из прошлого запуска совпал с обычным текстом: замена меняет смысл сценария — ничего не записано
+  writeFileSync(join(dir, 'out/migrate-ids.json'), JSON.stringify({ 'Case|Acme': 'case_9' }));
+  r = specscript(dir, 'migrate', 'ids', '--write');
+  assert.ok(!r.ok && /ничего не записано: сейчас сценарии проходят, а после замен — нет[\s\S]*acme:/.test(r.out), r.out);
+  assert.equal(readFileSync(spec, 'utf8'), was);
+});
+
 // ---------- @bigint (план 1.17, S3): целые во весь int64 ----------
 const BIG_MODEL = COMMON + `
 @bigint scalar Serial extends int64;

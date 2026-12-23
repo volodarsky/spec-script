@@ -10,7 +10,7 @@ import { readdirSync } from 'node:fs';
 import {
   loadIR, loadScenarios, instantiate, givenIds, thenIds, branchesOf, createsOf, intRange, ownerOf, viewOwnerOf, agentParams, BUILTIN_ERRORS,
   createdIdOf, resolveScenarioIds, showIds, stepWorlds,
-  type Aggregate, type Command, type Field, type CommandScenario, type Dict, type IR, type Scenario, type ScenarioFile, type QueryScenario, type ReadScenario, type ScenarioIds, type StepsScenario, type Step as ScenarioStep,
+  type Aggregate, type Command, type Field, type CommandScenario, type Dict, type IR, type Scenario, type ScenarioFile, type QueryScenario, type ReadScenario, type ScenarioIds, type StepsScenario, type Step as ScenarioStep, modelValues,
 } from './lib.ts';
 import { expressionIndex } from './expr-scope.ts';
 import { difference } from './parity-cases.ts';
@@ -104,6 +104,13 @@ export function loadScenarioSet(report: Report, paths: string[] = [], ir?: IR, t
 // parity и diff; before — вычисляется по запросу: поиску и сверке он не нужен.
 export type StepDetail = { before: () => World; checks: CheckHit[]; facts: Fact[]; nested: boolean };
 export const stepDetail = new WeakMap<Step, StepDetail>();
+// На уровне модуля, а не внутри check: замыкание, созданное там, держит весь прогон — симулятор с разобранной моделью.
+// Шаг хранят долго (parity и explore --go — до конца команды), и на тысяче сценариев память кончалась (#9).
+const recordsBefore = (ir: IR, was: World, known: { t: string; id: string }[]) => () => {
+  const { withDerived } = modelValues(ir), w: World = {};
+  for (const { t, id } of known) (w[t] ??= {})[id] = withDerived(ir.aggregates[t], was[t][id]);
+  return w;
+};
 
 export type Observation = { input: unknown; result: unknown } | { reason: string };
 export type { Trace } from './simulator/simulator.ts';
@@ -742,11 +749,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
               if (bad.length) step.violation = `${t}.${bad[0].id}`;
             }
           }
-          stepDetail.set(step, { checks, facts: out.kind === 'done' ? out.facts : [], nested: out.kind === 'refused' && !!out.nested, before: () => {
-            const w: World = {};
-            for (const { t, id } of known) (w[t] ??= {})[id] = withDerived(ir.aggregates[t], was[t][id]);
-            return w;
-          } });
+          stepDetail.set(step, { checks, facts: out.kind === 'done' ? out.facts : [], nested: out.kind === 'refused' && !!out.nested, before: recordsBefore(ir, was, known) });
           trace.steps.push(step);
         }
         if (STEP.world) STEP.after = current;   // шаг: следующий — на мире после этого (отказ — прежний)

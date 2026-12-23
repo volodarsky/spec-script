@@ -119,7 +119,8 @@ model Staff { id: string; }                                        // ссылк
 
 1. Включить `storage.keys: bigint` (и `@idKey`, где нужно); убрать вычисляемые `id` из `@factory` и `creates`
    (ссылка на созданного — `backlink`).
-2. `npx specscript migrate ids` — отчёт; `npx specscript migrate ids --write` — запись.
+2. `npx specscript migrate ids` — отчёт; `npx specscript migrate ids --write` — запись. Если сценарии
+   сейчас проходят, а после замен не проходят, файлы не меняются.
 3. `npx specscript check`, затем миграция с `recreate: true` (пока данных нет).
 
 Переход переписывает id в сценариях (`given`, `when`, `then`, `query`, `read`) и образцах (`@sample`, `@sampleFor`):

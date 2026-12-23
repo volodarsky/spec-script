@@ -6,19 +6,15 @@
 // та же проверка, затем запись сценариев (меняются только нужные значения: форма файла и комментарии сохраняются) и
 // удаление из профиля прежних ключей adopt и api.scenarioInputs. Есть вопрос или проверка не прошла — ничего не пишется.
 // Работает на копии проекта (каталог во временной папке): исходные файлы до записи не меняются.
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, dirname, resolve } from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { parseDocument, isMap, isScalar, isSeq, type Node, type Document } from 'yaml';
 import { reportFor, type Diagnostic } from './diagnostics.ts';
-import { copyHandlerFiles } from './handlers.ts';
+import { checkCopy, projectCopy } from './project-copy.ts';
 import { momentProblem } from './moment.ts';
 import { loadProfile } from './rel.ts';
 import { scenarioDocument, type MomentIssue } from './scenario-yaml.ts';
 
-const BIN = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'specscript.ts');
 const args = process.argv.slice(2);
 const JSON_OUT = args.includes('--json'), WRITE = args.includes('--write');
 const report = reportFor('migrate', JSON_OUT);
@@ -34,12 +30,8 @@ type Change = { file: string; line: number; scenario?: string; field: string; be
 type Question = { file?: string; line?: number; scenario?: string; field?: string; message: string };
 const changes: Change[] = [], questions: Question[] = [];
 
-// ---------- копия проекта: без сгенерированного, Go и зависимостей (ссылка) ----------
 const root = process.cwd();
-const work = mkdtempSync(join(tmpdir(), 'specscript-migrate-'));
-const SKIP = new Set(['node_modules', 'go', 'out', 'web', 'dist', '.git']);
-for (const e of readdirSync(root, { withFileTypes: true })) if (!SKIP.has(e.name)) cpSync(join(root, e.name), join(work, e.name), { recursive: true });
-if (existsSync(join(root, 'node_modules'))) symlinkSync(resolve(root, 'node_modules'), join(work, 'node_modules'), 'dir');
+const work = projectCopy(root);
 const cleanup = () => rmSync(work, { recursive: true, force: true });
 
 // профиль копии — без прежних ключей adopt и api.scenarioInputs (с 1.17 они — ошибка профиля)
@@ -47,11 +39,7 @@ const PROFILE = join(root, 'profile.yaml');
 const profileText = existsSync(PROFILE) ? readFileSync(PROFILE, 'utf8') : '';
 const retired = (() => { const d = parseDocument(profileText); return [...(d.has('adopt') ? ['adopt'] : []), ...(d.hasIn(['api', 'scenarioInputs']) ? ['api.scenarioInputs'] : [])]; })();
 if (existsSync(PROFILE)) writeFileSync(join(work, 'profile.yaml'), withoutRetired(profileText));
-copyHandlerFiles(parseDocument(profileText).toJS()?.handlers, root, work);
-function check(): { ok: boolean; summary: any; diagnostics: Diagnostic[] } {
-  const r = spawnSync(process.execPath, [BIN, 'check', '--json'], { cwd: work, encoding: 'utf8', env: { ...process.env } });
-  try { return JSON.parse(r.stdout); } catch { return { ok: false, summary: {}, diagnostics: [{ code: 'cli.execution', source: 'cli', severity: 'error', message: `${r.stdout}${r.stderr}`.trim() } as any] }; }
-}
+const check = () => checkCopy(work);
 
 // ---------- правка значения в тексте файла: замены по позициям узлов YAML (форма файла сохраняется) ----------
 type Edit = { start: number; end: number; text: string };

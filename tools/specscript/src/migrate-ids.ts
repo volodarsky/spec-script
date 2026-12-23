@@ -6,12 +6,15 @@
 //   id созданного командой (в then) — следующий по порядку после id этого вида в given: тот же выдадут симулятор и Go-тесты.
 //   Строка без типа в модели (поле события, получатель уведомления), равная известному id, заменяется «по значению»;
 //   id внутри текста (ссылка, составной ключ) — тоже. Все такие замены выводятся списком на проверку.
+// --write проверяет результат на копии: если сценарии проходили, а после замен не проходят, файлы не меняются.
 // Без --write — только отчёт. Запускается из корня проекта после `specscript ir`.
 
-import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, existsSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { isMap, isSeq, isScalar, type Node } from 'yaml';
 import { scenarioDocument } from './scenario-yaml.ts';
 import { loadIR, idKinds, idPrefixes, idNumber } from './lib.ts';
+import { checkCopy, projectCopy } from './project-copy.ts';
 import { idWalker, type Access, type Ctx, type Created } from './scenario-ids.ts';
 
 const ir: any = loadIR('out/model.ir.json');
@@ -46,7 +49,7 @@ const yamlNodes: Access<Node> = {
 };
 let FILE = '';
 const walk = idWalker<Node>(ir, yamlNodes, (n, v, type, ctx) => {
-  if (n.range) occs.push({ file: FILE, start: n.range[0], end: n.range[1], old: String(v), type, ctx });
+  if (n.range && v !== '') occs.push({ file: FILE, start: n.range[0], end: n.range[1], old: String(v), type, ctx });
 });
 
 const files = existsSync('spec') ? readdirSync('spec').filter(f => f.endsWith('.scenarios.yaml')).sort().map(f => `spec/${f}`) : [];
@@ -107,9 +110,18 @@ for (const o of occs) for (const [t, l] of o.ctx.created ?? []) if (KINDS[t] !==
 // id созданного командой сценария: вид создаётся командой, а в given такого id нет
 const isLocal = (o: Occ, type: string): Created | undefined => {
   const l = o.ctx.created?.get(type);
-  return l && !o.ctx.given?.[type]?.has(o.old) ? l : undefined;
+  const among = (ids?: Set<string>) => !!ids && [...ids].some(id => canon(type, id) === canon(type, o.old));
+  if (!l || among(o.ctx.given?.[type])) return;
+  // ссылка на запись того же вида из параметра («предыдущая версия») — не сама созданная запись (#8)
+  return ownId(o, type) || !among(o.ctx.inputs?.[type]) ? l : undefined;
 };
+const ownId = (o: Occ, type: string) => o.ctx.where === `then.created: ${type}.id`;
 const mapped = new Map<string, string>();   // «Вид|прежний id» -> новая запись
+// один id в разных записях: в сценарии — case_1, у образца в IR — число или UUID
+const canon = (type: string, id: string): string => {
+  const n = noteNumber(type, id);
+  return n !== undefined ? note(type, n) : mapped.get(`${type}|${id}`) ?? id;
+};
 // соответствие прошлых запусков: проект, переведённый не до конца, доводится — прежний id помнится, даже если как id его уже нигде нет
 const MEMO = 'out/migrate-ids.json';
 const memo: Record<string, string> = existsSync(MEMO) ? JSON.parse(readFileSync(MEMO, 'utf8')) : {};
@@ -136,7 +148,8 @@ for (const o of typedOccs) if (!isLocal(o, o.type!)) {
   if (n !== undefined) { mapped.set(`${o.type}|${o.old}`, note(o.type!, n)); (taken[o.type!] ??= new Set()).add(n); }
 }
 const newId = (type: string, old: string) => {
-  const k = `${type}|${old}`;
+  const k = `${type}|${old}`, key = noteNumber(type, old);
+  if (key !== undefined) return note(type, key);   // уже ключ (в том числе id образца безымянной записи) — номер тот же
   if (!mapped.has(k)) {
     let n: number;
     do n = counter[type] = (counter[type] ?? 0) + 1; while (taken[type]?.has(n));
@@ -150,7 +163,10 @@ for (const o of typedOccs) if (!isLocal(o, o.type!)) newId(o.type!, o.old);
 // созданный командой: следующий по порядку после id этого вида в given сценария
 const localId = (o: Occ, l: Created): string => {
   const given = [...(o.ctx.given?.[l.crType] ?? [])].map(old => noteNumber(l.crType, newId(l.crType, old)) ?? 0);
-  return note(l.crType, Math.max(0, ...given) + 1);
+  const max = Math.max(0, ...given), was = noteNumber(l.crType, o.old);
+  // ветка создаёт несколько записей вида: ссылка на вторую — уже верный номер
+  if (!ownId(o, l.crType) && was !== undefined && was > max && was <= max + l.count) return note(l.crType, was);
+  return note(l.crType, max + 1 + (ownId(o, l.crType) ? o.ctx.nth ?? 0 : 0));
 };
 // ---------- правки ----------
 type Edit = { start: number; end: number; text: string; unchanged: boolean };
@@ -200,15 +216,33 @@ if (re) for (const o of occs) if (!o.type && !known.has(o.old) && o.old.search(r
 }
 
 // ---------- отчёт и запись ----------
+const results = new Map<string, string>();
 for (const [file, changes] of [...edits].sort()) {
   const es = [...changes.values()].filter(e => !e.unchanged);
   if (!es.length) continue;
   console.log(`${file}: замен ${es.length}`);
-  if (WRITE) {
-    let t = texts.get(file)!;
-    for (const e of es.sort((a, b) => b.start - a.start)) t = t.slice(0, e.start) + e.text + t.slice(e.end);
-    writeFileSync(file, t);
-  }
+  let t = texts.get(file)!;
+  for (const e of es.sort((a, b) => b.start - a.start)) t = t.slice(0, e.start) + e.text + t.slice(e.end);
+  results.set(file, t);
+}
+if (WRITE && results.size) {
+  // сценарии проходили, а после замен не проходят — ошибка замены: не пишем. Не проходили и раньше (ключи только что
+  // включили) — это и есть переход: пишем, остальное покажет check
+  const work = projectCopy(process.cwd());
+  try {
+    if (checkCopy(work).ok) {
+      for (const [file, t] of results) writeFileSync(join(work, file), t);
+      const after = checkCopy(work);
+      if (!after.ok) {
+        const errors = after.diagnostics.filter(d => d.severity === 'error');
+        console.log(`\n✖ ничего не записано: сейчас сценарии проходят, а после замен — нет (${errors.length}):`);
+        for (const d of errors.slice(0, 20)) console.log(`  ✖ ${d.scenario ? `${d.scenario}: ` : ''}${d.message}`);
+        process.exitCode = 1;
+      }
+    }
+  } finally { rmSync(work, { recursive: true, force: true }); }
+  if (process.exitCode) process.exit();
+  for (const [file, t] of results) writeFileSync(file, t);
 }
 const perType: Record<string, number> = {};
 for (const k of new Set([...mapped].map(([k, v]) => `${k.slice(0, k.indexOf('|'))}|${v}`))) { const t = k.split('|')[0]; perType[t] = (perType[t] ?? 0) + 1; }
@@ -233,5 +267,5 @@ if (inside.length) {
   if (inside.length > 60) console.log(`  … и ещё ${inside.length - 60}`);
 }
 if (WRITE) writeFileSync(MEMO, JSON.stringify(Object.fromEntries([...mapped].filter(([k, v]) => !k.endsWith(`|${v}`)).sort()), null, 2) + '\n');
-console.log(WRITE ? `\nЗаписано. Дальше: specscript check — остальное (id в выражениях модели, id созданных вложенными командами) он покажет.`
+console.log(!results.size ? '\nМенять нечего.' : WRITE ? `\nЗаписано. Дальше: specscript check — остальное (id в выражениях модели, id созданных вложенными командами) он покажет.`
   : `\nЭто отчёт, файлы не изменены. Записать: specscript migrate ids --write`);
