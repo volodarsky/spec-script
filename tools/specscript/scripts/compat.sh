@@ -117,7 +117,9 @@ upgrade() {
   total="$(node -p 'require(process.argv[1]).summary.total' "$W/after.json")"
 
   # evolve сам собирает модель и генерирует всё заново новыми инструментами.
-  [ "$("$cli" evolve | tail -1)" = "изменений нет" ] || { "$cli" evolve; echo "✖ evolve видит изменения схемы или контрактов"; exit 1; }
+  # после «изменений нет» у снимка без событий — подсказка записать их (1.26).
+  changes="$("$cli" evolve)" || { echo "$changes"; echo "✖ evolve завершился ошибкой"; exit 1; }
+  grep -qx "изменений нет" <<<"$changes" || { echo "$changes"; echo "✖ evolve видит изменения схемы или контрактов"; exit 1; }
   api_surface "$W/api-after.txt"
   lost="$(comm -23 <(sort "$W/api-before.txt") <(sort "$W/api-after.txt"))"
   [ -z "$lost" ] || { echo "✖ исчезли или изменились объявления API:"; echo "$lost" | head -40; exit 1; }
