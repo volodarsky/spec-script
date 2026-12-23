@@ -41,7 +41,7 @@ async function main() {
   for (const e of before.errors) { const location = at(e.target); report.add({ code: compilerCode('specscript/model'), source: 'model', severity: 'error', message: e.message, location }, `✖ ${location ? `${location.file}:${location.line} ` : ''}${e.message}`); }
   if (before.errors.length) return;
 
-  const changes = before.retired.map(r => ({ file: relative(process.cwd(), r.file).replaceAll('\\', '/'), line: at(r.node)!.line, before: r.before, after: r.after }));
+  const changes = before.retired.map(r => ({ file: relative(process.cwd(), r.file).replaceAll('\\', '/'), line: at(r.node)!.line, field: 'decorator', before: r.before, after: r.after }));
   let questions = 0;
   before.retired.forEach((r, i) => {
     const c = changes[i], outside = c.file.startsWith('../') || c.file.includes('node_modules/');
@@ -71,7 +71,7 @@ async function main() {
   }
   if (write && changes.length && !written) report.add({ code: 'migrate.write', source: 'migrate', severity: 'error', message: 'ничего не записано: есть вопросы или проверка перехода не пройдена' },
     '✖ ничего не записано: есть вопросы или проверка перехода не пройдена');
-  return { changes, questions, written };
+  return { changes, retired: [] as string[], questions, written };
 }
 const result = await main();
 report.finish(result ? { result } : {});

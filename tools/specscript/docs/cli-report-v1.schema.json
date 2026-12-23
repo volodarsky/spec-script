@@ -45,6 +45,7 @@
         "passed": { "type": "array", "items": { "type": "string" } }, "refused": { "type": "array", "items": { "type": "string" } }
       }
     },
+    "share": { "type": "object", "required": ["covered", "total"], "properties": { "covered": { "$ref": "#/definitions/count" }, "total": { "$ref": "#/definitions/count" } } },
     "count": { "type": "integer", "minimum": 0 },
     "strings": { "type": "array", "items": { "type": "string" } },
     "diagnostic": {
@@ -108,7 +109,7 @@
     {
       "if": { "properties": {
         "ok": { "const": true },
-        "command": { "enum": ["diff", "explain", "impact", "analyze", "contexts", "parity"] }
+        "command": { "enum": ["diff", "explain", "impact", "analyze", "contexts", "parity", "coverage"] }
       } },
       "then": { "required": ["result"] }
     },
@@ -320,6 +321,32 @@
               "id": { "type": "string" }, "description": { "type": "string" }, "tried": { "$ref": "#/definitions/count" },
               "status": { "enum": ["distinguished", "not-distinguished", "not-searched", "killed", "invalid", "error"] },
               "known": { "type": "boolean" }, "equivalent": { "type": "string" }, "reason": { "type": "string" }
+            }
+          } }
+        }
+      } } }
+    },
+    {
+      "if": { "properties": { "command": { "const": "coverage" } } },
+      "then": { "properties": { "result": {
+        "type": "object", "required": ["total", "aggregates"],
+        "properties": {
+          "total": { "type": "object", "required": ["cells", "transitions", "creation", "keep", "passed", "refused", "standard"],
+            "additionalProperties": { "$ref": "#/definitions/share" } },
+          "aggregates": { "type": "array", "items": {
+            "type": "object", "required": ["aggregate", "cells", "transitions", "creation", "keep", "checks", "standard", "missing"],
+            "properties": {
+              "aggregate": { "type": "string" }, "cells": { "$ref": "#/definitions/share" }, "transitions": { "$ref": "#/definitions/share" },
+              "creation": { "$ref": "#/definitions/share" }, "keep": { "$ref": "#/definitions/share" }, "standard": { "$ref": "#/definitions/share" },
+              "checks": { "type": "object", "required": ["total", "passed", "refused"], "additionalProperties": { "$ref": "#/definitions/count" } },
+              "missing": { "type": "array", "items": {
+                "type": "object", "required": ["kind", "operation", "reason"],
+                "properties": {
+                  "kind": { "enum": ["cell", "transition", "creation", "keep", "passed", "refused"] }, "operation": { "type": "string" },
+                  "reason": { "enum": ["none", "impossible", "unreachable", "unknown"] }, "address": { "type": "string" }, "branch": { "$ref": "#/definitions/count" },
+                  "near": { "type": "object", "required": ["scenario", "why"] }
+                }
+              } }
             }
           } }
         }

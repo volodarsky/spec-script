@@ -56,7 +56,7 @@ ${agg('D', '/** @externalId в описании */')}
   const c = JSON.parse(readFileSync(join(dir, 'out/model.ir.json'), 'utf8')).aggregates.C;
   // инвариант базы — после остальных, как было у @check
   assert.deepEqual([c.invariants.map((i: any) => i.id), c.checks], [['high', 'low'], [{ id: 'low', expr: 'self.size > 0' }]]);
-  assert.deepEqual(cli(dir, 'migrate', 'decorators', '--write').result, { changes: [], questions: 0, written: false });
+  assert.deepEqual(cli(dir, 'migrate', 'decorators', '--write').result, { changes: [], retired: [], questions: 0, written: false });
   assert.equal(text(dir), now);
 });
 

@@ -178,16 +178,19 @@ export function checksOf(ir: IR, files: LoadedScenarios[], onStep?: StepHit): Ch
 // Исполненные ветки и создания из сценариев, чьи ожидания подтверждены (книга, 1.27): тот же прогон, что check --checks.
 // role — роль сценария (у вложенного вызова её нет: initiator — роль команды сценария, вызвавшей его).
 export type Witnessed = Fact & { scenario: string; step?: number; role?: string; initiator?: string };
-export type ScenarioEvidence = { checks: CheckCoverage[]; checkSteps: Map<string, Set<number>>; facts: Witnessed[] };
+export type ScenarioEvidence = { checks: CheckCoverage[]; checkSteps: Map<string, Set<number>>; facts: Witnessed[]; cells: Set<string>; failed: string[] };
 export const checkStepKey = (check: string, ok: boolean, scenario: string) => [check, ok, scenario].join('|');
-export function scenarioEvidence(ir: IR, files: LoadedScenarios[]): ScenarioEvidence {
-  const checkSteps = new Map<string, Set<number>>(), facts: Witnessed[] = [];
-  const checks = check(reportFor('check', true), structuredClone(files), undefined, ir, undefined, undefined, (id, step, hit) => {
+// cells — ячейки матрицы «Агрегат|Статус×Команда», как у check; только с targets (без них матрица не считается)
+export function scenarioEvidence(ir: IR, files: LoadedScenarios[], targets?: CompiledModel['targets']): ScenarioEvidence {
+  const checkSteps = new Map<string, Set<number>>(), facts: Witnessed[] = [], inner = reportFor('check', true);
+  let cells = new Set<string>();
+  const checks = check(inner, structuredClone(files), targets, ir, undefined, undefined, (id, step, hit) => {
     const key = checkStepKey(hit.id, hit.ok, id);
     if (!checkSteps.has(key)) checkSteps.set(key, new Set());
     checkSteps.get(key)!.add(step);
-  }, undefined, undefined, f => facts.push(f)) ?? [];
-  return { checks, checkSteps, facts };
+  }, undefined, undefined, f => facts.push(f), c => { cells = c; }) ?? [];
+  const failed = [...new Set(inner.diagnostics.filter(d => d.severity === 'error').map(d => d.scenario ?? '(модель)'))];
+  return { checks, checkSteps, facts, cells, failed };
 }
 
 // Ключи наблюдений (diff): одиночный — id; многошаговый — по ключу на шаг (D13), в порядке файла.
@@ -258,7 +261,7 @@ function orderBroken(sc: CommandScenario, events: { name: string }[]): string | 
 
 function check(report: Report, files: LoadedScenarios[], targets: CompiledModel['targets'] | undefined, ir: IR,
   results?: Map<string, Observation>, traceOf?: Trace, withChecks: boolean | StepHit = false, seen?: Partial<ReadObservation>, flowObs?: FlowObservation[],
-  onFact?: (fact: Witnessed) => void): CheckCoverage[] | undefined {
+  onFact?: (fact: Witnessed) => void, onCells?: (cells: Set<string>) => void): CheckCoverage[] | undefined {
   const { log, strict, summary } = report;
   if (summary.errors) return;
   summary.total = files.reduce((n, f) => n + f.scenarios.length + (f.flows?.length ?? 0), 0);
@@ -923,6 +926,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   if (!targets) return checks;
   coverage(report, ir, targets, { cells: coveredCells, branches: coveredBranches, views: coveredViews, viewErrors: coveredViewErrors, reads: coveredReads, notes: coveredNotes },
     files.flatMap(f => f.scenarios), passed, skipped);
+  onCells?.(coveredCells);   // вместе с ячейками команд, которые от статуса не зависят
 
   // ---------- замечания: не ошибки сценариев, но стоит посмотреть ----------
   const remarkList = remarks(ir, KINDS, earlyRemarks);

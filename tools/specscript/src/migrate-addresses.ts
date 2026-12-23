@@ -18,7 +18,7 @@ async function main() {
   const model = await compileModel(report);
   if (!model) return;
   const ir = parseIR(JSON.stringify(model.ir), 'текущая модель');
-  const changes: { file: string; line: number; before: string; after: string; description: string; expr?: string }[] = [];
+  const changes: { file: string; line: number; field: 'id'; before: string; after: string; description: string; expr?: string }[] = [];
   let questions = 0, text = existsSync(EXCEPTIONS) ? readFileSync(EXCEPTIONS, 'utf8') : '';
   const ex = (() => { try { return loadExceptions(EXCEPTIONS, true); } catch (e) { report.error((e as Error).message, 'mutate', 'mutate.exceptions', EXCEPTIONS); } })();
   if (!ex) return;
@@ -35,7 +35,7 @@ async function main() {
       report.add({ code: 'migrate.question', source: 'migrate', severity: 'warning', message, location: { file: EXCEPTIONS, line: line || 1, column: 1 } }, `  ? ${EXCEPTIONS}:${line} ${message}`);
       continue;
     }
-    changes.push({ file: EXCEPTIONS, line, before: id, after, description: m.description, ...(m.expr ? { expr: m.expr } : {}) });
+    changes.push({ file: EXCEPTIONS, line, field: 'id', before: id, after, description: m.description, ...(m.expr ? { expr: m.expr } : {}) });
     lines.forEach((l, i) => { lines[i] = l.replace(re, (_, lead) => lead + after); });
   }
   changes.sort((a, b) => a.line - b.line);
@@ -45,7 +45,7 @@ async function main() {
   if (written) { writeFileSync(EXCEPTIONS, lines.join('\n')); report.log(`Записано: ${EXCEPTIONS} (${changes.length})`); }
   else if (write && questions) report.add({ code: 'migrate.write', source: 'migrate', severity: 'error', message: 'ничего не записано: есть вопросы' }, '✖ ничего не записано: есть вопросы');
   else if (changes.length && !questions) report.log('Проверьте, что выражение — то, о котором записано исключение. Записать: npx specscript migrate addresses --write');
-  return { changes, questions, written };
+  return { changes, retired: [] as string[], questions, written };
 }
 const result = await main();
 report.finish(result ? { result } : {});
