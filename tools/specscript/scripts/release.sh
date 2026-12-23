@@ -5,7 +5,7 @@
 # Что делает:
 #   1. проверяет: ветка main, рабочая копия чистая, тегов этой версии ещё нет;
 #   2. ставит версию в package.json и .claude-plugin/plugin.json (без новой версии Claude Code не обновит плагин);
-#   3. тесты инструментов, verify примера и проверочного проекта (tools/lab), parity, контрольные изменения (mutate --strict),
+#   3. тесты инструментов, verify примера и проверочного проекта (tools/lab), сценарии через сервер (e2e.sh), parity, контрольные изменения (mutate --strict),
 #      поиск контрпримеров (explore: находки — только принятые, детерминизм),
 #      сборка пакета (build.mjs) и его проверка (smoke.sh);
 #   4. коммит «Релиз vX.Y.Z» и два тега:
@@ -86,6 +86,11 @@ step_verify_example() {
 step_verify_lab() {
   (cd "$R/tools/lab" && SPEC_QUALITY_STRICT=1 npm run verify -- --ci >"$log" 2>&1) || { tail -40 "$log"; echo "✖ tools/lab: npm run verify -- --ci"; exit 1; }
 }
+# Сценарии через настоящий сервер: ветклиника с Kafka и через Keycloak, lab по сети — строго, около минуты
+step_e2e() {
+  "$T/scripts/e2e.sh" >"$log" 2>&1 || { tail -40 "$log"; echo "✖ e2e"; exit 1; }
+  grep '^✔' "$log"
+}
 # Пропуски и расхождения сверяет scripts/parity-check.mjs — тот же список, что у compat.sh.
 step_parity() {
   local project status
@@ -138,6 +143,7 @@ step_compat() {
 step tests "Тесты инструментов"
 step verify_example "verify примера (рабочая копия)"
 step verify_lab "verify проверочного проекта (tools/lab)"
+step e2e "Сценарии через сервер: Kafka, Keycloak (e2e)"
 step parity "Сравнение симулятора с Go в памяти и на Postgres"
 step mutate "Контрольные изменения (mutate): новых выживших нет"
 step explore "Поиск контрпримеров (explore): только принятые находки, детерминизм"

@@ -3024,7 +3024,7 @@ interface NoteCommands {
   assert.match(app, /Subscribers \*domain\.Subscribers/);
   assert.match(app, /Actor api\.ActorFunc/);
   assert.match(app, /Setup func\(ctx context\.Context, db \*pgxpool\.Pool, svc \*domain\.Service\) error/);
-  assert.match(app, /relay := &pg\.Relay\{DB: db, Pub: opt\.Subscribers, Source: "t"\}/);
+  assert.match(app, /relay := &pg\.Relay\{DB: db, Pub: opt\.Subscribers, Source: "t", OnErr: undelivered\}/);
   assert.match(app, /api\.Routes\(mux, svc, api\.WithActor\(opt\.Actor\)\)/);
   assert.doesNotMatch(app, /kgo\./);
   // main проекта собирает сервис со своим входом и обработчиками — компилируется

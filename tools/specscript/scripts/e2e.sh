@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Сценарии через сервер (specscript e2e) на ветклинике и lab: строгий набор и, по желанию, проверка устойчивости.
+#   scripts/e2e.sh [--ui] [--repeat N] [каталог отчётов]
+#     ветклиника — с Kafka и отдельно через Keycloak, lab — по сети; прогоны параллельны, у каждого своя база;
+#     --ui        — ещё и экраны ветклиники в Chrome (собирает web/, нужен npm ci в web/)
+#     --repeat N  — затем N раз один и тот же короткий набор в двух потоках: сбои, остатки баз и процессов
+# Отчёты и матрица ветклиники (vet/e2e.html) остаются в каталоге; без него — во временном. Нужны Docker, Go и Node.
+set -uo pipefail
+T="$(cd "$(dirname "$0")/.." && pwd)"; R="$(cd "$T/../.." && pwd)"
+UI=""; REPEAT=0; OUT=""
+while [ $# -gt 0 ]; do case "$1" in
+  --ui) UI=1 ;;
+  --repeat) REPEAT="${2:-}"; [[ "$REPEAT" =~ ^[1-9][0-9]*$ ]] || { echo "✖ --repeat — число запусков"; exit 1; }; shift ;;
+  -*) echo "✖ неизвестный аргумент $1 (есть --ui, --repeat N, каталог)"; exit 1 ;;
+  *) OUT="$1" ;;
+esac; shift; done
+[ -n "$OUT" ] || OUT="$(mktemp -d)"
+mkdir -p "$OUT" && OUT="$(cd "$OUT" && pwd)" || exit 1
+SPEC_PG_URL="${SPEC_PG_URL:-$("$T/scripts/pg.sh")}" && SPEC_KEYCLOAK_URL="${SPEC_KEYCLOAK_URL:-$("$T/scripts/keycloak.sh")}" \
+  && SPEC_KAFKA_BROKERS="${SPEC_KAFKA_BROKERS:-$("$T/scripts/kafka.sh")}" || exit 1
+export SPEC_PG_URL SPEC_KEYCLOAK_URL SPEC_KAFKA_BROKERS
+
+# run <проект> <отчёт> <аргументы…>
+run() {
+  local project="$1" name="$2" s=$SECONDS code=0; shift 2
+  mkdir -p "$OUT/$name"
+  (cd "$R/$project" && node "$T/bin/specscript.ts" e2e --strict --report-dir "$OUT/$name" "$@") >"$OUT/$name/log.txt" 2>&1 || code=$?
+  if [ "$code" = 0 ]; then echo "✔ $name: $(grep '^Сценариев:' "$OUT/$name/log.txt") ($((SECONDS - s)) с)"
+  else echo "✖ $name: код $code, журнал $OUT/$name/log.txt"; grep '^✖' "$OUT/$name/log.txt" | head -5; fi
+  return "$code"
+}
+failed=0; pids=()
+run examples/vetclinic vet/kafka --events & pids+=($!)
+run examples/vetclinic vet/keycloak --auth oidc & pids+=($!)
+run tools/lab lab & pids+=($!)
+for p in "${pids[@]}"; do wait "$p" || failed=1; done
+merge=(--merge "$OUT/vet/kafka" --merge "$OUT/vet/keycloak")
+if [ -n "$UI" ]; then
+  if (cd "$R/examples/vetclinic/web" && npm run build) >"$OUT/web.txt" 2>&1; then
+    run examples/vetclinic vet/ui --ui web/e2e/scenarios.ts || failed=1
+    merge+=(--merge "$OUT/vet/ui")
+  else echo "✖ экраны не собраны, журнал $OUT/web.txt"; failed=1; fi
+fi
+if [ "$failed" = 0 ]; then
+  (cd "$R/examples/vetclinic" && node "$T/bin/specscript.ts" e2e "${merge[@]}" --strict --report-dir "$OUT/vet") || failed=1
+fi
+
+if [ "$REPEAT" -gt 0 ]; then
+  # первый сбой остаётся в своём каталоге, даже если следующие запуски прошли
+  thread() { local n bad=0; for ((n = $1; n <= REPEAT; n += 2)); do
+    run examples/vetclinic "repeat/$n" --events --scenario inv/pay-part --scenario inv/pay-zero --scenario inv/pay-flow --scenario appt/remind || bad=1; done; return "$bad"; }
+  thread 1 & a=$!; thread 2 & b=$!
+  wait "$a" || failed=1; wait "$b" || failed=1
+  # имя базы — номер процесса прогона: чужой живой прогон остатком не считается
+  left="$(docker exec spec-pg psql -U spec -d spec -tAc "SELECT datname FROM pg_database WHERE datname LIKE 'spec_e2e_%'" 2>/dev/null \
+    | while IFS=_ read -r x y pid rest; do kill -0 "$pid" 2>/dev/null || echo "${x}_${y}_${pid}_$rest"; done)"
+  if [ -n "$left" ]; then echo "✖ остались базы: $left"; failed=1; else echo "✔ баз завершённых прогонов нет"; fi
+fi
+echo "Отчёты: $OUT"
+exit "$failed"
