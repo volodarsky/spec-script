@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { Ajv } from 'ajv';
 import { compareQuality, type Check } from './quality-diff.ts';
 import { compareMetrics, type Metrics } from './quality-metrics.ts';
+import { measureRuns, sqlCounter } from './quality-run.ts';
 import type { Diagnostic } from './diagnostics.ts';
 
 const tools = fileURLToPath(new URL('../', import.meta.url));
@@ -156,7 +157,34 @@ test('quality --metrics: части отдельно, исходники и ка
 test('compareMetrics: другая модель не сравнивается; время — только вне разброса и в том же окружении', () => {
   const m = (runs: number[], go = 'go1', model: string | null = 'a'): Metrics => ({ model, environment: { go, platform: 'p', cpu: 'c' }, parts: {}, build: { runs, medianMs: runs[1] } });
   assert.deepEqual(compareMetrics(m([10, 11, 12]), m([12, 13, 14])), { changes: [] });
+  assert.deepEqual(compareMetrics(m([10, 11, 12]), m([13, 14, 15])), { changes: [] });   // промежуток меньше разброса
   assert.deepEqual(compareMetrics(m([10, 11, 12]), m([20, 21, 22])), { changes: [{ part: 'build', metric: 'medianMs', before: 11, after: 21 }] });
   assert.deepEqual(compareMetrics(m([10, 11, 12]), m([20, 21, 22], 'go2')), { changes: [] });
   for (const before of [undefined, m([1, 2, 3], 'go1', 'b'), m([1, 2, 3], 'go1', null)]) assert.ok('skipped' in compareMetrics(before, m([1, 2, 3])));
+});
+
+test('sqlCounter: сообщения Postgres по кускам — подготовленные и простые запросы, TLS, виды запросов', () => {
+  const msg = (code: string, ...parts: (string | Buffer)[]) => { const body = Buffer.concat(parts.map(p => typeof p === 'string' ? Buffer.from(p + '\0') : p)), n = Buffer.alloc(4); n.writeUInt32BE(body.length + 4); return Buffer.concat([Buffer.from(code), n, body]); };
+  const int = (n: number) => { const b = Buffer.alloc(4); b.writeUInt32BE(n); return b; }, two = Buffer.alloc(2);
+  const all = Buffer.concat([msg('', int(80877103)), msg('', int(196608), 'user', 'u', Buffer.from([0])),
+    msg('P', 's1', '-- чтение\nselect 1', two), msg('B', '', 's1', two), msg('E', '', int(0)), msg('B', '', 's1', two), msg('E', '', int(0)), msg('S'),
+    msg('P', 's2', 'WITH x AS (SELECT 1) INSERT INTO t SELECT * FROM x', two), msg('B', '', 's2', two), msg('E', '', int(0)),
+    msg('Q', 'begin'), msg('Q', 'commit'), msg('Q', 'truncate t'), msg('Q', 'with y as (select 1) select * from y')]);
+  for (const size of [1, 7, all.length]) {
+    const count = { total: 0, reads: 0, writes: 0, transactions: 0, other: 0 }, see = sqlCounter(count);
+    for (let i = 0; i < all.length; i += size) see(all.subarray(i, i + size));
+    assert.deepEqual(count, { total: 7, reads: 3, writes: 1, transactions: 2, other: 1 }, `по ${size}`);
+  }
+});
+
+test('измерения прогона: без базы и без тестов — причина; сравнение — на тех же сценариях, память — при той же версии Go', async () => {
+  const none = await measureRuns('/нет', 'm', true, undefined);
+  assert.ok(none.scenarios === null && 'skipped' in none.sql && 'skipped' in none.memory);
+  const m = (total: number, objects: number, scenarios = 's', go = 'go1'): Metrics => ({ model: 'a', environment: { go, platform: 'p', cpu: 'c' }, parts: {}, build: { runs: [1, 1, 1], medianMs: 1 },
+    run: { scenarios, sql: { runs: [1, 2].map(() => ({ total, reads: 1, writes: 0, transactions: 0, other: 0 })) }, memory: { runs: [0, 2].map(d => ({ objects: objects + d, bytes: 5 })) } } });
+  const diff = (a: Metrics, b: Metrics) => (compareMetrics(a, b) as any).changes.map((c: any) => [c.part, c.metric, c.before, c.after]);
+  assert.deepEqual(diff(m(10, 100), m(8, 103)), [['sql', 'total', 10, 8]]);
+  assert.deepEqual(diff(m(10, 100), m(10, 200)), [['memory', 'objects', 102, 202]]);
+  assert.deepEqual(diff(m(10, 100), m(8, 200, 's', 'go2')), [['sql', 'total', 10, 8]]);
+  assert.deepEqual(diff(m(10, 100), m(8, 200, 'другие')), []);
 });

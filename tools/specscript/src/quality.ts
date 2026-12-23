@@ -192,7 +192,7 @@ async function main() {
     });
     if (base) comparison = compareQuality(base, { checks, diagnostics: report.diagnostics });
     if (args.includes('--metrics')) {
-      metrics = measure(dir, profile.api?.ts);
+      metrics = await measure(dir, profile.api?.ts, profile.storage?.kind === 'postgres');
       if (base) metricsDiff = compareMetrics(base.metrics, metrics);
     }
   } catch (e) { report.error(e, 'quality', 'quality.failed'); }

@@ -1,10 +1,11 @@
-// quality --metrics: размер, сложность функций, повторы и время сборки. Части считаются отдельно: код генератора, его
+// quality --metrics: размер, сложность функций, повторы, время сборки, запросы SQL и память (quality-run.ts). Части считаются отдельно: код генератора, его
 // тесты, клиент TypeScript, ручной код, runtime инструментов. Порогов нет: это измерения, а не проверка.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { arch, cpus, devNull, platform } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { measureRuns, type RunMetrics, type Runs } from './quality-run.ts';
 import type { Profile } from './rel.ts';
 
 export type PartMetrics = { files: number; lines: number; bytes: number; functions?: number; complexityP95?: number; complexityMax?: number; copies?: number };
@@ -13,12 +14,19 @@ export type Metrics = {
   environment: { go: string; platform: string; cpu: string };
   parts: Record<string, PartMetrics>;
   build: { runs: number[]; medianMs: number };   // сборка пакетов проекта; зависимости уже собраны
+  run?: RunMetrics;                   // прогон тестов из сценариев: запросы SQL и выделения памяти (нет в первых отчётах)
 };
 export type MetricChange = { part: string; metric: string; before: number | null; after: number | null };
 export type MetricsComparison = { changes: MetricChange[] } | { skipped: string };
 const RUNS = 5;
+const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
+// промежуток между прогонами «до» и «после» больше разброса самих прогонов: иначе разница — это разброс
+const apart = (a: number[], b: number[]) => {
+  const [a0, a1, b0, b1] = [Math.min(...a), Math.max(...a), Math.min(...b), Math.max(...b)];
+  return Math.max(b0 - a1, a0 - b1) > Math.max(a1 - a0, b1 - b0);
+};
 
-export function measure(goDir: string, ts: NonNullable<Profile['api']>['ts'] | undefined): Metrics {
+export async function measure(goDir: string, ts: NonNullable<Profile['api']>['ts'] | undefined, postgres: boolean): Promise<Metrics> {
   const go = (args: string[], cwd = goDir, env = {}) => {
     const r = spawnSync('go', args, { cwd, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, env: { ...process.env, ...env } });
     if (r.error || r.status !== 0) throw new Error(`go ${args[0]}: ${(r.error?.message ?? r.stderr).trim().split('\n')[0]}`);
@@ -38,7 +46,7 @@ export function measure(goDir: string, ts: NonNullable<Profile['api']>['ts'] | u
   let model: string | null = null;
   try { model = JSON.parse(readFileSync(join(goDir, 'zz_generation.json'), 'utf8')).model ?? null; } catch { /* прежняя генерация без отметки */ }
   return { model, environment: { go: go(['env', 'GOVERSION']), platform: `${platform()}/${arch()}`, cpu: cpus()[0]?.model ?? '' }, parts,
-    build: { runs, medianMs: [...runs].sort((a, b) => a - b)[RUNS >> 1] } };
+    build: { runs, medianMs: median(runs) }, run: await measureRuns(goDir, module, postgres) };
 }
 
 export function compareMetrics(before: Metrics | undefined, after: Metrics): MetricsComparison {
@@ -51,14 +59,25 @@ export function compareMetrics(before: Metrics | undefined, after: Metrics): Met
   }
   // время — только на той же машине и той же версии Go, и только если прогоны не перекрываются: иначе это разброс
   const same = JSON.stringify(before.environment) === JSON.stringify(after.environment);
-  const apart = Math.max(...before.build.runs) < Math.min(...after.build.runs) || Math.max(...after.build.runs) < Math.min(...before.build.runs);
-  if (same && apart) changes.push({ part: 'build', metric: 'medianMs', before: before.build.medianMs, after: after.build.medianMs });
+  if (same && apart(before.build.runs, after.build.runs)) changes.push({ part: 'build', metric: 'medianMs', before: before.build.medianMs, after: after.build.medianMs });
+  // прогон — на тех же сценариях; память зависит и от версии Go, число запросов — нет
+  if (before.run?.scenarios && before.run.scenarios === after.run?.scenarios) for (const part of ['sql', 'memory'] as const) {
+    const a = before.run[part], b = after.run[part];
+    if ('skipped' in a || 'skipped' in b || part === 'memory' && !same) continue;
+    for (const metric of Object.keys(b.runs[0])) {
+      const x = a.runs.map((r: any) => r[metric]), y = b.runs.map((r: any) => r[metric]);
+      if (apart(x, y)) changes.push({ part, metric, before: median(x), after: median(y) });
+    }
+  }
   return { changes };
 }
 
-const NAMES: Record<string, string> = { generated: 'сгенерировано', generatedTests: 'тесты из сценариев', sdk: 'клиент TypeScript', handwritten: 'ручной код', runtime: 'runtime инструментов', build: 'сборка' };
-const METRICS: Record<string, string> = { files: 'файлов', lines: 'строк', bytes: 'байт', functions: 'функций', complexityP95: 'сложность, 95-й процентиль', complexityMax: 'наибольшая сложность', copies: 'повторов тел', medianMs: 'мс' };
+const NAMES: Record<string, string> = { generated: 'сгенерировано', generatedTests: 'тесты из сценариев', sdk: 'клиент TypeScript', handwritten: 'ручной код', runtime: 'runtime инструментов', build: 'сборка', sql: 'запросы SQL', memory: 'выделения памяти' };
+const METRICS: Record<string, string> = { files: 'файлов', lines: 'строк', bytes: 'байт', functions: 'функций', complexityP95: 'сложность, 95-й процентиль', complexityMax: 'наибольшая сложность', copies: 'повторов тел', medianMs: 'мс', total: 'всего', reads: 'чтений', writes: 'записей', transactions: 'начал и завершений транзакций', other: 'прочих', objects: 'объектов' };
+const runText = (part: 'sql' | 'memory', x: Runs<Record<string, number>>) => `  ${NAMES[part]} на прогон сценариев — ${'skipped' in x ? `не измерены: ${x.skipped}`
+  : Object.keys(x.runs[0]).map(k => { const v = x.runs.map(r => r[k]), [a, b] = [Math.min(...v), Math.max(...v)]; return `${METRICS[k]} ${a === b ? a : `${median(v)} (${a}–${b})`}`; }).join(', ')}`;
 export const metricsText = (m: Metrics) => ['Измерения (без порогов):', ...Object.entries(m.parts).map(([p, x]) => `  ${NAMES[p] ?? p} — ${Object.entries(x).map(([k, v]) => `${METRICS[k] ?? k} ${v}`).join(', ')}`),
-  `  сборка пакетов проекта — ${m.build.medianMs} мс (${Math.min(...m.build.runs)}–${Math.max(...m.build.runs)}), ${m.environment.go}, ${m.environment.platform}`];
+  `  сборка пакетов проекта — ${m.build.medianMs} мс (${Math.min(...m.build.runs)}–${Math.max(...m.build.runs)}), ${m.environment.go}, ${m.environment.platform}`,
+  ...(m.run ? [runText('sql', m.run.sql), runText('memory', m.run.memory)] : [])];
 export const changesText = (c: MetricsComparison) => 'skipped' in c ? [`Измерения не сравнивались: ${c.skipped}`]
   : [`Изменилось измерений: ${c.changes.length}`, ...c.changes.map(x => `  ${NAMES[x.part] ?? x.part}, ${METRICS[x.metric] ?? x.metric}: ${x.before ?? '—'} → ${x.after ?? '—'}`)];

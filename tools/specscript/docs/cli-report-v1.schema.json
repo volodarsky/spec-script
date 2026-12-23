@@ -21,6 +21,9 @@
     "result": { "type": "object" }
   },
   "definitions": {
+    "metricRuns": { "type": "object", "oneOf": [
+      { "required": ["runs"], "properties": { "runs": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": { "$ref": "#/definitions/count" } } } } },
+      { "required": ["skipped"], "properties": { "skipped": { "type": "string" } } } ] },
     "seen": { "type": "object", "required": ["level", "scenarios", "neighbours"], "properties": { "level": { "enum": ["scenarios", "neighbours", "possible"] }, "scenarios": { "type": "array" }, "neighbours": { "type": "integer", "minimum": 0 } } },
     "qualityCheck": {
       "type": "object", "required": ["name", "version", "scope", "status"],
@@ -82,7 +85,9 @@
             "model": { "type": ["string", "null"] },
             "environment": { "type": "object", "required": ["go", "platform", "cpu"] },
             "parts": { "type": "object", "additionalProperties": { "type": "object", "required": ["files", "lines", "bytes"], "additionalProperties": { "$ref": "#/definitions/count" } } },
-            "build": { "type": "object", "required": ["runs", "medianMs"], "properties": { "runs": { "type": "array", "items": { "$ref": "#/definitions/count" } }, "medianMs": { "$ref": "#/definitions/count" } } }
+            "build": { "type": "object", "required": ["runs", "medianMs"], "properties": { "runs": { "type": "array", "items": { "$ref": "#/definitions/count" } }, "medianMs": { "$ref": "#/definitions/count" } } },
+            "run": { "type": "object", "required": ["scenarios", "sql", "memory"], "properties": { "scenarios": { "type": ["string", "null"] },
+              "sql": { "$ref": "#/definitions/metricRuns" }, "memory": { "$ref": "#/definitions/metricRuns" } } }
           } },
           "metricsComparison": { "type": "object", "properties": { "skipped": { "type": "string" },
             "changes": { "type": "array", "items": { "type": "object", "required": ["part", "metric", "before", "after"] } } } },
