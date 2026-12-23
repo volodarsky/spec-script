@@ -14,13 +14,14 @@ import { commandWords, wordsDiff, wordsText } from './diff-words.ts';
 import { limitsOf, limitsText } from './diff-limits.ts';
 import { structureDiff, structureText, type Structure } from './diff-structure.ts';
 import { ownerOf } from './lib.ts';
-import { loadProfile, type Profile } from './rel.ts';
+import { buildRel, loadProfile, type Profile } from './rel.ts';
+import { consequenceText } from './impact-effects.ts';
 
 const command = process.argv[2] as 'diff' | 'explain' | 'impact' | 'contexts';
 const args = process.argv.slice(3);
 const report = reportFor(command, args.includes('--json'));
 const { log } = report;
-const usage = { diff: '--base <ревизия> [--inputs scenarios] [--seed N] [--budget N] [--page <файл.html>]', explain: 'Агрегат.Команда [--checks]', impact: 'Агрегат.поле' };
+const usage = { diff: '--base <ревизия> [--inputs scenarios] [--seed N] [--budget N] [--page <файл.html>]', explain: 'Агрегат.Команда [--checks]', impact: 'Агрегат.<поле | правило | Команда> или таблица.колонка' };
 const show = (v: unknown) => v === undefined ? '—' : JSON.stringify(v);
 
 async function review() {
@@ -59,13 +60,18 @@ async function review() {
     return result;
   }
   if (command === 'impact') {
-    const result = impact(ir, params[0], examples);
+    const profile = loadProfile();
+    const result = impact(ir, params[0], examples, profile.storage?.kind === 'postgres' ? buildRel(ir, profile) : undefined);
     const via = { reads: 'читает', writes: 'записывает', calls: 'вызывает' };
     log(`Возможное влияние ${result.field} по модели:`);
+    if (!result.affected.length) log(result.target === 'command' ? '  другие команды её не вызывают' : '  не используется');
     for (const edge of result.affected) {
       log(`  ${edge.path.join(' → ')}  [${edge.via.map(v => via[v]).join(', ')}] ${where(edge.location)}`.trimEnd());
       if (edge.scenarios.length) log(`    Сценарии (${edge.scenarios.length}): ${edge.scenarios.map(exampleName).join(', ')}`);
     }
+    if (result.operations.length) log('\nЧто делают эти операции:');
+    consequenceText(result.operations).forEach(l => log(l));
+    for (const l of result.limits) log(`Граница анализа: ${l}`);
     return result;
   }
 

@@ -1,0 +1,80 @@
+// impact (этап D): цель — правило, команда, колонка; последствия и граница анализа. node --test src/impact-effects.test.ts
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { Ajv } from 'ajv';
+import { parse } from 'yaml';
+import { impact } from './impact.ts';
+import { fieldColumns, ruleSites } from './impact-effects.ts';
+import { loadIR } from './lib.ts';
+import { buildRel } from './rel.ts';
+
+const TOOLS = join(import.meta.dirname, '..'), VET = join(TOOLS, '../../examples/vetclinic'), LAB = join(TOOLS, '../lab');
+const validate = new Ajv().compile(JSON.parse(readFileSync(join(TOOLS, 'docs/cli-report-v1.schema.json'), 'utf8')));
+const cli = (dir: string, ...args: string[]) => {
+  const r = spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'impact', ...args], { cwd: dir, encoding: 'utf8' });
+  return { status: r.status, out: r.stdout + r.stderr };
+};
+const json = (dir: string, target: string): any => {
+  const doc: any = JSON.parse(cli(dir, target, '--json').out);
+  assert.ok(validate(doc), JSON.stringify(validate.errors));
+  return doc;
+};
+
+test('правило: проверка, отказ, роли, переходы, записи, колонки, события, сценарии', () => {
+  const { result } = json(VET, 'Invoice.withinChange');
+  assert.equal(result.target, 'rule');
+  assert.deepEqual(result.affected.map((x: any) => [x.path, x.via]), [[['Invoice.withinChange', 'Invoice.Pay'], ['reads']]]);
+  assert.ok(result.affected[0].scenarios.length > 10);
+  const [pay] = result.operations;
+  assert.deepEqual([pay.uses, pay.errors, pay.roles], [[{ address: 'Invoice.Pay.@guard.Overpayment', as: 'guard', error: 'Overpayment' }], ['Overpayment'], ['Receptionist', 'Manager']]);
+  assert.deepEqual(pay.transitions, [{ from: ['Issued', 'PartiallyPaid'], to: 'Paid' }, { from: ['Issued', 'PartiallyPaid'], to: 'PartiallyPaid' }]);
+  assert.deepEqual([pay.writes, pay.events], [['Invoice.status', 'Invoice.paid', 'Invoice.payments'], ['PaymentReceived', 'InvoicePaid']]);
+  assert.ok(pay.columns.includes('invoice.paid') && pay.columns.includes('invoice_payments.amount'));
+});
+
+test('правило в @let и в другом правиле: видны места, где его имени нет', () => {
+  // accepted (@let) записан через coversRest: значения paid и payments, поле события, постусловие
+  const uses = json(VET, 'Invoice.coversRest').result.operations[0].uses.map((u: any) => `${u.as} ${u.address}`);
+  for (const u of ['branch Invoice.Pay.@branch.Paid', 'value Invoice.Pay.@branch.else.set.paid', 'event Invoice.Pay.@eventField.PaymentReceived.amount', 'ensures Invoice.Pay.@ensures.payment-recorded'])
+    assert.ok(uses.includes(u), `${u}: ${uses}`);
+  const desk = json(VET, 'Invoice.clinicDesk').result;
+  assert.ok(desk.affected.some((x: any) => x.path.join() === 'Invoice.clinicDesk,Invoice.canSee,Invoice.read'));
+  // соседний агрегат с таким же именем правила не затронут
+  assert.ok(!desk.operations.some((o: any) => o.operation.startsWith('Appointment.')));
+  assert.ok(desk.operations.find((o: any) => o.operation === 'Invoice.PayByInsurance').limits.some((l: string) => /insuranceCovers/.test(l)));
+});
+
+test('команда: кто её вызывает; колонка: обратный путь к полю даёт то же, что само поле', () => {
+  const c = json(VET, 'Appointment.CompleteVisit').result;
+  assert.deepEqual([c.target, c.affected.map((x: any) => [x.target, x.via]), c.operations.map((o: any) => o.operation)],
+    ['command', [['Visit.Complete', ['calls']]], ['Appointment.CompleteVisit', 'Visit.Complete']]);
+  assert.match(cli(VET, 'Visit.Complete').out, /другие команды её не вызывают/);
+  const column = json(VET, 'invoice.paid').result, field = json(VET, 'Invoice.paid').result;
+  assert.deepEqual([column.target, column.fields], ['column', ['Invoice.paid']]);
+  assert.deepEqual(column.operations, field.operations);
+  assert.deepEqual(column.affected.map((x: any) => x.path.slice(1)), field.affected.map((x: any) => x.path));
+  for (const t of ['invoice.version', 'nope.paid', 'Invoice.nope']) assert.equal(json(VET, t).diagnostics[0].code, 'impact.target', t);
+});
+
+test('у каждого поля обоих проектов есть колонка; каждое использованное правило ведёт к операции', () => {
+  for (const dir of [VET, LAB]) {
+    const ir = loadIR(join(dir, 'out/model.ir.json')), rel = buildRel(ir, parse(readFileSync(join(dir, 'profile.yaml'), 'utf8'))), columns = fieldColumns(rel);
+    for (const [an, a] of Object.entries(ir.aggregates)) for (const f of Object.keys(a.fields)) assert.ok(columns.get(`${an}.${f}`)?.length, `${an}.${f}`);
+    assert.ok(ruleSites(ir).length);
+    for (const { site, rules } of ruleSites(ir)) for (const r of rules) {
+      const x = impact(ir, `${site.split('.')[0]}.${r}`, new Map(), rel);
+      assert.ok(x.target === 'rule' && x.affected.length, `${site} ${r}`);
+    }
+  }
+});
+
+test('граница: параметр, который обрабатывает код impl/, назван', () => {
+  const ir = loadIR(join(LAB, 'out/model.ir.json')), all = Object.entries(ir.aggregates).flatMap(([an, a]) => Object.keys(a.commands).map(c => `${an}.${c}`));
+  const limits = all.flatMap(c => impact(ir, c, new Map()).operations.filter(o => o.operation === c).flatMap(o => o.limits.filter(l => /impl\//.test(l)).map(() => c)));
+  assert.ok(limits.length, 'в lab есть команды с кодом агента');
+  // без Postgres колонок нет, остальное — есть
+  assert.deepEqual(impact(ir, limits[0], new Map()).operations[0].columns, []);
+});

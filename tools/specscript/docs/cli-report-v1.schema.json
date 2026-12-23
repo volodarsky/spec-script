@@ -212,7 +212,19 @@
       "then": { "properties": { "result": {
         "type": "object", "required": ["field", "affected"],
         "properties": {
-          "field": { "type": "string" },
+          "field": { "type": "string", "description": "цель, как передана; с 1.25.0 — ещё правило, команда, колонка" },
+          "target": { "enum": ["field", "rule", "command", "column"] }, "fields": { "$ref": "#/definitions/strings" }, "limits": { "$ref": "#/definitions/strings" },
+          "operations": { "type": "array", "items": {
+            "type": "object", "required": ["operation", "kind", "roles", "uses", "errors", "transitions", "writes", "columns", "events", "limits"],
+            "properties": {
+              "operation": { "type": "string" }, "kind": { "enum": ["command", "view", "read"] }, "roles": { "$ref": "#/definitions/strings" },
+              "uses": { "type": "array", "items": { "type": "object", "required": ["address", "as"], "properties": { "address": { "type": "string" }, "error": { "type": "string" },
+                "as": { "enum": ["guard", "branch", "value", "create", "invoke", "event", "ensures", "filter", "projection", "summary"] } } } },
+              "errors": { "$ref": "#/definitions/strings" }, "writes": { "$ref": "#/definitions/strings" }, "columns": { "$ref": "#/definitions/strings" },
+              "events": { "$ref": "#/definitions/strings" }, "limits": { "$ref": "#/definitions/strings" },
+              "transitions": { "type": "array", "items": { "type": "object", "required": ["from", "to"], "properties": { "from": { "$ref": "#/definitions/strings" }, "to": { "type": "string" } } } }
+            }
+          } },
           "affected": { "type": "array", "items": {
             "type": "object", "required": ["target", "kind", "via", "path", "scenarios"],
             "properties": {

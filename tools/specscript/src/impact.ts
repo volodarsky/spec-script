@@ -6,8 +6,10 @@ import type { IR, Command, View } from './lib.ts';
 import type { Example, Examples } from './review-model.ts';
 import type { SourcePoint } from './command-ir.ts';
 import { InputError } from './diagnostics.ts';
+import type { Rel } from './rel.ts';
+import { consequences, consumerOf, fieldColumns, ruleLinks, ruleNode, ruleSites } from './impact-effects.ts';
 
-type Kind = 'command' | 'derived' | 'invariant' | 'check' | 'view' | 'read';
+type Kind = 'command' | 'derived' | 'invariant' | 'check' | 'view' | 'read' | 'index' | 'rule';
 type Edge = { target: string; kind: Kind; via: 'reads' | 'writes' | 'calls' };
 
 function graph(ir: IR) {
@@ -99,6 +101,12 @@ function graph(ir: IR) {
       }
     }
   }
+  // правило — от него к выражениям, записанным через него, и к правилам, в которые оно входит
+  for (const [inner, outer] of ruleLinks(ir)) add(inner, { target: outer, kind: 'rule', via: 'reads' });
+  for (const { site, rules } of ruleSites(ir)) {
+    const c = consumerOf(ir, site);
+    if (c) for (const r of rules) add(ruleNode(ir, site.split('.')[0], r), { ...c, via: 'reads' });
+  }
   return edges;
 }
 
@@ -119,13 +127,26 @@ export function relatedCommands(ir: IR, changed: string[], examples: Examples, b
   });
 }
 
-export function impact(ir: IR, field: string, examples: Examples) {
-  const [type, key] = field.split('.'), a = ir.aggregates[type];
-  if (!a || !(Object.hasOwn(a.fields ?? {}, key) || Object.hasOwn(a.derived ?? {}, key)))
-    throw new InputError({ code: 'impact.target', source: 'review', severity: 'error', message: `нет поля ${field}` });
+export type ImpactTarget = 'field' | 'rule' | 'command' | 'column';
+// Цель: поле или @derived, правило (@rule), команда, колонка таблицы (table.column — обратный путь к полям).
+export function impact(ir: IR, name: string, examples: Examples, rel?: Rel) {
+  const [type, key] = name.split('.'), a = ir.aggregates[type], columns = rel && fieldColumns(rel);
+  const fail = (message: string): never => { throw new InputError({ code: 'impact.target', source: 'review', severity: 'error', message }); };
+  let kind: ImpactTarget, starts: string[];
+  if (a) {
+    if (Object.hasOwn(a.fields ?? {}, key) || Object.hasOwn(a.derived ?? {}, key)) { kind = 'field'; starts = [name]; }
+    else if (Object.hasOwn((a as any).rules ?? {}, key)) { kind = 'rule'; starts = [name]; }
+    else if (Object.hasOwn(a.commands, key)) { kind = 'command'; starts = [name]; }
+    else return fail(`нет поля, правила или команды ${name}`);
+  } else {
+    if (!rel?.tables.some(x => x.name === type)) return fail(`нет поля ${name}: такого агрегата нет${rel ? ' и таблицы' : ''}`);
+    starts = [...columns!].filter(([, cs]) => cs.includes(name)).map(([f]) => f);
+    if (!starts.length) return fail(`у таблицы ${type} нет колонки ${key}, за которой стоит поле модели (служебные колонки — version, ключи частей — полям не соответствуют)`);
+    kind = 'column';
+  }
   const edges = graph(ir);
-  const queue = [{ name: field, path: [field] }];
-  const seen = new Set([field]);
+  const queue = starts.map(f => ({ name: f, path: kind === 'column' ? [name, f] : [f] }));
+  const seen = new Set(starts);
   const affected = new Map<string, {
     target: string; kind: Kind; via: Edge['via'][]; path: string[];
     scenarios: Example[]; location?: SourcePoint;
@@ -141,5 +162,9 @@ export function impact(ir: IR, field: string, examples: Examples) {
     seen.add(edge.target);
     queue.push({ name: edge.target, path: next });
   }
-  return { field, affected: [...affected.values()] };
+  const list = [...affected.values()];
+  const operations = consequences(ir, [...(kind === 'command' ? [{ target: name, kind: 'command' }] : []), ...list], seen, resolvedExpressions(ir), columns);
+  const sql = Object.keys(rel?.sql ?? {}), events = operations.some(o => o.events.length);
+  const limits = [...(sql.length ? [`SQL проекта не разобран: ${sql.join(', ')}`] : []), ...(events ? ['обработчики событий вне модели не видны'] : [])];
+  return { field: name, target: kind, ...(kind === 'column' ? { fields: starts } : {}), affected: list, operations, limits };
 }
