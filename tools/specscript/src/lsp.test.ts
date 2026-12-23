@@ -36,9 +36,11 @@ const files = () => readdirSync(dir, { recursive: true, withFileTypes: true }).f
 
 before(async () => {
   cpSync(VET, real, { recursive: true, filter: p => !/node_modules|\/(web|go)(\/|$)|\/out\/html/.test(p.slice(VET.length - 1)) });
+  cpSync(join(VET, 'go/impl'), join(real, 'go/impl'), { recursive: true });
   symlinkSync(join(VET, 'node_modules'), join(real, 'node_modules'));
   symlinkSync(real, dir);
   server = spawn(process.execPath, [fileURLToPath(new URL('../bin/specscript.ts', import.meta.url)), 'lsp', '--stdio'], { cwd: dir, stdio: ['pipe', 'pipe', 'inherit'] });
+  server.on('exit', code => { if (code) { console.error(`сервер завершился: ${code}`); client.dispose(); process.exit(1); } });   // иначе ответа ждали бы вечно
   client = createMessageConnection(new StreamMessageReader(server.stdout!), new StreamMessageWriter(server.stdin!));
   client.onNotification('textDocument/publishDiagnostics', (p: any) => { diagnostics.set(p.uri, p.diagnostics); waiting.get(p.uri)?.(); });
   client.listen();
@@ -111,12 +113,58 @@ test('ошибка сценария — в редакторе; файлы про
   assert.deepEqual(files(), before);
 });
 
+// Переименование: правка — на копии проекта; здесь применяем её к текстам и смотрим результат
+const renameAt = async (f: string, offset: number, newName: string): Promise<Map<string, string>> => {
+  const r = await client.sendRequest('textDocument/rename', { textDocument: { uri: uri(f) }, position: position(original(f), offset), newName }) as any;
+  return new Map(Object.entries<any[]>(r.changes).map(([u, edits]) => {
+    const file = fileURLToPath(u).slice(dir.length + 1), doc = original(file).split('\n');
+    for (const e of [...edits].sort((a, b) => b.range.start.line - a.range.start.line || b.range.start.character - a.range.start.character)) {
+      const l = doc[e.range.start.line];
+      doc[e.range.start.line] = l.slice(0, e.range.start.character) + e.newText + l.slice(e.range.end.character);
+    }
+    return [file, doc.join('\n')];
+  }));
+};
+test('переименование: модель, условия, сценарии, профиль и исключения мутаций', async () => {
+  await open(INV); await open(SPEC);
+  const text = original(INV), before = files();
+  const rule = await renameAt(INV, text.indexOf('"withinChange"') + 1, 'smallChange');
+  assert.deepEqual([...rule.keys()], [INV]);
+  assert.ok(!rule.get(INV)!.includes('withinChange') && rule.get(INV)!.includes('@guard("smallChange", Overpayment)'));
+  const command = await renameAt(INV, text.indexOf(' PayByInsurance(') + 1, 'SettleByInsurance');
+  assert.match(command.get('profile.yaml')!, /on: Invoice\.SettleByInsurance/);
+  assert.ok(command.get(SPEC)!.includes('SettleByInsurance: {') && !command.get(SPEC)!.includes('PayByInsurance:'));
+  const main = original('tsp/appointment.tsp'), error = await renameAt('tsp/appointment.tsp', main.indexOf('NotYourPet'), 'PetNotYours');
+  assert.ok(error.get('mutations.yaml')!.includes('true:Appointment.Book.@guard.PetNotYours') && !error.get('mutations.yaml')!.includes('NotYourPet'));
+  assert.deepEqual(files(), before, 'сам проект сервер не меняет');
+});
+
+test('переименование: отказ с причиной', async () => {
+  await open(INV);
+  const text = original(INV), at = (s: string, n = 0) => { const i = text.indexOf(s); assert.ok(i >= 0, s); return i + n; };
+  const no = (offset: number, name: string, why: RegExp) => assert.rejects(renameAt(INV, offset, name), (e: Error) => { assert.match(e.message, why); return true; });
+  await no(at('"withinChange"', 1), 'два слова', /нужно имя латиницей/);
+  await no(at('"withinChange"', 1), 'coversRest', /не собирается/);
+  await no(at('self.paid + accepted', 5), 'settled', /события/);
+  await no(at('model Invoice ', 6), 'Bill', /события/);
+  await no(text.search(/\bid: string/), 'key', /поле id/);
+  // имя перехватит переменная условия: модель собирается и с ним, но @let стал бы элементом списка — молча
+  const guard = '@guard("withinChange", Overpayment)';
+  await open(INV, text.replace(guard, `@guard("withinChange && self.payments.map(q, q.amount).all(p, p <= self.total + accepted)", Overpayment)`));
+  await assert.rejects(client.sendRequest('textDocument/rename', { textDocument: { uri: uri(INV) }, position: position(text, at('"accepted"', 1)), newName: 'p' }) as Promise<any>, /имя «p» уже что-то значит: tsp\/invoice\.tsp/);
+  await open(INV);
+});
+
 // Полнота на обоих проектах: место вхождения — ровно имя; имя без объявления — только то, что инструменты добавляют сами
+function project(path: string) {
+  const sources = new Map<string, string>();
+  for (const d of ['tsp', 'spec']) for (const f of readdirSync(join(path, d))) if (/\.(tsp|yaml)$/.test(f)) sources.set(`${d}/${f}`, readFileSync(join(path, d, f), 'utf8'));
+  const ir = JSON.parse(readFileSync(join(path, 'out/model.ir.json'), 'utf8'));
+  return { ir, sources, index: createIndexer(ir, sources) };
+}
 test('индекс имён: вхождения точны, объявление одно', () => {
-  for (const project of [VET, LAB]) {
-    const sources = new Map<string, string>();
-    for (const d of ['tsp', 'spec']) for (const f of readdirSync(join(project, d))) if (/\.(tsp|yaml)$/.test(f)) sources.set(`${d}/${f}`, readFileSync(join(project, d, f), 'utf8'));
-    const ir = JSON.parse(readFileSync(join(project, 'out/model.ir.json'), 'utf8')), index = createIndexer(ir, sources), all = index.all();
+  for (const path of [VET, LAB]) {
+    const { sources, index } = project(path), all = index.all();
     assert.ok(all.length > 4000);
     const count = new Map<string, number>();
     for (const o of all) {

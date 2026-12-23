@@ -36,5 +36,17 @@ exports.run = async () => {
   const pay = spec.positionAt(spec.getText().indexOf('Pay: { method') + 1);
   const [command] = await wait('переход из сценария', async () => { const l = await vscode.commands.executeCommand('vscode.executeDefinitionProvider', spec.uri, pay); return l?.length && l; });
   assert.ok((command.uri ?? command.targetUri).path.endsWith('tsp/invoice.tsp'));
-  console.log('✔ расширение: переход, использования, подсказки, ошибка на фрагменте, сценарий');
+  // переименование: на имени вне строки TypeSpec тоже умеет — правка должна быть наша, с условиями и сценариями
+  const tsp = await vscode.workspace.openTextDocument(join(root, 'tsp/invoice.tsp'));
+  await vscode.window.showTextDocument(tsp);
+  const source = tsp.getText(), method = tsp.positionAt(source.indexOf(' Pay(') + 1);
+  const edit = await vscode.commands.executeCommand('vscode.executeDocumentRenameProvider', tsp.uri, method, 'Settle');
+  const touched = edit.entries().map(([u]) => u.path.split('/').pop());
+  assert.ok(touched.includes('invoice.scenarios.yaml') && touched.includes('invoice.tsp'), touched.join());
+  // отказ не должен достаться TypeSpec: правок нет совсем
+  const field = tsp.positionAt(source.search(/\n\s+(@label\([^)]*\) )?paid: /) + 1);
+  const paid = tsp.positionAt(source.indexOf('paid:', tsp.offsetAt(field)));
+  const none = await vscode.commands.executeCommand('vscode.executeDocumentRenameProvider', tsp.uri, paid, 'settled');
+  assert.equal(none.size, 0);
+  console.log('✔ расширение: переименование, отказ, переход, использования, подсказки, ошибка на фрагменте, сценарий');
 };

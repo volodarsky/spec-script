@@ -3,10 +3,30 @@
 const vscode = require('vscode');
 const { existsSync } = require('node:fs');
 const { dirname, join } = require('node:path');
-const { LanguageClient, TransportKind } = require('vscode-languageclient/node');
+const { LanguageClient, RenameRequest, TransportKind } = require('vscode-languageclient/node');
 
 const clients = new Map();   // корень проекта -> LanguageClient
 let output;
+const renames = new Map();   // корень проекта -> регистрация переименования
+
+// VS Code отдаёт переименование последнему зарегистрированному поставщику, а отказ передаёт следующему. Следующий —
+// TypeSpec: он переименует только .tsp вне строк, условия и сценарии останутся со старым именем. Поэтому наш поставщик
+// регистрируется заново при смене редактора (TypeSpec мог запуститься позже), а отказ показывает сам и правку не отдаёт.
+function claimRename(document) {
+  const root = document && projectOf(document.uri), client = root && clients.get(root);
+  if (!client?.isRunning()) return;
+  const provider = client.getFeature(RenameRequest.method)?.getProvider(document);
+  if (!provider) return;
+  renames.get(root)?.dispose();
+  renames.set(root, vscode.languages.registerRenameProvider({ scheme: 'file', pattern: new vscode.RelativePattern(vscode.Uri.file(root), FILES) }, provider));
+}
+const FILES = '{**/*.tsp,**/*.scenarios.yaml,profile.yaml,mutations.yaml}';
+const middleware = {
+  provideRenameEdits: async (document, position, name, token, next) => {
+    try { return await next(document, position, name, token); }
+    catch (e) { vscode.window.showErrorMessage(`Не переименовано: ${e.message}`); return new vscode.WorkspaceEdit(); }
+  },
+};
 
 const tools = root => ['bin/specscript.js', 'bin/specscript.ts'].map(f => join(root, 'node_modules/@specdev/specscript', f)).find(existsSync);
 
@@ -25,22 +45,22 @@ function start(document) {
   const root = projectOf(document.uri);
   if (!root || clients.has(root)) return;
   const command = vscode.workspace.getConfiguration('specscript').get('nodePath') || 'node';
-  const base = vscode.Uri.file(root), files = '**/*.{tsp,scenarios.yaml}', watch = glob => vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(base, glob));
+  const base = vscode.Uri.file(root), watch = glob => vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(base, glob));
   const client = new LanguageClient('specscript', `SpecScript: ${vscode.workspace.asRelativePath(root)}`,
     { command, args: [tools(root), 'lsp'], transport: TransportKind.stdio, options: { cwd: root } },
     // фильтр — в форме протокола (baseUri): vscode.RelativePattern клиент здесь не принимает
-    { documentSelector: [{ scheme: 'file', pattern: { baseUri: base.toString(), pattern: files } }], outputChannel: output,
-      synchronize: { fileEvents: [watch(files), watch('profile.yaml')] } });
+    { documentSelector: [{ scheme: 'file', pattern: { baseUri: base.toString(), pattern: FILES } }], outputChannel: output, middleware,
+      synchronize: { fileEvents: watch(FILES) } });
   clients.set(root, client);
-  client.start().catch(e => { clients.delete(root); vscode.window.showErrorMessage(`SpecScript: сервер не запустился (${command}): ${e.message}`); });
+  client.start().then(() => claimRename(vscode.window.activeTextEditor?.document)).catch(e => { clients.delete(root); vscode.window.showErrorMessage(`SpecScript: сервер не запустился (${command}): ${e.message}`); });
 }
 
-const stop = async () => { const all = [...clients.values()]; clients.clear(); await Promise.allSettled(all.map(c => c.dispose())); };
+const stop = async () => { const all = [...clients.values()]; clients.clear(); renames.forEach(r => r.dispose()); renames.clear(); await Promise.allSettled(all.map(c => c.dispose())); };
 const startAll = () => vscode.workspace.textDocuments.forEach(start);
 
 exports.activate = context => {
   output = vscode.window.createOutputChannel('SpecScript', { log: true });
-  context.subscriptions.push(output, vscode.workspace.onDidOpenTextDocument(start),
+  context.subscriptions.push(output, vscode.workspace.onDidOpenTextDocument(start), vscode.window.onDidChangeActiveTextEditor(e => claimRename(e?.document)),
     vscode.commands.registerCommand('specscript.restart', async () => { await stop(); startAll(); }));
   startAll();
 };

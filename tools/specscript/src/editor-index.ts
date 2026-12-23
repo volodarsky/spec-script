@@ -240,6 +240,18 @@ export function createIndexer(ir0: any, sources: Sources) {
         case 'totals': return object(args[0], rowFields, (k, x, id) => { node(row && own(ir.types[row], k) ? `member:${row}.${k}` : undefined, id); expression(x, { ...record, functions: TOTALS }); });
       }
     }
+    // образец: ключи — поля, вложенные — поля структур; значения перечислений строкой
+    const sample = (n: any, name: string): void => object(n, () => fields(name), (k, v, id) => {
+      const m = cel.members({ k: 'model', name })[k];
+      if (m?.option.kind !== 'field') return;
+      node(m.option.symbol, id);
+      const value = (x: any, t: T | undefined): void => {
+        const s = t?.k === 'ptr' ? t.of : t;
+        if (s?.k === 'list') { if (x?.kind === SyntaxKind.ArrayLiteral) x.values.forEach((y: any) => value(y, s.of)); } else if (s?.k === 'model') sample(x, s.name);
+        else if (s?.k === 'enum') named(x, e => (ir.enums[s.name]?.includes(e) ? `member:${s.name}.${e}` : undefined), () => values(s.name));
+      };
+      value(v, m.type);
+    });
     function model(an: string, dec: string, args: any[]) {
       const self: Scope = { self: { go: '', type: { k: 'model', name: an }, kind: 'self' } };
       const known = !!aggregate(an), record: CelContext = known ? { scope: recordScope(ir, an), aggregate: an } : { scope: {} };
@@ -247,6 +259,7 @@ export function createIndexer(ir0: any, sources: Sources) {
         const c: CelContext = { scope: notifyScope(ir, an), event: an };
         return object(args[0], keys(dec), (k, v) => { if (k !== 'class') expression(v, { ...c, ...(k === 'when' ? { want: { k: 'bool' } as T } : {}) }); });
       }
+      if (dec === 'dictionaryValue') return;
       if (dec === 'idKey') return object(args[1], keys('idKey'), () => {});
       if (!known) return;
       switch (dec) {
@@ -258,6 +271,8 @@ export function createIndexer(ir0: any, sources: Sources) {
           return expression(args[1], { ...record, scope: { ...ruleInput(an, args[0]?.value, args[1]?.value), ...record.scope } });
         }
         case 'hasMany': { named(args[0], n => `rel:${an}.${n}`, undefined, true); const t = idText(args[1]); return named(args[2], f => t && `member:${t}.${f}`, () => fields(t)); }
+        case 'sample': return sample(args[0], an);
+        case 'sampleFor': return sample(args[1], an);
         case 'readGuard': return expression(args[0], { ...record, want: { k: 'bool' } });
         case 'uniqueBy': case 'indexBy':
           each(args[0], x => named(x, f => `member:${an}.${f}`, () => fields(an)));
@@ -265,11 +280,15 @@ export function createIndexer(ir0: any, sources: Sources) {
       }
     }
 
+    const dictionaryFields = new Map<string, string>();
     // чей декоратор: модель, поле, операция
     const walk = (n: any, owner: { model?: string; agg?: string; event?: string; op?: string; prop?: string; param?: boolean }) => {
       let next = owner;
       if (n.kind === SyntaxKind.ModelStatement) { node(`type:${n.id.sv}`, n.id, true); next = { model: n.id.sv }; }
-      else if (n.kind === SyntaxKind.EnumStatement) { node(`type:${n.id.sv}`, n.id, true); next = { model: n.id.sv }; }
+      else if (n.kind === SyntaxKind.EnumStatement) { node(`type:${n.id.sv}`, n.id, true); next = { model: n.id.sv };
+        const d = n.decorators.find((x: any) => idText(x.target) === 'dictionary'), attrs = d && idText(d.arguments[2]);
+        if (attrs) dictionaryFields.set(n.id.sv, attrs);
+      }
       else if (n.kind === SyntaxKind.ScalarStatement) node(`type:${n.id.sv}`, n.id, true);
       else if (n.kind === SyntaxKind.EnumMember && owner.model) node(`member:${owner.model}.${n.id.sv}`, n.id, true);
       else if (n.kind === SyntaxKind.InterfaceStatement) {
@@ -286,6 +305,7 @@ export function createIndexer(ir0: any, sources: Sources) {
         const base = idText(n.base);
         if (base && ir.enums?.[base]) node(`member:${base}.${n.id.sv}`, n.id);
         else if (declared.has(n.id.sv)) node(`type:${n.id.sv}`, n.id);
+        if (n.base.kind === SyntaxKind.Identifier) { if (declared.has(n.base.sv)) node(`type:${n.base.sv}`, n.base); return; }
         return walk(n.base, next);
       } else if (n.kind === SyntaxKind.TypeReference) {
         if (n.target.kind === SyntaxKind.Identifier) { if (declared.has(n.target.sv)) node(`type:${n.target.sv}`, n.target); }   // встроенные типы — дело сервера TypeSpec
@@ -295,6 +315,10 @@ export function createIndexer(ir0: any, sources: Sources) {
       } else if (n.kind === SyntaxKind.DecoratorExpression) {
         const dec = idText(n.target)!, args = n.arguments;
         for (const a of args) walk(a, next);
+        if (dec === 'dictionaryValue' && owner.model) {   // у значения перечисления: поля модели из @dictionary(…, …, Поля)
+          const attrs = dictionaryFields.get(owner.model);
+          return attrs ? sample(args[0], attrs) : undefined;
+        }
         if ((dec === 'ref' || dec === 'refs') && args[1]) return named(args[1], r => (owner.op ? `rel:${owner.op}.${r}` : owner.model && `rel:${owner.model}.${r}`), undefined, true);
         try {
           if (owner.op && !owner.param) {
@@ -383,6 +407,11 @@ export function createIndexer(ir0: any, sources: Sources) {
       const rest: Record<string, string> = kind === 'commands' ? { by: 'кто выполняет', as: 'id участника', at: 'момент', on: 'id записи' } : { by: 'кто смотрит', as: 'id участника', at: 'момент', limit: 'сколько записей', after: 'после записи', sort: 'порядок' };
       object(n, () => [...ops(), ...plain(rest)()], (k, v, key) => {
         if (k === 'by' && ir.roleEnum) return value(v, { type: 'enum', enum: ir.roleEnum });
+        if (k === 'sort' && isScalar(v) && v.range) {   // «-total,title»
+          const vn = pairs(n).map(p => String(p.key?.value)).find(x => ownerOf(x, 'views')), an = vn && ownerOf(vn, 'views');
+          if (an) for (const m of text.slice(v.range[0], v.range[1]).matchAll(/[A-Za-z_]\w*/g)) if (own(ir.aggregates[an].fields, m[0]))
+            out.occurrences.push({ file, symbol: canon(`member:${an}.${m[0]}`), start: v.range[0] + m.index, end: v.range[0] + m.index + m[0].length });
+        }
         const a = ownerOf(k, kind);
         if (!a) return;
         emit(`op:${a}.${k}`, key);
@@ -400,6 +429,12 @@ export function createIndexer(ir0: any, sources: Sources) {
         if (k === 'created') object(x, aggregates, (t, y, tk) => { if (aggregate(t)) { emit(`type:${t}`, tk); each(y, z => record(z, t)); } });
         if (k === 'events') { if (isSeq(x)) x.items.forEach(event); else if (isMap(x)) event(x); }
         if (k === 'error') { if (isScalar(x)) emit(`type:${x.value}`, x); else if (isMap(x)) each(rows, r => { const c = get(r, get(x, '$')?.value); if (c) emit(`type:${c.value}`, c); }); suggest(x, () => (ir.errors ?? []).map((e: any) => (typeof e === 'string' ? e : e.name)).map((l: string): Option => ({ label: l, kind: 'type', detail: label(l), symbol: `type:${l}` }))); }
+        if (k === 'unchanged') object(x, () => [...aggregates(), ...plain({ others: 'true — все остальные записи' })()], (t, y, tk) => {   // Вид: [поля] | { id: [поля] }
+          if (!aggregate(t)) return;
+          emit(`type:${t}`, tk);
+          const list = (z: any) => { if (isSeq(z)) z.items.forEach((f: any) => { if (own(aggregate(t).fields, String(f?.value)) || own(aggregate(t).derived, String(f?.value))) emit(`member:${t}.${f.value}`, f); suggest(f, () => fields(t)); }); };
+          if (isMap(y)) pairs(y).forEach(p => list(p.value)); else list(y);
+        });
         if ((k === 'items' || k === 'rows') && row) each(x, y => record(y, row));
       });
     };
@@ -451,6 +486,7 @@ export function createIndexer(ir0: any, sources: Sources) {
       const place = file(f).places.filter(p => p.start <= offset && offset <= p.end).sort((a, b) => (a.end - a.start) - (b.end - b.start))[0];
       return place?.options(offset);
     },
+    canon,
     describe: (symbol: string): string | undefined => describe(ir, symbol),
   };
 }
