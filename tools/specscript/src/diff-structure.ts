@@ -11,11 +11,13 @@ import { stringify } from 'yaml';
 import { analyzeModel } from './analyze-model.ts';
 import { celPlain } from './cel-text.ts';
 import { scenarioEvidence, type LoadedScenarios } from './check.ts';
-import { planApi, planEvents } from './evolve.ts';
+import { schemaSQL } from './ddl.ts';
+import { artifact, renames, schemaObjects, sqlFilesDiff, tableLines, type Artifact, type Rename, type SqlChange, type SqlFiles } from './diff-schema.ts';
+import { colKey, planApi, planEvents, tableKey } from './evolve.ts';
 import { labelOf } from './labels.ts';
 import type { IR } from './lib.ts';
 import { canonicalExpr } from './plan-diff.ts';
-import { physical, type Column } from './reading/catalog.ts';
+import { catalog, physical, type Column } from './reading/catalog.ts';
 import { creationConditions } from './reading/model-views.ts';
 import { statusGraph } from './reading/status.ts';
 import { transitionIndex, type TransitionIndex, type Witness } from './reading/transitions.ts';
@@ -42,14 +44,15 @@ export type Transitions = { statuses: StatusChange[]; changes: TransitionChange[
 
 export type TableChange = { kind: Kind; table: string; aggregate?: string; fields: FieldChange[] };
 export type FieldChange = { kind: Kind; field: string; before?: string; after?: string };
-export type Schema = { tables: TableChange[] };
+// renames — возможные переименования (решает человек); sql — дополнения проекта storage/*.sql: сравнены тексты операторов
+export type Schema = { tables: TableChange[]; renames: Rename[]; sql: SqlChange[] };
 
 export type OperationChange = { kind: 'added' | 'removed'; operation: string; route: string; examples: Example[] };
 export type ContractFields = { owner: string; fields: FieldChange[]; usedBy: string[]; examples: Example[] };
 export type Contract = { operations: OperationChange[]; fields: ContractFields[]; breaking: string[]; compatible: string[] };
 // причина вместо результата — часть не сравнивалась
 export type Part<T> = T | { skipped: string };
-export type Structure = { transitions: Transitions; schema: Part<Schema>; http: Part<Contract>; events: Part<Contract> };
+export type Structure = { transitions: Transitions; schema: Part<Schema>; http: Part<Contract>; events: Part<Contract>; artifacts: Artifact[] };
 
 const message = (e: unknown) => String((e as Error)?.message ?? e).split('\n')[0];
 
@@ -168,28 +171,37 @@ export function transitionDiff(base: IR, ir: IR, was?: TransitionIndex, now?: Tr
 // ---------- таблицы ----------
 const columnText = (c: Column) => [c.type, c.optional ? 'NULL' : 'NOT NULL', c.ref && `→ ${c.ref}.${c.target}`].filter(Boolean).join(' ');
 
-export function schemaDiff(base: IR, ir: IR, was: Profile, now: Profile): Part<Schema> {
+// таблицы готового DDL: колонки, ключи, индексы и CHECK
+function tablesOf({ tables }: ReturnType<typeof catalog>, ddl: string): Map<string, Map<string, string>> {
+  const objects = schemaObjects(ddl);
+  return new Map(tables.map(t => [t.table.name, new Map([
+    ...t.columns.map((c): [string, string] => [c.name, columnText(c)]), ['PRIMARY KEY', t.primary.join(', ')] as [string, string],
+    ...t.unique.map((u): [string, string] => [`UNIQUE (${u.join(', ')})`, 'да']), ...objects.get(t.table.name) ?? []])]));
+}
+function compareTables(a: Map<string, Map<string, string>>, b: Map<string, Map<string, string>>, owner: (t: string) => string | undefined = () => undefined): TableChange[] {
+  const out: TableChange[] = [];
+  for (const name of new Set([...a.keys(), ...b.keys()])) {
+    const x = a.get(name), y = b.get(name), fields = compareMaps(x ?? new Map(), y ?? new Map()), aggregate = owner(name);
+    if (fields.length) out.push({ kind: !x ? 'added' : !y ? 'removed' : 'changed', table: name, ...(aggregate ? { aggregate } : {}), fields });
+  }
+  return out;
+}
+export const ddlDiff = (a: string, b: string) => compareTables(tablesOf(catalog(a), a), tablesOf(catalog(b), b));
+
+export function schemaDiff(base: IR, ir: IR, was: Profile, now: Profile, sql?: { before: SqlFiles; after: SqlFiles }, decided?: Record<string, string>): Part<Schema> {
   const pg = (p: Profile) => p.storage?.kind === 'postgres';
   if (!pg(was) && !pg(now)) return { skipped: 'в профиле нет PostgreSQL' };
   const load = (m: IR, p: Profile) => {
-    if (!pg(p)) return { tables: new Map(), owner: new Map<string, string>() };
-    const rel = buildRel(m, p);
-    return { tables: new Map(physical(rel).tables.map(t => [t.table.name, t])), owner: new Map(rel.tables.filter(t => !t.hosted).map(t => [t.name, t.aggregate])) };
+    if (!pg(p)) return { tables: new Map<string, Map<string, string>>(), owner: new Map<string, string>(), keys: new Map<string, string>() };
+    const rel = buildRel(m, p), ddl = schemaSQL({ ...rel, sql: undefined });
+    const keys = new Map(rel.tables.flatMap((t): [string, string][] => [...(t.hosted ? [] : [[t.name, tableKey(t)] as [string, string]]), ...t.columns.filter(c => c.path.length).map((c): [string, string] => [`${t.name}.${c.name}`, `${tableKey(t)}.${colKey(c)}`])]));
+    return { tables: tablesOf(physical(rel), ddl), owner: new Map(rel.tables.filter(t => !t.hosted).map(t => [t.name, t.aggregate])), keys };
   };
   let a: ReturnType<typeof load>, b: ReturnType<typeof load>;
   try { a = load(base, was); } catch (e) { return { skipped: `таблицы базы не построены: ${message(e)}` }; }
   try { b = load(ir, now); } catch (e) { return { skipped: `таблицы текущей версии не построены: ${message(e)}` }; }
-  const tables: TableChange[] = [];
-  const keys = (t: any): [string, string][] => [['PRIMARY KEY', t.primary.join(', ')], ...[...new Set<string>(t.unique.map((u: string[]) => u.join(', ')))].map((u): [string, string] => [`UNIQUE (${u})`, 'да'])];
-  for (const name of new Set<string>([...a.tables.keys(), ...b.tables.keys()])) {
-    const x = a.tables.get(name), y = b.tables.get(name);
-    const fields = compareMaps(
-      new Map(x ? [...x.columns.map((c: Column): [string, string] => [c.name, columnText(c)]), ...keys(x)] : []),
-      new Map(y ? [...y.columns.map((c: Column): [string, string] => [c.name, columnText(c)]), ...keys(y)] : []));
-    const aggregate = b.owner.get(name) ?? a.owner.get(name);
-    if (fields.length) tables.push({ kind: !x ? 'added' : !y ? 'removed' : 'changed', table: name, ...(aggregate ? { aggregate } : {}), fields });
-  }
-  return { tables };
+  const tables = compareTables(a.tables, b.tables, t => b.owner.get(t) ?? a.owner.get(t));
+  return { tables, renames: renames(tables, a.keys, b.keys, decided), sql: sql ? sqlFilesDiff(sql.before, sql.after) : [] };
 }
 
 function compareMaps(a: Map<string, string>, b: Map<string, string>): FieldChange[] {
@@ -300,8 +312,11 @@ function contractsOf(ir: IR, profile: Profile): Docs {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
-export type StructureInput = { base: IR; ir: IR; files: LoadedScenarios[]; examples: Examples; baseProfile?: Profile; profile: Profile };
-export function structureDiff({ base, ir, files, examples, baseProfile, profile }: StructureInput): Structure {
+export type StructureInput = { base: IR; ir: IR; files: LoadedScenarios[]; examples: Examples; baseProfile?: Profile; profile: Profile;
+  sql?: { before: SqlFiles; after: SqlFiles }; renames?: Record<string, string>;
+  // выпущенный файл каталога Go: в базе и в рабочей копии
+  released?: (file: string) => { path: string; before?: string; after?: string } };
+export function structureDiff({ base, ir, files, examples, baseProfile, profile, sql, renames: decided, released }: StructureInput): Structure {
   const was = baseProfile ?? profile, notes: string[] = [];
   const evidence = (m: IR, side: string) => {
     try { return transitionIndex(scenarioEvidence(m, files).facts, files); }
@@ -338,10 +353,29 @@ export function structureDiff({ base, ir, files, examples, baseProfile, profile 
     const error = a[`${key}Error`] ? `база: ${a[`${key}Error`]}` : b[`${key}Error`] ? `текущая версия: ${b[`${key}Error`]}` : undefined;
     return error ? { skipped: `контракт не построен — ${error}` } : !a[key] && !b[key] ? { skipped: none } : build();
   };
-  return { transitions, schema: schemaDiff(base, ir, was, profile),
-    http: part('http', 'в профиле нет HTTP API', () => contract({ before: httpOps(a.http), after: httpOps(b.http) }, { before: a.http, after: b.http }, planApi(a.http, b.http), op => byOp.get(op) ?? [])),
-    events: part('events', 'в профиле нет Kafka', () => contract({ before: eventOps(a.events), after: eventOps(b.events) }, { before: a.events, after: b.events }, planEvents(a.events, b.events), op => byEvent.get(op) ?? [])) };
+  const schema = schemaDiff(base, ir, was, profile, sql, decided);
+  const http = part('http', 'в профиле нет HTTP API', () => contract({ before: httpOps(a.http), after: httpOps(b.http) }, { before: a.http, after: b.http }, planApi(a.http, b.http), op => byOp.get(op) ?? []));
+  const events = part('events', 'в профиле нет Kafka', () => contract({ before: eventOps(a.events), after: eventOps(b.events) }, { before: a.events, after: b.events }, planEvents(a.events, b.events), op => byEvent.get(op) ?? []));
+  // выпущенные файлы: чего требует профиль хотя бы одной версии
+  const artifacts: Artifact[] = [], lines = (c: Part<Contract>) => ('skipped' in c ? undefined : [...c.breaking, ...c.compatible]);
+  const add = (needed: boolean, file: string, model: string[] | undefined, compare: (a: string, b: string) => string[]) => {
+    if (!needed || !released) return;
+    const { path, before, after } = released(file);
+    artifacts.push(artifact(path, before, after, model, compare));
+  };
+  const api = (plan: typeof planApi) => (x: string, y: string) => { const p = plan(JSON.parse(x), JSON.parse(y)); return [...p.breaking, ...p.compatible]; };
+  // SQL-дополнения входят в файл, но не в сравнение таблиц моделей: их изменения — в schema.sql
+  const own = new Set([sql?.before, sql?.after].flatMap(f => Object.values(f ?? {})).flatMap(text => [...schemaObjects(text)].flatMap(([t, o]) => [...o.keys()].map(k => `${t}: ${k}: `))));
+  add([was, profile].some(p => p.storage?.kind === 'postgres'), 'pg/zz_schema.sql', 'skipped' in schema ? undefined : tableLines(schema.tables),
+    (x, y) => tableLines(ddlDiff(x, y)).filter(l => ![...own].some(o => l.startsWith(o))));
+  add(!!(a.http || b.http), 'api/zz_openapi.json', lines(http), api(planApi));
+  add(!!(a.events || b.events), 'kafka/zz_asyncapi.json', lines(events), api(planEvents));
+  return { transitions, schema, http, events, artifacts };
 }
+
+export const renameText = (r: Rename) => `${r.from} → ${r.to} (${r.before} → ${r.after})${r.confirmed ? ' — подтверждено в next.yaml' : `: ${r.single ? 'определение то же' : 'определение то же, но есть и другие варианты'}; если это переименование, запишите в next.yaml rename: { ${r.from}: ${r.to} }, иначе данные пропадут`}`;
+export const sqlText = (x: SqlChange) => `${KIND[x.kind]} ${x.file}: операторов добавлено или изменено ${x.added.length}, убрано ${x.removed.length}${x.reordered ? ', порядок изменён' : ''}${x.note ? `; ${x.note}` : ''}`;
+export const SQL_LIMIT = 'сравнены тексты операторов; что они меняют в данных и таблицах, не анализируется';
 
 // ---------- текст ----------
 export const KIND: Record<Kind, string> = { added: 'добавлено', removed: 'удалено', changed: 'изменено' };
@@ -367,6 +401,8 @@ export function structureText(s: Structure): string[] {
   else {
     out.push(`Таблицы: ${s.schema.tables.length}`);
     for (const x of s.schema.tables) { out.push(`  ${KIND[x.kind]} ${x.table}`); if (x.kind === 'changed') for (const f of x.fields) out.push(`    ${KIND[f.kind]} ${fieldText(f)}`); }
+    if (s.schema.renames.length) out.push('  возможные переименования:', ...s.schema.renames.map(r => `    ${renameText(r)}`));
+    if (s.schema.sql.length) out.push(`  SQL-дополнения проекта (${SQL_LIMIT}):`, ...s.schema.sql.flatMap(x => [`    ${sqlText(x)}`, ...x.added.map(t => `      + ${t}`), ...x.removed.map(t => `      − ${t}`)]));
   }
   for (const [title, c] of [['HTTP API', s.http], ['События', s.events]] as const) {
     if ('skipped' in c) { out.push(`${title}: не сравнивались — ${c.skipped}`); continue; }
@@ -374,5 +410,13 @@ export function structureText(s: Structure): string[] {
     for (const o of c.operations) out.push(`  ${KIND[o.kind]} ${o.route}`);
     for (const b of c.breaking) out.push(`  несовместимо: ${b}`);
   }
+  if (s.artifacts.length) out.push('Выпущенные файлы (каждый записан генератором своей версии):');
+  for (const f of s.artifacts) out.push(...artifactLines(f).map((l, i) => (i ? '    ' : '  ') + l));
   return out;
+}
+export function artifactLines(f: Artifact): string[] {
+  if ('skipped' in f) return [`${f.file}: не сравнивался — ${f.skipped}`];
+  return [`${f.file}: изменений ${f.changes.length}`,
+    ...(f.toolsOnly.length ? [`не из модели (другая версия инструментов или файл базы построен не из её модели): ${f.toolsOnly.length}`, ...f.toolsOnly.map(x => `  ${x}`)] : []),
+    ...(f.notReleased.length ? [`модель изменилась, файл — нет (возможно, не выполнен gen): ${f.notReleased.length}`, ...f.notReleased.map(x => `  ${x}`)] : [])];
 }

@@ -8,7 +8,7 @@ import type { CommandWords, WordsChange } from './diff-words.ts';
 import type { Limits } from './diff-limits.ts';
 import type { Example } from './review-model.ts';
 import { meaningRows, type Meaning } from './diff-meaning.ts';
-import { KIND, celOf, excludedText, reachText, wayText, type Way, type Contract, type FieldChange, type Kind, type Structure } from './diff-structure.ts';
+import { artifactLines, renameText, sqlText, SQL_LIMIT, KIND, celOf, excludedText, reachText, wayText, type Way, type Contract, type FieldChange, type Kind, type Structure } from './diff-structure.ts';
 import type { Witness } from './reading/transitions.ts';
 
 export type Version = { label: string; rev: string; commit?: string; date?: string; dirty?: boolean; tree?: string };
@@ -88,8 +88,14 @@ function structureHtml(s: Structure, scLink: (id: string, step?: number) => stri
 
   out.push('<h2 id="schema">Таблицы</h2>');
   if ('skipped' in s.schema) skipped(s.schema.skipped);
-  else if (!s.schema.tables.length) out.push('<p class="muted">Таблицы и колонки не изменились.</p>');
+  else if (!s.schema.tables.length && !s.schema.sql.length) out.push('<p class="muted">Таблицы, колонки, индексы и ограничения не изменились.</p>');
   else for (const x of s.schema.tables) out.push(`<section class="card"><h3>${tag(x.kind)} <code>${esc(x.table)}</code>${x.aggregate ? ` <span class="muted">${esc(x.aggregate)}</span>` : ''}</h3>${fieldRows(x.fields)}</section>`);
+
+  if (!('skipped' in s.schema)) {
+    if (s.schema.renames.length) out.push(`<h3>Возможные переименования</h3><ul>${s.schema.renames.map(r => `<li>${esc(renameText(r))}</li>`).join('')}</ul>`);
+    if (s.schema.sql.length) out.push(`<h3>SQL-дополнения проекта</h3><p class="note">Анализ неполный: ${SQL_LIMIT}.</p><ul>${s.schema.sql.map(x =>
+      `<li>${esc(sqlText(x))}<ul>${[...x.added.map(t => ['now', t]), ...x.removed.map(t => ['was', t])].map(([c, t]) => `<li><code class="${c}">${esc(t)}</code></li>`).join('')}</ul></li>`).join('')}</ul>`);
+  }
 
   const contract = (id: string, title: string, c: Contract | { skipped: string }) => {
     out.push(`<h2 id="${id}">${title}</h2>`);
@@ -104,6 +110,10 @@ function structureHtml(s: Structure, scLink: (id: string, step?: number) => stri
   };
   contract('http', 'HTTP API', s.http);
   contract('events', 'События', s.events);
+  if (s.artifacts.length) {
+    out.push('<h2 id="artifacts">Выпущенные файлы</h2><p class="muted">Разделы выше сравнивают две модели одним генератором. Здесь — файлы из Git и рабочей копии, каждый записан генератором своей версии.</p>');
+    out.push(`<ul>${s.artifacts.map(f => { const [head, ...rest] = artifactLines(f); return `<li>${esc(head)}${rest.length ? `<ul>${rest.map(r => `<li>${esc(r.trim())}</li>`).join('')}</ul>` : ''}</li>`; }).join('')}</ul>`);
+  }
   return out;
 }
 
@@ -210,7 +220,7 @@ export function diffPage(d: PageData) {
   li.push('<li id="limits-structure">Переходы, таблицы и контракты: сравнивается то, что описано моделью и профилем. '
     + '«Нет примера» — ни один сценарий текущего набора не прошёл по этой ветке или не вызывает операцию; это не доказывает, что она недостижима. '
     + 'Примеры базы — те же текущие сценарии на прежней модели. Ветка с одновременно другим условием и другим результатом показана как удалённая и добавленная. '
-    + 'Переименование — тоже удаление и добавление. SQL-дополнения проекта, индексы без UNIQUE, проверки CHECK в сравнение таблиц не входят; у маршрута impl/ (@httpImpl) без описанного тела известны только путь, роли и ошибки.</li>');
+    + 'Переименование — тоже удаление и добавление. SQL-дополнения проекта (storage/*.sql) сравниваются как текст операторов: что они меняют, не анализируется; миграции impl/, триггеры и права в сравнение не входят; у маршрута impl/ (@httpImpl) без описанного тела известны только путь, роли и ошибки.</li>');
   if (!('error' in st)) for (const n of st.transitions.notes) li.push(`<li>Примеры переходов: ${esc(n)}</li>`);
   out.push(`<h2 id="limits">Ограничения анализа</h2><ul>${li.join('')}</ul>`);
   return `<!DOCTYPE html>\n<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +

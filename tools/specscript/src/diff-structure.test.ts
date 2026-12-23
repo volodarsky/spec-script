@@ -8,7 +8,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { Ajv } from 'ajv';
-import { matchWays, schemaText, structureText } from './diff-structure.ts';
+import { schemaObjects } from './diff-schema.ts';
+import { ddlDiff, matchWays, schemaText, structureText } from './diff-structure.ts';
 
 const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..');
 const validate = new Ajv().compile(JSON.parse(readFileSync(join(TOOLS, 'docs/cli-report-v1.schema.json'), 'utf8')));
@@ -98,7 +99,7 @@ const ways = (s: any) => s.transitions.changes.map((c: any) => [c.kind, c.from ?
 test('одинаковые версии: различий нет ни в одной части, страница это говорит', () => {
   const { s, html } = diff(base());
   assert.deepEqual(s.transitions, { statuses: [], changes: [], reordered: [], reach: [], notes: [] });
-  assert.deepEqual(s.schema, { tables: [] });
+  assert.deepEqual(s.schema, { tables: [], renames: [], sql: [] });
   for (const c of [s.http, s.events]) assert.deepEqual(c, { operations: [], fields: [], breaking: [], compatible: [] });
   assert.match(html, /Переходы и статусы не изменились/);
 });
@@ -291,4 +292,58 @@ test('событие: публикуется при другом условии 
   assert.deepEqual(m.moments.map((e: any) => [e.event, e.operation, e.removed, e.added, e.seen.level]), [['BillSent', 'Bill.Send', ['Draft → Sent'], ['Draft → Sent, если self.base > 500'], 'scenarios']]);
   assert.deepEqual(m.eventFields.map((e: any) => [e.event, e.field, e.removed, e.added, e.seen.level]), [['BillSent', 'total', ['Bill.total'], ['self.fine'], 'possible']]);
   assert.deepEqual([m.fields, m.rights], [[], []]);
+});
+
+// ---------- индексы, CHECK, SQL-дополнения, переименования, выпущенные файлы (этап E) ----------
+test('schemaObjects: индексы и CHECK из DDL; скобки и кавычки внутри условия; UNIQUE без условия — среди ключей', () => {
+  const o = schemaObjects(`CREATE TABLE doc (id text, s text NOT NULL CONSTRAINT doc_s CHECK (s IN ('a)', 'it''s (')), n int);
+CREATE INDEX i1 ON doc (n DESC);
+CREATE UNIQUE INDEX u1 ON doc (n);
+CREATE UNIQUE INDEX u2 ON doc (n) WHERE n > 0;
+CREATE UNIQUE INDEX u3 ON doc (lower(s));
+ALTER TABLE doc ADD CONSTRAINT doc_n CHECK (n > 0 AND (n < 5));`);
+  assert.deepEqual([...o.get('doc')!], [['CHECK doc_s', "s IN ('a)', 'it''s (')"], ['INDEX i1', '(n DESC)'], ['UNIQUE INDEX u2', '(n) WHERE n > 0'], ['UNIQUE INDEX u3', '(lower(s))'], ['CHECK doc_n', 'n > 0 AND (n < 5)']]);
+  const [t] = ddlDiff('CREATE TABLE a (x int); CREATE INDEX i ON a (x);', 'CREATE TABLE a (x int); CREATE INDEX i ON a (x) WHERE x > 1;');
+  assert.deepEqual(t.fields, [{ kind: 'changed', field: 'INDEX i', before: '(x)', after: '(x) WHERE x > 1' }]);
+});
+
+test('таблицы: индекс, CHECK, SQL-дополнение и переименование; решение в next.yaml подтверждает его', () => {
+  const dir = base();
+  const git = (...a: string[]) => assert.equal(run(dir, 'git', '-c', 'user.name=Test', '-c', 'user.email=test@invalid', ...a).status, 0);
+  mkdirSync(join(dir, 'storage'));
+  writeFileSync(join(dir, 'storage/extra.sql'), 'CREATE INDEX doc_low ON doc (lower(title));\nCREATE VIEW big AS SELECT * FROM doc;\n');
+  git('add', '-f', 'storage'); git('commit', '-qm', 'sql');
+  writeFileSync(join(dir, 'storage/extra.sql'), 'CREATE INDEX doc_low ON doc (upper(title));\n');
+  writeFileSync(join(dir, 'storage/more.sql'), 'CREATE INDEX doc_two ON doc (size, title);\n');
+  write(dir, replace(MODEL, ['  note?: string;\n', '  comment?: string;\n'], ['@label("Документ")\n', '@label("Документ")\n@indexBy(#["-size"])\n@invariant("size-ok", "self.size >= 0", #{ database: true })\n']));
+  const { s, html } = diff(dir);
+  const [t] = s.schema.tables, kinds = t.fields.map((f: any) => [f.kind, f.field.split(' ')[0]]);
+  assert.ok(kinds.some(([k, f]: any) => k === 'added' && f === 'INDEX') && kinds.some(([k, f]: any) => k === 'added' && f === 'CHECK'), JSON.stringify(t.fields));
+  assert.deepEqual(s.schema.renames.map((r: any) => [r.from, r.to, r.single, r.confirmed]), [['Doc.note', 'comment', true, undefined]]);
+  assert.deepEqual(s.schema.sql.map((x: any) => [x.kind, x.file, x.added.length, x.removed.length]), [['changed', 'extra.sql', 1, 1], ['added', 'more.sql', 1, 0]]);
+  assert.match(html, /Анализ неполный/);
+  mkdirSync(join(dir, 'migrations'), { recursive: true });
+  writeFileSync(join(dir, 'migrations/next.yaml'), 'rename: { Doc.note: comment }\n');
+  assert.equal(diff(dir).s.schema.renames[0].confirmed, true);
+});
+
+test('выпущенные файлы: отличие генератора отделено от изменения модели; нет файла — причина', () => {
+  const dir = base(), api = join(dir, 'go/api/zz_openapi.json');
+  mkdirSync(join(dir, 'go'), { recursive: true });
+  const emit = () => { const r = run(dir, process.execPath, join(TOOLS, 'src/emit-http.ts')); assert.equal(r.status, 0, r.stderr); };
+  emit();
+  const released = readFileSync(api, 'utf8'), old = JSON.parse(released);
+  const gone = Object.keys(old.paths).find(p => /close/.test(p))!;
+  delete old.paths[gone];   // прежняя версия инструментов этот маршрут не выпускала
+  writeFileSync(api, JSON.stringify(old));
+  for (const a of [['add', '-f', 'go/api/zz_openapi.json'], ['commit', '-qm', 'api']]) assert.equal(run(dir, 'git', '-c', 'user.name=Test', '-c', 'user.email=test@invalid', ...a).status, 0);
+  writeFileSync(api, released);
+  const { s, html } = diff(dir), of = (x: any, f: string) => x.artifacts.find((a: any) => a.file.endsWith(f));
+  assert.deepEqual(s.http.compatible, []);
+  assert.ok(of(s, 'openapi.json').toolsOnly.some((x: string) => x.includes('close')), JSON.stringify(s.artifacts));
+  assert.match(of(s, 'schema.sql').skipped, /в ревизии базы нет файла/);
+  assert.match(html, /id="artifacts"/);
+  // модель изменилась, а gen не выполнен
+  write(dir, replace(MODEL, ['  note?: string;\n', '']));
+  assert.ok(of(diff(dir).s, 'openapi.json').notReleased.length > 0);
 });

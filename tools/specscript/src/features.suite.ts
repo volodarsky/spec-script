@@ -9291,6 +9291,7 @@ function vetCopy(): string {
   const vet = join(TOOLS, '../../examples/vetclinic');
   for (const d of ['tsp', 'spec']) cpSync(join(vet, d), join(dir, d), { recursive: true });
   cpSync(join(vet, 'profile.yaml'), join(dir, 'profile.yaml'));
+  cpSync(join(vet, 'go/impl/effects.go'), join(dir, 'go/impl/effects.go'));   // на него ссылается раздел handlers профиля
   mkdirSync(join(dir, 'node_modules/@specdev'), { recursive: true });
   symlinkSync(TOOLS, join(dir, 'node_modules/@specdev/specscript'), 'dir');
   return dir;

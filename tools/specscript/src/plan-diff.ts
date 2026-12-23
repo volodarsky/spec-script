@@ -46,6 +46,16 @@ export function baseScenarios(commit: string): { path: string; text: string }[] 
     .map(path => ({ path, text: git('cat-file', 'blob', `${commit}:./${path}`) }));
 }
 
+// файл базы относительно проекта; нет в той ревизии — undefined
+export function baseFile(commit: string, path: string): string | undefined {
+  try { return git('cat-file', 'blob', `${commit}:./${path}`); } catch { return; }
+}
+// SQL-дополнения базы: <каталог>/*.sql той ревизии
+export function baseSqlFiles(commit: string, dir: string): Record<string, string> {
+  const names = git('--literal-pathspecs', 'ls-tree', '-z', '--name-only', commit, '--', `${dir}/`).split('\0').filter(f => f.endsWith('.sql')).sort();
+  return Object.fromEntries(names.map(f => [f.slice(f.lastIndexOf('/') + 1), baseFile(commit, f)!]));
+}
+
 // профиль базы: таблицы, вход и префикс API той версии; нет файла — undefined, повреждён — ошибка с причиной
 export function baseProfile(commit: string): Profile | undefined {
   let text: string;
