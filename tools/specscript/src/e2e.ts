@@ -2,20 +2,21 @@
 //   --list                 план без запуска: какие сценарии идут по сети, какие нет и почему
 //   --http                 прогон по сети (так же и без флага)
 //   --scenario id          только этот сценарий (можно несколько раз)
+//   --main ./cmd/<имя>     main проекта вместо тестового сервера: системные часы, id из базы, таймеры
 //   --strict               обязательные сценарии — проверены полностью; частичный или пропущенный — ошибка
 //   --report-dir каталог   отчёт JSON файлом
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { loadScenarioSet } from './check.ts';
 import { compileModel } from './compile-model.ts';
 import { InputError, reportFor } from './diagnostics.ts';
 import { fingerprint, markProblem } from './generation.ts';
-import { httpEnabled } from './http.ts';
+import { authSchemes, httpEnabled } from './http.ts';
 import { loadIR, parseIR, resolveScenarioIds, type IR } from './lib.ts';
-import { loadProfile } from './rel.ts';
+import { goPath, loadProfile, projectOf } from './rel.ts';
 import { planDiff } from './plan-diff.ts';
 import { NAMES, planE2E, redact, summarize, type E2EScenario, type ScenarioResult } from './e2e-plan.ts';
 import type { Cleanup } from './e2e-env.ts';
@@ -30,9 +31,9 @@ async function main() {
   let opt;
   try {
     ({ values: opt } = parseArgs({ args: argv, options: { json: { type: 'boolean' }, strict: { type: 'boolean' }, list: { type: 'boolean' }, http: { type: 'boolean' },
-      scenario: { type: 'string', multiple: true }, 'report-dir': { type: 'string' } } }));
+      scenario: { type: 'string', multiple: true }, 'report-dir': { type: 'string' }, main: { type: 'string' } } }));
   } catch (e) { return invalid((e as Error).message); }
-  if (opt.list && (opt.http || opt.strict || opt['report-dir'])) invalid('--list показывает план и не запускает прогон: с --http, --strict и --report-dir не сочетается');
+  if (opt.list && (opt.http || opt.strict || opt['report-dir'] || opt.main)) invalid('--list показывает план и не запускает прогон: с --http, --main, --strict и --report-dir не сочетается');
   const model = await compileModel(report);
   if (!model) return;
   const profile = loadProfile();
@@ -56,6 +57,7 @@ async function main() {
   if (!selected.length) invalid('в проекте нет сценариев');
   if (opt.list) return list(catalog, selected);
 
+  const main = opt.main === undefined ? undefined : mainOf(opt.main, ir);
   const { newRunId, startEnv } = await import('./e2e-env.ts');
   const { runner } = await import('./e2e-run.ts');
   const id = newRunId(), started = new Date(), began = performance.now();
@@ -63,15 +65,17 @@ async function main() {
   let cleanup: Cleanup = { status: 'done' }, close: (() => Promise<Cleanup>) | undefined, fatal: string | undefined, interrupted = false;
   const stop = () => { if (interrupted) return; interrupted = true; progress('Прерван: останавливаю процессы и удаляю базу'); void close?.(); };
   process.on('SIGINT', stop); process.on('SIGTERM', stop);
-  const environment: Record<string, unknown> = { transport: 'tcp', server: 'test', storage: 'postgres', auth: 'headers', clock: 'controlled', ids: 'scenario', background: 'off' };
+  const environment: Record<string, unknown> = { transport: 'tcp', storage: 'postgres', auth: 'headers',
+    ...(main ? { server: 'project', main: main.pkg, clock: 'system', ids: 'database', background: 'timers' } : { server: 'test', clock: 'controlled', ids: 'scenario', background: 'off' }) };
+  const repeat = (id: string) => `npx specscript e2e --http${main ? ` --main ${main.pkg}` : ''} --scenario ${id}`;
   const runnable = selected.filter(x => x.applicable);
   try {
-    const env = runnable.length ? await startEnv(id, runnable, progress, c => { close = c; }) : undefined;
+    const env = runnable.length ? await startEnv(id, runnable, progress, c => { close = c; }, main) : undefined;
     if (env) environment.schema = env.schema;
-    const run = env && runner(ir, env);
+    const run = env && runner(ir, env, repeat);
     if (env) progress(`Сервер и база готовы за ${Math.round(performance.now() - began)} мс, сценариев по сети: ${runnable.length}`);
     for (const x of selected) {
-      const base = { id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, repeat: `npx specscript e2e --http --scenario ${x.id}`, durationMs: 0, steps: [] };
+      const base = { id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, required: x.steps.every(s => s.net), repeat: repeat(x.id), durationMs: 0, steps: [] };
       if (!x.applicable) { results.push({ ...base, repeat: '', status: 'not_applicable', reason: x.reason }); continue; }
       if (interrupted || fatal) { results.push({ ...base, status: 'skipped', reason: interrupted ? 'прогон прерван' : `прогон остановлен: ${fatal!.split('\n')[0]}` }); continue; }
       try { results.push(await run!(x, runnable.indexOf(x))); }
@@ -87,7 +91,7 @@ async function main() {
     if (fatal) report.add({ code: 'e2e.environment', source: 'e2e', severity: 'error', message: fatal }, `✖ ${fatal}`);
   } finally { if (close) cleanup = await close(); }
   // окружение не запустилось: выбранные сценарии остаются в отчёте и в знаменателе
-  for (const x of selected.slice(results.length)) results.push({ id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, repeat: '', durationMs: 0, steps: [],
+  for (const x of selected.slice(results.length)) results.push({ id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, required: x.applicable, repeat: '', durationMs: 0, steps: [],
     ...(x.applicable ? { status: 'skipped', reason: interrupted ? 'прогон прерван' : 'окружение не запустилось' } : { status: 'not_applicable', reason: x.reason }) });
   process.off('SIGINT', stop); process.off('SIGTERM', stop);
 
@@ -133,13 +137,23 @@ function outcome(results: ScenarioResult[], cleanup: Cleanup, interrupted: boole
       report.add({ code: 'e2e.incomplete', source: 'e2e', severity: 'warning', scenario: r.id, location: at, message }, `⚠ ${message}`);
     }
   }
-  // обязательны сценарии, каждый шаг которых вызывается по сети: их частичный итог — пробел прогона, а не свойство проекта
-  const gaps = results.filter(r => r.status === 'skipped' || r.status === 'partial' && r.steps.every(s => s.transport === 'network'));
+  const gaps = results.filter(r => r.required && ['skipped', 'partial'].includes(r.status));
   if (report.strict && (gaps.length || interrupted)) {
     const message = interrupted ? 'прогон прерван' : `проверены не полностью: ${gaps.map(g => g.id).join(', ')}`;
     report.add({ code: 'e2e.strict', source: 'e2e', severity: 'error', message }, `✖ --strict: ${message}`);
   } else if (interrupted) report.add({ code: 'e2e.environment', source: 'e2e', severity: 'error', message: 'прогон прерван' }, '✖ прогон прерван');
   if (cleanup.status === 'failed') report.add({ code: 'e2e.environment', source: 'e2e', severity: 'error', message: `уборка: ${cleanup.reason}` }, `✖ уборка: ${cleanup.reason}`);
+}
+
+// Точка запуска проекта: пакет Go и переменные окружения, как у сгенерированного app.FromEnv
+function mainOf(pkg: string, ir: IR) {
+  const profile = loadProfile(), project = projectOf(profile), path = pkg.startsWith('./') ? pkg : `./${pkg}`;
+  if (path.split('/').includes('..') || !existsSync(join(goPath(), path))) invalid(`--main ${pkg}: нет такого пакета в каталоге ${goPath()} (например ./cmd/${project.name})`);
+  const schemes = authSchemes(profile, ir), headers = schemes?.find(s => s.kind === 'headers');
+  if (schemes && !headers || !schemes && profile.api?.actor) invalid('--main: участника сценария передают заголовки, а в api.auth нет схемы kind: headers');
+  const E = (k: string) => `${profile.project?.envPrefix ?? String(project.name).toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_${k}`;
+  const on = (headers as any)?.enabled as { env?: string } | undefined;
+  return { pkg: path, env: (url: string, addr: string) => ({ [E('DATABASE_URL')]: url, [E('HTTP_ADDR')]: addr, [E('KAFKA_BROKERS')]: '', ...(on?.env ? { [on.env]: '1' } : {}) }) };
 }
 const SOURCE = { response: 'ответ сервера', api: 'чтение через API', database: 'база', outbox: 'outbox', model: 'сверка с моделью' };
 

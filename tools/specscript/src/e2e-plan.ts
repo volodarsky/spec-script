@@ -18,7 +18,8 @@ export type Request = { method: string; path: string; status?: number };
 export type StepResult = { step: number; operation: string; title?: string; transport: 'network' | 'direct'; status: Status; reason?: string;
   requests: Request[]; observations: Observation[] };
 export type ScenarioResult = { id: string; title: string; source: { file: string; line?: number }; status: Status; reason?: string; repeat: string;
-  durationMs: number; steps: StepResult[] };
+  required: boolean;   // каждый шаг можно полностью проверить в этих условиях: --strict требует успеха
+   durationMs: number; steps: StepResult[] };
 
 const operationOf = (sc: Scenario) => sc.when?.command ?? sc.query?.view ?? `чтение ${sc.read!.type}`;
 

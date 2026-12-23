@@ -32,7 +32,7 @@ test('e2e: статус шага и сценария — расхождение 
 });
 
 test('e2e: доля прошедших — среди применимых, пустая выборка — без процентов', () => {
-  const of = (status: Status, ...o: Observation['status'][]): ScenarioResult => ({ id: status, title: '', source: { file: 'f' }, status, repeat: '', durationMs: 0,
+  const of = (status: Status, ...o: Observation['status'][]): ScenarioResult => ({ id: status, title: '', source: { file: 'f' }, status, required: true, repeat: '', durationMs: 0,
     steps: [{ step: 1, operation: 'A', transport: 'network', status, requests: [], observations: seen(...o) } as StepResult] });
   const s = summarize(9, [of('passed', 'passed', 'passed'), of('failed', 'passed', 'failed'), of('error'), of('partial', 'passed', 'skipped'), of('skipped'), of('not_applicable')]);
   assert.deepEqual([s.catalog, s.selected, s.applicable, s.passedShare], [9, 6, 5, 0.2]);
@@ -57,7 +57,7 @@ test('e2e --list: порядок постоянный, у команд тайм�
   assert.ok(a.result.scenarios.some((s: any) => s.id === 'inv/pay-part' && s.required && s.source.line > 0));
   const timer = a.result.scenarios.find((s: any) => !s.applicable);
   assert.match(timer.reason, /System/);
-  for (const args of [['--events'], ['--list', '--strict'], ['--scenario', 'нет/такого'], ['лишнее']])
+  for (const args of [['--events'], ['--list', '--strict'], ['--scenario', 'нет/такого'], ['--main', './cmd/нет'], ['--main', '../other'], ['лишнее']])
     assert.deepEqual(doc(...args).diagnostics.map((d: any) => d.code), ['cli.option'], args.join(' '));
 });
 
@@ -81,10 +81,11 @@ test('e2e: оплата и отказ через сеть — полностью
       p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { err += d; }); p.on('close', code => res({ code, out, err }));
     });
     const bin = join(TOOLS, 'bin/specscript.ts'), report = join(dir, 'r');
-    const [a, b, f] = await Promise.all([
+    const [a, b, f, m] = await Promise.all([
       start([bin, 'e2e', '--http', '--strict', '--json', '--scenario', 'inv/pay-part', '--scenario', 'inv/pay-zero', '--report-dir', report]),
       start([bin, 'e2e', '--strict', '--json', '--scenario', 'inv/pay-zero', '--scenario', 'inv/pay-flow', '--scenario', 'inv/pay-part']),
       start([join(TOOLS, 'src/testdata/e2e-faults.ts'), 'out/model.ir.json']),
+      start([bin, 'e2e', '--main', './cmd/vetclinic', '--strict', '--json', ...['inv/pay-zero', 'owner/register', 'owner/register-phone-taken', 'inv/pay-part'].flatMap(x => ['--scenario', x])]),
     ]);
     for (const x of [a, b]) {
       assert.equal(x.code, 0, x.out + x.err);
@@ -97,6 +98,14 @@ test('e2e: оплата и отказ через сеть — полностью
     assert.deepEqual(pay.requests[0], { method: 'POST', path: '/api/v1/invoices/{id}/pay', status: 200 });
     assert.deepEqual([...new Set(pay.observations.map((o: any) => o.source))].sort(), ['api', 'database', 'model', 'outbox', 'response']);
     assert.deepEqual([r.environment.clock, r.environment.auth, r.environment.server], ['controlled', 'headers', 'test']);
+
+    // штатный main: то, что зависит от часов, пропущено с причиной и не роняет --strict
+    assert.equal(m.code, 0, m.out + m.err);
+    const own = JSON.parse(m.out).result, by = Object.fromEntries(own.scenarios.map((x: any) => [x.id, x]));
+    assert.deepEqual([own.environment.server, own.environment.clock, own.environment.ids], ['project', 'system', 'database']);
+    assert.deepEqual(['inv/pay-zero', 'owner/register', 'owner/register-phone-taken', 'inv/pay-part'].map(x => by[x].status), ['passed', 'passed', 'passed', 'skipped']);
+    assert.match(by['inv/pay-part'].reason, /зависит от времени/);
+    assert.match(by['inv/pay-zero'].repeat, /--main \.\/cmd\/vetclinic/);
 
     assert.equal(f.code, 0, f.err);
     const got = JSON.parse(f.out);

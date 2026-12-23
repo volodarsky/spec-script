@@ -2,13 +2,13 @@
 // повторного чтения через API, базы и outbox; сверка с моделью целиком ловит и то, чего в then не написали.
 import { parseJsonExact, wireOf } from './bigint.ts';
 import { countPath, httpRoutes, queryString, routeOf, viewRouteOf, type Routes } from './http.ts';
-import { createdIdOf, DEFAULT_AT, ownerOf, stepWorlds, thenIds, viewOwnerOf, type CommandScenario, type Dict, type IR, type QueryScenario, type ReadScenario } from './lib.ts';
-import { traceCommand, traceFlow } from './check.ts';
+import { createdIdOf, DEFAULT_AT, idKind, ownerOf, stepWorlds, thenIds, viewOwnerOf, type CommandScenario, type Dict, type IR, type QueryScenario, type ReadScenario } from './lib.ts';
+import { observeRead, traceCommand, traceFlow } from './check.ts';
 import { difference } from './parity-cases.ts';
 import { comparable, unorderedLists, type Unordered } from './parity-compare.ts';
 import { agentParams } from './lib.ts';
 import { relatedCommands } from './impact.ts';
-import { loadProfile } from './rel.ts';
+import { buildRel, loadProfile } from './rel.ts';
 import { countersOf } from './e2e-go.ts';
 import { EnvironmentError, type Env } from './e2e-env.ts';
 import { partial, same, scenarioStatus, stepStatus, type E2EScenario, type E2EStep, type Observation, type Request, type ScenarioResult, type Source, type StepResult } from './e2e-plan.ts';
@@ -36,7 +36,7 @@ export async function send(base: string, method: string, path: string, actor: Ac
   return { status: r.status, body: parsed, ...(r.headers.get('location') ? { location: r.headers.get('location')! } : {}) };
 }
 
-export function runner(ir: IR, env: Env) {
+export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscript e2e --http --scenario ${id}`) {
   const profile = loadProfile(), routes: Routes = httpRoutes(ir), prefix: string = profile.api?.basePath ?? '';
   const unordered: Unordered = unorderedLists(ir, profile);
   // команды с кодом агента (impl/) модель целиком не предсказывает: проверяются только ожидания сценария
@@ -50,6 +50,31 @@ export function runner(ir: IR, env: Env) {
     if (x.flow) return { steps: traceFlow(ir, x.flow, x.point).map(o => o.kind === 'command' ? o.step : undefined) };
     const sc = x.steps[0].sc;
     return { steps: [sc.when ? traceCommand(ir, sc as CommandScenario, [sc.when.args], x.point).steps[0] : undefined] };
+  }
+
+  // последовательности базы — за id исходных записей: дальше база выдаёт те же числа, что и счётчики сценариев
+  const tables = env.server ? [] : buildRel(ir, profile).tables.filter(t => t.role === 'root' && idKind(ir, t.aggregate, profile) === 'number');
+  const sequences = (x: E2EScenario) => Object.entries(countersOf(x)).flatMap(([type, last]) => tables.filter(t => t.aggregate === type)
+    .map(t => ({ Table: t.name, Name: (t as any).hosted?.seq ?? '', Last: last })));
+
+  // Штатный сервер: часы системные, id — из базы, таймеры идут. Годится сценарий, который от этого не зависит:
+  // модель даёт тот же итог сейчас и в момент сценария, не создаёт записей с UUID и не трогает виды с таймерами.
+  const timed = new Set(Object.entries(ir.aggregates).filter(([, a]) => Object.values<any>(a.commands).some(c => c.timer || c.timerRun)).map(([t]) => t));
+  function unsuitable(x: E2EScenario): string | undefined {
+    if (Object.keys((x.flow ?? x.steps[0].sc as any).rules ?? {}).length) return 'внешние правила заданы в сценарии, штатный сервер спрашивает настоящие';
+    if (!x.steps.every(s => s.net)) return 'часть шагов не вызывается по HTTP';
+    const t = Object.keys((x.flow ?? x.steps[0].sc).given).find(g => timed.has(g));
+    if (t) return `у ${t} есть команды таймера: фоновый проход может изменить запись`;
+    const now = new Date().toISOString().slice(0, 19) + 'Z';
+    const at = (sc: any, moment?: string) => { const k = sc.when ? 'when' : sc.query ? 'query' : 'read'; return moment ? { ...sc, [k]: { ...sc[k], at: moment } } : sc; };
+    const view = (moment?: string) => x.flow
+      ? traceFlow(ir, { ...x.flow, steps: x.flow.steps.map(st => at(st, moment)) }, x.point)
+      : x.steps[0].sc.when ? traceCommand(ir, at(x.steps[0].sc, moment), [x.steps[0].sc.when.args], x.point).steps : observeRead(ir, at(x.steps[0].sc, moment), x.point);
+    let was: any, is: any;
+    try { was = view(); is = view(now); } catch { return 'модель не даёт итог на текущее время'; }
+    if (difference(was, is)) return 'итог зависит от времени, а часы штатного сервера не управляются';
+    const made: Dict[] = x.flow ? was.flatMap((o: Dict) => o.step?.created ?? []) : x.steps[0].sc.when ? was[0].created : [];
+    return made.some(c => idKind(ir, c.type, profile) !== 'number') ? 'создаёт записи с UUID: штатный сервер выдаёт случайные id' : undefined;
   }
 
   function commandObservations(x: E2EScenario, n: number, sc: CommandScenario, got: Dict, answer: Answer | undefined, want: Dict | undefined, created: { type: string; id: string; data: Dict }[]): Observation[] {
@@ -186,12 +211,14 @@ export function runner(ir: IR, env: Env) {
   return async function run(x: E2EScenario, index: number): Promise<ScenarioResult> {
     const began = performance.now(), steps: StepResult[] = [];
     const result = (extra: Partial<ScenarioResult> = {}): ScenarioResult => ({ id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) },
-      status: scenarioStatus(steps), repeat: `npx specscript e2e --http --scenario ${x.id}`, durationMs: Math.round(performance.now() - began), steps, ...extra });
+      status: scenarioStatus(steps), required: x.applicable && x.steps.every(s => s.net), repeat: repeat(x.id), durationMs: Math.round(performance.now() - began), steps, ...extra });
     if (!x.applicable) return result({ status: 'not_applicable', reason: x.reason, repeat: '' });
     let expected: Model;
     try { expected = model(x); } catch (e) { return result({ status: 'error', reason: `модель: ${(e as Error).message}` }); }
-    await env.stand.ask({ Op: 'given', Index: index });
-    await env.server.ask({ Start: true, Last: countersOf(x), Rules: (x.flow ?? x.steps[0].sc as any).rules ?? {} });
+    if (!env.server) { const why = unsuitable(x); if (why) return result({ status: 'skipped', reason: why, required: false }); }
+    await env.stand.ask({ Op: 'given', Index: index, Sequences: sequences(x) });
+    if (!env.server) await env.restart();   // после исходных данных: фоновые проходы штатного сервера стартуют вместе с ним
+    await env.server?.ask({ Start: true, Last: countersOf(x), Rules: (x.flow ?? x.steps[0].sc as any).rules ?? {} });
     const worlds = x.flow ? stepWorlds(ir, x.flow) : undefined;
     for (const [n, s] of x.steps.entries()) {
       const head = { step: n + 1, operation: s.operation, ...(s.title && { title: s.title }), transport: s.net ? 'network' as const : 'direct' as const };
@@ -205,7 +232,7 @@ export function runner(ir: IR, env: Env) {
       const named: { type: string; id: string; data: Dict }[] = sc.when && !('error' in sc.then) ? sc.then.created.map((c: Dict) =>
         ({ type: c.type, id: String(c.data.id ?? createdIdOf(ir, sc, type, c.type, c.nth, worlds?.[n])), data: c.data })) : [];
       const target = sc.when && !ir.aggregates[type].commands[sc.when.command].factory ? String(sc.when.on ?? thenIds(ir, sc.given, type, [{}])[0]) : undefined;
-      await env.server.ask({ At: op.at ?? DEFAULT_AT });
+      await env.server?.ask({ At: op.at ?? DEFAULT_AT });
       // курсор «после записи» знает только сервис: стенд отдаёт его до начала шага
       const cursor: string | undefined = s.net && sc.query?.after !== undefined && !sc.query.count ? (await env.stand.ask({ Op: 'cursor', Step: key })).cursor : undefined;
       const answer: { value?: Answer; error?: TransportError } = {};

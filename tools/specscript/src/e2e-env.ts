@@ -86,9 +86,16 @@ function migrations(): Dict[] {
 }
 
 export type Cleanup = { status: 'done' | 'failed'; reason?: string };
-export type Env = { base: string; stand: Peer; server: Peer; schema: string; restart: () => Promise<void>; close: () => Promise<Cleanup> };
+// server — тестовый сервер: им управляет прогон (часы, id, правила); нет — работает main проекта
+export type Env = { base: string; stand: Peer; server?: Peer; schema: string; restart: () => Promise<void>;   // запустить сервер заново
+  close: () => Promise<Cleanup> };
 
-export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) => void, started: (close: () => Promise<Cleanup>) => void): Promise<Env> {
+// Штатный main не следит за stdin, поэтому рядом — сторож: закрытый stdin (прогон закончился или убит) — SIGTERM всей группе.
+const GUARD = '"$0" </dev/null & p=$!; { cat >/dev/null; kill -TERM $p; } <&0 & wait $p; s=$?; trap "" TERM; kill -TERM 0; exit $s';
+
+// main — пакет Go с точкой запуска проекта (./cmd/vetclinic) и его переменные; нет — тестовый сервер
+export type Main = { pkg: string; env: (url: string, addr: string) => Record<string, string> };
+export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) => void, started: (close: () => Promise<Cleanup>) => void, main?: Main): Promise<Env> {
   const dir = mkdtempSync(join(tmpdir(), 'specscript-e2e-'));
   const peers: Peer[] = [];
   let closing: Promise<Cleanup> | undefined, stand: Peer | undefined, created = false;
@@ -122,7 +129,7 @@ export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) =
       catch (e) { throw new EnvironmentError(`сборка Go: ${String((e as any).stderr || (e as Error).message).trim()}`); }
     };
     await build(['test', '-overlay', overlay, '-c', '-o', bin.stand, './tests']);
-    await build(['build', '-overlay', overlay, '-o', bin.server, `./cmd/${SERVER}`]);
+    await build(main ? ['build', '-o', bin.server, main.pkg] : ['build', '-overlay', overlay, '-o', bin.server, `./cmd/${SERVER}`]);
     const env = { ...process.env, SPEC_VIA: '' };
     stand = new Peer('стенд', bin.stand, ['-test.run=^TestSpecScriptE2E$', '-test.timeout=0'], join(cwd, 'tests'),
       { ...env, SPEC_PG_URL: String(own), SPEC_E2E_ADMIN: admin, SPEC_E2E_DB: name, SPEC_E2E_DIR: dir });
@@ -131,22 +138,26 @@ export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) =
     await stand.ask({ Op: 'init', Migrations: chain }, 60_000);
     created = true;
     const result = { base: '', stand, schema: chain.length ? `миграции: ${chain.length}` : 'схема модели, миграций нет', close } as Env;
+    let running: Peer | undefined;
     result.restart = async () => {
+      if (running) { await running.stop(12_000); peers.splice(peers.indexOf(running), 1); running = undefined; }
       // порт мог занять другой процесс между выбором и запуском: тогда — другой порт
       for (let attempt = 1; ; attempt++) {
         const addr = `127.0.0.1:${await freePort()}`;
-        const server = new Peer('сервер', bin.server, [], cwd, { ...env, SPEC_E2E_URL: String(own), SPEC_E2E_ADDR: addr });
+        const server = main ? new Peer('сервер', '/bin/sh', ['-c', GUARD, bin.server], cwd, { ...env, ...main.env(String(own), addr) })
+          : new Peer('сервер', bin.server, [], cwd, { ...env, SPEC_E2E_URL: String(own), SPEC_E2E_ADDR: addr });
         peers.push(server);
         try { await ready(server, `http://${addr}`); } catch (e) {
           await server.stop();
           if (attempt < 3 && /address already in use/.test((e as Error).message)) continue;
           throw e;
         }
-        result.server = server; result.base = `http://${addr}`;
+        running = server; result.base = `http://${addr}`;
+        if (!main) result.server = server;
         return;
       }
     };
-    await result.restart();
+    if (!main) await result.restart();   // main проекта — на каждый сценарий: таймеры стартуют вместе с ним
     return result;
   } catch (e) { await close(); throw e; }
 }

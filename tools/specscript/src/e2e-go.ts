@@ -100,6 +100,7 @@ type e2eMsg struct {
   Error string
   Created []specrt.Ref
   Migrations []pgrt.Migration
+  Sequences []struct { Table, Name string; Last int64 }
 }
 
 func e2eGiven(h *harness, index int) []specrt.Ref {
@@ -180,6 +181,8 @@ func TestSpecScriptE2E(t *testing.T) {
   // прогон убит — убрать и временный каталог: больше некому
   defer func() { if !dropped { _ = drop(); _ = os.RemoveAll(os.Getenv("SPEC_E2E_DIR")) } }()
 
+  var seqs *pgxpool.Pool   // соединение прогона к своей базе
+  defer func() { if seqs != nil { seqs.Close() } }()
   var pending *e2eMsg
   recv := func() (e2eMsg, bool) {
     if pending != nil { m := *pending; pending = nil; return m, true }
@@ -209,13 +212,17 @@ func TestSpecScriptE2E(t *testing.T) {
           continue
         }
       }
-      db.Close()
+      seqs = db
       emit(map[string]any{"ok": true})
     case "given":
       t.Run("сценарий", func(t *testing.T) {
         h := newHarness(t)
         if _, memory := h.st.(*domain.MemStore); memory { t.Fatal("стенд без Postgres, выполните specscript gen") }
         refs := e2eGiven(h, m.Index)
+        // записи given — со своими id: последовательности базы продолжают их, как после обычных вставок
+        for _, s := range m.Sequences {
+          if _, err := seqs.Exec(ctx, "SELECT setval(coalesce(nullif($2, '')::regclass, pg_get_serial_sequence($1, 'id')::regclass), $3, true)", s.Table, s.Name, s.Last); err != nil { t.Fatal(err) }
+        }
         emit(map[string]any{"ok": true})
         for {
           m, _ := recv()
