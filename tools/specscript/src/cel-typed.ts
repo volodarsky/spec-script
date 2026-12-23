@@ -41,6 +41,8 @@ export type Step = { path: string; owner: string; member: string; kind: 'field' 
 // Место назначения (поле, поле события, параметр вызова) знает вызывающий: он и пишет сообщение целиком —
 // «<value>, а <место> <wants>»: «input.userId — ссылка на User, а поле teamId ссылается на Team».
 // path — место внутри значения назначения: «[].amount» для поля amount элемента списка (пусто — само назначение).
+// место ошибки разбора в тексте выражения (свойство at у Error)
+export type ErrorPlace = { expr: string; start: number; end: number };
 export class KindMismatch extends Error {
   readonly value: string; readonly wants: string; readonly path: string;
   constructor(message: string, value: string, wants: string, path = '') { super(message); this.value = value; this.wants = wants; this.path = path; }
@@ -307,7 +309,11 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
     const union = (...xs: R[]) => [...new Set(xs.flatMap(x => x.sources))];
 
     const spanned = (n: any, r: R): R => (r.span || n?.start === undefined ? r : { ...r, span: [n.start, n.end] });
-    function go(n: any): R { return spanned(n, go0(n)); }
+    // ошибка помнит самый узкий узел, на котором возникла: по нему модель показывает место внутри строки (cel-place.ts)
+    const placed = (n: any, fn: () => R): R => {
+      try { return fn(); } catch (e: any) { if (e instanceof Error && !(e as any).at && n?.start !== undefined) (e as any).at = { expr, start: n.start, end: n.end } satisfies ErrorPlace; throw e; }
+    };
+    function go(n: any): R { return placed(n, () => spanned(n, go0(n))); }
     function go0(n: any): R {
       switch (n.op) {
         case 'value':
@@ -538,7 +544,7 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
       return fail(`функция ${name}() не поддержана`);
     }
 
-    function typed(n: any, t: T | undefined): R { return spanned(n, typed0(n, t)); }
+    function typed(n: any, t: T | undefined): R { return placed(n, () => spanned(n, typed0(n, t))); }
     function typed0(n: any, t: T | undefined): R {
       if (t?.k === 'enum' && n.op === 'value' && typeof n.args === 'string') return literalAs(n, t);
       if (t?.k === 'list' && n.op === 'list') {

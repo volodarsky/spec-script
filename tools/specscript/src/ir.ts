@@ -16,6 +16,7 @@ import { expandRules, mapExprs, type Rules } from './rules.ts';
 import { dependencies, freeIdentifiers, visitCommand } from './dependencies.ts';
 import { sitesAt, eventFieldType, type ScopedExpr } from './expr-scope.ts';
 import { KindMismatch, refOf, writeConflict } from './cel-typed.ts';
+import { placeIn, reasonOf, sameFault } from './cel-place.ts';
 
 // Тип Go одинаков у обоих диапазонов. В API и событиях поле без @bigint может потерять точность.
 const fullInt = (t: T): boolean => t.k === 'ptr' || t.k === 'list' ? fullInt(t.of) : t.k === 'int' && !!t.big;
@@ -76,7 +77,33 @@ export function buildIR(program: Program, source = 'tsp') {
   const orig = (e: string) => srcOf.get(e) ?? e;
   const report = (message: string, target: any) => {
     for (const [x, o] of srcOf) if (message.includes(`«${x}»`)) message = message.replaceAll(`«${x}»`, `«${o}»`);
+    // правило с ошибкой используют несколько команд: место одно — сообщение одно
+    if (target?.file && problems.some(p => p.message === message && p.target?.file === target.file && p.target.pos === target.pos)) return;
     problems.push({ message, target });
+  };
+
+  // Ошибка в CEL: место внутри строки. Ошибку самого @rule или @let показывает его определение — один раз, а не каждое
+  // место использования
+  type By = { cg: ReturnType<typeof createCelGo>; scope: Scope; owner: string; command?: string };
+  const ruleText = new Map<string, string>();   // «Агрегат.правило» -> выражение, как написано
+  const celProblem = (e: any, expr: string, node: any, say: (m: string) => string = m => m, by?: By) => {
+    const rules: Rules = by ? ir.aggregates[by.owner]?.rules ?? {} : {}, lets: Rules = by?.command ? ir.aggregates[by.owner].commands[by.command].lets ?? {} : {};
+    const seen = new Set<string>();
+    type Guilty = { e: any; name: string; kind: 'rule' | 'let'; expr: string; written: string };
+    const guilty = (text: string): Guilty | undefined => {
+      let names: string[];
+      try { names = freeIdentifiers(text).map(r => r.name).filter(n => Object.hasOwn(rules, n) || Object.hasOwn(lets, n)); } catch { return; }
+      for (const name of names) if (!seen.has(name)) {
+        seen.add(name);
+        const kind = Object.hasOwn(lets, name) ? 'let' : 'rule', x = (kind === 'let' ? lets : rules)[name].expr;
+        const written = kind === 'let' ? (lets[name] as any).src ?? x : ruleText.get(`${by!.owner}.${name}`) ?? x;
+        try { by!.cg.translate(x, by!.scope); } catch (y: any) { if (sameFault(e, expr, y, x)) return guilty(written) ?? { e: y, name, kind, expr: x, written }; }
+      }
+    };
+    const g = by && guilty(orig(expr));
+    if (!g) return report(say(e.message), placeIn(node, orig(expr), expr, e.at));
+    const at = g.kind === 'let' ? letNode(ops.get(`${by!.owner}.${by!.command}`)!, g.name) : decNode(aggModels.get(by!.owner)!, 'rule', ([n]) => n === g.name);
+    report(`${by!.owner}${g.kind === 'let' ? `.${by!.command}` : ''}: @${g.kind} «${g.name}» — ${reasonOf(g.e, g.expr)}`, placeIn(at, g.written, g.expr, g.e.at));
   };
 
   // узел конкретного декоратора — чтобы ошибка подсвечивалась на нём, а не на всей модели
@@ -1024,7 +1051,7 @@ export function buildIR(program: Program, source = 'tsp') {
     const refsOf = new Map<string, string[]>();
     for (const [rn, r] of Object.entries(rules)) {
       try { refsOf.set(rn, [...new Set(freeIdentifiers(r.expr).map(x => x.name).filter(x => Object.hasOwn(rules, x)))]); }
-      catch (e: any) { report(`${aName}: @rule «${rn}» — ошибка в выражении CEL «${r.expr}»: ${e.message}`, decNode(m, 'rule', ([n]) => n === rn)); }
+      catch (e: any) { report(`${aName}: @rule «${rn}» — ошибка в выражении CEL «${r.expr}»: ${e.message}`, placeIn(decNode(m, 'rule', ([n]) => n === rn), r.expr, r.expr)); }
     }
     // цикл — с путём, один раз на цикл, даже если правило нигде не используется
     const state = new Map<string, 'open' | 'done'>(), cycles = new Set<string>();
@@ -1040,6 +1067,7 @@ export function buildIR(program: Program, source = 'tsp') {
       state.set(rn, 'done');
     };
     for (const rn of Object.keys(rules)) visit(rn, []);
+    for (const [rn, r] of Object.entries(rules)) ruleText.set(`${aName}.${rn}`, r.expr);
     if (!Object.keys(rules).length || cycles.size) continue;   // цикл уже показан: раскрытие дало бы ту же ошибку ещё раз
     const src: Record<string, string> = {};
     try {
@@ -1113,6 +1141,7 @@ export function buildIR(program: Program, source = 'tsp') {
   if (!problems.length) {
     const cg = createCelGo(withInputs(ir), pascal);
     let hint = (e: string) => e;
+    let owner = '', command: string | undefined;   // чьи выражения проверяются: @rule агрегата и @let команды
     const at = sitesAt(ir);
     // место выражения: область имён, ожидаемый тип и проверенное снаружи условие — из expr-scope.ts
     // ссылка известного вида пишется в ссылку на другой агрегат: откуда (значение) → куда (место по сайту)
@@ -1134,7 +1163,7 @@ export function buildIR(program: Program, source = 'tsp') {
       catch (e: any) {
         if (e instanceof KindMismatch) {
           const op = s.owner.kind === 'command' ? `${s.owner.aggregate}.${s.owner.name}: ` : '';
-          return report(`${op}${e.value}, а ${destOf(s.site, e.path)} ${e.wants}`, node);
+          return report(`${op}${e.value}, а ${destOf(s.site, e.path)} ${e.wants}`, placeIn(node, orig(s.expr), s.expr, (e as any).at));
         }
       }
       celCheck(s.expr, s.scope, node, want ?? (s.want && cg.goOf(s.want)), s.want, s.assume);
@@ -1142,11 +1171,12 @@ export function buildIR(program: Program, source = 'tsp') {
     const celCheck = (expr: string, scope: Scope, node: any, want?: string, wantT?: T, assume?: string) => {
       try {
         const t = cg.translate(expr, scope, wantT, assume);
-        if (want && cg.goOf(t.type) !== want && want !== '*' + cg.goOf(t.type)) report(`CEL «${expr}»: ожидался ${want}, получено ${cg.goOf(t.type)}`, node);
-      } catch (e: any) { report(hint(e.message), node); }
+        if (want && cg.goOf(t.type) !== want && want !== '*' + cg.goOf(t.type)) report(`CEL «${expr}»: ожидался ${want}, получено ${cg.goOf(t.type)}`, placeIn(node, orig(expr), expr));
+      } catch (e: any) { celProblem(e, expr, node, hint, { cg, scope, owner, command }); }
     };
     for (const [aName, a] of Object.entries<any>(ir.aggregates)) {
       const m = aggModels.get(aName)!;
+      owner = aName; command = undefined;
 
       // связь в @derived (и @invariant) — понятной ошибкой: они вычисляются без хранилища
       const noRels = (e: string) => {
@@ -1162,6 +1192,7 @@ export function buildIR(program: Program, source = 'tsp') {
       for (const [cName, c] of Object.entries<any>(a.commands)) {
         const op = ops.get(`${aName}.${cName}`)!, op0 = `${aName}.${cName}`;
         const before = problems.length;
+        command = cName;
         // фабрика: self нет (агрегат ещё создаётся), связи — только по параметрам; creates видит self — новый агрегат
         // @hasMany — только чтение, по состоянию до команды (в фабрике агрегата ещё нет — и связанных с ним тоже)
         for (const rn of Object.keys(c.relations ?? {})) if (a.hasMany?.[rn]) report(`${aName}.${cName}: связь параметра «${rn}» — имя уже занято @hasMany агрегата`, op);
@@ -1201,7 +1232,13 @@ export function buildIR(program: Program, source = 'tsp') {
             const t = cg.translate(s.expr, s.scope);
             if (t.type.k === 'ptr' && !/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$/.test(l.expr.trim()))
               report(`${aName}.${cName}: @let «${ln}» — необязательное значение: только поле целиком (input.note), иначе задайте значение по умолчанию через has()`, node);
-          } catch (e: any) { report(`${aName}.${cName}: @let «${ln}» — ${hint(e.message)}`, node); }
+          } catch (e: any) {
+            // виновато значение, на которое ссылается это, или @rule — ошибка на нём
+            const text = l.src ?? l.expr;
+            const own = !freeIdentifiers(text).some(r => Object.hasOwn(c.lets, r.name) || Object.hasOwn(a.rules ?? {}, r.name));
+            if (own) report(`${aName}.${cName}: @let «${ln}» — ${hint(reasonOf(e, l.expr))}`, placeIn(node, text, l.expr, e.at));
+            else celProblem(e, l.expr, node, m => `${aName}.${cName}: @let «${ln}» — ${hint(m)}`, { cg, scope: s.scope, owner: aName, command: cName });
+          }
         }
         for (const [bi, b] of c.branches.entries()) {
           const br = `${op0}#${bi}`;
@@ -1210,7 +1247,8 @@ export function buildIR(program: Program, source = 'tsp') {
           if (b.when) celAt(at(`${br}.when`, b.when), node);
           // when ветки уже проверен: has() в нём открывает необязательные связи и значения в set, creates и args
           for (const [f, e] of Object.entries<string>(b.set ?? {})) {
-            const where = simple ? decNode(op, 'effect', ([fl]) => fl === f) : node;
+            // общий @effect команды с ветками — на нём, а не на каждой ветке
+            const shared = decNode(op, 'effect', ([fl, x]) => fl === f && x === orig(e)), where = simple ? decNode(op, 'effect', ([fl]) => fl === f) : shared === op ? node : shared;
             if (!a.fields[f]) report(`${aName}.${cName}: ${simple ? '@effect' : 'set'} — у ${aName} нет поля «${f}»`, where);
             else celAt(at(`${br}.set.${f}`, e), where);
           }
@@ -1337,7 +1375,7 @@ export function buildIR(program: Program, source = 'tsp') {
       // when уже проверено: has() в нём сужает необязательные значения в to, text, link, key
       const typeOf = (k: string) => {
         const s = at(`@${kind}#${ni}(${n.event}).${k}`, n[k]);
-        try { return cg.goOf(cg.translate(s.expr, s.scope, undefined, s.assume).type); } catch (e: any) { report(e.message, node); return undefined; }
+        try { return cg.goOf(cg.translate(s.expr, s.scope, undefined, s.assume).type); } catch (e: any) { celProblem(e, n[k], node); return undefined; }
       };
       for (const [k, want] of [['when', ['bool']], ['to', ['string', '*string', '[]string', '[]*string']], ['text', ['string']], ['link', ['string']], ['key', ['string']]] as const) {
         if (k !== 'when' && typeof n[k] !== 'string' && n[k] !== undefined) continue;
@@ -1372,8 +1410,11 @@ export function buildIR(program: Program, source = 'tsp') {
         const check = (site: string, expr: string, node: any) => {
           try {
             const t = cg.translate(expr, at(site, expr).scope);
-            if (t.type.k !== 'bool') report(`CEL «${expr}»: ожидался bool, получено ${cg.goOf(t.type)}`, node);
-          } catch (e: any) { report(e.message.includes('неизвестная переменная «self»') ? `${aName}.${vName}: в @guard представления нет self — проверка до выборки (условие на агрегаты — в @filter)` : paramRel(e.message), node); }
+            if (t.type.k !== 'bool') report(`CEL «${expr}»: ожидался bool, получено ${cg.goOf(t.type)}`, placeIn(node, orig(expr), expr));
+          } catch (e: any) {
+            celProblem(e, expr, node, m => m.includes('неизвестная переменная «self»') ? `${aName}.${vName}: в @guard представления нет self — проверка до выборки (условие на агрегаты — в @filter)` : paramRel(m),
+              { cg, scope: at(site, expr).scope, owner: aName });
+          }
         };
         // guard: связи параметров; filter: сам агрегат и его связи
         (v.guards ?? []).forEach((g: any, i: number) => check(`${vs}.@guard#${i}`, g.expr, decNode(op, 'guard', ([e]) => e === orig(g.expr))));
@@ -1383,7 +1424,7 @@ export function buildIR(program: Program, source = 'tsp') {
           const names = [...S.keys.map((k: any) => k.name), ...S.totals.map((t: any) => t.name)];
           for (const n of new Set(names.filter((n: string, i: number) => names.indexOf(n) !== i))) report(`${aName}.${vName}: сводка — имя «${n}» дважды`, op);
           const gbNode = decNode(op, 'groupBy'), totNode = decNode(op, 'totals');
-          const typeOf = (site: string, e: string, node: any) => { try { return cg.translate(e, at(site, e).scope).type; } catch (err: any) { report(paramRel(err.message), node); return undefined; } };
+          const typeOf = (site: string, e: string, node: any) => { try { return cg.translate(e, at(site, e).scope).type; } catch (err: any) { celProblem(err, e, node, paramRel); return undefined; } };
           for (const [ki, k] of S.keys.entries()) {
             if (k.expr) {
               // ключ-выражение: тип — как у поля строки; отрезок даты — от даты или момента (в поясе проекта)
@@ -1450,8 +1491,8 @@ export function buildIR(program: Program, source = 'tsp') {
               if (fullInt(t.type) && !fullInt(cg.fromField(pm[f])))
                 report(`${vs}: @project — ${v.projection.model}.${f} получает «${e}» во всём диапазоне int64, добавьте @bigint`, decNode(op, 'project'));
               if (cg.goOf(t.type) !== cg.goOf(cg.fromField(pm[f])) && '*' + cg.goOf(t.type) !== cg.goOf(cg.fromField(pm[f])))
-                report(`CEL «${e}»: ожидался ${cg.goOf(cg.fromField(pm[f]))} (${v.projection.model}.${f}), получено ${cg.goOf(t.type)}`, decNode(op, 'project'));
-            } catch (x: any) { report(paramRel(x.message), decNode(op, 'project')); }
+                report(`CEL «${e}»: ожидался ${cg.goOf(cg.fromField(pm[f]))} (${v.projection.model}.${f}), получено ${cg.goOf(t.type)}`, placeIn(decNode(op, 'project'), orig(e), e));
+            } catch (x: any) { celProblem(x, e, decNode(op, 'project'), paramRel); }
           }
           for (const [f, fd] of Object.entries<any>(pm)) if (!fd.optional && !(f in v.projection.fields)) report(`${aName}.${vName}: @project — нет поля «${f}» проекции ${v.projection.model}`, decNode(op, 'project'));
         }
@@ -1467,7 +1508,7 @@ export function buildIR(program: Program, source = 'tsp') {
         try {
           const t = cg.translate(g, at(`${aName}.@readGuard#${gi}`, g).scope);
           if (t.type.k !== 'bool') report(`CEL «${g}»: ожидался bool, получено ${cg.goOf(t.type)}`, decNode(aggModels.get(aName)!, 'readGuard', ([e]) => e === orig(g)));
-        } catch (e: any) { report(e.message, decNode(aggModels.get(aName)!, 'readGuard', ([x]) => x === orig(g))); }
+        } catch (e: any) { celProblem(e, g, decNode(aggModels.get(aName)!, 'readGuard', ([x]) => x === orig(g)), undefined, { cg, scope: at(`${aName}.@readGuard#${gi}`, g).scope, owner: aName }); }
       }
   }
 
