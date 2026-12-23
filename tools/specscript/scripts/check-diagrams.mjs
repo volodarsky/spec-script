@@ -17,6 +17,9 @@ async function pageAt(width, javaScriptEnabled = true) {
   return page;
 }
 
+// появление ждём: после перехода на другую страницу она ещё разбирается (на загруженной машине — заметно)
+const visible = locator => locator.waitFor({ state: 'visible' });
+
 async function collisions(page, selector) {
   return page.locator(selector).evaluateAll(nodes => nodes.flatMap(parent => {
     const boxes = [...parent.querySelectorAll('rect:not(.erd-hit)')].map(e => e.getBoundingClientRect());
@@ -71,21 +74,21 @@ try {
   await rule.locator('a[href="#pay"]').click();
   await page.locator('a[href="#evidence-invoice-pay-guard-overpayment"]').click();
   const proof = page.locator('.check-examples[open] li:has(> #evidence-invoice-pay-guard-overpayment:target)');
-  assert.ok(await proof.locator('a[href="scenarios.html#sc-inv-pay-change"]').isVisible());
-  assert.ok(await proof.locator('a[href="scenarios.html#sc-inv-overpay-limit"]').isVisible());
+  await visible(proof.locator('a[href="scenarios.html#sc-inv-pay-change"]'));
+  await visible(proof.locator('a[href="scenarios.html#sc-inv-overpay-limit"]'));
   assert.equal(await proof.locator('a[href="scenarios.html#sc-inv-pay-zero"]').count(), 0);
   await search.fill('несуществующее слово');
   assert.equal(await results.count(), 0);
   assert.match(await page.locator('.model-search output').innerText(), /Совпадений нет/);
   await search.press('Escape');
-  assert.ok(await page.locator('aside .toc').isVisible());
+  await visible(page.locator('aside .toc'));
   const invoice = page.locator('.toc li:has(> a[href="#invoice"])');
   assert.ok(await invoice.locator('ol').isHidden());
   await invoice.locator('.sub-toggle').click();
-  assert.ok(await invoice.locator('a[href="#invoice-states"]').isVisible());
+  await visible(invoice.locator('a[href="#invoice-states"]'));
   for (const id of ['sc-inv-pay-change', 'sc-inv-overpay-limit', 'sc-inv-pay-flow.2']) {
     await proof.locator('a[href="scenarios.html#' + id + '"]').click();
-    assert.ok(await page.locator('article[id="' + id + '"]:target').isVisible());
+    await visible(page.locator('article[id="' + id + '"]:target'));
     await page.goto(file(vet, 'model') + '#evidence-invoice-pay-guard-overpayment');
   }
   // прежний адрес проверки (по номеру) ведёт к ней же
@@ -119,7 +122,7 @@ try {
     const action = page.locator(`.fsm[aria-label="Все статусы ${agg}"] a[data-branches]`).last();
     await action.focus();
     await page.keyboard.press('Enter');
-    assert.ok(await page.locator('figure:target').isVisible());
+    await visible(page.locator('figure:target'));
     await page.goto(file(project, 'schema') + '#er-map');
     const cards = page.locator('.erd-node');
     assert.deepEqual(await collisions(page, '.erd-canvas'), []);
@@ -184,35 +187,35 @@ try {
     assert.ok(await flow.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth));
     assert.match(await flow.locator('.outcome').last().innerText(), /К оплате — 0\s₽/);
     await flow.locator('a[href="#sc-inv-pay-flow.2"]').click();
-    assert.ok(await reader.locator('.step:target').isVisible());
+    await visible(reader.locator('.step:target'));
     await flow.locator('.operation').nth(1).click();
-    assert.ok(await reader.locator('#pay:target').isVisible());
+    await visible(reader.locator('#pay:target'));
     await reader.locator('a[href="#evidence-invoice-pay-guard-overpayment"]').click();
-    assert.ok(await reader.locator('.check-examples[open] li:has(> #evidence-invoice-pay-guard-overpayment:target)').isVisible());
+    await visible(reader.locator('.check-examples[open] li:has(> #evidence-invoice-pay-guard-overpayment:target)'));
   }
   await plain.goto(file(vet, 'model'));
-  assert.ok(await plain.locator('aside .toc').isVisible());
+  await visible(plain.locator('aside .toc'));
   assert.ok(await plain.locator('#model-query').isHidden());
   await plain.locator('a[href="#evidence-invoice-pay-guard-overpayment"]').click();
   assert.ok(await plain.locator('.check-examples[open] #evidence-invoice-pay-guard-overpayment:target').count());
   await plain.locator('#model-contexts + ul a[href="#clinic"]').click();
   await plain.locator('.concept-edge[data-from=Clinic][data-to=Staff]').click();
   await plain.locator('.concept-list a[href="schema.html#t-clinic_staff_role"]').click();
-  assert.ok(await plain.locator('#t-clinic_staff_role:target').isVisible());
+  await visible(plain.locator('#t-clinic_staff_role:target'));
   await plain.locator('#t-clinic_staff_role + p a[href="model.html#clinic"]').click();
-  assert.ok(await plain.locator('#clinic:target').isVisible());
+  await visible(plain.locator('#clinic:target'));
   assert.ok(await plain.locator('.fsm-path').count() > 0);
   await plain.locator('.fsm[aria-label="Все статусы Invoice"] a[data-branches]').first().click();
-  assert.ok(await plain.locator('figure:target').isVisible());
+  await visible(plain.locator('figure:target'));
   await plain.goto(file(vet, 'schema'));
   await plain.locator('#erd-invoice_lines > a').click();
-  assert.ok(await plain.locator('#er-invoice_lines').isVisible());
+  await visible(plain.locator('#er-invoice_lines'));
   await plain.goto(file(lab, 'model') + '#case');
   await plain.locator('main a[href="schema.html#t-kno_case"]').last().click();
   await plain.locator('#t-kno_case + p a[href="#t-kno_case--review"]').click();
-  assert.ok(await plain.locator('#t-kno_case--review:target').isVisible());
+  await visible(plain.locator('#t-kno_case--review:target'));
   await plain.locator('#t-kno_case--review + p a[href="model.html#review"]').click();
-  assert.ok(await plain.locator('#review:target').isVisible());
+  await visible(plain.locator('#review:target'));
   // Покрытие автомата (1.27): стрелка «выставлен → оплачен» — две ветки разных команд, пример есть у каждой;
   // из ветки «частично оплачен → оплачен» — к шагу 3 оплаты по частям и назад. С JavaScript и без, широкий экран и телефон.
   for (const reader of [page, mobile, plain]) {
@@ -223,8 +226,8 @@ try {
     assert.match(await both.locator('text.share').textContent(), /^подтверждено 2 из 2$/);
     assert.match(await both.getAttribute('aria-label'), /подтверждено 2 из 2/);
     await both.click();
-    assert.ok(await reader.locator('#fsm-Invoice-edge-0').isVisible());
-    assert.ok(await reader.locator('#fsm-Invoice-edge-2').isVisible());
+    await visible(reader.locator('#fsm-Invoice-edge-0'));
+    await visible(reader.locator('#fsm-Invoice-edge-2'));
     assert.match(await reader.locator('#fsm-Invoice-edge-0 .witness').innerText(), /Вся сумма сразу/);
     assert.match(await reader.locator('#fsm-Invoice-edge-2 .witness').innerText(), /Подтверждено сценариями/);
     if (reader !== plain) assert.equal(await reader.locator('.lane.selected').count(), 2);
@@ -234,10 +237,10 @@ try {
       'scenarios.html#sc-inv-pay-flow.3');
     await lane.locator('.witness a[href="scenarios.html#sc-inv-pay-flow.3"]').click();
     assert.ok(reader.url().endsWith('scenarios.html#sc-inv-pay-flow.3'));
-    assert.ok(await reader.locator('.step:target').isVisible());
+    await visible(reader.locator('.step:target'));
     await reader.goBack();
     assert.ok(reader.url().endsWith('model.html#fsm-Invoice-edge-5'));
-    assert.ok(await reader.locator('#fsm-Invoice-edge-5').isVisible());
+    await visible(reader.locator('#fsm-Invoice-edge-5'));
     assert.ok(await reader.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
   // Колонка на схеме: кто её использует; без JavaScript — ссылка на ту же запись в списке таблиц
@@ -245,8 +248,8 @@ try {
     await reader.goto(file(vet, 'schema') + '#erd-invoice');
     await reader.locator('#erd-invoice .erd-col[href="#erc-invoice-paid"]').click();
     const used = reader.locator('.erd output .erd-uses');
-    assert.ok(await used.locator('a[href="model.html#pay"]').first().isVisible());
-    assert.ok(await used.locator('a[href="model.html#clinicrevenue"]').isVisible());
+    await visible(used.locator('a[href="model.html#pay"]').first());
+    await visible(used.locator('a[href="model.html#clinicrevenue"]'));
     assert.equal(await reader.locator('.erd-col.picked').count(), 1);
     assert.equal(await reader.locator('#erc-invoice-paid').count(), 1);
     await reader.locator('#erd-invoice .erd-col[href="#erc-invoice-total"]').click();
@@ -254,7 +257,7 @@ try {
     assert.ok(await reader.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
   await plain.goto(file(vet, 'schema') + '#erc-invoice-paid');
-  assert.ok(await plain.locator('#erc-invoice-paid').isVisible());
+  await visible(plain.locator('#erc-invoice-paid'));
   // общая таблица двух агрегатов: запросы обоих, индексы и проверки таблицы
   await page.goto(file(lab, 'schema') + '#er-kno_case');
   const joint = page.locator('#er-kno_case');
@@ -288,7 +291,7 @@ try {
   await plain.goto(file(vet, 'model') + '#invoice-states');
   assert.equal(await plain.locator('.fsm-filter:visible').count(), 0);
   await plain.locator('.paths summary').first().click();
-  assert.ok(await plain.locator('[data-path="inv/pay-flow"]').isVisible());
+  await visible(plain.locator('[data-path="inv/pay-flow"]'));
   // отказ в пути: статус, в котором команда отказала, выделен
   await page.goto(file(lab, 'model'));
   const refusal = page.locator('.paths li[data-refused][data-at]').first(), at = await refusal.getAttribute('data-at');
