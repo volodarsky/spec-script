@@ -8,13 +8,15 @@ import { withInputs } from './cel-go.ts';
 import { stepDetail } from './check.ts';
 import { nextCommands, type Action } from './explore-inputs.ts';
 import { propertyScope } from './expr-scope.ts';
-import { createsOf, DEFAULT_AT, eachesOf, ownerOf, refParams, type CommandScenario, type Dict, type IR } from './lib.ts';
+import { createsOf, DEFAULT_AT, eachesOf, ownerOf, refParams, type CommandScenario, type Dict, type IR, type Scenario } from './lib.ts';
 import type { LoadedScenarios } from './check.ts';
 import { expandRules } from './rules.ts';
 import { createSimulator, type Step, type World } from './simulator/simulator.ts';
 
 export type Property = { id: string; aggregate: string; expr: string };
-export type PropertyResult = { property: string; checked: number; unverified: number; reasons: string[]; given: string[] };
+export type PropertyResult = { property: string; checked: number; unverified: number; reasons: string[];
+  given: string[];   // сценарии, чьи исходные данные уже против свойства
+  initial: { checked: number; unverified: number; reasons: string[] } };   // проверки исходных данных — отдельно от проверок после команд
 export type Broken = { property: Property; record: string; before: Dict; after: Dict };
 export type PropertyCheck = ReturnType<typeof propertyCheck>;
 
@@ -60,9 +62,10 @@ export function propertyCheck(ir: IR, texts: string[]) {
     return hit;
   };
   const sim = createSimulator({ ...ir, properties } as IR);
-  const results: PropertyResult[] = properties.map(p => ({ property: p.id, checked: 0, unverified: 0, reasons: [], given: [] }));
+  const results: PropertyResult[] = properties.map(p => ({ property: p.id, checked: 0, unverified: 0, reasons: [], given: [], initial: { checked: 0, unverified: 0, reasons: [] } }));
+  const unknown = (r: { unverified: number; reasons: string[] }, why: string) => { r.unverified++; if (!r.reasons.includes(why) && r.reasons.length < 5) r.reasons.push(why); };
   const test = (world: World, p: Property, id: string, at: string): boolean | string => {
-    try { return sim.holds(world, p.aggregate, id, p.id, at); }
+    try { sim.at(at); return sim.holds(world, p.aggregate, id, p.id, at); }
     catch (e) { return (e as Error).message.replace(/^[^:]*CEL[^:]*: /, ''); }
   };
   return {
@@ -74,17 +77,32 @@ export function propertyCheck(ir: IR, texts: string[]) {
       let found: Broken | undefined;
       for (const [i, p] of properties.entries()) for (const id of Object.keys(after[p.aggregate] ?? {})) {
         const r = results[i]!, v = test(after, p, id, at);
-        if (typeof v === 'string') { r.unverified++; if (!r.reasons.includes(v) && r.reasons.length < 5) r.reasons.push(v); continue; }
+        if (typeof v === 'string') { unknown(r, v); continue; }
         r.checked++;
         if (v || found || (before[p.aggregate]?.[id] && test(before, p, id, at) === false)) continue;
         found = { property: p, record: id, before, after };
       }
       return found;
     },
-    // нарушено уже в исходных данных сценария: сами данные противоречат свойству
-    given(world: World, scenario: string, at = DEFAULT_AT) {
-      for (const [i, p] of properties.entries())
-        if (!results[i]!.given.includes(scenario) && Object.keys(world[p.aggregate] ?? {}).some(id => test(world, p, id, at) === false)) results[i]!.given.push(scenario);
+    // Исходные данные сценария (любого: команда, запрос, чтение; у сценария с шагами — до первого шага) сами противоречат
+    // свойству. Мир — как строит его check. Ответ — почему данные не построить
+    given(sc: Scenario): string | undefined {
+      let problem: string | undefined;
+      sim.begin(sc);
+      const world = sim.buildWorld(sc, m => { problem ??= m; }), at = (sc.when ?? sc.query ?? sc.read)?.at ?? DEFAULT_AT;
+      if (!world) return problem ?? 'исходные данные не построены';
+      for (const [i, p] of properties.entries()) {
+        const r = results[i]!;
+        let broken = false;
+        for (const id of Object.keys(world[p.aggregate] ?? {})) {
+          const v = test(world, p, id, at);
+          if (typeof v === 'string') { unknown(r.initial, v); continue; }
+          r.initial.checked++;
+          if (!v) broken = true;
+        }
+        if (broken) r.given.push(sc.id);
+      }
+      return;
     },
     // поля, которые читает свойство, и статусы — для показа исходных данных
     fields: (type: string) => [...new Set([ir.aggregates[type]!.stateField, ...(shown.get(type) ?? [])])],

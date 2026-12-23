@@ -16,7 +16,7 @@ import { CODES } from './codes.ts';
 import { InputError, reportFor, type Report } from './diagnostics.ts';
 import { givenVariations, nextCommands, OUTSIDER, stepVariations, type Action, type Change } from './explore-inputs.ts';
 import { labelOf, momentText, moneyLabel, shownValue } from './labels.ts';
-import { DEFAULT_AT, givenIds, loadIR, ownerOf, resolveScenarioIds, type CommandScenario, type Dict, type IR, type StepsScenario } from './lib.ts';
+import { DEFAULT_AT, givenIds, loadIR, ownerOf, resolveScenarioIds, type CommandScenario, type Dict, type IR, type Scenario, type ScenarioIds, type StepsScenario } from './lib.ts';
 import { loadProfile } from './rel.ts';
 import type { SourcePoint } from './command-ir.ts';
 import { difference, shrink } from './parity-cases.ts';
@@ -338,7 +338,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
         if (r.skipped) throw new Error(r.skipped);
         base = { outcome: r.outcome, status: r.outcome.at(-1) === 'выполнена' ? 'выполнена' : undefined };
       }
-    } catch (e) { skipped.push({ scenario: sc.id, reason: String((e as Error).message) }); return; }
+    } catch (e) { if (!props || !skipped.some(s => s.scenario === sc.id)) skipped.push({ scenario: sc.id, reason: String((e as Error).message) }); return; }
     scenarios++;
     const target = initial?.id as string | undefined;
     const sequences = sequencesOf(ir, files, sc, base, initial, world, opt, prefix);
@@ -347,7 +347,6 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
       const as = (xs: Move[]) => [...prefix, ...xs];
       const first = runSequence(ir, sc, point, as([action])).steps, before = first && stepDetail.get(first[prefix.length])?.before();
       if (before) {
-        props.given(before, sc.id, action.at);
         const cross = crossSequences(ir, files, sc, action, before, props.kinds, { depth: opt.depth, limit: opt.budget }, xs => {
           const r = runSequence(ir, sc, point, as(xs)), last = r.steps?.at(-1);
           return last && !last.error ? { world: worldAfter(last) } : {};
@@ -431,8 +430,20 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
       findings.push(f); seen.set(key, f);
     }
   };
+  // исходные данные против свойства: все выбранные сценарии, в том числе запросы, чтения и команды других видов — поиск
+  // цепочек ниже берёт только команды, которые меняют записи свойства
+  const initial = (sc: Scenario, ids: Map<string, ScenarioIds>) => {
+    const why = ids.get(sc.id)?.errors[0] ?? props!.given(sc);
+    if (why) skipped.push({ scenario: sc.id, reason: why });
+  };
+  const picked = (id: string, commands: (string | undefined)[]) => (opt.scenario === undefined || id === opt.scenario)
+    && (opt.command === undefined || commands.some(c => c && `${ownerOf(ir, c)}.${c}` === opt.command));
   for (const file of files) {
     const ids = resolveScenarioIds(ir, file);
+    if (props) {
+      for (const sc of file.scenarios) if (picked(sc.id, [sc.when?.command])) initial(sc, ids);
+      for (const f of file.flows ?? []) if (picked(f.id, f.steps.map(st => st.when?.command))) initial({ ...f, ...f.steps[0] } as unknown as Scenario, ids);
+    }
     // в порядке файла: одиночные, затем с шагами (шаги-команды по порядку)
     for (const [i, sc0] of file.scenarios.entries()) {
       if (!sc0.when) continue;
@@ -442,12 +453,12 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
       if (!type) continue;
       if (opt.command !== undefined && `${type}.${sc.when.command}` !== opt.command) continue;
       if (opt.type !== undefined && type !== opt.type) continue;
-      if (ids.get(sc.id)?.errors.length) { skipped.push({ scenario: sc.id, reason: ids.get(sc.id)!.errors[0] }); continue; }
+      if (ids.get(sc.id)?.errors.length) { if (!props) skipped.push({ scenario: sc.id, reason: ids.get(sc.id)!.errors[0] }); continue; }
       search(sc, file.rawScenarios?.[i] as Dict | undefined, file.points[i], [], undefined, ids.get(sc.id)?.legend);
     }
     for (const [k, f] of (file.flows ?? []).entries()) {
       if (opt.scenario !== undefined && f.id !== opt.scenario) continue;
-      if (ids.get(f.id)?.errors.length) { skipped.push({ scenario: f.id, reason: ids.get(f.id)!.errors[0] }); continue; }
+      if (ids.get(f.id)?.errors.length) { if (!props) skipped.push({ scenario: f.id, reason: ids.get(f.id)!.errors[0] }); continue; }
       for (const [n, st] of f.steps.entries()) {
         if (!st.when) continue;
         const type = ownerOf(ir, st.when.command);
@@ -725,7 +736,8 @@ async function main(report: Report, argv: string[], dir: string) {
   if (opt.command && !ownerOf(ir, opt.command.split('.')[1] ?? '')) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: `нет команды ${opt.command}` });
   let mutants: MutantResult[] | undefined;
   const r = o.mutants ? await exploreMutants(report, ir, files, opt, o.only, tz).then(x => ((mutants = x.mutants), x)) : explore(ir, files, opt, tz);
-  if (opt.scenario !== undefined && !r.scenarios && !r.skipped.length && !o.mutants) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: `нет сценария команды ${opt.scenario}` });
+  if (opt.scenario !== undefined && !r.scenarios && !r.skipped.length && !o.mutants
+    && !(opt.properties && files.some(f => [...f.scenarios, ...f.flows ?? []].some(s => s.id === opt.scenario)))) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: `нет сценария команды ${opt.scenario}` });
   // согласованные свойства — только их находки: остальные гарантии ищет обычный explore, часть его находок уже принята
   if (agreed) {
     const other = r.findings.filter(f => f.guarantee.kind !== 'property').length;
@@ -768,6 +780,7 @@ async function main(report: Report, argv: string[], dir: string) {
   for (const p of properties ?? []) {
     const agreedName = nameOf(p.property);
     report.log(`Свойство ${agreedName ? `${agreedName}\n  ` : ''}${p.property}: проверок ${p.checked}${p.unverified ? `; не проверено ${p.unverified}: ${p.reasons.join('; ')}` : ''}`);
+    report.log(`  исходные данные: проверок ${p.initial.checked}${p.initial.unverified ? `; не проверено ${p.initial.unverified}: ${p.initial.reasons.join('; ')}` : ''}`);
     // согласованное: ни разу не проверено или спорит с данными сценариев — ошибка, а не замечание (на части сценариев
     // отсутствие проверок ни о чём не говорит)
     const fault = (code: 'properties.unchecked' | 'properties.given', text: string) => {

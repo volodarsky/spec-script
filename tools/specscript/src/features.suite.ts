@@ -9746,6 +9746,68 @@ interface Bills {
     assert.match(d.message, re);
   }
 });
+test('explore --properties: исходные данные — у всех выбранных сценариев и один раз; нарушение на шаге — находка шага (ревью A–I, R1)', () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal() @sample(#{ id: "a-1", n: 0 }) @derived("twice", "self.n + self.n")
+model A { id: string; @status status: S; n: int32; }
+@aggregate @initial(S.Active) @terminal() @sample(#{ id: "b-1", aId: "a-1", m: 0 })
+model B { id: string; @status status: S; m: int32; @ref(A, "a") aId: string; }
+@commands(A) interface As {
+  @by(Actor.Clerk) @from(S.Active) @branch(#{ set: #{ n: "1" } }) Touch(): void;
+  @by(Actor.Clerk) @from(S.Active) @guard("self.n > 0", NotTouched) @branch(#{ set: #{ n: "0 - 5" } }) Drop(): void;
+}
+@error model NotTouched {}
+@commands(B) interface Bs { @by(Actor.Clerk) @from(S.Active) @branch(#{ set: #{ m: "1" } }) TouchB(): void; }
+@views(A) interface AViews { @by(Actor.Clerk) @filter("self.n < 100") AllA(): A[]; }
+`, SCEN(` - { id: touch, section: s, title: Правка, given: {A: {id: a-1, status: Active, n: 0}}, when: {Touch: {}, by: Clerk}, then: {A: {n: 1}} }
+ - { id: wrong, section: s, title: Чтение, given: {A: {id: a-1, status: Active, n: -1}}, read: {A: a-1, by: Clerk}, then: {A: {id: a-1, n: -1}} }
+ - { id: query, section: s, title: Запрос, given: {A: {id: a-1, status: Active, n: -1}}, query: {AllA: {}, by: Clerk}, then: {ids: [a-1]} }
+ - { id: other, section: s, title: Другой вид, given: {A: {id: a-1, status: Active, n: -1}, B: {id: b-1, status: Active, m: 0, aId: a-1}}, when: {TouchB: {}, by: Clerk}, then: {B: {m: 1}} }
+ - id: flow-read
+   section: s
+   title: Цепочка без команд
+   given: {A: {id: a-1, status: Active, n: -1}}
+   steps:
+    - { read: {A: a-1, by: Clerk}, then: {A: {id: a-1, n: -1}} }
+    - { query: {AllA: {}, by: Clerk}, then: {ids: [a-1]} }
+ - id: flow-late
+   section: s
+   title: Нарушено на шаге 2
+   given: {A: {id: a-1, status: Active, n: 0}}
+   steps:
+    - { when: {Touch: {}, by: Clerk}, then: {A: {n: 1}} }
+    - { when: {Drop: {}, by: Clerk}, then: {A: {n: -5}} }
+    - { when: {Touch: {}, by: Clerk}, then: {A: {n: 1}} }
+ - { id: lone, section: s, title: Связи нет, given: {B: {id: b-1, status: Active, m: 0, aId: a-1}}, when: {TouchB: {}, by: Clerk}, then: {B: {m: 1}} }
+`));
+  const agreed = (p: string) => writeFileSync(join(dir, 'spec/properties.yaml'), `- { id: p, title: П, property: "${p}" }\n`);
+  agreed('A: self.twice >= 0');
+  assert.ok(jsonCLI(dir, 'check').ok, JSON.stringify(jsonCLI(dir, 'check').diagnostics));
+  const run = (...args: string[]) => jsonCLI(dir, 'explore', '--properties', ...args), givenOf = (d: any) => d.result.properties[0].given;
+  const all = run();
+  assert.deepEqual(givenOf(all), ['wrong', 'query', 'other', 'flow-read']);
+  assert.equal(all.diagnostics.filter((d: any) => d.code === 'properties.given').length, 1);
+  // verify: сценарии проходят, останавливает свойство — до генерации
+  const verify = specscript(dir, 'verify');
+  assert.ok(!verify.ok && /пройдено: 7\/7/.test(verify.out) && /✖ p — П: не выполняется уже в исходных данных: wrong, query, other, flow-read/.test(verify.out), verify.out);
+  assert.doesNotMatch(verify.out, /== Генерация/);
+  // нарушение появляется на шаге 2: находка с шагами, исходные данные верны
+  const late = run('--scenario', 'flow-late');
+  assert.deepEqual([givenOf(late), late.result.findings.length, late.result.findings[0].step, late.result.findings[0].sequence.map((m: any) => m.command)], [[], 1, 2, ['Touch', 'Drop']]);
+  // выборка: чужие данные не влияют; --command — сценарии этой команды
+  assert.deepEqual([givenOf(run('--scenario', 'touch')), givenOf(run('--scenario', 'wrong')), givenOf(run('--command', 'B.TouchB'))], [[], ['wrong'], ['other']]);
+  // исследование — замечание, а не ошибка
+  const probe = jsonCLI(dir, 'explore', '--property', 'A: self.twice >= 0', '--scenario', 'wrong');
+  assert.deepEqual([probe.ok, givenOf(probe)], [true, ['wrong']]);
+  // проверки исходных данных — отдельно от проверок после команд; связи нет — причина, а не подтверждение
+  agreed('B: a.n >= 0');
+  const lone = run('--scenario', 'lone').result.properties[0];
+  assert.deepEqual([lone.checked, lone.given, lone.initial.checked, lone.initial.unverified, lone.initial.reasons.length], [0, [], 0, 1, 1]);
+  const spec = join(dir, 'spec/main.scenarios.yaml');
+  agreed('A: self.twice >= 0');
+  writeFileSync(spec, readFileSync(spec, 'utf8').replaceAll('n: -1', 'n: 1'));
+  assert.deepEqual(givenOf(run()), []);
+});
 test('explore --properties: свойство ни разу не проверено — ошибка; на выбранных сценариях — нет', () => {
   const dir = project(COMMON + `
 @aggregate @initial(S.Active) @terminal() @sample(#{ id: "a-1" })
