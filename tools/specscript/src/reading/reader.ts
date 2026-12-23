@@ -257,6 +257,51 @@ for(const box of document.querySelectorAll('.states')){
     add('+',()=>box.dataset.zoom='large');
     box.prepend(panel);
   }
+  const bar=box.querySelector('.fsm-filter');
+  if(!bar)continue;
+  // схема остаётся целиком: неподходящее бледнеет, адреса веток и текст под схемой прежние
+  const lanes=[...box.querySelectorAll('.lane')],lines=[...box.querySelectorAll('.fsm-path')];
+  const badges=[...box.querySelectorAll('.fsm a[data-branches]')],nodes=[...box.querySelectorAll('.fsm-node')];
+  const note=bar.querySelector('output'),fields=[...bar.querySelectorAll('[data-filter]')];
+  function filter(){
+    const f={};
+    for(const x of fields)f[x.dataset.filter]=x.type==='checkbox'?x.checked:x.value;
+    const active=Object.values(f).some(Boolean);
+    const walk=f.path?[...box.querySelectorAll('.paths [data-path]')].find(p=>p.dataset.path===f.path):null;
+    const steps=walk?[...walk.querySelectorAll('li')]:[];
+    const passed=new Set(steps.flatMap(s=>(s.dataset.targets||'').split(' ').filter(Boolean)));
+    const fits=l=>(!f.status||l.dataset.from===f.status||l.dataset.to===f.status)&&(!f.role||l.dataset.roles.split(' ').includes(f.role))&&
+      (!f.op||l.dataset.op===f.op)&&(!f.none||'none' in l.dataset)&&(!walk||passed.has(l.id));
+    const on=new Set(lanes.filter(fits)),ids=new Set([...on].map(l=>l.id));
+    for(const l of lanes)l.classList.toggle('off',active&&!on.has(l));
+    badges.forEach((a,i)=>{
+      const hit=a.dataset.branches.split(' ').some(id=>ids.has(id));
+      a.classList.toggle('off',active&&!hit);lines[i].classList.toggle('off',active&&!hit);lines[i].classList.toggle('on',active&&hit);
+    });
+    const near=new Set([...on].flatMap(l=>[l.dataset.from,l.dataset.to]));
+    const refused=new Set(steps.filter(s=>'refused' in s.dataset).map(s=>s.dataset.at));
+    if(f.status)near.add(f.status);
+    for(const s of steps)if(s.dataset.at)near.add(s.dataset.at);
+    for(const n of nodes){
+      const kept=f.op&&(n.dataset.keep||'').split(' ').includes(f.op);
+      n.classList.toggle('off',active&&!near.has(n.dataset.state)&&!kept);
+      n.classList.toggle('refused',refused.has(n.dataset.state));
+    }
+    if(walk)walk.closest('details').open=true;
+    note.textContent=active?'Переходов: '+on.size+' из '+lanes.length+(walk?'. Шаги: '+steps.map(s=>s.dataset.step+') '+s.textContent).join('; '):''):'';
+  }
+  bar.addEventListener('change',filter);
+  bar.querySelector('button').addEventListener('click',()=>{for(const x of fields)if(x.type==='checkbox')x.checked=false;else x.value='';filter()});
+  bar.hidden=false;filter();
+}
+// возврат «назад» загружает страницу заново: карточку из адреса раскрываем сами, не полагаясь на браузер
+if(location.hash){
+  let id=location.hash.slice(1);
+  try{id=decodeURIComponent(id)}catch{}
+  const target=document.getElementById(id);
+  let closed=false;
+  for(let d=target?.closest('details');d;d=d.parentElement.closest('details'))if(!d.open){d.open=true;closed=true}
+  if(closed)target.scrollIntoView();
 }`;
 
 export const READER_CSS = `

@@ -123,7 +123,7 @@ export function machine(g: StatusGraph, prefix: string, state: (s: string) => st
   const boxes = nodes.map(n => {
     const { x, y } = graph.node(n.key);
     const keep = n.kept.map(c => command(g.aggregate, c)).join(', ');
-    return `<g transform="translate(${x} ${y})" class="fsm-node${n.start ? ' start' : n.terminal ? ' final' : ''}" data-state="${esc(n.s)}">` +
+    return `<g transform="translate(${x} ${y})" class="fsm-node${n.start ? ' start' : n.terminal ? ' final' : ''}" data-state="${esc(n.s)}"${n.kept.length ? ` data-keep="${n.kept.map(c => esc(`${g.aggregate}.${c}`)).join(' ')}"` : ''}>` +
       `<title>${esc(n.title + (keep ? ' · Статус не меняют — ' + keep : ''))}</title>` +
       `<rect x="${-n.width / 2}" y="${-n.height / 2}" width="${n.width}" height="${n.height}" rx="${n.start ? 20 : 10}"/>` +
       n.lines.map((l, j) => `<text y="${-n.height / 2 + 25 + j * 18}">${esc(l)}</text>`).join('') +
@@ -159,5 +159,11 @@ export const MACHINE_CSS = `
 .states .lane p{margin:4px 0;font-size:14px}.states .lane figcaption{font-weight:600}
 .states[data-zoom=large] .fsm svg{max-width:none;min-width:120%}
 .states[data-zoom=small] .fsm svg{max-width:75%;min-width:0}
-@media print{.fsm svg{max-width:100%;min-width:0}.fsm{break-inside:avoid}}
+.fsm .off{opacity:.18}.states .lane.off{opacity:.5}
+.fsm .fsm-path.on{stroke:var(--link);stroke-width:2.4}.fsm .fsm-node.refused rect{stroke:var(--bad,#c0362c);stroke-width:2.5;stroke-dasharray:5 3}
+.fsm-filter label{display:inline-flex;align-items:center;gap:6px;font-size:14px;max-width:100%}
+.fsm-filter select{min-width:0;max-width:min(15em,60vw);background:var(--bg);color:var(--fg);font:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.fsm-filter output{flex-basis:100%;font-size:14px;color:var(--muted)}
+.states .paths li{margin:4px 0;font-size:14px}.states .paths .refusal{color:var(--bad,#c0362c)}
+@media print{.fsm .off,.states .lane.off{opacity:1}.fsm svg{max-width:100%;min-width:0}.fsm{break-inside:avoid}}
 `;

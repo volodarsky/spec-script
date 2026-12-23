@@ -180,8 +180,8 @@ export function checksOf(ir: IR, files: LoadedScenarios[], onStep?: StepHit): Ch
 export type Witnessed = Fact & { scenario: string; step?: number; role?: string; initiator?: string };
 export type ScenarioEvidence = { checks: CheckCoverage[]; checkSteps: Map<string, Set<number>>; facts: Witnessed[]; cells: Set<string>; failed: string[]; acts: Act[] };
 // действие подтверждённого сценария по порядку: команда (target — её запись, у фабрики нет; nested — отказала вызванная
-// команда, всё откатилось) или чтение и запрос; step — у сценария с шагами
-export type Act = { scenario: string; step?: number; command?: string; target?: string; read?: string; error?: string; nested?: boolean };
+// команда, всё откатилось) или чтение и запрос; step — у сценария с шагами; from — статус записи перед командой
+export type Act = { scenario: string; step?: number; command?: string; target?: string; from?: string; read?: string; error?: string; nested?: boolean };
 export const checkStepKey = (check: string, ok: boolean, scenario: string) => [check, ok, scenario].join('|');
 // cells — ячейки матрицы «Агрегат|Статус×Команда», как у check; только с targets (без них матрица не считается)
 export function scenarioEvidence(ir: IR, files: LoadedScenarios[], targets?: CompiledModel['targets']): ScenarioEvidence {
@@ -741,10 +741,11 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       }
       sim.takeChecks();
       const mark = sim.issueMark();
+      const from = targetId ? world[type]?.[targetId]?.[ir.aggregates[type].stateField] : undefined;
       const untouched = JSON.stringify(world);   // самопроверка: исполнение не меняет данные перед действием на месте
       const out = settle(ir, execute(world, sc.when.args));
       pendingHits = sim.takeChecks();
-      if (onAct) pendingActs = [{ command: `${type}.${sc.when.command}`, ...(targetId ? { target: targetId } : {}), ...(out.kind === 'refused' ? { error: out.error, ...(out.nested ? { nested: true } : {}) } : {}) }];
+      if (onAct) pendingActs = [{ command: `${type}.${sc.when.command}`, ...(targetId ? { target: targetId } : {}), ...(from ? { from: String(from) } : {}), ...(out.kind === 'refused' ? { error: out.error, ...(out.nested ? { nested: true } : {}) } : {}) }];
       // отказ и откат ничего не записывают (F02, D4): мир перед действием — тот же; иначе — ошибка симулятора, не сценария
       if (out.kind !== 'done' && JSON.stringify(world) !== untouched)
         fail(sc.id, `симулятор изменил данные при ${out.kind === 'refused' ? `отказе ${out.error}` : 'откате'} — ошибка инструментов SpecScript, сообщите о ней`);

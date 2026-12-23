@@ -56,7 +56,13 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 .states .lane p{margin:4px 0;font-size:14px}.states .lane figcaption{font-weight:600}
 .states[data-zoom=large] .fsm svg{max-width:none;min-width:120%}
 .states[data-zoom=small] .fsm svg{max-width:75%;min-width:0}
-@media print{.fsm svg{max-width:100%;min-width:0}.fsm{break-inside:avoid}}
+.fsm .off{opacity:.18}.states .lane.off{opacity:.5}
+.fsm .fsm-path.on{stroke:var(--link);stroke-width:2.4}.fsm .fsm-node.refused rect{stroke:var(--bad,#c0362c);stroke-width:2.5;stroke-dasharray:5 3}
+.fsm-filter label{display:inline-flex;align-items:center;gap:6px;font-size:14px;max-width:100%}
+.fsm-filter select{min-width:0;max-width:min(15em,60vw);background:var(--bg);color:var(--fg);font:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.fsm-filter output{flex-basis:100%;font-size:14px;color:var(--muted)}
+.states .paths li{margin:4px 0;font-size:14px}.states .paths .refusal{color:var(--bad,#c0362c)}
+@media print{.fsm .off,.states .lane.off{opacity:1}.fsm svg{max-width:100%;min-width:0}.fsm{break-inside:avoid}}
 
 .erd:fullscreen{overflow:auto;background:var(--bg);padding:16px}
 .erd:fullscreen h3,.erd:fullscreen p{display:none}

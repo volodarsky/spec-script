@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { loadIR } from './lib.ts';
 import { crossings, machine } from './reading/machine.ts';
+import { scenarioPaths } from './reading/paths.ts';
 import { statusGraph } from './reading/status.ts';
 
 const ROOT = join(import.meta.dirname, '../../..');
@@ -32,3 +33,17 @@ for (const project of ['examples/vetclinic', 'tools/lab'])
       assert.equal(new Set(targets).size, g.creation.length + g.edges.length, agg);
     }
   });
+
+test('scenarioPaths: шаги своего агрегата, вложенный переход, отказ со статусом; чужие шаги и одиночные сценарии не входят', () => {
+  const files = [{ scenarios: [], flows: [{ id: 'f', title: 'Поток' }, { id: 'other', title: 'Без нас' }] }] as any;
+  const acts = [
+    { scenario: 'f', step: 1, command: 'Visit.Finish' },                                  // создаёт счёт вложенно
+    { scenario: 'f', step: 2, command: 'Invoice.Pay', target: 'i', from: 'Issued', error: 'Overpayment' },
+    { scenario: 'f', step: 3, command: 'Pet.Rename', target: 'p', from: 'Active' },
+    { scenario: 'f', step: 4, read: 'Invoice' },
+    { scenario: 'single', command: 'Invoice.Pay', from: 'Issued' },
+    { scenario: 'other', step: 1, command: 'Pet.Rename' }];
+  assert.deepEqual(scenarioPaths('Invoice', acts, files, new Map([['f|1', ['c0']]])), [{ scenario: 'f', title: 'Поток', steps: [
+    { step: 1, command: 'Visit.Finish', targets: ['c0'] },
+    { step: 2, command: 'Invoice.Pay', from: 'Issued', error: 'Overpayment', targets: [] }] }]);
+});

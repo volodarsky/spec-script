@@ -19,6 +19,7 @@ import { storageNavigation } from './navigation.ts';
 import { scenarioCount, type TransitionIndex, type Witness } from './transitions.ts';
 import { scAnchor } from '../scenario-names.ts';
 import type { Reach } from './reachability.ts';
+import { scenarioPaths, type ScenarioPath } from './paths.ts';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const safe = (s: string) => s.replace(/[^a-zA-Z0-9_-]+/g, '-');
@@ -75,16 +76,21 @@ export function statusHtml(ir: IR, agg: string, pages: ScenarioPage[] = [], inde
     g.creation.forEach((c, i) => witnessed.set(`${prefix}-create-${i}`, index.creation(agg, c)));
     g.edges.forEach((e, i) => witnessed.set(`${prefix}-edge-${i}`, index.edge(agg, e)));
   }
-  const lane = (id: string, from: string, owner: string, c: string, to: string, branch: number, note: string) => {
+  // at, next — статусы кодами: по ним и по команде, роли, примерам фильтрует страница (reader.ts)
+  const ops = new Map<string, string>(), actors = new Map<string, string>();
+  const lane = (id: string, from: string, owner: string, c: string, to: string, branch: number, note: string, at: string, next: string) => {
     const label = `${from} → ${cmd(owner, c)} → ${to}`;
     const op = ir.aggregates[owner].commands[c];
     const roles = (op.actors ?? []).map((r: string) => labelOf(ir, 'Actor.' + r, r));
+    ops.set(`${owner}.${c}`, cmd(owner, c));
+    (op.actors ?? []).forEach((r: string, i: number) => actors.set(r, roles[i]));
     const events = branchEmissions(owner, op.branches[branch]).map(e => labelOf(ir, e.event, e.event));
     const examples = pages.filter(p => p.key === owner + '.' + c && !p.error);
     const variant = op.branches.length > 1 ? `<p class="note variant">Ветка ${branch + 1} из ${op.branches.length}</p>` : '';
     const ex = owner === agg ? reach?.excluded.find(x => x.command === c && x.branch === branch) : undefined;
     const proof = ex ? `<p class="note">Анализ: ${ex.kind === 'shadowed' ? `ветка всегда перекрыта ${ex.blockers.length > 1 ? 'ветками' : 'веткой'} ${ex.blockers.map(j => j + 1).join(', ')}` : 'ветка невозможна с учётом проверок'} — в графе анализа её нет.</p>` : '';
-    return `<figure class="lane" id="${id}" tabindex="-1"><figcaption><a href="#${c.toLowerCase()}">${esc(label)}</a></figcaption>${note}${variant}${proof}` +
+    const facts = `data-from="${esc(at)}" data-to="${esc(next)}" data-op="${esc(`${owner}.${c}`)}" data-roles="${esc((op.actors ?? []).join(' '))}"${index && !witnessed.get(id)?.length ? ' data-none' : ''}`;
+    return `<figure class="lane" id="${id}" ${facts} tabindex="-1"><figcaption><a href="#${c.toLowerCase()}">${esc(label)}</a></figcaption>${note}${variant}${proof}` +
       (roles.length ? `<p>${index ? 'Кто может выполнить' : 'Кто выполняет'} — ${esc(roles.join(', '))}</p>` : '') +
       (events.length ? `<p>События — ${esc(events.join(', '))}</p>` : '') +
       (index ? witnessesHtml(ir, index, witnessed.get(id) ?? []) : '') +
@@ -97,7 +103,7 @@ export function statusHtml(ir: IR, agg: string, pages: ScenarioPage[] = [], inde
       (index ? ' Под действием — сколько вариантов этой стрелки (веток и команд) подтверждено сценариями: «подтверждено 1 из 3» — пример есть у одного из трёх; стрелка без примеров обведена пунктиром.' : '') + '</p>',
     '<details class="from"><summary>Как появляется запись</summary>'];
   if (!g.creation.length) o.push(`<p class="note">Команд создания нет; объявленный начальный статус — «${esc(st(g.initial))}».</p>`);
-  for (const [i, c] of g.creation.entries()) o.push(lane(`${prefix}-create-${i}`, 'Новая запись', c.aggregate, c.command, st(c.to), c.branch, when(c.aggregate, c.command, c.when, c.createWhen)));
+  for (const [i, c] of g.creation.entries()) o.push(lane(`${prefix}-create-${i}`, 'Новая запись', c.aggregate, c.command, st(c.to), c.branch, when(c.aggregate, c.command, c.when, c.createWhen), '@start', c.to));
   o.push('</details>');
   if (!g.edges.length) o.push('<p class="note">Переходов нет: статус не меняется.</p>');
   for (const s of g.statuses) {
@@ -106,12 +112,37 @@ export function statusHtml(ir: IR, agg: string, pages: ScenarioPage[] = [], inde
     const terminal = g.terminal.includes(s);
     if (!out.length && !kept.length && !terminal) continue;
     o.push(`<details class="from"><summary>Из статуса «${esc(st(s))}»${terminal ? ' — конечный' : ''} <span class="note">${out.length ? `переходов: ${out.length}` : 'переходов нет'}</span></summary>`);
-    for (const e of out) o.push(lane(`${prefix}-edge-${g.edges.indexOf(e)}`, st(s), agg, e.command, e.to === s ? `${st(s)} (тот же)` : st(e.to), e.branch, when(agg, e.command, e.when)));
+    for (const e of out) o.push(lane(`${prefix}-edge-${g.edges.indexOf(e)}`, st(s), agg, e.command, e.to === s ? `${st(s)} (тот же)` : st(e.to), e.branch, when(agg, e.command, e.when), s, e.to));
     if (kept.length) o.push(`<p id="${prefix}-keep-${g.statuses.indexOf(s)}" class="note">Статус не меняют: ${kept.map(c => `<a href="#${c.toLowerCase()}">${esc(cmd(agg, c))}</a>`).join(', ')}.</p>`);
     o.push('</details>');
   }
+  // пути сценариев с шагами: текст — всегда, подсветка на схеме — фильтром «Путь сценария»
+  const hits = new Map<string, string[]>();
+  for (const [id, ws] of witnessed) for (const w of ws) if (w.step) hits.set(`${w.scenario}|${w.step}`, [...hits.get(`${w.scenario}|${w.step}`) ?? [], id]);
+  const paths = index ? scenarioPaths(agg, index.acts, index.files, hits) : [];
+  if (paths.length) o.push(`<details class="paths"><summary>Пути сценариев с шагами · ${paths.length}</summary>${paths.map(p => pathHtml(p)).join('')}</details>`);
   o.push('</div>');
+  // фильтры работают только со скриптом: без него панель скрыта, а схема и текст — целиком
+  const select = (name: string, label: string, options: Iterable<[string, string]>) => { const list = [...options];
+    return list.length ? `<label>${label} <select data-filter="${name}"><option value="">любой</option>${list.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select></label>` : ''; };
+  if (g.edges.length + g.creation.length > 1) o.splice(1, 0, `<div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden>` +
+    select('status', 'Статус и соседи', g.statuses.map(s => [s, st(s)])) + select('role', 'Участник', actors) + select('op', 'Переход', ops) +
+    (index ? '<label><input type="checkbox" data-filter="none"> Без примера</label>' : '') +
+    select('path', 'Путь сценария', paths.map(p => [p.scenario, p.title])) + '<button type="button">Сбросить</button><output></output></div>');
   return o.join('\n');
+
+  function pathHtml(p: ScenarioPath): string {
+    const url = 'scenarios.html#' + scAnchor(p.scenario);
+    return `<div data-path="${esc(p.scenario)}"><p><a href="${esc(url)}">${esc(p.title)}</a></p><ol>${p.steps.map(x => {
+      const [owner, c] = x.command.split('.');
+      const what = x.error ? `<span class="refusal">отказ «${esc(labelOf(ir, x.error, x.error))}»</span>`
+        : x.targets.length ? x.targets.map(id => { const c = id.includes('-create-') ? g.creation[Number(id.split('-').pop())] : undefined, e = c ? undefined : g.edges[Number(id.split('-').pop())];
+          return `<a href="#${id}">${esc(`${c ? 'новая запись' : st(e!.from)} → ${st((c ?? e)!.to)}`)}</a>`; }).join(', ')
+        : 'статус не меняется';
+      return `<li value="${x.step}" data-step="${x.step}"${x.from ? ` data-at="${esc(x.from)}"` : ''}${x.targets.length ? ` data-targets="${x.targets.join(' ')}"` : ''}${x.error ? ' data-refused' : ''}>` +
+        `<a href="${esc(url)}.${x.step}">${esc(cmd(owner, c))}</a>${x.from ? ` из «${esc(st(x.from))}»` : ''}: ${what}</li>`;
+    }).join('')}</ol></div>`;
+  }
 }
 
 // Для Mermaid и HTML источник один — физические ограничения PostgreSQL.

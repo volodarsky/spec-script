@@ -34,7 +34,8 @@ let analysis: Analysis | undefined;
 const analyzed = () => analysis ??= analyzeModel(ir());
 const witnesses = () => transitions ??= (() => {
   const files = loadScenarioSet(reportFor('check', true), [], ir());
-  return transitionIndex(scenarioEvidence(ir(), files).facts, files);
+  const { facts, acts } = scenarioEvidence(ir(), files);
+  return transitionIndex(facts, files, acts);
 })();
 const OUT = 'out', HTML = 'out/html';
 // язык страницы (project.lang): атрибут lang и подписи меню
