@@ -1,12 +1,16 @@
 // Расширение VS Code: на каждый проект SpecScript (каталог с profile.yaml, где установлены инструменты) — свой сервер
-// `specscript lsp` той версии, что стоит в проекте. Запускается, когда открыт первый файл проекта.
+// `specscript lsp` той версии, что стоит в проекте. Запускается, когда открыт первый файл проекта или панель тестов.
+// Сценарии и автомат считает сервер (specscript/run, specscript/machine), здесь — только показ: tests.js и machine.js.
 const vscode = require('vscode');
 const { existsSync } = require('node:fs');
 const { dirname, join } = require('node:path');
 const { LanguageClient, RenameRequest, TransportKind } = require('vscode-languageclient/node');
 
+const { createTests } = require('./tests.js');
+const { createMachines } = require('./machine.js');
+
 const clients = new Map();   // корень проекта -> LanguageClient
-let output;
+let output, tests, machines;
 const renames = new Map();   // корень проекта -> регистрация переименования
 
 // VS Code отдаёт переименование последнему зарегистрированному поставщику, а отказ передаёт следующему. Следующий —
@@ -43,25 +47,37 @@ function projectOf(uri) {
 function start(document) {
   if (!/\.tsp$|\.scenarios\.yaml$/.test(document.uri.path)) return;
   const root = projectOf(document.uri);
-  if (!root || clients.has(root)) return;
+  if (root) startAt(root);
+}
+function startAt(root) {
+  if (clients.has(root)) return;
   const command = vscode.workspace.getConfiguration('specscript').get('nodePath') || 'node';
   const base = vscode.Uri.file(root), watch = glob => vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(base, glob));
   const client = new LanguageClient('specscript', `SpecScript: ${vscode.workspace.asRelativePath(root)}`,
     { command, args: [tools(root), 'lsp'], transport: TransportKind.stdio, options: { cwd: root } },
     // фильтр — в форме протокола (baseUri): vscode.RelativePattern клиент здесь не принимает
-    { documentSelector: [{ scheme: 'file', pattern: { baseUri: base.toString(), pattern: FILES } }], outputChannel: output, middleware,
+    { documentSelector: [{ scheme: 'file', pattern: { baseUri: base.toString(), pattern: FILES } }], outputChannel: output, middleware, initializationOptions: { machineCommand: 'specscript.machine' },
       synchronize: { fileEvents: watch(FILES) } });
   clients.set(root, client);
+  client.onNotification('specscript/changed', () => { void tests.refresh(root); machines.refresh(root); });
   client.start().then(() => claimRename(vscode.window.activeTextEditor?.document)).catch(e => { clients.delete(root); vscode.window.showErrorMessage(`SpecScript: сервер не запустился (${command}): ${e.message}`); });
 }
 
-const stop = async () => { const all = [...clients.values()]; clients.clear(); renames.forEach(r => r.dispose()); renames.clear(); await Promise.allSettled(all.map(c => c.dispose())); };
+const stop = async () => { const all = [...clients.values()]; clients.clear(); renames.forEach(r => r.dispose()); renames.clear(); tests?.clear(); await Promise.allSettled(all.map(c => c.dispose())); };
 const startAll = () => vscode.workspace.textDocuments.forEach(start);
+// проекты рабочей папки, даже если их файлы не открыты: сценарии нужны панели тестов
+async function startProjects() {
+  for (const uri of await vscode.workspace.findFiles('**/profile.yaml', '**/node_modules/**')) if (projectOf(uri) === dirname(uri.fsPath)) startAt(dirname(uri.fsPath));
+}
 
 exports.activate = context => {
   output = vscode.window.createOutputChannel('SpecScript', { log: true });
   context.subscriptions.push(output, vscode.workspace.onDidOpenTextDocument(start), vscode.window.onDidChangeActiveTextEditor(e => claimRename(e?.document)),
     vscode.commands.registerCommand('specscript.restart', async () => { await stop(); startAll(); }));
+  tests = createTests(clients, startProjects);
+  machines = createMachines(clients, projectOf);
+  context.subscriptions.push(tests, machines, vscode.commands.registerCommand('specscript.machine', machines.open));
   startAll();
+  return { tests, machines };   // для проверки расширения (test/suite.js)
 };
 exports.deactivate = stop;

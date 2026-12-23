@@ -1,8 +1,8 @@
 {
   "name": "specscript-vscode",
   "displayName": "SpecScript",
-  "description": "Подсказки, переход к определению и поиск использований в условиях CEL и сценариях SpecScript",
-  "version": "0.1.0",
+  "description": "Подсказки, переименование, запуск сценариев и автомат статусов для моделей SpecScript",
+  "version": "0.2.0",
   "publisher": "specdev",
   "private": true,
   "license": "UNLICENSED",
@@ -36,6 +36,11 @@
       {
         "command": "specscript.restart",
         "title": "Перезапустить языковой сервер",
+        "category": "SpecScript"
+      },
+      {
+        "command": "specscript.machine",
+        "title": "Автомат статусов",
         "category": "SpecScript"
       }
     ],

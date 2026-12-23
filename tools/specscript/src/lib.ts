@@ -558,9 +558,9 @@ export function scenarioMoments(_path: string, moments: MomentIssue[], _ir?: IR)
   throw new InputError({ ...first.diagnostic, code: 'scenario.moment',
     message: `${first.diagnostic.message}${more ? `; так же ещё ${more} в этом файле` : ''} (перевести все: specscript migrate strict)` });
 }
-export function loadScenarios(path: string, points?: SourcePoint[], register?: ReturnType<typeof scenarioNames>, ir?: IR): ScenarioFile {
+export function loadScenarios(path: string, points?: SourcePoint[], register?: ReturnType<typeof scenarioNames>, ir?: IR, text = readFileSync(path, 'utf8')): ScenarioFile {
   const moments: MomentIssue[] = [];
-  const doc = scenarioDocument(readFileSync(path, 'utf8'), path, { points, register, moments, ir }).doc;
+  const doc = scenarioDocument(text, path, { points, register, moments, ir }).doc;
   doc.momentWarnings = scenarioMoments(path, moments, ir);
   delete doc.fixtures;
   // сценарии как записаны — для обхода по типам модели (src/scenario-ids.ts): вид id проверяется до упрощения записи

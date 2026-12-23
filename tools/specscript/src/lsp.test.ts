@@ -152,6 +152,70 @@ test('переименование: отказ с причиной', async () =>
   await open(INV);
 });
 
+test('запуск сценариев: итог check по тексту из редактора, ход команды, неверные файл и модель', async () => {
+  await open(INV); await open(SPEC);
+  const before = files(), run = (ids?: string[]) => client.sendRequest('specscript/run', ids ? { ids } : {}) as Promise<any>;
+  const listed = await client.sendRequest('specscript/scenarios') as any[], own = listed.find(f => f.uri === uri(SPEC));
+  const all = await run();
+  assert.deepEqual(all.errors, []);
+  assert.deepEqual(all.results.map((r: any) => r.id), listed.flatMap(f => f.scenarios.map((s: any) => s.id)), 'проверяется всё, что в списке, и в том же порядке');
+  assert.deepEqual(all.results.filter((r: any) => !r.ok), []);
+  // место в списке — строка сценария: id там же (у строки примеров — сама строка)
+  const text = original(SPEC).split('\n'), part = own.scenarios.find((s: any) => s.id === 'inv/pay-part');
+  assert.match(text[part.range.start.line], /inv\/pay-part/);
+  const [ok] = (await run(['inv/pay-part'])).results;
+  assert.ok(all.results.every((r: any) => !/Итог:/.test(r.output)), 'большой запуск: ход — только у не прошедших');
+  assert.match(ok.output, /^✔ inv\/pay-part/);
+  assert.match(ok.output, /✓ [\s\S]*Изменено: [\s\S]*Событие: [\s\S]*Итог: Команда выполнена/);
+  // ожидание изменено только в редакторе
+  await edit(SPEC, 'status: PartiallyPaid,\n          paid: 1,\n', 'status: PartiallyPaid,\n          paid: 2|,\n');
+  const changed = await run(), bad = changed.results.filter((r: any) => !r.ok);
+  assert.equal(bad.length, 1);
+  assert.match(bad[0].errors[0].message, /paid = 2, модель даёт 1/);
+  assert.match(bad[0].output, /Итог: Команда выполнена/);
+  assert.equal(bad[0].errors[0].location.uri, uri(SPEC));
+  // условие изменено только в редакторе: сценарии идут по новой модели
+  await open(SPEC); await open(INV, original(INV).replace('@guard("withinChange", Overpayment)', '@guard("withinChange && input.amount > 1", Overpayment)'));
+  assert.ok((await run()).results.some((r: any) => !r.ok && /Overpayment/.test(r.errors[0].message)));
+  await open(INV, original(INV).replace('@guard("withinChange"', '@guard("withinChang"'));
+  assert.match((await run()).problem, /модель сейчас не собирается/);
+  // файл с ошибкой записи не мешает остальным
+  await open(INV); await open(SPEC, original(SPEC).replace('    why: ', '    whyy: '));
+  const rest = await run();
+  assert.ok(rest.results.length > 0 && rest.results.length < all.results.length && rest.results.every((r: any) => r.ok));
+  assert.match(rest.errors.join(), /invoice\.scenarios\.yaml: .*whyy/);
+  assert.match((await client.sendRequest('specscript/scenarios') as any[]).find(f => f.uri === uri(SPEC)).error, /whyy/);
+  await open(SPEC);
+  assert.deepEqual(files(), before);
+});
+
+test('автомат: агрегат под курсором, та же схема, что в книге, ссылки в файлы', async () => {
+  await open(INV); await open(SPEC);
+  const text = original(INV), spec = original(SPEC), ask = (p: object) => client.sendRequest('specscript/machine', p) as Promise<any>;
+  const at = (f: string, t: string, offset: number) => ask({ textDocument: { uri: uri(f) }, position: position(t, offset) });
+  const m = await at(INV, text, text.indexOf('@guard("withinChange"'));
+  assert.deepEqual([m.aggregate, m.notes], ['Invoice', []]);
+  assert.equal((await at(SPEC, spec, spec.indexOf('Pay: { method'))).aggregate, 'Invoice');
+  assert.equal(await ask({ aggregate: 'constructor' }), null);
+  const book = readFileSync(join(VET, 'out/html/model.html'), 'utf8');
+  assert.ok(book.includes(m.body), 'то же, что в книге');
+  // каждая ссылка — на этой же странице или в файле проекта
+  // заголовок карточки ведёт на команду из data-op: у создания она бывает чужой
+  const ops = [...m.body.matchAll(/ data-op="([^"]+)"/g)].map((x: any) => x[1]);
+  assert.ok(ops.includes('Visit.Complete') && ops.every(o => m.links[o]), ops.join());
+  const hrefs = [...m.body.replace(/<figcaption>.*?<\/figcaption>/g, '').matchAll(/href="([^"]+)"/g)].map((x: any) => x[1]), here = new Set([...m.body.matchAll(/ id="([^"]+)"/g)].map((x: any) => `#${x[1]}`));
+  assert.deepEqual([...new Set(hrefs)].filter(h => !here.has(h) && !m.links[h] && !m.links[h.replace(/\.\d+$/, '')]), []);
+  const target = (l: any) => readFileSync(fileURLToPath(l.uri), 'utf8').split('\n')[l.range.start.line];
+  assert.match(target(m.links['Invoice.Pay']), / Pay\(/);
+  assert.match(target(m.links['scenarios.html#sc-inv-pay-part']), /inv\/pay-part/);
+  // переход убран в редакторе — его нет и на схеме; модель не собралась — прежняя схема с пометкой
+  await open(INV, text.replace('@guard("withinChange"', '@guard("withinChang"'));
+  const old = await ask({ aggregate: 'Invoice' });
+  assert.equal(old.body, m.body);
+  assert.match(old.notes.join(), /последняя удачная/);
+  await open(INV);
+});
+
 // Полнота на обоих проектах: место вхождения — ровно имя; имя без объявления — только то, что инструменты добавляют сами
 function project(path: string) {
   const sources = new Map<string, string>();

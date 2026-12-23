@@ -1,5 +1,6 @@
 // specscript lsp — языковой сервер проекта (протокол LSP по stdin/stdout): то, чего не даёт сервер TypeSpec, —
 // внутри условий CEL, опций декораторов и сценариев. Ошибки модели показывает сервер TypeSpec, здесь — только сценарии.
+// Ещё запускает сценарии и рисует автомат статусов (editor-run.ts) — по тому же тексту из редактора.
 // Ничего не пишет в проект и не запускает его код. Запускается из корня проекта, как все команды.
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -15,8 +16,10 @@ import { InputError, reportFor } from './diagnostics.ts';
 import { createIndexer, type Occurrence, type Sources } from './editor-index.ts';
 import { oldName, rename, RenameRefused, type Edit } from './editor-rename.ts';
 import type { Option } from './editor-cel.ts';
-import { IR_VERSION } from './command-ir.ts';
+import { createRunner, STATES_CSS, STATES_JS, type Runner } from './editor-run.ts';
+import { IR_VERSION, type SourcePoint } from './command-ir.ts';
 import type { IR } from './lib.ts';
+import { letAnchor } from './lets.ts';
 import { loadProfile, projectOf } from './rel.ts';
 import { scenarioDocument } from './scenario-yaml.ts';
 
@@ -57,13 +60,13 @@ function files(): string[] {
 }
 
 // Текущий текст: открытый в редакторе, иначе с диска. Тот же набор — тот же индекс.
-let sources: Sources = new Map(), ir: IR | undefined, index: ReturnType<typeof createIndexer> | undefined, compiled = '', built = false;   // built — текст compiled собрался, ir — его модель
+let sources: Sources = new Map(), ir: IR | undefined, index: ReturnType<typeof createIndexer> | undefined, compiled = '', built = false, runner: Runner | undefined, told: Sources | undefined;   // built — текст compiled собрался, ir — его модель
 const modelText = () => JSON.stringify([...sources].filter(([f]) => f.endsWith('.tsp')));
 function current() {
   const open = new Map(documents.all().flatMap(d => { const p = pathOf(d.uri); return p ? [[p, d.getText()] as const] : []; }));
   const next: Sources = new Map();
   for (const f of files()) { try { next.set(f, open.get(f) ?? readFileSync(f, 'utf8')); } catch { /* файл только что удалили */ } }
-  if (next.size !== sources.size || [...next].some(([f, t]) => sources.get(f) !== t)) { sources = next; index = undefined; }
+  if (next.size !== sources.size || [...next].some(([f, t]) => sources.get(f) !== t)) { sources = next; index = runner = undefined; }
   if (!ir) return;
   return index ??= createIndexer(ir, sources);
 }
@@ -83,11 +86,20 @@ async function refresh() {
       const model = await compileModel(reportFor('ir', true), undefined, undefined, host);
       compiled = text;
       built = !!model;
-      if (model) { ir = JSON.parse(JSON.stringify(model.ir)); index = undefined; }
+      if (model) { ir = JSON.parse(JSON.stringify(model.ir)); index = runner = undefined; }
     }
     documents.all().forEach(check);
+    if (told !== sources) { told = sources; void connection.sendNotification('specscript/changed'); if (machineCommand && client.workspace?.codeLens?.refreshSupport) connection.sendRequest('workspace/codeLens/refresh').catch(() => {}); }
   } catch (e: any) { connection.console.error(`specscript: ${e?.stack ?? e}`); }
   finally { compiling = false; }
+}
+
+// модель собрана по тексту, который сейчас в редакторе; false — он не собирается
+const BROKEN = 'модель сейчас не собирается — сначала исправьте ошибки в .tsp';
+async function settled(): Promise<boolean> {
+  current();
+  for (let i = 0; i < 100 && (compiling || compiled !== modelText()); i++) { if (!compiling) await refresh(); else await new Promise(ok => setTimeout(ok, 100)); current(); }
+  return built && compiled === modelText();
 }
 
 // Ошибки записи сценариев: YAML, неизвестные ключи, наборы и примеры
@@ -126,15 +138,17 @@ function locations(list: Occurrence[]): Location[] {
   });
 }
 
-let client: ClientCapabilities = {};
+let client: ClientCapabilities = {}, machineCommand: string | undefined;   // команда редактора, открывающая автомат: без неё ссылки над агрегатами не показываем
 connection.onInitialize(p => {
   client = p.capabilities;
+  machineCommand = p.initializationOptions?.machineCommand;
   // до первой сборки — модель прошлого запуска инструментов: подсказки есть и в проекте, который сейчас не собирается
   try { const last = JSON.parse(readFileSync('out/model.ir.json', 'utf8')); if (last.irVersion === IR_VERSION) ir = last; } catch { /* ещё не собирали */ }
   return { serverInfo: { name: 'specscript' }, capabilities: {
     textDocumentSync: TextDocumentSyncKind.Incremental,
     completionProvider: { triggerCharacters: ['.', "'", '"'] },
     definitionProvider: true, referencesProvider: true, hoverProvider: true, renameProvider: { prepareProvider: true },
+    ...(machineCommand ? { codeLensProvider: {} } : {}),
   } };
 });
 connection.onInitialized(() => { void refresh(); });
@@ -173,8 +187,7 @@ connection.onRenameRequest(async ({ textDocument, position, newName }): Promise<
   const refused = (message: string) => new ResponseError(LSPErrorCodes.RequestFailed, message);
   const p = place(textDocument.uri, position), o = p?.ix.at(p.file, p.offset);
   if (!p || !o) return null;
-  for (let i = 0; i < 100 && (compiling || compiled !== modelText()); i++) { if (!compiling) await refresh(); else await new Promise(ok => setTimeout(ok, 100)); current(); }
-  if (!built || !ir) return refused('модель сейчас не собирается — сначала исправьте ошибки в .tsp');
+  if (!await settled() || !ir) return refused(BROKEN);
   const open = (f: string) => documents.all().find(d => pathOf(d.uri) === f);
   const read = (f: string) => open(f)?.getText() ?? (existsSync(f) ? readFileSync(f, 'utf8') : undefined);
   let r;
@@ -198,6 +211,60 @@ connection.onRenameRequest(async ({ textDocument, position, newName }): Promise<
     r.mentions.length ? ` Старое имя может встречаться и здесь, поправьте сами: ${r.mentions.slice(0, 8).join(', ')}${r.mentions.length > 8 ? ` и ещё ${r.mentions.length - 8}` : ''}.` : ''}` });
   if (!client.workspace?.workspaceEdit?.documentChanges) return { changes: Object.fromEntries(changes.map(c => [c.textDocument.uri, c.edits.map(({ range, newText }) => ({ range, newText }))])) };
   return { documentChanges: changes, ...(annotate ? { changeAnnotations: { [id]: { label: 'Меняет контракт', needsConfirmation: true, description: 'колонки, API, события, код impl/' } } } : {}) };
+});
+
+// ---------- запуск сценариев и автомат статусов (editor-run.ts): запросы расширения, описаны в docs/editor.md ----------
+const scenarioTexts = () => new Map([...sources].filter(([f]) => f.endsWith('.scenarios.yaml')));
+const running = () => runner ??= createRunner(ir!, scenarioTexts());
+// место модели или сценария — от точки до конца строки
+const pointAt = (p: SourcePoint): Location => {
+  const line = (sources.get(p.file) ?? '').split('\n')[p.line - 1] ?? '';
+  return { uri: uriOf(p.file), range: { start: { line: p.line - 1, character: p.column - 1 }, end: { line: p.line - 1, character: Math.max(p.column, line.trimEnd().length) } } };
+};
+connection.onRequest('specscript/scenarios', () => {
+  current();
+  if (!ir) return [];
+  return running().list().map(f => ({ uri: uriOf(f.file), title: f.title, error: f.error, scenarios: f.scenarios.map(({ point, ...s }) => ({ ...s, range: pointAt(point).range })) }));
+});
+connection.onRequest('specscript/run', async (p: { ids?: string[] } | undefined) => {
+  if (!await settled()) return { problem: BROKEN };
+  const { results, errors } = running().check(p?.ids);
+  return { results: results.map(r => ({ ...r, errors: r.errors.map(e => ({ message: e.message, ...(e.point ? { location: pointAt(e.point) } : {}) })) })), errors };
+});
+
+const aggregateOf = (symbol: string) => { const x = /^(?:type|member|rel|let|op|rule):(\w+)/.exec(symbol)?.[1]; return x && ir!.aggregates[x] ? x : undefined; };
+// агрегат под курсором; иначе — чьё объявление (в сценарии — чья команда или запись) последним стоит выше
+function aggregateAt(uri: string, position: Position): string | undefined {
+  const p = place(uri, position), here = p?.ix.at(p.file, p.offset), own = here && aggregateOf(here.symbol);
+  if (!p || own) return own;
+  const above = p.ix.file(p.file).occurrences.filter(o => o.start <= p.offset && (o.decl || !p.file.endsWith('.tsp')) && aggregateOf(o.symbol)).sort((a, b) => b.start - a.start)[0];
+  return above && aggregateOf(above.symbol);
+}
+connection.onRequest('specscript/machine', async (p: { aggregate?: string; textDocument?: { uri: string }; position?: Position }) => {
+  const fresh = await settled(), ix = current();
+  if (!ix || !ir) return null;
+  const aggregate = p.aggregate ?? (p.textDocument && p.position && aggregateAt(p.textDocument.uri, p.position));
+  if (!aggregate || !Object.hasOwn(ir.aggregates, aggregate)) return null;
+  const { title, body, anchors, failed } = running().machine(aggregate);
+  // ссылки страницы → места в файлах; команду называет data-op карточки, а «#cancel» без неё — своего агрегата
+  const links: Record<string, Location> = {}, declared = new Map(ix.all().filter(o => o.decl).map(o => [o.symbol, o]));
+  const link = (href: string, symbol: string) => { const o = declared.get(symbol) ?? (body.includes(href) ? ix.declaration(symbol)[0] : undefined); if (o) links[href] = locations([o])[0]; };
+  for (const [an, a] of Object.entries<any>(ir.aggregates)) for (const c of Object.keys(a.commands)) {
+    link(`${an}.${c}`, `op:${an}.${c}`);
+    if (an === aggregate) link(`#${c.toLowerCase()}`, `op:${an}.${c}`);
+    for (const l of Object.keys(a.commands[c].lets ?? {})) link(`#${letAnchor(an, c, l)}`, `let:${an}.${c}.${l}`);
+  }
+  for (const [an, a] of Object.entries<any>(ir.aggregates)) for (const r of Object.keys(a.rules ?? {})) link(`#rule-${an}-${r}`.toLowerCase(), `rule:${an}.${r}`);
+  for (const [a, point] of anchors) if (body.includes(`#${a}`)) links[`scenarios.html#${a}`] = pointAt(point);
+  const notes = [...(fresh ? [] : ['Модель сейчас не собирается — показана последняя удачная.']), ...(failed ? [`Не прошло сценариев: ${failed}. Они не считаются примерами переходов.`] : [])];
+  return { aggregate, title, notes, body, css: STATES_CSS, js: STATES_JS, links };
+});
+connection.onCodeLens(({ textDocument }) => {
+  const file = pathOf(textDocument.uri), ix = current();
+  if (!machineCommand || !file?.endsWith('.tsp') || !ix) return null;
+  const doc = TextDocument.create(textDocument.uri, '', 0, sources.get(file) ?? '');
+  return ix.file(file).occurrences.filter(o => o.decl && o.symbol.startsWith('type:') && aggregateOf(o.symbol))
+    .map(o => ({ range: range(doc, o), command: { title: 'Автомат статусов', command: machineCommand!, arguments: [textDocument.uri, aggregateOf(o.symbol)] } }));
 });
 
 documents.listen(connection);

@@ -19,7 +19,7 @@ import { createSimulator, settle, violationText, violationGo, type CheckHit, typ
 import { coverage } from './coverage/coverage.ts';
 import { remarks } from './coverage/remarks.ts';
 import { checkCoverage, checksText, type CheckCoverage, type CheckHits } from './coverage/checks.ts';
-import { InputError, reportFor, type Report } from './diagnostics.ts';
+import { InputError, reportFor, type Diagnostic, type Report } from './diagnostics.ts';
 import { CODES } from './codes.ts';
 import { compileModel, position, type CompiledModel } from './compile-model.ts';
 import type { SourcePoint } from './command-ir.ts';
@@ -81,7 +81,8 @@ if (import.meta.main) {
 }
 
 export type LoadedScenarios = ScenarioFile & { path: string; points: SourcePoint[] };
-export function loadScenarioSet(report: Report, paths: string[] = [], ir?: IR) {
+// texts — тексты вместо файлов (редактор: ещё не сохранённое)
+export function loadScenarioSet(report: Report, paths: string[] = [], ir?: IR, texts?: ReadonlyMap<string, string>) {
   const files: LoadedScenarios[] = [];
   try {
     if (!paths.length) paths = readdirSync('spec').filter(f => f.endsWith('.scenarios.yaml')).sort().map(f => `spec/${f}`);
@@ -90,7 +91,7 @@ export function loadScenarioSet(report: Report, paths: string[] = [], ir?: IR) {
   for (const path of paths) {
     const points: SourcePoint[] = [];
     try {
-      const file = loadScenarios(path, points, register, ir);
+      const file = loadScenarios(path, points, register, ir, texts?.get(path));
       for (const d of file.momentWarnings ?? []) report.add(d, `⚠ ${d.location?.file}:${d.location?.line}: ${d.scenario}: ${d.field} — ${d.message}`);
       files.push({ path, points, ...file });
     }
@@ -183,7 +184,7 @@ export function checksOf(ir: IR, files: LoadedScenarios[], onStep?: StepHit): Ch
 // Исполненные ветки и создания из сценариев, чьи ожидания подтверждены (книга, 1.27): тот же прогон, что check --checks.
 // role — роль сценария (у вложенного вызова её нет: initiator — роль команды сценария, вызвавшей его).
 export type Witnessed = Fact & { scenario: string; step?: number; role?: string; initiator?: string };
-export type ScenarioEvidence = { checks: CheckCoverage[]; checkSteps: Map<string, Set<number>>; facts: Witnessed[]; cells: Set<string>; failed: string[]; acts: Act[] };
+export type ScenarioEvidence = { checks: CheckCoverage[]; checkSteps: Map<string, Set<number>>; facts: Witnessed[]; cells: Set<string>; failed: string[]; acts: Act[]; errors: Diagnostic[] };
 // действие подтверждённого сценария по порядку: команда (target — её запись, у фабрики нет; nested — отказала вызванная
 // команда, всё откатилось) или чтение и запрос; step — у сценария с шагами; from — статус записи перед командой
 export type Act = { scenario: string; step?: number; command?: string; target?: string; from?: string; read?: string; error?: string; nested?: boolean };
@@ -197,8 +198,8 @@ export function scenarioEvidence(ir: IR, files: LoadedScenarios[], targets?: Com
     if (!checkSteps.has(key)) checkSteps.set(key, new Set());
     checkSteps.get(key)!.add(step);
   }, undefined, undefined, f => facts.push(f), c => { cells = c; }, a => acts.push(a)) ?? [];
-  const failed = [...new Set(inner.diagnostics.filter(d => d.severity === 'error').map(d => d.scenario ?? '(модель)'))];
-  return { checks, checkSteps, facts, cells, failed, acts };
+  const errors = inner.diagnostics.filter(d => d.severity === 'error'), failed = [...new Set(errors.map(d => d.scenario ?? '(модель)'))];
+  return { checks, checkSteps, facts, cells, failed, acts, errors };
 }
 
 // Ключи наблюдений (diff): одиночный — id; многошаговый — по ключу на шаг (D13), в порядке файла.
