@@ -33,7 +33,7 @@
 
 Раздел версии с ⚠ — что поправить в проекте при обновлении.
 
-## В разработке
+## 1.25.0
 
 - **⚠ при обновлении.** id мутаций модели — по адресу проверки или ветки, а не по номеру: `true:Appointment.Book.@guard.NotYourPet` вместо `true:Appointment.Book.@guard#2`. Раньше вставка проверки отдавала исключение соседней, а настоящая становилась новой выжившей. Номер в `mutations.yaml` — ошибка `mutate.exceptions`. Переход: `npx specscript migrate addresses` (просмотр), затем `--write` — **до правки модели**. Повтор `explore --replay`, записанный раньше, воспроизводится.
 - **⚠ при обновлении.** Убраны `@ownKey`, `@externalId` и `@check`: ключ агрегата задаёт только `@idKey`, инвариант — только `@invariant`. Замены: `@idKey("text", #{ column: "code" })`, `@idKey("uuid", #{ surrogate: true })`, `@invariant("id", "условие", #{ database: true })`. Прежняя запись — ошибка с готовой заменой. Переход: `npx specscript migrate decorators` (просмотр), затем `--write` — **первым**, до `migrate addresses`. Схема, API и поведение не меняются, `evolve` изменений не видит; в сгенерированном Go меняются только комментарии.
