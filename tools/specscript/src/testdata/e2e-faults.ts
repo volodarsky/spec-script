@@ -16,7 +16,7 @@ const pick = (id: string) => planE2E(ir, files, stepScenarios).find(x => x.id ==
 const xs = [pick('inv/pay-part'), pick('inv/pay-zero'), pick('inv/pay-flow')];
 let close: () => Promise<unknown> = async () => undefined;
 const env = await startEnv(newRunId(), xs, () => {}, c => { close = c; });
-const run = runner(ir, env), direct = env.base;
+const run = runner(ir, env).run, direct = env.base;
 
 type Got = { status: number; headers: IncomingMessage['headers']; body: string };
 const forward = (req: IncomingMessage, body: string) => new Promise<Got>((ok, no) => {

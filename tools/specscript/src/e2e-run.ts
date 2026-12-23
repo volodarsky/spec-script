@@ -10,19 +10,21 @@ import { agentParams } from './lib.ts';
 import { relatedCommands } from './impact.ts';
 import { buildRel, loadProfile } from './rel.ts';
 import { countersOf } from './e2e-go.ts';
-import { EnvironmentError, type Env } from './e2e-env.ts';
+import type { Env } from './e2e-env.ts';
+import { castOf, type Cast, type Extra, type Login, type Person } from './e2e-auth.ts';
 import { partial, same, scenarioStatus, stepStatus, type E2EScenario, type E2EStep, type Observation, type Request, type ScenarioResult, type Source, type StepResult } from './e2e-plan.ts';
 
 export class TransportError extends Error { readonly sent: boolean; constructor(message: string, sent: boolean) { super(message); this.sent = sent; } }
 
 export type Answer = { status: number; body: any; location?: string };
-export type Actor = { role: string; id?: string };
-export async function send(base: string, method: string, path: string, actor: Actor, body?: unknown, ms = 15_000): Promise<Answer> {
+export type Headers = Record<string, string>;
+export const actorHeaders = (role: string, id?: string): Headers => ({ 'X-Actor': role, ...(id ? { 'X-Actor-Id': id } : {}) });
+export async function send(base: string, method: string, path: string, headers: Headers, body?: unknown, ms = 15_000): Promise<Answer> {
   const url = base + path;
   let r: Response;
   try {
     r = await fetch(url, { method, redirect: 'manual', signal: AbortSignal.timeout(ms),
-      headers: { 'X-Actor': actor.role, ...(actor.id ? { 'X-Actor-Id': actor.id } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      headers: { ...headers, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   } catch (e) {
     const cause = (e as any).cause?.code ?? (e as any).cause?.message ?? (e as Error).message;
@@ -36,7 +38,10 @@ export async function send(base: string, method: string, path: string, actor: Ac
   return { status: r.status, body: parsed, ...(r.headers.get('location') ? { location: r.headers.get('location')! } : {}) };
 }
 
-export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscript e2e --http --scenario ${id}`) {
+// проверка границы входа (--auth oidc): схема, что сделали, что ожидалось; токенов и cookie здесь нет
+export type AccessCheck = { scheme: string; check: string; status: 'passed' | 'failed' | 'skipped'; expected?: string; actual?: string; scenario?: string; reason?: string };
+
+export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscript e2e --http --scenario ${id}`, login?: Login) {
   const profile = loadProfile(), routes: Routes = httpRoutes(ir), prefix: string = profile.api?.basePath ?? '';
   const unordered: Unordered = unorderedLists(ir, profile);
   // команды с кодом агента (impl/) модель целиком не предсказывает: проверяются только ожидания сценария
@@ -57,6 +62,28 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
   const sequences = (x: E2EScenario) => Object.entries(countersOf(x)).flatMap(([type, last]) => tables.filter(t => t.aggregate === type)
     .map(t => ({ Table: t.name, Name: (t as any).hosted?.seq ?? '', Last: last })));
 
+  // тот же сценарий с другими условиями действий (момент, участник) и весь его итог по модели
+  const changed = (x: E2EScenario, patch: (op: Dict) => Dict): E2EScenario => {
+    const edit = (sc: any) => { const k = sc.when ? 'when' : sc.query ? 'query' : 'read'; return { ...sc, [k]: { ...sc[k], ...patch(sc[k]) } }; };
+    return { ...x, ...(x.flow && { flow: { ...x.flow, steps: x.flow.steps.map(edit) } }), steps: x.steps.map(s => ({ ...s, sc: edit(s.sc) })) };
+  };
+  const view = (x: E2EScenario): any => {
+    const sc = x.steps[0].sc;
+    return x.flow ? traceFlow(ir, x.flow, x.point) : sc.when ? traceCommand(ir, sc as CommandScenario, [sc.when.args], x.point).steps : observeRead(ir, sc as QueryScenario, x.point);
+  };
+  // Токен всегда чей-то. Участнику без id прогон даёт учётную запись, если по модели итог от этого не меняется.
+  function withIds(x: E2EScenario): E2EScenario | string {
+    const roles = [...new Set(x.steps.map(s => { const sc: any = s.sc, op = sc.when ?? sc.query ?? sc.read; return op.as ? '' : op.actor as string; }).filter(Boolean))];
+    if (!roles.length) return x;
+    const id = (role: string) => {
+      const s = login!.schemes.find(y => y.possible.includes(role)), type = s?.view?.agg ?? s?.participant, n = 990001 + (ir.roles ?? []).indexOf(role);
+      return type && idKind(ir, type, profile) === 'uuid' ? `00000000-0000-4000-8000-000000${n}` : String(n);
+    };
+    const named = changed(x, op => op.as ? {} : { as: id(op.actor) });
+    try { if (!difference(view(x), view(named))) return named; } catch { /* причина та же: с id сценарий другой */ }
+    return `участник ${roles.join(', ')} без id (as), и с id итог другой: токен всегда чей-то`;
+  }
+
   // Штатный сервер: часы системные, id — из базы, таймеры идут. Годится сценарий, который от этого не зависит:
   // модель даёт тот же итог сейчас и в момент сценария, не создаёт записей с UUID и не трогает виды с таймерами.
   const timed = new Set(Object.entries(ir.aggregates).filter(([, a]) => Object.values<any>(a.commands).some(c => c.timer || c.timerRun)).map(([t]) => t));
@@ -66,12 +93,8 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     const t = Object.keys((x.flow ?? x.steps[0].sc).given).find(g => timed.has(g));
     if (t) return `у ${t} есть команды таймера: фоновый проход может изменить запись`;
     const now = new Date().toISOString().slice(0, 19) + 'Z';
-    const at = (sc: any, moment?: string) => { const k = sc.when ? 'when' : sc.query ? 'query' : 'read'; return moment ? { ...sc, [k]: { ...sc[k], at: moment } } : sc; };
-    const view = (moment?: string) => x.flow
-      ? traceFlow(ir, { ...x.flow, steps: x.flow.steps.map(st => at(st, moment)) }, x.point)
-      : x.steps[0].sc.when ? traceCommand(ir, at(x.steps[0].sc, moment), [x.steps[0].sc.when.args], x.point).steps : observeRead(ir, at(x.steps[0].sc, moment), x.point);
     let was: any, is: any;
-    try { was = view(); is = view(now); } catch { return 'модель не даёт итог на текущее время'; }
+    try { was = view(x); is = view(changed(x, () => ({ at: now }))); } catch { return 'модель не даёт итог на текущее время'; }
     if (difference(was, is)) return 'итог зависит от времени, а часы штатного сервера не управляются';
     const made: Dict[] = x.flow ? was.flatMap((o: Dict) => o.step?.created ?? []) : x.steps[0].sc.when ? was[0].created : [];
     return made.some(c => idKind(ir, c.type, profile) !== 'number') ? 'создаёт записи с UUID: штатный сервер выдаёт случайные id' : undefined;
@@ -168,8 +191,8 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
   }
 
   // Одно действие по сети. Команду с неизвестным итогом не повторяем: итог показывает база.
-  async function act(s: E2EStep, cursor: string | undefined, target: string | undefined, requests: Request[]): Promise<Answer> {
-    const sc: any = s.sc, op = sc.when ?? sc.query ?? sc.read, actor = { role: op.actor, id: op.as };
+  async function act(s: E2EStep, cursor: string | undefined, target: string | undefined, requests: Request[], who: Headers): Promise<Answer> {
+    const sc: any = s.sc;
     let method = 'GET', path: string, shown: string, body: unknown;
     if (sc.when) {
       const route = routeOf(routes, sc.when.command)!, cmd = ir.aggregates[route.agg].commands[sc.when.command];
@@ -185,13 +208,13 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     } else { shown = routes.bases[sc.read.type] + '/{id}'; path = `${routes.bases[sc.read.type]}/${encodeURIComponent(sc.read.id)}`; }
     const r: Request = { method, path: prefix + shown };
     requests.push(r);
-    const a = await send(env.base, method, prefix + path, actor, body);
+    const a = await send(env.base, method, prefix + path, who, body);
     r.status = a.status;
     return a;
   }
 
   // то же состояние — отдельным чтением через API от того же участника; ему может быть не разрешено — это не расхождение
-  async function reread(sc: CommandScenario, created: { type: string; id: string; data: Dict }[], requests: Request[]): Promise<Observation[]> {
+  async function reread(sc: CommandScenario, created: { type: string; id: string; data: Dict }[], requests: Request[], who: Headers, renamed = false): Promise<Observation[]> {
     if ('error' in sc.then) return [];
     const list = [...Object.entries(sc.then.states).flatMap(([type, l]) => { const ids = thenIds(ir, sc.given, type, l); return l.map((data, i) => ({ type, id: String(ids[i]), data })); }), ...created];
     const out: Observation[] = [];
@@ -199,16 +222,93 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       if ((ir.aggregates[type] as any).read?.none || !Object.keys(data).length) continue;
       const r: Request = { method: 'GET', path: `${prefix}${routes.bases[type]}/{id}` };
       requests.push(r);
-      const a = await send(env.base, 'GET', `${prefix}${routes.bases[type]}/${encodeURIComponent(id)}`, { role: sc.when.actor, id: sc.when.as });
+      const a = await send(env.base, 'GET', `${prefix}${routes.bases[type]}/${encodeURIComponent(id)}`, who);
       r.status = a.status;
-      if (a.status === 403 || a.status === 404) continue;
+      if (a.status === 403 || a.status === 404 || a.status === 401 && renamed) continue;
       for (const [k, v] of Object.entries(data)) { const ok = a.status === 200 && same(a.body?.[k], v);
         out.push({ expectation: `then.${type}.${k}`, source: 'api', status: ok ? 'passed' : 'failed', ...(ok ? {} : { expected: v, actual: a.status === 200 ? a.body?.[k] ?? null : a.status }) }); }
     }
     return out;
   }
 
-  return async function run(x: E2EScenario, index: number): Promise<ScenarioResult> {
+  const bearer = (token: string, role?: string): Headers => ({ Authorization: `Bearer ${token}`, ...(role && { 'X-Actor-Role': role }) });
+  async function prepare(x: E2EScenario, index: number, extras: Extra[] = []) {
+    await env.stand.ask({ Op: 'given', Index: index, Sequences: sequences(x), Extras: extras });
+    if (!env.server) await env.restart();   // после исходных данных: фоновые проходы штатного сервера стартуют вместе с ним
+    await env.server?.ask({ Start: true, Last: countersOf(x), Rules: (x.flow ?? x.steps[0].sc as any).rules ?? {} });
+  }
+
+  // Граница входа: кого сервис обязан не пустить и как живёт сессия. Действие — команда из сценария, которая участнику
+  // разрешена: отказ объясняется только входом. После отказа в базе и outbox ничего не должно измениться.
+  async function access(xs: E2EScenario[]): Promise<AccessCheck[]> {
+    const out: AccessCheck[] = [];
+    for (const scheme of login!.schemes) {
+      const add = (check: string, expected: string, actual: string, extra: Partial<AccessCheck> = {}) =>
+        out.push({ scheme: scheme.name, check, status: expected === actual ? 'passed' : 'failed', expected, actual, ...extra });
+      const skip = (check: string, reason: string) => out.push({ scheme: scheme.name, check, status: 'skipped', reason });
+      let found: { x: E2EScenario; index: number; cast: Cast; person: Person } | undefined;
+      for (const [index, x] of xs.entries()) {
+        const sc: any = x.steps[0].sc;
+        if (x.flow || !x.steps[0].net || !sc.when || 'error' in sc.then || !env.server && unsuitable(x)) continue;
+        const cast = castOf(ir, login!.schemes, x);
+        if (typeof cast === 'string') continue;
+        const person = [...cast.people.values()][0];
+        if (person.scheme !== scheme.name) continue;
+        // запись участника, которую добавляет прогон, можно сделать недействующей
+        if (!found || scheme.active && !found.cast.extras.length && cast.extras.length) found = { x, index, cast, person };
+        if (!scheme.active || found.cast.extras.length) break;
+      }
+      if (!found) { skip('вход', 'в выборке нет сценария с командой участника этой схемы'); continue; }
+      const { x, index, cast, person } = found, s = x.steps[0], sc: any = s.sc, type = ownerOf(ir, sc.when.command)!;
+      const target = ir.aggregates[type].commands[sc.when.command].factory ? undefined : String(sc.when.on ?? thenIds(ir, sc.given, type, [{}])[0]);
+      const attempt = async (who: Headers) => {
+        await env.server?.ask({ At: sc.when.at ?? DEFAULT_AT });
+        await env.stand.ask({ Op: 'step', Step: `${index}.0`, Read: false, Direct: false, All: false, Error: '', Withdraw: [] });
+        let a: Answer | undefined, failure: TransportError | undefined;
+        try { a = await act(s, undefined, target, [], who); } catch (e) { if (!(e instanceof TransportError)) throw e; failure = e; }
+        // итог команды здесь не разбирается: стенду важно только, что стало с записями
+        const got = await env.stand.ask({ Op: 'done', Error: 'e2e', Created: [] });
+        return { answer: a ? a.status < 400 ? 'команда выполнена' : `${a.status} ${a.body?.error ?? ''}`.trim() : failure!.message, moved: !!(got.changes.length || got.events.length) };
+      };
+      const denied = async (check: string, code: string, who: Headers) => {
+        const { answer, moved } = await attempt(who);
+        add(check, code, moved ? `${answer}, но данные изменились` : answer, { scenario: x.id });
+      };
+      await prepare(x, index, cast.extras);
+      const token = await login!.token(person), [head, body, sign] = token.split('.');
+      await denied('без входа', '401 Unauthenticated', {});
+      await denied('заголовки участника без токена', '401 Unauthenticated', actorHeaders(person.role, person.id));
+      await denied('токен с чужой подписью', '401 Unauthenticated', bearer(`${head}.${body}.${[...sign].reverse().join('')}`));
+      if (scheme.audience) await denied('токен другого приложения', '401 Unauthenticated', bearer(await login!.foreign(person)));
+      if (scheme.login) {
+        let session;
+        try { session = await login!.browser(person, env.base, prefix); } catch (e) { add('вход через страницу провайдера', 'сессия', (e as Error).message, { scenario: x.id }); }
+        if (session) {
+          const cookie = { Cookie: session.cookie }, me = await send(env.base, 'GET', `${prefix}/auth/me`, cookie);
+          add('вход через страницу провайдера', `200 ${person.id}`, `${me.status} ${me.body?.id ?? me.body?.error ?? ''}`.trim(), { scenario: x.id });
+          add('роль сессии', person.role, (me.body?.roles ?? []).includes(person.role) ? person.role : (me.body?.roles ?? []).join(', ') || 'нет');
+          await denied('cookie сессии с чужого сайта', '401 Unauthenticated', { ...cookie, Origin: 'https://other.invalid' });
+          const done = await attempt({ ...cookie, 'X-Actor-Role': person.role });
+          add('команда по сессии', 'команда выполнена', done.answer, { scenario: x.id });
+          const bye = await send(env.base, 'POST', `${prefix}/auth/logout`, cookie);
+          add('выход', '200', String(bye.status));
+          await denied('cookie после выхода', '401 Unauthenticated', cookie);
+        }
+      }
+      if (scheme.active) {
+        const own = cast.extras.find(e => e.ID === person.id), a = own && ir.aggregates[own.Type];
+        const idle = a && ((a.fields[a.stateField] as any).values as string[]).find(v => !scheme.active!.includes(v));
+        if (!own || !idle) skip('недействующий участник', 'в выборке нет сценария, где запись участника можно сделать недействующей');
+        else {
+          await prepare(x, index, cast.extras.map(e => e === own ? { ...e, Status: idle } : e));
+          await denied(`недействующий участник (${own.Type}: ${idle})`, '403 ActorNotAllowed', bearer(token));
+        }
+      }
+    }
+    return out;
+  }
+
+  async function run(x: E2EScenario, index: number): Promise<ScenarioResult> {
     const began = performance.now(), steps: StepResult[] = [];
     const result = (extra: Partial<ScenarioResult> = {}): ScenarioResult => ({ id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) },
       status: scenarioStatus(steps), required: x.applicable && x.steps.every(s => s.net), repeat: repeat(x.id), durationMs: Math.round(performance.now() - began), steps, ...extra });
@@ -216,9 +316,16 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     let expected: Model;
     try { expected = model(x); } catch (e) { return result({ status: 'error', reason: `модель: ${(e as Error).message}` }); }
     if (!env.server) { const why = unsuitable(x); if (why) return result({ status: 'skipped', reason: why, required: false }); }
-    await env.stand.ask({ Op: 'given', Index: index, Sequences: sequences(x) });
-    if (!env.server) await env.restart();   // после исходных данных: фоновые проходы штатного сервера стартуют вместе с ним
-    await env.server?.ask({ Start: true, Last: countersOf(x), Rules: (x.flow ?? x.steps[0].sc as any).rules ?? {} });
+    let cast: Cast | undefined;
+    if (login) {
+      const named = withIds(x);
+      if (typeof named === 'string') return result({ status: 'skipped', reason: named, required: false });
+      x = named;
+      const c = castOf(ir, login.schemes, x);
+      if (typeof c === 'string') return result({ status: 'skipped', reason: c, required: false });
+      cast = c;
+    }
+    await prepare(x, index, cast?.extras);
     const worlds = x.flow ? stepWorlds(ir, x.flow) : undefined;
     for (const [n, s] of x.steps.entries()) {
       const head = { step: n + 1, operation: s.operation, ...(s.title && { title: s.title }), transport: s.net ? 'network' as const : 'direct' as const };
@@ -236,15 +343,23 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       // курсор «после записи» знает только сервис: стенд отдаёт его до начала шага
       const cursor: string | undefined = s.net && sc.query?.after !== undefined && !sc.query.count ? (await env.stand.ask({ Op: 'cursor', Step: key })).cursor : undefined;
       const answer: { value?: Answer; error?: TransportError } = {};
+      // участник: токен его учётной записи или заголовки тестового входа
+      const who: Headers = !s.net || !cast ? actorHeaders(op.actor, op.as)
+        : bearer(await login!.token(cast.people.get(`${op.actor}|${op.as ?? ''}`)!), op.actor);
       const message = { Op: 'step', Step: key, Read: !sc.when, Direct: !s.net, All: n === 0, Error: 'error' in sc.then ? sc.then.error : '',
         Withdraw: want?.withdrawn ?? (sc.when && !('error' in sc.then) ? sc.then.withdrawn ?? [] : []) };
       let got = await env.stand.ask(message);
       if (s.net) {
-        try { answer.value = await act(s, cursor, target, requests); }
+        try { answer.value = await act(s, cursor, target, requests, who); }
         catch (e) { if (!(e instanceof TransportError)) throw e; answer.error = e; }
         const ok = answer.value && answer.value.status < 400;
         got = await env.stand.ask({ Op: 'done', Error: ok ? '' : answer.value?.body?.error ?? (answer.value ? `HTTP ${answer.value.status}` : 'нет ответа'),
           Created: ok && sc.when ? (want ? want.created.map((c: Dict) => ({ Aggregate: c.type, ID: c.state.id })) : named.map(c => ({ Aggregate: c.type, ID: c.id }))) : [] });
+      }
+      // запись участника добавил прогон: в сценарии и модели её нет
+      for (const e of cast?.extras ?? []) for (const states of [got.states, got.before]) if (states?.[e.Type]) {
+        delete states[e.Type][e.ID];
+        if (!Object.keys(states[e.Type]).length) delete states[e.Type];
       }
       if (answer.error) {
         const e = answer.error, moved = sc.when && (got.changes.length || got.events.length);
@@ -254,12 +369,17 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       }
       const observations = sc.when ? commandObservations(x, n, sc, got, answer.value, want, named)
         : s.net ? readObservations(sc, got, answer.value!) : [];
-      if (sc.when && s.net && answer.value!.status < 400) observations.push(...await reread(sc, named, requests));
+      if (sc.when && s.net && answer.value!.status < 400) {
+        // команда сменила значение, по которому участника узнают (телефон): прежний токен уже не его — чтения нет
+        const p = cast?.people.get(`${op.actor}|${op.as ?? ''}`), v = login?.schemes.find(y => y.name === p?.scheme)?.view;
+        const renamed = !!v && got.changes.some((c: Dict) => c.type === v.agg && c.id === p!.id && c.fields?.includes(v.param));
+        observations.push(...await reread(sc, named, requests, who, renamed));
+      }
       const reason = s.net ? undefined : `выполнен прямым вызовом — ${s.reason}`;
       const step = { ...head, requests, observations, ...(reason && { reason }) };
       steps.push({ ...step, status: stepStatus(step) });
     }
     return result(expected.note ? { reason: expected.note } : {});
-  };
+  }
+  return { run, access };
 }
-export { EnvironmentError };

@@ -30,6 +30,7 @@ func TestKeycloak(t *testing.T) {
 	kc := &keycloak{t: t, base: base}
 	kc.admin()
 	kc.do("POST", "/admin/realms", map[string]any{"realm": realm, "enabled": true, "accessTokenLifespan": 60}, nil)
+	t.Cleanup(func() { kc.admin(); kc.do("DELETE", "/admin/realms/"+realm, nil, nil) })
 	kc.do("POST", "/admin/realms/"+realm+"/roles", map[string]any{"name": "vetclinic-admin"}, nil)
 	const redirect = "http://svc.test/auth/staff/callback"
 	kc.do("POST", "/admin/realms/"+realm+"/clients", map[string]any{"clientId": "web", "publicClient": false, "secret": "s3cret",

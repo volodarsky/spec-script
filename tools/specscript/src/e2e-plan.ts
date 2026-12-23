@@ -6,6 +6,9 @@ import type { IR, Scenario, StepsScenario } from './lib.ts';
 import type { SourcePoint } from './command-ir.ts';
 import { httpRoutes, routeOf, SYSTEM, viewRouteOf, type Routes } from './http.ts';
 
+// сбой окружения: стенд, сервер, база, провайдер входа — не поведение проекта
+export class EnvironmentError extends Error {}
+
 export type Status = 'passed' | 'failed' | 'error' | 'partial' | 'skipped' | 'blocked' | 'not_applicable';
 export type E2EStep = { sc: Scenario; operation: string; kind: 'command' | 'query' | 'read'; title?: string; net: boolean; reason?: string };
 export type E2EScenario = { id: string; title: string; file: string; point?: SourcePoint; raw: any; flow?: StepsScenario; steps: E2EStep[];
@@ -100,4 +103,5 @@ export const partial = (got: any, want: any): boolean => Array.isArray(want) ? A
   : same(got, want);
 
 // адрес базы — без пароля: журналы процессов попадают в отчёт
-export const redact = (s: string) => s.replace(/(postgres(?:ql)?:\/\/[^:@/\s]*):[^@/\s]*@/g, '$1:***@');
+// пароль базы и токены (JWT) — не в журнал и не в отчёт
+export const redact = (s: string) => s.replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]*/g, '***').replace(/(postgres(?:ql)?:\/\/[^:@/\s]*):[^@/\s]*@/g, '$1:***@');

@@ -48,6 +48,7 @@ test('e2e: сравнение значений — большие целые т�
   assert.ok(!partial([{ sum: 5 }, { sum: 6 }], [{ sum: 5 }]));
   assert.ok(!partial(undefined, []));
   assert.equal(redact('dial postgres://spec:secret@localhost:5/x failed'), 'dial postgres://spec:***@localhost:5/x failed');
+  assert.equal(redact('токен eyJhbGciOi.eyJzdWIi.c2ln_x не принят'), 'токен *** не принят');
 });
 
 test('e2e --list: порядок постоянный, у команд таймера — причина; неверные аргументы — cli.option', () => {
@@ -57,7 +58,7 @@ test('e2e --list: порядок постоянный, у команд тайм�
   assert.ok(a.result.scenarios.some((s: any) => s.id === 'inv/pay-part' && s.required && s.source.line > 0));
   const timer = a.result.scenarios.find((s: any) => !s.applicable);
   assert.match(timer.reason, /System/);
-  for (const args of [['--events'], ['--list', '--strict'], ['--scenario', 'нет/такого'], ['--main', './cmd/нет'], ['--main', '../other'], ['лишнее']])
+  for (const args of [['--events'], ['--list', '--strict'], ['--scenario', 'нет/такого'], ['--main', './cmd/нет'], ['--main', '../other'], ['--auth', 'basic'], ['--list', '--auth', 'oidc'], ['лишнее']])
     assert.deepEqual(doc(...args).diagnostics.map((d: any) => d.code), ['cli.option'], args.join(' '));
 });
 
@@ -123,4 +124,31 @@ test('e2e: оплата и отказ через сеть — полностью
     assert.equal(got.cleanup.status, 'done');
     assert.ok(!existsSync(join(VET, 'go/cmd/zz_specscript_e2e')));
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('e2e --auth oidc: недоступный Keycloak — сбой окружения, на заголовки прогон не переходит', () => {
+  const r = spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', '--auth', 'oidc', '--scenario', 'owner/register', '--json'],
+    { cwd: VET, encoding: 'utf8', env: { ...env, SPEC_KEYCLOAK_URL: 'http://127.0.0.1:9' } });
+  const d = JSON.parse(r.stdout);
+  assert.equal(r.status, 1);
+  assert.deepEqual(d.diagnostics.map((x: any) => x.code), ['e2e.environment']);
+  assert.match(d.diagnostics[0].message, /^Keycloak: /);
+  assert.deepEqual([d.result.environment.auth, d.result.scenarios[0].status], ['oidc', 'skipped']);
+});
+
+// Участник — из токена настоящего провайдера; «свои записи», должность сотрудника и отказы проверяет сервис
+test('e2e --auth oidc: сценарии с токенами Keycloak, сессия и граница входа', { skip: (!docker || !process.env.SPEC_KEYCLOAK_URL) && 'нет SPEC_KEYCLOAK_URL (scripts/keycloak.sh)' }, () => {
+  const ids = ['owner/register', 'owner/contacts-self', 'owner/contacts-other', 'inv/pay-part', 'inv/pay-flow'];
+  const r = spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', '--auth', 'oidc', '--strict', '--json', ...ids.flatMap(x => ['--scenario', x])], { cwd: VET, encoding: 'utf8', env });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const got = JSON.parse(r.stdout).result;
+  assert.ok(got.scenarios.every((s: any) => s.status === 'passed'));
+  assert.equal(got.environment.auth, 'oidc');
+  for (const scheme of ['staff', 'owners']) {
+    const xs = got.access.filter((x: any) => x.scheme === scheme).map((x: any) => x.check);
+    for (const c of ['без входа', 'заголовки участника без токена', 'токен с чужой подписью', 'токен другого приложения', 'вход через страницу провайдера', 'cookie после выхода']) assert.ok(xs.includes(c), `${scheme}: ${c}`);
+  }
+  assert.ok(got.access.some((x: any) => x.check.startsWith('недействующий участник')));
+  assert.ok(got.access.every((x: any) => x.status === 'passed'));
+  assert.doesNotMatch(r.stdout + r.stderr, /eyJ|_session=/);
 });

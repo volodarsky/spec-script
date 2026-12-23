@@ -10,11 +10,10 @@ import { createInterface } from 'node:readline';
 import { promisify } from 'node:util';
 import { parseJsonExact } from './bigint.ts';
 import { SERVER, writeSources } from './e2e-go.ts';
-import { redact, type E2EScenario } from './e2e-plan.ts';
+import { EnvironmentError, redact, type E2EScenario } from './e2e-plan.ts';
 import type { Dict } from './lib.ts';
 import { loadProfile, migrationsOf } from './rel.ts';
 
-export class EnvironmentError extends Error {}
 const run = promisify(execFile);
 
 // Процесс с запросами и ответами строками JSON: stdin — запросы, четвёртый поток — ответы, stdout и stderr — журнал.
@@ -93,9 +92,11 @@ export type Env = { base: string; stand: Peer; server?: Peer; schema: string; re
 // Штатный main не следит за stdin, поэтому рядом — сторож: закрытый stdin (прогон закончился или убит) — SIGTERM всей группе.
 const GUARD = '"$0" </dev/null & p=$!; { cat >/dev/null; kill -TERM $p; } <&0 & wait $p; s=$?; trap "" TERM; kill -TERM 0; exit $s';
 
+// вход через провайдера: его адреса — в окружении сервера, клиент с адресом возврата — когда адрес сервера известен
+export type AuthEnv = { env: (addr: string) => Record<string, string>; ready: (addr: string) => Promise<void>; close: () => Promise<void> };
 // main — пакет Go с точкой запуска проекта (./cmd/vetclinic) и его переменные; нет — тестовый сервер
 export type Main = { pkg: string; env: (url: string, addr: string) => Record<string, string> };
-export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) => void, started: (close: () => Promise<Cleanup>) => void, main?: Main): Promise<Env> {
+export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) => void, started: (close: () => Promise<Cleanup>) => void, main?: Main, auth?: AuthEnv): Promise<Env> {
   const dir = mkdtempSync(join(tmpdir(), 'specscript-e2e-'));
   const peers: Peer[] = [];
   let closing: Promise<Cleanup> | undefined, stand: Peer | undefined, created = false;
@@ -108,6 +109,7 @@ export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) =
       else try { await stand.ask({ Op: 'stop' }); } catch (e) { problems.push((e as Error).message); }
       await stand.stop();
     }
+    if (auth) try { await auth.close(); } catch (e) { problems.push((e as Error).message); }
     rmSync(dir, { recursive: true, force: true });
     return problems.length ? { status: 'failed', reason: problems.join('; ') } : { status: 'done' };
   })();
@@ -144,14 +146,16 @@ export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) =
       // порт мог занять другой процесс между выбором и запуском: тогда — другой порт
       for (let attempt = 1; ; attempt++) {
         const addr = `127.0.0.1:${await freePort()}`;
-        const server = main ? new Peer('сервер', '/bin/sh', ['-c', GUARD, bin.server], cwd, { ...env, ...main.env(String(own), addr) })
-          : new Peer('сервер', bin.server, [], cwd, { ...env, SPEC_E2E_URL: String(own), SPEC_E2E_ADDR: addr });
+        const login = auth?.env(addr) ?? {};
+        const server = main ? new Peer('сервер', '/bin/sh', ['-c', GUARD, bin.server], cwd, { ...env, ...main.env(String(own), addr), ...login })
+          : new Peer('сервер', bin.server, [], cwd, { ...env, SPEC_E2E_URL: String(own), SPEC_E2E_ADDR: addr, ...(auth ? { SPEC_E2E_AUTH: 'oidc' } : {}), ...login });
         peers.push(server);
         try { await ready(server, `http://${addr}`); } catch (e) {
           await server.stop();
           if (attempt < 3 && /address already in use/.test((e as Error).message)) continue;
           throw e;
         }
+        await auth?.ready(addr);
         running = server; result.base = `http://${addr}`;
         if (!main) result.server = server;
         return;

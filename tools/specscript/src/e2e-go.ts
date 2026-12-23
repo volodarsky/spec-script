@@ -5,14 +5,17 @@
 import { join, resolve } from 'node:path';
 import { writeFileSync } from 'node:fs';
 import { commandSetup, flowSetup, givenGo, idsStub, lastIds, rulesStub, stepScenarios } from './emit-go-tests.ts';
+import { goEnum } from './cel-go.ts';
 import { bq, ir, MOD, q } from './go-ctx.ts';
 import { goPath, loadProfile, RUNTIME } from './rel.ts';
 import { commandCall, readCall, standSource } from './parity-go.ts';
 import { DEFAULT_AT, ownerOf, viewOwnerOf, type Dict } from './lib.ts';
+import { authSchemes } from './http.ts';
 import type { E2EScenario } from './e2e-plan.ts';
 
 const RULES = Object.keys((ir as any).rules ?? {}).length > 0;
 const schema = !!loadProfile().storage?.schema;
+const AUTH = !!authSchemes(loadProfile(), ir);
 const open = schema ? 'pg.Open' : 'pgxpool.New';
 
 export const STAND = 'zz_specscript_e2e_test.go', SERVER = 'zz_specscript_e2e';
@@ -100,6 +103,7 @@ type e2eMsg struct {
   Error string
   Created []specrt.Ref
   Migrations []pgrt.Migration
+  Extras []struct { Type, ID, Status string; Patch json.RawMessage }
   Sequences []struct { Table, Name string; Last int64 }
 }
 
@@ -108,6 +112,17 @@ func e2eGiven(h *harness, index int) []specrt.Ref {
     ${xs.map(standCase).join('\n    ')}
   }
   panic("нет сценария")
+}
+
+// e2ePut — запись участника, которой нет в given: по ней сервис узнаёт того, кто вошёл
+func e2ePut(h *harness, aggregate, id, status, patch string) {
+  switch aggregate {
+    ${Object.entries(ir.aggregates).filter(([, a]) => a.stateField).map(([t, a]) => `case ${q(t)}:
+      x := domain.Sample${t}(domain.${goEnum(ir, (a.fields[a.stateField] as any).enum)}(status))
+      x.ID = id
+      h.patch(x, patch)
+      h.st.Put${t}(x)`).join('\n    ')}
+  }
 }
 
 func e2eCommand(h *harness, step string) (specrt.Outcome, error) {
@@ -219,6 +234,7 @@ func TestSpecScriptE2E(t *testing.T) {
         h := newHarness(t)
         if _, memory := h.st.(*domain.MemStore); memory { t.Fatal("стенд без Postgres, выполните specscript gen") }
         refs := e2eGiven(h, m.Index)
+        for _, x := range m.Extras { e2ePut(h, x.Type, x.ID, x.Status, string(x.Patch)) }
         // записи given — со своими id: последовательности базы продолжают их, как после обычных вставок
         for _, s := range m.Sequences {
           if _, err := seqs.Exec(ctx, "SELECT setval(coalesce(nullif($2, '')::regclass, pg_get_serial_sequence($1, 'id')::regclass), $3, true)", s.Table, s.Name, s.Last); err != nil { t.Fatal(err) }
@@ -296,6 +312,7 @@ import (
   "${MOD}/domain"
   "${MOD}/impl"
   "${MOD}/pg"
+  ${AUTH ? `"${RUNTIME}/authrt"` : ''}
   "${RUNTIME}/specrt"
 )
 
@@ -322,7 +339,16 @@ func run() error {
   var mu sync.Mutex
   now := time.Now()
   svc.SetClock(func() time.Time { mu.Lock(); defer mu.Unlock(); return now })
-  srv := &http.Server{Addr: os.Getenv("SPEC_E2E_ADDR"), Handler: api.New(svc), ReadHeaderTimeout: 10 * time.Second}
+  mux := http.NewServeMux()
+  ${AUTH ? `if os.Getenv("SPEC_E2E_AUTH") == "oidc" {
+    a, err := api.Auth(svc, os.Getenv, authrt.PgSessions{DB: db})
+    if err != nil { return err }
+    a.Routes(mux)
+    api.Routes(mux, svc, api.WithActor(api.AuthActor(a)))
+  } else {
+    api.Routes(mux, svc)
+  }` : 'api.Routes(mux, svc)'}
+  srv := &http.Server{Addr: os.Getenv("SPEC_E2E_ADDR"), Handler: mux, ReadHeaderTimeout: 10 * time.Second}
   go func() {
     dec := json.NewDecoder(bufio.NewReader(os.Stdin))
     enc := json.NewEncoder(os.NewFile(3, "ответы"))
