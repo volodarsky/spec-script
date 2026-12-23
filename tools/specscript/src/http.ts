@@ -189,6 +189,23 @@ export function authSchemes(p: Profile, ir: any): AuthScheme[] | undefined {
   return out;
 }
 
+// Строка запроса представления: параметры — в порядке объявления, страница — limit и sort (after — курсор, его знает только сервис).
+// Так же зовут API тесты из сценариев и e2e.
+export function queryString(view: any, qv: { args: Record<string, any>; limit?: number; sort?: string }): string {
+  const pair = (key: string, value: unknown) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`;
+  return [...Object.keys(view.params).flatMap(k => {
+    const v = qv.args[k];
+    if (v == null) return [];
+    if (Array.isArray(v) && v.some(s => s === '' || /,|^\p{White_Space}|\p{White_Space}$/u.test(s))) return v.map(item => pair(k + '[]', item));
+    return [pair(k, v)];
+  }), ...(view.page && qv.limit !== undefined ? [`limit=${qv.limit}`] : []),
+    ...(view.page && qv.sort !== undefined ? [`sort=${encodeURIComponent(qv.sort)}`] : [])].join('&');
+}
+export const countPath = (path: string, qs: string, page: boolean) => {
+  const rest = page ? qs.replace(/&?limit=\d+/, '') : qs;
+  return path + '/count' + (rest || (page && qs) ? '?' + rest : '');
+};
+
 // типы агрегатов, которые создают команды, вызванные этой (транзитивно)
 function invokedCreates(ir: any, agg: string, cmd: string, seen = new Set<string>()): string[] {
   const out = new Set<string>();

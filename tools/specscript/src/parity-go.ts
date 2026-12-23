@@ -41,7 +41,7 @@ function readCase(f: ReadFixture, i: number) {
 }
 
 // тело вызова запроса или чтения: участник, параметры, ответ сервиса в общем виде
-function readCall(sc: QueryScenario | ReadScenario) {
+export function readCall(sc: QueryScenario | ReadScenario) {
   const op = sc.query ?? sc.read!;
   let call = `actor := domain.Actor{Role:domain.Role(${q(op.actor)}), ID:${q(op.as ?? '')}}
         `;
@@ -79,7 +79,7 @@ function readCall(sc: QueryScenario | ReadScenario) {
 }
 
 // вызов команды сценария: участник, цель (on или первая запись given), параметры — из args
-function commandCall(sc: CommandScenario, vars: Record<string, { v: string; id: string }[]>, args: string) {
+export function commandCall(sc: CommandScenario, vars: Record<string, { v: string; id: string }[]>, args: string) {
   const type = ownerOf(ir, sc.when.command)!;
   const { command, actor, as, on } = sc.when;
   const factory = ir.aggregates[type].commands[command].factory;
@@ -177,21 +177,8 @@ func TestSpecScriptParityExplore(t *testing.T) {
 `;
 }
 
-function source(fixtures: Fixture[], readFixtures: ReadFixture[] = [], flowFixtures: FlowFixture[] = [], explore: Fixture[] = []) {
-  const setups = fixtures.map(({ sc, raw }, i) => {
-    const type = ownerOf(ir, sc.when.command)!;
-    const { code, vars } = commandSetup(sc, raw, type, q);
-    const { at } = sc.when;
-    const refs = Object.entries(vars).flatMap(([t, xs]) => xs.map(x => `{Aggregate:${q(t)}, ID:${x.v}.ID}`));
-    const rules = Object.entries(sc.rules ?? {}).map(([k, v]) => `${q(k)}:${v}`).join(',');
-    return `case ${i}:
-      h.svc.SetClock(specrt.FixedClock(${q(at ?? DEFAULT_AT)}))
-      ${'rules' in ir && Object.keys(ir.rules ?? {}).length ? `h.svc.SetRules(testRules{${rules}})` : ''}
-      ${code}
-      return []specrt.Ref{${refs.join(',')}}, func(args json.RawMessage) (specrt.Outcome, error) {
-        ${commandCall(sc, vars, 'string(args)')}
-      }`;
-  });
+// Общая часть стенда: записи в том виде, в каком их отдаёт сервис, и наблюдение шага. Берут parity, explore и e2e.
+export function standSource(): string {
   const reads = Object.keys(ir.aggregates).map(type => `case ${q(type)}:
       x := h.st.${type}(ref.ID)
       if x == nil { return nil }
@@ -204,27 +191,7 @@ function source(fixtures: Fixture[], readFixtures: ReadFixture[] = [], flowFixtu
   return map[string]any{"fields":x, "derived":map[string]any{${derived}}}
 }`;
   });
-  const readCases = readFixtures.map(readCase);
-  return `package tests
-
-import (
-  "encoding/json"
-  "errors"
-  "os"
-  "slices"
-  "testing"
-  "${MOD}/domain"
-  "${RUNTIME}/specrt"
-)
-
-func paritySetup(h *harness, index int) ([]specrt.Ref, func(json.RawMessage) (specrt.Outcome, error)) {
-  switch index {
-    ${setups.join('\n')}
-  }
-  panic("нет сценария")
-}
-
-func parityRead(h *harness, ref specrt.Ref) any {
+  return `func parityRead(h *harness, ref specrt.Ref) any {
   switch ref.Aggregate {
     ${reads.join('\n')}
   }
@@ -237,31 +204,6 @@ func parityErr(err error) map[string]any {
   var e *specrt.DomainError
   if errors.As(err, &e) { return map[string]any{"error": e.Code} }
   return map[string]any{"error": err.Error()}
-}
-
-func parityReadSetup(h *harness, index int) ([]specrt.Ref, func() map[string]any) {
-  switch index {
-    ${readCases.join('\n')}
-  }
-  panic("нет сценария")
-}
-
-// запросы и чтения (parity --include-reads): ответ сервиса, события и записи given после вызова — чтение их не меняет
-func TestSpecScriptParityReads(t *testing.T) {
-  var indexes []int
-  if err := json.NewDecoder(os.Stdin).Decode(&indexes); err != nil { t.Fatal(err) }
-  file, err := os.Create(os.Getenv("SPEC_PARITY_OUTPUT"))
-  if err != nil { t.Fatal(err) }
-  defer file.Close()
-  enc := json.NewEncoder(file)
-  for _, index := range indexes {
-    h := newHarness(t)
-    if _, memory := h.st.(*domain.MemStore); memory != (os.Getenv("SPEC_PG_URL") == "") {
-      t.Fatal("стенд использует другое хранилище, выполните specscript gen")
-    }
-    refs, call := parityReadSetup(h, index)
-    if err := enc.Encode(parityReadStep(h, refs, call)); err != nil { t.Fatal(err) }
-  }
 }
 
 // ответ запроса или чтения и что он изменил: записи refs и события — чтение их не меняет
@@ -333,6 +275,70 @@ func parityIDs(h *harness) map[string]bool {
   out := map[string]bool{}
   ${Object.keys(ir.aggregates).map(t => `for _, id := range h.st.IDs(${q(t)}) { out[${q(t + ':')}+id] = true }`).join('\n  ')}
   return out
+}
+
+`;
+}
+
+function source(fixtures: Fixture[], readFixtures: ReadFixture[] = [], flowFixtures: FlowFixture[] = [], explore: Fixture[] = []) {
+  const setups = fixtures.map(({ sc, raw }, i) => {
+    const type = ownerOf(ir, sc.when.command)!;
+    const { code, vars } = commandSetup(sc, raw, type, q);
+    const { at } = sc.when;
+    const refs = Object.entries(vars).flatMap(([t, xs]) => xs.map(x => `{Aggregate:${q(t)}, ID:${x.v}.ID}`));
+    const rules = Object.entries(sc.rules ?? {}).map(([k, v]) => `${q(k)}:${v}`).join(',');
+    return `case ${i}:
+      h.svc.SetClock(specrt.FixedClock(${q(at ?? DEFAULT_AT)}))
+      ${'rules' in ir && Object.keys(ir.rules ?? {}).length ? `h.svc.SetRules(testRules{${rules}})` : ''}
+      ${code}
+      return []specrt.Ref{${refs.join(',')}}, func(args json.RawMessage) (specrt.Outcome, error) {
+        ${commandCall(sc, vars, 'string(args)')}
+      }`;
+  });
+  const readCases = readFixtures.map(readCase);
+  return `package tests
+
+import (
+  "encoding/json"
+  "errors"
+  "os"
+  "slices"
+  "testing"
+  "${MOD}/domain"
+  "${RUNTIME}/specrt"
+)
+
+${standSource()}
+func paritySetup(h *harness, index int) ([]specrt.Ref, func(json.RawMessage) (specrt.Outcome, error)) {
+  switch index {
+    ${setups.join('\n')}
+  }
+  panic("нет сценария")
+}
+
+func parityReadSetup(h *harness, index int) ([]specrt.Ref, func() map[string]any) {
+  switch index {
+    ${readCases.join('\n')}
+  }
+  panic("нет сценария")
+}
+
+// запросы и чтения (parity --include-reads): ответ сервиса, события и записи given после вызова — чтение их не меняет
+func TestSpecScriptParityReads(t *testing.T) {
+  var indexes []int
+  if err := json.NewDecoder(os.Stdin).Decode(&indexes); err != nil { t.Fatal(err) }
+  file, err := os.Create(os.Getenv("SPEC_PARITY_OUTPUT"))
+  if err != nil { t.Fatal(err) }
+  defer file.Close()
+  enc := json.NewEncoder(file)
+  for _, index := range indexes {
+    h := newHarness(t)
+    if _, memory := h.st.(*domain.MemStore); memory != (os.Getenv("SPEC_PG_URL") == "") {
+      t.Fatal("стенд использует другое хранилище, выполните specscript gen")
+    }
+    refs, call := parityReadSetup(h, index)
+    if err := enc.Encode(parityReadStep(h, refs, call)); err != nil { t.Fatal(err) }
+  }
 }
 
 func parityFlow(h *harness, index int, withdraw [][]string, emit func(map[string]any)) {

@@ -2,7 +2,7 @@
 // Тест сверяет его с таблицей документации в обе стороны. Новый код — только сюда,
 // с описанием в той же таблице; код не меняет смысл в пределах мажорной версии.
 
-export type Source = 'cli' | 'profile' | 'model' | 'scenario' | 'coverage' | 'lint' | 'quality' | 'format' | 'review' | 'parity' | 'analysis' | 'mutate' | 'explore' | 'migrate';
+export type Source = 'cli' | 'profile' | 'model' | 'scenario' | 'coverage' | 'lint' | 'quality' | 'format' | 'review' | 'parity' | 'analysis' | 'mutate' | 'explore' | 'migrate' | 'e2e';
 export type Severity = 'error' | 'warning';
 // fields — поля диагностики сверх общих (code, source, severity, message, location, scenario, command, state, branch, field).
 type Entry = { source: Source; severity: Severity; meaning: string; fields?: readonly string[] };
@@ -100,6 +100,12 @@ export const CODES = {
   'explore.replay': error('explore', 'файл повтора не читается или не подходит к модели'),
   'explore.snapshot': error('explore', 'сгенерированный Go (zz_generation.json) не соответствует модели: для `--go` нужна генерация'),
   'explore.execution': error('explore', 'сбой поиска'),
+
+  'e2e.failed': error('e2e', 'поведение запущенного сервиса не совпало с ожиданием сценария'),
+  'e2e.environment': error('e2e', 'сбой прогона: не собрался или не запустился стенд, нет ответа сервера, не убраны ресурсы'),
+  'e2e.incomplete': warning('e2e', 'сценарий проверен не полностью: часть шагов или ожиданий осталась вне сети'),
+  'e2e.strict': error('e2e', '`--strict`: обязательные сценарии проверены не полностью или не выполнены'),
+  'e2e.snapshot': error('e2e', 'сгенерированный Go (zz_generation.json) не соответствует модели: нужна генерация'),
 
   'migrate.question': warning('migrate', 'значение старой формы не переводится автоматически: вопрос человеку (`--write` ничего не пишет)'),
   'migrate.write': error('migrate', '`--write`: ничего не записано — есть вопросы или проверка перехода не пройдена'),

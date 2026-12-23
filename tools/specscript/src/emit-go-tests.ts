@@ -7,7 +7,7 @@ import { ir, RT, ALLOWED, ROUTES, NOTIFY, NUMBERS, USES_NOW, lower, q, bq, enumC
 import { loadScenarios, ownerOf, viewOwnerOf, errGo, createdIdOf, idKinds, idNumber, resolveScenarioIds, givenNumberSeq, DEFAULT_AT, idNotation, resolveIdText, branchesOf, createsOf, givenProblems, givenIds, instantiate, stepWorlds, type StepsScenario, type Scenario, type Dict } from './lib.ts';
 import { goName, pascal } from './cel-go.ts';
 import { loadProfile, buildRel, stubPlan } from './rel.ts';
-import { httpRoutes, httpEnabled, routeOf, viewRouteOf, allowedPlan, SYSTEM } from './http.ts';
+import { httpRoutes, httpEnabled, routeOf, viewRouteOf, queryString, countPath, allowedPlan, SYSTEM } from './http.ts';
 import { readdirSync } from 'node:fs';
 import { wireOf } from './bigint.ts';
 
@@ -153,15 +153,38 @@ export function flowSetup(f: StepsScenario, raw: any, quote = bq) {
 export const stepScenarios = (f: StepsScenario): any[] => f.steps.map((stp: any) => ({ id: f.id, section: f.section, title: f.title, why: f.why,
   given: f.given, rules: f.rules, ...(stp.when ? { when: stp.when } : stp.query ? { query: stp.query } : { read: stp.read }), then: stp.then }));
 
+// наибольший номер среди id given по видам: созданные записи получают следующие (ScenarioIDs.Start)
+export const lastIds = (vars: Record<string, { id: string }[]>): Record<string, number> => Object.fromEntries(Object.entries(vars).filter(([t]) => KINDS[t] !== 'text')
+  .map(([t, xs]) => [t, Math.max(0, ...xs.map(x => idNumber(KINDS[t], String(x.id)) ?? 0))] as const).filter(([, n]) => n > 0));
+
 export function commandSetup(sc: import('./lib.ts').CommandScenario, raw: unknown, type: string, quote = bq) {
   const { code, vars } = givenGo(sc, quote);
   let setup = code + ensureGo(sc, raw, type);
   if (Object.values(KINDS).some(k => k !== 'text')) {
-    const last = Object.entries(vars).filter(([t]) => KINDS[t] !== 'text')
-      .map(([t, xs]) => [t, Math.max(0, ...xs.map(x => idNumber(KINDS[t], String(x.id)) ?? 0))] as const).filter(([, n]) => n > 0);
+    const last = Object.entries(lastIds(vars));
     setup += `\ttestIDs.Start(${last.length ? `map[string]int64{${last.map(([t, n]) => `${q(t)}: ${n}`).join(', ')}}` : 'nil'})\n`;
   }
   return { code: setup, vars };
+}
+
+// id созданных записей и внешние правила в тестах: одни и те же у тестов из сценариев и у тестового сервера e2e
+export function idsStub(): string {
+  const kinds = Object.entries(idKinds(ir)).filter(([, k]) => k !== 'text');
+  return kinds.length ? `var testIDs = ${RT}.NewScenarioIDs(map[string]string{${kinds.map(([a, k]) => `${q(a)}: ${RT}.${k === 'number' ? 'IDNumber' : 'IDUUID'}`).join(', ')}})\n\n`
+    : `var testIDs = ${RT}.DerivedIDs{}\n\n`;
+}
+export function rulesStub(): string {
+  // внешние правила (@externalRule): в тестах из сценариев — заглушка given.rules (нет — выполнено)
+  return !RULES.length ? '' : `// testRules — заглушка внешних правил: результат из сценария (given.rules), по умолчанию выполнено.\ntype testRules map[string]bool\n\n` +
+    `func (r testRules) ok(name string) (bool, string, error) {\n` +
+      `\tif v, set := r[name]; set && !v {\n` +
+      `\t\treturn false, "заглушка сценария: " + name + " не выполнено", nil\n` +
+      `\t}\n` +
+      `\treturn true, "", nil\n` +
+      `}\n\n` +
+    RULES.map(([rn, r]) => `func (r testRules) ${pascal(rn)}(context.Context${Object.values<any>(r.params).map(pd => `, ${(pd.type === 'model' && ir.aggregates[pd.model] ? '*' : '') + goType(pd).replace(/(?<![\w.])([A-Z]\w*)/g, 'domain.$1')}`).join('')}) (bool, string, error) {\n` +
+      `\treturn r.ok(${q(rn)})\n` +
+      `}\n\n`).join('');
 }
 
 export function emitTests(): void {
@@ -218,20 +241,11 @@ export function emitTests(): void {
           ? `func() ([]string, string, error) {\n\t\tp, err := h.svc.${qv.view}(h.ctx, ${actorLit}, in${pageLit})\n\t\treturn specrt.Map(p.Items, func(x *domain.${T}) string { return x.ID }), p.Cursor, err\n\t}`
           : `func() ([]string, error) {\n\t\txs, err := h.svc.${qv.view}(h.ctx, ${actorLit}, in)\n\t\treturn specrt.Map(xs, func(x *domain.${T}) string { return x.ID }), err\n\t}`;
         const route = http && viaHTTP(qv.actor) ? viewRouteOf(routes, qv.view) : undefined;
-        // параметры запроса — в порядке объявления (детерминированно); курсор (base64url) — как есть
-        const qs = [...Object.keys(ir.aggregates[T].views[qv.view].params).flatMap(k => {
-          const v = qv.args[k];
-          if (v == null) return [];
-          const pair = (key: string, value: unknown) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`;
-          if (Array.isArray(v) && v.some(s => s === '' || /,|^\p{White_Space}|\p{White_Space}$/u.test(s)))
-            return v.map(item => pair(k + '[]', item));
-          return [pair(k, v)];
-        }), ...(PG && qv.limit !== undefined ? [`limit=${qv.limit}`] : []),
-          ...(PG && qv.sort !== undefined ? [`sort=${encodeURIComponent(qv.sort)}`] : [])].join('&');
+        const qs = queryString(ir.aggregates[T].views[qv.view], qv);
         const afterQ = PG && qv.after !== undefined ? ` + ${q((qs ? '&' : '') + 'after=')} + after` : '';
         const path = route ? q(route.path + (qs || afterQ ? '?' + qs : '')) + afterQ : q('');
         if (qv.count) {
-          const cpath = route ? q(route.path + '/count' + (qs && !PG ? '?' + qs : qs ? '?' + qs.replace(/&?limit=\d+/, '') : '')) : q('');
+          const cpath = route ? q(countPath(route.path, qs, PG)) : q('');
           s += `\t${'error' in sc.then ? '_' : 'n'}, err := h.count(${actorLit}, ${cpath}, func() (int, error) {\n\t\treturn h.svc.${qv.view}Count(h.ctx, ${actorLit}, in)\n\t})\n`;
           if ('error' in sc.then) s += `\th.isErr(err, ${errGo(sc.then.error)})\n`;
           else s += `\th.ok(err)\n\tif n != ${(sc.then as any).count} {\n\t\tt.Errorf("count: %d, ожидалось ${(sc.then as any).count}", n)\n\t}\n`;
@@ -411,20 +425,7 @@ func (h *harness) journaled(command, outcome, actorID, role string) {
 
 `;
   // id созданных в тестах — предсказуемые, по виду id агрегата (строка, число, UUID): так же считает симулятор
-  const kinds = Object.entries(idKinds(ir)).filter(([, k]) => k !== 'text');
-  st += kinds.length ? `var testIDs = ${RT}.NewScenarioIDs(map[string]string{${kinds.map(([a, k]) => `${q(a)}: ${RT}.${k === 'number' ? 'IDNumber' : 'IDUUID'}`).join(', ')}})\n\n`
-    : `var testIDs = ${RT}.DerivedIDs{}\n\n`;
-  // внешние правила (@externalRule): в тестах из сценариев — заглушка given.rules (нет — выполнено)
-  if (RULES.length) st += `// testRules — заглушка внешних правил: результат из сценария (given.rules), по умолчанию выполнено.\ntype testRules map[string]bool\n\n` +
-    `func (r testRules) ok(name string) (bool, string, error) {\n` +
-      `\tif v, set := r[name]; set && !v {\n` +
-      `\t\treturn false, "заглушка сценария: " + name + " не выполнено", nil\n` +
-      `\t}\n` +
-      `\treturn true, "", nil\n` +
-      `}\n\n` +
-    RULES.map(([rn, r]) => `func (r testRules) ${pascal(rn)}(context.Context${Object.values<any>(r.params).map(pd => `, ${(pd.type === 'model' && ir.aggregates[pd.model] ? '*' : '') + goType(pd).replace(/(?<![\w.])([A-Z]\w*)/g, 'domain.$1')}`).join('')}) (bool, string, error) {\n` +
-      `\treturn r.ok(${q(rn)})\n` +
-      `}\n\n`).join('');
+  st += idsStub() + rulesStub();
   if (ENSURE.length) st += `// ensure — заготовки агрегата для id сценария (Postgres: Fixtures.Ensure<Агрегат>; в памяти не нужны).\n` +
     `func (h *harness) ensure(aggregate string, ids ...string) {\n` +
     `\th.t.Helper()\n` +

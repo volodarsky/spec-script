@@ -34,7 +34,7 @@ export class InputError extends Error {
 
 const COMMON = new Set(['code', 'source', 'severity', 'message', 'location', 'scenario', 'command', 'state', 'branch', 'field']);
 
-export function reportFor(command: 'check' | 'lint' | 'quality' | 'fmt' | 'ir' | 'diff' | 'explain' | 'impact' | 'parity' | 'analyze' | 'contexts' | 'mutate' | 'explore' | 'migrate' | 'coverage' | 'play', json: boolean, strict = false) {
+export function reportFor(command: 'check' | 'lint' | 'quality' | 'fmt' | 'ir' | 'diff' | 'explain' | 'impact' | 'parity' | 'analyze' | 'contexts' | 'mutate' | 'explore' | 'migrate' | 'coverage' | 'play' | 'e2e', json: boolean, strict = false) {
   const diagnostics: Diagnostic[] = [];
   const summary = { total: 0, passed: 0, gaps: 0, errors: 0, warnings: 0 };
   const log = (line: string) => { if (!json) console.log(line); };

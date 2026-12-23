@@ -100,6 +100,15 @@ node -e '
   assert.deepEqual(result.skipped, []);
   assert.deepEqual(result.failures, []);
 ' "$W/parity.json"
+# e2e из пакета: успешная оплата и отказ через запущенный сервер, вне дерева исходников
+npx specscript e2e --strict --scenario inv/pay-part --scenario inv/pay-zero --json > "$W/e2e.json"
+node -e '
+  const assert = require("node:assert/strict");
+  const { ok, result } = require(process.argv[1]);
+  assert.ok(ok);
+  assert.equal(result.layers.http.statuses.passed, 2);
+  assert.equal(result.run.cleanup.status, "done");
+' "$W/e2e.json"
 git init -q
 git add -f out/model.ir.json migrations
 git -c user.name=Smoke -c user.email=smoke@invalid commit -qm 'Снимок до форматирования'

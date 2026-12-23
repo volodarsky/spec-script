@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { partial, plainValue, redact, scenarioStatus, stepStatus, summarize, type Observation, type ScenarioResult, type Status, type StepResult } from './e2e-plan.ts';
+
+const TOOLS = resolve(dirname(fileURLToPath(import.meta.url)), '..'), VET = resolve(TOOLS, '../../examples/vetclinic');
+const env = { ...process.env, SPEC_TOOLS: TOOLS };
+const cli = (...args: string[]) => spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', ...args], { cwd: VET, encoding: 'utf8', env });
+const doc = (...args: string[]) => JSON.parse(cli(...args, '--json').stdout);
+const docker = spawnSync('docker', ['info'], { stdio: 'ignore' }).status === 0 || !!process.env.SPEC_PG_URL;
+
+const seen = (...statuses: Observation['status'][]): Observation[] => statuses.map(status => ({ expectation: 'x', source: 'database', status }));
+
+test('e2e: статус шага и сценария — расхождение важнее пробела, непроверенное не считается успехом', () => {
+  const step = (transport: 'network' | 'direct', ...s: Observation['status'][]) => stepStatus({ transport, observations: seen(...s) });
+  assert.equal(step('network', 'passed', 'passed'), 'passed');
+  assert.equal(step('network', 'passed', 'failed', 'skipped'), 'failed');
+  assert.equal(step('network', 'passed', 'skipped'), 'partial');
+  assert.equal(step('network'), 'skipped');
+  assert.equal(step('direct', 'passed'), 'partial');
+  const flow = (...s: Status[]) => scenarioStatus(s.map(status => ({ status })));
+  assert.equal(flow('passed', 'passed'), 'passed');
+  assert.equal(flow('passed', 'failed', 'blocked'), 'failed');
+  assert.equal(flow('passed', 'error', 'blocked'), 'error');
+  assert.equal(flow('passed', 'partial'), 'partial');
+  assert.equal(flow('skipped', 'skipped'), 'skipped');
+  assert.equal(flow(), 'skipped');
+});
+
+test('e2e: доля прошедших — среди применимых, пустая выборка — без процентов', () => {
+  const of = (status: Status, ...o: Observation['status'][]): ScenarioResult => ({ id: status, title: '', source: { file: 'f' }, status, repeat: '', durationMs: 0,
+    steps: [{ step: 1, operation: 'A', transport: 'network', status, requests: [], observations: seen(...o) } as StepResult] });
+  const s = summarize(9, [of('passed', 'passed', 'passed'), of('failed', 'passed', 'failed'), of('error'), of('partial', 'passed', 'skipped'), of('skipped'), of('not_applicable')]);
+  assert.deepEqual([s.catalog, s.selected, s.applicable, s.passedShare], [9, 6, 5, 0.2]);
+  assert.deepEqual(s.statuses, { passed: 1, failed: 1, error: 1, partial: 1, skipped: 1, blocked: 0, not_applicable: 1 });
+  assert.deepEqual(s.expectations, { passed: 4, failed: 1, skipped: 1 });
+  assert.equal(summarize(9, []).passedShare, null);
+  assert.equal(summarize(9, [of('not_applicable')]).passedShare, null);
+});
+
+test('e2e: сравнение значений — большие целые точно, null и нет поля — одно, строки списка — перечисленные поля', () => {
+  assert.deepEqual(plainValue({ a: 9007199254740993n, b: null, c: [1, null] }), { a: '9007199254740993', c: ['1', null] });
+  assert.ok(partial([{ id: '1', sum: '5', extra: 1 }], [{ sum: 5 }]));
+  assert.ok(!partial([{ sum: 5 }, { sum: 6 }], [{ sum: 5 }]));
+  assert.ok(!partial(undefined, []));
+  assert.equal(redact('dial postgres://spec:secret@localhost:5/x failed'), 'dial postgres://spec:***@localhost:5/x failed');
+});
+
+test('e2e --list: порядок постоянный, у команд таймера — причина; неверные аргументы — cli.option', () => {
+  const a = doc('--list'), b = doc('--list');
+  assert.deepEqual(a.result, b.result);
+  assert.equal(a.result.catalog, a.result.scenarios.length);
+  assert.ok(a.result.scenarios.some((s: any) => s.id === 'inv/pay-part' && s.required && s.source.line > 0));
+  const timer = a.result.scenarios.find((s: any) => !s.applicable);
+  assert.match(timer.reason, /System/);
+  for (const args of [['--events'], ['--list', '--strict'], ['--scenario', 'нет/такого'], ['лишнее']])
+    assert.deepEqual(doc(...args).diagnostics.map((d: any) => d.code), ['cli.option'], args.join(' '));
+});
+
+test('e2e: недоступная база — сбой окружения без пароля в отчёте, сценарий остаётся в знаменателе', () => {
+  const r = spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', '--scenario', 'inv/pay-part', '--json'],
+    { cwd: VET, encoding: 'utf8', env: { ...env, SPEC_PG_URL: 'postgres://u:secret@127.0.0.1:1/x' } });
+  const d = JSON.parse(r.stdout);
+  assert.equal(r.status, 1);
+  assert.deepEqual(d.diagnostics.map((x: any) => x.code), ['e2e.environment']);
+  assert.doesNotMatch(r.stdout + r.stderr, /secret/);
+  assert.equal(d.result.layers.http.applicable, 1);
+  assert.equal(d.result.scenarios[0].status, 'skipped');
+});
+
+// Два процесса одновременно: свои базы, порты и каталоги; второй — в обратном порядке
+test('e2e: оплата и отказ через сеть — полностью, в любом порядке и параллельно; поломки между прогоном и сервером видны', { skip: !docker && 'нет Docker и SPEC_PG_URL' }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'specscript-e2e-test-'));
+  try {
+    const start = (cmd: string[]) => new Promise<{ code: number | null; out: string; err: string }>(res => {
+      const p = spawn(process.execPath, cmd, { cwd: VET, env }); let out = '', err = '';
+      p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { err += d; }); p.on('close', code => res({ code, out, err }));
+    });
+    const bin = join(TOOLS, 'bin/specscript.ts'), report = join(dir, 'r');
+    const [a, b, f] = await Promise.all([
+      start([bin, 'e2e', '--http', '--strict', '--json', '--scenario', 'inv/pay-part', '--scenario', 'inv/pay-zero', '--report-dir', report]),
+      start([bin, 'e2e', '--strict', '--json', '--scenario', 'inv/pay-zero', '--scenario', 'inv/pay-flow', '--scenario', 'inv/pay-part']),
+      start([join(TOOLS, 'src/testdata/e2e-faults.ts'), 'out/model.ir.json']),
+    ]);
+    for (const x of [a, b]) {
+      assert.equal(x.code, 0, x.out + x.err);
+      const r = JSON.parse(x.out).result;
+      assert.ok(r.scenarios.every((s: any) => s.status === 'passed'));
+      assert.equal(r.run.cleanup.status, 'done');
+    }
+    const r = JSON.parse(a.out).result, pay = r.scenarios.find((s: any) => s.id === 'inv/pay-part').steps[0];
+    assert.deepEqual(JSON.parse(readFileSync(join(report, 'e2e.json'), 'utf8')), r);
+    assert.deepEqual(pay.requests[0], { method: 'POST', path: '/api/v1/invoices/{id}/pay', status: 200 });
+    assert.deepEqual([...new Set(pay.observations.map((o: any) => o.source))].sort(), ['api', 'database', 'model', 'outbox', 'response']);
+    assert.deepEqual([r.environment.clock, r.environment.auth, r.environment.server], ['controlled', 'headers', 'test']);
+
+    assert.equal(f.code, 0, f.err);
+    const got = JSON.parse(f.out);
+    const bad = (k: string) => [...new Set(got[k].steps[0].observations.filter((o: any) => o.status === 'failed').map((o: any) => o.source))].sort();
+    assert.equal(got.none.status, 'passed');
+    assert.deepEqual([got.response.status, bad('response')], ['failed', ['response']]);
+    assert.equal(got.lost.status, 'failed');
+    assert.ok(bad('lost').includes('database') && bad('lost').includes('outbox') && bad('lost').includes('api'));
+    assert.ok(got.twice.steps[0].observations.some((o: any) => o.expectation === 'then.events' && o.status === 'failed' && o.actual.length === 2));
+    assert.ok(got.leak.steps[0].observations.some((o: any) => o.expectation === 'записи не изменились' && o.status === 'failed'));
+    assert.match(got.drop.steps[0].reason, /Итог неизвестен, команда не повторялась\. В базе есть изменения/);
+    assert.deepEqual([got.drop.status, got.refused.status], ['error', 'error']);
+    assert.match(got.refused.steps[0].reason, /запрос не выполнен/);
+    assert.deepEqual(got.flow.steps.map((s: any) => s.status), ['failed', ...got.flow.steps.slice(1).map(() => 'blocked')]);
+    assert.equal(got.cleanup.status, 'done');
+    assert.ok(!existsSync(join(VET, 'go/cmd/zz_specscript_e2e')));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
