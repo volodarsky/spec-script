@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, rmSync
 import { parse as parseYaml } from 'yaml';
 import { loadProfile, migrationsOf, sqlDirOf, upgradeRel, keyOf, pkColumn, type Column, type Rel, type Table, goPath } from './rel.ts';
 import { JOURNAL_REQUEST_KEY_INDEX, JOURNAL_REQUEST_KEY_OK, JOURNAL_CREATED_INDEX, JOURNAL_REFS_COLUMN, JOURNAL_REFS_INDEX, JOURNAL_GUARD, JOURNAL_GUARD_OFF, journalDDL, keyFnOff, keyFnSQL, addFK, checkExpr, qid, checkName, createIndex, createTable, createUnique, fkName, indexName, sqlType, schemaSQL, uniqueName, NOTIFICATIONS, NOTIFICATION_CLASS, JOURNAL, AUTH_SESSIONS, AUDIT_COLS, commentsSQL, useRel, pkName, extraFile, NO_DELETE_FN, noDeleteOn, noDeleteOff, notificationsDDL, notificationClassDDL, notesTable, notesObjects, sqlName } from './ddl.ts';
+import { localEvents } from './events-contract.ts';
 import { RERUN_MARK, colExists, doIf, formatSQL, goose, groupByTable, rerunnable, splitSQL, tableExists } from './migration-sql.ts';
 
 export type Decisions = {
@@ -644,20 +645,31 @@ export function planApi(old: any, cur: any): { breaking: string[]; compatible: s
 }
 
 // События (AsyncAPI): получатель только читает. Удалено событие, сменилась тема — несовместимо.
+// Без брокера (localEvents) получатель — этот же сервис: новая версия читает из outbox и то, что записала прежняя, —
+// поэтому новое обязательное поле несовместимо: в старом событии его нет, и обработчик молча получит ноль.
 export function planEvents(old: any, cur: any): { breaking: string[]; compatible: string[] } {
   const breaking: string[] = [], compatible: string[] = [];
   const index = (doc: any) => {
-    const m = new Map<string, string>();   // событие -> тема
+    const m = new Map<string, string | undefined>();   // событие -> тема; без брокера темы нет
     for (const ch of Object.values<any>(doc?.channels ?? {})) for (const e of Object.keys(ch.messages ?? {})) m.set(e, ch.address);
     return m;
   };
   const o = index(old), c = index(cur);
   for (const [e, t] of o) {
     if (!c.has(e)) breaking.push(`событие ${e}: удалено`);
-    else if (c.get(e) !== t) breaking.push(`событие ${e}: тема ${t} → ${c.get(e)}`);
+    else if (t === undefined && c.get(e) !== undefined) compatible.push(`событие ${e}: теперь в Kafka (${c.get(e)})`);
+    else if (c.get(e) !== t) breaking.push(`событие ${e}: тема ${t} → ${c.get(e) ?? 'нет (Kafka выключена)'}`);
   }
-  for (const [e, t] of c) if (!o.has(e)) compatible.push(`событие ${e}: новое (${t})`);
+  for (const [e, t] of c) if (!o.has(e)) compatible.push(`событие ${e}: новое${t === undefined ? '' : ` (${t})`}`);
   compareSchemas(old?.components?.schemas, cur?.components?.schemas, () => false, 'событие ', breaking, compatible);
+  if (cur?.delivery === 'outbox') for (const [name, s] of Object.entries<any>(cur.components.schemas)) {
+    const was = old?.components?.schemas?.[name];
+    for (const p of was ? s.required : []) if (!was.properties[p]) {
+      const k = `событие ${name}.${p}`, i = compatible.indexOf(`${k}: новое поле`);
+      if (i >= 0) compatible.splice(i, 1);
+      breaking.push(`${k}: новое обязательное поле — в событиях прежней версии его нет, обработчик получит ноль или пустую строку`);
+    }
+  }
   return { breaking, compatible };
 }
 
@@ -768,7 +780,8 @@ export function readSnapshot(path: string) {
 export function current() {
   const rel = readJSON('out/model.rel.json');
   if (rel) delete rel._comment;
-  return { rel: rel as Rel | undefined, openapi: readJSON(goPath('api/zz_openapi.json')), events: readJSON(goPath('kafka/zz_asyncapi.json')) };
+  const ir = readJSON('out/model.ir.json');
+  return { rel: rel as Rel | undefined, openapi: readJSON(goPath('api/zz_openapi.json')), events: readJSON(goPath('kafka/zz_asyncapi.json')) ?? (ir && localEvents(ir, loadProfile())) };
 }
 
 // Миграции таблиц impl/ (первая строка — IMPL_MARK): SQL пишет человек/агент, применяются в той же цепочке.
@@ -790,8 +803,10 @@ export function implProblems(files: { name: string; sql: string }[], rel: Rel | 
 const implFiles = () => existsSync(DIR) ? readdirSync(DIR).filter(f => /^\d{4}_[a-z0-9_]+\.sql$/.test(f)).sort()
   .map(f => ({ name: f, sql: readFileSync(`${DIR}/${f}`, 'utf8') })).filter(f => f.sql.startsWith(IMPL_MARK)) : [];
 
-export function plan(): Plan & { first: boolean; same: boolean; decisions: Decisions } {
-  const snap = readSnapshot(SNAP), cur = current();
+// unrecorded — в снимке до 1.26 событий без Kafka нет: сравнивать не с чем, это не изменение модели
+export function plan(): Plan & { first: boolean; same: boolean; unrecorded?: boolean; decisions: Decisions } {
+  const snap = readSnapshot(SNAP), cur = current(), unrecorded = !!snap && !snap.events && (cur.events as any)?.delivery === 'outbox';
+  if (unrecorded) cur.events = undefined;
   const decisions: Decisions = existsSync(NEXT) ? parseYaml(readFileSync(NEXT, 'utf8')) ?? {} : {};
   if (!snap) return { first: true, same: false, decisions, sql: cur.rel ? [schemaSQL(cur.rel)] : [], problems: [], api: { breaking: [], compatible: [] } };
   // порядок ключей не важен: он зависит от порядка ссылок в модели, а не от контракта
@@ -829,9 +844,10 @@ export function plan(): Plan & { first: boolean; same: boolean; decisions: Decis
   }
   const lost = [...new Set(notes)];
   if (lost.length) schema.sql[0] = `-- ВНИМАНИЕ: DROP … CASCADE снимает внешние ключи таблиц impl/ (${lost.join('; ')}) — верните их миграцией impl/ (specscript evolve --impl <имя>)\n` + schema.sql[0];
-  return { first: false, same, decisions, sql: schema.sql, problems, api, ...(lost.length ? { notes: lost } : {}) };
+  return { first: false, same, ...(unrecorded ? { unrecorded } : {}), decisions, sql: schema.sql, problems, api, ...(lost.length ? { notes: lost } : {}) };
 }
 
+const UNRECORDED = `события в ${SNAP} ещё не записаны, их изменения не проверяются: specscript evolve --write events (SQL не будет)`;
 if (import.meta.main) {
   const args = process.argv.slice(2);
   // Формат снимка — до любой записи, в том числе миграции impl/: в каталог чужого формата не пишем.
@@ -868,11 +884,11 @@ if (import.meta.main) {
       process.exit(1);
     }
     const n = existsSync(DIR) ? readdirSync(DIR).filter(f => /^\d{4}_.*\.sql$/.test(f)).length : 0, ni = implFiles().length;
-    console.log(`схема, API и события совпадают со снимком (миграций: ${n}${ni ? `, из них impl/: ${ni}` : ''})`);
+    console.log(`схема, API и события совпадают со снимком (миграций: ${n}${ni ? `, из них impl/: ${ni}` : ''})${p.unrecorded ? `\n${UNRECORDED}` : ''}`);
     process.exit(0);
   }
 
-  if (p.same) { console.log('изменений нет'); process.exit(0); }
+  if (p.same && !(p.unrecorded && args[0] === '--write')) { console.log(p.unrecorded ? `изменений нет\n${UNRECORDED}` : 'изменений нет'); process.exit(0); }
   if (p.sql.length) console.log(`Схема (${p.first ? 'первая миграция — вся схема' : 'SQL миграции'}):\n${p.sql.map(s => '  ' + s.replace(/\n/g, '\n  ')).join('\n')}`);
   else console.log(p.problems.length ? 'Схема: план не построен — сначала решения ниже' : 'Схема: без изменений');
   // устанавливаемые клиенты (profile.yaml: clients — всё, кроме web) обновляются не сразу: старые версии живут дольше сайта

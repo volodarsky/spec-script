@@ -3249,6 +3249,57 @@ func TestReadOlder(t *testing.T) {
   if (HAS_GO) assert.ok(existsSync(join(two, 'events.json')), 'обе версии записали и прочитали события');
 });
 
+test('evolve: события без Kafka — изменения требуют решения; снимок без событий — подсказка, а не изменение', () => {
+  const model = (fields: string, more = '') => COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", text: "a", size: 1 })
+model Note { id: string; @status status: S; text: string; size: int32; reason?: string; }
+@event model NoteEdited { noteId: string; ${fields} }
+${more && '@event model NoteSized { noteId: string; }'}
+@commands(Note)
+interface NoteCommands {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("text", "input.text") @emits(NoteEdited${more}) Edit(text: string): void;
+}
+`;
+  const dir = project(model('text: string;'), 'title: t\nsections: { s: { title: Р } }\nscenarios: []\n'), snap = join(dir, 'migrations/snapshot.json');
+  writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\n');
+  const change = (text: string) => writeFileSync(join(dir, 'tsp/main.tsp'), `import "@specdev/specscript";\nusing SpecScript;\nnamespace T;\n\n${text}`);
+  // полная команда — один раз; дальше меняются только события: модель и план, без генерации Go
+  const evolve = (...args: string[]) => { const m = sh(dir, process.execPath, [join(TOOLS, 'src/tsp-to-ir.ts')]); return m.ok ? sh(dir, process.execPath, [join(TOOLS, 'src/evolve.ts'), ...args]) : m; }, snapshot = () => JSON.parse(readFileSync(snap, 'utf8'));
+  let r = specscript(dir, 'evolve', '--write', 'init');
+  assert.ok(r.ok, r.out);
+  assert.deepEqual(Object.keys(snapshot().events.components.schemas.NoteEdited.properties), ['noteId', 'text']);
+  // снимок прежних инструментов: модель не менялась
+  const old = snapshot();
+  delete old.events;
+  writeFileSync(snap, JSON.stringify(old));
+  r = evolve('--check');
+  assert.ok(r.ok, r.out);
+  assert.match(r.out, /события в \S+ ещё не записаны.*evolve --write events/);
+  r = evolve('--write', 'events');
+  assert.ok(r.ok && snapshot().events, r.out);
+  assert.deepEqual(readdirSync(join(dir, 'migrations')).filter(f => f.endsWith('.sql')).length, 1, 'SQL не появился');
+  assert.match(evolve().out, /изменений нет\s*$/);
+  // необязательное поле и новое событие — совместимо
+  change(model('text: string; reason?: string;', ', NoteSized'));
+  r = evolve();
+  assert.ok(r.ok && /\+ событие NoteEdited\.reason: новое поле/.test(r.out) && /\+ событие NoteSized: новое\n/.test(r.out), r.out);
+  // обязательное поле и смена типа — решение человека
+  change(model('text: string; size: int32;'));
+  r = evolve('--write', 'size');
+  assert.ok(!r.ok && /событие NoteEdited\.size: новое обязательное поле — в событиях прежней версии его нет/.test(r.out), r.out);
+  assert.doesNotMatch(r.out, /\+ событие NoteEdited\.size/);
+  const line = /→ (api: \{ breaking: .*\})/.exec(r.out)![1];
+  writeFileSync(join(dir, 'migrations/next.yaml'), line + '\n');
+  r = evolve('--write', 'size');
+  assert.ok(r.ok, r.out);
+  r = evolve();
+  assert.match(r.out, /изменений нет/);
+  change(model('size: string;').replace('size: int32;', 'size: string;').replace('size: 1', 'size: "s"'));
+  r = evolve();
+  assert.ok(!r.ok && /событие NoteEdited\.text: поле удалено/.test(r.out) && /событие NoteEdited\.size: тип изменился/.test(r.out), r.out);
+});
+
 test('отметка генерации — после последнего шага записи; verify --ci проверяет её в git (R11)', () => {
   const model = COMMON + `
 @aggregate @initial(S.Active) @terminal()

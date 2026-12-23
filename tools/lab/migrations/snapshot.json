@@ -18533,7 +18533,8 @@
               ],
               "enum": [
                 "Mail",
-                "Sms"
+                "Sms",
+                null
               ]
             },
             "allowed": {
@@ -19683,7 +19684,8 @@
               ],
               "enum": [
                 "Mail",
-                "Sms"
+                "Sms",
+                null
               ]
             }
           }
@@ -20733,6 +20735,208 @@
               "type": "integer",
               "format": "int64",
               "description": "значение для следующего запроса в выбранном порядке: after — по возрастанию, before — от новых к старым"
+            }
+          }
+        }
+      }
+    }
+  },
+  "events": {
+    "delivery": "outbox",
+    "channels": {
+      "unit": {
+        "messages": {
+          "UnitCreated": {}
+        }
+      },
+      "task": {
+        "messages": {
+          "TaskCancelled": {},
+          "TaskAdded": {},
+          "TaskTaken": {}
+        }
+      },
+      "case": {
+        "messages": {
+          "CaseOpened": {},
+          "CaseClosed": {},
+          "UnitAttached": {}
+        }
+      },
+      "lot": {
+        "messages": {
+          "LotShipped": {}
+        }
+      },
+      "meter": {
+        "messages": {
+          "MeterRead": {}
+        }
+      }
+    },
+    "components": {
+      "schemas": {
+        "CaseOpened": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "caseId",
+            "title"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          }
+        },
+        "TaskAdded": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "taskId",
+            "caseId",
+            "note",
+            "dueOn"
+          ],
+          "properties": {
+            "taskId": {
+              "type": "string"
+            },
+            "caseId": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "dueOn": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "TaskCancelled": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "taskId"
+          ],
+          "properties": {
+            "taskId": {
+              "type": "string"
+            }
+          }
+        },
+        "TaskTaken": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "taskId"
+          ],
+          "properties": {
+            "taskId": {
+              "type": "string"
+            }
+          }
+        },
+        "CaseClosed": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "caseId"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string"
+            }
+          }
+        },
+        "UnitCreated": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "unitId",
+            "name"
+          ],
+          "properties": {
+            "unitId": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          }
+        },
+        "UnitAttached": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "caseId",
+            "newUnitId"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string"
+            },
+            "newUnitId": {
+              "type": "string"
+            }
+          }
+        },
+        "LotShipped": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "lotId",
+            "tons",
+            "cost"
+          ],
+          "properties": {
+            "lotId": {
+              "type": "string"
+            },
+            "tons": {
+              "type": "integer",
+              "format": "int64",
+              "x-scale": 2,
+              "description": "число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00)",
+              "x-unit": "t"
+            },
+            "cost": {
+              "type": "integer",
+              "format": "int64",
+              "x-unit": "kopeck"
+            }
+          }
+        },
+        "MeterRead": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "meterId",
+            "serial",
+            "reading",
+            "step"
+          ],
+          "properties": {
+            "meterId": {
+              "type": "string"
+            },
+            "serial": {
+              "type": "string",
+              "pattern": "^(0|-?[1-9][0-9]*)$",
+              "format": "int64-decimal"
+            },
+            "reading": {
+              "type": "string",
+              "pattern": "^(0|-?[1-9][0-9]*)$",
+              "format": "int64-decimal"
+            },
+            "step": {
+              "type": "integer",
+              "format": "int64"
             }
           }
         }

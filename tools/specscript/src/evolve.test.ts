@@ -181,6 +181,12 @@ test('события: получатель только читает', () => {
   ]);
   assert.deepEqual(p.compatible.sort(), ['событие InvoiceArchived: новое (billing.invoice)', 'событие InvoiceIssued.currency: новое поле']);
   assert.deepEqual(planEvents(ev0, ev0), { breaking: [], compatible: [] });
+  // Kafka включили и выключили: у контракта без брокера темы нет
+  const local = structuredClone(ev0);
+  local.delivery = 'outbox';
+  for (const ch of Object.values<any>(local.channels)) delete ch.address;
+  assert.ok(planEvents(local, ev0).compatible.every(x => /теперь в Kafka/.test(x)) && !planEvents(local, ev0).breaking.length);
+  assert.ok(planEvents(ev0, local).breaking.length > 0 && planEvents(ev0, local).breaking.every(x => /Kafka выключена/.test(x)));
 });
 
 test('представление: новое — совместимо; параметры — новый обязательный, удалённый и смена типа несовместимы', () => {

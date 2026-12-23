@@ -8,8 +8,8 @@ import { writeTemplates } from './templates.ts';
 import { writeFileSync, readdirSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { loadProfile, snake, goPath } from './rel.ts';
-import { branchesOf, loadIR } from './lib.ts';
-import { branchEmissions } from './events.ts';
+import { loadIR } from './lib.ts';
+import { eventsByAggregate } from './events-contract.ts';
 import { ref, objectOf, modelsUsed } from './schema.ts';
 
 process.on('uncaughtException', e => { console.error(`✖ ${e.message}`); process.exit(1); });
@@ -27,15 +27,7 @@ if (ev.delivery !== 'outbox') throw new Error('профиль: events.broker т�
 if (!ev.source || !/^[a-z][a-z0-9-]*$/.test(ev.source)) throw new Error('профиль: events.source — имя сервиса (латиница, цифры, -), например billing');
 for (const a of Object.keys(ev.topics ?? {})) if (!ir.aggregates[a]) throw new Error(`профиль: events.topics.${a} — нет такого агрегата`);
 
-// агрегат -> события о нём (по всем веткам команд, в порядке модели)
-const about: Record<string, string[]> = {};
-for (const [aName, a] of Object.entries<any>(ir.aggregates))
-  for (const c of Object.values<any>(a.commands))
-    for (const b of branchesOf(c))
-      for (const { event, about: agg } of branchEmissions(aName, b)) {
-        const list = (about[agg] ??= []);
-        if (!list.includes(event)) list.push(event);
-      }
+const about = eventsByAggregate(ir);
 const aggs = Object.keys(ir.aggregates).filter(a => about[a]);
 const topic = (a: string) => ev.topics?.[a] ?? `${ev.source}.${snake(a)}`;
 const unused = Object.keys(ir.events).filter(e => !aggs.some(a => about[a].includes(e)));
