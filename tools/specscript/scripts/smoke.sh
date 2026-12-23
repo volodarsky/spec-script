@@ -23,15 +23,38 @@ npm install --silent
 npx specscript version
 npm ci --prefix web --no-audit --no-fund
 npx specscript verify --strict
-npx specscript quality --json > "$W/quality.json"
+npx specscript quality --metrics --json > "$W/quality.json"
 node -e '
   const r = require(process.argv[1]);
   const ts = r.result.checks.find(c => c.name === "tsc");
   if (!r.ok || ts?.status !== "passed" || ts.scope.length !== 3 || !ts.scope.every(f => f.endsWith(".ts"))) process.exit(1);
+  if (!r.result.metrics?.parts.generated?.functions) throw new Error("quality --metrics: нет измерений");
 ' "$W/quality.json"
 # то же, что в git у примера (кроме ссылок на инструменты в package.json и go.mod)
 diff -r -x node_modules -x package.json -x package-lock.json -x go.mod "$EX" "$W/p" \
   || { echo "✖ собранный пакет генерирует не то же, что рабочая копия"; exit 1; }
+
+# play из пакета: страница и итог команды; сервер — свой, останавливается сразу
+node -e '
+  const assert = require("node:assert/strict");
+  const p = require("node:child_process").spawn(process.execPath, ["node_modules/@specdev/specscript/bin/specscript.js", "play", "--no-open"], { detached: true });
+  const stop = () => { try { process.kill(-p.pid); } catch {} };
+  const timer = setTimeout(() => { stop(); console.error("✖ play не запустился: " + out); process.exit(1); }, 60000);
+  let out = "", asked = false;
+  p.stderr.on("data", d => { out += d; });
+  p.stdout.on("data", async d => {
+    const url = /http:\/\/127\.0\.0\.1:\d+\//.exec(out += d)?.[0];
+    if (!url || asked) return;
+    asked = true;
+    try {
+      assert.match(await (await fetch(url)).text(), /Исследование модели/);
+      const { actions } = await (await fetch(url + "actions")).json(), n = actions.findIndex(a => a.scenario === "inv/pay-part");
+      const r = await (await fetch(url + "run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ n, edits: { args: { amount: "99999999" } } }) })).json();
+      assert.equal(r.outcome.code, "Overpayment");
+    } catch (e) { console.error(e); process.exitCode = 1; }
+    clearTimeout(timer); stop();
+  });
+'
 
 # Новые команды именно из установленного пакета. Форматируем только временную копию.
 # Карта контекстов ветклиники разрешает создание счёта. Если оставить только
@@ -117,8 +140,8 @@ node -e '
   assert.deepEqual(result("formatted").observations.changed, []);
   assert.deepEqual(result("pay").common.emits, ["PaymentReceived"]);
   const reads = result("paid").affected.filter(e => e.kind === "command" && e.via.includes("reads"));
-  // Pay читает paid и напрямую, и через вычисляемое remaining (принятая сумма — @let); примеры — 14 сценариев и 3 шага inv/pay-flow (1.12); у страховой — 10 (после 1.15.1: + 4 сценария ветклиники)
-  assert.deepEqual(reads.map(e => [e.target, e.path.length, e.scenarios.length]), [["Invoice.Pay", 2, 17], ["Invoice.PayByInsurance", 2, 10], ["Invoice.Pay", 3, 17]]);
+  // Pay читает paid и напрямую, и через вычисляемое remaining (принятая сумма — @let); примеры — 14 сценариев и 3 шага inv/pay-flow (1.12); у страховой — 10 (после 1.15.1: + 4 сценария ветклиники); 1.25: + inv/pay-second-part и две оплаты страховкой
+  assert.deepEqual(reads.map(e => [e.target, e.path.length, e.scenarios.length]), [["Invoice.Pay", 2, 18], ["Invoice.PayByInsurance", 2, 12], ["Invoice.Pay", 3, 18]]);
   const { changes, migrations, observations } = result("changed");
   assert.deepEqual(changes.map(c => c.command ?? c.path), ["Invoice.Pay", "aggregates.Invoice.rules.withinChange.expr"]);
   assert.deepEqual(migrations, []);
