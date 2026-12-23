@@ -40,19 +40,22 @@ export function remarks(ir: IR, kinds: Record<string, IdKind>, early: string[]):
     });
     if (keys.size) remarks.push(`${an}.${f}: правила читают ключи ${[...keys].join(', ')} — их состав задаёт конфигурация, а не модель: держите их «системными»`);
   }
-  // @rule со значением не bool (число, строка) только в командах: работает подстановкой, но это вычисление команды — @let.
-  // В представлениях, @derived и правилах агрегата @let нет: там значение-правило — единственный способ дать имя.
+  // @rule со значением не bool (число, строка), которое читает ровно одна команда: это её вычисление — @let.
+  // Две команды и больше — @let пришлось бы копировать; другое правило, представление, @derived и правила агрегата @let не видят (#5).
   {
     let typed: ReturnType<typeof createCelTyped> | undefined, sites: ReturnType<typeof scopedExpressions> | undefined;
     for (const [an, a] of Object.entries<any>(ir.aggregates)) for (const [rn, r] of Object.entries<any>(a.rules ?? {})) {
+      const reads = (e: string) => { try { return freeIdentifiers(e).some(x => x.name === rn); } catch { return false; } };
+      if (Object.entries<any>(a.rules).some(([other, x]) => other !== rn && reads(x.expr))) continue;
       sites ??= scopedExpressions(ir);
       // места использования: в них та же область имён, что у правила при подстановке
       const uses = sites.filter(s => s.owner.aggregate === an && (() => {
         const original = (s.owner.kind === 'command' ? a.commands[s.owner.name!]?.letSrc?.[s.expr] : undefined) ?? (ir as any).exprSrc?.[an]?.[s.expr] ?? s.expr;
-        try { return freeIdentifiers(original).some(x => x.name === rn); } catch { return false; }
+        return reads(original);
       })());
       const use = uses[0];
       if (!use || uses.some(s => s.owner.kind !== 'command' && s.owner.kind !== 'let')) continue;
+      if (new Set(uses.map(s => s.owner.name!.split('.')[0])).size > 1) continue;   // у @let имя места — «Команда.имя»
       typed ??= createCelTyped(withInputs(ir));
       let t;
       try { t = typed.resolve(expandRules(r.expr, a.rules), use.scope).type; } catch { continue; }

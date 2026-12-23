@@ -10,6 +10,7 @@ import { eventSource, branchEmissions } from './events.ts';
 import { eachesOf, branchesOf, createsOf, agentParams } from './lib.ts';
 import { storageIR } from './storage-ir.ts';
 import { decoratorProblems, entriesOf, itemsOf } from './decorator-rules.ts';
+import { DICTIONARY_TEXTS } from './dictionary-texts.ts';
 import { expandRules, mapExprs, type Rules } from './rules.ts';
 import { dependencies, freeIdentifiers, visitCommand } from './dependencies.ts';
 import { sitesAt, eventFieldType, type ScopedExpr } from './expr-scope.ts';
@@ -158,6 +159,7 @@ export function buildIR(program: Program, source = 'tsp') {
     [pname, propType(p)]));
 
   // ---------- справочники (@dictionary): агрегат со стандартными полями, командами ведения и представлением ----------
+  const DICT = DICTIONARY_TEXTS.ru;
   const DICT_LABELS: Record<string, string> = { id: 'код', status: 'действует', title: 'название', sortOrder: 'порядок', description: 'описание', validFrom: 'действует с', validTo: 'действует по' };
   const dictFields = (n: string): any => {
     ir.enums[`${n}Status`] = ['Active', 'Inactive'];
@@ -794,9 +796,9 @@ export function buildIR(program: Program, source = 'tsp') {
     // встроенные проверки: период действия и формат кода (@codePattern)
     const period = { expr: "!has(input.validFrom) || !has(input.validTo) || input.validFrom <= input.validTo", error: 'DictionaryPeriodInvalid' };
     dictErrors.add('DictionaryPeriodInvalid');
-    docs.DictionaryPeriodInvalid ??= 'У значения справочника «действует по» раньше, чем «действует с».';
+    docs.DictionaryPeriodInvalid ??= DICT.period;
     const pattern = t.kind === 'Model' ? get('codePattern', t) : undefined;
-    if (pattern !== undefined) { dictErrors.add('DictionaryCodeInvalid'); docs.DictionaryCodeInvalid ??= 'Код значения справочника не подходит под формат.'; }
+    if (pattern !== undefined) { dictErrors.add('DictionaryCodeInvalid'); docs.DictionaryCodeInvalid ??= DICT.code; }
     const codeGuard = pattern !== undefined ? [{ expr: `input.code.matches('${String(pattern).replaceAll('\\', '\\\\').replaceAll("'", "\\'")}')`, error: 'DictionaryCodeInvalid', param: 'code' }] : [];
     const set = Object.fromEntries(Object.keys(own).map(f => [f, `input.${f}`]));
     // подписи команд: @dictionaryLabels или по умолчанию (на страницах прав, в журнале и истории — не коды команд)
@@ -807,9 +809,9 @@ export function buildIR(program: Program, source = 'tsp') {
       if (allCmdNames.has(cn) || viewNames.has(cn) || a.commands[cn]) { report(`${n}: имя ${cn} занято — оно нужно стандартной команде справочника`, t); return; }
       a.commands[cn] = normalizeCommand({ ...cmd, standard: true }); ops.set(`${n}.${cn}`, t as any); allCmdNames.add(cn);
       labels[`${n}.${cn}`] ??= cn.startsWith('Create') ? (dl.create ?? 'Добавить значение') : cn.startsWith('Update') ? (dl.update ?? 'Исправить значение') : (dl.active ?? 'Действует / не действует');
-      docs[`${n}.${cn}`] ??= cn.startsWith('Create') ? 'Добавить значение справочника: код задаётся один раз и не меняется.'
-        : cn.startsWith('Update') ? 'Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.'
-        : 'Включить или отключить значение справочника (active: да — действует).';
+      docs[`${n}.${cn}`] ??= cn.startsWith('Create') ? DICT.create
+        : cn.startsWith('Update') ? DICT.update
+        : DICT.active;
     };
     if (!a.dictionary.enum) add(`Create${n}`, { actors: by, from: [], factory: { id: 'input.code' }, guards: [...codeGuard, period],
       params: { code: { type: 'string', normalize: ['trim'] }, ...structuredClone(own) }, branches: [{ to: 'Active', emits: [], set }] });
@@ -821,7 +823,7 @@ export function buildIR(program: Program, source = 'tsp') {
     else {
       (a.views ??= {})[vn] = { actors: [...get('dictionary', t).by.enum.members.keys()], params: {}, filter: 'true', order: [{ field: 'sortOrder' }, { field: 'id' }], standard: true };
       viewOps.set(`${n}.${vn}`, t as any); viewNames.add(vn);
-      docs[`${n}.${vn}`] ??= 'Все значения справочника — по порядку, затем по коду.';
+      docs[`${n}.${vn}`] ??= DICT.list;
     }
   }
   // декоратор параметра не на параметре команды или представления — не действует: ошибка, а не тишина

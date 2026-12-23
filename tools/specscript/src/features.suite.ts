@@ -1,6 +1,7 @@
 // Конструкции языка end-to-end на маленьком проекте во временном каталоге: модель -> IR -> симулятор (check) -> Go (сборка).
 // node --test src/features.suite.ts   (все тесты одним процессом; npm test — шардами src/features-N.test.ts; go build — если go есть в PATH)
 
+import { readingDocs } from './dictionary-texts.ts';
 import { test as nodeTest, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, symlinkSync, readdirSync, rmSync, existsSync, cpSync } from 'node:fs';
@@ -3664,6 +3665,59 @@ ${lets}
   const remarks = jsonCLI(project(numeric, scen), 'check').diagnostics.map((d: any) => d.message).join('\n');
   assert.match(remarks, /Bill: @rule «rest» — значение \(int\), а не условие: вычисление в команде записывают @let/);
   assert.doesNotMatch(remarks, /«coversRest» — значение/);
+});
+
+test('замечание о @rule со значением — только у правила одной команды: не у двух команд, правила-условия и представления (#5)', () => {
+  const model = (commands: string, rules = '', filter = 'true') => COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "bill-1", total: 100, paid: 0 })
+@rule("rest", "self.total - self.paid", "остаток")${rules}
+model Bill { id: string; @status status: S; total: int32; paid: int32; }
+@commands(Bill)
+interface Bills {\n${commands}\n}
+@views(Bill)
+interface BillViews { @by(Actor.Clerk) @filter("${filter}") @orderBy("id") Due(): Bill[]; }
+`;
+  const cmd = (name: string, expr = 'self.paid + rest') => `  @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("paid", "${expr}") ${name}(): void;`;
+  const remarks = (m: string) => {
+    const r = jsonCLI(project(m, SCEN(' - {id: due, section: s, title: due, given: {Bill: {status: Active}}, query: {Due: {}, by: Clerk}, then: {ids: [bill-1]}}\n')), 'check');
+    assert.ok(r.ok, JSON.stringify(r.diagnostics.filter((d: any) => d.severity === 'error')));
+    return r.diagnostics.map((d: any) => d.message).filter((x: string) => /записывают @let/.test(x));
+  };
+  assert.equal(remarks(model(cmd('Pay'))).length, 1);
+  assert.equal(remarks(model(`  @let("sum", "rest", "сумма")\n${cmd('Pay', 'self.paid + sum + rest')}`)).length, 1, '@let той же команды — та же команда');
+  assert.deepEqual(remarks(model(cmd('Pay') + '\n' + cmd('PayAll'))), []);
+  const small = '\n@rule("small", "rest < 1000", "остаток мал")';
+  assert.deepEqual(remarks(model(cmd('Pay'), small, 'small')), [], 'представление читает правило, которое читает значение');
+  assert.deepEqual(remarks(model(cmd('Pay'), '', 'rest < 1000')), []);
+});
+
+test('читаемый вид: у стандартных полей справочника — описания инструментов на языке проекта; в IR и схему они не попадают (#5)', () => {
+  const dir = project(COMMON + `
+/** Валюта счёта. */
+@dictionary("dict_currency", Actor.Clerk)
+model Currency { @label("символ") sign?: string; }
+`, SCEN(' - {id: list, section: s, title: list, given: {Currency: {id: RUB, status: Active}}, query: {CurrencyList: {}, by: Clerk}, then: {ids: [RUB]}}\n'));
+  const text = (lang: string) => {
+    writeFileSync(join(dir, 'profile.yaml'), `project: { name: t, module: specdev/t, model: tsp/main.tsp, lang: ${lang} }\nstorage: { kind: postgres, comments: true }\napi: { kind: http }\n`);
+    assert.ok(specscript(dir, 'check').ok);
+    const r = specscript(dir, 'render');
+    assert.ok(r.ok, r.out);
+    assert.doesNotMatch(r.out, /без описания[^)]*Currency/, r.out);
+    return readFileSync(join(dir, 'out/model.md'), 'utf8');
+  };
+  const ru = text('ru'), en = text('en');
+  for (const f of ['id', 'title', 'sortOrder', 'description', 'validFrom', 'validTo']) {
+    assert.match(ru, new RegExp(`\\| \`${f}\` \\|[^|]*\\| [А-Я][^|]+ \\|`), f);
+    assert.match(en, new RegExp(`\\| \`${f}\` \\|[^|]*\\| [A-Z][^|]+ \\|`), f);
+  }
+  assert.match(ru, /Все значения справочника/);
+  assert.match(en, /All dictionary values, by order/);
+  const ir = JSON.parse(readFileSync(join(dir, 'out/model.ir.json'), 'utf8'));
+  assert.equal(ir.docs['Currency.title'], undefined);   // иначе сменился бы COMMENT ON
+  // текст проекта важнее встроенного
+  assert.equal(readingDocs({ ...ir, docs: { ...ir.docs, 'Currency.title': 'Своё', 'Currency.CurrencyList': 'Валюты' } }, 'en')['Currency.title'], 'Своё');
+  assert.equal(readingDocs({ ...ir, docs: { 'Currency.CurrencyList': 'Валюты' } }, 'en')['Currency.CurrencyList'], 'Валюты');
 });
 
 test('@let: исполнение — неиспользуемое значение не загружает связь, цепочка и необязательное значение — в симуляторе и Go (E3)', () => {

@@ -1,17 +1,19 @@
 // Поиск по именам модели и подписям. Адреса — те же, что в render-model.ts.
 // Пользовательский текст попадает только в экранированную разметку, а не в скрипт.
 import type { IR } from '../lib.ts';
+import { readingDocs } from '../dictionary-texts.ts';
 import { labelOf } from '../labels.ts';
 
 const esc = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
-export function modelSearch(ir: IR) {
+export function modelSearch(ir: IR, lang?: string) {
+  const docs = readingDocs(ir, lang);
   const links: string[] = [];
   for (const [owner, a] of Object.entries(ir.aggregates)) {
     const group = labelOf(ir, owner, owner);
     function add(kind: string, key: string, name: string, anchor: string) {
       const label = labelOf(ir, key, name);
-      const description = ir.docs?.[key]?.trim();
+      const description = docs[key]?.trim();
       const context = key === owner ? kind : kind + ' · ' + group;
       links.push(`<a href="#${esc(anchor)}" data-key="${esc(key)}" data-name="${esc(name)}">` +
         `<small>${esc(context)}</small><b>${esc(label)}</b>` +

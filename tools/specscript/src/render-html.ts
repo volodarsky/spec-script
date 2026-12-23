@@ -152,7 +152,7 @@ function shell(md: string, body: string, heads: Head[], diagrams: number, css = 
 </head>
 <body${menu ? ' class="api"' : ''}>
 <aside>
-<nav class="docs">${nav}</nav>${md === 'model.md' ? modelSearch(ir()) : ''}
+<nav class="docs">${nav}</nav>${md === 'model.md' ? modelSearch(ir(), LANG) : ''}
 ${menu ? `<a href="#http-api">Справочник и схемы</a>${menu}` : ''}
 ${toc ? `<details class="toc" open><summary>${UI.sections}</summary>${toc}</details>` : ''}
 </aside>

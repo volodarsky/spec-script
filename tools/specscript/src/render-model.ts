@@ -26,6 +26,7 @@ import { conceptMarkdown, concepts } from './reading/concepts.ts';
 import { httpRoutes, allowedEnabled, allowedPlan } from './http.ts';
 import { hasNotify } from './cel-go.ts';
 import { commandExpressions, viewExpressions, freeIdentifiers } from './dependencies.ts';
+import { readingDocs } from './dictionary-texts.ts';
 import { statusGraph, conditionTrees, outcomes } from './reading/status.ts';
 import { MARK_STATUS, creationConditions } from './reading/model-views.ts';
 
@@ -37,7 +38,7 @@ const profile = navigation ?? loadProfile();
 // api.allowed: проверки с параметрами команды кнопка не учитывает — отметить у команды
 const ALLOWED_SKIP = new Set<string>();
 if (allowedEnabled(profile)) { const rt = httpRoutes(ir); for (const an of Object.keys(ir.aggregates)) for (const p of allowedPlan(ir, rt, an)) for (const g of p.skipped) if (g.state) ALLOWED_SKIP.add(`${an}.${p.cmd}:${g.expr}`); }
-const docs: Record<string, string> = ir.docs ?? {};
+const docs = readingDocs(ir, profile.project?.lang);
 const labels: Record<string, string> = ir.labels ?? {};
 const SYSTEM = 'System';
 
