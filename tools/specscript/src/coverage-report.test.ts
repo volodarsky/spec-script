@@ -103,6 +103,83 @@ test('--find: вход подобран поиском; черновик с ож
   assert.equal(readFileSync(drafts, 'utf8'), yaml);
 });
 
+const PROCESS = `import "@specdev/specscript";
+using SpecScript;
+namespace T;
+enum Actor { Clerk, System }
+enum BoxS { Open, Shut }
+enum ItemS { Loose, Packed }
+@error model Taken {}
+@error model Shut {}
+@error model BadName {}
+@aggregate @initial(BoxS.Open)
+@sample(#{ id: "b-1", itemId: "i-1", name: "" })
+model Box { id: string; @ref(Item, "item") itemId: string; name: string; @status status: BoxS; }
+@aggregate @initial(ItemS.Loose)
+@sample(#{ id: "i-1" })
+model Item { id: string; @status status: ItemS; }
+@commands(Box) interface Boxes {
+  @by(Actor.Clerk) @from(BoxS.Open, BoxS.Shut) @keepStatus @guard("input.name != ''", BadName) @effect("name", "input.name")
+  Rename(name: string): void;
+  @by(Actor.Clerk) @from(BoxS.Open) @forbidden(BoxS.Shut, Shut)
+  @branch(#{ to: BoxS.Shut, invokes: #[#{ command: "item.Pack" }] })
+  Close(): void;
+}
+@commands(Item) interface Items {
+  @by(Actor.Clerk, Actor.System) @from(ItemS.Loose) @forbidden(ItemS.Packed, Taken) @to(ItemS.Packed)
+  Pack(): void;
+}
+`;
+const given = (item: string) => `{ Box: { id: b-1, status: Open, itemId: i-1, name: '' }, Item: { id: i-1, status: ${item} } }`;
+const ROLLBACK = ` - { id: taken, section: s, title: Занято, given: ${given('Packed')}, when: { Close: {}, on: b-1, by: Clerk }, then: { error: Taken } }\n`;
+const FLOW = ` - id: flow
+   section: s
+   title: Цепочка
+   given: ${given('Loose')}
+   steps:
+    - { when: { Rename: { name: a }, on: b-1, by: Clerk }, then: { Box: { name: a } } }
+    - { when: { Rename: { name: '' }, on: b-1, by: Clerk }, then: { error: BadName } }
+    - { when: { Close: {}, on: b-1, by: Clerk }, then: { Box: { status: Shut }, Item: { status: Packed } } }
+    - { when: { Close: {}, on: b-1, by: Clerk }, then: { error: Shut } }
+    - { read: { Item: i-1, by: Clerk }, then: { Item: { status: Packed } } }
+`;
+
+test('процессы: откат — отказ вызванной команды, а не своей; отказ посередине, повтор и чтение — по шагам', () => {
+  const dir = project(ROLLBACK + FLOW);
+  writeFileSync(join(dir, 'tsp/main.tsp'), PROCESS);
+  const doc = json(dir, 'coverage');
+  assert.equal(doc.ok, true, JSON.stringify(doc.diagnostics));
+  const [p, ...rest] = doc.result.processes;
+  assert.deepEqual([rest.length, p.operation, p.aggregates, p.calls], [0, 'Box.Close', ['Item'], ['Item.Pack']]);
+  assert.deepEqual(p.examples, { rollback: { scenario: 'taken' }, steps: { scenario: 'flow', step: 3 }, refusal: { scenario: 'flow', step: 2 }, repeat: { scenario: 'flow', step: 4 }, read: { scenario: 'flow', step: 5 } });
+  // отказ своей проверки (шаг 4) — не откат вызова
+  writeFileSync(join(dir, 'spec/main.scenarios.yaml'), `title: t\nsections: { s: { title: Раздел } }\nscenarios:\n${FLOW}`);
+  assert.equal(json(dir, 'coverage').result.processes[0].examples.rollback, null);
+  assert.match(cli(dir, 'coverage').out, /Box\.Close \+ Item — есть: в шагах \(flow, шаг 3\), .*; нет: откат при отказе вызова/);
+});
+
+test('--base: только новые пробелы; потерянный пример отличается от нового варианта; код выхода 0', () => {
+  const dir = project(ROLLBACK + FLOW), git = (...a: string[]) => { const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...a], { cwd: dir, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); };
+  writeFileSync(join(dir, 'tsp/main.tsp'), PROCESS);
+  const ir = cli(dir, 'ir');
+  assert.equal(ir.status, 0, ir.out);
+  git('init', '-q'); git('add', 'tsp', 'spec', 'out', 'profile.yaml'); git('commit', '-qm', 'base');
+  assert.deepEqual(json(dir, 'coverage', '--base', 'HEAD').result.compared.gaps, []);
+  assert.match(cli(dir, 'coverage', '--base', 'HEAD').out, /Новых пробелов относительно HEAD \([0-9a-f]{7}\) нет/);
+  // сценарий отката удалён; у Pack — новая проверка; переименование закрытой коробки не показано и в базе — не новое
+  writeFileSync(join(dir, 'spec/main.scenarios.yaml'), `title: t\nsections: { s: { title: Раздел } }\nscenarios:\n${FLOW}`);
+  writeFileSync(join(dir, 'tsp/main.tsp'), PROCESS.replace('@to(ItemS.Packed)', '@guard("self.id != \'i-9\'", BadName) @to(ItemS.Packed)'));
+  const gaps = json(dir, 'coverage', '--base', 'HEAD').result.compared.gaps.map((g: any) => [g.kind, g.operation, g.signal ?? g.address ?? g.error, g.lost]);
+  assert.deepEqual(gaps, [['cell', 'Item.Pack', 'Taken', true], ['refused', 'Item.Pack', 'Item.Pack.@guard.BadName', false], ['process', 'Box.Close', 'rollback', true]]);
+  const text = cli(dir, 'coverage', '--base', 'HEAD');
+  assert.equal(text.status, 0);
+  assert.match(text.out, /Новые пробелы относительно HEAD .*: 3\n[^]*в базе пример был[^]*в базе этого не было[^]*процесс Box\.Close: откат при отказе вызова/);
+  assert.ok(!/Shut → Shut/.test(text.out), text.out);
+  // нет ревизии — ошибка, а не «пробелов нет»; подбор входа — отдельно
+  assert.equal(json(dir, 'coverage', '--base', 'nope').ok, false);
+  assert.equal(json(dir, 'coverage', '--base', 'HEAD', '--find').diagnostics[0].code, 'cli.option');
+});
+
 test('контрольная база: ветклиника 44/66 (до шести сценариев этапа C — 41), lab 38/48; ячейки — как у check --strict', () => {
   for (const [p, base] of [['examples/vetclinic', [44, 66]], ['tools/lab', [38, 48]]] as const) {
     const t = json(join(TOOLS, '../..', p), 'coverage').result;

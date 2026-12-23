@@ -329,10 +329,22 @@
     {
       "if": { "properties": { "command": { "const": "coverage" } } },
       "then": { "properties": { "result": {
-        "type": "object", "required": ["total", "aggregates"],
+        "type": "object", "required": ["total", "aggregates", "processes"],
         "properties": {
           "total": { "type": "object", "required": ["cells", "transitions", "creation", "keep", "passed", "refused", "standard"],
             "additionalProperties": { "$ref": "#/definitions/share" } },
+          "processes": { "type": "array", "items": {
+            "type": "object", "required": ["operation", "aggregates", "calls", "examples"],
+            "properties": {
+              "operation": { "type": "string" }, "aggregates": { "$ref": "#/definitions/strings" }, "calls": { "$ref": "#/definitions/strings" },
+              "examples": { "type": "object", "required": ["steps", "refusal", "repeat", "read"], "additionalProperties": { "type": ["object", "null"], "required": ["scenario"] } }
+            }
+          } },
+          "compared": { "type": "object", "required": ["base", "commit", "gaps"],
+            "properties": { "base": { "type": "string" }, "commit": { "type": "string" }, "gaps": { "type": "array", "items": {
+              "type": "object", "required": ["kind", "operation", "lost"], "properties": {
+                "kind": { "enum": ["cell", "transition", "creation", "keep", "passed", "refused", "process"] }, "operation": { "type": "string" }, "lost": { "type": "boolean" },
+                "signal": { "enum": ["rollback", "steps", "refusal", "repeat", "read"] } } } } } },
           "aggregates": { "type": "array", "items": {
             "type": "object", "required": ["aggregate", "cells", "transitions", "creation", "keep", "checks", "standard", "missing"],
             "properties": {

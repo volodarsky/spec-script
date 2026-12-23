@@ -24,7 +24,7 @@ export type Note = { to: string; text: string; link: string; key: string; event:
 export type Step = { error?: string; ensures?: string; states: World; created: Created[]; events: Ev[]; notified: Note[]; withdrawn: string[]; violation?: string };
 export type Trace = { args: Dict[]; initial?: Dict; steps: Step[] };
 export type Outcome =
-  | { error: string; refusedCell?: string }   // только отказ по статусу, в том числе у вложенной команды
+  | { error: string; refusedCell?: string; nested?: boolean }   // refusedCell — только отказ по статусу, в том числе у вложенной команды; nested — отказала вызванная команда
   | { undecided: string }
   // broken — нарушенные постусловия (@ensures): «Агрегат.Команда:id», в том числе у вызванных команд
   // invalid — запись нарушила инвариант (созданная — при построении, R16; своя — при завершении, R19), в том числе
@@ -49,13 +49,13 @@ export const violationGo = (v: Violation) => `${v.aggregate}: нарушен и�
 // постусловия (своего или у вызванной команды) — ошибка реализации модели: вся попытка откатывается, мир — прежний.
 export type Settled =
   | { kind: 'undecided'; reason: string }
-  | { kind: 'refused'; error: string; refusedCell?: string }
+  | { kind: 'refused'; error: string; refusedCell?: string; nested?: boolean }
   | { kind: 'ensures'; ensures: string; skipped: string[] }
   | { kind: 'invariant'; violation: Violation; skipped: string[] }
   | { kind: 'done'; world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[]; facts: Fact[]; skipped: string[] };
 export function settle(ir: IR, out: Outcome): Settled {
   if ('undecided' in out) return { kind: 'undecided', reason: `модель не определяет ${out.undecided}` };
-  if ('error' in out) return { kind: 'refused', error: out.error, ...(out.refusedCell ? { refusedCell: out.refusedCell } : {}) };
+  if ('error' in out) return { kind: 'refused', error: out.error, ...(out.refusedCell ? { refusedCell: out.refusedCell } : {}), ...(out.nested ? { nested: true } : {}) };
   const opaque = (b: string) => { const [t, c] = b.split(':')[0].split('.'); return agentParams(ir.aggregates[t].commands[c]).length > 0; };
   const skipped = (out.broken ?? []).filter(opaque), formal = (out.broken ?? []).filter(b => !opaque(b));
   if (formal.length) return { kind: 'ensures', ensures: formal[0], skipped };
@@ -578,7 +578,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       return { world: next, created, events, branches, cells, facts, ...extra };
     };
     const call = (sub: Outcome, into: Ev[]): Outcome | undefined => {
-      if (!('world' in sub)) return sub;
+      if (!('world' in sub)) return 'error' in sub ? { ...sub, nested: true } : sub;
       // мир вызова — от visible(): записи, созданные прежними вызовами, остаются в списке созданных (с состоянием после
       // этого вызова), в мир не переносятся — без повторов
       const pre = new Map(byCalls().map(m => [`${m.type}|${m.state.id}`, created.indexOf(m)]));

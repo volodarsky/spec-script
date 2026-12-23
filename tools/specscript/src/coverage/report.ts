@@ -41,7 +41,11 @@ export type AggregateCoverage = {
 
 const short = (w: Witness) => ({ scenario: w.scenario, ...(w.step ? { step: w.step } : {}) });
 
-export function coverageReport(ir: IR, ev: ScenarioEvidence, files: LoadedScenarios[], a: Analysis, only?: string): AggregateCoverage[] {
+// один и тот же вариант в двух версиях модели (--base)
+export const missingKey = (m: Pick<Missing, 'kind' | 'operation' | 'from' | 'to' | 'address' | 'error'>) => [m.kind, m.operation, m.from ?? '', m.to ?? '', m.address ?? m.error ?? ''].join('|');
+
+// shown — куда записать показанные варианты
+export function coverageReport(ir: IR, ev: ScenarioEvidence, files: LoadedScenarios[], a: Analysis, only?: string, shown?: Set<string>): AggregateCoverage[] {
   const ix = transitionIndex(ev.facts, files), adr = siteAddresses(ir), trees = conditionTrees(ir);
   const partial = new Set(a.limited.map(l => l.command));
   return Object.entries<any>(ir.aggregates).filter(([n]) => !only || n === only).map(([name, agg]) => {
@@ -57,7 +61,7 @@ export function coverageReport(ir: IR, ev: ScenarioEvidence, files: LoadedScenar
     for (const s of g.statuses) for (const cn of g.commands) {
       const c = agg.commands[cn], d = decide(agg, s, cn) as any;
       if (c.standard || c.timer || (d.kind !== 'transition' && d.kind !== 'forbidden')) continue;
-      if (count(r.cells, ev.cells.has(`${name}|${s}×${cn}`))) continue;
+      if (count(r.cells, ev.cells.has(`${name}|${s}×${cn}`))) { if (d.kind === 'forbidden') shown?.add(missingKey({ kind: 'cell', operation: `${name}.${cn}`, from: s, error: d.error })); continue; }
       // непоказанный переход назовут варианты ниже; здесь — только запрет
       if (d.kind === 'forbidden') missing.push({ kind: 'cell', operation: `${name}.${cn}`, from: s, error: d.error, reason: a.paths.has(`${name}.${s}`) ? 'none' : 'unreachable', location: place(`${name}.${cn}`) });
     }
@@ -70,7 +74,10 @@ export function coverageReport(ir: IR, ev: ScenarioEvidence, files: LoadedScenar
     const seen = edges.map(e => ix.edge(name, e as any));
     edges.forEach((e, i) => {
       const op = `${name}.${e.command}`, kept = !e.to || e.to === e.from, std = !!agg.commands[e.command].standard;
-      if (count(std ? r.standard : kept ? r.keep : r.transitions, seen[i].length > 0) || std) return;
+      if (count(std ? r.standard : kept ? r.keep : r.transitions, seen[i].length > 0) || std) {
+        if (!std) shown?.add(missingKey({ kind: kept ? 'keep' : 'transition', operation: op, from: e.from, to: e.to ?? e.from, address: adr.get(`${op}#${e.branch}`) }));
+        return;
+      }
       // ближе всего — та же ветка из другого статуса: вход уже есть; затем — другая ветка из этого же статуса
       const at = (f: (x: typeof e) => boolean) => edges.findIndex((x, j) => x.command === e.command && f(x) && seen[j].length > 0);
       const same = at(x => x.branch === e.branch), other = at(x => x.from === e.from);
@@ -85,7 +92,10 @@ export function coverageReport(ir: IR, ev: ScenarioEvidence, files: LoadedScenar
     // ---------- создание: фабрики и creates других агрегатов ----------
     for (const c of g.creation) {
       const op = `${c.aggregate}.${c.command}`, std = !!ir.aggregates[c.aggregate].commands[c.command].standard;
-      if (count(std ? r.standard : r.creation, ix.creation(name, c).length > 0) || std) continue;
+      if (count(std ? r.standard : r.creation, ix.creation(name, c).length > 0) || std) {
+        if (!std) shown?.add(missingKey({ kind: 'creation', operation: op, to: c.to, address: adr.get(`${op}#${c.branch}`) }));
+        continue;
+      }
       missing.push({ kind: 'creation', operation: op, to: c.to, branch: c.branch, ...(c.createWhen ?? c.when ? { when: c.createWhen ?? c.when } : {}),
         address: adr.get(`${op}#${c.branch}`), reason: reason(op, c.branch), location: place(op, c.branch) });
     }
@@ -97,7 +107,7 @@ export function coverageReport(ir: IR, ev: ScenarioEvidence, files: LoadedScenar
       r.checks.total++;
       const near = c.passed[0] ? { scenario: c.passed[0], why: 'проверка пройдена: измените вход' } : undefined;
       for (const kind of ['passed', 'refused'] as const) {
-        if (c[kind].length) { r.checks[kind]++; continue; }
+        if (c[kind].length) { r.checks[kind]++; shown?.add(missingKey({ kind, operation: target ? `${name}.${target}` : name, address: c.address })); continue; }
         missing.push({ kind, operation: target ? `${name}.${target}` : name, address: c.address, error: c.error, expr: c.written, reason: 'none',
           ...(kind === 'refused' && near ? { near } : {}), location: c.location });
       }
@@ -107,6 +117,13 @@ export function coverageReport(ir: IR, ev: ScenarioEvidence, files: LoadedScenar
 }
 
 const REASON: Record<Reason, string> = { none: 'нет примера', impossible: 'ветка невозможна (analyze)', unreachable: 'статус недостижим от создания (analyze)', unknown: 'нет примера; условия команды разобраны не полностью' };
+export function missingText(m: Missing, note?: string): string[] {
+  const what = m.kind === 'cell' ? `${m.from} × ${m.operation}: запрет ${m.error}`
+    : m.kind === 'creation' ? `создание → ${m.to}: ${m.address}`
+    : m.kind === 'transition' || m.kind === 'keep' ? `${m.from} → ${m.to}: ${m.address}${m.when ? ` (${m.when})` : ''}`
+    : `${m.kind === 'refused' ? 'отказ' : 'проход'}: ${m.address} (${m.expr})`;
+  return [`  - ${what} — ${REASON[m.reason]}${note ? `; ${note}` : ''}${m.location ? `  ${m.location.file}:${m.location.line}` : ''}`];
+}
 export function coverageText(list: AggregateCoverage[]): string[] {
   const out: string[] = [], pct = (s: Share) => `${s.covered}/${s.total}`;
   for (const r of list) {
@@ -116,11 +133,7 @@ export function coverageText(list: AggregateCoverage[]): string[] {
       ...(r.checks.total ? [`проверки: проход ${r.checks.passed}/${r.checks.total}, отказ ${r.checks.refused}/${r.checks.total}`] : []),
       ...(r.standard.total ? [`встроенные команды ${pct(r.standard)}`] : [])].join(' · ')}`);
     for (const m of r.missing) {
-      const what = m.kind === 'cell' ? `${m.from} × ${m.operation}: запрет ${m.error}`
-        : m.kind === 'creation' ? `создание → ${m.to}: ${m.address}`
-        : m.kind === 'transition' || m.kind === 'keep' ? `${m.from} → ${m.to}: ${m.address}${m.when ? ` (${m.when})` : ''}`
-        : `${m.kind === 'refused' ? 'отказ' : 'проход'}: ${m.address} (${m.expr})`;
-      out.push(`  - ${what} — ${REASON[m.reason]}${m.location ? `  ${m.location.file}:${m.location.line}` : ''}`);
+      out.push(...missingText(m));
       if (m.found?.scenario) out.push(`      найден вход от сценария ${m.found.scenario}${m.found.flowStep ? `, шаг ${m.found.flowStep}` : ''}`, ...m.found.input!.map(l => `        ${l}`), `      модель: ${m.found.outcome!.join(' → ')}${m.found.outcome!.length > 1 ? `; пробел — на шаге ${m.found.step}` : ''}`);
       else if (m.found) out.push(`      поиск не нашёл вход: проверено ${m.found.tried}`);
       if (!m.found?.scenario && m.near && (m.reason === 'none' || m.reason === 'unknown')) out.push(`      начать с ${m.near.scenario}${m.near.step ? `, шаг ${m.near.step}` : ''}: ${m.near.why}`);

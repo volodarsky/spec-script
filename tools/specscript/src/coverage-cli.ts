@@ -1,4 +1,4 @@
-// specscript coverage [--aggregate Агрегат] [--find [--drafts файл]] [--json] — каких примеров нет в сценариях (coverage/report.ts).
+// specscript coverage [--aggregate Агрегат] [--base ревизия] [--find [--drafts файл]] [--json] — каких примеров нет в сценариях (coverage/report.ts).
 // Отсутствие примера — не ошибка: код выхода 0. Обязательные пробелы по-прежнему останавливает check --strict.
 import { existsSync, writeFileSync } from 'node:fs';
 import { compileModel } from './compile-model.ts';
@@ -8,17 +8,19 @@ import { parseIR } from './lib.ts';
 import { analyzeModel } from './analyze-model.ts';
 import { findExample } from './coverage/find.ts';
 import { loadProfile } from './rel.ts';
+import { processesOf, processText } from './coverage/process.ts';
+import { newGaps, newGapsText } from './coverage/base.ts';
 import { coverageReport, coverageText, type Share } from './coverage/report.ts';
 
 const report = reportFor('coverage', process.argv.includes('--json'));
 const args = process.argv.slice(2).filter(a => a !== '--json');
-const usage = 'specscript coverage [--aggregate <Агрегат>] [--find [--drafts <файл.yaml>]] [--json]';
+const usage = 'specscript coverage [--aggregate <Агрегат>] [--base <ревизия>] [--find [--drafts <файл.yaml>]] [--json]';
 
 async function main() {
   const find = args.includes('--find'), rest = args.filter(a => a !== '--find'), opts: Record<string, string> = {};
   for (let i = 0; i < rest.length; i += 2) opts[rest[i]] = rest[i + 1];
   const only = opts['--aggregate'], drafts = opts['--drafts'];
-  if (Object.entries(opts).some(([k, v]) => !['--aggregate', '--drafts'].includes(k) || !v || v.startsWith('-')) || Object.keys(opts).length * 2 !== rest.length || (drafts && !find)) return report.error(usage, 'cli', 'cli.option');
+  if (Object.entries(opts).some(([k, v]) => !['--aggregate', '--drafts', '--base'].includes(k) || !v || v.startsWith('-')) || Object.keys(opts).length * 2 !== rest.length || (drafts && !find) || (find && opts['--base'])) return report.error(usage, 'cli', 'cli.option');
   // черновик без ожидания не должен попасть в набор сценариев, а чужой файл — потеряться
   if (drafts && (drafts.endsWith('.scenarios.yaml') || existsSync(drafts))) return report.error(`--drafts ${drafts}: ${existsSync(drafts) ? 'файл уже есть' : 'черновики хранятся отдельно от сценариев — другое имя, не *.scenarios.yaml'}`, 'cli', 'cli.option');
   const model = await compileModel(report);
@@ -30,7 +32,8 @@ async function main() {
     if (report.summary.errors) return;
     const ev = scenarioEvidence(ir, files, model.targets);
     if (ev.failed.length) return report.error(`сценарии не проходят (${ev.failed.slice(0, 3).join(', ')}${ev.failed.length > 3 ? ` и ещё ${ev.failed.length - 3}` : ''}): сначала specscript check`, 'scenario', 'check.execution');
-    const aggregates = coverageReport(ir, ev, files, analyzeModel(ir), only);
+    const aggregates = coverageReport(ir, ev, files, analyzeModel(ir), only), processes = processesOf(ir, ev.acts, only);
+    const compared = opts['--base'] ? newGaps(opts['--base'], { aggregates, processes }, only) : undefined;
     if (find) {
       const tz = loadProfile().project?.timezone ?? 'UTC', texts: string[] = [];
       for (const m of aggregates.flatMap(x => x.missing)) {
@@ -44,10 +47,11 @@ async function main() {
     const sum = (f: (a: (typeof aggregates)[number]) => Share): Share => aggregates.reduce((s, a) => ({ covered: s.covered + f(a).covered, total: s.total + f(a).total }), { covered: 0, total: 0 });
     const total = { cells: sum(a => a.cells), transitions: sum(a => a.transitions), creation: sum(a => a.creation), keep: sum(a => a.keep),
       passed: sum(a => ({ covered: a.checks.passed, total: a.checks.total })), refused: sum(a => ({ covered: a.checks.refused, total: a.checks.total })), standard: sum(a => a.standard) };
-    for (const line of coverageText(aggregates)) report.log(line);
+    // с базой — только новое: весь список есть в отчёте без --base и в JSON
+    for (const line of compared ? newGapsText(compared) : [...coverageText(aggregates), ...processText(processes)]) report.log(line);
     const s = (x: Share) => `${x.covered}/${x.total}`;
     if (!only) report.log(`\nВсего: ячейки ${s(total.cells)} · переходы ${s(total.transitions)} · создание ${s(total.creation)} · статус сохраняется ${s(total.keep)} · проверки: проход ${s(total.passed)}, отказ ${s(total.refused)} · встроенные команды ${s(total.standard)}`);
-    return { total, aggregates };
+    return { total, aggregates, processes, ...(compared ? { compared } : {}) };
   } catch (e) { report.error(e, 'scenario', 'check.execution'); }
 }
 const result = await main();

@@ -40,6 +40,12 @@ export function baseSnapshot(base: string) {
   catch (e) { throw new Error(`не удалось прочитать базовый снимок ${base}:${path}: ${(e as Error).message}`); }
 }
 
+// сценарии базы: файлы spec/*.scenarios.yaml той ревизии (coverage --base)
+export function baseScenarios(commit: string): { path: string; text: string }[] {
+  return git('ls-tree', '-z', '--name-only', commit, '--', 'spec/').split('\0').filter(f => f.endsWith('.scenarios.yaml')).sort()
+    .map(path => ({ path, text: git('cat-file', 'blob', `${commit}:./${path}`) }));
+}
+
 // профиль базы: таблицы, вход и префикс API той версии; нет файла — undefined, повреждён — ошибка с причиной
 export function baseProfile(commit: string): Profile | undefined {
   let text: string;

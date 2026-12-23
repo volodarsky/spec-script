@@ -1,0 +1,79 @@
+// Процессы: команды, которые меняют записи нескольких видов (вызовы и creates, в том числе у вызванных команд).
+// Для них порознь — пять примеров; первый достаточно одиночного сценария, остальные видны только в сценарии с шагами:
+//   rollback — отказала вызванная команда, и всё откатилось (только если команда кого-то вызывает);
+//   steps    — процесс выполнен как шаг цепочки;
+//   refusal  — в такой цепочке отказ посередине: до него и после него есть выполненные команды;
+//   repeat   — та же команда для той же записи ещё раз после выполненной (фабрика — просто ещё раз);
+//   read     — после процесса прочитана запись одного из этих видов (read или query).
+import type { IR } from '../lib.ts';
+import { branchesOf, createsOf, eachesOf } from '../lib.ts';
+import { relOrMany } from '../cel-go.ts';
+import type { Act } from '../check.ts';
+import type { SourcePoint } from '../command-ir.ts';
+
+export const SIGNALS = ['rollback', 'steps', 'refusal', 'repeat', 'read'] as const;
+export type Signal = typeof SIGNALS[number];
+type Example = { scenario: string; step?: number };
+// examples: null — примера нет; ключа нет — к этой команде не относится
+export type Process = { operation: string; aggregates: string[]; calls: string[]; examples: Partial<Record<Signal, Example | null>>; location?: SourcePoint };
+
+export function processesOf(ir: IR, acts: Act[], only?: string): Process[] {
+  const direct = (type: string, command: string) => {
+    const agg = ir.aggregates[type], c = agg.commands[command], calls = new Set<string>(), creates = new Set<string>();
+    for (const b of branchesOf(c)) {
+      for (const i of [...b.invokes, ...eachesOf(b)]) calls.add(`${relOrMany(agg, c, i.relation)!.aggregate}.${i.command}`);
+      for (const x of createsOf(b)) creates.add(x.aggregate);
+    }
+    return { calls, creates };
+  };
+  // записи всех вызванных команд на любой глубине
+  const touched = (op: string, seen = new Set<string>()): Set<string> => {
+    const [type, command] = op.split('.'), out = new Set([type]);
+    if (seen.has(op)) return out;
+    seen.add(op);
+    const d = direct(type, command);
+    for (const t of d.creates) out.add(t);
+    for (const c of d.calls) for (const t of touched(c, seen)) out.add(t);
+    return out;
+  };
+  const by = new Map<string, Act[]>();
+  for (const a of acts) by.set(a.scenario, [...(by.get(a.scenario) ?? []), a]);
+  const at = (a: Act): Example => ({ scenario: a.scenario, ...(a.step ? { step: a.step } : {}) });
+  return Object.entries<any>(ir.aggregates).filter(([n]) => !only || n === only).flatMap(([name, agg]) => Object.entries<any>(agg.commands).flatMap(([cn, c]) => {
+    // внутреннюю команду снаружи не запускают: её показывают процессы, которые её вызывают
+    if (c.standard || c.internal) return [];
+    const op = `${name}.${cn}`, others = [...touched(op)].filter(t => t !== name), calls = [...direct(name, cn).calls];
+    if (!others.length) return [];
+    const ex: Process['examples'] = {};
+    const put = (s: Signal, a?: Act) => { ex[s] ??= a ? at(a) : null; };
+    for (const xs of by.values()) for (const [i, a] of xs.entries()) {
+      if (a.command !== op) continue;
+      if (a.error) { if (a.nested && calls.length) put('rollback', a); continue; }
+      if (a.step === undefined) continue;
+      put('steps', a);
+      const done = (x: Act) => x.command !== undefined && !x.error;
+      const middle = xs.find((x, j) => x.command !== undefined && x.error && xs.slice(0, j).some(done) && xs.slice(j + 1).some(done));
+      if (middle) put('refusal', middle);
+      const again = xs.slice(i + 1).find(x => x.command === op && x.target === a.target);
+      if (again) put('repeat', again);
+      const read = xs.slice(i + 1).find(x => x.read && !x.error && (x.read === name || others.includes(x.read)));
+      if (read) put('read', read);
+    }
+    const examples = Object.fromEntries(SIGNALS.filter(s => s !== 'rollback' || calls.length).map(s => [s, ex[s] ?? null])) as Process['examples'];
+    const location = ir.commandSources?.[op]?.declaration;
+    return [{ operation: op, aggregates: others, calls, examples, ...(location ? { location } : {}) }];
+  }));
+}
+
+export const SIGNAL_TEXT: Record<Signal, string> = { rollback: 'откат при отказе вызова', steps: 'в шагах', refusal: 'отказ посередине', repeat: 'повтор', read: 'чтение после' };
+export function processText(list: Process[]): string[] {
+  if (!list.length) return [];
+  const share = (s: Signal) => { const xs = list.filter(p => s in p.examples); return `${SIGNAL_TEXT[s]} ${xs.filter(p => p.examples[s]).length}/${xs.length}`; };
+  return ['', `Процессы — команды, меняющие записи нескольких видов: ${list.length} · ${SIGNALS.filter(s => list.some(p => s in p.examples)).map(share).join(' · ')}`,
+    ...list.map(p => {
+      const has = SIGNALS.filter(s => p.examples[s]), no = SIGNALS.filter(s => p.examples[s] === null);
+      const parts = [...(has.length ? [`есть: ${has.map(s => `${SIGNAL_TEXT[s]} (${p.examples[s]!.scenario}${p.examples[s]!.step ? `, шаг ${p.examples[s]!.step}` : ''})`).join(', ')}`] : []),
+        ...(no.length ? [`нет: ${no.map(s => SIGNAL_TEXT[s]).join(', ')}`] : [])];
+      return `  - ${p.operation} + ${p.aggregates.join(', ')} — ${parts.join('; ')}`;
+    })];
+}
