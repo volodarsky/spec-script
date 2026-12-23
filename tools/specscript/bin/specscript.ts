@@ -2,7 +2,7 @@
 // spec — инструменты SpecScript для проекта. Запускается из корня проекта (там profile.yaml).
 //   specscript ir [--json]        модель -> IR (out/model.ir.json)
 //   specscript check [--strict] [--checks] [--json]  IR + проверка сценариев, матрица состояние × команда; --checks — покрытие проверок
-//   specscript diff --base <rev> [--inputs scenarios] [--seed N] [--budget N] [--json]  изменения модели и поведения: сценарии и соседние входы
+//   specscript diff --base <rev> [--inputs scenarios] [--seed N] [--budget N] [--page файл] [--report-dir каталог] [--json]  изменения модели и поведения: сценарии и соседние входы
 //   specscript explain Агрегат.Команда [--checks] [--json]  проверки и эффекты по веткам; --checks — проходы и отказы проверок по сценариям
 //   specscript impact Агрегат.поле [--json]  зависимости и связанные сценарии
 //   specscript parity [--postgres] [--json]  сверка симулятора с Go

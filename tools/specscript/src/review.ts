@@ -7,6 +7,7 @@ import { exampleName, examplesByOperation, explain, explainText, where } from '.
 import { impact, relatedCommands } from './impact.ts';
 import { baseFile, baseProfile, baseSnapshot, baseSqlFiles, changedCommands, commitInfo, compareRuns, headInfo, migrationFiles, planDiff, resultText } from './plan-diff.ts';
 import { diffPage } from './diff-page.ts';
+import { changeReport } from './change-report.ts';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { parse as parseYaml } from 'yaml';
 import { basename, dirname, join, relative, resolve } from 'node:path';
@@ -23,7 +24,7 @@ const command = process.argv[2] as 'diff' | 'explain' | 'impact' | 'contexts';
 const args = process.argv.slice(3);
 const report = reportFor(command, args.includes('--json'));
 const { log } = report;
-const usage = { diff: '--base <ревизия> [--inputs scenarios] [--seed N] [--budget N] [--page <файл.html>]', explain: 'Агрегат.Команда [--checks]', impact: 'Агрегат.<поле | правило | Команда> или таблица.колонка' };
+const usage = { diff: '--base <ревизия> [--inputs scenarios] [--seed N] [--budget N] [--page <файл.html>] [--report-dir <каталог> [--against <quality.json>]]', explain: 'Агрегат.Команда [--checks]', impact: 'Агрегат.<поле | правило | Команда> или таблица.колонка' };
 const show = (v: unknown) => v === undefined ? '—' : JSON.stringify(v);
 
 async function review() {
@@ -43,7 +44,7 @@ async function review() {
   }
   const valid = command === 'diff'
     ? params.length % 2 === 0 && !!opts['--base'] && !opts['--base'].startsWith('-') && Object.keys(opts).length === params.length / 2
-      && Object.keys(opts).every(k => ['--base', '--inputs', '--seed', '--budget', '--page'].includes(k)) && !(opts['--page'] ?? '').startsWith('-') && ['neighbours', 'scenarios'].includes(inputs)
+      && Object.keys(opts).every(k => ['--base', '--inputs', '--seed', '--budget', '--page', '--report-dir', '--against'].includes(k)) && !['--page', '--report-dir', '--against'].some(k => (opts[k] ?? '').startsWith('-')) && !(opts['--against'] && !opts['--report-dir']) && ['neighbours', 'scenarios'].includes(inputs)
       && Number.isFinite(behaviorOpt.seed) && Number.isFinite(behaviorOpt.budget) && !(inputs === 'scenarios' && (opts['--seed'] || opts['--budget']))
     : params.length === 1 && /^[^.\s-][^.\s]*\.[^.\s]+$/u.test(params[0]);
   if (!valid) {
@@ -166,19 +167,29 @@ async function review() {
     structure = { error: (e as Error).message.split('\n')[0] };
     log(`Переходы, таблицы и контракты: не сравнивались — ${structure.error}`);
   }
-  if (opts['--page']) {
-    const page = resolve(opts['--page']);
+  const result = { base, commit: snapshot.commit, changes, commands, migrations, observations, described, limits, meaning, structure, ...(behavior ? { behavior: { inputs, ...behavior } } : {}) };
+  if (opts['--page'] || opts['--report-dir']) {
     const scenarios = new Map<string, { title: string; why?: string }>();
     for (const f of files) for (const sc of [...f.scenarios, ...(f.flows ?? [])]) scenarios.set(sc.id, { title: sc.title, ...((sc as any).why ? { why: (sc as any).why } : {}) });
     let project = basename(process.cwd());
     try { project = (loadProfile() as any)?.project?.name ?? project; } catch { /* имя каталога */ }
-    const book = existsSync('out/html/scenarios.html') ? relative(dirname(page), resolve('out/html/scenarios.html')) : undefined;
-    writeFileSync(page, diffPage({ project, base: { label: 'база', rev: base, commit: snapshot.commit, ...commitInfo(snapshot.commit) },
-      current: { label: 'текущая', rev: 'рабочая копия (TypeSpec)', ...headInfo() }, ...(book ? { book } : {}), changes, described,
-      related: commands, scenarios, ...(behavior ? { behavior: { inputs, ...behavior } } : {}), limits, migrations, meaning, structure }));
-    log(`Страница: ${opts['--page']}`);
+    const versions = { base: { label: 'база', rev: base, commit: snapshot.commit, ...commitInfo(snapshot.commit) }, current: { label: 'текущая', rev: 'рабочая копия (TypeSpec)', ...headInfo() } };
+    if (opts['--page']) {
+      const page = resolve(opts['--page']);
+      const book = existsSync('out/html/scenarios.html') ? relative(dirname(page), resolve('out/html/scenarios.html')) : undefined;
+      writeFileSync(page, diffPage({ project, ...versions, ...(book ? { book } : {}), changes, described,
+        related: commands, scenarios, ...(behavior ? { behavior: { inputs, ...behavior } } : {}), limits, migrations, meaning, structure }));
+      log(`Страница: ${opts['--page']}`);
+    }
+    if (opts['--report-dir']) {
+      const profile = loadProfile(), rel = profile.storage?.kind === 'postgres' ? buildRel(ir, profile) : undefined;
+      const own = examplesByOperation(ir, files);
+      changeReport({ dir: resolve(opts['--report-dir']), project, ...versions, against: opts['--against'], inputs, seed: behaviorOpt.seed, budget: behaviorOpt.budget,
+        diff: result, diagnostics: report.diagnostics, impactOf: c => impact(ir, c, own, rel, profile.handlers), scenarios });
+      log(`Отчёт: ${join(opts['--report-dir'], 'report.html')}`);
+    }
   }
-  return { base, commit: snapshot.commit, changes, commands, migrations, observations, described, limits, meaning, structure, ...(behavior ? { behavior: { inputs, ...behavior } } : {}) };
+  return result;
 }
 
 // SQL-дополнения, решения о переименовании и выпущенные файлы обеих версий: база — из Git, текущая — из рабочей копии

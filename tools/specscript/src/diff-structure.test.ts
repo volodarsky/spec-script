@@ -448,3 +448,41 @@ test('выпущенные файлы: отличие генератора от�
   write(dir, replace(MODEL, ['  note?: string;\n', '']));
   assert.ok(of(diff(dir).s, 'openapi.json').notReleased.length > 0);
 });
+
+test('diff --report-dir: число сводки — место в отчёте команды; чужая операция с тем же событием не попадает; невыполненное — не ноль (S1)', () => {
+  const dir = base(PROFILE, PAY, (CASH + PART + POLICY).replace(/ \} \}$/gm, ', events: [Paid] } }'));
+  write(dir, replace(PAY, [`"${WHEN}"`, '"self.paid + input.amount >= self.total - 50"']));
+  const snapshot = readFileSync(join(dir, 'out/model.ir.json'), 'utf8');
+  const r = cli(dir, 'diff', '--base', 'HEAD', '--budget', '20', '--report-dir', 'rep', '--json');
+  assert.equal(r.status, 0, r.stdout.slice(0, 3000) + r.stderr);
+  assert.equal(readFileSync(join(dir, 'out/model.ir.json'), 'utf8'), snapshot, 'снимок модели не меняется');
+  const read = (f: string) => JSON.parse(readFileSync(join(dir, 'rep', f), 'utf8')), rep = read('report.json');
+  assert.deepEqual(rep.commands.map((c: any) => c.command), ['Invoice.Pay']);
+  const sections = Object.fromEntries(rep.commands[0].sections.map((s: any) => [s.id, s]));
+  assert.deepEqual(sections.scenarios.items.map((x: any) => x.scenario), []);
+  assert.ok(sections.neighbours.items.length);
+  assert.deepEqual([sections.coverage.status, sections.coverage.numbers.map((n: any) => n.value)], ['done', [sections.coverage.items.length, 0]]);
+  assert.ok(sections.coverage.items.length);
+  for (const s of rep.commands[0].sections) assert.doesNotMatch(JSON.stringify(s.items), /policy|PayByInsurance/, s.id);
+  for (const s of rep.commands[0].sections) {
+    const saved = s.file && read(s.file);
+    // тот же отчёт даёт сама команда
+    if (s.status === 'done') assert.deepEqual(JSON.parse(cli(dir, ...s.run.replace('npx specscript ', '').split(' ')).stdout).result, saved.result, s.run);
+    for (const n of s.numbers) {
+      const [, path, op] = /^(.*?)(?:\[operation=(.*)\])?$/.exec(n.path)!;
+      let v: any = path.split('.').reduce((x: any, k: string) => x[k], saved);
+      if (op) v = v.filter((x: any) => x.operation === op);
+      assert.equal(Array.isArray(v) ? v.length : v, n.value, `${s.id}: ${n.path}`);
+    }
+  }
+  assert.deepEqual([rep.metrics.status, rep.metrics.numbers], ['skipped', []]);
+  // сценарий больше не проходит: пробелы покрытия не посчитаны, причина названа
+  write(dir, replace(PAY, [`"${WHEN}"`, '"self.paid + input.amount >= self.total - 80"']));
+  cli(dir, 'diff', '--base', 'HEAD', '--inputs', 'scenarios', '--report-dir', 'rep');
+  const after = Object.fromEntries(read('report.json').commands[0].sections.map((s: any) => [s.id, s]));
+  assert.deepEqual(after.scenarios.items.map((x: any) => x.scenario), ['part']);
+  assert.deepEqual([after.coverage.status, after.coverage.numbers, after.neighbours.status, after.guarantees.status], ['failed', [], 'skipped', 'skipped']);
+  assert.match(after.coverage.reason, /\(part\)/);
+  assert.match(readFileSync(join(dir, 'rep/report.html'), 'utf8'), /не выполнено<\/b>: сценарии не проходят/);
+  assert.equal(JSON.parse(cli(dir, 'diff', '--base', 'HEAD', '--against', 'q.json', '--json').stdout).diagnostics[0].code, 'cli.option');
+});

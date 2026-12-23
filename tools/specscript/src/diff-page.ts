@@ -23,8 +23,8 @@ export type PageData = {
   structure: Structure | { error: string };
 };
 
-const esc = (s: unknown) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const CSS = `
+export const esc = (s: unknown) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export const CSS = `
 :root{color-scheme:light dark;--bg:#fff;--fg:#192b42;--soft:#f5f8fc;--line:#dbe3eb;--cur:#dfedff;--link:#155fbd;--muted:#52647c;--was:#fdecec;--now:#e6f6ea}
 @media(prefers-color-scheme:dark){:root{--bg:#0e151f;--fg:#ebf2fa;--soft:#141d29;--line:#303e4e;--cur:#203c5a;--link:#88bcff;--muted:#a6b6cc;--was:#3a1f24;--now:#1c3524}}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}
@@ -43,7 +43,7 @@ nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin:14px 0}.scroll{overflow-x:au
 .tag{display:inline-block;padding:1px 8px;border-radius:6px;white-space:nowrap;border:1px solid var(--line)}
 ul{padding-left:1.3em}li+li{margin-top:.3em}`;
 
-function versionRow(v: Version) {
+export function versionRow(v: Version) {
   const commit = v.commit ? (v.tree ? `<a href="${esc(v.tree)}">${esc(v.commit.slice(0, 10))}</a>` : `<code>${esc(v.commit.slice(0, 10))}</code>`) : '—';
   return `<tr><th>${esc(v.label)}</th><td><code>${esc(v.rev)}</code></td><td>${commit}${v.dirty ? ' + незакоммиченные изменения' : ''}</td><td>${esc(v.date ?? '—')}</td></tr>`;
 }
