@@ -1317,7 +1317,7 @@ stateDiagram-v2
 - **Проверки:**
    1. [своя запись владельца](#rule-owner-ownrecord) — иначе [NotYourRecord](#notyourrecord) · [Сценарии](#evidence-owner-updatecontacts-guard-notyourrecord)
 - **Меняет:** `ФИО` ← *name*; `телефон` ← *phone*; `email` ← *email*.
-- **Примеры:** [Владелец меняет свои контакты](scenarios.md#sc-owner-contacts-self)
+- **Примеры:** [Заблокированный владелец меняет свои контакты](scenarios.md#sc-owner-contacts-blocked) · [Владелец меняет свои контакты](scenarios.md#sc-owner-contacts-self)
 - **Отказы:** [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other) (NotYourRecord) · [Имя владельца не стирают](scenarios.md#sc-owner-contacts-name-empty) (NameEmpty) · [Email без «@» владелец не сохраняет](scenarios.md#sc-owner-contacts-email-invalid) (EmailInvalid) · [Новый телефон владельца — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-owner-contacts-phone-invalid) (PhoneInvalid)
 
 <details class="check-examples"><summary>Сценарии по проверкам · 4</summary>
@@ -1325,7 +1325,8 @@ stateDiagram-v2
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-owner-updatecontacts-guard-name-nameempty"></a><a id="evidence-owner-updatecontacts-guard-0"></a>**name · nonEmpty → NameEmpty**
-  - **Условие выполнено · 4**
+  - **Условие выполнено · 5**
+    - [Заблокированный владелец меняет свои контакты](scenarios.md#sc-owner-contacts-blocked)
     - [Email без «@» владелец не сохраняет](scenarios.md#sc-owner-contacts-email-invalid)
     - [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other)
     - [Новый телефон владельца — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-owner-contacts-phone-invalid)
@@ -1333,20 +1334,23 @@ stateDiagram-v2
   - **Отказ на этом условии · 1**
     - [Имя владельца не стирают](scenarios.md#sc-owner-contacts-name-empty)
 - <a id="evidence-owner-updatecontacts-guard-phone-phoneinvalid"></a><a id="evidence-owner-updatecontacts-guard-1"></a>**phone · matches → PhoneInvalid**
-  - **Условие выполнено · 3**
+  - **Условие выполнено · 4**
+    - [Заблокированный владелец меняет свои контакты](scenarios.md#sc-owner-contacts-blocked)
     - [Email без «@» владелец не сохраняет](scenarios.md#sc-owner-contacts-email-invalid)
     - [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other)
     - [Владелец меняет свои контакты](scenarios.md#sc-owner-contacts-self)
   - **Отказ на этом условии · 1**
     - [Новый телефон владельца — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-owner-contacts-phone-invalid)
 - <a id="evidence-owner-updatecontacts-guard-email-emailinvalid"></a><a id="evidence-owner-updatecontacts-guard-2"></a>**email · matches → EmailInvalid**
-  - **Условие выполнено · 2**
+  - **Условие выполнено · 3**
+    - [Заблокированный владелец меняет свои контакты](scenarios.md#sc-owner-contacts-blocked)
     - [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other)
     - [Владелец меняет свои контакты](scenarios.md#sc-owner-contacts-self)
   - **Отказ на этом условии · 1**
     - [Email без «@» владелец не сохраняет](scenarios.md#sc-owner-contacts-email-invalid)
 - <a id="evidence-owner-updatecontacts-guard-notyourrecord"></a><a id="evidence-owner-updatecontacts-guard-3"></a>**ownRecord → NotYourRecord**
-  - **Условие выполнено · 1**
+  - **Условие выполнено · 2**
+    - [Заблокированный владелец меняет свои контакты](scenarios.md#sc-owner-contacts-blocked)
     - [Владелец меняет свои контакты](scenarios.md#sc-owner-contacts-self)
   - **Отказ на этом условии · 1**
     - [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other)
@@ -1575,13 +1579,13 @@ stateDiagram-v2
 | --- | --- | --- | --- | --- |
 | выставлен | [Принять оплату](#pay) (ветка 1) | [платёж закрывает остаток](#rule-invoice-coversrest) | оплачен | сценариев: 1 · [примеры](#transition-invoice-issued-pay-paid) |
 | выставлен | [Принять оплату](#pay) (ветка 2) | иначе | частично оплачен | сценариев: 3 · [примеры](#transition-invoice-issued-pay-else) |
-| выставлен | [Оплатить страховкой](#paybyinsurance) (ветка 1) | `оплачено, коп.` + *сумма покрытия, коп.* = `сумма, коп.` | оплачен | нет подтверждённого примера |
+| выставлен | [Оплатить страховкой](#paybyinsurance) (ветка 1) | `оплачено, коп.` + *сумма покрытия, коп.* = `сумма, коп.` | оплачен | сценариев: 1 · [примеры](#transition-invoice-issued-paybyinsurance-paid) |
 | выставлен | [Оплатить страховкой](#paybyinsurance) (ветка 2) | иначе | частично оплачен | сценариев: 2 · [примеры](#transition-invoice-issued-paybyinsurance-else) |
 | выставлен | [Отменить счёт](#cancelinvoice) | — | отменён | сценариев: 1 · [примеры](#transition-invoice-issued-cancelinvoice-else) |
 | частично оплачен | [Принять оплату](#pay) (ветка 1) | [платёж закрывает остаток](#rule-invoice-coversrest) | оплачен | сценариев: 4 · [примеры](#transition-invoice-partiallypaid-pay-paid) |
-| частично оплачен | [Принять оплату](#pay) (ветка 2) | иначе | частично оплачен (тот же) | нет подтверждённого примера |
+| частично оплачен | [Принять оплату](#pay) (ветка 2) | иначе | частично оплачен (тот же) | сценариев: 1 · [примеры](#transition-invoice-partiallypaid-pay-else) |
 | частично оплачен | [Оплатить страховкой](#paybyinsurance) (ветка 1) | `оплачено, коп.` + *сумма покрытия, коп.* = `сумма, коп.` | оплачен | сценариев: 1 · [примеры](#transition-invoice-partiallypaid-paybyinsurance-paid) |
-| частично оплачен | [Оплатить страховкой](#paybyinsurance) (ветка 2) | иначе | частично оплачен (тот же) | нет подтверждённого примера |
+| частично оплачен | [Оплатить страховкой](#paybyinsurance) (ветка 2) | иначе | частично оплачен (тот же) | сценариев: 1 · [примеры](#transition-invoice-partiallypaid-paybyinsurance-else) |
 | частично оплачен | [Вернуть оплату](#refund) | — | возвращён | сценариев: 1 · [примеры](#transition-invoice-partiallypaid-refund-else) |
 | оплачен | [Вернуть оплату](#refund) | — | возвращён | сценариев: 1 · [примеры](#transition-invoice-paid-refund-else) |
 
@@ -1590,10 +1594,13 @@ stateDiagram-v2
 - <a id="transition-invoice-create-visit-complete-else"></a><a id="transition-invoice-create-0"></a>Создание → [Приём: Завершить приём](#complete) → «выставлен»: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete): врач
 - <a id="transition-invoice-issued-pay-paid"></a><a id="transition-invoice-0"></a>«выставлен» → [Принять оплату](#pay) (ветка 1) → «оплачен»: [Вся сумма сразу — счёт оплачен](scenarios.md#sc-inv-pay-full): управляющий филиалом
 - <a id="transition-invoice-issued-pay-else"></a><a id="transition-invoice-1"></a>«выставлен» → [Принять оплату](#pay) (ветка 2) → «частично оплачен»: [Часть суммы картой — счёт частично оплачен](scenarios.md#sc-inv-pay-part): администратор регистратуры; [Оплата в 1 копейку принимается — счёт частично оплачен](scenarios.md#sc-inv-pay-min): администратор регистратуры; [Оплата по частям с отказом посередине — счёт оплачен](scenarios.md#sc-inv-pay-flow): [шаг 1](scenarios.md#sc-inv-pay-flow.1) — администратор регистратуры
+- <a id="transition-invoice-issued-paybyinsurance-paid"></a><a id="transition-invoice-2"></a>«выставлен» → [Оплатить страховкой](#paybyinsurance) (ветка 1) → «оплачен»: [Страховая покрывает весь счёт — он сразу оплачен](scenarios.md#sc-inv-insurance-whole): администратор регистратуры
 - <a id="transition-invoice-issued-paybyinsurance-else"></a><a id="transition-invoice-3"></a>«выставлен» → [Оплатить страховкой](#paybyinsurance) (ветка 2) → «частично оплачен»: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance): администратор регистратуры; [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck): администратор регистратуры
 - <a id="transition-invoice-issued-cancelinvoice-else"></a><a id="transition-invoice-4"></a>«выставлен» → [Отменить счёт](#cancelinvoice) → «отменён»: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel): управляющий филиалом
 - <a id="transition-invoice-partiallypaid-pay-paid"></a><a id="transition-invoice-5"></a>«частично оплачен» → [Принять оплату](#pay) (ветка 1) → «оплачен»: [Остаток наличными — счёт оплачен](scenarios.md#sc-inv-pay-rest): администратор регистратуры; [Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change): администратор регистратуры; [Переплата до 100 ₽ картой — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change-card): администратор регистратуры; [Оплата по частям с отказом посередине — счёт оплачен](scenarios.md#sc-inv-pay-flow): [шаг 3](scenarios.md#sc-inv-pay-flow.3) — администратор регистратуры
+- <a id="transition-invoice-partiallypaid-pay-else"></a><a id="transition-invoice-6"></a>«частично оплачен» → [Принять оплату](#pay) (ветка 2) → «частично оплачен (тот же)»: [Ещё одна часть суммы — счёт остаётся частично оплаченным](scenarios.md#sc-inv-pay-second-part): администратор регистратуры
 - <a id="transition-invoice-partiallypaid-paybyinsurance-paid"></a><a id="transition-invoice-7"></a>«частично оплачен» → [Оплатить страховкой](#paybyinsurance) (ветка 1) → «оплачен»: [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full): администратор регистратуры
+- <a id="transition-invoice-partiallypaid-paybyinsurance-else"></a><a id="transition-invoice-8"></a>«частично оплачен» → [Оплатить страховкой](#paybyinsurance) (ветка 2) → «частично оплачен (тот же)»: [После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным](scenarios.md#sc-inv-insurance-second-part): администратор регистратуры
 - <a id="transition-invoice-partiallypaid-refund-else"></a><a id="transition-invoice-9"></a>«частично оплачен» → [Вернуть оплату](#refund) → «возвращён»: [Частично оплаченный — возвращается всё оплаченное](scenarios.md#sc-inv-refund-partly-paid): управляющий филиалом
 - <a id="transition-invoice-paid-refund-else"></a><a id="transition-invoice-10"></a>«оплачен» → [Вернуть оплату](#refund) → «возвращён»: [Возврат оплаченного счёта — целиком](scenarios.md#sc-inv-refund): управляющий филиалом
 
@@ -1664,7 +1671,7 @@ stateDiagram-v2
 - **Гарантирует** (после команды; нарушение — ошибка реализации, всё откатывается)**:**
    - payment-recorded: `оплачено, коп.` после = `оплачено, коп.` до + [принятая сумма, коп.](#let-invoice-pay-accepted)
    - one-payment-added: размер `платежи` после = размер `платежи` до + 1
-- **Примеры:** [Часть суммы картой — счёт частично оплачен](scenarios.md#sc-inv-pay-part) · [Оплата в 1 копейку принимается — счёт частично оплачен](scenarios.md#sc-inv-pay-min) · [Остаток наличными — счёт оплачен](scenarios.md#sc-inv-pay-rest) · [Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change) · [Переплата до 100 ₽ картой — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change-card) · [Вся сумма сразу — счёт оплачен](scenarios.md#sc-inv-pay-full) · [Оплата по частям с отказом посередине — счёт оплачен — шаг 1](scenarios.md#sc-inv-pay-flow.1) · [Оплата по частям с отказом посередине — счёт оплачен — шаг 3](scenarios.md#sc-inv-pay-flow.3)
+- **Примеры:** [Часть суммы картой — счёт частично оплачен](scenarios.md#sc-inv-pay-part) · [Оплата в 1 копейку принимается — счёт частично оплачен](scenarios.md#sc-inv-pay-min) · [Остаток наличными — счёт оплачен](scenarios.md#sc-inv-pay-rest) · [Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change) · [Переплата до 100 ₽ картой — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change-card) · [Вся сумма сразу — счёт оплачен](scenarios.md#sc-inv-pay-full) · [Ещё одна часть суммы — счёт остаётся частично оплаченным](scenarios.md#sc-inv-pay-second-part) · [Оплата по частям с отказом посередине — счёт оплачен — шаг 1](scenarios.md#sc-inv-pay-flow.1) · [Оплата по частям с отказом посередине — счёт оплачен — шаг 3](scenarios.md#sc-inv-pay-flow.3)
 - **Отказы:** [Больше остатка заплатить нельзя](scenarios.md#sc-inv-overpay) (Overpayment) · [Переплата наличными больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit) (Overpayment) · [Переплата картой больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit-card) (Overpayment) · [Сумма платежа — больше нуля](scenarios.md#sc-inv-pay-zero) (AmountInvalid) · [Страховкой — отдельной командой, с полисом](scenarios.md#sc-inv-pay-insurance-method) (UseInsurancePayment) · [Оплаченный счёт больше не оплачивают](scenarios.md#sc-inv-pay-paid) (AlreadyPaid) · [Регистратура другого филиала оплату не принимает](scenarios.md#sc-inv-pay-other-clinic) (NotClinicStaff) · [Отменённый счёт не оплачивают](scenarios.md#sc-inv-closed) (InvoiceClosed) · [Оплата по частям с отказом посередине — счёт оплачен — шаг 2](scenarios.md#sc-inv-pay-flow.2) (Overpayment)
 
 <details class="check-examples"><summary>Сценарии по проверкам · 4</summary>
@@ -1672,6 +1679,23 @@ stateDiagram-v2
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-invoice-pay-guard-amount-amountinvalid"></a><a id="evidence-invoice-pay-guard-0"></a>**amount · atLeast → AmountInvalid**
+  - **Условие выполнено · 13**
+    - [Больше остатка заплатить нельзя](scenarios.md#sc-inv-overpay)
+    - [Переплата наличными больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit)
+    - [Переплата картой больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit-card)
+    - [Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change)
+    - [Переплата до 100 ₽ картой — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change-card)
+    - [Оплата по частям с отказом посередине — счёт оплачен](scenarios.md#sc-inv-pay-flow) · [шаг 1](scenarios.md#sc-inv-pay-flow.1) · [шаг 2](scenarios.md#sc-inv-pay-flow.2) · [шаг 3](scenarios.md#sc-inv-pay-flow.3)
+    - [Вся сумма сразу — счёт оплачен](scenarios.md#sc-inv-pay-full)
+    - [Страховкой — отдельной командой, с полисом](scenarios.md#sc-inv-pay-insurance-method)
+    - [Оплата в 1 копейку принимается — счёт частично оплачен](scenarios.md#sc-inv-pay-min)
+    - [Регистратура другого филиала оплату не принимает](scenarios.md#sc-inv-pay-other-clinic)
+    - [Часть суммы картой — счёт частично оплачен](scenarios.md#sc-inv-pay-part)
+    - [Остаток наличными — счёт оплачен](scenarios.md#sc-inv-pay-rest)
+    - [Ещё одна часть суммы — счёт остаётся частично оплаченным](scenarios.md#sc-inv-pay-second-part)
+  - **Отказ на этом условии · 1**
+    - [Сумма платежа — больше нуля](scenarios.md#sc-inv-pay-zero)
+- <a id="evidence-invoice-pay-guard-notclinicstaff"></a><a id="evidence-invoice-pay-guard-1"></a>**clinicDesk → NotClinicStaff**
   - **Условие выполнено · 12**
     - [Больше остатка заплатить нельзя](scenarios.md#sc-inv-overpay)
     - [Переплата наличными больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit)
@@ -1682,12 +1706,12 @@ stateDiagram-v2
     - [Вся сумма сразу — счёт оплачен](scenarios.md#sc-inv-pay-full)
     - [Страховкой — отдельной командой, с полисом](scenarios.md#sc-inv-pay-insurance-method)
     - [Оплата в 1 копейку принимается — счёт частично оплачен](scenarios.md#sc-inv-pay-min)
-    - [Регистратура другого филиала оплату не принимает](scenarios.md#sc-inv-pay-other-clinic)
     - [Часть суммы картой — счёт частично оплачен](scenarios.md#sc-inv-pay-part)
     - [Остаток наличными — счёт оплачен](scenarios.md#sc-inv-pay-rest)
+    - [Ещё одна часть суммы — счёт остаётся частично оплаченным](scenarios.md#sc-inv-pay-second-part)
   - **Отказ на этом условии · 1**
-    - [Сумма платежа — больше нуля](scenarios.md#sc-inv-pay-zero)
-- <a id="evidence-invoice-pay-guard-notclinicstaff"></a><a id="evidence-invoice-pay-guard-1"></a>**clinicDesk → NotClinicStaff**
+    - [Регистратура другого филиала оплату не принимает](scenarios.md#sc-inv-pay-other-clinic)
+- <a id="evidence-invoice-pay-guard-useinsurancepayment"></a><a id="evidence-invoice-pay-guard-2"></a>**input.method \!= 'Insurance' → UseInsurancePayment**
   - **Условие выполнено · 11**
     - [Больше остатка заплатить нельзя](scenarios.md#sc-inv-overpay)
     - [Переплата наличными больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit)
@@ -1696,29 +1720,15 @@ stateDiagram-v2
     - [Переплата до 100 ₽ картой — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change-card)
     - [Оплата по частям с отказом посередине — счёт оплачен](scenarios.md#sc-inv-pay-flow) · [шаг 1](scenarios.md#sc-inv-pay-flow.1) · [шаг 2](scenarios.md#sc-inv-pay-flow.2) · [шаг 3](scenarios.md#sc-inv-pay-flow.3)
     - [Вся сумма сразу — счёт оплачен](scenarios.md#sc-inv-pay-full)
-    - [Страховкой — отдельной командой, с полисом](scenarios.md#sc-inv-pay-insurance-method)
     - [Оплата в 1 копейку принимается — счёт частично оплачен](scenarios.md#sc-inv-pay-min)
     - [Часть суммы картой — счёт частично оплачен](scenarios.md#sc-inv-pay-part)
     - [Остаток наличными — счёт оплачен](scenarios.md#sc-inv-pay-rest)
-  - **Отказ на этом условии · 1**
-    - [Регистратура другого филиала оплату не принимает](scenarios.md#sc-inv-pay-other-clinic)
-- <a id="evidence-invoice-pay-guard-useinsurancepayment"></a><a id="evidence-invoice-pay-guard-2"></a>**input.method \!= 'Insurance' → UseInsurancePayment**
-  - **Условие выполнено · 10**
-    - [Больше остатка заплатить нельзя](scenarios.md#sc-inv-overpay)
-    - [Переплата наличными больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit)
-    - [Переплата картой больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit-card)
-    - [Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change)
-    - [Переплата до 100 ₽ картой — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change-card)
-    - [Оплата по частям с отказом посередине — счёт оплачен](scenarios.md#sc-inv-pay-flow) · [шаг 1](scenarios.md#sc-inv-pay-flow.1) · [шаг 2](scenarios.md#sc-inv-pay-flow.2) · [шаг 3](scenarios.md#sc-inv-pay-flow.3)
-    - [Вся сумма сразу — счёт оплачен](scenarios.md#sc-inv-pay-full)
-    - [Оплата в 1 копейку принимается — счёт частично оплачен](scenarios.md#sc-inv-pay-min)
-    - [Часть суммы картой — счёт частично оплачен](scenarios.md#sc-inv-pay-part)
-    - [Остаток наличными — счёт оплачен](scenarios.md#sc-inv-pay-rest)
+    - [Ещё одна часть суммы — счёт остаётся частично оплаченным](scenarios.md#sc-inv-pay-second-part)
   - **Отказ на этом условии · 1**
     - [Страховкой — отдельной командой, с полисом](scenarios.md#sc-inv-pay-insurance-method)
 - <a id="evidence-invoice-pay-guard-overpayment"></a><a id="evidence-invoice-pay-guard-3"></a>**withinChange → Overpayment**
   В одном сценарии проверка могла выполниться несколько раз с разными результатами.
-  - **Условие выполнено · 7**
+  - **Условие выполнено · 8**
     - [Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change)
     - [Переплата до 100 ₽ картой — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change-card)
     - [Оплата по частям с отказом посередине — счёт оплачен](scenarios.md#sc-inv-pay-flow) · [шаг 1](scenarios.md#sc-inv-pay-flow.1) · [шаг 3](scenarios.md#sc-inv-pay-flow.3)
@@ -1726,6 +1736,7 @@ stateDiagram-v2
     - [Оплата в 1 копейку принимается — счёт частично оплачен](scenarios.md#sc-inv-pay-min)
     - [Часть суммы картой — счёт частично оплачен](scenarios.md#sc-inv-pay-part)
     - [Остаток наличными — счёт оплачен](scenarios.md#sc-inv-pay-rest)
+    - [Ещё одна часть суммы — счёт остаётся частично оплаченным](scenarios.md#sc-inv-pay-second-part)
   - **Отказ на этом условии · 4**
     - [Больше остатка заплатить нельзя](scenarios.md#sc-inv-overpay)
     - [Переплата наличными больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit)
@@ -1754,7 +1765,7 @@ stateDiagram-v2
 - **Варианты** (первый подходящий):
    1. если `оплачено, коп.` + *сумма покрытия, коп.* = `сумма, коп.` → «оплачен»: `оплачено, коп.` ← `оплачено, коп.` + *сумма покрытия, коп.*; `платежи` ← `платежи` + {{method: «Insurance», amount: *сумма покрытия, коп.*, paidAt: now}}; `страховой полис` ← *номер полиса*; события: [Оплата страховкой](#insurancepaymentreceived), [Счёт оплачен](#invoicepaid)
    2. иначе → «частично оплачен»: `оплачено, коп.` ← `оплачено, коп.` + *сумма покрытия, коп.*; `платежи` ← `платежи` + {{method: «Insurance», amount: *сумма покрытия, коп.*, paidAt: now}}; `страховой полис` ← *номер полиса*; события: [Оплата страховкой](#insurancepaymentreceived)
-- **Примеры:** [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance) · [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full) · [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck)
+- **Примеры:** [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance) · [Страховая покрывает весь счёт — он сразу оплачен](scenarios.md#sc-inv-insurance-whole) · [После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным](scenarios.md#sc-inv-insurance-second-part) · [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full) · [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck)
 - **Отказы:** [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied) (InsuranceDenied) · [Страховку по счёту применяют один раз](scenarios.md#sc-inv-insurance-twice) (InsuranceAlreadyUsed) · [Страховкой — не больше остатка](scenarios.md#sc-inv-insurance-overpay) (Overpayment) · [Оплаченный счёт страховкой не оплачивают](scenarios.md#sc-inv-insurance-paid) (AlreadyPaid) · [Страховая оплата — только с номером полиса](scenarios.md#sc-inv-insurance-policy-empty) (PolicyEmpty) · [Страховую оплату на 0 ₽ не принимают](scenarios.md#sc-inv-insurance-zero) (AmountInvalid) · [Страховую оплату проводит регистратура своего филиала](scenarios.md#sc-inv-insurance-other-clinic) (NotClinicStaff)
 
 <details class="check-examples"><summary>Сценарии по проверкам · 6</summary>
@@ -1762,60 +1773,72 @@ stateDiagram-v2
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-invoice-paybyinsurance-guard-policynumber-policyempty"></a><a id="evidence-invoice-paybyinsurance-guard-0"></a>**policyNumber · nonEmpty → PolicyEmpty**
+  - **Условие выполнено · 10**
+    - [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance)
+    - [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied)
+    - [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full)
+    - [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck)
+    - [Страховую оплату проводит регистратура своего филиала](scenarios.md#sc-inv-insurance-other-clinic)
+    - [Страховкой — не больше остатка](scenarios.md#sc-inv-insurance-overpay)
+    - [После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным](scenarios.md#sc-inv-insurance-second-part)
+    - [Страховку по счёту применяют один раз](scenarios.md#sc-inv-insurance-twice)
+    - [Страховая покрывает весь счёт — он сразу оплачен](scenarios.md#sc-inv-insurance-whole)
+    - [Страховую оплату на 0 ₽ не принимают](scenarios.md#sc-inv-insurance-zero)
+  - **Отказ на этом условии · 1**
+    - [Страховая оплата — только с номером полиса](scenarios.md#sc-inv-insurance-policy-empty)
+- <a id="evidence-invoice-paybyinsurance-guard-amount-amountinvalid"></a><a id="evidence-invoice-paybyinsurance-guard-1"></a>**amount · atLeast → AmountInvalid**
+  - **Условие выполнено · 9**
+    - [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance)
+    - [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied)
+    - [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full)
+    - [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck)
+    - [Страховую оплату проводит регистратура своего филиала](scenarios.md#sc-inv-insurance-other-clinic)
+    - [Страховкой — не больше остатка](scenarios.md#sc-inv-insurance-overpay)
+    - [После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным](scenarios.md#sc-inv-insurance-second-part)
+    - [Страховку по счёту применяют один раз](scenarios.md#sc-inv-insurance-twice)
+    - [Страховая покрывает весь счёт — он сразу оплачен](scenarios.md#sc-inv-insurance-whole)
+  - **Отказ на этом условии · 1**
+    - [Страховую оплату на 0 ₽ не принимают](scenarios.md#sc-inv-insurance-zero)
+- <a id="evidence-invoice-paybyinsurance-guard-notclinicstaff"></a><a id="evidence-invoice-paybyinsurance-guard-2"></a>**clinicDesk → NotClinicStaff**
   - **Условие выполнено · 8**
     - [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance)
     - [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied)
     - [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full)
     - [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck)
-    - [Страховую оплату проводит регистратура своего филиала](scenarios.md#sc-inv-insurance-other-clinic)
     - [Страховкой — не больше остатка](scenarios.md#sc-inv-insurance-overpay)
+    - [После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным](scenarios.md#sc-inv-insurance-second-part)
     - [Страховку по счёту применяют один раз](scenarios.md#sc-inv-insurance-twice)
-    - [Страховую оплату на 0 ₽ не принимают](scenarios.md#sc-inv-insurance-zero)
+    - [Страховая покрывает весь счёт — он сразу оплачен](scenarios.md#sc-inv-insurance-whole)
   - **Отказ на этом условии · 1**
-    - [Страховая оплата — только с номером полиса](scenarios.md#sc-inv-insurance-policy-empty)
-- <a id="evidence-invoice-paybyinsurance-guard-amount-amountinvalid"></a><a id="evidence-invoice-paybyinsurance-guard-1"></a>**amount · atLeast → AmountInvalid**
+    - [Страховую оплату проводит регистратура своего филиала](scenarios.md#sc-inv-insurance-other-clinic)
+- <a id="evidence-invoice-paybyinsurance-guard-insurancealreadyused"></a><a id="evidence-invoice-paybyinsurance-guard-3"></a>**\!has(self.insurancePolicy) → InsuranceAlreadyUsed**
   - **Условие выполнено · 7**
     - [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance)
     - [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied)
     - [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full)
     - [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck)
-    - [Страховую оплату проводит регистратура своего филиала](scenarios.md#sc-inv-insurance-other-clinic)
     - [Страховкой — не больше остатка](scenarios.md#sc-inv-insurance-overpay)
-    - [Страховку по счёту применяют один раз](scenarios.md#sc-inv-insurance-twice)
+    - [После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным](scenarios.md#sc-inv-insurance-second-part)
+    - [Страховая покрывает весь счёт — он сразу оплачен](scenarios.md#sc-inv-insurance-whole)
   - **Отказ на этом условии · 1**
-    - [Страховую оплату на 0 ₽ не принимают](scenarios.md#sc-inv-insurance-zero)
-- <a id="evidence-invoice-paybyinsurance-guard-notclinicstaff"></a><a id="evidence-invoice-paybyinsurance-guard-2"></a>**clinicDesk → NotClinicStaff**
+    - [Страховку по счёту применяют один раз](scenarios.md#sc-inv-insurance-twice)
+- <a id="evidence-invoice-paybyinsurance-guard-overpayment"></a><a id="evidence-invoice-paybyinsurance-guard-4"></a>**self.paid + input.amount &lt;= self.total → Overpayment**
   - **Условие выполнено · 6**
     - [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance)
     - [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied)
     - [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full)
     - [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck)
-    - [Страховкой — не больше остатка](scenarios.md#sc-inv-insurance-overpay)
-    - [Страховку по счёту применяют один раз](scenarios.md#sc-inv-insurance-twice)
-  - **Отказ на этом условии · 1**
-    - [Страховую оплату проводит регистратура своего филиала](scenarios.md#sc-inv-insurance-other-clinic)
-- <a id="evidence-invoice-paybyinsurance-guard-insurancealreadyused"></a><a id="evidence-invoice-paybyinsurance-guard-3"></a>**\!has(self.insurancePolicy) → InsuranceAlreadyUsed**
-  - **Условие выполнено · 5**
-    - [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance)
-    - [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied)
-    - [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full)
-    - [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck)
-    - [Страховкой — не больше остатка](scenarios.md#sc-inv-insurance-overpay)
-  - **Отказ на этом условии · 1**
-    - [Страховку по счёту применяют один раз](scenarios.md#sc-inv-insurance-twice)
-- <a id="evidence-invoice-paybyinsurance-guard-overpayment"></a><a id="evidence-invoice-paybyinsurance-guard-4"></a>**self.paid + input.amount &lt;= self.total → Overpayment**
-  - **Условие выполнено · 4**
-    - [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance)
-    - [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied)
-    - [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full)
-    - [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck)
+    - [После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным](scenarios.md#sc-inv-insurance-second-part)
+    - [Страховая покрывает весь счёт — он сразу оплачен](scenarios.md#sc-inv-insurance-whole)
   - **Отказ на этом условии · 1**
     - [Страховкой — не больше остатка](scenarios.md#sc-inv-insurance-overpay)
 - <a id="evidence-invoice-paybyinsurance-guard-insurancedenied"></a><a id="evidence-invoice-paybyinsurance-guard-5"></a>**insuranceCovers(self, input.policyNumber, input.amount) → InsuranceDenied**
-  - **Условие выполнено · 3**
+  - **Условие выполнено · 5**
     - [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance)
     - [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full)
     - [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck)
+    - [После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным](scenarios.md#sc-inv-insurance-second-part)
+    - [Страховая покрывает весь счёт — он сразу оплачен](scenarios.md#sc-inv-insurance-whole)
   - **Отказ на этом условии · 1**
     - [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied)
 
@@ -4129,7 +4152,7 @@ stateDiagram-v2
    - *phone* (строка): по образцу `^\+7[0-9]{10}$` — иначе [PhoneInvalid](#phoneinvalid)
 - **Когда:** «работает», «временно закрыт» — статус не меняется.
 - **Меняет:** `название` ← *name*; `адрес` ← *address*; `телефон` ← *phone*.
-- **Примеры:** [Управляющий меняет сведения филиала](scenarios.md#sc-clinic-update)
+- **Примеры:** [Управляющий меняет сведения временно закрытого филиала](scenarios.md#sc-clinic-update-suspended) · [Управляющий меняет сведения филиала](scenarios.md#sc-clinic-update)
 - **Отказы:** [Название филиала не стирают](scenarios.md#sc-clinic-update-name-empty) (NameEmpty) · [Телефон филиала при смене сведений — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-update-phone-invalid) (PhoneInvalid)
 
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
@@ -4137,14 +4160,16 @@ stateDiagram-v2
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-clinic-updateinfo-guard-name-nameempty"></a><a id="evidence-clinic-updateinfo-guard-0"></a>**name · nonEmpty → NameEmpty**
-  - **Условие выполнено · 2**
+  - **Условие выполнено · 3**
     - [Управляющий меняет сведения филиала](scenarios.md#sc-clinic-update)
     - [Телефон филиала при смене сведений — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-update-phone-invalid)
+    - [Управляющий меняет сведения временно закрытого филиала](scenarios.md#sc-clinic-update-suspended)
   - **Отказ на этом условии · 1**
     - [Название филиала не стирают](scenarios.md#sc-clinic-update-name-empty)
 - <a id="evidence-clinic-updateinfo-guard-phone-phoneinvalid"></a><a id="evidence-clinic-updateinfo-guard-1"></a>**phone · matches → PhoneInvalid**
-  - **Условие выполнено · 1**
+  - **Условие выполнено · 2**
     - [Управляющий меняет сведения филиала](scenarios.md#sc-clinic-update)
+    - [Управляющий меняет сведения временно закрытого филиала](scenarios.md#sc-clinic-update-suspended)
   - **Отказ на этом условии · 1**
     - [Телефон филиала при смене сведений — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-update-phone-invalid)
 
@@ -4200,7 +4225,7 @@ stateDiagram-v2
 - **Проверки:**
    1. [сотрудник в персонале филиала](#rule-clinic-onstaff) — иначе [NotOnStaff](#notonstaff) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-clinic-unassignstaff-guard-notonstaff)
 - **Меняет:** `врачи` ← `врачи` без *staffId*; `медсёстры` ← `медсёстры` без *staffId*; `администраторы регистратуры` ← `администраторы регистратуры` без *staffId*; `управляющие` ← `управляющие` без *staffId*.
-- **Примеры:** [Исключить из персонала](scenarios.md#sc-clinic-unassign) · [Исключить медсестру — из его списка](scenarios.md#sc-clinic-unassign-nurse) · [Исключить регистратора — из его списка](scenarios.md#sc-clinic-unassign-receptionist) · [Исключить управляющего — из его списка](scenarios.md#sc-clinic-unassign-manager)
+- **Примеры:** [Исключить из персонала временно закрытого филиала](scenarios.md#sc-clinic-unassign-suspended) · [Исключить из персонала](scenarios.md#sc-clinic-unassign) · [Исключить медсестру — из его списка](scenarios.md#sc-clinic-unassign-nurse) · [Исключить регистратора — из его списка](scenarios.md#sc-clinic-unassign-receptionist) · [Исключить управляющего — из его списка](scenarios.md#sc-clinic-unassign-manager)
 - **Отказы:** [Исключить можно только того, кто в персонале](scenarios.md#sc-clinic-unassign-absent) (NotOnStaff)
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
@@ -4208,11 +4233,12 @@ stateDiagram-v2
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-clinic-unassignstaff-guard-notonstaff"></a><a id="evidence-clinic-unassignstaff-guard-0"></a>**onStaff → NotOnStaff**
-  - **Условие выполнено · 4**
+  - **Условие выполнено · 5**
     - [Исключить из персонала](scenarios.md#sc-clinic-unassign)
     - [Исключить управляющего — из его списка](scenarios.md#sc-clinic-unassign-manager)
     - [Исключить медсестру — из его списка](scenarios.md#sc-clinic-unassign-nurse)
     - [Исключить регистратора — из его списка](scenarios.md#sc-clinic-unassign-receptionist)
+    - [Исключить из персонала временно закрытого филиала](scenarios.md#sc-clinic-unassign-suspended)
   - **Отказ на этом условии · 1**
     - [Исключить можно только того, кто в персонале](scenarios.md#sc-clinic-unassign-absent)
 

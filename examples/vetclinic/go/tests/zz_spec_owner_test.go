@@ -128,6 +128,37 @@ func TestScenario_owner_register_email(t *testing.T) {
 	h.journaled("Register", "EmailInvalid", "", "Receptionist")
 }
 
+// Заблокированный владелец меняет свои контакты
+func TestScenario_owner_contacts_blocked(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	owner := domain.SampleOwner(domain.OwnerStatusBlocked)
+	h.patch(owner, `{"id":"1"}`)
+	h.st.PutOwner(owner)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1", "1001")
+	testIDs.Start(map[string]int64{"Owner": 1})
+	var in domain.UpdateContactsInput
+	h.patch(&in, `{"name":"Петров Иван Сергеевич","phone":"+79160000009"}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedOwner(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, owner)
+	})
+	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/owners/"+owner.ID+"/update-contacts", `{"name":"Петров Иван Сергеевич","phone":"+79160000009"}`, func() error {
+		_, err := h.svc.UpdateContacts(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, owner.ID, in)
+		return err
+	})
+	h.allowedAgrees("UpdateContacts", allowed, err, false)
+	h.ok(err)
+	h.journaled("UpdateContacts", "ok", "1", "Owner")
+	h.expect(h.st.Owner("1"), `{"id":"1","status":"Blocked","name":"Петров Иван Сергеевич","phone":"+79160000009"}`)
+	h.view(h.st.Owner("1"), `{"id":"1","status":"Blocked","name":"Петров Иван Сергеевич","phone":"+79160000009"}`)
+	h.events()
+}
+
 // Владелец меняет свои контакты
 func TestScenario_owner_contacts_self(t *testing.T) {
 	h := newHarness(t)

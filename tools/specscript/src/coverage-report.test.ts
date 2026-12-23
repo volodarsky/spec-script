@@ -103,12 +103,12 @@ test('--find: вход подобран поиском; черновик с ож
   assert.equal(readFileSync(drafts, 'utf8'), yaml);
 });
 
-test('контрольная база: ветклиника 41/66, lab 38/48; ячейки — как у check --strict', () => {
-  for (const [p, base] of [['examples/vetclinic', [41, 66]], ['tools/lab', [38, 48]]] as const) {
+test('контрольная база: ветклиника 44/66 (до шести сценариев этапа C — 41), lab 38/48; ячейки — как у check --strict', () => {
+  for (const [p, base] of [['examples/vetclinic', [44, 66]], ['tools/lab', [38, 48]]] as const) {
     const t = json(join(TOOLS, '../..', p), 'coverage').result;
     assert.equal(t.total.cells.covered, t.total.cells.total, p);
     // база плана считала вместе переходы, создание и явные самопереходы, включая встроенные команды
-    const self = p === 'tools/lab' ? [1, 1] : [2, 4], std = p === 'tools/lab' ? [3, 13] : [2, 24];
+    const self = p === 'tools/lab' ? [1, 1] : [4, 4], std = p === 'tools/lab' ? [3, 13] : [2, 24];
     assert.deepEqual([t.total.transitions.covered + t.total.creation.covered + self[0] + std[0], t.total.transitions.total + t.total.creation.total + self[1] + std[1]], base, p);
   }
 });

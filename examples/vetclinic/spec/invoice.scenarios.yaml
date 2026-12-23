@@ -271,6 +271,72 @@ scenarios:
         }
       events: [InsurancePaymentReceived]
 
+  - id: inv/insurance-whole
+    section: insurance
+    title: Страховая покрывает весь счёт — он сразу оплачен
+    given:
+      Invoice: { id: invoice_1, status: Issued }
+      use: reception
+    when:
+      PayByInsurance: { policyNumber: VET-123456, amount: 230000 }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-10T10:45:00+03:00
+    then:
+      Invoice:
+        {
+          status: Paid,
+          paid: 230000,
+          remaining: 0,
+          insurancePolicy: VET-123456,
+          payments: [{ method: Insurance, amount: 230000, paidAt: 2026-11-10T07:45:00Z }],
+        }
+      events: [InsurancePaymentReceived, InvoicePaid]
+      withdrawn: ["inv:invoice_1"]
+
+  - id: inv/pay-second-part
+    section: pay
+    title: Ещё одна часть суммы — счёт остаётся частично оплаченным
+    given:
+      Invoice: { status: PartiallyPaid }
+      use: reception
+    when:
+      Pay: { method: Cash, amount: 50000 }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-10T10:50:00+03:00
+    then:
+      Invoice:
+        status: PartiallyPaid
+        paid: 150000
+        remaining: 80000
+        payments:
+          - { method: Card, amount: 100000, paidAt: 2026-11-10T07:45:00Z }
+          - { method: Cash, amount: 50000, paidAt: 2026-11-10T07:50:00Z }
+      events: [PaymentReceived]
+
+  - id: inv/insurance-second-part
+    section: insurance
+    title: После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным
+    given:
+      Invoice: { status: PartiallyPaid }
+      use: reception
+    when:
+      PayByInsurance: { policyNumber: VET-123456, amount: 50000 }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-10T10:50:00+03:00
+    then:
+      Invoice:
+        status: PartiallyPaid
+        paid: 150000
+        remaining: 80000
+        insurancePolicy: VET-123456
+        payments:
+          - { method: Card, amount: 100000, paidAt: 2026-11-10T07:45:00Z }
+          - { method: Insurance, amount: 50000, paidAt: 2026-11-10T07:50:00Z }
+      events: [InsurancePaymentReceived]
+
   - id: inv/insurance-full
     section: insurance
     title: Страховая покрывает остаток — счёт оплачен

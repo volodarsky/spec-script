@@ -47,8 +47,8 @@ test('опись страниц: id, явные якоря, заголовки, 
 
 test('книга: главы, разделы и страницы в авторском порядке, три вида действий, индекс операций; якоря 1.8 (D02)', () => {
   // 1.12: + сценарий с шагами в каждом проекте; 1.13: + два сценария гарантий в lab (один из них с шагами);
-  // после 1.15.1: + 33 сценария ветклиники, закрывшие пробелы контрольных изменений
-  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 281, 14], ['tools/lab', 'lab', 203, 2]] as const) {
+  // после 1.15.1: + 33 сценария ветклиники, закрывшие пробелы контрольных изменений; этап C после 1.23: + 6
+  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 287, 14], ['tools/lab', 'lab', 203, 2]] as const) {
     const b = bookOf(project);
     assert.equal(b.pages.length, n);
     assert.equal(b.pages.filter(p => p.kind === 'read').length, reads);
@@ -81,6 +81,13 @@ test('книга: главы, разделы и страницы в авторс
       'sc-appt-walk-in-vet-other-clinic',
       'sc-clinic-assign-nurse',
       'sc-clinic-assign-receptionist',
+      // этап C после 1.23: утверждены по пробелам coverage
+      'sc-clinic-unassign-suspended',
+      'sc-clinic-update-suspended',
+      'sc-owner-contacts-blocked',
+      'sc-inv-insurance-whole',
+      'sc-inv-insurance-second-part',
+      'sc-inv-pay-second-part',
       'sc-clinic-unassign-nurse',
       'sc-clinic-unassign-receptionist',
       'sc-clinic-unassign-manager',

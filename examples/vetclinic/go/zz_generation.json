@@ -87,9 +87,9 @@
     "pg/zz_visit.go": "896d03e1a3c073ce2b50e8e180f05aaa6bd484e41d7ee7810069e822a5d971be",
     "tests/zz_harness_test.go": "77986abd03eae623a6fc4de0e1765664522f2b2d4ee1895fed5fb4cce52cb588",
     "tests/zz_spec_appointment_test.go": "c542cd462fe691a95ffc429174407ebfe608a55fef5983cb1c8a582081b97601",
-    "tests/zz_spec_clinic_test.go": "41f339cd7dcaa2cf9a8953e5c3162f17d07e6b1585df69c4784078ae57f925c7",
-    "tests/zz_spec_invoice_test.go": "d628dc6ec2d93c0248d431780f7aa3e52c83d2e414d4be586da0c1df75ea5c61",
-    "tests/zz_spec_owner_test.go": "c62d095ea6b1ff0865e0db99699338096fb30d1e683f7219af2aa3b33c4ed2c8",
+    "tests/zz_spec_clinic_test.go": "b9cf08d38c3b48207483ba78f6af1b2ee9dc8a936f4cd439f6c59994053d57e8",
+    "tests/zz_spec_invoice_test.go": "f21aa7542bdec6e51c063f968d144501241f1bba55e5234c9c1afe20c196288f",
+    "tests/zz_spec_owner_test.go": "ee9f62768e143ce114aa8e58fa9650ffcf6f8111ef05ee71dd0064505ba70526",
     "tests/zz_spec_visit_test.go": "4014a41e9352f6325113ddf02e298ca10e0f27049b68de46f4918d68a2ee86e3",
     "tests/zz_store_test.go": "f902ff48dd8565f90619f7bcf8d58ab2a0ae96bc83953884bff277ddaded0687"
   }

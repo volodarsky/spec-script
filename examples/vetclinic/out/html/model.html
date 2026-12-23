@@ -2065,13 +2065,14 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>ФИО</code> ← <em>name</em>; <code>телефон</code> ← <em>phone</em>; <code>email</code> ← <em>email</em>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-contacts-self">Владелец меняет свои контакты</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-contacts-blocked">Заблокированный владелец меняет свои контакты</a> · <a href="scenarios.html#sc-owner-contacts-self">Владелец меняет свои контакты</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-contacts-other">Чужие контакты владелец не меняет</a> (NotYourRecord) · <a href="scenarios.html#sc-owner-contacts-name-empty">Имя владельца не стирают</a> (NameEmpty) · <a href="scenarios.html#sc-owner-contacts-email-invalid">Email без «@» владелец не сохраняет</a> (EmailInvalid) · <a href="scenarios.html#sc-owner-contacts-phone-invalid">Новый телефон владельца — тоже в формате +7XXXXXXXXXX</a> (PhoneInvalid)</li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 4</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-owner-updatecontacts-guard-name-nameempty"></a><a id="evidence-owner-updatecontacts-guard-0"></a><strong>name · nonEmpty → NameEmpty</strong><ul>
-<li><strong>Условие выполнено · 4</strong><ul>
+<li><strong>Условие выполнено · 5</strong><ul>
+<li><a href="scenarios.html#sc-owner-contacts-blocked">Заблокированный владелец меняет свои контакты</a></li>
 <li><a href="scenarios.html#sc-owner-contacts-email-invalid">Email без «@» владелец не сохраняет</a></li>
 <li><a href="scenarios.html#sc-owner-contacts-other">Чужие контакты владелец не меняет</a></li>
 <li><a href="scenarios.html#sc-owner-contacts-phone-invalid">Новый телефон владельца — тоже в формате +7XXXXXXXXXX</a></li>
@@ -2085,7 +2086,8 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 </li>
 <li><a id="evidence-owner-updatecontacts-guard-phone-phoneinvalid"></a><a id="evidence-owner-updatecontacts-guard-1"></a><strong>phone · matches → PhoneInvalid</strong><ul>
-<li><strong>Условие выполнено · 3</strong><ul>
+<li><strong>Условие выполнено · 4</strong><ul>
+<li><a href="scenarios.html#sc-owner-contacts-blocked">Заблокированный владелец меняет свои контакты</a></li>
 <li><a href="scenarios.html#sc-owner-contacts-email-invalid">Email без «@» владелец не сохраняет</a></li>
 <li><a href="scenarios.html#sc-owner-contacts-other">Чужие контакты владелец не меняет</a></li>
 <li><a href="scenarios.html#sc-owner-contacts-self">Владелец меняет свои контакты</a></li>
@@ -2098,7 +2100,8 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 </li>
 <li><a id="evidence-owner-updatecontacts-guard-email-emailinvalid"></a><a id="evidence-owner-updatecontacts-guard-2"></a><strong>email · matches → EmailInvalid</strong><ul>
-<li><strong>Условие выполнено · 2</strong><ul>
+<li><strong>Условие выполнено · 3</strong><ul>
+<li><a href="scenarios.html#sc-owner-contacts-blocked">Заблокированный владелец меняет свои контакты</a></li>
 <li><a href="scenarios.html#sc-owner-contacts-other">Чужие контакты владелец не меняет</a></li>
 <li><a href="scenarios.html#sc-owner-contacts-self">Владелец меняет свои контакты</a></li>
 </ul>
@@ -2110,7 +2113,8 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 </li>
 <li><a id="evidence-owner-updatecontacts-guard-notyourrecord"></a><a id="evidence-owner-updatecontacts-guard-3"></a><strong>ownRecord → NotYourRecord</strong><ul>
-<li><strong>Условие выполнено · 1</strong><ul>
+<li><strong>Условие выполнено · 2</strong><ul>
+<li><a href="scenarios.html#sc-owner-contacts-blocked">Заблокированный владелец меняет свои контакты</a></li>
 <li><a href="scenarios.html#sc-owner-contacts-self">Владелец меняет свои контакты</a></li>
 </ul>
 </li>
@@ -2343,23 +2347,23 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <h3 id="invoice-states"><a id="7-1-статусы"></a>7.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#complete">Приём: Завершить приём</a> (создаёт другой агрегат) → «выставлен» — если <code>услуги</code> не пусто. Объявленный начальный статус (<code>@initial</code>) — «выставлен».</p>
 <div class="states">
-<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Invoice"><svg style="--fsm-width:799px" data-direction="TB" width="799" height="722" viewBox="0 0 799 722" role="group" aria-labelledby="fsm-Invoice-title"><title id="fsm-Invoice-title">Invoice · все переходы</title><defs><marker id="fsm-Invoice-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M299 58 L299 108 L299 158" marker-end="url(#fsm-Invoice-arrow)"/><path class="fsm-path" d="M368 201.61012658227847 L694 273 L694 368 L694 463 L654.0443037974684 522" marker-end="url(#fsm-Invoice-arrow)"/><path class="fsm-path" d="M299 215 L299 273 L299 348" marker-end="url(#fsm-Invoice-arrow)"/><path class="fsm-path" d="M235.08092485549133 215 L105 273 L105 339.5" marker-end="url(#fsm-Invoice-arrow)"/><path class="fsm-path" d="M329.3157894736842 388 L443 463 L590.5 522" marker-end="url(#fsm-Invoice-arrow)"/><path class="fsm-path" d="M387 359 Q396 326 406 326 L588 326 Q594 326 594 332 L594 404 Q594 410 588 410 L406 410 Q396 410 387 377" marker-end="url(#fsm-Invoice-arrow)"/><path class="fsm-path" d="M287.7368421052632 388 L245.5 463 L245.5 542 L245.5 605 L427.5 656.1195219123506" marker-end="url(#fsm-Invoice-arrow)"/><path class="fsm-path" d="M640.5 562 L640.5 605 L554.7127659574468 647" marker-end="url(#fsm-Invoice-arrow)"/><g transform="translate(299 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(299 186.5)" class="fsm-node" data-state="Issued"><title>выставлен</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">выставлен</text><text class="minor" y="13.5">начальный</text></g><g transform="translate(299 368)" class="fsm-node" data-state="PartiallyPaid"><title>частично оплачен</title><rect x="-88" y="-20" width="176" height="40" rx="10"/><text y="5">частично оплачен</text></g><g transform="translate(640.5 542)" class="fsm-node" data-state="Paid"><title>оплачен</title><rect x="-69" y="-20" width="138" height="40" rx="10"/><text y="5">оплачен</text></g><g transform="translate(105 368)" class="fsm-node final" data-state="Cancelled"><title>отменён</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">отменён</text><text class="minor" y="13.5">конечный</text></g><g transform="translate(496.5 675.5)" class="fsm-node final" data-state="Refunded"><title>возвращён</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">возвращён</text><text class="minor" y="13.5">конечный</text></g><a href="#fsm-Invoice-create-0" data-branches="fsm-Invoice-create-0" aria-label="Создание → Приём: Завершить приём → выставлен · подтверждено 1 из 1"><title>Создание → Приём: Завершить приём → выставлен · подтверждено 1 из 1</title><rect x="212" y="79" width="174" height="58" rx="7"/><text x="299" y="96">Приём: Завершить</text><text x="299" y="112">приём</text><text class="share" x="299" y="128">подтверждено 1 из 1</text></a><a href="#fsm-Invoice-edge-0" data-branches="fsm-Invoice-edge-0 fsm-Invoice-edge-2" aria-label="выставлен → Принять оплату · Оплатить страховкой → оплачен · подтверждено 1 из 2"><title>выставлен → Принять оплату · Оплатить страховкой → оплачен · подтверждено 1 из 2</title><rect x="607" y="331" width="174" height="74" rx="7"/><text x="694" y="348">Принять оплату ·</text><text x="694" y="364">Оплатить</text><text x="694" y="380">страховкой</text><text class="share" x="694" y="396">подтверждено 1 из 2</text></a><a href="#fsm-Invoice-edge-1" data-branches="fsm-Invoice-edge-1 fsm-Invoice-edge-3" aria-label="выставлен → Принять оплату · Оплатить страховкой → частично оплачен · подтверждено 2 из 2"><title>выставлен → Принять оплату · Оплатить страховкой → частично оплачен · подтверждено 2 из 2</title><rect x="212" y="236" width="174" height="74" rx="7"/><text x="299" y="253">Принять оплату ·</text><text x="299" y="269">Оплатить</text><text x="299" y="285">страховкой</text><text class="share" x="299" y="301">подтверждено 2 из 2</text></a><a href="#fsm-Invoice-edge-4" data-branches="fsm-Invoice-edge-4" aria-label="выставлен → Отменить счёт → отменён · подтверждено 1 из 1"><title>выставлен → Отменить счёт → отменён · подтверждено 1 из 1</title><rect x="18" y="252" width="174" height="42" rx="7"/><text x="105" y="269">Отменить счёт</text><text class="share" x="105" y="285">подтверждено 1 из 1</text></a><a href="#fsm-Invoice-edge-5" data-branches="fsm-Invoice-edge-5 fsm-Invoice-edge-7" aria-label="частично оплачен → Принять оплату · Оплатить страховкой → оплачен · подтверждено 2 из 2"><title>частично оплачен → Принять оплату · Оплатить страховкой → оплачен · подтверждено 2 из 2</title><rect x="356" y="426" width="174" height="74" rx="7"/><text x="443" y="443">Принять оплату ·</text><text x="443" y="459">Оплатить</text><text x="443" y="475">страховкой</text><text class="share" x="443" y="491">подтверждено 2 из 2</text></a><a href="#fsm-Invoice-edge-6" data-branches="fsm-Invoice-edge-6 fsm-Invoice-edge-8" class="unconfirmed" aria-label="частично оплачен → Принять оплату · Оплатить страховкой → частично оплачен · подтверждено 0 из 2"><title>частично оплачен → Принять оплату · Оплатить страховкой → частично оплачен · подтверждено 0 из 2</title><rect x="413" y="331" width="174" height="74" rx="7"/><text x="500" y="348">↺ Принять оплату ·</text><text x="500" y="364">Оплатить</text><text x="500" y="380">страховкой</text><text class="share" x="500" y="396">подтверждено 0 из 2</text></a><a href="#fsm-Invoice-edge-9" data-branches="fsm-Invoice-edge-9" aria-label="частично оплачен → Вернуть оплату → возвращён · подтверждено 1 из 1"><title>частично оплачен → Вернуть оплату → возвращён · подтверждено 1 из 1</title><rect x="158.5" y="521" width="174" height="42" rx="7"/><text x="245.5" y="538">Вернуть оплату</text><text class="share" x="245.5" y="554">подтверждено 1 из 1</text></a><a href="#fsm-Invoice-edge-10" data-branches="fsm-Invoice-edge-10" aria-label="оплачен → Вернуть оплату → возвращён · подтверждено 1 из 1"><title>оплачен → Вернуть оплату → возвращён · подтверждено 1 из 1</title><rect x="553.5" y="584" width="174" height="42" rx="7"/><text x="640.5" y="601">Вернуть оплату</text><text class="share" x="640.5" y="617">подтверждено 1 из 1</text></a></svg></div>
+<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Invoice"><svg style="--fsm-width:799px" data-direction="TB" width="799" height="722" viewBox="0 0 799 722" role="group" aria-labelledby="fsm-Invoice-title"><title id="fsm-Invoice-title">Invoice · все переходы</title><defs><marker id="fsm-Invoice-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M299 58 L299 108 L299 158" marker-end="url(#fsm-Invoice-arrow)"/><path class="fsm-path" d="M368 201.61012658227847 L694 273 L694 368 L694 463 L654.0443037974684 522" marker-end="url(#fsm-Invoice-arrow)"/><path class="fsm-path" d="M299 215 L299 273 L299 348" marker-end="url(#fsm-Invoice-arrow)"/><path class="fsm-path" d="M235.08092485549133 215 L105 273 L105 339.5" marker-end="url(#fsm-Invoice-arrow)"/><path class="fsm-path" d="M329.3157894736842 388 L443 463 L590.5 522" marker-end="url(#fsm-Invoice-arrow)"/><path class="fsm-path" d="M387 359 Q396 326 406 326 L588 326 Q594 326 594 332 L594 404 Q594 410 588 410 L406 410 Q396 410 387 377" marker-end="url(#fsm-Invoice-arrow)"/><path class="fsm-path" d="M287.7368421052632 388 L245.5 463 L245.5 542 L245.5 605 L427.5 656.1195219123506" marker-end="url(#fsm-Invoice-arrow)"/><path class="fsm-path" d="M640.5 562 L640.5 605 L554.7127659574468 647" marker-end="url(#fsm-Invoice-arrow)"/><g transform="translate(299 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(299 186.5)" class="fsm-node" data-state="Issued"><title>выставлен</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">выставлен</text><text class="minor" y="13.5">начальный</text></g><g transform="translate(299 368)" class="fsm-node" data-state="PartiallyPaid"><title>частично оплачен</title><rect x="-88" y="-20" width="176" height="40" rx="10"/><text y="5">частично оплачен</text></g><g transform="translate(640.5 542)" class="fsm-node" data-state="Paid"><title>оплачен</title><rect x="-69" y="-20" width="138" height="40" rx="10"/><text y="5">оплачен</text></g><g transform="translate(105 368)" class="fsm-node final" data-state="Cancelled"><title>отменён</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">отменён</text><text class="minor" y="13.5">конечный</text></g><g transform="translate(496.5 675.5)" class="fsm-node final" data-state="Refunded"><title>возвращён</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">возвращён</text><text class="minor" y="13.5">конечный</text></g><a href="#fsm-Invoice-create-0" data-branches="fsm-Invoice-create-0" aria-label="Создание → Приём: Завершить приём → выставлен · подтверждено 1 из 1"><title>Создание → Приём: Завершить приём → выставлен · подтверждено 1 из 1</title><rect x="212" y="79" width="174" height="58" rx="7"/><text x="299" y="96">Приём: Завершить</text><text x="299" y="112">приём</text><text class="share" x="299" y="128">подтверждено 1 из 1</text></a><a href="#fsm-Invoice-edge-0" data-branches="fsm-Invoice-edge-0 fsm-Invoice-edge-2" aria-label="выставлен → Принять оплату · Оплатить страховкой → оплачен · подтверждено 2 из 2"><title>выставлен → Принять оплату · Оплатить страховкой → оплачен · подтверждено 2 из 2</title><rect x="607" y="331" width="174" height="74" rx="7"/><text x="694" y="348">Принять оплату ·</text><text x="694" y="364">Оплатить</text><text x="694" y="380">страховкой</text><text class="share" x="694" y="396">подтверждено 2 из 2</text></a><a href="#fsm-Invoice-edge-1" data-branches="fsm-Invoice-edge-1 fsm-Invoice-edge-3" aria-label="выставлен → Принять оплату · Оплатить страховкой → частично оплачен · подтверждено 2 из 2"><title>выставлен → Принять оплату · Оплатить страховкой → частично оплачен · подтверждено 2 из 2</title><rect x="212" y="236" width="174" height="74" rx="7"/><text x="299" y="253">Принять оплату ·</text><text x="299" y="269">Оплатить</text><text x="299" y="285">страховкой</text><text class="share" x="299" y="301">подтверждено 2 из 2</text></a><a href="#fsm-Invoice-edge-4" data-branches="fsm-Invoice-edge-4" aria-label="выставлен → Отменить счёт → отменён · подтверждено 1 из 1"><title>выставлен → Отменить счёт → отменён · подтверждено 1 из 1</title><rect x="18" y="252" width="174" height="42" rx="7"/><text x="105" y="269">Отменить счёт</text><text class="share" x="105" y="285">подтверждено 1 из 1</text></a><a href="#fsm-Invoice-edge-5" data-branches="fsm-Invoice-edge-5 fsm-Invoice-edge-7" aria-label="частично оплачен → Принять оплату · Оплатить страховкой → оплачен · подтверждено 2 из 2"><title>частично оплачен → Принять оплату · Оплатить страховкой → оплачен · подтверждено 2 из 2</title><rect x="356" y="426" width="174" height="74" rx="7"/><text x="443" y="443">Принять оплату ·</text><text x="443" y="459">Оплатить</text><text x="443" y="475">страховкой</text><text class="share" x="443" y="491">подтверждено 2 из 2</text></a><a href="#fsm-Invoice-edge-6" data-branches="fsm-Invoice-edge-6 fsm-Invoice-edge-8" aria-label="частично оплачен → Принять оплату · Оплатить страховкой → частично оплачен · подтверждено 2 из 2"><title>частично оплачен → Принять оплату · Оплатить страховкой → частично оплачен · подтверждено 2 из 2</title><rect x="413" y="331" width="174" height="74" rx="7"/><text x="500" y="348">↺ Принять оплату ·</text><text x="500" y="364">Оплатить</text><text x="500" y="380">страховкой</text><text class="share" x="500" y="396">подтверждено 2 из 2</text></a><a href="#fsm-Invoice-edge-9" data-branches="fsm-Invoice-edge-9" aria-label="частично оплачен → Вернуть оплату → возвращён · подтверждено 1 из 1"><title>частично оплачен → Вернуть оплату → возвращён · подтверждено 1 из 1</title><rect x="158.5" y="521" width="174" height="42" rx="7"/><text x="245.5" y="538">Вернуть оплату</text><text class="share" x="245.5" y="554">подтверждено 1 из 1</text></a><a href="#fsm-Invoice-edge-10" data-branches="fsm-Invoice-edge-10" aria-label="оплачен → Вернуть оплату → возвращён · подтверждено 1 из 1"><title>оплачен → Вернуть оплату → возвращён · подтверждено 1 из 1</title><rect x="553.5" y="584" width="174" height="42" rx="7"/><text x="640.5" y="601">Вернуть оплату</text><text class="share" x="640.5" y="617">подтверждено 1 из 1</text></a></svg></div>
 <p class="note">Выберите действие на схеме, чтобы увидеть условия перехода. Под действием — сколько вариантов этой стрелки (веток и команд) подтверждено сценариями: «подтверждено 1 из 3» — пример есть у одного из трёх; стрелка без примеров обведена пунктиром.</p>
 <details class="from"><summary>Как появляется запись</summary>
 <figure class="lane" id="fsm-Invoice-create-0" tabindex="-1"><figcaption><a href="#complete">Новая запись → Приём: Завершить приём → выставлен</a></figcaption><p class="note">Если <code>услуги</code> не пусто</p><p>Кто может выполнить — врач</p><p>События — Приём завершён, Счёт выставлен</p><div class="witness"><p>Подтверждено сценариями · 1</p><p>Роли в примерах — врач</p><ul><li><a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a>: врач</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 2</summary><ul><li><a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a></li><li><a href="scenarios.html#sc-visit-complete-no-services">Без оказанных услуг счёт не выставляется</a></li></ul></details></figure>
 </details>
 <details class="from"><summary>Из статуса «выставлен» <span class="note">переходов: 5</span></summary>
-<figure class="lane" id="fsm-Invoice-edge-0" tabindex="-1"><figcaption><a href="#pay">выставлен → Принять оплату → оплачен</a></figcaption><p class="note">Если <a href="#rule-invoice-coversrest">платёж закрывает остаток</a></p><p class="note variant">Ветка 1 из 2</p><p>Кто может выполнить — администратор регистратуры, управляющий филиалом</p><p>События — Платёж принят, Счёт оплачен</p><div class="witness"><p>Подтверждено сценариями · 1</p><p>Роли в примерах — управляющий филиалом</p><ul><li><a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a>: управляющий филиалом</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 8</summary><ul><li><a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток</a></li><li><a href="scenarios.html#sc-inv-pay-change-card">Переплата до 100 ₽ картой — сдача, в учёт идёт остаток</a></li><li><a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-flow.1">Оплата по частям с отказом посередине — счёт оплачен — шаг 1</a></li><li><a href="scenarios.html#sc-inv-pay-flow.3">Оплата по частям с отказом посередине — счёт оплачен — шаг 3</a></li></ul></details></figure>
-<figure class="lane" id="fsm-Invoice-edge-1" tabindex="-1"><figcaption><a href="#pay">выставлен → Принять оплату → частично оплачен</a></figcaption><p class="note">Иначе</p><p class="note variant">Ветка 2 из 2</p><p>Кто может выполнить — администратор регистратуры, управляющий филиалом</p><p>События — Платёж принят</p><div class="witness"><p>Подтверждено сценариями · 3</p><p>Роли в примерах — администратор регистратуры</p><ul><li><a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a>: администратор регистратуры</li><li><a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a>: администратор регистратуры</li><li><a href="scenarios.html#sc-inv-pay-flow">Оплата по частям с отказом посередине — счёт оплачен</a>: <a href="scenarios.html#sc-inv-pay-flow.1">шаг 1</a> — администратор регистратуры</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 8</summary><ul><li><a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток</a></li><li><a href="scenarios.html#sc-inv-pay-change-card">Переплата до 100 ₽ картой — сдача, в учёт идёт остаток</a></li><li><a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-flow.1">Оплата по частям с отказом посередине — счёт оплачен — шаг 1</a></li><li><a href="scenarios.html#sc-inv-pay-flow.3">Оплата по частям с отказом посередине — счёт оплачен — шаг 3</a></li></ul></details></figure>
-<figure class="lane" id="fsm-Invoice-edge-2" tabindex="-1"><figcaption><a href="#paybyinsurance">выставлен → Оплатить страховкой → оплачен</a></figcaption><p class="note">Если <code>оплачено, коп.</code> + <em>сумма покрытия, коп.</em> = <code>сумма, коп.</code></p><p class="note variant">Ветка 1 из 2</p><p>Кто может выполнить — администратор регистратуры, управляющий филиалом</p><p>События — Оплата страховкой, Счёт оплачен</p><div class="witness"><p class="none">Нет подтверждённого примера</p></div><details><summary>Все примеры команды, любые ветки и статусы · 3</summary><ul><li><a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a></li><li><a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a></li></ul></details></figure>
-<figure class="lane" id="fsm-Invoice-edge-3" tabindex="-1"><figcaption><a href="#paybyinsurance">выставлен → Оплатить страховкой → частично оплачен</a></figcaption><p class="note">Иначе</p><p class="note variant">Ветка 2 из 2</p><p>Кто может выполнить — администратор регистратуры, управляющий филиалом</p><p>События — Оплата страховкой</p><div class="witness"><p>Подтверждено сценариями · 2</p><p>Роли в примерах — администратор регистратуры</p><ul><li><a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>: администратор регистратуры</li><li><a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a>: администратор регистратуры</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 3</summary><ul><li><a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a></li><li><a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a></li></ul></details></figure>
+<figure class="lane" id="fsm-Invoice-edge-0" tabindex="-1"><figcaption><a href="#pay">выставлен → Принять оплату → оплачен</a></figcaption><p class="note">Если <a href="#rule-invoice-coversrest">платёж закрывает остаток</a></p><p class="note variant">Ветка 1 из 2</p><p>Кто может выполнить — администратор регистратуры, управляющий филиалом</p><p>События — Платёж принят, Счёт оплачен</p><div class="witness"><p>Подтверждено сценариями · 1</p><p>Роли в примерах — управляющий филиалом</p><ul><li><a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a>: управляющий филиалом</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 9</summary><ul><li><a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток</a></li><li><a href="scenarios.html#sc-inv-pay-change-card">Переплата до 100 ₽ картой — сдача, в учёт идёт остаток</a></li><li><a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-flow.1">Оплата по частям с отказом посередине — счёт оплачен — шаг 1</a></li><li><a href="scenarios.html#sc-inv-pay-flow.3">Оплата по частям с отказом посередине — счёт оплачен — шаг 3</a></li><li><a href="scenarios.html#sc-inv-pay-second-part">Ещё одна часть суммы — счёт остаётся частично оплаченным</a></li></ul></details></figure>
+<figure class="lane" id="fsm-Invoice-edge-1" tabindex="-1"><figcaption><a href="#pay">выставлен → Принять оплату → частично оплачен</a></figcaption><p class="note">Иначе</p><p class="note variant">Ветка 2 из 2</p><p>Кто может выполнить — администратор регистратуры, управляющий филиалом</p><p>События — Платёж принят</p><div class="witness"><p>Подтверждено сценариями · 3</p><p>Роли в примерах — администратор регистратуры</p><ul><li><a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a>: администратор регистратуры</li><li><a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a>: администратор регистратуры</li><li><a href="scenarios.html#sc-inv-pay-flow">Оплата по частям с отказом посередине — счёт оплачен</a>: <a href="scenarios.html#sc-inv-pay-flow.1">шаг 1</a> — администратор регистратуры</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 9</summary><ul><li><a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток</a></li><li><a href="scenarios.html#sc-inv-pay-change-card">Переплата до 100 ₽ картой — сдача, в учёт идёт остаток</a></li><li><a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-flow.1">Оплата по частям с отказом посередине — счёт оплачен — шаг 1</a></li><li><a href="scenarios.html#sc-inv-pay-flow.3">Оплата по частям с отказом посередине — счёт оплачен — шаг 3</a></li><li><a href="scenarios.html#sc-inv-pay-second-part">Ещё одна часть суммы — счёт остаётся частично оплаченным</a></li></ul></details></figure>
+<figure class="lane" id="fsm-Invoice-edge-2" tabindex="-1"><figcaption><a href="#paybyinsurance">выставлен → Оплатить страховкой → оплачен</a></figcaption><p class="note">Если <code>оплачено, коп.</code> + <em>сумма покрытия, коп.</em> = <code>сумма, коп.</code></p><p class="note variant">Ветка 1 из 2</p><p>Кто может выполнить — администратор регистратуры, управляющий филиалом</p><p>События — Оплата страховкой, Счёт оплачен</p><div class="witness"><p>Подтверждено сценариями · 1</p><p>Роли в примерах — администратор регистратуры</p><ul><li><a href="scenarios.html#sc-inv-insurance-whole">Страховая покрывает весь счёт — он сразу оплачен</a>: администратор регистратуры</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 5</summary><ul><li><a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a></li><li><a href="scenarios.html#sc-inv-insurance-whole">Страховая покрывает весь счёт — он сразу оплачен</a></li><li><a href="scenarios.html#sc-inv-insurance-second-part">После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным</a></li><li><a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a></li></ul></details></figure>
+<figure class="lane" id="fsm-Invoice-edge-3" tabindex="-1"><figcaption><a href="#paybyinsurance">выставлен → Оплатить страховкой → частично оплачен</a></figcaption><p class="note">Иначе</p><p class="note variant">Ветка 2 из 2</p><p>Кто может выполнить — администратор регистратуры, управляющий филиалом</p><p>События — Оплата страховкой</p><div class="witness"><p>Подтверждено сценариями · 2</p><p>Роли в примерах — администратор регистратуры</p><ul><li><a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>: администратор регистратуры</li><li><a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a>: администратор регистратуры</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 5</summary><ul><li><a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a></li><li><a href="scenarios.html#sc-inv-insurance-whole">Страховая покрывает весь счёт — он сразу оплачен</a></li><li><a href="scenarios.html#sc-inv-insurance-second-part">После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным</a></li><li><a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a></li></ul></details></figure>
 <figure class="lane" id="fsm-Invoice-edge-4" tabindex="-1"><figcaption><a href="#cancelinvoice">выставлен → Отменить счёт → отменён</a></figcaption><p>Кто может выполнить — управляющий филиалом</p><p>События — Счёт отменён</p><div class="witness"><p>Подтверждено сценариями · 1</p><p>Роли в примерах — управляющий филиалом</p><ul><li><a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a>: управляющий филиалом</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 1</summary><ul><li><a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a></li></ul></details></figure>
 </details>
 <details class="from"><summary>Из статуса «частично оплачен» <span class="note">переходов: 5</span></summary>
-<figure class="lane" id="fsm-Invoice-edge-5" tabindex="-1"><figcaption><a href="#pay">частично оплачен → Принять оплату → оплачен</a></figcaption><p class="note">Если <a href="#rule-invoice-coversrest">платёж закрывает остаток</a></p><p class="note variant">Ветка 1 из 2</p><p>Кто может выполнить — администратор регистратуры, управляющий филиалом</p><p>События — Платёж принят, Счёт оплачен</p><div class="witness"><p>Подтверждено сценариями · 4</p><p>Роли в примерах — администратор регистратуры</p><ul><li><a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a>: администратор регистратуры</li><li><a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток</a>: администратор регистратуры</li><li><a href="scenarios.html#sc-inv-pay-change-card">Переплата до 100 ₽ картой — сдача, в учёт идёт остаток</a>: администратор регистратуры</li><li><a href="scenarios.html#sc-inv-pay-flow">Оплата по частям с отказом посередине — счёт оплачен</a>: <a href="scenarios.html#sc-inv-pay-flow.3">шаг 3</a> — администратор регистратуры</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 8</summary><ul><li><a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток</a></li><li><a href="scenarios.html#sc-inv-pay-change-card">Переплата до 100 ₽ картой — сдача, в учёт идёт остаток</a></li><li><a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-flow.1">Оплата по частям с отказом посередине — счёт оплачен — шаг 1</a></li><li><a href="scenarios.html#sc-inv-pay-flow.3">Оплата по частям с отказом посередине — счёт оплачен — шаг 3</a></li></ul></details></figure>
-<figure class="lane" id="fsm-Invoice-edge-6" tabindex="-1"><figcaption><a href="#pay">частично оплачен → Принять оплату → частично оплачен (тот же)</a></figcaption><p class="note">Иначе</p><p class="note variant">Ветка 2 из 2</p><p>Кто может выполнить — администратор регистратуры, управляющий филиалом</p><p>События — Платёж принят</p><div class="witness"><p class="none">Нет подтверждённого примера</p></div><details><summary>Все примеры команды, любые ветки и статусы · 8</summary><ul><li><a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток</a></li><li><a href="scenarios.html#sc-inv-pay-change-card">Переплата до 100 ₽ картой — сдача, в учёт идёт остаток</a></li><li><a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-flow.1">Оплата по частям с отказом посередине — счёт оплачен — шаг 1</a></li><li><a href="scenarios.html#sc-inv-pay-flow.3">Оплата по частям с отказом посередине — счёт оплачен — шаг 3</a></li></ul></details></figure>
-<figure class="lane" id="fsm-Invoice-edge-7" tabindex="-1"><figcaption><a href="#paybyinsurance">частично оплачен → Оплатить страховкой → оплачен</a></figcaption><p class="note">Если <code>оплачено, коп.</code> + <em>сумма покрытия, коп.</em> = <code>сумма, коп.</code></p><p class="note variant">Ветка 1 из 2</p><p>Кто может выполнить — администратор регистратуры, управляющий филиалом</p><p>События — Оплата страховкой, Счёт оплачен</p><div class="witness"><p>Подтверждено сценариями · 1</p><p>Роли в примерах — администратор регистратуры</p><ul><li><a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a>: администратор регистратуры</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 3</summary><ul><li><a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a></li><li><a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a></li></ul></details></figure>
-<figure class="lane" id="fsm-Invoice-edge-8" tabindex="-1"><figcaption><a href="#paybyinsurance">частично оплачен → Оплатить страховкой → частично оплачен (тот же)</a></figcaption><p class="note">Иначе</p><p class="note variant">Ветка 2 из 2</p><p>Кто может выполнить — администратор регистратуры, управляющий филиалом</p><p>События — Оплата страховкой</p><div class="witness"><p class="none">Нет подтверждённого примера</p></div><details><summary>Все примеры команды, любые ветки и статусы · 3</summary><ul><li><a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a></li><li><a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a></li></ul></details></figure>
+<figure class="lane" id="fsm-Invoice-edge-5" tabindex="-1"><figcaption><a href="#pay">частично оплачен → Принять оплату → оплачен</a></figcaption><p class="note">Если <a href="#rule-invoice-coversrest">платёж закрывает остаток</a></p><p class="note variant">Ветка 1 из 2</p><p>Кто может выполнить — администратор регистратуры, управляющий филиалом</p><p>События — Платёж принят, Счёт оплачен</p><div class="witness"><p>Подтверждено сценариями · 4</p><p>Роли в примерах — администратор регистратуры</p><ul><li><a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a>: администратор регистратуры</li><li><a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток</a>: администратор регистратуры</li><li><a href="scenarios.html#sc-inv-pay-change-card">Переплата до 100 ₽ картой — сдача, в учёт идёт остаток</a>: администратор регистратуры</li><li><a href="scenarios.html#sc-inv-pay-flow">Оплата по частям с отказом посередине — счёт оплачен</a>: <a href="scenarios.html#sc-inv-pay-flow.3">шаг 3</a> — администратор регистратуры</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 9</summary><ul><li><a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток</a></li><li><a href="scenarios.html#sc-inv-pay-change-card">Переплата до 100 ₽ картой — сдача, в учёт идёт остаток</a></li><li><a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-flow.1">Оплата по частям с отказом посередине — счёт оплачен — шаг 1</a></li><li><a href="scenarios.html#sc-inv-pay-flow.3">Оплата по частям с отказом посередине — счёт оплачен — шаг 3</a></li><li><a href="scenarios.html#sc-inv-pay-second-part">Ещё одна часть суммы — счёт остаётся частично оплаченным</a></li></ul></details></figure>
+<figure class="lane" id="fsm-Invoice-edge-6" tabindex="-1"><figcaption><a href="#pay">частично оплачен → Принять оплату → частично оплачен (тот же)</a></figcaption><p class="note">Иначе</p><p class="note variant">Ветка 2 из 2</p><p>Кто может выполнить — администратор регистратуры, управляющий филиалом</p><p>События — Платёж принят</p><div class="witness"><p>Подтверждено сценариями · 1</p><p>Роли в примерах — администратор регистратуры</p><ul><li><a href="scenarios.html#sc-inv-pay-second-part">Ещё одна часть суммы — счёт остаётся частично оплаченным</a>: администратор регистратуры</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 9</summary><ul><li><a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток</a></li><li><a href="scenarios.html#sc-inv-pay-change-card">Переплата до 100 ₽ картой — сдача, в учёт идёт остаток</a></li><li><a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-pay-flow.1">Оплата по частям с отказом посередине — счёт оплачен — шаг 1</a></li><li><a href="scenarios.html#sc-inv-pay-flow.3">Оплата по частям с отказом посередине — счёт оплачен — шаг 3</a></li><li><a href="scenarios.html#sc-inv-pay-second-part">Ещё одна часть суммы — счёт остаётся частично оплаченным</a></li></ul></details></figure>
+<figure class="lane" id="fsm-Invoice-edge-7" tabindex="-1"><figcaption><a href="#paybyinsurance">частично оплачен → Оплатить страховкой → оплачен</a></figcaption><p class="note">Если <code>оплачено, коп.</code> + <em>сумма покрытия, коп.</em> = <code>сумма, коп.</code></p><p class="note variant">Ветка 1 из 2</p><p>Кто может выполнить — администратор регистратуры, управляющий филиалом</p><p>События — Оплата страховкой, Счёт оплачен</p><div class="witness"><p>Подтверждено сценариями · 1</p><p>Роли в примерах — администратор регистратуры</p><ul><li><a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a>: администратор регистратуры</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 5</summary><ul><li><a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a></li><li><a href="scenarios.html#sc-inv-insurance-whole">Страховая покрывает весь счёт — он сразу оплачен</a></li><li><a href="scenarios.html#sc-inv-insurance-second-part">После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным</a></li><li><a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a></li></ul></details></figure>
+<figure class="lane" id="fsm-Invoice-edge-8" tabindex="-1"><figcaption><a href="#paybyinsurance">частично оплачен → Оплатить страховкой → частично оплачен (тот же)</a></figcaption><p class="note">Иначе</p><p class="note variant">Ветка 2 из 2</p><p>Кто может выполнить — администратор регистратуры, управляющий филиалом</p><p>События — Оплата страховкой</p><div class="witness"><p>Подтверждено сценариями · 1</p><p>Роли в примерах — администратор регистратуры</p><ul><li><a href="scenarios.html#sc-inv-insurance-second-part">После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным</a>: администратор регистратуры</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 5</summary><ul><li><a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a></li><li><a href="scenarios.html#sc-inv-insurance-whole">Страховая покрывает весь счёт — он сразу оплачен</a></li><li><a href="scenarios.html#sc-inv-insurance-second-part">После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным</a></li><li><a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a></li><li><a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a></li></ul></details></figure>
 <figure class="lane" id="fsm-Invoice-edge-9" tabindex="-1"><figcaption><a href="#refund">частично оплачен → Вернуть оплату → возвращён</a></figcaption><p>Кто может выполнить — управляющий филиалом</p><p>События — Оплата возвращена</p><div class="witness"><p>Подтверждено сценариями · 1</p><p>Роли в примерах — управляющий филиалом</p><ul><li><a href="scenarios.html#sc-inv-refund-partly-paid">Частично оплаченный — возвращается всё оплаченное</a>: управляющий филиалом</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 2</summary><ul><li><a href="scenarios.html#sc-inv-refund">Возврат оплаченного счёта — целиком</a></li><li><a href="scenarios.html#sc-inv-refund-partly-paid">Частично оплаченный — возвращается всё оплаченное</a></li></ul></details></figure>
 </details>
 <details class="from"><summary>Из статуса «оплачен» <span class="note">переходов: 1</span></summary>
@@ -2418,7 +2422,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#paybyinsurance">Оплатить страховкой</a> (ветка 1)</td>
 <td><code>оплачено, коп.</code> + <em>сумма покрытия, коп.</em> = <code>сумма, коп.</code></td>
 <td>оплачен</td>
-<td>нет подтверждённого примера</td>
+<td>сценариев: 1 · <a href="#transition-invoice-issued-paybyinsurance-paid">примеры</a></td>
 </tr>
 <tr>
 <td>выставлен</td>
@@ -2446,7 +2450,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#pay">Принять оплату</a> (ветка 2)</td>
 <td>иначе</td>
 <td>частично оплачен (тот же)</td>
-<td>нет подтверждённого примера</td>
+<td>сценариев: 1 · <a href="#transition-invoice-partiallypaid-pay-else">примеры</a></td>
 </tr>
 <tr>
 <td>частично оплачен</td>
@@ -2460,7 +2464,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <td><a href="#paybyinsurance">Оплатить страховкой</a> (ветка 2)</td>
 <td>иначе</td>
 <td>частично оплачен (тот же)</td>
-<td>нет подтверждённого примера</td>
+<td>сценариев: 1 · <a href="#transition-invoice-partiallypaid-paybyinsurance-else">примеры</a></td>
 </tr>
 <tr>
 <td>частично оплачен</td>
@@ -2483,10 +2487,13 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><a id="transition-invoice-create-visit-complete-else"></a><a id="transition-invoice-create-0"></a>Создание → <a href="#complete">Приём: Завершить приём</a> → «выставлен»: <a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a>: врач</li>
 <li><a id="transition-invoice-issued-pay-paid"></a><a id="transition-invoice-0"></a>«выставлен» → <a href="#pay">Принять оплату</a> (ветка 1) → «оплачен»: <a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a>: управляющий филиалом</li>
 <li><a id="transition-invoice-issued-pay-else"></a><a id="transition-invoice-1"></a>«выставлен» → <a href="#pay">Принять оплату</a> (ветка 2) → «частично оплачен»: <a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a>: администратор регистратуры; <a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a>: администратор регистратуры; <a href="scenarios.html#sc-inv-pay-flow">Оплата по частям с отказом посередине — счёт оплачен</a>: <a href="scenarios.html#sc-inv-pay-flow.1">шаг 1</a> — администратор регистратуры</li>
+<li><a id="transition-invoice-issued-paybyinsurance-paid"></a><a id="transition-invoice-2"></a>«выставлен» → <a href="#paybyinsurance">Оплатить страховкой</a> (ветка 1) → «оплачен»: <a href="scenarios.html#sc-inv-insurance-whole">Страховая покрывает весь счёт — он сразу оплачен</a>: администратор регистратуры</li>
 <li><a id="transition-invoice-issued-paybyinsurance-else"></a><a id="transition-invoice-3"></a>«выставлен» → <a href="#paybyinsurance">Оплатить страховкой</a> (ветка 2) → «частично оплачен»: <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>: администратор регистратуры; <a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a>: администратор регистратуры</li>
 <li><a id="transition-invoice-issued-cancelinvoice-else"></a><a id="transition-invoice-4"></a>«выставлен» → <a href="#cancelinvoice">Отменить счёт</a> → «отменён»: <a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a>: управляющий филиалом</li>
 <li><a id="transition-invoice-partiallypaid-pay-paid"></a><a id="transition-invoice-5"></a>«частично оплачен» → <a href="#pay">Принять оплату</a> (ветка 1) → «оплачен»: <a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a>: администратор регистратуры; <a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток</a>: администратор регистратуры; <a href="scenarios.html#sc-inv-pay-change-card">Переплата до 100 ₽ картой — сдача, в учёт идёт остаток</a>: администратор регистратуры; <a href="scenarios.html#sc-inv-pay-flow">Оплата по частям с отказом посередине — счёт оплачен</a>: <a href="scenarios.html#sc-inv-pay-flow.3">шаг 3</a> — администратор регистратуры</li>
+<li><a id="transition-invoice-partiallypaid-pay-else"></a><a id="transition-invoice-6"></a>«частично оплачен» → <a href="#pay">Принять оплату</a> (ветка 2) → «частично оплачен (тот же)»: <a href="scenarios.html#sc-inv-pay-second-part">Ещё одна часть суммы — счёт остаётся частично оплаченным</a>: администратор регистратуры</li>
 <li><a id="transition-invoice-partiallypaid-paybyinsurance-paid"></a><a id="transition-invoice-7"></a>«частично оплачен» → <a href="#paybyinsurance">Оплатить страховкой</a> (ветка 1) → «оплачен»: <a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a>: администратор регистратуры</li>
+<li><a id="transition-invoice-partiallypaid-paybyinsurance-else"></a><a id="transition-invoice-8"></a>«частично оплачен» → <a href="#paybyinsurance">Оплатить страховкой</a> (ветка 2) → «частично оплачен (тот же)»: <a href="scenarios.html#sc-inv-insurance-second-part">После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным</a>: администратор регистратуры</li>
 <li><a id="transition-invoice-partiallypaid-refund-else"></a><a id="transition-invoice-9"></a>«частично оплачен» → <a href="#refund">Вернуть оплату</a> → «возвращён»: <a href="scenarios.html#sc-inv-refund-partly-paid">Частично оплаченный — возвращается всё оплаченное</a>: управляющий филиалом</li>
 <li><a id="transition-invoice-paid-refund-else"></a><a id="transition-invoice-10"></a>«оплачен» → <a href="#refund">Вернуть оплату</a> → «возвращён»: <a href="scenarios.html#sc-inv-refund">Возврат оплаченного счёта — целиком</a>: управляющий филиалом</li>
 </ul>
@@ -2623,12 +2630,35 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li>one-payment-added: размер <code>платежи</code> после = размер <code>платежи</code> до + 1</li>
 </ul>
 </li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a> · <a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a> · <a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a> · <a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток</a> · <a href="scenarios.html#sc-inv-pay-change-card">Переплата до 100 ₽ картой — сдача, в учёт идёт остаток</a> · <a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a> · <a href="scenarios.html#sc-inv-pay-flow.1">Оплата по частям с отказом посередине — счёт оплачен — шаг 1</a> · <a href="scenarios.html#sc-inv-pay-flow.3">Оплата по частям с отказом посередине — счёт оплачен — шаг 3</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a> · <a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a> · <a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a> · <a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток</a> · <a href="scenarios.html#sc-inv-pay-change-card">Переплата до 100 ₽ картой — сдача, в учёт идёт остаток</a> · <a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a> · <a href="scenarios.html#sc-inv-pay-second-part">Ещё одна часть суммы — счёт остаётся частично оплаченным</a> · <a href="scenarios.html#sc-inv-pay-flow.1">Оплата по частям с отказом посередине — счёт оплачен — шаг 1</a> · <a href="scenarios.html#sc-inv-pay-flow.3">Оплата по частям с отказом посередине — счёт оплачен — шаг 3</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-overpay">Больше остатка заплатить нельзя</a> (Overpayment) · <a href="scenarios.html#sc-inv-overpay-limit">Переплата наличными больше 100 ₽ — отказ</a> (Overpayment) · <a href="scenarios.html#sc-inv-overpay-limit-card">Переплата картой больше 100 ₽ — отказ</a> (Overpayment) · <a href="scenarios.html#sc-inv-pay-zero">Сумма платежа — больше нуля</a> (AmountInvalid) · <a href="scenarios.html#sc-inv-pay-insurance-method">Страховкой — отдельной командой, с полисом</a> (UseInsurancePayment) · <a href="scenarios.html#sc-inv-pay-paid">Оплаченный счёт больше не оплачивают</a> (AlreadyPaid) · <a href="scenarios.html#sc-inv-pay-other-clinic">Регистратура другого филиала оплату не принимает</a> (NotClinicStaff) · <a href="scenarios.html#sc-inv-closed">Отменённый счёт не оплачивают</a> (InvoiceClosed) · <a href="scenarios.html#sc-inv-pay-flow.2">Оплата по частям с отказом посередине — счёт оплачен — шаг 2</a> (Overpayment)</li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 4</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-invoice-pay-guard-amount-amountinvalid"></a><a id="evidence-invoice-pay-guard-0"></a><strong>amount · atLeast → AmountInvalid</strong><ul>
+<li><strong>Условие выполнено · 13</strong><ul>
+<li><a href="scenarios.html#sc-inv-overpay">Больше остатка заплатить нельзя</a></li>
+<li><a href="scenarios.html#sc-inv-overpay-limit">Переплата наличными больше 100 ₽ — отказ</a></li>
+<li><a href="scenarios.html#sc-inv-overpay-limit-card">Переплата картой больше 100 ₽ — отказ</a></li>
+<li><a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток</a></li>
+<li><a href="scenarios.html#sc-inv-pay-change-card">Переплата до 100 ₽ картой — сдача, в учёт идёт остаток</a></li>
+<li><a href="scenarios.html#sc-inv-pay-flow">Оплата по частям с отказом посередине — счёт оплачен</a> · <a href="scenarios.html#sc-inv-pay-flow.1">шаг 1</a> · <a href="scenarios.html#sc-inv-pay-flow.2">шаг 2</a> · <a href="scenarios.html#sc-inv-pay-flow.3">шаг 3</a></li>
+<li><a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a></li>
+<li><a href="scenarios.html#sc-inv-pay-insurance-method">Страховкой — отдельной командой, с полисом</a></li>
+<li><a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a></li>
+<li><a href="scenarios.html#sc-inv-pay-other-clinic">Регистратура другого филиала оплату не принимает</a></li>
+<li><a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a></li>
+<li><a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a></li>
+<li><a href="scenarios.html#sc-inv-pay-second-part">Ещё одна часть суммы — счёт остаётся частично оплаченным</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-inv-pay-zero">Сумма платежа — больше нуля</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-invoice-pay-guard-notclinicstaff"></a><a id="evidence-invoice-pay-guard-1"></a><strong>clinicDesk → NotClinicStaff</strong><ul>
 <li><strong>Условие выполнено · 12</strong><ul>
 <li><a href="scenarios.html#sc-inv-overpay">Больше остатка заплатить нельзя</a></li>
 <li><a href="scenarios.html#sc-inv-overpay-limit">Переплата наличными больше 100 ₽ — отказ</a></li>
@@ -2639,30 +2669,9 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a></li>
 <li><a href="scenarios.html#sc-inv-pay-insurance-method">Страховкой — отдельной командой, с полисом</a></li>
 <li><a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a></li>
-<li><a href="scenarios.html#sc-inv-pay-other-clinic">Регистратура другого филиала оплату не принимает</a></li>
 <li><a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a></li>
 <li><a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a></li>
-</ul>
-</li>
-<li><strong>Отказ на этом условии · 1</strong><ul>
-<li><a href="scenarios.html#sc-inv-pay-zero">Сумма платежа — больше нуля</a></li>
-</ul>
-</li>
-</ul>
-</li>
-<li><a id="evidence-invoice-pay-guard-notclinicstaff"></a><a id="evidence-invoice-pay-guard-1"></a><strong>clinicDesk → NotClinicStaff</strong><ul>
-<li><strong>Условие выполнено · 11</strong><ul>
-<li><a href="scenarios.html#sc-inv-overpay">Больше остатка заплатить нельзя</a></li>
-<li><a href="scenarios.html#sc-inv-overpay-limit">Переплата наличными больше 100 ₽ — отказ</a></li>
-<li><a href="scenarios.html#sc-inv-overpay-limit-card">Переплата картой больше 100 ₽ — отказ</a></li>
-<li><a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток</a></li>
-<li><a href="scenarios.html#sc-inv-pay-change-card">Переплата до 100 ₽ картой — сдача, в учёт идёт остаток</a></li>
-<li><a href="scenarios.html#sc-inv-pay-flow">Оплата по частям с отказом посередине — счёт оплачен</a> · <a href="scenarios.html#sc-inv-pay-flow.1">шаг 1</a> · <a href="scenarios.html#sc-inv-pay-flow.2">шаг 2</a> · <a href="scenarios.html#sc-inv-pay-flow.3">шаг 3</a></li>
-<li><a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a></li>
-<li><a href="scenarios.html#sc-inv-pay-insurance-method">Страховкой — отдельной командой, с полисом</a></li>
-<li><a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a></li>
-<li><a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a></li>
-<li><a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a></li>
+<li><a href="scenarios.html#sc-inv-pay-second-part">Ещё одна часть суммы — счёт остаётся частично оплаченным</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
@@ -2672,7 +2681,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 </li>
 <li><a id="evidence-invoice-pay-guard-useinsurancepayment"></a><a id="evidence-invoice-pay-guard-2"></a><strong>input.method != &#39;Insurance&#39; → UseInsurancePayment</strong><ul>
-<li><strong>Условие выполнено · 10</strong><ul>
+<li><strong>Условие выполнено · 11</strong><ul>
 <li><a href="scenarios.html#sc-inv-overpay">Больше остатка заплатить нельзя</a></li>
 <li><a href="scenarios.html#sc-inv-overpay-limit">Переплата наличными больше 100 ₽ — отказ</a></li>
 <li><a href="scenarios.html#sc-inv-overpay-limit-card">Переплата картой больше 100 ₽ — отказ</a></li>
@@ -2683,6 +2692,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a></li>
 <li><a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a></li>
 <li><a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a></li>
+<li><a href="scenarios.html#sc-inv-pay-second-part">Ещё одна часть суммы — счёт остаётся частично оплаченным</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
@@ -2693,7 +2703,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><a id="evidence-invoice-pay-guard-overpayment"></a><a id="evidence-invoice-pay-guard-3"></a><strong>withinChange → Overpayment</strong>
 В одном сценарии проверка могла выполниться несколько раз с разными результатами.<ul>
-<li><strong>Условие выполнено · 7</strong><ul>
+<li><strong>Условие выполнено · 8</strong><ul>
 <li><a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток</a></li>
 <li><a href="scenarios.html#sc-inv-pay-change-card">Переплата до 100 ₽ картой — сдача, в учёт идёт остаток</a></li>
 <li><a href="scenarios.html#sc-inv-pay-flow">Оплата по частям с отказом посередине — счёт оплачен</a> · <a href="scenarios.html#sc-inv-pay-flow.1">шаг 1</a> · <a href="scenarios.html#sc-inv-pay-flow.3">шаг 3</a></li>
@@ -2701,6 +2711,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li><a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a></li>
 <li><a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a></li>
 <li><a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a></li>
+<li><a href="scenarios.html#sc-inv-pay-second-part">Ещё одна часть суммы — счёт остаётся частично оплаченным</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 4</strong><ul>
@@ -2736,20 +2747,22 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <li>иначе → «частично оплачен»: <code>оплачено, коп.</code> ← <code>оплачено, коп.</code> + <em>сумма покрытия, коп.</em>; <code>платежи</code> ← <code>платежи</code> + {{method: «Insurance», amount: <em>сумма покрытия, коп.</em>, paidAt: now}}; <code>страховой полис</code> ← <em>номер полиса</em>; события: <a href="#insurancepaymentreceived">Оплата страховкой</a></li>
 </ol>
 </li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a> · <a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a> · <a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a> · <a href="scenarios.html#sc-inv-insurance-whole">Страховая покрывает весь счёт — он сразу оплачен</a> · <a href="scenarios.html#sc-inv-insurance-second-part">После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным</a> · <a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a> · <a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-insurance-denied">Страховая не подтвердила сумму — платежа нет</a> (InsuranceDenied) · <a href="scenarios.html#sc-inv-insurance-twice">Страховку по счёту применяют один раз</a> (InsuranceAlreadyUsed) · <a href="scenarios.html#sc-inv-insurance-overpay">Страховкой — не больше остатка</a> (Overpayment) · <a href="scenarios.html#sc-inv-insurance-paid">Оплаченный счёт страховкой не оплачивают</a> (AlreadyPaid) · <a href="scenarios.html#sc-inv-insurance-policy-empty">Страховая оплата — только с номером полиса</a> (PolicyEmpty) · <a href="scenarios.html#sc-inv-insurance-zero">Страховую оплату на 0 ₽ не принимают</a> (AmountInvalid) · <a href="scenarios.html#sc-inv-insurance-other-clinic">Страховую оплату проводит регистратура своего филиала</a> (NotClinicStaff)</li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 6</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-invoice-paybyinsurance-guard-policynumber-policyempty"></a><a id="evidence-invoice-paybyinsurance-guard-0"></a><strong>policyNumber · nonEmpty → PolicyEmpty</strong><ul>
-<li><strong>Условие выполнено · 8</strong><ul>
+<li><strong>Условие выполнено · 10</strong><ul>
 <li><a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-denied">Страховая не подтвердила сумму — платежа нет</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-other-clinic">Страховую оплату проводит регистратура своего филиала</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-overpay">Страховкой — не больше остатка</a></li>
+<li><a href="scenarios.html#sc-inv-insurance-second-part">После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-twice">Страховку по счёту применяют один раз</a></li>
+<li><a href="scenarios.html#sc-inv-insurance-whole">Страховая покрывает весь счёт — он сразу оплачен</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-zero">Страховую оплату на 0 ₽ не принимают</a></li>
 </ul>
 </li>
@@ -2760,14 +2773,16 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 </li>
 <li><a id="evidence-invoice-paybyinsurance-guard-amount-amountinvalid"></a><a id="evidence-invoice-paybyinsurance-guard-1"></a><strong>amount · atLeast → AmountInvalid</strong><ul>
-<li><strong>Условие выполнено · 7</strong><ul>
+<li><strong>Условие выполнено · 9</strong><ul>
 <li><a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-denied">Страховая не подтвердила сумму — платежа нет</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-other-clinic">Страховую оплату проводит регистратура своего филиала</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-overpay">Страховкой — не больше остатка</a></li>
+<li><a href="scenarios.html#sc-inv-insurance-second-part">После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-twice">Страховку по счёту применяют один раз</a></li>
+<li><a href="scenarios.html#sc-inv-insurance-whole">Страховая покрывает весь счёт — он сразу оплачен</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
@@ -2777,13 +2792,15 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 </li>
 <li><a id="evidence-invoice-paybyinsurance-guard-notclinicstaff"></a><a id="evidence-invoice-paybyinsurance-guard-2"></a><strong>clinicDesk → NotClinicStaff</strong><ul>
-<li><strong>Условие выполнено · 6</strong><ul>
+<li><strong>Условие выполнено · 8</strong><ul>
 <li><a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-denied">Страховая не подтвердила сумму — платежа нет</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-overpay">Страховкой — не больше остатка</a></li>
+<li><a href="scenarios.html#sc-inv-insurance-second-part">После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-twice">Страховку по счёту применяют один раз</a></li>
+<li><a href="scenarios.html#sc-inv-insurance-whole">Страховая покрывает весь счёт — он сразу оплачен</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
@@ -2793,12 +2810,14 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 </li>
 <li><a id="evidence-invoice-paybyinsurance-guard-insurancealreadyused"></a><a id="evidence-invoice-paybyinsurance-guard-3"></a><strong>!has(self.insurancePolicy) → InsuranceAlreadyUsed</strong><ul>
-<li><strong>Условие выполнено · 5</strong><ul>
+<li><strong>Условие выполнено · 7</strong><ul>
 <li><a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-denied">Страховая не подтвердила сумму — платежа нет</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-overpay">Страховкой — не больше остатка</a></li>
+<li><a href="scenarios.html#sc-inv-insurance-second-part">После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным</a></li>
+<li><a href="scenarios.html#sc-inv-insurance-whole">Страховая покрывает весь счёт — он сразу оплачен</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
@@ -2808,11 +2827,13 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 </li>
 <li><a id="evidence-invoice-paybyinsurance-guard-overpayment"></a><a id="evidence-invoice-paybyinsurance-guard-4"></a><strong>self.paid + input.amount &lt;= self.total → Overpayment</strong><ul>
-<li><strong>Условие выполнено · 4</strong><ul>
+<li><strong>Условие выполнено · 6</strong><ul>
 <li><a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-denied">Страховая не подтвердила сумму — платежа нет</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a></li>
+<li><a href="scenarios.html#sc-inv-insurance-second-part">После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным</a></li>
+<li><a href="scenarios.html#sc-inv-insurance-whole">Страховая покрывает весь счёт — он сразу оплачен</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
@@ -2822,10 +2843,12 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 </li>
 <li><a id="evidence-invoice-paybyinsurance-guard-insurancedenied"></a><a id="evidence-invoice-paybyinsurance-guard-5"></a><strong>insuranceCovers(self, input.policyNumber, input.amount) → InsuranceDenied</strong><ul>
-<li><strong>Условие выполнено · 3</strong><ul>
+<li><strong>Условие выполнено · 5</strong><ul>
 <li><a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a></li>
 <li><a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a></li>
+<li><a href="scenarios.html#sc-inv-insurance-second-part">После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным</a></li>
+<li><a href="scenarios.html#sc-inv-insurance-whole">Страховая покрывает весь счёт — он сразу оплачен</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
@@ -6202,15 +6225,16 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 <li><strong>Когда:</strong> «работает», «временно закрыт» — статус не меняется.</li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>name</em>; <code>адрес</code> ← <em>address</em>; <code>телефон</code> ← <em>phone</em>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-update">Управляющий меняет сведения филиала</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-update-suspended">Управляющий меняет сведения временно закрытого филиала</a> · <a href="scenarios.html#sc-clinic-update">Управляющий меняет сведения филиала</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-update-name-empty">Название филиала не стирают</a> (NameEmpty) · <a href="scenarios.html#sc-clinic-update-phone-invalid">Телефон филиала при смене сведений — тоже в формате +7XXXXXXXXXX</a> (PhoneInvalid)</li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-clinic-updateinfo-guard-name-nameempty"></a><a id="evidence-clinic-updateinfo-guard-0"></a><strong>name · nonEmpty → NameEmpty</strong><ul>
-<li><strong>Условие выполнено · 2</strong><ul>
+<li><strong>Условие выполнено · 3</strong><ul>
 <li><a href="scenarios.html#sc-clinic-update">Управляющий меняет сведения филиала</a></li>
 <li><a href="scenarios.html#sc-clinic-update-phone-invalid">Телефон филиала при смене сведений — тоже в формате +7XXXXXXXXXX</a></li>
+<li><a href="scenarios.html#sc-clinic-update-suspended">Управляющий меняет сведения временно закрытого филиала</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
@@ -6220,8 +6244,9 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ul>
 </li>
 <li><a id="evidence-clinic-updateinfo-guard-phone-phoneinvalid"></a><a id="evidence-clinic-updateinfo-guard-1"></a><strong>phone · matches → PhoneInvalid</strong><ul>
-<li><strong>Условие выполнено · 1</strong><ul>
+<li><strong>Условие выполнено · 2</strong><ul>
 <li><a href="scenarios.html#sc-clinic-update">Управляющий меняет сведения филиала</a></li>
+<li><a href="scenarios.html#sc-clinic-update-suspended">Управляющий меняет сведения временно закрытого филиала</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
@@ -6288,17 +6313,18 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>врачи</code> ← <code>врачи</code> без <em>staffId</em>; <code>медсёстры</code> ← <code>медсёстры</code> без <em>staffId</em>; <code>администраторы регистратуры</code> ← <code>администраторы регистратуры</code> без <em>staffId</em>; <code>управляющие</code> ← <code>управляющие</code> без <em>staffId</em>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-unassign">Исключить из персонала</a> · <a href="scenarios.html#sc-clinic-unassign-nurse">Исключить медсестру — из его списка</a> · <a href="scenarios.html#sc-clinic-unassign-receptionist">Исключить регистратора — из его списка</a> · <a href="scenarios.html#sc-clinic-unassign-manager">Исключить управляющего — из его списка</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-unassign-suspended">Исключить из персонала временно закрытого филиала</a> · <a href="scenarios.html#sc-clinic-unassign">Исключить из персонала</a> · <a href="scenarios.html#sc-clinic-unassign-nurse">Исключить медсестру — из его списка</a> · <a href="scenarios.html#sc-clinic-unassign-receptionist">Исключить регистратора — из его списка</a> · <a href="scenarios.html#sc-clinic-unassign-manager">Исключить управляющего — из его списка</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-unassign-absent">Исключить можно только того, кто в персонале</a> (NotOnStaff)</li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-clinic-unassignstaff-guard-notonstaff"></a><a id="evidence-clinic-unassignstaff-guard-0"></a><strong>onStaff → NotOnStaff</strong><ul>
-<li><strong>Условие выполнено · 4</strong><ul>
+<li><strong>Условие выполнено · 5</strong><ul>
 <li><a href="scenarios.html#sc-clinic-unassign">Исключить из персонала</a></li>
 <li><a href="scenarios.html#sc-clinic-unassign-manager">Исключить управляющего — из его списка</a></li>
 <li><a href="scenarios.html#sc-clinic-unassign-nurse">Исключить медсестру — из его списка</a></li>
 <li><a href="scenarios.html#sc-clinic-unassign-receptionist">Исключить регистратора — из его списка</a></li>
+<li><a href="scenarios.html#sc-clinic-unassign-suspended">Исключить из персонала временно закрытого филиала</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>

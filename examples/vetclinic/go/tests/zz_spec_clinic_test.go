@@ -393,6 +393,63 @@ func TestScenario_clinic_open_phone(t *testing.T) {
 	h.journaled("OpenClinic", "PhoneInvalid", "", "Admin")
 }
 
+// Управляющий меняет сведения временно закрытого филиала
+func TestScenario_clinic_update_suspended(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusSuspended)
+	h.st.PutClinic(clinic)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(nil)
+	var in domain.UpdateInfoInput
+	h.patch(&in, `{"name":"Центральный-2","address":"Москва, ул. Лесная, 3","phone":"+74950000003"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedClinic(h.ctx, domain.ActorManager, clinic) })
+	err := h.call(domain.ActorManager, "/clinics/"+clinic.ID+"/update-info", `{"name":"Центральный-2","address":"Москва, ул. Лесная, 3","phone":"+74950000003"}`, func() error {
+		_, err := h.svc.UpdateInfo(h.ctx, domain.ActorManager, clinic.ID, in)
+		return err
+	})
+	h.allowedAgrees("UpdateInfo", allowed, err, false)
+	h.ok(err)
+	h.journaled("UpdateInfo", "ok", "", "Manager")
+	h.expect(h.st.Clinic(clinic.ID), `{"status":"Suspended","name":"Центральный-2","address":"Москва, ул. Лесная, 3","phone":"+74950000003"}`)
+	h.view(h.st.Clinic(clinic.ID), `{"status":"Suspended","name":"Центральный-2","address":"Москва, ул. Лесная, 3","phone":"+74950000003"}`)
+	h.events()
+}
+
+// Исключить из персонала временно закрытого филиала
+func TestScenario_clinic_unassign_suspended(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusSuspended)
+	h.patch(clinic, `{"vetIds":["1001","1002"]}`)
+	h.st.PutClinic(clinic)
+	h.ensure("Staff", "1001", "1002")
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	testIDs.Start(nil)
+	var in domain.UnassignStaffInput
+	h.patch(&in, `{"staffId":"1001"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedClinic(h.ctx, domain.ActorManager, clinic) })
+	err := h.call(domain.ActorManager, "/clinics/"+clinic.ID+"/unassign-staff", `{"staffId":"1001"}`, func() error {
+		_, err := h.svc.UnassignStaff(h.ctx, domain.ActorManager, clinic.ID, in)
+		return err
+	})
+	h.allowedAgrees("UnassignStaff", allowed, err, false)
+	h.ok(err)
+	h.journaled("UnassignStaff", "ok", "", "Manager")
+	h.expect(h.st.Clinic(clinic.ID), `{"status":"Suspended","vetIds":["1002"]}`)
+	h.view(h.st.Clinic(clinic.ID), `{"status":"Suspended","vetIds":["1002"]}`)
+	h.events()
+}
+
 // Управляющий меняет сведения филиала
 func TestScenario_clinic_update(t *testing.T) {
 	h := newHarness(t)

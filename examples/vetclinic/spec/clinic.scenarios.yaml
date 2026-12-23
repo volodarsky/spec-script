@@ -193,6 +193,30 @@ scenarios:
       by: Admin
     then: { error: PhoneInvalid }
 
+  - id: clinic/update-suspended
+    section: clinic
+    title: Управляющий меняет сведения временно закрытого филиала
+    given:
+      Clinic: { status: Suspended }
+    when:
+      UpdateInfo: { name: Центральный-2, address: "Москва, ул. Лесная, 3", phone: "+74950000003" }
+      by: Manager
+    then:
+      Clinic: { status: Suspended, name: Центральный-2, address: "Москва, ул. Лесная, 3", phone: "+74950000003" }
+      events: []
+
+  - id: clinic/unassign-suspended
+    section: clinic
+    title: Исключить из персонала временно закрытого филиала
+    given:
+      Clinic: { status: Suspended, vetIds: ["1001", "1002"] }
+    when:
+      UnassignStaff: { staffId: "1001" }
+      by: Manager
+    then:
+      Clinic: { status: Suspended, vetIds: ["1002"] }
+      events: []
+
   - id: clinic/update
     section: clinic
     title: Управляющий меняет сведения филиала

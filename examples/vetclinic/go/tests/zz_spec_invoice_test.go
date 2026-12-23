@@ -620,6 +620,117 @@ func TestScenario_inv_insurance(t *testing.T) {
 	h.events("InsurancePaymentReceived")
 }
 
+// Страховая покрывает весь счёт — он сразу оплачен
+func TestScenario_inv_insurance_whole(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:45:00Z"))
+	h.svc.SetRules(testRules{})
+	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
+	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001"}`)
+	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"receptionistIds":["1003"]}`)
+	h.st.PutClinic(clinic)
+	h.st.PutInvoice(invoice)
+	h.st.SeedNumber("Invoice.number", 1)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1003")
+	testIDs.Start(map[string]int64{"Invoice": 1})
+	h.seedNotes("inv:00000000-0000-7000-8000-000000000001")
+	var in domain.PayByInsuranceInput
+	h.patch(&in, `{"policyNumber":"VET-123456","amount":230000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice)
+	})
+	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/"+invoice.ID+"/pay-by-insurance", `{"policyNumber":"VET-123456","amount":230000}`, func() error {
+		_, err := h.svc.PayByInsurance(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice.ID, in)
+		return err
+	})
+	h.allowedAgrees("PayByInsurance", allowed, err, false)
+	h.ok(err)
+	h.journaled("PayByInsurance", "ok", "1003", "Receptionist")
+	h.expect(h.st.Invoice(invoice.ID), `{"status":"Paid","paid":230000,"insurancePolicy":"VET-123456","payments":[{"method":"Insurance","amount":230000,"paidAt":"2026-11-10T07:45:00Z"}]}`)
+	h.derived("Invoice.remaining", h.st.Invoice(invoice.ID).Remaining(), `0`)
+	h.view(h.st.Invoice(invoice.ID), `{"status":"Paid","paid":230000,"remaining":0,"insurancePolicy":"VET-123456","payments":[{"method":"Insurance","amount":230000,"paidAt":"2026-11-10T07:45:00Z"}]}`)
+	h.events("InsurancePaymentReceived", "InvoicePaid")
+	h.withdrawn("inv:00000000-0000-7000-8000-000000000001")
+}
+
+// Ещё одна часть суммы — счёт остаётся частично оплаченным
+func TestScenario_inv_pay_second_part(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:50:00Z"))
+	h.svc.SetRules(testRules{})
+	invoice := domain.SampleInvoice(domain.InvoiceStatusPartiallyPaid)
+	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"receptionistIds":["1003"]}`)
+	h.st.PutClinic(clinic)
+	h.st.PutInvoice(invoice)
+	h.st.SeedNumber("Invoice.number", 1)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1003")
+	testIDs.Start(map[string]int64{"Invoice": 1})
+	var in domain.PayInput
+	h.patch(&in, `{"method":"Cash","amount":50000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice)
+	})
+	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/"+invoice.ID+"/pay", `{"method":"Cash","amount":50000}`, func() error {
+		_, err := h.svc.Pay(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice.ID, in)
+		return err
+	})
+	h.allowedAgrees("Pay", allowed, err, false)
+	h.ok(err)
+	h.journaled("Pay", "ok", "1003", "Receptionist")
+	h.expect(h.st.Invoice(invoice.ID), `{"status":"PartiallyPaid","paid":150000,"payments":[{"method":"Card","amount":100000,"paidAt":"2026-11-10T07:45:00Z"},{"method":"Cash","amount":50000,"paidAt":"2026-11-10T07:50:00Z"}]}`)
+	h.derived("Invoice.remaining", h.st.Invoice(invoice.ID).Remaining(), `80000`)
+	h.view(h.st.Invoice(invoice.ID), `{"status":"PartiallyPaid","paid":150000,"remaining":80000,"payments":[{"method":"Card","amount":100000,"paidAt":"2026-11-10T07:45:00Z"},{"method":"Cash","amount":50000,"paidAt":"2026-11-10T07:50:00Z"}]}`)
+	h.events("PaymentReceived")
+}
+
+// После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным
+func TestScenario_inv_insurance_second_part(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:50:00Z"))
+	h.svc.SetRules(testRules{})
+	invoice := domain.SampleInvoice(domain.InvoiceStatusPartiallyPaid)
+	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"receptionistIds":["1003"]}`)
+	h.st.PutClinic(clinic)
+	h.st.PutInvoice(invoice)
+	h.st.SeedNumber("Invoice.number", 1)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1003")
+	testIDs.Start(map[string]int64{"Invoice": 1})
+	var in domain.PayByInsuranceInput
+	h.patch(&in, `{"policyNumber":"VET-123456","amount":50000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedInvoice(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice)
+	})
+	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/"+invoice.ID+"/pay-by-insurance", `{"policyNumber":"VET-123456","amount":50000}`, func() error {
+		_, err := h.svc.PayByInsurance(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, invoice.ID, in)
+		return err
+	})
+	h.allowedAgrees("PayByInsurance", allowed, err, false)
+	h.ok(err)
+	h.journaled("PayByInsurance", "ok", "1003", "Receptionist")
+	h.expect(h.st.Invoice(invoice.ID), `{"status":"PartiallyPaid","paid":150000,"insurancePolicy":"VET-123456","payments":[{"method":"Card","amount":100000,"paidAt":"2026-11-10T07:45:00Z"},{"method":"Insurance","amount":50000,"paidAt":"2026-11-10T07:50:00Z"}]}`)
+	h.derived("Invoice.remaining", h.st.Invoice(invoice.ID).Remaining(), `80000`)
+	h.view(h.st.Invoice(invoice.ID), `{"status":"PartiallyPaid","paid":150000,"remaining":80000,"insurancePolicy":"VET-123456","payments":[{"method":"Card","amount":100000,"paidAt":"2026-11-10T07:45:00Z"},{"method":"Insurance","amount":50000,"paidAt":"2026-11-10T07:50:00Z"}]}`)
+	h.events("InsurancePaymentReceived")
+}
+
 // Страховая покрывает остаток — счёт оплачен
 func TestScenario_inv_insurance_full(t *testing.T) {
 	h := newHarness(t)

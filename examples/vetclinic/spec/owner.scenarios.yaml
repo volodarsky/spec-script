@@ -81,6 +81,19 @@ scenarios:
       by: Receptionist
     then: { error: EmailInvalid }
 
+  - id: owner/contacts-blocked
+    section: owner
+    title: Заблокированный владелец меняет свои контакты
+    given:
+      Owner: { id: owner_1, status: Blocked }
+    when:
+      UpdateContacts: { name: Петров Иван Сергеевич, phone: "+79160000009" }
+      by: Owner
+      as: owner_1
+    then:
+      Owner: { id: owner_1, status: Blocked, name: Петров Иван Сергеевич, phone: "+79160000009" }
+      events: []
+
   - id: owner/contacts-self
     section: owner
     title: Владелец меняет свои контакты
