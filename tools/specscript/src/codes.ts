@@ -62,6 +62,7 @@ export const CODES = {
   'quality.baseline': error('quality', 'не удалось прочитать отчёт для сравнения'),
   'quality.failed': { ...error('quality', 'проверка кода не пройдена'), fields: ['tool', 'rule'] },
   'quality.missing': warning('quality', 'для проверки не хватает инструмента или зависимости', ['tool']),
+  'quality.regression': warning('quality', 'измерение выросло больше согласованного порога', ['field']),
   'quality.required': { ...error('quality', 'обязательная проверка недоступна'), fields: ['tool'] },
   'lint.label': warning('lint', 'нет подписи `@label`'),
   'lint.repeated-condition': warning('lint', 'условие повторяется в нескольких местах'),

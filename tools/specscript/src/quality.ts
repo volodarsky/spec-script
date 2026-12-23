@@ -9,7 +9,7 @@ import { reportFor, type Diagnostic } from './diagnostics.ts';
 import { goChecksums } from './generation.ts';
 import { loadProfile, projectOf, type Profile } from './rel.ts';
 import { checkArtifacts } from './quality-artifacts.ts';
-import { changesText, compareMetrics, measure, metricsText, type Metrics, type MetricsComparison } from './quality-metrics.ts';
+import { changesText, compareMetrics, measure, metricsText, regressions, type Metrics, type MetricsComparison } from './quality-metrics.ts';
 import { compareQuality, readBaseline, type Check } from './quality-diff.ts';
 
 const args = process.argv.slice(2);
@@ -209,7 +209,10 @@ if (comparison) {
 }
 if (process.env.SPEC_VERIFY_GAPS && gaps.length) appendFileSync(process.env.SPEC_VERIFY_GAPS, gaps.join('\n') + '\n');
 if (metrics) metricsText(metrics).forEach(l => report.log(l));
-if (metricsDiff) changesText(metricsDiff).forEach(l => report.log(l));
+if (metricsDiff) {
+  changesText(metricsDiff).forEach(l => report.log(l));
+  for (const r of regressions(metricsDiff)) report.add({ code: 'quality.regression', source: 'quality', severity: 'warning', message: r.message, field: `${r.part}.${r.metric}` }, `⚠ ${r.message}`);
+}
 report.finish({ result: { checks, comparison, ...(metrics ? { metrics } : {}), ...(metricsDiff ? { metricsComparison: metricsDiff } : {}) } });
 if (verify && !report.summary.errors && checks.some(c => c.name === 'tsc' && ['partial', 'missing'].includes(c.status)))
   process.exitCode = 2;

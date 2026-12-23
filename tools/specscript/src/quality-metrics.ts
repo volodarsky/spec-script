@@ -72,6 +72,24 @@ export function compareMetrics(before: Metrics | undefined, after: Metrics): Met
   return { changes };
 }
 
+// Согласовано человеком 23 декабря 2026 года по базе измерений: рост больше порога — предупреждение, не ошибка.
+// Размер, сложность и число повторов порогов не имеют: их только показываем.
+export const LIMITS: { part: string; metric: string; percent: number }[] = [
+  { part: 'sql', metric: 'total', percent: 0 },
+  { part: 'memory', metric: 'objects', percent: 5 }, { part: 'memory', metric: 'bytes', percent: 5 },
+  { part: 'build', metric: 'medianMs', percent: 20 },
+];
+export type Regression = { part: string; metric: string; message: string };
+export function regressions(c: MetricsComparison): Regression[] {
+  if ('skipped' in c) return [];
+  return c.changes.flatMap(({ part, metric, before, after }) => {
+    const limit = LIMITS.find(l => l.part === part && l.metric === metric);
+    if (!limit || !before || after === null || after * 100 <= before * (100 + limit.percent)) return [];
+    const grown = ((after - before) / before * 100).toFixed(1).replace('.', ',');
+    return [{ part, metric, message: `${NAMES[part]}, ${METRICS[metric]}: ${before} → ${after} (+${grown} %, допустимо ${limit.percent ? `до ${limit.percent} %` : 'без роста'})` }];
+  });
+}
+
 const NAMES: Record<string, string> = { generated: 'сгенерировано', generatedTests: 'тесты из сценариев', sdk: 'клиент TypeScript', handwritten: 'ручной код', runtime: 'runtime инструментов', build: 'сборка', sql: 'запросы SQL', memory: 'выделения памяти' };
 const METRICS: Record<string, string> = { files: 'файлов', lines: 'строк', bytes: 'байт', functions: 'функций', complexityP95: 'сложность, 95-й процентиль', complexityMax: 'наибольшая сложность', copies: 'повторов тел', medianMs: 'мс', total: 'всего', reads: 'чтений', writes: 'записей', transactions: 'начал и завершений транзакций', other: 'прочих', objects: 'объектов' };
 const runText = (part: 'sql' | 'memory', x: Runs<Record<string, number>>) => `  ${NAMES[part]} на прогон сценариев — ${'skipped' in x ? `не измерены: ${x.skipped}`

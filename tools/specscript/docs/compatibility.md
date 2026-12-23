@@ -104,6 +104,7 @@
 | `quality.baseline` | quality | ошибка | Не удалось прочитать отчёт для сравнения. |  |
 | `quality.failed` | quality | ошибка | Проверка кода не пройдена. | `tool`, `rule` |
 | `quality.missing` | quality | предупреждение | Не хватает инструмента или зависимости. | `tool` |
+| `quality.regression` | quality | предупреждение | Измерение выросло больше согласованного порога. | `field` |
 | `quality.required` | quality | ошибка | Обязательная проверка недоступна. | `tool` |
 | `lint.label` | lint | предупреждение | Нет подписи `@label`. |  |
 | `lint.repeated-condition` | lint | предупреждение | Условие повторяется в нескольких местах. |  |

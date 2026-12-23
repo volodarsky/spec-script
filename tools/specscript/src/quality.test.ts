@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Ajv } from 'ajv';
 import { compareQuality, type Check } from './quality-diff.ts';
-import { compareMetrics, type Metrics } from './quality-metrics.ts';
+import { compareMetrics, regressions, type Metrics } from './quality-metrics.ts';
 import { measureRuns, sqlCounter } from './quality-run.ts';
 import type { Diagnostic } from './diagnostics.ts';
 
@@ -187,4 +187,13 @@ test('измерения прогона: без базы и без тестов 
   assert.deepEqual(diff(m(10, 100), m(10, 200)), [['memory', 'objects', 102, 202]]);
   assert.deepEqual(diff(m(10, 100), m(8, 200, 's', 'go2')), [['sql', 'total', 10, 8]]);
   assert.deepEqual(diff(m(10, 100), m(8, 200, 'другие')), []);
+});
+
+test('пороги: любой рост запросов, память больше 5 %, сборка больше 20 %; размер — без порога', () => {
+  const of = (part: string, metric: string, before: number, after: number) => regressions({ changes: [{ part, metric, before, after }] }).length;
+  assert.deepEqual([of('sql', 'total', 100, 101), of('sql', 'total', 100, 99), of('sql', 'reads', 1, 9)], [1, 0, 0]);
+  assert.deepEqual([of('memory', 'objects', 100, 105), of('memory', 'objects', 100, 106), of('memory', 'bytes', 100, 106)], [0, 1, 1]);
+  assert.deepEqual([of('build', 'medianMs', 100, 120), of('build', 'medianMs', 100, 121), of('generated', 'lines', 1, 100)], [0, 1, 0]);
+  assert.match(regressions({ changes: [{ part: 'sql', metric: 'total', before: 1000, after: 1015 }] })[0].message, /1000 → 1015 \(\+1,5 %, допустимо без роста\)/);
+  assert.deepEqual(regressions({ skipped: 'другая модель' }), []);
 });
