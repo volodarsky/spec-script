@@ -1,7 +1,7 @@
 {
   "name": "specscript",
   "description": "SpecScript → Code: бизнес-сценарии (YAML) и модель (TypeSpec + CEL) → детерминированный Go-сервис (домен, Postgres, HTTP, события, вход), читаемый вид для бизнеса, миграции. Скиллы: новый проект (specscript:new) и изменение требований (specscript:change). Начать — с кукбука docs/cookbook.md на примере ветклиники (examples/vetclinic). Тот же плагин есть для OpenCode.",
-  "version": "1.26.0",
+  "version": "1.26.1",
   "repository": "https://github.com/volodarsky/spec-script",
   "author": {
     "name": "SpecScript contributors"
