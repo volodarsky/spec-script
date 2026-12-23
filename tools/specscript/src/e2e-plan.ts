@@ -17,11 +17,12 @@ export type E2EScenario = { id: string; title: string; file: string; point?: Sou
   applicable: boolean; reason?: string;
   required: boolean };   // каждый шаг можно полностью проверить через сервер: --strict требует успеха
 
-// источник наблюдения: ответ на действие, повторное чтение через API, база, outbox, брокер, проход таймера, сверка с моделью целиком
-export type Source = 'response' | 'api' | 'database' | 'outbox' | 'broker' | 'timer' | 'model';
+// источник наблюдения: ответ на действие, повторное чтение через API, база, outbox, брокер, проход таймера, сверка с моделью целиком, экран
+export type Source = 'response' | 'api' | 'database' | 'outbox' | 'broker' | 'timer' | 'model' | 'ui';
 export type Observation = { expectation: string; source: Source; status: 'passed' | 'failed' | 'skipped'; expected?: unknown; actual?: unknown; reason?: string };
 export type Request = { method: string; path: string; status?: number };
-export type StepResult = { step: number; operation: string; title?: string; transport: 'network' | 'timer' | 'direct' | 'broker'; status: Status; reason?: string;
+export type StepResult = { step: number; operation: string; title?: string; transport: 'network' | 'browser' | 'timer' | 'direct' | 'broker'; status: Status; reason?: string;
+  screenshot?: string;   // путь от каталога отчёта
   requests: Request[]; observations: Observation[] };
 export type ScenarioResult = { id: string; title: string; source: { file: string; line?: number }; status: Status; reason?: string; repeat: string;
   required: boolean;   // каждый шаг можно полностью проверить в этих условиях: --strict требует успеха

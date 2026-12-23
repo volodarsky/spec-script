@@ -133,7 +133,7 @@ const GUARD = '"$0" </dev/null & p=$!; { cat >/dev/null; kill -TERM $p; } <&0 & 
 export type AuthEnv = { env: (addr: string) => Record<string, string>; ready: (addr: string) => Promise<void>; close: () => Promise<void> };
 // main — пакет Go с точкой запуска проекта (./cmd/vetclinic) и его переменные; нет — тестовый сервер
 export type Main = { pkg: string; env: (url: string, addr: string, brokers: string) => Record<string, string> };
-export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) => void, started: (close: () => Promise<Cleanup>) => void, main?: Main, auth?: AuthEnv, brokers?: string): Promise<Env> {
+export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) => void, started: (close: () => Promise<Cleanup>) => void, main?: Main, auth?: AuthEnv, brokers?: string, web?: { dist: string; env: Record<string, string> }): Promise<Env> {
   const dir = mkdtempSync(join(tmpdir(), 'specscript-e2e-'));
   const peers: Peer[] = [];
   const gate = main && brokers ? new Gate(brokers) : undefined;
@@ -195,8 +195,8 @@ export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) =
       for (let attempt = 1; ; attempt++) {
         const addr = `127.0.0.1:${await freePort()}`;
         const login = auth?.env(addr) ?? {};
-        const server = main ? new Peer('сервер', '/bin/sh', ['-c', GUARD, bin.server], cwd, { ...env, ...main.env(String(own), addr, gate?.addr ?? ''), ...login })
-          : new Peer('сервер', bin.server, [], cwd, { ...env, SPEC_E2E_URL: String(own), SPEC_E2E_ADDR: addr, SPEC_E2E_BROKERS: brokers ?? '', ...(auth ? { SPEC_E2E_AUTH: 'oidc' } : {}), ...login });
+        const server = main ? new Peer('сервер', '/bin/sh', ['-c', GUARD, bin.server], cwd, { ...env, ...main.env(String(own), addr, gate?.addr ?? ''), ...login, ...web?.env })
+          : new Peer('сервер', bin.server, [], cwd, { ...env, SPEC_E2E_URL: String(own), SPEC_E2E_ADDR: addr, SPEC_E2E_BROKERS: brokers ?? '', SPEC_E2E_WEB: web?.dist ?? '', ...(auth ? { SPEC_E2E_AUTH: 'oidc' } : {}), ...login });
         peers.push(server);
         try { await ready(server, `http://${addr}`); } catch (e) {
           await server.stop();

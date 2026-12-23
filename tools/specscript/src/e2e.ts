@@ -4,6 +4,7 @@
 //   --scenario id          только этот сценарий (можно несколько раз)
 //   --main ./cmd/<имя>     main проекта вместо тестового сервера: системные часы, id из базы, таймеры
 //   --auth oidc            вход через Keycloak: токены учётных записей, сессия, отказы; заголовки выключены
+//   --ui файл              действия — на экранах проекта в браузере; файл — адаптер экранов (e2e-ui.d.ts)
 //   --events               с брокером: доставка событий из outbox в темы Kafka и аварии
 //   --strict               обязательные сценарии — проверены полностью; частичный или пропущенный — ошибка
 //   --report-dir каталог   отчёт JSON файлом
@@ -22,6 +23,7 @@ import { goPath, loadProfile, projectOf } from './rel.ts';
 import { planDiff } from './plan-diff.ts';
 import { NAMES, planE2E, redact, summarize, type E2EScenario, type ScenarioResult } from './e2e-plan.ts';
 import type { Cleanup } from './e2e-env.ts';
+import type { Ui } from './e2e-ui.ts';
 import type { AccessCheck, Check } from './e2e-run.ts';
 
 const argv = process.argv.slice(3);   // [2] — снимок IR, его читают генераторы
@@ -34,11 +36,13 @@ async function main() {
   let opt;
   try {
     ({ values: opt } = parseArgs({ args: argv, options: { json: { type: 'boolean' }, strict: { type: 'boolean' }, list: { type: 'boolean' }, http: { type: 'boolean' },
-      scenario: { type: 'string', multiple: true }, 'report-dir': { type: 'string' }, main: { type: 'string' }, auth: { type: 'string' }, events: { type: 'boolean' } } }));
+      scenario: { type: 'string', multiple: true }, 'report-dir': { type: 'string' }, main: { type: 'string' }, auth: { type: 'string' }, events: { type: 'boolean' }, ui: { type: 'string' } } }));
   } catch (e) { return invalid((e as Error).message); }
-  if (opt.list && (opt.http || opt.strict || opt['report-dir'] || opt.main || opt.auth || opt.events)) invalid('--list показывает план и не запускает прогон: с --http, --main, --auth, --events, --strict и --report-dir не сочетается');
+  if (opt.list && (opt.http || opt.strict || opt['report-dir'] || opt.main || opt.auth || opt.events || opt.ui)) invalid('--list показывает план и не запускает прогон: с --http, --main, --auth, --events, --ui, --strict и --report-dir не сочетается');
   if (opt.auth !== undefined && opt.auth !== 'headers' && opt.auth !== 'oidc') invalid(`--auth ${opt.auth}: headers (по умолчанию) или oidc`);
   const oidc = opt.auth === 'oidc';
+  if (opt.ui && oidc) invalid('--ui с --auth oidc пока не сочетается: на экранах участника задают заголовки');
+  if (opt.ui && opt.http) invalid('--ui и --http — разные прогоны: выберите один');
   const model = await compileModel(report);
   if (!model) return;
   const profile = loadProfile();
@@ -72,16 +76,17 @@ async function main() {
   let cleanup: Cleanup = { status: 'done' }, close: (() => Promise<Cleanup>) | undefined, fatal: string | undefined, interrupted = false;
   const stop = () => { if (interrupted) return; interrupted = true; progress('Прерван: останавливаю процессы и удаляю базу'); void close?.(); };
   process.on('SIGINT', stop); process.on('SIGTERM', stop);
-  const environment: Record<string, unknown> = { transport: 'tcp', storage: 'postgres', auth: oidc ? 'oidc' : 'headers', ...(oidc && { provider: 'keycloak' }), events: opt.events ? 'kafka' : 'outbox',
+  const environment: Record<string, unknown> = { transport: opt.ui ? 'browser' : 'tcp', storage: 'postgres', auth: oidc ? 'oidc' : 'headers', ...(oidc && { provider: 'keycloak' }), events: opt.events ? 'kafka' : 'outbox',
     ...(main ? { server: 'project', main: main.pkg, clock: 'system', ids: 'database', background: opt.events ? 'timers, relay' : 'timers' } : { server: 'test', clock: 'controlled', ids: 'scenario', background: opt.events ? 'relay' : 'off' }) };
-  const repeat = (id: string) => `npx specscript e2e --http${main ? ` --main ${main.pkg}` : ''}${oidc ? ' --auth oidc' : ''}${opt.events ? ' --events' : ''} --scenario ${id}`;
+  const repeat = (id: string) => `npx specscript e2e ${opt.ui ? `--ui ${opt.ui}` : '--http'}${main ? ` --main ${main.pkg}` : ''}${oidc ? ' --auth oidc' : ''}${opt.events ? ' --events' : ''} --scenario ${id}`;
   const runnable = selected.filter(x => x.applicable);
-  let checks: AccessCheck[] | undefined, delivery: Check[] | undefined;
+  let checks: AccessCheck[] | undefined, delivery: Check[] | undefined, ui: Ui | undefined;
   try {
     const login = oidc && runnable.length ? await (await import('./e2e-auth.ts')).keycloak(ir, id, profile.api?.basePath ?? '') : undefined;
-    const env = runnable.length ? await startEnv(id, runnable, progress, c => { close = c; }, main, login, opt.events ? kafkaBrokers() : undefined) : undefined;
+    if (opt.ui && runnable.length) ui = await (await import('./e2e-ui.ts')).loadUi(ir, opt.ui, opt['report-dir']);
+    const env = runnable.length ? await startEnv(id, runnable, progress, c => { close = c; }, main, login, opt.events ? kafkaBrokers() : undefined, ui) : undefined;
     if (env) environment.schema = env.schema;
-    const http = env && runner(ir, env, repeat, login), run = http?.run;
+    const http = env && runner(ir, env, repeat, login, ui), run = http?.run;
     if (env) progress(`Сервер и база готовы за ${Math.round(performance.now() - began)} мс, сценариев через сервер: ${runnable.length}`);
     for (const x of selected) {
       const base = { id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, required: x.required, repeat: repeat(x.id), durationMs: 0, steps: [] };
@@ -100,7 +105,7 @@ async function main() {
   } catch (e) {
     fatal = interrupted ? undefined : redact((e as Error).message);
     if (fatal) report.add({ code: 'e2e.environment', source: 'e2e', severity: 'error', message: fatal }, `✖ ${fatal}`);
-  } finally { if (close) cleanup = await close(); }
+  } finally { await ui?.close().catch(() => { /* браузер уже закрыт */ }); if (close) cleanup = await close(); }
   // окружение не запустилось: выбранные сценарии остаются в отчёте и в знаменателе
   for (const x of selected.slice(results.length)) results.push({ id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, required: x.required, repeat: '', durationMs: 0, steps: [],
     ...(x.applicable ? { status: 'skipped', reason: interrupted ? 'прогон прерван' : 'окружение не запустилось' } : { status: 'not_applicable', reason: x.reason }) });
@@ -111,15 +116,16 @@ async function main() {
     schemaVersion: 1,
     run: { id, startedAt: started.toISOString(), durationMs: Math.round(performance.now() - began), interrupted, cleanup, ...revision() },
     model: fingerprint(ir), scenariosHash: hashScenarios(files.map(f => f.path)), tools: toolsVersion(), environment,
-    layers: { http: summary, ...(checks && { access: checkSummary(checks) }), ...(delivery && { delivery: checkSummary(delivery) }) },
+    layers: { [opt.ui ? 'ui' : 'http']: summary, ...(checks && { access: checkSummary(checks) }), ...(delivery && { delivery: checkSummary(delivery) }) },
     ...(checks && { access: checks }), ...(delivery && { delivery }), scenarios: results,
   };
   checksOutcome((checks ?? []).map(c => ({ ...c, check: `вход ${c.scheme}: ${c.check}` })), !opt.scenario);
   checksOutcome((delivery ?? []).map(c => ({ ...c, check: `доставка: ${c.check}` })), !opt.scenario);
+  reportDir = opt['report-dir'];
   outcome(results, cleanup, interrupted, !!fatal);
-  report.log(`\nСценариев: ${summary.selected} из ${summary.catalog}; через сервер: ${summary.applicable}; полностью прошли: ${summary.statuses.passed}` +
+  report.log(`\nСценариев: ${summary.selected} из ${summary.catalog}; ${opt.ui ? 'на экранах' : 'через сервер'}: ${summary.applicable}; полностью прошли: ${summary.statuses.passed}` +
     (summary.passedShare === null ? '' : ` (${Math.floor(summary.passedShare * 1000) / 10}%)`));
-  report.log((['failed', 'error', 'partial', 'skipped', 'not_applicable'] as const).filter(s => summary.statuses[s]).map(s => `${NAMES[s]}: ${summary.statuses[s]}`).join('; ') || 'Пропусков и сбоев нет');
+  report.log((['failed', 'error', 'partial', 'skipped', 'not_applicable'] as const).filter(s => summary.statuses[s]).map(s => `${opt.ui && s === 'not_applicable' ? 'не на экранах' : NAMES[s]}: ${summary.statuses[s]}`).join('; ') || 'Пропусков и сбоев нет');
   report.log(`Проверено ожиданий: ${summary.expectations.passed + summary.expectations.failed}, расхождений: ${summary.expectations.failed}`);
   for (const [name, xs] of [['Проверки входа', checks], ['Аварии доставки', delivery]] as const) if (xs) { const s = checkSummary(xs); report.log(`${name}: ${s.passed} из ${xs.length}${s.skipped ? `, пропущено: ${s.skipped}` : ''}`); }
   if (opt['report-dir']) {
@@ -132,6 +138,7 @@ async function main() {
   return JSON.parse(JSON.stringify(result, big));
 }
 
+let reportDir: string | undefined;
 const checkSummary = (xs: Check[]) => Object.fromEntries((['passed', 'failed', 'skipped'] as const).map(s => [s, xs.filter(x => x.status === s).length]));
 // full — прогнаны все сценарии: тогда пропуск проверки — пробел, а не следствие выборки
 function checksOutcome(xs: Check[], full: boolean) {
@@ -155,7 +162,7 @@ function outcome(results: ScenarioResult[], cleanup: Cleanup, interrupted: boole
     if (r.status === 'failed') {
       const bad = step.observations.filter(o => o.status === 'failed'), o = bad[0];
       const message = `${r.id}${many}: ${o.expectation} (${SOURCE[o.source]})${o.reason ? ` ${o.reason}` : ''} — ожидалось ${show(o.expected)}, получено ${show(o.actual)}${bad.length > 1 ? `; ещё расхождений: ${bad.length - 1}` : ''}`;
-      report.add({ code: 'e2e.failed', source: 'e2e', severity: 'error', scenario: r.id, location: at, message }, `✖ ${message}\n  ${where}\n  повторить: ${r.repeat}`);
+      report.add({ code: 'e2e.failed', source: 'e2e', severity: 'error', scenario: r.id, location: at, message }, `✖ ${message}\n  ${where}${step.screenshot && reportDir ? `\n  экран: ${join(reportDir, step.screenshot)}` : ''}\n  повторить: ${r.repeat}`);
     } else if (r.status === 'error') {
       const message = `${r.id}${many}: ${step?.reason ?? r.reason}`;
       report.add({ code: 'e2e.environment', source: 'e2e', severity: 'error', scenario: r.id, location: at, message }, `✖ ${message}\n  ${where}\n  повторить: ${r.repeat}`);
@@ -191,7 +198,7 @@ function kafkaBrokers(): string {
   try { return execFileSync(join(process.env.SPEC_TOOLS!, 'scripts/kafka.sh'), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(); }
   catch (e) { throw new Error(`Kafka не запущена: нужен Docker или SPEC_KAFKA_BROKERS (${String((e as any).stderr ?? (e as Error).message).trim()})`); }
 }
-const SOURCE = { response: 'ответ сервера', api: 'чтение через API', database: 'база', outbox: 'outbox', broker: 'брокер', timer: 'таймер', model: 'сверка с моделью' };
+const SOURCE = { response: 'ответ сервера', api: 'чтение через API', database: 'база', outbox: 'outbox', broker: 'брокер', timer: 'таймер', ui: 'экран', model: 'сверка с моделью' };
 
 function list(catalog: E2EScenario[], selected: E2EScenario[]) {
   const scenarios = selected.map(x => ({ id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, applicable: x.applicable,

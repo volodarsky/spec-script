@@ -11,6 +11,7 @@ import { relatedCommands } from './impact.ts';
 import { buildRel, loadProfile } from './rel.ts';
 import { countersOf } from './e2e-go.ts';
 import type { Env } from './e2e-env.ts';
+import type { Session as UiSession, Ui } from './e2e-ui.ts';
 import { castOf, type Cast, type Extra, type Login, type Person } from './e2e-auth.ts';
 import { partial, same, scenarioStatus, stepStatus, type E2EScenario, type E2EStep, type Observation, type Request, type ScenarioResult, type Source, type StepResult } from './e2e-plan.ts';
 
@@ -42,12 +43,14 @@ export async function send(base: string, method: string, path: string, headers: 
 export type AccessCheck = Check & { scheme: string };
 export type Check = { check: string; status: 'passed' | 'failed' | 'skipped'; expected?: string; actual?: string; scenario?: string; reason?: string };
 
-export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscript e2e --http --scenario ${id}`, login?: Login) {
+export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscript e2e --http --scenario ${id}`, login?: Login, ui?: Ui) {
   const profile = loadProfile(), routes: Routes = httpRoutes(ir), prefix: string = profile.api?.basePath ?? '';
   const unordered: Unordered = unorderedLists(ir, profile);
   // команды с кодом агента (impl/) модель целиком не предсказывает: проверяются только ожидания сценария
   const hooks = Object.entries(ir.aggregates).flatMap(([t, a]) => Object.entries(a.commands).flatMap(([n, c]) => agentParams(c).length ? [`${t}.${n}`] : []));
   const opaque = new Set(relatedCommands(ir, hooks, new Map()).map(c => c.command));
+
+  const HIDDEN = 'экран не предлагает действие: код отказа не виден, проверено, что ничего не изменилось';
 
   type Model = { steps: (Dict | undefined)[]; note?: string };
   // ожидаемый итог команд по модели: созданные записи и всё, что изменилось
@@ -391,9 +394,12 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
 
   async function run(x: E2EScenario, index: number): Promise<ScenarioResult> {
     const began = performance.now(), steps: StepResult[] = [];
+    let unseen = false;   // отказ, которого экран не показывает: полностью проверить его здесь нельзя
     const result = (extra: Partial<ScenarioResult> = {}): ScenarioResult => ({ id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) },
-      status: scenarioStatus(steps), required: x.required, repeat: repeat(x.id), durationMs: Math.round(performance.now() - began), steps, ...extra });
+      status: scenarioStatus(steps), required: x.required && !unseen, repeat: repeat(x.id), durationMs: Math.round(performance.now() - began), steps, ...extra });
     if (!x.applicable) return result({ status: 'not_applicable', reason: x.reason, repeat: '' });
+    const unfit = ui?.unfit(x);
+    if (unfit) return result({ status: 'not_applicable', reason: unfit, repeat: '', required: false });
     let expected: Model;
     try { expected = model(x); } catch (e) { return result({ status: 'error', reason: `модель: ${(e as Error).message}` }); }
     if (!env.server) { const why = unsuitable(x); if (why) return result({ status: 'skipped', reason: why, required: false }); }
@@ -406,10 +412,13 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       if (typeof c === 'string') return result({ status: 'skipped', reason: c, required: false });
       cast = c;
     }
-    await prepare(x, index, cast?.extras);
+    const extras = [...cast?.extras ?? [], ...ui?.extras(x) ?? []];
+    await prepare(x, index, extras);
+    const screen: UiSession | undefined = await ui?.open(x, env.base);
+    try {
     const worlds = x.flow ? stepWorlds(ir, x.flow) : undefined;
     for (const [n, s] of x.steps.entries()) {
-      const head = { step: n + 1, operation: s.operation, ...(s.title && { title: s.title }), transport: s.net ? 'network' as const : s.timer ? 'timer' as const : 'direct' as const };
+      const head = { step: n + 1, operation: s.operation, ...(s.title && { title: s.title }), transport: s.net ? screen ? 'browser' as const : 'network' as const : s.timer ? 'timer' as const : 'direct' as const };
       if (steps.some(p => ['failed', 'error', 'blocked'].includes(p.status))) {
         const first = steps.find(p => p.status !== 'passed' && p.status !== 'partial')!;
         steps.push({ ...head, status: 'blocked', reason: `не выполнялся: шаг ${first.step} не прошёл`, requests: [], observations: [] });
@@ -429,15 +438,22 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
         : bearer(await login!.token(cast.people.get(`${op.actor}|${op.as ?? ''}`)!), op.actor);
       const message = { Op: 'step', Step: key, Read: !sc.when, Direct: !s.net && !s.timer, All: n === 0, Error: 'error' in sc.then ? sc.then.error : '',
         Withdraw: want?.withdrawn ?? (sc.when && !('error' in sc.then) ? sc.then.withdrawn ?? [] : []) };
+      const pass: Observation[] = [];
+      let hidden = false;   // экран не предлагает действие, а сценарий и ждёт отказа
       let got = await env.stand.ask(message);
       if (s.net) {
+        if (screen) {
+          const route = routeOf(routes, sc.when.command)!, path = prefix + route.path;
+          const shown = await screen.act(s, { method: 'POST', path: path.replace('{id}', encodeURIComponent(target ?? '')) });
+          pass.push(...shown.observations); hidden = shown.hidden;
+          if (shown.status !== undefined) { answer.value = { status: shown.status, body: shown.body, ...(shown.location && { location: shown.location }) }; requests.push({ method: 'POST', path, status: shown.status }); }
+        } else
         try { answer.value = await act(s, cursor, target, requests, who); }
         catch (e) { if (!(e instanceof TransportError)) throw e; answer.error = e; }
         const ok = answer.value && answer.value.status < 400;
-        got = await env.stand.ask({ Op: 'done', Error: ok ? '' : answer.value?.body?.error ?? (answer.value ? `HTTP ${answer.value.status}` : 'нет ответа'),
+        got = await env.stand.ask({ Op: 'done', Error: ok || hidden ? '' : answer.value?.body?.error ?? (answer.value ? `HTTP ${answer.value.status}` : 'нет ответа'),
           Created: ok && sc.when ? (want ? want.created.map((c: Dict) => ({ Aggregate: c.type, ID: c.state.id })) : named.map(c => ({ Aggregate: c.type, ID: c.id }))) : [] });
       }
-      const pass: Observation[] = [];
       if (s.timer) {
         const denied = 'error' in sc.then, go = async (name: string) => {
           const { problems } = await env.server!.ask({ Timer: s.timer!.name });
@@ -460,7 +476,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
         }
       }
       // запись участника добавил прогон: в сценарии и модели её нет
-      for (const e of cast?.extras ?? []) for (const states of [got.states, got.before]) if (states?.[e.Type]) {
+      for (const e of extras) for (const states of [got.states, got.before]) if (states?.[e.Type]) {
         delete states[e.Type][e.ID];
         if (!Object.keys(states[e.Type]).length) delete states[e.Type];
       }
@@ -470,19 +486,24 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
           reason: `${e.message}. ${!e.sent ? 'Соединения не было, запрос не выполнен' : !sc.when ? 'Ответ не получен' : `Итог неизвестен, команда не повторялась. В базе ${moved ? 'есть изменения' : 'изменений нет'}`}` });
         continue;
       }
-      const refused = !!s.timer && 'error' in sc.then;
+      const refused = (!!s.timer || hidden) && 'error' in sc.then;
+      if (hidden) pass.push({ expectation: 'then.error', source: 'ui', status: 'skipped', reason: HIDDEN });
+      if (screen && !hidden && !pass.some(o => o.status === 'failed')) pass.push(...await screen.see(s));
       const observations = sc.when ? [...pass, ...commandObservations(x, n, sc, got, answer.value, refused ? undefined : want, named).filter(o => !refused || o.expectation !== 'then.error')]
         : s.net ? readObservations(sc, got, answer.value!) : [];
-      if (sc.when && s.net && answer.value!.status < 400) {
+      if (sc.when && s.net && answer.value && answer.value.status < 400) {
         // команда сменила значение, по которому участника узнают (телефон): прежний токен уже не его — чтения нет
         const p = cast?.people.get(`${op.actor}|${op.as ?? ''}`), v = login?.schemes.find(y => y.name === p?.scheme)?.view;
         const renamed = !!v && got.changes.some((c: Dict) => c.type === v.agg && c.id === p!.id && c.fields?.includes(v.param));
         observations.push(...await reread(sc, named, requests, who, renamed));
       }
-      const reason = s.net || s.timer && !refused ? undefined : refused ? s.gap : `выполнен прямым вызовом — ${s.reason}`;
+      if (hidden) unseen = true;
+      const reason = refused ? hidden ? HIDDEN : s.gap : s.net || s.timer ? undefined : `выполнен прямым вызовом — ${s.reason}`;
       const step = { ...head, requests, observations, ...(reason && { reason }) };
-      steps.push({ ...step, status: stepStatus(step) });
+      const status = stepStatus(step), screenshot = status === 'failed' ? await screen?.shot(n + 1) : undefined;
+      steps.push({ ...step, status, ...(screenshot && { screenshot }) });
     }
+    } finally { await screen?.close(); }
     if (env.events && steps.every(s => ['passed', 'partial'].includes(s.status))) { const d = await delivery(steps.length + 1); if (d) steps.push(d); }
     return result(expected.note ? { reason: expected.note } : {});
   }

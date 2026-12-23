@@ -354,6 +354,8 @@ import (
   "fmt"
   "net/http"
   "os"
+  "path"
+  "path/filepath"
   "sync"
   "time"
 
@@ -418,6 +420,14 @@ func run() error {
       stop = func() { cancel(); <-done }
     }
   }` : ''}
+  // экраны проекта — собранные файлы; незнакомый путь — index.html, маршрут разберёт приложение
+  if web := os.Getenv("SPEC_E2E_WEB"); web != "" {
+    files := http.FileServer(http.Dir(web))
+    mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+      if st, err := os.Stat(filepath.Join(web, filepath.FromSlash(path.Clean("/"+r.URL.Path)))); err != nil || st.IsDir() { r.URL.Path = "/" }
+      files.ServeHTTP(w, r)
+    })
+  }
   srv := &http.Server{Addr: os.Getenv("SPEC_E2E_ADDR"), Handler: mux, ReadHeaderTimeout: 10 * time.Second}
   go func() {
     dec := json.NewDecoder(bufio.NewReader(os.Stdin))

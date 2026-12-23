@@ -58,7 +58,7 @@ test('e2e --list: порядок постоянный, у команд тайм�
   assert.ok(a.result.scenarios.some((s: any) => s.id === 'inv/pay-part' && s.required && s.source.line > 0));
   const timer = a.result.scenarios.find((s: any) => !s.applicable);
   assert.match(timer.reason, /System/);
-  for (const args of [['--нет-такого'], ['--list', '--strict'], ['--scenario', 'нет/такого'], ['--main', './cmd/нет'], ['--main', '../other'], ['--auth', 'basic'], ['--list', '--auth', 'oidc'], ['--list', '--events'], ['лишнее']])
+  for (const args of [['--нет-такого'], ['--list', '--strict'], ['--scenario', 'нет/такого'], ['--main', './cmd/нет'], ['--main', '../other'], ['--auth', 'basic'], ['--list', '--auth', 'oidc'], ['--list', '--events'], ['--ui', 'x.ts', '--http'], ['--ui', 'x.ts', '--auth', 'oidc'], ['лишнее']])
     assert.deepEqual(doc(...args).diagnostics.map((d: any) => d.code), ['cli.option'], args.join(' '));
 });
 
@@ -183,4 +183,21 @@ test('e2e --events: события доходят до тем Kafka, авари�
   assert.equal(down.code, 1);
   assert.equal(down.d.diagnostics[0].code, 'e2e.environment');
   assert.match(down.d.diagnostics[0].message, /брокер/);
+});
+
+// Браузер, Playwright и собранные экраны — у проекта: npm ci && npm run build в examples/vetclinic/web
+const screens = existsSync(join(VET, 'web/dist/index.html')) && existsSync(join(VET, 'web/node_modules/@playwright/test'));
+test('e2e --ui: действие и видимый итог на экране, отказ, которого экран не предлагает; нет адаптера — сбой окружения', { skip: !docker && 'нет Docker и SPEC_PG_URL' }, () => {
+  const run = (file: string, ...ids: string[]) => spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', '--ui', file, '--strict', '--json', ...ids.flatMap(x => ['--scenario', x])], { cwd: VET, encoding: 'utf8', env });
+  const none = JSON.parse(run('web/e2e/нет.ts', 'inv/pay-part').stdout);
+  assert.equal(none.diagnostics[0].code, 'e2e.environment');
+  assert.match(none.diagnostics[0].message, /нет файла/);
+  if (!screens) return;
+  const r = run('web/e2e/scenarios.ts', 'inv/pay-part', 'inv/pay-zero', 'inv/pay-paid', 'appt/book');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const got = JSON.parse(r.stdout).result, by = Object.fromEntries(got.scenarios.map((x: any) => [x.id, x]));
+  assert.deepEqual(['inv/pay-part', 'inv/pay-zero', 'appt/book', 'inv/pay-paid'].map(x => by[x].status), ['passed', 'passed', 'passed', 'partial']);
+  const seen = by['inv/pay-part'].steps[0].observations.filter((o: any) => o.source === 'ui').map((o: any) => o.expectation);
+  assert.ok(seen.includes('остаток') && seen.includes('после обновления страницы: остаток'));
+  assert.equal(got.layers.ui.statuses.passed, 3);
 });
