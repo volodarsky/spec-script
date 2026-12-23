@@ -74,13 +74,13 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
   };
   // Токен всегда чей-то. Участнику без id прогон даёт учётную запись, если по модели итог от этого не меняется.
   function withIds(x: E2EScenario): E2EScenario | string {
-    const roles = [...new Set(x.steps.map(s => { const sc: any = s.sc, op = sc.when ?? sc.query ?? sc.read; return op.as ? '' : op.actor as string; }).filter(Boolean))];
+    const roles = [...new Set(x.steps.filter(s => s.net).map(s => { const sc: any = s.sc, op = sc.when ?? sc.query ?? sc.read; return op.as ? '' : op.actor as string; }).filter(Boolean))];
     if (!roles.length) return x;
     const id = (role: string) => {
       const s = login!.schemes.find(y => y.possible.includes(role)), type = s?.view?.agg ?? s?.participant, n = 990001 + (ir.roles ?? []).indexOf(role);
       return type && idKind(ir, type, profile) === 'uuid' ? `00000000-0000-4000-8000-000000${n}` : String(n);
     };
-    const named = changed(x, op => op.as ? {} : { as: id(op.actor) });
+    const named = changed(x, op => op.as || !roles.includes(op.actor) ? {} : { as: id(op.actor) });
     try { if (!difference(view(x), view(named))) return named; } catch { /* причина та же: с id сценарий другой */ }
     return `участник ${roles.join(', ')} без id (as), и с id итог другой: токен всегда чей-то`;
   }
@@ -392,7 +392,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
   async function run(x: E2EScenario, index: number): Promise<ScenarioResult> {
     const began = performance.now(), steps: StepResult[] = [];
     const result = (extra: Partial<ScenarioResult> = {}): ScenarioResult => ({ id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) },
-      status: scenarioStatus(steps), required: x.applicable && x.steps.every(s => s.net), repeat: repeat(x.id), durationMs: Math.round(performance.now() - began), steps, ...extra });
+      status: scenarioStatus(steps), required: x.required, repeat: repeat(x.id), durationMs: Math.round(performance.now() - began), steps, ...extra });
     if (!x.applicable) return result({ status: 'not_applicable', reason: x.reason, repeat: '' });
     let expected: Model;
     try { expected = model(x); } catch (e) { return result({ status: 'error', reason: `модель: ${(e as Error).message}` }); }
@@ -409,7 +409,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     await prepare(x, index, cast?.extras);
     const worlds = x.flow ? stepWorlds(ir, x.flow) : undefined;
     for (const [n, s] of x.steps.entries()) {
-      const head = { step: n + 1, operation: s.operation, ...(s.title && { title: s.title }), transport: s.net ? 'network' as const : 'direct' as const };
+      const head = { step: n + 1, operation: s.operation, ...(s.title && { title: s.title }), transport: s.net ? 'network' as const : s.timer ? 'timer' as const : 'direct' as const };
       if (steps.some(p => ['failed', 'error', 'blocked'].includes(p.status))) {
         const first = steps.find(p => p.status !== 'passed' && p.status !== 'partial')!;
         steps.push({ ...head, status: 'blocked', reason: `не выполнялся: шаг ${first.step} не прошёл`, requests: [], observations: [] });
@@ -427,7 +427,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       // участник: токен его учётной записи или заголовки тестового входа
       const who: Headers = !s.net || !cast ? actorHeaders(op.actor, op.as)
         : bearer(await login!.token(cast.people.get(`${op.actor}|${op.as ?? ''}`)!), op.actor);
-      const message = { Op: 'step', Step: key, Read: !sc.when, Direct: !s.net, All: n === 0, Error: 'error' in sc.then ? sc.then.error : '',
+      const message = { Op: 'step', Step: key, Read: !sc.when, Direct: !s.net && !s.timer, All: n === 0, Error: 'error' in sc.then ? sc.then.error : '',
         Withdraw: want?.withdrawn ?? (sc.when && !('error' in sc.then) ? sc.then.withdrawn ?? [] : []) };
       let got = await env.stand.ask(message);
       if (s.net) {
@@ -436,6 +436,28 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
         const ok = answer.value && answer.value.status < 400;
         got = await env.stand.ask({ Op: 'done', Error: ok ? '' : answer.value?.body?.error ?? (answer.value ? `HTTP ${answer.value.status}` : 'нет ответа'),
           Created: ok && sc.when ? (want ? want.created.map((c: Dict) => ({ Aggregate: c.type, ID: c.state.id })) : named.map(c => ({ Aggregate: c.type, ID: c.id }))) : [] });
+      }
+      const pass: Observation[] = [];
+      if (s.timer) {
+        const denied = 'error' in sc.then, go = async (name: string) => {
+          const { problems } = await env.server!.ask({ Timer: s.timer!.name });
+          pass.push({ expectation: name, source: 'timer', status: problems ? 'failed' : 'passed', ...(problems && { expected: 'без ошибок', actual: problems }) });
+        };
+        await go('проход таймера');
+        const created = !denied ? want ? want.created.map((c: Dict) => ({ Aggregate: c.type, ID: c.state.id })) : named.map(c => ({ Aggregate: c.type, ID: c.id })) : [];
+        got = await env.stand.ask({ Op: 'done', Error: '', Created: created });
+        // отказ проход никому не сообщает: видно только, что запись не тронута
+        if (denied) pass.push({ expectation: 'then.error', source: 'timer', status: 'skipped', reason: s.gap });
+        else if (s.timer.settled) {
+          // сервер перезапущен, час тот же: всё, что пора было сделать, уже сделано
+          await env.stand.ask({ ...message, Read: true, All: false });
+          await env.restart();
+          await env.server!.ask({ At: op.at ?? DEFAULT_AT, Start: true, Last: countersOf(x), Rules: (x.flow ?? x.steps[0].sc as any).rules ?? {} });
+          await go('проход после перезапуска');
+          const next = await env.stand.ask({ Op: 'done', Error: '', Created: [] });
+          const moved = [...next.changes.map((c: Dict) => `${c.type} ${c.id}`), ...next.events];
+          pass.push({ expectation: 'второй проход ничего не меняет', source: 'database', status: moved.length ? 'failed' : 'passed', ...(moved.length && { expected: [], actual: moved }) });
+        }
       }
       // запись участника добавил прогон: в сценарии и модели её нет
       for (const e of cast?.extras ?? []) for (const states of [got.states, got.before]) if (states?.[e.Type]) {
@@ -448,7 +470,8 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
           reason: `${e.message}. ${!e.sent ? 'Соединения не было, запрос не выполнен' : !sc.when ? 'Ответ не получен' : `Итог неизвестен, команда не повторялась. В базе ${moved ? 'есть изменения' : 'изменений нет'}`}` });
         continue;
       }
-      const observations = sc.when ? commandObservations(x, n, sc, got, answer.value, want, named)
+      const refused = !!s.timer && 'error' in sc.then;
+      const observations = sc.when ? [...pass, ...commandObservations(x, n, sc, got, answer.value, refused ? undefined : want, named).filter(o => !refused || o.expectation !== 'then.error')]
         : s.net ? readObservations(sc, got, answer.value!) : [];
       if (sc.when && s.net && answer.value!.status < 400) {
         // команда сменила значение, по которому участника узнают (телефон): прежний токен уже не его — чтения нет
@@ -456,7 +479,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
         const renamed = !!v && got.changes.some((c: Dict) => c.type === v.agg && c.id === p!.id && c.fields?.includes(v.param));
         observations.push(...await reread(sc, named, requests, who, renamed));
       }
-      const reason = s.net ? undefined : `выполнен прямым вызовом — ${s.reason}`;
+      const reason = s.net || s.timer && !refused ? undefined : refused ? s.gap : `выполнен прямым вызовом — ${s.reason}`;
       const step = { ...head, requests, observations, ...(reason && { reason }) };
       steps.push({ ...step, status: stepStatus(step) });
     }

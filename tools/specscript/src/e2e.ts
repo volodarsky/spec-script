@@ -82,9 +82,9 @@ async function main() {
     const env = runnable.length ? await startEnv(id, runnable, progress, c => { close = c; }, main, login, opt.events ? kafkaBrokers() : undefined) : undefined;
     if (env) environment.schema = env.schema;
     const http = env && runner(ir, env, repeat, login), run = http?.run;
-    if (env) progress(`Сервер и база готовы за ${Math.round(performance.now() - began)} мс, сценариев по сети: ${runnable.length}`);
+    if (env) progress(`Сервер и база готовы за ${Math.round(performance.now() - began)} мс, сценариев через сервер: ${runnable.length}`);
     for (const x of selected) {
-      const base = { id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, required: x.steps.every(s => s.net), repeat: repeat(x.id), durationMs: 0, steps: [] };
+      const base = { id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, required: x.required, repeat: repeat(x.id), durationMs: 0, steps: [] };
       if (!x.applicable) { results.push({ ...base, repeat: '', status: 'not_applicable', reason: x.reason }); continue; }
       if (interrupted || fatal) { results.push({ ...base, status: 'skipped', reason: interrupted ? 'прогон прерван' : `прогон остановлен: ${fatal!.split('\n')[0]}` }); continue; }
       try { results.push(await run!(x, runnable.indexOf(x))); }
@@ -102,7 +102,7 @@ async function main() {
     if (fatal) report.add({ code: 'e2e.environment', source: 'e2e', severity: 'error', message: fatal }, `✖ ${fatal}`);
   } finally { if (close) cleanup = await close(); }
   // окружение не запустилось: выбранные сценарии остаются в отчёте и в знаменателе
-  for (const x of selected.slice(results.length)) results.push({ id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, required: x.applicable, repeat: '', durationMs: 0, steps: [],
+  for (const x of selected.slice(results.length)) results.push({ id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, required: x.required, repeat: '', durationMs: 0, steps: [],
     ...(x.applicable ? { status: 'skipped', reason: interrupted ? 'прогон прерван' : 'окружение не запустилось' } : { status: 'not_applicable', reason: x.reason }) });
   process.off('SIGINT', stop); process.off('SIGTERM', stop);
 
@@ -117,7 +117,7 @@ async function main() {
   checksOutcome((checks ?? []).map(c => ({ ...c, check: `вход ${c.scheme}: ${c.check}` })), !opt.scenario);
   checksOutcome((delivery ?? []).map(c => ({ ...c, check: `доставка: ${c.check}` })), !opt.scenario);
   outcome(results, cleanup, interrupted, !!fatal);
-  report.log(`\nСценариев: ${summary.selected} из ${summary.catalog}; по сети: ${summary.applicable}; полностью прошли: ${summary.statuses.passed}` +
+  report.log(`\nСценариев: ${summary.selected} из ${summary.catalog}; через сервер: ${summary.applicable}; полностью прошли: ${summary.statuses.passed}` +
     (summary.passedShare === null ? '' : ` (${Math.floor(summary.passedShare * 1000) / 10}%)`));
   report.log((['failed', 'error', 'partial', 'skipped', 'not_applicable'] as const).filter(s => summary.statuses[s]).map(s => `${NAMES[s]}: ${summary.statuses[s]}`).join('; ') || 'Пропусков и сбоев нет');
   report.log(`Проверено ожиданий: ${summary.expectations.passed + summary.expectations.failed}, расхождений: ${summary.expectations.failed}`);
@@ -148,6 +148,7 @@ const big = (_: string, x: unknown) => typeof x === 'bigint' ? String(x) : x;
 
 // Замечания и ошибки по итогам: первое расхождение сценария, где он записан, как повторить.
 function outcome(results: ScenarioResult[], cleanup: Cleanup, interrupted: boolean, stopped: boolean) {
+  const common = new Map<string, number>();
   for (const r of results) {
     const at = { file: r.source.file, ...(r.source.line && { line: r.source.line }) }, where = `${at.file}${at.line ? ':' + at.line : ''}`;
     const step = r.steps.find(s => s.status === r.status) ?? r.steps[0], many = r.steps.length > 1 && step ? `, шаг ${step.step} ${step.operation}` : '';
@@ -161,9 +162,12 @@ function outcome(results: ScenarioResult[], cleanup: Cleanup, interrupted: boole
     } else if (r.status === 'partial' || r.status === 'skipped') {
       if (r.status === 'skipped' && (stopped || interrupted)) continue;   // причина одна на всех и уже названа
       const reasons = [...new Set(r.steps.map(s => s.reason).filter(Boolean))], message = `${r.id}: проверен не полностью — ${reasons.join('; ') || r.reason || 'нет проверенных ожиданий'}`;
-      report.add({ code: 'e2e.incomplete', source: 'e2e', severity: 'warning', scenario: r.id, location: at, message }, `⚠ ${message}`);
+      // в этих условиях полностью проверить нельзя: таких много и причина общая — одной строкой, поштучно они в JSON
+      if (!r.required) { const why = reasons.join('; ') || r.reason!; common.set(why, (common.get(why) ?? 0) + 1); }
+      report.add({ code: 'e2e.incomplete', source: 'e2e', severity: 'warning', scenario: r.id, location: at, message }, r.required ? `⚠ ${message}` : undefined);
     }
   }
+  for (const [why, n] of common) report.log(`⚠ не полностью, сценариев: ${n} — ${why}`);
   const gaps = results.filter(r => r.required && ['skipped', 'partial'].includes(r.status));
   if (report.strict && (gaps.length || interrupted)) {
     const message = interrupted ? 'прогон прерван' : `проверены не полностью: ${gaps.map(g => g.id).join(', ')}`;
@@ -187,14 +191,14 @@ function kafkaBrokers(): string {
   try { return execFileSync(join(process.env.SPEC_TOOLS!, 'scripts/kafka.sh'), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(); }
   catch (e) { throw new Error(`Kafka не запущена: нужен Docker или SPEC_KAFKA_BROKERS (${String((e as any).stderr ?? (e as Error).message).trim()})`); }
 }
-const SOURCE = { response: 'ответ сервера', api: 'чтение через API', database: 'база', outbox: 'outbox', broker: 'брокер', model: 'сверка с моделью' };
+const SOURCE = { response: 'ответ сервера', api: 'чтение через API', database: 'база', outbox: 'outbox', broker: 'брокер', timer: 'таймер', model: 'сверка с моделью' };
 
 function list(catalog: E2EScenario[], selected: E2EScenario[]) {
   const scenarios = selected.map(x => ({ id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, applicable: x.applicable,
-    required: x.steps.every(s => s.net), ...(x.reason && { reason: x.reason }),
-    steps: x.steps.map(s => ({ operation: s.operation, kind: s.kind, transport: s.net ? 'network' : 'direct', ...(s.reason && { reason: s.reason }) })) }));
-  for (const s of scenarios) report.log(`${s.applicable ? s.required ? '●' : '◐' : '○'} ${s.id}${s.reason ? ` — ${s.reason}` : s.required ? '' : ` — ${s.steps.find(y => y.reason)!.reason}`}`);
-  report.log(`\nСценариев: ${selected.length} из ${catalog.length}; ● по сети: ${scenarios.filter(s => s.required).length}; ◐ часть шагов: ${scenarios.filter(s => s.applicable && !s.required).length}; ○ не через сеть: ${scenarios.filter(s => !s.applicable).length}`);
+    required: x.required, ...(x.reason && { reason: x.reason }),
+    steps: x.steps.map(s => ({ operation: s.operation, kind: s.kind, transport: s.net ? 'network' : s.timer ? 'timer' : 'direct', ...((s.reason ?? s.gap) && { reason: s.reason ?? s.gap }) })) }));
+  for (const s of scenarios) report.log(`${s.applicable ? s.required ? '●' : '◐' : '○'} ${s.id}${s.reason ? ` — ${s.reason}` : s.required ? '' : ` — ${s.steps.find(y => y.reason)?.reason}`}`);
+  report.log(`\nСценариев: ${selected.length} из ${catalog.length}; ● полностью: ${scenarios.filter(s => s.required).length}; ◐ часть шагов: ${scenarios.filter(s => s.applicable && !s.required).length}; ○ не через сервер: ${scenarios.filter(s => !s.applicable).length}`);
   return { schemaVersion: 1, catalog: catalog.length, selected: selected.length, scenarios };
 }
 

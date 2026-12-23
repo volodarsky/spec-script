@@ -82,11 +82,12 @@ test('e2e: оплата и отказ через сеть — полностью
       p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { err += d; }); p.on('close', code => res({ code, out, err }));
     });
     const bin = join(TOOLS, 'bin/specscript.ts'), report = join(dir, 'r');
-    const [a, b, f, m] = await Promise.all([
+    const [a, b, f, m, t] = await Promise.all([
       start([bin, 'e2e', '--http', '--strict', '--json', '--scenario', 'inv/pay-part', '--scenario', 'inv/pay-zero', '--report-dir', report]),
       start([bin, 'e2e', '--strict', '--json', '--scenario', 'inv/pay-zero', '--scenario', 'inv/pay-flow', '--scenario', 'inv/pay-part']),
       start([join(TOOLS, 'src/testdata/e2e-faults.ts'), 'out/model.ir.json']),
       start([bin, 'e2e', '--main', './cmd/vetclinic', '--strict', '--json', ...['inv/pay-zero', 'owner/register', 'owner/register-phone-taken', 'inv/pay-part'].flatMap(x => ['--scenario', x])]),
+      start([bin, 'e2e', '--strict', '--json', ...['appt/remind', 'appt/remind-early', 'vacc/overdue'].flatMap(x => ['--scenario', x])]),
     ]);
     for (const x of [a, b]) {
       assert.equal(x.code, 0, x.out + x.err);
@@ -107,6 +108,13 @@ test('e2e: оплата и отказ через сеть — полностью
     assert.deepEqual(['inv/pay-zero', 'owner/register', 'owner/register-phone-taken', 'inv/pay-part'].map(x => by[x].status), ['passed', 'passed', 'passed', 'skipped']);
     assert.match(by['inv/pay-part'].reason, /зависит от времени/);
     assert.match(by['inv/pay-zero'].repeat, /--main \.\/cmd\/vetclinic/);
+
+    // таймер: проход сервера на часах сценария, после перезапуска — ещё раз; раньше срока запись не тронута
+    assert.equal(t.code, 0, t.out + t.err);
+    const timers = Object.fromEntries(JSON.parse(t.out).result.scenarios.map((x: any) => [x.id, x]));
+    assert.deepEqual(['appt/remind', 'vacc/overdue', 'appt/remind-early'].map(x => [timers[x].status, timers[x].steps[0].transport]), [['passed', 'timer'], ['passed', 'timer'], ['partial', 'timer']]);
+    assert.ok(timers['appt/remind'].steps[0].observations.some((o: any) => o.expectation === 'второй проход ничего не меняет'));
+    assert.ok(timers['appt/remind-early'].steps[0].observations.some((o: any) => o.expectation === 'записи не изменились' && o.status === 'passed'));
 
     assert.equal(f.code, 0, f.err);
     const got = JSON.parse(f.out);

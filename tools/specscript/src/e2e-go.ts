@@ -17,6 +17,7 @@ import type { E2EScenario } from './e2e-plan.ts';
 const RULES = Object.keys((ir as any).rules ?? {}).length > 0;
 const schema = !!loadProfile().storage?.schema;
 const KAFKA = loadProfile().events?.broker === 'kafka';
+const TIMERS = Object.entries(ir.aggregates).flatMap(([t, a]) => Object.entries<any>(a.commands).filter(([, c]) => c.timerRun).map(([c]) => [t, c]));
 const AUTH = !!authSchemes(loadProfile(), ir);
 const open = schema ? 'pg.Open' : 'pgxpool.New';
 
@@ -47,7 +48,7 @@ function directCases(xs: E2EScenario[]) {
     if (!x.flow) return;
     const { vars } = setupOf(x), scs = stepScenarios(x.flow);
     x.steps.forEach((s, n) => {
-      if (s.net) return;
+      if (s.net || s.timer) return;
       const op = scs[n].when ?? scs[n].query ?? scs[n].read;
       const clock = `h.svc.SetClock(specrt.FixedClock(${q(op.at ?? DEFAULT_AT)}))`;
       if (scs[n].when) commands.push(`case "${i}.${n}":\n      ${clock}\n      ${commandCall(scs[n], vars, bq(JSON.stringify(scs[n].when.args)))}`);
@@ -357,7 +358,9 @@ import (
   "time"
 
   ${schema ? '' : '"github.com/jackc/pgx/v5/pgxpool"'}
-  ${KAFKA ? `"strings"\n  "github.com/twmb/franz-go/pkg/kgo"\n  "${MOD}/kafka"` : ''}
+  "log/slog"
+  "strings"
+  ${KAFKA ? `"github.com/twmb/franz-go/pkg/kgo"\n  "${MOD}/kafka"` : ''}
   "${MOD}/api"
   "${MOD}/domain"
   "${MOD}/impl"
@@ -420,7 +423,7 @@ func run() error {
     dec := json.NewDecoder(bufio.NewReader(os.Stdin))
     enc := json.NewEncoder(os.NewFile(3, "ответы"))
     for {
-      var m struct { At *time.Time; Rules map[string]bool; Last map[string]int64; Start bool; Relay *bool }
+      var m struct { At *time.Time; Rules map[string]bool; Last map[string]int64; Start bool; Relay *bool; Timer string }
       if err := dec.Decode(&m); err != nil {
         sctx, cancel := context.WithTimeout(ctx, 5*time.Second)
         defer cancel()
@@ -431,6 +434,17 @@ func run() error {
       if m.Start {
         ${idsStub().includes('NewScenarioIDs') ? 'testIDs.Start(m.Last)' : ''}
         ${RULES ? 'svc.SetRules(testRules(m.Rules))' : ''}
+      }
+      if m.Timer != "" {
+        // один проход, как его начинает domain.RunTimers; ошибки, кроме отказов модели, проход пишет в журнал
+        var problems strings.Builder
+        tlog := slog.New(slog.NewTextHandler(&problems, nil))
+        switch m.Timer {
+        ${TIMERS.map(([t, c]) => `case ${q(`${t}.${c}`)}: domain.Timer${t}${c}(ctx, svc, tlog)`).join('\n        ')}
+        default: tlog.Error("нет прохода " + m.Timer)
+        }
+        _ = enc.Encode(map[string]string{"problems": problems.String()})
+        continue
       }
       if m.Relay != nil { relay(*m.Relay) }
       _ = enc.Encode(map[string]bool{"ok": true})
