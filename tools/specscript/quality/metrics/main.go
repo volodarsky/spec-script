@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"go/ast"
 	"go/format"
@@ -23,8 +24,9 @@ type function struct {
 }
 
 type metrics struct {
-	functions []function
-	bodies    map[string][]string
+	files, lines, bytes int
+	functions           []function
+	bodies              map[string][]string
 }
 
 // Решения в замыканиях относятся к содержащей функции.
@@ -57,24 +59,56 @@ func measure(body *ast.BlockStmt) (complexity, statements int) {
 	return
 }
 
+// К какой части проекта относится файл: код генератора, его тесты из сценариев, ручной код, общий runtime
+// инструментов. Пусто — файл не считаем (тесты, написанные руками, и чужие модули).
+func part(path string) string {
+	name := path[strings.LastIndex(path, "/")+1:]
+	switch {
+	case !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") && !strings.HasPrefix(name, "zz_"):
+		return ""
+	case strings.HasPrefix(path, "third_party/specscript/"):
+		return "runtime"
+	case strings.HasPrefix(path, "third_party/"):
+		return ""
+	case strings.HasPrefix(name, "zz_") && (strings.HasPrefix(path, "tests/") || strings.HasSuffix(name, "_test.go")):
+		return "generatedTests"
+	case strings.HasPrefix(name, "zz_"):
+		return "generated"
+	}
+	return "handwritten"
+}
+
 func scan(dir string) (metrics, error) {
+	return scanPart(dir, func(path string) bool {
+		name := path[strings.LastIndex(path, "/")+1:]
+		return !strings.HasPrefix(path, "third_party/") && strings.HasPrefix(name, "zz_") && strings.HasSuffix(name, ".go") && !strings.HasSuffix(name, "_test.go")
+	})
+}
+
+func scanPart(dir string, want func(path string) bool) (metrics, error) {
 	m := metrics{bodies: make(map[string][]string)}
 	err := fs.WalkDir(os.DirFS(dir), ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if d.IsDir() {
-			if d.Name() == "vendor" || d.Name() == "third_party" || d.Name() == "node_modules" {
+			if d.Name() == "vendor" || d.Name() == "node_modules" {
 				return fs.SkipDir
 			}
 			return nil
 		}
-		name := d.Name()
-		if !strings.HasPrefix(name, "zz_") || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+		if !want(path) {
 			return nil
 		}
+		text, err := os.ReadFile(filepath.Join(dir, path))
+		if err != nil {
+			return err
+		}
+		m.files++
+		m.bytes += len(text)
+		m.lines += bytes.Count(text, []byte("\n"))
 		set := token.NewFileSet()
-		file, err := parser.ParseFile(set, filepath.Join(dir, path), nil, parser.SkipObjectResolution)
+		file, err := parser.ParseFile(set, filepath.Join(dir, path), text, parser.SkipObjectResolution)
 		if err != nil {
 			return err
 		}
@@ -102,7 +136,45 @@ func scan(dir string) (metrics, error) {
 	return m, err
 }
 
+// Сводка части для quality --metrics
+type summary struct {
+	Files         int `json:"files"`
+	Lines         int `json:"lines"`
+	Bytes         int `json:"bytes"`
+	Functions     int `json:"functions"`
+	ComplexityP95 int `json:"complexityP95"`
+	ComplexityMax int `json:"complexityMax"`
+	Copies        int `json:"copies"` // повторы одинаковых тел от десяти операторов
+}
+
+func printJSON(dir string) error {
+	out := make(map[string]summary)
+	for _, name := range []string{"generated", "generatedTests", "handwritten", "runtime"} {
+		m, err := scanPart(dir, func(path string) bool { return part(path) == name })
+		if err != nil {
+			return err
+		}
+		s := summary{Files: m.files, Lines: m.lines, Bytes: m.bytes, Functions: len(m.functions)}
+		if n := len(m.functions); n > 0 {
+			s.ComplexityP95, s.ComplexityMax = m.functions[n/20].complexity, m.functions[0].complexity
+		}
+		for _, g := range m.bodies {
+			s.Copies += len(g) - 1
+		}
+		if m.files > 0 {
+			out[name] = s
+		}
+	}
+	return json.NewEncoder(os.Stdout).Encode(out)
+}
+
 func main() {
+	if len(os.Args) == 3 && os.Args[1] == "--json" {
+		if err := printJSON(os.Args[2]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if len(os.Args) < 2 {
 		log.Fatal("укажите каталог сгенерированного Go")
 	}

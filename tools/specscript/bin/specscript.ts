@@ -9,7 +9,7 @@
 //   specscript analyze [--json]  достижимость состояний и противоречия
 //   specscript explore [--scenario id] [--command Агрегат.Команда] [--seed S] [--budget N] [--depth N] [--go | --postgres] [--mutants [--only id,…]] [--save файл] [--replay файл] [--json]  поиск контрпримеров
 //   specscript contexts [--json]  зависимости и разрешения бизнес-контекстов
-//   specscript quality [--strict] [--json] [--against <отчёт.json>]   статический анализ Go и клиента TypeScript
+//   specscript quality [--strict] [--json] [--metrics] [--against <отчёт.json>]   статический анализ Go и клиента TypeScript
 //   specscript lint [--json]   подписи и повторяющиеся условия
 //   specscript fmt [--check|--write] [--json] [файлы...]   форматирование TypeSpec и сценариев
 //   specscript render    читаемый вид: out/README.md (содержание), model.md, scenarios.md, schema.md, api.md

@@ -1,6 +1,7 @@
 // Сравнение двух отчётов без доступа к репозиторию или файлам прежней генерации.
 import { readFileSync } from 'node:fs';
 import type { Diagnostic } from './diagnostics.ts';
+import type { Metrics } from './quality-metrics.ts';
 
 export type Check = {
   name: string;
@@ -8,7 +9,7 @@ export type Check = {
   scope: string[];
   status: 'passed' | 'failed' | 'missing' | 'partial' | 'not-applicable';
 };
-type Run = { checks: Check[]; diagnostics: readonly Diagnostic[] };
+type Run = { checks: Check[]; diagnostics: readonly Diagnostic[]; metrics?: Metrics };
 
 function validCheck(c: Check) {
   return typeof c?.name === 'string' && (c.version === null || typeof c.version === 'string') &&
@@ -35,7 +36,7 @@ export function readBaseline(path: string): Run {
       !Array.isArray(checks) || !checks.length || !checks.every(validCheck) ||
       !Array.isArray(r.diagnostics) || !r.diagnostics.every(validIssue))
     throw new Error('нужен отчёт specscript quality --json версии 1');
-  return { checks, diagnostics: r.diagnostics };
+  return { checks, diagnostics: r.diagnostics, ...(r.result.metrics ? { metrics: r.result.metrics } : {}) };
 }
 
 function complete(run: Run, check?: Check) {

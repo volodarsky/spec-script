@@ -9,6 +9,7 @@ import { reportFor, type Diagnostic } from './diagnostics.ts';
 import { goChecksums } from './generation.ts';
 import { loadProfile, projectOf, type Profile } from './rel.ts';
 import { checkArtifacts } from './quality-artifacts.ts';
+import { changesText, compareMetrics, measure, metricsText, type Metrics, type MetricsComparison } from './quality-metrics.ts';
 import { compareQuality, readBaseline, type Check } from './quality-diff.ts';
 
 const args = process.argv.slice(2);
@@ -166,13 +167,14 @@ async function sdkChecks(cfg: NonNullable<Profile['api']>['ts']) {
   } catch (e) { fail(lint, String(e)); }
 }
 
-const params = args.filter(a => a !== '--json' && a !== '--strict');
+const params = args.filter(a => !['--json', '--strict', '--metrics'].includes(a));
+let metrics: Metrics | undefined, metricsDiff: MetricsComparison | undefined;
 let comparison: ReturnType<typeof compareQuality> | undefined;
 async function main() {
   let base;
   if (params.length) {
     if (params.length !== 2 || params[0] !== '--against' || !params[1] || params[1].startsWith('-'))
-      return report.error('quality [--strict] [--json] [--against <отчёт.json>]', 'cli', 'cli.option');
+      return report.error('quality [--strict] [--json] [--metrics] [--against <отчёт.json>]', 'cli', 'cli.option');
     try { base = readBaseline(params[1]); }
     catch (e) { return report.error(e, 'quality', 'quality.baseline', params[1]); }
   }
@@ -189,6 +191,10 @@ async function main() {
       return file => (rule, reason, line, column) => fail(c, reason, { file, line, column }, rule);
     });
     if (base) comparison = compareQuality(base, { checks, diagnostics: report.diagnostics });
+    if (args.includes('--metrics')) {
+      metrics = measure(dir, profile.api?.ts);
+      if (base) metricsDiff = compareMetrics(base.metrics, metrics);
+    }
   } catch (e) { report.error(e, 'quality', 'quality.failed'); }
 }
 await main();
@@ -202,6 +208,8 @@ if (comparison) {
   if (skipped.length) report.log(`Без сравнения — ${skipped.join(', ')}`);
 }
 if (process.env.SPEC_VERIFY_GAPS && gaps.length) appendFileSync(process.env.SPEC_VERIFY_GAPS, gaps.join('\n') + '\n');
-report.finish({ result: { checks, comparison } });
+if (metrics) metricsText(metrics).forEach(l => report.log(l));
+if (metricsDiff) changesText(metricsDiff).forEach(l => report.log(l));
+report.finish({ result: { checks, comparison, ...(metrics ? { metrics } : {}), ...(metricsDiff ? { metricsComparison: metricsDiff } : {}) } });
 if (verify && !report.summary.errors && checks.some(c => c.name === 'tsc' && ['partial', 'missing'].includes(c.status)))
   process.exitCode = 2;

@@ -35,3 +35,15 @@ func TestScan(t *testing.T) {
 		}
 	}
 }
+
+func TestPart(t *testing.T) {
+	for path, want := range map[string]string{
+		"domain/zz_a.go": "generated", "tests/zz_a_test.go": "generatedTests", "tests/zz_kit.go": "generatedTests",
+		"impl/effects.go": "handwritten", "cmd/app/main.go": "handwritten", "impl/effects_test.go": "",
+		"third_party/specscript/kit/a.go": "runtime", "third_party/other/a.go": "", "go.mod": "",
+	} {
+		if got := part(path); got != want {
+			t.Errorf("%s: %q, нужно %q", path, got, want)
+		}
+	}
+}

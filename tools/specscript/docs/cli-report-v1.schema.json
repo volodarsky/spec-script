@@ -78,6 +78,14 @@
         "type": "object", "required": ["checks"],
         "properties": {
           "checks": { "type": "array", "items": { "$ref": "#/definitions/qualityCheck" } },
+          "metrics": { "type": "object", "required": ["model", "environment", "parts", "build"], "properties": {
+            "model": { "type": ["string", "null"] },
+            "environment": { "type": "object", "required": ["go", "platform", "cpu"] },
+            "parts": { "type": "object", "additionalProperties": { "type": "object", "required": ["files", "lines", "bytes"], "additionalProperties": { "$ref": "#/definitions/count" } } },
+            "build": { "type": "object", "required": ["runs", "medianMs"], "properties": { "runs": { "type": "array", "items": { "$ref": "#/definitions/count" } }, "medianMs": { "$ref": "#/definitions/count" } } }
+          } },
+          "metricsComparison": { "type": "object", "properties": { "skipped": { "type": "string" },
+            "changes": { "type": "array", "items": { "type": "object", "required": ["part", "metric", "before", "after"] } } } },
           "comparison": {
             "type": "object", "required": ["added", "removed", "skipped"],
             "properties": {

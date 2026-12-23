@@ -111,7 +111,7 @@ specscript migrate strict [--write] [--json] # сценарии 1.16 и рань
 specscript migrate addresses [--write] [--json] # номера проверок и веток в mutations.yaml (1.24 и раньше) — в адреса
 specscript migrate decorators [--write] [--json] # убранные декораторы модели (@ownKey, @externalId, @check) — в их замены
 specscript init <каталог> <имя> <go-модуль>   # новый проект; specscript version — версия инструментов
-specscript quality [--strict] [--json] [--against <отчёт.json>]  # проверка кода, контрактов и документации
+specscript quality [--strict] [--json] [--metrics] [--against <отчёт.json>]  # проверка кода, контрактов и документации
 specscript verify [--strict|--ci] # всё: сценарии напрямую, через HTTP, на Postgres и Kafka в Docker; детерминизм
                                  #   включает quality, дополнительные линтеры — при наличии
 ```

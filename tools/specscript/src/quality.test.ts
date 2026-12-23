@@ -1,12 +1,13 @@
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Ajv } from 'ajv';
 import { compareQuality, type Check } from './quality-diff.ts';
+import { compareMetrics, type Metrics } from './quality-metrics.ts';
 import type { Diagnostic } from './diagnostics.ts';
 
 const tools = fileURLToPath(new URL('../', import.meta.url));
@@ -131,4 +132,31 @@ test('quality: без зависимости хуков tsc проверяет �
     assert.deepEqual(tsc.scope, ['sdk/zz_api.ts', 'sdk/zz_labels.ts']);
     assert.equal(doc.result.checks.find((c: Check) => c.name === 'eslint').scope.length, 3);
   }
+});
+
+test('quality --metrics: части отдельно, исходники и каталог не меняются, сравнение на той же модели', t => {
+  const dir = project(t, true);
+  writeFileSync(join(dir, 'svc/zz_generation.json'), JSON.stringify({ version: 1, model: 'm1', files: {} }));
+  mkdirSync(join(dir, 'svc/impl'));
+  writeFileSync(join(dir, 'svc/impl/own.go'), 'package impl\n\nfunc Own(x bool) int {\n\tif x {\n\t\treturn 1\n\t}\n\treturn 0\n}\n');
+  const first = quality(dir, ['--metrics']);
+  const m = first.result.metrics;
+  assert.deepEqual(Object.keys(m.parts).sort(), ['generated', 'handwritten', 'sdk']);
+  assert.deepEqual([m.parts.generated.functions, m.parts.handwritten.complexityMax, m.parts.sdk.files, m.model], [1, 2, 2, 'm1']);
+  assert.equal(m.build.runs.length, 5);
+  assert.deepEqual(readdirSync(join(dir, 'svc')).sort(), ['go.mod', 'impl', 'zz_generation.json', 'zz_probe.go']);
+  writeFileSync(join(dir, 'base.json'), JSON.stringify(first));
+  writeFileSync(join(dir, 'svc/zz_probe.go'), clean + 'func G() int { return 1 }\n');
+  const next = quality(dir, ['--metrics', '--against', 'base.json']).result.metricsComparison;
+  assert.deepEqual(next.changes.filter((c: any) => c.metric === 'functions'), [{ part: 'generated', metric: 'functions', before: 1, after: 2 }]);
+  assert.ok(next.changes.every((c: any) => c.part === 'generated' || c.part === 'build'));
+  assert.equal(quality(dir, []).result.metrics, undefined);
+});
+
+test('compareMetrics: другая модель не сравнивается; время — только вне разброса и в том же окружении', () => {
+  const m = (runs: number[], go = 'go1', model: string | null = 'a'): Metrics => ({ model, environment: { go, platform: 'p', cpu: 'c' }, parts: {}, build: { runs, medianMs: runs[1] } });
+  assert.deepEqual(compareMetrics(m([10, 11, 12]), m([12, 13, 14])), { changes: [] });
+  assert.deepEqual(compareMetrics(m([10, 11, 12]), m([20, 21, 22])), { changes: [{ part: 'build', metric: 'medianMs', before: 11, after: 21 }] });
+  assert.deepEqual(compareMetrics(m([10, 11, 12]), m([20, 21, 22], 'go2')), { changes: [] });
+  for (const before of [undefined, m([1, 2, 3], 'go1', 'b'), m([1, 2, 3], 'go1', null)]) assert.ok('skipped' in compareMetrics(before, m([1, 2, 3])));
 });
