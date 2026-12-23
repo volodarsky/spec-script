@@ -18,6 +18,8 @@ export const ruleNode = (ir: IR, type: string, rule: string) => {
   const a = ir.aggregates[type];
   return Object.hasOwn(a.fields, rule) || Object.hasOwn(a.derived ?? {}, rule) ? `${type}.@rule.${rule}` : `${type}.${rule}`;
 };
+// поля, которые при создании записи заполняет сам сервис: номер по шаблону (@number)
+export const numberedFields = (ir: IR, type: string) => Object.entries<any>(ir.aggregates[type].fields).filter(([, f]) => f.number).map(([k]) => k);
 const names = (expr: string): string[] => { try { return [...new Set(freeIdentifiers(expr).map(x => x.name))]; } catch { return []; } };
 const operationOf = (site: string) => /^(\w+)\.(\w+)(?=[.#])/.exec(site);
 
@@ -104,12 +106,13 @@ export function consequences(ir: IR, targets: { target: string; kind: string }[]
       transitions: [], writes: [], columns: [], events: [], limits: externalRules(ir, c?.guards ?? []), ...(ir.commandSources?.[target] ? { location: ir.commandSources[target].declaration } : {}) };
     if (kind !== 'command') return [{ ...base, kind: kind as 'view' | 'read' }];
     const writes = new Set<string>(), events = new Set<string>(), transitions = new Map<string, string[]>();
+    if (c.factory) for (const f of ['id', ...numberedFields(ir, type)]) writes.add(`${type}.${f}`);
     for (const b of c.branches) {
       const to = b.to ?? (c.factory ? undefined : 'same');
       if (to) transitions.set(to, c.factory ? [] : c.from);
       if (b.to || c.factory) writes.add(`${type}.${a.stateField}`);
       for (const f of [...Object.keys(b.set ?? {}), ...createsOf(b).flatMap((x: any) => (x.backlink ? [x.backlink] : []))]) writes.add(`${type}.${f}`);
-      for (const x of createsOf(b) as any[]) for (const f of ['id', ir.aggregates[x.aggregate].stateField, ...(x.link ? [x.link] : []), ...(x.copy ?? []), ...Object.keys(x.set ?? {})]) writes.add(`${x.aggregate}.${f}`);
+      for (const x of createsOf(b) as any[]) for (const f of ['id', ir.aggregates[x.aggregate].stateField, ...(x.link ? [x.link] : []), ...(x.copy ?? []), ...Object.keys(x.set ?? {}), ...numberedFields(ir, x.aggregate)]) writes.add(`${x.aggregate}.${f}`);
       for (const e of branchEmissions(type, b)) events.add(e.event);
     }
     const agent = agentParams(c), calls = [...new Set<string>(c.branches.flatMap((b: any) => [...b.invokes, ...eachesOf(b)].map((i: any) => `${relOrMany(a, c, i.relation)?.aggregate}.${i.command}`)))];

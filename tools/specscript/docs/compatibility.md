@@ -64,6 +64,7 @@
 | `cli.option` | cli | ошибка | Неизвестная опция, лишний или недостающий аргумент, несовместимые флаги. |  |
 | `profile.invalid` | profile | ошибка | `profile.yaml` не прочитан или не прошёл проверку. |  |
 | `contexts.invalid` | profile | ошибка | Неверный раздел `contexts` в `profile.yaml`. |  |
+| `handlers.invalid` | profile | ошибка | Неверный или устаревший раздел `handlers` в `profile.yaml`: нет события, команды, поля или файла. |  |
 | `model.compile` | model | ошибка | Сбой сборки модели вне проверок TypeSpec и SpecScript. |  |
 | `model.sample-id` | model | ошибка | Значение в образце модели неверно: id не того вида, момент или сумма с `@scale`. |  |
 | `model.sample` | model | ошибка | Образец статуса нарушает инвариант. |  |

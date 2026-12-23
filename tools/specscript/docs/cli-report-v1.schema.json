@@ -214,6 +214,7 @@
         "properties": {
           "field": { "type": "string", "description": "цель, как передана; с 1.25.0 — ещё правило, команда, колонка" },
           "target": { "enum": ["field", "rule", "command", "column"] }, "fields": { "$ref": "#/definitions/strings" }, "limits": { "$ref": "#/definitions/strings" },
+          "handlers": { "type": "array", "items": { "type": "object", "required": ["on", "file"], "properties": { "on": { "type": "string" }, "file": { "type": "string" }, "changes": { "$ref": "#/definitions/strings" }, "note": { "type": "string" } } } },
           "operations": { "type": "array", "items": {
             "type": "object", "required": ["operation", "kind", "roles", "uses", "errors", "transitions", "writes", "columns", "events", "limits"],
             "properties": {

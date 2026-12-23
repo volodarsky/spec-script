@@ -47,3 +47,5 @@ api:
   allowed: true
 journal: true
 render: { html: true }   # читаемый вид ещё и в HTML (out/html/)
+handlers:
+  - { on: Case.Remark, file: go/impl/effects.go, note: "порт вызывается, данные не меняются" }

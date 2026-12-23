@@ -88,3 +88,9 @@ contexts:
     allow:
       Booking: [read, call]
       Visits: [read, create, call]
+
+# Код вне модели: на что отвечает, где лежит, что меняет (показывает specscript impact).
+handlers:
+  - on: Invoice.PayByInsurance
+    file: go/impl/effects.go
+    note: спрашивает страховую, покрывает ли полис сумму; данные не меняет

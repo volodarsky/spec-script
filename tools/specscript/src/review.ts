@@ -61,7 +61,7 @@ async function review() {
   }
   if (command === 'impact') {
     const profile = loadProfile();
-    const result = impact(ir, params[0], examples, profile.storage?.kind === 'postgres' ? buildRel(ir, profile) : undefined);
+    const result = impact(ir, params[0], examples, profile.storage?.kind === 'postgres' ? buildRel(ir, profile) : undefined, profile.handlers);
     const via = { reads: 'читает', writes: 'записывает', calls: 'вызывает' };
     log(`Возможное влияние ${result.field} по модели:`);
     if (!result.affected.length) log(result.target === 'command' ? '  другие команды её не вызывают' : '  не используется');
@@ -71,6 +71,8 @@ async function review() {
     }
     if (result.operations.length) log('\nЧто делают эти операции:');
     consequenceText(result.operations).forEach(l => log(l));
+    if (result.handlers.length) log('\nРучной код (profile.yaml: handlers):');
+    for (const h of result.handlers) log(`  ${h.on} — ${h.file}${h.changes ? `; меняет: ${h.changes.join(', ')}` : ''}${h.note ? `; ${h.note}` : ''}`);
     for (const l of result.limits) log(`Граница анализа: ${l}`);
     return result;
   }

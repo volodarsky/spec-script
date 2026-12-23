@@ -3,6 +3,7 @@ import { relative, resolve } from 'node:path';
 import { compile, formatDiagnostic, getSourceLocation, NodeHost, NoTarget, type Diagnostic, type DiagnosticTarget } from '@typespec/compiler';
 import { buildIR } from './ir.ts';
 import { builtinErrorLabels } from './builtin-errors.ts';
+import { checkHandlers } from './handlers.ts';
 import { buildRel, loadProfile, projectOf, retiredKeys, type Profile } from './rel.ts';
 import { checkContexts } from './contexts.ts';
 import { serviceNameProblems, storeNameProblems } from './go-names.ts';
@@ -81,6 +82,8 @@ export async function compileModel(report: Report, main?: string, out?: string, 
     if (process.env.SPECSCRIPT_DUAL_PARSE) dualReads(ir);
     const contexts = profile.contexts !== undefined || report.command === 'contexts'
       ? checkContexts(ir, targets, profile.contexts, report, position) : undefined;
+    try { checkHandlers(ir as IR, profile.handlers); }
+    catch (e) { report.error(e, 'profile', 'handlers.invalid', 'profile.yaml'); return; }
     // Для обзора сохраняем и разрешённые, и запрещённые рёбра. При ошибке
     // никакой потребитель модели не должен получить новый снимок IR.
     if (report.summary.errors && (report.command !== 'contexts' || out)) return;

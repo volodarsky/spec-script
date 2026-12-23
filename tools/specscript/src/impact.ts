@@ -7,7 +7,8 @@ import type { Example, Examples } from './review-model.ts';
 import type { SourcePoint } from './command-ir.ts';
 import { InputError } from './diagnostics.ts';
 import type { Rel } from './rel.ts';
-import { consequences, consumerOf, fieldColumns, ruleLinks, ruleNode, ruleSites } from './impact-effects.ts';
+import type { Handler } from './handlers.ts';
+import { consequences, consumerOf, fieldColumns, numberedFields, ruleLinks, ruleNode, ruleSites } from './impact-effects.ts';
 
 type Kind = 'command' | 'derived' | 'invariant' | 'check' | 'view' | 'read' | 'index' | 'rule';
 type Edge = { target: string; kind: Kind; via: 'reads' | 'writes' | 'calls' };
@@ -77,7 +78,7 @@ function graph(ir: IR) {
       // постусловия (@ensures) — тоже потребители: читают запись до и после команды (связей в них нет)
       expressions(sites(o => o.kind === 'ensures' && o.name!.startsWith(`${name}.`)));
       if (!cmd.factory) read(`${type}.${agg.stateField}`);
-      else write(`${type}.id`);
+      else for (const f of ['id', ...numberedFields(ir, type)]) write(`${type}.${f}`);
       for (const [bi, b] of cmd.branches.entries()) {
         if (b.to || cmd.factory) write(`${type}.${agg.stateField}`);
         for (const k of Object.keys(b.set ?? {})) write(`${type}.${k}`);
@@ -91,7 +92,7 @@ function graph(ir: IR) {
           expressions(sites(o => o.kind === 'command' && o.name === name && o.branch === bi && o.create === ci), true);
           for (const k of cr.copy ?? []) read(`${type}.${k}`);
           const copiedParams = cmd.factory ? [] : Object.keys(cmd.params).filter(k => Object.hasOwn(other.fields, k));
-          for (const k of ['id', other.stateField, cr.link, ...(cr.copy ?? []), ...copiedParams, ...Object.keys(cr.set ?? {})])
+          for (const k of ['id', other.stateField, cr.link, ...(cr.copy ?? []), ...copiedParams, ...Object.keys(cr.set ?? {}), ...numberedFields(ir, cr.aggregate)])
             if (k) write(`${cr.aggregate}.${k}`);
           if (cr.backlink) {
             if (agg.fields[cr.backlink].type === 'list') read(`${type}.${cr.backlink}`);
@@ -129,7 +130,7 @@ export function relatedCommands(ir: IR, changed: string[], examples: Examples, b
 
 export type ImpactTarget = 'field' | 'rule' | 'command' | 'column';
 // Цель: поле или @derived, правило (@rule), команда, колонка таблицы (table.column — обратный путь к полям).
-export function impact(ir: IR, name: string, examples: Examples, rel?: Rel) {
+export function impact(ir: IR, name: string, examples: Examples, rel?: Rel, handlers: Handler[] = []) {
   const [type, key] = name.split('.'), a = ir.aggregates[type], columns = rel && fieldColumns(rel);
   const fail = (message: string): never => { throw new InputError({ code: 'impact.target', source: 'review', severity: 'error', message }); };
   let kind: ImpactTarget, starts: string[];
@@ -164,7 +165,10 @@ export function impact(ir: IR, name: string, examples: Examples, rel?: Rel) {
   }
   const list = [...affected.values()];
   const operations = consequences(ir, [...(kind === 'command' ? [{ target: name, kind: 'command' }] : []), ...list], seen, resolvedExpressions(ir), columns);
-  const sql = Object.keys(rel?.sql ?? {}), events = operations.some(o => o.events.length);
-  const limits = [...(sql.length ? [`SQL проекта не разобран: ${sql.join(', ')}`] : []), ...(events ? ['обработчики событий вне модели не видны'] : [])];
-  return { field: name, target: kind, ...(kind === 'column' ? { fields: starts } : {}), affected: list, operations, limits };
+  // обработчик относится к делу, если отвечает на операцию или её событие либо меняет одно из затронутых полей
+  const events = [...new Set(operations.flatMap(o => o.events))], names = new Set([...events, ...operations.map(o => o.operation)]);
+  const related = handlers.filter(h => names.has(h.on) || h.changes?.some(c => seen.has(c)));
+  const sql = Object.keys(rel?.sql ?? {}), silent = events.filter(e => !handlers.some(h => h.on === e));
+  const limits = [...(sql.length ? [`SQL проекта не разобран: ${sql.join(', ')}`] : []), ...(silent.length ? [`обработчики событий не описаны (handlers в profile.yaml): ${silent.join(', ')}`] : [])];
+  return { field: name, target: kind, ...(kind === 'column' ? { fields: starts } : {}), affected: list, operations, handlers: related, limits };
 }

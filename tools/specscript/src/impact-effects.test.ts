@@ -10,6 +10,8 @@ import { impact } from './impact.ts';
 import { fieldColumns, ruleSites } from './impact-effects.ts';
 import { loadIR } from './lib.ts';
 import { buildRel } from './rel.ts';
+import { checkHandlers } from './handlers.ts';
+import { fingerprint } from './generation.ts';
 
 const TOOLS = join(import.meta.dirname, '..'), VET = join(TOOLS, '../../examples/vetclinic'), LAB = join(TOOLS, '../lab');
 const validate = new Ajv().compile(JSON.parse(readFileSync(join(TOOLS, 'docs/cli-report-v1.schema.json'), 'utf8')));
@@ -77,4 +79,27 @@ test('граница: параметр, который обрабатывает 
   assert.ok(limits.length, 'в lab есть команды с кодом агента');
   // без Postgres колонок нет, остальное — есть
   assert.deepEqual(impact(ir, limits[0], new Map()).operations[0].columns, []);
+});
+
+test('handlers: обработчик виден у события, команды и поля; без записи — граница; устаревшее — ошибка; на генерацию не влияет', () => {
+  const ir = loadIR(join(VET, 'out/model.ir.json')), file = 'go/impl/effects.go';
+  const list = checkHandlers(ir, [{ on: 'InvoicePaid', file, changes: ['Invoice.number', 'чек в кассе'] }, { on: 'Visit.Complete', file, note: 'печать' }], VET);
+  const at = (t: string) => impact(ir, t, new Map(), undefined, list);
+  assert.deepEqual(at('Invoice.withinChange').handlers.map(h => h.on), ['InvoicePaid']);
+  assert.deepEqual(at('Invoice.number').handlers.map(h => h.on), ['InvoicePaid', 'Visit.Complete']);
+  assert.deepEqual(at('Clinic.phone').handlers, []);
+  // InvoicePaid описан, PaymentReceived — нет
+  assert.ok(at('Invoice.withinChange').limits.some(l => /не описаны.*: PaymentReceived$/.test(l)), JSON.stringify(at('Invoice.withinChange').limits));
+  const error = (h: unknown) => { try { checkHandlers(ir, h, VET); return ''; } catch (e) { return (e as Error).message; } };
+  for (const [h, re] of [[{ on: 'Nope', file }, /нет события Nope/], [{ on: 'Invoice.Nope', file }, /нет команды Invoice\.Nope/], [{ on: 'InvoicePaid', file: 'go/impl/gone.go' }, /нет файла go\/impl\/gone\.go/],
+    [{ on: 'InvoicePaid', file: 'go/impl' }, /нет файла/], [{ on: 'InvoicePaid', file: '../x.go' }, /внутри него/], [{ on: 'InvoicePaid', file, changes: ['Invoice.nope'] }, /нет поля Invoice\.nope/],
+    [{ on: 'InvoicePaid', file, what: 1 }, /«what»/], ['InvoicePaid', /нужна запись/]] as const) assert.match(error([h]), re);
+  assert.match(error({}), /нужен список/);
+  assert.match(error([{ on: 'InvoicePaid', file }, { on: 'InvoicePaid', file: './go/impl/effects.go' }]), /уже записаны/);
+  // все ошибки сразу
+  assert.equal(error([{ on: 'Nope', file: 'nope' }]).split('\n').length, 2);
+  assert.equal(fingerprint(ir, { storage: {}, handlers: list as any }), fingerprint(ir, { storage: {} }));
+  // запись ветклиники — через CLI
+  assert.deepEqual(json(VET, 'Invoice.PayByInsurance').result.handlers.map((h: any) => h.on), ['Invoice.PayByInsurance']);
+  assert.match(cli(VET, 'Invoice.PayByInsurance').out, /Ручной код .*\n  Invoice\.PayByInsurance — go\/impl\/effects\.go; спрашивает страховую/);
 });
