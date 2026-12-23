@@ -104,7 +104,7 @@ if (profile.storage?.kind === 'postgres') {
       ...t.columns.filter(c => !(t.hosted && c.hostKey)).map(c => `| ${code(c.name)} | ${typeOf(c)} | ${c.nullable || t.hosted ? 'да' : 'нет'} | ${cell(fieldOf(t, c))} | ${cell(rules(t, c))} |`), ...sys].join('\n'));
     const ix = [...t.indexes.map(cols => `- ${code(indexName(t.name, cols))} — поиск по ${cols.map(code).join(', ')}`),
       ...(t.unique ?? []).map(u => `- ${code(uniqueName(t.name, u.columns))} — **уникально** ${u.columns.map(code).join(', ')}; нарушение — ошибка «${L(u.error, u.error)}»`)];
-    for (const x of t.extras ?? []) ix.push(`- ${code(x.name)} — ${x.kind === 'unique' ? `**уникально** (нарушение — ошибка «${L(x.error!, x.error!)}»)` : x.kind === 'check' ? 'проверка' : 'поиск'}: ${code(x.create.replace(/^.*? ON \w+ |^ALTER TABLE \w+ ADD CONSTRAINT \w+ /, '').replace(/;$/, ''))}`);
+    for (const x of t.extras ?? []) ix.push(`- ${code(x.name)} — ${x.kind === 'unique' ? `**уникально** (нарушение — ошибка «${L(x.error!, x.error!)}»)` : x.kind === 'check' ? 'проверка' : x.kind === 'sequence' ? 'последовательность номеров' : x.kind === 'seed' ? 'строки справочника' : 'поиск'}: ${code(x.create.replace(/^.*? ON \w+ |^ALTER TABLE \w+ ADD CONSTRAINT \w+ /, '').replace(/;$/, ''))}`);
     if (ix.length) body.push(`**${t.extras?.length ? 'Индексы и ограничения' : 'Индексы'}:**\n` + ix.join('\n'));
     if (t.noDelete) body.push('**Строки не удаляются** (`@noDelete`): триггеры `specscript_no_delete` и `specscript_no_truncate` запрещают DELETE и TRUNCATE.');
     body.push(toTop);

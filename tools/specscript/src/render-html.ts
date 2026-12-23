@@ -101,7 +101,7 @@ function page(md: string): string {
           const mark = t.text.split('\n').map(l => l.trim()).find(l => l.startsWith('%% specscript:'));
           if (mark?.startsWith(MARK_STATUS)) { diagrams++; return statusHtml(ir(), mark.slice(MARK_STATUS.length).trim(), book().pages.flatMap(p => p.steps ?? [p]), witnesses(), reachability(ir(), analyzed(), mark.slice(MARK_STATUS.length).trim())) + '\n'; }
           if (mark === MARK_CONCEPTS) { diagrams++; return conceptHtml(concepts(ir(), profile.contexts)) + '\n'; }
-          if (mark === MARK_ER) { diagrams++; return erHtml(buildRel(ir(), profile), (k, f) => ir().labels?.[k] ?? f) + '\n'; }
+          if (mark === MARK_ER) { diagrams++; return erHtml(buildRel(ir(), profile), (k, f) => ir().labels?.[k] ?? f, ir()) + '\n'; }
           return `<pre><code class="language-mermaid">${esc(t.text)}</code></pre>\n`;
         }
         return false;

@@ -18,6 +18,7 @@ import { scenariosMarkdown } from './reading/markdown.ts';
 import { statusGraph, outcomes } from './reading/status.ts';
 import { flowSvg, wrap } from './reading/diagrams.ts';
 import { apiReader } from './reading/reader.ts';
+import { columnUses } from './reading/column-uses.ts';
 import { statusHtml, erHtml, erEdges, erTables } from './reading/model-views.ts';
 import { buildRel } from './rel.ts';
 import { concepts } from './reading/concepts.ts';
@@ -551,7 +552,7 @@ test('модель и ER: все таблицы агрегата, обратны
     const profile = loadProfile(ROOT(project + '/profile.yaml'));
     const rel = buildRel(loadIR(ROOT(project + '/out/model.ir.json')), profile);
     const read = (file: string) => readFileSync(ROOT(project + '/out/' + file), 'utf8');
-    const model = read('model.md'), schema = read('schema.md'), html = read('html/schema.html');
+    const model = read('model.md'), schema = read('schema.md'), html = read('html/schema.html'), modelHtml = read('html/model.html');
     const section = (doc: string, id: string) => doc.split(`<a id="${id}"></a>`)[1].split('<a id="')[0];
     for (const agg of new Set(rel.tables.map(t => t.aggregate))) {
       const links = section(model, agg.toLowerCase()).matchAll(/\(schema\.md#t-(\w+)\)/g);
@@ -562,7 +563,10 @@ test('модель и ER: все таблицы агрегата, обратны
       const cards = html.split(`id="er-${name}"`);
       assert.equal(cards.length, 2, name);
       const card = cards[1].split('</section>')[0];
-      assert.deepEqual([...card.matchAll(/href="model\.html#(\w+)"/g)].map(m => m[1]).sort(), expected, name);
+      const owners = card.split('class="er-owners"')[1]?.split('</p>')[0] ?? '';   // ниже — запросы и кто использует колонки
+      assert.deepEqual([...owners.matchAll(/href="model\.html#(\w+)"/g)].map(m => m[1]).sort(), expected, name);
+      // у каждой ссылки на операцию есть цель в книге модели
+      for (const [, id] of card.matchAll(/href="model\.html#([^"]+)"/g)) assert.ok(modelHtml.includes(`id="${id}"`), `${name}: ${id}`);
       if (expected.length) {
         const links = section(schema, 't-' + name).matchAll(/\(model\.md#(\w+)\)/g);
         assert.deepEqual([...links].map(m => m[1]).sort(), expected, name);
@@ -724,4 +728,14 @@ test('render во временной копии: свежий вывод сов�
     assert.ok(!require('node:fs').existsSync(join(dir, 'out/html')));
     assert.equal(readFileSync(join(dir, 'out/scenarios.md'), 'utf8'), first['scenarios.md']);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('колонки: кто записывает, читает, отбирает; правила; общая таблица — у каждой колонки своё поле', () => {
+  const at = (project: string) => { const ir = loadIR(ROOT(project + '/out/model.ir.json')); return columnUses(ir, buildRel(ir, loadProfile(ROOT(project + '/profile.yaml')))); };
+  const paid = at('examples/vetclinic').get('invoice.paid')!;
+  assert.deepEqual(paid.fields, ['Invoice.paid']);
+  assert.deepEqual(paid.writes.sort(), ['Invoice.Pay', 'Invoice.PayByInsurance', 'Visit.Complete']);
+  assert.ok(paid.reads.includes('Invoice.Pay') && paid.queries.includes('Invoice.ClinicRevenue') && paid.rules.includes('Invoice.remaining'));
+  const lab = at('tools/lab'), shared = [...lab].filter(([c]) => c.startsWith('kno_case.')).map(([, u]) => u.fields[0].split('.')[0]);
+  assert.deepEqual([...new Set(shared)].sort(), ['Case', 'Review']);
 });

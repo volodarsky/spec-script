@@ -92,7 +92,7 @@ try {
   await page.goto(file(vet, 'model') + '#evidence-invoice-pay-guard-3');
   assert.ok(await page.locator('.check-examples[open] li:has(#evidence-invoice-pay-guard-overpayment) #evidence-invoice-pay-guard-3:target').count());
   await page.locator('main > p a[href="schema.html#erd-invoice_payments"]').click();
-  assert.equal(await page.locator('#erd-invoice_payments a').getAttribute('aria-expanded'), 'true');
+  assert.equal(await page.locator('#erd-invoice_payments > a').getAttribute('aria-expanded'), 'true');
   await page.locator('.erd output a[href="model.html#invoice"]').click();
   assert.ok(page.url().endsWith('#invoice'));
   await page.goto(file(lab, 'model') + '#review');
@@ -130,7 +130,7 @@ try {
   }
   await page.goto(file(vet, 'schema') + '#erd-invoice_lines');
   const table = page.locator('#erd-invoice_lines');
-  assert.equal(await table.locator('a').getAttribute('aria-expanded'), 'true');
+  assert.equal(await table.locator('> a').getAttribute('aria-expanded'), 'true');
   await page.getByRole('button', { name: 'Только ключи' }).click();
   assert.equal(await table.locator('.erd-fields g[display=inline]').count(), 2);
   const download = page.waitForEvent('download');
@@ -162,13 +162,13 @@ try {
   await mobile.goto(file(lab, 'schema') + '#erd-kno_case');
   await mobile.waitForFunction(() => {
     const owner = document.querySelector('.erd output .er-owners')?.getBoundingClientRect();
-    const header = document.querySelector('#erd-kno_case a').getBoundingClientRect();
+    const header = document.querySelector('#erd-kno_case > a').getBoundingClientRect();
     return owner && owner.top >= 0 && owner.bottom <= header.top && header.bottom <= innerHeight;
   });
   assert.equal(await mobile.locator('.erd details[open]').count(), 0);
   await mobile.locator('.erd summary').click();
   await mobile.locator('.erd details a[href="#erd-task"]').first().click();
-  await mobile.locator('#erd-task a[aria-expanded=true]').waitFor();
+  await mobile.locator('#erd-task > a[aria-expanded=true]').waitFor();
   assert.equal(await mobile.locator('.erd output a[href="model.html#task"]').count(), 1);
   await mobile.goto(file(vet, 'schema'));
   await mobile.locator('.erd input').fill('clinic_staff_role');
@@ -205,7 +205,7 @@ try {
   await plain.locator('.fsm[aria-label="Все статусы Invoice"] a[data-branches]').first().click();
   assert.ok(await plain.locator('figure:target').isVisible());
   await plain.goto(file(vet, 'schema'));
-  await plain.locator('#erd-invoice_lines a').click();
+  await plain.locator('#erd-invoice_lines > a').click();
   assert.ok(await plain.locator('#er-invoice_lines').isVisible());
   await plain.goto(file(lab, 'model') + '#case');
   await plain.locator('main a[href="schema.html#t-kno_case"]').last().click();
@@ -240,6 +240,26 @@ try {
     assert.ok(await reader.locator('#fsm-Invoice-edge-5').isVisible());
     assert.ok(await reader.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
+  // Колонка на схеме: кто её использует; без JavaScript — ссылка на ту же запись в списке таблиц
+  for (const reader of [page, mobile]) {
+    await reader.goto(file(vet, 'schema') + '#erd-invoice');
+    await reader.locator('#erd-invoice .erd-col[href="#erc-invoice-paid"]').click();
+    const used = reader.locator('.erd output .erd-uses');
+    assert.ok(await used.locator('a[href="model.html#pay"]').first().isVisible());
+    assert.ok(await used.locator('a[href="model.html#clinicrevenue"]').isVisible());
+    assert.equal(await reader.locator('.erd-col.picked').count(), 1);
+    assert.equal(await reader.locator('#erc-invoice-paid').count(), 1);
+    await reader.locator('#erd-invoice .erd-col[href="#erc-invoice-total"]').click();
+    assert.equal(await used.count(), 1);
+    assert.ok(await reader.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+  await plain.goto(file(vet, 'schema') + '#erc-invoice-paid');
+  assert.ok(await plain.locator('#erc-invoice-paid').isVisible());
+  // общая таблица двух агрегатов: запросы обоих, индексы и проверки таблицы
+  await page.goto(file(lab, 'schema') + '#er-kno_case');
+  const joint = page.locator('#er-kno_case');
+  for (const id of ['read-case', 'read-review', 'registry', 'reviewsdone']) assert.ok(await joint.locator(`p > a[href="model.html#${id}"]`).count(), id);
+  assert.match(await joint.locator('.er-extra summary').innerText(), /Индексы и проверки · \d+/);
   // Фильтры автомата: схема и карточки остаются, неподходящее бледнеет; сброс возвращает всё; адрес ветки не меняется
   for (const reader of [page, mobile]) {
     await reader.goto(file(vet, 'model') + '#fsm-Invoice-edge-5');
@@ -282,6 +302,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log('✔ Покрытие автоматов: доля веток на стрелке, примеры ветки, переход к шагу и назад');
+  console.log('✔ ER: кто использует колонку, общая таблица, индексы и проверки');
   console.log('✔ Фильтры автомата и путь сценария с отказом');
   console.log('✔ Поиск, сценарии проверок, контексты, агрегаты, автоматы и ER в Chrome, клавиатура, телефон, экспорт SVG и работа без JavaScript');
 } finally { await browser.close(); }

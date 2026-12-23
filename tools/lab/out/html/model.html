@@ -80,10 +80,11 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 .erd-node .erd-count{fill:var(--link);font-weight:bold;font-size:13px}
 .erd-node .erd-hit{fill:transparent;stroke:none}.erd-node.loose rect:first-child{stroke-dasharray:3 2}
 .erd-fields path{stroke:var(--line)}
-.erd-node a:hover rect,.erd-node a:focus-visible rect,.erd-node.chosen .erd-hit{fill:var(--cur);stroke:var(--link);stroke-width:2}
+.erd-node a:hover rect,.erd-node a:focus-visible rect,.erd-node.chosen>a .erd-hit,.erd-col.picked .erd-hit{fill:var(--cur);stroke:var(--link);stroke-width:2}
 .erd-canvas polyline.active{stroke:var(--link);stroke-width:2.5}
 .erd-canvas .dim{opacity:.23}.erd-node.dim:hover,.erd-node.dim:focus-within{opacity:1}
 .erd-node a:hover{text-decoration:none}.erd output{display:block;font-size:14px;margin:8px 0;scroll-margin-top:12px}.erd output>a{margin-right:12px}
+.erd-uses{margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}.erd-uses details p{margin:2px 0;max-width:none}
 .erd output .er-owners{margin:0 0 4px;max-width:none}
 .erd details{font-size:14px;margin:6px 0 10px}.erd summary{cursor:pointer}
 .erd ul{padding-left:20px;margin:6px 0}.erd li{margin:0}
@@ -97,7 +98,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 .states h5,.er-t h5{margin:14px 0 6px;font-size:14px}.states details.from{margin:6px 0;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 .states summary{cursor:pointer}.lane{margin:8px 0}.lane figcaption a{color:inherit}
 .er{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px;margin:12px 0}.er-t{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
-.er-t h5{margin:0 0 6px}.er-t ul{margin:0;padding-left:16px;font-size:13px}.er-t p{margin:6px 0 0;font-size:13px}.er-t:target{outline:2px solid var(--accent, #3b82f6)}
+.er-t details{font-size:13px;margin:4px 0}.er-t details p{margin:4px 0 0}.er-t li:target{background:var(--cur)}.er-t h5{margin:0 0 6px}.er-t ul{margin:0;padding-left:16px;font-size:13px}.er-t p{margin:6px 0 0;font-size:13px}.er-t:target{outline:2px solid var(--accent, #3b82f6)}
 
 .concept-map{overflow:auto;max-height:76vh;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
 .concept-map svg{display:block;width:100%;min-width:760px;height:auto}

@@ -524,7 +524,7 @@ erDiagram
 - `invoice_pet_id_idx` — поиск по `pet_id`
 - `invoice_owner_id_idx` — поиск по `owner_id`
 - `invoice_number_key` — **уникально** `number`; нарушение — ошибка «InvoiceNumberTaken»
-- `invoice_number_seq` — поиск: `CREATE SEQUENCE invoice_number_seq OWNED BY invoice.number`
+- `invoice_number_seq` — последовательность номеров: `CREATE SEQUENCE invoice_number_seq OWNED BY invoice.number`
 
 **Строки не удаляются** (`@noDelete`): триггеры `specscript_no_delete` и `specscript_no_truncate` запрещают DELETE и TRUNCATE.
 
@@ -754,7 +754,7 @@ erDiagram
 - `appointment_number_key` — **уникально** `number`; нарушение — ошибка «AppointmentNumberTaken»
 - `appointment_vet_id_starts_at_key_partial` — **уникально** (нарушение — ошибка «SlotTaken»): `(vet_id, starts_at) WHERE status IN ('Requested', 'Confirmed', 'CheckedIn')`
 - `appointment_clinic_id_starts_at_idx` — поиск: `(clinic_id, starts_at)`
-- `appointment_number_seq` — поиск: `CREATE SEQUENCE appointment_number_seq OWNED BY appointment.number`
+- `appointment_number_seq` — последовательность номеров: `CREATE SEQUENCE appointment_number_seq OWNED BY appointment.number`
 
 **Строки не удаляются** (`@noDelete`): триггеры `specscript_no_delete` и `specscript_no_truncate` запрещают DELETE и TRUNCATE.
 
@@ -829,7 +829,7 @@ erDiagram
 | `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 **Индексы и ограничения:**
-- `dict_species_seed` — поиск: `INSERT INTO dict_species (code, title, sort_order, is_active, vaccination_interval_days) VALUES
+- `dict_species_seed` — строки справочника: `INSERT INTO dict_species (code, title, sort_order, is_active, vaccination_interval_days) VALUES
   ('Dog', 'собака', 1, TRUE, 365),
   ('Cat', 'кошка', 2, TRUE, 365),
   ('Bird', 'птица', 3, TRUE, 180),

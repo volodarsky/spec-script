@@ -36,9 +36,9 @@ export function erMap(tables: Relation[], edges: ForeignKey[], title: (name: str
       const flags = [col.key, col.optional ? 'NULL' : ''].filter(Boolean).join(' · ');
       const ref = col.ref ? ` → ${col.ref}.${col.target}` : '';
       const detail = `${col.name} · ${col.type} ${flags}${ref}`;
-      return `<g data-key="${col.key ? 1 : 0}" transform="translate(0 ${H + j * ROW})"><title>${esc(detail)}</title>` +
-        `<path d="M0 0H${W}"/><text x="10" y="13">${esc(truncate(col.name, 22))}</text>` +
-        `<text x="10" y="27" class="erd-type">${esc(col.type)}${flags ? ' · ' + flags : ''}</text></g>`;
+      return `<g data-key="${col.key ? 1 : 0}" transform="translate(0 ${H + j * ROW})"><a class="erd-col" href="#erc-${esc(name)}-${esc(col.name)}"><title>${esc(detail)}</title>` +
+        `<rect class="erd-hit" width="${W}" height="${ROW}"/><path d="M0 0H${W}"/><text x="10" y="13">${esc(truncate(col.name, 22))}</text>` +
+        `<text x="10" y="27" class="erd-type">${esc(col.type)}${flags ? ' · ' + flags : ''}</text></a></g>`;
     }).join('');
     const tip = [name, label, ...unique.map(u => 'UNIQUE (' + u.join(', ') + ')')].join(' · ');
     return `<g class="erd-node${i >= 0 ? ' loose' : ''}" id="erd-${esc(name)}" data-table="${esc(name)}" data-x="${left}" data-y="${top}" transform="translate(${left} ${top})">` +
@@ -71,10 +71,11 @@ export const ER_CSS = `
 .erd-node .erd-count{fill:var(--link);font-weight:bold;font-size:13px}
 .erd-node .erd-hit{fill:transparent;stroke:none}.erd-node.loose rect:first-child{stroke-dasharray:3 2}
 .erd-fields path{stroke:var(--line)}
-.erd-node a:hover rect,.erd-node a:focus-visible rect,.erd-node.chosen .erd-hit{fill:var(--cur);stroke:var(--link);stroke-width:2}
+.erd-node a:hover rect,.erd-node a:focus-visible rect,.erd-node.chosen>a .erd-hit,.erd-col.picked .erd-hit{fill:var(--cur);stroke:var(--link);stroke-width:2}
 .erd-canvas polyline.active{stroke:var(--link);stroke-width:2.5}
 .erd-canvas .dim{opacity:.23}.erd-node.dim:hover,.erd-node.dim:focus-within{opacity:1}
 .erd-node a:hover{text-decoration:none}.erd output{display:block;font-size:14px;margin:8px 0;scroll-margin-top:12px}.erd output>a{margin-right:12px}
+.erd-uses{margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}.erd-uses details p{margin:2px 0;max-width:none}
 .erd output .er-owners{margin:0 0 4px;max-width:none}
 .erd details{font-size:14px;margin:6px 0 10px}.erd summary{cursor:pointer}
 .erd ul{padding-left:20px;margin:6px 0}.erd li{margin:0}
@@ -138,7 +139,7 @@ for(const box of document.querySelectorAll('.erd')){
   }
   function focus(matches){
     const related=new Set(matches);
-    info.replaceChildren();refs.hidden=true;refs.open=false;refs.replaceChildren();
+    info.replaceChildren();refs.hidden=true;for(const x of svg.querySelectorAll('.erd-col.picked'))x.classList.remove('picked');refs.open=false;refs.replaceChildren();
     for(const l of links){
       const on=matches.includes(l.start)||matches.includes(l.end);
       if(on){related.add(l.start);related.add(l.end)}
@@ -180,6 +181,21 @@ for(const box of document.querySelectorAll('.erd')){
     c.link.addEventListener('click',e=>{if(e.metaKey||e.ctrlKey)return;e.preventDefault();toggle(c,!c.open)});
     c.link.addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();toggle(c,!c.open)}});
   }
+  // колонка: кто её использует — та же запись, что в списке таблиц под схемой
+  for(const a of svg.querySelectorAll('.erd-col'))a.addEventListener('click',e=>{
+    if(e.metaKey||e.ctrlKey)return;
+    const row=document.getElementById(a.getAttribute('href').slice(1));
+    if(!row)return;
+    e.preventDefault();
+    for(const x of svg.querySelectorAll('.erd-col.picked'))x.classList.remove('picked');
+    a.classList.add('picked');
+    const old=info.querySelector('.erd-uses');if(old)old.remove();
+    const box=document.createElement('div'),copy=row.cloneNode(true),more=document.createElement('a');
+    box.className='erd-uses';copy.removeAttribute('id');
+    for(const d of copy.querySelectorAll('details'))d.open=true;
+    more.href=a.getAttribute('href');more.textContent='В списке таблиц ↓';
+    box.append(...copy.childNodes,more);info.append(box);
+  });
   const matches=()=>cards.filter(c=>c.node.textContent.toLowerCase().includes(search.value.trim().toLowerCase()));
   search.addEventListener('input',()=>focus(search.value.trim()?matches():[]));
   search.addEventListener('keydown',e=>{if(e.key==='Enter'&&matches().length)toggle(matches()[0],true)});

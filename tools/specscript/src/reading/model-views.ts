@@ -14,6 +14,9 @@ import { branchEmissions } from '../events.ts';
 import type { ScenarioPage } from './book.ts';
 import type { Rel } from '../rel.ts';
 import { physical } from './catalog.ts';
+import { schemaSQL } from '../ddl.ts';
+import { schemaObjects } from '../schema-objects.ts';
+import { columnUses, type ColumnUse } from './column-uses.ts';
 import { erMap, ER_CSS } from './er-map.ts';
 import { storageNavigation } from './navigation.ts';
 import { scenarioCount, type TransitionIndex, type Witness } from './transitions.ts';
@@ -158,7 +161,8 @@ export function erEdges(rel: Rel, L: Label) {
   });
 }
 
-export function erHtml(rel: Rel, L: Label): string {
+// ir — чтобы показать запросы таблицы и кто использует колонки; без него — только физическая схема
+export function erHtml(rel: Rel, L: Label, ir?: IR): string {
   const { tables, edges } = physical(rel);
   const { ownersOf } = storageNavigation(rel, L);
   const title = (name: string) => {
@@ -168,7 +172,21 @@ export function erHtml(rel: Rel, L: Label): string {
     const extra = t.role === 'member' ? ' · члены' : t.role === 'memberRole' ? ' · роли' : t.role === 'part' ? ' · часть' : '';
     return L(t.aggregate, t.aggregate) + extra;
   };
+  const objects = schemaObjects(schemaSQL({ ...rel, sql: undefined }));
+  const uses = ir ? columnUses(ir, rel) : new Map<string, ColumnUse>();
+  const op = (key: string) => { const [a, n] = key.split('.');
+    return `<a href="model.html#${esc(n === 'read' ? `read-${a.toLowerCase()}` : n.toLowerCase())}">${esc(n === 'read' ? `${L(a, a)} по id` : L(key, n))}</a>`; };
+  const rule = (key: string) => { const [a, n] = key.split('.'); return n.includes(':') ? `<code>${esc(n.slice(n.indexOf(':') + 1))}</code>` : `«${esc(L(key, n))}» (${esc(L(a, a))})`; };
+  const usedBy = (u: ColumnUse | undefined) => {
+    if (!u) return '';
+    const rows = ([['записывают', u.writes.map(op)], ['читают команды', u.reads.map(op)], ['отбор, порядок и расчёт запросов', u.queries.map(op)], ['правила и вычисляемые поля', u.rules.map(rule)]] as const).filter(([, xs]) => xs.length);
+    return rows.length ? `<details class="er-uses"><summary>Кто использует</summary>${rows.map(([t, xs]) => `<p>${t}: ${xs.join(', ')}</p>`).join('')}</details>` : ' <span class="note">в командах, отборе и правилах не участвует</span>';
+  };
+  const queries = (name: string) => ir ? [...new Set(rel.tables.filter(t => t.name === name).map(t => t.aggregate))].flatMap(a => [
+    ...(ir.aggregates[a] && !(ir.aggregates[a] as any).read?.none ? [`${a}.read`] : []),   // по id читается всё, кроме запрещённого
+    ...Object.keys(ir.aggregates[a]?.views ?? {}).map(v => `${a}.${v}`)]) : [];
   const cards = tables.map(({ table: t, columns, primary, unique }) => {
+    const extra = [...objects.get(t.name) ?? []], asked = queries(t.name);
     const from = edges.filter(e => e.parent === t.name);
     const owners = ownersOf(t.name, 'model.html');
     const target = t.name === rel.notificationsTable ? 'notifications' : t.name;
@@ -176,14 +194,16 @@ export function erHtml(rel: Rel, L: Label): string {
       (owners ? `<p class="er-owners">${inline.parseInline(owners)}</p>` : '') +
       `<p>PK · ${esc(primary.join(', '))}</p>` +
       unique.map(u => `<p>UNIQUE · ${esc(u.join(', '))}</p>`).join('') +
-      `<ul>${columns.map(c => `<li><code>${esc(c.name)}</code> <span class="note">${esc(c.type)}${c.optional ? ' NULL' : ''}</span>` +
+      (extra.length ? `<details class="er-extra"><summary>Индексы и проверки · ${extra.length}</summary>${extra.map(([k, d]) => `<p>${esc(k)} · <code>${esc(d)}</code></p>`).join('')}</details>` : '') +
+      (asked.length ? `<p>Запросы — ${asked.map(op).join(', ')}</p>` : '') +
+      `<ul>${columns.map(c => `<li id="erc-${esc(t.name)}-${esc(c.name)}"><code>${esc(c.name)}</code> <span class="note">${esc(c.type)}${c.optional ? ' NULL' : ''}</span>` +
         (c.key ? ` <b>${c.key}</b>` : '') +
-        (c.ref ? ` → <a href="#er-${esc(c.ref)}">${esc(c.ref)}.${esc(c.target!)}</a>` : '') + '</li>').join('')}</ul>` +
+        (c.ref ? ` → <a href="#er-${esc(c.ref)}">${esc(c.ref)}.${esc(c.target!)}</a>` : '') + usedBy(uses.get(`${t.name}.${c.name}`)) + '</li>').join('')}</ul>` +
       (from.length ? `<p class="note">На неё ссылаются — ${from.map(e => `<a href="#er-${esc(e.child)}">${esc(e.child)}.${esc(e.field)}</a>`).join(', ')}</p>` : '') +
       '<a href="#er-map">К схеме ↑</a></section>';
   });
   return erMap(tables, edges, title) +
-    `<details class="er-list"><summary>Таблицы, поля и ключи списком · ${cards.length}</summary><div class="er">${cards.join('\n')}</div></details>`;
+    `<details class="er-list"><summary>Таблицы, поля и ключи списком · ${cards.length}</summary>${ir ? '<p class="note">«Кто использует» — команды, отбор и расчёт запросов, правила. Чтение по id и списки отдают запись целиком, поэтому у колонок они не перечислены. Код вне модели сюда не входит.</p>' : ''}<div class="er">${cards.join('\n')}</div></details>`;
 }
 
 export const MODEL_CSS = MACHINE_CSS + ER_CSS + `
@@ -195,5 +215,5 @@ export const MODEL_CSS = MACHINE_CSS + ER_CSS + `
 .states h5,.er-t h5{margin:14px 0 6px;font-size:14px}.states details.from{margin:6px 0;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 .states summary{cursor:pointer}.lane{margin:8px 0}.lane figcaption a{color:inherit}
 .er{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px;margin:12px 0}.er-t{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
-.er-t h5{margin:0 0 6px}.er-t ul{margin:0;padding-left:16px;font-size:13px}.er-t p{margin:6px 0 0;font-size:13px}.er-t:target{outline:2px solid var(--accent, #3b82f6)}
+.er-t details{font-size:13px;margin:4px 0}.er-t details p{margin:4px 0 0}.er-t li:target{background:var(--cur)}.er-t h5{margin:0 0 6px}.er-t ul{margin:0;padding-left:16px;font-size:13px}.er-t p{margin:6px 0 0;font-size:13px}.er-t:target{outline:2px solid var(--accent, #3b82f6)}
 `;

@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { Ajv } from 'ajv';
-import { schemaObjects } from './diff-schema.ts';
+import { schemaObjects } from './schema-objects.ts';
 import { ddlDiff, matchWays, schemaText, structureText } from './diff-structure.ts';
 
 const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..');

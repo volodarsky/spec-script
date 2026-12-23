@@ -499,7 +499,7 @@ erDiagram
 - `uidx_kno_case_review_id` — **уникально** `review_id`; нарушение — ошибка «»
 - `kno_case_review_score_present` — проверка: `CHECK (review_status IS NULL OR review_score IS NOT NULL)`
 - `kno_case_review_started_on_present` — проверка: `CHECK (review_status IS NULL OR review_started_on IS NOT NULL)`
-- `kno_case_review_id_seq` — поиск: `CREATE SEQUENCE IF NOT EXISTS kno_case_review_id_seq OWNED BY kno_case.review_id`
+- `kno_case_review_id_seq` — последовательность номеров: `CREATE SEQUENCE IF NOT EXISTS kno_case_review_id_seq OWNED BY kno_case.review_id`
 
 [↑ к содержанию](#содержание)
 
@@ -570,7 +570,7 @@ erDiagram
 - `idx_kno_case_deadline_at` — поиск по `(extra->>'deadline_at')`
 - `uidx_kno_case_number` — **уникально** `number`; нарушение — ошибка «CaseNotOpen»
 - `unique_partial_index_of_the_table_kno_case_on_title_in_3273b405` — **уникально** (нарушение — ошибка «DuplicateCase»): `(title, in_channel, kind, unit_id) WHERE unit_id IS NOT NULL`
-- `kno_case_number_seq` — поиск: `CREATE SEQUENCE kno_case_number_seq OWNED BY kno_case.number`
+- `kno_case_number_seq` — последовательность номеров: `CREATE SEQUENCE kno_case_number_seq OWNED BY kno_case.number`
 
 [↑ к содержанию](#содержание)
 
@@ -899,7 +899,7 @@ erDiagram
 | `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 **Индексы и ограничения:**
-- `dict_case_kind_seed` — поиск: `INSERT INTO dict_case_kind (code, title, sort_order, is_active, is_external, level) VALUES
+- `dict_case_kind_seed` — строки справочника: `INSERT INTO dict_case_kind (code, title, sort_order, is_active, is_external, level) VALUES
   ('Complaint', 'Жалоба', 1, TRUE, TRUE, 2),
   ('Request', 'Запрос', 2, TRUE, FALSE, 1)
 ON CONFLICT (code) DO UPDATE SET is_external = EXCLUDED.is_external`
@@ -928,7 +928,7 @@ ON CONFLICT (code) DO UPDATE SET is_external = EXCLUDED.is_external`
 | `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 **Индексы и ограничения:**
-- `dict_channel_seed` — поиск: `INSERT INTO dict_channel (code, title, sort_order, is_active) VALUES
+- `dict_channel_seed` — строки справочника: `INSERT INTO dict_channel (code, title, sort_order, is_active) VALUES
   ('Mail', 'Почта', 1, TRUE),
   ('Portal', 'Портал', 2, TRUE),
   ('Sms', 'СМС', 3, TRUE)
