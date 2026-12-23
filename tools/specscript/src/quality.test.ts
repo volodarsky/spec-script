@@ -154,6 +154,15 @@ test('quality --metrics: части отдельно, исходники и ка
   assert.equal(quality(dir, []).result.metrics, undefined);
 });
 
+test('сравнение с нулевой базой: рост SQL с нуля — предупреждение без процентов; нет измерения — не рост (ревью A–I, R4)', () => {
+  const m = (sql: number[] | undefined, scenarios = 3) => ({ model: 'a', environment: { go: 'go1', platform: 'x', cpu: 'y' }, parts: {}, build: { runs: [1, 1, 1], medianMs: 1 },
+    run: { scenarios, sql: sql ? { runs: sql.map(total => ({ total })) } : { skipped: 'нет базы' }, memory: { skipped: '-' } } }) as unknown as Metrics;
+  const grow = (a: Metrics | undefined, b: Metrics) => regressions(compareMetrics(a, b)).map(r => r.message);
+  assert.deepEqual(grow(m([0, 0]), m([1, 1])), ['запросы SQL, всего: 0 → 1 (+1, допустимо без роста)']);
+  assert.deepEqual(grow(m([1, 1]), m([2, 2])), ['запросы SQL, всего: 1 → 2 (+100,0 %, допустимо без роста)']);
+  for (const [a, b] of [[m([0, 0]), m([0, 0])], [m([1, 1]), m([0, 0])], [undefined, m([1, 1])], [m(undefined), m([1, 1])], [m([0, 0]), m([1, 1], 4)]] as const) assert.deepEqual(grow(a, b), []);
+  assert.deepEqual(regressions({ changes: [{ part: 'sql', metric: 'total', before: null, after: 5 }] }), []);
+});
 test('compareMetrics: другая модель не сравнивается; время — только вне разброса и в том же окружении', () => {
   const m = (runs: number[], go = 'go1', model: string | null = 'a'): Metrics => ({ model, environment: { go, platform: 'p', cpu: 'c' }, parts: {}, build: { runs, medianMs: runs[1] } });
   assert.deepEqual(compareMetrics(m([10, 11, 12]), m([12, 13, 14])), { changes: [] });
