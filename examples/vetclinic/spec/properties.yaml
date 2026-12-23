@@ -1,0 +1,4 @@
+# Согласованные свойства нескольких видов: проверяет specscript verify (поиск нарушений по модели)
+- id: deceased-pet-no-upcoming-appointments
+  title: У умершего питомца нет предстоящих записей (начатый приём не отменяется)
+  property: "Appointment: pet.status == 'Alive' || self.status in ['Cancelled', 'Completed', 'NoShow', 'CheckedIn']"
