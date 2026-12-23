@@ -1,8 +1,8 @@
 // Ручные обработчики (profile.yaml: handlers) — какой код вне модели отвечает на событие или команду и что он меняет.
 // Сведения для impact: на генерацию и поведение не влияют. Устаревшая запись — ошибка: событие, команда, поле или файл
 // исчезли, а раздел о них ещё говорит. Что код делает на самом деле, инструменты не проверяют.
-import { existsSync, statSync } from 'node:fs';
-import { isAbsolute, join, normalize } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
+import { dirname, isAbsolute, join, normalize } from 'node:path';
 import type { IR } from './lib.ts';
 
 export type Handler = { on: string; file: string; changes?: string[]; note?: string };
@@ -42,4 +42,16 @@ export function checkHandlers(ir: IR, list: unknown, root = '.'): Handler[] {
   });
   if (problems.length) throw new Error(problems.join('\n'));
   return list as Handler[];
+}
+
+// Копия проекта для проверки (migrate strict, переименование) — без Go; файлы обработчиков нужны checkHandlers.
+// Чего нет или что вне проекта — не копируется: об этом скажет сама проверка.
+export function copyHandlerFiles(list: unknown, from: string, to: string) {
+  for (const h of Array.isArray(list) ? list : []) {
+    if (typeof h?.file !== 'string' || isAbsolute(h.file) || normalize(h.file).startsWith('..')) continue;
+    const source = join(from, h.file), target = join(to, h.file);
+    if (!existsSync(source) || !statSync(source).isFile() || existsSync(target)) continue;
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(source, target);
+  }
 }

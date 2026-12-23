@@ -13,6 +13,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseDocument, isMap, isScalar, isSeq, type Node, type Document } from 'yaml';
 import { reportFor, type Diagnostic } from './diagnostics.ts';
+import { copyHandlerFiles } from './handlers.ts';
 import { momentProblem } from './moment.ts';
 import { loadProfile } from './rel.ts';
 import { scenarioDocument, type MomentIssue } from './scenario-yaml.ts';
@@ -46,6 +47,7 @@ const PROFILE = join(root, 'profile.yaml');
 const profileText = existsSync(PROFILE) ? readFileSync(PROFILE, 'utf8') : '';
 const retired = (() => { const d = parseDocument(profileText); return [...(d.has('adopt') ? ['adopt'] : []), ...(d.hasIn(['api', 'scenarioInputs']) ? ['api.scenarioInputs'] : [])]; })();
 if (existsSync(PROFILE)) writeFileSync(join(work, 'profile.yaml'), withoutRetired(profileText));
+copyHandlerFiles(parseDocument(profileText).toJS()?.handlers, root, work);
 function check(): { ok: boolean; summary: any; diagnostics: Diagnostic[] } {
   const r = spawnSync(process.execPath, [BIN, 'check', '--json'], { cwd: work, encoding: 'utf8', env: { ...process.env } });
   try { return JSON.parse(r.stdout); } catch { return { ok: false, summary: {}, diagnostics: [{ code: 'cli.execution', source: 'cli', severity: 'error', message: `${r.stdout}${r.stderr}`.trim() } as any] }; }

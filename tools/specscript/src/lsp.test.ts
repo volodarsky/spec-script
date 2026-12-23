@@ -2,7 +2,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
-import { cpSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -37,6 +37,9 @@ const files = () => readdirSync(dir, { recursive: true, withFileTypes: true }).f
 before(async () => {
   cpSync(VET, real, { recursive: true, filter: p => !/node_modules|\/(web|go)(\/|$)|\/out\/html/.test(p.slice(VET.length - 1)) });
   cpSync(join(VET, 'go/impl'), join(real, 'go/impl'), { recursive: true });
+  // файл обработчика — вне go/impl: переименование проверяет правку на копии, и он нужен и там
+  cpSync(join(real, 'go/impl/effects.go'), join(real, 'go/internal/effects.go'));
+  writeFileSync(join(real, 'profile.yaml'), readFileSync(join(real, 'profile.yaml'), 'utf8').replace('file: go/impl/effects.go', 'file: go/internal/effects.go'));
   symlinkSync(join(VET, 'node_modules'), join(real, 'node_modules'));
   symlinkSync(real, dir);
   server = spawn(process.execPath, [fileURLToPath(new URL('../bin/specscript.ts', import.meta.url)), 'lsp', '--stdio'], { cwd: dir, stdio: ['pipe', 'pipe', 'inherit'] });

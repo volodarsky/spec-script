@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { isScalar, parse as parseYaml, parseDocument, visit } from 'yaml';
 import { createIndexer, type Occurrence, type Sources } from './editor-index.ts';
 import { eventFieldSources } from './events.ts';
+import { copyHandlerFiles } from './handlers.ts';
 import { agentParams, idPrefixes, type IR } from './lib.ts';
 import { EXCEPTIONS, modelMutations } from './mutate.ts';
 import { buildRel, snake } from './rel.ts';
@@ -122,6 +123,7 @@ const COPY = ['go/impl', 'storage', 'migrations'];
 function copy(dir: string, files: Sources) {
   for (const [f, text] of files) { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), text); }
   for (const p of COPY) if (existsSync(p)) cpSync(p, join(dir, p), { recursive: true });
+  copyHandlerFiles(parseDocument(files.get('profile.yaml') ?? '').toJS()?.handlers, '.', dir);
   if (existsSync('package.json')) cpSync('package.json', join(dir, 'package.json'));
   if (existsSync('node_modules')) symlinkSync(resolve('node_modules'), join(dir, 'node_modules'));
 }

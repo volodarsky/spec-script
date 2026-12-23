@@ -10307,6 +10307,14 @@ test('migrate strict (1.17, S1): --write убирает из профиля пр
   assert.deepEqual(f.result.retired, ['adopt', 'api.scenarioInputs']);
   assert.equal(readFileSync(join(flow, 'profile.yaml'), 'utf8'), base);
   assert.ok(jsonCLI(flow, 'check').ok);
+  // раздел handlers (1.25) называет файл Go, а проверка перехода идёт на копии без go/
+  const hand = project(F05_MOMENT_MODEL, SCEN(F05_SC('plain', 'when: {Touch: {}, by: Clerk, at: "2026-03-05T09:00:00+03:00"}', '{Deputy: {id: d-1}}')));
+  mkdirSync(join(hand, 'go/internal'), { recursive: true });
+  writeFileSync(join(hand, 'go/internal/h.go'), 'package internal\n');
+  setProfile(hand, p => p + 'handlers:\n  - { on: Deputy.Touch, file: go/internal/h.go }\nadopt: [ moment-strict ]\n');
+  const h = jsonCLI(hand, 'migrate', 'strict', '--write');
+  assert.ok(h.ok && h.result.written, JSON.stringify(h));
+  assert.match(readFileSync(join(hand, 'profile.yaml'), 'utf8'), /handlers:/);
 });
 
 // ---------- @bigint (план 1.17, S3): целые во весь int64 ----------
