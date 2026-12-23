@@ -1,7 +1,7 @@
 // Команды ревью работают в памяти: даже при ошибке не подменяют снимок в out/.
 import { compileModel } from './compile-model.ts';
 import { reportFor } from './diagnostics.ts';
-import { brokenGuarantees, checksOf, loadScenarioSet, observationKeys, simulate } from './check.ts';
+import { brokenGuarantees, executedOf, checksOf, loadScenarioSet, observationKeys, simulate } from './check.ts';
 import { parseIR } from './lib.ts';
 import { exampleName, examplesByOperation, explain, explainText, where } from './review-model.ts';
 import { impact, relatedCommands } from './impact.ts';
@@ -146,7 +146,7 @@ async function review() {
   // права, смысл полей и моменты публикации (этап E); сбой здесь не отменяет остальной diff
   let meaning: Meaning | { error: string };
   try {
-    const m = meaning = meaningDiff(snapshot.ir, ir, files, observations.changed, behavior);
+    const m = meaning = meaningDiff(snapshot.ir, ir, files, observations.changed, behavior, { base: executedOf(was), current: executedOf(now) });
     meaningText(m).forEach(l => log(l));
     for (const f of m.fields) if (f.kind === 'changed' && f.sameType) report.add({ code: 'diff.meaning', source: 'review', severity: 'warning', field: f.field, ...(f.operation ? { command: f.operation } : {}),
       message: `${f.field}: значение вычисляется иначе (${f.removed.join('; ')} ⇒ ${f.added.join('; ')}), а тип прежний — потребители API и событий этого не увидят` });

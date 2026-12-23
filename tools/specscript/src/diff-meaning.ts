@@ -1,11 +1,12 @@
 // diff: права, смысл полей и моменты публикации (план после 1.23, этап E). Типы и таблицы при этом могут не измениться:
 // сумма счёта теперь включает пени, событие уходит из другой ветки, проверку участника ослабили. Сравниваются выражения
-// и ветки двух моделей (по дереву CEL, правила раскрыты), а не тексты.
+// и ветки двух моделей (по дереву CEL, правила раскрыты), а не тексты. Запись поля и публикация — вместе с условием ветки:
+// формулы двух веток, поменявшиеся местами, — другой смысл (ревью A–I, R2).
 //   seen: scenarios — изменение видно в сценариях (наблюдение отличается именно этим); neighbours — на соседних входах;
 //   possible — модели разные, но ни один вход этого не показал: возможное влияние, а не доказанное.
 import { isDeepStrictEqual } from 'node:util';
 import type { Behavior } from './diff-behavior.ts';
-import type { LoadedScenarios } from './check.ts';
+import { stepKey, type LoadedScenarios, type Ran } from './check.ts';
 import { branchesOf, createsOf, ownerOf, viewOwnerOf, type IR } from './lib.ts';
 import { branchEmissions, eventFieldSources } from './events.ts';
 import { freeIdentifiers } from './dependencies.ts';
@@ -23,45 +24,85 @@ export type EventField = { event: string; field: string; operation: string; remo
 export type Meaning = { rights: RightsChange[]; fields: FieldMeaning[]; moments: EventMoment[]; eventFields: EventField[] };
 
 type Changed = At & { before: unknown; after: unknown };
-type Bag = Map<string, string>;   // каноническая запись -> как показать
+// запись набора: как показать (от короткого текста к подробному) и ветки операции, где она действует
+type Entry = { texts: string[]; branches: Set<number> };
+type Bag = Map<string, Entry>;   // каноническая запись ->
 const canon = (e: string) => { try { return canonicalExpr(e); } catch { return e; } };
 const written = (ir: any, type: string, e: string, c?: any): string => c?.letSrc?.[e] ?? ir.exprSrc?.[type]?.[e] ?? e;
-const put = (m: Map<string, Bag>, key: string, id: string, text: string) => { const b = m.get(key) ?? new Map(); b.set(id, text); m.set(key, b); };
+const put = (m: Map<string, Bag>, key: string, id: string, texts: string[], branch?: number) => {
+  const b = m.get(key) ?? new Map<string, Entry>(), e = b.get(id) ?? { texts, branches: new Set<number>() };
+  if (branch !== undefined) e.branches.add(branch);
+  b.set(id, e); m.set(key, b);
+};
 
-// разница двух наборов; одинаковая запись у разных выражений (изменилось тело правила) — показать раскрытое
-function delta(a: Bag | undefined, b: Bag | undefined, full: (id: string) => string | undefined) {
-  const removed = [...a ?? []].filter(([k]) => !b?.has(k)), added = [...b ?? []].filter(([k]) => !a?.has(k));
-  const both = new Set(removed.map(([, t]) => t).filter(t => added.some(([, x]) => x === t)));
-  const show = ([k, t]: [string, string]) => (both.has(t) ? full(k) ?? t : t);
-  return { removed: removed.map(show), added: added.map(show) };
+// разница двух наборов; одинаковый короткий текст по обе стороны (изменилось тело правила или условие соседней ветки) —
+// показать подробнее
+function delta(a: Bag | undefined, b: Bag | undefined) {
+  const removed = [...a ?? []].filter(([k]) => !b?.has(k)).map(([, e]) => e), added = [...b ?? []].filter(([k]) => !a?.has(k)).map(([, e]) => e);
+  const show = (e: Entry, other: Entry[]) => e.texts.find((t, i) => !other.some(o => (o.texts[i] ?? o.texts.at(-1)) === t)) ?? e.texts.at(-1)!;
+  const branches = (es: Entry[]) => new Set(es.flatMap(e => [...e.branches]));
+  return { removed: removed.map(e => show(e, added)), added: added.map(e => show(e, removed)), was: branches(removed), now: branches(added) };
 }
 
-// поле <- операция <- выражения: set, creates (и copy), @derived
-function values(ir: IR, texts: Map<string, string>) {
+// Когда действует ветка: её условие и условия веток раньше неё — выполняется первая подходящая. Раньше считаются только
+// ветки, где значение другое (values — по ветке, пусто — не записывает); одно и то же во всех ветках — всегда
+type Way = { id: unknown; short: string; long: string; raw: string };
+function wayOf(ir: IR, type: string, c: any, bs: any[], values: string[], i: number): Way {
+  if (values.every(v => v === values[0])) return { id: null, short: '', long: '', raw: '' };
+  const own = bs[i].when as string | undefined;
+  const prior = bs.slice(0, i).filter((b, j) => b.when && values[j] !== values[i]).map(b => b.when as string);
+  const say = (show: (e: string) => string) => `, если ${[...(own ? [show(own)] : []), ...prior.map(e => `не (${show(e)})`)].join(' и ')}`;
+  const show = (e: string) => written(ir, type, e, c);
+  return { id: [own ? canon(own) : null, [...new Set(prior.map(canon))].sort()],
+    short: own ? `, если ${show(own)}` : prior.length ? ', в остальных случаях' : '', long: own || prior.length ? say(show) : '', raw: own || prior.length ? say(e => e) : '' };
+}
+
+// поле <- операция <- выражения: set, creates (и copy) с условием записи, @derived
+function values(ir: IR) {
   const out = new Map<string, Bag>();
-  const add = (field: string, op: string, type: string, e: string, c?: any) => { const id = canon(e); texts.set(id, e); put(out, `${field}|${op}`, id, written(ir, type, e, c)); };
   for (const [an, a] of Object.entries<any>(ir.aggregates)) {
-    for (const [f, e] of Object.entries<string>(a.derived ?? {})) add(`${an}.${f}`, '', an, e);
-    for (const [cn, c] of Object.entries<any>(a.commands)) for (const b of branchesOf(c)) {
-      for (const [f, e] of Object.entries<string>((b.set ?? {}) as any)) add(`${an}.${f}`, `${an}.${cn}`, an, e, c);
-      for (const x of createsOf(b) as any[]) {
-        for (const f of x.copy ?? []) add(`${x.aggregate}.${f}`, `${an}.${cn}`, an, `self.${f}`, c);
-        for (const [f, e] of Object.entries<string>(x.set ?? {})) add(`${x.aggregate}.${f}`, `${an}.${cn}`, an, e, c);
+    for (const [f, e] of Object.entries<string>(a.derived ?? {})) put(out, `${an}.${f}|`, canon(e), [written(ir, an, e), e]);
+    for (const [cn, c] of Object.entries<any>(a.commands)) {
+      type Write = { expr: string; when?: string; as?: string };
+      const bs = branchesOf(c) as any[], writes = new Map<string, Write[][]>(), from = c.factory ? null : [...c.from].sort();
+      const add = (field: string, role: string, i: number, w: Write) => {
+        const key = `${field}|${role}`, list = writes.get(key) ?? bs.map((): Write[] => []);
+        list[i]!.push(w); writes.set(key, list);
+      };
+      bs.forEach((b, i) => {
+        for (const [f, e] of Object.entries<string>(b.set ?? {})) add(`${an}.${f}`, 'set', i, { expr: e });
+        const made = createsOf(b) as any[];
+        for (const x of made) {
+          const at = { ...(x.when ? { when: x.when } : {}), ...(x.as && made.filter(y => y.aggregate === x.aggregate).length > 1 ? { as: x.as } : {}) };
+          for (const f of x.copy ?? []) add(`${x.aggregate}.${f}`, 'new', i, { expr: `self.${f}`, ...at });
+          for (const [f, e] of Object.entries<string>(x.set ?? {})) add(`${x.aggregate}.${f}`, 'new', i, { expr: e, ...at });
+        }
+      });
+      for (const [key, perBranch] of writes) {
+        const [field, role] = key.split('|'), ids = (w: Write) => [canon(w.expr), w.when ? canon(w.when) : null, w.as ?? null];
+        const same = perBranch.map(ws => (ws.length ? JSON.stringify(ws.map(ids)) : ''));
+        perBranch.forEach((ws, i) => {
+          if (!ws.length) return;
+          const way = wayOf(ir, an, c, bs, same, i);
+          for (const w of ws) {
+            const text = (tail: string, show: (e: string) => string) => `${show(w.expr)}${tail}${w.when ? `${tail ? ' и' : ', если'} ${show(w.when)}` : ''}${w.as ? ` (создаётся ${w.as})` : ''}`;
+            const show = (e: string) => written(ir, an, e, c), raw = text(way.raw, e => e);
+            put(out, `${field}|${an}.${cn}`, JSON.stringify([role, from, way.id, ...ids(w)]), [text(way.short, show), text(way.long, show), raw, `${from?.join(', ') ?? 'создание'}: ${raw}`], i);
+          }
+        });
       }
     }
   }
   return out;
 }
 // кто может: роли и условия, где участвует сам участник (проверки, отбор представления)
-function rights(ir: IR, texts: Map<string, string>) {
+function rights(ir: IR) {
   const roles = new Map<string, string[]>(), conditions = new Map<string, Bag>(), errors = new Map<string, Set<string>>();
   const personal = (e: string) => { try { return freeIdentifiers(e).some(x => x.name === 'actor'); } catch { return false; } };
   const add = (op: string, actors: string[] | undefined, type: string, list: { expr: string; error?: string }[], c?: any) => {
     roles.set(op, actors ?? []);
     for (const g of list) if (g.expr && personal(g.expr)) {
-      const id = canon(g.expr);
-      texts.set(id, g.expr);
-      put(conditions, op, id, written(ir, type, g.expr, c));
+      put(conditions, op, canon(g.expr), [written(ir, type, g.expr, c), g.expr]);
       if (g.error) errors.set(op, (errors.get(op) ?? new Set()).add(g.error));
     }
   };
@@ -72,30 +113,54 @@ function rights(ir: IR, texts: Map<string, string>) {
   }
   return { roles, conditions, errors };
 }
-// когда публикуется: команда, исходные статусы, условие ветки, результат, о какой записи
+// когда публикуется: команда, исходные статусы, условие ветки (и веток раньше неё), результат, о какой записи
 function moments(ir: IR) {
   const out = new Map<string, Bag>();
-  for (const [an, a] of Object.entries<any>(ir.aggregates)) for (const [cn, c] of Object.entries<any>(a.commands)) for (const b of branchesOf(c) as any[])
-    for (const e of branchEmissions(an, b)) {
-      const created = createsOf(b).find((x: any) => x.aggregate === e.about && (x.emits ?? []).includes(e.event)) as any, when = [b.when, e.created ? created?.when : undefined].filter(Boolean) as string[];
-      const from = c.factory ? 'создание' : c.from.join(', '), to = b.to ?? 'статус не меняется';
-      put(out, `${e.event}|${an}.${cn}`, JSON.stringify([c.factory ? null : [...c.from].sort(), when.map(canon), b.to ?? null, e.about]),
-        `${from} → ${to}${when.length ? `, если ${when.map(w => written(ir, an, w, c)).join(' и ')}` : ''}${e.created ? `, о записи ${e.about}` : ''}`);
+  for (const [an, a] of Object.entries<any>(ir.aggregates)) for (const [cn, c] of Object.entries<any>(a.commands)) {
+    const bs = branchesOf(c) as any[];
+    const all = bs.map(b => branchEmissions(an, b).map(e => {
+      const created = e.created ? (createsOf(b) as any[]).find(x => x.aggregate === e.about && (x.emits ?? []).includes(e.event)) : undefined;
+      return { ...e, when: created?.when as string | undefined, to: b.to ?? null };
+    }));
+    for (const event of new Set(all.flat().map(e => e.event))) {
+      const mine = all.map(es => es.filter(e => e.event === event)), idOf = (e: typeof mine[number][number]) => [e.when ? canon(e.when) : null, e.to, e.about];
+      const same = mine.map(es => (es.length ? JSON.stringify(es.map(idOf)) : ''));
+      mine.forEach((es, i) => {
+        const way = wayOf(ir, an, c, bs, same, i);
+        for (const e of es) {
+          const text = (tail: string, show: (x: string) => string) => `${c.factory ? 'создание' : c.from.join(', ')} → ${e.to ?? 'статус не меняется'}${tail}${e.when ? `${tail ? ' и' : ', если'} ${show(e.when)}` : ''}${e.created ? `, о записи ${e.about}` : ''}`;
+          const show = (x: string) => written(ir, an, x, c);
+          put(out, `${event}|${an}.${cn}`, JSON.stringify([c.factory ? null : [...c.from].sort(), way.id, ...idOf(e)]), [text(way.short, show), text(way.long, show), text(way.raw, x => x)], i);
+        }
+      });
     }
+  }
   return out;
 }
-function eventValues(ir: IR, texts: Map<string, string>) {
+// откуда поле события — с условием ветки, если ветки публикуют его из разных мест
+function eventValues(ir: IR) {
   const out = new Map<string, Bag>();
-  for (const [an, a] of Object.entries<any>(ir.aggregates)) for (const [cn, c] of Object.entries<any>(a.commands)) for (const s of eventFieldSources(ir, an, cn)) {
-    const id = s.expr ? canon(s.expr) : `${s.source}:${s.about}.${s.name ?? ''}`;
-    if (s.expr) texts.set(id, s.expr);
-    put(out, `${s.event}|${s.field}|${an}.${cn}`, id, s.expr ? written(ir, an, s.expr, c) : s.source === 'input' ? `параметр ${s.name ?? s.field}` : `${s.about}.${s.name ?? 'id'}`);
+  for (const [an, a] of Object.entries<any>(ir.aggregates)) for (const [cn, c] of Object.entries<any>(a.commands)) {
+    const bs = branchesOf(c) as any[], groups = new Map<string, ReturnType<typeof eventFieldSources>>();
+    for (const s of eventFieldSources(ir, an, cn)) groups.set(`${s.event}|${s.field}`, [...groups.get(`${s.event}|${s.field}`) ?? [], s]);
+    const idOf = (s: ReturnType<typeof eventFieldSources>[number]) => (s.expr ? canon(s.expr) : `${s.source}:${s.about}.${s.name ?? ''}`);
+    for (const [key, list] of groups) {
+      // ветка без публикации значение не задаёт: когда событие публикуется — раздел выше
+      const ids = bs.map((_, i) => list.filter(s => s.branch === i).map(idOf).join('\n'));
+      for (const s of list) {
+        const way = wayOf(ir, an, c, bs, ids.map(v => v || ids[s.branch]!), s.branch);
+        const text = (show: (e: string) => string) => s.expr ? show(s.expr) : s.source === 'input' ? `параметр ${s.name ?? s.field}` : `${s.about}.${s.name ?? 'id'}`;
+        const short = text(e => written(ir, an, e, c));
+        put(out, `${key}|${an}.${cn}`, JSON.stringify([way.id, idOf(s)]), [short + way.short, short + way.long, text(e => e) + way.raw], s.branch);
+      }
+    }
   }
   return out;
 }
 
-export function meaningDiff(base: IR, ir: IR, files: LoadedScenarios[], changed: Changed[], behavior?: Behavior): Meaning {
-  const texts = new Map<string, string>(), full = (id: string) => texts.get(id);
+// что исполнил сценарий (шаг) в каждой версии: операции с ветками, вложенные вызовы — тоже (check.ts: executedOf)
+export type Executed = { base: ReadonlyMap<string, Ran[]>; current: ReadonlyMap<string, Ran[]> };
+export function meaningDiff(base: IR, ir: IR, files: LoadedScenarios[], changed: Changed[], behavior?: Behavior, executed?: Executed): Meaning {
   const operations = new Map<string, string>();   // сценарий и шаг -> операция
   for (const f of files) {
     const put = (id: string, step: number | undefined, x: any) => {
@@ -110,12 +175,27 @@ export function meaningDiff(base: IR, ir: IR, files: LoadedScenarios[], changed:
     const neighbours = (behavior?.differences ?? []).filter(near).length;
     return { level: scenarios.length ? 'scenarios' : neighbours ? 'neighbours' : 'possible', scenarios, neighbours };
   };
+  // Различие — от этого изменения, если сценарий прошёл изменённую ветку этой операции (сам или вложенным вызовом) и из
+  // изменений того же поля или события прошёл только его. Прошёл несколько — которое из них видно, не установить
+  type Delta = ReturnType<typeof delta>;
+  const ranIn = (c: Changed, op: string, d: Delta): boolean => {
+    const key = c.step === undefined ? c.scenario : stepKey(c.scenario, c.step);
+    if (!executed) return operations.get(`${c.scenario}|${c.step ?? ''}`) === op;
+    const hit = (m: ReadonlyMap<string, Ran[]>, branches: Set<number>) => (m.get(key) ?? []).some(r => r.operation === op && branches.has(r.branch));
+    return hit(executed.base, d.was) || hit(executed.current, d.now);
+  };
+  const only = (deltas: Map<string, Delta>, group: string, op: string) => {
+    const rivals = [...deltas].filter(([k]) => k.startsWith(`${group}|`)).map(([k, d]) => [k.slice(group.length + 1), d] as const);
+    return (c: Changed) => { const ran = rivals.filter(([o, d]) => o && ranIn(c, o, d)); return ran.length === 1 && ran[0]![0] === op; };
+  };
+  const deltasOf = (a: Map<string, Bag>, b: Map<string, Bag>, skip: (key: string) => boolean = () => false) => new Map(keys(a, b).filter(k => !skip(k))
+    .map(k => [k, delta(a.get(k), b.get(k))] as const).filter(([, d]) => d.removed.length || d.added.length));
   const keys = (a: Map<string, unknown>, b: Map<string, unknown>) => [...new Set([...a.keys(), ...b.keys()])];
   const inBoth = (op: string) => [base, ir].every(m => { const [t, n] = op.split('.'); const a: any = m.aggregates[t]; return a && (n === 'read' ? a.read : a.commands[n] ?? a.views?.[n]); });
   const kind = (a: unknown, b: unknown) => (a === undefined ? 'added' as const : b === undefined ? 'removed' as const : 'changed' as const);
 
   // ---------- права ----------
-  const ra = rights(base, texts), rb = rights(ir, texts), out: Meaning = { rights: [], fields: [], moments: [], eventFields: [] };
+  const ra = rights(base), rb = rights(ir), out: Meaning = { rights: [], fields: [], moments: [], eventFields: [] };
   const errorOf = (x: unknown) => (x as any)?.error as string | undefined;
   const refusal = (op: string, errors: Set<string>) => seen((c, o) => o === op && errorOf(c.before) !== errorOf(c.after) && [c.before, c.after].some(x => errors.has(errorOf(x) ?? '')),
     d => d.command === op && [...d.base, ...d.current].some(x => [...errors].some(e => x === `отказ ${e}`)));
@@ -123,49 +203,52 @@ export function meaningDiff(base: IR, ir: IR, files: LoadedScenarios[], changed:
     if (!inBoth(op)) continue;   // операция появилась или исчезла целиком — об этом разделы переходов и API
     const a = ra.roles.get(op)!, b = rb.roles.get(op)!, removed = a.filter(x => !b.includes(x)), added = b.filter(x => !a.includes(x));
     if (removed.length || added.length) out.rights.push({ operation: op, kind: 'roles', removed, added, seen: refusal(op, new Set(['ActorNotAllowed'])) });
-    const d = delta(ra.conditions.get(op), rb.conditions.get(op), full);
-    if (d.removed.length || d.added.length) out.rights.push({ operation: op, kind: 'condition', ...d, seen: refusal(op, new Set([...ra.errors.get(op) ?? [], ...rb.errors.get(op) ?? []])) });
+    const d = delta(ra.conditions.get(op), rb.conditions.get(op));
+    if (d.removed.length || d.added.length) out.rights.push({ operation: op, kind: 'condition', removed: d.removed, added: d.added, seen: refusal(op, new Set([...ra.errors.get(op) ?? [], ...rb.errors.get(op) ?? []])) });
   }
 
   // ---------- смысл полей ----------
-  const va = values(base, texts), vb = values(ir, texts);
+  const va = values(base), vb = values(ir);
   const fieldDef = (m: IR, f: string) => { const [t, n] = f.split('.'), a: any = m.aggregates[t]; return a && (a.fields[n] ?? (a.derived?.[n] !== undefined ? 'derived' : undefined)); };
   // значение поля этого вида записей в наблюдении: состояния, созданные, прочитанная запись
   const valuesIn = (x: any, t: string, f: string, op: string) => x && !x.error ? [Object.entries<any>(x.states?.[t] ?? {}).map(([id, s]) => [id, s?.[f]]),
     (x.created ?? []).filter((c: any) => c.type === t).map((c: any) => c.state?.[f]), op === `${t}.read` ? x.state?.[f] : null] : undefined;
-  for (const key of keys(va, vb)) {
+  const df = deltasOf(va, vb);
+  for (const [key, d] of df) {
     const [field, op] = key.split('|'), x = fieldDef(base, field), y = fieldDef(ir, field);
     if (x === undefined || y === undefined || (op && !inBoth(op))) continue;
-    const d = delta(va.get(key), vb.get(key), full);
-    if (!d.removed.length && !d.added.length) continue;
+    const mine = op ? only(df, field, op) : () => true;   // @derived — у любой операции
     const [t, f] = field.split('.'), uses = impact(ir, field, new Map()).affected;
     const names = (k: string[]) => [...new Set(uses.filter(u => k.includes(u.kind) && u.target !== op && (!k.includes('command') || u.via.includes('reads'))).map(u => u.target))];
     const derived = names(['derived']), carried = new Set([field, ...derived]);
     const events = [...new Set(Object.entries<any>(ir.aggregates).flatMap(([an, a]) => Object.keys(a.commands).flatMap(cn => eventFieldSources(ir, an, cn)
       .filter(s => (s.source === 'field' || s.source === 'derived') && carried.has(`${s.about}.${s.name ?? s.field}`)).map(s => `${s.event}.${s.field}`))))];
-    out.fields.push({ field, operation: op, kind: kind(va.get(key), vb.get(key)), sameType: isDeepStrictEqual(x, y), ...d,
+    out.fields.push({ field, operation: op, kind: kind(va.get(key), vb.get(key)), sameType: isDeepStrictEqual(x, y), removed: d.removed, added: d.added,
       affects: { derived, invariants: names(['invariant', 'check']), operations: names(['command', 'view', 'read']), events },
-      seen: seen((c, o) => { const a = valuesIn(c.before, t, f, o), b = valuesIn(c.after, t, f, o); return !!a && !!b && !isDeepStrictEqual(a, b); },
+      seen: seen((c, o) => { const a = valuesIn(c.before, t, f, o), b = valuesIn(c.after, t, f, o); return !!a && !!b && !isDeepStrictEqual(a, b) && mine(c); },
         b => (!op || b.command === op) && new RegExp(`\\b${f}\\b`).test(b.differ.split(': ').slice(0, 2).join(': '))) });
   }
 
   // ---------- события: когда и с чем ----------
   const eventsIn = (x: any, event: string) => (x && !x.error ? (x.events ?? []).filter((e: any) => e.name === event) : []);
   const ma = moments(base), mb = moments(ir);
-  for (const key of keys(ma, mb)) {
-    const [event, op] = key.split('|');
+  const dm = deltasOf(ma, mb);
+  // у операции изменилось одно событие — различие событий на соседнем входе от него; несколько — то, что названо
+  const near = (op: string, event: string, m: Map<string, Delta>) => (b: Behavior['differences'][number]) => b.command === op && /\bevents\b/.test(b.differ)
+    && (b.differ.includes(event) || new Set([...m.keys()].filter(k => k.endsWith(`|${op}`)).map(k => k.split('|')[0])).size === 1);
+  for (const [key, d] of dm) {
+    const [event, op] = key.split('|'), mine = only(dm, event, op);
     if (!base.events?.[event] || !ir.events?.[event] || !inBoth(op)) continue;
-    const d = delta(ma.get(key), mb.get(key), () => undefined);
-    if (d.removed.length || d.added.length) out.moments.push({ event, operation: op, kind: kind(ma.get(key), mb.get(key)), ...d,
-      seen: seen(c => eventsIn(c.before, event).length !== eventsIn(c.after, event).length, b => b.command === op && /\bevents\b/.test(b.differ)) });
+    out.moments.push({ event, operation: op, kind: kind(ma.get(key), mb.get(key)), removed: d.removed, added: d.added,
+      seen: seen(c => eventsIn(c.before, event).length !== eventsIn(c.after, event).length && mine(c), near(op, event, dm)) });
   }
-  const ea = eventValues(base, texts), eb = eventValues(ir, texts);
-  for (const key of keys(ea, eb)) {
-    const [event, field, op] = key.split('|');
-    if (!ea.has(key) || !eb.has(key)) continue;   // нового или исчезнувшего поля и публикации касаются другие разделы
-    const d = delta(ea.get(key), eb.get(key), full);
-    if (d.removed.length || d.added.length) out.eventFields.push({ event, field, operation: op, ...d,
-      seen: seen(c => { const a = eventsIn(c.before, event), b = eventsIn(c.after, event); return a.length > 0 && a.length === b.length && !isDeepStrictEqual(a.map((e: any) => e.data?.[field]), b.map((e: any) => e.data?.[field])); },
+  const ea = eventValues(base), eb = eventValues(ir);
+  // нового или исчезнувшего поля и публикации касаются другие разделы
+  const de = deltasOf(ea, eb, k => !ea.has(k) || !eb.has(k));
+  for (const [key, d] of de) {
+    const [event, field, op] = key.split('|'), mine = only(de, `${event}|${field}`, op);
+    out.eventFields.push({ event, field, operation: op, removed: d.removed, added: d.added,
+      seen: seen(c => { const a = eventsIn(c.before, event), b = eventsIn(c.after, event); return mine(c) && a.length > 0 && a.length === b.length && !isDeepStrictEqual(a.map((e: any) => e.data?.[field]), b.map((e: any) => e.data?.[field])); },
         b => b.command === op && /\bevents\b/.test(b.differ) && b.differ.includes(field)) });
   }
   return out;

@@ -294,6 +294,107 @@ test('событие: публикуется при другом условии 
   assert.deepEqual([m.fields, m.rights], [[], []]);
 });
 
+// ---------- ветка и операция у изменения смысла (ревью A–I, R2 и R3) ----------
+// два вида оплаты и общая публикация: Pay — две ветки, PayByInsurance — одна
+const PAY = `enum Actor { Boss, System }
+enum PayStatus { Open, Part, Done }
+@error model Closed {}
+@event model Paid { invoiceId: string; amount: int32; }
+@aggregate @initial(PayStatus.Open) @terminal(PayStatus.Done) @sample(#{ id: "i-1", total: 100, paid: 0, note: "" })
+model Invoice { id: string; total: int32; paid: int32; note: string; @status status: PayStatus; }
+@aggregate @initial(DeskStatus.Free) @terminal() @sample(#{ id: "d-1", n: 0 })
+model Desk { id: string; n: int32; @status status: DeskStatus; }
+enum DeskStatus { Free }
+@commands(Desk)
+interface DeskCommands {
+  @by(Actor.Boss) @from(DeskStatus.Free) @branch(#{ set: #{ n: "self.n + 1" }, invokes: #[#{ command: "invoice.PayByInsurance", args: #{ amount: "input.amount" } }] })
+  Accept(@ref(Invoice, "invoice") invoiceId: string, amount: int32): void;
+}
+@commands(Invoice)
+interface Invoices {
+  @by(Actor.Boss) @from(PayStatus.Open) @forbidden(PayStatus.Part, Closed) @forbidden(PayStatus.Done, Closed)
+  @branch(#{ name: "full", when: "self.paid + input.amount == self.total", to: PayStatus.Done, set: #{ paid: "self.total", note: "'полная'" }, emits: #["Paid"] })
+  @branch(#{ name: "part", to: PayStatus.Part, set: #{ paid: "self.paid + input.amount", note: "'частичная'" }, emits: #["Paid"] })
+  Pay(amount: int32): void;
+  @by(Actor.Boss, Actor.System) @from(PayStatus.Open) @forbidden(PayStatus.Part, Closed) @forbidden(PayStatus.Done, Closed)
+  @branch(#{ to: PayStatus.Done, set: #{ paid: "input.amount" }, emits: #["Paid"] })
+  PayByInsurance(amount: int32): void;
+}
+`;
+const INV = 'given: { Invoice: { id: i-1, status: Open, total: 100, paid: 0 } }';
+const pay = (id: string, cmd: string, amount: number, then: string) => `
+  - { id: ${id}, section: s, title: ${id}, ${INV}, when: { ${cmd}: { amount: ${amount} }, by: Boss }, then: { Invoice: ${then} } }`;
+const CASH = pay('cash', 'Pay', 100, '{ status: Done, paid: 100 }'), PART = pay('part', 'Pay', 40, '{ status: Part, paid: 40 }'), POLICY = pay('policy', 'PayByInsurance', 100, '{ status: Done, paid: 100 }');
+const DESK = `
+  - { id: desk, section: s, title: desk, given: { Invoice: { id: i-1, status: Open, total: 100, paid: 0 }, Desk: { id: d-1, status: Free, n: 0 } }, when: { Accept: { invoiceId: i-1, amount: 100 }, by: Boss }, then: { Desk: { n: 1 } } }`;
+const FLOW = `
+  - id: both
+    section: s
+    title: both
+    given: { Invoice: [{ id: i-1, status: Open, total: 100, paid: 0 }, { id: i-2, status: Open, total: 100, paid: 0 }] }
+    steps:
+      - { when: { Pay: { amount: 100 }, by: Boss, on: i-1 }, then: { Invoice: { id: i-1, status: Done } } }
+      - { when: { PayByInsurance: { amount: 100 }, by: Boss, on: i-2 }, then: { Invoice: { id: i-2, status: Done } } }`;
+function payDiff(scenarios: string, edits: [string, string][], inputs = 'scenarios') {
+  const dir = base(PROFILE, PAY, scenarios);
+  write(dir, replace(PAY, ...edits));
+  const args = ['diff', '--base', 'HEAD', '--inputs', inputs], r = cli(dir, ...args, '--page', 'diff.html', '--json');
+  assert.equal(r.status, 0, r.stdout.slice(0, 3000) + r.stderr);
+  const doc: any = JSON.parse(r.stdout);
+  assert.ok(doc.result.meaning.fields, JSON.stringify(doc.result.meaning));
+  return { m: doc.result.meaning, codes: doc.diagnostics.map((d: any) => [d.code, d.field]), html: readFileSync(join(dir, 'diff.html'), 'utf8'), text: () => cli(dir, ...args).stdout };
+}
+const seenOf = (list: any[]) => list.map((x: any) => [x.operation, x.seen.level, x.seen.scenarios.map((s: any) => s.scenario + (s.step ?? ''))]);
+const SWAP: [string, string][] = [['paid: "self.total", note', 'paid: "@", note'], ['paid: "self.paid + input.amount", note', 'paid: "self.total", note'], ['paid: "@", note', 'paid: "self.paid + input.amount", note']];
+const WHEN = 'self.paid + input.amount == self.total';
+
+test('смысл поля: формулы двух веток поменялись местами — видно и без сценариев, с условиями; порядок присваиваний и запись CEL — не изменение (R2)', () => {
+  const { m, codes, html, text } = payDiff('', SWAP);
+  assert.deepEqual(m.fields.map((f: any) => [f.field, f.operation, f.removed, f.added, f.seen.level]), [['Invoice.paid', 'Invoice.Pay',
+    [`self.total, если ${WHEN}`, 'self.paid + input.amount, в остальных случаях'], [`self.paid + input.amount, если ${WHEN}`, 'self.total, в остальных случаях'], 'possible']]);
+  assert.deepEqual(codes, [['diff.meaning', 'Invoice.paid']]);
+  assert.match(html, /self\.total, в остальных случаях/);
+  assert.match(text(), /self\.total, в остальных случаях/);
+  const same = payDiff('', [['set: #{ paid: "self.total", note: "\'полная\'" }', 'set: #{ note: "\'полная\'", paid: "(self.total)" }'], [`"${WHEN}"`, '"(self.paid + input.amount) == (self.total)"']]);
+  assert.deepEqual([same.m.fields, same.m.moments, same.m.eventFields, same.codes], [[], [], [], []]);
+});
+test('смысл поля: сменилось только условие — видны ветка и «в остальных случаях»; одинаковая во всех ветках формула от условия не зависит (R2)', () => {
+  const edit: [string, string][] = [[`"${WHEN}"`, '"self.paid + input.amount >= self.total"']];
+  const { m } = payDiff(PART, edit);
+  const paid = m.fields.find((f: any) => f.field === 'Invoice.paid');
+  assert.deepEqual([paid.removed, paid.added, paid.seen.level], [
+    [`self.total, если ${WHEN}`, `self.paid + input.amount, если не (${WHEN})`],
+    ['self.total, если self.paid + input.amount >= self.total', 'self.paid + input.amount, если не (self.paid + input.amount >= self.total)'], 'possible']);
+  const flat: [string, string][] = [['paid: "self.paid + input.amount", note: "\'частичная\'"', 'paid: "self.total", note: "\'полная\'"']];
+  const dir = base(PROFILE, replace(PAY, ...flat), '');
+  write(dir, replace(PAY, ...flat, ...edit));
+  const same = JSON.parse(cli(dir, 'diff', '--base', 'HEAD', '--inputs', 'scenarios', '--json').stdout).result.meaning;
+  assert.deepEqual(same.fields, []);
+});
+test('сценарий подтверждает ту ветку, которую он прошёл (R2, R3)', () => {
+  const { m } = payDiff(CASH + PART, [['paid: "self.paid + input.amount", note', 'paid: "self.paid + input.amount + 1", note']]);
+  assert.deepEqual(seenOf(m.fields), [['Invoice.Pay', 'scenarios', ['part']]]);
+});
+
+const MOMENTS: [string, string][] = [
+  ['set: #{ paid: "self.total", note: "\'полная\'" }, emits: #["Paid"]', 'set: #{ paid: "self.total", note: "\'полная\'" }, emits: #[]'],
+  ['set: #{ paid: "input.amount" }, emits: #["Paid"]', 'set: #{ paid: "input.amount" }, emits: #[]']];
+test('момент публикации: общее событие двух команд — подтверждение только у исполненной; вложенная команда и шаги (R3)', () => {
+  assert.deepEqual(seenOf(payDiff(CASH, MOMENTS).m.moments), [['Invoice.Pay', 'scenarios', ['cash']], ['Invoice.PayByInsurance', 'possible', []]]);
+  assert.deepEqual(seenOf(payDiff(POLICY, MOMENTS).m.moments), [['Invoice.Pay', 'possible', []], ['Invoice.PayByInsurance', 'scenarios', ['policy']]]);
+  assert.deepEqual(seenOf(payDiff(DESK, MOMENTS).m.moments), [['Invoice.Pay', 'possible', []], ['Invoice.PayByInsurance', 'scenarios', ['desk']]]);
+  assert.deepEqual(seenOf(payDiff(FLOW, MOMENTS).m.moments), [['Invoice.Pay', 'scenarios', ['both1']], ['Invoice.PayByInsurance', 'scenarios', ['both2']]]);
+});
+test('поля события и записи: подтверждение — у исполненной операции; соседние входы — отдельно (R3)', () => {
+  const edits: [string, string][] = [['paid: "self.total", note', 'paid: "self.total + 1", note'], ['set: #{ paid: "input.amount" }', 'set: #{ paid: "input.amount + 1" }']];
+  assert.deepEqual(seenOf(payDiff(CASH, edits).m.fields), [['Invoice.Pay', 'scenarios', ['cash']], ['Invoice.PayByInsurance', 'possible', []]]);
+  const source: [string, string][] = [['  @branch(#{ name: "full"', '  @eventField(Paid, "amount", "input.amount + 1")\n  @branch(#{ name: "full"'], ['  @branch(#{ to: PayStatus.Done, set', '  @eventField(Paid, "amount", "input.amount + 2")\n  @branch(#{ to: PayStatus.Done, set']];
+  assert.deepEqual(seenOf(payDiff(POLICY, source).m.eventFields), [['Invoice.Pay', 'possible', []], ['Invoice.PayByInsurance', 'scenarios', ['policy']]]);
+  // сценарий прошёл другую ветку, соседний вход — изменённую
+  const near = payDiff(PART, [['paid: "self.total", note', 'paid: "self.total + 1", note']], 'neighbours').m.fields;
+  assert.deepEqual(near.map((f: any) => [f.operation, f.seen.level, f.seen.scenarios]), [['Invoice.Pay', 'neighbours', []]]);
+});
+
 // ---------- индексы, CHECK, SQL-дополнения, переименования, выпущенные файлы (этап E) ----------
 test('schemaObjects: индексы и CHECK из DDL; скобки и кавычки внутри условия; UNIQUE без условия — среди ключей', () => {
   const o = schemaObjects(`CREATE TABLE doc (id text, s text NOT NULL CONSTRAINT doc_s CHECK (s IN ('a)', 'it''s (')), n int);

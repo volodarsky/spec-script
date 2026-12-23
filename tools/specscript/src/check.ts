@@ -233,6 +233,10 @@ export function simulate(ir: IR, files: LoadedScenarios[]) {
   return results;
 }
 
+// что исполнено при прогоне simulate, по ключу наблюдения: операции с ветками, вложенные вызовы — тоже (отказ — ничего)
+export type Ran = { operation: string; branch: number };
+const executions = new WeakMap<Map<string, Observation>, Map<string, Ran[]>>();
+export const executedOf = (results: Map<string, Observation>): ReadonlyMap<string, Ran[]> => executions.get(results) ?? new Map<string, Ran[]>();
 // нарушенные гарантии (F02) по ключу наблюдения при прогоне simulate: те же сообщения, что у check
 const guarantees = new WeakMap<Map<string, Observation>, Map<string, string[]>>();
 export const brokenGuarantees = (results: Map<string, Observation>) => guarantees.get(results) ?? new Map<string, string[]>();
@@ -786,6 +790,9 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         // нарушенный инвариант — не результат для сравнения: сценарий не сравнивается, причина — в skipped (R26)
         else if (out.kind === 'invariant') results.set(rkey(sc), { reason: `${violationText(out.violation)} — в Go команда останавливается на нём` });
         else {
+          const ran = executions.get(results) ?? new Map<string, Ran[]>();
+          executions.set(results, ran);
+          ran.set(rkey(sc), out.facts.filter(f => f.kind !== 'creates').map(f => ({ operation: `${f.aggregate}.${f.command}`, branch: f.branch })));
           const nt = sim.notesOf(out.events, out.world, out.created);
           if ('error' in nt) { results.set(rkey(sc), { reason: nt.error }); return; }
           // then видит и вычисляемые поля. Не включаем в результат команды
