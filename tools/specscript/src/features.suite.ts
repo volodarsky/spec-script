@@ -3692,6 +3692,55 @@ interface BillViews { @by(Actor.Clerk) @filter("${filter}") @orderBy("id") Due()
   assert.deepEqual(remarks(model(cmd('Pay'), '', 'rest < 1000')), []);
 });
 
+test('errors.builtinLabels: подпись встроенной ошибки — в книге, api.md, Go и TypeScript; без раздела — как раньше; неверный раздел — ошибка (#6)', () => {
+  const dir = project(COMMON + `
+@error @label("Роль закрыта") model GradeClosed {}
+@aggregate @initial(S.Active) @terminal() @ownKey("grade_no", "number")
+@sample(#{ id: "1", open: true })
+@readBy(Actor.Clerk) @readGuard("self.open")
+model Grade { id: string; @status status: S; open: boolean; }
+@commands(Grade)
+interface Grades {
+  @by(Actor.Clerk) @factory(#{ id: "input.no" }) @branch(#{ to: S.Active, set: #{ open: "true" } }) Grant(no: string): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @guard("self.open", GradeClosed) @effect("open", "false") Close(): void;
+}
+`, SCEN(` - {id: twice, section: s, title: Повторная выдача, given: {Grade: {id: "1", status: Active, open: true}}, when: {Grant: {no: "1"}, by: Clerk}, then: {error: AlreadyExists}}
+ - {id: closed, section: s, title: Чужая роль, given: {Grade: {id: "1", status: Active, open: false}}, read: {Grade: "1", by: Clerk}, then: {error: NotFound}}
+`));
+  const files = ['out/scenarios.md', 'out/api.md', 'out/model.md', 'out/html/scenarios.html', 'go/domain/core/zz_labels.go', 'web/api/zz_labels.ts'];
+  const build = (errors: string) => {
+    writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: memory }\napi: { kind: http, ts: { dir: web/api } }\nrender: { html: true }\n' + errors);
+    const ck = jsonCLI(dir, 'check');
+    assert.ok(ck.ok, JSON.stringify(ck.diagnostics));
+    for (const c of ['gen', 'render']) { const r = specscript(dir, c); assert.ok(r.ok, r.out); }
+    return Object.fromEntries(files.map(f => [f, readFileSync(join(dir, f), 'utf8')]));
+  };
+  const plain = build('');
+  assert.match(plain['out/scenarios.md'], /отказ «AlreadyExists»/);
+  assert.doesNotMatch(plain['out/api.md'], /builtin-errors/);
+  const named = build('errors: { builtinLabels: { AlreadyExists: Роль уже выдана, NotFound: Роль не видна } }\n');
+  for (const [code, text] of [['AlreadyExists', 'Роль уже выдана'], ['NotFound', 'Роль не видна']]) {
+    assert.match(named['out/scenarios.md'], new RegExp(`— отказ «${text}»`), code);          // оглавление
+    assert.doesNotMatch(named['out/scenarios.md'], new RegExp(`отказ «${code}»`), code);
+    assert.match(named['out/scenarios.md'], new RegExp(`Причина отказа:\\*\\* ${text} \\(\`${code}\`\\)`), code);
+    assert.match(named['out/html/scenarios.html'], new RegExp(text), code);
+    assert.match(named['out/model.md'], new RegExp(`\\(${text}\\)`), code);
+    assert.match(named['out/api.md'], new RegExp(`\\| ${text} \\| \`${code}\` \\|`), code);
+    assert.match(named['go/domain/core/zz_labels.go'], new RegExp(`"${code}":\\s+"${text}"`), code);
+    assert.match(named['web/api/zz_labels.ts'], new RegExp(`"${code}": "${text}"`), code);
+  }
+  assert.match(named['web/api/zz_labels.ts'], /"GradeClosed": "Роль закрыта"/);
+  // раздел убран — вывод прежний
+  assert.deepEqual(build(''), plain);
+  for (const [errors, re] of [['errors: { builtinLabels: { GradeClosed: Нет } }\n', /builtinLabels\.GradeClosed — нет такой встроенной ошибки/], ['errors: { labels: {} }\n', /errors\.labels — нет такой настройки/],
+    ['errors: { builtinLabels: { NotFound: "" } }\n', /NotFound — нужен непустой текст/]] as [string, RegExp][]) {
+    writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: memory }\n' + errors);
+    const r = jsonCLI(dir, 'check');
+    assert.ok(!r.ok);
+    assert.match(r.diagnostics.map((d: any) => d.message).join('\n'), re);
+  }
+});
+
 test('читаемый вид: у стандартных полей справочника — описания инструментов на языке проекта; в IR и схему они не попадают (#5)', () => {
   const dir = project(COMMON + `
 /** Валюта счёта. */

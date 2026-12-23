@@ -6,6 +6,7 @@
 
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { loadIR, loadScenarios } from './lib.ts';
+import { BUILTIN_ERROR_STATUS } from './builtin-errors.ts';
 import { buildRel, loadProfile, sqlDirOf, keyOf, refSqlType, type Column, type Table, goPath } from './rel.ts';
 import { httpEnabled, httpRoutes } from './http.ts';
 import { checkName, fkName, indexName, sqlType, uniqueName } from './ddl.ts';
@@ -253,6 +254,9 @@ if (httpEnabled(profile) && existsSync(OPENAPI)) {
     'Команды возвращают агрегат после команды и его версию в `ETag`; `If-Match` — выполнить, только если версия не менялась.',
     ...authPart,
     '<a id="codes"></a>**Коды ответов:**\n\n| Код | Когда |\n| --- | --- |\n' + [...common].sort().map(([c, d]) => `| ${c} | ${cell([...d].filter(Boolean).join("; "))} |`).join('\n'),
+    ...(ir.builtinErrorLabels ? ['<a id="builtin-errors"></a>**Встроенные ошибки** (код — в поле `error` ответа):\n\n| Код ответа | Ошибка | В коде |\n| --- | --- | --- |\n' +
+      Object.entries<string>(ir.builtinErrorLabels).map(([e, l]): [number, string] => [BUILTIN_ERROR_STATUS[e], `| ${BUILTIN_ERROR_STATUS[e]} | ${cell(l)} | ${code(e)} |`])
+        .sort((a, b) => a[0] - b[0]).map(x => x[1]).join('\n')] : []),
     '<a id="содержание"></a>\n\n## Содержание', toc.join('\n'), ...body].join('\n\n') + '\n');
   docs.push({ file: 'api.md', title: 'HTTP API', about: `операций: ${ops.length}, схем: ${Object.keys(schemas).length}`, toc });
 } else if (existsSync('out/api.md')) rmSync('out/api.md');

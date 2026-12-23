@@ -8,6 +8,7 @@ import type { scenarioNames } from './scenario-names.ts';
 export { parseScenarioYaml };
 import { Environment, parse as parseCel, serialize as serializeCel } from '@marcbachmann/cel-js';
 import { commandDependencies } from './dependencies.ts';
+import { BUILTIN_ERROR_STATUS } from './builtin-errors.ts';
 import { loadProfile, type Profile } from './rel.ts';
 import { snake } from './storage-ir.ts';
 import { idWalker, plain } from './scenario-ids.ts';
@@ -65,7 +66,7 @@ export type Aggregate = {
 export type NotifyRule = { event: string; when?: string; to: string; text: string; link?: string; key?: string; many?: boolean; opt?: boolean; class?: string; classEnum?: string };
 export type IR = { irVersion: typeof IR_VERSION; aggregates: Record<string, Aggregate>; events: Record<string, Dict>; participant?: string;
   types: Record<string, Record<string, Field>>; enums: Record<string, string[]>; errors: string[];
-  labels?: Record<string, string>; docs?: Record<string, string>; actors: string[]; roles?: string[]; roleEnum?: string;
+  labels?: Record<string, string>; builtinErrorLabels?: Record<string, string>; docs?: Record<string, string>; actors: string[]; roles?: string[]; roleEnum?: string;
   namespaces?: Record<string, string>;
   workCalendar?: string;
   commandSources?: Record<string, CommandSource>;
@@ -166,7 +167,7 @@ export function scenarioRange(f: Field): [bigint, bigint] {
   return [BigInt(min), BigInt(max)];
 }
 
-export const BUILTIN_ERRORS = ['NoWorkCalendar', 'NotFound', 'AlreadyExists', 'ActorNotAllowed', 'InvalidInput', 'Conflict', 'PreconditionFailed', 'Unauthenticated'];
+export const BUILTIN_ERRORS = Object.keys(BUILTIN_ERROR_STATUS);
 export const errGo = (e: string) => (BUILTIN_ERRORS.includes(e) ? `specrt.Err${e}` : `domain.Err${e}`);
 
 // Найти агрегат, которому принадлежит команда.

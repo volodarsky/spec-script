@@ -3,7 +3,7 @@
 // глагол — только из проверенного словаря, иначе нейтрально «выбирает действие „…“»; суммы — по объявленной единице;
 // причина — @label/описание ошибки, проверки модели, дающие этот код, без утверждения, какая сработала.
 
-import { labelOf, moneyLabel, shownValue, isMoney, words, type ShowOptions } from '../labels.ts';
+import { errorLabelOf, labelOf, moneyLabel, shownValue, isMoney, words, type ShowOptions } from '../labels.ts';
 import { recordFacts, targetOf, scenarioId, valuesFacts, tableOf, rowModelOf, listTable, normalized, derivedType, type Fact, type Table } from './facts.ts';
 import { celText } from '../cel-text.ts';
 import { commandDependencies } from '../dependencies.ts';
@@ -68,7 +68,7 @@ const BUILTIN_TEXT: Record<string, string> = {
 };
 // название отказа: @label, иначе описание (/** */), словарь встроенных ошибок, в крайнем случае код
 export function errorText(ir: any, code: string): { label: string; doc?: string; named: boolean } {
-  const label = ir.labels?.[code] ?? BUILTIN_TEXT[code];
+  const label = errorLabelOf(ir, code) ?? BUILTIN_TEXT[code];
   const doc = ir.docs?.[code];
   return { label: label ?? doc ?? code, ...(doc && label && doc !== label ? { doc } : {}), named: !!(label ?? doc) };
 }

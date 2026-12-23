@@ -1040,7 +1040,7 @@ try { emitTests(); } catch (e) { throw new GenRefusal('scenario', (e as Error).m
   const views = Object.entries<any>(ir.aggregates).flatMap(([an, a]) => Object.keys(a.views ?? {}).map(vn => [vn, L[`${an}.${vn}`] ?? vn] as [string, string]));
   const errs: string[] = ir.errors ?? [];
   g += map('aggregateLabels', 'подписи агрегатов', aggsL) + map('commandLabels', 'подписи команд (имена команд уникальны в модели)', cmds) +
-    map('viewLabels', 'подписи представлений', views) + map('errorLabels', 'подписи ошибок модели (@label; нет — код)', errs.map(e => [e, L[e] ?? e])) +
+    map('viewLabels', 'подписи представлений', views) + map('errorLabels', 'подписи ошибок модели (@label; нет — код)', [...errs.map(e => [e, L[e] ?? e] as [string, string]), ...Object.entries<string>(ir.builtinErrorLabels ?? {}).filter(([e]) => !errs.includes(e))]) +
     map('errorDocs', 'описания ошибок модели (doc-комментарий)', errs.filter(e => ir.docs?.[e]).map(e => [e, String(ir.docs?.[e])]));
   g += `// AggregateLabel — подпись агрегата («User» → «Пользователь»); нет — имя.\nfunc AggregateLabel(name string) string { return labelOr(aggregateLabels, name) }\n\n` +
     `// CommandLabel — подпись команды («BlockUser» → «Заблокировать»): журнал хранит имя команды строкой.\nfunc CommandLabel(name string) string { return labelOr(commandLabels, name) }\n\n` +

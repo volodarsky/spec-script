@@ -97,7 +97,7 @@ export function planDiff(before: IR, after: IR) {
       return;
     }
     const [root, type, group, name, section, index, effect, field] = parts;
-    const category = root === 'labels' || root === 'docs' || (group === 'rules' && section === 'label') ? 'description'
+    const category = root === 'labels' || root === 'builtinErrorLabels' || root === 'docs' || (group === 'rules' && section === 'label') ? 'description'
       : root === 'aggregates' && group === 'examples' ? 'sample' : 'plan';
     const command = root === 'aggregates' && group === 'commands' && name ? `${type}.${name}` : undefined;
     const model = b === undefined ? before : after;

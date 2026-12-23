@@ -181,6 +181,19 @@ AssignStaff(@ref(Staff, "staff") staffId: string): void;
 | `NotFound` | 404 | нет агрегата или связи по id (или правило чтения не пускает) |
 | `AlreadyExists`, `Conflict` | 409 | такой уже есть; параллельное изменение |
 | `PreconditionFailed` | 412 | версия в `If-Match` устарела |
+| `NoWorkCalendar` | 422 | нет производственного календаря на нужный год (`@workCalendar`) |
+
+Подпись ошибки модели — `@label` у `@error`, встроенной — раздел `profile.yaml`:
+
+```yaml
+errors:
+  builtinLabels:
+    AlreadyExists: Такая запись уже есть
+    NotFound: Запись не найдена
+```
+
+Подписи видны в книге сценариев, `out/model.md` и `out/api.md`, в Go — `domain.ErrorLabel("AlreadyExists")`, в клиенте
+TypeScript — `errorLabel` и `ApiError.title`. Код в ответе API не меняется. Без раздела всё остаётся как было.
 
 ### Участник по HTTP
 

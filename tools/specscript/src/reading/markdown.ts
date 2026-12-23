@@ -3,6 +3,7 @@
 
 import { buildCard, stepSummary, type Card, type Part, type Row } from './card.ts';
 import { href, celLinks } from './refs.ts';
+import { errorLabelOf } from '../labels.ts';
 import type { Book, ScenarioPage } from './book.ts';
 import type { Table } from './facts.ts';
 
@@ -98,4 +99,4 @@ export function scenariosMarkdown(book: Book): string {
     '<a id="содержание"></a>\n\n## Содержание', toc.join('\n'), ...body,
   ].join('\n\n') + '\n';
 }
-const buildCardError = (book: Book, x: ScenarioPage) => (book.ir as any).labels?.[x.error!] ?? x.error!;
+const buildCardError = (book: Book, x: ScenarioPage) => errorLabelOf(book.ir, x.error!) ?? x.error!;

@@ -142,6 +142,7 @@ export type Rel = { tables: Table[]; notificationsTable?: string; notifications?
 
 export type Profile = {
   contexts?: import('./contexts.ts').Contexts;
+  errors?: { builtinLabels?: Record<string, string> };   // подписи встроенных ошибок: код -> текст (#6)
   render?: { html?: boolean };          // читаемый вид ещё и в HTML: out/html/ (render-html.ts)
   project?: {
     name: string;                       // имя сервиса: заголовок OpenAPI

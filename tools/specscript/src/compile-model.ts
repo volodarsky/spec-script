@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { compile, formatDiagnostic, getSourceLocation, NodeHost, NoTarget, type Diagnostic, type DiagnosticTarget } from '@typespec/compiler';
 import { buildIR } from './ir.ts';
+import { builtinErrorLabels } from './builtin-errors.ts';
 import { loadProfile, projectOf, retiredKeys } from './rel.ts';
 import { checkContexts } from './contexts.ts';
 import { serviceNameProblems, storeNameProblems } from './go-names.ts';
@@ -33,14 +34,15 @@ function compilerMessage(d: Diagnostic, report: Report) {
 // ir, check и lint используют одну компиляцию. Неудачная сборка не даёт перейти
 // к проверке сценариев по оставшемуся от предыдущего запуска снимку.
 export async function compileModel(report: Report, main?: string, out?: string, host = NodeHost) {
-  let profile;
-  try { profile = loadProfile(); retiredKeys(profile); main ??= projectOf(profile).main; }
+  let profile, builtin;
+  try { profile = loadProfile(); retiredKeys(profile); builtin = builtinErrorLabels(profile); main ??= projectOf(profile).main; }
   catch (e) { report.error(e, 'profile', 'profile.invalid', 'profile.yaml'); return; }
   try {
     const program = await compile(host, resolve(main), { noEmit: true });
     for (const d of program.diagnostics) compilerMessage(d, report);
     if (program.hasError()) return;
     const { ir, targets } = buildIR(program, main);
+    if (builtin) ir.builtinErrorLabels = builtin;
     for (const message of resolveSampleIds(ir)) {
       report.add({ source: 'model', code: 'model.sample-id', severity: 'error', message }, `✖ ${message}`);
     }

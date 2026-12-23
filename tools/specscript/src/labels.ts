@@ -5,6 +5,10 @@ import { scaledText } from './scale.ts';
 
 export const labelOf = (ir: any, key: string, fallback = key.split('.').pop()!): string => ir?.labels?.[key] ?? fallback;
 
+// подпись отказа: встроенной ошибки — из профиля (errors.builtinLabels), ошибки модели — @label; нет — undefined
+export const errorLabelOf = (ir: any, code: string): string | undefined =>
+  (Object.hasOwn(ir?.builtinErrorLabels ?? {}, code) ? ir.builtinErrorLabels[code] : undefined) ?? ir?.labels?.[code];
+
 // поле события называется как поле агрегата или параметр команды; <агрегат>Id — сам агрегат
 export function eventFieldLabel(ir: any, f: string): string {
   const labels = ir.labels ?? {};

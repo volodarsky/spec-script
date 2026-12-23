@@ -253,6 +253,7 @@ const enc = encodeURIComponent
   const L: Record<string, string> = ir.labels ?? {};
   const sorted = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
   const errors: Record<string, string> = {}, enums: Record<string, string> = {}, commands: Record<string, string> = {}, aggs: Record<string, string> = {}, fields: Record<string, string> = {}, docs: Record<string, string> = {};
+  for (const [e, l] of Object.entries<string>(ir.builtinErrorLabels ?? {})) errors[e] = l;   // встроенные — из профиля
   for (const e of ir.errors ?? []) { if (L[e]) errors[e] = L[e]; if (ir.docs?.[e]) docs[e] = String(ir.docs[e]); }
   for (const [en, vals] of Object.entries<any>(ir.enums ?? {})) for (const v of vals) if (L[`${en}.${v}`]) enums[`${en}.${v}`] = L[`${en}.${v}`];
   for (const [an, a] of Object.entries<any>(ir.aggregates ?? {})) {
