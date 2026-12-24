@@ -2,7 +2,7 @@
 // повторного чтения через API, базы и outbox; сверка с моделью целиком ловит и то, чего в then не написали.
 import { parseJsonExact, wireOf } from './bigint.ts';
 import { allowedEnabled, allowedPlan, countPath, httpRoutes, queryString, routeOf, viewRouteOf, type Routes } from './http.ts';
-import { createdIdOf, DEFAULT_AT, idKind, ownerOf, stepWorlds, thenIds, viewOwnerOf, type CommandScenario, type Dict, type IR, type QueryScenario, type ReadScenario } from './lib.ts';
+import { createdIdOf, DEFAULT_AT, formatNumber, idKind, ownerOf, stepWorlds, thenIds, viewOwnerOf, type CommandScenario, type Dict, type IR, type QueryScenario, type ReadScenario } from './lib.ts';
 import { observeRead, traceCommand, traceFlow } from './check.ts';
 import { difference } from './parity-cases.ts';
 import { comparable, unorderedLists, type Unordered } from './parity-compare.ts';
@@ -21,6 +21,18 @@ export type Headers = Record<string, string>;
 // ожидание с другим id созданной записи: заменяется только там, где с заменой оно совпадает с наблюдением
 const renamed = (want: any, got: any, from: string, to: string): any => typeof want === 'string' ? want !== got && want.split(from).join(to) === got ? got : want
   : Array.isArray(want) ? want.map((y, i) => renamed(y, got?.[i], from, to)) : want && typeof want === 'object' ? Object.fromEntries(Object.entries(want).map(([k, y]) => [k, renamed(y, got?.[k], from, to)])) : want;
+// @number: отклонённый запрос мог взять номер раньше прошедшего, а последовательность его не возвращает — номер созданной
+// записи вправе уйти вперёд, но не дальше, чем на число отказов
+export function shiftedNumbers(ir: IR, want: any, got: any, refused: number): any {
+  for (const [i, c] of (want.created as Dict[]).entries()) for (const [f, fd] of Object.entries<any>(ir.aggregates[c.type]?.fields ?? {})) {
+    const now = got.created?.[i]?.type === c.type ? got.created[i].state?.[f] : undefined, was = c.state?.[f];
+    if (!fd.number || typeof now !== 'string' || typeof was !== 'string' || now === was) continue;
+    const seq = (v: string) => Number(new RegExp(`^${String(fd.number).split(/(\{yyyy\}|\{seq(?::\d+)?\})/).map(p => p === '{yyyy}' ? '\\d{4}' : p.startsWith('{seq') ? '(\\d+)' : p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('')}$`).exec(v)?.[1] ?? NaN);
+    const step = seq(now) - seq(was);
+    if (step > 0 && step <= refused && formatNumber(String(fd.number), seq(now)) === now) want = renamed(want, got, was, now);
+  }
+  return want;
+}
 export const REQUEST_KEY = 'X-Spec-Request-Key';
 export const actorHeaders = (role: string, id?: string): Headers => ({ 'X-Actor': role, ...(id ? { 'X-Actor-Id': id } : {}) });
 export async function send(base: string, method: string, path: string, headers: Headers, body?: unknown, ms = 15_000): Promise<Answer> {
@@ -368,7 +380,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       add('повтор после ответа — тот же ответ', 'response', view(a), view(again));
     }
     const diffs = (fits.length ? fits : r.orders).map(o => {
-      const real = comparable(ir, got, true, unordered), want = comparable(ir, o.want, false, unordered), c = o.want.created.find((y: Dict) => y.type === route.creates);
+      const real = comparable(ir, got, true, unordered), want = shiftedNumbers(ir, comparable(ir, o.want, false, unordered), real, errors.filter(Boolean).length), c = o.want.created.find((y: Dict) => y.type === route.creates);
       if (!c || id === undefined || String(c.state.id) === id) return difference(want, real);
       // уведомление с ключом по id заведено до запросов, для id из модели: у другого id снимать нечего
       const other = renamed(want, real, String(c.state.id), id);

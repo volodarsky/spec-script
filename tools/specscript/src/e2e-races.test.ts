@@ -31,6 +31,20 @@ test('e2e --races --list: проверяются заявленные гаран
 });
 
 const docker = spawnSync('docker', ['info'], { stdio: 'ignore' }).status === 0 || !!process.env.SPEC_PG_URL;
+test('e2e --races: номер @number вправе уйти вперёд только на число отказов', async t => {
+  const cwd = process.cwd();
+  t.after(() => process.chdir(cwd));
+  process.chdir(LAB);   // модуль при загрузке читает profile.yaml проекта
+  const { shiftedNumbers } = await import('./e2e-run.ts');
+  const ir = JSON.parse(readFileSync(join(LAB, 'out/model.ir.json'), 'utf8'));
+  const got = (n: string) => ({ created: [{ type: 'Case', state: { number: n, title: 'Новая' } }], events: [{ data: { number: n } }] });
+  const want = got('КНО-2026-00001');
+  assert.deepEqual(shiftedNumbers(ir, want, got('КНО-2026-00002'), 1), got('КНО-2026-00002'));
+  // отказа не было, сдвиг больше числа отказов, номер назад, другой год, не по шаблону — остаётся расхождением
+  for (const [n, refused] of [['КНО-2026-00002', 0], ['КНО-2026-00003', 1], ['КНО-2026-00000', 1], ['КНО-2025-00002', 1], ['КНО-2026-2', 1]] as const)
+    assert.deepEqual(shiftedNumbers(ir, want, got(n), refused), want, n);
+});
+
 test('e2e --races: потерянное изменение при двух успехах, неучтённые If-Match и ключ запроса — найдены; повтор даёт то же', { skip: !docker && 'нет Docker и SPEC_PG_URL' }, async t => {
   const dir = mkdtempSync(join(tmpdir(), 'specscript-races-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
