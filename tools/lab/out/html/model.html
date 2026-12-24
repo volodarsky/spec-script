@@ -4881,7 +4881,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
-</details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+</details><details class="check-examples"><summary>Исходы условий · 5, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4891,18 +4891,28 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tr>
 </thead>
 <tbody><tr>
+<td>input.minutes &gt;= 1</td>
+<td>5: <a href="scenarios.html#sc-hours-remind-later">Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a>; <a href="scenarios.html#sc-hours-remind-later-day">Отложить можно не больше чем на сутки — ровно сутки подходят</a>; …</td>
+<td>1: <a href="scenarios.html#sc-hours-remind-later-zero">Отложить на ноль минут нельзя</a></td>
+</tr>
+<tr>
+<td>input.minutes &lt;= 1440</td>
+<td>4: <a href="scenarios.html#sc-hours-remind-later">Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a>; <a href="scenarios.html#sc-hours-remind-later-day">Отложить можно не больше чем на сутки — ровно сутки подходят</a>; …</td>
+<td>1: <a href="scenarios.html#sc-hours-remind-later-too-far">Отложить больше чем на сутки нельзя</a></td>
+</tr>
+<tr>
 <td>now &gt;= atTime(date(now), &#39;07:00&#39;) &amp;&amp; now &lt; atTime(date(now), &#39;22:00&#39;)</td>
-<td>1: <a href="scenarios.html#sc-hours-remind-later">Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a></td>
+<td>3: <a href="scenarios.html#sc-hours-remind-later">Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a>; <a href="scenarios.html#sc-hours-remind-later-day">Отложить можно не больше чем на сутки — ровно сутки подходят</a>; …</td>
 <td>1: <a href="scenarios.html#sc-hours-remind-later-quiet">В 22:00 откладывать уже нельзя</a></td>
 </tr>
 <tr>
 <td>↳ now &gt;= atTime(date(now), &#39;07:00&#39;)</td>
-<td>2: <a href="scenarios.html#sc-hours-remind-later">Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a>; <a href="scenarios.html#sc-hours-remind-later-quiet">В 22:00 откладывать уже нельзя</a></td>
+<td>4: <a href="scenarios.html#sc-hours-remind-later">Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a>; <a href="scenarios.html#sc-hours-remind-later-day">Отложить можно не больше чем на сутки — ровно сутки подходят</a>; …</td>
 <td>—</td>
 </tr>
 <tr>
 <td>↳ now &lt; atTime(date(now), &#39;22:00&#39;)</td>
-<td>1: <a href="scenarios.html#sc-hours-remind-later">Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a></td>
+<td>3: <a href="scenarios.html#sc-hours-remind-later">Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a>; <a href="scenarios.html#sc-hours-remind-later-day">Отложить можно не больше чем на сутки — ровно сутки подходят</a>; …</td>
 <td>1: <a href="scenarios.html#sc-hours-remind-later-quiet">В 22:00 откладывать уже нельзя</a></td>
 </tr>
 </tbody></table>

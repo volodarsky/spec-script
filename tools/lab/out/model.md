@@ -3388,15 +3388,17 @@ stateDiagram-v2
 
 </details>
 
-<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary>
+<details class="check-examples"><summary>Исходы условий · 5, показаны не полностью · 1</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| now &gt;= atTime(date(now), '07:00') && now &lt; atTime(date(now), '22:00') | 1: [Отложить напоминание на полтора часа — ровно в 07:00 уже можно](scenarios.md#sc-hours-remind-later) | 1: [В 22:00 откладывать уже нельзя](scenarios.md#sc-hours-remind-later-quiet) |
-| ↳ now &gt;= atTime(date(now), '07:00') | 2: [Отложить напоминание на полтора часа — ровно в 07:00 уже можно](scenarios.md#sc-hours-remind-later); [В 22:00 откладывать уже нельзя](scenarios.md#sc-hours-remind-later-quiet) | — |
-| ↳ now &lt; atTime(date(now), '22:00') | 1: [Отложить напоминание на полтора часа — ровно в 07:00 уже можно](scenarios.md#sc-hours-remind-later) | 1: [В 22:00 откладывать уже нельзя](scenarios.md#sc-hours-remind-later-quiet) |
+| input.minutes &gt;= 1 | 5: [Отложить напоминание на полтора часа — ровно в 07:00 уже можно](scenarios.md#sc-hours-remind-later); [Отложить можно не больше чем на сутки — ровно сутки подходят](scenarios.md#sc-hours-remind-later-day); … | 1: [Отложить на ноль минут нельзя](scenarios.md#sc-hours-remind-later-zero) |
+| input.minutes &lt;= 1440 | 4: [Отложить напоминание на полтора часа — ровно в 07:00 уже можно](scenarios.md#sc-hours-remind-later); [Отложить можно не больше чем на сутки — ровно сутки подходят](scenarios.md#sc-hours-remind-later-day); … | 1: [Отложить больше чем на сутки нельзя](scenarios.md#sc-hours-remind-later-too-far) |
+| now &gt;= atTime(date(now), '07:00') && now &lt; atTime(date(now), '22:00') | 3: [Отложить напоминание на полтора часа — ровно в 07:00 уже можно](scenarios.md#sc-hours-remind-later); [Отложить можно не больше чем на сутки — ровно сутки подходят](scenarios.md#sc-hours-remind-later-day); … | 1: [В 22:00 откладывать уже нельзя](scenarios.md#sc-hours-remind-later-quiet) |
+| ↳ now &gt;= atTime(date(now), '07:00') | 4: [Отложить напоминание на полтора часа — ровно в 07:00 уже можно](scenarios.md#sc-hours-remind-later); [Отложить можно не больше чем на сутки — ровно сутки подходят](scenarios.md#sc-hours-remind-later-day); … | — |
+| ↳ now &lt; atTime(date(now), '22:00') | 3: [Отложить напоминание на полтора часа — ровно в 07:00 уже можно](scenarios.md#sc-hours-remind-later); [Отложить можно не больше чем на сутки — ровно сутки подходят](scenarios.md#sc-hours-remind-later-day); … | 1: [В 22:00 откладывать уже нельзя](scenarios.md#sc-hours-remind-later-quiet) |
 
 </details>
 
