@@ -4369,7 +4369,10 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details><h4 id="remindlater">RemindLater</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
-<li><strong>Параметры:</strong> <em>minutes</em> (целое).</li>
+<li><strong>Параметры:</strong><ul>
+<li><em>minutes</em> (целое): не меньше 1 — иначе <a href="#delayinvalid">DelayInvalid</a>; не больше 1440 — иначе <a href="#delayinvalid">DelayInvalid</a></li>
+</ul>
+</li>
 <li><strong>Когда:</strong> «Allocated» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные); в остальных статусах — <a href="#notallocated">NotAllocated</a>.</li>
 <li><strong>Проверки:</strong><ol>
@@ -4381,14 +4384,45 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>колонки: <a href="schema.html#erc-ticket-reminded_at"><code>ticket.reminded_at</code></a></li>
 </ul>
 </li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-hours-remind-later">Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-hours-remind-later-quiet">В 22:00 откладывать уже нельзя</a> (QuietHours) · <a href="scenarios.html#sc-hours-remind-later-new">Откладывать напоминание у невыделенного обращения — отказ по умолчанию</a> (NotAllocated)</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-hours-remind-later">Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a> · <a href="scenarios.html#sc-hours-remind-later-minute">Отложить можно и на минуту</a> · <a href="scenarios.html#sc-hours-remind-later-day">Отложить можно не больше чем на сутки — ровно сутки подходят</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-hours-remind-later-quiet">В 22:00 откладывать уже нельзя</a> (QuietHours) · <a href="scenarios.html#sc-hours-remind-later-zero">Отложить на ноль минут нельзя</a> (DelayInvalid) · <a href="scenarios.html#sc-hours-remind-later-too-far">Отложить больше чем на сутки нельзя</a> (DelayInvalid) · <a href="scenarios.html#sc-hours-remind-later-new">Откладывать напоминание у невыделенного обращения — отказ по умолчанию</a> (NotAllocated)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-ticket-remindlater-guard-quiethours"></a><a id="evidence-ticket-remindlater-guard-0"></a><strong>now &gt;= atTime(date(now), &#39;07:00&#39;) &amp;&amp; now &lt; atTime(date(now), &#39;22:00&#39;) → QuietHours</strong><ul>
-<li><strong>Условие выполнено · 1</strong><ul>
+<li><a id="evidence-ticket-remindlater-guard-minutes-delayinvalid-13f895"></a><a id="evidence-ticket-remindlater-guard-0"></a><strong>minutes · atLeast → DelayInvalid</strong><ul>
+<li><strong>Условие выполнено · 5</strong><ul>
 <li><a href="scenarios.html#sc-hours-remind-later">Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a></li>
+<li><a href="scenarios.html#sc-hours-remind-later-day">Отложить можно не больше чем на сутки — ровно сутки подходят</a></li>
+<li><a href="scenarios.html#sc-hours-remind-later-minute">Отложить можно и на минуту</a></li>
+<li><a href="scenarios.html#sc-hours-remind-later-quiet">В 22:00 откладывать уже нельзя</a></li>
+<li><a href="scenarios.html#sc-hours-remind-later-too-far">Отложить больше чем на сутки нельзя</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-hours-remind-later-zero">Отложить на ноль минут нельзя</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-ticket-remindlater-guard-minutes-delayinvalid-48719b"></a><a id="evidence-ticket-remindlater-guard-1"></a><strong>minutes · atMost → DelayInvalid</strong><ul>
+<li><strong>Условие выполнено · 4</strong><ul>
+<li><a href="scenarios.html#sc-hours-remind-later">Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a></li>
+<li><a href="scenarios.html#sc-hours-remind-later-day">Отложить можно не больше чем на сутки — ровно сутки подходят</a></li>
+<li><a href="scenarios.html#sc-hours-remind-later-minute">Отложить можно и на минуту</a></li>
+<li><a href="scenarios.html#sc-hours-remind-later-quiet">В 22:00 откладывать уже нельзя</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-hours-remind-later-too-far">Отложить больше чем на сутки нельзя</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-ticket-remindlater-guard-quiethours"></a><a id="evidence-ticket-remindlater-guard-2"></a><strong>now &gt;= atTime(date(now), &#39;07:00&#39;) &amp;&amp; now &lt; atTime(date(now), &#39;22:00&#39;) → QuietHours</strong><ul>
+<li><strong>Условие выполнено · 3</strong><ul>
+<li><a href="scenarios.html#sc-hours-remind-later">Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a></li>
+<li><a href="scenarios.html#sc-hours-remind-later-day">Отложить можно не больше чем на сутки — ровно сутки подходят</a></li>
+<li><a href="scenarios.html#sc-hours-remind-later-minute">Отложить можно и на минуту</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
@@ -5717,6 +5751,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="quiethours"></a>QuietHours</td>
 <td><code>QuietHours</code></td>
 <td><em>пример:</em> <a href="scenarios.html#sc-hours-remind-later-quiet">В 22:00 откладывать уже нельзя</a></td>
+<td><a href="#remindlater">RemindLater</a></td>
+</tr>
+<tr>
+<td><a id="delayinvalid"></a>DelayInvalid</td>
+<td><code>DelayInvalid</code></td>
+<td><em>пример:</em> <a href="scenarios.html#sc-hours-remind-later-zero">Отложить на ноль минут нельзя</a></td>
 <td><a href="#remindlater">RemindLater</a></td>
 </tr>
 <tr>

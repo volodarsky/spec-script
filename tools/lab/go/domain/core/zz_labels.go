@@ -412,6 +412,7 @@ var errorLabels = map[string]string{
 	"TooEarlyToRemind":        "TooEarlyToRemind",
 	"AlreadyAllocated":        "AlreadyAllocated",
 	"QuietHours":              "QuietHours",
+	"DelayInvalid":            "DelayInvalid",
 	"LotIsShipped":            "LotIsShipped",
 	"TooLight":                "TooLight",
 	"MeterIsSealed":           "MeterIsSealed",

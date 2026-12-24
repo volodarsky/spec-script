@@ -27,6 +27,7 @@ var (
 	ErrTooEarlyToRemind        = &specrt.DomainError{Code: "TooEarlyToRemind"}
 	ErrAlreadyAllocated        = &specrt.DomainError{Code: "AlreadyAllocated"}
 	ErrQuietHours              = &specrt.DomainError{Code: "QuietHours"}
+	ErrDelayInvalid            = &specrt.DomainError{Code: "DelayInvalid"}
 	ErrLotIsShipped            = &specrt.DomainError{Code: "LotIsShipped"}
 	ErrTooLight                = &specrt.DomainError{Code: "TooLight"}
 	ErrMeterIsSealed           = &specrt.DomainError{Code: "MeterIsSealed"}

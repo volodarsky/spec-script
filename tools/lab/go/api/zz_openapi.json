@@ -13642,6 +13642,7 @@
                       "properties": {
                         "error": {
                           "enum": [
+                            "DelayInvalid",
                             "NotAllocated",
                             "QuietHours",
                             "RecordClosed"
@@ -18217,7 +18218,9 @@
         "properties": {
           "minutes": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 1440
           }
         }
       },

@@ -357,6 +357,104 @@ func TestScenario_hours_remind_later_quiet(t *testing.T) {
 	h.journaled("RemindLater", "QuietHours", "", "Clerk")
 }
 
+// Отложить можно и на минуту
+func TestScenario_hours_remind_later_minute(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-09T09:00:00Z"))
+	h.svc.SetRules(testRules{})
+	ticket := domain.SampleTicket(domain.TicketStatusAllocated)
+	h.st.PutTicket(ticket)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(map[string]int64{"Ticket": 1})
+	var in domain.RemindLaterInput
+	h.patch(&in, `{"minutes":1}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedTicket(h.ctx, domain.ActorClerk, ticket) })
+	err := h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/remind-later", `{"minutes":1}`, func() error {
+		_, err := h.svc.RemindLater(h.ctx, domain.ActorClerk, ticket.ID, in)
+		return err
+	})
+	h.allowedAgrees("RemindLater", allowed, err, false)
+	h.ok(err)
+	h.journaled("RemindLater", "ok", "", "Clerk")
+	h.expect(h.st.Ticket(ticket.ID), `{"status":"Allocated","remindedAt":"2026-11-09T09:01:00Z"}`)
+	h.view(h.st.Ticket(ticket.ID), `{"status":"Allocated","remindedAt":"2026-11-09T09:01:00Z"}`)
+	h.events()
+}
+
+// Отложить можно не больше чем на сутки — ровно сутки подходят
+func TestScenario_hours_remind_later_day(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-09T09:00:00Z"))
+	h.svc.SetRules(testRules{})
+	ticket := domain.SampleTicket(domain.TicketStatusAllocated)
+	h.st.PutTicket(ticket)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(map[string]int64{"Ticket": 1})
+	var in domain.RemindLaterInput
+	h.patch(&in, `{"minutes":1440}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedTicket(h.ctx, domain.ActorClerk, ticket) })
+	err := h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/remind-later", `{"minutes":1440}`, func() error {
+		_, err := h.svc.RemindLater(h.ctx, domain.ActorClerk, ticket.ID, in)
+		return err
+	})
+	h.allowedAgrees("RemindLater", allowed, err, false)
+	h.ok(err)
+	h.journaled("RemindLater", "ok", "", "Clerk")
+	h.expect(h.st.Ticket(ticket.ID), `{"status":"Allocated","remindedAt":"2026-11-10T09:00:00Z"}`)
+	h.view(h.st.Ticket(ticket.ID), `{"status":"Allocated","remindedAt":"2026-11-10T09:00:00Z"}`)
+	h.events()
+}
+
+// Отложить на ноль минут нельзя
+func TestScenario_hours_remind_later_zero(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-09T09:00:00Z"))
+	h.svc.SetRules(testRules{})
+	ticket := domain.SampleTicket(domain.TicketStatusAllocated)
+	h.st.PutTicket(ticket)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(map[string]int64{"Ticket": 1})
+	var in domain.RemindLaterInput
+	h.patch(&in, `{"minutes":0}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedTicket(h.ctx, domain.ActorClerk, ticket) })
+	before := h.frozen()
+	err := h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/remind-later", `{"minutes":0}`, func() error {
+		_, err := h.svc.RemindLater(h.ctx, domain.ActorClerk, ticket.ID, in)
+		return err
+	})
+	h.allowedAgrees("RemindLater", allowed, err, false)
+	h.isErr(err, domain.ErrDelayInvalid)
+	h.untouched(before)
+	h.journaled("RemindLater", "DelayInvalid", "", "Clerk")
+}
+
+// Отложить больше чем на сутки нельзя
+func TestScenario_hours_remind_later_too_far(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-09T09:00:00Z"))
+	h.svc.SetRules(testRules{})
+	ticket := domain.SampleTicket(domain.TicketStatusAllocated)
+	h.st.PutTicket(ticket)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(map[string]int64{"Ticket": 1})
+	var in domain.RemindLaterInput
+	h.patch(&in, `{"minutes":1441}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedTicket(h.ctx, domain.ActorClerk, ticket) })
+	before := h.frozen()
+	err := h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/remind-later", `{"minutes":1441}`, func() error {
+		_, err := h.svc.RemindLater(h.ctx, domain.ActorClerk, ticket.ID, in)
+		return err
+	})
+	h.allowedAgrees("RemindLater", allowed, err, false)
+	h.isErr(err, domain.ErrDelayInvalid)
+	h.untouched(before)
+	h.journaled("RemindLater", "DelayInvalid", "", "Clerk")
+}
+
 // Откладывать напоминание у невыделенного обращения — отказ по умолчанию
 func TestScenario_hours_remind_later_new(t *testing.T) {
 	h := newHarness(t)

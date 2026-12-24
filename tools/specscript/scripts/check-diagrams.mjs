@@ -198,7 +198,7 @@ async function checkBook() {
   await page.goto(file(vet, 'model') + '#evidence-invoice-pay-guard-3');
   assert.ok(await page.locator('.check-examples[open] li:has(#evidence-invoice-pay-guard-overpayment) #evidence-invoice-pay-guard-3:target').count());
   await page.locator('main > p a[href="schema.html#erd-invoice_payments"]').click();
-  assert.equal(await page.locator('#erd-invoice_payments > a').getAttribute('aria-expanded'), 'true');
+  await visible(page.locator('#erd-invoice_payments > a[aria-expanded=true]'));   // раскрывает скрипт страницы — после её загрузки
   await page.locator('.erd output a[href="model.html#invoice"]').click();
   assert.ok(page.url().endsWith('#invoice'));
   await page.goto(file(lab, 'model') + '#review');
@@ -236,7 +236,7 @@ async function checkBook() {
   }
   await page.goto(file(vet, 'schema') + '#erd-invoice_lines');
   const table = page.locator('#erd-invoice_lines');
-  assert.equal(await table.locator('> a').getAttribute('aria-expanded'), 'true');
+  await visible(table.locator('> a[aria-expanded=true]'));
   await page.getByRole('button', { name: 'Только ключи' }).click();
   assert.equal(await table.locator('.erd-fields g[display=inline]').count(), 2);
   const download = page.waitForEvent('download');

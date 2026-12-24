@@ -9,7 +9,8 @@ NAME=spec-kafka PORT="${SPEC_KAFKA_PORT:-55492}" IMAGE=docker.redpanda.com/redpa
 BROKERS="127.0.0.1:$PORT"
 
 if [ "${1:-}" = "secure" ]; then
-  NAME=spec-kafka-secure PORT="${SPEC_KAFKA_SECURE_PORT:-55498}" DIR="${TMPDIR:-/tmp}/spec-kafka-secure"
+  # порт — вне диапазона исходящих соединений Linux (32768–60999): этот брокер поднимается последним, порт мог быть занят
+  NAME=spec-kafka-secure PORT="${SPEC_KAFKA_SECURE_PORT:-25498}" DIR="${TMPDIR:-/tmp}/spec-kafka-secure"
   if [ "${2:-}" = "stop" ]; then docker rm -f "$NAME" >/dev/null 2>&1 || true; exit 0; fi
   if [ -z "$(docker ps -q --filter "name=^${NAME}$")" ] || [ ! -s "$DIR/ca.crt" ]; then
     docker rm -f "$NAME" >/dev/null 2>&1 || true

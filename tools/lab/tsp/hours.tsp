@@ -32,6 +32,7 @@ model Ticket {
 @error model AlreadyAllocated {}
 @error model NotAllocated {}
 @error model QuietHours {}
+@error model DelayInvalid {}
 
 @commands(Ticket)
 interface TicketCommands {
@@ -61,13 +62,13 @@ interface TicketCommands {
   @effect("remindedAt", "now")
   Remind(): void;
 
-  // отложить напоминание на n минут — только с 07:00 до 22:00 по поясу проекта
+  // отложить напоминание на n минут, не больше суток — только с 07:00 до 22:00 по поясу проекта
   @by(Actor.Clerk)
   @from(TicketStatus.Allocated)
   @keepStatus
   @guard("now >= atTime(date(now), '07:00') && now < atTime(date(now), '22:00')", QuietHours)
   @effect("remindedAt", "addMinutes(now, input.minutes)")
-  RemindLater(minutes: int32): void;
+  RemindLater(@atLeast(1, DelayInvalid) @atMost(1440, DelayInvalid) minutes: int32): void;
 
   // срок переносится на n рабочих часов (n < 0 — раньше)
   @by(Actor.Clerk)

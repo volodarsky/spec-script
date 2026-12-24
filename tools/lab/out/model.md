@@ -3126,7 +3126,8 @@ stateDiagram-v2
 #### RemindLater
 
 - **Кто:** Clerk.
-- **Параметры:** *minutes* (целое).
+- **Параметры:**
+   - *minutes* (целое): не меньше 1 — иначе [DelayInvalid](#delayinvalid); не больше 1440 — иначе [DelayInvalid](#delayinvalid)
 - **Когда:** «Allocated» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные); в остальных статусах — [NotAllocated](#notallocated).
 - **Проверки:**
@@ -3134,16 +3135,35 @@ stateDiagram-v2
 - **Меняет:** `напомнено` ← now + *minutes* мин..
 - **Где это видно:**
    - колонки: [`ticket.reminded_at`](schema.md#t-ticket "erc-ticket-reminded_at")
-- **Примеры:** [Отложить напоминание на полтора часа — ровно в 07:00 уже можно](scenarios.md#sc-hours-remind-later)
-- **Отказы:** [В 22:00 откладывать уже нельзя](scenarios.md#sc-hours-remind-later-quiet) (QuietHours) · [Откладывать напоминание у невыделенного обращения — отказ по умолчанию](scenarios.md#sc-hours-remind-later-new) (NotAllocated)
+- **Примеры:** [Отложить напоминание на полтора часа — ровно в 07:00 уже можно](scenarios.md#sc-hours-remind-later) · [Отложить можно и на минуту](scenarios.md#sc-hours-remind-later-minute) · [Отложить можно не больше чем на сутки — ровно сутки подходят](scenarios.md#sc-hours-remind-later-day)
+- **Отказы:** [В 22:00 откладывать уже нельзя](scenarios.md#sc-hours-remind-later-quiet) (QuietHours) · [Отложить на ноль минут нельзя](scenarios.md#sc-hours-remind-later-zero) (DelayInvalid) · [Отложить больше чем на сутки нельзя](scenarios.md#sc-hours-remind-later-too-far) (DelayInvalid) · [Откладывать напоминание у невыделенного обращения — отказ по умолчанию](scenarios.md#sc-hours-remind-later-new) (NotAllocated)
 
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+<details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
-- <a id="evidence-ticket-remindlater-guard-quiethours"></a><a id="evidence-ticket-remindlater-guard-0"></a>**now &gt;= atTime(date(now), '07:00') && now &lt; atTime(date(now), '22:00') → QuietHours**
-  - **Условие выполнено · 1**
+- <a id="evidence-ticket-remindlater-guard-minutes-delayinvalid-13f895"></a><a id="evidence-ticket-remindlater-guard-0"></a>**minutes · atLeast → DelayInvalid**
+  - **Условие выполнено · 5**
     - [Отложить напоминание на полтора часа — ровно в 07:00 уже можно](scenarios.md#sc-hours-remind-later)
+    - [Отложить можно не больше чем на сутки — ровно сутки подходят](scenarios.md#sc-hours-remind-later-day)
+    - [Отложить можно и на минуту](scenarios.md#sc-hours-remind-later-minute)
+    - [В 22:00 откладывать уже нельзя](scenarios.md#sc-hours-remind-later-quiet)
+    - [Отложить больше чем на сутки нельзя](scenarios.md#sc-hours-remind-later-too-far)
+  - **Отказ на этом условии · 1**
+    - [Отложить на ноль минут нельзя](scenarios.md#sc-hours-remind-later-zero)
+- <a id="evidence-ticket-remindlater-guard-minutes-delayinvalid-48719b"></a><a id="evidence-ticket-remindlater-guard-1"></a>**minutes · atMost → DelayInvalid**
+  - **Условие выполнено · 4**
+    - [Отложить напоминание на полтора часа — ровно в 07:00 уже можно](scenarios.md#sc-hours-remind-later)
+    - [Отложить можно не больше чем на сутки — ровно сутки подходят](scenarios.md#sc-hours-remind-later-day)
+    - [Отложить можно и на минуту](scenarios.md#sc-hours-remind-later-minute)
+    - [В 22:00 откладывать уже нельзя](scenarios.md#sc-hours-remind-later-quiet)
+  - **Отказ на этом условии · 1**
+    - [Отложить больше чем на сутки нельзя](scenarios.md#sc-hours-remind-later-too-far)
+- <a id="evidence-ticket-remindlater-guard-quiethours"></a><a id="evidence-ticket-remindlater-guard-2"></a>**now &gt;= atTime(date(now), '07:00') && now &lt; atTime(date(now), '22:00') → QuietHours**
+  - **Условие выполнено · 3**
+    - [Отложить напоминание на полтора часа — ровно в 07:00 уже можно](scenarios.md#sc-hours-remind-later)
+    - [Отложить можно не больше чем на сутки — ровно сутки подходят](scenarios.md#sc-hours-remind-later-day)
+    - [Отложить можно и на минуту](scenarios.md#sc-hours-remind-later-minute)
   - **Отказ на этом условии · 1**
     - [В 22:00 откладывать уже нельзя](scenarios.md#sc-hours-remind-later-quiet)
 
@@ -4070,6 +4090,7 @@ stateDiagram-v2
 | <a id="tooearlytoremind"></a>TooEarlyToRemind | `TooEarlyToRemind` | *пример:* [Рано напоминать — выходные не в счёт (пятница 2 + понедельник 1)](scenarios.md#sc-hours-remind-early) | [Remind](#remind) |
 | <a id="alreadyallocated"></a>AlreadyAllocated | `AlreadyAllocated` | *пример:* [Распределённую заявку не распределить снова](scenarios.md#sc-hours-allocate-twice) | [Allocate](#allocate) |
 | <a id="quiethours"></a>QuietHours | `QuietHours` | *пример:* [В 22:00 откладывать уже нельзя](scenarios.md#sc-hours-remind-later-quiet) | [RemindLater](#remindlater) |
+| <a id="delayinvalid"></a>DelayInvalid | `DelayInvalid` | *пример:* [Отложить на ноль минут нельзя](scenarios.md#sc-hours-remind-later-zero) | [RemindLater](#remindlater) |
 | <a id="lotisshipped"></a>LotIsShipped | `LotIsShipped` | *пример:* [Отгруженную партию не меняют](scenarios.md#sc-lot-shipped) | [SetMoisture](#setmoisture), [Ship](#ship) |
 | <a id="toolight"></a>TooLight | `TooLight` | *пример:* [Норма вагона меньше 1,00 т — отказ (ограничение ввода в сотых)](scenarios.md#sc-lot-create-too-light) | [CreateLot](#createlot), [Ship](#ship) |
 | <a id="meterissealed"></a>MeterIsSealed | `MeterIsSealed` | *пример:* [Опломбированный счётчик не снимают](scenarios.md#sc-meter-sealed) | [Read](#read), [Seal](#seal) |

@@ -189,6 +189,54 @@ scenarios:
       at: 2026-11-09T22:00:00+03:00
     then: { error: QuietHours }
 
+  - id: hours/remind-later-minute
+    section: hours
+    title: Отложить можно и на минуту
+    given:
+      Ticket: { status: Allocated }
+    when:
+      RemindLater: { minutes: 1 }
+      by: Clerk
+      at: 2026-11-09T12:00:00+03:00
+    then:
+      Ticket: { status: Allocated, remindedAt: 2026-11-09T12:01:00+03:00 }
+      events: []
+
+  - id: hours/remind-later-day
+    section: hours
+    title: Отложить можно не больше чем на сутки — ровно сутки подходят
+    given:
+      Ticket: { status: Allocated }
+    when:
+      RemindLater: { minutes: 1440 }
+      by: Clerk
+      at: 2026-11-09T12:00:00+03:00
+    then:
+      Ticket: { status: Allocated, remindedAt: 2026-11-10T12:00:00+03:00 }
+      events: []
+
+  - id: hours/remind-later-zero
+    section: hours
+    title: Отложить на ноль минут нельзя
+    given:
+      Ticket: { status: Allocated }
+    when:
+      RemindLater: { minutes: 0 }
+      by: Clerk
+      at: 2026-11-09T12:00:00+03:00
+    then: { error: DelayInvalid }
+
+  - id: hours/remind-later-too-far
+    section: hours
+    title: Отложить больше чем на сутки нельзя
+    given:
+      Ticket: { status: Allocated }
+    when:
+      RemindLater: { minutes: 1441 }
+      by: Clerk
+      at: 2026-11-09T12:00:00+03:00
+    then: { error: DelayInvalid }
+
   - id: hours/remind-later-new
     section: hours
     title: Откладывать напоминание у невыделенного обращения — отказ по умолчанию

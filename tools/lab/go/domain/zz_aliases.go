@@ -145,6 +145,7 @@ type Effects = core.Effects
 var ErrAlreadyAllocated = core.ErrAlreadyAllocated
 var ErrCaseNotClosed = core.ErrCaseNotClosed
 var ErrCaseNotOpen = core.ErrCaseNotOpen
+var ErrDelayInvalid = core.ErrDelayInvalid
 var ErrDictionaryCodeInvalid = core.ErrDictionaryCodeInvalid
 var ErrDictionaryPeriodInvalid = core.ErrDictionaryPeriodInvalid
 var ErrDuplicateCase = core.ErrDuplicateCase

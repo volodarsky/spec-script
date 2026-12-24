@@ -3834,11 +3834,33 @@
           "params": {
             "minutes": {
               "type": "int",
-              "bits": 32
+              "bits": 32,
+              "checks": [
+                {
+                  "kind": "atLeast",
+                  "value": 1,
+                  "error": "DelayInvalid"
+                },
+                {
+                  "kind": "atMost",
+                  "value": 1440,
+                  "error": "DelayInvalid"
+                }
+              ]
             }
           },
           "keepStatus": true,
           "guards": [
+            {
+              "expr": "input.minutes >= 1",
+              "error": "DelayInvalid",
+              "param": "minutes"
+            },
+            {
+              "expr": "input.minutes <= 1440",
+              "error": "DelayInvalid",
+              "param": "minutes"
+            },
             {
               "expr": "now >= atTime(date(now), '07:00') && now < atTime(date(now), '22:00')",
               "error": "QuietHours"
@@ -5283,6 +5305,7 @@
     "TooEarlyToRemind",
     "AlreadyAllocated",
     "QuietHours",
+    "DelayInvalid",
     "LotIsShipped",
     "TooLight",
     "MeterIsSealed",
@@ -5899,13 +5922,13 @@
     "Ticket.OpenTicket": {
       "declaration": {
         "file": "tsp/hours.tsp",
-        "line": 46,
+        "line": 47,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/hours.tsp",
-          "line": 41,
+          "line": 42,
           "column": 3
         }
       ]
@@ -5913,19 +5936,19 @@
     "Ticket.Allocate": {
       "declaration": {
         "file": "tsp/hours.tsp",
-        "line": 54,
+        "line": 55,
         "column": 3
       },
       "branches": [],
       "effects": {
         "allocatedAt": {
           "file": "tsp/hours.tsp",
-          "line": 52,
+          "line": 53,
           "column": 3
         },
         "remindedAt": {
           "file": "tsp/hours.tsp",
-          "line": 53,
+          "line": 54,
           "column": 3
         }
       }
@@ -5933,14 +5956,14 @@
     "Ticket.Remind": {
       "declaration": {
         "file": "tsp/hours.tsp",
-        "line": 62,
+        "line": 63,
         "column": 3
       },
       "branches": [],
       "effects": {
         "remindedAt": {
           "file": "tsp/hours.tsp",
-          "line": 61,
+          "line": 62,
           "column": 3
         }
       }
@@ -5948,14 +5971,14 @@
     "Ticket.RemindLater": {
       "declaration": {
         "file": "tsp/hours.tsp",
-        "line": 70,
+        "line": 71,
         "column": 3
       },
       "branches": [],
       "effects": {
         "remindedAt": {
           "file": "tsp/hours.tsp",
-          "line": 69,
+          "line": 70,
           "column": 3
         }
       }
@@ -5963,18 +5986,18 @@
     "Ticket.ShiftDeadline": {
       "declaration": {
         "file": "tsp/hours.tsp",
-        "line": 77,
+        "line": 78,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/hours.tsp",
-          "line": 75,
+          "line": 76,
           "column": 3
         },
         {
           "file": "tsp/hours.tsp",
-          "line": 76,
+          "line": 77,
           "column": 3
         }
       ]
@@ -5982,14 +6005,14 @@
     "Ticket.CloseTicket": {
       "declaration": {
         "file": "tsp/hours.tsp",
-        "line": 83,
+        "line": 84,
         "column": 3
       },
       "branches": [],
       "effects": {
         "hoursSpent": {
           "file": "tsp/hours.tsp",
-          "line": 82,
+          "line": 83,
           "column": 3
         }
       }
@@ -6205,12 +6228,22 @@
     },
     "Ticket.Remind.@guard#0": {
       "file": "tsp/hours.tsp",
-      "line": 60,
+      "line": 61,
       "column": 3
     },
     "Ticket.RemindLater.@guard#0": {
       "file": "tsp/hours.tsp",
-      "line": 68,
+      "line": 71,
+      "column": 15
+    },
+    "Ticket.RemindLater.@guard#1": {
+      "file": "tsp/hours.tsp",
+      "line": 71,
+      "column": 41
+    },
+    "Ticket.RemindLater.@guard#2": {
+      "file": "tsp/hours.tsp",
+      "line": 69,
       "column": 3
     },
     "Lot.CreateLot.@guard#0": {
@@ -6255,7 +6288,9 @@
     "Pool.Take.@guard#0": "input.n > 0",
     "Pool.Take.@guard#1": "input.n <= self.free",
     "Ticket.Remind.@guard#0": "has(self.remindedAt) && workHoursBetween(self.remindedAt, now) >= 4",
-    "Ticket.RemindLater.@guard#0": "now >= atTime(date(now), '07:00') && now < atTime(date(now), '22:00')",
+    "Ticket.RemindLater.@guard#0": "input.minutes >= 1",
+    "Ticket.RemindLater.@guard#1": "input.minutes <= 1440",
+    "Ticket.RemindLater.@guard#2": "now >= atTime(date(now), '07:00') && now < atTime(date(now), '22:00')",
     "Lot.CreateLot.@guard#0": "input.norm >= 100",
     "Lot.Ship.@guard#0": "enough",
     "Meter.InstallMeter.@guard#0": "input.reading >= 0",

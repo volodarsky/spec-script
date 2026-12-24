@@ -1632,7 +1632,7 @@
 - **Тело:** [RemindLaterRequest](#s-remindlaterrequest).
 - **Ответ 200:** Ticket после команды — [TicketView](#s-ticketview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [NotAllocated](model.md#notallocated) `NotAllocated`, [QuietHours](model.md#quiethours) `QuietHours`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [DelayInvalid](model.md#delayinvalid) `DelayInvalid`, [NotAllocated](model.md#notallocated) `NotAllocated`, [QuietHours](model.md#quiethours) `QuietHours`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
 
 <a id="op-shiftdeadline"></a>
 
