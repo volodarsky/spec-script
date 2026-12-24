@@ -257,6 +257,24 @@ function conditionModel(agg: Aggregate, cmd: Command, trees0?: ConditionTrees) {
   return { axes, trees, unsupported, guards, conditions };
 }
 
+// Лишние проверки: номер @guard, который не может отказать, если пройдены проверки до него (и команда разрешена статусом).
+// Доказательство — перебор: предыдущие проверки вместе с отрицанием этой невыполнимы. Условие вне подмножества CEL —
+// неизвестное, о нём и о противоречивых проверках до него (analysis.guards) вывода нет.
+export function redundantGuards(agg: Aggregate, cmd: Command): number[] {
+  if (!cmd.factory && !cmd.from.some(s => !cmd.forbidden?.[s])) return [];
+  const allowed = (exprs: string[]) => {
+    const r = analyzeConditions(agg, { ...cmd, guards: exprs.map(expr => ({ expr, error: '' })), branches: [{ ...cmd.branches[0], when: undefined }] } as Command);
+    return 'allowed' in r ? { ok: r.allowed, unknown: r.unsupported } : undefined;
+  };
+  const exprs = (cmd.guards ?? []).map(g => g.expr);
+  return exprs.flatMap((e, i) => {
+    const before = i ? allowed(exprs.slice(0, i)) : undefined;
+    if (!before?.ok) return [];
+    const alone = allowed([e]), refused = allowed([...exprs.slice(0, i), `!(${e})`]);
+    return alone && !alone.unknown?.length && refused && !refused.ok ? [i] : [];
+  });
+}
+
 export function analyzeConditions(agg: Aggregate, cmd: Command, trees0?: ConditionTrees) {
   const { axes, trees, unsupported, guards, conditions } = conditionModel(agg, cmd, trees0);
   const count = axes.reduce((p, x) => p * x.values.size, 1);

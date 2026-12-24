@@ -9,10 +9,10 @@ import { parse, stringify } from 'yaml';
 import type { Dict, IR } from '../lib.ts';
 import type { Step } from '../simulator/simulator.ts';
 
-import { loadScenarioSet, observed, scenarioEvidence, type LoadedScenarios } from '../check.ts';
+import { loadScenarioSet, scenarioEvidence, type LoadedScenarios } from '../check.ts';
 import { reportFor } from '../diagnostics.ts';
 import { draftOf, explore, inputLines, minimize, runSequence, type Candidate } from '../explore.ts';
-import type { ConditionCoverage } from './conditions.ts';
+import { observed, type ConditionCoverage } from './conditions.ts';
 
 export type Goal = { address: string; path: string; written: string; outcome: 'true' | 'false' };
 export type Suggestion = {

@@ -18,7 +18,7 @@ import { unknownExpectationKeys, unchangedProblems } from './expectations.ts';
 import { createSimulator, settle, violationText, violationGo, type CheckHit, type Fact, type Outcome, type Step, type Trace, type World } from './simulator/simulator.ts';
 import { coverage } from './coverage/coverage.ts';
 import { remarks } from './coverage/remarks.ts';
-import { observer, type Look, type Seen } from './coverage/conditions.ts';
+import { observer, watchingOf, type Seen } from './coverage/conditions.ts';
 import { checkCoverage, checksText, type CheckCoverage, type CheckHits } from './coverage/checks.ts';
 import { loadProperties } from './properties.ts';
 import { InputError, reportFor, type Diagnostic, type Report } from './diagnostics.ts';
@@ -295,16 +295,6 @@ function orderBroken(sc: CommandScenario, events: { name: string }[]): string | 
   return `then.events: порядок [${order.join(', ')}], ожидался [${want.join(', ')}] (eventsInOrder)`;
 }
 
-// исходы условий при исполнении run (coverage --suggest): любые прогоны симулятора внутри, без сверки ожиданий
-const observers = new WeakMap<IR, ReturnType<typeof observer>>();
-let WATCHING: { ir: IR; looks: Look[] } | undefined;
-export function observed<T>(ir: IR, run: () => T): { value: T; looks: Look[] } {
-  const was = WATCHING, looks: Look[] = [];
-  if (!observers.has(ir)) observers.set(ir, observer(ir, l => WATCHING?.looks.push(l)));
-  WATCHING = { ir, looks };
-  try { return { value: run(), looks }; } finally { WATCHING = was; }
-}
-
 function check(report: Report, files: LoadedScenarios[], targets: CompiledModel['targets'] | undefined, ir: IR,
   results?: Map<string, Observation>, traceOf?: Trace, withChecks: boolean | StepHit = false, seen?: Partial<ReadObservation>, flowObs?: FlowObservation[],
   onFact?: (fact: Witnessed) => void, onCells?: (cells: Set<string>) => void, onAct?: (act: Act) => void, onLook?: (look: Seen) => void): CheckCoverage[] | undefined {
@@ -516,7 +506,8 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   let pendingLooks: Omit<Seen, 'scenario'>[] = [];   // исходы условий (onLook) — так же, после всех ожиданий
   let role: string | undefined;
   const resetChecks = (by?: string) => { sim.takeChecks(); pendingLooks = []; role = by; };
-  if (WATCHING?.ir === ir) sim.watch(observers.get(ir)!);
+  const watching = watchingOf(ir);
+  if (watching) sim.watch(watching);
   if (onLook) sim.watch(observer(ir, l => pendingLooks.push({ ...l, ...(role ? { role } : {}) })));
   // исполненные ветки (onFact): как проверки — у шага свой номер, публикация — после всех ожиданий сценария
   type LocatedFact = Fact & { step?: number; role?: string; initiator?: string };

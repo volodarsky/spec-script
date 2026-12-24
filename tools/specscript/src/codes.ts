@@ -67,6 +67,7 @@ export const CODES = {
   'quality.required': { ...error('quality', 'обязательная проверка недоступна'), fields: ['tool'] },
   'lint.label': warning('lint', 'нет подписи `@label`'),
   'lint.redundant-forbidden': warning('lint', '`@forbidden` повторяет отказ по умолчанию (`@otherwise`)'),
+  'lint.redundant-guard': warning('lint', 'проверка не может отказать после предыдущих'),
   'lint.repeated-condition': warning('lint', 'условие повторяется в нескольких местах'),
 
   'format.input': error('format', 'файл нельзя форматировать: вне модели проекта или данные изменились бы'),

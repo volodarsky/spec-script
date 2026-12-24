@@ -92,6 +92,18 @@ export function observer(ir: IR, record: (x: Look) => void) {
   };
 }
 
+// исходы условий при исполнении run (coverage --suggest): любые прогоны симулятора внутри, без сверки ожиданий.
+// Здесь, а не в check.ts: тот исполняется командой check ещё до конца своей загрузки
+const observers = new WeakMap<IR, ReturnType<typeof observer>>();
+let watching: { ir: IR; looks: Look[] } | undefined;
+export const watchingOf = (ir: IR) => (watching?.ir === ir ? observers.get(ir) : undefined);
+export function observed<T>(ir: IR, run: () => T): { value: T; looks: Look[] } {
+  const was = watching, looks: Look[] = [];
+  if (!observers.has(ir)) observers.set(ir, observer(ir, l => watching?.looks.push(l)));
+  watching = { ir, looks };
+  try { return { value: run(), looks }; } finally { watching = was; }
+}
+
 export type Seen = Look & { scenario: string; step?: number; role?: string };
 export type Observed = { scenarios: string[]; roles: string[]; times: number };
 export type ConditionCoverage = {

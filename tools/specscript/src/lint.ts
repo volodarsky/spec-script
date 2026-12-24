@@ -4,6 +4,8 @@ import type { DiagnosticTarget } from '@typespec/compiler';
 import { compileModel, position, type CompiledModel } from './compile-model.ts';
 import { reportFor } from './diagnostics.ts';
 import { decide } from './lib.ts';
+import { redundantGuards } from './analyze-conditions.ts';
+import { canonicalExpr } from './plan-diff.ts';
 
 const args = process.argv.slice(2);
 const report = reportFor('lint', args.includes('--json'));
@@ -16,8 +18,10 @@ else {
 report.log(`Замечаний: ${report.summary.warnings}; ошибок: ${report.summary.errors}`);
 report.finish();
 
+function normal(e: string) { try { return canonicalExpr(e); } catch { return e.trim(); } }
+
 function lint({ ir, targets }: CompiledModel) {
-  const warn = (code: 'lint.label' | 'lint.repeated-condition' | 'lint.redundant-forbidden', message: string, target: DiagnosticTarget, command?: string) => {
+  const warn = (code: 'lint.label' | 'lint.repeated-condition' | 'lint.redundant-forbidden' | 'lint.redundant-guard', message: string, target: DiagnosticTarget, command?: string) => {
     const location = position(target);
     const prefix = location ? `${location.file}:${location.line}:${location.column}: ` : '';
     report.add({ code, message, location, command, source: 'lint', severity: 'warning' }, `${prefix}${code}: ${message}`);
@@ -41,13 +45,22 @@ function lint({ ir, targets }: CompiledModel) {
       if (d.kind === 'otherwise' && d.error === error) warn('lint.redundant-forbidden', `${key}: @forbidden(${state}, ${error}) повторяет отказ по умолчанию (@otherwise)`,
         op.decorators.find(x => x.decorator.name === '$forbidden' || x.decorator.name === 'forbidden' && (x.args[0]?.jsValue as any)?.value?.name === state)?.node ?? op, command);
     }
+    // проверка, которая не может отказать после предыдущих: её ошибка недостижима
+    for (const i of cmd ? redundantGuards(agg, cmd) : []) {
+      const g = cmd!.guards![i] as any, site = `${key}.@guard#${i}`, written = (ir as any).checkWritten?.[site] ?? g.expr;
+      warn('lint.redundant-guard', `${key}: проверка «${written}» (${g.error}) не может отказать: её условие уже гарантируют проверки до неё. Уберите её или поставьте раньше.`,
+        op.decorators.find(x => x.decorator.name === 'guard' && x.args[0]?.jsValue === written)?.node ?? op, command);
+    }
     for (const d of [...op.decorators].reverse()) {
       const kind = d.decorator.name;
       const value = d.args[0]?.jsValue;
       const expr = kind === 'branch' && value && typeof value === 'object' && 'when' in value
         ? value.when : kind === 'guard' || kind === 'filter' ? value : undefined;
       if (typeof expr !== 'string' || !expr.trim() || /^\w+$/.test(expr.trim())) continue;
-      const id = `${aggregate}:${expr.trim()}`;
+      // одно условие в разной записи — повтор; параметр с тем же именем, но другого вида — нет
+      const params = (agg.commands[name] ?? agg.views?.[name])?.params as Record<string, any> | undefined;
+      const inputs = [...new Set([...expr.matchAll(/\binput\.(\w+)/g)].map(m => m[1]))].sort().map(p => `${p}:${params?.[p]?.type}`);
+      const id = `${aggregate}:${inputs}:${normal(expr)}`;
       const prev = first.get(id);
       if (prev && prev !== key)
         warn('lint.repeated-condition', `${key}: условие «${expr}» есть и в ${prev}. Проверьте, подходит ли @rule.`, d.node ?? op, command);
