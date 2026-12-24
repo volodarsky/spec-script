@@ -175,7 +175,7 @@ export type Env = { base: string; stand: Peer; server?: Peer; schema: string; re
 export type AuthEnv = { env: (addr: string) => Record<string, string>; ready: (addr: string) => Promise<void>; close: () => Promise<void> };
 // main — пакет Go с точкой запуска проекта (./cmd/vetclinic) и его переменные; нет — тестовый сервер
 export type Main = { pkg: string; env: (url: string, addr: string, brokers: string) => Record<string, string> };
-export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) => void, started: (close: () => Promise<Cleanup>) => void, main?: Main, auth?: AuthEnv, brokers?: string, web?: { dist: string; env: Record<string, string> }): Promise<Env> {
+export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) => void, started: (close: () => Promise<Cleanup>) => void, main?: Main, auth?: AuthEnv, brokers?: string, web?: { dist: string; env: Record<string, string> }, observe = false): Promise<Env> {
   const dir = mkdtempSync(join(tmpdir(), 'specscript-e2e-'));
   const peers: Peer[] = [];
   const gate = main && brokers ? new Gate(brokers) : undefined;
@@ -198,9 +198,9 @@ export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) =
   try {
     const { admin, own, name } = addresses(id);
     log('Сборка стенда и сервера');
-    const { cwd, overlay } = writeSources(dir, xs);
+    const { cwd, overlay } = writeSources(dir, xs, observe);
     const bin = { stand: join(dir, 'stand'), server: join(dir, 'server') };
-    await goBuild(['test', '-overlay', overlay, '-c', '-o', bin.stand, './tests'], cwd);
+    await goBuild(['test', ...(observe ? ['-vet=off'] : []), '-overlay', overlay, '-c', '-o', bin.stand, './tests'], cwd);
     await goBuild(main ? ['build', '-o', bin.server, main.pkg] : ['build', '-overlay', overlay, '-o', bin.server, `./cmd/${SERVER}`], cwd);
     const env = { ...process.env, SPEC_VIA: '' };
     stand = new Peer('стенд', bin.stand, ['-test.run=^TestSpecScriptE2E$', '-test.timeout=0'], join(cwd, 'tests'),

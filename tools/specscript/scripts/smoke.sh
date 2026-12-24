@@ -89,7 +89,7 @@ node -e '
     ["contexts.denied", "Visits", "Billing", "create", ["Visit.Complete", "Invoice"]]);
 ' "$W/contexts.json" "$W/denied.json"
 cp "$W/profile.yaml" profile.yaml
-npx specscript parity --scenario inv/pay-rest --cases 12 --seed 27 --postgres --json > "$W/parity.json"
+npx specscript parity --scenario inv/pay-rest --cases 12 --seed 27 --postgres --trace --json > "$W/parity.json"
 node -e '
   const assert = require("node:assert/strict");
   const { ok, result } = require(process.argv[1]);

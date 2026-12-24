@@ -97,6 +97,9 @@ step_parity() {
   for project in examples/vetclinic tools/lab; do
     status=0; (cd "$R/$project" && node "$T/bin/specscript.ts" parity --include-reads --postgres --cases 12 --seed 27 --json >"$log") || status=$?
     node "$T/scripts/parity-check.mjs" "$log" "$project" "$status" || { echo "✖ $project: parity"; exit 1; }
+    # ход исполнения — отдельно: наблюдаемая копия Go, а выше — код как есть
+    (cd "$R/$project" && node "$T/bin/specscript.ts" parity --trace --postgres >"$log" 2>&1) || { tail -20 "$log"; echo "✖ $project: parity --trace"; exit 1; }
+    grep '^Ход исполнения' "$log"
   done
 }
 # Контрольные изменения: все мутации модели и детерминированная выборка мутаций Go (8, seed 27 — GO_LIMIT, GO_SEED

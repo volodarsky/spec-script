@@ -10,6 +10,7 @@ import { goPath, RUNTIME } from './rel.ts';
 import { DEFAULT_AT, ownerOf, viewOwnerOf, type CommandScenario, type QueryScenario, type ReadScenario, type Dict, type StepsScenario } from './lib.ts';
 import type { SourcePoint } from './command-ir.ts';
 import { parseJsonExact } from './bigint.ts';
+import { observeGo } from './observe-go.ts';
 
 export type Fixture = { sc: CommandScenario; raw: unknown; point?: SourcePoint };
 export type Run = { fixture: number; steps: { args: Dict; withdraw: string[] }[] };
@@ -178,7 +179,8 @@ func TestSpecScriptParityExplore(t *testing.T) {
 }
 
 // Общая часть стенда: записи в том виде, в каком их отдаёт сервис, и наблюдение шага. Берут parity, explore и e2e.
-export function standSource(): string {
+// observe — шаг команды отдаёт и трассу: сборка тогда с пакетом наблюдения (observe-go.ts).
+export function standSource(observe = false): string {
   const reads = Object.keys(ir.aggregates).map(type => `case ${q(type)}:
       x := h.st.${type}(ref.ID)
       if x == nil { return nil }
@@ -228,8 +230,12 @@ func parityStep(h *harness, refs []specrt.Ref, withdraw []string, all bool, call
   before := append([]specrt.Notification(nil), h.st.Notifications()...)` : '_, _ = withdraw, all'}
   offset := len(h.st.Events())
   had := parityIDs(h)
+  ${observe ? `trace, plain := &zzspectrace.Recorder{}, h.ctx
+  h.ctx = zzspectrace.With(plain, trace)
   out, err := call()
-  result := map[string]any{}
+  h.ctx = plain
+  result := map[string]any{"trace": trace.Take()}` : `out, err := call()
+  result := map[string]any{}`}
   if err != nil {
     // нарушение постусловия — по типу и данным, а не по тексту: «Агрегат.Команда:id», в том числе у вложенной команды
     var ee *specrt.EnsuresError
@@ -280,7 +286,7 @@ func parityIDs(h *harness) map[string]bool {
 `;
 }
 
-function source(fixtures: Fixture[], readFixtures: ReadFixture[] = [], flowFixtures: FlowFixture[] = [], explore: Fixture[] = []) {
+function source(fixtures: Fixture[], readFixtures: ReadFixture[] = [], flowFixtures: FlowFixture[] = [], explore: Fixture[] = [], observe = false) {
   const setups = fixtures.map(({ sc, raw }, i) => {
     const type = ownerOf(ir, sc.when.command)!;
     const { code, vars } = commandSetup(sc, raw, type, q);
@@ -305,10 +311,11 @@ import (
   "slices"
   "testing"
   "${MOD}/domain"
-  "${RUNTIME}/specrt"
+  "${RUNTIME}/specrt"${observe ? `
+  "${MOD}/zzspectrace"` : ''}
 )
 
-${standSource()}
+${standSource(observe)}
 func paritySetup(h *harness, index int) ([]specrt.Ref, func(json.RawMessage) (specrt.Outcome, error)) {
   switch index {
     ${setups.join('\n')}
@@ -392,14 +399,15 @@ func TestSpecScriptParity(t *testing.T) {
 `;
 }
 
-export function compileProbe(dir: string, fixtures: Fixture[], readFixtures: ReadFixture[] = [], flowFixtures: FlowFixture[] = [], explore: Fixture[] = []) {
+export function compileProbe(dir: string, fixtures: Fixture[], readFixtures: ReadFixture[] = [], flowFixtures: FlowFixture[] = [], explore: Fixture[] = [], observe = false) {
   const cwd = resolve(goPath()), overlay = join(dir, 'overlay.json'), file = join(dir, 'parity_test.go');
   const binary = join(dir, 'tests'), output = join(dir, 'observations.jsonl');
-  writeFileSync(file, source(fixtures, readFixtures, flowFixtures, explore));
-  writeFileSync(overlay, JSON.stringify({ Replace: { [join(cwd, 'tests', 'zz_specscript_parity_test.go')]: file } }));
+  writeFileSync(file, source(fixtures, readFixtures, flowFixtures, explore, observe));
+  writeFileSync(overlay, JSON.stringify({ Replace: { [join(cwd, 'tests', 'zz_specscript_parity_test.go')]: file, ...(observe ? observeGo(ir, MOD, cwd, dir) : {}) } }));
   const env = { ...process.env, SPEC_VIA: '', SPEC_PG_URL: '', SPEC_PARITY_OUTPUT: output };
   const stdio = ['pipe', 'pipe', 'pipe'] as const;
-  execFileSync('go', ['test', '-overlay', overlay, '-c', '-o', binary, './tests'], { cwd, env, stdio: [...stdio] });
+  // пакета наблюдения на диске нет: go vet, который go test запускает сам, в его каталог войти не может
+  execFileSync('go', ['test', ...(observe ? ['-vet=off'] : []), '-overlay', overlay, '-c', '-o', binary, './tests'], { cwd, env, stdio: [...stdio] });
   const reads = (indexes: number[], pgURL = ''): Dict[] => {
     if (!indexes.length) return [];
     try {

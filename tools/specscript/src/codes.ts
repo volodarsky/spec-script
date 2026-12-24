@@ -85,6 +85,7 @@ export const CODES = {
   'contexts.analysis': error('review', 'сбой `contexts`'),
 
   'parity.mismatch': error('parity', 'симулятор и Go разошлись'),
+  'parity.trace': error('parity', 'результат симулятора и Go одинаков, а ход исполнения — нет (--trace)'),
   'parity.replay': error('parity', 'файл повтора не читается или не подходит к модели и стенду'),
   'parity.snapshot': error('parity', '`out/model.ir.json` или сгенерированный Go (zz_generation.json) не соответствует модели: нужна генерация'),
   'parity.execution': error('parity', 'сбой сравнения'),

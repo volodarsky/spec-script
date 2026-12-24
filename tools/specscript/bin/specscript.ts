@@ -5,10 +5,10 @@
 //   specscript diff --base <rev> [--inputs scenarios] [--seed N] [--budget N] [--page файл] [--report-dir каталог] [--json]  изменения модели и поведения: сценарии и соседние входы
 //   specscript explain Агрегат.Команда [--checks] [--json]  проверки и эффекты по веткам; --checks — проходы и отказы проверок по сценариям
 //   specscript impact Агрегат.поле [--json]  зависимости и связанные сценарии
-//   specscript parity [--postgres] [--json]  сверка симулятора с Go
+//   specscript parity [--postgres] [--trace | --trace-page файл] [--json]  сверка симулятора с Go
 //   specscript analyze [--json]  достижимость состояний и противоречия
 //   specscript explore [--scenario id] [--command Агрегат.Команда] [--seed S] [--budget N] [--depth N] [--go | --postgres] [--mutants [--only id,…]] [--property "Агрегат: условие"… | --properties] [--save файл] [--replay файл] [--json]  поиск контрпримеров
-//   specscript e2e [--list] [--http] [--scenario id]… [--main ./cmd/имя] [--auth oidc] [--events] [--ui файл] [--merge отчёт]… [--tests режим] [--refusals] [--races] [--replay отчёт] [--affected --base ревизия] [--strict] [--json] [--report-dir каталог]   сценарии через запущенный сервер и Postgres
+//   specscript e2e [--list] [--http] [--scenario id]… [--main ./cmd/имя] [--auth oidc] [--events] [--ui файл] [--merge отчёт]… [--tests режим] [--refusals] [--races] [--trace] [--replay отчёт] [--affected --base ревизия] [--strict] [--json] [--report-dir каталог]   сценарии через запущенный сервер и Postgres
 //   specscript play [--port N] [--no-open]   исследование в браузере: изменить вход действия и увидеть проверки, ветку, итог
 //   specscript lsp   языковой сервер: подсказки, переход и использования в условиях и сценариях (docs/editor.md)
 //   specscript contexts [--json]  зависимости и разрешения бизнес-контекстов

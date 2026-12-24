@@ -1,8 +1,9 @@
 // Трасса исполнения операции (B3 плана после 1.41): что произошло по порядку и внутри чего. Только адреса модели и исходы —
-// без значений полей, id записей и параметров. Одна форма у всех источников; пока источник один — симулятор.
+// без значений полей, id записей и параметров. Одна форма у обоих источников: симулятора и тестовой сборки Go (observe-go.ts).
 //   status, guard, branch — вычисленные решения (чего нет в трассе, то не вычислялось);
 //   write, create, event — намерение внутри транзакции; сохранено оно, только если трасса кончается commit.
-export type TraceKind = 'command' | 'status' | 'guard' | 'branch' | 'write' | 'create' | 'event' | 'commit' | 'rollback';
+//   outbox — событие записано в outbox той же транзакцией (видит только Go).
+export type TraceKind = 'command' | 'status' | 'guard' | 'branch' | 'write' | 'create' | 'event' | 'outbox' | 'commit' | 'rollback';
 // n — порядковый номер с 1; in — номер команды, внутри которой это произошло; at — место модели, у guard и branch — адрес
 // (addresses.ts); ok — исход решения и команды; error — отказ или нарушенная гарантия
 export type TraceNode = { n: number; in?: number; kind: TraceKind; at: string; ok?: boolean; error?: string };

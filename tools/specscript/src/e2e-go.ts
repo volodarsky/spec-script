@@ -13,6 +13,7 @@ import { commandCall, readCall, standSource } from './parity-go.ts';
 import { DEFAULT_AT, ownerOf, viewOwnerOf, type Dict } from './lib.ts';
 import { authSchemes } from './http.ts';
 import type { E2EScenario } from './e2e-plan.ts';
+import { observeGo } from './observe-go.ts';
 
 const RULES = Object.keys((ir as any).rules ?? {}).length > 0;
 const schema = !!loadProfile().storage?.schema;
@@ -375,7 +376,9 @@ func TestSpecScriptE2E(t *testing.T) {
 `;
 }
 
-function serverFile(): string {
+function serverFile(observe: boolean): string {
+  // команда запроса или таймера: её SQL и — с наблюдением — ход исполнения
+  const marked = (c: string) => { const sql = `context.WithValue(${c}, traceOn{}, true)`; return observe ? `zzspectrace.With(${sql}, operations)` : sql; };
   return `// Тестовый сервер сетевого прогона specscript e2e: участник — заголовки, фоновых задач нет.
 package main
 
@@ -403,9 +406,12 @@ import (
   "${MOD}/impl"
   "${MOD}/pg"
   ${AUTH ? `"${RUNTIME}/authrt"` : ''}
-  "${RUNTIME}/specrt"
+  "${RUNTIME}/specrt"${observe ? `\n  "${MOD}/zzspectrace"` : ''}
 )
 
+${observe ? `// ход исполнения операций (e2e --trace): запрос за запросом, забирает прогон
+var operations = &zzspectrace.Recorder{}
+` : ''}
 var _ context.Context
 var _ domain.Role
 
@@ -524,7 +530,7 @@ func run() error {
   // ключ запроса ставит код проекта (квитанция, Idempotency-Key): здесь — заголовок прогона
   keyed := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
     if k := r.Header.Get("X-Spec-Request-Key"); k != "" { r = r.WithContext(specrt.WithRequestKey(r.Context(), k)) }
-    if r.Method != http.MethodGet && r.Method != http.MethodHead { r = r.WithContext(context.WithValue(r.Context(), traceOn{}, true)) }
+    if r.Method != http.MethodGet && r.Method != http.MethodHead { r = r.WithContext(${marked('r.Context()')}) }
     mux.ServeHTTP(w, r)
   })
   srv := &http.Server{Addr: os.Getenv("SPEC_E2E_ADDR"), Handler: keyed, ReadHeaderTimeout: 10 * time.Second}
@@ -539,7 +545,7 @@ func run() error {
         _ = srv.Shutdown(sctx)
         return
       }
-      if m.Trace { _ = enc.Encode(map[string]any{"queries": tracer.take()}); continue }
+      if m.Trace { _ = enc.Encode(map[string]any{"queries": tracer.take()${observe ? ', "operations": operations.Take()' : ''}}); continue }
       if m.At != nil { mu.Lock(); now = *m.At; mu.Unlock() }
       if m.Start {
         ${idsStub().includes('NewScenarioIDs') ? 'testIDs.Start(m.Last)' : ''}
@@ -550,7 +556,7 @@ func run() error {
         var problems strings.Builder
         tlog := slog.New(slog.NewTextHandler(&problems, nil))
         switch m.Timer {
-        ${TIMERS.map(([t, c]) => `case ${q(`${t}.${c}`)}: domain.Timer${t}${c}(context.WithValue(ctx, traceOn{}, true), svc, tlog)`).join('\n        ')}
+        ${TIMERS.map(([t, c]) => `case ${q(`${t}.${c}`)}: domain.Timer${t}${c}(${marked('ctx')}, svc, tlog)`).join('\n        ')}
         default: tlog.Error("нет прохода " + m.Timer)
         }
         _ = enc.Encode(map[string]string{"problems": problems.String()})
@@ -647,11 +653,11 @@ func main() {
 }
 `;
 
-export function writeSources(dir: string, xs: E2EScenario[]): Dict {
+export function writeSources(dir: string, xs: E2EScenario[], observe = false): Dict {
   const cwd = resolve(goPath()), overlay = join(dir, 'overlay.json');
   const stand = join(dir, 'stand_test.go'), server = join(dir, 'server.go');
   writeFileSync(stand, standFile(xs));
-  writeFileSync(server, serverFile());
-  writeFileSync(overlay, JSON.stringify({ Replace: { [join(cwd, 'tests', STAND)]: stand, [join(cwd, 'cmd', SERVER, 'main.go')]: server } }));
+  writeFileSync(server, serverFile(observe));
+  writeFileSync(overlay, JSON.stringify({ Replace: { [join(cwd, 'tests', STAND)]: stand, [join(cwd, 'cmd', SERVER, 'main.go')]: server, ...(observe ? observeGo(ir, MOD, cwd, dir) : {}) } }));
   return { cwd, overlay };
 }

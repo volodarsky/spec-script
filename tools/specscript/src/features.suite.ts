@@ -4,7 +4,7 @@
 import { readingDocs } from './dictionary-texts.ts';
 import { test as nodeTest, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, symlinkSync, readdirSync, rmSync, existsSync, cpSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, symlinkSync, readdirSync, rmSync, existsSync, cpSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9160,6 +9160,49 @@ test('многошаговый сценарий (F01, M3): Go-тест — ша�
   assert.match(out, /--- FAIL: TestScenario_flow\/шаг_4:_Pay/);
   assert.match(out, /paid = 101, ожидалось 100/);
   assert.doesNotMatch(out, /шаг_5/);
+});
+
+test('parity --trace (B3): ход исполнения Go сверяется с симулятором по адресам; подмена видна, даже когда результат тот же; файлы проекта не тронуты, данных в странице нет', { skip: !HAS_GO }, () => {
+  const pg = !!process.env.SPEC_PG_URL, secret = 'секрет-9f3', SMALL = 'Account.Pay.@guard.amount.TooSmall', OVER = 'Account.Pay.@guard.Overpay';
+  const dir = project(FLOW_MODEL.replace('@error model Overpay {}', '@error model Overpay {}\n@error model TooSmall {}').replace('Pay(amount: int64)', 'Pay(@atLeast(1, TooSmall) amount: int64)').replace('at?: utcDateTime; }', 'at?: utcDateTime; note?: string; }'),
+    flowScenario(FLOW_STEPS).replace('id: a-1, status: Open}', `id: a-1, status: Open, note: ${secret}}`));
+  writeFileSync(join(dir, 'profile.yaml'), `project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: ${pg ? 'postgres' : 'memory'} }\napi: { kind: http, allowed: true }\n`);
+  assert.ok(jsonCLI(dir, 'check').ok);
+  assert.ok(specscript(dir, 'gen').ok);
+  if (pg) assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+  goTest(dir);
+  const files = () => readdirSync(join(dir, 'go'), { recursive: true, encoding: 'utf8' }).filter(f => statSync(join(dir, 'go', f)).isFile()).sort().map(f => [f, readFileSync(join(dir, 'go', f), 'utf8')]);
+  const args = pg ? ['--postgres'] : [], page = join(dir, 'trace.html'), was = files();
+  const ok = jsonCLI(dir, 'parity', ...args, '--trace-page', page);
+  assert.ok(ok.ok, JSON.stringify(ok.diagnostics));
+  assert.deepEqual([ok.result.trace.steps, ok.result.trace.retried], [pg ? 10 : 5, 0]);
+  assert.deepEqual(files(), was);
+  const html = readFileSync(page, 'utf8');
+  assert.ok(html.includes(SMALL) && html.includes('в outbox') && html.includes('зафиксировано') && html.includes('откат'));
+  assert.ok(!html.includes(secret) && !JSON.stringify(ok).includes(secret));
+  assert.ok(!html.includes('ход расходится'));
+  // без флага трассы нет — прежний отчёт
+  assert.equal(jsonCLI(dir, 'parity', ...args).result.trace, undefined);
+
+  const cmds = join(dir, 'go/domain/account/zz_commands.go'), src = readFileSync(cmds, 'utf8');
+  const broken = (text: string) => { assert.notEqual(text, src); writeFileSync(cmds, text); forgeMark(dir); return jsonCLI(dir, 'parity', ...args, '--trace-page', page); };
+  // проверки местами: шаг 1 проходит обе, результат тот же — без трассы parity молчит
+  const block = (at: string) => { const i = src.indexOf(`\t// ${at}: `); assert.ok(i > 0, at); return src.slice(i, src.indexOf('\n\t}\n', i) + 4); };
+  const swapped = broken(src.replace(block(SMALL) + block(OVER), block(OVER) + block(SMALL)));
+  assert.equal(jsonCLI(dir, 'parity', ...args).ok, true);
+  const d = swapped.diagnostics.filter((x: any) => x.severity === 'error');
+  assert.deepEqual(d.map((x: any) => [x.code, x.scenario, x.command, x.field]), Array(pg ? 2 : 1).fill(['parity.trace', 'flow', 'Pay', SMALL]));
+  assert.match(d[0].message, /^flow \(memory, шаг 1\) ход исполнения расходится: .*TooSmall: у симулятора guard .*TooSmall ✓, у Go guard .*Overpay ✓$/);
+  assert.match(readFileSync(page, 'utf8'), /Первое расхождение \(Go, память\)/);
+  // другая ветка: расхождение результата названо её адресом
+  const wrong = broken(src.replace('case (x.Paid + in.Amount) < x.Total:', 'case (x.Paid + in.Amount) <= x.Total:'));
+  const f = wrong.result.failures[0];
+  assert.deepEqual([wrong.diagnostics[0].code, f.step, f.trace.at], ['parity.mismatch', 4, 'Account.Pay.@branch.Partly']);
+  assert.deepEqual([f.trace.expected, f.trace.actual], ['branch Account.Pay.@branch.Partly ✕', 'branch Account.Pay.@branch.Partly ✓']);
+  // проверки в коде нет: это не «не вычислялась», а отсутствие места
+  const lost = broken(src.replace(block(SMALL), ''));
+  assert.deepEqual([lost.ok, lost.diagnostics[0].code], [false, 'parity.execution']);
+  assert.ok(lost.diagnostics[0].message.includes(`Account.Pay — в коде не найдены места ${SMALL}`), lost.diagnostics[0].message);
 });
 
 test('многошаговый сценарий (F01, M4): parity сверяет шаги на каждом стенде; расхождение — с номером и операцией шага, дальше шаги не сравниваются; повтор версии 3', { skip: !HAS_GO }, () => {

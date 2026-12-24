@@ -4,7 +4,7 @@
 #     ветклиника — с Kafka и отдельно через Keycloak, lab — по сети; прогоны параллельны, у каждого своя база;
 #     --ui        — ещё и экраны ветклиники в Chrome (собирает web/, нужен npm ci в web/)
 #     --full      — всё, что умеет e2e: ещё экраны, экраны со входом через Keycloak, отказы (--refusals) и одновременные
-#                   запросы (--races) обоих проектов. Этот набор гоняет CI (.github/workflows/e2e.yml)
+#                   запросы (--races) и ход исполнения (--trace) обоих проектов. Этот набор гоняет CI (.github/workflows/e2e.yml)
 #     --repeat N  — затем N раз один и тот же короткий набор в двух потоках: сбои, остатки баз и процессов
 # Отчёты и матрица ветклиники (vet/e2e.html) остаются в каталоге; без него — во временном. Нужны Docker, Go и Node.
 set -uo pipefail
@@ -49,6 +49,10 @@ if [ -n "$FULL" ]; then
   settle
   run tools/lab lab-refusals --refusals & pids+=($!)
   run tools/lab lab-races --races & pids+=($!)
+  settle
+  # наблюдаемая сборка — отдельно: остальные прогоны проверяют код как есть
+  run examples/vetclinic vet/trace --http --trace & pids+=($!)
+  run tools/lab lab-trace --http --trace & pids+=($!)
   settle
 fi
 merge=(--merge "$OUT/vet/kafka" --merge "$OUT/vet/keycloak")   # отчёта нет — матрица это покажет

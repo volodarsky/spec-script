@@ -6,19 +6,24 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
-import { loadScenarioSet, observeRead, traceCommand, traceFlow, type FlowObservation, type Trace } from './check.ts';
+import { loadScenarioSet, observeRead, traceCommand, traceFlow, stepDetail, type FlowObservation, type Trace } from './check.ts';
 import { compileModel } from './compile-model.ts';
 import { InputError, reportFor } from './diagnostics.ts';
 import { CODES } from './codes.ts';
 import { agentParams, DEFAULT_AT, loadIR, ownerOf, parseIR, resolveScenarioIds, viewOwnerOf, modelValues, type Dict, type IR, type QueryScenario, type ReadScenario, type StepsScenario } from './lib.ts';
-import { loadProfile } from './rel.ts';
+import { loadProfile, projectOf } from './rel.ts';
 import { markProblem } from './generation.ts';
 import { planDiff } from './plan-diff.ts';
 import { relatedCommands } from './impact.ts';
 import { difference, shrink, variations, type Difference } from './parity-cases.ts';
+import { bookLinks, tracePage, type TracedStep } from './trace-page.ts';
+import type { Step } from './simulator/simulator.ts';
 import { comparable, stateOf, unorderedLists, type Unordered } from './parity-compare.ts';
 import type { Fixture, FlowFixture, ReadFixture, Run } from './parity-go.ts';
 import { inInt64, parseJsonExact } from './bigint.ts';
+import { siteAddresses } from './addresses.ts';
+import { addressed } from './trace.ts';
+import { traceDifference, traceText, type GoTrace, type TraceDifference } from './observe-go.ts';
 
 const argv = process.argv.slice(3);
 const report = reportFor('parity', argv.includes('--json'));
@@ -68,7 +73,8 @@ function mismatch(ir: IR, trace: Trace, actual: Dict[], unordered: Unordered) {
 }
 
 type Trial = { fixture: number; trace: Trace };
-type Failure = Difference & { scenario: string; backend: string; step: number; args?: Dict[]; kind?: 'command' | 'query' | 'read' | 'flow'; operation?: string };
+type Failure = Difference & { scenario: string; backend: string; step: number; args?: Dict[]; kind?: 'command' | 'query' | 'read' | 'flow'; operation?: string;
+  trace?: { at: string; expected: string; actual: string } };
 const input = ({ sc }: Fixture) => ({ given: sc.given, when: { at: DEFAULT_AT, ...sc.when }, rules: sc.rules ?? {} });
 const readInput = ({ sc }: ReadFixture) => sc.query ? { given: sc.given, query: { at: DEFAULT_AT, ...sc.query }, rules: (sc as any).rules ?? {} }
   : { given: sc.given, read: { at: DEFAULT_AT, ...sc.read }, rules: (sc as any).rules ?? {} };
@@ -92,9 +98,10 @@ async function parity(dir: string) {
     ({ values: opt } = parseArgs({ args: argv, options: {
       json: { type: 'boolean' }, postgres: { type: 'boolean' }, scenario: { type: 'string' },
       cases: { type: 'string' }, seed: { type: 'string' }, save: { type: 'string' }, replay: { type: 'string' },
-      'include-reads': { type: 'boolean' },
+      'include-reads': { type: 'boolean' }, trace: { type: 'boolean' }, 'trace-page': { type: 'string' },
     } }));
   } catch (e) { return invalid('cli.option', (e as Error).message); }
+  if (opt['trace-page']) opt.trace = true;
   if (opt.replay && (opt.scenario || opt.cases || opt.seed)) invalid('cli.option', '--replay задаёт сценарий, входы и seed');
   let replay;
   try { replay = opt.replay ? parseJsonExact(readFileSync(opt.replay, 'utf8')) : undefined; }
@@ -212,9 +219,35 @@ async function parity(dir: string) {
   const readSims = readFixtures.map(f => observeRead(ir, f.sc, f.point));
   const flowSims = flowFixtures.map(x => traceFlow(ir, x.f, x.point));
   const { compileProbe } = await import('./parity-go.ts');
-  const run = compileProbe(dir, fixtures, readFixtures, flowFixtures);
+  const run = compileProbe(dir, fixtures, readFixtures, flowFixtures, [], !!opt.trace);
   const runs = trials.map(asRun);
   const failures: Failure[] = [];
+  // ход исполнения (--trace): решения и записи команды по порядку, у симулятора и у Go
+  const ADDRESS = siteAddresses(ir);
+  const observedSteps = { steps: 0, nodes: 0, retried: 0 };
+  const pages = new Map<string, TracedStep>();
+  const traced = (step: Step | undefined, go: Dict, where: Pick<TracedStep, 'scenario' | 'variant' | 'step' | 'command'>, backend: string): TraceDifference | undefined => {
+    if (!opt.trace || !step) return;
+    // операция одна; ни одной — вызов не дошёл до транзакции
+    const t = (go.trace as GoTrace[])[0] ?? { nodes: [], attempts: 0, durationUs: 0 };
+    if (t.truncated) throw new Error('трасса Go неполная: больше узлов, чем допускает одна операция');
+    observedSteps.steps++; observedSteps.nodes += t.nodes.length; observedSteps.retried += t.attempts > 1 ? 1 : 0;
+    const sim = addressed(stepDetail.get(step)!.trace, ADDRESS);
+    if (opt['trace-page']) {
+      const k = JSON.stringify([where.scenario, where.variant, where.step]);
+      if (!pages.has(k)) pages.set(k, { ...where, sim, go: {} });
+      pages.get(k)!.go[backend] = t;
+    }
+    return traceDifference(sim, t.nodes);
+  };
+  const place = (d: TraceDifference) => ({ at: d.at, expected: traceText(d.expected), actual: traceText(d.actual) });
+  const placeText = (d: TraceDifference) => `${d.at}: у симулятора ${traceText(d.expected)}, у Go ${traceText(d.actual)}`;
+  // результат одинаков, ход — нет: находка сама по себе
+  const strayed = (scenario: string, backend: string, step: number, command: string, d: TraceDifference, kind?: 'flow') => {
+    failures.push({ scenario, backend, step, path: 'trace', expected: traceText(d.expected), actual: traceText(d.actual), ...(kind ? { kind, operation: command } : {}), trace: place(d) });
+    const message = `${scenario} (${backend}, шаг ${step}) ход исполнения расходится: ${placeText(d)}`;
+    report.add({ code: 'parity.trace', source: 'parity', severity: 'error', scenario, command, field: d.at, message }, `✖ ${message}`);
+  };
   const backends = pg ? ['memory', 'postgres'] : ['memory'];
   for (const backend of backends) {
     const url = backend === 'memory' ? '' : process.env.SPEC_PG_URL ||
@@ -226,7 +259,13 @@ async function parity(dir: string) {
     for (const [i, { fixture, trace }] of trials.entries()) {
       const sc = fixtures[fixture].sc;
       const d = mismatch(ir, trace, observed[i], unordered);
-      if (!d) continue;
+      const ways = trace.steps.map((st, n) => traced(st, observed[i][n], { scenario: sc.id, variant: i - trials.findIndex(x => x.fixture === fixture), step: n + 1, command: sc.when.command }, backend));
+      if (!d) {
+        const n = ways.findIndex(x => x);
+        if (n >= 0) strayed(sc.id, backend, n + 1, sc.when.command, ways[n]!);
+        continue;
+      }
+      const way = ways.slice(0, d.step).find(x => x);
       let detail = d;
       const args = shrink(trace.args.slice(0, d.step), xs => {
         const shorter = traceCommand(ir, sc, xs, fixtures[fixture].point);
@@ -235,7 +274,7 @@ async function parity(dir: string) {
         detail = diff;
         return true;
       });
-      const failure: Failure = { scenario: sc.id, backend, args, ...detail, ...(reading ? { kind: 'command' as const } : {}) };
+      const failure: Failure = { scenario: sc.id, backend, args, ...detail, ...(reading ? { kind: 'command' as const } : {}), ...(way ? { trace: place(way) } : {}) };
       if (opt.save && !failures.length) writeFileSync(opt.save, JSON.stringify({
         version: 1, model: hash, irVersion: ir.irVersion, seed, raw: fixtures[fixture].raw, input: input(fixtures[fixture]), ...failure,
       }, null, 2) + '\n', { flag: 'wx' });
@@ -247,6 +286,7 @@ async function parity(dir: string) {
         : `${sc.id} (${backend}, шаг ${detail.step}) ${detail.path}: ${show(detail.expected)} → ${show(detail.actual)}`;
       report.add({ code: 'parity.mismatch', source: 'parity', severity: 'error', scenario: sc.id,
         command: sc.when.command, field: detail.path, message }, `✖ ${message}`);
+      if (way) report.log(`  ход исполнения расходится: ${placeText(way)}`);
     }
     // многошаговые: шаги по порядку, первое расхождение — с номером и операцией шага; дальше шаги не сравниваются
     const flowGot = run.flows(flowFixtures.map((_, i) => ({ flow: i, withdraw: flowSims[i].map(o => o.kind === 'command' ? o.withdraw : []) })),
@@ -258,8 +298,10 @@ async function parity(dir: string) {
           : difference(flowComparable(ir, f, n, {}, false, sim, unordered), flowComparable(ir, f, n, flowGot[i][n], true, undefined, unordered))
             ?? (sim.kind === 'command' && sim.step.ensures ? { path: 'ensures', expected: 'выполнено', actual: sim.step.ensures }
               : sim.kind === 'command' && sim.step.violation ? { path: 'invariant', expected: 'выполнен', actual: sim.step.violation } : undefined);
+        const way = sim.kind === 'command' ? traced(sim.step, flowGot[i][n], { scenario: f.id, variant: 0, step: n + 1, command: stepOp(f, n) }, backend) : undefined;
+        if (!d && way) { strayed(f.id, backend, n + 1, stepOp(f, n), way, 'flow'); break; }
         if (!d) continue;
-        const failure: Failure = { scenario: f.id, backend, step: n + 1, kind: 'flow', operation: stepOp(f, n), ...d };
+        const failure: Failure = { scenario: f.id, backend, step: n + 1, kind: 'flow', operation: stepOp(f, n), ...d, ...(way ? { trace: place(way) } : {}) };
         if (opt.save && !failures.length) writeFileSync(opt.save, JSON.stringify({
           version: 3, kind: 'flow', model: hash, irVersion: ir.irVersion, seed, raw: flowFixtures[i].raw, input: flowInput(flowFixtures[i]), ...failure,
         }, null, 2) + '\n', { flag: 'wx' });
@@ -270,6 +312,7 @@ async function parity(dir: string) {
           : `${f.id} (${backend}, шаг ${n + 1} ${stepOp(f, n)}) ${d.path}: ${show(d.expected)} → ${show(d.actual)}`;
         report.add({ code: 'parity.mismatch', source: 'parity', severity: 'error', scenario: f.id,
           command: f.steps[n].when?.command ?? f.steps[n].query?.view ?? `Read${f.steps[n].read!.type}`, field: d.path, message }, `✖ ${message}`);
+        if (way) report.log(`  ход исполнения расходится: ${placeText(way)}`);
         break;
       }
     }
@@ -297,9 +340,15 @@ async function parity(dir: string) {
   if (reading) report.log(`Запросов: ${queries}; чтений: ${readFixtures.length - queries}; шагов: ${readFixtures.length}`);
   const flowSteps = flowFixtures.reduce((n, x) => n + x.f.steps.length, 0);
   if (flowFixtures.length) report.log(`Сценариев с шагами: ${flowFixtures.length}; шагов: ${flowSteps}`);
+  if (opt['trace-page']) {
+    writeFileSync(opt['trace-page'], tracePage(projectOf().name, [...pages.values()], bookLinks(opt['trace-page'])));
+    report.log(`Страница хода исполнения: ${opt['trace-page']}`);
+  }
+  if (opt.trace) report.log(`Ход исполнения: шагов ${observedSteps.steps}, наблюдений Go ${observedSteps.nodes}${observedSteps.retried ? `; с повтором транзакции ${observedSteps.retried}` : ''}`);
   return { seed, model: hash, scenarios: fixtures.length, sequences: runs.length, steps, backends, failures,
     skipped: reading ? skipped.map(s => ({ ...s, kind: 'command' as const })) : skipped,
     ...(reading ? { reads: { queries, reads: readFixtures.length - queries, steps: readFixtures.length } } : {}),
+    ...(opt.trace ? { trace: observedSteps } : {}),
     ...(flowFixtures.length ? { flows: { scenarios: flowFixtures.length, steps: flowSteps } } : {}) };
 }
 

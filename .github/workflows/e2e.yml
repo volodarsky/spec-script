@@ -69,7 +69,7 @@ jobs:
         working-directory: tools/specscript
         run: |
           set -o pipefail
-          node --test --test-reporter=spec src/e2e.test.ts src/e2e-affected.test.ts src/e2e-refusals.test.ts src/e2e-races.test.ts src/matrix.test.ts src/e2e-trust.test.ts src/e2e-tests-db.test.ts | tee "$RUNNER_TEMP/tests.txt"
+          node --test --test-reporter=spec src/e2e.test.ts src/e2e-affected.test.ts src/e2e-refusals.test.ts src/e2e-races.test.ts src/e2e-trace.test.ts src/matrix.test.ts src/e2e-trust.test.ts src/e2e-tests-db.test.ts | tee "$RUNNER_TEMP/tests.txt"
           grep -q '^ℹ skipped 0$' "$RUNNER_TEMP/tests.txt" || { echo '✖ есть пропущенные тесты'; exit 1; }
           # Kafka со входом SCRAM и TLS
           secure="$(scripts/kafka.sh secure)"

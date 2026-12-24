@@ -3,7 +3,11 @@
 import { parseJsonExact, wireOf } from './bigint.ts';
 import { allowedEnabled, allowedPlan, countPath, httpRoutes, queryString, routeOf, viewRouteOf, type Routes } from './http.ts';
 import { createdIdOf, DEFAULT_AT, formatNumber, idKind, ownerOf, stepWorlds, thenIds, viewOwnerOf, type CommandScenario, type Dict, type IR, type QueryScenario, type ReadScenario } from './lib.ts';
-import { observeRead, traceCommand, traceFlow } from './check.ts';
+import { observeRead, stepDetail, traceCommand, traceFlow } from './check.ts';
+import { siteAddresses } from './addresses.ts';
+import { addressed } from './trace.ts';
+import { traceDifference, traceText, type GoTrace } from './observe-go.ts';
+import type { Step } from './simulator/simulator.ts';
 import { difference } from './parity-cases.ts';
 import { comparable, unorderedLists, type Unordered } from './parity-compare.ts';
 import { buildRel, loadProfile } from './rel.ts';
@@ -59,7 +63,8 @@ export async function send(base: string, method: string, path: string, headers: 
 export type AccessCheck = Check & { scheme: string };
 export type Check = { check: string; status: 'passed' | 'failed' | 'skipped'; expected?: string; actual?: string; scenario?: string; reason?: string };
 
-export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscript e2e --http --scenario ${id}`, login?: Login, ui?: Ui) {
+export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscript e2e --http --scenario ${id}`, login?: Login, ui?: Ui, observe = false) {
+  const ADDRESS = observe ? siteAddresses(ir) : new Map<string, string>();
   const profile = loadProfile(), routes: Routes = httpRoutes(ir), prefix: string = profile.api?.basePath ?? '';
   const unordered: Unordered = unorderedLists(ir, profile);
   // команды с кодом агента (impl/) модель целиком не предсказывает: проверяются только ожидания сценария
@@ -188,6 +193,19 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       out.push({ expectation: 'весь итог — как в модели', source: 'model', status: d ? 'failed' : 'passed', ...(d && { expected: d.expected ?? null, actual: d.actual ?? null, reason: d.path }) });
     }
     return out;
+  }
+
+  // Ход исполнения в процессе сервера (--trace) против хода в модели. Проход таймера исполняет операции всех созревших
+  // записей: среди них должна быть такая, как в сценарии.
+  function way(want: Step, operations: GoTrace[], timer: boolean): Observation {
+    const head = { expectation: 'ход исполнения — как в модели', source: 'model' as const };
+    if (operations.some(o => o.truncated)) return { ...head, status: 'skipped', reason: 'трасса неполная: больше узлов, чем собирает сервер' };
+    const sim = addressed(stepDetail.get(want)!.trace, ADDRESS), list = operations.length ? operations : [{ nodes: [], attempts: 0, durationUs: 0 }];
+    // отказ таймера виден, только если проход выбрал запись
+    if (timer && sim[0]?.error && !operations.some(o => o.nodes[0]?.at === sim[0].at)) return { ...head, status: 'skipped', reason: 'проход таймера эту запись не выбрал' };
+    if (!timer && operations.length > 1) return { ...head, status: 'failed', expected: 'одна операция', actual: operations.map(o => o.nodes[0]?.at ?? 'без команды') };
+    const found = list.map(o => traceDifference(sim, o.nodes)), d = found.every(x => x) ? found[0]! : undefined;
+    return d ? { ...head, status: 'failed', expected: traceText(d.expected), actual: traceText(d.actual), reason: d.at } : { ...head, status: 'passed' };
   }
 
   function readObservations(sc: QueryScenario | ReadScenario, got: Dict, answer: Answer): Observation[] {
@@ -557,6 +575,9 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       const pass: Observation[] = [];
       let hidden = false;   // экран не предлагает действие, а сценарий и ждёт отказа: видимого итога нет
       let got = await env.stand.ask(message);
+      // SQL и ход исполнения шага — до перезапуска сервера: новый процесс о прежнем не знает
+      const watched = async (): Promise<Dict> => sc.when && (s.net || s.timer) && env.server ? env.server.ask({ Trace: true }) : {};
+      let seen: Dict | undefined;
       if (s.net) {
         if (screen) {
           const route = routeOf(routes, sc.when.command)!, path = prefix + route.path;
@@ -586,6 +607,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
           pass.push({ expectation: name, source: 'timer', status: problems ? 'failed' : 'passed', ...(problems && { expected: 'без ошибок', actual: problems }) });
         };
         await go('проход таймера');
+        seen = await watched();
         const created = !denied ? want ? want.created.map((c: Dict) => ({ Aggregate: c.type, ID: c.state.id })) : named.map(c => ({ Aggregate: c.type, ID: c.id })) : [];
         got = await env.stand.ask({ Op: 'done', Error: '', Created: created });
         // отказ проход никому не сообщает: видно только, что запись не тронута
@@ -601,7 +623,8 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
           pass.push({ expectation: 'второй проход ничего не меняет', source: 'database', status: moved.length ? 'failed' : 'passed', ...(moved.length && { expected: [], actual: moved }) });
         }
       }
-      const queries = sc.when && (s.net || s.timer) && env.server ? (await env.server.ask({ Trace: true })).queries : undefined;
+      const { queries, operations } = seen ?? await watched();
+      if (observe && operations && want) pass.push(way(want as Step, operations, !!s.timer));
       // запись участника добавил прогон: в сценарии и модели её нет
       for (const e of extras) for (const states of [got.states, got.before]) if (states?.[e.Type]) {
         delete states[e.Type][e.ID];
