@@ -4,20 +4,20 @@
 import { isDeepStrictEqual } from 'node:util';
 import { STATUSES, summarize, type LayerSummary, type ScenarioResult } from './e2e-plan.ts';
 
-export type Phase = 'prepare' | 'selection' | 'scenario' | 'access' | 'delivery' | 'run' | 'cleanup';
+export type Phase = 'prepare' | 'selection' | 'scenario' | 'access' | 'delivery' | 'tests' | 'run' | 'cleanup';
 export type Reason = { code: 'e2e.failed' | 'e2e.environment' | 'e2e.incomplete' | 'e2e.emptySelection'; phase: Phase; message: string; scenario?: string };
 export type Outcome = { status: 'passed' | 'failed' | 'incomplete'; strict?: boolean; reasons: Reason[] };
 export type Stopped = { phase: Phase; message: string };
 type Checked = { check: string; status: string; reason?: string };
 type CleanupResult = { status: string; reason?: string };
-export type RunFacts = { full: boolean; scenarios: ScenarioResult[]; access?: Checked[]; delivery?: Checked[]; stopped?: Stopped; interrupted: boolean; cleanup: CleanupResult };
+export type RunFacts = { full: boolean; scenarios: ScenarioResult[]; access?: Checked[]; delivery?: Checked[]; tests?: Checked[]; stopped?: Stopped; interrupted: boolean; cleanup: CleanupResult };
 
 export type RunReport = { schemaVersion: number; model: string; scenariosHash: string; tools: string; environment: Record<string, any>;
   run: { id: string; startedAt: string; durationMs: number; interrupted: boolean; revision?: string; dirty?: boolean; args?: string[];
     cleanup?: CleanupResult; stopped?: Stopped; code?: string; replayOf?: string };
   selection?: { full: boolean; ids?: string[] }; outcome?: Outcome;   // с формата 2
-  layers: Record<string, LayerSummary | Record<string, number>>; scenarios: ScenarioResult[]; access?: any[]; delivery?: any[] };
-export const layerOf = (r: RunReport) => (r.layers.ui ?? r.layers.http) as LayerSummary;
+  layers: Record<string, LayerSummary | Record<string, number>>; scenarios: ScenarioResult[]; access?: any[]; delivery?: any[]; tests?: any[] };
+export const layerOf = (r: RunReport) => (r.layers.ui ?? r.layers.http ?? r.layers.tests ?? r.layers.model) as LayerSummary;
 
 export const OUTCOMES = { passed: 'пройден', failed: 'не пройден', incomplete: 'проверено не полностью' };
 // почему сценарий не выполнялся: не из-за самого сценария, а потому что остановился прогон
@@ -39,10 +39,10 @@ export function verdict(x: RunFacts): Outcome {
     else if (r.status === 'error' || r.status === 'blocked') bad.push({ code: 'e2e.environment', ...at });
     else if ((r.status === 'partial' || r.status === 'skipped') && r.required) gaps.push({ code: 'e2e.incomplete', ...at });
   }
-  for (const phase of ['access', 'delivery'] as const) for (const c of x[phase] ?? []) {
+  for (const phase of ['access', 'delivery', 'tests'] as const) for (const c of x[phase] ?? []) {
     if (c.status === 'failed') bad.push({ code: 'e2e.failed', phase, message: c.check });
     // у выборки пропуск проверки — её следствие, у полного прогона — пробел
-    if (c.status === 'skipped' && x.full) gaps.push({ code: 'e2e.incomplete', phase, message: `${c.check} — ${c.reason ?? 'не проверено'}` });
+    if (c.status === 'skipped' && x.full && phase !== 'tests') gaps.push({ code: 'e2e.incomplete', phase, message: `${c.check} — ${c.reason ?? 'не проверено'}` });
   }
   if (x.cleanup.status === 'failed') bad.push({ code: 'e2e.environment', phase: 'cleanup', message: `уборка: ${x.cleanup.reason ?? 'не удалась'}` });
   const runnable = x.scenarios.filter(r => r.status !== 'not_applicable');
@@ -54,7 +54,7 @@ export function verdict(x: RunFacts): Outcome {
 
 // Отчёт формата 1 (1.34 и раньше) выборку и причину остановки не хранит: они выводятся из сценариев и условий
 export function factsOf(r: RunReport): RunFacts {
-  const { interrupted, cleanup = { status: 'done' } } = r.run, common = { scenarios: r.scenarios, access: r.access, delivery: r.delivery, interrupted, cleanup };
+  const { interrupted, cleanup = { status: 'done' } } = r.run, common = { scenarios: r.scenarios, access: r.access, delivery: r.delivery, tests: r.tests, interrupted, cleanup };
   if (r.schemaVersion >= 2) return { ...common, full: r.selection!.full, stopped: r.run.stopped };
   const at = r.scenarios.find(s => !interrupted && halted(s)), lost = layerOf(r).applicable > 0 && !interrupted && !at;
   const stopped: Stopped | undefined = at ? { phase: at.reason!.startsWith(HALTED.stopped) ? 'scenario' : 'prepare', message: at.reason! }
@@ -69,7 +69,7 @@ export function reportProblem(r: any): string | undefined {
   const isObject = (x: unknown): x is Record<string, any> => !!x && typeof x === 'object' && !Array.isArray(x);
   if (!isObject(r) || r.schemaVersion === undefined) return 'не отчёт e2e (нужен e2e.json)';
   if (r.schemaVersion !== 1 && r.schemaVersion !== 2) return `формат отчёта ${r.schemaVersion}, эти инструменты читают 1 и 2`;
-  const layer = r.layers?.ui ?? r.layers?.http;
+  const layer = r.layers?.ui ?? r.layers?.http ?? r.layers?.tests;
   if (!isObject(r.run) || !isObject(r.environment) || !isObject(layer) || !isObject(layer.statuses) || !Array.isArray(r.scenarios)
     || ![r.model, r.scenariosHash, r.tools].every(x => typeof x === 'string')) return 'не отчёт e2e: нет run, environment, layers, scenarios или отпечатков';
   if (r.schemaVersion === 2 && !(isObject(r.outcome) && Array.isArray(r.outcome.reasons) && isObject(r.selection) && typeof r.selection.full === 'boolean'
@@ -81,7 +81,7 @@ export function reportProblem(r: any): string | undefined {
     if (ids.has(s.id)) return `сценарий ${s.id} записан дважды`;
     ids.add(s.id);
   }
-  for (const k of ['access', 'delivery']) if (r[k] !== undefined && !(Array.isArray(r[k])
+  for (const k of ['access', 'delivery', 'tests']) if (r[k] !== undefined && !(Array.isArray(r[k])
     && r[k].every((c: any) => isObject(c) && typeof c.check === 'string' && ['passed', 'failed', 'skipped'].includes(c.status)))) return `проверки ${k} записаны неверно`;
   const real = summarize(layer.catalog, r.scenarios);
   if (layer.selected !== real.selected || layer.applicable !== real.applicable || !isDeepStrictEqual(layer.statuses, real.statuses)) return 'сводка не сходится со сценариями';

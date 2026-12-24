@@ -1,19 +1,21 @@
-// diff --report-dir: одно изменение правила глазами diff, impact, explore, coverage и quality. Своих расчётов нет:
+// diff --report-dir: одно изменение правила глазами diff, impact, explore, coverage, quality и матрицы исполнения (--matrix). Своих расчётов нет:
 // каждая команда запускается со своими параметрами, её JSON лежит рядом, а число в сводке — это место в этом JSON (path).
 // Команда не отработала или её не с чем сравнить — в разделе причина (status failed | skipped), а не ноль.
 // Свидетельства отбираются по имени операции: общее событие двух операций их не объединяет.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { impact } from './impact.ts';
 import { CSS, esc, versionRow, type Version } from './diff-page.ts';
 import { missingText, type Missing } from './coverage/report.ts';
+import { NAMES } from './e2e-plan.ts';
+import type { Matrix } from './matrix.ts';
 
 type Num = { label: string; value: number; path: string };
-type Item = { text: string; scenario?: string; step?: number; where?: string };
+type Item = { text: string; scenario?: string; step?: number; where?: string; proof?: { text: string; href: string } };
 export type Section = {
-  id: 'static' | 'scenarios' | 'neighbours' | 'guarantees' | 'coverage' | 'metrics'; title: string;
+  id: 'static' | 'scenarios' | 'neighbours' | 'guarantees' | 'coverage' | 'execution' | 'metrics'; title: string;
   run: string; file?: string;                              // чем получено: команда и её отчёт в каталоге
   status: 'done' | 'failed' | 'skipped'; reason?: string;
   params?: Record<string, number>; numbers: Num[]; items: Item[]; notes: string[];
@@ -26,6 +28,7 @@ export type Input = {
   diff: any; diagnostics: readonly object[];             // result и диагностика этого же запуска diff
   impactOf: (command: string) => ReturnType<typeof impact>;
   scenarios: Map<string, { title: string }>;
+  matrix?: { report: Matrix; dir: string; stale?: string };   // dir — каталог матрицы: там её страница
 };
 
 const BIN = join(dirname(fileURLToPath(import.meta.url)), '../bin/specscript.ts');
@@ -67,6 +70,30 @@ export function changeReport(d: Input): ChangeReport {
       }
       for (const x of q.diagnostics) metrics.notes.push(x.message);
     }
+    if (d.matrix) save('matrix.json', d.matrix.report);
+    // какие слои исполнили операцию: числа — из operations матрицы, со страницы матрицы с фильтром по операции — те же
+    const execution = (name: string): Section => {
+      const s: Section = { id: 'execution', title: 'Исполнение на слоях', run: d.matrix ? line(d.matrix.report.args) : 'npx specscript e2e --merge <отчёт>… --report-dir <каталог>', status: 'done', numbers: [], items: [], notes: [] };
+      if (!d.matrix) return Object.assign(s, { status: 'skipped', reason: 'матрица не подключена: соберите её (e2e --merge) и передайте каталог в --matrix' });
+      s.file = 'matrix.json';
+      if (d.matrix.stale) return Object.assign(s, { status: 'skipped', reason: d.matrix.stale });
+      const m = d.matrix.report, i = m.operations.findIndex(o => o.operation === name), op = m.operations[i];
+      if (!op) return Object.assign(s, { status: 'skipped', reason: 'ни один сценарий эту команду не исполняет' });
+      const page = existsSync(join(d.matrix.dir, 'e2e.html')) ? relative(resolve(d.dir), join(resolve(d.matrix.dir), 'e2e.html')).split(sep).map(encodeURIComponent).join('/') : undefined;
+      const at = (q: Record<string, string>) => `${page}#${new URLSearchParams(q)}`, label = (id: string) => m.layers.find(l => l.layer === id)!.name;
+      s.numbers = [{ label: 'сценариев исполняют команду', value: op.scenarios, path: `operations.${i}.scenarios` },
+        ...op.layers.map((l, k) => ({ label: `${label(l.layer)}: прошли из ${l.applicable}${l.failed ? `, не прошли ${l.failed}` : ''}`, value: l.passed, path: `operations.${i}.layers.${k}.passed` }))];
+      const bad = (r: Matrix['scenarios'][number]) => Object.values(r.layers).some(v => ['failed', 'error', 'blocked'].includes(v));
+      const rows = m.scenarios.filter(r => r.steps.some(x => x.operation === name));
+      s.items = [...rows.filter(bad), ...rows.filter(r => !bad(r))].map(r => {
+        const step = r.steps.find(x => x.operation === name)!.step;
+        return { text: Object.entries(r.layers).map(([k, v]) => `${label(k)} — ${NAMES[v]}`).join('; ') || 'ни в одном прогоне не выбран', scenario: r.id, ...(r.steps.length > 1 && { step }),
+          ...(page && { proof: { text: 'в матрице', href: at({ scenario: r.id, ...(r.steps.length > 1 && { step: String(step) }) }) } }) };
+      });
+      s.notes = ['Считаются сценарии, где команда — действие шага; статус — у сценария целиком. Вызванные команды сюда не входят.',
+        ...m.runs.filter(r => r.stale).map(r => `Прежний прогон не учтён${r.path ? ` (${r.path})` : ''}: ${r.stale}`)];
+      return s;
+    };
     const covArgs = ['coverage', '--base', baseRev, '--json'];
     const cov = words.length ? run(covArgs, 'coverage.json') : undefined;
 
@@ -133,7 +160,7 @@ export function changeReport(d: Input): ChangeReport {
         gaps.numbers = [{ label: 'вариантов без примера', value: missing.length, path: `result.aggregates.${ai}.missing${at}` }, { label: 'из них новых', value: fresh, path: `result.compared.gaps${at}` }];
         gaps.items = missing.map(m => ({ text: missingText(m)[0].trim().replace(/^- /, ''), ...(m.near ? { scenario: m.near.scenario, ...(m.near.step ? { step: m.near.step } : {}) } : {}) }));
       }
-      sections.push(gaps);
+      sections.push(gaps, execution(name));
       return { command: name, label: c.label, changes: c.words.map((w: any) => ({ part: w.part, before: w.before, after: w.after })), sections };
     });
 
@@ -153,7 +180,7 @@ export function changePage(r: ChangeReport, dir: string, scenarios: Map<string, 
     const name = book ? `<a href="${esc(book)}#sc-${x.scenario!.replace(/[^a-zA-Z0-9-]+/g, '-')}">${id}</a>` : id;
     // play: действие сценария открывается по #<сценарий>[/шаг]
     const play = `http://127.0.0.1:4173/#${encodeURIComponent(x.scenario! + (x.step ? `/${x.step}` : ''))}`;
-    return `<br><span class="muted">${name}${step}${title ? ` — ${esc(title)}` : ''} · <a href="${esc(play)}">открыть в play</a></span>`;
+    return `<br><span class="muted">${name}${step}${title ? ` — ${esc(title)}` : ''} · <a href="${esc(play)}">открыть в play</a>${x.proof ? ` · <a href="${esc(x.proof.href)}">${esc(x.proof.text)}</a>` : ''}</span>`;
   };
   const section = (s: Section) => `<h3>${esc(s.title)}</h3>` +
     (s.status === 'done' ? '' : `<p class="note"><b>${STATUS[s.status]}</b>: ${esc(s.reason)}</p>`) +

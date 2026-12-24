@@ -350,12 +350,12 @@ test('e2e --merge: матрица отчётов — числа из JSON, ус�
     save('early', { ...base, run: { ...base.run, args: undefined } });
     assert.match(replay(join(dir, 'early')).diagnostics[0].message, /нет условий прогона/);
     const page = JSON.parse(/<script type="application\/json" id="data">(.*?)<\/script>/s.exec(html)![1]);
-    assert.deepEqual(page.columns.map((c: any) => c.name), ['сеть', 'сеть + Keycloak', 'сеть']);
-    assert.deepEqual(page.columns[0].layer, base.layers.http);
-    assert.equal(page.columns[2].scenarios.length, base.scenarios.length);   // прежний отчёт виден, но не учтён
-    assert.match(page.columns[2].stale, /сценарии/);
+    assert.deepEqual(page.columns.map((c: any) => c.name), ['симулятор', 'сеть', 'сеть + Keycloak', 'сеть']);
+    assert.deepEqual(page.columns[1].layer, base.layers.http);
+    assert.equal(page.columns[3].scenarios.length, base.scenarios.length);   // прежний отчёт виден, но не учтён
+    assert.match(page.columns[3].stale, /сценарии/);
     assert.ok(!html.includes('</script><b>'));
-    assert.equal(page.columns[0].scenarios[0].title, '</script><b>x</b>');
+    assert.equal(page.columns[1].scenarios[0].title, '</script><b>x</b>');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

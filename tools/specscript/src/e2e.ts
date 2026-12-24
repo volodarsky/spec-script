@@ -5,28 +5,31 @@
 //   --main ./cmd/<имя>     main проекта вместо тестового сервера: системные часы, id из базы, таймеры
 //   --auth oidc            вход через Keycloak: токены учётных записей, сессия, отказы; заголовки выключены
 //   --ui файл              действия — на экранах проекта в браузере; файл — адаптер экранов (e2e-ui.d.ts)
+//   --tests режим          вместо сервера — тесты Go из сценариев: memory, http, postgres, postgres-http
 //   --events               с брокером: доставка событий из outbox в темы Kafka и аварии
 //   --strict               обязательные сценарии — проверены полностью; частичный, пропущенный или пустой прогон — ошибка
 //   --affected --base рев. только сценарии, которых касаются изменения с этой ревизии; влияние неизвестно — все
 //   --report-dir каталог   отчёт файлами: e2e.json и страница e2e.html
 //   --replay отчёт         повторить то, что не прошло: сценарии, а после сбоя окружения или общей проверки — всю выборку
-//   --merge отчёт          собрать готовые отчёты в одну матрицу (флаг повторяется), без запуска
+//   --merge отчёт          собрать готовые отчёты и прогон на модели в матрицу: e2e.html и matrix.json (флаг повторяется)
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { parseArgs } from 'node:util';
-import { loadScenarioSet } from './check.ts';
+import { isDeepStrictEqual, parseArgs } from 'node:util';
+import { loadScenarioSet, type LoadedScenarios } from './check.ts';
 import { compileModel } from './compile-model.ts';
 import { InputError, reportFor } from './diagnostics.ts';
-import { fingerprint, markProblem } from './generation.ts';
+import { markProblem } from './generation.ts';
 import { authSchemes, httpEnabled } from './http.ts';
 import { loadIR, parseIR, resolveScenarioIds, type IR } from './lib.ts';
 import { goPath, loadProfile, projectOf } from './rel.ts';
 import { planDiff } from './plan-diff.ts';
 import { constructsOf, NAMES, planE2E, redact, summarize, type E2EScenario, type ScenarioResult } from './e2e-plan.ts';
 import type { Cleanup } from './e2e-env.ts';
-import { columnName, e2ePage, type Column } from './e2e-page.ts';
+import { e2ePage, type Column } from './e2e-page.ts';
+import { candidateOf, revision } from './e2e-candidate.ts';
+import { MODES, otherTests, runTests, scenarioOf, type Mode } from './e2e-tests.ts';
+import { buildMatrix, columnName, modelRun, rowsOf, type Matrix } from './matrix.ts';
 import { HALTED, layerOf, mismatch, outcomeOf, reportProblem, replayOf, verdict, type Outcome, type Reason, type RunReport, type Stopped } from './e2e-verdict.ts';
 import { affectedText } from './e2e-affected.ts';
 import type { Now } from './e2e-changes.ts';
@@ -43,15 +46,15 @@ async function main() {
   let opt;
   try {
     ({ values: opt } = parseArgs({ args: argv, options: { json: { type: 'boolean' }, strict: { type: 'boolean' }, list: { type: 'boolean' }, http: { type: 'boolean' },
-      scenario: { type: 'string', multiple: true }, 'report-dir': { type: 'string' }, main: { type: 'string' }, auth: { type: 'string' }, events: { type: 'boolean' }, ui: { type: 'string' }, merge: { type: 'string', multiple: true }, replay: { type: 'string' }, affected: { type: 'boolean' }, base: { type: 'string' } } }));
+      scenario: { type: 'string', multiple: true }, 'report-dir': { type: 'string' }, main: { type: 'string' }, auth: { type: 'string' }, events: { type: 'boolean' }, ui: { type: 'string' }, tests: { type: 'string' }, merge: { type: 'string', multiple: true }, replay: { type: 'string' }, affected: { type: 'boolean' }, base: { type: 'string' } } }));
   } catch (e) { return invalid((e as Error).message); }
   if (!opt.affected !== (opt.base === undefined)) invalid('--affected и --base <ревизия> указываются вместе');
   if (opt.affected && (opt.scenario || opt.merge || opt.replay !== undefined)) invalid('--affected сам выбирает сценарии: с --scenario, --merge и --replay не сочетается');
   // план выбора зависит от условий прогона, поэтому с --affected их можно указать и для --list
-  if (opt.list && (opt.strict || opt['report-dir'] || !opt.affected && (opt.http || opt.main || opt.auth || opt.events || opt.ui))) invalid('--list показывает план и не запускает прогон: с --http, --main, --auth, --events, --ui, --strict и --report-dir не сочетается');
+  if (opt.list && (opt.strict || opt['report-dir'] || !opt.affected && (opt.http || opt.main || opt.auth || opt.events || opt.ui || opt.tests))) invalid('--list показывает план и не запускает прогон: с --http, --main, --auth, --events, --ui, --tests, --strict и --report-dir не сочетается');
   let replay: { path: string; report: RunReport } | undefined;
   if (opt.replay !== undefined) {
-    const other = ['list', 'http', 'main', 'auth', 'events', 'ui', 'scenario', 'merge'].filter(k => (opt as any)[k] !== undefined);
+    const other = ['list', 'http', 'main', 'auth', 'events', 'ui', 'tests', 'scenario', 'merge'].filter(k => (opt as any)[k] !== undefined);
     if (other.length) invalid(`--replay берёт сценарии и условия из отчёта: с --${other.join(', --')} не сочетается`);
     const from = readReport('--replay', opt.replay);
     replay = { path: opt.replay, report: from.report };
@@ -59,20 +62,24 @@ async function main() {
     if (from.report.outcome?.strict) report.strict = true;   // исходный прогон требовал полной проверки
     const { args } = replay.report.run, bad = `--replay ${opt.replay}: в отчёте нет условий прогона (run.args): он снят до 1.30.0`;
     if (!Array.isArray(args)) return invalid(bad);
-    try { Object.assign(opt, parseArgs({ args, options: { main: { type: 'string' }, auth: { type: 'string' }, events: { type: 'boolean' }, ui: { type: 'string' } } }).values); } catch { return invalid(bad); }
+    try { Object.assign(opt, parseArgs({ args, options: { main: { type: 'string' }, auth: { type: 'string' }, events: { type: 'boolean' }, ui: { type: 'string' }, tests: { type: 'string' } } }).values); } catch { return invalid(bad); }
   }
   if (opt.merge) {
-    const other = ['list', 'http', 'main', 'auth', 'events', 'ui', 'scenario'].filter(k => (opt as any)[k] !== undefined);
+    const other = ['list', 'http', 'main', 'auth', 'events', 'ui', 'tests', 'scenario'].filter(k => (opt as any)[k] !== undefined);
     if (other.length) invalid(`--merge собирает готовые отчёты: с --${other.join(', --')} не сочетается`);
     if (!opt['report-dir']) invalid('--merge: укажите --report-dir — куда записать матрицу');
   }
   if (opt.auth !== undefined && opt.auth !== 'headers' && opt.auth !== 'oidc') invalid(`--auth ${opt.auth}: headers (по умолчанию) или oidc`);
   const oidc = opt.auth === 'oidc';
   if (opt.ui && opt.http) invalid('--ui и --http — разные прогоны: выберите один');
+  if (opt.tests !== undefined && !Object.hasOwn(MODES, opt.tests)) invalid(`--tests ${opt.tests}: ${Object.keys(MODES).join(', ')}`);
+  if (opt.tests && (opt.http || opt.ui || opt.main || opt.auth || opt.events)) invalid('--tests запускает тесты Go вместо сервера: с --http, --ui, --main, --auth и --events не сочетается');
+  const tests = opt.tests as Mode | undefined, needs = tests ? MODES[tests] : { http: true, pg: true };
   const model = await compileModel(report);
   if (!model) return;
   const profile = loadProfile();
-  if (profile.storage?.kind !== 'postgres' || !httpEnabled(profile)) invalid('e2e нужны storage.kind: postgres и api.kind: http в profile.yaml');
+  if (needs.pg && profile.storage?.kind !== 'postgres' || needs.http && !httpEnabled(profile))
+    invalid(tests ? `--tests ${tests}: в profile.yaml нет ${needs.pg && profile.storage?.kind !== 'postgres' ? 'storage.kind: postgres' : 'api.kind: http'}` : 'e2e нужны storage.kind: postgres и api.kind: http в profile.yaml');
   let ir: IR;
   const stale = (message: string): never => { throw new InputError({ code: 'e2e.snapshot', source: 'e2e', severity: 'error', message: `${message}; выполните specscript gen` }); };
   const current = parseIR(JSON.stringify(model.ir), 'текущая модель');
@@ -88,7 +95,7 @@ async function main() {
   const { stepScenarios } = await import('./emit-go-tests.ts');
   const catalog = planE2E(ir, files, stepScenarios);
   for (const id of opt.scenario ?? []) if (!catalog.some(x => x.id === id)) invalid(`нет сценария ${id}`);
-  const scenariosHash = hashScenarios(files.map(f => f.path)), candidate = { model: fingerprint(ir), scenarios: scenariosHash, tools: toolsVersion(), code: codeHash() };
+  const candidate = candidateOf(ir, files.map(f => f.path));
   if (replay) {
     // код проекта мог измениться: повтор после исправления — для этого он и нужен
     const { code: _, ...now } = candidate, why = mismatch(replay.report, now).stale;
@@ -108,26 +115,33 @@ async function main() {
   if (choice && choice.status !== 'full') opt.scenario = choice.scenarios.map(s => s.id);
   const selected = opt.scenario ? catalog.filter(x => opt.scenario!.includes(x.id)) : catalog;
   if (!catalog.length) invalid('в проекте нет сценариев');
-  if (opt.merge) return merge(opt.merge, opt['report-dir']!, candidate, catalog);
+  if (opt.merge) return merge(opt.merge, opt['report-dir']!, candidate, ir, catalog, files);
   if (opt.list) return { ...list(ir, catalog, selected), ...(choice && { affected: choice }) };
 
   if (opt.events && profile.events?.broker !== 'kafka') invalid('--events: в профиле нет events.broker: kafka');
   const main = opt.main === undefined ? undefined : mainOf(opt.main, ir, oidc);
   if (oidc && !authSchemes(profile, ir)?.some(s => s.kind === 'oidc')) invalid('--auth oidc: в api.auth профиля нет схемы kind: oidc');
   const { newRunId, startEnv } = await import('./e2e-env.ts');
-  const { runner } = await import('./e2e-run.ts');
   const id = newRunId(), started = new Date(), began = performance.now();
   const results: ScenarioResult[] = [];
   let cleanup: Cleanup = { status: 'done' }, close: (() => Promise<Cleanup>) | undefined, fatal: string | undefined, phase: Stopped['phase'] = 'prepare', interrupted = false;
   const stop = () => { if (interrupted) return; interrupted = true; progress('Прерван: останавливаю процессы и удаляю базу'); void close?.(); };
   process.on('SIGINT', stop); process.on('SIGTERM', stop);
-  const environment: Record<string, unknown> = { transport: opt.ui ? 'browser' : 'tcp', storage: 'postgres', auth: oidc ? 'oidc' : 'headers', ...(oidc && { provider: 'keycloak' }), events: opt.events ? 'kafka' : 'outbox',
+  const environment: Record<string, unknown> = tests ? { transport: needs.http ? 'handler' : 'call', storage: needs.pg ? 'postgres' : 'memory', auth: 'none', events: 'outbox', server: 'test', clock: 'controlled', ids: 'scenario', background: 'off' } : { transport: opt.ui ? 'browser' : 'tcp', storage: 'postgres', auth: oidc ? 'oidc' : 'headers', ...(oidc && { provider: 'keycloak' }), events: opt.events ? 'kafka' : 'outbox',
     ...(main ? { server: 'project', main: main.pkg, clock: 'system', ids: 'database', background: opt.events ? 'timers, relay' : 'timers' } : { server: 'test', clock: 'controlled', ids: 'scenario', background: opt.events ? 'relay' : 'off' }) };
-  const args = [...(opt.ui ? ['--ui', opt.ui] : []), ...(main ? ['--main', main.pkg] : []), ...(oidc ? ['--auth', 'oidc'] : []), ...(opt.events ? ['--events'] : [])];
-  const repeat = (id: string) => `npx specscript e2e ${[...(opt.ui ? [] : ['--http']), ...args].join(' ')} --scenario ${id}`;
+  const args = [...(tests ? ['--tests', tests] : []), ...(opt.ui ? ['--ui', opt.ui] : []), ...(main ? ['--main', main.pkg] : []), ...(oidc ? ['--auth', 'oidc'] : []), ...(opt.events ? ['--events'] : [])];
+  const repeat = (id: string) => `npx specscript e2e ${[...(opt.ui || tests ? [] : ['--http']), ...args].join(' ')} --scenario ${id}`;
   const runnable = selected.filter(x => x.applicable);
-  let stopped: Stopped | undefined, checks: AccessCheck[] | undefined, delivery: Check[] | undefined, ui: Ui | undefined;
+  let stopped: Stopped | undefined, checks: AccessCheck[] | undefined, delivery: Check[] | undefined, others: Check[] | undefined, ui: Ui | undefined;
   try {
+    if (tests) {
+      progress(`Тесты Go: ${columnName({ environment })}`);
+      const ev = runTests(tests, goPath(), opt.scenario ? selected : undefined);
+      phase = 'tests';
+      for (const x of selected) results.push(scenarioOf(x, ev, needs.http, { id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, required: true, repeat: repeat(x.id), durationMs: 0 }));
+      if (!opt.scenario) others = otherTests(ev, catalog);
+    } else {
+    const { runner } = await import('./e2e-run.ts');
     if (opt.ui && runnable.length) ui = await (await import('./e2e-ui.ts')).loadUi(ir, opt.ui, opt['report-dir']);
     const login = oidc && runnable.length ? await (await import('./e2e-auth.ts')).keycloak(ir, id, profile.api?.basePath ?? '') : undefined;
     const env = runnable.length ? await startEnv(id, runnable, progress, c => { close = c; }, main, login, opt.events ? kafkaBrokers() : undefined, ui) : undefined;
@@ -151,6 +165,7 @@ async function main() {
     if (login && !interrupted && !fatal) checks = await http!.access(runnable);
     phase = 'delivery';
     if (opt.events && http && !interrupted && !fatal) delivery = await http.crashes(runnable);
+    }
   } catch (e) {
     fatal = interrupted ? undefined : redact((e as Error).message);
     if (fatal) stopped = { phase, message: fatal };
@@ -166,30 +181,32 @@ async function main() {
   const summary = summarize(catalog.length, results), full = !opt.scenario;
   if (cleanup.reason) cleanup = { ...cleanup, reason: redact(cleanup.reason) };
   if (fatal && !stopped) stopped = { phase: 'scenario', message: fatal };
-  const total: Outcome = { ...verdict({ full, scenarios: results, access: checks?.map(c => ({ ...c, check: `вход ${c.scheme}: ${c.check}` })), delivery: delivery?.map(c => ({ ...c, check: `доставка: ${c.check}` })), stopped, interrupted, cleanup }), strict: report.strict };
+  const total: Outcome = { ...verdict({ full, scenarios: results, access: checks?.map(c => ({ ...c, check: `вход ${c.scheme}: ${c.check}` })), delivery: delivery?.map(c => ({ ...c, check: `доставка: ${c.check}` })), tests: others?.map(c => ({ ...c, check: `тест ${c.check}` })), stopped, interrupted, cleanup }), strict: report.strict };
   const result = {
     schemaVersion: 2, outcome: total, selection: { full, ...(!full && { ids: opt.scenario }), ...(choice && { affected: choice }) },
     run: { id, startedAt: started.toISOString(), durationMs: Math.round(performance.now() - began), interrupted, ...(stopped && { stopped }), cleanup, args, ...(replay && { replayOf: replay.report.run.id }), ...revision(), ...(candidate.code && { code: candidate.code }) },
-    model: candidate.model, scenariosHash, tools: candidate.tools, environment,
-    layers: { [opt.ui ? 'ui' : 'http']: summary, ...(checks && { access: checkSummary(checks) }), ...(delivery && { delivery: checkSummary(delivery) }) },
-    ...(checks && { access: checks }), ...(delivery && { delivery }), scenarios: results,
+    model: candidate.model, scenariosHash: candidate.scenarios, tools: candidate.tools, environment,
+    layers: { [tests ? 'tests' : opt.ui ? 'ui' : 'http']: summary, ...(checks && { access: checkSummary(checks) }), ...(delivery && { delivery: checkSummary(delivery) }) },
+    ...(checks && { access: checks }), ...(delivery && { delivery }), ...(others && { tests: others }), scenarios: results,
   };
   checksOutcome((checks ?? []).map(c => ({ ...c, check: `вход ${c.scheme}: ${c.check}` })), full);
+  checksOutcome((others ?? []).filter(c => c.status === 'failed').map(c => ({ ...c, check: `тест ${c.check}` })), full);
   checksOutcome((delivery ?? []).map(c => ({ ...c, check: `доставка: ${c.check}` })), full);
   reportDir = opt['report-dir'];
   outcome(results, cleanup, interrupted, !!fatal);
   for (const x of total.reasons) if (x.phase === 'selection') selectionOutcome(x);
   if (!full) for (const x of results) if (x.status === 'not_applicable' && total.reasons[0]?.code !== 'e2e.emptySelection') report.log(`○ ${x.id} — ${x.reason}`);
-  report.log(`\nСценариев: ${summary.selected} из ${summary.catalog}; ${opt.ui ? 'на экранах' : 'через сервер'}: ${summary.applicable}; полностью прошли: ${summary.statuses.passed}` +
+  report.log(`\nСценариев: ${summary.selected} из ${summary.catalog}; ${opt.ui ? 'на экранах' : tests ? columnName({ environment }) : 'через сервер'}: ${summary.applicable}; полностью прошли: ${summary.statuses.passed}` +
     (summary.passedShare === null ? '' : ` (${Math.floor(summary.passedShare * 1000) / 10}%)`));
-  report.log((['failed', 'error', 'partial', 'skipped', 'not_applicable'] as const).filter(s => summary.statuses[s]).map(s => `${opt.ui && s === 'not_applicable' ? 'не на экранах' : NAMES[s]}: ${summary.statuses[s]}`).join('; ') || 'Пропусков и сбоев нет');
+  report.log((['failed', 'error', 'partial', 'skipped', 'not_applicable'] as const).filter(s => summary.statuses[s]).map(s => `${s !== 'not_applicable' ? NAMES[s] : opt.ui ? 'не на экранах' : tests ? 'не по HTTP' : NAMES[s]}: ${summary.statuses[s]}`).join('; ') || 'Пропусков и сбоев нет');
   report.log(`Проверено ожиданий: ${summary.expectations.passed + summary.expectations.failed}, расхождений: ${summary.expectations.failed}`);
-  for (const [name, xs] of [['Проверки входа', checks], ['Аварии доставки', delivery]] as const) if (xs) { const s = checkSummary(xs); report.log(`${name}: ${s.passed} из ${xs.length}${s.skipped ? `, пропущено: ${s.skipped}` : ''}`); }
+  for (const [name, xs] of [['Проверки входа', checks], ['Аварии доставки', delivery], ['Другие тесты пакета', others?.length ? others : undefined]] as const) if (xs) { const s = checkSummary(xs); report.log(`${name}: ${s.passed} из ${xs.length}${s.skipped ? `, пропущено: ${s.skipped}` : ''}`); }
   if (opt['report-dir']) {
     mkdirSync(opt['report-dir'], { recursive: true });
     const path = join(opt['report-dir'], 'e2e.json');
     writeFileSync(path, JSON.stringify(result, big, 2) + '\n');
-    writePage(opt['report-dir'], [{ report: JSON.parse(JSON.stringify(result, big)), dir: '' }], total);
+    const own = JSON.parse(JSON.stringify(result, big)) as RunReport;
+    writePage(opt['report-dir'], [{ report: own, dir: '' }], total, buildMatrix({ project: projectOf(profile).name, now: candidate, rows: rowsOf(ir, catalog, files).rows, runs: [{ report: own }] }));
     report.log(`Отчёт: ${path}, ${join(opt['report-dir'], 'e2e.html')}`);
   }
   if (interrupted) setImmediate(() => { process.exitCode = 130; });
@@ -275,10 +292,10 @@ function kafkaBrokers(): string {
 }
 const operationsOf = (x: E2EScenario) => x.steps.map(s => { const sc: any = s.sc; return { name: s.operation, role: (sc.when ?? sc.query ?? sc.read).actor as string }; });
 const url = (p: string) => p.split(sep).map(encodeURIComponent).join('/').replaceAll('%2E%2E', '..');
-function writePage(dir: string, columns: Column[], total: Outcome, absent: string[] = []) {
+function writePage(dir: string, columns: Column[], total: Outcome, matrix: Matrix, absent: string[] = []) {
   const to = (p: string) => url(relative(resolve(dir), resolve(p)));
   const book = existsSync('out/html/scenarios.html') ? to('out/html/scenarios.html') : undefined;
-  writeFileSync(join(dir, 'e2e.html'), e2ePage(`${projectOf(loadProfile()).name}: сценарии через сервер`, columns, { ...(book && { book }), source: to('.') ? to('.') + '/' : '' }, total, absent));
+  writeFileSync(join(dir, 'e2e.html'), e2ePage(`${matrix.project}: ${columns.length > 1 ? 'матрица исполнения' : 'сценарии, ' + columnName(columns[0].report)}`, columns, matrix, { ...(book && { book }), source: to('.') ? to('.') + '/' : '' }, total, absent));
 }
 function readReport(flag: string, p: string): { file: string; report: RunReport } {
   const file = p.endsWith('.json') ? p : join(p, 'e2e.json');
@@ -287,14 +304,15 @@ function readReport(flag: string, p: string): { file: string; report: RunReport 
   const problem = reportProblem(r);
   return problem ? invalid(`${flag} ${p}: ${problem}`) : { file, report: r };
 }
-// Матрица: отчёты об одном кандидате — модели, сценариях, коде и инструментах. Другой отчёт виден как прежний, но в итог
+// Матрица: прогон на модели и отчёты об одном кандидате — модели, сценариях, коде и инструментах. Другой отчёт виден как прежний, но в итог
 // не входит. Сбой любого прогона — сбой матрицы: успех другого его не закрывает.
-function merge(paths: string[], dir: string, now: Parameters<typeof mismatch>[1], catalog: E2EScenario[]) {
+function merge(paths: string[], dir: string, now: Parameters<typeof mismatch>[1], ir: IR, catalog: E2EScenario[], files: LoadedScenarios[]) {
   const absent: string[] = [], found: (Column & { path: string; unsure?: string; total: Outcome })[] = [];
   let first: unknown;
   for (const p of paths) {
     try {
       const { file, report: r } = readReport('--merge', p), from = relative(resolve(dir), resolve(dirname(file)));
+      if (found.some(c => isDeepStrictEqual(c.report, r))) { report.log(`${p}: тот же прогон указан повторно`); continue; }
       found.push({ path: p, report: r, dir: from ? url(from) + '/' : '', total: outcomeOf(r), ...mismatch(r, now) });
     } catch (e) { first ??= e; absent.push((e as Error).message.replace(/^--merge /, '')); }
   }
@@ -323,15 +341,19 @@ function merge(paths: string[], dir: string, now: Parameters<typeof mismatch>[1]
   if (!live.length) { const message = 'все отчёты устарели: подтверждать нечем'; reasons.push({ code: 'e2e.environment', phase: 'selection', message }); fail('e2e.snapshot', message); }
   if (report.strict && live.length < found.length) fail('e2e.strict', 'есть устаревшие отчёты');
   if (report.strict && open.length) fail('e2e.strict', `проверено не полностью: ${open.join(', ')}`);
+  const at = new Date(), began = performance.now(), { rows: steps, evidence } = rowsOf(ir, catalog, files), model = modelRun(catalog, evidence, now, at.toISOString(), Math.round(performance.now() - began));
+  if (model.outcome!.status !== 'passed') { const message = `на модели не проходят: ${evidence.failed.join(', ')}`; reasons.push({ code: 'e2e.failed', phase: 'scenario', message }); fail('e2e.failed', message); }
   const failed = reasons.some(x => x.code !== 'e2e.incomplete');
   const total: Outcome = { status: failed ? 'failed' : reasons.length || live.length < found.length ? 'incomplete' : 'passed', strict: report.strict, reasons };
   mkdirSync(dir, { recursive: true });
-  writePage(dir, found, total, absent);
-  report.log(`Матрица: ${join(dir, 'e2e.html')}`);
-  return { schemaVersion: 2, outcome: total, runs: found.map(c => ({ path: c.path, name: columnName(c.report), ...(c.stale && { stale: c.stale }), ...(c.unsure && { unsure: c.unsure }), outcome: c.total, layers: c.report.layers })),
+  const matrix = buildMatrix({ project: projectOf(loadProfile()).name, now, revision: revision(), args: ['e2e', ...paths.flatMap(p => ['--merge', p]), '--report-dir', dir], outcome: total, rows: steps, runs: [{ report: model }, ...found] });
+  writeFileSync(join(dir, 'matrix.json'), JSON.stringify(matrix, null, 1) + '\n');
+  writePage(dir, [{ report: model, dir: '' }, ...found], total, matrix, absent);
+  report.log(`Матрица: ${join(dir, 'e2e.html')}, ${join(dir, 'matrix.json')}`);
+  return { schemaVersion: 2, outcome: total, matrix: matrix.layers, runs: found.map(c => ({ path: c.path, name: columnName(c.report), ...(c.stale && { stale: c.stale }), ...(c.unsure && { unsure: c.unsure }), outcome: c.total, layers: c.report.layers })),
     ...(absent.length && { absent }), catalog: rows.length, passed, passedAll, failed: bad, failedRuns: live.filter(c => c.total.status === 'failed').map(c => c.path), scenarios: rows };
 }
-const SOURCE = { response: 'ответ сервера', api: 'чтение через API', database: 'база', outbox: 'outbox', broker: 'брокер', timer: 'таймер', ui: 'экран', model: 'сверка с моделью' };
+const SOURCE = { response: 'ответ сервера', api: 'чтение через API', database: 'база', outbox: 'outbox', broker: 'брокер', timer: 'таймер', ui: 'экран', model: 'сверка с моделью', simulator: 'симулятор', test: 'тест Go' };
 
 function list(ir: IR, catalog: E2EScenario[], selected: E2EScenario[]) {
   const scenarios = selected.map(x => ({ id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, applicable: x.applicable,
@@ -343,28 +365,6 @@ function list(ir: IR, catalog: E2EScenario[], selected: E2EScenario[]) {
   report.log('\nЧто есть в сценариях (всего · через сервер · полностью):');
   for (const c of constructs) report.log(`  ${c.name}: ${c.scenarios} · ${c.applicable} · ${c.required}`);
   return { schemaVersion: 1, catalog: catalog.length, selected: selected.length, constructs, scenarios };
-}
-
-const hashScenarios = (paths: string[]) => { const h = createHash('sha256'); for (const p of paths) h.update(p).update('\0').update(readFileSync(p)); return h.digest('hex'); };
-const toolsVersion = () => JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version as string;
-// Отпечаток кода проекта: содержимое файлов, известных git, с незакоммиченными правками. Без документов (*.md), out/ —
-// модель сверяется отдельно — и отчётов e2e: они появляются от самих прогонов
-function codeHash(): string | undefined {
-  let files: string[];
-  try { files = execFileSync('git', ['ls-files', '-zco', '--exclude-standard', '--', '.'], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }).split('\0').filter(Boolean); } catch { return; }
-  const reports = files.filter(f => /(^|\/)e2e\.(json|html)$/.test(f)).map(f => f.replace(/[^/]*$/, '')).filter(Boolean), h = createHash('sha256');
-  for (const f of [...new Set(files)].sort()) {
-    if (/\.md$|^out\/|(^|\/)e2e\.(json|html)$/.test(f) || reports.some(d => f.startsWith(d))) continue;
-    const st = lstatSync(f, { throwIfNoEntry: false });
-    if (!st || st.isDirectory()) continue;   // удалён или вложенный репозиторий
-    h.update(f).update('\0').update(st.isSymbolicLink() ? readlinkSync(f) : readFileSync(f)).update('\0');
-  }
-  return h.digest('hex');
-}
-// ревизия проекта — если он в git; изменённое дерево отмечается, чтобы отчёт не выдавали за коммит
-function revision() {
-  const git = (...a: string[]) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-  try { return { revision: git('rev-parse', 'HEAD'), dirty: git('status', '--porcelain', '--', '.') !== '' }; } catch { return {}; }
 }
 
 try { const result = await main(); report.finish(result ? { result } : {}); }

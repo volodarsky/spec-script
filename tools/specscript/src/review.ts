@@ -2,7 +2,11 @@
 import { compileModel } from './compile-model.ts';
 import { reportFor } from './diagnostics.ts';
 import { brokenGuarantees, executedOf, checksOf, loadScenarioSet, observationKeys, simulate } from './check.ts';
-import { parseIR } from './lib.ts';
+import { parseIR, type IR } from './lib.ts';
+import { fingerprint } from './generation.ts';
+import { candidateOf } from './e2e-candidate.ts';
+import { mismatch, type RunReport } from './e2e-verdict.ts';
+import { matrixProblem, type Matrix } from './matrix.ts';
 import { exampleName, examplesByOperation, explain, explainText, where } from './review-model.ts';
 import { impact, relatedCommands } from './impact.ts';
 import { baseFile, baseProfile, baseSnapshot, baseSqlFiles, changedCommands, commitInfo, compareRuns, headInfo, migrationFiles, planDiff, resultText } from './plan-diff.ts';
@@ -24,7 +28,7 @@ const command = process.argv[2] as 'diff' | 'explain' | 'impact' | 'contexts';
 const args = process.argv.slice(3);
 const report = reportFor(command, args.includes('--json'));
 const { log } = report;
-const usage = { diff: '--base <ревизия> [--inputs scenarios] [--seed N] [--budget N] [--page <файл.html>] [--report-dir <каталог> [--against <quality.json>]]', explain: 'Агрегат.Команда [--checks]', impact: 'Агрегат.<поле | правило | Команда> или таблица.колонка' };
+const usage = { diff: '--base <ревизия> [--inputs scenarios] [--seed N] [--budget N] [--page <файл.html>] [--report-dir <каталог> [--against <quality.json>] [--matrix <каталог>]]', explain: 'Агрегат.Команда [--checks]', impact: 'Агрегат.<поле | правило | Команда> или таблица.колонка' };
 const show = (v: unknown) => v === undefined ? '—' : JSON.stringify(v);
 
 async function review() {
@@ -44,12 +48,19 @@ async function review() {
   }
   const valid = command === 'diff'
     ? params.length % 2 === 0 && !!opts['--base'] && !opts['--base'].startsWith('-') && Object.keys(opts).length === params.length / 2
-      && Object.keys(opts).every(k => ['--base', '--inputs', '--seed', '--budget', '--page', '--report-dir', '--against'].includes(k)) && !['--page', '--report-dir', '--against'].some(k => (opts[k] ?? '').startsWith('-')) && !(opts['--against'] && !opts['--report-dir']) && ['neighbours', 'scenarios'].includes(inputs)
+      && Object.keys(opts).every(k => ['--base', '--inputs', '--seed', '--budget', '--page', '--report-dir', '--against', '--matrix'].includes(k)) && !['--page', '--report-dir', '--against', '--matrix'].some(k => (opts[k] ?? '').startsWith('-')) && !((opts['--against'] || opts['--matrix']) && !opts['--report-dir']) && ['neighbours', 'scenarios'].includes(inputs)
       && Number.isFinite(behaviorOpt.seed) && Number.isFinite(behaviorOpt.budget) && !(inputs === 'scenarios' && (opts['--seed'] || opts['--budget']))
     : params.length === 1 && /^[^.\s-][^.\s]*\.[^.\s]+$/u.test(params[0]);
   if (!valid) {
     report.error(`specscript ${command} ${usage[command]} [--json]`, 'cli', 'cli.option');
     return;
+  }
+  let matrix: Matrix | undefined;
+  if (opts['--matrix']) {
+    const file = opts['--matrix'].endsWith('.json') ? opts['--matrix'] : join(opts['--matrix'], 'matrix.json');
+    let problem: string | undefined;
+    try { matrix = JSON.parse(readFileSync(file, 'utf8')); problem = matrixProblem(matrix); } catch (e) { problem = (e as Error).message; }
+    if (problem) { report.error(`--matrix ${opts['--matrix']}: ${problem}`, 'cli', 'cli.option'); return; }
   }
   const model = await compileModel(report);
   if (!model) return;
@@ -185,11 +196,21 @@ async function review() {
       const profile = loadProfile(), rel = profile.storage?.kind === 'postgres' ? buildRel(ir, profile) : undefined;
       const own = examplesByOperation(ir, files);
       changeReport({ dir: resolve(opts['--report-dir']), project, ...versions, against: opts['--against'], inputs, seed: behaviorOpt.seed, budget: behaviorOpt.budget,
+        ...(matrix && { matrix: { report: matrix, dir: opts['--matrix'].endsWith('.json') ? dirname(opts['--matrix']) : opts['--matrix'], ...staleMatrix(matrix, ir, files.map(f => f.path), snapshot) } }),
         diff: result, diagnostics: report.diagnostics, impactOf: c => impact(ir, c, own, rel, profile.handlers), scenarios });
       log(`Отчёт: ${join(opts['--report-dir'], 'report.html')}`);
     }
   }
   return result;
+}
+
+// Матрица — о текущей версии или о прежней: прогон базы изменение не подтверждает
+function staleMatrix(m: Matrix, ir: IR, paths: string[], base: { ir: IR; commit: string }) {
+  const { stale } = mismatch({ model: m.candidate.model, scenariosHash: m.candidate.scenarios, tools: m.candidate.tools, run: { code: m.candidate.code } } as RunReport, candidateOf(ir, paths));
+  if (!stale) return {};
+  let old = false;
+  try { old = m.candidate.model !== fingerprint(ir) && m.candidate.model === fingerprint(base.ir, baseProfile(base.commit) as any); } catch { /* профиль базы не читается: скажем только, что матрица прежняя */ }
+  return { stale: old ? 'матрица снята с базовой версии: изменённую она не подтверждает — повторите прогоны и e2e --merge' : `матрица прежняя: ${stale}; повторите прогоны и e2e --merge` };
 }
 
 // SQL-дополнения, решения о переименовании и выпущенные файлы обеих версий: база — из Git, текущая — из рабочей копии

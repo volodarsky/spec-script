@@ -86,7 +86,7 @@ specscript impact <цель> [--json]              # что зависит от 
 specscript parity [--include-reads] [--postgres] [--json]   # симулятор и исполняемый Go на одинаковых входах
     [--scenario <id>] [--cases <0–100>] [--seed <n>]   #   один сценарий; дополнительные граничные входы и их seed
     [--save <файл>] [--replay <файл>]          #   сохранить первое расхождение; повторить сохранённое
-specscript e2e [--list] [--scenario <id>]… [--main <пакет>] [--auth oidc] [--events] [--ui <адаптер>] [--merge <отчёт>]… [--replay <отчёт>] [--affected --base <ревизия>] [--strict] [--report-dir <каталог>] [--json]  # сценарии через запущенный сервер и Postgres (docs/e2e.md)
+specscript e2e [--list] [--scenario <id>]… [--main <пакет>] [--auth oidc] [--events] [--ui <адаптер>] [--tests <режим>] [--merge <отчёт>]… [--replay <отчёт>] [--affected --base <ревизия>] [--strict] [--report-dir <каталог>] [--json]  # сценарии через запущенный сервер и Postgres (docs/e2e.md)
 specscript lsp                          # языковой сервер для редактора (docs/editor.md)
 specscript play [--port N] [--no-open]   # исследование в браузере: изменить вход и увидеть проверки, ветку, итог
 specscript explore [--command А.К | --scenario id] [--seed S] [--budget N] [--depth N] [--json]  # поиск контрпримеров
@@ -266,7 +266,8 @@ npx specscript diff --base HEAD
 - `--report-dir <каталог>` — сводка по каждому изменённому правилу: `report.html`, `report.json` и отчёты команд `impact`,
   `diff`, `explore`, `coverage`. Под числом — команда, которая его даёт, в `numbers[].path` — место в её JSON. С
   `--against <quality.json>` добавляется сравнение измерений кода. Отчёт для него сохраните на базе:
-  `quality --metrics --json`. `status` раздела: `done`, `failed` (команда не отработала) или `skipped` (не проверялось);
+  `quality --metrics --json`. С `--matrix <каталог>` добавляется раздел «Исполнение на слоях»: на каких слоях прошли сценарии
+  команды, со ссылками в матрицу `e2e --merge`. Матрица прежней версии не считается. `status` раздела: `done`, `failed` (команда не отработала) или `skipped` (не проверялось);
   у двух последних — `reason`.
 - `--page <файл.html>` — то же для человека: одна автономная страница (стиль книги, светлая и тёмная тема, без сети):
   версии (база, текущая с пометкой о незакоммиченных изменениях, дата коммита, дерево на GitHub при `origin` на GitHub,

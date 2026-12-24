@@ -1,20 +1,18 @@
-// Страница прогонов e2e: строки — сценарии, столбцы — прогоны (сеть, Keycloak, Kafka, экраны). Один файл без внешних ресурсов.
-// Числа — из отчётов JSON, страница их не пересчитывает: CLI, JSON и HTML показывают одно и то же.
+// Страница прогонов e2e: строки — сценарии, столбцы — прогоны (модель, тесты Go, сеть, Keycloak, Kafka, экраны). Один файл без
+// внешних ресурсов. Статусы — из отчётов и матрицы (matrix.ts); числа слоёв — сколько таких статусов среди показанных строк, поэтому
+// с фильтром по операции они те же, что в operations матрицы и в сводке diff. Адрес #scenario=<id>&step=<n>&run=<id> открывает ячейку.
 import { NAMES, STATUSES } from './e2e-plan.ts';
 import { layerOf, OUTCOMES, outcomeOf, type Outcome, type RunReport } from './e2e-verdict.ts';
+import { columnName, layerId, type Matrix } from './matrix.ts';
 
 // dir — от каталога страницы до каталога отчёта (снимки экранов); stale — почему отчёт не учтён
 export type Column = { report: RunReport; dir: string; stale?: string };
 
-export function columnName({ environment: e }: RunReport): string {
-  return [e.transport === 'browser' ? 'экраны' : 'сеть', ...(e.auth === 'oidc' ? ['Keycloak'] : []), ...(e.events === 'kafka' ? ['Kafka'] : []), ...(e.server === 'project' ? ['штатный сервер'] : [])].join(' + ');
-}
-
-export function e2ePage(title: string, columns: Column[], links: { book?: string; source: string }, total: Outcome, absent: string[] = []): string {
+export function e2ePage(title: string, columns: Column[], matrix: Matrix, links: { book?: string; source: string }, total: Outcome, absent: string[] = []): string {
   const data = {
-    names: NAMES, statuses: STATUSES, outcomes: OUTCOMES, links,
-    columns: columns.map(c => ({ name: columnName(c.report), dir: c.dir, stale: c.stale, environment: c.report.environment, run: c.report.run, tools: c.report.tools,
-      format: c.report.schemaVersion, outcome: outcomeOf(c.report), layer: layerOf(c.report), checks: [...(c.report.access ?? []).map(x => ({ ...x, check: `вход ${x.scheme}: ${x.check}` })), ...(c.report.delivery ?? []).map(x => ({ ...x, check: `доставка: ${x.check}` }))],
+    names: NAMES, statuses: STATUSES, outcomes: OUTCOMES, links, layers: matrix.layers, rows: matrix.scenarios,
+    columns: columns.map(c => ({ name: columnName(c.report), layer_: layerId(c.report), dir: c.dir, stale: c.stale, environment: c.report.environment, run: c.report.run, tools: c.report.tools,
+      format: c.report.schemaVersion, outcome: outcomeOf(c.report), layer: layerOf(c.report), checks: [...(c.report.access ?? []).map(x => ({ ...x, check: `вход ${x.scheme}: ${x.check}` })), ...(c.report.delivery ?? []).map(x => ({ ...x, check: `доставка: ${x.check}` })), ...(c.report.tests ?? []).map(x => ({ ...x, check: `тест ${x.check}` }))],
       scenarios: c.report.scenarios })),
   };
   const json = JSON.stringify(data).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ');
@@ -39,9 +37,11 @@ ${absent.length ? `<ul class="failed">${absent.map(x => `<li>Нет отчёта
 <div class="wrap"><table><thead><tr><th>Прогон</th><th>Условия</th><th class="n">Прошли</th><th class="n">Применимо</th><th class="n">Выбрано</th><th>Остальные</th><th class="n">Ожиданий</th></tr></thead><tbody id="runs"></tbody></table></div>
 <div id="checks"></div>
 <h2>Сценарии</h2>
-<form id="filter"><label>Найти<input name="text" type="search"></label><label>Роль<select name="role"></select></label><label>Операция<select name="operation"></select></label>
-<label>Прогон<select name="column"></select></label><label>Статус<select name="status"></select></label><label>Причина<select name="reason"></select></label></form>
+<form id="filter"><label>Найти<input name="text" type="search"></label><label>Роль<select name="role"></select></label><label>Агрегат<select name="aggregate"></select></label><label>Операция<select name="operation"></select></label>
+<label>Переход<select name="transition"></select></label><label>Событие<select name="event"></select></label><label>Прогон<select name="column"></select></label><label>Статус<select name="status"></select></label><label>Причина<select name="reason"></select></label></form>
 <p class="mut" id="count" aria-live="polite"></p>
+<section id="layers" hidden><h3>Слои</h3><div class="wrap"><table><thead><tr><th>Слой</th><th class="n">Прошли</th><th class="n">Применимо</th><th class="n">Выбрано</th><th class="n">Частично</th><th class="n">Не прошли</th><th class="n">Пропущены</th><th class="n">Не поддержаны</th><th>Чем подтверждено, сценариев</th></tr></thead><tbody></tbody></table></div>
+<p class="mut" id="scope"></p></section>
 <div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
 <script type="application/json" id="data">${json}</script>
 <script>
@@ -49,11 +49,11 @@ ${absent.length ? `<ul class="failed">${absent.map(x => `<li>Нет отчёта
 const D = JSON.parse(document.getElementById('data').textContent), $ = id => document.getElementById(id);
 // всё содержимое — текстом: в значениях сценариев может быть что угодно
 const el = (tag, props, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props || {})) if (v !== undefined) k === 'class' ? e.className = v : k in e && k !== 'colSpan' ? e[k] = v : e.setAttribute(k, v); e.append(...kids.flat().filter(x => x !== undefined && x !== null && x !== '')); return e; };
-const nameOf = (c, s) => s === 'not_applicable' && c.environment.transport === 'browser' ? 'не на экранах' : D.names[s];
+const nameOf = (c, s) => s !== 'not_applicable' ? D.names[s] : c.environment.transport === 'browser' ? 'не на экранах' : c.environment.transport === 'handler' ? 'не по HTTP' : D.names[s];
 const show = v => v === undefined ? 'нет' : typeof v === 'string' ? v : JSON.stringify(v);
 const when = s => new Date(s).toLocaleString('ru-RU');
-const SOURCE = { response: 'ответ сервера', api: 'чтение через API', database: 'база', outbox: 'outbox', broker: 'брокер', timer: 'таймер', model: 'сверка с моделью', ui: 'экран' };
-const TRANSPORT = { network: 'по сети', browser: 'на экране', timer: 'проход таймера', direct: 'прямой вызов', broker: 'фоновый процесс' };
+const SOURCE = { response: 'ответ сервера', api: 'чтение через API', database: 'база', outbox: 'outbox', broker: 'брокер', timer: 'таймер', model: 'сверка с моделью', ui: 'экран', simulator: 'симулятор', test: 'тест Go' };
+const TRANSPORT = { network: 'по сети', browser: 'на экране', timer: 'проход таймера', direct: 'прямой вызов', broker: 'фоновый процесс', call: 'вызов сервиса', handler: 'HTTP в процессе', model: 'на модели' };
 for (const c of D.columns) {
   const s = c.layer, r = c.run, rest = D.statuses.filter(x => x !== 'passed' && s.statuses[x]).map(x => el('span', { class: x }, nameOf(c, x) + ': ' + s.statuses[x]));
   // причины: общие — словами, сценарии — числом (они в таблице ниже)
@@ -68,24 +68,27 @@ for (const c of D.columns) {
     el('ul', {}, c.checks.map(x => el('li', {}, el('span', { class: x.status }, D.names[x.status]), ' — ' + x.check, x.status === 'failed' ? '. Ожидалось: ' + x.expected + '. Получено: ' + x.actual : x.reason ? '. ' + x.reason : '')))));
 }
 // прежние отчёты видны, но помечены: в фильтры и итог они не входят
-const live = D.columns.map((c, i) => ({ ...c, i })), old = new Set(live.filter(c => c.stale).map(c => String(c.i))), rows = new Map();
-for (const c of live) for (const s of c.scenarios) { if (!rows.has(s.id)) rows.set(s.id, { id: s.id, title: s.title, source: s.source, cells: {} }); rows.get(s.id).cells[c.i] = s; }
+const live = D.columns.map((c, i) => ({ ...c, i })), old = new Set(live.filter(c => c.stale).map(c => String(c.i))), rows = new Map(), known = new Map(D.rows.map(r => [r.id, r]));
+for (const c of live) for (const s of c.scenarios) { if (!rows.has(s.id)) rows.set(s.id, { id: s.id, title: s.title, source: s.source, steps: [], layers: {}, ...known.get(s.id), cells: {} }); rows.get(s.id).cells[c.i] = s; }
 const cells = r => Object.values(r.cells), reasons = s => [...new Set([s.reason, ...s.steps.map(x => x.reason)].filter(Boolean).map(x => x.split('\\n')[0]))];
 const F = $('filter').elements, uniq = xs => [...new Set(xs)].sort((a, b) => a.localeCompare(b, 'ru'));
 const fill = (name, xs) => F[name].append(el('option', { value: '' }, 'все'), ...xs.map(([v, t]) => el('option', { value: v }, t)));
-const all = [...rows.values()], ops = r => cells(r).flatMap(s => s.operations || []);
-fill('role', uniq(all.flatMap(r => ops(r).map(o => o.role))).map(x => [x, x]));
-fill('operation', uniq(all.flatMap(r => ops(r).map(o => o.name))).map(x => [x, x]));
+const all = [...rows.values()], PICK = { role: s => [s.role], aggregate: s => [s.aggregate], operation: s => [s.operation], transition: s => s.transitions, event: s => s.events };
+for (const k in PICK) fill(k, uniq(all.flatMap(r => r.steps.flatMap(PICK[k]))).map(x => [x, x]));
 fill('column', live.map(c => [String(c.i), c.name + ', ' + when(c.run.startedAt)]));
 fill('status', D.statuses.filter(s => all.some(r => cells(r).some(c => c.status === s))).map(s => [s, D.names[s]]));
 fill('reason', uniq(all.flatMap(r => cells(r).flatMap(reasons))).map(x => [x, x.length > 90 ? x.slice(0, 90) + '…' : x]));
 $('head').append(el('tr', {}, el('th', {}, 'Сценарий'), live.map(c => el('th', {}, c.name, c.stale ? el('div', { class: 'mut' }, 'прежний') : ''))));
+const out0 = (r, c, name, status) => [el('div', {}, el('strong', {}, r.id), ' — ' + c.name + ': ', el('span', { class: status }, name))];
 function detail(r, c) {
-  const s = r.cells[c.i], out = [el('div', {}, el('strong', {}, r.id), ' — ' + c.name + ': ', el('span', { class: s.status }, nameOf(c, s.status))),
+  const s = r.cells[c.i], out = [...out0(r, c, s ? nameOf(c, s.status) : 'не выбран', s?.status),
     el('div', { class: 'mut' }, el('a', { href: D.links.source + r.source.file }, r.source.file + (r.source.line ? ':' + r.source.line : '')), D.links.book ? [' · ', el('a', { href: D.links.book + '#sc-' + r.id.replace(/\\//g, '-') }, 'в книге проекта')] : '')];
+  if (!s) { const id = r.id, args = c.run.args || []; return [...out, el('p', {}, 'Проверить в этих условиях: ', el('code', {}, 'npx specscript e2e ' + [...args, '--scenario', id].join(' ')))]; }
   if (s.reason) out.push(el('div', {}, s.reason));
   for (const st of s.steps) {
-    out.push(el('h3', {}, (s.steps.length > 1 ? 'Шаг ' + st.step + '. ' : '') + (st.title || st.operation) + ' ', el('span', { class: 'mut' }, '(' + TRANSPORT[st.transport] + ') '), el('span', { class: st.status }, D.names[st.status])));
+    out.push(el('h3', { 'data-step': st.step }, (s.steps.length > 1 ? 'Шаг ' + st.step + '. ' : '') + (st.title || st.operation) + ' ', el('span', { class: 'mut' }, '(' + TRANSPORT[st.transport] + ') '), el('span', { class: st.status }, D.names[st.status])));
+    const m = r.steps[st.step - 1];
+    if (m && (m.transitions.length || m.events.length || m.error)) out.push(el('div', { class: 'mut' }, 'По модели: ' + [m.transitions.join(', '), m.events.length ? 'события ' + m.events.join(', ') : '', m.error ? 'отказ ' + m.error : ''].filter(Boolean).join('; ')));
     if (st.requests.length) out.push(el('div', { class: 'mut' }, st.requests.map(q => el('div', {}, el('code', {}, q.method + ' ' + q.path + ' → ' + (q.status ?? 'нет ответа'))))));
     if (st.reason) out.push(el('div', {}, st.reason));
     const bad = st.observations.filter(o => o.status !== 'passed'), good = st.observations.filter(o => o.status === 'passed');
@@ -97,15 +100,21 @@ function detail(r, c) {
   return out;
 }
 function draw() {
-  const v = Object.fromEntries(['text', 'role', 'operation', 'column', 'status', 'reason'].map(k => [k, F[k].value])), q = v.text.trim().toLowerCase();
-  const found = all.filter(r => (!q || (r.id + ' ' + r.title).toLowerCase().includes(q)) && (!v.role || ops(r).some(o => o.role === v.role)) && (!v.operation || ops(r).some(o => o.name === v.operation))
+  const v = Object.fromEntries(['text', ...Object.keys(PICK), 'column', 'status', 'reason'].map(k => [k, F[k].value])), q = v.text.trim().toLowerCase();
+  const found = all.filter(r => (!q || (r.id + ' ' + r.title).toLowerCase().includes(q)) && r.steps.concat(r.steps.length ? [] : [{ none: true }]).some(s => Object.keys(PICK).every(k => !v[k] || !s.none && PICK[k](s).includes(v[k])))
     && Object.entries(r.cells).some(([i, s]) => (v.column ? i === v.column : !old.has(i) || !v.status && !v.reason) && (!v.status || s.status === v.status) && (!v.reason || reasons(s).includes(v.reason))));
   $('count').textContent = 'Показано: ' + found.length + ' из ' + all.length;
+  $('scope').textContent = found.length < all.length ? 'Числа — по показанным сценариям.' : 'Слой — условия прогона: повтор в тех же условиях сценариев не прибавляет.';
+  $('layers').querySelector('tbody').replaceChildren(...D.layers.map(l => {
+    const xs = found.map(r => r.layers[l.layer]).filter(Boolean), n = (...of) => xs.filter(x => of.includes(x)).length, no = n('not_applicable'), can = xs.length - no, cell = (v, cls) => el('td', { class: 'n' + (v && cls ? ' ' + cls : '') }, String(v));
+    return el('tr', {}, el('th', {}, l.name), cell(n('passed')), el('td', { class: 'n' }, can + (xs.length && no ? ' (' + Math.floor(can / xs.length * 100) + '%)' : '')), el('td', { class: 'n' }, xs.length + ' из ' + found.length),
+      cell(n('partial'), 'partial'), cell(n('failed', 'error', 'blocked'), 'failed'), cell(n('skipped'), 'skipped'), cell(no),
+      el('td', { class: 'mut' }, found.length < all.length ? '' : [...Object.entries(l.confirmed).map(([k, v]) => SOURCE[k] + ' ' + v), ...Object.entries(l.checks).map(([k, v]) => ({ access: 'проверок входа ', delivery: 'аварий доставки ', tests: 'других тестов ' })[k] + v)].join(', ')));
+  }));
   $('rows').replaceChildren(...found.map(r => {
-    const tr = el('tr', {}, el('td', {}, el('div', {}, r.title), el('span', { class: 'mut' }, r.id)), live.map(c => {
+    const tr = el('tr', { 'data-id': r.id }, el('td', {}, el('div', {}, r.title), el('span', { class: 'mut' }, r.id)), live.map(c => {
       const s = r.cells[c.i];
-      if (!s) return el('td', { class: 'mut' }, 'не выбран');
-      const b = el('button', { type: 'button', class: c.stale ? 'mut' : s.status }, nameOf(c, s.status));
+      const b = el('button', { type: 'button', class: c.stale || !s ? 'mut' : s.status, 'data-run': c.run.id }, s ? nameOf(c, s.status) : 'не выбран');
       b.setAttribute('aria-expanded', 'false');
       b.onclick = () => { const open = b.getAttribute('aria-expanded') === 'true'; if (tr.nextSibling && tr.nextSibling.className === 'detail') tr.nextSibling.remove();
         for (const x of tr.querySelectorAll('button')) x.setAttribute('aria-expanded', 'false');
@@ -115,7 +124,22 @@ function draw() {
     return tr;
   }));
 }
-$('filter').addEventListener('input', draw); $('filter').addEventListener('submit', e => e.preventDefault()); draw();
+$('filter').addEventListener('input', draw); $('filter').addEventListener('submit', e => e.preventDefault());
+$('layers').hidden = D.layers.length < 2;
+// из сводки diff: операция — фильтром, сценарий — раскрытой ячейкой (прогон не назван — первой, что не прошла)
+function go() {
+  const p = new URLSearchParams(location.hash.slice(1)), id = p.get('scenario');
+  if (p.get('operation')) F.operation.value = p.get('operation');
+  if (id) { for (const k in PICK) F[k].value = ''; F.column.value = F.status.value = F.reason.value = ''; F.text.value = id; }
+  draw();
+  if (!id) return;
+  const tr = [...$('rows').children].find(x => x.dataset.id === id), bs = tr ? [...tr.querySelectorAll('button')] : [], run = p.get('run');
+  const b = bs.find(x => run ? x.dataset.run === run : /failed|error|blocked/.test(x.className)) || bs[0];
+  if (!b) return;
+  b.click();
+  ((p.get('step') && tr.nextSibling.querySelector('[data-step="' + Number(p.get('step')) + '"]')) || tr).scrollIntoView({ block: 'center' });
+}
+addEventListener('hashchange', go); go();
 </script></main></body></html>
 `;
 }
