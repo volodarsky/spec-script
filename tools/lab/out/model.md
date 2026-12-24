@@ -374,6 +374,22 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 7, показаны не полностью · 6</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.code.matches('^\[a-z\]\[a-z0-9\_\]\*$') | 2: [Добавить значение справочника — код задаёт сотрудник](scenarios.md#sc-dict-create); [Такой код уже есть — отказ](scenarios.md#sc-dict-create-dup) | 1: [Код не по формату — отказ](scenarios.md#sc-dict-bad-code) |
+| \!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo | 2: [Добавить значение справочника — код задаёт сотрудник](scenarios.md#sc-dict-create); [Такой код уже есть — отказ](scenarios.md#sc-dict-create-dup) | — |
+| ↳ \!has(input.validFrom) | 2: [Добавить значение справочника — код задаёт сотрудник](scenarios.md#sc-dict-create); [Такой код уже есть — отказ](scenarios.md#sc-dict-create-dup) | — |
+| ↳ ↳ has(input.validFrom) | — | 2: [Добавить значение справочника — код задаёт сотрудник](scenarios.md#sc-dict-create); [Такой код уже есть — отказ](scenarios.md#sc-dict-create-dup) |
+| ↳ \!has(input.validTo) | — | — |
+| ↳ ↳ has(input.validTo) | — | — |
+| ↳ input.validFrom &lt;= input.validTo | — | — |
+
+</details>
+
 <a id="updatecasetype"></a>
 
 #### Исправить значение · `UpdateCaseType`
@@ -403,6 +419,21 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 6, показаны не полностью · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| \!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo | 1: [Изменить значение (и неактивное тоже)](scenarios.md#sc-dict-update) | 1: [«Действует по» раньше «действует с» — отказ](scenarios.md#sc-dict-bad-period) |
+| ↳ \!has(input.validFrom) | — | 2: [«Действует по» раньше «действует с» — отказ](scenarios.md#sc-dict-bad-period); [Изменить значение (и неактивное тоже)](scenarios.md#sc-dict-update) |
+| ↳ ↳ has(input.validFrom) | 2: [«Действует по» раньше «действует с» — отказ](scenarios.md#sc-dict-bad-period); [Изменить значение (и неактивное тоже)](scenarios.md#sc-dict-update) | — |
+| ↳ \!has(input.validTo) | 1: [Изменить значение (и неактивное тоже)](scenarios.md#sc-dict-update) | 1: [«Действует по» раньше «действует с» — отказ](scenarios.md#sc-dict-bad-period) |
+| ↳ ↳ has(input.validTo) | 1: [«Действует по» раньше «действует с» — отказ](scenarios.md#sc-dict-bad-period) | 1: [Изменить значение (и неактивное тоже)](scenarios.md#sc-dict-update) |
+| ↳ input.validFrom &lt;= input.validTo | — | 1: [«Действует по» раньше «действует с» — отказ](scenarios.md#sc-dict-bad-period) |
+
+</details>
+
 <a id="setcasetypeactive"></a>
 
 #### Действует / не действует · `SetCaseTypeActive`
@@ -419,6 +450,18 @@ stateDiagram-v2
    - переходы: [действует → не действует](#casetype-states "fsm-CaseType-edge-1"), [не действует → действует](#casetype-states "fsm-CaseType-edge-2")
    - колонки: [`dict_case_type.is_active`](schema.md#t-dict_case_type "erc-dict_case_type-is_active")
 - **Примеры:** [Сделать неактивным](scenarios.md#sc-dict-deactivate)
+
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.active | — | 1: [Сделать неактивным](scenarios.md#sc-dict-deactivate) |
+| \!input.active | 1: [Сделать неактивным](scenarios.md#sc-dict-deactivate) | не требуется |
+| ↳ input.active | не требуется | 1: [Сделать неактивным](scenarios.md#sc-dict-deactivate) |
+
+</details>
 
 <a id="casetype-views"></a>
 
@@ -1029,6 +1072,16 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| kase.status == 'Open' | 7: [Завершить подзадачу открытой заявки](scenarios.md#sc-finish-ok); [(проверка инструмента) нечисловой id отклоняется](scenarios.md#sc-given-bad-id); … | 1: [Заявка закрыта — отказ](scenarios.md#sc-finish-closed) |
+
+</details>
+
 <a id="cancel"></a>
 
 #### Cancel
@@ -1234,6 +1287,17 @@ stateDiagram-v2
    - код вне модели (указан в `profile.yaml`): `go/impl/effects.go` — порт вызывается, данные не меняются
 - **Примеры:** [Срочное замечание создаёт подзадачу](scenarios.md#sc-l46-remark-urgent) · [Обычное замечание — без подзадачи](scenarios.md#sc-l46-remark-plain)
 
+<details class="check-examples"><summary>Исходы условий · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.urgent | 1: [Срочное замечание создаёт подзадачу](scenarios.md#sc-l46-remark-urgent) | 1: [Обычное замечание — без подзадачи](scenarios.md#sc-l46-remark-plain) |
+| иначе | 1: [Обычное замечание — без подзадачи](scenarios.md#sc-l46-remark-plain) | не требуется |
+
+</details>
+
 <a id="close"></a>
 
 #### Close
@@ -1264,6 +1328,19 @@ stateDiagram-v2
     - [Момент закрытия — время команды (в поясе сценария)](scenarios.md#sc-time-close-at)
   - **Отказ на этом условии · 1**
     - [Предыдущая заявка открыта — отказ](scenarios.md#sc-close-previous-open)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 4, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| \!has(self.previousId) \|\| previous.status == 'Closed' | 5: [Закрыть — новые подзадачи отменяются; момент закрытия — время команды](scenarios.md#sc-close-ok); [(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие, шаг 5](scenarios.md#sc-l112-case-flow.5); … | 1: [Предыдущая заявка открыта — отказ](scenarios.md#sc-close-previous-open) |
+| ↳ \!has(self.previousId) | 5: [Закрыть — новые подзадачи отменяются; момент закрытия — время команды](scenarios.md#sc-close-ok); [(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие, шаг 5](scenarios.md#sc-l112-case-flow.5); … | 1: [Предыдущая заявка открыта — отказ](scenarios.md#sc-close-previous-open) |
+| ↳ ↳ has(self.previousId) | 1: [Предыдущая заявка открыта — отказ](scenarios.md#sc-close-previous-open) | 5: [Закрыть — новые подзадачи отменяются; момент закрытия — время команды](scenarios.md#sc-close-ok); [(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие, шаг 5](scenarios.md#sc-l112-case-flow.5); … |
+| ↳ previous.status == 'Closed' | — | 1: [Предыдущая заявка открыта — отказ](scenarios.md#sc-close-previous-open) |
 
 </details>
 
@@ -1328,6 +1405,18 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| has(self.deadlineAt) && date(now) &lt;= addWorkDays(date(self.deadlineAt), -1) | 1: [Продление — за рабочий день до срока; срок +10 рабочих дней](scenarios.md#sc-l61-extension) | 1: [В последний рабочий день продлить нельзя](scenarios.md#sc-l61-extension-late) |
+| ↳ has(self.deadlineAt) | 2: [Продление — за рабочий день до срока; срок +10 рабочих дней](scenarios.md#sc-l61-extension); [В последний рабочий день продлить нельзя](scenarios.md#sc-l61-extension-late) | — |
+| ↳ date(now) &lt;= addWorkDays(date(self.deadlineAt), -1) | 1: [Продление — за рабочий день до срока; срок +10 рабочих дней](scenarios.md#sc-l61-extension) | 1: [В последний рабочий день продлить нельзя](scenarios.md#sc-l61-extension-late) |
+
+</details>
+
 <a id="setkind"></a>
 
 #### SetKind
@@ -1354,6 +1443,16 @@ stateDiagram-v2
     - [Вид заявки — только на уровень не ниже (уровни из справочника)](scenarios.md#sc-l50-kind-up)
   - **Отказ на этом условии · 1**
     - [Ниже по уровню — нельзя](scenarios.md#sc-l50-kind-down)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| target.level &gt;= kindRow.level | 2: [Уровень, изменённый администратором, действует в правилах](scenarios.md#sc-l50-kind-edited-level); [Вид заявки — только на уровень не ниже (уровни из справочника)](scenarios.md#sc-l50-kind-up) | 1: [Ниже по уровню — нельзя](scenarios.md#sc-l50-kind-down) |
 
 </details>
 
@@ -1385,6 +1484,16 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| fieldsFilled(self, (has(self.unitId) ? \['unitId'\] : \[\]) + \['title'\]) | 1: [Каналы ответа — список значений, по порядку](scenarios.md#sc-l48-channels) | 1: [Внешнее правило по всей заявке не выполнено — отказ](scenarios.md#sc-l55-fields-missing) |
+
+</details>
+
 <a id="escalate"></a>
 
 #### Escalate
@@ -1396,6 +1505,17 @@ stateDiagram-v2
    1. если `previousId` указан → статус не меняется: создаёт: task в статусе «New» (ссылка `caseId`; `note` ← «эскалация», `срок` ← endOfDay(date(now))); создаёт: link в статусе «Active» (`childCaseId` ← `id`, `parentCaseId` ← `previousId`); события: [TaskAdded](#taskadded) (о созданном)
    2. иначе → статус не меняется: создаёт: task в статусе «New» (ссылка `caseId`; `note` ← «эскалация», `срок` ← endOfDay(date(now))); события: [TaskAdded](#taskadded) (о созданном)
 - **Примеры:** [Эскалация связанной заявки — подзадача и связь с прежней](scenarios.md#sc-l49-escalate-linked) · [Эскалация без прежней заявки — только подзадача (общий @creates — в каждой ветке)](scenarios.md#sc-l49-escalate)
+
+<details class="check-examples"><summary>Исходы условий · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| has(self.previousId) | 1: [Эскалация связанной заявки — подзадача и связь с прежней](scenarios.md#sc-l49-escalate-linked) | 1: [Эскалация без прежней заявки — только подзадача (общий @creates — в каждой ветке)](scenarios.md#sc-l49-escalate) |
+| иначе | 1: [Эскалация без прежней заявки — только подзадача (общий @creates — в каждой ветке)](scenarios.md#sc-l49-escalate) | не требуется |
+
+</details>
 
 <a id="split"></a>
 
@@ -1432,6 +1552,18 @@ stateDiagram-v2
     - [Закрытую больше 30 дней назад заявку можно перенести в архив](scenarios.md#sc-l47-archive)
   - **Отказ на этом условии · 1**
     - [Раньше 30 дней после закрытия — в архив нельзя](scenarios.md#sc-l47-too-early)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| has(self.closedAt) && addDays(date(self.closedAt), 30) &lt;= date(now) | 1: [Закрытую больше 30 дней назад заявку можно перенести в архив](scenarios.md#sc-l47-archive) | 1: [Раньше 30 дней после закрытия — в архив нельзя](scenarios.md#sc-l47-too-early) |
+| ↳ has(self.closedAt) | 2: [Закрытую больше 30 дней назад заявку можно перенести в архив](scenarios.md#sc-l47-archive); [Раньше 30 дней после закрытия — в архив нельзя](scenarios.md#sc-l47-too-early) | — |
+| ↳ addDays(date(self.closedAt), 30) &lt;= date(now) | 1: [Закрытую больше 30 дней назад заявку можно перенести в архив](scenarios.md#sc-l47-archive) | 1: [Раньше 30 дней после закрытия — в архив нельзя](scenarios.md#sc-l47-too-early) |
 
 </details>
 
@@ -1473,6 +1605,16 @@ stateDiagram-v2
     - [Настраиваемые поля — слияние, null удаляет ключ](scenarios.md#sc-extra-update)
   - **Отказ на этом условии · 1**
     - [Профиль полей не выполнен — отказ (заглушка внешнего правила)](scenarios.md#sc-extra-invalid)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| extraValid(self.status, input.extra) | 1: [Настраиваемые поля — слияние, null удаляет ключ](scenarios.md#sc-extra-update) | 1: [Профиль полей не выполнен — отказ (заглушка внешнего правила)](scenarios.md#sc-extra-invalid) |
 
 </details>
 
@@ -1525,6 +1667,16 @@ stateDiagram-v2
   - **Условие выполнено · 1**
     - [Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)](scenarios.md#sc-unit-create-attach)
   - **Отказ на этом условии · 0** — нет примера
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| added.status == 'Active' | 1: [Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)](scenarios.md#sc-unit-create-attach) | — |
 
 </details>
 
@@ -1807,6 +1959,16 @@ stateDiagram-v2
 
 **Кто видит по id:** Clerk (правила чтения нет).
 
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| self.childCaseId \!= self.parentCaseId | 4: [Повтор — фабрика создаёт связь, если указано предыдущее обращение](scenarios.md#sc-l36-repeat); [Эскалация связанной заявки — подзадача и связь с прежней](scenarios.md#sc-l49-escalate-linked); … | не требуется |
+
+</details>
+
 **Не повторяется:** `childCaseId` + `parentCaseId`; иначе — [LinkExists](#linkexists).
 
 <a id="link-states"></a>
@@ -2062,6 +2224,19 @@ stateDiagram-v2
   - **Условие выполнено · 1**
     - [Команда по своему ключу и связь на агрегат того же вида](scenarios.md#sc-own-period-rename)
   - **Отказ на этом условии · 0** — нет примера
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 4, показаны не полностью · 4</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| \!has(self.previousId) \|\| previous.note \!= '' | 1: [Команда по своему ключу и связь на агрегат того же вида](scenarios.md#sc-own-period-rename) | — |
+| ↳ \!has(self.previousId) | — | 1: [Команда по своему ключу и связь на агрегат того же вида](scenarios.md#sc-own-period-rename) |
+| ↳ ↳ has(self.previousId) | 1: [Команда по своему ключу и связь на агрегат того же вида](scenarios.md#sc-own-period-rename) | — |
+| ↳ previous.note \!= '' | 1: [Команда по своему ключу и связь на агрегат того же вида](scenarios.md#sc-own-period-rename) | — |
 
 </details>
 
@@ -2567,6 +2742,17 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.name) &lt;= 20 | 2: [Название — без пробелов по краям и в нижнем регистре](scenarios.md#sc-label-create); [Цвет — из списка](scenarios.md#sc-label-create-color) | 1: [Название — не длиннее 20 символов](scenarios.md#sc-label-create-long) |
+| input.color in \['red', 'green'\] | 1: [Название — без пробелов по краям и в нижнем регистре](scenarios.md#sc-label-create) | 1: [Цвет — из списка](scenarios.md#sc-label-create-color) |
+
+</details>
+
 <a id="recolor"></a>
 
 #### Recolor
@@ -2590,6 +2776,16 @@ stateDiagram-v2
     - [Сменить цвет (маршрут HTTP — в impl/)](scenarios.md#sc-label-recolor)
   - **Отказ на этом условии · 1**
     - [Цвет — из списка и при смене](scenarios.md#sc-label-recolor-color)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.color in \['red', 'green'\] | 1: [Сменить цвет (маршрут HTTP — в impl/)](scenarios.md#sc-label-recolor) | 1: [Цвет — из списка и при смене](scenarios.md#sc-label-recolor-color) |
 
 </details>
 
@@ -2723,6 +2919,17 @@ stateDiagram-v2
     - [Фабрика вызывает две команды — args второй по состоянию до команды](scenarios.md#sc-sim-factory-two-invokes)
   - **Отказ на этом условии · 1**
     - [Один склад в обеих ролях — второй вызов видит изменения первого и отказывает](scenarios.md#sc-sim-factory-same-pool)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.n &gt; 0 | 2: [Один склад в обеих ролях — второй вызов видит изменения первого и отказывает](scenarios.md#sc-sim-factory-same-pool); [Фабрика вызывает две команды — args второй по состоянию до команды](scenarios.md#sc-sim-factory-two-invokes) | 1: [Вызванная отказала — сделки нет, склады не тронуты](scenarios.md#sc-sim-factory-invoke-refused) |
+| input.n &lt;= self.free | 2: [Один склад в обеих ролях — второй вызов видит изменения первого и отказывает](scenarios.md#sc-sim-factory-same-pool); [Фабрика вызывает две команды — args второй по состоянию до команды](scenarios.md#sc-sim-factory-two-invokes) | 1: [Один склад в обеих ролях — второй вызов видит изменения первого и отказывает](scenarios.md#sc-sim-factory-same-pool) |
 
 </details>
 
@@ -3121,6 +3328,18 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| has(self.remindedAt) && workHoursBetween(self.remindedAt, now) &gt;= 4 | 1: [Напоминание — прошло 4 рабочих часа и больше (пятница 9 + понедельник 2)](scenarios.md#sc-hours-remind) | 1: [Рано напоминать — выходные не в счёт (пятница 2 + понедельник 1)](scenarios.md#sc-hours-remind-early) |
+| ↳ has(self.remindedAt) | 2: [Напоминание — прошло 4 рабочих часа и больше (пятница 9 + понедельник 2)](scenarios.md#sc-hours-remind); [Рано напоминать — выходные не в счёт (пятница 2 + понедельник 1)](scenarios.md#sc-hours-remind-early) | — |
+| ↳ workHoursBetween(self.remindedAt, now) &gt;= 4 | 1: [Напоминание — прошло 4 рабочих часа и больше (пятница 9 + понедельник 2)](scenarios.md#sc-hours-remind) | 1: [Рано напоминать — выходные не в счёт (пятница 2 + понедельник 1)](scenarios.md#sc-hours-remind-early) |
+
+</details>
+
 <a id="remindlater"></a>
 
 #### RemindLater
@@ -3169,6 +3388,18 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| now &gt;= atTime(date(now), '07:00') && now &lt; atTime(date(now), '22:00') | 1: [Отложить напоминание на полтора часа — ровно в 07:00 уже можно](scenarios.md#sc-hours-remind-later) | 1: [В 22:00 откладывать уже нельзя](scenarios.md#sc-hours-remind-later-quiet) |
+| ↳ now &gt;= atTime(date(now), '07:00') | 2: [Отложить напоминание на полтора часа — ровно в 07:00 уже можно](scenarios.md#sc-hours-remind-later); [В 22:00 откладывать уже нельзя](scenarios.md#sc-hours-remind-later-quiet) | — |
+| ↳ now &lt; atTime(date(now), '22:00') | 1: [Отложить напоминание на полтора часа — ровно в 07:00 уже можно](scenarios.md#sc-hours-remind-later) | 1: [В 22:00 откладывать уже нельзя](scenarios.md#sc-hours-remind-later-quiet) |
+
+</details>
+
 <a id="shiftdeadline"></a>
 
 #### ShiftDeadline
@@ -3183,6 +3414,17 @@ stateDiagram-v2
 - **Где это видно:**
    - колонки: [`ticket.deadline_at`](schema.md#t-ticket "erc-ticket-deadline_at")
 - **Примеры:** [Срок раньше на 36 рабочих часов — через выходные назад](scenarios.md#sc-hours-shift-back) · [Без срока — переносить нечего](scenarios.md#sc-hours-shift-none)
+
+<details class="check-examples"><summary>Исходы условий · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| has(self.deadlineAt) | 1: [Срок раньше на 36 рабочих часов — через выходные назад](scenarios.md#sc-hours-shift-back) | 1: [Без срока — переносить нечего](scenarios.md#sc-hours-shift-none) |
+| иначе | 1: [Без срока — переносить нечего](scenarios.md#sc-hours-shift-none) | не требуется |
+
+</details>
 
 <a id="closeticket"></a>
 
@@ -3358,6 +3600,16 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.norm &gt;= 100 | 1: [Создать партию — вес считается целыми (вагоны × норма в сотых тонны)](scenarios.md#sc-lot-create) | 1: [Норма вагона меньше 1,00 т — отказ (ограничение ввода в сотых)](scenarios.md#sc-lot-create-too-light) |
+
+</details>
+
 <a id="setmoisture"></a>
 
 #### SetMoisture
@@ -3404,6 +3656,16 @@ stateDiagram-v2
     - [Отгрузить партию не легче заданного веса — событие с весом](scenarios.md#sc-lot-ship)
   - **Отказ на этом условии · 1**
     - [Партия легче заданного веса — отказ](scenarios.md#sc-lot-ship-too-light)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| enough | 1: [Отгрузить партию не легче заданного веса — событие с весом](scenarios.md#sc-lot-ship) | 1: [Партия легче заданного веса — отказ](scenarios.md#sc-lot-ship-too-light) |
 
 </details>
 
@@ -3472,6 +3734,16 @@ stateDiagram-v2
 <a id="read-meter"></a>
 
 **Кто видит по id:** Clerk (правила чтения нет). **Примеры:** [Счётчик по id — все целые точно](scenarios.md#sc-meter-by-id)
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| self.reading &gt;= 0 | 6: [Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела](scenarios.md#sc-meter-install); [Номер у нижнего предела int64](scenarios.md#sc-meter-install-min); … | не требуется |
+
+</details>
 
 <a id="meter-states"></a>
 
@@ -3562,6 +3834,16 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.reading &gt;= 0 | 2: [Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела](scenarios.md#sc-meter-install); [Номер у нижнего предела int64](scenarios.md#sc-meter-install-min) | 1: [Отрицательное показание при установке — отказ](scenarios.md#sc-meter-install-negative) |
+
+</details>
+
 <a id="read"></a>
 
 #### Read
@@ -3603,6 +3885,17 @@ stateDiagram-v2
     - [Нулевой прирост — можно, отметка с тем же показанием](scenarios.md#sc-meter-read-zero)
   - **Отказ на этом условии · 1**
     - [Прирост больше запаса до предела — отказ](scenarios.md#sc-meter-read-over-limit)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.delta &gt;= 0 | 4: [Снять показание — прирост на единицу за 2^53, отметка и событие](scenarios.md#sc-meter-read); [Прирост больше запаса до предела — отказ](scenarios.md#sc-meter-read-over-limit); … | 1: [Отрицательный прирост — отказ](scenarios.md#sc-meter-read-negative) |
+| input.delta &lt;= room | 3: [Снять показание — прирост на единицу за 2^53, отметка и событие](scenarios.md#sc-meter-read); [Показание до верхнего предела — можно](scenarios.md#sc-meter-read-to-limit); … | 1: [Прирост больше запаса до предела — отказ](scenarios.md#sc-meter-read-over-limit) |
 
 </details>
 
@@ -3766,6 +4059,21 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 6, показаны не полностью · 6</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| \!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo | 1: [У системного значения меняется название и порядок](scenarios.md#sc-sysdict-update) | — |
+| ↳ \!has(input.validFrom) | 1: [У системного значения меняется название и порядок](scenarios.md#sc-sysdict-update) | — |
+| ↳ ↳ has(input.validFrom) | — | 1: [У системного значения меняется название и порядок](scenarios.md#sc-sysdict-update) |
+| ↳ \!has(input.validTo) | — | — |
+| ↳ ↳ has(input.validTo) | — | — |
+| ↳ input.validFrom &lt;= input.validTo | — | — |
+
+</details>
+
 <a id="setdictcasekindactive"></a>
 
 #### Действует / не действует · `SetDictCaseKindActive`
@@ -3782,6 +4090,18 @@ stateDiagram-v2
    - переходы: [действует → не действует](#dictcasekind-states "fsm-DictCaseKind-edge-1"), [не действует → действует](#dictcasekind-states "fsm-DictCaseKind-edge-2")
    - колонки: [`dict_case_kind.is_active`](schema.md#t-dict_case_kind "erc-dict_case_kind-is_active")
 - **Примеры:** [Системное значение отключается и включается](scenarios.md#sc-sysdict-deactivate)
+
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.active | 1: [Системное значение отключается и включается](scenarios.md#sc-sysdict-deactivate) | — |
+| \!input.active | — | не требуется |
+| ↳ input.active | не требуется | — |
+
+</details>
 
 <a id="dictcasekind-views"></a>
 
@@ -3919,6 +4239,21 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 6, показаны не полностью · 6</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| \!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo | — | — |
+| ↳ \!has(input.validFrom) | — | — |
+| ↳ ↳ has(input.validFrom) | — | — |
+| ↳ \!has(input.validTo) | — | — |
+| ↳ ↳ has(input.validTo) | — | — |
+| ↳ input.validFrom &lt;= input.validTo | — | — |
+
+</details>
+
 <a id="setdictchannelactive"></a>
 
 #### Используется / не используется · `SetDictChannelActive`
@@ -3935,6 +4270,18 @@ stateDiagram-v2
    - переходы: [действует → не действует](#dictchannel-states "fsm-DictChannel-edge-1"), [не действует → действует](#dictchannel-states "fsm-DictChannel-edge-2")
    - колонки: [`dict_channel.is_active`](schema.md#t-dict_channel "erc-dict_channel-is_active")
 - **Примеров нет.**
+
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.active | — | — |
+| \!input.active | — | не требуется |
+| ↳ input.active | не требуется | — |
+
+</details>
 
 <a id="dictchannel-views"></a>
 

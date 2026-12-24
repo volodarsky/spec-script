@@ -839,6 +839,52 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 7, показаны не полностью · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.code.matches(&#39;^[a-z][a-z0-9_]*$&#39;)</td>
+<td>3: <a href="scenarios.html#sc-dict-breed-create">Администратор добавляет породу</a>; <a href="scenarios.html#sc-dict-breed-one-day">Порода может действовать ровно один день</a>; …</td>
+<td>1: <a href="scenarios.html#sc-dict-breed-code">Код породы — латиницей</a></td>
+</tr>
+<tr>
+<td>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo</td>
+<td>2: <a href="scenarios.html#sc-dict-breed-create">Администратор добавляет породу</a>; <a href="scenarios.html#sc-dict-breed-one-day">Порода может действовать ровно один день</a></td>
+<td>1: <a href="scenarios.html#sc-dict-breed-period-reversed">Порода — «действует по» не раньше «действует с»</a></td>
+</tr>
+<tr>
+<td>↳ !has(input.validFrom)</td>
+<td>1: <a href="scenarios.html#sc-dict-breed-create">Администратор добавляет породу</a></td>
+<td>2: <a href="scenarios.html#sc-dict-breed-one-day">Порода может действовать ровно один день</a>; <a href="scenarios.html#sc-dict-breed-period-reversed">Порода — «действует по» не раньше «действует с»</a></td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validFrom)</td>
+<td>2: <a href="scenarios.html#sc-dict-breed-one-day">Порода может действовать ровно один день</a>; <a href="scenarios.html#sc-dict-breed-period-reversed">Порода — «действует по» не раньше «действует с»</a></td>
+<td>1: <a href="scenarios.html#sc-dict-breed-create">Администратор добавляет породу</a></td>
+</tr>
+<tr>
+<td>↳ !has(input.validTo)</td>
+<td>—</td>
+<td>2: <a href="scenarios.html#sc-dict-breed-one-day">Порода может действовать ровно один день</a>; <a href="scenarios.html#sc-dict-breed-period-reversed">Порода — «действует по» не раньше «действует с»</a></td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validTo)</td>
+<td>2: <a href="scenarios.html#sc-dict-breed-one-day">Порода может действовать ровно один день</a>; <a href="scenarios.html#sc-dict-breed-period-reversed">Порода — «действует по» не раньше «действует с»</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ input.validFrom &lt;= input.validTo</td>
+<td>1: <a href="scenarios.html#sc-dict-breed-one-day">Порода может действовать ровно один день</a></td>
+<td>1: <a href="scenarios.html#sc-dict-breed-period-reversed">Порода — «действует по» не раньше «действует с»</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="updatebreed"><a id="исправить-значение-updatebreed"></a>Исправить значение · <code>UpdateBreed</code></h4>
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
@@ -864,6 +910,47 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 6, показаны не полностью · 6</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ !has(input.validFrom)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validFrom)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ !has(input.validTo)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validTo)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ input.validFrom &lt;= input.validTo</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="setbreedactive"><a id="действует-не-действует-setbreedactive"></a>Действует / не действует · <code>SetBreedActive</code></h4>
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
@@ -882,7 +969,33 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<h3 id="breed-views"><a id="1-4-представления"></a>1.4. Представления</h3>
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.active</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>!input.active</td>
+<td>—</td>
+<td>не требуется</td>
+</tr>
+<tr>
+<td>↳ input.active</td>
+<td>не требуется</td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div>
+</details><h3 id="breed-views"><a id="1-4-представления"></a>1.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="breedlist">BreedList</h4>
 <p>Все значения справочника — по порядку, затем по коду.</p>
@@ -1117,6 +1230,52 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 7, показаны не полностью · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.code.matches(&#39;^[a-z][a-z0-9_]*$&#39;)</td>
+<td>3: <a href="scenarios.html#sc-dict-service-price">Услуга прейскуранта — с ценой в копейках</a>; <a href="scenarios.html#sc-dict-service-price-one-day">Услуга прейскуранта может действовать ровно один день</a>; …</td>
+<td>1: <a href="scenarios.html#sc-dict-service-price-code-invalid">Код услуги — строчные латинские буквы, цифры и подчёркивание</a></td>
+</tr>
+<tr>
+<td>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo</td>
+<td>2: <a href="scenarios.html#sc-dict-service-price">Услуга прейскуранта — с ценой в копейках</a>; <a href="scenarios.html#sc-dict-service-price-one-day">Услуга прейскуранта может действовать ровно один день</a></td>
+<td>1: <a href="scenarios.html#sc-dict-service-price-period-reversed">Услуга прейскуранта — «действует по» не раньше «действует с»</a></td>
+</tr>
+<tr>
+<td>↳ !has(input.validFrom)</td>
+<td>1: <a href="scenarios.html#sc-dict-service-price">Услуга прейскуранта — с ценой в копейках</a></td>
+<td>2: <a href="scenarios.html#sc-dict-service-price-one-day">Услуга прейскуранта может действовать ровно один день</a>; <a href="scenarios.html#sc-dict-service-price-period-reversed">Услуга прейскуранта — «действует по» не раньше «действует с»</a></td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validFrom)</td>
+<td>2: <a href="scenarios.html#sc-dict-service-price-one-day">Услуга прейскуранта может действовать ровно один день</a>; <a href="scenarios.html#sc-dict-service-price-period-reversed">Услуга прейскуранта — «действует по» не раньше «действует с»</a></td>
+<td>1: <a href="scenarios.html#sc-dict-service-price">Услуга прейскуранта — с ценой в копейках</a></td>
+</tr>
+<tr>
+<td>↳ !has(input.validTo)</td>
+<td>—</td>
+<td>2: <a href="scenarios.html#sc-dict-service-price-one-day">Услуга прейскуранта может действовать ровно один день</a>; <a href="scenarios.html#sc-dict-service-price-period-reversed">Услуга прейскуранта — «действует по» не раньше «действует с»</a></td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validTo)</td>
+<td>2: <a href="scenarios.html#sc-dict-service-price-one-day">Услуга прейскуранта может действовать ровно один день</a>; <a href="scenarios.html#sc-dict-service-price-period-reversed">Услуга прейскуранта — «действует по» не раньше «действует с»</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ input.validFrom &lt;= input.validTo</td>
+<td>1: <a href="scenarios.html#sc-dict-service-price-one-day">Услуга прейскуранта может действовать ровно один день</a></td>
+<td>1: <a href="scenarios.html#sc-dict-service-price-period-reversed">Услуга прейскуранта — «действует по» не раньше «действует с»</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="updatepriceitem"><a id="исправить-значение-updatepriceitem"></a>Исправить значение · <code>UpdatePriceItem</code></h4>
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
@@ -1142,6 +1301,47 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 6, показаны не полностью · 6</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ !has(input.validFrom)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validFrom)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ !has(input.validTo)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validTo)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ input.validFrom &lt;= input.validTo</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="setpriceitemactive"><a id="действует-не-действует-setpriceitemactive"></a>Действует / не действует · <code>SetPriceItemActive</code></h4>
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
@@ -1160,7 +1360,33 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<h3 id="priceitem-views"><a id="2-4-представления"></a>2.4. Представления</h3>
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.active</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>!input.active</td>
+<td>—</td>
+<td>не требуется</td>
+</tr>
+<tr>
+<td>↳ input.active</td>
+<td>не требуется</td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div>
+</details><h3 id="priceitem-views"><a id="2-4-представления"></a>2.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="priceitemlist">PriceItemList</h4>
 <p>Все значения справочника — по порядку, затем по коду.</p>
@@ -1376,6 +1602,52 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 7, показаны не полностью · 7</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.code.matches(&#39;^[a-z][a-z0-9_]*$&#39;)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ !has(input.validFrom)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validFrom)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ !has(input.validTo)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validTo)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ input.validFrom &lt;= input.validTo</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="updatediagnosis"><a id="исправить-значение-updatediagnosis"></a>Исправить значение · <code>UpdateDiagnosis</code></h4>
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
@@ -1401,6 +1673,47 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 6, показаны не полностью · 6</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ !has(input.validFrom)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validFrom)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ !has(input.validTo)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validTo)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ input.validFrom &lt;= input.validTo</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="setdiagnosisactive"><a id="действует-не-действует-setdiagnosisactive"></a>Действует / не действует · <code>SetDiagnosisActive</code></h4>
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
@@ -1419,7 +1732,33 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<h3 id="diagnosis-views"><a id="3-4-представления"></a>3.4. Представления</h3>
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.active</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>!input.active</td>
+<td>—</td>
+<td>не требуется</td>
+</tr>
+<tr>
+<td>↳ input.active</td>
+<td>не требуется</td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div>
+</details><h3 id="diagnosis-views"><a id="3-4-представления"></a>3.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="diagnosislist">DiagnosisList</h4>
 <p>Все значения справочника — по порядку, затем по коду.</p>
@@ -1629,6 +1968,52 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 7, показаны не полностью · 7</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.code.matches(&#39;^[a-z][a-z0-9_]*$&#39;)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ !has(input.validFrom)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validFrom)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ !has(input.validTo)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validTo)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ input.validFrom &lt;= input.validTo</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="updatevaccine"><a id="исправить-значение-updatevaccine"></a>Исправить значение · <code>UpdateVaccine</code></h4>
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
@@ -1654,6 +2039,47 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 6, показаны не полностью · 6</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ !has(input.validFrom)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validFrom)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ !has(input.validTo)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validTo)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ input.validFrom &lt;= input.validTo</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="setvaccineactive"><a id="действует-не-действует-setvaccineactive"></a>Действует / не действует · <code>SetVaccineActive</code></h4>
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
@@ -1672,7 +2098,33 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<h3 id="vaccine-views"><a id="4-4-представления"></a>4.4. Представления</h3>
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.active</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>!input.active</td>
+<td>—</td>
+<td>не требуется</td>
+</tr>
+<tr>
+<td>↳ input.active</td>
+<td>не требуется</td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div>
+</details><h3 id="vaccine-views"><a id="4-4-представления"></a>4.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="vaccinelist">VaccineList</h4>
 <p>Все значения справочника — по порядку, затем по коду.</p>
@@ -1737,7 +2189,23 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Статус — <code>статус</code>: начальный «работает», конечные «уволен».</p>
 <p><a id="read-staff"></a></p>
 <p><strong>Кто видит по id:</strong> администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом (правила чтения нет).</p>
-<p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
+<details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>self.status == &#39;Dismissed&#39;) == has(self.dismissedOn)</td>
+<td>12: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a>; …</td>
+<td>не требуется</td>
+</tr>
+</tbody></table>
+</div>
+</details><p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
 <h3 id="staff-states"><a id="5-1-статусы"></a>5.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#hire">Принять на работу</a> → «работает». Объявленный начальный статус (<code>@initial</code>) — «работает».</p>
 <div class="states">
@@ -1878,6 +2346,27 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.employeeId.matches(&quot;^[0-9]{4,8}$&quot;)</td>
+<td>3: <a href="scenarios.html#sc-staff-hire">Принять врача на работу</a>; <a href="scenarios.html#sc-staff-hire-name-empty">Без имени сотрудника на работу не принимают</a>; …</td>
+<td>1: <a href="scenarios.html#sc-staff-hire-id">Табельный номер — 4–8 цифр</a></td>
+</tr>
+<tr>
+<td>size(input.name) &gt; 0</td>
+<td>2: <a href="scenarios.html#sc-staff-hire">Принять врача на работу</a>; <a href="scenarios.html#sc-staff-hire-twice">Табельный номер занят</a></td>
+<td>1: <a href="scenarios.html#sc-staff-hire-name-empty">Без имени сотрудника на работу не принимают</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="changeposition"><a id="сменить-должность-changeposition"></a>Сменить должность · <code>ChangePosition</code></h4>
 <p>Перевести на другую должность. В списках персонала филиала сотрудник остаётся прежним — его переназначает управляющий.</p>
 <ul>
@@ -1991,6 +2480,37 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 4, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ownRecord</td>
+<td>1: <a href="scenarios.html#sc-owner-read-self">Владелец открывает свою запись</a></td>
+<td>1: <a href="scenarios.html#sc-owner-read-other">Чужая запись владельца для него не существует</a></td>
+</tr>
+<tr>
+<td>↳ actor.role != &#39;Owner&#39;</td>
+<td>—</td>
+<td>2: <a href="scenarios.html#sc-owner-read-other">Чужая запись владельца для него не существует</a>; <a href="scenarios.html#sc-owner-read-self">Владелец открывает свою запись</a></td>
+</tr>
+<tr>
+<td>↳ self.id == actor.id</td>
+<td>1: <a href="scenarios.html#sc-owner-read-self">Владелец открывает свою запись</a></td>
+<td>1: <a href="scenarios.html#sc-owner-read-other">Чужая запись владельца для него не существует</a></td>
+</tr>
+<tr>
+<td>self.status == &#39;Blocked&#39;) == has(self.blockReason)</td>
+<td>17: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a>; …</td>
+<td>не требуется</td>
+</tr>
+</tbody></table>
+</div>
 </details><p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
 <p><strong>Связанные (только чтение):</strong> <code>pets</code> — питомец, у которых <code>владелец</code> = id.</p>
 <h3 id="owner-states"><a id="6-1-статусы"></a>6.1. Статусы</h3>
@@ -2185,6 +2705,47 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 6</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>size(input.name) &gt; 0</td>
+<td>5: <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a>; <a href="scenarios.html#sc-owner-register-email">Email — с @ и доменом</a>; …</td>
+<td>1: <a href="scenarios.html#sc-owner-register-empty-name">Регистрация владельца без имени — отказ</a></td>
+</tr>
+<tr>
+<td>input.phone.matches(&quot;^\\+7[0-9]{10}$&quot;)</td>
+<td>4: <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a>; <a href="scenarios.html#sc-owner-register-email">Email — с @ и доменом</a>; …</td>
+<td>1: <a href="scenarios.html#sc-owner-register-phone-invalid">Телефон владельца — в формате +7XXXXXXXXXX</a></td>
+</tr>
+<tr>
+<td>!has(input.email) || input.email.matches(&quot;^[^@ ]+@[^@ .]+[.][^@ ]+$&quot;)</td>
+<td>3: <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a>; <a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a>; …</td>
+<td>1: <a href="scenarios.html#sc-owner-register-email">Email — с @ и доменом</a></td>
+</tr>
+<tr>
+<td>↳ !has(input.email)</td>
+<td>2: <a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a>; <a href="scenarios.html#sc-owner-register-phone-taken">Телефон уже у другого владельца</a></td>
+<td>2: <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a>; <a href="scenarios.html#sc-owner-register-email">Email — с @ и доменом</a></td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.email)</td>
+<td>2: <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a>; <a href="scenarios.html#sc-owner-register-email">Email — с @ и доменом</a></td>
+<td>2: <a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a>; <a href="scenarios.html#sc-owner-register-phone-taken">Телефон уже у другого владельца</a></td>
+</tr>
+<tr>
+<td>↳ input.email.matches(&quot;^[^@ ]+@[^@ .]+[.][^@ ]+$&quot;)</td>
+<td>1: <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a></td>
+<td>1: <a href="scenarios.html#sc-owner-register-email">Email — с @ и доменом</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="updatecontacts"><a id="изменить-контакты-updatecontacts"></a>Изменить контакты · <code>UpdateContacts</code></h4>
 <p>Новый телефон — и новый вход: владельца узнают по номеру из учётной записи Keycloak. Номер там сотрудник клиники меняет вручную сразу после этой команды; до этого владелец войти не сможет.</p>
 <ul>
@@ -2265,6 +2826,62 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 9, показаны не полностью · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>size(input.name) &gt; 0</td>
+<td>5: <a href="scenarios.html#sc-owner-contacts-blocked">Заблокированный владелец меняет свои контакты</a>; <a href="scenarios.html#sc-owner-contacts-email-invalid">Email без «@» владелец не сохраняет</a>; …</td>
+<td>1: <a href="scenarios.html#sc-owner-contacts-name-empty">Имя владельца не стирают</a></td>
+</tr>
+<tr>
+<td>input.phone.matches(&quot;^\\+7[0-9]{10}$&quot;)</td>
+<td>4: <a href="scenarios.html#sc-owner-contacts-blocked">Заблокированный владелец меняет свои контакты</a>; <a href="scenarios.html#sc-owner-contacts-email-invalid">Email без «@» владелец не сохраняет</a>; …</td>
+<td>1: <a href="scenarios.html#sc-owner-contacts-phone-invalid">Новый телефон владельца — тоже в формате +7XXXXXXXXXX</a></td>
+</tr>
+<tr>
+<td>!has(input.email) || input.email.matches(&quot;^[^@ ]+@[^@ .]+[.][^@ ]+$&quot;)</td>
+<td>3: <a href="scenarios.html#sc-owner-contacts-blocked">Заблокированный владелец меняет свои контакты</a>; <a href="scenarios.html#sc-owner-contacts-other">Чужие контакты владелец не меняет</a>; …</td>
+<td>1: <a href="scenarios.html#sc-owner-contacts-email-invalid">Email без «@» владелец не сохраняет</a></td>
+</tr>
+<tr>
+<td>↳ !has(input.email)</td>
+<td>3: <a href="scenarios.html#sc-owner-contacts-blocked">Заблокированный владелец меняет свои контакты</a>; <a href="scenarios.html#sc-owner-contacts-other">Чужие контакты владелец не меняет</a>; …</td>
+<td>1: <a href="scenarios.html#sc-owner-contacts-email-invalid">Email без «@» владелец не сохраняет</a></td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.email)</td>
+<td>1: <a href="scenarios.html#sc-owner-contacts-email-invalid">Email без «@» владелец не сохраняет</a></td>
+<td>3: <a href="scenarios.html#sc-owner-contacts-blocked">Заблокированный владелец меняет свои контакты</a>; <a href="scenarios.html#sc-owner-contacts-other">Чужие контакты владелец не меняет</a>; …</td>
+</tr>
+<tr>
+<td>↳ input.email.matches(&quot;^[^@ ]+@[^@ .]+[.][^@ ]+$&quot;)</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-owner-contacts-email-invalid">Email без «@» владелец не сохраняет</a></td>
+</tr>
+<tr>
+<td>ownRecord</td>
+<td>2: <a href="scenarios.html#sc-owner-contacts-blocked">Заблокированный владелец меняет свои контакты</a>; <a href="scenarios.html#sc-owner-contacts-self">Владелец меняет свои контакты</a></td>
+<td>1: <a href="scenarios.html#sc-owner-contacts-other">Чужие контакты владелец не меняет</a></td>
+</tr>
+<tr>
+<td>↳ actor.role != &#39;Owner&#39;</td>
+<td>—</td>
+<td>3: <a href="scenarios.html#sc-owner-contacts-blocked">Заблокированный владелец меняет свои контакты</a>; <a href="scenarios.html#sc-owner-contacts-other">Чужие контакты владелец не меняет</a>; …</td>
+</tr>
+<tr>
+<td>↳ self.id == actor.id</td>
+<td>2: <a href="scenarios.html#sc-owner-contacts-blocked">Заблокированный владелец меняет свои контакты</a>; <a href="scenarios.html#sc-owner-contacts-self">Владелец меняет свои контакты</a></td>
+<td>1: <a href="scenarios.html#sc-owner-contacts-other">Чужие контакты владелец не меняет</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="addpet"><a id="завести-питомца-addpet"></a>Завести питомца · <code>AddPet</code></h4>
 <p>Завести питомца: порода — того же вида.</p>
 <ul>
@@ -2328,6 +2945,57 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 8, показаны не полностью · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>size(input.name) &gt; 0</td>
+<td>3: <a href="scenarios.html#sc-pet-add">Владелец заводит питомца</a>; <a href="scenarios.html#sc-pet-add-breed-species">Порода — того же вида</a>; …</td>
+<td>1: <a href="scenarios.html#sc-pet-add-name-empty">Питомца без клички не добавляют</a></td>
+</tr>
+<tr>
+<td>ownRecord</td>
+<td>2: <a href="scenarios.html#sc-pet-add">Владелец заводит питомца</a>; <a href="scenarios.html#sc-pet-add-breed-species">Порода — того же вида</a></td>
+<td>1: <a href="scenarios.html#sc-pet-add-other">Владелец не заводит питомца другому</a></td>
+</tr>
+<tr>
+<td>↳ actor.role != &#39;Owner&#39;</td>
+<td>1: <a href="scenarios.html#sc-pet-add-breed-species">Порода — того же вида</a></td>
+<td>2: <a href="scenarios.html#sc-pet-add">Владелец заводит питомца</a>; <a href="scenarios.html#sc-pet-add-other">Владелец не заводит питомца другому</a></td>
+</tr>
+<tr>
+<td>↳ self.id == actor.id</td>
+<td>1: <a href="scenarios.html#sc-pet-add">Владелец заводит питомца</a></td>
+<td>1: <a href="scenarios.html#sc-pet-add-other">Владелец не заводит питомца другому</a></td>
+</tr>
+<tr>
+<td>!has(input.breedCode) || breed.species == input.species</td>
+<td>1: <a href="scenarios.html#sc-pet-add">Владелец заводит питомца</a></td>
+<td>1: <a href="scenarios.html#sc-pet-add-breed-species">Порода — того же вида</a></td>
+</tr>
+<tr>
+<td>↳ !has(input.breedCode)</td>
+<td>—</td>
+<td>2: <a href="scenarios.html#sc-pet-add">Владелец заводит питомца</a>; <a href="scenarios.html#sc-pet-add-breed-species">Порода — того же вида</a></td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.breedCode)</td>
+<td>2: <a href="scenarios.html#sc-pet-add">Владелец заводит питомца</a>; <a href="scenarios.html#sc-pet-add-breed-species">Порода — того же вида</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ breed.species == input.species</td>
+<td>1: <a href="scenarios.html#sc-pet-add">Владелец заводит питомца</a></td>
+<td>1: <a href="scenarios.html#sc-pet-add-breed-species">Порода — того же вида</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="block"><a id="заблокировать-block"></a>Заблокировать · <code>Block</code></h4>
 <ul>
 <li><strong>Кто:</strong> управляющий филиалом.</li>
@@ -2360,6 +3028,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>size(input.reason) &gt; 0</td>
+<td>1: <a href="scenarios.html#sc-owner-block">Управляющий блокирует владельца</a></td>
+<td>1: <a href="scenarios.html#sc-owner-block-reason-empty">Владельца блокируют только с причиной</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="unblock"><a id="разблокировать-unblock"></a>Разблокировать · <code>Unblock</code></h4>
 <ul>
 <li><strong>Кто:</strong> управляющий филиалом.</li>
@@ -2414,6 +3098,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>size(input.q) &gt; 0</td>
+<td>2: <a href="scenarios.html#sc-owner-find-words">Регистратура находит владельца по части ФИО и телефона — в любом порядке и регистре</a>; <a href="scenarios.html#sc-owner-find-words-many">Поиск по фамилии — все подходящие, по ФИО</a></td>
+<td>1: <a href="scenarios.html#sc-owner-find-empty">Пустой запрос — ошибка</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h3 id="owner-invariants"><a id="6-6-инварианты"></a>6.6. Инварианты</h3>
 <div class="table"><table>
 <thead>
@@ -2493,6 +3193,142 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 25, показаны не полностью · 7</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>canSee</td>
+<td>2: <a href="scenarios.html#sc-inv-pay-flow.4">Оплата по частям с отказом посередине — счёт оплачен, шаг 4</a>; <a href="scenarios.html#sc-inv-read-owner">Владелец открывает свой счёт</a></td>
+<td>2: <a href="scenarios.html#sc-inv-read-other-clinic">Регистратор другого филиала не видит счёт</a>; <a href="scenarios.html#sc-inv-read-other-owner">Чужой счёт для владельца не существует</a></td>
+</tr>
+<tr>
+<td>↳ actor.role == &#39;Owner&#39;</td>
+<td>2: <a href="scenarios.html#sc-inv-read-other-owner">Чужой счёт для владельца не существует</a>; <a href="scenarios.html#sc-inv-read-owner">Владелец открывает свой счёт</a></td>
+<td>2: <a href="scenarios.html#sc-inv-pay-flow.4">Оплата по частям с отказом посередине — счёт оплачен, шаг 4</a>; <a href="scenarios.html#sc-inv-read-other-clinic">Регистратор другого филиала не видит счёт</a></td>
+</tr>
+<tr>
+<td>↳ self.ownerId == actor.id</td>
+<td>1: <a href="scenarios.html#sc-inv-read-owner">Владелец открывает свой счёт</a></td>
+<td>1: <a href="scenarios.html#sc-inv-read-other-owner">Чужой счёт для владельца не существует</a></td>
+</tr>
+<tr>
+<td>↳ actor.role == &#39;Admin&#39; || clinicDesk</td>
+<td>1: <a href="scenarios.html#sc-inv-pay-flow.4">Оплата по частям с отказом посередине — счёт оплачен, шаг 4</a></td>
+<td>1: <a href="scenarios.html#sc-inv-read-other-clinic">Регистратор другого филиала не видит счёт</a></td>
+</tr>
+<tr>
+<td>↳ ↳ actor.role == &#39;Admin&#39;</td>
+<td>—</td>
+<td>2: <a href="scenarios.html#sc-inv-pay-flow.4">Оплата по частям с отказом посередине — счёт оплачен, шаг 4</a>; <a href="scenarios.html#sc-inv-read-other-clinic">Регистратор другого филиала не видит счёт</a></td>
+</tr>
+<tr>
+<td>↳ ↳ clinicDesk</td>
+<td>1: <a href="scenarios.html#sc-inv-pay-flow.4">Оплата по частям с отказом посередине — счёт оплачен, шаг 4</a></td>
+<td>1: <a href="scenarios.html#sc-inv-read-other-clinic">Регистратор другого филиала не видит счёт</a></td>
+</tr>
+<tr>
+<td>↳ ↳ ↳ actor.id in clinic.receptionistIds</td>
+<td>1: <a href="scenarios.html#sc-inv-pay-flow.4">Оплата по частям с отказом посередине — счёт оплачен, шаг 4</a></td>
+<td>1: <a href="scenarios.html#sc-inv-read-other-clinic">Регистратор другого филиала не видит счёт</a></td>
+</tr>
+<tr>
+<td>↳ ↳ ↳ actor.id in clinic.managerIds</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-inv-read-other-clinic">Регистратор другого филиала не видит счёт</a></td>
+</tr>
+<tr>
+<td>self.total == sum(self.lines.map(l, l.price))</td>
+<td>18: <a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a>; <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; …</td>
+<td>не требуется</td>
+</tr>
+<tr>
+<td>self.paid == sum(self.payments.map(p, p.amount))</td>
+<td>18: <a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a>; <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; …</td>
+<td>не требуется</td>
+</tr>
+<tr>
+<td>self.paid &lt;= self.total</td>
+<td>18: <a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a>; <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; …</td>
+<td>не требуется</td>
+</tr>
+<tr>
+<td>!(self.status in [&#39;Issued&#39;, &#39;Cancelled&#39;]) || self.paid == 0</td>
+<td>18: <a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a>; <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; …</td>
+<td>не требуется</td>
+</tr>
+<tr>
+<td>↳ !(self.status in [&#39;Issued&#39;, &#39;Cancelled&#39;]</td>
+<td>16: <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; <a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a>; …</td>
+<td>2: <a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a>; <a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a></td>
+</tr>
+<tr>
+<td>↳ ↳ self.status in [&#39;Issued&#39;, &#39;Cancelled&#39;]</td>
+<td>2: <a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a>; <a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a></td>
+<td>16: <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; <a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a>; …</td>
+</tr>
+<tr>
+<td>↳ self.paid == 0</td>
+<td>2: <a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a>; <a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td>self.status != &#39;PartiallyPaid&#39; || (self.paid &gt; 0 &amp;&amp; self.paid &lt; self.total</td>
+<td>18: <a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a>; <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; …</td>
+<td>не требуется</td>
+</tr>
+<tr>
+<td>↳ self.status != &#39;PartiallyPaid&#39;</td>
+<td>11: <a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a>; <a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a>; …</td>
+<td>7: <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; <a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a>; …</td>
+</tr>
+<tr>
+<td>↳ self.paid &gt; 0 &amp;&amp; self.paid &lt; self.total</td>
+<td>7: <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; <a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a>; …</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ ↳ self.paid &gt; 0</td>
+<td>7: <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; <a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a>; …</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ ↳ self.paid &lt; self.total</td>
+<td>7: <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; <a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a>; …</td>
+<td>—</td>
+</tr>
+<tr>
+<td>self.status != &#39;Paid&#39; || self.paid == self.total</td>
+<td>18: <a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a>; <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; …</td>
+<td>не требуется</td>
+</tr>
+<tr>
+<td>↳ self.status != &#39;Paid&#39;</td>
+<td>11: <a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a>; <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; …</td>
+<td>7: <a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a>; <a href="scenarios.html#sc-inv-insurance-whole">Страховая покрывает весь счёт — он сразу оплачен</a>; …</td>
+</tr>
+<tr>
+<td>↳ self.paid == self.total</td>
+<td>7: <a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a>; <a href="scenarios.html#sc-inv-insurance-whole">Страховая покрывает весь счёт — он сразу оплачен</a>; …</td>
+<td>—</td>
+</tr>
+<tr>
+<td>self.status == &#39;Cancelled&#39;) == has(self.cancelReason)</td>
+<td>18: <a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a>; <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; …</td>
+<td>не требуется</td>
+</tr>
+<tr>
+<td>self.status == &#39;Refunded&#39;) == has(self.refundReason)</td>
+<td>18: <a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a>; <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; …</td>
+<td>не требуется</td>
+</tr>
+</tbody></table>
+</div>
 </details><p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
 <h3 id="invoice-states"><a id="7-1-статусы"></a>7.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#complete">Приём: Завершить приём</a> (создаёт другой агрегат) → «выставлен» — если <code>услуги</code> не пусто. Объявленный начальный статус (<code>@initial</code>) — «выставлен».</p>
@@ -2881,6 +3717,57 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 8</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.amount &gt;= 1</td>
+<td>15: <a href="scenarios.html#sc-inv-overpay">Больше остатка заплатить нельзя</a>; <a href="scenarios.html#sc-inv-overpay-limit">Переплата наличными больше 100 ₽ — отказ</a>; …</td>
+<td>1: <a href="scenarios.html#sc-inv-pay-zero">Сумма платежа — больше нуля</a></td>
+</tr>
+<tr>
+<td>clinicDesk</td>
+<td>14: <a href="scenarios.html#sc-inv-overpay">Больше остатка заплатить нельзя</a>; <a href="scenarios.html#sc-inv-overpay-limit">Переплата наличными больше 100 ₽ — отказ</a>; …</td>
+<td>1: <a href="scenarios.html#sc-inv-pay-other-clinic">Регистратура другого филиала оплату не принимает</a></td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.receptionistIds</td>
+<td>13: <a href="scenarios.html#sc-inv-overpay">Больше остатка заплатить нельзя</a>; <a href="scenarios.html#sc-inv-overpay-limit">Переплата наличными больше 100 ₽ — отказ</a>; …</td>
+<td>2: <a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a>; <a href="scenarios.html#sc-inv-pay-other-clinic">Регистратура другого филиала оплату не принимает</a></td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.managerIds</td>
+<td>1: <a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a></td>
+<td>1: <a href="scenarios.html#sc-inv-pay-other-clinic">Регистратура другого филиала оплату не принимает</a></td>
+</tr>
+<tr>
+<td>input.method != &#39;Insurance&#39;</td>
+<td>13: <a href="scenarios.html#sc-inv-overpay">Больше остатка заплатить нельзя</a>; <a href="scenarios.html#sc-inv-overpay-limit">Переплата наличными больше 100 ₽ — отказ</a>; …</td>
+<td>1: <a href="scenarios.html#sc-inv-pay-insurance-method">Страховкой — отдельной командой, с полисом</a></td>
+</tr>
+<tr>
+<td>withinChange</td>
+<td>9: <a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток</a>; <a href="scenarios.html#sc-inv-pay-change-card">Переплата до 100 ₽ картой — сдача, в учёт идёт остаток</a>; …</td>
+<td>4: <a href="scenarios.html#sc-inv-overpay">Больше остатка заплатить нельзя</a>; <a href="scenarios.html#sc-inv-overpay-limit">Переплата наличными больше 100 ₽ — отказ</a>; …</td>
+</tr>
+<tr>
+<td>coversRest</td>
+<td>5: <a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток</a>; <a href="scenarios.html#sc-inv-pay-change-card">Переплата до 100 ₽ картой — сдача, в учёт идёт остаток</a>; …</td>
+<td>4: <a href="scenarios.html#sc-inv-pay-flow.1">Оплата по частям с отказом посередине — счёт оплачен, шаг 1</a>; <a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a>; …</td>
+</tr>
+<tr>
+<td>иначе</td>
+<td>4: <a href="scenarios.html#sc-inv-pay-flow.1">Оплата по частям с отказом посередине — счёт оплачен, шаг 1</a>; <a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a>; …</td>
+<td>не требуется</td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="paybyinsurance"><a id="оплатить-страховкой-paybyinsurance"></a>Оплатить страховкой · <code>PayByInsurance</code></h4>
 <p>Оплата страховкой: страховая подтверждает сумму покрытия, остаток платит владелец.</p>
 <ul>
@@ -3021,6 +3908,72 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 11, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>size(input.policyNumber) &gt; 0</td>
+<td>10: <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; <a href="scenarios.html#sc-inv-insurance-denied">Страховая не подтвердила сумму — платежа нет</a>; …</td>
+<td>1: <a href="scenarios.html#sc-inv-insurance-policy-empty">Страховая оплата — только с номером полиса</a></td>
+</tr>
+<tr>
+<td>input.amount &gt;= 1</td>
+<td>9: <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; <a href="scenarios.html#sc-inv-insurance-denied">Страховая не подтвердила сумму — платежа нет</a>; …</td>
+<td>1: <a href="scenarios.html#sc-inv-insurance-zero">Страховую оплату на 0 ₽ не принимают</a></td>
+</tr>
+<tr>
+<td>clinicDesk</td>
+<td>8: <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; <a href="scenarios.html#sc-inv-insurance-denied">Страховая не подтвердила сумму — платежа нет</a>; …</td>
+<td>1: <a href="scenarios.html#sc-inv-insurance-other-clinic">Страховую оплату проводит регистратура своего филиала</a></td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.receptionistIds</td>
+<td>8: <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; <a href="scenarios.html#sc-inv-insurance-denied">Страховая не подтвердила сумму — платежа нет</a>; …</td>
+<td>1: <a href="scenarios.html#sc-inv-insurance-other-clinic">Страховую оплату проводит регистратура своего филиала</a></td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.managerIds</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-inv-insurance-other-clinic">Страховую оплату проводит регистратура своего филиала</a></td>
+</tr>
+<tr>
+<td>!has(self.insurancePolicy)</td>
+<td>7: <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; <a href="scenarios.html#sc-inv-insurance-denied">Страховая не подтвердила сумму — платежа нет</a>; …</td>
+<td>1: <a href="scenarios.html#sc-inv-insurance-twice">Страховку по счёту применяют один раз</a></td>
+</tr>
+<tr>
+<td>↳ has(self.insurancePolicy)</td>
+<td>1: <a href="scenarios.html#sc-inv-insurance-twice">Страховку по счёту применяют один раз</a></td>
+<td>7: <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; <a href="scenarios.html#sc-inv-insurance-denied">Страховая не подтвердила сумму — платежа нет</a>; …</td>
+</tr>
+<tr>
+<td>self.paid + input.amount &lt;= self.total</td>
+<td>6: <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; <a href="scenarios.html#sc-inv-insurance-denied">Страховая не подтвердила сумму — платежа нет</a>; …</td>
+<td>1: <a href="scenarios.html#sc-inv-insurance-overpay">Страховкой — не больше остатка</a></td>
+</tr>
+<tr>
+<td>insuranceCovers(self, input.policyNumber, input.amount)</td>
+<td>5: <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; <a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a>; …</td>
+<td>1: <a href="scenarios.html#sc-inv-insurance-denied">Страховая не подтвердила сумму — платежа нет</a></td>
+</tr>
+<tr>
+<td>self.paid + input.amount == self.total</td>
+<td>2: <a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a>; <a href="scenarios.html#sc-inv-insurance-whole">Страховая покрывает весь счёт — он сразу оплачен</a></td>
+<td>3: <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; <a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a>; …</td>
+</tr>
+<tr>
+<td>иначе</td>
+<td>3: <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; <a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a>; …</td>
+<td>не требуется</td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="cancelinvoice"><a id="отменить-счёт-cancelinvoice"></a>Отменить счёт · <code>CancelInvoice</code></h4>
 <p>Отменить неоплаченный счёт — управляющий филиала.</p>
 <ul>
@@ -3071,6 +4024,27 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>size(input.reason) &gt; 0</td>
+<td>2: <a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a>; <a href="scenarios.html#sc-inv-cancel-other-clinic">Управляющий другого филиала счёт не отменит</a></td>
+<td>1: <a href="scenarios.html#sc-inv-cancel-reason-empty">Счёт отменяют только с причиной</a></td>
+</tr>
+<tr>
+<td>clinicManager</td>
+<td>1: <a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a></td>
+<td>1: <a href="scenarios.html#sc-inv-cancel-other-clinic">Управляющий другого филиала счёт не отменит</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="refund"><a id="вернуть-оплату-refund"></a>Вернуть оплату · <code>Refund</code></h4>
 <p>Вернуть всё оплаченное (только целиком) — управляющий филиала.</p>
 <ul>
@@ -3123,6 +4097,27 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>size(input.reason) &gt; 0</td>
+<td>3: <a href="scenarios.html#sc-inv-refund">Возврат оплаченного счёта — целиком</a>; <a href="scenarios.html#sc-inv-refund-other-clinic">Управляющий другого филиала возврат не делает</a>; …</td>
+<td>1: <a href="scenarios.html#sc-inv-refund-empty-reason">Возврат без причины — отказ</a></td>
+</tr>
+<tr>
+<td>clinicManager</td>
+<td>2: <a href="scenarios.html#sc-inv-refund">Возврат оплаченного счёта — целиком</a>; <a href="scenarios.html#sc-inv-refund-partly-paid">Частично оплаченный — возвращается всё оплаченное</a></td>
+<td>1: <a href="scenarios.html#sc-inv-refund-other-clinic">Управляющий другого филиала возврат не делает</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h3 id="invoice-views"><a id="7-5-представления"></a>7.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="invoicesofowner"><a id="мои-счета-invoicesofowner"></a>Мои счета · <code>InvoicesOfOwner</code></h4>
@@ -3155,6 +4150,32 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>actor.role != &#39;Owner&#39; || input.ownerId == actor.id</td>
+<td>2: <a href="scenarios.html#sc-inv-of-owner">Владелец видит свои счета — последние первыми</a>; <a href="scenarios.html#sc-inv-of-owner-by-sum">Счета можно упорядочить по сумме — крупные первыми</a></td>
+<td>1: <a href="scenarios.html#sc-inv-of-owner-other">Чужие счета владелец не видит</a></td>
+</tr>
+<tr>
+<td>↳ actor.role != &#39;Owner&#39;</td>
+<td>—</td>
+<td>3: <a href="scenarios.html#sc-inv-of-owner">Владелец видит свои счета — последние первыми</a>; <a href="scenarios.html#sc-inv-of-owner-by-sum">Счета можно упорядочить по сумме — крупные первыми</a>; …</td>
+</tr>
+<tr>
+<td>↳ input.ownerId == actor.id</td>
+<td>2: <a href="scenarios.html#sc-inv-of-owner">Владелец видит свои счета — последние первыми</a>; <a href="scenarios.html#sc-inv-of-owner-by-sum">Счета можно упорядочить по сумме — крупные первыми</a></td>
+<td>1: <a href="scenarios.html#sc-inv-of-owner-other">Чужие счета владелец не видит</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="unpaidinvoices"><a id="к-оплате-unpaidinvoices"></a>К оплате · <code>UnpaidInvoices</code></h4>
 <p>Неоплаченные счета филиала — для регистратуры.</p>
 <ul>
@@ -3364,6 +4385,87 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 14, показаны не полностью · 9</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>canSee</td>
+<td>1: <a href="scenarios.html#sc-visit-read-owner">Владелец открывает приём своего питомца</a></td>
+<td>1: <a href="scenarios.html#sc-visit-read-other-clinic">Персонал другого филиала приём не видит</a></td>
+</tr>
+<tr>
+<td>↳ actor.role == &#39;Owner&#39;</td>
+<td>1: <a href="scenarios.html#sc-visit-read-owner">Владелец открывает приём своего питомца</a></td>
+<td>1: <a href="scenarios.html#sc-visit-read-other-clinic">Персонал другого филиала приём не видит</a></td>
+</tr>
+<tr>
+<td>↳ self.ownerId == actor.id</td>
+<td>1: <a href="scenarios.html#sc-visit-read-owner">Владелец открывает приём своего питомца</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ actor.role == &#39;Admin&#39; || clinicMedic || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-visit-read-other-clinic">Персонал другого филиала приём не видит</a></td>
+</tr>
+<tr>
+<td>↳ ↳ actor.role == &#39;Admin&#39;</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-visit-read-other-clinic">Персонал другого филиала приём не видит</a></td>
+</tr>
+<tr>
+<td>↳ ↳ clinicMedic</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-visit-read-other-clinic">Персонал другого филиала приём не видит</a></td>
+</tr>
+<tr>
+<td>↳ ↳ ↳ actor.id in clinic.vetIds</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-visit-read-other-clinic">Персонал другого филиала приём не видит</a></td>
+</tr>
+<tr>
+<td>↳ ↳ ↳ actor.id in clinic.nurseIds</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-visit-read-other-clinic">Персонал другого филиала приём не видит</a></td>
+</tr>
+<tr>
+<td>↳ ↳ actor.id in clinic.receptionistIds</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-visit-read-other-clinic">Персонал другого филиала приём не видит</a></td>
+</tr>
+<tr>
+<td>↳ ↳ actor.id in clinic.managerIds</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-visit-read-other-clinic">Персонал другого филиала приём не видит</a></td>
+</tr>
+<tr>
+<td>self.status == &#39;Completed&#39;) == has(self.completedAt)</td>
+<td>11: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a>; …</td>
+<td>не требуется</td>
+</tr>
+<tr>
+<td>self.status != &#39;Completed&#39; || has(self.examination)</td>
+<td>11: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a>; …</td>
+<td>не требуется</td>
+</tr>
+<tr>
+<td>↳ self.status != &#39;Completed&#39;</td>
+<td>9: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-exam">Врач записывает осмотр и диагноз</a>; …</td>
+<td>2: <a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a>; <a href="scenarios.html#sc-visit-complete-no-services">Без оказанных услуг счёт не выставляется</a></td>
+</tr>
+<tr>
+<td>↳ has(self.examination)</td>
+<td>2: <a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a>; <a href="scenarios.html#sc-visit-complete-no-services">Без оказанных услуг счёт не выставляется</a></td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div>
 </details><p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
 <h3 id="visit-states"><a id="8-1-статусы"></a>8.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#startvisit">Запись на приём: Начать приём</a> (создаёт другой агрегат) → «идёт». Объявленный начальный статус (<code>@initial</code>) — «идёт».</p>
@@ -3571,6 +4673,47 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 6, показаны не полностью · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>size(input.examination) &gt; 0</td>
+<td>3: <a href="scenarios.html#sc-visit-exam">Врач записывает осмотр и диагноз</a>; <a href="scenarios.html#sc-visit-exam-inactive-diagnosis">Недействующий диагноз не поставить</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-exam-empty">Осмотр без описания не записывают</a></td>
+</tr>
+<tr>
+<td>clinicVet</td>
+<td>2: <a href="scenarios.html#sc-visit-exam">Врач записывает осмотр и диагноз</a>; <a href="scenarios.html#sc-visit-exam-inactive-diagnosis">Недействующий диагноз не поставить</a></td>
+<td>1: <a href="scenarios.html#sc-visit-exam-nurse">Осмотр записывает только врач филиала</a></td>
+</tr>
+<tr>
+<td>!has(input.diagnosisCode) || diagnosis.status == &#39;Active&#39;</td>
+<td>1: <a href="scenarios.html#sc-visit-exam">Врач записывает осмотр и диагноз</a></td>
+<td>1: <a href="scenarios.html#sc-visit-exam-inactive-diagnosis">Недействующий диагноз не поставить</a></td>
+</tr>
+<tr>
+<td>↳ !has(input.diagnosisCode)</td>
+<td>—</td>
+<td>2: <a href="scenarios.html#sc-visit-exam">Врач записывает осмотр и диагноз</a>; <a href="scenarios.html#sc-visit-exam-inactive-diagnosis">Недействующий диагноз не поставить</a></td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.diagnosisCode)</td>
+<td>2: <a href="scenarios.html#sc-visit-exam">Врач записывает осмотр и диагноз</a>; <a href="scenarios.html#sc-visit-exam-inactive-diagnosis">Недействующий диагноз не поставить</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ diagnosis.status == &#39;Active&#39;</td>
+<td>1: <a href="scenarios.html#sc-visit-exam">Врач записывает осмотр и диагноз</a></td>
+<td>1: <a href="scenarios.html#sc-visit-exam-inactive-diagnosis">Недействующий диагноз не поставить</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="prescribe"><a id="назначить-лечение-prescribe"></a>Назначить лечение · <code>Prescribe</code></h4>
 <ul>
 <li><strong>Кто:</strong> врач.</li>
@@ -3651,6 +4794,37 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 4</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>size(input.drug) &gt; 0</td>
+<td>5: <a href="scenarios.html#sc-visit-prescribe">Врач назначает лечение</a>; <a href="scenarios.html#sc-visit-prescribe-days">Срок лечения — хотя бы день</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-prescribe-drug-empty">Назначение без препарата не принимают</a></td>
+</tr>
+<tr>
+<td>size(input.dosage) &gt; 0</td>
+<td>4: <a href="scenarios.html#sc-visit-prescribe">Врач назначает лечение</a>; <a href="scenarios.html#sc-visit-prescribe-days">Срок лечения — хотя бы день</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-prescribe-dosage-empty">Назначение без дозировки не принимают</a></td>
+</tr>
+<tr>
+<td>input.days &gt;= 1</td>
+<td>3: <a href="scenarios.html#sc-visit-prescribe">Врач назначает лечение</a>; <a href="scenarios.html#sc-visit-prescribe-one-day">Назначение на 1 день принимается</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-prescribe-days">Срок лечения — хотя бы день</a></td>
+</tr>
+<tr>
+<td>clinicVet</td>
+<td>2: <a href="scenarios.html#sc-visit-prescribe">Врач назначает лечение</a>; <a href="scenarios.html#sc-visit-prescribe-one-day">Назначение на 1 день принимается</a></td>
+<td>1: <a href="scenarios.html#sc-visit-prescribe-other-clinic">Назначает врач своего филиала</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="addservice"><a id="добавить-услугу-addservice"></a>Добавить услугу · <code>AddService</code></h4>
 <p>Отметить оказанную услугу прейскуранта — она попадёт в счёт.</p>
 <ul>
@@ -3711,6 +4885,47 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 6</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>clinicMedic</td>
+<td>3: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-add-service-inactive">Недействующую услугу не отметить</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-add-service-other-clinic">Медсестра другого филиала услугу не отметит</a></td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.vetIds</td>
+<td>2: <a href="scenarios.html#sc-visit-add-service-inactive">Недействующую услугу не отметить</a>; <a href="scenarios.html#sc-visit-add-service-twice">Одну услугу — один раз</a></td>
+<td>2: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-add-service-other-clinic">Медсестра другого филиала услугу не отметит</a></td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.nurseIds</td>
+<td>1: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a></td>
+<td>1: <a href="scenarios.html#sc-visit-add-service-other-clinic">Медсестра другого филиала услугу не отметит</a></td>
+</tr>
+<tr>
+<td>service.status == &#39;Active&#39;</td>
+<td>2: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-add-service-twice">Одну услугу — один раз</a></td>
+<td>1: <a href="scenarios.html#sc-visit-add-service-inactive">Недействующую услугу не отметить</a></td>
+</tr>
+<tr>
+<td>!(input.serviceCode in self.serviceCodes</td>
+<td>1: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a></td>
+<td>1: <a href="scenarios.html#sc-visit-add-service-twice">Одну услугу — один раз</a></td>
+</tr>
+<tr>
+<td>↳ input.serviceCode in self.serviceCodes</td>
+<td>1: <a href="scenarios.html#sc-visit-add-service-twice">Одну услугу — один раз</a></td>
+<td>1: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="removeservice"><a id="убрать-услугу-removeservice"></a>Убрать услугу · <code>RemoveService</code></h4>
 <ul>
 <li><strong>Кто:</strong> врач, медсестра.</li>
@@ -3756,6 +4971,37 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 4, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>clinicMedic</td>
+<td>2: <a href="scenarios.html#sc-visit-remove-service">Ошибочно отмеченную услугу убирают</a>; <a href="scenarios.html#sc-visit-remove-service-absent">Неотмеченную услугу не убрать</a></td>
+<td>1: <a href="scenarios.html#sc-visit-remove-service-other-clinic">Услугу убирает персонал своего филиала</a></td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.vetIds</td>
+<td>2: <a href="scenarios.html#sc-visit-remove-service">Ошибочно отмеченную услугу убирают</a>; <a href="scenarios.html#sc-visit-remove-service-absent">Неотмеченную услугу не убрать</a></td>
+<td>1: <a href="scenarios.html#sc-visit-remove-service-other-clinic">Услугу убирает персонал своего филиала</a></td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.nurseIds</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-visit-remove-service-other-clinic">Услугу убирает персонал своего филиала</a></td>
+</tr>
+<tr>
+<td>input.serviceCode in self.serviceCodes</td>
+<td>1: <a href="scenarios.html#sc-visit-remove-service">Ошибочно отмеченную услугу убирают</a></td>
+<td>1: <a href="scenarios.html#sc-visit-remove-service-absent">Неотмеченную услугу не убрать</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="vaccinate"><a id="сделать-прививку-vaccinate"></a>Сделать прививку · <code>Vaccinate</code></h4>
 <p>Сделать прививку: у питомца появляется прививка со сроком следующей (интервал — по виду животного), прежняя прививка той же вакциной заменяется новой.</p>
 <ul>
@@ -3822,6 +5068,47 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 6</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>clinicMedic</td>
+<td>5: <a href="scenarios.html#sc-visit-vaccinate">Прививка — срок следующей через год, прежняя заменена</a>; <a href="scenarios.html#sc-visit-vaccinate-active">Прививку сделали до срока — действующая прежняя тоже заменяется</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-vaccinate-other-clinic">Прививку делает персонал своего филиала</a></td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.vetIds</td>
+<td>4: <a href="scenarios.html#sc-visit-vaccinate">Прививка — срок следующей через год, прежняя заменена</a>; <a href="scenarios.html#sc-visit-vaccinate-active">Прививку сделали до срока — действующая прежняя тоже заменяется</a>; …</td>
+<td>2: <a href="scenarios.html#sc-visit-vaccinate-interval">Интервал прививок — по виду животного, как его задал администратор</a>; <a href="scenarios.html#sc-visit-vaccinate-other-clinic">Прививку делает персонал своего филиала</a></td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.nurseIds</td>
+<td>1: <a href="scenarios.html#sc-visit-vaccinate-interval">Интервал прививок — по виду животного, как его задал администратор</a></td>
+<td>1: <a href="scenarios.html#sc-visit-vaccinate-other-clinic">Прививку делает персонал своего филиала</a></td>
+</tr>
+<tr>
+<td>vaccine.status == &#39;Active&#39;</td>
+<td>4: <a href="scenarios.html#sc-visit-vaccinate">Прививка — срок следующей через год, прежняя заменена</a>; <a href="scenarios.html#sc-visit-vaccinate-active">Прививку сделали до срока — действующая прежняя тоже заменяется</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-vaccinate-inactive">Недействующей вакциной не привить</a></td>
+</tr>
+<tr>
+<td>!(input.vaccineCode in self.vaccineCodes</td>
+<td>3: <a href="scenarios.html#sc-visit-vaccinate">Прививка — срок следующей через год, прежняя заменена</a>; <a href="scenarios.html#sc-visit-vaccinate-active">Прививку сделали до срока — действующая прежняя тоже заменяется</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-vaccinate-twice">Одной вакциной на приёме — один раз</a></td>
+</tr>
+<tr>
+<td>↳ input.vaccineCode in self.vaccineCodes</td>
+<td>1: <a href="scenarios.html#sc-visit-vaccinate-twice">Одной вакциной на приёме — один раз</a></td>
+<td>3: <a href="scenarios.html#sc-visit-vaccinate">Прививка — срок следующей через год, прежняя заменена</a>; <a href="scenarios.html#sc-visit-vaccinate-active">Прививку сделали до срока — действующая прежняя тоже заменяется</a>; …</td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="complete"><a id="завершить-приём-complete"></a>Завершить приём · <code>Complete</code></h4>
 <p>Завершить приём после осмотра: запись на приём завершается, по оказанным услугам выставляется счёт.</p>
 <ul>
@@ -3875,6 +5162,27 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>clinicVet</td>
+<td>5: <a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a>; <a href="scenarios.html#sc-visit-complete-no-exam">Без осмотра приём не завершить</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-complete-other-clinic">Приём завершает врач своего филиала</a></td>
+</tr>
+<tr>
+<td>has(self.examination)</td>
+<td>4: <a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a>; <a href="scenarios.html#sc-visit-complete-no-services">Без оказанных услуг счёт не выставляется</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-complete-no-exam">Без осмотра приём не завершить</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h3 id="visit-views"><a id="8-5-представления"></a>8.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="visitsofpet"><a id="приёмы-питомца-visitsofpet"></a>Приёмы питомца · <code>VisitsOfPet</code></h4>
@@ -3905,6 +5213,32 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>actor.role != &#39;Owner&#39; || pet.ownerId == actor.id</td>
+<td>1: <a href="scenarios.html#sc-visit-pet-history">Владелец видит приёмы своего питомца</a></td>
+<td>1: <a href="scenarios.html#sc-visit-pet-history-other">Чужого питомца владелец не видит</a></td>
+</tr>
+<tr>
+<td>↳ actor.role != &#39;Owner&#39;</td>
+<td>—</td>
+<td>2: <a href="scenarios.html#sc-visit-pet-history">Владелец видит приёмы своего питомца</a>; <a href="scenarios.html#sc-visit-pet-history-other">Чужого питомца владелец не видит</a></td>
+</tr>
+<tr>
+<td>↳ pet.ownerId == actor.id</td>
+<td>1: <a href="scenarios.html#sc-visit-pet-history">Владелец видит приёмы своего питомца</a></td>
+<td>1: <a href="scenarios.html#sc-visit-pet-history-other">Чужого питомца владелец не видит</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h3 id="visit-invariants"><a id="8-6-инварианты"></a>8.6. Инварианты</h3>
 <div class="table"><table>
 <thead>
@@ -4040,6 +5374,37 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 4, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>canSee</td>
+<td>1: <a href="scenarios.html#sc-vacc-read-owner">Владелец открывает прививку своего питомца</a></td>
+<td>1: <a href="scenarios.html#sc-vacc-read-other-owner">Чужая прививка для владельца не существует</a></td>
+</tr>
+<tr>
+<td>↳ actor.role != &#39;Owner&#39;</td>
+<td>—</td>
+<td>2: <a href="scenarios.html#sc-vacc-read-other-owner">Чужая прививка для владельца не существует</a>; <a href="scenarios.html#sc-vacc-read-owner">Владелец открывает прививку своего питомца</a></td>
+</tr>
+<tr>
+<td>↳ self.ownerId == actor.id</td>
+<td>1: <a href="scenarios.html#sc-vacc-read-owner">Владелец открывает прививку своего питомца</a></td>
+<td>1: <a href="scenarios.html#sc-vacc-read-other-owner">Чужая прививка для владельца не существует</a></td>
+</tr>
+<tr>
+<td>self.dueOn &gt; self.givenOn</td>
+<td>6: <a href="scenarios.html#sc-vacc-overdue">На следующий день после срока — просрочена</a>; <a href="scenarios.html#sc-vacc-remind-due">В день срока — напоминание записаться</a>; …</td>
+<td>не требуется</td>
+</tr>
+</tbody></table>
+</div>
 </details><p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
 <h3 id="vaccination-states"><a id="9-1-статусы"></a>9.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#recordvaccination">Питомец: Записать прививку</a> (создаёт другой агрегат) → «действует». Объявленный начальный статус (<code>@initial</code>) — «действует».</p>
@@ -4230,6 +5595,32 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>date(now) &gt;= addDays(self.dueOn, -7)</td>
+<td>2: <a href="scenarios.html#sc-vacc-remind-soon">За неделю до срока — напоминание</a>; <a href="scenarios.html#sc-vacc-remind-soon-twice">За неделю напоминают один раз</a></td>
+<td>1: <a href="scenarios.html#sc-vacc-remind-soon-early">Раньше чем за неделю не напоминают</a></td>
+</tr>
+<tr>
+<td>!has(self.remindedSoonAt)</td>
+<td>1: <a href="scenarios.html#sc-vacc-remind-soon">За неделю до срока — напоминание</a></td>
+<td>1: <a href="scenarios.html#sc-vacc-remind-soon-twice">За неделю напоминают один раз</a></td>
+</tr>
+<tr>
+<td>↳ has(self.remindedSoonAt)</td>
+<td>1: <a href="scenarios.html#sc-vacc-remind-soon-twice">За неделю напоминают один раз</a></td>
+<td>1: <a href="scenarios.html#sc-vacc-remind-soon">За неделю до срока — напоминание</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="reminddue"><a id="напомнить-в-срок-reminddue"></a>Напомнить в срок · <code>RemindDue</code></h4>
 <p>Напоминание в день срока — один раз. Запускает таймер.</p>
 <ul>
@@ -4276,6 +5667,32 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>date(now) &gt;= self.dueOn</td>
+<td>2: <a href="scenarios.html#sc-vacc-remind-due">В день срока — напоминание записаться</a>; <a href="scenarios.html#sc-vacc-remind-due-twice">В срок напоминают один раз</a></td>
+<td>1: <a href="scenarios.html#sc-vacc-remind-due-early">До срока «в срок» не напоминают</a></td>
+</tr>
+<tr>
+<td>!has(self.remindedDueAt)</td>
+<td>1: <a href="scenarios.html#sc-vacc-remind-due">В день срока — напоминание записаться</a></td>
+<td>1: <a href="scenarios.html#sc-vacc-remind-due-twice">В срок напоминают один раз</a></td>
+</tr>
+<tr>
+<td>↳ has(self.remindedDueAt)</td>
+<td>1: <a href="scenarios.html#sc-vacc-remind-due-twice">В срок напоминают один раз</a></td>
+<td>1: <a href="scenarios.html#sc-vacc-remind-due">В день срока — напоминание записаться</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="markoverdue"><a id="отметить-просрочку-markoverdue"></a>Отметить просрочку · <code>MarkOverdue</code></h4>
 <p>На следующий день после срока прививка просрочена. Запускает таймер.</p>
 <ul>
@@ -4309,6 +5726,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>date(now) &gt; self.dueOn</td>
+<td>1: <a href="scenarios.html#sc-vacc-overdue">На следующий день после срока — просрочена</a></td>
+<td>1: <a href="scenarios.html#sc-vacc-overdue-due-day">В день срока ещё не просрочена</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="renew"><a id="заменить-новой-renew"></a>Заменить новой · <code>Renew</code></h4>
 <p>Сделали новую прививку той же вакциной — прежняя заменена (вызывает «Сделать прививку»).</p>
 <ul>
@@ -4353,6 +5786,32 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>actor.role != &#39;Owner&#39; || pet.ownerId == actor.id</td>
+<td>1: <a href="scenarios.html#sc-vacc-pet-list">Прививки питомца — ближайший срок первым, заменённые не видны</a></td>
+<td>1: <a href="scenarios.html#sc-vacc-pet-list-other">Прививки чужого питомца владелец не видит</a></td>
+</tr>
+<tr>
+<td>↳ actor.role != &#39;Owner&#39;</td>
+<td>—</td>
+<td>2: <a href="scenarios.html#sc-vacc-pet-list">Прививки питомца — ближайший срок первым, заменённые не видны</a>; <a href="scenarios.html#sc-vacc-pet-list-other">Прививки чужого питомца владелец не видит</a></td>
+</tr>
+<tr>
+<td>↳ pet.ownerId == actor.id</td>
+<td>1: <a href="scenarios.html#sc-vacc-pet-list">Прививки питомца — ближайший срок первым, заменённые не видны</a></td>
+<td>1: <a href="scenarios.html#sc-vacc-pet-list-other">Прививки чужого питомца владелец не видит</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="duesoonvaccinations"><a id="скоро-срок-прививки-duesoonvaccinations"></a>Скоро срок прививки · <code>DueSoonVaccinations</code></h4>
 <p>Кому напомнить за неделю.</p>
 <ul>
@@ -4484,6 +5943,37 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 4, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ownPet</td>
+<td>1: <a href="scenarios.html#sc-pet-read-own">Владелец открывает своего питомца</a></td>
+<td>1: <a href="scenarios.html#sc-pet-read-other">Чужой питомец для владельца не существует</a></td>
+</tr>
+<tr>
+<td>↳ actor.role != &#39;Owner&#39;</td>
+<td>—</td>
+<td>2: <a href="scenarios.html#sc-pet-read-other">Чужой питомец для владельца не существует</a>; <a href="scenarios.html#sc-pet-read-own">Владелец открывает своего питомца</a></td>
+</tr>
+<tr>
+<td>↳ self.ownerId == actor.id</td>
+<td>1: <a href="scenarios.html#sc-pet-read-own">Владелец открывает своего питомца</a></td>
+<td>1: <a href="scenarios.html#sc-pet-read-other">Чужой питомец для владельца не существует</a></td>
+</tr>
+<tr>
+<td>self.status == &#39;Deceased&#39;) == has(self.diedOn)</td>
+<td>23: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-confirm">Регистратура подтверждает заявку — владельцу уведомление</a>; …</td>
+<td>не требуется</td>
+</tr>
+</tbody></table>
+</div>
 </details><p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
 <p><strong>Связанные (только чтение):</strong> <code>appointments</code> — запись на приём, у которых <code>питомец</code> = id; <code>vaccinations</code> — прививка, у которых <code>питомец</code> = id.</p>
 <h3 id="pet-states"><a id="10-1-статусы"></a>10.1. Статусы</h3>
@@ -4670,6 +6160,37 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 4, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>size(input.name) &gt; 0</td>
+<td>2: <a href="scenarios.html#sc-pet-update">Владелец уточняет сведения о питомце</a>; <a href="scenarios.html#sc-pet-update-other">Чужого питомца владелец не меняет</a></td>
+<td>1: <a href="scenarios.html#sc-pet-update-name-empty">Кличку питомца не стирают</a></td>
+</tr>
+<tr>
+<td>ownPet</td>
+<td>1: <a href="scenarios.html#sc-pet-update">Владелец уточняет сведения о питомце</a></td>
+<td>1: <a href="scenarios.html#sc-pet-update-other">Чужого питомца владелец не меняет</a></td>
+</tr>
+<tr>
+<td>↳ actor.role != &#39;Owner&#39;</td>
+<td>—</td>
+<td>2: <a href="scenarios.html#sc-pet-update">Владелец уточняет сведения о питомце</a>; <a href="scenarios.html#sc-pet-update-other">Чужого питомца владелец не меняет</a></td>
+</tr>
+<tr>
+<td>↳ self.ownerId == actor.id</td>
+<td>1: <a href="scenarios.html#sc-pet-update">Владелец уточняет сведения о питомце</a></td>
+<td>1: <a href="scenarios.html#sc-pet-update-other">Чужого питомца владелец не меняет</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="setchip"><a id="записать-чип-setchip"></a>Записать чип · <code>SetChip</code></h4>
 <p>Записать номер чипа после чипирования.</p>
 <ul>
@@ -4703,6 +6224,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.chipNumber.matches(&quot;^[0-9]{15}$&quot;)</td>
+<td>2: <a href="scenarios.html#sc-pet-chip">Врач записывает номер чипа</a>; <a href="scenarios.html#sc-pet-chip-taken">Номер чипа уже у другого питомца</a></td>
+<td>1: <a href="scenarios.html#sc-pet-chip-invalid">Номер чипа — 15 цифр</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="addallergy"><a id="добавить-аллергию-addallergy"></a>Добавить аллергию · <code>AddAllergy</code></h4>
 <ul>
 <li><strong>Кто:</strong> врач, медсестра.</li>
@@ -4750,6 +6287,32 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>size(input.allergy) &gt; 0</td>
+<td>2: <a href="scenarios.html#sc-pet-allergy">Медсестра добавляет аллергию</a>; <a href="scenarios.html#sc-pet-allergy-known">Аллергия уже записана</a></td>
+<td>1: <a href="scenarios.html#sc-pet-allergy-empty">Пустую аллергию не записывают</a></td>
+</tr>
+<tr>
+<td>!(input.allergy in self.allergies</td>
+<td>1: <a href="scenarios.html#sc-pet-allergy">Медсестра добавляет аллергию</a></td>
+<td>1: <a href="scenarios.html#sc-pet-allergy-known">Аллергия уже записана</a></td>
+</tr>
+<tr>
+<td>↳ input.allergy in self.allergies</td>
+<td>1: <a href="scenarios.html#sc-pet-allergy-known">Аллергия уже записана</a></td>
+<td>1: <a href="scenarios.html#sc-pet-allergy">Медсестра добавляет аллергию</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="removeallergy"><a id="убрать-аллергию-removeallergy"></a>Убрать аллергию · <code>RemoveAllergy</code></h4>
 <ul>
 <li><strong>Кто:</strong> врач.</li>
@@ -4782,6 +6345,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.allergy in self.allergies</td>
+<td>1: <a href="scenarios.html#sc-pet-allergy-remove">Врач убирает аллергию</a></td>
+<td>1: <a href="scenarios.html#sc-pet-allergy-remove-unknown">Убрать можно только записанную аллергию</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="updateextra"><a id="изменить-дополнительные-сведения-updateextra"></a>Изменить дополнительные сведения · <code>UpdateExtra</code></h4>
 <p>Настраиваемые поля клиники: новое — поверх прежнего, пустое значение (null) удаляет поле.</p>
 <ul>
@@ -4856,6 +6435,32 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>actor.role != &#39;Owner&#39; || input.ownerId == actor.id</td>
+<td>1: <a href="scenarios.html#sc-pet-of-owner">Владелец видит своих питомцев</a></td>
+<td>1: <a href="scenarios.html#sc-pet-of-other-owner">Чужих питомцев владелец не видит</a></td>
+</tr>
+<tr>
+<td>↳ actor.role != &#39;Owner&#39;</td>
+<td>—</td>
+<td>2: <a href="scenarios.html#sc-pet-of-other-owner">Чужих питомцев владелец не видит</a>; <a href="scenarios.html#sc-pet-of-owner">Владелец видит своих питомцев</a></td>
+</tr>
+<tr>
+<td>↳ input.ownerId == actor.id</td>
+<td>1: <a href="scenarios.html#sc-pet-of-owner">Владелец видит своих питомцев</a></td>
+<td>1: <a href="scenarios.html#sc-pet-of-other-owner">Чужих питомцев владелец не видит</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="petbychip"><a id="питомец-по-чипу-petbychip"></a>Питомец по чипу · <code>PetByChip</code></h4>
 <p>Найти питомца по номеру чипа (потерявшееся животное).</p>
 <ul>
@@ -4991,6 +6596,92 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 15, показаны не полностью · 8</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>canSee</td>
+<td>1: <a href="scenarios.html#sc-appt-read-owner">Владелец открывает свою запись</a></td>
+<td>2: <a href="scenarios.html#sc-appt-read-other-owner">Чужая запись для владельца не существует</a>; <a href="scenarios.html#sc-appt-read-staff-other-clinic">Персонал другого филиала запись не видит</a></td>
+</tr>
+<tr>
+<td>↳ actor.role == &#39;Owner&#39;</td>
+<td>2: <a href="scenarios.html#sc-appt-read-other-owner">Чужая запись для владельца не существует</a>; <a href="scenarios.html#sc-appt-read-owner">Владелец открывает свою запись</a></td>
+<td>1: <a href="scenarios.html#sc-appt-read-staff-other-clinic">Персонал другого филиала запись не видит</a></td>
+</tr>
+<tr>
+<td>↳ self.ownerId == actor.id</td>
+<td>1: <a href="scenarios.html#sc-appt-read-owner">Владелец открывает свою запись</a></td>
+<td>1: <a href="scenarios.html#sc-appt-read-other-owner">Чужая запись для владельца не существует</a></td>
+</tr>
+<tr>
+<td>↳ actor.role == &#39;Admin&#39; || clinicStaff</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-appt-read-staff-other-clinic">Персонал другого филиала запись не видит</a></td>
+</tr>
+<tr>
+<td>↳ ↳ actor.role == &#39;Admin&#39;</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-appt-read-staff-other-clinic">Персонал другого филиала запись не видит</a></td>
+</tr>
+<tr>
+<td>↳ ↳ clinicStaff</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-appt-read-staff-other-clinic">Персонал другого филиала запись не видит</a></td>
+</tr>
+<tr>
+<td>↳ ↳ ↳ actor.id in clinic.vetIds</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-appt-read-staff-other-clinic">Персонал другого филиала запись не видит</a></td>
+</tr>
+<tr>
+<td>↳ ↳ ↳ actor.id in clinic.nurseIds</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-appt-read-staff-other-clinic">Персонал другого филиала запись не видит</a></td>
+</tr>
+<tr>
+<td>↳ ↳ ↳ actor.id in clinic.receptionistIds</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-appt-read-staff-other-clinic">Персонал другого филиала запись не видит</a></td>
+</tr>
+<tr>
+<td>↳ ↳ ↳ actor.id in clinic.managerIds</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-appt-read-staff-other-clinic">Персонал другого филиала запись не видит</a></td>
+</tr>
+<tr>
+<td>self.status == &#39;Cancelled&#39;) == has(self.cancelReason)</td>
+<td>26: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-cancel-2h">Владелец отменяет ровно за 2 часа до начала — можно</a>; …</td>
+<td>не требуется</td>
+</tr>
+<tr>
+<td>!(self.status in [&#39;CheckedIn&#39;, &#39;Completed&#39;]) || has(self.checkedInAt)</td>
+<td>26: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-cancel-2h">Владелец отменяет ровно за 2 часа до начала — можно</a>; …</td>
+<td>не требуется</td>
+</tr>
+<tr>
+<td>↳ !(self.status in [&#39;CheckedIn&#39;, &#39;Completed&#39;]</td>
+<td>19: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-cancel-2h">Владелец отменяет ровно за 2 часа до начала — можно</a>; …</td>
+<td>7: <a href="scenarios.html#sc-appt-check-in">Регистратура отмечает приход — напоминание снимается</a>; <a href="scenarios.html#sc-appt-check-in-manager">Управляющий филиала отмечает приход</a>; …</td>
+</tr>
+<tr>
+<td>↳ ↳ self.status in [&#39;CheckedIn&#39;, &#39;Completed&#39;]</td>
+<td>7: <a href="scenarios.html#sc-appt-check-in">Регистратура отмечает приход — напоминание снимается</a>; <a href="scenarios.html#sc-appt-check-in-manager">Управляющий филиала отмечает приход</a>; …</td>
+<td>19: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-cancel-2h">Владелец отменяет ровно за 2 часа до начала — можно</a>; …</td>
+</tr>
+<tr>
+<td>↳ has(self.checkedInAt)</td>
+<td>7: <a href="scenarios.html#sc-appt-check-in">Регистратура отмечает приход — напоминание снимается</a>; <a href="scenarios.html#sc-appt-check-in-manager">Управляющий филиала отмечает приход</a>; …</td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div>
 </details><p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
 <p><strong>Не повторяется:</strong> <code>врач</code> + <code>начало</code> — среди тех, где <code>статус</code> ∈ {«заявка», «подтверждена», «пришёл»}; иначе — <a href="#slottaken">SlotTaken</a>.</p>
 <h3 id="appointment-states"><a id="11-1-статусы"></a>11.1. Статусы</h3>
@@ -5466,6 +7157,57 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 8</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>size(input.reason) &gt; 0</td>
+<td>11: <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a>; <a href="scenarios.html#sc-appt-request-as-other">Владелец записывает только от своего имени</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-request-reason-empty">Заявка — только с причиной обращения</a></td>
+</tr>
+<tr>
+<td>input.ownerId == actor.id</td>
+<td>10: <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a>; <a href="scenarios.html#sc-appt-request-blocked">Заблокированный владелец не записывается</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-request-as-other">Владелец записывает только от своего имени</a></td>
+</tr>
+<tr>
+<td>pet.ownerId == input.ownerId</td>
+<td>9: <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a>; <a href="scenarios.html#sc-appt-request-blocked">Заблокированный владелец не записывается</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-request-other-pet">Чужого питомца не записать</a></td>
+</tr>
+<tr>
+<td>owner.status == &#39;Active&#39;</td>
+<td>8: <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a>; <a href="scenarios.html#sc-appt-request-deceased">Умершего питомца не записать</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-request-blocked">Заблокированный владелец не записывается</a></td>
+</tr>
+<tr>
+<td>pet.status == &#39;Alive&#39;</td>
+<td>7: <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a>; <a href="scenarios.html#sc-appt-request-not-clinic-vet">Врач — из этого филиала</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-request-deceased">Умершего питомца не записать</a></td>
+</tr>
+<tr>
+<td>clinic.status == &#39;Open&#39;</td>
+<td>6: <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a>; <a href="scenarios.html#sc-appt-request-not-clinic-vet">Врач — из этого филиала</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-request-suspended">В закрытый филиал не записать</a></td>
+</tr>
+<tr>
+<td>input.vetId in clinic.vetIds</td>
+<td>5: <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a>; <a href="scenarios.html#sc-appt-request-now">На текущий момент не записать — время уже наступило</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-request-not-clinic-vet">Врач — из этого филиала</a></td>
+</tr>
+<tr>
+<td>input.startsAt &gt; now</td>
+<td>3: <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a>; <a href="scenarios.html#sc-appt-request-slot-freed">Время отменённой записи снова свободно</a>; …</td>
+<td>2: <a href="scenarios.html#sc-appt-request-now">На текущий момент не записать — время уже наступило</a>; <a href="scenarios.html#sc-appt-request-past">На прошедшее время не записать</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="book"><a id="записать-book"></a>Записать · <code>Book</code></h4>
 <p>Регистратура записывает по телефону: запись сразу подтверждена.</p>
 <ul>
@@ -5614,6 +7356,57 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 8, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>size(input.reason) &gt; 0</td>
+<td>7: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-book-clinic-suspended">Записать нельзя — филиал временно закрыт</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-book-reason-empty">Запись — только с причиной обращения</a></td>
+</tr>
+<tr>
+<td>actor.id in clinic.receptionistIds</td>
+<td>6: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-book-clinic-suspended">Записать нельзя — филиал временно закрыт</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-book-other-clinic">Регистратура записывает только в свой филиал</a></td>
+</tr>
+<tr>
+<td>pet.ownerId == input.ownerId</td>
+<td>6: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-book-clinic-suspended">Записать нельзя — филиал временно закрыт</a>; …</td>
+<td>—</td>
+</tr>
+<tr>
+<td>owner.status == &#39;Active&#39;</td>
+<td>5: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-book-clinic-suspended">Записать нельзя — филиал временно закрыт</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-book-owner-blocked">Записать нельзя — владелец заблокирован</a></td>
+</tr>
+<tr>
+<td>pet.status == &#39;Alive&#39;</td>
+<td>4: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-book-clinic-suspended">Записать нельзя — филиал временно закрыт</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-book-pet-deceased">Записать нельзя — питомец умер</a></td>
+</tr>
+<tr>
+<td>clinic.status == &#39;Open&#39;</td>
+<td>3: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-book-now">Запись на текущий момент — отказ, время уже наступило</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-book-clinic-suspended">Записать нельзя — филиал временно закрыт</a></td>
+</tr>
+<tr>
+<td>input.vetId in clinic.vetIds</td>
+<td>2: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-book-now">Запись на текущий момент — отказ, время уже наступило</a></td>
+<td>1: <a href="scenarios.html#sc-appt-book-vet-other-clinic">Записать нельзя — врач не работает в этом филиале</a></td>
+</tr>
+<tr>
+<td>input.startsAt &gt; now</td>
+<td>1: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a></td>
+<td>1: <a href="scenarios.html#sc-appt-book-now">Запись на текущий момент — отказ, время уже наступило</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="walkin"><a id="принять-без-записи-walkin"></a>Принять без записи · <code>WalkIn</code></h4>
 <p>Пришли без записи: регистратура оформляет запись на сейчас — питомец уже пришёл.</p>
 <ul>
@@ -5742,6 +7535,52 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 7, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>size(input.reason) &gt; 0</td>
+<td>6: <a href="scenarios.html#sc-appt-walk-in">Пришли без записи — сразу «пришёл»</a>; <a href="scenarios.html#sc-appt-walk-in-clinic-suspended">Без записи не принять — филиал временно закрыт</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-walk-in-reason-empty">Без записи — тоже с причиной обращения</a></td>
+</tr>
+<tr>
+<td>actor.id in clinic.receptionistIds</td>
+<td>5: <a href="scenarios.html#sc-appt-walk-in">Пришли без записи — сразу «пришёл»</a>; <a href="scenarios.html#sc-appt-walk-in-clinic-suspended">Без записи не принять — филиал временно закрыт</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-walk-in-other-clinic">Без записи оформляет регистратура своего филиала</a></td>
+</tr>
+<tr>
+<td>pet.ownerId == input.ownerId</td>
+<td>5: <a href="scenarios.html#sc-appt-walk-in">Пришли без записи — сразу «пришёл»</a>; <a href="scenarios.html#sc-appt-walk-in-clinic-suspended">Без записи не принять — филиал временно закрыт</a>; …</td>
+<td>—</td>
+</tr>
+<tr>
+<td>owner.status == &#39;Active&#39;</td>
+<td>4: <a href="scenarios.html#sc-appt-walk-in">Пришли без записи — сразу «пришёл»</a>; <a href="scenarios.html#sc-appt-walk-in-clinic-suspended">Без записи не принять — филиал временно закрыт</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-walk-in-owner-blocked">Без записи не принять — владелец заблокирован</a></td>
+</tr>
+<tr>
+<td>pet.status == &#39;Alive&#39;</td>
+<td>3: <a href="scenarios.html#sc-appt-walk-in">Пришли без записи — сразу «пришёл»</a>; <a href="scenarios.html#sc-appt-walk-in-clinic-suspended">Без записи не принять — филиал временно закрыт</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-walk-in-pet-deceased">Без записи не принять — питомец умер</a></td>
+</tr>
+<tr>
+<td>clinic.status == &#39;Open&#39;</td>
+<td>2: <a href="scenarios.html#sc-appt-walk-in">Пришли без записи — сразу «пришёл»</a>; <a href="scenarios.html#sc-appt-walk-in-vet-other-clinic">Без записи не принять — врач не работает в этом филиале</a></td>
+<td>1: <a href="scenarios.html#sc-appt-walk-in-clinic-suspended">Без записи не принять — филиал временно закрыт</a></td>
+</tr>
+<tr>
+<td>input.vetId in clinic.vetIds</td>
+<td>1: <a href="scenarios.html#sc-appt-walk-in">Пришли без записи — сразу «пришёл»</a></td>
+<td>1: <a href="scenarios.html#sc-appt-walk-in-vet-other-clinic">Без записи не принять — врач не работает в этом филиале</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="confirm"><a id="подтвердить-confirm"></a>Подтвердить · <code>Confirm</code></h4>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
@@ -5776,6 +7615,32 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>clinicDesk</td>
+<td>2: <a href="scenarios.html#sc-appt-confirm">Регистратура подтверждает заявку — владельцу уведомление</a>; <a href="scenarios.html#sc-appt-confirm-manager">Управляющий филиала подтверждает заявку</a></td>
+<td>2: <a href="scenarios.html#sc-appt-confirm-other-clinic">Подтверждает регистратура своего филиала</a>; <a href="scenarios.html#sc-appt-confirm-vet">Врач филиала заявку не подтверждает — только регистратура или управляющий</a></td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.receptionistIds</td>
+<td>1: <a href="scenarios.html#sc-appt-confirm">Регистратура подтверждает заявку — владельцу уведомление</a></td>
+<td>3: <a href="scenarios.html#sc-appt-confirm-manager">Управляющий филиала подтверждает заявку</a>; <a href="scenarios.html#sc-appt-confirm-other-clinic">Подтверждает регистратура своего филиала</a>; …</td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.managerIds</td>
+<td>1: <a href="scenarios.html#sc-appt-confirm-manager">Управляющий филиала подтверждает заявку</a></td>
+<td>2: <a href="scenarios.html#sc-appt-confirm-other-clinic">Подтверждает регистратура своего филиала</a>; <a href="scenarios.html#sc-appt-confirm-vet">Врач филиала заявку не подтверждает — только регистратура или управляющий</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="cancel"><a id="отменить-cancel"></a>Отменить · <code>Cancel</code></h4>
 <p>Отменить: владелец — свою и не позже чем за 2 часа до начала; регистратура или управляющий филиала — в любое время до прихода.</p>
 <ul>
@@ -5867,6 +7732,77 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 12</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>size(input.reason) &gt; 0</td>
+<td>7: <a href="scenarios.html#sc-appt-cancel-2h">Владелец отменяет ровно за 2 часа до начала — можно</a>; <a href="scenarios.html#sc-appt-cancel-manager">Управляющий филиала отменяет запись и в последний момент</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-cancel-reason-empty">Запись отменяют только с причиной</a></td>
+</tr>
+<tr>
+<td>actor.role != &#39;Owner&#39; || self.ownerId == actor.id</td>
+<td>6: <a href="scenarios.html#sc-appt-cancel-2h">Владелец отменяет ровно за 2 часа до начала — можно</a>; <a href="scenarios.html#sc-appt-cancel-manager">Управляющий филиала отменяет запись и в последний момент</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-cancel-owner-other">Чужую запись владелец не отменяет</a></td>
+</tr>
+<tr>
+<td>↳ actor.role != &#39;Owner&#39;</td>
+<td>3: <a href="scenarios.html#sc-appt-cancel-manager">Управляющий филиала отменяет запись и в последний момент</a>; <a href="scenarios.html#sc-appt-cancel-reception-late">Регистратура отменяет и в последний момент</a>; …</td>
+<td>4: <a href="scenarios.html#sc-appt-cancel-2h">Владелец отменяет ровно за 2 часа до начала — можно</a>; <a href="scenarios.html#sc-appt-cancel-owner">Владелец отменяет за сутки — уведомление о записи снимается</a>; …</td>
+</tr>
+<tr>
+<td>↳ self.ownerId == actor.id</td>
+<td>3: <a href="scenarios.html#sc-appt-cancel-2h">Владелец отменяет ровно за 2 часа до начала — можно</a>; <a href="scenarios.html#sc-appt-cancel-owner">Владелец отменяет за сутки — уведомление о записи снимается</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-cancel-owner-other">Чужую запись владелец не отменяет</a></td>
+</tr>
+<tr>
+<td>actor.role != &#39;Owner&#39; || minutesBetween(now, self.startsAt) &gt;= 120</td>
+<td>5: <a href="scenarios.html#sc-appt-cancel-2h">Владелец отменяет ровно за 2 часа до начала — можно</a>; <a href="scenarios.html#sc-appt-cancel-manager">Управляющий филиала отменяет запись и в последний момент</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-cancel-owner-late">Позже чем за 2 часа владелец не отменяет</a></td>
+</tr>
+<tr>
+<td>↳ actor.role != &#39;Owner&#39;</td>
+<td>3: <a href="scenarios.html#sc-appt-cancel-manager">Управляющий филиала отменяет запись и в последний момент</a>; <a href="scenarios.html#sc-appt-cancel-reception-late">Регистратура отменяет и в последний момент</a>; …</td>
+<td>3: <a href="scenarios.html#sc-appt-cancel-2h">Владелец отменяет ровно за 2 часа до начала — можно</a>; <a href="scenarios.html#sc-appt-cancel-owner">Владелец отменяет за сутки — уведомление о записи снимается</a>; …</td>
+</tr>
+<tr>
+<td>↳ minutesBetween(now, self.startsAt) &gt;= 120</td>
+<td>2: <a href="scenarios.html#sc-appt-cancel-2h">Владелец отменяет ровно за 2 часа до начала — можно</a>; <a href="scenarios.html#sc-appt-cancel-owner">Владелец отменяет за сутки — уведомление о записи снимается</a></td>
+<td>1: <a href="scenarios.html#sc-appt-cancel-owner-late">Позже чем за 2 часа владелец не отменяет</a></td>
+</tr>
+<tr>
+<td>actor.role == &#39;Owner&#39; || clinicDesk</td>
+<td>4: <a href="scenarios.html#sc-appt-cancel-2h">Владелец отменяет ровно за 2 часа до начала — можно</a>; <a href="scenarios.html#sc-appt-cancel-manager">Управляющий филиала отменяет запись и в последний момент</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-cancel-vet">Врач филиала запись не отменяет — только регистратура или управляющий</a></td>
+</tr>
+<tr>
+<td>↳ actor.role == &#39;Owner&#39;</td>
+<td>2: <a href="scenarios.html#sc-appt-cancel-2h">Владелец отменяет ровно за 2 часа до начала — можно</a>; <a href="scenarios.html#sc-appt-cancel-owner">Владелец отменяет за сутки — уведомление о записи снимается</a></td>
+<td>3: <a href="scenarios.html#sc-appt-cancel-manager">Управляющий филиала отменяет запись и в последний момент</a>; <a href="scenarios.html#sc-appt-cancel-reception-late">Регистратура отменяет и в последний момент</a>; …</td>
+</tr>
+<tr>
+<td>↳ clinicDesk</td>
+<td>2: <a href="scenarios.html#sc-appt-cancel-manager">Управляющий филиала отменяет запись и в последний момент</a>; <a href="scenarios.html#sc-appt-cancel-reception-late">Регистратура отменяет и в последний момент</a></td>
+<td>1: <a href="scenarios.html#sc-appt-cancel-vet">Врач филиала запись не отменяет — только регистратура или управляющий</a></td>
+</tr>
+<tr>
+<td>↳ ↳ actor.id in clinic.receptionistIds</td>
+<td>1: <a href="scenarios.html#sc-appt-cancel-reception-late">Регистратура отменяет и в последний момент</a></td>
+<td>2: <a href="scenarios.html#sc-appt-cancel-manager">Управляющий филиала отменяет запись и в последний момент</a>; <a href="scenarios.html#sc-appt-cancel-vet">Врач филиала запись не отменяет — только регистратура или управляющий</a></td>
+</tr>
+<tr>
+<td>↳ ↳ actor.id in clinic.managerIds</td>
+<td>1: <a href="scenarios.html#sc-appt-cancel-manager">Управляющий филиала отменяет запись и в последний момент</a></td>
+<td>1: <a href="scenarios.html#sc-appt-cancel-vet">Врач филиала запись не отменяет — только регистратура или управляющий</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="checkin"><a id="отметить-приход-checkin"></a>Отметить приход · <code>CheckIn</code></h4>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
@@ -5901,6 +7837,32 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>clinicDesk</td>
+<td>2: <a href="scenarios.html#sc-appt-check-in">Регистратура отмечает приход — напоминание снимается</a>; <a href="scenarios.html#sc-appt-check-in-manager">Управляющий филиала отмечает приход</a></td>
+<td>1: <a href="scenarios.html#sc-appt-check-in-vet">Врач филиала приход не отмечает — только регистратура или управляющий</a></td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.receptionistIds</td>
+<td>1: <a href="scenarios.html#sc-appt-check-in">Регистратура отмечает приход — напоминание снимается</a></td>
+<td>2: <a href="scenarios.html#sc-appt-check-in-manager">Управляющий филиала отмечает приход</a>; <a href="scenarios.html#sc-appt-check-in-vet">Врач филиала приход не отмечает — только регистратура или управляющий</a></td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.managerIds</td>
+<td>1: <a href="scenarios.html#sc-appt-check-in-manager">Управляющий филиала отмечает приход</a></td>
+<td>1: <a href="scenarios.html#sc-appt-check-in-vet">Врач филиала приход не отмечает — только регистратура или управляющий</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="reschedule"><a id="перенести-reschedule"></a>Перенести · <code>Reschedule</code></h4>
 <p>Перенести на другое время или к другому врачу того же филиала.</p>
 <ul>
@@ -5967,6 +7929,42 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 5</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>clinicDesk</td>
+<td>5: <a href="scenarios.html#sc-appt-reschedule">Перенос к другому врачу — напоминание придёт заново</a>; <a href="scenarios.html#sc-appt-reschedule-manager">Управляющий филиала переносит запись</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-reschedule-vet">Врач филиала запись не переносит — только регистратура или управляющий</a></td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.receptionistIds</td>
+<td>4: <a href="scenarios.html#sc-appt-reschedule">Перенос к другому врачу — напоминание придёт заново</a>; <a href="scenarios.html#sc-appt-reschedule-now">Перенос на текущий момент — отказ, время уже наступило</a>; …</td>
+<td>2: <a href="scenarios.html#sc-appt-reschedule-manager">Управляющий филиала переносит запись</a>; <a href="scenarios.html#sc-appt-reschedule-vet">Врач филиала запись не переносит — только регистратура или управляющий</a></td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.managerIds</td>
+<td>1: <a href="scenarios.html#sc-appt-reschedule-manager">Управляющий филиала переносит запись</a></td>
+<td>1: <a href="scenarios.html#sc-appt-reschedule-vet">Врач филиала запись не переносит — только регистратура или управляющий</a></td>
+</tr>
+<tr>
+<td>input.vetId in clinic.vetIds</td>
+<td>4: <a href="scenarios.html#sc-appt-reschedule">Перенос к другому врачу — напоминание придёт заново</a>; <a href="scenarios.html#sc-appt-reschedule-manager">Управляющий филиала переносит запись</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-reschedule-other-vet">Перенести можно только к врачу этого филиала</a></td>
+</tr>
+<tr>
+<td>input.startsAt &gt; now</td>
+<td>3: <a href="scenarios.html#sc-appt-reschedule">Перенос к другому врачу — напоминание придёт заново</a>; <a href="scenarios.html#sc-appt-reschedule-manager">Управляющий филиала переносит запись</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-reschedule-now">Перенос на текущий момент — отказ, время уже наступило</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="remind"><a id="напомнить-remind"></a>Напомнить · <code>Remind</code></h4>
 <p>Напоминание владельцу — за сутки до начала, один раз. Запускает таймер.</p>
 <ul>
@@ -6015,6 +8013,32 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>!has(self.remindedAt)</td>
+<td>3: <a href="scenarios.html#sc-appt-remind">Напоминание — за сутки до начала</a>; <a href="scenarios.html#sc-appt-remind-24h">Напоминание ровно за сутки до начала — отправляется</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-remind-twice">Напоминают один раз</a></td>
+</tr>
+<tr>
+<td>↳ has(self.remindedAt)</td>
+<td>1: <a href="scenarios.html#sc-appt-remind-twice">Напоминают один раз</a></td>
+<td>3: <a href="scenarios.html#sc-appt-remind">Напоминание — за сутки до начала</a>; <a href="scenarios.html#sc-appt-remind-24h">Напоминание ровно за сутки до начала — отправляется</a>; …</td>
+</tr>
+<tr>
+<td>minutesBetween(now, self.startsAt) &lt;= 1440</td>
+<td>2: <a href="scenarios.html#sc-appt-remind">Напоминание — за сутки до начала</a>; <a href="scenarios.html#sc-appt-remind-24h">Напоминание ровно за сутки до начала — отправляется</a></td>
+<td>1: <a href="scenarios.html#sc-appt-remind-early">Раньше чем за сутки не напоминают</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="marknoshow"><a id="отметить-неявку-marknoshow"></a>Отметить неявку · <code>MarkNoShow</code></h4>
 <p>Не пришёл: через 30 минут после начала подтверждённой записи. Запускает таймер.</p>
 <ul>
@@ -6048,6 +8072,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>minutesBetween(self.startsAt, now) &gt;= 30</td>
+<td>1: <a href="scenarios.html#sc-appt-no-show">Не пришёл за 30 минут — неявка</a></td>
+<td>1: <a href="scenarios.html#sc-appt-no-show-early">Через 20 минут — ещё ждём</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="expirerequest"><a id="отменить-неподтверждённую-expirerequest"></a>Отменить неподтверждённую · <code>ExpireRequest</code></h4>
 <p>Заявку не подтвердили до начала приёма — она отменяется сама, владельцу приходит сообщение. Запускает таймер.</p>
 <ul>
@@ -6082,6 +8122,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>minutesBetween(self.startsAt, now) &gt;= 0</td>
+<td>1: <a href="scenarios.html#sc-appt-expire-request">Заявку не подтвердили до начала — она отменяется</a></td>
+<td>1: <a href="scenarios.html#sc-appt-expire-request-early">До начала приёма заявку ещё можно подтвердить</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="startvisit"><a id="начать-приём-startvisit"></a>Начать приём · <code>StartVisit</code></h4>
 <p>Врач филиала начинает приём пришедшего питомца — один приём на запись.</p>
 <ul>
@@ -6124,6 +8180,32 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>actor.id in clinic.vetIds</td>
+<td>2: <a href="scenarios.html#sc-visit-start">Врач начинает приём пришедшего питомца</a>; <a href="scenarios.html#sc-visit-start-twice">На одну запись — один приём</a></td>
+<td>1: <a href="scenarios.html#sc-visit-start-other-clinic">Врач другого филиала приём не начнёт</a></td>
+</tr>
+<tr>
+<td>!has(self.visitId)</td>
+<td>1: <a href="scenarios.html#sc-visit-start">Врач начинает приём пришедшего питомца</a></td>
+<td>1: <a href="scenarios.html#sc-visit-start-twice">На одну запись — один приём</a></td>
+</tr>
+<tr>
+<td>↳ has(self.visitId)</td>
+<td>1: <a href="scenarios.html#sc-visit-start-twice">На одну запись — один приём</a></td>
+<td>1: <a href="scenarios.html#sc-visit-start">Врач начинает приём пришедшего питомца</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="completevisit"><a id="завершить-приём-окончен-completevisit"></a>Завершить: приём окончен · <code>CompleteVisit</code></h4>
 <p>Приём завершён — запись завершается (вызывает «Завершить приём»).</p>
 <ul>
@@ -6182,6 +8264,32 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>actor.role != &#39;Owner&#39; || input.ownerId == actor.id</td>
+<td>1: <a href="scenarios.html#sc-appt-of-owner">Владелец видит свои записи — по времени</a></td>
+<td>1: <a href="scenarios.html#sc-appt-of-other-owner">Чужие записи владелец не видит</a></td>
+</tr>
+<tr>
+<td>↳ actor.role != &#39;Owner&#39;</td>
+<td>—</td>
+<td>2: <a href="scenarios.html#sc-appt-of-other-owner">Чужие записи владелец не видит</a>; <a href="scenarios.html#sc-appt-of-owner">Владелец видит свои записи — по времени</a></td>
+</tr>
+<tr>
+<td>↳ input.ownerId == actor.id</td>
+<td>1: <a href="scenarios.html#sc-appt-of-owner">Владелец видит свои записи — по времени</a></td>
+<td>1: <a href="scenarios.html#sc-appt-of-other-owner">Чужие записи владелец не видит</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="clinicday"><a id="расписание-филиала-на-день-clinicday"></a>Расписание филиала на день · <code>ClinicDay</code></h4>
 <p>Расписание филиала на день: по врачам (ФИО), у врача — по времени; питомец, врач, телефон владельца.</p>
 <ul>
@@ -6524,6 +8632,32 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.code.matches(&quot;^[a-z][a-z0-9_]*$&quot;)</td>
+<td>3: <a href="scenarios.html#sc-clinic-open">Открыть филиал</a>; <a href="scenarios.html#sc-clinic-open-name-empty">Филиал без названия не открывают</a>; …</td>
+<td>1: <a href="scenarios.html#sc-clinic-open-code-invalid">Код филиала — строчные латинские буквы, цифры и подчёркивание</a></td>
+</tr>
+<tr>
+<td>size(input.name) &gt; 0</td>
+<td>2: <a href="scenarios.html#sc-clinic-open">Открыть филиал</a>; <a href="scenarios.html#sc-clinic-open-phone">Телефон — в формате +7XXXXXXXXXX</a></td>
+<td>1: <a href="scenarios.html#sc-clinic-open-name-empty">Филиал без названия не открывают</a></td>
+</tr>
+<tr>
+<td>input.phone.matches(&quot;^\\+7[0-9]{10}$&quot;)</td>
+<td>1: <a href="scenarios.html#sc-clinic-open">Открыть филиал</a></td>
+<td>1: <a href="scenarios.html#sc-clinic-open-phone">Телефон — в формате +7XXXXXXXXXX</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="updateinfo"><a id="изменить-сведения-updateinfo"></a>Изменить сведения · <code>UpdateInfo</code></h4>
 <ul>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
@@ -6570,6 +8704,27 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>size(input.name) &gt; 0</td>
+<td>3: <a href="scenarios.html#sc-clinic-update">Управляющий меняет сведения филиала</a>; <a href="scenarios.html#sc-clinic-update-phone-invalid">Телефон филиала при смене сведений — тоже в формате +7XXXXXXXXXX</a>; …</td>
+<td>1: <a href="scenarios.html#sc-clinic-update-name-empty">Название филиала не стирают</a></td>
+</tr>
+<tr>
+<td>input.phone.matches(&quot;^\\+7[0-9]{10}$&quot;)</td>
+<td>2: <a href="scenarios.html#sc-clinic-update">Управляющий меняет сведения филиала</a>; <a href="scenarios.html#sc-clinic-update-suspended">Управляющий меняет сведения временно закрытого филиала</a></td>
+<td>1: <a href="scenarios.html#sc-clinic-update-phone-invalid">Телефон филиала при смене сведений — тоже в формате +7XXXXXXXXXX</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="assignstaff"><a id="включить-в-персонал-assignstaff"></a>Включить в персонал · <code>AssignStaff</code></h4>
 <p>Включить сотрудника в персонал: список — по его должности.</p>
 <ul>
@@ -6621,6 +8776,52 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 7, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>staff.status == &#39;Active&#39;</td>
+<td>5: <a href="scenarios.html#sc-clinic-assign-manager">Управляющий — в список управляющих</a>; <a href="scenarios.html#sc-clinic-assign-nurse">Медсестра — в список медсестёр</a>; …</td>
+<td>1: <a href="scenarios.html#sc-clinic-assign-dismissed">Уволенного в персонал не включить</a></td>
+</tr>
+<tr>
+<td>!onStaff</td>
+<td>4: <a href="scenarios.html#sc-clinic-assign-manager">Управляющий — в список управляющих</a>; <a href="scenarios.html#sc-clinic-assign-nurse">Медсестра — в список медсестёр</a>; …</td>
+<td>1: <a href="scenarios.html#sc-clinic-assign-twice">Сотрудник уже в персонале</a></td>
+</tr>
+<tr>
+<td>↳ onStaff</td>
+<td>1: <a href="scenarios.html#sc-clinic-assign-twice">Сотрудник уже в персонале</a></td>
+<td>4: <a href="scenarios.html#sc-clinic-assign-manager">Управляющий — в список управляющих</a>; <a href="scenarios.html#sc-clinic-assign-nurse">Медсестра — в список медсестёр</a>; …</td>
+</tr>
+<tr>
+<td>↳ ↳ input.staffId in self.vetIds</td>
+<td>1: <a href="scenarios.html#sc-clinic-assign-twice">Сотрудник уже в персонале</a></td>
+<td>4: <a href="scenarios.html#sc-clinic-assign-manager">Управляющий — в список управляющих</a>; <a href="scenarios.html#sc-clinic-assign-nurse">Медсестра — в список медсестёр</a>; …</td>
+</tr>
+<tr>
+<td>↳ ↳ input.staffId in self.nurseIds</td>
+<td>—</td>
+<td>4: <a href="scenarios.html#sc-clinic-assign-manager">Управляющий — в список управляющих</a>; <a href="scenarios.html#sc-clinic-assign-nurse">Медсестра — в список медсестёр</a>; …</td>
+</tr>
+<tr>
+<td>↳ ↳ input.staffId in self.receptionistIds</td>
+<td>—</td>
+<td>4: <a href="scenarios.html#sc-clinic-assign-manager">Управляющий — в список управляющих</a>; <a href="scenarios.html#sc-clinic-assign-nurse">Медсестра — в список медсестёр</a>; …</td>
+</tr>
+<tr>
+<td>↳ ↳ input.staffId in self.managerIds</td>
+<td>—</td>
+<td>4: <a href="scenarios.html#sc-clinic-assign-manager">Управляющий — в список управляющих</a>; <a href="scenarios.html#sc-clinic-assign-nurse">Медсестра — в список медсестёр</a>; …</td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="unassignstaff"><a id="исключить-из-персонала-unassignstaff"></a>Исключить из персонала · <code>UnassignStaff</code></h4>
 <ul>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
@@ -6656,6 +8857,42 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 5</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>onStaff</td>
+<td>5: <a href="scenarios.html#sc-clinic-unassign">Исключить из персонала</a>; <a href="scenarios.html#sc-clinic-unassign-manager">Исключить управляющего — из его списка</a>; …</td>
+<td>1: <a href="scenarios.html#sc-clinic-unassign-absent">Исключить можно только того, кто в персонале</a></td>
+</tr>
+<tr>
+<td>↳ input.staffId in self.vetIds</td>
+<td>2: <a href="scenarios.html#sc-clinic-unassign">Исключить из персонала</a>; <a href="scenarios.html#sc-clinic-unassign-suspended">Исключить из персонала временно закрытого филиала</a></td>
+<td>4: <a href="scenarios.html#sc-clinic-unassign-absent">Исключить можно только того, кто в персонале</a>; <a href="scenarios.html#sc-clinic-unassign-manager">Исключить управляющего — из его списка</a>; …</td>
+</tr>
+<tr>
+<td>↳ input.staffId in self.nurseIds</td>
+<td>1: <a href="scenarios.html#sc-clinic-unassign-nurse">Исключить медсестру — из его списка</a></td>
+<td>3: <a href="scenarios.html#sc-clinic-unassign-absent">Исключить можно только того, кто в персонале</a>; <a href="scenarios.html#sc-clinic-unassign-manager">Исключить управляющего — из его списка</a>; …</td>
+</tr>
+<tr>
+<td>↳ input.staffId in self.receptionistIds</td>
+<td>1: <a href="scenarios.html#sc-clinic-unassign-receptionist">Исключить регистратора — из его списка</a></td>
+<td>2: <a href="scenarios.html#sc-clinic-unassign-absent">Исключить можно только того, кто в персонале</a>; <a href="scenarios.html#sc-clinic-unassign-manager">Исключить управляющего — из его списка</a></td>
+</tr>
+<tr>
+<td>↳ input.staffId in self.managerIds</td>
+<td>1: <a href="scenarios.html#sc-clinic-unassign-manager">Исключить управляющего — из его списка</a></td>
+<td>1: <a href="scenarios.html#sc-clinic-unassign-absent">Исключить можно только того, кто в персонале</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="suspend"><a id="временно-закрыть-suspend"></a>Временно закрыть · <code>Suspend</code></h4>
 <p>Временно закрыть: только если на будущее нет записей — их сначала переносят или отменяют.</p>
 <ul>
@@ -6689,6 +8926,27 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>!appointments.exists(a, a.status in [&#39;Requested&#39;, &#39;Confirmed&#39;] &amp;&amp; a.startsAt &gt; now)</td>
+<td>2: <a href="scenarios.html#sc-appt-suspend-past-only">Прошедшие записи закрыть филиал не мешают</a>; <a href="scenarios.html#sc-clinic-suspend">Временно закрыть филиал</a></td>
+<td>1: <a href="scenarios.html#sc-appt-suspend-with-future">Филиал с будущими записями не закрыть</a></td>
+</tr>
+<tr>
+<td>↳ appointments.exists(a, a.status in [&#39;Requested&#39;, &#39;Confirmed&#39;] &amp;&amp; a.startsAt &gt; now)</td>
+<td>1: <a href="scenarios.html#sc-appt-suspend-with-future">Филиал с будущими записями не закрыть</a></td>
+<td>2: <a href="scenarios.html#sc-appt-suspend-past-only">Прошедшие записи закрыть филиал не мешают</a>; <a href="scenarios.html#sc-clinic-suspend">Временно закрыть филиал</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="resume"><a id="открыть-снова-resume"></a>Открыть снова · <code>Resume</code></h4>
 <ul>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
@@ -6917,6 +9175,47 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 6, показаны не полностью · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo</td>
+<td>2: <a href="scenarios.html#sc-dict-species-interval">Администратор сети меняет интервал прививок для кошек</a>; <a href="scenarios.html#sc-dict-species-one-day">Вид животного может действовать ровно один день</a></td>
+<td>1: <a href="scenarios.html#sc-dict-species-period-reversed">Вид животного — «действует по» не раньше «действует с»</a></td>
+</tr>
+<tr>
+<td>↳ !has(input.validFrom)</td>
+<td>1: <a href="scenarios.html#sc-dict-species-interval">Администратор сети меняет интервал прививок для кошек</a></td>
+<td>2: <a href="scenarios.html#sc-dict-species-one-day">Вид животного может действовать ровно один день</a>; <a href="scenarios.html#sc-dict-species-period-reversed">Вид животного — «действует по» не раньше «действует с»</a></td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validFrom)</td>
+<td>2: <a href="scenarios.html#sc-dict-species-one-day">Вид животного может действовать ровно один день</a>; <a href="scenarios.html#sc-dict-species-period-reversed">Вид животного — «действует по» не раньше «действует с»</a></td>
+<td>1: <a href="scenarios.html#sc-dict-species-interval">Администратор сети меняет интервал прививок для кошек</a></td>
+</tr>
+<tr>
+<td>↳ !has(input.validTo)</td>
+<td>—</td>
+<td>2: <a href="scenarios.html#sc-dict-species-one-day">Вид животного может действовать ровно один день</a>; <a href="scenarios.html#sc-dict-species-period-reversed">Вид животного — «действует по» не раньше «действует с»</a></td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validTo)</td>
+<td>2: <a href="scenarios.html#sc-dict-species-one-day">Вид животного может действовать ровно один день</a>; <a href="scenarios.html#sc-dict-species-period-reversed">Вид животного — «действует по» не раньше «действует с»</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ input.validFrom &lt;= input.validTo</td>
+<td>1: <a href="scenarios.html#sc-dict-species-one-day">Вид животного может действовать ровно один день</a></td>
+<td>1: <a href="scenarios.html#sc-dict-species-period-reversed">Вид животного — «действует по» не раньше «действует с»</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="setdictspeciesactive"><a id="действует-не-действует-setdictspeciesactive"></a>Действует / не действует · <code>SetDictSpeciesActive</code></h4>
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
@@ -6935,7 +9234,33 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<h3 id="dictspecies-views"><a id="13-4-представления"></a>13.4. Представления</h3>
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.active</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>!input.active</td>
+<td>—</td>
+<td>не требуется</td>
+</tr>
+<tr>
+<td>↳ input.active</td>
+<td>не требуется</td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div>
+</details><h3 id="dictspecies-views"><a id="13-4-представления"></a>13.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="dictspecieslist">DictSpeciesList</h4>
 <p>Все значения справочника — по порядку, затем по коду.</p>

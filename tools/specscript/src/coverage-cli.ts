@@ -9,14 +9,40 @@ import { analyzeModel } from './analyze-model.ts';
 import { findExample } from './coverage/find.ts';
 import { loadProfile } from './rel.ts';
 import { processesOf, processText } from './coverage/process.ts';
-import { newGaps, newGapsText } from './coverage/base.ts';
+import { conditionGapsText, newConditionGaps, newGaps, newGapsText } from './coverage/base.ts';
+import { conditionCoverage, conditionsText } from './coverage/conditions.ts';
 import { coverageReport, coverageText, type Share } from './coverage/report.ts';
 
 const report = reportFor('coverage', process.argv.includes('--json'));
 const args = process.argv.slice(2).filter(a => a !== '--json');
-const usage = 'specscript coverage [--aggregate <Агрегат>] [--base <ревизия>] [--find [--drafts <файл.yaml>]] [--json]';
+const usage = 'specscript coverage [--aggregate <Агрегат>] [--base <ревизия>] [--find [--drafts <файл.yaml>]] [--json]\n' +
+  'specscript coverage --conditions [--operation <Агрегат.Операция>] [--role <роль>] [--missing] [--base <ревизия>] [--json]';
+
+// исходы условий — отдельный отчёт: второе вычисление каждого условия по частям
+async function conditions(list: string[]) {
+  const opts: Record<string, string> = {}, missing = list.includes('--missing'), rest = list.filter(a => a !== '--missing');
+  for (let i = 0; i < rest.length; i += 2) opts[rest[i]] = rest[i + 1];
+  if (Object.entries(opts).some(([k, v]) => !['--operation', '--role', '--base'].includes(k) || !v || v.startsWith('-')) || Object.keys(opts).length * 2 !== rest.length) return report.error(usage, 'cli', 'cli.option');
+  const model = await compileModel(report);
+  if (!model) return;
+  const ir = parseIR(JSON.stringify(model.ir), 'текущая модель'), operation = opts['--operation'], role = opts['--role'];
+  const [type, name] = (operation ?? '').split('.'), a: any = ir.aggregates[type];
+  if (operation && !(a && (!name || a.commands[name] || a.views?.[name]))) return report.error(`нет операции ${operation}: Агрегат.Команда, Агрегат.Представление или Агрегат (чтение и гарантии записи)`, 'cli', 'cli.option');
+  if (role && !ir.actors.includes(role)) return report.error(`нет роли ${role} (есть: ${ir.actors.join(', ')})`, 'cli', 'cli.option');
+  try {
+    const files = loadScenarioSet(report, [], ir);
+    if (report.summary.errors) return;
+    const ev = scenarioEvidence(ir, files, undefined, true);
+    if (ev.failed.length) return report.error(`сценарии не проходят (${ev.failed.slice(0, 3).join(', ')}): сначала specscript check`, 'scenario', 'check.execution');
+    const now = conditionCoverage(ir, ev.looks, { operation, role });
+    const compared = opts['--base'] ? newConditionGaps(opts['--base'], now, { operation, role }) : undefined;
+    for (const line of compared ? conditionGapsText(compared) : conditionsText(now, missing, !!operation)) report.log(line);
+    return { layer: 'simulator', conditions: missing ? now.filter(c => c.missing.length) : now, ...(compared ? { compared } : {}) };
+  } catch (e) { report.error(e, 'scenario', 'check.execution'); }
+}
 
 async function main() {
+  if (args.includes('--conditions')) return conditions(args.filter(a => a !== '--conditions'));
   const find = args.includes('--find'), rest = args.filter(a => a !== '--find'), opts: Record<string, string> = {};
   for (let i = 0; i < rest.length; i += 2) opts[rest[i]] = rest[i + 1];
   const only = opts['--aggregate'], drafts = opts['--drafts'];

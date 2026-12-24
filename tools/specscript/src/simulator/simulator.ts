@@ -156,7 +156,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     for (const [f, fd] of fields) { const r = fd.type === 'int' ? intRange(fd.bits) : undefined; if (r && state[f] != null && outside(state[f], r)) out.push({ id: `range-${f}`, expr: '' }); }
     for (const [f, fd] of fields) { const r = fd.type === 'list' && fd.of?.type === 'int' ? intRange(fd.of.bits) : undefined; if (r && Array.isArray(state[f]) && state[f].some((v: unknown) => outside(v, r))) out.push({ id: `range-${f}`, expr: '' }); }
     for (const [f, fd] of fields) if (fd.type === 'enum' && f !== agg.stateField && state[f] != null && !fd.values.includes(state[f])) out.push({ id: `enum-${f}`, expr: '' });
-    return [...out, ...agg.invariants.filter(inv => !cel(inv.expr, { self: withDerived(agg, state) }))];
+    return [...out, ...agg.invariants.filter(inv => !watched(`${name}.@invariant.${inv.id}`, { self: withDerived(agg, state) }, c => cel(inv.expr, c)))];
   };
 
   // модель с @bigint: целое вне точного диапазона number — только в поле с @bigint (и в элементе такого списка); в
@@ -362,6 +362,16 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   // проверки, до которых дошло выполнение (покрытие проверок): id места (как в expr-scope) и результат; забирает takeChecks
   let HITS: CheckHit[] = [];
   const hit = (id: string, ok: boolean) => { HITS.push({ id, ok }); return ok; };
+  // наблюдатель исходов условий (coverage --conditions): место, контекст и итог; выключен — вычисления те же
+  let WATCH: ((site: string, ctx: Dict, outcome: 'true' | 'false' | 'error') => void) | undefined;
+  const watched = (site: string, c: Dict, value: (c: Dict) => boolean): boolean => {
+    if (!WATCH) return value(c);
+    let ok: boolean;
+    try { ok = value(c); } catch (e) { WATCH(site, c, 'error'); throw e; }
+    WATCH(site, c, ok ? 'true' : 'false');
+    return ok;
+  };
+  const watch = (f: typeof WATCH) => { WATCH = f; };
   const takeChecks = () => { const h = HITS; HITS = []; return h; };
   // внешнее правило: аргументы вычисляются, как в Go (связь без записи — NotFound), результат — из сценария
   const guardOk = (expr: string, c: Dict) => {
@@ -523,7 +533,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       }
       case 'guard': {
         const g = cmd.guards![o.index!];
-        if (!hit(`${op}.@guard#${o.index}`, guardOk(g.expr, context()))) return { error: g.error };
+        if (!hit(`${op}.@guard#${o.index}`, watched(`${op}.@guard#${o.index}`, context(), c => guardOk(g.expr, c)))) return { error: g.error };
         break;
       }
       case 'factory-id': {
@@ -534,7 +544,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       }
       case 'branch': {
         const cx = context();
-        bi = branchesOf(cmd).findIndex(b => !b.when || cel(b.when, cx));
+        bi = branchesOf(cmd).findIndex((b, i) => watched(`${op}#${i}`, cx, c => !b.when || cel(b.when, c)));
         if (bi < 0) return { error: `ни одна ветка ${cmdName} не подошла` };
         break;
       }
@@ -985,7 +995,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       const got = found.map(x => full(r.aggregate, x!));
       base[name] = r.many ? got : got[0];
     }
-    for (const [gi, g] of (v.guards ?? []).entries()) if (!hit(`${type}.${view}.@guard#${gi}`, cel(g.expr, base))) return { error: g.error };
+    for (const [gi, g] of (v.guards ?? []).entries()) if (!hit(`${type}.${view}.@guard#${gi}`, watched(`${type}.${view}.@guard#${gi}`, base, c => cel(g.expr, c)))) return { error: g.error };
     const picked: Dict[] = [];
     for (const self of Object.values(world[type] ?? {})) {
       if (v.filter) {
@@ -1047,7 +1057,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     for (const [gi, g] of (rule?.guards ?? []).entries()) {
       const rc = readCtx(type, self, world, idx.site(`${type}.@readGuard#${gi}`));
       if ('error' in rc) return rc;
-      if (!hit(`${type}.@readGuard#${gi}`, cel(g, { ...rc.ctx, actor: { id: as ?? '', role: actor }, now: NOW }))) return { error: 'NotFound', denied: true };   // снаружи чужое неотличимо от несуществующего
+      if (!hit(`${type}.@readGuard#${gi}`, watched(`${type}.@readGuard#${gi}`, { ...rc.ctx, actor: { id: as ?? '', role: actor }, now: NOW }, c => cel(g, c)))) return { error: 'NotFound', denied: true };   // снаружи чужое неотличимо от несуществующего
     }
     return { state: withDerived(agg, self) };
   }
@@ -1082,6 +1092,6 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
 
   return {
     kinds: KINDS, prefix: PREFIX, asWritten, refType, reservedIn, reservedText, violated, reachable, zeroState, withDerived,
-    buildWorld, run, notesOf, runQuery, read, holds, begin, at, issueMark, burn, burned: (t: string) => BURNED[t] ?? [], rules: () => RULES, takeChecks,
+    buildWorld, run, notesOf, runQuery, read, holds, begin, at, issueMark, burn, burned: (t: string) => BURNED[t] ?? [], rules: () => RULES, takeChecks, watch,
   };
 }

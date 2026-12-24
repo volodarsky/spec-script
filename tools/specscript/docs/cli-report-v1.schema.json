@@ -49,6 +49,7 @@
         "passed": { "type": "array", "items": { "type": "string" } }, "refused": { "type": "array", "items": { "type": "string" } }
       }
     },
+    "observed": { "type": "object", "required": ["scenarios", "roles", "times"], "properties": { "scenarios": { "$ref": "#/definitions/strings" }, "roles": { "$ref": "#/definitions/strings" }, "times": { "$ref": "#/definitions/count" } } },
     "share": { "type": "object", "required": ["covered", "total"], "properties": { "covered": { "$ref": "#/definitions/count" }, "total": { "$ref": "#/definitions/count" } } },
     "count": { "type": "integer", "minimum": 0 },
     "strings": { "type": "array", "items": { "type": "string" } },
@@ -368,8 +369,19 @@
     {
       "if": { "properties": { "command": { "const": "coverage" } } },
       "then": { "properties": { "result": {
-        "type": "object", "required": ["total", "aggregates", "processes"],
+        "type": "object", "anyOf": [{ "required": ["total", "aggregates", "processes"] }, { "required": ["layer", "conditions"] }],
         "properties": {
+          "layer": { "const": "simulator" },
+          "conditions": { "type": "array", "items": {
+            "type": "object", "required": ["address", "kind", "operation", "path", "written", "true", "false", "missing"],
+            "properties": {
+              "kind": { "enum": ["guard", "param", "readGuard", "branch", "invariant"] }, "address": { "type": "string" }, "operation": { "type": "string" },
+              "path": { "type": "string" }, "written": { "type": "string" }, "name": { "type": "string" },
+              "true": { "$ref": "#/definitions/observed" }, "false": { "$ref": "#/definitions/observed" }, "failed": { "$ref": "#/definitions/observed" },
+              "missing": { "type": "array", "items": { "enum": ["true", "false"] } }, "assumed": { "type": "array", "items": { "enum": ["true", "false"] } },
+              "impossible": { "type": "array", "items": { "const": "true" } }, "standard": { "const": true }
+            }
+          } },
           "total": { "type": "object", "required": ["cells", "transitions", "creation", "keep", "passed", "refused", "standard"],
             "additionalProperties": { "$ref": "#/definitions/share" } },
           "processes": { "type": "array", "items": {
@@ -382,7 +394,7 @@
           "compared": { "type": "object", "required": ["base", "commit", "gaps"],
             "properties": { "base": { "type": "string" }, "commit": { "type": "string" }, "gaps": { "type": "array", "items": {
               "type": "object", "required": ["kind", "operation", "lost"], "properties": {
-                "kind": { "enum": ["cell", "transition", "creation", "keep", "passed", "refused", "process"] }, "operation": { "type": "string" }, "lost": { "type": "boolean" },
+                "kind": { "enum": ["cell", "transition", "creation", "keep", "passed", "refused", "process", "condition"] }, "outcome": { "enum": ["true", "false"] }, "moved": { "type": "string" }, "operation": { "type": "string" }, "lost": { "type": "boolean" },
                 "signal": { "enum": ["rollback", "steps", "refusal", "repeat", "read"] } } } } } },
           "aggregates": { "type": "array", "items": {
             "type": "object", "required": ["aggregate", "cells", "transitions", "creation", "keep", "checks", "standard", "missing"],

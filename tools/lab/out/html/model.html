@@ -894,6 +894,52 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 7, показаны не полностью · 6</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.code.matches(&#39;^[a-z][a-z0-9_]*$&#39;)</td>
+<td>2: <a href="scenarios.html#sc-dict-create">Добавить значение справочника — код задаёт сотрудник</a>; <a href="scenarios.html#sc-dict-create-dup">Такой код уже есть — отказ</a></td>
+<td>1: <a href="scenarios.html#sc-dict-bad-code">Код не по формату — отказ</a></td>
+</tr>
+<tr>
+<td>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo</td>
+<td>2: <a href="scenarios.html#sc-dict-create">Добавить значение справочника — код задаёт сотрудник</a>; <a href="scenarios.html#sc-dict-create-dup">Такой код уже есть — отказ</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ !has(input.validFrom)</td>
+<td>2: <a href="scenarios.html#sc-dict-create">Добавить значение справочника — код задаёт сотрудник</a>; <a href="scenarios.html#sc-dict-create-dup">Такой код уже есть — отказ</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validFrom)</td>
+<td>—</td>
+<td>2: <a href="scenarios.html#sc-dict-create">Добавить значение справочника — код задаёт сотрудник</a>; <a href="scenarios.html#sc-dict-create-dup">Такой код уже есть — отказ</a></td>
+</tr>
+<tr>
+<td>↳ !has(input.validTo)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validTo)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ input.validFrom &lt;= input.validTo</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="updatecasetype"><a id="исправить-значение-updatecasetype"></a>Исправить значение · <code>UpdateCaseType</code></h4>
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
@@ -926,6 +972,47 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 6, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo</td>
+<td>1: <a href="scenarios.html#sc-dict-update">Изменить значение (и неактивное тоже)</a></td>
+<td>1: <a href="scenarios.html#sc-dict-bad-period">«Действует по» раньше «действует с» — отказ</a></td>
+</tr>
+<tr>
+<td>↳ !has(input.validFrom)</td>
+<td>—</td>
+<td>2: <a href="scenarios.html#sc-dict-bad-period">«Действует по» раньше «действует с» — отказ</a>; <a href="scenarios.html#sc-dict-update">Изменить значение (и неактивное тоже)</a></td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validFrom)</td>
+<td>2: <a href="scenarios.html#sc-dict-bad-period">«Действует по» раньше «действует с» — отказ</a>; <a href="scenarios.html#sc-dict-update">Изменить значение (и неактивное тоже)</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ !has(input.validTo)</td>
+<td>1: <a href="scenarios.html#sc-dict-update">Изменить значение (и неактивное тоже)</a></td>
+<td>1: <a href="scenarios.html#sc-dict-bad-period">«Действует по» раньше «действует с» — отказ</a></td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validTo)</td>
+<td>1: <a href="scenarios.html#sc-dict-bad-period">«Действует по» раньше «действует с» — отказ</a></td>
+<td>1: <a href="scenarios.html#sc-dict-update">Изменить значение (и неактивное тоже)</a></td>
+</tr>
+<tr>
+<td>↳ input.validFrom &lt;= input.validTo</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-dict-bad-period">«Действует по» раньше «действует с» — отказ</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="setcasetypeactive"><a id="действует-не-действует-setcasetypeactive"></a>Действует / не действует · <code>SetCaseTypeActive</code></h4>
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
@@ -944,7 +1031,33 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-deactivate">Сделать неактивным</a></li>
 </ul>
-<h3 id="casetype-views"><a id="1-4-представления"></a>1.4. Представления</h3>
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.active</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-dict-deactivate">Сделать неактивным</a></td>
+</tr>
+<tr>
+<td>!input.active</td>
+<td>1: <a href="scenarios.html#sc-dict-deactivate">Сделать неактивным</a></td>
+<td>не требуется</td>
+</tr>
+<tr>
+<td>↳ input.active</td>
+<td>не требуется</td>
+<td>1: <a href="scenarios.html#sc-dict-deactivate">Сделать неактивным</a></td>
+</tr>
+</tbody></table>
+</div>
+</details><h3 id="casetype-views"><a id="1-4-представления"></a>1.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="casetypelist">CaseTypeList</h4>
 <p>Все значения справочника — по порядку, затем по коду.</p>
@@ -1756,6 +1869,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>kase.status == &#39;Open&#39;</td>
+<td>7: <a href="scenarios.html#sc-finish-ok">Завершить подзадачу открытой заявки</a>; <a href="scenarios.html#sc-given-bad-id">(проверка инструмента) нечисловой id отклоняется</a>; …</td>
+<td>1: <a href="scenarios.html#sc-finish-closed">Заявка закрыта — отказ</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="cancel">Cancel</h4>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
@@ -2067,7 +2196,28 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l46-remark-urgent">Срочное замечание создаёт подзадачу</a> · <a href="scenarios.html#sc-l46-remark-plain">Обычное замечание — без подзадачи</a></li>
 </ul>
-<h4 id="close">Close</h4>
+<details class="check-examples"><summary>Исходы условий · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.urgent</td>
+<td>1: <a href="scenarios.html#sc-l46-remark-urgent">Срочное замечание создаёт подзадачу</a></td>
+<td>1: <a href="scenarios.html#sc-l46-remark-plain">Обычное замечание — без подзадачи</a></td>
+</tr>
+<tr>
+<td>иначе</td>
+<td>1: <a href="scenarios.html#sc-l46-remark-plain">Обычное замечание — без подзадачи</a></td>
+<td>не требуется</td>
+</tr>
+</tbody></table>
+</div>
+</details><h4 id="close">Close</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Когда:</strong> «Open» → «Closed».</li>
@@ -2104,6 +2254,37 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 4, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>!has(self.previousId) || previous.status == &#39;Closed&#39;</td>
+<td>5: <a href="scenarios.html#sc-close-ok">Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a>; <a href="scenarios.html#sc-l112-case-flow.5">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие, шаг 5</a>; …</td>
+<td>1: <a href="scenarios.html#sc-close-previous-open">Предыдущая заявка открыта — отказ</a></td>
+</tr>
+<tr>
+<td>↳ !has(self.previousId)</td>
+<td>5: <a href="scenarios.html#sc-close-ok">Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a>; <a href="scenarios.html#sc-l112-case-flow.5">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие, шаг 5</a>; …</td>
+<td>1: <a href="scenarios.html#sc-close-previous-open">Предыдущая заявка открыта — отказ</a></td>
+</tr>
+<tr>
+<td>↳ ↳ has(self.previousId)</td>
+<td>1: <a href="scenarios.html#sc-close-previous-open">Предыдущая заявка открыта — отказ</a></td>
+<td>5: <a href="scenarios.html#sc-close-ok">Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a>; <a href="scenarios.html#sc-l112-case-flow.5">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие, шаг 5</a>; …</td>
+</tr>
+<tr>
+<td>↳ previous.status == &#39;Closed&#39;</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-close-previous-open">Предыдущая заявка открыта — отказ</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="plan">Plan</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -2165,6 +2346,32 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>has(self.deadlineAt) &amp;&amp; date(now) &lt;= addWorkDays(date(self.deadlineAt), -1)</td>
+<td>1: <a href="scenarios.html#sc-l61-extension">Продление — за рабочий день до срока; срок +10 рабочих дней</a></td>
+<td>1: <a href="scenarios.html#sc-l61-extension-late">В последний рабочий день продлить нельзя</a></td>
+</tr>
+<tr>
+<td>↳ has(self.deadlineAt)</td>
+<td>2: <a href="scenarios.html#sc-l61-extension">Продление — за рабочий день до срока; срок +10 рабочих дней</a>; <a href="scenarios.html#sc-l61-extension-late">В последний рабочий день продлить нельзя</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ date(now) &lt;= addWorkDays(date(self.deadlineAt), -1)</td>
+<td>1: <a href="scenarios.html#sc-l61-extension">Продление — за рабочий день до срока; срок +10 рабочих дней</a></td>
+<td>1: <a href="scenarios.html#sc-l61-extension-late">В последний рабочий день продлить нельзя</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="setkind">SetKind</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -2198,6 +2405,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>target.level &gt;= kindRow.level</td>
+<td>2: <a href="scenarios.html#sc-l50-kind-edited-level">Уровень, изменённый администратором, действует в правилах</a>; <a href="scenarios.html#sc-l50-kind-up">Вид заявки — только на уровень не ниже (уровни из справочника)</a></td>
+<td>1: <a href="scenarios.html#sc-l50-kind-down">Ниже по уровню — нельзя</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="setchannels">SetChannels</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -2230,6 +2453,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>fieldsFilled(self, (has(self.unitId) ? [&#39;unitId&#39;] : []) + [&#39;title&#39;])</td>
+<td>1: <a href="scenarios.html#sc-l48-channels">Каналы ответа — список значений, по порядку</a></td>
+<td>1: <a href="scenarios.html#sc-l55-fields-missing">Внешнее правило по всей заявке не выполнено — отказ</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="escalate">Escalate</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -2242,7 +2481,28 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l49-escalate-linked">Эскалация связанной заявки — подзадача и связь с прежней</a> · <a href="scenarios.html#sc-l49-escalate">Эскалация без прежней заявки — только подзадача (общий @creates — в каждой ветке)</a></li>
 </ul>
-<h4 id="split">Split</h4>
+<details class="check-examples"><summary>Исходы условий · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>has(self.previousId)</td>
+<td>1: <a href="scenarios.html#sc-l49-escalate-linked">Эскалация связанной заявки — подзадача и связь с прежней</a></td>
+<td>1: <a href="scenarios.html#sc-l49-escalate">Эскалация без прежней заявки — только подзадача (общий @creates — в каждой ветке)</a></td>
+</tr>
+<tr>
+<td>иначе</td>
+<td>1: <a href="scenarios.html#sc-l49-escalate">Эскалация без прежней заявки — только подзадача (общий @creates — в каждой ветке)</a></td>
+<td>не требуется</td>
+</tr>
+</tbody></table>
+</div>
+</details><h4 id="split">Split</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Когда:</strong> «Open» — статус не меняется.</li>
@@ -2282,6 +2542,32 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>has(self.closedAt) &amp;&amp; addDays(date(self.closedAt), 30) &lt;= date(now)</td>
+<td>1: <a href="scenarios.html#sc-l47-archive">Закрытую больше 30 дней назад заявку можно перенести в архив</a></td>
+<td>1: <a href="scenarios.html#sc-l47-too-early">Раньше 30 дней после закрытия — в архив нельзя</a></td>
+</tr>
+<tr>
+<td>↳ has(self.closedAt)</td>
+<td>2: <a href="scenarios.html#sc-l47-archive">Закрытую больше 30 дней назад заявку можно перенести в архив</a>; <a href="scenarios.html#sc-l47-too-early">Раньше 30 дней после закрытия — в архив нельзя</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ addDays(date(self.closedAt), 30) &lt;= date(now)</td>
+<td>1: <a href="scenarios.html#sc-l47-archive">Закрытую больше 30 дней назад заявку можно перенести в архив</a></td>
+<td>1: <a href="scenarios.html#sc-l47-too-early">Раньше 30 дней после закрытия — в архив нельзя</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="setdeadline">SetDeadline</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -2327,6 +2613,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>extraValid(self.status, input.extra)</td>
+<td>1: <a href="scenarios.html#sc-extra-update">Настраиваемые поля — слияние, null удаляет ключ</a></td>
+<td>1: <a href="scenarios.html#sc-extra-invalid">Профиль полей не выполнен — отказ (заглушка внешнего правила)</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="retitle">Retitle</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -2381,6 +2683,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 1, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>added.status == &#39;Active&#39;</td>
+<td>1: <a href="scenarios.html#sc-unit-create-attach">Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)</a></td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="givecase">GiveCase</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -2752,7 +3070,23 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Статус — <code>status</code>: начальный «Active».</p>
 <p><a id="read-link"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
-<p><strong>Не повторяется:</strong> <code>childCaseId</code> + <code>parentCaseId</code>; иначе — <a href="#linkexists">LinkExists</a>.</p>
+<details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>self.childCaseId != self.parentCaseId</td>
+<td>4: <a href="scenarios.html#sc-l36-repeat">Повтор — фабрика создаёт связь, если указано предыдущее обращение</a>; <a href="scenarios.html#sc-l49-escalate-linked">Эскалация связанной заявки — подзадача и связь с прежней</a>; …</td>
+<td>не требуется</td>
+</tr>
+</tbody></table>
+</div>
+</details><p><strong>Не повторяется:</strong> <code>childCaseId</code> + <code>parentCaseId</code>; иначе — <a href="#linkexists">LinkExists</a>.</p>
 <h3 id="link-states"><a id="9-1-статусы"></a>9.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#open">Заявка: Open</a> (создаёт другой агрегат) → «Active» — если <code>previousId</code> указан; <a href="#fork">Заявка: Fork</a> (создаёт другой агрегат) → «Active» — если <code>previousId</code> указан; <a href="#escalate">Заявка: Escalate</a> (создаёт другой агрегат) → «Active» — если <code>previousId</code> указан; <a href="#split">Заявка: Split</a> (создаёт другой агрегат) → «Active» — если <code>previousId</code> указан. Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
 <div class="states">
@@ -3058,6 +3392,37 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 4, показаны не полностью · 4</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>!has(self.previousId) || previous.note != &#39;&#39;</td>
+<td>1: <a href="scenarios.html#sc-own-period-rename">Команда по своему ключу и связь на агрегат того же вида</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ !has(self.previousId)</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-own-period-rename">Команда по своему ключу и связь на агрегат того же вида</a></td>
+</tr>
+<tr>
+<td>↳ ↳ has(self.previousId)</td>
+<td>1: <a href="scenarios.html#sc-own-period-rename">Команда по своему ключу и связь на агрегат того же вида</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ previous.note != &#39;&#39;</td>
+<td>1: <a href="scenarios.html#sc-own-period-rename">Команда по своему ключу и связь на агрегат того же вида</a></td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div>
 </details><h3 id="period-views"><a id="11-4-представления"></a>11.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="periodsofregion">PeriodsOfRegion</h4>
@@ -3621,6 +3986,27 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>size(input.name) &lt;= 20</td>
+<td>2: <a href="scenarios.html#sc-label-create">Название — без пробелов по краям и в нижнем регистре</a>; <a href="scenarios.html#sc-label-create-color">Цвет — из списка</a></td>
+<td>1: <a href="scenarios.html#sc-label-create-long">Название — не длиннее 20 символов</a></td>
+</tr>
+<tr>
+<td>input.color in [&#39;red&#39;, &#39;green&#39;]</td>
+<td>1: <a href="scenarios.html#sc-label-create">Название — без пробелов по краям и в нижнем регистре</a></td>
+<td>1: <a href="scenarios.html#sc-label-create-color">Цвет — из списка</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="recolor">Recolor</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk (HTTP — обработчик в impl/).</li>
@@ -3651,6 +4037,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.color in [&#39;red&#39;, &#39;green&#39;]</td>
+<td>1: <a href="scenarios.html#sc-label-recolor">Сменить цвет (маршрут HTTP — в impl/)</a></td>
+<td>1: <a href="scenarios.html#sc-label-recolor-color">Цвет — из списка и при смене</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h3 id="label-views"><a id="13-4-представления"></a>13.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="labelbyname">LabelByName</h4>
@@ -3812,6 +4214,27 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.n &gt; 0</td>
+<td>2: <a href="scenarios.html#sc-sim-factory-same-pool">Один склад в обеих ролях — второй вызов видит изменения первого и отказывает</a>; <a href="scenarios.html#sc-sim-factory-two-invokes">Фабрика вызывает две команды — args второй по состоянию до команды</a></td>
+<td>1: <a href="scenarios.html#sc-sim-factory-invoke-refused">Вызванная отказала — сделки нет, склады не тронуты</a></td>
+</tr>
+<tr>
+<td>input.n &lt;= self.free</td>
+<td>2: <a href="scenarios.html#sc-sim-factory-same-pool">Один склад в обеих ролях — второй вызов видит изменения первого и отказывает</a>; <a href="scenarios.html#sc-sim-factory-two-invokes">Фабрика вызывает две команды — args второй по состоянию до команды</a></td>
+<td>1: <a href="scenarios.html#sc-sim-factory-same-pool">Один склад в обеих ролях — второй вызов видит изменения первого и отказывает</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="mark">Mark</h4>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
@@ -4366,6 +4789,32 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>has(self.remindedAt) &amp;&amp; workHoursBetween(self.remindedAt, now) &gt;= 4</td>
+<td>1: <a href="scenarios.html#sc-hours-remind">Напоминание — прошло 4 рабочих часа и больше (пятница 9 + понедельник 2)</a></td>
+<td>1: <a href="scenarios.html#sc-hours-remind-early">Рано напоминать — выходные не в счёт (пятница 2 + понедельник 1)</a></td>
+</tr>
+<tr>
+<td>↳ has(self.remindedAt)</td>
+<td>2: <a href="scenarios.html#sc-hours-remind">Напоминание — прошло 4 рабочих часа и больше (пятница 9 + понедельник 2)</a>; <a href="scenarios.html#sc-hours-remind-early">Рано напоминать — выходные не в счёт (пятница 2 + понедельник 1)</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ workHoursBetween(self.remindedAt, now) &gt;= 4</td>
+<td>1: <a href="scenarios.html#sc-hours-remind">Напоминание — прошло 4 рабочих часа и больше (пятница 9 + понедельник 2)</a></td>
+<td>1: <a href="scenarios.html#sc-hours-remind-early">Рано напоминать — выходные не в счёт (пятница 2 + понедельник 1)</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="remindlater">RemindLater</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -4432,6 +4881,32 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>now &gt;= atTime(date(now), &#39;07:00&#39;) &amp;&amp; now &lt; atTime(date(now), &#39;22:00&#39;)</td>
+<td>1: <a href="scenarios.html#sc-hours-remind-later">Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a></td>
+<td>1: <a href="scenarios.html#sc-hours-remind-later-quiet">В 22:00 откладывать уже нельзя</a></td>
+</tr>
+<tr>
+<td>↳ now &gt;= atTime(date(now), &#39;07:00&#39;)</td>
+<td>2: <a href="scenarios.html#sc-hours-remind-later">Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a>; <a href="scenarios.html#sc-hours-remind-later-quiet">В 22:00 откладывать уже нельзя</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ now &lt; atTime(date(now), &#39;22:00&#39;)</td>
+<td>1: <a href="scenarios.html#sc-hours-remind-later">Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a></td>
+<td>1: <a href="scenarios.html#sc-hours-remind-later-quiet">В 22:00 откладывать уже нельзя</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="shiftdeadline">ShiftDeadline</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -4449,7 +4924,28 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-hours-shift-back">Срок раньше на 36 рабочих часов — через выходные назад</a> · <a href="scenarios.html#sc-hours-shift-none">Без срока — переносить нечего</a></li>
 </ul>
-<h4 id="closeticket">CloseTicket</h4>
+<details class="check-examples"><summary>Исходы условий · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>has(self.deadlineAt)</td>
+<td>1: <a href="scenarios.html#sc-hours-shift-back">Срок раньше на 36 рабочих часов — через выходные назад</a></td>
+<td>1: <a href="scenarios.html#sc-hours-shift-none">Без срока — переносить нечего</a></td>
+</tr>
+<tr>
+<td>иначе</td>
+<td>1: <a href="scenarios.html#sc-hours-shift-none">Без срока — переносить нечего</a></td>
+<td>не требуется</td>
+</tr>
+</tbody></table>
+</div>
+</details><h4 id="closeticket">CloseTicket</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Когда:</strong> «Allocated» → «Closed».</li>
@@ -4681,6 +5177,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.norm &gt;= 100</td>
+<td>1: <a href="scenarios.html#sc-lot-create">Создать партию — вес считается целыми (вагоны × норма в сотых тонны)</a></td>
+<td>1: <a href="scenarios.html#sc-lot-create-too-light">Норма вагона меньше 1,00 т — отказ (ограничение ввода в сотых)</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="setmoisture">SetMoisture</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -4738,6 +5250,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>enough</td>
+<td>1: <a href="scenarios.html#sc-lot-ship">Отгрузить партию не легче заданного веса — событие с весом</a></td>
+<td>1: <a href="scenarios.html#sc-lot-ship-too-light">Партия легче заданного веса — отказ</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h3 id="lot-views"><a id="18-4-представления"></a>18.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="heavylots">HeavyLots</h4>
@@ -4832,7 +5360,23 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Статус — <code>status</code>: начальный «Active», конечные «Sealed».</p>
 <p><a id="read-meter"></a></p>
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет). <strong>Примеры:</strong> <a href="scenarios.html#sc-meter-by-id">Счётчик по id — все целые точно</a></p>
-<h3 id="meter-states"><a id="19-1-статусы"></a>19.1. Статусы</h3>
+<details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>self.reading &gt;= 0</td>
+<td>6: <a href="scenarios.html#sc-meter-install">Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела</a>; <a href="scenarios.html#sc-meter-install-min">Номер у нижнего предела int64</a>; …</td>
+<td>не требуется</td>
+</tr>
+</tbody></table>
+</div>
+</details><h3 id="meter-states"><a id="19-1-статусы"></a>19.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#installmeter">InstallMeter</a> → «Active». Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
 <div class="states">
 <div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="Active">Active</option><option value="Sealed">Sealed</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Clerk">Clerk</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="Meter.InstallMeter">InstallMeter</option><option value="Meter.Seal">Seal</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><button type="button">Сбросить</button><output></output></div>
@@ -4955,6 +5499,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.reading &gt;= 0</td>
+<td>2: <a href="scenarios.html#sc-meter-install">Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела</a>; <a href="scenarios.html#sc-meter-install-min">Номер у нижнего предела int64</a></td>
+<td>1: <a href="scenarios.html#sc-meter-install-negative">Отрицательное показание при установке — отказ</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="read">Read</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -5013,6 +5573,27 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.delta &gt;= 0</td>
+<td>4: <a href="scenarios.html#sc-meter-read">Снять показание — прирост на единицу за 2^53, отметка и событие</a>; <a href="scenarios.html#sc-meter-read-over-limit">Прирост больше запаса до предела — отказ</a>; …</td>
+<td>1: <a href="scenarios.html#sc-meter-read-negative">Отрицательный прирост — отказ</a></td>
+</tr>
+<tr>
+<td>input.delta &lt;= room</td>
+<td>3: <a href="scenarios.html#sc-meter-read">Снять показание — прирост на единицу за 2^53, отметка и событие</a>; <a href="scenarios.html#sc-meter-read-to-limit">Показание до верхнего предела — можно</a>; …</td>
+<td>1: <a href="scenarios.html#sc-meter-read-over-limit">Прирост больше запаса до предела — отказ</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="seal">Seal</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -5237,6 +5818,47 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 6, показаны не полностью · 6</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo</td>
+<td>1: <a href="scenarios.html#sc-sysdict-update">У системного значения меняется название и порядок</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ !has(input.validFrom)</td>
+<td>1: <a href="scenarios.html#sc-sysdict-update">У системного значения меняется название и порядок</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validFrom)</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-sysdict-update">У системного значения меняется название и порядок</a></td>
+</tr>
+<tr>
+<td>↳ !has(input.validTo)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validTo)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ input.validFrom &lt;= input.validTo</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="setdictcasekindactive"><a id="действует-не-действует-setdictcasekindactive"></a>Действует / не действует · <code>SetDictCaseKindActive</code></h4>
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
@@ -5255,7 +5877,33 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-sysdict-deactivate">Системное значение отключается и включается</a></li>
 </ul>
-<h3 id="dictcasekind-views"><a id="20-4-представления"></a>20.4. Представления</h3>
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.active</td>
+<td>1: <a href="scenarios.html#sc-sysdict-deactivate">Системное значение отключается и включается</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td>!input.active</td>
+<td>—</td>
+<td>не требуется</td>
+</tr>
+<tr>
+<td>↳ input.active</td>
+<td>не требуется</td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div>
+</details><h3 id="dictcasekind-views"><a id="20-4-представления"></a>20.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="dictcasekindlist">DictCaseKindList</h4>
 <p>Все значения справочника — по порядку, затем по коду.</p>
@@ -5453,6 +6101,47 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><details class="check-examples"><summary>Исходы условий · 6, показаны не полностью · 6</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ !has(input.validFrom)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validFrom)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ !has(input.validTo)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.validTo)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ input.validFrom &lt;= input.validTo</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="setdictchannelactive"><a id="используется-не-используется-setdictchannelactive"></a>Используется / не используется · <code>SetDictChannelActive</code></h4>
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
@@ -5471,7 +6160,33 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<h3 id="dictchannel-views"><a id="21-4-представления"></a>21.4. Представления</h3>
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.active</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>!input.active</td>
+<td>—</td>
+<td>не требуется</td>
+</tr>
+<tr>
+<td>↳ input.active</td>
+<td>не требуется</td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div>
+</details><h3 id="dictchannel-views"><a id="21-4-представления"></a>21.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="dictchannellist">DictChannelList</h4>
 <p>Все значения справочника — по порядку, затем по коду.</p>

@@ -91,7 +91,7 @@ const scLink = ({ sc, md, step }: { sc: Scenario; md: string; step?: number }) =
 
 // diff сравнивает тексты модели независимо от фактического покрытия сегодняшними сценариями.
 // Один прогон сценариев: проверки и исполненные ветки (свидетельства переходов, 1.27).
-const run = navigation ? scenarioEvidence(ir, loaded) : undefined;
+const run = navigation ? scenarioEvidence(ir, loaded, undefined, true) : undefined;
 const examplesFor = run ? checkExamples(ir, loaded, run) : () => [];
 const witnesses = run ? transitionIndex(run.facts, loaded) : undefined;
 // достижимость — выводы specscript analyze; в книге — вместе со свидетельствами текущего проекта

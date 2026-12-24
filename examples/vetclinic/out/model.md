@@ -353,6 +353,22 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 7, показаны не полностью · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.code.matches('^\[a-z\]\[a-z0-9\_\]\*$') | 3: [Администратор добавляет породу](scenarios.md#sc-dict-breed-create); [Порода может действовать ровно один день](scenarios.md#sc-dict-breed-one-day); … | 1: [Код породы — латиницей](scenarios.md#sc-dict-breed-code) |
+| \!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo | 2: [Администратор добавляет породу](scenarios.md#sc-dict-breed-create); [Порода может действовать ровно один день](scenarios.md#sc-dict-breed-one-day) | 1: [Порода — «действует по» не раньше «действует с»](scenarios.md#sc-dict-breed-period-reversed) |
+| ↳ \!has(input.validFrom) | 1: [Администратор добавляет породу](scenarios.md#sc-dict-breed-create) | 2: [Порода может действовать ровно один день](scenarios.md#sc-dict-breed-one-day); [Порода — «действует по» не раньше «действует с»](scenarios.md#sc-dict-breed-period-reversed) |
+| ↳ ↳ has(input.validFrom) | 2: [Порода может действовать ровно один день](scenarios.md#sc-dict-breed-one-day); [Порода — «действует по» не раньше «действует с»](scenarios.md#sc-dict-breed-period-reversed) | 1: [Администратор добавляет породу](scenarios.md#sc-dict-breed-create) |
+| ↳ \!has(input.validTo) | — | 2: [Порода может действовать ровно один день](scenarios.md#sc-dict-breed-one-day); [Порода — «действует по» не раньше «действует с»](scenarios.md#sc-dict-breed-period-reversed) |
+| ↳ ↳ has(input.validTo) | 2: [Порода может действовать ровно один день](scenarios.md#sc-dict-breed-one-day); [Порода — «действует по» не раньше «действует с»](scenarios.md#sc-dict-breed-period-reversed) | — |
+| ↳ input.validFrom &lt;= input.validTo | 1: [Порода может действовать ровно один день](scenarios.md#sc-dict-breed-one-day) | 1: [Порода — «действует по» не раньше «действует с»](scenarios.md#sc-dict-breed-period-reversed) |
+
+</details>
+
 <a id="updatebreed"></a>
 
 #### Исправить значение · `UpdateBreed`
@@ -379,6 +395,21 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 6, показаны не полностью · 6</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| \!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo | — | — |
+| ↳ \!has(input.validFrom) | — | — |
+| ↳ ↳ has(input.validFrom) | — | — |
+| ↳ \!has(input.validTo) | — | — |
+| ↳ ↳ has(input.validTo) | — | — |
+| ↳ input.validFrom &lt;= input.validTo | — | — |
+
+</details>
+
 <a id="setbreedactive"></a>
 
 #### Действует / не действует · `SetBreedActive`
@@ -395,6 +426,18 @@ stateDiagram-v2
    - переходы: [действует → не действует](#breed-states "fsm-Breed-edge-1"), [не действует → действует](#breed-states "fsm-Breed-edge-2")
    - колонки: [`dict_breed.is_active`](schema.md#t-dict_breed "erc-dict_breed-is_active")
 - **Примеров нет.**
+
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.active | — | — |
+| \!input.active | — | не требуется |
+| ↳ input.active | не требуется | — |
+
+</details>
 
 <a id="breed-views"></a>
 
@@ -551,6 +594,22 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 7, показаны не полностью · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.code.matches('^\[a-z\]\[a-z0-9\_\]\*$') | 3: [Услуга прейскуранта — с ценой в копейках](scenarios.md#sc-dict-service-price); [Услуга прейскуранта может действовать ровно один день](scenarios.md#sc-dict-service-price-one-day); … | 1: [Код услуги — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-dict-service-price-code-invalid) |
+| \!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo | 2: [Услуга прейскуранта — с ценой в копейках](scenarios.md#sc-dict-service-price); [Услуга прейскуранта может действовать ровно один день](scenarios.md#sc-dict-service-price-one-day) | 1: [Услуга прейскуранта — «действует по» не раньше «действует с»](scenarios.md#sc-dict-service-price-period-reversed) |
+| ↳ \!has(input.validFrom) | 1: [Услуга прейскуранта — с ценой в копейках](scenarios.md#sc-dict-service-price) | 2: [Услуга прейскуранта может действовать ровно один день](scenarios.md#sc-dict-service-price-one-day); [Услуга прейскуранта — «действует по» не раньше «действует с»](scenarios.md#sc-dict-service-price-period-reversed) |
+| ↳ ↳ has(input.validFrom) | 2: [Услуга прейскуранта может действовать ровно один день](scenarios.md#sc-dict-service-price-one-day); [Услуга прейскуранта — «действует по» не раньше «действует с»](scenarios.md#sc-dict-service-price-period-reversed) | 1: [Услуга прейскуранта — с ценой в копейках](scenarios.md#sc-dict-service-price) |
+| ↳ \!has(input.validTo) | — | 2: [Услуга прейскуранта может действовать ровно один день](scenarios.md#sc-dict-service-price-one-day); [Услуга прейскуранта — «действует по» не раньше «действует с»](scenarios.md#sc-dict-service-price-period-reversed) |
+| ↳ ↳ has(input.validTo) | 2: [Услуга прейскуранта может действовать ровно один день](scenarios.md#sc-dict-service-price-one-day); [Услуга прейскуранта — «действует по» не раньше «действует с»](scenarios.md#sc-dict-service-price-period-reversed) | — |
+| ↳ input.validFrom &lt;= input.validTo | 1: [Услуга прейскуранта может действовать ровно один день](scenarios.md#sc-dict-service-price-one-day) | 1: [Услуга прейскуранта — «действует по» не раньше «действует с»](scenarios.md#sc-dict-service-price-period-reversed) |
+
+</details>
+
 <a id="updatepriceitem"></a>
 
 #### Исправить значение · `UpdatePriceItem`
@@ -577,6 +636,21 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 6, показаны не полностью · 6</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| \!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo | — | — |
+| ↳ \!has(input.validFrom) | — | — |
+| ↳ ↳ has(input.validFrom) | — | — |
+| ↳ \!has(input.validTo) | — | — |
+| ↳ ↳ has(input.validTo) | — | — |
+| ↳ input.validFrom &lt;= input.validTo | — | — |
+
+</details>
+
 <a id="setpriceitemactive"></a>
 
 #### Действует / не действует · `SetPriceItemActive`
@@ -593,6 +667,18 @@ stateDiagram-v2
    - переходы: [действует → не действует](#priceitem-states "fsm-PriceItem-edge-1"), [не действует → действует](#priceitem-states "fsm-PriceItem-edge-2")
    - колонки: [`dict_service.is_active`](schema.md#t-dict_service "erc-dict_service-is_active")
 - **Примеров нет.**
+
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.active | — | — |
+| \!input.active | — | не требуется |
+| ↳ input.active | не требуется | — |
+
+</details>
 
 <a id="priceitem-views"></a>
 
@@ -739,6 +825,22 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 7, показаны не полностью · 7</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.code.matches('^\[a-z\]\[a-z0-9\_\]\*$') | — | — |
+| \!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo | — | — |
+| ↳ \!has(input.validFrom) | — | — |
+| ↳ ↳ has(input.validFrom) | — | — |
+| ↳ \!has(input.validTo) | — | — |
+| ↳ ↳ has(input.validTo) | — | — |
+| ↳ input.validFrom &lt;= input.validTo | — | — |
+
+</details>
+
 <a id="updatediagnosis"></a>
 
 #### Исправить значение · `UpdateDiagnosis`
@@ -765,6 +867,21 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 6, показаны не полностью · 6</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| \!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo | — | — |
+| ↳ \!has(input.validFrom) | — | — |
+| ↳ ↳ has(input.validFrom) | — | — |
+| ↳ \!has(input.validTo) | — | — |
+| ↳ ↳ has(input.validTo) | — | — |
+| ↳ input.validFrom &lt;= input.validTo | — | — |
+
+</details>
+
 <a id="setdiagnosisactive"></a>
 
 #### Действует / не действует · `SetDiagnosisActive`
@@ -781,6 +898,18 @@ stateDiagram-v2
    - переходы: [действует → не действует](#diagnosis-states "fsm-Diagnosis-edge-1"), [не действует → действует](#diagnosis-states "fsm-Diagnosis-edge-2")
    - колонки: [`dict_diagnosis.is_active`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-is_active")
 - **Примеров нет.**
+
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.active | — | — |
+| \!input.active | — | не требуется |
+| ↳ input.active | не требуется | — |
+
+</details>
 
 <a id="diagnosis-views"></a>
 
@@ -926,6 +1055,22 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 7, показаны не полностью · 7</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.code.matches('^\[a-z\]\[a-z0-9\_\]\*$') | — | — |
+| \!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo | — | — |
+| ↳ \!has(input.validFrom) | — | — |
+| ↳ ↳ has(input.validFrom) | — | — |
+| ↳ \!has(input.validTo) | — | — |
+| ↳ ↳ has(input.validTo) | — | — |
+| ↳ input.validFrom &lt;= input.validTo | — | — |
+
+</details>
+
 <a id="updatevaccine"></a>
 
 #### Исправить значение · `UpdateVaccine`
@@ -952,6 +1097,21 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 6, показаны не полностью · 6</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| \!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo | — | — |
+| ↳ \!has(input.validFrom) | — | — |
+| ↳ ↳ has(input.validFrom) | — | — |
+| ↳ \!has(input.validTo) | — | — |
+| ↳ ↳ has(input.validTo) | — | — |
+| ↳ input.validFrom &lt;= input.validTo | — | — |
+
+</details>
+
 <a id="setvaccineactive"></a>
 
 #### Действует / не действует · `SetVaccineActive`
@@ -968,6 +1128,18 @@ stateDiagram-v2
    - переходы: [действует → не действует](#vaccine-states "fsm-Vaccine-edge-1"), [не действует → действует](#vaccine-states "fsm-Vaccine-edge-2")
    - колонки: [`dict_vaccine.is_active`](schema.md#t-dict_vaccine "erc-dict_vaccine-is_active")
 - **Примеров нет.**
+
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.active | — | — |
+| \!input.active | — | не требуется |
+| ↳ input.active | не требуется | — |
+
+</details>
 
 <a id="vaccine-views"></a>
 
@@ -1014,6 +1186,16 @@ stateDiagram-v2
 <a id="read-staff"></a>
 
 **Кто видит по id:** администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом (правила чтения нет).
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| self.status == 'Dismissed') == has(self.dismissedOn) | 12: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); … | не требуется |
+
+</details>
 
 **Записи не удаляются** (@noDelete): удаление запрещено и в базе.
 
@@ -1119,6 +1301,17 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.employeeId.matches("^\[0-9\]{4,8}$") | 3: [Принять врача на работу](scenarios.md#sc-staff-hire); [Без имени сотрудника на работу не принимают](scenarios.md#sc-staff-hire-name-empty); … | 1: [Табельный номер — 4–8 цифр](scenarios.md#sc-staff-hire-id) |
+| size(input.name) &gt; 0 | 2: [Принять врача на работу](scenarios.md#sc-staff-hire); [Табельный номер занят](scenarios.md#sc-staff-hire-twice) | 1: [Без имени сотрудника на работу не принимают](scenarios.md#sc-staff-hire-name-empty) |
+
+</details>
+
 <a id="changeposition"></a>
 
 #### Сменить должность · `ChangePosition`
@@ -1214,6 +1407,19 @@ stateDiagram-v2
     - [Владелец открывает свою запись](scenarios.md#sc-owner-read-self)
   - **Отказ на этом условии · 1**
     - [Чужая запись владельца для него не существует](scenarios.md#sc-owner-read-other)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 4, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| ownRecord | 1: [Владелец открывает свою запись](scenarios.md#sc-owner-read-self) | 1: [Чужая запись владельца для него не существует](scenarios.md#sc-owner-read-other) |
+| ↳ actor.role \!= 'Owner' | — | 2: [Чужая запись владельца для него не существует](scenarios.md#sc-owner-read-other); [Владелец открывает свою запись](scenarios.md#sc-owner-read-self) |
+| ↳ self.id == actor.id | 1: [Владелец открывает свою запись](scenarios.md#sc-owner-read-self) | 1: [Чужая запись владельца для него не существует](scenarios.md#sc-owner-read-other) |
+| self.status == 'Blocked') == has(self.blockReason) | 17: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); … | не требуется |
 
 </details>
 
@@ -1346,6 +1552,21 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 6</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.name) &gt; 0 | 5: [Зарегистрировать владельца](scenarios.md#sc-owner-register); [Email — с @ и доменом](scenarios.md#sc-owner-register-email); … | 1: [Регистрация владельца без имени — отказ](scenarios.md#sc-owner-register-empty-name) |
+| input.phone.matches("^\\\\+7\[0-9\]{10}$") | 4: [Зарегистрировать владельца](scenarios.md#sc-owner-register); [Email — с @ и доменом](scenarios.md#sc-owner-register-email); … | 1: [Телефон владельца — в формате +7XXXXXXXXXX](scenarios.md#sc-owner-register-phone-invalid) |
+| \!has(input.email) \|\| input.email.matches("^\[^@ \]+@\[^@ .\]+\[.\]\[^@ \]+$") | 3: [Зарегистрировать владельца](scenarios.md#sc-owner-register); [Email — по желанию](scenarios.md#sc-owner-register-no-email); … | 1: [Email — с @ и доменом](scenarios.md#sc-owner-register-email) |
+| ↳ \!has(input.email) | 2: [Email — по желанию](scenarios.md#sc-owner-register-no-email); [Телефон уже у другого владельца](scenarios.md#sc-owner-register-phone-taken) | 2: [Зарегистрировать владельца](scenarios.md#sc-owner-register); [Email — с @ и доменом](scenarios.md#sc-owner-register-email) |
+| ↳ ↳ has(input.email) | 2: [Зарегистрировать владельца](scenarios.md#sc-owner-register); [Email — с @ и доменом](scenarios.md#sc-owner-register-email) | 2: [Email — по желанию](scenarios.md#sc-owner-register-no-email); [Телефон уже у другого владельца](scenarios.md#sc-owner-register-phone-taken) |
+| ↳ input.email.matches("^\[^@ \]+@\[^@ .\]+\[.\]\[^@ \]+$") | 1: [Зарегистрировать владельца](scenarios.md#sc-owner-register) | 1: [Email — с @ и доменом](scenarios.md#sc-owner-register-email) |
+
+</details>
+
 <a id="updatecontacts"></a>
 
 #### Изменить контакты · `UpdateContacts`
@@ -1403,6 +1624,24 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 9, показаны не полностью · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.name) &gt; 0 | 5: [Заблокированный владелец меняет свои контакты](scenarios.md#sc-owner-contacts-blocked); [Email без «@» владелец не сохраняет](scenarios.md#sc-owner-contacts-email-invalid); … | 1: [Имя владельца не стирают](scenarios.md#sc-owner-contacts-name-empty) |
+| input.phone.matches("^\\\\+7\[0-9\]{10}$") | 4: [Заблокированный владелец меняет свои контакты](scenarios.md#sc-owner-contacts-blocked); [Email без «@» владелец не сохраняет](scenarios.md#sc-owner-contacts-email-invalid); … | 1: [Новый телефон владельца — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-owner-contacts-phone-invalid) |
+| \!has(input.email) \|\| input.email.matches("^\[^@ \]+@\[^@ .\]+\[.\]\[^@ \]+$") | 3: [Заблокированный владелец меняет свои контакты](scenarios.md#sc-owner-contacts-blocked); [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other); … | 1: [Email без «@» владелец не сохраняет](scenarios.md#sc-owner-contacts-email-invalid) |
+| ↳ \!has(input.email) | 3: [Заблокированный владелец меняет свои контакты](scenarios.md#sc-owner-contacts-blocked); [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other); … | 1: [Email без «@» владелец не сохраняет](scenarios.md#sc-owner-contacts-email-invalid) |
+| ↳ ↳ has(input.email) | 1: [Email без «@» владелец не сохраняет](scenarios.md#sc-owner-contacts-email-invalid) | 3: [Заблокированный владелец меняет свои контакты](scenarios.md#sc-owner-contacts-blocked); [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other); … |
+| ↳ input.email.matches("^\[^@ \]+@\[^@ .\]+\[.\]\[^@ \]+$") | — | 1: [Email без «@» владелец не сохраняет](scenarios.md#sc-owner-contacts-email-invalid) |
+| ownRecord | 2: [Заблокированный владелец меняет свои контакты](scenarios.md#sc-owner-contacts-blocked); [Владелец меняет свои контакты](scenarios.md#sc-owner-contacts-self) | 1: [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other) |
+| ↳ actor.role \!= 'Owner' | — | 3: [Заблокированный владелец меняет свои контакты](scenarios.md#sc-owner-contacts-blocked); [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other); … |
+| ↳ self.id == actor.id | 2: [Заблокированный владелец меняет свои контакты](scenarios.md#sc-owner-contacts-blocked); [Владелец меняет свои контакты](scenarios.md#sc-owner-contacts-self) | 1: [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other) |
+
+</details>
+
 <a id="addpet"></a>
 
 #### Завести питомца · `AddPet`
@@ -1451,6 +1690,23 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 8, показаны не полностью · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.name) &gt; 0 | 3: [Владелец заводит питомца](scenarios.md#sc-pet-add); [Порода — того же вида](scenarios.md#sc-pet-add-breed-species); … | 1: [Питомца без клички не добавляют](scenarios.md#sc-pet-add-name-empty) |
+| ownRecord | 2: [Владелец заводит питомца](scenarios.md#sc-pet-add); [Порода — того же вида](scenarios.md#sc-pet-add-breed-species) | 1: [Владелец не заводит питомца другому](scenarios.md#sc-pet-add-other) |
+| ↳ actor.role \!= 'Owner' | 1: [Порода — того же вида](scenarios.md#sc-pet-add-breed-species) | 2: [Владелец заводит питомца](scenarios.md#sc-pet-add); [Владелец не заводит питомца другому](scenarios.md#sc-pet-add-other) |
+| ↳ self.id == actor.id | 1: [Владелец заводит питомца](scenarios.md#sc-pet-add) | 1: [Владелец не заводит питомца другому](scenarios.md#sc-pet-add-other) |
+| \!has(input.breedCode) \|\| breed.species == input.species | 1: [Владелец заводит питомца](scenarios.md#sc-pet-add) | 1: [Порода — того же вида](scenarios.md#sc-pet-add-breed-species) |
+| ↳ \!has(input.breedCode) | — | 2: [Владелец заводит питомца](scenarios.md#sc-pet-add); [Порода — того же вида](scenarios.md#sc-pet-add-breed-species) |
+| ↳ ↳ has(input.breedCode) | 2: [Владелец заводит питомца](scenarios.md#sc-pet-add); [Порода — того же вида](scenarios.md#sc-pet-add-breed-species) | — |
+| ↳ breed.species == input.species | 1: [Владелец заводит питомца](scenarios.md#sc-pet-add) | 1: [Порода — того же вида](scenarios.md#sc-pet-add-breed-species) |
+
+</details>
+
 <a id="block"></a>
 
 #### Заблокировать · `Block`
@@ -1476,6 +1732,16 @@ stateDiagram-v2
     - [Управляющий блокирует владельца](scenarios.md#sc-owner-block)
   - **Отказ на этом условии · 1**
     - [Владельца блокируют только с причиной](scenarios.md#sc-owner-block-reason-empty)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.reason) &gt; 0 | 1: [Управляющий блокирует владельца](scenarios.md#sc-owner-block) | 1: [Владельца блокируют только с причиной](scenarios.md#sc-owner-block-reason-empty) |
 
 </details>
 
@@ -1539,6 +1805,16 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.q) &gt; 0 | 2: [Регистратура находит владельца по части ФИО и телефона — в любом порядке и регистре](scenarios.md#sc-owner-find-words); [Поиск по фамилии — все подходящие, по ФИО](scenarios.md#sc-owner-find-words-many) | 1: [Пустой запрос — ошибка](scenarios.md#sc-owner-find-empty) |
+
+</details>
+
 <a id="owner-invariants"></a>
 
 ### 6.6. Инварианты
@@ -1586,6 +1862,40 @@ stateDiagram-v2
   - **Отказ на этом условии · 2**
     - [Регистратор другого филиала не видит счёт](scenarios.md#sc-inv-read-other-clinic)
     - [Чужой счёт для владельца не существует](scenarios.md#sc-inv-read-other-owner)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 25, показаны не полностью · 7</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| canSee | 2: [Оплата по частям с отказом посередине — счёт оплачен, шаг 4](scenarios.md#sc-inv-pay-flow.4); [Владелец открывает свой счёт](scenarios.md#sc-inv-read-owner) | 2: [Регистратор другого филиала не видит счёт](scenarios.md#sc-inv-read-other-clinic); [Чужой счёт для владельца не существует](scenarios.md#sc-inv-read-other-owner) |
+| ↳ actor.role == 'Owner' | 2: [Чужой счёт для владельца не существует](scenarios.md#sc-inv-read-other-owner); [Владелец открывает свой счёт](scenarios.md#sc-inv-read-owner) | 2: [Оплата по частям с отказом посередине — счёт оплачен, шаг 4](scenarios.md#sc-inv-pay-flow.4); [Регистратор другого филиала не видит счёт](scenarios.md#sc-inv-read-other-clinic) |
+| ↳ self.ownerId == actor.id | 1: [Владелец открывает свой счёт](scenarios.md#sc-inv-read-owner) | 1: [Чужой счёт для владельца не существует](scenarios.md#sc-inv-read-other-owner) |
+| ↳ actor.role == 'Admin' \|\| clinicDesk | 1: [Оплата по частям с отказом посередине — счёт оплачен, шаг 4](scenarios.md#sc-inv-pay-flow.4) | 1: [Регистратор другого филиала не видит счёт](scenarios.md#sc-inv-read-other-clinic) |
+| ↳ ↳ actor.role == 'Admin' | — | 2: [Оплата по частям с отказом посередине — счёт оплачен, шаг 4](scenarios.md#sc-inv-pay-flow.4); [Регистратор другого филиала не видит счёт](scenarios.md#sc-inv-read-other-clinic) |
+| ↳ ↳ clinicDesk | 1: [Оплата по частям с отказом посередине — счёт оплачен, шаг 4](scenarios.md#sc-inv-pay-flow.4) | 1: [Регистратор другого филиала не видит счёт](scenarios.md#sc-inv-read-other-clinic) |
+| ↳ ↳ ↳ actor.id in clinic.receptionistIds | 1: [Оплата по частям с отказом посередине — счёт оплачен, шаг 4](scenarios.md#sc-inv-pay-flow.4) | 1: [Регистратор другого филиала не видит счёт](scenarios.md#sc-inv-read-other-clinic) |
+| ↳ ↳ ↳ actor.id in clinic.managerIds | — | 1: [Регистратор другого филиала не видит счёт](scenarios.md#sc-inv-read-other-clinic) |
+| self.total == sum(self.lines.map(l, l.price)) | 18: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
+| self.paid == sum(self.payments.map(p, p.amount)) | 18: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
+| self.paid &lt;= self.total | 18: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
+| \!(self.status in \['Issued', 'Cancelled'\]) \|\| self.paid == 0 | 18: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
+| ↳ \!(self.status in \['Issued', 'Cancelled'\] | 16: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); … | 2: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete) |
+| ↳ ↳ self.status in \['Issued', 'Cancelled'\] | 2: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete) | 16: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); … |
+| ↳ self.paid == 0 | 2: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete) | — |
+| self.status \!= 'PartiallyPaid' \|\| (self.paid &gt; 0 && self.paid &lt; self.total | 18: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
+| ↳ self.status \!= 'PartiallyPaid' | 11: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); … | 7: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck); … |
+| ↳ self.paid &gt; 0 && self.paid &lt; self.total | 7: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck); … | — |
+| ↳ ↳ self.paid &gt; 0 | 7: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck); … | — |
+| ↳ ↳ self.paid &lt; self.total | 7: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck); … | — |
+| self.status \!= 'Paid' \|\| self.paid == self.total | 18: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
+| ↳ self.status \!= 'Paid' | 11: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | 7: [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); [Страховая покрывает весь счёт — он сразу оплачен](scenarios.md#sc-inv-insurance-whole); … |
+| ↳ self.paid == self.total | 7: [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); [Страховая покрывает весь счёт — он сразу оплачен](scenarios.md#sc-inv-insurance-whole); … | — |
+| self.status == 'Cancelled') == has(self.cancelReason) | 18: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
+| self.status == 'Refunded') == has(self.refundReason) | 18: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
 
 </details>
 
@@ -1800,6 +2110,23 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 8</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.amount &gt;= 1 | 15: [Больше остатка заплатить нельзя](scenarios.md#sc-inv-overpay); [Переплата наличными больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit); … | 1: [Сумма платежа — больше нуля](scenarios.md#sc-inv-pay-zero) |
+| clinicDesk | 14: [Больше остатка заплатить нельзя](scenarios.md#sc-inv-overpay); [Переплата наличными больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit); … | 1: [Регистратура другого филиала оплату не принимает](scenarios.md#sc-inv-pay-other-clinic) |
+| ↳ actor.id in clinic.receptionistIds | 13: [Больше остатка заплатить нельзя](scenarios.md#sc-inv-overpay); [Переплата наличными больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit); … | 2: [Вся сумма сразу — счёт оплачен](scenarios.md#sc-inv-pay-full); [Регистратура другого филиала оплату не принимает](scenarios.md#sc-inv-pay-other-clinic) |
+| ↳ actor.id in clinic.managerIds | 1: [Вся сумма сразу — счёт оплачен](scenarios.md#sc-inv-pay-full) | 1: [Регистратура другого филиала оплату не принимает](scenarios.md#sc-inv-pay-other-clinic) |
+| input.method \!= 'Insurance' | 13: [Больше остатка заплатить нельзя](scenarios.md#sc-inv-overpay); [Переплата наличными больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit); … | 1: [Страховкой — отдельной командой, с полисом](scenarios.md#sc-inv-pay-insurance-method) |
+| withinChange | 9: [Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change); [Переплата до 100 ₽ картой — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change-card); … | 4: [Больше остатка заплатить нельзя](scenarios.md#sc-inv-overpay); [Переплата наличными больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit); … |
+| coversRest | 5: [Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change); [Переплата до 100 ₽ картой — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change-card); … | 4: [Оплата по частям с отказом посередине — счёт оплачен, шаг 1](scenarios.md#sc-inv-pay-flow.1); [Оплата в 1 копейку принимается — счёт частично оплачен](scenarios.md#sc-inv-pay-min); … |
+| иначе | 4: [Оплата по частям с отказом посередине — счёт оплачен, шаг 1](scenarios.md#sc-inv-pay-flow.1); [Оплата в 1 копейку принимается — счёт частично оплачен](scenarios.md#sc-inv-pay-min); … | не требуется |
+
+</details>
+
 <a id="paybyinsurance"></a>
 
 #### Оплатить страховкой · `PayByInsurance`
@@ -1903,6 +2230,26 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 11, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.policyNumber) &gt; 0 | 10: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied); … | 1: [Страховая оплата — только с номером полиса](scenarios.md#sc-inv-insurance-policy-empty) |
+| input.amount &gt;= 1 | 9: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied); … | 1: [Страховую оплату на 0 ₽ не принимают](scenarios.md#sc-inv-insurance-zero) |
+| clinicDesk | 8: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied); … | 1: [Страховую оплату проводит регистратура своего филиала](scenarios.md#sc-inv-insurance-other-clinic) |
+| ↳ actor.id in clinic.receptionistIds | 8: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied); … | 1: [Страховую оплату проводит регистратура своего филиала](scenarios.md#sc-inv-insurance-other-clinic) |
+| ↳ actor.id in clinic.managerIds | — | 1: [Страховую оплату проводит регистратура своего филиала](scenarios.md#sc-inv-insurance-other-clinic) |
+| \!has(self.insurancePolicy) | 7: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied); … | 1: [Страховку по счёту применяют один раз](scenarios.md#sc-inv-insurance-twice) |
+| ↳ has(self.insurancePolicy) | 1: [Страховку по счёту применяют один раз](scenarios.md#sc-inv-insurance-twice) | 7: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied); … |
+| self.paid + input.amount &lt;= self.total | 6: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied); … | 1: [Страховкой — не больше остатка](scenarios.md#sc-inv-insurance-overpay) |
+| insuranceCovers(self, input.policyNumber, input.amount) | 5: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); … | 1: [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied) |
+| self.paid + input.amount == self.total | 2: [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); [Страховая покрывает весь счёт — он сразу оплачен](scenarios.md#sc-inv-insurance-whole) | 3: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck); … |
+| иначе | 3: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck); … | не требуется |
+
+</details>
+
 <a id="cancelinvoice"></a>
 
 #### Отменить счёт · `CancelInvoice`
@@ -1939,6 +2286,17 @@ stateDiagram-v2
     - [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel)
   - **Отказ на этом условии · 1**
     - [Управляющий другого филиала счёт не отменит](scenarios.md#sc-inv-cancel-other-clinic)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.reason) &gt; 0 | 2: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Управляющий другого филиала счёт не отменит](scenarios.md#sc-inv-cancel-other-clinic) | 1: [Счёт отменяют только с причиной](scenarios.md#sc-inv-cancel-reason-empty) |
+| clinicManager | 1: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel) | 1: [Управляющий другого филиала счёт не отменит](scenarios.md#sc-inv-cancel-other-clinic) |
 
 </details>
 
@@ -1983,6 +2341,17 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.reason) &gt; 0 | 3: [Возврат оплаченного счёта — целиком](scenarios.md#sc-inv-refund); [Управляющий другого филиала возврат не делает](scenarios.md#sc-inv-refund-other-clinic); … | 1: [Возврат без причины — отказ](scenarios.md#sc-inv-refund-empty-reason) |
+| clinicManager | 2: [Возврат оплаченного счёта — целиком](scenarios.md#sc-inv-refund); [Частично оплаченный — возвращается всё оплаченное](scenarios.md#sc-inv-refund-partly-paid) | 1: [Управляющий другого филиала возврат не делает](scenarios.md#sc-inv-refund-other-clinic) |
+
+</details>
+
 <a id="invoice-views"></a>
 
 ### 7.5. Представления
@@ -2015,6 +2384,18 @@ stateDiagram-v2
     - [Счета можно упорядочить по сумме — крупные первыми](scenarios.md#sc-inv-of-owner-by-sum)
   - **Отказ на этом условии · 1**
     - [Чужие счета владелец не видит](scenarios.md#sc-inv-of-owner-other)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| actor.role \!= 'Owner' \|\| input.ownerId == actor.id | 2: [Владелец видит свои счета — последние первыми](scenarios.md#sc-inv-of-owner); [Счета можно упорядочить по сумме — крупные первыми](scenarios.md#sc-inv-of-owner-by-sum) | 1: [Чужие счета владелец не видит](scenarios.md#sc-inv-of-owner-other) |
+| ↳ actor.role \!= 'Owner' | — | 3: [Владелец видит свои счета — последние первыми](scenarios.md#sc-inv-of-owner); [Счета можно упорядочить по сумме — крупные первыми](scenarios.md#sc-inv-of-owner-by-sum); … |
+| ↳ input.ownerId == actor.id | 2: [Владелец видит свои счета — последние первыми](scenarios.md#sc-inv-of-owner); [Счета можно упорядочить по сумме — крупные первыми](scenarios.md#sc-inv-of-owner-by-sum) | 1: [Чужие счета владелец не видит](scenarios.md#sc-inv-of-owner-other) |
 
 </details>
 
@@ -2117,6 +2498,29 @@ stateDiagram-v2
     - [Владелец открывает приём своего питомца](scenarios.md#sc-visit-read-owner)
   - **Отказ на этом условии · 1**
     - [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 14, показаны не полностью · 9</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| canSee | 1: [Владелец открывает приём своего питомца](scenarios.md#sc-visit-read-owner) | 1: [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) |
+| ↳ actor.role == 'Owner' | 1: [Владелец открывает приём своего питомца](scenarios.md#sc-visit-read-owner) | 1: [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) |
+| ↳ self.ownerId == actor.id | 1: [Владелец открывает приём своего питомца](scenarios.md#sc-visit-read-owner) | — |
+| ↳ actor.role == 'Admin' \|\| clinicMedic \|\| actor.id in clinic.receptionistIds \|\| actor.id in clinic.managerIds | — | 1: [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) |
+| ↳ ↳ actor.role == 'Admin' | — | 1: [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) |
+| ↳ ↳ clinicMedic | — | 1: [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) |
+| ↳ ↳ ↳ actor.id in clinic.vetIds | — | 1: [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) |
+| ↳ ↳ ↳ actor.id in clinic.nurseIds | — | 1: [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) |
+| ↳ ↳ actor.id in clinic.receptionistIds | — | 1: [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) |
+| ↳ ↳ actor.id in clinic.managerIds | — | 1: [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) |
+| self.status == 'Completed') == has(self.completedAt) | 11: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); … | не требуется |
+| self.status \!= 'Completed' \|\| has(self.examination) | 11: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); … | не требуется |
+| ↳ self.status \!= 'Completed' | 9: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Врач записывает осмотр и диагноз](scenarios.md#sc-visit-exam); … | 2: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services) |
+| ↳ has(self.examination) | 2: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services) | — |
 
 </details>
 
@@ -2245,6 +2649,21 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 6, показаны не полностью · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.examination) &gt; 0 | 3: [Врач записывает осмотр и диагноз](scenarios.md#sc-visit-exam); [Недействующий диагноз не поставить](scenarios.md#sc-visit-exam-inactive-diagnosis); … | 1: [Осмотр без описания не записывают](scenarios.md#sc-visit-exam-empty) |
+| clinicVet | 2: [Врач записывает осмотр и диагноз](scenarios.md#sc-visit-exam); [Недействующий диагноз не поставить](scenarios.md#sc-visit-exam-inactive-diagnosis) | 1: [Осмотр записывает только врач филиала](scenarios.md#sc-visit-exam-nurse) |
+| \!has(input.diagnosisCode) \|\| diagnosis.status == 'Active' | 1: [Врач записывает осмотр и диагноз](scenarios.md#sc-visit-exam) | 1: [Недействующий диагноз не поставить](scenarios.md#sc-visit-exam-inactive-diagnosis) |
+| ↳ \!has(input.diagnosisCode) | — | 2: [Врач записывает осмотр и диагноз](scenarios.md#sc-visit-exam); [Недействующий диагноз не поставить](scenarios.md#sc-visit-exam-inactive-diagnosis) |
+| ↳ ↳ has(input.diagnosisCode) | 2: [Врач записывает осмотр и диагноз](scenarios.md#sc-visit-exam); [Недействующий диагноз не поставить](scenarios.md#sc-visit-exam-inactive-diagnosis) | — |
+| ↳ diagnosis.status == 'Active' | 1: [Врач записывает осмотр и диагноз](scenarios.md#sc-visit-exam) | 1: [Недействующий диагноз не поставить](scenarios.md#sc-visit-exam-inactive-diagnosis) |
+
+</details>
+
 <a id="prescribe"></a>
 
 #### Назначить лечение · `Prescribe`
@@ -2301,6 +2720,19 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 4</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.drug) &gt; 0 | 5: [Врач назначает лечение](scenarios.md#sc-visit-prescribe); [Срок лечения — хотя бы день](scenarios.md#sc-visit-prescribe-days); … | 1: [Назначение без препарата не принимают](scenarios.md#sc-visit-prescribe-drug-empty) |
+| size(input.dosage) &gt; 0 | 4: [Врач назначает лечение](scenarios.md#sc-visit-prescribe); [Срок лечения — хотя бы день](scenarios.md#sc-visit-prescribe-days); … | 1: [Назначение без дозировки не принимают](scenarios.md#sc-visit-prescribe-dosage-empty) |
+| input.days &gt;= 1 | 3: [Врач назначает лечение](scenarios.md#sc-visit-prescribe); [Назначение на 1 день принимается](scenarios.md#sc-visit-prescribe-one-day); … | 1: [Срок лечения — хотя бы день](scenarios.md#sc-visit-prescribe-days) |
+| clinicVet | 2: [Врач назначает лечение](scenarios.md#sc-visit-prescribe); [Назначение на 1 день принимается](scenarios.md#sc-visit-prescribe-one-day) | 1: [Назначает врач своего филиала](scenarios.md#sc-visit-prescribe-other-clinic) |
+
+</details>
+
 <a id="addservice"></a>
 
 #### Добавить услугу · `AddService`
@@ -2346,6 +2778,21 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 6</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| clinicMedic | 3: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive); … | 1: [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic) |
+| ↳ actor.id in clinic.vetIds | 2: [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive); [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) | 2: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic) |
+| ↳ actor.id in clinic.nurseIds | 1: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service) | 1: [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic) |
+| service.status == 'Active' | 2: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) | 1: [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive) |
+| \!(input.serviceCode in self.serviceCodes | 1: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service) | 1: [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) |
+| ↳ input.serviceCode in self.serviceCodes | 1: [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) | 1: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service) |
+
+</details>
+
 <a id="removeservice"></a>
 
 #### Убрать услугу · `RemoveService`
@@ -2378,6 +2825,19 @@ stateDiagram-v2
     - [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service)
   - **Отказ на этом условии · 1**
     - [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 4, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| clinicMedic | 2: [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service); [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent) | 1: [Услугу убирает персонал своего филиала](scenarios.md#sc-visit-remove-service-other-clinic) |
+| ↳ actor.id in clinic.vetIds | 2: [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service); [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent) | 1: [Услугу убирает персонал своего филиала](scenarios.md#sc-visit-remove-service-other-clinic) |
+| ↳ actor.id in clinic.nurseIds | — | 1: [Услугу убирает персонал своего филиала](scenarios.md#sc-visit-remove-service-other-clinic) |
+| input.serviceCode in self.serviceCodes | 1: [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service) | 1: [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent) |
 
 </details>
 
@@ -2432,6 +2892,21 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 6</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| clinicMedic | 5: [Прививка — срок следующей через год, прежняя заменена](scenarios.md#sc-visit-vaccinate); [Прививку сделали до срока — действующая прежняя тоже заменяется](scenarios.md#sc-visit-vaccinate-active); … | 1: [Прививку делает персонал своего филиала](scenarios.md#sc-visit-vaccinate-other-clinic) |
+| ↳ actor.id in clinic.vetIds | 4: [Прививка — срок следующей через год, прежняя заменена](scenarios.md#sc-visit-vaccinate); [Прививку сделали до срока — действующая прежняя тоже заменяется](scenarios.md#sc-visit-vaccinate-active); … | 2: [Интервал прививок — по виду животного, как его задал администратор](scenarios.md#sc-visit-vaccinate-interval); [Прививку делает персонал своего филиала](scenarios.md#sc-visit-vaccinate-other-clinic) |
+| ↳ actor.id in clinic.nurseIds | 1: [Интервал прививок — по виду животного, как его задал администратор](scenarios.md#sc-visit-vaccinate-interval) | 1: [Прививку делает персонал своего филиала](scenarios.md#sc-visit-vaccinate-other-clinic) |
+| vaccine.status == 'Active' | 4: [Прививка — срок следующей через год, прежняя заменена](scenarios.md#sc-visit-vaccinate); [Прививку сделали до срока — действующая прежняя тоже заменяется](scenarios.md#sc-visit-vaccinate-active); … | 1: [Недействующей вакциной не привить](scenarios.md#sc-visit-vaccinate-inactive) |
+| \!(input.vaccineCode in self.vaccineCodes | 3: [Прививка — срок следующей через год, прежняя заменена](scenarios.md#sc-visit-vaccinate); [Прививку сделали до срока — действующая прежняя тоже заменяется](scenarios.md#sc-visit-vaccinate-active); … | 1: [Одной вакциной на приёме — один раз](scenarios.md#sc-visit-vaccinate-twice) |
+| ↳ input.vaccineCode in self.vaccineCodes | 1: [Одной вакциной на приёме — один раз](scenarios.md#sc-visit-vaccinate-twice) | 3: [Прививка — срок следующей через год, прежняя заменена](scenarios.md#sc-visit-vaccinate); [Прививку сделали до срока — действующая прежняя тоже заменяется](scenarios.md#sc-visit-vaccinate-active); … |
+
+</details>
+
 <a id="complete"></a>
 
 #### Завершить приём · `Complete`
@@ -2476,6 +2951,17 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| clinicVet | 5: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); [Без осмотра приём не завершить](scenarios.md#sc-visit-complete-no-exam); … | 1: [Приём завершает врач своего филиала](scenarios.md#sc-visit-complete-other-clinic) |
+| has(self.examination) | 4: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services); … | 1: [Без осмотра приём не завершить](scenarios.md#sc-visit-complete-no-exam) |
+
+</details>
+
 <a id="visit-views"></a>
 
 ### 8.5. Представления
@@ -2506,6 +2992,18 @@ stateDiagram-v2
     - [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history)
   - **Отказ на этом условии · 1**
     - [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| actor.role \!= 'Owner' \|\| pet.ownerId == actor.id | 1: [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history) | 1: [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other) |
+| ↳ actor.role \!= 'Owner' | — | 2: [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history); [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other) |
+| ↳ pet.ownerId == actor.id | 1: [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history) | 1: [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other) |
 
 </details>
 
@@ -2564,6 +3062,19 @@ stateDiagram-v2
     - [Владелец открывает прививку своего питомца](scenarios.md#sc-vacc-read-owner)
   - **Отказ на этом условии · 1**
     - [Чужая прививка для владельца не существует](scenarios.md#sc-vacc-read-other-owner)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 4, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| canSee | 1: [Владелец открывает прививку своего питомца](scenarios.md#sc-vacc-read-owner) | 1: [Чужая прививка для владельца не существует](scenarios.md#sc-vacc-read-other-owner) |
+| ↳ actor.role \!= 'Owner' | — | 2: [Чужая прививка для владельца не существует](scenarios.md#sc-vacc-read-other-owner); [Владелец открывает прививку своего питомца](scenarios.md#sc-vacc-read-owner) |
+| ↳ self.ownerId == actor.id | 1: [Владелец открывает прививку своего питомца](scenarios.md#sc-vacc-read-owner) | 1: [Чужая прививка для владельца не существует](scenarios.md#sc-vacc-read-other-owner) |
+| self.dueOn &gt; self.givenOn | 6: [На следующий день после срока — просрочена](scenarios.md#sc-vacc-overdue); [В день срока — напоминание записаться](scenarios.md#sc-vacc-remind-due); … | не требуется |
 
 </details>
 
@@ -2686,6 +3197,18 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| date(now) &gt;= addDays(self.dueOn, -7) | 2: [За неделю до срока — напоминание](scenarios.md#sc-vacc-remind-soon); [За неделю напоминают один раз](scenarios.md#sc-vacc-remind-soon-twice) | 1: [Раньше чем за неделю не напоминают](scenarios.md#sc-vacc-remind-soon-early) |
+| \!has(self.remindedSoonAt) | 1: [За неделю до срока — напоминание](scenarios.md#sc-vacc-remind-soon) | 1: [За неделю напоминают один раз](scenarios.md#sc-vacc-remind-soon-twice) |
+| ↳ has(self.remindedSoonAt) | 1: [За неделю напоминают один раз](scenarios.md#sc-vacc-remind-soon-twice) | 1: [За неделю до срока — напоминание](scenarios.md#sc-vacc-remind-soon) |
+
+</details>
+
 <a id="reminddue"></a>
 
 #### Напомнить в срок · `RemindDue`
@@ -2723,6 +3246,18 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| date(now) &gt;= self.dueOn | 2: [В день срока — напоминание записаться](scenarios.md#sc-vacc-remind-due); [В срок напоминают один раз](scenarios.md#sc-vacc-remind-due-twice) | 1: [До срока «в срок» не напоминают](scenarios.md#sc-vacc-remind-due-early) |
+| \!has(self.remindedDueAt) | 1: [В день срока — напоминание записаться](scenarios.md#sc-vacc-remind-due) | 1: [В срок напоминают один раз](scenarios.md#sc-vacc-remind-due-twice) |
+| ↳ has(self.remindedDueAt) | 1: [В срок напоминают один раз](scenarios.md#sc-vacc-remind-due-twice) | 1: [В день срока — напоминание записаться](scenarios.md#sc-vacc-remind-due) |
+
+</details>
+
 <a id="markoverdue"></a>
 
 #### Отметить просрочку · `MarkOverdue`
@@ -2750,6 +3285,16 @@ stateDiagram-v2
     - [На следующий день после срока — просрочена](scenarios.md#sc-vacc-overdue)
   - **Отказ на этом условии · 1**
     - [В день срока ещё не просрочена](scenarios.md#sc-vacc-overdue-due-day)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| date(now) &gt; self.dueOn | 1: [На следующий день после срока — просрочена](scenarios.md#sc-vacc-overdue) | 1: [В день срока ещё не просрочена](scenarios.md#sc-vacc-overdue-due-day) |
 
 </details>
 
@@ -2798,6 +3343,18 @@ stateDiagram-v2
     - [Прививки питомца — ближайший срок первым, заменённые не видны](scenarios.md#sc-vacc-pet-list)
   - **Отказ на этом условии · 1**
     - [Прививки чужого питомца владелец не видит](scenarios.md#sc-vacc-pet-list-other)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| actor.role \!= 'Owner' \|\| pet.ownerId == actor.id | 1: [Прививки питомца — ближайший срок первым, заменённые не видны](scenarios.md#sc-vacc-pet-list) | 1: [Прививки чужого питомца владелец не видит](scenarios.md#sc-vacc-pet-list-other) |
+| ↳ actor.role \!= 'Owner' | — | 2: [Прививки питомца — ближайший срок первым, заменённые не видны](scenarios.md#sc-vacc-pet-list); [Прививки чужого питомца владелец не видит](scenarios.md#sc-vacc-pet-list-other) |
+| ↳ pet.ownerId == actor.id | 1: [Прививки питомца — ближайший срок первым, заменённые не видны](scenarios.md#sc-vacc-pet-list) | 1: [Прививки чужого питомца владелец не видит](scenarios.md#sc-vacc-pet-list-other) |
 
 </details>
 
@@ -2884,6 +3441,19 @@ stateDiagram-v2
     - [Владелец открывает своего питомца](scenarios.md#sc-pet-read-own)
   - **Отказ на этом условии · 1**
     - [Чужой питомец для владельца не существует](scenarios.md#sc-pet-read-other)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 4, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| ownPet | 1: [Владелец открывает своего питомца](scenarios.md#sc-pet-read-own) | 1: [Чужой питомец для владельца не существует](scenarios.md#sc-pet-read-other) |
+| ↳ actor.role \!= 'Owner' | — | 2: [Чужой питомец для владельца не существует](scenarios.md#sc-pet-read-other); [Владелец открывает своего питомца](scenarios.md#sc-pet-read-own) |
+| ↳ self.ownerId == actor.id | 1: [Владелец открывает своего питомца](scenarios.md#sc-pet-read-own) | 1: [Чужой питомец для владельца не существует](scenarios.md#sc-pet-read-other) |
+| self.status == 'Deceased') == has(self.diedOn) | 23: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Регистратура подтверждает заявку — владельцу уведомление](scenarios.md#sc-appt-confirm); … | не требуется |
 
 </details>
 
@@ -3004,6 +3574,19 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 4, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.name) &gt; 0 | 2: [Владелец уточняет сведения о питомце](scenarios.md#sc-pet-update); [Чужого питомца владелец не меняет](scenarios.md#sc-pet-update-other) | 1: [Кличку питомца не стирают](scenarios.md#sc-pet-update-name-empty) |
+| ownPet | 1: [Владелец уточняет сведения о питомце](scenarios.md#sc-pet-update) | 1: [Чужого питомца владелец не меняет](scenarios.md#sc-pet-update-other) |
+| ↳ actor.role \!= 'Owner' | — | 2: [Владелец уточняет сведения о питомце](scenarios.md#sc-pet-update); [Чужого питомца владелец не меняет](scenarios.md#sc-pet-update-other) |
+| ↳ self.ownerId == actor.id | 1: [Владелец уточняет сведения о питомце](scenarios.md#sc-pet-update) | 1: [Чужого питомца владелец не меняет](scenarios.md#sc-pet-update-other) |
+
+</details>
+
 <a id="setchip"></a>
 
 #### Записать чип · `SetChip`
@@ -3031,6 +3614,16 @@ stateDiagram-v2
     - [Номер чипа уже у другого питомца](scenarios.md#sc-pet-chip-taken)
   - **Отказ на этом условии · 1**
     - [Номер чипа — 15 цифр](scenarios.md#sc-pet-chip-invalid)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.chipNumber.matches("^\[0-9\]{15}$") | 2: [Врач записывает номер чипа](scenarios.md#sc-pet-chip); [Номер чипа уже у другого питомца](scenarios.md#sc-pet-chip-taken) | 1: [Номер чипа — 15 цифр](scenarios.md#sc-pet-chip-invalid) |
 
 </details>
 
@@ -3069,6 +3662,18 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.allergy) &gt; 0 | 2: [Медсестра добавляет аллергию](scenarios.md#sc-pet-allergy); [Аллергия уже записана](scenarios.md#sc-pet-allergy-known) | 1: [Пустую аллергию не записывают](scenarios.md#sc-pet-allergy-empty) |
+| \!(input.allergy in self.allergies | 1: [Медсестра добавляет аллергию](scenarios.md#sc-pet-allergy) | 1: [Аллергия уже записана](scenarios.md#sc-pet-allergy-known) |
+| ↳ input.allergy in self.allergies | 1: [Аллергия уже записана](scenarios.md#sc-pet-allergy-known) | 1: [Медсестра добавляет аллергию](scenarios.md#sc-pet-allergy) |
+
+</details>
+
 <a id="removeallergy"></a>
 
 #### Убрать аллергию · `RemoveAllergy`
@@ -3094,6 +3699,16 @@ stateDiagram-v2
     - [Врач убирает аллергию](scenarios.md#sc-pet-allergy-remove)
   - **Отказ на этом условии · 1**
     - [Убрать можно только записанную аллергию](scenarios.md#sc-pet-allergy-remove-unknown)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.allergy in self.allergies | 1: [Врач убирает аллергию](scenarios.md#sc-pet-allergy-remove) | 1: [Убрать можно только записанную аллергию](scenarios.md#sc-pet-allergy-remove-unknown) |
 
 </details>
 
@@ -3177,6 +3792,18 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| actor.role \!= 'Owner' \|\| input.ownerId == actor.id | 1: [Владелец видит своих питомцев](scenarios.md#sc-pet-of-owner) | 1: [Чужих питомцев владелец не видит](scenarios.md#sc-pet-of-other-owner) |
+| ↳ actor.role \!= 'Owner' | — | 2: [Чужих питомцев владелец не видит](scenarios.md#sc-pet-of-other-owner); [Владелец видит своих питомцев](scenarios.md#sc-pet-of-owner) |
+| ↳ input.ownerId == actor.id | 1: [Владелец видит своих питомцев](scenarios.md#sc-pet-of-owner) | 1: [Чужих питомцев владелец не видит](scenarios.md#sc-pet-of-other-owner) |
+
+</details>
+
 <a id="petbychip"></a>
 
 #### Питомец по чипу · `PetByChip`
@@ -3243,6 +3870,30 @@ stateDiagram-v2
   - **Отказ на этом условии · 2**
     - [Чужая запись для владельца не существует](scenarios.md#sc-appt-read-other-owner)
     - [Персонал другого филиала запись не видит](scenarios.md#sc-appt-read-staff-other-clinic)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 15, показаны не полностью · 8</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| canSee | 1: [Владелец открывает свою запись](scenarios.md#sc-appt-read-owner) | 2: [Чужая запись для владельца не существует](scenarios.md#sc-appt-read-other-owner); [Персонал другого филиала запись не видит](scenarios.md#sc-appt-read-staff-other-clinic) |
+| ↳ actor.role == 'Owner' | 2: [Чужая запись для владельца не существует](scenarios.md#sc-appt-read-other-owner); [Владелец открывает свою запись](scenarios.md#sc-appt-read-owner) | 1: [Персонал другого филиала запись не видит](scenarios.md#sc-appt-read-staff-other-clinic) |
+| ↳ self.ownerId == actor.id | 1: [Владелец открывает свою запись](scenarios.md#sc-appt-read-owner) | 1: [Чужая запись для владельца не существует](scenarios.md#sc-appt-read-other-owner) |
+| ↳ actor.role == 'Admin' \|\| clinicStaff | — | 1: [Персонал другого филиала запись не видит](scenarios.md#sc-appt-read-staff-other-clinic) |
+| ↳ ↳ actor.role == 'Admin' | — | 1: [Персонал другого филиала запись не видит](scenarios.md#sc-appt-read-staff-other-clinic) |
+| ↳ ↳ clinicStaff | — | 1: [Персонал другого филиала запись не видит](scenarios.md#sc-appt-read-staff-other-clinic) |
+| ↳ ↳ ↳ actor.id in clinic.vetIds | — | 1: [Персонал другого филиала запись не видит](scenarios.md#sc-appt-read-staff-other-clinic) |
+| ↳ ↳ ↳ actor.id in clinic.nurseIds | — | 1: [Персонал другого филиала запись не видит](scenarios.md#sc-appt-read-staff-other-clinic) |
+| ↳ ↳ ↳ actor.id in clinic.receptionistIds | — | 1: [Персонал другого филиала запись не видит](scenarios.md#sc-appt-read-staff-other-clinic) |
+| ↳ ↳ ↳ actor.id in clinic.managerIds | — | 1: [Персонал другого филиала запись не видит](scenarios.md#sc-appt-read-staff-other-clinic) |
+| self.status == 'Cancelled') == has(self.cancelReason) | 26: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … | не требуется |
+| \!(self.status in \['CheckedIn', 'Completed'\]) \|\| has(self.checkedInAt) | 26: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … | не требуется |
+| ↳ \!(self.status in \['CheckedIn', 'Completed'\] | 19: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … | 7: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); … |
+| ↳ ↳ self.status in \['CheckedIn', 'Completed'\] | 7: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); … | 19: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … |
+| ↳ has(self.checkedInAt) | 7: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); … | — |
 
 </details>
 
@@ -3491,6 +4142,23 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 8</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.reason) &gt; 0 | 11: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other); … | 1: [Заявка — только с причиной обращения](scenarios.md#sc-appt-request-reason-empty) |
+| input.ownerId == actor.id | 10: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked); … | 1: [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other) |
+| pet.ownerId == input.ownerId | 9: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked); … | 1: [Чужого питомца не записать](scenarios.md#sc-appt-request-other-pet) |
+| owner.status == 'Active' | 8: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased); … | 1: [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked) |
+| pet.status == 'Alive' | 7: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet); … | 1: [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased) |
+| clinic.status == 'Open' | 6: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet); … | 1: [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended) |
+| input.vetId in clinic.vetIds | 5: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now); … | 1: [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet) |
+| input.startsAt &gt; now | 3: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed); … | 2: [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now); [На прошедшее время не записать](scenarios.md#sc-appt-request-past) |
+
+</details>
+
 <a id="book"></a>
 
 #### Записать · `Book`
@@ -3594,6 +4262,23 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 8, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.reason) &gt; 0 | 7: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | 1: [Запись — только с причиной обращения](scenarios.md#sc-appt-book-reason-empty) |
+| actor.id in clinic.receptionistIds | 6: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | 1: [Регистратура записывает только в свой филиал](scenarios.md#sc-appt-book-other-clinic) |
+| pet.ownerId == input.ownerId | 6: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | — |
+| owner.status == 'Active' | 5: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | 1: [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked) |
+| pet.status == 'Alive' | 4: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | 1: [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased) |
+| clinic.status == 'Open' | 3: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now); … | 1: [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended) |
+| input.vetId in clinic.vetIds | 2: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now) | 1: [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic) |
+| input.startsAt &gt; now | 1: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book) | 1: [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now) |
+
+</details>
+
 <a id="walkin"></a>
 
 #### Принять без записи · `WalkIn`
@@ -3683,6 +4368,22 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 7, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.reason) &gt; 0 | 6: [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in); [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended); … | 1: [Без записи — тоже с причиной обращения](scenarios.md#sc-appt-walk-in-reason-empty) |
+| actor.id in clinic.receptionistIds | 5: [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in); [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended); … | 1: [Без записи оформляет регистратура своего филиала](scenarios.md#sc-appt-walk-in-other-clinic) |
+| pet.ownerId == input.ownerId | 5: [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in); [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended); … | — |
+| owner.status == 'Active' | 4: [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in); [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended); … | 1: [Без записи не принять — владелец заблокирован](scenarios.md#sc-appt-walk-in-owner-blocked) |
+| pet.status == 'Alive' | 3: [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in); [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended); … | 1: [Без записи не принять — питомец умер](scenarios.md#sc-appt-walk-in-pet-deceased) |
+| clinic.status == 'Open' | 2: [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in); [Без записи не принять — врач не работает в этом филиале](scenarios.md#sc-appt-walk-in-vet-other-clinic) | 1: [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended) |
+| input.vetId in clinic.vetIds | 1: [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in) | 1: [Без записи не принять — врач не работает в этом филиале](scenarios.md#sc-appt-walk-in-vet-other-clinic) |
+
+</details>
+
 <a id="confirm"></a>
 
 #### Подтвердить · `Confirm`
@@ -3710,6 +4411,18 @@ stateDiagram-v2
   - **Отказ на этом условии · 2**
     - [Подтверждает регистратура своего филиала](scenarios.md#sc-appt-confirm-other-clinic)
     - [Врач филиала заявку не подтверждает — только регистратура или управляющий](scenarios.md#sc-appt-confirm-vet)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| clinicDesk | 2: [Регистратура подтверждает заявку — владельцу уведомление](scenarios.md#sc-appt-confirm); [Управляющий филиала подтверждает заявку](scenarios.md#sc-appt-confirm-manager) | 2: [Подтверждает регистратура своего филиала](scenarios.md#sc-appt-confirm-other-clinic); [Врач филиала заявку не подтверждает — только регистратура или управляющий](scenarios.md#sc-appt-confirm-vet) |
+| ↳ actor.id in clinic.receptionistIds | 1: [Регистратура подтверждает заявку — владельцу уведомление](scenarios.md#sc-appt-confirm) | 3: [Управляющий филиала подтверждает заявку](scenarios.md#sc-appt-confirm-manager); [Подтверждает регистратура своего филиала](scenarios.md#sc-appt-confirm-other-clinic); … |
+| ↳ actor.id in clinic.managerIds | 1: [Управляющий филиала подтверждает заявку](scenarios.md#sc-appt-confirm-manager) | 2: [Подтверждает регистратура своего филиала](scenarios.md#sc-appt-confirm-other-clinic); [Врач филиала заявку не подтверждает — только регистратура или управляющий](scenarios.md#sc-appt-confirm-vet) |
 
 </details>
 
@@ -3781,6 +4494,27 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 12</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.reason) &gt; 0 | 7: [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); [Управляющий филиала отменяет запись и в последний момент](scenarios.md#sc-appt-cancel-manager); … | 1: [Запись отменяют только с причиной](scenarios.md#sc-appt-cancel-reason-empty) |
+| actor.role \!= 'Owner' \|\| self.ownerId == actor.id | 6: [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); [Управляющий филиала отменяет запись и в последний момент](scenarios.md#sc-appt-cancel-manager); … | 1: [Чужую запись владелец не отменяет](scenarios.md#sc-appt-cancel-owner-other) |
+| ↳ actor.role \!= 'Owner' | 3: [Управляющий филиала отменяет запись и в последний момент](scenarios.md#sc-appt-cancel-manager); [Регистратура отменяет и в последний момент](scenarios.md#sc-appt-cancel-reception-late); … | 4: [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); [Владелец отменяет за сутки — уведомление о записи снимается](scenarios.md#sc-appt-cancel-owner); … |
+| ↳ self.ownerId == actor.id | 3: [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); [Владелец отменяет за сутки — уведомление о записи снимается](scenarios.md#sc-appt-cancel-owner); … | 1: [Чужую запись владелец не отменяет](scenarios.md#sc-appt-cancel-owner-other) |
+| actor.role \!= 'Owner' \|\| minutesBetween(now, self.startsAt) &gt;= 120 | 5: [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); [Управляющий филиала отменяет запись и в последний момент](scenarios.md#sc-appt-cancel-manager); … | 1: [Позже чем за 2 часа владелец не отменяет](scenarios.md#sc-appt-cancel-owner-late) |
+| ↳ actor.role \!= 'Owner' | 3: [Управляющий филиала отменяет запись и в последний момент](scenarios.md#sc-appt-cancel-manager); [Регистратура отменяет и в последний момент](scenarios.md#sc-appt-cancel-reception-late); … | 3: [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); [Владелец отменяет за сутки — уведомление о записи снимается](scenarios.md#sc-appt-cancel-owner); … |
+| ↳ minutesBetween(now, self.startsAt) &gt;= 120 | 2: [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); [Владелец отменяет за сутки — уведомление о записи снимается](scenarios.md#sc-appt-cancel-owner) | 1: [Позже чем за 2 часа владелец не отменяет](scenarios.md#sc-appt-cancel-owner-late) |
+| actor.role == 'Owner' \|\| clinicDesk | 4: [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); [Управляющий филиала отменяет запись и в последний момент](scenarios.md#sc-appt-cancel-manager); … | 1: [Врач филиала запись не отменяет — только регистратура или управляющий](scenarios.md#sc-appt-cancel-vet) |
+| ↳ actor.role == 'Owner' | 2: [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); [Владелец отменяет за сутки — уведомление о записи снимается](scenarios.md#sc-appt-cancel-owner) | 3: [Управляющий филиала отменяет запись и в последний момент](scenarios.md#sc-appt-cancel-manager); [Регистратура отменяет и в последний момент](scenarios.md#sc-appt-cancel-reception-late); … |
+| ↳ clinicDesk | 2: [Управляющий филиала отменяет запись и в последний момент](scenarios.md#sc-appt-cancel-manager); [Регистратура отменяет и в последний момент](scenarios.md#sc-appt-cancel-reception-late) | 1: [Врач филиала запись не отменяет — только регистратура или управляющий](scenarios.md#sc-appt-cancel-vet) |
+| ↳ ↳ actor.id in clinic.receptionistIds | 1: [Регистратура отменяет и в последний момент](scenarios.md#sc-appt-cancel-reception-late) | 2: [Управляющий филиала отменяет запись и в последний момент](scenarios.md#sc-appt-cancel-manager); [Врач филиала запись не отменяет — только регистратура или управляющий](scenarios.md#sc-appt-cancel-vet) |
+| ↳ ↳ actor.id in clinic.managerIds | 1: [Управляющий филиала отменяет запись и в последний момент](scenarios.md#sc-appt-cancel-manager) | 1: [Врач филиала запись не отменяет — только регистратура или управляющий](scenarios.md#sc-appt-cancel-vet) |
+
+</details>
+
 <a id="checkin"></a>
 
 #### Отметить приход · `CheckIn`
@@ -3808,6 +4542,18 @@ stateDiagram-v2
     - [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager)
   - **Отказ на этом условии · 1**
     - [Врач филиала приход не отмечает — только регистратура или управляющий](scenarios.md#sc-appt-check-in-vet)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| clinicDesk | 2: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager) | 1: [Врач филиала приход не отмечает — только регистратура или управляющий](scenarios.md#sc-appt-check-in-vet) |
+| ↳ actor.id in clinic.receptionistIds | 1: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in) | 2: [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); [Врач филиала приход не отмечает — только регистратура или управляющий](scenarios.md#sc-appt-check-in-vet) |
+| ↳ actor.id in clinic.managerIds | 1: [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager) | 1: [Врач филиала приход не отмечает — только регистратура или управляющий](scenarios.md#sc-appt-check-in-vet) |
 
 </details>
 
@@ -3862,6 +4608,20 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 5</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| clinicDesk | 5: [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule); [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager); … | 1: [Врач филиала запись не переносит — только регистратура или управляющий](scenarios.md#sc-appt-reschedule-vet) |
+| ↳ actor.id in clinic.receptionistIds | 4: [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule); [Перенос на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-reschedule-now); … | 2: [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager); [Врач филиала запись не переносит — только регистратура или управляющий](scenarios.md#sc-appt-reschedule-vet) |
+| ↳ actor.id in clinic.managerIds | 1: [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager) | 1: [Врач филиала запись не переносит — только регистратура или управляющий](scenarios.md#sc-appt-reschedule-vet) |
+| input.vetId in clinic.vetIds | 4: [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule); [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager); … | 1: [Перенести можно только к врачу этого филиала](scenarios.md#sc-appt-reschedule-other-vet) |
+| input.startsAt &gt; now | 3: [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule); [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager); … | 1: [Перенос на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-reschedule-now) |
+
+</details>
+
 <a id="remind"></a>
 
 #### Напомнить · `Remind`
@@ -3901,6 +4661,18 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| \!has(self.remindedAt) | 3: [Напоминание — за сутки до начала](scenarios.md#sc-appt-remind); [Напоминание ровно за сутки до начала — отправляется](scenarios.md#sc-appt-remind-24h); … | 1: [Напоминают один раз](scenarios.md#sc-appt-remind-twice) |
+| ↳ has(self.remindedAt) | 1: [Напоминают один раз](scenarios.md#sc-appt-remind-twice) | 3: [Напоминание — за сутки до начала](scenarios.md#sc-appt-remind); [Напоминание ровно за сутки до начала — отправляется](scenarios.md#sc-appt-remind-24h); … |
+| minutesBetween(now, self.startsAt) &lt;= 1440 | 2: [Напоминание — за сутки до начала](scenarios.md#sc-appt-remind); [Напоминание ровно за сутки до начала — отправляется](scenarios.md#sc-appt-remind-24h) | 1: [Раньше чем за сутки не напоминают](scenarios.md#sc-appt-remind-early) |
+
+</details>
+
 <a id="marknoshow"></a>
 
 #### Отметить неявку · `MarkNoShow`
@@ -3928,6 +4700,16 @@ stateDiagram-v2
     - [Не пришёл за 30 минут — неявка](scenarios.md#sc-appt-no-show)
   - **Отказ на этом условии · 1**
     - [Через 20 минут — ещё ждём](scenarios.md#sc-appt-no-show-early)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| minutesBetween(self.startsAt, now) &gt;= 30 | 1: [Не пришёл за 30 минут — неявка](scenarios.md#sc-appt-no-show) | 1: [Через 20 минут — ещё ждём](scenarios.md#sc-appt-no-show-early) |
 
 </details>
 
@@ -3959,6 +4741,16 @@ stateDiagram-v2
     - [Заявку не подтвердили до начала — она отменяется](scenarios.md#sc-appt-expire-request)
   - **Отказ на этом условии · 1**
     - [До начала приёма заявку ещё можно подтвердить](scenarios.md#sc-appt-expire-request-early)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| minutesBetween(self.startsAt, now) &gt;= 0 | 1: [Заявку не подтвердили до начала — она отменяется](scenarios.md#sc-appt-expire-request) | 1: [До начала приёма заявку ещё можно подтвердить](scenarios.md#sc-appt-expire-request-early) |
 
 </details>
 
@@ -3994,6 +4786,18 @@ stateDiagram-v2
     - [Врач начинает приём пришедшего питомца](scenarios.md#sc-visit-start)
   - **Отказ на этом условии · 1**
     - [На одну запись — один приём](scenarios.md#sc-visit-start-twice)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| actor.id in clinic.vetIds | 2: [Врач начинает приём пришедшего питомца](scenarios.md#sc-visit-start); [На одну запись — один приём](scenarios.md#sc-visit-start-twice) | 1: [Врач другого филиала приём не начнёт](scenarios.md#sc-visit-start-other-clinic) |
+| \!has(self.visitId) | 1: [Врач начинает приём пришедшего питомца](scenarios.md#sc-visit-start) | 1: [На одну запись — один приём](scenarios.md#sc-visit-start-twice) |
+| ↳ has(self.visitId) | 1: [На одну запись — один приём](scenarios.md#sc-visit-start-twice) | 1: [Врач начинает приём пришедшего питомца](scenarios.md#sc-visit-start) |
 
 </details>
 
@@ -4057,6 +4861,18 @@ stateDiagram-v2
     - [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner)
   - **Отказ на этом условии · 1**
     - [Чужие записи владелец не видит](scenarios.md#sc-appt-of-other-owner)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| actor.role \!= 'Owner' \|\| input.ownerId == actor.id | 1: [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner) | 1: [Чужие записи владелец не видит](scenarios.md#sc-appt-of-other-owner) |
+| ↳ actor.role \!= 'Owner' | — | 2: [Чужие записи владелец не видит](scenarios.md#sc-appt-of-other-owner); [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner) |
+| ↳ input.ownerId == actor.id | 1: [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner) | 1: [Чужие записи владелец не видит](scenarios.md#sc-appt-of-other-owner) |
 
 </details>
 
@@ -4278,6 +5094,18 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.code.matches("^\[a-z\]\[a-z0-9\_\]\*$") | 3: [Открыть филиал](scenarios.md#sc-clinic-open); [Филиал без названия не открывают](scenarios.md#sc-clinic-open-name-empty); … | 1: [Код филиала — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-clinic-open-code-invalid) |
+| size(input.name) &gt; 0 | 2: [Открыть филиал](scenarios.md#sc-clinic-open); [Телефон — в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-open-phone) | 1: [Филиал без названия не открывают](scenarios.md#sc-clinic-open-name-empty) |
+| input.phone.matches("^\\\\+7\[0-9\]{10}$") | 1: [Открыть филиал](scenarios.md#sc-clinic-open) | 1: [Телефон — в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-open-phone) |
+
+</details>
+
 <a id="updateinfo"></a>
 
 #### Изменить сведения · `UpdateInfo`
@@ -4311,6 +5139,17 @@ stateDiagram-v2
     - [Управляющий меняет сведения временно закрытого филиала](scenarios.md#sc-clinic-update-suspended)
   - **Отказ на этом условии · 1**
     - [Телефон филиала при смене сведений — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-update-phone-invalid)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.name) &gt; 0 | 3: [Управляющий меняет сведения филиала](scenarios.md#sc-clinic-update); [Телефон филиала при смене сведений — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-update-phone-invalid); … | 1: [Название филиала не стирают](scenarios.md#sc-clinic-update-name-empty) |
+| input.phone.matches("^\\\\+7\[0-9\]{10}$") | 2: [Управляющий меняет сведения филиала](scenarios.md#sc-clinic-update); [Управляющий меняет сведения временно закрытого филиала](scenarios.md#sc-clinic-update-suspended) | 1: [Телефон филиала при смене сведений — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-update-phone-invalid) |
 
 </details>
 
@@ -4356,6 +5195,22 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 7, показаны не полностью · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| staff.status == 'Active' | 5: [Управляющий — в список управляющих](scenarios.md#sc-clinic-assign-manager); [Медсестра — в список медсестёр](scenarios.md#sc-clinic-assign-nurse); … | 1: [Уволенного в персонал не включить](scenarios.md#sc-clinic-assign-dismissed) |
+| \!onStaff | 4: [Управляющий — в список управляющих](scenarios.md#sc-clinic-assign-manager); [Медсестра — в список медсестёр](scenarios.md#sc-clinic-assign-nurse); … | 1: [Сотрудник уже в персонале](scenarios.md#sc-clinic-assign-twice) |
+| ↳ onStaff | 1: [Сотрудник уже в персонале](scenarios.md#sc-clinic-assign-twice) | 4: [Управляющий — в список управляющих](scenarios.md#sc-clinic-assign-manager); [Медсестра — в список медсестёр](scenarios.md#sc-clinic-assign-nurse); … |
+| ↳ ↳ input.staffId in self.vetIds | 1: [Сотрудник уже в персонале](scenarios.md#sc-clinic-assign-twice) | 4: [Управляющий — в список управляющих](scenarios.md#sc-clinic-assign-manager); [Медсестра — в список медсестёр](scenarios.md#sc-clinic-assign-nurse); … |
+| ↳ ↳ input.staffId in self.nurseIds | — | 4: [Управляющий — в список управляющих](scenarios.md#sc-clinic-assign-manager); [Медсестра — в список медсестёр](scenarios.md#sc-clinic-assign-nurse); … |
+| ↳ ↳ input.staffId in self.receptionistIds | — | 4: [Управляющий — в список управляющих](scenarios.md#sc-clinic-assign-manager); [Медсестра — в список медсестёр](scenarios.md#sc-clinic-assign-nurse); … |
+| ↳ ↳ input.staffId in self.managerIds | — | 4: [Управляющий — в список управляющих](scenarios.md#sc-clinic-assign-manager); [Медсестра — в список медсестёр](scenarios.md#sc-clinic-assign-nurse); … |
+
+</details>
+
 <a id="unassignstaff"></a>
 
 #### Исключить из персонала · `UnassignStaff`
@@ -4387,6 +5242,20 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 5</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| onStaff | 5: [Исключить из персонала](scenarios.md#sc-clinic-unassign); [Исключить управляющего — из его списка](scenarios.md#sc-clinic-unassign-manager); … | 1: [Исключить можно только того, кто в персонале](scenarios.md#sc-clinic-unassign-absent) |
+| ↳ input.staffId in self.vetIds | 2: [Исключить из персонала](scenarios.md#sc-clinic-unassign); [Исключить из персонала временно закрытого филиала](scenarios.md#sc-clinic-unassign-suspended) | 4: [Исключить можно только того, кто в персонале](scenarios.md#sc-clinic-unassign-absent); [Исключить управляющего — из его списка](scenarios.md#sc-clinic-unassign-manager); … |
+| ↳ input.staffId in self.nurseIds | 1: [Исключить медсестру — из его списка](scenarios.md#sc-clinic-unassign-nurse) | 3: [Исключить можно только того, кто в персонале](scenarios.md#sc-clinic-unassign-absent); [Исключить управляющего — из его списка](scenarios.md#sc-clinic-unassign-manager); … |
+| ↳ input.staffId in self.receptionistIds | 1: [Исключить регистратора — из его списка](scenarios.md#sc-clinic-unassign-receptionist) | 2: [Исключить можно только того, кто в персонале](scenarios.md#sc-clinic-unassign-absent); [Исключить управляющего — из его списка](scenarios.md#sc-clinic-unassign-manager) |
+| ↳ input.staffId in self.managerIds | 1: [Исключить управляющего — из его списка](scenarios.md#sc-clinic-unassign-manager) | 1: [Исключить можно только того, кто в персонале](scenarios.md#sc-clinic-unassign-absent) |
+
+</details>
+
 <a id="suspend"></a>
 
 #### Временно закрыть · `Suspend`
@@ -4414,6 +5283,17 @@ stateDiagram-v2
     - [Временно закрыть филиал](scenarios.md#sc-clinic-suspend)
   - **Отказ на этом условии · 1**
     - [Филиал с будущими записями не закрыть](scenarios.md#sc-appt-suspend-with-future)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| \!appointments.exists(a, a.status in \['Requested', 'Confirmed'\] && a.startsAt &gt; now) | 2: [Прошедшие записи закрыть филиал не мешают](scenarios.md#sc-appt-suspend-past-only); [Временно закрыть филиал](scenarios.md#sc-clinic-suspend) | 1: [Филиал с будущими записями не закрыть](scenarios.md#sc-appt-suspend-with-future) |
+| ↳ appointments.exists(a, a.status in \['Requested', 'Confirmed'\] && a.startsAt &gt; now) | 1: [Филиал с будущими записями не закрыть](scenarios.md#sc-appt-suspend-with-future) | 2: [Прошедшие записи закрыть филиал не мешают](scenarios.md#sc-appt-suspend-past-only); [Временно закрыть филиал](scenarios.md#sc-clinic-suspend) |
 
 </details>
 
@@ -4582,6 +5462,21 @@ stateDiagram-v2
 
 </details>
 
+<details class="check-examples"><summary>Исходы условий · 6, показаны не полностью · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| \!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo | 2: [Администратор сети меняет интервал прививок для кошек](scenarios.md#sc-dict-species-interval); [Вид животного может действовать ровно один день](scenarios.md#sc-dict-species-one-day) | 1: [Вид животного — «действует по» не раньше «действует с»](scenarios.md#sc-dict-species-period-reversed) |
+| ↳ \!has(input.validFrom) | 1: [Администратор сети меняет интервал прививок для кошек](scenarios.md#sc-dict-species-interval) | 2: [Вид животного может действовать ровно один день](scenarios.md#sc-dict-species-one-day); [Вид животного — «действует по» не раньше «действует с»](scenarios.md#sc-dict-species-period-reversed) |
+| ↳ ↳ has(input.validFrom) | 2: [Вид животного может действовать ровно один день](scenarios.md#sc-dict-species-one-day); [Вид животного — «действует по» не раньше «действует с»](scenarios.md#sc-dict-species-period-reversed) | 1: [Администратор сети меняет интервал прививок для кошек](scenarios.md#sc-dict-species-interval) |
+| ↳ \!has(input.validTo) | — | 2: [Вид животного может действовать ровно один день](scenarios.md#sc-dict-species-one-day); [Вид животного — «действует по» не раньше «действует с»](scenarios.md#sc-dict-species-period-reversed) |
+| ↳ ↳ has(input.validTo) | 2: [Вид животного может действовать ровно один день](scenarios.md#sc-dict-species-one-day); [Вид животного — «действует по» не раньше «действует с»](scenarios.md#sc-dict-species-period-reversed) | — |
+| ↳ input.validFrom &lt;= input.validTo | 1: [Вид животного может действовать ровно один день](scenarios.md#sc-dict-species-one-day) | 1: [Вид животного — «действует по» не раньше «действует с»](scenarios.md#sc-dict-species-period-reversed) |
+
+</details>
+
 <a id="setdictspeciesactive"></a>
 
 #### Действует / не действует · `SetDictSpeciesActive`
@@ -4598,6 +5493,18 @@ stateDiagram-v2
    - переходы: [действует → не действует](#dictspecies-states "fsm-DictSpecies-edge-1"), [не действует → действует](#dictspecies-states "fsm-DictSpecies-edge-2")
    - колонки: [`dict_species.is_active`](schema.md#t-dict_species "erc-dict_species-is_active")
 - **Примеров нет.**
+
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.active | — | — |
+| \!input.active | — | не требуется |
+| ↳ input.active | не требуется | — |
+
+</details>
 
 <a id="dictspecies-views"></a>
 
