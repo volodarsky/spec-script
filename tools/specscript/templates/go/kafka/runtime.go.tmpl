@@ -12,7 +12,7 @@ import (
 type Publisher = kafkart.Publisher
 
 // New — отправка событий проекта в Kafka.
-func New(cl *kgo.Client) *Publisher { return kafkart.New(cl, Topics, Routes) }
+func New(cl *kgo.Client) *Publisher { return kafkart.NewRouted(cl, Topics, Routes) }
 
 // Record — сообщение Kafka для события.
-func Record(e specrt.Envelope) (*kgo.Record, error) { return kafkart.Record(e, Topics, Routes) }
+func Record(e specrt.Envelope) (*kgo.Record, error) { return Routes.Record(e, Topics) }

@@ -68,7 +68,7 @@
     "domain/zz_memstore.go": "a6f86784b0019e0e234ec73955067906c7981f929444c381251178591fbf2c80",
     "domain/zz_service.go": "157718e318c36e69951a3db26f46013ec01dca994ebac9cb7f98a6e758f5b447",
     "domain/zz_timers.go": "8e0925035f5a7cc037050cb4e5d52c68865f5240b28abf9dc2b4ec0753062614",
-    "kafka/zz_runtime.go": "94fbb48f86c6cc0dd71d58f4d0132876538fa9aaa6865a365984d31dd913221d",
+    "kafka/zz_runtime.go": "5e9e07df42e50e52178a6f7ee4eceb04ab3ec9a281a2f51ac947a450a1da64c8",
     "kafka/zz_topics.go": "6f42d18b54aa42f7d72d71ddde943d703cdf92d522aa104a122dc7dba4e6fab4",
     "pg/zz_appointment.go": "2e40db8b5cceb78970c33d879d651bae340312a8f6f9bedc70ec5559edcf4e63",
     "pg/zz_clinic.go": "5945bcb61e82a7852488d976288adc9756063db766b9a3c1b2a61f72b4621011",

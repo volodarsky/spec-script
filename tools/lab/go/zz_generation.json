@@ -105,7 +105,7 @@
     "domain/zz_memstore.go": "b70bd750de4f4eceb27ab20b9228029f04f11d14a9177cf65e95127887207d94",
     "domain/zz_service.go": "68ecc570a06c0f4e9025c1780b2e3a0ab33e68dc33b23af8626b066c63e3d50e",
     "kafka/zz_consume.go": "1b50463447acbb78e3745087c31e08410b6894931312cdde016eaccf9706442e",
-    "kafka/zz_runtime.go": "94fbb48f86c6cc0dd71d58f4d0132876538fa9aaa6865a365984d31dd913221d",
+    "kafka/zz_runtime.go": "5e9e07df42e50e52178a6f7ee4eceb04ab3ec9a281a2f51ac947a450a1da64c8",
     "kafka/zz_topics.go": "8647039990e7413a27a20296bd80771da4d0dbb918e482b6c5f3a07632374550",
     "pg/zz_board.go": "702e3054fbcecf66bd79cd4dd4d5cfe4ec77a745b2e236f68f86459c3ca72ad6",
     "pg/zz_case.go": "4c5b27a3eab43e2cffcdb7b06f7fc5fe4d969dafc54fbdcd7528ea215fb1975e",

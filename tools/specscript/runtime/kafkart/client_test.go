@@ -102,7 +102,7 @@ func TestRecordRoutes(t *testing.T) {
 		return strings.Join(out, " ")
 	}
 	data := `{"owner":"кошка \"М\"","amount":9007199254740993,"note":null}`
-	r, err := Record(e("Paid", data), topics, routes)
+	r, err := routes.Record(e("Paid", data), topics)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +111,7 @@ func TestRecordRoutes(t *testing.T) {
 	}
 	// тема — агрегата, конверт на месте; поля-ключа в старом событии нет — ключ прежний, доставка не останавливается
 	for data, key := range map[string]string{`{"owner":5}`: "5", `{}`: "i-1"} {
-		r, err = Record(e("Moved", data), topics, routes)
+		r, err = routes.Record(e("Moved", data), topics)
 		if err != nil || r.Topic != "app.invoice" || string(r.Key) != key || !strings.Contains(string(r.Value), `"aggregateId":"i-1"`) {
 			t.Errorf("%s: %v %+v", data, err, r)
 		}
@@ -121,7 +121,7 @@ func TestRecordRoutes(t *testing.T) {
 	if err != nil || r.Topic != "app.invoice" || string(r.Key) != "i-1" || headers(r) != "type=Paid id=7" {
 		t.Errorf("общее правило: %v %+v", err, r)
 	}
-	if _, err = Record(specrt.Envelope{Aggregate: "Other", Type: "X"}, topics, routes); err == nil {
+	if _, err = routes.Record(specrt.Envelope{Aggregate: "Other", Type: "X"}, topics); err == nil {
 		t.Error("нет темы — нужна ошибка")
 	}
 }

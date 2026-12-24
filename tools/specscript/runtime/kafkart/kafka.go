@@ -33,20 +33,21 @@ type Route struct {
 // Routes — «Агрегат.Событие» → сообщение.
 type Routes map[string]Route
 
-// New — topics: тема для событий агрегата; routes — исключения для отдельных событий.
-func New(cl *kgo.Client, topics map[string]string, routes ...Routes) *Publisher {
-	p := &Publisher{cl: cl, topics: topics}
-	if len(routes) > 0 {
-		p.routes = routes[0]
-	}
-	return p
+// New — topics: тема для событий агрегата.
+func New(cl *kgo.Client, topics map[string]string) *Publisher {
+	return NewRouted(cl, topics, nil)
+}
+
+// NewRouted — как New; routes — исключения для отдельных событий.
+func NewRouted(cl *kgo.Client, topics map[string]string, routes Routes) *Publisher {
+	return &Publisher{cl: cl, topics: topics, routes: routes}
 }
 
 // Publish ждёт подтверждения всех сообщений; ошибка — хотя бы одно не записано (Relay повторит пачку).
 func (p *Publisher) Publish(ctx context.Context, events []specrt.Envelope) error {
 	recs := make([]*kgo.Record, 0, len(events))
 	for _, e := range events {
-		r, err := Record(e, p.topics, p.routes)
+		r, err := p.routes.Record(e, p.topics)
 		if err != nil {
 			return err
 		}
@@ -55,12 +56,14 @@ func (p *Publisher) Publish(ctx context.Context, events []specrt.Envelope) error
 	return p.cl.ProduceSync(ctx, recs...).FirstErr()
 }
 
-// Record — сообщение Kafka для события.
-func Record(e specrt.Envelope, topics map[string]string, routes ...Routes) (*kgo.Record, error) {
-	var route Route
-	if len(routes) > 0 {
-		route = routes[0][e.Aggregate+"."+e.Type]
-	}
+// Record — сообщение Kafka для события, без исключений.
+func Record(e specrt.Envelope, topics map[string]string) (*kgo.Record, error) {
+	return Routes(nil).Record(e, topics)
+}
+
+// Record — сообщение Kafka для события: исключение, если оно есть, иначе общее правило.
+func (rs Routes) Record(e specrt.Envelope, topics map[string]string) (*kgo.Record, error) {
+	route := rs[e.Aggregate+"."+e.Type]
 	topic := route.Topic
 	if topic == "" {
 		topic = topics[e.Aggregate]
