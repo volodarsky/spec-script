@@ -9,7 +9,7 @@ import { useClinicVets } from './vets'
 export function Book({ clinicId, ownerId, petId }: { clinicId: string; ownerId: string; petId?: string }) {
   const owner = hooks.useGetOwner(ownerId)
   const pets = hooks.usePetsOfOwner({ ownerId })
-  const vets = useClinicVets(clinicId)
+  const { vets, loading } = useClinicVets(clinicId)
   const book = hooks.useBook({ onSuccess: a => go(`appointment/${a.id}`) })
   const [pet, setPet] = useState(petId ?? '')
   const [vet, setVet] = useState('')
@@ -21,7 +21,7 @@ export function Book({ clinicId, ownerId, petId }: { clinicId: string; ownerId: 
   const petChosen = pet || alive[0]?.id || '', vetChosen = vet || vets[0]?.id || ''
   return (
     <Card title={<>Запись на приём · {owner.data?.name}</>}>
-      <form className="grid" onSubmit={e => {
+      <form className="grid" aria-busy={pets.isPending || loading} onSubmit={e => {
         e.preventDefault()
         book.mutate({ body: { clinicId, ownerId, petId: petChosen, vetId: vetChosen, startsAt: moment(day, time), reason } })
       }}>

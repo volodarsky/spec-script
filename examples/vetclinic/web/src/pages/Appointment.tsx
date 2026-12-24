@@ -44,7 +44,7 @@ function Actions({ a, clinicId }: { a: AppointmentView; clinicId: string }) {
   const [day, setDay] = useState(new Date(a.startsAt).toLocaleDateString('sv-SE', { timeZone: 'Europe/Moscow' }))
   const [time, setTime] = useState(hm(a.startsAt))
   const [vetId, setVetId] = useState(a.vetId)
-  const vets = useClinicVets(clinicId)
+  const { vets } = useClinicVets(clinicId)
   const ifMatch = etagOf(a)
   const errors = [confirm.error, checkIn.error, cancel.error, reschedule.error].filter(Boolean)
   const busy = [confirm, checkIn, cancel, reschedule].some(m => m.isPending)

@@ -88,8 +88,8 @@ export default {
       async act(page, a) {
         const at = local(a.args.startsAt)
         await page.goto(`/#/book?owner=${a.args.ownerId}&pet=${a.args.petId}`)
-        // в списках — только живые питомцы и врачи филиала
-        await page.waitForLoadState('networkidle')
+        // в списках — только живые питомцы и врачи филиала; пока списки не загружены, об отсутствии судить нельзя
+        await page.locator('form[aria-busy="false"]').waitFor()
         for (const [label, id] of [['Питомец', a.args.petId], ['Врач', a.args.vetId]] as const) {
           if (!(await offers(page.getByLabel(label), id))) return 'hidden'
           await page.getByLabel(label).selectOption(id)
