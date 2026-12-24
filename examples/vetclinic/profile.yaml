@@ -65,7 +65,10 @@ api:
 
 journal: true                    # журнал действий: кто, что, было → стало
 
-render: { html: true }           # читаемый вид ещё и страницами: out/html/*.html
+render:
+  html: true                     # читаемый вид ещё и страницами: out/html/*.html
+  tokens: web/src/styles.css     # переменные веб-кабинета (--accent, …) — для web/book.css
+  css: web/book.css              # цвета книги из этих переменных
 
 # Бизнес-контексты: какие агрегаты к какому относятся и что разрешено между ними (specscript contexts).
 contexts:

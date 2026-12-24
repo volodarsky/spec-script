@@ -178,6 +178,88 @@ try {
   await mobile.keyboard.press('Enter');
   assert.ok(mobile.url().endsWith('#erd-clinic_staff_role'));
   assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  // «На весь экран»: связи агрегатов и таблицы — одна кнопка; место, масштаб и переход наружу
+  for (const reader of [page, mobile]) for (const [project, where, box, pane] of [[vet, 'model', '.concept-full', '.concept-map'], [lab, 'model', '.concept-full', '.concept-map'], [vet, 'schema', '.erd', '.erd-canvas']]) {
+    await reader.goto(file(project, where) + (where === 'model' ? '#model-relations' : '#er-map'));
+    const area = reader.locator(pane), size = () => area.evaluate(el => [el.clientWidth, el.clientHeight, el.scrollLeft, el.scrollTop]);
+    const zoomed = where === 'model', full = reader.locator(box).getByRole('button', { name: 'На весь экран' });
+    if (zoomed) await reader.getByRole('button', { name: 'Увеличить схему' }).click();
+    await area.evaluate(el => el.scrollTo(60, 20));
+    const before = await size();
+    await full.focus();
+    await reader.keyboard.press('Enter');
+    await visible(reader.getByRole('button', { name: 'Выйти' }));
+    if (zoomed) {
+      assert.ok(await area.evaluate(el => el.getBoundingClientRect().bottom > innerHeight - 20 && el.classList.contains('actual')));
+      assert.deepEqual(await collisions(reader, pane), []);
+      await reader.getByRole('button', { name: 'Вписать схему' }).click();
+      // на широком экране схема видна целиком
+      if (reader === page) assert.ok(await area.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight));
+      await reader.getByRole('button', { name: 'Увеличить схему' }).click();
+    }
+    await reader.getByRole('button', { name: 'Выйти' }).click();
+    await visible(full);
+    await reader.waitForFunction(([s, was]) => { const el = document.querySelector(s); return el.scrollLeft === was[2] && el.scrollTop === was[3]; }, [pane, before]);
+    assert.deepEqual(await size(), before);
+    // Escape браузер обрабатывает сам, страница видит только выход: подпись и место возвращаются и без кнопки
+    await full.click();
+    await visible(reader.getByRole('button', { name: 'Выйти' }));
+    await reader.evaluate(() => document.exitFullscreen());
+    await visible(full);
+    await reader.waitForFunction(([s, was]) => { const el = document.querySelector(s); return el.scrollLeft === was[2] && el.scrollTop === was[3]; }, [pane, before]);
+    if (!zoomed) continue;
+    await full.click();
+    await visible(reader.getByRole('button', { name: 'Выйти' }));
+    const id = project === vet ? 'Invoice' : 'Case';
+    await reader.locator(`.concept-node[data-model=${id}]`).focus();
+    await reader.keyboard.press('Enter');
+    await reader.waitForFunction(id => {
+      const top = document.getElementById(id).getBoundingClientRect().top;
+      return !document.fullscreenElement && location.hash === '#' + id && top >= -5 && top < innerHeight / 2;
+    }, id.toLowerCase());
+    await full.click();
+    await visible(reader.getByRole('button', { name: 'Выйти' }));
+    await reader.locator('.concept-edge').first().focus();
+    await reader.keyboard.press('Enter');
+    await reader.waitForFunction(() => {
+      const top = document.querySelector('.concept-list[open] a:target')?.getBoundingClientRect().top;
+      return !document.fullscreenElement && top >= -5 && top < innerHeight;
+    });
+  }
+  // Тема: по системе, выбор действует сразу, на других страницах и после перезагрузки; стили проекта — в обеих темах
+  for (const reader of [page, mobile]) {
+    const look = () => reader.evaluate(() => { const s = getComputedStyle(document.body), a = getComputedStyle(document.querySelector('main a')); return [document.documentElement.dataset.theme, s.backgroundColor, s.color, a.color].join(' '); });
+    const LIGHT = 'light rgb(255, 255, 255) rgb(25, 43, 66)', DARK = 'dark rgb(14, 21, 31) rgb(235, 242, 250)';
+    await reader.emulateMedia({ colorScheme: 'dark' });
+    await reader.goto(file(vet, 'model'));
+    assert.equal(await look(), DARK + ' rgb(111, 207, 192)');
+    await reader.getByRole('button', { name: 'Светлая' }).click();
+    assert.equal(await look(), LIGHT + ' rgb(31, 122, 109)');
+    for (const next of ['index', 'scenarios', 'schema', 'api', 'model']) {
+      await reader.goto(file(vet, next));
+      assert.ok((await look()).startsWith(LIGHT), next);
+      assert.ok(await reader.locator('.theme').evaluate(el => el.clientHeight >= el.scrollHeight && el.scrollWidth <= el.clientWidth), next);
+      // правила веб-кабинета (nav — flex и другие) в книгу не попали
+      if (next === 'api') assert.equal(await reader.locator('.routes').evaluate(el => getComputedStyle(el).display), 'block');
+      assert.equal(await reader.locator('.theme [aria-pressed=true]').innerText(), 'Светлая');
+      assert.ok(await reader.evaluate(() => document.documentElement.scrollWidth <= innerWidth), next);
+    }
+    await reader.emulateMedia({ colorScheme: 'light' });
+    await reader.getByRole('button', { name: 'Тёмная' }).focus();
+    await reader.keyboard.press('Enter');
+    assert.equal(await look(), DARK + ' rgb(111, 207, 192)');
+    await reader.goto(file(lab, 'model'));   // у lab стилей проекта нет
+    assert.equal(await look(), DARK + ' rgb(136, 188, 255)');
+    await reader.emulateMedia({ media: 'print' });
+    assert.ok((await look()).includes('rgb(255, 255, 255) rgb(25, 43, 66)'));
+    await reader.emulateMedia({ media: null });
+    await reader.getByRole('button', { name: 'Как в системе' }).click();
+    assert.ok((await look()).startsWith(LIGHT));
+    await reader.emulateMedia({ colorScheme: 'dark' });
+    await reader.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+    assert.ok((await look()).startsWith(DARK));
+    await reader.emulateMedia({ colorScheme: null });
+  }
   const plain = await pageAt(390, false);
   for (const reader of [page, plain]) {
     await reader.goto(file(vet, 'scenarios') + '#sc-inv-pay-flow');
@@ -194,6 +276,8 @@ try {
     await visible(reader.locator('.check-examples[open] li:has(> #evidence-invoice-pay-guard-overpayment:target)'));
   }
   await plain.goto(file(vet, 'model'));
+  assert.equal(await plain.getByRole('button', { name: 'На весь экран' }).count(), 0);
+  assert.ok(await plain.locator('.theme').isHidden());
   await visible(plain.locator('aside .toc'));
   assert.ok(await plain.locator('#model-query').isHidden());
   await plain.locator('a[href="#evidence-invoice-pay-guard-overpayment"]').click();
@@ -373,6 +457,7 @@ try {
     assert.deepEqual(await view(), before);
   }
   assert.deepEqual(errors, []);
+  console.log('✔ На весь экран — связи агрегатов и таблицы; тема и стили проекта');
   console.log('✔ Покрытие автоматов: доля веток на стрелке, примеры ветки, переход к шагу и назад');
   console.log('✔ ER: кто использует колонку, общая таблица, индексы и проверки');
   console.log('✔ Фильтры автомата и путь сценария с отказом');

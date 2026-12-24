@@ -1,5 +1,7 @@
 // Представление книги для браузера. Все данные, включая HTTP, доступны без сети и JS.
-// Модуль без зависимостей: его можно использовать и при публикации уже собранной книги.
+// Модуль без внешних зависимостей: его можно использовать и при публикации уже собранной книги.
+import { FULL_JS } from './fullscreen.ts';
+
 type Data = Record<string, any>;
 export type Example = { anchor: string; title: string; count?: boolean };
 type Action = { group: string; title: string; model: string; actors: string[]; count?: boolean };
@@ -201,14 +203,16 @@ export const API_JS = `
   addEventListener('hashchange',display);display();
 }`;
 
-export const MAP_JS = `
+export const MAP_JS = FULL_JS + `
 for(const map of document.querySelectorAll('.concept-map')){
-  const bar=document.createElement('div'),zoom=document.createElement('button');
-  bar.className='map-tools';zoom.type='button';zoom.textContent='Увеличить схему';
-  zoom.addEventListener('click',()=>{
-    zoom.textContent=map.classList.toggle('actual')?'Вписать схему':'Увеличить схему';
-  });
-  bar.append(zoom);map.before(bar);
+  const box=document.createElement('div'),bar=document.createElement('div');
+  box.className='concept-full';bar.className='map-tools';
+  const button=(name,act)=>{
+    const b=document.createElement('button');b.type='button';b.textContent=name;
+    b.addEventListener('click',()=>act(b));bar.append(b);return b;
+  };
+  button('Увеличить схему',b=>{b.textContent=map.classList.toggle('actual')?'Вписать схему':'Увеличить схему'});
+  map.before(box);box.append(bar,map);fullScreen(box,map,button);
   const edges=[...map.querySelectorAll('.concept-edge')],lines=map.querySelectorAll('polyline');
   const nodes=map.querySelectorAll('.concept-node');
   function highlight(item){
@@ -344,8 +348,6 @@ export const VIEW_JS = `
 }`;
 
 export const READER_CSS = `
-:root{color-scheme:light dark;--fg:#192b42;--soft:#f5f8fc;--line:#dbe3eb;--cur:#dfedff;--link:#155fbd;--muted:#52647c}
-@media(prefers-color-scheme:dark){:root{--bg:#0e151f;--fg:#ebf2fa;--soft:#141d29;--line:#303e4e;--cur:#203c5a;--link:#88bcff;--muted:#a6b6cc}}
 [hidden]{display:none!important}
 body{font:16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
 main{width:100%;margin-inline:auto;padding:36px 5% 90px}
@@ -354,42 +356,42 @@ aside{padding:22px 18px;font-size:14px}
 .toc li{margin:8px 0}.toc>ol>li>a{font-weight:620}.toc ol ol{font-size:13px}
 main p,main>ul,main>ol{max-width:72ch}
 main li+li{margin-top:.45em}h2{margin-top:2.4em}h3{margin-top:2em}h4{font-size:1.15rem;margin-top:2.5em}
-.card{margin:36px 0 56px;padding:26px 30px;border:1px solid var(--line);border-radius:16px}
-.card:target{border-color:var(--link)}.card h4{font-size:1.35rem;line-height:1.35;margin-bottom:12px}
+.card{margin:36px 0 56px;padding:26px 30px;border:1px solid var(--book-line);border-radius:16px}
+.card:target{border-color:var(--book-link)}.card h4{font-size:1.35rem;line-height:1.35;margin-bottom:12px}
 .card .lead{font-size:17px;margin:20px 0}.card h5{font-size:1rem}
 .card .meta{line-height:2}.expect{margin:20px 0}.card details{margin:0;padding:14px 0}.examples{margin-top:18px}
 .kv,.kv div,.kv dd{min-width:0}.kv{grid-template-columns:minmax(0,1fr)}
 .flow{max-width:720px;margin:22px 0;overflow:auto}.flow svg{min-width:540px}
-.flow .act{fill:var(--cur);stroke:var(--link)}.flow text.on-act,.flow text.small.on-act,.flow .act+text{fill:var(--fg)}
+.flow .act{fill:var(--book-cur);stroke:var(--book-link)}.flow text.on-act,.flow text.small.on-act,.flow .act+text{fill:var(--book-fg)}
 .flow figcaption{margin-top:8px;max-width:72ch}.states details.from{padding:12px 16px}
 .er{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px}.er-t{padding:16px}
 .map-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0}
-.map-tools button,.map-tools input{background:var(--bg);color:var(--fg);font:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;max-width:100%}
-.map-tools button{cursor:pointer;min-width:38px}.map-tools button:hover{background:var(--cur)}
+.map-tools button,.map-tools input{background:var(--book-bg);color:var(--book-fg);font:inherit;font-size:14px;border:1px solid var(--book-line);border-radius:8px;padding:8px 12px;max-width:100%}
+.map-tools button{cursor:pointer;min-width:38px}.map-tools button:hover{background:var(--book-cur)}
 .table{margin:18px 0 28px}table{width:100%;font-size:14px}td,th{padding:10px 12px;overflow-wrap:normal}th{font-weight:600}
 td{font-variant-numeric:tabular-nums}.expect td{white-space:nowrap}code{font-size:.875em}
-summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:anywhere}
-.sub,.operation small{color:var(--muted);font-size:14px}.operation small{display:block;font-size:13px;margin-top:4px}
+summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.sub,.operation small{color:var(--book-muted);font-size:14px}.operation small{display:block;font-size:13px;margin-top:4px}
 .jump{display:flex;flex-wrap:wrap;gap:12px 22px;margin:18px 0;font-size:14px;font-weight:550}
 .case-links{display:grid;gap:8px;margin-top:12px}
 .api aside{display:flex;flex-direction:column}.api .docs{flex-flow:row wrap;gap:4px;margin-bottom:12px}
 .api .docs a{font-size:13px;padding:4px 6px}.api .docs a:first-child{width:100%;font-size:17px}
-.routes{overflow:auto;min-height:180px;padding-right:6px}.filters{position:sticky;top:0;padding:10px 0;background:var(--soft);border-bottom:1px solid var(--line)}
-.filters input,.filters select{background:var(--bg);color:inherit;max-width:100%;border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit}
+.routes{overflow:auto;min-height:180px;padding-right:6px}.filters{position:sticky;top:0;padding:10px 0;background:var(--book-soft);border-bottom:1px solid var(--book-line)}
+.filters input,.filters select{background:var(--book-bg);color:inherit;max-width:100%;border:1px solid var(--book-line);border-radius:6px;padding:8px;font:inherit}
 .filters input{width:100%;margin-bottom:8px}.filters span{margin-left:6px;font-size:13px}
-.routes details{margin-top:12px}.routes summary{font-weight:630;padding:6px 0;color:var(--fg)}
-.routes a{padding:8px 5px;display:flex;gap:8px;align-items:baseline;color:var(--fg);border-radius:5px}
-.routes a[aria-current]{background:var(--cur)}
-.verb{background:var(--cur);color:var(--link);font-size:13px;padding:3px 8px;border-radius:5px;font-weight:720;line-height:1.5}
-.verb.POST{color:var(--ok);background:var(--ok-bg)}.routes .verb{font-size:10px;min-width:44px;text-align:center;padding:2px 4px}
-.endpoint{display:flex;align-items:baseline;gap:10px;padding:14px;background:var(--soft);border:1px solid var(--line);border-radius:9px;margin:18px 0}
+.routes details{margin-top:12px}.routes summary{font-weight:630;padding:6px 0;color:var(--book-fg)}
+.routes a{padding:8px 5px;display:flex;gap:8px;align-items:baseline;color:var(--book-fg);border-radius:5px}
+.routes a[aria-current]{background:var(--book-cur)}
+.verb{background:var(--book-cur);color:var(--book-link);font-size:13px;padding:3px 8px;border-radius:5px;font-weight:720;line-height:1.5}
+.verb.POST{color:var(--book-ok);background:var(--book-ok-bg)}.routes .verb{font-size:10px;min-width:44px;text-align:center;padding:2px 4px}
+.endpoint{display:flex;align-items:baseline;gap:10px;padding:14px;background:var(--book-soft);border:1px solid var(--book-line);border-radius:9px;margin:18px 0}
 .endpoint code{padding:0;font-size:15px}.operation h2{margin:10px 0;border:0;font-size:1.9em}.operation h3{margin-top:30px;font-size:19px}
-.operation details{padding:14px 0;border-top:1px solid var(--line)}.operation details details{margin-top:12px;padding:10px 0 4px 16px}
+.operation details{padding:14px 0;border-top:1px solid var(--book-line)}.operation details details{margin-top:12px;padding:10px 0 4px 16px}
 .operation th,.operation td{border-width:0 0 1px}.operation table{min-width:510px}.operation td:nth-child(-n+2){width:23%}
 .operation pre{background:#16263b;color:#e2eeff;padding:18px;font:14px/1.6 ui-monospace,monospace}
-.operation+.operation{border-top:1px solid var(--line);padding-top:32px;margin-top:36px}
+.operation+.operation{border-top:1px solid var(--book-line);padding-top:32px;margin-top:36px}
 .operation[hidden]+.operation{border-top:0;padding:0;margin:0}
-.operation:focus-visible{outline:0}.operation:focus-visible h2{color:var(--link)}
+.operation:focus-visible{outline:0}.operation:focus-visible h2{color:var(--book-link)}
 @media(max-width:860px){main{padding:22px 16px 64px}.card{padding:20px 14px}.api .routes{height:34vh}.operation h2{font-size:1.5em}.endpoint code{font-size:13px}}
 @media print{.api aside,.map-tools{display:none}.operation[hidden],.reference[hidden]{display:block!important}.flow svg{min-width:0}.table{overflow:visible;max-height:none}.operation table{min-width:0}}
 `;

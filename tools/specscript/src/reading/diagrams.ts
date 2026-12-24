@@ -66,7 +66,7 @@ export function flowSvg(card: Card): string {
 }
 
 // стили схем — для книги сценариев и страниц модели (цвета — переменные темы страницы)
-export const FLOW_CSS = `.flow{margin:10px 0;max-width:640px}.flow svg{display:block;width:100%;height:auto}.flow svg+svg{margin-top:12px}.flow svg+svg .node{stroke-dasharray:4 3}.flow figcaption{font-size:13px;color:var(--muted)}
-.flow .node{fill:var(--soft);stroke:var(--line)}.flow .act{fill:var(--fg)}.flow .act+text,.flow text.on-act{fill:var(--bg)}
-.flow .good{fill:var(--ok-bg);stroke:var(--ok)}.flow .bad{fill:var(--bad-bg);stroke:var(--bad)}.flow text{fill:var(--fg);font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
-.flow text.small{fill:var(--muted);font-size:10px;letter-spacing:.06em;text-transform:uppercase}.flow .arrow{stroke:var(--muted);fill:none;stroke-width:1.6}`;
+export const FLOW_CSS = `.flow{margin:10px 0;max-width:640px}.flow svg{display:block;width:100%;height:auto}.flow svg+svg{margin-top:12px}.flow svg+svg .node{stroke-dasharray:4 3}.flow figcaption{font-size:13px;color:var(--book-muted)}
+.flow .node{fill:var(--book-soft);stroke:var(--book-line)}.flow .act{fill:var(--book-fg)}.flow .act+text,.flow text.on-act{fill:var(--book-bg)}
+.flow .good{fill:var(--book-ok-bg);stroke:var(--book-ok)}.flow .bad{fill:var(--book-bad-bg);stroke:var(--book-bad)}.flow text{fill:var(--book-fg);font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+.flow text.small{fill:var(--book-muted);font-size:10px;letter-spacing:.06em;text-transform:uppercase}.flow .arrow{stroke:var(--book-muted);fill:none;stroke-width:1.6}`;

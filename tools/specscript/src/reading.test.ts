@@ -1,7 +1,7 @@
 // Читаемый вид (1.9.0): опись адресов, факты, тексты и граф книги сценариев.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 import { fileURLToPath } from 'node:url';
@@ -706,6 +706,8 @@ test('render во временной копии: свежий вывод сов�
   const dir = mkdtempSync(join(tmpdir(), 'render-'));
   try {
     cpSync(src, dir, { recursive: true, filter: p => !/\/(node_modules|web|\.git)(\/|$)/.test(p.slice(src.length)) });
+    // стили книги из веб-кабинета (профиль: render.tokens, render.css)
+    for (const f of ['web/book.css', 'web/src/styles.css']) if (existsSync(join(src, f))) cpSync(join(src, f), join(dir, f));
     mkdirSync(join(dir, 'node_modules/@specdev'), { recursive: true });
     symlinkSync(tools, join(dir, 'node_modules/@specdev/specscript'), 'dir');
     const render = () => execFileSync(process.execPath, [join(tools, 'bin/specscript.ts'), 'render'], { cwd: dir, stdio: 'pipe' });

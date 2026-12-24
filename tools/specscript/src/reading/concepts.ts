@@ -1,4 +1,5 @@
 // Ссылки полей доменной модели. Обратное чтение @hasMany не создаёт ещё одну ссылку.
+import { FULL_CSS } from './fullscreen.ts';
 import { Graph, layout, type Point } from '@dagrejs/dagre';
 import type { IR } from '../lib.ts';
 import type { Contexts } from '../contexts.ts';
@@ -99,25 +100,25 @@ export function conceptHtml({ nodes, arcs }: Model) {
   const height = g.graph().height + Math.ceil(loose / cols) * (h + 16);
   return `<p>Выберите агрегат, чтобы открыть его описание, или метку на стрелке, чтобы увидеть поля связи.</p>` +
     `<div class="concept-map" tabindex="0" role="region" aria-label="Связи агрегатов"><svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="group" aria-label="Ссылки полей модели">` +
-    '<defs><marker id="concept-tip" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="var(--muted)"/></marker></defs>' +
+    '<defs><marker id="concept-tip" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="var(--book-muted)"/></marker></defs>' +
     paths.join('\n') + badges.join('\n') + cards.join('\n') + '</svg></div>';
 }
 
 export const CONCEPT_CSS = `
-.concept-map{overflow:auto;max-height:76vh;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.concept-map{overflow:auto;max-height:76vh;border:1px solid var(--book-line);border-radius:12px;background:var(--book-soft)}
 .concept-map svg{display:block;width:100%;min-width:760px;height:auto}
 @media screen{.concept-map.actual svg{width:auto;min-width:125%}}
-.concept-map text{text-anchor:middle;fill:var(--fg);font:bold 14px system-ui}
-.concept-map .sub{font:13px system-ui;fill:var(--muted)}
-.concept-map rect{fill:var(--bg);stroke:var(--muted)}
+.concept-map text{text-anchor:middle;fill:var(--book-fg);font:bold 14px system-ui}
+.concept-map .sub{font:13px system-ui;fill:var(--book-muted)}
+.concept-map rect{fill:var(--book-bg);stroke:var(--book-muted)}
 .concept-node path{stroke-width:4}
-.concept-map polyline{fill:none;stroke:var(--muted);stroke-width:1.6}
-.concept-edge text{font:bold 15px monospace;fill:var(--link)}
-.concept-edge rect{stroke:var(--line)}
-.concept-map a:hover rect,.concept-map a:focus rect{fill:var(--cur);stroke:var(--link)}
-.concept-map polyline.active{stroke:var(--link);stroke-width:3}
+.concept-map polyline{fill:none;stroke:var(--book-muted);stroke-width:1.6}
+.concept-edge text{font:bold 15px monospace;fill:var(--book-link)}
+.concept-edge rect{stroke:var(--book-line)}
+.concept-map a:hover rect,.concept-map a:focus rect{fill:var(--book-cur);stroke:var(--book-link)}
+.concept-map polyline.active{stroke:var(--book-link);stroke-width:3}
 .concept-map .dim{opacity:.2}
-.concept-list summary{cursor:pointer;padding:12px 0;color:var(--link)}
-.concept-list li:has(>a:target){background:var(--cur)}
+.concept-list summary{cursor:pointer;padding:12px 0;color:var(--book-link)}
+.concept-list li:has(>a:target){background:var(--book-cur)}
 @media print{.concept-map{max-height:none;overflow:visible}.concept-map svg{min-width:0}}
-`;
+` + FULL_CSS;

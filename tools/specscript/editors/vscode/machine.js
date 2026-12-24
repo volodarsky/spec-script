@@ -5,12 +5,14 @@ const { randomBytes } = require('node:crypto');
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 // цвета книги — из темы редактора
 const THEME = `
-:root{--bg:var(--vscode-editor-background);--fg:var(--vscode-editor-foreground);--muted:var(--vscode-descriptionForeground);--link:var(--vscode-textLink-foreground);
---line:color-mix(in srgb,var(--fg) 22%,var(--bg));--soft:color-mix(in srgb,var(--fg) 4%,var(--bg));--cur:color-mix(in srgb,var(--link) 18%,var(--bg));
---ok:var(--vscode-testing-iconPassed,#1a7f37);--ok-bg:color-mix(in srgb,var(--ok) 14%,var(--bg));--bad:var(--vscode-testing-iconFailed,#bc4c00);--bad-bg:color-mix(in srgb,var(--bad) 14%,var(--bg))}
+:root{--book-bg:var(--vscode-editor-background);--book-fg:var(--vscode-editor-foreground);--book-muted:var(--vscode-descriptionForeground);--book-link:var(--vscode-textLink-foreground);
+--book-line:color-mix(in srgb,var(--book-fg) 22%,var(--book-bg));--book-soft:color-mix(in srgb,var(--book-fg) 4%,var(--book-bg));--book-cur:color-mix(in srgb,var(--book-link) 18%,var(--book-bg));
+--book-ok:var(--vscode-testing-iconPassed,#1a7f37);--book-ok-bg:color-mix(in srgb,var(--book-ok) 14%,var(--book-bg));--book-bad:var(--vscode-testing-iconFailed,#bc4c00);--book-bad-bg:color-mix(in srgb,var(--book-bad) 14%,var(--book-bg))}
+/* сервер SpecScript до 1.36 — прежние имена */
+:root{--ok-bg:var(--book-ok-bg);--bad-bg:var(--book-bad-bg);--bg:var(--book-bg);--fg:var(--book-fg);--muted:var(--book-muted);--line:var(--book-line);--soft:var(--book-soft);--link:var(--book-link);--cur:var(--book-cur);--ok:var(--book-ok);--bad:var(--book-bad)}
 :root:has(body.vscode-dark,body.vscode-high-contrast:not(.vscode-high-contrast-light)){color-scheme:dark}:root:has(body.vscode-light,body.vscode-high-contrast-light){color-scheme:light}
-body{display:block;padding:0}main{padding:16px 20px 60px;max-width:none}h1{font-size:1.4em}.alert{border-left:3px solid var(--bad);padding:4px 12px}
-select,button{font:inherit;color:var(--fg);background:var(--soft);border:1px solid var(--line);border-radius:6px}
+body{display:block;padding:0}main{padding:16px 20px 60px;max-width:none}h1{font-size:1.4em}.alert{border-left:3px solid var(--book-bad);padding:4px 12px}
+select,button{font:inherit;color:var(--book-fg);background:var(--book-soft);border:1px solid var(--book-line);border-radius:6px}
 `;
 // До скрипта книги восстанавливается вид страницы (фильтры), после — раскрытое и прокрутка; ссылки ведут в файлы проекта.
 const BEFORE = `

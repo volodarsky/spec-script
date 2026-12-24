@@ -209,11 +209,11 @@ export function erHtml(rel: Rel, L: Label, ir?: IR): string {
 export const MODEL_CSS = MACHINE_CSS + ER_CSS + `
 :is(#model-contexts,#model-namespaces)+ul{list-style:none;padding:0;display:grid;gap:8px;max-width:none}
 :is(#model-contexts,#model-namespaces)+ul li{margin:0}
-:is(#model-contexts,#model-namespaces)+ul>li{display:grid;grid-template-columns:minmax(7em,18%) 1fr;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
+:is(#model-contexts,#model-namespaces)+ul>li{display:grid;grid-template-columns:minmax(7em,18%) 1fr;gap:12px;padding:10px 14px;border:1px solid var(--book-line);border-radius:8px;overflow-wrap:anywhere}
 :is(#model-contexts,#model-namespaces)+ul ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px}
 @media(max-width:600px){:is(#model-contexts,#model-namespaces)+ul>li{grid-template-columns:1fr;gap:4px}}
-.states h5,.er-t h5{margin:14px 0 6px;font-size:14px}.states details.from{margin:6px 0;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.states h5,.er-t h5{margin:14px 0 6px;font-size:14px}.states details.from{margin:6px 0;border:1px solid var(--book-line);border-radius:8px;padding:6px 10px}
 .states summary{cursor:pointer}.lane{margin:8px 0}.lane figcaption a{color:inherit}
-.er{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px;margin:12px 0}.er-t{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
-.er-t details{font-size:13px;margin:4px 0}.er-t details p{margin:4px 0 0}.er-t li:target{background:var(--cur)}.er-t h5{margin:0 0 6px}.er-t ul{margin:0;padding-left:16px;font-size:13px}.er-t p{margin:6px 0 0;font-size:13px}.er-t:target{outline:2px solid var(--accent, #3b82f6)}
+.er{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px;margin:12px 0}.er-t{border:1px solid var(--book-line);border-radius:8px;padding:8px 10px}
+.er-t details{font-size:13px;margin:4px 0}.er-t details p{margin:4px 0 0}.er-t li:target{background:var(--book-cur)}.er-t h5{margin:0 0 6px}.er-t ul{margin:0;padding-left:16px;font-size:13px}.er-t p{margin:6px 0 0;font-size:13px}.er-t:target{outline:2px solid var(--book-link, #3b82f6)}
 `;

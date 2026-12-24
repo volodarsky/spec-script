@@ -1,5 +1,6 @@
 // Узлы и маршруты FK рассчитываются при сборке. В браузере раскрытие таблицы
 // сдвигает только пересекающихся соседей в её колонке и концы их связей.
+import { FULL_JS } from './fullscreen.ts';
 import { Graph, layout, type Point } from '@dagrejs/dagre';
 import type { Relation, ForeignKey } from './catalog.ts';
 
@@ -55,34 +56,34 @@ export function erMap(tables: Relation[], edges: ForeignKey[], title: (name: str
 }
 
 export const ER_CSS = `
-.erd:fullscreen{overflow:auto;background:var(--bg);padding:16px}
+.erd:fullscreen{overflow:auto;background:var(--book-bg);padding:16px}
 .erd:fullscreen h3,.erd:fullscreen p{display:none}
 .erd .map-tools{gap:6px;margin:10px 0}
 .erd .map-tools button,.erd .map-tools input{font-size:13px;padding:7px 10px}
 .erd .map-tools input{flex:1;min-width:145px}
-.erd-canvas{overflow:auto;max-height:80vh;border:1px solid var(--line);border-radius:12px;background:var(--soft);overscroll-behavior:contain}
+.erd-canvas{overflow:auto;max-height:80vh;border:1px solid var(--book-line);border-radius:12px;background:var(--book-soft);overscroll-behavior:contain}
 .erd:fullscreen .erd-canvas{max-height:calc(100vh - 106px)}
 .erd-canvas svg{display:block;width:100%;height:auto;margin:auto}
-.erd-canvas polyline{fill:none;stroke:var(--muted);stroke-width:1.55;stroke-linejoin:round}
-.erd-canvas marker path{fill:var(--muted)}
-.erd-node rect{fill:var(--bg);stroke:var(--muted);stroke-width:1.3}
-.erd-node text{font:12px system-ui;fill:var(--fg)}.erd-node .erd-name{font-weight:680;font-size:14px}
-.erd-node .erd-label,.erd-node .erd-type{fill:var(--muted);font-size:11.5px}
-.erd-node .erd-count{fill:var(--link);font-weight:bold;font-size:13px}
+.erd-canvas polyline{fill:none;stroke:var(--book-muted);stroke-width:1.55;stroke-linejoin:round}
+.erd-canvas marker path{fill:var(--book-muted)}
+.erd-node rect{fill:var(--book-bg);stroke:var(--book-muted);stroke-width:1.3}
+.erd-node text{font:12px system-ui;fill:var(--book-fg)}.erd-node .erd-name{font-weight:680;font-size:14px}
+.erd-node .erd-label,.erd-node .erd-type{fill:var(--book-muted);font-size:11.5px}
+.erd-node .erd-count{fill:var(--book-link);font-weight:bold;font-size:13px}
 .erd-node .erd-hit{fill:transparent;stroke:none}.erd-node.loose rect:first-child{stroke-dasharray:3 2}
-.erd-fields path{stroke:var(--line)}
-.erd-node a:hover rect,.erd-node a:focus-visible rect,.erd-node.chosen>a .erd-hit,.erd-col.picked .erd-hit{fill:var(--cur);stroke:var(--link);stroke-width:2}
-.erd-canvas polyline.active{stroke:var(--link);stroke-width:2.5}
+.erd-fields path{stroke:var(--book-line)}
+.erd-node a:hover rect,.erd-node a:focus-visible rect,.erd-node.chosen>a .erd-hit,.erd-col.picked .erd-hit{fill:var(--book-cur);stroke:var(--book-link);stroke-width:2}
+.erd-canvas polyline.active{stroke:var(--book-link);stroke-width:2.5}
 .erd-canvas .dim{opacity:.23}.erd-node.dim:hover,.erd-node.dim:focus-within{opacity:1}
 .erd-node a:hover{text-decoration:none}.erd output{display:block;font-size:14px;margin:8px 0;scroll-margin-top:12px}.erd output>a{margin-right:12px}
-.erd-uses{margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}.erd-uses details p{margin:2px 0;max-width:none}
+.erd-uses{margin-top:6px;padding:8px 10px;border:1px solid var(--book-line);border-radius:8px}.erd-uses details p{margin:2px 0;max-width:none}
 .erd output .er-owners{margin:0 0 4px;max-width:none}
 .erd details{font-size:14px;margin:6px 0 10px}.erd summary{cursor:pointer}
 .erd ul{padding-left:20px;margin:6px 0}.erd li{margin:0}
 @media print{.erd-canvas{overflow:visible;max-height:none}.erd-canvas svg{width:100%!important}.erd-canvas .dim{opacity:1}}
 `;
 
-export const ER_JS = `
+export const ER_JS = FULL_JS + `
 for(const box of document.querySelectorAll('.erd')){
   const pane=box.querySelector('.erd-canvas'),svg=pane.querySelector('svg');
   const width=+svg.getAttribute('width'),height=+svg.getAttribute('height');
@@ -208,10 +209,7 @@ for(const box of document.querySelectorAll('.erd')){
   button('−',()=>scale(.8)).setAttribute('aria-label','Уменьшить');
   button('Вписать',()=>{zoom=0;draw()});
   button('+',()=>scale(1.25)).setAttribute('aria-label','Увеличить');
-  if(box.requestFullscreen){
-    const full=button('На весь экран',()=>document.fullscreenElement?document.exitFullscreen():box.requestFullscreen());
-    document.addEventListener('fullscreenchange',()=>full.textContent=document.fullscreenElement?'Выйти':'На весь экран');
-  }
+  fullScreen(box,pane,button);
   button('SVG',()=>{
     const copy=svg.cloneNode(true),list=copy.querySelectorAll('*');
     svg.querySelectorAll('*').forEach((el,i)=>{

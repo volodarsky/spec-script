@@ -1,0 +1,8 @@
+/* Цвета книги (profile.yaml: render.css) из переменных веб-кабинета (render.tokens: src/styles.css).
+   У кабинета только светлая тема, поэтому тёмные цвета заданы здесь. */
+:root {
+  --book-link: light-dark(var(--accent), #6fcfc0);
+  --book-cur: light-dark(var(--accent-soft), #17443d);
+  --book-soft: light-dark(var(--bg), #141d29);
+  --book-line: light-dark(var(--line), #303e4e);
+}

@@ -144,7 +144,9 @@ export type Profile = {
   contexts?: import('./contexts.ts').Contexts;
   handlers?: import('./handlers.ts').Handler[];   // ручные обработчики событий и команд — сведения для impact
   errors?: { builtinLabels?: Record<string, string> };   // подписи встроенных ошибок: код -> текст (#6)
-  render?: { html?: boolean };          // читаемый вид ещё и в HTML: out/html/ (render-html.ts)
+  render?: { html?: boolean;            // читаемый вид ещё и в HTML: out/html/ (render-html.ts)
+    tokens?: string | string[];         // стили приложения: в книгу — только переменные и шрифты (project-css.ts)
+    css?: string | string[] };          // стили, написанные для книги
   project?: {
     name: string;                       // имя сервиса: заголовок OpenAPI
     module: string;                     // путь Go-модуля проекта (<goDir>/go.mod)

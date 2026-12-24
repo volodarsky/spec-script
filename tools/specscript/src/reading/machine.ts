@@ -137,33 +137,33 @@ export function machine(g: StatusGraph, prefix: string, state: (s: string) => st
 }
 
 export const MACHINE_CSS = `
-.fsm{border:1px solid var(--line);border-radius:14px;overflow:auto;background:var(--soft);margin:8px 0}
+.fsm{border:1px solid var(--book-line);border-radius:14px;overflow:auto;background:var(--book-soft);margin:8px 0}
 .fsm svg{display:block;margin:auto;max-width:100%;height:auto;min-width:min(630px, var(--fsm-width,630px))}
-.fsm text{text-anchor:middle;fill:var(--fg);font:600 14px system-ui,sans-serif}
-.fsm rect{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
-.fsm .fsm-path{stroke:var(--muted);stroke-width:1.7;fill:none;stroke-linejoin:round}
-.fsm marker path{fill:var(--muted)}
-.fsm .fsm-node rect{fill:var(--cur);stroke:var(--link)}
-.fsm .fsm-node.start rect{fill:var(--bg);stroke:var(--muted);stroke-dasharray:4 3}
-.fsm .fsm-node.final rect{fill:var(--ok-bg);stroke:var(--ok)}
-.fsm text.minor{font:12px system-ui;fill:var(--muted)}
-.fsm a text{fill:var(--link);font-size:12.5px}
-.fsm a:hover rect,.fsm a:focus-visible rect,.fsm a.selected rect{fill:var(--cur);stroke:var(--link)}
+.fsm text{text-anchor:middle;fill:var(--book-fg);font:600 14px system-ui,sans-serif}
+.fsm rect{fill:var(--book-bg);stroke:var(--book-line);stroke-width:1.5}
+.fsm .fsm-path{stroke:var(--book-muted);stroke-width:1.7;fill:none;stroke-linejoin:round}
+.fsm marker path{fill:var(--book-muted)}
+.fsm .fsm-node rect{fill:var(--book-cur);stroke:var(--book-link)}
+.fsm .fsm-node.start rect{fill:var(--book-bg);stroke:var(--book-muted);stroke-dasharray:4 3}
+.fsm .fsm-node.final rect{fill:var(--book-ok-bg);stroke:var(--book-ok)}
+.fsm text.minor{font:12px system-ui;fill:var(--book-muted)}
+.fsm a text{fill:var(--book-link);font-size:12.5px}
+.fsm a:hover rect,.fsm a:focus-visible rect,.fsm a.selected rect{fill:var(--book-cur);stroke:var(--book-link)}
 .fsm a:hover text,.fsm a:focus-visible text{text-decoration:underline}
-.fsm a text.share{fill:var(--muted);font-size:11.5px;font-weight:400}
+.fsm a text.share{fill:var(--book-muted);font-size:11.5px;font-weight:400}
 .fsm a.unconfirmed rect{stroke-dasharray:4 3}
-.states .witness{margin:6px 0;padding:4px 0 0;border-top:1px dashed var(--line)}
-.states .witness ul{margin:4px 0;padding-left:18px;font-size:14px}.states .witness .none{color:var(--muted);font-style:italic}
-.states .lane{padding:10px 12px;border-left:3px solid var(--line);margin:10px 0}
-.states .lane:target,.states .lane.selected,.states p:target{background:var(--cur);border-color:var(--link)}
+.states .witness{margin:6px 0;padding:4px 0 0;border-top:1px dashed var(--book-line)}
+.states .witness ul{margin:4px 0;padding-left:18px;font-size:14px}.states .witness .none{color:var(--book-muted);font-style:italic}
+.states .lane{padding:10px 12px;border-left:3px solid var(--book-line);margin:10px 0}
+.states .lane:target,.states .lane.selected,.states p:target{background:var(--book-cur);border-color:var(--book-link)}
 .states .lane p{margin:4px 0;font-size:14px}.states .lane figcaption{font-weight:600}
 .states[data-zoom=large] .fsm svg{max-width:none;min-width:120%}
 .states[data-zoom=small] .fsm svg{max-width:75%;min-width:0}
 .fsm .off{opacity:.18}.states .lane.off{opacity:.5}
-.fsm .fsm-path.on{stroke:var(--link);stroke-width:2.4}.fsm .fsm-node.refused rect{stroke:var(--bad,#c0362c);stroke-width:2.5;stroke-dasharray:5 3}
+.fsm .fsm-path.on{stroke:var(--book-link);stroke-width:2.4}.fsm .fsm-node.refused rect{stroke:var(--book-bad,#c0362c);stroke-width:2.5;stroke-dasharray:5 3}
 .fsm-filter label{display:inline-flex;align-items:center;gap:6px;font-size:14px;max-width:100%}
-.fsm-filter select{min-width:0;max-width:min(15em,60vw);background:var(--bg);color:var(--fg);font:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
-.fsm-filter output{flex-basis:100%;font-size:14px;color:var(--muted)}
-.states .paths li{margin:4px 0;font-size:14px}.states .paths .refusal{color:var(--bad,#c0362c)}
+.fsm-filter select{min-width:0;max-width:min(15em,60vw);background:var(--book-bg);color:var(--book-fg);font:inherit;border:1px solid var(--book-line);border-radius:8px;padding:6px 8px}
+.fsm-filter output{flex-basis:100%;font-size:14px;color:var(--book-muted)}
+.states .paths li{margin:4px 0;font-size:14px}.states .paths .refusal{color:var(--book-bad,#c0362c)}
 @media print{.fsm .off,.states .lane.off{opacity:1}.fsm svg{max-width:100%;min-width:0}.fsm{break-inside:avoid}}
 `;

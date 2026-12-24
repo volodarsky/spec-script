@@ -1,5 +1,5 @@
 // Читаемый вид в HTML (profile.yaml: render: { html: true }): out/*.md -> out/html/*.html.
-// Страница — один файл со своим стилем (светлая и тёмная тема по системе), слева — документы и оглавление разделов;
+// Страница — один файл со своим стилем (светлая и тёмная тема — по системе или переключателем, стили проекта — render.tokens и render.css), слева — документы и оглавление разделов;
 // ссылки между документами — на .html, якоря — те же. Схемы строятся при генерации (reading/model-views.ts, diagrams.ts):
 // блок Mermaid с меткой specscript — из той же модели, без CDN; страницы открываются из папки без сервера и сети.
 // Запуск: node src/render-html.ts (после render.ts, render-model.ts, render-tech.ts) — он загружает этот модуль, если страницы нужны
@@ -16,6 +16,8 @@ import { modelSearch, SEARCH_CSS, SEARCH_JS } from './reading/model-search.ts';
 import { concepts, conceptHtml, MARK_CONCEPTS, CONCEPT_CSS } from './reading/concepts.ts';
 import { FLOW_CSS } from './reading/diagrams.ts';
 import { PAGE_CSS } from './reading/page-css.ts';
+import { themeHtml, THEME_CSS, THEME_JS } from './reading/theme.ts';
+import { projectCss } from './project-css.ts';
 import { loadIR } from './lib.ts';
 import { buildRel } from './rel.ts';
 import { loadScenarioSet, scenarioEvidence } from './check.ts';
@@ -42,6 +44,8 @@ const OUT = 'out', HTML = 'out/html';
 // язык страницы (project.lang): атрибут lang и подписи меню
 const LANG = profile?.project?.lang ?? 'ru';
 const UI = (({ ru: { sections: 'Разделы' }, en: { sections: 'Contents' } } as Record<string, { sections: string }>)[LANG]) ?? { sections: 'Contents' };
+
+const OWN_CSS = projectCss(profile?.render?.tokens, '.', 'tokens') + projectCss(profile?.render?.css);   // стили проекта; ошибка в них — до записи страниц
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const pageOf = (md: string) => (md === 'README.md' ? 'index.html' : md.replace(/\.md$/, '.html'));
@@ -150,11 +154,12 @@ function shell(md: string, body: string, heads: Head[], diagrams: number, css = 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title.replace(/[*`_]/g, ''))}</title>
-<style>${PAGE_CSS}${css}${READER_CSS}</style>
-</head>
+<script>${THEME_JS}</script>
+<style>${PAGE_CSS}${css}${READER_CSS}${THEME_CSS}</style>
+${OWN_CSS ? `<style>${OWN_CSS}</style>\n` : ''}</head>
 <body${menu ? ' class="api"' : ''}>
 <aside>
-<nav class="docs">${nav}</nav>${md === 'model.md' ? modelSearch(ir(), LANG) : ''}
+<nav class="docs">${nav}</nav>${themeHtml(LANG)}${md === 'model.md' ? modelSearch(ir(), LANG) : ''}
 ${menu ? `<a href="#http-api">Справочник и схемы</a>${menu}` : ''}
 ${toc ? `<details class="toc" open><summary>${UI.sections}</summary>${toc}</details>` : ''}
 </aside>
