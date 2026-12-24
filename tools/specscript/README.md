@@ -63,7 +63,7 @@ Go-код — в каталоге `go/`; другой — `project.goDir: vet-se
 | <code>storage.tables.&lt;Агрегат&gt;.extra</code> | поля модели ключами в колонке `jsonb` (рядом с настраиваемыми) | [ключи в jsonb](docs/storage.md#поля-модели-ключами-в-jsonb) |
 | <code>storage.tables.&lt;Агрегат&gt;.hostedIn</code> | агрегат «один к одному» — колонками с префиксом в строке хозяина, без своей таблицы | [гость](docs/storage.md#агрегат-один-к-одному--колонками-в-строке-другого-hostedin) |
 | <code>storage.tables.&lt;Агрегат&gt;.part</code> | часть полей — во второй таблице «один к одному» | [часть](docs/storage.md#часть-полей-агрегата--в-отдельной-таблице-один-к-одному) |
-| `events.delivery, broker, source, topics` | outbox, Kafka, источник и темы событий | [события](docs/events.md#события-во-внешний-мир) |
+| `events.delivery, broker, source, topics` | outbox, Kafka, источник; темы, ключи, заголовки и формат сообщений | [события](docs/events.md#события-во-внешний-мир) |
 | `journal` | журнал действий | [журнал](docs/events.md#журнал-действий) |
 | `api.kind, actor, session` | HTTP API и как клиент передаёт участника | [участник](docs/model.md#кто-выполняет-команду) |
 | `api.auth` | схемы входа: OIDC (токен и вход через сервис), OAuth2 (introspection), заголовки для разработки | [вход](docs/service.md#вход-apiauth-oidc-oauth2) |

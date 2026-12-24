@@ -140,6 +140,8 @@ export type Rel = { tables: Table[]; notificationsTable?: string; notifications?
   sql?: Record<string, string>; // дополнения на чистом SQL: storage/*.sql (файл -> текст) — то, что модель не выражает
 };   // journal — служебная таблица журнала действий (profile: journal)   // notificationClass — колонка class (@notify class)   // notifications — служебная таблица уведомлений (@notify в модели)
 
+// сообщение события: тема, поле-ключ (нет — ID агрегата), поля-заголовки, data — без конверта
+export type EventRoute = { topic?: string; key?: string; headers?: string[]; format?: 'envelope' | 'data' };
 export type Profile = {
   contexts?: import('./contexts.ts').Contexts;
   handlers?: import('./handlers.ts').Handler[];   // ручные обработчики событий и команд — сведения для impact
@@ -191,7 +193,8 @@ export type Profile = {
     delivery?: 'outbox';
     broker?: 'kafka';                   // доставка из outbox (src/emit-events.ts)
     source?: string;                    // источник в конверте события и префикс тем
-    topics?: Record<string, string>;    // тема агрегата вместо <source>.<агрегат в snake_case>
+    // тема агрегата вместо <source>.<агрегат в snake_case>; объект — ещё и сообщение отдельных событий (events-contract.ts)
+    topics?: Record<string, string | ({ topic?: string } & Record<string, string | EventRoute>)>;
   };
   journal?: boolean;                    // журнал действий: каждая команда пишет запись (кто, чем, над чем, было → стало) в своей транзакции
   clients?: string[];                   // клиенты API: web, android, ios… Устанавливаемые (не web) обновляются не сразу — evolve отмечает это у несовместимых изменений

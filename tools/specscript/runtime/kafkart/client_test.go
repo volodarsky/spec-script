@@ -2,11 +2,16 @@ package kafkart
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/twmb/franz-go/pkg/kgo"
+
+	"specdev/specscript/specrt"
 )
 
 func TestFromEnv(t *testing.T) {
@@ -77,5 +82,46 @@ func TestSecureBroker(t *testing.T) {
 		if ping(c) == nil {
 			t.Errorf("%s: принят сертификат неизвестного издателя", m)
 		}
+	}
+}
+
+func TestRecordRoutes(t *testing.T) {
+	topics := map[string]string{"Invoice": "app.invoice"}
+	routes := Routes{
+		"Invoice.Paid":  {Topic: "app.payments", Key: "owner", Headers: []string{"amount", "note", "card"}, Data: true},
+		"Invoice.Moved": {Key: "owner"},
+	}
+	e := func(typ, data string) specrt.Envelope {
+		return specrt.Envelope{ID: "7", Type: typ, Source: "app", Aggregate: "Invoice", AggregateID: "i-1", Data: json.RawMessage(data)}
+	}
+	headers := func(r *kgo.Record) string {
+		var out []string
+		for _, h := range r.Headers {
+			out = append(out, h.Key+"="+string(h.Value))
+		}
+		return strings.Join(out, " ")
+	}
+	data := `{"owner":"кошка \"М\"","amount":9007199254740993,"note":null}`
+	r, err := Record(e("Paid", data), topics, routes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Topic != "app.payments" || string(r.Key) != `кошка "М"` || string(r.Value) != data || headers(r) != "type=Paid id=7 amount=9007199254740993" {
+		t.Errorf("своё сообщение: %s %s %s %s", r.Topic, r.Key, r.Value, headers(r))
+	}
+	// тема — агрегата, конверт на месте; поля-ключа в старом событии нет — ключ прежний, доставка не останавливается
+	for data, key := range map[string]string{`{"owner":5}`: "5", `{}`: "i-1"} {
+		r, err = Record(e("Moved", data), topics, routes)
+		if err != nil || r.Topic != "app.invoice" || string(r.Key) != key || !strings.Contains(string(r.Value), `"aggregateId":"i-1"`) {
+			t.Errorf("%s: %v %+v", data, err, r)
+		}
+	}
+	// без исключений — общее правило
+	r, err = Record(e("Paid", data), topics)
+	if err != nil || r.Topic != "app.invoice" || string(r.Key) != "i-1" || headers(r) != "type=Paid id=7" {
+		t.Errorf("общее правило: %v %+v", err, r)
+	}
+	if _, err = Record(specrt.Envelope{Aggregate: "Other", Type: "X"}, topics, routes); err == nil {
+		t.Error("нет темы — нужна ошибка")
 	}
 }

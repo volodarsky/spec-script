@@ -661,6 +661,16 @@ export function planEvents(old: any, cur: any): { breaking: string[]; compatible
     else if (c.get(e) !== t) breaking.push(`событие ${e}: тема ${t} → ${c.get(e) ?? 'нет (Kafka выключена)'}`);
   }
   for (const [e, t] of c) if (!o.has(e)) compatible.push(`событие ${e}: новое${t === undefined ? '' : ` (${t})`}`);
+  // сообщение: ключ, заголовки и формат значения. Без брокера сообщений нет
+  const was = old?.components?.messages ?? {}, now = cur?.components?.messages ?? {};
+  for (const e of Object.keys(was)) if (now[e]) {
+    const key = (m: any) => m.bindings?.kafka?.key?.['x-event-field'] ?? 'ID агрегата', data = (m: any) => !m.payload?.allOf;
+    if (key(was[e]) !== key(now[e])) breaking.push(`событие ${e}: ключ сообщения ${key(was[e])} → ${key(now[e])} — порядок и раздел темы другие`);
+    if (data(was[e]) !== data(now[e])) breaking.push(`событие ${e}: значение сообщения — ${data(now[e]) ? 'только данные, без конверта' : 'снова в конверте'}`);
+    const [a, b] = [was[e], now[e]].map(m => Object.keys(m.headers?.properties ?? {}).filter(h => h !== 'type' && h !== 'id'));
+    for (const h of a) if (!b.includes(h)) breaking.push(`событие ${e}: заголовок ${h} убран`);
+    for (const h of b) if (!a.includes(h)) compatible.push(`событие ${e}: новый заголовок ${h}`);
+  }
   compareSchemas(old?.components?.schemas, cur?.components?.schemas, () => false, 'событие ', breaking, compatible);
   if (cur?.delivery === 'outbox') for (const [name, s] of Object.entries<any>(cur.components.schemas)) {
     const was = old?.components?.schemas?.[name];

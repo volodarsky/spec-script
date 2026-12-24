@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { writeFileSync } from 'node:fs';
 import { commandSetup, ensureGo, flowSetup, givenGo, idsStub, lastIds, rulesStub, stepScenarios } from './emit-go-tests.ts';
 import { BROKER } from './e2e-go-kafka.ts';
+import { eventMessages } from './events-contract.ts';
 import { goEnum } from './cel-go.ts';
 import { bq, ir, MOD, q } from './go-ctx.ts';
 import { goPath, loadProfile, RUNTIME } from './rel.ts';
@@ -144,7 +145,7 @@ func e2eOutbox(ctx context.Context, db *pgxpool.Pool) ([]e2eEvent, error) {
   }
   return out, rows.Err()
 }
-${KAFKA ? BROKER : ''}
+${KAFKA ? `var e2eTopics = []string{${[...new Set(eventMessages(ir as any, loadProfile()).map(m => m.topic))].map(q).join(', ')}}\n${BROKER}` : ''}
 func e2eGiven(h *harness, index int) []specrt.Ref {
   switch index {
     ${xs.map(standCase).join('\n    ')}
@@ -303,7 +304,7 @@ func TestSpecScriptE2E(t *testing.T) {
           ${KAFKA ? `case "messages":
             got, err := broker.find(m.Events, time.Duration(m.WaitMs)*time.Millisecond)
             if err != nil { emit(map[string]any{"failed": err.Error()}); continue }
-            emit(map[string]any{"messages": got, "topics": kafka.Topics, "source": kafka.Source})` : ''}
+            emit(map[string]any{"messages": got, "source": kafka.Source})` : ''}
           case "cursor":
             c, err := e2eCursor(h, m.Step)
             if err != nil { emit(map[string]any{"failed": err.Error()}); continue }

@@ -78,6 +78,7 @@ export function checkAsyncapi(api: Data, issue: Issue) {
   for (const [id, msg] of Object.entries<Data>(api.components?.messages ?? {})) {
     if (!sent.has(`#/components/messages/${id}`)) issue('unused', `${id}: сообщение не отправляется`);
     const [envelope, data] = msg.payload?.allOf ?? [];
+    if (msg.name === id && msg.payload?.$ref === `#/components/schemas/${id}` && msg.headers?.properties?.id) continue;   // format: data — конверта нет, номер в заголовке
     if (msg.name !== id || envelope?.$ref !== '#/components/schemas/Envelope' ||
         data?.properties?.type?.const !== id || data?.properties?.data?.$ref !== `#/components/schemas/${id}`)
       issue('envelope', `${id}: имя, тип или данные события не совпадают с конвертом`);

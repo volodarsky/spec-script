@@ -31,6 +31,10 @@ events:
   delivery: outbox
   broker: kafka
   source: vetclinic
+  topics:
+    Invoice:                     # остальные события счёта — в общей теме vetclinic.invoice
+      # учётной системе — только оплаты: своя тема, по порядку внутри клиники, без конверта
+      PaymentReceived: { topic: vetclinic.payments, key: clinicId, headers: [method], format: data }
 
 api:
   kind: http

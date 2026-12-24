@@ -1,5 +1,5 @@
 // IR + профиль -> доставка событий в Kafka.
-//   go/kafka/zz_topics.go    — источник и тема для каждого агрегата (ключ сообщения — ID агрегата)
+//   go/kafka/zz_topics.go    — источник, тема для каждого агрегата (ключ сообщения — ID агрегата) и исключения для событий
 //   go/kafka/zz_asyncapi.json — контракт событий (AsyncAPI 3.0): темы, конверт, схема данных каждого события
 // Конверт (specrt.Envelope) один для всех событий; данные — структура события из модели.
 // Запуск: node src/emit-events.ts   (после npm run ir)
@@ -7,9 +7,9 @@
 import { writeTemplates } from './templates.ts';
 import { writeFileSync, readdirSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { loadProfile, snake, goPath } from './rel.ts';
+import { loadProfile, snake, goPath, RUNTIME } from './rel.ts';
 import { loadIR } from './lib.ts';
-import { eventsByAggregate } from './events-contract.ts';
+import { eventMessages, eventsByAggregate } from './events-contract.ts';
 import { ref, objectOf, modelsUsed } from './schema.ts';
 
 process.on('uncaughtException', e => { console.error(`✖ ${e.message}`); process.exit(1); });
@@ -25,20 +25,23 @@ if (ev.broker !== 'kafka') {
 }
 if (ev.delivery !== 'outbox') throw new Error('профиль: events.broker требует events.delivery = outbox');
 if (!ev.source || !/^[a-z][a-z0-9-]*$/.test(ev.source)) throw new Error('профиль: events.source — имя сервиса (латиница, цифры, -), например billing');
-for (const a of Object.keys(ev.topics ?? {})) if (!ir.aggregates[a]) throw new Error(`профиль: events.topics.${a} — нет такого агрегата`);
 
 const about = eventsByAggregate(ir);
 const aggs = Object.keys(ir.aggregates).filter(a => about[a]);
-const topic = (a: string) => ev.topics?.[a] ?? `${ev.source}.${snake(a)}`;
+const list = eventMessages(ir, loadProfile()), of = (e: string) => list.find(m => m.event === e)!;
+const topic = (a: string) => { const t = ev.topics?.[a]; return (typeof t === 'string' ? t : t?.topic) ?? `${ev.source}.${snake(a)}`; };
 const unused = Object.keys(ir.events).filter(e => !aggs.some(a => about[a].includes(e)));
 if (unused.length) throw new Error(`события ни одной команды: ${unused.join(', ')}`);
 
 // ---------- zz_topics.go ----------
 const q = (s: string) => JSON.stringify(s);
 const pad = Math.max(...aggs.map(a => a.length)) + 3;
-let go = `package kafka\n\n// Source — источник в конверте события (specrt.Envelope.Source).\nconst Source = ${q(ev.source)}\n\n`;
+let go = `package kafka\n\nimport ${q(`${RUNTIME}/kafkart`)}\n\n// Source — источник в конверте события (specrt.Envelope.Source).\nconst Source = ${q(ev.source)}\n\n`;
 go += `// Topics — тема для событий агрегата. Ключ сообщения — ID агрегата: события одного агрегата в одной партиции, по порядку.\nvar Topics = map[string]string{\n`;
-for (const a of aggs) go += `\t${(q(a) + ':').padEnd(pad)}${q(topic(a))}, // ${about[a].join(', ')}\n`;
+for (const a of aggs) go += `\t${(q(a) + ':').padEnd(pad)}${q(topic(a))}, // ${about[a].filter(e => !list.some(m => m.aggregate === a && m.event === e && m.topic !== topic(a))).join(', ')}\n`;
+go += `}\n\n`;
+go += `// Routes — сообщения отдельных событий (профиль: events.topics.<Агрегат>.<Событие>).\nvar Routes = kafkart.Routes{${list.some(m => m.own) ? '\n' : ''}`;
+for (const m of list.filter(m => m.own)) go += `\t${q(`${m.aggregate}.${m.event}`)}: {${[`Topic: ${q(m.topic)}`, m.key && `Key: ${q(m.key)}`, m.headers.length && `Headers: []string{${m.headers.map(q).join(', ')}}`, m.data && 'Data: true'].filter(Boolean).join(', ')}},\n`;
 go += `}\n`;
 
 // ---------- zz_asyncapi.json ----------
@@ -64,20 +67,30 @@ for (const [e, fields] of Object.entries<any>(ir.events)) {
 }
 for (const m of [...types].sort()) schemas[m] = objectOf(ir.types[m], Object.keys(ir.types[m]), x => x);
 
+const fieldOf = (e: string, f: string) => objectOf({ [f]: (ir.events as any)[e][f] }, [], m => m).properties[f];
 const messages: Record<string, any> = {};
 for (const e of Object.keys(ir.events)) messages[e] = {
   name: e, contentType: 'application/json',
-  headers: { type: 'object', properties: { type: { type: 'string', const: e } } },
-  payload: { allOf: [ref('Envelope'), { properties: { type: { const: e }, data: ref(e) } }] },
+  headers: { type: 'object', properties: { type: { type: 'string', const: e }, ...(of(e).headers.length || of(e).data ? { id: { type: 'string', description: 'номер события: повторная доставка — тот же' } } : {}),
+    ...Object.fromEntries(of(e).headers.map(h => [h, fieldOf(e, h)])) } },
+  ...(of(e).key ? { bindings: { kafka: { key: { ...fieldOf(e, of(e).key!), 'x-event-field': of(e).key }, bindingVersion: '0.5.0' } } } : {}),
+  payload: of(e).data ? ref(e) : { allOf: [ref('Envelope'), { properties: { type: { const: e }, data: ref(e) } }] },
 };
 const msgRef = (e: string) => ({ $ref: `#/components/messages/${e}` });
 const channels: Record<string, any> = {}, operations: Record<string, any> = {};
+const channel = (ch: string, id: string, address: string, description: string, events: string[]) => {
+  channels[ch] = { address, description, messages: Object.fromEntries(events.map(e => [e, msgRef(e)])) };
+  operations[id] = { action: 'send', channel: { $ref: `#/channels/${ch}` }, messages: events.map(e => ({ $ref: `#/channels/${ch}/messages/${e}` })) };
+};
+const moved = list.filter(m => m.topic !== topic(m.aggregate));   // событие ушло из темы агрегата
 for (const a of aggs) {
-  const ch = snake(a);
-  channels[ch] = { address: topic(a), description: `события ${a}; ключ — ID агрегата`,
-    messages: Object.fromEntries(about[a].map(e => [e, msgRef(e)])) };
-  operations[`send${a}Events`] = { action: 'send', channel: { $ref: `#/channels/${ch}` },
-    messages: about[a].map(e => ({ $ref: `#/channels/${ch}/messages/${e}` })) };
+  const events = about[a].filter(e => !moved.some(m => m.aggregate === a && m.event === e)), keyed = events.filter(e => of(e).key);
+  if (events.length) channel(snake(a), `send${a}Events`, topic(a), `события ${a}; ключ — ID агрегата${keyed.length ? `, кроме ${keyed.map(e => `${e} (${of(e).key})`).join(', ')}` : ''}`, events);
+}
+for (const address of new Set(moved.map(m => m.topic))) {
+  const here = moved.filter(m => m.topic === address), events = [...new Set(here.map(m => m.event))];
+  const id = address.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, ''), ch = channels[id] ? `topic_${id}` : id;
+  channel(ch, `sendTo_${id}`, address, `события ${[...new Set(here.map(m => m.aggregate))].join(', ')}; ключ — ${events.map(e => `${e}: ${of(e).key ?? 'ID агрегата'}`).join(', ')}`, events);
 }
 const asyncapi = JSON.stringify({
   asyncapi: '3.0.0',

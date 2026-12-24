@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "model": "b9549dc84ea051fd03531bad4975ffd40dd69f263fbe3cb76b2baec1768cc49b",
+  "model": "08d82083dfc9a1b306d2087ce5c5dd62632b06b7b87a464a9dbc29cbf20d1d04",
   "scenarios": "3cdbec8cdc1e2fae858b87decc0308bd161daa71d6b200e5aa981b5d5a710671",
   "files": {
     "api/zz_appointment.go": "36502e49d4ad9096249383a10a2e35c5d3c6544dbd69a6e5ad7dfa6211abe751",
@@ -68,8 +68,8 @@
     "domain/zz_memstore.go": "a6f86784b0019e0e234ec73955067906c7981f929444c381251178591fbf2c80",
     "domain/zz_service.go": "157718e318c36e69951a3db26f46013ec01dca994ebac9cb7f98a6e758f5b447",
     "domain/zz_timers.go": "8e0925035f5a7cc037050cb4e5d52c68865f5240b28abf9dc2b4ec0753062614",
-    "kafka/zz_runtime.go": "d1a03e1702647cdffe24329a97bb60890a80e7f0480024902946c20c3d9c51c7",
-    "kafka/zz_topics.go": "203444c97e446d00e86f0fa23ab7607254bcd9aebe53d4f156ec9b1c0c676bb2",
+    "kafka/zz_runtime.go": "94fbb48f86c6cc0dd71d58f4d0132876538fa9aaa6865a365984d31dd913221d",
+    "kafka/zz_topics.go": "6f42d18b54aa42f7d72d71ddde943d703cdf92d522aa104a122dc7dba4e6fab4",
     "pg/zz_appointment.go": "2e40db8b5cceb78970c33d879d651bae340312a8f6f9bedc70ec5559edcf4e63",
     "pg/zz_clinic.go": "5945bcb61e82a7852488d976288adc9756063db766b9a3c1b2a61f72b4621011",
     "pg/zz_dictionaries.go": "199d9b71be0d10d4ad97bbdcdbae17cfcf1caf0dd1713d52fe29b381189793c2",

@@ -32,9 +32,6 @@
       "address": "vetclinic.invoice",
       "description": "события Invoice; ключ — ID агрегата",
       "messages": {
-        "PaymentReceived": {
-          "$ref": "#/components/messages/PaymentReceived"
-        },
         "InvoicePaid": {
           "$ref": "#/components/messages/InvoicePaid"
         },
@@ -120,6 +117,15 @@
           "$ref": "#/components/messages/AppointmentMissed"
         }
       }
+    },
+    "vetclinic_payments": {
+      "address": "vetclinic.payments",
+      "description": "события Invoice; ключ — PaymentReceived: clinicId",
+      "messages": {
+        "PaymentReceived": {
+          "$ref": "#/components/messages/PaymentReceived"
+        }
+      }
     }
   },
   "operations": {
@@ -154,9 +160,6 @@
         "$ref": "#/channels/invoice"
       },
       "messages": [
-        {
-          "$ref": "#/channels/invoice/messages/PaymentReceived"
-        },
         {
           "$ref": "#/channels/invoice/messages/InvoicePaid"
         },
@@ -248,6 +251,17 @@
         },
         {
           "$ref": "#/channels/appointment/messages/AppointmentMissed"
+        }
+      ]
+    },
+    "sendTo_vetclinic_payments": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/vetclinic_payments"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/vetclinic_payments/messages/PaymentReceived"
         }
       ]
     }
@@ -803,25 +817,32 @@
             "type": {
               "type": "string",
               "const": "PaymentReceived"
+            },
+            "id": {
+              "type": "string",
+              "description": "номер события: повторная доставка — тот же"
+            },
+            "method": {
+              "type": "string",
+              "enum": [
+                "Cash",
+                "Card",
+                "Insurance"
+              ]
             }
           }
         },
-        "payload": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/Envelope"
+        "bindings": {
+          "kafka": {
+            "key": {
+              "type": "string",
+              "x-event-field": "clinicId"
             },
-            {
-              "properties": {
-                "type": {
-                  "const": "PaymentReceived"
-                },
-                "data": {
-                  "$ref": "#/components/schemas/PaymentReceived"
-                }
-              }
-            }
-          ]
+            "bindingVersion": "0.5.0"
+          }
+        },
+        "payload": {
+          "$ref": "#/components/schemas/PaymentReceived"
         }
       },
       "InsurancePaymentReceived": {

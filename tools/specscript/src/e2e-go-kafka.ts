@@ -7,6 +7,8 @@ type e2eMessage struct {
   Type string ${"`"}json:"type"${"`"}
   ID string ${"`"}json:"id"${"`"}
   Value json.RawMessage ${"`"}json:"value"${"`"}
+  Headers map[string]string ${"`"}json:"headers"${"`"}
+  time time.Time
 }
 
 type e2eBroker struct {
@@ -19,7 +21,7 @@ type e2eBroker struct {
 func e2eEnds(ctx context.Context, cl *kgo.Client) (map[string]map[int32]int64, error) {
   meta := func() (*kmsg.MetadataResponse, []string, error) {
     req := kmsg.NewPtrMetadataRequest()
-    for _, name := range kafka.Topics { t := kmsg.NewMetadataRequestTopic(); t.Topic = kmsg.StringPtr(name); req.Topics = append(req.Topics, t) }
+    for _, name := range e2eTopics { t := kmsg.NewMetadataRequestTopic(); t.Topic = kmsg.StringPtr(name); req.Topics = append(req.Topics, t) }
     resp, err := req.RequestWith(ctx, cl)
     if err != nil { return nil, nil, err }
     var missing []string
@@ -78,9 +80,9 @@ func e2eWatch(brokers string) (*e2eBroker, error) {
 func (b *e2eBroker) poll(ctx context.Context) {
   fs := b.cl.PollFetches(ctx)
   fs.EachRecord(func(r *kgo.Record) {
-    m := e2eMessage{Topic: r.Topic, Key: string(r.Key), Value: json.RawMessage("null")}
+    m := e2eMessage{Topic: r.Topic, Key: string(r.Key), Value: json.RawMessage("null"), Headers: map[string]string{}, time: r.Timestamp}
     if json.Valid(r.Value) { m.Value = r.Value }
-    for _, h := range r.Headers { switch h.Key { case "type": m.Type = string(h.Value); case "id": m.ID = string(h.Value) } }
+    for _, h := range r.Headers { switch h.Key { case "type": m.Type = string(h.Value); case "id": m.ID = string(h.Value); default: m.Headers[h.Key] = string(h.Value) } }
     b.got = append(b.got, m)
     b.next[r.Topic][r.Partition] = r.Offset + 1
   })
@@ -92,9 +94,8 @@ func (b *e2eBroker) find(events []e2eEvent, wait time.Duration) ([]e2eMessage, e
   mine := func() (out []e2eMessage, all bool) {
     seen := map[string]bool{}
     for _, m := range b.got {
-      var e specrt.Envelope
-      if json.Unmarshal(m.Value, &e) != nil { continue }
-      for _, x := range events { if e.ID == x.ID && e.Time.Equal(x.Time) { out = append(out, m); seen[x.ID] = true; break } }
+      // номер — из заголовка: в значении его может не быть (format: data); время сообщения — с точностью до миллисекунды
+      for _, x := range events { if m.ID == x.ID && m.time.Equal(x.Time.Truncate(time.Millisecond)) { out = append(out, m); seen[x.ID] = true; break } }
     }
     return out, len(seen) == len(events)
   }

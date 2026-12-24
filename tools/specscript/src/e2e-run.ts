@@ -11,6 +11,7 @@ import type { Step } from './simulator/simulator.ts';
 import { difference } from './parity-cases.ts';
 import { comparable, unorderedLists, type Unordered } from './parity-compare.ts';
 import { buildRel, loadProfile } from './rel.ts';
+import { eventMessages } from './events-contract.ts';
 import { countersOf } from './e2e-go.ts';
 import { opaqueOf, raceInfo, RACES, told, type Order, type Race } from './e2e-races.ts';
 import type { Env } from './e2e-env.ts';
@@ -299,6 +300,11 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     }
   }
 
+  // куда и чем уходит каждое событие — по профилю, а не по коду, который проверяется
+  const sent = profile.events?.broker === 'kafka' ? eventMessages(ir, profile) : [];
+  const route = (e: Dict) => sent.find(x => x.aggregate === e.aggregate && x.event === e.type)!;
+  const keyOf = (e: Dict) => { const { key } = route(e); return key ? String(e.data[key]) : e.aggregateId; };
+
   // Доставка: события сценария уже в outbox, теперь брокер доступен. Дальше работает фоновый процесс сервиса.
   async function delivery(step: number): Promise<StepResult | undefined> {
     const events = await outbox();
@@ -307,18 +313,18 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     const add = (expectation: string, source: Source, expected: unknown, actual: unknown, ok = same(actual, expected)) =>
       out.push({ expectation, source, status: ok ? 'passed' : 'failed', ...(ok ? {} : { expected, actual: actual ?? null }) });
     await deliver();
-    const { messages, topics, source } = await inTopics(events) as { messages: Dict[]; topics: Record<string, string>; source: string };
+    const { messages, source } = await inTopics(events) as { messages: Dict[]; source: string };
     for (const e of events) {
-      const got = messages.filter(m => m.value.id === e.id), m = got[0], name = `доставка ${e.type}`;
-      if (!m) { add(name, 'broker', 'сообщение в теме ' + topics[e.aggregate], `записано в outbox, за ${DELIVERY_MS / 1000} с не доставлено`); continue; }
-      add(`${name}: тема`, 'broker', topics[e.aggregate], m.topic);
-      add(`${name}: ключ`, 'broker', e.aggregateId, m.key);
-      add(`${name}: конверт`, 'broker', { ...e, source }, m.value);
-      add(`${name}: заголовки`, 'broker', { type: e.type, id: e.id }, { type: m.type, id: m.id });
+      const got = messages.filter(m => m.id === e.id), m = got[0], name = `доставка ${e.type}`, to = route(e);
+      if (!m) { add(name, 'broker', 'сообщение в теме ' + to.topic, `записано в outbox, за ${DELIVERY_MS / 1000} с не доставлено`); continue; }
+      add(`${name}: тема`, 'broker', to.topic, m.topic);
+      add(`${name}: ключ`, 'broker', keyOf(e), m.key);
+      if (to.data) add(`${name}: данные без конверта`, 'broker', e.data, m.value); else add(`${name}: конверт`, 'broker', { ...e, source }, m.value);
+      add(`${name}: заголовки`, 'broker', { type: e.type, id: e.id, ...Object.fromEntries(to.headers.filter(h => e.data[h] != null).map(h => [h, String(e.data[h])])) }, { type: m.type, id: m.id, ...m.headers });
       add(`${name}: сообщений`, 'broker', 1, got.length);
     }
-    const order = (xs: Dict[]) => { const by: Dict = {}; for (const x of xs) (by[`${x.aggregate}|${x.aggregateId}`] ??= []).push(x.id); return by; };
-    if (messages.length === events.length) add('порядок событий одной записи', 'broker', order(events), order(messages.map(m => m.value)));
+    const order = (xs: Dict[]) => { const by: Dict = {}; for (const x of xs) (by[`${x.topic}|${x.key}`] ??= []).push(x.id); return by; };
+    if (messages.length === events.length) add('порядок событий с одним ключом', 'broker', order(events.map(e => ({ id: e.id, topic: route(e).topic, key: keyOf(e) }))), order(messages));
     add('outbox пуст после доставки', 'outbox', [], (await drained()).map(e => e.type));
     if (env.server) await deliver(false);
     const head = { step, operation: 'доставка событий', transport: 'broker' as const, requests: [], observations: out };
@@ -339,7 +345,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     await env.restart(); await deliver();
     const left = await drained(), { messages } = await inTopics(events) as { messages: Dict[] };
     await deliver(false);
-    const copies = events.map(e => messages.filter(m => m.value.id === e.id)), differ = copies.filter(c => new Set(c.map(body)).size > 1).length;
+    const copies = events.map(e => messages.filter(m => m.id === e.id)), differ = copies.filter(c => new Set(c.map(body)).size > 1).length;
     const expected = `в outbox осталось: ${events.length}; каждое событие пришло дважды, копии одинаковы; потом outbox пуст`;
     const actual = `в outbox осталось: ${kept}; ${copies.every(c => c.length === 2) ? 'каждое событие пришло дважды' : `копий: ${copies.map(c => c.length).join(', ')}`}, ${differ ? `отличаются: ${differ}` : 'копии одинаковы'}; потом outbox ${left.length ? `не пуст: ${left.length}` : 'пуст'}`;
     return { check: name, status: expected === actual ? 'passed' : 'failed', expected, actual, scenario: x.id };

@@ -286,10 +286,13 @@ const httpOps = (doc?: Doc) => {
   }
   return out;
 };
+// ключ, заголовки и формат сообщения; у события без своих настроек — общее правило
+const messageFields = (m: any) => new Map<string, string>(!m ? [] : [['ключ', m.bindings?.kafka?.key?.['x-event-field'] ?? 'ID агрегата'],
+  ['заголовки', Object.keys(m.headers?.properties ?? {}).filter(h => h !== 'type' && h !== 'id').join(', ') || 'нет своих'], ['значение', m.payload?.allOf ? 'конверт' : 'данные события']]);
 const eventOps = (doc?: Doc) => {
   const out = new Map<string, Op>();
   for (const ch of Object.values<any>(doc?.channels ?? {})) for (const e of Object.keys(ch.messages ?? {}))
-    out.set(`${e} → ${ch.address}`, { name: e, fields: new Map(), schemas: new Set([e, ...schemasOf(doc!.components?.schemas?.[e], doc!)]) });
+    out.set(`${e} → ${ch.address}`, { name: e, fields: messageFields(doc!.components?.messages?.[e]), schemas: new Set([e, ...schemasOf(doc!.components?.schemas?.[e], doc!)]) });
   return out;
 };
 
