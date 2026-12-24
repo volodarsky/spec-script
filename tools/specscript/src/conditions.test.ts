@@ -123,3 +123,25 @@ test('наблюдение не меняет прогон: проверки, п�
   assert.ok(looks.length > 100);
   assert.deepEqual(watched, plain);
 });
+
+const cli = (dir: string, ...args: string[]) => JSON.parse(spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'coverage', '--json', ...args], { cwd: dir, encoding: 'utf8' }).stdout);
+test('--suggest: убранный отказ найден у своего условия, черновик закрывает пробел и больше не предлагается', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  // два правила с одним кодом Bad: подходит только отказ нужного адреса
+  const model = MODEL.replace('Bad, "sum")', 'Bad, "sum")\n  @guard("input.sum != 7", Bad, "seven")');
+  const dir = project(PART, model), spec = join(dir, 'spec/main.scenarios.yaml'), before = readFileSync(spec, 'utf8');
+  const want = 'Bill.Pay.@guard.sum', x = cli(dir, '--suggest', '--command', 'Bill.Pay', '--drafts', 'drafts').result.suggest;
+  assert.deepEqual(cli(dir, '--suggest', '--command', 'Bill.Pay').result.suggest, x);   // повтор — то же
+  const s = x.suggestions.find((s: any) => s.stopped === want);
+  assert.ok(s, JSON.stringify(x));
+  assert.deepEqual([s.scenario, s.expected, s.verified], ['p/part', { error: 'Bad' }, true]);
+  assert.ok(x.suggestions.every((s: any) => s.verified), JSON.stringify(x.suggestions.map((s: any) => s.problem)));
+  assert.equal(readFileSync(spec, 'utf8'), before);
+  assert.equal(readdirSync(join(dir, 'drafts')).length, x.suggestions.length);
+  assert.equal(cli(dir, '--suggest', '--drafts', 'drafts').diagnostics[0].code, 'cli.option');   // каталог уже есть
+  // человек подтвердил ожидание — пробела и предложения больше нет
+  assert.match(s.draft, /then: \{\}/);
+  writeFileSync(join(dir, 'spec/more.scenarios.yaml'), `title: t\nsections: { s: { title: Р } }\nscenarios:\n${s.draft.replace('then: {}', 'then: { error: Bad }').replace(/^(?!#)/gm, '  ')}`);
+  const again = cli(dir, '--suggest', '--command', 'Bill.Pay').result.suggest;
+  assert.ok(![...again.suggestions.flatMap((s: any) => s.shows), ...again.notFound].some((g: any) => g.address === want && !g.path && g.outcome === 'false'));
+});

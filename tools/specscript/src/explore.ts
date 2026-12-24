@@ -139,7 +139,7 @@ export function stepAction(f: StepsScenario, n: number): { sc: CommandScenario; 
 }
 
 // D4: шаги — меньше (как shrink parity), целое — ближе к значению сценария (двоичный поиск до границы)
-function minimize(seq: Move[], changed: Change[], same: (s: Move[]) => boolean) {
+export function minimize(seq: Move[], changed: Change[], same: (s: Move[]) => boolean) {
   let xs = shrink(seq, s => s.length > 0 && same(s));
   const out = changed.map(c => ({ ...c }));
   const exact = (v: unknown): v is number | bigint => typeof v === 'bigint' || Number.isSafeInteger(v);
@@ -178,7 +178,7 @@ function changeText(ir: IR, type: string, command: string, c: Change, tz: string
 }
 
 // D6: черновик сценария — исходный сценарий (YAML), действие или шаги находки; then — решение человека
-function draftOf(ir: IR, raw: Dict | undefined, sc: CommandScenario, seq: Move[], f: { guarantee: Guarantee; outcome: string[]; mutant?: string[] }, n: number, target?: string, flowStep?: number) {
+export function draftOf(ir: IR, raw: Dict | undefined, sc: CommandScenario, seq: Move[], f: { guarantee: Guarantee; outcome: string[]; mutant?: string[] }, n: number, target?: string, flowStep?: number) {
   const scaled = (type: string, cmd: string, k: string, v: unknown) => {
     const s = ir.aggregates[type]?.commands[cmd]?.params[k]?.scale;
     return s && typeof v === 'number' ? v / 10 ** s : v;
@@ -218,7 +218,7 @@ function draftOf(ir: IR, raw: Dict | undefined, sc: CommandScenario, seq: Move[]
 export type Mutant = { id: string; description: string; ir: IR; n?: number; names?: [string, string]; flip?: boolean; key?: (d: MutantDifference, seq: Move[]) => string };
 // steps — сам шаг различия у модели и у мутанта, если он выполнен в обеих
 export type MutantDifference = { step: number; text: string; mutant: string[]; model: string[]; path?: string; steps?: [Step, Step] };
-export type Options = { seed: number; budget: number; depth: number; command?: string; scenario?: string; go?: boolean; mutant?: Mutant; type?: string;
+export type Options = { observe?: (c: Candidate) => void; seed: number; budget: number; depth: number; command?: string; scenario?: string; go?: boolean; mutant?: Mutant; type?: string;
   properties?: PropertyCheck;   // --property: межагрегатные свойства
   first?: boolean };   // хватит первой находки (coverage --find)
 
@@ -313,6 +313,8 @@ function afterOf(ir: IR, sc: CommandScenario, seq: Move[], type: string) {
 
 // последовательность, которую симулятор прошёл без нарушения гарантии: кандидат сверки с Go (--go)
 export type Pending = { sc: CommandScenario; raw: unknown; point?: SourcePoint; sequence: Move[]; changed: Change[]; steps: Step[]; target?: string; draftAt: number; flowStep?: number };
+// кандидат перебора без оценки (coverage --suggest): sc и raw — уже с изменённым given
+export type Candidate = Omit<Pending, 'steps' | 'draftAt'>;
 export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UTC') {
   const findings: Finding[] = [], skipped: { scenario: string; reason: string }[] = [], pending: Pending[] = [];
   let tried = 0, scenarios = 0;
@@ -361,6 +363,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
     for (const { sequence, changed } of sequences) {
       if (opt.first && findings.length) return;
       tried++;
+      if (opt.observe) { opt.observe({ sc, raw, point, sequence, changed, target, flowStep }); continue; }
       const r = runSequence(ir, sc, point, sequence, props);
       if (r.skipped) { if (!skipped.some(s => s.scenario === sc.id)) skipped.push({ scenario: sc.id, reason: r.skipped }); continue; }
       if (opt.mutant) {
@@ -406,6 +409,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
       if (!given || !rawGiven) continue;
       tried++;
       const sc2 = { ...sc, given } as CommandScenario, raw2 = { ...(raw ?? {}), given: rawGiven }, seq = [action];
+      if (opt.observe) { opt.observe({ sc: sc2, raw: raw2, point, sequence: seq, changed: v.changed, target }); continue; }
       const r = runSequence(ir, sc2, point, seq, props);
       if (r.skipped) continue;
       if (opt.mutant) {

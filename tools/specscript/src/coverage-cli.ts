@@ -1,6 +1,7 @@
 // specscript coverage [--aggregate Агрегат] [--base ревизия] [--find [--drafts файл]] [--json] — каких примеров нет в сценариях (coverage/report.ts).
 // Отсутствие примера — не ошибка: код выхода 0. Обязательные пробелы по-прежнему останавливает check --strict.
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { compileModel } from './compile-model.ts';
 import { reportFor } from './diagnostics.ts';
 import { loadScenarioSet, scenarioEvidence } from './check.ts';
@@ -10,13 +11,15 @@ import { findExample } from './coverage/find.ts';
 import { loadProfile } from './rel.ts';
 import { processesOf, processText } from './coverage/process.ts';
 import { conditionGapsText, newConditionGaps, newGaps, newGapsText } from './coverage/base.ts';
+import { suggest, suggestText } from './coverage/suggest.ts';
 import { conditionCoverage, conditionsText } from './coverage/conditions.ts';
 import { coverageReport, coverageText, type Share } from './coverage/report.ts';
 
 const report = reportFor('coverage', process.argv.includes('--json'));
 const args = process.argv.slice(2).filter(a => a !== '--json');
 const usage = 'specscript coverage [--aggregate <Агрегат>] [--base <ревизия>] [--find [--drafts <файл.yaml>]] [--json]\n' +
-  'specscript coverage --conditions [--operation <Агрегат.Операция>] [--role <роль>] [--missing] [--base <ревизия>] [--json]';
+  'specscript coverage --conditions [--operation <Агрегат.Операция>] [--role <роль>] [--missing] [--base <ревизия>] [--json]\n' +
+  'specscript coverage --suggest [--command <Агрегат.Команда>] [--seed <n>] [--budget <n>] [--drafts <новый каталог>] [--json]';
 
 // исходы условий — отдельный отчёт: второе вычисление каждого условия по частям
 async function conditions(list: string[]) {
@@ -41,7 +44,36 @@ async function conditions(list: string[]) {
   } catch (e) { report.error(e, 'scenario', 'check.execution'); }
 }
 
+// сценарии, которые показали бы недостающие исходы условий
+async function suggestions(rest: string[]) {
+  const opts: Record<string, string> = {};
+  for (let i = 0; i < rest.length; i += 2) opts[rest[i]] = rest[i + 1];
+  const command = opts['--command'], drafts = opts['--drafts'], seed = Number(opts['--seed'] ?? 1), budget = Number(opts['--budget'] ?? 60);
+  if (Object.entries(opts).some(([k, v]) => !['--command', '--seed', '--budget', '--drafts'].includes(k) || !v || v.startsWith('-')) || Object.keys(opts).length * 2 !== rest.length
+    || !Number.isSafeInteger(seed) || !Number.isSafeInteger(budget) || budget < 1) return report.error(usage, 'cli', 'cli.option');
+  if (drafts && existsSync(drafts)) return report.error(`--drafts ${drafts}: уже есть — нужен новый каталог`, 'cli', 'cli.option');
+  const model = await compileModel(report);
+  if (!model) return;
+  const ir = parseIR(JSON.stringify(model.ir), 'текущая модель'), [type, name] = (command ?? '').split('.');
+  if (command && !ir.aggregates[type]?.commands[name]) return report.error(`нет команды ${command}`, 'cli', 'cli.option');
+  try {
+    const files = loadScenarioSet(report, [], ir);
+    if (report.summary.errors) return;
+    const ev = scenarioEvidence(ir, files, undefined, true);
+    if (ev.failed.length) return report.error(`сценарии не проходят (${ev.failed.slice(0, 3).join(', ')}): сначала specscript check`, 'scenario', 'check.execution');
+    const found = suggest(ir, files, conditionCoverage(ir, ev.looks), { seed, budget, ...(command ? { command } : {}) }, loadProfile().project?.timezone ?? 'UTC');
+    for (const line of suggestText(found)) report.log(line);
+    if (drafts && found.suggestions.length) {
+      mkdirSync(drafts, { recursive: true });
+      for (const [i, s] of found.suggestions.entries()) writeFileSync(join(drafts, `${String(i + 1).padStart(2, '0')}-${s.scenario.replace(/[^\p{L}\p{N}]+/gu, '-')}.yaml`), s.draft);
+      report.log(`\nЧерновики: ${drafts} (${found.suggestions.length}) — ожидания пишет человек`);
+    }
+    return { layer: 'simulator', suggest: found };
+  } catch (e) { report.error(e, 'scenario', 'check.execution'); }
+}
+
 async function main() {
+  if (args.includes('--suggest')) return suggestions(args.filter(a => a !== '--suggest'));
   if (args.includes('--conditions')) return conditions(args.filter(a => a !== '--conditions'));
   const find = args.includes('--find'), rest = args.filter(a => a !== '--find'), opts: Record<string, string> = {};
   for (let i = 0; i < rest.length; i += 2) opts[rest[i]] = rest[i + 1];

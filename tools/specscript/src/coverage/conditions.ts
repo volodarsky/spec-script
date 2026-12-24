@@ -104,11 +104,13 @@ export type ConditionCoverage = {
   standard?: true;   // встроенная команда справочника
 };
 
-// какие исходы нужны части, если целому нужны не все: && ложно при любом ложном операнде, || истинно при любом истинном
+// какие исходы нужны части, если целому нужны не все: && ложно при любом ложном операнде, || истинно при любом истинном;
+// до последнего операнда доходит, только если решает он один, — его исход и есть исход целого
 function below(p: Part, need: Outcome[], i: number): Outcome[] {
   if (p.op === 'not') return need.map(o => (o === 'true' ? 'false' : 'true'));
   if (p.op === 'and' && !need.includes('false')) return ['true'];
   if (p.op === 'or' && !need.includes('true')) return ['false'];
+  if ((p.op === 'and' || p.op === 'or') && i === p.kids.length - 1) return need;
   return p.op === 'if' && i > 0 ? need : ['true', 'false'];
 }
 

@@ -1865,7 +1865,7 @@ stateDiagram-v2
 
 </details>
 
-<details class="check-examples"><summary>Исходы условий · 25, показаны не полностью · 7</summary>
+<details class="check-examples"><summary>Исходы условий · 25, показаны не полностью · 2</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
 
@@ -1885,15 +1885,15 @@ stateDiagram-v2
 | \!(self.status in \['Issued', 'Cancelled'\]) \|\| self.paid == 0 | 18: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
 | ↳ \!(self.status in \['Issued', 'Cancelled'\] | 16: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); … | 2: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete) |
 | ↳ ↳ self.status in \['Issued', 'Cancelled'\] | 2: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete) | 16: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); … |
-| ↳ self.paid == 0 | 2: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete) | — |
+| ↳ self.paid == 0 | 2: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete) | не требуется |
 | self.status \!= 'PartiallyPaid' \|\| (self.paid &gt; 0 && self.paid &lt; self.total | 18: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
 | ↳ self.status \!= 'PartiallyPaid' | 11: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); … | 7: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck); … |
-| ↳ self.paid &gt; 0 && self.paid &lt; self.total | 7: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck); … | — |
-| ↳ ↳ self.paid &gt; 0 | 7: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck); … | — |
-| ↳ ↳ self.paid &lt; self.total | 7: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck); … | — |
+| ↳ self.paid &gt; 0 && self.paid &lt; self.total | 7: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck); … | не требуется |
+| ↳ ↳ self.paid &gt; 0 | 7: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck); … | не требуется |
+| ↳ ↳ self.paid &lt; self.total | 7: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck); … | не требуется |
 | self.status \!= 'Paid' \|\| self.paid == self.total | 18: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
 | ↳ self.status \!= 'Paid' | 11: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | 7: [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); [Страховая покрывает весь счёт — он сразу оплачен](scenarios.md#sc-inv-insurance-whole); … |
-| ↳ self.paid == self.total | 7: [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); [Страховая покрывает весь счёт — он сразу оплачен](scenarios.md#sc-inv-insurance-whole); … | — |
+| ↳ self.paid == self.total | 7: [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); [Страховая покрывает весь счёт — он сразу оплачен](scenarios.md#sc-inv-insurance-whole); … | не требуется |
 | self.status == 'Cancelled') == has(self.cancelReason) | 18: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
 | self.status == 'Refunded') == has(self.refundReason) | 18: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
 
@@ -2501,7 +2501,7 @@ stateDiagram-v2
 
 </details>
 
-<details class="check-examples"><summary>Исходы условий · 14, показаны не полностью · 9</summary>
+<details class="check-examples"><summary>Исходы условий · 14, показаны не полностью · 8</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
 
@@ -2520,7 +2520,7 @@ stateDiagram-v2
 | self.status == 'Completed') == has(self.completedAt) | 11: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); … | не требуется |
 | self.status \!= 'Completed' \|\| has(self.examination) | 11: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); … | не требуется |
 | ↳ self.status \!= 'Completed' | 9: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Врач записывает осмотр и диагноз](scenarios.md#sc-visit-exam); … | 2: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services) |
-| ↳ has(self.examination) | 2: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services) | — |
+| ↳ has(self.examination) | 2: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services) | не требуется |
 
 </details>
 
@@ -3873,7 +3873,7 @@ stateDiagram-v2
 
 </details>
 
-<details class="check-examples"><summary>Исходы условий · 15, показаны не полностью · 8</summary>
+<details class="check-examples"><summary>Исходы условий · 15, показаны не полностью · 7</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
 
@@ -3893,7 +3893,7 @@ stateDiagram-v2
 | \!(self.status in \['CheckedIn', 'Completed'\]) \|\| has(self.checkedInAt) | 26: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … | не требуется |
 | ↳ \!(self.status in \['CheckedIn', 'Completed'\] | 19: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … | 7: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); … |
 | ↳ ↳ self.status in \['CheckedIn', 'Completed'\] | 7: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); … | 19: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … |
-| ↳ has(self.checkedInAt) | 7: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); … | — |
+| ↳ has(self.checkedInAt) | 7: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); … | не требуется |
 
 </details>
 

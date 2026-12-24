@@ -1,0 +1,119 @@
+// coverage --suggest (B2 плана после 1.41): какие сценарии показали бы недостающие исходы условий. Кандидаты — те же, что у
+// explore (соседние входы, роли, границы, связи, короткие цепочки от готовых сценариев); один прогон кандидата под
+// наблюдателем условий сразу говорит, что он показал. Отказ другого правила с тем же кодом нужного исхода не даёт.
+// Из найденного — наименьший набор: каждый следующий сценарий добавляет больше всего новых исходов.
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { parse, stringify } from 'yaml';
+import type { Dict, IR } from '../lib.ts';
+import type { Step } from '../simulator/simulator.ts';
+
+import { loadScenarioSet, observed, scenarioEvidence, type LoadedScenarios } from '../check.ts';
+import { reportFor } from '../diagnostics.ts';
+import { draftOf, explore, inputLines, minimize, runSequence, type Candidate } from '../explore.ts';
+import type { ConditionCoverage } from './conditions.ts';
+
+export type Goal = { address: string; path: string; written: string; outcome: 'true' | 'false' };
+export type Suggestion = {
+  scenario: string; flowStep?: number;   // исходный пример
+  input: string[]; outcome: string[];    // чем отличается и что ответила модель
+  shows: Goal[]; stopped?: string;       // новые исходы; адрес проверки, на которой остановилось
+  expected: Dict; verified: boolean; problem?: string;   // expected — ответ текущей модели, а не требование
+  draft: string;
+};
+export type Suggestions = { tried: number; seed: number; budget: number; suggestions: Suggestion[]; notFound: Goal[]; noSearch: Goal[] };
+
+const goalOf = (c: ConditionCoverage, outcome: 'true' | 'false'): Goal => ({ address: c.address, path: c.path, written: c.written, outcome });
+const goalKey = (site: string, path: string, outcome: string) => [site, path, outcome].join('|');
+
+// ответ модели как then сценария: отказ или статус записи и события
+function answer(ir: IR, type: string, step: Step, target?: string): Dict {
+  if (step.error) return { error: step.error };
+  const records = Object.entries<Dict>(step.states[type] ?? {}), self = records.find(([id]) => id === target) ?? records.at(-1);
+  const field = ir.aggregates[type].stateField, events = step.events.map((e: any) => e.name ?? e);
+  // созданное: вид и статус (сколько и чего), поля — решение человека
+  const created: Dict = {};
+  for (const c of step.created) (created[c.type] ??= []).push({ [ir.aggregates[c.type].stateField]: c.state[ir.aggregates[c.type].stateField] });
+  return { ...(self && field && !step.created.some(c => c.type === type && c.state.id === self[0]) ? { [type]: { ...(records.length > 1 ? { id: self[0] } : {}), [field]: self[1][field] } } : {}), ...(step.created.length ? { created } : {}), ...(events.length ? { events } : {}) };
+}
+
+// черновик с ответом модели проходит штатный загрузчик и прогон и показывает то, ради чего предложен
+function problemOf(ir: IR, draft: Dict, section: Dict, goals: string[], refused: boolean): string | undefined {
+  const dir = mkdtempSync(join(tmpdir(), 'specscript-suggest-'));
+  try {
+    const path = join(dir, 'draft.scenarios.yaml');
+    writeFileSync(path, stringify({ title: 'Черновик', sections: { [draft.section]: section }, scenarios: [draft] }));
+    const inner = reportFor('coverage', true), files = loadScenarioSet(inner, [path], ir), bad = inner.diagnostics.find(d => d.severity === 'error');
+    if (bad) return bad.message;
+    const ev = scenarioEvidence(ir, files, undefined, true);
+    if (ev.failed.length) return ev.errors[0]?.message ?? 'сценарий не проходит';
+    const shown = new Set(ev.looks.map(l => goalKey(l.site, l.path, l.outcome)));
+    return goals.every(g => shown.has(g)) ? undefined : `прогон черновика не показал ${refused ? 'этот отказ' : 'эти исходы'}`;
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+export function suggest(ir: IR, files: LoadedScenarios[], coverage: ConditionCoverage[], opt: { seed: number; budget: number; command?: string }, tz: string): Suggestions {
+  const goals = new Map<string, Goal>(), noSearch: Goal[] = [], commands = new Set<string>();
+  for (const c of coverage) for (const o of c.missing) {
+    const [type, name] = c.operation.split('.');
+    if (opt.command ? c.operation !== opt.command && !(c.kind === 'invariant' && opt.command.startsWith(`${type}.`)) : c.standard) continue;
+    if (name ? ir.aggregates[type].commands[name] : c.kind === 'invariant') {
+      goals.set(goalKey(c.site, c.path, o), goalOf(c, o));
+      for (const n of name ? [name] : Object.keys(ir.aggregates[type].commands)) if (!opt.command || `${type}.${n}` === opt.command) commands.add(`${type}.${n}`);
+    } else noSearch.push(goalOf(c, o));   // представление и чтение по id: explore ищет по командам
+  }
+  type Found = { c: Candidate; goals: string[] };
+  const best = new Map<string, Found>();
+  const cost = (x: Found): (number | string)[] => [x.c.sequence.length, x.c.changed.length, x.c.sc.id, JSON.stringify([x.c.sequence, x.c.changed.map(d => d.to)], (_, v) => (typeof v === 'bigint' ? String(v) : v))];
+  const cheaper = (a: Found, b: Found) => { const x = cost(a), y = cost(b); for (const i of x.keys()) if (x[i] !== y[i]) return x[i] < y[i]; return false; };
+  // исходы, которые показала последовательность; нарушение гарантии, «не решено» и пропуск — не пример
+  const shows = (c: Candidate, sequence = c.sequence) => {
+    const { value: r, looks } = observed(ir, () => runSequence(ir, c.sc, c.point, sequence));
+    if (r.guarantee || r.skipped || !r.steps) return;
+    return { r, shown: new Set(looks.map(l => goalKey(l.site, l.path, l.outcome))) };
+  };
+  let tried = 0;
+  for (const command of [...commands].sort()) {
+    tried += explore(ir, structuredClone(files), { seed: opt.seed, budget: opt.budget, depth: 3, command, observe: c => {
+      const s = shows(c), hit = s ? [...goals.keys()].filter(g => s.shown.has(g)) : [];
+      if (!hit.length) return;
+      const key = hit.join('\n'), x = { c, goals: hit }, was = best.get(key);
+      if (!was || cheaper(x, was)) best.set(key, x);
+    } }, tz).tried;
+  }
+  const left = new Set(goals.keys()), suggestions: Suggestion[] = [];
+  const fresh = (x: Found) => x.goals.filter(g => left.has(g)).length;
+  for (;;) {
+    let pick: Found | undefined;
+    for (const x of best.values()) if (fresh(x) && (!pick || fresh(x) > fresh(pick) || (fresh(x) === fresh(pick) && cheaper(x, pick)))) pick = x;
+    if (!pick) break;
+    const { c } = pick, want = pick.goals.filter(g => left.has(g)), keeps = (seq: Candidate['sequence']) => { const s = shows(c, seq); return !!s && want.every(g => s.shown.has(g)); };
+    const min = minimize(c.sequence, c.changed, keeps), { r } = shows(c, min.sequence)!;
+    want.forEach(g => left.delete(g));
+    const last = r.steps!.at(-1)!, at = min.sequence.at(-1)!, type = Object.keys(ir.aggregates).find(t => ir.aggregates[t].commands[at.command])!;
+    const command = `${type}.${at.command}`, text = draftOf(ir, c.raw as Dict | undefined, c.sc, min.sequence, { guarantee: { kind: 'mutant', id: '', text: '' }, outcome: r.outcome }, suggestions.length + 1, c.target, c.flowStep);
+    const [body] = parse(text) as Dict[];
+    body.id = `${c.sc.id}~suggest-${suggestions.length + 1}`;
+    const expected = answer(ir, type, last, at.on ?? c.target), filled = structuredClone(body);
+    if (filled.steps) (filled.steps as Dict[]).forEach((st, i) => { if (st.then && !Object.keys(st.then).length) st.then = answer(ir, Object.keys(ir.aggregates).find(t => ir.aggregates[t].commands[min.sequence[i].command])!, r.steps![i], min.sequence[i].on ?? c.target); });
+    else filled.then = expected;
+    const section = files.map(f => (f as any).sections?.[c.sc.section]).find(Boolean) ?? { title: c.sc.section };
+    const problem = problemOf(ir, filled, section, want, !!last.error), list = want.map(g => goals.get(g)!);
+    const stopped = last.error ? list.find(g => !g.path && g.outcome === 'false' && !g.address.includes('.@branch.'))?.address : undefined;
+    const draft = [`# черновик coverage --suggest: ${list.map(g => `${g.address}${g.path ? ` часть ${g.path}` : ''} — ${g.outcome === 'true' ? 'истинно' : 'ложно'}`).join('; ')}`,
+      `# ответ текущей модели (не требование): ${JSON.stringify(expected)}`, '# решение — человека: верно ли это поведение; then и название — по решению', stringify([body], { lineWidth: 0 })].join('\n');
+    suggestions.push({ scenario: c.sc.id, ...(c.flowStep ? { flowStep: c.flowStep } : {}), input: inputLines(ir, { command, sequence: min.sequence, changed: min.changed }, tz), outcome: r.outcome,
+      shows: list, ...(stopped ? { stopped } : {}), expected, verified: !problem, ...(problem ? { problem } : {}), draft });
+  }
+  return { tried, seed: opt.seed, budget: opt.budget, suggestions, notFound: [...left].map(g => goals.get(g)!), noSearch };
+}
+
+export function suggestText(x: Suggestions): string[] {
+  const goal = (g: Goal) => `${g.address}${g.path ? ` часть ${g.path}` : ''}: ${g.written.replace(/\s+/g, ' ')} — ${g.outcome === 'true' ? 'истинно' : 'ложно'}`;
+  return [`Предложения: ${x.suggestions.length}; опробовано вариантов: ${x.tried} (--seed ${x.seed} --budget ${x.budget})`,
+    ...x.suggestions.flatMap((s, i) => ['', `${i + 1}. от ${s.scenario}${s.flowStep ? `, шаг ${s.flowStep}` : ''}`, ...s.input.map(l => `   ${l}`), `   модель: ${s.outcome.join(' → ')}${s.stopped ? ` — на ${s.stopped}` : ''}`,
+      ...s.shows.map(g => `   покажет ${goal(g)}`), ...(s.problem ? [`   черновик не подтверждён: ${s.problem}`] : [])]),
+    ...(x.notFound.length ? ['', `Перебор закончен, пример не найден: ${x.notFound.length} (это не значит, что исход недостижим)`, ...x.notFound.map(g => `  - ${goal(g)}`)] : []),
+    ...(x.noSearch.length ? ['', `Поиска нет (представления и чтение по id): ${x.noSearch.length}`, ...x.noSearch.map(g => `  - ${goal(g)}`)] : [])];
+}

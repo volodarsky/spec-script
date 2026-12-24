@@ -3193,7 +3193,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
-</details><details class="check-examples"><summary>Исходы условий · 25, показаны не полностью · 7</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+</details><details class="check-examples"><summary>Исходы условий · 25, показаны не полностью · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3275,7 +3275,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <tr>
 <td>↳ self.paid == 0</td>
 <td>2: <a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a>; <a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a></td>
-<td>—</td>
+<td>не требуется</td>
 </tr>
 <tr>
 <td>self.status != &#39;PartiallyPaid&#39; || (self.paid &gt; 0 &amp;&amp; self.paid &lt; self.total</td>
@@ -3290,17 +3290,17 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <tr>
 <td>↳ self.paid &gt; 0 &amp;&amp; self.paid &lt; self.total</td>
 <td>7: <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; <a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a>; …</td>
-<td>—</td>
+<td>не требуется</td>
 </tr>
 <tr>
 <td>↳ ↳ self.paid &gt; 0</td>
 <td>7: <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; <a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a>; …</td>
-<td>—</td>
+<td>не требуется</td>
 </tr>
 <tr>
 <td>↳ ↳ self.paid &lt; self.total</td>
 <td>7: <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a>; <a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a>; …</td>
-<td>—</td>
+<td>не требуется</td>
 </tr>
 <tr>
 <td>self.status != &#39;Paid&#39; || self.paid == self.total</td>
@@ -3315,7 +3315,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <tr>
 <td>↳ self.paid == self.total</td>
 <td>7: <a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a>; <a href="scenarios.html#sc-inv-insurance-whole">Страховая покрывает весь счёт — он сразу оплачен</a>; …</td>
-<td>—</td>
+<td>не требуется</td>
 </tr>
 <tr>
 <td>self.status == &#39;Cancelled&#39;) == has(self.cancelReason)</td>
@@ -4385,7 +4385,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
-</details><details class="check-examples"><summary>Исходы условий · 14, показаны не полностью · 9</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+</details><details class="check-examples"><summary>Исходы условий · 14, показаны не полностью · 8</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4462,7 +4462,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <tr>
 <td>↳ has(self.examination)</td>
 <td>2: <a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a>; <a href="scenarios.html#sc-visit-complete-no-services">Без оказанных услуг счёт не выставляется</a></td>
-<td>—</td>
+<td>не требуется</td>
 </tr>
 </tbody></table>
 </div>
@@ -6596,7 +6596,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
-</details><details class="check-examples"><summary>Исходы условий · 15, показаны не полностью · 8</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+</details><details class="check-examples"><summary>Исходы условий · 15, показаны не полностью · 7</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -6678,7 +6678,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <tr>
 <td>↳ has(self.checkedInAt)</td>
 <td>7: <a href="scenarios.html#sc-appt-check-in">Регистратура отмечает приход — напоминание снимается</a>; <a href="scenarios.html#sc-appt-check-in-manager">Управляющий филиала отмечает приход</a>; …</td>
-<td>—</td>
+<td>не требуется</td>
 </tr>
 </tbody></table>
 </div>

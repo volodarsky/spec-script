@@ -369,8 +369,14 @@
     {
       "if": { "properties": { "command": { "const": "coverage" } } },
       "then": { "properties": { "result": {
-        "type": "object", "anyOf": [{ "required": ["total", "aggregates", "processes"] }, { "required": ["layer", "conditions"] }],
+        "type": "object", "anyOf": [{ "required": ["total", "aggregates", "processes"] }, { "required": ["layer", "conditions"] }, { "required": ["layer", "suggest"] }],
         "properties": {
+          "suggest": { "type": "object", "required": ["tried", "seed", "budget", "suggestions", "notFound", "noSearch"], "properties": {
+            "tried": { "$ref": "#/definitions/count" },
+            "suggestions": { "type": "array", "items": { "type": "object", "required": ["scenario", "input", "outcome", "shows", "expected", "verified", "draft"] } },
+            "notFound": { "type": "array", "items": { "type": "object", "required": ["address", "path", "written", "outcome"] } },
+            "noSearch": { "type": "array", "items": { "type": "object", "required": ["address", "path", "written", "outcome"] } }
+          } },
           "layer": { "const": "simulator" },
           "conditions": { "type": "array", "items": {
             "type": "object", "required": ["address", "kind", "operation", "path", "written", "true", "false", "missing"],
