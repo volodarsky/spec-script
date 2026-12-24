@@ -1,0 +1,66 @@
+# Минимальная проверка изменений: типы, тесты итога E2E, diff и verify, оплата и отказ через настоящий сервер и Postgres.
+# Полный набор (Keycloak, Kafka, экраны, оба проекта, обновление с прежних версий) — перед выпуском: docs/release-plan.md.
+name: ci
+
+on:
+  push:
+    branches: [main, 'ci/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: |
+            tools/specscript/package-lock.json
+            examples/vetclinic/package-lock.json
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: examples/vetclinic/go/go.mod
+          cache-dependency-path: '**/go.sum'
+      - name: Зависимости
+        run: |
+          npm ci --prefix tools/specscript --no-audit --no-fund
+          npm ci --prefix examples/vetclinic --no-audit --no-fund
+      - name: Типы
+        working-directory: tools/specscript
+        run: npx tsc --noEmit
+      - name: Postgres
+        working-directory: tools/specscript
+        run: echo "SPEC_PG_URL=$(scripts/pg.sh)" >> "$GITHUB_ENV"
+      - name: Тесты итога E2E, diff и verify
+        working-directory: tools/specscript
+        run: node --test src/e2e.test.ts src/diff-structure.test.ts src/verify.test.ts
+      - name: Модель и сценарии ветклиники
+        working-directory: examples/vetclinic
+        run: npx specscript check --strict
+      - name: Оплата и отказ через сервер
+        working-directory: examples/vetclinic
+        run: npx specscript e2e --scenario inv/pay-part --scenario inv/pay-zero --strict --report-dir "$RUNNER_TEMP/e2e"
+      # причины, шаги и команда повтора; паролей и токенов в отчёте нет
+      - name: Отчёт прогона
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-${{ github.sha }}
+          path: ${{ runner.temp }}/e2e
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Проверка не меняет файлы
+        run: git diff --exit-code
