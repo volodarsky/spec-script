@@ -25,12 +25,14 @@ if [ -z "$(docker ps -q --filter "name=^${NAME}$")" ]; then
   docker run -d --name "$NAME" -p "127.0.0.1:$PORT:5432" --tmpfs /var/lib/postgresql/data \
     -e POSTGRES_USER=spec -e POSTGRES_PASSWORD=spec -e POSTGRES_DB=spec "$IMAGE" -c max_connections=300 >/dev/null
 fi
-for _ in $(seq 1 60); do
-  if docker exec "$NAME" pg_isready -U spec -d spec >/dev/null 2>&1; then
-    docker exec "$NAME" psql -U spec -d spec -tAc "SELECT 1 FROM pg_database WHERE datname = '$DB'" | grep -q 1 \
-      || docker exec "$NAME" createdb -U spec "$DB" 2>/dev/null || true   # создаёт параллельный запуск — тоже годится
-    echo "$URL"; exit 0
+exists() { docker exec "$NAME" psql -h 127.0.0.1 -U spec -d spec -tAc "SELECT 1 FROM pg_database WHERE datname = '$DB'" 2>/dev/null | grep -q 1; }
+# По TCP: новый контейнер сначала поднимает временный сервер только на сокете, создаёт базу spec и перезапускается.
+# Адрес печатается, только когда база есть: создать её мог и параллельный запуск
+for _ in $(seq 1 120); do
+  if docker exec "$NAME" pg_isready -h 127.0.0.1 -U spec -d spec >/dev/null 2>&1; then
+    exists || docker exec "$NAME" createdb -h 127.0.0.1 -U spec "$DB" 2>/dev/null || true
+    if exists; then echo "$URL"; exit 0; fi
   fi
   sleep 0.5
 done
-echo "✖ Postgres не поднялся" >&2; exit 1
+echo "✖ Postgres не поднялся или не создалась база $DB" >&2; exit 1
