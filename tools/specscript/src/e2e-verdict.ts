@@ -112,6 +112,7 @@ export function reportProblem(r: any): string | undefined {
   const real = summarize(layer.catalog, r.scenarios);
   for (const [k, v] of Object.entries(real)) if (!isDeepStrictEqual(layer[k], v)) return `сводка не сходится со сценариями: ${k}`;
   if (real.selected > real.catalog) return 'сводка не сходится со сценариями: в прогоне их больше, чем в каталоге';
+  if (r.selection?.full && real.selected !== real.catalog) return 'выборка и результаты расходятся: прогон назван полным, а сценариев в нём меньше, чем в каталоге';
   for (const k of ['access', 'delivery']) if (r[k] && isObject(r.layers[k])) for (const [status, n] of Object.entries(r.layers[k])) if (r[k].filter((c: any) => c.status === status).length !== n) return `сводка проверок ${k} не сходится с ними`;
   const status = verdict(factsOf(r as RunReport)).status;
   if (r.schemaVersion === 2 && r.outcome.status !== status) return `итог «${r.outcome.status}» не сходится с деталями: по ним «${status}»`;

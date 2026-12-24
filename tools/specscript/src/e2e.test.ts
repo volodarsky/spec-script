@@ -347,15 +347,21 @@ test('e2e --merge: матрица отчётов — числа из JSON, ус�
     // отчёт без окружения: база недоступна, сценарии пропущены — форма та же
     spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', '--report-dir', join(dir, 'a')], { cwd: VET, env: { ...env, SPEC_PG_URL: 'postgres://u:p@127.0.0.1:1/x' } });
     const base = JSON.parse(readFileSync(join(dir, 'a/e2e.json'), 'utf8'));
-    const all = ['passed', 'failed', 'error', 'partial', 'skipped', 'blocked', 'not_applicable'] as const;
-    base.scenarios.forEach((s: any, i: number) => { s.status = i < 7 ? all[i] : 'passed'; });
+    const all = ['passed', 'failed', 'error', 'partial', 'skipped', 'error', 'not_applicable'] as const;
+    // статусы выводятся из наблюдений — отчёт с ними и собирается: passed без шагов объединение не примет
+    const sign: Record<string, Observation['status'][]> = { passed: ['passed'], failed: ['failed'], partial: ['passed', 'skipped'], error: [] };
+    base.scenarios.forEach((s: any, i: number) => {
+      s.status = i < 7 ? all[i] : 'passed';
+      s.steps = s.status in sign ? [{ step: 1, operation: 'A', transport: 'network', status: s.status, requests: [], observations: seen(...sign[s.status]), ...(!sign[s.status].length && { reason: 'сбой' }) }] : [];
+    });
     base.scenarios[0].title = '</script><b>x</b>';
     base.layers.http = summarize(base.scenarios.length, base.scenarios);
     delete base.run.stopped;
     const settled = (r: any) => ({ ...r, outcome: verdict({ full: r.selection.full, scenarios: r.scenarios, interrupted: false, cleanup: r.run.cleanup }) });
     const save = (name: string, r: any) => { mkdirSync(join(dir, name), { recursive: true }); writeFileSync(join(dir, name, 'e2e.json'), JSON.stringify(r.schemaVersion === 2 ? settled(r) : r)); };
     save('a', base);
-    save('oidc', { ...base, environment: { ...base.environment, auth: 'oidc' }, scenarios: base.scenarios.slice(1, 3), layers: { http: summarize(base.scenarios.length, base.scenarios.slice(1, 3)) } });
+    save('oidc', { ...base, environment: { ...base.environment, auth: 'oidc' }, selection: { full: false, ids: base.scenarios.slice(1, 3).map((s: any) => s.id) },
+      scenarios: base.scenarios.slice(1, 3), layers: { http: summarize(base.scenarios.length, base.scenarios.slice(1, 3)) } });
     save('old', { ...base, scenariosHash: 'другой' });
     const r = spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', '--strict', '--json', ...['a', 'oidc', 'old'].flatMap(x => ['--merge', join(dir, x)]), '--report-dir', join(dir, 'm')], { cwd: VET, encoding: 'utf8', env });
     const d = JSON.parse(r.stdout), html = readFileSync(join(dir, 'm/e2e.html'), 'utf8');
