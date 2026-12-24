@@ -1,0 +1,18 @@
+package kafka
+
+// Обёртки над общим кодом инструментов (specdev/specscript/kafkart): темы — Topics.
+
+import (
+	"github.com/twmb/franz-go/pkg/kgo"
+
+	"specdev/specscript/kafkart"
+	"specdev/specscript/specrt"
+)
+
+type Publisher = kafkart.Publisher
+
+// New — отправка событий проекта в Kafka.
+func New(cl *kgo.Client) *Publisher { return kafkart.New(cl, Topics) }
+
+// Record — сообщение Kafka для события.
+func Record(e specrt.Envelope) (*kgo.Record, error) { return kafkart.Record(e, Topics) }
