@@ -110,7 +110,11 @@ upgrade() {
     const [before, ir, after] = process.argv.slice(1, 4).map(path => require(path));
     assert.deepEqual([ir.version, ir.command, ir.ok], [1, "ir", true]);
     for (const doc of [before, after]) assert.deepEqual([doc.version, doc.command, doc.ok, doc.strict], [1, "check", true, true]);
-    assert.deepEqual(after.summary, before.summary);
+    // замечание о списках шире чтения (1.42.0) у прежних баз появляется впервые; остальные предупреждения — как были
+    const wider = doc => doc.diagnostics.filter(d => d.code === "model.remark" && d.message.includes("а список участника не проверяет")).length;
+    const added = wider(after) - wider(before);
+    assert.deepEqual({ ...after.summary, warnings: after.summary.warnings - added }, before.summary);
+    if (added) console.log(`  новых замечаний «список шире чтения»: ${added}`);
     assert.equal(after.summary.gaps, 0);
     console.log(`  check --strict: ${after.summary.passed}/${after.summary.total}, как на ${process.argv[4]}`);
   ' "$W/before.json" "$W/ir.json" "$W/after.json" "$base"
