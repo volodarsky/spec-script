@@ -1,0 +1,58 @@
+// specscript coverage [--aggregate Агрегат] [--base ревизия] [--find [--drafts файл]] [--json] — каких примеров нет в сценариях (coverage/report.ts).
+// Отсутствие примера — не ошибка: код выхода 0. Обязательные пробелы по-прежнему останавливает check --strict.
+import { existsSync, writeFileSync } from 'node:fs';
+import { compileModel } from './compile-model.js';
+import { reportFor } from './diagnostics.js';
+import { loadScenarioSet, scenarioEvidence } from './check.js';
+import { parseIR } from './lib.js';
+import { analyzeModel } from './analyze-model.js';
+import { findExample } from './coverage/find.js';
+import { loadProfile } from './rel.js';
+import { processesOf, processText } from './coverage/process.js';
+import { newGaps, newGapsText } from './coverage/base.js';
+import { coverageReport, coverageText,            } from './coverage/report.js';
+
+const report = reportFor('coverage', process.argv.includes('--json'));
+const args = process.argv.slice(2).filter(a => a !== '--json');
+const usage = 'specscript coverage [--aggregate <Агрегат>] [--base <ревизия>] [--find [--drafts <файл.yaml>]] [--json]';
+
+async function main() {
+  const find = args.includes('--find'), rest = args.filter(a => a !== '--find'), opts                         = {};
+  for (let i = 0; i < rest.length; i += 2) opts[rest[i]] = rest[i + 1];
+  const only = opts['--aggregate'], drafts = opts['--drafts'];
+  if (Object.entries(opts).some(([k, v]) => !['--aggregate', '--drafts', '--base'].includes(k) || !v || v.startsWith('-')) || Object.keys(opts).length * 2 !== rest.length || (drafts && !find) || (find && opts['--base'])) return report.error(usage, 'cli', 'cli.option');
+  // черновик без ожидания не должен попасть в набор сценариев, а чужой файл — потеряться
+  if (drafts && (drafts.endsWith('.scenarios.yaml') || existsSync(drafts))) return report.error(`--drafts ${drafts}: ${existsSync(drafts) ? 'файл уже есть' : 'черновики хранятся отдельно от сценариев — другое имя, не *.scenarios.yaml'}`, 'cli', 'cli.option');
+  const model = await compileModel(report);
+  if (!model) return;
+  const ir = parseIR(JSON.stringify(model.ir), 'текущая модель');
+  if (only && !ir.aggregates[only]) return report.error(`нет агрегата ${only} (есть: ${Object.keys(ir.aggregates).join(', ')})`, 'cli', 'cli.option');
+  try {
+    const files = loadScenarioSet(report, [], ir);
+    if (report.summary.errors) return;
+    const ev = scenarioEvidence(ir, files, model.targets);
+    if (ev.failed.length) return report.error(`сценарии не проходят (${ev.failed.slice(0, 3).join(', ')}${ev.failed.length > 3 ? ` и ещё ${ev.failed.length - 3}` : ''}): сначала specscript check`, 'scenario', 'check.execution');
+    const aggregates = coverageReport(ir, ev, files, analyzeModel(ir), only), processes = processesOf(ir, ev.acts, only);
+    const compared = opts['--base'] ? newGaps(opts['--base'], { aggregates, processes }, only) : undefined;
+    if (find) {
+      const tz = loadProfile().project?.timezone ?? 'UTC', texts           = [];
+      for (const m of aggregates.flatMap(x => x.missing)) {
+        const found = findExample(ir, files, m, texts.length + 1, { seed: 1, budget: 60 }, tz);
+        if (found) m.found = found;
+        if (found?.draft) texts.push(found.draft);
+      }
+      if (drafts && texts.length) writeFileSync(drafts, texts.join('\n'));
+      if (drafts) report.log(texts.length ? `Черновики: ${drafts} (${texts.length}) — ожидания пишет человек` : 'Черновиков нет');
+    }
+    const sum = (f                                           )        => aggregates.reduce((s, a) => ({ covered: s.covered + f(a).covered, total: s.total + f(a).total }), { covered: 0, total: 0 });
+    const total = { cells: sum(a => a.cells), transitions: sum(a => a.transitions), creation: sum(a => a.creation), keep: sum(a => a.keep),
+      passed: sum(a => ({ covered: a.checks.passed, total: a.checks.total })), refused: sum(a => ({ covered: a.checks.refused, total: a.checks.total })), standard: sum(a => a.standard) };
+    // с базой — только новое: весь список есть в отчёте без --base и в JSON
+    for (const line of compared ? newGapsText(compared) : [...coverageText(aggregates), ...processText(processes)]) report.log(line);
+    const s = (x       ) => `${x.covered}/${x.total}`;
+    if (!only) report.log(`\nВсего: ячейки ${s(total.cells)} · переходы ${s(total.transitions)} · создание ${s(total.creation)} · статус сохраняется ${s(total.keep)} · проверки: проход ${s(total.passed)}, отказ ${s(total.refused)} · встроенные команды ${s(total.standard)}`);
+    return { total, aggregates, processes, ...(compared ? { compared } : {}) };
+  } catch (e) { report.error(e, 'scenario', 'check.execution'); }
+}
+const result = await main();
+report.finish(result ? { result } : {});

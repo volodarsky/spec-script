@@ -1,0 +1,134 @@
+// Общая матрица исполнения: какой сценарий на каком слое проверен — симулятор, тесты Go, сеть, вход, брокер, экраны.
+// Слой — условия прогона, а не прогон: повтор в тех же условиях сценариев не прибавляет. Своих итогов здесь нет: статусы
+// и наблюдения берутся из отчётов, а операция, переход и события шага — из модели и сценария. Ни файлов, ни процессов.
+import { scenarioEvidence,                                                         } from './check.js';
+import { branchKey } from './reading/transitions.js';
+import { STATUSES, summarize,                                                                                                 } from './e2e-plan.js';
+import { ownerOf, viewOwnerOf,         } from './lib.js';
+                                               
+import { changedText,              } from './e2e-refusals.js';
+import { outcomeOf, verdict,                                              } from './e2e-verdict.js';
+
+                                                                                                         
+                                                                                             
+                                                                                                 
+                                                                                                                                   
+                                     
+                                                                                                           
+// scenarios — слой → итог; confirmed — у скольких сценариев подтверждён каждый источник: outbox — ещё не доставка
+                                                                                                                                                                                                      
+                                                                                                                                                                                                        
+                                                                                                                                                                                                                                                           
+// ключ наблюдения: проект, модель и сценарии — у матрицы целиком, остальное — здесь
+                                                                                                                                                                                                                                  
+                                                                                                                                                      
+                                                                                                                                                                             
+                                                                                    
+                                                                                 
+// прогон случаев, выведенных из модели: слоем сценариев не считается
+export const derivedRun = (r                                       ) => !!(r.refusals || r.races);
+// отказ, выведенный из модели (e2e --refusals): к сценариям слоя не прибавляется
+                                                                                                           
+                                                                             
+
+export function columnName({ environment: e }                                )         {
+  if (e.transport === 'model') return 'симулятор';
+  if (e.transport === 'call' || e.transport === 'handler') return ['тесты Go', ...(e.transport === 'handler' ? ['HTTP в процессе'] : []), ...(e.storage === 'postgres' ? ['Postgres'] : [])].join(' + ');
+  return [e.transport === 'browser' ? 'экраны' : 'сеть', ...(e.auth === 'oidc' ? ['Keycloak'] : []), ...(e.events === 'kafka' ? ['Kafka'] : []), ...(e.server === 'project' ? ['штатный сервер'] : []), ...(e.cases === 'refusals' ? ['отказы из модели'] : e.cases === 'races' ? ['одновременные запросы'] : [])].join(' + ');
+}
+export function layerId({ environment: e }                                )         {
+  if (e.transport === 'model') return 'model';
+  if (e.transport === 'call' || e.transport === 'handler') return ['go', ...(e.transport === 'handler' ? ['http'] : []), ...(e.storage === 'postgres' ? ['postgres'] : [])].join('-');
+  return [e.transport === 'browser' ? 'ui' : 'http', ...(e.auth === 'oidc' ? ['oidc'] : []), ...(e.events === 'kafka' ? ['kafka'] : []), ...(e.server === 'project' ? ['main'] : []), ...(e.cases ? [e.cases] : [])].join('-');
+}
+
+// прогон сценариев на модели и строки матрицы по нему: симулятор запускается один раз
+export function rowsOf(ir    , catalog               , files                   )                                              {
+  const evidence = scenarioEvidence(ir, files), went = new Map                  (), branches = new Map                  ();
+  for (const f of evidence.facts) {
+    const key = `${f.scenario}|${f.step ?? 1}`, list = went.get(key) ?? [];
+    const name = f.kind === 'transition' ? `${f.aggregate}: ${f.from} → ${f.to ?? f.from}` : f.kind === 'factory' ? `${f.aggregate}: создание` : `${f.target}: создание`;
+    if (!list.includes(name)) list.push(name);
+    went.set(key, list);
+    const at = branches.get(key) ?? [], address = branchKey(f);
+    if (!at.includes(address)) at.push(address);
+    branches.set(key, at);
+  }
+  const refusals = new Map(evidence.acts.filter(a => a.command && a.stage).map(a => [`${a.scenario}|${a.step ?? 1}`, { command: a.command , stage: a.stage , ...(a.from && { from: a.from }), ...(a.check && { check: a.check }) }]));
+  const rows = catalog.map((x)      => ({ id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, steps: x.steps.map((s, i) => {
+    const sc      = s.sc, aggregate         = sc.when ? ownerOf(ir, sc.when.command)  : sc.query ? viewOwnerOf(ir, sc.query.view)  : sc.read.type;
+    return { step: i + 1, operation: sc.read ? aggregate : `${aggregate}.${sc.when?.command ?? sc.query.view}`, aggregate, role: (sc.when ?? sc.query ?? sc.read).actor, ...(s.title && { title: s.title }),
+      transitions: went.get(`${x.id}|${i + 1}`) ?? [], ...(branches.has(`${x.id}|${i + 1}`) && { branches: branches.get(`${x.id}|${i + 1}`)  }), ...(refusals.has(`${x.id}|${i + 1}`) && { refusal: refusals.get(`${x.id}|${i + 1}`)  }), events: [...new Set        ((sc.then?.events ?? []).map((e     ) => e.name))], ...(sc.then && 'error' in sc.then && { error: sc.then.error }) };
+  }) }));
+  return { rows, evidence };
+}
+
+// симулятор — таким же отчётом, как прогоны: он всегда о текущей модели
+export function modelRun(catalog               , evidence                  , now           , startedAt        , durationMs        )            {
+  const broken = new Map(evidence.errors.filter(d => d.scenario).map(d => [d.scenario , d.message]));
+  const scenarios = catalog.map((x)                 => {
+    const why = broken.get(x.id), at = why === undefined ? 0 : Math.min(+(/шаг (\d+)/.exec(why)?.[1] ?? 1), x.steps.length);
+    return { id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, status: why === undefined ? 'passed' : 'failed', required: true, repeat: 'npx specscript check', durationMs: 0,
+      operations: x.steps.map(s => { const sc      = s.sc; return { name: s.operation, role: (sc.when ?? sc.query ?? sc.read).actor }; }),
+      steps: x.steps.map((s, i)             => ({ step: i + 1, operation: s.operation, ...(s.title && { title: s.title }), transport: 'model', requests: [],
+        ...(at && i + 1 > at ? { status: 'blocked'         , reason: 'до шага не дошло', observations: [] } : { status: i + 1 === at ? 'failed'          : 'passed'         ,
+          observations: [{ expectation: 'ожидания сценария на модели', source: 'simulator'         , status: i + 1 === at ? 'failed'          : 'passed'         , ...(i + 1 === at && { expected: 'сценарий выполнен', actual: why }) }] }) })) };
+  });
+  const cleanup = { status: 'done' };
+  return { schemaVersion: 2, model: now.model, scenariosHash: now.scenarios, tools: now.tools, environment: { transport: 'model' }, selection: { full: true }, outcome: verdict({ full: true, scenarios, interrupted: false, cleanup }),
+    run: { id: 'model', startedAt, durationMs, interrupted: false, cleanup, args: [], ...(now.code && { code: now.code }) }, layers: { model: summarize(catalog.length, scenarios) }, scenarios };
+}
+
+// несколько прогонов одного слоя: расхождение не закрывается успехом соседа, успех — пропуском
+const ORDER           = ['failed', 'error', 'blocked', 'passed', 'partial', 'skipped', 'not_applicable'];
+export const worst = (xs          ) => ORDER.find(s => xs.includes(s));
+
+export function countsOf(catalog        , statuses          )         {
+  const n = (...of          ) => statuses.filter(s => of.includes(s)).length, unsupported = n('not_applicable'), applicable = statuses.length - unsupported;
+  return { catalog, selected: statuses.length, applicable, applicableShare: statuses.length ? applicable / statuses.length : null, passed: n('passed'), partial: n('partial'), failed: n('failed', 'error', 'blocked'), skipped: n('skipped'), unsupported };
+}
+
+export function buildMatrix(x                                                                                                                                                            )         {
+  const fresh = x.runs.filter(r => !r.stale), live = fresh.filter(r => !derivedRun(r.report)), ids = [...new Set(live.map(r => layerId(r.report)))];
+  const cells = new Map(ids.map(id => {
+    const by = new Map                  ();
+    for (const r of live) if (layerId(r.report) === id) for (const s of r.report.scenarios) by.set(s.id, [...(by.get(s.id) ?? []), s.status]);
+    return [id, new Map([...by].map(([k, v]) => [k, worst(v) ]))]         ;
+  }));
+  const pick = (id        , rows       ) => rows.map(r => cells.get(id) .get(r.id)).filter(s => s !== undefined);
+  const layers = ids.map((id)        => {
+    const runs = live.filter(r => layerId(r.report) === id), confirmed                     = {}, seen = new Map                              ();
+    for (const r of runs) for (const s of r.report.scenarios) for (const o of s.steps.flatMap(st => st.observations)) if (o.status !== 'skipped') {
+      const of = seen.get(o.source) ?? new Map                 (); seen.set(o.source, of);
+      of.set(s.id, (of.get(s.id) ?? true) && o.status === 'passed');
+    }
+    for (const [source, of] of seen) confirmed[source] = [...of.values()].filter(Boolean).length;
+    const checks = Object.fromEntries((['access', 'delivery', 'tests']         ).filter(k => runs.some(r => r.report[k]?.length)).map(k => [k, new Set(runs.flatMap(r => (r.report[k] ?? []).filter(c => c.status === 'passed').map(c => `${c.scheme ?? ''}${c.check}`))).size]));
+    return { layer: id, name: columnName(runs[0].report), runs: runs.map(r => r.report.run.id), full: runs.some(r => r.report.selection?.full), ...countsOf(x.rows.length, pick(id, x.rows)), confirmed, checks };
+  });
+  const refusals = fresh.flatMap(({ report: r }) => { const by = new Map(r.scenarios.map(s => [s.id, s.status])); return (r.refusals ?? []).flatMap(({ draft: _, changed, ...y })            => by.has(y.id) ? [{ ...y, change: changedText({ ...y, changed }), run: r.run.id, status: by.get(y.id)  }] : []); });
+  const races = fresh.flatMap(({ report: r }) => (r.races ?? []).flatMap(y => r.scenarios.filter(s => s.id === y.id).map(s => ({ ...y, run: r.run.id, status: s.status }))));
+  const operations = [...new Set(x.rows.flatMap(r => r.steps.map(s => s.operation)))].sort().map(operation => {
+    const rows = x.rows.filter(r => r.steps.some(s => s.operation === operation));
+    const own = new Map                  ();   // один отказ в нескольких прогонах — один отказ
+    for (const r of refusals) if (r.operation === operation) own.set(r.id, [...(own.get(r.id) ?? []), r.status]);
+    return { operation, scenarios: rows.length, layers: ids.map(layer => ({ layer, ...countsOf(rows.length, pick(layer, rows)) })),
+      ...(own.size && { refusals: { total: own.size, passed: [...own.values()].filter(v => worst(v) === 'passed').length } }) };
+  });
+  const byId = new Map(x.rows.map(r => [r.id, r]));
+  return { schemaVersion: 1, project: x.project, candidate: x.now, ...x.revision, args: x.args ?? [], ...(x.outcome && { outcome: x.outcome }), layers,
+    runs: x.runs.map(({ report: r, path, stale }) => ({ id: r.run.id, layer: layerId(r), startedAt: r.run.startedAt, durationMs: r.run.durationMs, ...(r.run.revision && { revision: r.run.revision, dirty: r.run.dirty }), args: r.run.args ?? [], environment: r.environment,
+      outcome: outcomeOf(r).status, full: r.selection?.full ?? false, ...(path && { path }), ...(stale && { stale }) })),
+    operations, scenarios: x.rows.map(r => ({ ...r, layers: Object.fromEntries(ids.flatMap(id => { const s = cells.get(id) .get(r.id); return s ? [[id, s]] : []; })) })),
+    observations: live.flatMap(({ report: r }) => r.scenarios.flatMap(s => s.steps.map((st)           => {
+      const effects                      = {};
+      for (const o of st.observations) effects[o.source] = [effects[o.source], o.status].includes('failed') ? 'failed' : [effects[o.source], o.status].includes('skipped') ? 'skipped' : 'passed';
+      return { run: r.run.id, scenario: s.id, step: st.step, operation: byId.get(s.id)?.steps[st.step - 1]?.operation ?? st.operation, transport: st.transport, status: st.status, effects, ...(st.data && { data: st.data }) };
+    }))), ...(refusals.length && { refusals }), ...(races.length && { races }) };
+}
+
+export function matrixProblem(m     )                     {
+  if (!m || typeof m !== 'object' || m.schemaVersion === undefined || !Array.isArray(m.operations) || !Array.isArray(m.layers) || !Array.isArray(m.scenarios) || !Array.isArray(m.runs) || typeof m.candidate?.model !== 'string') return 'не матрица исполнения (нужен matrix.json от e2e --merge)';
+  if (m.schemaVersion !== 1) return `формат матрицы ${m.schemaVersion}, эти инструменты читают 1`;
+  if (!m.scenarios.every((s     ) => typeof s?.id === 'string' && Array.isArray(s.steps) && Object.values(s.layers ?? { x: '' }).every(v => STATUSES.includes(v          )))) return 'сценарии матрицы записаны неверно';
+}
