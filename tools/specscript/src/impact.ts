@@ -13,7 +13,7 @@ import { consequences, consumerOf, fieldColumns, numberedFields, ruleLinks, rule
 type Kind = 'command' | 'derived' | 'invariant' | 'check' | 'view' | 'read' | 'index' | 'rule';
 type Edge = { target: string; kind: Kind; via: 'reads' | 'writes' | 'calls' };
 
-function graph(ir: IR) {
+export function graph(ir: IR) {
   const edges = new Map<string, Edge[]>();
   const add = (from: string, edge: Edge) => {
     const list = edges.get(from) ?? [];

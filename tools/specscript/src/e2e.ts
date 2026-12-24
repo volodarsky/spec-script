@@ -7,6 +7,7 @@
 //   --ui файл              действия — на экранах проекта в браузере; файл — адаптер экранов (e2e-ui.d.ts)
 //   --events               с брокером: доставка событий из outbox в темы Kafka и аварии
 //   --strict               обязательные сценарии — проверены полностью; частичный, пропущенный или пустой прогон — ошибка
+//   --affected --base рев. только сценарии, которых касаются изменения с этой ревизии; влияние неизвестно — все
 //   --report-dir каталог   отчёт файлами: e2e.json и страница e2e.html
 //   --replay отчёт         повторить то, что не прошло: сценарии, а после сбоя окружения или общей проверки — всю выборку
 //   --merge отчёт          собрать готовые отчёты в одну матрицу (флаг повторяется), без запуска
@@ -27,6 +28,8 @@ import { constructsOf, NAMES, planE2E, redact, summarize, type E2EScenario, type
 import type { Cleanup } from './e2e-env.ts';
 import { columnName, e2ePage, type Column } from './e2e-page.ts';
 import { HALTED, layerOf, mismatch, outcomeOf, reportProblem, replayOf, verdict, type Outcome, type Reason, type RunReport, type Stopped } from './e2e-verdict.ts';
+import { affectedText } from './e2e-affected.ts';
+import type { Now } from './e2e-changes.ts';
 import type { Ui } from './e2e-ui.ts';
 import type { AccessCheck, Check } from './e2e-run.ts';
 
@@ -40,9 +43,12 @@ async function main() {
   let opt;
   try {
     ({ values: opt } = parseArgs({ args: argv, options: { json: { type: 'boolean' }, strict: { type: 'boolean' }, list: { type: 'boolean' }, http: { type: 'boolean' },
-      scenario: { type: 'string', multiple: true }, 'report-dir': { type: 'string' }, main: { type: 'string' }, auth: { type: 'string' }, events: { type: 'boolean' }, ui: { type: 'string' }, merge: { type: 'string', multiple: true }, replay: { type: 'string' } } }));
+      scenario: { type: 'string', multiple: true }, 'report-dir': { type: 'string' }, main: { type: 'string' }, auth: { type: 'string' }, events: { type: 'boolean' }, ui: { type: 'string' }, merge: { type: 'string', multiple: true }, replay: { type: 'string' }, affected: { type: 'boolean' }, base: { type: 'string' } } }));
   } catch (e) { return invalid((e as Error).message); }
-  if (opt.list && (opt.http || opt.strict || opt['report-dir'] || opt.main || opt.auth || opt.events || opt.ui)) invalid('--list показывает план и не запускает прогон: с --http, --main, --auth, --events, --ui, --strict и --report-dir не сочетается');
+  if (!opt.affected !== (opt.base === undefined)) invalid('--affected и --base <ревизия> указываются вместе');
+  if (opt.affected && (opt.scenario || opt.merge || opt.replay !== undefined)) invalid('--affected сам выбирает сценарии: с --scenario, --merge и --replay не сочетается');
+  // план выбора зависит от условий прогона, поэтому с --affected их можно указать и для --list
+  if (opt.list && (opt.strict || opt['report-dir'] || !opt.affected && (opt.http || opt.main || opt.auth || opt.events || opt.ui))) invalid('--list показывает план и не запускает прогон: с --http, --main, --auth, --events, --ui, --strict и --report-dir не сочетается');
   let replay: { path: string; report: RunReport } | undefined;
   if (opt.replay !== undefined) {
     const other = ['list', 'http', 'main', 'auth', 'events', 'ui', 'scenario', 'merge'].filter(k => (opt as any)[k] !== undefined);
@@ -94,10 +100,16 @@ async function main() {
     report.log(plan.ids ? `Повтор: сценариев ${plan.ids.length}` : 'Повтор: все сценарии, как в исходном прогоне');
     opt.scenario = plan.ids;
   }
+  const choice = opt.affected ? await choose(opt.base!, { ir, profile, files, catalog, on: { ui: opt.ui, main: opt.main, oidc, events: opt.events } }, opt['report-dir']) : undefined;
+  if (choice && !opt.list) {
+    if (choice.status === 'unchanged' || choice.status === 'irrelevant') return { schemaVersion: 2, affected: choice };
+    if (choice.status === 'uncovered') { const message = `изменения подтвердить нечем: ${choice.gaps.map(g => `${g.operation} — ${g.reason}`).join('; ') || 'ни один сценарий их не касается'}`; report.add({ code: 'e2e.emptySelection', source: 'e2e', severity: 'error', message }, `✖ ${message}`); return { schemaVersion: 2, affected: choice }; }
+  }
+  if (choice && choice.status !== 'full') opt.scenario = choice.scenarios.map(s => s.id);
   const selected = opt.scenario ? catalog.filter(x => opt.scenario!.includes(x.id)) : catalog;
-  if (!selected.length) invalid('в проекте нет сценариев');
+  if (!catalog.length) invalid('в проекте нет сценариев');
   if (opt.merge) return merge(opt.merge, opt['report-dir']!, candidate, catalog);
-  if (opt.list) return list(ir, catalog, selected);
+  if (opt.list) return { ...list(ir, catalog, selected), ...(choice && { affected: choice }) };
 
   if (opt.events && profile.events?.broker !== 'kafka') invalid('--events: в профиле нет events.broker: kafka');
   const main = opt.main === undefined ? undefined : mainOf(opt.main, ir, oidc);
@@ -156,7 +168,7 @@ async function main() {
   if (fatal && !stopped) stopped = { phase: 'scenario', message: fatal };
   const total: Outcome = { ...verdict({ full, scenarios: results, access: checks?.map(c => ({ ...c, check: `вход ${c.scheme}: ${c.check}` })), delivery: delivery?.map(c => ({ ...c, check: `доставка: ${c.check}` })), stopped, interrupted, cleanup }), strict: report.strict };
   const result = {
-    schemaVersion: 2, outcome: total, selection: { full, ...(!full && { ids: opt.scenario }) },
+    schemaVersion: 2, outcome: total, selection: { full, ...(!full && { ids: opt.scenario }), ...(choice && { affected: choice }) },
     run: { id, startedAt: started.toISOString(), durationMs: Math.round(performance.now() - began), interrupted, ...(stopped && { stopped }), cleanup, args, ...(replay && { replayOf: replay.report.run.id }), ...revision(), ...(candidate.code && { code: candidate.code }) },
     model: candidate.model, scenariosHash, tools: candidate.tools, environment,
     layers: { [opt.ui ? 'ui' : 'http']: summary, ...(checks && { access: checkSummary(checks) }), ...(delivery && { delivery: checkSummary(delivery) }) },
@@ -182,6 +194,17 @@ async function main() {
   }
   if (interrupted) setImmediate(() => { process.exitCode = 130; });
   return JSON.parse(JSON.stringify(result, big));
+}
+
+// Выбор по изменениям: план — в журнал и файлом; пробелы — замечаниями, прогон они не останавливают
+async function choose(base: string, now: Now, dir: string | undefined) {
+  const { affectedSince } = await import('./e2e-changes.ts');
+  let x: ReturnType<typeof affectedSince>;
+  try { x = affectedSince(base, now); } catch (e) { return invalid(`--base: ${(e as Error).message}`); }
+  affectedText(x, base).forEach(l => report.log(l));
+  for (const g of x.gaps) { const message = `${g.operation}: ${g.reason}${g.change === g.operation ? '' : ` (${g.change})`}`; report.add({ code: 'e2e.uncovered', source: 'e2e', severity: 'warning', message }, `⚠ ${message}`); }
+  if (dir) { mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, 'affected.json'), JSON.stringify(x, big, 2) + '\n'); }
+  return x;
 }
 
 let reportDir: string | undefined;
