@@ -1,0 +1,88 @@
+# Расширенная проверка: сценарии через настоящий сервер с Postgres, Keycloak, Kafka и браузером. От публикации сайта не зависит.
+# Быстрая проверка изменений — ci.yml. Полная приёмка (оба проекта, пакет, прежние версии) — перед выпуском: docs/release-plan.md.
+name: e2e
+
+on:
+  push:
+    branches: [main, 'ci/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  e2e:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { set: runs, name: сценарии }
+          - { set: tests, name: тесты e2e }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: |
+            tools/specscript/package-lock.json
+            tools/lab/package-lock.json
+            examples/vetclinic/package-lock.json
+            examples/vetclinic/web/package-lock.json
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: examples/vetclinic/go/go.mod
+          cache-dependency-path: '**/go.sum'
+      - name: Зависимости
+        run: |
+          npm ci --prefix tools/specscript --no-audit --no-fund
+          npm ci --prefix tools/lab --no-audit --no-fund
+          npm ci --prefix examples/vetclinic --no-audit --no-fund
+          npm ci --prefix examples/vetclinic/web --no-audit --no-fund
+      - name: Экраны
+        working-directory: examples/vetclinic/web
+        run: npm run build
+      - name: Postgres, Keycloak, Kafka
+        working-directory: tools/specscript
+        run: |
+          pg="$(scripts/pg.sh)"
+          keycloak="$(scripts/keycloak.sh)"
+          kafka="$(scripts/kafka.sh)"
+          { echo "SPEC_PG_URL=$pg"; echo "SPEC_KEYCLOAK_URL=$keycloak"; echo "SPEC_KAFKA_BROKERS=$kafka"; } >> "$GITHUB_ENV"
+      # --repeat — короткий набор в двух потоках: сбои и остатки баз
+      - name: Все прогоны
+        if: matrix.set == 'runs'
+        working-directory: tools/specscript
+        run: scripts/e2e.sh --full --repeat 4 "$RUNNER_TEMP/e2e"
+      # окружение здесь полное: пропущенный тест — ошибка
+      - name: Тесты e2e
+        if: matrix.set == 'tests'
+        working-directory: tools/specscript
+        run: |
+          set -o pipefail
+          node --test --test-reporter=spec src/e2e.test.ts src/e2e-affected.test.ts src/e2e-refusals.test.ts src/e2e-races.test.ts src/matrix.test.ts | tee "$RUNNER_TEMP/tests.txt"
+          grep -q '^ℹ skipped 0$' "$RUNNER_TEMP/tests.txt" || { echo '✖ есть пропущенные тесты'; exit 1; }
+      - name: Сводка
+        id: summary
+        if: always() && matrix.set == 'runs'
+        run: node tools/specscript/scripts/e2e-summary.mjs "$RUNNER_TEMP/e2e" >> "$GITHUB_STEP_SUMMARY"
+      # отчёты с подозрением на секрет не выкладываются
+      - name: Отчёты и матрица
+        if: always() && steps.summary.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-${{ github.sha }}
+          path: ${{ runner.temp }}/e2e
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Проверка не меняет файлы
+        run: git diff --exit-code

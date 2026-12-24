@@ -595,7 +595,7 @@ contexts:
 
 Postgres и Kafka для тестов: `scripts/pg.sh`, `scripts/kafka.sh` (печатают `SPEC_PG_URL`, `SPEC_KAFKA_BROKERS`; `stop` — убрать; `pg.sh clean` — удалить базы проектов, которыми никто не пользуется).
 Контейнер Postgres общий, база в нём — своя у каждого проекта (по каталогу): проверки разных проектов идут одновременно.
-Тесты самих инструментов: `npm test` (здесь; сессии и Relay — с `SPEC_PG_URL`, вход на Keycloak — с `SPEC_KEYCLOAK_URL`: `scripts/keycloak.sh`, `e2e --events` — с `SPEC_KAFKA_BROKERS`: `scripts/kafka.sh`). Сценарии обоих проектов через сервер — `scripts/e2e.sh [--ui] [--repeat N]`.
+Тесты самих инструментов: `npm test` (здесь; сессии и Relay — с `SPEC_PG_URL`, вход на Keycloak — с `SPEC_KEYCLOAK_URL`: `scripts/keycloak.sh`, `e2e --events` — с `SPEC_KAFKA_BROKERS`: `scripts/kafka.sh`). Сценарии обоих проектов через сервер — `scripts/e2e.sh [--ui | --full] [--repeat N]`. Для повседневной работы внешние сервисы не нужны: хватает `npm run verify` в проекте. `--full` добавляет экраны, экраны со входом через Keycloak, отказы и одновременные запросы; тот же набор на GitHub выполняет `.github/workflows/e2e.yml`.
 
 ## План команды в `out/model.ir.json`
 

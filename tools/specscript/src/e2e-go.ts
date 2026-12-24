@@ -86,7 +86,7 @@ import (
   "errors"
   "os"
   "slices"
-  ${KAFKA ? '"fmt"\n  "strings"' : ''}
+  ${KAFKA ? '"fmt"\n  "math/rand/v2"\n  "strings"' : ''}
   "testing"
   "time"
 
@@ -236,6 +236,8 @@ func TestSpecScriptE2E(t *testing.T) {
   var seqs *pgxpool.Pool   // соединение прогона к своей базе
   defer func() { if seqs != nil { seqs.Close() } }()
   ${KAFKA ? 'var broker *e2eBroker' : ''}
+  // темы у параллельных прогонов общие, а микросекунда записи может совпасть: событие отличает номер
+  ${KAFKA ? 'eventBase := 700_000 + rand.Int64N(1<<40)' : ''}
   var pending *e2eMsg
   recv := func() (e2eMsg, bool) {
     if pending != nil { m := *pending; pending = nil; return m, true }
@@ -278,8 +280,8 @@ func TestSpecScriptE2E(t *testing.T) {
         h := newHarness(t)
         if _, memory := h.st.(*domain.MemStore); memory { t.Fatal("стенд без Postgres, выполните specscript gen") }
         refs := e2eGiven(h, m.Index)
-        ${KAFKA ? `if broker != nil { // номера событий — не как номера записей: перепутанные ключ и id были бы не видны
-          if _, err := seqs.Exec(ctx, "SELECT setval(pg_get_serial_sequence('outbox', 'id'), 700000)"); err != nil { t.Fatal(err) }
+        ${KAFKA ? `if broker != nil { // номера событий — не как номера записей: перепутанные ключ и id были бы не видны; у прогона — свои
+          if _, err := seqs.Exec(ctx, "SELECT setval(pg_get_serial_sequence('outbox', 'id'), $1)", eventBase); err != nil { t.Fatal(err) }
         }` : ''}
         for _, x := range m.Extras { e2ePut(h, x.Type, x.ID, x.Status, string(x.Patch)) }
         // записи given — со своими id: последовательности базы продолжают их, как после обычных вставок

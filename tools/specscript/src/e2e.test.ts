@@ -240,6 +240,20 @@ test('e2e --auth oidc: недоступный Keycloak — сбой окруже
   assert.deepEqual([d.result.environment.auth, d.result.scenarios[0].status], ['oidc', 'skipped']);
 });
 
+test('e2e: отчёт не записать — первой остаётся причина самого прогона, пароля базы в выводе нет', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'specscript-e2e-report-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, 'файл'), '');
+  const r = spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', '--scenario', 'inv/pay-part', '--report-dir', join(dir, 'файл/отчёт'), '--json'],
+    { cwd: VET, encoding: 'utf8', env: { ...env, SPEC_PG_URL: 'postgres://u:secretpw@127.0.0.1:1/x' } });
+  const [first, second] = JSON.parse(r.stdout).diagnostics;
+  assert.equal(r.status, 1);
+  assert.equal(first.code, 'e2e.environment');
+  assert.match(first.message, /failed to connect/);
+  assert.match(second.message, /ENOTDIR/);
+  assert.doesNotMatch(r.stdout + r.stderr, /secretpw/);
+});
+
 // Участник — из токена настоящего провайдера; «свои записи», должность сотрудника и отказы проверяет сервис
 test('e2e --auth oidc: сценарии с токенами Keycloak, сессия и граница входа', { skip: (!docker || !process.env.SPEC_KEYCLOAK_URL) && 'нет SPEC_KEYCLOAK_URL (scripts/keycloak.sh)' }, () => {
   const ids = ['owner/register', 'owner/contacts-self', 'owner/contacts-other', 'inv/pay-part', 'inv/pay-flow'];

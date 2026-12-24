@@ -86,7 +86,7 @@ func (b *e2eBroker) poll(ctx context.Context) {
   })
 }
 
-// find — сообщения о событиях outbox: номер и время записи вместе есть только у события этого прогона.
+// find — сообщения о событиях outbox: номера у каждого прогона свои (eventBase), время — у каждого сценария.
 // Ждёт, пока найдутся все (или срок), затем дочитывает темы до конца — чтобы увидеть и повторы.
 func (b *e2eBroker) find(events []e2eEvent, wait time.Duration) ([]e2eMessage, error) {
   mine := func() (out []e2eMessage, all bool) {
