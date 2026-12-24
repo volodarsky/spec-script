@@ -60,7 +60,7 @@
     "domain/core/zz_workCalendar.go": "26effd46ac0106a9d1517e09c0a33fec861f900deed97c313d19c050cf64ec55",
     "domain/deal/zz_commands.go": "9ec31bc47e43fdc63d97064c54bb538a51ae67e40a02dbf4ecb06adcb27fa159",
     "domain/deal/zz_read.go": "37a85377ba92c90880cab9354c962c8a26e21ef76dde293b9db88b79f81efb96",
-    "domain/deal/zz_views.go": "ecd89fa481eff4eafe9943b526ee709e6fba6e3bd75a2d2f8cb0e3123bf4b67c",
+    "domain/deal/zz_views.go": "bc3ffc8934c848c5d6dd493e27b6c70f0fee3a22ee219825c8df7918db5e072d",
     "domain/dealextra/zz_read.go": "db4f8cd14acc1d859935e427084a08d8e2bb1827ab47ae33a9da331fd0dd9399",
     "domain/dict/zz_caseType.go": "1d68880d2c760be474af0566529b0d28342c03247af08a62d6eede3b5aecfef4",
     "domain/dict/zz_dictCaseKind.go": "ad5ae4a78b4d2046dfddf9415cef5666789719b37e78688aaa051132896cf8ab",

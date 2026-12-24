@@ -7,7 +7,7 @@
 // Запуск: node src/emit-go.ts   (после npm run ir)
 
 import { siteAddresses } from './addresses.ts';
-import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, arithmeticFails, failingParts, setLazy, loadersGo, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields, ruleNames, withRules, writtenIn } from './go-ctx.ts';
+import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, arithmeticFails, failingParts, setLazy, loadersGo, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields, ruleNames, withRules, writtenIn, sharedRules, endSharedRules } from './go-ctx.ts';
 import { dependencies, type Expressions } from './dependencies.ts';
 import { branchesOf, createsOf, eachesOf, intRange, idKinds, transitionSources, type Dict, type Branch } from './lib.ts';
 import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, chainHops, earlySteps, type Scope, type T, ruleCall } from './cel-go.ts';
@@ -1039,7 +1039,10 @@ for (const [name, a] of aggs) {
 
   domain.add(place.read, s);
   domain.add(place.core, core);
-  emitViews({ name, a, domain, place, readLoads, idArg, normalizeParams, calendarDecl, viewSql, viewSqlArgs, ID_KINDS });
+  const views = (d: Pick<typeof domain, 'add' | 'define'>) => emitViews({ name, a, domain: d, place, readLoads, idArg, normalizeParams, calendarDecl, viewSql, viewSqlArgs, ID_KINDS });
+  domain.add(place.views, sharedRules(name, () => views({ add: () => {}, define: (_, n) => n })));
+  views(domain);
+  endSharedRules();
   if (aggs[0][0] === name) domain.add(place.core, `func mustJSON(x any, s string) {\n\tif err := json.Unmarshal([]byte(s), x); err != nil {\n\t\tpanic(err)\n\t}\n}\n`);
 }
 Object.assign(files, domain.render());

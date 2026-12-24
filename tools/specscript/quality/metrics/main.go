@@ -1,10 +1,11 @@
 // Из tools/specscript запустить npm run quality:metrics.
-// Только замеры генератора, без порога на сложность и число копий.
+// Замеры генератора. С --max-complexity и --max-nesting — проверка: функция генератора сложнее — код 1.
 package main
 
 import (
 	"bytes"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"go/ast"
 	"go/format"
@@ -21,6 +22,7 @@ import (
 type function struct {
 	where      string
 	complexity int
+	nesting    int
 }
 
 type metrics struct {
@@ -57,6 +59,41 @@ func measure(body *ast.BlockStmt) (complexity, statements int) {
 		return true
 	})
 	return
+}
+
+// Наибольшая вложенность: условия, циклы, выборы и функции друг в друге; else if — тот же уровень.
+func nesting(body *ast.BlockStmt) int {
+	deepest := 0
+	var walk func(n ast.Node, depth int)
+	walk = func(n ast.Node, depth int) {
+		deepest = max(deepest, depth)
+		ast.Inspect(n, func(x ast.Node) bool {
+			if x == n {
+				return true
+			}
+			switch x := x.(type) {
+			case *ast.IfStmt:
+				for _, part := range []ast.Node{x.Init, x.Cond} {
+					if part != nil {
+						walk(part, depth)
+					}
+				}
+				walk(x.Body, depth+1)
+				if next, ok := x.Else.(*ast.IfStmt); ok {
+					walk(&ast.BlockStmt{List: []ast.Stmt{next}}, depth)
+				} else if x.Else != nil {
+					walk(x.Else, depth+1)
+				}
+				return false
+			case *ast.ForStmt, *ast.RangeStmt, *ast.SwitchStmt, *ast.TypeSwitchStmt, *ast.SelectStmt, *ast.FuncLit:
+				walk(x, depth+1)
+				return false
+			}
+			return true
+		})
+	}
+	walk(body, 0)
+	return deepest
 }
 
 // К какой части проекта относится файл: код генератора, его тесты из сценариев, ручной код, общий runtime
@@ -119,7 +156,7 @@ func scanPart(dir string, want func(path string) bool) (metrics, error) {
 			}
 			where := fmt.Sprintf("%s:%d %s", path, set.Position(fn.Pos()).Line, fn.Name)
 			cc, statements := measure(fn.Body)
-			m.functions = append(m.functions, function{where, cc})
+			m.functions = append(m.functions, function{where, cc, nesting(fn.Body)})
 			if statements < 10 {
 				continue
 			}
@@ -144,6 +181,7 @@ type summary struct {
 	Functions     int `json:"functions"`
 	ComplexityP95 int `json:"complexityP95"`
 	ComplexityMax int `json:"complexityMax"`
+	NestingMax    int `json:"nestingMax"`
 	Copies        int `json:"copies"` // повторы одинаковых тел от десяти операторов
 }
 
@@ -158,6 +196,9 @@ func printJSON(dir string) error {
 		if n := len(m.functions); n > 0 {
 			s.ComplexityP95, s.ComplexityMax = m.functions[n/20].complexity, m.functions[0].complexity
 		}
+		for _, f := range m.functions {
+			s.NestingMax = max(s.NestingMax, f.nesting)
+		}
 		for _, g := range m.bodies {
 			s.Copies += len(g) - 1
 		}
@@ -168,6 +209,27 @@ func printJSON(dir string) error {
 	return json.NewEncoder(os.Stdout).Encode(out)
 }
 
+// Функции генератора за порогом (0 — порога нет).
+func exceeding(dir string, complexity, nesting int) ([]string, error) {
+	m, err := scan(dir)
+	if err != nil {
+		return nil, err
+	}
+	if len(m.functions) == 0 {
+		return nil, fmt.Errorf("%s — нет функций в zz_*.go", dir)
+	}
+	var out []string
+	for _, f := range m.functions {
+		if complexity > 0 && f.complexity > complexity {
+			out = append(out, fmt.Sprintf("%s — сложность %d, порог %d", f.where, f.complexity, complexity))
+		}
+		if nesting > 0 && f.nesting > nesting {
+			out = append(out, fmt.Sprintf("%s — вложенность %d, порог %d", f.where, f.nesting, nesting))
+		}
+	}
+	return out, nil
+}
+
 func main() {
 	if len(os.Args) == 3 && os.Args[1] == "--json" {
 		if err := printJSON(os.Args[2]); err != nil {
@@ -175,10 +237,31 @@ func main() {
 		}
 		return
 	}
-	if len(os.Args) < 2 {
+	maxComplexity := flag.Int("max-complexity", 0, "наибольшая сложность функции; 0 — без проверки")
+	maxNesting := flag.Int("max-nesting", 0, "наибольшая вложенность функции; 0 — без проверки")
+	flag.Parse()
+	if flag.NArg() == 0 {
 		log.Fatal("укажите каталог сгенерированного Go")
 	}
-	for _, dir := range os.Args[1:] {
+	if *maxComplexity > 0 || *maxNesting > 0 {
+		failed := false
+		for _, dir := range flag.Args() {
+			over, err := exceeding(dir, *maxComplexity, *maxNesting)
+			if err != nil {
+				log.Fatal(err)
+			}
+			for _, line := range over {
+				fmt.Printf("✖ %s: %s\n", dir, line)
+				failed = true
+			}
+		}
+		if failed {
+			os.Exit(1)
+		}
+		fmt.Printf("✔ функции генератора: сложность не больше %d, вложенность не больше %d\n", *maxComplexity, *maxNesting)
+		return
+	}
+	for _, dir := range flag.Args() {
 		m, err := scan(dir)
 		if err != nil {
 			log.Fatal(err)

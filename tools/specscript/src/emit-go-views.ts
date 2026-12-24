@@ -12,7 +12,7 @@ import { checkInputIntegers, integerCheck } from './go-integers.ts';
 
 type Loads = { pre: string; per: string; scope: Scope; prime: (xs: string) => string };
 export type ViewCtx = {
-  name: string; a: any; domain: DomainFiles; place: Placement;
+  name: string; a: any; domain: Pick<DomainFiles, 'add' | 'define'>; place: Placement;
   readLoads: (exprs: Expressions, t: string) => Loads;   // связи агрегата для чтения: загрузка до цикла и для очередного x
   idArg: (r: any, e: string) => string;
   normalizeParams: (params: Dict, t: string) => string;

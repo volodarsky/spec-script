@@ -2,7 +2,7 @@
 // Загружается один раз — при запуске node src/emit-go.ts [ir.json] [--dry].
 
 import { loadIR, agentParams, refParams, emptyRefText, type Dict } from './lib.ts';
-import { createCelGo, pascal, withInputs, goEnum, hasNotify, loaderName, type NameDef, type Scope, goPlural } from './cel-go.ts';
+import { createCelGo, pascal, withInputs, goEnum, hasNotify, loaderName, type NameDef, type Scope, goPlural, RULES_VAR, WCAL } from './cel-go.ts';
 import { expandRules, type Rules } from './rules.ts';
 import { loadProfile, projectOf } from './rel.ts';
 import { sitesAt, expressionIndex } from './expr-scope.ts';
@@ -78,15 +78,68 @@ export const ruleNames = (agg: string, scope: Scope): NameDef[] => {
     const rules: Rules = (ir.aggregates[agg] as any).rules ?? {};
     RULES.set(agg, l = Object.entries(rules).map(([n, r]) => ({ go: `rule${pascal(n)}`, expr: expandRules(r.expr, rules, [n]), note: `@rule ${n}${r.label ? ` — ${r.label}` : ''}: ${r.expr}` })));
   }
-  return l.map(d => ({ ...d, scope }));
+  return l.map(d => ({ ...d, scope, ...(SHARED?.agg === agg && SHARED.methods.has(d.go) && { method: d.go.slice('rule'.length) }) }));
 };
 // Выражение в комментарии — как написано в модели: с именами правил, а у команды — и значений @let.
 export const writtenIn = (agg: string, e: string, c?: any): string => (c?.letSrc?.[e] ?? (ir as any).exprSrc?.[agg]?.[e] ?? e).replace(/\s*\n\s*/g, ' ');
+// Правила представлений агрегата, нужные в нескольких местах, — методы одной структуры: запись, её связи и загрузчики —
+// поля. Правило, которое читает параметры представления, остаётся функцией на месте: тип параметров у каждого свой.
+type RulesMethod = { fields: string[]; fails: boolean };
+let SHARED: { agg: string; type: string; methods: Map<string, RulesMethod> } | undefined;
+let PLACES: { scope: Scope; kept: string[] }[] | undefined;   // первый проход: где какие правила понадобились
+const lowerFirst = (s: string) => s[0].toLowerCase() + s.slice(1);
+// Представления агрегата печатаются дважды: сначала — узнать, какие правила общие, затем — с ними. Возвращает объявление.
+export function sharedRules(agg: string, dry: () => void): string {
+  if (!Object.keys((ir.aggregates[agg] as any).rules ?? {}).length) return '';
+  PLACES = [];
+  dry();
+  const places = PLACES;
+  PLACES = undefined;
+  const seen = new Map<string, number>();
+  for (const p of places) for (const k of p.kept) seen.set(k, (seen.get(k) ?? 0) + 1);
+  const base = new Set([...seen].filter(([, n]) => n > 1).map(([k]) => k));
+  if (!base.size) return '';
+  const { input, ...scope } = Object.assign({}, ...places.map(p => p.scope)) as Scope;
+  const V = RULES_VAR, fieldType = new Map<string, string>();
+  const own: Scope = Object.fromEntries(Object.entries(scope).map(([n, x]) => {
+    fieldType.set(x.go, n === WCAL ? `*${RT}.WorkCalendar` : (x.type.k === 'model' && x.kind !== 'actor' && x.go !== 'actor' ? '*' : '') + cg.goOf(x.type));
+    // у необязательной связи условие «есть значение» — тоже кодом Go: запись в нём — поле структуры
+    return [n, { ...x, go: `${V}.${x.go}`, ...(x.when && { when: x.when.replace(/(?<![.\w])x\./g, `${V}.x.`) }) }];
+  }));
+  cg.namesFor(ruleNames(agg, own).map(d => ({ ...d, method: d.go.slice('rule'.length) })));
+  const list = cg.takeMethods(base), type = `${lowerFirst(agg)}Rules`, methods = new Map<string, RulesMethod>();
+  let s = '';
+  for (const m of list) {   // короткие раньше: вызванные методы уже известны
+    for (const l of m.loaders) {
+      const [a, rel] = l.split('.'), A = ir.aggregates[a] as any, h = A.hasMany?.[rel], r = A.relations?.[rel];
+      fieldType.set(loaderName(a, rel), h ? `func(id string) []${h.aggregate}` : r.many ? `func(ids []string) []${r.aggregate}` : `func(id string) *${r.aggregate}`);
+    }
+    const code = m.body.replace(/(?<![.\w])load[A-Z]\w*(?=\()/g, f => (fieldType.has(f) ? `${V}.${f}` : f));
+    const calls = [...code.matchAll(new RegExp(`\\b${V}\\.([A-Z]\\w*)\\(\\)`, 'g'))].map(x => methods.get(`rule${x[1]}`)!);
+    const direct = [...code.matchAll(new RegExp(`\\b${V}\\.([a-z]\\w*)`, 'g'))].map(x => x[1]).filter(f => fieldType.has(f));
+    methods.set(m.go, { fields: [...new Set([...direct, ...calls.flatMap(c => c.fields)])], fails: arithmeticFails(code) || calls.some(c => c.fails) });
+    // выражение — отдельной строкой с отступом: в обычном тексте комментария gofmt заменяет '' кавычкой
+    const [rn, r] = Object.entries<any>((ir.aggregates[agg] as any).rules).find(([n]) => `rule${pascal(n)}` === m.go)!;
+    s += `// @rule ${rn}${r.label ? ` — ${r.label}` : ''}\n//\n//\t${r.expr.replace(/\s*\n\s*/g, ' ')}\nfunc (${V} *${type}) ${m.go.slice('rule'.length)}() ${m.type} { ${code} }\n\n`;
+  }
+  SHARED = { agg, type, methods };
+  const fields = [...fieldType].filter(([f]) => [...methods.values()].some(m => m.fields.includes(f)));
+  return `// ${type} — правила ${agg}, общие для представлений: по одной записи и её связям.\ntype ${type} struct {\n${fields.map(([f, t]) => `\t${f} ${t}\n`).join('')}}\n\n` + s;
+}
+export const endSharedRules = () => { SHARED = undefined; };
+const RULE_CALL = new RegExp(`(?<![.\\w])${RULES_VAR}\\.([A-Z]\\w*)\\(\\)`, 'g');
+const sharedCalls = (text: string) => (SHARED ? [...text.matchAll(RULE_CALL)].flatMap(m => { const x = SHARED!.methods.get(`rule${m[1]}`); return x ? [x] : []; }) : []);
 // Часть функции Go с именами правил: emit печатает её, объявления нужных функций встают перед ней.
 export function withRules(agg: string, sites: [site: string, expr: string][], indent: string, emit: () => string): string {
-  cg.namesFor(ruleNames(agg, Object.assign({}, ...sites.map(([site, e]) => scopeAt(site, e)))));
+  const scope: Scope = Object.assign({}, ...sites.map(([site, e]) => scopeAt(site, e)));
+  cg.namesFor(ruleNames(agg, scope));
   cg.letsOn(true);
-  return cg.takeNames(emit(), indent);
+  const text = cg.takeNames(emit(), indent);
+  PLACES?.push({ scope, kept: cg.keptNames() });
+  const calls = sharedCalls(text);
+  if (!calls.length) return text;
+  const need = new Set(calls.flatMap(c => c.fields));
+  return `${indent}${RULES_VAR} := ${SHARED!.type}{${[...need].map(f => `${f}: ${f}`).join(', ')}}\n${text}`;
 }
 const boolean = (e: string, scope: Scope, assume?: string) => {
   const t = cg.translate(e, scope, undefined, assume);
@@ -126,7 +179,7 @@ export const structFields = (fields: Dict, wire = false) => Object.entries(field
 // Прервать вычисление может и арифметика (specrt/int64.go) — своя или в методе @derived.
 const failingDerived = Object.entries(ir.aggregates).flatMap(([n, a]) => Object.keys(a.derived ?? {}).filter(d => cg.derivedFails(n, d)).map(pascal));
 const FAILS = new RegExp(`\\b${RT}\\.(?:(?:Add|Sub|Mul|Div|Mod|Neg)Int|Sum|Total|AvgRound|Median|Weighted)\\b${failingDerived.length ? `|\\.(?:${[...new Set(failingDerived)].join('|')})\\(\\)` : ''}`);
-export const arithmeticFails = (text: string) => FAILS.test(text);
+export const arithmeticFails = (text: string): boolean => FAILS.test(text) || sharedCalls(text).some(c => c.fails);
 // части @filter (по &&), вычисление которых может отказать: SQL не сужает выборку ими и тем, что после них
 export const failingParts = (A: string, vn: string): boolean[] => {
   const filter = ir.aggregates[A].views![vn].filter;

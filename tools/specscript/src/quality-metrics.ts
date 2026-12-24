@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { measureRuns, type RunMetrics, type Runs } from './quality-run.ts';
 import type { Profile } from './rel.ts';
 
-export type PartMetrics = { files: number; lines: number; bytes: number; functions?: number; complexityP95?: number; complexityMax?: number; copies?: number };
+export type PartMetrics = { files: number; lines: number; bytes: number; functions?: number; complexityP95?: number; complexityMax?: number; nestingMax?: number; copies?: number };
 export type Metrics = {
   model: string | null;               // отпечаток модели и профиля (zz_generation.json): разные модели не сравниваются
   environment: { go: string; platform: string; cpu: string };
@@ -73,8 +73,10 @@ export function compareMetrics(before: Metrics | undefined, after: Metrics): Met
 }
 
 // Согласовано человеком 23 декабря 2026 года по базе измерений: рост больше порога — предупреждение, не ошибка.
-// Размер, сложность и число повторов порогов не имеют: их только показываем.
+// Сложность и вложенность — только у кода генератора и только рост на той же модели: сами значения зависят от её правил.
+// Размер и число повторов порогов не имеют: их только показываем.
 export const LIMITS: { part: string; metric: string; percent: number }[] = [
+  { part: 'generated', metric: 'complexityMax', percent: 0 }, { part: 'generated', metric: 'nestingMax', percent: 0 },
   { part: 'sql', metric: 'total', percent: 0 },
   { part: 'memory', metric: 'objects', percent: 5 }, { part: 'memory', metric: 'bytes', percent: 5 },
   { part: 'build', metric: 'medianMs', percent: 20 },
@@ -92,7 +94,7 @@ export function regressions(c: MetricsComparison): Regression[] {
 }
 
 const NAMES: Record<string, string> = { generated: 'сгенерировано', generatedTests: 'тесты из сценариев', sdk: 'клиент TypeScript', handwritten: 'ручной код', runtime: 'runtime инструментов', build: 'сборка', sql: 'запросы SQL', memory: 'выделения памяти' };
-const METRICS: Record<string, string> = { files: 'файлов', lines: 'строк', bytes: 'байт', functions: 'функций', complexityP95: 'сложность, 95-й процентиль', complexityMax: 'наибольшая сложность', copies: 'повторов тел', medianMs: 'мс', total: 'всего', reads: 'чтений', writes: 'записей', transactions: 'начал и завершений транзакций', other: 'прочих', objects: 'объектов' };
+const METRICS: Record<string, string> = { files: 'файлов', lines: 'строк', bytes: 'байт', functions: 'функций', complexityP95: 'сложность, 95-й процентиль', complexityMax: 'наибольшая сложность', nestingMax: 'наибольшая вложенность', copies: 'повторов тел', medianMs: 'мс', total: 'всего', reads: 'чтений', writes: 'записей', transactions: 'начал и завершений транзакций', other: 'прочих', objects: 'объектов' };
 const runText = (part: 'sql' | 'memory', x: Runs<Record<string, number>>) => `  ${NAMES[part]} на прогон сценариев — ${'skipped' in x ? `не измерены: ${x.skipped}`
   : Object.keys(x.runs[0]).map(k => { const v = x.runs.map(r => r[k]), [a, b] = [Math.min(...v), Math.max(...v)]; return `${METRICS[k]} ${a === b ? a : `${median(v)} (${a}–${b})`}`; }).join(', ')}`;
 export const metricsText = (m: Metrics) => ['Измерения (пороги — при сравнении, --against):', ...Object.entries(m.parts).map(([p, x]) => `  ${NAMES[p] ?? p} — ${Object.entries(x).map(([k, v]) => `${METRICS[k] ?? k} ${v}`).join(', ')}`),

@@ -140,6 +140,8 @@ step_compat() {
 
 # В node_modules/.bin нет линтеров Go после npm ci, даже при повторе на том же коммите.
 (cd "$T" && npm run quality:tools)
+# Пороги на сгенерированный Go (согласованы 23 декабря 2026 года): генератор не должен писать сложнее, чем сейчас.
+(cd "$T" && npm run --silent quality:limits)
 step tests "Тесты инструментов"
 step verify_example "verify примера (рабочая копия)"
 step verify_lab "verify проверочного проекта (tools/lab)"

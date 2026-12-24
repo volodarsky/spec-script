@@ -204,5 +204,7 @@ test('пороги: любой рост запросов, память боль�
   assert.deepEqual([of('memory', 'objects', 100, 105), of('memory', 'objects', 100, 106), of('memory', 'bytes', 100, 106)], [0, 1, 1]);
   assert.deepEqual([of('build', 'medianMs', 100, 120), of('build', 'medianMs', 100, 121), of('generated', 'lines', 1, 100)], [0, 1, 0]);
   assert.match(regressions({ changes: [{ part: 'sql', metric: 'total', before: 1000, after: 1015 }] })[0].message, /1000 → 1015 \(\+1,5 %, допустимо без роста\)/);
+  assert.deepEqual([of('generated', 'complexityMax', 43, 44), of('generated', 'nestingMax', 5, 5), of('handwritten', 'complexityMax', 5, 9)], [1, 0, 0]);
+  assert.match(regressions({ changes: [{ part: 'generated', metric: 'nestingMax', before: 4, after: 5 }] })[0].message, /наибольшая вложенность: 4 → 5/);
   assert.deepEqual(regressions({ skipped: 'другая модель' }), []);
 });

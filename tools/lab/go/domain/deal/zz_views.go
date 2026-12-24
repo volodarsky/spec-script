@@ -12,6 +12,17 @@ import (
 
 import . "specdev/lab/domain/core"
 
+// dealRules — правила Deal, общие для представлений: по одной записи и её связям.
+type dealRules struct {
+	x *Deal
+	a *Pool
+}
+
+// @rule spare
+//
+//	a.free - self.qty
+func (rules *dealRules) Spare() int64 { return rules.a.Free - rules.x.Qty }
+
 // DealStatsByLevel — представление: self.qty >= input.minQty && (actor.role == 'System' || a.free >= 0); проекция DealStats.
 // cmpDealStatsByLevel — порядок DealStatsByLevel: id.
 func cmpDealStatsByLevel(a, b *Deal) int {
@@ -83,11 +94,10 @@ func (s *DealService) DealStatsByLevel(ctx context.Context, actor Actor, in Deal
 				return err
 			}
 			_ = a
-			// @rule spare: a.free - self.qty
-			ruleSpare := func() int64 { return a.Free - x.Qty }
+			rules := dealRules{a: a, x: x}
 			k0 := loadPoolKindRow(string(a.Kind)).Level // a.kindRow.level
 			k1 := func() string {
-				if ruleSpare() < 3 {
+				if rules.Spare() < 3 {
 					return "low"
 				}
 				return "high"
@@ -104,13 +114,13 @@ func (s *DealService) DealStatsByLevel(ctx context.Context, actor Actor, in Deal
 			r.Deals++
 			tQty := x.Qty
 			sumQty[r].Add(int64(tQty))
-			tSpareTotal := x.Qty * ruleSpare() // self.qty * spare
+			tSpareTotal := x.Qty * rules.Spare() // self.qty * spare
 			sumSpareTotal[r].Add(int64(tSpareTotal))
-			if ruleSpare() < 3 { // spare < 3
+			if rules.Spare() < 3 { // spare < 3
 				r.Low++
 			}
-			tAvgSpare := ruleSpare() // spare
-			w := x.Qty               // вес: self.qty
+			tAvgSpare := rules.Spare() // spare
+			w := x.Qty                 // вес: self.qty
 			if avgAvgSpare[r] == nil {
 				avgAvgSpare[r] = &specrt.Weighted{}
 			}
@@ -231,13 +241,12 @@ func (s *DealService) DealYear(ctx context.Context, actor Actor, in DealYearInpu
 			}
 			_ = a
 			_ = extras
-			// @rule spare: a.free - self.qty
-			ruleSpare := func() int64 { return a.Free - x.Qty }
+			rules := dealRules{a: a, x: x}
 			// @rule extrasTotal: sum(extras.map(e, e.amount))
 			ruleExtrasTotal := func() int64 { return specrt.Sum(specrt.Map(extras, func(e DealExtra) int64 { return e.Amount })) }
 			k0 := loadPoolKindRow(string(a.Kind)).Level // a.kindRow.level
 			k1 := func() string {
-				if ruleSpare() < 3 {
+				if rules.Spare() < 3 {
 					return "low"
 				}
 				return "high"
@@ -261,13 +270,13 @@ func (s *DealService) DealYear(ctx context.Context, actor Actor, in DealYearInpu
 			r.Deals++
 			tQty := x.Qty
 			sumQty[r].Add(int64(tQty))
-			tSpareTotal := x.Qty * ruleSpare() // self.qty * spare
+			tSpareTotal := x.Qty * rules.Spare() // self.qty * spare
 			sumSpareTotal[r].Add(int64(tSpareTotal))
-			if ruleSpare() < 3 { // spare < 3
+			if rules.Spare() < 3 { // spare < 3
 				r.Low++
 			}
-			tAvgSpare := ruleSpare() // spare
-			w := x.Qty               // вес: self.qty
+			tAvgSpare := rules.Spare() // spare
+			w := x.Qty                 // вес: self.qty
 			if avgAvgSpare[r] == nil {
 				avgAvgSpare[r] = &specrt.Weighted{}
 			}

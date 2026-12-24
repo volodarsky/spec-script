@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -33,6 +34,38 @@ func TestScan(t *testing.T) {
 		if len(g) != 2 {
 			t.Fatal(g)
 		}
+	}
+}
+
+func TestLimits(t *testing.T) {
+	dir := t.TempDir()
+	src := `package probe
+func Flat(a bool) int { if a { return 1 } else if !a { return 2 } else { return 3 } }
+func Deep(xs []int) { for _, x := range xs { if x > 0 { func() { switch x { case 1: } }() } } }
+func InCond(a bool) { if func() bool { if a { return a }; return !a }() { return } }
+`
+	if err := os.WriteFile(filepath.Join(dir, "zz_a.go"), []byte(src), 0600); err != nil {
+		t.Fatal(err)
+	}
+	m, err := scan(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]int{}
+	for _, f := range m.functions {
+		got[f.where[strings.LastIndex(f.where, " ")+1:]] = f.nesting
+	}
+	if got["Flat"] != 1 || got["Deep"] != 4 || got["InCond"] != 2 {
+		t.Fatal(got)
+	}
+	for _, c := range []struct{ complexity, nesting, want int }{{4, 4, 0}, {4, 3, 1}, {3, 4, 1}, {0, 0, 0}} {
+		over, err := exceeding(dir, c.complexity, c.nesting)
+		if err != nil || len(over) != c.want {
+			t.Errorf("%+v: %v %v", c, over, err)
+		}
+	}
+	if _, err := exceeding(t.TempDir(), 1, 1); err == nil {
+		t.Error("пустой каталог прошёл проверку")
 	}
 }
 

@@ -11351,3 +11351,73 @@ namespace Archive {
   assert.match(html, /Note → Person · author · authorId \(0\.\.1\)/);
   assert.doesNotMatch(html, /schema\.html|id="model-contexts"/);
 });
+
+test('общие правила представлений — методы одной структуры: необязательная связь, загрузчик, отказ арифметики, параметр, занятое имя', () => {
+  if (!HAS_GO) return;
+  const model = COMMON + `@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "h-1", name: "Главная" })
+model Hub { id: string; @status status: S; name: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "t-1", hubId: "h-1", hits: 0 })
+model Team { id: string; @status status: S; @ref(Hub, "hub") hubId: string; hits: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", v: 1, list: #[] })
+@rule("square", "self.v * self.v", "квадрат")
+@rule("teamHits", "has(self.teamId) ? team.hits + square : -1")
+@rule("hub", "has(self.teamId) ? team.hub.name : ''")
+@rule("wanted", "teamHits >= input.min || square > 5")
+@rule("many", "self.list.exists(rules, rules > self.v) || square > 100")
+model Note { id: string; @status status: S; @ref(Team, "team") teamId?: string; v: int64; list: int64[]; }
+model Row { id: string; hits: int64; hub: string; many: boolean; }
+model Total { hub: string; hits: int64; }
+@views(Note)
+interface NoteViews {
+  @by(Actor.Clerk) @filter("wanted") @orderBy("id") @project(#{ id: "self.id", hits: "teamHits", hub: "hub", many: "many" }) Rows(min: int64): Row[];
+  @by(Actor.Clerk) @filter("wanted && many") @groupBy("hub = hub") @totals(#{ hits: "sum(teamHits)" }) Totals(min: int64): Total[];
+}
+`;
+  const given = (v: string) => `{Hub: {id: h-1, status: Active, name: Главная}, Team: {id: t-1, status: Active, hubId: h-1, hits: 4}, Note: [{id: n-1, status: Active, teamId: t-1, v: ${v}, list: [9]}, {id: n-2, status: Active, v: 3, list: [1]}, {id: n-3, status: Active, v: 1, list: []}]}`;
+  const dir = project(model, SCEN(` - id: rows
+   section: s
+   title: строки
+   given: ${given('2')}
+   query: {Rows: {min: 5}, by: Clerk}
+   then: {rows: [{id: n-1, hits: 8, hub: Главная, many: true}, {id: n-2, hits: -1, hub: '', many: false}]}
+ - id: totals
+   section: s
+   title: сводка
+   given: ${given('2')}
+   query: {Totals: {min: 5}, by: Clerk}
+   then: {rows: [{hub: Главная, hits: 8}]}
+`));
+  const check = jsonCLI(dir, 'check');
+  assert.ok(check.ok, JSON.stringify(check.diagnostics));
+  const gen = specscript(dir, 'gen');
+  assert.ok(gen.ok, gen.out);
+  const go = readFileSync(join(dir, 'go/domain/note/zz_views.go'), 'utf8');
+  for (const m of ['Square', 'TeamHits', 'Hub', 'Many']) assert.equal(go.split(`func (rules *noteRules) ${m}()`).length, 2, m);
+  assert.ok(!go.includes(') Wanted()') && go.includes('(rules.TeamHits() >= in.Min) || (rules.Square() > 5)'), 'правило с параметром остаётся в представлении');
+  // отказ арифметики внутри метода — ошибка представления, а не паника процесса
+  writeFileSync(join(dir, 'go/tests/shared_test.go'), `package tests
+
+import (
+	"errors"
+	"testing"
+
+	"specdev/specscript/specrt"
+	"specdev/t/domain"
+)
+
+func TestSharedRuleFails(t *testing.T) {
+	h := newHarness(t)
+	h.st.PutNote(&domain.Note{ID: "n-1", Status: domain.SActive, V: 1 << 40, List: []int64{}})
+	_, err := h.svc.Rows(h.ctx, domain.ActorClerk, domain.RowsInput{Min: 0})
+	var bad *specrt.InvariantError
+	if !errors.As(err, &bad) || bad.ID != specrt.Overflow {
+		t.Fatal(err)
+	}
+}
+`);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  goTest(dir);
+});

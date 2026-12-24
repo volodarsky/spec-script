@@ -18,7 +18,7 @@ export const pascal = (s: string) => {
 const GO_RESERVED = new Set(('break case chan const continue default defer else fallthrough for func go goto if import interface map package range ' +
   'return select struct switch type var any bool byte comparable complex64 complex128 error float32 float64 int int8 int16 int32 int64 rune string ' +
   'uint uint8 uint16 uint32 uint64 uintptr true false iota nil append cap clear close complex copy delete imag len make max min new panic print ' +
-  'println real recover x in ctx st s out err actor item r rid sub n created res ev e errors specrt strings slices cmp maps time strconv json utf8 domain').split(' '));
+  'println real recover x in ctx st s out err actor item r rid sub n created res ev e errors specrt strings slices cmp maps time strconv json utf8 domain rules').split(' '));
 // производственный календарь в области видимости CEL (команды и представления — там он читается в транзакции)
 export const WCAL = '$workCalendar';
 export const calScope = (ir: any): Scope => (ir.workCalendar ? { [WCAL]: { go: 'wcal', type: { k: 'bool' } } } : {});
@@ -285,8 +285,11 @@ type Out = { code: string; inverted?: string; type: T; binary?: boolean; cat?: b
 // Go-имя enum: enum ролей (@by) — domain.Role (Actor — структура «кто выполняет»)
 export const goEnum = (ir: any, name: string) => (name === ir.roleEnum ? 'Role' : name);
 
-// значение с именем в Go: go — имя функции, note — комментарий к ней, always — с именем всегда (@let)
-export type NameDef = { go: string; expr: string; scope: Scope; note: string; always?: boolean };
+// значение с именем в Go: go — имя функции, note — комментарий к ней, always — с именем всегда (@let), method — уже
+// объявлено методом структуры правил (rules.<method>)
+export type NamedMethod = { go: string; type: string; code: string; body: string; loaders: string[] };
+export const RULES_VAR = 'rules';
+export type NameDef = { go: string; expr: string; scope: Scope; note: string; always?: boolean; method?: string };
 
 export function createCelGo(ir: any, pascal: (s: string) => string) {
   // правила типов — в общем разборе (cel-typed.ts); здесь — тип поля IR и вид кода Go
@@ -319,8 +322,8 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
   // takeNames заменяет метки вызовом функции или прежним кодом. Совпадение — по готовому коду Go: другая запись
   // (prev вместо x) или другое сужение has() имени не получает.
   // Метка — \u0001<номер><вид>(): вид p — операнд в скобках, n — отрицание.
-  type Named = NameDef & { type: string; code: string; call: boolean; binary?: boolean; inverted?: string };
-  let named = new Map<string, Named>(), names: Named[] = [], naming = false;
+  type Named = NameDef & { type: string; code: string; call: boolean; loaders: string[]; binary?: boolean; inverted?: string };
+  let named = new Map<string, Named>(), names: Named[] = [], naming = false, lastKept: string[] = [];
   const MARK = /\u0001(\d+)([pn]?)\(\)/g;
   // namesFor — значения места; letsOn — печатать ли сейчас по именам
   const letsOn = (on: boolean) => { naming = on; };
@@ -329,14 +332,36 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
     letsOn(true);
     // значение, записанное через другое, раскрыто: короткие — раньше, чтобы длинное печаталось уже с их именами
     for (const d of [...defs].sort((a, b) => a.expr.length - b.expr.length)) {
-      let node: TNode, o: Out;
+      let node: TNode, o: Out, loaders: string[];
       // правило читает то, чего в этом месте нет (параметр другой команды, сужение has() снаружи), — без имени
-      try { node = typedCel.resolve(d.expr, d.scope).node; o = printGo(node, d.scope); } catch (e) { if (d.always) throw e; continue; }
+      try { const r = typedCel.resolve(d.expr, d.scope); node = r.node; loaders = [...r.loaders]; o = printGo(node, d.scope); } catch (e) { if (d.always) throw e; continue; }
       if (!node.children.length || ['.', 'map'].includes(node.op) || o.type.k === 'model' || o.nil || named.has(o.code)) continue;
-      const x = { ...d, type: goOf(o.type), code: o.code, call: node.op === '?:', binary: o.binary, inverted: o.inverted };
+      const x = { ...d, type: goOf(o.type), code: o.code, call: node.op === '?:', loaders, binary: o.binary, inverted: o.inverted };
       named.set(o.code, x); names.push(x);
     }
     letsOn(false);
+  }
+  // простое значение, которое встречается один раз, — прежним кодом на месте метки
+  const inlined = (k: number, code: string) => (t: string) => t.replace(MARK, (m, i, kind) => (+i !== k ? m : kind === 'n' ? names[k].inverted ?? `!(${code})` : kind === 'p' ? `(${code})` : code));
+  const uses = (t: string, k: number) => [...t.matchAll(MARK)].filter(m => +m[1] === k).length;
+  const FUNC = 'func(';
+  // Значения, объявленные методами: base и те, что нужны только им. Область значений — с именами полей структуры.
+  function takeMethods(base: Set<string>): NamedMethod[] {
+    letsOn(false);
+    const codes = names.map(n => n.code), kept: number[] = [];
+    for (let k = names.length - 1; k >= 0; k--) {
+      const n = kept.reduce((s, i) => s + uses(codes[i], k), 0);
+      if (base.has(names[k].go) || n > 1 || n && names[k].code.includes(FUNC)) { kept.unshift(k); continue; }
+      if (n) for (const i of kept) codes[i] = inlined(k, codes[k])(codes[i]);
+    }
+    const res = kept.map(k => {
+      const code = codes[k].replace(MARK, (_, i, kind) => `${kind === 'n' ? '!' : ''}${RULES_VAR}.${names[+i].method}()`), head = `func() ${names[k].type} { `;
+      // условное выражение уже функция: её тело и есть тело метода
+      const body = names[k].call && code.startsWith(head) ? code.slice(head.length, -' }()'.length) : `return ${code}`;
+      return { go: names[k].go, type: names[k].type, loaders: names[k].loaders, code, body };
+    });
+    named = new Map(); names = [];
+    return res;
   }
   // Готовый текст места: метки заменены, нужные функции объявлены перед ним. Именем печатается @let и то правило,
   // которое встречается не раз или само содержит функцию; остальные — прежним кодом. Место из нескольких частей
@@ -345,26 +370,27 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
     let texts = typeof place === 'string' ? [place] : place;
     letsOn(false);
     const kept: { d: Named; go: string }[] = [], codes = names.map(n => n.code);
-    const count = (k: number) => [...texts, ...kept.map(x => codes[names.indexOf(x.d)])].reduce((n, t) => n + [...t.matchAll(MARK)].filter(m => +m[1] === k).length, 0);
+    const count = (k: number) => [...texts, ...kept.filter(x => !x.d.method).map(x => codes[names.indexOf(x.d)])].reduce((n, t) => n + uses(t, k), 0);
     // от длинных к коротким: кто встречается в длинном, известно, когда решено про него самого
     for (let k = names.length - 1; k >= 0; k--) {
       const d = names[k], n = count(k);
       if (!n) continue;
-      if (d.always || n > 1 || d.code.includes('func(')) { kept.unshift({ d, go: d.go }); continue; }
-      const inline = (t: string) => t.replace(MARK, (m, i, kind) => (+i !== k ? m : kind === 'n' ? d.inverted ?? `!(${codes[k]})` : kind === 'p' ? `(${codes[k]})` : codes[k]));
+      if (d.always || d.method || n > 1 || d.code.includes(FUNC)) { kept.unshift({ d, go: d.go }); continue; }
+      const inline = inlined(k, codes[k]);
       texts = texts.map(inline);
       for (const x of kept) { const i = names.indexOf(x.d); codes[i] = inline(codes[i]); }
     }
     // имя занято связью или переменной лямбды — с «_»
     const all = [...texts, ...kept.map(x => codes[names.indexOf(x.d)])].join('\n');
-    for (const x of kept) while (new RegExp(`\\b${x.go}\\b`).test(all) || kept.some(y => y !== x && y.go === x.go)) x.go += '_';
+    for (const x of kept) if (x.d.method) x.go = `${RULES_VAR}.${x.d.method}`; else while (new RegExp(`\\b${x.go}\\b`).test(all) || kept.some(y => y !== x && y.go === x.go)) x.go += '_';
     const call = (t: string) => t.replace(MARK, (_, i, kind) => `${kind === 'n' ? '!' : ''}${kept.find(x => x.d === names[+i])!.go}()`);
-    const uses = (t: string, d: Named) => [...t.matchAll(MARK)].some(m => names[+m[1]] === d), first = new Map<Named, number>();
-    for (const { d } of [...kept].reverse()) {
-      const at = [texts.findIndex(t => uses(t, d)), ...kept.filter(x => first.has(x.d) && uses(codes[names.indexOf(x.d)], d)).map(x => first.get(x.d)!)].filter(i => i >= 0);
+    const first = new Map<Named, number>(), local = kept.filter(x => !x.d.method);
+    lastKept = kept.map(x => x.d.go);
+    for (const { d } of [...local].reverse()) {
+      const k = names.indexOf(d), at = [texts.findIndex(t => uses(t, k)), ...local.filter(x => first.has(x.d) && uses(codes[names.indexOf(x.d)], k)).map(x => first.get(x.d)!)].filter(i => i >= 0);
       first.set(d, Math.min(...at));
     }
-    const decls = (i: number) => kept.filter(x => first.get(x.d) === i).map(({ d, go }) => {
+    const decls = (i: number) => local.filter(x => first.get(x.d) === i).map(({ d, go }) => {
       // условное выражение — уже функция с вызовом: без вызова она и есть тело
       const code = call(codes[names.indexOf(d)]), body = d.call && code.slice(0, -'()'.length);
       return `${indent}// ${d.note.replace(/\s*\n\s*/g, ' ')}\n${indent}${go} := ${body || `func() ${d.type} { return ${code} }`}\n`;
@@ -537,7 +563,7 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
   // может ли вычисление отказать из-за арифметики: по частям условия, соединённым && (порядок — как в тексте)
   const conjuncts = (n: TNode): TNode[] => (n.op === '&&' ? n.children.flatMap(conjuncts) : [n]);
   const failing = (expr: string, scope: Scope): boolean[] => conjuncts(typedCel.resolve(expr, scope).node).map(n => ranges.fails(n));
-  return { translate, failing, derivedFails: ranges.derivedFails, fromField, derivedType: typedCel.derivedType, goOf, toWant, takeNeeds, namesFor, letsOn, takeNames };
+  return { translate, failing, derivedFails: ranges.derivedFails, fromField, derivedType: typedCel.derivedType, goOf, toWant, takeNeeds, namesFor, letsOn, takeNames, takeMethods, keptNames: () => lastKept };
 }
 
 // Имя хранилища агрегата в Go: Invoices, DictCurrencies (согласная + y -> ies); остальное — просто s (как было: имена — часть кода impl/).
