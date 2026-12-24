@@ -97,7 +97,7 @@ const SAMPLE_IDS: Record<string, Set<string>> = {};
   const walk = idWalker(ir, plain, (_n, v, type) => { if (type && ENSURE.includes(type)) (SAMPLE_IDS[type] ??= new Set()).add(String(v)); });
   for (const [t, a] of Object.entries<any>(ir.aggregates)) for (const ex of Object.values<any>(a.examples ?? {})) walk.sample(ex, t, t);
 }
-function ensureGo(sc: any, raw: unknown, owner: string, world?: Record<string, Record<string, Dict>>): string {
+export function ensureGo(sc: any, raw: unknown, owner: string, world?: Record<string, Record<string, Dict>>): string {
   if (!ENSURE.length) return '';
   const ids: Record<string, Set<string>> = {};
   const cmd = (ir.aggregates as any)[owner]?.commands?.[sc.when?.command];

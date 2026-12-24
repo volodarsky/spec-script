@@ -1,0 +1,111 @@
+// Одновременные запросы, выведенные из успешных сценариев (e2e --races). Проверяются только заявленные гарантии:
+//   изменяемая запись блокируется — итог такой, как если бы команды шли по очереди (docs/storage.md);
+//   If-Match — по одной версии проходит один запрос; @unique — одно значение достаётся одному;
+//   ключ запроса (journal: true) — повтор возвращает итог первого и второй раз не выполняется.
+// Чужие записи правило читает без блокировки: отказ, который зависит от них, гарантией не является — случай назван, но не проверяется.
+// Здесь только план: ни процессов, ни сети.
+import { stepDetail } from './check.ts';
+import { dependencies } from './dependencies.ts';
+import { sequenceSteps, type Move } from './explore.ts';
+import { relatedCommands } from './impact.ts';
+import { agentParams, DEFAULT_AT, ownerOf, thenIds, type CommandScenario, type Dict, type IR } from './lib.ts';
+import type { E2EScenario } from './e2e-plan.ts';
+import { unorderedLists } from './parity-compare.ts';
+import type { Profile } from './rel.ts';
+import type { Step } from './simulator/simulator.ts';
+
+export type RaceKind = 'twice' | 'pair' | 'version' | 'key';
+export const RACES: Record<RaceKind, string> = { twice: 'одна команда дважды', pair: 'две команды над одной записью', version: 'две правки одной версии (If-Match)', key: 'один ключ запроса' };
+// порядок, в котором запросы могли выполниться: ошибка каждого запроса (null — успех) и весь итог по модели
+export type Order = { errors: (string | null)[]; want: Dict };
+export type Race = { id: string; kind: RaceKind; from: string; operations: string[]; orders: Order[]; target?: string; raw?: Dict };   // raw — второй сценарий, как он записан
+export type RaceInfo = Omit<Race, 'orders' | 'target' | 'raw'> & { expected: string };
+export type Races = { list: E2EScenario[]; skipped: { scenario: string; what: string; reason: string }[] };
+
+// одинаковые запросы неразличимы: который из них прошёл, не важно
+export const told = (r: Pick<Race, 'operations' | 'kind'>, errors: (string | null)[]) => { const xs = errors.map(e => e ?? 'успех'); return (r.operations[0] === r.operations[1] ? xs.sort((a, b) => Number(b === 'успех') - Number(a === 'успех')) : xs).join(' + '); };
+export const raceInfo = ({ orders, target: _, raw: _raw, ...r }: Race): RaceInfo => ({ ...r, expected: [...new Set(orders.map(o => told(r, o.errors)))].join(' или ') });
+
+// Итог двух шагов как одного: записи — после второго, созданное, события и уведомления — обоих
+// told — в каком порядке записаны события: у независимых записей порядок не обещан
+export function merged(steps: Step[], told = steps): Dict {
+  const last = steps.at(-1)!, first = steps[0], withdrawn = steps.flatMap(s => s.withdrawn);
+  const now = (type: string, state: Dict) => last.states[type]?.[state.id] ?? state;
+  return { states: Object.fromEntries(Object.entries(first.states).map(([t, by]) => [t, Object.fromEntries(Object.keys(by).map(id => [id, last.states[t]?.[id] ?? by[id]]))])),
+    created: steps.flatMap(s => s.created).map(c => ({ ...c, state: now(c.type, c.state) })), events: told.flatMap(s => s.events),
+    notified: told.flatMap(s => s.notified.filter(n => !n.key || !steps.slice(steps.indexOf(s) + 1).some(l => l.withdrawn.includes(n.key!)))), withdrawn };
+}
+
+// команды с кодом агента (impl/) и те, что их вызывают: их итог модель целиком не предсказывает
+export function opaqueOf(ir: IR): Set<string> {
+  const hooks = Object.entries(ir.aggregates).flatMap(([t, a]) => Object.entries(a.commands).flatMap(([n, c]) => agentParams(c).length ? [`${t}.${n}`] : []));
+  return new Set(relatedCommands(ir, hooks, new Map()).map(c => c.command));
+}
+
+export function racesOf(ir: IR, catalog: E2EScenario[], profile: Profile, opaque: ReadonlySet<string>): Races {
+  const members = unorderedLists(ir, profile);
+  const list: E2EScenario[] = [], skipped: Races['skipped'] = [], done = new Set<string>();
+  const good = catalog.filter(x => !x.flow && x.steps[0].sc.when && x.steps[0].net && !('error' in x.steps[0].sc.then));
+  const opOf = (sc: CommandScenario) => `${ownerOf(ir, sc.when.command)}.${sc.when.command}`;
+  const moveOf = ({ when: w }: CommandScenario, at = w.at): Move => ({ command: w.command, args: w.args, actor: w.actor, as: w.as, at: at ?? DEFAULT_AT, ...(w.on !== undefined && { on: w.on }) } as Move);
+  const run = (x: E2EScenario, seq: Move[]) => { try { const s = sequenceSteps(ir, x.steps[0].sc as CommandScenario, x.point, seq); return s.some(y => y.violation || y.ensures) ? undefined : s; } catch { return; } };
+
+  // правило отказа зависит от записей, которые команда читает без блокировки
+  const others = (step: Step) => {
+    // условие может быть и у вызванной команды: тогда self — её запись, она тоже заблокирована
+    const at = /^([^.]+)\.([^.]+)\.@guard#(\d+)$/.exec(stepDetail.get(step)?.checks.filter(h => !h.ok).at(-1)?.id ?? '');
+    if (!at) return;
+    const [, type, command, n] = at, a: any = ir.aggregates[type], names = { ...a.relations, ...a.hasMany, ...a.commands[command].relations } as Record<string, { aggregate: string }>;
+    const seen = new Set<string>(), read = (expr: string): string | undefined => {
+      const d = dependencies(expr);
+      for (const r of d.roots) if (names[r]) return names[r].aggregate;
+      for (const [k, e] of Object.entries<string>(a.derived ?? {})) if (!seen.has(k) && [...d.paths].some(p => p.startsWith(`self.${k}`))) { seen.add(k); const o = read(e); if (o) return o; }
+    };
+    return read(a.commands[command].guards[Number(n)].expr);
+  };
+  const add = (x: E2EScenario, kind: RaceKind, key: string, operations: string[], orders: Order[], target?: string, second?: E2EScenario) => {
+    const id = `${x.id}~${key}`, race: Race = { id, kind, from: x.id, operations, orders, ...(target !== undefined && { target }), ...(second && { raw: second.raw }) };
+    const sc = x.steps[0].sc as CommandScenario;
+    list.push({ ...x, id, title: `${x.title} — ${RACES[kind]}${second ? `: ${operations.join(' и ')}` : ''}`, race,
+      steps: [x.steps[0], second ? { ...second.steps[0], sc: { ...second.steps[0].sc, given: sc.given, rules: sc.rules, when: { ...second.steps[0].sc.when!, at: sc.when.at, on: sc.when.on } } as CommandScenario } : x.steps[0]] });
+  };
+  const doubled = (want: Dict) => Object.entries<Dict>(want.states).some(([t, by]) => [...members[t] ?? []].some(k => Object.values<Dict>(by).some(s => Array.isArray(s[k]) && new Set(s[k]).size < s[k].length)));
+  const errorsOf = (s: Step[]) => s.map(y => y.error ?? null);
+
+  for (const x of good) {
+    const sc = x.steps[0].sc as CommandScenario, type = ownerOf(ir, sc.when.command)!, op = opOf(sc), cmd = ir.aggregates[type].commands[sc.when.command];
+    if (done.has(op)) continue;
+    const skip = (reason: string) => skipped.push({ scenario: x.id, what: op, reason });
+    if (opaque.has(op)) { done.add(op); skip('эффект impl/: итог двух команд модель не предсказывает'); continue; }
+    const me = moveOf(sc), one = run(x, [me]);
+    if (!one || one[0].error) continue;
+    done.add(op);
+    const target = cmd.factory ? undefined : String(sc.when.on ?? thenIds(ir, sc.given, type, [{}])[0]), alone = merged(one);
+    const two = run(x, [me, me]);
+    if (!two) skip('повтор команды модель не определяет');
+    else if (doubled(merged(two))) skip('повтор добавляет в список членства id, который там уже есть: база хранит его один раз, модель — дважды');
+    else {
+      const foreign = two[1].error && others(two[1]);
+      if (foreign) skip(`повтор отклоняет правило, которое читает ${foreign} без блокировки: одновременно могут пройти оба`);
+      else add(x, 'twice', 'twice', [op, op], [{ errors: errorsOf(two), want: merged(two) }, ...(target === undefined && !two[1].error ? [{ errors: errorsOf(two), want: merged(two, [two[1], two[0]]) }] : [])], target);
+    }
+    if (target !== undefined) add(x, 'version', 'version', [op, op], [{ errors: [null, 'PreconditionFailed'], want: alone }], target);
+    if ((profile as any).journal) add(x, 'key', 'key', [op, op], [{ errors: [null, null], want: alone }], target);
+
+    // другая команда над той же записью: обе допустимы, порядок решает исход
+    if (target === undefined) continue;
+    for (const y of good) {
+      const other = y.steps[0].sc as CommandScenario, name = opOf(other), pair = [op, name].sort().join('|');
+      if (name === op || done.has(pair) || opaque.has(name) || ownerOf(ir, other.when.command) !== type || ir.aggregates[type].commands[other.when.command].factory) continue;
+      const it = { ...moveOf(other, me.at), ...(me.on !== undefined ? { on: me.on } : { on: undefined }) } as Move, solo = run(x, [it]);
+      if (!solo || solo[0].error) continue;
+      const ab = run(x, [me, it]), ba = run(x, [it, me]);
+      if (!ab || !ba || doubled(merged(ab)) || doubled(merged(ba))) continue;
+      const foreign = ab[1].error && others(ab[1]) || ba[1].error && others(ba[1]);
+      if (foreign) continue;
+      done.add(pair);
+      add(x, 'pair', `with-${other.when.command}`, [op, name], [{ errors: errorsOf(ab), want: merged(ab) }, { errors: errorsOf(ba).reverse(), want: merged(ba) }], target, y);
+    }
+  }
+  return { list, skipped };
+}

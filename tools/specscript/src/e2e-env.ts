@@ -58,6 +58,7 @@ class Peer {
       return got;
     } finally { clearTimeout(timer); }
   }
+  gone(ms: number): Promise<boolean> { let t: NodeJS.Timeout; return Promise.race([this.done.then(() => true), new Promise<boolean>(r => { t = setTimeout(() => r(false), ms); })]).finally(() => clearTimeout(t)); }
   // как при аварии: всей группе процессов сразу, без завершения работы
   async kill() { if (!this.exited) { try { process.kill(-this.child.pid!, 'SIGKILL'); } catch { /* уже нет */ } await this.done; } }
   // мягко — закрытым stdin, затем SIGTERM и SIGKILL; возвращает, понадобилась ли сила
@@ -122,6 +123,7 @@ export type Cleanup = { status: 'done' | 'failed'; reason?: string };
 // server — тестовый сервер: им управляет прогон (часы, id, правила); нет — работает main проекта
 export type Env = { base: string; stand: Peer; server?: Peer; schema: string; restart: () => Promise<void>;   // запустить сервер заново
   halt: (crash?: boolean) => Promise<void>;   // остановить; crash — как при аварии
+  crashed: () => Promise<void>;   // дождаться, пока сервер умрёт сам
   log: () => string;
   events: boolean; gate?: Gate;   // проверяется доставка в брокер; дверь к нему — у штатного сервера
    close: () => Promise<Cleanup> };
@@ -186,6 +188,7 @@ export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) =
       if (crash) await running.kill(); else await running.stop(12_000);
       peers.splice(peers.indexOf(running), 1); running = undefined;
     };
+    result.crashed = async () => { if (running && !await running.gone(20_000)) throw new EnvironmentError(`сервер не остановился на сбое${running.log()}`); if (running) peers.splice(peers.indexOf(running), 1); running = undefined; };
     result.restart = async () => {
       await result.halt();
       // порт мог занять другой процесс между выбором и запуском: тогда — другой порт

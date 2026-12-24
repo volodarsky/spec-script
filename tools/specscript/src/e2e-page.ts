@@ -3,6 +3,7 @@
 // с фильтром по операции они те же, что в operations матрицы и в сводке diff. Адрес #scenario=<id>&step=<n>&run=<id> открывает ячейку.
 import { NAMES, STATUSES } from './e2e-plan.ts';
 import { layerOf, OUTCOMES, outcomeOf, type Outcome, type RunReport } from './e2e-verdict.ts';
+import { RACES } from './e2e-races.ts';
 import { columnName, layerId, worst, type Matrix } from './matrix.ts';
 
 // dir — от каталога страницы до каталога отчёта (снимки экранов); stale — почему отчёт не учтён
@@ -10,7 +11,7 @@ export type Column = { report: RunReport; dir: string; stale?: string };
 
 export function e2ePage(title: string, columns: Column[], matrix: Matrix, links: { book?: string; source: string }, total: Outcome, absent: string[] = []): string {
   const data = {
-    names: NAMES, statuses: STATUSES, outcomes: OUTCOMES, links, layers: matrix.layers, rows: matrix.scenarios, refusals: refusalRows(matrix),
+    names: NAMES, statuses: STATUSES, outcomes: OUTCOMES, links, layers: matrix.layers, rows: matrix.scenarios, refusals: refusalRows(matrix), races: caseRows(matrix, (matrix.races ?? []).map(r => ({ ...r, name: RACES[r.kind] }))),
     columns: columns.map(c => ({ name: columnName(c.report), layer_: layerId(c.report), dir: c.dir, stale: c.stale, environment: c.report.environment, run: c.report.run, tools: c.report.tools,
       format: c.report.schemaVersion, outcome: outcomeOf(c.report), layer: layerOf(c.report), checks: [...(c.report.access ?? []).map(x => ({ ...x, check: `вход ${x.scheme}: ${x.check}` })), ...(c.report.delivery ?? []).map(x => ({ ...x, check: `доставка: ${x.check}` })), ...(c.report.tests ?? []).map(x => ({ ...x, check: `тест ${x.check}` }))],
       scenarios: c.report.scenarios })),
@@ -45,6 +46,8 @@ ${absent.length ? `<ul class="failed">${absent.map(x => `<li>Нет отчёта
 <div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
 <section id="refusals" hidden><h2>Отказы из модели</h2><p class="mut" id="refused"></p>
 <details><summary>Показать отказы</summary><div class="wrap"><table><thead><tr><th>Операция</th><th>Одно изменение</th><th>Ожидаемый отказ</th><th>Правило</th><th>Из сценария</th><th>Через сервер</th></tr></thead><tbody></tbody></table></div></details></section>
+<section id="races" hidden><h2>Одновременные запросы</h2><p class="mut" id="raced"></p>
+<details><summary>Показать проверки</summary><div class="wrap"><table><thead><tr><th>Операции</th><th>Что проверено</th><th>Допустимые исходы</th><th>Из сценария</th><th>Через сервер</th></tr></thead><tbody></tbody></table></div></details></section>
 <script type="application/json" id="data">${json}</script>
 <script>
 'use strict';
@@ -117,6 +120,10 @@ function draw() {
   $('refused').textContent = 'Успешный сценарий с одной правкой, на которую модель отвечает отказом. К сценариям слоёв не прибавляются. Прошли: ' + no.filter(x => x.status === 'passed').length + ' из ' + no.length + '.';
   $('refusals').querySelector('details').open = no.length > 0 && (no.length <= 20 || no.some(x => /failed|error|blocked/.test(x.status)));
   $('refusals').querySelector('tbody').replaceChildren(...no.map(x => el('tr', {}, el('td', {}, x.operation), el('td', {}, x.change), el('td', {}, x.error), el('td', {}, el('code', {}, x.address || '')), el('td', {}, x.from, x.control !== x.from ? el('div', { class: 'mut' }, 'контроль: ' + x.control) : ''), el('td', {}, ...x.runs.map(r => el('div', { class: r.status }, D.names[r.status] + (x.runs.length > 1 ? ' — ' + r.layer : '')))))));
+  const both = D.races.filter(x => (!v.operation || x.operations.includes(v.operation)) && (!v.aggregate || x.operations.some(o => o.startsWith(v.aggregate + '.'))) && (shown.has(x.from) || v.operation && !q));
+  $('raced').textContent = 'Два запроса доходят до записи в базу одновременно. К сценариям слоёв не прибавляются. Прошли: ' + both.filter(x => x.status === 'passed').length + ' из ' + both.length + '.';
+  $('races').querySelector('details').open = both.length > 0 && (both.length <= 20 || both.some(x => /failed|error|blocked/.test(x.status)));
+  $('races').querySelector('tbody').replaceChildren(...both.map(x => el('tr', {}, el('td', {}, [...new Set(x.operations)].join(' и ')), el('td', {}, x.name), el('td', {}, x.expected), el('td', {}, x.from), el('td', {}, ...x.runs.map(r => el('div', { class: r.status }, D.names[r.status]))))));
   $('rows').replaceChildren(...found.map(r => {
     const tr = el('tr', { 'data-id': r.id }, el('td', {}, el('div', {}, r.title), el('span', { class: 'mut' }, r.id)), live.map(c => {
       const s = r.cells[c.i];
@@ -131,7 +138,7 @@ function draw() {
   }));
 }
 $('filter').addEventListener('input', draw); $('filter').addEventListener('submit', e => e.preventDefault());
-$('layers').hidden = D.layers.length < 2; $('refusals').hidden = !D.refusals.length;
+$('layers').hidden = D.layers.length < 2; $('refusals').hidden = !D.refusals.length; $('races').hidden = !D.races.length;
 // из сводки diff: операция — фильтром, сценарий — раскрытой ячейкой (прогон не назван — первой, что не прошла)
 function go() {
   const p = new URLSearchParams(location.hash.slice(1)), id = p.get('scenario');
@@ -150,9 +157,10 @@ addEventListener('hashchange', go); go();
 `;
 }
 
-// один отказ в нескольких прогонах — одна строка: итог — худший, рядом — чем кончился каждый
-function refusalRows(m: Matrix) {
+// один случай в нескольких прогонах — одна строка: итог — худший, рядом — чем кончился каждый
+function caseRows(m: Matrix, list: ({ id: string; run: string; status: any } & Record<string, any>)[]) {
   const by = new Map<string, any>(), names = new Map(m.runs.map(r => [r.id, columnName(r as any).replace(' + отказы из модели', '')]));
-  for (const { run, status, ...x } of m.refusals ?? []) (by.get(x.id) ?? by.set(x.id, { ...x, runs: [] }).get(x.id)).runs.push({ layer: names.get(run) ?? run, status });
+  for (const { run, status, ...x } of list) (by.get(x.id) ?? by.set(x.id, { ...x, runs: [] }).get(x.id)).runs.push({ layer: names.get(run) ?? run, status });
   return [...by.values()].map(x => ({ ...x, status: worst(x.runs.map((r: any) => r.status)) }));
 }
+const refusalRows = (m: Matrix) => caseRows(m, m.refusals ?? []);

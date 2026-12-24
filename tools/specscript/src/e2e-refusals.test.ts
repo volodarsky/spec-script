@@ -105,7 +105,7 @@ test('e2e --refusals: снятая проверка роли, сдвинутая
   // матрица: отказы отдельно от сценариев слоя, их сбой — сбой матрицы
   const merged = await run(dir, ['e2e', '--merge', 'rep/refusals', '--report-dir', 'rep']), m = JSON.parse(readFileSync(join(dir, 'rep/matrix.json'), 'utf8'));
   assert.equal(merged.code, 1);
-  assert.match(JSON.stringify(merged.d.diagnostics), /отказы из модели не прошли/);
+  assert.match(JSON.stringify(merged.d.diagnostics), /случаи, выведенные из модели, не прошли: inv/);
   assert.deepEqual([m.layers.map((l: any) => l.layer), m.refusals.length, m.operations.find((o: any) => o.operation === 'Invoice.Pay').refusals], [['model'], broken.d.result.refusals.length, { total: m.refusals.length, passed: m.refusals.length - 3 }]);
   assert.match(readFileSync(join(dir, 'rep/e2e.html'), 'utf8'), /Отказы из модели/);
 });

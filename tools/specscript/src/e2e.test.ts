@@ -266,11 +266,12 @@ test('e2e --events: события доходят до тем Kafka, авари�
   const pick = (...xs: string[]) => xs.flatMap(x => ['--scenario', x]);
   const [own, main, down] = await Promise.all([run(pick('inv/pay-flow', 'inv/pay-part', 'inv/pay-zero')), run(['--main', './cmd/vetclinic', ...pick('owner/register')]),
     run(pick('owner/register'), { SPEC_KAFKA_BROKERS: '127.0.0.1:1' })]);
-  for (const { code, d } of [own, main]) {
+  for (const [{ code, d }, crashes] of [[own, 3], [main, 2]] as const) {
     assert.equal(code, 0, JSON.stringify(d.diagnostics));
     assert.ok(d.result.scenarios.every((s: any) => s.status === 'passed'));
-    assert.deepEqual(d.result.delivery.map((c: any) => c.status), ['passed', 'passed']);
+    assert.deepEqual(d.result.delivery.map((c: any) => c.status), Array(crashes).fill('passed'));
   }
+  assert.match(own.d.result.delivery[2].actual, /каждое событие пришло дважды, копии одинаковы/);   // «хотя бы один раз»: повтор узнаётся по номеру
   const step = (d: any, id: string) => d.result.scenarios.find((s: any) => s.id === id).steps.find((s: any) => s.transport === 'broker');
   assert.ok(step(own.d, 'inv/pay-part').observations.some((o: any) => o.expectation === 'доставка PaymentReceived: конверт' && o.source === 'broker'));
   assert.ok(step(own.d, 'inv/pay-flow').observations.some((o: any) => o.expectation === 'порядок событий одной записи'));

@@ -1,5 +1,6 @@
 // План и итоги сетевого прогона (e2e): какие сценарии идут через сеть, что в них проверяется, как считать статусы.
 // Сценарии — из общего загрузчика (loadScenarioSet), второго разбора языка нет. Здесь нет ни процессов, ни сети.
+import type { Race } from './e2e-races.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { traceFlow, type LoadedScenarios } from './check.ts';
 import { ownerOf, thenIds, type Dict, type IR, type Scenario, type StepsScenario } from './lib.ts';
@@ -15,6 +16,7 @@ export type E2EStep = { sc: Scenario; operation: string; kind: 'command' | 'quer
   timer?: { name: string; settled: boolean } };   // команду выполняет проход таймера; settled — второй проход по модели записи уже не выбирает
 export type E2EScenario = { id: string; title: string; file: string; point?: SourcePoint; raw: any; flow?: StepsScenario; steps: E2EStep[];
   applicable: boolean; reason?: string;
+  race?: Race;   // два запроса сразу (e2e --races): шаги — запросы, а не очередь
   required: boolean };   // каждый шаг можно полностью проверить через сервер: --strict требует успеха
 
 // источник наблюдения: ответ на действие, повторное чтение через API, база, outbox, брокер, проход таймера, сверка с моделью целиком, экран

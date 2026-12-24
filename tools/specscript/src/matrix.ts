@@ -4,6 +4,7 @@
 import { scenarioEvidence, type LoadedScenarios, type ScenarioEvidence } from './check.ts';
 import { STATUSES, summarize, type E2EScenario, type ScenarioResult, type Source, type Status, type StepResult } from './e2e-plan.ts';
 import { ownerOf, viewOwnerOf, type IR } from './lib.ts';
+import type { RaceInfo } from './e2e-races.ts';
 import { changedText, type Refusal } from './e2e-refusals.ts';
 import { outcomeOf, verdict, type Candidate, type Outcome, type RunReport } from './e2e-verdict.ts';
 
@@ -20,7 +21,9 @@ export type Observed = { run: string; scenario: string; step: number; operation:
 export type Matrix = { schemaVersion: 1; project: string; candidate: Candidate; revision?: string; dirty?: boolean; args: string[]; outcome?: Outcome;
   layers: Layer[]; runs: Run[]; operations: { operation: string; scenarios: number; layers: (Counts & { layer: string })[]; refusals?: { total: number; passed: number } }[];
   scenarios: (Row & { layers: Record<string, Status> })[]; observations: Observed[];
-  refusals?: Refused[] };
+  refusals?: Refused[]; races?: (RaceInfo & { run: string; status: Status })[] };
+// прогон случаев, выведенных из модели: слоем сценариев не считается
+export const derivedRun = (r: Pick<RunReport, 'refusals' | 'races'>) => !!(r.refusals || r.races);
 // отказ, выведенный из модели (e2e --refusals): к сценариям слоя не прибавляется
 export type Refused = Omit<Refusal, 'draft' | 'changed'> & { change: string; run: string; status: Status };
 export type MatrixRun = { report: RunReport; path?: string; stale?: string };
@@ -28,12 +31,12 @@ export type MatrixRun = { report: RunReport; path?: string; stale?: string };
 export function columnName({ environment: e }: Pick<RunReport, 'environment'>): string {
   if (e.transport === 'model') return 'симулятор';
   if (e.transport === 'call' || e.transport === 'handler') return ['тесты Go', ...(e.transport === 'handler' ? ['HTTP в процессе'] : []), ...(e.storage === 'postgres' ? ['Postgres'] : [])].join(' + ');
-  return [e.transport === 'browser' ? 'экраны' : 'сеть', ...(e.auth === 'oidc' ? ['Keycloak'] : []), ...(e.events === 'kafka' ? ['Kafka'] : []), ...(e.server === 'project' ? ['штатный сервер'] : []), ...(e.cases === 'refusals' ? ['отказы из модели'] : [])].join(' + ');
+  return [e.transport === 'browser' ? 'экраны' : 'сеть', ...(e.auth === 'oidc' ? ['Keycloak'] : []), ...(e.events === 'kafka' ? ['Kafka'] : []), ...(e.server === 'project' ? ['штатный сервер'] : []), ...(e.cases === 'refusals' ? ['отказы из модели'] : e.cases === 'races' ? ['одновременные запросы'] : [])].join(' + ');
 }
 export function layerId({ environment: e }: Pick<RunReport, 'environment'>): string {
   if (e.transport === 'model') return 'model';
   if (e.transport === 'call' || e.transport === 'handler') return ['go', ...(e.transport === 'handler' ? ['http'] : []), ...(e.storage === 'postgres' ? ['postgres'] : [])].join('-');
-  return [e.transport === 'browser' ? 'ui' : 'http', ...(e.auth === 'oidc' ? ['oidc'] : []), ...(e.events === 'kafka' ? ['kafka'] : []), ...(e.server === 'project' ? ['main'] : []), ...(e.cases === 'refusals' ? ['refusals'] : [])].join('-');
+  return [e.transport === 'browser' ? 'ui' : 'http', ...(e.auth === 'oidc' ? ['oidc'] : []), ...(e.events === 'kafka' ? ['kafka'] : []), ...(e.server === 'project' ? ['main'] : []), ...(e.cases ? [e.cases] : [])].join('-');
 }
 
 // прогон сценариев на модели и строки матрицы по нему: симулятор запускается один раз
@@ -79,7 +82,7 @@ export function countsOf(catalog: number, statuses: Status[]): Counts {
 }
 
 export function buildMatrix(x: { project: string; now: Candidate; revision?: { revision?: string; dirty?: boolean }; args?: string[]; outcome?: Outcome; rows: Row[]; runs: MatrixRun[] }): Matrix {
-  const fresh = x.runs.filter(r => !r.stale), live = fresh.filter(r => !r.report.refusals), ids = [...new Set(live.map(r => layerId(r.report)))];
+  const fresh = x.runs.filter(r => !r.stale), live = fresh.filter(r => !derivedRun(r.report)), ids = [...new Set(live.map(r => layerId(r.report)))];
   const cells = new Map(ids.map(id => {
     const by = new Map<string, Status[]>();
     for (const r of live) if (layerId(r.report) === id) for (const s of r.report.scenarios) by.set(s.id, [...(by.get(s.id) ?? []), s.status]);
@@ -97,6 +100,7 @@ export function buildMatrix(x: { project: string; now: Candidate; revision?: { r
     return { layer: id, name: columnName(runs[0].report), runs: runs.map(r => r.report.run.id), full: runs.some(r => r.report.selection?.full), ...countsOf(x.rows.length, pick(id, x.rows)), confirmed, checks };
   });
   const refusals = fresh.flatMap(({ report: r }) => { const by = new Map(r.scenarios.map(s => [s.id, s.status])); return (r.refusals ?? []).flatMap(({ draft: _, changed, ...y }): Refused[] => by.has(y.id) ? [{ ...y, change: changedText({ ...y, changed }), run: r.run.id, status: by.get(y.id)! }] : []); });
+  const races = fresh.flatMap(({ report: r }) => (r.races ?? []).flatMap(y => r.scenarios.filter(s => s.id === y.id).map(s => ({ ...y, run: r.run.id, status: s.status }))));
   const operations = [...new Set(x.rows.flatMap(r => r.steps.map(s => s.operation)))].sort().map(operation => {
     const rows = x.rows.filter(r => r.steps.some(s => s.operation === operation));
     const own = new Map<string, Status[]>();   // один отказ в нескольких прогонах — один отказ
@@ -113,7 +117,7 @@ export function buildMatrix(x: { project: string; now: Candidate; revision?: { r
       const effects: Observed['effects'] = {};
       for (const o of st.observations) effects[o.source] = [effects[o.source], o.status].includes('failed') ? 'failed' : [effects[o.source], o.status].includes('skipped') ? 'skipped' : 'passed';
       return { run: r.run.id, scenario: s.id, step: st.step, operation: byId.get(s.id)?.steps[st.step - 1]?.operation ?? st.operation, transport: st.transport, status: st.status, effects };
-    }))), ...(refusals.length && { refusals }) };
+    }))), ...(refusals.length && { refusals }), ...(races.length && { races }) };
 }
 
 export function matrixProblem(m: any): string | undefined {

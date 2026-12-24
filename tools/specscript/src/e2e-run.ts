@@ -6,10 +6,9 @@ import { createdIdOf, DEFAULT_AT, idKind, ownerOf, stepWorlds, thenIds, viewOwne
 import { observeRead, traceCommand, traceFlow } from './check.ts';
 import { difference } from './parity-cases.ts';
 import { comparable, unorderedLists, type Unordered } from './parity-compare.ts';
-import { agentParams } from './lib.ts';
-import { relatedCommands } from './impact.ts';
 import { buildRel, loadProfile } from './rel.ts';
 import { countersOf } from './e2e-go.ts';
+import { opaqueOf, raceInfo, RACES, told, type Order, type Race } from './e2e-races.ts';
 import type { Env } from './e2e-env.ts';
 import type { Session as UiSession, Ui } from './e2e-ui.ts';
 import { castOf, type Cast, type Extra, type Login, type Person } from './e2e-auth.ts';
@@ -19,6 +18,10 @@ export class TransportError extends Error { readonly sent: boolean; constructor(
 
 export type Answer = { status: number; body: any; location?: string };
 export type Headers = Record<string, string>;
+// ожидание с другим id созданной записи: заменяется только там, где с заменой оно совпадает с наблюдением
+const renamed = (want: any, got: any, from: string, to: string): any => typeof want === 'string' ? want !== got && want.split(from).join(to) === got ? got : want
+  : Array.isArray(want) ? want.map((y, i) => renamed(y, got?.[i], from, to)) : want && typeof want === 'object' ? Object.fromEntries(Object.entries(want).map(([k, y]) => [k, renamed(y, got?.[k], from, to)])) : want;
+export const REQUEST_KEY = 'X-Spec-Request-Key';
 export const actorHeaders = (role: string, id?: string): Headers => ({ 'X-Actor': role, ...(id ? { 'X-Actor-Id': id } : {}) });
 export async function send(base: string, method: string, path: string, headers: Headers, body?: unknown, ms = 15_000): Promise<Answer> {
   const url = base + path;
@@ -47,8 +50,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
   const profile = loadProfile(), routes: Routes = httpRoutes(ir), prefix: string = profile.api?.basePath ?? '';
   const unordered: Unordered = unorderedLists(ir, profile);
   // команды с кодом агента (impl/) модель целиком не предсказывает: проверяются только ожидания сценария
-  const hooks = Object.entries(ir.aggregates).flatMap(([t, a]) => Object.entries(a.commands).flatMap(([n, c]) => agentParams(c).length ? [`${t}.${n}`] : []));
-  const opaque = new Set(relatedCommands(ir, hooks, new Map()).map(c => c.command));
+  const opaque = opaqueOf(ir);
 
 
   type Model = { steps: (Dict | undefined)[]; note?: string };
@@ -61,7 +63,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
   }
 
   // последовательности базы — за id исходных записей: дальше база выдаёт те же числа, что и счётчики сценариев
-  const tables = env.server ? [] : buildRel(ir, profile).tables.filter(t => t.role === 'root' && idKind(ir, t.aggregate, profile) === 'number');
+  const roots = buildRel(ir, profile).tables.filter(t => t.role === 'root'), tables = env.server ? [] : roots.filter(t => idKind(ir, t.aggregate, profile) === 'number');
   const sequences = (x: E2EScenario) => Object.entries(countersOf(x)).flatMap(([type, last]) => tables.filter(t => t.aggregate === type)
     .map(t => ({ Table: t.name, Name: (t as any).hosted?.seq ?? '', Last: last })));
 
@@ -293,9 +295,95 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     return { ...head, status: stepStatus(head), ...(failed && env.log() && { reason: `журнал сервера:${env.log()}` }) };
   }
 
+  // Брокер события принял, а процесс умер раньше фиксации: outbox полон. «Хотя бы один раз» — после перезапуска те же
+  // события приходят ещё раз с прежними номером, ключом и данными: по номеру получатель и узнаёт повтор.
+  async function torn(x: E2EScenario, index: number, extras: Extra[], at: string, command: () => Promise<Answer>, name: string): Promise<Check> {
+    await prepare(x, index, extras);
+    await env.server!.ask({ At: at });
+    await command();
+    const events = await outbox(), body = (m: Dict) => JSON.stringify([m.topic, m.key, m.value], (_, v) => typeof v === 'bigint' ? String(v) : v);
+    await env.server!.ask({ Crash: true, Relay: true });
+    await env.crashed();
+    const kept = (await outbox()).length;
+    await env.restart(); await deliver();
+    const left = await drained(), { messages } = await inTopics(events) as { messages: Dict[] };
+    await deliver(false);
+    const copies = events.map(e => messages.filter(m => m.value.id === e.id)), differ = copies.filter(c => new Set(c.map(body)).size > 1).length;
+    const expected = `в outbox осталось: ${events.length}; каждое событие пришло дважды, копии одинаковы; потом outbox пуст`;
+    const actual = `в outbox осталось: ${kept}; ${copies.every(c => c.length === 2) ? 'каждое событие пришло дважды' : `копий: ${copies.map(c => c.length).join(', ')}`}, ${differ ? `отличаются: ${differ}` : 'копии одинаковы'}; потом outbox ${left.length ? `не пуст: ${left.length}` : 'пуст'}`;
+    return { check: name, status: expected === actual ? 'passed' : 'failed', expected, actual, scenario: x.id };
+  }
+
+  // Два запроса сразу. Точка встречи — база: запись в таблицу заперта, пока оба запроса до неё не дойдут. Первый уже ждёт,
+  // когда уходит второй, — порядок известен, а транзакции открыты обе. Задержек по времени нет.
+  async function race(x: E2EScenario, index: number, r: Race): Promise<StepResult> {
+    const requests: Request[] = [], out: Observation[] = [], sent: { done: boolean; answer: Promise<Answer | TransportError> }[] = [];
+    const add = (expectation: string, source: Source, expected: unknown, actual: unknown, ok = same(actual, expected)) =>
+      out.push({ expectation, source, status: ok ? 'passed' : 'failed', ...(ok ? {} : { expected, actual: actual ?? null }) });
+    const head = { step: 1, operation: r.operations[0] === r.operations[1] ? r.operations[0] : r.operations.join(' + '), title: RACES[r.kind], transport: 'network' as const, requests, observations: out };
+    const ops = x.steps.map(s => (s.sc as CommandScenario).when), type = ownerOf(ir, ops[0].command)!, route = routeOf(routes, ops[0].command)!;
+    const table = roots.find(t => t.aggregate === (route.creates ?? type))!.name;
+    await prepare(x, index);
+    await env.server!.ask({ At: ops[0].at ?? DEFAULT_AT });
+    const extra: Headers = {};
+    if (r.kind === 'key') extra[REQUEST_KEY] = 'race';
+    if (r.kind === 'version') {
+      const path = `${routes.bases[type]}/${encodeURIComponent(r.target!)}`, got = await fetch(env.base + prefix + path, { headers: actorHeaders(ops[0].actor, ops[0].as) });
+      await got.arrayBuffer();
+      requests.push({ method: 'GET', path: `${prefix}${routes.bases[type]}/{id}`, status: got.status });
+      const tag = got.headers.get('etag');
+      if (got.status !== 200 || !tag) { out.push({ expectation: 'версия записи', source: 'api', status: 'skipped', reason: `участник ${ops[0].actor} запись не читает: версию взять неоткуда` }); return { ...head, status: 'skipped', reason: out[0].reason }; }
+      extra['If-Match'] = tag;
+    }
+    const fire = (i: number) => {
+      const s = { done: false, answer: act(x.steps[i], undefined, r.target, requests, { ...actorHeaders(ops[i].actor, ops[i].as), ...extra }).catch(e => { if (e instanceof TransportError) return e; throw e; }) };
+      sent.push(s); void s.answer.finally(() => { s.done = true; }).catch(() => { /* ошибку вернёт answer */ });
+    };
+    // все отправленные запросы стоят на блокировке или уже ответили
+    const met = async () => { for (const until = Date.now() + 10_000; ;) {
+      const { waiting } = await env.stand.ask({ Op: 'waiting' }), left = sent.filter(s => !s.done).length;
+      if (waiting >= left || Date.now() > until) return waiting as number;
+      await new Promise(ok => setTimeout(ok, 5));
+    } };
+    await env.stand.ask({ Op: 'step', Step: `${index}.0`, Read: false, Direct: false, All: true, Error: '', Withdraw: r.orders[0].want.withdrawn });
+    await env.stand.ask({ Op: 'hold', Table: table });
+    fire(0); await met();
+    fire(1); const waiting = await met();
+    await env.stand.ask({ Op: 'release' });
+    const answers = await Promise.all(sent.map(s => s.answer));
+    const lost = answers.find(a => a instanceof TransportError);
+    // тот же ключ ещё раз, когда оба уже ответили
+    const again = r.kind === 'key' && !lost ? await act(x.steps[0], undefined, r.target, requests, { ...actorHeaders(ops[0].actor, ops[0].as), ...extra }) : undefined;
+    const errors = answers.map(a => a instanceof TransportError ? 'нет ответа' : a.status < 400 ? null : a.body?.error ?? `HTTP ${a.status}`);
+    // прошёл один запрос из двух — созданная запись носит id, который достался ему
+    const made = answers.map(a => a instanceof TransportError ? undefined : a.location?.split('/').at(-1)).filter(Boolean);
+    const id = made.length === 1 && r.operations[0] === r.operations[1] ? decodeURIComponent(made[0]!) : undefined, idOf = (c: Dict) => id !== undefined && c.type === route.creates ? id : c.state.id;
+    const fits = r.orders.filter(o => told(r, o.errors) === told(r, errors)), order = fits[0] ?? r.orders[0];
+    const got = await env.stand.ask({ Op: 'done', Error: '', Created: fits.length ? order.want.created.map((c: Dict) => ({ Aggregate: c.type, ID: idOf(c) })) : [] });
+    if (lost instanceof TransportError) return { ...head, status: 'error', reason: `${lost.message}. Итог неизвестен` };
+    add('исходы запросов', 'response', raceInfo(r).expected, told(r, errors), fits.length > 0);
+    if (again) {
+      const [a, b] = answers as Answer[], view = (v: Answer) => ({ status: v.status, body: v.body, location: v.location });
+      add('второй запрос получил ответ первого', 'response', view(a), view(b));
+      add('повтор после ответа — тот же ответ', 'response', view(a), view(again));
+    }
+    const diffs = (fits.length ? fits : r.orders).map(o => {
+      const real = comparable(ir, got, true, unordered), want = comparable(ir, o.want, false, unordered), c = o.want.created.find((y: Dict) => y.type === route.creates);
+      if (!c || id === undefined || String(c.state.id) === id) return difference(want, real);
+      // уведомление с ключом по id заведено до запросов, для id из модели: у другого id снимать нечего
+      const other = renamed(want, real, String(c.state.id), id);
+      return difference({ ...other, withdrawn: other.withdrawn.filter((k: string) => real.withdrawn.includes(k) || !k.includes(String(c.state.id))) }, real);
+    }), d = diffs.every(Boolean) ? diffs[0] : undefined;
+    out.push({ expectation: r.kind === 'version' || r.kind === 'key' ? 'команда выполнена один раз: весь итог — как в модели' : 'весь итог — как у команд по очереди', source: 'model', status: d ? 'failed' : 'passed', ...(d && { expected: d.expected ?? null, actual: d.actual ?? null, reason: d.path }) });
+    // запросы не встретились — об одновременности прогон ничего не говорит
+    if (waiting < 2) out.push({ expectation: 'запросы встретились в базе', source: 'database', status: 'skipped', reason: 'запрос ответил, не дойдя до записи: одновременности не было' });
+    const status = stepStatus(head);
+    return { ...head, status, ...(waiting < 2 && status !== 'failed' && { reason: out.at(-1)!.reason }) };
+  }
+
   // Аварии на первом подходящем сценарии: сервис убит до доставки и перезапущен после неё.
   async function crashes(xs: E2EScenario[]): Promise<Check[]> {
-    const names = ['сервер убит до доставки, затем перезапущен', 'перезапуск после доставки'];
+    const names = ['сервер убит до доставки, затем перезапущен', 'перезапуск после доставки', ...(env.server ? ['сбой между отправкой и фиксацией'] : [])];   // момент сбоя задаёт тестовый сервер
     for (const [index, x] of xs.entries()) {
       const sc: any = x.steps[0].sc;
       if (x.flow || !sc.when || 'error' in sc.then || !sc.then.events.length || !x.steps[0].net || !env.server && unsuitable(x)) continue;
@@ -324,7 +412,9 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       await again();
       const first = check(names[0], once, await state());
       await again();
-      return [first, check(names[1], once, await state())];
+      const second = check(names[1], once, await state());
+      if (!env.server) return [first, second];
+      return [first, second, await torn(x, index, extras, sc.when.at ?? DEFAULT_AT, () => act(x.steps[0], undefined, target, [], who), names[2])];
     }
     return names.map(n => ({ check: n, status: 'skipped' as const, reason: 'в выборке нет подходящего сценария с событием' }));
   }
@@ -404,6 +494,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     const result = (extra: Partial<ScenarioResult> = {}): ScenarioResult => ({ id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) },
       status: scenarioStatus(steps), required: x.required, repeat: repeat(x.id), durationMs: Math.round(performance.now() - began), steps, ...extra });
     if (!x.applicable) return result({ status: 'not_applicable', reason: x.reason, repeat: '' });
+    if (x.race) { steps.push(await race(x, index, x.race)); return result({}); }
     const unfit = ui?.unfit(x);
     if (unfit) return result({ status: 'not_applicable', reason: unfit, repeat: '', required: false });
     let expected: Model;

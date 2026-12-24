@@ -4,7 +4,7 @@
 // Команды обоим — строками JSON в stdin. Закрытый stdin — конец работы: так процессы не переживают прогон, даже убитый.
 import { join, resolve } from 'node:path';
 import { writeFileSync } from 'node:fs';
-import { commandSetup, flowSetup, givenGo, idsStub, lastIds, rulesStub, stepScenarios } from './emit-go-tests.ts';
+import { commandSetup, ensureGo, flowSetup, givenGo, idsStub, lastIds, rulesStub, stepScenarios } from './emit-go-tests.ts';
 import { BROKER } from './e2e-go-kafka.ts';
 import { goEnum } from './cel-go.ts';
 import { bq, ir, MOD, q } from './go-ctx.ts';
@@ -26,7 +26,11 @@ export const STAND = 'zz_specscript_e2e_test.go', SERVER = 'zz_specscript_e2e';
 function setupOf(x: E2EScenario) {
   if (x.flow) return flowSetup(x.flow, x.raw, q);
   const sc: any = x.steps[0].sc;
-  return sc.when ? commandSetup(sc, x.raw, ownerOf(ir, sc.when.command)!, q) : givenGo(sc, q);
+  if (!sc.when) return givenGo(sc, q);
+  const setup = commandSetup(sc, x.raw, ownerOf(ir, sc.when.command)!, q), second: any = x.race && x.steps[1].sc;
+  // записи, на которые ссылается только второй запрос
+  if (second && second !== sc) setup.code += ensureGo(second, x.race!.raw, ownerOf(ir, second.when.command)!).split('\n').filter(l => l && !setup.code.includes(l)).map(l => l + '\n').join('');
+  return setup;
 }
 // счётчики id тестового сервера: те же, что у стенда
 export const countersOf = (x: E2EScenario) => lastIds(setupOf(x).vars);
@@ -113,6 +117,7 @@ type e2eMsg struct {
   Brokers string
   Events []e2eEvent
   WaitMs int
+  Table string
   Sequences []struct { Table, Name string; Last int64 }
 }
 
@@ -307,7 +312,30 @@ func TestSpecScriptE2E(t *testing.T) {
             raw, _ := json.Marshal(was)
             // действие выполняет прогон по сети: стенд ждёт его итог и смотрит, что изменилось
             var done e2eMsg
-            wait := func() { emit(map[string]any{"ready": true}); done, _ = recv() }
+            wait := func() {
+              emit(map[string]any{"ready": true})
+              // hold — запись в таблицу заперта, читать можно: оба запроса доходят до записи и ждут; release — идут дальше
+              var hold pgx.Tx
+              defer func() { if hold != nil { _ = hold.Rollback(ctx) } }()
+              for {
+                done, _ = recv()
+                var err error
+                n := 0
+                switch done.Op {
+                case "hold":
+                  if hold, err = seqs.Begin(ctx); err == nil { _, err = hold.Exec(ctx, "LOCK TABLE "+pgx.Identifier{done.Table}.Sanitize()+" IN SHARE MODE") }
+                case "waiting":
+                  err = seqs.QueryRow(ctx, "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'").Scan(&n)
+                case "release":
+                  err = hold.Commit(ctx)
+                  hold = nil
+                default:
+                  return
+                }
+                if err != nil { emit(map[string]any{"failed": err.Error()}); continue }
+                emit(map[string]any{"waiting": n})
+              }
+            }
             var r map[string]any
             if m.Read {
               r = parityReadStep(h, refs, func() map[string]any {
@@ -377,6 +405,18 @@ var _ domain.Role
 ${idsStub()}
 ${rulesStub()}
 
+${KAFKA ? `// publisher — настоящая отправка; crash — процесс умирает, когда брокер события уже принял, а outbox ещё не очищен
+type publisher struct {
+  specrt.Publisher
+  crash bool
+}
+
+func (p *publisher) Publish(ctx context.Context, es []specrt.Envelope) error {
+  err := p.Publisher.Publish(ctx, es)
+  if err == nil && p.crash { os.Exit(3) }
+  return err
+}
+` : ''}
 func main() {
   if err := run(); err != nil {
     fmt.Fprintln(os.Stderr, err)
@@ -404,13 +444,15 @@ func run() error {
     api.Routes(mux, svc)
   }` : 'api.Routes(mux, svc)'}
   // доставка — тем же Relay, что у сервиса; включает прогон, когда запись в outbox уже проверена
-  relay := func(on bool) {}
+  relay, crash := func(on bool) {}, func() {}
+  _ = crash
   ${KAFKA ? `if b := os.Getenv("SPEC_E2E_BROKERS"); b != "" {
     cl, err := kgo.NewClient(kgo.SeedBrokers(strings.Split(b, ",")...))
     if err != nil { return fmt.Errorf("kafka: %w", err) }
     defer cl.Close()
-    r := &pg.Relay{DB: db, Pub: kafka.New(cl), Source: kafka.Source, OnErr: func(err error) { fmt.Fprintln(os.Stderr, "события не доставлены:", err) }}
+    r := &pg.Relay{DB: db, Pub: &publisher{Publisher: kafka.New(cl)}, Source: kafka.Source, OnErr: func(err error) { fmt.Fprintln(os.Stderr, "события не доставлены:", err) }}
     var stop func()
+    crash = func() { r.Pub.(*publisher).crash = true }
     relay = func(on bool) {
       if stop != nil { stop(); stop = nil }
       if !on { return }
@@ -428,12 +470,17 @@ func run() error {
       files.ServeHTTP(w, r)
     })
   }
-  srv := &http.Server{Addr: os.Getenv("SPEC_E2E_ADDR"), Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+  // ключ запроса ставит код проекта (квитанция, Idempotency-Key): здесь — заголовок прогона
+  keyed := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+    if k := r.Header.Get("X-Spec-Request-Key"); k != "" { r = r.WithContext(specrt.WithRequestKey(r.Context(), k)) }
+    mux.ServeHTTP(w, r)
+  })
+  srv := &http.Server{Addr: os.Getenv("SPEC_E2E_ADDR"), Handler: keyed, ReadHeaderTimeout: 10 * time.Second}
   go func() {
     dec := json.NewDecoder(bufio.NewReader(os.Stdin))
     enc := json.NewEncoder(os.NewFile(3, "ответы"))
     for {
-      var m struct { At *time.Time; Rules map[string]bool; Last map[string]int64; Start bool; Relay *bool; Timer string }
+      var m struct { At *time.Time; Rules map[string]bool; Last map[string]int64; Start bool; Relay *bool; Crash bool; Timer string }
       if err := dec.Decode(&m); err != nil {
         sctx, cancel := context.WithTimeout(ctx, 5*time.Second)
         defer cancel()
@@ -456,6 +503,7 @@ func run() error {
         _ = enc.Encode(map[string]string{"problems": problems.String()})
         continue
       }
+      if m.Crash { crash() }
       if m.Relay != nil { relay(*m.Relay) }
       _ = enc.Encode(map[string]bool{"ok": true})
     }

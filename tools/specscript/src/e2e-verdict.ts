@@ -2,6 +2,7 @@
 // отчёта при чтении и план повтора. Ни процессов, ни файлов.
 // Итог (status) — что произошло; строгость — политика завершения команды: неполный прогон без --strict — код 0.
 import { isDeepStrictEqual } from 'node:util';
+import type { RaceInfo } from './e2e-races.ts';
 import type { Refusal } from './e2e-refusals.ts';
 import { STATUSES, summarize, type LayerSummary, type ScenarioResult } from './e2e-plan.ts';
 
@@ -17,7 +18,7 @@ export type RunReport = { schemaVersion: number; model: string; scenariosHash: s
   run: { id: string; startedAt: string; durationMs: number; interrupted: boolean; revision?: string; dirty?: boolean; args?: string[];
     cleanup?: CleanupResult; stopped?: Stopped; code?: string; replayOf?: string };
   selection?: { full: boolean; ids?: string[] }; outcome?: Outcome;   // с формата 2
-  layers: Record<string, LayerSummary | Record<string, number>>; scenarios: ScenarioResult[]; access?: any[]; delivery?: any[]; tests?: any[]; refusals?: Refusal[] };
+  layers: Record<string, LayerSummary | Record<string, number>>; scenarios: ScenarioResult[]; access?: any[]; delivery?: any[]; tests?: any[]; refusals?: Refusal[]; races?: RaceInfo[] };
 export const layerOf = (r: RunReport) => (r.layers.ui ?? r.layers.http ?? r.layers.tests ?? r.layers.model) as LayerSummary;
 
 export const OUTCOMES = { passed: 'пройден', failed: 'не пройден', incomplete: 'проверено не полностью' };
