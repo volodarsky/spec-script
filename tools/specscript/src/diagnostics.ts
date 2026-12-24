@@ -61,9 +61,10 @@ export function reportFor(command: 'check' | 'lint' | 'quality' | 'fmt' | 'ir' |
   const finish = (extra: Record<string, unknown> = {}) => {
     const ok = summary.errors === 0;
     const counts = command === 'check' ? summary : { errors: summary.errors, warnings: summary.warnings };
-    if (json) console.log(JSON.stringify({ version: 1, command, ok, strict, summary: counts, diagnostics, ...extra }));
+    if (json) console.log(JSON.stringify({ version: 1, command, ok, strict: self.strict, summary: counts, diagnostics, ...extra }));
     process.exitCode = ok ? 0 : 1;
   };
-  return { command, log, add, error, finish, summary, strict, json, diagnostics: diagnostics as readonly Diagnostic[] };
+  const self = { command, log, add, error, finish, summary, strict, json, diagnostics: diagnostics as readonly Diagnostic[] };
+  return self;
 }
 export type Report = ReturnType<typeof reportFor>;

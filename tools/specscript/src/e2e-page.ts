@@ -1,30 +1,27 @@
 // Страница прогонов e2e: строки — сценарии, столбцы — прогоны (сеть, Keycloak, Kafka, экраны). Один файл без внешних ресурсов.
 // Числа — из отчётов JSON, страница их не пересчитывает: CLI, JSON и HTML показывают одно и то же.
-import { NAMES, STATUSES, type LayerSummary, type ScenarioResult } from './e2e-plan.ts';
+import { NAMES, STATUSES } from './e2e-plan.ts';
+import { layerOf, OUTCOMES, outcomeOf, type Outcome, type RunReport } from './e2e-verdict.ts';
 
-export type RunReport = { schemaVersion: number; model: string; scenariosHash: string; tools: string; environment: Record<string, any>;
-  run: { id: string; startedAt: string; durationMs: number; interrupted: boolean; revision?: string; dirty?: boolean };
-  layers: Record<string, LayerSummary | Record<string, number>>; scenarios: ScenarioResult[]; access?: any[]; delivery?: any[] };
 // dir — от каталога страницы до каталога отчёта (снимки экранов); stale — почему отчёт не учтён
 export type Column = { report: RunReport; dir: string; stale?: string };
 
-export const layerOf = (r: RunReport) => (r.layers.ui ?? r.layers.http) as LayerSummary;
 export function columnName({ environment: e }: RunReport): string {
   return [e.transport === 'browser' ? 'экраны' : 'сеть', ...(e.auth === 'oidc' ? ['Keycloak'] : []), ...(e.events === 'kafka' ? ['Kafka'] : []), ...(e.server === 'project' ? ['штатный сервер'] : [])].join(' + ');
 }
 
-export function e2ePage(title: string, columns: Column[], links: { book?: string; source: string }): string {
+export function e2ePage(title: string, columns: Column[], links: { book?: string; source: string }, total: Outcome, absent: string[] = []): string {
   const data = {
-    names: NAMES, statuses: STATUSES, links,
+    names: NAMES, statuses: STATUSES, outcomes: OUTCOMES, links,
     columns: columns.map(c => ({ name: columnName(c.report), dir: c.dir, stale: c.stale, environment: c.report.environment, run: c.report.run, tools: c.report.tools,
-      layer: layerOf(c.report), checks: [...(c.report.access ?? []).map(x => ({ ...x, check: `вход ${x.scheme}: ${x.check}` })), ...(c.report.delivery ?? []).map(x => ({ ...x, check: `доставка: ${x.check}` }))],
-      scenarios: c.stale ? [] : c.report.scenarios })),
+      format: c.report.schemaVersion, outcome: outcomeOf(c.report), layer: layerOf(c.report), checks: [...(c.report.access ?? []).map(x => ({ ...x, check: `вход ${x.scheme}: ${x.check}` })), ...(c.report.delivery ?? []).map(x => ({ ...x, check: `доставка: ${x.check}` }))],
+      scenarios: c.report.scenarios })),
   };
   const json = JSON.stringify(data).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ');
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   return `<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)}</title>
+<title>${esc(`${title} — итог: ${OUTCOMES[total.status]}`)}</title>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#16181c);--fg:light-dark(#1d2126,#e4e7eb);--mut:light-dark(#5d6671,#9aa4b0);--line:light-dark(#dde1e6,#333840);--soft:light-dark(#f4f6f8,#1f2329);
 --ok:light-dark(#1b7a43,#5fc98b);--bad:light-dark(#b3261e,#ff8a80);--part:light-dark(#8a5a00,#e8b04b)}
@@ -37,7 +34,8 @@ form{display:flex;flex-wrap:wrap;gap:8px 12px;margin:12px 0}label{display:grid;f
 .passed{color:var(--ok)}.failed,.error,.blocked{color:var(--bad);font-weight:600}.partial,.skipped{color:var(--part)}.not_applicable{color:var(--mut)}
 .detail>td{background:var(--soft)}code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}ul{margin:4px 0;padding-left:20px}img{max-width:100%;border:1px solid var(--line)}
 </style></head><body><main>
-<h1>${esc(title)}</h1>
+<h1>${esc(title)}. Итог: <span class="${total.status === 'incomplete' ? 'partial' : total.status}">${OUTCOMES[total.status]}</span></h1>
+${absent.length ? `<ul class="failed">${absent.map(x => `<li>Нет отчёта: ${esc(x)}</li>`).join('')}</ul>` : ''}
 <div class="wrap"><table><thead><tr><th>Прогон</th><th>Условия</th><th class="n">Прошли</th><th class="n">Применимо</th><th class="n">Выбрано</th><th>Остальные</th><th class="n">Ожиданий</th></tr></thead><tbody id="runs"></tbody></table></div>
 <div id="checks"></div>
 <h2>Сценарии</h2>
@@ -58,15 +56,19 @@ const SOURCE = { response: 'ответ сервера', api: 'чтение че�
 const TRANSPORT = { network: 'по сети', browser: 'на экране', timer: 'проход таймера', direct: 'прямой вызов', broker: 'фоновый процесс' };
 for (const c of D.columns) {
   const s = c.layer, r = c.run, rest = D.statuses.filter(x => x !== 'passed' && s.statuses[x]).map(x => el('span', { class: x }, nameOf(c, x) + ': ' + s.statuses[x]));
+  // причины: общие — словами, сценарии — числом (они в таблице ниже)
+  const own = c.outcome.reasons.filter(x => x.scenario).length, why = [...c.outcome.reasons.filter(x => !x.scenario).map(x => x.message), ...(own ? ['сценариев: ' + own] : [])];
   const where = (r.revision ? r.revision.slice(0, 10) : '') + (r.dirty ? ' с правками' : '');
   $('runs').append(el('tr', {}, el('th', {}, c.name), el('td', { class: 'mut' }, when(r.startedAt) + ', ' + Math.round(r.durationMs / 1000) + ' с' + (where ? ', ' + where : '') + ', SpecScript ' + c.tools,
-    r.interrupted ? el('div', { class: 'failed' }, 'прогон прерван') : '', c.stale ? el('div', { class: 'failed' }, 'не учтён: ' + c.stale) : ''),
+    c.format < 2 ? el('div', {}, 'отчёт прежнего формата: выборка и строгость неизвестны') : '',
+    c.outcome.status !== 'passed' ? el('div', { class: c.outcome.status === 'failed' ? 'failed' : 'partial' }, D.outcomes[c.outcome.status], why.length ? el('ul', {}, why.map(x => el('li', {}, x))) : '') : '', c.stale ? el('div', { class: 'failed' }, 'не учтён: ' + c.stale) : ''),
     el('td', { class: 'n' }, s.statuses.passed + (s.passedShare === null ? '' : ' (' + Math.floor(s.passedShare * 1000) / 10 + '%)')), el('td', { class: 'n' }, String(s.applicable)), el('td', { class: 'n' }, s.selected + ' из ' + s.catalog),
     el('td', {}, rest.flatMap((x, i) => i ? [', ', x] : [x])), el('td', { class: 'n' }, String(s.expectations.passed + s.expectations.failed))));
   if (c.checks.length && !c.stale) $('checks').append(el('details', { open: c.checks.some(x => x.status === 'failed') }, el('summary', {}, c.name + ': отдельные проверки, прошли ' + c.checks.filter(x => x.status === 'passed').length + ' из ' + c.checks.length),
     el('ul', {}, c.checks.map(x => el('li', {}, el('span', { class: x.status }, D.names[x.status]), ' — ' + x.check, x.status === 'failed' ? '. Ожидалось: ' + x.expected + '. Получено: ' + x.actual : x.reason ? '. ' + x.reason : '')))));
 }
-const live = D.columns.map((c, i) => ({ ...c, i })).filter(c => !c.stale), rows = new Map();
+// прежние отчёты видны, но помечены: в фильтры и итог они не входят
+const live = D.columns.map((c, i) => ({ ...c, i })), old = new Set(live.filter(c => c.stale).map(c => String(c.i))), rows = new Map();
 for (const c of live) for (const s of c.scenarios) { if (!rows.has(s.id)) rows.set(s.id, { id: s.id, title: s.title, source: s.source, cells: {} }); rows.get(s.id).cells[c.i] = s; }
 const cells = r => Object.values(r.cells), reasons = s => [...new Set([s.reason, ...s.steps.map(x => x.reason)].filter(Boolean).map(x => x.split('\\n')[0]))];
 const F = $('filter').elements, uniq = xs => [...new Set(xs)].sort((a, b) => a.localeCompare(b, 'ru'));
@@ -77,7 +79,7 @@ fill('operation', uniq(all.flatMap(r => ops(r).map(o => o.name))).map(x => [x, x
 fill('column', live.map(c => [String(c.i), c.name + ', ' + when(c.run.startedAt)]));
 fill('status', D.statuses.filter(s => all.some(r => cells(r).some(c => c.status === s))).map(s => [s, D.names[s]]));
 fill('reason', uniq(all.flatMap(r => cells(r).flatMap(reasons))).map(x => [x, x.length > 90 ? x.slice(0, 90) + '…' : x]));
-$('head').append(el('tr', {}, el('th', {}, 'Сценарий'), live.map(c => el('th', {}, c.name))));
+$('head').append(el('tr', {}, el('th', {}, 'Сценарий'), live.map(c => el('th', {}, c.name, c.stale ? el('div', { class: 'mut' }, 'прежний') : ''))));
 function detail(r, c) {
   const s = r.cells[c.i], out = [el('div', {}, el('strong', {}, r.id), ' — ' + c.name + ': ', el('span', { class: s.status }, nameOf(c, s.status))),
     el('div', { class: 'mut' }, el('a', { href: D.links.source + r.source.file }, r.source.file + (r.source.line ? ':' + r.source.line : '')), D.links.book ? [' · ', el('a', { href: D.links.book + '#sc-' + r.id.replace(/\\//g, '-') }, 'в книге проекта')] : '')];
@@ -97,13 +99,13 @@ function detail(r, c) {
 function draw() {
   const v = Object.fromEntries(['text', 'role', 'operation', 'column', 'status', 'reason'].map(k => [k, F[k].value])), q = v.text.trim().toLowerCase();
   const found = all.filter(r => (!q || (r.id + ' ' + r.title).toLowerCase().includes(q)) && (!v.role || ops(r).some(o => o.role === v.role)) && (!v.operation || ops(r).some(o => o.name === v.operation))
-    && Object.entries(r.cells).some(([i, s]) => (!v.column || i === v.column) && (!v.status || s.status === v.status) && (!v.reason || reasons(s).includes(v.reason))));
+    && Object.entries(r.cells).some(([i, s]) => (v.column ? i === v.column : !old.has(i) || !v.status && !v.reason) && (!v.status || s.status === v.status) && (!v.reason || reasons(s).includes(v.reason))));
   $('count').textContent = 'Показано: ' + found.length + ' из ' + all.length;
   $('rows').replaceChildren(...found.map(r => {
     const tr = el('tr', {}, el('td', {}, el('div', {}, r.title), el('span', { class: 'mut' }, r.id)), live.map(c => {
       const s = r.cells[c.i];
       if (!s) return el('td', { class: 'mut' }, 'не выбран');
-      const b = el('button', { type: 'button', class: s.status }, nameOf(c, s.status));
+      const b = el('button', { type: 'button', class: c.stale ? 'mut' : s.status }, nameOf(c, s.status));
       b.setAttribute('aria-expanded', 'false');
       b.onclick = () => { const open = b.getAttribute('aria-expanded') === 'true'; if (tr.nextSibling && tr.nextSibling.className === 'detail') tr.nextSibling.remove();
         for (const x of tr.querySelectorAll('button')) x.setAttribute('aria-expanded', 'false');

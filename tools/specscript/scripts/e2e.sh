@@ -34,16 +34,15 @@ run examples/vetclinic vet/kafka --events & pids+=($!)
 run examples/vetclinic vet/keycloak --auth oidc & pids+=($!)
 run tools/lab lab & pids+=($!)
 for p in "${pids[@]}"; do wait "$p" || failed=1; done
-merge=(--merge "$OUT/vet/kafka" --merge "$OUT/vet/keycloak")
+merge=(--merge "$OUT/vet/kafka" --merge "$OUT/vet/keycloak")   # отчёта нет — матрица это покажет
 if [ -n "$UI" ]; then
   if (cd "$R/examples/vetclinic/web" && npm run build) >"$OUT/web.txt" 2>&1; then
     run examples/vetclinic vet/ui --ui web/e2e/scenarios.ts || failed=1
-    merge+=(--merge "$OUT/vet/ui")
   else echo "✖ экраны не собраны, журнал $OUT/web.txt"; failed=1; fi
+  merge+=(--merge "$OUT/vet/ui")
 fi
-if [ "$failed" = 0 ]; then
-  (cd "$R/examples/vetclinic" && node "$T/bin/specscript.ts" e2e "${merge[@]}" --strict --report-dir "$OUT/vet") || failed=1
-fi
+# матрица — и после сбоя: по ней видно, что именно не прошло. Код прогонов при этом не теряется
+(cd "$R/examples/vetclinic" && node "$T/bin/specscript.ts" e2e "${merge[@]}" --strict --report-dir "$OUT/vet") || failed=1
 
 if [ "$REPEAT" -gt 0 ]; then
   # первый сбой остаётся в своём каталоге, даже если следующие запуски прошли

@@ -11,6 +11,7 @@ import { Ajv } from 'ajv';
 import { schemaObjects } from './schema-objects.ts';
 import { ddlDiff, matchWays, schemaText, structureText } from './diff-structure.ts';
 
+import { eventChanges } from './diff-behavior.ts';
 const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..');
 const validate = new Ajv().compile(JSON.parse(readFileSync(join(TOOLS, 'docs/cli-report-v1.schema.json'), 'utf8')));
 const dirs: string[] = [];
@@ -335,14 +336,14 @@ const FLOW = `
     steps:
       - { when: { Pay: { amount: 100 }, by: Boss, on: i-1 }, then: { Invoice: { id: i-1, status: Done } } }
       - { when: { PayByInsurance: { amount: 100 }, by: Boss, on: i-2 }, then: { Invoice: { id: i-2, status: Done } } }`;
-function payDiff(scenarios: string, edits: [string, string][], inputs = 'scenarios') {
-  const dir = base(PROFILE, PAY, scenarios);
-  write(dir, replace(PAY, ...edits));
-  const args = ['diff', '--base', 'HEAD', '--inputs', inputs], r = cli(dir, ...args, '--page', 'diff.html', '--json');
+function payDiff(scenarios: string, edits: [string, string][], inputs = 'scenarios', model = PAY, extra: string[] = []) {
+  const dir = base(PROFILE, model, scenarios);
+  write(dir, replace(model, ...edits));
+  const args = ['diff', '--base', 'HEAD', '--inputs', inputs, ...extra], r = cli(dir, ...args, '--page', 'diff.html', '--json');
   assert.equal(r.status, 0, r.stdout.slice(0, 3000) + r.stderr);
   const doc: any = JSON.parse(r.stdout);
   assert.ok(doc.result.meaning.fields, JSON.stringify(doc.result.meaning));
-  return { m: doc.result.meaning, codes: doc.diagnostics.map((d: any) => [d.code, d.field]), html: readFileSync(join(dir, 'diff.html'), 'utf8'), text: () => cli(dir, ...args).stdout };
+  return { m: doc.result.meaning, behavior: doc.result.behavior, codes: doc.diagnostics.map((d: any) => [d.code, d.field]), html: readFileSync(join(dir, 'diff.html'), 'utf8'), text: () => cli(dir, ...args).stdout };
 }
 const seenOf = (list: any[]) => list.map((x: any) => [x.operation, x.seen.level, x.seen.scenarios.map((s: any) => s.scenario + (s.step ?? ''))]);
 const SWAP: [string, string][] = [['paid: "self.total", note', 'paid: "@", note'], ['paid: "self.paid + input.amount", note', 'paid: "self.total", note'], ['paid: "@", note', 'paid: "self.paid + input.amount", note']];
@@ -393,6 +394,42 @@ test('поля события и записи: подтверждение — у
   // сценарий прошёл другую ветку, соседний вход — изменённую
   const near = payDiff(PART, [['paid: "self.total", note', 'paid: "self.total + 1", note']], 'neighbours').m.fields;
   assert.deepEqual(near.map((f: any) => [f.operation, f.seen.level, f.seen.scenarios]), [['Invoice.Pay', 'neighbours', []]]);
+});
+
+// ---------- соседний вход подтверждает именно то событие, которое на нём изменилось (T4) ----------
+const SETTLED = replace(PAY, ['@event model Paid { invoiceId: string; amount: int32; }', '@event model Paid { invoiceId: string; amount: int32; }\n@event model Settled { invoiceId: string; amount: int32; }'],
+  [`note: "'полная'" }, emits: #["Paid"]`, `note: "'полная'" }, emits: #["Paid", "Settled"]`],
+  ['  @branch(#{ name: "full"', '  @eventField(Paid, "amount", "input.amount") @eventField(Settled, "amount", "self.total")\n  @branch(#{ name: "full"']);
+const NOT_SETTLED: [string, string][] = [['emits: #["Paid", "Settled"]', 'emits: #["Paid"]'], [' @eventField(Settled, "amount", "self.total")', '']], PLUS: [string, string] = ['@eventField(Paid, "amount", "input.amount")', '@eventField(Paid, "amount", "input.amount + 1")'];
+const eventsSeen = (m: any) => [...m.moments.map((x: any) => [x.event, x.operation, x.seen.level]), ...m.eventFields.map((x: any) => [`${x.event}.${x.field}`, x.operation, x.seen.level])];
+test('событие на соседнем входе: сумма одного события не подтверждает публикацию другого; полная оплата — подтверждает (T4)', () => {
+  // ветка полной оплаты ждёт пометку, которой в данных сценария нет: соседние входы до неё не доходят
+  const unreachable = replace(SETTLED, [`when: "${WHEN}"`, `when: "${WHEN} && self.note == 'срочно'"`]);
+  const far = payDiff(PART, [...NOT_SETTLED, PLUS], 'neighbours', unreachable);
+  assert.ok(far.behavior.differences.length > 0);
+  assert.deepEqual(eventsSeen(far.m), [['Settled', 'Invoice.Pay', 'possible'], ['Paid.amount', 'Invoice.Pay', 'scenarios']]);
+  // на сценарии видна только сумма, а граница полной оплаты среди соседних входов есть
+  const near = payDiff(PART, [...NOT_SETTLED, PLUS], 'neighbours', SETTLED);
+  assert.deepEqual(eventsSeen(near.m), [['Settled', 'Invoice.Pay', 'neighbours'], ['Paid.amount', 'Invoice.Pay', 'scenarios']]);
+  assert.ok(near.behavior.differences.some((d: any) => d.events?.some((e: any) => e.event === 'Settled' && e.kind === 'disappeared')), JSON.stringify(near.behavior.differences));
+});
+test('событие на соседнем входе: одинаковые поля разных событий и вложенный вызов — у своей операции (T4)', () => {
+  // amount есть у обоих событий, изменился только у Settled
+  const own = payDiff(PART, [['@eventField(Settled, "amount", "self.total")', '@eventField(Settled, "amount", "self.total + 1")'], ['paid: "self.paid + input.amount", note', 'paid: "self.paid + input.amount + 1", note']], 'neighbours', SETTLED);
+  assert.deepEqual(eventsSeen(own.m), [['Settled.amount', 'Invoice.Pay', 'neighbours']]);
+  // Accept вызывает PayByInsurance: различие — у вызванной команды, у Pay — только возможное
+  const nested = payDiff(DESK, [['set: #{ paid: "self.total", note: "\'полная\'" }, emits: #["Paid", "Settled"]', 'set: #{ paid: "self.total", note: "\'полная\'" }, emits: #["Settled"]'], MOMENTS[1]!], 'neighbours', SETTLED);
+  assert.deepEqual(eventsSeen(nested.m), [['Paid', 'Invoice.Pay', 'possible'], ['Paid', 'Invoice.PayByInsurance', 'scenarios']]);
+  assert.ok(nested.m.moments[1].seen.neighbours > 0 && nested.m.moments[0].seen.neighbours === 0);
+});
+test('отказ в одной из версий — не изменение публикации; перестановка событий — не новое значение (T4)', () => {
+  const { m } = payDiff(CASH, [['  @by(Actor.Boss) @from(PayStatus.Open) @forbidden(PayStatus.Part, Closed)', '  @by(Actor.System) @from(PayStatus.Open) @forbidden(PayStatus.Part, Closed)'], ...NOT_SETTLED], 'scenarios', SETTLED);
+  assert.deepEqual([m.rights.map((r: any) => [r.operation, r.seen.level]), eventsSeen(m)], [[['Invoice.Pay', 'scenarios']], [['Settled', 'Invoice.Pay', 'possible']]]);
+  const e = (name: string, amount: number) => ({ name, data: { amount } });
+  assert.deepEqual(eventChanges([e('A', 1), e('B', 2)], [e('B', 2), e('A', 1)]), [{ event: 'A', kind: 'order' }]);
+  assert.deepEqual(eventChanges([e('A', 1), e('A', 2)], [e('A', 2), e('A', 1)]), [{ event: 'A', kind: 'order' }]);
+  assert.deepEqual(eventChanges([e('A', 1), e('A', 2)], [e('A', 1), e('A', 3), e('B', 1)]), [{ event: 'A', kind: 'data', field: 'amount' }, { event: 'B', kind: 'appeared' }]);
+  assert.deepEqual(eventChanges([e('A', 1)], [e('A', 1), e('A', 1)]), [{ event: 'A', kind: 'count' }]);
 });
 
 // ---------- индексы, CHECK, SQL-дополнения, переименования, выпущенные файлы (этап E) ----------

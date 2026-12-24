@@ -47,6 +47,7 @@ export type Finding = {
   mutant?: string[];   // --mutants: исход мутанта на той же последовательности
   differ?: string;     // --mutants: первое различие модели и мутанта
   kind?: string;       // мутант с key (diff): вид различия — ключ находки
+  steps?: [Step, Step];   // мутант с key (diff): шаг различия у модели и мутанта
   data?: PropertyData; // --property: записи до цепочки и после нарушения
   given?: Dict;        // связанные записи (план 1.17, D6): given сценария с изменённым полем — как в файле
 };
@@ -215,7 +216,8 @@ function draftOf(ir: IR, raw: Dict | undefined, sc: CommandScenario, seq: Move[]
 // names — как назвать две модели в тексте различия (diff: «текущая», «база»), flip — мутант в тексте первым; key — различия, которые считаются разными
 // находками (diff: команда, исходы шага и место записи), без key — одна находка на мутанта
 export type Mutant = { id: string; description: string; ir: IR; n?: number; names?: [string, string]; flip?: boolean; key?: (d: MutantDifference, seq: Move[]) => string };
-export type MutantDifference = { step: number; text: string; mutant: string[]; model: string[]; path?: string };
+// steps — сам шаг различия у модели и у мутанта, если он выполнен в обеих
+export type MutantDifference = { step: number; text: string; mutant: string[]; model: string[]; path?: string; steps?: [Step, Step] };
 export type Options = { seed: number; budget: number; depth: number; command?: string; scenario?: string; go?: boolean; mutant?: Mutant; type?: string;
   properties?: PropertyCheck;   // --property: межагрегатные свойства
   first?: boolean };   // хватит первой находки (coverage --find)
@@ -232,7 +234,7 @@ export function mutantDiff(ir: IR, m: Mutant, sc: CommandScenario, point: Source
   if (!r.steps || !x.steps) return;
   for (const [i, st] of r.steps.entries()) {
     const d = difference(comparable(ir, st as unknown as Dict, false), comparable(ir, x.steps[i] as unknown as Dict, false));
-    if (d) return { step: i + 1, text: `шаг ${i + 1}: ${d.path}: ${m.flip ? `${b} ${show(d.actual)} → ${a} ${show(d.expected)}` : `${a} ${show(d.expected)} → ${b} ${show(d.actual)}`}`, mutant: x.outcome, model: r.outcome, path: placeOf(d.path) };
+    if (d) return { step: i + 1, text: `шаг ${i + 1}: ${d.path}: ${m.flip ? `${b} ${show(d.actual)} → ${a} ${show(d.expected)}` : `${a} ${show(d.expected)} → ${b} ${show(d.actual)}`}`, mutant: x.outcome, model: r.outcome, path: placeOf(d.path), ...(!st.error && !x.steps[i].error ? { steps: [st, x.steps[i]] as [Step, Step] } : {}) };
   }
 }
 
@@ -372,7 +374,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
         const at = min.sequence[dd.step - 1];
         const f: Finding = { scenario: sc.id, command: `${ownerOf(ir, at.command)}.${at.command}`, guarantee: { kind: 'mutant', id: m.id, text: `мутант отличим: ${m.description} (${m.id})` },
           step: dd.step, changed: min.changed, sequence: min.sequence, outcome: again.outcome, mutant: dd.mutant, differ: dd.text,
-          also: prior ? prior.also + 1 : 0, draft: '', ...(flowStep ? { flowStep } : {}), ...(m.key ? { kind } : {}) };
+          also: prior ? prior.also + 1 : 0, draft: '', ...(flowStep ? { flowStep } : {}), ...(m.key ? { kind, steps: dd.steps } : {}) };
         f.draft = draftOf(ir, raw, sc, f.sequence, f, m.n ?? 1, target, flowStep);
         if (prior) findings[findings.indexOf(prior)] = f; else findings.push(f);
         seen.set(key, f);
@@ -413,7 +415,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
         const key = `mutant\u0000${m.id}\u0000${kind}`, prior = seen.get(key);
         if (prior) { prior.also++; continue; }
         const f: Finding = { scenario: sc.id, command: `${type}.${sc.when.command}`, guarantee: { kind: 'mutant', id: m.id, text: `мутант отличим: ${m.description} (${m.id})` },
-          step: d.step, changed: v.changed, sequence: seq, outcome: r.outcome, mutant: d.mutant, differ: d.text, also: 0, draft: '', given: rawGiven, ...(m.key ? { kind } : {}) };
+          step: d.step, changed: v.changed, sequence: seq, outcome: r.outcome, mutant: d.mutant, differ: d.text, also: 0, draft: '', given: rawGiven, ...(m.key ? { kind, steps: d.steps } : {}) };
         f.draft = draftOf(ir, raw2, sc2, seq, f, m.n ?? 1, target);
         findings.push(f); seen.set(key, f);
         continue;

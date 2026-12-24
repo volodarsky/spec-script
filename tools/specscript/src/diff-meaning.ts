@@ -5,7 +5,7 @@
 //   seen: scenarios — изменение видно в сценариях (наблюдение отличается именно этим); neighbours — на соседних входах;
 //   possible — модели разные, но ни один вход этого не показал: возможное влияние, а не доказанное.
 import { isDeepStrictEqual } from 'node:util';
-import type { Behavior } from './diff-behavior.ts';
+import { dataChanged, evidenceOf, type Behavior } from './diff-behavior.ts';
 import { stepKey, type LoadedScenarios, type Ran } from './check.ts';
 import { branchesOf, createsOf, ownerOf, viewOwnerOf, type IR } from './lib.ts';
 import { branchEmissions, eventFieldSources } from './events.ts';
@@ -23,7 +23,7 @@ export type EventMoment = { event: string; operation: string; kind: 'added' | 'r
 export type EventField = { event: string; field: string; operation: string; removed: string[]; added: string[]; seen: Seen };
 export type Meaning = { rights: RightsChange[]; fields: FieldMeaning[]; moments: EventMoment[]; eventFields: EventField[] };
 
-type Changed = At & { before: unknown; after: unknown };
+type Changed = At & { before: unknown; after: unknown; ran?: { base: Ran[]; current: Ran[] } };
 // запись набора: как показать (от короткого текста к подробному) и ветки операции, где она действует
 type Entry = { texts: string[]; branches: Set<number> };
 type Bag = Map<string, Entry>;   // каноническая запись ->
@@ -177,9 +177,17 @@ export function meaningDiff(base: IR, ir: IR, files: LoadedScenarios[], changed:
   };
   // Различие — от этого изменения, если сценарий прошёл изменённую ветку этой операции (сам или вложенным вызовом) и из
   // изменений того же поля или события прошёл только его. Прошёл несколько — которое из них видно, не установить
+  // соседний вход — то же наблюдение, что и у сценария, и то же правило отнесения; шаг, который не выполнен хотя бы в
+  // одной версии, о полях и событиях ничего не говорит
+  const nearBy = (hit: (c: Changed, op: string) => boolean) => (d: Behavior['differences'][number]) => {
+    const e = evidenceOf(d);
+    return !!e && hit({ scenario: d.scenario, ...e }, d.command);
+  };
+  const both = (hit: (c: Changed, op: string) => boolean): Seen => seen(hit, nearBy(hit));
   type Delta = ReturnType<typeof delta>;
   const ranIn = (c: Changed, op: string, d: Delta): boolean => {
     const key = c.step === undefined ? c.scenario : stepKey(c.scenario, c.step);
+    if (c.ran) return c.ran.base.some(r => r.operation === op && d.was.has(r.branch)) || c.ran.current.some(r => r.operation === op && d.now.has(r.branch));
     if (!executed) return operations.get(`${c.scenario}|${c.step ?? ''}`) === op;
     const hit = (m: ReadonlyMap<string, Ran[]>, branches: Set<number>) => (m.get(key) ?? []).some(r => r.operation === op && branches.has(r.branch));
     return hit(executed.base, d.was) || hit(executed.current, d.now);
@@ -198,7 +206,7 @@ export function meaningDiff(base: IR, ir: IR, files: LoadedScenarios[], changed:
   const ra = rights(base), rb = rights(ir), out: Meaning = { rights: [], fields: [], moments: [], eventFields: [] };
   const errorOf = (x: unknown) => (x as any)?.error as string | undefined;
   const refusal = (op: string, errors: Set<string>) => seen((c, o) => o === op && errorOf(c.before) !== errorOf(c.after) && [c.before, c.after].some(x => errors.has(errorOf(x) ?? '')),
-    d => d.command === op && [...d.base, ...d.current].some(x => [...errors].some(e => x === `отказ ${e}`)));
+    d => { const a = d.base[d.step - 1], b = d.current[d.step - 1]; return d.command === op && a !== b && [a, b].some(x => [...errors].some(e => x === `отказ ${e}`)); });
   for (const op of keys(ra.roles, rb.roles)) {
     if (!inBoth(op)) continue;   // операция появилась или исчезла целиком — об этом разделы переходов и API
     const a = ra.roles.get(op)!, b = rb.roles.get(op)!, removed = a.filter(x => !b.includes(x)), added = b.filter(x => !a.includes(x));
@@ -225,22 +233,20 @@ export function meaningDiff(base: IR, ir: IR, files: LoadedScenarios[], changed:
       .filter(s => (s.source === 'field' || s.source === 'derived') && carried.has(`${s.about}.${s.name ?? s.field}`)).map(s => `${s.event}.${s.field}`))))];
     out.fields.push({ field, operation: op, kind: kind(va.get(key), vb.get(key)), sameType: isDeepStrictEqual(x, y), removed: d.removed, added: d.added,
       affects: { derived, invariants: names(['invariant', 'check']), operations: names(['command', 'view', 'read']), events },
-      seen: seen((c, o) => { const a = valuesIn(c.before, t, f, o), b = valuesIn(c.after, t, f, o); return !!a && !!b && !isDeepStrictEqual(a, b) && mine(c); },
-        b => (!op || b.command === op) && new RegExp(`\\b${f}\\b`).test(b.differ.split(': ').slice(0, 2).join(': '))) });
+      seen: both((c, o) => { const a = valuesIn(c.before, t, f, o), b = valuesIn(c.after, t, f, o); return !!a && !!b && !isDeepStrictEqual(a, b) && mine(c); }) });
   }
 
   // ---------- события: когда и с чем ----------
-  const eventsIn = (x: any, event: string) => (x && !x.error ? (x.events ?? []).filter((e: any) => e.name === event) : []);
+  // отказ в одной из версий — изменение прав или проверок, а не публикации
+  const published = (c: Changed, event: string) => [c.before, c.after].every((x: any) => x && !x.error && !x.ensures)
+    ? [c.before, c.after].map((x: any) => (x.events ?? []).filter((e: any) => e.name === event)) : undefined;
   const ma = moments(base), mb = moments(ir);
   const dm = deltasOf(ma, mb);
-  // у операции изменилось одно событие — различие событий на соседнем входе от него; несколько — то, что названо
-  const near = (op: string, event: string, m: Map<string, Delta>) => (b: Behavior['differences'][number]) => b.command === op && /\bevents\b/.test(b.differ)
-    && (b.differ.includes(event) || new Set([...m.keys()].filter(k => k.endsWith(`|${op}`)).map(k => k.split('|')[0])).size === 1);
   for (const [key, d] of dm) {
     const [event, op] = key.split('|'), mine = only(dm, event, op);
     if (!base.events?.[event] || !ir.events?.[event] || !inBoth(op)) continue;
     out.moments.push({ event, operation: op, kind: kind(ma.get(key), mb.get(key)), removed: d.removed, added: d.added,
-      seen: seen(c => eventsIn(c.before, event).length !== eventsIn(c.after, event).length && mine(c), near(op, event, dm)) });
+      seen: both(c => { const p = published(c, event); return !!p && p[0]!.length !== p[1]!.length && mine(c); }) });
   }
   const ea = eventValues(base), eb = eventValues(ir);
   // нового или исчезнувшего поля и публикации касаются другие разделы
@@ -248,8 +254,7 @@ export function meaningDiff(base: IR, ir: IR, files: LoadedScenarios[], changed:
   for (const [key, d] of de) {
     const [event, field, op] = key.split('|'), mine = only(de, `${event}|${field}`, op);
     out.eventFields.push({ event, field, operation: op, removed: d.removed, added: d.added,
-      seen: seen(c => { const a = eventsIn(c.before, event), b = eventsIn(c.after, event); return mine(c) && a.length > 0 && a.length === b.length && !isDeepStrictEqual(a.map((e: any) => e.data?.[field]), b.map((e: any) => e.data?.[field])); },
-        b => b.command === op && /\bevents\b/.test(b.differ) && b.differ.includes(field)) });
+      seen: both(c => { const p = published(c, event); return !!p && dataChanged(p[0]!, p[1]!, field) && mine(c); }) });
   }
   return out;
 }

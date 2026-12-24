@@ -148,4 +148,4 @@ export const partial = (got: any, want: any): boolean => Array.isArray(want) ? A
 
 // адрес базы — без пароля: журналы процессов попадают в отчёт
 // пароль базы и токены (JWT) — не в журнал и не в отчёт
-export const redact = (s: string) => s.replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]*/g, '***').replace(/(postgres(?:ql)?:\/\/[^:@/\s]*):[^@/\s]*@/g, '$1:***@');
+export const redact = (s: string) => s.replace(/\b([\w-]*(?:_session|client_secret|password))=[^;&\s"]+/gi, '$1=***').replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]*/g, '***').replace(/(\b[a-z][\w+.-]*:\/\/[^:@/\s]*):[^@/\s]*@/gi, '$1:***@');

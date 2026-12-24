@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { mismatch, replayOf, reportProblem, verdict, type RunFacts, type RunReport } from './e2e-verdict.ts';
 import { partial, plainValue, redact, scenarioStatus, stepStatus, summarize, type Observation, type ScenarioResult, type Status, type StepResult } from './e2e-plan.ts';
 
 const TOOLS = resolve(dirname(fileURLToPath(import.meta.url)), '..'), VET = resolve(TOOLS, '../../examples/vetclinic');
@@ -42,12 +43,85 @@ test('e2e: доля прошедших — среди применимых, пу
   assert.equal(summarize(9, [of('not_applicable')]).passedShare, null);
 });
 
+// ---------- единый итог (T1–T3) ----------
+const result = (id: string, status: Status, extra: Partial<ScenarioResult> = {}): ScenarioResult => ({ id, title: id, source: { file: 'f' }, status, required: status !== 'not_applicable', repeat: '', durationMs: 0,
+  steps: status === 'passed' || status === 'failed' || status === 'partial' ? [{ step: 1, operation: 'A', transport: 'network', status, requests: [], observations: seen(status === 'partial' ? 'passed' : status, ...(status === 'partial' ? ['skipped' as const] : [])) }] : [], ...extra });
+const facts = (scenarios: ScenarioResult[], extra: Partial<RunFacts> = {}): RunFacts => ({ full: true, scenarios, interrupted: false, cleanup: { status: 'done' }, ...extra });
+const saved = (x: RunFacts, extra: Partial<RunReport> = {}): RunReport => ({ schemaVersion: 2, model: 'm', scenariosHash: 's', tools: 't', environment: { transport: 'tcp' }, outcome: verdict(x),
+  selection: x.full ? { full: true } : { full: false, ids: x.scenarios.map(s => s.id) }, run: { id: 'r', startedAt: '', durationMs: 0, interrupted: x.interrupted, cleanup: x.cleanup, args: [], ...(x.stopped && { stopped: x.stopped }), code: 'c' },
+  layers: { http: summarize(x.full ? x.scenarios.length : 99, x.scenarios) }, scenarios: x.scenarios, ...(x.access && { access: x.access }), ...(x.delivery && { delivery: x.delivery }), ...extra });
+const ok = result('a', 'passed'), halt = (id: string, why: string) => result(id, 'skipped', { reason: why });
+
+test('e2e: итог один — сбой окружения, общей проверки, прерывание и уборка не скрыты успехом сценариев (T1)', () => {
+  const of = (x: RunFacts) => { const v = verdict(x); return [v.status, ...v.reasons.map(r => `${r.phase} ${r.code}`)]; };
+  assert.deepEqual(of(facts([ok, result('n', 'not_applicable')])), ['passed']);
+  assert.deepEqual(of(facts([halt('a', 'окружение не запустилось')], { stopped: { phase: 'prepare', message: 'нет адаптера' } })), ['failed', 'prepare e2e.environment', 'scenario e2e.incomplete']);
+  assert.deepEqual(of(facts([ok], { access: [{ check: 'вход', status: 'failed' }], delivery: [{ check: 'авария', status: 'failed' }] })), ['failed', 'access e2e.failed', 'delivery e2e.failed']);
+  assert.deepEqual(of(facts([ok], { interrupted: true })), ['failed', 'run e2e.environment']);
+  assert.deepEqual(of(facts([ok], { cleanup: { status: 'failed', reason: 'база' } })), ['failed', 'cleanup e2e.environment']);
+  assert.deepEqual(of(facts([ok, result('b', 'partial')])), ['incomplete', 'scenario e2e.incomplete']);
+  assert.deepEqual(of(facts([ok, result('b', 'partial', { required: false })])), ['passed']);
+  // пропуск общей проверки — пробел только у полного прогона
+  const skipped = [{ check: 'вход', status: 'skipped', reason: 'нет сценария' }];
+  assert.deepEqual([of(facts([ok], { access: skipped }))[0], of(facts([ok], { access: skipped, full: false }))[0]], ['incomplete', 'passed']);
+});
+
+test('e2e: выполнять нечего — явная выборка не проходит, у каталога и пропущенного прогона итог неполный (T2)', () => {
+  const none = result('n', 'not_applicable', { reason: 'участник System' });
+  assert.deepEqual(verdict(facts([none], { full: false })).reasons.map(r => [r.code, /n — участник System/.test(r.message)]), [['e2e.emptySelection', true]]);
+  assert.deepEqual([verdict(facts([none])).status, verdict(facts([none, ok], { full: false })).status], ['incomplete', 'passed']);
+  assert.equal(verdict(facts([result('x', 'skipped', { required: false, reason: 'зависит от времени' })], { full: false })).status, 'incomplete');
+});
+
+test('e2e --replay: план — по причине сбоя, полный прогон остаётся полным (T3)', () => {
+  const plan = (x: RunFacts, extra = {}) => replayOf(saved(x, extra));
+  const stop = { stopped: { phase: 'prepare' as const, message: 'нет адаптера' } }, bad = result('b', 'failed');
+  assert.deepEqual(plan(facts([ok])), { none: true });
+  assert.deepEqual(plan(facts([ok, bad])), { ids: ['b'] });
+  assert.deepEqual(plan(facts([bad])), {});   // не прошли все — это снова весь каталог
+  assert.deepEqual(plan(facts([halt('a', 'окружение не запустилось'), halt('b', 'окружение не запустилось')], stop)), {});
+  assert.deepEqual(plan(facts([halt('a', 'окружение не запустилось')], { ...stop, full: false })), { ids: ['a'] });
+  // прерван между сценариями: прошедший не повторяется, незавершённый — да, даже необязательный
+  assert.deepEqual(plan(facts([ok, halt('b', 'прогон прерван'), result('c', 'skipped', { reason: 'прогон прерван', required: false })], { interrupted: true })), { ids: ['b', 'c'] });
+  assert.deepEqual(plan(facts([ok], { interrupted: true })), {});   // прерван на общих проверках
+  assert.deepEqual(plan(facts([ok, result('b', 'passed')], { delivery: [{ check: 'авария', status: 'failed' }] })), {});
+  assert.deepEqual(plan(facts([ok, result('b', 'error'), halt('c', 'прогон остановлен: x')], { stopped: { phase: 'scenario', message: 'x' } })), { ids: ['b', 'c'] });
+  assert.match((plan(facts([ok], { cleanup: { status: 'failed', reason: 'база spec_x' } })) as any).impossible, /база spec_x/);
+  assert.deepEqual(plan(facts([ok, bad], { cleanup: { status: 'failed', reason: 'база' } })), { ids: ['b'], left: 'база' });
+});
+
+test('e2e: отчёт при чтении — противоречия, повтор id и чужой формат названы; формат 1 читается, сбой в нём виден (T1)', () => {
+  const good = saved(facts([ok, result('b', 'failed')]));
+  assert.equal(reportProblem(good), undefined);
+  const wrong = (edit: (r: any) => void) => { const r = structuredClone(good); edit(r); return reportProblem(r) ?? ''; };
+  assert.match(wrong(r => { r.schemaVersion = 3; }), /формат отчёта 3/);
+  assert.match(wrong(r => { r.scenarios[1].id = 'a'; }), /записан дважды/);
+  assert.match(wrong(r => { r.scenarios[1].status = 'ок'; }), /записан неверно/);
+  assert.match(wrong(r => { r.layers.http.statuses.passed = 2; }), /сводка не сходится/);
+  assert.match(wrong(r => { r.outcome.status = 'passed'; }), /не сходится с деталями/);
+  assert.match(wrong(r => { delete r.outcome; }), /нет итога/);
+  for (const x of [null, [], {}, { schemaVersion: 2 }]) assert.ok(reportProblem(x));
+  const { outcome: _o, selection: _s, ...rest } = saved(facts([halt('a', 'окружение не запустилось')])), v1 = { ...rest, schemaVersion: 1 } as RunReport;
+  assert.equal(reportProblem(v1), undefined);
+  assert.deepEqual(replayOf(v1), {});
+  const quiet = { ...rest, schemaVersion: 1, environment: { transport: 'tcp', auth: 'oidc' }, scenarios: [ok], layers: { http: summarize(1, [ok]) } } as RunReport;
+  assert.deepEqual([replayOf(quiet), replayOf({ ...quiet, access: [] })], [{}, { none: true }]);   // вход должен был проверяться, но не проверен
+});
+
+test('e2e: отчёт о другом кандидате — модель, сценарии, инструменты или код; условия прогона не в счёт (T1)', () => {
+  const now = { model: 'm', scenarios: 's', tools: 't', code: 'c' }, r = saved(facts([ok]));
+  assert.deepEqual(mismatch({ ...r, environment: { transport: 'browser', auth: 'oidc' } }, now), {});
+  for (const [k, re] of [['model', /модели/], ['scenarios', /сценарии/], ['tools', /инструментами/], ['code', /код проекта/]] as const) assert.match(mismatch(r, { ...now, [k]: 'x' }).stale!, re);
+  assert.ok(mismatch(r, { ...now, code: undefined }).unsure);
+});
+
 test('e2e: сравнение значений — большие целые точно, null и нет поля — одно, строки списка — перечисленные поля', () => {
   assert.deepEqual(plainValue({ a: 9007199254740993n, b: null, c: [1, null] }), { a: '9007199254740993', c: ['1', null] });
   assert.ok(partial([{ id: '1', sum: '5', extra: 1 }], [{ sum: 5 }]));
   assert.ok(!partial([{ sum: 5 }, { sum: 6 }], [{ sum: 5 }]));
   assert.ok(!partial(undefined, []));
   assert.equal(redact('dial postgres://spec:secret@localhost:5/x failed'), 'dial postgres://spec:***@localhost:5/x failed');
+  assert.equal(redact('http://admin:secret@h/x password=secret&a=1 vet_session=abc;'), 'http://admin:***@h/x password=***&a=1 vet_session=***;');
   assert.equal(redact('токен eyJhbGciOi.eyJzdWIi.c2ln_x не принят'), 'токен *** не принят');
 });
 
@@ -232,29 +306,75 @@ test('e2e --merge: матрица отчётов — числа из JSON, ус�
     base.scenarios.forEach((s: any, i: number) => { s.status = i < 7 ? all[i] : 'passed'; });
     base.scenarios[0].title = '</script><b>x</b>';
     base.layers.http = summarize(base.scenarios.length, base.scenarios);
-    const save = (name: string, r: any) => { mkdirSync(join(dir, name), { recursive: true }); writeFileSync(join(dir, name, 'e2e.json'), JSON.stringify(r)); };
+    delete base.run.stopped;
+    const settled = (r: any) => ({ ...r, outcome: verdict({ full: r.selection.full, scenarios: r.scenarios, interrupted: false, cleanup: r.run.cleanup }) });
+    const save = (name: string, r: any) => { mkdirSync(join(dir, name), { recursive: true }); writeFileSync(join(dir, name, 'e2e.json'), JSON.stringify(r.schemaVersion === 2 ? settled(r) : r)); };
     save('a', base);
     save('oidc', { ...base, environment: { ...base.environment, auth: 'oidc' }, scenarios: base.scenarios.slice(1, 3), layers: { http: summarize(base.scenarios.length, base.scenarios.slice(1, 3)) } });
     save('old', { ...base, scenariosHash: 'другой' });
     const r = spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', '--strict', '--json', ...['a', 'oidc', 'old'].flatMap(x => ['--merge', join(dir, x)]), '--report-dir', join(dir, 'm')], { cwd: VET, encoding: 'utf8', env });
     const d = JSON.parse(r.stdout), html = readFileSync(join(dir, 'm/e2e.html'), 'utf8');
     assert.equal(r.status, 1);
-    assert.deepEqual(d.diagnostics.map((x: any) => x.code), ['e2e.incomplete', 'e2e.failed', 'e2e.strict']);
-    assert.deepEqual(d.result.failed, base.scenarios.slice(1, 3).map((s: any) => s.id));
+    assert.deepEqual(d.diagnostics.map((x: any) => x.code), ['e2e.incomplete', 'e2e.failed', 'e2e.incomplete', 'e2e.strict', 'e2e.strict']);
+    const broken = [1, 2, 5].map(i => base.scenarios[i].id);
+    assert.deepEqual(d.result.failed, broken);
     assert.deepEqual(d.result.scenarios[1].statuses, ['failed', 'failed']);
     assert.equal(d.result.passed, base.scenarios.length - 6);
     // повтор: те же сценарии и условия; другой набор сценариев и отчёт без условий — отказ до запуска
     const replay = (dir: string) => { const r = spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', '--replay', dir, '--json'], { cwd: VET, encoding: 'utf8', env: { ...env, SPEC_PG_URL: 'postgres://u:p@127.0.0.1:1/x' } }); return JSON.parse(r.stdout); };
-    assert.deepEqual(replay(join(dir, 'a')).result.scenarios.map((s: any) => s.id), base.scenarios.slice(1, 3).map((s: any) => s.id));
+    const open = base.scenarios.filter((s: any, i: number) => [1, 2, 5].includes(i) || [3, 4].includes(i) && s.required).map((s: any) => s.id);
+    assert.deepEqual(replay(join(dir, 'a')).result.scenarios.map((s: any) => s.id), open);
     assert.deepEqual([replay(join(dir, 'old'))].map(x => [x.diagnostics[0].code, /изменились сценарии/.test(x.diagnostics[0].message)]), [['e2e.snapshot', true]]);
     save('early', { ...base, run: { ...base.run, args: undefined } });
     assert.match(replay(join(dir, 'early')).diagnostics[0].message, /нет условий прогона/);
     const page = JSON.parse(/<script type="application\/json" id="data">(.*?)<\/script>/s.exec(html)![1]);
     assert.deepEqual(page.columns.map((c: any) => c.name), ['сеть', 'сеть + Keycloak', 'сеть']);
     assert.deepEqual(page.columns[0].layer, base.layers.http);
-    assert.deepEqual(page.columns[2].scenarios, []);
+    assert.equal(page.columns[2].scenarios.length, base.scenarios.length);   // прежний отчёт виден, но не учтён
     assert.match(page.columns[2].stale, /сценарии/);
     assert.ok(!html.includes('</script><b>'));
     assert.equal(page.columns[0].scenarios[0].title, '</script><b>x</b>');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// Контрпримеры плана 1.34: отсутствие адаптера, внутренняя операция и пустой повтор раньше давали код 0
+test('e2e: сбой запуска виден при объединении и повторе, пустая выборка — ошибка; база не нужна (T1–T3)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'specscript-e2e-verdict-'));
+  const run = (args: string[], vars = {}) => new Promise<{ code: number | null; d: any }>(res => {
+    const p = spawn(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', ...args, '--json'], { cwd: VET, env: { ...env, SPEC_PG_URL: 'postgres://u:p@127.0.0.1:1/x', ...vars } }); let out = '';
+    p.stdout.on('data', d => { out += d; }); p.stderr.resume(); p.on('close', code => res({ code, d: JSON.parse(out) }));
+  });
+  const codes = (x: { d: any }) => x.d.diagnostics.map((y: any) => y.code), at = (x: string) => join(dir, x), html = (x: string) => readFileSync(join(at(x), 'e2e.html'), 'utf8');
+  try {
+    const [failed, internal, listed, lost] = await Promise.all([run(['--scenario', 'inv/pay-part', '--ui', './нет-адаптера.mjs', '--strict', '--report-dir', at('failed')]),
+      run(['--scenario', 'appt/expired-requests', '--report-dir', at('internal')]), run(['--scenario', 'appt/expired-requests', '--list']), run(['--merge', at('нет'), '--report-dir', at('m')])]);
+    assert.deepEqual([failed.code, failed.d.result.outcome.status, failed.d.result.outcome.reasons[0].phase], [1, 'failed', 'prepare']);
+    assert.deepEqual([internal.code, codes(internal), internal.d.result.layers.http.passedShare], [1, ['e2e.emptySelection'], null]);
+    assert.match(internal.d.diagnostics[0].message, /appt\/expired-requests — .*System/);
+    assert.equal(internal.d.result.environment.schema, undefined);   // до базы дело не дошло
+    assert.deepEqual([listed.code, codes(lost)], [0, ['cli.option']]);
+    // те же файлы, разные итоги: успешный отчёт, неполный, прежний формат, другой код
+    const base = JSON.parse(readFileSync(join(at('failed'), 'e2e.json'), 'utf8')), done = result('inv/pay-part', 'passed');
+    const save = (name: string, x: RunFacts, extra: Partial<RunReport> = {}) => { mkdirSync(at(name), { recursive: true }); const { access: _a, delivery: _d, ...r } = saved(x);
+      writeFileSync(join(at(name), 'e2e.json'), JSON.stringify({ ...r, model: base.model, scenariosHash: base.scenariosHash, tools: base.tools, ...(x.delivery && { delivery: x.delivery }), run: { ...r.run, code: base.run.code }, ...extra })); };
+    const part = { full: false };
+    save('good', facts([done], part)); save('kafka', facts([done], { ...part, delivery: [{ check: 'авария', status: 'failed' }] })); save('leak', facts([done], { ...part, cleanup: { status: 'failed', reason: 'база' } }));
+    save('gap', facts([result('inv/pay-part', 'partial')], part)); save('old', facts([done], part), { model: 'другая' });
+    const merge = (name: string, strict: boolean, ...xs: string[]) => run([...xs.flatMap(x => ['--merge', at(x)]), ...(strict ? ['--strict'] : []), '--report-dir', at(name)]);
+    const cases: [string, string[], number, number, string][] = [['ok', ['good'], 0, 0, 'passed'], ['env', ['good', 'failed'], 1, 1, 'failed'], ['checks', ['good', 'kafka'], 1, 1, 'failed'], ['clean', ['leak'], 1, 1, 'failed'],
+      ['gaps', ['gap'], 0, 1, 'incomplete'], ['stale', ['old'], 1, 1, 'failed'], ['mixed', ['good', 'old'], 0, 1, 'incomplete'], ['absent', ['good', 'пропал'], 1, 1, 'failed']];
+    const got = await Promise.all(cases.flatMap(([n, xs]) => [merge(n, false, ...xs), merge(n + '-strict', true, ...xs)]));
+    for (const [i, [name, , plain, strict, status]] of cases.entries()) {
+      const [a, b] = [got[2 * i]!, got[2 * i + 1]!];
+      assert.deepEqual([a.code, b.code, a.d.result.outcome.status, b.d.result.outcome.status], [plain, strict, status, status], `${name}: ${JSON.stringify(a.d.diagnostics)}`);
+      assert.match(html(name), { passed: /<h1>.*>пройден</, failed: /<h1>.*не пройден</, incomplete: /<h1>.*проверено не полностью</ }[status]!);
+    }
+    assert.match(html('env'), /нет-адаптера/);
+    assert.match(html('absent'), /Нет отчёта: .*пропал/);
+    assert.deepEqual([got[2]!.d.result.passed, got[2]!.d.result.passedAll, got[2]!.d.result.failedRuns], [1, 0, [at('failed')]]);
+    // повтор: адаптера всё ещё нет — тот же сбой, строгость и выборка исходные
+    const [again, fine, own, bare] = await Promise.all([run(['--replay', at('failed'), '--report-dir', at('again')]), run(['--replay', at('good')]), run(['--replay', at('failed'), '--report-dir', at('failed')]), run(['--replay', at('internal')])]);
+    assert.deepEqual([again.code, again.d.strict, again.d.result.selection, again.d.result.run.replayOf], [1, true, { full: false, ids: ['inv/pay-part'] }, base.run.id]);
+    assert.deepEqual([fine.code, fine.d.result.replayed, codes(own), codes(bare)], [0, 0, ['cli.option'], ['e2e.emptySelection']]);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
