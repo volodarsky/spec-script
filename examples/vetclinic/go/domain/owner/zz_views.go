@@ -90,6 +90,21 @@ func findOwnersAfter(s string) (*Owner, error) {
 }
 
 func (s *OwnerService) FindOwners(ctx context.Context, actor Actor, in FindOwnersInput, page specrt.Page) (specrt.PageOf[*Owner], error) {
+	res, next, err := s.findOwnersRows(ctx, actor, in, &page)
+	if err != nil {
+		return specrt.PageOf[*Owner]{}, err
+	}
+	return specrt.PageOf[*Owner]{Items: res, Cursor: next}, nil
+}
+
+// FindOwnersAll — FindOwners целиком, без страниц (выгрузка в impl/).
+func (s *OwnerService) FindOwnersAll(ctx context.Context, actor Actor, in FindOwnersInput) ([]*Owner, error) {
+	res, _, err := s.findOwnersRows(ctx, actor, in, nil)
+	return res, err
+}
+
+// findOwnersRows — строки FindOwners: страница и курсор следующей; page — nil: все строки.
+func (s *OwnerService) findOwnersRows(ctx context.Context, actor Actor, in FindOwnersInput, page *specrt.Page) ([]*Owner, string, error) {
 	var res []*Owner
 	var next string
 	err := s.UOW.Do(ctx, func(st Store) error {
@@ -104,19 +119,22 @@ func (s *OwnerService) FindOwners(ctx context.Context, actor Actor, in FindOwner
 		// значения условий для SQL (Postgres): input.q
 		q := FindOwnersQuery{In: in, Args: []any{specrt.SQLArg(in.Q)}, Exact: true}
 		// страница: после записи из курсора, не больше limit; кандидатов — на одного больше (есть ли следующая)
-		if page.Sort != "" {
-			return specrt.Invalid("sort", "sortFixed")
+		var after *Owner
+		limit := 0 // 0 — все
+		if page != nil {
+			var err error
+			if page.Sort != "" {
+				return specrt.Invalid("sort", "sortFixed")
+			}
+			q.Sort = []specrt.SortKey{{Field: "name"}} // @orderBy
+			if after, err = findOwnersAfter(page.After); err != nil {
+				return err
+			}
+			if limit, err = specrt.PageLimit(page.Limit, 20, 100); err != nil {
+				return err
+			}
+			q.After, q.Limit = after, limit+1
 		}
-		q.Sort = []specrt.SortKey{{Field: "name"}} // @orderBy
-		after, err := findOwnersAfter(page.After)
-		if err != nil {
-			return err
-		}
-		limit, err := specrt.PageLimit(page.Limit, 20, 100)
-		if err != nil {
-			return err
-		}
-		q.After, q.Limit = after, limit+1
 		var picked []*Owner
 		for {
 			xs, more, err := st.Owners().FindOwners(ctx, q)
@@ -129,14 +147,14 @@ func (s *OwnerService) FindOwners(ctx context.Context, actor Actor, in FindOwner
 					picked = append(picked, x)
 				}
 			}
-			if !more || len(xs) == 0 || len(picked) > limit {
+			if !more || len(xs) == 0 || limit > 0 && len(picked) > limit {
 				break
 			}
 			q.After = xs[len(xs)-1]
 		}
 		slices.SortFunc(picked, cmpFindOwners)
 		next = ""
-		if len(picked) > limit {
+		if limit > 0 && len(picked) > limit {
 			picked = picked[:limit]
 			next = FindOwnersCursor(picked[limit-1])
 		}
@@ -146,46 +164,5 @@ func (s *OwnerService) FindOwners(ctx context.Context, actor Actor, in FindOwner
 	if res == nil {
 		res = []*Owner{}
 	}
-	return specrt.PageOf[*Owner]{Items: res, Cursor: next}, err
-}
-
-// FindOwnersAll — FindOwners целиком, без страниц (выгрузка в impl/).
-func (s *OwnerService) FindOwnersAll(ctx context.Context, actor Actor, in FindOwnersInput) ([]*Owner, error) {
-	var res []*Owner
-	err := s.UOW.Do(ctx, func(st Store) error {
-		if !specrt.OneOf(actor.Role, RoleReceptionist, RoleVet, RoleNurse, RoleManager) {
-			return specrt.ErrActorNotAllowed
-		}
-		in.Q = strings.TrimSpace(in.Q)
-		// size(input.q) > 0
-		if !(int64(utf8.RuneCountInString(in.Q)) > 0) {
-			return ErrQueryEmpty
-		}
-		// значения условий для SQL (Postgres): input.q
-		q := FindOwnersQuery{In: in, Args: []any{specrt.SQLArg(in.Q)}, Exact: true}
-		var picked []*Owner
-		for {
-			xs, more, err := st.Owners().FindOwners(ctx, q)
-			if err != nil {
-				return err
-			}
-			for _, x := range xs {
-				// words(input.q).all(w, (self.name + ' ' + self.phone).lower().contains(w))
-				if specrt.All(specrt.Words(in.Q), func(w string) bool { return strings.Contains(strings.ToLower(x.Name+" "+x.Phone), w) }) {
-					picked = append(picked, x)
-				}
-			}
-			if !more || len(xs) == 0 {
-				break
-			}
-			q.After = xs[len(xs)-1]
-		}
-		slices.SortFunc(picked, cmpFindOwners)
-		res = picked
-		return nil
-	})
-	if res == nil {
-		res = []*Owner{}
-	}
-	return res, err
+	return res, next, err
 }

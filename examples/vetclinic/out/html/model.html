@@ -233,7 +233,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 <a href="#staffbyposition" data-key="Staff.StaffByPosition" data-name="StaffByPosition"><small>Представление · Сотрудник</small><b>Сотрудники по должности</b><code>Staff.StaffByPosition</code><span>Действующие сотрудники по должности — для назначения в филиал.</span></a>
 <a href="#owner" data-key="Owner" data-name="Owner"><small>Агрегат</small><b>Владелец</b><code>Owner</code><span>Владелец питомцев: контакты для записи и напоминаний. Владелец видит и меняет только свою запись.</span></a>
 <a href="#register" data-key="Owner.Register" data-name="Register"><small>Команда · Владелец</small><b>Зарегистрировать владельца</b><code>Owner.Register</code><span>Зарегистрировать владельца: в регистратуре или при входе в приложение (система).</span></a>
-<a href="#updatecontacts" data-key="Owner.UpdateContacts" data-name="UpdateContacts"><small>Команда · Владелец</small><b>Изменить контакты</b><code>Owner.UpdateContacts</code></a>
+<a href="#updatecontacts" data-key="Owner.UpdateContacts" data-name="UpdateContacts"><small>Команда · Владелец</small><b>Изменить контакты</b><code>Owner.UpdateContacts</code><span>Новый телефон — и новый вход: владельца узнают по номеру из учётной записи Keycloak. Номер там сотрудник клиники меняет вручную сразу после этой команды; до этого владелец войти не сможет.</span></a>
 <a href="#addpet" data-key="Owner.AddPet" data-name="AddPet"><small>Команда · Владелец</small><b>Завести питомца</b><code>Owner.AddPet</code><span>Завести питомца: порода — того же вида.</span></a>
 <a href="#block" data-key="Owner.Block" data-name="Block"><small>Команда · Владелец</small><b>Заблокировать</b><code>Owner.Block</code></a>
 <a href="#unblock" data-key="Owner.Unblock" data-name="Unblock"><small>Команда · Владелец</small><b>Разблокировать</b><code>Owner.Unblock</code></a>
@@ -2139,6 +2139,7 @@ summary{cursor:pointer;color:var(--link)}pre{white-space:pre-wrap;overflow-wrap:
 </li>
 </ul>
 </details><h4 id="updatecontacts"><a id="изменить-контакты-updatecontacts"></a>Изменить контакты · <code>UpdateContacts</code></h4>
+<p>Новый телефон — и новый вход: владельца узнают по номеру из учётной записи Keycloak. Номер там сотрудник клиники меняет вручную сразу после этой команды; до этого владелец войти не сможет.</p>
 <ul>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры.</li>
 <li><strong>Параметры:</strong><ul>

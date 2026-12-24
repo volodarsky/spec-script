@@ -57,14 +57,8 @@ func (s *DealService) DealStatsByLevel(ctx context.Context, actor Actor, in Deal
 			if err != nil {
 				return err
 			}
-			{
-				var ids []string
-				for _, x := range xs {
-					ids = append(ids, x.AID)
-				}
-				if err := aOf.Prime(ids); err != nil {
-					return err
-				}
+			if err := specrt.PrimeOf(aOf, xs, func(ids []string, x *Deal) []string { return append(ids, x.AID) }); err != nil {
+				return err
 			}
 			for _, x := range xs {
 				a, err := aOf.Get(x.AID)
@@ -189,23 +183,11 @@ func (s *DealService) DealYear(ctx context.Context, actor Actor, in DealYearInpu
 			if err != nil {
 				return err
 			}
-			{
-				var ids []string
-				for _, x := range xs {
-					ids = append(ids, x.AID)
-				}
-				if err := aOf.Prime(ids); err != nil {
-					return err
-				}
+			if err := specrt.PrimeOf(aOf, xs, func(ids []string, x *Deal) []string { return append(ids, x.AID) }); err != nil {
+				return err
 			}
-			{
-				ids := make([]string, 0, len(xs))
-				for _, x := range xs {
-					ids = append(ids, x.ID)
-				}
-				if err := extrasOf.Prime(ids); err != nil {
-					return err
-				}
+			if err := specrt.PrimeOf(extrasOf, xs, func(ids []string, x *Deal) []string { return append(ids, x.ID) }); err != nil {
+				return err
 			}
 			for _, x := range xs {
 				a, err := aOf.Get(x.AID)
@@ -239,8 +221,7 @@ func (s *DealService) DealYear(ctx context.Context, actor Actor, in DealYearInpu
 			if err != nil {
 				return err
 			}
-			_ = a
-			_ = extras
+			_, _ = a, extras
 			rules := dealRules{a: a, x: x}
 			// @rule extrasTotal: sum(extras.map(e, e.amount))
 			ruleExtrasTotal := func() int64 { return specrt.Sum(specrt.Map(extras, func(e DealExtra) int64 { return e.Amount })) }

@@ -93,32 +93,14 @@ func (s *AppointmentService) ClinicDay(ctx context.Context, actor Actor, in Clin
 			if err != nil {
 				return err
 			}
-			{
-				var ids []string
-				for _, x := range xs {
-					ids = append(ids, x.PetID)
-				}
-				if err := petOf.Prime(ids); err != nil {
-					return err
-				}
+			if err := specrt.PrimeOf(petOf, xs, func(ids []string, x *Appointment) []string { return append(ids, x.PetID) }); err != nil {
+				return err
 			}
-			{
-				var ids []string
-				for _, x := range xs {
-					ids = append(ids, x.OwnerID)
-				}
-				if err := ownerOf.Prime(ids); err != nil {
-					return err
-				}
+			if err := specrt.PrimeOf(ownerOf, xs, func(ids []string, x *Appointment) []string { return append(ids, x.OwnerID) }); err != nil {
+				return err
 			}
-			{
-				var ids []string
-				for _, x := range xs {
-					ids = append(ids, x.VetID)
-				}
-				if err := vetOf.Prime(ids); err != nil {
-					return err
-				}
+			if err := specrt.PrimeOf(vetOf, xs, func(ids []string, x *Appointment) []string { return append(ids, x.VetID) }); err != nil {
+				return err
 			}
 			for _, x := range xs {
 				// self.clinicId == input.clinicId && date(self.startsAt) == input.day && self.status != 'Cancelled'
@@ -157,9 +139,7 @@ func (s *AppointmentService) ClinicDay(ctx context.Context, actor Actor, in Clin
 			if err != nil {
 				return err
 			}
-			_ = pet
-			_ = owner
-			_ = vet
+			_, _, _ = pet, owner, vet
 			res = append(res, AppointmentSlot{
 				ID:         x.ID,        // self.id
 				Number:     x.Number,    // self.number

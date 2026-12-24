@@ -11365,7 +11365,7 @@ model Team { id: string; @status status: S; @ref(Hub, "hub") hubId: string; hits
 @rule("square", "self.v * self.v", "квадрат")
 @rule("teamHits", "has(self.teamId) ? team.hits + square : -1")
 @rule("hub", "has(self.teamId) ? team.hub.name : ''")
-@rule("wanted", "teamHits >= input.min || square > 5")
+@rule("wanted", "teamHits >= input.min || square > 5 || self.list.exists(n, n > input.min + 100)")
 @rule("many", "self.list.exists(rules, rules > self.v) || square > 100")
 model Note { id: string; @status status: S; @ref(Team, "team") teamId?: string; v: int64; list: int64[]; }
 model Row { id: string; hits: int64; hub: string; many: boolean; }
@@ -11396,7 +11396,9 @@ interface NoteViews {
   assert.ok(gen.ok, gen.out);
   const go = readFileSync(join(dir, 'go/domain/note/zz_views.go'), 'utf8');
   for (const m of ['Square', 'TeamHits', 'Hub', 'Many']) assert.equal(go.split(`func (rules *noteRules) ${m}()`).length, 2, m);
-  assert.ok(!go.includes(') Wanted()') && go.includes('(rules.TeamHits() >= in.Min) || (rules.Square() > 5)'), 'правило с параметром остаётся в представлении');
+  // правило с параметром — методом второй структуры: набор параметров у обоих представлений один
+  assert.equal(go.split('func (rules *rowsInputRules) Wanted()').length, 2);
+  assert.ok(go.includes('(rules.TeamHits() >= rules.in.Min)') && go.includes('(*RowsInput)(&in)'));
   // отказ арифметики внутри метода — ошибка представления, а не паника процесса
   writeFileSync(join(dir, 'go/tests/shared_test.go'), `package tests
 

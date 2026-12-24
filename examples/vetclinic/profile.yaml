@@ -50,6 +50,8 @@ api:
         field: position                      # должность сотрудника в базе: врач, медсестра, регистратура, управляющий
         claim: realm_access.roles            # администратор сети — ролью realm
         map: { vetclinic-admin: Admin }
+    # Телефон владельца изменён (команда UpdateContacts) — сотрудник вручную меняет phone_number его учётной записи
+    # в Keycloak: сервис этого не делает, а с прежним номером владелец не войдёт.
     owners:                      # владельцы питомцев: вход по телефону, учётная запись — в своём realm
       kind: oidc
       issuer: env:VET_OWNER_ISSUER

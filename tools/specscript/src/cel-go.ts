@@ -563,7 +563,7 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
   // может ли вычисление отказать из-за арифметики: по частям условия, соединённым && (порядок — как в тексте)
   const conjuncts = (n: TNode): TNode[] => (n.op === '&&' ? n.children.flatMap(conjuncts) : [n]);
   const failing = (expr: string, scope: Scope): boolean[] => conjuncts(typedCel.resolve(expr, scope).node).map(n => ranges.fails(n));
-  return { translate, failing, derivedFails: ranges.derivedFails, fromField, derivedType: typedCel.derivedType, goOf, toWant, takeNeeds, namesFor, letsOn, takeNames, takeMethods, keptNames: () => lastKept };
+  return { translate, failing, derivedFails: ranges.derivedFails, fromField, derivedType: typedCel.derivedType, goOf, toWant, takeNeeds, namesFor, letsOn, takeNames, takeMethods, keptNames: () => lastKept, nameList: () => names.map(n => n.go) };
 }
 
 // Имя хранилища агрегата в Go: Invoices, DictCurrencies (согласная + y -> ies); остальное — просто s (как было: имена — часть кода impl/).

@@ -78,57 +78,88 @@ export const ruleNames = (agg: string, scope: Scope): NameDef[] => {
     const rules: Rules = (ir.aggregates[agg] as any).rules ?? {};
     RULES.set(agg, l = Object.entries(rules).map(([n, r]) => ({ go: `rule${pascal(n)}`, expr: expandRules(r.expr, rules, [n]), note: `@rule ${n}${r.label ? ` — ${r.label}` : ''}: ${r.expr}` })));
   }
-  return l.map(d => ({ ...d, scope, ...(SHARED?.agg === agg && SHARED.methods.has(d.go) && { method: d.go.slice('rule'.length) }) }));
+  return l.map(d => ({ ...d, scope, ...(SHARED?.agg === agg && (SHARED.own.methods.has(d.go) || sharedAt(scope)?.methods.has(d.go)) && { method: d.go.slice('rule'.length) }) }));
 };
 // Выражение в комментарии — как написано в модели: с именами правил, а у команды — и значений @let.
 export const writtenIn = (agg: string, e: string, c?: any): string => (c?.letSrc?.[e] ?? (ir as any).exprSrc?.[agg]?.[e] ?? e).replace(/\s*\n\s*/g, ' ');
 // Правила представлений агрегата, нужные в нескольких местах, — методы одной структуры: запись, её связи и загрузчики —
-// поля. Правило, которое читает параметры представления, остаётся функцией на месте: тип параметров у каждого свой.
+// поля. Правила, которые читают параметры, — методы второй структуры: она одна на все представления с тем же набором
+// параметров (в Go такие структуры параметров приводятся одна к другой).
 type RulesMethod = { fields: string[]; fails: boolean };
-let SHARED: { agg: string; type: string; methods: Map<string, RulesMethod> } | undefined;
+type Shared = { type: string; methods: Map<string, RulesMethod> };
+let SHARED: { agg: string; own: Shared; byInput: Map<string, Shared & { input: string }> } | undefined;   // byInput — по имени параметров
 let PLACES: { scope: Scope; kept: string[] }[] | undefined;   // первый проход: где какие правила понадобились
 const lowerFirst = (s: string) => s[0].toLowerCase() + s.slice(1);
+const inputOf = (scope: Scope) => (scope.input?.type as any)?.name as string | undefined;
+const sharedAt = (scope: Scope) => { const i = inputOf(scope); return i ? SHARED?.byInput.get(i) : undefined; };
+// набор параметров представления без подписей: одинаковые — одинаковые структуры Go с теми же границами чисел
+const paramsKey = (agg: string, input: string) => JSON.stringify(ir.aggregates[agg].views![input.slice(0, -'Input'.length)]?.params, (k, v) => (k === 'label' || k === 'doc' ? undefined : v));
 // Представления агрегата печатаются дважды: сначала — узнать, какие правила общие, затем — с ними. Возвращает объявление.
 export function sharedRules(agg: string, dry: () => void): string {
-  if (!Object.keys((ir.aggregates[agg] as any).rules ?? {}).length) return '';
+  const rules: Dict = (ir.aggregates[agg] as any).rules ?? {};
+  if (!Object.keys(rules).length) return '';
   PLACES = [];
   dry();
   const places = PLACES;
   PLACES = undefined;
-  const seen = new Map<string, number>();
-  for (const p of places) for (const k of p.kept) seen.set(k, (seen.get(k) ?? 0) + 1);
-  const base = new Set([...seen].filter(([, n]) => n > 1).map(([k]) => k));
-  if (!base.size) return '';
+  const often = (list: typeof places) => {
+    const seen = new Map<string, number>();
+    for (const p of list) for (const k of p.kept) seen.set(k, (seen.get(k) ?? 0) + 1);
+    return new Set([...seen].filter(([, n]) => n > 1).map(([k]) => k));
+  };
   const { input, ...scope } = Object.assign({}, ...places.map(p => p.scope)) as Scope;
-  const V = RULES_VAR, fieldType = new Map<string, string>();
+  const V = RULES_VAR, type = `${lowerFirst(agg)}Rules`, fieldType = new Map<string, string>();
   const own: Scope = Object.fromEntries(Object.entries(scope).map(([n, x]) => {
     fieldType.set(x.go, n === WCAL ? `*${RT}.WorkCalendar` : (x.type.k === 'model' && x.kind !== 'actor' && x.go !== 'actor' ? '*' : '') + cg.goOf(x.type));
     // у необязательной связи условие «есть значение» — тоже кодом Go: запись в нём — поле структуры
     return [n, { ...x, go: `${V}.${x.go}`, ...(x.when && { when: x.when.replace(/(?<![.\w])x\./g, `${V}.x.`) }) }];
   }));
-  cg.namesFor(ruleNames(agg, own).map(d => ({ ...d, method: d.go.slice('rule'.length) })));
-  const list = cg.takeMethods(base), type = `${lowerFirst(agg)}Rules`, methods = new Map<string, RulesMethod>();
-  let s = '';
-  for (const m of list) {   // короткие раньше: вызванные методы уже известны
-    for (const l of m.loaders) {
-      const [a, rel] = l.split('.'), A = ir.aggregates[a] as any, h = A.hasMany?.[rel], r = A.relations?.[rel];
-      fieldType.set(loaderName(a, rel), h ? `func(id string) []${h.aggregate}` : r.many ? `func(ids []string) []${r.aggregate}` : `func(id string) *${r.aggregate}`);
+  // методы структуры t: base и те, что нужны только им; known — уже объявленные
+  const declare = (t: string, sc: Scope, base: Set<string>, known: Map<string, RulesMethod>): [Map<string, RulesMethod>, string] => {
+    cg.namesFor(ruleNames(agg, sc).map(d => ({ ...d, method: d.go.slice('rule'.length) })));
+    const methods = new Map<string, RulesMethod>();
+    let s = '';
+    for (const m of cg.takeMethods(new Set([...base, ...known.keys()]))) {   // короткие раньше: вызванные методы уже известны
+      if (known.has(m.go)) continue;
+      for (const l of m.loaders) {
+        const [a, rel] = l.split('.'), A = ir.aggregates[a] as any, h = A.hasMany?.[rel], r = A.relations?.[rel];
+        fieldType.set(loaderName(a, rel), h ? `func(id string) []${h.aggregate}` : r.many ? `func(ids []string) []${r.aggregate}` : `func(id string) *${r.aggregate}`);
+      }
+      const code = m.body.replace(/(?<![.\w])load[A-Z]\w*(?=\()/g, f => (fieldType.has(f) ? `${V}.${f}` : f));
+      const calls = [...code.matchAll(new RegExp(`\\b${V}\\.([A-Z]\\w*)\\(\\)`, 'g'))].map(x => (known.get(`rule${x[1]}`) ?? methods.get(`rule${x[1]}`))!);
+      const direct = [...code.matchAll(new RegExp(`\\b${V}\\.([a-z]\\w*)`, 'g'))].map(x => x[1]).filter(f => fieldType.has(f));
+      methods.set(m.go, { fields: [...new Set([...direct, ...calls.flatMap(c => c.fields)])], fails: arithmeticFails(code) || calls.some(c => c.fails) });
+      // выражение — отдельной строкой с отступом: в обычном тексте комментария gofmt заменяет '' кавычкой
+      const [rn, r] = Object.entries<any>(rules).find(([n]) => `rule${pascal(n)}` === m.go)!;
+      s += `// @rule ${rn}${r.label ? ` — ${r.label}` : ''}\n//\n//\t${r.expr.replace(/\s*\n\s*/g, ' ')}\nfunc (${V} *${t}) ${m.go.slice('rule'.length)}() ${m.type} { ${code} }\n\n`;
     }
-    const code = m.body.replace(/(?<![.\w])load[A-Z]\w*(?=\()/g, f => (fieldType.has(f) ? `${V}.${f}` : f));
-    const calls = [...code.matchAll(new RegExp(`\\b${V}\\.([A-Z]\\w*)\\(\\)`, 'g'))].map(x => methods.get(`rule${x[1]}`)!);
-    const direct = [...code.matchAll(new RegExp(`\\b${V}\\.([a-z]\\w*)`, 'g'))].map(x => x[1]).filter(f => fieldType.has(f));
-    methods.set(m.go, { fields: [...new Set([...direct, ...calls.flatMap(c => c.fields)])], fails: arithmeticFails(code) || calls.some(c => c.fails) });
-    // выражение — отдельной строкой с отступом: в обычном тексте комментария gofmt заменяет '' кавычкой
-    const [rn, r] = Object.entries<any>((ir.aggregates[agg] as any).rules).find(([n]) => `rule${pascal(n)}` === m.go)!;
-    s += `// @rule ${rn}${r.label ? ` — ${r.label}` : ''}\n//\n//\t${r.expr.replace(/\s*\n\s*/g, ' ')}\nfunc (${V} *${type}) ${m.go.slice('rule'.length)}() ${m.type} { ${code} }\n\n`;
+    return [methods, s];
+  };
+  // правило без параметров — общее для всех; с параметрами — для представлений с одним набором
+  cg.namesFor(ruleNames(agg, own));
+  const plain = new Set(cg.nameList()), base = new Set([...often(places)].filter(k => plain.has(k)));
+  const [methods, s] = declare(type, own, base, new Map());
+  const groups = new Map<string, typeof places>();
+  for (const p of places) { const i = inputOf(p.scope); if (i) { const k = paramsKey(agg, i); groups.set(k, [...groups.get(k) ?? [], p]); } }
+  const byInput = new Map<string, Shared & { input: string }>();
+  let g = '';
+  for (const list of groups.values()) {
+    const wanted = new Set([...often(list)].filter(k => !plain.has(k)));
+    if (!wanted.size) continue;
+    const inputs = [...new Set(list.map(p => inputOf(p.scope)!))], first = inputs[0], t = `${lowerFirst(first)}Rules`;
+    const [ms, text] = declare(t, { ...own, input: { go: `${V}.in`, type: { k: 'model', name: first }, kind: 'input' } }, wanted, methods);
+    for (const i of inputs) byInput.set(i, { type: t, methods: ms, input: first });
+    g += `// ${t} — правила ${agg}, которые читают параметры: ${inputs.map(i => i.slice(0, -'Input'.length)).join(', ')}.\ntype ${t} struct {\n\t${type}\n\tin *${first}\n}\n\n` + text;
   }
-  SHARED = { agg, type, methods };
-  const fields = [...fieldType].filter(([f]) => [...methods.values()].some(m => m.fields.includes(f)));
-  return `// ${type} — правила ${agg}, общие для представлений: по одной записи и её связям.\ntype ${type} struct {\n${fields.map(([f, t]) => `\t${f} ${t}\n`).join('')}}\n\n` + s;
+  if (!s && !g) return '';
+  SHARED = { agg, own: { type, methods }, byInput };
+  const all = [methods, ...[...byInput.values()].map(x => x.methods)].flatMap(m => [...m.values()]);
+  const fields = [...fieldType].filter(([f]) => all.some(m => m.fields.includes(f)));
+  return `// ${type} — правила ${agg}, общие для представлений: по одной записи и её связям.\ntype ${type} struct {\n${fields.map(([f, t]) => `\t${f} ${t}\n`).join('')}}\n\n` + s + g;
 }
 export const endSharedRules = () => { SHARED = undefined; };
 const RULE_CALL = new RegExp(`(?<![.\\w])${RULES_VAR}\\.([A-Z]\\w*)\\(\\)`, 'g');
-const sharedCalls = (text: string) => (SHARED ? [...text.matchAll(RULE_CALL)].flatMap(m => { const x = SHARED!.methods.get(`rule${m[1]}`); return x ? [x] : []; }) : []);
+const sharedCalls = (text: string, at: Shared[]) => [...text.matchAll(RULE_CALL)].flatMap(m => at.flatMap(x => x.methods.get(`rule${m[1]}`) ?? []));
 // Часть функции Go с именами правил: emit печатает её, объявления нужных функций встают перед ней.
 export function withRules(agg: string, sites: [site: string, expr: string][], indent: string, emit: () => string): string {
   const scope: Scope = Object.assign({}, ...sites.map(([site, e]) => scopeAt(site, e)));
@@ -136,10 +167,12 @@ export function withRules(agg: string, sites: [site: string, expr: string][], in
   cg.letsOn(true);
   const text = cg.takeNames(emit(), indent);
   PLACES?.push({ scope, kept: cg.keptNames() });
-  const calls = sharedCalls(text);
+  if (!SHARED) return text;
+  const group = sharedAt(scope), input = group ? sharedCalls(text, [group]) : [], calls = [...sharedCalls(text, [SHARED.own]), ...input];
   if (!calls.length) return text;
-  const need = new Set(calls.flatMap(c => c.fields));
-  return `${indent}${RULES_VAR} := ${SHARED!.type}{${[...need].map(f => `${f}: ${f}`).join(', ')}}\n${text}`;
+  const own = `${SHARED.own.type}{${[...new Set(calls.flatMap(c => c.fields))].map(f => `${f}: ${f}`).join(', ')}}`;
+  const params = group && (inputOf(scope) === group.input ? '&in' : `(*${group.input})(&in)`);
+  return `${indent}${RULES_VAR} := ${input.length ? `${group!.type}{${SHARED.own.type}: ${own}, in: ${params}}` : own}\n${text}`;
 }
 const boolean = (e: string, scope: Scope, assume?: string) => {
   const t = cg.translate(e, scope, undefined, assume);
@@ -179,7 +212,7 @@ export const structFields = (fields: Dict, wire = false) => Object.entries(field
 // Прервать вычисление может и арифметика (specrt/int64.go) — своя или в методе @derived.
 const failingDerived = Object.entries(ir.aggregates).flatMap(([n, a]) => Object.keys(a.derived ?? {}).filter(d => cg.derivedFails(n, d)).map(pascal));
 const FAILS = new RegExp(`\\b${RT}\\.(?:(?:Add|Sub|Mul|Div|Mod|Neg)Int|Sum|Total|AvgRound|Median|Weighted)\\b${failingDerived.length ? `|\\.(?:${[...new Set(failingDerived)].join('|')})\\(\\)` : ''}`);
-export const arithmeticFails = (text: string): boolean => FAILS.test(text) || sharedCalls(text).some(c => c.fails);
+export const arithmeticFails = (text: string): boolean => FAILS.test(text) || !!SHARED && sharedCalls(text, [SHARED.own, ...SHARED.byInput.values()]).some(c => c.fails);
 // части @filter (по &&), вычисление которых может отказать: SQL не сужает выборку ими и тем, что после них
 export const failingParts = (A: string, vn: string): boolean[] => {
   const filter = ir.aggregates[A].views![vn].filter;

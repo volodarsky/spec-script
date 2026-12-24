@@ -242,12 +242,17 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
         `func ${vn[0].toLowerCase() + vn.slice(1)}After(s string) (*${T}, error) {\n\tif s == "" {\n\t\treturn nil, nil\n\t}\n\tx := &${T}{}\n` +
         `\tif err := ${RT}.FromCursor(s, ${keys.map(k => '&' + k).join(', ')}); err != nil {\n\t\treturn nil, err\n\t}\n\treturn x, nil\n}\n\n`;
     }
-    // функция представления: страницей (@page) или целиком (<Вид>All — для impl/, например выгрузки)
-    const emitView = (PG: { size: number; max: number } | undefined, fn: string) => {
+    // функция представления; у представления со страницами (@page) — общая для страницы и <Вид>All: page — nil, если целиком
+    const emitView = () => {
       cg.takeNeeds();
-      const viewStart = s.length;
-      const OUT = PG ? `${RT}.PageOf[${R}]` : `[]${R}`;
-      s += (fn === vn ? '' : `// ${fn} — ${vn} целиком, без страниц (выгрузка в impl/).\n`) + `func (s *${place.receiver}) ${fn}(ctx context.Context, actor Actor, in ${vn}Input${PG ? `, page ${RT}.Page` : ''}) (${OUT}, error) {\n` +
+      const rows = `${lc}Rows`;
+      if (PG) s += `func (s *${place.receiver}) ${vn}(ctx context.Context, actor Actor, in ${vn}Input, page ${RT}.Page) (${RT}.PageOf[${R}], error) {\n` +
+        `\tres, next, err := s.${rows}(ctx, actor, in, &page)\n\tif err != nil {\n\t\treturn ${RT}.PageOf[${R}]{}, err\n\t}\n\treturn ${RT}.PageOf[${R}]{Items: res, Cursor: next}, nil\n}\n\n` +
+        `// ${vn}All — ${vn} целиком, без страниц (выгрузка в impl/).\n` +
+        `func (s *${place.receiver}) ${vn}All(ctx context.Context, actor Actor, in ${vn}Input) ([]${R}, error) {\n\tres, _, err := s.${rows}(ctx, actor, in, nil)\n\treturn res, err\n}\n\n` +
+        `// ${rows} — строки ${vn}: страница и курсор следующей; page — nil: все строки.\n`;
+      const bodyStart = s.length;
+      s += `func (s *${place.receiver}) ${PG ? rows : vn}(ctx context.Context, actor Actor, in ${vn}Input${PG ? `, page *${RT}.Page` : ''}) (${PG ? `[]${R}, string, error` : `[]${R}, error`}) {\n` +
         `${usesNow ? '\tnow := s.NowMoment() // время запроса\n' : ''}\tvar res []${R}\n${PG ? '\tvar next string\n' : ''}` +
         `\terr := s.UOW.Do(ctx, func(st Store) ${RET} {\n` +
         `${LOAD}${P ? '\t\tres = nil // повтор транзакции — заново\n' : ''}`;
@@ -305,12 +310,15 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
       if (v.summary) s += `\t\tif rows, ok, err := ${repo(name)}.${vn}Summary(ctx, q); err != nil {\n\t\t\treturn err\n\t\t} else if ok {\n\t\t\tres = rows\n\t\t\treturn nil\n\t\t}\n`;
       const SK = !!(PG && SORT);   // порядок из запроса
       if (PG) s += `\t\t// страница: после записи из курсора, не больше limit; кандидатов — на одного больше (есть ли следующая)\n` +
-        (SK ? `\t\tkeys, err := ${RT}.ParseSort(page.Sort, ${vn}Sortable, ${vn}Default)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\t\tcmpK := cmp${vn}By(keys)\n\t\tq.Sort = keys\n`
-          : `\t\tif page.Sort != "" {\n\t\t\treturn ${RT}.Invalid("sort", "sortFixed")\n\t\t}\n` +
-            `\t\tq.Sort = []${RT}.SortKey{${v.order.map((o: any) => `{Field: ${q(o.field)}${o.desc ? ', Desc: true' : ''}}`).join(', ')}} // @orderBy\n`) +
-        `\t\tafter, err := ${lc}After(page.After${SK ? ', keys' : ''})\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n` +
-        `\t\tlimit, err := ${RT}.PageLimit(page.Limit, ${PG.size}, ${PG.max})\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n` +
-        `\t\tq.After, q.Limit = after, limit+1\n`;
+        `\t\tvar after *${T}\n\t\tlimit := 0 // 0 — все\n` +
+        (SK ? `\t\tkeys := ${vn}Default\n` : '') +
+        `\t\tif page != nil {\n\t\t\tvar err error\n` +
+        (SK ? `\t\t\tif keys, err = ${RT}.ParseSort(page.Sort, ${vn}Sortable, ${vn}Default); err != nil {\n\t\t\t\treturn err\n\t\t\t}\n\t\t\tq.Sort = keys\n`
+          : `\t\t\tif page.Sort != "" {\n\t\t\t\treturn ${RT}.Invalid("sort", "sortFixed")\n\t\t\t}\n` +
+            `\t\t\tq.Sort = []${RT}.SortKey{${v.order.map((o: any) => `{Field: ${q(o.field)}${o.desc ? ', Desc: true' : ''}}`).join(', ')}} // @orderBy\n`) +
+        `\t\t\tif after, err = ${lc}After(page.After${SK ? ', keys' : ''}); err != nil {\n\t\t\t\treturn err\n\t\t\t}\n` +
+        `\t\t\tif limit, err = ${RT}.PageLimit(page.Limit, ${PG.size}, ${PG.max}); err != nil {\n\t\t\t\treturn err\n\t\t\t}\n` +
+        `\t\t\tq.After, q.Limit = after, limit+1\n\t\t}\n` + (SK ? `\t\tcmpK := cmp${vn}By(keys)\n` : '');
       // загрузчики связей (кеш по id) — один раз на выборку: общие для фильтра и проекции
       const pf = (v.projection?.fields ?? {}) as Record<string, string>;
       const relExpr = relOrd.map((o: any) => o.field);   // поля связей порядка — те же загрузчики
@@ -329,7 +337,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
           return (v.filter ? `\t\t\t\t// ${W(v.filter)}\n` : '') + (conds.length ? `\t\t\t\tif ${conds.join(' && ')} {\n\t\t\t\t\tpicked = append(picked, x)\n\t\t\t\t}\n` : `\t\t\t\tpicked = append(picked, x)\n`);
         }) +
           `\t\t\t}\n` +
-          `\t\t\tif !more || len(xs) == 0${paged ? ' || len(picked) > limit' : ''} {\n\t\t\t\tbreak\n\t\t\t}\n` +
+          `\t\t\tif !more || len(xs) == 0${paged ? ' || limit > 0 && len(picked) > limit' : ''} {\n\t\t\t\tbreak\n\t\t\t}\n` +
           `\t\t\tq.After = xs[len(xs)-1]\n\t\t}\n`;
       };
       s += loop(!!PG);
@@ -346,7 +354,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
           `\t\tslices.SortFunc(picked, func(a, b *${T}) int { return ${cmpFn}(a, b${relOrd.map((_: any, i: number) => `, k${i}`).join('')}) })\n`;
       }
       else s += `\t\tslices.SortFunc(picked, ${SK ? 'cmpK' : cmpFn})\n`;
-      if (PG) s += `\t\tnext = ""\n\t\tif len(picked) > limit {\n\t\t\tpicked = picked[:limit]\n\t\t\tnext = ${SK ? `${lc}CursorBy(picked[limit-1], keys)` : `${vn}Cursor(picked[limit-1])`}\n\t\t}\n`;
+      if (PG) s += `\t\tnext = ""\n\t\tif limit > 0 && len(picked) > limit {\n\t\t\tpicked = picked[:limit]\n\t\t\tnext = ${SK ? `${lc}CursorBy(picked[limit-1], keys)` : `${vn}Cursor(picked[limit-1])`}\n\t\t}\n`;
       if (v.summary) { /* строки — выше */ }
       else if (P) {
         // проекция: поля по агрегату после фильтра и порядка
@@ -367,17 +375,12 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
       const check = integerCheck(P ?? name);
       s += `\t\treturn nil\n\t})\n`;
       if (check && !PG) s += `\treturn ${RT}.CheckedRows(res, err, ${check})\n}\n\n`;
-      else {
-        if (check) s += `\tres, err = ${RT}.CheckedRows(res, err, ${check})\n\tif err != nil {\n\t\treturn ${OUT}{}, err\n\t}\n`;
-        else s += `\tif res == nil {\n\t\tres = []${R}{}\n\t}\n`;
-        s += PG ? `\treturn ${OUT}{Items: res, Cursor: next}, err\n}\n\n` : `\treturn res, err\n}\n\n`;
-      }
+      else s += (check ? `\tres, err = ${RT}.CheckedRows(res, err, ${check})\n` : `\tif res == nil {\n\t\tres = []${R}{}\n\t}\n`) + `\treturn res, ${PG ? 'next, ' : ''}err\n}\n\n`;
       const needs = cg.takeNeeds(), lazyView = Object.keys(lazyRels).length > 0;
-      s = s.slice(0, viewStart) + guarded(s.slice(viewStart), { t: '\t\t', named: '(err_ error)', plain: 'error', err: 'err_', calendar: calUse ? calendarDecl('\t\t') : undefined, needs, lazy: lazyView, aggregate: P ?? name });
+      s = s.slice(0, bodyStart) + guarded(s.slice(bodyStart), { t: '\t\t', named: '(err_ error)', plain: 'error', err: 'err_', calendar: calUse ? calendarDecl('\t\t') : undefined, needs, lazy: lazyView, aggregate: P ?? name });
       return { pre, loop, lazy: lazyView };
     };
-    const { pre, loop, lazy: lazyPre } = emitView(PG, vn);
-    if (PG) emitView(undefined, `${vn}All`);
+    const { pre, loop, lazy: lazyPre } = emitView();
     if (v.count) {
       // счётчик: те же проверки; всё условие в SQL — count(*) в базе, иначе — кандидаты и условие в Go
       const { usesCalendar: calC, usesNow: countNow } = viewReads(name, vn, true);   // проекция не считается

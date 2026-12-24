@@ -224,25 +224,13 @@ func (s *CaseService) CasesOfUnit(ctx context.Context, actor Actor, in CasesOfUn
 			if err != nil {
 				return err
 			}
-			{
-				var ids []string
-				for _, x := range xs {
-					if x.UnitID != nil {
-						ids = append(ids, *x.UnitID)
-					}
-				}
-				if err := unitOf.Prime(ids); err != nil {
-					return err
-				}
+			if err := specrt.PrimeOf(unitOf, xs, func(ids []string, x *Case) []string { return specrt.AppendOpt(ids, x.UnitID) }); err != nil {
+				return err
 			}
 			for _, x := range xs {
-				var unit *Unit
-				if x.UnitID != nil {
-					r, err := unitOf.Get(*x.UnitID)
-					if err != nil {
-						return err
-					}
-					unit = r
+				unit, err := specrt.GetOpt(unitOf, x.UnitID)
+				if err != nil {
+					return err
 				}
 				_ = unit
 				// has(self.unitId) && self.unitId == input.unitId && unit.name != ''
@@ -285,25 +273,13 @@ func (s *CaseService) CasesOfUnitCount(ctx context.Context, actor Actor, in Case
 			if err != nil {
 				return err
 			}
-			{
-				var ids []string
-				for _, x := range xs {
-					if x.UnitID != nil {
-						ids = append(ids, *x.UnitID)
-					}
-				}
-				if err := unitOf.Prime(ids); err != nil {
-					return err
-				}
+			if err := specrt.PrimeOf(unitOf, xs, func(ids []string, x *Case) []string { return specrt.AppendOpt(ids, x.UnitID) }); err != nil {
+				return err
 			}
 			for _, x := range xs {
-				var unit *Unit
-				if x.UnitID != nil {
-					r, err := unitOf.Get(*x.UnitID)
-					if err != nil {
-						return err
-					}
-					unit = r
+				unit, err := specrt.GetOpt(unitOf, x.UnitID)
+				if err != nil {
+					return err
 				}
 				_ = unit
 				// has(self.unitId) && self.unitId == input.unitId && unit.name != ''
@@ -350,36 +326,16 @@ func (s *CaseService) OwnersOfUnit(ctx context.Context, actor Actor, in OwnersOf
 			if err != nil {
 				return err
 			}
-			{
-				var ids []string
-				for _, x := range xs {
-					if x.UnitID != nil {
-						ids = append(ids, *x.UnitID)
-					}
-				}
-				if err := unitOf.Prime(ids); err != nil {
-					return err
-				}
+			if err := specrt.PrimeOf(unitOf, xs, func(ids []string, x *Case) []string { return specrt.AppendOpt(ids, x.UnitID) }); err != nil {
+				return err
 			}
-			{
-				var ids []string
-				for _, x := range xs {
-					if x.OwnerID != nil {
-						ids = append(ids, *x.OwnerID)
-					}
-				}
-				if err := ownerOf.Prime(ids); err != nil {
-					return err
-				}
+			if err := specrt.PrimeOf(ownerOf, xs, func(ids []string, x *Case) []string { return specrt.AppendOpt(ids, x.OwnerID) }); err != nil {
+				return err
 			}
 			for _, x := range xs {
-				var unit *Unit
-				if x.UnitID != nil {
-					r, err := unitOf.Get(*x.UnitID)
-					if err != nil {
-						return err
-					}
-					unit = r
+				unit, err := specrt.GetOpt(unitOf, x.UnitID)
+				if err != nil {
+					return err
 				}
 				_ = unit
 				// has(self.unitId) && self.unitId == input.unitId && unit.name != ''
@@ -394,13 +350,9 @@ func (s *CaseService) OwnersOfUnit(ctx context.Context, actor Actor, in OwnersOf
 		}
 		slices.SortFunc(picked, cmpOwnersOfUnit)
 		for _, x := range picked {
-			var owner *Staff
-			if x.OwnerID != nil {
-				r, err := ownerOf.Get(*x.OwnerID)
-				if err != nil {
-					return err
-				}
-				owner = r
+			owner, err := specrt.GetOpt(ownerOf, x.OwnerID)
+			if err != nil {
+				return err
 			}
 			_ = owner
 			res = append(res, CaseOwnerRow{
@@ -444,25 +396,13 @@ func (s *CaseService) OwnersOfUnitCount(ctx context.Context, actor Actor, in Own
 			if err != nil {
 				return err
 			}
-			{
-				var ids []string
-				for _, x := range xs {
-					if x.UnitID != nil {
-						ids = append(ids, *x.UnitID)
-					}
-				}
-				if err := unitOf.Prime(ids); err != nil {
-					return err
-				}
+			if err := specrt.PrimeOf(unitOf, xs, func(ids []string, x *Case) []string { return specrt.AppendOpt(ids, x.UnitID) }); err != nil {
+				return err
 			}
 			for _, x := range xs {
-				var unit *Unit
-				if x.UnitID != nil {
-					r, err := unitOf.Get(*x.UnitID)
-					if err != nil {
-						return err
-					}
-					unit = r
+				unit, err := specrt.GetOpt(unitOf, x.UnitID)
+				if err != nil {
+					return err
 				}
 				_ = unit
 				// has(self.unitId) && self.unitId == input.unitId && unit.name != ''
@@ -508,16 +448,8 @@ func (s *CaseService) ByOwnerName(ctx context.Context, actor Actor, in ByOwnerNa
 			if err != nil {
 				return err
 			}
-			{
-				var ids []string
-				for _, x := range xs {
-					if x.OwnerID != nil {
-						ids = append(ids, *x.OwnerID)
-					}
-				}
-				if err := ownerOf.Prime(ids); err != nil {
-					return err
-				}
+			if err := specrt.PrimeOf(ownerOf, xs, func(ids []string, x *Case) []string { return specrt.AppendOpt(ids, x.OwnerID) }); err != nil {
+				return err
 			}
 			for _, x := range xs {
 				picked = append(picked, x)
@@ -529,13 +461,9 @@ func (s *CaseService) ByOwnerName(ctx context.Context, actor Actor, in ByOwnerNa
 		}
 		k0 := make(map[string]*string, len(picked))
 		for _, x := range picked {
-			var owner *Staff
-			if x.OwnerID != nil {
-				r, err := ownerOf.Get(*x.OwnerID)
-				if err != nil {
-					return err
-				}
-				owner = r
+			owner, err := specrt.GetOpt(ownerOf, x.OwnerID)
+			if err != nil {
+				return err
 			}
 			_ = owner
 			if owner != nil {
@@ -652,6 +580,21 @@ func registryAfter(s string, keys []specrt.SortKey) (*Case, error) {
 }
 
 func (s *CaseService) Registry(ctx context.Context, actor Actor, in RegistryInput, page specrt.Page) (specrt.PageOf[*Case], error) {
+	res, next, err := s.registryRows(ctx, actor, in, &page)
+	if err != nil {
+		return specrt.PageOf[*Case]{}, err
+	}
+	return specrt.PageOf[*Case]{Items: res, Cursor: next}, nil
+}
+
+// RegistryAll — Registry целиком, без страниц (выгрузка в impl/).
+func (s *CaseService) RegistryAll(ctx context.Context, actor Actor, in RegistryInput) ([]*Case, error) {
+	res, _, err := s.registryRows(ctx, actor, in, nil)
+	return res, err
+}
+
+// registryRows — строки Registry: страница и курсор следующей; page — nil: все строки.
+func (s *CaseService) registryRows(ctx context.Context, actor Actor, in RegistryInput, page *specrt.Page) ([]*Case, string, error) {
 	var res []*Case
 	var next string
 	err := s.UOW.Do(ctx, func(st Store) error {
@@ -674,21 +617,24 @@ func (s *CaseService) Registry(ctx context.Context, actor Actor, in RegistryInpu
 			return nil
 		}())}, Exact: true}
 		// страница: после записи из курсора, не больше limit; кандидатов — на одного больше (есть ли следующая)
-		keys, err := specrt.ParseSort(page.Sort, RegistrySortable, RegistryDefault)
-		if err != nil {
-			return err
+		var after *Case
+		limit := 0 // 0 — все
+		keys := RegistryDefault
+		if page != nil {
+			var err error
+			if keys, err = specrt.ParseSort(page.Sort, RegistrySortable, RegistryDefault); err != nil {
+				return err
+			}
+			q.Sort = keys
+			if after, err = registryAfter(page.After, keys); err != nil {
+				return err
+			}
+			if limit, err = specrt.PageLimit(page.Limit, 2, 3); err != nil {
+				return err
+			}
+			q.After, q.Limit = after, limit+1
 		}
 		cmpK := cmpRegistryBy(keys)
-		q.Sort = keys
-		after, err := registryAfter(page.After, keys)
-		if err != nil {
-			return err
-		}
-		limit, err := specrt.PageLimit(page.Limit, 2, 3)
-		if err != nil {
-			return err
-		}
-		q.After, q.Limit = after, limit+1
 		var picked []*Case
 		for {
 			xs, more, err := st.Cases().Registry(ctx, q)
@@ -701,14 +647,14 @@ func (s *CaseService) Registry(ctx context.Context, actor Actor, in RegistryInpu
 					picked = append(picked, x)
 				}
 			}
-			if !more || len(xs) == 0 || len(picked) > limit {
+			if !more || len(xs) == 0 || limit > 0 && len(picked) > limit {
 				break
 			}
 			q.After = xs[len(xs)-1]
 		}
 		slices.SortFunc(picked, cmpK)
 		next = ""
-		if len(picked) > limit {
+		if limit > 0 && len(picked) > limit {
 			picked = picked[:limit]
 			next = registryCursorBy(picked[limit-1], keys)
 		}
@@ -716,56 +662,7 @@ func (s *CaseService) Registry(ctx context.Context, actor Actor, in RegistryInpu
 		return nil
 	})
 	res, err = specrt.CheckedRows(res, err, CheckCaseIntegers)
-	if err != nil {
-		return specrt.PageOf[*Case]{}, err
-	}
-	return specrt.PageOf[*Case]{Items: res, Cursor: next}, err
-}
-
-// RegistryAll — Registry целиком, без страниц (выгрузка в impl/).
-func (s *CaseService) RegistryAll(ctx context.Context, actor Actor, in RegistryInput) ([]*Case, error) {
-	var res []*Case
-	err := s.UOW.Do(ctx, func(st Store) error {
-		if !specrt.OneOf(actor.Role, RoleClerk) {
-			return specrt.ErrActorNotAllowed
-		}
-		if !(in.Status == nil || specrt.OneOf(*in.Status, CaseStatusOpen, CaseStatusClosed)) {
-			return specrt.ErrInvalidInput
-		}
-		// значения условий для SQL (Postgres): !has(input.status); input.status; !has(input.q); input.q
-		q := RegistryQuery{In: in, Args: []any{specrt.SQLArg(in.Status == nil), specrt.SQLArg(func() any {
-			if !(in.Status == nil) {
-				return (*in.Status)
-			}
-			return nil
-		}()), specrt.SQLArg(in.Q == nil), specrt.SQLArg(func() any {
-			if !(in.Q == nil) {
-				return (*in.Q)
-			}
-			return nil
-		}())}, Exact: true}
-		var picked []*Case
-		for {
-			xs, more, err := st.Cases().Registry(ctx, q)
-			if err != nil {
-				return err
-			}
-			for _, x := range xs {
-				// (!has(input.status) || self.status == input.status) && (!has(input.q) || self.title.contains(input.q))
-				if ((in.Status == nil) || (x.Status == (*in.Status))) && ((in.Q == nil) || strings.Contains(x.Title, (*in.Q))) {
-					picked = append(picked, x)
-				}
-			}
-			if !more || len(xs) == 0 {
-				break
-			}
-			q.After = xs[len(xs)-1]
-		}
-		slices.SortFunc(picked, cmpRegistry)
-		res = picked
-		return nil
-	})
-	return specrt.CheckedRows(res, err, CheckCaseIntegers)
+	return res, next, err
 }
 
 // RegistryCount — сколько записей в Registry (@count), без страниц.
@@ -854,6 +751,21 @@ func byArchivedAfter(s string) (*Case, error) {
 }
 
 func (s *CaseService) ByArchived(ctx context.Context, actor Actor, in ByArchivedInput, page specrt.Page) (specrt.PageOf[*Case], error) {
+	res, next, err := s.byArchivedRows(ctx, actor, in, &page)
+	if err != nil {
+		return specrt.PageOf[*Case]{}, err
+	}
+	return specrt.PageOf[*Case]{Items: res, Cursor: next}, nil
+}
+
+// ByArchivedAll — ByArchived целиком, без страниц (выгрузка в impl/).
+func (s *CaseService) ByArchivedAll(ctx context.Context, actor Actor, in ByArchivedInput) ([]*Case, error) {
+	res, _, err := s.byArchivedRows(ctx, actor, in, nil)
+	return res, err
+}
+
+// byArchivedRows — строки ByArchived: страница и курсор следующей; page — nil: все строки.
+func (s *CaseService) byArchivedRows(ctx context.Context, actor Actor, in ByArchivedInput, page *specrt.Page) ([]*Case, string, error) {
 	var res []*Case
 	var next string
 	err := s.UOW.Do(ctx, func(st Store) error {
@@ -862,19 +774,22 @@ func (s *CaseService) ByArchived(ctx context.Context, actor Actor, in ByArchived
 		}
 		q := ByArchivedQuery{In: in, Exact: true}
 		// страница: после записи из курсора, не больше limit; кандидатов — на одного больше (есть ли следующая)
-		if page.Sort != "" {
-			return specrt.Invalid("sort", "sortFixed")
+		var after *Case
+		limit := 0 // 0 — все
+		if page != nil {
+			var err error
+			if page.Sort != "" {
+				return specrt.Invalid("sort", "sortFixed")
+			}
+			q.Sort = []specrt.SortKey{{Field: "archivedAt", Desc: true}} // @orderBy
+			if after, err = byArchivedAfter(page.After); err != nil {
+				return err
+			}
+			if limit, err = specrt.PageLimit(page.Limit, 2, 500); err != nil {
+				return err
+			}
+			q.After, q.Limit = after, limit+1
 		}
-		q.Sort = []specrt.SortKey{{Field: "archivedAt", Desc: true}} // @orderBy
-		after, err := byArchivedAfter(page.After)
-		if err != nil {
-			return err
-		}
-		limit, err := specrt.PageLimit(page.Limit, 2, 500)
-		if err != nil {
-			return err
-		}
-		q.After, q.Limit = after, limit+1
 		var picked []*Case
 		for {
 			xs, more, err := st.Cases().ByArchived(ctx, q)
@@ -886,14 +801,14 @@ func (s *CaseService) ByArchived(ctx context.Context, actor Actor, in ByArchived
 					picked = append(picked, x)
 				}
 			}
-			if !more || len(xs) == 0 || len(picked) > limit {
+			if !more || len(xs) == 0 || limit > 0 && len(picked) > limit {
 				break
 			}
 			q.After = xs[len(xs)-1]
 		}
 		slices.SortFunc(picked, cmpByArchived)
 		next = ""
-		if len(picked) > limit {
+		if limit > 0 && len(picked) > limit {
 			picked = picked[:limit]
 			next = ByArchivedCursor(picked[limit-1])
 		}
@@ -901,39 +816,7 @@ func (s *CaseService) ByArchived(ctx context.Context, actor Actor, in ByArchived
 		return nil
 	})
 	res, err = specrt.CheckedRows(res, err, CheckCaseIntegers)
-	if err != nil {
-		return specrt.PageOf[*Case]{}, err
-	}
-	return specrt.PageOf[*Case]{Items: res, Cursor: next}, err
-}
-
-// ByArchivedAll — ByArchived целиком, без страниц (выгрузка в impl/).
-func (s *CaseService) ByArchivedAll(ctx context.Context, actor Actor, in ByArchivedInput) ([]*Case, error) {
-	var res []*Case
-	err := s.UOW.Do(ctx, func(st Store) error {
-		if !specrt.OneOf(actor.Role, RoleClerk) {
-			return specrt.ErrActorNotAllowed
-		}
-		q := ByArchivedQuery{In: in, Exact: true}
-		var picked []*Case
-		for {
-			xs, more, err := st.Cases().ByArchived(ctx, q)
-			if err != nil {
-				return err
-			}
-			for _, x := range xs {
-				picked = append(picked, x)
-			}
-			if !more || len(xs) == 0 {
-				break
-			}
-			q.After = xs[len(xs)-1]
-		}
-		slices.SortFunc(picked, cmpByArchived)
-		res = picked
-		return nil
-	})
-	return specrt.CheckedRows(res, err, CheckCaseIntegers)
+	return res, next, err
 }
 
 // Search — представление: (!has(input.q) || self.title.lower().contains(input.q.lower())) && (!has(input.key) || (input.key in self.extra && (!has(input.value) || self.extra[input.key] == input.value))) && (!has(input.owner) || (has(self.ownerId) && owner.name.lower().startsWith(input.owner.lower()))) && (!has(input.dueBefore) || (has(self.deadlineAt) && self.deadlineAt < input.dueBefore)); порядок: title.
@@ -971,6 +854,21 @@ func searchAfter(s string) (*Case, error) {
 }
 
 func (s *CaseService) Search(ctx context.Context, actor Actor, in SearchInput, page specrt.Page) (specrt.PageOf[*Case], error) {
+	res, next, err := s.searchRows(ctx, actor, in, &page)
+	if err != nil {
+		return specrt.PageOf[*Case]{}, err
+	}
+	return specrt.PageOf[*Case]{Items: res, Cursor: next}, nil
+}
+
+// SearchAll — Search целиком, без страниц (выгрузка в impl/).
+func (s *CaseService) SearchAll(ctx context.Context, actor Actor, in SearchInput) ([]*Case, error) {
+	res, _, err := s.searchRows(ctx, actor, in, nil)
+	return res, err
+}
+
+// searchRows — строки Search: страница и курсор следующей; page — nil: все строки.
+func (s *CaseService) searchRows(ctx context.Context, actor Actor, in SearchInput, page *specrt.Page) ([]*Case, string, error) {
 	var res []*Case
 	var next string
 	err := s.UOW.Do(ctx, func(st Store) error {
@@ -1011,19 +909,22 @@ func (s *CaseService) Search(ctx context.Context, actor Actor, in SearchInput, p
 			return nil
 		}())}, Exact: in.DueBefore == nil}
 		// страница: после записи из курсора, не больше limit; кандидатов — на одного больше (есть ли следующая)
-		if page.Sort != "" {
-			return specrt.Invalid("sort", "sortFixed")
+		var after *Case
+		limit := 0 // 0 — все
+		if page != nil {
+			var err error
+			if page.Sort != "" {
+				return specrt.Invalid("sort", "sortFixed")
+			}
+			q.Sort = []specrt.SortKey{{Field: "title"}} // @orderBy
+			if after, err = searchAfter(page.After); err != nil {
+				return err
+			}
+			if limit, err = specrt.PageLimit(page.Limit, 2, 500); err != nil {
+				return err
+			}
+			q.After, q.Limit = after, limit+1
 		}
-		q.Sort = []specrt.SortKey{{Field: "title"}} // @orderBy
-		after, err := searchAfter(page.After)
-		if err != nil {
-			return err
-		}
-		limit, err := specrt.PageLimit(page.Limit, 2, 500)
-		if err != nil {
-			return err
-		}
-		q.After, q.Limit = after, limit+1
 		ownerOf := specrt.NewRelated(func(id string) (*Staff, error) { return st.Staffs().Peek(ctx, id) },
 			func(ids []string) ([]*Staff, error) { return st.Staffs().PeekMany(ctx, ids) }, func(x *Staff) string { return x.ID })
 		var picked []*Case
@@ -1032,25 +933,13 @@ func (s *CaseService) Search(ctx context.Context, actor Actor, in SearchInput, p
 			if err != nil {
 				return err
 			}
-			{
-				var ids []string
-				for _, x := range xs {
-					if x.OwnerID != nil {
-						ids = append(ids, *x.OwnerID)
-					}
-				}
-				if err := ownerOf.Prime(ids); err != nil {
-					return err
-				}
+			if err := specrt.PrimeOf(ownerOf, xs, func(ids []string, x *Case) []string { return specrt.AppendOpt(ids, x.OwnerID) }); err != nil {
+				return err
 			}
 			for _, x := range xs {
-				var owner *Staff
-				if x.OwnerID != nil {
-					r, err := ownerOf.Get(*x.OwnerID)
-					if err != nil {
-						return err
-					}
-					owner = r
+				owner, err := specrt.GetOpt(ownerOf, x.OwnerID)
+				if err != nil {
+					return err
 				}
 				_ = owner
 				// (!has(input.q) || self.title.lower().contains(input.q.lower())) && (!has(input.key) || (input.key in self.extra && (!has(input.value) || self.extra[input.key] == input.value))) && (!has(input.owner) || (has(self.ownerId) && owner.name.lower().startsWith(input.owner.lower()))) && (!has(input.dueBefore) || (has(self.deadlineAt) && self.deadlineAt < input.dueBefore))
@@ -1058,14 +947,14 @@ func (s *CaseService) Search(ctx context.Context, actor Actor, in SearchInput, p
 					picked = append(picked, x)
 				}
 			}
-			if !more || len(xs) == 0 || len(picked) > limit {
+			if !more || len(xs) == 0 || limit > 0 && len(picked) > limit {
 				break
 			}
 			q.After = xs[len(xs)-1]
 		}
 		slices.SortFunc(picked, cmpSearch)
 		next = ""
-		if len(picked) > limit {
+		if limit > 0 && len(picked) > limit {
 			picked = picked[:limit]
 			next = SearchCursor(picked[limit-1])
 		}
@@ -1073,96 +962,7 @@ func (s *CaseService) Search(ctx context.Context, actor Actor, in SearchInput, p
 		return nil
 	})
 	res, err = specrt.CheckedRows(res, err, CheckCaseIntegers)
-	if err != nil {
-		return specrt.PageOf[*Case]{}, err
-	}
-	return specrt.PageOf[*Case]{Items: res, Cursor: next}, err
-}
-
-// SearchAll — Search целиком, без страниц (выгрузка в impl/).
-func (s *CaseService) SearchAll(ctx context.Context, actor Actor, in SearchInput) ([]*Case, error) {
-	var res []*Case
-	err := s.UOW.Do(ctx, func(st Store) error {
-		if !specrt.OneOf(actor.Role, RoleClerk) {
-			return specrt.ErrActorNotAllowed
-		}
-		// значения условий для SQL (Postgres): !has(input.q); input.q.lower(); !has(input.key); input.key; !has(input.value); input.key; input.value; !has(input.owner); input.owner.lower()
-		// SQL точен, когда !has(input.dueBefore)
-		q := SearchQuery{In: in, Args: []any{specrt.SQLArg(in.Q == nil), specrt.SQLArg(func() any {
-			if !(in.Q == nil) {
-				return strings.ToLower((*in.Q))
-			}
-			return nil
-		}()), specrt.SQLArg(in.Key == nil), specrt.SQLArg(func() any {
-			if !(in.Key == nil) {
-				return (*in.Key)
-			}
-			return nil
-		}()), specrt.SQLArg(func() any {
-			if !(in.Key == nil) {
-				return in.Value == nil
-			}
-			return nil
-		}()), specrt.SQLArg(func() any {
-			if !(in.Key == nil) && !(in.Value == nil) {
-				return (*in.Key)
-			}
-			return nil
-		}()), specrt.SQLArg(func() any {
-			if !(in.Key == nil) && !(in.Value == nil) {
-				return (*in.Value)
-			}
-			return nil
-		}()), specrt.SQLArg(in.Owner == nil), specrt.SQLArg(func() any {
-			if !(in.Owner == nil) {
-				return strings.ToLower((*in.Owner))
-			}
-			return nil
-		}())}, Exact: in.DueBefore == nil}
-		ownerOf := specrt.NewRelated(func(id string) (*Staff, error) { return st.Staffs().Peek(ctx, id) },
-			func(ids []string) ([]*Staff, error) { return st.Staffs().PeekMany(ctx, ids) }, func(x *Staff) string { return x.ID })
-		var picked []*Case
-		for {
-			xs, more, err := st.Cases().Search(ctx, q)
-			if err != nil {
-				return err
-			}
-			{
-				var ids []string
-				for _, x := range xs {
-					if x.OwnerID != nil {
-						ids = append(ids, *x.OwnerID)
-					}
-				}
-				if err := ownerOf.Prime(ids); err != nil {
-					return err
-				}
-			}
-			for _, x := range xs {
-				var owner *Staff
-				if x.OwnerID != nil {
-					r, err := ownerOf.Get(*x.OwnerID)
-					if err != nil {
-						return err
-					}
-					owner = r
-				}
-				_ = owner
-				// (!has(input.q) || self.title.lower().contains(input.q.lower())) && (!has(input.key) || (input.key in self.extra && (!has(input.value) || self.extra[input.key] == input.value))) && (!has(input.owner) || (has(self.ownerId) && owner.name.lower().startsWith(input.owner.lower()))) && (!has(input.dueBefore) || (has(self.deadlineAt) && self.deadlineAt < input.dueBefore))
-				if ((((in.Q == nil) || strings.Contains(strings.ToLower(x.Title), strings.ToLower((*in.Q)))) && ((in.Key == nil) || (specrt.JSONHas(x.Extra, (*in.Key)) && ((in.Value == nil) || (specrt.JSONString(x.Extra, (*in.Key)) == (*in.Value)))))) && ((in.Owner == nil) || ((x.OwnerID != nil) && strings.HasPrefix(strings.ToLower(owner.Name), strings.ToLower((*in.Owner)))))) && ((in.DueBefore == nil) || ((x.DeadlineAt != nil) && ((*x.DeadlineAt) < (*in.DueBefore)))) {
-					picked = append(picked, x)
-				}
-			}
-			if !more || len(xs) == 0 {
-				break
-			}
-			q.After = xs[len(xs)-1]
-		}
-		slices.SortFunc(picked, cmpSearch)
-		res = picked
-		return nil
-	})
-	return specrt.CheckedRows(res, err, CheckCaseIntegers)
+	return res, next, err
 }
 
 // SearchCount — сколько записей в Search (@count), без страниц.
@@ -1219,25 +1019,13 @@ func (s *CaseService) SearchCount(ctx context.Context, actor Actor, in SearchInp
 			if err != nil {
 				return err
 			}
-			{
-				var ids []string
-				for _, x := range xs {
-					if x.OwnerID != nil {
-						ids = append(ids, *x.OwnerID)
-					}
-				}
-				if err := ownerOf.Prime(ids); err != nil {
-					return err
-				}
+			if err := specrt.PrimeOf(ownerOf, xs, func(ids []string, x *Case) []string { return specrt.AppendOpt(ids, x.OwnerID) }); err != nil {
+				return err
 			}
 			for _, x := range xs {
-				var owner *Staff
-				if x.OwnerID != nil {
-					r, err := ownerOf.Get(*x.OwnerID)
-					if err != nil {
-						return err
-					}
-					owner = r
+				owner, err := specrt.GetOpt(ownerOf, x.OwnerID)
+				if err != nil {
+					return err
 				}
 				_ = owner
 				// (!has(input.q) || self.title.lower().contains(input.q.lower())) && (!has(input.key) || (input.key in self.extra && (!has(input.value) || self.extra[input.key] == input.value))) && (!has(input.owner) || (has(self.ownerId) && owner.name.lower().startsWith(input.owner.lower()))) && (!has(input.dueBefore) || (has(self.deadlineAt) && self.deadlineAt < input.dueBefore))
@@ -1329,6 +1117,21 @@ func byDeadlineAfter(s string) (*Case, error) {
 }
 
 func (s *CaseService) ByDeadline(ctx context.Context, actor Actor, in ByDeadlineInput, page specrt.Page) (specrt.PageOf[*Case], error) {
+	res, next, err := s.byDeadlineRows(ctx, actor, in, &page)
+	if err != nil {
+		return specrt.PageOf[*Case]{}, err
+	}
+	return specrt.PageOf[*Case]{Items: res, Cursor: next}, nil
+}
+
+// ByDeadlineAll — ByDeadline целиком, без страниц (выгрузка в impl/).
+func (s *CaseService) ByDeadlineAll(ctx context.Context, actor Actor, in ByDeadlineInput) ([]*Case, error) {
+	res, _, err := s.byDeadlineRows(ctx, actor, in, nil)
+	return res, err
+}
+
+// byDeadlineRows — строки ByDeadline: страница и курсор следующей; page — nil: все строки.
+func (s *CaseService) byDeadlineRows(ctx context.Context, actor Actor, in ByDeadlineInput, page *specrt.Page) ([]*Case, string, error) {
 	var res []*Case
 	var next string
 	err := s.UOW.Do(ctx, func(st Store) error {
@@ -1337,19 +1140,22 @@ func (s *CaseService) ByDeadline(ctx context.Context, actor Actor, in ByDeadline
 		}
 		q := ByDeadlineQuery{In: in, Exact: true}
 		// страница: после записи из курсора, не больше limit; кандидатов — на одного больше (есть ли следующая)
-		if page.Sort != "" {
-			return specrt.Invalid("sort", "sortFixed")
+		var after *Case
+		limit := 0 // 0 — все
+		if page != nil {
+			var err error
+			if page.Sort != "" {
+				return specrt.Invalid("sort", "sortFixed")
+			}
+			q.Sort = []specrt.SortKey{{Field: "deadlineAt"}} // @orderBy
+			if after, err = byDeadlineAfter(page.After); err != nil {
+				return err
+			}
+			if limit, err = specrt.PageLimit(page.Limit, 2, 500); err != nil {
+				return err
+			}
+			q.After, q.Limit = after, limit+1
 		}
-		q.Sort = []specrt.SortKey{{Field: "deadlineAt"}} // @orderBy
-		after, err := byDeadlineAfter(page.After)
-		if err != nil {
-			return err
-		}
-		limit, err := specrt.PageLimit(page.Limit, 2, 500)
-		if err != nil {
-			return err
-		}
-		q.After, q.Limit = after, limit+1
 		var picked []*Case
 		for {
 			xs, more, err := st.Cases().ByDeadline(ctx, q)
@@ -1362,14 +1168,14 @@ func (s *CaseService) ByDeadline(ctx context.Context, actor Actor, in ByDeadline
 					picked = append(picked, x)
 				}
 			}
-			if !more || len(xs) == 0 || len(picked) > limit {
+			if !more || len(xs) == 0 || limit > 0 && len(picked) > limit {
 				break
 			}
 			q.After = xs[len(xs)-1]
 		}
 		slices.SortFunc(picked, cmpByDeadline)
 		next = ""
-		if len(picked) > limit {
+		if limit > 0 && len(picked) > limit {
 			picked = picked[:limit]
 			next = ByDeadlineCursor(picked[limit-1])
 		}
@@ -1377,40 +1183,5 @@ func (s *CaseService) ByDeadline(ctx context.Context, actor Actor, in ByDeadline
 		return nil
 	})
 	res, err = specrt.CheckedRows(res, err, CheckCaseIntegers)
-	if err != nil {
-		return specrt.PageOf[*Case]{}, err
-	}
-	return specrt.PageOf[*Case]{Items: res, Cursor: next}, err
-}
-
-// ByDeadlineAll — ByDeadline целиком, без страниц (выгрузка в impl/).
-func (s *CaseService) ByDeadlineAll(ctx context.Context, actor Actor, in ByDeadlineInput) ([]*Case, error) {
-	var res []*Case
-	err := s.UOW.Do(ctx, func(st Store) error {
-		if !specrt.OneOf(actor.Role, RoleClerk) {
-			return specrt.ErrActorNotAllowed
-		}
-		q := ByDeadlineQuery{In: in, Exact: true}
-		var picked []*Case
-		for {
-			xs, more, err := st.Cases().ByDeadline(ctx, q)
-			if err != nil {
-				return err
-			}
-			for _, x := range xs {
-				// self.status == 'Open'
-				if x.Status == CaseStatusOpen {
-					picked = append(picked, x)
-				}
-			}
-			if !more || len(xs) == 0 {
-				break
-			}
-			q.After = xs[len(xs)-1]
-		}
-		slices.SortFunc(picked, cmpByDeadline)
-		res = picked
-		return nil
-	})
-	return specrt.CheckedRows(res, err, CheckCaseIntegers)
+	return res, next, err
 }

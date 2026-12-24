@@ -73,6 +73,10 @@ interface OwnerCommands {
     email?: string,
   ): void;
 
+  /**
+   * Новый телефон — и новый вход: владельца узнают по номеру из учётной записи Keycloak. Номер там сотрудник клиники
+   * меняет вручную сразу после этой команды; до этого владелец войти не сможет.
+   */
   @label("Изменить контакты")
   @by(Actor.Owner, Actor.Receptionist)
   @from(OwnerStatus.Active, OwnerStatus.Blocked)

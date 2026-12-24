@@ -184,6 +184,31 @@ func (l *Related[T]) Prime(ids []string) error {
 	return nil
 }
 
+// GetOpt — Get для необязательной ссылки: нет значения — нет и записи.
+func GetOpt[T any, S ~string](l *Related[T], id *S) (*T, error) {
+	if id == nil {
+		return nil, nil
+	}
+	return l.Get(string(*id))
+}
+
+// PrimeOf — Prime для связи записей xs: add дописывает к ids то, на что ссылается одна запись.
+func PrimeOf[T any](l interface{ Prime(ids []string) error }, xs []*T, add func(ids []string, x *T) []string) error {
+	ids := make([]string, 0, len(xs))
+	for _, x := range xs {
+		ids = add(ids, x)
+	}
+	return l.Prime(ids)
+}
+
+// AppendOpt — id необязательной ссылки, если она есть.
+func AppendOpt[S ~string](ids []string, id *S) []string {
+	if id == nil {
+		return ids
+	}
+	return append(ids, string(*id))
+}
+
 // Backs — обратная связь (@hasMany) для представления: записи, которые ссылаются на агрегат, — пачкой на всех кандидатов
 // (Prime: один запрос на таблицу), иначе — по одному (Get). keys — на какие агрегаты ссылается запись (поле или список).
 type Backs[T any] struct {

@@ -904,6 +904,7 @@ for (const [name, a] of aggs) {
     const irs = readScope(a, name);
     let pre = '', per = '';
     const primes: ((xs: string) => string)[] = [];
+    const primeOf = (rel: string, add: string) => (xs: string) => `${t}if err := ${RT}.PrimeOf(${rel}Of, ${xs}, func(ids []string, x *${name}) []string { return ${add} }); err != nil {\n${t}\treturn err\n${t}}\n`;
     // связь очередного x, которая читается при первом обращении: имя в CEL → [вызов в Go, объявление]
     const lazy: Record<string, [string, string]> = {};
     const lazyRel = (n: string, type: string, body: string) => {
@@ -916,11 +917,7 @@ for (const [name, a] of aggs) {
       pre += `${t}${rn}Of := ${RT}.NewRelated(func(id string) (*${r.aggregate}, error) { return ${repo(r.aggregate)}.Peek(ctx, id) },\n` +
         `${t}\tfunc(ids []string) ([]*${r.aggregate}, error) { return ${repo(r.aggregate)}.PeekMany(ctx, ids) }, func(x *${r.aggregate}) string { return x.ID })\n`;
       // заранее, пачкой: id связанных у всех кандидатов
-      primes.push(xs => `${t}{\n${t}\tvar ids []string\n${t}\tfor _, x := range ${xs} {\n` +
-        (r.many ? `${t}\t\tids = append(ids, x.${pascal(r.field)}...)\n`
-          : r.optional ? `${t}\t\tif x.${pascal(r.field)} != nil {\n${t}\t\t\tids = append(ids, ${idArg(r, `*x.${pascal(r.field)}`)})\n${t}\t\t}\n`
-          : `${t}\t\tids = append(ids, ${idArg(r, `x.${pascal(r.field)}`)})\n`) +
-        `${t}\t}\n${t}\tif err := ${rn}Of.Prime(ids); err != nil {\n${t}\t\treturn err\n${t}\t}\n${t}}\n`);
+      primes.push(primeOf(rn, r.many ? `append(ids, x.${pascal(r.field)}...)` : r.optional ? `${RT}.AppendOpt(ids, x.${pascal(r.field)})` : `append(ids, ${idArg(r, `x.${pascal(r.field)}`)})`));
       const byId = `return ${rn}Of.Get(${idArg(r, `${r.optional ? '*' : ''}x.${pascal(r.field)}`)})`;
       if (r.many) lazyRel(rn, `[]${r.aggregate}`, `${t}\tlist := make([]${r.aggregate}, 0, len(x.${pascal(r.field)}))\n${t}\tfor _, rid := range x.${pascal(r.field)} {\n` +
         `${t}\t\tr, err := ${rn}Of.Get(rid)\n${t}\t\tif err != nil {\n${t}\t\t\treturn nil, err\n${t}\t\t}\n${t}\t\tlist = append(list, *r)\n${t}\t}\n${t}\treturn list, nil\n`);
@@ -935,14 +932,7 @@ for (const [name, a] of aggs) {
           `${t}\t${goName(rn)} = append(${goName(rn)}, *r)\n` +
           `${t}}\n`;
       else if (r.optional) // необязательный @ref: без значения — nil (в CEL — только под has())
-        per += `${t}var ${goName(rn)} *${r.aggregate}\n` +
-          `${t}if x.${pascal(r.field)} != nil {\n` +
-          `${t}\tr, err := ${rn}Of.Get(${idArg(r, `*x.${pascal(r.field)}`)})\n` +
-          `${t}\tif err != nil {\n` +
-          `${t}\t\treturn err\n` +
-          `${t}\t}\n` +
-          `${t}\t${goName(rn)} = r\n` +
-          `${t}}\n`;
+        per += `${t}${goName(rn)}, err := ${RT}.GetOpt(${rn}Of, x.${pascal(r.field)})\n${t}if err != nil {\n${t}\treturn err\n${t}}\n`;
       else
         per += `${t}${goName(rn)}, err := ${rn}Of.Get(${idArg(r, `x.${pascal(r.field)}`)})\n${t}if err != nil {\n${t}\treturn err\n${t}}\n`;
     }
@@ -956,14 +946,13 @@ for (const [name, a] of aggs) {
       pre += `${t}${hn}Of := ${RT}.NewBacks(func(id string) ([]${h.aggregate}, error) { return ${repo(h.aggregate)}.By${HF}(ctx, id) },\n` +
         `${t}\tfunc(ids []string) ([]${h.aggregate}, error) { return ${repo(h.aggregate)}.By${HF}Many(ctx, ids) },\n` +
         `${t}\tfunc(x *${h.aggregate}) []string { return ${keys} }) // @hasMany: ${h.aggregate}.${h.field}\n`;
-      primes.push(xs => `${t}{\n${t}\tids := make([]string, 0, len(${xs}))\n${t}\tfor _, x := range ${xs} {\n${t}\t\tids = append(ids, x.ID)\n${t}\t}\n` +
-        `${t}\tif err := ${hn}Of.Prime(ids); err != nil {\n${t}\t\treturn err\n${t}\t}\n${t}}\n`);
+      primes.push(primeOf(hn, 'append(ids, x.ID)'));
       per += `${t}${goName(hn)}, err := ${hn}Of.Get(x.ID) // @hasMany: ${h.aggregate}.${h.field}\n${t}if err != nil {\n${t}\treturn err\n${t}}\n`;
     }
     // связь упомянута в тексте выражения, но в Go может не понадобиться (ветка ?: , правило, которое не вошло в код) —
     // переменная всё равно объявлена: Go не принимает неиспользуемые
     const bound = Object.keys(scope).filter(k => k !== 'self');
-    for (const b of bound) per += `${t}_ = ${goName(b)}\n`;
+    if (bound.length) per += `${t}${bound.map(() => '_').join(', ')} = ${bound.map(goName).join(', ')}\n`;
     return { pre, per, lazy, scope, prime: (xs: string) => primes.map(f => f(xs)).join('') };
   };
 

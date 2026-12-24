@@ -5994,42 +5994,42 @@
     },
     "Owner.UpdateContacts.@guard#0": {
       "file": "tsp/owner.tsp",
-      "line": 85,
+      "line": 89,
       "column": 11
     },
     "Owner.UpdateContacts.@guard#1": {
       "file": "tsp/owner.tsp",
-      "line": 86,
+      "line": 90,
       "column": 5
     },
     "Owner.UpdateContacts.@guard#2": {
       "file": "tsp/owner.tsp",
-      "line": 90,
+      "line": 94,
       "column": 5
     },
     "Owner.UpdateContacts.@guard#3": {
       "file": "tsp/owner.tsp",
-      "line": 80,
+      "line": 84,
       "column": 3
     },
     "Owner.AddPet.@guard#0": {
       "file": "tsp/owner.tsp",
-      "line": 118,
+      "line": 122,
       "column": 11
     },
     "Owner.AddPet.@guard#1": {
       "file": "tsp/owner.tsp",
-      "line": 100,
+      "line": 104,
       "column": 3
     },
     "Owner.AddPet.@guard#2": {
       "file": "tsp/owner.tsp",
-      "line": 101,
+      "line": 105,
       "column": 3
     },
     "Owner.Block.@guard#0": {
       "file": "tsp/owner.tsp",
-      "line": 131,
+      "line": 135,
       "column": 15
     },
     "Pet.UpdatePet.@guard#0": {
@@ -6434,7 +6434,7 @@
     },
     "Owner.FindOwners.@guard#0": {
       "file": "tsp/owner.tsp",
-      "line": 165,
+      "line": 169,
       "column": 5
     },
     "Pet.PetsOfOwner.@guard#0": {
@@ -6762,24 +6762,24 @@
     "Owner.UpdateContacts": {
       "declaration": {
         "file": "tsp/owner.tsp",
-        "line": 84,
+        "line": 88,
         "column": 3
       },
       "branches": [],
       "effects": {
         "name": {
           "file": "tsp/owner.tsp",
-          "line": 81,
+          "line": 85,
           "column": 3
         },
         "phone": {
           "file": "tsp/owner.tsp",
-          "line": 82,
+          "line": 86,
           "column": 3
         },
         "email": {
           "file": "tsp/owner.tsp",
-          "line": 83,
+          "line": 87,
           "column": 3
         }
       }
@@ -6787,14 +6787,14 @@
     "Owner.AddPet": {
       "declaration": {
         "file": "tsp/owner.tsp",
-        "line": 117,
+        "line": 121,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/owner.tsp",
-          "line": 102,
+          "line": 106,
           "column": 3
         }
       ]
@@ -6802,14 +6802,14 @@
     "Owner.Block": {
       "declaration": {
         "file": "tsp/owner.tsp",
-        "line": 131,
+        "line": 135,
         "column": 3
       },
       "branches": [],
       "effects": {
         "blockReason": {
           "file": "tsp/owner.tsp",
-          "line": 130,
+          "line": 134,
           "column": 3
         }
       }
@@ -6817,14 +6817,14 @@
     "Owner.Unblock": {
       "declaration": {
         "file": "tsp/owner.tsp",
-        "line": 139,
+        "line": 143,
         "column": 3
       },
       "branches": [],
       "effects": {
         "blockReason": {
           "file": "tsp/owner.tsp",
-          "line": 138,
+          "line": 142,
           "column": 3
         }
       }
@@ -7710,6 +7710,7 @@
     "Clinic.AssignStaff": "Включить сотрудника в персонал: список — по его должности.",
     "Clinic.Suspend": "Временно закрыть: только если на будущее нет записей — их сначала переносят или отменяют.",
     "Owner.Register": "Зарегистрировать владельца: в регистратуре или при входе в приложение (система).",
+    "Owner.UpdateContacts": "Новый телефон — и новый вход: владельца узнают по номеру из учётной записи Keycloak. Номер там сотрудник клиники меняет вручную сразу после этой команды; до этого владелец войти не сможет.",
     "Owner.AddPet": "Завести питомца: порода — того же вида.",
     "Pet.SetChip": "Записать номер чипа после чипирования.",
     "Pet.UpdateExtra": "Настраиваемые поля клиники: новое — поверх прежнего, пустое значение (null) удаляет поле.",

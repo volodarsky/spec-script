@@ -102,6 +102,21 @@ func invoicesOfOwnerAfter(s string, keys []specrt.SortKey) (*Invoice, error) {
 }
 
 func (s *InvoiceService) InvoicesOfOwner(ctx context.Context, actor Actor, in InvoicesOfOwnerInput, page specrt.Page) (specrt.PageOf[*Invoice], error) {
+	res, next, err := s.invoicesOfOwnerRows(ctx, actor, in, &page)
+	if err != nil {
+		return specrt.PageOf[*Invoice]{}, err
+	}
+	return specrt.PageOf[*Invoice]{Items: res, Cursor: next}, nil
+}
+
+// InvoicesOfOwnerAll — InvoicesOfOwner целиком, без страниц (выгрузка в impl/).
+func (s *InvoiceService) InvoicesOfOwnerAll(ctx context.Context, actor Actor, in InvoicesOfOwnerInput) ([]*Invoice, error) {
+	res, _, err := s.invoicesOfOwnerRows(ctx, actor, in, nil)
+	return res, err
+}
+
+// invoicesOfOwnerRows — строки InvoicesOfOwner: страница и курсор следующей; page — nil: все строки.
+func (s *InvoiceService) invoicesOfOwnerRows(ctx context.Context, actor Actor, in InvoicesOfOwnerInput, page *specrt.Page) ([]*Invoice, string, error) {
 	var res []*Invoice
 	var next string
 	err := s.UOW.Do(ctx, func(st Store) error {
@@ -115,21 +130,24 @@ func (s *InvoiceService) InvoicesOfOwner(ctx context.Context, actor Actor, in In
 		// значения условий для SQL (Postgres): input.ownerId
 		q := InvoicesOfOwnerQuery{In: in, Args: []any{specrt.SQLArg(in.OwnerID)}, Exact: true}
 		// страница: после записи из курсора, не больше limit; кандидатов — на одного больше (есть ли следующая)
-		keys, err := specrt.ParseSort(page.Sort, InvoicesOfOwnerSortable, InvoicesOfOwnerDefault)
-		if err != nil {
-			return err
+		var after *Invoice
+		limit := 0 // 0 — все
+		keys := InvoicesOfOwnerDefault
+		if page != nil {
+			var err error
+			if keys, err = specrt.ParseSort(page.Sort, InvoicesOfOwnerSortable, InvoicesOfOwnerDefault); err != nil {
+				return err
+			}
+			q.Sort = keys
+			if after, err = invoicesOfOwnerAfter(page.After, keys); err != nil {
+				return err
+			}
+			if limit, err = specrt.PageLimit(page.Limit, 20, 100); err != nil {
+				return err
+			}
+			q.After, q.Limit = after, limit+1
 		}
 		cmpK := cmpInvoicesOfOwnerBy(keys)
-		q.Sort = keys
-		after, err := invoicesOfOwnerAfter(page.After, keys)
-		if err != nil {
-			return err
-		}
-		limit, err := specrt.PageLimit(page.Limit, 20, 100)
-		if err != nil {
-			return err
-		}
-		q.After, q.Limit = after, limit+1
 		var picked []*Invoice
 		for {
 			xs, more, err := st.Invoices().InvoicesOfOwner(ctx, q)
@@ -142,14 +160,14 @@ func (s *InvoiceService) InvoicesOfOwner(ctx context.Context, actor Actor, in In
 					picked = append(picked, x)
 				}
 			}
-			if !more || len(xs) == 0 || len(picked) > limit {
+			if !more || len(xs) == 0 || limit > 0 && len(picked) > limit {
 				break
 			}
 			q.After = xs[len(xs)-1]
 		}
 		slices.SortFunc(picked, cmpK)
 		next = ""
-		if len(picked) > limit {
+		if limit > 0 && len(picked) > limit {
 			picked = picked[:limit]
 			next = invoicesOfOwnerCursorBy(picked[limit-1], keys)
 		}
@@ -157,47 +175,7 @@ func (s *InvoiceService) InvoicesOfOwner(ctx context.Context, actor Actor, in In
 		return nil
 	})
 	res, err = specrt.CheckedRows(res, err, CheckInvoiceIntegers)
-	if err != nil {
-		return specrt.PageOf[*Invoice]{}, err
-	}
-	return specrt.PageOf[*Invoice]{Items: res, Cursor: next}, err
-}
-
-// InvoicesOfOwnerAll — InvoicesOfOwner целиком, без страниц (выгрузка в impl/).
-func (s *InvoiceService) InvoicesOfOwnerAll(ctx context.Context, actor Actor, in InvoicesOfOwnerInput) ([]*Invoice, error) {
-	var res []*Invoice
-	err := s.UOW.Do(ctx, func(st Store) error {
-		if !specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist, RoleManager) {
-			return specrt.ErrActorNotAllowed
-		}
-		// actor.role != 'Owner' || input.ownerId == actor.id
-		if !((actor.Role != RoleOwner) || (in.OwnerID == actor.ID)) {
-			return ErrNotYourRecord
-		}
-		// значения условий для SQL (Postgres): input.ownerId
-		q := InvoicesOfOwnerQuery{In: in, Args: []any{specrt.SQLArg(in.OwnerID)}, Exact: true}
-		var picked []*Invoice
-		for {
-			xs, more, err := st.Invoices().InvoicesOfOwner(ctx, q)
-			if err != nil {
-				return err
-			}
-			for _, x := range xs {
-				// self.ownerId == input.ownerId
-				if x.OwnerID == in.OwnerID {
-					picked = append(picked, x)
-				}
-			}
-			if !more || len(xs) == 0 {
-				break
-			}
-			q.After = xs[len(xs)-1]
-		}
-		slices.SortFunc(picked, cmpInvoicesOfOwner)
-		res = picked
-		return nil
-	})
-	return specrt.CheckedRows(res, err, CheckInvoiceIntegers)
+	return res, next, err
 }
 
 // UnpaidInvoices — представление: self.clinicId == input.clinicId && self.status in ['Issued', 'PartiallyPaid']; порядок: issuedAt.

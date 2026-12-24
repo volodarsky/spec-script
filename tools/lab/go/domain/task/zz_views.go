@@ -134,14 +134,8 @@ func (s *TaskService) FindTasks(ctx context.Context, actor Actor, in FindTasksIn
 			if err != nil {
 				return err
 			}
-			{
-				var ids []string
-				for _, x := range xs {
-					ids = append(ids, x.CaseID)
-				}
-				if err := kaseOf.Prime(ids); err != nil {
-					return err
-				}
+			if err := specrt.PrimeOf(kaseOf, xs, func(ids []string, x *Task) []string { return append(ids, x.CaseID) }); err != nil {
+				return err
 			}
 			for _, x := range xs {
 				kase, err := kaseOf.Get(x.CaseID)
@@ -194,14 +188,8 @@ func (s *TaskService) FindTasksCount(ctx context.Context, actor Actor, in FindTa
 			if err != nil {
 				return err
 			}
-			{
-				var ids []string
-				for _, x := range xs {
-					ids = append(ids, x.CaseID)
-				}
-				if err := kaseOf.Prime(ids); err != nil {
-					return err
-				}
+			if err := specrt.PrimeOf(kaseOf, xs, func(ids []string, x *Task) []string { return append(ids, x.CaseID) }); err != nil {
+				return err
 			}
 			for _, x := range xs {
 				kase, err := kaseOf.Get(x.CaseID)

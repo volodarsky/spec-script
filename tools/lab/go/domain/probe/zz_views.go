@@ -377,25 +377,13 @@ func (s *ProbeService) P10NotOpenCase(ctx context.Context, actor Actor, in P10No
 			if err != nil {
 				return err
 			}
-			{
-				var ids []string
-				for _, x := range xs {
-					if x.CaseID != nil {
-						ids = append(ids, *x.CaseID)
-					}
-				}
-				if err := kaseOf.Prime(ids); err != nil {
-					return err
-				}
+			if err := specrt.PrimeOf(kaseOf, xs, func(ids []string, x *Probe) []string { return specrt.AppendOpt(ids, x.CaseID) }); err != nil {
+				return err
 			}
 			for _, x := range xs {
-				var kase *Case
-				if x.CaseID != nil {
-					r, err := kaseOf.Get(*x.CaseID)
-					if err != nil {
-						return err
-					}
-					kase = r
+				kase, err := specrt.GetOpt(kaseOf, x.CaseID)
+				if err != nil {
+					return err
 				}
 				_ = kase
 				// !(has(self.caseId) && kase.status == 'Open')
@@ -842,14 +830,8 @@ func (s *ProbeService) P23AllChildrenFlagged(ctx context.Context, actor Actor, i
 			if err != nil {
 				return err
 			}
-			{
-				ids := make([]string, 0, len(xs))
-				for _, x := range xs {
-					ids = append(ids, x.ID)
-				}
-				if err := childrenOf.Prime(ids); err != nil {
-					return err
-				}
+			if err := specrt.PrimeOf(childrenOf, xs, func(ids []string, x *Probe) []string { return append(ids, x.ID) }); err != nil {
+				return err
 			}
 			for _, x := range xs {
 				children, err := childrenOf.Get(x.ID) // @hasMany: Probe.parentId
@@ -907,16 +889,8 @@ func (s *ProbeService) S01Stats(ctx context.Context, actor Actor, in S01StatsInp
 			if err != nil {
 				return err
 			}
-			{
-				var ids []string
-				for _, x := range xs {
-					if x.CaseID != nil {
-						ids = append(ids, *x.CaseID)
-					}
-				}
-				if err := kaseOf.Prime(ids); err != nil {
-					return err
-				}
+			if err := specrt.PrimeOf(kaseOf, xs, func(ids []string, x *Probe) []string { return specrt.AppendOpt(ids, x.CaseID) }); err != nil {
+				return err
 			}
 			for _, x := range xs {
 				// self.n >= input.minN && self.code.lowerAscii() != 'zzz'
@@ -936,13 +910,9 @@ func (s *ProbeService) S01Stats(ctx context.Context, actor Actor, in S01StatsInp
 		medMedianM := map[*ProbeStats][]int64{}       // значения для медианы по группе
 		sumNn := map[*ProbeStats]*specrt.Total{}      // сумма по группе: int64 проверяется у итога
 		for _, x := range picked {
-			var kase *Case
-			if x.CaseID != nil {
-				r, err := kaseOf.Get(*x.CaseID)
-				if err != nil {
-					return err
-				}
-				kase = r
+			kase, err := specrt.GetOpt(kaseOf, x.CaseID)
+			if err != nil {
+				return err
 			}
 			_ = kase
 			k0 := x.Kind
@@ -1356,14 +1326,8 @@ func (s *ProbeService) P16FlaggedChild(ctx context.Context, actor Actor, in P16F
 			if err != nil {
 				return err
 			}
-			{
-				ids := make([]string, 0, len(xs))
-				for _, x := range xs {
-					ids = append(ids, x.ID)
-				}
-				if err := childrenOf.Prime(ids); err != nil {
-					return err
-				}
+			if err := specrt.PrimeOf(childrenOf, xs, func(ids []string, x *Probe) []string { return append(ids, x.ID) }); err != nil {
+				return err
 			}
 			for _, x := range xs {
 				children, err := childrenOf.Get(x.ID) // @hasMany: Probe.parentId
