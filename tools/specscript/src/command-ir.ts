@@ -41,11 +41,13 @@ export type Command = {
   keepStatus?: boolean;
   guards?: { expr: string; error: string; param?: string; name?: string }[];
   forbidden?: Record<string, string>;
+  otherwise?: string;
   consistency?: 'transaction' | 'saga';
   relations?: Record<string, { aggregate: string; param: string; many?: true; optional?: true; enum?: string }>;
   factory?: { id?: string };
   // @eventField: поле события о самом агрегате <- CEL (по состоянию до команды, как set)
   eventSet?: Record<string, Record<string, string>>;
+  eventParams?: string[];   // параметры, что уходят в событие по имени (events.ts: markEventParams)
   // @let: локальные значения команды — выражение (с раскрытыми @rule); в остальных CEL команды имя уже раскрыто
   lets?: Record<string, { expr: string; label: string; src?: string }>;   // src — как написано, если expr раскрыт
   letSrc?: Record<string, string>;

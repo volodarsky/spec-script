@@ -9,7 +9,7 @@
 import { siteAddresses } from './addresses.ts';
 import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, arithmeticFails, failingParts, setLazy, loadersGo, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields, ruleNames, withRules, writtenIn, sharedRules, endSharedRules } from './go-ctx.ts';
 import { dependencies, type Expressions } from './dependencies.ts';
-import { branchesOf, createsOf, eachesOf, intRange, idKinds, transitionSources, type Dict, type Branch } from './lib.ts';
+import { branchesOf, createsOf, eachesOf, intRange, idKinds, sharedRefusals, transitionSources, type Dict, type Branch } from './lib.ts';
 import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, chainHops, earlySteps, type Scope, type T, ruleCall } from './cel-go.ts';
 import { eventSource, branchEmissions } from './events.ts';
 import { RUNTIME, goPath, projectOf, buildRel, loadProfile, extraReserved } from './rel.ts';
@@ -223,6 +223,7 @@ domain.add('domain/core/zz_errors.go', `var (\n` +
 
   // эффекты — то, что пишет агент: команды с параметрами меняют данные, а как именно — модель не знает
   const fxAggs: string[] = [];
+  let missing = '';   // порт без реализации — ошибка с его именем, а не паника (#19)
   for (const [name, a] of aggs) {
     const hooks = Object.entries<any>(a.commands).filter(([, c]) => needsHook(c));
     if (!hooks.length) continue;
@@ -232,8 +233,10 @@ domain.add('domain/core/zz_errors.go', `var (\n` +
       // созданный — из любой ветки; вид у команды с портом один (проверяет ir)
       const created = branchesOf(c).flatMap(createsOf)[0];
       s += `\t${cn}(x *${name}${created ? `, created *${created.aggregate}` : ''}, in ${cn}Input) error\n`;
+      missing += `func (missing${name}Effects) ${cn}(*${name}, ${created ? `*${created.aggregate}, ` : ''}${cn}Input) error {\n\treturn ${RT}.PortMissing(${q(`${name}Effects.${cn}`)}, ${q(`Effects.${name}`)})\n}\n\n`;
     }
     s += `}\n\n`;
+    missing += `type missing${name}Effects struct{}\n\n`;
   }
   const RULES = Object.entries<any>((ir as any).rules ?? {});
   if (RULES.length) s += `// Rules — внешние правила модели (@externalRule): реализует impl/. Результат: выполнено ли и, если нет, почему\n` +
@@ -258,8 +261,9 @@ domain.add('domain/core/zz_errors.go', `var (\n` +
   if (loadProfile().storage?.kind === 'postgres') for (const t of buildRel(ir, loadProfile()).tables) if (t.jsonKeys)
     s += `// ${t.aggregate}ExtraKeys — ключи ${t.jsonKeys.column}, занятые полями модели (storage.tables.${t.aggregate}.extra): так настраиваемое поле называть нельзя.\n` +
       `var ${define('var', `${t.aggregate}ExtraKeys`)} = []string{${t.jsonKeys.keys.map(k => q(k.name)).join(', ')}}\n\n`;
+  if (missing) s += `// Порты без реализации в impl/: команда с эффектом откажет ошибкой с именем порта.\n${missing}`;
   s += `// NewBase — общая часть сервиса; In задаёт NewService пакета domain.\n` +
-    `func NewBase(uow UnitOfWork, ids ${RT}.IDs, fx Effects) *Base {\n\treturn &Base{UOW: uow, IDs: ids, Fx: fx}\n}\n`;
+    `func NewBase(uow UnitOfWork, ids ${RT}.IDs, fx Effects) *Base {\n${fxAggs.map(n => `\tif fx.${n} == nil {\n\t\tfx.${n} = missing${n}Effects{}\n\t}\n`).join('')}\treturn &Base{UOW: uow, IDs: ids, Fx: fx}\n}\n`;
   for (const [n] of aggs)
     s += `\n` +
       `// Get${n} читает агрегат (для API).\n` +
@@ -542,8 +546,7 @@ for (const [name, a] of aggs) {
         const states: string[] = a.fields[status].values;
         const byError: Record<string, string[]> = {};
         for (const [st, err] of Object.entries<string>(c.forbidden ?? {})) (byError[err] ??= []).push(st);
-        const terminalRest = a.terminalError ? a.terminal.filter((t: string) => !c.from.includes(t) && !c.forbidden?.[t]) : [];
-        if (terminalRest.length) (byError[a.terminalError] ??= []).push(...terminalRest);
+        for (const r of sharedRefusals(a, cn)) (byError[r.error] ??= []).push(...r.states);
         const decided = new Set([...c.from, ...Object.values(byError).flat()]);
         // запрет сильнее @from (как decide): статус — ровно в одном case
         const allowedFrom = transitionSources(c);

@@ -33,6 +33,22 @@ export function branchEmissions(aggName: string, b: any): { event: string; about
   ];
 }
 
+// Параметры, которые уходят в событие (по имени; @eventField виден и так — это CEL). Модель их использует, эффекта агента
+// у них нет (#19). Имя совпало с полем агрегата — в событие идёт поле, а параметр по-прежнему записывает impl/.
+export function markEventParams(ir: any): void {
+  for (const [an, a] of Object.entries<any>(ir.aggregates)) for (const c of Object.values<any>(a.commands)) {
+    const used = new Set<string>();
+    for (const b of c.branches ?? []) for (const { event, about, created } of branchEmissions(an, b)) {
+      if (!ir.aggregates[about]) continue;   // ошибка модели — о ней скажет проверка creates
+      for (const f of Object.keys(ir.events?.[event] ?? {})) {
+        const src = eventSource(ir, about, c, f, created ? undefined : { event });
+        if (src?.kind === 'input') used.add(src.name);
+      }
+    }
+    if (used.size) c.eventParams = [...used]; else delete c.eventParams;
+  }
+}
+
 // Поля событий команды — одна структура для explain (текст и JSON) и читаемого вида модели.
 // По веткам и событиям в них: откуда значение поля и когда оно вычисляется. expr — @eventField (по состоянию
 // до команды, место — location); остальное — автоматически: id, поле или @derived записи после команды

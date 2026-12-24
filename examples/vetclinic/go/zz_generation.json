@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "model": "5995c7b1aade215a4611aa315e2100b604becf76f56f3b1e135a269e49002a6e",
+  "model": "b9549dc84ea051fd03531bad4975ffd40dd69f263fbe3cb76b2baec1768cc49b",
   "scenarios": "3cdbec8cdc1e2fae858b87decc0308bd161daa71d6b200e5aa981b5d5a710671",
   "files": {
     "api/zz_appointment.go": "36502e49d4ad9096249383a10a2e35c5d3c6544dbd69a6e5ad7dfa6211abe751",
@@ -15,7 +15,7 @@
     "api/zz_staff.go": "6cc627ce738da68e0ac098a675eaf7cd6873aebf99f338e59a16c4ecf3c72de5",
     "api/zz_vaccination.go": "01a85403d257a70b044f86314a9f1cc6ed280111dbf8a64a3ae8da7e35100c45",
     "api/zz_visit.go": "c4d3e8b668d1668cd6e07630a4219d0e68980d81d3cd33c36f50d156a31b2e18",
-    "app/zz_app.go": "8c6074487a771ac341ae8e01b7e437c526dff24784e2fdbfcabdfbd0a14c055b",
+    "app/zz_app.go": "70307788eadcdd9defbe20256b12ad86c1f9984dc051a88c387248fa979b8656",
     "domain/appointment/zz_commands.go": "356e6f054c3e343aaa03bb34b52547d592f58423f5899f481aa643172714544f",
     "domain/appointment/zz_read.go": "9b065d1c652588a24d9cf21ab02b93a6f4164f3e56fa10b087f9665da0754d6d",
     "domain/appointment/zz_views.go": "adec9b7fc43ea3025f2695507f5a1f4517619eb2c0f47e7733a3c9caf452e663",

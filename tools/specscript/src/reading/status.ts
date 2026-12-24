@@ -14,7 +14,7 @@ export type Truth = true | false | undefined;
 export type Way = { branch: number; when?: string; to?: string; always: boolean };
 export type Cell =
   | { kind: 'transition'; ways: Way[] }
-  | { kind: 'forbidden' | 'terminal'; error: string }
+  | { kind: 'forbidden' | 'terminal' | 'otherwise'; error: string }
   | { kind: 'undecided' };
 // index — место в creates ветки (только создание другим агрегатом): одинаковых созданий в ветке может быть несколько
 export type Creation = { aggregate: string; command: string; factory: boolean; branch: number; index?: number; when?: string; createWhen?: string; to: string };

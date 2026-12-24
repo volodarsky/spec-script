@@ -84,7 +84,7 @@ export function createRanges(model: RangeModel) {
   // может ли вычисление выражения отказать из-за арифметики — самой или прочитанного @derived
   function fails(n: TNode, locals: Locals = new Map()): boolean {
     if (intArith(n) && arith(n, locals).fails) return true;
-    if (n.op === 'call' && n.name === 'sum') return true;
+    if (n.op === 'call' && (n.name === 'sum' || n.name === 'addMinutes')) return true;   // момент вне 0001–9999 годов
     if (n.member === 'derived' && n.children[0].type.k === 'model' && ofDerived(n.children[0].type.name, n.name!).fails) return true;
     return n.children.some((x, i) => fails(x, n.local && i > 0 ? within(n, locals) : locals));
   }

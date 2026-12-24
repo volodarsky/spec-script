@@ -6,6 +6,8 @@ import { withInputs } from '../cel-go.ts';
 import { createCelTyped } from '../cel-typed.ts';
 import { expandRules } from '../rules.ts';
 import { ambiguousAddresses } from '../addresses.ts';
+import { widerLists } from './list-access.ts';
+import { eventFieldSources } from '../events.ts';
 
 // early — замечания, найденные при прогоне сценариев.
 export function remarks(ir: IR, kinds: Record<string, IdKind>, early: string[]): string[] {
@@ -62,6 +64,25 @@ export function remarks(ir: IR, kinds: Record<string, IdKind>, early: string[]):
       try { t = typed.resolve(expandRules(r.expr, a.rules), use.scope).type; } catch { continue; }
       if (t.k !== 'bool') remarks.push(`${an}: @rule «${rn}» — значение (${typed.show(t)}), а не условие: вычисление в команде записывают @let (имя, тип и подпись — в «Расчёте» команды)`);
     }
+  }
+  remarks.push(...widerLists(ir));
+  // обязательное поле события из необязательного: значения может не быть, и получатель увидит нулевое (#20). Молчим, где
+  // значение явно есть: его пишет ветка или проверяют команда, ветка либо инвариант агрегата
+  const empty = new Map<string, Set<string>>();
+  for (const [an, a] of Object.entries<any>(ir.aggregates)) for (const [cn, c] of Object.entries<any>(a.commands)) for (const s of eventFieldSources(ir, an, cn)) {
+    if ((s.source !== 'field' && s.source !== 'input') || (ir as any).events[s.event][s.field].optional) continue;
+    const about = ir.aggregates[s.about] as any, b = c.branches[s.branch], from = s.source === 'field' ? about.fields[s.name!] : c.params[s.name!];
+    if (!from.optional) continue;
+    const path = s.source === 'field' ? `self.${s.name}` : `input.${s.name}`;
+    const written = s.source === 'field' && (s.created ? createsOf(b).some(cr => cr.aggregate === s.about && (s.name! in (cr.set ?? {}) || cr.link === s.name || cr.copy?.includes(s.name!))) : s.name! in (b.set ?? {}) || createsOf(b).some(cr => cr.backlink === s.name));
+    const known = [b.when, ...(c.guards ?? []).map((g: any) => g.expr), ...(about.invariants ?? []).map((i: any) => i.expr)].some(e => e?.includes(`has(${path})`));
+    if (written || known) continue;
+    const key = `${s.event}.${s.field}`, source = s.source === 'field' ? `${s.about}.${s.name}` : `параметр ${s.name}`;
+    (empty.get(`${key}|${source}`) ?? empty.set(`${key}|${source}`, new Set()).get(`${key}|${source}`)!).add(`${an}.${cn}`);
+  }
+  for (const [k, cmds] of empty) {
+    const [field, source] = k.split('|');
+    remarks.push(`событие ${field}: поле обязательное, а источник (${source}) — нет: без значения уйдёт нулевое ("" или 0). Сделайте поле события необязательным или заполните его @eventField (${[...cmds].join(', ')})`);
   }
   // адрес занят двумя: держится на отпечатке выражения и меняется вместе с ним
   for (const address of ambiguousAddresses(ir)) {

@@ -1,5 +1,5 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { relative, resolve } from 'node:path';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import { compile, formatDiagnostic, getSourceLocation, NodeHost, NoTarget, type Diagnostic, type DiagnosticTarget } from '@typespec/compiler';
 import { buildIR } from './ir.ts';
 import { builtinErrorLabels } from './builtin-errors.ts';
@@ -93,5 +93,25 @@ export async function compileModel(report: Report, main?: string, out?: string, 
       report.log(`Записано: ${out}  (агрегатов: ${Object.keys(ir.aggregates).length})`);
     }
     return { ir: ir as IR, program, targets, contexts };
-  } catch (e) { report.error(e, 'model', 'model.compile', main); }
+  } catch (e) {
+    const literals = /^Numeric value /.test(String((e as Error)?.message)) ? dateLiterals(dirname(resolve(main))) : [];
+    for (const l of literals) {
+      const message = `${l.name ? `${l.name}: ` : ''}дата и момент пишутся строкой — "${l.text}"`;
+      report.add({ source: 'model', code: 'model.sample-id', severity: 'error', message, location: l.location }, `✖ ${l.location.file}:${l.location.line}:${l.location.column}: ${message}`);
+    }
+    if (!literals.length) report.error(e, 'model', 'model.compile', main);
+  }
+}
+
+// Момент без кавычек (2026-12-24T09:00:00+03:00) компилятор читает как числа и падает без места ошибки (#18) — находим его сами.
+// Строки и комментарии закрыты пробелами: место в файле сохраняется.
+function dateLiterals(dir: string) {
+  return readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.tsp') && !f.includes('node_modules')).sort().flatMap(f => {
+    const path = join(dir, f), text = readFileSync(path, 'utf8');
+    const code = text.replace(/"(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, x => x.replace(/[^\n]/g, ' '));
+    return [...code.matchAll(/(?:([A-Za-z_]\w*)\s*[:=]\s*)?(\d{4}-\d{2}-\d{2}(?:T[\d:.]+(?:Z|[+-]\d{2}:\d{2})?)?)/g)].map(m => {
+      const before = code.slice(0, m.index + m[0].length - m[2].length).split('\n');
+      return { name: m[1], text: m[2], location: { file: relative(process.cwd(), path), line: before.length, column: before.at(-1)!.length + 1 } };
+    });
+  });
 }

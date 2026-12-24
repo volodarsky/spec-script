@@ -40,6 +40,10 @@ type AllocateInput struct {
 type RemindInput struct {
 }
 
+type RemindLaterInput struct {
+	Minutes int64 `json:"minutes"`
+}
+
 type ShiftDeadlineInput struct {
 	Hours int64 `json:"hours"`
 }
@@ -55,6 +59,22 @@ type StaleTicketsInput struct {
 // Exact — условие хранилища для этого запроса точное (SQL отбирает ровно то, что Go): счётчик можно считать в базе.
 type StaleTicketsQuery struct {
 	In    StaleTicketsInput
+	Args  []any
+	After *Ticket
+	Limit int
+	Exact bool
+	Sort  []specrt.SortKey // @sortable: порядок из запроса (последний ключ — id)
+}
+
+type AllocatedOnInput struct {
+	Day string `json:"day"`
+}
+
+// AllocatedOnQuery — запрос кандидатов AllocatedOn у хранилища: In — параметры; Args — значения условий SQL ($1, $2, …), их считает Service;
+// After — только после этой записи (по порядку представления), Limit — сколько прочитать (0 — все).
+// Exact — условие хранилища для этого запроса точное (SQL отбирает ровно то, что Go): счётчик можно считать в базе.
+type AllocatedOnQuery struct {
+	In    AllocatedOnInput
 	Args  []any
 	After *Ticket
 	Limit int

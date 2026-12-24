@@ -60,6 +60,18 @@ func (r AllocateRequest) input() (in domain.AllocateInput, err error) {
 	return in, nil
 }
 
+// RemindLaterRequest — тело POST /tickets/{id}/remind-later.
+type RemindLaterRequest struct {
+	Minutes *int64 `json:"minutes"`
+}
+
+func (r RemindLaterRequest) input() (in domain.RemindLaterInput, err error) {
+	if in.Minutes, err = specrt.Required("minutes", r.Minutes); err != nil {
+		return in, err
+	}
+	return in, nil
+}
+
 // ShiftDeadlineRequest — тело POST /tickets/{id}/shift-deadline.
 type ShiftDeadlineRequest struct {
 	Hours *int64 `json:"hours"`
@@ -87,6 +99,17 @@ type TicketList struct {
 
 // viewStaleTicketsInput — параметры GET /tickets/views/stale-tickets.
 func viewStaleTicketsInput(q *specrt.QueryParams) (in domain.StaleTicketsInput, err error) {
+	return in, q.Done()
+}
+
+// viewAllocatedOnInput — параметры GET /tickets/views/allocated-on.
+func viewAllocatedOnInput(q *specrt.QueryParams) (in domain.AllocatedOnInput, err error) {
+	if in.Day, err = specrt.RequiredParam("day", q.String); err != nil {
+		return in, err
+	}
+	if err = specrt.Date("day", in.Day); err != nil {
+		return in, err
+	}
 	return in, q.Done()
 }
 
@@ -142,6 +165,37 @@ func viewStaleTickets(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		xs, err := svc.StaleTickets(r.Context(), actor, in)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		items := specrt.Map(xs, ticketView)
+		al, err := svc.AllowedTicket(r.Context(), actor, xs...)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		for i := range items {
+			items[i].Allowed = al[i]
+		}
+		specrt.WriteJSON(w, http.StatusOK, TicketList{Items: items})
+	}
+}
+
+// viewAllocatedOn: GET /tickets/views/allocated-on -> AllocatedOn.
+func viewAllocatedOn(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleClerk)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := viewAllocatedOnInput(specrt.Query(r))
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		xs, err := svc.AllocatedOn(r.Context(), actor, in)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
@@ -249,6 +303,44 @@ func cmdAllocate(svc *domain.Service, c config) http.HandlerFunc {
 		}
 		id := r.PathValue("id")
 		_, err = svc.Allocate(r.Context(), actor, id, in, opts...)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		x, err := svc.GetTicket(r.Context(), id)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		writeTicket(w, r, svc, actor, http.StatusOK, x)
+	}
+}
+
+// cmdRemindLater: POST /tickets/{id}/remind-later -> RemindLater.
+func cmdRemindLater(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleClerk)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		opts, err := specrt.IfMatch(r)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		var req RemindLaterRequest
+		if err := specrt.DecodeJSON(r, &req); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := req.input()
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := r.PathValue("id")
+		_, err = svc.RemindLater(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return

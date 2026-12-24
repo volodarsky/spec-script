@@ -71,6 +71,10 @@ jobs:
           set -o pipefail
           node --test --test-reporter=spec src/e2e.test.ts src/e2e-affected.test.ts src/e2e-refusals.test.ts src/e2e-races.test.ts src/matrix.test.ts src/e2e-trust.test.ts src/e2e-tests-db.test.ts | tee "$RUNNER_TEMP/tests.txt"
           grep -q '^ℹ skipped 0$' "$RUNNER_TEMP/tests.txt" || { echo '✖ есть пропущенные тесты'; exit 1; }
+          # Kafka со входом SCRAM и TLS
+          secure="$(scripts/kafka.sh secure)"
+          (cd runtime && SPEC_KAFKA_SECURE="$secure" go test -count=1 -v -run TestSecureBroker ./kafkart) | tee "$RUNNER_TEMP/kafka.txt"
+          grep -q '^--- PASS: TestSecureBroker' "$RUNNER_TEMP/kafka.txt" || { echo '✖ Kafka со входом не проверена'; exit 1; }
       # масштаб, темы и отметки исполнения на страницах книги; части независимы
       - name: Страницы книги
         if: matrix.set == 'tests'

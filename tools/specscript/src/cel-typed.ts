@@ -7,6 +7,8 @@
 import { parse } from '@marcbachmann/cel-js';
 import { type T, type Scope, type SymbolKind, WCAL, STRING_METHODS, pascal as defaultPascal, loaderName, re2Problem } from './cel-go.ts';
 
+export const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;   // время в atTime
+
 export type { SymbolKind };
 export type TNode = {
   op: string;
@@ -494,12 +496,26 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
         return fn({ k: 'json' }, [a, b]);
       }
       if ((ir as any).rules?.[name]) fail(`внешнее правило ${name}() — только целиком в @guard: @guard("${name}(…)", Ошибка)`);
-      if (name === 'date' || name === 'endOfDay') {
+      if (name === 'date' || name === 'endOfDay' || name === 'startOfDay') {
         if (args.length !== 1) fail(`${name}(${name === 'date' ? 'момент' : 'дата'})`);
         const d = go(args[0]);
         if (name === 'date' && !isTs(d.type)) fail(`date: аргумент — момент (utcDateTime или now), получено ${show(d.type)}`);
-        if (name === 'endOfDay' && !isDate(d.type)) fail(`endOfDay: аргумент — дата (plainDate), получено ${show(d.type)}`);
+        if (name !== 'date' && !isDate(d.type)) fail(`${name}: аргумент — дата (plainDate), получено ${show(d.type)}`);
         return fn(name === 'date' ? { k: 'string', date: true } : { k: 'string', ts: true } as T, [d]);
+      }
+      if (name === 'atTime') {
+        if (args.length !== 2) fail(`atTime(дата, "ЧЧ:ММ")`);
+        const d = go(args[0]), t = go(args[1]);
+        if (!isDate(d.type)) fail(`atTime: первый аргумент — дата (plainDate), получено ${show(d.type)}`);
+        if (args[1].op !== 'value' || typeof args[1].args !== 'string' || !HHMM.test(args[1].args)) fail(`atTime: второй аргумент — время строкой "ЧЧ:ММ" от 00:00 до 23:59, например "07:00"`);
+        return fn({ k: 'string', ts: true }, [d, t]);
+      }
+      if (name === 'addMinutes') {
+        if (args.length !== 2) fail(`addMinutes(момент, минуты)`);
+        const m = go(args[0]), k = go(args[1]);
+        if (!isTs(m.type)) fail(`addMinutes: первый аргумент — момент (utcDateTime или now), получено ${show(m.type)}`);
+        if (k.type.k !== 'int') fail(`addMinutes: второй аргумент — целое число минут`);
+        return fn({ k: 'string', ts: true }, [m, k]);
       }
       if (name === 'minutesBetween') {
         if (args.length !== 2) fail(`minutesBetween(момент, момент)`);

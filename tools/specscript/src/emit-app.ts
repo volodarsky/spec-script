@@ -51,7 +51,7 @@ package app
 type Config struct {
 	DatabaseURL string         // ${E('DATABASE_URL')} — обязательна${embed ? '' : '; схема уже создана миграциями (init-контейнер)'}
 	HTTPAddr    string         // ${E('HTTP_ADDR')}, по умолчанию :8080
-${kafka ? `	KafkaBrokers []string      // ${E('KAFKA_BROKERS')} через запятую; не заданы — события копятся в outbox\n` : ''}	Loc         *time.Location // ${E('TZ')}, по умолчанию ${tz} (пояс проекта)
+${kafka ? `	KafkaBrokers []string      // ${E('KAFKA_BROKERS')} через запятую; не заданы — события копятся в outbox\n	Kafka       kafkart.Config // подключение: ещё ${E('KAFKA_SASL_MECHANISM')}, _USERNAME, _PASSWORD, ${E('KAFKA_TLS')}, ${E('KAFKA_TLS_CA')}\n` : ''}	Loc         *time.Location // ${E('TZ')}, по умолчанию ${tz} (пояс проекта)
 	Env         func(string) string // откуда читать (os.Getenv)${auth ? ' — и настройки входа (api.auth)' : ''}
 }
 
@@ -64,7 +64,7 @@ func FromEnv(env func(string) string) (Config, error) {
 	if c.HTTPAddr == "" {
 		c.HTTPAddr = ":8080"
 	}
-${kafka ? `	if b := env(${q(E('KAFKA_BROKERS'))}); b != "" {\n\t\tc.KafkaBrokers = strings.Split(b, ",")\n\t}\n` : ''}	tz := env(${q(E('TZ'))})
+${kafka ? `	kc, err := kafkart.FromEnv(${q(prefixRaw)}, env)\n	if err != nil {\n\t\treturn c, err\n\t}\n	c.Kafka, c.KafkaBrokers = kc, kc.Brokers\n` : ''}	tz := env(${q(E('TZ'))})
 	if tz == "" {
 		tz = ${q(tz)}
 	}
@@ -88,7 +88,7 @@ type Options struct {
 	Setup func(ctx context.Context, db *pgxpool.Pool, svc *domain.Service) error
 	// Actor — кто выполняет запрос (свой вход: api.actor: session, сессия в cookie)${auth ? '; без него — схемы api.auth' : '; без него — заголовки X-Actor (только за шлюзом)'}.
 	Actor api.ActorFunc
-${events ? `	// Subscribers — обработчики событий внутри процесса (impl/): Relay доставляет им события из outbox${kafka ? ', если Kafka не задана' : ''}.\n	Subscribers *domain.Subscribers\n` : ''}}
+${events ? `	// Subscribers — обработчики событий внутри процесса (impl/): Relay доставляет им события из outbox${kafka ? '; при Kafka — после подтверждения брокера' : ''}.\n	Subscribers *domain.Subscribers\n` : ''}${kafka ? `	// KafkaClient — свой клиент вместо подключения по настройкам (сертификат клиента, шлюз); app его и закроет.\n	KafkaClient func(cfg Config) (*kgo.Client, error)\n` : ''}}
 
 // Run — сервис, пока не отменят ctx (SIGTERM): HTTP${timers ? ', таймеры' : ''}${kafka ? ', доставка событий' : ''} и фоновые задачи проекта.
 func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, opt Options) error {
@@ -167,18 +167,29 @@ g += `	if opt.Routes != nil {
 `;
 if (timers) g += `		func(ctx context.Context) error { return domain.RunTimers(ctx, svc, cfg.Loc, log) },\n`;
 g += `	}\n`;
-// доставка событий из outbox: в Kafka (events.broker и брокеры заданы), иначе — обработчикам impl/ (Subscribers); один Relay
+// доставка событий из outbox: в Kafka (events.broker и брокеры заданы), затем — обработчикам impl/ (Subscribers); один Relay
 const subsRelay = `relay := &pg.Relay{DB: db, Pub: opt.Subscribers, Source: ${q(P.events?.source ?? PROJECT.name)}, OnErr: undelivered}
 		parts = append(parts, func(ctx context.Context) error { return relay.Run(ctx, time.Second) })`;
 if (kafka || events) g += `	undelivered := func(err error) { log.Error("события не доставлены, повторю", "err", err) }\n`;
-if (kafka) g += `	if len(cfg.KafkaBrokers) > 0 {
-		cl, err := kgo.NewClient(kgo.SeedBrokers(cfg.KafkaBrokers...))
+if (kafka) g += `	if opt.KafkaClient != nil || len(cfg.KafkaBrokers) > 0 {
+		connect := opt.KafkaClient
+		if connect == nil {
+			connect = func(cfg Config) (*kgo.Client, error) {
+				kc := cfg.Kafka
+				kc.Brokers = cfg.KafkaBrokers
+				return kafkart.NewClient(kc)
+			}
+		}
+		cl, err := connect(cfg)
 		if err != nil {
 			return fmt.Errorf("kafka: %w", err)
 		}
 		defer cl.Close()
 		relay := &pg.Relay{DB: db, Pub: kafka.New(cl), Source: ${q(P.events?.source ?? PROJECT.name)}, OnErr: undelivered}
-		parts = append(parts, func(ctx context.Context) error { return relay.Run(ctx, time.Second) })
+${events ? `		if opt.Subscribers != nil {
+			relay.Then = opt.Subscribers
+		}
+` : ''}		parts = append(parts, func(ctx context.Context) error { return relay.Run(ctx, time.Second) })
 	}${events ? ` else if opt.Subscribers != nil {
 		${subsRelay}
 	}` : ''} else {
@@ -214,7 +225,7 @@ g += `	for _, b := range opt.Background {
 g += authFn;
 const written = writeGo({ [`${DIR}/zz_app.go`]: g }, HEADER, {
   known: { context: 'context', errors: 'errors', fmt: 'fmt', http: 'net/http', slog: 'log/slog', strings: 'strings', time: 'time',
-    pgxpool: 'github.com/jackc/pgx/v5/pgxpool', kgo: 'github.com/twmb/franz-go/pkg/kgo',
+    pgxpool: 'github.com/jackc/pgx/v5/pgxpool', kgo: 'github.com/twmb/franz-go/pkg/kgo', kafkart: `${RUNTIME}/kafkart`,
     api: `${MOD}/api`, domain: `${MOD}/domain`, pg: `${MOD}/pg`, kafka: `${MOD}/kafka`, specrt: `${RUNTIME}/specrt`, authrt: `${RUNTIME}/authrt` },
   own: [MOD, RUNTIME] });
 console.log(`Записано: ${written.join(', ')}`);

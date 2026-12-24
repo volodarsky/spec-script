@@ -157,9 +157,9 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </aside>
 <main>
 <h1 id="сценарии">Сценарии</h1>
-<p>Бизнес-сценарии — источник истины для поведения: 203, из них отказов 38. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
+<p>Бизнес-сценарии — источник истины для поведения: 207, из них отказов 40. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
 <div class="search" hidden><input type="search" aria-label="Поиск примера по названию, коду или действию" placeholder="Поиск примера…"><p class="none" hidden>Совпадений нет.</p></div>
-<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (117, из них отказов 20)<ul><li><a href="#ch-case-main">1.1. Основное</a> (117, из них отказов 20)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (19, из них отказов 6)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (19, из них отказов 6)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a> (12, из них отказов 4)<ul><li><a href="#ch-meter-meter">5.1. Счётчик</a> (12, из них отказов 4)</li></ul></li><li><a href="#ch-probe">6. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">6.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-sim">7. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">7.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li></ul></details>
+<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (117, из них отказов 20)<ul><li><a href="#ch-case-main">1.1. Основное</a> (117, из них отказов 20)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (23, из них отказов 8)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (23, из них отказов 8)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a> (12, из них отказов 4)<ul><li><a href="#ch-meter-meter">5.1. Счётчик</a> (12, из них отказов 4)</li></ul></li><li><a href="#ch-probe">6. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">6.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-sim">7. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">7.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li></ul></details>
 <section class="chapter"><h2 id="ch-case">1. Заявки с числовыми ключами</h2><p class="note">Источник: <code>spec/case.scenarios.yaml</code></p>
 <section class="sec"><h3 id="ch-case-main">1.1. Основное</h3>
 <article class="card" id="sc-open-ok" data-search="open/ok открыть заявку — id выдаёт код (uuid) open open заявка">
@@ -6887,8 +6887,166 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 }</pre></details>
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-hours-remind"><i class="yes" aria-hidden="true"></i>Напоминание — прошло 4 рабочих часа и больше (пятница 9 + понедельник 2)</a><a href="#sc-hours-remind-new"><i class="no" aria-hidden="true"></i>Нераспределённой заявке не напоминают <span class="note">отказ</span></a></nav>
 </article>
+<article class="card" id="sc-hours-remind-later" data-search="hours/remind-later отложить напоминание на полтора часа — ровно в 07:00 уже можно remindlater remindlater обращение">
+<h4><span class="num">2.1.13.</span> Отложить напоминание на полтора часа — ровно в 07:00 уже можно</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Обращение · <a href="model.html#remindlater">RemindLater</a> · <code>hours/remind-later</code></p>
+<p class="lead">Обращение ticket_1: Allocated. Clerk выбирает действие «RemindLater». Minutes: 90. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-hours-remind-later-t"><title id="flow-sc-hours-remind-later-t">До действия: Allocated → Действие: RemindLater → Ожидается: Allocated</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Allocated</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">RemindLater</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Allocated</text></svg><figcaption>До действия: Allocated → Действие: RemindLater → Ожидается: Allocated</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Время действия: 09.11.2026 07:00 (Europe/Moscow; записано: 2026-11-09T07:00:00+03:00)</li><li>Id записи «Обращение» в сценарии не задан: ticket_1 — из образца модели</li></ul></details>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Обращение ticket_1 — цель действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Allocated</b></dd></div><div><dt>Напомнено</dt><dd><b>06.11.2026 15:00</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Обращение ticket_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Allocated</b></dd></div><div><dt>Напомнено</dt><dd><b>09.11.2026 08:30</b></dd></div></dl></section><section class="part"><h6>События</h6><p>Событий нет (в сценарии — events: []; проверяется, что их не было).</p></section></section>
+<details class="exact"><summary>Точные данные · hours/remind-later</summary><p class="note">spec/hours.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;hours/remind-later&quot;,
+  &quot;title&quot;: &quot;Отложить напоминание на полтора часа — ровно в 07:00 уже можно&quot;,
+  &quot;section&quot;: &quot;hours&quot;,
+  &quot;given&quot;: {
+    &quot;Ticket&quot;: [
+      {
+        &quot;remindedAt&quot;: &quot;2026-11-06T15:00:00+03:00&quot;,
+        &quot;status&quot;: &quot;Allocated&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;minutes&quot;: 90
+    },
+    &quot;at&quot;: &quot;2026-11-09T07:00:00+03:00&quot;,
+    &quot;command&quot;: &quot;RemindLater&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [],
+    &quot;events&quot;: [],
+    &quot;states&quot;: {
+      &quot;Ticket&quot;: [
+        {
+          &quot;remindedAt&quot;: &quot;2026-11-09T08:30:00+03:00&quot;,
+          &quot;status&quot;: &quot;Allocated&quot;
+        }
+      ]
+    }
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-hours-remind-later-quiet"><i class="no" aria-hidden="true"></i>В 22:00 откладывать уже нельзя <span class="note">отказ</span></a><a href="#sc-hours-remind-later-new"><i class="no" aria-hidden="true"></i>Откладывать напоминание у невыделенного обращения — отказ по умолчанию <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-hours-remind-later-quiet" data-search="hours/remind-later-quiet в 22:00 откладывать уже нельзя remindlater remindlater обращение">
+<h4><span class="num">2.1.14.</span> В 22:00 откладывать уже нельзя</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Обращение · <a href="model.html#remindlater">RemindLater</a> · <code>hours/remind-later-quiet</code></p>
+<p class="lead">Обращение ticket_1: Allocated. Clerk пытается выполнить действие «RemindLater». Minutes: 90. Ожидается отказ: QuietHours.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-hours-remind-later-quiet-t"><title id="flow-sc-hours-remind-later-quiet-t">До действия: Allocated → Действие: RemindLater → Ожидается отказ: QuietHours</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Allocated</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">RemindLater</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">QuietHours</text></svg><figcaption>До действия: Allocated → Действие: RemindLater → Ожидается отказ: QuietHours</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Время действия: 09.11.2026 22:00 (Europe/Moscow; записано: 2026-11-09T22:00:00+03:00)</li><li>Id записи «Обращение» в сценарии не задан: ticket_1 — из образца модели</li></ul></details>
+<div class="reason"><p><b>Причина отказа:</b> QuietHours <code>QuietHours</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>now с 07:00 до 22:00 дня date(now)</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Обращение ticket_1 — цель действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Allocated</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · hours/remind-later-quiet</summary><p class="note">spec/hours.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;hours/remind-later-quiet&quot;,
+  &quot;title&quot;: &quot;В 22:00 откладывать уже нельзя&quot;,
+  &quot;section&quot;: &quot;hours&quot;,
+  &quot;given&quot;: {
+    &quot;Ticket&quot;: [
+      {
+        &quot;status&quot;: &quot;Allocated&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;minutes&quot;: 90
+    },
+    &quot;at&quot;: &quot;2026-11-09T22:00:00+03:00&quot;,
+    &quot;command&quot;: &quot;RemindLater&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;QuietHours&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-hours-remind-later"><i class="yes" aria-hidden="true"></i>Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a><a href="#sc-hours-remind-later-new"><i class="no" aria-hidden="true"></i>Откладывать напоминание у невыделенного обращения — отказ по умолчанию <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-hours-remind-later-new" data-search="hours/remind-later-new откладывать напоминание у невыделенного обращения — отказ по умолчанию remindlater remindlater обращение">
+<h4><span class="num">2.1.15.</span> Откладывать напоминание у невыделенного обращения — отказ по умолчанию</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Обращение · <a href="model.html#remindlater">RemindLater</a> · <code>hours/remind-later-new</code></p>
+<p class="lead">Обращение ticket_1: New. Clerk пытается выполнить действие «RemindLater». Minutes: 90. Ожидается отказ: NotAllocated.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-hours-remind-later-new-t"><title id="flow-sc-hours-remind-later-new-t">До действия: New → Действие: RemindLater → Ожидается отказ: NotAllocated</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">New</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">RemindLater</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">NotAllocated</text></svg><figcaption>До действия: New → Действие: RemindLater → Ожидается отказ: NotAllocated</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Время действия: 09.11.2026 12:00 (Europe/Moscow; записано: 2026-11-09T12:00:00+03:00)</li><li>Id записи «Обращение» в сценарии не задан: ticket_1 — из образца модели</li></ul></details>
+<div class="reason"><p><b>Причина отказа:</b> NotAllocated <code>NotAllocated</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>статус, из которого команда не разрешена</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Обращение ticket_1 — цель действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>New</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · hours/remind-later-new</summary><p class="note">spec/hours.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;hours/remind-later-new&quot;,
+  &quot;title&quot;: &quot;Откладывать напоминание у невыделенного обращения — отказ по умолчанию&quot;,
+  &quot;section&quot;: &quot;hours&quot;,
+  &quot;given&quot;: {
+    &quot;Ticket&quot;: [
+      {
+        &quot;status&quot;: &quot;New&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;minutes&quot;: 90
+    },
+    &quot;at&quot;: &quot;2026-11-09T12:00:00+03:00&quot;,
+    &quot;command&quot;: &quot;RemindLater&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;NotAllocated&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-hours-remind-later"><i class="yes" aria-hidden="true"></i>Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a><a href="#sc-hours-remind-later-quiet"><i class="no" aria-hidden="true"></i>В 22:00 откладывать уже нельзя <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-hours-allocated-on" data-search="hours/allocated-on выделено за день — границы суток по поясу проекта allocatedon allocatedon обращение">
+<h4><span class="num">2.1.16.</span> Выделено за день — границы суток по поясу проекта</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Обращение · <a href="model.html#allocatedon">AllocatedOn</a> · <code>hours/allocated-on</code></p>
+<p class="lead">Clerk запрашивает список «AllocatedOn». Day: 09.11.2026. Ожидается результат ниже.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-hours-allocated-on-t"><title id="flow-sc-hours-allocated-on-t">Кто: Clerk → Выборка: AllocatedOn → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">AllocatedOn</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: AllocatedOn → Ожидается: строк: 2</figcaption></figure>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Обращение ticket_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>ticket_1</b></dd></div><div><dt>Status</dt><dd><b>Allocated</b></dd></div><div><dt>Выделено</dt><dd><b>09.11.2026 00:00</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Обращение ticket_2</h6><dl class="kv"><div><dt>Id</dt><dd><b>ticket_2</b></dd></div><div><dt>Status</dt><dd><b>Allocated</b></dd></div><div><dt>Выделено</dt><dd><b>08.11.2026 23:59:59</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Обращение ticket_3</h6><dl class="kv"><div><dt>Id</dt><dd><b>ticket_3</b></dd></div><div><dt>Status</dt><dd><b>Allocated</b></dd></div><div><dt>Выделено</dt><dd><b>09.11.2026 23:59:59</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Обращение ticket_4</h6><dl class="kv"><div><dt>Id</dt><dd><b>ticket_4</b></dd></div><div><dt>Status</dt><dd><b>New</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Записи по порядку</h6><p>ticket_1 → ticket_3</p></section></section>
+<details class="exact"><summary>Точные данные · hours/allocated-on</summary><p class="note">spec/hours.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;hours/allocated-on&quot;,
+  &quot;title&quot;: &quot;Выделено за день — границы суток по поясу проекта&quot;,
+  &quot;section&quot;: &quot;hours&quot;,
+  &quot;given&quot;: {
+    &quot;Ticket&quot;: [
+      {
+        &quot;id&quot;: &quot;ticket_1&quot;,
+        &quot;allocatedAt&quot;: &quot;2026-11-09T00:00:00+03:00&quot;,
+        &quot;status&quot;: &quot;Allocated&quot;
+      },
+      {
+        &quot;id&quot;: &quot;ticket_2&quot;,
+        &quot;allocatedAt&quot;: &quot;2026-11-08T23:59:59+03:00&quot;,
+        &quot;status&quot;: &quot;Allocated&quot;
+      },
+      {
+        &quot;id&quot;: &quot;ticket_3&quot;,
+        &quot;allocatedAt&quot;: &quot;2026-11-09T23:59:59+03:00&quot;,
+        &quot;status&quot;: &quot;Allocated&quot;
+      },
+      {
+        &quot;id&quot;: &quot;ticket_4&quot;,
+        &quot;status&quot;: &quot;New&quot;
+      }
+    ]
+  },
+  &quot;query&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;day&quot;: &quot;2026-11-09&quot;
+    },
+    &quot;view&quot;: &quot;AllocatedOn&quot;
+  },
+  &quot;then&quot;: {
+    &quot;ids&quot;: [
+      &quot;ticket_1&quot;,
+      &quot;ticket_3&quot;
+    ]
+  }
+}</pre></details>
+</article>
 <article class="card" id="sc-hours-close" data-search="hours/close закрыто — рабочих часов в работе (пятница 9 + понедельник 24 + вторник 3, неполный час не в счёт) closeticket closeticket обращение">
-<h4><span class="num">2.1.13.</span> Закрыто — рабочих часов в работе (пятница 9 + понедельник 24 + вторник 3, неполный час не в счёт)</h4>
+<h4><span class="num">2.1.17.</span> Закрыто — рабочих часов в работе (пятница 9 + понедельник 24 + вторник 3, неполный час не в счёт)</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Обращение · <a href="model.html#closeticket">CloseTicket</a> · <code>hours/close</code></p>
 <p class="lead">Обращение ticket_1: Allocated. Clerk выбирает действие «CloseTicket». Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-hours-close-t"><title id="flow-sc-hours-close-t">До действия: Allocated → Действие: CloseTicket → Ожидается: Closed</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Allocated</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">CloseTicket</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Closed</text></svg><figcaption>До действия: Allocated → Действие: CloseTicket → Ожидается: Closed</figcaption></figure>
@@ -6941,7 +7099,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-hours-close-new"><i class="no" aria-hidden="true"></i>Нераспределённую заявку не закрыть <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-hours-stale" data-search="hours/stale сигнал — сутки рабочего времени с выделения (выходные не в счёт) staletickets staletickets обращение">
-<h4><span class="num">2.1.14.</span> Сигнал — сутки рабочего времени с выделения (выходные не в счёт)</h4>
+<h4><span class="num">2.1.18.</span> Сигнал — сутки рабочего времени с выделения (выходные не в счёт)</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Обращение · <a href="model.html#staletickets">StaleTickets</a> · <code>hours/stale</code></p>
 <p class="lead">Clerk запрашивает список «StaleTickets». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-hours-stale-t"><title id="flow-sc-hours-stale-t">Кто: Clerk → Выборка: StaleTickets → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">StaleTickets</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: StaleTickets → Ожидается: строк: 1</figcaption></figure>
@@ -6996,7 +7154,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-hours-stale-no-calendar"><i class="no" aria-hidden="true"></i>Сигнал без календаря года — отказ <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-hours-stale-no-calendar" data-search="hours/stale-no-calendar сигнал без календаря года — отказ staletickets staletickets обращение">
-<h4><span class="num">2.1.15.</span> Сигнал без календаря года — отказ</h4>
+<h4><span class="num">2.1.19.</span> Сигнал без календаря года — отказ</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Обращение · <a href="model.html#staletickets">StaleTickets</a> · <code>hours/stale-no-calendar</code></p>
 <p class="lead">Clerk запрашивает список «StaleTickets». Ожидается отказ: Нет рабочего календаря.</p>
 <figure class="flow"><svg viewBox="0 0 612 72" role="img" aria-labelledby="flow-sc-hours-stale-no-calendar-t"><title id="flow-sc-hours-stale-no-calendar-t">Кто: Clerk → Выборка: StaleTickets → Ожидается отказ: нет рабочего календаря</title><rect class="node" x="0" y="1" width="180" height="70" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 36H210M204 31L210 36L204 41"/><rect class="act" x="216" y="1" width="180" height="70" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">StaleTickets</text><path class="arrow" d="M400 36H426M420 31L426 36L420 41"/><rect class="bad" x="432" y="1" width="180" height="70" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">нет рабочего</text><text x="522" y="59" text-anchor="middle">календаря</text></svg><figcaption>Кто: Clerk → Выборка: StaleTickets → Ожидается отказ: нет рабочего календаря</figcaption></figure>
@@ -7029,7 +7187,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-hours-stale"><i class="yes" aria-hidden="true"></i>Сигнал — сутки рабочего времени с выделения (выходные не в счёт)</a></nav>
 </article>
 <article class="card" id="sc-hours-due-within" data-search="hours/due-within срок в ближайшие 24 рабочих часа — с пятницы 15:00 до понедельника 15:00 duewithin duewithin обращение">
-<h4><span class="num">2.1.16.</span> Срок в ближайшие 24 рабочих часа — с пятницы 15:00 до понедельника 15:00</h4>
+<h4><span class="num">2.1.20.</span> Срок в ближайшие 24 рабочих часа — с пятницы 15:00 до понедельника 15:00</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Обращение · <a href="model.html#duewithin">DueWithin</a> · <code>hours/due-within</code></p>
 <p class="lead">Clerk запрашивает список «DueWithin». Hours: 24. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-hours-due-within-t"><title id="flow-sc-hours-due-within-t">Кто: Clerk → Выборка: DueWithin → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">DueWithin</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: DueWithin → Ожидается: строк: 1</figcaption></figure>
@@ -7085,12 +7243,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 }</pre></details>
 </article>
 <article class="card" id="sc-hours-allocate-twice" data-search="hours/allocate-twice распределённую заявку не распределить снова allocate allocate обращение">
-<h4><span class="num">2.1.17.</span> Распределённую заявку не распределить снова</h4>
+<h4><span class="num">2.1.21.</span> Распределённую заявку не распределить снова</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Обращение · <a href="model.html#allocate">Allocate</a> · <code>hours/allocate-twice</code></p>
 <p class="lead">Обращение ticket_1: Allocated. Clerk пытается выполнить действие «Allocate». Ожидается отказ: AlreadyAllocated.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-hours-allocate-twice-t"><title id="flow-sc-hours-allocate-twice-t">До действия: Allocated → Действие: Allocate → Ожидается отказ: AlreadyAllocated</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Allocated</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Allocate</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">AlreadyAllocated</text></svg><figcaption>До действия: Allocated → Действие: Allocate → Ожидается отказ: AlreadyAllocated</figcaption></figure>
 <details><summary>Контекст действия</summary><ul class="context"><li>Id записи «Обращение» в сценарии не задан: ticket_1 — из образца модели</li></ul></details>
-<div class="reason"><p><b>Причина отказа:</b> AlreadyAllocated <code>AlreadyAllocated</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>статус «Allocated»</li></ul></div>
+<div class="reason"><p><b>Причина отказа:</b> AlreadyAllocated <code>AlreadyAllocated</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>статус, из которого команда не разрешена</li></ul></div>
 <details class="given"><summary>Исходные условия</summary><section class="part"><h6>Обращение ticket_1 — цель действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Allocated</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
 <details class="exact"><summary>Точные данные · hours/allocate-twice</summary><p class="note">spec/hours.scenarios.yaml</p><pre>{
   &quot;id&quot;: &quot;hours/allocate-twice&quot;,
@@ -7115,12 +7273,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-hours-allocate"><i class="yes" aria-hidden="true"></i>Выделено — время команды</a></nav>
 </article>
 <article class="card" id="sc-hours-remind-new" data-search="hours/remind-new нераспределённой заявке не напоминают remind remind обращение">
-<h4><span class="num">2.1.18.</span> Нераспределённой заявке не напоминают</h4>
+<h4><span class="num">2.1.22.</span> Нераспределённой заявке не напоминают</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Обращение · <a href="model.html#remind">Remind</a> · <code>hours/remind-new</code></p>
 <p class="lead">Обращение ticket_1: New. System пытается выполнить действие «Remind». Ожидается отказ: NotAllocated.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-hours-remind-new-t"><title id="flow-sc-hours-remind-new-t">До действия: New → Действие: Remind → Ожидается отказ: NotAllocated</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">New</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Remind</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">NotAllocated</text></svg><figcaption>До действия: New → Действие: Remind → Ожидается отказ: NotAllocated</figcaption></figure>
 <details><summary>Контекст действия</summary><ul class="context"><li>Id записи «Обращение» в сценарии не задан: ticket_1 — из образца модели</li></ul></details>
-<div class="reason"><p><b>Причина отказа:</b> NotAllocated <code>NotAllocated</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>статус «New»</li></ul></div>
+<div class="reason"><p><b>Причина отказа:</b> NotAllocated <code>NotAllocated</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>статус, из которого команда не разрешена</li></ul></div>
 <details class="given"><summary>Исходные условия</summary><section class="part"><h6>Обращение ticket_1 — цель действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>New</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
 <details class="exact"><summary>Точные данные · hours/remind-new</summary><p class="note">spec/hours.scenarios.yaml</p><pre>{
   &quot;id&quot;: &quot;hours/remind-new&quot;,
@@ -7145,12 +7303,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-hours-remind"><i class="yes" aria-hidden="true"></i>Напоминание — прошло 4 рабочих часа и больше (пятница 9 + понедельник 2)</a><a href="#sc-hours-remind-early"><i class="no" aria-hidden="true"></i>Рано напоминать — выходные не в счёт (пятница 2 + понедельник 1) <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-hours-close-new" data-search="hours/close-new нераспределённую заявку не закрыть closeticket closeticket обращение">
-<h4><span class="num">2.1.19.</span> Нераспределённую заявку не закрыть</h4>
+<h4><span class="num">2.1.23.</span> Нераспределённую заявку не закрыть</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Обращение · <a href="model.html#closeticket">CloseTicket</a> · <code>hours/close-new</code></p>
 <p class="lead">Обращение ticket_1: New. Clerk пытается выполнить действие «CloseTicket». Ожидается отказ: NotAllocated.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-hours-close-new-t"><title id="flow-sc-hours-close-new-t">До действия: New → Действие: CloseTicket → Ожидается отказ: NotAllocated</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">New</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">CloseTicket</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">NotAllocated</text></svg><figcaption>До действия: New → Действие: CloseTicket → Ожидается отказ: NotAllocated</figcaption></figure>
 <details><summary>Контекст действия</summary><ul class="context"><li>Id записи «Обращение» в сценарии не задан: ticket_1 — из образца модели</li></ul></details>
-<div class="reason"><p><b>Причина отказа:</b> NotAllocated <code>NotAllocated</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>статус «New»</li></ul></div>
+<div class="reason"><p><b>Причина отказа:</b> NotAllocated <code>NotAllocated</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>статус, из которого команда не разрешена</li></ul></div>
 <details class="given"><summary>Исходные условия</summary><section class="part"><h6>Обращение ticket_1 — цель действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>New</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
 <details class="exact"><summary>Точные данные · hours/close-new</summary><p class="note">spec/hours.scenarios.yaml</p><pre>{
   &quot;id&quot;: &quot;hours/close-new&quot;,

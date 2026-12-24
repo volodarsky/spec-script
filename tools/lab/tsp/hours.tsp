@@ -14,6 +14,7 @@ enum TicketStatus { New, Allocated, Closed }
 @initial(TicketStatus.New)
 @terminal(TicketStatus.Closed)
 @terminalError(RecordClosed)
+@otherwise(NotAllocated)   // команды не из своего статуса; у Allocate — своя ошибка
 @sample(#{ id: "ticket_1", name: "ООО «Ромашка»", shortName: "Ромашка" })
 @label("Обращение")
 model Ticket {
@@ -30,6 +31,7 @@ model Ticket {
 @error model TooEarlyToRemind {}
 @error model AlreadyAllocated {}
 @error model NotAllocated {}
+@error model QuietHours {}
 
 @commands(Ticket)
 interface TicketCommands {
@@ -45,7 +47,7 @@ interface TicketCommands {
 
   @by(Actor.Clerk)
   @from(TicketStatus.New)
-  @forbidden(TicketStatus.Allocated, AlreadyAllocated)
+  @otherwise(AlreadyAllocated)
   @to(TicketStatus.Allocated)
   @effect("allocatedAt", "now")
   @effect("remindedAt", "now")
@@ -54,11 +56,18 @@ interface TicketCommands {
   // напоминание — не чаще раза в 4 рабочих часа
   @by(Actor.System)
   @from(TicketStatus.Allocated)
-  @forbidden(TicketStatus.New, NotAllocated)
   @keepStatus
   @guard("has(self.remindedAt) && workHoursBetween(self.remindedAt, now) >= 4", TooEarlyToRemind)
   @effect("remindedAt", "now")
   Remind(): void;
+
+  // отложить напоминание на n минут — только с 07:00 до 22:00 по поясу проекта
+  @by(Actor.Clerk)
+  @from(TicketStatus.Allocated)
+  @keepStatus
+  @guard("now >= atTime(date(now), '07:00') && now < atTime(date(now), '22:00')", QuietHours)
+  @effect("remindedAt", "addMinutes(now, input.minutes)")
+  RemindLater(minutes: int32): void;
 
   // срок переносится на n рабочих часов (n < 0 — раньше)
   @by(Actor.Clerk)
@@ -69,7 +78,6 @@ interface TicketCommands {
 
   @by(Actor.Clerk)
   @from(TicketStatus.Allocated)
-  @forbidden(TicketStatus.New, NotAllocated)
   @to(TicketStatus.Closed)
   @effect("hoursSpent", "has(self.allocatedAt) ? workHoursBetween(self.allocatedAt, now) : 0")
   CloseTicket(): void;
@@ -81,6 +89,11 @@ interface TicketViews {
   @by(Actor.Clerk)
   @filter("self.status == 'Allocated' && has(self.allocatedAt) && workHoursBetween(self.allocatedAt, now) >= 24")
   StaleTickets(): Ticket[];
+
+  // выделено в этот день по поясу проекта
+  @by(Actor.Clerk)
+  @filter("has(self.allocatedAt) && self.allocatedAt >= startOfDay(input.day) && self.allocatedAt <= endOfDay(input.day)")
+  AllocatedOn(day: plainDate): Ticket[];
 
   // срок наступит в ближайшие h рабочих часов (или прошёл)
   @by(Actor.Clerk)

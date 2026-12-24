@@ -1,6 +1,6 @@
 // Покрытие модели сценариями: матрица «состояние × команда», ветки, фабрики,
 // представления и чтение, уведомления, эффекты агента. Пробел — coverage.*.
-import { decide, branchesOf, createsOf, agentParams, type Dict, type IR, type Scenario } from '../lib.ts';
+import { decide, branchesOf, createsOf, agentParams, sharedRefusals, type Dict, type IR, type Scenario } from '../lib.ts';
 import { hasNotify } from '../cel-go.ts';
 import { expressionIndex } from '../expr-scope.ts';
 import { position, type CompiledModel } from '../compile-model.ts';
@@ -41,6 +41,7 @@ export function coverage(report: Report, ir: IR, targets: CompiledModel['targets
       return d.kind === 'transition' ? `→ ${d.to.join(' | ')}`
         : d.kind === 'forbidden' ? `✗ ${d.error}`
         : d.kind === 'terminal' ? '✗ (правило)'
+        : d.kind === 'otherwise' ? `✗ ${d.error} (по умолчанию)`
         : '?';
     };
 
@@ -82,6 +83,13 @@ export function coverage(report: Report, ir: IR, targets: CompiledModel['targets
         uncovered.push(text);
         gap('cell', text, { command: `${name}.${c}`, state });
       }
+    }
+    // отказ по умолчанию — одно правило: одного сценария на команду достаточно
+    for (const c of cmds) for (const r of sharedRefusals(agg, c)) {
+      if (r.kind !== 'otherwise' || agg.commands[c].standard || r.states.some(s => coveredCells.has(`${name}|${s}×${c}`))) continue;
+      const text = `${c}: отказ по умолчанию ${r.error} (${r.states.join(', ')})`;
+      uncovered.push(text);
+      gap('cell', text, { command: `${name}.${c}` });
     }
     for (const [c, cmd] of Object.entries(agg.commands)) {
       if (cmd.standard || !(cmd.timer || cmd.branches.length > 1 || cmd.branches[0].when)) continue;

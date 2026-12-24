@@ -66,6 +66,7 @@ export const CODES = {
   'quality.regression': warning('quality', 'измерение выросло больше согласованного порога', ['field']),
   'quality.required': { ...error('quality', 'обязательная проверка недоступна'), fields: ['tool'] },
   'lint.label': warning('lint', 'нет подписи `@label`'),
+  'lint.redundant-forbidden': warning('lint', '`@forbidden` повторяет отказ по умолчанию (`@otherwise`)'),
   'lint.repeated-condition': warning('lint', 'условие повторяется в нескольких местах'),
 
   'format.input': error('format', 'файл нельзя форматировать: вне модели проекта или данные изменились бы'),

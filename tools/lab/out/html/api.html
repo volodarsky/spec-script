@@ -117,7 +117,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a href="#http-api">Справочник и схемы</a><nav class="routes" aria-label="Операции HTTP"><div class="filters" hidden>
 <input type="search" aria-label="Поиск по названию, пути, роли или коду ошибки" placeholder="Название, путь, роль, ошибка">
 <select aria-label="Метод"><option value="">Все методы</option><option>GET</option><option>POST</option></select>
-<span role="status"></span></div><details><summary>CaseType · 5</summary><a href="#op-getcasetype" data-verb="GET" data-key="casetype casetype по id getcasetype /case-types/{id} clerk"><b class="verb GET">GET</b>CaseType по id</a><a href="#op-casetypelist" data-verb="GET" data-key="casetype casetypelist casetypelist /case-types/views/case-type-list clerk"><b class="verb GET">GET</b>CaseTypeList</a><a href="#op-createcasetype" data-verb="POST" data-key="casetype добавить значение createcasetype /case-types clerk dictionarycodeinvalid dictionaryperiodinvalid"><b class="verb POST">POST</b>Добавить значение</a><a href="#op-updatecasetype" data-verb="POST" data-key="casetype исправить значение updatecasetype /case-types/{id}/update clerk dictionaryperiodinvalid"><b class="verb POST">POST</b>Исправить значение</a><a href="#op-setcasetypeactive" data-verb="POST" data-key="casetype действует / не действует setcasetypeactive /case-types/{id}/set-case-type-active clerk"><b class="verb POST">POST</b>Действует / не действует</a></details><details><summary>Unit · 2</summary><a href="#op-getunit" data-verb="GET" data-key="unit unit по id getunit /units/{id} clerk"><b class="verb GET">GET</b>Unit по id</a><a href="#op-createunit" data-verb="POST" data-key="unit createunit createunit /units clerk casenotopen duplicatecase unitnotactive"><b class="verb POST">POST</b>CreateUnit</a></details><details><summary>Staff · 2</summary><a href="#op-getstaff" data-verb="GET" data-key="staff staff по id getstaff /staffs/{id} clerk"><b class="verb GET">GET</b>Staff по id</a><a href="#op-createstaff" data-verb="POST" data-key="staff createstaff createstaff /staffs clerk"><b class="verb POST">POST</b>CreateStaff</a></details><details><summary>Board · 4</summary><a href="#op-getboard" data-verb="GET" data-key="board board по id getboard /boards/{id} clerk"><b class="verb GET">GET</b>Board по id</a><a href="#op-boardsofexpert" data-verb="GET" data-key="board boardsofexpert boardsofexpert /boards/views/boards-of-expert clerk"><b class="verb GET">GET</b>BoardsOfExpert</a><a href="#op-createboard" data-verb="POST" data-key="board createboard createboard /boards clerk"><b class="verb POST">POST</b>CreateBoard</a><a href="#op-addexpert" data-verb="POST" data-key="board addexpert addexpert /boards/{id}/add-expert clerk"><b class="verb POST">POST</b>AddExpert</a></details><details><summary>Review · 5</summary><a href="#op-getreview" data-verb="GET" data-key="review review по id getreview /reviews/{id} clerk"><b class="verb GET">GET</b>Review по id</a><a href="#op-reviewstats" data-verb="GET" data-key="review reviewstats reviewstats /reviews/views/review-stats clerk"><b class="verb GET">GET</b>ReviewStats</a><a href="#op-reviewsdone" data-verb="GET" data-key="review reviewsdone reviewsdone /reviews/views/reviews-done clerk"><b class="verb GET">GET</b>ReviewsDone</a><a href="#op-finishreview" data-verb="POST" data-key="review finishreview finishreview /reviews/{id}/finish clerk recordclosed reviewexists"><b class="verb POST">POST</b>FinishReview</a><a href="#op-rescore" data-verb="POST" data-key="review rescore rescore /reviews/{id}/rescore clerk recordclosed reviewexists"><b class="verb POST">POST</b>Rescore</a></details><details><summary>Task · 6</summary><a href="#op-gettask" data-verb="GET" data-key="task task по id gettask /tasks/{id} clerk"><b class="verb GET">GET</b>Task по id</a><a href="#op-tasksofcase" data-verb="GET" data-key="task tasksofcase tasksofcase /tasks/views/tasks-of-case clerk"><b class="verb GET">GET</b>TasksOfCase</a><a href="#op-taskdues" data-verb="GET" data-key="task taskdues taskdues /tasks/views/task-dues clerk"><b class="verb GET">GET</b>TaskDues</a><a href="#op-findtasks" data-verb="GET" data-key="task findtasks findtasks /tasks/views/find-tasks clerk"><b class="verb GET">GET</b>FindTasks</a><a href="#op-findtaskscount" data-verb="GET" data-key="task findtasks · количество findtaskscount /tasks/views/find-tasks/count clerk"><b class="verb GET">GET</b>FindTasks · количество</a><a href="#op-finish" data-verb="POST" data-key="task finish finish /tasks/{id}/finish clerk casenotopen recordclosed"><b class="verb POST">POST</b>Finish</a></details><details><summary>Заявка · 36</summary><a href="#op-getcase" data-verb="GET" data-key="заявка заявка по id getcase /cases/{id} clerk"><b class="verb GET">GET</b>Заявка по id</a><a href="#op-caseflow" data-verb="GET" data-key="заявка caseflow caseflow /cases/views/case-flow clerk"><b class="verb GET">GET</b>CaseFlow</a><a href="#op-overdue" data-verb="GET" data-key="заявка overdue overdue /cases/views/overdue clerk"><b class="verb GET">GET</b>Overdue</a><a href="#op-highpriority" data-verb="GET" data-key="заявка highpriority highpriority /cases/views/high-priority clerk"><b class="verb GET">GET</b>HighPriority</a><a href="#op-closedsince" data-verb="GET" data-key="заявка closedsince closedsince /cases/views/closed-since clerk"><b class="verb GET">GET</b>ClosedSince</a><a href="#op-casesofunit" data-verb="GET" data-key="заявка casesofunit casesofunit /cases/views/cases-of-unit clerk"><b class="verb GET">GET</b>CasesOfUnit</a><a href="#op-casesofunitcount" data-verb="GET" data-key="заявка casesofunit · количество casesofunitcount /cases/views/cases-of-unit/count clerk"><b class="verb GET">GET</b>CasesOfUnit · количество</a><a href="#op-ownersofunit" data-verb="GET" data-key="заявка ownersofunit ownersofunit /cases/views/owners-of-unit clerk"><b class="verb GET">GET</b>OwnersOfUnit</a><a href="#op-ownersofunitcount" data-verb="GET" data-key="заявка ownersofunit · количество ownersofunitcount /cases/views/owners-of-unit/count clerk"><b class="verb GET">GET</b>OwnersOfUnit · количество</a><a href="#op-byownername" data-verb="GET" data-key="заявка byownername byownername /cases/views/by-owner-name clerk"><b class="verb GET">GET</b>ByOwnerName</a><a href="#op-registry" data-verb="GET" data-key="заявка registry registry /cases/views/registry clerk"><b class="verb GET">GET</b>Registry</a><a href="#op-registrycount" data-verb="GET" data-key="заявка registry · количество registrycount /cases/views/registry/count clerk"><b class="verb GET">GET</b>Registry · количество</a><a href="#op-byarchived" data-verb="GET" data-key="заявка byarchived byarchived /cases/views/by-archived clerk"><b class="verb GET">GET</b>ByArchived</a><a href="#op-search" data-verb="GET" data-key="заявка search search /cases/views/search clerk"><b class="verb GET">GET</b>Search</a><a href="#op-searchcount" data-verb="GET" data-key="заявка search · количество searchcount /cases/views/search/count clerk"><b class="verb GET">GET</b>Search · количество</a><a href="#op-notownedby" data-verb="GET" data-key="заявка notownedby notownedby /cases/views/not-owned-by clerk"><b class="verb GET">GET</b>NotOwnedBy</a><a href="#op-bydeadline" data-verb="GET" data-key="заявка bydeadline bydeadline /cases/views/by-deadline clerk"><b class="verb GET">GET</b>ByDeadline</a><a href="#op-open" data-verb="POST" data-key="заявка open open /cases clerk casenotopen duplicatecase linkexists recordclosed"><b class="verb POST">POST</b>Open</a><a href="#op-addtask" data-verb="POST" data-key="заявка addtask addtask /cases/{id}/add-task clerk casenotopen duplicatecase recordclosed"><b class="verb POST">POST</b>AddTask</a><a href="#op-addtasktaken" data-verb="POST" data-key="заявка addtasktaken addtasktaken /cases/{id}/add-task-taken clerk casenotopen duplicatecase recordclosed"><b class="verb POST">POST</b>AddTaskTaken</a><a href="#op-remark" data-verb="POST" data-key="заявка remark remark /cases/{id}/remark clerk casenotopen duplicatecase recordclosed"><b class="verb POST">POST</b>Remark</a><a href="#op-close" data-verb="POST" data-key="заявка close close /cases/{id}/close clerk casenotopen duplicatecase recordclosed"><b class="verb POST">POST</b>Close</a><a href="#op-plan" data-verb="POST" data-key="заявка plan plan /cases/{id}/plan clerk casenotopen duplicatecase recordclosed"><b class="verb POST">POST</b>Plan</a><a href="#op-fork" data-verb="POST" data-key="заявка fork fork /cases/{id}/fork clerk casenotopen duplicatecase linkexists recordclosed"><b class="verb POST">POST</b>Fork</a><a href="#op-startreview" data-verb="POST" data-key="заявка startreview startreview /cases/{id}/start-review clerk casenotopen duplicatecase recordclosed reviewexists"><b class="verb POST">POST</b>StartReview</a><a href="#op-requestextension" data-verb="POST" data-key="заявка requestextension requestextension /cases/{id}/request-extension clerk casenotopen duplicatecase extensiontoolate recordclosed"><b class="verb POST">POST</b>RequestExtension</a><a href="#op-setkind" data-verb="POST" data-key="заявка setkind setkind /cases/{id}/set-kind clerk casenotopen duplicatecase kindleveldown recordclosed"><b class="verb POST">POST</b>SetKind</a><a href="#op-setchannels" data-verb="POST" data-key="заявка setchannels setchannels /cases/{id}/set-channels clerk casenotopen duplicatecase fieldsmissing recordclosed"><b class="verb POST">POST</b>SetChannels</a><a href="#op-escalate" data-verb="POST" data-key="заявка escalate escalate /cases/{id}/escalate clerk casenotopen duplicatecase linkexists recordclosed"><b class="verb POST">POST</b>Escalate</a><a href="#op-split" data-verb="POST" data-key="заявка split split /cases/{id}/split clerk casenotopen duplicatecase linkexists recordclosed"><b class="verb POST">POST</b>Split</a><a href="#op-archive" data-verb="POST" data-key="заявка archive archive /cases/{id}/archive clerk casenotclosed casenotopen duplicatecase tooearlytoarchive"><b class="verb POST">POST</b>Archive</a><a href="#op-setdeadline" data-verb="POST" data-key="заявка setdeadline setdeadline /cases/{id}/set-deadline clerk casenotopen duplicatecase recordclosed"><b class="verb POST">POST</b>SetDeadline</a><a href="#op-updateextra" data-verb="POST" data-key="заявка updateextra updateextra /cases/{id}/update-extra clerk casenotopen duplicatecase extrainvalid recordclosed"><b class="verb POST">POST</b>UpdateExtra</a><a href="#op-retitle" data-verb="POST" data-key="заявка retitle retitle /cases/{id}/retitle clerk casenotopen duplicatecase recordclosed"><b class="verb POST">POST</b>Retitle</a><a href="#op-takecase" data-verb="POST" data-key="заявка takecase takecase /cases/{id}/take clerk casenotopen duplicatecase recordclosed"><b class="verb POST">POST</b>TakeCase</a><a href="#op-givecase" data-verb="POST" data-key="заявка givecase givecase /cases/{id}/give clerk casenotopen duplicatecase recordclosed"><b class="verb POST">POST</b>GiveCase</a></details><details><summary>WorkCalendar · 2</summary><a href="#op-getworkcalendar" data-verb="GET" data-key="workcalendar workcalendar по id getworkcalendar /work-calendars/{id} clerk"><b class="verb GET">GET</b>WorkCalendar по id</a><a href="#op-publishyear" data-verb="POST" data-key="workcalendar publishyear publishyear /work-calendars clerk"><b class="verb POST">POST</b>PublishYear</a></details><details><summary>Link · 1</summary><a href="#op-getlink" data-verb="GET" data-key="link link по id getlink /links/{id} clerk"><b class="verb GET">GET</b>Link по id</a></details><details><summary>Region · 2</summary><a href="#op-getregion" data-verb="GET" data-key="region region по id getregion /regions/{id} clerk"><b class="verb GET">GET</b>Region по id</a><a href="#op-createregion" data-verb="POST" data-key="region createregion createregion /regions clerk"><b class="verb POST">POST</b>CreateRegion</a></details><details><summary>Period · 4</summary><a href="#op-getperiod" data-verb="GET" data-key="period period по id getperiod /periods/{id} clerk"><b class="verb GET">GET</b>Period по id</a><a href="#op-periodsofregion" data-verb="GET" data-key="period periodsofregion periodsofregion /periods/views/periods-of-region clerk"><b class="verb GET">GET</b>PeriodsOfRegion</a><a href="#op-openperiod" data-verb="POST" data-key="period openperiod openperiod /periods clerk"><b class="verb POST">POST</b>OpenPeriod</a><a href="#op-renameperiod" data-verb="POST" data-key="period renameperiod renameperiod /periods/{id}/rename clerk casenotopen"><b class="verb POST">POST</b>RenamePeriod</a></details><details><summary>Probe · 29</summary><a href="#op-getprobe" data-verb="GET" data-key="probe probe по id getprobe /probes/{id} clerk"><b class="verb GET">GET</b>Probe по id</a><a href="#op-p01notenot" data-verb="GET" data-key="probe p01notenot p01notenot /probes/views/p01-note-not clerk"><b class="verb GET">GET</b>P01NoteNot</a><a href="#op-p02notnoteeq" data-verb="GET" data-key="probe p02notnoteeq p02notnoteeq /probes/views/p02-not-note-eq clerk"><b class="verb GET">GET</b>P02NotNoteEq</a><a href="#op-p03nomorle" data-verb="GET" data-key="probe p03nomorle p03nomorle /probes/views/p03-no-mor-le clerk"><b class="verb GET">GET</b>P03NoMOrLe</a><a href="#op-p04kindin" data-verb="GET" data-key="probe p04kindin p04kindin /probes/views/p04-kind-in clerk"><b class="verb GET">GET</b>P04KindIn</a><a href="#op-p05kindnotin" data-verb="GET" data-key="probe p05kindnotin p05kindnotin /probes/views/p05-kind-not-in clerk"><b class="verb GET">GET</b>P05KindNotIn</a><a href="#op-p06search" data-verb="GET" data-key="probe p06search p06search /probes/views/p06-search clerk"><b class="verb GET">GET</b>P06Search</a><a href="#op-p07extrahas" data-verb="GET" data-key="probe p07extrahas p07extrahas /probes/views/p07-extra-has clerk"><b class="verb GET">GET</b>P07ExtraHas</a><a href="#op-p08extranot" data-verb="GET" data-key="probe p08extranot p08extranot /probes/views/p08-extra-not clerk"><b class="verb GET">GET</b>P08ExtraNot</a><a href="#op-p09ownernot" data-verb="GET" data-key="probe p09ownernot p09ownernot /probes/views/p09-owner-not clerk"><b class="verb GET">GET</b>P09OwnerNot</a><a href="#op-p10notopencase" data-verb="GET" data-key="probe p10notopencase p10notopencase /probes/views/p10-not-open-case clerk"><b class="verb GET">GET</b>P10NotOpenCase</a><a href="#op-p11optparam" data-verb="GET" data-key="probe p11optparam p11optparam /probes/views/p11-opt-param clerk"><b class="verb GET">GET</b>P11OptParam</a><a href="#op-p12dayflag" data-verb="GET" data-key="probe p12dayflag p12dayflag /probes/views/p12-day-flag clerk"><b class="verb GET">GET</b>P12DayFlag</a><a href="#op-p13past" data-verb="GET" data-key="probe p13past p13past /probes/views/p13-past clerk"><b class="verb GET">GET</b>P13Past</a><a href="#op-p14notprefix" data-verb="GET" data-key="probe p14notprefix p14notprefix /probes/views/p14-not-prefix clerk"><b class="verb GET">GET</b>P14NotPrefix</a><a href="#op-p17notmine" data-verb="GET" data-key="probe p17notmine p17notmine /probes/views/p17-not-mine clerk"><b class="verb GET">GET</b>P17NotMine</a><a href="#op-p18mine" data-verb="GET" data-key="probe p18mine p18mine /probes/views/p18-mine clerk"><b class="verb GET">GET</b>P18Mine</a><a href="#op-p19suffix" data-verb="GET" data-key="probe p19suffix p19suffix /probes/views/p19-suffix clerk"><b class="verb GET">GET</b>P19Suffix</a><a href="#op-p20lowerstart" data-verb="GET" data-key="probe p20lowerstart p20lowerstart /probes/views/p20-lower-start clerk"><b class="verb GET">GET</b>P20LowerStart</a><a href="#op-p21ascii" data-verb="GET" data-key="probe p21ascii p21ascii /probes/views/p21-ascii clerk"><b class="verb GET">GET</b>P21Ascii</a><a href="#op-p22workdays" data-verb="GET" data-key="probe p22workdays p22workdays /probes/views/p22-work-days clerk"><b class="verb GET">GET</b>P22WorkDays</a><a href="#op-p23allchildrenflagged" data-verb="GET" data-key="probe p23allchildrenflagged p23allchildrenflagged /probes/views/p23-all-children-flagged clerk"><b class="verb GET">GET</b>P23AllChildrenFlagged</a><a href="#op-s01stats" data-verb="GET" data-key="probe s01stats s01stats /probes/views/s01-stats clerk"><b class="verb GET">GET</b>S01Stats</a><a href="#op-s02weeks" data-verb="GET" data-key="probe s02weeks s02weeks /probes/views/s02-weeks clerk"><b class="verb GET">GET</b>S02Weeks</a><a href="#op-s03days" data-verb="GET" data-key="probe s03days s03days /probes/views/s03-days clerk"><b class="verb GET">GET</b>S03Days</a><a href="#op-s04notes" data-verb="GET" data-key="probe s04notes s04notes /probes/views/s04-notes clerk"><b class="verb GET">GET</b>S04Notes</a><a href="#op-s05owners" data-verb="GET" data-key="probe s05owners s05owners /probes/views/s05-owners clerk"><b class="verb GET">GET</b>S05Owners</a><a href="#op-p15optflag" data-verb="GET" data-key="probe p15optflag p15optflag /probes/views/p15-opt-flag clerk"><b class="verb GET">GET</b>P15OptFlag</a><a href="#op-p16flaggedchild" data-verb="GET" data-key="probe p16flaggedchild p16flaggedchild /probes/views/p16-flagged-child clerk"><b class="verb GET">GET</b>P16FlaggedChild</a></details><details><summary>Pool · 2</summary><a href="#op-getpool" data-verb="GET" data-key="pool pool по id getpool /pools/{id} clerk"><b class="verb GET">GET</b>Pool по id</a><a href="#op-load" data-verb="POST" data-key="pool load load /pools/{id}/load clerk"><b class="verb POST">POST</b>Load</a></details><details><summary>DealExtra · 1</summary><a href="#op-getdealextra" data-verb="GET" data-key="dealextra dealextra по id getdealextra /deal-extras/{id} clerk"><b class="verb GET">GET</b>DealExtra по id</a></details><details><summary>Deal · 5</summary><a href="#op-getdeal" data-verb="GET" data-key="deal deal по id getdeal /deals/{id} clerk"><b class="verb GET">GET</b>Deal по id</a><a href="#op-dealstatsbylevel" data-verb="GET" data-key="deal dealstatsbylevel dealstatsbylevel /deals/views/deal-stats-by-level clerk"><b class="verb GET">GET</b>DealStatsByLevel</a><a href="#op-dealyear" data-verb="GET" data-key="deal dealyear dealyear /deals/views/deal-year clerk"><b class="verb GET">GET</b>DealYear</a><a href="#op-createdeal" data-verb="POST" data-key="deal createdeal createdeal /deals clerk notenough nothingfree"><b class="verb POST">POST</b>CreateDeal</a><a href="#op-touch" data-verb="POST" data-key="deal touch touch /deals/{id}/touch clerk"><b class="verb POST">POST</b>Touch</a></details><details><summary>Обращение · 7</summary><a href="#op-getticket" data-verb="GET" data-key="обращение обращение по id getticket /tickets/{id} clerk"><b class="verb GET">GET</b>Обращение по id</a><a href="#op-staletickets" data-verb="GET" data-key="обращение staletickets staletickets /tickets/views/stale-tickets clerk"><b class="verb GET">GET</b>StaleTickets</a><a href="#op-duewithin" data-verb="GET" data-key="обращение duewithin duewithin /tickets/views/due-within clerk"><b class="verb GET">GET</b>DueWithin</a><a href="#op-openticket" data-verb="POST" data-key="обращение openticket openticket /tickets clerk recordclosed"><b class="verb POST">POST</b>OpenTicket</a><a href="#op-allocate" data-verb="POST" data-key="обращение allocate allocate /tickets/{id}/allocate clerk alreadyallocated recordclosed"><b class="verb POST">POST</b>Allocate</a><a href="#op-shiftdeadline" data-verb="POST" data-key="обращение shiftdeadline shiftdeadline /tickets/{id}/shift-deadline clerk recordclosed"><b class="verb POST">POST</b>ShiftDeadline</a><a href="#op-closeticket" data-verb="POST" data-key="обращение closeticket closeticket /tickets/{id}/close clerk notallocated recordclosed"><b class="verb POST">POST</b>CloseTicket</a></details><details><summary>Lot · 6</summary><a href="#op-getlot" data-verb="GET" data-key="lot lot по id getlot /lots/{id} clerk"><b class="verb GET">GET</b>Lot по id</a><a href="#op-heavylots" data-verb="GET" data-key="lot heavylots heavylots /lots/views/heavy-lots clerk"><b class="verb GET">GET</b>HeavyLots</a><a href="#op-lottotals" data-verb="GET" data-key="lot lottotals lottotals /lots/views/lot-totals clerk"><b class="verb GET">GET</b>LotTotals</a><a href="#op-createlot" data-verb="POST" data-key="lot createlot createlot /lots clerk lotisshipped toolight"><b class="verb POST">POST</b>CreateLot</a><a href="#op-setmoisture" data-verb="POST" data-key="lot setmoisture setmoisture /lots/{id}/set-moisture clerk lotisshipped"><b class="verb POST">POST</b>SetMoisture</a><a href="#op-ship" data-verb="POST" data-key="lot ship ship /lots/{id}/ship clerk lotisshipped toolight"><b class="verb POST">POST</b>Ship</a></details><details><summary>Meter · 5</summary><a href="#op-getmeter" data-verb="GET" data-key="meter meter по id getmeter /meters/{id} clerk"><b class="verb GET">GET</b>Meter по id</a><a href="#op-metersfrom" data-verb="GET" data-key="meter metersfrom metersfrom /meters/views/meters-from clerk"><b class="verb GET">GET</b>MetersFrom</a><a href="#op-installmeter" data-verb="POST" data-key="meter installmeter installmeter /meters clerk meterissealed toomuch"><b class="verb POST">POST</b>InstallMeter</a><a href="#op-read" data-verb="POST" data-key="meter read read /meters/{id}/read clerk meterissealed toomuch"><b class="verb POST">POST</b>Read</a><a href="#op-seal" data-verb="POST" data-key="meter seal seal /meters/{id}/seal clerk meterissealed"><b class="verb POST">POST</b>Seal</a></details><details><summary>DictCaseKind · 4</summary><a href="#op-getdictcasekind" data-verb="GET" data-key="dictcasekind dictcasekind по id getdictcasekind /dict-case-kinds/{id} clerk"><b class="verb GET">GET</b>DictCaseKind по id</a><a href="#op-dictcasekindlist" data-verb="GET" data-key="dictcasekind dictcasekindlist dictcasekindlist /dict-case-kinds/views/dict-case-kind-list clerk"><b class="verb GET">GET</b>DictCaseKindList</a><a href="#op-updatedictcasekind" data-verb="POST" data-key="dictcasekind исправить значение updatedictcasekind /dict-case-kinds/{id}/update clerk dictionaryperiodinvalid"><b class="verb POST">POST</b>Исправить значение</a><a href="#op-setdictcasekindactive" data-verb="POST" data-key="dictcasekind действует / не действует setdictcasekindactive /dict-case-kinds/{id}/set-dict-case-kind-active clerk"><b class="verb POST">POST</b>Действует / не действует</a></details><details><summary>Канал связи · 4</summary><a href="#op-getdictchannel" data-verb="GET" data-key="канал связи канал связи по id getdictchannel /dict-channels/{id} clerk"><b class="verb GET">GET</b>Канал связи по id</a><a href="#op-dictchannellist" data-verb="GET" data-key="канал связи dictchannellist dictchannellist /dict-channels/views/dict-channel-list clerk"><b class="verb GET">GET</b>DictChannelList</a><a href="#op-updatedictchannel" data-verb="POST" data-key="канал связи исправить значение updatedictchannel /dict-channels/{id}/update clerk dictionaryperiodinvalid"><b class="verb POST">POST</b>Исправить значение</a><a href="#op-setdictchannelactive" data-verb="POST" data-key="канал связи используется / не используется setdictchannelactive /dict-channels/{id}/set-dict-channel-active clerk"><b class="verb POST">POST</b>Используется / не используется</a></details><details><summary>Label · 3</summary><a href="#op-labelbyname" data-verb="GET" data-key="label labelbyname labelbyname /labels/views/label-by-name clerk"><b class="verb GET">GET</b>LabelByName</a><a href="#op-createlabel" data-verb="POST" data-key="label createlabel createlabel /labels clerk labelcolorinvalid labelnametoolong"><b class="verb POST">POST</b>CreateLabel</a><a href="#op-recolor" data-verb="POST" data-key="label recolor recolor /labels/{id}/recolor clerk labelcolorinvalid"><b class="verb POST">POST</b>Recolor</a></details><details><summary>Уведомления · 1</summary><a href="#op-listnotifications" data-verb="GET" data-key="уведомления уведомления участника listnotifications /notifications clerk"><b class="verb GET">GET</b>Уведомления участника</a></details></nav>
+<span role="status"></span></div><details><summary>CaseType · 5</summary><a href="#op-getcasetype" data-verb="GET" data-key="casetype casetype по id getcasetype /case-types/{id} clerk"><b class="verb GET">GET</b>CaseType по id</a><a href="#op-casetypelist" data-verb="GET" data-key="casetype casetypelist casetypelist /case-types/views/case-type-list clerk"><b class="verb GET">GET</b>CaseTypeList</a><a href="#op-createcasetype" data-verb="POST" data-key="casetype добавить значение createcasetype /case-types clerk dictionarycodeinvalid dictionaryperiodinvalid"><b class="verb POST">POST</b>Добавить значение</a><a href="#op-updatecasetype" data-verb="POST" data-key="casetype исправить значение updatecasetype /case-types/{id}/update clerk dictionaryperiodinvalid"><b class="verb POST">POST</b>Исправить значение</a><a href="#op-setcasetypeactive" data-verb="POST" data-key="casetype действует / не действует setcasetypeactive /case-types/{id}/set-case-type-active clerk"><b class="verb POST">POST</b>Действует / не действует</a></details><details><summary>Unit · 2</summary><a href="#op-getunit" data-verb="GET" data-key="unit unit по id getunit /units/{id} clerk"><b class="verb GET">GET</b>Unit по id</a><a href="#op-createunit" data-verb="POST" data-key="unit createunit createunit /units clerk casenotopen duplicatecase unitnotactive"><b class="verb POST">POST</b>CreateUnit</a></details><details><summary>Staff · 2</summary><a href="#op-getstaff" data-verb="GET" data-key="staff staff по id getstaff /staffs/{id} clerk"><b class="verb GET">GET</b>Staff по id</a><a href="#op-createstaff" data-verb="POST" data-key="staff createstaff createstaff /staffs clerk"><b class="verb POST">POST</b>CreateStaff</a></details><details><summary>Board · 4</summary><a href="#op-getboard" data-verb="GET" data-key="board board по id getboard /boards/{id} clerk"><b class="verb GET">GET</b>Board по id</a><a href="#op-boardsofexpert" data-verb="GET" data-key="board boardsofexpert boardsofexpert /boards/views/boards-of-expert clerk"><b class="verb GET">GET</b>BoardsOfExpert</a><a href="#op-createboard" data-verb="POST" data-key="board createboard createboard /boards clerk"><b class="verb POST">POST</b>CreateBoard</a><a href="#op-addexpert" data-verb="POST" data-key="board addexpert addexpert /boards/{id}/add-expert clerk"><b class="verb POST">POST</b>AddExpert</a></details><details><summary>Review · 5</summary><a href="#op-getreview" data-verb="GET" data-key="review review по id getreview /reviews/{id} clerk"><b class="verb GET">GET</b>Review по id</a><a href="#op-reviewstats" data-verb="GET" data-key="review reviewstats reviewstats /reviews/views/review-stats clerk"><b class="verb GET">GET</b>ReviewStats</a><a href="#op-reviewsdone" data-verb="GET" data-key="review reviewsdone reviewsdone /reviews/views/reviews-done clerk"><b class="verb GET">GET</b>ReviewsDone</a><a href="#op-finishreview" data-verb="POST" data-key="review finishreview finishreview /reviews/{id}/finish clerk recordclosed reviewexists"><b class="verb POST">POST</b>FinishReview</a><a href="#op-rescore" data-verb="POST" data-key="review rescore rescore /reviews/{id}/rescore clerk recordclosed reviewexists"><b class="verb POST">POST</b>Rescore</a></details><details><summary>Task · 6</summary><a href="#op-gettask" data-verb="GET" data-key="task task по id gettask /tasks/{id} clerk"><b class="verb GET">GET</b>Task по id</a><a href="#op-tasksofcase" data-verb="GET" data-key="task tasksofcase tasksofcase /tasks/views/tasks-of-case clerk"><b class="verb GET">GET</b>TasksOfCase</a><a href="#op-taskdues" data-verb="GET" data-key="task taskdues taskdues /tasks/views/task-dues clerk"><b class="verb GET">GET</b>TaskDues</a><a href="#op-findtasks" data-verb="GET" data-key="task findtasks findtasks /tasks/views/find-tasks clerk"><b class="verb GET">GET</b>FindTasks</a><a href="#op-findtaskscount" data-verb="GET" data-key="task findtasks · количество findtaskscount /tasks/views/find-tasks/count clerk"><b class="verb GET">GET</b>FindTasks · количество</a><a href="#op-finish" data-verb="POST" data-key="task finish finish /tasks/{id}/finish clerk casenotopen recordclosed"><b class="verb POST">POST</b>Finish</a></details><details><summary>Заявка · 36</summary><a href="#op-getcase" data-verb="GET" data-key="заявка заявка по id getcase /cases/{id} clerk"><b class="verb GET">GET</b>Заявка по id</a><a href="#op-caseflow" data-verb="GET" data-key="заявка caseflow caseflow /cases/views/case-flow clerk"><b class="verb GET">GET</b>CaseFlow</a><a href="#op-overdue" data-verb="GET" data-key="заявка overdue overdue /cases/views/overdue clerk"><b class="verb GET">GET</b>Overdue</a><a href="#op-highpriority" data-verb="GET" data-key="заявка highpriority highpriority /cases/views/high-priority clerk"><b class="verb GET">GET</b>HighPriority</a><a href="#op-closedsince" data-verb="GET" data-key="заявка closedsince closedsince /cases/views/closed-since clerk"><b class="verb GET">GET</b>ClosedSince</a><a href="#op-casesofunit" data-verb="GET" data-key="заявка casesofunit casesofunit /cases/views/cases-of-unit clerk"><b class="verb GET">GET</b>CasesOfUnit</a><a href="#op-casesofunitcount" data-verb="GET" data-key="заявка casesofunit · количество casesofunitcount /cases/views/cases-of-unit/count clerk"><b class="verb GET">GET</b>CasesOfUnit · количество</a><a href="#op-ownersofunit" data-verb="GET" data-key="заявка ownersofunit ownersofunit /cases/views/owners-of-unit clerk"><b class="verb GET">GET</b>OwnersOfUnit</a><a href="#op-ownersofunitcount" data-verb="GET" data-key="заявка ownersofunit · количество ownersofunitcount /cases/views/owners-of-unit/count clerk"><b class="verb GET">GET</b>OwnersOfUnit · количество</a><a href="#op-byownername" data-verb="GET" data-key="заявка byownername byownername /cases/views/by-owner-name clerk"><b class="verb GET">GET</b>ByOwnerName</a><a href="#op-registry" data-verb="GET" data-key="заявка registry registry /cases/views/registry clerk"><b class="verb GET">GET</b>Registry</a><a href="#op-registrycount" data-verb="GET" data-key="заявка registry · количество registrycount /cases/views/registry/count clerk"><b class="verb GET">GET</b>Registry · количество</a><a href="#op-byarchived" data-verb="GET" data-key="заявка byarchived byarchived /cases/views/by-archived clerk"><b class="verb GET">GET</b>ByArchived</a><a href="#op-search" data-verb="GET" data-key="заявка search search /cases/views/search clerk"><b class="verb GET">GET</b>Search</a><a href="#op-searchcount" data-verb="GET" data-key="заявка search · количество searchcount /cases/views/search/count clerk"><b class="verb GET">GET</b>Search · количество</a><a href="#op-notownedby" data-verb="GET" data-key="заявка notownedby notownedby /cases/views/not-owned-by clerk"><b class="verb GET">GET</b>NotOwnedBy</a><a href="#op-bydeadline" data-verb="GET" data-key="заявка bydeadline bydeadline /cases/views/by-deadline clerk"><b class="verb GET">GET</b>ByDeadline</a><a href="#op-open" data-verb="POST" data-key="заявка open open /cases clerk casenotopen duplicatecase linkexists recordclosed"><b class="verb POST">POST</b>Open</a><a href="#op-addtask" data-verb="POST" data-key="заявка addtask addtask /cases/{id}/add-task clerk casenotopen duplicatecase recordclosed"><b class="verb POST">POST</b>AddTask</a><a href="#op-addtasktaken" data-verb="POST" data-key="заявка addtasktaken addtasktaken /cases/{id}/add-task-taken clerk casenotopen duplicatecase recordclosed"><b class="verb POST">POST</b>AddTaskTaken</a><a href="#op-remark" data-verb="POST" data-key="заявка remark remark /cases/{id}/remark clerk casenotopen duplicatecase recordclosed"><b class="verb POST">POST</b>Remark</a><a href="#op-close" data-verb="POST" data-key="заявка close close /cases/{id}/close clerk casenotopen duplicatecase recordclosed"><b class="verb POST">POST</b>Close</a><a href="#op-plan" data-verb="POST" data-key="заявка plan plan /cases/{id}/plan clerk casenotopen duplicatecase recordclosed"><b class="verb POST">POST</b>Plan</a><a href="#op-fork" data-verb="POST" data-key="заявка fork fork /cases/{id}/fork clerk casenotopen duplicatecase linkexists recordclosed"><b class="verb POST">POST</b>Fork</a><a href="#op-startreview" data-verb="POST" data-key="заявка startreview startreview /cases/{id}/start-review clerk casenotopen duplicatecase recordclosed reviewexists"><b class="verb POST">POST</b>StartReview</a><a href="#op-requestextension" data-verb="POST" data-key="заявка requestextension requestextension /cases/{id}/request-extension clerk casenotopen duplicatecase extensiontoolate recordclosed"><b class="verb POST">POST</b>RequestExtension</a><a href="#op-setkind" data-verb="POST" data-key="заявка setkind setkind /cases/{id}/set-kind clerk casenotopen duplicatecase kindleveldown recordclosed"><b class="verb POST">POST</b>SetKind</a><a href="#op-setchannels" data-verb="POST" data-key="заявка setchannels setchannels /cases/{id}/set-channels clerk casenotopen duplicatecase fieldsmissing recordclosed"><b class="verb POST">POST</b>SetChannels</a><a href="#op-escalate" data-verb="POST" data-key="заявка escalate escalate /cases/{id}/escalate clerk casenotopen duplicatecase linkexists recordclosed"><b class="verb POST">POST</b>Escalate</a><a href="#op-split" data-verb="POST" data-key="заявка split split /cases/{id}/split clerk casenotopen duplicatecase linkexists recordclosed"><b class="verb POST">POST</b>Split</a><a href="#op-archive" data-verb="POST" data-key="заявка archive archive /cases/{id}/archive clerk casenotclosed casenotopen duplicatecase tooearlytoarchive"><b class="verb POST">POST</b>Archive</a><a href="#op-setdeadline" data-verb="POST" data-key="заявка setdeadline setdeadline /cases/{id}/set-deadline clerk casenotopen duplicatecase recordclosed"><b class="verb POST">POST</b>SetDeadline</a><a href="#op-updateextra" data-verb="POST" data-key="заявка updateextra updateextra /cases/{id}/update-extra clerk casenotopen duplicatecase extrainvalid recordclosed"><b class="verb POST">POST</b>UpdateExtra</a><a href="#op-retitle" data-verb="POST" data-key="заявка retitle retitle /cases/{id}/retitle clerk casenotopen duplicatecase recordclosed"><b class="verb POST">POST</b>Retitle</a><a href="#op-takecase" data-verb="POST" data-key="заявка takecase takecase /cases/{id}/take clerk casenotopen duplicatecase recordclosed"><b class="verb POST">POST</b>TakeCase</a><a href="#op-givecase" data-verb="POST" data-key="заявка givecase givecase /cases/{id}/give clerk casenotopen duplicatecase recordclosed"><b class="verb POST">POST</b>GiveCase</a></details><details><summary>WorkCalendar · 2</summary><a href="#op-getworkcalendar" data-verb="GET" data-key="workcalendar workcalendar по id getworkcalendar /work-calendars/{id} clerk"><b class="verb GET">GET</b>WorkCalendar по id</a><a href="#op-publishyear" data-verb="POST" data-key="workcalendar publishyear publishyear /work-calendars clerk"><b class="verb POST">POST</b>PublishYear</a></details><details><summary>Link · 1</summary><a href="#op-getlink" data-verb="GET" data-key="link link по id getlink /links/{id} clerk"><b class="verb GET">GET</b>Link по id</a></details><details><summary>Region · 2</summary><a href="#op-getregion" data-verb="GET" data-key="region region по id getregion /regions/{id} clerk"><b class="verb GET">GET</b>Region по id</a><a href="#op-createregion" data-verb="POST" data-key="region createregion createregion /regions clerk"><b class="verb POST">POST</b>CreateRegion</a></details><details><summary>Period · 4</summary><a href="#op-getperiod" data-verb="GET" data-key="period period по id getperiod /periods/{id} clerk"><b class="verb GET">GET</b>Period по id</a><a href="#op-periodsofregion" data-verb="GET" data-key="period periodsofregion periodsofregion /periods/views/periods-of-region clerk"><b class="verb GET">GET</b>PeriodsOfRegion</a><a href="#op-openperiod" data-verb="POST" data-key="period openperiod openperiod /periods clerk"><b class="verb POST">POST</b>OpenPeriod</a><a href="#op-renameperiod" data-verb="POST" data-key="period renameperiod renameperiod /periods/{id}/rename clerk casenotopen"><b class="verb POST">POST</b>RenamePeriod</a></details><details><summary>Probe · 29</summary><a href="#op-getprobe" data-verb="GET" data-key="probe probe по id getprobe /probes/{id} clerk"><b class="verb GET">GET</b>Probe по id</a><a href="#op-p01notenot" data-verb="GET" data-key="probe p01notenot p01notenot /probes/views/p01-note-not clerk"><b class="verb GET">GET</b>P01NoteNot</a><a href="#op-p02notnoteeq" data-verb="GET" data-key="probe p02notnoteeq p02notnoteeq /probes/views/p02-not-note-eq clerk"><b class="verb GET">GET</b>P02NotNoteEq</a><a href="#op-p03nomorle" data-verb="GET" data-key="probe p03nomorle p03nomorle /probes/views/p03-no-mor-le clerk"><b class="verb GET">GET</b>P03NoMOrLe</a><a href="#op-p04kindin" data-verb="GET" data-key="probe p04kindin p04kindin /probes/views/p04-kind-in clerk"><b class="verb GET">GET</b>P04KindIn</a><a href="#op-p05kindnotin" data-verb="GET" data-key="probe p05kindnotin p05kindnotin /probes/views/p05-kind-not-in clerk"><b class="verb GET">GET</b>P05KindNotIn</a><a href="#op-p06search" data-verb="GET" data-key="probe p06search p06search /probes/views/p06-search clerk"><b class="verb GET">GET</b>P06Search</a><a href="#op-p07extrahas" data-verb="GET" data-key="probe p07extrahas p07extrahas /probes/views/p07-extra-has clerk"><b class="verb GET">GET</b>P07ExtraHas</a><a href="#op-p08extranot" data-verb="GET" data-key="probe p08extranot p08extranot /probes/views/p08-extra-not clerk"><b class="verb GET">GET</b>P08ExtraNot</a><a href="#op-p09ownernot" data-verb="GET" data-key="probe p09ownernot p09ownernot /probes/views/p09-owner-not clerk"><b class="verb GET">GET</b>P09OwnerNot</a><a href="#op-p10notopencase" data-verb="GET" data-key="probe p10notopencase p10notopencase /probes/views/p10-not-open-case clerk"><b class="verb GET">GET</b>P10NotOpenCase</a><a href="#op-p11optparam" data-verb="GET" data-key="probe p11optparam p11optparam /probes/views/p11-opt-param clerk"><b class="verb GET">GET</b>P11OptParam</a><a href="#op-p12dayflag" data-verb="GET" data-key="probe p12dayflag p12dayflag /probes/views/p12-day-flag clerk"><b class="verb GET">GET</b>P12DayFlag</a><a href="#op-p13past" data-verb="GET" data-key="probe p13past p13past /probes/views/p13-past clerk"><b class="verb GET">GET</b>P13Past</a><a href="#op-p14notprefix" data-verb="GET" data-key="probe p14notprefix p14notprefix /probes/views/p14-not-prefix clerk"><b class="verb GET">GET</b>P14NotPrefix</a><a href="#op-p17notmine" data-verb="GET" data-key="probe p17notmine p17notmine /probes/views/p17-not-mine clerk"><b class="verb GET">GET</b>P17NotMine</a><a href="#op-p18mine" data-verb="GET" data-key="probe p18mine p18mine /probes/views/p18-mine clerk"><b class="verb GET">GET</b>P18Mine</a><a href="#op-p19suffix" data-verb="GET" data-key="probe p19suffix p19suffix /probes/views/p19-suffix clerk"><b class="verb GET">GET</b>P19Suffix</a><a href="#op-p20lowerstart" data-verb="GET" data-key="probe p20lowerstart p20lowerstart /probes/views/p20-lower-start clerk"><b class="verb GET">GET</b>P20LowerStart</a><a href="#op-p21ascii" data-verb="GET" data-key="probe p21ascii p21ascii /probes/views/p21-ascii clerk"><b class="verb GET">GET</b>P21Ascii</a><a href="#op-p22workdays" data-verb="GET" data-key="probe p22workdays p22workdays /probes/views/p22-work-days clerk"><b class="verb GET">GET</b>P22WorkDays</a><a href="#op-p23allchildrenflagged" data-verb="GET" data-key="probe p23allchildrenflagged p23allchildrenflagged /probes/views/p23-all-children-flagged clerk"><b class="verb GET">GET</b>P23AllChildrenFlagged</a><a href="#op-s01stats" data-verb="GET" data-key="probe s01stats s01stats /probes/views/s01-stats clerk"><b class="verb GET">GET</b>S01Stats</a><a href="#op-s02weeks" data-verb="GET" data-key="probe s02weeks s02weeks /probes/views/s02-weeks clerk"><b class="verb GET">GET</b>S02Weeks</a><a href="#op-s03days" data-verb="GET" data-key="probe s03days s03days /probes/views/s03-days clerk"><b class="verb GET">GET</b>S03Days</a><a href="#op-s04notes" data-verb="GET" data-key="probe s04notes s04notes /probes/views/s04-notes clerk"><b class="verb GET">GET</b>S04Notes</a><a href="#op-s05owners" data-verb="GET" data-key="probe s05owners s05owners /probes/views/s05-owners clerk"><b class="verb GET">GET</b>S05Owners</a><a href="#op-p15optflag" data-verb="GET" data-key="probe p15optflag p15optflag /probes/views/p15-opt-flag clerk"><b class="verb GET">GET</b>P15OptFlag</a><a href="#op-p16flaggedchild" data-verb="GET" data-key="probe p16flaggedchild p16flaggedchild /probes/views/p16-flagged-child clerk"><b class="verb GET">GET</b>P16FlaggedChild</a></details><details><summary>Pool · 2</summary><a href="#op-getpool" data-verb="GET" data-key="pool pool по id getpool /pools/{id} clerk"><b class="verb GET">GET</b>Pool по id</a><a href="#op-load" data-verb="POST" data-key="pool load load /pools/{id}/load clerk"><b class="verb POST">POST</b>Load</a></details><details><summary>DealExtra · 1</summary><a href="#op-getdealextra" data-verb="GET" data-key="dealextra dealextra по id getdealextra /deal-extras/{id} clerk"><b class="verb GET">GET</b>DealExtra по id</a></details><details><summary>Deal · 5</summary><a href="#op-getdeal" data-verb="GET" data-key="deal deal по id getdeal /deals/{id} clerk"><b class="verb GET">GET</b>Deal по id</a><a href="#op-dealstatsbylevel" data-verb="GET" data-key="deal dealstatsbylevel dealstatsbylevel /deals/views/deal-stats-by-level clerk"><b class="verb GET">GET</b>DealStatsByLevel</a><a href="#op-dealyear" data-verb="GET" data-key="deal dealyear dealyear /deals/views/deal-year clerk"><b class="verb GET">GET</b>DealYear</a><a href="#op-createdeal" data-verb="POST" data-key="deal createdeal createdeal /deals clerk notenough nothingfree"><b class="verb POST">POST</b>CreateDeal</a><a href="#op-touch" data-verb="POST" data-key="deal touch touch /deals/{id}/touch clerk"><b class="verb POST">POST</b>Touch</a></details><details><summary>Обращение · 9</summary><a href="#op-getticket" data-verb="GET" data-key="обращение обращение по id getticket /tickets/{id} clerk"><b class="verb GET">GET</b>Обращение по id</a><a href="#op-staletickets" data-verb="GET" data-key="обращение staletickets staletickets /tickets/views/stale-tickets clerk"><b class="verb GET">GET</b>StaleTickets</a><a href="#op-allocatedon" data-verb="GET" data-key="обращение allocatedon allocatedon /tickets/views/allocated-on clerk"><b class="verb GET">GET</b>AllocatedOn</a><a href="#op-duewithin" data-verb="GET" data-key="обращение duewithin duewithin /tickets/views/due-within clerk"><b class="verb GET">GET</b>DueWithin</a><a href="#op-openticket" data-verb="POST" data-key="обращение openticket openticket /tickets clerk recordclosed"><b class="verb POST">POST</b>OpenTicket</a><a href="#op-allocate" data-verb="POST" data-key="обращение allocate allocate /tickets/{id}/allocate clerk alreadyallocated recordclosed"><b class="verb POST">POST</b>Allocate</a><a href="#op-remindlater" data-verb="POST" data-key="обращение remindlater remindlater /tickets/{id}/remind-later clerk notallocated quiethours recordclosed"><b class="verb POST">POST</b>RemindLater</a><a href="#op-shiftdeadline" data-verb="POST" data-key="обращение shiftdeadline shiftdeadline /tickets/{id}/shift-deadline clerk recordclosed"><b class="verb POST">POST</b>ShiftDeadline</a><a href="#op-closeticket" data-verb="POST" data-key="обращение closeticket closeticket /tickets/{id}/close clerk notallocated recordclosed"><b class="verb POST">POST</b>CloseTicket</a></details><details><summary>Lot · 6</summary><a href="#op-getlot" data-verb="GET" data-key="lot lot по id getlot /lots/{id} clerk"><b class="verb GET">GET</b>Lot по id</a><a href="#op-heavylots" data-verb="GET" data-key="lot heavylots heavylots /lots/views/heavy-lots clerk"><b class="verb GET">GET</b>HeavyLots</a><a href="#op-lottotals" data-verb="GET" data-key="lot lottotals lottotals /lots/views/lot-totals clerk"><b class="verb GET">GET</b>LotTotals</a><a href="#op-createlot" data-verb="POST" data-key="lot createlot createlot /lots clerk lotisshipped toolight"><b class="verb POST">POST</b>CreateLot</a><a href="#op-setmoisture" data-verb="POST" data-key="lot setmoisture setmoisture /lots/{id}/set-moisture clerk lotisshipped"><b class="verb POST">POST</b>SetMoisture</a><a href="#op-ship" data-verb="POST" data-key="lot ship ship /lots/{id}/ship clerk lotisshipped toolight"><b class="verb POST">POST</b>Ship</a></details><details><summary>Meter · 5</summary><a href="#op-getmeter" data-verb="GET" data-key="meter meter по id getmeter /meters/{id} clerk"><b class="verb GET">GET</b>Meter по id</a><a href="#op-metersfrom" data-verb="GET" data-key="meter metersfrom metersfrom /meters/views/meters-from clerk"><b class="verb GET">GET</b>MetersFrom</a><a href="#op-installmeter" data-verb="POST" data-key="meter installmeter installmeter /meters clerk meterissealed toomuch"><b class="verb POST">POST</b>InstallMeter</a><a href="#op-read" data-verb="POST" data-key="meter read read /meters/{id}/read clerk meterissealed toomuch"><b class="verb POST">POST</b>Read</a><a href="#op-seal" data-verb="POST" data-key="meter seal seal /meters/{id}/seal clerk meterissealed"><b class="verb POST">POST</b>Seal</a></details><details><summary>DictCaseKind · 4</summary><a href="#op-getdictcasekind" data-verb="GET" data-key="dictcasekind dictcasekind по id getdictcasekind /dict-case-kinds/{id} clerk"><b class="verb GET">GET</b>DictCaseKind по id</a><a href="#op-dictcasekindlist" data-verb="GET" data-key="dictcasekind dictcasekindlist dictcasekindlist /dict-case-kinds/views/dict-case-kind-list clerk"><b class="verb GET">GET</b>DictCaseKindList</a><a href="#op-updatedictcasekind" data-verb="POST" data-key="dictcasekind исправить значение updatedictcasekind /dict-case-kinds/{id}/update clerk dictionaryperiodinvalid"><b class="verb POST">POST</b>Исправить значение</a><a href="#op-setdictcasekindactive" data-verb="POST" data-key="dictcasekind действует / не действует setdictcasekindactive /dict-case-kinds/{id}/set-dict-case-kind-active clerk"><b class="verb POST">POST</b>Действует / не действует</a></details><details><summary>Канал связи · 4</summary><a href="#op-getdictchannel" data-verb="GET" data-key="канал связи канал связи по id getdictchannel /dict-channels/{id} clerk"><b class="verb GET">GET</b>Канал связи по id</a><a href="#op-dictchannellist" data-verb="GET" data-key="канал связи dictchannellist dictchannellist /dict-channels/views/dict-channel-list clerk"><b class="verb GET">GET</b>DictChannelList</a><a href="#op-updatedictchannel" data-verb="POST" data-key="канал связи исправить значение updatedictchannel /dict-channels/{id}/update clerk dictionaryperiodinvalid"><b class="verb POST">POST</b>Исправить значение</a><a href="#op-setdictchannelactive" data-verb="POST" data-key="канал связи используется / не используется setdictchannelactive /dict-channels/{id}/set-dict-channel-active clerk"><b class="verb POST">POST</b>Используется / не используется</a></details><details><summary>Label · 3</summary><a href="#op-labelbyname" data-verb="GET" data-key="label labelbyname labelbyname /labels/views/label-by-name clerk"><b class="verb GET">GET</b>LabelByName</a><a href="#op-createlabel" data-verb="POST" data-key="label createlabel createlabel /labels clerk labelcolorinvalid labelnametoolong"><b class="verb POST">POST</b>CreateLabel</a><a href="#op-recolor" data-verb="POST" data-key="label recolor recolor /labels/{id}/recolor clerk labelcolorinvalid"><b class="verb POST">POST</b>Recolor</a></details><details><summary>Уведомления · 1</summary><a href="#op-listnotifications" data-verb="GET" data-key="уведомления уведомления участника listnotifications /notifications clerk"><b class="verb GET">GET</b>Уведомления участника</a></details></nav>
 
 </aside>
 <main>
@@ -2056,7 +2056,7 @@ X-Actor: Clerk</pre>
 X-Actor: Clerk</pre>
 <h3>Параметры</h3><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small>path</small></td><td>—</td></tr><tr><td><code>X-Actor</code><small>Обязательно</small></td><td>string<small>header</small></td><td><code>Clerk</code></td></tr><tr><td><code>X-Actor-Id</code><small>Необязательно</small></td><td>string<small>header</small></td><td>кто именно выполняет команду (actor.id в модели)</td></tr></tbody></table></div>
 
-<h3>Ответы</h3><details open><summary><b>200</b> &nbsp; Ticket</summary><p>Заголовки: <code>ETag</code></p><p><code>application/json</code> <a href="#s-ticketview">TicketView</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>status</code><small>Обязательно</small></td><td>string<small></small></td><td><code>New</code> · <code>Allocated</code> · <code>Closed</code></td></tr><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>shortName</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>deadlineAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>allocatedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>remindedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>hoursSpent</code><small>Обязательно</small></td><td>integer | null · int64<small></small></td><td>—</td></tr><tr><td><code>allowed</code><small>Обязательно</small></td><td>string[]<small></small></td><td>команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)<br>Только чтение<br><code>Allocate</code> · <code>ShiftDeadline</code> · <code>CloseTicket</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+<h3>Ответы</h3><details open><summary><b>200</b> &nbsp; Ticket</summary><p>Заголовки: <code>ETag</code></p><p><code>application/json</code> <a href="#s-ticketview">TicketView</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>status</code><small>Обязательно</small></td><td>string<small></small></td><td><code>New</code> · <code>Allocated</code> · <code>Closed</code></td></tr><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>shortName</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>deadlineAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>allocatedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>remindedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>hoursSpent</code><small>Обязательно</small></td><td>integer | null · int64<small></small></td><td>—</td></tr><tr><td><code>allowed</code><small>Обязательно</small></td><td>string[]<small></small></td><td>команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)<br>Только чтение<br><code>Allocate</code> · <code>RemindLater</code> · <code>ShiftDeadline</code> · <code>CloseTicket</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;id&quot;: &quot;string&quot;,
   &quot;status&quot;: &quot;New&quot;,
   &quot;name&quot;: &quot;string&quot;,
@@ -10603,6 +10603,143 @@ X-Actor: Clerk</pre>
   &quot;summary&quot;: &quot;StaleTickets: self.status == 'Allocated' &amp;&amp; has(self.allocatedAt) &amp;&amp; workHoursBetween(self.allocatedAt, now) &gt;= 24&quot;,
   &quot;description&quot;: &quot;Кто может: Clerk. Порядок: id.&quot;,
   &quot;parameters&quot;: [
+    {
+      &quot;name&quot;: &quot;X-Actor&quot;,
+      &quot;in&quot;: &quot;header&quot;,
+      &quot;required&quot;: true,
+      &quot;schema&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;enum&quot;: [
+          &quot;Clerk&quot;
+        ]
+      }
+    },
+    {
+      &quot;name&quot;: &quot;X-Actor-Id&quot;,
+      &quot;in&quot;: &quot;header&quot;,
+      &quot;required&quot;: false,
+      &quot;schema&quot;: {
+        &quot;type&quot;: &quot;string&quot;
+      },
+      &quot;description&quot;: &quot;кто именно выполняет команду (actor.id в модели)&quot;
+    }
+  ],
+  &quot;responses&quot;: {
+    &quot;200&quot;: {
+      &quot;description&quot;: &quot;Ticket по порядку&quot;,
+      &quot;content&quot;: {
+        &quot;application/json&quot;: {
+          &quot;schema&quot;: {
+            &quot;$ref&quot;: &quot;#/components/schemas/TicketList&quot;
+          }
+        }
+      }
+    },
+    &quot;400&quot;: {
+      &quot;description&quot;: &quot;параметр не соответствует типу или неизвестен&quot;,
+      &quot;content&quot;: {
+        &quot;application/json&quot;: {
+          &quot;schema&quot;: {
+            &quot;$ref&quot;: &quot;#/components/schemas/Error&quot;
+          }
+        }
+      }
+    },
+    &quot;401&quot;: {
+      &quot;description&quot;: &quot;нет участника&quot;,
+      &quot;content&quot;: {
+        &quot;application/json&quot;: {
+          &quot;schema&quot;: {
+            &quot;$ref&quot;: &quot;#/components/schemas/Error&quot;
+          }
+        }
+      }
+    },
+    &quot;403&quot;: {
+      &quot;description&quot;: &quot;представление не разрешено участнику&quot;,
+      &quot;content&quot;: {
+        &quot;application/json&quot;: {
+          &quot;schema&quot;: {
+            &quot;$ref&quot;: &quot;#/components/schemas/Error&quot;
+          }
+        }
+      }
+    },
+    &quot;404&quot;: {
+      &quot;description&quot;: &quot;не найден связанный агрегат&quot;,
+      &quot;content&quot;: {
+        &quot;application/json&quot;: {
+          &quot;schema&quot;: {
+            &quot;$ref&quot;: &quot;#/components/schemas/Error&quot;
+          }
+        }
+      }
+    }
+  }
+}</pre></details></section>
+<section class="operation" id="op-allocatedon" tabindex="-1">
+<div class="sub">HTTP API &nbsp; / &nbsp; Обращение</div><h2>AllocatedOn</h2>
+<div class="endpoint"><b class="verb GET">GET</b><code>/tickets/views/allocated-on</code></div>
+<p><b>Доступ:</b> Clerk</p>
+
+<nav class="jump"><a href="model.html#allocatedon">В модели ↗</a><a href="#ref-op-allocatedon">Полное описание</a><a href="#op-allocatedon">Ссылка на операцию</a></nav>
+<details><summary>Сценарии · 1</summary><div class="case-links"><a href="scenarios.html#sc-hours-allocated-on">Выделено за день — границы суток по поясу проекта</a></div></details>
+
+<h3>Шаблон запроса</h3><pre>GET /tickets/views/allocated-on?day=2026-01-01
+X-Actor: Clerk</pre>
+<h3>Параметры</h3><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>day</code><small>Обязательно</small></td><td>string · date<small>query</small></td><td>—</td></tr><tr><td><code>X-Actor</code><small>Обязательно</small></td><td>string<small>header</small></td><td><code>Clerk</code></td></tr><tr><td><code>X-Actor-Id</code><small>Необязательно</small></td><td>string<small>header</small></td><td>кто именно выполняет команду (actor.id в модели)</td></tr></tbody></table></div>
+
+<h3>Ответы</h3><details open><summary><b>200</b> &nbsp; Ticket по порядку</summary><p><code>application/json</code> <a href="#s-ticketlist">TicketList</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>items</code><small>Обязательно</small></td><td><a href="#s-ticketview">TicketView</a>[]<small></small></td><td>—</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+  &quot;items&quot;: [
+    {
+      &quot;id&quot;: &quot;string&quot;,
+      &quot;status&quot;: &quot;New&quot;,
+      &quot;name&quot;: &quot;string&quot;,
+      &quot;shortName&quot;: &quot;string&quot;,
+      &quot;deadlineAt&quot;: &quot;2026-01-01T00:00:00Z&quot;,
+      &quot;allocatedAt&quot;: &quot;2026-01-01T00:00:00Z&quot;,
+      &quot;remindedAt&quot;: &quot;2026-01-01T00:00:00Z&quot;,
+      &quot;hoursSpent&quot;: 0,
+      &quot;allowed&quot;: [
+        &quot;Allocate&quot;
+      ]
+    }
+  ]
+}</pre></details></details><details><summary><b>400</b> &nbsp; параметр не соответствует типу или неизвестен</summary><p><code>application/json</code> <a href="#s-error">Error</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>error</code><small>Обязательно</small></td><td>string<small></small></td><td>код ошибки</td></tr><tr><td><code>field</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>reason</code><small>Необязательно</small></td><td>string<small></small></td><td>причина неверного запроса (400): по ней клиент показывает свой текст (specrt.Messages)</td></tr><tr><td><code>detail</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+  &quot;error&quot;: &quot;string&quot;,
+  &quot;field&quot;: &quot;string&quot;,
+  &quot;reason&quot;: &quot;string&quot;,
+  &quot;detail&quot;: &quot;string&quot;
+}</pre></details></details><details><summary><b>401</b> &nbsp; нет участника</summary><p><code>application/json</code> <a href="#s-error">Error</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>error</code><small>Обязательно</small></td><td>string<small></small></td><td>код ошибки</td></tr><tr><td><code>field</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>reason</code><small>Необязательно</small></td><td>string<small></small></td><td>причина неверного запроса (400): по ней клиент показывает свой текст (specrt.Messages)</td></tr><tr><td><code>detail</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+  &quot;error&quot;: &quot;string&quot;,
+  &quot;field&quot;: &quot;string&quot;,
+  &quot;reason&quot;: &quot;string&quot;,
+  &quot;detail&quot;: &quot;string&quot;
+}</pre></details></details><details><summary><b>403</b> &nbsp; представление не разрешено участнику</summary><p><code>application/json</code> <a href="#s-error">Error</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>error</code><small>Обязательно</small></td><td>string<small></small></td><td>код ошибки</td></tr><tr><td><code>field</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>reason</code><small>Необязательно</small></td><td>string<small></small></td><td>причина неверного запроса (400): по ней клиент показывает свой текст (specrt.Messages)</td></tr><tr><td><code>detail</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+  &quot;error&quot;: &quot;string&quot;,
+  &quot;field&quot;: &quot;string&quot;,
+  &quot;reason&quot;: &quot;string&quot;,
+  &quot;detail&quot;: &quot;string&quot;
+}</pre></details></details><details><summary><b>404</b> &nbsp; не найден связанный агрегат</summary><p><code>application/json</code> <a href="#s-error">Error</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>error</code><small>Обязательно</small></td><td>string<small></small></td><td>код ошибки</td></tr><tr><td><code>field</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>reason</code><small>Необязательно</small></td><td>string<small></small></td><td>причина неверного запроса (400): по ней клиент показывает свой текст (specrt.Messages)</td></tr><tr><td><code>detail</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+  &quot;error&quot;: &quot;string&quot;,
+  &quot;field&quot;: &quot;string&quot;,
+  &quot;reason&quot;: &quot;string&quot;,
+  &quot;detail&quot;: &quot;string&quot;
+}</pre></details></details>
+<details><summary>OpenAPI · allocatedOn</summary><pre>{
+  &quot;operationId&quot;: &quot;allocatedOn&quot;,
+  &quot;summary&quot;: &quot;AllocatedOn: has(self.allocatedAt) &amp;&amp; self.allocatedAt &gt;= startOfDay(input.day) &amp;&amp; self.allocatedAt &lt;= endOfDay(input.day)&quot;,
+  &quot;description&quot;: &quot;Кто может: Clerk. Порядок: id.&quot;,
+  &quot;parameters&quot;: [
+    {
+      &quot;name&quot;: &quot;day&quot;,
+      &quot;in&quot;: &quot;query&quot;,
+      &quot;required&quot;: true,
+      &quot;schema&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;format&quot;: &quot;date&quot;
+      }
+    },
     {
       &quot;name&quot;: &quot;X-Actor&quot;,
       &quot;in&quot;: &quot;header&quot;,
@@ -19604,7 +19741,7 @@ X-Actor: Clerk</pre>
   &quot;name&quot;: &quot;string&quot;,
   &quot;hours&quot;: 0
 }</pre></details>
-<h3>Ответы</h3><details open><summary><b>201</b> &nbsp; создан Ticket</summary><p>Заголовки: <code>ETag</code>, <code>Location</code></p><p><code>application/json</code> <a href="#s-ticketview">TicketView</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>status</code><small>Обязательно</small></td><td>string<small></small></td><td><code>New</code> · <code>Allocated</code> · <code>Closed</code></td></tr><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>shortName</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>deadlineAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>allocatedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>remindedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>hoursSpent</code><small>Обязательно</small></td><td>integer | null · int64<small></small></td><td>—</td></tr><tr><td><code>allowed</code><small>Обязательно</small></td><td>string[]<small></small></td><td>команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)<br>Только чтение<br><code>Allocate</code> · <code>ShiftDeadline</code> · <code>CloseTicket</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+<h3>Ответы</h3><details open><summary><b>201</b> &nbsp; создан Ticket</summary><p>Заголовки: <code>ETag</code>, <code>Location</code></p><p><code>application/json</code> <a href="#s-ticketview">TicketView</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>status</code><small>Обязательно</small></td><td>string<small></small></td><td><code>New</code> · <code>Allocated</code> · <code>Closed</code></td></tr><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>shortName</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>deadlineAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>allocatedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>remindedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>hoursSpent</code><small>Обязательно</small></td><td>integer | null · int64<small></small></td><td>—</td></tr><tr><td><code>allowed</code><small>Обязательно</small></td><td>string[]<small></small></td><td>команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)<br>Только чтение<br><code>Allocate</code> · <code>RemindLater</code> · <code>ShiftDeadline</code> · <code>CloseTicket</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;id&quot;: &quot;string&quot;,
   &quot;status&quot;: &quot;New&quot;,
   &quot;name&quot;: &quot;string&quot;,
@@ -19794,7 +19931,7 @@ X-Actor: Clerk</pre>
 X-Actor: Clerk</pre>
 <h3>Параметры</h3><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small>path</small></td><td>—</td></tr><tr><td><code>X-Actor</code><small>Обязательно</small></td><td>string<small>header</small></td><td><code>Clerk</code></td></tr><tr><td><code>X-Actor-Id</code><small>Необязательно</small></td><td>string<small>header</small></td><td>кто именно выполняет команду (actor.id в модели)</td></tr><tr><td><code>If-Match</code><small>Необязательно</small></td><td>string<small>header</small></td><td>ETag из GET: выполнить, только если агрегат не менялся</td></tr></tbody></table></div>
 <h3>Тело запроса</h3><p>Тело можно опустить.</p><p><code>application/json</code> <a href="#s-allocaterequest">AllocateRequest</a></p><details><summary>Пример структуры JSON</summary><pre>{}</pre></details>
-<h3>Ответы</h3><details open><summary><b>200</b> &nbsp; Ticket после команды</summary><p>Заголовки: <code>ETag</code></p><p><code>application/json</code> <a href="#s-ticketview">TicketView</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>status</code><small>Обязательно</small></td><td>string<small></small></td><td><code>New</code> · <code>Allocated</code> · <code>Closed</code></td></tr><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>shortName</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>deadlineAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>allocatedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>remindedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>hoursSpent</code><small>Обязательно</small></td><td>integer | null · int64<small></small></td><td>—</td></tr><tr><td><code>allowed</code><small>Обязательно</small></td><td>string[]<small></small></td><td>команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)<br>Только чтение<br><code>Allocate</code> · <code>ShiftDeadline</code> · <code>CloseTicket</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+<h3>Ответы</h3><details open><summary><b>200</b> &nbsp; Ticket после команды</summary><p>Заголовки: <code>ETag</code></p><p><code>application/json</code> <a href="#s-ticketview">TicketView</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>status</code><small>Обязательно</small></td><td>string<small></small></td><td><code>New</code> · <code>Allocated</code> · <code>Closed</code></td></tr><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>shortName</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>deadlineAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>allocatedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>remindedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>hoursSpent</code><small>Обязательно</small></td><td>integer | null · int64<small></small></td><td>—</td></tr><tr><td><code>allowed</code><small>Обязательно</small></td><td>string[]<small></small></td><td>команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)<br>Только чтение<br><code>Allocate</code> · <code>RemindLater</code> · <code>ShiftDeadline</code> · <code>CloseTicket</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;id&quot;: &quot;string&quot;,
   &quot;status&quot;: &quot;New&quot;,
   &quot;name&quot;: &quot;string&quot;,
@@ -20000,6 +20137,227 @@ X-Actor: Clerk</pre>
     }
   }
 }</pre></details></section>
+<section class="operation" id="op-remindlater" tabindex="-1">
+<div class="sub">HTTP API &nbsp; / &nbsp; Обращение</div><h2>RemindLater</h2>
+<div class="endpoint"><b class="verb POST">POST</b><code>/tickets/{id}/remind-later</code></div>
+<p><b>Доступ:</b> Clerk</p>
+
+<nav class="jump"><a href="model.html#remindlater">В модели ↗</a><a href="#ref-op-remindlater">Полное описание</a><a href="#op-remindlater">Ссылка на операцию</a></nav>
+<details><summary>Сценарии · 3</summary><div class="case-links"><a href="scenarios.html#sc-hours-remind-later">Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a><a href="scenarios.html#sc-hours-remind-later-quiet">В 22:00 откладывать уже нельзя</a><a href="scenarios.html#sc-hours-remind-later-new">Откладывать напоминание у невыделенного обращения — отказ по умолчанию</a></div></details>
+
+<h3>Шаблон запроса</h3><pre>POST /tickets/{id}/remind-later
+X-Actor: Clerk</pre>
+<h3>Параметры</h3><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small>path</small></td><td>—</td></tr><tr><td><code>X-Actor</code><small>Обязательно</small></td><td>string<small>header</small></td><td><code>Clerk</code></td></tr><tr><td><code>X-Actor-Id</code><small>Необязательно</small></td><td>string<small>header</small></td><td>кто именно выполняет команду (actor.id в модели)</td></tr><tr><td><code>If-Match</code><small>Необязательно</small></td><td>string<small>header</small></td><td>ETag из GET: выполнить, только если агрегат не менялся</td></tr></tbody></table></div>
+<h3>Тело запроса</h3><p>Тело обязательно.</p><p><code>application/json</code> <a href="#s-remindlaterrequest">RemindLaterRequest</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>minutes</code><small>Обязательно</small></td><td>integer · int64<small></small></td><td>—</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+  &quot;minutes&quot;: 0
+}</pre></details>
+<h3>Ответы</h3><details open><summary><b>200</b> &nbsp; Ticket после команды</summary><p>Заголовки: <code>ETag</code></p><p><code>application/json</code> <a href="#s-ticketview">TicketView</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>status</code><small>Обязательно</small></td><td>string<small></small></td><td><code>New</code> · <code>Allocated</code> · <code>Closed</code></td></tr><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>shortName</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>deadlineAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>allocatedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>remindedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>hoursSpent</code><small>Обязательно</small></td><td>integer | null · int64<small></small></td><td>—</td></tr><tr><td><code>allowed</code><small>Обязательно</small></td><td>string[]<small></small></td><td>команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)<br>Только чтение<br><code>Allocate</code> · <code>RemindLater</code> · <code>ShiftDeadline</code> · <code>CloseTicket</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+  &quot;id&quot;: &quot;string&quot;,
+  &quot;status&quot;: &quot;New&quot;,
+  &quot;name&quot;: &quot;string&quot;,
+  &quot;shortName&quot;: &quot;string&quot;,
+  &quot;deadlineAt&quot;: &quot;2026-01-01T00:00:00Z&quot;,
+  &quot;allocatedAt&quot;: &quot;2026-01-01T00:00:00Z&quot;,
+  &quot;remindedAt&quot;: &quot;2026-01-01T00:00:00Z&quot;,
+  &quot;hoursSpent&quot;: 0,
+  &quot;allowed&quot;: [
+    &quot;Allocate&quot;
+  ]
+}</pre></details></details><details><summary><b>400</b> &nbsp; запрос не соответствует DTO или значение вне типа</summary><p><code>application/json</code> <a href="#s-error">Error</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>error</code><small>Обязательно</small></td><td>string<small></small></td><td>код ошибки</td></tr><tr><td><code>field</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>reason</code><small>Необязательно</small></td><td>string<small></small></td><td>причина неверного запроса (400): по ней клиент показывает свой текст (specrt.Messages)</td></tr><tr><td><code>detail</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+  &quot;error&quot;: &quot;string&quot;,
+  &quot;field&quot;: &quot;string&quot;,
+  &quot;reason&quot;: &quot;string&quot;,
+  &quot;detail&quot;: &quot;string&quot;
+}</pre></details></details><details><summary><b>401</b> &nbsp; нет участника</summary><p><code>application/json</code> <a href="#s-error">Error</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>error</code><small>Обязательно</small></td><td>string<small></small></td><td>код ошибки</td></tr><tr><td><code>field</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>reason</code><small>Необязательно</small></td><td>string<small></small></td><td>причина неверного запроса (400): по ней клиент показывает свой текст (specrt.Messages)</td></tr><tr><td><code>detail</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+  &quot;error&quot;: &quot;string&quot;,
+  &quot;field&quot;: &quot;string&quot;,
+  &quot;reason&quot;: &quot;string&quot;,
+  &quot;detail&quot;: &quot;string&quot;
+}</pre></details></details><details><summary><b>403</b> &nbsp; команда не разрешена участнику</summary><p><code>application/json</code> <a href="#s-error">Error</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>error</code><small>Обязательно</small></td><td>string<small></small></td><td>код ошибки</td></tr><tr><td><code>field</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>reason</code><small>Необязательно</small></td><td>string<small></small></td><td>причина неверного запроса (400): по ней клиент показывает свой текст (specrt.Messages)</td></tr><tr><td><code>detail</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+  &quot;error&quot;: &quot;string&quot;,
+  &quot;field&quot;: &quot;string&quot;,
+  &quot;reason&quot;: &quot;string&quot;,
+  &quot;detail&quot;: &quot;string&quot;
+}</pre></details></details><details><summary><b>404</b> &nbsp; не найден</summary><p><code>application/json</code> <a href="#s-error">Error</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>error</code><small>Обязательно</small></td><td>string<small></small></td><td>код ошибки</td></tr><tr><td><code>field</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>reason</code><small>Необязательно</small></td><td>string<small></small></td><td>причина неверного запроса (400): по ней клиент показывает свой текст (specrt.Messages)</td></tr><tr><td><code>detail</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+  &quot;error&quot;: &quot;string&quot;,
+  &quot;field&quot;: &quot;string&quot;,
+  &quot;reason&quot;: &quot;string&quot;,
+  &quot;detail&quot;: &quot;string&quot;
+}</pre></details></details><details><summary><b>409</b> &nbsp; изменён одновременно другим запросом</summary><p><code>application/json</code> <a href="#s-error">Error</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>error</code><small>Обязательно</small></td><td>string<small></small></td><td>код ошибки</td></tr><tr><td><code>field</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>reason</code><small>Необязательно</small></td><td>string<small></small></td><td>причина неверного запроса (400): по ней клиент показывает свой текст (specrt.Messages)</td></tr><tr><td><code>detail</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+  &quot;error&quot;: &quot;string&quot;,
+  &quot;field&quot;: &quot;string&quot;,
+  &quot;reason&quot;: &quot;string&quot;,
+  &quot;detail&quot;: &quot;string&quot;
+}</pre></details></details><details><summary><b>412</b> &nbsp; If-Match не совпал с версией</summary><p><code>application/json</code> <a href="#s-error">Error</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>error</code><small>Обязательно</small></td><td>string<small></small></td><td>код ошибки</td></tr><tr><td><code>field</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>reason</code><small>Необязательно</small></td><td>string<small></small></td><td>причина неверного запроса (400): по ней клиент показывает свой текст (specrt.Messages)</td></tr><tr><td><code>detail</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+  &quot;error&quot;: &quot;string&quot;,
+  &quot;field&quot;: &quot;string&quot;,
+  &quot;reason&quot;: &quot;string&quot;,
+  &quot;detail&quot;: &quot;string&quot;
+}</pre></details></details><details><summary><b>422</b> &nbsp; отказ по правилу модели</summary><p><code>application/json</code> </p><p>Коды отказа: <code>NotAllocated</code>, <code>QuietHours</code>, <code>RecordClosed</code></p><details><summary>Пример структуры JSON</summary><pre>{
+  &quot;error&quot;: &quot;NotAllocated&quot;,
+  &quot;field&quot;: &quot;string&quot;,
+  &quot;reason&quot;: &quot;string&quot;,
+  &quot;detail&quot;: &quot;string&quot;
+}</pre></details></details>
+<details><summary>OpenAPI · remindLater</summary><pre>{
+  &quot;operationId&quot;: &quot;remindLater&quot;,
+  &quot;summary&quot;: &quot;RemindLater: Allocated → статус не меняется&quot;,
+  &quot;description&quot;: &quot;Кто может: Clerk.&quot;,
+  &quot;parameters&quot;: [
+    {
+      &quot;name&quot;: &quot;id&quot;,
+      &quot;in&quot;: &quot;path&quot;,
+      &quot;required&quot;: true,
+      &quot;schema&quot;: {
+        &quot;type&quot;: &quot;string&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;X-Actor&quot;,
+      &quot;in&quot;: &quot;header&quot;,
+      &quot;required&quot;: true,
+      &quot;schema&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;enum&quot;: [
+          &quot;Clerk&quot;
+        ]
+      }
+    },
+    {
+      &quot;name&quot;: &quot;X-Actor-Id&quot;,
+      &quot;in&quot;: &quot;header&quot;,
+      &quot;required&quot;: false,
+      &quot;schema&quot;: {
+        &quot;type&quot;: &quot;string&quot;
+      },
+      &quot;description&quot;: &quot;кто именно выполняет команду (actor.id в модели)&quot;
+    },
+    {
+      &quot;name&quot;: &quot;If-Match&quot;,
+      &quot;in&quot;: &quot;header&quot;,
+      &quot;required&quot;: false,
+      &quot;description&quot;: &quot;ETag из GET: выполнить, только если агрегат не менялся&quot;,
+      &quot;schema&quot;: {
+        &quot;type&quot;: &quot;string&quot;
+      }
+    }
+  ],
+  &quot;requestBody&quot;: {
+    &quot;required&quot;: true,
+    &quot;content&quot;: {
+      &quot;application/json&quot;: {
+        &quot;schema&quot;: {
+          &quot;$ref&quot;: &quot;#/components/schemas/RemindLaterRequest&quot;
+        }
+      }
+    }
+  },
+  &quot;responses&quot;: {
+    &quot;200&quot;: {
+      &quot;description&quot;: &quot;Ticket после команды&quot;,
+      &quot;headers&quot;: {
+        &quot;ETag&quot;: {
+          &quot;description&quot;: &quot;версия агрегата&quot;,
+          &quot;schema&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          }
+        }
+      },
+      &quot;content&quot;: {
+        &quot;application/json&quot;: {
+          &quot;schema&quot;: {
+            &quot;$ref&quot;: &quot;#/components/schemas/TicketView&quot;
+          }
+        }
+      }
+    },
+    &quot;400&quot;: {
+      &quot;description&quot;: &quot;запрос не соответствует DTO или значение вне типа&quot;,
+      &quot;content&quot;: {
+        &quot;application/json&quot;: {
+          &quot;schema&quot;: {
+            &quot;$ref&quot;: &quot;#/components/schemas/Error&quot;
+          }
+        }
+      }
+    },
+    &quot;401&quot;: {
+      &quot;description&quot;: &quot;нет участника&quot;,
+      &quot;content&quot;: {
+        &quot;application/json&quot;: {
+          &quot;schema&quot;: {
+            &quot;$ref&quot;: &quot;#/components/schemas/Error&quot;
+          }
+        }
+      }
+    },
+    &quot;403&quot;: {
+      &quot;description&quot;: &quot;команда не разрешена участнику&quot;,
+      &quot;content&quot;: {
+        &quot;application/json&quot;: {
+          &quot;schema&quot;: {
+            &quot;$ref&quot;: &quot;#/components/schemas/Error&quot;
+          }
+        }
+      }
+    },
+    &quot;404&quot;: {
+      &quot;description&quot;: &quot;не найден&quot;,
+      &quot;content&quot;: {
+        &quot;application/json&quot;: {
+          &quot;schema&quot;: {
+            &quot;$ref&quot;: &quot;#/components/schemas/Error&quot;
+          }
+        }
+      }
+    },
+    &quot;409&quot;: {
+      &quot;description&quot;: &quot;изменён одновременно другим запросом&quot;,
+      &quot;content&quot;: {
+        &quot;application/json&quot;: {
+          &quot;schema&quot;: {
+            &quot;$ref&quot;: &quot;#/components/schemas/Error&quot;
+          }
+        }
+      }
+    },
+    &quot;412&quot;: {
+      &quot;description&quot;: &quot;If-Match не совпал с версией&quot;,
+      &quot;content&quot;: {
+        &quot;application/json&quot;: {
+          &quot;schema&quot;: {
+            &quot;$ref&quot;: &quot;#/components/schemas/Error&quot;
+          }
+        }
+      }
+    },
+    &quot;422&quot;: {
+      &quot;description&quot;: &quot;отказ по правилу модели&quot;,
+      &quot;content&quot;: {
+        &quot;application/json&quot;: {
+          &quot;schema&quot;: {
+            &quot;allOf&quot;: [
+              {
+                &quot;$ref&quot;: &quot;#/components/schemas/Error&quot;
+              },
+              {
+                &quot;properties&quot;: {
+                  &quot;error&quot;: {
+                    &quot;enum&quot;: [
+                      &quot;NotAllocated&quot;,
+                      &quot;QuietHours&quot;,
+                      &quot;RecordClosed&quot;
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}</pre></details></section>
 <section class="operation" id="op-shiftdeadline" tabindex="-1">
 <div class="sub">HTTP API &nbsp; / &nbsp; Обращение</div><h2>ShiftDeadline</h2>
 <div class="endpoint"><b class="verb POST">POST</b><code>/tickets/{id}/shift-deadline</code></div>
@@ -20014,7 +20372,7 @@ X-Actor: Clerk</pre>
 <h3>Тело запроса</h3><p>Тело обязательно.</p><p><code>application/json</code> <a href="#s-shiftdeadlinerequest">ShiftDeadlineRequest</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>hours</code><small>Обязательно</small></td><td>integer · int64<small></small></td><td>—</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;hours&quot;: 0
 }</pre></details>
-<h3>Ответы</h3><details open><summary><b>200</b> &nbsp; Ticket после команды</summary><p>Заголовки: <code>ETag</code></p><p><code>application/json</code> <a href="#s-ticketview">TicketView</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>status</code><small>Обязательно</small></td><td>string<small></small></td><td><code>New</code> · <code>Allocated</code> · <code>Closed</code></td></tr><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>shortName</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>deadlineAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>allocatedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>remindedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>hoursSpent</code><small>Обязательно</small></td><td>integer | null · int64<small></small></td><td>—</td></tr><tr><td><code>allowed</code><small>Обязательно</small></td><td>string[]<small></small></td><td>команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)<br>Только чтение<br><code>Allocate</code> · <code>ShiftDeadline</code> · <code>CloseTicket</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+<h3>Ответы</h3><details open><summary><b>200</b> &nbsp; Ticket после команды</summary><p>Заголовки: <code>ETag</code></p><p><code>application/json</code> <a href="#s-ticketview">TicketView</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>status</code><small>Обязательно</small></td><td>string<small></small></td><td><code>New</code> · <code>Allocated</code> · <code>Closed</code></td></tr><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>shortName</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>deadlineAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>allocatedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>remindedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>hoursSpent</code><small>Обязательно</small></td><td>integer | null · int64<small></small></td><td>—</td></tr><tr><td><code>allowed</code><small>Обязательно</small></td><td>string[]<small></small></td><td>команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)<br>Только чтение<br><code>Allocate</code> · <code>RemindLater</code> · <code>ShiftDeadline</code> · <code>CloseTicket</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;id&quot;: &quot;string&quot;,
   &quot;status&quot;: &quot;New&quot;,
   &quot;name&quot;: &quot;string&quot;,
@@ -20231,7 +20589,7 @@ X-Actor: Clerk</pre>
 X-Actor: Clerk</pre>
 <h3>Параметры</h3><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small>path</small></td><td>—</td></tr><tr><td><code>X-Actor</code><small>Обязательно</small></td><td>string<small>header</small></td><td><code>Clerk</code></td></tr><tr><td><code>X-Actor-Id</code><small>Необязательно</small></td><td>string<small>header</small></td><td>кто именно выполняет команду (actor.id в модели)</td></tr><tr><td><code>If-Match</code><small>Необязательно</small></td><td>string<small>header</small></td><td>ETag из GET: выполнить, только если агрегат не менялся</td></tr></tbody></table></div>
 <h3>Тело запроса</h3><p>Тело можно опустить.</p><p><code>application/json</code> <a href="#s-closeticketrequest">CloseTicketRequest</a></p><details><summary>Пример структуры JSON</summary><pre>{}</pre></details>
-<h3>Ответы</h3><details open><summary><b>200</b> &nbsp; Ticket после команды</summary><p>Заголовки: <code>ETag</code></p><p><code>application/json</code> <a href="#s-ticketview">TicketView</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>status</code><small>Обязательно</small></td><td>string<small></small></td><td><code>New</code> · <code>Allocated</code> · <code>Closed</code></td></tr><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>shortName</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>deadlineAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>allocatedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>remindedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>hoursSpent</code><small>Обязательно</small></td><td>integer | null · int64<small></small></td><td>—</td></tr><tr><td><code>allowed</code><small>Обязательно</small></td><td>string[]<small></small></td><td>команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)<br>Только чтение<br><code>Allocate</code> · <code>ShiftDeadline</code> · <code>CloseTicket</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+<h3>Ответы</h3><details open><summary><b>200</b> &nbsp; Ticket после команды</summary><p>Заголовки: <code>ETag</code></p><p><code>application/json</code> <a href="#s-ticketview">TicketView</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>status</code><small>Обязательно</small></td><td>string<small></small></td><td><code>New</code> · <code>Allocated</code> · <code>Closed</code></td></tr><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>shortName</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>deadlineAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>allocatedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>remindedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>hoursSpent</code><small>Обязательно</small></td><td>integer | null · int64<small></small></td><td>—</td></tr><tr><td><code>allowed</code><small>Обязательно</small></td><td>string[]<small></small></td><td>команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)<br>Только чтение<br><code>Allocate</code> · <code>RemindLater</code> · <code>ShiftDeadline</code> · <code>CloseTicket</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;id&quot;: &quot;string&quot;,
   &quot;status&quot;: &quot;New&quot;,
   &quot;name&quot;: &quot;string&quot;,
@@ -22874,13 +23232,13 @@ X-Actor: Clerk</pre>
 <li><a href="#api-pool">14. Pool</a> — <a href="#op-getpool">GET /pools/{id}</a> · <a href="#op-load">POST /pools/{id}/load</a></li>
 <li><a href="#api-dealextra">15. DealExtra</a> — <a href="#op-getdealextra">GET /deal-extras/{id}</a></li>
 <li><a href="#api-deal">16. Deal</a> — <a href="#op-getdeal">GET /deals/{id}</a> · <a href="#op-dealstatsbylevel">GET /deals/views/deal-stats-by-level</a> · <a href="#op-dealyear">GET /deals/views/deal-year</a> · <a href="#op-createdeal">POST /deals</a> · <a href="#op-touch">POST /deals/{id}/touch</a></li>
-<li><a href="#api-ticket">17. Обращение</a> — <a href="#op-getticket">GET /tickets/{id}</a> · <a href="#op-staletickets">GET /tickets/views/stale-tickets</a> · <a href="#op-duewithin">GET /tickets/views/due-within</a> · <a href="#op-openticket">POST /tickets</a> · <a href="#op-allocate">POST /tickets/{id}/allocate</a> · <a href="#op-shiftdeadline">POST /tickets/{id}/shift-deadline</a> · <a href="#op-closeticket">POST /tickets/{id}/close</a></li>
+<li><a href="#api-ticket">17. Обращение</a> — <a href="#op-getticket">GET /tickets/{id}</a> · <a href="#op-staletickets">GET /tickets/views/stale-tickets</a> · <a href="#op-allocatedon">GET /tickets/views/allocated-on</a> · <a href="#op-duewithin">GET /tickets/views/due-within</a> · <a href="#op-openticket">POST /tickets</a> · <a href="#op-allocate">POST /tickets/{id}/allocate</a> · <a href="#op-remindlater">POST /tickets/{id}/remind-later</a> · <a href="#op-shiftdeadline">POST /tickets/{id}/shift-deadline</a> · <a href="#op-closeticket">POST /tickets/{id}/close</a></li>
 <li><a href="#api-lot">18. Lot</a> — <a href="#op-getlot">GET /lots/{id}</a> · <a href="#op-heavylots">GET /lots/views/heavy-lots</a> · <a href="#op-lottotals">GET /lots/views/lot-totals</a> · <a href="#op-createlot">POST /lots</a> · <a href="#op-setmoisture">POST /lots/{id}/set-moisture</a> · <a href="#op-ship">POST /lots/{id}/ship</a></li>
 <li><a href="#api-meter">19. Meter</a> — <a href="#op-getmeter">GET /meters/{id}</a> · <a href="#op-metersfrom">GET /meters/views/meters-from</a> · <a href="#op-installmeter">POST /meters</a> · <a href="#op-read">POST /meters/{id}/read</a> · <a href="#op-seal">POST /meters/{id}/seal</a></li>
 <li><a href="#api-dictcasekind">20. DictCaseKind</a> — <a href="#op-getdictcasekind">GET /dict-case-kinds/{id}</a> · <a href="#op-dictcasekindlist">GET /dict-case-kinds/views/dict-case-kind-list</a> · <a href="#op-updatedictcasekind">POST /dict-case-kinds/{id}/update</a> · <a href="#op-setdictcasekindactive">POST /dict-case-kinds/{id}/set-dict-case-kind-active</a></li>
 <li><a href="#api-dictchannel">21. Канал связи</a> — <a href="#op-getdictchannel">GET /dict-channels/{id}</a> · <a href="#op-dictchannellist">GET /dict-channels/views/dict-channel-list</a> · <a href="#op-updatedictchannel">POST /dict-channels/{id}/update</a> · <a href="#op-setdictchannelactive">POST /dict-channels/{id}/set-dict-channel-active</a></li>
 <li><a href="#api-other">22. Прочее</a> — <a href="#op-listnotifications">GET /notifications</a></li>
-<li><a href="#api-schemas">23. Схемы</a> — <a href="#s-reviewstatsrowview">ReviewStatsRowView</a> · <a href="#s-taskdueview">TaskDueView</a> · <a href="#s-caseflowrowview">CaseFlowRowView</a> · <a href="#s-caseownerrowview">CaseOwnerRowView</a> · <a href="#s-probestatsview">ProbeStatsView</a> · <a href="#s-probeweeksview">ProbeWeeksView</a> · <a href="#s-probedaysview">ProbeDaysView</a> · <a href="#s-probenotesview">ProbeNotesView</a> · <a href="#s-probeownersview">ProbeOwnersView</a> · <a href="#s-dealstatsview">DealStatsView</a> · <a href="#s-dealyearrowview">DealYearRowView</a> · <a href="#s-lotweightview">LotWeightView</a> · <a href="#s-lottotalsrowview">LotTotalsRowView</a> · <a href="#s-meterreadingview">MeterReadingView</a> · <a href="#s-casetypeview">CaseTypeView</a> · <a href="#s-unitview">UnitView</a> · <a href="#s-staffview">StaffView</a> · <a href="#s-boardview">BoardView</a> · <a href="#s-reviewview">ReviewView</a> · <a href="#s-taskview">TaskView</a> · <a href="#s-caseview">CaseView</a> · <a href="#s-workcalendarview">WorkCalendarView</a> · <a href="#s-linkview">LinkView</a> · <a href="#s-regionview">RegionView</a> · <a href="#s-periodview">PeriodView</a> · <a href="#s-probeview">ProbeView</a> · <a href="#s-labelview">LabelView</a> · <a href="#s-poolview">PoolView</a> · <a href="#s-dealextraview">DealExtraView</a> · <a href="#s-dealview">DealView</a> · <a href="#s-ticketview">TicketView</a> · <a href="#s-lotview">LotView</a> · <a href="#s-meterview">MeterView</a> · <a href="#s-dictcasekindview">DictCaseKindView</a> · <a href="#s-dictchannelview">DictChannelView</a> · <a href="#s-createcasetyperequest">CreateCaseTypeRequest</a> · <a href="#s-updatecasetyperequest">UpdateCaseTypeRequest</a> · <a href="#s-setcasetypeactiverequest">SetCaseTypeActiveRequest</a> · <a href="#s-createunitrequest">CreateUnitRequest</a> · <a href="#s-createstaffrequest">CreateStaffRequest</a> · <a href="#s-createboardrequest">CreateBoardRequest</a> · <a href="#s-addexpertrequest">AddExpertRequest</a> · <a href="#s-finishreviewrequest">FinishReviewRequest</a> · <a href="#s-rescorerequest">RescoreRequest</a> · <a href="#s-finishrequest">FinishRequest</a> · <a href="#s-openrequest">OpenRequest</a> · <a href="#s-addtaskrequest">AddTaskRequest</a> · <a href="#s-addtasktakenrequest">AddTaskTakenRequest</a> · <a href="#s-remarkrequest">RemarkRequest</a> · <a href="#s-closerequest">CloseRequest</a> · <a href="#s-planrequest">PlanRequest</a> · <a href="#s-forkrequest">ForkRequest</a> · <a href="#s-startreviewrequest">StartReviewRequest</a> · <a href="#s-requestextensionrequest">RequestExtensionRequest</a> · <a href="#s-setkindrequest">SetKindRequest</a> · <a href="#s-setchannelsrequest">SetChannelsRequest</a> · <a href="#s-escalaterequest">EscalateRequest</a> · <a href="#s-splitrequest">SplitRequest</a> · <a href="#s-archiverequest">ArchiveRequest</a> · <a href="#s-setdeadlinerequest">SetDeadlineRequest</a> · <a href="#s-updateextrarequest">UpdateExtraRequest</a> · <a href="#s-retitlerequest">RetitleRequest</a> · <a href="#s-takecaserequest">TakeCaseRequest</a> · <a href="#s-givecaserequest">GiveCaseRequest</a> · <a href="#s-publishyearrequest">PublishYearRequest</a> · <a href="#s-createregionrequest">CreateRegionRequest</a> · <a href="#s-openperiodrequest">OpenPeriodRequest</a> · <a href="#s-renameperiodrequest">RenamePeriodRequest</a> · <a href="#s-createlabelrequest">CreateLabelRequest</a> · <a href="#s-loadrequest">LoadRequest</a> · <a href="#s-createdealrequest">CreateDealRequest</a> · <a href="#s-touchrequest">TouchRequest</a> · <a href="#s-openticketrequest">OpenTicketRequest</a> · <a href="#s-allocaterequest">AllocateRequest</a> · <a href="#s-shiftdeadlinerequest">ShiftDeadlineRequest</a> · <a href="#s-closeticketrequest">CloseTicketRequest</a> · <a href="#s-createlotrequest">CreateLotRequest</a> · <a href="#s-setmoisturerequest">SetMoistureRequest</a> · <a href="#s-shiprequest">ShipRequest</a> · <a href="#s-installmeterrequest">InstallMeterRequest</a> · <a href="#s-readrequest">ReadRequest</a> · <a href="#s-sealrequest">SealRequest</a> · <a href="#s-updatedictcasekindrequest">UpdateDictCaseKindRequest</a> · <a href="#s-setdictcasekindactiverequest">SetDictCaseKindActiveRequest</a> · <a href="#s-updatedictchannelrequest">UpdateDictChannelRequest</a> · <a href="#s-setdictchannelactiverequest">SetDictChannelActiveRequest</a> · <a href="#s-error">Error</a> · <a href="#s-casetypelist">CaseTypeList</a> · <a href="#s-boardlist">BoardList</a> · <a href="#s-reviewstatsrowlist">ReviewStatsRowList</a> · <a href="#s-reviewlist">ReviewList</a> · <a href="#s-tasklist">TaskList</a> · <a href="#s-taskduelist">TaskDueList</a> · <a href="#s-caseflowrowlist">CaseFlowRowList</a> · <a href="#s-caselist">CaseList</a> · <a href="#s-caseownerrowlist">CaseOwnerRowList</a> · <a href="#s-periodlist">PeriodList</a> · <a href="#s-probelist">ProbeList</a> · <a href="#s-probestatslist">ProbeStatsList</a> · <a href="#s-probeweekslist">ProbeWeeksList</a> · <a href="#s-probedayslist">ProbeDaysList</a> · <a href="#s-probenoteslist">ProbeNotesList</a> · <a href="#s-probeownerslist">ProbeOwnersList</a> · <a href="#s-labellist">LabelList</a> · <a href="#s-dealstatslist">DealStatsList</a> · <a href="#s-dealyearrowlist">DealYearRowList</a> · <a href="#s-ticketlist">TicketList</a> · <a href="#s-lotweightlist">LotWeightList</a> · <a href="#s-lottotalsrowlist">LotTotalsRowList</a> · <a href="#s-meterreadinglist">MeterReadingList</a> · <a href="#s-dictcasekindlist">DictCaseKindList</a> · <a href="#s-dictchannellist">DictChannelList</a> · <a href="#s-notificationview">NotificationView</a> · <a href="#s-notificationlist">NotificationList</a></li>
+<li><a href="#api-schemas">23. Схемы</a> — <a href="#s-reviewstatsrowview">ReviewStatsRowView</a> · <a href="#s-taskdueview">TaskDueView</a> · <a href="#s-caseflowrowview">CaseFlowRowView</a> · <a href="#s-caseownerrowview">CaseOwnerRowView</a> · <a href="#s-probestatsview">ProbeStatsView</a> · <a href="#s-probeweeksview">ProbeWeeksView</a> · <a href="#s-probedaysview">ProbeDaysView</a> · <a href="#s-probenotesview">ProbeNotesView</a> · <a href="#s-probeownersview">ProbeOwnersView</a> · <a href="#s-dealstatsview">DealStatsView</a> · <a href="#s-dealyearrowview">DealYearRowView</a> · <a href="#s-lotweightview">LotWeightView</a> · <a href="#s-lottotalsrowview">LotTotalsRowView</a> · <a href="#s-meterreadingview">MeterReadingView</a> · <a href="#s-casetypeview">CaseTypeView</a> · <a href="#s-unitview">UnitView</a> · <a href="#s-staffview">StaffView</a> · <a href="#s-boardview">BoardView</a> · <a href="#s-reviewview">ReviewView</a> · <a href="#s-taskview">TaskView</a> · <a href="#s-caseview">CaseView</a> · <a href="#s-workcalendarview">WorkCalendarView</a> · <a href="#s-linkview">LinkView</a> · <a href="#s-regionview">RegionView</a> · <a href="#s-periodview">PeriodView</a> · <a href="#s-probeview">ProbeView</a> · <a href="#s-labelview">LabelView</a> · <a href="#s-poolview">PoolView</a> · <a href="#s-dealextraview">DealExtraView</a> · <a href="#s-dealview">DealView</a> · <a href="#s-ticketview">TicketView</a> · <a href="#s-lotview">LotView</a> · <a href="#s-meterview">MeterView</a> · <a href="#s-dictcasekindview">DictCaseKindView</a> · <a href="#s-dictchannelview">DictChannelView</a> · <a href="#s-createcasetyperequest">CreateCaseTypeRequest</a> · <a href="#s-updatecasetyperequest">UpdateCaseTypeRequest</a> · <a href="#s-setcasetypeactiverequest">SetCaseTypeActiveRequest</a> · <a href="#s-createunitrequest">CreateUnitRequest</a> · <a href="#s-createstaffrequest">CreateStaffRequest</a> · <a href="#s-createboardrequest">CreateBoardRequest</a> · <a href="#s-addexpertrequest">AddExpertRequest</a> · <a href="#s-finishreviewrequest">FinishReviewRequest</a> · <a href="#s-rescorerequest">RescoreRequest</a> · <a href="#s-finishrequest">FinishRequest</a> · <a href="#s-openrequest">OpenRequest</a> · <a href="#s-addtaskrequest">AddTaskRequest</a> · <a href="#s-addtasktakenrequest">AddTaskTakenRequest</a> · <a href="#s-remarkrequest">RemarkRequest</a> · <a href="#s-closerequest">CloseRequest</a> · <a href="#s-planrequest">PlanRequest</a> · <a href="#s-forkrequest">ForkRequest</a> · <a href="#s-startreviewrequest">StartReviewRequest</a> · <a href="#s-requestextensionrequest">RequestExtensionRequest</a> · <a href="#s-setkindrequest">SetKindRequest</a> · <a href="#s-setchannelsrequest">SetChannelsRequest</a> · <a href="#s-escalaterequest">EscalateRequest</a> · <a href="#s-splitrequest">SplitRequest</a> · <a href="#s-archiverequest">ArchiveRequest</a> · <a href="#s-setdeadlinerequest">SetDeadlineRequest</a> · <a href="#s-updateextrarequest">UpdateExtraRequest</a> · <a href="#s-retitlerequest">RetitleRequest</a> · <a href="#s-takecaserequest">TakeCaseRequest</a> · <a href="#s-givecaserequest">GiveCaseRequest</a> · <a href="#s-publishyearrequest">PublishYearRequest</a> · <a href="#s-createregionrequest">CreateRegionRequest</a> · <a href="#s-openperiodrequest">OpenPeriodRequest</a> · <a href="#s-renameperiodrequest">RenamePeriodRequest</a> · <a href="#s-createlabelrequest">CreateLabelRequest</a> · <a href="#s-loadrequest">LoadRequest</a> · <a href="#s-createdealrequest">CreateDealRequest</a> · <a href="#s-touchrequest">TouchRequest</a> · <a href="#s-openticketrequest">OpenTicketRequest</a> · <a href="#s-allocaterequest">AllocateRequest</a> · <a href="#s-remindlaterrequest">RemindLaterRequest</a> · <a href="#s-shiftdeadlinerequest">ShiftDeadlineRequest</a> · <a href="#s-closeticketrequest">CloseTicketRequest</a> · <a href="#s-createlotrequest">CreateLotRequest</a> · <a href="#s-setmoisturerequest">SetMoistureRequest</a> · <a href="#s-shiprequest">ShipRequest</a> · <a href="#s-installmeterrequest">InstallMeterRequest</a> · <a href="#s-readrequest">ReadRequest</a> · <a href="#s-sealrequest">SealRequest</a> · <a href="#s-updatedictcasekindrequest">UpdateDictCaseKindRequest</a> · <a href="#s-setdictcasekindactiverequest">SetDictCaseKindActiveRequest</a> · <a href="#s-updatedictchannelrequest">UpdateDictChannelRequest</a> · <a href="#s-setdictchannelactiverequest">SetDictChannelActiveRequest</a> · <a href="#s-error">Error</a> · <a href="#s-casetypelist">CaseTypeList</a> · <a href="#s-boardlist">BoardList</a> · <a href="#s-reviewstatsrowlist">ReviewStatsRowList</a> · <a href="#s-reviewlist">ReviewList</a> · <a href="#s-tasklist">TaskList</a> · <a href="#s-taskduelist">TaskDueList</a> · <a href="#s-caseflowrowlist">CaseFlowRowList</a> · <a href="#s-caselist">CaseList</a> · <a href="#s-caseownerrowlist">CaseOwnerRowList</a> · <a href="#s-periodlist">PeriodList</a> · <a href="#s-probelist">ProbeList</a> · <a href="#s-probestatslist">ProbeStatsList</a> · <a href="#s-probeweekslist">ProbeWeeksList</a> · <a href="#s-probedayslist">ProbeDaysList</a> · <a href="#s-probenoteslist">ProbeNotesList</a> · <a href="#s-probeownerslist">ProbeOwnersList</a> · <a href="#s-labellist">LabelList</a> · <a href="#s-dealstatslist">DealStatsList</a> · <a href="#s-dealyearrowlist">DealYearRowList</a> · <a href="#s-ticketlist">TicketList</a> · <a href="#s-lotweightlist">LotWeightList</a> · <a href="#s-lottotalsrowlist">LotTotalsRowList</a> · <a href="#s-meterreadinglist">MeterReadingList</a> · <a href="#s-dictcasekindlist">DictCaseKindList</a> · <a href="#s-dictchannellist">DictChannelList</a> · <a href="#s-notificationview">NotificationView</a> · <a href="#s-notificationlist">NotificationList</a></li>
 </ul>
 <h2 id="api-casetype"><a id="1-casetype"></a>1. <code>CaseType</code></h2>
 <div class="table"><table>
@@ -24789,6 +25147,12 @@ X-Actor: Clerk</pre>
 </tr>
 <tr>
 <td>GET</td>
+<td><a href="#op-allocatedon"><code>/tickets/views/allocated-on</code></a></td>
+<td>AllocatedOn</td>
+<td>Clerk</td>
+</tr>
+<tr>
+<td>GET</td>
 <td><a href="#op-duewithin"><code>/tickets/views/due-within</code></a></td>
 <td>DueWithin</td>
 <td>Clerk</td>
@@ -24803,6 +25167,12 @@ X-Actor: Clerk</pre>
 <td>POST</td>
 <td><a href="#op-allocate"><code>/tickets/{id}/allocate</code></a></td>
 <td>Allocate</td>
+<td>Clerk</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><a href="#op-remindlater"><code>/tickets/{id}/remind-later</code></a></td>
+<td>RemindLater</td>
 <td>Clerk</td>
 </tr>
 <tr>
@@ -24836,7 +25206,16 @@ X-Actor: Clerk</pre>
 <li><strong>Ответ 200:</strong> Ticket по порядку — <a href="#s-ticketlist">TicketList</a>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<h3 id="ref-op-duewithin"><a id="17-3-get-tickets-views-due-within-duewithin"></a>17.3. GET <code>/tickets/views/due-within</code> — DueWithin</h3>
+<h3 id="ref-op-allocatedon"><a id="17-3-get-tickets-views-allocated-on-allocatedon"></a>17.3. GET <code>/tickets/views/allocated-on</code> — AllocatedOn</h3>
+<ul>
+<li><strong>В модели:</strong> <a href="model.html#allocatedon">AllocatedOn</a> — <code>AllocatedOn: has(self.allocatedAt) &amp;&amp; self.allocatedAt &gt;= startOfDay(input.day) &amp;&amp; self.allocatedAt &lt;= endOfDay(input.day)</code>.</li>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <code>day</code> (в запросе, дата).</li>
+<li><strong>Заголовки:</strong> <code>X-Actor</code>; <code>X-Actor-Id</code> (необязательный) — кто именно выполняет команду (actor.id в модели).</li>
+<li><strong>Ответ 200:</strong> Ticket по порядку — <a href="#s-ticketlist">TicketList</a>.</li>
+<li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
+</ul>
+<h3 id="ref-op-duewithin"><a id="17-4-get-tickets-views-due-within-duewithin"></a>17.4. GET <code>/tickets/views/due-within</code> — DueWithin</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#duewithin">DueWithin</a> — <code>DueWithin: has(self.deadlineAt) &amp;&amp; self.deadlineAt &lt;= addWorkHours(now, input.hours)</code>.</li>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -24845,7 +25224,7 @@ X-Actor: Clerk</pre>
 <li><strong>Ответ 200:</strong> Ticket по порядку — <a href="#s-ticketlist">TicketList</a>.</li>
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a>.</li>
 </ul>
-<h3 id="ref-op-openticket"><a id="17-4-post-tickets-openticket"></a>17.4. POST <code>/tickets</code> — OpenTicket</h3>
+<h3 id="ref-op-openticket"><a id="17-5-post-tickets-openticket"></a>17.5. POST <code>/tickets</code> — OpenTicket</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#openticket">OpenTicket</a> — <code>OpenTicket: создаёт Ticket → New</code>.</li>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -24855,7 +25234,7 @@ X-Actor: Clerk</pre>
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#recordclosed">RecordClosed</a> <code>RecordClosed</code>.</li>
 </ul>
-<h3 id="ref-op-allocate"><a id="17-5-post-tickets-id-allocate-allocate"></a>17.5. POST <code>/tickets/{id}/allocate</code> — Allocate</h3>
+<h3 id="ref-op-allocate"><a id="17-6-post-tickets-id-allocate-allocate"></a>17.6. POST <code>/tickets/{id}/allocate</code> — Allocate</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#allocate">Allocate</a> — <code>Allocate: New → Allocated</code>.</li>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -24866,7 +25245,18 @@ X-Actor: Clerk</pre>
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#alreadyallocated">AlreadyAllocated</a> <code>AlreadyAllocated</code>, <a href="model.html#recordclosed">RecordClosed</a> <code>RecordClosed</code>.</li>
 </ul>
-<h3 id="ref-op-shiftdeadline"><a id="17-6-post-tickets-id-shift-deadline-shiftdeadline"></a>17.6. POST <code>/tickets/{id}/shift-deadline</code> — ShiftDeadline</h3>
+<h3 id="ref-op-remindlater"><a id="17-7-post-tickets-id-remind-later-remindlater"></a>17.7. POST <code>/tickets/{id}/remind-later</code> — RemindLater</h3>
+<ul>
+<li><strong>В модели:</strong> <a href="model.html#remindlater">RemindLater</a> — <code>RemindLater: Allocated → статус не меняется</code>.</li>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <code>id</code> (в пути, строка).</li>
+<li><strong>Заголовки:</strong> <code>X-Actor</code>; <code>X-Actor-Id</code> (необязательный) — кто именно выполняет команду (actor.id в модели); <code>If-Match</code> (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.</li>
+<li><strong>Тело:</strong> <a href="#s-remindlaterrequest">RemindLaterRequest</a>.</li>
+<li><strong>Ответ 200:</strong> Ticket после команды — <a href="#s-ticketview">TicketView</a>; заголовки <code>ETag</code>.</li>
+<li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
+<li><strong>Отказы по правилам (422):</strong> <a href="model.html#notallocated">NotAllocated</a> <code>NotAllocated</code>, <a href="model.html#quiethours">QuietHours</a> <code>QuietHours</code>, <a href="model.html#recordclosed">RecordClosed</a> <code>RecordClosed</code>.</li>
+</ul>
+<h3 id="ref-op-shiftdeadline"><a id="17-8-post-tickets-id-shift-deadline-shiftdeadline"></a>17.8. POST <code>/tickets/{id}/shift-deadline</code> — ShiftDeadline</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#shiftdeadline">ShiftDeadline</a> — <code>ShiftDeadline: New, Allocated → </code>.</li>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -24877,7 +25267,7 @@ X-Actor: Clerk</pre>
 <li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">422</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#recordclosed">RecordClosed</a> <code>RecordClosed</code>.</li>
 </ul>
-<h3 id="ref-op-closeticket"><a id="17-7-post-tickets-id-close-closeticket"></a>17.7. POST <code>/tickets/{id}/close</code> — CloseTicket</h3>
+<h3 id="ref-op-closeticket"><a id="17-9-post-tickets-id-close-closeticket"></a>17.9. POST <code>/tickets/{id}/close</code> — CloseTicket</h3>
 <ul>
 <li><strong>В модели:</strong> <a href="model.html#closeticket">CloseTicket</a> — <code>CloseTicket: Allocated → Closed</code>.</li>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -26811,7 +27201,7 @@ X-Actor: Clerk</pre>
 </tr>
 <tr>
 <td><code>allowed</code></td>
-<td>список: строка (<code>Allocate</code>, <code>ShiftDeadline</code>, <code>CloseTicket</code>)</td>
+<td>список: строка (<code>Allocate</code>, <code>RemindLater</code>, <code>ShiftDeadline</code>, <code>CloseTicket</code>)</td>
 <td>да</td>
 <td>только чтение; команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)</td>
 </tr>
@@ -27915,7 +28305,25 @@ X-Actor: Clerk</pre>
 </thead>
 </table>
 </div>
-<h3 id="s-shiftdeadlinerequest"><a id="23-75-shiftdeadlinerequest"></a>23.75. <code>ShiftDeadlineRequest</code></h3>
+<h3 id="s-remindlaterrequest"><a id="23-75-remindlaterrequest"></a>23.75. <code>RemindLaterRequest</code></h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Тип</th>
+<th>Обязательно</th>
+<th>Описание</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>minutes</code></td>
+<td>целое</td>
+<td>да</td>
+<td></td>
+</tr>
+</tbody></table>
+</div>
+<h3 id="s-shiftdeadlinerequest"><a id="23-76-shiftdeadlinerequest"></a>23.76. <code>ShiftDeadlineRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -27933,7 +28341,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-closeticketrequest"><a id="23-76-closeticketrequest"></a>23.76. <code>CloseTicketRequest</code></h3>
+<h3 id="s-closeticketrequest"><a id="23-77-closeticketrequest"></a>23.77. <code>CloseTicketRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -27945,7 +28353,7 @@ X-Actor: Clerk</pre>
 </thead>
 </table>
 </div>
-<h3 id="s-createlotrequest"><a id="23-77-createlotrequest"></a>23.77. <code>CreateLotRequest</code></h3>
+<h3 id="s-createlotrequest"><a id="23-78-createlotrequest"></a>23.78. <code>CreateLotRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -27975,7 +28383,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-setmoisturerequest"><a id="23-78-setmoisturerequest"></a>23.78. <code>SetMoistureRequest</code></h3>
+<h3 id="s-setmoisturerequest"><a id="23-79-setmoisturerequest"></a>23.79. <code>SetMoistureRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -27993,7 +28401,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-shiprequest"><a id="23-79-shiprequest"></a>23.79. <code>ShipRequest</code></h3>
+<h3 id="s-shiprequest"><a id="23-80-shiprequest"></a>23.80. <code>ShipRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28011,7 +28419,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-installmeterrequest"><a id="23-80-installmeterrequest"></a>23.80. <code>InstallMeterRequest</code></h3>
+<h3 id="s-installmeterrequest"><a id="23-81-installmeterrequest"></a>23.81. <code>InstallMeterRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28041,7 +28449,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-readrequest"><a id="23-81-readrequest"></a>23.81. <code>ReadRequest</code></h3>
+<h3 id="s-readrequest"><a id="23-82-readrequest"></a>23.82. <code>ReadRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28059,7 +28467,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-sealrequest"><a id="23-82-sealrequest"></a>23.82. <code>SealRequest</code></h3>
+<h3 id="s-sealrequest"><a id="23-83-sealrequest"></a>23.83. <code>SealRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28071,7 +28479,7 @@ X-Actor: Clerk</pre>
 </thead>
 </table>
 </div>
-<h3 id="s-updatedictcasekindrequest"><a id="23-83-updatedictcasekindrequest"></a>23.83. <code>UpdateDictCaseKindRequest</code></h3>
+<h3 id="s-updatedictcasekindrequest"><a id="23-84-updatedictcasekindrequest"></a>23.84. <code>UpdateDictCaseKindRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28119,7 +28527,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-setdictcasekindactiverequest"><a id="23-84-setdictcasekindactiverequest"></a>23.84. <code>SetDictCaseKindActiveRequest</code></h3>
+<h3 id="s-setdictcasekindactiverequest"><a id="23-85-setdictcasekindactiverequest"></a>23.85. <code>SetDictCaseKindActiveRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28137,7 +28545,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-updatedictchannelrequest"><a id="23-85-updatedictchannelrequest"></a>23.85. <code>UpdateDictChannelRequest</code></h3>
+<h3 id="s-updatedictchannelrequest"><a id="23-86-updatedictchannelrequest"></a>23.86. <code>UpdateDictChannelRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28179,7 +28587,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-setdictchannelactiverequest"><a id="23-86-setdictchannelactiverequest"></a>23.86. <code>SetDictChannelActiveRequest</code></h3>
+<h3 id="s-setdictchannelactiverequest"><a id="23-87-setdictchannelactiverequest"></a>23.87. <code>SetDictChannelActiveRequest</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28197,7 +28605,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-error"><a id="23-87-error"></a>23.87. <code>Error</code></h3>
+<h3 id="s-error"><a id="23-88-error"></a>23.88. <code>Error</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28233,7 +28641,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-casetypelist"><a id="23-88-casetypelist"></a>23.88. <code>CaseTypeList</code></h3>
+<h3 id="s-casetypelist"><a id="23-89-casetypelist"></a>23.89. <code>CaseTypeList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28251,7 +28659,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-boardlist"><a id="23-89-boardlist"></a>23.89. <code>BoardList</code></h3>
+<h3 id="s-boardlist"><a id="23-90-boardlist"></a>23.90. <code>BoardList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28269,7 +28677,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-reviewstatsrowlist"><a id="23-90-reviewstatsrowlist"></a>23.90. <code>ReviewStatsRowList</code></h3>
+<h3 id="s-reviewstatsrowlist"><a id="23-91-reviewstatsrowlist"></a>23.91. <code>ReviewStatsRowList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28287,7 +28695,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-reviewlist"><a id="23-91-reviewlist"></a>23.91. <code>ReviewList</code></h3>
+<h3 id="s-reviewlist"><a id="23-92-reviewlist"></a>23.92. <code>ReviewList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28305,7 +28713,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-tasklist"><a id="23-92-tasklist"></a>23.92. <code>TaskList</code></h3>
+<h3 id="s-tasklist"><a id="23-93-tasklist"></a>23.93. <code>TaskList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28323,7 +28731,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-taskduelist"><a id="23-93-taskduelist"></a>23.93. <code>TaskDueList</code></h3>
+<h3 id="s-taskduelist"><a id="23-94-taskduelist"></a>23.94. <code>TaskDueList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28341,7 +28749,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-caseflowrowlist"><a id="23-94-caseflowrowlist"></a>23.94. <code>CaseFlowRowList</code></h3>
+<h3 id="s-caseflowrowlist"><a id="23-95-caseflowrowlist"></a>23.95. <code>CaseFlowRowList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28359,7 +28767,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-caselist"><a id="23-95-caselist"></a>23.95. <code>CaseList</code></h3>
+<h3 id="s-caselist"><a id="23-96-caselist"></a>23.96. <code>CaseList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28383,7 +28791,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-caseownerrowlist"><a id="23-96-caseownerrowlist"></a>23.96. <code>CaseOwnerRowList</code></h3>
+<h3 id="s-caseownerrowlist"><a id="23-97-caseownerrowlist"></a>23.97. <code>CaseOwnerRowList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28401,7 +28809,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-periodlist"><a id="23-97-periodlist"></a>23.97. <code>PeriodList</code></h3>
+<h3 id="s-periodlist"><a id="23-98-periodlist"></a>23.98. <code>PeriodList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28419,7 +28827,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-probelist"><a id="23-98-probelist"></a>23.98. <code>ProbeList</code></h3>
+<h3 id="s-probelist"><a id="23-99-probelist"></a>23.99. <code>ProbeList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28437,7 +28845,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-probestatslist"><a id="23-99-probestatslist"></a>23.99. <code>ProbeStatsList</code></h3>
+<h3 id="s-probestatslist"><a id="23-100-probestatslist"></a>23.100. <code>ProbeStatsList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28455,7 +28863,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-probeweekslist"><a id="23-100-probeweekslist"></a>23.100. <code>ProbeWeeksList</code></h3>
+<h3 id="s-probeweekslist"><a id="23-101-probeweekslist"></a>23.101. <code>ProbeWeeksList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28473,7 +28881,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-probedayslist"><a id="23-101-probedayslist"></a>23.101. <code>ProbeDaysList</code></h3>
+<h3 id="s-probedayslist"><a id="23-102-probedayslist"></a>23.102. <code>ProbeDaysList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28491,7 +28899,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-probenoteslist"><a id="23-102-probenoteslist"></a>23.102. <code>ProbeNotesList</code></h3>
+<h3 id="s-probenoteslist"><a id="23-103-probenoteslist"></a>23.103. <code>ProbeNotesList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28509,7 +28917,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-probeownerslist"><a id="23-103-probeownerslist"></a>23.103. <code>ProbeOwnersList</code></h3>
+<h3 id="s-probeownerslist"><a id="23-104-probeownerslist"></a>23.104. <code>ProbeOwnersList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28527,7 +28935,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-labellist"><a id="23-104-labellist"></a>23.104. <code>LabelList</code></h3>
+<h3 id="s-labellist"><a id="23-105-labellist"></a>23.105. <code>LabelList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28545,7 +28953,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-dealstatslist"><a id="23-105-dealstatslist"></a>23.105. <code>DealStatsList</code></h3>
+<h3 id="s-dealstatslist"><a id="23-106-dealstatslist"></a>23.106. <code>DealStatsList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28563,7 +28971,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-dealyearrowlist"><a id="23-106-dealyearrowlist"></a>23.106. <code>DealYearRowList</code></h3>
+<h3 id="s-dealyearrowlist"><a id="23-107-dealyearrowlist"></a>23.107. <code>DealYearRowList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28581,7 +28989,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-ticketlist"><a id="23-107-ticketlist"></a>23.107. <code>TicketList</code></h3>
+<h3 id="s-ticketlist"><a id="23-108-ticketlist"></a>23.108. <code>TicketList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28599,7 +29007,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-lotweightlist"><a id="23-108-lotweightlist"></a>23.108. <code>LotWeightList</code></h3>
+<h3 id="s-lotweightlist"><a id="23-109-lotweightlist"></a>23.109. <code>LotWeightList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28617,7 +29025,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-lottotalsrowlist"><a id="23-109-lottotalsrowlist"></a>23.109. <code>LotTotalsRowList</code></h3>
+<h3 id="s-lottotalsrowlist"><a id="23-110-lottotalsrowlist"></a>23.110. <code>LotTotalsRowList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28635,7 +29043,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-meterreadinglist"><a id="23-110-meterreadinglist"></a>23.110. <code>MeterReadingList</code></h3>
+<h3 id="s-meterreadinglist"><a id="23-111-meterreadinglist"></a>23.111. <code>MeterReadingList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28653,7 +29061,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-dictcasekindlist"><a id="23-111-dictcasekindlist"></a>23.111. <code>DictCaseKindList</code></h3>
+<h3 id="s-dictcasekindlist"><a id="23-112-dictcasekindlist"></a>23.112. <code>DictCaseKindList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28671,7 +29079,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-dictchannellist"><a id="23-112-dictchannellist"></a>23.112. <code>DictChannelList</code></h3>
+<h3 id="s-dictchannellist"><a id="23-113-dictchannellist"></a>23.113. <code>DictChannelList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28689,7 +29097,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-notificationview"><a id="23-113-notificationview"></a>23.113. <code>NotificationView</code></h3>
+<h3 id="s-notificationview"><a id="23-114-notificationview"></a>23.114. <code>NotificationView</code></h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -28749,7 +29157,7 @@ X-Actor: Clerk</pre>
 </tr>
 </tbody></table>
 </div>
-<h3 id="s-notificationlist"><a id="23-114-notificationlist"></a>23.114. <code>NotificationList</code></h3>
+<h3 id="s-notificationlist"><a id="23-115-notificationlist"></a>23.115. <code>NotificationList</code></h3>
 <div class="table"><table>
 <thead>
 <tr>

@@ -10,12 +10,12 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"specdev/specscript/authrt"
+	"specdev/specscript/kafkart"
 	"specdev/specscript/specrt"
 	"specdev/vetclinic/api"
 	"specdev/vetclinic/domain"
@@ -28,6 +28,7 @@ type Config struct {
 	DatabaseURL  string              // VET_DATABASE_URL — обязательна; схема уже создана миграциями (init-контейнер)
 	HTTPAddr     string              // VET_HTTP_ADDR, по умолчанию :8080
 	KafkaBrokers []string            // VET_KAFKA_BROKERS через запятую; не заданы — события копятся в outbox
+	Kafka        kafkart.Config      // подключение: ещё VET_KAFKA_SASL_MECHANISM, _USERNAME, _PASSWORD, VET_KAFKA_TLS, VET_KAFKA_TLS_CA
 	Loc          *time.Location      // VET_TZ, по умолчанию Europe/Moscow (пояс проекта)
 	Env          func(string) string // откуда читать (os.Getenv) — и настройки входа (api.auth)
 }
@@ -41,9 +42,11 @@ func FromEnv(env func(string) string) (Config, error) {
 	if c.HTTPAddr == "" {
 		c.HTTPAddr = ":8080"
 	}
-	if b := env("VET_KAFKA_BROKERS"); b != "" {
-		c.KafkaBrokers = strings.Split(b, ",")
+	kc, err := kafkart.FromEnv("VET", env)
+	if err != nil {
+		return c, err
 	}
+	c.Kafka, c.KafkaBrokers = kc, kc.Brokers
 	tz := env("VET_TZ")
 	if tz == "" {
 		tz = "Europe/Moscow"
@@ -68,8 +71,10 @@ type Options struct {
 	Setup func(ctx context.Context, db *pgxpool.Pool, svc *domain.Service) error
 	// Actor — кто выполняет запрос (свой вход: api.actor: session, сессия в cookie); без него — схемы api.auth.
 	Actor api.ActorFunc
-	// Subscribers — обработчики событий внутри процесса (impl/): Relay доставляет им события из outbox, если Kafka не задана.
+	// Subscribers — обработчики событий внутри процесса (impl/): Relay доставляет им события из outbox; при Kafka — после подтверждения брокера.
 	Subscribers *domain.Subscribers
+	// KafkaClient — свой клиент вместо подключения по настройкам (сертификат клиента, шлюз); app его и закроет.
+	KafkaClient func(cfg Config) (*kgo.Client, error)
 }
 
 // Run — сервис, пока не отменят ctx (SIGTERM): HTTP, таймеры, доставка событий и фоновые задачи проекта.
@@ -122,13 +127,24 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 		func(ctx context.Context) error { return domain.RunTimers(ctx, svc, cfg.Loc, log) },
 	}
 	undelivered := func(err error) { log.Error("события не доставлены, повторю", "err", err) }
-	if len(cfg.KafkaBrokers) > 0 {
-		cl, err := kgo.NewClient(kgo.SeedBrokers(cfg.KafkaBrokers...))
+	if opt.KafkaClient != nil || len(cfg.KafkaBrokers) > 0 {
+		connect := opt.KafkaClient
+		if connect == nil {
+			connect = func(cfg Config) (*kgo.Client, error) {
+				kc := cfg.Kafka
+				kc.Brokers = cfg.KafkaBrokers
+				return kafkart.NewClient(kc)
+			}
+		}
+		cl, err := connect(cfg)
 		if err != nil {
 			return fmt.Errorf("kafka: %w", err)
 		}
 		defer cl.Close()
 		relay := &pg.Relay{DB: db, Pub: kafka.New(cl), Source: "vetclinic", OnErr: undelivered}
+		if opt.Subscribers != nil {
+			relay.Then = opt.Subscribers
+		}
 		parts = append(parts, func(ctx context.Context) error { return relay.Run(ctx, time.Second) })
 	} else if opt.Subscribers != nil {
 		relay := &pg.Relay{DB: db, Pub: opt.Subscribers, Source: "vetclinic", OnErr: undelivered}

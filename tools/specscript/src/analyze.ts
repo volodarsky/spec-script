@@ -3,6 +3,7 @@
 // Вычисление — analyze-model.ts (его же читает книга модели); здесь — аргументы, сообщения, координаты и коды.
 import { compileModel, position, type CompiledModel } from './compile-model.ts';
 import { reportFor, type Diagnostic } from './diagnostics.ts';
+import { sharedRefusals } from './lib.ts';
 import { analyzeModel, type Finding } from './analyze-model.ts';
 
 const args = process.argv.slice(2);
@@ -84,6 +85,10 @@ function analyze({ ir, targets }: CompiledModel) {
           { state: f.state, evidence: { path: f.path, group: f.group } });
         break;
     }
+  }
+  for (const [type, agg] of Object.entries(ir.aggregates)) {
+    const pairs = Object.keys(agg.commands).flatMap(c => sharedRefusals(agg, c)).filter(r => r.kind === 'otherwise').reduce((n, r) => n + r.states.length, 0);
+    if (pairs) report.log(`${type}: отказ по умолчанию — пар «статус × команда»: ${pairs}; запрещено явно: ${Object.values(agg.commands).reduce((n, c) => n + Object.keys(c.forbidden ?? {}).length, 0)}`);
   }
   report.log(`Команд проверено: ${a.analyzed} (из них без условий: ${a.unconditional}); частично: ${a.partial}; только граф: ${a.limited.length - a.partial}; замечаний: ${report.summary.warnings}`);
   return { analyzed: a.analyzed, unconditional: a.unconditional, partial: a.partial, limited: a.limited };

@@ -292,6 +292,7 @@ function checksFor(ir: any, page: ScenarioPage, op: any, code: string): Conditio
   for (const g of op?.guards ?? []) { const e = g.error ?? 'NotFound', x = g.expr ?? g; if (e === code) out.push({ md: celText(x, page.kind === 'read' ? { ir, agg } : ctx), cel: x, error: e }); }
   for (const [s, e] of Object.entries<string>(op?.forbidden ?? {})) if (e === code) out.push({ md: `статус «${labelOf(ir, `${a.fields[a.stateField].enum}.${s}`, s)}»`, cel: `self.${a.stateField} == '${s}'`, error: e });
   if (a.terminalError === code && page.kind === 'command') out.push({ md: `конечный статус (${a.terminal.join(', ')})`, cel: '', error: code });
+  if (page.kind === 'command' && op && !op.factory && (op.otherwise ?? a.otherwise) === code) out.push({ md: 'статус, из которого команда не разрешена', cel: '', error: code });
   for (const [p, d] of Object.entries<any>(op?.params ?? {})) for (const ch of d.checks ?? []) if (ch.error === code) out.push({ md: `параметр *${labelOf(ir, `${agg}.${page.operation}.${p}`, p)}*: ${ch.kind}${ch.value !== undefined ? ' ' + JSON.stringify(ch.value) : ''}`, cel: '', error: code });
   // пустой код в параметре-ссылке — ошибка ввода до поиска записи (правило языка, #3): видно по самому входу
   const args = page.kind === 'command' ? (page.scenario as any).when.args : page.kind === 'query' ? (page.scenario as any).query.args : {};

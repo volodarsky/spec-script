@@ -135,6 +135,14 @@ export function celText(expr: string, ctx?: CelCtx, want?: Ty): string {
     return `«${w?.type === 'enum' && ir ? labelOf(ir, `${w.enum}.${v}`, v) : v}»`;
   }
 
+  // x >= atTime(d, "07:00") && x < atTime(d, "22:00") — «с 07:00 до 22:00»: конец не входит
+  const dayWindow = ([a, b]: any[]) => {
+    const at = (n: any) => n.op === 'call' && n.args[0] === 'atTime' ? n.args[1] : undefined;
+    if (a?.op !== '>=' || b?.op !== '<') return;
+    const from = at(a.args[1]), to = at(b.args[1]);
+    if (!from || !to || go(a.args[0]) !== go(b.args[0]) || go(from[0]) !== go(to[0])) return;
+    return { x: a.args[0], day: from[0], from: from[1].args, to: to[1].args };
+  };
   function go(n: any, outer = 0, w?: Ty): string {
     const wrap = (s: string, p: number) => (p < outer ? `(${s})` : s);
     const p = path(n);
@@ -160,7 +168,8 @@ export function celText(expr: string, ctx?: CelCtx, want?: Ty): string {
       }
       case '-_': return `−${go(n.args, 7)}`;
       case '&&': case '||': {
-        const pr = PREC[n.op];
+        const pr = PREC[n.op], span = n.op === '&&' && dayWindow(n.args);
+        if (span) return wrap(`${go(span.x, 5)} с ${span.from} до ${span.to} дня ${go(span.day, 7)}`, 4);
         // «и» внутри «или» — всегда в скобках: так читается однозначно
         const inner = n.op === '||' ? PREC['&&'] + 1 : pr;
         return wrap(`${go(n.args[0], inner)} ${n.op === '&&' ? '**и**' : '**или**'} ${go(n.args[1], inner)}`, pr);
@@ -189,6 +198,12 @@ export function celText(expr: string, ctx?: CelCtx, want?: Ty): string {
         }
         if (name === 'workHoursBetween') return `рабочих часов с ${go(args[0], 7)} по ${go(args[1], 7)}`;
         if (name === 'words') return `слова ${go(args[0], 7)}`;
+        if (name === 'startOfDay') return `начало дня ${go(args[0], 7)}`;
+        if (name === 'atTime') return `${args[1].args} дня ${go(args[0], 7)}`;
+        if (name === 'addMinutes') {
+          const k = args[1], lit = k.op === 'value' ? Number(k.args) : k.op === '-_' && k.args.op === 'value' ? -Number(k.args.args) : undefined;
+          return lit === undefined ? `${go(args[0], 5)} + ${go(k, 6)} мин.` : `${go(args[0], 5)} ${lit < 0 ? '−' : '+'} ${Math.abs(lit)} мин.`;
+        }
         if (name === 'minutesBetween') return `полных минут от ${go(args[0], 7)} до ${go(args[1], 7)}`;
         if (name === 'addDays') {
           const k = args[1], lit = k.op === 'value' ? Number(k.args) : k.op === '-_' && k.args.op === 'value' ? -Number(k.args.args) : undefined;

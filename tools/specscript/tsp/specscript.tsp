@@ -283,6 +283,12 @@ extern dec to(target: Operation, state: EnumMember);
 extern dec forbidden(target: Operation, state: EnumMember, error: Model);
 
 /**
+ * Отказ по умолчанию: ошибка команды в статусе, которого нет ни в её @from, ни в @forbidden. На агрегате — для всех его
+ * команд, на команде — вместо общего. @forbidden и @terminalError важнее. Достаточно одного сценария отказа на команду.
+ */
+extern dec otherwise(target: Model | Operation, error: Model);
+
+/**
  * Условие на CEL; если ложно — ошибка. Можно несколько: проверяются сверху вниз. В CEL доступны self, связи, input — параметры команды
  * и actor.id — кто именно выполняет команду (в сценарии — `as:` рядом с `by:`), actor.role — его роль.
  * Необязательное поле — только после has() в том же выражении: has(self.f) && …, !has(self.f) || …, has(self.f) ? … : ….

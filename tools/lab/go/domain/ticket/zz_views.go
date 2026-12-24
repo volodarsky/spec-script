@@ -57,6 +57,44 @@ func (s *TicketService) StaleTickets(ctx context.Context, actor Actor, in StaleT
 	return specrt.CheckedRows(res, err, CheckTicketIntegers)
 }
 
+// AllocatedOn — представление: has(self.allocatedAt) && self.allocatedAt >= startOfDay(input.day) && self.allocatedAt <= endOfDay(input.day).
+// cmpAllocatedOn — порядок AllocatedOn: id.
+func cmpAllocatedOn(a, b *Ticket) int {
+	return specrt.CompareNumID(a.ID, b.ID)
+}
+
+func (s *TicketService) AllocatedOn(ctx context.Context, actor Actor, in AllocatedOnInput) ([]*Ticket, error) {
+	var res []*Ticket
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if !specrt.OneOf(actor.Role, RoleClerk) {
+			return specrt.ErrActorNotAllowed
+		}
+		// значения условий для SQL (Postgres): startOfDay(input.day); endOfDay(input.day)
+		q := AllocatedOnQuery{In: in, Args: []any{specrt.SQLArg(specrt.AtTime(in.Day, "00:00", TimeZone)), specrt.SQLArg(specrt.EndOfDay(in.Day, TimeZone))}, Exact: true}
+		var picked []*Ticket
+		for {
+			xs, more, err := st.Tickets().AllocatedOn(ctx, q)
+			if err != nil {
+				return err
+			}
+			for _, x := range xs {
+				// has(self.allocatedAt) && self.allocatedAt >= startOfDay(input.day) && self.allocatedAt <= endOfDay(input.day)
+				if ((x.AllocatedAt != nil) && ((*x.AllocatedAt) >= specrt.AtTime(in.Day, "00:00", TimeZone))) && ((*x.AllocatedAt) <= specrt.EndOfDay(in.Day, TimeZone)) {
+					picked = append(picked, x)
+				}
+			}
+			if !more || len(xs) == 0 {
+				break
+			}
+			q.After = xs[len(xs)-1]
+		}
+		slices.SortFunc(picked, cmpAllocatedOn)
+		res = picked
+		return nil
+	})
+	return specrt.CheckedRows(res, err, CheckTicketIntegers)
+}
+
 // DueWithin — представление: has(self.deadlineAt) && self.deadlineAt <= addWorkHours(now, input.hours).
 // cmpDueWithin — порядок DueWithin: id.
 func cmpDueWithin(a, b *Ticket) int {

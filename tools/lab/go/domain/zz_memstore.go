@@ -1056,6 +1056,11 @@ func (r memTicketRepo) StaleTickets(_ context.Context, _ StaleTicketsQuery) ([]*
 	return r.all(), false, nil
 }
 
+// AllocatedOn: в памяти — все (фильтр, порядок и страница — в Service).
+func (r memTicketRepo) AllocatedOn(_ context.Context, _ AllocatedOnQuery) ([]*Ticket, bool, error) {
+	return r.all(), false, nil
+}
+
 // DueWithin: в памяти — все (фильтр, порядок и страница — в Service).
 func (r memTicketRepo) DueWithin(_ context.Context, _ DueWithinQuery) ([]*Ticket, bool, error) {
 	return r.all(), false, nil

@@ -527,7 +527,7 @@ contexts:
 
 ### Подписи и форматирование
 
-- `lint` показывает агрегаты, команды и представления без `@label` и одинаковые условия в разных операциях одного агрегата (`@guard`, `@filter`, `@branch.when`). Повторные ссылки на именованное правило допустимы. Замечания `lint.label` и `lint.repeated-condition` не меняют код выхода.
+- `lint` показывает агрегаты, команды и представления без `@label` и одинаковые условия в разных операциях одного агрегата (`@guard`, `@filter`, `@branch.when`), а также `@forbidden`, который повторяет `@otherwise`. Повторные ссылки на именованное правило допустимы. Замечания `lint.label` и `lint.repeated-condition` не меняют код выхода.
 - `fmt` показывает, какие файлы изменятся. `fmt --check` подходит для CI: отличия возвращают 1. `fmt --write` записывает результат. Можно указать файлы, например `npx specscript fmt --write tsp/invoice.tsp spec/invoice.scenarios.yaml`. По умолчанию выбраны подключённые файлы TypeSpec внутри проекта и `spec/*.scenarios.yaml`.
 - До записи проверяется весь выбранный набор. Форматтер повторно собирает изменённую модель в памяти и сравнивает IR без координат. У сценариев сравнивает данные с учётом порядка ключей и десятичной записи (`60.00`). Второй проход должен дать тот же текст. После записи выполните `npm run verify`, чтобы обновить координаты в `out/model.ir.json`.
 - У `lint --json` и `fmt --json` тот же формат диагностик. В `summary` — `errors` и `warnings`, у `fmt` также есть список файлов `changed` на верхнем уровне.
@@ -596,7 +596,7 @@ contexts:
 
 Postgres и Kafka для тестов: `scripts/pg.sh`, `scripts/kafka.sh` (печатают `SPEC_PG_URL`, `SPEC_KAFKA_BROKERS`; `stop` — убрать; `pg.sh clean` — удалить базы проектов, которыми никто не пользуется).
 Контейнер Postgres общий, база в нём — своя у каждого проекта (по каталогу): проверки разных проектов идут одновременно.
-Тесты самих инструментов: `npm test` (здесь; сессии и Relay — с `SPEC_PG_URL`, вход на Keycloak — с `SPEC_KEYCLOAK_URL`: `scripts/keycloak.sh`, `e2e --events` — с `SPEC_KAFKA_BROKERS`: `scripts/kafka.sh`). Сценарии обоих проектов через сервер — `scripts/e2e.sh [--ui | --full] [--repeat N]`. Для повседневной работы внешние сервисы не нужны: хватает `npm run verify` в проекте. `--full` добавляет экраны, экраны со входом через Keycloak, отказы и одновременные запросы; тот же набор на GitHub выполняет `.github/workflows/e2e.yml`.
+Тесты самих инструментов: `npm test` (здесь; сессии и Relay — с `SPEC_PG_URL`, вход на Keycloak — с `SPEC_KEYCLOAK_URL`: `scripts/keycloak.sh`, `e2e --events` — с `SPEC_KAFKA_BROKERS`: `scripts/kafka.sh`, вход и TLS в Kafka — с `SPEC_KAFKA_SECURE`: `scripts/kafka.sh secure`). Сценарии обоих проектов через сервер — `scripts/e2e.sh [--ui | --full] [--repeat N]`. Для повседневной работы внешние сервисы не нужны: хватает `npm run verify` в проекте. `--full` добавляет экраны, экраны со входом через Keycloak, отказы и одновременные запросы; тот же набор на GitHub выполняет `.github/workflows/e2e.yml`.
 
 ## План команды в `out/model.ir.json`
 

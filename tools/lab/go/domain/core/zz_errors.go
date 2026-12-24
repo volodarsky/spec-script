@@ -23,9 +23,10 @@ var (
 	ErrLabelColorInvalid       = &specrt.DomainError{Code: "LabelColorInvalid"}
 	ErrNotEnough               = &specrt.DomainError{Code: "NotEnough"}
 	ErrNothingFree             = &specrt.DomainError{Code: "NothingFree"}
+	ErrNotAllocated            = &specrt.DomainError{Code: "NotAllocated"}
 	ErrTooEarlyToRemind        = &specrt.DomainError{Code: "TooEarlyToRemind"}
 	ErrAlreadyAllocated        = &specrt.DomainError{Code: "AlreadyAllocated"}
-	ErrNotAllocated            = &specrt.DomainError{Code: "NotAllocated"}
+	ErrQuietHours              = &specrt.DomainError{Code: "QuietHours"}
 	ErrLotIsShipped            = &specrt.DomainError{Code: "LotIsShipped"}
 	ErrTooLight                = &specrt.DomainError{Code: "TooLight"}
 	ErrMeterIsSealed           = &specrt.DomainError{Code: "MeterIsSealed"}

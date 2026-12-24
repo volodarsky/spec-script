@@ -35,11 +35,16 @@ func (s *TicketService) ReadTicket(ctx context.Context, actor Actor, id string) 
 // Проверки ввода (input.*) — только при вызове.
 func (s *TicketService) AllowedTicket(ctx context.Context, actor Actor, xs ...*Ticket) ([][]string, error) {
 	res := make([][]string, len(xs))
+	now := s.NowMoment() // время запроса
 	err := s.UOW.Do(ctx, func(st Store) error {
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, TicketStatusNew) {
 				ok = append(ok, "Allocate")
+			}
+			// RemindLater: now >= atTime(date(now), '07:00') && now < atTime(date(now), '22:00')
+			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, TicketStatusAllocated) && ((now >= specrt.AtTime(specrt.DateOf(now, TimeZone), "07:00", TimeZone)) && (now < specrt.AtTime(specrt.DateOf(now, TimeZone), "22:00", TimeZone))) {
+				ok = append(ok, "RemindLater")
 			}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, TicketStatusNew, TicketStatusAllocated) {
 				ok = append(ok, "ShiftDeadline")

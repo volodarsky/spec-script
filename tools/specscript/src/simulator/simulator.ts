@@ -349,6 +349,9 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       return [f, !src ? undefined : src.kind === 'expr' ? fixed![f]
         : src.kind === 'id' ? state.id : src.kind === 'input' ? input[src.name] : whole[src.name]];
     }));
+    // нет значения у обязательного поля события — нулевое, как в Go (#20); явный @eventField без значения — ошибка выше
+    const missing = Object.entries<any>(fields).filter(([f, d]) => !d.optional && data[f] == null);
+    Object.assign(data, zeroFields(Object.fromEntries(missing)), Object.fromEntries(missing.filter(([, d]) => d.type === 'enum').map(([f]) => [f, ''])));
     noBigLeak(Object.entries(fields), data, event);
     return data;
   }

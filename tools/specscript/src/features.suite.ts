@@ -2521,6 +2521,9 @@ interface NoteViews { @by(Actor.Clerk) @orderBy("id") Notes(): Note[]; }`;
   writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\nevents: { delivery: outbox, broker: kafka, source: t }\n');
   const g0 = specscript(dir, 'gen');
   assert.ok(g0.ok, g0.out);
+  // обработчики процесса — рядом с Kafka, вход и TLS — из переменных, клиент можно дать свой (#11, #12)
+  const app = readFileSync(join(dir, 'go/app/zz_app.go'), 'utf8');
+  for (const part of ['relay.Then = opt.Subscribers', 'kafkart.FromEnv("T", env)', 'KafkaClient func(cfg Config) (*kgo.Client, error)']) assert.ok(app.includes(part), part);
   const w0 = specscript(dir, 'evolve', '--write', 'init');
   assert.ok(w0.ok, w0.out);
   const tsp = join(dir, 'tsp/main.tsp'), src0 = readFileSync(tsp, 'utf8');
@@ -5397,6 +5400,102 @@ scenarios:
   goTest(dir);
   const p = specscript(dir, 'parity');
   assert.ok(p.ok, p.out);
+});
+
+test('@otherwise: отказ по умолчанию закрывает ячейки, @forbidden и конечный статус важнее, хватает одного сценария на команду; lint, Go, parity (#16)', () => {
+  const model = (more = '') => `
+enum Actor { Clerk, System }
+enum S { Draft, Sent, Paid, Held, Done }
+@error model NotAllowed {}
+@error model OnHold {}
+@error model Closed {}
+@error model NotPaid {}
+@aggregate @initial(S.Draft) @terminal(S.Done) @terminalError(Closed) @otherwise(NotAllowed)
+@sample(#{ id: "b-1", note: "" })
+model Bill { id: string; @status status: S; note: string; }
+@commands(Bill)
+interface Bills {
+  @by(Actor.Clerk) @from(S.Draft) @to(S.Sent) @forbidden(S.Held, OnHold) ${more} Send(): void;
+  @by(Actor.Clerk) @from(S.Sent) @to(S.Paid) Pay(): void;
+  @by(Actor.Clerk) @from(S.Sent) @to(S.Held) Hold(): void;
+  @by(Actor.Clerk) @from(S.Paid) @to(S.Done) @otherwise(NotPaid) Finish(): void;
+}
+`;
+  const step = (id: string, cmd: string, from: string, then: string) => ` - id: ${id}
+   section: s
+   title: ${id}
+   given: {Bill: {id: b-1, status: ${from}, note: ""}}
+   when: {${cmd}: {}, by: Clerk}
+   then: ${then}
+`;
+  const base = step('send', 'Send', 'Draft', '{Bill: {status: Sent}}') + step('held', 'Send', 'Held', '{error: OnHold}') + step('sent', 'Send', 'Paid', '{error: NotAllowed}') + step('done', 'Send', 'Done', '{error: Closed}')
+    + step('pay', 'Pay', 'Sent', '{Bill: {status: Paid}}') + step('pay-draft', 'Pay', 'Draft', '{error: NotAllowed}') + step('hold', 'Hold', 'Sent', '{Bill: {status: Held}}')
+    + step('finish', 'Finish', 'Paid', '{Bill: {status: Done}}') + step('finish-draft', 'Finish', 'Draft', '{error: NotPaid}');
+  const dir = project(model(), SCEN(base));
+  const g = specscript(dir, 'gen'); assert.ok(g.ok, g.out);
+  const text = specscript(dir, 'check').out;
+  assert.match(text, /Вопросы к вам \(0\)/);
+  assert.match(text, /✗ NotAllowed \(по умолчанию\)/);
+  // примера отказа нет только у Hold — одно замечание, а не по одному на статус
+  const gaps = jsonCLI(dir, 'check').diagnostics.filter((d: any) => d.code === 'coverage.cell');
+  assert.deepEqual(gaps.map((d: any) => [d.command, d.message]), [['Bill.Hold', 'Hold: отказ по умолчанию NotAllowed (Draft, Paid, Held)']]);
+  const cov = jsonCLI(dir, 'coverage').result.aggregates[0];
+  assert.deepEqual([cov.otherwise, cov.pairs, cov.cells], [{ covered: 3, total: 4 }, 11, { covered: 5, total: 5 }]);
+  assert.match(specscript(dir, 'analyze').out, /Bill: отказ по умолчанию — пар «статус × команда»: 11; запрещено явно: 1/);
+  assert.match(specscript(dir, 'explain', 'Bill.Finish').out, /Draft → отказ NotPaid \(по умолчанию\)/);
+  assert.ok(!jsonCLI(dir, 'lint').diagnostics.some((d: any) => d.code === 'lint.redundant-forbidden'));
+  goTest(dir);
+  const p = specscript(dir, 'parity'); assert.ok(p.ok, p.out);
+  assert.match(readFileSync(join(dir, 'out/model.md'), 'utf8'), /в остальных статусах — /);
+  // лишний запрет назван на своём месте; фабрике отказ по статусу не нужен
+  const twice = project(model('@forbidden(S.Paid, NotAllowed)'), SCEN(base)), extra = jsonCLI(twice, 'lint').diagnostics.filter((d: any) => d.code === 'lint.redundant-forbidden');
+  assert.deepEqual(extra.map((d: any) => [d.command, d.location.line]), [['Bill.Send', 17]]);
+  const factory = project(model().replace('Finish(): void;', 'Finish(): void;\n  @by(Actor.Clerk) @factory(#{}) @otherwise(NotAllowed) Make(note: string): void;'), SCEN(base));
+  assert.match(specscript(factory, 'ir').out, /Bill\.Make: @otherwise — у фабрики нет/);
+  // 19 статусов и 17 команд без единого @forbidden
+  const names = Array.from({ length: 19 }, (_, i) => `S${i}`);
+  const big = project(`enum Actor { Clerk, System }\nenum S { ${names.join(', ')} }\n@error model NotAllowed {}\n@aggregate @initial(S.S0) @terminal() @otherwise(NotAllowed)\n@sample(#{ id: "b-1" })\nmodel Job { id: string; @status status: S; }\n@commands(Job)\ninterface Jobs {\n${
+    names.slice(0, 17).map((n, i) => `  @by(Actor.Clerk) @from(S.${n}) @to(S.S${i + 1}) Do${i}(): void;`).join('\n')}\n}\n`, SCEN(step('one', 'Do0', 'S0', '{Job: {status: S1}}').replaceAll('Bill', 'Job').replace(', note: ""', '')));
+  assert.match(specscript(big, 'check').out, /Вопросы к вам \(0\)/);
+});
+
+test('startOfDay, atTime, addMinutes: границы окна одинаковы в симуляторе и Go, читаемый вид, ошибки записи (#15)', () => {
+  const model = (guard: string) => `
+enum Actor { Clerk, System }
+enum S { New }
+@error model TooEarly {}
+@error model TooFar {}
+@aggregate @initial(S.New) @terminal()
+@sample(#{ id: "n-1", createdOn: "2026-11-05" })
+model Notice { id: string; @status status: S; @label("дата заявки") createdOn: plainDate; nextAt?: utcDateTime; opensAt?: utcDateTime; }
+@commands(Notice)
+interface Notices {
+  @by(Actor.Clerk) @from(S.New) @keepStatus
+  @guard("${guard}", TooEarly)
+  @effect("nextAt", "addMinutes(now, input.wait)") @effect("opensAt", "startOfDay(addDays(self.createdOn, 1))")
+  Send(wait: int64): void;
+}
+`;
+  const at = (id: string, time: string, then: string, wait = 10) => ` - id: ${id}
+   section: s
+   title: ${id}
+   given: {Notice: {id: n-1, status: New, createdOn: "2026-11-05"}}
+   when: {Send: {wait: ${wait}}, by: Clerk, at: "${time}"}
+   then: ${then}
+`;
+  const window = "now >= atTime(self.createdOn, '07:00') && now < atTime(self.createdOn, '22:00')";
+  const dir = project(model(window), SCEN(at('early', '2026-11-05T06:59:59+03:00', '{error: TooEarly}') + at('open', '2026-11-05T07:00:00+03:00', '{Notice: {nextAt: "2026-11-05T07:10:00+03:00", opensAt: "2026-11-06T00:00:00+03:00"}}')
+    + at('last', '2026-11-05T21:59:59+03:00', '{Notice: {nextAt: "2026-11-05T21:49:59+03:00"}}', -10) + at('closed', '2026-11-05T22:00:00+03:00', '{error: TooEarly}')));
+  writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8').replace('name: t,', 'name: t, timezone: Europe/Moscow,'));
+  const g = specscript(dir, 'gen'), c = specscript(dir, 'check'); assert.ok(g.ok && c.ok, g.out + c.out);
+  goTest(dir);
+  const p = specscript(dir, 'parity'); assert.ok(p.ok, p.out);
+  const text = readFileSync(join(dir, 'out/model.md'), 'utf8');
+  assert.match(text, /с 07:00 до 22:00 дня `дата заявки`/);
+  assert.match(text, /начало дня/);
+  for (const [guard, message] of [["now < atTime(self.createdOn, '7:00')", /atTime: второй аргумент — время строкой "ЧЧ:ММ"/], ["now < atTime(now, '07:00')", /atTime: первый аргумент — дата/],
+    ["now < startOfDay(now)", /startOfDay: аргумент — дата/], ["now < addMinutes(self.createdOn, 5)", /addMinutes: первый аргумент — момент/]] as const)
+    assert.match(specscript(project(model(guard), SCEN(at('x', '2026-11-05T07:00:00+03:00', '{}'))), 'ir').out, message, guard);
 });
 
 test('имена агрегатов против служебных имён хранилища: Note и Event собираются, Number при @number — ошибка check (R15)', () => {
@@ -11464,4 +11563,56 @@ func TestSharedRuleFails(t *testing.T) {
 `);
   assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
   goTest(dir);
+});
+
+test('образец: тип значения сверяется с полем; незаданный набор значений — пустой (#18)', () => {
+  const model = (sample: string) => COMMON + `
+enum K { A, B }
+model Geo { lat: int64; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", ${sample} })
+model Note { id: string; @status status: S; title: string; extra: Record<unknown>; at?: utcDateTime; n?: int64; on?: boolean; tags?: string[]; geo?: Geo; @bigint big?: int64; @scale(2) sum?: int64; }
+@commands(Note)
+interface Notes { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("title", "input.title") Edit(title: string): void; }
+`;
+  const scen = SCEN('\n  - { id: e/1, section: s, title: x, given: { Note: { status: Active } }, when: { Edit: { title: b }, by: Clerk }, then: { Note: { title: b, extra: {} } } }');
+  const bad = specscript(project(model('title: 5, extra: "{}", n: "1", on: "да", tags: "x", geo: 1, at: 7'), scen), 'check');
+  assert.ok(!bad.ok);
+  for (const [f, want] of [['title', 'нужна строка'], ['extra', 'нужен набор значений: #{ … }, пустой — #{}'], ['n', 'нужно целое число'], ['on', 'нужно true или false'], ['tags', 'нужен список'], ['geo', 'нужна структура'], ['at', 'нужен момент строкой']])
+    assert.ok(bad.out.includes(`Note.${f}: в образце значение другого типа — ${want}`), `${f}: ${bad.out}`);
+  // момент без кавычек: компилятор места не называет
+  const literal = jsonCLI(project(model('title: "2026-01-01", at: 2026-12-24T09:00:00+03:00'), scen), 'check').diagnostics;
+  assert.deepEqual(literal.map((d: any) => [d.message, d.location.file]), [['at: дата и момент пишутся строкой — "2026-12-24T09:00:00+03:00"', 'tsp/main.tsp']]);
+  const ok = project(model('title: "а", big: "9007199254740993", sum: "60,00", n: 1, on: true, tags: #["x"], geo: #{ lat: 1 }, at: "2026-12-24T09:00:00+03:00"'), scen);
+  assert.ok(specscript(ok, 'check').ok, specscript(ok, 'check').out);
+});
+
+test('параметр, уходящий в событие, — не эффект агента; порт без реализации назван (#19); нулевое поле события — как в Go (#20)', () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", text: "a" })
+model Note { id: string; @status status: S; text: string; code?: string; }
+@event model Rejected { noteId: string; code: string; reason?: string; }
+@commands(Note)
+interface NoteCommands {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @emits(Rejected) Reject(reason?: string): void;
+  @by(Actor.Clerk) @from(S.Active) @keepStatus Import(blob: string): void;
+}
+`, SCEN(`
+  - { id: r/1, section: s, title: x, given: { Note: { status: Active } }, when: { Reject: { reason: поздно }, by: Clerk }, then: { Note: { text: a }, events: [{ Rejected: { noteId: n-1, code: "", reason: поздно } }] } }
+  - { id: i/1, section: s, title: y, given: { Note: { status: Active } }, when: { Import: { blob: x }, by: Clerk }, then: { Note: { status: Active } } }`));
+  writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\napi: { kind: http }\n');
+  const c = specscript(dir, 'check');
+  assert.ok(c.ok, c.out);
+  assert.match(c.out, /событие Rejected\.code: поле обязательное, а источник \(Note\.code\) — нет/);
+  const agents = c.out.slice(c.out.indexOf('Эффекты агента'));
+  assert.match(agents, /Note\.Import/);
+  assert.doesNotMatch(agents.split('\n\n')[0], /Note\.Reject/);
+  const g = specscript(dir, 'gen');
+  assert.ok(g.ok, g.out);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  const out = sh(join(dir, 'go'), 'go', ['test', './...']).out;
+  assert.match(out, /порт NoteEffects\.Import не реализован: задайте Effects\.Note в impl\//, out);
+  assert.doesNotMatch(out, /panic|FAIL: TestScenario_r_1/);
+  assert.match(out, /--- FAIL: TestScenario_i_1/);
 });

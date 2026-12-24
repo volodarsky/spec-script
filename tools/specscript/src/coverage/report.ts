@@ -7,7 +7,7 @@
 // Встроенные команды справочников — отдельно: их поведение проверяют инструменты, а не сценарии проекта.
 // У пробела — причина: примера нет; ветка невозможна или статус недостижим (доказал analyze); условие не разобрано.
 import type { IR } from '../lib.ts';
-import { decide } from '../lib.ts';
+import { decide, sharedRefusals } from '../lib.ts';
 import type { ScenarioEvidence, LoadedScenarios } from '../check.ts';
 import type { Analysis } from '../analyze-model.ts';
 import type { SourcePoint } from '../command-ir.ts';
@@ -35,6 +35,8 @@ export type AggregateCoverage = {
   aggregate: string;
   cells: Share; transitions: Share; creation: Share; keep: Share;
   checks: { total: number; passed: number; refused: number };
+  otherwise?: Share;                 // отказ по умолчанию (@otherwise): команд с ним и с примером; пар «статус × команда» — pairs
+  pairs?: number;
   standard: Share;                   // переходы, создание и сохранение статуса встроенных команд справочника
   missing: Missing[];
 };
@@ -64,6 +66,15 @@ export function coverageReport(ir: IR, ev: ScenarioEvidence, files: LoadedScenar
       if (count(r.cells, ev.cells.has(`${name}|${s}×${cn}`))) { if (d.kind === 'forbidden') shown?.add(missingKey({ kind: 'cell', operation: `${name}.${cn}`, from: s, error: d.error })); continue; }
       // непоказанный переход назовут варианты ниже; здесь — только запрет
       if (d.kind === 'forbidden') missing.push({ kind: 'cell', operation: `${name}.${cn}`, from: s, error: d.error, reason: a.paths.has(`${name}.${s}`) ? 'none' : 'unreachable', location: place(`${name}.${cn}`) });
+    }
+
+    // ---------- отказ по умолчанию: одно правило команды, примера в любом из его статусов достаточно ----------
+    for (const cn of g.commands) for (const x of agg.commands[cn].standard || agg.commands[cn].timer ? [] : sharedRefusals(agg, cn)) {
+      if (x.kind !== 'otherwise') continue;
+      const from = x.states.find(s => a.paths.has(`${name}.${s}`)), key = { kind: 'cell' as const, operation: `${name}.${cn}`, from: from ?? x.states[0], error: x.error };
+      r.pairs = (r.pairs ?? 0) + x.states.length;
+      if (count(r.otherwise ??= share(), x.states.some(s => ev.cells.has(`${name}|${s}×${cn}`)))) { shown?.add(missingKey(key)); continue; }
+      missing.push({ ...key, reason: from ? 'none' : 'unreachable', location: place(`${name}.${cn}`) });
     }
 
     // ---------- варианты: переход, сохранение статуса ----------
@@ -128,6 +139,7 @@ export function coverageText(list: AggregateCoverage[]): string[] {
   const out: string[] = [], pct = (s: Share) => `${s.covered}/${s.total}`;
   for (const r of list) {
     const parts = [['ячейки', r.cells], ['переходы', r.transitions], ['создание', r.creation], ['статус сохраняется', r.keep]] as [string, Share][];
+    if (r.otherwise) parts.splice(1, 0, ['отказ по умолчанию', r.otherwise]);
     if (!parts.some(([, s]) => s.total) && !r.checks.total && !r.standard.total) continue;
     out.push(`${r.aggregate}: ${[...parts.filter(([, s]) => s.total).map(([t, s]) => `${t} ${pct(s)}`),
       ...(r.checks.total ? [`проверки: проход ${r.checks.passed}/${r.checks.total}, отказ ${r.checks.refused}/${r.checks.total}`] : []),

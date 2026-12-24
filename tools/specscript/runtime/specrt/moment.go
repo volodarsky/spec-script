@@ -59,6 +59,40 @@ func DateOf(m, tz string) string { return MomentTime(m).In(zone(tz)).Format(time
 // MinutesBetween — полных минут от момента a до b (CEL minutesBetween): неполная минута не считается, b раньше a — отрицательное.
 func MinutesBetween(a, b string) int64 { return int64(MomentTime(b).Sub(MomentTime(a)) / time.Minute) }
 
+// AtTime — время hhmm (ЧЧ:ММ) дня d в поясе tz (CEL atTime, startOfDay — 00:00). Часы перевели: если такое время в этот
+// день бывает дважды — первое; если его нет — на столько же позже (02:30 → 03:30).
+func AtTime(d, hhmm, tz string) string {
+	local := MomentTime(d + "T" + hhmm + ":00Z").Unix()
+	offset := func(at int64) int64 {
+		_, o := time.Unix(at, 0).In(zone(tz)).Zone()
+		return int64(o)
+	}
+	const day = 24 * 60 * 60
+	a, b := local-offset(local-day), local-offset(local+day)
+	realA, realB := a+offset(a) == local, b+offset(b) == local
+	at := max(a, b)
+	switch {
+	case realA && realB:
+		at = min(a, b)
+	case realA:
+		at = a
+	case realB:
+		at = b
+	}
+	return Moment(time.Unix(at, 0))
+}
+
+var firstMoment, lastMoment = MomentTime("0001-01-01T00:00:00Z").Unix(), MomentTime("9999-12-31T23:59:59Z").Unix()
+
+// AddMinutes — момент через n минут (CEL addMinutes); вне 0001–9999 годов момент не записать — отказ, как переполнение.
+func AddMinutes(m string, n int64) string {
+	at := AddInt(MomentTime(m).Unix(), MulInt(n, 60))
+	if at < firstMoment || at > lastMoment {
+		broken(Overflow)
+	}
+	return Moment(time.Unix(at, 0))
+}
+
 // EndOfDay — конец дня d (23:59:59) в поясе tz — момент.
 func EndOfDay(d, tz string) string {
 	t, _ := time.ParseInLocation(time.DateOnly, d, zone(tz))

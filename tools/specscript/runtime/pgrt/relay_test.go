@@ -134,3 +134,46 @@ func TestRelaySingleActive(t *testing.T) {
 		t.Fatalf("пока работает другой Relay, этот не отправляет: %d, %v", n, err)
 	}
 }
+
+// Pub и обработчики процесса вместе (#11): обработчик получает событие после Pub, его ошибка повторяет только его,
+// а следующие события в Pub не задерживает.
+func TestRelayThen(t *testing.T) {
+	f, pub, r := relayFixture(t, 3)
+	ctx, then := context.Background(), &fakePub{fail: true}
+	r.Then = then
+	if n, err := r.Once(ctx); err == nil || n != 0 || len(pub.got) != 1 || outboxLen(t, f) != 3 {
+		t.Fatalf("ошибка обработчика: n=%d err=%v ушло %d, в outbox %d", n, err, len(pub.got), outboxLen(t, f))
+	}
+	then.fail = true
+	if _, err := r.Once(ctx); err == nil || len(pub.got) != 2 { // третье событие ушло, хотя первые не обработаны
+		t.Fatalf("err=%v, отправок %d", err, len(pub.got))
+	}
+	for range 2 {
+		if _, err := r.Once(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	names := func(p *fakePub) (s string) {
+		for _, b := range p.got {
+			for _, e := range b {
+				s += e.Type
+			}
+		}
+		return s
+	}
+	if names(pub) != "EaEbEc" || names(then) != "EaEbEc" || outboxLen(t, f) != 0 || len(r.sent) != 0 {
+		t.Fatalf("в Pub %s, обработчику %s, осталось %d, помнит %d", names(pub), names(then), outboxLen(t, f), len(r.sent))
+	}
+}
+
+// Pub недоступен: обработчик не получает того, что не ушло; отправленное раньше — дообрабатывает.
+func TestRelayThenAfterPubFailure(t *testing.T) {
+	f, pub, r := relayFixture(t, 3)
+	ctx, then := context.Background(), &fakePub{fail: true}
+	r.Then = then
+	_, _ = r.Once(ctx)
+	pub.fail = true
+	if n, err := r.Once(ctx); err == nil || n != 2 || len(then.got) != 1 || outboxLen(t, f) != 1 {
+		t.Fatalf("n=%d err=%v, обработано пачек %d, осталось %d", n, err, len(then.got), outboxLen(t, f))
+	}
+}

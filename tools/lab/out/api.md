@@ -37,13 +37,13 @@
 - [14. Pool](#api-pool) — [GET /pools/{id}](#op-getpool) · [POST /pools/{id}/load](#op-load)
 - [15. DealExtra](#api-dealextra) — [GET /deal-extras/{id}](#op-getdealextra)
 - [16. Deal](#api-deal) — [GET /deals/{id}](#op-getdeal) · [GET /deals/views/deal-stats-by-level](#op-dealstatsbylevel) · [GET /deals/views/deal-year](#op-dealyear) · [POST /deals](#op-createdeal) · [POST /deals/{id}/touch](#op-touch)
-- [17. Обращение](#api-ticket) — [GET /tickets/{id}](#op-getticket) · [GET /tickets/views/stale-tickets](#op-staletickets) · [GET /tickets/views/due-within](#op-duewithin) · [POST /tickets](#op-openticket) · [POST /tickets/{id}/allocate](#op-allocate) · [POST /tickets/{id}/shift-deadline](#op-shiftdeadline) · [POST /tickets/{id}/close](#op-closeticket)
+- [17. Обращение](#api-ticket) — [GET /tickets/{id}](#op-getticket) · [GET /tickets/views/stale-tickets](#op-staletickets) · [GET /tickets/views/allocated-on](#op-allocatedon) · [GET /tickets/views/due-within](#op-duewithin) · [POST /tickets](#op-openticket) · [POST /tickets/{id}/allocate](#op-allocate) · [POST /tickets/{id}/remind-later](#op-remindlater) · [POST /tickets/{id}/shift-deadline](#op-shiftdeadline) · [POST /tickets/{id}/close](#op-closeticket)
 - [18. Lot](#api-lot) — [GET /lots/{id}](#op-getlot) · [GET /lots/views/heavy-lots](#op-heavylots) · [GET /lots/views/lot-totals](#op-lottotals) · [POST /lots](#op-createlot) · [POST /lots/{id}/set-moisture](#op-setmoisture) · [POST /lots/{id}/ship](#op-ship)
 - [19. Meter](#api-meter) — [GET /meters/{id}](#op-getmeter) · [GET /meters/views/meters-from](#op-metersfrom) · [POST /meters](#op-installmeter) · [POST /meters/{id}/read](#op-read) · [POST /meters/{id}/seal](#op-seal)
 - [20. DictCaseKind](#api-dictcasekind) — [GET /dict-case-kinds/{id}](#op-getdictcasekind) · [GET /dict-case-kinds/views/dict-case-kind-list](#op-dictcasekindlist) · [POST /dict-case-kinds/{id}/update](#op-updatedictcasekind) · [POST /dict-case-kinds/{id}/set-dict-case-kind-active](#op-setdictcasekindactive)
 - [21. Канал связи](#api-dictchannel) — [GET /dict-channels/{id}](#op-getdictchannel) · [GET /dict-channels/views/dict-channel-list](#op-dictchannellist) · [POST /dict-channels/{id}/update](#op-updatedictchannel) · [POST /dict-channels/{id}/set-dict-channel-active](#op-setdictchannelactive)
 - [22. Прочее](#api-other) — [GET /notifications](#op-listnotifications)
-- [23. Схемы](#api-schemas) — [ReviewStatsRowView](#s-reviewstatsrowview) · [TaskDueView](#s-taskdueview) · [CaseFlowRowView](#s-caseflowrowview) · [CaseOwnerRowView](#s-caseownerrowview) · [ProbeStatsView](#s-probestatsview) · [ProbeWeeksView](#s-probeweeksview) · [ProbeDaysView](#s-probedaysview) · [ProbeNotesView](#s-probenotesview) · [ProbeOwnersView](#s-probeownersview) · [DealStatsView](#s-dealstatsview) · [DealYearRowView](#s-dealyearrowview) · [LotWeightView](#s-lotweightview) · [LotTotalsRowView](#s-lottotalsrowview) · [MeterReadingView](#s-meterreadingview) · [CaseTypeView](#s-casetypeview) · [UnitView](#s-unitview) · [StaffView](#s-staffview) · [BoardView](#s-boardview) · [ReviewView](#s-reviewview) · [TaskView](#s-taskview) · [CaseView](#s-caseview) · [WorkCalendarView](#s-workcalendarview) · [LinkView](#s-linkview) · [RegionView](#s-regionview) · [PeriodView](#s-periodview) · [ProbeView](#s-probeview) · [LabelView](#s-labelview) · [PoolView](#s-poolview) · [DealExtraView](#s-dealextraview) · [DealView](#s-dealview) · [TicketView](#s-ticketview) · [LotView](#s-lotview) · [MeterView](#s-meterview) · [DictCaseKindView](#s-dictcasekindview) · [DictChannelView](#s-dictchannelview) · [CreateCaseTypeRequest](#s-createcasetyperequest) · [UpdateCaseTypeRequest](#s-updatecasetyperequest) · [SetCaseTypeActiveRequest](#s-setcasetypeactiverequest) · [CreateUnitRequest](#s-createunitrequest) · [CreateStaffRequest](#s-createstaffrequest) · [CreateBoardRequest](#s-createboardrequest) · [AddExpertRequest](#s-addexpertrequest) · [FinishReviewRequest](#s-finishreviewrequest) · [RescoreRequest](#s-rescorerequest) · [FinishRequest](#s-finishrequest) · [OpenRequest](#s-openrequest) · [AddTaskRequest](#s-addtaskrequest) · [AddTaskTakenRequest](#s-addtasktakenrequest) · [RemarkRequest](#s-remarkrequest) · [CloseRequest](#s-closerequest) · [PlanRequest](#s-planrequest) · [ForkRequest](#s-forkrequest) · [StartReviewRequest](#s-startreviewrequest) · [RequestExtensionRequest](#s-requestextensionrequest) · [SetKindRequest](#s-setkindrequest) · [SetChannelsRequest](#s-setchannelsrequest) · [EscalateRequest](#s-escalaterequest) · [SplitRequest](#s-splitrequest) · [ArchiveRequest](#s-archiverequest) · [SetDeadlineRequest](#s-setdeadlinerequest) · [UpdateExtraRequest](#s-updateextrarequest) · [RetitleRequest](#s-retitlerequest) · [TakeCaseRequest](#s-takecaserequest) · [GiveCaseRequest](#s-givecaserequest) · [PublishYearRequest](#s-publishyearrequest) · [CreateRegionRequest](#s-createregionrequest) · [OpenPeriodRequest](#s-openperiodrequest) · [RenamePeriodRequest](#s-renameperiodrequest) · [CreateLabelRequest](#s-createlabelrequest) · [LoadRequest](#s-loadrequest) · [CreateDealRequest](#s-createdealrequest) · [TouchRequest](#s-touchrequest) · [OpenTicketRequest](#s-openticketrequest) · [AllocateRequest](#s-allocaterequest) · [ShiftDeadlineRequest](#s-shiftdeadlinerequest) · [CloseTicketRequest](#s-closeticketrequest) · [CreateLotRequest](#s-createlotrequest) · [SetMoistureRequest](#s-setmoisturerequest) · [ShipRequest](#s-shiprequest) · [InstallMeterRequest](#s-installmeterrequest) · [ReadRequest](#s-readrequest) · [SealRequest](#s-sealrequest) · [UpdateDictCaseKindRequest](#s-updatedictcasekindrequest) · [SetDictCaseKindActiveRequest](#s-setdictcasekindactiverequest) · [UpdateDictChannelRequest](#s-updatedictchannelrequest) · [SetDictChannelActiveRequest](#s-setdictchannelactiverequest) · [Error](#s-error) · [CaseTypeList](#s-casetypelist) · [BoardList](#s-boardlist) · [ReviewStatsRowList](#s-reviewstatsrowlist) · [ReviewList](#s-reviewlist) · [TaskList](#s-tasklist) · [TaskDueList](#s-taskduelist) · [CaseFlowRowList](#s-caseflowrowlist) · [CaseList](#s-caselist) · [CaseOwnerRowList](#s-caseownerrowlist) · [PeriodList](#s-periodlist) · [ProbeList](#s-probelist) · [ProbeStatsList](#s-probestatslist) · [ProbeWeeksList](#s-probeweekslist) · [ProbeDaysList](#s-probedayslist) · [ProbeNotesList](#s-probenoteslist) · [ProbeOwnersList](#s-probeownerslist) · [LabelList](#s-labellist) · [DealStatsList](#s-dealstatslist) · [DealYearRowList](#s-dealyearrowlist) · [TicketList](#s-ticketlist) · [LotWeightList](#s-lotweightlist) · [LotTotalsRowList](#s-lottotalsrowlist) · [MeterReadingList](#s-meterreadinglist) · [DictCaseKindList](#s-dictcasekindlist) · [DictChannelList](#s-dictchannellist) · [NotificationView](#s-notificationview) · [NotificationList](#s-notificationlist)
+- [23. Схемы](#api-schemas) — [ReviewStatsRowView](#s-reviewstatsrowview) · [TaskDueView](#s-taskdueview) · [CaseFlowRowView](#s-caseflowrowview) · [CaseOwnerRowView](#s-caseownerrowview) · [ProbeStatsView](#s-probestatsview) · [ProbeWeeksView](#s-probeweeksview) · [ProbeDaysView](#s-probedaysview) · [ProbeNotesView](#s-probenotesview) · [ProbeOwnersView](#s-probeownersview) · [DealStatsView](#s-dealstatsview) · [DealYearRowView](#s-dealyearrowview) · [LotWeightView](#s-lotweightview) · [LotTotalsRowView](#s-lottotalsrowview) · [MeterReadingView](#s-meterreadingview) · [CaseTypeView](#s-casetypeview) · [UnitView](#s-unitview) · [StaffView](#s-staffview) · [BoardView](#s-boardview) · [ReviewView](#s-reviewview) · [TaskView](#s-taskview) · [CaseView](#s-caseview) · [WorkCalendarView](#s-workcalendarview) · [LinkView](#s-linkview) · [RegionView](#s-regionview) · [PeriodView](#s-periodview) · [ProbeView](#s-probeview) · [LabelView](#s-labelview) · [PoolView](#s-poolview) · [DealExtraView](#s-dealextraview) · [DealView](#s-dealview) · [TicketView](#s-ticketview) · [LotView](#s-lotview) · [MeterView](#s-meterview) · [DictCaseKindView](#s-dictcasekindview) · [DictChannelView](#s-dictchannelview) · [CreateCaseTypeRequest](#s-createcasetyperequest) · [UpdateCaseTypeRequest](#s-updatecasetyperequest) · [SetCaseTypeActiveRequest](#s-setcasetypeactiverequest) · [CreateUnitRequest](#s-createunitrequest) · [CreateStaffRequest](#s-createstaffrequest) · [CreateBoardRequest](#s-createboardrequest) · [AddExpertRequest](#s-addexpertrequest) · [FinishReviewRequest](#s-finishreviewrequest) · [RescoreRequest](#s-rescorerequest) · [FinishRequest](#s-finishrequest) · [OpenRequest](#s-openrequest) · [AddTaskRequest](#s-addtaskrequest) · [AddTaskTakenRequest](#s-addtasktakenrequest) · [RemarkRequest](#s-remarkrequest) · [CloseRequest](#s-closerequest) · [PlanRequest](#s-planrequest) · [ForkRequest](#s-forkrequest) · [StartReviewRequest](#s-startreviewrequest) · [RequestExtensionRequest](#s-requestextensionrequest) · [SetKindRequest](#s-setkindrequest) · [SetChannelsRequest](#s-setchannelsrequest) · [EscalateRequest](#s-escalaterequest) · [SplitRequest](#s-splitrequest) · [ArchiveRequest](#s-archiverequest) · [SetDeadlineRequest](#s-setdeadlinerequest) · [UpdateExtraRequest](#s-updateextrarequest) · [RetitleRequest](#s-retitlerequest) · [TakeCaseRequest](#s-takecaserequest) · [GiveCaseRequest](#s-givecaserequest) · [PublishYearRequest](#s-publishyearrequest) · [CreateRegionRequest](#s-createregionrequest) · [OpenPeriodRequest](#s-openperiodrequest) · [RenamePeriodRequest](#s-renameperiodrequest) · [CreateLabelRequest](#s-createlabelrequest) · [LoadRequest](#s-loadrequest) · [CreateDealRequest](#s-createdealrequest) · [TouchRequest](#s-touchrequest) · [OpenTicketRequest](#s-openticketrequest) · [AllocateRequest](#s-allocaterequest) · [RemindLaterRequest](#s-remindlaterrequest) · [ShiftDeadlineRequest](#s-shiftdeadlinerequest) · [CloseTicketRequest](#s-closeticketrequest) · [CreateLotRequest](#s-createlotrequest) · [SetMoistureRequest](#s-setmoisturerequest) · [ShipRequest](#s-shiprequest) · [InstallMeterRequest](#s-installmeterrequest) · [ReadRequest](#s-readrequest) · [SealRequest](#s-sealrequest) · [UpdateDictCaseKindRequest](#s-updatedictcasekindrequest) · [SetDictCaseKindActiveRequest](#s-setdictcasekindactiverequest) · [UpdateDictChannelRequest](#s-updatedictchannelrequest) · [SetDictChannelActiveRequest](#s-setdictchannelactiverequest) · [Error](#s-error) · [CaseTypeList](#s-casetypelist) · [BoardList](#s-boardlist) · [ReviewStatsRowList](#s-reviewstatsrowlist) · [ReviewList](#s-reviewlist) · [TaskList](#s-tasklist) · [TaskDueList](#s-taskduelist) · [CaseFlowRowList](#s-caseflowrowlist) · [CaseList](#s-caselist) · [CaseOwnerRowList](#s-caseownerrowlist) · [PeriodList](#s-periodlist) · [ProbeList](#s-probelist) · [ProbeStatsList](#s-probestatslist) · [ProbeWeeksList](#s-probeweekslist) · [ProbeDaysList](#s-probedayslist) · [ProbeNotesList](#s-probenoteslist) · [ProbeOwnersList](#s-probeownerslist) · [LabelList](#s-labellist) · [DealStatsList](#s-dealstatslist) · [DealYearRowList](#s-dealyearrowlist) · [TicketList](#s-ticketlist) · [LotWeightList](#s-lotweightlist) · [LotTotalsRowList](#s-lottotalsrowlist) · [MeterReadingList](#s-meterreadinglist) · [DictCaseKindList](#s-dictcasekindlist) · [DictChannelList](#s-dictchannellist) · [NotificationView](#s-notificationview) · [NotificationList](#s-notificationlist)
 
 <a id="api-casetype"></a>
 
@@ -1545,9 +1545,11 @@
 | --- | --- | --- | --- |
 | GET | [`/tickets/{id}`](#op-getticket) | Обращение по id | Clerk |
 | GET | [`/tickets/views/stale-tickets`](#op-staletickets) | StaleTickets | Clerk |
+| GET | [`/tickets/views/allocated-on`](#op-allocatedon) | AllocatedOn | Clerk |
 | GET | [`/tickets/views/due-within`](#op-duewithin) | DueWithin | Clerk |
 | POST | [`/tickets`](#op-openticket) | OpenTicket | Clerk |
 | POST | [`/tickets/{id}/allocate`](#op-allocate) | Allocate | Clerk |
+| POST | [`/tickets/{id}/remind-later`](#op-remindlater) | RemindLater | Clerk |
 | POST | [`/tickets/{id}/shift-deadline`](#op-shiftdeadline) | ShiftDeadline | Clerk |
 | POST | [`/tickets/{id}/close`](#op-closeticket) | CloseTicket | Clerk |
 
@@ -1572,9 +1574,20 @@
 - **Ответ 200:** Ticket по порядку — [TicketList](#s-ticketlist).
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
 
+<a id="op-allocatedon"></a>
+
+### 17.3. GET `/tickets/views/allocated-on` — AllocatedOn
+
+- **В модели:** [AllocatedOn](model.md#allocatedon) — `AllocatedOn: has(self.allocatedAt) && self.allocatedAt >= startOfDay(input.day) && self.allocatedAt <= endOfDay(input.day)`.
+- **Кто:** Clerk.
+- **Параметры:** `day` (в запросе, дата).
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
+- **Ответ 200:** Ticket по порядку — [TicketList](#s-ticketlist).
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
+
 <a id="op-duewithin"></a>
 
-### 17.3. GET `/tickets/views/due-within` — DueWithin
+### 17.4. GET `/tickets/views/due-within` — DueWithin
 
 - **В модели:** [DueWithin](model.md#duewithin) — `DueWithin: has(self.deadlineAt) && self.deadlineAt <= addWorkHours(now, input.hours)`.
 - **Кто:** Clerk.
@@ -1585,7 +1598,7 @@
 
 <a id="op-openticket"></a>
 
-### 17.4. POST `/tickets` — OpenTicket
+### 17.5. POST `/tickets` — OpenTicket
 
 - **В модели:** [OpenTicket](model.md#openticket) — `OpenTicket: создаёт Ticket → New`.
 - **Кто:** Clerk.
@@ -1597,7 +1610,7 @@
 
 <a id="op-allocate"></a>
 
-### 17.5. POST `/tickets/{id}/allocate` — Allocate
+### 17.6. POST `/tickets/{id}/allocate` — Allocate
 
 - **В модели:** [Allocate](model.md#allocate) — `Allocate: New → Allocated`.
 - **Кто:** Clerk.
@@ -1608,9 +1621,22 @@
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
 - **Отказы по правилам (422):** [AlreadyAllocated](model.md#alreadyallocated) `AlreadyAllocated`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
 
+<a id="op-remindlater"></a>
+
+### 17.7. POST `/tickets/{id}/remind-later` — RemindLater
+
+- **В модели:** [RemindLater](model.md#remindlater) — `RemindLater: Allocated → статус не меняется`.
+- **Кто:** Clerk.
+- **Параметры:** `id` (в пути, строка).
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Тело:** [RemindLaterRequest](#s-remindlaterrequest).
+- **Ответ 200:** Ticket после команды — [TicketView](#s-ticketview); заголовки `ETag`.
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
+- **Отказы по правилам (422):** [NotAllocated](model.md#notallocated) `NotAllocated`, [QuietHours](model.md#quiethours) `QuietHours`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+
 <a id="op-shiftdeadline"></a>
 
-### 17.6. POST `/tickets/{id}/shift-deadline` — ShiftDeadline
+### 17.8. POST `/tickets/{id}/shift-deadline` — ShiftDeadline
 
 - **В модели:** [ShiftDeadline](model.md#shiftdeadline) — `ShiftDeadline: New, Allocated → `.
 - **Кто:** Clerk.
@@ -1623,7 +1649,7 @@
 
 <a id="op-closeticket"></a>
 
-### 17.7. POST `/tickets/{id}/close` — CloseTicket
+### 17.9. POST `/tickets/{id}/close` — CloseTicket
 
 - **В модели:** [CloseTicket](model.md#closeticket) — `CloseTicket: Allocated → Closed`.
 - **Кто:** Clerk.
@@ -2351,7 +2377,7 @@
 | `allocatedAt` | строка, может быть null | да |  |
 | `remindedAt` | строка, может быть null | да |  |
 | `hoursSpent` | целое, может быть null | да |  |
-| `allowed` | список: строка (`Allocate`, `ShiftDeadline`, `CloseTicket`) | да | только чтение; команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) |
+| `allowed` | список: строка (`Allocate`, `RemindLater`, `ShiftDeadline`, `CloseTicket`) | да | только чтение; команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) |
 
 <a id="s-lotview"></a>
 
@@ -2751,9 +2777,17 @@
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
 
+<a id="s-remindlaterrequest"></a>
+
+### 23.75. `RemindLaterRequest`
+
+| Поле | Тип | Обязательно | Описание |
+| --- | --- | --- | --- |
+| `minutes` | целое | да |  |
+
 <a id="s-shiftdeadlinerequest"></a>
 
-### 23.75. `ShiftDeadlineRequest`
+### 23.76. `ShiftDeadlineRequest`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2761,14 +2795,14 @@
 
 <a id="s-closeticketrequest"></a>
 
-### 23.76. `CloseTicketRequest`
+### 23.77. `CloseTicketRequest`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
 
 <a id="s-createlotrequest"></a>
 
-### 23.77. `CreateLotRequest`
+### 23.78. `CreateLotRequest`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2778,7 +2812,7 @@
 
 <a id="s-setmoisturerequest"></a>
 
-### 23.78. `SetMoistureRequest`
+### 23.79. `SetMoistureRequest`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2786,7 +2820,7 @@
 
 <a id="s-shiprequest"></a>
 
-### 23.79. `ShipRequest`
+### 23.80. `ShipRequest`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2794,7 +2828,7 @@
 
 <a id="s-installmeterrequest"></a>
 
-### 23.80. `InstallMeterRequest`
+### 23.81. `InstallMeterRequest`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2804,7 +2838,7 @@
 
 <a id="s-readrequest"></a>
 
-### 23.81. `ReadRequest`
+### 23.82. `ReadRequest`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2812,14 +2846,14 @@
 
 <a id="s-sealrequest"></a>
 
-### 23.82. `SealRequest`
+### 23.83. `SealRequest`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
 
 <a id="s-updatedictcasekindrequest"></a>
 
-### 23.83. `UpdateDictCaseKindRequest`
+### 23.84. `UpdateDictCaseKindRequest`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2832,7 +2866,7 @@
 
 <a id="s-setdictcasekindactiverequest"></a>
 
-### 23.84. `SetDictCaseKindActiveRequest`
+### 23.85. `SetDictCaseKindActiveRequest`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2840,7 +2874,7 @@
 
 <a id="s-updatedictchannelrequest"></a>
 
-### 23.85. `UpdateDictChannelRequest`
+### 23.86. `UpdateDictChannelRequest`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2852,7 +2886,7 @@
 
 <a id="s-setdictchannelactiverequest"></a>
 
-### 23.86. `SetDictChannelActiveRequest`
+### 23.87. `SetDictChannelActiveRequest`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2860,7 +2894,7 @@
 
 <a id="s-error"></a>
 
-### 23.87. `Error`
+### 23.88. `Error`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2871,7 +2905,7 @@
 
 <a id="s-casetypelist"></a>
 
-### 23.88. `CaseTypeList`
+### 23.89. `CaseTypeList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2879,7 +2913,7 @@
 
 <a id="s-boardlist"></a>
 
-### 23.89. `BoardList`
+### 23.90. `BoardList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2887,7 +2921,7 @@
 
 <a id="s-reviewstatsrowlist"></a>
 
-### 23.90. `ReviewStatsRowList`
+### 23.91. `ReviewStatsRowList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2895,7 +2929,7 @@
 
 <a id="s-reviewlist"></a>
 
-### 23.91. `ReviewList`
+### 23.92. `ReviewList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2903,7 +2937,7 @@
 
 <a id="s-tasklist"></a>
 
-### 23.92. `TaskList`
+### 23.93. `TaskList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2911,7 +2945,7 @@
 
 <a id="s-taskduelist"></a>
 
-### 23.93. `TaskDueList`
+### 23.94. `TaskDueList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2919,7 +2953,7 @@
 
 <a id="s-caseflowrowlist"></a>
 
-### 23.94. `CaseFlowRowList`
+### 23.95. `CaseFlowRowList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2927,7 +2961,7 @@
 
 <a id="s-caselist"></a>
 
-### 23.95. `CaseList`
+### 23.96. `CaseList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2936,7 +2970,7 @@
 
 <a id="s-caseownerrowlist"></a>
 
-### 23.96. `CaseOwnerRowList`
+### 23.97. `CaseOwnerRowList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2944,7 +2978,7 @@
 
 <a id="s-periodlist"></a>
 
-### 23.97. `PeriodList`
+### 23.98. `PeriodList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2952,7 +2986,7 @@
 
 <a id="s-probelist"></a>
 
-### 23.98. `ProbeList`
+### 23.99. `ProbeList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2960,7 +2994,7 @@
 
 <a id="s-probestatslist"></a>
 
-### 23.99. `ProbeStatsList`
+### 23.100. `ProbeStatsList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2968,7 +3002,7 @@
 
 <a id="s-probeweekslist"></a>
 
-### 23.100. `ProbeWeeksList`
+### 23.101. `ProbeWeeksList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2976,7 +3010,7 @@
 
 <a id="s-probedayslist"></a>
 
-### 23.101. `ProbeDaysList`
+### 23.102. `ProbeDaysList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2984,7 +3018,7 @@
 
 <a id="s-probenoteslist"></a>
 
-### 23.102. `ProbeNotesList`
+### 23.103. `ProbeNotesList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -2992,7 +3026,7 @@
 
 <a id="s-probeownerslist"></a>
 
-### 23.103. `ProbeOwnersList`
+### 23.104. `ProbeOwnersList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -3000,7 +3034,7 @@
 
 <a id="s-labellist"></a>
 
-### 23.104. `LabelList`
+### 23.105. `LabelList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -3008,7 +3042,7 @@
 
 <a id="s-dealstatslist"></a>
 
-### 23.105. `DealStatsList`
+### 23.106. `DealStatsList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -3016,7 +3050,7 @@
 
 <a id="s-dealyearrowlist"></a>
 
-### 23.106. `DealYearRowList`
+### 23.107. `DealYearRowList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -3024,7 +3058,7 @@
 
 <a id="s-ticketlist"></a>
 
-### 23.107. `TicketList`
+### 23.108. `TicketList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -3032,7 +3066,7 @@
 
 <a id="s-lotweightlist"></a>
 
-### 23.108. `LotWeightList`
+### 23.109. `LotWeightList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -3040,7 +3074,7 @@
 
 <a id="s-lottotalsrowlist"></a>
 
-### 23.109. `LotTotalsRowList`
+### 23.110. `LotTotalsRowList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -3048,7 +3082,7 @@
 
 <a id="s-meterreadinglist"></a>
 
-### 23.110. `MeterReadingList`
+### 23.111. `MeterReadingList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -3056,7 +3090,7 @@
 
 <a id="s-dictcasekindlist"></a>
 
-### 23.111. `DictCaseKindList`
+### 23.112. `DictCaseKindList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -3064,7 +3098,7 @@
 
 <a id="s-dictchannellist"></a>
 
-### 23.112. `DictChannelList`
+### 23.113. `DictChannelList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -3072,7 +3106,7 @@
 
 <a id="s-notificationview"></a>
 
-### 23.113. `NotificationView`
+### 23.114. `NotificationView`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |
@@ -3087,7 +3121,7 @@
 
 <a id="s-notificationlist"></a>
 
-### 23.114. `NotificationList`
+### 23.115. `NotificationList`
 
 | Поле | Тип | Обязательно | Описание |
 | --- | --- | --- | --- |

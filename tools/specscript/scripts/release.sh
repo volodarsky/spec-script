@@ -75,9 +75,9 @@ step() {
 # общий Go-код и e2e — на настоящих Postgres (сессии, Relay), Keycloak (вход: токен, introspection, вход через сервис) и Kafka
 step_tests() {
   docker info >/dev/null 2>&1 || { echo "✖ релиз — с Docker: тесты на Postgres, Keycloak и Kafka"; exit 1; }
-  local pgurl kcurl brokers
-  pgurl="$("$T/scripts/pg.sh")" kcurl="$("$T/scripts/keycloak.sh")" brokers="$("$T/scripts/kafka.sh")"
-  (cd "$T" && SPEC_PG_URL="$pgurl" SPEC_KEYCLOAK_URL="$kcurl" SPEC_KAFKA_BROKERS="$brokers" npm test >"$log" 2>&1) || { tail -40 "$log"; echo "✖ npm test"; exit 1; }
+  local pgurl kcurl brokers secure
+  pgurl="$("$T/scripts/pg.sh")" kcurl="$("$T/scripts/keycloak.sh")" brokers="$("$T/scripts/kafka.sh")" secure="$("$T/scripts/kafka.sh" secure)"
+  (cd "$T" && SPEC_PG_URL="$pgurl" SPEC_KEYCLOAK_URL="$kcurl" SPEC_KAFKA_BROKERS="$brokers" SPEC_KAFKA_SECURE="$secure" npm test >"$log" 2>&1) || { tail -40 "$log"; echo "✖ npm test"; exit 1; }
 }
 step_verify_example() {
   (cd "$R/examples/vetclinic" && SPEC_QUALITY_STRICT=1 npm run verify -- --ci >"$log" 2>&1) || { tail -40 "$log"; echo "✖ examples/vetclinic: npm run verify -- --ci"; exit 1; }

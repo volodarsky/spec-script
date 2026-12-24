@@ -141,6 +141,7 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	GET  /deals/views/deal-stats-by-level
 //	GET  /deals/views/deal-year
 //	GET  /tickets/views/stale-tickets
+//	GET  /tickets/views/allocated-on
 //	GET  /tickets/views/due-within
 //	GET  /lots/views/heavy-lots
 //	GET  /lots/views/lot-totals
@@ -186,6 +187,7 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	POST /deals/{id}/touch
 //	POST /tickets
 //	POST /tickets/{id}/allocate
+//	POST /tickets/{id}/remind-later
 //	POST /tickets/{id}/shift-deadline
 //	POST /tickets/{id}/close
 //	POST /lots
@@ -284,6 +286,7 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("GET /deals/views/deal-stats-by-level", viewDealStatsByLevel(svc, c))
 	mux.HandleFunc("GET /deals/views/deal-year", viewDealYear(svc, c))
 	mux.HandleFunc("GET /tickets/views/stale-tickets", viewStaleTickets(svc, c))
+	mux.HandleFunc("GET /tickets/views/allocated-on", viewAllocatedOn(svc, c))
 	mux.HandleFunc("GET /tickets/views/due-within", viewDueWithin(svc, c))
 	mux.HandleFunc("GET /lots/views/heavy-lots", viewHeavyLots(svc, c))
 	mux.HandleFunc("GET /lots/views/lot-totals", viewLotTotals(svc, c))
@@ -334,6 +337,7 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("POST /deals/{id}/touch", cmdTouch(svc, c))
 	mux.HandleFunc("POST /tickets", cmdOpenTicket(svc, c))
 	mux.HandleFunc("POST /tickets/{id}/allocate", cmdAllocate(svc, c))
+	mux.HandleFunc("POST /tickets/{id}/remind-later", cmdRemindLater(svc, c))
 	mux.HandleFunc("POST /tickets/{id}/shift-deadline", cmdShiftDeadline(svc, c))
 	mux.HandleFunc("POST /tickets/{id}/close", cmdCloseTicket(svc, c))
 	mux.HandleFunc("POST /lots", cmdCreateLot(svc, c))

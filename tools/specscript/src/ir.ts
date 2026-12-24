@@ -6,7 +6,7 @@ import { relative } from 'node:path';
 import { getNamespaceFullName } from '@typespec/compiler';
 import { IR_VERSION, normalizeCommand, type CommandInput, type CommandSource, type SourcePoint } from './command-ir.ts';
 import { createCelGo, pascal, withInputs, relsOf, relOrMany, guaranteedHas, type Scope, type T, ruleCall } from './cel-go.ts';
-import { eventSource, branchEmissions } from './events.ts';
+import { eventSource, branchEmissions, markEventParams } from './events.ts';
 import { eachesOf, branchesOf, createsOf, agentParams } from './lib.ts';
 import { storageIR } from './storage-ir.ts';
 import { decoratorProblems, entriesOf, itemsOf } from './decorator-rules.ts';
@@ -268,7 +268,20 @@ export function buildIR(program: Program, source = 'tsp') {
         else report(`${m.name}: @${dec} — нет поля «${path}${key}» (есть: ${Object.keys(shape).join(', ')})`, node ?? at);
       }
     };
+    // вид значения против типа поля: иначе симулятор примет, а Go не разберёт образец (#18). Числа с @scale и @bigint — и строкой
+    const KIND: Record<string, [string, string]> = {
+      string: ['StringValue', 'нужна строка'], plainDate: ['StringValue', 'нужна дата строкой: "2026-12-24"'], utcDateTime: ['StringValue', 'нужен момент строкой: "2026-12-24T09:00:00+03:00"'],
+      int: ['NumericValue', 'нужно целое число'], boolean: ['BooleanValue', 'нужно true или false'], json: ['ObjectValue', 'нужен набор значений: #{ … }, пустой — #{}'],
+      list: ['ArrayValue', 'нужен список: #[ … ]'], model: ['ObjectValue', 'нужна структура: #{ … }'],
+    };
+    const wrongKind = (v: any, f: any, path: string, at: any): boolean => {
+      const kind = v?.valueKind === 'ScalarValue' ? undefined : v?.valueKind, k = KIND[String(f.type).startsWith('ref:') ? 'string' : f.type];
+      if (!kind || !k || kind === 'NullValue' || k[0] === kind || (f.type === 'int' && kind === 'StringValue' && (f.scale !== undefined || f.big))) return false;
+      report(`${m.name}.${path}: в образце значение другого типа — ${k[1]}`, at);
+      return true;
+    };
     const sampleValue = (v: any, f: any, dec: string, path: string, at: any): void => {
+      if (wrongKind(v, f, path, at)) return;
       if (f.type === 'list') itemsOf(v)?.forEach((x, i) => sampleValue(x, f.of, dec, `${path}[${i}]`, x.node ?? at));
       else if (f.type === 'model') sampleFields(v, ir.types[f.model] ?? {}, dec, `${path}.`, at);
       else if (f.type === 'enum' && v.valueKind !== 'NullValue') {
@@ -292,6 +305,7 @@ export function buildIR(program: Program, source = 'tsp') {
       initial: dict ? 'Active' : get('initial', m)?.name,
       terminal: (get('terminal', m) ?? []).map(name),
       ...(get('terminalError', m) ? { terminalError: get('terminalError', m).name } : {}),
+      ...(get('otherwise', m) ? { otherwise: get('otherwise', m).name } : {}),
       ...(Object.keys(relations).length ? { relations } : {}),
       ...(unique.length ? { unique } : {}),
       ...(get('derived', m) ? { derived: Object.fromEntries(get('derived', m).map((d: any) => { if (d.label) labels[`${m.name}.${d.name}`] = d.label; return [d.name, d.expr]; })) } : {}),
@@ -534,6 +548,7 @@ export function buildIR(program: Program, source = 'tsp') {
       }
       if (has('transactional', op)) cmd.consistency = 'transaction';
       if (get('forbidden', op)) cmd.forbidden = Object.fromEntries(get('forbidden', op).map((f: any) => [f.state.name, f.error.name]));
+      if (get('otherwise', op)) cmd.otherwise = get('otherwise', op).name;
       if (get('guard', op)) cmd.guards = get('guard', op).map((g: any) => {
         const x = { expr: g.expr, error: g.error.name, ...(g.name !== undefined ? { name: g.name } : {}) };
         guardNodes.set(x, decNode(op, 'guard', ([e, , n]) => e === g.expr && n === g.name));
@@ -609,7 +624,7 @@ export function buildIR(program: Program, source = 'tsp') {
       if (!cmd.actors.length) report(`${where}: нет @by`, op);
       if (cmd.factory) {
         // фабрика: агрегата ещё нет — статус создания вместо @from; без to — начальный
-        for (const k of ['from', 'forbidden', 'keepStatus', 'timer'])
+        for (const k of ['from', 'forbidden', 'otherwise', 'keepStatus', 'timer'])
           if (has(k, op)) report(`${where}: @${k} — у фабрики нет (агрегата ещё нет)`, decNode(op, k));
         if (!cmd.branches && !cmd.to) cmd.to = agg.initial;
         for (const b of cmd.branches ?? []) {
@@ -727,7 +742,7 @@ export function buildIR(program: Program, source = 'tsp') {
       }
       for (const p of ['after', 'limit', 'sort']) if (v.params[p] && (pg || v.count)) report(`${where}: параметр «${p}» занят постраничной выдачей (@page) — назовите иначе`, op);
       if (!v.actors.length) report(`${where}: нет @by`, op);
-      for (const k of ['from', 'to', 'branch', 'effect', 'emits', 'eventField', 'let', 'ensures', 'keepStatus', 'forbidden', 'creates', 'timer', 'internalCommand', 'transactional', 'factory', 'httpImpl'])
+      for (const k of ['from', 'to', 'branch', 'effect', 'emits', 'eventField', 'let', 'ensures', 'keepStatus', 'forbidden', 'otherwise', 'creates', 'timer', 'internalCommand', 'transactional', 'factory', 'httpImpl'])
         if (has(k, op)) report(`${where}: @${k} — у представления нет (оно только читает)`, decNode(op, k));
       // результат — список агрегатов этого вида или проекций (@project)
       const rt: any = op.returnType;
@@ -958,6 +973,8 @@ export function buildIR(program: Program, source = 'tsp') {
     if (intBase(ty)?.name !== 'int64') report(`${at}: @bigint — только у целого int64 (или своего скаляра поверх int64, списка таких целых), не у ${(scalar ? intBase(ty)?.name ?? ty.baseScalar?.name : intBase(ty)?.name ?? ty?.name) ?? ty?.kind}`, decNode(t, 'bigint'));
   }
   for (const [t] of all('editable')) if (![...dictEditable].includes(t)) report(`${(t as any).name}: @editable — только у поля модели fields системного справочника`, t);
+
+  markEventParams(ir);
 
   // creates задаёт обязательные поля без нулевого значения: enum и ссылку ("" — не значение enum и не id) —
   // через set, link, copy или одноимённый параметр эффекта агента (не фабрики; поле пишет код impl/, R17); иначе Go

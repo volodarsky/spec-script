@@ -81,6 +81,7 @@ export const $decorators = {
     from: (ctx, t, ...states) => ctx.program.stateMap(key('from')).set(t, states),
     to: (ctx, t, state) => ctx.program.stateMap(key('to')).set(t, state),
     keepStatus: set('keepStatus'),
+    otherwise: (ctx, t, error) => ctx.program.stateMap(key('otherwise')).set(t, error),
     forbidden: (ctx, t, state, error) => push(ctx, 'forbidden', t, { state, error }),
     guard: (ctx, t, expr, error, name) => push(ctx, 'guard', t, { expr, error, name }),
     effect: (ctx, t, field, expr) => push(ctx, 'effect', t, { field, expr }),

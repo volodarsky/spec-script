@@ -98,7 +98,7 @@ export function explainText(x: ReturnType<typeof explain>, ir: IR) {
   if (x.description) lines.push(x.description);
   lines.push(`Роли: ${x.actors.join(', ')}`, x.factory ? `Создание${x.factory.id ? `: id = ${x.factory.id}` : ''}` : `Из состояний: ${x.from.join(', ')}`);
   for (const d of x.decisions) {
-    if (d.kind !== 'transition') lines.push(`  ${d.state} → ${d.kind === 'undecided' ? 'не решено' : `отказ ${d.error}`}`);
+    if (d.kind !== 'transition') lines.push(`  ${d.state} → ${d.kind === 'undecided' ? 'не решено' : `отказ ${d.error}${d.kind === 'otherwise' ? ' (по умолчанию)' : ''}`}`);
   }
   // значения (@let): в проверках и эффектах ниже — по названию
   if (x.lets.length) lines.push('Расчёт (по состоянию до команды):',

@@ -307,6 +307,107 @@ func TestScenario_hours_remind_early(t *testing.T) {
 	h.journaled("Remind", "TooEarlyToRemind", "", "System")
 }
 
+// Отложить напоминание на полтора часа — ровно в 07:00 уже можно
+func TestScenario_hours_remind_later(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-09T04:00:00Z"))
+	h.svc.SetRules(testRules{})
+	ticket := domain.SampleTicket(domain.TicketStatusAllocated)
+	h.patch(ticket, `{"remindedAt":"2026-11-06T12:00:00Z"}`)
+	h.st.PutTicket(ticket)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(map[string]int64{"Ticket": 1})
+	var in domain.RemindLaterInput
+	h.patch(&in, `{"minutes":90}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedTicket(h.ctx, domain.ActorClerk, ticket) })
+	err := h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/remind-later", `{"minutes":90}`, func() error {
+		_, err := h.svc.RemindLater(h.ctx, domain.ActorClerk, ticket.ID, in)
+		return err
+	})
+	h.allowedAgrees("RemindLater", allowed, err, false)
+	h.ok(err)
+	h.journaled("RemindLater", "ok", "", "Clerk")
+	h.expect(h.st.Ticket(ticket.ID), `{"status":"Allocated","remindedAt":"2026-11-09T05:30:00Z"}`)
+	h.view(h.st.Ticket(ticket.ID), `{"status":"Allocated","remindedAt":"2026-11-09T05:30:00Z"}`)
+	h.events()
+}
+
+// В 22:00 откладывать уже нельзя
+func TestScenario_hours_remind_later_quiet(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-09T19:00:00Z"))
+	h.svc.SetRules(testRules{})
+	ticket := domain.SampleTicket(domain.TicketStatusAllocated)
+	h.st.PutTicket(ticket)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(map[string]int64{"Ticket": 1})
+	var in domain.RemindLaterInput
+	h.patch(&in, `{"minutes":90}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedTicket(h.ctx, domain.ActorClerk, ticket) })
+	before := h.frozen()
+	err := h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/remind-later", `{"minutes":90}`, func() error {
+		_, err := h.svc.RemindLater(h.ctx, domain.ActorClerk, ticket.ID, in)
+		return err
+	})
+	h.allowedAgrees("RemindLater", allowed, err, false)
+	h.isErr(err, domain.ErrQuietHours)
+	h.untouched(before)
+	h.journaled("RemindLater", "QuietHours", "", "Clerk")
+}
+
+// Откладывать напоминание у невыделенного обращения — отказ по умолчанию
+func TestScenario_hours_remind_later_new(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-09T09:00:00Z"))
+	h.svc.SetRules(testRules{})
+	ticket := domain.SampleTicket(domain.TicketStatusNew)
+	h.st.PutTicket(ticket)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(map[string]int64{"Ticket": 1})
+	var in domain.RemindLaterInput
+	h.patch(&in, `{"minutes":90}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedTicket(h.ctx, domain.ActorClerk, ticket) })
+	before := h.frozen()
+	err := h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/remind-later", `{"minutes":90}`, func() error {
+		_, err := h.svc.RemindLater(h.ctx, domain.ActorClerk, ticket.ID, in)
+		return err
+	})
+	h.allowedAgrees("RemindLater", allowed, err, true)
+	h.isErr(err, domain.ErrNotAllocated)
+	h.untouched(before)
+	h.journaled("RemindLater", "NotAllocated", "", "Clerk")
+}
+
+// Выделено за день — границы суток по поясу проекта
+func TestScenario_hours_allocated_on(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	ticket := domain.SampleTicket(domain.TicketStatusAllocated)
+	h.patch(ticket, `{"id":"1","allocatedAt":"2026-11-08T21:00:00Z"}`)
+	h.st.PutTicket(ticket)
+	ticket2 := domain.SampleTicket(domain.TicketStatusAllocated)
+	h.patch(ticket2, `{"id":"2","allocatedAt":"2026-11-08T20:59:59Z"}`)
+	h.st.PutTicket(ticket2)
+	ticket3 := domain.SampleTicket(domain.TicketStatusAllocated)
+	h.patch(ticket3, `{"id":"3","allocatedAt":"2026-11-09T20:59:59Z"}`)
+	h.st.PutTicket(ticket3)
+	ticket4 := domain.SampleTicket(domain.TicketStatusNew)
+	h.patch(ticket4, `{"id":"4"}`)
+	h.st.PutTicket(ticket4)
+	var in domain.AllocatedOnInput
+	h.patch(&in, `{"day":"2026-11-09"}`)
+	ids, err := h.query(domain.ActorClerk, "/tickets/views/allocated-on?day=2026-11-09", func() ([]string, error) {
+		xs, err := h.svc.AllocatedOn(h.ctx, domain.ActorClerk, in)
+		return specrt.Map(xs, func(x *domain.Ticket) string { return x.ID }), err
+	})
+	h.ok(err)
+	h.ids(ids, "1", "3")
+}
+
 // Закрыто — рабочих часов в работе (пятница 9 + понедельник 24 + вторник 3, неполный час не в счёт)
 func TestScenario_hours_close(t *testing.T) {
 	h := newHarness(t)

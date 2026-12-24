@@ -3,6 +3,7 @@
 import type { DiagnosticTarget } from '@typespec/compiler';
 import { compileModel, position, type CompiledModel } from './compile-model.ts';
 import { reportFor } from './diagnostics.ts';
+import { decide } from './lib.ts';
 
 const args = process.argv.slice(2);
 const report = reportFor('lint', args.includes('--json'));
@@ -16,7 +17,7 @@ report.log(`Замечаний: ${report.summary.warnings}; ошибок: ${repo
 report.finish();
 
 function lint({ ir, targets }: CompiledModel) {
-  const warn = (code: 'lint.label' | 'lint.repeated-condition', message: string, target: DiagnosticTarget, command?: string) => {
+  const warn = (code: 'lint.label' | 'lint.repeated-condition' | 'lint.redundant-forbidden', message: string, target: DiagnosticTarget, command?: string) => {
     const location = position(target);
     const prefix = location ? `${location.file}:${location.line}:${location.column}: ` : '';
     report.add({ code, message, location, command, source: 'lint', severity: 'warning' }, `${prefix}${code}: ${message}`);
@@ -33,6 +34,13 @@ function lint({ ir, targets }: CompiledModel) {
     const command = ops === targets.commands ? key : undefined;
     label(key, op.node?.id ?? op, command);
     const aggregate = key.split('.')[0];
+    // @forbidden с той же ошибкой, что дал бы отказ по умолчанию: без него ничего не изменится
+    const agg = ir.aggregates[aggregate], name = key.split('.')[1], cmd = command ? agg.commands[name] : undefined;
+    if (cmd && (cmd.otherwise ?? agg.otherwise)) for (const [state, error] of Object.entries(cmd.forbidden ?? {})) {
+      const { [state]: _, ...rest } = cmd.forbidden!, d = decide({ ...agg, commands: { ...agg.commands, [name]: { ...cmd, forbidden: rest } } }, state, name);
+      if (d.kind === 'otherwise' && d.error === error) warn('lint.redundant-forbidden', `${key}: @forbidden(${state}, ${error}) повторяет отказ по умолчанию (@otherwise)`,
+        op.decorators.find(x => x.decorator.name === '$forbidden' || x.decorator.name === 'forbidden' && (x.args[0]?.jsValue as any)?.value?.name === state)?.node ?? op, command);
+    }
     for (const d of [...op.decorators].reverse()) {
       const kind = d.decorator.name;
       const value = d.args[0]?.jsValue;

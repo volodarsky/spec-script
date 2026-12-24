@@ -165,6 +165,55 @@ scenarios:
       at: 2026-11-09T01:59:59+03:00
     then: { error: TooEarlyToRemind }
 
+  - id: hours/remind-later
+    section: hours
+    title: Отложить напоминание на полтора часа — ровно в 07:00 уже можно
+    given:
+      Ticket: { status: Allocated, remindedAt: 2026-11-06T15:00:00+03:00 }
+    when:
+      RemindLater: { minutes: 90 }
+      by: Clerk
+      at: 2026-11-09T07:00:00+03:00
+    then:
+      Ticket: { status: Allocated, remindedAt: 2026-11-09T08:30:00+03:00 }
+      events: []
+
+  - id: hours/remind-later-quiet
+    section: hours
+    title: В 22:00 откладывать уже нельзя
+    given:
+      Ticket: { status: Allocated }
+    when:
+      RemindLater: { minutes: 90 }
+      by: Clerk
+      at: 2026-11-09T22:00:00+03:00
+    then: { error: QuietHours }
+
+  - id: hours/remind-later-new
+    section: hours
+    title: Откладывать напоминание у невыделенного обращения — отказ по умолчанию
+    given:
+      Ticket: { status: New }
+    when:
+      RemindLater: { minutes: 90 }
+      by: Clerk
+      at: 2026-11-09T12:00:00+03:00
+    then: { error: NotAllocated }
+
+  - id: hours/allocated-on
+    section: hours
+    title: Выделено за день — границы суток по поясу проекта
+    given:
+      Ticket:
+        - { id: ticket_1, status: Allocated, allocatedAt: 2026-11-09T00:00:00+03:00 }
+        - { id: ticket_2, status: Allocated, allocatedAt: 2026-11-08T23:59:59+03:00 }
+        - { id: ticket_3, status: Allocated, allocatedAt: 2026-11-09T23:59:59+03:00 }
+        - { id: ticket_4, status: New }
+    query:
+      AllocatedOn: { day: 2026-11-09 }
+      by: Clerk
+    then: { ids: [ticket_1, ticket_3] }
+
   - id: hours/close
     section: hours
     title: Закрыто — рабочих часов в работе (пятница 9 + понедельник 24 + вторник 3, неполный час не в счёт)

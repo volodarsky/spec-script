@@ -8,6 +8,7 @@ import type { scenarioNames } from './scenario-names.ts';
 export { parseScenarioYaml };
 import { Environment, parse as parseCel, serialize as serializeCel } from '@marcbachmann/cel-js';
 import { commandDependencies } from './dependencies.ts';
+import { markEventParams } from './events.ts';
 import { BUILTIN_ERROR_STATUS } from './builtin-errors.ts';
 import { loadProfile, type Profile } from './rel.ts';
 import { snake } from './storage-ir.ts';
@@ -48,6 +49,7 @@ export type View = {
 export type Aggregate = {
   fields: Record<string, Field>; stateField: string; initial: string; terminal: string[];
   terminalError?: string;
+  otherwise?: string;                // @otherwise: отказ в статусах, о которых у команды ничего не сказано
   derived?: Record<string, string>;  // вычисляемые поля (CEL), например total
   rules?: import('./rules.ts').Rules;
   relations?: Record<string, { aggregate: string; field?: string; param?: string; many?: boolean; optional?: boolean }>;
@@ -81,13 +83,13 @@ export const eachesOf = (b: Branch): Invocation[] => b.invokesEach;
 export const createsOf = (b: Branch): Creates[] => b.creates;
 export const branchesOf = (cmd: Command): Branch[] => cmd.branches;
 
-// Параметры команды, которые модель не использует формально (ни в одном CEL как input.<имя>).
+// Параметры команды, которые модель не использует формально (ни в одном CEL как input.<имя>, ни в событии по имени).
 // Их эффект пишет агент в impl/ — для такой команды генерируется хук.
 export function agentParams(cmd: Command): string[] {
   const deps = commandDependencies(cmd);
   // параметр связи (@ref/@refs) используется, если выражения читают связь
   const viaRel = new Set(Object.entries(cmd.relations ?? {}).filter(([n]) => deps.loads.has(n) || deps.each.has(n)).map(([, r]) => r.param));
-  return Object.keys(cmd.params).filter(p => !viaRel.has(p) && !deps.paths.has(`input.${p}`));
+  return Object.keys(cmd.params).filter(p => !viaRel.has(p) && !cmd.eventParams?.includes(p) && !deps.paths.has(`input.${p}`));
 }
 
 // Состояние для статуса: умолчания полей <- образец base <- образец статуса <- отличия из сценария.
@@ -143,6 +145,7 @@ export type Decision =
   | { kind: 'transition'; to: string[] }
   | { kind: 'forbidden'; error: string }
   | { kind: 'terminal'; error: string }   // запрещено общим правилом для конечных состояний
+  | { kind: 'otherwise'; error: string }  // отказ по умолчанию (@otherwise у команды или агрегата)
   | { kind: 'undecided' };
 
 // Статусы, из которых команда действительно выполняется: @from без @forbidden (запрет сильнее, как в decide).
@@ -154,7 +157,20 @@ export function decide(agg: Aggregate, status: string, cmdName: string): Decisio
   if (cmd.forbidden?.[status]) return { kind: 'forbidden', error: cmd.forbidden[status] };
   if (cmd.from.includes(status)) return { kind: 'transition', to: [...new Set(branchesOf(cmd).map(b => b.to ?? status))] };
   if (agg.terminalError && agg.terminal.includes(status)) return { kind: 'terminal', error: agg.terminalError };
-  return { kind: 'undecided' };
+  const error = cmd.otherwise ?? agg.otherwise;
+  return error ? { kind: 'otherwise', error } : { kind: 'undecided' };
+}
+// Статусы, где команда отказывает общим правилом, — по видам: конечные (@terminalError) и остальные (@otherwise)
+export function sharedRefusals(agg: Aggregate, cmdName: string): { kind: 'terminal' | 'otherwise'; error: string; states: string[] }[] {
+  if (agg.commands[cmdName].factory) return [];
+  const out: ReturnType<typeof sharedRefusals> = [];
+  for (const s of [...agg.terminal, ...agg.fields[agg.stateField].values!.filter(v => !agg.terminal.includes(v))]) {
+    const d = decide(agg, s, cmdName);
+    if (d.kind !== 'terminal' && d.kind !== 'otherwise') continue;
+    const same = out.find(x => x.kind === d.kind);
+    if (same) same.states.push(s); else out.push({ kind: d.kind, error: d.error, states: [s] });
+  }
+  return out;
 }
 
 // Ошибки инструментов (specrt), а не модели: в сценарии then.error они пишутся так же, в Go — specrt.Err<Имя>.
@@ -472,6 +488,7 @@ export function parseIR(text: string, path: string): IR {
     }
   }
   ir.irVersion = IR_VERSION;
+  markEventParams(ir);   // в снимках до 1.42 их нет
   return ir;
 }
 
@@ -631,6 +648,21 @@ export const endOfDay = (d: string, zone = tz()) => {
   ms = local - zoneOffset(zone, ms);
   return momentOf(new Date(ms).toISOString()) as string;
 };
+// atTime(d, "ЧЧ:ММ") — это время дня d в поясе проекта (как specrt.AtTime). Часы перевели: если такое время в этот день
+// бывает дважды — первое; если его нет — на столько же позже (02:30 → 03:30)
+export const atTime = (d: string, hhmm: string, zone = tz()) => {
+  const local = Date.parse(`${d}T${hhmm}:00Z`), DAY = 86400000;
+  const at = [local - zoneOffset(zone, local - DAY), local - zoneOffset(zone, local + DAY)];
+  const real = at.filter(ms => ms + zoneOffset(zone, ms) === local);
+  return momentOf(new Date(real.length ? Math.min(...real) : Math.max(...at)).toISOString()) as string;
+};
+// addMinutes(m, n): результат вне 0001–9999 годов не записать моментом — отказ, как переполнение (specrt.AddMinutes)
+const FIRST = Date.parse('0001-01-01T00:00:00Z') / 1000, LAST = Date.parse('9999-12-31T23:59:59Z') / 1000;
+export const addMinutes = (m: string, n: bigint) => {
+  const at = BigInt(Date.parse(m) / 1000) + n * 60n;
+  if (at < BigInt(FIRST) || at > BigInt(LAST)) return stop(INT_OVERFLOW, 'момент вне 0001–9999 годов');
+  return momentOf(new Date(Number(at) * 1000).toISOString()) as string;
+};
 // время сценария без when.at — одно для всех (команда с now пишет его)
 export const DEFAULT_AT = momentOf('2026-01-01T09:00:00+03:00') as string;
 // значения полей-моментов (и списков, и во вложенных структурах) — к строке домена;
@@ -686,6 +718,9 @@ const env = new Environment({ unlistedVariablesAreDyn: true, homogeneousAggregat
     return a instanceof Map ? out : Object.fromEntries(out);
   })
   .registerFunction('endOfDay(string): string', (d: string) => endOfDay(d))
+  .registerFunction('startOfDay(string): string', (d: string) => atTime(d, '00:00'))
+  .registerFunction('atTime(string, string): string', (d: string, t: string) => atTime(d, t))
+  .registerFunction('addMinutes(string, int): string', (m: string, n: bigint) => addMinutes(m, n))
   // полных минут от a до b (как specrt.MinutesBetween): неполная минута не считается, b раньше — отрицательное
   .registerFunction('minutesBetween(string, string): int', (a: string, b: string) => BigInt(Math.trunc((Date.parse(b) - Date.parse(a)) / 60000)))
   .registerFunction('string.specTrim(): string', (x: string) => x.replace(trimRe, ''))

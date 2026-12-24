@@ -7,7 +7,7 @@
 // Команда, создающая агрегат, отвечает 201 + Location созданного (если в этот раз он создан).
 
 import { plural, snake, type Profile } from './rel.ts';
-import { branchesOf, eachesOf, createsOf, transitionSources } from './lib.ts';
+import { branchesOf, eachesOf, createsOf, sharedRefusals, transitionSources } from './lib.ts';
 import { ruleCall } from './cel-go.ts';
 import { dependencies } from './dependencies.ts';
 
@@ -267,7 +267,9 @@ export function commandErrors(ir: any, agg: string, cmd: string, seen = new Set<
   // @unique: запись агрегата (и созданного) может нарушить уникальность
   const touched = new Set<string>([agg, ...branchesOf(c).flatMap(createsOf).map(cr => cr.aggregate)]);
   for (const t of touched) for (const u of [...(ir.aggregates[t].unique ?? []), ...(ir.aggregates[t].uniqueBy ?? [])]) out.add(u.error);
-  if (a.terminalError && a.terminal.some((t: string) => !c.from.includes(t) && !c.forbidden?.[t])) out.add(a.terminalError);
+  for (const r of sharedRefusals(a, cmd)) out.add(r.error);
+  // создание этой ошибкой закончиться не может (записи ещё нет), но в API она названа с 1.0: убрать — сменить контракт проектов
+  if (c.factory && a.terminalError && a.terminal.length) out.add(a.terminalError);
   for (const b of branchesOf(c)) for (const inv of [...(b.invokes ?? []), ...eachesOf(b)]) {
     const target = ({ ...(a.relations ?? {}), ...(c.relations ?? {}) }[inv.relation] ?? a.hasMany?.[inv.relation]).aggregate;
     for (const e of commandErrors(ir, target, inv.command, seen)) out.add(e);

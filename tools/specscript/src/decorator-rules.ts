@@ -6,7 +6,7 @@ import type { Program, Type } from '@typespec/compiler';
 
 type Report = (message: string, target: any) => void;
 // where: чего касается; нет — место проверяет компилятор TypeSpec или ir.ts
-type Where = 'aggregate' | 'field' | 'command' | 'view' | 'operation';
+type Where = 'aggregate' | 'field' | 'command' | 'view' | 'operation' | 'decision';
 // many: записи складываются; by: складываются, но не с одним и тем же ключом; нет — только один раз
 type Rule = { where?: Where; many?: true; by?: (args: any[]) => string | undefined; what?: (key: string) => string; };
 
@@ -29,7 +29,7 @@ export const RULES: Record<string, Rule> = {
   dictionary: {}, dictionaryLabels: {}, dictionaryValue: {}, editable: {}, codePattern: {}, externalRule: {},
   notify: { many: true }, unnotify: { many: true }, commands: {}, views: {},
   by: { where: 'operation' }, guard: { where: 'operation', many: true },
-  from: { where: 'command' }, to: { where: 'command' }, forbidden: { where: 'command', by: first, what: k => `для ${k}` },
+  from: { where: 'command' }, to: { where: 'command' }, forbidden: { where: 'command', by: first, what: k => `для ${k}` }, otherwise: { where: 'decision' },
   effect: { where: 'command', by: first, what: quoted }, emits: { where: 'command' },
   // повтор с тем же именем — ошибка в ir.ts
   eventField: { where: 'command', many: true }, let: { where: 'command', many: true }, ensures: { where: 'command', many: true },
@@ -61,6 +61,7 @@ const OPTIONS_AT: Record<string, number> = { branch: 0, creates: 2, invariant: 2
 
 const WHERE: Record<Where, string> = {
   aggregate: 'у агрегата (@aggregate, @dictionary)', field: 'у поля агрегата', command: 'у команды (интерфейс с @commands)',
+  decision: 'у агрегата (@aggregate) или команды (интерфейс с @commands)',
   view: 'у представления (интерфейс с @views)', operation: 'у команды или представления (интерфейс с @commands или @views)',
 };
 
@@ -78,15 +79,15 @@ export const itemsOf = (v: any): any[] | undefined => (v?.valueKind === 'ArrayVa
 export function decoratorProblems(program: Program, report: Report) {
   const map = (n: string) => program.stateMap(Symbol.for(`specscript.${n}`));
   // Сравниваем узлы, а не типы: у поля из ...Модель и операции из extends свой тип, но узел записи один.
-  const nodes: Record<Where, Set<unknown>> = { aggregate: new Set(), field: new Set(), command: new Set(), view: new Set(), operation: new Set() };
+  const nodes: Record<Where, Set<unknown>> = { aggregate: new Set(), field: new Set(), command: new Set(), view: new Set(), operation: new Set(), decision: new Set() };
   const eventFields = new Set<unknown>(), titles = new Map<unknown, string>();
   const withBases = (t: any): any[] => { const out: any[] = []; for (let x = t; x && !out.includes(x); x = x.sourceModel ?? x.baseModel ?? x.sourceOperation) out.push(x); return out; };
   const fieldsOf = (m: any, into: Set<unknown>) => { for (const x of withBases(m)) for (const p of x.properties?.values() ?? []) into.add(p.node); };
-  for (const t of map('aggregate').keys() as Iterable<any>) { for (const x of withBases(t)) nodes.aggregate.add(x.node); fieldsOf(t, nodes.field); }
+  for (const t of map('aggregate').keys() as Iterable<any>) { for (const x of withBases(t)) { nodes.aggregate.add(x.node); nodes.decision.add(x.node); } fieldsOf(t, nodes.field); }
   for (const t of map('event').keys() as Iterable<any>) fieldsOf(t, eventFields);
   for (const [dec, where] of [['commands', 'command'], ['views', 'view']] as const)
     for (const [i, agg] of map(dec) as Iterable<[any, any]>) for (const op of i.operations?.values() ?? []) {
-      for (const x of withBases(op)) { nodes[where].add(x.node); nodes.operation.add(x.node); }
+      for (const x of withBases(op)) { nodes[where].add(x.node); nodes.operation.add(x.node); if (where === 'command') nodes.decision.add(x.node); }
       // в сообщениях — как везде: «Агрегат.Команда» и «Агрегат.Команда.параметр»
       titles.set(op.node, `${agg.name}.${op.name}`);
       for (const p of op.parameters?.properties?.values() ?? []) titles.set(p.node, `${agg.name}.${op.name}.${p.name}`);

@@ -29,7 +29,7 @@
 // Закреплено: exec-plan.test.ts (Invoice.Pay, полнота на контрольных проектах), features «(A01)» (фабрика, снимок,
 // условные вызовы и создание), сценарные тесты R01, R03, R16, R18 — на обоих исполнителях.
 import type { IR, Command, Aggregate } from './lib.ts';
-import { branchesOf, createsOf, eachesOf, agentParams, transitionSources, refParams } from './lib.ts';
+import { branchesOf, createsOf, eachesOf, agentParams, sharedRefusals, transitionSources, refParams } from './lib.ts';
 import { jsonInteger } from './bigint.ts';
 import type { Branch, SourcePoint } from './command-ir.ts';
 import { relsOf, relOrMany, earlyReads, ruleCall, type EarlyRead } from './cel-go.ts';
@@ -136,7 +136,7 @@ export function commandPlan(ir: IR, aggregate: string, command: string, index: I
     || jsonInteger(p) || p.type === 'json' || refs.has(n));
   if (checked.length) prologue.push(mk('input', { at: src?.declaration, name: checked.map(([n]) => n).join(', '), fails: ['InvalidInput'] }));
   if (!F) {
-    const errs = [...new Set([...Object.values(c.forbidden ?? {}), ...(a.terminalError && a.terminal.some(t => !c.from.includes(t) && !c.forbidden?.[t]) ? [a.terminalError] : [])])];
+    const errs = [...new Set([...Object.values(c.forbidden ?? {}), ...sharedRefusals(a, command).map(r => r.error)])];
     prologue.push(mk('status', { at: src?.declaration, name: transitionSources(c).join(', '), fails: [...errs, 'NotDecided'] }));
   }
   (c.guards ?? []).forEach((g, i) => {

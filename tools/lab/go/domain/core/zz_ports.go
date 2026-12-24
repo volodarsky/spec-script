@@ -402,6 +402,9 @@ type TicketRepo interface {
 	// StaleTickets — кандидаты для представления StaleTickets: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
 	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
 	StaleTickets(ctx context.Context, q StaleTicketsQuery) ([]*Ticket, bool, error)
+	// AllocatedOn — кандидаты для представления AllocatedOn: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
+	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
+	AllocatedOn(ctx context.Context, q AllocatedOnQuery) ([]*Ticket, bool, error)
 	// DueWithin — кандидаты для представления DueWithin: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
 	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
 	DueWithin(ctx context.Context, q DueWithinQuery) ([]*Ticket, bool, error)
@@ -589,8 +592,18 @@ var TaskExtraKeys = []string{"version", "note"}
 // CaseExtraKeys — ключи extra, занятые полями модели (storage.tables.Case.extra): так настраиваемое поле называть нельзя.
 var CaseExtraKeys = []string{"closed_at", "deadline_at", "closed_minutes", "case_type_code", "out_channel"}
 
+// Порты без реализации в impl/: команда с эффектом откажет ошибкой с именем порта.
+func (missingCaseEffects) Remark(*Case, *Task, RemarkInput) error {
+	return specrt.PortMissing("CaseEffects.Remark", "Effects.Case")
+}
+
+type missingCaseEffects struct{}
+
 // NewBase — общая часть сервиса; In задаёт NewService пакета domain.
 func NewBase(uow UnitOfWork, ids specrt.IDs, fx Effects) *Base {
+	if fx.Case == nil {
+		fx.Case = missingCaseEffects{}
+	}
 	return &Base{UOW: uow, IDs: ids, Fx: fx}
 }
 

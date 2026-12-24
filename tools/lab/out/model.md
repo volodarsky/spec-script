@@ -220,8 +220,8 @@ flowchart LR
 - [17. Обращение](#ticket)
    - [17.1. Статусы](#ticket-states)
    - [17.2. Что можно в каждом статусе](#ticket-matrix)
-   - [17.3. Команды](#ticket-commands): [OpenTicket](#openticket) · [Allocate](#allocate) · [Remind](#remind) · [ShiftDeadline](#shiftdeadline) · [CloseTicket](#closeticket)
-   - [17.4. Представления](#ticket-views): [StaleTickets](#staletickets) · [DueWithin](#duewithin)
+   - [17.3. Команды](#ticket-commands): [OpenTicket](#openticket) · [Allocate](#allocate) · [Remind](#remind) · [RemindLater](#remindlater) · [ShiftDeadline](#shiftdeadline) · [CloseTicket](#closeticket)
+   - [17.4. Представления](#ticket-views): [StaleTickets](#staletickets) · [AllocatedOn](#allocatedon) · [DueWithin](#duewithin)
    - [17.5. Поля](#ticket-fields)
 - [18. Lot](#lot) — Партия груза: числа с фиксированной точкой — вес в сотых тонны (6000 = 60,00 т), влажность в десятых процента. Хранятся и считаются целыми: вес партии — вагоны × норма вагона (норма уже в сотых).
    - [18.1. Статусы](#lot-states)
@@ -1186,7 +1186,6 @@ stateDiagram-v2
 - **Кто:** Clerk.
 - **Параметры:** *title* (строка), *unitId* (ссылка: unit, необязательное), *unitIds* (список: строка), *tags* (список: строка), *previousId* (строка, необязательное), *caseTypeCode* (ссылка: casetype, необязательное), *kind* ([CaseKind](#casekind)), *inChannel* ([InChannel](#inchannel)), *outChannel* ([OutChannel](#outchannel), необязательное).
 - **Создаёт:** «Заявка» в статусе «Open»; id — новый.
-- **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Меняет:** `название` ← *title*; `unitId` ← *unitId*; `unitIds` ← *unitIds*; `tags` ← *tags*; `previousId` ← *previousId*; `caseTypeCode` ← *caseTypeCode*; `kind` ← *kind*; `inChannel` ← *inChannel*; `outChannel` ← *outChannel*; создаёт: link в статусе «Active» (`childCaseId` ← `id`, `parentCaseId` ← `previousId`) — если `previousId` указан.
 - **События:** [CaseOpened](#caseopened).
 - **Где это видно:**
@@ -3018,7 +3017,7 @@ stateDiagram-v2
   Closed --> [*]
 ```
 
-Не меняют статус: [Remind](#remind).
+Не меняют статус: [Remind](#remind), [RemindLater](#remindlater).
 
 <details><summary>Переходы списком</summary>
 
@@ -3048,18 +3047,18 @@ stateDiagram-v2
 - Точки анализа: объявленный начальный «New»; [OpenTicket](#openticket) → «New».
 - От создания достижимы все статусы: «New», «Allocated», «Closed».
 - Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.
-- Условия зависят от данных и разобраны не полностью у [Remind](#remind): их ветки остаются в графе, переход возможен, но не доказан.
+- Условия зависят от данных и разобраны не полностью у [Remind](#remind), [RemindLater](#remindlater): их ветки остаются в графе, переход возможен, но не доказан.
 - Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
 
 <a id="ticket-matrix"></a>
 
 ### 17.2. Что можно в каждом статусе
 
-| Статус | [Allocate](#allocate) | [Remind](#remind) | [ShiftDeadline](#shiftdeadline) | [CloseTicket](#closeticket) |
-| --- | --- | --- | --- | --- |
-| New | → Allocated | ✗ NotAllocated | ✓ | ✗ NotAllocated |
-| Allocated | ✗ AlreadyAllocated | ✓ | ✓ | → Closed |
-| Closed | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) |
+| Статус | [Allocate](#allocate) | [Remind](#remind) | [RemindLater](#remindlater) | [ShiftDeadline](#shiftdeadline) | [CloseTicket](#closeticket) |
+| --- | --- | --- | --- | --- | --- |
+| New | → Allocated | ✗ NotAllocated (по умолчанию) | ✗ NotAllocated (по умолчанию) | ✓ | ✗ NotAllocated (по умолчанию) |
+| Allocated | ✗ AlreadyAllocated (по умолчанию) | ✓ | ✓ | ✓ | → Closed |
+| Closed | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) |
 
 ✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
@@ -3074,7 +3073,6 @@ stateDiagram-v2
 - **Кто:** Clerk.
 - **Параметры:** *name* (строка), *hours* (целое).
 - **Создаёт:** «Обращение» в статусе «New»; id — новый.
-- **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Меняет:** `наименование` ← *name*; `краткое наименование` ← *name* без `^(ООО|АО|ПАО|ОАО)[ ]*` без `[«»"]` без пробелов по краям; `срок` ← now + *hours* рабочих часов.
 - **Где это видно:**
    - переходы: [создание → New](#ticket-states "fsm-Ticket-create-0")
@@ -3088,7 +3086,7 @@ stateDiagram-v2
 
 - **Кто:** Clerk.
 - **Когда:** «New» → «Allocated».
-- **Отказ по статусу:** «Allocated» — [AlreadyAllocated](#alreadyallocated); «Closed» — [RecordClosed](#recordclosed) (конечные).
+- **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные); в остальных статусах — [AlreadyAllocated](#alreadyallocated).
 - **Меняет:** `выделено` ← now; `напомнено` ← now.
 - **Где это видно:**
    - переходы: [New → Allocated](#ticket-states "fsm-Ticket-edge-0")
@@ -3102,7 +3100,7 @@ stateDiagram-v2
 
 - **Кто:** система.
 - **Когда:** «Allocated» — статус не меняется.
-- **Отказ по статусу:** «New» — [NotAllocated](#notallocated); «Closed» — [RecordClosed](#recordclosed) (конечные).
+- **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные); в остальных статусах — [NotAllocated](#notallocated).
 - **Проверки:**
    1. `напомнено` указан **и** рабочих часов с `напомнено` по now ≥ 4 — иначе [TooEarlyToRemind](#tooearlytoremind) · [Сценарии](#evidence-ticket-remind-guard-tooearlytoremind)
 - **Меняет:** `напомнено` ← now.
@@ -3120,6 +3118,34 @@ stateDiagram-v2
     - [Напоминание — прошло 4 рабочих часа и больше (пятница 9 + понедельник 2)](scenarios.md#sc-hours-remind)
   - **Отказ на этом условии · 1**
     - [Рано напоминать — выходные не в счёт (пятница 2 + понедельник 1)](scenarios.md#sc-hours-remind-early)
+
+</details>
+
+<a id="remindlater"></a>
+
+#### RemindLater
+
+- **Кто:** Clerk.
+- **Параметры:** *minutes* (целое).
+- **Когда:** «Allocated» — статус не меняется.
+- **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные); в остальных статусах — [NotAllocated](#notallocated).
+- **Проверки:**
+   1. now с 07:00 до 22:00 дня date(now) — иначе [QuietHours](#quiethours) · [Сценарии](#evidence-ticket-remindlater-guard-quiethours)
+- **Меняет:** `напомнено` ← now + *minutes* мин..
+- **Где это видно:**
+   - колонки: [`ticket.reminded_at`](schema.md#t-ticket "erc-ticket-reminded_at")
+- **Примеры:** [Отложить напоминание на полтора часа — ровно в 07:00 уже можно](scenarios.md#sc-hours-remind-later)
+- **Отказы:** [В 22:00 откладывать уже нельзя](scenarios.md#sc-hours-remind-later-quiet) (QuietHours) · [Откладывать напоминание у невыделенного обращения — отказ по умолчанию](scenarios.md#sc-hours-remind-later-new) (NotAllocated)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-ticket-remindlater-guard-quiethours"></a><a id="evidence-ticket-remindlater-guard-0"></a>**now &gt;= atTime(date(now), '07:00') && now &lt; atTime(date(now), '22:00') → QuietHours**
+  - **Условие выполнено · 1**
+    - [Отложить напоминание на полтора часа — ровно в 07:00 уже можно](scenarios.md#sc-hours-remind-later)
+  - **Отказ на этом условии · 1**
+    - [В 22:00 откладывать уже нельзя](scenarios.md#sc-hours-remind-later-quiet)
 
 </details>
 
@@ -3144,7 +3170,7 @@ stateDiagram-v2
 
 - **Кто:** Clerk.
 - **Когда:** «Allocated» → «Closed».
-- **Отказ по статусу:** «New» — [NotAllocated](#notallocated); «Closed» — [RecordClosed](#recordclosed) (конечные).
+- **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные); в остальных статусах — [NotAllocated](#notallocated).
 - **Меняет:** `рабочих часов в работе` ← если `выделено` указан, то рабочих часов с `выделено` по now, иначе 0.
 - **Где это видно:**
    - переходы: [Allocated → Closed](#ticket-states "fsm-Ticket-edge-1")
@@ -3167,6 +3193,16 @@ stateDiagram-v2
 - **Порядок:** `id`.
 - **Примеры:** [Сигнал — сутки рабочего времени с выделения (выходные не в счёт)](scenarios.md#sc-hours-stale)
 - **Отказы:** [Сигнал без календаря года — отказ](scenarios.md#sc-hours-stale-no-calendar) (NoWorkCalendar)
+
+<a id="allocatedon"></a>
+
+#### AllocatedOn
+
+- **Кто:** Clerk.
+- **Параметры:** *day* (дата).
+- **Показывает:** обращение, где `выделено` указан **и** `выделено` ≥ начало дня *day* **и** `выделено` ≤ endOfDay(*day*).
+- **Порядок:** `id`.
+- **Примеры:** [Выделено за день — границы суток по поясу проекта](scenarios.md#sc-hours-allocated-on)
 
 <a id="duewithin"></a>
 
@@ -3279,7 +3315,6 @@ stateDiagram-v2
    - *norm* (число, 2 знака после запятой; хранится целым × 100, единица t): не меньше 1,00 — иначе [TooLight](#toolight)
    - *price* (целое)
 - **Создаёт:** «Lot» в статусе «Open»; id — новый.
-- **Отказ по статусу:** «Shipped» — [LotIsShipped](#lotisshipped) (конечные).
 - **Расчёт** (по состоянию до команды)**:**
    - <a id="let-lot-createlot-weight"></a>вес партии (т) = *wagons* × *norm*
 - **Меняет:** `вагонов` ← *wagons*; `норма вагона (т)` ← *norm*; `вес (т)` ← [вес партии (т)](#let-lot-createlot-weight); `цена за тонну (коп.)` ← *price*.
@@ -3487,7 +3522,6 @@ stateDiagram-v2
    - *reading* (целое, во весь int64): не меньше 0 — иначе [TooMuch](#toomuch)
    - *tariff* (число, 2 знака после запятой; хранится целым × 100, во весь int64)
 - **Создаёт:** «Meter» в статусе «Active»; id — новый.
-- **Отказ по статусу:** «Sealed» — [MeterIsSealed](#meterissealed) (конечные).
 - **Меняет:** `номер прибора` ← *serial*; `показание` ← *reading*; `тариф (с сотыми)` ← *tariff*; `отметки` ← пусто; `шаг` ← 1.
 - **Где это видно:**
    - переходы: [создание → Active](#meter-states "fsm-Meter-create-0")
@@ -4018,7 +4052,7 @@ stateDiagram-v2
 | --- | --- | --- | --- |
 | <a id="casenotopen"></a>CaseNotOpen | `CaseNotOpen` | *пример:* [Предыдущая заявка открыта — отказ](scenarios.md#sc-close-previous-open) | [Finish](#finish), [Close](#close), [AttachUnit](#attachunit), [RenamePeriod](#renameperiod) |
 | <a id="reviewexists"></a>ReviewExists | `ReviewExists` | *пример:* [Вторую проверку той же заявки не начать](scenarios.md#sc-l66-start-review-twice) |  |
-| <a id="recordclosed"></a>RecordClosed | `RecordClosed` | Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab). | [FinishReview](#finishreview), [Rescore](#rescore), [Annotate](#annotate), [Finish](#finish), [Cancel](#cancel), [Open](#open), [AddTask](#addtask), [AddTaskTaken](#addtasktaken), [Remark](#remark), [Close](#close), [Plan](#plan), [Fork](#fork), [StartReview](#startreview), [RequestExtension](#requestextension), [SetKind](#setkind), [SetChannels](#setchannels), [Escalate](#escalate), [Split](#split), [SetDeadline](#setdeadline), [UpdateExtra](#updateextra), [Retitle](#retitle), [TakeCase](#takecase), [GiveCase](#givecase), [OpenTicket](#openticket), [Allocate](#allocate), [Remind](#remind), [ShiftDeadline](#shiftdeadline), [CloseTicket](#closeticket) |
+| <a id="recordclosed"></a>RecordClosed | `RecordClosed` | Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab). | [FinishReview](#finishreview), [Rescore](#rescore), [Annotate](#annotate), [Finish](#finish), [Cancel](#cancel), [AddTask](#addtask), [AddTaskTaken](#addtasktaken), [Remark](#remark), [Close](#close), [Plan](#plan), [Fork](#fork), [StartReview](#startreview), [RequestExtension](#requestextension), [SetKind](#setkind), [SetChannels](#setchannels), [Escalate](#escalate), [Split](#split), [SetDeadline](#setdeadline), [UpdateExtra](#updateextra), [Retitle](#retitle), [TakeCase](#takecase), [GiveCase](#givecase), [Allocate](#allocate), [Remind](#remind), [RemindLater](#remindlater), [ShiftDeadline](#shiftdeadline), [CloseTicket](#closeticket) |
 | <a id="duplicatecase"></a>DuplicateCase | `DuplicateCase` | *пример:* [Такая заявка подразделения уже есть — отказ (длинное имя индекса)](scenarios.md#sc-l34-duplicate) |  |
 | <a id="kindleveldown"></a>KindLevelDown | `KindLevelDown` | *пример:* [Ниже по уровню — нельзя](scenarios.md#sc-l50-kind-down) | [SetKind](#setkind) |
 | <a id="tooearlytoarchive"></a>TooEarlyToArchive | `TooEarlyToArchive` | *пример:* [Раньше 30 дней после закрытия — в архив нельзя](scenarios.md#sc-l47-too-early) | [Archive](#archive) |
@@ -4032,12 +4066,13 @@ stateDiagram-v2
 | <a id="labelcolorinvalid"></a>LabelColorInvalid | `LabelColorInvalid` | *пример:* [Цвет — из списка](scenarios.md#sc-label-create-color) | [CreateLabel](#createlabel), [Recolor](#recolor) |
 | <a id="notenough"></a>NotEnough | `NotEnough` | *пример:* [Один склад в обеих ролях — второй вызов видит изменения первого и отказывает](scenarios.md#sc-sim-factory-same-pool) | [Take](#take) |
 | <a id="nothingfree"></a>NothingFree | `NothingFree` | *пример:* [Вызванная отказала — сделки нет, склады не тронуты](scenarios.md#sc-sim-factory-invoke-refused) | [Take](#take) |
+| <a id="notallocated"></a>NotAllocated | `NotAllocated` | *пример:* [Нераспределённой заявке не напоминают](scenarios.md#sc-hours-remind-new) | [Remind](#remind), [RemindLater](#remindlater), [CloseTicket](#closeticket) |
 | <a id="tooearlytoremind"></a>TooEarlyToRemind | `TooEarlyToRemind` | *пример:* [Рано напоминать — выходные не в счёт (пятница 2 + понедельник 1)](scenarios.md#sc-hours-remind-early) | [Remind](#remind) |
 | <a id="alreadyallocated"></a>AlreadyAllocated | `AlreadyAllocated` | *пример:* [Распределённую заявку не распределить снова](scenarios.md#sc-hours-allocate-twice) | [Allocate](#allocate) |
-| <a id="notallocated"></a>NotAllocated | `NotAllocated` | *пример:* [Нераспределённой заявке не напоминают](scenarios.md#sc-hours-remind-new) | [Remind](#remind), [CloseTicket](#closeticket) |
-| <a id="lotisshipped"></a>LotIsShipped | `LotIsShipped` | *пример:* [Отгруженную партию не меняют](scenarios.md#sc-lot-shipped) | [CreateLot](#createlot), [SetMoisture](#setmoisture), [Ship](#ship) |
+| <a id="quiethours"></a>QuietHours | `QuietHours` | *пример:* [В 22:00 откладывать уже нельзя](scenarios.md#sc-hours-remind-later-quiet) | [RemindLater](#remindlater) |
+| <a id="lotisshipped"></a>LotIsShipped | `LotIsShipped` | *пример:* [Отгруженную партию не меняют](scenarios.md#sc-lot-shipped) | [SetMoisture](#setmoisture), [Ship](#ship) |
 | <a id="toolight"></a>TooLight | `TooLight` | *пример:* [Норма вагона меньше 1,00 т — отказ (ограничение ввода в сотых)](scenarios.md#sc-lot-create-too-light) | [CreateLot](#createlot), [Ship](#ship) |
-| <a id="meterissealed"></a>MeterIsSealed | `MeterIsSealed` | *пример:* [Опломбированный счётчик не снимают](scenarios.md#sc-meter-sealed) | [InstallMeter](#installmeter), [Read](#read), [Seal](#seal) |
+| <a id="meterissealed"></a>MeterIsSealed | `MeterIsSealed` | *пример:* [Опломбированный счётчик не снимают](scenarios.md#sc-meter-sealed) | [Read](#read), [Seal](#seal) |
 | <a id="toomuch"></a>TooMuch | `TooMuch` | *пример:* [Отрицательное показание при установке — отказ](scenarios.md#sc-meter-install-negative) | [InstallMeter](#installmeter), [Read](#read) |
 | <a id="dictionaryperiodinvalid"></a>DictionaryPeriodInvalid | `DictionaryPeriodInvalid` | У значения справочника «действует по» раньше, чем «действует с». | [Добавить значение](#createcasetype), [Исправить значение](#updatecasetype), [Исправить значение](#updatedictcasekind), [Исправить значение](#updatedictchannel) |
 | <a id="dictionarycodeinvalid"></a>DictionaryCodeInvalid | `DictionaryCodeInvalid` | Код значения справочника не подходит под формат. | [Добавить значение](#createcasetype) |

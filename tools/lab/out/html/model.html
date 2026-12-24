@@ -357,9 +357,11 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a href="#openticket" data-key="Ticket.OpenTicket" data-name="OpenTicket"><small>Команда · Обращение</small><b>OpenTicket</b><code>Ticket.OpenTicket</code></a>
 <a href="#allocate" data-key="Ticket.Allocate" data-name="Allocate"><small>Команда · Обращение</small><b>Allocate</b><code>Ticket.Allocate</code></a>
 <a href="#remind" data-key="Ticket.Remind" data-name="Remind"><small>Команда · Обращение</small><b>Remind</b><code>Ticket.Remind</code></a>
+<a href="#remindlater" data-key="Ticket.RemindLater" data-name="RemindLater"><small>Команда · Обращение</small><b>RemindLater</b><code>Ticket.RemindLater</code></a>
 <a href="#shiftdeadline" data-key="Ticket.ShiftDeadline" data-name="ShiftDeadline"><small>Команда · Обращение</small><b>ShiftDeadline</b><code>Ticket.ShiftDeadline</code></a>
 <a href="#closeticket" data-key="Ticket.CloseTicket" data-name="CloseTicket"><small>Команда · Обращение</small><b>CloseTicket</b><code>Ticket.CloseTicket</code></a>
 <a href="#staletickets" data-key="Ticket.StaleTickets" data-name="StaleTickets"><small>Представление · Обращение</small><b>StaleTickets</b><code>Ticket.StaleTickets</code></a>
+<a href="#allocatedon" data-key="Ticket.AllocatedOn" data-name="AllocatedOn"><small>Представление · Обращение</small><b>AllocatedOn</b><code>Ticket.AllocatedOn</code></a>
 <a href="#duewithin" data-key="Ticket.DueWithin" data-name="DueWithin"><small>Представление · Обращение</small><b>DueWithin</b><code>Ticket.DueWithin</code></a>
 <a href="#lot" data-key="Lot" data-name="Lot"><small>Агрегат</small><b>Lot</b><span>Партия груза: числа с фиксированной точкой — вес в сотых тонны (6000 = 60,00 т), влажность в десятых процента. Хранятся и считаются целыми: вес партии — вагоны × норма вагона (норма уже в сотых).</span></a>
 <a href="#createlot" data-key="Lot.CreateLot" data-name="CreateLot"><small>Команда · Lot</small><b>CreateLot</b><code>Lot.CreateLot</code></a>
@@ -682,8 +684,8 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="#ticket">17. Обращение</a><ul>
 <li><a href="#ticket-states">17.1. Статусы</a></li>
 <li><a href="#ticket-matrix">17.2. Что можно в каждом статусе</a></li>
-<li><a href="#ticket-commands">17.3. Команды</a>: <a href="#openticket">OpenTicket</a> · <a href="#allocate">Allocate</a> · <a href="#remind">Remind</a> · <a href="#shiftdeadline">ShiftDeadline</a> · <a href="#closeticket">CloseTicket</a></li>
-<li><a href="#ticket-views">17.4. Представления</a>: <a href="#staletickets">StaleTickets</a> · <a href="#duewithin">DueWithin</a></li>
+<li><a href="#ticket-commands">17.3. Команды</a>: <a href="#openticket">OpenTicket</a> · <a href="#allocate">Allocate</a> · <a href="#remind">Remind</a> · <a href="#remindlater">RemindLater</a> · <a href="#shiftdeadline">ShiftDeadline</a> · <a href="#closeticket">CloseTicket</a></li>
+<li><a href="#ticket-views">17.4. Представления</a>: <a href="#staletickets">StaleTickets</a> · <a href="#allocatedon">AllocatedOn</a> · <a href="#duewithin">DueWithin</a></li>
 <li><a href="#ticket-fields">17.5. Поля</a></li>
 </ul>
 </li>
@@ -2017,7 +2019,6 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>title</em> (строка), <em>unitId</em> (ссылка: unit, необязательное), <em>unitIds</em> (список: строка), <em>tags</em> (список: строка), <em>previousId</em> (строка, необязательное), <em>caseTypeCode</em> (ссылка: casetype, необязательное), <em>kind</em> (<a href="#casekind">CaseKind</a>), <em>inChannel</em> (<a href="#inchannel">InChannel</a>), <em>outChannel</em> (<a href="#outchannel">OutChannel</a>, необязательное).</li>
 <li><strong>Создаёт:</strong> «Заявка» в статусе «Open»; id — новый.</li>
-<li><strong>Отказ по статусу:</strong> «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
 <li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>unitId</code> ← <em>unitId</em>; <code>unitIds</code> ← <em>unitIds</em>; <code>tags</code> ← <em>tags</em>; <code>previousId</code> ← <em>previousId</em>; <code>caseTypeCode</code> ← <em>caseTypeCode</em>; <code>kind</code> ← <em>kind</em>; <code>inChannel</code> ← <em>inChannel</em>; <code>outChannel</code> ← <em>outChannel</em>; создаёт: link в статусе «Active» (<code>childCaseId</code> ← <code>id</code>, <code>parentCaseId</code> ← <code>previousId</code>) — если <code>previousId</code> указан.</li>
 <li><strong>События:</strong> <a href="#caseopened">CaseOpened</a>.</li>
 <li><strong>Где это видно:</strong><ul>
@@ -4190,7 +4191,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p><strong>Создание:</strong> <a href="#openticket">OpenTicket</a> → «New». Объявленный начальный статус (<code>@initial</code>) — «New».</p>
 <div class="states">
 <div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="New">New</option><option value="Allocated">Allocated</option><option value="Closed">Closed</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Clerk">Clerk</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="Ticket.OpenTicket">OpenTicket</option><option value="Ticket.Allocate">Allocate</option><option value="Ticket.CloseTicket">CloseTicket</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><button type="button">Сбросить</button><output></output></div>
-<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Ticket"><svg style="--fsm-width:210px" data-direction="TB" width="210" height="518" viewBox="0 0 210 518" role="group" aria-labelledby="fsm-Ticket-title"><title id="fsm-Ticket-title">Ticket · все переходы</title><defs><marker id="fsm-Ticket-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M105 58 L105 100 L105 142" marker-end="url(#fsm-Ticket-arrow)"/><path class="fsm-path" d="M105 217 L105 259 L105 301" marker-end="url(#fsm-Ticket-arrow)"/><path class="fsm-path" d="M105 359 L105 401 L105 443" marker-end="url(#fsm-Ticket-arrow)"/><g transform="translate(105 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(105 179.5)" class="fsm-node" data-state="New" data-keep="Ticket.ShiftDeadline"><title>New · Статус не меняют — ShiftDeadline</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">New</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Ticket-keep-0"><text class="minor" y="28.5">Без смены · 1</text></a></g><g transform="translate(105 330)" class="fsm-node" data-state="Allocated" data-keep="Ticket.Remind Ticket.ShiftDeadline"><title>Allocated · Статус не меняют — Remind, ShiftDeadline</title><rect x="-69" y="-29" width="138" height="58" rx="10"/><text y="-4">Allocated</text><a href="#fsm-Ticket-keep-1"><text class="minor" y="20">Без смены · 2</text></a></g><g transform="translate(105 471.5)" class="fsm-node final" data-state="Closed"><title>Closed</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">Closed</text><text class="minor" y="13.5">конечный</text></g><a href="#fsm-Ticket-create-0" data-branches="fsm-Ticket-create-0" aria-label="Создание → OpenTicket → New · подтверждено 1 из 1"><title>Создание → OpenTicket → New · подтверждено 1 из 1</title><rect x="18" y="79" width="174" height="42" rx="7"/><text x="105" y="96">OpenTicket</text><text class="share" x="105" y="112">подтверждено 1 из 1</text></a><a href="#fsm-Ticket-edge-0" data-branches="fsm-Ticket-edge-0" aria-label="New → Allocate → Allocated · подтверждено 1 из 1"><title>New → Allocate → Allocated · подтверждено 1 из 1</title><rect x="18" y="238" width="174" height="42" rx="7"/><text x="105" y="255">Allocate</text><text class="share" x="105" y="271">подтверждено 1 из 1</text></a><a href="#fsm-Ticket-edge-1" data-branches="fsm-Ticket-edge-1" aria-label="Allocated → CloseTicket → Closed · подтверждено 1 из 1"><title>Allocated → CloseTicket → Closed · подтверждено 1 из 1</title><rect x="18" y="380" width="174" height="42" rx="7"/><text x="105" y="397">CloseTicket</text><text class="share" x="105" y="413">подтверждено 1 из 1</text></a></svg></div>
+<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Ticket"><svg style="--fsm-width:210px" data-direction="TB" width="210" height="518" viewBox="0 0 210 518" role="group" aria-labelledby="fsm-Ticket-title"><title id="fsm-Ticket-title">Ticket · все переходы</title><defs><marker id="fsm-Ticket-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M105 58 L105 100 L105 142" marker-end="url(#fsm-Ticket-arrow)"/><path class="fsm-path" d="M105 217 L105 259 L105 301" marker-end="url(#fsm-Ticket-arrow)"/><path class="fsm-path" d="M105 359 L105 401 L105 443" marker-end="url(#fsm-Ticket-arrow)"/><g transform="translate(105 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(105 179.5)" class="fsm-node" data-state="New" data-keep="Ticket.ShiftDeadline"><title>New · Статус не меняют — ShiftDeadline</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">New</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Ticket-keep-0"><text class="minor" y="28.5">Без смены · 1</text></a></g><g transform="translate(105 330)" class="fsm-node" data-state="Allocated" data-keep="Ticket.Remind Ticket.RemindLater Ticket.ShiftDeadline"><title>Allocated · Статус не меняют — Remind, RemindLater, ShiftDeadline</title><rect x="-69" y="-29" width="138" height="58" rx="10"/><text y="-4">Allocated</text><a href="#fsm-Ticket-keep-1"><text class="minor" y="20">Без смены · 3</text></a></g><g transform="translate(105 471.5)" class="fsm-node final" data-state="Closed"><title>Closed</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">Closed</text><text class="minor" y="13.5">конечный</text></g><a href="#fsm-Ticket-create-0" data-branches="fsm-Ticket-create-0" aria-label="Создание → OpenTicket → New · подтверждено 1 из 1"><title>Создание → OpenTicket → New · подтверждено 1 из 1</title><rect x="18" y="79" width="174" height="42" rx="7"/><text x="105" y="96">OpenTicket</text><text class="share" x="105" y="112">подтверждено 1 из 1</text></a><a href="#fsm-Ticket-edge-0" data-branches="fsm-Ticket-edge-0" aria-label="New → Allocate → Allocated · подтверждено 1 из 1"><title>New → Allocate → Allocated · подтверждено 1 из 1</title><rect x="18" y="238" width="174" height="42" rx="7"/><text x="105" y="255">Allocate</text><text class="share" x="105" y="271">подтверждено 1 из 1</text></a><a href="#fsm-Ticket-edge-1" data-branches="fsm-Ticket-edge-1" aria-label="Allocated → CloseTicket → Closed · подтверждено 1 из 1"><title>Allocated → CloseTicket → Closed · подтверждено 1 из 1</title><rect x="18" y="380" width="174" height="42" rx="7"/><text x="105" y="397">CloseTicket</text><text class="share" x="105" y="413">подтверждено 1 из 1</text></a></svg></div>
 <p class="note">Выберите действие на схеме, чтобы увидеть условия перехода. Под действием — сколько вариантов этой стрелки (веток и команд) подтверждено сценариями: «подтверждено 1 из 3» — пример есть у одного из трёх; стрелка без примеров обведена пунктиром.</p>
 <details class="from"><summary>Как появляется запись</summary>
 <figure class="lane" id="fsm-Ticket-create-0" data-from="@start" data-to="New" data-op="Ticket.OpenTicket" data-roles="Clerk" tabindex="-1"><figcaption><a href="#openticket">Новая запись → OpenTicket → New</a></figcaption><p>Кто может выполнить — Clerk</p><div class="witness"><p>Подтверждено сценариями · 6</p><p>Роли в примерах — Clerk</p><ul><li><a href="scenarios.html#sc-hours-open">Срок — 36 рабочих часов с пятницы 15:00 — вторник 03:00; краткое наименование без формы собственности и кавычек</a>: Clerk</li><li><a href="scenarios.html#sc-hours-open-end-of-day">Срок ровно на конце рабочего дня — 24:00 пятницы, а не понедельник; кавычки &quot;…&quot; тоже убираются</a>: Clerk</li><li><a href="scenarios.html#sc-hours-open-weekend">Открыто в субботу — отсчёт с 00:00 понедельника</a>: Clerk</li><li><a href="scenarios.html#sc-hours-open-holiday">Праздник (04.11) — ноль часов</a>: Clerk</li><li><a href="scenarios.html#sc-hours-open-workday-saturday">Рабочая суббота — сутки рабочих часов</a>: Clerk</li><li><a href="scenarios.html#sc-hours-open-new-year">Через Новый год — календари двух лет</a>: Clerk</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 6</summary><ul><li><a href="scenarios.html#sc-hours-open">Срок — 36 рабочих часов с пятницы 15:00 — вторник 03:00; краткое наименование без формы собственности и кавычек</a></li><li><a href="scenarios.html#sc-hours-open-end-of-day">Срок ровно на конце рабочего дня — 24:00 пятницы, а не понедельник; кавычки &quot;…&quot; тоже убираются</a></li><li><a href="scenarios.html#sc-hours-open-weekend">Открыто в субботу — отсчёт с 00:00 понедельника</a></li><li><a href="scenarios.html#sc-hours-open-holiday">Праздник (04.11) — ноль часов</a></li><li><a href="scenarios.html#sc-hours-open-workday-saturday">Рабочая суббота — сутки рабочих часов</a></li><li><a href="scenarios.html#sc-hours-open-new-year">Через Новый год — календари двух лет</a></li></ul></details></figure>
@@ -4201,12 +4202,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details>
 <details class="from"><summary>Из статуса «Allocated» <span class="note">переходов: 1</span></summary>
 <figure class="lane" id="fsm-Ticket-edge-1" data-from="Allocated" data-to="Closed" data-op="Ticket.CloseTicket" data-roles="Clerk" tabindex="-1"><figcaption><a href="#closeticket">Allocated → CloseTicket → Closed</a></figcaption><p>Кто может выполнить — Clerk</p><div class="witness"><p>Подтверждено сценариями · 1</p><p>Роли в примерах — Clerk</p><ul><li><a href="scenarios.html#sc-hours-close">Закрыто — рабочих часов в работе (пятница 9 + понедельник 24 + вторник 3, неполный час не в счёт)</a>: Clerk</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 1</summary><ul><li><a href="scenarios.html#sc-hours-close">Закрыто — рабочих часов в работе (пятница 9 + понедельник 24 + вторник 3, неполный час не в счёт)</a></li></ul></details></figure>
-<p id="fsm-Ticket-keep-1" class="note">Статус не меняют: <a href="#remind">Remind</a>, <a href="#shiftdeadline">ShiftDeadline</a>.</p>
+<p id="fsm-Ticket-keep-1" class="note">Статус не меняют: <a href="#remind">Remind</a>, <a href="#remindlater">RemindLater</a>, <a href="#shiftdeadline">ShiftDeadline</a>.</p>
 </details>
 <details class="from"><summary>Из статуса «Closed» — конечный <span class="note">переходов нет</span></summary>
 </details>
 </div>
-<p>Не меняют статус: <a href="#remind">Remind</a>.</p>
+<p>Не меняют статус: <a href="#remind">Remind</a>, <a href="#remindlater">RemindLater</a>.</p>
 <details><summary>Переходы списком</summary><p><strong>Создание</strong></p>
 <div class="table"><table>
 <thead>
@@ -4263,7 +4264,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>Точки анализа: объявленный начальный «New»; <a href="#openticket">OpenTicket</a> → «New».</li>
 <li>От создания достижимы все статусы: «New», «Allocated», «Closed».</li>
 <li>Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.</li>
-<li>Условия зависят от данных и разобраны не полностью у <a href="#remind">Remind</a>: их ветки остаются в графе, переход возможен, но не доказан.</li>
+<li>Условия зависят от данных и разобраны не полностью у <a href="#remind">Remind</a>, <a href="#remindlater">RemindLater</a>: их ветки остаются в графе, переход возможен, но не доказан.</li>
 <li>Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.</li>
 </ul>
 <h3 id="ticket-matrix"><a id="17-2-что-можно-в-каждом-статусе"></a>17.2. Что можно в каждом статусе</h3>
@@ -4273,6 +4274,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <th>Статус</th>
 <th><a href="#allocate">Allocate</a></th>
 <th><a href="#remind">Remind</a></th>
+<th><a href="#remindlater">RemindLater</a></th>
 <th><a href="#shiftdeadline">ShiftDeadline</a></th>
 <th><a href="#closeticket">CloseTicket</a></th>
 </tr>
@@ -4280,19 +4282,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <tbody><tr>
 <td>New</td>
 <td>→ Allocated</td>
-<td>✗ NotAllocated</td>
+<td>✗ NotAllocated (по умолчанию)</td>
+<td>✗ NotAllocated (по умолчанию)</td>
 <td>✓</td>
-<td>✗ NotAllocated</td>
+<td>✗ NotAllocated (по умолчанию)</td>
 </tr>
 <tr>
 <td>Allocated</td>
-<td>✗ AlreadyAllocated</td>
+<td>✗ AlreadyAllocated (по умолчанию)</td>
+<td>✓</td>
 <td>✓</td>
 <td>✓</td>
 <td>→ Closed</td>
 </tr>
 <tr>
 <td>Closed</td>
+<td>✗ RecordClosed (конечный)</td>
 <td>✗ RecordClosed (конечный)</td>
 <td>✗ RecordClosed (конечный)</td>
 <td>✗ RecordClosed (конечный)</td>
@@ -4307,7 +4312,6 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>name</em> (строка), <em>hours</em> (целое).</li>
 <li><strong>Создаёт:</strong> «Обращение» в статусе «New»; id — новый.</li>
-<li><strong>Отказ по статусу:</strong> «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
 <li><strong>Меняет:</strong> <code>наименование</code> ← <em>name</em>; <code>краткое наименование</code> ← <em>name</em> без <code>^(ООО|АО|ПАО|ОАО)[ ]*</code> без <code>[«»&quot;]</code> без пробелов по краям; <code>срок</code> ← now + <em>hours</em> рабочих часов.</li>
 <li><strong>Где это видно:</strong><ul>
 <li>переходы: <a href="#fsm-Ticket-create-0">создание → New</a></li>
@@ -4321,7 +4325,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Когда:</strong> «New» → «Allocated».</li>
-<li><strong>Отказ по статусу:</strong> «Allocated» — <a href="#alreadyallocated">AlreadyAllocated</a>; «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
+<li><strong>Отказ по статусу:</strong> «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные); в остальных статусах — <a href="#alreadyallocated">AlreadyAllocated</a>.</li>
 <li><strong>Меняет:</strong> <code>выделено</code> ← now; <code>напомнено</code> ← now.</li>
 <li><strong>Где это видно:</strong><ul>
 <li>переходы: <a href="#fsm-Ticket-edge-0">New → Allocated</a></li>
@@ -4335,7 +4339,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <ul>
 <li><strong>Кто:</strong> система.</li>
 <li><strong>Когда:</strong> «Allocated» — статус не меняется.</li>
-<li><strong>Отказ по статусу:</strong> «New» — <a href="#notallocated">NotAllocated</a>; «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
+<li><strong>Отказ по статусу:</strong> «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные); в остальных статусах — <a href="#notallocated">NotAllocated</a>.</li>
 <li><strong>Проверки:</strong><ol>
 <li><code>напомнено</code> указан <strong>и</strong> рабочих часов с <code>напомнено</code> по now ≥ 4 — иначе <a href="#tooearlytoremind">TooEarlyToRemind</a> · <a href="#evidence-ticket-remind-guard-tooearlytoremind">Сценарии</a></li>
 </ol>
@@ -4362,6 +4366,38 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
+</details><h4 id="remindlater">RemindLater</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>minutes</em> (целое).</li>
+<li><strong>Когда:</strong> «Allocated» — статус не меняется.</li>
+<li><strong>Отказ по статусу:</strong> «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные); в остальных статусах — <a href="#notallocated">NotAllocated</a>.</li>
+<li><strong>Проверки:</strong><ol>
+<li>now с 07:00 до 22:00 дня date(now) — иначе <a href="#quiethours">QuietHours</a> · <a href="#evidence-ticket-remindlater-guard-quiethours">Сценарии</a></li>
+</ol>
+</li>
+<li><strong>Меняет:</strong> <code>напомнено</code> ← now + <em>minutes</em> мин..</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-ticket-reminded_at"><code>ticket.reminded_at</code></a></li>
+</ul>
+</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-hours-remind-later">Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-hours-remind-later-quiet">В 22:00 откладывать уже нельзя</a> (QuietHours) · <a href="scenarios.html#sc-hours-remind-later-new">Откладывать напоминание у невыделенного обращения — отказ по умолчанию</a> (NotAllocated)</li>
+</ul>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-ticket-remindlater-guard-quiethours"></a><a id="evidence-ticket-remindlater-guard-0"></a><strong>now &gt;= atTime(date(now), &#39;07:00&#39;) &amp;&amp; now &lt; atTime(date(now), &#39;22:00&#39;) → QuietHours</strong><ul>
+<li><strong>Условие выполнено · 1</strong><ul>
+<li><a href="scenarios.html#sc-hours-remind-later">Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-hours-remind-later-quiet">В 22:00 откладывать уже нельзя</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
 </details><h4 id="shiftdeadline">ShiftDeadline</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -4383,7 +4419,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Когда:</strong> «Allocated» → «Closed».</li>
-<li><strong>Отказ по статусу:</strong> «New» — <a href="#notallocated">NotAllocated</a>; «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные).</li>
+<li><strong>Отказ по статусу:</strong> «Closed» — <a href="#recordclosed">RecordClosed</a> (конечные); в остальных статусах — <a href="#notallocated">NotAllocated</a>.</li>
 <li><strong>Меняет:</strong> <code>рабочих часов в работе</code> ← если <code>выделено</code> указан, то рабочих часов с <code>выделено</code> по now, иначе 0.</li>
 <li><strong>Где это видно:</strong><ul>
 <li>переходы: <a href="#fsm-Ticket-edge-1">Allocated → Closed</a></li>
@@ -4402,6 +4438,14 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Порядок:</strong> <code>id</code>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-hours-stale">Сигнал — сутки рабочего времени с выделения (выходные не в счёт)</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-hours-stale-no-calendar">Сигнал без календаря года — отказ</a> (NoWorkCalendar)</li>
+</ul>
+<h4 id="allocatedon">AllocatedOn</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>day</em> (дата).</li>
+<li><strong>Показывает:</strong> обращение, где <code>выделено</code> указан <strong>и</strong> <code>выделено</code> ≥ начало дня <em>day</em> <strong>и</strong> <code>выделено</code> ≤ endOfDay(<em>day</em>).</li>
+<li><strong>Порядок:</strong> <code>id</code>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-hours-allocated-on">Выделено за день — границы суток по поясу проекта</a></li>
 </ul>
 <h4 id="duewithin">DueWithin</h4>
 <ul>
@@ -4572,7 +4616,6 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><strong>Создаёт:</strong> «Lot» в статусе «Open»; id — новый.</li>
-<li><strong>Отказ по статусу:</strong> «Shipped» — <a href="#lotisshipped">LotIsShipped</a> (конечные).</li>
 <li><strong>Расчёт</strong> (по состоянию до команды)<strong>:</strong><ul>
 <li><a id="let-lot-createlot-weight"></a>вес партии (т) = <em>wagons</em> × <em>norm</em></li>
 </ul>
@@ -4854,7 +4897,6 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><strong>Создаёт:</strong> «Meter» в статусе «Active»; id — новый.</li>
-<li><strong>Отказ по статусу:</strong> «Sealed» — <a href="#meterissealed">MeterIsSealed</a> (конечные).</li>
 <li><strong>Меняет:</strong> <code>номер прибора</code> ← <em>serial</em>; <code>показание</code> ← <em>reading</em>; <code>тариф (с сотыми)</code> ← <em>tariff</em>; <code>отметки</code> ← пусто; <code>шаг</code> ← 1.</li>
 <li><strong>Где это видно:</strong><ul>
 <li>переходы: <a href="#fsm-Meter-create-0">создание → Active</a></li>
@@ -5573,7 +5615,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="recordclosed"></a>RecordClosed</td>
 <td><code>RecordClosed</code></td>
 <td>Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab).</td>
-<td><a href="#finishreview">FinishReview</a>, <a href="#rescore">Rescore</a>, <a href="#annotate">Annotate</a>, <a href="#finish">Finish</a>, <a href="#cancel">Cancel</a>, <a href="#open">Open</a>, <a href="#addtask">AddTask</a>, <a href="#addtasktaken">AddTaskTaken</a>, <a href="#remark">Remark</a>, <a href="#close">Close</a>, <a href="#plan">Plan</a>, <a href="#fork">Fork</a>, <a href="#startreview">StartReview</a>, <a href="#requestextension">RequestExtension</a>, <a href="#setkind">SetKind</a>, <a href="#setchannels">SetChannels</a>, <a href="#escalate">Escalate</a>, <a href="#split">Split</a>, <a href="#setdeadline">SetDeadline</a>, <a href="#updateextra">UpdateExtra</a>, <a href="#retitle">Retitle</a>, <a href="#takecase">TakeCase</a>, <a href="#givecase">GiveCase</a>, <a href="#openticket">OpenTicket</a>, <a href="#allocate">Allocate</a>, <a href="#remind">Remind</a>, <a href="#shiftdeadline">ShiftDeadline</a>, <a href="#closeticket">CloseTicket</a></td>
+<td><a href="#finishreview">FinishReview</a>, <a href="#rescore">Rescore</a>, <a href="#annotate">Annotate</a>, <a href="#finish">Finish</a>, <a href="#cancel">Cancel</a>, <a href="#addtask">AddTask</a>, <a href="#addtasktaken">AddTaskTaken</a>, <a href="#remark">Remark</a>, <a href="#close">Close</a>, <a href="#plan">Plan</a>, <a href="#fork">Fork</a>, <a href="#startreview">StartReview</a>, <a href="#requestextension">RequestExtension</a>, <a href="#setkind">SetKind</a>, <a href="#setchannels">SetChannels</a>, <a href="#escalate">Escalate</a>, <a href="#split">Split</a>, <a href="#setdeadline">SetDeadline</a>, <a href="#updateextra">UpdateExtra</a>, <a href="#retitle">Retitle</a>, <a href="#takecase">TakeCase</a>, <a href="#givecase">GiveCase</a>, <a href="#allocate">Allocate</a>, <a href="#remind">Remind</a>, <a href="#remindlater">RemindLater</a>, <a href="#shiftdeadline">ShiftDeadline</a>, <a href="#closeticket">CloseTicket</a></td>
 </tr>
 <tr>
 <td><a id="duplicatecase"></a>DuplicateCase</td>
@@ -5654,6 +5696,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a href="#take">Take</a></td>
 </tr>
 <tr>
+<td><a id="notallocated"></a>NotAllocated</td>
+<td><code>NotAllocated</code></td>
+<td><em>пример:</em> <a href="scenarios.html#sc-hours-remind-new">Нераспределённой заявке не напоминают</a></td>
+<td><a href="#remind">Remind</a>, <a href="#remindlater">RemindLater</a>, <a href="#closeticket">CloseTicket</a></td>
+</tr>
+<tr>
 <td><a id="tooearlytoremind"></a>TooEarlyToRemind</td>
 <td><code>TooEarlyToRemind</code></td>
 <td><em>пример:</em> <a href="scenarios.html#sc-hours-remind-early">Рано напоминать — выходные не в счёт (пятница 2 + понедельник 1)</a></td>
@@ -5666,16 +5714,16 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a href="#allocate">Allocate</a></td>
 </tr>
 <tr>
-<td><a id="notallocated"></a>NotAllocated</td>
-<td><code>NotAllocated</code></td>
-<td><em>пример:</em> <a href="scenarios.html#sc-hours-remind-new">Нераспределённой заявке не напоминают</a></td>
-<td><a href="#remind">Remind</a>, <a href="#closeticket">CloseTicket</a></td>
+<td><a id="quiethours"></a>QuietHours</td>
+<td><code>QuietHours</code></td>
+<td><em>пример:</em> <a href="scenarios.html#sc-hours-remind-later-quiet">В 22:00 откладывать уже нельзя</a></td>
+<td><a href="#remindlater">RemindLater</a></td>
 </tr>
 <tr>
 <td><a id="lotisshipped"></a>LotIsShipped</td>
 <td><code>LotIsShipped</code></td>
 <td><em>пример:</em> <a href="scenarios.html#sc-lot-shipped">Отгруженную партию не меняют</a></td>
-<td><a href="#createlot">CreateLot</a>, <a href="#setmoisture">SetMoisture</a>, <a href="#ship">Ship</a></td>
+<td><a href="#setmoisture">SetMoisture</a>, <a href="#ship">Ship</a></td>
 </tr>
 <tr>
 <td><a id="toolight"></a>TooLight</td>
@@ -5687,7 +5735,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="meterissealed"></a>MeterIsSealed</td>
 <td><code>MeterIsSealed</code></td>
 <td><em>пример:</em> <a href="scenarios.html#sc-meter-sealed">Опломбированный счётчик не снимают</a></td>
-<td><a href="#installmeter">InstallMeter</a>, <a href="#read">Read</a>, <a href="#seal">Seal</a></td>
+<td><a href="#read">Read</a>, <a href="#seal">Seal</a></td>
 </tr>
 <tr>
 <td><a id="toomuch"></a>TooMuch</td>

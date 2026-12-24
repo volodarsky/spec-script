@@ -39,6 +39,11 @@ func (e *DomainError) Is(target error) bool {
 // With — та же ошибка с пояснением.
 func (e *DomainError) With(detail string) error { return &DomainError{Code: e.Code, Detail: detail} }
 
+// PortMissing — ошибка команды, эффект которой модель оставила impl/, а реализации нет.
+func PortMissing(port, field string) error {
+	return fmt.Errorf("порт %s не реализован: задайте %s в impl/ (Effects)", port, field)
+}
+
 // ErrRulesMissing — модель вызывает внешнее правило (@externalRule), а реализации нет: Effects.Rules не задан в impl/.
 var ErrRulesMissing = errors.New("внешние правила модели не реализованы: задайте Effects.Rules в impl/")
 

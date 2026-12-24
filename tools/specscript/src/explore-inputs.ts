@@ -6,7 +6,8 @@
 import { conditionAxes, type ConditionTrees } from './analyze-conditions.ts';
 import { expressionIndex } from './expr-scope.ts';
 import { canonInt, precisionEdges } from './bigint.ts';
-import { scenarioRange, type Command, type Dict, type IR } from './lib.ts';
+import { atTime, dateOf, scenarioRange, type Command, type Dict, type IR } from './lib.ts';
+import { HHMM } from './cel-typed.ts';
 import type { World } from './simulator/simulator.ts';
 
 export type Action = { args: Dict; actor: string; as?: string; at?: string };
@@ -145,6 +146,10 @@ export function stepVariations(ir: IR, type: string, name: string, ctx: StepCont
       const point = a === 'now' ? base - Number(n) * MIN : base + Number(n) * MIN;   // minutesBetween(a, b) = b − a
       for (const d of [-1, 0, 1]) moved(point + d * MIN, `граница ${m[0]}`);
     }
+    // время суток: atTime(…, "07:00") и начало дня — в тот же день, сама граница и секунда до неё
+    const day = dateOf(ctx.action.at), clocks = [...text.matchAll(/["'](\d\d:\d\d)["']/g)].map(m => m[1]).filter(t => HHMM.test(t));
+    if (/\bstartOfDay\(/.test(text)) clocks.push('00:00');
+    if (/\b(atTime|startOfDay)\(/.test(text)) for (const t of new Set(clocks)) for (const d of [-1000, 0]) moved(Date.parse(atTime(day, t)) + d, `граница ${t}`);
     if (Number.isFinite(at)) { moved(at - MIN, 'на минуту раньше'); moved(at + MIN, 'на минуту позже'); }
   }
 

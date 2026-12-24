@@ -6,7 +6,7 @@
 // Запуск: node src/render-model.ts   (после npm run ir)
 
 import { readdirSync, writeFileSync } from 'node:fs';
-import { loadIR, loadScenarios, branchesOf, agentParams, eachesOf, type Scenario, createsOf } from './lib.ts';
+import { loadIR, loadScenarios, branchesOf, agentParams, eachesOf, type Scenario, createsOf, sharedRefusals } from './lib.ts';
 import { celText, type CelCtx } from './cel-text.ts';
 import { parse as celParse } from '@marcbachmann/cel-js';
 import { branchEmissions, eventFieldSources } from './events.ts';
@@ -319,7 +319,7 @@ function statusSections(name: string, a: any) {
   const cellText = (s: string, cn: string) => {
     const c = g.cells[s][cn];
     if (c.kind === 'undecided') return '**?**';
-    if (c.kind !== 'transition') return `✗ ${errL(c.error)}${c.kind === 'terminal' ? ' (конечный)' : ''}`;
+    if (c.kind !== 'transition') return `✗ ${errL(c.error)}${c.kind === 'terminal' ? ' (конечный)' : c.kind === 'otherwise' ? ' (по умолчанию)' : ''}`;
     if (!c.ways.length) return '— нет подходящей ветки';
     const to = outcomes(s, c);
     if (to.length === 1 && to[0] === s) return c.ways.some(w => w.to === s) ? `↻ ${stateL(a, s)}` : '✓';
@@ -405,8 +405,7 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
     else if (one) li.push(`**Когда:** ${states(a, c.from)}${bs[0].to ? ` → «${stateL(a, bs[0].to)}»` : ' — статус не меняется'}.`);
     else li.push(`**Когда:** ${states(a, c.from)}.`);
     const refusals = Object.entries<string>(c.forbidden ?? {}).map(([s, e]) => `«${stateL(a, s)}» — ${errLink(e)}`);
-    const termRest = a.terminalError ? a.terminal.filter((t: string) => !c.from.includes(t) && !c.forbidden?.[t]) : [];
-    if (termRest.length) refusals.push(`${states(a, termRest)} — ${errLink(a.terminalError)} (конечные)`);
+    for (const r of sharedRefusals(a, cn)) refusals.push(`${r.kind === 'terminal' ? states(a, r.states) : 'в остальных статусах'} — ${errLink(r.error)}${r.kind === 'terminal' ? ' (конечные)' : ''}`);
     if (refusals.length) li.push(`**Отказ по статусу:** ${refusals.join('; ')}.`);
     // значения команды (@let): один раз, до проверок — в них и дальше они по названию со ссылкой сюда
     const lets = commandLets(ir, name, cn);
@@ -609,7 +608,7 @@ for (const [an, a] of Object.entries<any>(ir.aggregates))
   for (const [cn, c] of Object.entries<any>(a.commands)) {
     for (const e of Object.values<string>(c.forbidden ?? {})) add(e, `${an}.${cn}`);
     for (const g of c.guards ?? []) add(g.error, `${an}.${cn}`);
-    if (a.terminalError && a.terminal.some((t: string) => !c.from.includes(t) && !c.forbidden?.[t])) add(a.terminalError, `${an}.${cn}`);
+    for (const r of sharedRefusals(a, cn)) add(r.error, `${an}.${cn}`);
   }
 for (const [an, a] of Object.entries<any>(ir.aggregates))
   for (const [vn, v] of Object.entries<any>(a.views ?? {}))

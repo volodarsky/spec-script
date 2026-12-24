@@ -20,8 +20,8 @@ if err == nil {
 }
 ```
 
-- **События** из outbox доставляет один `pg.Relay`: в Kafka (`events.broker: kafka` и заданы брокеры), иначе — обработчикам
-  `Options.Subscribers`; ни того ни другого — события копятся в outbox (предупреждение в логе).
+- **События** из outbox доставляет один `pg.Relay`: в Kafka (`events.broker: kafka` и заданы брокеры) и обработчикам
+  `Options.Subscribers`, при Kafka — [после подтверждения брокера](events.md#kafka-и-обработчики-вместе); ни того ни другого — события копятся в outbox (предупреждение в логе).
 - **Вход:** `Options.Actor` — свой (сессия в cookie, `api.actor: session`); нет — схемы `api.auth`; нет и их — заголовки
   X-Actor (предупреждение: сервис только за шлюзом).
 
@@ -32,6 +32,31 @@ if err == nil {
 Своя точка запуска — `project.app: false`: `go/app` не генерируется (если был — `zz_*` удаляются), сервис собирается из
 своего `main`; `verify` перестаёт проверять каталог `app`. Остальные пакеты (`domain`, `pg`, `api`, `kafka`) генерируются
 как обычно.
+
+## Подключение к Kafka
+
+С 1.42.0 вход и шифрование задаются переменными (здесь `project.envPrefix: VET`):
+
+| Переменная | Значение |
+| --- | --- |
+| `VET_KAFKA_BROKERS` | адреса через запятую |
+| `VET_KAFKA_SASL_MECHANISM` | `PLAIN`, `SCRAM-SHA-256` или `SCRAM-SHA-512`; нет — без входа |
+| `VET_KAFKA_SASL_USERNAME`, `VET_KAFKA_SASL_PASSWORD` | имя и пароль; обязательны вместе с механизмом |
+| `VET_KAFKA_TLS` | `true` — шифрование, корневые сертификаты системные |
+| `VET_KAFKA_TLS_CA` | файл PEM со своим корневым сертификатом; включает TLS |
+
+Неверное сочетание — ошибка запуска с именем переменной, пароль в неё не попадает. `PLAIN` без TLS передаёт пароль открыто:
+включайте их вместе.
+
+Для остального (сертификат клиента, сроки, сжатие) — свой клиент. `kafkart.NewClient` берёт настройки из переменных и добавляет ваши:
+
+```go
+app.Options{
+	KafkaClient: func(cfg app.Config) (*kgo.Client, error) {
+		return kafkart.NewClient(cfg.Kafka, kgo.ProducerBatchCompression(kgo.ZstdCompression()))
+	},
+}
+```
 
 ## Префикс API, экраны и обёртка
 

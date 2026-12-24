@@ -1091,7 +1091,6 @@ stateDiagram-v2
    - *name* (строка; без пробелов по краям): не пусто — иначе [NameEmpty](#nameempty)
    - *position* ([Должность](#position))
 - **Создаёт:** «Сотрудник» в статусе «работает»; id — *employeeId*.
-- **Отказ по статусу:** «уволен» — [StaffIsDismissed](#staffisdismissed) (конечные).
 - **Меняет:** `ФИО` ← *name*; `должность` ← *position*.
 - **События:** [Сотрудник принят](#staffhired).
 - **Где это видно:**
@@ -3377,7 +3376,6 @@ stateDiagram-v2
    - *startsAt* (момент (дата и время))
    - *reason* (строка; без пробелов по краям): не пусто — иначе [ReasonEmpty](#reasonempty)
 - **Создаёт:** «Запись на приём» в статусе «заявка»; id — новый.
-- **Отказ по статусу:** «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Проверки:**
    1. *ownerId* = **тот, кто выполняет** — иначе [NotYourRecord](#notyourrecord) · [Сценарии](#evidence-appointment-request-guard-notyourrecord)
    2. `petId.владелец` = *ownerId* — иначе [NotYourPet](#notyourpet) · [Сценарии](#evidence-appointment-request-guard-notyourpet)
@@ -3508,7 +3506,6 @@ stateDiagram-v2
    - *startsAt* (момент (дата и время))
    - *reason* (строка; без пробелов по краям): не пусто — иначе [ReasonEmpty](#reasonempty)
 - **Создаёт:** «Запись на приём» в статусе «подтверждена»; id — новый.
-- **Отказ по статусу:** «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Проверки:**
    1. **тот, кто выполняет** ∈ `clinicId.администраторы регистратуры` — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-appointment-book-guard-notclinicstaff)
    2. `petId.владелец` = *ownerId* — иначе [NotYourPet](#notyourpet) · [Сценарии](#evidence-appointment-book-guard-notyourpet)
@@ -3611,7 +3608,6 @@ stateDiagram-v2
    - *vetId* (ссылка: сотрудник)
    - *reason* (строка; без пробелов по краям): не пусто — иначе [ReasonEmpty](#reasonempty)
 - **Создаёт:** «Запись на приём» в статусе «пришёл»; id — новый.
-- **Отказ по статусу:** «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Проверки:**
    1. **тот, кто выполняет** ∈ `clinicId.администраторы регистратуры` — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-appointment-walkin-guard-notclinicstaff)
    2. `petId.владелец` = *ownerId* — иначе [NotYourPet](#notyourpet) · [Сценарии](#evidence-appointment-walkin-guard-notyourpet)
@@ -4864,7 +4860,7 @@ stateDiagram-v2
 
 | Ошибка | В коде | Описание | Где |
 | --- | --- | --- | --- |
-| <a id="staffisdismissed"></a>StaffIsDismissed | `StaffIsDismissed` | Уволенного не меняют: если человек вернулся — его принимают заново. | [Принять на работу](#hire), [Сменить должность](#changeposition), [Уволить](#dismiss) |
+| <a id="staffisdismissed"></a>StaffIsDismissed | `StaffIsDismissed` | Уволенного не меняют: если человек вернулся — его принимают заново. | [Сменить должность](#changeposition), [Уволить](#dismiss) |
 | <a id="employeeidinvalid"></a>EmployeeIdInvalid | `EmployeeIdInvalid` | *пример:* [Табельный номер — 4–8 цифр](scenarios.md#sc-staff-hire-id) | [Принять на работу](#hire) |
 | <a id="nameempty"></a>NameEmpty | `NameEmpty` | Имя не указано. | [Принять на работу](#hire), [Зарегистрировать владельца](#register), [Изменить контакты](#updatecontacts), [Завести питомца](#addpet), [Изменить сведения](#updatepet), [Добавить аллергию](#addallergy), [Открыть филиал](#openclinic), [Изменить сведения](#updateinfo) |
 | <a id="appointmentnumbertaken"></a>AppointmentNumberTaken | `AppointmentNumberTaken` |  |  |
@@ -4875,7 +4871,7 @@ stateDiagram-v2
 | <a id="invoiceclosed"></a>InvoiceClosed | `InvoiceClosed` | Счёт отменён или возвращён — он больше не меняется. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance), [Отменить счёт](#cancelinvoice), [Вернуть оплату](#refund) |
 | <a id="visitclosed"></a>VisitClosed | `VisitClosed` | Приём завершён — он больше не меняется. | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), [Завершить приём](#complete) |
 | <a id="vaccinationrenewed"></a>VaccinationRenewed | `VaccinationRenewed` | Прививку заменила новая — она больше не меняется. | [Напомнить за неделю](#remindsoon), [Напомнить в срок](#reminddue), [Отметить просрочку](#markoverdue), [Заменить новой](#renew) |
-| <a id="appointmentclosed"></a>AppointmentClosed | `AppointmentClosed` | Запись завершена, отменена или питомец не пришёл — она больше не меняется. | [Записаться](#request), [Записать](#book), [Принять без записи](#walkin), [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), [Напомнить](#remind), [Отметить неявку](#marknoshow), [Отменить неподтверждённую](#expirerequest), [Начать приём](#startvisit), [Завершить: приём окончен](#completevisit), [Отменить: питомец умер](#cancelfordeceased) |
+| <a id="appointmentclosed"></a>AppointmentClosed | `AppointmentClosed` | Запись завершена, отменена или питомец не пришёл — она больше не меняется. | [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), [Напомнить](#remind), [Отметить неявку](#marknoshow), [Отменить неподтверждённую](#expirerequest), [Начать приём](#startvisit), [Завершить: приём окончен](#completevisit), [Отменить: питомец умер](#cancelfordeceased) |
 | <a id="slottaken"></a>SlotTaken | `SlotTaken` | У врача на это время уже есть запись. |  |
 | <a id="cliniccodeinvalid"></a>ClinicCodeInvalid | `ClinicCodeInvalid` | *пример:* [Код филиала — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-clinic-open-code-invalid) | [Открыть филиал](#openclinic) |
 | <a id="staffnotactive"></a>StaffNotActive | `StaffNotActive` | *пример:* [Уволенного в персонал не включить](scenarios.md#sc-clinic-assign-dismissed) | [Включить в персонал](#assignstaff) |

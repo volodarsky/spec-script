@@ -92,6 +92,12 @@ func (r ticketRepo) StaleTickets(ctx context.Context, q domain.StaleTicketsQuery
 	return xs, false, err
 }
 
+// AllocatedOn: в SQL — всё условие; условие целиком — в Service.
+func (r ticketRepo) AllocatedOn(ctx context.Context, q domain.AllocatedOnQuery) ([]*domain.Ticket, bool, error) {
+	xs, err := r.list(ctx, "SELECT id::text FROM ticket WHERE (allocated_at IS NOT NULL AND allocated_at >= $1::text::timestamptz) AND (allocated_at IS NOT NULL AND allocated_at <= $2::text::timestamptz) ORDER BY id", q.Args...)
+	return xs, false, err
+}
+
 // DueWithin: в SQL — всё условие; условие целиком — в Service.
 func (r ticketRepo) DueWithin(ctx context.Context, q domain.DueWithinQuery) ([]*domain.Ticket, bool, error) {
 	xs, err := r.list(ctx, "SELECT id::text FROM ticket WHERE (deadline_at IS NOT NULL AND deadline_at <= $1::text::timestamptz) ORDER BY id", q.Args...)

@@ -1851,6 +1851,9 @@
               "invokes": [],
               "invokesEach": []
             }
+          ],
+          "eventParams": [
+            "newUnitId"
           ]
         },
         "GiveCase": {
@@ -3731,6 +3734,7 @@
         "Closed"
       ],
       "terminalError": "RecordClosed",
+      "otherwise": "NotAllocated",
       "examples": {
         "base": {
           "id": "1",
@@ -3778,9 +3782,7 @@
             "New"
           ],
           "params": {},
-          "forbidden": {
-            "Allocated": "AlreadyAllocated"
-          },
+          "otherwise": "AlreadyAllocated",
           "branches": [
             {
               "to": "Allocated",
@@ -3804,9 +3806,6 @@
           ],
           "params": {},
           "keepStatus": true,
-          "forbidden": {
-            "New": "NotAllocated"
-          },
           "guards": [
             {
               "expr": "has(self.remindedAt) && workHoursBetween(self.remindedAt, now) >= 4",
@@ -3817,6 +3816,38 @@
             {
               "set": {
                 "remindedAt": "now"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "RemindLater": {
+          "actors": [
+            "Clerk"
+          ],
+          "from": [
+            "Allocated"
+          ],
+          "params": {
+            "minutes": {
+              "type": "int",
+              "bits": 32
+            }
+          },
+          "keepStatus": true,
+          "guards": [
+            {
+              "expr": "now >= atTime(date(now), '07:00') && now < atTime(date(now), '22:00')",
+              "error": "QuietHours"
+            }
+          ],
+          "branches": [
+            {
+              "set": {
+                "remindedAt": "addMinutes(now, input.minutes)"
               },
               "emits": [],
               "creates": [],
@@ -3866,9 +3897,6 @@
             "Allocated"
           ],
           "params": {},
-          "forbidden": {
-            "New": "NotAllocated"
-          },
           "branches": [
             {
               "to": "Closed",
@@ -3890,6 +3918,18 @@
           ],
           "params": {},
           "filter": "self.status == 'Allocated' && has(self.allocatedAt) && workHoursBetween(self.allocatedAt, now) >= 24",
+          "order": []
+        },
+        "AllocatedOn": {
+          "actors": [
+            "Clerk"
+          ],
+          "params": {
+            "day": {
+              "type": "plainDate"
+            }
+          },
+          "filter": "has(self.allocatedAt) && self.allocatedAt >= startOfDay(input.day) && self.allocatedAt <= endOfDay(input.day)",
           "order": []
         },
         "DueWithin": {
@@ -5239,9 +5279,10 @@
     "LabelColorInvalid",
     "NotEnough",
     "NothingFree",
+    "NotAllocated",
     "TooEarlyToRemind",
     "AlreadyAllocated",
-    "NotAllocated",
+    "QuietHours",
     "LotIsShipped",
     "TooLight",
     "MeterIsSealed",
@@ -5858,13 +5899,13 @@
     "Ticket.OpenTicket": {
       "declaration": {
         "file": "tsp/hours.tsp",
-        "line": 44,
+        "line": 46,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/hours.tsp",
-          "line": 39,
+          "line": 41,
           "column": 3
         }
       ]
@@ -5872,19 +5913,19 @@
     "Ticket.Allocate": {
       "declaration": {
         "file": "tsp/hours.tsp",
-        "line": 52,
+        "line": 54,
         "column": 3
       },
       "branches": [],
       "effects": {
         "allocatedAt": {
           "file": "tsp/hours.tsp",
-          "line": 50,
+          "line": 52,
           "column": 3
         },
         "remindedAt": {
           "file": "tsp/hours.tsp",
-          "line": 51,
+          "line": 53,
           "column": 3
         }
       }
@@ -5892,14 +5933,29 @@
     "Ticket.Remind": {
       "declaration": {
         "file": "tsp/hours.tsp",
-        "line": 61,
+        "line": 62,
         "column": 3
       },
       "branches": [],
       "effects": {
         "remindedAt": {
           "file": "tsp/hours.tsp",
-          "line": 60,
+          "line": 61,
+          "column": 3
+        }
+      }
+    },
+    "Ticket.RemindLater": {
+      "declaration": {
+        "file": "tsp/hours.tsp",
+        "line": 70,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "remindedAt": {
+          "file": "tsp/hours.tsp",
+          "line": 69,
           "column": 3
         }
       }
@@ -5907,18 +5963,18 @@
     "Ticket.ShiftDeadline": {
       "declaration": {
         "file": "tsp/hours.tsp",
-        "line": 68,
+        "line": 77,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/hours.tsp",
-          "line": 66,
+          "line": 75,
           "column": 3
         },
         {
           "file": "tsp/hours.tsp",
-          "line": 67,
+          "line": 76,
           "column": 3
         }
       ]
@@ -5926,14 +5982,14 @@
     "Ticket.CloseTicket": {
       "declaration": {
         "file": "tsp/hours.tsp",
-        "line": 75,
+        "line": 83,
         "column": 3
       },
       "branches": [],
       "effects": {
         "hoursSpent": {
           "file": "tsp/hours.tsp",
-          "line": 74,
+          "line": 82,
           "column": 3
         }
       }
@@ -6149,7 +6205,12 @@
     },
     "Ticket.Remind.@guard#0": {
       "file": "tsp/hours.tsp",
-      "line": 59,
+      "line": 60,
+      "column": 3
+    },
+    "Ticket.RemindLater.@guard#0": {
+      "file": "tsp/hours.tsp",
+      "line": 68,
       "column": 3
     },
     "Lot.CreateLot.@guard#0": {
@@ -6194,6 +6255,7 @@
     "Pool.Take.@guard#0": "input.n > 0",
     "Pool.Take.@guard#1": "input.n <= self.free",
     "Ticket.Remind.@guard#0": "has(self.remindedAt) && workHoursBetween(self.remindedAt, now) >= 4",
+    "Ticket.RemindLater.@guard#0": "now >= atTime(date(now), '07:00') && now < atTime(date(now), '22:00')",
     "Lot.CreateLot.@guard#0": "input.norm >= 100",
     "Lot.Ship.@guard#0": "enough",
     "Meter.InstallMeter.@guard#0": "input.reading >= 0",

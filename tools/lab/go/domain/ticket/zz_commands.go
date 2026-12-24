@@ -146,10 +146,10 @@ func (s *TicketService) allocate(ctx context.Context, st Store, actor Actor, x *
 	}
 	switch x.Status {
 	case TicketStatusNew:
-	case TicketStatusAllocated:
-		return nil, ErrAlreadyAllocated
 	case TicketStatusClosed:
 		return nil, ErrRecordClosed
+	case TicketStatusAllocated:
+		return nil, ErrAlreadyAllocated
 	default:
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
@@ -232,10 +232,10 @@ func (s *TicketService) remind(ctx context.Context, st Store, actor Actor, x *Ti
 	}
 	switch x.Status {
 	case TicketStatusAllocated:
-	case TicketStatusNew:
-		return nil, ErrNotAllocated
 	case TicketStatusClosed:
 		return nil, ErrRecordClosed
+	case TicketStatusNew:
+		return nil, ErrNotAllocated
 	default:
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
@@ -248,6 +248,89 @@ func (s *TicketService) remind(ctx context.Context, st Store, actor Actor, x *Ti
 	var created []func() error
 
 	var setRemindedAt string = now // remindedAt = now
+	x.RemindedAt = specrt.Ptr[string](setRemindedAt)
+
+	if err := CheckTicket(x); err != nil {
+		return nil, err
+	}
+	if err := st.Tickets().Save(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// RemindLater: Allocated → статус не меняется.
+func (s *TicketService) RemindLater(ctx context.Context, actor Actor, id string, in RemindLaterInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if done != nil {
+			if done.Command != "RemindLater" || done.Aggregate != "Ticket" || done.AggregateID != id {
+				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
+			}
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		x, err := st.Tickets().Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+			return err
+		}
+		before := specrt.Snapshot(x)
+		out, err := s.remindLater(ctx, st, actor, x, in)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "RemindLater", "Ticket", x.ID, specrt.Changes(before, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "RemindLater", "Ticket", id, err)
+	}
+	return res, err
+}
+
+func (s *TicketService) remindLater(ctx context.Context, st Store, actor Actor, x *Ticket, in RemindLaterInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.RecoverIn(&err_, "Ticket")
+	now := s.NowMoment() // время команды
+	if !specrt.OneOf(actor.Role, RoleClerk) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	if in.Minutes < -2147483648 || in.Minutes > 2147483647 {
+		return nil, specrt.ErrInvalidInput.With("minutes: вне диапазона int32")
+	}
+	switch x.Status {
+	case TicketStatusAllocated:
+	case TicketStatusClosed:
+		return nil, ErrRecordClosed
+	case TicketStatusNew:
+		return nil, ErrNotAllocated
+	default:
+		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
+	}
+
+	// Ticket.RemindLater.@guard.QuietHours: now >= atTime(date(now), '07:00') && now < atTime(date(now), '22:00')
+	if !((now >= specrt.AtTime(specrt.DateOf(now, TimeZone), "07:00", TimeZone)) && (now < specrt.AtTime(specrt.DateOf(now, TimeZone), "22:00", TimeZone))) {
+		return nil, ErrQuietHours
+	}
+	out := &specrt.Outcome{}
+	var created []func() error
+
+	var setRemindedAt string = specrt.AddMinutes(now, in.Minutes) // remindedAt = addMinutes(now, input.minutes)
 	x.RemindedAt = specrt.Ptr[string](setRemindedAt)
 
 	if err := CheckTicket(x); err != nil {
@@ -406,10 +489,10 @@ func (s *TicketService) closeTicket(ctx context.Context, st Store, actor Actor, 
 	}
 	switch x.Status {
 	case TicketStatusAllocated:
-	case TicketStatusNew:
-		return nil, ErrNotAllocated
 	case TicketStatusClosed:
 		return nil, ErrRecordClosed
+	case TicketStatusNew:
+		return nil, ErrNotAllocated
 	default:
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}

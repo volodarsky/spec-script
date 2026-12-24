@@ -40,3 +40,39 @@ func TestMinutesBetween(t *testing.T) {
 		}
 	}
 }
+
+// Та же таблица — в src/moment.test.ts: симулятор и Go считают одинаково и в сутки с переводом часов.
+func TestAtTime(t *testing.T) {
+	for _, c := range [][4]string{
+		{"2026-11-23", "07:00", "Europe/Moscow", "2026-11-23T04:00:00Z"},
+		{"2026-11-23", "00:00", "Europe/Moscow", "2026-11-22T21:00:00Z"},
+		{"2026-03-08", "02:30", "America/New_York", "2026-03-08T07:30:00Z"}, // такого времени нет: 03:30
+		{"2026-11-01", "01:30", "America/New_York", "2026-11-01T05:30:00Z"}, // дважды: первое
+		{"2026-10-25", "02:30", "Europe/Berlin", "2026-10-25T00:30:00Z"},
+		{"2018-11-04", "00:00", "America/Sao_Paulo", "2018-11-04T03:00:00Z"}, // сутки начались в 01:00
+		{"2026-03-08", "23:50", "America/New_York", "2026-03-09T03:50:00Z"},
+	} {
+		if got := AtTime(c[0], c[1], c[2]); got != c[3] {
+			t.Errorf("AtTime(%s, %s, %s) = %s, нужно %s", c[0], c[1], c[2], got, c[3])
+		}
+	}
+}
+
+func TestAddMinutes(t *testing.T) {
+	if got := AddMinutes("2026-12-31T23:55:00Z", 10); got != "2027-01-01T00:05:00Z" {
+		t.Errorf("AddMinutes: %s", got)
+	}
+	if got := AddMinutes("2026-01-01T00:00:00Z", -1); got != "2025-12-31T23:59:00Z" {
+		t.Errorf("AddMinutes: %s", got)
+	}
+	for _, n := range []int64{1 << 62, 1 << 40, -(1 << 40)} {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("AddMinutes(%d): нужен отказ", n)
+				}
+			}()
+			AddMinutes("2026-01-01T00:00:00Z", n)
+		}()
+	}
+}

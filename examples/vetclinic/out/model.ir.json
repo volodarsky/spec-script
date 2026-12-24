@@ -1969,6 +1969,9 @@
               "invokesEach": []
             }
           ],
+          "eventParams": [
+            "method"
+          ],
           "letSrc": {
             "(self.paid + input.amount >= self.total) ? self.remaining : input.amount": "accepted",
             "self.paid + ((self.paid + input.amount >= self.total) ? self.remaining : input.amount)": "self.paid + accepted",
@@ -2072,6 +2075,10 @@
               "invokes": [],
               "invokesEach": []
             }
+          ],
+          "eventParams": [
+            "policyNumber",
+            "amount"
           ]
         },
         "CancelInvoice": {

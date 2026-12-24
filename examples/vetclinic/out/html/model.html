@@ -1840,7 +1840,6 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><strong>Создаёт:</strong> «Сотрудник» в статусе «работает»; id — <em>employeeId</em>.</li>
-<li><strong>Отказ по статусу:</strong> «уволен» — <a href="#staffisdismissed">StaffIsDismissed</a> (конечные).</li>
 <li><strong>Меняет:</strong> <code>ФИО</code> ← <em>name</em>; <code>должность</code> ← <em>position</em>.</li>
 <li><strong>События:</strong> <a href="#staffhired">Сотрудник принят</a>.</li>
 <li><strong>Где это видно:</strong><ul>
@@ -5304,7 +5303,6 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><strong>Создаёт:</strong> «Запись на приём» в статусе «заявка»; id — новый.</li>
-<li><strong>Отказ по статусу:</strong> «завершена», «отменена», «не пришёл» — <a href="#appointmentclosed">AppointmentClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
 <li><em>ownerId</em> = <strong>тот, кто выполняет</strong> — иначе <a href="#notyourrecord">NotYourRecord</a> · <a href="#evidence-appointment-request-guard-notyourrecord">Сценарии</a></li>
 <li><code>petId.владелец</code> = <em>ownerId</em> — иначе <a href="#notyourpet">NotYourPet</a> · <a href="#evidence-appointment-request-guard-notyourpet">Сценарии</a></li>
@@ -5482,7 +5480,6 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><strong>Создаёт:</strong> «Запись на приём» в статусе «подтверждена»; id — новый.</li>
-<li><strong>Отказ по статусу:</strong> «завершена», «отменена», «не пришёл» — <a href="#appointmentclosed">AppointmentClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
 <li><strong>тот, кто выполняет</strong> ∈ <code>clinicId.администраторы регистратуры</code> — иначе <a href="#notclinicstaff">NotClinicStaff</a> · <a href="#evidence-appointment-book-guard-notclinicstaff">Сценарии</a></li>
 <li><code>petId.владелец</code> = <em>ownerId</em> — иначе <a href="#notyourpet">NotYourPet</a> · <a href="#evidence-appointment-book-guard-notyourpet">Сценарии</a></li>
@@ -5630,7 +5627,6 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><strong>Создаёт:</strong> «Запись на приём» в статусе «пришёл»; id — новый.</li>
-<li><strong>Отказ по статусу:</strong> «завершена», «отменена», «не пришёл» — <a href="#appointmentclosed">AppointmentClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
 <li><strong>тот, кто выполняет</strong> ∈ <code>clinicId.администраторы регистратуры</code> — иначе <a href="#notclinicstaff">NotClinicStaff</a> · <a href="#evidence-appointment-walkin-guard-notclinicstaff">Сценарии</a></li>
 <li><code>petId.владелец</code> = <em>ownerId</em> — иначе <a href="#notyourpet">NotYourPet</a> · <a href="#evidence-appointment-walkin-guard-notyourpet">Сценарии</a></li>
@@ -7251,7 +7247,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="staffisdismissed"></a>StaffIsDismissed</td>
 <td><code>StaffIsDismissed</code></td>
 <td>Уволенного не меняют: если человек вернулся — его принимают заново.</td>
-<td><a href="#hire">Принять на работу</a>, <a href="#changeposition">Сменить должность</a>, <a href="#dismiss">Уволить</a></td>
+<td><a href="#changeposition">Сменить должность</a>, <a href="#dismiss">Уволить</a></td>
 </tr>
 <tr>
 <td><a id="employeeidinvalid"></a>EmployeeIdInvalid</td>
@@ -7317,7 +7313,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="appointmentclosed"></a>AppointmentClosed</td>
 <td><code>AppointmentClosed</code></td>
 <td>Запись завершена, отменена или питомец не пришёл — она больше не меняется.</td>
-<td><a href="#request">Записаться</a>, <a href="#book">Записать</a>, <a href="#walkin">Принять без записи</a>, <a href="#confirm">Подтвердить</a>, <a href="#cancel">Отменить</a>, <a href="#checkin">Отметить приход</a>, <a href="#reschedule">Перенести</a>, <a href="#remind">Напомнить</a>, <a href="#marknoshow">Отметить неявку</a>, <a href="#expirerequest">Отменить неподтверждённую</a>, <a href="#startvisit">Начать приём</a>, <a href="#completevisit">Завершить: приём окончен</a>, <a href="#cancelfordeceased">Отменить: питомец умер</a></td>
+<td><a href="#confirm">Подтвердить</a>, <a href="#cancel">Отменить</a>, <a href="#checkin">Отметить приход</a>, <a href="#reschedule">Перенести</a>, <a href="#remind">Напомнить</a>, <a href="#marknoshow">Отметить неявку</a>, <a href="#expirerequest">Отменить неподтверждённую</a>, <a href="#startvisit">Начать приём</a>, <a href="#completevisit">Завершить: приём окончен</a>, <a href="#cancelfordeceased">Отменить: питомец умер</a></td>
 </tr>
 <tr>
 <td><a id="slottaken"></a>SlotTaken</td>

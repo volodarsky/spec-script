@@ -49,7 +49,7 @@ test('опись страниц: id, явные якоря, заголовки, 
 test('книга: главы, разделы и страницы в авторском порядке, три вида действий, индекс операций; якоря 1.8 (D02)', () => {
   // 1.12: + сценарий с шагами в каждом проекте; 1.13: + два сценария гарантий в lab (один из них с шагами);
   // после 1.15.1: + 33 сценария ветклиники, закрывшие пробелы контрольных изменений; этап C после 1.23: + 6
-  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 287, 14], ['tools/lab', 'lab', 203, 2]] as const) {
+  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 287, 14], ['tools/lab', 'lab', 207, 2]] as const) {
     const b = bookOf(project);
     assert.equal(b.pages.length, n);
     assert.equal(b.pages.filter(p => p.kind === 'read').length, reads);
@@ -59,7 +59,8 @@ test('книга: главы, разделы и страницы в авторс
     const old = baseline(name)['scenarios.html'].explicit as string[];
     // сценарии с шагами — с 1.12, проверочные сценарии гарантий lab — с 1.13 (их якорей в 1.8 не было)
     // и сценарии ветклиники после 1.15.1 и 1.17 (S2.1–S2.3), закрывшие пробелы контрольных изменений; счётчик lab (@bigint, S3)
-    const later = new Set(['sc-l113-close-guarantees', 'ch-meter', 'ch-meter-meter',
+    // напоминание позже и отбор по дню (1.42: atTime, addMinutes, startOfDay, @otherwise)
+    const later = new Set(['sc-hours-remind-later', 'sc-hours-remind-later-quiet', 'sc-hours-remind-later-new', 'sc-hours-allocated-on', 'sc-l113-close-guarantees', 'ch-meter', 'ch-meter-meter',
       'sc-meter-install',
       'sc-meter-install-min',
       'sc-meter-install-negative',
