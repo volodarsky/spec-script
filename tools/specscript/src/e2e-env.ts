@@ -10,7 +10,7 @@ import { createInterface } from 'node:readline';
 import { promisify } from 'node:util';
 import { parseJsonExact } from './bigint.ts';
 import { SERVER, writeSources } from './e2e-go.ts';
-import { EnvironmentError, redact, type E2EScenario } from './e2e-plan.ts';
+import { EnvironmentError, GUARD, redact, type E2EScenario } from './e2e-plan.ts';
 import type { Dict } from './lib.ts';
 import { loadProfile, migrationsOf } from './rel.ts';
 
@@ -125,9 +125,6 @@ export type Env = { base: string; stand: Peer; server?: Peer; schema: string; re
   log: () => string;
   events: boolean; gate?: Gate;   // проверяется доставка в брокер; дверь к нему — у штатного сервера
    close: () => Promise<Cleanup> };
-
-// Штатный main не следит за stdin, поэтому рядом — сторож: закрытый stdin (прогон закончился или убит) — SIGTERM всей группе.
-const GUARD = '"$0" </dev/null & p=$!; { cat >/dev/null; kill -TERM $p; } <&0 & wait $p; s=$?; trap "" TERM; kill -TERM 0; exit $s';
 
 // вход через провайдера: его адреса — в окружении сервера, клиент с адресом возврата — когда адрес сервера известен
 export type AuthEnv = { env: (addr: string) => Record<string, string>; ready: (addr: string) => Promise<void>; close: () => Promise<void> };

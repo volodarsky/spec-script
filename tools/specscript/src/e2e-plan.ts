@@ -149,3 +149,7 @@ export const partial = (got: any, want: any): boolean => Array.isArray(want) ? A
 // адрес базы — без пароля: журналы процессов попадают в отчёт
 // пароль базы и токены (JWT) — не в журнал и не в отчёт
 export const redact = (s: string) => s.replace(/\b([\w-]*(?:_session|client_secret|password))=[^;&\s"]+/gi, '$1=***').replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]*/g, '***').replace(/(\b[a-z][\w+.-]*:\/\/[^:@/\s]*):[^@/\s]*@/gi, '$1:***@');
+
+// Штатный main не следит за stdin, поэтому рядом — сторож: закрытый stdin (прогон закончился или убит) — SIGTERM всей группе.
+// stdin сторожа — через отдельный дескриптор: dash (/bin/sh в Debian и Ubuntu) у фоновой команды сам подменяет stdin на /dev/null.
+export const GUARD = 'exec 9<&0; "$0" </dev/null 9<&- & p=$!; { cat >/dev/null; kill -TERM $p; } <&9 9<&- & wait $p; s=$?; trap "" TERM; kill -TERM 0; exit $s';

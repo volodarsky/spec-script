@@ -59,7 +59,9 @@ test('verify: согласованные свойства — шаг есть, �
   assert.match(r.out, /== Согласованные свойства[^\n]*\nпоиск out\/model\.ir\.json --properties\n$/);
 });
 test('verify: стенд не поднять — в обычном режиме частично и в списке, в строгом — ошибка', t => {
-  const { verify } = stand(t, 'storage: { kind: postgres }\n');
+  const { verify, bin } = stand(t, 'storage: { kind: postgres }\n');
+  // на Linux docker лежит в /usr/bin и был бы найден
+  writeFileSync(join(bin, 'docker'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
   const plain = verify([]);
   assert.equal(plain.code, 0, plain.out);
   assert.match(plain.out, /Не проверено или проверено частично:\n  - .*Postgres — нет Docker и SPEC_PG_URL/s);

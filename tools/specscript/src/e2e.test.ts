@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { mismatch, replayOf, reportProblem, verdict, type RunFacts, type RunReport } from './e2e-verdict.ts';
-import { partial, plainValue, redact, scenarioStatus, stepStatus, summarize, type Observation, type ScenarioResult, type Status, type StepResult } from './e2e-plan.ts';
+import { GUARD, partial, plainValue, redact, scenarioStatus, stepStatus, summarize, type Observation, type ScenarioResult, type Status, type StepResult } from './e2e-plan.ts';
 
 const TOOLS = resolve(dirname(fileURLToPath(import.meta.url)), '..'), VET = resolve(TOOLS, '../../examples/vetclinic');
 const env = { ...process.env, SPEC_TOOLS: TOOLS };
@@ -134,6 +134,28 @@ test('e2e --list: порядок постоянный, у команд тайм�
   assert.match(timer.reason, /System/);
   for (const args of [['--нет-такого'], ['--list', '--strict'], ['--scenario', 'нет/такого'], ['--main', './cmd/нет'], ['--main', '../other'], ['--auth', 'basic'], ['--list', '--auth', 'oidc'], ['--list', '--events'], ['--ui', 'x.ts', '--http'], ['--merge', 'нет'], ['--replay', 'нет'], ['--replay', 'x', '--http'], ['--merge', 'нет', '--report-dir', 'x'], ['--merge', 'x', '--http', '--report-dir', 'x'], ['лишнее']])
     assert.deepEqual(doc(...args).diagnostics.map((d: any) => d.code), ['cli.option'], args.join(' '));
+});
+
+// sh — bash на macOS, dash в Debian и Ubuntu: сторож штатного сервера ведёт себя одинаково
+test('e2e --main: сервер живёт, пока открыт stdin сторожа, и останавливается вместе с прогоном', async () => {
+  for (const sh of ['/bin/sh', '/bin/dash', '/bin/bash'].filter(existsSync)) {
+    const dir = mkdtempSync(join(tmpdir(), 'specscript-guard-')), server = join(dir, 'server');
+    let kill = () => { /* ещё не запущен */ };
+    try {
+      writeFileSync(server, '#!/bin/sh\necho start\nexec sleep 30\n', { mode: 0o755 });
+      const p = spawn(sh, ['-c', GUARD, server], { detached: true, stdio: ['pipe', 'pipe', 'pipe'] });
+      kill = () => { try { process.kill(-p.pid!, 'SIGKILL'); } catch { /* группы уже нет */ } };
+      let ended = false;
+      const exit = new Promise<void>(res => p.on('exit', () => { ended = true; res(); }));
+      await Promise.race([exit, new Promise(res => p.stdout.once('data', res))]);
+      await new Promise(res => setTimeout(res, 400));
+      assert.ok(!ended, `${sh}: сервер остановлен сразу после запуска`);
+      p.stdin.end();
+      const late = setTimeout(kill, 5000), began = Date.now();
+      await exit; clearTimeout(late);
+      assert.ok(Date.now() - began < 4000, `${sh}: сервер не остановился`);
+    } finally { kill(); rmSync(dir, { recursive: true, force: true }); }
+  }
 });
 
 test('e2e: недоступная база — сбой окружения без пароля в отчёте, сценарий остаётся в знаменателе', () => {
