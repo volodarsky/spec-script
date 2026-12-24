@@ -295,10 +295,10 @@ test('e2e --events: события доходят до тем Kafka, авари�
   }
   assert.match(own.d.result.delivery[2].actual, /каждое событие пришло дважды, копии одинаковы/);   // «хотя бы один раз»: повтор узнаётся по номеру
   const step = (d: any, id: string) => d.result.scenarios.find((s: any) => s.id === id).steps.find((s: any) => s.transport === 'broker');
-  assert.ok(step(own.d, 'inv/pay-part').observations.some((o: any) => o.expectation === 'доставка PaymentReceived: конверт' && o.source === 'broker'));
-  assert.ok(step(own.d, 'inv/pay-flow').observations.some((o: any) => o.expectation === 'порядок событий одной записи'));
+  assert.ok(step(own.d, 'inv/pay-part').observations.some((o: any) => o.expectation === 'доставка PaymentReceived: данные без конверта' && o.source === 'broker'));   // format: data
+  assert.ok(step(own.d, 'inv/pay-flow').observations.some((o: any) => o.expectation === 'порядок событий с одним ключом'));
   assert.equal(step(own.d, 'inv/pay-zero'), undefined);   // отказ событий не пишет — доставлять нечего
-  assert.ok(step(main.d, 'owner/register'));
+  assert.ok(step(main.d, 'owner/register').observations.some((o: any) => o.expectation === 'доставка OwnerRegistered: конверт' && o.source === 'broker'));
   assert.equal(down.code, 1);
   assert.equal(down.d.diagnostics[0].code, 'e2e.environment');
   assert.match(down.d.diagnostics[0].message, /брокер/);
