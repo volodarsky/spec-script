@@ -1,7 +1,7 @@
 // Выборочный e2e против полного: в копию проекта вносится поломка, оба прогона идут на одном состоянии кода.
 // Всё, что нашёл полный, должна найти выборка, иначе она должна сама расшириться до полного.
 //   node scripts/affected-check.mjs [--jobs N] [--only имя,…] [--out файл.json]
-// Нужны Docker или SPEC_PG_URL и Go. Проекты не меняются: копии — во временном каталоге.
+// Нужны Docker или SPEC_PG_URL и Go, для случаев «экраны» — Chrome и npm ci в examples/vetclinic/web. Проекты не меняются: копии — во временном каталоге.
 import { spawn } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -30,6 +30,13 @@ const CASES = [
   { name: 'lab: правило', project: LAB, edit: swap('tsp/sim.tsp', '@rule("spare", "a.free - self.qty"', '@rule("spare", "a.free - self.qty + 5"'), hits: true },
   { name: 'lab: вычисляемое поле', project: LAB, edit: swap('tsp/label.tsp', `"self.name + ' (' + self.color + ')'"`, `"self.name + ' [' + self.color + ']'"`), hits: true },
   { name: 'lab: поиск по связи', project: LAB, edit: swap('tsp/main.tsp', "(self.note + ' ' + kase.title).lower()", 'self.note.lower()'), hits: true },
+  // ui — оба прогона через экраны: Chrome и зависимости web/ обязательны
+  { name: 'экраны: общее правило', ui: true, edit: swap('tsp/invoice.tsp', '"actor.id in clinic.receptionistIds || actor.id in clinic.managerIds",', '"actor.id in clinic.managerIds",'), hits: true },
+  { name: 'экраны: расчёт оплаты', ui: true, edit: swap('tsp/invoice.tsp', '"coversRest ? self.remaining : input.amount"', '"input.amount"'), hits: true },
+  { name: 'экраны: сценарий', ui: true, edit: swap('spec/invoice.scenarios.yaml', 'paid: 1,\n          remaining: 229999,', 'paid: 1,\n          remaining: 229998,'), hits: true },
+  { name: 'экраны: код экрана', ui: true, gen: false, edit: swap('web/src/pages/Invoices.tsx', "replace(',', '.')) * 100)", "replace(',', '.')) * 10)"), hits: true },
+  { name: 'экраны: адаптер', ui: true, gen: false, edit: swap('web/e2e/scenarios.ts', "rub(want.remaining)), () => text(page, 'tbody tr td:nth-child(6)')", "rub(want.remaining)), () => text(page, 'tbody tr td:nth-child(4)')"), hits: true },
+  { name: 'экраны: подпись', ui: true, edit: swap('tsp/invoice.tsp', '@label("Принять оплату")', '@label("Оплата")') },
 ];
 const only = opt.only?.split(',');
 const cases = CASES.filter(c => !only || only.includes(c.name));
@@ -53,14 +60,17 @@ async function check(c) {
   try {
     cpSync(src, dir, { recursive: true, filter: p => !/\/(node_modules|dist|test-results)(\/|$)/.test(p.slice(src.length)) });
     symlinkSync(realpathSync(join(src, 'node_modules')), join(dir, 'node_modules'), 'dir');
-    writeFileSync(join(dir, '.gitignore'), 'node_modules\n');
+    if (c.ui) symlinkSync(realpathSync(join(src, 'web/node_modules')), join(dir, 'web/node_modules'), 'dir');
+    writeFileSync(join(dir, '.gitignore'), 'node_modules\ndist\n');
     const mod = join(dir, 'go/go.mod');
     writeFileSync(mod, readFileSync(mod, 'utf8').replace(/(replace specdev\/specscript => ).*/, `$1${join(TOOLS, 'runtime')}`));
     for (const a of [['init', '-q'], ['add', '-A'], ['commit', '-qm', 'база']]) await must(dir, 'git', a);
     c.edit(dir);
     if (c.gen !== false) await must(dir, process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'gen']);
-    const part = await e2e(dir, '--affected', '--base', 'HEAD'), plan = part.result.affected ?? part.result.selection.affected;
-    const full = await e2e(dir), found = bad(full.result), caught = bad(part.result), missed = found.filter(id => !caught.includes(id));
+    if (c.ui) await must(join(dir, 'web'), 'npm', ['run', 'build']);
+    const ui = c.ui ? ['--ui', 'web/e2e/scenarios.ts'] : [];
+    const part = await e2e(dir, ...ui, '--affected', '--base', 'HEAD'), plan = part.result.affected ?? part.result.selection.affected;
+    const full = await e2e(dir, ...ui), found = bad(full.result), caught = bad(part.result), missed = found.filter(id => !caught.includes(id));
     const problem = missed.length ? `выборка пропустила: ${missed.join(', ')}` : c.hits && !found.length ? 'полный прогон поломку не нашёл: случай ничего не проверяет' : undefined;
     return { name: c.name, status: plan.status, ...(plan.full.length && { why: plan.full }), selected: plan.status === 'full' ? full.result.selection && full.result.scenarios.length : plan.scenarios.length,
       total: full.result.scenarios.length, found: found.length, caught: caught.length, seconds: { full: full.seconds, affected: part.seconds }, ...(problem && { problem }) };
