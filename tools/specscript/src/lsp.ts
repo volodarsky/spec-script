@@ -14,6 +14,7 @@ import { TextDocument } from 'vscode-languageserver-textdocument';
 import { compileModel } from './compile-model.ts';
 import { InputError, reportFor } from './diagnostics.ts';
 import { createIndexer, type Occurrence, type Sources } from './editor-index.ts';
+import { LINT_EXCEPTIONS, lintExceptions, lintFindings, type Finding } from './lint-rules.ts';
 import { oldName, rename, RenameRefused, type Edit } from './editor-rename.ts';
 import type { Option } from './editor-cel.ts';
 import { createRunner, STATES_CSS, STATES_JS, type Runner } from './editor-run.ts';
@@ -86,6 +87,10 @@ async function refresh() {
       const model = await compileModel(reportFor('ir', true), undefined, undefined, host);
       compiled = text;
       built = !!model;
+      findings = [];
+      if (model) {
+        try { findings = lintFindings(model); } catch (e: any) { connection.console.error(`specscript lint: ${e?.message ?? e}`); }
+      }
       if (model) { ir = JSON.parse(JSON.stringify(model.ir)); index = runner = undefined; }
     }
     documents.all().forEach(check);
@@ -102,9 +107,24 @@ async function settled(): Promise<boolean> {
   return built && compiled === modelText();
 }
 
+// Замечания lint — к тексту, по которому собрана модель: у другого текста строки уже не те
+let findings: Finding[] = [];
+function remarks(d: TextDocument, f: string) {
+  if (compiled !== modelText() || sources.get(f) !== d.getText()) return;   // придёт сборка — придут и замечания
+  let accepted = new Map<string, string>();
+  try { accepted = lintExceptions(existsSync(LINT_EXCEPTIONS) ? readFileSync(LINT_EXCEPTIONS, 'utf8') : undefined); } catch { /* об ошибке файла скажет specscript lint */ }
+  const lines = d.getText().split('\n');
+  connection.sendDiagnostics({ uri: d.uri, version: d.version, diagnostics: findings.filter(x => x.location?.file === f && !accepted.has(x.id)).map(x => {
+    const line = x.location!.line - 1, character = x.location!.column - 1;
+    return { severity: x.code === 'lint.label' ? DiagnosticSeverity.Hint : DiagnosticSeverity.Information, source: 'specscript', code: x.code, message: x.message,
+      range: { start: { line, character }, end: { line, character: Math.max(character + 1, (lines[line] ?? '').trimEnd().length) } } };
+  }) });
+}
+
 // Ошибки записи сценариев: YAML, неизвестные ключи, наборы и примеры
 function check(d: TextDocument) {
   const f = pathOf(d.uri);
+  if (f?.endsWith('.tsp')) return remarks(d, f);
   if (!f?.endsWith('.scenarios.yaml')) return;
   const diagnostics: Diagnostic[] = [];
   try { scenarioDocument(d.getText(), f, { ir }); } catch (e) {

@@ -14,7 +14,7 @@ import { loadScenarioSet, traceCommand, stepDetail, traceFlow, type LoadedScenar
 import { compileModel } from './compile-model.ts';
 import { CODES } from './codes.ts';
 import { InputError, reportFor, type Report } from './diagnostics.ts';
-import { givenVariations, nextCommands, OUTSIDER, stepVariations, type Action, type Change } from './explore-inputs.ts';
+import { givenVariations, nextCommands, OUTSIDER, stepVariations, type Action, type Change, type Variation } from './explore-inputs.ts';
 import { labelOf, momentText, moneyLabel, shownValue } from './labels.ts';
 import { DEFAULT_AT, givenIds, loadIR, ownerOf, resolveScenarioIds, type CommandScenario, type Dict, type IR, type Scenario, type ScenarioIds, type StepsScenario } from './lib.ts';
 import { loadProfile } from './rel.ts';
@@ -218,7 +218,7 @@ export function draftOf(ir: IR, raw: Dict | undefined, sc: CommandScenario, seq:
 export type Mutant = { id: string; description: string; ir: IR; n?: number; names?: [string, string]; flip?: boolean; key?: (d: MutantDifference, seq: Move[]) => string };
 // steps — сам шаг различия у модели и у мутанта, если он выполнен в обеих
 export type MutantDifference = { step: number; text: string; mutant: string[]; model: string[]; path?: string; steps?: [Step, Step] };
-export type Options = { observe?: (c: Candidate) => void; seed: number; budget: number; depth: number; command?: string; scenario?: string; go?: boolean; mutant?: Mutant; type?: string;
+export type Options = { observe?: (c: Candidate) => void; pairs?: true; seed: number; budget: number; depth: number; command?: string; scenario?: string; go?: boolean; mutant?: Mutant; type?: string;
   properties?: PropertyCheck;   // --property: межагрегатные свойства
   first?: boolean };   // хватит первой находки (coverage --find)
 
@@ -249,6 +249,16 @@ export function sequencesOf(ir: IR, files: LoadedScenarios[], sc: CommandScenari
   const vs = stepVariations(ir, type, sc.when.command, { self: initial, world: world as any, action }, { seed: opt.seed, random: opt.budget });
   const fixed = vs.filter(v => !/^случайное/.test(v.changed[0].why)), random = vs.filter(v => /^случайное/.test(v.changed[0].why));
   for (const v of fixed) push({ sequence: [{ ...action, ...v.action }], changed: v.changed });
+  // два измерения сразу (coverage --suggest, второй проход): условию нужны и другая роль, и другой участник
+  if (opt.pairs) {
+    const order = ['role', 'as', 'at', 'param'], single = fixed.filter(v => v.changed.length && v.changed.every(c => c.dim === v.changed[0].dim));
+    const rank = (v: Variation) => order.indexOf(v.changed[0].dim), pairs: { sequence: Move[]; changed: Change[] }[] = [];
+    for (const a of single) for (const b of single) if (rank(a) < rank(b))
+      pairs.push({ sequence: [{ ...action, actor: a.changed[0].dim === 'role' ? a.action.actor : action.actor, as: a.changed[0].dim === 'as' ? a.action.as : b.changed[0].dim === 'as' ? b.action.as : action.as,
+        at: a.changed[0].dim === 'at' ? a.action.at : b.changed[0].dim === 'at' ? b.action.at : action.at, args: b.changed[0].dim === 'param' ? b.action.args : action.args }], changed: [...a.changed, ...b.changed] });
+    pairs.slice(0, opt.budget).forEach(push);
+    return out;
+  }
   // повтор — та же команда 2 и 3 раза
   if (!sc.when.command || !ir.aggregates[type].commands[sc.when.command].factory)
     for (const n of [2, 3]) push({ sequence: Array(n).fill(action), changed: [] });
@@ -403,12 +413,12 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
     // связанные записи (план 1.17, D6): то же действие при изменённом поле записи по ссылке в given; черновик — с этим given
     if (prefix.length) return;
     const action: Move = { command: sc.when.command, args: sc.when.args, actor: sc.when.actor, as: sc.when.as, at: sc.when.at ?? DEFAULT_AT };
-    for (const v of givenVariations(ir, type, sc.when.command, sc.given as Dict, { self: initial, world: world as any, action }, legend)) {
+    for (const v of givenVariations(ir, type, sc.when.command, sc.given as Dict, { self: initial, world: world as any, action }, legend, opt.pairs)) {
       if (opt.first && findings.length) return;
       const given = v.patch(sc.given as Dict), rawGiven = raw?.given ? v.patch(raw.given, true) : given;
       if (!given || !rawGiven) continue;
       tried++;
-      const sc2 = { ...sc, given } as CommandScenario, raw2 = { ...(raw ?? {}), given: rawGiven }, seq = [action];
+      const sc2 = { ...sc, given } as CommandScenario, raw2 = { ...(raw ?? {}), given: rawGiven }, seq = [{ ...action, ...v.action }];
       if (opt.observe) { opt.observe({ sc: sc2, raw: raw2, point, sequence: seq, changed: v.changed, target }); continue; }
       const r = runSequence(ir, sc2, point, seq, props);
       if (r.skipped) continue;

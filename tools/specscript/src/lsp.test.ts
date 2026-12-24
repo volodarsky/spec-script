@@ -113,6 +113,21 @@ test('ошибка сценария — в редакторе; файлы про
   assert.deepEqual(files(), before);
 });
 
+test('замечания lint — в редакторе, по собранному тексту; принятое в lint.yaml не показано', async () => {
+  const f = 'tsp/appointment.tsp', u = uri(f), text = original(f);
+  const until = async (ok: (xs: any[]) => boolean) => { while (diagnostics.get(u)?.version !== versions.get(f) || !ok(diagnostics.get(u)!.diagnostics)) await new Promise<void>(go => waiting.set(u, go)); return diagnostics.get(u)!.diagnostics; };
+  await open(f);
+  const xs = await until(xs => xs.length > 0), one = xs.find(x => /Appointment\.Reschedule/.test(x.message));
+  assert.equal(one.code, 'lint.repeated-condition');
+  assert.match(text.split('\n')[one.range.start.line], /@guard\("input\.startsAt > now"/);
+  writeFileSync(join(real, 'lint.yaml'), "- { id: 'repeated-condition:Appointment.Reschedule.@guard.StartsInPast', why: проверка }\n");
+  try {
+    await open(f, `// строка\n${text}`);   // строки сдвинулись — замечания вместе с ними
+    const moved = await until(ys => ys.length === xs.length - 1);
+    assert.equal(moved[0].range.start.line, xs[0].range.start.line + 1);
+  } finally { rmSync(join(real, 'lint.yaml')); await open(f); }
+});
+
 // Переименование: правка — на копии проекта; здесь применяем её к текстам и смотрим результат
 const renameAt = async (f: string, offset: number, newName: string): Promise<Map<string, string>> => {
   const r = await client.sendRequest('textDocument/rename', { textDocument: { uri: uri(f) }, position: position(original(f), offset), newName }) as any;

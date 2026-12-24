@@ -1,17 +1,21 @@
 // specscript coverage [--aggregate Агрегат] [--base ревизия] [--find [--drafts файл]] [--json] — каких примеров нет в сценариях (coverage/report.ts).
 // Отсутствие примера — не ошибка: код выхода 0. Обязательные пробелы по-прежнему останавливает check --strict.
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { compileModel } from './compile-model.ts';
 import { reportFor } from './diagnostics.ts';
-import { loadScenarioSet, scenarioEvidence } from './check.ts';
-import { parseIR } from './lib.ts';
+import { loadScenarioSet, scenarioEvidence, type LoadedScenarios } from './check.ts';
+import { parseIR, type IR } from './lib.ts';
+import { loadExceptions, modelMutations, runModel } from './mutate.ts';
 import { analyzeModel } from './analyze-model.ts';
 import { findExample } from './coverage/find.ts';
 import { loadProfile } from './rel.ts';
 import { processesOf, processText } from './coverage/process.ts';
 import { conditionGapsText, newConditionGaps, newGaps, newGapsText } from './coverage/base.ts';
-import { suggest, suggestText } from './coverage/suggest.ts';
+import { filledOf, suggest, suggestText, type Suggestions } from './coverage/suggest.ts';
 import { conditionCoverage, conditionsText } from './coverage/conditions.ts';
 import { coverageReport, coverageText, type Share } from './coverage/report.ts';
 
@@ -19,7 +23,7 @@ const report = reportFor('coverage', process.argv.includes('--json'));
 const args = process.argv.slice(2).filter(a => a !== '--json');
 const usage = 'specscript coverage [--aggregate <Агрегат>] [--base <ревизия>] [--find [--drafts <файл.yaml>]] [--json]\n' +
   'specscript coverage --conditions [--operation <Агрегат.Операция>] [--role <роль>] [--missing] [--base <ревизия>] [--json]\n' +
-  'specscript coverage --suggest [--command <Агрегат.Команда>] [--seed <n>] [--budget <n>] [--drafts <новый каталог>] [--json]';
+  'specscript coverage --suggest [--command <Агрегат.Команда>] [--seed <n>] [--budget <n>] [--mutations] [--http] [--drafts <новый каталог>] [--json]';
 
 // исходы условий — отдельный отчёт: второе вычисление каждого условия по частям
 async function conditions(list: string[]) {
@@ -44,8 +48,44 @@ async function conditions(list: string[]) {
   } catch (e) { report.error(e, 'scenario', 'check.execution'); }
 }
 
+// Чего стоит черновик: какие изменения модели он обнаружит, а прежние сценарии — нет, и что ответит настоящий сервер.
+function check(ir: IR, files: LoadedScenarios[], found: Suggestions, mutations: boolean, http: boolean, command?: string) {
+  const dir = mkdtempSync(join(tmpdir(), 'specscript-suggest-'));
+  try {
+    const list = found.suggestions.filter(s => s.verified).map((s, i) => { const path = join(dir, `${i + 1}.scenarios.yaml`); writeFileSync(path, filledOf.get(s)!); return { s, path, loaded: loadScenarioSet(reportFor('coverage', true), [path], ir) }; });
+    if (mutations) {
+      // все команды поиска, а не только из предложений: иначе незакрытое осталось бы не названным
+      const own = modelMutations(ir).filter(m => { const [, type, name] = /^[^:]+:(\w+)\.(\w+)[.#]/.exec(m.id) ?? []; return !!ir.aggregates[type]?.commands[name] && (!command || command === `${type}.${name}`); });
+      const exceptions = loadExceptions();
+      const left = new Set(runModel(ir, files, own, exceptions).filter(r => r.status === 'survived').map(r => r.id)), ms = own.filter(m => left.has(m.id));
+      for (const x of list) x.s.kills = runModel(ir, x.loaded, ms, exceptions).filter(r => r.status === 'killed').map(r => r.id);
+      const killed = new Set(list.flatMap(x => x.s.kills ?? []));
+      found.mutations = { survived: ms.length, detected: killed.size, left: ms.map(m => m.id).filter(id => !killed.has(id)) };
+    }
+    if (http && list.length) {
+      const here = fileURLToPath(import.meta.url), cli = join(dirname(here), '../bin', `specscript${extname(here)}`);
+      const r = spawnSync(process.execPath, [cli, 'e2e', '--http', '--json', ...list.flatMap(x => ['--scenarios', x.path])], { encoding: 'utf8', maxBuffer: 256 << 20, stdio: ['ignore', 'pipe', 'inherit'] });
+      let out: any;
+      try { out = JSON.parse(r.stdout); } catch { throw new Error(`e2e не дал отчёта (код ${r.status})`); }
+      const runs = new Map<string, any>((out.result?.scenarios ?? []).map((x: any) => [x.id, x]));
+      if (!runs.size) throw new Error(`--http: ${out.diagnostics?.[0]?.message ?? 'прогон не состоялся'}`);
+      for (const x of list) {
+        const id = x.loaded[0].scenarios[0]?.id ?? x.loaded[0].flows![0].id, got = runs.get(id), bad = got?.steps?.flatMap((st: any) => st.observations).find((o: any) => o.status === 'failed');
+        const reason = bad ? `${bad.expectation}: ожидалось ${JSON.stringify(bad.expected)}, получено ${JSON.stringify(bad.actual)}` : got?.reason ?? got?.steps?.find((st: any) => st.reason)?.reason;
+        const status: string = got?.status ?? 'skipped';
+        x.s.http = { status, ...(got?.status !== 'passed' && reason && { reason }) };
+        const message = `черновик от ${x.s.scenario}: ${status === 'failed' ? 'сервер отвечает не как модель' : `через сервер не проверен (${status})`}${reason ? ` — ${reason}` : ''}`;
+        if (status === 'failed') report.add({ code: 'e2e.failed', source: 'e2e', severity: 'error', scenario: x.s.scenario, message });
+        else if (status === 'error') report.add({ code: 'e2e.environment', source: 'e2e', severity: 'error', scenario: x.s.scenario, message });
+        else if (status !== 'passed') report.add({ code: 'e2e.incomplete', source: 'e2e', severity: 'warning', scenario: x.s.scenario, message });
+      }
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
 // сценарии, которые показали бы недостающие исходы условий
-async function suggestions(rest: string[]) {
+async function suggestions(list: string[]) {
+  const mutations = list.includes('--mutations'), http = list.includes('--http'), rest = list.filter(a => a !== '--mutations' && a !== '--http');
   const opts: Record<string, string> = {};
   for (let i = 0; i < rest.length; i += 2) opts[rest[i]] = rest[i + 1];
   const command = opts['--command'], drafts = opts['--drafts'], seed = Number(opts['--seed'] ?? 1), budget = Number(opts['--budget'] ?? 60);
@@ -62,6 +102,7 @@ async function suggestions(rest: string[]) {
     const ev = scenarioEvidence(ir, files, undefined, true);
     if (ev.failed.length) return report.error(`сценарии не проходят (${ev.failed.slice(0, 3).join(', ')}): сначала specscript check`, 'scenario', 'check.execution');
     const found = suggest(ir, files, conditionCoverage(ir, ev.looks), { seed, budget, ...(command ? { command } : {}) }, loadProfile().project?.timezone ?? 'UTC');
+    if (mutations || http) check(ir, files, found, mutations, http, command);
     for (const line of suggestText(found)) report.log(line);
     if (drafts && found.suggestions.length) {
       mkdirSync(drafts, { recursive: true });

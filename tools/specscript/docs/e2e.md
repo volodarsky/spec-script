@@ -17,6 +17,7 @@
 npx specscript e2e --list                         # план: что идёт по сети, что нет и почему
 npx specscript e2e                                # все сценарии (то же — --http)
 npx specscript e2e --scenario inv/pay-part        # один сценарий, флаг можно повторять
+npx specscript e2e --http --scenarios drafts/01.scenarios.yaml   # сценарии из файла вместо spec/ (с 1.46.0), флаг можно повторять
 npx specscript e2e --main ./cmd/vetclinic          # штатный сервер проекта вместо тестового
 npx specscript e2e --auth oidc                    # участники входят через Keycloak
 npx specscript e2e --events                       # доставка событий в Kafka

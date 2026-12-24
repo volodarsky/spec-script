@@ -53,8 +53,10 @@ async function main() {
   let opt;
   try {
     ({ values: opt } = parseArgs({ args: argv, options: { json: { type: 'boolean' }, strict: { type: 'boolean' }, list: { type: 'boolean' }, http: { type: 'boolean' },
-      scenario: { type: 'string', multiple: true }, 'report-dir': { type: 'string' }, main: { type: 'string' }, auth: { type: 'string' }, events: { type: 'boolean' }, ui: { type: 'string' }, tests: { type: 'string' }, refusals: { type: 'boolean' }, races: { type: 'boolean' }, trace: { type: 'boolean' }, merge: { type: 'string', multiple: true }, replay: { type: 'string' }, affected: { type: 'boolean' }, base: { type: 'string' } } }));
+      scenario: { type: 'string', multiple: true }, scenarios: { type: 'string', multiple: true }, 'report-dir': { type: 'string' }, main: { type: 'string' }, auth: { type: 'string' }, events: { type: 'boolean' }, ui: { type: 'string' }, tests: { type: 'string' }, refusals: { type: 'boolean' }, races: { type: 'boolean' }, trace: { type: 'boolean' }, merge: { type: 'string', multiple: true }, replay: { type: 'string' }, affected: { type: 'boolean' }, base: { type: 'string' } } }));
   } catch (e) { return invalid((e as Error).message); }
+  // черновики вне spec/: до решения человека сценарием проекта они не становятся
+  if (opt.scenarios && (opt.affected || opt.merge || opt.replay !== undefined || opt.tests)) invalid('--scenarios берёт сценарии из файлов вместо spec/: с --affected, --merge, --replay и --tests не сочетается');
   if (!opt.affected !== (opt.base === undefined)) invalid('--affected и --base <ревизия> указываются вместе');
   if (opt.affected && (opt.scenario || opt.merge || opt.replay !== undefined)) invalid('--affected сам выбирает сценарии: с --scenario, --merge и --replay не сочетается');
   // план выбора зависит от условий прогона, поэтому с --affected их можно указать и для --list
@@ -98,7 +100,7 @@ async function main() {
   const mark = markProblem(current);
   if (mark) stale(mark);
 
-  const files = loadScenarioSet(report, [], ir);
+  const files = loadScenarioSet(report, opt.scenarios ?? [], ir);
   if (report.summary.errors) return;
   // тесты Go построены из других сценариев: их успех о текущих ничего не говорит — до базы и запуска
   const outdated = tests && !opt.list ? testsProblem(scenariosHash(files.map(f => f.path))) : undefined;

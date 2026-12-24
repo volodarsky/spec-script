@@ -223,8 +223,8 @@ export function nextCommands(ir: IR, type: string, status: string): { name: stri
 // ссылка или строка — посторонний id, список — пустой. Запись — по id из параметра ссылки (или из записи команды).
 // patch — правка given: и разобранного (записи вида — список), и записанного в файле (объект или список)
 // raw — given из файла: id — как в сценарии (по легенде «id домена → запись в сценарии»); иначе — разобранный, id домена
-export type GivenVariation = { patch: (given: Dict, raw?: boolean) => Dict | undefined; changed: Change[] };
-export function givenVariations(ir: IR, type: string, name: string, given: Dict | undefined, ctx: StepContext, legend?: Map<string, Set<string>>): GivenVariation[] {
+export type GivenVariation = { action?: Partial<Action>; patch: (given: Dict, raw?: boolean) => Dict | undefined; changed: Change[] };
+export function givenVariations(ir: IR, type: string, name: string, given: Dict | undefined, ctx: StepContext, legend?: Map<string, Set<string>>, pairs = false): GivenVariation[] {
   if (!given || typeof given !== 'object' || 'use' in given) return [];
   const agg = ir.aggregates[type], cmd = agg.commands[name];
   // условия и эффекты (staff.position == 'Vet' ? … в set): что читает команда
@@ -246,6 +246,29 @@ export function givenVariations(ir: IR, type: string, name: string, given: Dict 
     const patch = (g: Dict, raw = false) => Object.entries(set).reduce<Dict | undefined>((acc, [f, val]) => acc && patchGiven(acc, type, raw ? shownIn(acc) : selfId, f, val), g);
     if (patch(given)) out.push({ patch, changed: Object.entries(set).filter(([f, val]) => JSON.stringify(val) !== JSON.stringify(ctx.self![f]))
       .map(([f, val]) => ({ dim: 'given', key: `${type}.${shownIn(given)}.${f}`, from: ctx.self![f], to: val, why: `input.${key} — только в self.${L}` })) });
+  }
+  // участник — только в одном из списков, которые читает условие (actor.id in clinic.managerIds), и в каждой роли из @by:
+  // одной ролью или одной записью такого исхода не получить
+  if (pairs) {
+    const who = ctx.action.as, own = [...new Set([...text.matchAll(/actor\.id in (\w+)\.(\w+)/g)].map(m => `${m[1]}\u0000${m[2]}`))].map(k => k.split('\u0000') as [string, string]);
+    const place = (alias: string) => {
+      const crel = (cmd as any).relations?.[alias], rel = agg.relations?.[alias] as any;
+      const aggregate: string | undefined = alias === 'self' ? type : rel?.aggregate ?? crel?.aggregate;
+      const id = alias === 'self' ? ctx.self?.id : crel ? ctx.action.args[crel.param] : rel?.field ? ctx.action.args[rel.field] ?? ctx.self?.[rel.field] : undefined;
+      const record = aggregate && !rel?.many && typeof id === 'string' ? alias === 'self' ? ctx.self : ctx.world[aggregate]?.[id] : undefined;
+      return record && { aggregate: aggregate!, id: id as string, record };
+    };
+    if (who) for (const [alias, L] of own) {
+      const at = place(alias);
+      if (!at || !Array.isArray(at.record[L])) continue;
+      const set: Dict = {}, shownIn = formsOf(at.aggregate, at.id);
+      for (const [a, f] of own) if (a === alias && Array.isArray(at.record[f])) set[f] = [...at.record[f].filter((x: unknown) => x !== who), ...(f === L ? [who] : [])];
+      const patch = (g: Dict, raw = false) => Object.entries(set).reduce<Dict | undefined>((acc, [f, val]) => acc && patchGiven(acc, at.aggregate, raw ? shownIn(acc) : at.id, f, val), g);
+      if (!patch(given)) continue;
+      const lists = Object.entries(set).filter(([f, val]) => JSON.stringify(val) !== JSON.stringify(at.record[f]))
+        .map(([f, val]): Change => ({ dim: 'given', key: `${at.aggregate}.${shownIn(given)}.${f}`, from: at.record[f], to: val, why: `участник — только в ${alias}.${L}` }));
+      for (const actor of cmd.actors) if (actor !== 'System') out.push({ patch, action: { actor }, changed: [...lists, ...(actor !== ctx.action.actor ? [{ dim: 'role' as const, from: ctx.action.actor, to: actor, why: 'роль из @by' }] : [])] });
+    }
   }
   for (const m of text.matchAll(/\b([a-z]\w*)\.(\w+)\b(?!\s*\()/g)) {
     const [, alias, field] = m;

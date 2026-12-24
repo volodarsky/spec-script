@@ -58,7 +58,7 @@
       "properties": {
         "code": { "type": "string" }, "source": { "type": "string" },
         "severity": { "enum": ["error", "warning"] }, "message": { "type": "string" },
-        "tool": { "type": "string" }, "rule": { "type": "string" },
+        "id": { "type": "string" }, "tool": { "type": "string" }, "rule": { "type": "string" },
         "scenario": { "type": "string" }, "field": { "type": "string" },
         "command": { "type": "string" }, "state": { "type": "string" },
         "branch": { "$ref": "#/definitions/count" },
@@ -373,7 +373,12 @@
         "properties": {
           "suggest": { "type": "object", "required": ["tried", "seed", "budget", "suggestions", "notFound", "noSearch"], "properties": {
             "tried": { "$ref": "#/definitions/count" },
-            "suggestions": { "type": "array", "items": { "type": "object", "required": ["scenario", "input", "outcome", "shows", "expected", "verified", "draft"] } },
+            "suggestions": { "type": "array", "items": { "type": "object", "required": ["scenario", "input", "outcome", "shows", "expected", "verified", "draft"], "properties": {
+              "kills": { "$ref": "#/definitions/strings" },
+              "http": { "type": "object", "required": ["status"], "properties": { "status": { "enum": ["passed", "failed", "error", "partial", "skipped", "blocked", "not_applicable"] }, "reason": { "type": "string" } } }
+            } } },
+            "mutations": { "type": "object", "required": ["survived", "detected", "left"], "properties": {
+              "survived": { "$ref": "#/definitions/count" }, "detected": { "$ref": "#/definitions/count" }, "left": { "$ref": "#/definitions/strings" } } },
             "notFound": { "type": "array", "items": { "type": "object", "required": ["address", "path", "written", "outcome"] } },
             "noSearch": { "type": "array", "items": { "type": "object", "required": ["address", "path", "written", "outcome"] } }
           } },

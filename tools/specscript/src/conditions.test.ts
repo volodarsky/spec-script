@@ -139,6 +139,16 @@ test('--suggest: убранный отказ найден у своего усл
   assert.equal(readFileSync(spec, 'utf8'), before);
   assert.equal(readdirSync(join(dir, 'drafts')).length, x.suggestions.length);
   assert.equal(cli(dir, '--suggest', '--drafts', 'drafts').diagnostics[0].code, 'cli.option');   // каталог уже есть
+  // чего стоит черновик: без него отключённую проверку не замечает ни один сценарий
+  const m = cli(dir, '--suggest', '--command', 'Bill.Pay', '--mutations').result.suggest, id = `true:${want}`;
+  assert.ok(m.suggestions.find((s: any) => s.stopped === want).kills.includes(id), JSON.stringify(m));
+  assert.ok(m.mutations.detected > 0 && !m.mutations.left.includes(id), JSON.stringify(m.mutations));
+  assert.equal(m.mutations.survived, m.mutations.detected + m.mutations.left.length);
+  assert.equal(x.mutations, undefined);
+  // lint называет тот же отказ, но только по сценариям этого запуска; без них о нём ничего не известно
+  const lint = (...a: string[]) => JSON.parse(spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'lint', '--json', ...a], { cwd: dir, encoding: 'utf8' }).stdout).diagnostics.filter((d: any) => d.code === 'lint.unshown-refusal').map((d: any) => d.id);
+  assert.ok(lint('--scenarios').includes(`unshown-refusal:${want}`));
+  assert.deepEqual(lint(), []);
   // человек подтвердил ожидание — пробела и предложения больше нет
   assert.match(s.draft, /then: \{\}/);
   writeFileSync(join(dir, 'spec/more.scenarios.yaml'), `title: t\nsections: { s: { title: Р } }\nscenarios:\n${s.draft.replace('then: {}', 'then: { error: Bad }').replace(/^(?!#)/gm, '  ')}`);

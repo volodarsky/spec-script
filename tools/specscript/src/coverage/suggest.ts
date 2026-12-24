@@ -20,9 +20,14 @@ export type Suggestion = {
   input: string[]; outcome: string[];    // чем отличается и что ответила модель
   shows: Goal[]; stopped?: string;       // новые исходы; адрес проверки, на которой остановилось
   expected: Dict; verified: boolean; problem?: string;   // expected — ответ текущей модели, а не требование
+  kills?: string[];                                       // --mutations: выжившие изменения модели, которые этот сценарий обнаружит
+  http?: { status: string; reason?: string };             // --http: итог черновика через сервер
   draft: string;
 };
-export type Suggestions = { tried: number; seed: number; budget: number; suggestions: Suggestion[]; notFound: Goal[]; noSearch: Goal[] };
+// черновики с ответом модели вместо ожиданий: их можно загрузить и прогнать; в JSON не входят
+export const filledOf = new WeakMap<Suggestion, string>();
+export type Suggestions = { tried: number; seed: number; budget: number; suggestions: Suggestion[]; notFound: Goal[]; noSearch: Goal[];
+  mutations?: { survived: number; detected: number; left: string[] } };   // --mutations: чего не замечают прежние сценарии, сколько из этого обнаружат новые, что останется
 
 const goalOf = (c: ConditionCoverage, outcome: 'true' | 'false'): Goal => ({ address: c.address, path: c.path, written: c.written, outcome });
 const goalKey = (site: string, path: string, outcome: string) => [site, path, outcome].join('|');
@@ -38,12 +43,14 @@ function answer(ir: IR, type: string, step: Step, target?: string): Dict {
   return { ...(self && field && !step.created.some(c => c.type === type && c.state.id === self[0]) ? { [type]: { ...(records.length > 1 ? { id: self[0] } : {}), [field]: self[1][field] } } : {}), ...(step.created.length ? { created } : {}), ...(events.length ? { events } : {}) };
 }
 
+const draftFile = (draft: Dict, section: Dict) => stringify({ title: 'Черновик', sections: { [draft.section]: section }, scenarios: [draft] });
+
 // черновик с ответом модели проходит штатный загрузчик и прогон и показывает то, ради чего предложен
 function problemOf(ir: IR, draft: Dict, section: Dict, goals: string[], refused: boolean): string | undefined {
   const dir = mkdtempSync(join(tmpdir(), 'specscript-suggest-'));
   try {
     const path = join(dir, 'draft.scenarios.yaml');
-    writeFileSync(path, stringify({ title: 'Черновик', sections: { [draft.section]: section }, scenarios: [draft] }));
+    writeFileSync(path, draftFile(draft, section));
     const inner = reportFor('coverage', true), files = loadScenarioSet(inner, [path], ir), bad = inner.diagnostics.find(d => d.severity === 'error');
     if (bad) return bad.message;
     const ev = scenarioEvidence(ir, files, undefined, true);
@@ -74,14 +81,18 @@ export function suggest(ir: IR, files: LoadedScenarios[], coverage: ConditionCov
     return { r, shown: new Set(looks.map(l => goalKey(l.site, l.path, l.outcome))) };
   };
   let tried = 0;
-  for (const command of [...commands].sort()) {
-    tried += explore(ir, structuredClone(files), { seed: opt.seed, budget: opt.budget, depth: 3, command, observe: c => {
+  const seek = (pairs: boolean) => { for (const command of [...commands].sort()) {
+    // второй проход — только для команд, у которых что-то не найдено
+    const open = pairs ? [...goals].filter(([k, g]) => g.address.startsWith(`${command}.`) && ![...best.values()].some(x => x.goals.includes(k))) : undefined;
+    if (open && !open.length) continue;
+    tried += explore(ir, structuredClone(files), { seed: opt.seed, budget: opt.budget, depth: 3, command, ...(pairs && { pairs: true as const }), observe: c => {
       const s = shows(c), hit = s ? [...goals.keys()].filter(g => s.shown.has(g)) : [];
-      if (!hit.length) return;
+      if (!hit.length || open && !open.some(([k]) => hit.includes(k))) return;
       const key = hit.join('\n'), x = { c, goals: hit }, was = best.get(key);
       if (!was || cheaper(x, was)) best.set(key, x);
     } }, tz).tried;
-  }
+  } };
+  seek(false); seek(true);
   const left = new Set(goals.keys()), suggestions: Suggestion[] = [];
   const fresh = (x: Found) => x.goals.filter(g => left.has(g)).length;
   for (;;) {
@@ -103,8 +114,9 @@ export function suggest(ir: IR, files: LoadedScenarios[], coverage: ConditionCov
     const stopped = last.error ? list.find(g => !g.path && g.outcome === 'false' && !g.address.includes('.@branch.'))?.address : undefined;
     const draft = [`# черновик coverage --suggest: ${list.map(g => `${g.address}${g.path ? ` часть ${g.path}` : ''} — ${g.outcome === 'true' ? 'истинно' : 'ложно'}`).join('; ')}`,
       `# ответ текущей модели (не требование): ${JSON.stringify(expected)}`, '# решение — человека: верно ли это поведение; then и название — по решению', stringify([body], { lineWidth: 0 })].join('\n');
-    suggestions.push({ scenario: c.sc.id, ...(c.flowStep ? { flowStep: c.flowStep } : {}), input: inputLines(ir, { command, sequence: min.sequence, changed: min.changed }, tz), outcome: r.outcome,
-      shows: list, ...(stopped ? { stopped } : {}), expected, verified: !problem, ...(problem ? { problem } : {}), draft });
+    const one: Suggestion = { scenario: c.sc.id, ...(c.flowStep ? { flowStep: c.flowStep } : {}), input: inputLines(ir, { command, sequence: min.sequence, changed: min.changed }, tz), outcome: r.outcome,
+      shows: list, ...(stopped ? { stopped } : {}), expected, verified: !problem, ...(problem ? { problem } : {}), draft };
+    suggestions.push(one); filledOf.set(one, draftFile(filled, section));
   }
   return { tried, seed: opt.seed, budget: opt.budget, suggestions, notFound: [...left].map(g => goals.get(g)!), noSearch };
 }
@@ -113,7 +125,9 @@ export function suggestText(x: Suggestions): string[] {
   const goal = (g: Goal) => `${g.address}${g.path ? ` часть ${g.path}` : ''}: ${g.written.replace(/\s+/g, ' ')} — ${g.outcome === 'true' ? 'истинно' : 'ложно'}`;
   return [`Предложения: ${x.suggestions.length}; опробовано вариантов: ${x.tried} (--seed ${x.seed} --budget ${x.budget})`,
     ...x.suggestions.flatMap((s, i) => ['', `${i + 1}. от ${s.scenario}${s.flowStep ? `, шаг ${s.flowStep}` : ''}`, ...s.input.map(l => `   ${l}`), `   модель: ${s.outcome.join(' → ')}${s.stopped ? ` — на ${s.stopped}` : ''}`,
-      ...s.shows.map(g => `   покажет ${goal(g)}`), ...(s.problem ? [`   черновик не подтверждён: ${s.problem}`] : [])]),
+      ...s.shows.map(g => `   покажет ${goal(g)}`), ...(s.kills?.length ? [`   обнаружит изменения модели: ${s.kills.join(', ')}`] : []),
+      ...(s.http ? [`   через сервер: ${s.http.status === 'passed' ? 'как в модели' : `${s.http.status}${s.http.reason ? ` — ${s.http.reason}` : ''}`}`] : []), ...(s.problem ? [`   черновик не подтверждён: ${s.problem}`] : [])]),
+    ...(x.mutations ? ['', `Изменения команд, которых прежние сценарии не замечают: ${x.mutations.survived}; новые обнаружат ${x.mutations.detected}`, ...x.mutations.left.map(id => `  - останется ${id}`)] : []),
     ...(x.notFound.length ? ['', `Перебор закончен, пример не найден: ${x.notFound.length} (это не значит, что исход недостижим)`, ...x.notFound.map(g => `  - ${goal(g)}`)] : []),
     ...(x.noSearch.length ? ['', `Поиска нет (представления и чтение по id): ${x.noSearch.length}`, ...x.noSearch.map(g => `  - ${goal(g)}`)] : [])];
 }

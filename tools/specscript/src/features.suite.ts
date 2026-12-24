@@ -1116,6 +1116,15 @@ test('lint: исходные условия с координатами; име�
   assert.ok(result.ok);
   assert.ok(result.diagnostics.every((d: any) => d.code !== 'lint.repeated-condition'));
   assert.equal(existsSync(join(named, 'out')), false);
+  // принятое замечание — по адресу и с причиной; остальные остаются, ненужное исключение названо
+  const id = repeated[0].id;
+  assert.match(id, /^repeated-condition:Note\.Copy\.@guard\./);
+  writeFileSync(join(dir, 'lint.yaml'), `- { id: '${id}', why: разные правила }\n- { id: 'label:Note.Gone', why: было }\n`);
+  const kept = jsonCLI(dir, 'lint').diagnostics;
+  assert.deepEqual(kept.filter((d: any) => d.code !== 'lint.label').map((d: any) => [d.code, d.id]), [['lint.exception', 'label:Note.Gone']]);
+  assert.equal(kept.filter((d: any) => d.code === 'lint.label').length, doc.diagnostics.filter((d: any) => d.code === 'lint.label').length);
+  writeFileSync(join(dir, 'lint.yaml'), `- { id: '${id}' }\n`);
+  assert.equal(jsonCLI(dir, 'lint').diagnostics[0].code, 'lint.exceptions');
 });
 
 test('fmt: проверка без записи, сохранение комментариев и @scale, идемпотентность и проверка до записи', () => {

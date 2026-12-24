@@ -6,6 +6,7 @@ export type Diagnostic = {
   source: Source;
   message: string;
   location?: { file: string; line?: number; column?: number };
+  id?: string;   // lint.*: ключ исключения в lint.yaml
   tool?: string;
   rule?: string;
   scenario?: string;
