@@ -21010,40 +21010,559 @@
     }
   },
   "events": {
-    "delivery": "outbox",
+    "asyncapi": "3.0.0",
+    "info": {
+      "title": "lab events",
+      "version": "0",
+      "description": "Сгенерировано из модели (src/emit-events.ts). Доставка из outbox «хотя бы один раз»: получатель отбрасывает дубли по id."
+    },
+    "defaultContentType": "application/json",
     "channels": {
       "unit": {
+        "address": "lab.unit",
+        "description": "события Unit; ключ — ID агрегата",
         "messages": {
-          "UnitCreated": {}
+          "UnitCreated": {
+            "$ref": "#/components/messages/UnitCreated"
+          }
         }
       },
       "task": {
+        "address": "lab.task",
+        "description": "события Task; ключ — ID агрегата",
         "messages": {
-          "TaskCancelled": {},
-          "TaskAdded": {},
-          "TaskTaken": {}
+          "TaskCancelled": {
+            "$ref": "#/components/messages/TaskCancelled"
+          },
+          "TaskAdded": {
+            "$ref": "#/components/messages/TaskAdded"
+          },
+          "TaskTaken": {
+            "$ref": "#/components/messages/TaskTaken"
+          }
         }
       },
       "case": {
+        "address": "lab.case",
+        "description": "события Case; ключ — ID агрегата",
         "messages": {
-          "CaseOpened": {},
-          "CaseClosed": {},
-          "UnitAttached": {}
+          "CaseOpened": {
+            "$ref": "#/components/messages/CaseOpened"
+          },
+          "CaseClosed": {
+            "$ref": "#/components/messages/CaseClosed"
+          },
+          "UnitAttached": {
+            "$ref": "#/components/messages/UnitAttached"
+          }
         }
       },
       "lot": {
+        "address": "lab.lot",
+        "description": "события Lot; ключ — ID агрегата",
         "messages": {
-          "LotShipped": {}
+          "LotShipped": {
+            "$ref": "#/components/messages/LotShipped"
+          }
         }
       },
       "meter": {
+        "address": "lab.meter",
+        "description": "события Meter; ключ — ID агрегата",
         "messages": {
-          "MeterRead": {}
+          "MeterRead": {
+            "$ref": "#/components/messages/MeterRead"
+          }
+        }
+      },
+      "consume_meter_readings": {
+        "address": "gateway.readings",
+        "description": "приём: ReadingArrived вызывает Meter.Report",
+        "messages": {
+          "ReadingArrived": {
+            "name": "ReadingArrived",
+            "contentType": "application/json",
+            "headers": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "номер сообщения: повтор с тем же номером не выполняется второй раз"
+                }
+              }
+            },
+            "payload": {
+              "$ref": "#/components/schemas/ReadingArrived"
+            }
+          }
+        }
+      },
+      "consume_meter_imports": {
+        "address": "registry.meter",
+        "description": "приём: MeterRegistered вызывает Meter.ImportMeter",
+        "messages": {
+          "MeterRegistered": {
+            "name": "MeterRegistered",
+            "contentType": "application/json",
+            "headers": {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "MeterRegistered"
+                },
+                "id": {
+                  "type": "string",
+                  "description": "номер сообщения: повтор с тем же номером не выполняется второй раз"
+                }
+              }
+            },
+            "payload": {
+              "type": "object",
+              "required": [
+                "data"
+              ],
+              "properties": {
+                "data": {
+                  "$ref": "#/components/schemas/MeterRegistered"
+                }
+              }
+            }
+          }
         }
       }
     },
+    "operations": {
+      "sendUnitEvents": {
+        "action": "send",
+        "channel": {
+          "$ref": "#/channels/unit"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/unit/messages/UnitCreated"
+          }
+        ]
+      },
+      "sendTaskEvents": {
+        "action": "send",
+        "channel": {
+          "$ref": "#/channels/task"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/task/messages/TaskCancelled"
+          },
+          {
+            "$ref": "#/channels/task/messages/TaskAdded"
+          },
+          {
+            "$ref": "#/channels/task/messages/TaskTaken"
+          }
+        ]
+      },
+      "sendCaseEvents": {
+        "action": "send",
+        "channel": {
+          "$ref": "#/channels/case"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/case/messages/CaseOpened"
+          },
+          {
+            "$ref": "#/channels/case/messages/CaseClosed"
+          },
+          {
+            "$ref": "#/channels/case/messages/UnitAttached"
+          }
+        ]
+      },
+      "sendLotEvents": {
+        "action": "send",
+        "channel": {
+          "$ref": "#/channels/lot"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/lot/messages/LotShipped"
+          }
+        ]
+      },
+      "sendMeterEvents": {
+        "action": "send",
+        "channel": {
+          "$ref": "#/channels/meter"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/meter/messages/MeterRead"
+          }
+        ]
+      },
+      "receive_meter_readings": {
+        "action": "receive",
+        "channel": {
+          "$ref": "#/channels/consume_meter_readings"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/consume_meter_readings/messages/ReadingArrived"
+          }
+        ],
+        "bindings": {
+          "kafka": {
+            "groupId": {
+              "type": "string",
+              "const": "lab"
+            },
+            "bindingVersion": "0.5.0"
+          }
+        },
+        "x-command": "Meter.Report",
+        "x-record": "meterId",
+        "x-errors-topic": "gateway.readings.lab-errors"
+      },
+      "receive_meter_imports": {
+        "action": "receive",
+        "channel": {
+          "$ref": "#/channels/consume_meter_imports"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/consume_meter_imports/messages/MeterRegistered"
+          }
+        ],
+        "bindings": {
+          "kafka": {
+            "groupId": {
+              "type": "string",
+              "const": "lab"
+            },
+            "bindingVersion": "0.5.0"
+          }
+        },
+        "x-command": "Meter.ImportMeter"
+      }
+    },
     "components": {
+      "messages": {
+        "CaseOpened": {
+          "name": "CaseOpened",
+          "contentType": "application/json",
+          "headers": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "CaseOpened"
+              }
+            }
+          },
+          "payload": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Envelope"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "CaseOpened"
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/CaseOpened"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "TaskAdded": {
+          "name": "TaskAdded",
+          "contentType": "application/json",
+          "headers": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "TaskAdded"
+              }
+            }
+          },
+          "payload": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Envelope"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "TaskAdded"
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/TaskAdded"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "TaskCancelled": {
+          "name": "TaskCancelled",
+          "contentType": "application/json",
+          "headers": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "TaskCancelled"
+              }
+            }
+          },
+          "payload": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Envelope"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "TaskCancelled"
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/TaskCancelled"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "TaskTaken": {
+          "name": "TaskTaken",
+          "contentType": "application/json",
+          "headers": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "TaskTaken"
+              }
+            }
+          },
+          "payload": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Envelope"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "TaskTaken"
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/TaskTaken"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "CaseClosed": {
+          "name": "CaseClosed",
+          "contentType": "application/json",
+          "headers": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "CaseClosed"
+              }
+            }
+          },
+          "payload": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Envelope"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "CaseClosed"
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/CaseClosed"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "UnitCreated": {
+          "name": "UnitCreated",
+          "contentType": "application/json",
+          "headers": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "UnitCreated"
+              }
+            }
+          },
+          "payload": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Envelope"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "UnitCreated"
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/UnitCreated"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "UnitAttached": {
+          "name": "UnitAttached",
+          "contentType": "application/json",
+          "headers": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "UnitAttached"
+              }
+            }
+          },
+          "payload": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Envelope"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "UnitAttached"
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/UnitAttached"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "LotShipped": {
+          "name": "LotShipped",
+          "contentType": "application/json",
+          "headers": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "LotShipped"
+              }
+            }
+          },
+          "payload": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Envelope"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "LotShipped"
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/LotShipped"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "MeterRead": {
+          "name": "MeterRead",
+          "contentType": "application/json",
+          "headers": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "MeterRead"
+              }
+            }
+          },
+          "payload": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Envelope"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "MeterRead"
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/MeterRead"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
       "schemas": {
+        "Envelope": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type",
+            "source",
+            "aggregate",
+            "aggregateId",
+            "time",
+            "data"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "уникален в источнике; повторная доставка — тот же id"
+            },
+            "type": {
+              "type": "string",
+              "description": "имя события"
+            },
+            "source": {
+              "type": "string",
+              "const": "lab"
+            },
+            "aggregate": {
+              "type": "string"
+            },
+            "aggregateId": {
+              "type": "string",
+              "description": "ключ сообщения"
+            },
+            "time": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "data": {
+              "description": "данные события — схема по type"
+            }
+          }
+        },
         "CaseOpened": {
           "type": "object",
           "additionalProperties": false,
@@ -21205,6 +21724,66 @@
             "step": {
               "type": "integer",
               "format": "int64"
+            }
+          }
+        },
+        "ReadingArrived": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": [
+            "meterId",
+            "reading",
+            "marks"
+          ],
+          "properties": {
+            "meterId": {
+              "type": "string"
+            },
+            "reading": {
+              "type": "string",
+              "pattern": "^(0|-?[1-9][0-9]*)$",
+              "format": "int64-decimal"
+            },
+            "marks": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "day": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            }
+          }
+        },
+        "MeterRegistered": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": [
+            "serial",
+            "kind",
+            "takenAt"
+          ],
+          "properties": {
+            "serial": {
+              "type": "string",
+              "pattern": "^(0|-?[1-9][0-9]*)$",
+              "format": "int64-decimal"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "Basic",
+                "Smart"
+              ]
+            },
+            "takenAt": {
+              "type": "string",
+              "format": "date-time"
             }
           }
         }

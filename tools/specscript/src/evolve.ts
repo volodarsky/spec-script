@@ -647,11 +647,26 @@ export function planApi(old: any, cur: any): { breaking: string[]; compatible: s
 // События (AsyncAPI): получатель только читает. Удалено событие, сменилась тема — несовместимо.
 // Без брокера (localEvents) получатель — этот же сервис: новая версия читает из outbox и то, что записала прежняя, —
 // поэтому новое обязательное поле несовместимо: в старом событии его нет, и обработчик молча получит ноль.
+const channelOf = (doc: any, op: any) => doc.channels?.[String(op.channel?.$ref ?? '').split('/').at(-1)!];
+// каналы отправки; у контракта без операций (события без брокера) — все
+export function sentChannels(doc: any): any[] {
+  const taken = new Set(Object.values<any>(doc?.operations ?? {}).filter(o => o.action === 'receive').map(o => channelOf(doc, o)));
+  return Object.values<any>(doc?.channels ?? {}).filter(c => !taken.has(c));
+}
+// приём: операции receive контракта
+export function receivedMessages(doc: any) {
+  return new Map(Object.entries<any>(doc?.operations ?? {}).filter(([, o]) => o.action === 'receive').map(([id, o]) => {
+    const ch = channelOf(doc, o), [message, m] = Object.entries<any>(ch?.messages ?? {})[0] ?? ['', {}];
+    return [id.replace(/^receive_/, '').replaceAll('_', '-'), { topic: ch?.address as string, group: o.bindings?.kafka?.groupId?.const as string, command: o['x-command'] as string, message,
+      record: o['x-record'] as string | undefined, type: m.headers?.properties?.type?.const as string | undefined, format: m.payload?.$ref ? 'data' : 'envelope', errors: o['x-errors-topic'] as string | undefined }];
+  }));
+}
+
 export function planEvents(old: any, cur: any): { breaking: string[]; compatible: string[] } {
   const breaking: string[] = [], compatible: string[] = [];
   const index = (doc: any) => {
     const m = new Map<string, string | undefined>();   // событие -> тема; без брокера темы нет
-    for (const ch of Object.values<any>(doc?.channels ?? {})) for (const e of Object.keys(ch.messages ?? {})) m.set(e, ch.address);
+    for (const ch of sentChannels(doc)) for (const e of Object.keys(ch.messages ?? {})) m.set(e, ch.address);
     return m;
   };
   const o = index(old), c = index(cur);
@@ -671,7 +686,22 @@ export function planEvents(old: any, cur: any): { breaking: string[]; compatible
     for (const h of a) if (!b.includes(h)) breaking.push(`событие ${e}: заголовок ${h} убран`);
     for (const h of b) if (!a.includes(h)) compatible.push(`событие ${e}: новый заголовок ${h}`);
   }
-  compareSchemas(old?.components?.schemas, cur?.components?.schemas, () => false, 'событие ', breaking, compatible);
+  // приём: пишет отправитель, читает сервис
+  const [ra, rb] = [receivedMessages(old), receivedMessages(cur)];
+  for (const [n, a] of ra) {
+    const b = rb.get(n);
+    if (!b) { breaking.push(`приём ${n}: убран — сообщения темы ${a.topic} больше не читаются`); continue; }
+    for (const [k, label] of [['topic', 'тема'], ['group', 'группа'], ['command', 'команда'], ['message', 'сообщение'], ['record', 'поле с id записи'], ['type', 'заголовок type'], ['format', 'формат']] as const)
+      if (a[k] !== b[k]) breaking.push(`приём ${n}: ${label} ${a[k] ?? 'нет'} → ${b[k] ?? 'нет'}${k === 'group' ? ' — новая группа читает тему с начала' : ''}`);
+    if (a.errors !== b.errors) compatible.push(`приём ${n}: тема отказов ${a.errors ?? 'нет'} → ${b.errors ?? 'нет'}`);
+  }
+  for (const [n, b] of rb) if (!ra.has(n)) compatible.push(`приём ${n}: новый (${b.topic} → ${b.command})`);
+  const taken = new Set([...ra.values(), ...rb.values()].map(x => x.message)), part = (doc: any, on: boolean) => Object.fromEntries(Object.entries(doc?.components?.schemas ?? {}).filter(([n]) => taken.has(n) === on));
+  const worse: string[] = [];
+  compareSchemas(part(old, true), part(cur, true), () => true, 'сообщение ', worse, compatible);
+  // лишнее поле сообщения не мешает: сервис его не читает
+  for (const w of worse) (w.endsWith(': поле удалено') ? compatible : breaking).push(w.replace(/: поле удалено$/, ': поле больше не читается').replace(/ запроса$/, ''));
+  compareSchemas(part(old, false), part(cur, false), () => false, 'событие ', breaking, compatible);
   if (cur?.delivery === 'outbox') for (const [name, s] of Object.entries<any>(cur.components.schemas)) {
     const was = old?.components?.schemas?.[name];
     for (const p of was ? s.required : []) if (!was.properties[p]) {

@@ -16,7 +16,7 @@ const first = (args: any[]) => nameOf(args[0]);
 const quoted = (k: string) => `«${k}»`;
 
 export const RULES: Record<string, Rule> = {
-  label: {}, aggregate: {}, status: { where: 'field' }, event: {}, participant: {}, workCalendar: {},
+  label: {}, aggregate: {}, status: { where: 'field' }, event: {}, message: {}, participant: {}, workCalendar: {},
   initial: { where: 'aggregate' }, terminal: { where: 'aggregate' }, terminalError: { where: 'aggregate' }, sample: { where: 'aggregate' },
   invariant: { where: 'aggregate', by: first, what: quoted },
   derived: { where: 'aggregate', by: first, what: quoted }, rule: { where: 'aggregate', by: first, what: quoted },

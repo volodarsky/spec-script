@@ -86,7 +86,7 @@ step_verify_example() {
 step_verify_lab() {
   (cd "$R/tools/lab" && SPEC_QUALITY_STRICT=1 npm run verify -- --ci >"$log" 2>&1) || { tail -40 "$log"; echo "✖ tools/lab: npm run verify -- --ci"; exit 1; }
 }
-# Сценарии через настоящий сервер: ветклиника с Kafka и через Keycloak, lab по сети — строго, около минуты
+# Сценарии через настоящий сервер: ветклиника с Kafka и через Keycloak, lab с Kafka — строго, около минуты
 step_e2e() {
   "$T/scripts/e2e.sh" >"$log" 2>&1 || { tail -40 "$log"; echo "✖ e2e"; exit 1; }
   grep '^✔' "$log"

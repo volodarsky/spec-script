@@ -289,3 +289,179 @@ func TestScenario_meter_from(t *testing.T) {
 	h.ok(err)
 	h.itemsAre(items, `[{"serial":3,"reading":9007199254740993},{"serial":2,"reading":9223372036854775807}]`)
 }
+
+// Показание из сообщения шлюза — целое за 2^53, список и дата
+func TestScenario_meter_report(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-10T09:00:00Z"))
+	h.svc.SetRules(testRules{})
+	meter := domain.SampleMeter(domain.MeterStatusActive)
+	h.patch(meter, `{"id":"1","serial":5,"reading":9007199254740992,"marks":[],"step":1}`)
+	h.st.PutMeter(meter)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(map[string]int64{"Meter": 1})
+	var in domain.ReportInput
+	h.patch(&in, `{"reading":9007199254740993,"marks":[1,2,3],"day":"2026-01-10"}`)
+	_, err := h.svc.Report(h.ctx, domain.ActorSystem, meter.ID, in)
+	h.ok(err)
+	h.journaled("Report", "ok", "", "System")
+	h.expect(h.st.Meter(meter.ID), `{"status":"Active","reading":9007199254740993,"step":4}`)
+	h.view(h.st.Meter(meter.ID), `{"status":"Active","reading":9007199254740993,"step":4}`)
+	h.events("MeterRead")
+	h.event("MeterRead", 0, `{"meterId":"1","reading":9007199254740993}`)
+}
+
+// Показание не изменилось — можно
+func TestScenario_meter_report_same(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	meter := domain.SampleMeter(domain.MeterStatusActive)
+	h.patch(meter, `{"id":"1","reading":10,"step":1}`)
+	h.st.PutMeter(meter)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(map[string]int64{"Meter": 1})
+	var in domain.ReportInput
+	h.patch(&in, `{"reading":10,"marks":[]}`)
+	_, err := h.svc.Report(h.ctx, domain.ActorSystem, meter.ID, in)
+	h.ok(err)
+	h.journaled("Report", "ok", "", "System")
+	h.expect(h.st.Meter(meter.ID), `{"reading":10,"step":1}`)
+	h.view(h.st.Meter(meter.ID), `{"reading":10,"step":1}`)
+	h.events("MeterRead")
+}
+
+// Показание меньше прежнего — отказ
+func TestScenario_meter_report_back(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	meter := domain.SampleMeter(domain.MeterStatusActive)
+	h.patch(meter, `{"id":"1","reading":10}`)
+	h.st.PutMeter(meter)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(map[string]int64{"Meter": 1})
+	var in domain.ReportInput
+	h.patch(&in, `{"reading":9,"marks":[]}`)
+	before := h.frozen()
+	_, err := h.svc.Report(h.ctx, domain.ActorSystem, meter.ID, in)
+	h.isErr(err, domain.ErrReadingWentBack)
+	h.untouched(before)
+	h.journaled("Report", "ReadingWentBack", "", "System")
+}
+
+// Отметок больше трёх — отказ
+func TestScenario_meter_report_many(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	meter := domain.SampleMeter(domain.MeterStatusActive)
+	h.patch(meter, `{"id":"1","reading":10}`)
+	h.st.PutMeter(meter)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(map[string]int64{"Meter": 1})
+	var in domain.ReportInput
+	h.patch(&in, `{"reading":11,"marks":[1,2,3,4]}`)
+	before := h.frozen()
+	_, err := h.svc.Report(h.ctx, domain.ActorSystem, meter.ID, in)
+	h.isErr(err, domain.ErrTooManyMarks)
+	h.untouched(before)
+	h.journaled("Report", "TooManyMarks", "", "System")
+}
+
+// Показание за завтра — отказ
+func TestScenario_meter_report_future(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-10T09:00:00Z"))
+	h.svc.SetRules(testRules{})
+	meter := domain.SampleMeter(domain.MeterStatusActive)
+	h.patch(meter, `{"id":"1","reading":10}`)
+	h.st.PutMeter(meter)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(map[string]int64{"Meter": 1})
+	var in domain.ReportInput
+	h.patch(&in, `{"reading":11,"marks":[],"day":"2026-01-11"}`)
+	before := h.frozen()
+	_, err := h.svc.Report(h.ctx, domain.ActorSystem, meter.ID, in)
+	h.isErr(err, domain.ErrFromFuture)
+	h.untouched(before)
+	h.journaled("Report", "FromFuture", "", "System")
+}
+
+// Показание опломбированного счётчика — отказ
+func TestScenario_meter_report_sealed(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	meter := domain.SampleMeter(domain.MeterStatusSealed)
+	h.patch(meter, `{"id":"1","reading":10}`)
+	h.st.PutMeter(meter)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(map[string]int64{"Meter": 1})
+	var in domain.ReportInput
+	h.patch(&in, `{"reading":11,"marks":[]}`)
+	before := h.frozen()
+	_, err := h.svc.Report(h.ctx, domain.ActorSystem, meter.ID, in)
+	h.isErr(err, domain.ErrMeterIsSealed)
+	h.untouched(before)
+	h.journaled("Report", "MeterIsSealed", "", "System")
+}
+
+// Прибор из реестра другого сервиса
+func TestScenario_meter_import(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-10T09:00:00Z"))
+	h.svc.SetRules(testRules{})
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(nil)
+	var in domain.ImportMeterInput
+	h.patch(&in, `{"serial":9223372036854775807,"kind":"Smart","takenAt":"2026-01-10T08:00:00Z"}`)
+	_, err := h.svc.ImportMeter(h.ctx, domain.ActorSystem, in)
+	h.ok(err)
+	h.journaled("ImportMeter", "ok", "", "System")
+	h.expect(h.st.Meter("1"), `{"status":"Active","serial":9223372036854775807,"reading":0,"step":10}`)
+	h.view(h.st.Meter("1"), `{"status":"Active","serial":9223372036854775807,"reading":0,"step":10}`)
+	h.events()
+}
+
+// Простой прибор из реестра — шаг один
+func TestScenario_meter_import_basic(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-10T09:00:00Z"))
+	h.svc.SetRules(testRules{})
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(nil)
+	var in domain.ImportMeterInput
+	h.patch(&in, `{"serial":6,"kind":"Basic","takenAt":"2026-01-10T09:00:00Z"}`)
+	_, err := h.svc.ImportMeter(h.ctx, domain.ActorSystem, in)
+	h.ok(err)
+	h.journaled("ImportMeter", "ok", "", "System")
+	h.expect(h.st.Meter("1"), `{"serial":6,"step":1}`)
+	h.view(h.st.Meter("1"), `{"serial":6,"step":1}`)
+	h.events()
+}
+
+// Прибор из будущего — отказ
+func TestScenario_meter_import_future(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-10T09:00:00Z"))
+	h.svc.SetRules(testRules{})
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(nil)
+	var in domain.ImportMeterInput
+	h.patch(&in, `{"serial":6,"kind":"Basic","takenAt":"2026-01-10T10:00:00Z"}`)
+	before := h.frozen()
+	_, err := h.svc.ImportMeter(h.ctx, domain.ActorSystem, in)
+	h.isErr(err, domain.ErrFromFuture)
+	h.untouched(before)
+	h.journaled("ImportMeter", "FromFuture", "", "System")
+}

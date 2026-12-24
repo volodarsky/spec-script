@@ -46,6 +46,7 @@ export const $decorators = {
     aggregate: set('aggregate'),
     status: set('status'),
     event: set('event'),
+    message: set('message'),
     notify: (ctx, t, opts) => push(ctx, 'notify', t, opts),
     unnotify: (ctx, t, opts) => push(ctx, 'unnotify', t, opts),
     timer: (ctx, t, opts) => ctx.program.stateMap(key('timer')).set(t, opts ?? true),

@@ -2,6 +2,7 @@
 // доходит до него только через то, что он исполняет: операции шагов, вызванные ими команды, запись и её проверки.
 // Зависимости — объединение по обеим моделям: у удалённого правила потребители есть только в базе.
 // Чьё влияние по модели не определить (код impl/, миграции, профиль, генератор), то расширяет прогон до полного.
+import { consumers } from './events-contract.ts';
 import { isDeepStrictEqual } from 'node:util';
 import type { LoadedScenarios } from './check.ts';
 import type { CheckCoverage } from './coverage/checks.ts';
@@ -226,6 +227,8 @@ function layersOf({ base, now }: AffectedInput, ops: string[], reasons: Why[]): 
   const touched = ops.filter(o => names.has(o)), kafka = now.profile.events?.broker === 'kafka', oidc = /"kind":"oidc"/.test(text(now.profile.api));
   const event = reasons.find(r => /^(events|eventRelations)\./.test(r.change))?.change ?? touched.find(o => text(emits(now.ir.aggregates[o.split('.')[0]]?.commands[o.split('.')[1]] ?? { branches: [] })).includes('"'));
   if (kafka && event) out.push({ layer: 'events', why: `${event}: публикует события` });
+  const taken = kafka && !event ? consumers(now.ir, now.profile).find(c => touched.includes(`${c.aggregate}.${c.command}`)) : undefined;
+  if (taken) out.push({ layer: 'events', why: `${taken.aggregate}.${taken.command}: вызывается сообщением темы ${taken.topic}` });
   const right = touched.find(o => !isDeepStrictEqual(parts(base.ir, o, c => c.actors), parts(now.ir, o, c => c.actors))) ?? reasons.find(r => / read$/.test(r.change))?.change;
   if (oidc && right) out.push({ layer: 'auth', why: `${right}: изменились права` });
   return out;

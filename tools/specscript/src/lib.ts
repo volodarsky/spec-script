@@ -66,7 +66,7 @@ export type Aggregate = {
   read?: { none?: true; actors?: string[]; guards?: string[]; guardNames?: (string | null)[] };                 // чтение по id
 };
 export type NotifyRule = { event: string; when?: string; to: string; text: string; link?: string; key?: string; many?: boolean; opt?: boolean; class?: string; classEnum?: string };
-export type IR = { irVersion: typeof IR_VERSION; aggregates: Record<string, Aggregate>; events: Record<string, Dict>; participant?: string;
+export type IR = { irVersion: typeof IR_VERSION; aggregates: Record<string, Aggregate>; events: Record<string, Dict>; messages?: Record<string, Record<string, Field>>; participant?: string;
   types: Record<string, Record<string, Field>>; enums: Record<string, string[]>; errors: string[];
   labels?: Record<string, string>; builtinErrorLabels?: Record<string, string>; docs?: Record<string, string>; actors: string[]; roles?: string[]; roleEnum?: string;
   namespaces?: Record<string, string>;

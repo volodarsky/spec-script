@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { loadProfile, projectOf, goPath, RUNTIME } from './rel.ts';
 import { writeGo } from './go-write.ts';
 import { authSchemes } from './http.ts';
+import { consumers } from './events-contract.ts';
 
 process.on('uncaughtException', e => { console.error(`✖ ${e.message}`); process.exit(1); });
 const ir = loadIR(process.argv[2] ?? 'out/model.ir.json');
@@ -36,6 +37,7 @@ const E = (k: string) => `${prefixRaw}_${k}`;
 const tz: string = P.project?.timezone ?? 'UTC';
 const auth = authSchemes(P, ir);
 const kafka = P.events?.broker === 'kafka';
+const receives = consumers(ir, P).length > 0;
 const embed = !!P.storage?.migrations?.embed;
 const schema = !!P.storage?.schema;
 const bigint = P.storage?.keys === 'bigint';
@@ -190,10 +192,11 @@ ${events ? `		if opt.Subscribers != nil {
 			relay.Then = opt.Subscribers
 		}
 ` : ''}		parts = append(parts, func(ctx context.Context) error { return relay.Run(ctx, time.Second) })
-	}${events ? ` else if opt.Subscribers != nil {
+${receives ? `		parts = append(parts, func(ctx context.Context) error { return kafkart.Consume(ctx, cl, log, kafka.Consumers(svc)...) })
+` : ''}	}${events ? ` else if opt.Subscribers != nil {
 		${subsRelay}
 	}` : ''} else {
-		log.Warn("${E('KAFKA_BROKERS')} не задан: события копятся в outbox и уйдут после подключения Kafka")
+		log.Warn("${E('KAFKA_BROKERS')} не задан: события копятся в outbox и уйдут после подключения Kafka${receives ? ', сообщения не принимаются' : ''}")
 	}
 `;
 else if (events) g += `	if opt.Subscribers != nil {
@@ -212,7 +215,7 @@ g += `	for _, b := range opt.Background {
 // Go-зависимости сервиса — в go.mod проекта: тех же версий, что у инструментов (runtime/go.mod); нет — go get (нужна сеть)
 {
   const mod = readFileSync(goPath('go.mod'), 'utf8'), rt = readFileSync(new URL('../runtime/go.mod', import.meta.url), 'utf8');
-  const need = ['github.com/jackc/pgx/v5', ...(kafka ? ['github.com/twmb/franz-go'] : []), ...(auth ? ['github.com/coreos/go-oidc/v3', 'golang.org/x/oauth2'] : [])]
+  const need = ['github.com/jackc/pgx/v5', ...(kafka ? ['github.com/twmb/franz-go', 'golang.org/x/crypto'] : []), ...(auth ? ['github.com/coreos/go-oidc/v3', 'golang.org/x/oauth2'] : [])]
     .filter(m => !new RegExp(`^\\s*(require\\s+)?${m.replace(/[./]/g, '\\$&')}\\s`, 'm').test(mod));
   const ver = (m: string) => new RegExp(`${m.replace(/[./]/g, '\\$&')}\\s+(v\\S+)`).exec(rt)?.[1] ?? 'latest';
   if (need.length) {

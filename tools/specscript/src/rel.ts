@@ -140,6 +140,9 @@ export type Rel = { tables: Table[]; notificationsTable?: string; notifications?
   sql?: Record<string, string>; // дополнения на чистом SQL: storage/*.sql (файл -> текст) — то, что модель не выражает
 };   // journal — служебная таблица журнала действий (profile: journal)   // notificationClass — колонка class (@notify class)   // notifications — служебная таблица уведомлений (@notify в модели)
 
+// приём: сообщение (@message) темы вызывает команду от имени System; record — поле с id записи (у фабрики нет),
+// type — только сообщения с таким заголовком, format — envelope: данные в конверте, errors — тема для отказов
+export type ConsumeEntry = { topic: string; group: string; message: string; command: string; record?: string; type?: string; format?: 'envelope' | 'data'; errors?: string };
 // сообщение события: тема, поле-ключ (нет — ID агрегата), поля-заголовки, data — без конверта
 export type EventRoute = { topic?: string; key?: string; headers?: string[]; format?: 'envelope' | 'data' };
 export type Profile = {
@@ -193,6 +196,7 @@ export type Profile = {
     delivery?: 'outbox';
     broker?: 'kafka';                   // доставка из outbox (src/emit-events.ts)
     source?: string;                    // источник в конверте события и префикс тем
+    consume?: Record<string, ConsumeEntry>;   // приём сообщений: тема → команда (events-contract.ts)
     // тема агрегата вместо <source>.<агрегат в snake_case>; объект — ещё и сообщение отдельных событий (events-contract.ts)
     topics?: Record<string, string | ({ topic?: string } & Record<string, string | EventRoute>)>;
   };

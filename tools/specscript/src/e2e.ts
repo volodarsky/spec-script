@@ -24,6 +24,7 @@ import { opaqueOf, RACES, raceInfo, racesOf, type Races } from './e2e-races.ts';
 import { changedText, KINDS, refusalsOf, type Refusals } from './e2e-refusals.ts';
 import { loadScenarioSet, type LoadedScenarios } from './check.ts';
 import { compileModel } from './compile-model.ts';
+import { consumers } from './events-contract.ts';
 import { InputError, reportFor } from './diagnostics.ts';
 import { markProblem, scenariosHash, testsProblem } from './generation.ts';
 import { authSchemes, httpEnabled } from './http.ts';
@@ -106,7 +107,7 @@ async function main() {
   for (const f of files) for (const [id, x] of resolveScenarioIds(ir, f)) if (legends.set(id, x.legend) && x.errors.length)
     throw new InputError({ code: 'scenario.check', source: 'scenario', severity: 'error', message: `${id}: ${x.errors[0]}`, scenario: id });
   const { stepScenarios } = await import('./emit-go-tests.ts');
-  let catalog = planE2E(ir, files, stepScenarios), refusals: Refusals | undefined;
+  let catalog = planE2E(ir, files, stepScenarios, opt.events && !opt.main ? consumers(ir, profile) : []), refusals: Refusals | undefined;
   if (opt.refusals) {
     refusals = refusalsOf(ir, legends, catalog, analyzeModel(ir), profile);
     for (const s of refusals.skipped) report.log(`○ ${s.what} (от ${s.scenario}) — ${s.reason}`);
@@ -422,7 +423,7 @@ const draftFile = (x: Refusals, ids: Set<string>) => `# Черновики: от
 function list(ir: IR, catalog: E2EScenario[], selected: E2EScenario[]) {
   const scenarios = selected.map(x => ({ id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, applicable: x.applicable,
     required: x.required, ...(x.reason && { reason: x.reason }),
-    steps: x.steps.map(s => ({ operation: s.operation, kind: s.kind, transport: s.net ? 'network' : s.timer ? 'timer' : 'direct', ...((s.reason ?? s.gap) && { reason: s.reason ?? s.gap }) })) }));
+    steps: x.steps.map(s => ({ operation: s.operation, kind: s.kind, transport: s.net ? 'network' : s.timer ? 'timer' : s.message ? 'broker' : 'direct', ...((s.reason ?? s.gap) && { reason: s.reason ?? s.gap }) })) }));
   for (const s of scenarios) report.log(`${s.applicable ? s.required ? '●' : '◐' : '○'} ${s.id}${s.reason ? ` — ${s.reason}` : s.required ? '' : ` — ${s.steps.find(y => y.reason)?.reason}`}`);
   report.log(`\nСценариев: ${selected.length} из ${catalog.length}; ● полностью: ${scenarios.filter(s => s.required).length}; ◐ часть шагов: ${scenarios.filter(s => s.applicable && !s.required).length}; ○ не через сервер: ${scenarios.filter(s => !s.applicable).length}`);
   const constructs = constructsOf(ir, selected);

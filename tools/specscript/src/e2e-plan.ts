@@ -4,6 +4,7 @@ import type { Race } from './e2e-races.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { traceFlow, type LoadedScenarios } from './check.ts';
 import { ownerOf, thenIds, type Dict, type IR, type Scenario, type StepsScenario } from './lib.ts';
+import type { Consumer } from './events-contract.ts';
 import type { SourcePoint } from './command-ir.ts';
 import { httpRoutes, routeOf, SYSTEM, viewRouteOf, type Routes } from './http.ts';
 
@@ -13,6 +14,7 @@ export class EnvironmentError extends Error {}
 export type Status = 'passed' | 'failed' | 'error' | 'partial' | 'skipped' | 'blocked' | 'not_applicable';
 export type E2EStep = { sc: Scenario; operation: string; kind: 'command' | 'query' | 'read'; title?: string; net: boolean; reason?: string;
   gap?: string;   // что в шаге через сервер проверить нельзя, хотя он выполняется
+  message?: Consumer;   // команду вызывает сообщение Kafka (--events)
   timer?: { name: string; settled: boolean } };   // команду выполняет проход таймера; settled — второй проход по модели записи уже не выбирает
 export type E2EScenario = { id: string; title: string; file: string; point?: SourcePoint; raw: any; flow?: StepsScenario; steps: E2EStep[];
   applicable: boolean; reason?: string;
@@ -67,20 +69,34 @@ function timerOf(ir: IR, sc: any, prior: any[], head: Dict): E2EStep['timer'] | 
   return { name: `${type}.${sc.when.command}`, settled: !denied && picks([...prior, sc], []) };
 }
 
-export function planE2E(ir: IR, files: LoadedScenarios[], stepsOf: (f: StepsScenario) => Scenario[]): E2EScenario[] {
+// Команду, которую вызывает сообщение (events.consume), прогон с Kafka вызывает так же — через тему.
+function messageOf(ir: IR, sc: any, taken: Consumer[]): Consumer | string | undefined {
+  const type = ownerOf(ir, sc.when.command)!, own = taken.filter(c => c.aggregate === type && c.command === sc.when.command);
+  if (!own.length) return;
+  const params = ir.aggregates[type].commands[sc.when.command].params, target = String(sc.when.on ?? thenIds(ir, sc.given, type, [{}])[0]);
+  const extra = (c: Consumer) => Object.keys(sc.when.args).filter(k => !Object.hasOwn(ir.messages![c.message], k));
+  const fits = own.find(c => !extra(c).length && !(c.record && Object.hasOwn(params, c.record) && String(sc.when.args[c.record]) !== target));
+  return fits ?? `${sc.when.command}: в сообщении ${own[0].message} таких данных не бывает${extra(own[0]).length ? ` (${extra(own[0]).join(', ')})` : ''}`;
+}
+
+export function planE2E(ir: IR, files: LoadedScenarios[], stepsOf: (f: StepsScenario) => Scenario[], taken: Consumer[] = []): E2EScenario[] {
   const routes = httpRoutes(ir), out: E2EScenario[] = [];
   for (const file of files) {
     const add = (head: { id: string; title: string }, list: Scenario[], point: SourcePoint | undefined, raw: unknown, flow?: StepsScenario) => {
       const steps = list.map((sc, n): E2EStep => {
-        let reason = unreachable(ir, routes, sc), timer: E2EStep['timer'];
+        let reason = unreachable(ir, routes, sc), timer: E2EStep['timer'], message: Consumer | undefined;
         if (reason && sc.when?.actor === SYSTEM && !Object.keys(sc.when.args).length && (ir.aggregates[ownerOf(ir, sc.when.command)!].commands[sc.when.command] as any).timerRun) {
           const t = timerOf(ir, sc, list.slice(0, n), { id: head.id, section: (sc as any).section, title: head.title, given: sc.given, rules: (sc as any).rules });
           if (typeof t === 'string') reason = `${operationOf(sc)}: ${t}`; else { timer = t; reason = undefined; }
         }
+        if (reason && !timer && sc.when?.actor === SYSTEM) {
+          const m = messageOf(ir, sc, taken);
+          if (typeof m === 'string') reason = m; else if (m) { message = m; reason = undefined; }
+        }
         return { sc, operation: operationOf(sc), kind: sc.when ? 'command' : sc.query ? 'query' : 'read', ...(flow?.steps[n].title && { title: flow.steps[n].title }),
-          net: !reason && !timer, ...(timer && 'error' in sc.then! && { gap: 'код отказа проход таймера не возвращает: видно только, что ничего не изменилось' }), ...(timer && { timer }), ...(reason && { reason }) };
+          net: !reason && !timer && !message, ...(message && { message }), ...(timer && 'error' in sc.then! && { gap: 'код отказа проход таймера не возвращает: видно только, что ничего не изменилось' }), ...(timer && { timer }), ...(reason && { reason }) };
       });
-      const net = steps.some(s => s.net || s.timer), required = steps.every(s => s.net || s.timer && !('error' in s.sc.then));
+      const net = steps.some(s => s.net || s.timer || s.message), required = steps.every(s => s.net || s.message || s.timer && !('error' in s.sc.then));
       out.push({ id: head.id, title: head.title, file: file.path, ...(point && { point }), raw, ...(flow && { flow }), steps, applicable: net, required,
         ...(!net && { reason: steps[0]?.reason }) });
     };
@@ -98,7 +114,7 @@ export function planE2E(ir: IR, files: LoadedScenarios[], stepsOf: (f: StepsScen
 // Что встречается в сценариях: по модели и записи шага. Сценарий считается один раз на конструкцию.
 export function constructsOf(ir: IR, list: E2EScenario[]) {
   const names = (s: E2EStep): string[] => {
-    const sc: any = s.sc, out = [(sc.when ?? sc.query ?? sc.read).actor === SYSTEM ? 'участник System' : '', s.timer ? 'проход таймера' : '',
+    const sc: any = s.sc, out = [(sc.when ?? sc.query ?? sc.read).actor === SYSTEM ? 'участник System' : '', s.timer ? 'проход таймера' : '', s.message ? 'сообщение Kafka' : '',
       sc.then && 'error' in sc.then ? 'ожидаемый отказ' : '', sc.when?.at ?? sc.query?.at ?? sc.read?.at ? 'время сценария' : '', sc.rules ? 'ответ внешнего правила' : ''];
     if (sc.read) out.push('чтение по id');
     if (sc.query) out.push(Object.values<any>(ir.aggregates).find(a => a.views?.[sc.query.view])?.views[sc.query.view].summary ? 'сводка' : sc.query.count ? 'количество записей' : 'список');

@@ -32,6 +32,9 @@ var (
 	ErrTooLight                = &specrt.DomainError{Code: "TooLight"}
 	ErrMeterIsSealed           = &specrt.DomainError{Code: "MeterIsSealed"}
 	ErrTooMuch                 = &specrt.DomainError{Code: "TooMuch"}
+	ErrReadingWentBack         = &specrt.DomainError{Code: "ReadingWentBack"}
+	ErrTooManyMarks            = &specrt.DomainError{Code: "TooManyMarks"}
+	ErrFromFuture              = &specrt.DomainError{Code: "FromFuture"}
 	ErrDictionaryPeriodInvalid = &specrt.DomainError{Code: "DictionaryPeriodInvalid"}
 	ErrDictionaryCodeInvalid   = &specrt.DomainError{Code: "DictionaryCodeInvalid"}
 )

@@ -14,7 +14,7 @@ import { scenarioEvidence, type LoadedScenarios } from './check.ts';
 import { schemaSQL } from './ddl.ts';
 import { schemaObjects } from './schema-objects.ts';
 import { artifact, renames, sqlFilesDiff, tableLines, type Artifact, type Rename, type SqlChange, type SqlFiles } from './diff-schema.ts';
-import { colKey, planApi, planEvents, tableKey } from './evolve.ts';
+import { colKey, planApi, planEvents, receivedMessages, sentChannels, tableKey } from './evolve.ts';
 import { labelOf } from './labels.ts';
 import type { IR } from './lib.ts';
 import { canonicalExpr } from './plan-diff.ts';
@@ -291,8 +291,10 @@ const messageFields = (m: any) => new Map<string, string>(!m ? [] : [['ключ'
   ['заголовки', Object.keys(m.headers?.properties ?? {}).filter(h => h !== 'type' && h !== 'id').join(', ') || 'нет своих'], ['значение', m.payload?.allOf ? 'конверт' : 'данные события']]);
 const eventOps = (doc?: Doc) => {
   const out = new Map<string, Op>();
-  for (const ch of Object.values<any>(doc?.channels ?? {})) for (const e of Object.keys(ch.messages ?? {}))
+  for (const ch of sentChannels(doc)) for (const e of Object.keys(ch.messages ?? {}))
     out.set(`${e} → ${ch.address}`, { name: e, fields: messageFields(doc!.components?.messages?.[e]), schemas: new Set([e, ...schemasOf(doc!.components?.schemas?.[e], doc!)]) });
+  for (const [n, r] of receivedMessages(doc)) out.set(`приём ${n} ← ${r.topic}`, { name: r.command.split('.')[1], schemas: new Set([r.message, ...schemasOf(doc!.components?.schemas?.[r.message], doc!)]),
+    fields: new Map(([['команда', r.command], ['группа', r.group], ['сообщение', r.message], ['поле с id записи', r.record], ['заголовок type', r.type], ['значение', r.format === 'data' ? 'данные' : 'конверт'], ['тема отказов', r.errors]] as const).filter(x => x[1]).map(([k, v]) => [k, v!])) });
   return out;
 };
 

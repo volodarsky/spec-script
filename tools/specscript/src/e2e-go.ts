@@ -5,8 +5,8 @@
 import { join, resolve } from 'node:path';
 import { writeFileSync } from 'node:fs';
 import { commandSetup, ensureGo, flowSetup, givenGo, idsStub, lastIds, rulesStub, stepScenarios } from './emit-go-tests.ts';
-import { BROKER } from './e2e-go-kafka.ts';
-import { eventMessages } from './events-contract.ts';
+import { BROKER, INTAKE } from './e2e-go-kafka.ts';
+import { consumers, eventMessages } from './events-contract.ts';
 import { goEnum } from './cel-go.ts';
 import { bq, ir, MOD, q } from './go-ctx.ts';
 import { goPath, loadProfile, RUNTIME } from './rel.ts';
@@ -19,6 +19,7 @@ import { observeGo } from './observe-go.ts';
 const RULES = Object.keys((ir as any).rules ?? {}).length > 0;
 const schema = !!loadProfile().storage?.schema;
 const KAFKA = loadProfile().events?.broker === 'kafka';
+const INTAKES = () => consumers(ir as any, loadProfile()).length > 0;
 const TIMERS = Object.entries(ir.aggregates).flatMap(([t, a]) => Object.entries<any>(a.commands).filter(([, c]) => c.timerRun).map(([c]) => [t, c]));
 const AUTH = !!authSchemes(loadProfile(), ir);
 const open = schema ? 'pg.Open' : 'pgxpool.New';
@@ -54,7 +55,7 @@ function directCases(xs: E2EScenario[]) {
     if (!x.flow) return;
     const { vars } = setupOf(x), scs = stepScenarios(x.flow);
     x.steps.forEach((s, n) => {
-      if (s.net || s.timer) return;
+      if (s.net || s.timer || s.message) return;
       const op = scs[n].when ?? scs[n].query ?? scs[n].read;
       const clock = `h.svc.SetClock(specrt.FixedClock(${q(op.at ?? DEFAULT_AT)}))`;
       if (scs[n].when) commands.push(`case "${i}.${n}":\n      ${clock}\n      ${commandCall(scs[n], vars, bq(JSON.stringify(scs[n].when.args)))}`);
@@ -402,6 +403,7 @@ import (
   "log/slog"
   "strings"
   ${KAFKA ? `"github.com/twmb/franz-go/pkg/kgo"\n  "${MOD}/kafka"` : ''}
+  ${INTAKES() ? `"github.com/twmb/franz-go/pkg/kerr"\n  "github.com/twmb/franz-go/pkg/kmsg"\n  "${RUNTIME}/kafkart"` : ''}
   "${MOD}/api"
   "${MOD}/domain"
   "${MOD}/impl"
@@ -431,6 +433,7 @@ func (p *publisher) Publish(ctx context.Context, es []specrt.Envelope) error {
   return err
 }
 ` : ''}
+${INTAKES() ? INTAKE : ''}
 // e2eTracer — какой SQL выполнила команда шага: текст запроса (в нём имена, значения идут параметрами), строки, ограничение.
 // Пишет только запросы с меткой в контексте: фоновая доставка и чтения экранов сюда не попадают.
 type traceOn struct{}
@@ -504,11 +507,16 @@ func run() error {
   // доставка — тем же Relay, что у сервиса; включает прогон, когда запись в outbox уже проверена
   relay, crash := func(on bool) {}, func() {}
   _ = crash
+  ${INTAKES() ? 'intakes := &e2eIntakes{}' : ''}
   ${KAFKA ? `if b := os.Getenv("SPEC_E2E_BROKERS"); b != "" {
     cl, err := kgo.NewClient(kgo.SeedBrokers(strings.Split(b, ",")...))
     if err != nil { return fmt.Errorf("kafka: %w", err) }
     defer cl.Close()
     r := &pg.Relay{DB: db, Pub: &publisher{Publisher: kafka.New(cl)}, Source: kafka.Source, OnErr: func(err error) { fmt.Fprintln(os.Stderr, "события не доставлены:", err) }}
+    ${INTAKES() ? `ictx, end := context.WithCancel(ctx)
+    defer end()
+    intakes = &e2eIntakes{ctx: ictx, cl: cl, list: kafka.Consumers(svc), run: map[string]*e2eIntake{}, mark: func(c context.Context) context.Context { return ${marked('c')} }}
+    defer intakes.drop()` : ''}
     var stop func()
     crash = func() { r.Pub.(*publisher).crash = true }
     relay = func(on bool) {
@@ -539,13 +547,14 @@ func run() error {
     dec := json.NewDecoder(bufio.NewReader(os.Stdin))
     enc := json.NewEncoder(os.NewFile(3, "ответы"))
     for {
-      var m struct { At *time.Time; Rules map[string]bool; Last map[string]int64; Start bool; Relay *bool; Crash bool; Timer string; Trace bool }
+      var m struct { At *time.Time; Rules map[string]bool; Last map[string]int64; Start bool; Relay *bool; Crash bool; Timer string; Trace bool${INTAKES() ? '; Message *struct{ Name, Key, ID, Type, Value string }' : ''} }
       if err := dec.Decode(&m); err != nil {
         sctx, cancel := context.WithTimeout(ctx, 5*time.Second)
         defer cancel()
         _ = srv.Shutdown(sctx)
         return
       }
+      ${INTAKES() ? 'if m.Message != nil { x := m.Message; _ = enc.Encode(intakes.take(x.Name, x.Key, x.ID, x.Type, x.Value)); continue }' : ''}
       if m.Trace { _ = enc.Encode(map[string]any{"queries": tracer.take()${observe ? ', "operations": operations.Take()' : ''}}); continue }
       if m.At != nil { mu.Lock(); now = *m.At; mu.Unlock() }
       if m.Start {

@@ -1,3 +1,72 @@
+// Приём сообщений тестовым сервером (events.consume): тот же код, что у сервиса, но темы и группа — свои у каждого запуска
+export const INTAKE = String.raw`
+type e2eIntake struct {
+  topic, errors string
+  done chan error
+}
+
+type e2eIntakes struct {
+  ctx context.Context
+  cl *kgo.Client
+  list []kafkart.Consumer
+  mark func(context.Context) context.Context
+  run map[string]*e2eIntake
+}
+
+func (x *e2eIntakes) find(name string) (kafkart.Consumer, bool) {
+  for _, c := range x.list { if c.Name == name { return c, true } }
+  return kafkart.Consumer{}, false
+}
+
+// open — первое сообщение записи: темы созданы, приём начат
+func (x *e2eIntakes) open(c kafkart.Consumer) (*e2eIntake, error) {
+  if in := x.run[c.Name]; in != nil { return in, nil }
+  topic := "e2e." + c.Name + "." + specrt.UUIDv7()
+  in := &e2eIntake{topic: topic, errors: topic + ".errors", done: make(chan error, 16)}
+  req := kmsg.NewPtrCreateTopicsRequest()
+  req.TimeoutMillis = 10000
+  for _, name := range []string{in.topic, in.errors} { t := kmsg.NewCreateTopicsRequestTopic(); t.Topic, t.NumPartitions, t.ReplicationFactor = name, 1, 1; req.Topics = append(req.Topics, t) }
+  resp, err := req.RequestWith(x.ctx, x.cl)
+  if err != nil { return nil, err }
+  for _, t := range resp.Topics { if err := kerr.ErrorForCode(t.ErrorCode); err != nil { return nil, fmt.Errorf("%s: %w", t.Topic, err) } }
+  handle := c.Handle
+  c.Topic, c.Group, c.Errors = in.topic, in.topic, in.errors
+  c.Handle = func(ctx context.Context, fields []byte) error { return handle(x.mark(ctx), fields) }
+  c.Done = func(_ *kgo.Record, err error) { in.done <- err }
+  go func() { if err := c.Run(x.ctx, x.cl, slog.Default()); err != nil { fmt.Fprintln(os.Stderr, "приём остановлен:", err) } }()
+  x.run[c.Name] = in
+  return in, nil
+}
+
+// take — сообщение в тему и итог его обработки
+func (x *e2eIntakes) take(name, key, id, typ, value string) map[string]any {
+  c, ok := x.find(name)
+  if !ok { return map[string]any{"error": "нет записи events.consume " + name} }
+  out := map[string]any{"topic": c.Topic, "group": c.Group, "errors": c.Errors, "error": ""}
+  in, err := x.open(c)
+  if err == nil {
+    err = x.cl.ProduceSync(x.ctx, &kgo.Record{Topic: in.topic, Key: []byte(key), Value: []byte(value), Headers: []kgo.RecordHeader{{Key: "id", Value: []byte(id)}, {Key: "type", Value: []byte(typ)}}}).FirstErr()
+  }
+  if err != nil { out["error"] = "сообщение не отправлено: " + err.Error(); return out }
+  select {
+  case err := <-in.done:
+    if err != nil { _, out["error"] = specrt.Status(err) }
+  case <-time.After(30 * time.Second):
+    out["error"] = "сообщение не обработано за 30 с"
+  }
+  return out
+}
+
+func (x *e2eIntakes) drop() {
+  req := kmsg.NewDeleteTopicsRequest()
+  for _, in := range x.run { req.TopicNames = append(req.TopicNames, in.topic, in.errors) }
+  if len(req.TopicNames) == 0 { return }
+  ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+  defer cancel()
+  _, _ = req.RequestWith(ctx, x.cl)
+}
+`;
+
 // Наблюдение тем Kafka стендом сетевого прогона (e2e --events): часть тестового файла Go, см. e2e-go.ts
 export const BROKER = String.raw`
 // ---------- брокер: что дошло до тем проекта с начала прогона ----------

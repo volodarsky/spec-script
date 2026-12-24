@@ -132,6 +132,111 @@ func (r SealRequest) input() (in domain.SealInput, err error) {
 	return in, nil
 }
 
+// ReportRequest — данные Report из сообщения Kafka.
+type ReportRequest struct {
+	Reading *int64   `json:"reading,string"`
+	Marks   *[]int64 `json:"marks"`
+	Day     *string  `json:"day"`
+}
+
+// UnmarshalJSON проверяет поля со строгим форматом JSON.
+func (r *ReportRequest) UnmarshalJSON(data []byte) error {
+	type plain ReportRequest
+	wire := struct {
+		*plain
+		Reading *specrt.BigInt           `json:"reading"`
+		Marks   *specrt.InputList[int64] `json:"marks"`
+	}{
+		plain:   (*plain)(r),
+		Reading: (*specrt.BigInt)(r.Reading),
+		Marks:   (*specrt.InputList[int64])(r.Marks),
+	}
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.DisallowUnknownFields()
+	if err := d.Decode(&wire); err != nil {
+		return err
+	}
+	r.Reading = (*int64)(wire.Reading)
+	r.Marks = (*[]int64)(wire.Marks)
+	return nil
+}
+
+func (r ReportRequest) input() (in domain.ReportInput, err error) {
+	if in.Reading, err = specrt.Required("reading", r.Reading); err != nil {
+		return in, err
+	}
+	if in.Marks, err = specrt.Required("marks", r.Marks); err != nil {
+		return in, err
+	}
+	in.Day = r.Day
+	if in.Day != nil {
+		if err = specrt.Date("day", *in.Day); err != nil {
+			return in, err
+		}
+	}
+	return in, nil
+}
+
+// DecodeReport — данные Report из сообщения Kafka, с теми же проверками, что у запроса.
+func DecodeReport(data []byte) (in domain.ReportInput, err error) {
+	var r ReportRequest
+	if err := json.Unmarshal(data, &r); err != nil {
+		return in, specrt.Invalid("", "json", err.Error())
+	}
+	return r.input()
+}
+
+// ImportMeterRequest — данные ImportMeter из сообщения Kafka.
+type ImportMeterRequest struct {
+	Serial  *int64  `json:"serial,string"`
+	Kind    *string `json:"kind"`
+	TakenAt *string `json:"takenAt"`
+}
+
+// UnmarshalJSON проверяет поля со строгим форматом JSON.
+func (r *ImportMeterRequest) UnmarshalJSON(data []byte) error {
+	type plain ImportMeterRequest
+	wire := struct {
+		*plain
+		Serial *specrt.BigInt `json:"serial"`
+	}{
+		plain:  (*plain)(r),
+		Serial: (*specrt.BigInt)(r.Serial),
+	}
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.DisallowUnknownFields()
+	if err := d.Decode(&wire); err != nil {
+		return err
+	}
+	r.Serial = (*int64)(wire.Serial)
+	return nil
+}
+
+func (r ImportMeterRequest) input() (in domain.ImportMeterInput, err error) {
+	if in.Serial, err = specrt.Required("serial", r.Serial); err != nil {
+		return in, err
+	}
+	if in.Kind, err = specrt.Required("kind", (*domain.MeterKind)(r.Kind)); err != nil {
+		return in, err
+	}
+	if in.TakenAt, err = specrt.Required("takenAt", r.TakenAt); err != nil {
+		return in, err
+	}
+	if in.TakenAt, err = specrt.ParseMoment("takenAt", in.TakenAt); err != nil {
+		return in, err
+	}
+	return in, nil
+}
+
+// DecodeImportMeter — данные ImportMeter из сообщения Kafka, с теми же проверками, что у запроса.
+func DecodeImportMeter(data []byte) (in domain.ImportMeterInput, err error) {
+	var r ImportMeterRequest
+	if err := json.Unmarshal(data, &r); err != nil {
+		return in, specrt.Invalid("", "json", err.Error())
+	}
+	return r.input()
+}
+
 // MeterReadingList — ответ представления: проекции по порядку.
 type MeterReadingList struct {
 	Items []MeterReadingView `json:"items"`

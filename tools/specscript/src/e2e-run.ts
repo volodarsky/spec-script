@@ -437,7 +437,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       const a = await act(x.steps[0], undefined, target, [], who), events = await outbox();
       const once = `доставлено событий: ${events.length}, повторов нет`;
       const state = async (ms?: number) => {
-        const { messages } = await inTopics(events, ms), found = new Set(messages.map((m: Dict) => m.value.id)).size, again = messages.length - found, left = await drained();
+        const { messages } = await inTopics(events, ms), found = new Set(messages.map((m: Dict) => m.id)).size, again = messages.length - found, left = await drained();
         return `доставлено событий: ${found}, ${again ? `повторов: ${again}` : 'повторов нет'}${left.length ? `, в outbox осталось: ${left.length}` : ''}`;
       };
       const check = (name: string, expected: string, actual: string): Check => ({ check: name, status: expected === actual ? 'passed' : 'failed', expected, actual, scenario: x.id });
@@ -557,7 +557,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     try {
     const worlds = x.flow ? stepWorlds(ir, x.flow) : undefined;
     for (const [n, s] of x.steps.entries()) {
-      const head = { step: n + 1, operation: s.operation, ...(s.title && { title: s.title }), transport: s.net ? screen ? 'browser' as const : 'network' as const : s.timer ? 'timer' as const : 'direct' as const };
+      const head = { step: n + 1, operation: s.operation, ...(s.title && { title: s.title }), transport: s.net ? screen ? 'browser' as const : 'network' as const : s.timer ? 'timer' as const : s.message ? 'broker' as const : 'direct' as const };
       if (steps.some(p => ['failed', 'error', 'blocked'].includes(p.status))) {
         const first = steps.find(p => p.status !== 'passed' && p.status !== 'partial')!;
         steps.push({ ...head, status: 'blocked', reason: `не выполнялся: шаг ${first.step} не прошёл`, requests: [], observations: [] });
@@ -576,13 +576,13 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       // участник: токен его учётной записи или заголовки тестового входа
       const who: Headers = !s.net || !cast ? actorHeaders(op.actor, op.as)
         : bearer(await login!.token(cast.people.get(`${op.actor}|${op.as ?? ''}`)!), op.actor);
-      const message = { Op: 'step', Step: key, Read: !sc.when, Direct: !s.net && !s.timer, All: n === 0, Error: 'error' in sc.then ? sc.then.error : '',
+      const message = { Op: 'step', Step: key, Read: !sc.when, Direct: !s.net && !s.timer && !s.message, All: n === 0, Error: 'error' in sc.then ? sc.then.error : '',
         Withdraw: want?.withdrawn ?? (sc.when && !('error' in sc.then) ? sc.then.withdrawn ?? [] : []) };
       const pass: Observation[] = [];
       let hidden = false;   // экран не предлагает действие, а сценарий и ждёт отказа: видимого итога нет
       let got = await env.stand.ask(message);
       // SQL и ход исполнения шага — до перезапуска сервера: новый процесс о прежнем не знает
-      const watched = async (): Promise<Dict> => sc.when && (s.net || s.timer) && env.server ? env.server.ask({ Trace: true }) : {};
+      const watched = async (): Promise<Dict> => sc.when && (s.net || s.timer || s.message) && env.server ? env.server.ask({ Trace: true }) : {};
       let seen: Dict | undefined;
       if (s.net) {
         if (screen) {
@@ -629,6 +629,26 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
           pass.push({ expectation: 'второй проход ничего не меняет', source: 'database', status: moved.length ? 'failed' : 'passed', ...(moved.length && { expected: [], actual: moved }) });
         }
       }
+      if (s.message) {
+        const c = s.message, cmd = ir.aggregates[type!].commands[sc.when.command], error = 'error' in sc.then ? sc.then.error : '';
+        const data = { ...wireOf(cmd.params as any, sc.when.args, ir.types as any) as Dict, ...(c.record && { [c.record]: target }) }, id = `${key}.${sc.when.command}`;
+        // в сообщение прогон добавляет незнакомое поле: сервис его не читает
+        const value = JSON.stringify(c.envelope ? { id, data: { ...data, zzExtra: true } } : { ...data, zzExtra: true });
+        const put = () => env.server!.ask({ Message: { Name: c.name, Key: target ?? '', ID: id, Type: c.type ?? 'any', Value: value } }, 60_000);
+        const took = await put();
+        seen = await watched();
+        const at = (x: Dict) => ({ topic: x.topic, group: x.group, errors: x.errors || undefined });
+        pass.push({ expectation: `приём ${c.name}: тема и группа`, source: 'broker', ...(same(at(took), at(c)) ? { status: 'passed' } : { status: 'failed', expected: at(c), actual: at(took) }) });
+        pass.push({ expectation: error ? 'then.error' : 'команда выполнена', source: 'broker', ...((took.error || '') === error ? { status: 'passed' } : { status: 'failed', expected: error || 'сообщение принято', actual: took.error || 'сообщение принято' }) });
+        got = await env.stand.ask({ Op: 'done', Error: took.error, Created: took.error ? [] : want ? want.created.map((x: Dict) => ({ Aggregate: x.type, ID: x.state.id })) : named.map(x => ({ Aggregate: x.type, ID: x.id })) });
+        // «хотя бы один раз»: то же сообщение приходит снова — журнал узнаёт его по номеру
+        if (!took.error && profile.journal) {
+          await env.stand.ask({ ...message, Read: true, All: false });
+          const again = await put(), next = await env.stand.ask({ Op: 'done', Error: '', Created: [] });
+          const moved = [...next.changes.map((x: Dict) => `${x.type} ${x.id}`), ...next.events, ...(again.error ? [`отказ ${again.error}`] : [])];
+          pass.push({ expectation: 'повтор сообщения ничего не меняет', source: 'database', status: moved.length ? 'failed' : 'passed', ...(moved.length && { expected: [], actual: moved }) });
+        }
+      }
       const { queries, operations } = seen ?? await watched();
       if (observe && operations && want) pass.push(way(want as Step, operations, !!s.timer));
       // запись участника добавил прогон: в сценарии и модели её нет
@@ -644,7 +664,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       }
       const refused = !!s.timer && 'error' in sc.then;
       if (screen && !hidden && !pass.some(o => o.status === 'failed')) pass.push(...await screen.see(s));
-      const observations = sc.when ? [...pass, ...commandObservations(x, n, sc, got, answer.value, refused ? undefined : want, named).filter(o => !refused || o.expectation !== 'then.error')]
+      const observations = sc.when ? [...pass, ...commandObservations(x, n, sc, got, answer.value, refused ? undefined : want, named).filter(o => !refused && !s.message || !['then.error', 'команда выполнена'].includes(o.expectation))]
         : s.net ? readObservations(sc, got, answer.value!) : [];
       if (sc.when && s.net && answer.value && answer.value.status < 400) {
         // команда сменила значение, по которому участника узнают (телефон): прежний токен уже не его — чтения нет
@@ -652,7 +672,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
         const renamed = !!v && got.changes.some((c: Dict) => c.type === v.agg && c.id === p!.id && c.fields?.includes(v.param));
         observations.push(...await reread(sc, named, requests, who, renamed));
       }
-      const reason = refused ? s.gap : s.net || s.timer ? undefined : `выполнен прямым вызовом — ${s.reason}`;
+      const reason = refused ? s.gap : s.net || s.timer || s.message ? undefined : `выполнен прямым вызовом — ${s.reason}`;
       // шаг, который стенд выполняет сам (прямой вызов), через тестовый сервер не идёт: его SQL прогон не видит
       const data = sc.when && { changes: (got.changes as Dict[]).map(c => ({ aggregate: c.type, kind: c.kind, fields: c.fields ?? c.set ?? [] })), ...(queries && stepSQL(queries)) };
       const step = { ...head, requests, observations, ...(reason && { reason }), ...(data && { data }) };

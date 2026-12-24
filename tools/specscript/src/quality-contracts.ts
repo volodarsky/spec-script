@@ -63,6 +63,12 @@ export function checkAsyncapi(api: Data, issue: Issue) {
   const sent = new Set<string>();
   for (const [id, op] of Object.entries<Data>(api.operations ?? {})) {
     const ref = op.channel?.$ref, channel = resolve(api, ref);
+    if (op.action === 'receive') {
+      const [name, msg] = Object.entries<Data>(channel?.messages ?? {})[0] ?? [];
+      if (!channel?.address || !name || op.messages?.length !== 1 || op.messages[0].$ref !== `${ref}/messages/${name}` || !op.bindings?.kafka?.groupId?.const || !op['x-command'] ||
+          (msg!.payload?.$ref ?? msg!.payload?.properties?.data?.$ref) !== `#/components/schemas/${name}`) issue('receive', `${id}: нужны тема, группа, команда и схема сообщения`);
+      continue;
+    }
     if (op.action !== 'send' || !channel?.address || !channel.messages || !op.messages?.length) {
       issue('send', `${id}: нужен канал отправки с адресом и сообщениями`);
       continue;

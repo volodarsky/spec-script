@@ -37,6 +37,18 @@ model Meter {
 /** Показание снято: номер прибора и новое показание — строкой в событии. */
 @event model MeterRead { meterId: string; serial: SerialNo; @bigint reading: int64; step: int64; }
 
+/** Показание от шлюза: сообщение другого сервиса. */
+@message model ReadingArrived { meterId: string; @bigint reading: int64; marks: int32[]; day?: plainDate; }
+
+/** Прибор появился в реестре: событие другого сервиса в конверте. */
+@message model MeterRegistered { serial: SerialNo; kind: MeterKind; takenAt: utcDateTime; }
+
+enum MeterKind { Basic, Smart }
+
+@error model ReadingWentBack {}
+@error model TooManyMarks {}
+@error model FromFuture {}
+
 @commands(Meter)
 interface MeterCommands {
   @by(Actor.Clerk)
@@ -52,6 +64,26 @@ interface MeterCommands {
   @branch(#{ set: #{ reading: "next", marks: "self.marks + [next]", step: "self.step + 1" }, emits: #["MeterRead"] })
   @eventField(MeterRead, "reading", "next")
   Read(@bigint @atLeast(0, TooMuch) delta: int64): void;
+
+  // вызывает сообщение темы gateway.readings
+  @by(Actor.System)
+  @from(MeterStatus.Active)
+  @keepStatus
+  @guard("input.reading >= self.reading", ReadingWentBack)
+  @guard("size(input.marks) <= 3", TooManyMarks)
+  @guard("!has(input.day) || input.day <= date(now)", FromFuture)
+  @effect("reading", "input.reading")
+  @effect("step", "self.step + size(input.marks)")
+  @emits(MeterRead)
+  @eventField(MeterRead, "reading", "input.reading")
+  Report(@bigint reading: int64, marks: int32[], day?: plainDate): void;
+
+  // вызывает сообщение темы registry.meter
+  @by(Actor.System)
+  @factory(#{})
+  @guard("input.takenAt <= now", FromFuture)
+  @branch(#{ set: #{ serial: "input.serial", reading: "0", tariff: "0", marks: "[]", step: "input.kind == 'Smart' ? 10 : 1" }, emits: #[] })
+  ImportMeter(serial: SerialNo, kind: MeterKind, takenAt: utcDateTime): void;
 
   @by(Actor.Clerk)
   @from(MeterStatus.Active)

@@ -372,6 +372,8 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a href="#meter" data-key="Meter" data-name="Meter"><small>Агрегат</small><b>Meter</b><span>Счётчик (</span></a>
 <a href="#installmeter" data-key="Meter.InstallMeter" data-name="InstallMeter"><small>Команда · Meter</small><b>InstallMeter</b><code>Meter.InstallMeter</code></a>
 <a href="#read" data-key="Meter.Read" data-name="Read"><small>Команда · Meter</small><b>Read</b><code>Meter.Read</code></a>
+<a href="#report" data-key="Meter.Report" data-name="Report"><small>Команда · Meter</small><b>Report</b><code>Meter.Report</code></a>
+<a href="#importmeter" data-key="Meter.ImportMeter" data-name="ImportMeter"><small>Команда · Meter</small><b>ImportMeter</b><code>Meter.ImportMeter</code></a>
 <a href="#seal" data-key="Meter.Seal" data-name="Seal"><small>Команда · Meter</small><b>Seal</b><code>Meter.Seal</code></a>
 <a href="#metersfrom" data-key="Meter.MetersFrom" data-name="MetersFrom"><small>Представление · Meter</small><b>MetersFrom</b><code>Meter.MetersFrom</code></a>
 <a href="#dictcasekind" data-key="DictCaseKind" data-name="DictCaseKind"><small>Агрегат</small><b>DictCaseKind</b><span>Виды заявок — системный справочник.</span></a>
@@ -383,7 +385,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a href="#setdictchannelactive" data-key="DictChannel.SetDictChannelActive" data-name="SetDictChannelActive"><small>Команда · Канал связи</small><b>Используется / не используется</b><code>DictChannel.SetDictChannelActive</code><span>Включить или отключить значение справочника (active: да — действует).</span></a>
 <a href="#dictchannellist" data-key="DictChannel.DictChannelList" data-name="DictChannelList"><small>Представление · Канал связи</small><b>DictChannelList</b><code>DictChannel.DictChannelList</code><span>Все значения справочника — по порядку, затем по коду.</span></a></nav></section>
 
-<details class="toc" open><summary>Разделы</summary><ol><li><a href="#model-relations">Связи агрегатов</a><li><a href="#содержание">Содержание</a><li><a href="#casetype">1. CaseType</a><ol><li><a href="#casetype-states">1.1. Статусы</a></li><li><a href="#casetype-matrix">1.2. Что можно в каждом статусе</a></li><li><a href="#casetype-commands">1.3. Команды</a></li><li><a href="#casetype-views">1.4. Представления</a></li><li><a href="#casetype-fields">1.5. Поля</a></li></ol></li><li><a href="#unit">2. Unit</a><ol><li><a href="#unit-states">2.1. Статусы</a></li><li><a href="#unit-matrix">2.2. Что можно в каждом статусе</a></li><li><a href="#unit-commands">2.3. Команды</a></li><li><a href="#unit-fields">2.4. Поля</a></li></ol></li><li><a href="#staff">3. Staff</a><ol><li><a href="#staff-states">3.1. Статусы</a></li><li><a href="#staff-matrix">3.2. Что можно в каждом статусе</a></li><li><a href="#staff-commands">3.3. Команды</a></li><li><a href="#staff-fields">3.4. Поля</a></li></ol></li><li><a href="#board">4. Board</a><ol><li><a href="#board-states">4.1. Статусы</a></li><li><a href="#board-matrix">4.2. Что можно в каждом статусе</a></li><li><a href="#board-commands">4.3. Команды</a></li><li><a href="#board-views">4.4. Представления</a></li><li><a href="#board-fields">4.5. Поля</a></li></ol></li><li><a href="#review">5. Review</a><ol><li><a href="#review-states">5.1. Статусы</a></li><li><a href="#review-matrix">5.2. Что можно в каждом статусе</a></li><li><a href="#review-commands">5.3. Команды</a></li><li><a href="#review-views">5.4. Представления</a></li><li><a href="#review-fields">5.5. Поля</a></li></ol></li><li><a href="#task">6. Task</a><ol><li><a href="#task-states">6.1. Статусы</a></li><li><a href="#task-matrix">6.2. Что можно в каждом статусе</a></li><li><a href="#task-commands">6.3. Команды</a></li><li><a href="#task-views">6.4. Представления</a></li><li><a href="#task-fields">6.5. Поля</a></li></ol></li><li><a href="#case">7. Заявка · Case</a><ol><li><a href="#case-states">7.1. Статусы</a></li><li><a href="#case-matrix">7.2. Что можно в каждом статусе</a></li><li><a href="#case-commands">7.3. Команды</a></li><li><a href="#case-views">7.4. Представления</a></li><li><a href="#case-fields">7.5. Поля</a></li></ol></li><li><a href="#workcalendar">8. WorkCalendar</a><ol><li><a href="#workcalendar-states">8.1. Статусы</a></li><li><a href="#workcalendar-matrix">8.2. Что можно в каждом статусе</a></li><li><a href="#workcalendar-commands">8.3. Команды</a></li><li><a href="#workcalendar-fields">8.4. Поля</a></li></ol></li><li><a href="#link">9. Link</a><ol><li><a href="#link-states">9.1. Статусы</a></li><li><a href="#link-matrix">9.2. Что можно в каждом статусе</a></li><li><a href="#link-commands">9.3. Команды</a></li><li><a href="#link-invariants">9.4. Инварианты</a></li><li><a href="#link-fields">9.5. Поля</a></li></ol></li><li><a href="#region">10. Region</a><ol><li><a href="#region-states">10.1. Статусы</a></li><li><a href="#region-matrix">10.2. Что можно в каждом статусе</a></li><li><a href="#region-commands">10.3. Команды</a></li><li><a href="#region-fields">10.4. Поля</a></li></ol></li><li><a href="#period">11. Period</a><ol><li><a href="#period-states">11.1. Статусы</a></li><li><a href="#period-matrix">11.2. Что можно в каждом статусе</a></li><li><a href="#period-commands">11.3. Команды</a></li><li><a href="#period-views">11.4. Представления</a></li><li><a href="#period-fields">11.5. Поля</a></li></ol></li><li><a href="#probe">12. Probe</a><ol><li><a href="#probe-states">12.1. Статусы</a></li><li><a href="#probe-matrix">12.2. Что можно в каждом статусе</a></li><li><a href="#probe-commands">12.3. Команды</a></li><li><a href="#probe-views">12.4. Представления</a></li><li><a href="#probe-fields">12.5. Поля</a></li></ol></li><li><a href="#label">13. Label</a><ol><li><a href="#label-states">13.1. Статусы</a></li><li><a href="#label-matrix">13.2. Что можно в каждом статусе</a></li><li><a href="#label-commands">13.3. Команды</a></li><li><a href="#label-views">13.4. Представления</a></li><li><a href="#label-fields">13.5. Поля</a></li><li><a href="#label-derived">13.6. Вычисляемые поля</a></li></ol></li><li><a href="#pool">14. Pool</a><ol><li><a href="#pool-states">14.1. Статусы</a></li><li><a href="#pool-matrix">14.2. Что можно в каждом статусе</a></li><li><a href="#pool-commands">14.3. Команды</a></li><li><a href="#pool-fields">14.4. Поля</a></li></ol></li><li><a href="#dealextra">15. DealExtra</a><ol><li><a href="#dealextra-states">15.1. Статусы</a></li><li><a href="#dealextra-matrix">15.2. Что можно в каждом статусе</a></li><li><a href="#dealextra-commands">15.3. Команды</a></li><li><a href="#dealextra-fields">15.4. Поля</a></li></ol></li><li><a href="#deal">16. Deal</a><ol><li><a href="#deal-states">16.1. Статусы</a></li><li><a href="#deal-matrix">16.2. Что можно в каждом статусе</a></li><li><a href="#deal-rules">16.3. Правила</a></li><li><a href="#deal-commands">16.4. Команды</a></li><li><a href="#deal-views">16.5. Представления</a></li><li><a href="#deal-fields">16.6. Поля</a></li></ol></li><li><a href="#ticket">17. Обращение · Ticket</a><ol><li><a href="#ticket-states">17.1. Статусы</a></li><li><a href="#ticket-matrix">17.2. Что можно в каждом статусе</a></li><li><a href="#ticket-commands">17.3. Команды</a></li><li><a href="#ticket-views">17.4. Представления</a></li><li><a href="#ticket-fields">17.5. Поля</a></li></ol></li><li><a href="#lot">18. Lot</a><ol><li><a href="#lot-states">18.1. Статусы</a></li><li><a href="#lot-matrix">18.2. Что можно в каждом статусе</a></li><li><a href="#lot-commands">18.3. Команды</a></li><li><a href="#lot-views">18.4. Представления</a></li><li><a href="#lot-fields">18.5. Поля</a></li></ol></li><li><a href="#meter">19. Meter</a><ol><li><a href="#meter-states">19.1. Статусы</a></li><li><a href="#meter-matrix">19.2. Что можно в каждом статусе</a></li><li><a href="#meter-commands">19.3. Команды</a></li><li><a href="#meter-views">19.4. Представления</a></li><li><a href="#meter-invariants">19.5. Инварианты</a></li><li><a href="#meter-fields">19.6. Поля</a></li></ol></li><li><a href="#dictcasekind">20. DictCaseKind</a><ol><li><a href="#dictcasekind-states">20.1. Статусы</a></li><li><a href="#dictcasekind-matrix">20.2. Что можно в каждом статусе</a></li><li><a href="#dictcasekind-commands">20.3. Команды</a></li><li><a href="#dictcasekind-views">20.4. Представления</a></li><li><a href="#dictcasekind-fields">20.5. Поля</a></li></ol></li><li><a href="#dictchannel">21. Канал связи · DictChannel</a><ol><li><a href="#dictchannel-states">21.1. Статусы</a></li><li><a href="#dictchannel-matrix">21.2. Что можно в каждом статусе</a></li><li><a href="#dictchannel-commands">21.3. Команды</a></li><li><a href="#dictchannel-views">21.4. Представления</a></li><li><a href="#dictchannel-fields">21.5. Поля</a></li></ol></li><li><a href="#события">22. События</a><ol><li><a href="#caseopened">CaseOpened</a></li><li><a href="#taskadded">TaskAdded</a></li><li><a href="#taskcancelled">TaskCancelled</a></li><li><a href="#tasktaken">TaskTaken</a></li><li><a href="#caseclosed">CaseClosed</a></li><li><a href="#unitcreated">UnitCreated</a></li><li><a href="#unitattached">UnitAttached</a></li><li><a href="#lotshipped">LotShipped</a></li><li><a href="#meterread">MeterRead</a></li></ol></li><li><a href="#уведомления">23. Уведомления</a><li><a href="#ошибки">24. Ошибки</a><li><a href="#перечисления">25. Перечисления</a><ol><li><a href="#casetypestatus">CaseTypeStatus</a></li><li><a href="#unitstatus">UnitStatus</a></li><li><a href="#staffstatus">StaffStatus</a></li><li><a href="#boardstatus">BoardStatus</a></li><li><a href="#reviewstatus">ReviewStatus</a></li><li><a href="#taskstatus">TaskStatus</a></li><li><a href="#casestatus">CaseStatus</a></li><li><a href="#outchannel">OutChannel</a></li><li><a href="#casekind">CaseKind</a></li><li><a href="#inchannel">InChannel</a></li><li><a href="#calendarstatus">CalendarStatus</a></li><li><a href="#linkstatus">LinkStatus</a></li><li><a href="#probestatus">ProbeStatus</a></li><li><a href="#labelstatus">LabelStatus</a></li><li><a href="#poolstatus">PoolStatus</a></li><li><a href="#extrastatus">ExtraStatus</a></li><li><a href="#dealstatus">DealStatus</a></li><li><a href="#ticketstatus">TicketStatus</a></li><li><a href="#lotstatus">LotStatus</a></li><li><a href="#meterstatus">MeterStatus</a></li><li><a href="#dictcasekindstatus">DictCaseKindStatus</a></li><li><a href="#dictchannelstatus">DictChannelStatus</a></li></ol></li></ol></details>
+<details class="toc" open><summary>Разделы</summary><ol><li><a href="#model-relations">Связи агрегатов</a><li><a href="#содержание">Содержание</a><li><a href="#casetype">1. CaseType</a><ol><li><a href="#casetype-states">1.1. Статусы</a></li><li><a href="#casetype-matrix">1.2. Что можно в каждом статусе</a></li><li><a href="#casetype-commands">1.3. Команды</a></li><li><a href="#casetype-views">1.4. Представления</a></li><li><a href="#casetype-fields">1.5. Поля</a></li></ol></li><li><a href="#unit">2. Unit</a><ol><li><a href="#unit-states">2.1. Статусы</a></li><li><a href="#unit-matrix">2.2. Что можно в каждом статусе</a></li><li><a href="#unit-commands">2.3. Команды</a></li><li><a href="#unit-fields">2.4. Поля</a></li></ol></li><li><a href="#staff">3. Staff</a><ol><li><a href="#staff-states">3.1. Статусы</a></li><li><a href="#staff-matrix">3.2. Что можно в каждом статусе</a></li><li><a href="#staff-commands">3.3. Команды</a></li><li><a href="#staff-fields">3.4. Поля</a></li></ol></li><li><a href="#board">4. Board</a><ol><li><a href="#board-states">4.1. Статусы</a></li><li><a href="#board-matrix">4.2. Что можно в каждом статусе</a></li><li><a href="#board-commands">4.3. Команды</a></li><li><a href="#board-views">4.4. Представления</a></li><li><a href="#board-fields">4.5. Поля</a></li></ol></li><li><a href="#review">5. Review</a><ol><li><a href="#review-states">5.1. Статусы</a></li><li><a href="#review-matrix">5.2. Что можно в каждом статусе</a></li><li><a href="#review-commands">5.3. Команды</a></li><li><a href="#review-views">5.4. Представления</a></li><li><a href="#review-fields">5.5. Поля</a></li></ol></li><li><a href="#task">6. Task</a><ol><li><a href="#task-states">6.1. Статусы</a></li><li><a href="#task-matrix">6.2. Что можно в каждом статусе</a></li><li><a href="#task-commands">6.3. Команды</a></li><li><a href="#task-views">6.4. Представления</a></li><li><a href="#task-fields">6.5. Поля</a></li></ol></li><li><a href="#case">7. Заявка · Case</a><ol><li><a href="#case-states">7.1. Статусы</a></li><li><a href="#case-matrix">7.2. Что можно в каждом статусе</a></li><li><a href="#case-commands">7.3. Команды</a></li><li><a href="#case-views">7.4. Представления</a></li><li><a href="#case-fields">7.5. Поля</a></li></ol></li><li><a href="#workcalendar">8. WorkCalendar</a><ol><li><a href="#workcalendar-states">8.1. Статусы</a></li><li><a href="#workcalendar-matrix">8.2. Что можно в каждом статусе</a></li><li><a href="#workcalendar-commands">8.3. Команды</a></li><li><a href="#workcalendar-fields">8.4. Поля</a></li></ol></li><li><a href="#link">9. Link</a><ol><li><a href="#link-states">9.1. Статусы</a></li><li><a href="#link-matrix">9.2. Что можно в каждом статусе</a></li><li><a href="#link-commands">9.3. Команды</a></li><li><a href="#link-invariants">9.4. Инварианты</a></li><li><a href="#link-fields">9.5. Поля</a></li></ol></li><li><a href="#region">10. Region</a><ol><li><a href="#region-states">10.1. Статусы</a></li><li><a href="#region-matrix">10.2. Что можно в каждом статусе</a></li><li><a href="#region-commands">10.3. Команды</a></li><li><a href="#region-fields">10.4. Поля</a></li></ol></li><li><a href="#period">11. Period</a><ol><li><a href="#period-states">11.1. Статусы</a></li><li><a href="#period-matrix">11.2. Что можно в каждом статусе</a></li><li><a href="#period-commands">11.3. Команды</a></li><li><a href="#period-views">11.4. Представления</a></li><li><a href="#period-fields">11.5. Поля</a></li></ol></li><li><a href="#probe">12. Probe</a><ol><li><a href="#probe-states">12.1. Статусы</a></li><li><a href="#probe-matrix">12.2. Что можно в каждом статусе</a></li><li><a href="#probe-commands">12.3. Команды</a></li><li><a href="#probe-views">12.4. Представления</a></li><li><a href="#probe-fields">12.5. Поля</a></li></ol></li><li><a href="#label">13. Label</a><ol><li><a href="#label-states">13.1. Статусы</a></li><li><a href="#label-matrix">13.2. Что можно в каждом статусе</a></li><li><a href="#label-commands">13.3. Команды</a></li><li><a href="#label-views">13.4. Представления</a></li><li><a href="#label-fields">13.5. Поля</a></li><li><a href="#label-derived">13.6. Вычисляемые поля</a></li></ol></li><li><a href="#pool">14. Pool</a><ol><li><a href="#pool-states">14.1. Статусы</a></li><li><a href="#pool-matrix">14.2. Что можно в каждом статусе</a></li><li><a href="#pool-commands">14.3. Команды</a></li><li><a href="#pool-fields">14.4. Поля</a></li></ol></li><li><a href="#dealextra">15. DealExtra</a><ol><li><a href="#dealextra-states">15.1. Статусы</a></li><li><a href="#dealextra-matrix">15.2. Что можно в каждом статусе</a></li><li><a href="#dealextra-commands">15.3. Команды</a></li><li><a href="#dealextra-fields">15.4. Поля</a></li></ol></li><li><a href="#deal">16. Deal</a><ol><li><a href="#deal-states">16.1. Статусы</a></li><li><a href="#deal-matrix">16.2. Что можно в каждом статусе</a></li><li><a href="#deal-rules">16.3. Правила</a></li><li><a href="#deal-commands">16.4. Команды</a></li><li><a href="#deal-views">16.5. Представления</a></li><li><a href="#deal-fields">16.6. Поля</a></li></ol></li><li><a href="#ticket">17. Обращение · Ticket</a><ol><li><a href="#ticket-states">17.1. Статусы</a></li><li><a href="#ticket-matrix">17.2. Что можно в каждом статусе</a></li><li><a href="#ticket-commands">17.3. Команды</a></li><li><a href="#ticket-views">17.4. Представления</a></li><li><a href="#ticket-fields">17.5. Поля</a></li></ol></li><li><a href="#lot">18. Lot</a><ol><li><a href="#lot-states">18.1. Статусы</a></li><li><a href="#lot-matrix">18.2. Что можно в каждом статусе</a></li><li><a href="#lot-commands">18.3. Команды</a></li><li><a href="#lot-views">18.4. Представления</a></li><li><a href="#lot-fields">18.5. Поля</a></li></ol></li><li><a href="#meter">19. Meter</a><ol><li><a href="#meter-states">19.1. Статусы</a></li><li><a href="#meter-matrix">19.2. Что можно в каждом статусе</a></li><li><a href="#meter-commands">19.3. Команды</a></li><li><a href="#meter-views">19.4. Представления</a></li><li><a href="#meter-invariants">19.5. Инварианты</a></li><li><a href="#meter-fields">19.6. Поля</a></li></ol></li><li><a href="#dictcasekind">20. DictCaseKind</a><ol><li><a href="#dictcasekind-states">20.1. Статусы</a></li><li><a href="#dictcasekind-matrix">20.2. Что можно в каждом статусе</a></li><li><a href="#dictcasekind-commands">20.3. Команды</a></li><li><a href="#dictcasekind-views">20.4. Представления</a></li><li><a href="#dictcasekind-fields">20.5. Поля</a></li></ol></li><li><a href="#dictchannel">21. Канал связи · DictChannel</a><ol><li><a href="#dictchannel-states">21.1. Статусы</a></li><li><a href="#dictchannel-matrix">21.2. Что можно в каждом статусе</a></li><li><a href="#dictchannel-commands">21.3. Команды</a></li><li><a href="#dictchannel-views">21.4. Представления</a></li><li><a href="#dictchannel-fields">21.5. Поля</a></li></ol></li><li><a href="#события">22. События</a><ol><li><a href="#caseopened">CaseOpened</a></li><li><a href="#taskadded">TaskAdded</a></li><li><a href="#taskcancelled">TaskCancelled</a></li><li><a href="#tasktaken">TaskTaken</a></li><li><a href="#caseclosed">CaseClosed</a></li><li><a href="#unitcreated">UnitCreated</a></li><li><a href="#unitattached">UnitAttached</a></li><li><a href="#lotshipped">LotShipped</a></li><li><a href="#meterread">MeterRead</a></li></ol></li><li><a href="#уведомления">23. Уведомления</a><li><a href="#ошибки">24. Ошибки</a><li><a href="#перечисления">25. Перечисления</a><ol><li><a href="#casetypestatus">CaseTypeStatus</a></li><li><a href="#unitstatus">UnitStatus</a></li><li><a href="#staffstatus">StaffStatus</a></li><li><a href="#boardstatus">BoardStatus</a></li><li><a href="#reviewstatus">ReviewStatus</a></li><li><a href="#taskstatus">TaskStatus</a></li><li><a href="#casestatus">CaseStatus</a></li><li><a href="#outchannel">OutChannel</a></li><li><a href="#casekind">CaseKind</a></li><li><a href="#inchannel">InChannel</a></li><li><a href="#calendarstatus">CalendarStatus</a></li><li><a href="#linkstatus">LinkStatus</a></li><li><a href="#probestatus">ProbeStatus</a></li><li><a href="#labelstatus">LabelStatus</a></li><li><a href="#poolstatus">PoolStatus</a></li><li><a href="#extrastatus">ExtraStatus</a></li><li><a href="#dealstatus">DealStatus</a></li><li><a href="#ticketstatus">TicketStatus</a></li><li><a href="#lotstatus">LotStatus</a></li><li><a href="#meterstatus">MeterStatus</a></li><li><a href="#dictcasekindstatus">DictCaseKindStatus</a></li><li><a href="#dictchannelstatus">DictChannelStatus</a></li><li><a href="#meterkind">MeterKind</a></li></ol></li></ol></details>
 </aside>
 <main>
 <!-- Сгенерировано из модели (tsp/) и сценариев (spec/) командой node src/render-model.ts. Не редактировать. --><h1 id="модель-системы">Модель системы</h1>
@@ -700,7 +702,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="#meter">19. Meter</a> — Счётчик (<ul>
 <li><a href="#meter-states">19.1. Статусы</a></li>
 <li><a href="#meter-matrix">19.2. Что можно в каждом статусе</a></li>
-<li><a href="#meter-commands">19.3. Команды</a>: <a href="#installmeter">InstallMeter</a> · <a href="#read">Read</a> · <a href="#seal">Seal</a></li>
+<li><a href="#meter-commands">19.3. Команды</a>: <a href="#installmeter">InstallMeter</a> · <a href="#read">Read</a> · <a href="#report">Report</a> · <a href="#importmeter">ImportMeter</a> · <a href="#seal">Seal</a></li>
 <li><a href="#meter-views">19.4. Представления</a>: <a href="#metersfrom">MetersFrom</a></li>
 <li><a href="#meter-invariants">19.5. Инварианты</a></li>
 <li><a href="#meter-fields">19.6. Поля</a></li>
@@ -725,7 +727,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="#%D1%81%D0%BE%D0%B1%D1%8B%D1%82%D0%B8%D1%8F">22. События</a>: <a href="#caseopened">CaseOpened</a> · <a href="#taskadded">TaskAdded</a> · <a href="#taskcancelled">TaskCancelled</a> · <a href="#tasktaken">TaskTaken</a> · <a href="#caseclosed">CaseClosed</a> · <a href="#unitcreated">UnitCreated</a> · <a href="#unitattached">UnitAttached</a> · <a href="#lotshipped">LotShipped</a> · <a href="#meterread">MeterRead</a></li>
 <li><a href="#%D1%83%D0%B2%D0%B5%D0%B4%D0%BE%D0%BC%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F">23. Уведомления</a></li>
 <li><a href="#%D0%BE%D1%88%D0%B8%D0%B1%D0%BA%D0%B8">24. Ошибки</a></li>
-<li><a href="#%D0%BF%D0%B5%D1%80%D0%B5%D1%87%D0%B8%D1%81%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F">25. Перечисления</a>: <a href="#casetypestatus">CaseTypeStatus</a> · <a href="#unitstatus">UnitStatus</a> · <a href="#staffstatus">StaffStatus</a> · <a href="#boardstatus">BoardStatus</a> · <a href="#reviewstatus">ReviewStatus</a> · <a href="#taskstatus">TaskStatus</a> · <a href="#casestatus">CaseStatus</a> · <a href="#outchannel">OutChannel</a> · <a href="#casekind">CaseKind</a> · <a href="#inchannel">InChannel</a> · <a href="#calendarstatus">CalendarStatus</a> · <a href="#linkstatus">LinkStatus</a> · <a href="#probestatus">ProbeStatus</a> · <a href="#labelstatus">LabelStatus</a> · <a href="#poolstatus">PoolStatus</a> · <a href="#extrastatus">ExtraStatus</a> · <a href="#dealstatus">DealStatus</a> · <a href="#ticketstatus">TicketStatus</a> · <a href="#lotstatus">LotStatus</a> · <a href="#meterstatus">MeterStatus</a> · <a href="#dictcasekindstatus">DictCaseKindStatus</a> · <a href="#dictchannelstatus">DictChannelStatus</a></li>
+<li><a href="#%D0%BF%D0%B5%D1%80%D0%B5%D1%87%D0%B8%D1%81%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F">25. Перечисления</a>: <a href="#casetypestatus">CaseTypeStatus</a> · <a href="#unitstatus">UnitStatus</a> · <a href="#staffstatus">StaffStatus</a> · <a href="#boardstatus">BoardStatus</a> · <a href="#reviewstatus">ReviewStatus</a> · <a href="#taskstatus">TaskStatus</a> · <a href="#casestatus">CaseStatus</a> · <a href="#outchannel">OutChannel</a> · <a href="#casekind">CaseKind</a> · <a href="#inchannel">InChannel</a> · <a href="#calendarstatus">CalendarStatus</a> · <a href="#linkstatus">LinkStatus</a> · <a href="#probestatus">ProbeStatus</a> · <a href="#labelstatus">LabelStatus</a> · <a href="#poolstatus">PoolStatus</a> · <a href="#extrastatus">ExtraStatus</a> · <a href="#dealstatus">DealStatus</a> · <a href="#ticketstatus">TicketStatus</a> · <a href="#lotstatus">LotStatus</a> · <a href="#meterstatus">MeterStatus</a> · <a href="#dictcasekindstatus">DictCaseKindStatus</a> · <a href="#dictchannelstatus">DictChannelStatus</a> · <a href="#meterkind">MeterKind</a></li>
 </ul>
 <h2 id="casetype"><a id="1-casetype"></a>1. CaseType</h2>
 <p>Типы заявок — ведёт сотрудник.</p>
@@ -5381,27 +5383,29 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </thead>
 <tbody><tr>
 <td>self.reading &gt;= 0</td>
-<td>6: <a href="scenarios.html#sc-meter-install">Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела</a>; <a href="scenarios.html#sc-meter-install-min">Номер у нижнего предела int64</a>; …</td>
+<td>10: <a href="scenarios.html#sc-meter-import">Прибор из реестра другого сервиса</a>; <a href="scenarios.html#sc-meter-import-basic">Простой прибор из реестра — шаг один</a>; …</td>
 <td>не требуется</td>
 </tr>
 </tbody></table>
 </div>
 </details><h3 id="meter-states"><a id="19-1-статусы"></a>19.1. Статусы</h3>
-<p><strong>Создание:</strong> <a href="#installmeter">InstallMeter</a> → «Active». Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
+<p><strong>Создание:</strong> <a href="#installmeter">InstallMeter</a> → «Active»; <a href="#importmeter">ImportMeter</a> → «Active». Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
 <div class="states">
-<div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="Active">Active</option><option value="Sealed">Sealed</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Clerk">Clerk</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="Meter.InstallMeter">InstallMeter</option><option value="Meter.Seal">Seal</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><button type="button">Сбросить</button><output></output></div>
-<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Meter"><svg style="--fsm-width:210px" data-direction="TB" width="210" height="376" viewBox="0 0 210 376" role="group" aria-labelledby="fsm-Meter-title"><title id="fsm-Meter-title">Meter · все переходы</title><defs><marker id="fsm-Meter-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M105 58 L105 100 L105 142" marker-end="url(#fsm-Meter-arrow)"/><path class="fsm-path" d="M105 217 L105 259 L105 301" marker-end="url(#fsm-Meter-arrow)"/><g transform="translate(105 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(105 179.5)" class="fsm-node" data-state="Active" data-keep="Meter.Read"><title>Active · Статус не меняют — Read</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">Active</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Meter-keep-0"><text class="minor" y="28.5">Без смены · 1</text></a></g><g transform="translate(105 329.5)" class="fsm-node final" data-state="Sealed"><title>Sealed</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">Sealed</text><text class="minor" y="13.5">конечный</text></g><a href="#fsm-Meter-create-0" data-branches="fsm-Meter-create-0" aria-label="Создание → InstallMeter → Active · подтверждено 1 из 1"><title>Создание → InstallMeter → Active · подтверждено 1 из 1</title><rect x="18" y="79" width="174" height="42" rx="7"/><text x="105" y="96">InstallMeter</text><text class="share" x="105" y="112">подтверждено 1 из 1</text></a><a href="#fsm-Meter-edge-0" data-branches="fsm-Meter-edge-0" aria-label="Active → Seal → Sealed · подтверждено 1 из 1"><title>Active → Seal → Sealed · подтверждено 1 из 1</title><rect x="18" y="238" width="174" height="42" rx="7"/><text x="105" y="255">Seal</text><text class="share" x="105" y="271">подтверждено 1 из 1</text></a></svg></div>
+<div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="Active">Active</option><option value="Sealed">Sealed</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Clerk">Clerk</option><option value="System">System</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="Meter.InstallMeter">InstallMeter</option><option value="Meter.ImportMeter">ImportMeter</option><option value="Meter.Seal">Seal</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><button type="button">Сбросить</button><output></output></div>
+<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Meter"><svg style="--fsm-width:210px" data-direction="TB" width="210" height="392" viewBox="0 0 210 392" role="group" aria-labelledby="fsm-Meter-title"><title id="fsm-Meter-title">Meter · все переходы</title><defs><marker id="fsm-Meter-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M105 58 L105 108 L105 158" marker-end="url(#fsm-Meter-arrow)"/><path class="fsm-path" d="M105 233 L105 275 L105 317" marker-end="url(#fsm-Meter-arrow)"/><g transform="translate(105 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(105 195.5)" class="fsm-node" data-state="Active" data-keep="Meter.Read Meter.Report"><title>Active · Статус не меняют — Read, Report</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">Active</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Meter-keep-0"><text class="minor" y="28.5">Без смены · 2</text></a></g><g transform="translate(105 345.5)" class="fsm-node final" data-state="Sealed"><title>Sealed</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">Sealed</text><text class="minor" y="13.5">конечный</text></g><a href="#fsm-Meter-create-0" data-branches="fsm-Meter-create-0 fsm-Meter-create-1" aria-label="Создание → InstallMeter · ImportMeter → Active · подтверждено 2 из 2"><title>Создание → InstallMeter · ImportMeter → Active · подтверждено 2 из 2</title><rect x="18" y="79" width="174" height="58" rx="7"/><text x="105" y="96">InstallMeter ·</text><text x="105" y="112">ImportMeter</text><text class="share" x="105" y="128">подтверждено 2 из 2</text></a><a href="#fsm-Meter-edge-0" data-branches="fsm-Meter-edge-0" aria-label="Active → Seal → Sealed · подтверждено 1 из 1"><title>Active → Seal → Sealed · подтверждено 1 из 1</title><rect x="18" y="254" width="174" height="42" rx="7"/><text x="105" y="271">Seal</text><text class="share" x="105" y="287">подтверждено 1 из 1</text></a></svg></div>
 <p class="note">Выберите действие на схеме, чтобы увидеть условия перехода. Под действием — сколько вариантов этой стрелки (веток и команд) подтверждено сценариями: «подтверждено 1 из 3» — пример есть у одного из трёх; стрелка без примеров обведена пунктиром.</p>
 <details class="from"><summary>Как появляется запись</summary>
 <figure class="lane" id="fsm-Meter-create-0" data-from="@start" data-to="Active" data-op="Meter.InstallMeter" data-roles="Clerk" tabindex="-1"><figcaption><a href="#installmeter">Новая запись → InstallMeter → Active</a></figcaption><p>Кто может выполнить — Clerk</p><div class="witness"><p>Подтверждено сценариями · 2</p><p>Роли в примерах — Clerk</p><ul><li><a href="scenarios.html#sc-meter-install">Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела</a>: Clerk</li><li><a href="scenarios.html#sc-meter-install-min">Номер у нижнего предела int64</a>: Clerk</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 2</summary><ul><li><a href="scenarios.html#sc-meter-install">Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела</a></li><li><a href="scenarios.html#sc-meter-install-min">Номер у нижнего предела int64</a></li></ul></details></figure>
+<figure class="lane" id="fsm-Meter-create-1" data-from="@start" data-to="Active" data-op="Meter.ImportMeter" data-roles="System" tabindex="-1"><figcaption><a href="#importmeter">Новая запись → ImportMeter → Active</a></figcaption><p>Кто может выполнить — System</p><div class="witness"><p>Подтверждено сценариями · 2</p><p>Роли в примерах — System</p><ul><li><a href="scenarios.html#sc-meter-import">Прибор из реестра другого сервиса</a>: System</li><li><a href="scenarios.html#sc-meter-import-basic">Простой прибор из реестра — шаг один</a>: System</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 2</summary><ul><li><a href="scenarios.html#sc-meter-import">Прибор из реестра другого сервиса</a></li><li><a href="scenarios.html#sc-meter-import-basic">Простой прибор из реестра — шаг один</a></li></ul></details></figure>
 </details>
 <details class="from"><summary>Из статуса «Active» <span class="note">переходов: 1</span></summary>
 <figure class="lane" id="fsm-Meter-edge-0" data-from="Active" data-to="Sealed" data-op="Meter.Seal" data-roles="Clerk" tabindex="-1"><figcaption><a href="#seal">Active → Seal → Sealed</a></figcaption><p>Кто может выполнить — Clerk</p><div class="witness"><p>Подтверждено сценариями · 1</p><p>Роли в примерах — Clerk</p><ul><li><a href="scenarios.html#sc-meter-seal">Опломбировать счётчик</a>: Clerk</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 1</summary><ul><li><a href="scenarios.html#sc-meter-seal">Опломбировать счётчик</a></li></ul></details></figure>
-<p id="fsm-Meter-keep-0" class="note">Статус не меняют: <a href="#read">Read</a>.</p>
+<p id="fsm-Meter-keep-0" class="note">Статус не меняют: <a href="#read">Read</a>, <a href="#report">Report</a>.</p>
 </details>
 <details class="from"><summary>Из статуса «Sealed» — конечный <span class="note">переходов нет</span></summary>
 </details>
 </div>
+<p>Не меняют статус: <a href="#report">Report</a>.</p>
 <details><summary>Переходы списком</summary><p><strong>Создание</strong></p>
 <div class="table"><table>
 <thead>
@@ -5417,6 +5421,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td>—</td>
 <td>Active</td>
 <td>сценариев: 2 · <a href="#transition-meter-create-meter-installmeter-else">примеры</a></td>
+</tr>
+<tr>
+<td><a href="#importmeter">ImportMeter</a></td>
+<td>—</td>
+<td>Active</td>
+<td>сценариев: 2 · <a href="#transition-meter-create-meter-importmeter-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
@@ -5443,13 +5453,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
 <ul>
 <li><a id="transition-meter-create-meter-installmeter-else"></a><a id="transition-meter-create-0"></a>Создание → <a href="#installmeter">InstallMeter</a> → «Active»: <a href="scenarios.html#sc-meter-install">Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела</a>: Clerk; <a href="scenarios.html#sc-meter-install-min">Номер у нижнего предела int64</a>: Clerk</li>
+<li><a id="transition-meter-create-meter-importmeter-else"></a><a id="transition-meter-create-1"></a>Создание → <a href="#importmeter">ImportMeter</a> → «Active»: <a href="scenarios.html#sc-meter-import">Прибор из реестра другого сервиса</a>: System; <a href="scenarios.html#sc-meter-import-basic">Простой прибор из реестра — шаг один</a>: System</li>
 <li><a id="transition-meter-active-seal-else"></a><a id="transition-meter-0"></a>«Active» → <a href="#seal">Seal</a> → «Sealed»: <a href="scenarios.html#sc-meter-seal">Опломбировать счётчик</a>: Clerk</li>
 </ul>
 </details><p><a id="meter-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
 <ul>
-<li>Точки анализа: объявленный начальный «Active»; <a href="#installmeter">InstallMeter</a> → «Active».</li>
+<li>Точки анализа: объявленный начальный «Active»; <a href="#installmeter">InstallMeter</a> → «Active»; <a href="#importmeter">ImportMeter</a> → «Active».</li>
 <li>От создания достижимы все статусы: «Active», «Sealed».</li>
 <li>Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.</li>
+<li>Условия зависят от данных и разобраны не полностью у <a href="#report">Report</a>, <a href="#importmeter">ImportMeter</a>: их ветки остаются в графе, переход возможен, но не доказан.</li>
 <li>Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.</li>
 </ul>
 <h3 id="meter-matrix"><a id="19-2-что-можно-в-каждом-статусе"></a>19.2. Что можно в каждом статусе</h3>
@@ -5458,16 +5470,19 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <tr>
 <th>Статус</th>
 <th><a href="#read">Read</a></th>
+<th><a href="#report">Report</a></th>
 <th><a href="#seal">Seal</a></th>
 </tr>
 </thead>
 <tbody><tr>
 <td>Active</td>
 <td>✓</td>
+<td>✓</td>
 <td>→ Sealed</td>
 </tr>
 <tr>
 <td>Sealed</td>
+<td>✗ MeterIsSealed (конечный)</td>
 <td>✗ MeterIsSealed (конечный)</td>
 <td>✗ MeterIsSealed (конечный)</td>
 </tr>
@@ -5601,6 +5616,162 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td>input.delta &lt;= room</td>
 <td>3: <a href="scenarios.html#sc-meter-read">Снять показание — прирост на единицу за 2^53, отметка и событие</a>; <a href="scenarios.html#sc-meter-read-to-limit">Показание до верхнего предела — можно</a>; …</td>
 <td>1: <a href="scenarios.html#sc-meter-read-over-limit">Прирост больше запаса до предела — отказ</a></td>
+</tr>
+</tbody></table>
+</div>
+</details><h4 id="report">Report</h4>
+<ul>
+<li><strong>Кто:</strong> система.</li>
+<li><strong>Параметры:</strong> <em>reading</em> (целое, во весь int64), <em>marks</em> (список: целое), <em>day</em> (дата, необязательное).</li>
+<li><strong>Когда:</strong> «Active» — статус не меняется.</li>
+<li><strong>Отказ по статусу:</strong> «Sealed» — <a href="#meterissealed">MeterIsSealed</a> (конечные).</li>
+<li><strong>Проверки:</strong><ol>
+<li><em>reading</em> ≥ <code>показание</code> — иначе <a href="#readingwentback">ReadingWentBack</a> · <a href="#evidence-meter-report-guard-readingwentback">Сценарии</a></li>
+<li>размер <em>marks</em> ≤ 3 — иначе <a href="#toomanymarks">TooManyMarks</a> · <a href="#evidence-meter-report-guard-toomanymarks">Сценарии</a></li>
+<li><em>day</em> не указан <strong>или</strong> <em>day</em> ≤ date(now) — иначе <a href="#fromfuture">FromFuture</a> · <a href="#evidence-meter-report-guard-fromfuture">Сценарии</a></li>
+</ol>
+</li>
+<li><strong>Меняет:</strong> <code>показание</code> ← <em>reading</em>; <code>шаг</code> ← <code>шаг</code> + размер <em>marks</em>.</li>
+<li><strong>События:</strong> <a href="#meterread">MeterRead</a>.</li>
+<li><strong>В событии:</strong> <a href="#meterread">MeterRead</a>: показание = <em>reading</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-meter-reading"><code>meter.reading</code></a>, <a href="schema.html#erc-meter-step"><code>meter.step</code></a></li>
+<li>вызывается сообщением темы <code>gateway.readings</code> (группа <code>lab</code>, сообщение <code>ReadingArrived</code>, отказы — в <code>gateway.readings.lab-errors</code>)</li>
+</ul>
+</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-meter-report">Показание из сообщения шлюза — целое за 2^53, список и дата</a> · <a href="scenarios.html#sc-meter-report-same">Показание не изменилось — можно</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-meter-report-back">Показание меньше прежнего — отказ</a> (ReadingWentBack) · <a href="scenarios.html#sc-meter-report-many">Отметок больше трёх — отказ</a> (TooManyMarks) · <a href="scenarios.html#sc-meter-report-future">Показание за завтра — отказ</a> (FromFuture) · <a href="scenarios.html#sc-meter-report-sealed">Показание опломбированного счётчика — отказ</a> (MeterIsSealed)</li>
+</ul>
+<details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-meter-report-guard-readingwentback"></a><a id="evidence-meter-report-guard-0"></a><strong>input.reading &gt;= self.reading → ReadingWentBack</strong><ul>
+<li><strong>Условие выполнено · 4</strong><ul>
+<li><a href="scenarios.html#sc-meter-report">Показание из сообщения шлюза — целое за 2^53, список и дата</a></li>
+<li><a href="scenarios.html#sc-meter-report-future">Показание за завтра — отказ</a></li>
+<li><a href="scenarios.html#sc-meter-report-many">Отметок больше трёх — отказ</a></li>
+<li><a href="scenarios.html#sc-meter-report-same">Показание не изменилось — можно</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-meter-report-back">Показание меньше прежнего — отказ</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-meter-report-guard-toomanymarks"></a><a id="evidence-meter-report-guard-1"></a><strong>size(input.marks) &lt;= 3 → TooManyMarks</strong><ul>
+<li><strong>Условие выполнено · 3</strong><ul>
+<li><a href="scenarios.html#sc-meter-report">Показание из сообщения шлюза — целое за 2^53, список и дата</a></li>
+<li><a href="scenarios.html#sc-meter-report-future">Показание за завтра — отказ</a></li>
+<li><a href="scenarios.html#sc-meter-report-same">Показание не изменилось — можно</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-meter-report-many">Отметок больше трёх — отказ</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-meter-report-guard-fromfuture"></a><a id="evidence-meter-report-guard-2"></a><strong>!has(input.day) || input.day &lt;= date(now) → FromFuture</strong><ul>
+<li><strong>Условие выполнено · 2</strong><ul>
+<li><a href="scenarios.html#sc-meter-report">Показание из сообщения шлюза — целое за 2^53, список и дата</a></li>
+<li><a href="scenarios.html#sc-meter-report-same">Показание не изменилось — можно</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-meter-report-future">Показание за завтра — отказ</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><details class="check-examples"><summary>Исходы условий · 6</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.reading &gt;= self.reading</td>
+<td>4: <a href="scenarios.html#sc-meter-report">Показание из сообщения шлюза — целое за 2^53, список и дата</a>; <a href="scenarios.html#sc-meter-report-future">Показание за завтра — отказ</a>; …</td>
+<td>1: <a href="scenarios.html#sc-meter-report-back">Показание меньше прежнего — отказ</a></td>
+</tr>
+<tr>
+<td>size(input.marks) &lt;= 3</td>
+<td>3: <a href="scenarios.html#sc-meter-report">Показание из сообщения шлюза — целое за 2^53, список и дата</a>; <a href="scenarios.html#sc-meter-report-future">Показание за завтра — отказ</a>; …</td>
+<td>1: <a href="scenarios.html#sc-meter-report-many">Отметок больше трёх — отказ</a></td>
+</tr>
+<tr>
+<td>!has(input.day) || input.day &lt;= date(now)</td>
+<td>2: <a href="scenarios.html#sc-meter-report">Показание из сообщения шлюза — целое за 2^53, список и дата</a>; <a href="scenarios.html#sc-meter-report-same">Показание не изменилось — можно</a></td>
+<td>1: <a href="scenarios.html#sc-meter-report-future">Показание за завтра — отказ</a></td>
+</tr>
+<tr>
+<td>↳ !has(input.day)</td>
+<td>1: <a href="scenarios.html#sc-meter-report-same">Показание не изменилось — можно</a></td>
+<td>2: <a href="scenarios.html#sc-meter-report">Показание из сообщения шлюза — целое за 2^53, список и дата</a>; <a href="scenarios.html#sc-meter-report-future">Показание за завтра — отказ</a></td>
+</tr>
+<tr>
+<td>↳ ↳ has(input.day)</td>
+<td>2: <a href="scenarios.html#sc-meter-report">Показание из сообщения шлюза — целое за 2^53, список и дата</a>; <a href="scenarios.html#sc-meter-report-future">Показание за завтра — отказ</a></td>
+<td>1: <a href="scenarios.html#sc-meter-report-same">Показание не изменилось — можно</a></td>
+</tr>
+<tr>
+<td>↳ input.day &lt;= date(now)</td>
+<td>1: <a href="scenarios.html#sc-meter-report">Показание из сообщения шлюза — целое за 2^53, список и дата</a></td>
+<td>1: <a href="scenarios.html#sc-meter-report-future">Показание за завтра — отказ</a></td>
+</tr>
+</tbody></table>
+</div>
+</details><h4 id="importmeter">ImportMeter</h4>
+<ul>
+<li><strong>Кто:</strong> система.</li>
+<li><strong>Параметры:</strong> <em>serial</em> (целое, во весь int64), <em>kind</em> (<a href="#meterkind">MeterKind</a>), <em>takenAt</em> (момент (дата и время)).</li>
+<li><strong>Создаёт:</strong> «Meter» в статусе «Active»; id — новый.</li>
+<li><strong>Проверки:</strong><ol>
+<li><em>takenAt</em> ≤ now — иначе <a href="#fromfuture">FromFuture</a> · <a href="#evidence-meter-importmeter-guard-fromfuture">Сценарии</a></li>
+</ol>
+</li>
+<li><strong>Меняет:</strong> <code>номер прибора</code> ← <em>serial</em>; <code>показание</code> ← 0; <code>тариф (с сотыми)</code> ← 0,00; <code>отметки</code> ← пусто; <code>шаг</code> ← если <em>kind</em> = «Smart», то 10, иначе 1.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Meter-create-1">создание → Active</a></li>
+<li>колонки: <a href="schema.html#erc-meter-serial"><code>meter.serial</code></a>, <a href="schema.html#erc-meter-reading"><code>meter.reading</code></a>, <a href="schema.html#erc-meter-tariff"><code>meter.tariff</code></a>, <a href="schema.html#erc-meter_marks-value"><code>meter_marks.value</code></a>, <a href="schema.html#erc-meter-step"><code>meter.step</code></a>, <a href="schema.html#erc-meter-status"><code>meter.status</code></a></li>
+<li>вызывается сообщением темы <code>registry.meter</code> (группа <code>lab</code>, сообщение <code>MeterRegistered</code>)</li>
+</ul>
+</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-meter-import">Прибор из реестра другого сервиса</a> · <a href="scenarios.html#sc-meter-import-basic">Простой прибор из реестра — шаг один</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-meter-import-future">Прибор из будущего — отказ</a> (FromFuture)</li>
+</ul>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-meter-importmeter-guard-fromfuture"></a><a id="evidence-meter-importmeter-guard-0"></a><strong>input.takenAt &lt;= now → FromFuture</strong><ul>
+<li><strong>Условие выполнено · 2</strong><ul>
+<li><a href="scenarios.html#sc-meter-import">Прибор из реестра другого сервиса</a></li>
+<li><a href="scenarios.html#sc-meter-import-basic">Простой прибор из реестра — шаг один</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-meter-import-future">Прибор из будущего — отказ</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.takenAt &lt;= now</td>
+<td>2: <a href="scenarios.html#sc-meter-import">Прибор из реестра другого сервиса</a>; <a href="scenarios.html#sc-meter-import-basic">Простой прибор из реестра — шаг один</a></td>
+<td>1: <a href="scenarios.html#sc-meter-import-future">Прибор из будущего — отказ</a></td>
 </tr>
 </tbody></table>
 </div>
@@ -6309,7 +6480,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Показание снято: номер прибора и новое показание — строкой в событии.</p>
 <ul>
 <li><strong>Поля:</strong> meter — <code>meterId</code> (строка), номер прибора — <code>serial</code> (целое, во весь int64), показание — <code>reading</code> (целое, во весь int64), шаг — <code>step</code> (целое).</li>
-<li><strong>Публикуют:</strong> <a href="#read">Read</a>.</li>
+<li><strong>Публикуют:</strong> <a href="#read">Read</a>, <a href="#report">Report</a>.</li>
 <li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
 <h2 id="уведомления"><a id="23-уведомления"></a>23. Уведомления</h2>
@@ -6500,13 +6671,31 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="meterissealed"></a>MeterIsSealed</td>
 <td><code>MeterIsSealed</code></td>
 <td><em>пример:</em> <a href="scenarios.html#sc-meter-sealed">Опломбированный счётчик не снимают</a></td>
-<td><a href="#read">Read</a>, <a href="#seal">Seal</a></td>
+<td><a href="#read">Read</a>, <a href="#report">Report</a>, <a href="#seal">Seal</a></td>
 </tr>
 <tr>
 <td><a id="toomuch"></a>TooMuch</td>
 <td><code>TooMuch</code></td>
 <td><em>пример:</em> <a href="scenarios.html#sc-meter-install-negative">Отрицательное показание при установке — отказ</a></td>
 <td><a href="#installmeter">InstallMeter</a>, <a href="#read">Read</a></td>
+</tr>
+<tr>
+<td><a id="readingwentback"></a>ReadingWentBack</td>
+<td><code>ReadingWentBack</code></td>
+<td><em>пример:</em> <a href="scenarios.html#sc-meter-report-back">Показание меньше прежнего — отказ</a></td>
+<td><a href="#report">Report</a></td>
+</tr>
+<tr>
+<td><a id="toomanymarks"></a>TooManyMarks</td>
+<td><code>TooManyMarks</code></td>
+<td><em>пример:</em> <a href="scenarios.html#sc-meter-report-many">Отметок больше трёх — отказ</a></td>
+<td><a href="#report">Report</a></td>
+</tr>
+<tr>
+<td><a id="fromfuture"></a>FromFuture</td>
+<td><code>FromFuture</code></td>
+<td><em>пример:</em> <a href="scenarios.html#sc-meter-report-future">Показание за завтра — отказ</a></td>
+<td><a href="#report">Report</a>, <a href="#importmeter">ImportMeter</a></td>
 </tr>
 <tr>
 <td><a id="dictionaryperiodinvalid"></a>DictionaryPeriodInvalid</td>
@@ -6633,6 +6822,11 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <ul>
 <li>«действует» — <code>Active</code></li>
 <li>«не действует» — <code>Inactive</code></li>
+</ul>
+<h3 id="meterkind">MeterKind</h3>
+<ul>
+<li>«Basic» — <code>Basic</code></li>
+<li>«Smart» — <code>Smart</code></li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 

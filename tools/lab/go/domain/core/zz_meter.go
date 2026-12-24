@@ -40,6 +40,18 @@ type ReadInput struct {
 	Delta int64 `json:"delta"`
 }
 
+type ReportInput struct {
+	Reading int64   `json:"reading"`
+	Marks   []int64 `json:"marks"`
+	Day     *string `json:"day,omitempty"`
+}
+
+type ImportMeterInput struct {
+	Serial  int64     `json:"serial"`
+	Kind    MeterKind `json:"kind"`
+	TakenAt string    `json:"takenAt"`
+}
+
 type SealInput struct {
 }
 

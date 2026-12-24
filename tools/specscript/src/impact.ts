@@ -7,6 +7,7 @@ import type { Example, Examples } from './review-model.ts';
 import type { SourcePoint } from './command-ir.ts';
 import { InputError } from './diagnostics.ts';
 import type { Rel } from './rel.ts';
+import type { Consumer } from './events-contract.ts';
 import type { Handler } from './handlers.ts';
 import { consequences, consumerOf, fieldColumns, numberedFields, ruleLinks, ruleNode, ruleSites } from './impact-effects.ts';
 
@@ -130,7 +131,7 @@ export function relatedCommands(ir: IR, changed: string[], examples: Examples, b
 
 export type ImpactTarget = 'field' | 'rule' | 'command' | 'column';
 // Цель: поле или @derived, правило (@rule), команда, колонка таблицы (table.column — обратный путь к полям).
-export function impact(ir: IR, name: string, examples: Examples, rel?: Rel, handlers: Handler[] = []) {
+export function impact(ir: IR, name: string, examples: Examples, rel?: Rel, handlers: Handler[] = [], taken: Consumer[] = []) {
   const [type, key] = name.split('.'), a = ir.aggregates[type], columns = rel && fieldColumns(rel);
   const fail = (message: string): never => { throw new InputError({ code: 'impact.target', source: 'review', severity: 'error', message }); };
   let kind: ImpactTarget, starts: string[];
@@ -170,5 +171,6 @@ export function impact(ir: IR, name: string, examples: Examples, rel?: Rel, hand
   const related = handlers.filter(h => names.has(h.on) || h.changes?.some(c => seen.has(c)));
   const sql = Object.keys(rel?.sql ?? {}), silent = events.filter(e => !handlers.some(h => h.on === e));
   const limits = [...(sql.length ? [`SQL проекта не разобран: ${sql.join(', ')}`] : []), ...(silent.length ? [`обработчики событий не описаны (handlers в profile.yaml): ${silent.join(', ')}`] : [])];
-  return { field: name, target: kind, ...(kind === 'column' ? { fields: starts } : {}), affected: list, operations, handlers: related, limits };
+  return { field: name, target: kind, ...(kind === 'column' ? { fields: starts } : {}), affected: list, operations, handlers: related,
+    consumers: taken.filter(c => names.has(`${c.aggregate}.${c.command}`)), limits };
 }

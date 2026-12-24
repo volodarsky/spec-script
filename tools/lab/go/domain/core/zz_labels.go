@@ -228,6 +228,17 @@ func (v DictChannelStatus) Label() string {
 	return string(v)
 }
 
+// Label — подпись значения MeterKind из модели (@label); нет — само значение.
+func (v MeterKind) Label() string {
+	switch v {
+	case MeterKindBasic:
+		return "Basic"
+	case MeterKindSmart:
+		return "Smart"
+	}
+	return string(v)
+}
+
 // Label — подпись роли из модели (@label у значения Actor); нет — имя роли.
 func (v Role) Label() string {
 	switch v {
@@ -320,6 +331,8 @@ var commandLabels = map[string]string{
 	"Ship":                  "Ship",
 	"InstallMeter":          "InstallMeter",
 	"Read":                  "Read",
+	"Report":                "Report",
+	"ImportMeter":           "ImportMeter",
 	"Seal":                  "Seal",
 	"UpdateDictCaseKind":    "Исправить значение",
 	"SetDictCaseKindActive": "Действует / не действует",
@@ -417,6 +430,9 @@ var errorLabels = map[string]string{
 	"TooLight":                "TooLight",
 	"MeterIsSealed":           "MeterIsSealed",
 	"TooMuch":                 "TooMuch",
+	"ReadingWentBack":         "ReadingWentBack",
+	"TooManyMarks":            "TooManyMarks",
+	"FromFuture":              "FromFuture",
 	"DictionaryPeriodInvalid": "DictionaryPeriodInvalid",
 	"DictionaryCodeInvalid":   "DictionaryCodeInvalid",
 }
@@ -499,6 +515,8 @@ func EnumLabel(enum, value string) string {
 		return DictCaseKindStatus(value).Label()
 	case "DictChannelStatus":
 		return DictChannelStatus(value).Label()
+	case "MeterKind":
+		return MeterKind(value).Label()
 	case "Actor":
 		return Role(value).Label()
 	}

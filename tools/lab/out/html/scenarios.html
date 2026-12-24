@@ -157,9 +157,9 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </aside>
 <main>
 <h1 id="сценарии">Сценарии</h1>
-<p>Бизнес-сценарии — источник истины для поведения: 211, из них отказов 42. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
+<p>Бизнес-сценарии — источник истины для поведения: 220, из них отказов 47. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
 <div class="search" hidden><input type="search" aria-label="Поиск примера по названию, коду или действию" placeholder="Поиск примера…"><p class="none" hidden>Совпадений нет.</p></div>
-<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (117, из них отказов 20)<ul><li><a href="#ch-case-main">1.1. Основное</a> (117, из них отказов 20)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (27, из них отказов 10)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (27, из них отказов 10)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a> (12, из них отказов 4)<ul><li><a href="#ch-meter-meter">5.1. Счётчик</a> (12, из них отказов 4)</li></ul></li><li><a href="#ch-probe">6. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">6.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-sim">7. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">7.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li></ul></details>
+<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (117, из них отказов 20)<ul><li><a href="#ch-case-main">1.1. Основное</a> (117, из них отказов 20)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (27, из них отказов 10)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (27, из них отказов 10)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a> (21, из них отказов 9)<ul><li><a href="#ch-meter-meter">5.1. Счётчик</a> (21, из них отказов 9)</li></ul></li><li><a href="#ch-probe">6. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">6.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-sim">7. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">7.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li></ul></details>
 <section class="chapter"><h2 id="ch-case">1. Заявки с числовыми ключами</h2><p class="note">Источник: <code>spec/case.scenarios.yaml</code></p>
 <section class="sec"><h3 id="ch-case-main">1.1. Основное</h3>
 <article class="card" id="sc-open-ok" data-search="open/ok открыть заявку — id выдаёт код (uuid) open open заявка">
@@ -8588,6 +8588,376 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
     ]
   }
 }</pre></details>
+</article>
+<article class="card" id="sc-meter-report" data-search="meter/report показание из сообщения шлюза — целое за 2^53, список и дата report report meter">
+<h4><span class="num">5.1.13.</span> Показание из сообщения шлюза — целое за 2^53, список и дата</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Meter · <a href="model.html#report">Report</a> · <code>meter/report</code></p>
+<p class="lead">Meter meter_1: Active. System выбирает действие «Report». Показание: 9007199254740993; отметки: 1; 2; 3; day: 10.01.2026. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-meter-report-t"><title id="flow-sc-meter-report-t">До действия: Active → Действие: Report → Ожидается: Active</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Report</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Active</text></svg><figcaption>До действия: Active → Действие: Report → Ожидается: Active</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Время действия: 10.01.2026 12:00 (Europe/Moscow; записано: 2026-01-10T09:00:00Z)</li></ul></details>
+<section class="part"><h5>Что читает действие</h5><dl class="kv"><div><dt>Показание</dt><dd><b>9007199254740992</b></dd></div><div><dt>Шаг</dt><dd><b>1</b></dd></div></dl></section>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Meter meter_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>meter_1</b></dd></div><div><dt>Номер прибора</dt><dd><b>5</b></dd></div><div><dt>Показание</dt><dd><b>9007199254740992</b></dd></div><div><dt>Отметки</dt><dd><b>пустой список</b></dd></div><div><dt>Шаг</dt><dd><b>1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели; значения, которые читает действие, — выше.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Meter meter_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Active</b></dd></div><div><dt>Показание</dt><dd><b>9007199254740993</b></dd></div><div><dt>Шаг</dt><dd><b>4</b></dd></div></dl></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>MeterRead</dt><dd><b>Meter: meter_1 · reading: 9007199254740993</b> <span class="note">MeterRead</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<details class="exact"><summary>Точные данные · meter/report</summary><p class="note">spec/meter.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;meter/report&quot;,
+  &quot;title&quot;: &quot;Показание из сообщения шлюза — целое за 2^53, список и дата&quot;,
+  &quot;section&quot;: &quot;meter&quot;,
+  &quot;given&quot;: {
+    &quot;Meter&quot;: [
+      {
+        &quot;id&quot;: &quot;meter_1&quot;,
+        &quot;marks&quot;: [],
+        &quot;reading&quot;: 9007199254740992,
+        &quot;serial&quot;: 5,
+        &quot;status&quot;: &quot;Active&quot;,
+        &quot;step&quot;: 1
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;System&quot;,
+    &quot;args&quot;: {
+      &quot;day&quot;: &quot;2026-01-10&quot;,
+      &quot;marks&quot;: [
+        1,
+        2,
+        3
+      ],
+      &quot;reading&quot;: 9007199254740993
+    },
+    &quot;at&quot;: &quot;2026-01-10T09:00:00Z&quot;,
+    &quot;command&quot;: &quot;Report&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [],
+    &quot;events&quot;: [
+      {
+        &quot;data&quot;: {
+          &quot;meterId&quot;: &quot;meter_1&quot;,
+          &quot;reading&quot;: 9007199254740993
+        },
+        &quot;name&quot;: &quot;MeterRead&quot;
+      }
+    ],
+    &quot;states&quot;: {
+      &quot;Meter&quot;: [
+        {
+          &quot;reading&quot;: 9007199254740993,
+          &quot;status&quot;: &quot;Active&quot;,
+          &quot;step&quot;: 4
+        }
+      ]
+    }
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-meter-report-same"><i class="yes" aria-hidden="true"></i>Показание не изменилось — можно</a><a href="#sc-meter-report-back"><i class="no" aria-hidden="true"></i>Показание меньше прежнего — отказ <span class="note">отказ</span></a><a href="#sc-meter-report-many"><i class="no" aria-hidden="true"></i>Отметок больше трёх — отказ <span class="note">отказ</span></a><a href="#sc-meter-report-future"><i class="no" aria-hidden="true"></i>Показание за завтра — отказ <span class="note">отказ</span></a><a href="#sc-meter-report-sealed"><i class="no" aria-hidden="true"></i>Показание опломбированного счётчика — отказ <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-meter-report-same" data-search="meter/report-same показание не изменилось — можно report report meter">
+<h4><span class="num">5.1.14.</span> Показание не изменилось — можно</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Meter · <a href="model.html#report">Report</a> · <code>meter/report-same</code></p>
+<p class="lead">Meter meter_1: Active. System выбирает действие «Report». Показание: 10; отметки: пустой список. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-meter-report-same-t"><title id="flow-sc-meter-report-same-t">До действия: Active → Действие: Report → Ожидается: события: MeterRead</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Report</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">события: MeterRead</text></svg><figcaption>До действия: Active → Действие: Report → Ожидается: события: MeterRead</figcaption></figure>
+<section class="part"><h5>Что читает действие</h5><dl class="kv"><div><dt>Показание</dt><dd><b>10</b></dd></div><div><dt>Шаг</dt><dd><b>1</b></dd></div></dl></section>
+<p class="compare"><a href="#sc-meter-report-back">Сравнить: Показание меньше прежнего — отказ</a> <span>Reading: 9 — отказ (здесь 10; разница 1). Различаются также: исходные данные.</span></p>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Meter meter_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>meter_1</b></dd></div><div><dt>Показание</dt><dd><b>10</b></dd></div><div><dt>Шаг</dt><dd><b>1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели; значения, которые читает действие, — выше.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Meter meter_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Показание</dt><dd><b>10</b></dd></div><div><dt>Шаг</dt><dd><b>1</b></dd></div></dl></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>MeterRead</dt><dd><b>поля не проверяются</b> <span class="note">MeterRead</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<details class="exact"><summary>Точные данные · meter/report-same</summary><p class="note">spec/meter.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;meter/report-same&quot;,
+  &quot;title&quot;: &quot;Показание не изменилось — можно&quot;,
+  &quot;section&quot;: &quot;meter&quot;,
+  &quot;given&quot;: {
+    &quot;Meter&quot;: [
+      {
+        &quot;id&quot;: &quot;meter_1&quot;,
+        &quot;reading&quot;: 10,
+        &quot;status&quot;: &quot;Active&quot;,
+        &quot;step&quot;: 1
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;System&quot;,
+    &quot;args&quot;: {
+      &quot;marks&quot;: [],
+      &quot;reading&quot;: 10
+    },
+    &quot;command&quot;: &quot;Report&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [],
+    &quot;events&quot;: [
+      {
+        &quot;name&quot;: &quot;MeterRead&quot;
+      }
+    ],
+    &quot;states&quot;: {
+      &quot;Meter&quot;: [
+        {
+          &quot;reading&quot;: 10,
+          &quot;step&quot;: 1
+        }
+      ]
+    }
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-meter-report"><i class="yes" aria-hidden="true"></i>Показание из сообщения шлюза — целое за 2^53, список и дата</a><a href="#sc-meter-report-back"><i class="no" aria-hidden="true"></i>Показание меньше прежнего — отказ <span class="note">отказ</span></a><a href="#sc-meter-report-many"><i class="no" aria-hidden="true"></i>Отметок больше трёх — отказ <span class="note">отказ</span></a><a href="#sc-meter-report-future"><i class="no" aria-hidden="true"></i>Показание за завтра — отказ <span class="note">отказ</span></a><a href="#sc-meter-report-sealed"><i class="no" aria-hidden="true"></i>Показание опломбированного счётчика — отказ <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-meter-report-back" data-search="meter/report-back показание меньше прежнего — отказ report report meter">
+<h4><span class="num">5.1.15.</span> Показание меньше прежнего — отказ</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Meter · <a href="model.html#report">Report</a> · <code>meter/report-back</code></p>
+<p class="lead">Meter meter_1: Active. System пытается выполнить действие «Report». Показание: 9; отметки: пустой список. Ожидается отказ: ReadingWentBack.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-meter-report-back-t"><title id="flow-sc-meter-report-back-t">До действия: Active → Действие: Report → Ожидается отказ: ReadingWentBack</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Report</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">ReadingWentBack</text></svg><figcaption>До действия: Active → Действие: Report → Ожидается отказ: ReadingWentBack</figcaption></figure>
+<section class="part"><h5>Что читает действие</h5><dl class="kv"><div><dt>Показание</dt><dd><b>10</b></dd></div><div><dt>Шаг</dt><dd><b>1</b> <span class="note">из образца модели</span></dd></div></dl></section>
+<p class="compare"><a href="#sc-meter-report-same">Сравнить: Показание не изменилось — можно</a> <span>Reading: 10 — успех (здесь 9; разница 1). Различаются также: исходные данные.</span></p>
+<div class="reason"><p><b>Причина отказа:</b> ReadingWentBack <code>ReadingWentBack</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li><em>reading</em> ≥ <code>показание</code></li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Meter meter_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>meter_1</b></dd></div><div><dt>Показание</dt><dd><b>10</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели; значения, которые читает действие, — выше.</p></section></details>
+<details class="exact"><summary>Точные данные · meter/report-back</summary><p class="note">spec/meter.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;meter/report-back&quot;,
+  &quot;title&quot;: &quot;Показание меньше прежнего — отказ&quot;,
+  &quot;section&quot;: &quot;meter&quot;,
+  &quot;given&quot;: {
+    &quot;Meter&quot;: [
+      {
+        &quot;id&quot;: &quot;meter_1&quot;,
+        &quot;reading&quot;: 10,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;System&quot;,
+    &quot;args&quot;: {
+      &quot;marks&quot;: [],
+      &quot;reading&quot;: 9
+    },
+    &quot;command&quot;: &quot;Report&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;ReadingWentBack&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-meter-report"><i class="yes" aria-hidden="true"></i>Показание из сообщения шлюза — целое за 2^53, список и дата</a><a href="#sc-meter-report-same"><i class="yes" aria-hidden="true"></i>Показание не изменилось — можно</a><a href="#sc-meter-report-many"><i class="no" aria-hidden="true"></i>Отметок больше трёх — отказ <span class="note">отказ</span></a><a href="#sc-meter-report-future"><i class="no" aria-hidden="true"></i>Показание за завтра — отказ <span class="note">отказ</span></a><a href="#sc-meter-report-sealed"><i class="no" aria-hidden="true"></i>Показание опломбированного счётчика — отказ <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-meter-report-many" data-search="meter/report-many отметок больше трёх — отказ report report meter">
+<h4><span class="num">5.1.16.</span> Отметок больше трёх — отказ</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Meter · <a href="model.html#report">Report</a> · <code>meter/report-many</code></p>
+<p class="lead">Meter meter_1: Active. System пытается выполнить действие «Report». Показание: 11; отметки: 1; 2; 3; 4. Ожидается отказ: TooManyMarks.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-meter-report-many-t"><title id="flow-sc-meter-report-many-t">До действия: Active → Действие: Report → Ожидается отказ: TooManyMarks</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Report</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">TooManyMarks</text></svg><figcaption>До действия: Active → Действие: Report → Ожидается отказ: TooManyMarks</figcaption></figure>
+<section class="part"><h5>Что читает действие</h5><dl class="kv"><div><dt>Показание</dt><dd><b>10</b></dd></div><div><dt>Шаг</dt><dd><b>1</b> <span class="note">из образца модели</span></dd></div></dl></section>
+<div class="reason"><p><b>Причина отказа:</b> TooManyMarks <code>TooManyMarks</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>размер <em>marks</em> ≤ 3</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Meter meter_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>meter_1</b></dd></div><div><dt>Показание</dt><dd><b>10</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели; значения, которые читает действие, — выше.</p></section></details>
+<details class="exact"><summary>Точные данные · meter/report-many</summary><p class="note">spec/meter.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;meter/report-many&quot;,
+  &quot;title&quot;: &quot;Отметок больше трёх — отказ&quot;,
+  &quot;section&quot;: &quot;meter&quot;,
+  &quot;given&quot;: {
+    &quot;Meter&quot;: [
+      {
+        &quot;id&quot;: &quot;meter_1&quot;,
+        &quot;reading&quot;: 10,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;System&quot;,
+    &quot;args&quot;: {
+      &quot;marks&quot;: [
+        1,
+        2,
+        3,
+        4
+      ],
+      &quot;reading&quot;: 11
+    },
+    &quot;command&quot;: &quot;Report&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;TooManyMarks&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-meter-report"><i class="yes" aria-hidden="true"></i>Показание из сообщения шлюза — целое за 2^53, список и дата</a><a href="#sc-meter-report-same"><i class="yes" aria-hidden="true"></i>Показание не изменилось — можно</a><a href="#sc-meter-report-back"><i class="no" aria-hidden="true"></i>Показание меньше прежнего — отказ <span class="note">отказ</span></a><a href="#sc-meter-report-future"><i class="no" aria-hidden="true"></i>Показание за завтра — отказ <span class="note">отказ</span></a><a href="#sc-meter-report-sealed"><i class="no" aria-hidden="true"></i>Показание опломбированного счётчика — отказ <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-meter-report-future" data-search="meter/report-future показание за завтра — отказ report report meter">
+<h4><span class="num">5.1.17.</span> Показание за завтра — отказ</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Meter · <a href="model.html#report">Report</a> · <code>meter/report-future</code></p>
+<p class="lead">Meter meter_1: Active. System пытается выполнить действие «Report». Показание: 11; отметки: пустой список; day: 11.01.2026. Ожидается отказ: FromFuture.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-meter-report-future-t"><title id="flow-sc-meter-report-future-t">До действия: Active → Действие: Report → Ожидается отказ: FromFuture</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Report</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">FromFuture</text></svg><figcaption>До действия: Active → Действие: Report → Ожидается отказ: FromFuture</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Время действия: 10.01.2026 12:00 (Europe/Moscow; записано: 2026-01-10T09:00:00Z)</li></ul></details>
+<section class="part"><h5>Что читает действие</h5><dl class="kv"><div><dt>Показание</dt><dd><b>10</b></dd></div><div><dt>Шаг</dt><dd><b>1</b> <span class="note">из образца модели</span></dd></div></dl></section>
+<div class="reason"><p><b>Причина отказа:</b> FromFuture <code>FromFuture</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li><em>day</em> не указан <strong>или</strong> <em>day</em> ≤ date(now)</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Meter meter_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>meter_1</b></dd></div><div><dt>Показание</dt><dd><b>10</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели; значения, которые читает действие, — выше.</p></section></details>
+<details class="exact"><summary>Точные данные · meter/report-future</summary><p class="note">spec/meter.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;meter/report-future&quot;,
+  &quot;title&quot;: &quot;Показание за завтра — отказ&quot;,
+  &quot;section&quot;: &quot;meter&quot;,
+  &quot;given&quot;: {
+    &quot;Meter&quot;: [
+      {
+        &quot;id&quot;: &quot;meter_1&quot;,
+        &quot;reading&quot;: 10,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;System&quot;,
+    &quot;args&quot;: {
+      &quot;day&quot;: &quot;2026-01-11&quot;,
+      &quot;marks&quot;: [],
+      &quot;reading&quot;: 11
+    },
+    &quot;at&quot;: &quot;2026-01-10T09:00:00Z&quot;,
+    &quot;command&quot;: &quot;Report&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;FromFuture&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-meter-report"><i class="yes" aria-hidden="true"></i>Показание из сообщения шлюза — целое за 2^53, список и дата</a><a href="#sc-meter-report-same"><i class="yes" aria-hidden="true"></i>Показание не изменилось — можно</a><a href="#sc-meter-report-back"><i class="no" aria-hidden="true"></i>Показание меньше прежнего — отказ <span class="note">отказ</span></a><a href="#sc-meter-report-many"><i class="no" aria-hidden="true"></i>Отметок больше трёх — отказ <span class="note">отказ</span></a><a href="#sc-meter-report-sealed"><i class="no" aria-hidden="true"></i>Показание опломбированного счётчика — отказ <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-meter-report-sealed" data-search="meter/report-sealed показание опломбированного счётчика — отказ report report meter">
+<h4><span class="num">5.1.18.</span> Показание опломбированного счётчика — отказ</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Meter · <a href="model.html#report">Report</a> · <code>meter/report-sealed</code></p>
+<p class="lead">Meter meter_1: Sealed. System пытается выполнить действие «Report». Показание: 11; отметки: пустой список. Ожидается отказ: MeterIsSealed.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-meter-report-sealed-t"><title id="flow-sc-meter-report-sealed-t">До действия: Sealed → Действие: Report → Ожидается отказ: MeterIsSealed</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Sealed</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Report</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">MeterIsSealed</text></svg><figcaption>До действия: Sealed → Действие: Report → Ожидается отказ: MeterIsSealed</figcaption></figure>
+<section class="part"><h5>Что читает действие</h5><dl class="kv"><div><dt>Показание</dt><dd><b>10</b></dd></div><div><dt>Шаг</dt><dd><b>1</b> <span class="note">из образца модели</span></dd></div></dl></section>
+<div class="reason"><p><b>Причина отказа:</b> MeterIsSealed <code>MeterIsSealed</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>конечный статус (Sealed)</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Meter meter_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>meter_1</b></dd></div><div><dt>Показание</dt><dd><b>10</b></dd></div><div><dt>Status</dt><dd><b>Sealed</b></dd></div></dl><p>Остальные поля — из образца модели; значения, которые читает действие, — выше.</p></section></details>
+<details class="exact"><summary>Точные данные · meter/report-sealed</summary><p class="note">spec/meter.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;meter/report-sealed&quot;,
+  &quot;title&quot;: &quot;Показание опломбированного счётчика — отказ&quot;,
+  &quot;section&quot;: &quot;meter&quot;,
+  &quot;given&quot;: {
+    &quot;Meter&quot;: [
+      {
+        &quot;id&quot;: &quot;meter_1&quot;,
+        &quot;reading&quot;: 10,
+        &quot;status&quot;: &quot;Sealed&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;System&quot;,
+    &quot;args&quot;: {
+      &quot;marks&quot;: [],
+      &quot;reading&quot;: 11
+    },
+    &quot;command&quot;: &quot;Report&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;MeterIsSealed&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-meter-report"><i class="yes" aria-hidden="true"></i>Показание из сообщения шлюза — целое за 2^53, список и дата</a><a href="#sc-meter-report-same"><i class="yes" aria-hidden="true"></i>Показание не изменилось — можно</a><a href="#sc-meter-report-back"><i class="no" aria-hidden="true"></i>Показание меньше прежнего — отказ <span class="note">отказ</span></a><a href="#sc-meter-report-many"><i class="no" aria-hidden="true"></i>Отметок больше трёх — отказ <span class="note">отказ</span></a><a href="#sc-meter-report-future"><i class="no" aria-hidden="true"></i>Показание за завтра — отказ <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-meter-import" data-search="meter/import прибор из реестра другого сервиса importmeter importmeter meter">
+<h4><span class="num">5.1.19.</span> Прибор из реестра другого сервиса</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Meter · <a href="model.html#importmeter">ImportMeter</a> · <code>meter/import</code></p>
+<p class="lead">System выбирает действие «ImportMeter». Номер прибора: 9223372036854775807; kind: Smart; takenAt: 10.01.2026 11:00. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-meter-import-t"><title id="flow-sc-meter-import-t">Кто: System → Создание: ImportMeter → Новая запись: Active</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">System</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">ImportMeter</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Новая запись</text><text x="522" y="42" text-anchor="middle">Active</text></svg><figcaption>Кто: System → Создание: ImportMeter → Новая запись: Active</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Время действия: 10.01.2026 12:00 (Europe/Moscow; записано: 2026-01-10T09:00:00Z)</li></ul></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Новая запись «Meter»</h6><dl class="kv"><div><dt>Status</dt><dd><b>Active</b></dd></div><div><dt>Номер прибора</dt><dd><b>9223372036854775807</b></dd></div><div><dt>Показание</dt><dd><b>0</b></dd></div><div><dt>Шаг</dt><dd><b>10</b></dd></div></dl></section></section>
+<details class="exact"><summary>Точные данные · meter/import</summary><p class="note">spec/meter.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;meter/import&quot;,
+  &quot;title&quot;: &quot;Прибор из реестра другого сервиса&quot;,
+  &quot;section&quot;: &quot;meter&quot;,
+  &quot;given&quot;: {},
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;System&quot;,
+    &quot;args&quot;: {
+      &quot;kind&quot;: &quot;Smart&quot;,
+      &quot;serial&quot;: 9223372036854775807,
+      &quot;takenAt&quot;: &quot;2026-01-10T08:00:00Z&quot;
+    },
+    &quot;at&quot;: &quot;2026-01-10T09:00:00Z&quot;,
+    &quot;command&quot;: &quot;ImportMeter&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [
+      {
+        &quot;data&quot;: {
+          &quot;reading&quot;: 0,
+          &quot;serial&quot;: 9223372036854775807,
+          &quot;status&quot;: &quot;Active&quot;,
+          &quot;step&quot;: 10
+        },
+        &quot;nth&quot;: 0,
+        &quot;type&quot;: &quot;Meter&quot;
+      }
+    ],
+    &quot;events&quot;: [],
+    &quot;states&quot;: {}
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-meter-import-basic"><i class="yes" aria-hidden="true"></i>Простой прибор из реестра — шаг один</a><a href="#sc-meter-import-future"><i class="no" aria-hidden="true"></i>Прибор из будущего — отказ <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-meter-import-basic" data-search="meter/import-basic простой прибор из реестра — шаг один importmeter importmeter meter">
+<h4><span class="num">5.1.20.</span> Простой прибор из реестра — шаг один</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Meter · <a href="model.html#importmeter">ImportMeter</a> · <code>meter/import-basic</code></p>
+<p class="lead">System выбирает действие «ImportMeter». Номер прибора: 6; kind: Basic; takenAt: 10.01.2026 12:00. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-meter-import-basic-t"><title id="flow-sc-meter-import-basic-t">Кто: System → Создание: ImportMeter → Новая запись: создана</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">System</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">ImportMeter</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Новая запись</text><text x="522" y="42" text-anchor="middle">создана</text></svg><figcaption>Кто: System → Создание: ImportMeter → Новая запись: создана</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Время действия: 10.01.2026 12:00 (Europe/Moscow; записано: 2026-01-10T09:00:00Z)</li></ul></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Новая запись «Meter»</h6><dl class="kv"><div><dt>Номер прибора</dt><dd><b>6</b></dd></div><div><dt>Шаг</dt><dd><b>1</b></dd></div></dl></section></section>
+<details class="exact"><summary>Точные данные · meter/import-basic</summary><p class="note">spec/meter.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;meter/import-basic&quot;,
+  &quot;title&quot;: &quot;Простой прибор из реестра — шаг один&quot;,
+  &quot;section&quot;: &quot;meter&quot;,
+  &quot;given&quot;: {},
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;System&quot;,
+    &quot;args&quot;: {
+      &quot;kind&quot;: &quot;Basic&quot;,
+      &quot;serial&quot;: 6,
+      &quot;takenAt&quot;: &quot;2026-01-10T09:00:00Z&quot;
+    },
+    &quot;at&quot;: &quot;2026-01-10T09:00:00Z&quot;,
+    &quot;command&quot;: &quot;ImportMeter&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [
+      {
+        &quot;data&quot;: {
+          &quot;serial&quot;: 6,
+          &quot;step&quot;: 1
+        },
+        &quot;nth&quot;: 0,
+        &quot;type&quot;: &quot;Meter&quot;
+      }
+    ],
+    &quot;events&quot;: [],
+    &quot;states&quot;: {}
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-meter-import"><i class="yes" aria-hidden="true"></i>Прибор из реестра другого сервиса</a><a href="#sc-meter-import-future"><i class="no" aria-hidden="true"></i>Прибор из будущего — отказ <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-meter-import-future" data-search="meter/import-future прибор из будущего — отказ importmeter importmeter meter">
+<h4><span class="num">5.1.21.</span> Прибор из будущего — отказ</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Meter · <a href="model.html#importmeter">ImportMeter</a> · <code>meter/import-future</code></p>
+<p class="lead">System пытается выполнить действие «ImportMeter». Номер прибора: 6; kind: Basic; takenAt: 10.01.2026 13:00. Ожидается отказ: FromFuture.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-meter-import-future-t"><title id="flow-sc-meter-import-future-t">Кто: System → Создание: ImportMeter → Ожидается отказ: FromFuture</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">System</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">ImportMeter</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">FromFuture</text></svg><figcaption>Кто: System → Создание: ImportMeter → Ожидается отказ: FromFuture</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Время действия: 10.01.2026 12:00 (Europe/Moscow; записано: 2026-01-10T09:00:00Z)</li></ul></details>
+<div class="reason"><p><b>Причина отказа:</b> FromFuture <code>FromFuture</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li><em>takenAt</em> ≤ now</li></ul></div>
+<details class="exact"><summary>Точные данные · meter/import-future</summary><p class="note">spec/meter.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;meter/import-future&quot;,
+  &quot;title&quot;: &quot;Прибор из будущего — отказ&quot;,
+  &quot;section&quot;: &quot;meter&quot;,
+  &quot;given&quot;: {},
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;System&quot;,
+    &quot;args&quot;: {
+      &quot;kind&quot;: &quot;Basic&quot;,
+      &quot;serial&quot;: 6,
+      &quot;takenAt&quot;: &quot;2026-01-10T10:00:00Z&quot;
+    },
+    &quot;at&quot;: &quot;2026-01-10T09:00:00Z&quot;,
+    &quot;command&quot;: &quot;ImportMeter&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;FromFuture&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-meter-import"><i class="yes" aria-hidden="true"></i>Прибор из реестра другого сервиса</a><a href="#sc-meter-import-basic"><i class="yes" aria-hidden="true"></i>Простой прибор из реестра — шаг один</a></nav>
 </article>
 <p><a href="#содержание">↑ к содержанию</a></p></section>
 </section>

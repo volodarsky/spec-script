@@ -246,6 +246,13 @@ extern dec noRead(target: Model);
 extern dec event(target: Model);
 
 /**
+ * Сообщение другого сервиса: что приходит из темы Kafka. Какую команду оно вызывает — профиль, events.consume.
+ * Поля сообщения — параметры этой команды с теми же именами и типами; ещё одно поле может называть запись:
+ *   @message model LabResult { analysisId: string; value: string; }
+ */
+extern dec message(target: Model);
+
+/**
  * Уведомление участникам о событии: кому и о чём сообщить (правило бизнеса; тексты утверждает человек). Можно несколько.
  *   @notify(#{ to: "clinic.nurseIds", text: "pet.name + ': пора сделать прививку — ' + vaccine.title", link: "'/pets/' + event.petId" })
  *   @event model VaccinationDue { vaccinationId: string; @ref(Pet, "pet") petId: string; @ref(Clinic, "clinic") clinicId: string; @ref(Vaccine, "vaccine") vaccineCode: string; }

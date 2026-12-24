@@ -12,6 +12,7 @@ import { writeGo } from './go-write.ts';
 import { execFileSync } from 'node:child_process';
 import { createCelGo, pascal, withInputs, goEnum, hasNotify, type T } from './cel-go.ts';
 import { bigList, bigOne } from './bigint.ts';
+import { consumers } from './events-contract.ts';
 import { branchesOf, loadIR } from './lib.ts';
 import { loadProfile, projectOf, RUNTIME, goPath } from './rel.ts';
 const PROJECT = projectOf();
@@ -151,11 +152,13 @@ function timeInput(n: string, f: { type: string; optional?: boolean }, result: s
   return '';
 }
 
-for (const r of routes.commands) {
+// команды, которые вызывает сообщение Kafka (профиль: events.consume): маршрута может и не быть, а данные разбираются так же
+const consumed = [...new Set(consumers(ir, loadProfile()).map(c => `${c.aggregate}.${c.command}`))].map(x => { const [agg, cmd] = x.split('.'); return { agg, cmd }; });
+for (const r of [...routes.commands, ...consumed.filter(c => !routes.commands.some(r => r.agg === c.agg && r.cmd === c.cmd))] as { agg: string; cmd: string; path?: string }[]) {
   const c = ir.aggregates[r.agg].commands[r.cmd];
   const params = Object.entries<any>(c.params);
   const R = `${r.cmd}Request`;
-  dto += `// ${R} — тело POST ${r.path}.\ntype ${R} struct {\n${params.map(([n, f]) => `\t${pascal(n)} ${reqType(f)} ${tag(n, bigOne(f))}`).join('\n')}\n}\n\n`;
+  dto += `// ${R} — ${r.path ? `тело POST ${r.path}` : `данные ${r.cmd} из сообщения Kafka`}.\ntype ${R} struct {\n${params.map(([n, f]) => `\t${pascal(n)} ${reqType(f)} ${tag(n, bigOne(f))}`).join('\n')}\n}\n\n`;
   // Строгий разбор при чтении без изменения публичных типов DTO и тегов записи.
   // Список @bigint уже разбирается через specrt.BigInts.
   const strict = params.flatMap(([n, f]) => {
@@ -207,6 +210,8 @@ ${strict.map(p => `  r.${p.field} = (${p.target})(wire.${p.field})`).join('\n')}
     dto += timeInput(n, f, 'in');
   }
   dto += `\treturn in, nil\n}\n\n`;
+  if (consumed.some(x => x.agg === r.agg && x.cmd === r.cmd)) dto += `// Decode${r.cmd} — данные ${r.cmd} из сообщения Kafka, с теми же проверками, что у запроса.\n` +
+    `func Decode${r.cmd}(data []byte) (in domain.${r.cmd}Input, err error) {\n\tvar r ${R}\n\tif err := json.Unmarshal(data, &r); err != nil {\n\t\treturn in, specrt.Invalid("", "json", err.Error())\n\t}\n\treturn r.input()\n}\n\n`;
 }
 
 // ---------- представления: параметры из строки запроса ----------

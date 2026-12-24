@@ -232,7 +232,7 @@ flowchart LR
 - [19. Meter](#meter) — Счётчик (
    - [19.1. Статусы](#meter-states)
    - [19.2. Что можно в каждом статусе](#meter-matrix)
-   - [19.3. Команды](#meter-commands): [InstallMeter](#installmeter) · [Read](#read) · [Seal](#seal)
+   - [19.3. Команды](#meter-commands): [InstallMeter](#installmeter) · [Read](#read) · [Report](#report) · [ImportMeter](#importmeter) · [Seal](#seal)
    - [19.4. Представления](#meter-views): [MetersFrom](#metersfrom)
    - [19.5. Инварианты](#meter-invariants)
    - [19.6. Поля](#meter-fields)
@@ -251,7 +251,7 @@ flowchart LR
 - [22. События](#события): [CaseOpened](#caseopened) · [TaskAdded](#taskadded) · [TaskCancelled](#taskcancelled) · [TaskTaken](#tasktaken) · [CaseClosed](#caseclosed) · [UnitCreated](#unitcreated) · [UnitAttached](#unitattached) · [LotShipped](#lotshipped) · [MeterRead](#meterread)
 - [23. Уведомления](#уведомления)
 - [24. Ошибки](#ошибки)
-- [25. Перечисления](#перечисления): [CaseTypeStatus](#casetypestatus) · [UnitStatus](#unitstatus) · [StaffStatus](#staffstatus) · [BoardStatus](#boardstatus) · [ReviewStatus](#reviewstatus) · [TaskStatus](#taskstatus) · [CaseStatus](#casestatus) · [OutChannel](#outchannel) · [CaseKind](#casekind) · [InChannel](#inchannel) · [CalendarStatus](#calendarstatus) · [LinkStatus](#linkstatus) · [ProbeStatus](#probestatus) · [LabelStatus](#labelstatus) · [PoolStatus](#poolstatus) · [ExtraStatus](#extrastatus) · [DealStatus](#dealstatus) · [TicketStatus](#ticketstatus) · [LotStatus](#lotstatus) · [MeterStatus](#meterstatus) · [DictCaseKindStatus](#dictcasekindstatus) · [DictChannelStatus](#dictchannelstatus)
+- [25. Перечисления](#перечисления): [CaseTypeStatus](#casetypestatus) · [UnitStatus](#unitstatus) · [StaffStatus](#staffstatus) · [BoardStatus](#boardstatus) · [ReviewStatus](#reviewstatus) · [TaskStatus](#taskstatus) · [CaseStatus](#casestatus) · [OutChannel](#outchannel) · [CaseKind](#casekind) · [InChannel](#inchannel) · [CalendarStatus](#calendarstatus) · [LinkStatus](#linkstatus) · [ProbeStatus](#probestatus) · [LabelStatus](#labelstatus) · [PoolStatus](#poolstatus) · [ExtraStatus](#extrastatus) · [DealStatus](#dealstatus) · [TicketStatus](#ticketstatus) · [LotStatus](#lotstatus) · [MeterStatus](#meterstatus) · [DictCaseKindStatus](#dictcasekindstatus) · [DictChannelStatus](#dictchannelstatus) · [MeterKind](#meterkind)
 
 <a id="casetype"></a>
 
@@ -3743,7 +3743,7 @@ stateDiagram-v2
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| self.reading &gt;= 0 | 6: [Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела](scenarios.md#sc-meter-install); [Номер у нижнего предела int64](scenarios.md#sc-meter-install-min); … | не требуется |
+| self.reading &gt;= 0 | 10: [Прибор из реестра другого сервиса](scenarios.md#sc-meter-import); [Простой прибор из реестра — шаг один](scenarios.md#sc-meter-import-basic); … | не требуется |
 
 </details>
 
@@ -3751,17 +3751,19 @@ stateDiagram-v2
 
 ### 19.1. Статусы
 
-**Создание:** [InstallMeter](#installmeter) → «Active». Объявленный начальный статус (`@initial`) — «Active».
+**Создание:** [InstallMeter](#installmeter) → «Active»; [ImportMeter](#importmeter) → «Active». Объявленный начальный статус (`@initial`) — «Active».
 
 ```mermaid
 stateDiagram-v2
   %% specscript:status Meter
   state "Active" as Active
   state "Sealed" as Sealed
-  [*] --> Active: InstallMeter
+  [*] --> Active: InstallMeter, ImportMeter
   Active --> Sealed: Seal
   Sealed --> [*]
 ```
+
+Не меняют статус: [Report](#report).
 
 <details><summary>Переходы списком</summary>
 
@@ -3770,6 +3772,7 @@ stateDiagram-v2
 | Действие | Условие | В статус | Подтверждено |
 | --- | --- | --- | --- |
 | [InstallMeter](#installmeter) | — | Active | сценариев: 2 · [примеры](#transition-meter-create-meter-installmeter-else) |
+| [ImportMeter](#importmeter) | — | Active | сценариев: 2 · [примеры](#transition-meter-create-meter-importmeter-else) |
 
 **Переходы**
 
@@ -3780,25 +3783,27 @@ stateDiagram-v2
 Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
 
 - <a id="transition-meter-create-meter-installmeter-else"></a><a id="transition-meter-create-0"></a>Создание → [InstallMeter](#installmeter) → «Active»: [Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела](scenarios.md#sc-meter-install): Clerk; [Номер у нижнего предела int64](scenarios.md#sc-meter-install-min): Clerk
+- <a id="transition-meter-create-meter-importmeter-else"></a><a id="transition-meter-create-1"></a>Создание → [ImportMeter](#importmeter) → «Active»: [Прибор из реестра другого сервиса](scenarios.md#sc-meter-import): System; [Простой прибор из реестра — шаг один](scenarios.md#sc-meter-import-basic): System
 - <a id="transition-meter-active-seal-else"></a><a id="transition-meter-0"></a>«Active» → [Seal](#seal) → «Sealed»: [Опломбировать счётчик](scenarios.md#sc-meter-seal): Clerk
 
 </details>
 
 <a id="meter-reach"></a>**Достижимость** — по модели, как `specscript analyze`; сценарии здесь не учитываются:
 
-- Точки анализа: объявленный начальный «Active»; [InstallMeter](#installmeter) → «Active».
+- Точки анализа: объявленный начальный «Active»; [InstallMeter](#installmeter) → «Active»; [ImportMeter](#importmeter) → «Active».
 - От создания достижимы все статусы: «Active», «Sealed».
 - Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.
+- Условия зависят от данных и разобраны не полностью у [Report](#report), [ImportMeter](#importmeter): их ветки остаются в графе, переход возможен, но не доказан.
 - Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
 
 <a id="meter-matrix"></a>
 
 ### 19.2. Что можно в каждом статусе
 
-| Статус | [Read](#read) | [Seal](#seal) |
-| --- | --- | --- |
-| Active | ✓ | → Sealed |
-| Sealed | ✗ MeterIsSealed (конечный) | ✗ MeterIsSealed (конечный) |
+| Статус | [Read](#read) | [Report](#report) | [Seal](#seal) |
+| --- | --- | --- | --- |
+| Active | ✓ | ✓ | → Sealed |
+| Sealed | ✗ MeterIsSealed (конечный) | ✗ MeterIsSealed (конечный) | ✗ MeterIsSealed (конечный) |
 
 ✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
@@ -3898,6 +3903,110 @@ stateDiagram-v2
 | --- | --- | --- |
 | input.delta &gt;= 0 | 4: [Снять показание — прирост на единицу за 2^53, отметка и событие](scenarios.md#sc-meter-read); [Прирост больше запаса до предела — отказ](scenarios.md#sc-meter-read-over-limit); … | 1: [Отрицательный прирост — отказ](scenarios.md#sc-meter-read-negative) |
 | input.delta &lt;= room | 3: [Снять показание — прирост на единицу за 2^53, отметка и событие](scenarios.md#sc-meter-read); [Показание до верхнего предела — можно](scenarios.md#sc-meter-read-to-limit); … | 1: [Прирост больше запаса до предела — отказ](scenarios.md#sc-meter-read-over-limit) |
+
+</details>
+
+<a id="report"></a>
+
+#### Report
+
+- **Кто:** система.
+- **Параметры:** *reading* (целое, во весь int64), *marks* (список: целое), *day* (дата, необязательное).
+- **Когда:** «Active» — статус не меняется.
+- **Отказ по статусу:** «Sealed» — [MeterIsSealed](#meterissealed) (конечные).
+- **Проверки:**
+   1. *reading* ≥ `показание` — иначе [ReadingWentBack](#readingwentback) · [Сценарии](#evidence-meter-report-guard-readingwentback)
+   2. размер *marks* ≤ 3 — иначе [TooManyMarks](#toomanymarks) · [Сценарии](#evidence-meter-report-guard-toomanymarks)
+   3. *day* не указан **или** *day* ≤ date(now) — иначе [FromFuture](#fromfuture) · [Сценарии](#evidence-meter-report-guard-fromfuture)
+- **Меняет:** `показание` ← *reading*; `шаг` ← `шаг` + размер *marks*.
+- **События:** [MeterRead](#meterread).
+- **В событии:** [MeterRead](#meterread): показание = *reading*.
+- **Где это видно:**
+   - колонки: [`meter.reading`](schema.md#t-meter "erc-meter-reading"), [`meter.step`](schema.md#t-meter "erc-meter-step")
+   - вызывается сообщением темы `gateway.readings` (группа `lab`, сообщение `ReadingArrived`, отказы — в `gateway.readings.lab-errors`)
+- **Примеры:** [Показание из сообщения шлюза — целое за 2^53, список и дата](scenarios.md#sc-meter-report) · [Показание не изменилось — можно](scenarios.md#sc-meter-report-same)
+- **Отказы:** [Показание меньше прежнего — отказ](scenarios.md#sc-meter-report-back) (ReadingWentBack) · [Отметок больше трёх — отказ](scenarios.md#sc-meter-report-many) (TooManyMarks) · [Показание за завтра — отказ](scenarios.md#sc-meter-report-future) (FromFuture) · [Показание опломбированного счётчика — отказ](scenarios.md#sc-meter-report-sealed) (MeterIsSealed)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-meter-report-guard-readingwentback"></a><a id="evidence-meter-report-guard-0"></a>**input.reading &gt;= self.reading → ReadingWentBack**
+  - **Условие выполнено · 4**
+    - [Показание из сообщения шлюза — целое за 2^53, список и дата](scenarios.md#sc-meter-report)
+    - [Показание за завтра — отказ](scenarios.md#sc-meter-report-future)
+    - [Отметок больше трёх — отказ](scenarios.md#sc-meter-report-many)
+    - [Показание не изменилось — можно](scenarios.md#sc-meter-report-same)
+  - **Отказ на этом условии · 1**
+    - [Показание меньше прежнего — отказ](scenarios.md#sc-meter-report-back)
+- <a id="evidence-meter-report-guard-toomanymarks"></a><a id="evidence-meter-report-guard-1"></a>**size(input.marks) &lt;= 3 → TooManyMarks**
+  - **Условие выполнено · 3**
+    - [Показание из сообщения шлюза — целое за 2^53, список и дата](scenarios.md#sc-meter-report)
+    - [Показание за завтра — отказ](scenarios.md#sc-meter-report-future)
+    - [Показание не изменилось — можно](scenarios.md#sc-meter-report-same)
+  - **Отказ на этом условии · 1**
+    - [Отметок больше трёх — отказ](scenarios.md#sc-meter-report-many)
+- <a id="evidence-meter-report-guard-fromfuture"></a><a id="evidence-meter-report-guard-2"></a>**\!has(input.day) \|\| input.day &lt;= date(now) → FromFuture**
+  - **Условие выполнено · 2**
+    - [Показание из сообщения шлюза — целое за 2^53, список и дата](scenarios.md#sc-meter-report)
+    - [Показание не изменилось — можно](scenarios.md#sc-meter-report-same)
+  - **Отказ на этом условии · 1**
+    - [Показание за завтра — отказ](scenarios.md#sc-meter-report-future)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 6</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.reading &gt;= self.reading | 4: [Показание из сообщения шлюза — целое за 2^53, список и дата](scenarios.md#sc-meter-report); [Показание за завтра — отказ](scenarios.md#sc-meter-report-future); … | 1: [Показание меньше прежнего — отказ](scenarios.md#sc-meter-report-back) |
+| size(input.marks) &lt;= 3 | 3: [Показание из сообщения шлюза — целое за 2^53, список и дата](scenarios.md#sc-meter-report); [Показание за завтра — отказ](scenarios.md#sc-meter-report-future); … | 1: [Отметок больше трёх — отказ](scenarios.md#sc-meter-report-many) |
+| \!has(input.day) \|\| input.day &lt;= date(now) | 2: [Показание из сообщения шлюза — целое за 2^53, список и дата](scenarios.md#sc-meter-report); [Показание не изменилось — можно](scenarios.md#sc-meter-report-same) | 1: [Показание за завтра — отказ](scenarios.md#sc-meter-report-future) |
+| ↳ \!has(input.day) | 1: [Показание не изменилось — можно](scenarios.md#sc-meter-report-same) | 2: [Показание из сообщения шлюза — целое за 2^53, список и дата](scenarios.md#sc-meter-report); [Показание за завтра — отказ](scenarios.md#sc-meter-report-future) |
+| ↳ ↳ has(input.day) | 2: [Показание из сообщения шлюза — целое за 2^53, список и дата](scenarios.md#sc-meter-report); [Показание за завтра — отказ](scenarios.md#sc-meter-report-future) | 1: [Показание не изменилось — можно](scenarios.md#sc-meter-report-same) |
+| ↳ input.day &lt;= date(now) | 1: [Показание из сообщения шлюза — целое за 2^53, список и дата](scenarios.md#sc-meter-report) | 1: [Показание за завтра — отказ](scenarios.md#sc-meter-report-future) |
+
+</details>
+
+<a id="importmeter"></a>
+
+#### ImportMeter
+
+- **Кто:** система.
+- **Параметры:** *serial* (целое, во весь int64), *kind* ([MeterKind](#meterkind)), *takenAt* (момент (дата и время)).
+- **Создаёт:** «Meter» в статусе «Active»; id — новый.
+- **Проверки:**
+   1. *takenAt* ≤ now — иначе [FromFuture](#fromfuture) · [Сценарии](#evidence-meter-importmeter-guard-fromfuture)
+- **Меняет:** `номер прибора` ← *serial*; `показание` ← 0; `тариф (с сотыми)` ← 0,00; `отметки` ← пусто; `шаг` ← если *kind* = «Smart», то 10, иначе 1.
+- **Где это видно:**
+   - переходы: [создание → Active](#meter-states "fsm-Meter-create-1")
+   - колонки: [`meter.serial`](schema.md#t-meter "erc-meter-serial"), [`meter.reading`](schema.md#t-meter "erc-meter-reading"), [`meter.tariff`](schema.md#t-meter "erc-meter-tariff"), [`meter_marks.value`](schema.md#t-meter_marks "erc-meter_marks-value"), [`meter.step`](schema.md#t-meter "erc-meter-step"), [`meter.status`](schema.md#t-meter "erc-meter-status")
+   - вызывается сообщением темы `registry.meter` (группа `lab`, сообщение `MeterRegistered`)
+- **Примеры:** [Прибор из реестра другого сервиса](scenarios.md#sc-meter-import) · [Простой прибор из реестра — шаг один](scenarios.md#sc-meter-import-basic)
+- **Отказы:** [Прибор из будущего — отказ](scenarios.md#sc-meter-import-future) (FromFuture)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-meter-importmeter-guard-fromfuture"></a><a id="evidence-meter-importmeter-guard-0"></a>**input.takenAt &lt;= now → FromFuture**
+  - **Условие выполнено · 2**
+    - [Прибор из реестра другого сервиса](scenarios.md#sc-meter-import)
+    - [Простой прибор из реестра — шаг один](scenarios.md#sc-meter-import-basic)
+  - **Отказ на этом условии · 1**
+    - [Прибор из будущего — отказ](scenarios.md#sc-meter-import-future)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.takenAt &lt;= now | 2: [Прибор из реестра другого сервиса](scenarios.md#sc-meter-import); [Простой прибор из реестра — шаг один](scenarios.md#sc-meter-import-basic) | 1: [Прибор из будущего — отказ](scenarios.md#sc-meter-import-future) |
 
 </details>
 
@@ -4394,7 +4503,7 @@ stateDiagram-v2
 Показание снято: номер прибора и новое показание — строкой в событии.
 
 - **Поля:** meter — `meterId` (строка), номер прибора — `serial` (целое, во весь int64), показание — `reading` (целое, во весь int64), шаг — `step` (целое).
-- **Публикуют:** [Read](#read).
+- **Публикуют:** [Read](#read), [Report](#report).
 - **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="уведомления"></a>
@@ -4442,8 +4551,11 @@ stateDiagram-v2
 | <a id="delayinvalid"></a>DelayInvalid | `DelayInvalid` | *пример:* [Отложить на ноль минут нельзя](scenarios.md#sc-hours-remind-later-zero) | [RemindLater](#remindlater) |
 | <a id="lotisshipped"></a>LotIsShipped | `LotIsShipped` | *пример:* [Отгруженную партию не меняют](scenarios.md#sc-lot-shipped) | [SetMoisture](#setmoisture), [Ship](#ship) |
 | <a id="toolight"></a>TooLight | `TooLight` | *пример:* [Норма вагона меньше 1,00 т — отказ (ограничение ввода в сотых)](scenarios.md#sc-lot-create-too-light) | [CreateLot](#createlot), [Ship](#ship) |
-| <a id="meterissealed"></a>MeterIsSealed | `MeterIsSealed` | *пример:* [Опломбированный счётчик не снимают](scenarios.md#sc-meter-sealed) | [Read](#read), [Seal](#seal) |
+| <a id="meterissealed"></a>MeterIsSealed | `MeterIsSealed` | *пример:* [Опломбированный счётчик не снимают](scenarios.md#sc-meter-sealed) | [Read](#read), [Report](#report), [Seal](#seal) |
 | <a id="toomuch"></a>TooMuch | `TooMuch` | *пример:* [Отрицательное показание при установке — отказ](scenarios.md#sc-meter-install-negative) | [InstallMeter](#installmeter), [Read](#read) |
+| <a id="readingwentback"></a>ReadingWentBack | `ReadingWentBack` | *пример:* [Показание меньше прежнего — отказ](scenarios.md#sc-meter-report-back) | [Report](#report) |
+| <a id="toomanymarks"></a>TooManyMarks | `TooManyMarks` | *пример:* [Отметок больше трёх — отказ](scenarios.md#sc-meter-report-many) | [Report](#report) |
+| <a id="fromfuture"></a>FromFuture | `FromFuture` | *пример:* [Показание за завтра — отказ](scenarios.md#sc-meter-report-future) | [Report](#report), [ImportMeter](#importmeter) |
 | <a id="dictionaryperiodinvalid"></a>DictionaryPeriodInvalid | `DictionaryPeriodInvalid` | У значения справочника «действует по» раньше, чем «действует с». | [Добавить значение](#createcasetype), [Исправить значение](#updatecasetype), [Исправить значение](#updatedictcasekind), [Исправить значение](#updatedictchannel) |
 | <a id="dictionarycodeinvalid"></a>DictionaryCodeInvalid | `DictionaryCodeInvalid` | Код значения справочника не подходит под формат. | [Добавить значение](#createcasetype) |
 
@@ -4614,5 +4726,12 @@ stateDiagram-v2
 
 - «действует» — `Active`
 - «не действует» — `Inactive`
+
+<a id="meterkind"></a>
+
+### MeterKind
+
+- «Basic» — `Basic`
+- «Smart» — `Smart`
 
 [↑ к содержанию](#содержание)

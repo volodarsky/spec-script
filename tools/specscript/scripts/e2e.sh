@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Сценарии через сервер (specscript e2e) на ветклинике и lab: строгий набор и, по желанию, проверка устойчивости.
 #   scripts/e2e.sh [--ui | --full] [--repeat N] [каталог отчётов]
-#     ветклиника — с Kafka и отдельно через Keycloak, lab — по сети; прогоны параллельны, у каждого своя база;
+#     ветклиника — с Kafka и отдельно через Keycloak, lab — с Kafka (отправка и приём); прогоны параллельны, у каждого своя база;
 #     --ui        — ещё и экраны ветклиники в Chrome (собирает web/, нужен npm ci в web/)
 #     --full      — всё, что умеет e2e: ещё экраны, экраны со входом через Keycloak, отказы (--refusals) и одновременные
 #                   запросы (--races) и ход исполнения (--trace) обоих проектов. Этот набор гоняет CI (.github/workflows/e2e.yml)
@@ -40,7 +40,7 @@ before="$(orphans)"
 failed=0; pids=()
 run examples/vetclinic vet/kafka --events & pids+=($!)
 run examples/vetclinic vet/keycloak --auth oidc & pids+=($!)
-run tools/lab lab & pids+=($!)
+run tools/lab lab --events & pids+=($!)
 settle() { local p; for p in "${pids[@]}"; do wait "$p" || failed=1; done; pids=(); }
 settle
 if [ -n "$FULL" ]; then

@@ -7,6 +7,7 @@
 
 import { readdirSync, writeFileSync } from 'node:fs';
 import { loadIR, loadScenarios, branchesOf, agentParams, eachesOf, type Scenario, createsOf, sharedRefusals } from './lib.ts';
+import { consumers } from './events-contract.ts';
 import { celText, type CelCtx } from './cel-text.ts';
 import { parse as celParse } from '@marcbachmann/cel-js';
 import { branchEmissions, eventFieldSources } from './events.ts';
@@ -148,7 +149,7 @@ const rel = navigation?.storage?.kind === 'postgres' ? buildRel(ir, navigation) 
 const storage = rel && storageNavigation(rel, label);
 // Связи команды: переходы, колонки изменяемых полей, ручной код. Точный адрес страницы (fsm-…, erc-…) — в title ссылки:
 // в Markdown такого места нет, там ссылка ведёт к разделу; в HTML её переводит html-book.ts.
-const columnsOf = rel && fieldColumns(rel), handlers = navigation?.handlers ?? [];
+const columnsOf = rel && fieldColumns(rel), handlers = navigation?.handlers ?? [], taken = navigation ? consumers(ir, navigation) : [];
 const safe = (s: string) => s.replace(/[^a-zA-Z0-9_-]+/g, '-');
 const handledBy = (on: string) => handlers.filter(h => h.on === on).map(h => `${code(h.file)}${h.note ? ` — ${mdText(h.note)}` : ''}`);
 const linksOf = (name: string, cn: string, c: any): string[] => {
@@ -159,6 +160,8 @@ const linksOf = (name: string, cn: string, c: any): string[] => {
   const fields = [...new Set(branchesOf(c).flatMap((b: any) => [...Object.keys(b.set ?? {}), ...(b.to ? [a.stateField] : [])]))] as string[];
   const cols = fields.flatMap(f => (columnsOf?.get(`${name}.${f}`) ?? []).map(x => { const [t, col] = x.split('.'); return `[${code(x)}](schema.md#t-${t} "erc-${t}-${col}")`; }));
   if (cols.length) out.push(`колонки: ${cols.join(', ')}`);
+  const by = taken.filter(x => x.aggregate === name && x.command === cn).map(x => `темы ${code(x.topic)} (группа ${code(x.group)}, сообщение ${code(x.message)}${x.errors ? `, отказы — в ${code(x.errors)}` : ''})`);
+  if (by.length) out.push(`вызывается сообщением ${by.join('; ')}`);
   const own = handledBy(`${name}.${cn}`);
   if (own.length) out.push(`код вне модели (указан в \`profile.yaml\`): ${own.join('; ')}`);
   return out;

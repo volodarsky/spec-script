@@ -40,7 +40,11 @@ storage:
 
 events:
   delivery: outbox
+  broker: kafka
   source: lab
+  consume:                      # приём: сообщение другого сервиса вызывает команду системы
+    meter-readings: { topic: gateway.readings, group: lab, message: ReadingArrived, command: Meter.Report, record: meterId, errors: gateway.readings.lab-errors }
+    meter-imports: { topic: registry.meter, group: lab, message: MeterRegistered, command: Meter.ImportMeter, type: MeterRegistered, format: envelope }
 
 api:
   kind: http

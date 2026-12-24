@@ -4,7 +4,7 @@ import { compile, formatDiagnostic, getSourceLocation, NodeHost, NoTarget, type 
 import { buildIR } from './ir.ts';
 import { builtinErrorLabels } from './builtin-errors.ts';
 import { checkHandlers } from './handlers.ts';
-import { eventMessages } from './events-contract.ts';
+import { consumers, eventMessages } from './events-contract.ts';
 import { buildRel, loadProfile, projectOf, retiredKeys, type Profile } from './rel.ts';
 import { checkContexts } from './contexts.ts';
 import { serviceNameProblems, storeNameProblems } from './go-names.ts';
@@ -83,7 +83,7 @@ export async function compileModel(report: Report, main?: string, out?: string, 
     if (process.env.SPECSCRIPT_DUAL_PARSE) dualReads(ir);
     const contexts = profile.contexts !== undefined || report.command === 'contexts'
       ? checkContexts(ir, targets, profile.contexts, report, position) : undefined;
-    if (profile.events?.broker === 'kafka') try { eventMessages(ir as IR, profile); }
+    try { if (profile.events?.broker === 'kafka') eventMessages(ir as IR, profile); consumers(ir as IR, profile); }
     catch (e) { report.error(e, 'profile', 'profile.invalid', 'profile.yaml'); return; }
     try { checkHandlers(ir as IR, profile.handlers); }
     catch (e) { report.error(e, 'profile', 'handlers.invalid', 'profile.yaml'); return; }

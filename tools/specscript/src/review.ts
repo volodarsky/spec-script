@@ -3,6 +3,7 @@ import { compileModel } from './compile-model.ts';
 import { reportFor } from './diagnostics.ts';
 import { brokenGuarantees, executedOf, checksOf, loadScenarioSet, observationKeys, simulate } from './check.ts';
 import { parseIR, type IR } from './lib.ts';
+import { consumers } from './events-contract.ts';
 import { fingerprint } from './generation.ts';
 import { candidateOf } from './e2e-candidate.ts';
 import { mismatch, type RunReport } from './e2e-verdict.ts';
@@ -75,7 +76,7 @@ async function review() {
   }
   if (command === 'impact') {
     const profile = loadProfile();
-    const result = impact(ir, params[0], examples, profile.storage?.kind === 'postgres' ? buildRel(ir, profile) : undefined, profile.handlers);
+    const result = impact(ir, params[0], examples, profile.storage?.kind === 'postgres' ? buildRel(ir, profile) : undefined, profile.handlers, consumers(ir, profile));
     const via = { reads: 'читает', writes: 'записывает', calls: 'вызывает' };
     log(`Возможное влияние ${result.field} по модели:`);
     if (!result.affected.length) log(result.target === 'command' ? '  другие команды её не вызывают' : '  не используется');
@@ -87,6 +88,8 @@ async function review() {
     consequenceText(result.operations).forEach(l => log(l));
     if (result.handlers.length) log('\nРучной код (profile.yaml: handlers):');
     for (const h of result.handlers) log(`  ${h.on} — ${h.file}${h.changes ? `; меняет: ${h.changes.join(', ')}` : ''}${h.note ? `; ${h.note}` : ''}`);
+    if (result.consumers.length) log('\nСообщения Kafka (profile.yaml: events.consume):');
+    for (const c of result.consumers) log(`  ${c.aggregate}.${c.command} — тема ${c.topic}, группа ${c.group}, сообщение ${c.message}`);
     for (const l of result.limits) log(`Граница анализа: ${l}`);
     return result;
   }
@@ -197,7 +200,7 @@ async function review() {
       const own = examplesByOperation(ir, files);
       changeReport({ dir: resolve(opts['--report-dir']), project, ...versions, against: opts['--against'], inputs, seed: behaviorOpt.seed, budget: behaviorOpt.budget,
         ...(matrix && { matrix: { report: matrix, dir: opts['--matrix'].endsWith('.json') ? dirname(opts['--matrix']) : opts['--matrix'], ...staleMatrix(matrix, ir, files.map(f => f.path), snapshot) } }),
-        diff: result, diagnostics: report.diagnostics, impactOf: c => impact(ir, c, own, rel, profile.handlers), scenarios });
+        diff: result, diagnostics: report.diagnostics, impactOf: c => impact(ir, c, own, rel, profile.handlers, consumers(ir, profile)), scenarios });
       log(`Отчёт: ${join(opts['--report-dir'], 'report.html')}`);
     }
   }

@@ -195,6 +195,193 @@ func (s *MeterService) read(ctx context.Context, st Store, actor Actor, x *Meter
 	return out, nil
 }
 
+// Report: Active → статус не меняется.
+func (s *MeterService) Report(ctx context.Context, actor Actor, id string, in ReportInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if done != nil {
+			if done.Command != "Report" || done.Aggregate != "Meter" || done.AggregateID != id {
+				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
+			}
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		x, err := st.Meters().Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+			return err
+		}
+		before := specrt.Snapshot(x)
+		out, err := s.report(ctx, st, actor, x, in)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "Report", "Meter", x.ID, specrt.Changes(before, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "Report", "Meter", id, err)
+	}
+	return res, err
+}
+
+func (s *MeterService) report(ctx context.Context, st Store, actor Actor, x *Meter, in ReportInput) (*specrt.Outcome, error) {
+	now := s.NowMoment() // время команды
+	if !specrt.OneOf(actor.Role, RoleSystem) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	if !specrt.SafeIntegers(in.Marks) {
+		return nil, specrt.Invalid("marks", "integerRange")
+	}
+	switch x.Status {
+	case MeterStatusActive:
+	case MeterStatusSealed:
+		return nil, ErrMeterIsSealed
+	default:
+		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
+	}
+
+	// Meter.Report.@guard.ReadingWentBack: input.reading >= self.reading
+	if !(in.Reading >= x.Reading) {
+		return nil, ErrReadingWentBack
+	}
+	// Meter.Report.@guard.TooManyMarks: size(input.marks) <= 3
+	if !(int64(len(in.Marks)) <= 3) {
+		return nil, ErrTooManyMarks
+	}
+	// Meter.Report.@guard.FromFuture: !has(input.day) || input.day <= date(now)
+	if !((in.Day == nil) || ((*in.Day) <= specrt.DateOf(now, TimeZone))) {
+		return nil, ErrFromFuture
+	}
+	out := &specrt.Outcome{}
+	var created []func() error
+
+	var setReading int64 = in.Reading                 // reading = input.reading
+	var setStep int64 = x.Step + int64(len(in.Marks)) // step = self.step + size(input.marks)
+	var evMeterRead_reading int64 = in.Reading        // MeterRead.reading = input.reading
+	x.Reading = setReading
+	x.Step = setStep
+	{
+		payload := MeterRead{MeterID: x.ID, Serial: x.Serial, Reading: evMeterRead_reading, Step: x.Step}
+		if err := CheckMeterReadIntegers(payload); err != nil {
+			return nil, err
+		}
+		out.Events = append(out.Events, specrt.Event{Name: "MeterRead", Aggregate: "Meter", ID: x.ID, Data: payload})
+	}
+
+	if err := CheckMeter(x); err != nil {
+		return nil, err
+	}
+	if err := st.Meters().Save(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// ImportMeter: создаёт Meter → Active. Созданный — первый в Outcome.Created.
+func (s *MeterService) ImportMeter(ctx context.Context, actor Actor, in ImportMeterInput) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if done != nil {
+			if done.Command != "ImportMeter" || done.Aggregate != "Meter" {
+				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
+			}
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		out, err := s.importMeter(ctx, st, actor, in)
+		if err != nil {
+			return err
+		}
+		x, err := st.Meters().Peek(ctx, out.Created[0].ID)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "ImportMeter", "Meter", x.ID, specrt.Changes(nil, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "ImportMeter", "Meter", "", err)
+	}
+	return res, err
+}
+
+func (s *MeterService) importMeter(ctx context.Context, st Store, actor Actor, in ImportMeterInput) (*specrt.Outcome, error) {
+	now := s.NowMoment() // время команды
+	if !specrt.OneOf(actor.Role, RoleSystem) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	if !(specrt.OneOf(in.Kind, MeterKindBasic, MeterKindSmart)) {
+		return nil, specrt.ErrInvalidInput
+	}
+	// Meter.ImportMeter.@guard.FromFuture: input.takenAt <= now
+	if !(in.TakenAt <= now) {
+		return nil, ErrFromFuture
+	}
+	out := &specrt.Outcome{}
+	var created []func() error
+	x := &Meter{}
+	x.ID = s.IDs.New("Meter", "")
+	x.Marks = []int64{}
+	out.Created = append(out.Created, specrt.Ref{Aggregate: "Meter", ID: x.ID})
+
+	switch {
+	default:
+		var setSerial int64 = in.Serial  // serial = input.serial
+		var setReading int64 = 0         // reading = 0
+		var setTariff int64 = 0          // tariff = 0
+		var setMarks []int64 = []int64{} // marks = []
+		var setStep int64 = func() int64 {
+			if in.Kind == MeterKindSmart {
+				return 10
+			}
+			return 1
+		}() // step = input.kind == 'Smart' ? 10 : 1
+		x.Serial = setSerial
+		x.Reading = setReading
+		x.Tariff = setTariff
+		x.Marks = setMarks
+		x.Step = setStep
+		x.Status = MeterStatusActive
+	}
+
+	if err := CheckMeter(x); err != nil {
+		return nil, err
+	}
+	if err := st.Meters().Create(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
 // Seal: Active → Sealed.
 func (s *MeterService) Seal(ctx context.Context, actor Actor, id string, in SealInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome

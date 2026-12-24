@@ -883,6 +883,12 @@ export function buildIR(program: Program, source = 'tsp') {
       }
     }
   }
+  // ---------- сообщения других сервисов (@message): кто их принимает — профиль, events.consume ----------
+  for (const [t] of all('message')) {
+    const m = t as Model;
+    if (has('event', m) || has('aggregate', m)) { report(`${m.name}: @message — отдельная модель, не событие и не агрегат`, m); continue; }
+    (ir.messages ??= {})[m.name] = propsOf(m); doc(m.name, m);
+  }
   // ---------- уведомления: @notify / @unnotify на событии ----------
   for (const [dec, keys, need] of [['notify', ['when', 'to', 'text', 'link', 'key', 'class'], ['to', 'text']], ['unnotify', ['when', 'key'], ['key']]] as const)
     for (const [t, list] of all(dec)) {

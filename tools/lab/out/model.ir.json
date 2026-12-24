@@ -4425,6 +4425,111 @@
             "self.marks + [(self.reading + input.delta)]": "self.marks + [next]"
           }
         },
+        "Report": {
+          "actors": [
+            "System"
+          ],
+          "from": [
+            "Active"
+          ],
+          "params": {
+            "reading": {
+              "type": "int",
+              "big": true
+            },
+            "marks": {
+              "type": "list",
+              "of": {
+                "type": "int",
+                "bits": 32
+              }
+            },
+            "day": {
+              "type": "plainDate",
+              "optional": true
+            }
+          },
+          "keepStatus": true,
+          "guards": [
+            {
+              "expr": "input.reading >= self.reading",
+              "error": "ReadingWentBack"
+            },
+            {
+              "expr": "size(input.marks) <= 3",
+              "error": "TooManyMarks"
+            },
+            {
+              "expr": "!has(input.day) || input.day <= date(now)",
+              "error": "FromFuture"
+            }
+          ],
+          "eventSet": {
+            "MeterRead": {
+              "reading": "input.reading"
+            }
+          },
+          "branches": [
+            {
+              "set": {
+                "reading": "input.reading",
+                "step": "self.step + size(input.marks)"
+              },
+              "emits": [
+                "MeterRead"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "ImportMeter": {
+          "actors": [
+            "System"
+          ],
+          "from": [],
+          "params": {
+            "serial": {
+              "type": "int",
+              "big": true
+            },
+            "kind": {
+              "type": "enum",
+              "enum": "MeterKind",
+              "values": [
+                "Basic",
+                "Smart"
+              ]
+            },
+            "takenAt": {
+              "type": "utcDateTime"
+            }
+          },
+          "guards": [
+            {
+              "expr": "input.takenAt <= now",
+              "error": "FromFuture"
+            }
+          ],
+          "factory": {},
+          "branches": [
+            {
+              "to": "Active",
+              "set": {
+                "serial": "input.serial",
+                "reading": "0",
+                "tariff": "0",
+                "marks": "[]",
+                "step": "input.kind == 'Smart' ? 10 : 1"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
         "Seal": {
           "actors": [
             "Clerk"
@@ -5197,6 +5302,10 @@
     "DictChannelStatus": [
       "Active",
       "Inactive"
+    ],
+    "MeterKind": [
+      "Basic",
+      "Smart"
     ]
   },
   "events": {
@@ -5310,6 +5419,9 @@
     "TooLight",
     "MeterIsSealed",
     "TooMuch",
+    "ReadingWentBack",
+    "TooManyMarks",
+    "FromFuture",
     "DictionaryPeriodInvalid",
     "DictionaryCodeInvalid"
   ],
@@ -6102,13 +6214,13 @@
     "Meter.InstallMeter": {
       "declaration": {
         "file": "tsp/meter.tsp",
-        "line": 45,
+        "line": 57,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/meter.tsp",
-          "line": 44,
+          "line": 56,
           "column": 3
         }
       ]
@@ -6116,40 +6228,86 @@
     "Meter.Read": {
       "declaration": {
         "file": "tsp/meter.tsp",
-        "line": 54,
+        "line": 66,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/meter.tsp",
-          "line": 52,
+          "line": 64,
           "column": 3
         }
       ],
       "lets": {
         "room": {
           "file": "tsp/meter.tsp",
-          "line": 49,
+          "line": 61,
           "column": 3
         },
         "next": {
           "file": "tsp/meter.tsp",
-          "line": 51,
+          "line": 63,
           "column": 3
         }
       },
       "eventFields": {
         "MeterRead.reading": {
           "file": "tsp/meter.tsp",
-          "line": 53,
+          "line": 65,
           "column": 3
         }
       }
     },
+    "Meter.Report": {
+      "declaration": {
+        "file": "tsp/meter.tsp",
+        "line": 79,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "reading": {
+          "file": "tsp/meter.tsp",
+          "line": 75,
+          "column": 3
+        },
+        "step": {
+          "file": "tsp/meter.tsp",
+          "line": 76,
+          "column": 3
+        }
+      },
+      "emits": {
+        "file": "tsp/meter.tsp",
+        "line": 77,
+        "column": 3
+      },
+      "eventFields": {
+        "MeterRead.reading": {
+          "file": "tsp/meter.tsp",
+          "line": 78,
+          "column": 3
+        }
+      }
+    },
+    "Meter.ImportMeter": {
+      "declaration": {
+        "file": "tsp/meter.tsp",
+        "line": 86,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/meter.tsp",
+          "line": 85,
+          "column": 3
+        }
+      ]
+    },
     "Meter.Seal": {
       "declaration": {
         "file": "tsp/meter.tsp",
-        "line": 59,
+        "line": 91,
         "column": 3
       },
       "branches": []
@@ -6258,17 +6416,37 @@
     },
     "Meter.InstallMeter.@guard#0": {
       "file": "tsp/meter.tsp",
-      "line": 45,
+      "line": 57,
       "column": 42
     },
     "Meter.Read.@guard#0": {
       "file": "tsp/meter.tsp",
-      "line": 54,
+      "line": 66,
       "column": 16
     },
     "Meter.Read.@guard#1": {
       "file": "tsp/meter.tsp",
-      "line": 50,
+      "line": 62,
+      "column": 3
+    },
+    "Meter.Report.@guard#0": {
+      "file": "tsp/meter.tsp",
+      "line": 72,
+      "column": 3
+    },
+    "Meter.Report.@guard#1": {
+      "file": "tsp/meter.tsp",
+      "line": 73,
+      "column": 3
+    },
+    "Meter.Report.@guard#2": {
+      "file": "tsp/meter.tsp",
+      "line": 74,
+      "column": 3
+    },
+    "Meter.ImportMeter.@guard#0": {
+      "file": "tsp/meter.tsp",
+      "line": 84,
       "column": 3
     }
   },
@@ -6295,7 +6473,11 @@
     "Lot.Ship.@guard#0": "enough",
     "Meter.InstallMeter.@guard#0": "input.reading >= 0",
     "Meter.Read.@guard#0": "input.delta >= 0",
-    "Meter.Read.@guard#1": "input.delta <= room"
+    "Meter.Read.@guard#1": "input.delta <= room",
+    "Meter.Report.@guard#0": "input.reading >= self.reading",
+    "Meter.Report.@guard#1": "size(input.marks) <= 3",
+    "Meter.Report.@guard#2": "!has(input.day) || input.day <= date(now)",
+    "Meter.ImportMeter.@guard#0": "input.takenAt <= now"
   },
   "rules": {
     "extraValid": {
@@ -6325,6 +6507,45 @@
             "type": "string"
           }
         }
+      }
+    }
+  },
+  "messages": {
+    "ReadingArrived": {
+      "meterId": {
+        "type": "string"
+      },
+      "reading": {
+        "type": "int",
+        "big": true
+      },
+      "marks": {
+        "type": "list",
+        "of": {
+          "type": "int",
+          "bits": 32
+        }
+      },
+      "day": {
+        "type": "plainDate",
+        "optional": true
+      }
+    },
+    "MeterRegistered": {
+      "serial": {
+        "type": "int",
+        "big": true
+      },
+      "kind": {
+        "type": "enum",
+        "enum": "MeterKind",
+        "values": [
+          "Basic",
+          "Smart"
+        ]
+      },
+      "takenAt": {
+        "type": "utcDateTime"
       }
     }
   },
@@ -6421,6 +6642,8 @@
     "DictChannel.DictChannelList": "Все значения справочника — по порядку, затем по коду.",
     "LotShipped": "Партия отгружена: вес — как у партии, в сотых тонны; стоимость — вес × цена за тонну, в копейках.",
     "MeterRead": "Показание снято: номер прибора и новое показание — строкой в событии.",
+    "ReadingArrived": "Показание от шлюза: сообщение другого сервиса.",
+    "MeterRegistered": "Прибор появился в реестре: событие другого сервиса в конверте.",
     "RecordClosed": "Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab).",
     "ExtraInvalid": "Настраиваемые поля не соответствуют профилю своей версии."
   },

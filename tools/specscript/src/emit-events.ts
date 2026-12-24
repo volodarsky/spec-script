@@ -1,5 +1,6 @@
 // IR + профиль -> доставка событий в Kafka.
 //   go/kafka/zz_topics.go    — источник, тема для каждого агрегата (ключ сообщения — ID агрегата) и исключения для событий
+//   go/kafka/zz_consume.go   — приём сообщений: тема → команда (профиль: events.consume), если он есть
 //   go/kafka/zz_asyncapi.json — контракт событий (AsyncAPI 3.0): темы, конверт, схема данных каждого события
 // Конверт (specrt.Envelope) один для всех событий; данные — структура события из модели.
 // Запуск: node src/emit-events.ts   (после npm run ir)
@@ -7,9 +8,10 @@
 import { writeTemplates } from './templates.ts';
 import { writeFileSync, readdirSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { loadProfile, snake, goPath, RUNTIME } from './rel.ts';
+import { writeGo } from './go-write.ts';
+import { loadProfile, projectOf, snake, goPath, RUNTIME } from './rel.ts';
 import { loadIR } from './lib.ts';
-import { eventMessages, eventsByAggregate } from './events-contract.ts';
+import { consumers, eventMessages, eventsByAggregate } from './events-contract.ts';
 import { ref, objectOf, modelsUsed } from './schema.ts';
 
 process.on('uncaughtException', e => { console.error(`✖ ${e.message}`); process.exit(1); });
@@ -35,7 +37,7 @@ if (unused.length) throw new Error(`события ни одной команд�
 
 // ---------- zz_topics.go ----------
 const q = (s: string) => JSON.stringify(s);
-const pad = Math.max(...aggs.map(a => a.length)) + 3;
+const pad = Math.max(0, ...aggs.map(a => a.length)) + 3;
 let go = `package kafka\n\nimport ${q(`${RUNTIME}/kafkart`)}\n\n// Source — источник в конверте события (specrt.Envelope.Source).\nconst Source = ${q(ev.source)}\n\n`;
 go += `// Topics — тема для событий агрегата. Ключ сообщения — ID агрегата: события одного агрегата в одной партиции, по порядку.\nvar Topics = map[string]string{\n`;
 for (const a of aggs) go += `\t${(q(a) + ':').padEnd(pad)}${q(topic(a))}, // ${about[a].filter(e => !list.some(m => m.aggregate === a && m.event === e && m.topic !== topic(a))).join(', ')}\n`;
@@ -43,6 +45,25 @@ go += `}\n\n`;
 go += `// Routes — сообщения отдельных событий (профиль: events.topics.<Агрегат>.<Событие>).\nvar Routes = kafkart.Routes{${list.some(m => m.own) ? '\n' : ''}`;
 for (const m of list.filter(m => m.own)) go += `\t${q(`${m.aggregate}.${m.event}`)}: {${[`Topic: ${q(m.topic)}`, m.key && `Key: ${q(m.key)}`, m.headers.length && `Headers: []string{${m.headers.map(q).join(', ')}}`, m.data && 'Data: true'].filter(Boolean).join(', ')}},\n`;
 go += `}\n`;
+
+// ---------- zz_consume.go ----------
+const taken = consumers(ir, loadProfile());
+const MOD = projectOf().module, params = (c: { aggregate: string; command: string }) => ir.aggregates[c.aggregate].commands[c.command].params as Record<string, any>;
+let consume = `package kafka
+
+// Consumers — приём сообщений других сервисов (профиль: events.consume). Запускает kafkart.Consume.
+func Consumers(svc *domain.Service) []kafkart.Consumer {
+\treturn []kafkart.Consumer{
+`;
+for (const c of taken) {
+  const fields = Object.keys(ir.messages![c.message]);
+  consume += `\t\t{Name: ${q(c.name)}, Topic: ${q(c.topic)}, Group: ${q(c.group)}, ${c.type ? `Type: ${q(c.type)}, ` : ''}${c.envelope ? 'Envelope: true, ' : ''}${c.errors ? `Errors: ${q(c.errors)}, ` : ''}` +
+    `Fields: []string{${fields.map(q).join(', ')}},\n\t\t\tHandle: func(ctx context.Context, fields []byte) error {\n` +
+    (c.record ? `\t\t\t\tid, fields, err := kafkart.RecordID(fields, ${q(c.record)}, ${Object.hasOwn(params(c), c.record)})\n\t\t\t\tif err != nil {\n\t\t\t\t\treturn err\n\t\t\t\t}\n` : '') +
+    `\t\t\t\tin, err := api.Decode${c.command}(fields)\n\t\t\t\tif err != nil {\n\t\t\t\t\treturn err\n\t\t\t\t}\n` +
+    `\t\t\t\t_, err = svc.${c.command}(ctx, domain.ActorSystem, ${c.record ? 'id, ' : ''}in)\n\t\t\t\treturn err\n\t\t\t}},\n`;
+}
+consume += `\t}\n}\n`;
 
 // ---------- zz_asyncapi.json ----------
 const schemas: Record<string, any> = {
@@ -64,6 +85,11 @@ const types = new Set<string>();
 for (const [e, fields] of Object.entries<any>(ir.events)) {
   schemas[e] = objectOf(fields, Object.keys(fields), m => m);
   modelsUsed(ir, fields, types);
+}
+for (const c of taken) if (!schemas[c.message]) {
+  const f = ir.messages![c.message];
+  // чужое сообщение: отправитель вправе добавлять поля
+  schemas[c.message] = { ...objectOf(f, Object.keys(f).filter(k => !f[k].optional), m => m), additionalProperties: true };
 }
 for (const m of [...types].sort()) schemas[m] = objectOf(ir.types[m], Object.keys(ir.types[m]), x => x);
 
@@ -92,6 +118,17 @@ for (const address of new Set(moved.map(m => m.topic))) {
   const id = address.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, ''), ch = channels[id] ? `topic_${id}` : id;
   channel(ch, `sendTo_${id}`, address, `события ${[...new Set(here.map(m => m.aggregate))].join(', ')}; ключ — ${events.map(e => `${e}: ${of(e).key ?? 'ID агрегата'}`).join(', ')}`, events);
 }
+for (const c of taken) {
+  const id = c.name.replaceAll('-', '_'), ch = `consume_${id}`;
+  channels[ch] = { address: c.topic, description: `приём: ${c.message} вызывает ${c.aggregate}.${c.command}`, messages: { [c.message]: {
+    name: c.type ?? c.message, contentType: 'application/json',
+    headers: { type: 'object', ...(c.type && { required: ['type'] }), properties: { ...(c.type && { type: { type: 'string', const: c.type } }), id: { type: 'string', description: 'номер сообщения: повтор с тем же номером не выполняется второй раз' } } },
+    payload: c.envelope ? { type: 'object', required: ['data'], properties: { data: ref(c.message) } } : ref(c.message),
+  } } };
+  operations[`receive_${id}`] = { action: 'receive', channel: { $ref: `#/channels/${ch}` }, messages: [{ $ref: `#/channels/${ch}/messages/${c.message}` }],
+    bindings: { kafka: { groupId: { type: 'string', const: c.group }, bindingVersion: '0.5.0' } },
+    'x-command': `${c.aggregate}.${c.command}`, ...(c.record && { 'x-record': c.record }), ...(c.errors && { 'x-errors-topic': c.errors }) };
+}
 const asyncapi = JSON.stringify({
   asyncapi: '3.0.0',
   info: { title: `${ev.source} events`, version: '0', description: 'Сгенерировано из модели (src/emit-events.ts). Доставка из outbox «хотя бы один раз»: получатель отбрасывает дубли по id.' },
@@ -105,5 +142,7 @@ for (const f of readdirSync(DIR)) if (f.startsWith('zz_')) rmSync(`${DIR}/${f}`)
 writeFileSync(`${DIR}/zz_topics.go`, HEADER + go);
 writeFileSync(`${DIR}/zz_asyncapi.json`, asyncapi);
 const tmpl = writeTemplates('kafka', HEADER);
+if (taken.length) tmpl.push(...writeGo({ [`${DIR}/zz_consume.go`]: consume }, HEADER, {
+  known: { context: 'context', api: `${MOD}/api`, domain: `${MOD}/domain`, kafkart: `${RUNTIME}/kafkart` }, own: [MOD, RUNTIME] }));
 execFileSync('gofmt', ['-w', `${DIR}/zz_topics.go`, ...tmpl]);
 console.log(`Записано: ${DIR}/zz_topics.go, ${DIR}/zz_asyncapi.json, ${tmpl.join(', ')}`);

@@ -172,6 +172,13 @@ const (
 	DictChannelStatusInactive DictChannelStatus = "Inactive"
 )
 
+type MeterKind string
+
+const (
+	MeterKindBasic MeterKind = "Basic"
+	MeterKindSmart MeterKind = "Smart"
+)
+
 type ReviewStatsRow struct {
 	Status      ReviewStatus `json:"status"`
 	Reviews     int64        `json:"reviews"`

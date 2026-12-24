@@ -138,3 +138,103 @@ scenarios:
       by: Clerk
     then:
       items: [{ serial: 3, reading: 9007199254740993 }, { serial: 2, reading: 9223372036854775807 }]
+
+  - id: meter/report
+    section: meter
+    title: Показание из сообщения шлюза — целое за 2^53, список и дата
+    given:
+      Meter: { id: meter_1, status: Active, serial: 5, reading: 9007199254740992, marks: [], step: 1 }
+    when:
+      Report: { reading: 9007199254740993, marks: [1, 2, 3], day: 2026-01-10 }
+      by: System
+      at: 2026-01-10T09:00:00Z
+    then:
+      Meter: { status: Active, reading: 9007199254740993, step: 4 }
+      events: [{ MeterRead: { meterId: meter_1, reading: 9007199254740993 } }]
+
+  - id: meter/report-same
+    section: meter
+    title: Показание не изменилось — можно
+    given:
+      Meter: { id: meter_1, status: Active, reading: 10, step: 1 }
+    when:
+      Report: { reading: 10, marks: [] }
+      by: System
+    then:
+      Meter: { reading: 10, step: 1 }
+      events: [MeterRead]
+
+  - id: meter/report-back
+    section: meter
+    title: Показание меньше прежнего — отказ
+    given:
+      Meter: { id: meter_1, status: Active, reading: 10 }
+    when:
+      Report: { reading: 9, marks: [] }
+      by: System
+    then: { error: ReadingWentBack }
+
+  - id: meter/report-many
+    section: meter
+    title: Отметок больше трёх — отказ
+    given:
+      Meter: { id: meter_1, status: Active, reading: 10 }
+    when:
+      Report: { reading: 11, marks: [1, 2, 3, 4] }
+      by: System
+    then: { error: TooManyMarks }
+
+  - id: meter/report-future
+    section: meter
+    title: Показание за завтра — отказ
+    given:
+      Meter: { id: meter_1, status: Active, reading: 10 }
+    when:
+      Report: { reading: 11, marks: [], day: 2026-01-11 }
+      by: System
+      at: 2026-01-10T09:00:00Z
+    then: { error: FromFuture }
+
+  - id: meter/report-sealed
+    section: meter
+    title: Показание опломбированного счётчика — отказ
+    given:
+      Meter: { id: meter_1, status: Sealed, reading: 10 }
+    when:
+      Report: { reading: 11, marks: [] }
+      by: System
+    then: { error: MeterIsSealed }
+
+  - id: meter/import
+    section: meter
+    title: Прибор из реестра другого сервиса
+    given: {}
+    when:
+      ImportMeter: { serial: 9223372036854775807, kind: Smart, takenAt: 2026-01-10T08:00:00Z }
+      by: System
+      at: 2026-01-10T09:00:00Z
+    then:
+      created:
+        Meter: { status: Active, serial: 9223372036854775807, reading: 0, step: 10 }
+
+  - id: meter/import-basic
+    section: meter
+    title: Простой прибор из реестра — шаг один
+    given: {}
+    when:
+      ImportMeter: { serial: 6, kind: Basic, takenAt: 2026-01-10T09:00:00Z }
+      by: System
+      at: 2026-01-10T09:00:00Z
+    then:
+      created:
+        Meter: { serial: 6, step: 1 }
+
+  - id: meter/import-future
+    section: meter
+    title: Прибор из будущего — отказ
+    given: {}
+    when:
+      ImportMeter: { serial: 6, kind: Basic, takenAt: 2026-01-10T10:00:00Z }
+      by: System
+      at: 2026-01-10T09:00:00Z
+    then: { error: FromFuture }
