@@ -17,7 +17,17 @@ function local(moment: string) {
   return { day, time: time.slice(0, 5) }
 }
 
-const openAppointment = (page: Page, a: UiAction) => page.goto(`/#/appointment/${a.target}`)
+const confirmButton = (page: Page) => page.getByRole('button', { name: commandLabel('Confirm') })
+async function openAppointment(page: Page, a: UiAction) {
+  await page.goto(`/#/appointment/${a.target}`)
+  await page.locator('h2 .status').waitFor()
+}
+
+const payButton = (page: Page) => page.locator('tbody tr').first().getByRole('button', { name: commandLabel('Pay') })
+async function openInvoices(page: Page) {
+  await page.goto('/#/invoices')
+  await page.getByText(/Неоплаченных счетов нет|Принять оплату/).first().waitFor()
+}
 
 export default {
   dist: '../dist',
@@ -27,21 +37,30 @@ export default {
   unfit: a => (inClinic(a) ? undefined : 'за стойку входит только регистратор филиала из given'),
   given: a => [{ type: 'Staff', id: a.actor!, status: 'Active', data: { name: 'Смирнова Ольга', position: 'Receptionist' } }],
 
-  async open(page, a) {
+  async open(page, a, signIn) {
     await page.goto('/')
     // приостановленных филиалов в списке нет: за их стойку не войти
     if (!a.given.Clinic.some(c => c.status === 'Open')) return 'hidden'
-    await page.getByLabel('Табельный номер').fill(a.actor!)
-    await page.getByRole('button', { name: 'Войти' }).click()
+    if (signIn) {
+      await page.getByRole('link', { name: 'Войти через Keycloak' }).click()
+      await signIn()
+      await page.getByRole('button', { name: 'За стойку' }).click()
+    } else {
+      await page.getByLabel('Табельный номер').fill(a.actor!)
+      await page.getByRole('button', { name: 'Войти' }).click()
+    }
     await page.getByRole('button', { name: 'Выйти' }).waitFor()
   },
 
   commands: {
     Pay: {
+      async offered(page) {
+        await openInvoices(page)
+        return (await payButton(page).count()) > 0
+      },
       async act(page, a) {
-        await page.goto('/#/invoices')
-        const pay = page.locator('tbody tr').first().getByRole('button', { name: commandLabel('Pay') })
-        await page.getByText(/Неоплаченных счетов нет|Принять оплату/).first().waitFor()
+        await openInvoices(page)
+        const pay = payButton(page)
         if (!(await pay.count())) return 'hidden'
         await pay.click()
         const form = page.locator('tr.sub')
@@ -92,10 +111,13 @@ export default {
       },
     },
     Confirm: {
+      async offered(page, a) {
+        await openAppointment(page, a)
+        return (await confirmButton(page).count()) > 0
+      },
       async act(page, a) {
         await openAppointment(page, a)
-        await page.locator('h2 .status').waitFor()
-        const button = page.getByRole('button', { name: commandLabel('Confirm') })
+        const button = confirmButton(page)
         if (!(await button.count())) return 'hidden'
         await button.click()
       },

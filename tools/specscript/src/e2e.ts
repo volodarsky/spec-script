@@ -58,7 +58,6 @@ async function main() {
   }
   if (opt.auth !== undefined && opt.auth !== 'headers' && opt.auth !== 'oidc') invalid(`--auth ${opt.auth}: headers (по умолчанию) или oidc`);
   const oidc = opt.auth === 'oidc';
-  if (opt.ui && oidc) invalid('--ui с --auth oidc пока не сочетается: на экранах участника задают заголовки');
   if (opt.ui && opt.http) invalid('--ui и --http — разные прогоны: выберите один');
   const model = await compileModel(report);
   if (!model) return;
@@ -109,8 +108,8 @@ async function main() {
   const runnable = selected.filter(x => x.applicable);
   let checks: AccessCheck[] | undefined, delivery: Check[] | undefined, ui: Ui | undefined;
   try {
-    const login = oidc && runnable.length ? await (await import('./e2e-auth.ts')).keycloak(ir, id, profile.api?.basePath ?? '') : undefined;
     if (opt.ui && runnable.length) ui = await (await import('./e2e-ui.ts')).loadUi(ir, opt.ui, opt['report-dir']);
+    const login = oidc && runnable.length ? await (await import('./e2e-auth.ts')).keycloak(ir, id, profile.api?.basePath ?? '') : undefined;
     const env = runnable.length ? await startEnv(id, runnable, progress, c => { close = c; }, main, login, opt.events ? kafkaBrokers() : undefined, ui) : undefined;
     if (env) environment.schema = env.schema;
     const http = env && runner(ir, env, repeat, login, ui), run = http?.run;

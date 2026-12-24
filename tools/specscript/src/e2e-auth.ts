@@ -62,6 +62,8 @@ export function castOf(ir: IR, schemes: AuthScheme[], x: E2EScenario): Cast | st
 }
 
 export type Login = { token: (p: Person) => Promise<string>; foreign: (p: Person) => Promise<string>; browser: (p: Person, base: string, prefix: string) => Promise<Session>;
+  fill: (p: Person, page: any, base: string) => Promise<void>;   // страница входа в браузере: пароль дальше этой функции не уходит
+ 
   env: (addr: string) => Record<string, string>; ready: (addr: string) => Promise<void>; close: () => Promise<void>; schemes: AuthScheme[] };
 export type Session = { cookie: string; steps: string[] };
 
@@ -157,6 +159,14 @@ export async function keycloak(ir: IR, runId: string, prefix: string): Promise<L
     },
     token(p) { let t = tokens.get(p.key); if (!t) tokens.set(p.key, t = tokenOf(p, CLIENT)); return t; },
     foreign: p => tokenOf(p, 'other'),
+    async fill(p, page, at) {
+      const form = page.locator('#kc-form-login');
+      try { await form.waitFor(); } catch { throw new Error('страница входа Keycloak не открылась'); }
+      await form.locator('#username').fill(await user(p));
+      await form.locator('#password').fill(password);
+      await form.locator('#kc-login').click();
+      await page.waitForURL((u: URL) => u.origin === new URL(at).origin && !u.pathname.endsWith('/callback'));
+    },
     // вход как в браузере: страница провайдера, форма, возврат с кодом, cookie сессии
     async browser(p, at, pre) {
       const steps: string[] = [], cookies = (r: Response) => r.headers.getSetCookie().filter(c => !/Max-Age=0/i.test(c)).map(c => c.split(';')[0]).join('; ');

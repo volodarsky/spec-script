@@ -1,7 +1,7 @@
 // Исполнение сценария через сеть и сравнение с ожиданиями. Ожидания — из сценария (then), наблюдения — из ответа сервера,
 // повторного чтения через API, базы и outbox; сверка с моделью целиком ловит и то, чего в then не написали.
 import { parseJsonExact, wireOf } from './bigint.ts';
-import { countPath, httpRoutes, queryString, routeOf, viewRouteOf, type Routes } from './http.ts';
+import { allowedEnabled, allowedPlan, countPath, httpRoutes, queryString, routeOf, viewRouteOf, type Routes } from './http.ts';
 import { createdIdOf, DEFAULT_AT, idKind, ownerOf, stepWorlds, thenIds, viewOwnerOf, type CommandScenario, type Dict, type IR, type QueryScenario, type ReadScenario } from './lib.ts';
 import { observeRead, traceCommand, traceFlow } from './check.ts';
 import { difference } from './parity-cases.ts';
@@ -50,7 +50,6 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
   const hooks = Object.entries(ir.aggregates).flatMap(([t, a]) => Object.entries(a.commands).flatMap(([n, c]) => agentParams(c).length ? [`${t}.${n}`] : []));
   const opaque = new Set(relatedCommands(ir, hooks, new Map()).map(c => c.command));
 
-  const HIDDEN = 'экран не предлагает действие: код отказа не виден, проверено, что ничего не изменилось';
 
   type Model = { steps: (Dict | undefined)[]; note?: string };
   // ожидаемый итог команд по модели: созданные записи и всё, что изменилось
@@ -235,6 +234,14 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     return out;
   }
 
+  // Что сервис предлагает этому участнику по записи (allowed): пусто — поля нет, команда в нём не бывает или запись не прочитать
+  async function allowed(type: string, command: string, id: string, who: Headers, requests: Request[]): Promise<boolean | undefined> {
+    if (!allowedEnabled(profile) || (ir.aggregates[type] as any).read?.none || !allowedPlan(ir, routes, type).some(p => p.cmd === command)) return;
+    const a = await send(env.base, 'GET', `${prefix}${routes.bases[type]}/${encodeURIComponent(id)}`, who);
+    requests.push({ method: 'GET', path: `${prefix}${routes.bases[type]}/{id}`, status: a.status });
+    return a.status === 200 && Array.isArray(a.body?.allowed) ? a.body.allowed.includes(command) : undefined;
+  }
+
   const bearer = (token: string, role?: string): Headers => ({ Authorization: `Bearer ${token}`, ...(role && { 'X-Actor-Role': role }) });
   async function prepare(x: E2EScenario, index: number, extras: Extra[] = []) {
     // штатный сервер прошлого сценария мешал бы подготовке: он держит outbox и проходит таймеры. Брокер пока недоступен:
@@ -394,9 +401,8 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
 
   async function run(x: E2EScenario, index: number): Promise<ScenarioResult> {
     const began = performance.now(), steps: StepResult[] = [];
-    let unseen = false;   // отказ, которого экран не показывает: полностью проверить его здесь нельзя
     const result = (extra: Partial<ScenarioResult> = {}): ScenarioResult => ({ id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) },
-      status: scenarioStatus(steps), required: x.required && !unseen, repeat: repeat(x.id), durationMs: Math.round(performance.now() - began), steps, ...extra });
+      status: scenarioStatus(steps), required: x.required, repeat: repeat(x.id), durationMs: Math.round(performance.now() - began), steps, ...extra });
     if (!x.applicable) return result({ status: 'not_applicable', reason: x.reason, repeat: '' });
     const unfit = ui?.unfit(x);
     if (unfit) return result({ status: 'not_applicable', reason: unfit, repeat: '', required: false });
@@ -412,9 +418,14 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       if (typeof c === 'string') return result({ status: 'skipped', reason: c, required: false });
       cast = c;
     }
-    const extras = [...cast?.extras ?? [], ...ui?.extras(x) ?? []];
+    // одну и ту же запись участника могут просить и вход, и экраны
+    const extras: Extra[] = [...cast?.extras ?? []];
+    for (const e of ui?.extras(x) ?? []) {
+      const i = extras.findIndex(y => y.Type === e.Type && y.ID === e.ID);
+      if (i < 0) extras.push(e); else extras[i] = { ...e, Patch: { ...extras[i].Patch, ...e.Patch } };
+    }
     await prepare(x, index, extras);
-    const screen: UiSession | undefined = await ui?.open(x, env.base);
+    const screen: UiSession | undefined = await ui?.open(x, env.base, login && (page => login.fill([...cast!.people.values()][0], page, env.base)));
     try {
     const worlds = x.flow ? stepWorlds(ir, x.flow) : undefined;
     for (const [n, s] of x.steps.entries()) {
@@ -439,19 +450,29 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       const message = { Op: 'step', Step: key, Read: !sc.when, Direct: !s.net && !s.timer, All: n === 0, Error: 'error' in sc.then ? sc.then.error : '',
         Withdraw: want?.withdrawn ?? (sc.when && !('error' in sc.then) ? sc.then.withdrawn ?? [] : []) };
       const pass: Observation[] = [];
-      let hidden = false;   // экран не предлагает действие, а сценарий и ждёт отказа
+      let hidden = false;   // экран не предлагает действие, а сценарий и ждёт отказа: видимого итога нет
       let got = await env.stand.ask(message);
       if (s.net) {
         if (screen) {
           const route = routeOf(routes, sc.when.command)!, path = prefix + route.path;
+          const may = target ? await allowed(type!, sc.when.command, target, who, requests) : undefined;
+          const offered = may === undefined ? undefined : await screen.offered(s);
+          if (offered !== undefined) pass.push({ expectation: 'кнопка — как в allowed сервиса', source: 'ui', status: offered === may ? 'passed' : 'failed', ...(offered !== may && { expected: may, actual: offered }) });
           const shown = await screen.act(s, { method: 'POST', path: path.replace('{id}', encodeURIComponent(target ?? '')) });
           pass.push(...shown.observations); hidden = shown.hidden;
+          // экран действия не предлагает — решение сервера спрашиваем сами, тем же участником и с теми же данными
+          if (hidden) {
+            pass.push({ expectation: 'экран не предлагает действие', source: 'ui', status: 'passed' });
+            try { answer.value = await act(s, undefined, target, requests, who); }
+            catch (e) { if (!(e instanceof TransportError)) throw e; answer.error = e; }
+          }
+          if (may === false && (answer.value?.status ?? shown.status ?? 400) < 400) pass.push({ expectation: 'действия нет в allowed — сервер отказывает', source: 'response', status: 'failed', expected: 'отказ', actual: 'команда выполнена' });
           if (shown.status !== undefined) { answer.value = { status: shown.status, body: shown.body, ...(shown.location && { location: shown.location }) }; requests.push({ method: 'POST', path, status: shown.status }); }
         } else
         try { answer.value = await act(s, cursor, target, requests, who); }
         catch (e) { if (!(e instanceof TransportError)) throw e; answer.error = e; }
         const ok = answer.value && answer.value.status < 400;
-        got = await env.stand.ask({ Op: 'done', Error: ok || hidden ? '' : answer.value?.body?.error ?? (answer.value ? `HTTP ${answer.value.status}` : 'нет ответа'),
+        got = await env.stand.ask({ Op: 'done', Error: ok ? '' : answer.value?.body?.error ?? (answer.value ? `HTTP ${answer.value.status}` : 'нет ответа'),
           Created: ok && sc.when ? (want ? want.created.map((c: Dict) => ({ Aggregate: c.type, ID: c.state.id })) : named.map(c => ({ Aggregate: c.type, ID: c.id }))) : [] });
       }
       if (s.timer) {
@@ -486,8 +507,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
           reason: `${e.message}. ${!e.sent ? 'Соединения не было, запрос не выполнен' : !sc.when ? 'Ответ не получен' : `Итог неизвестен, команда не повторялась. В базе ${moved ? 'есть изменения' : 'изменений нет'}`}` });
         continue;
       }
-      const refused = (!!s.timer || hidden) && 'error' in sc.then;
-      if (hidden) pass.push({ expectation: 'then.error', source: 'ui', status: 'skipped', reason: HIDDEN });
+      const refused = !!s.timer && 'error' in sc.then;
       if (screen && !hidden && !pass.some(o => o.status === 'failed')) pass.push(...await screen.see(s));
       const observations = sc.when ? [...pass, ...commandObservations(x, n, sc, got, answer.value, refused ? undefined : want, named).filter(o => !refused || o.expectation !== 'then.error')]
         : s.net ? readObservations(sc, got, answer.value!) : [];
@@ -497,8 +517,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
         const renamed = !!v && got.changes.some((c: Dict) => c.type === v.agg && c.id === p!.id && c.fields?.includes(v.param));
         observations.push(...await reread(sc, named, requests, who, renamed));
       }
-      if (hidden) unseen = true;
-      const reason = refused ? hidden ? HIDDEN : s.gap : s.net || s.timer ? undefined : `выполнен прямым вызовом — ${s.reason}`;
+      const reason = refused ? s.gap : s.net || s.timer ? undefined : `выполнен прямым вызовом — ${s.reason}`;
       const step = { ...head, requests, observations, ...(reason && { reason }) };
       const status = stepStatus(step), screenshot = status === 'failed' ? await screen?.shot(n + 1) : undefined;
       steps.push({ ...step, status, ...(screenshot && { screenshot }) });

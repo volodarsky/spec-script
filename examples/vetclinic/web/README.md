@@ -25,7 +25,8 @@ cd ../web && npm run demo                       # демо-данные (вхо�
 ```
 
 Разработка экранов — `npm run dev` (vite на 5173, `/api` — на сервис 8080). Сервис с базой и входом Keycloak —
-`go/cmd/vetclinic` с `VET_WEB_DIR=web/dist`: экраны на «/», API — под `/api/v1`.
+`go/cmd/vetclinic` с `VET_WEB_DIR=web/dist`: экраны на «/», API — под `/api/v1`. Экран входа сам узнаёт, включён ли Keycloak:
+если да, предлагает войти через него, если нет — табельный номер.
 
 `cmd/vetclinic-dev` — только для разработки: данные в памяти, участник — заголовки `X-Actor` / `X-Actor-Id` без проверки.
 

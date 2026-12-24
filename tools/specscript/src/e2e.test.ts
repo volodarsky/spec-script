@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
@@ -58,7 +58,7 @@ test('e2e --list: порядок постоянный, у команд тайм�
   assert.ok(a.result.scenarios.some((s: any) => s.id === 'inv/pay-part' && s.required && s.source.line > 0));
   const timer = a.result.scenarios.find((s: any) => !s.applicable);
   assert.match(timer.reason, /System/);
-  for (const args of [['--нет-такого'], ['--list', '--strict'], ['--scenario', 'нет/такого'], ['--main', './cmd/нет'], ['--main', '../other'], ['--auth', 'basic'], ['--list', '--auth', 'oidc'], ['--list', '--events'], ['--ui', 'x.ts', '--http'], ['--merge', 'нет'], ['--replay', 'нет'], ['--replay', 'x', '--http'], ['--merge', 'нет', '--report-dir', 'x'], ['--merge', 'x', '--http', '--report-dir', 'x'], ['--ui', 'x.ts', '--auth', 'oidc'], ['лишнее']])
+  for (const args of [['--нет-такого'], ['--list', '--strict'], ['--scenario', 'нет/такого'], ['--main', './cmd/нет'], ['--main', '../other'], ['--auth', 'basic'], ['--list', '--auth', 'oidc'], ['--list', '--events'], ['--ui', 'x.ts', '--http'], ['--merge', 'нет'], ['--replay', 'нет'], ['--replay', 'x', '--http'], ['--merge', 'нет', '--report-dir', 'x'], ['--merge', 'x', '--http', '--report-dir', 'x'], ['лишнее']])
     assert.deepEqual(doc(...args).diagnostics.map((d: any) => d.code), ['cli.option'], args.join(' '));
 });
 
@@ -196,10 +196,30 @@ test('e2e --ui: действие и видимый итог на экране, �
   const r = run('web/e2e/scenarios.ts', 'inv/pay-part', 'inv/pay-zero', 'inv/pay-paid', 'appt/book');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const got = JSON.parse(r.stdout).result, by = Object.fromEntries(got.scenarios.map((x: any) => [x.id, x]));
-  assert.deepEqual(['inv/pay-part', 'inv/pay-zero', 'appt/book', 'inv/pay-paid'].map(x => by[x].status), ['passed', 'passed', 'passed', 'partial']);
+  assert.deepEqual(['inv/pay-part', 'inv/pay-zero', 'appt/book', 'inv/pay-paid'].map(x => by[x].status), ['passed', 'passed', 'passed', 'passed']);
+  // оплаченный счёт: кнопки нет, как и в allowed; код отказа — от сервера
+  const refused = by['inv/pay-paid'].steps[0].observations.map((o: any) => `${o.source} ${o.expectation} ${o.status}`);
+  for (const o of ['ui кнопка — как в allowed сервиса passed', 'ui экран не предлагает действие passed', 'response then.error passed']) assert.ok(refused.includes(o), refused.join('\n'));
   const seen = by['inv/pay-part'].steps[0].observations.filter((o: any) => o.source === 'ui').map((o: any) => o.expectation);
   assert.ok(seen.includes('остаток') && seen.includes('после обновления страницы: остаток'));
-  assert.equal(got.layers.ui.statuses.passed, 3);
+  assert.equal(got.layers.ui.statuses.passed, 4);
+  // экран, который показывает кнопку вопреки allowed, — расхождение
+  const dir = mkdtempSync(join(tmpdir(), 'specscript-e2e-ui-'));
+  try {
+    symlinkSync(join(VET, 'web/node_modules'), join(dir, 'node_modules'));
+    writeFileSync(join(dir, 'liar.ts'), `import real from ${JSON.stringify(join(VET, 'web/e2e/scenarios.ts'))};
+export default { ...real, dist: ${JSON.stringify(join(VET, 'web/dist'))}, commands: { ...real.commands, Pay: { ...real.commands.Pay, offered: async () => true } } };\n`);
+    const bad = JSON.parse(run(join(dir, 'liar.ts'), 'inv/pay-paid').stdout);
+    assert.match(bad.diagnostics[0].message, /кнопка — как в allowed сервиса \(экран\) — ожидалось false, получено true/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('e2e --ui --auth oidc: вход на экране через страницу Keycloak, пароля нет ни в отчёте, ни в адаптере', { skip: (!docker || !screens || !process.env.SPEC_KEYCLOAK_URL) && 'нет экранов или SPEC_KEYCLOAK_URL' }, () => {
+  const r = spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', '--ui', 'web/e2e/scenarios.ts', '--auth', 'oidc', '--json', ...['inv/pay-part', 'inv/pay-paid'].flatMap(x => ['--scenario', x])], { cwd: VET, encoding: 'utf8', env });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const got = JSON.parse(r.stdout).result;
+  assert.deepEqual([got.environment.transport, got.environment.auth, got.layers.ui.statuses.passed], ['browser', 'oidc', 2]);
+  assert.doesNotMatch(r.stdout, /eyJ|password|_session=/);
 });
 
 test('e2e --merge: матрица отчётов — числа из JSON, устаревший отчёт не учтён, разметка в данных остаётся текстом', () => {

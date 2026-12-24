@@ -7,7 +7,7 @@ export const api = createApi({
   // за стойкой — роль «администратор регистратуры»; номер — табельный (в продакшене участника знает сессия входа)
   headers: (): Record<string, string> => {
     const d = desk()
-    return d ? { 'X-Actor': 'Receptionist', 'X-Actor-Id': d.staffId } : { 'X-Actor': 'Receptionist' }
+    return d?.session ? { 'X-Actor-Role': 'Receptionist' } : d ? { 'X-Actor': 'Receptionist', 'X-Actor-Id': d.staffId } : { 'X-Actor': 'Receptionist' }
   },
 })
 

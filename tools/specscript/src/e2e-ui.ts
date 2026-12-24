@@ -10,13 +10,14 @@ import { DEFAULT_AT, givenIds, ownerOf, type IR } from './lib.ts';
 
 export type Shown = { hidden: boolean; method?: string; path?: string; status?: number; body?: any; location?: string; observations: Observation[] };
 export type Session = {
+  offered: (s: E2EStep) => Promise<boolean | string | undefined>;   // видна ли кнопка; строка — экран не открылся; пусто — экран закрыт или адаптер не отвечает
   act: (s: E2EStep, route: { method: string; path: string }) => Promise<Shown>;
   see: (s: E2EStep) => Promise<Observation[]>;
   shot: (step: number) => Promise<string | undefined>;   // снимок экрана при расхождении — путь от каталога отчёта
   close: () => Promise<void>;
 };
 export type Ui = { dist: string; env: Record<string, string>; unfit: (x: E2EScenario) => string | undefined; extras: (x: E2EScenario) => Extra[];
-  open: (x: E2EScenario, base: string) => Promise<Session>; close: () => Promise<void> };
+  open: (x: E2EScenario, base: string, signIn?: (page: any) => Promise<void>) => Promise<Session>; close: () => Promise<void> };
 
 const LIMIT = 7000;   // сколько ждать экран
 const first = (e: unknown) => String((e as Error).message ?? e).replace(/\u001b\[\d+m/g, '').split('\n').filter(l => l.trim()).slice(0, 3).join(' ').slice(0, 400);
@@ -45,6 +46,8 @@ export async function loadUi(ir: IR, file: string, reportDir?: string): Promise<
   return {
     dist, env: adapter.env?.(dist) ?? {},
     unfit(x) {
+      const who = new Set(x.steps.map(s => { const w = (s.sc as any).when; return w && `${w.actor}|${w.as ?? ''}`; }));
+      if (who.size > 1) return 'у шагов разные участники: экран открыт от имени одного';
       for (const s of x.steps) {
         const sc: any = s.sc;
         if (!s.net) return s.reason ?? `${s.operation}: выполняет таймер, а не экран`;
@@ -57,12 +60,27 @@ export async function loadUi(ir: IR, file: string, reportDir?: string): Promise<
       return;
     },
     extras: x => (adapter.given?.(actionOf(x, x.steps[0])) ?? []).map(r => ({ Type: r.type, ID: r.id, Status: r.status, Patch: r.data ?? {} })),
-    async open(x, base) {
+    async open(x, base, signIn) {
       const context = await browser.newContext({ baseURL: base, locale: adapter.locale ?? 'ru-RU', ...(adapter.timezoneId && { timezoneId: adapter.timezoneId }) });
       const page = await context.newPage(), crashes: string[] = [];
       page.setDefaultTimeout(LIMIT);
       page.on('pageerror', (e: Error) => crashes.push(first(e)));
+      // войти один раз, перед первым шагом: часы браузера к этому времени уже стоят на моменте сценария
+      let opened: Promise<boolean> | undefined;
+      const start = (a: UiAction) => opened ??= (async () => {
+        await page.clock.setFixedTime(new Date(a.at));
+        return await adapter.open(page, a, signIn && (() => signIn(page))) !== 'hidden';
+      })();
       const session: Session = {
+        async offered(s) {
+          const a = actionOf(x, s), ask = adapter.commands[a.command].offered;
+          if (!ask) return;
+          try {
+            if (!await start(a)) return;
+            await page.clock.setFixedTime(new Date(a.at));
+            return await ask(page, a);
+          } catch (e) { return first(e); }
+        },
         async act(s, route) {
           const a = actionOf(x, s), observations: Observation[] = [];
           const no = (expectation: string, expected: unknown, actual: unknown) => observations.push({ expectation, source: 'ui', status: 'failed', expected, actual });
@@ -74,7 +92,7 @@ export async function loadUi(ir: IR, file: string, reportDir?: string): Promise<
           });
           let hidden = false;
           try {
-            hidden = s === x.steps[0] && await adapter.open(page, a) === 'hidden' || await adapter.commands[a.command].act(page, a) === 'hidden';
+            hidden = !await start(a) || await adapter.commands[a.command].act(page, a) === 'hidden';
           } catch (e) { stop.abort(); no('действие на экране', 'выполнено', first(e)); return { hidden: false, observations }; }
           if (hidden) {
             stop.abort();
@@ -112,7 +130,7 @@ export async function loadUi(ir: IR, file: string, reportDir?: string): Promise<
           return out;
         },
         async shot(step) {
-          if (!reportDir) return;
+          if (!reportDir || new URL(page.url()).origin !== new URL(base).origin) return;   // страницу провайдера не снимаем
           const rel = join('ui', `${x.id.replace(/[^\p{L}\d-]+/gu, '_')}-${step}.png`);
           mkdirSync(join(reportDir, 'ui'), { recursive: true });
           try { await page.screenshot({ path: join(reportDir, rel), fullPage: true }); return rel; } catch { return; }

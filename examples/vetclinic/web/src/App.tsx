@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { hooks } from './api'
 import { today } from './format'
 import { Appointment } from './pages/Appointment'
@@ -9,12 +9,16 @@ import { Owner } from './pages/Owner'
 import { Owners } from './pages/Owners'
 import { Schedule } from './pages/Schedule'
 import { go, href, useRoute } from './router'
-import { desk, setDesk, type Desk } from './session'
+import { desk, setDesk, signOut, whoami, type Desk } from './session'
 
 export function App() {
   const [me, setMe] = useState<Desk | undefined>(desk())
+  // сессия закончилась, пока вкладка была закрыта, — снова вход
+  useEffect(() => {
+    if (desk()?.session) whoami().then(w => { if (typeof w === 'string') { setDesk(undefined); setMe(undefined) } }, () => {})
+  }, [])
   if (!me) return <Login onDone={() => { setMe(desk()); go('schedule') }} />
-  return <Shell me={me} onLogout={() => { setDesk(undefined); setMe(undefined) }} />
+  return <Shell me={me} onLogout={() => { setDesk(undefined); setMe(undefined); if (me.session) void signOut() }} />
 }
 
 function Shell({ me, onLogout }: { me: Desk; onLogout: () => void }) {

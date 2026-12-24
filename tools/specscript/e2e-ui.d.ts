@@ -29,6 +29,11 @@ export interface UiRecord { type: string; id: string; status: string; data?: Rec
 export type UiCheck = (name: string, expected: string | number | boolean, read: () => Promise<string | number | boolean | null>) => Promise<void>
 
 export interface UiCommand<Page> {
+  /**
+   * Предлагает ли экран действие над записью target: открыть её экран и сказать, видна ли кнопка. Прогон сверяет ответ
+   * с allowed, который сервис отдаёт этому участнику. Нет offered — сверки нет.
+   */
+  offered?(page: Page, action: UiAction): Promise<boolean>
   /** Сделать действие. 'hidden' — экран его не предлагает: годится только там, где сценарий ждёт отказа. */
   act(page: Page, action: UiAction): Promise<void | 'hidden'>
   /** Что видно после действия; вызывается ещё раз после перезагрузки страницы (reloaded). */
@@ -49,7 +54,11 @@ export interface UiAdapter<Page = any> {
   /** причина, по которой сценарий на экране не повторить */
   unfit?(action: UiAction): string | undefined
   given?(action: UiAction): UiRecord[]
-  /** открыть приложение и войти — один раз на сценарий; 'hidden' — войти нельзя, как и ждёт сценарий с отказом */
-  open(page: Page, action: UiAction): Promise<void | 'hidden'>
+  /**
+   * Открыть приложение и войти — один раз на сценарий; 'hidden' — войти нельзя, как и ждёт сценарий с отказом.
+   * signIn есть с --auth oidc: перейти на страницу провайдера, вызвать signIn() — прогон сам введёт учётную запись
+   * участника и дождётся возврата. Пароля адаптер не видит.
+   */
+  open(page: Page, action: UiAction, signIn?: () => Promise<void>): Promise<void | 'hidden'>
   commands: Record<string, UiCommand<Page>>
 }
