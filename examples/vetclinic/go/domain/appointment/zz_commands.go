@@ -473,7 +473,7 @@ func (s *AppointmentService) confirm(ctx context.Context, st Store, actor Actor,
 	}
 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
-	// Appointment.Confirm.@guard.NotClinicStaff: actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+	// Appointment.Confirm.@guard.NotClinicStaff: clinicDesk
 	if !(slices.Contains(clinic().ReceptionistIds, actor.ID) || slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
@@ -567,7 +567,7 @@ func (s *AppointmentService) cancel(ctx context.Context, st Store, actor Actor, 
 	if !((actor.Role != RoleOwner) || (specrt.MinutesBetween(now, x.StartsAt) >= 120)) {
 		return nil, ErrCancelTooLate
 	}
-	// Appointment.Cancel.@guard.NotClinicStaff: actor.role == 'Owner' || (actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)
+	// Appointment.Cancel.@guard.NotClinicStaff: actor.role == 'Owner' || clinicDesk
 	if !((actor.Role == RoleOwner) || (slices.Contains(clinic().ReceptionistIds, actor.ID) || slices.Contains(clinic().ManagerIds, actor.ID))) {
 		return nil, ErrNotClinicStaff
 	}
@@ -652,7 +652,7 @@ func (s *AppointmentService) checkIn(ctx context.Context, st Store, actor Actor,
 	}
 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
-	// Appointment.CheckIn.@guard.NotClinicStaff: actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+	// Appointment.CheckIn.@guard.NotClinicStaff: clinicDesk
 	if !(slices.Contains(clinic().ReceptionistIds, actor.ID) || slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
@@ -735,7 +735,7 @@ func (s *AppointmentService) reschedule(ctx context.Context, st Store, actor Act
 	}
 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
-	// Appointment.Reschedule.@guard.NotClinicStaff: actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+	// Appointment.Reschedule.@guard.NotClinicStaff: clinicDesk
 	if !(slices.Contains(clinic().ReceptionistIds, actor.ID) || slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}

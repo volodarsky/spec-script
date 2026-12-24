@@ -4,7 +4,6 @@ package period
 
 import (
 	"context"
-	"errors"
 
 	"specdev/specscript/specrt"
 )
@@ -41,25 +40,17 @@ func (s *PeriodService) AllowedPeriod(ctx context.Context, actor Actor, xs ...*P
 			func(ids []string) ([]*Period, error) { return st.Periods().PeekMany(ctx, ids) }, func(x *Period) string { return x.ID })
 		for i, x := range xs {
 			ok := []string{}
+			var err error
+			previous := specrt.Lazy(func() (*Period, error) {
+				if x.PreviousID == nil {
+					return nil, nil
+				}
+				return previousOf.Get(*x.PreviousID)
+			})
 			// RenamePeriod: !has(self.previousId) || previous.note != ''
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, UnitStatusActive) {
-				yes, err := func() (bool, error) {
-					var previous *Period
-					if x.PreviousID != nil {
-						r, err := previousOf.Get(*x.PreviousID)
-						if err != nil {
-							return false, err
-						}
-						previous = r
-					}
-					_ = previous
-					return ((x.PreviousID == nil) || (previous.Note != "")), nil
-				}()
-				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
+				if ok, err = specrt.Allow(ok, func() bool { return (x.PreviousID == nil) || (previous().Note != "") }, "RenamePeriod"); err != nil {
 					return err
-				}
-				if yes {
-					ok = append(ok, "RenamePeriod")
 				}
 			}
 			res[i] = ok

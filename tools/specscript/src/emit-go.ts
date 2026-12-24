@@ -7,7 +7,7 @@
 // Запуск: node src/emit-go.ts   (после npm run ir)
 
 import { siteAddresses } from './addresses.ts';
-import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, arithmeticFails, failingParts, setLazy, loadersGo, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields } from './go-ctx.ts';
+import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, arithmeticFails, failingParts, setLazy, loadersGo, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields, ruleNames, withRules, writtenIn } from './go-ctx.ts';
 import { dependencies, type Expressions } from './dependencies.ts';
 import { branchesOf, createsOf, eachesOf, intRange, idKinds, transitionSources, type Dict, type Branch } from './lib.ts';
 import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, chainHops, earlySteps, type Scope, type T, ruleCall } from './cel-go.ts';
@@ -366,7 +366,7 @@ for (const [name, a] of aggs) {
     s += `\tif !(${fd.optional ? `x.${pascal(f)} == nil || ` : ''}${cond}) {\n\t\treturn &${RT}.InvariantError{Aggregate: ${q(name)}, ID: ${q(`enum-${f}`)}}\n\t}\n`;
   }
   for (const inv of a.invariants)
-    s += `\t// ${inv.expr}\n\tif ${negatedBoolExpr(inv.expr, scopeAt(`${name}.@invariant.${inv.id}`, inv.expr))} {\n\t\treturn &${RT}.InvariantError{Aggregate: ${q(name)}, ID: ${q(inv.id)}}\n\t}\n`;
+    s += `\t// ${writtenIn(name, inv.expr)}\n\tif ${negatedBoolExpr(inv.expr, scopeAt(`${name}.@invariant.${inv.id}`, inv.expr))} {\n\t\treturn &${RT}.InvariantError{Aggregate: ${q(name)}, ID: ${q(inv.id)}}\n\t}\n`;
   s += `\treturn nil\n}\n\n`;
   // имя результата — часть объявления: у Check<Агрегат> оно прежнее, defer — во внутренней функции
   const check = guarded(s.slice(checkStart), { t: '\t', named: '(err_ error)', plain: 'error', err: 'err_', needs: [], aggregate: name });
@@ -436,6 +436,16 @@ for (const [name, a] of aggs) {
     const op = `${name}.${cn}`;
     const cplan = checkedPlan(ir as any, name, cn, EXPRS);
     let varsDone = false;
+    const bs = branchesOf(c), written = (e: string) => writtenIn(name, e, c);
+    // значения команды (@let) и правила — функциями с именем из модели, если они нужны проверкам или эффектам;
+    // вычисляются там, где вызваны. Проверки начинаются с guardAt — после объявления связей
+    let guardAt = 0;
+    const nameValues = () => {
+      const at: Scope = Object.assign({}, ...(c.guards ?? []).flatMap((g: any, gi: number) => (ruleCall(ir, g.expr) ? [] : [scopeAt(`${op}.@guard#${gi}`, g.expr)])),
+        ...bs.flatMap((b, bi) => Object.entries<string>(b.set ?? {}).map(([f, e]) => scopeAt(`${op}#${bi}.set.${f}`, e))));
+      cg.namesFor([...Object.entries<any>(c.lets ?? {}).map(([n, l]) => ({ go: `let${pascal(n)}`, expr: l.expr, scope: scopeAt(`${op}.@let.${n}`, l.expr), note: `@let ${n} — ${l.label}: ${l.src ?? l.expr}`, always: true })), ...ruleNames(name, at)]);
+      guardAt = s.length;
+    };
     // переменные CEL и связанные агрегаты — один раз, до первой проверки или выражения
     const scope: Scope = { ...(F ? {} : selfScope), input: { go: 'in', type: { k: 'model', name: `${cn}Input` } }, actor: { go: 'actor', type: { k: 'model', name: 'Actor' } }, ...(calUse ? calScope(ir) : {}), ...NOW_SCOPE };
     const rscope = F ? relScope({}, '', c) : relScope(a, name, c);
@@ -486,6 +496,7 @@ for (const [name, a] of aggs) {
         s += `\t${goName(hn)} := ${RT}.Lazy(func() ([]${h.aggregate}, error) { return ${repo(h.aggregate)}.By${pascal(h.field)}(ctx, x.ID) }) // @hasMany: ${h.aggregate}.${h.field}\n`;
       }
       setLazy(lazy);
+      nameValues();
     };
     // пролог — по плану: участник, вход, статус, @guard, id нового агрегата фабрики, выбор ветки
     for (const p of cplan.prologue) switch (p.kind) {
@@ -550,13 +561,14 @@ for (const [name, a] of aggs) {
         break;
       case 'guard': {
         relVars();
+        cg.letsOn(true);   // до первого изменения записи
         const gi = p.index!, g = c.guards![gi];
           const rc = ruleCall(ir, g.expr);
-          if (!rc) { s += `\t// ${ADDRESS.get(`${op}.@guard#${gi}`)}: ${g.expr}\n\tif ${negatedBoolExpr(g.expr, scopeAt(`${op}.@guard#${gi}`, g.expr))} {\n\t\treturn nil, Err${g.error}\n\t}\n`; continue; }
+          if (!rc) { s += `\t// ${ADDRESS.get(`${op}.@guard#${gi}`)}: ${writtenIn(name, g.expr, c)}\n\tif ${negatedBoolExpr(g.expr, scopeAt(`${op}.@guard#${gi}`, g.expr))} {\n\t\treturn nil, Err${g.error}\n\t}\n`; continue; }
           // внешнее правило: реализация impl/, отказ — с её пояснением
           const rp = Object.values<any>((ir as any).rules[rc.name].params);
           const args = rc.args.map((e, i) => cg.translate(e, scopeAt(`${op}.@guard#${gi}`, e), cg.fromField(rp[i])).code);
-          s += `\t// ${ADDRESS.get(`${op}.@guard#${gi}`)}: ${g.expr}\n\tif s.Fx.Rules == nil {\n\t\treturn nil, ${RT}.ErrRulesMissing\n\t}\n` +
+          s += `\t// ${ADDRESS.get(`${op}.@guard#${gi}`)}: ${writtenIn(name, g.expr, c)}\n\tif s.Fx.Rules == nil {\n\t\treturn nil, ${RT}.ErrRulesMissing\n\t}\n` +
             `\tif ok, why, err := s.Fx.Rules.${pascal(rc.name)}(ctx${args.map(a => ', ' + a).join('')}); err != nil {\n` +
               `\t\treturn nil, err\n` +
               `\t} else if ${rc.negated ? 'ok' : '!ok'} {\n` +
@@ -567,6 +579,7 @@ for (const [name, a] of aggs) {
       }
       case 'factory-id':
         relVars();
+        cg.letsOn(false);
         s += `\tout := &${RT}.Outcome{}\n\tvar created []func() error\n`;
         // фабрика с invokes: вызовы — после записи нового агрегата (вызванная команда может сослаться на него, id из базы уже есть)
         const FI = F && branchesOf(c).some((b: any) => b.invokes?.length);
@@ -669,13 +682,13 @@ for (const [name, a] of aggs) {
         case 'invoke-when': {
           // условия вызовов (invokes.when) — тоже по состоянию ДО команды
           const inv = b.invokes[p.index!];
-          o += `${indent}${whenOf(inv)} := ${boolExpr(inv.when!, invWhen(inv), b.when)} // ${inv.relation}.${inv.command}, если ${inv.when}\n`;
+          o += `${indent}${whenOf(inv)} := ${boolExpr(inv.when!, invWhen(inv), b.when)} // ${inv.relation}.${inv.command}, если ${written(inv.when!)}\n`;
           break;
         }
         case 'create-when': {
           const k = p.index!, cr = crs[k];
           deferred[k] = !!p.deferred;
-          if (!deferred[k]) o += `${indent}${dv(k)} := ${boolExpr(cr.when!, crAt(k, 'when', cr.when!), b.when)} // создать ${cr.aggregate}, если ${cr.when}\n`;
+          if (!deferred[k]) o += `${indent}${dv(k)} := ${boolExpr(cr.when!, crAt(k, 'when', cr.when!), b.when)} // создать ${cr.aggregate}, если ${written(cr.when!)}\n`;
           break;   // условие, читающее созданного раньше (as), — в if при построении
         }
         case 'assign':
@@ -838,24 +851,18 @@ for (const [name, a] of aggs) {
       return o;
     };
 
-    const bs = branchesOf(c);
-    // значения команды (@let) — функциями с именем из модели, если они нужны эффектам; вычисляются там, где вызваны
-    const written = (e: string) => c.letSrc?.[e] ?? e, lets = Object.entries<any>(c.lets ?? {}), letGo = (n: string) => `let${pascal(n)}`;
-    cg.letsFor(lets.map(([n, l]) => ({ go: letGo(n), expr: l.expr, scope: scopeAt(`${op}.@let.${n}`, l.expr) })));
     // запись до команды — если постусловие читает self; глубокая копия: эффекты и impl/ меняют x и его списки
     if (ensPrev) s += `\tprev := ${RT}.Clone(x) // до команды: self в @ensures\n`;
     const bodyAt = s.length;
     // У явно записанной @branch сохраняем оформление switch даже с одним default.
     if (bs.length > 1 || bs[0].when || ir.commandSources?.[`${name}.${cn}`]?.branches.length || c.standard) {
       s += `\tswitch {\n`;
-      for (const [bi, b] of bs.entries()) s += (b.when ? `\tcase ${boolExpr(b.when, scopeAt(`${op}#${bi}.when`, b.when))}: // ${b.when}\n` : `\tdefault:\n`) + emitBranch(b, bi, '\t\t');
+      cg.letsOn(true);
+      for (const [bi, b] of bs.entries()) s += (b.when ? `\tcase ${boolExpr(b.when, scopeAt(`${op}#${bi}.when`, b.when))}: // ${written(b.when)}\n` : `\tdefault:\n`) + emitBranch(b, bi, '\t\t') + (cg.letsOn(true), '');
       if (bs.every((b: any) => b.when)) s += `\tdefault:\n\t\treturn nil, ${RT}.ErrNoBranch\n`;
       s += `\t}\n`;
     } else s += emitBranch(bs[0], 0, '\t');
-    s = s.slice(0, bodyAt) + cg.takeLets().map(l => {
-      const [n, x] = lets.find(([n]) => letGo(n) === l.go)!, body = /^(func\(\) \S+ \{.*\})\(\)$/s.exec(l.code)?.[1];
-      return `\t// @let ${n} — ${x.label}: ${x.src ?? x.expr}\n\t${l.go} := ${body ?? `func() ${l.type} { return ${l.code} }`}\n`;
-    }).join('') + s.slice(bodyAt);
+    s = s.slice(0, guardAt) + cg.takeNames([s.slice(guardAt, bodyAt), s.slice(bodyAt)], '\t');
 
     // завершение — по плану: инвариант, постусловия, запись своей, отложенные вызовы фабрики, запись созданных
     const saveSelf = `\tif err := ${repo(name)}.${F ? 'Create' : 'Save'}(ctx, x); err != nil {\n\t\treturn nil, err\n\t}\n`;
@@ -865,7 +872,7 @@ for (const [name, a] of aggs) {
       case 'ensures': {
         // постусловия — после всей команды (эффекты, impl/, статус, вызовы), до записи: нарушение откатывает транзакцию
         const e = ens.find(x => x.id === p.name)!;
-        s += `\t// @ensures ${e.id}: ${e.expr}\n\tif ${negatedBoolExpr(e.expr, scopeAt(`${op}.@ensures.${e.id}`, e.expr, F ? {} : { self: 'prev' }))} {\n` +
+        s += `\t// @ensures ${e.id}: ${written(e.expr)}\n\tif ${negatedBoolExpr(e.expr, scopeAt(`${op}.@ensures.${e.id}`, e.expr, F ? {} : { self: 'prev' }))} {\n` +
           `\t\treturn nil, &${RT}.EnsuresError{Aggregate: ${q(name)}, Command: ${q(cn)}, ID: ${q(e.id)}}\n\t}\n`;
         break;
       }
@@ -897,6 +904,12 @@ for (const [name, a] of aggs) {
     const irs = readScope(a, name);
     let pre = '', per = '';
     const primes: ((xs: string) => string)[] = [];
+    // связь очередного x, которая читается при первом обращении: имя в CEL → [вызов в Go, объявление]
+    const lazy: Record<string, [string, string]> = {};
+    const lazyRel = (n: string, type: string, body: string) => {
+      const go = ['i', 'ok', 'xs', 'now'].includes(n) ? `${n}_` : goName(n);
+      lazy[n] = [`${go}()`, `${t}${go} := ${RT}.Lazy(func() (${type}, error) {${body.includes('\n') ? `\n${body}${t}}` : ` ${body} }`})\n`];
+    };
     for (const [rn, r] of Object.entries<any>(relsOf(a))) {
       if (!irs[rn] || !roots.has(rn)) continue;
       scope[rn] = irs[rn];
@@ -908,6 +921,10 @@ for (const [name, a] of aggs) {
           : r.optional ? `${t}\t\tif x.${pascal(r.field)} != nil {\n${t}\t\t\tids = append(ids, ${idArg(r, `*x.${pascal(r.field)}`)})\n${t}\t\t}\n`
           : `${t}\t\tids = append(ids, ${idArg(r, `x.${pascal(r.field)}`)})\n`) +
         `${t}\t}\n${t}\tif err := ${rn}Of.Prime(ids); err != nil {\n${t}\t\treturn err\n${t}\t}\n${t}}\n`);
+      const byId = `return ${rn}Of.Get(${idArg(r, `${r.optional ? '*' : ''}x.${pascal(r.field)}`)})`;
+      if (r.many) lazyRel(rn, `[]${r.aggregate}`, `${t}\tlist := make([]${r.aggregate}, 0, len(x.${pascal(r.field)}))\n${t}\tfor _, rid := range x.${pascal(r.field)} {\n` +
+        `${t}\t\tr, err := ${rn}Of.Get(rid)\n${t}\t\tif err != nil {\n${t}\t\t\treturn nil, err\n${t}\t\t}\n${t}\t\tlist = append(list, *r)\n${t}\t}\n${t}\treturn list, nil\n`);
+      else lazyRel(rn, `*${r.aggregate}`, r.optional ? `${t}\tif x.${pascal(r.field)} == nil {\n${t}\t\treturn nil, nil\n${t}\t}\n${t}\t${byId}\n` : byId);
       if (r.many)
         per += `${t}${goName(rn)} := make([]${r.aggregate}, 0, len(x.${pascal(r.field)}))\n` +
           `${t}for _, rid := range x.${pascal(r.field)} {\n` +
@@ -932,6 +949,7 @@ for (const [name, a] of aggs) {
     for (const [hn, h] of Object.entries<any>(a.hasMany ?? {})) {
       if (!roots.has(hn)) continue;
       scope[hn] = irs[hn];
+      lazyRel(hn, `[]${h.aggregate}`, `return ${hn}Of.Get(x.ID)`);
       // обратная связь — пачкой на всех кандидатов (Prime), иначе по одному: запрос на таблицу, а не на запись
       const hf = ir.aggregates[h.aggregate].fields[h.field], HF = pascal(h.field);
       const keys = hf.type === 'list' ? `x.${HF}` : hf.optional ? `func() []string {\n${t}\tif x.${HF} == nil {\n${t}\t\treturn nil\n${t}\t}\n${t}\treturn []string{*x.${HF}}\n${t}}()` : `[]string{x.${HF}}`;
@@ -946,14 +964,14 @@ for (const [name, a] of aggs) {
     // переменная всё равно объявлена: Go не принимает неиспользуемые
     const bound = Object.keys(scope).filter(k => k !== 'self');
     for (const b of bound) per += `${t}_ = ${goName(b)}\n`;
-    return { pre, per, scope, prime: (xs: string) => primes.map(f => f(xs)).join('') };
+    return { pre, per, lazy, scope, prime: (xs: string) => primes.map(f => f(xs)).join('') };
   };
 
   // чтение по id: роль (@readBy) и условие (@readGuard); условие ложно — NotFound (чужое неотличимо от несуществующего)
   {
     const rd = a.read ?? {};
     const roles: string[] = rd.none ? [] : (rd.actors ?? ir.actors.filter((x: string) => x !== SYSTEM));
-    s += `// Read${name} — чтение по id для участника: ${rd.none ? 'никому (@noRead)' : `роли ${roles.join(', ') || '—'}${rd.guards ? `; условие: ${rd.guards.join(' && ')}` : ''}`}.\n`;
+    s += `// Read${name} — чтение по id для участника: ${rd.none ? 'никому (@noRead)' : `роли ${roles.join(', ') || '—'}${rd.guards ? `; условие: ${rd.guards.map((g: string) => writtenIn(name, g)).join(' && ')}` : ''}`}.\n`;
     s += `// Роль не та — ActorNotAllowed; условие ложно — NotFound. Get${name} (без участника) — для impl.\n`;
     s += `func (s *${place.receiver}) Read${name}(ctx context.Context, actor Actor, id string) (*${name}, error) {\n`;
     if (!roles.length) s += `\treturn nil, ${RT}.ErrActorNotAllowed\n}\n\n`;
@@ -967,8 +985,9 @@ for (const [name, a] of aggs) {
       s += `\tvar x *${name}\n\terr := s.UOW.Do(ctx, func(st Store) ${RET} {\n${LOAD}\t\tvar err error\n\t\tif x, err = ${repo(name)}.Peek(ctx, id); err != nil {\n\t\t\treturn err\n\t\t}\n`;
       if (rd.guards) {
         const L = readLoads(rd.guards, '\t\t');
-        s += L.pre + L.per;
-        for (const [gi, g] of rd.guards.entries()) s += `\t\t// ${g}\n\t\tif ${negatedBoolExpr(g, scopeAt(`${name}.@readGuard#${gi}`, g))} {\n\t\t\treturn ${RT}.ErrNotFound\n\t\t}\n`;
+        const guards: string[] = rd.guards, site = (gi: number) => `${name}.@readGuard#${gi}`;
+        s += L.pre + L.per + withRules(name, guards.map((g, gi) => [site(gi), g]), '\t\t', () => guards.map((g, gi) =>
+          `\t\t// ${writtenIn(name, g)}\n\t\tif ${negatedBoolExpr(g, scopeAt(site(gi), g))} {\n\t\t\treturn ${RT}.ErrNotFound\n\t\t}\n`).join(''));
       }
       s += `\t\treturn ${numbers ? `${numbers}(x)` : 'nil'}\n\t})\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\treturn x, nil\n}\n\n`;
       s = s.slice(0, readStart) + guarded(s.slice(readStart), { t: '\t\t', named: '(err_ error)', plain: 'error', err: 'err_', calendar: calR ? calendarDecl('\t\t') : undefined, aggregate: name });
@@ -978,7 +997,7 @@ for (const [name, a] of aggs) {
   // allowed: команды, которые участник может вызвать сейчас — те же проверки, что в команде
   if (ALLOWED) {
     const plan = allowedPlan(ir, ROUTES, name);
-    const skipped = plan.flatMap(p => p.skipped.filter(g => g.state).map(g => `//\t${p.cmd}: ${g.expr} (${g.error})\n`)).join('');
+    const skipped = plan.flatMap(p => p.skipped.filter(g => g.state).map(g => `//\t${p.cmd}: ${writtenIn(name, g.expr)} (${g.error})\n`)).join('');
     s += `// Allowed${name} — для каждого x: команды ${name}, которые участник может вызвать сейчас (кнопки интерфейса; профиль: allowed).\n` +
       `// Проверяется то же, что в команде: роль (@by), статус, @guard без параметров команды.\n` +
       `// Проверки ввода (input.*) — только при вызове.${skipped ? ' Так же — проверки состояния с параметрами (команда из списка может отказать):\n//\n' + skipped : '\n'}` +
@@ -990,33 +1009,29 @@ for (const [name, a] of aggs) {
       // now — время запроса чтения (часы сервиса), как в @filter представлений
       // календарь (@workCalendar) — если его читают правила: в той же транзакции, как у команды
       const { usesCalendar: calA, usesNow } = dependencies(guards);
-      const sc: Scope = { ...L.scope, actor: { go: 'actor', type: { k: 'model', name: 'Actor' } }, ...NOW_SCOPE, ...(calA ? calScope(ir) : {}) };
+      const sc: Scope = { ...L.scope, ...Object.fromEntries(Object.entries(L.lazy).map(([n, [go]]) => [n, { ...L.scope[n], go }])), actor: { go: 'actor', type: { k: 'model', name: 'Actor' } }, ...NOW_SCOPE, ...(calA ? calScope(ir) : {}) };
       cg.takeNeeds();
       const allowedStart = s.length, allNeeds: string[] = [];
       if (usesNow) s += `\tnow := s.NowMoment() // время запроса\n`;
       s += `\terr := s.UOW.Do(ctx, func(st Store) error {\n${LOAD}` + L.pre.replace(/^\t/gm, '') + `\t\tfor i, x := range xs {\n\t\t\tok := []string{}\n`;
-      // связи — только для команды, которой подходят роль и статус (как в самой команде; связанный читается один раз)
-      for (const group of allowedGroups(plan)) {
-        const p = group[0];
+      // связь читается при первом обращении — только для команды, которой подходят роль и статус (как в самой команде)
+      cg.namesFor(ruleNames(name, sc));
+      cg.letsOn(true);
+      const groups = allowedGroups(plan).map(group => {
+        const p = group[0], cmds = group.map(x => q(x.cmd)).join(', ');
         const head = `${RT}.OneOf(actor.Role, ${p.actors.map(x => `Role${x}`).join(', ')}) && ${RT}.OneOf(x.${S}, ${p.from.map(v => enumConst(enumName, v)).join(', ')})`;
-        const gs = p.guards.map(g => `(${boolExpr(g.expr, sc)})`);
-        const nested = cg.takeNeeds();   // связи, прочитанные как поля значений: чтение может прервать вычисление — в своей функции
+        const print = (on: boolean) => { cg.letsOn(on); return p.guards.map(g => boolExpr(g.expr, sc)).map(e => (e.startsWith('\u0001') && /^\u0001\d+\(\)$/.test(e) ? e.replace('()', 'p()') : `(${e})`)); };
+        const raw = print(false).join(' && '), gs = print(true);
+        const nested = cg.takeNeeds(), reads = dependencies(p.guards.map(g => g.expr));   // связи, прочитанные как поля значений
         allNeeds.push(...nested);
-        const exprs = p.guards.map(g => g.expr);
-        const per = readLoads(exprs, '\t\t\t\t').per;
-        const add = `ok = append(ok, ${group.map(x => q(x.cmd)).join(', ')})`;
-        s += p.guards.map(g => `\t\t\t// ${p.cmd}: ${g.expr}\n`).join('');
-        // правило с календарём может прервать вычисление (нет календаря на год) — тоже в своей функции
-        const calP = dependencies(exprs).usesCalendar, fails = arithmeticFails(gs.join()), stops = !!nested.length || calP || fails;
-        if (!per && !stops) s += `\t\t\tif ${[head, ...gs].join(' && ')} {\n\t\t\t\t${add}\n\t\t\t}\n`;
-        // связанного нет (NotFound) — команда тоже отказала бы: не в списке
-        else s += `\t\t\tif ${head} {\n` +
-          `\t\t\t\tyes, err := func() (${stops ? '_ bool, err_ error' : 'bool, error'}) {\n` +
-          `${stops ? `\t\t\t\t\tdefer ${RT}.Recover${fails ? 'In' : ''}(&err_${fails ? `, ${q(name)}` : ''})\n` : ''}${per.replace(/^/gm, '\t').replace(/return err\n/g, 'return false, err\n')}` +
-          `\t\t\t\t\treturn ${gs.join(' && ')}, nil\n\t\t\t\t}()\n` +
-          // нет календаря на год, переполнение — команда тоже отказала бы: не в списке, а не ошибка всего ответа
-          `\t\t\t\tif err != nil && !errors.Is(err, ${RT}.ErrNotFound)${calP ? ` && !errors.Is(err, ${RT}.ErrNoWorkCalendar)` : ''}${fails ? ` && !${RT}.ArithmeticFailed(err)` : ''} {\n\t\t\t\t\treturn err\n\t\t\t\t}\n\t\t\t\tif yes {\n\t\t\t\t\t${add}\n\t\t\t\t}\n\t\t\t}\n`;
-      }
+        const note = p.guards.map(g => `\t\t\t// ${p.cmd}: ${writtenIn(name, g.expr)}\n`).join('');
+        // чтение связи, календарь и арифметика могут прервать вычисление: нет записи или календаря — команда тоже отказала бы
+        if (!nested.length && !reads.usesCalendar && !arithmeticFails(raw) && !Object.keys(L.lazy).some(n => reads.roots.has(n)))
+          return `${note}\t\t\tif ${[head, ...gs].join(' && ')} {\n\t\t\t\tok = append(ok, ${cmds})\n\t\t\t}\n`;
+        return `${note}\t\t\tif ${head} {\n\t\t\t\tif ok, err = ${RT}.Allow(ok, func() bool { return ${gs.length > 1 ? gs.join(' && ') : gs[0].startsWith('(') ? gs[0].slice(1, -1) : gs[0].replace('p()', '()')} }, ${cmds}); err != nil {\n\t\t\t\t\treturn err\n\t\t\t\t}\n\t\t\t}\n`;
+      }).join('');
+      const text = cg.takeNames(groups, '\t\t\t').replace(/func\(\) bool \{ return (rule\w+)\(\) \}, /g, '$1, ');
+      s += (text.includes(`${RT}.Allow(`) ? '\t\t\tvar err error\n' : '') + Object.values(L.lazy).filter(([go]) => new RegExp(`\\b${go.slice(0, -2)}\\(\\)`).test(text)).map(([, decl]) => decl).join('') + text;
       s += `\t\t\tres[i] = ok\n\t\t}\n\t\treturn nil\n\t})\n\treturn res, err\n}\n\n`;
       s = s.slice(0, allowedStart) + s.slice(allowedStart).replace(LOAD, (calA ? calendarDecl('\t\t') : '') + loadersGo('\t\t', [...new Set(allNeeds)].sort()));
     }

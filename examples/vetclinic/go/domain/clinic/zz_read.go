@@ -4,7 +4,6 @@ package clinic
 
 import (
 	"context"
-	"errors"
 
 	"specdev/specscript/specrt"
 )
@@ -36,8 +35,8 @@ func (s *ClinicService) ReadClinic(ctx context.Context, actor Actor, id string) 
 // Проверки ввода (input.*) — только при вызове. Так же — проверки состояния с параметрами (команда из списка может отказать):
 //
 //	AssignStaff: staff.status == 'Active' (StaffNotActive)
-//	AssignStaff: !(input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds) (AlreadyOnStaff)
-//	UnassignStaff: input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds (NotOnStaff)
+//	AssignStaff: !onStaff (AlreadyOnStaff)
+//	UnassignStaff: onStaff (NotOnStaff)
 func (s *ClinicService) AllowedClinic(ctx context.Context, actor Actor, xs ...*Clinic) ([][]string, error) {
 	res := make([][]string, len(xs))
 	now := s.NowMoment() // время запроса
@@ -47,26 +46,19 @@ func (s *ClinicService) AllowedClinic(ctx context.Context, actor Actor, xs ...*C
 			func(x *Appointment) []string { return []string{x.ClinicID} }) // @hasMany: Appointment.clinicId
 		for i, x := range xs {
 			ok := []string{}
+			var err error
+			appointments := specrt.Lazy(func() ([]Appointment, error) { return appointmentsOf.Get(x.ID) })
 			if specrt.OneOf(actor.Role, RoleAdmin, RoleManager) && specrt.OneOf(x.Status, ClinicStatusOpen, ClinicStatusSuspended) {
 				ok = append(ok, "UpdateInfo", "AssignStaff", "UnassignStaff")
 			}
 			// Suspend: !appointments.exists(a, a.status in ['Requested', 'Confirmed'] && a.startsAt > now)
 			if specrt.OneOf(actor.Role, RoleAdmin, RoleManager) && specrt.OneOf(x.Status, ClinicStatusOpen) {
-				yes, err := func() (bool, error) {
-					appointments, err := appointmentsOf.Get(x.ID) // @hasMany: Appointment.clinicId
-					if err != nil {
-						return false, err
-					}
-					_ = appointments
-					return (!specrt.Exists(appointments, func(a Appointment) bool {
+				if ok, err = specrt.Allow(ok, func() bool {
+					return !specrt.Exists(appointments(), func(a Appointment) bool {
 						return (a.Status == AppointmentStatusRequested || a.Status == AppointmentStatusConfirmed) && (a.StartsAt > now)
-					})), nil
-				}()
-				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
+					})
+				}, "Suspend"); err != nil {
 					return err
-				}
-				if yes {
-					ok = append(ok, "Suspend")
 				}
 			}
 			if specrt.OneOf(actor.Role, RoleAdmin, RoleManager) && specrt.OneOf(x.Status, ClinicStatusSuspended) {

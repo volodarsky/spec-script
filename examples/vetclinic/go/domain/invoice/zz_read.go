@@ -4,7 +4,6 @@ package invoice
 
 import (
 	"context"
-	"errors"
 	"slices"
 
 	"specdev/specscript/specrt"
@@ -12,7 +11,7 @@ import (
 
 import . "specdev/vetclinic/domain/core"
 
-// ReadInvoice — чтение по id для участника: роли Owner, Receptionist, Manager, Admin; условие: actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.receptionistIds || actor.id in clinic.managerIds).
+// ReadInvoice — чтение по id для участника: роли Owner, Receptionist, Manager, Admin; условие: canSee.
 // Роль не та — ActorNotAllowed; условие ложно — NotFound. GetInvoice (без участника) — для impl.
 func (s *InvoiceService) ReadInvoice(ctx context.Context, actor Actor, id string) (*Invoice, error) {
 	if !specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist, RoleManager, RoleAdmin) {
@@ -31,13 +30,15 @@ func (s *InvoiceService) ReadInvoice(ctx context.Context, actor Actor, id string
 			return err
 		}
 		_ = clinic
-		// actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)
-		if !(func() bool {
+		// @rule canSee: actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || clinicDesk
+		ruleCanSee := func() bool {
 			if actor.Role == RoleOwner {
 				return x.OwnerID == actor.ID
 			}
 			return (actor.Role == RoleAdmin) || (slices.Contains(clinic.ReceptionistIds, actor.ID) || slices.Contains(clinic.ManagerIds, actor.ID))
-		}()) {
+		}
+		// canSee
+		if !ruleCanSee() {
 			return specrt.ErrNotFound
 		}
 		return CheckInvoiceIntegers(x)
@@ -52,7 +53,7 @@ func (s *InvoiceService) ReadInvoice(ctx context.Context, actor Actor, id string
 // Проверяется то же, что в команде: роль (@by), статус, @guard без параметров команды.
 // Проверки ввода (input.*) — только при вызове. Так же — проверки состояния с параметрами (команда из списка может отказать):
 //
-//	Pay: self.paid + input.amount <= self.total + 10000 (Overpayment)
+//	Pay: withinChange (Overpayment)
 //	PayByInsurance: self.paid + input.amount <= self.total (Overpayment)
 //	PayByInsurance: insuranceCovers(self, input.policyNumber, input.amount) (InsuranceDenied)
 func (s *InvoiceService) AllowedInvoice(ctx context.Context, actor Actor, xs ...*Invoice) ([][]string, error) {
@@ -62,73 +63,35 @@ func (s *InvoiceService) AllowedInvoice(ctx context.Context, actor Actor, xs ...
 			func(ids []string) ([]*Clinic, error) { return st.Clinics().PeekMany(ctx, ids) }, func(x *Clinic) string { return x.ID })
 		for i, x := range xs {
 			ok := []string{}
-			// Pay: actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+			var err error
+			clinic := specrt.Lazy(func() (*Clinic, error) { return clinicOf.Get(x.ClinicID) })
+			// @rule clinicManager: actor.id in clinic.managerIds
+			ruleClinicManager := func() bool { return slices.Contains(clinic().ManagerIds, actor.ID) }
+			// @rule clinicDesk: actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+			ruleClinicDesk := func() bool { return slices.Contains(clinic().ReceptionistIds, actor.ID) || ruleClinicManager() }
+			// Pay: clinicDesk
 			if specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) && specrt.OneOf(x.Status, InvoiceStatusIssued, InvoiceStatusPartiallyPaid) {
-				yes, err := func() (bool, error) {
-					clinic, err := clinicOf.Get(x.ClinicID)
-					if err != nil {
-						return false, err
-					}
-					_ = clinic
-					return (slices.Contains(clinic.ReceptionistIds, actor.ID) || slices.Contains(clinic.ManagerIds, actor.ID)), nil
-				}()
-				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
+				if ok, err = specrt.Allow(ok, ruleClinicDesk, "Pay"); err != nil {
 					return err
 				}
-				if yes {
-					ok = append(ok, "Pay")
-				}
 			}
-			// PayByInsurance: actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+			// PayByInsurance: clinicDesk
 			// PayByInsurance: !has(self.insurancePolicy)
 			if specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) && specrt.OneOf(x.Status, InvoiceStatusIssued, InvoiceStatusPartiallyPaid) {
-				yes, err := func() (bool, error) {
-					clinic, err := clinicOf.Get(x.ClinicID)
-					if err != nil {
-						return false, err
-					}
-					_ = clinic
-					return (slices.Contains(clinic.ReceptionistIds, actor.ID) || slices.Contains(clinic.ManagerIds, actor.ID)) && (x.InsurancePolicy == nil), nil
-				}()
-				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
+				if ok, err = specrt.Allow(ok, func() bool { return ruleClinicDesk() && (x.InsurancePolicy == nil) }, "PayByInsurance"); err != nil {
 					return err
 				}
-				if yes {
-					ok = append(ok, "PayByInsurance")
-				}
 			}
-			// CancelInvoice: actor.id in clinic.managerIds
+			// CancelInvoice: clinicManager
 			if specrt.OneOf(actor.Role, RoleManager) && specrt.OneOf(x.Status, InvoiceStatusIssued) {
-				yes, err := func() (bool, error) {
-					clinic, err := clinicOf.Get(x.ClinicID)
-					if err != nil {
-						return false, err
-					}
-					_ = clinic
-					return (slices.Contains(clinic.ManagerIds, actor.ID)), nil
-				}()
-				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
+				if ok, err = specrt.Allow(ok, ruleClinicManager, "CancelInvoice"); err != nil {
 					return err
-				}
-				if yes {
-					ok = append(ok, "CancelInvoice")
 				}
 			}
-			// Refund: actor.id in clinic.managerIds
+			// Refund: clinicManager
 			if specrt.OneOf(actor.Role, RoleManager) && specrt.OneOf(x.Status, InvoiceStatusPaid, InvoiceStatusPartiallyPaid) {
-				yes, err := func() (bool, error) {
-					clinic, err := clinicOf.Get(x.ClinicID)
-					if err != nil {
-						return false, err
-					}
-					_ = clinic
-					return (slices.Contains(clinic.ManagerIds, actor.ID)), nil
-				}()
-				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
+				if ok, err = specrt.Allow(ok, ruleClinicManager, "Refund"); err != nil {
 					return err
-				}
-				if yes {
-					ok = append(ok, "Refund")
 				}
 			}
 			res[i] = ok

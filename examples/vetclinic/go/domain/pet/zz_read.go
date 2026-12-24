@@ -10,7 +10,7 @@ import (
 
 import . "specdev/vetclinic/domain/core"
 
-// ReadPet — чтение по id для участника: роли Owner, Receptionist, Vet, Nurse, Manager; условие: actor.role != 'Owner' || self.ownerId == actor.id.
+// ReadPet — чтение по id для участника: роли Owner, Receptionist, Vet, Nurse, Manager; условие: ownPet.
 // Роль не та — ActorNotAllowed; условие ложно — NotFound. GetPet (без участника) — для impl.
 func (s *PetService) ReadPet(ctx context.Context, actor Actor, id string) (*Pet, error) {
 	if !specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist, RoleVet, RoleNurse, RoleManager) {
@@ -22,7 +22,7 @@ func (s *PetService) ReadPet(ctx context.Context, actor Actor, id string) (*Pet,
 		if x, err = st.Pets().Peek(ctx, id); err != nil {
 			return err
 		}
-		// actor.role != 'Owner' || self.ownerId == actor.id
+		// ownPet
 		if !((actor.Role != RoleOwner) || (x.OwnerID == actor.ID)) {
 			return specrt.ErrNotFound
 		}
@@ -45,7 +45,7 @@ func (s *PetService) AllowedPet(ctx context.Context, actor Actor, xs ...*Pet) ([
 	err := s.UOW.Do(ctx, func(st Store) error {
 		for i, x := range xs {
 			ok := []string{}
-			// UpdatePet: actor.role != 'Owner' || self.ownerId == actor.id
+			// UpdatePet: ownPet
 			if specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist, RoleVet) && specrt.OneOf(x.Status, PetStatusAlive) && ((actor.Role != RoleOwner) || (x.OwnerID == actor.ID)) {
 				ok = append(ok, "UpdatePet")
 			}

@@ -315,17 +315,52 @@ test('рабочие часы: моменты, только с календар�
   bad('addWorkHours(now, 1)', 'только в командах и представлениях', base);
 });
 
-test('@let в Go: совпавшее подвыражение — вызовом по имени, длинное — через короткое; ненужное, другое состояние и выключенные имена — без вызова (S2)', () => {
-  const m = { ...ir, aggregates: { A: { fields: { a: { type: 'int' }, b: { type: 'int' }, note: { type: 'string', optional: true } } } } };
+test('@let и @rule в Go: совпавшее подвыражение — вызовом по имени, длинное — через короткое; ненужное, другое состояние и одиночное простое — без имени', () => {
+  const m = { ...ir, aggregates: { A: { fields: { a: { type: 'int' }, b: { type: 'int' }, note: { type: 'string', optional: true }, items: { type: 'list', of: { type: 'int' } } } } } };
   const g = createCelGo(m, pascal), sc = (go = 'x'): Scope => ({ self: { go, type: { k: 'model', name: 'A' } } });
-  const lets = [{ go: 'letBig', expr: 'self.a > self.b ? self.a / 2 : 0' }, { go: 'letHalf', expr: 'self.a / 2' }, { go: 'letField', expr: 'self.a' }, { go: 'letIdle', expr: 'self.b / 3' }].map(l => ({ ...l, scope: sc() }));
-  g.letsFor(lets);
-  const off = g.translate('1 + self.a / 2', sc()).code;
-  g.letsOn(true);
-  assert.equal(off, '1 + (x.A / 2)');
-  assert.equal(g.translate('1 + (self.a > self.b ? self.a / 2 : 0)', sc()).code, '1 + letBig()');
-  assert.equal(g.translate('self.a', sc()).code, 'x.A');
-  assert.match(g.translate('self.a / 2', sc('prev')).code, /^prev\.A \/ 2$/);
-  assert.deepEqual(g.takeLets().map(l => [l.go, l.type]), [['letHalf', 'int64'], ['letBig', 'int64']]);
-  assert.deepEqual(g.takeLets(), []);
+  const defs = (always: boolean) => [['Big', 'self.a > self.b ? self.a / 2 : 0'], ['Half', 'self.a / 2'], ['Field', 'self.a'], ['Idle', 'self.b / 3'], ['Noted', 'has(self.note)'], ['Input', 'input.n > 1']]
+    .filter(([n]) => !always || n !== 'Input').map(([n, expr]) => ({ go: `n${n}`, expr, scope: sc(), note: n, always }));
+  const go = (always: boolean, ...exprs: string[]) => {
+    g.namesFor(defs(always)); g.letsOn(true);
+    return g.takeNames(exprs.map(e => g.translate(e, sc()).code).join('\n'), '').split('\n').filter(l => !l.startsWith('//'));
+  };
+  g.namesFor(defs(true));
+  assert.equal(g.translate('1 + self.a / 2', sc()).code, '1 + (x.A / 2)');   // имена выключены
+  assert.deepEqual(go(true, '1 + (self.a > self.b ? self.a / 2 : 0)', 'self.a'),
+    ['nHalf := func() int64 { return x.A / 2 }', 'nBig := func() int64 { if x.A > x.B { return nHalf() }; return 0 }', '1 + nBig()', 'x.A']);
+  // правило: одиночное простое остаётся выражением — со скобками операнда; с функцией внутри или повторное — по имени
+  assert.deepEqual(go(false, '3 - self.a / 2'), ['3 - (x.A / 2)']);
+  assert.deepEqual(go(false, '3 - self.a / 2', 'self.a / 2'), ['nHalf := func() int64 { return x.A / 2 }', '3 - nHalf()', 'nHalf()']);
+  assert.deepEqual(go(false, '1 + (self.a > self.b ? self.a / 2 : 0)'), ['nBig := func() int64 { if x.A > x.B { return x.A / 2 }; return 0 }', '1 + nBig()']);
+  assert.deepEqual(go(false, '!(has(self.note)) && self.a > 1', 'has(self.note)'), ['nNoted := func() bool { return x.Note != nil }', '!nNoted() && (x.A > 1)', 'nNoted()']);
+  g.namesFor(defs(false)); g.letsOn(true);
+  const no = g.translate('has(self.note)', sc()).inverted!;
+  assert.equal(g.takeNames(no, ''), '!(x.Note != nil)');
+  // сумма условных: функция — вся сумма, а не первое условие
+  const sum = '(self.a > 1 ? 1 : 0) + (self.b > 1 ? 1 : 0)', one = (x: string) => `func() int64 { if x.${x} > 1 { return 1 }; return 0 }()`;
+  g.namesFor([{ go: 'nSum', expr: sum, scope: sc(), note: 'sum' }]); g.letsOn(true);
+  assert.equal(g.takeNames(g.translate(sum, sc()).code, ''), `// sum\nnSum := func() int64 { return ${one('A')} + ${one('B')} }\nnSum()`);
+  // место из двух частей: объявление — перед первой, где функция нужна (и через другую функцию)
+  g.namesFor(defs(true)); g.letsOn(true);
+  const parts = ['self.b / 3', 'self.a > self.b ? self.a / 2 : 0'].map(e => g.translate(e, sc()).code + '\n');
+  assert.deepEqual(g.takeNames(parts, '').split('\n').filter(l => l && !l.startsWith('//')).map(l => l.split(' :=')[0]), ['nIdle', 'nIdle()', 'nHalf', 'nBig', 'nBig()']);
+  // другая запись и занятое имя
+  g.namesFor(defs(true)); g.letsOn(true);
+  assert.equal(g.translate('self.a / 2', sc('prev')).code, 'prev.A / 2');
+  assert.match(g.takeNames(`nHalf(${g.translate('self.a / 2', sc()).code})`, ''), /nHalf_ := .*\nnHalf\(nHalf_\(\)\)$/s);
+  // переменная лямбды с именем связи — не эта связь
+  const rel = { ...sc(), i: { go: 'i', type: { k: 'int' }, kind: 'relation' } } as Scope;
+  g.namesFor([{ go: 'nI', expr: 'i > 2', scope: rel, note: 'i', always: true }]); g.letsOn(true);
+  assert.equal(g.takeNames(g.translate('self.items.exists(i, i > 2) && i > 2', rel).code, '').split('\n').at(-1), 'specrt.Exists(x.Items, func(i int64) bool { return i > 2 }) && nI()');
+});
+
+test('цепочка условий в Go — условия подряд в одной функции; другой тип ветки — отдельной', () => {
+  const m = { ...ir, aggregates: { A: { fields: { a: { type: 'int' }, note: { type: 'string', optional: true } } } } };
+  const g = createCelGo(m, pascal), scope: Scope = { self: { go: 'x', type: { k: 'model', name: 'A' } } };
+  assert.equal(g.translate('self.a > 3 ? 3 : self.a > 2 ? 2 : self.a > 1 ? 1 : 0', scope).code,
+    'func() int64 { if x.A > 3 { return 3 }; if x.A > 2 { return 2 }; if x.A > 1 { return 1 }; return 0 }()');
+  assert.equal(g.translate('self.a > 3 ? (self.a > 4 ? 4 : 3) : (self.a > 2 ? 2 : 0) + 1', scope).code,
+    'func() int64 { if x.A > 3 { if x.A > 4 { return 4 }; return 3 }; return func() int64 { if x.A > 2 { return 2 }; return 0 }() + 1 }()');
+  assert.equal(g.translate("self.a > 3 ? null : self.a > 2 ? 'b' : 'c'", scope).code,
+    'func() *string { if x.A > 3 { return nil }; return specrt.Ptr[string](func() string { if x.A > 2 { return "b" }; return "c" }()) }()');
 });

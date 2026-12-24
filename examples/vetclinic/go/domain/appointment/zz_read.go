@@ -4,7 +4,6 @@ package appointment
 
 import (
 	"context"
-	"errors"
 	"slices"
 
 	"specdev/specscript/specrt"
@@ -12,7 +11,7 @@ import (
 
 import . "specdev/vetclinic/domain/core"
 
-// ReadAppointment — чтение по id для участника: роли Owner, Receptionist, Vet, Nurse, Manager, Admin; условие: actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds).
+// ReadAppointment — чтение по id для участника: роли Owner, Receptionist, Vet, Nurse, Manager, Admin; условие: canSee.
 // Роль не та — ActorNotAllowed; условие ложно — NotFound. GetAppointment (без участника) — для impl.
 func (s *AppointmentService) ReadAppointment(ctx context.Context, actor Actor, id string) (*Appointment, error) {
 	if !specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist, RoleVet, RoleNurse, RoleManager, RoleAdmin) {
@@ -31,13 +30,15 @@ func (s *AppointmentService) ReadAppointment(ctx context.Context, actor Actor, i
 			return err
 		}
 		_ = clinic
-		// actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)
-		if !(func() bool {
+		// @rule canSee: actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || clinicStaff
+		ruleCanSee := func() bool {
 			if actor.Role == RoleOwner {
 				return x.OwnerID == actor.ID
 			}
 			return (actor.Role == RoleAdmin) || (((slices.Contains(clinic.VetIds, actor.ID) || slices.Contains(clinic.NurseIds, actor.ID)) || slices.Contains(clinic.ReceptionistIds, actor.ID)) || slices.Contains(clinic.ManagerIds, actor.ID))
-		}()) {
+		}
+		// canSee
+		if !ruleCanSee() {
 			return specrt.ErrNotFound
 		}
 		return nil
@@ -61,92 +62,45 @@ func (s *AppointmentService) AllowedAppointment(ctx context.Context, actor Actor
 			func(ids []string) ([]*Clinic, error) { return st.Clinics().PeekMany(ctx, ids) }, func(x *Clinic) string { return x.ID })
 		for i, x := range xs {
 			ok := []string{}
-			// Confirm: actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+			var err error
+			clinic := specrt.Lazy(func() (*Clinic, error) { return clinicOf.Get(x.ClinicID) })
+			// @rule clinicDesk: actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+			ruleClinicDesk := func() bool {
+				return slices.Contains(clinic().ReceptionistIds, actor.ID) || slices.Contains(clinic().ManagerIds, actor.ID)
+			}
+			// Confirm: clinicDesk
 			if specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) && specrt.OneOf(x.Status, AppointmentStatusRequested) {
-				yes, err := func() (bool, error) {
-					clinic, err := clinicOf.Get(x.ClinicID)
-					if err != nil {
-						return false, err
-					}
-					_ = clinic
-					return (slices.Contains(clinic.ReceptionistIds, actor.ID) || slices.Contains(clinic.ManagerIds, actor.ID)), nil
-				}()
-				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
+				if ok, err = specrt.Allow(ok, ruleClinicDesk, "Confirm"); err != nil {
 					return err
-				}
-				if yes {
-					ok = append(ok, "Confirm")
 				}
 			}
 			// Cancel: actor.role != 'Owner' || self.ownerId == actor.id
 			// Cancel: actor.role != 'Owner' || minutesBetween(now, self.startsAt) >= 120
-			// Cancel: actor.role == 'Owner' || (actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)
+			// Cancel: actor.role == 'Owner' || clinicDesk
 			if specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist, RoleManager) && specrt.OneOf(x.Status, AppointmentStatusRequested, AppointmentStatusConfirmed) {
-				yes, err := func() (bool, error) {
-					clinic, err := clinicOf.Get(x.ClinicID)
-					if err != nil {
-						return false, err
-					}
-					_ = clinic
-					return ((actor.Role != RoleOwner) || (x.OwnerID == actor.ID)) && ((actor.Role != RoleOwner) || (specrt.MinutesBetween(now, x.StartsAt) >= 120)) && ((actor.Role == RoleOwner) || (slices.Contains(clinic.ReceptionistIds, actor.ID) || slices.Contains(clinic.ManagerIds, actor.ID))), nil
-				}()
-				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
+				if ok, err = specrt.Allow(ok, func() bool {
+					return ((actor.Role != RoleOwner) || (x.OwnerID == actor.ID)) && ((actor.Role != RoleOwner) || (specrt.MinutesBetween(now, x.StartsAt) >= 120)) && ((actor.Role == RoleOwner) || ruleClinicDesk())
+				}, "Cancel"); err != nil {
 					return err
 				}
-				if yes {
-					ok = append(ok, "Cancel")
-				}
 			}
-			// CheckIn: actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+			// CheckIn: clinicDesk
 			if specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) && specrt.OneOf(x.Status, AppointmentStatusConfirmed) {
-				yes, err := func() (bool, error) {
-					clinic, err := clinicOf.Get(x.ClinicID)
-					if err != nil {
-						return false, err
-					}
-					_ = clinic
-					return (slices.Contains(clinic.ReceptionistIds, actor.ID) || slices.Contains(clinic.ManagerIds, actor.ID)), nil
-				}()
-				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
+				if ok, err = specrt.Allow(ok, ruleClinicDesk, "CheckIn"); err != nil {
 					return err
-				}
-				if yes {
-					ok = append(ok, "CheckIn")
 				}
 			}
-			// Reschedule: actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+			// Reschedule: clinicDesk
 			if specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) && specrt.OneOf(x.Status, AppointmentStatusRequested, AppointmentStatusConfirmed) {
-				yes, err := func() (bool, error) {
-					clinic, err := clinicOf.Get(x.ClinicID)
-					if err != nil {
-						return false, err
-					}
-					_ = clinic
-					return (slices.Contains(clinic.ReceptionistIds, actor.ID) || slices.Contains(clinic.ManagerIds, actor.ID)), nil
-				}()
-				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
+				if ok, err = specrt.Allow(ok, ruleClinicDesk, "Reschedule"); err != nil {
 					return err
-				}
-				if yes {
-					ok = append(ok, "Reschedule")
 				}
 			}
 			// StartVisit: actor.id in clinic.vetIds
 			// StartVisit: !has(self.visitId)
 			if specrt.OneOf(actor.Role, RoleVet) && specrt.OneOf(x.Status, AppointmentStatusCheckedIn) {
-				yes, err := func() (bool, error) {
-					clinic, err := clinicOf.Get(x.ClinicID)
-					if err != nil {
-						return false, err
-					}
-					_ = clinic
-					return (slices.Contains(clinic.VetIds, actor.ID)) && (x.VisitID == nil), nil
-				}()
-				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
+				if ok, err = specrt.Allow(ok, func() bool { return (slices.Contains(clinic().VetIds, actor.ID)) && (x.VisitID == nil) }, "StartVisit"); err != nil {
 					return err
-				}
-				if yes {
-					ok = append(ok, "StartVisit")
 				}
 			}
 			res[i] = ok

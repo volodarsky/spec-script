@@ -83,7 +83,7 @@ func (s *PetService) updatePet(ctx context.Context, st Store, actor Actor, x *Pe
 	if !(int64(utf8.RuneCountInString(in.Name)) > 0) {
 		return nil, ErrNameEmpty
 	}
-	// Pet.UpdatePet.@guard.NotYourPet: actor.role != 'Owner' || self.ownerId == actor.id
+	// Pet.UpdatePet.@guard.NotYourPet: ownPet
 	if !((actor.Role != RoleOwner) || (x.OwnerID == actor.ID)) {
 		return nil, ErrNotYourPet
 	}

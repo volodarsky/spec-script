@@ -55,7 +55,7 @@ func (s *ClinicService) OpenClinics(ctx context.Context, actor Actor, in OpenCli
 	return res, err
 }
 
-// ClinicsOfStaff — представление: input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds; порядок: name.
+// ClinicsOfStaff — представление: onStaff; порядок: name.
 // cmpClinicsOfStaff — порядок ClinicsOfStaff: name, id.
 func cmpClinicsOfStaff(a, b *Clinic) int {
 	if c := cmp.Compare(a.Name, b.Name); c != 0 {
@@ -79,7 +79,7 @@ func (s *ClinicService) ClinicsOfStaff(ctx context.Context, actor Actor, in Clin
 				return err
 			}
 			for _, x := range xs {
-				// input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds
+				// onStaff
 				if ((slices.Contains(x.VetIds, in.StaffID) || slices.Contains(x.NurseIds, in.StaffID)) || slices.Contains(x.ReceptionistIds, in.StaffID)) || slices.Contains(x.ManagerIds, in.StaffID) {
 					picked = append(picked, x)
 				}

@@ -173,7 +173,7 @@ func (s *OwnerService) updateContacts(ctx context.Context, st Store, actor Actor
 	if !((in.Email == nil) || specrt.Matches((*in.Email), "^[^@ ]+@[^@ .]+[.][^@ ]+$")) {
 		return nil, ErrEmailInvalid
 	}
-	// Owner.UpdateContacts.@guard.NotYourRecord: actor.role != 'Owner' || self.id == actor.id
+	// Owner.UpdateContacts.@guard.NotYourRecord: ownRecord
 	if !((actor.Role != RoleOwner) || (x.ID == actor.ID)) {
 		return nil, ErrNotYourRecord
 	}
@@ -274,7 +274,7 @@ func (s *OwnerService) addPet(ctx context.Context, st Store, actor Actor, x *Own
 	if !(int64(utf8.RuneCountInString(in.Name)) > 0) {
 		return nil, ErrNameEmpty
 	}
-	// Owner.AddPet.@guard.NotYourRecord: actor.role != 'Owner' || self.id == actor.id
+	// Owner.AddPet.@guard.NotYourRecord: ownRecord
 	if !((actor.Role != RoleOwner) || (x.ID == actor.ID)) {
 		return nil, ErrNotYourRecord
 	}

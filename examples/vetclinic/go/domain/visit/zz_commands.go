@@ -86,7 +86,7 @@ func (s *VisitService) recordExam(ctx context.Context, st Store, actor Actor, x 
 	if !(int64(utf8.RuneCountInString(in.Examination)) > 0) {
 		return nil, ErrExamEmpty
 	}
-	// Visit.RecordExam.@guard.NotClinicVet: actor.id in clinic.vetIds
+	// Visit.RecordExam.@guard.NotClinicVet: clinicVet
 	if !(slices.Contains(clinic().VetIds, actor.ID)) {
 		return nil, ErrNotClinicVet
 	}
@@ -187,7 +187,7 @@ func (s *VisitService) prescribe(ctx context.Context, st Store, actor Actor, x *
 	if !(in.Days >= 1) {
 		return nil, ErrDaysInvalid
 	}
-	// Visit.Prescribe.@guard.NotClinicVet: actor.id in clinic.vetIds
+	// Visit.Prescribe.@guard.NotClinicVet: clinicVet
 	if !(slices.Contains(clinic().VetIds, actor.ID)) {
 		return nil, ErrNotClinicVet
 	}
@@ -269,7 +269,7 @@ func (s *VisitService) addService(ctx context.Context, st Store, actor Actor, x 
 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) })            // @ref clinic
 	service := specrt.Lazy(func() (*PriceItem, error) { return st.PriceItems().Peek(ctx, in.ServiceCode) }) // @ref service
-	// Visit.AddService.@guard.NotClinicStaff: actor.id in clinic.vetIds || actor.id in clinic.nurseIds
+	// Visit.AddService.@guard.NotClinicStaff: clinicMedic
 	if !(slices.Contains(clinic().VetIds, actor.ID) || slices.Contains(clinic().NurseIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
@@ -355,7 +355,7 @@ func (s *VisitService) removeService(ctx context.Context, st Store, actor Actor,
 	}
 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
-	// Visit.RemoveService.@guard.NotClinicStaff: actor.id in clinic.vetIds || actor.id in clinic.nurseIds
+	// Visit.RemoveService.@guard.NotClinicStaff: clinicMedic
 	if !(slices.Contains(clinic().VetIds, actor.ID) || slices.Contains(clinic().NurseIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
@@ -442,7 +442,7 @@ func (s *VisitService) vaccinate(ctx context.Context, st Store, actor Actor, x *
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) })        // @ref clinic
 	pet := specrt.Lazy(func() (*Pet, error) { return st.Pets().Get(ctx, x.PetID) })                     // @ref pet
 	vaccine := specrt.Lazy(func() (*Vaccine, error) { return st.Vaccines().Peek(ctx, in.VaccineCode) }) // @ref vaccine
-	// Visit.Vaccinate.@guard.NotClinicStaff: actor.id in clinic.vetIds || actor.id in clinic.nurseIds
+	// Visit.Vaccinate.@guard.NotClinicStaff: clinicMedic
 	if !(slices.Contains(clinic().VetIds, actor.ID) || slices.Contains(clinic().NurseIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
@@ -550,7 +550,7 @@ func (s *VisitService) complete(ctx context.Context, st Store, actor Actor, x *V
 		}
 		return list, nil
 	})
-	// Visit.Complete.@guard.NotClinicVet: actor.id in clinic.vetIds
+	// Visit.Complete.@guard.NotClinicVet: clinicVet
 	if !(slices.Contains(clinic().VetIds, actor.ID)) {
 		return nil, ErrNotClinicVet
 	}

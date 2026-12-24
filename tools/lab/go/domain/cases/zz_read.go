@@ -4,7 +4,6 @@ package cases
 
 import (
 	"context"
-	"errors"
 
 	"specdev/specscript/specrt"
 )
@@ -53,28 +52,20 @@ func (s *CaseService) AllowedCase(ctx context.Context, actor Actor, xs ...*Case)
 			func(ids []string) ([]*Case, error) { return st.Cases().PeekMany(ctx, ids) }, func(x *Case) string { return x.ID })
 		for i, x := range xs {
 			ok := []string{}
+			var err error
+			previous := specrt.Lazy(func() (*Case, error) {
+				if x.PreviousID == nil {
+					return nil, nil
+				}
+				return previousOf.Get(*x.PreviousID)
+			})
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
 				ok = append(ok, "AddTask", "AddTaskTaken", "Remark")
 			}
 			// Close: !has(self.previousId) || previous.status == 'Closed'
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
-				yes, err := func() (bool, error) {
-					var previous *Case
-					if x.PreviousID != nil {
-						r, err := previousOf.Get(*x.PreviousID)
-						if err != nil {
-							return false, err
-						}
-						previous = r
-					}
-					_ = previous
-					return ((x.PreviousID == nil) || (previous.Status == CaseStatusClosed)), nil
-				}()
-				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
+				if ok, err = specrt.Allow(ok, func() bool { return (x.PreviousID == nil) || (previous().Status == CaseStatusClosed) }, "Close"); err != nil {
 					return err
-				}
-				if yes {
-					ok = append(ok, "Close")
 				}
 			}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
@@ -82,15 +73,10 @@ func (s *CaseService) AllowedCase(ctx context.Context, actor Actor, xs ...*Case)
 			}
 			// RequestExtension: has(self.deadlineAt) && date(now) <= addWorkDays(date(self.deadlineAt), -1)
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
-				yes, err := func() (_ bool, err_ error) {
-					defer specrt.Recover(&err_)
-					return ((x.DeadlineAt != nil) && (specrt.DateOf(now, TimeZone) <= wcal.AddWorkDays(specrt.DateOf((*x.DeadlineAt), TimeZone), -1))), nil
-				}()
-				if err != nil && !errors.Is(err, specrt.ErrNotFound) && !errors.Is(err, specrt.ErrNoWorkCalendar) {
+				if ok, err = specrt.Allow(ok, func() bool {
+					return (x.DeadlineAt != nil) && (specrt.DateOf(now, TimeZone) <= wcal.AddWorkDays(specrt.DateOf((*x.DeadlineAt), TimeZone), -1))
+				}, "RequestExtension"); err != nil {
 					return err
-				}
-				if yes {
-					ok = append(ok, "RequestExtension")
 				}
 			}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {

@@ -4,7 +4,6 @@ package task
 
 import (
 	"context"
-	"errors"
 
 	"specdev/specscript/specrt"
 )
@@ -41,21 +40,12 @@ func (s *TaskService) AllowedTask(ctx context.Context, actor Actor, xs ...*Task)
 			func(ids []string) ([]*Case, error) { return st.Cases().PeekMany(ctx, ids) }, func(x *Case) string { return x.ID })
 		for i, x := range xs {
 			ok := []string{}
+			var err error
+			kase := specrt.Lazy(func() (*Case, error) { return kaseOf.Get(x.CaseID) })
 			// Finish: kase.status == 'Open'
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, TaskStatusNew) {
-				yes, err := func() (bool, error) {
-					kase, err := kaseOf.Get(x.CaseID)
-					if err != nil {
-						return false, err
-					}
-					_ = kase
-					return (kase.Status == CaseStatusOpen), nil
-				}()
-				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
+				if ok, err = specrt.Allow(ok, func() bool { return kase().Status == CaseStatusOpen }, "Finish"); err != nil {
 					return err
-				}
-				if yes {
-					ok = append(ok, "Finish")
 				}
 			}
 			res[i] = ok

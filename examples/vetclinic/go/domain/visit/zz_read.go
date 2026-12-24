@@ -4,7 +4,6 @@ package visit
 
 import (
 	"context"
-	"errors"
 	"slices"
 
 	"specdev/specscript/specrt"
@@ -12,7 +11,7 @@ import (
 
 import . "specdev/vetclinic/domain/core"
 
-// ReadVisit — чтение по id для участника: роли Owner, Receptionist, Vet, Nurse, Manager, Admin; условие: actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds.
+// ReadVisit — чтение по id для участника: роли Owner, Receptionist, Vet, Nurse, Manager, Admin; условие: canSee.
 // Роль не та — ActorNotAllowed; условие ложно — NotFound. GetVisit (без участника) — для impl.
 func (s *VisitService) ReadVisit(ctx context.Context, actor Actor, id string) (*Visit, error) {
 	if !specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist, RoleVet, RoleNurse, RoleManager, RoleAdmin) {
@@ -31,13 +30,15 @@ func (s *VisitService) ReadVisit(ctx context.Context, actor Actor, id string) (*
 			return err
 		}
 		_ = clinic
-		// actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
-		if !(func() bool {
+		// @rule canSee: actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || clinicMedic || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+		ruleCanSee := func() bool {
 			if actor.Role == RoleOwner {
 				return x.OwnerID == actor.ID
 			}
 			return (((actor.Role == RoleAdmin) || (slices.Contains(clinic.VetIds, actor.ID) || slices.Contains(clinic.NurseIds, actor.ID))) || slices.Contains(clinic.ReceptionistIds, actor.ID)) || slices.Contains(clinic.ManagerIds, actor.ID)
-		}()) {
+		}
+		// canSee
+		if !ruleCanSee() {
 			return specrt.ErrNotFound
 		}
 		return CheckVisitIntegers(x)
@@ -65,107 +66,47 @@ func (s *VisitService) AllowedVisit(ctx context.Context, actor Actor, xs ...*Vis
 			func(ids []string) ([]*Clinic, error) { return st.Clinics().PeekMany(ctx, ids) }, func(x *Clinic) string { return x.ID })
 		for i, x := range xs {
 			ok := []string{}
-			// RecordExam: actor.id in clinic.vetIds
+			var err error
+			clinic := specrt.Lazy(func() (*Clinic, error) { return clinicOf.Get(x.ClinicID) })
+			// @rule clinicVet: actor.id in clinic.vetIds
+			ruleClinicVet := func() bool { return slices.Contains(clinic().VetIds, actor.ID) }
+			// @rule clinicMedic: actor.id in clinic.vetIds || actor.id in clinic.nurseIds
+			ruleClinicMedic := func() bool { return ruleClinicVet() || slices.Contains(clinic().NurseIds, actor.ID) }
+			// RecordExam: clinicVet
 			if specrt.OneOf(actor.Role, RoleVet) && specrt.OneOf(x.Status, VisitStatusInProgress) {
-				yes, err := func() (bool, error) {
-					clinic, err := clinicOf.Get(x.ClinicID)
-					if err != nil {
-						return false, err
-					}
-					_ = clinic
-					return (slices.Contains(clinic.VetIds, actor.ID)), nil
-				}()
-				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
+				if ok, err = specrt.Allow(ok, ruleClinicVet, "RecordExam"); err != nil {
 					return err
 				}
-				if yes {
-					ok = append(ok, "RecordExam")
-				}
 			}
-			// Prescribe: actor.id in clinic.vetIds
+			// Prescribe: clinicVet
 			if specrt.OneOf(actor.Role, RoleVet) && specrt.OneOf(x.Status, VisitStatusInProgress) {
-				yes, err := func() (bool, error) {
-					clinic, err := clinicOf.Get(x.ClinicID)
-					if err != nil {
-						return false, err
-					}
-					_ = clinic
-					return (slices.Contains(clinic.VetIds, actor.ID)), nil
-				}()
-				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
+				if ok, err = specrt.Allow(ok, ruleClinicVet, "Prescribe"); err != nil {
 					return err
 				}
-				if yes {
-					ok = append(ok, "Prescribe")
-				}
 			}
-			// AddService: actor.id in clinic.vetIds || actor.id in clinic.nurseIds
+			// AddService: clinicMedic
 			if specrt.OneOf(actor.Role, RoleVet, RoleNurse) && specrt.OneOf(x.Status, VisitStatusInProgress) {
-				yes, err := func() (bool, error) {
-					clinic, err := clinicOf.Get(x.ClinicID)
-					if err != nil {
-						return false, err
-					}
-					_ = clinic
-					return (slices.Contains(clinic.VetIds, actor.ID) || slices.Contains(clinic.NurseIds, actor.ID)), nil
-				}()
-				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
+				if ok, err = specrt.Allow(ok, ruleClinicMedic, "AddService"); err != nil {
 					return err
 				}
-				if yes {
-					ok = append(ok, "AddService")
-				}
 			}
-			// RemoveService: actor.id in clinic.vetIds || actor.id in clinic.nurseIds
+			// RemoveService: clinicMedic
 			if specrt.OneOf(actor.Role, RoleVet, RoleNurse) && specrt.OneOf(x.Status, VisitStatusInProgress) {
-				yes, err := func() (bool, error) {
-					clinic, err := clinicOf.Get(x.ClinicID)
-					if err != nil {
-						return false, err
-					}
-					_ = clinic
-					return (slices.Contains(clinic.VetIds, actor.ID) || slices.Contains(clinic.NurseIds, actor.ID)), nil
-				}()
-				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
+				if ok, err = specrt.Allow(ok, ruleClinicMedic, "RemoveService"); err != nil {
 					return err
 				}
-				if yes {
-					ok = append(ok, "RemoveService")
-				}
 			}
-			// Vaccinate: actor.id in clinic.vetIds || actor.id in clinic.nurseIds
+			// Vaccinate: clinicMedic
 			if specrt.OneOf(actor.Role, RoleVet, RoleNurse) && specrt.OneOf(x.Status, VisitStatusInProgress) {
-				yes, err := func() (bool, error) {
-					clinic, err := clinicOf.Get(x.ClinicID)
-					if err != nil {
-						return false, err
-					}
-					_ = clinic
-					return (slices.Contains(clinic.VetIds, actor.ID) || slices.Contains(clinic.NurseIds, actor.ID)), nil
-				}()
-				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
+				if ok, err = specrt.Allow(ok, ruleClinicMedic, "Vaccinate"); err != nil {
 					return err
 				}
-				if yes {
-					ok = append(ok, "Vaccinate")
-				}
 			}
-			// Complete: actor.id in clinic.vetIds
+			// Complete: clinicVet
 			// Complete: has(self.examination)
 			if specrt.OneOf(actor.Role, RoleVet) && specrt.OneOf(x.Status, VisitStatusInProgress) {
-				yes, err := func() (bool, error) {
-					clinic, err := clinicOf.Get(x.ClinicID)
-					if err != nil {
-						return false, err
-					}
-					_ = clinic
-					return (slices.Contains(clinic.VetIds, actor.ID)) && (x.Examination != nil), nil
-				}()
-				if err != nil && !errors.Is(err, specrt.ErrNotFound) {
+				if ok, err = specrt.Allow(ok, func() bool { return ruleClinicVet() && (x.Examination != nil) }, "Complete"); err != nil {
 					return err
-				}
-				if yes {
-					ok = append(ok, "Complete")
 				}
 			}
 			res[i] = ok

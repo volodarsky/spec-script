@@ -103,6 +103,23 @@ func Lazy[T any](get func() (T, error)) func() T {
 	}
 }
 
+// Allow — список доступных команд ok, дополненный cmds, если условие cond истинно. Условие прервалось тем, на чём
+// отказала бы и команда (нет связанной записи, нет календаря на год, арифметика), — команд в списке нет; другой сбой
+// чтения — ошибка.
+func Allow(ok []string, cond func() bool, cmds ...string) ([]string, error) {
+	yes, err := func() (_ bool, err error) {
+		defer Recover(&err)
+		return cond(), nil
+	}()
+	if err != nil && !errors.Is(err, ErrNotFound) && !errors.Is(err, ErrNoWorkCalendar) && !ArithmeticFailed(err) {
+		return ok, err
+	}
+	if yes && err == nil {
+		ok = append(ok, cmds...)
+	}
+	return ok, nil
+}
+
 // ListLoader — связанные агрегаты (по списку id или обратная связь) для выражений; сбой чтения прерывает вычисление.
 // Каждый список читается один раз (как Loader): выражения команды видят записи такими, какими их прочли до вызовов (R29).
 func ListLoader[K any, T any](get func(k K) ([]T, error)) func(k K) []T {

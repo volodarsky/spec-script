@@ -148,12 +148,14 @@ func (s *MeterService) read(ctx context.Context, st Store, actor Actor, x *Meter
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
+	// @let room — запас до предела: 9223372036854775807 - self.reading
+	letRoom := func() int64 { return specrt.SubInt(9223372036854775807, x.Reading) }
 	// Meter.Read.@guard.delta.TooMuch: input.delta >= 0
 	if !(in.Delta >= 0) {
 		return nil, ErrTooMuch
 	}
-	// Meter.Read.@guard.TooMuch: input.delta <= (9223372036854775807 - self.reading)
-	if !(in.Delta <= specrt.SubInt(9223372036854775807, x.Reading)) {
+	// Meter.Read.@guard.TooMuch: input.delta <= room
+	if !(in.Delta <= letRoom()) {
 		return nil, ErrTooMuch
 	}
 	out := &specrt.Outcome{}

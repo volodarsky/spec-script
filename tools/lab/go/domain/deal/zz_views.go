@@ -71,7 +71,7 @@ func (s *DealService) DealStatsByLevel(ctx context.Context, actor Actor, in Deal
 			}
 			q.After = xs[len(xs)-1]
 		}
-		// сводка: lvl=a.kindRow.level, band=(a.free - self.qty) < 3 ? 'low' : 'high'
+		// сводка: lvl=a.kindRow.level, band=spare < 3 ? 'low' : 'high'
 		groups := map[string]*DealStats{}
 		var rows []*DealStats
 		avgAvgSpare := map[*DealStats]*specrt.Weighted{} // Σ(значение × вес), Σ вес по группе
@@ -83,13 +83,15 @@ func (s *DealService) DealStatsByLevel(ctx context.Context, actor Actor, in Deal
 				return err
 			}
 			_ = a
+			// @rule spare: a.free - self.qty
+			ruleSpare := func() int64 { return a.Free - x.Qty }
 			k0 := loadPoolKindRow(string(a.Kind)).Level // a.kindRow.level
 			k1 := func() string {
-				if (a.Free - x.Qty) < 3 {
+				if ruleSpare() < 3 {
 					return "low"
 				}
 				return "high"
-			}() // (a.free - self.qty) < 3 ? 'low' : 'high'
+			}() // spare < 3 ? 'low' : 'high'
 			gk := specrt.GroupKey(k0, k1)
 			r := groups[gk]
 			if r == nil {
@@ -102,13 +104,13 @@ func (s *DealService) DealStatsByLevel(ctx context.Context, actor Actor, in Deal
 			r.Deals++
 			tQty := x.Qty
 			sumQty[r].Add(int64(tQty))
-			tSpareTotal := x.Qty * (a.Free - x.Qty) // self.qty * (a.free - self.qty)
+			tSpareTotal := x.Qty * ruleSpare() // self.qty * spare
 			sumSpareTotal[r].Add(int64(tSpareTotal))
-			if (a.Free - x.Qty) < 3 { // (a.free - self.qty) < 3
+			if ruleSpare() < 3 { // spare < 3
 				r.Low++
 			}
-			tAvgSpare := a.Free - x.Qty // a.free - self.qty
-			w := x.Qty                  // вес: self.qty
+			tAvgSpare := ruleSpare() // spare
+			w := x.Qty               // вес: self.qty
 			if avgAvgSpare[r] == nil {
 				avgAvgSpare[r] = &specrt.Weighted{}
 			}
@@ -211,7 +213,7 @@ func (s *DealService) DealYear(ctx context.Context, actor Actor, in DealYearInpu
 			}
 			q.After = xs[len(xs)-1]
 		}
-		// сводка: lvl=a.kindRow.level, band=(a.free - self.qty) < 3 ? 'low' : 'high', q=quarter(day)
+		// сводка: lvl=a.kindRow.level, band=spare < 3 ? 'low' : 'high', q=quarter(day)
 		groups := map[string]*DealYearRow{}
 		var rows []*DealYearRow
 		avgAvgSpare := map[*DealYearRow]*specrt.Weighted{} // Σ(значение × вес), Σ вес по группе
@@ -229,13 +231,17 @@ func (s *DealService) DealYear(ctx context.Context, actor Actor, in DealYearInpu
 			}
 			_ = a
 			_ = extras
+			// @rule spare: a.free - self.qty
+			ruleSpare := func() int64 { return a.Free - x.Qty }
+			// @rule extrasTotal: sum(extras.map(e, e.amount))
+			ruleExtrasTotal := func() int64 { return specrt.Sum(specrt.Map(extras, func(e DealExtra) int64 { return e.Amount })) }
 			k0 := loadPoolKindRow(string(a.Kind)).Level // a.kindRow.level
 			k1 := func() string {
-				if (a.Free - x.Qty) < 3 {
+				if ruleSpare() < 3 {
 					return "low"
 				}
 				return "high"
-			}() // (a.free - self.qty) < 3 ? 'low' : 'high'
+			}() // spare < 3 ? 'low' : 'high'
 			k2v := x.Day
 			var k2 *string
 			if k2v != nil {
@@ -255,18 +261,18 @@ func (s *DealService) DealYear(ctx context.Context, actor Actor, in DealYearInpu
 			r.Deals++
 			tQty := x.Qty
 			sumQty[r].Add(int64(tQty))
-			tSpareTotal := x.Qty * (a.Free - x.Qty) // self.qty * (a.free - self.qty)
+			tSpareTotal := x.Qty * ruleSpare() // self.qty * spare
 			sumSpareTotal[r].Add(int64(tSpareTotal))
-			if (a.Free - x.Qty) < 3 { // (a.free - self.qty) < 3
+			if ruleSpare() < 3 { // spare < 3
 				r.Low++
 			}
-			tAvgSpare := a.Free - x.Qty // a.free - self.qty
-			w := x.Qty                  // вес: self.qty
+			tAvgSpare := ruleSpare() // spare
+			w := x.Qty               // вес: self.qty
 			if avgAvgSpare[r] == nil {
 				avgAvgSpare[r] = &specrt.Weighted{}
 			}
 			avgAvgSpare[r].Add(int64(int64(tAvgSpare)), int64(w))
-			tExtras := specrt.Sum(specrt.Map(extras, func(e DealExtra) int64 { return e.Amount })) // sum(extras.map(e, e.amount))
+			tExtras := ruleExtrasTotal() // extrasTotal
 			sumExtras[r].Add(int64(tExtras))
 		}
 		for r, sum := range sumQty {

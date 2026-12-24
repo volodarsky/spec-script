@@ -10,7 +10,7 @@ import (
 
 import . "specdev/vetclinic/domain/core"
 
-// ReadVaccination — чтение по id для участника: роли Owner, Receptionist, Vet, Nurse, Manager, Admin; условие: actor.role != 'Owner' || self.ownerId == actor.id.
+// ReadVaccination — чтение по id для участника: роли Owner, Receptionist, Vet, Nurse, Manager, Admin; условие: canSee.
 // Роль не та — ActorNotAllowed; условие ложно — NotFound. GetVaccination (без участника) — для impl.
 func (s *VaccinationService) ReadVaccination(ctx context.Context, actor Actor, id string) (*Vaccination, error) {
 	if !specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist, RoleVet, RoleNurse, RoleManager, RoleAdmin) {
@@ -22,7 +22,7 @@ func (s *VaccinationService) ReadVaccination(ctx context.Context, actor Actor, i
 		if x, err = st.Vaccinations().Peek(ctx, id); err != nil {
 			return err
 		}
-		// actor.role != 'Owner' || self.ownerId == actor.id
+		// canSee
 		if !((actor.Role != RoleOwner) || (x.OwnerID == actor.ID)) {
 			return specrt.ErrNotFound
 		}

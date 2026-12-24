@@ -2,7 +2,8 @@
 // Загружается один раз — при запуске node src/emit-go.ts [ir.json] [--dry].
 
 import { loadIR, agentParams, refParams, emptyRefText, type Dict } from './lib.ts';
-import { createCelGo, pascal, withInputs, goEnum, hasNotify, loaderName, type Scope, goPlural } from './cel-go.ts';
+import { createCelGo, pascal, withInputs, goEnum, hasNotify, loaderName, type NameDef, type Scope, goPlural } from './cel-go.ts';
+import { expandRules, type Rules } from './rules.ts';
 import { loadProfile, projectOf } from './rel.ts';
 import { sitesAt, expressionIndex } from './expr-scope.ts';
 import { httpRoutes, allowedEnabled } from './http.ts';
@@ -68,6 +69,25 @@ export const scopeAt = (site: string, expr: string, bind: Record<string, string>
   for (const [k, go] of Object.entries({ ...LAZY, ...bind })) if (sc[k]) sc[k] = { ...sc[k], go };
   return sc;
 };
+// Правила агрегата (@rule) — функциями с именем из модели в месте, где их выражения встречаются. scope — область места;
+// правило, которому в ней чего-то не хватает, остаётся раскрытым.
+const RULES = new Map<string, Omit<NameDef, 'scope'>[]>();
+export const ruleNames = (agg: string, scope: Scope): NameDef[] => {
+  let l = RULES.get(agg);
+  if (!l) {
+    const rules: Rules = (ir.aggregates[agg] as any).rules ?? {};
+    RULES.set(agg, l = Object.entries(rules).map(([n, r]) => ({ go: `rule${pascal(n)}`, expr: expandRules(r.expr, rules, [n]), note: `@rule ${n}${r.label ? ` — ${r.label}` : ''}: ${r.expr}` })));
+  }
+  return l.map(d => ({ ...d, scope }));
+};
+// Выражение в комментарии — как написано в модели: с именами правил, а у команды — и значений @let.
+export const writtenIn = (agg: string, e: string, c?: any): string => (c?.letSrc?.[e] ?? (ir as any).exprSrc?.[agg]?.[e] ?? e).replace(/\s*\n\s*/g, ' ');
+// Часть функции Go с именами правил: emit печатает её, объявления нужных функций встают перед ней.
+export function withRules(agg: string, sites: [site: string, expr: string][], indent: string, emit: () => string): string {
+  cg.namesFor(ruleNames(agg, Object.assign({}, ...sites.map(([site, e]) => scopeAt(site, e)))));
+  cg.letsOn(true);
+  return cg.takeNames(emit(), indent);
+}
 const boolean = (e: string, scope: Scope, assume?: string) => {
   const t = cg.translate(e, scope, undefined, assume);
   if (t.type.k !== 'bool') throw new Error(`CEL «${e}»: ожидался bool, получено ${t.type.k}`);

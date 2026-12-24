@@ -10,7 +10,7 @@ import (
 
 import . "specdev/vetclinic/domain/core"
 
-// ReadOwner — чтение по id для участника: роли Owner, Receptionist, Vet, Nurse, Manager; условие: actor.role != 'Owner' || self.id == actor.id.
+// ReadOwner — чтение по id для участника: роли Owner, Receptionist, Vet, Nurse, Manager; условие: ownRecord.
 // Роль не та — ActorNotAllowed; условие ложно — NotFound. GetOwner (без участника) — для impl.
 func (s *OwnerService) ReadOwner(ctx context.Context, actor Actor, id string) (*Owner, error) {
 	if !specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist, RoleVet, RoleNurse, RoleManager) {
@@ -22,7 +22,7 @@ func (s *OwnerService) ReadOwner(ctx context.Context, actor Actor, id string) (*
 		if x, err = st.Owners().Peek(ctx, id); err != nil {
 			return err
 		}
-		// actor.role != 'Owner' || self.id == actor.id
+		// ownRecord
 		if !((actor.Role != RoleOwner) || (x.ID == actor.ID)) {
 			return specrt.ErrNotFound
 		}
@@ -44,12 +44,14 @@ func (s *OwnerService) AllowedOwner(ctx context.Context, actor Actor, xs ...*Own
 	err := s.UOW.Do(ctx, func(st Store) error {
 		for i, x := range xs {
 			ok := []string{}
-			// UpdateContacts: actor.role != 'Owner' || self.id == actor.id
-			if specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist) && specrt.OneOf(x.Status, OwnerStatusActive, OwnerStatusBlocked) && ((actor.Role != RoleOwner) || (x.ID == actor.ID)) {
+			// @rule ownRecord: actor.role != 'Owner' || self.id == actor.id
+			ruleOwnRecord := func() bool { return (actor.Role != RoleOwner) || (x.ID == actor.ID) }
+			// UpdateContacts: ownRecord
+			if specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist) && specrt.OneOf(x.Status, OwnerStatusActive, OwnerStatusBlocked) && ruleOwnRecord() {
 				ok = append(ok, "UpdateContacts")
 			}
-			// AddPet: actor.role != 'Owner' || self.id == actor.id
-			if specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist) && specrt.OneOf(x.Status, OwnerStatusActive) && ((actor.Role != RoleOwner) || (x.ID == actor.ID)) {
+			// AddPet: ownRecord
+			if specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist) && specrt.OneOf(x.Status, OwnerStatusActive) && ruleOwnRecord() {
 				ok = append(ok, "AddPet")
 			}
 			if specrt.OneOf(actor.Role, RoleManager) && specrt.OneOf(x.Status, OwnerStatusActive) {

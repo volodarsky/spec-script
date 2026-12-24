@@ -2,7 +2,7 @@
 // страница, порядок), условие @filter в Go, порядок, страница и курсор, проекция или сводка; <Вид>All, <Вид>Count.
 // Вызывается из emit-go.ts для каждого агрегата: c — агрегат и помощники генератора.
 
-import { ir, RT, NOW_SCOPE, RET, LOAD, guarded, q, enumConst, emptyRefsGo, cg, boolExpr, negatedBoolExpr, scopeAt, EXPRS, viewReads, structFields, plural } from './go-ctx.ts';
+import { ir, RT, NOW_SCOPE, RET, LOAD, guarded, q, enumConst, emptyRefsGo, cg, boolExpr, negatedBoolExpr, scopeAt, EXPRS, viewReads, structFields, plural, withRules, writtenIn } from './go-ctx.ts';
 import { pascal, goName, calScope, type Scope } from './cel-go.ts';
 import { summaryExpressions, type Expressions } from './dependencies.ts';
 import type { DomainFiles } from './go-domain.ts';
@@ -27,6 +27,7 @@ export function emitViews(c: ViewCtx): void {
   const { define } = domain;
   const { name, a, readLoads, idArg, normalizeParams, calendarDecl, viewSql, viewSqlArgs, ID_KINDS } = c;
   const repo = (agg: string) => `st.${plural(agg)}()`;
+  const W = (e: string) => writtenIn(name, e);
   let s = '', core = '';
 
   // сводка (@groupBy, @totals) по кандидатам picked в Go: группы по ключам, итоги, строки — по ключам (пустые — в конце).
@@ -37,7 +38,7 @@ export function emitViews(c: ViewCtx): void {
     const acc = S.totals.filter((t: any) => t.fn === 'avg' || t.fn === 'avgWeighted');
     const med = S.totals.filter((t: any) => t.fn === 'median');
     const sums = S.totals.filter((t: any) => t.fn === 'sum');
-    let o = `\t\t// сводка: ${S.keys.map((k: any) => `${k.name}=${k.fn ? `${k.fn}(${k.expr ?? k.field})` : k.expr ?? k.field}`).join(', ') || 'одна группа'}\n\t\tgroups := map[string]*${RowT}{}\n\t\tvar rows []*${RowT}\n` +
+    let o = `\t\t// сводка: ${S.keys.map((k: any) => `${k.name}=${k.fn ? `${k.fn}(${k.expr ? W(k.expr) : k.field})` : k.expr ? W(k.expr) : k.field}`).join(', ') || 'одна группа'}\n\t\tgroups := map[string]*${RowT}{}\n\t\tvar rows []*${RowT}\n` +
       acc.map((t: any) => t.fn === 'avg' ? `\t\tavg${pascal(t.name)} := map[*${RowT}][]int64{} // значения для среднего по группе\n` : `\t\tavg${pascal(t.name)} := map[*${RowT}]*${RT}.Weighted{} // Σ(значение × вес), Σ вес по группе\n`).join('') +
       med.map((t: any) => `\t\tmed${pascal(t.name)} := map[*${RowT}][]int64{} // значения для медианы по группе\n`).join('') +
       sums.map((t: any) => `\t\tsum${pascal(t.name)} := map[*${RowT}]*${RT}.Total{} // сумма по группе: int64 проверяется у итога\n`).join('') +
@@ -48,14 +49,18 @@ export function emitViews(c: ViewCtx): void {
       const t = cg.translate(expr!, scopeAt(site, expr!)), base: any = t.type.k === 'ptr' ? (t.type as any).of : t.type;
       return { code: t.code, opt: t.type.k === 'ptr', ts: !!base.ts };
     };
+    const sites: [string, string][] = [...S.keys.flatMap((k: any, i: number) => (k.field ? [] : [[`${vs}.@groupBy#${i}`, k.expr]])),
+      ...S.totals.flatMap((t: any, i: number) => (['cond', 'expr', 'weight'] as const).filter(f => t[f] && !(f === 'expr' && t.field)).map(f => [`${vs}.total#${i}.${f}`, t[f]]))];
+    const head = o; o = '';
+    o = head + withRules(name, sites, '\t\t\t', () => {
     const kOpt: boolean[] = [];   // ключ может быть пустым (указатель); поле строки необязательное, а ключ нет — &значение
     S.keys.forEach((k: any, i: number) => {
       const v = value(k.field, k.expr, `${vs}.@groupBy#${i}`), deref = v.opt ? `*k${i}v` : `k${i}v`;
       kOpt[i] = v.opt;
-      if (!k.fn) { o += `\t\t\tk${i} := ${v.code}${k.expr ? ` // ${k.expr}` : ''}\n`; return; }
+      if (!k.fn) { o += `\t\t\tk${i} := ${v.code}${k.expr ? ` // ${W(k.expr)}` : ''}\n`; return; }
       const date = (d: string) => (v.ts ? `${RT}.DateOf(${d}, TimeZone)` : d);
       const cut = (d: string) => k.fn === 'day' ? d : k.fn === 'month' ? `${d}[:7]` : k.fn === 'week' ? `${RT}.ISOWeek(${d})` : k.fn === 'quarter' ? `${RT}.Quarter(${d})` : `${baseT(k.name)}(${RT}.YearOf(${d}))`;
-      o += `\t\t\tk${i}v := ${v.code}${k.expr ? ` // ${k.expr}` : ''}\n`;
+      o += `\t\t\tk${i}v := ${v.code}${k.expr ? ` // ${W(k.expr)}` : ''}\n`;
       if (v.opt) o += `\t\t\tvar k${i} *${baseT(k.name)}\n\t\t\tif k${i}v != nil {\n\t\t\t\tv := ${cut(date(deref))}\n\t\t\t\tk${i} = &v\n\t\t\t}\n`;
       else o += `\t\t\tk${i} := ${cut(date(deref))}\n`;
     });
@@ -63,7 +68,7 @@ export function emitViews(c: ViewCtx): void {
       `\t\t\t\tr = &${RowT}{${S.keys.map((k: any, i: number) => `${pascal(k.name)}: ${gt(k.name).startsWith('*') && !kOpt[i] ? `${RT}.Ptr(k${i})` : `k${i}`}`).join(', ')}}\n\t\t\t\tgroups[gk] = r\n\t\t\t\trows = append(rows, r)\n${sums.map((t: any) => `\t\t\t\tsum${pascal(t.name)}[r] = &${RT}.Total{}\n`).join('')}\t\t\t}\n`;
     for (const [ti, t] of S.totals.entries()) {
       const N = pascal(t.name), ts = `${vs}.total#${ti}`;
-      if (t.fn === 'count') { o += t.cond ? `\t\t\tif ${boolExpr(t.cond, scopeAt(`${ts}.cond`, t.cond))} { // ${t.cond}\n\t\t\t\tr.${N}++\n\t\t\t}\n` : `\t\t\tr.${N}++\n`; continue; }
+      if (t.fn === 'count') { o += t.cond ? `\t\t\tif ${boolExpr(t.cond, scopeAt(`${ts}.cond`, t.cond))} { // ${W(t.cond)}\n\t\t\t\tr.${N}++\n\t\t\t}\n` : `\t\t\tr.${N}++\n`; continue; }
       const B = baseT(t.name), x = value(t.field, t.expr, `${ts}.expr`), tv = `t${pascal(t.name)}`;
       let body: string;
       const v = x.opt ? `${B}(*${tv})` : `${B}(${tv})`;
@@ -71,14 +76,16 @@ export function emitViews(c: ViewCtx): void {
       else if (t.fn === 'median') body = `med${N}[r] = append(med${N}[r], int64(${v}))\n`;
       else if (t.fn === 'avgWeighted') {
         const w = cg.translate(t.weight, scopeAt(`${ts}.weight`, t.weight)), wopt = w.type.k === 'ptr';
-        body = `w := ${w.code} // вес: ${t.weight}\n` + (wopt ? `if w != nil {\n` : '') +
+        body = `w := ${w.code} // вес: ${W(t.weight)}\n` + (wopt ? `if w != nil {\n` : '') +
           `if avg${N}[r] == nil {\n\tavg${N}[r] = &${RT}.Weighted{}\n}\navg${N}[r].Add(int64(${v}), int64(${wopt ? '*w' : 'w'}))\n` + (wopt ? `}\n` : '');
       }
       else if (t.fn === 'sum') body = `sum${N}[r].Add(${v})\n`;
       else body = `if v := ${v}; r.${N} == nil || v ${t.fn === 'min' ? '<' : '>'} *r.${N} {\n\tr.${N} = &v\n}\n`;
-      o += `\t\t\t${tv} := ${x.code}${t.expr ? ` // ${t.expr}` : ''}\n` +
+      o += `\t\t\t${tv} := ${x.code}${t.expr ? ` // ${W(t.expr)}` : ''}\n` +
         (x.opt ? `\t\t\tif ${tv} != nil {\n${body.replace(/^(?=.)/gm, '\t\t\t\t')}\t\t\t}\n` : body.replace(/^(?=.)/gm, '\t\t\t'));
     }
+    return o;
+    });
     o += `\t\t}\n`;
     for (const t of sums) o += `\t\tfor r, sum := range sum${pascal(t.name)} {\n\t\t\tr.${pascal(t.name)} = sum.Int64()\n\t\t}\n`;
     for (const t of acc) {
@@ -111,7 +118,7 @@ export function emitViews(c: ViewCtx): void {
       `type ${define('type', `${vn}Query`)} struct {\n\tIn    ${vn}Input\n\tArgs  []any\n\tAfter *${name}\n\tLimit int\n\tExact bool\n\tSort  []${RT}.SortKey // @sortable: порядок из запроса (последний ключ — id)\n}\n\n`;
     const T = name, P = v.projection?.model ?? v.summary?.model;   // элемент результата: проекция, строка сводки или агрегат
     const R = P ?? `*${T}`;   // элемент результата: агрегат или проекция
-    s += `// ${vn} — представление: ${v.filter ?? 'все'}${v.order.length ? `; порядок: ${v.order.map((o: any) => (o.desc ? '-' : '') + o.field).join(', ')}` : ''}${P ? `; проекция ${P}` : ''}.\n`;
+    s += `// ${vn} — представление: ${v.filter ? W(v.filter) : 'все'}${v.order.length ? `; порядок: ${v.order.map((o: any) => (o.desc ? '-' : '') + o.field).join(', ')}` : ''}${P ? `; проекция ${P}` : ''}.\n`;
     const { usesCalendar: calUse, usesNow } = viewReads(name, vn);
     const PG = v.page as { size: number; max: number } | undefined, cmpFn = `cmp${vn}`;
     // порядок представления — одна функция: сортировка, курсор страницы (после какой записи)
@@ -281,7 +288,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
         } else
           s += `\t\t${goName(rn)}, err := ${repo(r.aggregate)}.Peek(ctx, ${idArg(r, src)})\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n`;
       }
-      for (const [gi, g] of (v.guards ?? []).entries()) s += `\t\t// ${g.expr}\n\t\tif ${negatedBoolExpr(g.expr, scopeAt(`${name}.${vn}.@guard#${gi}`, g.expr, lazyRels))} {\n\t\t\treturn Err${g.error}\n\t\t}\n`;
+      for (const [gi, g] of (v.guards ?? []).entries()) s += `\t\t// ${W(g.expr)}\n\t\tif ${negatedBoolExpr(g.expr, scopeAt(`${name}.${vn}.@guard#${gi}`, g.expr, lazyRels))} {\n\t\t\treturn Err${g.error}\n\t\t}\n`;
       const sqlArgs = viewSqlArgs(name, vn);
       s += sqlArgs.length ? `\t\t// значения условий для SQL (Postgres): ${sqlArgs.map(a => a.cel).join('; ')}\n` : '';
       const vf = viewSql(name, vn);
@@ -315,10 +322,12 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
         LV.prime('xs');
       const L = readLoads(v.filter ?? '', '\t\t\t\t');
       const loop = (paged: boolean) => {
-        const conds = [...(v.filter ? [boolExpr(v.filter, scopeAt(`${name}.${vn}.@filter`, v.filter))] : []), ...(paged ? [`(after == nil || ${SK ? 'cmpK' : cmpFn}(x, after) > 0)`] : [])];
-        return `\t\t\tfor _, x := range xs {\n` + (v.filter ? L.per : '') +
-          (v.filter ? `\t\t\t\t// ${v.filter}\n` : '') +
-          (conds.length ? `\t\t\t\tif ${conds.join(' && ')} {\n\t\t\t\t\tpicked = append(picked, x)\n\t\t\t\t}\n` : `\t\t\t\tpicked = append(picked, x)\n`) +
+        const named = (t: () => string) => withRules(name, [[`${name}.${vn}.@filter`, v.filter]], '\t\t\t\t', t);
+        const condsOf = () => [...(v.filter ? [boolExpr(v.filter, scopeAt(`${name}.${vn}.@filter`, v.filter))] : []), ...(paged ? [`(after == nil || ${SK ? 'cmpK' : cmpFn}(x, after) > 0)`] : [])];
+        return `\t\t\tfor _, x := range xs {\n` + (v.filter ? L.per : '') + (v.filter ? named : (t: () => string) => t())(() => {
+          const conds = condsOf();
+          return (v.filter ? `\t\t\t\t// ${W(v.filter)}\n` : '') + (conds.length ? `\t\t\t\tif ${conds.join(' && ')} {\n\t\t\t\t\tpicked = append(picked, x)\n\t\t\t\t}\n` : `\t\t\t\tpicked = append(picked, x)\n`);
+        }) +
           `\t\t\t}\n` +
           `\t\t\tif !more || len(xs) == 0${paged ? ' || len(picked) > limit' : ''} {\n\t\t\t\tbreak\n\t\t\t}\n` +
           `\t\t\tq.After = xs[len(xs)-1]\n\t\t}\n`;
@@ -343,12 +352,13 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
         // проекция: поля по агрегату после фильтра и порядка
         const pm = ir.types[P];
         const L = readLoads(Object.values(pf), '\t\t\t');
-        let body = L.per + `\t\t\tres = append(res, ${P}{\n`;
-        for (const [f, e] of Object.entries(pf)) {
-          const want = cg.fromField(pm[f]), t = cg.translate(e, scopeAt(`${name}.${vn}.@project.${f}`, e), want);
-          body += `\t\t\t\t${pascal(f)}: ${cg.toWant(t, want)}, // ${e}\n`;
-        }
-        body += `\t\t\t})\n`;
+        let body = `\t\t\tres = append(res, ${P}{\n`;
+        const site = (f: string) => `${name}.${vn}.@project.${f}`;
+        const fields = () => { for (const [f, e] of Object.entries(pf)) {
+          const want = cg.fromField(pm[f]), t = cg.translate(e, scopeAt(site(f), e), want);
+          body += `\t\t\t\t${pascal(f)}: ${cg.toWant(t, want)}, // ${W(e)}\n`;
+        } return body + `\t\t\t})\n`; };
+        body = L.per + withRules(name, Object.entries(pf).map(([f, e]) => [site(f), e]), '\t\t\t', fields);
         // проекция из одних констант не читает запись: без неиспользуемой переменной (15)
         const reads = /\bx\b/.test(body.replace(/"(?:[^"\\]|\\.)*"|`[^`]*`/g, '""').replace(/\/\/[^\n]*/g, ''));
         s += `\t\tfor ${reads ? '_, x :=' : ''} range picked {\n`.replace('for  range', 'for range') + body + `\t\t}\n`;

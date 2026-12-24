@@ -285,6 +285,9 @@ type Out = { code: string; inverted?: string; type: T; binary?: boolean; cat?: b
 // Go-имя enum: enum ролей (@by) — domain.Role (Actor — структура «кто выполняет»)
 export const goEnum = (ir: any, name: string) => (name === ir.roleEnum ? 'Role' : name);
 
+// значение с именем в Go: go — имя функции, note — комментарий к ней, always — с именем всегда (@let)
+export type NameDef = { go: string; expr: string; scope: Scope; note: string; always?: boolean };
+
 export function createCelGo(ir: any, pascal: (s: string) => string) {
   // правила типов — в общем разборе (cel-typed.ts); здесь — тип поля IR и вид кода Go
   const typedCel = createCelTyped(ir, pascal);
@@ -312,30 +315,67 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
     want?.k === 'ptr' && want.of.k !== 'json' && o.type.k !== 'ptr' && !o.nil ? `${RTP}.Ptr[${goOf(want.of)}](${o.code})` : o.code;
 
   const needs = new Set<string>();
-  // Значения команды (@let), у которых в Go есть имя: подвыражение, чей код совпал с кодом значения, печатается вызовом
-  // функции. Совпадение — по готовому коду Go: другая запись (prev вместо x) или другое сужение has() имени не получает.
-  type Named = { go: string; type: string; code: string; used: boolean };
-  let named = new Map<string, Named>(), naming = false;
-  // letsFor — значения команды; letsOn — печатать ли сейчас по именам; takeLets — кто понадобился (по порядку зависимости)
+  // Значения с именем из модели (@let, @rule): подвыражение, чей код совпал с кодом значения, печатается меткой, а
+  // takeNames заменяет метки вызовом функции или прежним кодом. Совпадение — по готовому коду Go: другая запись
+  // (prev вместо x) или другое сужение has() имени не получает.
+  // Метка — \u0001<номер><вид>(): вид p — операнд в скобках, n — отрицание.
+  type Named = NameDef & { type: string; code: string; call: boolean; binary?: boolean; inverted?: string };
+  let named = new Map<string, Named>(), names: Named[] = [], naming = false;
+  const MARK = /\u0001(\d+)([pn]?)\(\)/g;
+  // namesFor — значения места; letsOn — печатать ли сейчас по именам
   const letsOn = (on: boolean) => { naming = on; };
-  function letsFor(lets: { go: string; expr: string; scope: Scope }[]) {
-    named = new Map();
+  function namesFor(defs: NameDef[]) {
+    named = new Map(); names = [];
     letsOn(true);
     // значение, записанное через другое, раскрыто: короткие — раньше, чтобы длинное печаталось уже с их именами
-    for (const l of [...lets].sort((a, b) => a.expr.length - b.expr.length)) {
-      const { node } = typedCel.resolve(l.expr, l.scope), o = printGo(node, l.scope);
-      if (node.children.length && !['.', 'map'].includes(node.op) && o.type.k !== 'model' && !named.has(o.code)) named.set(o.code, { go: l.go, type: goOf(o.type), code: o.code, used: false });
+    for (const d of [...defs].sort((a, b) => a.expr.length - b.expr.length)) {
+      let node: TNode, o: Out;
+      // правило читает то, чего в этом месте нет (параметр другой команды, сужение has() снаружи), — без имени
+      try { node = typedCel.resolve(d.expr, d.scope).node; o = printGo(node, d.scope); } catch (e) { if (d.always) throw e; continue; }
+      if (!node.children.length || ['.', 'map'].includes(node.op) || o.type.k === 'model' || o.nil || named.has(o.code)) continue;
+      const x = { ...d, type: goOf(o.type), code: o.code, call: node.op === '?:', binary: o.binary, inverted: o.inverted };
+      named.set(o.code, x); names.push(x);
     }
-    for (const l of named.values()) l.used = false;
     letsOn(false);
   }
-  function takeLets(): Named[] {
-    const all = [...named.values()];
-    // значение нужно и тогда, когда на него ссылается только другое нужное значение
-    for (const l of [...all].reverse()) if (l.used) for (const x of all) if (x !== l && l.code.includes(`${x.go}()`)) x.used = true;
-    named = new Map();
-    return all.filter(l => l.used);
+  // Готовый текст места: метки заменены, нужные функции объявлены перед ним. Именем печатается @let и то правило,
+  // которое встречается не раз или само содержит функцию; остальные — прежним кодом. Место из нескольких частей
+  // (проверки команды, затем ветки): функция объявляется перед первой частью, которой она нужна.
+  function takeNames(place: string | string[], indent: string): string {
+    let texts = typeof place === 'string' ? [place] : place;
+    letsOn(false);
+    const kept: { d: Named; go: string }[] = [], codes = names.map(n => n.code);
+    const count = (k: number) => [...texts, ...kept.map(x => codes[names.indexOf(x.d)])].reduce((n, t) => n + [...t.matchAll(MARK)].filter(m => +m[1] === k).length, 0);
+    // от длинных к коротким: кто встречается в длинном, известно, когда решено про него самого
+    for (let k = names.length - 1; k >= 0; k--) {
+      const d = names[k], n = count(k);
+      if (!n) continue;
+      if (d.always || n > 1 || d.code.includes('func(')) { kept.unshift({ d, go: d.go }); continue; }
+      const inline = (t: string) => t.replace(MARK, (m, i, kind) => (+i !== k ? m : kind === 'n' ? d.inverted ?? `!(${codes[k]})` : kind === 'p' ? `(${codes[k]})` : codes[k]));
+      texts = texts.map(inline);
+      for (const x of kept) { const i = names.indexOf(x.d); codes[i] = inline(codes[i]); }
+    }
+    // имя занято связью или переменной лямбды — с «_»
+    const all = [...texts, ...kept.map(x => codes[names.indexOf(x.d)])].join('\n');
+    for (const x of kept) while (new RegExp(`\\b${x.go}\\b`).test(all) || kept.some(y => y !== x && y.go === x.go)) x.go += '_';
+    const call = (t: string) => t.replace(MARK, (_, i, kind) => `${kind === 'n' ? '!' : ''}${kept.find(x => x.d === names[+i])!.go}()`);
+    const uses = (t: string, d: Named) => [...t.matchAll(MARK)].some(m => names[+m[1]] === d), first = new Map<Named, number>();
+    for (const { d } of [...kept].reverse()) {
+      const at = [texts.findIndex(t => uses(t, d)), ...kept.filter(x => first.has(x.d) && uses(codes[names.indexOf(x.d)], d)).map(x => first.get(x.d)!)].filter(i => i >= 0);
+      first.set(d, Math.min(...at));
+    }
+    const decls = (i: number) => kept.filter(x => first.get(x.d) === i).map(({ d, go }) => {
+      // условное выражение — уже функция с вызовом: без вызова она и есть тело
+      const code = call(codes[names.indexOf(d)]), body = d.call && code.slice(0, -'()'.length);
+      return `${indent}// ${d.note.replace(/\s*\n\s*/g, ' ')}\n${indent}${go} := ${body || `func() ${d.type} { return ${code} }`}\n`;
+    }).join('');
+    const out = texts.map((t, i) => decls(i) + call(t)).join('');
+    named = new Map(); names = [];
+    return out;
   }
+  // имя не видно там, где переменная лямбды закрывает одноимённую связь: такой узел читает свою переменную
+  const closed = (n: TNode, own: string[] = []): boolean => n.op === 'id' && n.symbol === 'local' ? own.includes(n.name!)
+    : n.children.every((c, i) => closed(c, n.op === 'rcall' && n.local && i ? [...own, n.local.name] : own));
   // Код Go печатается по типизированному дереву общего разбора (cel-typed.ts): типы, имена, сужение has()
   // и ошибки — оттуда, здесь — только как это выглядит в Go. want — тип места (строковый литерал поля-enum —
   // значение enum), assume — условие, уже проверенное снаружи (when у @notify): has() в нём сужает значения в expr.
@@ -354,13 +394,13 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
   // locals — границы целых переменных макросов (cel-range.ts)
   function printGo(n: TNode, scope: Scope, locals: ReadonlyMap<string, Range> = new Map()): Out {
     const o = printNode(n, scope, locals), l = naming && n.children.length ? named.get(o.code) : undefined;
-    if (!l || goOf(o.type) !== l.type) return o;
-    l.used = true;
-    return { code: `${l.go}()`, type: o.type };
+    if (!l || goOf(o.type) !== l.type || !closed(n)) return o;
+    const k = names.indexOf(l);
+    return { code: `\u0001${k}()`, inverted: `\u0001${k}n()`, type: o.type, binary: o.binary };
   }
   function printNode(n: TNode, scope: Scope, locals: ReadonlyMap<string, Range>): Out {
     const p = (x: TNode) => printGo(x, scope, locals);
-    const wrap = (o: Out) => (o.binary ? `(${o.code})` : o.code);
+    const wrap = (o: Out) => (!o.binary ? o.code : /^\u0001\d+\(\)$/.test(o.code) ? o.code.replace('()', 'p()') : `(${o.code})`);
     const out = (code: string, extra: Partial<Out> = {}): Out => ({ code, type: n.type, ...extra });
     const c = n.children;
     // Запись связи в Go — указатель (загрузчик *T, связь команды — *T), а значение записи в списке и результат
@@ -417,7 +457,10 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
       case '?:': {
         // необязательный результат: обычное значение ветки — указателем; null — nil
         const branch = (x: TNode) => toWant(value(x), n.type);
-        return out(`func() ${goOf(n.type)} { if ${p(c[0]).code} { return ${branch(c[1])} }; return ${branch(c[2])} }()`);
+        // ветка — тоже условие того же типа: его условия — подряд в этой же функции (a ? … : b ? … : c)
+        const head = `func() ${goOf(n.type)} { `, tail = ' }()';
+        const body = (x: TNode) => { const code = branch(x); return x.op === '?:' && code.startsWith(head) ? code.slice(head.length, -tail.length) : `return ${code}`; };
+        return out(`${head}if ${p(c[0]).code} { ${body(c[1])} }; ${body(c[2])}${tail}`);
       }
       case 'list': {
         const of = (n.type as any).of as T;
@@ -494,7 +537,7 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
   // может ли вычисление отказать из-за арифметики: по частям условия, соединённым && (порядок — как в тексте)
   const conjuncts = (n: TNode): TNode[] => (n.op === '&&' ? n.children.flatMap(conjuncts) : [n]);
   const failing = (expr: string, scope: Scope): boolean[] => conjuncts(typedCel.resolve(expr, scope).node).map(n => ranges.fails(n));
-  return { translate, failing, derivedFails: ranges.derivedFails, fromField, derivedType: typedCel.derivedType, goOf, toWant, takeNeeds, letsFor, letsOn, takeLets };
+  return { translate, failing, derivedFails: ranges.derivedFails, fromField, derivedType: typedCel.derivedType, goOf, toWant, takeNeeds, namesFor, letsOn, takeNames };
 }
 
 // Имя хранилища агрегата в Go: Invoices, DictCurrencies (согласная + y -> ies); остальное — просто s (как было: имена — часть кода impl/).

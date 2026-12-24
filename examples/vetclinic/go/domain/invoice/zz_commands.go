@@ -85,7 +85,7 @@ func (s *InvoiceService) pay(ctx context.Context, st Store, actor Actor, x *Invo
 	if !(in.Amount >= 1) {
 		return nil, ErrAmountInvalid
 	}
-	// Invoice.Pay.@guard.NotClinicStaff: actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+	// Invoice.Pay.@guard.NotClinicStaff: clinicDesk
 	if !(slices.Contains(clinic().ReceptionistIds, actor.ID) || slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
@@ -93,7 +93,7 @@ func (s *InvoiceService) pay(ctx context.Context, st Store, actor Actor, x *Invo
 	if !(in.Method != PaymentMethodInsurance) {
 		return nil, ErrUseInsurancePayment
 	}
-	// Invoice.Pay.@guard.Overpayment: self.paid + input.amount <= self.total + 10000
+	// Invoice.Pay.@guard.Overpayment: withinChange
 	if !((x.Paid + in.Amount) <= (x.Total + 10000)) {
 		return nil, ErrOverpayment
 	}
@@ -101,15 +101,17 @@ func (s *InvoiceService) pay(ctx context.Context, st Store, actor Actor, x *Invo
 	var created []func() error
 
 	prev := specrt.Clone(x) // до команды: self в @ensures
+	// @rule coversRest: self.paid + input.amount >= self.total
+	ruleCoversRest := func() bool { return (x.Paid + in.Amount) >= x.Total }
 	// @let accepted — принятая сумма, коп.: coversRest ? self.remaining : input.amount
 	letAccepted := func() int64 {
-		if (x.Paid + in.Amount) >= x.Total {
+		if ruleCoversRest() {
 			return x.Remaining()
 		}
 		return in.Amount
 	}
 	switch {
-	case (x.Paid + in.Amount) >= x.Total: // self.paid + input.amount >= self.total
+	case ruleCoversRest(): // coversRest
 		var setPaid int64 = x.Paid + letAccepted()                                                                                       // paid = self.paid + accepted
 		var setPayments []Payment = specrt.Concat(x.Payments, []Payment{Payment{Method: in.Method, Amount: letAccepted(), PaidAt: now}}) // payments = self.payments + [{'method': input.method, 'amount': accepted, 'paidAt': now}]
 		var evPaymentReceived_amount int64 = letAccepted()                                                                               // PaymentReceived.amount = accepted
@@ -149,7 +151,7 @@ func (s *InvoiceService) pay(ctx context.Context, st Store, actor Actor, x *Invo
 	if err := CheckInvoice(x); err != nil {
 		return nil, err
 	}
-	// @ensures payment-recorded: result.paid == self.paid + ((self.paid + input.amount >= self.total) ? self.remaining : input.amount)
+	// @ensures payment-recorded: result.paid == self.paid + accepted
 	if !(x.Paid == (prev.Paid + func() int64 {
 		if (prev.Paid + in.Amount) >= prev.Total {
 			return prev.Remaining()
@@ -242,7 +244,7 @@ func (s *InvoiceService) payByInsurance(ctx context.Context, st Store, actor Act
 	if !(in.Amount >= 1) {
 		return nil, ErrAmountInvalid
 	}
-	// Invoice.PayByInsurance.@guard.NotClinicStaff: actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+	// Invoice.PayByInsurance.@guard.NotClinicStaff: clinicDesk
 	if !(slices.Contains(clinic().ReceptionistIds, actor.ID) || slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
@@ -381,7 +383,7 @@ func (s *InvoiceService) cancelInvoice(ctx context.Context, st Store, actor Acto
 	if !(int64(utf8.RuneCountInString(in.Reason)) > 0) {
 		return nil, ErrReasonEmpty
 	}
-	// Invoice.CancelInvoice.@guard.NotClinicStaff: actor.id in clinic.managerIds
+	// Invoice.CancelInvoice.@guard.NotClinicStaff: clinicManager
 	if !(slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}
@@ -468,7 +470,7 @@ func (s *InvoiceService) refund(ctx context.Context, st Store, actor Actor, x *I
 	if !(int64(utf8.RuneCountInString(in.Reason)) > 0) {
 		return nil, ErrReasonEmpty
 	}
-	// Invoice.Refund.@guard.NotClinicStaff: actor.id in clinic.managerIds
+	// Invoice.Refund.@guard.NotClinicStaff: clinicManager
 	if !(slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
 	}

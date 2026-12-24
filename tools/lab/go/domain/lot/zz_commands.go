@@ -93,7 +93,7 @@ func (s *LotService) createLot(ctx context.Context, st Store, actor Actor, in Cr
 	if err := CheckLot(x); err != nil {
 		return nil, err
 	}
-	// @ensures tons-from-input: result.tons == (input.wagons * input.norm) && result.status == 'Open'
+	// @ensures tons-from-input: result.tons == weight && result.status == 'Open'
 	if !((x.Tons == specrt.MulInt(in.Wagons, in.Norm)) && (x.Status == LotStatusOpen)) {
 		return nil, &specrt.EnsuresError{Aggregate: "Lot", Command: "CreateLot", ID: "tons-from-input"}
 	}
@@ -239,8 +239,10 @@ func (s *LotService) ship(ctx context.Context, st Store, actor Actor, x *Lot, in
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// Lot.Ship.@guard.TooLight: self.tons >= input.minTons
-	if !(x.Tons >= in.MinTons) {
+	// @let enough — партия не легче заданного: self.tons >= input.minTons
+	letEnough := func() bool { return x.Tons >= in.MinTons }
+	// Lot.Ship.@guard.TooLight: enough
+	if !letEnough() {
 		return nil, ErrTooLight
 	}
 	out := &specrt.Outcome{}

@@ -258,7 +258,7 @@ func (s *ClinicService) assignStaff(ctx context.Context, st Store, actor Actor, 
 	if !(staff().Status == StaffStatusActive) {
 		return nil, ErrStaffNotActive
 	}
-	// Clinic.AssignStaff.@guard.AlreadyOnStaff: !(input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds)
+	// Clinic.AssignStaff.@guard.AlreadyOnStaff: !onStaff
 	if ((slices.Contains(x.VetIds, in.StaffID) || slices.Contains(x.NurseIds, in.StaffID)) || slices.Contains(x.ReceptionistIds, in.StaffID)) || slices.Contains(x.ManagerIds, in.StaffID) {
 		return nil, ErrAlreadyOnStaff
 	}
@@ -358,7 +358,7 @@ func (s *ClinicService) unassignStaff(ctx context.Context, st Store, actor Actor
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// Clinic.UnassignStaff.@guard.NotOnStaff: input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds
+	// Clinic.UnassignStaff.@guard.NotOnStaff: onStaff
 	if !(((slices.Contains(x.VetIds, in.StaffID) || slices.Contains(x.NurseIds, in.StaffID)) || slices.Contains(x.ReceptionistIds, in.StaffID)) || slices.Contains(x.ManagerIds, in.StaffID)) {
 		return nil, ErrNotOnStaff
 	}
