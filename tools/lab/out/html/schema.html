@@ -126,6 +126,7 @@ hr{border:0;border-top:1px solid var(--book-line);margin:2em 0}
 .er-t details{font-size:13px;margin:4px 0}.er-t details p{margin:4px 0 0}.er-t li:target{background:var(--book-cur)}.er-t h5{margin:0 0 6px}.er-t ul{margin:0;padding-left:16px;font-size:13px}.er-t p{margin:6px 0 0;font-size:13px}.er-t:target{outline:2px solid var(--book-link, #3b82f6)}
 
 [hidden]{display:none!important}
+@media (scripting:none){details:has(:target)::details-content{content-visibility:visible;block-size:auto}}
 body{font:16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
 main{width:100%;margin-inline:auto;padding:36px 5% 90px}
 aside{padding:22px 18px;font-size:14px}
