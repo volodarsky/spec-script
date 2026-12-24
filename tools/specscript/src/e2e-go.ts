@@ -556,7 +556,12 @@ func run() error {
         _ = enc.Encode(map[string]string{"problems": problems.String()})
         continue
       }
-      if m.Crash { crash() }
+      if m.Crash { // сначала ответ: доставка завершит процесс, и ответа прогон уже не получил бы
+        _ = enc.Encode(map[string]bool{"ok": true})
+        crash()
+        relay(true)
+        continue
+      }
       if m.Relay != nil { relay(*m.Relay) }
       _ = enc.Encode(map[string]bool{"ok": true})
     }

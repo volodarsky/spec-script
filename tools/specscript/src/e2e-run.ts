@@ -315,7 +315,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     await env.server!.ask({ At: at });
     await command();
     const events = await outbox(), body = (m: Dict) => JSON.stringify([m.topic, m.key, m.value], (_, v) => typeof v === 'bigint' ? String(v) : v);
-    await env.server!.ask({ Crash: true, Relay: true });
+    await env.server!.ask({ Crash: true });
     await env.crashed();
     const kept = (await outbox()).length;
     await env.restart(); await deliver();

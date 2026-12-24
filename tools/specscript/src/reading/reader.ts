@@ -347,8 +347,10 @@ export const VIEW_JS = `
   });
 }`;
 
+// scripting: none — после «назад» Chrome не всегда раскрывает блок, где цель адреса; со скриптом страница раскрывает его сама
 export const READER_CSS = `
 [hidden]{display:none!important}
+@media (scripting:none){details:has(:target)::details-content{content-visibility:visible;block-size:auto}}
 body{font:16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
 main{width:100%;margin-inline:auto;padding:36px 5% 90px}
 aside{padding:22px 18px;font-size:14px}

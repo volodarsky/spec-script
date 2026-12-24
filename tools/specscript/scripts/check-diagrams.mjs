@@ -425,9 +425,13 @@ async function checkBook() {
     await lane.locator('.witness a[href="scenarios.html#sc-inv-pay-flow.3"]').click();
     assert.ok(reader.url().endsWith('scenarios.html#sc-inv-pay-flow.3'));
     await visible(reader.locator('.step:target'));
+    // медленный процессор: без JavaScript Chrome тогда не раскрывает блок после «назад» — это делают стили
+    const cpu = reader === plain && await reader.context().newCDPSession(reader);
+    if (cpu) await cpu.send('Emulation.setCPUThrottlingRate', { rate: 6 });
     await reader.goBack();
     assert.ok(reader.url().endsWith('model.html#fsm-Invoice-edge-5'));
     await visible(reader.locator('#fsm-Invoice-edge-5'));
+    if (cpu) await cpu.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     assert.ok(await reader.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
   // Колонка на схеме: кто её использует; без JavaScript — ссылка на ту же запись в списке таблиц
