@@ -67,6 +67,13 @@ function form(a){
 const table=(title,lines,was)=>el('table',{},el('caption',{textContent:title}),...(was?[el('tr',{},el('th',{textContent:'Поле'}),el('th',{textContent:'Было'}),el('th',{textContent:'Стало'}))]:[]),
   ...lines.map(l=>el('tr',{},el('td',{textContent:l.label}),was?el('td',{textContent:l.before}):undefined,el('td',{textContent:l.after}))));
 const part=(title,...kids)=>kids.length?[el('h3',{textContent:title}),...kids]:[];
+const KINDS={command:'команда',status:'статус',guard:'проверка',branch:'ветка',write:'запись',create:'создание',event:'событие',commit:'зафиксировано',rollback:'откат'};
+// запись, созданное и событие — намерение внутри транзакции: сохранено, только если в конце «зафиксировано»
+const trace=t=>{const undone=t[t.length-1].kind==='rollback';return el('ol',{className:'trace'},...t.map(x=>{
+  const no=x.ok===false&&x.kind!=='branch',gone=undone&&['write','create','event'].includes(x.kind);
+  const li=el('li',{},el('span',{className:no||x.kind==='rollback'?'no':x.ok||x.kind==='commit'?'ok':'',textContent:KINDS[x.kind]+' '}),...(x.kind==='commit'||x.kind==='rollback'?[]:[el('code',{textContent:x.at})]),
+    el('span',{className:'muted',textContent:(x.label?' '+x.label:'')+(x.kind==='branch'?(x.ok?' — выбрана':' — не подошла'):no?' — отказ'+(x.error?' '+x.error:''):gone?' — не сохранено':'')+(x.source&&x.kind==='guard'?' · '+x.source:'')}));
+  li.style.marginLeft=x.depth*1.25+'rem';return li;}));};
 function show(r){
   const o=$('outcome');o.className=r.outcome.kind==='done'?'done':'bad';
   o.textContent={done:'',refused:'Отказ: ',violation:'Нарушена гарантия модели: ',undecided:'',invalid:'Не вычислено: '}[r.outcome.kind]+r.outcome.text+(r.outcome.nested?' — отказала вызванная команда':'');
@@ -76,6 +83,7 @@ function show(r){
     ...part('Шаги до команды',...r.earlier.map(s=>el('p',{className:'muted',textContent:s.step+'. '+s.command+' — '+s.outcome}))),
     ...part('Проверки по порядку',...(r.checks.length?[el('ul',{},...r.checks.map(c=>el('li',{},el('span',{className:c.ok?'ok':'no',textContent:c.ok?'✓ пройдена ':'✕ отказ '}),el('code',{textContent:c.text}),el('div',{className:'muted',textContent:[c.error,c.address,c.source].filter(Boolean).join(' · ')}))))]:[])),
     ...part('Выбранные ветки и вложенные вызовы',...(r.branches.length?[el('ul',{},...r.branches.map(b=>{const li=el('li',{},el('span',{textContent:b.creates?b.label+' создаёт — '+b.creates:b.label+(b.from||b.to?': '+[b.from,b.to||b.from].filter(Boolean).join(' → '):'')}),el('div',{className:'muted'},b.when?el('code',{textContent:b.when}):'без условия'));li.style.paddingLeft=b.depth*20+'px';return li;}))]:[])),
+    ...part('Ход исполнения',...(r.trace.length?[trace(r.trace)]:[])),
     ...part('Изменились записи',...r.changes.map(c=>table(c.record,c.lines,true))),
     ...part('Созданы записи',...r.created.map(c=>table(c.record,c.lines))),
     ...part('События (не публикуются)',...r.events.map(e=>table(e.label===e.name?e.name:e.label+' · '+e.name,e.lines))),

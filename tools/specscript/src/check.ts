@@ -18,6 +18,7 @@ import { unknownExpectationKeys, unchangedProblems } from './expectations.ts';
 import { createSimulator, settle, violationText, violationGo, type CheckHit, type Fact, type Outcome, type Step, type Trace, type World } from './simulator/simulator.ts';
 import { coverage } from './coverage/coverage.ts';
 import { remarks } from './coverage/remarks.ts';
+import { closed, type TraceNode } from './trace.ts';
 import { observer, watchingOf, type Seen } from './coverage/conditions.ts';
 import { checkCoverage, checksText, type CheckCoverage, type CheckHits } from './coverage/checks.ts';
 import { loadProperties } from './properties.ts';
@@ -105,7 +106,7 @@ export function loadScenarioSet(report: Report, paths: string[] = [], ir?: IR, t
 
 // Как получен шаг трассы (play): записи до него, достигнутые проверки, выбранные ветки. Отдельно от Step — его сравнивают
 // parity и diff; before — вычисляется по запросу: поиску и сверке он не нужен.
-export type StepDetail = { before: () => World; checks: CheckHit[]; facts: Fact[]; nested: boolean };
+export type StepDetail = { before: () => World; checks: CheckHit[]; facts: Fact[]; nested: boolean; trace: TraceNode[] };
 export const stepDetail = new WeakMap<Step, StepDetail>();
 // На уровне модуля, а не внутри check: замыкание, созданное там, держит весь прогон — симулятор с разобранной моделью.
 // Шаг хранят долго (parity и explore --go — до конца команды), и на тысяче сценариев память кончалась (#9).
@@ -505,7 +506,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   let pendingHits: LocatedHit[] = [];
   let pendingLooks: Omit<Seen, 'scenario'>[] = [];   // исходы условий (onLook) — так же, после всех ожиданий
   let role: string | undefined;
-  const resetChecks = (by?: string) => { sim.takeChecks(); pendingLooks = []; role = by; };
+  const resetChecks = (by?: string) => { sim.takeChecks(); sim.takeTrace(); pendingLooks = []; role = by; };
   const watching = watchingOf(ir);
   if (watching) sim.watch(watching);
   if (onLook) sim.watch(observer(ir, l => pendingLooks.push({ ...l, ...(role ? { role } : {}) })));
@@ -741,7 +742,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         if (targetId) trace.initial = withDerived(agg, world[type][targetId]);
         for (const args of trace.args) {
           const mark = sim.issueMark(), was = current, known = [...refs];
-          sim.takeChecks();
+          sim.takeChecks(); sim.takeTrace();
           const out = settle(ir, execute(current, args));
           const checks = sim.takeChecks();
           if (out.kind !== 'done') sim.burn(mark);   // откат: выданные id в Go не возвращаются
@@ -777,7 +778,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
               if (bad.length) step.violation = `${t}.${bad[0].id}`;
             }
           }
-          stepDetail.set(step, { checks, facts: out.kind === 'done' ? out.facts : [], nested: out.kind === 'refused' && !!out.nested, before: recordsBefore(ir, was, known) });
+          stepDetail.set(step, { checks, facts: out.kind === 'done' ? out.facts : [], nested: out.kind === 'refused' && !!out.nested, trace: closed(sim.takeTrace(), out.kind === 'done'), before: recordsBefore(ir, was, known) });
           trace.steps.push(step);
         }
         if (STEP.world) STEP.after = current;   // шаг: следующий — на мире после этого (отказ — прежний)

@@ -1,6 +1,7 @@
 // Симулятор модели: мир сценария из given, исполнение команды с откатом,
 // уведомления, запросы к представлениям, сводки и чтение по id — как в Go.
 // Проверку сценариев (then, покрытие) делает check.ts.
+import { tracer } from '../trace.ts';
 import { loadProfile, buildRel, extraReserved } from '../rel.ts';
 import {
   cel, modelValues, transitionSources, givenProblems, instantiate, decide, branchesOf, createsOf, intRange, NORMALIZE, setJsonFields, dateOf,
@@ -372,6 +373,8 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     return ok;
   };
   const watch = (f: typeof WATCH) => { WATCH = f; };
+  // трасса последней операции (trace.ts): дерево решений и намерений; забирает takeTrace
+  const TRACE = tracer();
   const takeChecks = () => { const h = HITS; HITS = []; return h; };
   // внешнее правило: аргументы вычисляются, как в Go (связь без записи — NotFound), результат — из сценария
   const guardOk = (expr: string, c: Dict) => {
@@ -453,7 +456,12 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   const stopped = (sub: Outcome) => 'world' in sub && (!!sub.invalid || (sub.broken ?? []).some(b => !opaqueBroken(b)));
   // id создаваемых, выданные до вызовов (R03): вложенная команда не выдаёт их повторно, как генератор id в Go
   const PENDING: { type: string; id: string }[] = [];
-  function run(world: World, type: string, id: string | undefined, cmdName: string, args: Dict, actor: Dict = { id: '', role: 'System' }): Outcome {
+  // чем кончилась команда — для трассы: отказ, нарушенная гарантия или «не решено»
+  const failure = (o: Outcome): string | undefined => 'error' in o ? o.error : 'undecided' in o ? o.undecided
+    : o.invalid ? `${o.invalid.aggregate}.${o.invalid.invariant}` : (o.broken ?? []).find(b => !opaqueBroken(b));
+  const run = (world: World, type: string, id: string | undefined, cmdName: string, args: Dict, actor: Dict = { id: '', role: 'System' }): Outcome =>
+    TRACE.within(`${type}.${cmdName}`, () => attempt(world, type, id, cmdName, args, actor), failure);
+  function attempt(world: World, type: string, id: string | undefined, cmdName: string, args: Dict, actor: Dict): Outcome {
     calendarFrom(world);
     const mark = PENDING.length, at = { ruled: false };
     // отказ после правил команды, у которого нет другой причины: связанной записи или календаря не нашлось
@@ -528,12 +536,13 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       case 'status': {
         const d = decide(agg, state[agg.stateField], cmdName);
         if (d.kind === 'undecided') return { undecided: `${type}.${state[agg.stateField]} × ${cmdName}` };
+        TRACE.add('status', `${type}.${state[agg.stateField]}`, d.kind === 'transition' ? { ok: true } : { ok: false, error: d.error });
         if (d.kind !== 'transition') return { error: d.error, refusedCell: `${type}|${state[agg.stateField]}×${cmdName}` };
         break;
       }
       case 'guard': {
         const g = cmd.guards![o.index!];
-        if (!hit(`${op}.@guard#${o.index}`, watched(`${op}.@guard#${o.index}`, context(), c => guardOk(g.expr, c)))) return { error: g.error };
+        if (!TRACE.decide('guard', `${op}.@guard#${o.index}`, hit(`${op}.@guard#${o.index}`, watched(`${op}.@guard#${o.index}`, context(), c => guardOk(g.expr, c))), g.error)) return { error: g.error };
         break;
       }
       case 'factory-id': {
@@ -544,7 +553,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       }
       case 'branch': {
         const cx = context();
-        bi = branchesOf(cmd).findIndex((b, i) => watched(`${op}#${i}`, cx, c => !b.when || cel(b.when, c)));
+        bi = branchesOf(cmd).findIndex((b, i) => TRACE.decide('branch', `${op}#${i}`, watched(`${op}#${i}`, cx, c => !b.when || cel(b.when, c))));
         if (bi < 0) return { error: `ни одна ветка ${cmdName} не подошла` };
         break;
       }
@@ -749,6 +758,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           // события — по порядку плана: свои (явные поля — посчитанные до команды, остальные — по записи после команды),
           // затем о созданных; по записи в памяти, как в Go (хранится — как прочитает хранилище, R42)
           const t = o.writes as Extract<Target, { to: 'events' }>;
+          for (const e of [...t.own, ...t.about.filter(x => made[x.index]).map(x => x.event)]) TRACE.add('event', e);
           for (const e of t.own) events.push({ name: e, data: eventData(e, type, cmd, me, cx.input, evFields[e] ?? {}) });
           for (const x of t.about) { const m = made[x.index]; if (m) events.push({ name: x.event, data: eventData(x.event, m.type, cmd, m.state, cx.input) }); }
           break;
@@ -787,6 +797,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
             if (ue) return { error: ue, data: true }; }
           // запись: хранится — как прочитает хранилище (R42); у фабрики новый агрегат остаётся в мире для её вызовов
           next[type][id!] = me = stored(agg, me);
+          TRACE.add(factory ? 'create' : 'write', type);
           break;
         case 'invoke': { if (o.branch !== bi) break; const r = invoke(o); if (r) return r; break; }
         case 'save-created':
@@ -799,6 +810,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
             const ue = uniqueAt(m.type, st, [...Object.values(next[m.type] ?? {}), ...written.map(x => x.state)]);
             if (ue) return { error: ue, data: true };
             savedNow.push({ type: m.type, state: st });
+            TRACE.add('create', m.type);
           }
           for (const [k, at] of slots) created[at] = { type: made[k]!.type, state: stored(ir.aggregates[made[k]!.type], made[k]!.state) };
           break;
@@ -1092,6 +1104,6 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
 
   return {
     kinds: KINDS, prefix: PREFIX, asWritten, refType, reservedIn, reservedText, violated, reachable, zeroState, withDerived,
-    buildWorld, run, notesOf, runQuery, read, holds, begin, at, issueMark, burn, burned: (t: string) => BURNED[t] ?? [], rules: () => RULES, takeChecks, watch,
+    buildWorld, run, notesOf, runQuery, read, holds, begin, at, issueMark, burn, burned: (t: string) => BURNED[t] ?? [], rules: () => RULES, takeChecks, takeTrace: TRACE.take, watch,
   };
 }

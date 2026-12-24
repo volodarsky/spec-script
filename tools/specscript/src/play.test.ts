@@ -30,7 +30,7 @@ for (const dir of ['../../../examples/vetclinic', '../../lab']) test(`play: бе
   assert.deepEqual(evidence.failed, []);
   assert.ok(play.items.length > 20);
   const checks = new Set(evidence.checks.flatMap(c => [...c.passed.map(s => `${c.id}|true|${s}`), ...c.refused.map(s => `${c.id}|false|${s}`)]));
-  const seen = new Set<string>();
+  const seen = new Set<string>(), idle: string[] = [];   // idle — отказ до начала команды
   for (const item of play.items) {
     const where = `${item.scenario}${item.step ? ` шаг ${item.step}` : ''}`, r = play.run(item);
     assert.equal(r.edited, false, where);
@@ -42,6 +42,19 @@ for (const dir of ['../../../examples/vetclinic', '../../lab']) test(`play: бе
     const facts = evidence.facts.filter(f => f.scenario === item.scenario && f.step === item.step);
     assert.deepEqual(r.branches.map(b => [b.command, b.branch, b.depth, !!b.creates]), facts.map(f => [`${f.aggregate}.${f.command}`, f.branch, f.depth, f.kind === 'creates']), where);
     for (const c of r.checks) { const k = `${c.id}|${c.ok}|${item.scenario}`; assert.ok(checks.has(k), `${where}: ${k}`); seen.add(k); }
+    // трасса: те же проверки в том же порядке, выбранные ветки, вложенность; фиксация — только у выполненной
+    const t = r.trace;
+    if (!t.length) idle.push(`${where}: ${act.error}`);
+    else {
+      const last = t.at(-1)!;
+      assert.deepEqual(t.filter(x => x.kind === 'guard').map(x => [x.at, x.ok]), r.checks.map(c => [c.address, c.ok]), where);
+      if (!act.error) assert.equal(t.filter(x => x.kind === 'branch' && x.ok).length, facts.filter(f => f.kind !== 'creates').length, where);
+      assert.deepEqual([t[0].kind, t[0].at, t[0].ok, t[0].error], ['command', item.command, !act.error, act.error], where);
+      assert.deepEqual([last.kind, last.depth], [act.error ? 'rollback' : 'commit', 0], where);
+      assert.deepEqual(t.map(x => x.n), t.map((_, i) => i + 1), where);
+      assert.ok(t.slice(1, -1).every(x => t[x.in! - 1]?.kind === 'command' && x.in! < x.n), where);
+      if (!act.error) assert.deepEqual(t.filter(x => x.kind === 'event').map(x => x.at).sort(), r.events.map(e => e.name).sort(), where);
+    }
     const events = item.sc.then as any;
     if (!act.error && events.events) assert.deepEqual(r.events.map(e => e.name).sort(), events.events.map((e: any) => e.name).sort(), where);
     const d = play.describe(item);
@@ -50,9 +63,22 @@ for (const dir of ['../../../examples/vetclinic', '../../lab']) test(`play: бе
     const args = Object.fromEntries(d.params.map(p => [p.key, p.value]));
     assert.deepEqual(play.run(item, { args }).outcome, r.outcome, where);
   }
+  assert.deepEqual(idle, dir.endsWith('lab') ? [] : ['clinic/receptionist-cannot: ActorNotAllowed']);
   // проверки команд, которых страница не показала, — нет: набор тот же, что у check (чтения и запросы — не действия)
   const commands = evidence.checks.filter(c => c.command).flatMap(c => [...c.passed.map(s => `${c.id}|true|${s}`), ...c.refused.map(s => `${c.id}|false|${s}`)]);
   assert.deepEqual(commands.filter(k => !seen.has(k)), []);
+});
+
+test('трасса: место отказа, вложенная команда и откат; значений и id в ней нет', () => {
+  const { play } = project('../../../examples/vetclinic');
+  const brief = (id: string) => play.run(pick(play, id)).trace.map(x => `${' '.repeat(x.depth)}${x.kind} ${x.at}${x.ok === false ? ` ✕${x.error ?? ''}` : ''}`);
+  assert.deepEqual(brief('inv/pay-zero'), ['command Invoice.Pay ✕AmountInvalid', ' status Invoice.Issued', ' guard Invoice.Pay.@guard.amount.AmountInvalid ✕AmountInvalid', 'rollback Invoice.Pay']);
+  assert.deepEqual(brief('visit/complete').slice(5), [' command Appointment.CompleteVisit', '  status Appointment.CheckedIn', '  branch Appointment.CompleteVisit.@branch.else', '  write Appointment',
+    ' event VisitCompleted', ' event InvoiceIssued', ' create Invoice', ' write Visit', 'commit Visit.Complete']);
+  const secret = 'секрет-9f3', item = play.items.find(i => i.command === 'Owner.UpdateContacts' && !('error' in i.sc.then))!, r = play.run(item, { args: { name: secret } });
+  assert.equal(r.outcome.kind, 'done');
+  assert.ok(JSON.stringify(r.changes).includes(secret));
+  assert.ok(!JSON.stringify(r.trace).includes(secret));
 });
 
 test('play: правки входа, роли, участника и записей; исходное действие не меняется', () => {

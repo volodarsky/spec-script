@@ -18,7 +18,9 @@ import { PAGE } from './play-page.ts';
 import { errorText, paramLabel } from './reading/card.ts';
 import { derivedType, normalized, scenarioId, useIdNotation } from './reading/facts.ts';
 import { loadProfile } from './rel.ts';
+import { siteAddresses } from './addresses.ts';
 import { scaledValue } from './scale.ts';
+import { addressed, type TraceNode } from './trace.ts';
 import type { Fact, Step, World } from './simulator/simulator.ts';
 
 const IR_PATH = 'out/model.ir.json';
@@ -34,6 +36,7 @@ export type Played = {
   branches: { command: string; label: string; branch: number; when?: string; from?: string; to?: string; depth: number; creates?: string }[];
   changes: { record: string; lines: Line[] }[]; created: { record: string; lines: Line[] }[];
   events: { name: string; label: string; lines: Line[] }[]; notified: { to: string; text: string }[]; withdrawn: string[];
+  trace: (TraceNode & { depth: number; label?: string; source?: string })[];
   shown: Record<string, string>;
 };
 export class EditError extends Error {}
@@ -169,9 +172,21 @@ export function createPlay(ir: IR, files: LoadedScenarios[], tz = 'UTC') {
       : { ...base, ...(f.kind === 'transition' ? { from: state(f.aggregate, f.from) } : {}), ...(f.to ? { to: state(f.aggregate, f.to) } : {}) };
   };
 
+  // трасса для чтения: адрес, подпись, глубина вложенности и место в модели
+  const traceOf = (nodes: TraceNode[]): Played['trace'] => {
+    address ??= siteAddresses(ir);
+    const depth = (x: TraceNode): number => (x.in ? depth(nodes[x.in - 1]) + 1 : 0);
+    return addressed(nodes, address).map((x, i) => {
+      const [t, c] = nodes[i].at.split(/[.#]/), at = checkOf(nodes[i].at)?.location ?? (c && x.kind !== 'status' ? ir.commandSources?.[`${t}.${c}`]?.declaration : undefined);
+      const label = x.kind === 'status' ? labelOf(ir, `${(ir.aggregates[t].fields[ir.aggregates[t].stateField] as any)?.enum}.${c}`, c) : x.kind === 'guard' || x.kind === 'branch' ? undefined : name(nodes[i].at);
+      return { ...x, depth: depth(x), ...(label && label !== x.at ? { label } : {}), ...(at ? { source: `${at.file}:${at.line}` } : {}) };
+    });
+  };
+  let address: ReadonlyMap<string, string> | undefined;
+
   function run(item: Item, e: Edits = {}): Played {
     const { sc, shown } = edit(item, e);
-    const res: Played = { outcome: { kind: 'invalid', text: '' }, edited: !isDeepStrictEqual({ w: sc.when, g: sc.given }, { w: item.sc.when, g: item.sc.given }), earlier: [], checks: [], branches: [], changes: [], created: [], events: [], notified: [], withdrawn: [], shown };
+    const res: Played = { outcome: { kind: 'invalid', text: '' }, edited: !isDeepStrictEqual({ w: sc.when, g: sc.given }, { w: item.sc.when, g: item.sc.given }), earlier: [], trace: [], checks: [], branches: [], changes: [], created: [], events: [], notified: [], withdrawn: [], shown };
     if (item.problem) { res.outcome.text = item.problem; return res; }
     const earlier = (list: Step[]) => { res.earlier = list.slice(0, item.prefix.length).map((st, i) => ({ step: item.prefix[i].step! + 1, command: name(`${ownerOf(ir, item.prefix[i].command)}.${item.prefix[i].command}`), outcome: outcomeOf(st).text })); };
     let done: Step[];
@@ -187,6 +202,7 @@ export function createPlay(ir: IR, files: LoadedScenarios[], tz = 'UTC') {
     res.outcome = outcomeOf(st);
     res.checks = d.checks.map(h => { const c = checkOf(h.id); return { id: h.id, address: c?.address ?? h.id, ok: h.ok, error: c ? refusal(c.error) : '', text: c?.written ?? '', ...(c?.location ? { source: `${c.location.file}:${c.location.line}` } : {}) }; });
     res.branches = d.facts.map(branchOf);
+    res.trace = traceOf(d.trace);
     for (const [t, byId] of Object.entries(before)) for (const [id, was] of Object.entries(byId)) {
       const diff = lines(t, st.states[t]?.[id] ?? was, was);
       if (diff.length) res.changes.push({ record: recordName(t, id), lines: diff });
