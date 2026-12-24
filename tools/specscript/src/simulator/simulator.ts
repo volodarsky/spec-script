@@ -24,7 +24,8 @@ export type Note = { to: string; text: string; link: string; key: string; event:
 export type Step = { error?: string; ensures?: string; states: World; created: Created[]; events: Ev[]; notified: Note[]; withdrawn: string[]; violation?: string };
 export type Trace = { args: Dict[]; initial?: Dict; steps: Step[] };
 export type Outcome =
-  | { error: string; refusedCell?: string; nested?: boolean }   // refusedCell — только отказ по статусу, в том числе у вложенной команды; nested — отказала вызванная команда
+  // refusedCell — только отказ по статусу, в том числе у вложенной команды; nested — отказала вызванная команда; data — при записи: занятый id, уникальность
+  | { error: string; refusedCell?: string; nested?: boolean; data?: boolean }
   | { undecided: string }
   // broken — нарушенные постусловия (@ensures): «Агрегат.Команда:id», в том числе у вызванных команд
   // invalid — запись нарушила инвариант (созданная — при построении, R16; своя — при завершении, R19), в том числе
@@ -49,13 +50,13 @@ export const violationGo = (v: Violation) => `${v.aggregate}: нарушен и�
 // постусловия (своего или у вызванной команды) — ошибка реализации модели: вся попытка откатывается, мир — прежний.
 export type Settled =
   | { kind: 'undecided'; reason: string }
-  | { kind: 'refused'; error: string; refusedCell?: string; nested?: boolean }
+  | { kind: 'refused'; error: string; refusedCell?: string; nested?: boolean; data?: boolean }
   | { kind: 'ensures'; ensures: string; skipped: string[] }
   | { kind: 'invariant'; violation: Violation; skipped: string[] }
   | { kind: 'done'; world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[]; facts: Fact[]; skipped: string[] };
 export function settle(ir: IR, out: Outcome): Settled {
   if ('undecided' in out) return { kind: 'undecided', reason: `модель не определяет ${out.undecided}` };
-  if ('error' in out) return { kind: 'refused', error: out.error, ...(out.refusedCell ? { refusedCell: out.refusedCell } : {}), ...(out.nested ? { nested: true } : {}) };
+  if ('error' in out) return { kind: 'refused', error: out.error, ...(out.refusedCell ? { refusedCell: out.refusedCell } : {}), ...(out.nested ? { nested: true } : {}), ...(out.data ? { data: true } : {}) };
   const opaque = (b: string) => { const [t, c] = b.split(':')[0].split('.'); return agentParams(ir.aggregates[t].commands[c]).length > 0; };
   const skipped = (out.broken ?? []).filter(opaque), formal = (out.broken ?? []).filter(b => !opaque(b));
   if (formal.length) return { kind: 'ensures', ensures: formal[0], skipped };
@@ -762,11 +763,11 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
         case 'save-self':
           broken.push(...own);
           // запись нового агрегата (Create в Go): занятый id — после проверок и постусловий, до вызовов (R18)
-          if (factory && world[type]?.[id!]) return { error: 'AlreadyExists' };
+          if (factory && world[type]?.[id!]) return { error: 'AlreadyExists', data: true };
           // уникальность своей записи — при её записи, в позиции плана: у фабрики — до её вызовов (R31), с backlink — после
           // созданных (они уже записаны)
           { const ue = uniqueAt(type, stored(agg, me), [...Object.values(next[type] ?? {}), ...[...savedNow, ...byCalls()].filter(m => m.type === type).map(m => m.state)]);
-            if (ue) return { error: ue }; }
+            if (ue) return { error: ue, data: true }; }
           // запись: хранится — как прочитает хранилище (R42); у фабрики новый агрегат остаётся в мире для её вызовов
           next[type][id!] = me = stored(agg, me);
           break;
@@ -777,9 +778,9 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           for (const m of madeList()) {
             const st = stored(ir.aggregates[m.type], m.state), mid = String(st.id);
             const written = [...savedNow, ...byCalls()].filter(x => x.type === m.type);
-            if (next[m.type]?.[mid] || (m.type === type && String(id) === mid) || written.some(x => String(x.state.id) === mid)) return { error: 'AlreadyExists' };
+            if (next[m.type]?.[mid] || (m.type === type && String(id) === mid) || written.some(x => String(x.state.id) === mid)) return { error: 'AlreadyExists', data: true };
             const ue = uniqueAt(m.type, st, [...Object.values(next[m.type] ?? {}), ...written.map(x => x.state)]);
-            if (ue) return { error: ue };
+            if (ue) return { error: ue, data: true };
             savedNow.push({ type: m.type, state: st });
           }
           for (const [k, at] of slots) created[at] = { type: made[k]!.type, state: stored(ir.aggregates[made[k]!.type], made[k]!.state) };

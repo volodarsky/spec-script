@@ -25,6 +25,9 @@ import { reportFor } from './diagnostics.ts';
 import { transitionIndex, type TransitionIndex } from './reading/transitions.ts';
 import { analyzeModel, type Analysis } from './analyze-model.ts';
 import { reachability } from './reading/reachability.ts';
+import { notice, PROOF_CSS, PROOF_JS } from './reading/execution.ts';
+import { attached } from './reading/attached.ts';
+import { relative } from 'node:path';
 
 const profile = loadProfile();
 let IR: any;
@@ -40,7 +43,8 @@ const witnesses = () => transitions ??= (() => {
   const { facts, acts } = scenarioEvidence(ir(), files);
   return transitionIndex(facts, files, acts);
 })();
-const OUT = 'out', HTML = 'out/html';
+const run = attached(), OUT = 'out', HTML = run?.dir ?? 'out/html';   // run — книга с исполнением (render --matrix): отдельный каталог
+const UP = relative(HTML, OUT).replaceAll('\\', '/');
 // язык страницы (project.lang): атрибут lang и подписи меню
 const LANG = profile?.project?.lang ?? 'ru';
 const UI = (({ ru: { sections: 'Разделы' }, en: { sections: 'Contents' } } as Record<string, { sections: string }>)[LANG]) ?? { sections: 'Contents' };
@@ -56,7 +60,7 @@ function href(h: string): string {
   if (/^([a-z]+:|#|\/)/i.test(h)) return h;
   const m = /^([\w.-]+)\.md(#.*)?$/.exec(h);
   if (m && docs.includes(`${m[1]}.md`)) return pageOf(`${m[1]}.md`) + (m[2] ?? '');
-  return `../${h}`;
+  return `${UP}/${h}`;
 }
 
 type Head = { depth: number; id: string; text: string };
@@ -99,9 +103,9 @@ function page(md: string): string {
         if (t.lang === 'mermaid') {
           // схема по метке — из модели; без метки (чужой блок) — исходный текст, без загрузки скрипта
           const mark = t.text.split('\n').map(l => l.trim()).find(l => l.startsWith('%% specscript:'));
-          if (mark?.startsWith(MARK_STATUS)) { diagrams++; return statusHtml(ir(), mark.slice(MARK_STATUS.length).trim(), book().pages.flatMap(p => p.steps ?? [p]), witnesses(), reachability(ir(), analyzed(), mark.slice(MARK_STATUS.length).trim())) + '\n'; }
+          if (mark?.startsWith(MARK_STATUS)) { diagrams++; return statusHtml(ir(), mark.slice(MARK_STATUS.length).trim(), book().pages.flatMap(p => p.steps ?? [p]), witnesses(), reachability(ir(), analyzed(), mark.slice(MARK_STATUS.length).trim()), run?.execution) + '\n'; }
           if (mark === MARK_CONCEPTS) { diagrams++; return conceptHtml(concepts(ir(), profile.contexts)) + '\n'; }
-          if (mark === MARK_ER) { diagrams++; return erHtml(buildRel(ir(), profile), (k, f) => ir().labels?.[k] ?? f, ir()) + '\n'; }
+          if (mark === MARK_ER) { diagrams++; return erHtml(buildRel(ir(), profile), (k, f) => ir().labels?.[k] ?? f, ir(), run?.execution) + '\n'; }
           return `<pre><code class="language-mermaid">${esc(t.text)}</code></pre>\n`;
         }
         return false;
@@ -133,7 +137,10 @@ function page(md: string): string {
   const storageLinks = md === 'model.md' && profile.storage?.kind === 'postgres';
   const css = diagrams ? FLOW_CSS + MODEL_CSS + (md === 'model.md' ? CONCEPT_CSS : '') : '';
   const model = md === 'model.md';
-  return shell(md, body, heads, diagrams, css + (model ? SEARCH_CSS : ''), js + (storageLinks ? TABLE_LINKS : '') + (model ? SEARCH_JS : ''));
+  const proof = run && (model || md === 'schema.md');
+  // пояснение — под заголовком документа
+  const shown = proof ? body.replace(/<\/h1>/, h => h + notice(run.execution, run.page, model ? 'model' : 'schema')) : body;
+  return shell(md, shown, heads, diagrams, css + (model ? SEARCH_CSS : '') + (proof ? PROOF_CSS : ''), js + (storageLinks ? TABLE_LINKS : '') + (model ? SEARCH_JS : '') + (proof ? PROOF_JS : ''));
 }
 
 // Без JS сохраняем прямую ссылку на описание таблицы. С JS сразу раскрываем её на карте.
@@ -196,6 +203,6 @@ function tocHtml(heads: Head[]): string {
 }
 
 mkdirSync(HTML, { recursive: true });
-for (const f of readdirSync(HTML)) if (f.endsWith('.html')) rmSync(`${HTML}/${f}`);
+if (!run) for (const f of readdirSync(HTML)) if (f.endsWith('.html')) rmSync(`${HTML}/${f}`);
 for (const md of docs) writeFileSync(`${HTML}/${pageOf(md)}`, page(md));
 console.log(`Записано: ${docs.map(d => `${HTML}/${pageOf(d)}`).join(', ')}`);

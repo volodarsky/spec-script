@@ -1,8 +1,9 @@
 // Общая матрица исполнения: какой сценарий на каком слое проверен — симулятор, тесты Go, сеть, вход, брокер, экраны.
 // Слой — условия прогона, а не прогон: повтор в тех же условиях сценариев не прибавляет. Своих итогов здесь нет: статусы
 // и наблюдения берутся из отчётов, а операция, переход и события шага — из модели и сценария. Ни файлов, ни процессов.
-import { scenarioEvidence, type LoadedScenarios, type ScenarioEvidence } from './check.ts';
-import { STATUSES, summarize, type E2EScenario, type ScenarioResult, type Source, type Status, type StepResult } from './e2e-plan.ts';
+import { scenarioEvidence, type LoadedScenarios, type ScenarioEvidence, type Stage } from './check.ts';
+import { branchKey } from './reading/transitions.ts';
+import { STATUSES, summarize, type E2EScenario, type ScenarioResult, type Source, type Status, type StepData, type StepResult } from './e2e-plan.ts';
 import { ownerOf, viewOwnerOf, type IR } from './lib.ts';
 import type { RaceInfo } from './e2e-races.ts';
 import { changedText, type Refusal } from './e2e-refusals.ts';
@@ -10,6 +11,8 @@ import { outcomeOf, verdict, type Candidate, type Outcome, type RunReport } from
 
 export type RowStep = { step: number; operation: string; aggregate: string; role: string; title?: string;
   transitions: string[];   // что прошёл этот шаг в симуляторе, вместе с вызванными командами
+  branches?: string[];     // адреса пройденных веток (reading/transitions.ts: branchKey), с 1.41
+  refusal?: { command: string; stage: Stage; from?: string; check?: string };   // отказ: где остановлен и из какого статуса записи
   events: string[]; error?: string };
 export type Row = { id: string; title: string; source: { file: string; line?: number }; steps: RowStep[] };
 // scenarios — слой → итог; confirmed — у скольких сценариев подтверждён каждый источник: outbox — ещё не доставка
@@ -17,7 +20,7 @@ export type Counts = { catalog: number; selected: number; applicable: number; ap
 export type Layer = Counts & { layer: string; name: string; runs: string[]; full: boolean; confirmed: Partial<Record<Source, number>>; checks: { access?: number; delivery?: number; tests?: number } };
 export type Run = { id: string; layer: string; startedAt: string; durationMs: number; revision?: string; dirty?: boolean; args: string[]; environment: Record<string, unknown>; outcome: Outcome['status']; full: boolean; path?: string; stale?: string };
 // ключ наблюдения: проект, модель и сценарии — у матрицы целиком, остальное — здесь
-export type Observed = { run: string; scenario: string; step: number; operation: string; transport: StepResult['transport']; status: Status; effects: Partial<Record<Source, 'passed' | 'failed' | 'skipped'>> };
+export type Observed = { run: string; scenario: string; step: number; operation: string; transport: StepResult['transport']; status: Status; effects: Partial<Record<Source, 'passed' | 'failed' | 'skipped'>>; data?: StepData };
 export type Matrix = { schemaVersion: 1; project: string; candidate: Candidate; revision?: string; dirty?: boolean; args: string[]; outcome?: Outcome;
   layers: Layer[]; runs: Run[]; operations: { operation: string; scenarios: number; layers: (Counts & { layer: string })[]; refusals?: { total: number; passed: number } }[];
   scenarios: (Row & { layers: Record<string, Status> })[]; observations: Observed[];
@@ -41,17 +44,21 @@ export function layerId({ environment: e }: Pick<RunReport, 'environment'>): str
 
 // прогон сценариев на модели и строки матрицы по нему: симулятор запускается один раз
 export function rowsOf(ir: IR, catalog: E2EScenario[], files: LoadedScenarios[]): { rows: Row[]; evidence: ScenarioEvidence } {
-  const evidence = scenarioEvidence(ir, files), went = new Map<string, string[]>();
+  const evidence = scenarioEvidence(ir, files), went = new Map<string, string[]>(), branches = new Map<string, string[]>();
   for (const f of evidence.facts) {
     const key = `${f.scenario}|${f.step ?? 1}`, list = went.get(key) ?? [];
     const name = f.kind === 'transition' ? `${f.aggregate}: ${f.from} → ${f.to ?? f.from}` : f.kind === 'factory' ? `${f.aggregate}: создание` : `${f.target}: создание`;
     if (!list.includes(name)) list.push(name);
     went.set(key, list);
+    const at = branches.get(key) ?? [], address = branchKey(f);
+    if (!at.includes(address)) at.push(address);
+    branches.set(key, at);
   }
+  const refusals = new Map(evidence.acts.filter(a => a.command && a.stage).map(a => [`${a.scenario}|${a.step ?? 1}`, { command: a.command!, stage: a.stage!, ...(a.from && { from: a.from }), ...(a.check && { check: a.check }) }]));
   const rows = catalog.map((x): Row => ({ id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, steps: x.steps.map((s, i) => {
     const sc: any = s.sc, aggregate: string = sc.when ? ownerOf(ir, sc.when.command)! : sc.query ? viewOwnerOf(ir, sc.query.view)! : sc.read.type;
     return { step: i + 1, operation: sc.read ? aggregate : `${aggregate}.${sc.when?.command ?? sc.query.view}`, aggregate, role: (sc.when ?? sc.query ?? sc.read).actor, ...(s.title && { title: s.title }),
-      transitions: went.get(`${x.id}|${i + 1}`) ?? [], events: [...new Set<string>((sc.then?.events ?? []).map((e: any) => e.name))], ...(sc.then && 'error' in sc.then && { error: sc.then.error }) };
+      transitions: went.get(`${x.id}|${i + 1}`) ?? [], ...(branches.has(`${x.id}|${i + 1}`) && { branches: branches.get(`${x.id}|${i + 1}`)! }), ...(refusals.has(`${x.id}|${i + 1}`) && { refusal: refusals.get(`${x.id}|${i + 1}`)! }), events: [...new Set<string>((sc.then?.events ?? []).map((e: any) => e.name))], ...(sc.then && 'error' in sc.then && { error: sc.then.error }) };
   }) }));
   return { rows, evidence };
 }
@@ -116,7 +123,7 @@ export function buildMatrix(x: { project: string; now: Candidate; revision?: { r
     observations: live.flatMap(({ report: r }) => r.scenarios.flatMap(s => s.steps.map((st): Observed => {
       const effects: Observed['effects'] = {};
       for (const o of st.observations) effects[o.source] = [effects[o.source], o.status].includes('failed') ? 'failed' : [effects[o.source], o.status].includes('skipped') ? 'skipped' : 'passed';
-      return { run: r.run.id, scenario: s.id, step: st.step, operation: byId.get(s.id)?.steps[st.step - 1]?.operation ?? st.operation, transport: st.transport, status: st.status, effects };
+      return { run: r.run.id, scenario: s.id, step: st.step, operation: byId.get(s.id)?.steps[st.step - 1]?.operation ?? st.operation, transport: st.transport, status: st.status, effects, ...(st.data && { data: st.data }) };
     }))), ...(refusals.length && { refusals }), ...(races.length && { races }) };
 }
 

@@ -28,7 +28,12 @@ export type StepResult = { step: number; operation: string; title?: string; tran
   | 'call' | 'handler' | 'model';   // тест Go: вызов сервиса, HTTP в процессе; симулятор
   status: Status; reason?: string;
   screenshot?: string;   // путь от каталога отчёта
-  requests: Request[]; observations: Observation[] };
+  requests: Request[]; observations: Observation[];
+  data?: StepData };
+// Что шаг сделал с базой — без значений. changes — чем записи отличаются от того, что было до шага; sql и refused — из трассы
+// соединений тестового сервера (у штатного сервера и тестов Go её нет)
+export type StepData = { changes: { aggregate: string; kind: 'added' | 'changed' | 'removed'; fields: string[] }[]; sql?: StepSQL[]; refused?: { constraint: string; table: string; code: string }[] };
+export type StepSQL = { op: string; table: string; rows: number; done: boolean };   // done — транзакция закреплена
 export type ScenarioResult = { id: string; title: string; source: { file: string; line?: number }; status: Status; reason?: string; repeat: string;
   required: boolean;   // каждый шаг можно полностью проверить в этих условиях: --strict требует успеха
   operations?: { name: string; role: string }[];   // что и от чьего имени делает сценарий

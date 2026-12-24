@@ -1,7 +1,12 @@
-// Из tools/specscript — node scripts/check-diagrams.mjs. Используется Playwright из web ветклиники.
+// Из tools/specscript — node scripts/check-diagrams.mjs [book|proof]: обычная книга, книга с исполнением; без слова — обе.
+// Части независимы: их можно запускать одновременно. Используется Playwright из web ветклиники.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const vet = new URL('../../../examples/vetclinic/', import.meta.url);
 const lab = new URL('../../lab/', import.meta.url);
@@ -50,7 +55,105 @@ async function checkTableLinks(page, project) {
   }
 }
 
-try {
+// Книга с исполнением (render --matrix): короткий прогон через сеть и Postgres, матрица, книга — во временном каталоге
+const temp = mkdtempSync(join(tmpdir(), 'specscript-diagrams-'));
+// memory — сценарии второго слоя, тестов Go
+async function proofBook(project, name, scenarios, memory = []) {
+  const cwd = fileURLToPath(project), at = join(temp, name), run = (script, ...args) => new Promise((done, fail) => {
+    const p = spawn(process.execPath, [fileURLToPath(new URL(script, import.meta.url)), ...args], { cwd });
+    let out = '';
+    for (const s of [p.stdout, p.stderr]) s.on('data', d => { out += d; });
+    p.on('error', fail); p.on('close', status => done({ status, out }));
+  });
+  // книгу пишет сам render-matrix.ts: команда render сначала переписала бы out/html, а его читает другая часть проверки
+  const cli = (...args) => run('../bin/specscript.ts', ...args), book = (...args) => run('../src/render-matrix.ts', ...args);
+  const must = r => assert.equal(r.status, 0, r.out);
+  must(await cli('e2e', ...scenarios.flatMap(s => ['--scenario', s]), '--report-dir', join(at, 'run')));
+  if (memory.length) must(await cli('e2e', '--tests', 'memory', ...memory.flatMap(s => ['--scenario', s]), '--report-dir', join(at, 'go')));
+  must(await cli('e2e', '--merge', join(at, 'run'), ...(memory.length ? ['--merge', join(at, 'go')] : []), '--report-dir', at));
+  must(await book('--matrix', at));
+  // та же матрица, снятая с другой модели
+  const m = JSON.parse(readFileSync(join(at, 'matrix.json'), 'utf8'));
+  writeFileSync(join(at, 'old.json'), JSON.stringify({ ...m, candidate: { ...m.candidate, model: 'другая' } }));
+  assert.equal((await book('--matrix', join(at, 'old.json'), '--report-dir', join(at, 'old'))).status, 1);
+  return (page, dir = 'book') => pathToFileURL(join(at, dir, `${page}.html`)).href;
+}
+
+async function checkProof() {
+  const [vetBook, labBook] = await Promise.all([proofBook(vet, 'vet', ['inv/pay-part', 'inv/pay-zero', 'inv/pay-paid', 'owner/register-phone-taken'], ['inv/cancel']), proofBook(lab, 'lab', ['l66/start-review'])]);
+  for (const width of [1360, 390]) {
+    const page = await pageAt(width), fits = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}: ${page.url()}`);
+    await page.goto(vetBook('model') + '#invoice-states');
+    const box = page.locator('.states').filter({ has: page.locator('.fsm[aria-label="Все статусы Invoice"]') });
+    await fits();
+    assert.deepEqual(await collisions(page, '.fsm'), []);
+    // исполнена одна из двух команд стрелки Issued → PartiallyPaid; отказ нулевой оплаты других не закрасил
+    const layer = box.locator('select[data-proof]');
+    await layer.selectOption('http');
+    const marks = await box.locator('.fsm a[data-branches]').evaluateAll(as => as.map(a => [a.querySelector('text.run').textContent, a.classList.contains('run-all') || a.classList.contains('run-some')]));
+    assert.deepEqual(marks.filter(m => m[1]), [['исполнено 1 из 2', true]]);
+    assert.equal(await page.locator('.proof-note').count(), 1);
+    // с клавиатуры: отказ → точный шаг в матрице → назад к той же ссылке и раскрытому списку
+    await box.locator('details.attempts > summary').focus();
+    await page.keyboard.press('Enter');
+    const zero = box.locator('details.attempts tr[data-layer=http] a[href*="inv%2Fpay-zero"]');
+    const refusal = await box.locator('details.attempts figure').filter({ has: page.locator('a[href*="inv%2Fpay-zero"]') }).innerText();
+    assert.match(refusal, /AmountInvalid/);
+    assert.match(refusal, /отказ подтверждён: 1/);
+    await box.getByRole('button', { name: '+', exact: true }).click();
+    const zoom = () => box.evaluate(b => b.dataset.zoom), was = await zoom(), href = await zero.getAttribute('href');
+    await zero.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForURL(/e2e\.html#scenario=inv%2Fpay-zero&step=1&run=/);
+    await visible(page.getByText('inv/pay-zero').first());
+    await page.goBack();
+    await page.waitForFunction(h => document.activeElement?.getAttribute('href') === h, href);
+    assert.ok(await box.locator('details.attempts').evaluate(d => d.open));
+    assert.equal(await zoom(), was);
+    // выбранный слой — тоже; у другого слоя свои отметки
+    assert.equal(await layer.inputValue(), 'http');
+    await layer.selectOption('go');
+    assert.deepEqual(await box.locator('.fsm .run-all').evaluateAll(as => as.map(a => a.getAttribute('aria-label').includes('Отменить счёт'))), [true]);
+    // таблица: изменённые колонки — с доказательством, остальные — «нет данных»; отказ ограничения — только там, где он был
+    await page.goto(vetBook('schema') + '#er-invoice');
+    await fits();
+    assert.match(await page.locator('#erc-invoice-paid').innerText(), /новое значение Invoice\.paid — inv\/pay-part/);
+    assert.match(await page.locator('#erc-invoice-refund_reason').innerText(), /нет данных/);
+    await page.goto(vetBook('schema') + '#er-owner');
+    assert.match(await page.locator('#er-owner .proof').textContent(), /Отказало ограничение базы: owner_phone_key — owner\/register-phone-taken/);
+    assert.doesNotMatch(await page.locator('#er-invoice .proof').textContent(), /Отказало ограничение/);
+    // общая таблица: колонки гостя изменились, ключ хозяина — нет
+    await page.goto(labBook('schema') + '#er-kno_case');
+    assert.match(await page.locator('#erc-kno_case-review_status').textContent(), /новое значение Review\.status/);
+    for (const c of ['id', 'title']) assert.match(await page.locator(`#erc-kno_case-${c}`).textContent(), /нет данных/);
+    // прежний отчёт: причина есть, отметок нет
+    await page.goto(vetBook('model', 'old'));
+    assert.match(await page.locator('.proof-note.stale').innerText(), /Отчёт прежний/);
+    assert.equal(await page.locator('text.run, .proof').count(), 0);
+    await page.close();
+  }
+  const plain = await pageAt(390, false);
+  await plain.goto(vetBook('model'));
+  assert.ok(await plain.locator('.fsm text.run').filter({ hasText: 'исполнено 1 из 2' }).count());
+  assert.equal(await plain.locator('.proof-pick:visible').count(), 0);
+  await plain.goto(vetBook('schema'));
+  assert.match(await plain.locator('#erc-invoice-paid').textContent(), /inv\/pay-part/);
+  await plain.close();
+  // обычная книга и книга с отметками: размер, открытие, поиск — медиана пяти
+  const page = await pageAt(1360), median = xs => Math.round(xs.sort((a, b) => a - b)[xs.length >> 1]);
+  for (const name of ['model', 'schema']) for (const [title, url] of [['без отметок', file(vet, name)], ['с отметками', vetBook(name)]]) {
+    const open = [], search = [];
+    for (let i = 0; i < 5; i++) {
+      await page.goto(url);
+      open.push(await page.evaluate(() => performance.getEntriesByType('navigation')[0].loadEventEnd));
+      if (name === 'model') search.push(await page.evaluate(() => { const i = document.querySelector('input[type=search]'), t = performance.now(); i.value = 'оплат'; i.dispatchEvent(new Event('input', { bubbles: true })); void document.body.offsetHeight; return performance.now() - t; }));
+    }
+    console.log(`  ${name}, ${title}: ${Math.round(readFileSync(new URL(url)).length / 1024)} КБ, открытие ${median(open)} мс${search.length ? `, поиск ${median(search)} мс` : ''}`);
+  }
+  await page.close();
+}
+
+async function checkBook() {
   const page = await pageAt(1360);
   await page.goto(file(vet, 'index'));
   await page.locator('a[href="model.html#model-contexts"]').click();
@@ -456,11 +559,21 @@ try {
     await reader.waitForFunction(() => document.activeElement?.getAttribute('href') === 'model.html#pay');
     assert.deepEqual(await view(), before);
   }
-  assert.deepEqual(errors, []);
   console.log('✔ На весь экран — связи агрегатов и таблицы; тема и стили проекта');
   console.log('✔ Покрытие автоматов: доля веток на стрелке, примеры ветки, переход к шагу и назад');
   console.log('✔ ER: кто использует колонку, общая таблица, индексы и проверки');
   console.log('✔ Фильтры автомата и путь сценария с отказом');
   console.log('✔ Маршрут от правила до сценария и обратно; «назад» возвращает фильтры, масштаб, место и фокус');
   console.log('✔ Поиск, сценарии проверок, контексты, агрегаты, автоматы и ER в Chrome, клавиатура, телефон, экспорт SVG и работа без JavaScript');
-} finally { await browser.close(); }
+}
+
+const part = process.argv[2];
+try {
+  assert.ok([undefined, 'book', 'proof'].includes(part), 'check-diagrams.mjs [book|proof]');
+  if (part !== 'proof') await checkBook();
+  if (part !== 'book') {
+    await checkProof();
+    console.log('✔ Исполнение на схемах: переходы, отказы, колонки, ограничение, прежний отчёт');
+  }
+  assert.deepEqual(errors, []);
+} finally { await browser.close(); rmSync(temp, { recursive: true, force: true }); }

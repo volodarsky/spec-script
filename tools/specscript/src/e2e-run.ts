@@ -10,6 +10,7 @@ import { buildRel, loadProfile } from './rel.ts';
 import { countersOf } from './e2e-go.ts';
 import { opaqueOf, raceInfo, RACES, told, type Order, type Race } from './e2e-races.ts';
 import type { Env } from './e2e-env.ts';
+import { stepSQL } from './e2e-sql.ts';
 import type { Session as UiSession, Ui } from './e2e-ui.ts';
 import { castOf, type Cast, type Extra, type Login, type Person } from './e2e-auth.ts';
 import { partial, same, scenarioStatus, stepStatus, type E2EScenario, type E2EStep, type Observation, type Request, type ScenarioResult, type Source, type StepResult } from './e2e-plan.ts';
@@ -544,6 +545,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
         ({ type: c.type, id: String(c.data.id ?? createdIdOf(ir, sc, type, c.type, c.nth, worlds?.[n])), data: c.data })) : [];
       const target = sc.when && !ir.aggregates[type].commands[sc.when.command].factory ? String(sc.when.on ?? thenIds(ir, sc.given, type, [{}])[0]) : undefined;
       await env.server?.ask({ At: op.at ?? DEFAULT_AT });
+      await env.server?.ask({ Trace: true });   // прежние запросы — не этого шага
       // курсор «после записи» знает только сервис: стенд отдаёт его до начала шага
       const cursor: string | undefined = s.net && sc.query?.after !== undefined && !sc.query.count ? (await env.stand.ask({ Op: 'cursor', Step: key })).cursor : undefined;
       const answer: { value?: Answer; error?: TransportError } = {};
@@ -599,6 +601,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
           pass.push({ expectation: 'второй проход ничего не меняет', source: 'database', status: moved.length ? 'failed' : 'passed', ...(moved.length && { expected: [], actual: moved }) });
         }
       }
+      const queries = sc.when && (s.net || s.timer) && env.server ? (await env.server.ask({ Trace: true })).queries : undefined;
       // запись участника добавил прогон: в сценарии и модели её нет
       for (const e of extras) for (const states of [got.states, got.before]) if (states?.[e.Type]) {
         delete states[e.Type][e.ID];
@@ -621,7 +624,9 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
         observations.push(...await reread(sc, named, requests, who, renamed));
       }
       const reason = refused ? s.gap : s.net || s.timer ? undefined : `выполнен прямым вызовом — ${s.reason}`;
-      const step = { ...head, requests, observations, ...(reason && { reason }) };
+      // шаг, который стенд выполняет сам (прямой вызов), через тестовый сервер не идёт: его SQL прогон не видит
+      const data = sc.when && { changes: (got.changes as Dict[]).map(c => ({ aggregate: c.type, kind: c.kind, fields: c.fields ?? c.set ?? [] })), ...(queries && stepSQL(queries)) };
+      const step = { ...head, requests, observations, ...(reason && { reason }), ...(data && { data }) };
       const status = stepStatus(step), screenshot = status === 'failed' ? await screen?.shot(n + 1) : undefined;
       steps.push({ ...step, status, ...(screenshot && { screenshot }) });
     }

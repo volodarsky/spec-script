@@ -13,13 +13,15 @@ import { machine, keptAt, MACHINE_CSS } from './machine.ts';
 import { branchEmissions } from '../events.ts';
 import type { ScenarioPage } from './book.ts';
 import type { Rel } from '../rel.ts';
+import { siteAddresses } from '../addresses.ts';
 import { physical } from './catalog.ts';
 import { schemaSQL } from '../ddl.ts';
 import { schemaObjects } from '../schema-objects.ts';
 import { columnUses, type ColumnUse } from './column-uses.ts';
 import { erMap, ER_CSS } from './er-map.ts';
 import { storageNavigation } from './navigation.ts';
-import { scenarioCount, type TransitionIndex, type Witness } from './transitions.ts';
+import { creationAddress, edgeAddress, scenarioCount, type TransitionIndex, type Witness } from './transitions.ts';
+import { layerRows, layersOf, links, pickLayer, proofTable, STAGE, type Attempt, type Execution, type Seen } from './execution.ts';
 import { scAnchor } from '../scenario-names.ts';
 import type { Reach } from './reachability.ts';
 import { scenarioPaths, type ScenarioPath } from './paths.ts';
@@ -64,7 +66,7 @@ export function witnessesHtml(ir: IR, ix: TransitionIndex, ws: Witness[]): strin
 // граф статусов агрегата: как появляется запись, затем переходы по исходному статусу (раскрываются по одному).
 // index — свидетельства из прогона сценариев текущего проекта; нет — данных нет (старый снимок), а не «0 подтверждено».
 // reach — выводы анализа (analyze-model.ts): ветка, исключённая как невозможная, отмечается в своей карточке
-export function statusHtml(ir: IR, agg: string, pages: ScenarioPage[] = [], index?: TransitionIndex, reach?: Reach): string {
+export function statusHtml(ir: IR, agg: string, pages: ScenarioPage[] = [], index?: TransitionIndex, reach?: Reach, ran?: Execution): string {
   const g = statusGraph(ir, agg), a: any = ir.aggregates[agg];
   const st = (s: string) => labelOf(ir, `${a.fields[a.stateField].enum}.${s}`, s);
   const cmd = (owner: string, c: string) => (owner === agg ? labelOf(ir, `${owner}.${c}`, c) : `${labelOf(ir, owner, owner)}: ${labelOf(ir, `${owner}.${c}`, c)}`);
@@ -78,6 +80,12 @@ export function statusHtml(ir: IR, agg: string, pages: ScenarioPage[] = [], inde
   if (index) {
     g.creation.forEach((c, i) => witnessed.set(`${prefix}-create-${i}`, index.creation(agg, c)));
     g.edges.forEach((e, i) => witnessed.set(`${prefix}-edge-${i}`, index.edge(agg, e)));
+  }
+  // исполнение на слоях (render --matrix) — по тому же адресу карточки
+  const live = ran && !ran.stale && ran.layers.length ? ran : undefined, seen = new Map<string, Seen[]>();
+  if (live) {
+    g.creation.forEach((c, i) => seen.set(`${prefix}-create-${i}`, live.branch(creationAddress(agg, c))));
+    g.edges.forEach((e, i) => seen.set(`${prefix}-edge-${i}`, live.branch(edgeAddress(agg, e))));
   }
   // at, next — статусы кодами: по ним и по команде, роли, примерам фильтрует страница (reader.ts)
   const ops = new Map<string, string>(), actors = new Map<string, string>();
@@ -97,11 +105,12 @@ export function statusHtml(ir: IR, agg: string, pages: ScenarioPage[] = [], inde
       (roles.length ? `<p>${index ? 'Кто может выполнить' : 'Кто выполняет'} — ${esc(roles.join(', '))}</p>` : '') +
       (events.length ? `<p>События — ${esc(events.join(', '))}</p>` : '') +
       (index ? witnessesHtml(ir, index, witnessed.get(id) ?? []) : '') +
+      (live ? proofTable(live, seen.get(id)!, 'переход состоялся') : '') +
       (examples.length ? `<details><summary>${index ? 'Все примеры команды, любые ветки и статусы' : 'Примеры команды'} · ${examples.length}</summary><ul>${examples.map(p => `<li><a href="scenarios.html#${esc(p.anchor)}">${esc(p.title)}</a></li>`).join('')}</ul></details>` : '') +
       '</figure>';
   };
   const covered = index ? (target: string) => !!witnessed.get(target)?.length : undefined;
-  const o: string[] = ['<div class="states">', machine(g, prefix, st, cmd, covered),
+  const o: string[] = ['<div class="states">', machine(g, prefix, st, cmd, covered, live && (t => layersOf(seen.get(t)!, 'bad').length ? 'bad' : layersOf(seen.get(t)!, 'done').length ? 'done' : undefined)),
     '<p class="note">Выберите действие на схеме, чтобы увидеть условия перехода.' +
       (index ? ' Под действием — сколько вариантов этой стрелки (веток и команд) подтверждено сценариями: «подтверждено 1 из 3» — пример есть у одного из трёх; стрелка без примеров обведена пунктиром.' : '') + '</p>',
     '<details class="from"><summary>Как появляется запись</summary>'];
@@ -119,6 +128,7 @@ export function statusHtml(ir: IR, agg: string, pages: ScenarioPage[] = [], inde
     if (kept.length) o.push(`<p id="${prefix}-keep-${g.statuses.indexOf(s)}" class="note">Статус не меняют: ${kept.map(c => `<a href="#${c.toLowerCase()}">${esc(cmd(agg, c))}</a>`).join(', ')}.</p>`);
     o.push('</details>');
   }
+  if (live) { o.splice(1, 0, pickLayer(live)); o.push(attemptsHtml(live)); }
   // пути сценариев с шагами: текст — всегда, подсветка на схеме — фильтром «Путь сценария»
   const hits = new Map<string, string[]>();
   for (const [id, ws] of witnessed) for (const w of ws) if (w.step) hits.set(`${w.scenario}|${w.step}`, [...hits.get(`${w.scenario}|${w.step}`) ?? [], id]);
@@ -134,6 +144,19 @@ export function statusHtml(ir: IR, agg: string, pages: ScenarioPage[] = [], inde
     select('path', 'Путь сценария', paths.map(p => [p.scenario, p.title])) + '<button type="button">Сбросить</button><output></output></div>');
   return o.join('\n');
 
+  // сводка по слоям и попытки, после которых статус прежний: отказ — не переход, стрелку он не отмечает
+  function attemptsHtml(x: Execution): string {
+    const all = x.attempts(agg), lanes = [...seen.values()], own = (l: string, xs: Seen[], state: Seen['state']) => xs.some(s => s.layer === l && s.state === state);
+    const adr = siteAddresses(ir), of = (l: string, xs: Attempt[]) => xs.length ? `${n(l, xs)} из ${xs.length}` : '—';
+    const n = (l: string, xs: Attempt[]) => xs.filter(a => own(l, a.seen, 'done')).length, stage = (a: Attempt) => a.error ? a.stage! : undefined;
+    const rows = x.layers.map(l => { const done = lanes.filter(s => own(l.layer, s, 'done')).length, bad = lanes.filter(s => own(l.layer, s, 'bad')).length;
+      return `<tr data-layer="${esc(l.layer)}"><th>${esc(l.name)}</th><td>${done} из ${lanes.length}</td><td>${bad || '—'}</td><td>${of(l.layer, all.filter(a => stage(a) && stage(a) !== 'early'))}</td><td>${of(l.layer, all.filter(a => stage(a) === 'early'))}</td></tr>`; });
+    const items = all.map(a => { const c = a.command.split('.')[1], rule = a.check ? ` <code>${esc(adr.get(a.check) ?? a.check)}</code>` : '';
+      return `<figure class="lane"><figcaption><a href="#${c.toLowerCase()}">${esc(cmd(agg, c))}</a>${a.from ? ` из «${esc(st(a.from))}»` : ''}: ${a.error ? `отказ «${esc(labelOf(ir, a.error, a.error))}»` : 'выполнено, статус прежний'}</figcaption>` +
+        (a.error ? `<p class="note">Остановлено: ${STAGE[a.stage!]}${rule}</p>` : '') + `<div class="proof"><table>${layerRows(x, a.seen, a.error ? 'отказ подтверждён' : 'выполнено')}</table></div></figure>`; });
+    return `<div class="proof-all"><table><thead><tr><th>Прогоны</th><th>Переходов и созданий исполнено</th><th>Не прошли</th><th>Отказов по правилам</th><th>Остановлено раньше правил</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` +
+      (items.length ? `<details class="attempts"><summary>Без смены статуса и отказы · ${items.length}</summary>${items.join('')}</details>` : '');
+  }
   function pathHtml(p: ScenarioPath): string {
     const url = 'scenarios.html#' + scAnchor(p.scenario);
     return `<div data-path="${esc(p.scenario)}"><p><a href="${esc(url)}">${esc(p.title)}</a></p><ol>${p.steps.map(x => {
@@ -162,7 +185,8 @@ export function erEdges(rel: Rel, L: Label) {
 }
 
 // ir — чтобы показать запросы таблицы и кто использует колонки; без него — только физическая схема
-export function erHtml(rel: Rel, L: Label, ir?: IR): string {
+export function erHtml(rel: Rel, L: Label, ir?: IR, ran?: Execution): string {
+  const live = ran && !ran.stale && ran.layers.length ? ran : undefined;
   const { tables, edges } = physical(rel);
   const { ownersOf } = storageNavigation(rel, L);
   const title = (name: string) => {
@@ -198,14 +222,32 @@ export function erHtml(rel: Rel, L: Label, ir?: IR): string {
       (asked.length ? `<p>Запросы — ${asked.map(op).join(', ')}</p>` : '') +
       `<ul>${columns.map(c => `<li id="erc-${esc(t.name)}-${esc(c.name)}"><code>${esc(c.name)}</code> <span class="note">${esc(c.type)}${c.optional ? ' NULL' : ''}</span>` +
         (c.key ? ` <b>${c.key}</b>` : '') +
-        (c.ref ? ` → <a href="#er-${esc(c.ref)}">${esc(c.ref)}.${esc(c.target!)}</a>` : '') + usedBy(uses.get(`${t.name}.${c.name}`)) + '</li>').join('')}</ul>` +
+        (c.ref ? ` → <a href="#er-${esc(c.ref)}">${esc(c.ref)}.${esc(c.target!)}</a>` : '') + usedBy(uses.get(`${t.name}.${c.name}`)) + (live ? columnRun(live, t.name, c.name) : '') + '</li>').join('')}</ul>` +
       (from.length ? `<p class="note">На неё ссылаются — ${from.map(e => `<a href="#er-${esc(e.child)}">${esc(e.child)}.${esc(e.field)}</a>`).join(', ')}</p>` : '') +
+      (live ? tableRun(live, t.name) : '') +
       '<a href="#er-map">К схеме ↑</a></section>';
   });
-  return erMap(tables, edges, title) +
+  return (live ? pickLayer(live) : '') + erMap(tables, edges, title, live && ((table, column) => layersOf(live.table(table)?.columns.get(column)?.seen ?? [], 'done'))) +
     `<details class="er-list"><summary>Таблицы, поля и ключи списком · ${cards.length}</summary>${ir ? '<p class="note">«Кто использует» — команды, отбор и расчёт запросов, правила. Чтение по id и списки отдают запись целиком, поэтому у колонок они не перечислены. Код вне модели сюда не входит.</p>' : ''}<div class="er">${cards.join('\n')}</div></details>`;
 }
 
+// колонка: новое значение поля видели прогоны (сравнение записей до и после); нет — так и сказано
+function columnRun(x: Execution, table: string, column: string): string {
+  const c = x.table(table)?.columns.get(column);
+  if (!c) return '<span class="er-run">прогоны: нет данных</span>';
+  return x.layers.map(l => { const own = c.seen.filter(s => s.layer === l.layer);
+    return `<span class="er-run" data-layer="${esc(l.layer)}">${esc(l.name)}: ${own.length ? `новое значение ${esc(c.field)} — ${links(x, own)}` : 'нет данных'}</span>`; }).join('');
+}
+// таблица: изменённые записи, выполненный SQL и отказ ограничения — порознь, с источником
+function tableRun(x: Execution, table: string): string {
+  const t = x.table(table);
+  if (!t) return '<div class="proof"><p>Прогоны таблицу не меняли: нет данных.</p></div>';
+  const group = (map: Map<string, Seen[]>, l: string) => [...map].flatMap(([k, seen]) => { const own = seen.filter(s => s.layer === l); return own.length ? [`${esc(k)} — ${links(x, own)}`] : []; });
+  const rows = x.layers.map(l => { const line = (name: string, xs: string[]) => xs.length ? `<p><span class="note">${name}:</span> ${xs.join('; ')}</p>` : '';
+    const text = line('Записи (сравнение до и после)', group(t.records, l.layer)) + line('SQL закреплён (трасса сервера)', group(t.sql, l.layer)) + line('SQL откатан (трасса сервера)', group(t.undone, l.layer)) + line('Отказало ограничение базы', group(t.refused, l.layer));
+    return `<tr data-layer="${esc(l.layer)}"><th>${esc(l.name)}</th><td>${text || 'нет данных'}</td></tr>`; });
+  return `<details class="proof"><summary>Исполнение</summary><table>${rows.join('')}</table><p class="note">Остальные ограничения и индексы таблицы: нет данных.</p></details>`;
+}
 export const MODEL_CSS = MACHINE_CSS + ER_CSS + `
 :is(#model-contexts,#model-namespaces)+ul{list-style:none;padding:0;display:grid;gap:8px;max-width:none}
 :is(#model-contexts,#model-namespaces)+ul li{margin:0}

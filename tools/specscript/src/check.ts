@@ -196,7 +196,17 @@ export type Witnessed = Fact & { scenario: string; step?: number; role?: string;
 export type ScenarioEvidence = { checks: CheckCoverage[]; checkSteps: Map<string, Set<number>>; facts: Witnessed[]; cells: Set<string>; failed: string[]; acts: Act[]; errors: Diagnostic[] };
 // действие подтверждённого сценария по порядку: команда (target — её запись, у фабрики нет; nested — отказала вызванная
 // команда, всё откатилось) или чтение и запрос; step — у сценария с шагами; from — статус записи перед командой
-export type Act = { scenario: string; step?: number; command?: string; target?: string; from?: string; read?: string; error?: string; nested?: boolean };
+// stage — где остановилась отказанная команда: status — таблица статусов, guard — правило команды (check — его адрес), data — запись
+// (занятый id, уникальность), nested — вызванная команда, early — раньше правил: роль, входные данные, нет связанной записи
+export type Stage = 'status' | 'guard' | 'data' | 'nested' | 'early';
+export type Act = { scenario: string; step?: number; command?: string; target?: string; from?: string; read?: string; error?: string; nested?: boolean; stage?: Stage; check?: string };
+function stageOf(out: { refusedCell?: string; nested?: boolean; data?: boolean }, hits: CheckHit[], op: string): Pick<Act, 'stage' | 'check'> {
+  if (out.nested) return { stage: 'nested' };
+  if (out.refusedCell) return { stage: 'status' };
+  if (out.data) return { stage: 'data' };
+  const last = hits.at(-1);
+  return last && !last.ok && last.id.startsWith(`${op}.@guard#`) ? { stage: 'guard', check: last.id } : { stage: 'early' };
+}
 export const checkStepKey = (check: string, ok: boolean, scenario: string) => [check, ok, scenario].join('|');
 // cells — ячейки матрицы «Агрегат|Статус×Команда», как у check; только с targets (без них матрица не считается)
 export function scenarioEvidence(ir: IR, files: LoadedScenarios[], targets?: CompiledModel['targets']): ScenarioEvidence {
@@ -767,7 +777,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       const untouched = JSON.stringify(world);   // самопроверка: исполнение не меняет данные перед действием на месте
       const out = settle(ir, execute(world, sc.when.args));
       pendingHits = sim.takeChecks();
-      if (onAct) pendingActs = [{ command: `${type}.${sc.when.command}`, ...(targetId ? { target: targetId } : {}), ...(from ? { from: String(from) } : {}), ...(out.kind === 'refused' ? { error: out.error, ...(out.nested ? { nested: true } : {}) } : {}) }];
+      if (onAct) pendingActs = [{ command: `${type}.${sc.when.command}`, ...(targetId ? { target: targetId } : {}), ...(from ? { from: String(from) } : {}), ...(out.kind === 'refused' ? { error: out.error, ...(out.nested ? { nested: true } : {}), ...stageOf(out, pendingHits, `${type}.${sc.when.command}`) } : {}) }];
       // отказ и откат ничего не записывают (F02, D4): мир перед действием — тот же; иначе — ошибка симулятора, не сценария
       if (out.kind !== 'done' && JSON.stringify(world) !== untouched)
         fail(sc.id, `симулятор изменил данные при ${out.kind === 'refused' ? `отказе ${out.error}` : 'откате'} — ошибка инструментов SpecScript, сообщите о ней`);

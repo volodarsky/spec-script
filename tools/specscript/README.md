@@ -109,6 +109,7 @@ specscript evolve --impl <имя>   # пустая миграция для св�
 specscript seed <файл> --write <имя>  # начальные строки справочников (YAML или CSV) — миграцией INSERT … ON CONFLICT DO NOTHING
 specscript vendor-runtime        # рантайм Go — копией в go/third_party/specscript: сборка сервиса без node_modules (--off — обратно)
 specscript render                # читаемый вид: out/README.md → model.md, scenarios.md, schema.md, api.md; при render.html — и out/html/
+specscript render --matrix <каталог> [--report-dir <каталог>]  # ещё и копия книги с отметками прогонов e2e на схемах статусов и таблиц (docs/e2e.md)
 specscript coverage [--aggregate X] [--base ревизия] [--find [--drafts файл]] [--json]  # каких примеров нет в сценариях; --base — только новые пробелы, --find — подобрать вход
 specscript migrate ids [--write] # разовый переход проекта на числовые ключи: без --write — отчёт
 specscript migrate strict [--write] [--json] # сценарии 1.16 и раньше — в строгие формы 1.17: без --write — отчёт и проверка
@@ -173,7 +174,7 @@ render:
 - В списке «Внешние ключи» видны входящие и исходящие связи. Выберите строку, чтобы перейти на другой конец связи. Если связей больше двух, список изначально свёрнут.
 - В схему входят таблицы и ограничения из DDL генератора. SQL-дополнения проекта и миграции `impl/` рассматриваются отдельно. Без JavaScript остаются статические схемы и ссылки на описания.
 
-В репозитории после установки зависимостей `examples/vetclinic/web` команда `node tools/specscript/scripts/check-diagrams.mjs` проверяет оба примера в Chrome.
+В репозитории после установки зависимостей `examples/vetclinic/web` команда `node tools/specscript/scripts/check-diagrams.mjs` проверяет оба примера в Chrome. Ей нужен Postgres (`SPEC_PG_URL` или Docker): книга с отметками прогонов строится по настоящему прогону. Слова `book` и `proof` запускают одну из двух независимых частей.
 
 ### Редактор
 

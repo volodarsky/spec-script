@@ -197,11 +197,19 @@ test('e2e: оплата и отказ через сеть — полностью
     assert.deepEqual([...new Set(pay.observations.map((o: any) => o.source))].sort(), ['api', 'database', 'model', 'outbox', 'response']);
     assert.deepEqual([r.environment.clock, r.environment.auth, r.environment.server], ['controlled', 'headers', 'test']);
 
+    // данные шага: изменившиеся поля и SQL — без значений; отказ правила записи не менял и ограничения не проверял
+    assert.deepEqual(pay.data.changes, [{ aggregate: 'Invoice', kind: 'changed', fields: ['paid', 'payments', 'status'] }]);
+    assert.ok(pay.data.sql.some((q: any) => q.op === 'UPDATE' && q.table === 'invoice' && q.done));
+    assert.deepEqual([...new Set(pay.data.sql.flatMap(Object.keys))].sort(), ['done', 'op', 'rows', 'table']);
+    const zero = r.scenarios.find((s: any) => s.id === 'inv/pay-zero').steps[0].data;
+    assert.deepEqual([zero.changes, zero.refused, zero.sql.filter((q: any) => q.op !== 'SELECT' && q.table === 'invoice')], [[], [], []]);
+
     // штатный main: то, что зависит от часов, пропущено с причиной и не роняет --strict
     assert.equal(m.code, 0, m.out + m.err);
     const own = JSON.parse(m.out).result, by = Object.fromEntries(own.scenarios.map((x: any) => [x.id, x]));
     assert.deepEqual([own.environment.server, own.environment.clock, own.environment.ids], ['project', 'system', 'database']);
     assert.deepEqual(['inv/pay-zero', 'owner/register', 'owner/register-phone-taken', 'inv/pay-part'].map(x => by[x].status), ['passed', 'passed', 'passed', 'skipped']);
+    assert.ok(by['owner/register'].steps[0].data.changes.length && !by['owner/register'].steps[0].data.sql);   // свой сервер — без трассы SQL
     assert.match(by['inv/pay-part'].reason, /зависит от времени/);
     assert.match(by['inv/pay-zero'].repeat, /--main \.\/cmd\/vetclinic/);
 

@@ -16,6 +16,9 @@ import { statusGraph } from './reading/status.ts';
 import { transitionIndex, type Witness } from './reading/transitions.ts';
 import { statusHtml } from './reading/model-views.ts';
 import { buildBook, readSpecFiles } from './reading/book.ts';
+import { executionOf } from './reading/execution.ts';
+import { rowsOf, type Matrix, type Observed } from './matrix.ts';
+import { planE2E, type Source, type Status } from './e2e-plan.ts';
 import { analyzeModel } from './analyze-model.ts';
 import { reachability } from './reading/reachability.ts';
 
@@ -227,6 +230,39 @@ test('книга: у ветки — свои примеры и роли, у ст
   // без данных о сценариях (старый снимок) — ни доли, ни «нет примера»
   const plain = statusHtml(ir as IR, 'Note', []);
   assert.doesNotMatch(plain, /подтверждено|Нет подтверждённого примера/);
+});
+
+// как в e2e-affected.test.ts: emit-go-tests.ts при загрузке читает проект из текущего каталога
+const stepScenarios = ({ steps, given, rules, id, title, section }: any) => steps.map((s: any) => ({ id, title, section, given, rules, ...s }));
+test('исполнение: ветка — по адресу, отказ стрелку не отмечает, попытки без перехода — отдельно', () => {
+  const { ir, files, facts } = run(), id = (command: string, from: string, branch: number) => edges.findIndex(x => x.command === command && x.from === from && x.branch === branch);
+  const edges = statusGraph(ir as IR, 'Note').edges, catalog = planE2E(ir as IR, files, stepScenarios);
+  const { rows } = rowsOf(ir as IR, catalog, files);
+  const step = (scenario: string, n = 1) => rows.find(r => r.id === scenario)!.steps[n - 1];
+  assert.deepEqual([step('close/fast').branches, step('reopen').branches], [['edge|Note|Close|Draft|0|Done'], ['edge|Note|Reopen|Open|0|Open']]);
+  assert.deepEqual([step('flow/refused-then-close').branches, step('flow/refused-then-close').refusal], [undefined, { command: 'Note.Finish', stage: 'guard', from: 'Draft', check: 'Note.Finish.@guard#0' }]);
+  assert.equal(step('push/taken').refusal!.stage, 'data');
+  const one = (scenario: string, step: number, status: Status, source: Source = 'database'): Observed => ({ run: 'r', scenario, step, operation: '', transport: 'network', status, effects: { [source]: status === 'failed' ? 'failed' : 'passed' } });
+  const page = (...observations: Observed[]) => {
+    const m = { layers: [{ layer: 'model', name: 'симулятор' }, { layer: 'http', name: 'сеть' }], runs: [{ id: 'r', layer: 'http' }], observations, scenarios: rows.map(r => ({ ...r, layers: {} })) } as unknown as Matrix;
+    const html = statusHtml(ir as IR, 'Note', [], transitionIndex(facts, files), undefined, executionOf(m, new Map(), '../e2e.html'));
+    return { html, lane: (n: number) => html.split(`id="fsm-Note-edge-${n}"`)[1].split('</figure>')[0].split('<div class="proof"')[1], attempts: html.split('Без смены статуса и отказы')[1] };
+  };
+  // отказ Finish и одна из двух веток Close между теми же статусами
+  const a = page(one('flow/refused-then-close', 1, 'passed'), one('close/fast', 1, 'passed'));
+  assert.match(a.lane(id('Close', 'Draft', 0)), /data-done="http"/);
+  assert.match(a.lane(id('Close', 'Draft', 1)), /data-done="" .*нет данных/);
+  assert.match(a.lane(id('Finish', 'Draft', 0)), /data-done="" .*нет данных/);
+  assert.match(a.html, /class="run-some"[^>]*исполнено 1 из 3/);
+  assert.match(a.attempts, /отказ подтверждён: 1/);
+  assert.match(a.attempts, /Note\.Finish\.@guard/);
+  // тот же статус: явный @to — стрелка, @keepStatus — попытка без перехода
+  const b = page(one('reopen', 1, 'passed'), one('touch', 1, 'passed'));
+  assert.match(b.lane(id('Reopen', 'Open', 0)), /data-done="http"/);
+  assert.match(b.attempts, /выполнено, статус прежний/);
+  // расхождение видно; один код ответа переход не доказывает; прежний отчёт — без отметок
+  assert.match(page(one('finish', 1, 'failed')).html, /class="run-bad"[^>]*не прошло · исполнено 0 из 3/);
+  assert.match(page(one('finish', 1, 'passed', 'response')).lane(id('Finish', 'Draft', 0)), /data-done=""/);
 });
 
 test('inv/pay-flow: шаги 1 и 3 — у своих переходов, отказ шага 2 — только у проверки, чтение шага 4 — не команда', () => {

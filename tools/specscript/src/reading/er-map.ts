@@ -9,7 +9,10 @@ const W = 180, H = 46, ROW = 33;
 const truncate = (s: string, n: number) => s.length > n ? s.slice(0, n - 1) + '…' : s;
 const line = (points: Point[]) => points.map(p => `${p.x},${p.y}`).join(' ');
 
-export function erMap(tables: Relation[], edges: ForeignKey[], title: (name: string) => string) {
+const runMark = (layers: string[]) => `<text x="170" y="13" text-anchor="end" class="erd-run${layers.length ? ' on' : ''}" data-done="${esc(layers.join(' '))}">${layers.length ? '✓' : '—'}</text>`;
+
+export function erMap(tables: Relation[], edges: ForeignKey[], title: (name: string) => string,
+  ran?: (table: string, column: string) => string[]) {   // слои, где видели новое значение колонки (render --matrix)
   const g = new Graph({ multigraph: true });
   g.setGraph({ rankdir: 'LR', ranksep: 55, nodesep: 21, edgesep: 13, marginx: 18, marginy: 18 });
   const active = new Set(edges.flatMap(e => [e.child, e.parent]));
@@ -38,14 +41,16 @@ export function erMap(tables: Relation[], edges: ForeignKey[], title: (name: str
       const ref = col.ref ? ` → ${col.ref}.${col.target}` : '';
       const detail = `${col.name} · ${col.type} ${flags}${ref}`;
       return `<g data-key="${col.key ? 1 : 0}" transform="translate(0 ${H + j * ROW})"><a class="erd-col" href="#erc-${esc(name)}-${esc(col.name)}"><title>${esc(detail)}</title>` +
-        `<rect class="erd-hit" width="${W}" height="${ROW}"/><path d="M0 0H${W}"/><text x="10" y="13">${esc(truncate(col.name, 22))}</text>` +
-        `<text x="10" y="27" class="erd-type">${esc(col.type)}${flags ? ' · ' + flags : ''}</text></a></g>`;
+        `<rect class="erd-hit" width="${W}" height="${ROW}"/><path d="M0 0H${W}"/><text x="10" y="13">${esc(truncate(col.name, ran ? 20 : 22))}</text>` +
+        `<text x="10" y="27" class="erd-type">${esc(col.type)}${flags ? ' · ' + flags : ''}</text>${ran ? runMark(ran(name, col.name)) : ''}</a></g>`;
     }).join('');
+    const seen = ran && columns.filter(c => ran(name, c.name).length).length;
+    const total = ran ? `<text x="170" y="36" text-anchor="end" class="erd-run total${seen ? ' on' : ''}">${seen}/${columns.length}</text>` : '';
     const tip = [name, label, ...unique.map(u => 'UNIQUE (' + u.join(', ') + ')')].join(' · ');
     return `<g class="erd-node${i >= 0 ? ' loose' : ''}" id="erd-${esc(name)}" data-table="${esc(name)}" data-x="${left}" data-y="${top}" transform="translate(${left} ${top})">` +
       `<rect width="${W}" height="${H}" rx="7"/><a href="#er-${esc(name)}" aria-label="${esc(name)} · ${esc(label)}, полей ${columns.length}"><title>${esc(tip)}</title>` +
       `<rect class="erd-hit" width="${W}" height="${H}" rx="7"/><text x="10" y="19" class="erd-name">${esc(truncate(name, 19))}</text>` +
-      `<text x="10" y="36" class="erd-label">${esc(truncate(label, 21))}</text><text x="170" y="19" text-anchor="end" class="erd-count">${columns.length}</text></a>` +
+      `<text x="10" y="36" class="erd-label">${esc(truncate(label, ran ? 17 : 21))}</text>${total}<text x="170" y="19" text-anchor="end" class="erd-count">${columns.length}</text></a>` +
       `<g class="erd-fields" display="none">${fields}</g></g>`;
   }).join('');
   return `<section class="erd" id="er-map"><h3>Схема связей</h3><p>Таблиц — ${tables.length}, внешних ключей — ${edges.length}. Стрелка ведёт от ключа к таблице, на которую он ссылается. Пунктиром показаны необязательные связи.</p>` +

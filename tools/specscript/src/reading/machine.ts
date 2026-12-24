@@ -39,9 +39,10 @@ export function keptAt(g: StatusGraph, s: string) {
   });
 }
 
+// ran — чем кончилась ветка в прогонах (render --matrix); нет функции — книга без матрицы
 // covered — есть ли подтверждённый пример у карточки (адрес цели); нет функции — данных о сценариях нет, доля не пишется
 export function machine(g: StatusGraph, prefix: string, state: (s: string) => string, command: (a: string, c: string) => string,
-  covered?: (target: string) => boolean) {
+  covered?: (target: string) => boolean, ran?: (target: string) => 'done' | 'bad' | undefined) {
   const edges = new Map<string, Arc>();
   const add = (from: string, to: string, label: string, target: string) => {
     const key = from + '>' + to;
@@ -71,8 +72,11 @@ export function machine(g: StatusGraph, prefix: string, state: (s: string) => st
     // доля подтверждённых вариантов стрелки: числитель — карточки с примером, знаменатель — все карточки стрелки
     const done = covered ? a.targets.filter(covered).length : undefined;
     const share = done === undefined ? undefined : `подтверждено ${done} из ${a.targets.length}`;
-    const all = share ? [...lines, share] : lines;
-    return { full, lines, share, none: done === 0, width: Math.max(...all.map(l => l.length)) * 8 + 22, height: 10 + 16 * all.length };
+    const states = ran && a.targets.map(ran), good = states?.filter(x => x === 'done').length, bad = states?.includes('bad');
+    const run = states && { text: `${bad ? 'не прошло · ' : ''}исполнено ${good} из ${states.length}`, cls: bad ? 'run-bad' : good === states.length ? 'run-all' : good ? 'run-some' : '' };
+    // место — под самую длинную подпись: выбор прогона её меняет
+    const all = [...lines, ...(share ? [share] : []), ...(run ? [`не прошло · исполнено ${states!.length} из ${states!.length}`] : [])];
+    return { full, lines, share, run, none: done === 0, width: Math.max(...all.map(l => l.length)) * 8 + 22, height: 10 + 16 * all.length };
   });
   function arrange(rankdir: 'TB' | 'LR', attempt = 0) {
     const graph = new Graph();
@@ -113,12 +117,13 @@ export function machine(g: StatusGraph, prefix: string, state: (s: string) => st
       d = `M${pt(edge,-9)} Q${pt(edge+9,-half)} ${pt(edge+19,-half)} L${pt(far-6,-half)} Q${pt(far,-half)} ${pt(far,-half+6)} ` +
         `L${pt(far,half-6)} Q${pt(far,half)} ${pt(far-6,half)} L${pt(edge+19,half)} Q${pt(edge+9,half)} ${pt(edge,9)}`;
     }
-    const description = `${arc.from === START ? 'Создание' : state(arc.from)} → ${label.full} → ${state(arc.to)}${label.share ? ' · ' + label.share : ''}`;
+    const description = `${arc.from === START ? 'Создание' : state(arc.from)} → ${label.full} → ${state(arc.to)}${label.share ? ' · ' + label.share : ''}${label.run ? ' · ' + label.run.text : ''}`;
     paths.push(`<path class="fsm-path" d="${d}" marker-end="url(#${marker})"/>`);
-    const lines = label.share ? [...label.lines, label.share] : label.lines;
-    badges.push(`<a href="#${arc.targets[0]}" data-branches="${arc.targets.join(' ')}"${label.none ? ' class="unconfirmed"' : ''} aria-label="${esc(description)}">` +
+    const lines = [...label.lines, ...(label.share ? [label.share] : []), ...(label.run ? [label.run.text] : [])], extra = (j: number) => label.run && j === lines.length - 1 ? ' class="run"' : label.share && j === label.lines.length ? ' class="share"' : '';
+    const cls = [label.none ? 'unconfirmed' : '', label.run?.cls ?? ''].filter(Boolean).join(' ');
+    badges.push(`<a href="#${arc.targets[0]}" data-branches="${arc.targets.join(' ')}"${cls ? ` class="${cls}"` : ''} aria-label="${esc(description)}">` +
       `<title>${esc(description)}</title><rect x="${x - label.width / 2}" y="${y - label.height / 2}" width="${label.width}" height="${label.height}" rx="7"/>` +
-      lines.map((l, j) => `<text${label.share && j === lines.length - 1 ? ' class="share"' : ''} x="${x}" y="${y + 4 + 16 * (j - (lines.length - 1) / 2)}">${esc(l)}</text>`).join('') + '</a>');
+      lines.map((l, j) => `<text${extra(j)} x="${x}" y="${y + 4 + 16 * (j - (lines.length - 1) / 2)}">${esc(l)}</text>`).join('') + '</a>');
   });
   const boxes = nodes.map(n => {
     const { x, y } = graph.node(n.key);

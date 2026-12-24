@@ -193,7 +193,10 @@ func e2eChanges(before, after snapshot) []any {
       c := map[string]any{"type": t, "id": id}
       switch {
       case !okWas:
-        c["kind"] = "added"
+        set := []string{}
+        for k, v := range now { if !slices.Contains([]string{"null", "[]", "{}", \`""\`}, jsonText(v)) { set = append(set, k) } }
+        slices.Sort(set)
+        c["kind"], c["set"] = "added", set
       case !okNow:
         c["kind"] = "removed"
       default:
@@ -389,7 +392,9 @@ import (
   "sync"
   "time"
 
-  ${schema ? '' : '"github.com/jackc/pgx/v5/pgxpool"'}
+  "github.com/jackc/pgx/v5"
+  "github.com/jackc/pgx/v5/pgconn"
+  "github.com/jackc/pgx/v5/pgxpool"
   "log/slog"
   "strings"
   ${KAFKA ? `"github.com/twmb/franz-go/pkg/kgo"\n  "${MOD}/kafka"` : ''}
@@ -419,6 +424,45 @@ func (p *publisher) Publish(ctx context.Context, es []specrt.Envelope) error {
   return err
 }
 ` : ''}
+// e2eTracer — какой SQL выполнила команда шага: текст запроса (в нём имена, значения идут параметрами), строки, ограничение.
+// Пишет только запросы с меткой в контексте: фоновая доставка и чтения экранов сюда не попадают.
+type traceOn struct{}
+type traceText struct{}
+type e2eQuery struct {
+  Conn uint32 \`json:"conn"\`
+  SQL string \`json:"sql"\`
+  Rows int64 \`json:"rows"\`
+  Failed bool \`json:"failed,omitempty"\`
+  Code string \`json:"code,omitempty"\`
+  Constraint string \`json:"constraint,omitempty"\`
+  Table string \`json:"table,omitempty"\`
+}
+type e2eTracer struct { mu sync.Mutex; list []e2eQuery }
+
+func (t *e2eTracer) TraceQueryStart(ctx context.Context, _ *pgx.Conn, d pgx.TraceQueryStartData) context.Context {
+  if ctx.Value(traceOn{}) == nil { return ctx }
+  return context.WithValue(ctx, traceText{}, d.SQL)
+}
+
+func (t *e2eTracer) TraceQueryEnd(ctx context.Context, c *pgx.Conn, d pgx.TraceQueryEndData) {
+  text, ok := ctx.Value(traceText{}).(string)
+  if !ok { return }
+  q := e2eQuery{Conn: c.PgConn().PID(), SQL: text, Rows: d.CommandTag.RowsAffected(), Failed: d.Err != nil}
+  if pe := (*pgconn.PgError)(nil); errors.As(d.Err, &pe) { q.Code, q.Constraint, q.Table = pe.Code, pe.ConstraintName, pe.TableName }
+  t.mu.Lock()
+  defer t.mu.Unlock()
+  t.list = append(t.list, q)
+}
+
+func (t *e2eTracer) take() []e2eQuery {
+  t.mu.Lock()
+  defer t.mu.Unlock()
+  out := t.list
+  t.list = nil
+  if out == nil { return []e2eQuery{} }
+  return out
+}
+
 func main() {
   if err := run(); err != nil {
     fmt.Fprintln(os.Stderr, err)
@@ -428,7 +472,12 @@ func main() {
 
 func run() error {
   ctx := context.Background()
-  db, err := ${open}(ctx, os.Getenv("SPEC_E2E_URL"))
+  plain, err := ${open}(ctx, os.Getenv("SPEC_E2E_URL"))
+  if err != nil { return fmt.Errorf("база: %w", err) }
+  tracer, conf := &e2eTracer{}, plain.Config()
+  plain.Close()
+  conf.ConnConfig.Tracer = tracer
+  db, err := pgxpool.NewWithConfig(ctx, conf)
   if err != nil { return fmt.Errorf("база: %w", err) }
   defer db.Close()
   if err := db.Ping(ctx); err != nil { return fmt.Errorf("база: %w", err) }
@@ -475,6 +524,7 @@ func run() error {
   // ключ запроса ставит код проекта (квитанция, Idempotency-Key): здесь — заголовок прогона
   keyed := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
     if k := r.Header.Get("X-Spec-Request-Key"); k != "" { r = r.WithContext(specrt.WithRequestKey(r.Context(), k)) }
+    if r.Method != http.MethodGet && r.Method != http.MethodHead { r = r.WithContext(context.WithValue(r.Context(), traceOn{}, true)) }
     mux.ServeHTTP(w, r)
   })
   srv := &http.Server{Addr: os.Getenv("SPEC_E2E_ADDR"), Handler: keyed, ReadHeaderTimeout: 10 * time.Second}
@@ -482,13 +532,14 @@ func run() error {
     dec := json.NewDecoder(bufio.NewReader(os.Stdin))
     enc := json.NewEncoder(os.NewFile(3, "ответы"))
     for {
-      var m struct { At *time.Time; Rules map[string]bool; Last map[string]int64; Start bool; Relay *bool; Crash bool; Timer string }
+      var m struct { At *time.Time; Rules map[string]bool; Last map[string]int64; Start bool; Relay *bool; Crash bool; Timer string; Trace bool }
       if err := dec.Decode(&m); err != nil {
         sctx, cancel := context.WithTimeout(ctx, 5*time.Second)
         defer cancel()
         _ = srv.Shutdown(sctx)
         return
       }
+      if m.Trace { _ = enc.Encode(map[string]any{"queries": tracer.take()}); continue }
       if m.At != nil { mu.Lock(); now = *m.At; mu.Unlock() }
       if m.Start {
         ${idsStub().includes('NewScenarioIDs') ? 'testIDs.Start(m.Last)' : ''}
@@ -499,7 +550,7 @@ func run() error {
         var problems strings.Builder
         tlog := slog.New(slog.NewTextHandler(&problems, nil))
         switch m.Timer {
-        ${TIMERS.map(([t, c]) => `case ${q(`${t}.${c}`)}: domain.Timer${t}${c}(ctx, svc, tlog)`).join('\n        ')}
+        ${TIMERS.map(([t, c]) => `case ${q(`${t}.${c}`)}: domain.Timer${t}${c}(context.WithValue(ctx, traceOn{}, true), svc, tlog)`).join('\n        ')}
         default: tlog.Error("нет прохода " + m.Timer)
         }
         _ = enc.Encode(map[string]string{"problems": problems.String()})

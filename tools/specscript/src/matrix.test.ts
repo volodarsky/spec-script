@@ -1,13 +1,14 @@
 // Общая матрица исполнения (план после 1.34, C1): слои, ключ наблюдения, тесты Go по точному имени, связь со сводкой diff.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { summarize, type E2EScenario, type ScenarioResult, type Source, type Status } from './e2e-plan.ts';
 import { readEvents, scenarioOf } from './e2e-tests.ts';
 import { verdict, type RunReport } from './e2e-verdict.ts';
+import { stepSQL } from './e2e-sql.ts';
 import { buildMatrix, matrixProblem, modelRun, type Row } from './matrix.ts';
 
 const TOOLS = resolve(import.meta.dirname, '..'), VET = resolve(TOOLS, '../../examples/vetclinic');
@@ -69,6 +70,18 @@ test('тесты Go: сценарий и шаг — по точному имен
   assert.deepEqual([mixed.status, mixed.required, mixed.steps.map(s => s.transport)], ['partial', false, ['handler', 'direct']]);
 });
 
+test('SQL шага: операция и таблица без значений, закрепление и откат порознь, отказавшее ограничение', () => {
+  const q = (conn: number, sql: string, rows = 0, x: object = {}) => ({ conn, sql, rows, ...x });
+  assert.deepEqual(stepSQL([
+    q(1, 'begin'), q(1, `SELECT a, (SELECT max(x) FROM "lines") FROM "app"."invoice" WHERE note = 'тайна FROM nowhere' FOR UPDATE`, 1), q(1, 'UPDATE "app"."invoice" SET "paid" = $1', 1), q(2, 'INSERT INTO journal VALUES ($1)', 1), q(1, 'commit'),
+    q(1, 'begin'), q(1, 'INSERT INTO owner (phone) VALUES ($1)', 0, { failed: true, code: '23505', constraint: 'owner_phone_key', table: 'owner' }), q(1, 'rollback'),
+    q(1, 'begin'), q(1, 'savepoint sp_1'), q(1, 'DELETE FROM lines WHERE id = $1', 2), q(1, 'rollback to savepoint sp_1'), q(1, 'commit', 0, { failed: true }),
+  ]), { sql: [{ op: 'INSERT', table: 'journal', rows: 1, done: true }, { op: 'SELECT', table: 'invoice', rows: 1, done: true }, { op: 'UPDATE', table: 'invoice', rows: 1, done: true }, { op: 'DELETE', table: 'lines', rows: 2, done: false }],
+    refused: [{ constraint: 'owner_phone_key', table: 'owner', code: '23505' }] });
+  // остановлена до SQL — ограничений и операций нет
+  assert.deepEqual(stepSQL([]), { sql: [], refused: [] });
+});
+
 test('симулятор в матрице: упавший шаг и недошедшие', () => {
   const r = modelRun([sc('a', [true]), sc('b', [true, true, true])], { errors: [{ scenario: 'b', message: 'шаг 2 (C2): не то' }] } as any, { model: 'm', scenarios: 's', tools: 't' }, '', 1);
   assert.deepEqual([r.outcome!.status, r.scenarios.map(s => s.steps.map(x => x.status))], ['failed', [['passed'], ['passed', 'failed', 'blocked']]]);
@@ -84,6 +97,7 @@ test('e2e --tests и --merge: matrix.json; поломка в Go видна пр�
   const change = (f: string, a: string, b: string) => { const p = join(dir, f), s = readFileSync(p, 'utf8'); assert.ok(s.includes(a), `${f}: ${a}`); writeFileSync(p, s.replace(a, () => b)); };
   change('go/go.mod', '../../../tools/specscript/runtime', join(TOOLS, 'runtime'));
   change('profile.yaml', 'html: true', 'html: false');
+  for (const f of ['web/src/styles.css', 'web/book.css']) cpSync(join(VET, f), join(dir, f));   // стили книги
   const git = (...a: string[]) => assert.equal(spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@invalid', ...a], { cwd: dir }).status, 0);
   const cli = (...a: string[]) => { const r = spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), ...a, '--json'], { cwd: dir, encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, SPEC_TOOLS: TOOLS } }); return { code: r.status, ...JSON.parse(r.stdout) }; };
   const read = (f: string) => JSON.parse(readFileSync(join(dir, f), 'utf8'));
@@ -100,10 +114,22 @@ test('e2e --tests и --merge: matrix.json; поломка в Go видна пр�
   assert.deepEqual([http.code, http.result.scenarios.map((s: any) => s.status), http.result.scenarios[1].steps.length > 1], [0, ['passed', 'passed'], true]);
   const all = cli('e2e', '--merge', 'rep/go', '--merge', 'rep/http', '--merge', 'rep/go', '--report-dir', 'rep'), m = read('rep/matrix.json');
   assert.deepEqual([all.code, all.result.runs.length, m.layers.map((l: any) => [l.layer, l.passed, l.selected])], [0, 2, [['model', m.scenarios.length, m.scenarios.length], ['go', m.scenarios.length, m.scenarios.length], ['go-http', 2, 2]]]);
-  assert.deepEqual(m.scenarios.find((s: any) => s.id === 'inv/pay-part').steps, [{ step: 1, operation: 'Invoice.Pay', aggregate: 'Invoice', role: 'Receptionist', transitions: ['Invoice: Issued → PartiallyPaid'], events: ['PaymentReceived'] }]);
+  assert.deepEqual(m.scenarios.find((s: any) => s.id === 'inv/pay-part').steps, [{ step: 1, operation: 'Invoice.Pay', aggregate: 'Invoice', role: 'Receptionist', transitions: ['Invoice: Issued → PartiallyPaid'], branches: ['edge|Invoice|Pay|Issued|1|PartiallyPaid'], events: ['PaymentReceived'] }]);
   // страница и JSON — об одном: строки и слои в ней те же
   const page = JSON.parse(/<script type="application\/json" id="data">(.*?)<\/script>/s.exec(readFileSync(join(dir, 'rep/e2e.html'), 'utf8'))![1]);
   assert.deepEqual([page.layers, page.rows], [m.layers, m.scenarios]);
+  // render --matrix: отдельная книга с отметками; out/ и обычный render от матрицы не зависят
+  const tool = (...a: string[]) => spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), ...a], { cwd: dir, encoding: 'utf8', env: { ...process.env, SPEC_TOOLS: TOOLS } });
+  assert.equal(tool('render').status, 0);
+  const outNow = () => readdirSync(join(dir, 'out'), { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => join(f.parentPath, f.name)).sort().map(f => [f, readFileSync(f, 'utf8')]);
+  const before = outNow(), book = tool('render', '--matrix', 'rep');
+  assert.equal(book.status, 0, book.stdout + book.stderr);
+  assert.deepEqual(outNow(), before);
+  const model = readFileSync(join(dir, 'rep/book/model.html'), 'utf8');
+  assert.match(model, /исполнено 1 из 1/);
+  assert.match(model, /href="\.\.\/e2e\.html#scenario=inv%2Fpay-part&amp;step=1&amp;run=/);
+  assert.equal(tool('render', '--matrix', 'нет').status, 1);
+  assert.equal(tool('render', '--matrix', 'rep', '--report-dir', 'out/html').status, 1);
   // diff: правило изменилось — матрица базы его не подтверждает
   change('tsp/invoice.tsp', '"coversRest ? self.remaining : input.amount"', '"input.amount"');
   const section = () => read('rule/report.json').commands.find((c: any) => c.command === 'Invoice.Pay').sections.find((s: any) => s.id === 'execution');
@@ -113,6 +139,10 @@ test('e2e --tests и --merge: matrix.json; поломка в Go видна пр�
   assert.equal(diff('--report-dir', 'rule', '--matrix', 'rep').code, 0);
   assert.deepEqual([section().status, section().numbers], ['skipped', []]);
   assert.match(section().reason, /снята с базовой версии/);
+  const old = tool('render', '--matrix', 'rep', '--report-dir', 'rep/old'), oldModel = readFileSync(join(dir, 'rep/old/model.html'), 'utf8');
+  assert.equal(old.status, 1);
+  assert.match(oldModel, /Отчёт прежний: /);
+  assert.doesNotMatch(oldModel, /исполнено \d/);
   // матрица новой версии: число сводки — место в matrix.json, поломанные сценарии первыми и со ссылкой
   spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'gen'], { cwd: dir, env: { ...process.env, SPEC_TOOLS: TOOLS } });
   assert.equal(cli('e2e', '--tests', 'memory', '--report-dir', 'rep/go').code, 1);

@@ -3,6 +3,7 @@
 // номер ветки (с нуля, как в модели) и конечный статус; создание фабрикой — команда и ветка, creates — ещё и место в
 // creates ветки. Ничего не восстанавливается по тексту условий, событиям или совпадению статусов.
 import { observationKeys, type Act, type LoadedScenarios, type Witnessed } from '../check.ts';
+import type { Fact } from '../simulator/simulator.ts';
 import type { Creation, Edge } from './status.ts';
 
 // role — роль сценария; у вложенного вызова роли нет, initiator — роль команды сценария, которая его вызвала
@@ -18,15 +19,19 @@ const edgeKey = (aggregate: string, command: string, from: string, branch: numbe
 const factoryKey = (aggregate: string, command: string, branch: number) => ['factory', aggregate, command, branch].join('|');
 const createsKey = (source: string, command: string, branch: number, index: number, target: string) => ['creates', source, command, branch, index, target].join('|');
 
+// устойчивый адрес ветки: по нему исполнение на слоях (matrix.ts) находит карточку на схеме
+export const branchKey = (f: Fact) => f.kind === 'transition' ? edgeKey(f.aggregate, f.command, f.from, f.branch, f.to)
+  : f.kind === 'factory' ? factoryKey(f.aggregate, f.command, f.branch) : createsKey(f.aggregate, f.command, f.branch, f.index, f.target);
+export const edgeAddress = (aggregate: string, e: Edge) => edgeKey(aggregate, e.command, e.from, e.branch, e.to);
+export const creationAddress = (aggregate: string, c: Creation) => c.factory ? factoryKey(aggregate, c.command, c.branch) : createsKey(c.aggregate, c.command, c.branch, c.index ?? 0, aggregate);
+
 export function transitionIndex(facts: Witnessed[], files: LoadedScenarios[], acts: Act[] = []): TransitionIndex {
   // порядок книги: файлы по порядку, внутри — как записано (многошаговые — на своих местах), шаги — по номеру
   const order = new Map<string, number>();
   for (const k of observationKeys(files)) if (!order.has(k.scenario)) order.set(k.scenario, order.size);
   const by = new Map<string, Witness[]>();
   for (const f of facts) {
-    const key = f.kind === 'transition' ? edgeKey(f.aggregate, f.command, f.from, f.branch, f.to)
-      : f.kind === 'factory' ? factoryKey(f.aggregate, f.command, f.branch)
-      : createsKey(f.aggregate, f.command, f.branch, f.index, f.target);
+    const key = branchKey(f);
     const w: Witness = { scenario: f.scenario, ...(f.step ? { step: f.step } : {}), ...(f.role ? { role: f.role } : {}), ...(f.initiator ? { initiator: f.initiator } : {}) };
     const list = by.get(key) ?? [];
     // один пример на одном ребре в рамках шага — один раз (вызов в цикле); разные шаги и роли остаются
@@ -41,9 +46,8 @@ export function transitionIndex(facts: Witnessed[], files: LoadedScenarios[], ac
   return {
     acts, files,
     title: id => titles.get(id) ?? id,
-    edge: (aggregate, e) => get(edgeKey(aggregate, e.command, e.from, e.branch, e.to)),
-    creation: (aggregate, c) => c.factory ? get(factoryKey(aggregate, c.command, c.branch))
-      : get(createsKey(c.aggregate, c.command, c.branch, c.index ?? 0, aggregate)),
+    edge: (aggregate, e) => get(edgeAddress(aggregate, e)),
+    creation: (aggregate, c) => get(creationAddress(aggregate, c)),
   };
 }
 

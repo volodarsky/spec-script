@@ -15,7 +15,7 @@
 //   specscript quality [--strict] [--json] [--metrics] [--against <отчёт.json>]   статический анализ Go и клиента TypeScript
 //   specscript lint [--json]   подписи и повторяющиеся условия
 //   specscript fmt [--check|--write] [--json] [файлы...]   форматирование TypeSpec и сценариев
-//   specscript render    читаемый вид: out/README.md (содержание), model.md, scenarios.md, schema.md, api.md
+//   specscript render [--matrix каталог [--report-dir каталог]]   читаемый вид: out/README.md (содержание), model.md, scenarios.md, schema.md, api.md; --matrix — копия книги с отметками прогонов e2e
 //   specscript gen       генерация Go (domain, tests, pg, api, kafka)
 //   specscript evolve    разница схемы и API с последней миграцией; specscript evolve --write <имя>
 //   specscript seed <файл.yaml|.csv> [--write <имя>]   начальные строки справочников миграцией
@@ -64,7 +64,7 @@ switch (cmd) {
   case 'lint': node('lint.ts', args); break;
   case 'quality': node('quality.ts', args); break;
   case 'fmt': node('fmt.ts', args); break;
-  case 'render': node('tsp-to-ir.ts', [], true); RENDER.forEach(f => node(f)); break;
+  case 'render': node('tsp-to-ir.ts', [], true); RENDER.forEach(f => node(f)); if (args.length) node('render-matrix.ts', args); break;
   case 'steps': gen(); break;   // все шаги генерации (verify; модель уже собрана)
   case 'gen': node('tsp-to-ir.ts'); gen(); break;
   // --write добавляет миграцию в папку миграций: при storage.migrations.embed встроенный список (go/pg/zz_migrations.go) — заново
