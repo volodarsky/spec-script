@@ -25,7 +25,7 @@ export type Step = { error?: string; ensures?: string; states: World; created: C
 export type Trace = { args: Dict[]; initial?: Dict; steps: Step[] };
 export type Outcome =
   // refusedCell — только отказ по статусу, в том числе у вложенной команды; nested — отказала вызванная команда; data — при записи: занятый id, уникальность
-  | { error: string; refusedCell?: string; nested?: boolean; data?: boolean }
+  | { error: string; refusedCell?: string; nested?: boolean; data?: boolean; late?: boolean }
   | { undecided: string }
   // broken — нарушенные постусловия (@ensures): «Агрегат.Команда:id», в том числе у вызванных команд
   // invalid — запись нарушила инвариант (созданная — при построении, R16; своя — при завершении, R19), в том числе
@@ -50,13 +50,13 @@ export const violationGo = (v: Violation) => `${v.aggregate}: нарушен и�
 // постусловия (своего или у вызванной команды) — ошибка реализации модели: вся попытка откатывается, мир — прежний.
 export type Settled =
   | { kind: 'undecided'; reason: string }
-  | { kind: 'refused'; error: string; refusedCell?: string; nested?: boolean; data?: boolean }
+  | { kind: 'refused'; error: string; refusedCell?: string; nested?: boolean; data?: boolean; late?: boolean }
   | { kind: 'ensures'; ensures: string; skipped: string[] }
   | { kind: 'invariant'; violation: Violation; skipped: string[] }
   | { kind: 'done'; world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[]; facts: Fact[]; skipped: string[] };
 export function settle(ir: IR, out: Outcome): Settled {
   if ('undecided' in out) return { kind: 'undecided', reason: `модель не определяет ${out.undecided}` };
-  if ('error' in out) return { kind: 'refused', error: out.error, ...(out.refusedCell ? { refusedCell: out.refusedCell } : {}), ...(out.nested ? { nested: true } : {}), ...(out.data ? { data: true } : {}) };
+  if ('error' in out) return { kind: 'refused', error: out.error, ...(out.refusedCell ? { refusedCell: out.refusedCell } : {}), ...(out.nested ? { nested: true } : {}), ...(out.data ? { data: true } : {}), ...(out.late ? { late: true } : {}) };
   const opaque = (b: string) => { const [t, c] = b.split(':')[0].split('.'); return agentParams(ir.aggregates[t].commands[c]).length > 0; };
   const skipped = (out.broken ?? []).filter(opaque), formal = (out.broken ?? []).filter(b => !opaque(b));
   if (formal.length) return { kind: 'ensures', ensures: formal[0], skipped };
@@ -100,8 +100,9 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   // Номер @number в памяти откатывается, в Postgres — нет: его выдачу при отказе check называет (numberedSince).
   let ISSUED: { type: string; id: string }[] = [], BURNED: Record<string, string[]> = {}, NUMBERED: string[] = [];
   const issued = (type: string, id: string) => { ISSUED.push({ type, id }); return id; };
-  const numbered = (type: string, state: Dict) => {
-    for (const [f, fd] of Object.entries<any>(ir.aggregates[type].fields)) if (fd.number) {
+  // given — поля, заданные явно (creates.copy и set): явное значение важнее номера, номер на него не тратится (#17)
+  const numbered = (type: string, state: Dict, given: string[] = []) => {
+    for (const [f, fd] of Object.entries<any>(ir.aggregates[type].fields)) if (fd.number && !given.includes(f)) {
       const n = (NUMSEQ.get(`${type}.${f}`) ?? 0) + 1;
       NUMSEQ.set(`${type}.${f}`, n);
       NUMBERED.push(type);
@@ -441,11 +442,13 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   const PENDING: { type: string; id: string }[] = [];
   function run(world: World, type: string, id: string | undefined, cmdName: string, args: Dict, actor: Dict = { id: '', role: 'System' }): Outcome {
     calendarFrom(world);
-    const mark = PENDING.length;
-    try { return runPlan(world, type, id, cmdName, args, actor); }
+    const mark = PENDING.length, at = { ruled: false };
+    // отказ после правил команды, у которого нет другой причины: связанной записи или календаря не нашлось
+    const late = (out: Outcome): Outcome => at.ruled && 'error' in out && !out.refusedCell && !out.nested && !out.data ? { ...out, late: true } : out;
+    try { return late(runPlan(world, type, id, cmdName, args, actor, at)); }
     catch (e) {
-      if (e instanceof NoWorkCalendarError) return { error: 'NoWorkCalendar' };
-      if (e instanceof MissingRecord) return { error: e.given ?? 'NotFound' };   // выражение прочитало связь, записи которой нет (10)
+      if (e instanceof NoWorkCalendarError) return late({ error: 'NoWorkCalendar' });
+      if (e instanceof MissingRecord) return late({ error: e.given ?? 'NotFound' });   // выражение прочитало связь, записи которой нет (10)
       // переполнение int64, деление на ноль: в Go — InvariantError команды, чьё это выражение; откат целиком
       if (e instanceof ArithmeticError)
         return { world, created: [], events: [], branches: [], cells: [], facts: [], invalid: { aggregate: type, invariant: e.id, ...(id === undefined ? { created: true } : { id }) } };
@@ -465,7 +468,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     if (!PLANS.has(k)) PLANS.set(k, checkedPlan(ir, type, cmd, idx));
     return PLANS.get(k)!;
   };
-  function runPlan(world: World, type: string, id: string | undefined, cmdName: string, args0: Dict, actor: Dict): Outcome {
+  function runPlan(world: World, type: string, id: string | undefined, cmdName: string, args0: Dict, actor: Dict, at: { ruled: boolean }): Outcome {
     const agg = ir.aggregates[type], cmd = agg.commands[cmdName], factory = !!cmd.factory, plan = planOf(type, cmdName);
     const op = `${type}.${cmdName}`;
     let args = args0, input: Dict = {}, state: Dict = {}, c: Dict | undefined;
@@ -534,6 +537,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       }
       default: throw new Error(`план ${op}: ${o.kind} в прологе`);
     }
+    at.ruled = true;
     const cx = context(), branch = branchesOf(cmd)[bi];
 
     const next: World = structuredClone(world);
@@ -663,7 +667,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           }
           // одноимённый параметр — только параметр эффекта агента, если поле не задано в creates.set (R17)
           if (!factory) for (const [f, v] of Object.entries(args)) if (target.fields[f] && !(f in (cr.set ?? {})) && agentArgs.has(f)) s[f] = v;
-          made[k] = { type: cr.aggregate, state: numbered(cr.aggregate, s), emits: cr.emits ?? [] };
+          made[k] = { type: cr.aggregate, state: numbered(cr.aggregate, s, [...cr.copy ?? [], ...Object.keys(cr.set ?? {})]), emits: cr.emits ?? [] };
           facts.push({ kind: 'creates', aggregate: type, command: cmdName, branch: bi, index: k, target: cr.aggregate, status: cr.status, depth: 0 });
           PENDING.push({ type: cr.aggregate, id: nid });
           if (cr.as) named[cr.as] = s;

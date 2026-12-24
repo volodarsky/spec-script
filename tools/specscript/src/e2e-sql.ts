@@ -19,20 +19,35 @@ export function operation(sql: string): { op: string; table: string } | undefine
   return from ? { op: 'SELECT', table: from } : undefined;
 }
 
+type Tx = { ops: StepSQL[]; points: { name: string; from: number }[]; broken: boolean };
 export function stepSQL(queries: Query[]): Required<Pick<StepData, 'sql' | 'refused'>> {
-  const out: StepSQL[] = [], refused: NonNullable<StepData['refused']> = [], open = new Map<number, StepSQL[]>();
+  const out: StepSQL[] = [], refused: NonNullable<StepData['refused']> = [], open = new Map<number, Tx>();
   const put = (x: StepSQL) => { const same = out.find(y => y.op === x.op && y.table === x.table && y.done === x.done); if (same) same.rows += x.rows; else out.push({ ...x }); };
-  const close = (conn: number, done: boolean) => { for (const x of open.get(conn) ?? []) put({ ...x, done }); open.delete(conn); };
+  const close = (conn: number, done: boolean) => { for (const x of open.get(conn)?.ops ?? []) put({ ...x, done }); open.delete(conn); };
   for (const q of queries) {
     if (q.constraint && !refused.some(r => r.constraint === q.constraint)) refused.push({ constraint: q.constraint, table: q.table ?? '', code: q.code ?? '' });
     const word = /^\s*(\w+)/.exec(q.sql)?.[1].toLowerCase();
-    if (word === 'begin') { close(q.conn, false); open.set(q.conn, []); continue; }
-    if (word === 'commit') { close(q.conn, !q.failed); continue; }
-    if (word === 'rollback') { if (!/\bto\b/i.test(q.sql)) close(q.conn, false); continue; }
+    const tx = open.get(q.conn);
+    if (word === 'begin') { close(q.conn, false); open.set(q.conn, { ops: [], points: [], broken: false }); continue; }
+    // commit после ошибки запроса база выполняет как откат
+    if (word === 'commit') { close(q.conn, !q.failed && !tx?.broken); continue; }
+    if (word === 'rollback') {
+      const to = /\bto\s+(?:savepoint\s+)?("[^"]+"|\w+)/i.exec(q.sql)?.[1];
+      if (!to) { close(q.conn, false); continue; }
+      // до точки сохранения: сделанное после неё не закреплено, что бы ни стало с транзакцией; сама точка остаётся
+      const at = tx?.points.findLastIndex(p => p.name === to) ?? -1;
+      if (tx && at >= 0 && !q.failed) {
+        for (const x of tx.ops.splice(tx.points[at].from)) put({ ...x, done: false });
+        tx.points.length = at + 1; tx.broken = false;
+      }
+      continue;
+    }
+    if (tx && q.failed) tx.broken = true;
+    if (word === 'savepoint' && tx && !q.failed) { tx.points.push({ name: /^\s*savepoint\s+("[^"]+"|\w+)/i.exec(q.sql)?.[1] ?? '', from: tx.ops.length }); continue; }
     const o = operation(q.sql);
     if (!o || q.failed) continue;
-    const x = { ...o, rows: q.rows, done: true }, tx = open.get(q.conn);
-    if (tx) tx.push(x); else put(x);
+    const x = { ...o, rows: q.rows, done: true };
+    if (tx) tx.ops.push(x); else put(x);
   }
   for (const conn of [...open.keys()]) close(conn, false);
   return { sql: out, refused };

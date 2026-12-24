@@ -570,6 +570,78 @@ var _ specrt.Event
 }
 
 // Файлы и overlay прогона; сборка — в e2e-env.ts
+// Временная база для go test (e2e --tests): создаёт, проверяет, что адрес ведёт в неё, и удаляет — в том числе когда прогон убит
+export const DATABASE = 'zz_specscript_database';
+export const databaseFile = () => `package main
+
+import (
+  "bufio"
+  "context"
+  "encoding/json"
+  "errors"
+  "fmt"
+  "os"
+  "os/signal"
+  "syscall"
+
+  "github.com/jackc/pgx/v5"
+  "github.com/jackc/pgx/v5/pgconn"
+)
+
+func check(ctx context.Context, name string) error {
+  own, err := pgx.Connect(ctx, os.Getenv("SPEC_E2E_URL"))
+  if err != nil { return err }
+  defer func() { _ = own.Close(ctx) }()
+  var got string
+  if err := own.QueryRow(ctx, "SELECT current_database()").Scan(&got); err != nil { return err }
+  if got != name { return fmt.Errorf("адрес ведёт в базу %s, а создана %s", got, name) }
+  return nil
+}
+
+func main() {
+  signal.Ignore(syscall.SIGINT)
+  ctx, name, enc := context.Background(), os.Getenv("SPEC_E2E_DB"), json.NewEncoder(os.NewFile(3, "ответы"))
+  id, created := pgx.Identifier{name}.Sanitize(), false
+  exec := func(sql string) error {
+    admin, err := pgx.Connect(ctx, os.Getenv("SPEC_E2E_ADMIN"))
+    if err != nil { return err }
+    defer func() { _ = admin.Close(ctx) }()
+    _, err = admin.Exec(ctx, sql)
+    return err
+  }
+  drop := func() error {
+    if !created { return nil }
+    err := exec("DROP DATABASE IF EXISTS " + id + " WITH (FORCE)")
+    if err == nil { created = false }
+    return err
+  }
+  in := bufio.NewScanner(os.Stdin)
+  for in.Scan() {
+    var m struct{ Op string }
+    err := json.Unmarshal(in.Bytes(), &m)
+    switch {
+    case err != nil:
+    case m.Op == "create":
+      if err = exec("CREATE DATABASE " + id); err != nil {
+        if pe := (*pgconn.PgError)(nil); errors.As(err, &pe) && pe.Code == "42501" {
+          err = errors.New("нет права создать базу прогона: дайте учётной записи из SPEC_PG_URL право CREATEDB или запустите Docker без SPEC_PG_URL. Исходная база не изменена")
+        }
+        break
+      }
+      created = true
+      if err = check(ctx, name); err != nil { err = errors.Join(err, drop()) }
+    case m.Op == "drop":
+      err = drop()
+    default:
+      err = errors.New("неизвестная команда")
+    }
+    if err != nil { _ = enc.Encode(map[string]string{"failed": err.Error()}) } else { _ = enc.Encode(map[string]bool{"ok": true}) }
+  }
+  // прогон убит: убрать и базу, и временный каталог больше некому
+  if created { _ = drop(); _ = os.RemoveAll(os.Getenv("SPEC_E2E_DIR")) }
+}
+`;
+
 export function writeSources(dir: string, xs: E2EScenario[]): Dict {
   const cwd = resolve(goPath()), overlay = join(dir, 'overlay.json');
   const stand = join(dir, 'stand_test.go'), server = join(dir, 'server.go');

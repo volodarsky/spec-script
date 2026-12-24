@@ -69,8 +69,16 @@ jobs:
         working-directory: tools/specscript
         run: |
           set -o pipefail
-          node --test --test-reporter=spec src/e2e.test.ts src/e2e-affected.test.ts src/e2e-refusals.test.ts src/e2e-races.test.ts src/matrix.test.ts | tee "$RUNNER_TEMP/tests.txt"
+          node --test --test-reporter=spec src/e2e.test.ts src/e2e-affected.test.ts src/e2e-refusals.test.ts src/e2e-races.test.ts src/matrix.test.ts src/e2e-trust.test.ts src/e2e-tests-db.test.ts | tee "$RUNNER_TEMP/tests.txt"
           grep -q '^ℹ skipped 0$' "$RUNNER_TEMP/tests.txt" || { echo '✖ есть пропущенные тесты'; exit 1; }
+      # масштаб, темы и отметки исполнения на страницах книги; части независимы
+      - name: Страницы книги
+        if: matrix.set == 'tests'
+        working-directory: tools/specscript
+        run: |
+          node scripts/check-diagrams.mjs book & book=$!
+          node scripts/check-diagrams.mjs proof & proof=$!
+          code=0; wait $book || code=1; wait $proof || code=1; exit $code
       - name: Сводка
         id: summary
         if: always() && matrix.set == 'runs'

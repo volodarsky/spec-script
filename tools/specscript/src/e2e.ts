@@ -25,7 +25,7 @@ import { changedText, KINDS, refusalsOf, type Refusals } from './e2e-refusals.ts
 import { loadScenarioSet, type LoadedScenarios } from './check.ts';
 import { compileModel } from './compile-model.ts';
 import { InputError, reportFor } from './diagnostics.ts';
-import { markProblem } from './generation.ts';
+import { markProblem, scenariosHash, testsProblem } from './generation.ts';
 import { authSchemes, httpEnabled } from './http.ts';
 import { loadIR, parseIR, resolveScenarioIds, type IR } from './lib.ts';
 import { goPath, loadProfile, projectOf } from './rel.ts';
@@ -98,6 +98,9 @@ async function main() {
 
   const files = loadScenarioSet(report, [], ir);
   if (report.summary.errors) return;
+  // тесты Go построены из других сценариев: их успех о текущих ничего не говорит — до базы и запуска
+  const outdated = tests && !opt.list ? testsProblem(scenariosHash(files.map(f => f.path))) : undefined;
+  if (outdated) throw new InputError({ code: 'e2e.staleTests', source: 'e2e', severity: 'error', message: `${outdated}; выполните specscript gen` });
   const legends = new Map<string, Map<string, Set<string>>>();   // id домена → как записан в сценарии
   for (const f of files) for (const [id, x] of resolveScenarioIds(ir, f)) if (legends.set(id, x.legend) && x.errors.length)
     throw new InputError({ code: 'scenario.check', source: 'scenario', severity: 'error', message: `${id}: ${x.errors[0]}`, scenario: id });
@@ -168,7 +171,7 @@ async function main() {
   try {
     if (tests) {
       progress(`Тесты Go: ${columnName({ environment })}`);
-      const ev = runTests(tests, goPath(), opt.scenario ? selected : undefined);
+      const ev = await runTests(tests, goPath(), opt.scenario ? selected : undefined, id, c => { close = c; });
       phase = 'tests';
       for (const x of selected) results.push(scenarioOf(x, ev, needs.http, { id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, required: true, repeat: repeat(x.id), durationMs: 0 }));
       if (!opt.scenario) others = otherTests(ev, catalog);

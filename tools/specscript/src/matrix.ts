@@ -131,4 +131,21 @@ export function matrixProblem(m: any): string | undefined {
   if (!m || typeof m !== 'object' || m.schemaVersion === undefined || !Array.isArray(m.operations) || !Array.isArray(m.layers) || !Array.isArray(m.scenarios) || !Array.isArray(m.runs) || typeof m.candidate?.model !== 'string') return 'не матрица исполнения (нужен matrix.json от e2e --merge)';
   if (m.schemaVersion !== 1) return `формат матрицы ${m.schemaVersion}, эти инструменты читают 1`;
   if (!m.scenarios.every((s: any) => typeof s?.id === 'string' && Array.isArray(s.steps) && Object.values(s.layers ?? { x: '' }).every(v => STATUSES.includes(v as Status)))) return 'сценарии матрицы записаны неверно';
+  // внутренние связи и числа: по матрице строятся сводка diff и отметки на схемах
+  const twice = (xs: unknown[]) => xs.find((x, i) => xs.indexOf(x) !== i);
+  const again = twice(m.scenarios.map((s: any) => s.id)) ?? twice(m.runs.map((r: any) => r.id)) ?? twice(m.layers.map((l: any) => l.layer));
+  if (again !== undefined) return `«${again}» записан дважды`;
+  const runs = new Map<string, any>(m.runs.map((r: any) => [r.id, r])), layers = new Set(m.layers.map((l: any) => l.layer)), rows = new Map<string, any>(m.scenarios.map((s: any) => [s.id, s]));
+  for (const s of m.scenarios) for (const l of Object.keys(s.layers)) if (!layers.has(l)) return `сценарий ${s.id}: слоя ${l} нет`;
+  for (const l of m.layers) {
+    const real = countsOf(m.scenarios.length, m.scenarios.flatMap((s: any) => s.layers[l.layer] ?? []));
+    for (const [k, v] of Object.entries(real)) if (l[k] !== v) return `слой ${l.layer}: ${k} не сходится со сценариями`;
+    for (const id of l.runs ?? []) if (runs.get(id)?.layer !== l.layer || runs.get(id).stale) return `слой ${l.layer}: прогона ${id} нет или он прежний`;
+  }
+  for (const o of Array.isArray(m.observations) ? m.observations : [undefined]) {
+    const layer = runs.get(o?.run)?.layer, row = rows.get(o?.scenario), at = `наблюдение ${o?.scenario ?? '?'}, шаг ${o?.step ?? '?'}`;
+    if (!row || !layers.has(layer) || runs.get(o.run).stale) return `${at}: нет такого сценария или прогона`;
+    if (!STATUSES.includes(o.status) || !o.effects) return `${at}: записано неверно`;
+    if (o.status === 'passed' && Object.values(o.effects).some(e => e !== 'passed') || ['failed', 'error'].includes(o.status) && !['failed', 'error', 'blocked'].includes(row.layers[layer])) return `${at}: статус «${o.status}» расходится с эффектами или итогом слоя`;
+  }
 }

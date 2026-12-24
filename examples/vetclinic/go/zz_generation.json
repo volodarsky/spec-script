@@ -1,6 +1,7 @@
 {
   "version": 1,
   "model": "5995c7b1aade215a4611aa315e2100b604becf76f56f3b1e135a269e49002a6e",
+  "scenarios": "3cdbec8cdc1e2fae858b87decc0308bd161daa71d6b200e5aa981b5d5a710671",
   "files": {
     "api/zz_appointment.go": "36502e49d4ad9096249383a10a2e35c5d3c6544dbd69a6e5ad7dfa6211abe751",
     "api/zz_auth.go": "8af9941363f7be513d5d2cff91c81c74602bc6e4b9c301de5c0590184c69b6e9",

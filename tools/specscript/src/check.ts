@@ -197,13 +197,15 @@ export type ScenarioEvidence = { checks: CheckCoverage[]; checkSteps: Map<string
 // действие подтверждённого сценария по порядку: команда (target — её запись, у фабрики нет; nested — отказала вызванная
 // команда, всё откатилось) или чтение и запрос; step — у сценария с шагами; from — статус записи перед командой
 // stage — где остановилась отказанная команда: status — таблица статусов, guard — правило команды (check — его адрес), data — запись
-// (занятый id, уникальность), nested — вызванная команда, early — раньше правил: роль, входные данные, нет связанной записи
-export type Stage = 'status' | 'guard' | 'data' | 'nested' | 'early';
+// (занятый id, уникальность), nested — вызванная команда, early — раньше правил: роль, входные данные, нет связанной записи,
+// late — правила пройдены, но не нашлось связанной записи (в том числе той, чью команду надо вызвать) или календаря
+export type Stage = 'status' | 'guard' | 'data' | 'nested' | 'early' | 'late';
 export type Act = { scenario: string; step?: number; command?: string; target?: string; from?: string; read?: string; error?: string; nested?: boolean; stage?: Stage; check?: string };
-function stageOf(out: { refusedCell?: string; nested?: boolean; data?: boolean }, hits: CheckHit[], op: string): Pick<Act, 'stage' | 'check'> {
+function stageOf(out: { refusedCell?: string; nested?: boolean; data?: boolean; late?: boolean }, hits: CheckHit[], op: string): Pick<Act, 'stage' | 'check'> {
   if (out.nested) return { stage: 'nested' };
   if (out.refusedCell) return { stage: 'status' };
   if (out.data) return { stage: 'data' };
+  if (out.late) return { stage: 'late' };
   const last = hits.at(-1);
   return last && !last.ok && last.id.startsWith(`${op}.@guard#`) ? { stage: 'guard', check: last.id } : { stage: 'early' };
 }

@@ -5358,6 +5358,47 @@ interface Teams { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("hits", "
   goTest(ok);
 });
 
+test('@number в creates: копия и set важнее номера, номер на них не тратится — check, Go и parity одинаково (#17)', () => {
+  const dir = project(`
+enum Actor { Clerk, System }
+enum S { New }
+@aggregate @initial(S.New) @terminal()
+@sample(#{ id: "b-1", number: "", note: "" })
+model Bill { id: string; @status status: S; @number("B-{seq}") number: string; note: string; }
+@commands(Bill)
+interface Bills {
+  @by(Actor.Clerk) @from(S.New) @keepStatus
+  @creates(Bill, S.New, #{ id: "input.newId", copy: #["number"], set: #{ note: "'копия'" } })
+  Repeat(newId: string): void;
+  @by(Actor.Clerk) @from(S.New) @keepStatus
+  @creates(Bill, S.New, #{ id: "input.newId", set: #{ number: "input.number", note: "'своя'" } })
+  Named(newId: string, number: string): void;
+  @by(Actor.Clerk) @from(S.New) @keepStatus
+  @creates(Bill, S.New, #{ id: "input.newId", set: #{ note: "'новая'" } })
+  Next(newId: string): void;
+}
+`, `title: t
+sections: { s: { title: Раздел } }
+scenarios:
+  - id: bill/flow
+    section: s
+    title: копия сохраняет номер, свой номер — как задан, следующий — без пропусков
+    given: { Bill: { id: b-1, status: New, note: "" } }   # номер — из id: B-1
+    steps:
+      - when: { Repeat: { newId: b-2 }, on: b-1, by: Clerk }
+        then: { created: { Bill: { id: b-2, number: B-1, note: копия } } }
+      - when: { Named: { newId: b-3, number: X-9 }, on: b-1, by: Clerk }
+        then: { created: { Bill: { id: b-3, number: X-9 } } }
+      - when: { Next: { newId: b-4 }, on: b-1, by: Clerk }
+        then: { created: { Bill: { id: b-4, number: B-2 } } }
+`);
+  const g = specscript(dir, 'gen'), c = specscript(dir, 'check');
+  assert.ok(g.ok && c.ok, g.out + c.out);
+  goTest(dir);
+  const p = specscript(dir, 'parity');
+  assert.ok(p.ok, p.out);
+});
+
 test('имена агрегатов против служебных имён хранилища: Note и Event собираются, Number при @number — ошибка check (R15)', () => {
   const model = (counter: string) => COMMON + `
 @notify(#{ to: "event.noteId", text: "'x'" })

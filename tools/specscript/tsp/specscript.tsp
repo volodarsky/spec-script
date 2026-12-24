@@ -179,6 +179,7 @@ extern dec externalRule(target: Operation);
 /**
  * Номер для людей из последовательности: @number("ПР-{yyyy}-{seq:5}") на строковом поле — заполняется при создании агрегата,
  * в транзакции команды. {seq} — очередное число (в Postgres — sequence базы), {seq:5} — с нулями до 5 знаков, {yyyy} — год.
+ * Поле, заданное в creates (copy, set), получает это значение вместо номера.
  * Номер не сбрасывается с новым годом. Уникальность — @unique на том же поле.
  */
 extern dec number(target: ModelProperty, template: valueof string);

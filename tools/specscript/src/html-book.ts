@@ -27,6 +27,7 @@ import { analyzeModel, type Analysis } from './analyze-model.ts';
 import { reachability } from './reading/reachability.ts';
 import { notice, PROOF_CSS, PROOF_JS } from './reading/execution.ts';
 import { attached } from './reading/attached.ts';
+import { BOOK_MARK } from './artifacts.ts';
 import { relative } from 'node:path';
 
 const profile = loadProfile();
@@ -160,7 +161,7 @@ function shell(md: string, body: string, heads: Head[], diagrams: number, css = 
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title.replace(/[*`_]/g, ''))}</title>
+${run ? `${BOOK_MARK}\n` : ""}<title>${esc(title.replace(/[*`_]/g, ''))}</title>
 <script>${THEME_JS}</script>
 <style>${PAGE_CSS}${css}${READER_CSS}${THEME_CSS}</style>
 ${OWN_CSS ? `<style>${OWN_CSS}</style>\n` : ''}</head>

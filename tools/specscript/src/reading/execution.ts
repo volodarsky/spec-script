@@ -70,7 +70,7 @@ export function executionOf(m: Matrix, columns: Map<string, string[]>, page: str
     link: s => `${page}#scenario=${encodeURIComponent(s.scenario)}&step=${s.step}${s.run ? `&run=${encodeURIComponent(s.run)}` : ''}` };
 }
 
-export const STAGE: Record<Stage, string> = { status: 'статус записи', guard: 'правило команды', data: 'запись: занятый id или уникальность', nested: 'вызванная команда', early: 'раньше правил: роль, входные данные или нет связанной записи' };
+export const STAGE: Record<Stage, string> = { status: 'статус записи', guard: 'правило команды', data: 'запись: занятый id или уникальность', nested: 'вызванная команда', early: 'раньше правил: роль, входные данные или нет связанной записи', late: 'после правил: нет связанной записи или календаря' };
 export const layersOf = (seen: Seen[], state: Seen['state']) => [...new Set(seen.filter(s => s.state === state).map(s => s.layer))];
 const unique = (seen: Seen[]) => { const by = new Map<string, Seen>(); for (const s of seen) if (!by.has(`${s.scenario}|${s.step}`)) by.set(`${s.scenario}|${s.step}`, s); return [...by.values()]; };
 const FEW = 3;

@@ -306,7 +306,8 @@ if (NOTIFY) emitNotify();
 // @number: поля нового агрегата v — очередными номерами из последовательностей
 // id связанного: у связи по значению enum (строка системного справочника) — string(значение)
 const idArg = (r: any, e: string) => (r.enum ? `string(${e})` : e);
-const numbersGo = (agg: string, v: string, t: string) => NUMBERS.filter(([a]) => a === agg).map(([a, f, tplN]) =>
+// given — поля, заданные явно (creates.copy и set): им номер не выдаётся (#17)
+const numbersGo = (agg: string, v: string, t: string, given: string[] = []) => NUMBERS.filter(([a, f]) => a === agg && !given.includes(f)).map(([a, f, tplN]) =>
   `${t}num${pascal(f)}, err := st.Numbers().Next(ctx, ${q(`${a}.${f}`)}, ${q(tplN)}) // @number\n` +
     `${t}if err != nil {\n` +
     `${t}\treturn nil, err\n` +
@@ -710,7 +711,7 @@ for (const [name, a] of aggs) {
           if (cr.when) { o += `${indent}if ${deferred[k] ? boolExpr(cr.when, crAt(k, 'when', cr.when), b.when) : dv(k)} {\n`; indent += '\t'; }
           o += `${indent}${n} := &${T}{${pascal(tgt.stateField)}: ${enumConst(tgt.fields[tgt.stateField].enum!, cr.status)}}\n`;
           o += cr.id ? `${indent}${n}.ID = ${cg.translate(cr.id, crAt(k, 'id', cr.id), undefined, allOf(b.when, cr.when)).code} // ${cr.id}\n` : `${indent}${n}.ID = s.IDs.New(${q(T)}, x.ID)\n`;
-          o += numbersGo(T, n, indent);
+          o += numbersGo(T, n, indent, [...cr.copy ?? [], ...Object.keys(cr.set ?? {})]);
           // списки — пустые, а не nil: так же, как после чтения из хранилища (JSON [] и в памяти, и в Postgres, и по HTTP)
           for (const [f, fd] of Object.entries<any>(tgt.fields)) if (fd.type === 'list' || fd.type === 'json') o += `${indent}${n}.${pascal(f)} = ${goType(fd)}{}\n`;
           if (cr.link) o += `${indent}${n}.${pascal(cr.link)} = ${tgt.fields[cr.link].optional ? '&x.ID' : 'x.ID'}\n`;

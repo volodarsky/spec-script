@@ -78,6 +78,12 @@ test('SQL шага: операция и таблица без значений, 
     q(1, 'begin'), q(1, 'savepoint sp_1'), q(1, 'DELETE FROM lines WHERE id = $1', 2), q(1, 'rollback to savepoint sp_1'), q(1, 'commit', 0, { failed: true }),
   ]), { sql: [{ op: 'INSERT', table: 'journal', rows: 1, done: true }, { op: 'SELECT', table: 'invoice', rows: 1, done: true }, { op: 'UPDATE', table: 'invoice', rows: 1, done: true }, { op: 'DELETE', table: 'lines', rows: 2, done: false }],
     refused: [{ constraint: 'owner_phone_key', table: 'owner', code: '23505' }] });
+  // откат до точки сохранения и commit: закреплено только сделанное до точки и после отката
+  assert.deepEqual(stepSQL([q(1, 'begin'), q(1, 'INSERT INTO a VALUES ($1)', 1), q(1, 'savepoint sp_1'), q(1, 'DELETE FROM lines WHERE id = $1', 2), q(1, 'INSERT INTO a VALUES ($1)', 0, { failed: true }),
+    q(1, 'rollback to savepoint sp_1'), q(1, 'UPDATE b SET x = $1', 1), q(1, 'commit')]).sql,
+  [{ op: 'DELETE', table: 'lines', rows: 2, done: false }, { op: 'INSERT', table: 'a', rows: 1, done: true }, { op: 'UPDATE', table: 'b', rows: 1, done: true }]);
+  // ошибка запроса без отката до точки: commit базы — это откат
+  assert.deepEqual(stepSQL([q(1, 'begin'), q(1, 'INSERT INTO a VALUES ($1)', 1), q(1, 'UPDATE b SET x = 1', 0, { failed: true }), q(1, 'commit')]).sql, [{ op: 'INSERT', table: 'a', rows: 1, done: false }]);
   // остановлена до SQL — ограничений и операций нет
   assert.deepEqual(stepSQL([]), { sql: [], refused: [] });
 });

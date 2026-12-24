@@ -1,6 +1,7 @@
 {
   "version": 1,
   "model": "80398c390b2a2932ecdd13e3566d5849ec31ccf32d34f2ece428e173d336dfaf",
+  "scenarios": "d48cf8887596a01ade6683c2a80eec37b7bdfbb9dcdab75215c3073e420e6f8e",
   "files": {
     "api/zz_board.go": "c28d9c2409db2c7aa14ebc7d53ca77d6de3f34cefa424f30971be2ace2fce4e0",
     "api/zz_case.go": "0cc896f031dc5d48992ba6fd786cea49f6262e3878b359bf0b56d05fc4a9565c",

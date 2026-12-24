@@ -1,8 +1,8 @@
 // e2e --tests: тесты Go, сгенерированные из сценариев, — тем же отчётом, что прогон через сервер. Сценарий и шаг берутся
 // по имени теста, которое дал ему генератор (testName, «шаг N: операция»); по заголовку ничего не угадывается.
 // Остальные тесты пакета к сценариям не привязаны: они в отчёте отдельно.
-import { execFileSync, spawnSync } from 'node:child_process';
-import { join } from 'node:path';
+import { spawn, type ChildProcess } from 'node:child_process';
+import type { Cleanup } from './e2e-env.ts';
 import { EnvironmentError, scenarioStatus, stepStatus, type E2EScenario, type ScenarioResult, type StepResult } from './e2e-plan.ts';
 import type { Check } from './e2e-run.ts';
 import { testName } from './scenario-names.ts';
@@ -59,17 +59,34 @@ export function otherTests(ev: GoEvents, catalog: E2EScenario[]): Check[] {
     ...(t.status === 'skip' && { reason: text(t.output) || 'пропущен' }), ...(t.status !== 'pass' && t.status !== 'skip' && { expected: 'тест прошёл', actual: text(t.output) || 'не прошёл' }) } as Check));
 }
 
-export function runTests(mode: Mode, goDir: string, selected: E2EScenario[] | undefined): GoEvents {
+// Go получает только адрес своей базы: сгенерированный ForTest пересоздаёт схему той базы, которую ему дали
+export async function runTests(mode: Mode, goDir: string, selected: E2EScenario[] | undefined, id: string, started: (close: () => Promise<Cleanup>) => void): Promise<GoEvents> {
   const { http, pg } = MODES[mode];
-  let url = '';
-  if (pg) try {
-    // своя база: идущий рядом verify этого же проекта очищает свою
-    url = process.env.SPEC_PG_URL || execFileSync(join(process.env.SPEC_TOOLS!, 'scripts/pg.sh'), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, SPEC_PG_SUFFIX: process.env.SPEC_PG_SUFFIX || '_tests' } }).trim();
-  } catch (e) { throw new EnvironmentError(`Postgres не запущен: нужен Docker или SPEC_PG_URL (${String((e as any).stderr ?? (e as Error).message).trim()})`); }
-  const env = { ...process.env, SPEC_VIA: http ? 'http' : '', SPEC_PG_URL: url };
-  const r = spawnSync('go', ['test', '-json', '-count=1', ...(selected ? ['-run', `^(${selected.map(x => testName(x.id)).join('|')})$`] : []), './tests/'], { cwd: goDir, encoding: 'utf8', maxBuffer: 1 << 28, env });
-  if (r.error) throw new EnvironmentError(`go test не запустился: ${r.error.message}`);
-  const ev = readEvents(r.stdout);
-  if (!ev.tests.size) throw new EnvironmentError(`go test: ${text([...ev.rest, r.stderr]) || `код ${r.status}, ни один тест не запускался`}`);
+  let child: ChildProcess | undefined, done: Promise<unknown> = Promise.resolve(), drop: (() => Promise<Cleanup>) | undefined, closing: Promise<Cleanup> | undefined;
+  // сначала тесты, потом база: работающий тест держит соединения и упал бы не по своей вине
+  started(() => closing ??= (async () => {
+    const signal = (s: NodeJS.Signals) => { try { process.kill(-child!.pid!, s); } catch { /* группы уже нет */ } };
+    if (child && child.exitCode === null && child.signalCode === null) {
+      signal('SIGTERM');
+      const force = setTimeout(() => signal('SIGKILL'), 3000);
+      await done; clearTimeout(force);
+    }
+    return await drop?.() ?? { status: 'done' };
+  })());
+  // e2e-env при загрузке читает проект из текущего каталога
+  const url = pg ? await (await import('./e2e-env.ts')).testDatabase(id, c => { drop = c; }) : '';
+  if (closing) throw new EnvironmentError('прогон прерван');
+  const args = ['test', '-json', '-count=1', ...(selected ? ['-run', `^(${selected.map(x => testName(x.id)).join('|')})$`] : []), './tests/'];
+  // своя группа: остановить надо и go, и запущенный им тест
+  child = spawn('go', args, { cwd: goDir, detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, SPEC_VIA: http ? 'http' : '', SPEC_PG_URL: url } });
+  const out: Buffer[] = [], err: Buffer[] = [];
+  child.stdout!.on('data', b => out.push(b)); child.stderr!.on('data', b => err.push(b));
+  let failed: Error | undefined, code: number | null = null;
+  done = new Promise<void>(ok => { child!.on('error', e => { failed = e; ok(); }); child!.on('close', c => { code = c; ok(); }); });
+  await done;
+  if (closing) throw new EnvironmentError('прогон прерван');
+  if (failed) throw new EnvironmentError(`go test не запустился: ${failed.message}`);
+  const ev = readEvents(Buffer.concat(out).toString());
+  if (!ev.tests.size) throw new EnvironmentError(`go test: ${text([...ev.rest, Buffer.concat(err).toString()]) || `код ${code}, ни один тест не запускался`}`);
   return ev;
 }

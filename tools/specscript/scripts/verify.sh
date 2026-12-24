@@ -6,6 +6,8 @@ set -euo pipefail
 T="${SPEC_TOOLS:?запускайте через specscript verify}"
 [ -f profile.yaml ] || { echo "✖ нет profile.yaml: запускайте из корня проекта"; exit 1; }
 
+node "$T/src/installed.ts"   # выпуск из package.json — тот же, что запущен (#10)
+
 step() { printf '\n== %s\n' "$1"; }
 strict=0 ci=0 partial=0
 for arg in "$@"; do

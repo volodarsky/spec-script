@@ -4,7 +4,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { RaceInfo } from './e2e-races.ts';
 import type { Refusal } from './e2e-refusals.ts';
-import { STATUSES, summarize, type LayerSummary, type ScenarioResult } from './e2e-plan.ts';
+import { scenarioStatus, stepStatus, STATUSES, summarize, type LayerSummary, type ScenarioResult, type StepResult } from './e2e-plan.ts';
 
 export type Phase = 'prepare' | 'selection' | 'scenario' | 'access' | 'delivery' | 'tests' | 'run' | 'cleanup';
 export type Reason = { code: 'e2e.failed' | 'e2e.environment' | 'e2e.incomplete' | 'e2e.emptySelection'; phase: Phase; message: string; scenario?: string };
@@ -66,6 +66,26 @@ export function factsOf(r: RunReport): RunFacts {
 }
 export const outcomeOf = (r: RunReport): Outcome => r.outcome ?? verdict(factsOf(r));
 
+const SOURCES = new Set(['response', 'api', 'database', 'outbox', 'broker', 'timer', 'model', 'ui', 'simulator', 'test']), RESULTS = new Set(['passed', 'failed', 'skipped']);
+const TRANSPORTS = new Set(['network', 'browser', 'timer', 'direct', 'broker', 'call', 'handler', 'model']);
+// Статусы сценария выводятся из наблюдений теми же правилами, что при записи. Значения из ответа в сообщение не попадают.
+// Без наблюдений вывести нечего: сбой, «не дошёл», «пропущен» и «не через сервер» держатся на причине
+function scenarioProblem(s: ScenarioResult): string | undefined {
+  const at = `сценарий ${s.id}`;
+  for (const [i, x] of s.steps.entries()) {
+    const step = `${at}, шаг ${i + 1}`;
+    if (x.step !== i + 1) return `${step}: номер шага «${x.step}»`;
+    if (!STATUSES.includes(x.status) || !TRANSPORTS.has(x.transport)) return `${step}: неизвестен статус или способ вызова`;
+    for (const [n, o] of x.observations.entries()) if (typeof o?.expectation !== 'string' || !SOURCES.has(o.source) || !RESULTS.has(o.status)) return `${step}, наблюдение ${n + 1}: неизвестен источник или статус`;
+    const real = stepStatus(x), told = unproven(x);
+    if (told ? !x.reason : x.status !== real) return told ? `${step}: статус «${x.status}» без причины` : `${step}: статус «${x.status}» не сходится с наблюдениями: по ним «${real}»`;
+  }
+  // отказ из модели без пройденного контроля (--refusals) не доказан: единственное понижение после прогона
+  const real = s.steps.length ? scenarioStatus(s.steps) : undefined, lowered = real === 'passed' && s.status === 'partial' && s.reason;
+  if (real ? s.status !== real && !lowered : !['skipped', 'error', 'not_applicable'].includes(s.status)) return `${at}: статус «${s.status}» не сходится с шагами${real ? `: по ним «${real}»` : ': их нет'}`;
+}
+const unproven = (x: StepResult) => x.status === 'error' || x.status === 'blocked' && !x.observations.length || x.status === 'skipped' && x.observations.every(o => o.status === 'skipped');
+
 // Что не так с файлом отчёта; пусто — ему можно верить: числа сводки и итог сходятся с деталями
 export function reportProblem(r: any): string | undefined {
   const isObject = (x: unknown): x is Record<string, any> => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -82,11 +102,17 @@ export function reportProblem(r: any): string | undefined {
       || !s.steps.every((x: any) => isObject(x) && Array.isArray(x.observations))) return `сценарий ${s?.id ?? '?'} записан неверно`;
     if (ids.has(s.id)) return `сценарий ${s.id} записан дважды`;
     ids.add(s.id);
+    const problem = scenarioProblem(s as ScenarioResult);
+    if (problem) return problem;
   }
+  const want: string[] = r.selection?.ids ?? [], other = r.selection?.full === false && (want.find(id => !ids.has(id)) ?? [...ids].find(id => !want.includes(id)));
+  if (other) return `выборка и результаты расходятся: ${other}`;
   for (const k of ['access', 'delivery', 'tests']) if (r[k] !== undefined && !(Array.isArray(r[k])
     && r[k].every((c: any) => isObject(c) && typeof c.check === 'string' && ['passed', 'failed', 'skipped'].includes(c.status)))) return `проверки ${k} записаны неверно`;
   const real = summarize(layer.catalog, r.scenarios);
-  if (layer.selected !== real.selected || layer.applicable !== real.applicable || !isDeepStrictEqual(layer.statuses, real.statuses)) return 'сводка не сходится со сценариями';
+  for (const [k, v] of Object.entries(real)) if (!isDeepStrictEqual(layer[k], v)) return `сводка не сходится со сценариями: ${k}`;
+  if (real.selected > real.catalog) return 'сводка не сходится со сценариями: в прогоне их больше, чем в каталоге';
+  for (const k of ['access', 'delivery']) if (r[k] && isObject(r.layers[k])) for (const [status, n] of Object.entries(r.layers[k])) if (r[k].filter((c: any) => c.status === status).length !== n) return `сводка проверок ${k} не сходится с ними`;
   const status = verdict(factsOf(r as RunReport)).status;
   if (r.schemaVersion === 2 && r.outcome.status !== status) return `итог «${r.outcome.status}» не сходится с деталями: по ним «${status}»`;
 }

@@ -1,23 +1,23 @@
 // Окружение сетевого прогона: своя база, процессы стенда и сервера, сроки ожидания, журналы и уборка.
 import { execFile, execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { connect, createServer, type Server, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import type { Duplex } from 'node:stream';
 import { createInterface } from 'node:readline';
 import { promisify } from 'node:util';
 import { parseJsonExact } from './bigint.ts';
-import { SERVER, writeSources } from './e2e-go.ts';
+import { DATABASE, databaseFile, SERVER, writeSources } from './e2e-go.ts';
 import { EnvironmentError, GUARD, redact, type E2EScenario } from './e2e-plan.ts';
 import type { Dict } from './lib.ts';
-import { loadProfile, migrationsOf } from './rel.ts';
+import { goPath, loadProfile, migrationsOf } from './rel.ts';
 
 const run = promisify(execFile);
 
 // Процесс с запросами и ответами строками JSON: stdin — запросы, четвёртый поток — ответы, stdout и stderr — журнал.
-class Peer {
+export class Peer {
   readonly name: string;
   private readonly child: ChildProcess;
   private readonly waiting: { ok: (v: Dict) => void; no: (e: Error) => void }[] = [];
@@ -119,6 +119,49 @@ export class Gate {
   }
 }
 
+// Адрес, от которого создаётся база прогона, и адрес самой базы. Исходную базу прогон не читает и не чистит
+function addresses(id: string): { admin: string; own: string; name: string } {
+  const admin = process.env.SPEC_PG_URL || (() => {
+    try { return execFileSync(join(process.env.SPEC_TOOLS!, 'scripts/pg.sh'), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(); }
+    catch (e) { throw new EnvironmentError(`Postgres не запущен: нужен Docker или SPEC_PG_URL (${String((e as any).stderr ?? (e as Error).message).trim()})`); }
+  })();
+  let own: URL;
+  try { own = new URL(admin); } catch { throw new EnvironmentError('SPEC_PG_URL — не адрес вида postgres://…'); }
+  const name = `spec_e2e_${id.replace(/[^a-z0-9]/g, '_')}`;
+  own.pathname = `/${name}`;
+  return { admin, own: String(own), name };
+}
+async function goBuild(args: string[], cwd: string) {
+  try { await run('go', args, { cwd, maxBuffer: 16 << 20 }); }
+  catch (e) { throw new EnvironmentError(`сборка Go: ${String((e as any).stderr || (e as Error).message).trim()}`); }
+}
+
+// Временная база без сервера и стенда (e2e --tests): её держит отдельный процесс. Прогон убит — он удаляет базу сам
+export async function testDatabase(id: string, started: (close: () => Promise<Cleanup>) => void): Promise<string> {
+  const { admin, own, name } = addresses(id), dir = mkdtempSync(join(tmpdir(), 'specscript-e2e-')), cwd = resolve(goPath());
+  let peer: Peer | undefined, closing: Promise<Cleanup> | undefined;
+  const close = () => closing ??= (async () => {
+    let reason: string | undefined;
+    if (peer) {
+      if (peer.exited) reason = `процесс базы завершился раньше: ${name} могла остаться`;
+      else try { await peer.ask({ Op: 'drop' }); } catch (e) { reason = `база ${name}: ${(e as Error).message}`; }
+      await peer.stop();
+    }
+    rmSync(dir, { recursive: true, force: true });
+    return reason ? { status: 'failed', reason } : { status: 'done' };
+  })();
+  started(close);
+  const main = join(dir, 'main.go'), overlay = join(dir, 'overlay.json'), bin = join(dir, 'database');
+  writeFileSync(main, databaseFile());
+  writeFileSync(overlay, JSON.stringify({ Replace: { [join(cwd, 'cmd', DATABASE, 'main.go')]: main } }));
+  await goBuild(['build', '-overlay', overlay, '-o', bin, `./cmd/${DATABASE}`], cwd);
+  if (closing) throw new EnvironmentError('прогон прерван');
+  peer = new Peer('временная база', bin, [], cwd, { ...process.env, SPEC_E2E_ADMIN: admin, SPEC_E2E_URL: own, SPEC_E2E_DB: name, SPEC_E2E_DIR: dir });
+  const p = peer;
+  try { await p.ask({ Op: 'create' }); } catch (e) { peer = undefined; await p.stop(); throw e; }   // не создана — удалять нечего
+  return own;
+}
+
 export type Cleanup = { status: 'done' | 'failed'; reason?: string };
 // server — тестовый сервер: им управляет прогон (часы, id, правила); нет — работает main проекта
 export type Env = { base: string; stand: Peer; server?: Peer; schema: string; restart: () => Promise<void>;   // запустить сервер заново
@@ -153,26 +196,15 @@ export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) =
   })();
   started(close);   // прервать можно и во время запуска
   try {
-    const admin = process.env.SPEC_PG_URL || (() => {
-      try { return execFileSync(join(process.env.SPEC_TOOLS!, 'scripts/pg.sh'), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(); }
-      catch (e) { throw new EnvironmentError(`Postgres не запущен: нужен Docker или SPEC_PG_URL (${String((e as any).stderr ?? (e as Error).message).trim()})`); }
-    })();
-    let own: URL;
-    try { own = new URL(admin); } catch { throw new EnvironmentError('SPEC_PG_URL — не адрес вида postgres://…'); }
-    const name = `spec_e2e_${id.replace(/[^a-z0-9]/g, '_')}`;
-    own.pathname = `/${name}`;
+    const { admin, own, name } = addresses(id);
     log('Сборка стенда и сервера');
     const { cwd, overlay } = writeSources(dir, xs);
     const bin = { stand: join(dir, 'stand'), server: join(dir, 'server') };
-    const build = async (args: string[]) => {
-      try { await run('go', args, { cwd, maxBuffer: 16 << 20 }); }
-      catch (e) { throw new EnvironmentError(`сборка Go: ${String((e as any).stderr || (e as Error).message).trim()}`); }
-    };
-    await build(['test', '-overlay', overlay, '-c', '-o', bin.stand, './tests']);
-    await build(main ? ['build', '-o', bin.server, main.pkg] : ['build', '-overlay', overlay, '-o', bin.server, `./cmd/${SERVER}`]);
+    await goBuild(['test', '-overlay', overlay, '-c', '-o', bin.stand, './tests'], cwd);
+    await goBuild(main ? ['build', '-o', bin.server, main.pkg] : ['build', '-overlay', overlay, '-o', bin.server, `./cmd/${SERVER}`], cwd);
     const env = { ...process.env, SPEC_VIA: '' };
     stand = new Peer('стенд', bin.stand, ['-test.run=^TestSpecScriptE2E$', '-test.timeout=0'], join(cwd, 'tests'),
-      { ...env, SPEC_PG_URL: String(own), SPEC_E2E_ADMIN: admin, SPEC_E2E_DB: name, SPEC_E2E_DIR: dir });
+      { ...env, SPEC_PG_URL: own, SPEC_E2E_ADMIN: admin, SPEC_E2E_DB: name, SPEC_E2E_DIR: dir });
     peers.push(stand);
     const chain = migrations();
     await stand.ask({ Op: 'init', Migrations: chain }, 60_000);
@@ -195,8 +227,8 @@ export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) =
       for (let attempt = 1; ; attempt++) {
         const addr = `127.0.0.1:${await freePort()}`;
         const login = auth?.env(addr) ?? {};
-        const server = main ? new Peer('сервер', '/bin/sh', ['-c', GUARD, bin.server], cwd, { ...env, ...main.env(String(own), addr, gate?.addr ?? ''), ...login, ...web?.env })
-          : new Peer('сервер', bin.server, [], cwd, { ...env, SPEC_E2E_URL: String(own), SPEC_E2E_ADDR: addr, SPEC_E2E_BROKERS: brokers ?? '', SPEC_E2E_WEB: web?.dist ?? '', ...(auth ? { SPEC_E2E_AUTH: 'oidc' } : {}), ...login });
+        const server = main ? new Peer('сервер', '/bin/sh', ['-c', GUARD, bin.server], cwd, { ...env, ...main.env(own, addr, gate?.addr ?? ''), ...login, ...web?.env })
+          : new Peer('сервер', bin.server, [], cwd, { ...env, SPEC_E2E_URL: own, SPEC_E2E_ADDR: addr, SPEC_E2E_BROKERS: brokers ?? '', SPEC_E2E_WEB: web?.dist ?? '', ...(auth ? { SPEC_E2E_AUTH: 'oidc' } : {}), ...login });
         peers.push(server);
         try { await ready(server, `http://${addr}`); } catch (e) {
           await server.stop();

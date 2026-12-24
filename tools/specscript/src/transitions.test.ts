@@ -381,3 +381,13 @@ test('достижимость: нет пути, тупик, конечный, �
   assert.match(lane, /Анализ: ветка всегда перекрыта веткой 1/);
   assert.match(lane, /Нет подтверждённого примера/);
 });
+
+test('место отказа: нет записи, чью команду надо вызвать, — после правил, а не раньше них', async t => {
+  const cwd = process.cwd();
+  t.after(() => process.chdir(cwd));
+  process.chdir(new URL('../../lab/', import.meta.url).pathname);   // сценарии и профиль — из текущего каталога
+  const { loadScenarioSet, scenarioEvidence } = await import('./check.ts'), { reportFor } = await import('./diagnostics.ts'), { loadIR } = await import('./lib.ts');
+  const ir = loadIR('out/model.ir.json'), { acts } = scenarioEvidence(ir, loadScenarioSet(reportFor('check', true), ['spec/case.scenarios.yaml'], ir));
+  const stage = (id: string) => acts.find(a => a.scenario === id && a.error)?.stage;
+  assert.deepEqual(['unit/create-no-case', 'unit/create-empty-case', 'unit/create-closed-case'].map(stage), ['late', 'early', 'nested']);
+});

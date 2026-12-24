@@ -7,8 +7,12 @@
 //
 // Отпечаток не зависит от позиций, текстов для людей (labels, docs, label правил) и записи выражений (CEL — по дереву):
 // это та же нормализация, что у diff (planDiff). result.model у parity и файл повтора — прежние, отдельно от отпечатка.
-// Запуск: node src/generation.ts --clear | --write
-import { createHash } from 'node:crypto';
+// scenarios — отпечаток файлов сценариев, из которых сгенерированы тесты Go. Его сверяет только e2e --tests: сценарии
+// читают и остальные команды, но сгенерированные из них тесты исполняет он один.
+// Запуск: node src/generation.ts --clear | --write [отпечаток сценариев]
+//   --clear печатает отпечаток сценариев до генерации, --same сверяет его после шагов: пока они шли, файлы не менялись
+//   --clear --keep — перед одним шагом (встроенный список миграций): тесты не перегенерируются, прежний отпечаток остаётся
+import { createHash, type Hash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { comparablePlan } from './plan-diff.ts';
@@ -33,6 +37,15 @@ export function fingerprint(ir: IR, profile: Record<string, unknown> = loadProfi
   return sha(stable({ plan, profile: prof }));
 }
 
+// Файлы сценариев — в порядке загрузчика; имя и содержимое — с длиной, чтобы граница файлов была однозначной
+const part = (h: Hash, s: string | Buffer) => h.update(`${Buffer.byteLength(s)}\0`).update(s);
+export function scenariosHash(paths = scenarioPaths()): string {
+  const h = createHash('sha256');
+  for (const p of paths) { part(h, p); part(h, readFileSync(p)); }
+  return h.digest('hex');
+}
+export const scenarioPaths = (dir = 'spec') => existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.scenarios.yaml')).sort().map(f => `${dir}/${f}`) : [];
+
 // сгенерированные Go-файлы: zz_*.go в каталоге Go (пути — от него, через /)
 export function goChecksums(goDir: string): Record<string, string> {
   const out: Record<string, string> = {};
@@ -47,12 +60,12 @@ export function goChecksums(goDir: string): Record<string, string> {
   return out;
 }
 
-export type Mark = { version: 1; model: string; files: Record<string, string> };
+export type Mark = { version: 1; model: string; scenarios?: string; files: Record<string, string> };   // scenarios — с 1.41.1
 
 export function clearMark(goDir = goPath()) { rmSync(join(goDir, MARK), { force: true }); }
 
-export function writeMark(ir: IR, goDir = goPath(), profile?: Record<string, unknown>) {
-  const mark: Mark = { version: 1, model: fingerprint(ir, profile), files: goChecksums(goDir) };
+export function writeMark(ir: IR, goDir = goPath(), profile?: Record<string, unknown>, scenarios?: string) {
+  const mark: Mark = { version: 1, model: fingerprint(ir, profile), ...(scenarios && { scenarios }), files: goChecksums(goDir) };
   const path = join(goDir, MARK), tmp = `${path}.tmp`;
   writeFileSync(tmp, JSON.stringify(mark, null, 2) + '\n');
   renameSync(tmp, path);
@@ -71,9 +84,21 @@ export function markProblem(ir: IR, goDir = goPath(), profile?: Record<string, u
   if (changed.length) return `сгенерированные файлы изменились после генерации: ${changed.slice(0, 3).join(', ')}${changed.length > 3 ? ` и ещё ${changed.length - 3}` : ''}`;
 }
 
+// Почему тесты Go нельзя считать построенными из этих сценариев (остальное уже сверил markProblem)
+export function testsProblem(hash: string, goDir = goPath()): string | undefined {
+  const { scenarios } = JSON.parse(readFileSync(join(goDir, MARK), 'utf8')) as Mark;
+  if (!scenarios) return 'в отметке генерации нет сведений о сценариях: тесты Go построены прежней версией инструментов';
+  if (scenarios !== hash) return 'сценарии изменились после генерации: тесты Go проверяют прежние';
+}
+
 if (import.meta.main) {
-  const [flag] = process.argv.slice(2);
-  if (flag === '--clear') clearMark();
-  else if (flag === '--write') writeMark(loadIR('out/model.ir.json'));
-  else { console.error('generation.ts --clear | --write'); process.exit(1); }
+  const [flag, arg] = process.argv.slice(2), fail = (s: string) => { console.error(s); process.exit(1); };
+  if (flag === '--clear') {
+    let kept: string | undefined;
+    if (arg === '--keep') try { kept = (JSON.parse(readFileSync(join(goPath(), MARK), 'utf8')) as Mark).scenarios; } catch { /* отметки нет — и сведений нет */ }
+    clearMark();
+    console.log(arg === '--keep' ? kept ?? '' : scenariosHash());
+  } else if (flag === '--write') writeMark(loadIR('out/model.ir.json'), undefined, undefined, arg || undefined);
+  else if (flag === '--same') { if (arg !== scenariosHash()) fail('✖ сценарии изменились, пока шла генерация: повторите specscript gen'); }
+  else fail('generation.ts --clear [--keep] | --same <отпечаток> | --write [отпечаток]');
 }

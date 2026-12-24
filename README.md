@@ -94,7 +94,9 @@ replace specdev/specscript => ../node_modules/@specdev/specscript/runtime
 
 ## Переход на новую версию
 
-1. Проект: поменять тег в `package.json` (`…#npm-vX.Y.Z`), затем `npm install` и `npm run verify`.
+1. Проект: поменять тег в `package.json` (`…#npm-vX.Y.Z`), удалить запись `node_modules/@specdev/specscript` из
+   `package-lock.json`, затем `npm install`. Со старой записью npm молча ставит прежнюю версию. Сверить:
+   `npx specscript version` — новая. Затем `npm run verify`: с 1.41.1 он сам остановится, если версии разошлись.
    Генераторы изменились — изменится и сгенерированный код: он коммитится вместе со сменой версии.
 2. Плагин: подключить каталог заново с новым тегом.
 

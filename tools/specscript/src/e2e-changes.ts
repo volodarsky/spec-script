@@ -6,6 +6,7 @@ import { dirname, relative, sep } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { checksOf, loadScenarioSet, observationKeys, simulate, type LoadedScenarios } from './check.ts';
 import { reportFor } from './diagnostics.ts';
+import { artifactsOf } from './artifacts.ts';
 import { affected, type Affected, type Conditions, type Side } from './e2e-affected.ts';
 import type { E2EScenario } from './e2e-plan.ts';
 import { graph } from './impact.ts';
@@ -16,13 +17,11 @@ import { goPath, migrationsOf, sqlDirOf, type Profile } from './rel.ts';
 
 const git = (...a: string[]) => execFileSync('git', ['--literal-pathspecs', ...a], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
 const list = (s: string) => s.split('\0').filter(Boolean);
-// изменённые, удалённые и новые файлы каталога; пути — от него; отчёты прогонов — не изменения
+// изменённые, удалённые и новые файлы каталога; пути — от него
 function changedFiles(commit: string, dir = '.'): string[] {
   const at = { cwd: dir, encoding: 'utf8' as const, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] as ['ignore', 'pipe', 'pipe'] };
-  const files = [...new Set([...list(execFileSync('git', ['diff', '--relative', '--no-ext-diff', '--no-renames', '--name-only', '-z', commit, '--', '.'], at)),
+  return [...new Set([...list(execFileSync('git', ['diff', '--relative', '--no-ext-diff', '--no-renames', '--name-only', '-z', commit, '--', '.'], at)),
     ...list(execFileSync('git', ['ls-files', '--others', '--exclude-standard', '-z', '--', '.'], at))])].sort();
-  const reports = files.filter(f => /(^|\/)(e2e|affected)\.json$/.test(f)).map(dirname);
-  return files.filter(f => !reports.some(d => d === '.' ? /^(e2e\.(json|html)|affected\.json)$/.test(f) : f.startsWith(`${d}/`)));
 }
 // Инструменты: версия и зависимости проекта; если они лежат в том же репозитории — ещё и их файлы
 function toolsChange(commit: string, files: string[]): string[] {
@@ -46,7 +45,7 @@ export type Now = { ir: IR; profile: Profile; files: LoadedScenarios[]; catalog:
 export function affectedSince(base: string, now: Now): Affected & { base: string; commit: string } {
   let commit: string;
   try { commit = git('rev-parse', '--verify', '--end-of-options', `${base}^{commit}`).trim(); } catch { throw new Error(`не найдена ревизия Git «${base}» в этом репозитории`); }
-  const files = changedFiles(commit), unknown = toolsChange(commit, files);
+  const all = changedFiles(commit), own = artifactsOf(all), files = all.filter(f => !own.has(f)), unknown = toolsChange(commit, files);
   let side: Side | undefined, generated = false;
   try {
     const { ir } = baseSnapshot(commit), profile = baseProfile(commit) ?? {}, texts = new Map(baseScenarios(commit).map(f => [f.path, f.text]));
