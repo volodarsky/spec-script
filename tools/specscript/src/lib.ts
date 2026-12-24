@@ -618,8 +618,10 @@ export const momentOf = (s: unknown): unknown => {
 // пояс проекта (profile.yaml: project.timezone)
 let TZ: string | undefined;
 const tz = () => (TZ ??= loadProfile()?.project?.timezone ?? 'UTC');
-const zoneParts = (zone: string, ms: number) => Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: zone, hourCycle: 'h23',
-  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(ms)).map(p => [p.type, p.value]));
+const zones = new Map<string, Intl.DateTimeFormat>();   // создать разбор пояса на порядок дороже, чем применить
+const zoneFormat = (zone: string) => zones.get(zone) ?? zones.set(zone, new Intl.DateTimeFormat('en-CA', { timeZone: zone, hourCycle: 'h23',
+  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })).get(zone)!;
+const zoneParts = (zone: string, ms: number) => Object.fromEntries(zoneFormat(zone).formatToParts(new Date(ms)).map(p => [p.type, p.value]));
 const zoneOffset = (zone: string, ms: number) => { const p = zoneParts(zone, ms); return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(ms / 1000) * 1000; };
 // date(m) — дата момента в поясе проекта; endOfDay(d) — 23:59:59 дня d в поясе проекта (как specrt.DateOf, specrt.EndOfDay)
 export const dateOf = (m: string, zone = tz()) => { const p = zoneParts(zone, Date.parse(m)); return `${p.year}-${p.month}-${p.day}`; };

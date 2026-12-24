@@ -82,7 +82,8 @@ export function changeReport(d: Input): ChangeReport {
       const page = existsSync(join(d.matrix.dir, 'e2e.html')) ? relative(resolve(d.dir), join(resolve(d.matrix.dir), 'e2e.html')).split(sep).map(encodeURIComponent).join('/') : undefined;
       const at = (q: Record<string, string>) => `${page}#${new URLSearchParams(q)}`, label = (id: string) => m.layers.find(l => l.layer === id)!.name;
       s.numbers = [{ label: 'сценариев исполняют команду', value: op.scenarios, path: `operations.${i}.scenarios` },
-        ...op.layers.map((l, k) => ({ label: `${label(l.layer)}: прошли из ${l.applicable}${l.failed ? `, не прошли ${l.failed}` : ''}`, value: l.passed, path: `operations.${i}.layers.${k}.passed` }))];
+        ...op.layers.map((l, k) => ({ label: `${label(l.layer)}: прошли из ${l.applicable}${l.failed ? `, не прошли ${l.failed}` : ''}`, value: l.passed, path: `operations.${i}.layers.${k}.passed` })),
+        ...(op.refusals ? [{ label: `отказы из модели через сервер: прошли из ${op.refusals.total}`, value: op.refusals.passed, path: `operations.${i}.refusals.passed` }] : [])];
       const bad = (r: Matrix['scenarios'][number]) => Object.values(r.layers).some(v => ['failed', 'error', 'blocked'].includes(v));
       const rows = m.scenarios.filter(r => r.steps.some(x => x.operation === name));
       s.items = [...rows.filter(bad), ...rows.filter(r => !bad(r))].map(r => {

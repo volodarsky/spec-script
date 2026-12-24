@@ -4,6 +4,7 @@
 import { scenarioEvidence, type LoadedScenarios, type ScenarioEvidence } from './check.ts';
 import { STATUSES, summarize, type E2EScenario, type ScenarioResult, type Source, type Status, type StepResult } from './e2e-plan.ts';
 import { ownerOf, viewOwnerOf, type IR } from './lib.ts';
+import { changedText, type Refusal } from './e2e-refusals.ts';
 import { outcomeOf, verdict, type Candidate, type Outcome, type RunReport } from './e2e-verdict.ts';
 
 export type RowStep = { step: number; operation: string; aggregate: string; role: string; title?: string;
@@ -17,19 +18,22 @@ export type Run = { id: string; layer: string; startedAt: string; durationMs: nu
 // ключ наблюдения: проект, модель и сценарии — у матрицы целиком, остальное — здесь
 export type Observed = { run: string; scenario: string; step: number; operation: string; transport: StepResult['transport']; status: Status; effects: Partial<Record<Source, 'passed' | 'failed' | 'skipped'>> };
 export type Matrix = { schemaVersion: 1; project: string; candidate: Candidate; revision?: string; dirty?: boolean; args: string[]; outcome?: Outcome;
-  layers: Layer[]; runs: Run[]; operations: { operation: string; scenarios: number; layers: (Counts & { layer: string })[] }[];
-  scenarios: (Row & { layers: Record<string, Status> })[]; observations: Observed[] };
+  layers: Layer[]; runs: Run[]; operations: { operation: string; scenarios: number; layers: (Counts & { layer: string })[]; refusals?: { total: number; passed: number } }[];
+  scenarios: (Row & { layers: Record<string, Status> })[]; observations: Observed[];
+  refusals?: Refused[] };
+// отказ, выведенный из модели (e2e --refusals): к сценариям слоя не прибавляется
+export type Refused = Omit<Refusal, 'draft' | 'changed'> & { change: string; run: string; status: Status };
 export type MatrixRun = { report: RunReport; path?: string; stale?: string };
 
 export function columnName({ environment: e }: Pick<RunReport, 'environment'>): string {
   if (e.transport === 'model') return 'симулятор';
   if (e.transport === 'call' || e.transport === 'handler') return ['тесты Go', ...(e.transport === 'handler' ? ['HTTP в процессе'] : []), ...(e.storage === 'postgres' ? ['Postgres'] : [])].join(' + ');
-  return [e.transport === 'browser' ? 'экраны' : 'сеть', ...(e.auth === 'oidc' ? ['Keycloak'] : []), ...(e.events === 'kafka' ? ['Kafka'] : []), ...(e.server === 'project' ? ['штатный сервер'] : [])].join(' + ');
+  return [e.transport === 'browser' ? 'экраны' : 'сеть', ...(e.auth === 'oidc' ? ['Keycloak'] : []), ...(e.events === 'kafka' ? ['Kafka'] : []), ...(e.server === 'project' ? ['штатный сервер'] : []), ...(e.cases === 'refusals' ? ['отказы из модели'] : [])].join(' + ');
 }
 export function layerId({ environment: e }: Pick<RunReport, 'environment'>): string {
   if (e.transport === 'model') return 'model';
   if (e.transport === 'call' || e.transport === 'handler') return ['go', ...(e.transport === 'handler' ? ['http'] : []), ...(e.storage === 'postgres' ? ['postgres'] : [])].join('-');
-  return [e.transport === 'browser' ? 'ui' : 'http', ...(e.auth === 'oidc' ? ['oidc'] : []), ...(e.events === 'kafka' ? ['kafka'] : []), ...(e.server === 'project' ? ['main'] : [])].join('-');
+  return [e.transport === 'browser' ? 'ui' : 'http', ...(e.auth === 'oidc' ? ['oidc'] : []), ...(e.events === 'kafka' ? ['kafka'] : []), ...(e.server === 'project' ? ['main'] : []), ...(e.cases === 'refusals' ? ['refusals'] : [])].join('-');
 }
 
 // прогон сценариев на модели и строки матрицы по нему: симулятор запускается один раз
@@ -75,7 +79,7 @@ export function countsOf(catalog: number, statuses: Status[]): Counts {
 }
 
 export function buildMatrix(x: { project: string; now: Candidate; revision?: { revision?: string; dirty?: boolean }; args?: string[]; outcome?: Outcome; rows: Row[]; runs: MatrixRun[] }): Matrix {
-  const live = x.runs.filter(r => !r.stale), ids = [...new Set(live.map(r => layerId(r.report)))];
+  const fresh = x.runs.filter(r => !r.stale), live = fresh.filter(r => !r.report.refusals), ids = [...new Set(live.map(r => layerId(r.report)))];
   const cells = new Map(ids.map(id => {
     const by = new Map<string, Status[]>();
     for (const r of live) if (layerId(r.report) === id) for (const s of r.report.scenarios) by.set(s.id, [...(by.get(s.id) ?? []), s.status]);
@@ -92,9 +96,13 @@ export function buildMatrix(x: { project: string; now: Candidate; revision?: { r
     const checks = Object.fromEntries((['access', 'delivery', 'tests'] as const).filter(k => runs.some(r => r.report[k]?.length)).map(k => [k, new Set(runs.flatMap(r => (r.report[k] ?? []).filter(c => c.status === 'passed').map(c => `${c.scheme ?? ''}${c.check}`))).size]));
     return { layer: id, name: columnName(runs[0].report), runs: runs.map(r => r.report.run.id), full: runs.some(r => r.report.selection?.full), ...countsOf(x.rows.length, pick(id, x.rows)), confirmed, checks };
   });
+  const refusals = fresh.flatMap(({ report: r }) => { const by = new Map(r.scenarios.map(s => [s.id, s.status])); return (r.refusals ?? []).flatMap(({ draft: _, changed, ...y }): Refused[] => by.has(y.id) ? [{ ...y, change: changedText({ ...y, changed }), run: r.run.id, status: by.get(y.id)! }] : []); });
   const operations = [...new Set(x.rows.flatMap(r => r.steps.map(s => s.operation)))].sort().map(operation => {
     const rows = x.rows.filter(r => r.steps.some(s => s.operation === operation));
-    return { operation, scenarios: rows.length, layers: ids.map(layer => ({ layer, ...countsOf(rows.length, pick(layer, rows)) })) };
+    const own = new Map<string, Status[]>();   // один отказ в нескольких прогонах — один отказ
+    for (const r of refusals) if (r.operation === operation) own.set(r.id, [...(own.get(r.id) ?? []), r.status]);
+    return { operation, scenarios: rows.length, layers: ids.map(layer => ({ layer, ...countsOf(rows.length, pick(layer, rows)) })),
+      ...(own.size && { refusals: { total: own.size, passed: [...own.values()].filter(v => worst(v) === 'passed').length } }) };
   });
   const byId = new Map(x.rows.map(r => [r.id, r]));
   return { schemaVersion: 1, project: x.project, candidate: x.now, ...x.revision, args: x.args ?? [], ...(x.outcome && { outcome: x.outcome }), layers,
@@ -105,7 +113,7 @@ export function buildMatrix(x: { project: string; now: Candidate; revision?: { r
       const effects: Observed['effects'] = {};
       for (const o of st.observations) effects[o.source] = [effects[o.source], o.status].includes('failed') ? 'failed' : [effects[o.source], o.status].includes('skipped') ? 'skipped' : 'passed';
       return { run: r.run.id, scenario: s.id, step: st.step, operation: byId.get(s.id)?.steps[st.step - 1]?.operation ?? st.operation, transport: st.transport, status: st.status, effects };
-    }))) };
+    }))), ...(refusals.length && { refusals }) };
 }
 
 export function matrixProblem(m: any): string | undefined {
