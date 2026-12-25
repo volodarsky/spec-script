@@ -113,7 +113,7 @@ specscript render                # читаемый вид: out/README.md → mo
 specscript render --matrix <каталог> [--report-dir <каталог>]  # ещё и копия книги с отметками прогонов e2e на схемах статусов и таблиц (docs/e2e.md)
 specscript coverage --conditions [--operation X.Y] [--role R] [--missing] [--base ревизия] [--json]  # исходы условий и их частей
 specscript coverage --mcdc [--operation X.Y] [--role R] [--missing] [--json]  # какая часть условия сама меняет его итог
-specscript coverage --suggest [--command X.Y] [--seed n] [--budget n] [--drafts каталог] [--json]  # какие сценарии показали бы недостающие исходы
+specscript coverage --suggest [--mcdc] [--command X.Y] [--seed n] [--budget n] [--drafts каталог] [--json]  # какие сценарии показали бы недостающие исходы
 specscript coverage [--aggregate X] [--base ревизия] [--find [--drafts файл]] [--json]  # каких примеров нет в сценариях; --base — только новые пробелы, --find — подобрать вход
 specscript migrate ids [--write] # разовый переход проекта на числовые ключи: без --write — отчёт
 specscript migrate strict [--write] [--json] # сценарии 1.16 и раньше — в строгие формы 1.17: без --write — отчёт и проверка
@@ -334,6 +334,8 @@ npx specscript diff --base HEAD
 - «Не влияет никогда» доказано перебором значений частей; «не хватает примера» — пары нет среди сценариев.
 - Это MC/DC на уровне модели, а не кода Go; порога нет, код выхода 0. Условия из одной части, гарантии записи и встроенные
   команды справочников не считаются — их число названо.
+- Недостающую половину пары подбирает `--suggest --mcdc`: ищет прогон, где часть имеет нужное значение и решает итог, и
+  пересчитывает, сколько пар появится с черновиками. Ищет по командам, не по представлениям и чтению.
 
 ```
 ✔ @guard.NotClinicStaff: clinicDesk — истинно: 14 (inv/overpay, …); ложно: 1 (inv/pay-other-clinic)

@@ -9,7 +9,7 @@
 import type { SourcePoint } from '../command-ir.ts';
 import type { IR } from '../lib.ts';
 import { canonicalExpr } from '../plan-diff.ts';
-import { conditionSites, type ConditionKind, type Part, type Seen } from './conditions.ts';
+import { conditionSites, type ConditionKind, type Look, type Part, type Seen } from './conditions.ts';
 
 type Value = boolean | undefined;   // undefined — неизвестно
 type Vector = { values: Map<string, Value>; reached: Set<string>; decision: boolean; at: Seen };
@@ -65,6 +65,23 @@ export function canInfluence(root: Part, leaves: Leaf[], key: string): boolean {
   return false;
 }
 
+const valuesOf = (leaves: Leaf[], x: Look) => new Map(leaves.map(l => { const o = x.values![l.parts[0].path]; return [l.key, o === 'true' ? true : o === 'false' ? false : undefined] as const; }));
+const sites = new WeakMap<IR, Map<string, { part: Part; leaves: Leaf[] }>>();
+/** Какие части решали итог в этих наблюдениях и при каком своём значении: «место|путь|true!». Для поиска недостающих половин пар.
+ *  Части, которых не вычислить (!has(x) || условие(x) без x), вправе быть любыми: пару с такой половиной засчитает или нет mcdc. */
+export function decisive(ir: IR, looks: Look[]): Set<string> {
+  if (!sites.has(ir)) sites.set(ir, new Map([...conditionSites(ir)].map(([id, x]) => [id, { part: x.part, leaves: x.whole ? [] : leavesOf(x.part) }])));
+  const out = new Set<string>();
+  for (const x of looks) if (x.path === '' && x.values && x.outcome !== 'error') {
+    const { part, leaves } = sites.get(ir)!.get(x.site)!, values = valuesOf(leaves, x);
+    if (leaves.length > LIMIT || decide(part, k => values.get(k)) !== (x.outcome === 'true')) continue;
+    const free = leaves.filter(l => values.get(l.key) === undefined).map(l => l.key);
+    const possible = (key: string) => { for (let n = 0; n < 2 ** free.length; n++) if (influences(part, new Map([...values, ...free.map((k, i) => [k, !!(n >> i & 1)] as const)]), key)) return true; return false; };
+    for (const l of leaves) if (values.get(l.key) !== undefined && possible(l.key)) out.add(`${x.site}|${l.parts[0].path}|${values.get(l.key)}!`);
+  }
+  return out;
+}
+
 export function mcdc(ir: IR, seen: Seen[], by: { operation?: string; role?: string } = {}): McdcReport {
   const vectors = new Map<string, Seen[]>();
   for (const s of seen) if (s.path === '' && s.values && (!by.role || s.role === by.role)) (vectors.get(s.site) ?? vectors.set(s.site, []).get(s.site)!).push(s);
@@ -82,7 +99,7 @@ export function mcdc(ir: IR, seen: Seen[], by: { operation?: string; role?: stri
     const uniq = new Map<string, Vector>();
     for (const x of vectors.get(s.site) ?? []) {
       if (x.outcome === 'error') continue;
-      const values = new Map(leaves.map(l => { const o = x.values![l.parts[0].path]; return [l.key, o === 'true' ? true : o === 'false' ? false : undefined] as const; }));
+      const values = valuesOf(leaves, x);
       const reached = new Set(leaves.filter(l => l.parts.some(p => x.reached!.includes(p.path))).map(l => l.key)), decision = x.outcome === 'true';
       if (decide(s.part, k => values.get(k)) !== decision) continue;   // части не объясняют итог — такому прогону не верим
       const id = leaves.map(l => values.get(l.key)).join();

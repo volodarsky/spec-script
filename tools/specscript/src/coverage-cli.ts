@@ -15,8 +15,8 @@ import { findExample } from './coverage/find.ts';
 import { loadProfile } from './rel.ts';
 import { processesOf, processText } from './coverage/process.ts';
 import { conditionGapsText, newConditionGaps, newGaps, newGapsText } from './coverage/base.ts';
-import { filledOf, suggest, suggestText, type Suggestions } from './coverage/suggest.ts';
-import { conditionCoverage, conditionsText } from './coverage/conditions.ts';
+import { filledOf, halves, outcomes, suggest, suggestText, type Suggestions } from './coverage/suggest.ts';
+import { conditionCoverage, conditionsText, type Seen } from './coverage/conditions.ts';
 import { mcdc, mcdcText } from './coverage/mcdc.ts';
 import { coverageReport, coverageText, type Share } from './coverage/report.ts';
 
@@ -25,7 +25,7 @@ const args = process.argv.slice(2).filter(a => a !== '--json');
 const usage = 'specscript coverage [--aggregate <Агрегат>] [--base <ревизия>] [--find [--drafts <файл.yaml>]] [--json]\n' +
   'specscript coverage --conditions [--operation <Агрегат.Операция>] [--role <роль>] [--missing] [--base <ревизия>] [--json]\n' +
   'specscript coverage --mcdc [--operation <Агрегат.Операция>] [--role <роль>] [--missing] [--json]\n' +
-  'specscript coverage --suggest [--command <Агрегат.Команда>] [--seed <n>] [--budget <n>] [--mutations] [--http] [--drafts <новый каталог>] [--json]';
+  'specscript coverage --suggest [--mcdc] [--command <Агрегат.Команда>] [--seed <n>] [--budget <n>] [--mutations] [--http] [--drafts <новый каталог>] [--json]';
 
 // исходы условий — отдельный отчёт: второе вычисление каждого условия по частям
 async function conditions(list: string[], independent = false) {
@@ -90,9 +90,19 @@ function check(ir: IR, files: LoadedScenarios[], found: Suggestions, mutations: 
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
+// Половина пары — ещё не пара: сценарии и черновики вместе считаются заново
+function closedPairs(ir: IR, looks: Seen[], found: Suggestions) {
+  const dir = mkdtempSync(join(tmpdir(), 'specscript-suggest-'));
+  try {
+    const more = found.suggestions.filter(s => s.verified).flatMap((s, i) => { const path = join(dir, `${i + 1}.scenarios.yaml`); writeFileSync(path, filledOf.get(s)!); return scenarioEvidence(ir, loadScenarioSet(report, [path], ir), undefined, 'vectors').looks; });
+    const missing = mcdc(ir, looks).missing;
+    return { missing, closed: missing - mcdc(ir, [...looks, ...more]).missing };
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
 // сценарии, которые показали бы недостающие исходы условий
 async function suggestions(list: string[]) {
-  const mutations = list.includes('--mutations'), http = list.includes('--http'), rest = list.filter(a => a !== '--mutations' && a !== '--http');
+  const mutations = list.includes('--mutations'), http = list.includes('--http'), pairs = list.includes('--mcdc'), rest = list.filter(a => !['--mutations', '--http', '--mcdc'].includes(a));
   const opts: Record<string, string> = {};
   for (let i = 0; i < rest.length; i += 2) opts[rest[i]] = rest[i + 1];
   const command = opts['--command'], drafts = opts['--drafts'], seed = Number(opts['--seed'] ?? 1), budget = Number(opts['--budget'] ?? 60);
@@ -106,10 +116,11 @@ async function suggestions(list: string[]) {
   try {
     const files = loadScenarioSet(report, [], ir);
     if (report.summary.errors) return;
-    const ev = scenarioEvidence(ir, files, undefined, true);
+    const ev = scenarioEvidence(ir, files, undefined, pairs ? 'vectors' : true);
     if (ev.failed.length) return report.error(`сценарии не проходят (${ev.failed.slice(0, 3).join(', ')}): сначала specscript check`, 'scenario', 'check.execution');
-    const found = suggest(ir, files, conditionCoverage(ir, ev.looks), { seed, budget, ...(command ? { command } : {}) }, loadProfile().project?.timezone ?? 'UTC');
-    if (mutations || http) check(ir, files, found, mutations, http, `npx specscript coverage --suggest --http --seed ${seed} --budget ${budget}${command ? ` --command ${command}` : ''}`, command);
+    const found = suggest(ir, files, pairs ? halves(ir, mcdc(ir, ev.looks)) : outcomes(conditionCoverage(ir, ev.looks)), { seed, budget, ...(command ? { command } : {}) }, loadProfile().project?.timezone ?? 'UTC');
+    if (pairs) found.pairs = closedPairs(ir, ev.looks, found);
+    if (mutations || http) check(ir, files, found, mutations, http, `npx specscript coverage --suggest${pairs ? ' --mcdc' : ''} --http --seed ${seed} --budget ${budget}${command ? ` --command ${command}` : ''}`, command);
     for (const line of suggestText(found)) report.log(line);
     if (drafts && found.suggestions.length) {
       mkdirSync(drafts, { recursive: true });

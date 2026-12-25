@@ -1,6 +1,6 @@
 // node --test: независимое влияние частей условий (coverage --mcdc, M2 плана 1.49).
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -87,4 +87,16 @@ test('командная строка: ветклиника — числа сх�
   assert.equal(left.influences.length, r.missing + r.impossible);
   assert.equal(run('--operation', 'Нет.Такой').diagnostics[0].code, 'cli.option');
   assert.equal(run('--base', 'HEAD').diagnostics[0].code, 'cli.option');
+});
+
+test('--suggest --mcdc: недостающие половины найдены, пары с черновиками появляются на самом деле', async () => {
+  const run = (...a: string[]) => new Promise<any>(res => { const p = spawn(process.execPath, [join(import.meta.dirname, '../bin/specscript.ts'), 'coverage', '--suggest', '--mcdc', ...a, '--json'], { cwd: join(import.meta.dirname, '../../../examples/vetclinic') });
+    let out = ''; p.stdout.on('data', x => { out += x; }); p.on('close', () => res(JSON.parse(out))); });
+  const [staff, contacts] = await Promise.all([run('--command', 'Clinic.AssignStaff'), run('--command', 'Owner.UpdateContacts')]);
+  const x = staff.result.suggest;
+  assert.ok(x.suggestions.length > 0 && x.suggestions.every((s: any) => s.verified && s.shows.every((g: any) => g.decides)), JSON.stringify(x.suggestions));
+  assert.equal(x.pairs.closed, x.suggestions.flatMap((s: any) => s.shows).length, 'каждая найденная половина закрывает пару');
+  assert.deepEqual(x.notFound, []);
+  // регулярное выражение поиск не подбирает: названо, а не пропущено
+  assert.deepEqual(contacts.result.suggest.notFound.map((g: any) => [g.path, g.outcome, g.decides]), [['2', 'true', true]]);
 });
