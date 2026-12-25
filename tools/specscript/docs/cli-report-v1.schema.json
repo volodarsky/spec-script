@@ -399,9 +399,11 @@
           "mcdc": { "type": "object", "required": ["parts", "strict", "masking", "impossible", "missing", "excluded", "influences"], "properties": {
             "parts": { "$ref": "#/definitions/count" }, "strict": { "$ref": "#/definitions/count" }, "masking": { "$ref": "#/definitions/count" },
             "impossible": { "$ref": "#/definitions/count" }, "missing": { "$ref": "#/definitions/count" }, "excluded": { "type": "object" },
+            "layers": { "type": "array", "items": { "type": "object", "required": ["layer", "name", "pairs", "decisions"], "properties": { "pairs": { "$ref": "#/definitions/count" }, "decisions": { "$ref": "#/definitions/count" } } } },
             "influences": { "type": "array", "items": { "type": "object", "required": ["address", "operation", "paths", "written", "status"], "properties": {
               "status": { "enum": ["strict", "masking", "missing", "impossible"] }, "reason": { "enum": ["unseen", "one-value", "no-pair"] },
-              "pair": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "object", "required": ["scenario", "values", "decision"] } } } } } } },
+              "pair": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "object", "required": ["scenario", "values", "decision"] } },
+              "layers": { "type": "array", "items": { "type": "object", "required": ["layer", "name", "proof", "scenarios"], "properties": { "proof": { "enum": ["decision", "result"] } } } } } } } } },
           "conditions": { "type": "array", "items": {
             "type": "object", "required": ["address", "kind", "operation", "path", "written", "true", "false", "missing"],
             "properties": {

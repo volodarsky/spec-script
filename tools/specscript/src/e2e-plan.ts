@@ -32,6 +32,8 @@ export type StepResult = { step: number; operation: string; title?: string; tran
   screenshot?: string;   // путь от каталога отчёта
   requests: Request[]; observations: Observation[];
   data?: StepData };
+// ожидание, которым прогон с --trace сообщает: решения в процессе сервера — те же, что в модели
+export const WAY = 'ход исполнения — как в модели';
 // Что шаг сделал с базой — без значений; values — только поля, названные в --values. changes — чем записи отличаются от того, что было до шага; sql и refused — из трассы
 // соединений тестового сервера (у штатного сервера и тестов Go её нет)
 export type StepData = { changes: { aggregate: string; kind: 'added' | 'changed' | 'removed'; fields: string[];

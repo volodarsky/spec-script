@@ -9,16 +9,18 @@
 import type { SourcePoint } from '../command-ir.ts';
 import type { IR } from '../lib.ts';
 import { canonicalExpr } from '../plan-diff.ts';
+import type { LayerProof, PairLayer, Proof } from './layers.ts';
 import { conditionSites, type ConditionKind, type Look, type Part, type Seen } from './conditions.ts';
 
 type Value = boolean | undefined;   // undefined — неизвестно
-type Vector = { values: Map<string, Value>; reached: Set<string>; decision: boolean; at: Seen };
+type Vector = { values: Map<string, Value>; reached: Set<string>; decision: boolean; at: Seen; all: Seen[] };   // all — все прогоны с такими же значениями
 export type Witness = { scenario: string; step?: number; role?: string; values: Record<string, boolean | null>; decision: boolean };
 export type Influence = {
   site: string; address: string; kind: ConditionKind; operation: string; location?: SourcePoint;
   paths: string[]; written: string; name?: string;
   // impossible — доказано перебором значений частей: итог от этой не зависит никогда. missing — пары нет среди прогонов
   status: 'strict' | 'masking' | 'missing' | 'impossible';
+  layers?: PairLayer[];   // --matrix: где исполнены обе половины пары; [] — ни на одном слое
   pair?: [Witness, Witness]; restored?: true; absent?: true;   // absent — в одном из прогонов другую часть не вычислить: значения нет
   // missing: unseen — условие не вычислялось; one-value — часть была только истинной или только ложной; no-pair — была и такой и
   // такой, но итог решали другие. decisive — при каком значении часть уже решала итог: не хватает второй половины
@@ -27,7 +29,8 @@ export type Influence = {
 // чего в знаменателе нет: условие из одной части (хватает --conditions), ложный итог не требуется, встроенные команды справочников,
 // слишком много частей для перебора, условие не разбирается на части
 export type McdcReport = { parts: number; strict: number; masking: number; impossible: number; missing: number;
-  excluded: { single: number; notRequired: number; standard: number; large: number; whole: number }; influences: Influence[] };
+  excluded: { single: number; notRequired: number; standard: number; large: number; whole: number }; influences: Influence[];
+  layers?: { layer: string; name: string; pairs: number; decisions: number }[] };   // --matrix: пар на слое, из них с решением в трассе
 const LIMIT = 14;
 
 const keyOf = (p: Part) => { try { return canonicalExpr(p.expr); } catch { return p.expr.replace(/\s+/g, ' ').trim(); } };
@@ -82,7 +85,7 @@ export function decisive(ir: IR, looks: Look[]): Set<string> {
   return out;
 }
 
-export function mcdc(ir: IR, seen: Seen[], by: { operation?: string; role?: string } = {}): McdcReport {
+export function mcdc(ir: IR, seen: Seen[], by: { operation?: string; role?: string; proof?: LayerProof } = {}): McdcReport {
   const vectors = new Map<string, Seen[]>();
   for (const s of seen) if (s.path === '' && s.values && (!by.role || s.role === by.role)) (vectors.get(s.site) ?? vectors.set(s.site, []).get(s.site)!).push(s);
   const excluded = { single: 0, notRequired: 0, standard: 0, large: 0, whole: 0 }, list: Influence[] = [];
@@ -103,9 +106,20 @@ export function mcdc(ir: IR, seen: Seen[], by: { operation?: string; role?: stri
       const reached = new Set(leaves.filter(l => l.parts.some(p => x.reached!.includes(p.path))).map(l => l.key)), decision = x.outcome === 'true';
       if (decide(s.part, k => values.get(k)) !== decision) continue;   // части не объясняют итог — такому прогону не верим
       const id = leaves.map(l => values.get(l.key)).join();
-      if (!uniq.has(id)) uniq.set(id, { values, reached, decision, at: x });
+      const same = uniq.get(id);
+      if (same) same.all.push(x); else uniq.set(id, { values, reached, decision, at: x, all: [x] });
     }
-    const all = [...uniq.values()];
+    const all = [...uniq.values()], command = !!ir.aggregates[an].commands[n];
+    // слой подтверждает половину любым прогоном с теми же значениями частей; решения в трассе есть только у команд
+    const half = (v: Vector) => {
+      const out = new Map<string, { proof: Proof; scenario: string }>();
+      for (const x of v.all) for (const [layer, proof] of by.proof!.of(x, command && s.kind !== 'invariant')) if (!out.has(layer) || proof === 'decision' && out.get(layer)!.proof === 'result') out.set(layer, { proof, scenario: x.scenario });
+      return out;
+    };
+    const layersOf = (a: Vector, b: Vector): PairLayer[] => {
+      const [x, y] = [half(a), half(b)];
+      return by.proof!.layers.flatMap(l => { const p = x.get(l.layer), q = y.get(l.layer); return p && q ? [{ ...l, proof: p.proof === 'decision' && q.proof === 'decision' ? 'decision' as const : 'result' as const, scenarios: [p.scenario, q.scenario] as [string, string] }] : []; });
+    };
     const witness = (v: Vector): Witness => ({ scenario: v.at.scenario, ...(v.at.step ? { step: v.at.step } : {}), ...(v.at.role ? { role: v.at.role } : {}),
       values: Object.fromEntries(leaves.map(l => [l.parts[0].text.replace(/\s+/g, ' '), v.values.get(l.key) ?? null])), decision: v.decision });
     for (const l of leaves) {
@@ -124,14 +138,15 @@ export function mcdc(ir: IR, seen: Seen[], by: { operation?: string; role?: stri
         const x = { a, b, strict: absent || same, absent, restored: others.some(o => [a, b].some(v => !v.reached.has(o.key) && v.values.get(o.key) !== undefined)) };
         if (!best || rank(x) < rank(best)) best = x;
       }
-      if (best) { list.push({ ...base, status: best.strict ? 'strict' : 'masking', pair: [witness(best.a), witness(best.b)], ...(best.restored ? { restored: true as const } : {}), ...(best.absent ? { absent: true as const } : {}) }); continue; }
+      if (best) { list.push({ ...base, status: best.strict ? 'strict' : 'masking', pair: [witness(best.a), witness(best.b)], ...(best.restored ? { restored: true as const } : {}), ...(best.absent ? { absent: true as const } : {}), ...(by.proof ? { layers: layersOf(best.a, best.b) } : {}) }); continue; }
       if (!canInfluence(s.part, leaves, l.key)) { list.push({ ...base, status: 'impossible' }); continue; }
       const was = new Set(all.map(v => v.values.get(l.key)).filter(v => v !== undefined));
       list.push({ ...base, status: 'missing', reason: !all.length ? 'unseen' : was.size < 2 ? 'one-value' : 'no-pair', decisive: ([true, false] as const).filter(x => of(x).length).map(x => String(x) as 'true' | 'false') });
     }
   }
   const n = (x: Influence['status']) => list.filter(i => i.status === x).length;
-  return { parts: list.length, strict: n('strict'), masking: n('masking'), impossible: n('impossible'), missing: n('missing'), excluded, influences: list };
+  return { parts: list.length, strict: n('strict'), masking: n('masking'), impossible: n('impossible'), missing: n('missing'), excluded, influences: list,
+    ...(by.proof ? { layers: by.proof.layers.map(l => { const own = list.flatMap(i => i.layers?.filter(x => x.layer === l.layer) ?? []); return { ...l, pairs: own.length, decisions: own.filter(x => x.proof === 'decision').length }; }) } : {}) };
 }
 
 export function mcdcText(r: McdcReport, missingOnly: boolean): string[] {
@@ -141,6 +156,9 @@ export function mcdcText(r: McdcReport, missingOnly: boolean): string[] {
     ['standard', 'частей встроенных команд справочников'], ['large', `частей условий длиннее ${LIMIT} частей`], ['whole', 'условий, которые не делятся на части']];
   const left = why.filter(([k]) => r.excluded[k]).map(([k, t]) => `${r.excluded[k]} ${t}`);
   if (left.length) out.push(`Не считались: ${left.join('; ')}`);
+  const pairs = r.strict + r.masking;
+  for (const l of r.layers ?? []) out.push(`На слое «${l.name}»: ${l.pairs} из ${pairs}${l.decisions ? `, решение видно в трассе — у ${l.decisions}` : ''}`);
+  if (r.layers && !r.layers.length) out.push('В матрице нет ни одного слоя, кроме симулятора');
   const at = (w: Witness) => `${w.scenario}${w.step ? `, шаг ${w.step}` : ''}`;
   let site = '';
   for (const i of r.influences) {
@@ -152,6 +170,7 @@ export function mcdcText(r: McdcReport, missingOnly: boolean): string[] {
       : 'была истинной и ложной, но итог решали другие части';
     const need = i.status === 'missing' && i.decisive?.length ? `; не хватает примера, где она ${i.decisive.includes('true') ? 'ложна' : 'истинна'} и решает итог` : '';
     out.push(`  ${i.pair ? '✔' : '·'} ${i.written}: ${text}${need}`);
+    if (i.layers) out.push(`      ${i.layers.length ? i.layers.map(l => `${l.name} — ${l.proof === 'decision' ? 'решение в трассе' : 'итог шага'}`).join('; ') : 'ни на одном слое обе половины не исполнены'}`);
   }
   return out;
 }

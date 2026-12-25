@@ -1,7 +1,7 @@
 // specscript coverage [--aggregate Агрегат] [--base ревизия] [--find [--drafts файл]] [--json] — каких примеров нет в сценариях (coverage/report.ts).
 // Отсутствие примера — не ошибка: код выхода 0. Обязательные пробелы по-прежнему останавливает check --strict.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,20 +18,24 @@ import { conditionGapsText, newConditionGaps, newGaps, newGapsText } from './cov
 import { filledOf, halves, outcomes, suggest, suggestText, type Suggestions } from './coverage/suggest.ts';
 import { conditionCoverage, conditionsText, type Seen } from './coverage/conditions.ts';
 import { mcdc, mcdcText } from './coverage/mcdc.ts';
+import { layerProof, type LayerProof } from './coverage/layers.ts';
+import { matrixProblem, type Matrix } from './matrix.ts';
+import { mismatch, type RunReport } from './e2e-verdict.ts';
+import { candidateOf } from './e2e-candidate.ts';
 import { coverageReport, coverageText, type Share } from './coverage/report.ts';
 
 const report = reportFor('coverage', process.argv.includes('--json'));
 const args = process.argv.slice(2).filter(a => a !== '--json');
 const usage = 'specscript coverage [--aggregate <Агрегат>] [--base <ревизия>] [--find [--drafts <файл.yaml>]] [--json]\n' +
   'specscript coverage --conditions [--operation <Агрегат.Операция>] [--role <роль>] [--missing] [--base <ревизия>] [--json]\n' +
-  'specscript coverage --mcdc [--operation <Агрегат.Операция>] [--role <роль>] [--missing] [--json]\n' +
+  'specscript coverage --mcdc [--operation <Агрегат.Операция>] [--role <роль>] [--missing] [--matrix <каталог матрицы>] [--json]\n' +
   'specscript coverage --suggest [--mcdc] [--command <Агрегат.Операция>] [--seed <n>] [--budget <n>] [--mutations] [--http] [--drafts <новый каталог>] [--json]';
 
 // исходы условий — отдельный отчёт: второе вычисление каждого условия по частям
 async function conditions(list: string[], independent = false) {
   const opts: Record<string, string> = {}, missing = list.includes('--missing'), rest = list.filter(a => a !== '--missing');
   for (let i = 0; i < rest.length; i += 2) opts[rest[i]] = rest[i + 1];
-  if (Object.entries(opts).some(([k, v]) => !(independent ? ['--operation', '--role'] : ['--operation', '--role', '--base']).includes(k) || !v || v.startsWith('-')) || Object.keys(opts).length * 2 !== rest.length) return report.error(usage, 'cli', 'cli.option');
+  if (Object.entries(opts).some(([k, v]) => !(independent ? ['--operation', '--role', '--matrix'] : ['--operation', '--role', '--base']).includes(k) || !v || v.startsWith('-')) || Object.keys(opts).length * 2 !== rest.length) return report.error(usage, 'cli', 'cli.option');
   const model = await compileModel(report);
   if (!model) return;
   const ir = parseIR(JSON.stringify(model.ir), 'текущая модель'), operation = opts['--operation'], role = opts['--role'];
@@ -41,10 +45,22 @@ async function conditions(list: string[], independent = false) {
   try {
     const files = loadScenarioSet(report, [], ir);
     if (report.summary.errors) return;
+    let proof: LayerProof | undefined;
+    if (opts['--matrix']) {
+      const from = opts['--matrix'];
+      let matrix: Matrix | undefined, problem: string | undefined;
+      try { matrix = JSON.parse(readFileSync(from.endsWith('.json') ? from : join(from, 'matrix.json'), 'utf8')); problem = matrixProblem(matrix); } catch (e) { problem = (e as Error).message; }
+      if (problem) return report.error(`--matrix ${from}: ${problem}`, 'cli', 'cli.option');
+      const c = matrix!.candidate, { stale, unsure } = mismatch({ model: c.model, scenariosHash: c.scenarios, tools: c.tools, run: { code: c.code } } as RunReport, candidateOf(ir, files.map(f => f.path)));
+      // прежняя модель — прежние условия: её пары к нынешним не относятся
+      if (stale) return report.error(`матрица прежняя: ${stale}. Повторите прогоны и e2e --merge`, 'e2e', 'e2e.snapshot');
+      if (unsure) report.log(`⚠ ${unsure}`);
+      proof = layerProof(matrix!);
+    }
     const ev = scenarioEvidence(ir, files, undefined, independent ? 'vectors' : true);
     if (ev.failed.length) return report.error(`сценарии не проходят (${ev.failed.slice(0, 3).join(', ')}): сначала specscript check`, 'scenario', 'check.execution');
     if (independent) {
-      const r = mcdc(ir, ev.looks, { operation, role });
+      const r = mcdc(ir, ev.looks, { operation, role, ...(proof ? { proof } : {}) });
       for (const line of mcdcText(r, missing)) report.log(line);
       return { layer: 'simulator', mcdc: missing ? { ...r, influences: r.influences.filter(i => !i.pair) } : r };
     }

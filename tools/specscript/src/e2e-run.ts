@@ -18,7 +18,7 @@ import type { Env } from './e2e-env.ts';
 import { stepSQL } from './e2e-sql.ts';
 import type { Session as UiSession, Ui } from './e2e-ui.ts';
 import { castOf, type Cast, type Extra, type Login, type Person } from './e2e-auth.ts';
-import { partial, same, scenarioStatus, stepStatus, type E2EScenario, type E2EStep, type Observation, type Request, type ScenarioResult, type Source, type StepResult } from './e2e-plan.ts';
+import { partial, same, scenarioStatus, stepStatus, WAY, type E2EScenario, type E2EStep, type Observation, type Request, type ScenarioResult, type Source, type StepResult } from './e2e-plan.ts';
 
 export class TransportError extends Error { readonly sent: boolean; constructor(message: string, sent: boolean) { super(message); this.sent = sent; } }
 
@@ -205,7 +205,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
   // Ход исполнения в процессе сервера (--trace) против хода в модели. Проход таймера исполняет операции всех созревших
   // записей: среди них должна быть такая, как в сценарии.
   function way(want: Step, operations: GoTrace[], timer: boolean): Observation {
-    const head = { expectation: 'ход исполнения — как в модели', source: 'model' as const };
+    const head = { expectation: WAY, source: 'model' as const };
     if (operations.some(o => o.truncated)) return { ...head, status: 'skipped', reason: 'трасса неполная: больше узлов, чем собирает сервер' };
     const sim = addressed(stepDetail.get(want)!.trace, ADDRESS), list = operations.length ? operations : [{ nodes: [], attempts: 0, durationUs: 0 }];
     // отказ таймера виден, только если проход выбрал запись

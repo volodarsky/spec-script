@@ -3,7 +3,7 @@
 // и наблюдения берутся из отчётов, а операция, переход и события шага — из модели и сценария. Ни файлов, ни процессов.
 import { scenarioEvidence, type LoadedScenarios, type ScenarioEvidence, type Stage } from './check.ts';
 import { branchKey } from './reading/transitions.ts';
-import { STATUSES, summarize, type E2EScenario, type ScenarioResult, type Source, type Status, type StepData, type StepResult } from './e2e-plan.ts';
+import { STATUSES, summarize, WAY, type E2EScenario, type ScenarioResult, type Source, type Status, type StepData, type StepResult } from './e2e-plan.ts';
 import { ownerOf, viewOwnerOf, type IR } from './lib.ts';
 import type { RaceInfo } from './e2e-races.ts';
 import { changedText, type Refusal } from './e2e-refusals.ts';
@@ -20,7 +20,8 @@ export type Counts = { catalog: number; selected: number; applicable: number; ap
 export type Layer = Counts & { layer: string; name: string; runs: string[]; full: boolean; confirmed: Partial<Record<Source, number>>; checks: { access?: number; delivery?: number; tests?: number } };
 export type Run = { id: string; layer: string; startedAt: string; durationMs: number; revision?: string; dirty?: boolean; args: string[]; environment: Record<string, unknown>; outcome: Outcome['status']; full: boolean; path?: string; stale?: string };
 // ключ наблюдения: проект, модель и сценарии — у матрицы целиком, остальное — здесь
-export type Observed = { run: string; scenario: string; step: number; operation: string; transport: StepResult['transport']; status: Status; effects: Partial<Record<Source, 'passed' | 'failed' | 'skipped'>>; data?: StepData };
+export type Observed = { run: string; scenario: string; step: number; operation: string; transport: StepResult['transport']; status: Status; effects: Partial<Record<Source, 'passed' | 'failed' | 'skipped'>>; data?: StepData;
+  trace?: 'passed' | 'failed' };   // e2e --trace: решения шага в процессе сервера сверены с моделью
 export type Matrix = { schemaVersion: 1; project: string; candidate: Candidate; revision?: string; dirty?: boolean; args: string[]; outcome?: Outcome;
   layers: Layer[]; runs: Run[]; operations: { operation: string; scenarios: number; layers: (Counts & { layer: string })[]; refusals?: { total: number; passed: number } }[];
   scenarios: (Row & { layers: Record<string, Status> })[]; observations: Observed[];
@@ -123,7 +124,8 @@ export function buildMatrix(x: { project: string; now: Candidate; revision?: { r
     observations: live.flatMap(({ report: r }) => r.scenarios.flatMap(s => s.steps.map((st): Observed => {
       const effects: Observed['effects'] = {};
       for (const o of st.observations) effects[o.source] = [effects[o.source], o.status].includes('failed') ? 'failed' : [effects[o.source], o.status].includes('skipped') ? 'skipped' : 'passed';
-      return { run: r.run.id, scenario: s.id, step: st.step, operation: byId.get(s.id)?.steps[st.step - 1]?.operation ?? st.operation, transport: st.transport, status: st.status, effects, ...(st.data && { data: st.data }) };
+      const way = st.observations.find(o => o.expectation === WAY && o.source === 'model')?.status;
+      return { run: r.run.id, scenario: s.id, step: st.step, operation: byId.get(s.id)?.steps[st.step - 1]?.operation ?? st.operation, transport: st.transport, status: st.status, effects, ...(st.data && { data: st.data }), ...((way === 'passed' || way === 'failed') && { trace: way }) };
     }))), ...(refusals.length && { refusals }), ...(races.length && { races }) };
 }
 
@@ -148,7 +150,7 @@ export function matrixProblem(m: any): string | undefined {
   for (const o of Array.isArray(m.observations) ? m.observations : [undefined]) {
     const layer = runs.get(o?.run)?.layer, row = rows.get(o?.scenario), at = `наблюдение ${o?.scenario ?? '?'}, шаг ${o?.step ?? '?'}`;
     if (!row || !layers.has(layer) || runs.get(o.run).stale) return `${at}: нет такого сценария или прогона`;
-    if (!STATUSES.includes(o.status) || !o.effects) return `${at}: записано неверно`;
+    if (!STATUSES.includes(o.status) || !o.effects || ![undefined, 'passed', 'failed'].includes(o.trace) || o.trace === 'failed' && o.effects.model !== 'failed') return `${at}: записано неверно`;
     if (o.status === 'passed' && Object.values(o.effects).some(e => e !== 'passed') || ['failed', 'error'].includes(o.status) && !['failed', 'error', 'blocked'].includes(row.layers[layer])) return `${at}: статус «${o.status}» расходится с эффектами или итогом слоя`;
   }
 }

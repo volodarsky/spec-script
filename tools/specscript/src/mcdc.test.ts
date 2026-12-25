@@ -1,16 +1,23 @@
 // node --test: независимое влияние частей условий (coverage --mcdc, M2 плана 1.49).
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { observer, type Seen } from './coverage/conditions.ts';
 import { canInfluence, leavesOf, mcdc } from './coverage/mcdc.ts';
+import { layerProof } from './coverage/layers.ts';
+import type { ScenarioResult, Status } from './e2e-plan.ts';
+import { WAY } from './e2e-plan.ts';
+import { verdict, type RunReport } from './e2e-verdict.ts';
+import { buildMatrix, matrixProblem, type Matrix } from './matrix.ts';
 
 const TOOLS = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 type Row = Record<string, boolean | null>;
 // модель из одной проверки: каждый прогон — набор значений полей; null — поля нет
-function report(expr: string, rows: Row[]) {
+function report(expr: string, rows: Row[], matrix?: Matrix) {
   const ir = { aggregates: { Doc: { fields: {}, commands: { Do: { guards: [{ expr, error: 'Bad' }], branches: [] } } } }, actors: [], types: {} } as any;
   const seen: Seen[] = [];
   rows.forEach((r, i) => {
@@ -22,7 +29,7 @@ function report(expr: string, rows: Row[]) {
       if (got.some(l => l.path === '' && l.values)) seen.push(...got);
     }
   });
-  return mcdc(ir, seen);
+  return mcdc(ir, seen, matrix ? { proof: layerProof(matrix) } : {});
 }
 const rows = (names: string[]) => Array.from({ length: 2 ** names.length }, (_, n) => Object.fromEntries(names.map((k, i) => [k, !!(n >> i & 1)])) as Row);
 const bits = (s: string) => ({ a: s[0] === '1', b: s[1] === '1', c: s[2] === '1' }) as Row;
@@ -45,6 +52,34 @@ test('оба значения были, а влияние не показано;
   assert.deepEqual(status(m), { 'input.a': 'strict', 'input.b': 'strict', 'input.c': 'missing' });
   const k = report('input.a && (input.b || input.c)', [{ a: true, b: true, c: false }, { a: false, b: false, c: true }]);
   assert.equal(status(k)['input.a'], 'masking');
+});
+
+test('слои матрицы: решение — только из трассы, сбой соседа не закрыт, прежний прогон не считается, без обеих половин слоя у пары нет', () => {
+  type Ran = [scenario: string, status: Status, way?: 'passed' | 'failed' | 'skipped'];
+  const run = (id: string, environment: Record<string, string>, ran: Ran[]): RunReport => {
+    const scenarios = ran.map(([s, status, way]): ScenarioResult => ({ id: s, title: s, source: { file: 'f' }, status, required: true, repeat: '', durationMs: 0, steps: [{ step: 1, operation: 'Do', transport: 'network', status, requests: [],
+      observations: [{ expectation: 'код ответа', source: 'response', status: 'passed' }, { expectation: 'весь итог — как в модели', source: 'model', status: status === 'failed' ? 'failed' : 'passed' }, ...(way ? [{ expectation: WAY, source: 'model' as const, status: way }] : [])] }] }));
+    const cleanup = { status: 'done' as const };
+    return { schemaVersion: 2, model: 'm', scenariosHash: 's', tools: 't', environment, selection: { full: false }, layers: {}, scenarios, outcome: verdict({ full: false, scenarios, interrupted: false, cleanup }), run: { id, startedAt: '', durationMs: 0, interrupted: false, cleanup, args: [] } } as unknown as RunReport;
+  };
+  const net = { transport: 'tcp' }, step = [{ step: 1, operation: 'Doc.Do', aggregate: 'Doc', role: 'R', transitions: [], events: [] }];
+  const matrix = (...runs: { report: RunReport; stale?: string }[]) => {
+    const m = buildMatrix({ project: 'p', now: { model: 'm', scenarios: 's', tools: 't' }, rows: ['r0', 'r1', 'r2', 'r3'].map(id => ({ id, title: id, source: { file: 'f' }, steps: step })), runs });
+    assert.equal(matrixProblem(JSON.parse(JSON.stringify(m))), undefined);
+    return m;
+  };
+  // r0 — оба истинны, r1 — a ложна, r2 — b ложна, r3 — то же, что r1
+  const of = (...runs: { report: RunReport; stale?: string }[]) => report('input.a && input.b', [{ a: true, b: true }, { a: false, b: true }, { a: true, b: false }, { a: false, b: true }], matrix(...runs));
+  const seen = (r: ReturnType<typeof report>) => r.influences.map(i => i.layers!.map(l => `${l.layer} ${l.proof} ${l.scenarios}`));
+  const traced = of({ report: run('1', net, [['r0', 'passed', 'passed'], ['r1', 'passed', 'passed'], ['r2', 'passed']]) }, { report: run('2', { transport: 'call' }, [['r0', 'passed'], ['r2', 'passed']]) });
+  assert.deepEqual(seen(traced), [['http decision r0,r1'], ['http result r0,r2', 'go result r0,r2']]);
+  assert.deepEqual(traced.layers!.map(l => [l.layer, l.pairs, l.decisions]), [['http', 2, 1], ['go', 1, 0]]);
+  // половину подтверждает любой прогон с теми же значениями; неполная трасса решения не показывает
+  assert.deepEqual(seen(of({ report: run('1', net, [['r0', 'partial', 'skipped'], ['r3', 'passed', 'passed']]) })), [['http result r0,r3'], []]);
+  // сбой одного из двух прогонов слоя; прежний прогон
+  assert.deepEqual(seen(of({ report: run('1', net, [['r0', 'passed'], ['r1', 'passed']]) }, { report: run('2', net, [['r0', 'failed', 'failed']]) })), [[], []]);
+  assert.deepEqual(seen(of({ report: run('1', net, [['r0', 'passed'], ['r1', 'passed']]), stale: 'другая модель' })), [[], []]);
+  assert.equal(report('input.a && input.b', [{ a: true, b: true }]).layers, undefined);
 });
 
 test('повтор предиката меняется вместе; часть, от которой итог не зависит, — доказанная невозможность', () => {
@@ -87,6 +122,16 @@ test('командная строка: ветклиника — числа сх�
   assert.equal(left.influences.length, r.missing + r.impossible);
   assert.equal(run('--operation', 'Нет.Такой').diagnostics[0].code, 'cli.option');
   assert.equal(run('--base', 'HEAD').diagnostics[0].code, 'cli.option');
+  // матрица другой модели (условие могло быть записано иначе) не принимается целиком; не матрица — ошибка вызова
+  const dir = mkdtempSync(join(tmpdir(), 'specscript-mcdc-'));
+  try {
+    writeFileSync(join(dir, 'matrix.json'), JSON.stringify(buildMatrix({ project: 'p', now: { model: 'm', scenarios: 's', tools: 't' }, rows: [], runs: [] })));
+    const old = run('--matrix', dir);
+    assert.deepEqual([old.ok, old.diagnostics[0].code, old.result?.mcdc], [false, 'e2e.snapshot', undefined]);
+    assert.match(old.diagnostics[0].message, /другой модели/);
+    writeFileSync(join(dir, 'matrix.json'), '{}');
+    assert.equal(run('--matrix', dir).diagnostics[0].code, 'cli.option');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('--suggest --mcdc: недостающие половины найдены, пары с черновиками появляются на самом деле', async () => {
