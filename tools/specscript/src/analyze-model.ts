@@ -2,10 +2,29 @@
 // ограничения анализа условий. Не читает аргументы процесса, не печатает и не завершает процесс: события — по порядку,
 // сообщения, координаты и коды диагностики формирует analyze.ts; книга модели берёт те же выводы.
 // Граф допускает лишние пути: переход удаляется только при доказанной невозможности выбора ветки.
-import type { IR } from './lib.ts';
+import type { Aggregate, Command, IR } from './lib.ts';
 import { decide } from './lib.ts';
+import { boundToActor } from './role-conditions.ts';
 import { analyzeConditions } from './analyze-conditions.ts';
 import { expressionIndex } from './expr-scope.ts';
+
+// Условия команды против гарантий записи: до команды гарантии выполнены всегда. Противоречие доказано перебором; из набора
+// убраны условия, без которых оно остаётся. Не хватает перебора или условие не разобрано — вывода нет.
+export function againstInvariants(agg: Aggregate, cmd: Command, state: string, extra: string[] = []) {
+  const invariants = (agg.invariants ?? []).filter(i => i.expr !== 'true');
+  const possible = (guards: string[], inv: typeof invariants) => {
+    const r = analyzeConditions(agg, { ...cmd, from: [state], forbidden: {}, guards: [...inv.map(i => i.expr), ...guards].map(expr => ({ expr, error: '' })), branches: [{ ...cmd.branches[0], when: undefined }] } as Command);
+    return !('allowed' in r) || !!r.allowed;
+  };
+  let guards = [...(cmd.guards ?? []).map(g => g.expr), ...extra], inv = invariants;
+  if (!inv.length || !guards.length) return;
+  // все гарантии сразу могут не уместиться в перебор — тогда по одной
+  if (possible(guards, inv)) { const one = inv.find(i => !possible(guards, [i])); if (!one) return; inv = [one]; }
+  if (!possible(guards, []) || !possible([], inv)) return;   // спорят сами условия (analysis.guards) или сами гарантии
+  for (const g of [...guards]) { const less = guards.filter(x => x !== g); if (!possible(less, inv)) guards = less; }
+  for (const i of [...inv]) { const less = inv.filter(x => x !== i); if (!possible(guards, less)) inv = less; }
+  return { guards, invariants: inv.map(i => i.id) };
+}
 
 type Graph = Map<string, Set<string>>;
 function addEdge(graph: Graph, from: string, to: string) {
@@ -28,7 +47,11 @@ export type Finding = { aggregate: string } & (
   | { code: 'branch'; command: string; branch: number; when?: string; guards?: string[]; combinations?: number }
   | { code: 'unreachable'; state: string; reached: string[] }
   | { code: 'dead-end'; state: string; path: string[] }
-  | { code: 'closed-cycle'; state: string; path: string[]; group: string[] });
+  | { code: 'closed-cycle'; state: string; path: string[]; group: string[] }
+  // условия команды (или ветки) вместе с гарантиями записи невыполнимы: states — в каких статусах, minimal — участники противоречия
+  | { code: 'invariants'; command: string; states: string[]; branch?: number; when?: string; guards: string[]; invariants: string[] }
+  | { code: 'unpublished'; command: string; event: string; branches: string[] }
+  | { code: 'action-without-read'; role: string; commands: string[]; by: 'role' | 'condition' });
 // события по порядку анализа: ограничение (строка журнала) или замечание
 export type AnalysisEvent = { kind: 'limited'; limited: Limited } | { kind: 'finding'; finding: Finding };
 export type Analysis = {
@@ -93,6 +116,28 @@ export function analyzeModel(ir: IR): Analysis {
         else if (check.missingIf) warn({ aggregate: type, code: 'no-branch', command, example: check.missingIf.witness, assumed: check.missingIf.assumed });
       }
 
+      if (!cmd.factory) {
+        const group = (branch?: number) => {
+          const b = branch === undefined ? undefined : cmd.branches[branch], found = new Map<string, { states: string[]; guards: string[]; invariants: string[] }>();
+          for (const state of from as string[]) {
+            const x = againstInvariants(agg, cmd, state, b?.when ? [b.when] : []);
+            if (!x || b?.when && !x.guards.includes(b.when)) continue;
+            const key = JSON.stringify(x), was = found.get(key);
+            if (was) was.states.push(state); else found.set(key, { states: [state], ...x });
+          }
+          return [...found.values()];
+        };
+        const whole = group(), never = new Set(whole.flatMap(x => x.states));
+        for (const x of whole) warn({ aggregate: type, code: 'invariants', command, ...x });
+        // ветка — только когда ни в одном статусе не выбирается, а сама команда выполнима
+        if (never.size < from.length) for (const [branch, b] of cmd.branches.entries()) {
+          if (!b.when || check.choices?.[branch] && !check.choices[branch].selected) continue;
+          const xs = group(branch);
+          if (new Set(xs.flatMap(x => x.states)).size + [...never].filter(s => !xs.some(x => x.states.includes(s))).length === from.length && xs.length)
+            warn({ aggregate: type, code: 'invariants', command, branch, when: b.when, ...xs[0], states: [...new Set(xs.flatMap(x => x.states))] });
+        }
+      }
+
       for (const [branch, b] of cmd.branches.entries()) {
         const choice = check.choices?.[branch];
         if (choice && !choice.selected) {
@@ -144,6 +189,29 @@ export function analyzeModel(ir: IR): Analysis {
       group.forEach(s => checked.add(s));
       if (group.length !== forward.size) continue;
       warn({ aggregate: type, code: 'closed-cycle', state, path, group });
+    }
+  }
+  // событие, которое публикуют только невозможные ветки и команды из недостижимых статусов: подписчик его не дождётся
+  const publishers = new Map<string, { command: string; branch: string; alive: boolean }[]>();
+  for (const [type, agg] of Object.entries(ir.aggregates)) for (const [name, cmd] of Object.entries(agg.commands)) {
+    const alive = cmd.factory || cmd.from.some(s => decide(agg, s, name).kind === 'transition' && paths.has(`${type}.${s}`));
+    cmd.branches.forEach((b, i) => { for (const e of new Set(b.emits ?? [])) (publishers.get(e) ?? publishers.set(e, []).get(e)!).push({ command: `${type}.${name}`, branch: `${type}.${name}#${i}`, alive: alive && !excluded.has(`${type}.${name}#${i}`) }); });
+  }
+  for (const [event, xs] of publishers) if (xs.every(x => !x.alive))
+    warn({ aggregate: xs[0].command.split('.')[0], code: 'unpublished', command: xs[0].command, event, branches: xs.map(x => x.branch) });
+
+  // роль меняет запись, которую по id прочитать не может: одно замечание на роль и причину
+  for (const [type, agg] of Object.entries(ir.aggregates)) {
+    const read = (agg as any).read;
+    if (!read || read.none) continue;
+    const own = Object.entries(agg.commands).filter(([, c]) => !c.factory && !c.standard);
+    for (const role of new Set(own.flatMap(([, c]) => c.actors as string[]))) {
+      if (role === 'System') continue;
+      const mine = own.filter(([, c]) => (c.actors as string[]).includes(role));
+      if (read.actors && !read.actors.includes(role)) { warn({ aggregate: type, code: 'action-without-read', role, by: 'role', commands: mine.map(([n]) => `${type}.${n}`) }); continue; }
+      if (!read.guards?.length || !boundToActor(read.guards, role)) continue;
+      const open = mine.filter(([, c]) => !boundToActor((c.guards ?? []).map(g => g.expr), role));
+      if (open.length) warn({ aggregate: type, code: 'action-without-read', role, by: 'condition', commands: open.map(([n]) => `${type}.${n}`) });
     }
   }
   return { events, analyzed, unconditional, partial, limited, roots, paths, transitions, excluded };

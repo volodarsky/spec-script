@@ -72,6 +72,20 @@ function analyze({ ir, targets }: CompiledModel) {
         warn(type, f.code, `${branchLabel(f)} невозможна с учётом проверок: ${f.guards?.join('; ') || 'нет проверок'}`,
           { command: f.command, branch: f.branch, evidence: { guards: f.guards, condition: f.when, combinations: f.combinations } });
         break;
+      case 'invariants': {
+        const who = f.branch === undefined ? f.command : branchLabel({ ...f, branch: f.branch });
+        warn(type, f.code, `${who}: ${f.branch === undefined ? 'не выполнится' : 'не выбирается'} никогда из ${f.states.join(', ')} — условия «${f.guards.join('»; «')}» противоречат гарантиям записи: ${f.invariants.join(', ')}`,
+          { command: f.command, ...(f.branch === undefined ? {} : { branch: f.branch }), evidence: { states: f.states, guards: f.guards, invariants: f.invariants } });
+        break;
+      }
+      case 'unpublished':
+        warn(type, f.code, `событие ${f.event} не опубликуется никогда: ${f.branches.length === 1 ? 'единственная его ветка невозможна или её статус недостижим' : 'все его ветки невозможны или их статусы недостижимы'} (${f.branches.map(b => b.replace(/#(\d+)$/, (_, n) => `, ветка ${+n + 1}`)).join('; ')})`,
+          { command: f.command, evidence: { event: f.event, branches: f.branches } });
+        break;
+      case 'action-without-read':
+        warn(type, f.code, `${f.role} выполняет ${f.commands.join(', ')}, но ${f.by === 'role' ? `читать ${type} по id эта роль не может (@readBy)` : `запись может быть этой роли закрыта (@readGuard), а в проверках ${f.commands.length > 1 ? 'этих команд' : 'команды'} условия на участника нет`}`,
+          { evidence: { role: f.role, commands: f.commands, by: f.by } });
+        break;
       case 'unreachable':
         warn(type, f.code, `${type}.${f.state}: нет пути из состояний создания; по графу достижимы: ${f.reached.join(', ')}`,
           { state: f.state, evidence: { reached: f.reached } });

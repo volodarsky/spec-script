@@ -1,7 +1,6 @@
 // Замечания о читаемости и полноте модели: их показывают lint и редактор (lsp.ts). Используем исходные декораторы: два
 // обращения к одному @rule после раскрытия не должны выглядеть как копии условия.
 import type { DiagnosticTarget } from '@typespec/compiler';
-import { parse } from '@marcbachmann/cel-js';
 import { parse as parseYaml } from 'yaml';
 import { siteAddresses } from './addresses.ts';
 import { redundantGuards } from './analyze-conditions.ts';
@@ -10,7 +9,7 @@ import type { ConditionCoverage } from './coverage/conditions.ts';
 import { withInputs } from './cel-go.ts';
 import { resolvedExpressions, type ResolvedExpr } from './expr-scope.ts';
 import { decide, type IR } from './lib.ts';
-import { SYSTEM } from './http.ts';
+import { openViewRoles } from './role-conditions.ts';
 import { canonicalExpr } from './plan-diff.ts';
 
 export type Finding = { code: 'lint.label' | 'lint.repeated-condition' | 'lint.redundant-forbidden' | 'lint.redundant-guard' | 'lint.unshown-refusal' | 'lint.open-view';
@@ -46,39 +45,6 @@ function conditionTypes(ir: IR) {
     }
     return [...out].sort(([a], [b]) => (a < b ? -1 : 1));
   };
-}
-
-// Условие для одной роли: сравнения actor.role вычислены. true и false — решено самой ролью, иначе — что осталось
-export function forRole(n: any, role: string): any {
-  if (typeof n === 'boolean' || !n?.op) return n;
-  const isRole = (x: any) => x?.op === '.' && x.args[1] === 'role' && x.args[0]?.op === 'id' && x.args[0].args === 'actor';
-  const text = (x: any) => (x?.op === 'value' && typeof x.args === 'string' ? x.args : undefined);
-  switch (n.op) {
-    case 'value': return typeof n.args === 'boolean' ? n.args : n;
-    case '==': case '!=': {
-      const [a, b] = n.args, v = isRole(a) ? text(b) : isRole(b) ? text(a) : undefined;
-      return v === undefined ? n : (v === role) === (n.op === '==');
-    }
-    case 'in': {
-      const list = n.args[1]?.op === 'list' ? n.args[1].args.map(text) : [undefined];
-      return isRole(n.args[0]) && list.every((x: any) => x !== undefined) ? list.includes(role) : n;
-    }
-    case '!_': { const x = forRole(n.args, role); return typeof x === 'boolean' ? !x : { ...n, args: x }; }
-    case '&&': case '||': {
-      const ends = n.op === '||', xs = n.args.map((x: any) => forRole(x, role)).filter((x: any) => x !== !ends);
-      return xs.includes(ends) ? ends : !xs.length ? !ends : xs.length === 1 ? xs[0] : { ...n, args: xs };
-    }
-    case '?:': { const [c, a, b] = n.args, x = forRole(c, role); return typeof x === 'boolean' ? forRole(x ? a : b, role) : { ...n, args: [x, forRole(a, role), forRole(b, role)] }; }
-    default: return n;
-  }
-}
-const readsActor = (n: any): boolean => Array.isArray(n) ? n.some(readsActor) : !!n && typeof n === 'object' && (n.op === 'id' ? n.args === 'actor' : n.op !== 'value' && readsActor(n.args));
-/** Роли, которым чтение по id закрыто условием на участника, а представление отбирает записи без участника. */
-export function openViewRoles(read: any, view: any): string[] {
-  if (!read?.guards?.length) return [];
-  const left = (exprs: string[], role: string) => exprs.some(e => readsActor(forRole(parse(e).ast, role)));
-  return (view.actors as string[]).filter(r => r !== SYSTEM && (read.actors ?? [r]).includes(r)
-    && left(read.guards, r) && !left([...(view.filter ? [view.filter] : []), ...(view.guards ?? []).map((g: any) => g.expr)], r));
 }
 
 // модель и — если переданы — исходы условий: их считают сценарии этого же запуска, поэтому чужих данных быть не может

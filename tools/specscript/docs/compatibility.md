@@ -164,6 +164,9 @@
 | `analysis.unreachable` | analysis | предупреждение | Состояние недостижимо из состояний создания. | `aggregate`, `evidence` |
 | `analysis.dead-end` | analysis | предупреждение | Из неконечного состояния нет перехода. | `aggregate`, `evidence` |
 | `analysis.closed-cycle` | analysis | предупреждение | Из группы состояний нет выхода в конечное. | `aggregate`, `evidence` |
+| `analysis.invariants` | analysis | предупреждение | С 1.51.0. Условия команды или ветки противоречат гарантиям записи в названных статусах. | `aggregate`, `evidence` |
+| `analysis.unpublished` | analysis | предупреждение | С 1.51.0. Событие публикуют только невозможные ветки. | `aggregate`, `evidence` |
+| `analysis.action-without-read` | analysis | предупреждение | С 1.51.0. Роль выполняет команду над записью, которую не может прочитать по id. | `aggregate`, `evidence` |
 | `analysis.execution` | analysis | ошибка | Сбой анализа. |  |
 
 ## Снимки и числа

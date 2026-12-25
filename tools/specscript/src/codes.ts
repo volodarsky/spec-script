@@ -129,6 +129,9 @@ export const CODES = {
   'analysis.unreachable': warning('analysis', 'состояние недостижимо из состояний создания', ANALYSIS),
   'analysis.dead-end': warning('analysis', 'из неконечного состояния нет перехода', ANALYSIS),
   'analysis.closed-cycle': warning('analysis', 'из группы состояний нет выхода в конечное', ANALYSIS),
+  'analysis.invariants': warning('analysis', 'условия команды или ветки противоречат гарантиям записи', ANALYSIS),
+  'analysis.unpublished': warning('analysis', 'событие публикуют только невозможные ветки', ANALYSIS),
+  'analysis.action-without-read': warning('analysis', 'роль выполняет команду над записью, которую не может прочитать по id', ANALYSIS),
   'analysis.execution': error('analysis', 'сбой анализа'),
 } as const satisfies Record<string, Entry>;
 

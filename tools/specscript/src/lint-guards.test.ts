@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { openViewRoles } from './lint-rules.ts';
+import { openViewRoles } from './role-conditions.ts';
 
 const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..'), dirs: string[] = [];
 after(() => dirs.forEach(d => rmSync(d, { recursive: true, force: true })));
