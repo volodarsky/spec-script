@@ -6224,9 +6224,9 @@ test('контроль независим от общего плана: испо
     symlinkSync(join(TOOLS, 'node_modules'), join(tools, 'node_modules'), 'dir');
     const planFile = join(tools, 'src/exec-plan.ts');
     let planSrc = readFileSync(planFile, 'utf8');
-    const first = "prologue.push(mk('guard', ";
+    const first = 'prologue.push(...guardOps.filter(o => !early(o)));';
     assert.equal(planSrc.split(first).length, 2);
-    planSrc = planSrc.replace(first, "prologue.splice(prologue.some(o => o.kind === 'guard') ? prologue.findIndex(o => o.kind === 'guard') : prologue.length, 0, mk('guard', ");
+    planSrc = planSrc.replace(first, 'prologue.push(...guardOps.filter(o => !early(o)).reverse());');
     // ошибка, которой не знают и правила плана (R41): проверка плана ничего не находит
     const check = 'bad = planProblems(ir, p, index);';
     if (rulesToo) { assert.equal(planSrc.split(check).length, 2); planSrc = planSrc.replace(check, 'bad: string[] = [];'); }
