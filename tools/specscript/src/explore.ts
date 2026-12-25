@@ -14,6 +14,7 @@ import { loadScenarioSet, traceCommand, stepDetail, traceFlow, type LoadedScenar
 import { compileModel } from './compile-model.ts';
 import { CODES } from './codes.ts';
 import { InputError, reportFor, type Report } from './diagnostics.ts';
+import { mutantRead, searchReads } from './explore-reads.ts';
 import { givenVariations, nextCommands, OUTSIDER, stepVariations, type Action, type Change, type Variation } from './explore-inputs.ts';
 import { labelOf, momentText, moneyLabel, shownValue } from './labels.ts';
 import { DEFAULT_AT, givenIds, loadIR, ownerOf, resolveScenarioIds, type CommandScenario, type Dict, type IR, type Scenario, type ScenarioIds, type StepsScenario } from './lib.ts';
@@ -49,6 +50,7 @@ export type Finding = {
   kind?: string;       // мутант с key (diff): вид различия — ключ находки
   steps?: [Step, Step];   // мутант с key (diff): шаг различия у модели и мутанта
   data?: PropertyData; // --property: записи до цепочки и после нарушения
+  read?: { input: string[]; filled: string };   // --mutants: представление или чтение по id — отличия от сценария и готовый файл черновика
   given?: Dict;        // связанные записи (план 1.17, D6): given сценария с изменённым полем — как в файле
 };
 
@@ -496,6 +498,7 @@ export function inputLines(ir: IR, f: Pick<Finding, 'command' | 'sequence' | 'ch
     ...(f.sequence.length > 1 ? [`последовательность:`, ...steps.map(s => `  ${s}`)] : [`действие: ${steps[0].slice(3)}`])];
 }
 function findingText(ir: IR, f: Finding, tz: string) {
+  if (f.read) return [`${f.scenario}: ${f.guarantee.text}`, ...(f.read.input.length ? f.read.input : ['исходный сценарий уже различает: усильте then']).map(x => `  ${x}`), `  модель: ${f.outcome[0]}`, `  мутант: ${f.mutant![0]}`].join('\n');
   // --property: записи свойства — до цепочки и после нарушения
   const data = (title: string, w: PropertyData['before']) => [`  ${title}:`, ...Object.entries(w).flatMap(([t, rs]) => Object.entries(rs).map(([id, r]) =>
     `    ${labelOf(ir, t, t)} ${id}: ${Object.entries(r).map(([k, v]) => `${moneyLabel(labelOf(ir, `${t}.${k}`, k), ir.aggregates[t].fields[k])} — ${shownValue(ir, ir.aggregates[t].fields[k], v, { timezone: tz })}`).join(', ')}`))];
@@ -618,9 +621,17 @@ export async function exploreMutants(report: Report, ir: IR, files: LoadedScenar
       continue;
     }
     const where = mutantCommand(ir, res.id);
-    if (!where) { mutants.push({ ...base, status: 'not-searched', tried: 0, reason: 'мутация не в команде (представление, правило чтения): explore ищет по командам' }); continue; }
-    const mut = structuredClone(ir);
-    ms.find(m => m.id === res.id)!.apply(mut);
+    const mut = structuredClone(ir), m = ms.find(m => m.id === res.id)!, read = where ? undefined : mutantRead(ir, res.id);
+    m.apply(mut);
+    if (read) {
+      const r = searchReads(ir, mut, read, structuredClone(files), res.id, [m.expr!], opt.budget, mutants.length + 1), f = r.finding;
+      tried += r.tried; scenarios += r.scenarios;
+      if (f) findings.push({ scenario: f.scenario, command: `${read.type}.${read.view ?? '@readGuard'}`, guarantee: { kind: 'mutant', id: res.id, text: `мутант отличим: ${res.description}` }, step: 1, changed: [], sequence: [],
+        outcome: [f.model], also: 0, draft: f.draft, mutant: [f.mutant], differ: f.weakThen ? 'исходный сценарий уже различает — then этого не проверяет' : f.input.join('; '), read: { input: f.input, filled: f.filled } });
+      mutants.push({ ...base, status: f ? 'distinguished' : 'not-distinguished', tried: r.tried, ...(r.reason ? { reason: r.reason } : {}) });
+      continue;
+    }
+    if (!where) { mutants.push({ ...base, status: 'not-searched', tried: 0, reason: 'мутация не в команде, представлении или правиле чтения' }); continue; }
     const mutant: Mutant = { id: res.id, description: res.description, ir: mut, n: mutants.length + 1 };
     let r = explore(ir, structuredClone(files), { ...opt, command: `${where.type}.${where.command}`, mutant }, tz);
     const own = r.scenarios > 0;
@@ -774,8 +785,9 @@ async function main(report: Report, argv: string[], dir: string) {
     const message = (agreedName ? `${agreedName}\n  ` : '') + r.text(f) + (eq ? `\n  в mutations.yaml мутация отмечена эквивалентной («${eq}»): этот вход показывает обратное` : '');
     report.add({ code: 'explore.finding', source: 'explore', severity: 'error', scenario: f.scenario, command: f.command, message }, `✖ ${message}\n${f.draft.replace(/^/gm, '    ')}`);
   }
-  if (o.save && r.findings.length) {
-    const f = r.findings[0];
+  const saved = r.findings.find(f => !f.read);   // черновик запроса — уже готовый файл: повтор — mutate --only
+  if (o.save && saved) {
+    const f = saved;
     const file = files.find(x => x.scenarios.some(s => s.id === f.scenario) || (x.flows ?? []).some(s => s.id === f.scenario))!;
     const i = file.scenarios.findIndex(s => s.id === f.scenario), k = (file.flows ?? []).findIndex(s => s.id === f.scenario);
     const target = r.pending.find(p => p.sc.id === f.scenario)?.target;
