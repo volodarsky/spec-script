@@ -228,7 +228,7 @@ export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) =
         const addr = `127.0.0.1:${await freePort()}`;
         const login = auth?.env(addr) ?? {};
         const server = main ? new Peer('сервер', '/bin/sh', ['-c', GUARD, bin.server], cwd, { ...env, ...main.env(own, addr, gate?.addr ?? ''), ...login, ...web?.env })
-          : new Peer('сервер', bin.server, [], cwd, { ...env, SPEC_E2E_URL: own, SPEC_E2E_ADDR: addr, SPEC_E2E_BROKERS: brokers ?? '', SPEC_E2E_WEB: web?.dist ?? '', ...(auth ? { SPEC_E2E_AUTH: 'oidc' } : {}), ...login });
+          : new Peer('сервер', bin.server, [], cwd, { ...env, SPEC_E2E_URL: own, SPEC_E2E_ADDR: addr, SPEC_E2E_BROKERS: brokers ?? '', SPEC_E2E_RUN: name, SPEC_E2E_WEB: web?.dist ?? '', ...(auth ? { SPEC_E2E_AUTH: 'oidc' } : {}), ...login });
         peers.push(server);
         try { await ready(server, `http://${addr}`); } catch (e) {
           await server.stop();

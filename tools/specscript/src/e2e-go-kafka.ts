@@ -21,7 +21,7 @@ func (x *e2eIntakes) find(name string) (kafkart.Consumer, bool) {
 // open — первое сообщение записи: темы созданы, приём начат
 func (x *e2eIntakes) open(c kafkart.Consumer) (*e2eIntake, error) {
   if in := x.run[c.Name]; in != nil { return in, nil }
-  topic := "e2e." + c.Name + "." + specrt.UUIDv7()
+  topic := e2eRunTopics() + c.Name + "." + specrt.UUIDv7()
   in := &e2eIntake{topic: topic, errors: topic + ".errors", done: make(chan error, 16)}
   req := kmsg.NewPtrCreateTopicsRequest()
   req.TimeoutMillis = 10000
@@ -57,12 +57,19 @@ func (x *e2eIntakes) take(name, key, id, typ, value string) map[string]any {
   return out
 }
 
+// темы прогона начинаются одинаково: по этому их находят и после сервера, который убили
+func e2eRunTopics() string { return "e2e." + os.Getenv("SPEC_E2E_RUN") + "." }
+
+// drop — все темы прогона, а не только свои: прежний сервер прогон мог убить (проверка сбоя). Оставленные темы однажды
+// упрутся в предел брокера
 func (x *e2eIntakes) drop() {
-  req := kmsg.NewDeleteTopicsRequest()
-  for _, in := range x.run { req.TopicNames = append(req.TopicNames, in.topic, in.errors) }
-  if len(req.TopicNames) == 0 { return }
   ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
   defer cancel()
+  all, err := kmsg.NewPtrMetadataRequest().RequestWith(ctx, x.cl)
+  if err != nil { return }
+  req := kmsg.NewDeleteTopicsRequest()
+  for _, t := range all.Topics { if t.Topic != nil && strings.HasPrefix(*t.Topic, e2eRunTopics()) { req.TopicNames = append(req.TopicNames, *t.Topic) } }
+  if len(req.TopicNames) == 0 { return }
   _, _ = req.RequestWith(ctx, x.cl)
 }
 `;

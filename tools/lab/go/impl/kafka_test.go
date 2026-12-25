@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/twmb/franz-go/pkg/kgo"
+	"github.com/twmb/franz-go/pkg/kmsg"
 
 	"specdev/lab/domain"
 	"specdev/lab/kafka"
@@ -50,6 +51,15 @@ func TestMeterReadingEndToEnd(t *testing.T) {
 	// брокер общий: темы и группа этого запуска
 	c.Topic = "test.lab." + specrt.UUIDv7()
 	c.Group, c.Errors = c.Topic, c.Topic+".errors"
+	defer func() { // у тестового брокера мало места: оставленные темы однажды не дадут создать новые
+		drop := kmsg.NewDeleteTopicsRequest()
+		drop.TopicNames = []string{c.Topic, c.Errors}
+		dctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if _, err := drop.RequestWith(dctx, cl); err != nil {
+			t.Error(err)
+		}
+	}()
 	send := func(number, value string) {
 		t.Helper()
 		r := &kgo.Record{Topic: c.Topic, Key: []byte(id), Value: []byte(value), Headers: []kgo.RecordHeader{{Key: "id", Value: []byte(number)}}}

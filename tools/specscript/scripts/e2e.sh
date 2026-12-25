@@ -35,7 +35,10 @@ run() {
 # базы прогонов, процесса которых уже нет: имя базы — номер процесса
 orphans() { docker exec spec-pg psql -U spec -d spec -tAc "SELECT datname FROM pg_database WHERE datname LIKE 'spec_e2e_%'" 2>/dev/null \
   | while IFS=_ read -r x y pid rest; do kill -0 "$pid" 2>/dev/null || echo "${x}_${y}_${pid}_$rest"; done; }
-before="$(orphans)"
+# темы таких прогонов: e2e.<база прогона>.… (видны, если брокер — контейнер scripts/kafka.sh)
+topics() { docker exec spec-kafka ls /var/lib/redpanda/data/kafka 2>/dev/null | sed -n 's/^\(e2e\.spec_e2e_[0-9]*\)_.*/\1/p' | sort -u \
+  | while read -r x; do kill -0 "${x##*_}" 2>/dev/null || echo "$x"; done; }
+before="$(orphans)"; topicsBefore="$(topics)"
 [ -z "$before" ] || echo "⚠ базы прошлых прогонов, здесь не учитываются:" $before
 failed=0; pids=()
 run examples/vetclinic vet/kafka --events & pids+=($!)
@@ -76,5 +79,8 @@ if [ "$REPEAT" -gt 0 ]; then
   left="$(orphans | grep -vxF -- "${before:--}" || true)"
   if [ -n "$left" ]; then echo "✖ остались базы: $left"; failed=1; else echo "✔ баз завершённых прогонов нет"; fi
 fi
+# у тестового брокера предел — 128 разделов: оставленные темы однажды не дадут создать новые
+left="$(topics | grep -vxF -- "${topicsBefore:--}" || true)"
+[ -z "$left" ] || { echo "✖ остались темы Kafka прогонов: $left"; failed=1; }
 echo "Отчёты: $OUT"
 exit "$failed"
