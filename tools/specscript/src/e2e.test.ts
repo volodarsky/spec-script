@@ -132,7 +132,7 @@ test('e2e --list: порядок постоянный, у команд тайм�
   assert.ok(a.result.scenarios.some((s: any) => s.id === 'inv/pay-part' && s.required && s.source.line > 0));
   const timer = a.result.scenarios.find((s: any) => !s.applicable);
   assert.match(timer.reason, /System/);
-  for (const args of [['--нет-такого'], ['--list', '--strict'], ['--scenario', 'нет/такого'], ['--main', './cmd/нет'], ['--main', '../other'], ['--auth', 'basic'], ['--list', '--auth', 'oidc'], ['--list', '--events'], ['--ui', 'x.ts', '--http'], ['--merge', 'нет'], ['--replay', 'нет'], ['--replay', 'x', '--http'], ['--merge', 'нет', '--report-dir', 'x'], ['--merge', 'x', '--http', '--report-dir', 'x'], ['лишнее']])
+  for (const args of [['--нет-такого'], ['--values', 'Invoice.нет'], ['--values', 'Invoice'], ['--values', ''], ['--list', '--values', 'Invoice.paid'], ['--list', '--strict'], ['--scenario', 'нет/такого'], ['--main', './cmd/нет'], ['--main', '../other'], ['--auth', 'basic'], ['--list', '--auth', 'oidc'], ['--list', '--events'], ['--ui', 'x.ts', '--http'], ['--merge', 'нет'], ['--replay', 'нет'], ['--replay', 'x', '--http'], ['--merge', 'нет', '--report-dir', 'x'], ['--merge', 'x', '--http', '--report-dir', 'x'], ['лишнее']])
     assert.deepEqual(doc(...args).diagnostics.map((d: any) => d.code), ['cli.option'], args.join(' '));
 });
 
@@ -179,10 +179,10 @@ test('e2e: оплата и отказ через сеть — полностью
     });
     const bin = join(TOOLS, 'bin/specscript.ts'), report = join(dir, 'r');
     const [a, b, f, m, t] = await Promise.all([
-      start([bin, 'e2e', '--http', '--strict', '--json', '--scenario', 'inv/pay-part', '--scenario', 'inv/pay-zero', '--report-dir', report]),
+      start([bin, 'e2e', '--http', '--strict', '--json', '--scenario', 'inv/pay-part', '--scenario', 'inv/pay-zero', '--values', 'Invoice.paid,Invoice.total', '--report-dir', report]),
       start([bin, 'e2e', '--strict', '--json', '--scenario', 'inv/pay-zero', '--scenario', 'inv/pay-flow', '--scenario', 'inv/pay-part']),
       start([join(TOOLS, 'src/testdata/e2e-faults.ts'), 'out/model.ir.json']),
-      start([bin, 'e2e', '--main', './cmd/vetclinic', '--strict', '--json', ...['inv/pay-zero', 'owner/register', 'owner/register-phone-taken', 'inv/pay-part'].flatMap(x => ['--scenario', x])]),
+      start([bin, 'e2e', '--main', './cmd/vetclinic', '--strict', '--json', '--values', 'Owner.status', ...['inv/pay-zero', 'owner/register', 'owner/register-phone-taken', 'inv/pay-part'].flatMap(x => ['--scenario', x])]),
       start([bin, 'e2e', '--strict', '--json', ...['appt/remind', 'appt/remind-early', 'vacc/overdue'].flatMap(x => ['--scenario', x])]),
     ]);
     for (const x of [a, b]) {
@@ -197,8 +197,10 @@ test('e2e: оплата и отказ через сеть — полностью
     assert.deepEqual([...new Set(pay.observations.map((o: any) => o.source))].sort(), ['api', 'database', 'model', 'outbox', 'response']);
     assert.deepEqual([r.environment.clock, r.environment.auth, r.environment.server], ['controlled', 'headers', 'test']);
 
-    // данные шага: изменившиеся поля и SQL — без значений; отказ правила записи не менял и ограничения не проверял
-    assert.deepEqual(pay.data.changes, [{ aggregate: 'Invoice', kind: 'changed', fields: ['paid', 'payments', 'status'] }]);
+    // данные шага: изменившиеся поля и SQL — без значений, кроме названных в --values; отказ правила записи не менял и ограничения не проверял
+    assert.deepEqual(pay.data.changes, [{ aggregate: 'Invoice', kind: 'changed', fields: ['paid', 'payments', 'status'], values: { paid: { before: 0, after: 100000 } } }]);
+    assert.match(r.scenarios[0].repeat, /--values Invoice\.paid,Invoice\.total/);
+    assert.ok(!('values' in JSON.parse(b.out).result.scenarios.find((s: any) => s.id === 'inv/pay-part').steps[0].data.changes[0]));
     assert.ok(pay.data.sql.some((q: any) => q.op === 'UPDATE' && q.table === 'invoice' && q.done));
     assert.deepEqual([...new Set(pay.data.sql.flatMap(Object.keys))].sort(), ['done', 'op', 'rows', 'table']);
     const zero = r.scenarios.find((s: any) => s.id === 'inv/pay-zero').steps[0].data;
@@ -210,6 +212,7 @@ test('e2e: оплата и отказ через сеть — полностью
     assert.deepEqual([own.environment.server, own.environment.clock, own.environment.ids], ['project', 'system', 'database']);
     assert.deepEqual(['inv/pay-zero', 'owner/register', 'owner/register-phone-taken', 'inv/pay-part'].map(x => by[x].status), ['passed', 'passed', 'passed', 'skipped']);
     assert.ok(by['owner/register'].steps[0].data.changes.length && !by['owner/register'].steps[0].data.sql);   // свой сервер — без трассы SQL
+    assert.deepEqual(by['owner/register'].steps[0].data.changes.find((c: any) => c.aggregate === 'Owner').values, { status: { after: 'Active' } });
     assert.match(by['inv/pay-part'].reason, /зависит от времени/);
     assert.match(by['inv/pay-zero'].repeat, /--main \.\/cmd\/vetclinic/);
 

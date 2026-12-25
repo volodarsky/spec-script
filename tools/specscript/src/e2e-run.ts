@@ -64,8 +64,14 @@ export async function send(base: string, method: string, path: string, headers: 
 export type AccessCheck = Check & { scheme: string };
 export type Check = { check: string; status: 'passed' | 'failed' | 'skipped'; expected?: string; actual?: string; scenario?: string; reason?: string };
 
-export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscript e2e --http --scenario ${id}`, login?: Login, ui?: Ui, observe = false) {
+export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscript e2e --http --scenario ${id}`, login?: Login, ui?: Ui, observe = false, shown: ReadonlySet<string> = new Set()) {
   const ADDRESS = observe ? siteAddresses(ir) : new Map<string, string>();
+  // значения — только у явно разрешённых полей: в остальном отчёт показывает имена
+  const valuesOf = (c: Dict, got: Dict) => {
+    const names: string[] = (c.fields ?? c.set ?? []).filter((f: string) => shown.has(`${c.type}.${f}`)), of = (v: unknown) => (typeof v === 'bigint' ? String(v) : v);
+    const was = got.before[c.type]?.[c.id]?.fields, now = (got.states[c.type]?.[c.id] ?? got.created.find((g: Dict) => g.type === c.type && same(g.state?.fields?.id, c.id))?.state)?.fields;
+    return names.length ? { values: Object.fromEntries(names.map(f => [f, { ...(was?.[f] != null && { before: of(was[f]) }), ...(now?.[f] != null && { after: of(now[f]) }) }])) } : {};
+  };
   const profile = loadProfile(), routes: Routes = httpRoutes(ir), prefix: string = profile.api?.basePath ?? '';
   const unordered: Unordered = unorderedLists(ir, profile);
   // команды с кодом агента (impl/) модель целиком не предсказывает: проверяются только ожидания сценария
@@ -674,7 +680,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       }
       const reason = refused ? s.gap : s.net || s.timer || s.message ? undefined : `выполнен прямым вызовом — ${s.reason}`;
       // шаг, который стенд выполняет сам (прямой вызов), через тестовый сервер не идёт: его SQL прогон не видит
-      const data = sc.when && { changes: (got.changes as Dict[]).map(c => ({ aggregate: c.type, kind: c.kind, fields: c.fields ?? c.set ?? [] })), ...(queries && stepSQL(queries)) };
+      const data = sc.when && { changes: (got.changes as Dict[]).map(c => ({ aggregate: c.type, kind: c.kind, fields: c.fields ?? c.set ?? [], ...valuesOf(c, got) })), ...(queries && stepSQL(queries)) };
       const step = { ...head, requests, observations, ...(reason && { reason }), ...(data && { data }) };
       const status = stepStatus(step), screenshot = status === 'failed' ? await screen?.shot(n + 1) : undefined;
       steps.push({ ...step, status, ...(screenshot && { screenshot }) });

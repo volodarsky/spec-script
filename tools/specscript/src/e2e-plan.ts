@@ -32,9 +32,10 @@ export type StepResult = { step: number; operation: string; title?: string; tran
   screenshot?: string;   // путь от каталога отчёта
   requests: Request[]; observations: Observation[];
   data?: StepData };
-// Что шаг сделал с базой — без значений. changes — чем записи отличаются от того, что было до шага; sql и refused — из трассы
+// Что шаг сделал с базой — без значений; values — только поля, названные в --values. changes — чем записи отличаются от того, что было до шага; sql и refused — из трассы
 // соединений тестового сервера (у штатного сервера и тестов Go её нет)
-export type StepData = { changes: { aggregate: string; kind: 'added' | 'changed' | 'removed'; fields: string[] }[]; sql?: StepSQL[]; refused?: { constraint: string; table: string; code: string }[] };
+export type StepData = { changes: { aggregate: string; kind: 'added' | 'changed' | 'removed'; fields: string[];
+  values?: Record<string, { before?: unknown; after?: unknown }> }[]; sql?: StepSQL[]; refused?: { constraint: string; table: string; code: string }[] };
 export type StepSQL = { op: string; table: string; rows: number; done: boolean };   // done — транзакция закреплена
 export type ScenarioResult = { id: string; title: string; source: { file: string; line?: number }; status: Status; reason?: string; repeat: string;
   required: boolean;   // каждый шаг можно полностью проверить в этих условиях: --strict требует успеха

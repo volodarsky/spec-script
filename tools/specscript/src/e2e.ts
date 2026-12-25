@@ -53,7 +53,7 @@ async function main() {
   let opt;
   try {
     ({ values: opt } = parseArgs({ args: argv, options: { json: { type: 'boolean' }, strict: { type: 'boolean' }, list: { type: 'boolean' }, http: { type: 'boolean' },
-      scenario: { type: 'string', multiple: true }, scenarios: { type: 'string', multiple: true }, 'report-dir': { type: 'string' }, main: { type: 'string' }, auth: { type: 'string' }, events: { type: 'boolean' }, ui: { type: 'string' }, tests: { type: 'string' }, refusals: { type: 'boolean' }, races: { type: 'boolean' }, trace: { type: 'boolean' }, merge: { type: 'string', multiple: true }, replay: { type: 'string' }, affected: { type: 'boolean' }, base: { type: 'string' } } }));
+      scenario: { type: 'string', multiple: true }, scenarios: { type: 'string', multiple: true }, 'report-dir': { type: 'string' }, main: { type: 'string' }, auth: { type: 'string' }, events: { type: 'boolean' }, ui: { type: 'string' }, tests: { type: 'string' }, refusals: { type: 'boolean' }, values: { type: 'string' }, races: { type: 'boolean' }, trace: { type: 'boolean' }, merge: { type: 'string', multiple: true }, replay: { type: 'string' }, affected: { type: 'boolean' }, base: { type: 'string' } } }));
   } catch (e) { return invalid((e as Error).message); }
   // черновики вне spec/: до решения человека сценарием проекта они не становятся
   if (opt.scenarios && (opt.affected || opt.merge || opt.replay !== undefined || opt.tests)) invalid('--scenarios берёт сценарии из файлов вместо spec/: с --affected, --merge, --replay и --tests не сочетается');
@@ -63,7 +63,7 @@ async function main() {
   if (opt.list && (opt.strict || opt['report-dir'] || !opt.affected && (opt.http || opt.main || opt.auth || opt.events || opt.ui || opt.tests))) invalid('--list показывает план и не запускает прогон: с --http, --main, --auth, --events, --ui, --tests, --strict и --report-dir не сочетается');
   let replay: { path: string; report: RunReport } | undefined;
   if (opt.replay !== undefined) {
-    const other = ['list', 'http', 'main', 'auth', 'events', 'ui', 'tests', 'refusals', 'races', 'trace', 'scenario', 'merge'].filter(k => (opt as any)[k] !== undefined);
+    const other = ['list', 'http', 'main', 'auth', 'events', 'ui', 'tests', 'refusals', 'races', 'trace', 'values', 'scenario', 'merge'].filter(k => (opt as any)[k] !== undefined);
     if (other.length) invalid(`--replay берёт сценарии и условия из отчёта: с --${other.join(', --')} не сочетается`);
     const from = readReport('--replay', opt.replay);
     replay = { path: opt.replay, report: from.report };
@@ -71,10 +71,10 @@ async function main() {
     if (from.report.outcome?.strict) report.strict = true;   // исходный прогон требовал полной проверки
     const { args } = replay.report.run, bad = `--replay ${opt.replay}: в отчёте нет условий прогона (run.args): он снят до 1.30.0`;
     if (!Array.isArray(args)) return invalid(bad);
-    try { Object.assign(opt, parseArgs({ args, options: { main: { type: 'string' }, auth: { type: 'string' }, events: { type: 'boolean' }, ui: { type: 'string' }, tests: { type: 'string' }, refusals: { type: 'boolean' }, races: { type: 'boolean' }, trace: { type: 'boolean' } } }).values); } catch { return invalid(bad); }
+    try { Object.assign(opt, parseArgs({ args, options: { main: { type: 'string' }, auth: { type: 'string' }, events: { type: 'boolean' }, ui: { type: 'string' }, tests: { type: 'string' }, refusals: { type: 'boolean' }, values: { type: 'string' }, races: { type: 'boolean' }, trace: { type: 'boolean' } } }).values); } catch { return invalid(bad); }
   }
   if (opt.merge) {
-    const other = ['list', 'http', 'main', 'auth', 'events', 'ui', 'tests', 'refusals', 'races', 'trace', 'scenario'].filter(k => (opt as any)[k] !== undefined);
+    const other = ['list', 'http', 'main', 'auth', 'events', 'ui', 'tests', 'refusals', 'races', 'trace', 'values', 'scenario'].filter(k => (opt as any)[k] !== undefined);
     if (other.length) invalid(`--merge собирает готовые отчёты: с --${other.join(', --')} не сочетается`);
     if (!opt['report-dir']) invalid('--merge: укажите --report-dir — куда записать матрицу');
   }
@@ -85,6 +85,7 @@ async function main() {
   if (opt.tests && (opt.http || opt.ui || opt.main || opt.auth || opt.events)) invalid('--tests запускает тесты Go вместо сервера: с --http, --ui, --main, --auth и --events не сочетается');
   if (opt.refusals && (opt.ui || opt.tests || opt.events || opt.affected)) invalid('--refusals проверяет решения сервера: с --ui, --tests, --events и --affected не сочетается');
   if (opt.races && (opt.ui || opt.tests || opt.events || opt.affected || opt.refusals || opt.main || opt.auth)) invalid('--races работает с тестовым сервером и заголовками участника: с --main, --auth, --ui, --tests, --events, --refusals и --affected не сочетается');
+  if (opt.values !== undefined && (opt.tests || opt.races || opt.list)) invalid('--values показывает значения полей, которые изменила команда: с --tests, --races и --list не сочетается');
   if (opt.trace && (opt.main || opt.tests || opt.races)) invalid('--trace наблюдает тестовый сервер, запрос за запросом: с --main, --tests и --races не сочетается');
   const tests = opt.tests as Mode | undefined, needs = tests ? MODES[tests] : { http: true, pg: true };
   const model = await compileModel(report);
@@ -157,6 +158,9 @@ async function main() {
   if (opt.list && races) return raceList(races, selected);
   if (opt.list) return { ...list(ir, catalog, selected), ...(choice && { affected: choice }) };
 
+  // поле — «Агрегат.поле», только целиком и по имени: шаблон или весь агрегат показал бы и то, о чём не подумали
+  const values = new Set((opt.values?.split(',') ?? []).map(x => x.trim()));
+  for (const x of values) { const [a, f, ...rest] = x.split('.'); if (rest.length || !Object.hasOwn(ir.aggregates, a) || !Object.hasOwn(ir.aggregates[a].fields, f ?? '')) invalid(`--values ${x}: нет такого поля — перечислите «Агрегат.поле» через запятую`); }
   if (opt.events && profile.events?.broker !== 'kafka') invalid('--events: в профиле нет events.broker: kafka');
   const main = opt.main === undefined ? undefined : mainOf(opt.main, ir, oidc);
   if (oidc && !authSchemes(profile, ir)?.some(s => s.kind === 'oidc')) invalid('--auth oidc: в api.auth профиля нет схемы kind: oidc');
@@ -168,7 +172,7 @@ async function main() {
   process.on('SIGINT', stop); process.on('SIGTERM', stop);
   const environment: Record<string, unknown> = tests ? { transport: needs.http ? 'handler' : 'call', storage: needs.pg ? 'postgres' : 'memory', auth: 'none', events: 'outbox', server: 'test', clock: 'controlled', ids: 'scenario', background: 'off' } : { transport: opt.ui ? 'browser' : 'tcp', storage: 'postgres', auth: oidc ? 'oidc' : 'headers', ...(oidc && { provider: 'keycloak' }), events: opt.events ? 'kafka' : 'outbox',
     ...(opt.refusals && { cases: 'refusals' }), ...(opt.races && { cases: 'races' }), ...(opt.trace && { trace: true }), ...(main ? { server: 'project', main: main.pkg, clock: 'system', ids: 'database', background: opt.events ? 'timers, relay' : 'timers' } : { server: 'test', clock: 'controlled', ids: 'scenario', background: opt.events ? 'relay' : 'off' }) };
-  const args = [...(tests ? ['--tests', tests] : []), ...(opt.ui ? ['--ui', opt.ui] : []), ...(main ? ['--main', main.pkg] : []), ...(oidc ? ['--auth', 'oidc'] : []), ...(opt.events ? ['--events'] : []), ...(opt.trace ? ['--trace'] : []), ...(opt.refusals ? ['--refusals'] : []), ...(opt.races ? ['--races'] : [])];
+  const args = [...(tests ? ['--tests', tests] : []), ...(opt.ui ? ['--ui', opt.ui] : []), ...(main ? ['--main', main.pkg] : []), ...(oidc ? ['--auth', 'oidc'] : []), ...(opt.events ? ['--events'] : []), ...(opt.trace ? ['--trace'] : []), ...(values.size ? ['--values', [...values].join(',')] : []), ...(opt.refusals ? ['--refusals'] : []), ...(opt.races ? ['--races'] : [])];
   const repeat = (id: string) => `npx specscript e2e ${[...(opt.ui || tests ? [] : ['--http']), ...args].join(' ')} --scenario ${id}`;
   const runnable = selected.filter(x => x.applicable);
   let stopped: Stopped | undefined, checks: AccessCheck[] | undefined, delivery: Check[] | undefined, others: Check[] | undefined, ui: Ui | undefined;
@@ -185,7 +189,7 @@ async function main() {
     const login = oidc && runnable.length ? await (await import('./e2e-auth.ts')).keycloak(ir, id, profile.api?.basePath ?? '') : undefined;
     const env = runnable.length ? await startEnv(id, runnable, progress, c => { close = c; }, main, login, opt.events ? kafkaBrokers() : undefined, ui, !!opt.trace) : undefined;
     if (env) environment.schema = env.schema;
-    const http = env && runner(ir, env, repeat, login, ui, !!opt.trace), run = http?.run;
+    const http = env && runner(ir, env, repeat, login, ui, !!opt.trace, values), run = http?.run;
     if (env) progress(`Сервер и база готовы за ${Math.round(performance.now() - began)} мс, сценариев через сервер: ${runnable.length}`);
     phase = 'scenario';
     for (const x of selected) {
@@ -295,6 +299,9 @@ const big = (_: string, x: unknown) => typeof x === 'bigint' ? String(x) : x;
 // Замечания и ошибки по итогам: первое расхождение сценария, где он записан, как повторить.
 function outcome(results: ScenarioResult[], cleanup: Cleanup, interrupted: boolean, stopped: boolean) {
   const common = new Map<string, number>();
+  // --values: разрешённые поля, которые изменил шаг
+  for (const r of results) for (const s of r.steps) for (const c of s.data?.changes ?? []) for (const [f, v] of Object.entries(c.values ?? {}))
+    report.log(`  ${r.id}${r.steps.length > 1 ? `, шаг ${s.step}` : ''}: ${c.aggregate}.${f} ${c.kind === 'added' ? 'создано' : `${show(v.before)} →`} ${show(v.after)}`);
   for (const r of results) {
     const at = { file: r.source.file, ...(r.source.line && { line: r.source.line }) }, where = `${at.file}${at.line ? ':' + at.line : ''}`;
     const step = r.steps.find(s => s.status === r.status) ?? r.steps[0], many = r.steps.length > 1 && step ? `, шаг ${step.step} ${step.operation}` : '';
