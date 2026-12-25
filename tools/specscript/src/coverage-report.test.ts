@@ -180,8 +180,8 @@ test('--base: только новые пробелы; потерянный пр�
   assert.equal(json(dir, 'coverage', '--base', 'HEAD', '--find').diagnostics[0].code, 'cli.option');
 });
 
-test('контрольная база: ветклиника 44/66 (до шести сценариев этапа C — 41), lab 39/49; ячейки — как у check --strict', () => {
-  for (const [p, base] of [['examples/vetclinic', [44, 66]], ['tools/lab', [39, 49]]] as const) {
+test('контрольная база: ветклиника 44/66 (до шести сценариев этапа C — 41), lab 41/51 (с платежом, #22); ячейки — как у check --strict', () => {
+  for (const [p, base] of [['examples/vetclinic', [44, 66]], ['tools/lab', [41, 51]]] as const) {
     const t = json(join(TOOLS, '../..', p), 'coverage').result;
     assert.equal(t.total.cells.covered, t.total.cells.total, p);
     // база плана считала вместе переходы, создание и явные самопереходы, включая встроенные команды
