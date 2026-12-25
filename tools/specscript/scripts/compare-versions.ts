@@ -58,9 +58,10 @@ async function count(v: Version) {
 // по одному: одновременные замеры времени мешали бы друг другу
 const timed = (cmd: string, args: string[], cwd: string) => new Promise<number>((ok, fail) => { const from = performance.now(); spawn(cmd, args, { cwd, stdio: 'ignore' }).on('error', fail).on('close', c => c ? fail(new Error(`${cmd}: код ${c}`)) : ok(Math.round(performance.now() - from))); });
 async function time(list: Version[]) {
+  let n = 0;   // у каждой сборки свой флаг: иначе повтор той же папки взял бы готовое из кеша
   for (let i = -1; i < rounds; i++) for (const v of i % 2 ? list : [...list].reverse()) {   // первый круг — прогрев
     const gen = await timed(process.execPath, [join(v.tools, 'bin/specscript.ts'), 'gen'], v.dir);
-    const build = await timed('go', ['build', '-o', devNull, `-gcflags=./...=-D=r${process.pid}-${i}`, './...'], join(v.dir, 'go'));
+    const build = await timed('go', ['build', '-o', devNull, `-gcflags=./...=-D=r${process.pid}-${n++}`, './...'], join(v.dir, 'go'));
     if (i >= 0) { v.gen.push(gen); v.build.push(build); }
   }
 }
